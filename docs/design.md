@@ -384,7 +384,7 @@ An author thinks in subjects: a river, a building, an impact. Three records and 
 | A happening | Its id, a moment or a span, where it was (a thing, a place, or everywhere), its rank, its sources and rights, what shows it, what it changes, what it begins and what it ends |
 | A part | One of the ten kinds, with its data |
 
-Decision note [D-0016](decisions/0016-how-a-recipe-is-written.md) says how a recipe writes each of them, and how a wrong one is refused.
+Decision note [D-0016](decisions/0016-how-a-recipe-is-written.md) says how a recipe writes each of them, and how a wrong one is refused. What would never show is refused as well ([D-0042](decisions/0042-what-counts-for-nothing-is-refused.md)).
 
 A thing or a happening may have many parts, or none. A great extinction has a span, a rank and sources, and no picture of its own. Every record also carries the name of its account of the past, so that rival accounts can be held later (assumed: question 14).
 

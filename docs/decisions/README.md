@@ -49,3 +49,4 @@ Notes 0001 to 0013 were written on 28 December 2026. They apply the ten blocking
 | [0018](0018-the-chip-layer.md) | The chip layer, and the browser that draws its pictures |
 | [0022](0022-notches-and-addresses.md) | A page is notched at its dates, and a page of the directory is found by its address |
 | [0040](0040-what-is-in-front-and-what-stands-in.md) | Which frame is in front, where the eye stands, and what stands in for a chosen thing |
+| [0042](0042-what-counts-for-nothing-is-refused.md) | What counts for nothing in a recipe is refused |

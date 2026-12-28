@@ -89,7 +89,29 @@ const SLIPS: readonly [RegExp, string][] = [
     /^A block sequence/,
     'An item of this list lacks its hyphen, or the space after it. Look here and on the line above.',
   ],
-  [/end with a [\]}]$/, 'A bracket is opened before this line and never closed.'],
+  [
+    /end with a [\]}]$/,
+    'The brackets do not match. Look for one that is never closed, or closed by the wrong sort, here and above.',
+  ],
+  [/^Unexpected flow-(?:map|seq)-end/, 'This line closes a bracket that was never opened.'],
+  [
+    /^Missing , |^Block collections are not/,
+    'A comma is missing in these brackets. One stands between every two values, and no value starts with a hyphen.',
+  ],
+  [/^Unexpected , /, 'There is a comma too many in these brackets.'],
+  [
+    /at node end$/,
+    'A value ends on this line, and more stands after it. Put a comma between two values in brackets, and quotes round words that hold a bracket or a quotation mark.',
+  ],
+  [
+    /^Unexpected block-seq-ind/,
+    'A list starts on the line after the name of its field, with a hyphen and a space before each item.',
+  ],
+  [
+    /cannot start with|^Block scalar header|^Unresolved tag/,
+    'These words start with a character that has a meaning of its own here. Put them in quotes.',
+  ],
+  [/^With stringKeys/, 'The name of a field is a word or a few, and not a list or a record.'],
   [/^Missing closing/, 'A quotation mark is opened before this line and never closed.'],
   [/must be unique$/, 'This field is given twice in one record. Keep one of the two.'],
   [/^Tabs/, 'This line starts with a tab. Use spaces.'],

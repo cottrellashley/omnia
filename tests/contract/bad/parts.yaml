@@ -209,3 +209,56 @@ detail: 1000
 layers:
   - { name: sea, look: sea, shown: sometimes, change: jumps, keys: [{ shapes: [] }] } # says: "shown" is "sometimes". Give one of these: always, when asked.
 evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A road that reaches its points out of order
+part: lines
+of: block:good/ball
+lines:
+  - look: road
+    points: [[0, 0], [1, 1], [2, 2], [3, 3]]
+    dates: [1200, 1200, 1190, 1210] # says: This is earlier than the date before it. Give the points in the order in which the line reached them, or as two lines.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A road from pole to pole, and one half way round the globe
+part: lines
+of: block:good/ball
+lines:
+  - { look: road, points: [[10, 0], [20, 90], [30, -90]] } # says: This place and the next lie right across the globe from each other, so no way between them is the shortest. Put another place between the two.
+  - { look: road, points: [[-170, -5], [10, 5], [11, 5]] } # says: This place and the next lie right across the globe from each other, so no way between them is the shortest. Put another place between the two.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Outlines of which two places lie right across the globe, the last and the first among them
+part: map on a globe
+name: second map
+of: block:good/ball
+detail: 1000
+layers:
+  - name: sea
+    look: sea
+    change: jumps
+    keys:
+      - shapes:
+          - outline: [[0, 0], [-180, 0], [90, 45]] # says: This place and the next lie right across the globe from each other, so no way between them is the shortest. Put another place between the two.
+          - outline:
+              - [12.48, 41.89]
+              - [90, 0]
+              - [-167.52, -41.89] # says: This place and the next lie right across the globe from each other, so no way between them is the shortest. Put another place between the two.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Ice that would have to grow right across the globe
+part: map on a globe
+name: second map
+of: block:good/ball
+detail: 1000
+layers:
+  - name: ice
+    look: ice
+    change: grows
+    keys:
+      - shapes: [{ outline: [[0, 70], [120, 70], [-120, 70]] }]
+      - { date: 1910, shapes: [{ outline: [[0, 60], [-60, -70], [-120, 60]] }] } # says: In the key before, this point lies right across the globe, so it has no straight way here. Put another key between the two.
+evidence: [{ source: block:good/source, sure: made up }]

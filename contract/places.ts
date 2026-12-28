@@ -29,6 +29,15 @@ export const pair: Reader<Pair> = (given) => {
   return [longitude === 180 ? -180 : longitude + 0, latitude + 0];
 };
 
+/** Degrees that lie this close together are the same. On a globe 100,000 km across, that is less than a millimetre. */
+const SAME = 1e-9;
+
+/** Whether two places lie right across a globe from each other. Then no way from one to the other is the shortest. */
+export function areOpposite([longitude, latitude]: Pair, [other, across]: Pair): boolean {
+  if (Math.abs(latitude + across) > SAME) return false;
+  return Math.abs(Math.abs(longitude - other) - 180) <= SAME || 90 - Math.abs(latitude) <= SAME;
+}
+
 /** A place in metres from the middle of a thing, along its axes. */
 export type Point = readonly [x: number, y: number, z: number];
 

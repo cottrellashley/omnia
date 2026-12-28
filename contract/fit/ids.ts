@@ -2,7 +2,7 @@ import { type Id, id } from '../names.ts';
 import { type Path, read } from '../reading.ts';
 import type { FaultInFile, Faults, Held, Records } from './records.ts';
 
-/** No id and no name is given twice. */
+/** No id and no name is given twice, and no thing has two descents. */
 export function* oneOfEach(records: Records): Faults {
   const taken = new Map<string, FaultInFile>();
   for (const [held, path, what, otherwise = 'or rename this one'] of namedIn(records)) {
@@ -18,9 +18,12 @@ export function* oneOfEach(records: Records): Faults {
 
 type Named = [held: Held<unknown>, path: Path, what: string, otherwise?: string | undefined];
 
-function* namedIn({ sources, things, happenings, parts, journeys }: Records): Generator<Named> {
+function* namedIn({ sources, things, happenings, parts, descents, journeys }: Records): Generator<Named> {
   for (const held of [...sources, ...things, ...happenings])
     yield [held, [], `recipe for "${held.value.id}"`];
+  for (const held of descents) {
+    yield [held, [], `descent of "${held.value.of}"`, 'and name all that this came from in it'];
+  }
   for (const held of parts) {
     const { kind, name, of } = held.value;
     const otherwise = kind === 'body' ? 'and let its phases say how it changes' : undefined;

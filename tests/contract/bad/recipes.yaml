@@ -39,7 +39,42 @@ names:
 # A bracket that is never closed
 thing: block:bad/x
 life: { start: 1200
-rank: 3 # says: A bracket is opened before this line and never closed.
+rank: 3 # says: The brackets do not match. Look for one that is never closed, or closed by the wrong sort, here and above.
+
+---
+# A bracket too many
+thing: block:bad/x
+life: { start: 1200 } } # says: This line closes a bracket that was never opened.
+
+---
+# Two fields in brackets with no comma between them
+thing: block:bad/x
+life: { start: 1200 end: 1300 } # says: A comma is missing in these brackets. One stands between every two values, and no value starts with a hyphen.
+
+---
+# Two commas between two fields
+thing: block:bad/x
+life: { start: 1200,, end: 1300 } # says: There is a comma too many in these brackets.
+
+---
+# Two items in brackets with no comma between them
+thing: block:bad/x
+names: [{ name: First, language: en } { name: Second, language: en }] # says: A value ends on this line, and more stands after it. Put a comma between two values in brackets, and quotes round words that hold a bracket or a quotation mark.
+
+---
+# Words after a closing quotation mark
+source: block:bad/x
+title: 'Tis the season, isn't it # says: A value ends on this line, and more stands after it. Put a comma between two values in brackets, and quotes round words that hold a bracket or a quotation mark.
+
+---
+# A list that starts on the line of its field
+thing: block:bad/x
+names: - { name: First, language: en } # says: A list starts on the line after the name of its field, with a hyphen and a space before each item.
+
+---
+# A list in the place of the name of a field
+thing: block:bad/x
+[rank, height]: 3 # says: The name of a field is a word or a few, and not a list or a record.
 
 ---
 # A piece that is named, and repeated by its name
@@ -48,9 +83,14 @@ title: &same A title
 credit: *same # says: This cannot be read. "*same" repeats another piece of the file. Write it out.
 
 ---
-# A slip that has no words of its own
+# Words that start with a character that YAML keeps for itself
 source: block:bad/x
-title: @home # says: This cannot be read. Plain value cannot start with reserved character @.
+title: @home # says: These words start with a character that has a meaning of its own here. Put them in quotes.
+
+---
+# Words that start with another such character
+source: block:bad/x
+title: >home # says: These words start with a character that has a meaning of its own here. Put them in quotes.
 
 ---
 # A recipe that does not say what it describes

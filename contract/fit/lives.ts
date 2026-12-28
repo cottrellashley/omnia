@@ -1,3 +1,4 @@
+import type { Id } from '../names.ts';
 import type { Path } from '../reading.ts';
 import type { Terms } from '../release.ts';
 import { compareDates } from '../time/dates.ts';
@@ -38,11 +39,33 @@ export function* withParents(records: Records, terms: Terms): Faults {
   }
 }
 
-/** What a happening begins and what it ends, it begins and ends while it lasts. */
-export function* withHappenings(records: Records, { calendar }: Terms): Faults {
+/** A name is in use at some time while what it names is there. Otherwise nobody would ever see it. */
+export function* withNames({ things, happenings }: Records): Faults {
+  for (const held of [...things, ...happenings]) {
+    const { names, life } = held.value;
+    for (const [at, { start, end }] of names.entries()) {
+      const isOver = end && compareDates(end.date, life.start.date) <= 0;
+      const isToCome = start && life.end && compareDates(start.date, life.end.date) >= 0;
+      if (!isOver && !isToCome) continue;
+      const said =
+        'This name was in use only when this was not there, so nobody would ever see it. Correct its dates, or leave them out to show it on every date.';
+      yield held.wrong(['names', at], said);
+    }
+  }
+}
+
+/**
+ * What a happening begins and what it ends, it begins and ends while it lasts. What it changes, it does not change
+ * before it takes place.
+ */
+export function* withHappenings(records: Records, terms: Terms): Faults {
+  const { calendar } = terms;
   const byId = thingsById(records);
   for (const held of records.happenings) {
     const { start, end } = held.value.life;
+    for (const [at, { life }] of held.value.effects.entries()) {
+      yield* keepsWithin({ start }, 'what causes it', held, ['effects', at, 'life'], life, terms);
+    }
     for (const [field, edge] of [['begins', 'start'] as const, ['ends', 'end'] as const]) {
       for (const [at, id] of held.value[field].entries()) {
         const date = byId.get(id)?.life[edge]?.date;
@@ -73,6 +96,41 @@ export function* withOrigins(records: Records): Faults {
         yield held.wrong(['from', at], said);
       }
     }
+  }
+}
+
+/** Nothing came from itself, whatever lay between. Only things that start together can stand in such a circle. */
+export function* withoutCircles({ things, descents }: Records): Faults {
+  const starts = new Map(things.map(({ value: { id, life } }) => [id, life.start.date]));
+  const origins = new Map<Id, readonly Id[]>();
+  /** The way from a thing back to itself, over what each came from. */
+  function circleOf(id: Id): readonly Id[] | undefined {
+    const ways: Id[][] = [[id]];
+    const met = new Set<Id>();
+    for (const way of ways) {
+      const last = way.at(-1) ?? id;
+      for (const origin of origins.get(last) ?? []) {
+        if (origin === id) return [...way, id];
+        const [began, start] = [starts.get(origin), starts.get(id)];
+        if (met.has(origin) || !began || !start || compareDates(began, start) !== 0) continue;
+        met.add(origin);
+        ways.push([...way, origin]);
+      }
+    }
+    return undefined;
+  }
+  // The descents are taken in one by one, so the fault is told on the one that closes the circle.
+  for (const held of descents) {
+    const { of, from } = held.value;
+    origins.set(
+      of,
+      from.map(({ thing }) => thing),
+    );
+    const circle = circleOf(of);
+    if (!circle) continue;
+    const said = `This came from itself: "${circle.join('", from "')}". Take one of them out.`;
+    yield held.wrong(['from'], said);
+    return;
   }
 }
 

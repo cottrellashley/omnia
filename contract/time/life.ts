@@ -83,7 +83,7 @@ function looseDate(calendar: Calendar): Reader<DateWithDoubt> {
   };
 }
 
-const LENGTH = /^(?<whole>-?\d{1,15})(?:\.(?<part>\d{1,9}))? (?<unit>second|minute|hour|day|year)s?$/;
+const LENGTH = /^(?<whole>-?\d{1,15})(?:\.(?<part>\d{1,30}))? (?<unit>second|minute|hour|day|year)s?$/;
 
 const SECONDS: Readonly<Record<string, number>> = { second: 1, minute: 60, hour: 3_600, day: SECONDS_A_DAY };
 
@@ -98,16 +98,16 @@ export function lengthOfTime({ calendar }: Dating): Reader<Span> {
       );
     }
     // The digits after the point are counted as if they stood before it, and the whole is then shared out.
-    const { value, fault } = nanosecondsIn(BigInt(whole + part), unit, calendar);
-    return fault === undefined ? spanOf(value, 10n ** BigInt(part.length)) : say(given, fault);
+    const { value, fault } = timeOf(BigInt(whole + part), 10n ** BigInt(part.length), unit, calendar);
+    return fault === undefined ? value : say(given, fault);
   };
 }
 
-function nanosecondsIn(count: bigint, unit: string, calendar: Calendar): Checked<bigint> {
+/** The time that a count of units takes. The count is a fraction, so that it is rounded only once. */
+function timeOf(count: bigint, dividedBy: bigint, unit: string, calendar: Calendar): Checked<Span> {
   const seconds = SECONDS[unit];
-  if (seconds !== undefined) return { value: count * BigInt(seconds) * BigInt(NANOSECONDS_A_SECOND) };
-  const { value, fault } = calendar.years(Number(count));
-  return fault === undefined ? { value: toNanoseconds(value) } : { fault };
+  if (seconds === undefined) return calendar.years(count, dividedBy);
+  return { value: spanOf(count * BigInt(seconds) * BigInt(NANOSECONDS_A_SECOND), dividedBy) };
 }
 
 /** The time that something takes to come round once. */

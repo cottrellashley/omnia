@@ -1,6 +1,17 @@
 import { type Evidence, evidenceFor } from './evidence.ts';
 import { type Id, id } from './names.ts';
-import { andThen, list, name, number, optional, type Reader, record, say } from './reading.ts';
+import {
+  andThen,
+  inside,
+  list,
+  name,
+  number,
+  optional,
+  type Reader,
+  record,
+  repeatIn,
+  say,
+} from './reading.ts';
 import type { Terms } from './release.ts';
 
 /** What came from what. It stands without any happening, so it holds when a happening is taken out of the block. */
@@ -23,6 +34,11 @@ export function descent({ account }: Terms): Reader<Descent> {
   return record<Descent>({
     of: { field: 'descent', reader: id },
     from: andThen(list(record<Origin>({ thing: id, share: optional(share) })), (origins, given) => {
+      const twice = repeatIn(origins.map(({ thing }) => thing));
+      if (twice >= 0) {
+        const said = `"${origins[twice]?.thing}" stands in this list already. Name each thing once, with its whole share.`;
+        return say(inside(given, twice, 'thing'), said);
+      }
       const all = origins.reduce((sum, { share = 0 }) => sum + share, 0);
       // Shares written in tenths or hundredths do not add up to exactly 1 in a decimal number.
       return all < 1.000001 ? origins : say(given, `The shares add up to ${all}. All of a thing is 1.`);

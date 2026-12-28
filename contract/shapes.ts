@@ -1,5 +1,5 @@
-import { metres, type Pair, pair } from './places.ts';
-import { andThen, list, oneForm, type Reader, record, refuse } from './reading.ts';
+import { areOpposite, metres, type Pair, pair } from './places.ts';
+import { andThen, type Given, inside, list, oneForm, type Reader, record, refuse, say } from './reading.ts';
 
 /**
  * A line round a piece of a globe, as three places or more. Each is joined to the next by the shortest way along the
@@ -7,7 +7,25 @@ import { andThen, list, oneForm, type Reader, record, refuse } from './reading.t
  */
 export type Outline = readonly Pair[];
 
-export const outline: Reader<Outline> = list(pair, 3);
+export const outline: Reader<Outline> = andThen(list(pair, 3), (places, given) => {
+  areJoined([...places, ...places.slice(0, 1)], given);
+  return places;
+});
+
+/** Two places on a globe or more, in a row. Each is joined to the next by the shortest way. */
+export const row: Reader<readonly Pair[]> = andThen(list(pair, 2), (places, given) => {
+  areJoined(places, given);
+  return places;
+});
+
+/** Refuses a row in which a place lies right across the globe from the next. */
+function areJoined(places: readonly Pair[], given: Given): void {
+  const at = places.slice(1).findIndex((next, at) => areOpposite(places[at] as Pair, next));
+  if (at < 0) return;
+  const said =
+    'This place and the next lie right across the globe from each other, so no way between them is the shortest. Put another place between the two.';
+  say(inside(given, at), said);
+}
 
 /** How far something reaches: over the whole of a thing, over a piece of its ground, or over a ring round its middle. */
 export type Reach =

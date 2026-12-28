@@ -76,7 +76,7 @@ test.for<[unknown, string]>([
   [{ year: 1200, doubt: 2.5 }, 'The doubt is 2.5. Give whole years, and at least 1.'],
   [
     { year: 1200, doubt: 9e15 },
-    'The count of years is 9000000000000000. Give a whole number, up to 10,000,000',
+    'The count of years is 9000000000000000. Give no more than 10,000,000,000,000.',
   ],
   [{ year: 1e14, doubt: 5 }, 'The year 100000000000000 is too far away to be exact.'],
   [{ from: 1200, to: undefined }, 'The date is missing. Give a whole year, or a date in words.'],

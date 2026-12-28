@@ -58,6 +58,7 @@ One line for each change, newest first. The agent that does a change adds its li
 
 | Date | Change | What happened |
 |---|---|---|
+| 28 December 2026 | Fourteen slips that passed in silence | Thousands of broken recipes were tried on the check. None stopped it, but fourteen sorts of slip got no message, such as a name that was never in use while its thing was there. Each now has a message and a bad example. Decision note [D-0042](decisions/0042-what-counts-for-nothing-is-refused.md) |
 | 28 December 2026 | Four faults, before change 0009 | Which frame is in front no longer depends on the window. The eye stands straight above a chosen town. A view without a pair for the ground has an answer. What is chosen never changes with the date, and a fifth oracle says what stands in for it. Decision note [D-0040](decisions/0040-what-is-in-front-and-what-stands-in.md). Question 11 has a new wording |
 | 28 December 2026 | Two faults, before change 0008 | The plan was searched for faults, and two were shown with numbers. Dates now reach the chip as notches, and a page of the directory is found by its address. Decision note [D-0022](decisions/0022-notches-and-addresses.md) |
 | 28 December 2026 | [0004](changes/0004-chip-layer.md) | The chip layer, and the first picture: one lit ball. It is the same to the last bit from a worker and from the page, in two launches, and after the chip was lost. The one command draws it in one pinned version of Chrome. Decision note [D-0018](decisions/0018-the-chip-layer.md) gives the browser, its flags and the rules of the layer |
