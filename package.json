@@ -17,7 +17,8 @@
     "visit": "node tools/build/visit.ts",
     "journey": "node tools/build/journey.ts",
     "build": "node tools/build/build.ts",
-    "numbers": "node tools/numbers/numbers.ts"
+    "numbers": "node tools/numbers/numbers.ts",
+    "ride": "node tools/ride/ride.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.12",
