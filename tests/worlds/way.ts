@@ -1,6 +1,7 @@
 import type { Id } from '../../contract/names.ts';
 import type { Outside } from '../../contract/outside.ts';
 import type { World } from '../../contract/world.ts';
+import { largestSize } from '../oracles/growth.ts';
 
 /**
  * The outside of each thing on the way to another, from the root of the tree on. It is empty where there is no such thing.
@@ -11,8 +12,10 @@ export function wayTo(world: World, id: Id): Outside[] {
   if (!thing) return [];
   const parts = world.parts.filter(({ of }) => of === id);
   const body = parts.find((part) => part.kind === 'body');
+  const { reach: growth, ...own } = thing;
   const outside: Outside = {
-    ...thing,
+    ...own,
+    ...(growth && { reach: largestSize(world, id), growth }),
     ...(body && { body }),
     maps: parts.flatMap((part) => {
       if (part.kind !== 'map on a globe') return [];

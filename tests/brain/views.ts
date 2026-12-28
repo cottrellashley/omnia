@@ -7,6 +7,7 @@ import type { Away, Kept, View, Window } from '../../contract/view.ts';
 import type { World } from '../../contract/world.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import { comeTo } from '../oracles/ground.ts';
+import { furthestByShare } from '../oracles/growth.ts';
 import { middleOf, starAxes } from '../oracles/pin.ts';
 import { toNumber } from '../oracles/precise.ts';
 import { dot, subtract } from '../oracles/vectors.ts';
@@ -18,13 +19,17 @@ export function instantsOf({ things, happenings, parts, release }: World): Exact
   const ends = ({ start, end }: Life) => [start.date, ...(end ? [end.date] : [])];
   const dates = [
     release.present,
-    ...things.flatMap(({ life }) => ends(life)),
+    ...things.flatMap(({ life, reach }) => [...ends(life), ...changesOfSize(reach)]),
     ...happenings.flatMap(({ life }) => ends(life)),
     ...parts.flatMap((part) => [...(part.life ? ends(part.life) : []), ...changesOf(part)]),
   ];
   return dates
     .toSorted(compareDates)
     .filter((date, at, all) => at === 0 || compareDates(all[at - 1] as ExactDate, date) < 0);
+}
+
+function changesOfSize(reach: Thing['reach']): ExactDate[] {
+  return (reach?.sizes ?? []).flatMap(({ date }) => (date ? [date.date] : []));
 }
 
 function changesOf(part: World['parts'][number]): ExactDate[] {
@@ -271,9 +276,9 @@ export function turningPointsOf(world: World, id: Id): number[] {
 interface Sizes {
   /** The radii of its ball and of that of its parent. */
   readonly radii: number[];
-  /** How far it lies from its parent. */
+  /** How far it lies from its parent, where that is furthest. */
   readonly distances: number[];
-  /** How far what lies in it reaches, and in everything that it lies in. */
+  /** How far it reaches, and everything that it lies in. */
   readonly reaches: number[];
 }
 
@@ -285,6 +290,7 @@ function sizesOf(world: World, id: Id): Sizes {
   });
   const isPoint = place && 'point' in place;
   const isOrbit = place && 'orbit' in place;
+  const byShare = furthestByShare(world, id);
   const way: Id[] = [];
   for (let at: Id | undefined = id; at !== undefined; ) {
     way.push(at);
@@ -292,7 +298,11 @@ function sizesOf(world: World, id: Id): Sizes {
   }
   return {
     radii,
-    distances: isOrbit ? [place.orbit.radius] : isPoint ? [Math.hypot(...place.point)] : [],
+    distances: [
+      ...(isOrbit ? [place.orbit.radius] : []),
+      ...(isPoint ? [Math.hypot(...place.point)] : []),
+      ...(byShare > 0 ? [byShare] : []),
+    ],
     reaches: way.map((thing) => reachOf(world, thing)).filter((reach) => reach > 0),
   };
 }

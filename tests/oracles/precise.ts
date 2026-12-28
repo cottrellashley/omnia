@@ -95,3 +95,34 @@ export function onCircle({ over, under }: Fraction): OnCircle {
   }
   return { sine, cosine };
 }
+
+/** So many times a logarithm is halved before it is summed. It is then so small that a few terms are enough. */
+const HALVED = 40n;
+
+/**
+ * The natural logarithm of a number that is more than 0. Each root of the number halves it. What is left of the number
+ * lies close to 1, and there it is 2 (z + z³/3 + z⁵/5 and so on), where z is the number less 1 over the number and 1.
+ */
+export function logarithm(number: Precise): Precise {
+  let near = number;
+  for (let halved = 0n; halved < HALVED; halved += 1n) near = root(near);
+  const z = divide(near - ONE, near + ONE);
+  let sum = 0n;
+  for (let [k, power] = [1n, z]; power !== 0n; k += 2n) {
+    sum += power / k;
+    power = multiply(multiply(power, z), z);
+  }
+  return 2n * sum * 2n ** HALVED;
+}
+
+/** The number that has this natural logarithm. For so small a one it is 1 + x + x²/2 + x³/6 and so on. */
+export function raised(logarithm: Precise): Precise {
+  const x = logarithm / 2n ** HALVED;
+  let number = 0n;
+  for (let [k, term] = [1n, ONE]; term !== 0n; k += 1n) {
+    number += term;
+    term = multiply(term, x) / k;
+  }
+  for (let halved = 0n; halved < HALVED; halved += 1n) number = multiply(number, number);
+  return number;
+}

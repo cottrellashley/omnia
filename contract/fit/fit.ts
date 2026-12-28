@@ -1,11 +1,12 @@
 import type { Terms } from '../release.ts';
-import { detailsCount, flowsCount, partsCount, turnsCount } from './counts.ts';
+import { detailsCount, flowsCount, partsCount, sizesCount, turnsCount } from './counts.ts';
 import { onGround, onOrbits, onPlates, roundGlobes, turnsWithGround, withGround } from './ground.ts';
 import { described, oneOfEach } from './ids.ts';
 import { withHappenings, withHeirs, withNames, withOrigins, withoutCircles, withParents } from './lives.ts';
 import { madeOfWhatIsThere, materialsDescribed, waysLeadDown } from './matter.ts';
 import { fitTheirGlobes, haveMiddles, lastWithTheirGround, standOnTheirGround } from './pieces.ts';
 import type { FaultInFile, Faults, Records } from './records.ts';
+import { ballsGiveNone, sharesOfReach, withinSizes } from './sizes.ts';
 import { inSpace } from './space.ts';
 import { oneTree, withinReach } from './tree.ts';
 import { inView } from './views.ts';
@@ -16,7 +17,17 @@ type Check = (records: Records, terms: Terms) => Faults;
 const ROUNDS: readonly (readonly Check[])[] = [
   [oneOfEach, described, materialsDescribed],
   [oneTree, waysLeadDown],
-  [withParents, withNames, withHappenings, withOrigins, withHeirs, withinReach, madeOfWhatIsThere],
+  [
+    withParents,
+    withNames,
+    withHappenings,
+    withOrigins,
+    withHeirs,
+    withinReach,
+    madeOfWhatIsThere,
+    sizesCount,
+    ballsGiveNone,
+  ],
   [
     withoutCircles,
     partsCount,
@@ -30,7 +41,16 @@ const ROUNDS: readonly (readonly Check[])[] = [
     inView,
     haveMiddles,
   ],
-  [withGround, turnsCount, detailsCount, fitTheirGlobes, lastWithTheirGround, standOnTheirGround],
+  [
+    withGround,
+    turnsCount,
+    detailsCount,
+    fitTheirGlobes,
+    lastWithTheirGround,
+    standOnTheirGround,
+    sharesOfReach,
+    withinSizes,
+  ],
 ];
 
 /** What is wrong with the records of a world once they are put together. Each of them is sound alone. */

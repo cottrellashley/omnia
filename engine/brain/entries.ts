@@ -1,7 +1,10 @@
 import type { TileEntry } from '../../contract/directory.ts';
 import type { Id } from '../../contract/names.ts';
+import type { MapOutside } from '../../contract/outside.ts';
 import { type PageAddress, tileOver } from '../../contract/pages.ts';
 import type { Tile } from '../../contract/tiles.ts';
+import { pieceAt } from '../../contract/tiles-by-date.ts';
+import type { ExactDate } from '../../contract/time/dates.ts';
 import type { Known } from '../plan/known.ts';
 
 /*
@@ -94,7 +97,7 @@ export interface Says {
   look(tile: Tile): Said;
 }
 
-/** The directory of one map, for one picture. It notes which pages the picture asks for. */
+/** The directory of one map at one date, for one picture. It notes which pages the picture asks for. */
 export interface Directory {
   /** On a tile that is not near what lies in the layer nothing shows. No page has to say so, and none is asked for. */
   tilesOf(layer: string, plate?: string, isNear?: (tile: Tile) => boolean): Says;
@@ -102,7 +105,17 @@ export interface Directory {
   asked(isHeld: boolean): PageAddress[];
 }
 
-export function directoryOf(known: Known, of: Id, part: string): Directory {
+/**
+ * A map with very many dates has pages for each piece of them. Every page that is asked for here is the one that speaks
+ * of the date. Both the picture and the order of loading come here for it.
+ */
+export function directoryOf(
+  known: Known,
+  of: Id,
+  map: Pick<MapOutside, 'name' | 'pieces'>,
+  date: ExactDate,
+): Directory {
+  const { name: part } = map;
   /** The pages by the level of the tile that they are named by. */
   const pages: PageMet[][] = [];
 
@@ -112,8 +125,16 @@ export function directoryOf(known: Known, of: Id, part: string): Directory {
     pages[over.level] = level;
     const met = level.find(({ over: { x, y, face } }) => x === over.x && y === over.y && face === over.face);
     if (met) return met;
-    const entries = known.tiles(of, part, over);
-    const address: PageAddress = { release: known.release.name, holds: 'tiles', of, part, tile: over };
+    const piece = pieceAt(map, over, date);
+    const entries = known.tiles(of, part, over, piece);
+    const address: PageAddress = {
+      release: known.release.name,
+      holds: 'tiles',
+      of,
+      part,
+      tile: over,
+      ...(piece !== undefined && { piece }),
+    };
     const page = { address, over, sorted: entries && sorted(entries), isAsked: false };
     level.push(page);
     return page;

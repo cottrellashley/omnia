@@ -1,11 +1,13 @@
 import type { Origin } from './descent.ts';
 import type { Ground } from './ground.ts';
+import type { Growth } from './growth.ts';
 import type { LivesOutside } from './lives.ts';
 import type { OutlinesLink } from './outlines.ts';
 import type { PageName } from './pages.ts';
 import type { Body, MapLayer, MapOnGlobe, Track } from './parts.ts';
 import type { Carrier, Pair } from './places.ts';
 import type { Thing } from './things.ts';
+import type { MapPieces } from './tiles-by-date.ts';
 import type { ExactDate } from './time/dates.ts';
 import type { Life } from './time/life.ts';
 
@@ -33,8 +35,13 @@ export interface Outside
   readonly cameFrom?: readonly Origin[];
   /** The ball that it is, and what the ball goes through. What is no body, such as a system or a town, has none. */
   readonly body?: Pick<Body, 'life' | 'fastLook' | 'phases'>;
-  /** Where it has no ball: how far from its middle everything in it lies at most, in metres. */
+  /**
+   * Where it has no ball: how far it ever reaches from its middle, in metres. That is the largest size that its recipe
+   * gives. Where it gives none, it is as far as everything in the thing lies at most.
+   */
   readonly reach?: number;
+  /** How far it reaches by date, where its recipe gives more sizes than one. */
+  readonly growth?: Growth;
   /** How the line of its orbit is drawn, and when. */
   readonly track?: Pick<Track, 'look'> & { readonly life?: Life; readonly fastLook?: string };
   /** The maps on its ground. The cover of a piece of ground is one of them, and goes by the name of that piece. */
@@ -72,6 +79,11 @@ export interface HeightsLevels {
 export interface MapOutside extends Pick<MapOnGlobe, 'name' | 'detail' | 'life' | 'fastLook' | 'plates'> {
   /** The finest level of its tiles. Nothing in the map is smaller than what that level shows. */
   readonly finest: number;
+  /**
+   * How the pages of the directory for its tiles are cut by date. Left out where each of them tells all dates. `pieceAt`
+   * finds the piece for a date.
+   */
+  readonly pieces?: MapPieces;
   readonly layers: readonly LayerOutside[];
   /**
    * The pages with the outlines, whole, of its layers that move and are always shown, in order of date. The first starts

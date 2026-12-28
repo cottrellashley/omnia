@@ -1,3 +1,4 @@
+import type { HearStays } from '../act/stays.ts';
 import type { Opening } from '../act/threads.ts';
 import type { CookedPage } from '../load/fetcher/cooked.ts';
 import { shareAmong } from '../load/fetchers.ts';
@@ -6,13 +7,13 @@ import type { Screen } from './screen.ts';
 import { wire } from './wire.ts';
 
 /**
- * Joins the parts for a release that a page opens, with a port to each worker that fetches pages, and with what draws as
- * long as a chip is open.
+ * Joins a release to the workers that fetch its pages. Only a worker that draws needs a screen.
  */
 export function partsFor(
   { release, first }: Opening,
   fetchers: readonly MessagePort[],
-  screen: () => Screen | undefined,
+  screen?: () => Screen | undefined,
+  onStays?: HearStays,
 ): Parts {
   const { name, pages } = releaseAt(release);
   const views = first.flatMap(({ action }) => ('open' in action ? [action.open] : []));
@@ -22,7 +23,8 @@ export function partsFor(
     ...(link !== undefined && { link }),
     fetchersFor: (hear) => shareAmong<CookedPage>(fetchers, pages, hear),
     now: () => performance.timeOrigin + performance.now(),
-    screen,
+    ...(screen && { screen }),
+    ...(onStays && { onStays }),
   });
 }
 

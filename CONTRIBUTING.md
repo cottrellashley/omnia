@@ -18,7 +18,7 @@ It runs every check and prints one line for each. A line that says `FAIL` is fol
 
 GitHub runs the same command on every pull request, and on `main`. There it is split into five shares, each on a machine of its own, so its answer comes after the longest of them. `npm run verify brain` runs one share alone, and `tools/verify/shares.ts` says what is in each.
 
-Nine more commands help on the way.
+These commands help on the way.
 
 | Command | Does |
 |---|---|
@@ -28,6 +28,8 @@ Nine more commands help on the way.
 | `npm run approve` | Draws every photograph again, and makes it the last picture on purpose. "The photographs" below says when |
 | `npm run check -- tests/worlds/one` | Reads the recipes of a world, and says what is wrong with them and on which line. Name any folder of recipes |
 | `npm run cook -- tests/worlds/one` | Turns those recipes into pages, proves that every date and every width has something to show, and says what it took. The pages lie in `cooked/`, which is not kept in the repository. A second cook makes only what has changed |
+| `npm run journey -- <recipes> <survey> apps/omnia/matter` | Cooks a [local journey](#from-a-survey-to-a-material) with its survey and materials |
+| `npm run visit -- <name> [port]` | Builds and serves a local copy of the app with that release |
 | `npm run pages` | Serves the pages of the repository to your own browser, on your own graphics chip. The lit ball is then at `http://127.0.0.1:5173/tests/gpu/ball/index.html`, and the rig at `http://127.0.0.1:5173/apps/rig/index.html` |
 | `npm run build` | Builds the pages that are published into `dist/`, and cooks both tiny worlds beside them, as the host does at every merge into `main` |
 | `npm run numbers -- <file>` | Reads a file of numbers from the rig, and says which limits it holds and which it misses |
@@ -43,7 +45,7 @@ The last two checks draw pictures, on a machine that need have no graphics chip.
 If no software chip starts, both checks fail and say so in one loud line, with the reason. The usual ones are these.
 
 - The browser could not be fetched. The machine must reach `storage.googleapis.com`.
-- Chrome started and offered no chip. This has been seen to work on 64-bit Linux only. On another system, trust the run on GitHub.
+- Chrome started and offered no chip. This has been seen to work on 64-bit Linux and Apple silicon Macs. On another system, trust the run on GitHub.
 
 GitHub draws the same pictures on every pull request, so its answer is there even when your machine cannot give one.
 
@@ -59,7 +61,7 @@ GitHub draws the same pictures on every pull request, so its answer is there eve
 
 **To add a view,** write an entry in the list: a name, the page that draws it, what that page is told, and why the view is there. What the page is told is a view and a window, and nothing else. The page sets `globalThis.photograph`, as `tests/photographs/ball/page.ts` does. Then run `npm run approve`, look at the picture that it makes, and commit that too.
 
-**A stack is what draws a picture:** the browser, the chip, the system and the sort of processor. Two stacks may round a colour differently, so each has a folder of last pictures, and is never held against another. There is one so far, `software-chip-linux-x64`, which GitHub uses too. On any other stack the check fails, and says that it had nothing to compare with. `npm run approve` makes the pictures that are missing. Run it there on a clean copy of `main` first, so that your change is held against what stood before it.
+**A stack is what draws a picture:** the browser, the chip, the system and the sort of processor. Two stacks may round a colour differently, so each has a folder of last pictures, and is never held against another. There are pictures for `software-chip-linux-x64`, which GitHub uses, and `software-chip-darwin-arm64`. On any other stack the check fails, and says that it had nothing to compare with. `npm run approve` makes the pictures that are missing. Run it there on a clean copy of `main` first, so that your change is held against what stood before it.
 
 ## Recipes
 
@@ -70,6 +72,88 @@ The two tiny worlds in `tests/worlds` are made of recipes, and show each sort of
 `tools/gather` turns the open map data of a place into recipes: how high its ground lies, what covers it, and its buildings. It is written in Python and names no place. The top of `tools/gather/gather.py` says how to run it, and what the folder with the raw files has to hold. `python tools/gather/test_gather.py` tests it. The one command does not, because it would need more to be set up.
 
 **Neither the raw data nor the recipes made out of it go into the repository.** What may be done with them depends on a licence that the owner has not chosen yet.
+
+### When buildings change
+
+Without dates, every building lasts as long as the town. To give buildings their own dates, put `building-years.json` beside `place.json`. Here a hall gives way to flats on the same plot. Both outlines must be in `building.parquet`, each with its own `id`. Each part in `building_part.parquet` takes its dates from its `building_id`.
+
+```json
+{
+  "observed": 2020,
+  "source": {
+    "title": "Town register",
+    "licence": "Made up for this example",
+    "credit": "Town clerk"
+  },
+  "years": [
+    { "id": "hall", "start": 1880, "end": 1970 },
+    { "id": "flats", "start": 1970 }
+  ]
+}
+```
+
+Use a distinct text id for each lifetime. A year means its middle, with half a year of doubt. At the middle of 1970 the flats are there and the hall is gone. Give years whose middle has passed. A missing end carries through to the present. In a dated import, a missing start or a building absent from the list first appears at `observed`. That is the year of the survey, which can differ from the year of the satellite picture.
+
+Set `--since` to the first year to show. Otherwise the town starts in the year of the picture. The importer cuts the dates to the town and counts ids with no match in the cut. Check that count against the area of the register.
+
+```sh
+python tools/gather/gather.py /path/to/raw /path/to/recipes --across 900 --apart 20 --since 1800
+npm run check -- /path/to/recipes
+npm run cook -- /path/to/recipes
+```
+
+Only buildings change here. The streets, heights and water are one map for all dates. An empty plot means there is no building in the supplied records at that date. See [D-0106](docs/decisions/0106-years-on-the-map.md).
+
+### From a survey to a material
+
+This local trial needs three inputs. Keep the map, its recipes, the survey and the cooked release out of Git. The public build ships only the two tiny worlds.
+
+1. **Recipes.** Give one town on a body, with a ground, building styles and a register of years as above. Use a Gregorian calendar. Choose a release name of letters, digits, underscores or hyphens. Here the release is called `sample`.
+2. **Survey.** Give north-up images in longitude and latitude, from the whole globe down to the town. Put `manifest.json` beside them. Give the centre of the town as longitude then latitude, each image's bounds in degrees, its width (`span`) in metres and its credit. Use local filenames ending in `.jpg`, `.jpeg`, `.png` or `.webp`. This example shows the order and fields for a made-up town on the equator. Add intermediate levels so each closer image can take over while the previous one is still sharp.
+
+```json
+{
+  "projection": "EPSG:4326",
+  "center": [0, 0],
+  "levels": [
+    { "file": "globe.jpg", "west": -180, "south": -90, "east": 180, "north": 90, "span": 40030000, "credit": "Example globe" },
+    { "file": "town.jpg", "west": -0.01, "south": -0.01, "east": 0.01, "north": 0.01, "span": 2224, "credit": "Example aerial survey" }
+  ]
+}
+```
+
+3. **Materials.** Use wall and roof looks from `kit/looks`. In this trial each wall look names one material throughout the town, and the same holds for each roof look. Give each material a file under its name, such as [`brick.json`](apps/omnia/matter/brick.json). Its colours and layers describe a typical surface. Each layer gives the width of a patch in metres, largest first. The command copies only the materials named by the styles.
+
+**Optional world tiles.** Put `planet.json` beside `manifest.json`. This example uses only the disk level. The addresses are placeholders.
+
+```json
+{
+  "local": 5,
+  "finest": 5,
+  "tiles": "https://example.invalid/tiles/",
+  "credit": "Example survey, made for this trial",
+  "credits": [{ "name": "Survey", "url": "https://example.org" }]
+}
+```
+
+Give all 32 rows and 64 columns of level 5 in `globe/<row>/<column>.jpg` under the survey folder. Each tile has 256 × 256 pixels in longitude and latitude. Count from zero at the north-west corner. For finer imagery, give a browser-readable HTTPS prefix ending in `/`. The app appends `<level>/<row>/<column>.jpg` up to `finest` (at most 15). Each level doubles both counts. The service learns which tiles you request. Use `credit` for full attribution and the optional `credits` for links.
+
+The Earth trial keeps the NASA base on disk and requests finer tiles by WMTS through level 13. These use Sentinel-2 cloudless by EOX IT Services GmbH (modified Copernicus Sentinel data from 2016 and 2017, CC BY 4.0). The app adjusts the colours. Missing tiles leave coarser imagery in view.
+
+The hosted EOX tiles in the private trial use the provider's [non-commercial service](https://www.eox.at/2025/03/sentinel-2-cloudless-2024/#license). Check service terms before distributing a release. The app sends the addresses of visible tiles to the configured provider.
+
+**Optional cloud cover.** A global `clouds.jpg` can carry cloud opacity from black to white. Give its source and credit in `clouds.json`. The view from orbit uses the same composite at each date.
+
+**Optional street reference.** Beside the survey put `streets.json` with `{"span":2400,"credit":"Example street plan"}` and a north-up `streets.png` centred on the town. The span is in metres. Red marks streets, green marks pavements and blue marks paint. This layer serves all dates.
+
+```sh
+npm run journey -- /path/to/recipes /path/to/survey apps/omnia/matter
+npm run visit -- sample
+```
+
+Open `http://127.0.0.1:41877/omnia/?journey=sample` in Chrome with WebGL 2 and worker support. To use another port, give its number after `sample`. Run the first command again when the inputs change, then restart the second.
+
+**Try the same date two ways.** Drag the globe, zoom over another region and set a year. Use the marker or the return button, then choose Buildings. Open Engine and read the count at that year and scale. Move the slider away and back. Once settled, the count should agree. Click a wall or roof and choose Material. Reload and check the same asset appears. The automated trial runs on both tiny worlds with `npm test -- tests/omnia/journey.chip.test.ts`. See [D-0107](docs/decisions/0107-from-survey-to-material.md).
 
 ## The pages of the tiny worlds
 

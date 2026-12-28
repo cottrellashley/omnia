@@ -1,15 +1,13 @@
 import type { Checked } from '../../../contract/checked.ts';
 import type { AddressOf, Entries } from '../../../contract/directory.ts';
-import type { Stays } from '../../../contract/lives.ts';
 import { type Content, contentIn, directoryIn, unpacked } from '../../../contract/page-file.ts';
 import { TILT } from '../../../contract/tilt.ts';
 import { type BuildingsForChip, buildingsForChip } from '../../../kit/templates/building/page.ts';
 import type { Form } from './fetcher.ts';
 import { PageFailed } from './source.ts';
 
-/** A page with what stands on the ground. The shapes are made into faces already. */
-export interface StaysPage extends Pick<Extract<Content, { readonly stays: unknown }>, 'header'> {
-  readonly stays: Pick<Stays, 'dates' | 'table'>;
+/** A page with what stands on the ground. Its shapes are made into faces already, and stay for a page that draws them. */
+export interface StaysPage extends Extract<Content, { readonly stays: unknown }> {
   readonly buildings: BuildingsForChip;
 }
 
@@ -26,10 +24,11 @@ const FACING = { heading: 0, tilt: TILT };
 export const cookedForm: Form<CookedPage> = {
   async content(file, name) {
     const content = withFaces(sound(await contentIn(name, sound(await unpacked(file)))));
-    const given = forTheChip(content);
+    const onChip = forTheChip(content);
+    const given = 'stays' in content ? [...onChip, content.stays.shapes] : onChip;
     return {
       unpacked: content,
-      bytes: given.reduce((sum, { byteLength }) => sum + byteLength, 0),
+      bytes: onChip.reduce((sum, { byteLength }) => sum + byteLength, 0),
       given: given.map(({ buffer }) => buffer),
     };
   },
@@ -43,9 +42,7 @@ export const cookedForm: Form<CookedPage> = {
 /** Makes the faces of all buildings of a page. That takes a while, so it is done here, where no picture waits for it. */
 function withFaces(content: Content): Exclude<CookedPage, { readonly entries: unknown }> {
   if (!('stays' in content)) return content;
-  const { header, stays } = content;
-  const { dates, table } = stays;
-  return { header, stays: { dates, table }, buildings: buildingsForChip(stays, FACING) };
+  return { ...content, buildings: buildingsForChip(content.stays, FACING) };
 }
 
 /** What of a page goes to the chip: its grids, or the table of what stands on the ground, with all that draws it. */

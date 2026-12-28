@@ -7,7 +7,7 @@
 
 ## Decision
 
-A page of the directory takes 256 KiB or less once it is unpacked. The number is a proposal. The cook refuses a larger page. Its message names the thing, the map and the tile, and says of each layer how much it takes and how many dates it lists. For what stands on the ground it says how many pages are named.
+A page of the directory takes 256 KiB or less once it is unpacked. The number is a proposal. The cook refuses a larger page. Its message names the thing, the map and the tile, and says of each layer how much it takes and how many plates carry it. For what stands on the ground it says how many pages are named.
 
 The limit goes by the unpacked size, for two reasons. The page lies open for as long as anybody looks there, and that is what fills the memory. And two machines may pack a page to different sizes, while the unpacked page is the same on both.
 
@@ -19,7 +19,7 @@ The limit goes by the unpacked size, for two reasons. The page lies open for as 
 
 ## What it gives up
 
-- About 75 dates fit where a map changes in all 16 tiles of a page on each date. A longer history of a whole globe is refused today. The list then has to be cut by dates, as the outlines are ([D-0150](0150-outlines-are-cut-by-dates.md)). That changes the address of a page, and waits until a real world needs it.
+- About 75 dates fit where a map changes in all 16 tiles of a page on each date. For a longer history the list is cut by date ([D-0154](0154-the-lists-of-tiles-are-cut-by-date.md)).
 - A page with all that lies in a thing has a limit of its own, on what comes over the line. Nothing limits what that takes unpacked. The heaviest one takes 184 KiB.
 
 ## What it changes

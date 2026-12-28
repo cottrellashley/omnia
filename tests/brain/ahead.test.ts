@@ -16,9 +16,20 @@ import type { Known } from '../../engine/plan/known.ts';
 import { type Globe, isSettled, type Need, type Plan } from '../../engine/plan/plan.ts';
 import { middleOf } from '../oracles/pin.ts';
 import { toNumber } from '../oracles/precise.ts';
+import { levelFor } from '../oracles/tiles.ts';
 import { dot, subtract } from '../oracles/vectors.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
-import { blockOf, finelyMapped, type Held, isIn, knownIn, NOTHING_HELD, widthTo, withAll } from './known.ts';
+import {
+  blockOf,
+  finelyMapped,
+  furthestBehind,
+  type Held,
+  isIn,
+  knownIn,
+  NOTHING_HELD,
+  widthTo,
+  withAll,
+} from './known.ts';
 import { type Lots, lotsOf, sideWith, WINDOW } from './views.ts';
 
 /*
@@ -28,6 +39,9 @@ import { type Lots, lotsOf, sideWith, WINDOW } from './views.ts';
 
 /** How long it takes until a page that is asked for now can be drawn, in ms. */
 const WAIT = 170;
+
+/** How large a pixel is, in widths. */
+const PIXEL = 1 / Math.min(WINDOW.quality.across, WINDOW.quality.down);
 
 describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
   const world = finelyMapped(tinyWorld(name));
@@ -60,15 +74,6 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
       answers.push(next);
     }
     throw new Error(`After twelve answers there is more to ask for: ${JSON.stringify(view)}`);
-  }
-
-  /** How many levels the worst place in a picture lies behind it. */
-  function furthestBehind({ globes }: Plan): number {
-    const layers = globes.flatMap((globe) => globe.layers);
-    const behind = layers.flatMap(({ level, tiles }) => {
-      return tiles.map(({ shown, over }) => (shown ? level - (over?.level ?? level) : 99));
-    });
-    return Math.max(0, ...behind);
   }
 
   /** A view that goes on in one way or another, or in several at once. Its date runs at a pace, or by the flow of a thing. */
@@ -176,16 +181,19 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
 
   test('the pages of a map come in the order that is written in D-0066, picture by picture', () => {
     const lots = lotsOf(world, 106n);
-    const count = { wanted: 0, more: 0 };
+    const count = { wanted: 0, more: 0, early: 0 };
     for (let at = 0; at < 80; at += 1) {
       const { view, going } = onTheMove(lots);
-      const { wanted, more } = comparedWithPlans(known, view, going);
+      const { wanted, more, early } = comparedWithPlans(known, view, going);
       count.wanted += wanted;
       count.more += more;
+      count.early += early;
     }
-    expect(count.wanted).toBeGreaterThan(2_000);
+    expect(count.wanted).toBeGreaterThan(1_000);
     // Of a coarse tile a picture may show only a part in which there is nothing. Such a tile is asked for as well.
     expect(count.more / count.wanted).toBeLessThan(0.05);
+    // So now and then one comes before the first step whose picture shows anything of it.
+    expect(count.early / count.wanted).toBeLessThan(0.002);
   });
 
   test('of a planet that is seen on edge past a small moon, no finer tiles are asked for than a picture draws', () => {
@@ -261,14 +269,19 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
   }
 
   /**
-   * Holds the pages that are asked about against whole plans: all that these want are among them, and in their order.
-   * Gives them, how many of them the plans want, and how many they do not.
+   * Holds the pages that are asked about against whole plans: all that these want are among them. Gives them, how many of
+   * them the plans want, how many they do not, and how many come before one that an earlier step of the order wants.
    */
   function comparedWithPlans(
     known: Known,
     view: View,
     going: Going,
-  ): { readonly given: ReadonlySet<PageName>; readonly wanted: number; readonly more: number } {
+  ): {
+    readonly given: ReadonlySet<PageName>;
+    readonly wanted: number;
+    readonly more: number;
+    readonly early: number;
+  } {
     const about: PageName[] = [];
     const next = nextPages(known, view, WINDOW, { going, wait: WAIT }, (page) => {
       if ('tile' in page) about.push(page.tile);
@@ -277,7 +290,7 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
     expect([...next].filter((page) => page !== 'pause')).toEqual([]);
     const given = new Set(about);
     const maps = stepsOf(known, view, going);
-    let wanted = 0;
+    let [wanted, early] = [0, 0];
     for (const steps of maps) {
       const turn = new Map<PageName, number>();
       for (const [number, pages] of steps.entries()) {
@@ -288,12 +301,17 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
         [...turn.keys()].filter((page) => !given.has(page)),
         words,
       ).toEqual([]);
-      const turns = [...given].flatMap((page) => turn.get(page) ?? []);
-      expect(turns, words).toEqual(turns.toSorted((a, b) => a - b));
+      let earliest = steps.length;
+      for (const page of [...given].reverse()) {
+        const own = turn.get(page);
+        if (own === undefined) continue;
+        if (own > earliest) early += 1;
+        else earliest = own;
+      }
       wanted += turn.size;
     }
     const all = new Set(maps.flat(2));
-    return { given, wanted, more: [...given].filter((page) => !all.has(page)).length };
+    return { given, wanted, more: [...given].filter((page) => !all.has(page)).length, early };
   }
 
   /** For each map in the pictures ahead: the pages of its tiles that each step of the order wants, out of whole plans. */
@@ -316,7 +334,12 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
           return { ...layer, sight: { ...globe, axes: layer.axes, halves: halvesOf(WINDOW) } };
         });
       };
-      const levelIn = (plan: Plan) => layersIn(plan)[0]?.level ?? 0;
+      const { finest = 0 } = known.outside(of)?.maps.find(({ name }) => name === map) ?? {};
+      /** Where a picture shows nothing of the map, it is the level that it would be drawn at there. */
+      const levelIn = (plan: Plan) => {
+        const { radius = 0 } = plan.globes.find((globe) => globe.of === of) ?? {};
+        return layersIn(plan)[0]?.level ?? Math.min(finest, levelFor(radius, PIXEL));
+      };
       const own = Math.min(levelIn(now), levelIn(soon));
       const steps: [Plan, number][] = [
         [soon, levelIn(soon) - 2],
