@@ -18,6 +18,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import numpy as np
+
 from buildings import buildings_of
 from ground import layers_of
 from habits import REGIONS

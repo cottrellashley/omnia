@@ -20,6 +20,7 @@ import numpy as np
 import pyarrow
 import pyarrow.parquet as parquet
 import shapely
+
 from ground import without_holes
 from plane import Plane
 
@@ -29,7 +30,10 @@ RULES = pyarrow.list_(pyarrow.struct([("between", pyarrow.list_(pyarrow.float64(
 FLAGS = pyarrow.list_(
     pyarrow.struct([("between", pyarrow.list_(pyarrow.float64())), ("values", pyarrow.list_(pyarrow.string()))])
 )
-WORDS = "id class subtype subclass surface building_id facade_color facade_material roof_material roof_shape roof_orientation roof_color"
+WORDS = """
+id class subtype subclass surface building_id facade_color facade_material
+roof_material roof_shape roof_orientation roof_color
+"""
 NUMBERS = "height min_height num_floors min_floor roof_direction roof_height level"
 
 
@@ -57,50 +61,102 @@ def lay(folder, name, rows):
 
 def lay_town(folder):
     """A river with an island and a pier, a street over it, a tunnel under it, and a few houses on a slope."""
-    lay(folder, "building", [
-        {"id": "a", "shape": box(-300, 100, -280, 120), "height": 10.0, "facade_color": "#AA5533"},
-        {"id": "told by parts", "shape": box(-200, 100, -160, 140), "height": 50.0, "class": "office"},
-        {"id": "hardly any part", "shape": box(-100, 100, -60, 140), "height": 20.0},
-        {"id": "with a yard", "shape": box(-300, 200, -260, 240) - box(-290, 210, -270, 230), "num_floors": 4.0},
-        {"id": "cellar", "shape": box(-200, 200, -180, 220), "height": 5.0, "is_underground": True},
-        {"id": "shed", "shape": box(-100, 200, -90, 210), "height": 6.0, "roof_shape": "skillion", "roof_direction": 90.0},
-        {"id": "outside", "shape": box(480, 480, 495, 495), "height": 5.0},
-    ])
-    lay(folder, "building_part", [
-        {"building_id": "told by parts", "shape": box(-200, 100, -160, 120), "height": 50.0},
-        {"building_id": "told by parts", "shape": box(-200, 120, -160, 140), "height": 30.0},
-        {"building_id": "told by parts", "shape": box(-190, 105, -170, 115), "height": 60.0, "min_height": 50.0},
-        {"building_id": "hardly any part", "shape": box(-90, 110, -80, 120), "height": 25.0, "min_height": 20.0},
-    ])
+    lay(
+        folder,
+        "building",
+        [
+            {"id": "a", "shape": box(-300, 100, -280, 120), "height": 10.0, "facade_color": "#AA5533"},
+            {"id": "told by parts", "shape": box(-200, 100, -160, 140), "height": 50.0, "class": "office"},
+            {"id": "hardly any part", "shape": box(-100, 100, -60, 140), "height": 20.0},
+            {"id": "with a yard", "shape": box(-300, 200, -260, 240) - box(-290, 210, -270, 230), "num_floors": 4.0},
+            {"id": "cellar", "shape": box(-200, 200, -180, 220), "height": 5.0, "is_underground": True},
+            {
+                "id": "shed",
+                "shape": box(-100, 200, -90, 210),
+                "height": 6.0,
+                "roof_shape": "skillion",
+                "roof_direction": 90.0,
+            },
+            {"id": "outside", "shape": box(480, 480, 495, 495), "height": 5.0},
+        ],
+    )
+    lay(
+        folder,
+        "building_part",
+        [
+            {"building_id": "told by parts", "shape": box(-200, 100, -160, 120), "height": 50.0},
+            {"building_id": "told by parts", "shape": box(-200, 120, -160, 140), "height": 30.0},
+            {"building_id": "told by parts", "shape": box(-190, 105, -170, 115), "height": 60.0, "min_height": 50.0},
+            {"building_id": "hardly any part", "shape": box(-90, 110, -80, 120), "height": 25.0, "min_height": 20.0},
+        ],
+    )
     river, island = box(0, -600, 200, 600), box(80, -50, 120, 50)
-    lay(folder, "water", [
-        {"class": "river", "shape": river - island},
-        {"class": "swimming_pool", "shape": box(-250, 210, -245, 215)},
-        {"class": "river", "shape": box(-400, -400, -300, -300), "level": -1.0},
-    ])
+    lay(
+        folder,
+        "water",
+        [
+            {"class": "river", "shape": river - island},
+            {"class": "swimming_pool", "shape": box(-250, 210, -245, 215)},
+            {"class": "river", "shape": box(-400, -400, -300, -300), "level": -1.0},
+        ],
+    )
     lay(folder, "infrastructure", [{"class": "pier", "shape": box(-1, 200, 60, 220)}])
-    lay(folder, "land", [{"class": "beach", "shape": box(-20, -200, 0, -100)}, {"class": "tree", "shape": shapely.Point(-50, 0)}])
-    lay(folder, "land_use", [
-        {"class": "park", "shape": box(-300, -200, -200, -100)},
-        {"class": "park", "shape": box(250, -200, 350, -100)},
-        {"class": "pitch", "shape": box(-280, -180, -260, -160)},
-    ])
+    lay(
+        folder,
+        "land",
+        [{"class": "beach", "shape": box(-20, -200, 0, -100)}, {"class": "tree", "shape": shapely.Point(-50, 0)}],
+    )
+    lay(
+        folder,
+        "land_use",
+        [
+            {"class": "park", "shape": box(-300, -200, -200, -100)},
+            {"class": "park", "shape": box(250, -200, 350, -100)},
+            {"class": "pitch", "shape": box(-280, -180, -260, -160)},
+        ],
+    )
     street = shapely.LineString([(-400, 0), (400, 0)])
-    lay(folder, "segment", [
-        {"subtype": "road", "class": "primary", "shape": street, "road_flags": [{"between": [0.5, 0.75], "values": ["is_bridge"]}]},
-        {"subtype": "road", "class": "primary", "shape": shapely.LineString([(-100, -300), (300, -300)]), "road_flags": [{"between": None, "values": ["is_tunnel"]}]},
-        {"subtype": "road", "class": "service", "shape": shapely.LineString([(-50, 210), (50, 210)])},
-        {"subtype": "road", "class": "residential", "shape": shapely.LineString([(300, -400), (300, 300)]), "width_rules": [{"between": None, "value": 7.0}]},
-        {"subtype": "road", "class": "footway", "subclass": "sidewalk", "shape": shapely.LineString([(-400, 6), (0, 6)])},
-        {"subtype": "rail", "class": "standard_gauge", "shape": shapely.LineString([(-400, -250), (-10, -250)])},
-        {"subtype": "water", "shape": shapely.LineString([(0, 300), (200, 300)])},
-    ])
+    lay(
+        folder,
+        "segment",
+        [
+            {
+                "subtype": "road",
+                "class": "primary",
+                "shape": street,
+                "road_flags": [{"between": [0.5, 0.75], "values": ["is_bridge"]}],
+            },
+            {
+                "subtype": "road",
+                "class": "primary",
+                "shape": shapely.LineString([(-100, -300), (300, -300)]),
+                "road_flags": [{"between": None, "values": ["is_tunnel"]}],
+            },
+            {"subtype": "road", "class": "service", "shape": shapely.LineString([(-50, 210), (50, 210)])},
+            {
+                "subtype": "road",
+                "class": "residential",
+                "shape": shapely.LineString([(300, -400), (300, 300)]),
+                "width_rules": [{"between": None, "value": 7.0}],
+            },
+            {
+                "subtype": "road",
+                "class": "footway",
+                "subclass": "sidewalk",
+                "shape": shapely.LineString([(-400, 6), (0, 6)]),
+            },
+            {"subtype": "rail", "class": "standard_gauge", "shape": shapely.LineString([(-400, -250), (-10, -250)])},
+            {"subtype": "water", "shape": shapely.LineString([(0, 300), (200, 300)])},
+        ],
+    )
     # The ground rises by 1 m in 100 toward the east. The west is green, and the east is not.
     middles = np.arange(10, 1000, 20.0) - 500
     np.savez(folder / "ground.npz", a=np.tile(20 + middles / 100, (50, 1)).astype(np.float32))
     fine = np.arange(5, 1000, 10.0) - 500
     for band, (west, east) in {"B02": (400, 900), "B03": (700, 900), "B04": (500, 1000), "B08": (4000, 1100)}.items():
-        np.savez(folder / f"s2_2020-Q3_{band}.npz", a=np.tile(np.where(fine < 0, west, east), (100, 1)).astype(np.uint16))
+        np.savez(
+            folder / f"s2_2020-Q3_{band}.npz", a=np.tile(np.where(fine < 0, west, east), (100, 1)).astype(np.uint16)
+        )
     half = SIDE / 2
     place = {"name": "Made up", "lon": LON, "lat": LAT, "w": -half, "e": half, "s": -half, "n": half}
     (folder / "place.json").write_text(json.dumps({**place, "summer": "2020-Q3", "kit": "north-american-city"}))
@@ -113,7 +169,17 @@ class Gathered(unittest.TestCase):
             raw, recipes = Path(folder) / "raw", Path(folder) / "recipes"
             raw.mkdir()
             lay_town(raw)
-            command = [sys.executable, "-I", Path(__file__).with_name("gather.py"), raw, recipes, "--across", "900", "--apart", "20"]
+            command = [
+                sys.executable,
+                "-I",
+                Path(__file__).with_name("gather.py"),
+                raw,
+                recipes,
+                "--across",
+                "900",
+                "--apart",
+                "20",
+            ]
             subprocess.run(command, check=True, capture_output=True)
             [cls.ground] = json.loads((recipes / "ground.json").read_text())
             cls.world = (recipes / "world.yaml").read_text()
@@ -123,12 +189,18 @@ class Gathered(unittest.TestCase):
         """All that a layer covers."""
         shapes = self.layers.get(name, [])
         patches = [shapely.Polygon(shape["outline"]) for shape in shapes if "outline" in shape]
-        ways = [shapely.LineString(shape["along"]).buffer(shape["width"] / 2, cap_style="flat") for shape in shapes if "along" in shape]
+        ways = [
+            shapely.LineString(shape["along"]).buffer(shape["width"] / 2, cap_style="flat")
+            for shape in shapes
+            if "along" in shape
+        ]
         return shapely.union_all([*patches, *ways])
 
     def building_at(self, east, north):
         at = shapely.Point(east, north)
-        return [one for one in self.ground["buildings"] if shapely.Polygon(one["outline"], one.get("yards")).contains(at)]
+        return [
+            one for one in self.ground["buildings"] if shapely.Polygon(one["outline"], one.get("yards")).contains(at)
+        ]
 
     def test_lengths_are_true(self):
         for degrees in range(0, 360, 30):

@@ -1,11 +1,11 @@
-"""What is usual in a region, for all that a map does not say: how high its houses are, and how its walls and roofs look."""
+"""What is usual in a region, where a map does not say it: how high houses are, and how walls and roofs look."""
 
 from dataclasses import dataclass, field
 
 
 @dataclass(frozen=True)
 class Wall:
-    """A sort of wall: what it is made of, how high a floor is, how far one window lies from the next, and its colours."""
+    """A sort of wall: its material, the height of a floor, the way from one window to the next, and its colours."""
 
     material: str
     floor: float

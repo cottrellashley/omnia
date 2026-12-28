@@ -3,9 +3,10 @@
 import numpy as np
 import shapely
 from PIL import Image, ImageDraw
-from raw import corners, numbers, polygons, words
 from scipy import ndimage
 from shapely.ops import substring
+
+from raw import corners, numbers, polygons, words
 
 # How wide a street of each class is at least and at most, in metres, from kerb to kerb.
 STREETS = {
@@ -91,7 +92,9 @@ def land_use(raw, patch):
     kind, surface = words(held["class"]), words(held["surface"])
     is_there = (shapely.get_dimensions(shapes) == 2) & ~(numbers(held["level"]) < 0)
     area = shapely.area(shapes)
-    is_turf = (kind == "pitch") & (np.isin(surface, ("grass", "artificial_turf", "turf")) | ((surface == "") & (area > 1500)))
+    is_turf = (kind == "pitch") & (
+        np.isin(surface, ("grass", "artificial_turf", "turf")) | ((surface == "") & (area > 1500))
+    )
     is_green = np.isin(kind, GREEN) | (np.isin(kind, OFTEN_GREEN) & (greenness(raw, shapes, is_there) > 0.3))
     for layer, belongs in {
         "bare soil": np.isin(kind, ("construction", "brownfield", "railway", "landfill", "quarry")),
@@ -159,9 +162,7 @@ def water(raw, patch, way):
 
 def streets(raw, houses, wet, piers, way):
     """Lays streets, paths and rails. What crosses water is a deck, whether or not somebody has said so."""
-    shapes, held = raw.table(
-        "segment", "subtype", "class", "subclass", "road_flags", "level_rules", "width_rules"
-    )
+    shapes, held = raw.table("segment", "subtype", "class", "subclass", "road_flags", "level_rules", "width_rules")
     room = Room(raw, houses)
     left_out = {"ferries": 0, "tunnels": 0, "pavements that a street has": 0}
     for at in np.lexsort((words(held["class"]), words(held["subtype"]))):
@@ -269,7 +270,9 @@ def without_holes(polygon, lap=0.4):
         # The hole in the midst of them all, so that few cuts are enough for many holes.
         west, south, east, north = piece.bounds
         lies_wide = east - west > north - south
-        middles = sorted(holes, key=lambda hole: (hole.bounds[0] + hole.bounds[2] if lies_wide else hole.bounds[1] + hole.bounds[3]))
+        middles = sorted(
+            holes, key=lambda hole: hole.bounds[0] + hole.bounds[2] if lies_wide else hole.bounds[1] + hole.bounds[3]
+        )
         left, low, right, high = middles[len(middles) // 2].bounds
         x, y = (left + right) / 2, (low + high) / 2
         # Across the hole where it is widest, so that both halves lose it.

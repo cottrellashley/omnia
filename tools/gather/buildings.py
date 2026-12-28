@@ -4,6 +4,7 @@ from collections import defaultdict
 
 import numpy as np
 import shapely
+
 from plane import chance
 from raw import corners, numbers, polygons, words
 
@@ -64,7 +65,7 @@ def buildings_of(raw, heights, habits):
 
     sort = walls_of(solids, area, top, start, habits, luck)
     shape = roofs_of(solids, area, top, start, sort, habits, luck, counts)
-    ahead, long, wide = boxes_of(solids["shape"])
+    ahead, _, wide = boxes_of(solids["shape"])
     rise = rises_of(solids, shape, top - start, wide / 2, habits, luck)
     wall, roof = colours_of(raw, solids, area, top, shape, sort, east, north, habits, luck)
     look = roof_looks(solids, shape, sort)
@@ -106,7 +107,7 @@ class Luck:
 
 
 def solids_of(raw):
-    """Each building, or in its place the parts that it is told by: the shape, what a map says of it, and whose it is."""
+    """Each building, or the parts that stand for it: the shape, what a map says of it, and whose it is."""
     whole, held = raw.table("building", "id", "class", "subtype", *COLUMNS)
     parts, of_parts = raw.table("building_part", "building_id", *COLUMNS)
     number = {name: at for at, name in enumerate(held["id"])}
@@ -129,7 +130,9 @@ def solids_of(raw):
     whose = np.concatenate([keep, own])
     columns = {name: np.concatenate([held[name][keep], of_parts[name][keep_parts]]) for name in COLUMNS}
     for name in ("class", "subtype"):
-        columns[name] = np.concatenate([held[name][keep], [held[name][at] if at >= 0 else None for at in owner[keep_parts]]])
+        columns[name] = np.concatenate(
+            [held[name][keep], [held[name][at] if at >= 0 else None for at in owner[keep_parts]]]
+        )
 
     shape, place = polygons(np.concatenate([whole[keep], parts[keep_parts]]))
     shape = shapely.simplify(shape, 0.15)
@@ -215,7 +218,11 @@ def boxes_of(shapes):
     one, other = box[:, 1] - box[:, 0], box[:, 2] - box[:, 1]
     first, second = np.hypot(*one.T), np.hypot(*other.T)
     longer = np.where((first >= second)[:, None], one, other)
-    return np.degrees(np.arctan2(longer[:, 0], longer[:, 1])) % 180, np.maximum(first, second), np.minimum(first, second)
+    return (
+        np.degrees(np.arctan2(longer[:, 0], longer[:, 1])) % 180,
+        np.maximum(first, second),
+        np.minimum(first, second),
+    )
 
 
 def rises_of(solids, shape, high, half, habits, luck):
@@ -243,7 +250,11 @@ def ridges_of(solids, shape, ahead):
 def roof_looks(solids, shape, sort):
     """What covers each roof. Few towers have shingles, and few houses have a roof of metal."""
     is_low = np.isin(sort, ("house", "brick", "works"))
-    return np.select([shape != "flat", solids["roof_material"] == "grass"], [np.where(is_low, "shingles", "metal"), "grass"], "gravel")
+    return np.select(
+        [shape != "flat", solids["roof_material"] == "grass"],
+        [np.where(is_low, "shingles", "metal"), "grass"],
+        "gravel",
+    )
 
 
 def style_of(name, sort, look, shape, step, habits):
@@ -297,9 +308,13 @@ def pick(colours, luck):
 
 def light_of(colours):
     """Colours in six digits as shares of red, green and blue light, and whether each is one."""
-    is_one = np.array([bool(colour) and len(colour) == 7 and set(colour[1:]) <= set("0123456789abcdefABCDEF") for colour in colours])
+    is_one = np.array(
+        [bool(colour) and len(colour) == 7 and set(colour[1:]) <= set("0123456789abcdefABCDEF") for colour in colours]
+    )
     sound = [colour if fits else "#000000" for colour, fits in zip(colours, is_one)]
-    shown = np.array([[int(colour[at : at + 2], 16) for at in (1, 3, 5)] for colour in sound], float).reshape(-1, 3) / 255
+    shown = (
+        np.array([[int(colour[at : at + 2], 16) for at in (1, 3, 5)] for colour in sound], float).reshape(-1, 3) / 255
+    )
     return np.where(shown <= 0.04045, shown / 12.92, ((shown + 0.055) / 1.055) ** 2.4), is_one
 
 
