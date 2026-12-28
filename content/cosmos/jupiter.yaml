@@ -1,0 +1,200 @@
+# The cloud of Jupiter as Cassini saw it in December 2000. Its bands stay, and its spots and curls come and go.
+# `tools/bodies` has drawn its sheets, and `npm run fold` has made them light enough to lie here.
+
+source: block:cosmos/cassini-jupiter
+title: Cassini's best maps of Jupiter, the cylindrical map, PIA07782
+by: The imaging team of Cassini
+link: https://science.nasa.gov/photojournal/cassinis-best-maps-of-jupiter-cylindrical-map/
+licence: Free to use, by the image policy of the Jet Propulsion Laboratory
+credit: "Map of Jupiter: NASA/JPL/Space Science Institute"
+
+---
+part: map on a globe
+name: from above
+of: block:cosmos/jupiter
+detail: 107242
+life: { start: 1831 }
+picture:
+  sheets:
+    - {
+        face: 0,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: jupiter/0-0.folded,
+        folded hash: 282b927d3b463f3b7e3316ec4789ce6d,
+      }
+    - {
+        face: 1,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: jupiter/0-1.folded,
+        folded hash: bddd575d6860fb7df1ebf4b84d95456c,
+      }
+    - {
+        face: 2,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: jupiter/0-2.folded,
+        folded hash: 69e30e5def75e312b035485984a50b9d,
+      }
+    - {
+        face: 3,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: jupiter/0-3.folded,
+        folded hash: 030a21b54af3780c9065d1690fcaa9f6,
+      }
+    - {
+        face: 4,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: jupiter/0-4.folded,
+        folded hash: 3a674ca2863370a05c9477cf6fb65162,
+      }
+    - {
+        face: 5,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        folded: jupiter/0-5.folded,
+        folded hash: ebcc6429ba08f5b250651e4f39bd3962,
+      }
+    - {
+        face: 0,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: jupiter/1-0.folded,
+        folded hash: ba48f4e25d22944bca792210ec9061e3,
+      }
+    - {
+        face: 1,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: jupiter/1-1.folded,
+        folded hash: aea5fae08da9c58cac695da4f90cac57,
+      }
+    - {
+        face: 2,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: jupiter/1-2.folded,
+        folded hash: 5dc8a42dc17c52b9f4df1aeb089a1fc8,
+      }
+    - {
+        face: 3,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: jupiter/1-3.folded,
+        folded hash: 4ac378ee0a426a7f1945fd79b9813704,
+      }
+    - {
+        face: 4,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: jupiter/1-4.folded,
+        folded hash: 985309758be5cc7a8add6afe164f5398,
+      }
+    - {
+        face: 5,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        folded: jupiter/1-5.folded,
+        folded hash: d2864a0390dec878bfd13446a96ef7a0,
+      }
+    - {
+        face: 0,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        folded: jupiter/2-0.folded,
+        folded hash: 4886620f2fbf2923191a2017de0ba1c8,
+      }
+    - {
+        face: 1,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        folded: jupiter/2-1.folded,
+        folded hash: f7484d1591c8020c6e97fe745278b994,
+      }
+    - {
+        face: 2,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        folded: jupiter/2-2.folded,
+        folded hash: a991e491ef0395c12b646b5b0fa2edf6,
+      }
+    - {
+        face: 3,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        folded: jupiter/2-3.folded,
+        folded hash: 9df0de676f0dfd01cd287fcf1d56d7b6,
+      }
+    - {
+        face: 4,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        folded: jupiter/2-4.folded,
+        folded hash: f2307956bc77a221f624cd920ce8354e,
+      }
+    - {
+        face: 5,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        folded: jupiter/2-5.folded,
+        folded hash: 1b5938f96c9c7c0fb7466d8490d5ee86,
+      }
+evidence:
+  - { source: block:cosmos/cassini-jupiter, sure: worked out }
