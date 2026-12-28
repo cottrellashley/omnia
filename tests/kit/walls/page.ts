@@ -1,6 +1,6 @@
-import { bakeHills } from '../../../engine/shared/hills.ts';
 import { openChip } from '../../../engine/gpu/chip.ts';
 import { buildShader } from '../../../engine/gpu/shaders.ts';
+import { bakeHills } from '../../../engine/shared/hills.ts';
 import { piecesOfBuildings } from '../../../kit/looks/buildings.ts';
 import { numberOfWalls } from '../../../kit/looks/walls.ts';
 import { DRAWN, FILLED, NOISE, STRIPES } from '../../../kit/shaders/pieces.ts';

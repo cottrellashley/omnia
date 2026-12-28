@@ -69,7 +69,11 @@ function chosenThing(): { thing: ThingOnWall; behind: Pair; lamp: Three } {
   const lamp = [lots.between(-0.8, 0.8), lots.between(0.1, 0.9), lots.between(0.3, 0.9)] as const;
   const long = Math.hypot(...lamp);
   return {
-    thing: { middle: [lots.between(-0.2, 0.2), lots.between(-0.2, 0.2)], half, deep: lots.between(0.05, 0.4) },
+    thing: {
+      middle: [lots.between(-0.2, 0.2), lots.between(-0.2, 0.2)],
+      half,
+      deep: lots.between(0.05, 0.4),
+    },
     behind: [lots.between(-1.2, 1.2), lots.between(0.4, 1.6)],
     lamp: [lamp[0] / long, lamp[1] / long, lamp[2] / long],
   };
@@ -95,8 +99,14 @@ function inPixels(pixel: number, found: (at: Pair) => readonly number[]): number
 }
 
 /** Holds each number of each pixel against the slow way. Only where an edge or a corner cuts a pixel may the two differ. */
-function expectAlike(told: readonly (readonly number[])[], slow: readonly (readonly number[])[], what: unknown) {
-  const off = told.flatMap((one, nth) => one.map((each, which) => Math.abs(each - (slow[nth]?.[which] ?? 0))));
+function expectAlike(
+  told: readonly (readonly number[])[],
+  slow: readonly (readonly number[])[],
+  what: unknown,
+) {
+  const off = told.flatMap((one, nth) =>
+    one.map((each, which) => Math.abs(each - (slow[nth]?.[which] ?? 0))),
+  );
   const mean = off.reduce((sum, each) => sum + each, 0) / off.length;
   expect(mean, JSON.stringify(what)).toBeLessThan(0.006);
   expect(off.filter((each) => each > 0.3).length / off.length, JSON.stringify(what)).toBeLessThan(0.002);
@@ -185,8 +195,12 @@ describe('a wall of brick', () => {
 
   test('keeps the colour that the wall has from afar, as its bricks come in', async () => {
     for (const colour of [FRONT.colour, [0.5, 0.36, 0.22], [0.2, 0.09, 0.06]] as const) {
-      const afar = mean(await ask('wall', { colour, sort: 'plain', begins: [1, 5], pixel: [0.12, 0.12] }, [24, 16]));
-      const close = mean(await ask('wall', { colour, sort: 'plain', begins: [1, 5], pixel: [0.006, 0.006] }, [480, 320]));
+      const afar = mean(
+        await ask('wall', { colour, sort: 'plain', begins: [1, 5], pixel: [0.12, 0.12] }, [24, 16]),
+      );
+      const close = mean(
+        await ask('wall', { colour, sort: 'plain', begins: [1, 5], pixel: [0.006, 0.006] }, [480, 320]),
+      );
       for (const part of [0, 1, 2] as const) {
         expect(close[part] / afar[part], `part ${part} of ${colour}`).toBeGreaterThan(0.94);
         expect(close[part] / afar[part], `part ${part} of ${colour}`).toBeLessThan(1.06);
@@ -227,12 +241,22 @@ describe('on the way to a wall', () => {
         const count = 8 * Math.ceil((many * shown) / pixel / 8);
         const begins = [middle[0] - (count / 2) * pixel, middle[1] - (count / 2) * pixel] as const;
         const isClose = pixel < 0.07;
-        const all = await ask('wall', { sort, seed, begins, pixel: [pixel, pixel], isClose, pen: 3 * pixel }, [count, count]);
+        const all = await ask(
+          'wall',
+          { sort, seed, begins, pixel: [pixel, pixel], isClose, pen: 3 * pixel },
+          [count, count],
+        );
         const half = (many * shown) / 2;
-        return mean(all, (nth) => inside(nth % count, half, pixel, count) * inside(Math.floor(nth / count), half, pixel, count));
+        return mean(
+          all,
+          (nth) =>
+            inside(nth % count, half, pixel, count) * inside(Math.floor(nth / count), half, pixel, count),
+        );
       };
       const now = await seen(pixel, pixel);
-      if (before) for (const part of [0, 1, 2] as const) expect(Math.abs(now[part] - before[part]), `at ${pixel}`).toBeLessThan(0.02);
+      if (before)
+        for (const part of [0, 1, 2] as const)
+          expect(Math.abs(now[part] - before[part]), `at ${pixel}`).toBeLessThan(0.02);
       before = await seen(pixel, pixel * 2 ** (-1 / 6));
     }
   });
@@ -242,7 +266,8 @@ describe('on the way to a wall', () => {
     const far = await ask('wall', { ...stretch, isClose: false }, [96, 96]);
     const close = await ask('wall', { ...stretch, isClose: true }, [96, 96]);
     for (const [nth, one] of close.entries()) {
-      for (const [part, each] of one.colour.entries()) expect(each).toBeCloseTo(far[nth]?.colour[part] ?? 0, 5);
+      for (const [part, each] of one.colour.entries())
+        expect(each).toBeCloseTo(far[nth]?.colour[part] ?? 0, 5);
     }
   });
 });
