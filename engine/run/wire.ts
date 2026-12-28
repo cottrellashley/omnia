@@ -7,9 +7,9 @@ import type { StateOfChosen } from '../act/notices.ts';
 import type { HearStays } from '../act/stays.ts';
 import type { Size } from '../act/threads.ts';
 import { AT_REST, nextPages } from '../brain/ahead.ts';
-import { calledIn } from '../brain/called.ts';
+import { calledAround, calledIn } from '../brain/called.ts';
 import { flightAtPace, flightTo, flownOn } from '../brain/flight.ts';
-import { paceOf } from '../brain/flow.ts';
+import { lineOfTime, paceOf } from '../brain/flow.ts';
 import { turnBy } from '../brain/hand.ts';
 import { choose, stepIn, zoomTo } from '../brain/moves.ts';
 import { planOf } from '../brain/plan.ts';
@@ -110,6 +110,8 @@ export function wire({
   const moves: Moves = {
     aboutAt: (view) => aboutAt(known(), view),
     paceOf: (view) => paceOf(known(), view),
+    aroundAt: (view) => calledAround(known(), view),
+    timeAt: (view) => lineOfTime(known(), view),
     chosen(view, id) {
       const next = choose(known(), view, id);
       if (!next) wishForThing(id);
