@@ -3,6 +3,8 @@ specimen: block:bad/x
 names: [{ name: X, language: en }]
 shows: film # says: "shows" is "film". Give one of these: picture, diagram.
 reach: 0 # says: "reach" is 0. Give metres, more than 0.
+medium: { dark: "#101418", light: "#90989c" }
+pieces: [{ made of: [{ ball: { radius: 0.01 }, wash: "#808080" }] }]
 evidence: [{ source: block:good/source, sure: made up }]
 
 ---
@@ -13,6 +15,18 @@ reach: 1
 next:
   specimen: grain # says: "specimen" is "grain". Give an id: "block:" and then letters, digits, dots, hyphens and slashes, with no space.
   at: [0, 1] # says: "at" is [0,1]. Give three distances [x, y, z], in metres from the middle.
+medium: { dark: "#101418", light: "#90989c" }
+pieces: [{ made of: [{ ball: { radius: 0.01 }, wash: "#808080" }] }]
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# One that is cut from a surface which lies outside of it
+specimen: block:bad/x
+names: [{ name: X, language: en }]
+reach: 0.01
+top: 0.02 # says: This surface lies 0.02 m from the middle, and nothing in the sample lies further from there than 0.01 m. Correct one of the two.
+medium: { dark: "#101418", light: "#90989c" }
+pieces: [{ made of: [{ ball: { radius: 0.01 }, wash: "#808080" }] }]
 evidence: [{ source: block:good/source, sure: made up }]
 
 ---
@@ -20,6 +34,8 @@ evidence: [{ source: block:good/source, sure: made up }]
 specimen: block:good/ball # says: There is a recipe for "block:good/ball" already, in good.yaml:24. Keep one of the two, or rename this one.
 names: [{ name: X, language: en }]
 reach: 1
+medium: { dark: "#101418", light: "#90989c" }
+pieces: [{ made of: [{ ball: { radius: 0.01 }, wash: "#808080" }] }]
 evidence: [{ source: block:good/source, sure: made up }]
 
 ---
@@ -28,6 +44,8 @@ specimen: block:bad/x
 names: [{ name: X, language: en }]
 reach: 1
 next: { specimen: block:good/ball } # says: "block:good/ball" is a thing. This asks for a specimen.
+medium: { dark: "#101418", light: "#90989c" }
+pieces: [{ made of: [{ ball: { radius: 0.01 }, wash: "#808080" }] }]
 evidence: [{ source: block:good/source, sure: made up }]
 
 ---
@@ -36,6 +54,8 @@ specimen: block:bad/x
 names: [{ name: X, language: en }]
 reach: 0.05
 next: { specimen: block:good/block } # says: "block:good/block" reaches 0.01 m, and this reaches 0.05 m. A sample opens inside one that reaches at least 8 times as far. Correct one of the two, or name another.
+medium: { dark: "#101418", light: "#90989c" }
+pieces: [{ made of: [{ ball: { radius: 0.01 }, wash: "#808080" }] }]
 evidence: [{ source: block:good/source, sure: made up }]
 
 ---
@@ -44,6 +64,8 @@ specimen: block:bad/x
 names: [{ name: X, language: en }]
 reach: 0.05
 next: { specimen: block:bad/x } # says: "block:bad/x" reaches 0.05 m, and this reaches 0.05 m. A sample opens inside one that reaches at least 8 times as far. Correct one of the two, or name another.
+medium: { dark: "#101418", light: "#90989c" }
+pieces: [{ made of: [{ ball: { radius: 0.01 }, wash: "#808080" }] }]
 evidence: [{ source: block:good/source, sure: made up }]
 
 ---
@@ -54,6 +76,8 @@ reach: 0.1
 next:
   specimen: block:good/block
   at: [0.06, 0, 0.08] # says: This place lies 0.1 m from the middle, and "block:good/block" reaches 0.01 m round it. This sample ends 0.1 m from its middle. Give a place further in.
+medium: { dark: "#101418", light: "#90989c" }
+pieces: [{ made of: [{ ball: { radius: 0.01 }, wash: "#808080" }] }]
 evidence: [{ source: block:good/source, sure: made up }]
 
 ---
@@ -63,4 +87,209 @@ names: [{ name: X, language: en }]
 life: { start: 1200 }
 parent: block:good/block # says: "block:good/block" is a specimen. This asks for a thing.
 rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A sample that nobody has built, in a space that nobody has said anything of
+specimen: block:bad/x # says: "medium" is missing. Give a record with "dark", "light" and "sight". # says: "pieces" is missing. Give a list of 1 or more.
+names: [{ name: X, language: en }]
+reach: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A sample that no way down leads to
+specimen: block:bad/x # says: No way down leads to "block:bad/x", so nobody could ever see it. Name it as the "sample" of a state of a material, or as the "next" of another specimen.
+names: [{ name: X, language: en }]
+reach: 1
+medium: { dark: "#101418", light: "#90989c" }
+pieces: [{ made of: [{ ball: { radius: 0.01 }, wash: "#808080" }] }]
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A space of a colour that has only a name, in which nothing can be seen at all, and a beat that takes no time
+specimen: block:bad/x
+names: [{ name: X, language: en }]
+reach: 1
+medium:
+  dark: black # says: "dark" is "black". Give a colour of six digits in quotes, as in "#c63a2c".
+  light: 906090 # says: "light" is 906090. Give a colour of six digits in quotes, as in "#c63a2c". Put it in quotes, as in "906090".
+  sight: 0 # says: "sight" is 0. Give metres, more than 0.
+one beat: 0 # says: "one beat" is 0. Give seconds, more than 0.
+pieces: [{ made of: [{ ball: { radius: 0.01 }, wash: "#808080" }] }]
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A form that nobody has heard of, and a piece that is made of none
+specimen: block:bad/x
+names: [{ name: X, language: en }]
+reach: 1
+medium: { dark: "#101418", light: "#90989c" }
+pieces:
+  - made of:
+      - { cube: 1, wash: "#808080" } # says: Number 1 of "made of" is {"cube":1,"wash":"#808080"}. Give a record with "ball", "egg", "rod", "solid", "thread", "tangle", "dots" or "grains".
+  - made of: [] # says: "made of" is []. Give a list of 1 or more.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A form that is rougher than chalk, wholly clear, and gives less light than none
+specimen: block:bad/x
+names: [{ name: X, language: en }]
+reach: 1
+medium: { dark: "#101418", light: "#90989c" }
+pieces:
+  - made of:
+      - ball: { radius: 0.01 }
+        wash: "#80808" # says: "wash" is "#80808". Give a colour of six digits in quotes, as in "#c63a2c".
+        rough: 1.1 # says: "rough" is 1.1. Give a share, from 0 to 1.
+        clear: 1 # says: "clear" is 1. Give a share, from 0 and less than 1.
+        glow: -0.1 # says: "glow" is -0.1. Give a number, 0 or more.
+        look: glass! # says: "look" is "glass!". Give a name, in letters, digits, spaces, dots and hyphens.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A ball of no size, a rod that goes nowhere in particular, and an egg with one end
+specimen: block:bad/x
+names: [{ name: X, language: en }]
+reach: 1
+medium: { dark: "#101418", light: "#90989c" }
+pieces:
+  - made of:
+      - { ball: { radius: 0 }, wash: "#808080" } # says: "radius" is 0. Give metres, more than 0.
+      - { rod: { from: [0, 0, 0], to: [0, 1], radius: 0.01 }, wash: "#808080" } # says: "to" is [0,1]. Give three distances [x, y, z], in metres from the middle of the piece.
+      - { egg: { from: [0, 0, 0], radius: 0.01 }, wash: "#808080" } # says: "to" is missing. Give three distances [x, y, z], in metres from the middle of the piece.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A solid with too few corners, a thread through one place, and a tangle of a seed that is no number of it
+specimen: block:bad/x
+names: [{ name: X, language: en }]
+reach: 1
+medium: { dark: "#101418", light: "#90989c" }
+pieces:
+  - made of:
+      - { solid: { corners: [[0, 0, 0], [1, 0, 0], [0, 1, 0]] }, wash: "#808080" } # says: "corners" is [[0,0,0],[1,0,0],[0,1,0]]. Give a list of 4 or more.
+      - { thread: { through: [[0, 0, 0]], radius: 0.01 }, wash: "#808080" } # says: "through" is [[0,0,0]]. Give a list of 2 or more.
+      - thread: { through: [[0, 0, 0], [1, 0, 0]], radius: 0.01, closed: once } # says: "closed" is "once". Give true or false.
+        wash: "#808080"
+      - tangle: { within: 0.1, length: 1, bend: 0.1, radius: 0.01, seed: 0.5 } # says: "seed" is 0.5. Give a whole number, 0 or more.
+        wash: "#808080"
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Dots that lie nowhere, dots that lie in two ways at once, and dots of no size round a shell that no atom has
+specimen: block:bad/x
+names: [{ name: X, language: en }]
+reach: 1
+medium: { dark: "#101418", light: "#90989c" }
+pieces:
+  - made of:
+      - dots: { count: 10 } # says: "dots" is {"count":10}. Say where the dots lie, by one of the two: "within" or "shell".
+        wash: "#808080"
+      - dots: { count: 10, within: 0.1, shell: { radius: 0.1, number: 1 } } # says: "dots" is {"count":10,"within":0.1,"shell":{"radius":0.1,"number":1}}. Say where the dots lie, by one of the two: "within" or "shell".
+        wash: "#808080"
+      - dots:
+          count: 100001 # says: "count" is 100001. Give a whole number from 1 to 100000.
+          pixels: 0 # says: "pixels" is 0. Give pixels, more than 0.
+          shell: { radius: 0.1, number: 10 } # says: "number" is 10. Give a whole number from 1 to 9.
+        wash: "#808080"
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A flat block with too many grains, and with one sort in it twice
+specimen: block:bad/x
+names: [{ name: X, language: en }]
+reach: 1
+medium: { dark: "#101418", light: "#90989c" }
+pieces:
+  - made of:
+      - grains:
+          box: [0.1, 0.1, 0] # says: "box" is [0.1,0.1,0]. Give how far the block reaches along each axis [x, y, z], in metres, each more than 0.
+          count: 257 # says: "count" is 257. Give a whole number from 1 to 256.
+          sorts:
+            - { sort: quartz, share: 0, size: 0, wash: "#808080" } # says: "share" is 0. Give a number, more than 0. # says: "size" is 0. Give a number, more than 0.
+  - made of:
+      - grains:
+          box: [0.1, 0.1, 0.1]
+          count: 10
+          sorts:
+            - { sort: quartz, share: 1, wash: "#808080" }
+            - { sort: quartz, share: 1, wash: "#909090" } # says: The name "quartz" is taken in this list. Give another.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Copies in no order that there is, too many of them, and none
+specimen: block:bad/x
+names: [{ name: X, language: en }]
+reach: 1
+medium: { dark: "#101418", light: "#90989c" }
+pieces:
+  - made of: [{ ball: { radius: 0.01 }, wash: "#808080" }]
+    copies:
+      - { heap: 3 } # says: Number 1 of "copies" is {"heap":3}. Give a record with "places", "ring", "row", "lattice", "crowd" or "over".
+      - ring: { count: 4097, radius: -1 } # says: "count" is 4097. Give a whole number from 1 to 4096. # says: "radius" is -1. Give metres, 0 or more.
+      - row: { count: 0, step: [0, 0, 0.1], turn: 400 } # says: "count" is 0. Give a whole number from 1 to 4096. # says: "turn" is 400. Give degrees, from -360 to 360.
+      - over: { count: 12, radius: 0 } # says: "radius" is 0. Give metres, more than 0.
+      - places: [] # says: "places" is []. Give a list of 1 or more.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A copy that is turned about no axis, and is of no size
+specimen: block:bad/x
+names: [{ name: X, language: en }]
+reach: 1
+medium: { dark: "#101418", light: "#90989c" }
+pieces:
+  - made of: [{ ball: { radius: 0.01 }, wash: "#808080" }]
+    copies:
+      - places:
+          - turned: { about: [0, 0, 0], by: 90 } # says: "about" is [0,0,0]. An axis points somewhere. Give at least one number that is not 0.
+          - turned: { about: up, by: 90 } # says: "about" is "up". Give an axis as three numbers [x, y, z].
+          - { at: [0, 0, 1], size: 0 } # says: "size" is 0. Give a number, more than 0.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Frames that repeat in two ways and in four, and a crowd in a box that is flat
+specimen: block:bad/x
+names: [{ name: X, language: en }]
+reach: 1
+medium: { dark: "#101418", light: "#90989c" }
+pieces:
+  - made of: [{ ball: { radius: 0.01 }, wash: "#808080" }]
+    copies:
+      - lattice: { steps: [[1, 0, 0], [0, 1, 0]], within: 1 } # says: "steps" is [[1,0,0],[0,1,0]]. Give a list of 3 or more.
+      - lattice: { steps: [[1, 0, 0], [0, 1, 0], [0, 0, 1], [1, 1, 1]], within: 1 } # says: "steps" is [[1,0,0],[0,1,0],[0,0,1],[1,1,1]]. Give three steps, one for each way that the frame repeats.
+      - crowd:
+          count: 10
+          box: [1, 1, -1] # says: "box" is [1,1,-1]. Give how long the box is along each axis [x, y, z], in metres, each more than 0.
+          apart: 0.1
+          turned: anyhow # says: "turned" is "anyhow". Give true or false.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Pieces that swing too far, go round half a time, grow to more than twice their size, and wave without an end
+specimen: block:bad/x
+names: [{ name: X, language: en }]
+reach: 1
+medium: { dark: "#101418", light: "#90989c" }
+pieces:
+  - made of: [{ ball: { radius: 0.01 }, wash: "#808080" }]
+    moves:
+      stray: 0 # says: "stray" is 0. Give metres, more than 0.
+      rock: { by: 181 } # says: "by" is 181. Give degrees, from 0 to 180.
+      spin: { about: [0, 0, 1], turns: 0.5 } # says: "turns" is 0.5. Give a whole number of times that is not 0, from -60 to 60.
+      swell: 1.5 # says: "swell" is 1.5. Give a share, from 0 to 1.
+      wave: { toward: [0, 0, 1], aside: 0.01, long: 0.1 } # says: "runs" is missing. Give a whole number of times that is not 0, from -60 to 60.
+    in the way: flies off # says: "in the way" is "flies off". Give one of these: stays, makes way, is cut.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Words that stand nowhere, and words that no view is wide enough for
+specimen: block:bad/x
+names: [{ name: X, language: en }]
+reach: 1
+medium: { dark: "#101418", light: "#90989c" }
+pieces: [{ made of: [{ ball: { radius: 0.01 }, wash: "#808080" }] }]
+words:
+  - { names: [{ name: Here, language: en }] } # says: "at" is missing. Give three distances [x, y, z], in metres from the middle.
+  - { names: [{ name: There, language: en }], at: [0, 0, 0], widest: 0 } # says: "widest" is 0. Give metres, more than 0.
 evidence: [{ source: block:good/source, sure: made up }]

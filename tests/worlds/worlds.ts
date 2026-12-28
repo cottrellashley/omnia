@@ -1,16 +1,21 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import type { Id } from '../../contract/names.ts';
 import { type RecipeFile, readWorld, type World } from '../../contract/world.ts';
+import { recipesSharedBy } from '../../cook/command/recipes.ts';
 
 /** The two tiny worlds. Every test that knows a world runs in both of them. */
 export const WORLDS = ['one', 'two'] as const;
 export type TinyWorld = (typeof WORLDS)[number];
 
+/** The files of a tiny world, and after them those in the folders that it shares with other worlds. */
 export function filesOf(world: TinyWorld): RecipeFile[] {
   const folder = new URL(`./${world}/`, import.meta.url);
-  return readdirSync(folder)
+  const own = readdirSync(folder)
     .sort()
     .map((path) => ({ path, text: readFileSync(new URL(path, folder), 'utf8') }));
+  const { files, faults } = recipesSharedBy(own);
+  if (faults.length > 0) throw new Error(faults.map(({ said }) => said).join('\n'));
+  return [...own, ...files];
 }
 
 export function tinyWorld(name: TinyWorld): World {

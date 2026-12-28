@@ -1,5 +1,5 @@
 import type { ShareByDate } from '../../contract/amounts.ts';
-import { groundsOf, largestGround } from '../../contract/fit/ground.ts';
+import { largestGround } from '../../contract/fit/ground.ts';
 import type { Id } from '../../contract/names.ts';
 import type { Body, MapOnGlobe } from '../../contract/parts.ts';
 import { NOTHING } from '../../contract/things.ts';
@@ -10,8 +10,10 @@ import { type Block, ballUnder } from '../block.ts';
 import { stretchOf } from '../map/keys.ts';
 import { finestLevel } from '../map/sheets.ts';
 import { distanceTo, largestRadius, reachOf } from '../outside/sizes.ts';
-import { type Area, sharedBy, topOf, widthsBetween } from './areas.ts';
+import { type Area, topOf, widthsBetween, within } from './areas.ts';
 import { type Beside, besideTheMiddleOf, roundOf } from './beside.ts';
+import { samplesFor } from './matter.ts';
+import { bodyShownFor, datesOf, inTheMiddleOf, stretchOfBall } from './there.ts';
 
 /*
  * What the recipes of a world promise: on which dates, and at which widths, there is something true to show while a
@@ -19,8 +21,9 @@ import { type Beside, besideTheMiddleOf, roundOf } from './beside.ts';
  * what was cooked against both.
  */
 
-/** A picture that the recipes promise, and what gives it. */
+/** A true picture that the recipes promise, or a labelled diagram, and what gives it. */
 export interface Promised extends Area {
+  readonly shows: 'picture' | 'diagram';
   /** In words, for a message. */
   readonly by: string;
   /** Where it is drawn from the tiles of a map: whose map, which one, and which level. */
@@ -58,20 +61,15 @@ function handsOverAt(block: Block, id: Id): number {
   return 2 * reachOf(block, parent) || handsOverAt(block, parent);
 }
 
-/**
- * What a picture of a thing is of: the body that it lies on or in, or the thing itself. A ball that never has a ground
- * counts as well, because it fills the picture just the same.
- */
-function bodyShownFor(block: Block, id: Id): Id {
-  const isBall = (id: Id) => block.ball(id) !== undefined;
-  return groundsOf({ get: block.thing }, isBall).under(id) ?? id;
-}
-
-/** Every picture that is promised while a thing is chosen. They may overlap. */
+/** Every picture and every diagram that is promised while a thing is chosen. They may overlap. */
 export function promisedFor(block: Block, id: Id): Promised[] {
   const shown = bodyShownFor(block, id);
   const round = [...roundOf(block, shown)].flatMap((other) => ofRound(block, other));
-  return within(wholeOf(block, id), [...ownPictures(block, shown), ...whileNoBall(block, shown, round)]);
+  return within(wholeOf(block, id), [
+    ...ownPictures(block, shown),
+    ...whileNoBall(block, shown, round),
+    ...samplesFor(block, id),
+  ]);
 }
 
 /**
@@ -107,14 +105,6 @@ function filledIn(block: Block, id: Id): Area[] {
   ];
 }
 
-/** What lies in an area, each piece of it cut off at the edges. */
-function within<Any extends Area>(whole: Area, areas: readonly Any[]): Any[] {
-  return areas.flatMap((area) => {
-    const shared = sharedBy(whole, area);
-    return shared ? [{ ...area, ...shared }] : [];
-  });
-}
-
 /** The pictures that a thing gives by itself, by what is strewn round it, and by what lies in it. */
 function ownPictures(block: Block, id: Id): Promised[] {
   const inIt = [...ofStrewn(block, id), ...block.children(id).flatMap((child) => ofChild(block, child))];
@@ -133,7 +123,12 @@ function ofStrewn(block: Block, id: Id): Promised[] {
     const lasts = stretchOf(life ?? block.thing(id).life, present);
     const { hole = 0 } = 'disc' in spread ? spread.disc : {};
     const by = `the ${kind} "${name}" of "${id}"`;
-    return whileThere(there, lasts).map((dates) => ({ dates, widths: { from: 2 * hole }, by }));
+    return whileThere(there, lasts).map((dates) => ({
+      dates,
+      widths: { from: 2 * hole },
+      shows: 'picture',
+      by,
+    }));
   });
 }
 
@@ -160,16 +155,6 @@ function whileNoBall(block: Block, id: Id, pictures: readonly Promised[]): Promi
     { from: dates.from, to: lasts.from },
     { from: lasts.to, to: dates.to },
   ].flatMap((dates) => within({ dates, widths: { from: 0 } }, pictures));
-}
-
-function datesOf(block: Block, id: Id): Stretch {
-  return stretchOf(block.thing(id).life, block.release.present);
-}
-
-/** When a ball is there: from its first phase on, for as long as it lasts. */
-function stretchOfBall(block: Block, id: Id, { life, phases }: Body): Stretch {
-  const { from, to } = stretchOf(life ?? block.thing(id).life, block.release.present);
-  return { from: phases[0]?.date?.date ?? from, to };
 }
 
 /** What a thing gives to a picture of what it lies in. */
@@ -202,12 +187,8 @@ function ballsIn(block: Block, id: Id, away: number): Promised[] {
   return inTheMiddleOf(block, id).flatMap((child) => ballsIn(block, child, away));
 }
 
-function inTheMiddleOf(block: Block, id: Id): readonly Id[] {
-  return block.children(id).filter((child) => distanceTo(block, child) === 0);
-}
-
 function markOf(block: Block, id: Id, from: number): Promised {
-  return { dates: datesOf(block, id), widths: { from }, by: `the mark of "${id}"` };
+  return { dates: datesOf(block, id), widths: { from }, shows: 'picture', by: `the mark of "${id}"` };
 }
 
 /**
@@ -221,7 +202,7 @@ function ofBall(block: Block, id: Id, ball: Body, away = 0): Promised[] {
   return sizesOf(ball, lasts).flatMap(({ dates, smallest, radius }) => {
     return within({ dates, widths: { from: comesIn(away, smallest) } }, [
       // Its edge, its light and its night are in the picture as long as that is no narrower than its radius.
-      { dates: lasts, widths: { from: radius }, by: `the ball "${id}"` },
+      { dates: lasts, widths: { from: radius }, shows: 'picture', by: `the ball "${id}"` },
       ...block.maps(id).flatMap((map) => ofMap(block, map, stretchOf(map.life ?? life, present), radius)),
     ]);
   });
@@ -281,6 +262,7 @@ function ofMap(block: Block, map: MapOnGlobe, dates: Stretch, radius: number): P
   return Array.from({ length: finest + 1 }, (_, level) => ({
     dates,
     widths: widthsOfLevel(level, finest, radius),
+    shows: 'picture',
     by: `level ${level} of the map "${map.name}" of "${map.of}"`,
     tiles: { of: map.of, map: map.name, level },
   }));

@@ -1,0 +1,170 @@
+# One globe of rock with a lake on it that freezes, and ways down into both. All of it is made up. Each sample is as
+# plain as it can be, because the tests ask only where it shows and what the directory says of it.
+
+release: matter
+calendar: { name: gregorian, day zero: 2000-01-01 }
+present: 2000-12-31
+ruler: { smallest: 5e-9, largest: 1e10 }
+account: made up
+first view:
+  chosen: block:matter/globe
+  angles: { stars: [12, 12], ground: [12, 12] }
+  width: 1e5
+
+---
+source: block:matter/made-up
+title: A world of samples for tests
+licence: None has been chosen yet. It is part of Omnia, and falls under whatever its owner chooses.
+credit: Omnia
+
+---
+thing: block:matter/space
+names: [{ name: Space, language: en }]
+life: { start: 1000 }
+material: nothing
+rank: 90
+evidence: [{ source: block:matter/made-up, sure: made up }]
+
+---
+thing: block:matter/globe
+names: [{ name: The globe, language: en }]
+life: { start: 1100 }
+parent: block:matter/space
+place: { point: [1e8, 0, 0] }
+rank: 80
+evidence: [{ source: block:matter/made-up, sure: made up }]
+
+---
+part: body
+of: block:matter/globe
+phases: [{ radius: 1e4, look: bare rock, material: rock }]
+evidence: [{ source: block:matter/made-up, sure: made up }]
+
+---
+# The lake comes in the year 1200, is frozen from 1500 to 1600, and has dried out by 1800.
+part: map on a globe
+name: ground
+of: block:matter/globe
+detail: 100
+layers:
+  - name: lake
+    look: sea
+    material: water
+    change: jumps
+    keys:
+      - { date: 1200, shapes: [{ outline: [[-9, -9], [9, -9], [9, 9], [-9, 9]] }] }
+      - { date: 1300, shapes: [{ outline: [[-8, -8], [8, -8], [8, 8], [-8, 8]] }] }
+      - { date: 1500, state: frozen, shapes: [{ outline: [[-8, -8], [8, -8], [8, 8], [-8, 8]] }] }
+      - { date: 1600, shapes: [{ outline: [[-7, -7], [7, -7], [7, 7], [-7, 7]] }] }
+      - { date: 1800, shapes: [] }
+evidence: [{ source: block:matter/made-up, sure: made up }]
+
+---
+# Nobody says what this is made of, so the ground under it counts.
+thing: block:matter/hut
+names: [{ name: The hut, language: en }]
+life: { start: 1900 }
+parent: block:matter/globe
+place: { ground: [20, 20] }
+rank: 40
+evidence: [{ source: block:matter/made-up, sure: made up }]
+
+---
+thing: block:matter/tower
+names: [{ name: The tower, language: en }]
+life: { start: 1900 }
+parent: block:matter/globe
+place: { ground: [21, 20] }
+material: brick
+rank: 40
+evidence: [{ source: block:matter/made-up, sure: made up }]
+
+---
+material: rock
+names: [{ name: Rock, language: en }]
+states: [{ state: solid, sample: block:matter/stone }, { state: molten }]
+evidence: [{ source: block:matter/made-up, sure: made up }]
+
+---
+material: water
+names: [{ name: Water, language: en }]
+states:
+  - { state: liquid, sample: block:matter/drop }
+  - { state: frozen, names: [{ name: Ice, language: en }] }
+evidence: [{ source: block:matter/made-up, sure: made up }]
+
+---
+# Nobody has looked into it yet.
+material: brick
+names: [{ name: Brick, language: en }]
+states: [{ state: fired }]
+evidence: [{ source: block:matter/made-up, sure: made up }]
+
+---
+# Three parts of the white sort, and one of the black.
+specimen: block:matter/stone
+names: [{ name: A stone, language: en }]
+reach: 0.01
+top: 0.008
+next: { specimen: block:matter/grain, at: [0, 0, 0.004] }
+medium: { dark: "#101010", light: "#f0f0f0" }
+pieces:
+  - made of:
+      - grains:
+          box: [0.005, 0.005, 0.005]
+          count: 125
+          seed: 3
+          sorts:
+            - { sort: white, share: 6, wash: "#ffffff", rough: 0.2 }
+            - { sort: black, share: 2, size: 0.5, wash: "#000000", rough: 0.6 }
+    in the way: is cut
+evidence:
+  - { source: block:matter/made-up, sure: made up }
+  - { source: block:matter/made-up, facts: [pieces], sure: example }
+  - { source: block:matter/made-up, facts: [reach, pieces], sure: worked out }
+  - { source: block:matter/made-up, facts: [pieces], sure: example }
+
+---
+specimen: block:matter/grain
+names: [{ name: A grain, language: en }]
+reach: 1e-4
+next: { specimen: block:matter/idea }
+medium: { dark: "#000000", light: "#ffffff", sight: 1e-3 }
+one beat: 1e-6
+pieces:
+  - made of: [{ ball: { radius: 1e-5 }, wash: "#caa46a" }]
+    copies: [{ crowd: { count: 20, box: [1e-4, 1e-4, 1e-4], apart: 2e-5, within: 1e-4 } }]
+    moves: { stray: 1e-6 }
+words: [{ names: [{ name: A bead, language: en }], at: [0, 0, 2e-5], widest: 1e-3 }]
+evidence:
+  - { source: block:matter/made-up, sure: made up }
+  - { source: block:matter/made-up, facts: [names], sure: disputed }
+
+---
+specimen: block:matter/idea
+names: [{ name: An idea, language: en }]
+shows: diagram
+reach: 1e-7
+medium: { dark: "#0b0d14", light: "#0b0d14" }
+pieces: [{ made of: [{ dots: { count: 100, within: 5e-8 }, wash: "#ffffff" }] }]
+evidence: [{ source: block:matter/made-up, sure: untested }]
+
+---
+# It is 20,000 times as large as what comes next, and no sample shows what lies between the two.
+specimen: block:matter/drop
+names: [{ name: A drop, language: en }]
+reach: 0.02
+next: { specimen: block:matter/mote }
+medium: { dark: "#000000", light: "#ffffff" }
+pieces: [{ made of: [{ ball: { radius: 0.01 }, wash: "#8fb0c0", clear: 0.9 }] }]
+evidence: [{ source: block:matter/made-up, sure: made up }]
+
+---
+# It and the grain are made of the same.
+specimen: block:matter/mote
+names: [{ name: A mote, language: en }]
+reach: 1e-6
+next: { specimen: block:matter/idea }
+medium: { dark: "#000000", light: "#ffffff" }
+pieces: [{ made of: [{ ball: { radius: 5e-7 }, wash: "#8fb0c0" }] }]
+evidence: [{ source: block:matter/made-up, sure: made up }]
