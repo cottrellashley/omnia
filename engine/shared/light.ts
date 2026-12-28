@@ -158,17 +158,24 @@ export async function buildLight(
     file: 'engine/shared/air.wgsl',
     code: airCode,
   });
-  const pipeline = await device.createRenderPipelineAsync({
-    label: 'light',
-    layout: 'auto',
-    vertex: { module },
-    fragment: { module, targets: [{ format: LIGHT_FORMAT }] },
-  });
+  // One for globes alone, and one for pictures in which something stands on the ground.
+  const pipelines = await Promise.all(
+    [0, 1].map((IS_BUILT) => {
+      return device.createRenderPipelineAsync({
+        label: IS_BUILT ? 'light on what stands' : 'light',
+        layout: 'auto',
+        vertex: { module },
+        fragment: { module, constants: { IS_BUILT }, targets: [{ format: LIGHT_FORMAT }] },
+      });
+    }),
+  );
   const plain = device.createSampler();
   let onto: GPURenderPassDescriptor;
-  let reads: GPUBindGroup;
+  let forms: readonly { readonly pipeline: GPURenderPipeline; readonly reads: GPUBindGroup }[];
+  let isBuilt = false;
   return {
     take(plan, pixel) {
+      isBuilt = plan.stays.length > 0 || plan.lands.length > 0;
       numbers.take(plan, pixel);
       bodies.write(0, numbers.bodies);
       lamps.write(0, numbers.lamps);
@@ -180,15 +187,20 @@ export async function buildLight(
       const pictures = [things, rest, depths, shade.numbers, shade.picture, plain];
       const entries = [sight, ...lists, ...pictures].map((resource, binding) => ({ binding, resource }));
       onto = { colorAttachments: [{ view: light, loadOp: 'clear', storeOp: 'store' }] };
-      reads = device.createBindGroup({ layout: pipeline.getBindGroupLayout(0), entries });
+      forms = pipelines.map((pipeline) => {
+        const layout = pipeline.getBindGroupLayout(0);
+        return { pipeline, reads: device.createBindGroup({ layout, entries }) };
+      });
     },
     pass: {
       name: 'light',
       onto: () => onto,
       draw(pass) {
         pass.setViewport(0, 0, ...drawn(), 0, 1);
-        pass.setPipeline(pipeline);
-        pass.setBindGroup(0, reads);
+        const form = forms[isBuilt ? 1 : 0];
+        if (!form) return;
+        pass.setPipeline(form.pipeline);
+        pass.setBindGroup(0, form.reads);
         pass.draw(3);
       },
     },

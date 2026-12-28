@@ -1,0 +1,150 @@
+import { isByFlow, isStill, type Pace } from '../../contract/time/pace.ts';
+import type { View } from '../../contract/view.ts';
+import type { Size } from '../act/threads.ts';
+import { countedFrom, isChanging, type Run, speedOf } from '../brain/clock.ts';
+import type { Flight } from '../brain/flight.ts';
+import { countedAnew, type Glide, glideOn } from '../brain/glide.ts';
+import type { SteppedIn } from '../brain/moves.ts';
+import { type Moved, type PlaceTakenUp, placeAfter } from '../brain/time.ts';
+import type { PictureTime } from './loop.ts';
+import type { Moves } from './parts.ts';
+
+/*
+ * What goes on by itself from one picture to the next: a glide, the time and a flight. Each step is a plain function of
+ * where the visit stands and of how long the picture lasts, so nothing in here has a clock of its own.
+ */
+
+/** A view, and what goes on in it by itself until it comes to its end. */
+export interface Going {
+  readonly view: View;
+  /** While time runs. */
+  readonly run?: Run;
+  /** What is still to go of a zoom and a turn that a hand has asked for. */
+  readonly glide?: Glide;
+  /** While the eye flies. */
+  readonly flight?: UnderWay;
+  /** A place that the pin took up as the date moved, until a page has said which plate carries it. */
+  readonly place?: PlaceTakenUp;
+}
+
+/** A flight, and how many seconds of it are over. */
+export interface UnderWay {
+  readonly flight: Flight;
+  readonly gone: number;
+}
+
+/** What a step follows from, beside where the visit stands. */
+export interface During extends PictureTime {
+  readonly size: Size;
+  readonly moves: Moves;
+}
+
+/**
+ * A picture's part of a glide. A step in can go to something else than what the view is about, and that is chosen from then
+ * on. While a page is not here that a zoom needs, the glide waits as a whole.
+ */
+export function glided(going: Going, { aSecond, passed, size, moves }: During): Going {
+  const { glide, ...rest } = going;
+  const { view } = going;
+  if (!glide) return going;
+  const now = glideOn(glide, view.width, passed / aSecond);
+  const zoomed = zoomedTo(now.width);
+  if (!zoomed) return going;
+  const next = now.turn ? moves.turned(zoomed.view, now.turn, size) : zoomed.view;
+  const { width: to, turn } = now.rest ?? {};
+  // At an end of the ruler nothing of the zoom is left, however far the hand still went.
+  const isAtEnd = now.width !== undefined && zoomed.view.width !== now.width * zoomed.times;
+  const left = countedAnew(
+    { ...(!isAtEnd && to !== undefined && { width: to * zoomed.times }), ...(turn && { turn }) },
+    zoomed.view.width,
+    next.width,
+  );
+  const isLeft = left.width !== undefined || left.turn !== undefined;
+  return { ...altered(rest, next, moves), ...(isLeft && { glide: left }) };
+
+  function zoomedTo(width: number | undefined): SteppedIn | undefined {
+    if (width === undefined || width === view.width) return { view, times: 1 };
+    if (width < view.width) return moves.steppedIn(view, width);
+    const zoomed = moves.zoomed(view, width);
+    return zoomed && { view: zoomed, times: 1 };
+  }
+}
+
+/**
+ * The time of one picture. The first picture in which it runs at once still shows the date from which it runs. A run lasts
+ * for as long as another pace comes in, also where that is to stand still.
+ */
+export function afterTime(going: Going, { aSecond, passed, moves }: During): Going {
+  const { view, run, ...rest } = going;
+  if (isStill(view.pace) && !(run && isChanging(run))) return { ...rest, view };
+  const now = timed();
+  const next = moves.ran(view, now);
+  // While no page says what the view is about, it waits at its date, and the pictures go on to count.
+  if (!next) return { ...going, run: now };
+  const isOver = isStill(next.view.pace) && !(isStill(view.pace) && isChanging(now));
+  return { ...movedTo({ ...rest, view }, next), ...(!isOver && { run: now }) };
+
+  function timed(): Run {
+    if (!run) return { from: view.date, aSecond, pictures: 0 };
+    if (run.aSecond === aSecond) return { ...run, pictures: run.pictures + passed };
+    return { ...countedFrom(run, view.date, moves.paceOf(view), aSecond), pictures: passed };
+  }
+}
+
+/** A picture's part of a flight, at the date that it has. While a page is not here that it needs, it waits where it is. */
+export function flown(going: Going, { aSecond, passed, moves }: During): Going {
+  const { flight: underWay, ...rest } = going;
+  if (!underWay) return going;
+  const { flight, gone: before } = underWay;
+  const gone = before + passed / aSecond;
+  // It ends in the picture that is nearest to its last instant.
+  const isThere = gone > flight.seconds - 0.5 / aSecond;
+  const next = moves.flownOn(
+    flight,
+    going.view,
+    before / flight.seconds,
+    isThere ? 1 : gone / flight.seconds,
+  );
+  if (!next) return going;
+  return { ...altered(rest, next, moves), ...(!isThere && { flight: { flight, gone } }) };
+}
+
+/**
+ * The same once its flight is ended by whatever a person does next. The picture stays, and is from then on about the thing
+ * that the eye was flying to.
+ */
+export function landed(going: Going, moves: Moves): Going {
+  const { flight: underWay, ...rest } = going;
+  if (!underWay) return going;
+  const { view } = going;
+  const { chosen } = underWay.flight.end;
+  return altered(rest, chosen === view.chosen ? view : (moves.chosen(view, chosen) ?? view), moves);
+}
+
+/** The same once its date has moved. On the way the pin may have taken up a place. */
+export function movedTo({ place, ...going }: Going, next: Moved): Going {
+  const taken = placeAfter(place, going.view, next);
+  return { ...going, view: next.view, ...(taken && { place: taken }) };
+}
+
+/**
+ * The same once another move has altered its view. What is still to go of a zoom makes the picture as many times wider or
+ * narrower as before. Which flow of time counts goes by what is chosen and by the width, so a run by the flow goes on from
+ * here by another one.
+ */
+export function altered({ view: before, run, glide, ...rest }: Going, view: View, moves: Moves): Going {
+  const isSame = view.width === before.width && view.chosen === before.chosen;
+  const isOther = run && isByFlow(view.pace) && !isSame;
+  return {
+    ...rest,
+    view,
+    ...(run && { run: isOther ? countedFrom(run, view.date, moves.paceOf(view)) : run }),
+    ...(glide && { glide: countedAnew(glide, before.width, view.width) }),
+  };
+}
+
+/** How fast time runs in a picture. While another pace comes in, that is not yet the one which was asked for. */
+export function paceNow({ view, run }: Pick<Going, 'view' | 'run'>, moves: Moves): Pace {
+  const pace = moves.paceOf(view);
+  return run ? speedOf(run, pace) : pace;
+}

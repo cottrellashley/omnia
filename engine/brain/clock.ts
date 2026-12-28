@@ -5,9 +5,11 @@ import {
   compareSpans,
   type ExactDate,
   spanBetween,
+  spanOf,
   toNanoseconds,
 } from '../../contract/time/dates.ts';
-import { type Pace, STILL, timeCovered } from '../../contract/time/pace.ts';
+import { type ByFlow, isStill, type Pace, STILL } from '../../contract/time/pace.ts';
+import limits from '../../limits/limits.json' with { type: 'json' };
 
 /** How far a run of the date has come: so many pictures since a date, of which so many are shown in a second. */
 export interface Run {
@@ -15,24 +17,101 @@ export interface Run {
   /** How many pictures' time it has lasted. */
   readonly pictures: number;
   readonly aSecond: number;
+  /** While another pace comes in: the one before it, and how long the change takes. */
+  readonly change?: Change;
 }
 
 /**
- * The date that a run at one pace has come to, and at most an end of the release. It follows from the count of its
- * pictures, so a second's worth of them covers the pace exactly.
+ * A change from one pace to another. The speed goes evenly from the one to the other, so it never jumps. So does the clock
+ * of OpenSpace (`interpolate` in `src/util/timemanager.cpp`), and its times are taken over from there.
  */
+export interface Change {
+  /** How fast time ran at the start of the run. */
+  readonly before: Pace;
+  /** How long the change takes from there on, in halves of a picture. */
+  readonly halves: number;
+}
+
+const { comesInSeconds, stopsInSeconds } = limits.pictures.changeOfPace;
+
+/** A run from a date on that goes over from one pace to another, by and by. */
+export function runWithChange(from: ExactDate, before: Pace, to: Pace | ByFlow, aSecond: number): Run {
+  const seconds = isStill(to) ? stopsInSeconds : comesInSeconds;
+  return { from, pictures: 0, aSecond, change: { before, halves: Math.round(2 * seconds * aSecond) } };
+}
+
+/** How much of a change is still to come at a run, in halves of a picture. */
+function toCome({ pictures, change }: Run): number {
+  return change ? Math.max(0, change.halves - 2 * pictures) : 0;
+}
+
+/** Whether another pace is still coming in. */
+export function isChanging(run: Run): boolean {
+  return toCome(run) > 0;
+}
+
+/** How fast time runs at a run on its way to a pace. */
+export function speedOf(run: Run, pace: Pace): Pace {
+  const { change } = run;
+  const left = BigInt(toCome(run));
+  if (!change || left === 0n) return pace;
+  const halves = BigInt(change.halves);
+  return spanOf(toNanoseconds(change.before) * left + toNanoseconds(pace) * (halves - left), halves);
+}
+
+/**
+ * The same run, counted from the date that it has come to. The screen may show another count of pictures in a second from
+ * there on. A change that is under way goes on along the same curve.
+ */
+export function countedFrom(run: Run, date: ExactDate, pace: Pace, aSecond = run.aSecond): Run {
+  const left = Math.round((toCome(run) * aSecond) / run.aSecond);
+  return {
+    from: date,
+    pictures: 0,
+    aSecond,
+    ...(left > 0 && { change: { before: speedOf(run, pace), halves: left } }),
+  };
+}
+
+/**
+ * How many nanoseconds a run has covered at a pace, and what that number still has to be divided by. It follows from the
+ * count of its pictures, so a second's worth of them covers the pace exactly.
+ */
+function covered(
+  { pictures, aSecond, change }: Run,
+  pace: Pace,
+): readonly [nanoseconds: bigint, dividedBy: bigint] {
+  const [count, second, on] = [BigInt(pictures), BigInt(aSecond), toNanoseconds(pace)];
+  if (!change) return [on * count, second];
+  const [before, halves] = [toNanoseconds(change.before), BigInt(change.halves)];
+  // Until the change is over, the speed grows by as much with each picture. From there on it stays.
+  return 2n * count < halves
+    ? [before * count * halves + (on - before) * count * count, second * halves]
+    : [(before + on) * halves + 2n * on * (2n * count - halves), 4n * second];
+}
+
+/**
+ * For how many seconds a run has gone by the flow of what is shown. While that comes in after another pace, less of each
+ * second counts, and the rest of it is still covered at the pace before.
+ */
+export function secondsByFlow({ pictures, aSecond, change }: Run): number {
+  if (!change) return pictures / aSecond;
+  const { halves } = change;
+  return 2 * pictures < halves ? pictures ** 2 / (aSecond * halves) : (4 * pictures - halves) / (4 * aSecond);
+}
+
+/** The date that a run at one pace has come to, and at most an end of the release. */
 export function dateOf(
-  { from, pictures, aSecond }: Run,
+  run: Run,
   pace: Pace,
   { start, present }: Pick<Release, 'start' | 'present'>,
 ): ExactDate {
-  const isBack = compareSpans(pace, STILL) < 0;
-  const end = isBack ? start : present;
-  // Held against the end before it is a date, because a date far beyond the end may not be exact any more.
-  const over =
-    toNanoseconds(pace) * BigInt(pictures) - toNanoseconds(spanBetween(from, end)) * BigInt(aSecond);
-  const isBeyond = isBack ? over < 0n : over > 0n;
-  return isBeyond ? end : addSpan(from, timeCovered(pace, aSecond, pictures));
+  const { from } = run;
+  const [gone, by] = covered(run, pace);
+  // Held against the ends before it is a date, because a date far beyond them may not be exact any more.
+  const beyond = (end: ExactDate) => gone - toNanoseconds(spanBetween(from, end)) * by;
+  if (beyond(present) > 0n) return present;
+  return beyond(start) < 0n ? start : addSpan(from, spanOf(gone, by));
 }
 
 /** Whether a run is over at a date: at the start of the release on the way back, and at its present on the way on. */

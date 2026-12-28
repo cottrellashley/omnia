@@ -86,6 +86,7 @@ export function stateInWords({ state, about }: StateOfChosen, chosen: Id): strin
 
 const SETTLED: Readonly<Record<Settled, string>> = {
   yes: 'It is settled.',
+  'on its way': 'It is on its way.',
   'time runs': 'It is not settled, because time runs.',
   'still coarse': 'It is still coarse. Finer parts of it are on their way.',
   'not here yet': 'Nothing of it is here yet.',
