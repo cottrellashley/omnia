@@ -117,7 +117,7 @@ test('cook leaves the pages of a release, and the next one says what a change ha
   const first = await said((say) => cook([recipes('world', (text) => text)], cooked, say));
   expect(first.isFine).toBe(true);
   expect(first.text).toContain(
-    'On every date and at every width there is a true picture, a plain "nothing here", or a plain "not made yet".',
+    'On every date and at every width there is a true picture, a labelled diagram, a plain "nothing here", or a plain "not made yet".',
   );
   const shelf = join(cooked, 'small', 'pages');
   const pages = readdirSync(shelf).sort();

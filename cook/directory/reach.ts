@@ -15,8 +15,8 @@ import { tilePagesOf } from './tiles.ts';
  * the thing, so both are asked for at once. Whatever those two name, or give the address of, takes one request, and
  * whatever that names takes two. Requests that need not wait for each other count as one.
  *
- * The page of a thing says what the thing is made of, and the ground on it, each by the name of the material. So the
- * address of the page for that material is known by then.
+ * The page of a thing names every material that the thing and its ground are made of. So the address of the page for
+ * each is known by then. One that nothing is made of has its page as well, for whoever knows its name.
  *
  * What stands on the ground is asked for by its place. `standing` gives the tiles of the coarsest level that a view can
  * ask for and find something in.

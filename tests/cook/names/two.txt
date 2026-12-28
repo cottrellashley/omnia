@@ -11,6 +11,12 @@ Directory, cover block:two/銀河: one page, 03e34626eaacd1ea
 Directory, cover block:two/오른쪽: one page, 986c52e3538fc3e6
 Directory, cover block:two/왼쪽: one page, 0a2095c5213efa86
 Directory, cover block:two/하나: one page, d932b2c046027e84
+Directory, material "basalt": one page, 9202870057636e5c
+Directory, material "dust": one page, eecf2618f27eb5f9
+Directory, material "granite": one page, 6bbcb4f0a8bdd6ae
+Directory, material "plasma": one page, fecc5a758f962382
+Directory, material "rock": one page, d4fd41640206c488
+Directory, material "water": one page, 29eb916594b8805c
 Directory, names piece 0: one page, 5b4ef0fe61e3d25a
 Directory, root: one page, 95c76a4856758ffa
 Directory, thing block:two/δίδυμοι: one page, 81516b6959438bf1

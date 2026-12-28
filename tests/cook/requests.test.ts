@@ -40,6 +40,11 @@ async function turnsTo({ directory, shelf }: Cooked, chosen: Id): Promise<Map<Pa
   }
   for (const outside of [...(entry?.way ?? []), ...(entry?.standIns ?? [])]) {
     if (outside.inside !== undefined) turns.set(outside.inside, 1);
+    for (const part of materialsIn(outside)) {
+      for (const { steps } of await ask<'material'>({ holds: 'material', part }, 1)) {
+        heardOf.push(...steps.map(({ page }) => page));
+      }
+    }
     for (const { page } of outside.maps.flatMap(({ outlines = [] }) => outlines)) turns.set(page, 1);
     for (const { part, tile } of pagesOfTiles(outside)) {
       for (const { cuts } of await ask<'tiles'>({ holds: 'tiles', of: outside.id, part, tile }, 1)) {
@@ -49,6 +54,14 @@ async function turnsTo({ directory, shelf }: Cooked, chosen: Id): Promise<Map<Pa
   }
   for (const page of heardOf) if (!turns.has(page)) turns.set(page, 2);
   return turns;
+}
+
+/** Every material that the outside of a thing names: its own, those of its phases, and those of the layers on it. */
+function materialsIn({ material, body, maps }: Outside): string[] {
+  const all = [material, ...(body?.phases ?? []), ...maps.flatMap(({ layers }) => layers)].map((made) => {
+    return typeof made === 'object' ? made.material : made;
+  });
+  return [...new Set(all.flatMap((name) => name ?? []))];
 }
 
 /** The address of every page of the directory that may speak of the tiles of a thing. A loader asks for those in view. */
@@ -84,6 +97,11 @@ describe.each(CASES)('in %s', (_, worldOf) => {
       for (const [name, turn] of await turnsTo(world, id)) {
         fewest.set(name, Math.min(turn, fewest.get(name) ?? turn));
       }
+    }
+    // A material that nothing here is made of has its page all the same, for whoever knows its name.
+    for (const part of world.block.materials) {
+      const page = await nameAt({ release: world.directory.release, holds: 'material', part });
+      if (!fewest.has(page)) fewest.set(page, 1);
     }
     expect([...fewest.keys()].sort()).toEqual([...world.shelf.names()].sort());
     expect(Math.max(...fewest.values())).toBe(MOST);
