@@ -5,22 +5,18 @@ import { giveBackPicture, makeBufferPool, makeInnerPicture } from '../../gpu/poo
 import { buildShader, type ShaderPiece } from '../../gpu/shaders.ts';
 import type { Sight } from '../../plan/eye.ts';
 import type { Plan } from '../../plan/plan.ts';
-import { FAINTEST, GLARE, ROOM, TOGETHER } from '../../plan/space.ts';
-import armsCode from './arms.wgsl?raw';
-import behindCode from './behind.wgsl?raw';
-import { makeBillows } from './billows.ts';
-import { Bodies, POINT_BYTES } from './bodies.ts';
-import countedCode from './counted.wgsl?raw';
+import { GLARE } from '../../plan/space.ts';
+import { BILLOWS, makeBillows } from './billows.ts';
+import { Bodies } from './bodies.ts';
 import glowCode from './glow.wgsl?raw';
 import halosCode from './halos.wgsl?raw';
 import laidCode from './laid.wgsl?raw';
-import { Laying } from './laying.ts';
 import { lensOf } from './lens.ts';
 import { Matters } from './matters.ts';
-import membersCode from './members.wgsl?raw';
-import pointsCode from './points.wgsl?raw';
+import { buildMembers, FIRST_BODY } from './members.ts';
+import { ARMS, BEHIND, POINTS, SEEN } from './pieces.ts';
+import { POINT_BYTES } from './points.ts';
 import { roomFor } from './room.ts';
-import seenCode from './seen.wgsl?raw';
 import starsCode from './stars.wgsl?raw';
 
 /*
@@ -58,19 +54,7 @@ const LAY: GPUBlendState = {
   alpha: { srcFactor: 'zero', dstFactor: 'src-alpha' },
 };
 
-const piece = (name: string, code: string): ShaderPiece => ({
-  file: `engine/stages/space/${name}.wgsl`,
-  code,
-});
-const ARMS = piece('arms', armsCode);
-const BEHIND = piece('behind', behindCode);
-const POINTS = piece('points', pointsCode);
-const SEEN = piece('seen', seenCode);
-
 const NO_SKY = { strewn: [], points: [] } as const;
-
-/** The members of swarms come first in the list of points, and after them the bodies. */
-const FIRST_BODY = ROOM.eighths * TOGETHER;
 
 export async function buildSpace(
   chip: Chip,
@@ -80,10 +64,6 @@ export async function buildSpace(
   const { device } = chip;
   const shader = (name: string, code: string, ...pieces: readonly ShaderPiece[]) => {
     return buildShader(chip, `engine/stages/space/${name}.wgsl`, code, ...pieces);
-  };
-  const working = async (label: string, building: Promise<GPUShaderModule>) => {
-    const module = await building;
-    return await device.createComputePipelineAsync({ label, layout: 'auto', compute: { module } });
   };
   const drawing = async (
     label: string,
@@ -101,64 +81,44 @@ export async function buildSpace(
       primitive: { topology: 'triangle-strip' },
     });
   };
-  const [members, counted, stars, halos, glow, laid, billows] = await Promise.all([
-    working('members', shader('members', membersCode, EYE, POINTS, ARMS)),
-    working('points counted', shader('counted', countedCode, POINTS)),
+  const pool = (name: string, bytes: number, usage: GPUBufferUsageFlags = GPUBufferUsage.STORAGE) => {
+    return makeBufferPool(chip, name, { slots: 1, bytes, usage });
+  };
+  const lens = pool('lens', 16, GPUBufferUsage.UNIFORM);
+  const [members, stars, halos, glow, laid, billows] = await Promise.all([
+    buildMembers(chip, sight, lens.at(0)),
     drawing('stars', shader('stars', starsCode, EYE, POINTS, SEEN), format, ADD, {
       FIRST_BODY,
       GLARE: GLARE.reach,
     }),
     drawing('halos', shader('halos', halosCode, EYE, POINTS, SEEN), INNER, ADD, { FIRST_BODY }),
-    drawing('glow', shader('glow', glowCode, EYE, POINTS, ARMS, BEHIND), INNER, LAY),
+    drawing('glow', shader('glow', glowCode, EYE, ARMS, BEHIND), INNER, LAY, {
+      SIDE: BILLOWS.side,
+      LAST: BILLOWS.levels - 1,
+    }),
     drawing('laid', shader('laid', laidCode, EYE, BEHIND), format, LAY),
     makeBillows(chip),
   ]);
 
-  const { STORAGE, UNIFORM, INDIRECT } = GPUBufferUsage;
-  const pool = (name: string, bytes: number, usage: GPUBufferUsageFlags = STORAGE) => {
-    return makeBufferPool(chip, name, { slots: 1, bytes, usage });
-  };
-  const [laying, matters, bodies] = [new Laying(), new Matters(), new Bodies()];
-  const numbers = {
-    swarms: pool('swarms', laying.swarms.bytes.byteLength),
-    bands: pool('bands of swarms', laying.bands.bytes.byteLength),
-    cells: pool('cells of swarms', laying.cells.bytes.byteLength),
-    eighths: pool('eighths of cells', laying.eighths.bytes.byteLength),
-    things: pool('things that glow', matters.things.bytes.byteLength),
-    matters: pool('what glows and what dims', matters.matters.bytes.byteLength),
-  };
-  const lens = pool('lens', 16, UNIFORM);
-  const ofLens = roomFor(16);
-  const points = pool('points of light', (FIRST_BODY + ROOM.bodies) * POINT_BYTES);
-  const seenIn = pool('points in each eighth', ROOM.eighths * 4);
-  const before = pool('points before each eighth', ROOM.eighths * 4);
-  const squares = pool('squares to draw', 16, STORAGE | INDIRECT);
+  const [matters, bodies, ofLens] = [new Matters(), new Bodies(), roomFor(16)];
+  const things = pool('things that glow', matters.things.bytes.byteLength);
+  const allMatters = pool('what glows and what dims', matters.matters.bytes.byteLength);
   const between = device.createSampler({ magFilter: 'linear', minFilter: 'linear' });
 
-  const reading = (pipeline: GPUComputePipeline | GPURenderPipeline, all: readonly GPUBindingResource[]) => {
+  const reading = (pipeline: GPURenderPipeline, all: readonly GPUBindingResource[]) => {
     return device.createBindGroup({
       layout: pipeline.getBindGroupLayout(0),
       entries: all.map((resource, binding) => ({ binding, resource })),
     });
   };
-  const { swarms, bands, cells, eighths } = numbers;
-  const membersRead = reading(members, [
-    sight,
-    ...[swarms, bands, cells, eighths, points, seenIn].map((pool) => pool.at(0)),
-  ]);
-  const countedRead = reading(
-    counted,
-    [seenIn, before, squares, lens].map((pool) => pool.at(0)),
-  );
-
   let drawn: Sight['pixels'] = [1, 1];
   let inner: Inner | undefined;
   /** Draws the squares of all points: those that the chip has counted, and the bodies. */
   const drawPoints = (pass: GPURenderPassEncoder, pipeline: GPURenderPipeline, read: GPUBindGroup) => {
-    if (laying.count.eighths + bodies.count === 0) return;
+    if (members.eighths + bodies.count === 0) return;
     pass.setPipeline(pipeline);
     pass.setBindGroup(0, read);
-    if (laying.count.eighths > 0) pass.drawIndirect(squares.buffer, 0);
+    if (members.eighths > 0) pass.drawIndirect(members.squares.buffer, 0);
     if (bodies.count > 0) pass.draw(4, bodies.count, 0, FIRST_BODY);
   };
   return {
@@ -167,25 +127,26 @@ export async function buildSpace(
       const { strewn, points: seen, exposure, width } = sight.perspective > 0 ? plan : { ...plan, ...NO_SKY };
       drawn = sight.pixels;
       const lensNow = lensOf(sight, exposure);
-      laying.take(strewn, width, lensNow);
+      members.take(strewn, width, lensNow);
       matters.take(strewn, width, sight, lensNow);
       bodies.take(seen, width, sight, exposure);
-      const written = { ...laying.written, ...matters.written };
-      for (const name of Object.keys(numbers) as (keyof typeof numbers)[]) {
-        if (written[name].byteLength > 0) numbers[name].write(0, written[name]);
+      if (matters.count.things > 0) {
+        things.write(0, matters.written.things);
+        allMatters.write(0, matters.written.matters);
       }
-      ofLens.real.set([lensNow.core, GLARE.bright, FAINTEST.star]);
-      ofLens.whole[3] = laying.count.eighths;
+      ofLens.real.set([lensNow.core, GLARE.bright]);
+      ofLens.whole[2] = members.eighths;
       lens.write(0, ofLens.bytes);
-      if (bodies.count > 0)
-        chip.device.queue.writeBuffer(points.buffer, FIRST_BODY * POINT_BYTES, bodies.written);
+      if (bodies.count > 0) {
+        device.queue.writeBuffer(members.points.buffer, FIRST_BODY * POINT_BYTES, bodies.written);
+      }
     },
     over({ room, light, depths }) {
       inner?.giveBack();
       const glowing = makeInnerPicture(chip, 'glow', { ...smaller(room, 2), format: INNER });
       const haloed = makeInnerPicture(chip, 'halos', { ...smaller(room, 4), format: INNER });
       const [glowView, halosView] = [glowing.createView(), haloed.createView()];
-      const listed = [sight, lens.at(0), points.at(0), before.at(0), depths];
+      const listed = [sight, lens.at(0), members.points.at(0), members.before.at(0), depths];
       inner = {
         light,
         glow: glowView,
@@ -193,15 +154,7 @@ export async function buildSpace(
         reads: {
           stars: reading(stars, listed),
           halos: reading(halos, listed),
-          glow: reading(glow, [
-            sight,
-            lens.at(0),
-            numbers.things.at(0),
-            numbers.matters.at(0),
-            billows.view,
-            billows.sampler,
-            depths,
-          ]),
+          glow: reading(glow, [sight, things.at(0), allMatters.at(0), billows.view, billows.sampler, depths]),
           laid: reading(laid, [sight, glowView, halosView, depths, between]),
         },
         giveBack() {
@@ -210,18 +163,7 @@ export async function buildSpace(
       };
     },
     passes: [
-      {
-        name: 'members laid out',
-        work(pass) {
-          if (laying.count.eighths === 0) return;
-          pass.setPipeline(members);
-          pass.setBindGroup(0, membersRead);
-          pass.dispatchWorkgroups(laying.count.eighths);
-          pass.setPipeline(counted);
-          pass.setBindGroup(0, countedRead);
-          pass.dispatchWorkgroups(1);
-        },
-      },
+      members.pass,
       {
         name: 'glow',
         onto: () => cleared(held(inner).glow),
@@ -247,7 +189,7 @@ export async function buildSpace(
           colorAttachments: [{ view: held(inner).light, loadOp: 'load', storeOp: 'store' }],
         }),
         draw(pass) {
-          if (laying.count.eighths + matters.count.things + bodies.count === 0) return;
+          if (members.eighths + matters.count.things + bodies.count === 0) return;
           pass.setViewport(0, 0, ...drawn, 0, 1);
           pass.setPipeline(laid);
           pass.setBindGroup(0, held(inner).reads.laid);

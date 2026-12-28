@@ -3,6 +3,7 @@ import type { Law, Measures } from '../../contract/laws.ts';
 import {
   amountAt,
   type Cell,
+  type Crowd,
   cellsUnder,
   cutOf,
   firstCells,
@@ -44,10 +45,10 @@ export function cellsInSight(
   seenFrom: number,
 ): readonly CellSeen[] {
   const tree = treeOf(rule);
-  const { firsts, count } = tree;
+  const { firsts, crowd } = tree;
   /** How far away the greatest member of each level is seen. Where a level has none, that is nowhere. */
   const reaches = firsts.map((first) => {
-    return first < count ? seenFrom * Math.sqrt(amountAt(watts, count, first)) : 0;
+    return first < crowd.count ? seenFrom * Math.sqrt(amountAt(watts, crowd, first)) : 0;
   });
   const found: CellSeen[] = [];
   const look = (node: Node, eye: Eye) => {
@@ -62,7 +63,7 @@ export function cellsInSight(
       return;
     }
     const first = firsts[level] as number;
-    const over = howManyOver(watts, count, (away / seenFrom) ** 2) - first;
+    const over = howManyOver(watts, crowd, (away / seenFrom) ** 2) - first;
     const share = over / ((firsts[level + 1] as number) - first);
     if (share > 0) found.push({ cell, members: Math.min(IN_CELL, Math.ceil(share * IN_CELL)) });
   };
@@ -144,8 +145,8 @@ interface Node {
 interface Tree {
   /** The cells of the first level, one for each band. */
   readonly first: readonly Node[];
-  /** How many members there are, and how many of them are greater than all those of each level. */
-  readonly count: number;
+  readonly crowd: Crowd;
+  /** How many members are greater than all those of each level. */
   readonly firsts: readonly number[];
   /** Tells that another picture begins. */
   begin(): void;
@@ -184,7 +185,7 @@ function plant(rule: Rule): Tree {
   };
   return {
     first,
-    count: cut.count,
+    crowd: cut,
     firsts: Array.from({ length: LEVELS }, (_, level) => greaterThan(cut, level)),
     begin() {
       now += 1;

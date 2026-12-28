@@ -2,7 +2,7 @@ import type { ShareByDate } from '../../contract/amounts.ts';
 import { sineAndCosine } from '../../contract/angles.ts';
 import { dot } from '../../contract/directions.ts';
 import { lawOf, measured } from '../../contract/laws.ts';
-import { amountOfAll, cutOf, type Rule } from '../../contract/members.ts';
+import { amountOfAll, crowdOf, cutOf, type Rule } from '../../contract/members.ts';
 import type { CloudOutside, SwarmOutside } from '../../contract/outside.ts';
 import { radiusOf, type Spread } from '../../contract/spreads.ts';
 import { compareDates, type ExactDate, spanBetween, toNanoseconds } from '../../contract/time/dates.ts';
@@ -139,15 +139,16 @@ export function shiningIn({ thing, swarms, clouds }: Round, width: number, persp
   });
   return [
     ...swarms.flatMap((swarm): Shining[] => {
-      const { count, each } = swarm.rule;
+      const { each } = swarm.rule;
       if (!each.light) return [];
+      const crowd = crowdOf(swarm.rule);
       const { watts } = each.light;
       const { focus, radius } = swarm;
       return [
         {
           ...lies(swarm),
-          watts: amountOfAll(watts, count),
-          members: { watts, count },
+          watts: amountOfAll(watts, crowd),
+          members: { watts, ...crowd },
           ...(focus && { focus: { away: focus.away / radius, deep: focus.deep / radius } }),
         },
       ];
@@ -244,7 +245,10 @@ function withinRoom(all: readonly Round[]): Round[] {
     });
 }
 
-/** The same with every cell of which the picture shows anything. */
+/**
+ * The same with every cell of which the picture shows anything. Where that is more than the chip has room for, the
+ * faintest members are left out: a few more of them for each that is too many, so that none goes out at once.
+ */
 function withCells(
   all: readonly Round[],
   width: number,
@@ -257,23 +261,38 @@ function withCells(
       return rounds.map((degrees) => eyeOn(thing, radius, degrees, halves, perspective, focus));
     });
   });
-  for (let brighter = 1; ; brighter /= 2) {
-    let [cells, eighths] = [0, 0];
-    const strewn = all.map(
-      ({ thing, swarms, clouds }, one): Strewn => ({
-        ...thing,
-        swarms: swarms.map((swarm, at): SwarmSeen => {
-          const found = seenOf(swarm, eyes[one]?.[at] ?? [], width, brighter * exposure);
-          cells += found.length;
-          eighths += found.reduce((sum, { members }) => sum + Math.ceil(members / TOGETHER), 0);
-          return { ...swarm, cells: found };
-        }),
-        clouds,
-      }),
-    );
-    // Where there are more than there is room for, the faintest are left out.
-    if (cells <= ROOM.cells && eighths <= ROOM.eighths) return strewn;
+  let leftOut = 1;
+  while (true) {
+    const found = all.map(({ swarms }, one) => {
+      return swarms.map((swarm, at) => {
+        const faintest = swarm.faintest * leftOut;
+        return {
+          ...swarm,
+          faintest,
+          cells: seenOf({ ...swarm, faintest }, eyes[one]?.[at] ?? [], width, exposure),
+        };
+      });
+    });
+    const over = overRoom(found.flat());
+    if (over <= 1) {
+      return all.map(({ thing, clouds }, one): Strewn => ({ ...thing, swarms: found[one] ?? [], clouds }));
+    }
+    leftOut *= A_LITTLE_MORE * over ** FEWER;
   }
+}
+
+/** By which power of what is too many the faintest that shows grows. The first try mostly comes to about the right one. */
+const FEWER = 2 / 3;
+const A_LITTLE_MORE = 1.03;
+
+/** How many times over the members of all these cells fill the room that there is for them on the chip. */
+function overRoom(swarms: readonly Pick<SwarmSeen, 'cells'>[]): number {
+  let [cells, eighths] = [0, 0];
+  for (const swarm of swarms) {
+    cells += swarm.cells.length;
+    for (const { members } of swarm.cells) eighths += Math.ceil(members / TOGETHER);
+  }
+  return Math.max(cells / ROOM.cells, eighths / ROOM.eighths);
 }
 
 function seenOf(

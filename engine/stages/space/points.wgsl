@@ -20,8 +20,6 @@ struct Lens {
   core: f32,
   // The light of the glare in the middle of a point, as a share of that of its core.
   glare: f32,
-  // The least light that a star needs to be seen by itself.
-  faintest: f32,
   // How many eighths of cells are laid out.
   eighths: u32,
 }

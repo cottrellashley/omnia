@@ -1,10 +1,10 @@
 import { coverAt, type Law, lawOf } from '../../../contract/laws.ts';
-import { amountOfAll, cutOf } from '../../../contract/members.ts';
+import { amountOfAll, crowdOf, fallOf } from '../../../contract/members.ts';
 import { type Box, boxRound, type Sight } from '../../plan/eye.ts';
 import type { CloudSeen, Strewn, SwarmSeen } from '../../plan/plan.ts';
 import { eyeFrom, ROOM } from '../../plan/space.ts';
 import { type Colour, colourOfHeat, colourOfLines } from './colours.ts';
-import { coloursOf, fall } from './laying.ts';
+import { coloursOf } from './laying.ts';
 import type { Lens } from './lens.ts';
 import { type Room, roomFor } from './room.ts';
 import { armsOf, crossingOf, SORTS, windingOf } from './spreads.ts';
@@ -63,7 +63,10 @@ interface Matter {
   readonly colour: Colour;
   readonly dims: number;
   readonly rags: number;
-  /** Of a swarm: the light of its brightest member at the distance of its radius, and which share of its light is faint. */
+  /**
+   * Of a swarm: how many times brighter its brightest member is, at the distance of its radius, than the faintest that is
+   * seen by itself. Then which share of its light is too faint for that.
+   */
   readonly brightest: number;
   readonly fades: number;
   readonly whole: number;
@@ -82,13 +85,14 @@ function colourOf(light: CloudSeen['rule']['light']): Colour {
 
 const NO_MEMBERS = { brightest: 0, fades: 0, whole: 2 } as const;
 
-function ofSwarm({ radius, arms, there, rule }: SwarmSeen, width: number, { exposure }: Lens): Matter {
-  const { count, law } = cutOf(rule);
-  const { least, most } = rule.each.light?.watts ?? { least: 0, most: 0 };
-  // The light of all members together has no end where it falls exactly as the rank grows, so it is kept a little off.
-  let falls = fall({ least, most }, count);
-  if (Math.abs(1 + falls) < 0.01) falls = -1.01;
-  const whole = count ** (1 + falls);
+function ofSwarm(
+  { radius, arms, there, rule, faintest }: SwarmSeen,
+  width: number,
+  { exposure }: Lens,
+): Matter {
+  const [law, crowd] = [lawOf(rule.spread), crowdOf(rule)];
+  const { watts } = rule.each.light ?? { watts: { least: 0, most: 0 } };
+  const { falls, times } = fallOf(watts, crowd);
   const [cool, tepid, warm, hot] = coloursOf(rule) as [Colour, Colour, Colour, Colour];
   const mean = (part: 0 | 1 | 2) => (cool[part] + 2 * tepid[part] + 2 * warm[part] + hot[part]) / 6;
   return {
@@ -97,13 +101,13 @@ function ofSwarm({ radius, arms, there, rule }: SwarmSeen, width: number, { expo
     there,
     spread: rule.spread,
     law,
-    watts: amountOfAll({ least, most }, count),
+    watts: amountOfAll(watts, crowd),
     colour: [mean(0), mean(1), mean(2)],
     dims: 0,
     rags: 0,
-    brightest: (exposure * most) / (4 * Math.PI * (radius * width) ** 2),
+    brightest: (exposure * watts.most) / (4 * Math.PI * (radius * width) ** 2) / faintest,
     fades: (1 + falls) / falls,
-    whole,
+    whole: times ** (1 + falls),
   };
 }
 

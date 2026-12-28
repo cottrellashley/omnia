@@ -3,9 +3,8 @@ import { buildShader } from '../../gpu/shaders.ts';
 import billowsCode from './billows.wgsl?raw';
 import halvedCode from './halved.wgsl?raw';
 
-/** The cube of billows has so many pixels each way, and is halved until so few are left. */
-const SIDE = 64;
-const LEAST = 4;
+/** The cube of billows has so many pixels each way, and is halved until only 4 are left. */
+export const BILLOWS = { side: 64, levels: 5 } as const;
 /** The shaders work out so many pixels each way together. */
 const TOGETHER = 4;
 
@@ -30,11 +29,11 @@ export async function makeBillows(chip: Chip): Promise<Billows> {
       });
     }),
   );
-  const levels = Math.log2(SIDE / LEAST) + 1;
+  const { side, levels } = BILLOWS;
   const cube = device.createTexture({
     label: 'billows',
     dimension: '3d',
-    size: [SIDE, SIDE, SIDE],
+    size: [side, side, side],
     mipLevelCount: levels,
     format: 'rgba8unorm',
     usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING,
@@ -55,7 +54,7 @@ export async function makeBillows(chip: Chip): Promise<Billows> {
         entries: read.map((resource, binding) => ({ binding, resource })),
       }),
     );
-    const groups = SIDE / 2 ** level / TOGETHER;
+    const groups = side / 2 ** level / TOGETHER;
     pass.dispatchWorkgroups(groups, groups, groups);
   }
   pass.end();

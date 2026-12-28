@@ -52,20 +52,20 @@ struct Matter {
   // The distance at which an arm crosses longitude 0, as a logarithm, and how far round the arms have gone.
   crossing: f32,
   ahead: f32,
-  // The light of its brightest member at the distance of its radius, or 0 where it has none.
+  // How many times brighter its brightest member is at the distance of its radius than the faintest that is seen by itself,
+  // or 0 where it has none.
   brightest: f32,
-  // Which share of its light is too faint, by the light that a member needs to be seen: a power, and where it ends.
+  // Which share of its light is too faint for that: a power, and where it ends.
   fades: f32,
   whole: f32,
 }
 
 @group(0) @binding(0) var<uniform> eye: Eye;
-@group(0) @binding(1) var<uniform> lens: Lens;
-@group(0) @binding(2) var<storage, read> things: array<Thing>;
-@group(0) @binding(3) var<storage, read> matters: array<Matter>;
-@group(0) @binding(4) var billows: texture_3d<f32>;
-@group(0) @binding(5) var again: sampler;
-@group(0) @binding(6) var depths: texture_depth_2d;
+@group(0) @binding(1) var<storage, read> things: array<Thing>;
+@group(0) @binding(2) var<storage, read> matters: array<Matter>;
+@group(0) @binding(3) var billows: texture_3d<f32>;
+@group(0) @binding(4) var again: sampler;
+@group(0) @binding(5) var depths: texture_depth_2d;
 
 struct Drawn {
   @builtin(position) place: vec4f,
@@ -225,7 +225,7 @@ fn fullness(matter: Matter, square: f32) -> f32 {
 }
 
 fn too_faint(matter: Matter, away: f32) -> f32 {
-  let needed = 1.45 * lens.faintest * away * away / matter.brightest;
+  let needed = 1.45 * away * away / matter.brightest;
   return (matter.whole - clamp(pow(needed, matter.fades), 1, matter.whole)) / (matter.whole - 1);
 }
 
@@ -257,8 +257,8 @@ fn billowing(thing: Thing, place: vec3f, out: f32, round: f32, away: f32, long: 
   var scale = 1.0;
   for (var one = 0; one < 3; one += 1) {
     let level = covered + log2(scale);
-    if (level > 5) { break; }
-    let weight = WEIGHTS[one] / sqrt(1 + deep * scale) * smoothstep(5.0, 3.5, level);
+    if (level > LAST) { break; }
+    let weight = WEIGHTS[one] / sqrt(1 + deep * scale) * smoothstep(LAST, LAST - 1.5, level);
     pattern.each += weight * (textureSampleLevel(billows, again, at * scale + 0.37 * f32(one), max(level, 0)) - MEANS);
     pattern.stray += weight * weight * strays(level);
     scale *= FINER;
@@ -271,7 +271,9 @@ const PIXELS = 2.0;
 const ACROSS = 2.0;
 const ALONG = 3.0;
 const FLAT = 1.2;
-const SIDE = 128.0;
+// The cube has so many pixels each way, and has been halved so many times.
+override SIDE: f32;
+override LAST: f32;
 // The billows are read three times, and each time so many times finer.
 const FINER = 5.0;
 // A little finer than what one pixel can show whole, which looks crisper.
@@ -281,5 +283,5 @@ const WEIGHTS = array<f32, 3>(0.42, 0.5, 0.34);
 const MEANS = vec4f(0.635, 0.626, 0.5, 0.5);
 
 fn strays(level: f32) -> f32 {
-  return 0.0165 / (1 + exp2(1.2 * (level - 2.7)));
+  return 0.0165 / (1 + exp2(1.5 * (level - LAST + 2.15)));
 }

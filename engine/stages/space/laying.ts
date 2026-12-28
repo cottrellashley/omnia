@@ -1,4 +1,4 @@
-import { cutOf, greaterThan, IN_CELL } from '../../../contract/members.ts';
+import { cutOf, fallOf, greaterThan, IN_CELL } from '../../../contract/members.ts';
 import type { Strewn, SwarmSeen } from '../../plan/plan.ts';
 import { eyeFrom, ROOM, TOGETHER } from '../../plan/space.ts';
 import { colourOfHeat } from './colours.ts';
@@ -68,14 +68,14 @@ function writeSwarm(
 ): void {
   const start = (at * BYTES.swarm) / 4;
   const { spread, seed, each } = swarm.rule;
-  const { law, count } = cutOf(swarm.rule);
+  const { law, ...crowd } = cutOf(swarm.rule);
   const radius = swarm.radius * width;
   const arms = armsOf(spread);
   into.whole.set([SORTS[law.sort], seed], start);
   into.real.set(
     [
-      count,
-      fall(each.light?.watts, count),
+      crowd.count,
+      each.light ? fallOf(each.light.watts, crowd).falls : 0,
       law.sort === 'web' ? 0 : law.core,
       law.sort === 'disc' ? law.hole : 0,
       law.sort === 'disc' ? law.high : 0,
@@ -95,11 +95,12 @@ function writeSwarm(
   const { focus } = swarm;
   into.real.set(
     [
-      fall(each.radius, count),
+      each.radius ? fallOf(each.radius, crowd).falls : 0,
       swarm.faintest,
       focus ? focus.away / swarm.radius : 0,
       focus ? swarm.radius / focus.deep : 0,
       swarm.radius,
+      crowd.greatest,
     ],
     start + 32,
   );
@@ -109,14 +110,6 @@ function writeSwarm(
 export function coloursOf({ each }: SwarmSeen['rule']) {
   const { least, most } = each.light?.kelvin ?? { least: 6000, most: 6000 };
   return [0, 1, 2, 3].map((step) => colourOfHeat(1 / (1 / least + (step / 3) * (1 / most - 1 / least))));
-}
-
-/** By which power of its rank an amount falls, from the greatest member to the least. */
-export function fall(
-  range: { readonly least: number; readonly most: number } | undefined,
-  count: number,
-): number {
-  return range && count > 1 ? Math.log(range.least / range.most) / Math.log(count) : 0;
 }
 
 function writeBand(

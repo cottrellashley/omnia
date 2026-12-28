@@ -1,5 +1,6 @@
 import type { Range } from '../../contract/amounts.ts';
 import { coverAt, type Law, measured, shareBelow } from '../../contract/laws.ts';
+import { type Crowd, howManyOver } from '../../contract/members.ts';
 import type { Focus } from '../plan/plan.ts';
 import { FAINTEST, skyOf } from '../plan/space.ts';
 import { lengthOf, type Vector } from './vectors.ts';
@@ -25,9 +26,13 @@ export interface Shining {
   /** All of its light, in watts. */
   readonly watts: number;
   /** What its members give, where it has any, and how many they are. */
-  readonly members?: { readonly watts: Range; readonly count: number };
+  readonly members?: Members;
   /** Where only what lies about so far from the eye shows, in radii of its spread. */
   readonly focus?: Focus;
+}
+
+export interface Members extends Crowd {
+  readonly watts: Range;
 }
 
 /** How a picture takes in what the eye sees. */
@@ -75,18 +80,25 @@ function byCount(one: Shining, taken: Taken): number | undefined {
   if (most === 0) return undefined;
   // Where there are too few of them for a picture, only the greater ones are shown.
   const wanted = 1 - Math.exp(-OF_FEW * most);
-  const grows = growthOf(members);
+  const { least, most: brightest } = members.watts;
   let high = Math.max(...shells.map(({ all }) => all));
-  let low = Math.min(...shells.map(({ all }) => all)) - 40 / grows;
+  let low = Math.min(...shells.map(({ all }) => all)) - Math.log(brightest / least) - 1;
   for (let step = 0; step < 32; step += 1) {
     const middle = (low + high) / 2;
     let seen = 0;
-    for (const { much, all } of shells)
-      seen += middle >= all ? much : much * Math.exp(grows * (middle - all));
+    for (const { much, all } of shells) seen += much * shareSeen(members, middle - all);
     if (seen > wanted) high = middle;
     else low = middle;
   }
   return Math.exp((low + high) / 2);
+}
+
+/** Which share of the members of a shell is seen at an exposure, by how far that is over the one at which all of them are. */
+function shareSeen({ watts, ...crowd }: Members, over: number): number {
+  if (over >= 0) return 1;
+  // Where all give the same, all of them come into sight nearly at once.
+  if (watts.least === watts.most) return Math.exp(40 * over);
+  return howManyOver(watts, crowd, watts.least * Math.exp(-over)) / crowd.count;
 }
 
 /** Of a few, so large a share is shown. The others would only be as bright as those in a crowd by being drawn too bright. */
@@ -94,8 +106,6 @@ const OF_FEW = 1 / 3;
 
 /** So many shells are laid round the eye. Each is so many times larger than the one before. */
 const SHELLS = 24;
-
-type Members = NonNullable<Shining['members']>;
 
 function shellsOf({ law, radius, eye, shown }: Shining, { watts, count }: Members, taken: Taken): Shell[] {
   const from = lengthOf(eye);
@@ -131,14 +141,6 @@ function shellsInFocus(
     return { much: much * held, all };
   });
 }
-
-/** By which power more members are seen as the exposure grows. */
-function growthOf({ watts, count }: Members): number {
-  return watts.most > watts.least ? Math.log(count) / Math.log(watts.most / watts.least) : AT_ONCE;
-}
-
-/** Where all give the same, all of them come into sight nearly at once. */
-const AT_ONCE = 40;
 
 /**
  * Which share of a swarm lies in the picture, whichever way that looks. The middle of the swarm is so many of its radii

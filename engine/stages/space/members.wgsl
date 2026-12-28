@@ -5,7 +5,7 @@ struct Swarm {
   // 0 is a ball, 1 a disc and 2 a web.
   sort: u32,
   seed: u32,
-  // How many candidates there are, and how the light falls off from the brightest: by this power of the rank.
+  // How many candidates there are, and how the light falls off from the brightest: by this power.
   count: f32,
   falls: f32,
   core: f32,
@@ -36,6 +36,8 @@ struct Swarm {
   blurs: f32,
   // The radius of the spread, in widths of the view.
   radius: f32,
+  // How many are about as great as the greatest.
+  greatest: f32,
 }
 
 // The members of a band go round together. All places here are along its own axes, in shares of the radius of the spread.
@@ -98,7 +100,9 @@ fn seen(cell: Cell, at: u32) -> Point {
   let throws = THROWS * (at + 1);
   let rank = cell.first + (f32(at) + thrown(cell.seed, throws + 3)) * cell.strip;
   if (rank >= swarm.count) { return HIDDEN; }
-  let gives = swarm.brightest * pow(rank + 1, swarm.falls);
+  // How many times the greatest come before it.
+  let below = 1 + rank / swarm.greatest;
+  let gives = swarm.brightest * pow(below, swarm.falls);
 
   let numbers = cell.low + cell.size * vec3f(
     thrown(cell.seed, throws), thrown(cell.seed, throws + 1), thrown(cell.seed, throws + 2));
@@ -130,7 +134,7 @@ fn seen(cell: Cell, at: u32) -> Point {
   let deep = (eye.deep.x + eye.deep.y * (1 / eye.perspective - widths)) / (eye.perspective * widths);
   var point = Point(on, max(deep, FURTHEST), light_packed(colour * light * swarm.strength), 0, 0, 0);
   if (swarm.wide > 0) {
-    point.radius = swarm.wide * pow(rank + 1, swarm.narrows) / (eye.perspective * away);
+    point.radius = swarm.wide * pow(below, swarm.narrows) / (eye.perspective * away);
     let up = axis(thrown(cell.seed, throws + 8), thrown(cell.seed, throws + 9));
     let seen_up = vec3f(dot(up, band.right), dot(up, band.up), dot(up, band.toward));
     point.lean = pack2x16unorm(vec2f(atan2(seen_up.y, seen_up.x) / TURN + 0.5, abs(seen_up.z)));
@@ -202,8 +206,20 @@ fn place_in(swarm: Swarm, numbers: vec3f) -> vec3f {
 
 const HALFWAY_UP = 0.9950371902099893;
 
+// A way that is turned by a share of a whole round. A chip gives the sine and the cosine of its own to only four digits, and
+// each kind of chip others. So they are worked out here to seven, and every chip puts each star in the same place.
 fn round_by(share: f32) -> vec2f {
-  return vec2f(cos(TURN * share), sin(TURN * share));
+  let quarter = round(4 * share);
+  let off = (4 * share - quarter) * TURN / 4;
+  let square = off * off;
+  let along = 1 + square * (-1 / 2.0 + square * (1 / 24.0 + square * (-1 / 720.0 + square / 40320)));
+  let aside = off * (1 + square * (-1 / 6.0 + square * (1 / 120.0 + square * (-1 / 5040.0 + square / 362880))));
+  switch u32(quarter) % 4 {
+    case 0: { return vec2f(along, aside); }
+    case 1: { return vec2f(-aside, along); }
+    case 2: { return vec2f(-along, -aside); }
+    default: { return vec2f(aside, -along); }
+  }
 }
 
 const LARGER = 0.7;
