@@ -9,6 +9,7 @@ import shapely
 from shapely.ops import substring
 
 from ground import PATHS, STREETS, Room, stretches
+from raw import Square
 
 # The sort of each class of street that cars drive through. A line goes on only into a street of its own sort.
 SORTS = {
@@ -50,16 +51,21 @@ class Street:
         return shapely.LineString(self.xy).length
 
 
-def streets_of(raw, houses):
+def streets_of(raw, years):
     """The streets that cars drive through, without their tunnels, and the other ways that open into them."""
-    room = Room(raw, houses)
     # What drives beside a line has to stay on the ground as well.
     rim = shapely.Point(0, 0).buffer(raw.reach - 12, quad_segs=180)
     shapes, held = raw.table(
         "segment", "subtype", "class", "subclass", "road_flags", "level_rules", "width_rules", "access_restrictions"
     )
-    streets, others = [], []
-    for at in np.flatnonzero(np.isin(held["class"], [*STREETS]) & (held["subtype"] == "road")):
+    found = []
+    rows = np.flatnonzero(np.isin(held["class"], [*STREETS]) & (held["subtype"] == "road"))
+    # By squares, so that the houses round no more than one of them are held at a time.
+    home, room = None, None
+    for at in rows[np.argsort(held["home"][rows], kind="stable")]:
+        if held["home"][at] != home:
+            home = held["home"][at]
+            room = Room(Square(raw, home), years)
         kind, part = held["class"][at], held["subclass"][at] or ""
         if part in ("driveway", "parking_aisle"):
             continue
@@ -76,7 +82,10 @@ def streets_of(raw, houses):
                 xy = shapely.get_coordinates(piece)
                 xy = xy[np.r_[True, np.any(np.diff(xy, axis=0) != 0, axis=1)]]
                 street = Street(xy[::-1] if way == -1 else xy, kind, sort, bool(way), *sizes)
-                (streets if kind in SORTS and way is not None else others).append(street)
+                found.append((at, kind in SORTS and way is not None, street))
+    # In the order of the map, so that nothing hangs on how the ground was cut into squares.
+    found.sort(key=lambda one: one[0])
+    streets, others = ([street for _, drives, street in found if drives == these] for these in (True, False))
     share_the_way(streets, others)
     return streets, others
 
