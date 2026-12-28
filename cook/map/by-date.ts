@@ -4,7 +4,7 @@ import type { Tile } from '../../contract/tiles.ts';
 import { type MapPiece, type MapPieces, piecesOver } from '../../contract/tiles-by-date.ts';
 import { addSpan, compareDates, type ExactDate } from '../../contract/time/dates.ts';
 import { type Notches, notchAt } from '../../contract/time/notches.ts';
-import { MOST_UNPACKED } from '../directory/heavy.ts';
+import { BESIDE, MOST_UNPACKED } from '../directory/heavy.ts';
 import { type DrawnLayer, pageBelow, type TilePage, tilePages, wordOf } from './entries.ts';
 import { levelsInTime } from './keys.ts';
 
@@ -15,9 +15,6 @@ export interface TilePageByDate extends TilePage, MapPiece {}
 export interface PagesByDate extends Pick<MapOutside, 'pieces'> {
   readonly pages: readonly TilePageByDate[];
 }
-
-/** What stands before the list of a page takes no more than this. */
-const HEAD = 1024;
 
 /**
  * The pages of the directory for the tiles of a map, from its layers at every level. `start` is the first date of the map.
@@ -34,7 +31,7 @@ const HEAD = 1024;
 export function pagesByDate(
   levels: readonly (readonly DrawnLayer[])[],
   start: ExactDate,
-  most = MOST_UNPACKED - HEAD,
+  most = MOST_UNPACKED - BESIDE,
 ): PagesByDate {
   const pages = tilePages(levels);
   const large = pages.filter(({ entries }) => sizeOf(entries) > most);

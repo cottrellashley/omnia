@@ -1,5 +1,7 @@
 import { type OfAnyKind, ofAnyKind, substance } from './any-part.ts';
 import { type Building, building, type Style, styles, withStyles } from './buildings.ts';
+import { withCommas } from './checked.ts';
+import { holdsNothing, lengthOf } from './footprints.ts';
 import { metres } from './places.ts';
 import { type Offset, offset } from './plane.ts';
 import {
@@ -19,6 +21,8 @@ import {
   say,
 } from './reading.ts';
 import type { Terms } from './release.ts';
+import { compareDates } from './time/dates.ts';
+import type { DateWithDoubt } from './time/given.ts';
 import { type Life, life } from './time/life.ts';
 
 /*
@@ -30,7 +34,7 @@ import { type Life, life } from './time/life.ts';
 export interface Ground extends OfAnyKind<'ground'> {
   /** How wide it is, in metres. It is round. */
   readonly across: number;
-  /** The way that is up in every picture of it, in degrees from north toward east. */
+  /** The way that is up in every picture of it, in degrees from the north of its middle toward east (`tilt.ts`). */
   readonly heading: number;
   /** The size in metres of the smallest thing that its layers show. */
   readonly detail: number;
@@ -57,6 +61,8 @@ export interface GroundLayer {
   /** Whether every view shows it, or only a view that names it among its layers. */
   readonly shown: 'always' | 'when asked';
   readonly material?: string;
+  /** Which of its states that is in, wherever a shape does not say otherwise. */
+  readonly state?: string;
   readonly shapes: readonly GroundShape[];
 }
 
@@ -68,6 +74,11 @@ interface Lasting {
   readonly bends: 'smoothly' | 'sharply';
   /** When it is there. Without this, for as long as the ground is. */
   readonly life?: Life;
+  /**
+   * Which state the material of the layer is in here. So a pond can freeze: its ice takes over on the date on which its
+   * water ends. What is there at one date is all in one state.
+   */
+  readonly state?: string;
 }
 
 export interface Patch extends Lasting {
@@ -83,8 +94,19 @@ export interface Way extends Lasting {
 /** No layer goes by these, because the pages of a ground call something else so. */
 const TAKEN = ['heights', 'sky'];
 
+const patch = andThen(list(offset, 3), (outline, given) => {
+  if (!holdsNothing(outline)) return outline;
+  const said =
+    'Nothing lies inside this line. Give the corners in order. Something long and thin is given as "along", with a "width".';
+  return say(given, said);
+});
+
 export function ground(terms: Terms): Reader<Ground> {
-  const lasting = { bends: optional(oneOf('smoothly', 'sharply'), 'sharply'), life: optional(life(terms)) };
+  const lasting = {
+    bends: optional(oneOf('smoothly', 'sharply'), 'sharply'),
+    life: optional(life(terms)),
+    state: optional(name),
+  };
   const layer = record<GroundLayer>({
     name: andThen(name, (name, given) => {
       if (!TAKEN.includes(name)) return name;
@@ -93,9 +115,10 @@ export function ground(terms: Terms): Reader<Ground> {
     look: name,
     shown: optional(oneOf('always', 'when asked'), 'always'),
     material: optional(substance('Where a layer is made of nothing, leave "material" out.')),
+    state: optional(name),
     shapes: list(
       oneForm<GroundShape>({
-        outline: record<Patch>({ outline: list(offset, 3), ...lasting }),
+        outline: record<Patch>({ outline: patch, ...lasting }),
         along: record<Way>({ along: list(offset, 2), width: metres, ...lasting }),
       }),
     ),
@@ -113,12 +136,13 @@ export function ground(terms: Terms): Reader<Ground> {
     ),
     detail: metres,
     heights: optional(heights),
-    layers: optional(eachNamed(layer, 0), []),
+    layers: optional(eachNamed(andThen(layer, inOneState), 0), []),
     styles: optional(styles, []),
     buildings: optional(list(building(terms), 0), []),
   });
   return andThen(fields, (ground, given) => {
     withStyles(ground.buildings, ground.styles, given);
+    inMetres(ground, given);
     withinIt(ground, given);
     return ground;
   });
@@ -145,6 +169,73 @@ const heights: Reader<Heights> = andThen(
     );
   },
 );
+
+/** Refuses a layer that would be in two states at one date, because its pages tell one for all of it. */
+function inOneState(layer: GroundLayer, given: Given): GroundLayer {
+  const { state: usual, shapes } = layer;
+  if (shapes.every(({ state }) => state === undefined)) return layer;
+  const inOrder = [...shapes.entries()].sort(([, { life: one }], [, { life: other }]) => {
+    if (!one || !other) return Number(one !== undefined) - Number(other !== undefined);
+    return compareDates(one.start.date, other.start.date);
+  });
+  // Of all that came before in one state, only what lasts longest can still be there.
+  const lasts = new Map<string | undefined, Life | undefined>();
+  for (const [at, { state = usual, life }] of inOrder) {
+    for (const [other, until] of lasts) {
+      if (other === state || (until?.end && life && compareDates(until.end.date, life.start.date) <= 0))
+        continue;
+      // Which state is the first one stands in the record of the material, and that is not known here.
+      const same =
+        state === undefined || other === undefined
+          ? ' Where both are meant to be in one, name it for both.'
+          : '';
+      say(
+        inside(given, 'shapes', at),
+        `Something else in this layer is there at the same time in ${inWords(other)}, and this is in ${inWords(state)}. A layer is in one state at a date. Give this a layer of its own, or correct the dates.${same}`,
+      );
+    }
+    const longest = lasts.get(state);
+    const isLonger = !lasts.has(state) || (longest?.end && (!life?.end || isLater(life.end, longest.end)));
+    if (isLonger) lasts.set(state, life);
+  }
+  return layer;
+}
+
+function inWords(state: string | undefined): string {
+  return state === undefined ? 'the first state of its material' : `the state "${state}"`;
+}
+
+function isLater(one: DateWithDoubt, other: DateWithDoubt): boolean {
+  return compareDates(one.date, other.date) > 0;
+}
+
+/** Nobody builds a house that is not even so long, in metres. */
+const SHORTEST = 0.1;
+
+/**
+ * Refuses corners that are given in degrees, as a longitude and a latitude. Maps of the web have them so. Read as metres,
+ * a whole town would be as small as a coin.
+ */
+function inMetres({ detail, layers, buildings }: Ground, given: Given): void {
+  const advice =
+    'A place on a ground is [east, north] in metres from its middle, and not a longitude and a latitude.';
+  const small = buildings.flatMap(({ outline }, at) => (lengthOf(outline) < SHORTEST ? [at] : []));
+  const [first] = small;
+  if (first !== undefined) {
+    const long = lengthOf(buildings[first]?.outline ?? []).toPrecision(2);
+    const others = small.length > 1 ? `, one of ${withCommas(small.length)} here that are as small` : '';
+    say(inside(given, 'buildings', first, 'outline'), `This building is ${long} m long${others}. ${advice}`);
+  }
+  for (const [at, { shapes }] of layers.entries()) {
+    // A map that is cut at the edge of a ground may keep a speck of something. So this asks for the longest of them.
+    const longest = shapes.reduce((most, shape) => {
+      return Math.max(most, lengthOf('outline' in shape ? shape.outline : shape.along));
+    }, 0);
+    if (shapes.length === 0 || longest >= Math.min(SHORTEST, detail)) continue;
+    const said = `Nothing in this layer is longer than ${longest.toPrecision(2)} m. ${advice}`;
+    say(inside(given, 'layers', at, 'shapes'), said);
+  }
+}
 
 /** Refuses what lies outside of the ground that it is told of, and heights that do not reach over all of it. */
 function withinIt({ across, heights, layers, buildings }: Ground, given: Given): void {
@@ -188,8 +279,30 @@ function* placesIn(
   }
 }
 
+/** Over this share of its width, on every side, a piece of ground goes over to the ball round it. */
+export const EDGE = 0.1;
+
 /**
- * How high a piece of ground lies at a place, in metres above the ball. Between four heights it goes over smoothly, by
+ * How high a piece of ground lies at a place as every picture shows it, in metres above the ball. One without heights lies
+ * at the height of its thing. Toward its edge, each goes over to the ball, and beyond that it is the ball.
+ */
+export function heightShownAt(
+  { across, heights }: Pick<Ground, 'across' | 'heights'>,
+  ofThing: number,
+  [east, north]: Offset,
+): number {
+  const inward = (across / 2 - Math.sqrt(east * east + north * north)) / (across * EDGE);
+  if (inward <= 0) return 0;
+  return softly(inward) * (heights ? heightAt(heights, [east, north]) : ofThing);
+}
+
+/** From 0 up to 1, with no bend at either end. */
+function softly(share: number): number {
+  return share >= 1 ? 1 : share * share * (3 - 2 * share);
+}
+
+/**
+ * How high the heights of a recipe lie at a place, in metres above the ball. Between four heights it goes over smoothly, by
  * the curve that comes through each of them (Catmull and Rom, 1974). Past the last row it keeps on level.
  */
 export function heightAt({ apart, rows }: Heights, [east, north]: Offset): number {

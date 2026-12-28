@@ -1,4 +1,5 @@
 import { type Checked, shown, withCommas } from '../checked.ts';
+import { dateMeant } from './as-meant.ts';
 import type { Calendar } from './calendar.ts';
 import {
   addSpan,
@@ -96,7 +97,13 @@ const AS_IN = 'Write the year first, as in 120, 120-03, 120-03-09 or 120-03-09 1
 /** The stretch that some words name, in days from another day than the start of year 0. */
 function stretchOf(words: string, dayZero: number): Checked<Stretch> {
   const parts = WORDS.exec(words.trim())?.groups;
-  if (!parts) return { fault: `${shown(words)} is no date of this calendar. ${AS_IN}` };
+  if (!parts) {
+    const meant = dateMeant(
+      words,
+      MONTHS.map(([name]) => name),
+    );
+    return { fault: `${shown(words)} is no date of this calendar. ${meant ?? AS_IN}` };
+  }
   const { month, day, hour, minute, second = '0', fraction = '' } = parts;
 
   const year = Number(parts.year) + 0;

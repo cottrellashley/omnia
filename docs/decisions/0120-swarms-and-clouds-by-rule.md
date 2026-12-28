@@ -77,6 +77,10 @@ Where all the light of a thing is told as one lamp ([D-0028](0028-a-thing-betwee
 
 `there` gives the share of the members, or of the gas, that is there from a date on. Between two dates it goes evenly from the one to the other. Each member comes at a date of its own.
 
+### What cannot be
+
+A swarm or a cloud that lies wholly inside the ball of its thing would never show, and a ring does not begin inside it. No member is larger than what all of them fill. None goes round faster than light, which is the one law of nature with a number of its own here. All of this is refused.
+
 ### Left open on purpose
 
 - **On the ground.** The threads for the ground and for a town full of lives add a fourth shape beside the three, with the plate that carries it. Until then, a swarm on the ground is refused.
