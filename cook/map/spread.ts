@@ -84,6 +84,9 @@ function boxesOn(lines: readonly Outline[]): Boxes[] {
 /** A line this near to the plane through the middle of the globe that lies along a face may reach anywhere on that. */
 const LEVEL = 0.2;
 
+/** More than any number here is rounded by, as a share of the width of a face. */
+const HAIR = 1e-12;
+
 function boxOn({ middle, right, up }: Face, ring: readonly Direction[]): [number, number, number, number] {
   let [west, south, east, north] = [Infinity, Infinity, -Infinity, -Infinity];
   let [nearest, furthest] = [Infinity, -Infinity];
@@ -101,7 +104,7 @@ function boxOn({ middle, right, up }: Face, ring: readonly Direction[]): [number
   if (furthest <= LEVEL) return [Infinity, Infinity, -Infinity, -Infinity];
   if (nearest <= LEVEL) return [-Infinity, -Infinity, Infinity, Infinity];
   // The shortest way between two places is bent on a face, the more so the longer it is.
-  const bend = 2 * ((east - west) * (east - west) + (north - south) * (north - south));
+  const bend = 2 * ((east - west) * (east - west) + (north - south) * (north - south)) + HAIR;
   return [west - bend, south - bend, east + bend, north + bend];
 }
 
@@ -114,26 +117,67 @@ interface Piece {
 
 /** Cuts a tile up until each piece has few enough corners near it. A piece with nothing near it shows nothing. */
 function* cutUp(tile: Tile, laid: Laid, level: number, most: number): Generator<Piece> {
-  const all = {
-    under: tile,
-    outlines: Array.from(laid.outlines.corners.keys()),
-    borders: Array.from(laid.borders.corners.keys()),
-  };
-  yield* quartered(all, laid, level, most);
+  const outlines = nearTo(tile, level, laid.outlines, thatHold(laid.outlines, level));
+  const borders = nearTo(tile, level, laid.borders, thatShow(laid.borders, level));
+  if (outlines.length + borders.length > 0)
+    yield* quartered({ under: tile, outlines, borders }, laid, level, most);
 }
 
 function* quartered(piece: Piece, laid: Laid, level: number, most: number): Generator<Piece> {
-  const { under } = piece;
-  const outlines = nearTo(under, level, laid.outlines, piece.outlines);
-  const borders = nearTo(under, level, laid.borders, piece.borders);
-  if (outlines.length === 0 && borders.length === 0) return;
+  const { under, outlines, borders } = piece;
   const corners = outlines.reduce((sum, at) => sum + (laid.outlines.corners[at] as number), borders.length);
-  if (corners <= most || under.level === level) yield { under, outlines, borders };
-  else {
-    for (const quarter of quartersOf(under)) {
-      yield* quartered({ under: quarter, outlines, borders }, laid, level, most);
-    }
-  }
+  const quarters = under.level === level ? [] : quartersOf(under);
+  const inEach = quarters.map((quarter) => ({
+    under: quarter,
+    outlines: nearTo(quarter, level, laid.outlines, outlines),
+    borders: nearTo(quarter, level, laid.borders, borders),
+  }));
+  const busy = inEach.filter(({ outlines, borders }) => outlines.length + borders.length > 0);
+  // A piece with something in one of its quarters alone is no more than that quarter.
+  if (busy.length === 0 || (corners <= most && busy.length > 1)) yield { under, outlines, borders };
+  else for (const quarter of busy) yield* quartered(quarter, laid, level, most);
+}
+
+/**
+ * The outlines that can go round the middle of any pixel of a level, or of any tile. The others change no number: from
+ * far away most houses and streets lie between two pixels.
+ */
+function thatHold({ sides, corners }: Boxes, level: number): number[] {
+  const pixel = 1 / TILE_PIXELS / 2 ** level;
+  const holds = (at: number, apart: number, first: number) => {
+    const isBetween = (from: number, to: number) => {
+      return Math.ceil((from - first) / apart) <= Math.floor((to - first) / apart);
+    };
+    const [left, bottom, right, top] = [0, 1, 2, 3].map((side) => sides[4 * at + side] as number) as Four;
+    return isBetween(left, right) && isBetween(bottom, top);
+  };
+  return [...corners.keys()].filter((at) => {
+    return holds(at, pixel, pixel / 2) || holds(at, (TILE_PIXELS / 2) * pixel, 0);
+  });
+}
+
+type Four = [number, number, number, number];
+
+/** Of all the borders in a square this many times narrower than a pixel, one stands for the others. */
+const PARTS_OF_A_PIXEL = 8;
+
+/**
+ * The borders that count on a level. A border shorter than a small part of a pixel cannot be told from another one that
+ * lies beside it, so one of them is enough. No line is further away than a third of a pixel from one that is kept.
+ */
+function thatShow({ sides, corners }: Boxes, level: number): number[] {
+  const part = 1 / PARTS_OF_A_PIXEL / TILE_PIXELS / 2 ** level;
+  const across = Math.ceil(1 / part) + 1;
+  const taken = new Set<number>();
+  return [...corners.keys()].filter((at) => {
+    const [left, bottom, right, top] = [0, 1, 2, 3].map((side) => sides[4 * at + side] as number) as Four;
+    // What is not on this face, or reaches over all of it, is no small thing.
+    if (!(right - left <= part && top - bottom <= part)) return true;
+    const place = Math.floor((left + right) / 2 / part) * across + Math.floor((bottom + top) / 2 / part);
+    if (taken.has(place)) return false;
+    taken.add(place);
+    return true;
+  });
 }
 
 /** How far from a tile a line can still count, in pixels. On a face they are narrower beside its middle than there. */

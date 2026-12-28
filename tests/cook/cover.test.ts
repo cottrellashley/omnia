@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, test } from 'vitest';
 import { GUTTER } from '../../contract/grids.ts';
-import type { Ground } from '../../contract/ground.ts';
+import type { Ground, GroundLayer, GroundShape } from '../../contract/ground.ts';
 import type { Offset } from '../../contract/plane.ts';
 import { pixelAt, TILE_PIXELS } from '../../contract/tiles.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
@@ -65,6 +65,36 @@ describe.each(WORLDS)('the ground of the town in world %s', (name) => {
     }
     expect(count.inside).toBeGreaterThan(100);
     expect(count.outside).toBeGreaterThan(100);
+  });
+});
+
+describe('the proof of the ground of the town in world one', () => {
+  const world = withoutMaps(tinyWorld('one'));
+  const ground = world.parts.find((part) => part.kind === 'ground') as Ground;
+  const roads = ground.layers.find(({ name }) => name === 'roads') as GroundLayer;
+  let whole: Cooked;
+  beforeAll(async () => {
+    whole = await cooked(world);
+  });
+
+  const across: GroundShape = {
+    along: [
+      [-150, -150],
+      [150, 150],
+    ],
+    width: 12,
+    bends: 'sharply',
+  };
+  const late = { date: { day: -1000, nanoseconds: 0 }, doubt: { days: 0, nanoseconds: 0 } };
+  test.each<[string, readonly GroundShape[]]>([
+    ['one road more', [...roads.shapes, across]],
+    ['wider roads', roads.shapes.map((shape) => ({ ...shape, width: 60 }))],
+    ['roads from a later date', roads.shapes.map((shape) => ({ ...shape, life: { start: late } }))],
+  ])('it finds that the pages do not show %s', async (_, shapes) => {
+    const layers = ground.layers.map((layer) => (layer === roads ? { ...roads, shapes } : layer));
+    const parts = world.parts.map((part) => (part === ground ? { ...ground, layers } : part));
+    const faults = await faultsIn({ ...world, parts }, whole.shelf);
+    expect(faults.join('\n')).toMatch(/Tile .* of face .*, layer "roads"/);
   });
 });
 

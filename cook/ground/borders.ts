@@ -261,6 +261,8 @@ function keepPieces(
 /** The shapes by the squares that they reach into, and the edges of the large ones by how far north they lie. */
 interface Shapes {
   readonly edges: Edges;
+  /** Left, bottom, right and top of one shape after another. */
+  readonly boxes: Float64Array;
   readonly byPlace: Squares;
   readonly slabs: ReadonlyMap<number, Slabs>;
 }
@@ -325,7 +327,7 @@ function shapesByPlace(edges: Edges): Shapes {
       }),
     );
   }
-  return { edges, byPlace, slabs };
+  return { edges, boxes, byPlace, slabs };
 }
 
 /** Whether any shape goes round a place. The one that is likeliest to is asked first. */
@@ -343,7 +345,10 @@ function isInAny(shapes: Shapes, x: number, y: number, likeliest: number): boole
 }
 
 /** Whether a shape goes round a place at least once: how often a way from there to the east goes over its edges. */
-function isIn({ edges, slabs }: Shapes, shape: number, x: number, y: number): boolean {
+function isIn({ edges, boxes, slabs }: Shapes, shape: number, x: number, y: number): boolean {
+  const box = 4 * shape;
+  if (x < (boxes[box] as number) || x > (boxes[box + 2] as number)) return false;
+  if (y < (boxes[box + 1] as number) || y > (boxes[box + 3] as number)) return false;
   const first = edges.starts[shape] as number;
   const slab = slabs.get(shape);
   let times = 0;

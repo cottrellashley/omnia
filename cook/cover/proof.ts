@@ -10,7 +10,7 @@ import { type MapToCut, mapsToCut } from '../map/sheets.ts';
 import { outlinesIn } from '../outside/outlines.ts';
 import { naming, outsideOf, type PagesNamed } from '../outside/outside.ts';
 import { type Area, coverOf, holesIn, sharedBy } from './areas.ts';
-import { filledFor, type Promised, promisedFor, wholeOf } from './promises.ts';
+import { filledFor, type Promised, picturesFrom, promisedFor, wholeOf } from './promises.ts';
 import { faultsInTiles, type TileFault } from './tiles.ts';
 
 /*
@@ -161,7 +161,7 @@ function untrueIn(
 /** The faults in the tiles of a map, as the dates and the widths at which somebody would see them. */
 async function holesInMap(block: Block, directory: Directory, cut: MapToCut): Promise<Hole[]> {
   const { map } = cut;
-  const pictures = promisedFor(block, map.of).filter(({ tiles }) => tiles?.map === map.name);
+  const pictures = picturesFrom(block, map);
   const faults = await faultsInTiles(directory, cut);
   const alike = Map.groupBy(faults, ({ sheet, tile, dates, said }) => {
     return JSON.stringify([sheet.layer.name, sheet.carrier, tile.level, dates, said]);

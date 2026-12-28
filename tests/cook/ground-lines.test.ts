@@ -109,15 +109,14 @@ test.each(WORLDS)(
       for (const { shows } of keysOf(layer, carrier, cut.lasts, [])) {
         for (const level of [0, cut.finest - 3, cut.finest]) {
           const key = { of, part: 'ground', layer: layer.name, shows, level };
-          const [{ drawn: atOnce }, ...inSteps] = [
-            await drawKey(key),
-            ...(await Promise.all(
-              [1, 60, 1e9].map((most) =>
-                drawnInSteps(key, async (piece) => (await drawKey(piece)).drawn, most),
-              ),
-            )),
-          ];
-          for (const drawn of inSteps) expect(wordsOf(drawn, level)).toEqual(wordsOf(atOnce, level));
+          const drawnBy = (most: number) => {
+            return drawnInSteps(key, async (piece) => (await drawKey(piece)).drawn, most);
+          };
+          const [inOne, ...inMore] = [await drawnBy(1e9), await drawnBy(60), await drawnBy(1)];
+          for (const drawn of inMore) expect(wordsOf(drawn, level)).toEqual(wordsOf(inOne, level));
+          // Where no line is much shorter than a pixel, it is what one step makes of them all.
+          if (level === cut.finest)
+            expect(wordsOf(inOne, level)).toEqual(wordsOf((await drawKey(key)).drawn, level));
         }
       }
     }
