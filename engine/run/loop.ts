@@ -1,5 +1,5 @@
 /** Takes one turn at every refresh of the screen, until it is stopped. It runs in a worker as it does in a page. */
-export function everyRefresh(turn: (now: number) => void): { stop(): void } {
+export function everyRefresh(turn: (now: number) => undefined): { stop(): void } {
   let next = requestAnimationFrame(refresh);
   return { stop: () => cancelAnimationFrame(next) };
 
@@ -10,17 +10,30 @@ export function everyRefresh(turn: (now: number) => void): { stop(): void } {
   }
 }
 
+/** What the loop knows of the time that a picture has. */
+export interface PictureTime {
+  /** How many pictures a second there are, as a whole number. */
+  readonly aSecond: number;
+  /**
+   * How many pictures' time has gone by since the last one. It is more than 1 after a picture that came late, and 1 after
+   * a long rest in which nobody saw any, such as one in a tab that was hidden.
+   */
+  readonly passed: number;
+}
+
 /**
  * Takes one turn for each picture, at an even pace: 60 pictures a second, or as few above that as the screen allows.
- * `isHalved` is asked at each refresh, and says whether pictures are to come half as often.
+ * `isHalved` is asked at each refresh, and says whether pictures are to come half as often. A turn gives nothing back, so
+ * that one which waits for something is no turn.
  */
 export function everyPicture(
-  turn: (now: number) => void,
+  turn: (now: number, time: PictureTime) => undefined,
   isHalved: () => boolean = () => false,
 ): { stop(): void } {
-  const isDue = makePace();
+  const timeAt = makePace();
   return everyRefresh((now) => {
-    if (isDue(now, isHalved())) turn(now);
+    const time = timeAt(now, isHalved());
+    if (time) turn(now, time);
   });
 }
 
@@ -32,14 +45,18 @@ export function everyFor(refresh: number): number {
 
 /** How long a refresh is follows from so many of the last ones. */
 const SEEN = 16;
+/** Whatever takes longer than this was not a late picture, in milliseconds. Nobody was watching. */
+const UNSEEN = 1000;
 
 /**
- * Says at each refresh whether a picture is due, by the instants of the refreshes alone. A window may move to another
- * screen, and a laptop on its battery may slow its own down. So the length of a refresh is found anew all the time.
+ * Says at each refresh whether a picture is due, and then what time it has, by the instants of the refreshes alone. A
+ * window may move to another screen, and a laptop on its battery may slow its own down. So the length of a refresh is
+ * found anew all the time.
  */
-export function makePace(): (now: number, isHalved: boolean) => boolean {
+export function makePace(): (now: number, isHalved: boolean) => PictureTime | undefined {
   const steps: number[] = [];
   let [last, shown] = [Number.NaN, Number.NEGATIVE_INFINITY];
+  let aSecond = 60;
   return (now, isHalved) => {
     const step = now - last;
     if (step > 0) steps.push(step);
@@ -50,9 +67,17 @@ export function makePace(): (now: number, isHalved: boolean) => boolean {
     const every = everyFor(refresh) * (isHalved ? 2 : 1);
     // After slow pictures all the steps of the past are too long. Then one that is far shorter tells more.
     const length = step > 0 && step < 0.75 * refresh ? step : refresh;
+    const waited = now - shown;
     // Half a refresh of room, because the instants are rounded.
-    if (now - shown < (every - 0.5) * length) return false;
+    if (waited < (every - 0.5) * length) return undefined;
     shown = now;
-    return true;
+    const counted = 1000 / (every * meanOf(steps.filter((step) => step < 1.5 * refresh)));
+    // The count is a whole number, so it stays as it is until it is more than one off.
+    if (Math.abs(counted - aSecond) > 1) aSecond = Math.max(1, Math.round(counted));
+    return { aSecond, passed: waited < UNSEEN ? Math.max(1, Math.round((waited * aSecond) / 1000)) : 1 };
   };
+}
+
+function meanOf(lengths: readonly number[]): number {
+  return lengths.reduce((sum, length) => sum + length, 0) / lengths.length;
 }
