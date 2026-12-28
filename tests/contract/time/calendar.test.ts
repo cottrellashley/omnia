@@ -93,10 +93,14 @@ test('where day 0 falls moves every date by the same days, and changes nothing e
 test('400 years at their mean length take as many days as any 400 years do', () => {
   expect(calendar.years(400)).toEqual({ value: { days: 146_097, nanoseconds: 0 } });
   expect(calendar.years(1)).toEqual({ value: { days: 365, nanoseconds: 20_952_000_000_000 } });
-  expect(calendar.years(0.5).fault).toBe(
-    'The count of years is 0.5. Give a whole number, up to 10,000,000,000,000.',
+  // A count may be a fraction, and is rounded only once. A third of a year is 10,518,984 seconds.
+  expect(calendar.years(1n, 3n)).toEqual({ value: { days: 121, nanoseconds: 64_584_000_000_000 } });
+  expect(calendar.years(-1n, 8n)).toEqual({ value: { days: -46, nanoseconds: 29_781_000_000_000 } });
+  expect(calendar.years(0.5).fault).toBe('The count of years is 0.5. Give a whole number.');
+  expect(calendar.years(1e15).fault).toBe(
+    'The count of years is 1000000000000000. Give no more than 10,000,000,000,000.',
   );
-  expect(calendar.years(1e15).fault).toContain('The count of years is 1000000000000000.');
+  expect(calendar.years(-100_000_000_000_005n, 10n).fault).toContain('is -10000000000000.5.');
 });
 
 test('every date of the furthest years is exact, from the furthest day 0', () => {

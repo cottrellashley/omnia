@@ -123,3 +123,8 @@ of: block:good/gathering
 life: { start: 600, end: 1700 }
 phases: [{ date: 700, radius: 10, look: rock, material: rock }]
 evidence: [{ source: block:good/source, sure: made up }]
+
+---
+descent: block:good/town
+from: [{ thing: block:good/old, share: 0.5 }]
+evidence: [{ source: block:good/source, sure: made up }]

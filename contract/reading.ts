@@ -160,6 +160,11 @@ export function list<Value>(item: Reader<Value>, least = 1): Reader<readonly Val
   };
 }
 
+/** Where in a list an entry stands for the second time, or -1 where each stands there once. */
+export function repeatIn(entries: readonly string[]): number {
+  return entries.findIndex((entry, at) => entries.indexOf(entry) < at);
+}
+
 /** Reads a list in which each entry has a name of its own. */
 export function eachNamed<Entry extends { readonly name: string }>(
   item: Reader<Entry>,
@@ -167,7 +172,7 @@ export function eachNamed<Entry extends { readonly name: string }>(
 ): Reader<readonly Entry[]> {
   return andThen(list(item, least), (entries, given) => {
     const names = entries.map((entry) => entry.name);
-    const twice = names.findIndex((name, at) => names.indexOf(name) < at);
+    const twice = repeatIn(names);
     if (twice < 0) return entries;
     return say(
       inside(given, twice, 'name'),

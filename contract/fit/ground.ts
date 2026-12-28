@@ -31,7 +31,7 @@ export function groundsIn(records: Records) {
     const start = ball?.phases[0]?.date;
     return life && start && compareDates(life.start.date, start.date) < 0 ? { ...life, start } : life;
   }
-  return { isOnGround, under, lifeOfGround };
+  return { isOnGround, under, lifeOfGround, ballOf: (body?: Id) => balls.get(body ?? '') };
 }
 
 /** Something on the ground of a thing, with the way to its place in the recipe and the way to its life. */

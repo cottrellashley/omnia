@@ -36,31 +36,39 @@ export interface PinnedBrowser {
 
 /** Starts the browser, or says in plain words why no software chip starts on this machine. */
 export async function startBrowser(root: string): Promise<PinnedBrowser> {
-  const [browser, server] = await Promise.all([startChrome(), servePages(root)]);
-  const [address = ''] = server.resolvedUrls?.local ?? [];
+  const started: { close(): Promise<void> }[] = [];
   const close = async () => {
-    await Promise.all([browser.close(), server.close()]);
+    await Promise.all(started.map((each) => each.close()));
   };
-  const chip = await chipOf(browser, address);
-  if (chip !== 'swiftshader') {
-    await close();
+  try {
+    const browser = await startChrome();
+    started.push(browser);
+    const server = await servePages(root);
+    started.push(server);
+    const [address = ''] = server.resolvedUrls?.local ?? [];
+    const chip = await chipOf(browser, address);
+    if (chip === 'swiftshader') return { open: pagesOf(browser, address), close };
     throw new Error(
       `Chrome ${CHROME} started, and offered ${chip ?? 'no chip'} in place of its software chip.`,
     );
+  } catch (error) {
+    // Whatever is left open would keep this process from ever ending.
+    await close();
+    throw error;
   }
-  return {
-    async open(path, window, first) {
-      const page = await browser.newPage({ viewport: window, deviceScaleFactor: 1 });
-      const faults: string[] = [];
-      page.on('pageerror', (error) => faults.push(error.stack ?? error.message));
-      page.on('console', (message) => {
-        if (['error', 'warning'].includes(message.type())) faults.push(message.text());
-      });
-      if (first) await page.addInitScript(first);
-      await page.goto(new URL(path, address).href);
-      return { page, faults };
-    },
-    close,
+}
+
+function pagesOf(browser: Browser, address: string): PinnedBrowser['open'] {
+  return async (path, window, first) => {
+    const page = await browser.newPage({ viewport: window, deviceScaleFactor: 1 });
+    const faults: string[] = [];
+    page.on('pageerror', (error) => faults.push(error.stack ?? error.message));
+    page.on('console', (message) => {
+      if (['error', 'warning'].includes(message.type())) faults.push(message.text());
+    });
+    if (first) await page.addInitScript(first);
+    await page.goto(new URL(path, address).href);
+    return { page, faults };
   };
 }
 

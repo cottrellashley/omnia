@@ -1,10 +1,11 @@
 import { type Evidence, evidenceFor } from './evidence.ts';
 import { type Id, id } from './names.ts';
-import { metres, type Pair, pair } from './places.ts';
+import { areOpposite, metres, type Pair, pair } from './places.ts';
 import {
   andThen,
   eachNamed,
   type Fields,
+  type Given,
   inside,
   list,
   name,
@@ -20,7 +21,8 @@ import {
   under,
 } from './reading.ts';
 import type { Terms } from './release.ts';
-import { type Outline, outline } from './shapes.ts';
+import { type Outline, outline, row } from './shapes.ts';
+import { compareDates } from './time/dates.ts';
 import type { DateWithDoubt } from './time/given.ts';
 import { date, inOrder, type Life, life } from './time/life.ts';
 
@@ -268,17 +270,34 @@ function layer(terms: Terms): Reader<MapLayer> {
         );
       }
     }
-    if (layer.change !== 'grows') return layer;
-    const [first = '', ...later] = layer.keys.map(({ shapes }) =>
-      shapes.map((shape) => shape.outline.length).join(),
-    );
-    const other = later.findIndex((counts) => counts !== first);
-    if (other < 0) return layer;
-    return say(
-      inside(given, 'keys', other + 1),
+    if (layer.change === 'grows') canGrow(layer.keys, inside(given, 'keys'));
+    return layer;
+  });
+}
+
+/** Refuses keys of a layer that grows where a point has no place in the next key, or no straight way there. */
+function canGrow(keys: readonly MapKey[], given: Given): void {
+  const [first = '', ...later] = keys.map(({ shapes }) => {
+    return shapes.map((shape) => shape.outline.length).join();
+  });
+  const other = later.findIndex((counts) => counts !== first);
+  if (other >= 0) {
+    say(
+      inside(given, other + 1),
       'A layer that grows takes each point to its place in the next key. Give every key as many outlines as the first, with as many points in each.',
     );
-  });
+  }
+  for (const [k, { shapes }] of keys.entries()) {
+    for (const [s, { outline }] of shapes.entries()) {
+      const before = keys[k - 1]?.shapes[s]?.outline ?? outline;
+      const at = outline.findIndex((place, at) => areOpposite(before[at] as Pair, place));
+      if (at < 0) continue;
+      say(
+        inside(given, k, 'shapes', s, 'outline', at),
+        'In the key before, this point lies right across the globe, so it has no straight way here. Put another key between the two.',
+      );
+    }
+  }
 }
 
 /** Every outline of some layers, with the way to it. */
@@ -292,7 +311,7 @@ function* shapesOf(layers: readonly MapLayer[]): Generator<MapShape & { path: Pa
 
 function lines(terms: Terms): Reader<Lines> {
   const course = record<Course>({
-    points: list(pair, 2),
+    points: row,
     dates: optional(list(date(terms))),
     width: optional(metres),
     look: name,
@@ -303,10 +322,18 @@ function lines(terms: Terms): Reader<Lines> {
       oneForm<Line>({
         track: record<Track>({ track: id, look: name }),
         points: andThen(course, (line, given) => {
-          if (!line.dates || line.dates.length === line.points.length) return line;
+          const { points, dates = [] } = line;
+          if (line.dates && dates.length !== points.length) {
+            const said = `There are ${points.length} points and ${dates.length} dates. Give one date for each point.`;
+            say(inside(given, 'dates'), said);
+          }
+          const back = dates.slice(1).findIndex(({ date }, at) => {
+            return compareDates(date, (dates[at] as DateWithDoubt).date) < 0;
+          });
+          if (back < 0) return line;
           return say(
-            inside(given, 'dates'),
-            `There are ${line.points.length} points and ${line.dates.length} dates. Give one date for each point.`,
+            inside(given, 'dates', back + 1),
+            'This is earlier than the date before it. Give the points in the order in which the line reached them, or as two lines.',
           );
         }),
       }),

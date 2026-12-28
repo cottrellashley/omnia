@@ -53,6 +53,26 @@ const faults: readonly Fault[] = [
     says: ['NOTHING WAS DRAWN, because no software chip starts on this machine', 'offered no chip'],
   },
   {
+    // The command has to end as well. A server that was left open here once kept it going for ever.
+    name: 'a machine where the browser does not start',
+    check: 'software chip',
+    files: {
+      ...changed('tools/browser/chrome.ts', 'if (existsSync(path)) return path;', "if (path) return 'none';"),
+      ...drawn('tests/gpu/ball.chip.test.ts'),
+    },
+    says: ['NOTHING WAS DRAWN, because no software chip starts on this machine', "doesn't exist at none"],
+  },
+  {
+    name: 'a machine that cannot fetch the browser',
+    check: 'software chip',
+    files: changed(
+      'tools/browser/chrome.ts',
+      'if (existsSync(path)) return path;',
+      "if (path) throw new Error('The line is down.');",
+    ),
+    says: ['NOTHING WAS DRAWN, because no software chip starts on this machine', 'The line is down.'],
+  },
+  {
     name: 'an import across line 1, from content to what is told on top',
     check: 'folders',
     files: { 'content/planted.yaml': 'shown-by: ../top/planted.yaml\n', 'top/planted.yaml': 'words: none\n' },

@@ -1,7 +1,8 @@
 import type { Terms } from '../release.ts';
+import { detailsCount, partsCount, turnsCount } from './counts.ts';
 import { onGround, onOrbits, onPlates, roundGlobes, turnsWithGround, withGround } from './ground.ts';
 import { described, oneOfEach } from './ids.ts';
-import { withHappenings, withHeirs, withOrigins, withParents } from './lives.ts';
+import { withHappenings, withHeirs, withNames, withOrigins, withoutCircles, withParents } from './lives.ts';
 import type { FaultInFile, Faults, Records } from './records.ts';
 import { oneTree, withinReach } from './tree.ts';
 import { inView } from './views.ts';
@@ -12,9 +13,9 @@ type Check = (records: Records, terms: Terms) => Faults;
 const ROUNDS: readonly (readonly Check[])[] = [
   [oneOfEach, described],
   [oneTree],
-  [withParents, withHappenings, withOrigins, withHeirs, withinReach],
-  [onGround, turnsWithGround, roundGlobes, onPlates, onOrbits, inView],
-  [withGround],
+  [withParents, withNames, withHappenings, withOrigins, withHeirs, withinReach],
+  [withoutCircles, partsCount, onGround, turnsWithGround, roundGlobes, onPlates, onOrbits, inView],
+  [withGround, turnsCount, detailsCount],
 ];
 
 /** What is wrong with the records of a world once they are put together. Each of them is sound alone. */

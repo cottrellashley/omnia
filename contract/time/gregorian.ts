@@ -60,14 +60,17 @@ const CYCLE = { years: 400, days: 146_097 };
 /** No year further away than this is read. Up to here the count of days is exact, wherever day 0 falls. */
 const LAST_YEAR = 10_000_000_000_000;
 
-function years(count: number): Checked<Span> {
-  if (!Number.isSafeInteger(count) || Math.abs(count) > LAST_YEAR) {
-    return {
-      fault: `The count of years is ${shown(count)}. Give a whole number, up to ${withCommas(LAST_YEAR)}.`,
-    };
+function years(count: number | bigint, dividedBy = 1n): Checked<Span> {
+  if (typeof count === 'number' && !Number.isSafeInteger(count)) {
+    return { fault: `The count of years is ${shown(count)}. Give a whole number.` };
+  }
+  const furthest = BigInt(LAST_YEAR) * dividedBy;
+  if (count > furthest || count < -furthest) {
+    const given = dividedBy === 1n ? count : Number(count) / Number(dividedBy);
+    return { fault: `The count of years is ${shown(given)}. Give no more than ${withCommas(LAST_YEAR)}.` };
   }
   const seconds = BigInt(count) * BigInt(CYCLE.days) * BigInt(SECONDS_A_DAY);
-  return { value: spanOf(seconds * BigInt(NANOSECONDS_A_SECOND), BigInt(CYCLE.years)) };
+  return { value: spanOf(seconds * BigInt(NANOSECONDS_A_SECOND), BigInt(CYCLE.years) * dividedBy) };
 }
 
 /** The days from the start of year 0 to the start of another year. Every fourth year has one more, save some. */

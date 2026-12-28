@@ -19,3 +19,11 @@ evidence: [{ source: block:good/source, sure: made up }]
 descent: block:good/ball
 from: [] # says: "from" is []. Give a list of 1 or more.
 evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# One origin given twice
+descent: block:good/ball
+from:
+  - { thing: block:good/all, share: 0.5 }
+  - { thing: block:good/all, share: 0.25 } # says: "block:good/all" stands in this list already. Name each thing once, with its whole share.
+evidence: [{ source: block:good/source, sure: made up }]

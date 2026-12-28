@@ -30,7 +30,13 @@ test.for([
   // A year of the calendar is 365.2425 days in the mean, so four of them are 1,460.97 days.
   ['4 years', 1_460, 83_808_000_000_000],
   ['0.4 years', 146, 8_380_800_000_000],
+  // As many digits may follow the point as a source gives. Orbits are known to more than nine.
+  ['365.2563630040000 days', 365, 22_149_763_545_600],
+  ['12345.123456789 years', 4_508_963, 65_159_964_547_128],
+  // 374,347,972.149511556952 seconds, and the last three digits are less than a nanosecond.
+  ['11.862615000001 years', 4_332, 63_172_149_511_556],
   // A nanosecond is the finest step. Half of one more is rounded down, to the start of the one it falls in.
+  ['0.1234567890123456 seconds', 0, 123_456_789],
   ['0.000000001 seconds', 0, 1],
   ['-0.5 days', -1, 12 * HOUR],
   ['-1 second', -1, 86_399_000_000_000],

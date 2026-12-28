@@ -1,7 +1,7 @@
 # D-0016: How a recipe is written, and how it is refused
 
 - Date: 28 December 2026
-- Status: accepted, for version 0 of the contract
+- Status: accepted, for version 0 of the contract. [D-0042](0042-what-counts-for-nothing-is-refused.md) adds to what is refused
 - Decided by: the agent that built change 0003
 - Raised by: change 0003. The design names the records and says what each holds. It leaves open how they are written, and what becomes of one that is wrong
 
@@ -47,6 +47,6 @@
 
 ## How it is tested
 
-- `tests/contract/bad` holds 115 bad examples. Each has the messages beside it that it must get, on the lines that they must name.
+- `tests/contract/bad` holds the bad examples. Each has the messages beside it that it must get, on the lines that they must name.
 - Both tiny worlds pass, and pass again with any one happening taken out.
 - 10,000 random views go to a link and back unchanged.

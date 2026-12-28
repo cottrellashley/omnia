@@ -9,8 +9,8 @@ export interface Calendar {
   inWords(date: ExactDate): string;
   /** The stretch that some words name: the whole of a year, a month or a day, or an instant, which has no length. */
   read(words: string): Checked<Stretch>;
-  /** The time that so many whole years take, at the mean length of a year in this calendar. */
-  years(count: number): Checked<Span>;
+  /** The time that some years take, at the mean length of a year in this calendar. The count may be a fraction. */
+  years(count: number | bigint, dividedBy?: bigint): Checked<Span>;
 }
 
 /** What a release says of its calendar. */

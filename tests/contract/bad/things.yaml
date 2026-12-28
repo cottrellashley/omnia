@@ -90,7 +90,7 @@ thing: block:bad/x
 names: [{ name: X, language: en }]
 life: { start: 1200 }
 parent: block:good/all
-place: { orbit: { radius: 1, period: 99999999999999 years, zero: 1900 } } # says: The count of years is 99999999999999. Give a whole number, up to 10,000,000,000,000.
+place: { orbit: { radius: 1, period: 99999999999999 years, zero: 1900 } } # says: The count of years is 99999999999999. Give no more than 10,000,000,000,000.
 frame: { turn: { period: 0 days, zero: 1900 } } # says: "period" is "0 days". Give a length of time longer than nothing.
 rank: 1
 evidence: [{ source: block:good/source, sure: made up }]

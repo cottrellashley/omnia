@@ -304,3 +304,122 @@ stops:
         - votes # says: No map has a layer "votes" that is shown when asked. Correct the name, or give that layer "shown: when asked".
         - land # says: No map has a layer "land" that is shown when asked. Correct the name, or give that layer "shown: when asked".
   - { leg: 1, view: { chosen: block:good/ball, angles: { stars: [0, 0] }, width: 1e7 } }
+
+---
+# A second descent of one thing
+descent: block:good/town # says: There is a descent of "block:good/town" already, in good.yaml:128. Keep one of the two, and name all that this came from in it.
+from: [{ thing: block:good/all }]
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A thing that came from what came from it
+descent: block:good/old
+from: [{ thing: block:good/town }] # says: This came from itself: "block:good/old", from "block:good/town", from "block:good/old". Take one of them out.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A name from before the thing was there, and one from after it had ended
+thing: block:bad/x
+names:
+  - { name: X, language: en }
+  - { name: Early, language: en, start: 500, end: 600 } # says: This name was in use only when this was not there, so nobody would ever see it. Correct its dates, or leave them out to show it on every date.
+  - { name: Late, language: en, start: 1912 } # says: This name was in use only when this was not there, so nobody would ever see it. Correct its dates, or leave them out to show it on every date.
+life: { start: 1000, end: 1100 }
+parent: block:good/all
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A happening that changes the ground before it takes place
+happening: block:bad/x
+names: [{ name: X, language: en }]
+moment: 1200
+where: { thing: block:good/ball }
+rank: 1
+effects:
+  - effect: crater
+    on: block:good/ball
+    life: { start: 1100 } # says: This starts before what causes it, which starts on 1200-07-02 00:00:00. Correct one of the two dates.
+    within: { circle: { middle: [0, 0], radius: 10 } }
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Phases of a ball that never show
+part: body
+of: block:good/old
+phases:
+  - { radius: 5, look: rock, material: rock } # says: This counts for nothing: what it shows starts on 1000-07-02 12:00:00, and by then the next one has taken over. Correct the dates, or take this out.
+  - { date: 900, radius: 6, look: rock, material: rock }
+  - { date: 1150, radius: 7, look: rock, material: rock }
+  - { date: 1500, radius: 8, look: rock, material: rock } # says: This counts for nothing: what it shows ends on 1200-07-02 00:00:00, and this comes later. Correct the dates, or take this out.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Keys of a map that never show. Where ice grows, the key after the end is still needed
+part: map on a globe
+name: second map
+of: block:good/ball
+life: { start: 1000, end: 1100 }
+detail: 1000
+layers:
+  - name: sea
+    look: sea
+    change: jumps
+    keys:
+      - { date: 900, shapes: [] }
+      - { date: 1200, shapes: [] } # says: This counts for nothing: this part ends on 1100-07-02 12:00:00, and this comes later. Correct the dates, or take this out.
+  - name: ice
+    look: ice
+    change: grows
+    keys:
+      - { date: 800, shapes: [] } # says: This counts for nothing: this part starts on 1000-07-02 12:00:00, and by then the next one has taken over. Correct the dates, or take this out.
+      - { date: 900, shapes: [] }
+      - { date: 1200, shapes: [] }
+      - { date: 1300, shapes: [] } # says: This counts for nothing: this part ends on 1100-07-02 12:00:00, and this comes later. Correct the dates, or take this out.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A line that sets off after its part has ended. One that started before it is sound
+part: lines
+of: block:good/gathering
+life: { start: 1000, end: 1200 }
+lines:
+  - { look: road, points: [[0, 0], [1, 1]], dates: [1300, 1400] } # says: This counts for nothing: this part ends on 1200-07-02 00:00:00, and this comes later. Correct the dates, or take this out.
+  - { look: road, points: [[0, 0], [1, 1]], dates: [900, 1400] }
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Turns of a plate that count for nothing, on a ball that is there from 700 to 1700
+part: map on a globe
+of: block:good/gathering
+life: { start: 1000, end: 1100 }
+detail: 1
+plates:
+  - name: west
+    pole: [0, 90]
+    turns:
+      - { date: 500, by: 1 } # says: This counts for nothing: the ground under it starts on 0700-07-02 12:00:00, and by then the next one has taken over. Correct the dates, or take this out.
+      - { date: 600, by: 2 }
+      - { date: 1200, by: 3 }
+      - { date: 1800, by: 4 }
+      - { date: 1900, by: 5 } # says: This counts for nothing: the ground under it ends on 1700-07-02 12:00:00, and this comes later. Correct the dates, or take this out.
+layers: [{ name: land, look: land, change: jumps, keys: [{ shapes: [] }] }]
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A map that is finer than its globe can be cut
+part: map on a globe
+name: second map
+of: block:good/ball
+detail: 1e-6 # says: The ground here is cut no finer than 0.000029 metres. Give the size of the smallest thing that the map shows, and no less than that.
+layers: [{ name: sea, look: sea, change: jumps, keys: [{ shapes: [] }] }]
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A map whose smallest thing is wider than its globe
+part: map on a globe
+name: second map
+of: block:good/ball
+detail: 1e12 # says: This is wider than the whole globe, which is 10,000,000 metres across. Give the size of the smallest thing that the map shows.
+layers: [{ name: sea, look: sea, change: jumps, keys: [{ shapes: [] }] }]
+evidence: [{ source: block:good/source, sure: made up }]
