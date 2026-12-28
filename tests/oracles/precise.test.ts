@@ -2,10 +2,10 @@ import { expect, test } from 'vitest';
 import { randomWholes } from '../random.ts';
 import { exactly, multiply, ONE, onCircle, PI, type Precise, precise, root, toNumber } from './precise.ts';
 
-/** The first 60 digits after the point. The last ones of 80 are lost to rounding. */
+/** The first 60 digits after the point. A number holds some 80, and the last of them are lost to rounding. */
 function digits(number: Precise): string {
   const [whole, rest] = [number / ONE, number % ONE];
-  return `${whole}.${String(rest).padStart(80, '0').slice(0, 60)}`;
+  return `${whole}.${String((rest * 10n ** 60n) / ONE).padStart(60, '0')}`;
 }
 
 test('pi and the root of 2 have the digits that are printed in books', () => {

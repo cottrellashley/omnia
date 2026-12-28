@@ -33,11 +33,12 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 
 | Word | Means |
 |---|---|
-| A view | The whole state of where a person is: the release, what is chosen, what the pin follows, the angles, what a click or a drag left over, the width, the date, the pace, the layers and the marks |
+| A view | The whole state of where a person is: the release, what is chosen, what the pin follows, the angles, what a click or a drag left over, what a click has kept, the width, the date, the pace, the layers and the marks |
 | Chosen | The one thing the view is about. A click chooses |
 | The pin | Where the chosen thing is at the date, or the place on its ground that the view has taken up |
 | The middle of the picture | The place that the eye looks at. On the way in it goes from the middle of what lies round the chosen thing to the pin |
 | What a click or a drag leaves over | How the picture still differs from the one that the view is on its way to. A click moves nothing, so all of it is left at first. It wears off as the width changes |
+| Kept | Said of what was chosen before a click. It stays in detail for a while, so that nothing goes at once. It wears off as the width changes |
 | Let go | Said of a chosen thing on the ground that a drag takes out of the picture. Its body is chosen from then on |
 | In front | Nearer to the eye than the pin. A body in front goes clear on the way in |
 | The backdrop | The stars behind a body, drawn by their directions and not at their places |

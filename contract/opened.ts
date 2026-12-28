@@ -44,7 +44,7 @@ export function faultsOnWay(view: View, way: readonly Outside[]): readonly Fault
  * layer that no map of it shows when asked.
  */
 export function* notInRelease(
-  { width, away, date, layers }: View,
+  { width, away, kept, date, layers }: View,
   {
     calendar,
     start,
@@ -56,6 +56,7 @@ export function* notInRelease(
   const widths = [
     { path: ['width'], length: width },
     { path: ['away', 'since'], length: away?.since },
+    { path: ['kept', 'since'], length: kept?.since },
   ];
   for (const { path, length } of widths) {
     if (length === undefined || (ruler.smallest <= length && length <= ruler.largest)) continue;

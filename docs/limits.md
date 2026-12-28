@@ -155,7 +155,7 @@ In another picture it is the same share of the short side. So in a small picture
 | The same settled view, reached by different routes on one stack | At least 99.9% of pixels within one step in 8 bits |
 | A tile counts as true in a settled picture | Up to four times its own size. A live picture may stretch what it holds further, and says that it is still coarse |
 | The join between the stars and the ground | At a width of 45 radii of the body. Its disc is then 32 pixels across in a picture 720 pixels high |
-| The way in to a thing from what lies round it | The middle of the picture goes from the one to the other between 4 times and 1 times the distance between them |
+| The way in to a thing from what lies round it | The middle of the picture goes from the one to the other between 4 times and 1 times the distance between them. The top starts to turn with it, and is done at a 32nd of that distance |
 | What stands in front of the chosen thing | It shows whole up to 1 width of the picture in front, and is gone from 4 widths in front |
 | What a click leaves over | It is gone at a 16th of the width of the click, and at 16 times that width |
 | A drag | What faces the eye goes with the hand. While the hand goes one width, the picture turns by no more than 180 degrees |

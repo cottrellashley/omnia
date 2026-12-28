@@ -27,39 +27,39 @@ export function times(a: Fraction, b: Fraction): Fraction {
 }
 
 /**
- * A number with 80 digits after the point, held as a whole count of the last of them. The block spans 62 powers of ten,
- * so a place at one end of it is still held far finer than the smallest thing at the other.
+ * A number with 272 binary digits after the point, held as a whole count of the last of them. That is more than 80
+ * digits as we write them. The block spans 62 powers of ten, so a place at one end of it is still held far finer than
+ * the smallest thing at the other.
  */
 export type Precise = bigint;
 
-export const ONE: Precise = 10n ** 80n;
+const DIGITS = 272n;
+export const ONE: Precise = 1n << DIGITS;
 
 export function precise({ over, under }: Fraction): Precise {
   return (over * ONE) / under;
 }
 
 export function multiply(a: Precise, b: Precise): Precise {
-  return (a * b) / ONE;
+  return (a * b) >> DIGITS;
 }
 
 export function divide(a: Precise, b: Precise): Precise {
   return (a * ONE) / b;
 }
 
-/** The square root, by halving the distance between a number that is too small and one that is too large. */
+/** The square root, by the rule of Heron: a number and what it goes into the square lie on both sides of the root. */
 export function root(square: Precise): Precise {
-  let [low, high] = [0n, square + ONE];
-  while (high - low > 1n) {
-    const middle = (low + high) / 2n;
-    if (middle * middle > square * ONE) high = middle;
-    else low = middle;
-  }
-  return low;
+  if (square <= 0n) return 0n;
+  let near = precise(exactly(Math.sqrt(toNumber(square))));
+  // An ordinary number has 15 digits that are right, and each step doubles them.
+  for (let right = 15; right < 100; right *= 2) near = (near + divide(square, near)) / 2n;
+  return near;
 }
 
-/** The nearest ordinary number. It is read from the digits, so it is rounded only once. */
+/** The nearest ordinary number. The whole count is rounded once, and halving it afterwards takes no digit away. */
 export function toNumber(number: Precise): number {
-  return Number(`${number}e-80`);
+  return Number(number) / 2 ** Number(DIGITS);
 }
 
 /** The angle whose tangent is one over a whole number: 1/n - 1/3n³ + 1/5n⁵ and so on. */

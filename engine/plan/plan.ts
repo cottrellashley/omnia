@@ -1,0 +1,265 @@
+import type { Id } from '../../contract/names.ts';
+import type { PageAddress, PageName } from '../../contract/pages.ts';
+import type { Light } from '../../contract/parts.ts';
+import type { Pair } from '../../contract/places.ts';
+import type { Tile } from '../../contract/tiles.ts';
+import type { ExactDate } from '../../contract/time/dates.ts';
+import type { Frame, Window } from '../../contract/view.ts';
+
+/*
+ * A plan says what the chip is to draw for one picture, and leaves it nothing to decide.
+ *
+ * It is plain data. It can be saved as text, read again and drawn again, and two plans can be compared field by field.
+ *
+ * Every length in it is a share of the width of the view, so the short side of the picture is 1 however many pixels it
+ * has. Every place is counted from the middle of the picture, so what lies near the middle keeps its place even in the
+ * small numbers of the chip. With the ground in front, the middle is the place on the ground that lies under the eye.
+ */
+
+/** How far something lies from the middle of the picture as the eye sees it: to the right, up, and toward the eye. */
+export type Spot = readonly [right: number, up: number, toward: number];
+
+/** The three axes of a thing or of its ground, as the eye sees them. Each is 1 long. */
+export type AxesSeen = readonly [x: Spot, y: Spot, z: Spot];
+
+export interface Plan {
+  readonly release: string;
+  readonly window: Window;
+  /** The date that the picture shows. The page may tell it. The chip gets no date. */
+  readonly date: ExactDate;
+  readonly width: number;
+  readonly chosen: Chosen;
+  /** Where the eye stands. Nothing is drawn, and this is left out, while the chosen thing is not known. */
+  readonly eye?: Eye;
+  /** What draws the middle of the picture. It is left out with the eye. */
+  readonly centre?: Centre;
+  /** The crossings in scale that are under way, from the widest to the narrowest. */
+  readonly crossings: readonly Crossing[];
+  /** All that is there at the date and lies in the picture, from the top of the tree down. */
+  readonly things: readonly ThingSeen[];
+  readonly orbits: readonly OrbitSeen[];
+  /** The bodies that give light, from the brightest at the middle of the picture down. */
+  readonly lamps: readonly Lamp[];
+  readonly shadows: readonly Shadow[];
+  /** The globes that are drawn from tiles: two at most, from the middle of the picture outward. */
+  readonly globes: readonly Globe[];
+  /** What the plan was made from, and what it draws. None of it may go out while the picture stands. */
+  readonly restsOn: RestsOn;
+  /**
+   * What this picture asks for and what is not held. With nothing here, the picture is settled. What is worth loading for
+   * the pictures that come next is more than that, and `ahead.ts` in the brain says it in order.
+   */
+  readonly needs: readonly Need[];
+}
+
+/** Whether everything that a picture asks for is there. Only then is the picture promised to follow from the view alone. */
+export function isSettled({ needs }: Plan): boolean {
+  return needs.length === 0;
+}
+
+/** The chosen thing at the date, and what the picture is about. */
+export interface Chosen {
+  /** What the view has chosen. The date never changes it. */
+  readonly thing: Id;
+  /**
+   * Whether it is there at the date, by the rules of decision note D-0040. It is `not known yet` while the pages that
+   * would say are on their way, and `not in the release` where there is no such thing.
+   */
+  readonly state: State;
+  /** The chosen thing itself, or what stands in for it. */
+  readonly about?: Id;
+  /** Where the middle of that lies in the picture. */
+  readonly at?: Spot;
+}
+
+export type State =
+  'there' | 'not there yet' | 'gone' | 'became another' | 'not known yet' | 'not in the release';
+
+export interface Eye {
+  /** The frame that is in front. */
+  readonly frame: Frame;
+  /** With the ground in front, the body that it is of. */
+  readonly ground?: Id;
+  /**
+   * The side that the middle is seen from. With the stars in front it is counted along the axes that keep still, and
+   * with the ground in front it is the place that the eye stands over.
+   */
+  readonly from: Pair;
+  /** How far the picture is turned to the left, in degrees, from where the north of that side is at the top. */
+  readonly turned: number;
+}
+
+export interface Centre {
+  readonly thing: Id;
+  readonly stage: 'deep space' | 'system' | 'surface' | 'specimen';
+}
+
+/**
+ * A change of what a thing is drawn from: from its outside, as its parent holds it, to what lies in it and on it. It goes
+ * on the way in to a thing. It goes back where a click has chosen another one, and the zoom leaves this one behind.
+ */
+export interface Crossing {
+  readonly into: Id;
+  /** How far it has gone: more than 0, and less than 1. It follows from the width, and from that of the last click. */
+  readonly gone: number;
+}
+
+/** How far the sign of a mark reaches from its middle, as a share of the width of the view. */
+export const SIGN = 0.02;
+
+/** A thing in the picture. */
+export interface ThingSeen {
+  readonly thing: Id;
+  /** How it is drawn: as one of the globes of the plan, as a ball, as a mark, or by what lies in it. */
+  readonly drawn: 'globe' | 'ball' | 'mark' | 'contents';
+  readonly at: Spot;
+  /** The radius of its ball. Without one, how far what lies in it reaches, or 0 where nothing says. */
+  readonly radius: number;
+  /**
+   * How strong it is drawn: more than 0, and up to 1. It grows as the thing comes out of the mark of what it lies in. It
+   * fades where the thing comes so near to the eye that it would stand in the way, and where a zoom leaves behind what a
+   * click has kept in detail. It follows from the widths, and from how the things lie.
+   */
+  readonly strength: number;
+  /**
+   * How strong the sign of its mark is drawn, as a share of that. It is 1 for as long as a mark is all that there is to
+   * show. The ball of a body grows over its sign, and that is gone once the ball is as large. The sign of a thing without
+   * a ball fades as what lies in the thing comes out.
+   */
+  readonly sign: number;
+  readonly rank: number;
+  readonly ball?: Ball;
+  /** The styles in which the view marks it. */
+  readonly marks: readonly string[];
+}
+
+/** A body as its parent holds it. */
+export interface Ball {
+  readonly look: string;
+  /**
+   * While the body goes from one phase to the next: the look that it goes from, and how much of the way is gone, from 0
+   * and less than 1. The two are mixed on the one surface before it is lit. It is left out where both look the same.
+   */
+  readonly from?: { readonly look: string; readonly gone: number };
+  /** What it is made of. That changes in one step. */
+  readonly material: string;
+  /** The axes of its ground. */
+  readonly axes: AxesSeen;
+  /** The coarse looks of the layers on its ground, from the lowest up. */
+  readonly layers: readonly LookSeen[];
+}
+
+/** One layer on a ball, or what one plate carries in it, cut from the six faces of its globe. */
+export interface LookSeen extends LayerSeen {
+  /** What each face shows, in the order of the faces. */
+  readonly faces: readonly Shown[];
+}
+
+/** One layer of a map. Where plates carry what lies in it, each of them has one of these. */
+export interface LayerSeen {
+  readonly map: string;
+  readonly layer: string;
+  readonly plate?: string;
+  readonly look: string;
+  readonly material?: string;
+  /** The axes that its tiles are cut along: those of the ground, turned with the plate. */
+  readonly axes: AxesSeen;
+}
+
+/** A whole globe that is drawn from tiles. */
+export interface Globe {
+  readonly of: Id;
+  /** How far the crossing from its ball to its tiles has gone: more than 0, and up to 1. */
+  readonly gone: number;
+  /** Its middle. */
+  readonly at: Spot;
+  readonly radius: number;
+  /** The axes of its ground. */
+  readonly axes: AxesSeen;
+  /** The layers that are shown, from the lowest up. Where none lies, the body itself shows. */
+  readonly layers: readonly TiledLayer[];
+}
+
+export interface TiledLayer extends LayerSeen {
+  /** The level of the picture. All its tiles are of this one. */
+  readonly level: number;
+  /** The level in time that is read. */
+  readonly halved: number;
+  /** How many pixels of the picture one pixel of a tile is across, at the size at which colour is worked. */
+  readonly stretched: number;
+  /**
+   * How much this level counts in colour and in light: from 0 as it comes in, up to 1 when its pixels are as large as
+   * those of the picture. The level over it counts for the rest.
+   */
+  readonly counts: number;
+  /** The tiles that the picture shows any part of, from its middle outward. */
+  readonly tiles: readonly TileSeen[];
+}
+
+export interface TileSeen {
+  readonly tile: Tile;
+  /** What is drawn there. Without it nothing that is true at the date is held, and the coarse look shows. */
+  readonly shown?: Shown;
+  /** Whose grid that is, where it is not that of the tile itself: a coarser one that lies over it. Then it counts in full. */
+  readonly over?: Tile;
+  /**
+   * What the tile right over it shows, where that counts for the rest. It is left out where the level of the picture
+   * counts in full, and while that other tile is not held. Then what is drawn counts for all.
+   */
+  readonly behind?: Shown;
+}
+
+/** What a piece of a layer shows at the date: one grid, or a blend of two. */
+export interface Shown {
+  readonly now: Grid;
+  /** What it is on the way to, and the share of the way that is gone: 0 or more, and less than 1. */
+  readonly next?: { readonly grid: Grid; readonly gone: number };
+}
+
+/** A grid of a page, by its place in that page. Or no grid, where the layer covers the whole piece or none of it. */
+export type Grid = { readonly page: PageName; readonly grid: number } | 'whole' | 'nothing';
+
+/** The circle that a thing goes round on. */
+export interface OrbitSeen {
+  readonly of: Id;
+  readonly look: string;
+  /** Where the thing is on it. The rest of the circle is counted from here, so it is exact where the thing is. */
+  readonly at: Spot;
+  /** From the middle of the circle to the thing, and as far again the way it goes. Both are as long as the radius. */
+  readonly out: Spot;
+  readonly along: Spot;
+  /** How strong the line is drawn: more than 0, and up to 1. */
+  readonly strength: number;
+}
+
+/** A body that gives light. */
+export interface Lamp extends Light {
+  readonly thing: Id;
+  readonly at: Spot;
+  readonly radius: number;
+}
+
+/** A body that may stand between a lamp and another body in the picture. */
+export interface Shadow {
+  readonly on: Id;
+  readonly of: Id;
+  readonly lamp: Id;
+  /** The body that throws it. It may lie outside the picture. */
+  readonly at: Spot;
+  readonly radius: number;
+  /** How strong it falls: as strong as the body that throws it is drawn, before the eye comes too near to that. */
+  readonly strength: number;
+}
+
+export interface RestsOn {
+  /** The pages of the directory. */
+  readonly directory: readonly PageAddress[];
+  /** The pages of content: the outsides, and the tiles that are drawn. */
+  readonly pages: readonly PageName[];
+}
+
+/** A page that is not held: one of the directory, by its address, or one of content, by its name. */
+export type Need =
+  | { readonly directory: PageAddress }
+  | { readonly outsides: PageName }
+  | { readonly tile: PageName; readonly bytes: number };

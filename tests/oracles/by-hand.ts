@@ -12,9 +12,11 @@ import { dot, subtract } from './vectors.ts';
 /*
  * A world whose pictures can be worked out by hand. The star stands 1,000 m from the middle of all, and the planet
  * 100 m to the right of the star. The planet is tipped over by a quarter turn, so that its up points to the right too.
- * Its ground comes in front at a width of 4.5 m, but there is no ball before the second of January. The ground goes
+ * On the way in, the middle comes to it between a width of 400 m and of 100 m, and the top between 400 m and 3.125 m.
+ * Its ground comes in front at a width of 2.25 m, but there is no ball before the second of January. The ground goes
  * round once in four days. A plate carries land from 30 west to 60 east, and goes 10 degrees further round on the ground
- * each day. The village lies on that plate, and the town lies on none.
+ * each day. The village lies on that plate, and the town lies on none. A cloud, which has the up of the star, became the
+ * planet on the first of January.
  *
  * The others show ways in that begin at different widths. The core lies in the very middle of all and leans, with a
  * globe in it. The outer lies further from the near than the near from the middle of all. The rolled lies in the
@@ -48,6 +50,12 @@ credit: Nobody
       thing(
         'planet',
         'parent: block:hand/star\nplace: { point: [100, 0, 0] }\nframe:\n  lean: { by: 90, toward: 0 }\n  turn: { period: 4 days, zero: 2000-01-02 00:00 }',
+        'start: 2000-01-01 00:00',
+      ),
+      thing(
+        'cloud',
+        'parent: block:hand/star\nplace: { point: [0, 300, 0] }\nbecomes: block:hand/planet',
+        'start: 1999-01-01 00:00, end: 2000-01-01 00:00',
       ),
       thing('behind', 'parent: block:hand/star\nplace: { point: [20, 5000, 0] }'),
       thing(
@@ -75,7 +83,7 @@ credit: Nobody
       thing(
         'meteor',
         'parent: block:hand/planet\nplace: { point: [0, 0, 50] }\nbecomes: block:hand/stone',
-        'start: 1999-01-01 00:00, end: 2000-01-02 06:00',
+        'start: 2000-01-01 00:00, end: 2000-01-02 06:00',
       ),
       thing(
         'stone',
@@ -92,6 +100,11 @@ credit: Nobody
         'start: 2000-01-15 00:00, end: 2000-01-16 00:00',
       ),
       `
+descent: block:hand/planet
+from: [{ thing: block:hand/cloud, share: 1 }]
+evidence: [{ source: block:hand/source, sure: made up }]
+`,
+      `
 descent: block:hand/stone
 from: [{ thing: block:hand/meteor }]
 evidence: [{ source: block:hand/source, sure: made up }]
@@ -100,7 +113,7 @@ evidence: [{ source: block:hand/source, sure: made up }]
 part: body
 of: block:hand/planet
 life: { start: 2000-01-02 00:00 }
-phases: [{ radius: 0.1, look: plain, material: rock }]
+phases: [{ radius: 0.05, look: plain, material: rock }]
 evidence: [{ source: block:hand/source, sure: made up }]
 `,
       `
@@ -122,7 +135,7 @@ evidence: [{ source: block:hand/source, sure: made up }]
       `
 part: body
 of: block:hand/globe
-phases: [{ radius: 0.1, look: plain, material: rock }]
+phases: [{ radius: 0.05, look: plain, material: rock }]
 evidence: [{ source: block:hand/source, sure: made up }]
 `,
       `

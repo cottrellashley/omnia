@@ -21,6 +21,8 @@ export interface View {
   readonly angles: Angles;
   /** What a click or a drag left over. Once it counts for nothing, the view holds it no longer. */
   readonly away?: Away;
+  /** What was chosen before the last click, while it stays in detail. Then the view holds it no longer. */
+  readonly kept?: Kept;
   /** The length of the short side of the picture in metres, measured across the line of sight at the pin. */
   readonly width: number;
   readonly date: ExactDate;
@@ -89,12 +91,24 @@ export interface Away {
   readonly since: number;
   /**
    * Where the middle that the view is on its way to lay, seen from the middle of the picture: to the right, upward and
-   * toward the eye, in widths of the picture. The third changes no picture. A drag among the stars turns the eye about
-   * the middle of the picture, and has to know how far away that is. With the ground in front it is 0.
+   * toward the eye, in widths of the picture. The third moves nothing in the picture. A drag among the stars turns the
+   * eye about the middle of the picture, and has to know how far away that is. What lies close to the eye is not drawn,
+   * and that follows from it as well. With the ground in front, the middle is the place on it that the eye stands over.
    */
   readonly by: readonly [right: number, up: number, nearer: number];
   /** How far the picture was turned against the one that the view is on its way to, in degrees, to the left. */
   readonly turned: number;
+}
+
+/**
+ * What stays in detail after a click. A click leaves the picture as it is, so it goes on showing what lies in the thing
+ * that was chosen before, and the tiles of its ground. As the width changes this wears off, just as what a click left
+ * over does. Without this, only what lies in the chosen thing and round it would be shown.
+ */
+export interface Kept {
+  readonly thing: Id;
+  /** The width of the picture at the click. All of it is shown there. */
+  readonly since: number;
 }
 
 /** A thing that is marked, in a style that the site has named. */
@@ -117,6 +131,7 @@ export function viewIn({ release, date, pace }: Writing): Reader<View> {
     pin: optional(pin, { follows: 'body' }),
     angles: record<Angles>({ stars: pair, ground: optional(pair), sample: optional(pair) }),
     away: optional(record<Away>({ since: metres, by: three(BY), turned })),
+    kept: optional(record<Kept>({ thing: id, since: metres })),
     width: metres,
     date,
     pace,

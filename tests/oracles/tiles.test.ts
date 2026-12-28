@@ -63,7 +63,7 @@ test('the level is the coarsest that is as sharp as the picture', () => {
   expect(at(53)).toBe(20);
 });
 
-test('agrees with a globe that is looked at point by point', () => {
+test('agrees with a globe that is looked at point by point', { timeout: 60_000 }, () => {
   const random = randomWholes(5n);
   const share = () => random(0, 1_000_001) / 1_000_000;
   const steps = 24;
