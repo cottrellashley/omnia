@@ -64,15 +64,15 @@ layers:
         }
       - { along: [[10, -280], [4, -120], [0, 0], [-20, 130], [-40, 280]], width: 4, life: { start: 120 } }
 styles:
-  - { name: hut, walls: daub, roof: { shape: hipped, look: thatch, pitch: 50 } }
+  - { name: hut, walls: mud, roof: { shape: hipped, look: thatch, pitch: 50 } }
   - name: house
-    walls: plaster
+    walls: punched
     material: brick
     colour: "#d9b99b"
     roof: { shape: gabled, look: tiles, colour: "#a4563c", pitch: 28 }
     floor: 3.1
     bay: 2.4
-  - { name: temple, walls: stone, material: marble, roof: { shape: gabled, look: tiles, pitch: 14 } }
+  - { name: temple, walls: plain, material: marble, roof: { shape: gabled, look: tiles, pitch: 14 } }
   - {
       name: tower,
       walls: glass,
@@ -84,13 +84,13 @@ styles:
     }
   - {
       name: mill,
-      walls: brick,
+      walls: punched,
       material: brick,
-      roof: { shape: shed, look: slate, pitch: 12 },
+      roof: { shape: shed, look: shingles, pitch: 12 },
       floor: 4,
       bay: 3,
     }
-  - { name: chapel, walls: stone, material: marble, roof: { shape: dome, look: copper } }
+  - { name: chapel, walls: plain, material: marble, roof: { shape: dome, look: metal } }
 buildings:
   - {
       style: hut,

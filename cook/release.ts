@@ -13,7 +13,8 @@ import { pageTooLarge } from './directory/heavy.ts';
 import { pageOfTiles, pagesOfBlock, sourcesOfTiles } from './directory/pages.ts';
 import { drawnHeights, heightsRestOn } from './ground/heights.ts';
 import { livesOn } from './lives/lives.ts';
-import { type Stands, standsOn } from './lives/standing.ts';
+import { type Stands, withShapes } from './lives/standing.ts';
+import { standsOn } from './lives/stands.ts';
 import { type Made, madeFrom } from './made.ts';
 import { drawn, type MapWithKeys, withKeys } from './map/draw.ts';
 import { type DrawnLayer, type TilePage, tilePages } from './map/entries.ts';
@@ -73,7 +74,7 @@ export async function cookWorld(world: World, kitchen: Kitchen): Promise<CookRec
   });
   const directory = weighing(write);
   const lives = await stage('Share out what stands on the ground', () => {
-    return writeLives(block, stands, write, directory);
+    return writeLives(block, stands, memory, write, directory);
   });
   const outsides = await stage('Make the outside of every thing', () => {
     return makeOutsides(block, maps, lives, write);
@@ -126,6 +127,7 @@ type LivesByThing = ReadonlyMap<Id, Made<readonly LivesOutside[]>>;
 async function writeLives(
   block: Block,
   stands: Stands,
+  memory: Memory,
   write: Write,
   directory: DirectoryWriter,
 ): Promise<LivesByThing> {
@@ -135,7 +137,7 @@ async function writeLives(
     const outsides: LivesOutside[] = [];
     const rests: string[] = [];
     for (const { value: carried, from } of stands(block, of)) {
-      const made = await livesOn(carried, block.release);
+      const made = await livesOn(await withShapes(carried, memory), block.release);
       if (!made) continue;
       const restsOn = [...sources, ...from];
       for (const page of made.pages) write('stays', page, restsOn);
