@@ -1,3 +1,4 @@
+import type { Theme } from '../../contract/theme.ts';
 import { type ByFlow, isStill, type Pace, STILL } from '../../contract/time/pace.ts';
 import type { Action } from '../../engine/act/actions.ts';
 import { openEngine } from '../../engine/act/engine.ts';
@@ -6,6 +7,7 @@ import { addressOf, askedFor, keepAddress } from './address.ts';
 import { followHands } from './hand.ts';
 import { byId, makePanel } from './panel.ts';
 import { onceStill } from './still.ts';
+import { keepTheme, keptTheme } from './theme.ts';
 import { worldFor } from './world.ts';
 
 /*
@@ -14,19 +16,27 @@ import { worldFor } from './world.ts';
  */
 
 const asked = askedFor();
-const { wanted, world } = worldFor(new URLSearchParams(location.search).get('world'), asked?.value?.release);
+const linked = asked.view?.value;
+const { wanted, world } = worldFor(new URLSearchParams(location.search).get('world'), linked?.release);
 
 /** The last picture that was told of. */
 let last: Shown | undefined;
 /** How time runs once it is let go on. Until somebody sets a pace, it runs by the flow of what is shown. */
 let going: Pace | ByFlow = 'flow';
+/** What the whole view is drawn in. A link that names a theme shows it, and leaves alone what somebody has chosen here. */
+let theme = asked.theme ?? keptTheme();
 
 // The build cooks the worlds into the site, each into a folder under the name of its release.
 const release = new URL(`/worlds/${world}/`, location.href).href;
 const place = byId('place');
 byId('unstarted').remove();
-const engine = openEngine(place, { release, ...(asked?.value && { view: asked.value }) });
+const engine = openEngine(place, { release, theme, ...(linked && { view: linked }) });
 const act = (action: Action) => engine.act(action);
+const paint = (chosen: Theme) => {
+  theme = chosen;
+  engine.paint(chosen);
+  panel.painted(chosen);
+};
 
 const stopOrGoOn = () => act({ pace: last === undefined || isStill(last.view.pace) ? going : STILL });
 
@@ -34,20 +44,27 @@ const panel = makePanel({
   act,
   stopOrGoOn,
   going: () => going,
-  linkNow: () => (last ? addressOf(last.view) : location.href),
+  linkNow: () => (last ? addressOf(last.view, theme) : location.href),
+  paint(chosen) {
+    paint(chosen);
+    keepTheme(chosen);
+  },
 });
-const address = keepAddress(({ value, faults }) => {
+panel.painted(theme);
+const address = keepAddress(({ view, theme: named }) => {
+  if (named) paint(named);
+  if (!view) return;
   panel.forget();
-  if (value) act({ open: value });
-  else panel.wrongLink(faults);
+  if (view.value) act({ open: view.value });
+  else panel.wrongLink(view.faults);
 });
 const atRest = onceStill(({ view }) => {
-  address.write(view);
+  address.write(view, theme);
   panel.sayAloud();
 });
 
 if (world !== wanted) panel.warn(`There is no world "${wanted}" here, so this is the world "${world}".`);
-if (asked?.faults) panel.wrongLink(asked.faults);
+if (asked.view?.faults) panel.wrongLink(asked.view.faults);
 engine.listen(hear);
 followHands(place, { act, stopOrGoOn });
 

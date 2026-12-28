@@ -186,7 +186,10 @@ export async function buildLight(
     over({ things, rest, depths, light }) {
       const lists = [bodies, lamps, shadows, withAir].map((pool) => pool.at(0));
       const pictures = [things, rest, depths, shade.numbers, shade.picture, plain];
-      const entries = [sight, ...lists, ...pictures, theme].map((resource, binding) => ({ binding, resource }));
+      const entries = [sight, ...lists, ...pictures, theme].map((resource, binding) => ({
+        binding,
+        resource,
+      }));
       onto = { colorAttachments: [{ view: light, loadOp: 'clear', storeOp: 'store' }] };
       forms = pipelines.map((pipeline) => {
         const layout = pipeline.getBindGroupLayout(0);

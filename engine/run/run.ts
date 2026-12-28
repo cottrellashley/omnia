@@ -28,7 +28,11 @@ export function runEngine(port: MessagePort, partsFor: (opening: Opening) => Par
   };
 }
 
-function runVisit(port: MessagePort, { first, size: opened, picture, theme: chosen }: Opening, parts: Parts): void {
+function runVisit(
+  port: MessagePort,
+  { first, size: opened, picture, theme: chosen }: Opening,
+  parts: Parts,
+): void {
   const tell = (notice: Notice) => port.postMessage(notice);
   let [size, theme] = [opened, chosen];
   /** What came since the last turn that did not break. */
@@ -89,8 +93,7 @@ function runVisit(port: MessagePort, { first, size: opened, picture, theme: chos
     const drawn = isMoving ? parts.drawnAt(size, true) : best;
     const quality: Quality = { ...drawn, pictures: time.aSecond };
     const isEased = drawn.across < best.across;
-    const isAsBefore =
-      view === shown?.view && theme === shown?.theme && isSame(quality, shown.quality);
+    const isAsBefore = view === shown?.view && theme === shown?.theme && isSame(quality, shown.quality);
     let notice: Notice | undefined;
     if (view && (!isAsBefore || hasNews || next.done.length > 0)) {
       // Nothing moves on the beat yet.

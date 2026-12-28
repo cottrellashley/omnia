@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { STILL } from '../../contract/time/pace.ts';
 import type { Theme } from '../../contract/theme.ts';
+import { STILL } from '../../contract/time/pace.ts';
 import type { View, Window } from '../../contract/view.ts';
 import type { Action } from '../../engine/act/actions.ts';
 import type { Notice, Refused, Shown } from '../../engine/act/notices.ts';

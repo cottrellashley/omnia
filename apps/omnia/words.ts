@@ -1,5 +1,6 @@
 import { withCommas } from '../../contract/checked.ts';
 import type { Id } from '../../contract/names.ts';
+import type { Theme } from '../../contract/theme.ts';
 import type { Calendar } from '../../contract/time/calendar.ts';
 import {
   compareSpans,
@@ -13,6 +14,14 @@ import type { AboutChip, AboutLine, Settled, StateOfChosen } from '../../engine/
 import { unitsOf } from './paces.ts';
 
 /* What the engine tells, in the words of the page. */
+
+export const THEMES_IN_WORDS: Readonly<Record<Theme, string>> = {
+  ink: 'Ink and colour',
+  survey: 'Survey',
+  sunbeam: 'Sunbeam',
+  diorama: 'Diorama',
+  nocturne: 'Nocturne',
+};
 
 /** What a length is told in, the longest first, in metres. */
 const LENGTHS = [
