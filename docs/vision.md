@@ -90,6 +90,7 @@ The two halves are only a way of building. Whoever uses Omnia never meets them.
 | It looks awesome and never childish, and today's Earth can be recognised down to its buildings (R44). The owner prefers the look of animated illustration (R52) | Real buildings in their real places, drawn as an illustration. The owner's eye decides, on pictures that move |
 | The laws are written once, and the universe follows from them (R46) | No scene is ever made by hand |
 | As little as possible is stored (R47) | Facts and rules, in place of pictures |
+| The city changes with the year at every width, also from above: its buildings, roads, banks, ports and boats (R53) | One set of records serves every width, so a house is the same house from a plane and from close by |
 | The engine does not know what is important (R25, R26) | Anything can be added, changed or taken out as content, and no code changes |
 | Whoever makes an asset need not know the engine (R3, R4) | An artist makes a beautiful tree once. The engine handles every place, date and light in which it will ever stand |
 | The whole Earth is free to explore from above, and one part of New York goes all the way down (R50, R51) | One thin slice through everything comes first. All of New York follows (R48), and then the rest |
@@ -533,7 +534,7 @@ What this shows:
 
 **At first it is to run in the cook,** before anyone visits. What it gives goes onto pages, like everything else that stands on the ground, and the engine needs nothing new for that. **Later the same code can run on the visitor's machine,** in a worker. Then only the facts travel, which are several times smaller. What goes on step by step, such as a fire that spreads, always runs in the cook ([D-0029](decisions/0029-the-laws-are-authored-once.md)).
 
-**This is not built.** The importer can already give single buildings their years ([D-0106](decisions/0106-years-on-the-map.md)). The contract has no form yet for the facts of a region, for the rules with their versions, or for an asset that says where it suits. The first prototype is to show the same part of New York in 2026, 1900 and 1650.
+**The function is not built.** Two pieces of it can be seen at work. The importer gives single buildings their years ([D-0106](decisions/0106-years-on-the-map.md)). And the local journey draws one city by the year from a few maps: how far it had grown, its roads and bridges, its shores, and a harbour with boats ([D-0109](decisions/0109-the-city-through-time.md)). Most of that is an estimate or an example, and it says nothing yet of what stood on a single plot. The contract has no form yet for the facts of a region, for the rules with their versions, or for an asset that says where it suits. The first prototype is to show the same part of New York in 2026, 1900 and 1650.
 
 ### What the engine does with the list
 
@@ -599,7 +600,7 @@ Every scale down here has a version of its own, made for the size at which it is
 | Stored | The colour and the lie of the land in tiles, how far each point is from the shore, and the outline of the town by date |
 | Made by rule | The light and the relief. How far the town reached between two dates that are known |
 | Loaded | One level of tiles, up to about 145 for a picture |
-| How far it is | Built: the change from a camera's light to washes ([D-0070](decisions/0070-the-picture-that-every-stage-fills.md)). Tried: satellite pictures of the whole Earth, free to move about in. Under way: the washes, the hills and the coasts of the real Earth ([change 0012](changes/0012-surface-far.md) and [change 0015](changes/0015-the-near-ground.md)) |
+| How far it is | Built: the change from a camera's light to washes ([D-0070](decisions/0070-the-picture-that-every-stage-fills.md)). Tried: satellite pictures of the whole Earth, free to move about in, and a New York that grows with the year there, with its shores, its bridges and its harbour ([D-0109](decisions/0109-the-city-through-time.md)). Under way: the washes, the hills and the coasts of the real Earth ([change 0012](changes/0012-surface-far.md) and [change 0015](changes/0015-the-near-ground.md)) |
 
 **On into the view from a plane.** The widest roads were lines, and now the narrower ones come in beside them. The mass of the town breaks up along them into blocks. Each block has the colour that the mass had there.
 
@@ -616,7 +617,7 @@ Every scale down here has a version of its own, made for the size at which it is
 | Stored | Nothing new. The cook sums up the buildings beforehand |
 | Made by rule | A block has the mean height and the mean colour of its houses. Whatever stands out from it is drawn by itself |
 | Loaded | A few pages. A house that would be smaller than about three pixels lies in its block |
-| How far it is | Under way: the drawing of the near ground, which is a change of its own after [change 0015](changes/0015-the-near-ground.md). Tried: the local journey shows satellite pictures and the pattern of the streets here, in the theme that was chosen |
+| How far it is | Under way: the drawing of the near ground, which is a change of its own after [change 0015](changes/0015-the-near-ground.md). Tried: in the local journey streets, roofs, piers and boats follow the year here, in the theme that was chosen. Only the buildings of one neighbourhood come from full records. What lies round it is an estimate (D-0109) |
 
 **On into an eagle's view.** Where a house gets larger than about three pixels it comes out of its block, at its true place and with its true height. The block goes at the same moment, so nothing is drawn twice.
 
@@ -900,6 +901,8 @@ These are what all of it is for in the end, and none of them is part of the engi
 
 [look.md](look.md) describes the first trial of the look. It inks space, and asks that no line is ever looked for in a finished picture. The owner has since chosen the light of a camera for space. The themes of the local journey find some of their lines in the picture, and those can shift while the view moves ([D-0108](decisions/0108-one-view-several-looks.md)). Until look.md is rewritten, the later words count, and the proof that strokes hold still is owed by whichever way is taken (promise 20).
 
+The design asks that a coast moves and is never blended. The local journey blends its shores from one estimate to the next (D-0109). That holds for the trial alone.
+
 ## Built, tried and designed
 
 As of 28 December 2026. [status.md](status.md) is always newer.
@@ -911,7 +914,7 @@ As of 28 December 2026. [status.md](status.md) is always newer.
 | Systems and planets | Lit balls with maps, air, clouds and night, the trails of their orbits, marks, and the glare of stars, in two made-up worlds | The true Earth, from satellite pictures | The recipe of the true Solar System is under way. The histories of the Earth |
 | The bridge | The change from a camera's light to washes | One movement from the globe to the ground | The proof that both halves agree |
 | The near ground | Heights, cover and buildings in the cook, pages of what stands there, who is there at a date | One neighbourhood of New York through its years | The drawing in the engine, blocks for wide views, the other boroughs |
-| Facts, records and rules | Years for single buildings, from a register | | The function, the rules, the library that chooses by place and date |
+| Facts, records and rules | Years for single buildings, from a register | The growth of one city, with its shores, bridges and harbour, from a few maps and the year | The function, the rules, the library that chooses by place and date |
 | Matter | Records of materials, states and samples | Seven materials on the face that was clicked | Samples that open and turn, down to the last diagram |
 | On top | The actions and the notices | | The Spotlight, lenses, stories |
 
