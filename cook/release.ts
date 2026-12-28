@@ -1,6 +1,8 @@
 import type { Id } from '../contract/names.ts';
+import type { OutlinesLink } from '../contract/outlines.ts';
 import type { Outside } from '../contract/outside.ts';
 import type { PageName } from '../contract/pages.ts';
+import { calendarOf } from '../contract/time/calendar.ts';
 import type { World } from '../contract/world.ts';
 import { type Block, blockOf, type MapInBlock } from './block.ts';
 import { CannotCook } from './cannot.ts';
@@ -9,7 +11,7 @@ import { type Made, madeFrom } from './made.ts';
 import { drawn, type MapWithKeys, withKeys } from './map/draw.ts';
 import { type DrawnLayer, type TilePage, tilePages } from './map/entries.ts';
 import { mapsToCut, restsOf } from './map/sheets.ts';
-import { outlinesIn, pageOfOutlines } from './outside/outlines.ts';
+import { outlinesIn, outlinesTooLarge, pageOfOutlines } from './outside/outlines.ts';
 import { naming, outsideOf } from './outside/outside.ts';
 import { type ChildToHold, pageOfChildren, tooLarge } from './outside/page.ts';
 import { directoryPage, type PageFile } from './page.ts';
@@ -80,6 +82,7 @@ type Write = (sort: Making['sort'], page: PageFile, from: readonly string[]) => 
 async function makeOutsides(block: Block, maps: readonly MapWithKeys[], write: Write) {
   const outsides = new Map<Id, Made<Outside>>();
   const wrong: string[] = [];
+  const { value: calendar } = calendarOf(block.release.calendar);
   async function make(id: Id): Promise<ChildToHold> {
     const held: ChildToHold[] = [];
     for (const child of block.children(id)) held.push(await make(child));
@@ -94,17 +97,25 @@ async function makeOutsides(block: Block, maps: readonly MapWithKeys[], write: W
     const outlines = await writeOutlines(id);
     const { value, from } = madeFrom(block, (block) => naming(outsideOf(block, id), { inside, outlines }));
     // Where nothing lies in it, its outside would come out otherwise if something did.
-    outsides.set(id, { value, from: [...from, inside ?? ofWhat(id, 'children'), ...outlines.values()] });
+    const named = [...outlines.values()].flatMap((pages) => pages.map(({ page }) => page));
+    outsides.set(id, { value, from: [...from, inside ?? ofWhat(id, 'children'), ...named] });
     return { outside: value, maps: maps.filter(({ map }) => map.of === id) };
   }
-  /** Writes the outlines of each map of a thing that has any to tell, and gives the names of those pages by the map. */
-  async function writeOutlines(id: Id): Promise<ReadonlyMap<string, PageName>> {
-    const pages = new Map<string, PageName>();
+  /** Writes the outlines of each map of a thing that has any to tell, and gives those pages by the name of the map. */
+  async function writeOutlines(id: Id): Promise<ReadonlyMap<string, readonly OutlinesLink[]>> {
+    const written = new Map<string, OutlinesLink[]>();
     for (const [at, map] of block.maps(id).entries()) {
       const { value, from } = madeFrom(block, (block) => outlinesIn(block, block.maps(id)[at] as MapInBlock));
-      if (value.length > 0) pages.set(map.name, write('outlines', await pageOfOutlines(map, value), from));
+      const links: OutlinesLink[] = [];
+      for (const onPage of value) {
+        const page = await pageOfOutlines(map, onPage.layers);
+        const fault = await outlinesTooLarge(map, onPage, page, calendar);
+        if (fault !== undefined) wrong.push(fault);
+        links.push({ from: onPage.from, page: write('outlines', page, from) });
+      }
+      if (links.length > 0) written.set(map.name, links);
     }
-    return pages;
+    return written;
   }
   function sourcesOfChild({ outside, maps }: ChildToHold): string[] {
     return [

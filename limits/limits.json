@@ -277,6 +277,12 @@
       "howItIsMeasured": "The cook refuses a larger one",
       "atMostKiB": 128
     },
+    "outlines": {
+      "limit": "A page with the outlines of a map",
+      "proposed": "128 KiB or less. A long history is cut by dates into several pages",
+      "howItIsMeasured": "The cook refuses a larger one (D-0150)",
+      "atMostKiB": 128
+    },
     "requests": {
       "limit": "Requests in a row to reach any page",
       "proposed": "Two from the root and the page of the chosen thing, which are asked for together. One for the first page of a thing just chosen. Three for the first tiles of a link, with nothing held but the root",
