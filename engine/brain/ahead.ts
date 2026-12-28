@@ -8,6 +8,7 @@ import { linksAt } from './cuts.ts';
 import { type Directory, directoryOf, type Said, type Says } from './entries.ts';
 import { type Hand, turnBy } from './hand.ts';
 import { type LayerShown, layersShown } from './layers.ts';
+import { nextStays, type PictureAhead } from './lives-ahead.ts';
 import { zoomTo } from './moves.ts';
 import { nextTiles, type Picture, STEP } from './order.ts';
 import { atLevelInTime, type LayerSaid, levelsInTime } from './pace.ts';
@@ -21,7 +22,8 @@ import { runTo } from './time.ts';
  * What to ask for next, first things first.
  *
  * `order.ts` puts the tiles of one map in order, by decision note D-0066. Here stands what it goes by: the pictures that
- * lie ahead of a view, and the pages that each of their tiles is read from.
+ * lie ahead of a view, and the pages that each of their tiles is read from. `lives-ahead.ts` does the same for what stands
+ * on the ground.
  */
 
 /** How a view goes on from now, if nobody does anything else. Its date runs at the pace of the view. */
@@ -70,11 +72,14 @@ export function* nextPages(
   // Until it is known what is there, nobody can say which tiles are wanted.
   for (const page of soon.flatMap(({ needs }) => needs)) if (!isComing(page)) yield page;
   const maps = new Set(soon.flatMap(({ sheets }) => sheets.map(({ layer }) => layer.map)));
-  yield* inTurn(Array.from(maps, (map) => nextOn(map, { after, wider }, isComing)));
+  const orders = Array.from(maps, (map) => nextOn(map, { after, wider }, isComing));
+  const hasStays = soon.some(({ balls }) => balls.some(({ outside }) => outside.lives?.length));
+  if (hasStays) orders.push(nextStays(known, window, { after, wider }, isComing));
+  yield* inTurn(orders);
 }
 
 /** A picture that lies ahead, as far as the order of loading has to know it. */
-interface Outlook {
+interface Outlook extends PictureAhead {
   /** The pages that say what is there, as far as they are not held. */
   readonly needs: readonly Need[];
   readonly sheets: readonly Sheet[];
@@ -166,7 +171,7 @@ function outlooksOn(known: Known, window: Window): (view: View) => Outlook {
       };
       return { layer, level, tilesAt, date, halved };
     });
-    return { needs, sheets };
+    return { view, balls, needs, sheets };
   });
 }
 

@@ -2,7 +2,7 @@ import type { Checked } from './checked.ts';
 import type { Sureness } from './evidence.ts';
 import { count, type PageLink, pageLink, pageName, type StaysHeader } from './pages.ts';
 import { type Carrier, metres } from './places.ts';
-import { andThen, list, optional, type Reader, record, refuse } from './reading.ts';
+import { andThen, list, number, optional, type Reader, record, refuse } from './reading.ts';
 import { FINEST, pixelAt, type Tile, tile } from './tiles.ts';
 import {
   type ExactDate,
@@ -31,12 +31,21 @@ export const STAYS_A_PAGE = 512;
 export const SHAPES_A_PAGE = 65_536;
 export const FACES_A_PAGE = 8_192;
 
+/**
+ * How high the ground lies under some of what stands on it: the lowest and the highest, in whole metres over the ball. The
+ * one is rounded down, and the other up. To an eye that leans back, high ground lies further up in the picture than low
+ * ground does. So nobody can say what lies in a picture without them.
+ */
+export type Heights = readonly [lowest: number, highest: number];
+
 /** What has to be known of all that stands on one plate to find the pages that hold it. */
 export interface LivesOutside {
   /** The plate that carries it, or `none`. */
   readonly plate: Carrier;
   /** The radius of the body in metres that `levelOfStay` counted with. */
   readonly radius: number;
+  /** The heights of the ground under all of it. */
+  readonly heights: Heights;
   /** The level of the tiles that the largest of it is kept under, by `levelOfStay`, and that for the smallest. */
   readonly coarsest: number;
   readonly finest: number;
@@ -58,6 +67,8 @@ export interface LivesOutside {
  */
 export interface LivesEntry {
   readonly pages: readonly StaysPage[];
+  /** The heights of the ground under all that stands in the tile or reaches into it, however small it is. */
+  readonly heights: Heights;
   /** For each quarter of the tile whether it has a page of its own: the lower two from the left, then the upper two. */
   readonly below: readonly [boolean, boolean, boolean, boolean];
 }
@@ -73,6 +84,8 @@ export const REACH = 2;
 export interface StaysPage extends PageLink {
   /** A tile that all of its stays stand in. */
   readonly tile: Tile;
+  /** The heights of the ground under its stays. */
+  readonly heights: Heights;
   /** The dates that it serves. */
   readonly dates: Stretch;
   /** The size of the largest of its stays, in metres. In a picture where that is too small to be seen, nobody needs it. */
@@ -83,10 +96,20 @@ export interface StaysPage extends PageLink {
   readonly models: readonly PageLink[];
 }
 
+const metre = number('a whole number of metres', Number.isInteger);
+
+const heights: Reader<Heights> = andThen(list(metre), ([lowest, highest, ...more], given) => {
+  if (lowest === undefined || highest === undefined || more.length > 0 || lowest > highest) {
+    return refuse(given, 'Give [lowest, highest] in metres over the ball.');
+  }
+  return [lowest, highest];
+});
+
 const staysPage = record<StaysPage>({
   page: pageName,
   bytes: count,
   tile,
+  heights,
   dates: stretch,
   largest: metres,
   longest: optional(exactSpan),
@@ -99,6 +122,7 @@ const yesOrNo: Reader<boolean> = (given) => {
 
 export const livesEntry: Reader<LivesEntry> = record<LivesEntry>({
   pages: list(staysPage),
+  heights,
   below: andThen(list(yesOrNo), (quarters, given) => {
     const [first, second, third, fourth, ...more] = quarters;
     if (fourth === undefined || more.length > 0) {

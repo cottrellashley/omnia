@@ -48,6 +48,18 @@ export function tilesDownTo(
   return lookedFor(sight, 0, level, goesInto);
 }
 
+/** Whether a picture shows any part of one tile. */
+export function isTileSeen(sight: Sight, { face, level, x, y }: Tile): boolean {
+  const edges = edgesOf(sight);
+  const [left, right, bottom, top] = [x, x + 1, y, y + 1].map((line) => lineAt(line / 2 ** level)) as [
+    number,
+    number,
+    number,
+    number,
+  ];
+  return isSeen(sideOfCube(sight.axes, face, edges), edges, { left, right, bottom, top }, level);
+}
+
 function lookedFor(
   sight: Sight,
   coarsest: number,

@@ -1,0 +1,107 @@
+import { type StaysPage, secondsBetween } from '../../contract/lives.ts';
+import { addSpan, compareDates, type ExactDate, isDuring, spanOf } from '../../contract/time/dates.ts';
+import type { View, Window } from '../../contract/view.ts';
+import type { Known } from '../plan/known.ts';
+import type { Need } from '../plan/plan.ts';
+import type { BallSeen } from './globe.ts';
+import { STEP } from './order.ts';
+import { secondsIn } from './pace.ts';
+import { type Asked, pagesOn, standingOn, staysAsked } from './standing.ts';
+
+/*
+ * What to ask for next of all that stands on the ground, first things first.
+ *
+ * The pictures that come next are asked about before all else, whichever way the view goes. Then come the pages for a
+ * drag, for the way out and for the way in. The last are those that lie beside the date. The pages of long lives serve
+ * for long. So once those before and after them are here too, whoever moves the date asks for those of short lives alone.
+ */
+
+/** A picture that lies ahead, and the balls in it. */
+export interface PictureAhead {
+  readonly view: View;
+  readonly balls: readonly BallSeen[];
+}
+
+/** The pictures that lie ahead: after so many ms, and with a view that is so many times as wide. */
+export interface PicturesAhead {
+  after(ms: number): PictureAhead;
+  wider(times: number): PictureAhead;
+}
+
+/** While time runs, pages are asked for so many ms ahead as well. A new page of the directory leads on to others. */
+const FURTHER_ON = [1_000, 2_000];
+
+/** The pages to ask for next. As with the tiles of a map, the order may stop at a `pause` until the next picture. */
+export function* nextStays(
+  known: Known,
+  window: Window,
+  { after, wider }: PicturesAhead,
+  isComing: (page: Need) => boolean,
+): Generator<Need | 'pause', void> {
+  const met = new Set<PictureAhead>();
+  const now = after(0);
+  yield* missingFor(now);
+  yield* missingFor(after(STEP));
+  yield 'pause';
+  yield* missingFor(after(2 * STEP));
+  yield* missingFor(wider(2));
+  yield* missingOf(directoryOf(askedIn(wider(1 / 2))));
+  yield 'pause';
+  if (secondsIn(now.view.pace) !== 0) for (const ms of FURTHER_ON) yield* missingFor(after(ms));
+  else for (const standing of askedIn(now)) yield* missingOf(besideInTime(known, window, now.view, standing));
+
+  function askedIn({ view, balls }: PictureAhead): readonly Asked[] {
+    return staysAsked(known, view, window, balls);
+  }
+
+  /** What is not coming yet for a picture. In a view that stands still, more than one picture is the same. */
+  function* missingFor(picture: PictureAhead): Generator<Need, void> {
+    if (met.has(picture)) return;
+    met.add(picture);
+    const asked = askedIn(picture);
+    yield* missingOf([...directoryOf(asked), ...asked.flatMap(({ pages }) => pages.map(needOf))]);
+  }
+
+  function* missingOf(needs: readonly Need[]): Generator<Need, void> {
+    for (const need of needs) if (!isComing(need)) yield need;
+  }
+}
+
+/** Every page of the directory that a picture asks for, whether it is held or not. */
+function directoryOf(asked: readonly Pick<Asked, 'read' | 'missing'>[]): readonly Need[] {
+  return asked.flatMap(({ read, missing }) => [...read, ...missing].map((directory) => ({ directory })));
+}
+
+function needOf({ page, bytes }: StaysPage): Need {
+  return { stays: page, bytes };
+}
+
+/**
+ * The pages that come after those of a date, and those that came before them, from the nearest on. Each of them lies no
+ * further from the date than it serves. With them come the pages of the directory for the pieces of the dates before this
+ * one and after it.
+ */
+function besideInTime(known: Known, window: Window, view: View, standing: Asked): readonly Need[] {
+  const { date } = view;
+  const { ball, lives, piece } = standing;
+  const isNear = (page: StaysPage) => !isDuring(date, page.dates) && gapTo(page, date) <= lengthOf(page);
+  const pages = pagesOn(standing, isNear).toSorted((a, b) => gapTo(a, date) - gapTo(b, date));
+  const [here, next] = [lives.pieces[piece], lives.pieces[piece + 1]];
+  const dates = [...(here && piece > 0 ? [addSpan(here, ONE_BACK)] : []), ...(next ? [next] : [])];
+  const beside = dates.flatMap((date) => {
+    const all = standingOn(known, { ...view, date }, window, [ball]);
+    return all.filter((one) => one.lives === lives);
+  });
+  return [...pages.map(needOf), ...directoryOf(beside)];
+}
+
+const ONE_BACK = spanOf(-1n);
+
+/** How many seconds lie between a date and the dates that a page serves. */
+function gapTo({ dates: { from, to } }: StaysPage, date: ExactDate): number {
+  return compareDates(date, from) < 0 ? secondsBetween(date, from) : secondsBetween(to, date);
+}
+
+function lengthOf({ dates: { from, to } }: StaysPage): number {
+  return secondsBetween(from, to);
+}

@@ -99,6 +99,7 @@ The town through its history has the smallest margin, so it is the first test of
 | Requests in a row to reach any page | Two from the root and the page of the chosen thing, which are asked for together. One for the first page of a thing just chosen. Three for the first tiles of a link, with nothing held but the root | The cook proves it from the directory |
 | Pages of the directory that a picture of 1280 x 720 needs | 20 or fewer | Counted over random pictures, with the eye straight above and at the fixed tilt ([D-0060](decisions/0060-small-pages-of-the-directory.md)) |
 | Pages of the directory that it needs besides, for what stands on the ground | 12 or fewer | Counted in the same way ([D-0130](decisions/0130-what-stands-on-the-ground.md)) |
+| Pages with what stands on the ground, for one picture | 192 or fewer. Where a place needs more, the smallest things are left out | The brain lets no more in ([D-0131](decisions/0131-who-is-drawn-and-when.md)) |
 
 These follow by arithmetic, and the cook enforces them as limits on content.
 
@@ -146,6 +147,7 @@ Milestone 0 runs eleven trials on plain shapes, before the engine is built round
 | A change of brightness over more than a quarter of the picture | Fades from 2 cycles a second, and is gone by 3 |
 | A mark for a passed happening | Shown while the date is within half a second of watching of it |
 | A change of the pace | A new pace comes in over 1 s, and a pause over 0.5 s |
+| Something that stands on the ground, while time runs | Drawn by itself where it lasts at least 0.5 s of watching |
 
 ## Pictures
 
@@ -177,6 +179,7 @@ In another picture it is the same share of the short side. So in a small picture
 | What was picked | The first step in goes to it where it lies no more than 16 times as far from the eye as the middle of the picture |
 | A flight | It takes 2.6 s, and 1 s more for each 32 doublings of the way, up to 4.5 s |
 | Where a flight arrives | 5.2 radii from the middle of a ball, 30 degrees beside the line to its brightest lamp |
+| Something that stands on the ground | It begins to come out at 2.7 pixels, and is out in full at twice that |
 | Names drawn by the page in milestone 1 | At most 40 |
 
 ## Still to be given a limit

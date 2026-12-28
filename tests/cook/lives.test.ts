@@ -3,11 +3,8 @@ import {
   FACES_A_PAGE,
   type LivesEntry,
   levelOfStay,
-  OWN_BYTES,
   SHAPES_A_PAGE,
-  STAY_BYTES,
   STAYS_A_PAGE,
-  STEPS_ACROSS,
   type Stays,
 } from '../../contract/lives.ts';
 import type { StaysHeader } from '../../contract/pages.ts';
@@ -15,72 +12,17 @@ import { type Direction, FACES, pixelAt, type Tile } from '../../contract/tiles.
 import { addSpan, compareDates, type ExactDate, spanBetween, spanOf } from '../../contract/time/dates.ts';
 import type { DateWithDoubt } from '../../contract/time/given.ts';
 import { notchAt } from '../../contract/time/notches.ts';
-import { type Directory, directoryOn } from '../../cook/directory/reader.ts';
-import { type Lives, livesOn } from '../../cook/lives/lives.ts';
+import { livesOn } from '../../cook/lives/lives.ts';
 import type { Standing, Stands } from '../../cook/lives/standing.ts';
-import { directoryPage } from '../../cook/page.ts';
 import { faultsIn } from '../../cook/prove.ts';
-import { type Shelf, shelfInMemory } from '../../cook/shelf.ts';
 import { randomWholes } from '../random.ts';
-import { type Cooked, cooked, copyOf, entriesAt, readOnce, smallWorld } from './cooked.ts';
+import { type Cooked, cooked, copyOf, entriesAt, smallWorld } from './cooked.ts';
 import { opened, staysNamed } from './loader.ts';
 import { namesOn } from './names.ts';
+import { type CookedLives, cookedLives, type Told, toldBy } from './stays.ts';
 import { type InTown, RADIUS, TOWN_RELEASE, townCarried, townsfolk } from './town.ts';
 
 const whole = randomWholes(1_818n);
-
-/** What has been cooked of some that stand, on a shelf, with the number of each in the bytes that are left to it. */
-interface CookedLives extends Lives {
-  readonly shelf: Shelf;
-  readonly read: Directory;
-}
-
-async function cookedLives(standing: readonly Standing[]): Promise<CookedLives> {
-  const lives = await livesOn(townCarried(standing), TOWN_RELEASE);
-  if (!lives) throw new Error('Nothing stands here.');
-  const shelf = shelfInMemory(lives.pages);
-  for (const page of lives.directory) shelf.put(await directoryPage(page));
-  return { ...lives, shelf, read: readOnce(directoryOn(shelf, TOWN_RELEASE.name)) };
-}
-
-/** One stay as a page tells of it. */
-interface Told {
-  readonly number: number;
-  readonly start: number;
-  readonly end: number;
-  /** Its place on the whole face, as shares from the left and from the bottom. */
-  readonly face: number;
-  readonly across: number;
-  readonly up: number;
-  readonly turn: number;
-  readonly height: number;
-  readonly size: number;
-  readonly chance: number;
-  readonly lasts: number;
-}
-
-function toldBy({ tile, base, entries }: StaysHeader, { table }: Stays): Told[] {
-  const view = new DataView(table.buffer);
-  return Array.from({ length: entries }, (_, row): Told => {
-    const byte = row * STAY_BYTES;
-    const onFace = (tileAt: number, at: number) => {
-      return (tileAt + (view.getUint32(byte + at, true) & 0xffffff) / STEPS_ACROSS) / 2 ** tile.level;
-    };
-    return {
-      number: view.getUint32(byte + STAY_BYTES - OWN_BYTES, true),
-      start: view.getUint16(byte, true),
-      end: view.getUint16(byte + 2, true),
-      face: tile.face,
-      across: onFace(tile.x, 4),
-      up: onFace(tile.y, 8),
-      turn: view.getUint16(byte + 20, true),
-      height: base + (view.getUint32(byte + 24, true) & 0xffffff) / 512,
-      size: view.getUint8(byte + 22),
-      chance: view.getUint8(byte + 23),
-      lasts: view.getFloat32(byte + 16, true),
-    };
-  });
-}
 
 /** The place under a direction as shares of its face, worked out with the angles that the machine itself has. */
 function shareOf(way: Direction): Pick<Told, 'face' | 'across' | 'up'> {

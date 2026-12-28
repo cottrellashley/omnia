@@ -1,4 +1,4 @@
-import type { LivesEntry, LivesOutside, StaysPage } from '../../contract/lives.ts';
+import type { Heights, LivesEntry, LivesOutside, StaysPage } from '../../contract/lives.ts';
 import type { PageLink } from '../../contract/pages.ts';
 import type { Tile } from '../../contract/tiles.ts';
 import { addSpan, type ExactDate, spanOf } from '../../contract/time/dates.ts';
@@ -32,7 +32,9 @@ export function directoryOfLives(
   const [coarsest, finest] = [Math.min(...levels), Math.max(...levels)];
   const tree = new Tree();
   const placed = onPages.map((page) => {
-    const reaches = page.stays.flatMap((stay) => reachesOf(stay, radius));
+    const reaches = page.stays.flatMap((stay) => {
+      return reachesOf(stay, radius).map((reach): Reaching => ({ ...reach, height: stay.height }));
+    });
     const own = new Set(
       reaches.flatMap((one) => tilesReached(one, page.kept).map((tile) => tree.numberOf(tile))),
     );
@@ -41,7 +43,7 @@ export function directoryOfLives(
   // Every tile that may have a page has a number now, so each page can say which of them it is named in.
   const named = placed
     .map(({ page, reaches, own }) => {
-      return { ...namedBy(page, release.start), own, all: tree.reachedBy(reaches, page.kept) };
+      return { ...namedBy(page, release.start), own, reached: tree.reachedBy(reaches, coarsest) };
     })
     .sort(byPlace);
   const lasts = stretchRound(named);
@@ -50,6 +52,7 @@ export function directoryOfLives(
     outside: {
       plate,
       radius,
+      heights: named.map(({ entry }) => entry.heights).reduce(bothHeights),
       coarsest,
       finest,
       pieces: pieces.map(({ from }, piece) => {
@@ -75,12 +78,35 @@ interface Named {
   readonly to: bigint;
   /** The tiles of the level that it is kept at that its stays stand in or reach into, by their numbers in the tree. */
   readonly own: readonly number[];
-  /** All such tiles from that level down. */
-  readonly all: readonly number[];
+  /** All such tiles of any level, with the heights of the ground under those stays. */
+  readonly reached: ReadonlyMap<number, Heights>;
+}
+
+/** Whether a page is named for a tile. The tiles over the level that it is kept at leave it out. */
+function isNamedFor({ kept }: Named, { level }: Tile): boolean {
+  return level >= kept;
+}
+
+/** Where something reaches to, and how high the ground lies under it. */
+interface Reaching extends ReachOnFace {
+  readonly height: number;
+}
+
+function heightsOf(all: readonly { readonly height: number }[]): Heights {
+  let [lowest, highest] = [Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY];
+  for (const { height } of all) {
+    lowest = Math.min(lowest, height);
+    highest = Math.max(highest, height);
+  }
+  return [Math.floor(lowest), Math.ceil(highest)];
+}
+
+function bothHeights(one: Heights, other: Heights): Heights {
+  return [Math.min(one[0], other[0]), Math.max(one[1], other[1])];
 }
 
 /** What the directory says of a page wherever it names it. */
-function namedBy(page: StaysOnPage, start: ExactDate): Omit<Named, 'own' | 'all'> {
+function namedBy(page: StaysOnPage, start: ExactDate): Omit<Named, 'own' | 'reached'> {
   const { cell, kept, stays, tile } = page;
   let [from, to, longest, largest] = [endOf(cell), cell.from, 0n, 0];
   for (const stay of stays) {
@@ -96,6 +122,7 @@ function namedBy(page: StaysOnPage, start: ExactDate): Omit<Named, 'own' | 'all'
     entry: {
       ...linkOf(page),
       tile,
+      heights: heightsOf(stays),
       dates: { from: addSpan(start, spanOf(from)), to: addSpan(start, spanOf(to)) },
       largest,
       ...(stays.every(({ life }) => life.end) && { longest: spanOf(longest) }),
@@ -141,14 +168,14 @@ class Tree {
     return this.#at(number).over;
   }
 
-  /** The tiles from a level down that something stands in, or reaches into. */
-  reachedBy(reaches: readonly ReachOnFace[], level: number): number[] {
-    const reached: number[] = [];
-    const goInto = (number: number, there: readonly ReachOnFace[]): void => {
+  /** The tiles from a level down that something stands in or reaches into, with the heights of the ground under it. */
+  reachedBy(reaches: readonly Reaching[], level: number): Map<number, Heights> {
+    const reached = new Map<number, Heights>();
+    const goInto = (number: number, there: readonly Reaching[]): void => {
       const { tile, quarters } = this.#at(number);
       const inside = there.filter((one) => reachesInto(one, tile));
       if (inside.length === 0) return;
-      if (tile.level >= level) reached.push(number);
+      if (tile.level >= level) reached.set(number, heightsOf(inside));
       for (const quarter of quarters) goInto(quarter, inside);
     };
     for (const [number, { over }] of this.#tiles.entries()) if (over < 0) goInto(number, reaches);
@@ -189,7 +216,11 @@ interface Pieces {
 
 function fullestOf(there: readonly Named[], tree: Tree): number {
   const named = new Uint32Array(tree.size);
-  for (const { all } of there) for (const number of all) named[number] = (named[number] as number) + 1;
+  for (const page of there) {
+    for (const number of page.reached.keys()) {
+      if (isNamedFor(page, tree.tile(number))) named[number] = (named[number] as number) + 1;
+    }
+  }
   return named.reduce((most, count) => Math.max(most, count), 0);
 }
 
@@ -213,7 +244,13 @@ function entriesOf(there: readonly Named[], tree: Tree, coarsest: number): [Tile
       }
     }
   }
-  for (const { entry, all } of there) for (const number of all) pages.get(number)?.push(entry);
+  const heights = new Map<number, Heights>();
+  for (const page of there) {
+    for (const [number, own] of page.reached) {
+      heights.set(number, bothHeights(heights.get(number) ?? own, own));
+      if (isNamedFor(page, tree.tile(number))) pages.get(number)?.push(page.entry);
+    }
+  }
   const below = new Map<number, [boolean, boolean, boolean, boolean]>();
   for (const number of pages.keys()) {
     const { x, y } = tree.tile(number);
@@ -222,7 +259,12 @@ function entriesOf(there: readonly Named[], tree: Tree, coarsest: number): [Tile
     below.set(tree.over(number), quarters);
   }
   return [...pages].map(([number, pages]) => {
-    return [tree.tile(number), { pages, below: below.get(number) ?? [false, false, false, false] }];
+    const entry = {
+      pages,
+      heights: heights.get(number) as Heights,
+      below: below.get(number) ?? ([false, false, false, false] as const),
+    };
+    return [tree.tile(number), entry];
   });
 }
 

@@ -45,6 +45,12 @@ export async function knownFrom(
     outsideFrom: (of) => ({ directory: { release: root.release.name, holds: 'thing', of } }),
     children: (inside) => children.get(inside),
     tiles: (of, map, over) => tiles.get(JSON.stringify([of, map, over])),
+    lives: () => {
+      throw new Error(
+        'Something stands on the ground of this world. Only `town.ts` answers for that so far.',
+      );
+    },
+    stays: () => undefined,
     isHeld: (page) => shelf.has(page) && !isMissing(page),
   };
 }

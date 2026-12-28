@@ -113,6 +113,6 @@ function sumOf(readings: readonly (Reading | undefined)[]): number {
 }
 
 /** A length of time in seconds. It is rounded, which is enough to choose a level by. */
-function secondsIn({ days, nanoseconds }: Span): number {
+export function secondsIn({ days, nanoseconds }: Span): number {
   return days * SECONDS_A_DAY + nanoseconds / 1e9;
 }
