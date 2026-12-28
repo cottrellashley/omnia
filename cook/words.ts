@@ -25,6 +25,11 @@ export function lengthInWords(metres: number): string {
   return `${short >= 1 ? withCommas(short) : short} m`;
 }
 
+/** What a page takes, where its limit is told in KiB as well. */
+export function inKiB(bytes: number): string {
+  return `${(bytes / 1024).toFixed(1)} KiB`;
+}
+
 export function bytesInWords(bytes: number): string {
   if (bytes < 1000) return `${bytes} bytes`;
   return bytes < 1e6 ? `${(bytes / 1000).toFixed(1)} KB` : `${(bytes / 1e6).toFixed(1)} MB`;
