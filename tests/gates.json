@@ -153,8 +153,8 @@
   },
   "19": {
     "promise": "A lost device comes back",
-    "theTest": "Lose the device in mid-journey",
-    "runsOn": "Software chip, then laptops",
+    "theTest": "Lose the device in mid-journey, once alone and once with the process of the browser that drives it. A page cannot bring the second about, so only a test on the software chip does",
+    "runsOn": "Software chip, then laptops for the first",
     "passesWhen": "The same view returns within 3 s of getting a device again",
     "firstMustPass": "Part 1a",
     "withinSeconds": 3
