@@ -24,6 +24,7 @@ In `engine/plan` and `engine/brain`.
 - The level and the tiles for a view, and for each plate that carries something in a layer, whether that moves, grows or jumps (D-0049). The tile is found by arithmetic.
 - The level in time for a pace, and which keys a picture reads. The date is found by a short search in a sorted list of the directory.
 - How far a crossing has gone, as a function of the width alone.
+- **The pictures that lie ahead**, by D-0066: what the view shows so many ms from now if it goes on as it goes now, and what it would show if it were so many times as wide. The order in which their tiles are asked for is built, in `engine/brain/order.ts`.
 - **What is let into the fixed room**: a table of slots for each role, with two rules. The oldest goes out first, and the only parent is never dropped.
 - Settled or live, and why.
 
@@ -52,4 +53,4 @@ In `engine/plan` and `engine/brain`.
 
 ## Read first
 
-[design.md](../design.md): "The view", "Crossings", "The parts of the engine". Decision notes [D-0002](../decisions/0002-the-view.md), [D-0012](../decisions/0012-simplifications.md), [D-0017](../decisions/0017-places-up-and-tiles.md), [D-0040](../decisions/0040-what-is-in-front-and-what-stands-in.md), [D-0041](../decisions/0041-the-middle-of-the-picture.md), [D-0044](../decisions/0044-where-two-rules-of-a-view-meet.md), [D-0047](../decisions/0047-a-drag-and-the-place-under-the-eye.md), [D-0048](../decisions/0048-how-a-ball-changes-with-time.md) and [D-0049](../decisions/0049-what-lies-on-a-plate-goes-with-it.md).
+[design.md](../design.md): "The view", "Crossings", "The parts of the engine". Decision notes [D-0002](../decisions/0002-the-view.md), [D-0012](../decisions/0012-simplifications.md), [D-0017](../decisions/0017-places-up-and-tiles.md), [D-0040](../decisions/0040-what-is-in-front-and-what-stands-in.md), [D-0041](../decisions/0041-the-middle-of-the-picture.md), [D-0044](../decisions/0044-where-two-rules-of-a-view-meet.md), [D-0047](../decisions/0047-a-drag-and-the-place-under-the-eye.md), [D-0048](../decisions/0048-how-a-ball-changes-with-time.md), [D-0049](../decisions/0049-what-lies-on-a-plate-goes-with-it.md) and [D-0066](../decisions/0066-the-order-of-loading.md).

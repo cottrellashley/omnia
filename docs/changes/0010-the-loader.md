@@ -15,6 +15,7 @@ In `engine/load`.
 
 - Fetch a page by its name, check it against its hash, or a page of the directory against its address and the hash it gives, unpack it in a worker of its own, and hand it to the chip in whole groups.
 - The root of a release, fetched first and always held. A directory page, then content: never more than two requests one after another.
+- **The order**, by D-0066. `nextTiles` in `engine/brain/order.ts` gives the tiles to ask for, first things first. The loader takes from it while the line has room, and the note says how much that is, when the order is made anew, and which pages of the directory come with a tile.
 - **The fixed room**: pools of a fixed size on the chip and in the page, filled by the brain's table of slots, and counted from the engine's own pools.
 - **Whole swaps.** A group of pages replaces another all at once, between two pictures. A picture is never drawn from half of each.
 - One interface to where pages come from, so that files and later packs sit behind it unseen.
@@ -27,6 +28,7 @@ No plan can be drawn before change 0012. So these tests look at the plans, and a
 
 - With each fault switched on, in both tiny worlds: every plan can be drawn from what is held, with nothing from another age and nothing from another release. A change of the view never waits, and the room is never passed.
 - The line is cut for 2 s during a zoom and a change of date together. The plans go on, stretch what is held, and say that they are still coarse.
+- The loader rides over the imitated line of `tests/home-line.ts`, in place of the small loader in `tests/brain/ride.ts`, and is held to the marks of `tests/brain/order.test.ts`.
 - A page that arrives after the view has moved on is dropped, and no plan names it.
 - A wrong hash is refused, and the plan stays as it was.
 - After a lost device, the room holds the same pages again, and the view has the same plan.
@@ -40,8 +42,8 @@ No plan can be drawn before change 0012. So these tests look at the plans, and a
 ## Do not
 
 - Do not read by byte range, and do not build packs.
-- Do not guess what a person will do next, beyond the neighbours of what is in view.
+- Do not guess what a person will do next. The view goes on as it goes now, and beyond that only what lies round it is asked for.
 
 ## Read first
 
-[design.md](../design.md): "The parts of the engine", promises 7, 8 and 9. Decision notes [D-0006](../decisions/0006-the-directory.md) and [D-0022](../decisions/0022-notches-and-addresses.md). [limits.md](../limits.md): "Memory" and "The line".
+[design.md](../design.md): "The parts of the engine", promises 7, 8 and 9. Decision notes [D-0006](../decisions/0006-the-directory.md), [D-0022](../decisions/0022-notches-and-addresses.md) and [D-0066](../decisions/0066-the-order-of-loading.md). [limits.md](../limits.md): "Memory" and "The line".
