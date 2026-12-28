@@ -158,12 +158,13 @@ describe('the town', { timeout: 60_000 }, () => {
   });
 
   test('says the same of whoever lies in two pages, in both of them', () => {
-    const known = new Map<number, Omit<Told, 'start' | 'end'>>();
-    for (const { told } of pages.values()) {
-      for (const { start: _, end: __, ...one } of told) {
-        const before = known.get(one.number);
-        if (before) expect(one).toEqual(before);
-        known.set(one.number, one);
+    const known = new Map<number, unknown>();
+    for (const { header, told } of pages.values()) {
+      // Each page counts along its own dates, and has a list of models of its own.
+      for (const { start: _, end: __, began: ___, model, ...one } of told) {
+        const same = { ...one, model: header.models[model] };
+        if (known.has(one.number)) expect(same).toEqual(known.get(one.number));
+        known.set(one.number, same);
       }
     }
     expect(known.size).toBe(town.length);
