@@ -87,8 +87,11 @@ fn fill(drawn: Drawn) -> Filled {
   // A pixel shows the land or the ball, and never half of each. The line of ink that goes there hides the steps.
   if cover.much < 0.5 { discard; }
   let faces = normalize(drawn.faces);
-  return packed(Surface(drawn.ball | ON_GROUND, vec2f(1, 0), faces, cover.colour, cover.gloss, vec3f(0), 1));
+  let gives = STREET_LAMP * sqrt(cover.colour) * cover.lamps;
+  return packed(Surface(drawn.ball | ON_GROUND | LAND, vec2f(1, 0), faces, cover.colour, cover.gloss, gives, 1));
 }
+// The light of the lamps in a street.
+const STREET_LAMP = vec3f(0.95, 0.6, 0.28);
 
 // What is left of a way once it is laid on ground that goes out this way.
 fn along_ground(way: vec3f, out: vec3f) -> vec3f {

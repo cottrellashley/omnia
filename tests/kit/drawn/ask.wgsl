@@ -8,12 +8,15 @@ struct Question {
 
 @group(0) @binding(0) var<storage, read> questions: array<Question>;
 @group(0) @binding(1) var<storage, read_write> answers: array<vec4f>;
+// The theme that is asked about. Only what lays washes reads it.
+@group(0) @binding(2) var<uniform> theme: Theme;
 
-// A colour of the ground: red, green and blue.
+// A colour: red, green and blue. Then 1 for a thing that stands on the ground, and 0 for the ground itself.
 @compute @workgroup_size(64)
 fn wash(@builtin(global_invocation_id) at: vec3u) {
   if at.x >= arrayLength(&questions) { return; }
-  answers[at.x] = vec4f(wash_of(questions[at.x].first.rgb), 1);
+  let asked = questions[at.x].first;
+  answers[at.x] = vec4f(wash_of(asked.rgb, asked.a > 0, theme), 1);
 }
 
 // A colour, then how squarely the light falls, how open the sky is, how far the side faces up, how high the lamp stands,
@@ -24,8 +27,16 @@ fn light(@builtin(global_invocation_id) at: vec3u) {
   let asked = questions[at.x];
   let falls = asked.first.a;
   let given = asked.second;
-  let lit = in_light(wash_of(asked.first.rgb), falls, 1 - given.w, given.x, given.y, given.z, vec3f(1));
+  let wash = wash_of(asked.first.rgb, true, theme);
+  let lit = in_light(wash, falls, 1 - given.w, given.x, given.y, given.z, vec3f(1), theme);
   answers[at.x] = vec4f(lit, 1);
+}
+
+// Light as a camera has it.
+@compute @workgroup_size(64)
+fn space(@builtin(global_invocation_id) at: vec3u) {
+  if at.x >= arrayLength(&questions) { return; }
+  answers[at.x] = vec4f(space_of(questions[at.x].first.rgb, theme), 1);
 }
 
 // How much further what lies behind is, and how wide a pixel is there, in metres.
@@ -57,7 +68,7 @@ fn things(@builtin(global_invocation_id) at: vec3u) {
 fn water(@builtin(global_invocation_id) at: vec3u) {
   if at.x >= arrayLength(&questions) { return; }
   let asked = questions[at.x].first;
-  answers[at.x] = vec4f(water_of(asked.x, asked.y, asked.z, asked.w), 1);
+  answers[at.x] = vec4f(water_of(asked.x, asked.y, asked.z, asked.w, theme), 1);
 }
 
 // What a satellite saw, and how much of it is leaves.

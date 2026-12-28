@@ -1,5 +1,6 @@
 import type { Id } from '../../contract/names.ts';
 import type { PageAddress } from '../../contract/pages.ts';
+import type { Theme } from '../../contract/theme.ts';
 import { compareDates, type ExactDate } from '../../contract/time/dates.ts';
 import type { View, Window } from '../../contract/view.ts';
 import type { StateOfChosen } from '../act/notices.ts';
@@ -84,7 +85,7 @@ export function wire({
   });
   const speed = new Speed();
   let plan: Plan | undefined;
-  let shown: { readonly view: View; readonly window: Window } | undefined;
+  let shown: { readonly view: View; readonly window: Window; readonly theme: Theme } | undefined;
   /** What draws in this turn, and the last plan that it has drawn. */
   let on: Screen | undefined;
   let drawn: Plan | undefined;
@@ -213,14 +214,15 @@ export function wire({
     get isHalved() {
       return on?.isHalved ?? false;
     },
-    show(view, window) {
+    show(view, window, theme) {
       plan = planOf(known(), view, window);
       held.start(plan.restsOn);
       if (shown && !isSameWindow(shown.window, window)) loader.wantsElse();
-      const isAsBefore = view === shown?.view && drawn !== undefined && isSamePicture(plan, drawn);
-      shown = { view, window };
+      const isAsBefore =
+        view === shown?.view && theme === shown.theme && drawn !== undefined && isSamePicture(plan, drawn);
+      shown = { view, window, theme };
       if (on && !isAsBefore) {
-        on.draw(plan, held);
+        on.draw(plan, held, theme);
         drawn = plan;
       }
       onStays?.({

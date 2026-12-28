@@ -44,49 +44,61 @@ afterEach(() => {
 
 describe('an address', () => {
   test('without a link asks for nothing', () => {
-    expect(askedFor()).toBeUndefined();
-    location.href = `${PAGE}#`;
-    expect(askedFor()).toBeUndefined();
+    for (const nothing of [PAGE, `${PAGE}#`]) {
+      location.href = nothing;
+      expect(askedFor()).toEqual({ view: undefined, theme: undefined });
+    }
   });
 
   test('with the link of a view asks for that view', () => {
     for (const world of ['one', 'two'] as const) {
       const { firstView } = tinyWorld(world).release;
-      location.href = addressOf(firstView);
-      expect(location.href).toBe(`${PAGE}#${linkOf(firstView)}`);
-      expect(askedFor()).toEqual({ value: firstView });
+      location.href = addressOf(firstView, 'ink');
+      expect(location.href).toBe(`${PAGE}#${linkOf(firstView)}&style=ink`);
+      expect(askedFor()).toEqual({ view: { value: firstView }, theme: 'ink' });
+    }
+  });
+
+  test('may name a theme without a view, and a view without a theme that there is', () => {
+    location.href = `${PAGE}#style=diorama`;
+    expect(askedFor()).toEqual({ view: undefined, theme: 'diorama' });
+    for (const other of ['', '&style=', '&style=Ink', '&style=watercolour']) {
+      location.href = `${PAGE}#${linkOf(VIEW)}${other}`;
+      expect(askedFor()).toEqual({ view: { value: VIEW }, theme: undefined });
     }
   });
 
   test('with a link that is wrong says what is wrong', () => {
     location.href = `${PAGE}#${linkOf(VIEW).replace(/width=[^&]*/, 'width=wide')}`;
-    expect(askedFor()?.faults).toEqual([
+    expect(askedFor().view?.faults).toEqual([
       { path: ['width'], said: '"width" is "wide". Give metres, more than 0.' },
     ]);
   });
 });
 
 describe('a kept address', () => {
-  test('is written once for each view', () => {
+  test('is written once for each view and each theme of it', () => {
     const kept = keepAddress(() => {});
-    kept.write(VIEW);
-    kept.write(VIEW);
-    kept.write(wider(2));
-    expect(written).toEqual([addressOf(VIEW), addressOf(wider(2))]);
+    kept.write(VIEW, 'ink');
+    kept.write(VIEW, 'ink');
+    kept.write(wider(2), 'ink');
+    kept.write(wider(2), 'survey');
+    const addresses = [addressOf(VIEW, 'ink'), addressOf(wider(2), 'ink'), addressOf(wider(2), 'survey')];
+    expect(written).toEqual(addresses);
   });
 
   test('opens the link that somebody puts there, and never the one that the page wrote', () => {
     const open = vi.fn();
     const kept = keepAddress(open);
-    kept.write(VIEW);
+    kept.write(VIEW, 'ink');
     changed();
     expect(open).not.toHaveBeenCalled();
-    location.href = addressOf(wider(2));
+    location.href = addressOf(wider(2), 'nocturne');
     changed();
-    expect(open).toHaveBeenCalledExactlyOnceWith({ value: wider(2) });
+    expect(open).toHaveBeenCalledExactlyOnceWith({ view: { value: wider(2) }, theme: 'nocturne' });
     location.href = PAGE;
     changed();
-    expect(open).toHaveBeenCalledOnce();
+    expect(open).toHaveBeenLastCalledWith({ view: undefined, theme: undefined });
   });
 });
 

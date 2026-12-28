@@ -13,6 +13,7 @@ import { buildLight } from '../shared/light.ts';
 import { LIGHT_FORMAT, makeSharedPicture, type Size, shownAs } from '../shared/picture.ts';
 import { buildShade, type Casts } from '../shared/shade.ts';
 import { SkyMap } from '../shared/sky.ts';
+import { holdTheme, seenIn, type Theme } from '../shared/theme.ts';
 import { buildGround } from '../stages/ground/buildings.ts';
 import { buildCover, type CoverHeld } from '../stages/ground/cover.ts';
 import { buildCrowds, type CrowdsHeld } from '../stages/ground/crowds.ts';
@@ -28,7 +29,7 @@ import { buildSystem } from '../stages/system/system.ts';
 export interface Drawing {
   readonly pools: Pools;
   /** Draws a plan on a texture, such as the one that a canvas is about to show. */
-  draw(plan: Plan, held: Held, screen: GPUTexture): void;
+  draw(plan: Plan, held: Held, screen: GPUTexture, theme?: Theme): void;
   /** Whether the last picture had all that its looks are made of. Until that has come it lacks something, such as clouds. */
   readonly isWhole: boolean;
   /** Whether the same plan would make another picture by now, because more of that is here. */
@@ -90,6 +91,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
   // Whatever throws shadows joins this list once it is built.
   const casts: Casts[] = [];
   const shade = buildShade(chip, casts, drawn);
+  const themes = holdTheme(chip);
   const [surface, cover, land, ground, crowds, light, space, ink, system, finish] = await Promise.all([
     bricks.then((made) => buildSurface(chip, sights.at(0), pools, { bricks: made, sky: sky.map }, looks)),
     bricks.then((made) => buildCover(chip, sights.at(0), pools, made, slots.stays)),
@@ -98,7 +100,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       buildGround(chip, sights.at(0), pools, slots.stays, shade.numbers, made, style.pens),
     ),
     buildCrowds(chip, sights.at(0), pools, slots.stays, shade.numbers),
-    buildLight(chip, sights.at(0), shade, () => drawn),
+    buildLight(chip, sights.at(0), shade, themes, () => drawn),
     buildSpace(chip, sights.at(0), LIGHT_FORMAT),
     buildInk(chip, sights.at(0)),
     buildSystem(chip, {
@@ -107,7 +109,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       light: LIGHT_FORMAT,
       shown: shownAs(format),
     }),
-    buildFinish(chip, shownAs(format)),
+    buildFinish(chip, shownAs(format), themes),
   ]);
   casts.push(ground, crowds);
   /** Tells everything that reads the inner pictures which ones those are. */
@@ -162,12 +164,13 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       return sky.hasMore;
     },
     whole: () => sky.whole(),
-    draw(plan, held, screen) {
+    draw(plan, held, screen, theme = 'ink') {
       const { across, down } = plan.window.quality;
       makeRoomFor({ width: across, height: down });
       drawn = [across, down];
-      const sight = sightOf(plan, drawn);
-      const onScreen = sightOf(plan, [screen.width, screen.height]);
+      const paints = themes.take(theme);
+      const sight = seenIn(theme, sightOf(plan, drawn));
+      const onScreen = seenIn(theme, sightOf(plan, [screen.width, screen.height]));
       ground.take(plan, held, drawn);
       crowds.take(plan, held);
       const highest = Math.max(ground.between?.[1] ?? 0, crowds.between?.[1] ?? 0);
@@ -180,9 +183,9 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       if (shade.take(plan, sight)) light.over(picture);
       light.take(plan);
       space.take(plan, sight);
-      ink.take(plan, sight, style);
+      ink.take(plan, sight, style, paints.ink);
       system.take(plan, onScreen);
-      finish.take(style, drawn, [screen.width, screen.height], sight.drawn);
+      finish.take(style, sight, onScreen.pixels);
       drawPicture(screen);
     },
   };

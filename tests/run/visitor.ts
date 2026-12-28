@@ -62,7 +62,7 @@ export class Visitor {
     this.#takeScreen();
     runEngine(this.#port, () => this.parts);
     const asked = first ? [this.#number({ open: first })] : [];
-    this.#say({ opening: { release: '', size: SIZE, first: asked, picture: 0 } });
+    this.#say({ opening: { release: '', size: SIZE, first: asked, picture: 0, theme: 'ink' } });
   }
 
   get view(): View {

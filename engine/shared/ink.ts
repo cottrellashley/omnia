@@ -1,3 +1,4 @@
+import type { Paints } from '../../kit/looks/themes.ts';
 import { DRAWN, EDGES, EYE, FILLED } from '../../kit/shaders/pieces.ts';
 import type { Chip } from '../gpu/chip.ts';
 import type { DrawPass } from '../gpu/passes.ts';
@@ -10,9 +11,6 @@ import inkCode from './ink.wgsl?raw';
 import { LIGHT_FORMAT, type SharedPicture } from './picture.ts';
 
 /* The pass that lays lines of ink over the light, on what stands on the ground. */
-
-/** The colour of the ink, as amounts of light. The same stands in `drawn.wgsl`. */
-export const INK = [0.03, 0.026, 0.05, 1];
 
 /** How wide the pen is, in pixels, where so many of its lines go into the short side of the picture. */
 export function penFor([across, down]: Sight['pixels'], pens: number): number {
@@ -34,7 +32,8 @@ const [WHOLE, FAINT] = [3000, 40_000];
 
 export interface InkPass {
   readonly pass: DrawPass;
-  take(plan: Plan, sight: Sight, style: Style): void;
+  /** `ink` is that of the theme: its colour, as amounts of light. How strong it is, the sight says. */
+  take(plan: Plan, sight: Sight, style: Style, ink: Paints['ink']): void;
   /** Reads this picture from now on, and draws on its light. */
   over(picture: SharedPicture): void;
 }
@@ -57,14 +56,15 @@ export async function buildInk(chip: Chip, sight: GPUBufferBinding): Promise<Ink
   let reads: GPUBindGroup;
   let drawn: Sight['pixels'] = [0, 0];
   let isNeeded = false;
+  let colour: GPUColor = [0, 0, 0, 1];
   return {
-    take({ stays }, { pixels, drawn: share }, { pens }) {
-      drawn = pixels;
+    take({ stays }, { pixels, inked }, { pens }, [red, green, blue]) {
+      [drawn, colour] = [pixels, [red, green, blue, 1]];
       const metre = stays[0]?.metre;
-      isNeeded = metre !== undefined && share > 0;
+      isNeeded = metre !== undefined && inked > 0;
       if (metre === undefined) return;
       const long = Math.max(...pixels) / Math.min(...pixels) / metre;
-      numbers.write(0, new Float32Array([penFor(pixels, pens), metre, share * strengthAt(long)]));
+      numbers.write(0, new Float32Array([penFor(pixels, pens), metre, inked * strengthAt(long)]));
     },
     over({ things, rest, depths, light }) {
       const entries = [sight, numbers.at(0), things, rest, depths].map((resource, binding) => ({
@@ -82,7 +82,7 @@ export async function buildInk(chip: Chip, sight: GPUBufferBinding): Promise<Ink
         pass.setViewport(0, 0, ...drawn, 0, 1);
         pass.setPipeline(pipeline);
         pass.setBindGroup(0, reads);
-        pass.setBlendConstant(INK);
+        pass.setBlendConstant(colour);
         pass.draw(3);
       },
     },

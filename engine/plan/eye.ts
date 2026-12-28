@@ -13,6 +13,8 @@ export interface Sight {
   readonly perspective: number;
   /** How far the picture has gone from what a camera sees to ink and colour: 0 from space, and 1 close to the ground. */
   readonly drawn: number;
+  /** How strong the lines are that a thing close by has on it, from 0 to 1. */
+  readonly inked: number;
 }
 
 /** The sight of a plan, drawn in so many pixels. */
@@ -20,7 +22,8 @@ export function sightOf(plan: Plan, pixels: Sight['pixels']): Sight {
   const { across, down } = plan.window;
   const short = 2 * Math.min(across, down);
   const { perspective = 0 } = plan.eye ?? {};
-  return { reach: [across / short, down / short], pixels, perspective, drawn: drawnAt(plan) };
+  const drawn = drawnAt(plan);
+  return { reach: [across / short, down / short], pixels, perspective, drawn, inked: drawn };
 }
 
 /** A globe goes over into ink and colour between these two widths, in radii of it. */
@@ -65,10 +68,11 @@ export function nearestOver({ centre, things }: Plan, { reach }: Sight, high: nu
 
 /** The numbers of a sight as the chip reads them. Something in the picture lies so far before its middle. */
 export function numbersOf(
-  { reach, pixels, perspective, drawn }: Sight,
+  { reach, pixels, perspective, drawn, inked }: Sight,
   nearest = 0,
 ): Float32Array<ArrayBuffer> {
-  return new Float32Array([...reach, ...pixels, ...depthsFor(perspective, nearest), perspective, drawn]);
+  const depths = depthsFor(perspective, nearest);
+  return new Float32Array([...reach, ...pixels, ...depths, perspective, drawn, inked, 0, 0, 0]);
 }
 
 /** How deep the picture holds its own middle, and how fast that grows toward the eye. */
@@ -87,7 +91,7 @@ export function depthOf(toward: number, { perspective }: Sight): number {
 }
 
 /** The size of those numbers in bytes. */
-export const SIGHT_BYTES = 32;
+export const SIGHT_BYTES = 48;
 
 /** A box in the picture: from its left and its bottom to its right and its top, in widths from the middle. */
 export type Box = readonly [left: number, bottom: number, right: number, top: number];

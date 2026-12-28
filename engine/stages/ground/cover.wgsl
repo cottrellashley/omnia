@@ -180,7 +180,7 @@ fn paint(laid: Laid) -> Cover {
     much *= covered;
   }
   if much <= 0.002 { discard; }
-  if IS_EDGE { return painted(Ground(EDGES[laid.look], 0, 1), much); }
+  if IS_EDGE { return painted(Ground(EDGES[laid.look], 0, 1), 0, much); }
 
   var spot = Spot(laid.on_ground, turn * laid.place, fine, 0, 0, laid.pixel, laid.chance);
   if is_way {
@@ -189,10 +189,10 @@ fn paint(laid: Laid) -> Cover {
     spot.wide = laid.stretch.y;
     spot.long = laid.stretch.w;
   }
-  return painted(ground_at(laid.look, spot), much);
+  return painted(ground_at(laid.look, spot), lamps_over(laid.look, spot), much);
 }
 
-fn painted(ground: Ground, much: f32) -> Cover {
+fn painted(ground: Ground, lamps: f32, much: f32) -> Cover {
   let covers = much * ground.much;
-  return Cover(vec4f(sqrt(ground.colour), 1) * covers, vec4f(ground.gloss, 0, 0, 1) * covers);
+  return Cover(vec4f(sqrt(ground.colour), 1) * covers, vec4f(ground.gloss, lamps, 0, 1) * covers);
 }

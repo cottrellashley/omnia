@@ -202,7 +202,7 @@ The width is the length of the short side of the picture. Where one scale ends a
 
 From end to end that is 62 powers of ten. At one power of ten a second the whole way takes about a minute.
 
-**A person can also choose how all of this is painted** (R52). The settings offer several themes, and one theme draws the whole view at a time. It changes neither the place nor the date nor what is chosen. The local journey has five to compare, and opens in a bright one called Sunbeam ([D-0108](decisions/0108-one-view-several-looks.md)). The last column of the table says what a theme starts from. How far a theme goes in space is one of the [open points](#open).
+**A person can also choose how all of this is painted** (R52). The settings offer five themes, and one theme draws the whole view at a time. It changes neither the place nor the date nor what is chosen ([D-0174](decisions/0174-a-theme-is-a-row-of-numbers.md)). The engine opens in ink and colour, and the last column of the table says what that one shows. Survey keeps natural light all the way down. Sunbeam, Diorama and Nocturne paint space as well as the ground.
 
 ## Above the satellite view: what those scales share
 
@@ -1022,6 +1022,7 @@ These are what all of it is for in the end, and none of them is part of the engi
 
 - New York as it is today is filled first, and its past after that. The thin slice already moves through the years of its buildings.
 - Below an object, materials and atoms are seen in natural light, and not in ink (question 35).
+- In the theme that opens first, space keeps the light of a camera. Three of the five themes paint it as well (question 34).
 - Where nothing is known, typical ground and typical things may be shown, marked as typical.
 - Water and people move in a gentle loop while the date stands still.
 - Twenty-odd smaller answers, each with what would change if it were another: [open-questions.md](open-questions.md).
@@ -1031,7 +1032,6 @@ These are what all of it is for in the end, and none of them is part of the engi
 | Point | What hangs on it |
 |---|---|
 | **May the packed map data of New York be free for anyone to take?** The open map asks for that. Which licences Omnia itself gets (N4) | The city can be built and shown on one machine, and not put online |
-| **How a theme and natural light go together above the satellite view** (question 34). Both are the owner's words, and the themes are the newer ones | Whether a theme also paints space, or only the Earth |
 | **Which Windows laptop is the measure, and a run of the measuring page on both** (N1, N2) | Every limit stays a proposal until then |
 | **Which way is up in a town:** north, or along its streets (question 12) | From which side every building is made |
 | **How the local journey becomes part of the engine.** It draws by itself today (D-0107) | The join, the shared light, and one count of what is loaded |

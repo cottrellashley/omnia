@@ -1,3 +1,4 @@
+import type { Theme } from '../../contract/theme.ts';
 import type { Quality, View } from '../../contract/view.ts';
 import type { AboutLine, Notice, Settled } from '../act/notices.ts';
 import type { Asked, Opening, ToEngine } from '../act/threads.ts';
@@ -29,14 +30,18 @@ export function runEngine(port: MessagePort, partsFor: (opening: Opening) => Par
   };
 }
 
-function runVisit(port: MessagePort, { first, size: opened, picture }: Opening, parts: Parts): void {
+function runVisit(
+  port: MessagePort,
+  { first, size: opened, picture, theme: chosen }: Opening,
+  parts: Parts,
+): void {
   const tell = (notice: Notice) => port.postMessage(notice);
-  let size = opened;
+  let [size, theme] = [opened, chosen];
   /** What came since the last turn that did not break. */
   let asked: readonly Asked[] = first;
   // Nobody knows any more what a person did before a breakdown. So only an answer to the last picture still counts.
   let visit: Visit = { picture, touched: picture, waits: [] };
-  let shown: { readonly view: View; readonly quality: Quality } | undefined;
+  let shown: { readonly view: View; readonly quality: Quality; readonly theme: Theme } | undefined;
   /** For how many pictures' time the view has stood. */
   let stood = Number.POSITIVE_INFINITY;
   let isOpened = false;
@@ -46,6 +51,7 @@ function runVisit(port: MessagePort, { first, size: opened, picture }: Opening, 
   port.onmessage = ({ data }: MessageEvent<ToEngine>) => {
     if ('action' in data) asked = [...asked, data];
     else if ('size' in data) size = data.size;
+    else if ('theme' in data) theme = data.theme;
   };
   const isHalved = () => parts.isHalved ?? false;
   everyPicture((_, time) => {
@@ -91,11 +97,15 @@ function runVisit(port: MessagePort, { first, size: opened, picture }: Opening, 
     const isEased = drawn.across < best.across;
     // While another pace comes in, the picture is drawn at the speed that time has in it.
     const drawing = view && run && isChanging(run) ? { ...view, pace: paceNow({ view, run }, moves) } : view;
-    const isAsBefore = shown !== undefined && drawing === shown.view && isSame(quality, shown.quality);
+    const isAsBefore =
+      shown !== undefined &&
+      drawing === shown.view &&
+      theme === shown.theme &&
+      isSame(quality, shown.quality);
     let notice: Notice | undefined;
     if (view && drawing && (!isAsBefore || hasNews || next.done.length > 0)) {
       // Nothing moves on the beat yet.
-      const held = parts.show(drawing, { ...size, quality, beat: 0 });
+      const held = parts.show(drawing, { ...size, quality, beat: 0 }, theme);
       const settled = settledAs(held, {
         isOnItsWay: Boolean(glide ?? flight),
         isRunning: Boolean(run),
@@ -103,7 +113,7 @@ function runVisit(port: MessagePort, { first, size: opened, picture }: Opening, 
       });
       const [chosen, pace, names] = [moves.aboutAt(view), moves.paceOf(view), parts.names ?? []];
       notice = { picture: next.visit.picture, view, quality, chosen, pace, settled, names, done: next.done };
-      shown = { view: drawing, quality };
+      shown = { view: drawing, quality, theme };
     }
     // From here on all of it is done.
     stood = view === visit.view ? stood + time.passed : 0;

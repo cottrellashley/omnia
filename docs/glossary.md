@@ -146,6 +146,7 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | A mark | The small sign of a thing that is too far away, or passed too fast, to be drawn in full. Also a ring of light round a thing that the page asked to have marked |
 | The look | How every picture is drawn. In space it is the light that a camera has, and on the ground it is ink and colour |
 | Ink and colour | The look of the ground. Each thing has its real colour laid flat, all shade is one cool wash, and a dark line lies where a thing ends |
+| A theme | How a visitor lets the whole view be drawn, such as Sunbeam. It is a row of numbers, and changes nothing of what is there |
 | A wash | A colour laid flat. One says what colour a thing has, and a cool one lies over it where no light falls |
 | A line | Dark ink where a thing ends or turns. It is found in the picture, and nobody prepares it |
 | A pen | How thick a line is: one pixel for every 1,700 pixels of the long side of a picture |
