@@ -16,7 +16,7 @@ import {
   words,
 } from './reading.ts';
 import type { Terms } from './release.ts';
-import { type Life, life } from './time/life.ts';
+import { isWithin, type Life, life } from './time/life.ts';
 
 /*
  * A building, by what somebody can know of it who has only a map: the line round its foot, how high it stands, what its
@@ -84,6 +84,11 @@ export interface Building {
   readonly roofColour?: Colour;
   /** When it was there. Without this, for as long as the ground is. */
   readonly life?: Life;
+  /**
+   * When the whole of it was there, where this is what it was like in some of those years alone. A building that got one
+   * more storey is told as two, each with a life of its own, and both with the life of the whole.
+   */
+  readonly whole?: Life;
 }
 
 export const colour: Reader<Colour> = words(
@@ -152,11 +157,21 @@ export function building(terms: Terms): Reader<Building> {
     wallColour: optional(colour),
     roofColour: optional(colour),
     life: optional(life(terms)),
+    whole: optional(life(terms)),
   });
   return andThen(fields, (building, given) => {
     const { from = 0, height, outline } = building;
     if (from >= height) {
       say(inside(given, 'from'), `This begins at ${from} m, and its walls end at ${height} m. Give less.`);
+    }
+    if (building.whole && !building.life) {
+      say(inside(given, 'whole'), 'Say in "life" in which of these years the building was like this.');
+    }
+    if (building.whole && building.life && !isWithin(building.life, building.whole)) {
+      say(
+        inside(given, 'whole'),
+        'The whole of a building is there for all of its "life". Let this start no later, and end no earlier.',
+      );
     }
     if (areaOf(outline) === 0) {
       say(inside(given, 'outline'), 'Nothing lies inside this line. Give the corners in order.');

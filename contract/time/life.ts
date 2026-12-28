@@ -58,6 +58,12 @@ export function inOrder<Entry extends { readonly date?: DateWithDoubt }>(
   });
 }
 
+/** Whether a life lies within another one, from its start to its end. */
+export function isWithin({ start, end }: Life, whole: Life): boolean {
+  if (compareDates(start.date, whole.start.date) < 0) return false;
+  return !whole.end || (end !== undefined && compareDates(end.date, whole.end.date) <= 0);
+}
+
 /** Whether something is there at a date. */
 export function isThere(date: ExactDate, { start, end }: Life): boolean {
   return compareDates(start.date, date) <= 0 && (end === undefined || compareDates(date, end.date) < 0);

@@ -1,5 +1,7 @@
 import { lengthInWords } from '../contract/checked.ts';
 import type { Widths } from '../contract/directory.ts';
+import { pairOf } from '../contract/plane.ts';
+import type { Direction } from '../contract/tiles.ts';
 import type { Calendar } from '../contract/time/calendar.ts';
 import { addSpan, compareDates, type Stretch } from '../contract/time/dates.ts';
 
@@ -10,6 +12,12 @@ export function datesInWords({ from, to }: Stretch, calendar: Calendar): string 
   const isOneTick = compareDates(addSpan(from, { days: 0, nanoseconds: 1 }), to) === 0;
   if (isOneTick) return `for the one nanosecond that begins on ${calendar.inWords(from)}`;
   return `from ${calendar.inWords(from)} until ${calendar.inWords(to)}`;
+}
+
+/** A place on a ball, so close that whoever looks there finds it. On a ball as large as a planet that is to a metre. */
+export function placeInWords(way: Direction): string {
+  const [longitude, latitude] = pairOf(way).map((degrees) => Number(degrees.toFixed(5)));
+  return `longitude ${longitude}, latitude ${latitude}`;
 }
 
 export function widthsInWords({ from, to }: Widths): string {

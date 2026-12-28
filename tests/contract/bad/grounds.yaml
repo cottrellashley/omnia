@@ -150,6 +150,26 @@ buildings: [{ style: hut, outline: [[0, 0], [9, 0], [18, 0]], height: 4 }] # say
 evidence: [{ source: block:good/source, sure: made up }]
 
 ---
+# A building that tells of its whole, and not in which of those years it was like this
+part: ground
+of: block:good/house
+across: 100
+detail: 1
+styles: [{ name: hut, walls: planks, roof: { shape: flat, look: tar } }]
+buildings: [{ style: hut, outline: [[0, 0], [9, 0], [0, 9]], height: 4, whole: { start: 1310, end: 1390 } }] # says: Say in "life" in which of these years the building was like this.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A building that is there for longer than the whole of it
+part: ground
+of: block:good/house
+across: 100
+detail: 1
+styles: [{ name: hut, walls: planks, roof: { shape: flat, look: tar } }]
+buildings: [{ style: hut, outline: [[0, 0], [9, 0], [0, 9]], height: 4, life: { start: 1310, end: 1390 }, whole: { start: 1310, end: 1350 } }] # says: The whole of a building is there for all of its "life". Let this start no later, and end no earlier.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
 # A building that is older than the ground it stands on
 part: ground
 of: block:good/house
