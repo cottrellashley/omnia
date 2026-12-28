@@ -285,36 +285,70 @@ function isSame(a: Offset, b: Offset): boolean {
 /**
  * Cuts a ring into triangles, by taking off one corner after another that nothing else reaches into. A line that crosses
  * itself may have no such corner. Then the one that turns most sharply goes, so that this always ends.
+ *
+ * What is found out about a corner holds until one beside it goes, or the one that reaches into it does. A whole block of
+ * houses has a line of some hundred corners, so nothing is asked twice.
  */
 function trianglesIn(ring: Ring): Ring[] {
-  const left = [...ring];
-  const triangles: Ring[] = [];
-  while (left.length > 3) {
-    let [ear, sharpest] = [-1, Number.POSITIVE_INFINITY];
-    for (const [at, corner] of left.entries()) {
-      const [before, after] = [left.at(at - 1) as Offset, left[(at + 1) % left.length] as Offset];
-      const bend = turn(before, corner, after);
-      if (bend <= 0) continue;
+  const corners = ring.map((place, at): CornerLeft => {
+    return { place, before: at - 1, after: at + 1, isGone: false, across: UNKNOWN, reaching: undefined };
+  });
+  (corners[0] as CornerLeft).before = ring.length - 1;
+  (corners.at(-1) as CornerLeft).after = 0;
+  const [beside, triangles]: [(at: number) => CornerLeft, Ring[]] = [(at) => corners[at] as CornerLeft, []];
+  for (let left = ring.length; left > 3; left -= 1) {
+    let [ear, least]: [CornerLeft | undefined, number] = [undefined, Number.POSITIVE_INFINITY];
+    for (const corner of corners) {
+      if (corner.isGone) continue;
+      const [before, after] = [beside(corner.before).place, beside(corner.after).place];
+      if (corner.across === UNKNOWN) corner.across = acrossAt(before, corner.place, after);
       // Of all the corners that can go, the one with the least waste goes first. So no long splinters are left over.
-      const across = (after[0] - before[0]) ** 2 + (after[1] - before[1]) ** 2;
-      if (across >= sharpest || left.some((other) => isWithin(other, before, corner, after))) continue;
-      [ear, sharpest] = [at, across];
+      if (corner.across >= least) continue;
+      if (corner.reaching === undefined || corner.reaching?.isGone) {
+        corner.reaching =
+          corners.find(({ isGone, place }) => !isGone && isWithin(place, before, corner.place, after)) ??
+          null;
+      }
+      if (corner.reaching === null) [ear, least] = [corner, corner.across];
     }
-    if (ear < 0) ear = leastOf(left);
-    const triangle = [left.at(ear - 1), left[ear], left[(ear + 1) % left.length]] as unknown as Ring;
-    triangles.push(triangle);
-    left.splice(ear, 1);
+    const goes = ear ?? leastOf(corners.filter(({ isGone }) => !isGone));
+    const [before, after] = [beside(goes.before), beside(goes.after)];
+    triangles.push([before.place, goes.place, after.place]);
+    goes.isGone = true;
+    [before.after, after.before] = [goes.after, goes.before];
+    for (const corner of [before, after]) [corner.across, corner.reaching] = [UNKNOWN, undefined];
   }
-  triangles.push(left);
+  triangles.push(corners.flatMap(({ isGone, place }) => (isGone ? [] : [place])));
   return triangles;
 }
 
+/** A corner of a ring that corners are taken off, and what is known of it. */
+interface CornerLeft {
+  readonly place: Offset;
+  /** Those next to it that are left, by their places in the ring. */
+  before: number;
+  after: number;
+  isGone: boolean;
+  /** The square of the length of the line that is left when it goes, and endless where it turns inward. */
+  across: number;
+  /** One that lies in the triangle that would go with it, and null where nothing does. */
+  reaching: CornerLeft | null | undefined;
+}
+
+const UNKNOWN = -1;
+
+function acrossAt(before: Offset, corner: Offset, after: Offset): number {
+  if (turn(before, corner, after) <= 0) return Number.POSITIVE_INFINITY;
+  return (after[0] - before[0]) ** 2 + (after[1] - before[1]) ** 2;
+}
+
 /** The corner whose going changes the least. */
-function leastOf(ring: Ring): number {
-  const sizes = ring.map((corner, at) => {
-    return Math.abs(turn(ring.at(at - 1) as Offset, corner, ring[(at + 1) % ring.length] as Offset));
+function leastOf(left: readonly CornerLeft[]): CornerLeft {
+  const sizes = left.map(({ place }, at) => {
+    const [before, after] = [left.at(at - 1), left[(at + 1) % left.length]] as [CornerLeft, CornerLeft];
+    return Math.abs(turn(before.place, place, after.place));
   });
-  return sizes.indexOf(Math.min(...sizes));
+  return left[sizes.indexOf(Math.min(...sizes))] as CornerLeft;
 }
 
 /** Whether a place lies in a triangle or on its edge, and is none of its corners. */

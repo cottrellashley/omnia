@@ -1,8 +1,11 @@
 import type { Theme } from '../../../contract/theme.ts';
 import type { View, Window } from '../../../contract/view.ts';
 import type { World } from '../../../contract/world.ts';
+import type { Named } from '../../../engine/act/notices.ts';
 import type { Size } from '../../../engine/act/threads.ts';
+import { calledAround } from '../../../engine/brain/called.ts';
 import { flightAtPace, flightTo, flownOn } from '../../../engine/brain/flight.ts';
+import { lineOfTime } from '../../../engine/brain/flow.ts';
 import { stepIn } from '../../../engine/brain/moves.ts';
 import { runTo } from '../../../engine/brain/time.ts';
 import type { Known } from '../../../engine/plan/known.ts';
@@ -21,6 +24,8 @@ export interface Waits {
   /** Until the way to a thing is known, from the turn in which somebody first asks for it. */
   readonly way?: number;
   readonly show?: (view: View, window: Window, theme: Theme) => Held;
+  /** What every picture tells of the things in it. The oracles name none. */
+  readonly names?: readonly Named[];
 }
 
 /**
@@ -36,6 +41,8 @@ export function movesIn(world: World): Moves {
   return {
     aboutAt: ({ chosen, date }) => aboutAt(world, chosen, date),
     paceOf: (view) => paceIn(world, view),
+    aroundAt: (view) => calledAround(known(), view),
+    timeAt: (view) => lineOfTime(known(), view),
     chosen: (view, id) => clicked(world, view, id),
     turned: (view, hand, size) => draggedBy(world, view, hand, windowOf(size)),
     zoomed: (view, width) => zoomed(world, view, width),
@@ -56,7 +63,10 @@ export function movesIn(world: World): Moves {
 }
 
 /** The other parts of the engine as the loop sees them, on the oracles. They load nothing and draw nothing. */
-export function partsOn(world: World, { root = 0, way = 0, show = () => 'all' }: Waits = {}): Parts {
+export function partsOn(
+  world: World,
+  { root = 0, way = 0, show = () => 'all', names = [] }: Waits = {},
+): Parts {
   let turn = 0;
   /** The turn from which on each way is known, by the id of its thing. */
   const known = new Map<string, number>();
@@ -74,6 +84,7 @@ export function partsOn(world: World, { root = 0, way = 0, show = () => 'all' }:
       return turn < from ? undefined : wayTo(world, id);
     },
     moves: movesIn(world),
+    names,
     drawnAt: (size) => size,
     show,
     moved: () => {},

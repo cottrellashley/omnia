@@ -7,11 +7,15 @@
 
 ## Decision
 
-**A web can hold gas.** A swarm that lies in a web, whose members have a radius and whose look is neither `galaxies` nor `crowds`, is the gas between the galaxies. Each member is a wisp. One that has come into a thread lies along that thread, up to 2.4 times longer than a round one that covers as much, and as many times narrower. So a few dozen wisps for each empty place make unbroken threads. A recipe says no more than before: `look: gas`, and the same seed and `voids` as the galaxies that lie in the same threads.
+**A recipe says what each member of a swarm is.** `each: { is: crowd }` stands for a great many things that are too far off to be seen one by one, and melts away before those as they come near. `each: { is: wisp }` is a bit of the gas of a web. Without the word, each is one thing by itself. Before, a plan went by the name of the look, and the engine may not know any name.
+
+**A web can hold gas.** A swarm of wisps is the gas between the galaxies. One wisp that has come into a thread lies along that thread, up to 2.4 times longer than a round one that covers as much, and as many times narrower. So a few dozen wisps for each empty place make unbroken threads. A recipe gives it the same seed and `voids` as the galaxies that lie in the same threads.
 
 **The gas has a brightness of its own.** No eye could see it beside the galaxies. So it glows as brightly as looks well at every width and date, whatever light the recipe gives it, and it changes the brightness of nothing else. It is seen while a picture holds between about 7 of the empty places and a part of one: it comes in as the view grows narrow enough for the chip to lay it out, and goes out once one empty place is wider than the picture. Webs of three sizes, one in the other, hand over to each other in this way from the whole down to a single galaxy. While they do, both together are no brighter than one.
 
-**The brain finds the gas first.** It counts the wisps that the chip will lay out, cell by cell. None of a gas is drawn while it would take more than half of the room, and all of it from three tenths down. What is left is for the galaxies. An estimate would not do: one that came out too low left no room for any galaxy, and they went out for one picture on the way.
+**The brain finds the gas first.** It counts the wisps that the chip will lay out, cell by cell. None of a gas is drawn while it would take more than half of the room, and all of it from three tenths down. What is left is for the galaxies. The count has to be exact: an estimate that came out too low left no room for any galaxy, and they went out for one picture on the way.
+
+**One gas may be told twice, in small wisps and in fewer large ones.** Both lie in the same threads, because they have the same seed and the same `web`. The finer one is drawn while it takes less than 0.18 of the room, and has handed over to the coarser one by 0.3. So a web is seen over a longer stretch of the zoom, and each of the three has come in with thin threads before the next larger one begins as broad bands.
 
 **The fuller a place in a web is, the more light comes from it.** This holds for galaxies and for gas.
 
@@ -30,7 +34,7 @@
 
 **Nothing in a web outshines all others because it passes the eye.** It gets no brighter once it is nearer than half of the way to the middle of the picture.
 
-**The web goes out slowly behind a galaxy that one comes nearer to.** Where fainter points no longer make up for the darker picture, the points of the web are drawn brighter: by 0.7 of a power of ten for each that the picture has lost.
+**The web goes out slowly behind a galaxy that one comes nearer to.** Where fainter points no longer make up for the darker picture, the points of the web are drawn brighter: by 0.85 of a power of ten for each that the picture has lost, and by no more than 200 times. So the sky round a galaxy is never black. Among the stars of the galaxy that is not enough any more, and the web goes out.
 
 **A gas comes in as a whole, and faint.** Of other swarms, the share that is there at a date is so many of its members. Threads with every other wisp missing would be no threads. So all of a gas is there as soon as any of it is, and its share says how brightly it glows.
 
@@ -58,6 +62,7 @@
 
 ## What it changes
 
+- `contract/swarms.ts`: what each member `is`. D-0121 told a crowd by its look.
 - `contract/webs.ts` and `contract/members.ts`: a member has the share of its light that it `gives`.
 - `engine/brain/exposure.ts` and `strewn.ts`: the light of the gas, its room on the chip, and the web behind a galaxy.
 - `engine/stages/space`: `members.wgsl` lays a wisp along its thread, and `halos.wgsl` draws it.
@@ -70,4 +75,4 @@
 - `tests/contract/webs.test.ts`: the empty places are still empty, and the threads and knots are full.
 - `tests/gpu/space.chip.test.ts` measures a ball of gas from its middle to its edge against its law. Before, one that thins out evenly was cut off at three quarters of its radius.
 - `tests/brain/space.test.ts`: a glow hands over to the next without a change of brightness, and a lone one grows dark as it goes.
-- By eye: 20 moments from one second after the Big Bang to today, and 75 widths from the whole universe to our galaxy.
+- By eye: 36 moments from one second after the Big Bang to today, and 100 widths from the whole universe to our galaxy.

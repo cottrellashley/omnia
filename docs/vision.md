@@ -324,14 +324,14 @@ Above a globe almost nothing goes over the line. The recipe of a galaxy weighs a
 
 | | |
 |---|---|
-| A person sees | A wide disc with a golden middle, blue arms and dark lanes of dust. The first contents are to be the Milky Way and its nearest neighbours, such as Andromeda (planned) |
+| A person sees | A wide disc with a golden middle, blue arms and dark lanes of dust. The first contents are the Milky Way and its nearest great neighbours: Andromeda, the Triangulum galaxy and the two Clouds of Magellan |
 | They can | Turn it until it is seen from the edge, go in anywhere among its stars, and fly to a neighbour |
 | It looks like | Light that gathers toward the middle. Old stars are golden and young ones blue, and dust takes light away. A star is a point, and never swells into a disc from afar |
 | Time | At a hundred million years a second it turns. Stars go round at their own speeds. The arms are light that goes round, because arms made of the same stars would soon be wound up into a blur. Run back, the disc becomes gas with the first stars in it |
 | Stored | About 200 bytes: a seed, how many stars, the brightest and the faintest, the shape, how it turns, its gas and its dust |
 | Made by rule | Where each star is at any date, how bright it is, and its colour |
 | Loaded | Nothing more. Stars are made in small cells as the eye comes near them |
-| How far it is | Built: the recipes for crowds of stars and for gas. Being built: the drawing of both (change 0017) |
+| How far it is | Built: the recipes for crowds of stars and for gas, the drawing of both (change 0017), and the five galaxies |
 
 **On into its stars.** The disc has no wall to go through. As the eye goes in, stars that were too faint come out of the glow, and the glow gives up as much light as they bring. So the light stays the same, and no star ever pops up. By and by the disc is a band of light all round, and the nearest stars pass by.
 
@@ -382,7 +382,7 @@ Above a globe almost nothing goes over the line. The recipe of a galaxy weighs a
 | Stored | Each of these is a layer with its own dates, its own sources and its own pace. An outline is kept as a grid of distances to the nearest edge. So a coast is sharp at any size, and it truly moves. Two pictures of a coast, blended, would show two faint coasts. For today there are pictures from satellites |
 | Made by rule | Where land lies between two dates that are known, carried on its plate. Day and night, air and shadow |
 | Loaded | The tiles that lie in the picture, as fine as the screen can show and no finer. While somebody zooms steadily there is room for about 24 KB for each |
-| How far it is | Built: the globe of a made-up world with light, air, clouds and night, [open to everybody](https://omnia-zeta-six.vercel.app/omnia/). Tried: the whole true Earth from satellite pictures, in the local journey ([D-0107](decisions/0107-from-survey-to-material.md)). Designed: its history (milestone 2) |
+| How far it is | Built: the globe with light, air, clouds and night, [open to everybody](https://omnia-zeta-six.vercel.app/omnia/), and the whole true Earth of today, from pictures by satellites ([D-0074](decisions/0074-the-real-earth-from-above.md)). Designed: its history (milestone 2) |
 
 The Moon, the other planets and their moons go the same way, with maps of their own. A gas giant and a star have no ground. Below their last map their recipe is to say what fills the picture, down to a first sample of gas.
 
@@ -728,7 +728,7 @@ Every scale down here has a version of its own, made for the size at which it is
 | Stored | The colour and the lie of the land in tiles, how far each point is from the shore, and the outline of the town by date |
 | Made by rule | The light and the relief. How far the town reached between two dates that are known |
 | Loaded | One level of tiles, up to about 145 for a picture |
-| How far it is | Built: the change from a camera's light to washes ([D-0070](decisions/0070-the-picture-that-every-stage-fills.md)). Tried: satellite pictures of the whole Earth, free to move about in, and a New York that grows with the year there, with its shores, its bridges and its harbour ([D-0109](decisions/0109-the-city-through-time.md)). Being built: the washes, the hills and the coasts of the real Earth ([change 0012](changes/0012-surface-far.md) and [change 0015](changes/0015-the-near-ground.md)) |
+| How far it is | Built: the change from a camera's light to washes ([D-0070](decisions/0070-the-picture-that-every-stage-fills.md)), and the washes, the hills and the coasts of the real Earth, with New York down to its streets ([D-0075](decisions/0075-the-ground-round-new-york.md)). Tried: a New York that grows with the year, with its shores, its bridges and its harbour ([D-0109](decisions/0109-the-city-through-time.md)) |
 
 **On into the view from a plane.** The widest roads were lines, and now the narrower ones come in beside them. The mass of the town breaks up along them into blocks, and the tallest buildings come first. Each block has the colour that the mass had there. The ground between them keeps the colour that the satellite saw, until the drawn streets, parks and water are large enough to take its place. They do so all over the picture at once, so no edge of them is ever seen.
 
@@ -1031,7 +1031,7 @@ These are what all of it is for in the end, and none of them is part of the engi
 
 | Point | What hangs on it |
 |---|---|
-| **May the packed map data of New York be free for anyone to take?** The open map asks for that. Which licences Omnia itself gets (N4) | The city can be built and shown on one machine, and not put online |
+| **Which licences Omnia itself gets** (N4). The map of New York is free for anyone to take, as its makers ask ([D-0210](decisions/0210-a-map-that-is-free-to-take.md)) | Nobody else may lawfully use the engine, and the owner may still take the map off the page |
 | **Which Windows laptop is the measure, and a run of the measuring page on both** (N1, N2) | Every limit stays a proposal until then |
 | **Which way is up in a town:** north, or along its streets (question 12) | From which side every building is made |
 | **How the local journey becomes part of the engine.** It draws by itself today (D-0107) | The join, the shared light, and one count of what is loaded |

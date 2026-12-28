@@ -1,5 +1,6 @@
 import { type Spread, spreadOf } from '../../apps/rig/spread.ts';
-import type { Gathered, Heard, Refresh, Took } from './listen.ts';
+import { timesFrom } from '../../engine/gpu/timers.ts';
+import type { Built, Gathered, Heard, Refresh, Stamped, Took } from './listen.ts';
 
 /* From all that was gathered on a leg of the ride to the few numbers that say how it felt. */
 
@@ -24,6 +25,8 @@ export interface Told {
   /** The engine's thread, for each picture. */
   readonly thread?: Spread;
   readonly chip?: Spread;
+  /** The chip by its own clock: the whole picture, and what each pass adds to it. */
+  readonly passes?: Passes;
   readonly files: number;
   readonly bytes: number;
   /** The most bytes that came within one second. */
@@ -36,6 +39,9 @@ export interface Told {
   readonly stretches: readonly Stretch[];
 }
 
+/** How long the chip worked by its own clock, by the names of the passes. `whole` is all of them together. */
+export type Passes = Readonly<Record<string, Spread>>;
+
 /** The part of a leg in which the view was between one width and the next, which is four times narrower. */
 export interface Stretch {
   /** The middle of the two widths, in metres. */
@@ -45,6 +51,7 @@ export interface Stretch {
   readonly longest: number;
   readonly coarse: number;
   readonly chip?: Spread;
+  readonly passes?: Passes;
 }
 
 /** A leg that somebody began at an instant. What was there before that is no part of it. */
@@ -52,6 +59,7 @@ export function toldOf(leg: string, began: number, gathered: Gathered): Told | u
   const since = <Entry extends readonly [number, ...unknown[]]>(entries: readonly Entry[]) => {
     return entries.filter(([at]) => at >= began);
   };
+  const stamped = since(gathered.stamped);
   const heard = gathered.heard.filter(({ at }) => at >= began);
   const { room } = gathered;
   const [turns, chip, files] = [since(gathered.turns), since(gathered.chip), since(gathered.files)];
@@ -64,6 +72,7 @@ export function toldOf(leg: string, began: number, gathered: Gathered): Told | u
   const worst = steps.reduce((one, other) => (other.lasted > one.lasted ? other : one));
   const thread = spreadOfTook(turns);
   const onTheChip = spreadOfTook(chip);
+  const passes = passesOf(stamped);
   return {
     leg,
     pictures: heard.length,
@@ -77,38 +86,62 @@ export function toldOf(leg: string, began: number, gathered: Gathered): Told | u
     coarse: shareCoarse(heard),
     ...(thread && { thread }),
     ...(onTheChip && { chip: onTheChip }),
+    ...(passes && { passes }),
     files: files.length,
     bytes: files.reduce((sum, [, , bytes]) => sum + bytes, 0),
     bytesASecond: mostInASecond(files.map(([at, lasted, bytes]) => [at + lasted, bytes])),
     onChip: Math.max(0, ...room.map(([, bytes]) => bytes)),
     pixels: Math.min(...heard.map(({ pixels }) => pixels)),
-    stretches: stretchesOf(heard, chip),
+    stretches: stretchesOf(heard, chip, stamped),
   };
 }
 
-function stretchesOf(heard: readonly Heard[], chip: readonly Took[]): readonly Stretch[] {
+function stretchesOf(
+  heard: readonly Heard[],
+  chip: readonly Took[],
+  stamped: readonly Stamped[],
+): readonly Stretch[] {
   const stretchAt = (width: number) => Math.floor(Math.log(width) / Math.log(4));
-  const found = new Map<number, { shown: Heard[]; longest: number; chip: number[] }>();
+  const found = new Map<number, { shown: Heard[]; longest: number }>();
   heard.forEach((shown, index) => {
-    const stretch = found.get(stretchAt(shown.width)) ?? { shown: [], longest: 0, chip: [] };
+    const stretch = found.get(stretchAt(shown.width)) ?? { shown: [], longest: 0 };
     stretch.shown.push(shown);
     stretch.longest = Math.max(stretch.longest, shown.at - (heard[index - 1]?.at ?? shown.at));
     found.set(stretchAt(shown.width), stretch);
   });
-  // The page hears of a picture just after the chip was given it.
-  let next = 0;
-  for (const [at, lasted] of chip) {
-    while (next < heard.length && (heard[next]?.at ?? at) < at) next += 1;
-    const shown = heard[next];
-    if (shown) found.get(stretchAt(shown.width))?.chip.push(lasted);
-  }
-  return [...found].map(([stretch, { shown, longest, chip: took }]) => ({
-    width: 2 * 4 ** stretch,
-    pictures: shown.length,
-    longest,
-    coarse: shareCoarse(shown),
-    ...(took.length > 0 && { chip: spreadOf(took) }),
-  }));
+  /** Sorts what the chip told by the stretch of its picture. The page hears of a picture just after the chip was given it. */
+  const sorted = <Entry extends readonly [number, ...unknown[]]>(entries: readonly Entry[]) => {
+    let next = 0;
+    return Map.groupBy(entries, ([at]) => {
+      while (next < heard.length && (heard[next]?.at ?? at) < at) next += 1;
+      const shown = heard[next];
+      return shown && stretchAt(shown.width);
+    });
+  };
+  const [took, clocked] = [sorted(chip), sorted(stamped)];
+  return [...found].map(([stretch, { shown, longest }]) => {
+    const [chip, passes] = [spreadOfTook(took.get(stretch) ?? []), passesOf(clocked.get(stretch) ?? [])];
+    return {
+      width: 2 * 4 ** stretch,
+      pictures: shown.length,
+      longest,
+      coarse: shareCoarse(shown),
+      ...(chip && { chip }),
+      ...(passes && { passes }),
+    };
+  });
+}
+
+function passesOf(stamped: readonly Stamped[]): Passes | undefined {
+  const times = stamped.flatMap(([, passes, instants]) => {
+    return timesFrom(BigInt64Array.from(instants, BigInt), passes) ?? [];
+  });
+  if (times.length === 0) return undefined;
+  const names = new Set(times.flatMap(({ passes }) => Object.keys(passes)));
+  const spreads = [...names].map((name) => {
+    return [name, spreadOf(times.map(({ passes }) => passes[name] ?? 0))] as const;
+  });
+  return { whole: spreadOf(times.map(({ whole }) => whole)), ...Object.fromEntries(spreads) };
 }
 
 function shareCoarse(heard: readonly Heard[]): number {
@@ -149,11 +182,14 @@ export interface Jump {
   readonly bytes: number;
 }
 
-/** A jump at an instant. The first picture that begins after it is the first that can answer it. */
+/**
+ * A jump at an instant. It is seen with the first picture after it that shows something. While the shaders are being built,
+ * or nothing is known of what is to be seen, there is only the empty page.
+ */
 export function jumpOf(jump: string, at: number, { heard, files }: Gathered): Jump {
   const after = heard.filter((shown) => shown.at > at);
   const lastCoarse = after.findLastIndex(({ settled }) => /coarse|not here/.test(settled));
-  const [seen, sharp] = [after[0], after[lastCoarse + 1]];
+  const [seen, sharp] = [after.find(({ settled }) => settled !== 'not here yet'), after[lastCoarse + 1]];
   const came = files.filter(([asked]) => asked >= at);
   return {
     jump,
@@ -226,6 +262,33 @@ export function tableOfStretches({ stretches }: Told): string {
       `${Math.round(100 * coarse)}%`,
       chip ? `${fine(chip.middle)}, ${fine(chip.p95)}, ${fine(chip.most)}` : '',
     ]),
+  );
+}
+
+/** The table of what each pass costs the chip by its own clock, in the middle and for 95 of 100 pictures. */
+export function tableOfPasses(parts: readonly { readonly of: string; readonly passes?: Passes }[]): string {
+  const names = [...new Set(parts.flatMap(({ passes }) => Object.keys(passes ?? {})))];
+  return lines(
+    ['The chip by its own clock, in ms: middle, 95%', ...names],
+    parts
+      .filter(({ passes }) => passes !== undefined)
+      .map(({ of, passes }) => [
+        of,
+        ...names.map((name) => {
+          const spread = passes?.[name];
+          return spread ? `${fine(spread.middle)}, ${fine(spread.p95)}` : '';
+        }),
+      ]),
+  );
+}
+
+/** The table of the shaders that were built, in the order in which that began. */
+export function tableOfBuilt(built: readonly Built[]): string {
+  return lines(
+    ['Shader', 'Begun after', 'Took'],
+    built
+      .toSorted(([one], [other]) => one - other)
+      .map(([at, lasted, shader]) => [shader, `${Math.round(at)} ms`, `${Math.round(lasted)} ms`]),
   );
 }
 

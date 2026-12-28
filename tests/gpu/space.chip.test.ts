@@ -10,6 +10,7 @@ import { POINT_BYTES } from '../../engine/stages/space/points.ts';
 import { type OpenPage, type PinnedBrowser, startBrowser } from '../../tools/browser/browser.ts';
 import { type Looking, lights, lookAt, PERSPECTIVE, type SpaceSeen } from '../brain/strewn.ts';
 import { type PointShown, pointsNamed } from '../oracles/strewn.ts';
+import type { Before } from './space/page.ts';
 import type { LaidOut } from './space/told.ts';
 
 /* Deep space on the chip: each star that it lays out is held against the rule, and its light against what there is. */
@@ -267,22 +268,34 @@ function brightnessOf(bits: number): number {
 
 const SMALL = windowOf(256, 144);
 
-/**
- * All the light that the stage draws of a plan into the dark, and what each pixel of a white glow stands for, row by row
- * from the top.
- */
-async function drawn(
+/** How bright each pixel is that the stage draws of a plan into the dark. */
+async function lightsOf(
   seen: SpaceSeen,
   wall?: number,
-): Promise<{ all: number; glow: readonly number[]; text: string }> {
-  const text = await shown.page.evaluate(([seen, sight, wall]) => space.draw(seen, sight, wall), [
-    seen,
-    sightIn(SMALL),
-    wall,
-  ] as const);
+  before?: readonly Before[],
+): Promise<readonly number[]> {
+  return lightsIn(await textOf(seen, wall, before));
+}
+
+async function textOf(seen: SpaceSeen, wall?: number, before?: readonly Before[]): Promise<string> {
+  const text = await shown.page.evaluate(
+    ([seen, sight, wall, before]) => space.draw(seen, sight, wall, before),
+    [seen, sightIn(SMALL), wall, before] as const,
+  );
   expect(shown.faults).toEqual([]);
+  return text;
+}
+
+/** All the light that the stage draws of a plan into the dark, and all that the pixels of a white glow stand for. */
+async function drawn(seen: SpaceSeen, wall?: number): Promise<{ all: number; glow: number; text: string }> {
+  const text = await textOf(seen, wall);
+  const lights = lightsIn(text);
+  return { all: sumOf(lights), glow: sumOf(lights.map(unstretched)), text };
+}
+
+function lightsIn(text: string): readonly number[] {
   const numbers = new Float32Array(Uint8Array.from(Buffer.from(text, 'base64')).buffer);
-  const lights = Array.from({ length: numbers.length / 4 }, (_, pixel) => {
+  return Array.from({ length: numbers.length / 4 }, (_, pixel) => {
     const [red, green, blue] = numbers.subarray(4 * pixel, 4 * pixel + 3) as unknown as [
       number,
       number,
@@ -290,7 +303,12 @@ async function drawn(
     ];
     return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
   });
-  return { all: sumOf(lights), glow: lights.map(unstretched), text };
+}
+
+/** A gas of one share of the light of a small galaxy. */
+function glowing(name: string, share: number, spread: CloudOutside['spread']): CloudOutside {
+  const light = { watts: share * 1e36, kelvin: 6500 };
+  return { name, look: 'gas', material: 'gas', seed: 4, rags: 0.05, light, spread } as CloudOutside;
 }
 
 function sumOf(lights: readonly number[]): number {
@@ -371,7 +389,7 @@ describe('the picture of space', { timeout: 60_000 }, () => {
       ] as const
     ).map((from) => ({ ...lookAt({ clouds: [cloud] }, { width: 4e20, from }, SMALL), exposure: 4e8 }));
     const lights: number[] = [];
-    for (const one of seen) lights.push(sumOf((await drawn(one)).glow));
+    for (const one of seen) lights.push((await drawn(one)).glow);
     expect(Math.min(...lights)).toBeGreaterThan(0);
     expect(Math.max(...lights) / Math.min(...lights)).toBeLessThan(1.08);
   });
@@ -389,7 +407,7 @@ describe('the picture of space', { timeout: 60_000 }, () => {
         const right = out / Math.sqrt((width / radius) ** 2 - (out * PERSPECTIVE) ** 2);
         const slant = 1 / Math.sqrt(1 + (right * PERSPECTIVE) ** 2);
         const exposure = 1e9 / slant ** 3 / throughBall(lawOf(spread) as BallLaw, out);
-        const { glow } = await drawn({ ...seen, exposure });
+        const glow = (await lightsOf({ ...seen, exposure })).map(unstretched);
         const { across, down } = SMALL;
         const at = across / 2 + right * down - 0.5;
         const [before = 0, after = 0] = glow.slice((down / 2) * across + Math.floor(at));
@@ -398,6 +416,37 @@ describe('the picture of space', { timeout: 60_000 }, () => {
     }
     expect(Math.min(...lights)).toBeGreaterThan(0.1);
     expect(Math.max(...lights) / Math.min(...lights)).toBeLessThan(1.1);
+  });
+
+  test('looks the same where most of its glow comes from the picture before', async () => {
+    const galaxy = {
+      clouds: [
+        glowing('disc', 1, { disc: { radius: 5e20, half: 1.5e20, hole: 3e19, thick: 8e18, arms: ARMS } }),
+        glowing('middle', 0.1, { ball: { radius: 1e20, half: 3e19 } }),
+      ],
+    };
+    const at = [2.5e20, 0, 0] as const;
+    const views: Readonly<Record<string, (step: number) => Looking>> = {
+      'on the way out': (step: number) => ({ width: 6e20 * 1.02 ** step, from: [30, 50], at }),
+      'as it is turned': (step: number) => ({ width: 9e20, from: [30 + step, 50 - step], at }),
+      'from inside': (step: number) => ({ width: 2e18 * 1.02 ** step, from: [100, 10], at }),
+    };
+    const sight = sightIn(SMALL);
+    for (const [name, lookingAt] of Object.entries(views)) {
+      const seen = (step: number) => ({ ...lookAt(galaxy, lookingAt(step), SMALL), exposure: 3e10 });
+      const before = [0, 1, 2, 3, 4, 5].map((step) => ({ seen: seen(step), sight }));
+      const [whole, joined] = [await lightsOf(seen(6)), await lightsOf(seen(6), undefined, before)];
+      const most = Math.max(...whole);
+      expect(most, name).toBeGreaterThan(0.05);
+      const off = whole.map((light, pixel) => Math.abs(light - (joined[pixel] as number)));
+      expect(sumOf(off) / sumOf(whole), name).toBeLessThan(0.05);
+      expect(Math.max(...off) / most, name).toBeLessThan(0.15);
+      // Where a wall has just gone, the glow behind it is there at once.
+      const hidden = before.map((one) => ({ ...one, wall: depthOf(0, sight) }));
+      const shown = await lightsOf(seen(6), undefined, hidden);
+      const late = whole.map((light, pixel) => Math.abs(light - (shown[pixel] as number)));
+      expect(sumOf(late) / sumOf(whole), name).toBeLessThan(0.07);
+    }
   });
 
   test('is the same for the same plan, to the last bit', async () => {

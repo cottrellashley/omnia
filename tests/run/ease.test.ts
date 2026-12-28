@@ -1,26 +1,29 @@
 import { expect, test } from 'vitest';
 import { type Ease, makeEase } from '../../engine/run/ease.ts';
+import type { Often } from '../../engine/run/loop.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import { randomWholes } from '../random.ts';
 
 const FULL = 2_990_000;
 const FEWEST = 960 * 540;
 const MOST = limits.time.chip.atMostMs;
+/** How long a picture stands on a screen that can show 120 of them a second. */
+const STANDS: Record<Often, number> = { half: 1000 / 30, 'as a rule': 1000 / 60, more: 1000 / 120 };
 
 /** A made-up chip: how long it takes for a picture of so many pixels, at an instant. */
 type MadeUpChip = (pixels: number, now: number) => number;
 
 /** Draws for so many seconds while something moves. Gives how many pixels each picture had, and how long it took. */
 function drawn(ease: Ease, chip: MadeUpChip, seconds: number, from = 0, best = FULL) {
-  const pictures: { now: number; pixels: number; lasted: number; isHalved: boolean }[] = [];
+  const pictures: { now: number; pixels: number; lasted: number; often: Often }[] = [];
   let now = from;
   while (now < from + 1000 * seconds) {
     const pixels = ease.pixelsOf(best);
     const lasted = chip(pixels, now);
-    const { isHalved } = ease;
-    pictures.push({ now, pixels, lasted, isHalved });
+    const { often } = ease;
+    pictures.push({ now, pixels, lasted, often });
     ease.took(lasted, pixels, now + lasted);
-    now += Math.max(isHalved ? 1000 / 30 : 1000 / 60, lasted);
+    now += Math.max(STANDS[often], lasted);
   }
   return pictures;
 }
@@ -66,7 +69,8 @@ test('one slow picture changes nothing, and five of forty do', () => {
     };
   };
   expect(drawn(ease, often(20), 20).at(-1)?.pixels).toBe(FULL);
-  expect(drawn(ease, often(7), 1, 20_000).at(-1)?.pixels).toBeLessThan(FULL);
+  // The pictures above 60 a second go first, and then the pixels.
+  expect(drawn(ease, often(7), 2, 20_000).at(-1)?.pixels).toBeLessThan(FULL);
 });
 
 test('all pixels come back once the chip has time again, not at once and not after a minute', () => {
@@ -82,12 +86,83 @@ test('no picture has fewer pixels than the limits say, and then every second pic
   const ease = makeEase();
   const pictures = drawn(ease, steady(2, 38), 20);
   expect(Math.min(...pictures.map(({ pixels }) => pixels))).toBe(FEWEST);
-  expect(pictures.at(-1)).toMatchObject({ isHalved: true, pixels: FEWEST });
+  expect(pictures.at(-1)).toMatchObject({ often: 'half', pixels: FEWEST });
   // With time to spare the second pictures come back first.
   const after = drawn(ease, steady(0.5, 1.6), 30, 20_000);
-  const whole = after.findIndex(({ isHalved }) => !isHalved);
+  const whole = after.findIndex(({ often }) => often !== 'half');
   expect(after[whole]?.pixels).toBe(FEWEST);
-  expect(after.at(-1)).toMatchObject({ isHalved: false, pixels: FULL });
+  expect(after.at(-1)).toMatchObject({ often: 'more', pixels: FULL });
+});
+
+test('a chip with room gets more pictures after a while, and one without never does', () => {
+  const quick = drawn(makeEase(), steady(0.5, 1.6, 5n), 20);
+  const first = quick.find(({ often }) => often === 'more');
+  expect(first?.now).toBeGreaterThan(1000);
+  expect(first?.now).toBeLessThan(3000);
+  expect(quick.at(-1)).toMatchObject({ often: 'more', pixels: FULL });
+  // It is under the limit of 13.5 ms, and over the half of it.
+  const middling = drawn(makeEase(), steady(1, 2.1, 6n), 20);
+  expect(new Set(middling.map(({ often }) => often))).toEqual(new Set(['as a rule']));
+});
+
+test('a chip that runs slower now and then, to save power, gets more pictures as well', () => {
+  let count = 0;
+  const saving: MadeUpChip = () => {
+    count += 1;
+    return count % 15 === 0 ? 7.8 : 4.4;
+  };
+  const pictures = drawn(makeEase(), saving, 30);
+  expect(pictures.find(({ often }) => often === 'more')?.now).toBeLessThan(3000);
+  expect(changesOf(pictures)).toBe(1);
+});
+
+test('the pictures above 60 a second go first, and no pixel goes with them', () => {
+  const ease = makeEase();
+  expect(drawn(ease, steady(0.5, 1.6), 10).at(-1)?.often).toBe('more');
+  const slower = drawn(ease, steady(1, 2.6, 7n), 60, 10_000);
+  expect(slower.findIndex(({ often }) => often === 'as a rule')).toBeLessThan(10);
+  expect(new Set(slower.slice(10).map(({ often }) => often))).toEqual(new Set(['as a rule']));
+  expect(new Set(slower.map(({ pixels }) => pixels))).toEqual(new Set([FULL]));
+});
+
+test('a chip that suddenly gets far too slow loses both at once', () => {
+  const ease = makeEase();
+  drawn(ease, steady(0.5, 1.6), 10);
+  const pictures = drawn(ease, steady(1, 9), 10, 10_000);
+  const over = pictures.findLastIndex(({ lasted }) => lasted > MOST);
+  expect(over).toBeLessThan(15);
+});
+
+test('neither a chip at the edge of its room nor a laptop that comes too late goes to and fro', () => {
+  for (const whole of [4.6, 5, 5.4, 5.7, 6, 6.4, 6.7, 7, 8]) {
+    const pictures = drawn(makeEase(), steady(whole, 0, BigInt(Math.round(10 * whole))), 120);
+    expect(changesOf(pictures), `at ${whole} ms`).toBeLessThanOrEqual(1);
+  }
+  // The chip has room, and something else makes every second picture late as soon as there are 120 a second.
+  const ease = makeEase();
+  const pictures: { often: Often }[] = [];
+  for (let now = 0; now < 120_000; now += STANDS[ease.often]) {
+    pictures.push({ often: ease.often });
+    ease.took(3, ease.pixelsOf(FULL), now);
+    if (ease.often === 'more' && pictures.length % 2 === 0) ease.late(now);
+  }
+  // It tries again after 2 s, 4 s, 8 s and so on, and each time it is over within a few pictures.
+  expect(changesOf(pictures)).toBeLessThanOrEqual(12);
+  expect(pictures.filter(({ often }) => often === 'more').length).toBeLessThan(80);
+});
+
+function changesOf(pictures: readonly { readonly often: Often }[]): number {
+  return pictures.filter(({ often }, at) => at > 0 && often !== pictures[at - 1]?.often).length;
+}
+
+test('a late picture says nothing at 60 a second, where it costs no pixels', () => {
+  const ease = makeEase();
+  for (let now = 0; now < 1000; now += 1000 / 60) {
+    ease.took(8, ease.pixelsOf(FULL), now);
+    ease.late(now);
+  }
+  expect(ease.often).toBe('as a rule');
+  expect(ease.pixelsOf(FULL)).toBe(FULL);
 });
 
 test('a window that changes keeps what is known of the chip', () => {

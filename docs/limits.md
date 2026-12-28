@@ -54,7 +54,9 @@ When load rises, the engine gives up these in order (assumed: question 7).
 4. Pixels inside the picture, down to 960 x 540. Ink and names stay at the size of the screen.
 5. A named mode at 30 pictures a second, reported as a result of its own.
 
-The size falls by a fifth of the pixels at a time, and only while something moves. It falls when the middle one of the last five pictures took the chip longer than its limit, or more than four of the last 40 did. It goes back up after 2 s with room to spare. A step up that proves wrong within 5 s doubles that wait, up to 64 s. A view that has stood for 0.3 s is drawn with all its pixels. The first and the third step are not built yet ([D-0164](decisions/0164-how-pixels-give-way.md)).
+The size falls by a fifth of the pixels at a time, and only while something moves. It falls when the middle one of the last five pictures took the chip longer than its limit, or more than four of the last 40 did. It goes back up after 2 s with room to spare. A step up that proves wrong within 5 s doubles that wait, up to 64 s. A view that has stood for 0.3 s is drawn with all its pixels. The third step is not built yet ([D-0164](decisions/0164-how-pixels-give-way.md)).
+
+The pictures above 60 a second come and go by the same rule. They come once a picture with all its pixels has left the chip that room for 2 s. They go at once, before any pixel does, when the chip no longer has it, or when more than four of the last 40 pictures came late.
 
 The first two hold only what a fast screen and a view of space get on top ([D-0092](decisions/0092-as-sharp-and-as-smooth-as-the-screen.md)). Every limit below is for the picture that is left without them.
 
@@ -130,7 +132,7 @@ While the view moves, 1 MiB goes to the chip for one picture, which is what the 
 The brain keeps to these, and the memory on the chip is laid out for them ([D-0121](decisions/0121-how-deep-space-is-drawn.md)). All of them are proposals, and no laptop has timed any.
 
 - A picture names up to 4,096 cells of swarms, and lays out up to 524,288 of their members, 64 at a time. They take 17 MB on the chip.
-- Up to 8 things in a picture have something strewn round them, with up to 32 swarms, and 48 swarms and clouds together. The gas of a web takes at most about half of the room for members ([D-0122](decisions/0122-the-gas-of-a-web.md)).
+- Up to 8 things in a picture have something strewn round them, with up to 32 swarms, and 48 swarms and clouds together. The gas of a web takes at most half of the room for members, and three tenths of it where a coarser one stands in for it ([D-0122](decisions/0122-the-gas-of-a-web.md)).
 - Up to 8 balls in a picture have rings, with up to 24 rings and 4 lamps for each ([D-0180](decisions/0180-how-rings-are-drawn.md)). What is narrower than 1/720 of the short side of the picture is left out.
 - A line of sight goes through a cloud in 64 steps at most, at half of the size of the picture.
 

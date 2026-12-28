@@ -349,3 +349,113 @@ detail: 1
 styles: [{ name: hut, walls: planks, roof: { shape: flat, look: tar } }]
 buildings: [{ style: hut, outline: [[0, 0], [9, 0], [0, 9]], height: 4, sure: quite }] # says: "sure" is "quite". Give one of these: measured, worked out, disputed, untested, example, made up.
 evidence: [{ source: block:good/source, sure: made up }]
+---
+# Clusters of houses that count as no size, with a width that is a word, and one name too many
+part: ground
+of: block:good/house
+across: 100
+detail: 1
+clusters:
+  gaps: near # says: "gaps" is "near". Give metres, more than 0.
+  up to: 30
+  size: 0 # says: "size" is 0. Give metres, more than 0.
+  colour: red # says: There is no "colour" here. The fields are "gaps", "up to" and "size".
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A layer in which nothing lies
+part: ground
+of: block:good/house
+across: 100
+detail: 1
+layers:
+  - { name: field, look: field } # says: Nothing lies in this layer. Give it "shapes", here or in a recipe that begins with "more ground", or leave it out.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# More of a ground that nobody describes
+more ground: block:good/house # says: "block:good/house" has no ground that this could add to. Name a thing that has one, or give it a part of the kind "ground".
+buildings: [{ style: hut, outline: [[0, 0], [9, 0], [0, 9]], height: 4 }]
+
+---
+# More of a layer that the ground has not
+more ground: block:good/town
+layers:
+  - { name: roads, shapes: [{ along: [[0, 9], [30, 9]], width: 4 }] }
+  - { name: paths, shapes: [{ along: [[0, 0], [30, 9]], width: 1 }] } # says: This ground has no layer "paths". Correct the name, or add it to the "layers" of the ground, with its look.
+
+---
+# A look for a layer that the ground describes already
+more ground: block:good/town
+layers:
+  - { name: roads, look: road, shapes: [{ along: [[0, 9], [30, 9]], width: 4 }] } # says: There is no "look" here. The fields are "name" and "shapes".
+
+---
+# Another building in a style that the ground has not
+more ground: block:good/town
+buildings:
+  - { style: hut, outline: [[0, 0], [9, 0], [0, 9]], height: 4 }
+  - { style: hall, outline: [[0, 0], [9, 0], [0, 9]], height: 4 } # says: This ground has no style "hall". Correct the name, or add it to its "styles".
+
+---
+# Another road that leaves the ground
+more ground: block:good/town
+layers:
+  - { name: roads, shapes: [{ along: [[0, 0], [0, 201]], width: 4 }] } # says: This place lies 201 m from the middle, and the ground reaches 200 m. Move it, or give a wider ground.
+
+---
+# Another building and another field that are older than the ground they lie on
+more ground: block:good/town
+layers:
+  - { name: roads, shapes: [{ along: [[0, 9], [30, 9]], width: 4 }] }
+  - { name: fields, shapes: [{ outline: [[0, 0], [9, 0], [0, 9]], state: solid, life: { start: 900 } }] } # says: This starts before the ground that it lies on, which starts on 1000-07-02 12:00:00. Correct one of the two dates.
+buildings:
+  - { style: hut, outline: [[0, 0], [9, 0], [0, 9]], height: 4 }
+  - { style: hut, outline: [[0, 0], [9, 0], [0, 9]], height: 4, life: { start: 900 } } # says: This starts before the ground that it lies on, which starts on 1000-07-02 12:00:00. Correct one of the two dates.
+
+---
+# More of a ground in degrees instead of metres
+more ground: block:good/town
+buildings:
+  - { style: hut, outline: [[-0.0004, 0], [0.0004, 0], [0, 0.0003]], height: 4 } # says: This building is 0.00080 m long. A place on a ground is [east, north] in metres from its middle, and not a longitude and a latitude.
+
+---
+# More of a layer that is in another state at the same time
+more ground: block:good/town
+layers:
+  - name: fields
+    shapes:
+      - { outline: [[0, 0], [9, 0], [0, 9]], state: molten, life: { start: 1600 } }
+      - { outline: [[0, 0], [9, 0], [0, 9]], state: molten, life: { start: 1200, end: 1300 } } # says: Something else in this layer is there at the same time in the state "solid", and this is in the state "molten". A layer is in one state at a date. Give this a layer of its own, or correct the dates.
+
+---
+# A crowd in which there is nobody
+part: ground
+of: block:good/house
+across: 100
+detail: 1
+crowds:
+  - { name: trees, look: broadleaf } # says: Nobody is in this crowd. Give it "groups", here or in a recipe that begins with "more ground", or leave it out.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# More of a crowd that the ground has not
+more ground: block:good/town
+crowds:
+  - { name: trees, groups: [{ stand: [[1, 2, 9, 7]] }] } # says: This ground has no crowd "trees". Correct the name, or add it to the "crowds" of the ground, with its look.
+
+---
+# A crowd that is older than the ground it stands on, and a tree in it that is older still
+part: ground
+of: block:good/house
+life: { start: 1300, end: 1400 }
+across: 100
+detail: 1
+crowds:
+  - name: trees
+    look: broadleaf
+    life: { start: 1250, end: 1350 } # says: This starts before the ground that it lies on, which starts on 1300-07-02 12:00:00. Correct one of the two dates.
+    groups:
+      - { stand: [[1, 2, 9, 7]], life: { start: 1310, end: 1320 } }
+      - { stand: [[1, 2, 9, 7]], life: { start: 1200, end: 1350 } } # says: This starts before the ground that it lies on, which starts on 1300-07-02 12:00:00. Correct one of the two dates.
+evidence: [{ source: block:good/source, sure: made up }]
