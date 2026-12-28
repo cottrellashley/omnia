@@ -188,6 +188,14 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
         'disc is then # pixels across in a picture # pixels high': ['discPixels', 'highPixels'],
       },
     ],
+    'The way in to a thing from what lies round it': [
+      'pictures.wayIn',
+      { 'between # times and # times the distance': ['fromTimes', 'toTimes'] },
+    ],
+    'What a click leaves over': [
+      'pictures.leftOver',
+      { 'gone at a #th of the width of the click, and at # times that width': ['partOf', 'times'] },
+    ],
     'Names drawn by the page in milestone 1': ['pictures.names', { 'At most #': 'atMost' }],
   },
 };

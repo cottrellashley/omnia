@@ -36,6 +36,13 @@ export function groundUnder(world: World, id: Id, date: ExactDate): Ground | und
   return body === undefined || radius === undefined ? undefined : { body, radius };
 }
 
+/** The radius of the ground that a thing lies on or has, at its largest. It is the same on every date, and 0 in space. */
+export function largestRadius(world: World, id: Id): number {
+  const body = bodyUnder(world, id);
+  const phases = world.parts.flatMap((part) => (part.kind === 'body' && part.of === body ? part.phases : []));
+  return Math.max(0, ...phases.map(({ radius }) => radius));
+}
+
 /** Whose ground is meant where something lies on a thing: its own, or that of the body under it. */
 function bodyUnder(world: World, id: Id): Id | undefined {
   const { place, parent } = thingIn(world, id);

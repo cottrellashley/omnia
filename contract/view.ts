@@ -1,5 +1,5 @@
 import { type Id, id } from './names.ts';
-import { metres, type Pair, pair } from './places.ts';
+import { metres, type Pair, pair, three } from './places.ts';
 import { andThen, list, name, number, oneOf, optional, type Reader, record, say } from './reading.ts';
 import type { ExactDate } from './time/dates.ts';
 import { exactDate, exactSpan } from './time/exact.ts';
@@ -19,6 +19,8 @@ export interface View {
   readonly chosen: Id;
   readonly pin: Pin;
   readonly angles: Angles;
+  /** What a click left over. Once it counts for nothing, the view holds it no longer. */
+  readonly away?: Away;
   /** The length of the short side of the picture in metres, measured across the line of sight at the pin. */
   readonly width: number;
   readonly date: ExactDate;
@@ -60,7 +62,8 @@ export type Frame = 'stars' | 'ground' | 'sample';
  * place under the middle of the picture, and it stays that place where the fixed tilt tips the eye over.
  *
  * Where the pin follows the body of a thing on the ground, its own place lies under the middle instead, and the ground
- * pair waits. Where the ground is in front and has no pair, the pair follows from that of the stars at the date.
+ * pair waits. After a click, the eye goes from the place that the pair names to the thing's own. Where the ground is in
+ * front and has no pair, the pair follows from that of the stars at the date.
  *
  * Both are measured along the axes of the chosen thing, or of the body that it lies on: the stars' pair along those that
  * keep still, and the ground pair along those that turn. Where the pin rides a plate, the eye goes with it.
@@ -72,6 +75,24 @@ export interface Angles {
   readonly stars: Pair;
   readonly ground?: Pair;
   readonly sample?: Pair;
+}
+
+/**
+ * How the picture still differs from the one that the rest of the view gives. A click chooses another thing and moves
+ * nothing, so the picture of the new choice is moved and turned until it shows what was seen before. As the width
+ * changes, this wears off, and the chosen thing comes to the middle. Decision note D-0041 gives the rule.
+ */
+export interface Away {
+  /** The width of the picture at the click. All of what follows counts there. */
+  readonly since: number;
+  /**
+   * Where the middle that the view is on its way to lay, seen from the middle of the picture: to the right, upward and
+   * toward the eye, in widths of the picture. The third changes no picture. A drag among the stars turns the eye about
+   * the middle of the picture, and has to know how far away that is. With the ground in front it is 0.
+   */
+  readonly by: readonly [right: number, up: number, nearer: number];
+  /** How far the picture was turned against the one that the view is on its way to, in degrees, to the left. */
+  readonly turned: number;
 }
 
 /** A thing that is marked, in a style that the site has named. */
@@ -93,6 +114,7 @@ export function viewIn({ release, date, pace }: Writing): Reader<View> {
     chosen: id,
     pin: optional(pinIn(date), { follows: 'body' }),
     angles: record<Angles>({ stars: pair, ground: optional(pair), sample: optional(pair) }),
+    away: optional(record<Away>({ since: metres, by: three(BY), turned })),
     width: metres,
     date,
     pace,
@@ -107,6 +129,10 @@ export function viewIn({ release, date, pace }: Writing): Reader<View> {
     );
   });
 }
+
+const BY = 'three lengths [to the right, upward, toward the eye], in widths of the picture';
+
+const turned = number('degrees, from -180 to 180', (degrees) => degrees >= -180 && degrees <= 180);
 
 function pinIn(date: Reader<ExactDate>): Reader<Pin> {
   const fields = record<Omit<Pin, 'follows'> & { follows: Pin['follows'] | 'matter' }>({

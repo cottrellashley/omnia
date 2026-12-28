@@ -344,6 +344,18 @@
       "discPixels": 32,
       "highPixels": 720
     },
+    "wayIn": {
+      "limit": "The way in to a thing from what lies round it",
+      "proposed": "The middle of the picture goes from the one to the other between 4 times and 1 times the distance between them",
+      "fromTimes": 4,
+      "toTimes": 1
+    },
+    "leftOver": {
+      "limit": "What a click leaves over",
+      "proposed": "It is gone at a 16th of the width of the click, and at 16 times that width",
+      "partOf": 16,
+      "times": 16
+    },
     "names": {
       "limit": "Names drawn by the page in milestone 1",
       "proposed": "At most 40",

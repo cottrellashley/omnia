@@ -1,0 +1,69 @@
+# D-0041: Where the middle of the picture is, and what a click leaves over
+
+- Date: 28 December 2026
+- Status: accepted, for version 0 of the contract. It adds to [D-0002](0002-the-view.md), gives the widths that the sixth rule of [D-0017](0017-places-up-and-tiles.md) left open, and adds a case to the third rule of [D-0040](0040-what-is-in-front-and-what-stands-in.md). One part is assumed until the owner confirms it: question 27 in [open-questions.md](../open-questions.md)
+- Decided by: the agent that searches for faults
+- Raised by: a search for faults in the merged plan, before the brain was built. "A click moves nothing" and "the middle follows from what is chosen and the width" cannot both hold with the fields that a view had
+
+## Decision
+
+**On the way in to a thing, the middle and the top of the picture go from what lies round it to the thing.**
+
+- The middle goes from the middle of what lies round the thing to the middle of the thing. It does so between a width of 4 times and of 1 times the distance between the two.
+- The top of the picture goes from the up of what lies round the thing to the thing's own. It turns the shorter way, by the angle between the two as the picture shows them, and between the same two widths. Where 45 radii of the thing's ball at its largest are more than that distance, it turns between 4 times and 1 times those. So it is done before the ground comes in front.
+- Every thing above it in the tree does the same with what lies round that one.
+
+**A click keeps the picture, and the view holds what is left over.** The view is on its way to another picture from then on, and one optional field, `away`, says how the picture still differs from that one.
+
+| It holds | What that is |
+|---|---|
+| The width of the picture at the click | All of the rest counts at this width |
+| Three lengths, in widths of the picture | Where the middle that the view is on its way to lay, seen from the middle of the picture: to the right, upward, and toward the eye |
+| One angle | How far the picture was turned against the one that it is on its way to |
+
+**It wears off by the width alone.** At a 16th of the width of the click nothing of it is left, and at 16 times that width as well. On the way in, the three lengths also shrink with the width, so they never grow in the picture. Once nothing is left the view holds it no longer, and going back to the width of the click does not bring it back.
+
+**On the ground, the eye goes over the ground.** At the click it stands over the place that the ground pair names. From there it goes to the chosen thing's own place, by the share that the three lengths have lost. It goes along longitude and latitude, the shorter way round, with north at the top.
+
+**What is left over counts anew in three cases,** from the width that the view then has.
+
+- At a second click. It keeps the picture as it stands, on the way as well.
+- At a drag among the stars. The eye goes round the place in the middle of the picture, and that place stays in the middle.
+- Where the ground comes in front and the chosen thing lies on it. The eye sets off toward it from where it stands.
+
+A drag on the ground, with a thing on it chosen, is written in the same way. The ground pair names the place that is now under the middle, and the view is on its way back to the thing. Once the thing has left the picture it is let go, as D-0002 says.
+
+**The date leaves it as it is.** So what is chosen keeps its place in the picture while time runs, and what was chosen before moves away (assumed, question 27).
+
+**The ground of another body gets its pair anew.** Where the date ends a thing, and the ground of what stands in for it comes in front, the ground pair is set from the eye as it stands. That is the same rule as for a frame that comes in front.
+
+All these widths go by doublings, and start and stop gently: at a share *s* of the doublings, 3*s*² − 2*s*³ of the way is done. The widths are proposals.
+
+## Why
+
+- **The two rules could not both hold.** In the first tiny world, choose the planet with the town at the width of its join, and then the giant. What lies round the giant is the whole system, so the middle had to go to the sun, 522 widths away.
+- **The size of the chosen thing cannot say when the middle moves.** When the moon of the first tiny world is 32 pixels across, it lies 5 widths from the middle of its planet. It would have left the picture long before.
+- **A slide, a turn and a depth are enough.** The projection is parallel, so a click can only slide the picture and turn it in its own plane. The third length changes no picture. Without it, the first drag after a click would swing the picture round a place that may lie thousands of widths away.
+- **The top turns by the angle that is seen.** Turning the axis itself spun the picture by up to 1,297 degrees in one doubling, where the eye looks almost along that axis. By the angle that is seen it is at most 135 for each step of the tree.
+- **The ball counts at its largest.** With its radius at the date, the picture turned by itself at the instant at which a ball came or grew.
+
+## What it gives up
+
+- A view and its link hold one more field for up to four doublings after a click. Two views can show the same picture now, and another one after the next zoom.
+- On the way in, a thing that was clicked can be up to 0.3 widths further from the middle for a moment than it was at the click. One near the edge can leave the picture for that moment.
+- Where what stands in for a thing has another up, the top of the picture turns at that instant. The picture jumps there as well, from one place to the other (D-0040).
+- A thing in the very middle of what lies round it, with no ball, never brings its own up to the top.
+- A thing that is not in the picture can be chosen too, from a list say. The middle then crosses all that lies between in four doublings. A journey is better there: out until both are seen, and in again.
+
+## What it changes
+
+`contract/view.ts` and `contract/link.ts`. `docs/design.md`: "How a person moves", "The view" and "Three frames". `docs/limits.md`: two rows under "Pictures". `docs/changes/0009-the-brain.md`, `0011-actions-and-page.md` and `0013-system-and-first-crossings.md`. `docs/open-questions.md`: question 27. `docs/glossary.md`.
+
+## How it is tested
+
+Two more oracles stand in `tests/oracles`, and the brain is held against them. `picture.ts` says which place is in the middle of a picture, and which way right and up in it lie. `moves.ts` says what a click, a drag, a zoom and another date do to a view.
+
+- They agree with a world whose pictures are worked out by hand.
+- In both tiny worlds, a click on anything that is seen moves nothing, in the middle of a way as well. What was clicked stays in the picture on the way in, and ends in the middle.
+- The picture is the same on both sides of the width at which the ground comes in front. The eye stays on its side over every date on which a ball comes, goes or changes, and going back undoes it.
+- 10,000 random views, half of them with something left over, go to a link and back unchanged.

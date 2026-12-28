@@ -21,3 +21,15 @@ chosen: block:bad/x
 angles: { stars: [0, 0] }
 width: 1
 date: { day: 5, hours: 3, nanoseconds: 0 } # says: There is no "hours" here. The fields are "day" and "nanoseconds".
+
+---
+# A click whose rest has two lengths where three are needed, is turned too far, and was made at no width
+release: bad
+chosen: block:bad/x
+angles: { stars: [0, 0] }
+away:
+  since: 0 # says: "since" is 0. Give metres, more than 0.
+  by: [0.5, 0] # says: "by" is [0.5,0]. Give three lengths [to the right, upward, toward the eye], in widths of the picture.
+  turned: 270 # says: "turned" is 270. Give degrees, from -180 to 180.
+width: 1
+date: { day: 0, nanoseconds: 0 }

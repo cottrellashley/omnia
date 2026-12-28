@@ -133,12 +133,12 @@ function sideUnder(world: World, view: View, body: Id): Side {
   return sideFrom(groundAxes(world, body, date), eyeOf(world, view, 'stars'));
 }
 
-function noGround(id: Id): never {
+export function noGround(id: Id): never {
   throw new Error(`"${id}" has no ground at this date.`);
 }
 
 /** Right, up and the way to the eye, for an eye on one side of the middle. Up is the way that the latitude grows. */
-function lookingFrom([x, y, z]: Axes, [longitude, latitude]: Side): Axes {
+export function lookingFrom([x, y, z]: Axes, [longitude, latitude]: Side): Axes {
   const level = add(scaled(x, longitude.cosine), scaled(y, longitude.sine));
   const toEye = add(scaled(level, latitude.cosine), scaled(z, latitude.sine));
   const up = subtract(scaled(z, latitude.cosine), scaled(level, latitude.sine));
@@ -183,9 +183,9 @@ function asLongitude({ over, under }: Fraction): Fraction {
 }
 
 /** A longitude and a latitude, each as a point on a circle. */
-type Side = readonly [longitude: OnCircle, latitude: OnCircle];
+export type Side = readonly [longitude: OnCircle, latitude: OnCircle];
 
-function side([longitude, latitude]: Pair): Side {
+export function side([longitude, latitude]: Pair): Side {
   return [onCircle(inTurns(longitude)), onCircle(inTurns(latitude))];
 }
 
@@ -207,7 +207,7 @@ function sideOf(world: World, body: Id, { ground, plate: name, on }: PlaceThen, 
 }
 
 /** From which side of a body an eye looks. Right over a pole, the top of the picture gives the longitude. */
-function sideFrom([x, y, z]: Axes, [, up, toEye]: Axes): Side {
+export function sideFrom([x, y, z]: Axes, [, up, toEye]: Axes): Side {
   const counted = (way: Vector): Vector => [dot(way, x), dot(way, y), dot(way, z)];
   const way = counted(toEye);
   const top = counted(up);
@@ -251,7 +251,7 @@ function turnsSince(zero: ExactDate, date: ExactDate, period: Span): Fraction {
   return { over: inOne(date) - inOne(zero), under: inOne(period) };
 }
 
-function inTurns(degrees: number): Fraction {
+export function inTurns(degrees: number): Fraction {
   return times(exactly(degrees), { over: 1n, under: 360n });
 }
 

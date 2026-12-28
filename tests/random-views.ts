@@ -26,6 +26,8 @@ export function randomViews(seed: bigint, count: number): View[] {
   const id = () => `block:${word(INSIDE_IDS)}`;
   const names = <Named>(make: () => Named) => Array.from({ length: whole(0, 4) }, make);
   const pair = (): Pair => [share() * 360 - 180, isSo() ? share() * 180 - 90 : whole(-90, 91)];
+  const width = () => 10 ** (SMALLEST + (LARGEST - SMALLEST) * share());
+  const widths = () => (share() - 0.5) * 10 ** whole(0, 25);
   const date = (): ExactDate => ({
     day: whole(-5_100_000_000_000, 1_000_000),
     nanoseconds: whole(0, 86_400_000_000_000),
@@ -45,7 +47,10 @@ export function randomViews(seed: bigint, count: number): View[] {
         ...((isPlace || isSo()) && { ground: pair() }),
         ...(isSo() && { sample: pair() }),
       },
-      width: 10 ** (SMALLEST + (LARGEST - SMALLEST) * share()),
+      ...(isSo() && {
+        away: { since: width(), by: [widths(), widths(), widths()], turned: share() * 360 - 180 },
+      }),
+      width: width(),
       date: date(),
       pace: { days: 0, nanoseconds: 0 },
       layers: names(name),

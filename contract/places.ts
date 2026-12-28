@@ -41,13 +41,18 @@ export function areOpposite([longitude, latitude]: Pair, [other, across]: Pair):
 /** A place in metres from the middle of a thing, along its axes. */
 export type Point = readonly [x: number, y: number, z: number];
 
-const point: Reader<Point> = (given) => {
-  const [x, y, z, ...more] = Array.isArray(given.value) ? given.value : [];
-  if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z) || more.length > 0) {
-    return refuse(given, 'Give three distances [x, y, z], in metres from the middle of the parent.');
-  }
-  return [x + 0, y + 0, z + 0];
-};
+const point = three('three distances [x, y, z], in metres from the middle of the parent');
+
+/** Reads three numbers, one along each of three axes. */
+export function three(words: string): Reader<readonly [number, number, number]> {
+  return (given) => {
+    const [x, y, z, ...more] = Array.isArray(given.value) ? given.value : [];
+    if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z) || more.length > 0) {
+      return refuse(given, `Give ${words}.`);
+    }
+    return [x + 0, y + 0, z + 0];
+  };
+}
 
 export const metres = number('metres, more than 0', (length) => length > 0);
 

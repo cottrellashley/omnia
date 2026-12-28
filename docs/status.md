@@ -13,7 +13,7 @@ Last updated: 28 December 2026.
 | The one command | Built. It checks the style, the types, the folder lines, the two scans, the limits, the gates and the links, runs every test, and draws pictures on a software chip |
 | Measured numbers | None. Every limit in [limits.md](limits.md) is a proposal |
 | The contract | Version 0 is written: exact time, the records of a recipe, the view and its link, the tiles of a globe, the header of a page, and an entry of the directory. It stays at version 0 until milestone 1 ends |
-| The oracles | Five are written, in `tests/oracles`: what exists at a date, what a view is about at a date, the pin and the eye, cover, and the tiles of a view |
+| The oracles | Seven are written, in `tests/oracles`: what exists at a date, what a view is about at a date, the pin and the eye, the picture of a view, what a click, a drag, a zoom and another date do to a view, cover, and the tiles of a view |
 | The chip layer | Built, in `engine/gpu` and `engine/run`: the device and what happens when it is lost, pools, passes with their timers, and a worker or the page to draw from. It has run on a software chip only |
 | The tiny worlds | The first records of both are written, in `tests/worlds`, and pass the check. The second has no body with rings yet, because rings are a swarm, and that kind cannot be used yet. The plan wants the second written by somebody who does not build the engine. These records of it are by the agent that built change 0003, so that is still owed |
 
@@ -58,6 +58,7 @@ One line for each change, newest first. The agent that does a change adds its li
 
 | Date | Change | What happened |
 |---|---|---|
+| 28 December 2026 | Where the middle of the picture is, before change 0009 | A click was to move nothing, and the middle was to follow from what is chosen and the width. With the fields of a view both could not hold: one click in the first tiny world would have moved the picture by 522 of its widths. The view now holds what a click leaves over, and it wears off as the width changes. Two more oracles say what every view shows, and what a click, a drag, a zoom and another date do to it. Decision note [D-0041](decisions/0041-the-middle-of-the-picture.md). Question 27 is new |
 | 28 December 2026 | Two faults in the one command | The first run on a machine fetched the browser inside a hook that had 10 seconds, so GitHub turned red on a sound change. Where the browser did not start, the command never ended. Both now have a planted fault |
 | 28 December 2026 | Fourteen slips that passed in silence | Thousands of broken recipes were tried on the check. None stopped it, but fourteen sorts of slip got no message, such as a name that was never in use while its thing was there. Each now has a message and a bad example. Decision note [D-0042](decisions/0042-what-counts-for-nothing-is-refused.md) |
 | 28 December 2026 | Four faults, before change 0009 | Which frame is in front no longer depends on the window. The eye stands straight above a chosen town. A view without a pair for the ground has an answer. What is chosen never changes with the date, and a fifth oracle says what stands in for it. Decision note [D-0040](decisions/0040-what-is-in-front-and-what-stands-in.md). Question 11 has a new wording |

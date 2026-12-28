@@ -1,8 +1,17 @@
 import type { ExactDate, Span } from '../../contract/time/dates.ts';
 
+/** The nanoseconds of a day. */
+const DAY = 86_400_000_000_000n;
+
 /** A date or a span as one whole number of nanoseconds, however large. Every sum on it is plain arithmetic. */
 export function inOne(time: ExactDate | Span): bigint {
-  return BigInt('day' in time ? time.day : time.days) * 86_400_000_000_000n + BigInt(time.nanoseconds);
+  return BigInt('day' in time ? time.day : time.days) * DAY + BigInt(time.nanoseconds);
+}
+
+/** The date of such a number. */
+export function dateIn(time: bigint): ExactDate {
+  const nanoseconds = ((time % DAY) + DAY) % DAY;
+  return { day: Number((time - nanoseconds) / DAY), nanoseconds: Number(nanoseconds) };
 }
 
 /** Every day of some years of the Gregorian calendar, in order and one at a time, as year, month and day. */
