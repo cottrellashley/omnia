@@ -111,8 +111,9 @@ fn line_at_own_edge(here: Piece, at: vec2f, wide: f32) -> f32 {
   if there.edge.is_thin { return 0; }
   let border = at + here.edge.way * here.edge.far;
   let behind = here.toward + dot(here.runs, border - at) - there.toward - dot(there.runs, border - beyond);
-  // Where the two do not meet, one of them ends before the other. The line for that lies on the one behind.
-  if abs(behind) > 2 { return 0; }
+  // Where the two do not meet, one of them ends before the other, or something thin lies between them, such as the rim of
+  // a roof. How far the edge lies is known to a small part of a pixel, and a steep face makes more of that.
+  if abs(behind) > 0.3 + 0.06 * (length(here.runs) + length(there.runs)) { return 0; }
   // Where both sides tell of the edge, each of them has half of the line.
   let is_told_twice = there.thing >= ON_GROUND && there.edge.far < 1.5 && dot(there.edge.way, here.edge.way) < -0.5;
   let thick = select(ink.pen, ink.pen / 2, is_told_twice);

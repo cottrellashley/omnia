@@ -5,6 +5,7 @@ import { makeBufferPool } from '../gpu/pools.ts';
 import { buildShader } from '../gpu/shaders.ts';
 import type { Sight } from '../plan/eye.ts';
 import type { Plan } from '../plan/plan.ts';
+import type { Style } from './finish.ts';
 import inkCode from './ink.wgsl?raw';
 import { LIGHT_FORMAT, type SharedPicture } from './picture.ts';
 
@@ -13,12 +14,12 @@ import { LIGHT_FORMAT, type SharedPicture } from './picture.ts';
 /** The colour of the ink, as amounts of light. The same stands in `drawn.wgsl`. */
 const INK = [0.03, 0.026, 0.05, 1];
 
-/** A pen is a pixel wide where the short side of the picture has so many, and wider in step with it. */
-const LINES = 720;
-
-export function penFor([across, down]: Sight['pixels']): number {
-  return Math.max(1, Math.min(across, down) / LINES);
+/** How wide the pen is, in pixels, where so many of its lines go into the short side of the picture. */
+export function penFor([across, down]: Sight['pixels'], pens: number): number {
+  return Math.min(WIDEST, Math.max(1, Math.min(across, down) / pens));
 }
+/** The faces tell of their edges a little further than this. */
+const WIDEST = 3.4;
 
 /**
  * How strong the ink is in a picture that is so many metres long. A thing that is only a few pixels wide is not drawn
@@ -33,7 +34,7 @@ const [WHOLE, FAINT] = [3000, 40_000];
 
 export interface InkPass {
   readonly pass: DrawPass;
-  take(plan: Plan, sight: Sight): void;
+  take(plan: Plan, sight: Sight, style: Style): void;
   /** Reads this picture from now on, and draws on its light. */
   over(picture: SharedPicture): void;
 }
@@ -57,13 +58,13 @@ export async function buildInk(chip: Chip, sight: GPUBufferBinding): Promise<Ink
   let drawn: Sight['pixels'] = [0, 0];
   let isNeeded = false;
   return {
-    take({ stays }, { pixels, drawn: share }) {
+    take({ stays }, { pixels, drawn: share }, { pens }) {
       drawn = pixels;
       const metre = stays[0]?.metre;
       isNeeded = metre !== undefined && share > 0;
       if (metre === undefined) return;
       const long = Math.max(...pixels) / Math.min(...pixels) / metre;
-      numbers.write(0, new Float32Array([penFor(pixels), metre, share * strengthAt(long)]));
+      numbers.write(0, new Float32Array([penFor(pixels, pens), metre, share * strengthAt(long)]));
     },
     over({ things, rest, depths, light }) {
       const entries = [sight, numbers.at(0), things, rest, depths].map((resource, binding) => ({
