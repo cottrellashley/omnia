@@ -399,6 +399,22 @@ layers:
 evidence: [{ source: block:good/source, sure: made up }]
 
 ---
+# An eye that begins to lean back too far out
+part: body
+of: block:good/old
+phases: [{ radius: 1000, look: rock, material: rock }]
+tilt: { from: 101, to: 4 } # says: The eye begins to lean back too far out. The ground of this body is 1,000 m in radius where it is smallest, so give a width of 100 m at most.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# An eye that leans back over a body without a ground
+part: body
+of: block:good/old
+phases: [{ radius: 1000, look: rock, material: rock, surface: not stable }]
+tilt: { from: 100, to: 4 } # says: The eye leans back over a ground, and this body never has one. Leave its "tilt" out.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
 # A map that shows nothing
 part: map on a globe # says: This map shows nothing. Give it "layers", or a "picture".
 name: second map
@@ -547,4 +563,20 @@ picture:
       colour hash: 0123456789abcdef0123456789abcdef
       ground: ground.png
       ground hash: 0123456789abcdef0123456789abcdef
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# An eye that begins to lean back too far out
+part: body
+of: block:good/old
+phases: [{ radius: 1000, look: rock, material: rock }]
+tilt: { from: 101, to: 4 } # says: The eye begins to lean back too far out. The ground of this body is 1,000 m in radius where it is smallest, so give a width of 100 m at most.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# An eye that leans back over a body without a ground
+part: body
+of: block:good/old
+phases: [{ radius: 1000, look: rock, material: rock, surface: not stable }]
+tilt: { from: 100, to: 4 } # says: The eye leans back over a ground, and this body never has one. Leave its "tilt" out.
 evidence: [{ source: block:good/source, sure: made up }]

@@ -37,7 +37,12 @@ export interface Outside
   /** What it came from, which stands in for it before its start. */
   readonly cameFrom?: readonly Origin[];
   /** The ball that it is, and what the ball goes through. What is no body, such as a system or a town, has none. */
-  readonly body?: Pick<Body, 'life' | 'fastLook' | 'phases'>;
+  readonly body?: Pick<Body, 'life' | 'fastLook' | 'phases' | 'tilt'>;
+  /**
+   * Which way is up over the pieces of ground that lie on it, by the order of the things that have them. The body itself
+   * tells it, so that the eye knows the way before the page with those things is here.
+   */
+  readonly headings?: readonly HeadingOutside[];
   /**
    * How far it ever reaches from its middle, in metres. Without a ball, that is the largest size that its recipe gives,
    * and where it gives none, as far as everything in the thing lies at most. On a ground that is as far as what the same
@@ -97,6 +102,13 @@ export interface HeightsLevels {
   /** No part of that ground lies lower than this, or higher than that, in metres above the ball. The ball lies between. */
   readonly lowest: number;
   readonly highest: number;
+}
+
+/** Where on a body a piece of ground lies, and which way on it is up in the picture. */
+export interface HeadingOutside extends Pick<GroundOutside, 'across' | 'heading' | 'highest'> {
+  /** Its middle, as that lies when the plate under it has turned by 0. */
+  readonly place: Pair;
+  readonly plate?: Carrier;
 }
 
 /** What has to be known of a map to find its tiles, and to find the plate that lies under a place. */

@@ -54,7 +54,7 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 
 | Word | Means |
 |---|---|
-| A view | The whole state of where a person is: the release, what is chosen, what is picked, what the pin follows, the angles, what a click or a drag left over, what a click has kept, the width, the date, the pace, the layers and the marks |
+| A view | The whole state of where a person is: the release, what is chosen, what is picked, what the pin follows, the angles and how high the place under the eye lies, what a click or a drag left over, what a click has kept, the width, the date, the pace, the layers and the marks |
 | Chosen | The one thing the view is about |
 | Picked | The thing that was clicked, and is not chosen yet. It has a ring and its name. The first step in chooses it |
 | The pin | Where the chosen thing is at the date, or the place on its ground that the view has taken up |
@@ -69,14 +69,14 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | The glide | A move goes on for a moment after the hand has stopped, and ends where the hand asked |
 | A flight | A zoom and a turn that the engine does for a person, from one thing to another or to a width of the ruler |
 | The flow of time of a thing | A short list of dates with a pace at each, which counts until a person sets a pace |
-| The width | The length of the short side of the picture, in metres, measured in the middle of the picture. Over a ball that is on the side that faces the eye |
+| The width | The length of the short side of the picture, in metres, measured in the middle of the picture. Over a ball that is on the side that faces the eye, and over a chosen thing on its ground at the height of that thing |
 | The ruler | The fixed range of widths, from the Planck length to the observable universe |
 | The tilt | How far the eye leans back over the ground: not at all from afar, and 45 degrees close in, where it stays |
-| The heading | The way on the ground that is up in the picture. Each piece of ground has one, and nobody turns it by hand |
+| The heading | The way on the ground that is up in the picture. Each piece of ground has one, and nobody turns it by hand. Far from any of them it is north |
 | A frame | What the two angles are measured against: the stars, the ground of a body, or a sample |
 | Up | The line that the ground of a thing turns about, toward its north. Each centre has its own |
 | The join | The width at which the ground of a body comes in front of the stars. It is 45 times the radius of the body |
-| A lean | How far the up of a thing is tipped over from that of its parent, and toward which longitude |
+| A lean | How far the up of a thing is tipped over from that of its parent, and toward which longitude. The lean of the eye is the tilt |
 | The date | An exact instant: a day number, and the nanoseconds since the start of that day |
 | A span | A length of time. A recipe gives one by its first and its last date |
 | A stretch | A piece of the line of time. Its first instant belongs to it, and its end does not |

@@ -115,8 +115,13 @@ export interface Eye {
    * with the ground in front it is the place that the eye stands over.
    */
   readonly from: Pair;
-  /** How far the picture is turned to the left, in degrees, from where the north of that side is at the top. */
+  /**
+   * How far the picture is turned to the left, in degrees, from where the north of that side is at the top. With the ground
+   * in front it is also the heading: the way on the ground that is up in the picture, from north toward east.
+   */
   readonly turned: number;
+  /** How far the eye leans back from straight above that place, in degrees: 0 from afar, and `TILT` close to a ground. */
+  readonly tilt: number;
   /**
    * How many widths more the picture takes in for each width that one goes further off. The eye stands as many widths
    * before the middle as this goes into 1. A place so far to the right, up and toward the eye is drawn at
@@ -302,8 +307,22 @@ export interface LandSeen {
   readonly risen: number;
   /** How far under the ball its lowest places lie. It is 0 where none lies lower. */
   readonly under: number;
+  /** Where it ends. */
+  readonly rim: RimSeen;
   /** All of one level, from the middle of the picture outward. */
   readonly tiles: readonly LandTile[];
+}
+
+/**
+ * The rim of a piece of ground, which is round. What covers the ground goes over there into the look of the ball. All of it
+ * is told on level ground that lies as high as the middle of the picture, and straight from one place to the other.
+ */
+export interface RimSeen {
+  /** Where the middle of that ground lies in the picture. */
+  readonly middle: Spot;
+  /** How far from there the ground begins to go over, and how far off nothing of it is left. */
+  readonly begins: number;
+  readonly ends: number;
 }
 
 /** One tile of a piece of ground. Its net has the corners at which `contract/heights.ts` gives the heights. */

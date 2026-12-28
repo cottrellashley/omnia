@@ -16,6 +16,7 @@ export function linkOf(view: View): string {
     ['substance', pin.substance],
     ['stars', inWords(angles.stars)],
     ['ground', angles.ground && inWords(angles.ground)],
+    ['height', inWord(angles.height)],
     ['sample', angles.sample && inWords(angles.sample)],
     ['away', away && inWords([away.since, ...away.by, away.turned])],
     ['perspective', inWord(away?.perspective)],
@@ -54,7 +55,12 @@ export function readLink(link: string): Reading<View> {
     release: word('release'),
     chosen: word('chosen'),
     pin: { follows: word('follows'), rides: word('plate'), substance: word('substance') },
-    angles: { stars: numbers('stars'), ground: numbers('ground'), sample: numbers('sample') },
+    angles: {
+      stars: numbers('stars'),
+      ground: numbers('ground'),
+      height: numberIn(word('height')),
+      sample: numbers('sample'),
+    },
     away: isAway
       ? { since, by: [right, up, nearer], turned, perspective, before }
       : (word('away') ?? (isMore ? { perspective, before } : undefined)),

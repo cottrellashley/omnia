@@ -15,6 +15,8 @@
 @group(0) @binding(7) var brick: texture_3d<f32>;
 @group(0) @binding(8) var ranges: texture_3d<f32>;
 @group(0) @binding(9) var cells: texture_3d<f32>;
+// The pieces of ground in the picture. engine/plan/land.ts writes them.
+@group(0) @binding(10) var<storage, read> grounds: Grounds;
 
 // How many rows a slot has room for.
 override ROWS_A_SLOT: u32;
@@ -189,14 +191,51 @@ fn painted(ground: Ground, lamps: f32, much: f32) -> Cover {
   return covering(ground.colour, ground.gloss, vec2f(0), lamps, much * ground.much);
 }
 
-// While the ground rises out of the picture from above, its cover counts only as far as it has. A constant of the blend
-// says how far that is. It takes away the rest of all that is laid by then, and draws nothing itself.
+// All pieces of ground in a picture. How many there are has the room of a whole piece, so that all rows are alike.
+struct Grounds {
+  @size(48) many: u32,
+  each: array<PieceOfGround>,
+}
+
+struct PieceOfGround {
+  // Its rim, as in Rim.
+  middle: vec3f,
+  rim_begins: f32,
+  // The middle of its ball, counted from the middle of the picture.
+  ball: vec3f,
+  rim_ends: f32,
+  // How far it has risen out of the picture from above, from 0 to 1.
+  risen: f32,
+}
+
+struct Kept {
+  @builtin(position) at: vec4f,
+  // In widths from the middle of the picture.
+  @location(0) place: vec2f,
+}
+
+// While the ground rises out of the picture from above, its cover counts only as far as it has, and along its rim less and
+// less of it is left. This says how much counts of all that is laid by then, and draws nothing itself.
 @vertex
-fn whole(@builtin(vertex_index) corner: u32) -> @builtin(position) vec4f {
-  return vec4f(vec2f(vec2u(corner << 1, corner) & vec2u(2)) * 2 - 1, 0, 1);
+fn whole(@builtin(vertex_index) corner: u32) -> Kept {
+  let at = vec2f(vec2u(corner << 1, corner) & vec2u(2)) * 2 - 1;
+  return Kept(vec4f(at, 0, 1), at * COVER_REACHES * eye.reach);
 }
 
 @fragment
-fn take_away() -> Cover {
-  return Cover(vec4f(0), vec4f(0), vec4f(0));
+fn keep(kept: Kept) -> Cover {
+  var most = 0.0;
+  for (var next = 0u; next < grounds.many; next += 1) {
+    let one = grounds.each[next];
+    let place = on_level_ground(kept.place, one.ball);
+    most = max(most, one.risen * left_at(place, Rim(one.middle, one.rim_begins, one.rim_ends)));
+  }
+  // The blend goes by the last number of each picture alone.
+  return Cover(vec4f(most), vec4f(most), vec4f(most));
+}
+
+// What a picture without depth shows at a place of it, if all of the ground lay as high as in its middle.
+fn on_level_ground(place: vec2f, ball: vec3f) -> vec3f {
+  let aside = dot(place, place) - 2 * dot(place, ball.xy);
+  return vec3f(place, -aside / (sqrt(max(ball.z * ball.z - aside, 0)) - ball.z));
 }

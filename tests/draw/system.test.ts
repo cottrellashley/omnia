@@ -14,7 +14,7 @@ function numbersOf(plan: Plan): SystemNumbers {
 
 /** An eye among the stars that sees so much in perspective. */
 const eyeWith = (perspective: number) => {
-  return { eye: { frame: 'stars', from: [0, 0], turned: 0, perspective } } as const;
+  return { eye: { frame: 'stars', from: [0, 0], turned: 0, tilt: 0, perspective } } as const;
 };
 
 /** One number of the only mark in a picture: how strong its ring is, or its point. */

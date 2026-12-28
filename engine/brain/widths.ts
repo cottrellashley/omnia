@@ -119,11 +119,11 @@ export function comesOut(apart: number, width: number): number {
 
 /**
  * How high the middle of a picture lies over the middle of a ball. From far out it is the middle of the ball. It rises
- * from there to the surface that faces the eye, just as what lies on that surface comes out. So nothing jumps on the way
- * in, not even how deep a thing lies.
+ * from there to the surface that faces the eye, just as what lies on that surface comes out, and over a thing it rises to
+ * the height that this lies at. So nothing jumps on the way in, not even how deep a thing lies.
  */
-export function highOver(radius: number, width: number): number {
-  return radius * comesOut(radius, width);
+export function highOver(radius: number, width: number, height = 0): number {
+  return (radius + height) * comesOut(radius, width);
 }
 
 /**
@@ -137,6 +137,11 @@ export function inFull(): number {
 /** How much perspective a view has of its own. It is flat near the ground of a ball. Over what is no ball it never is. */
 export function perspectiveOver(radius: number, width: number): number {
   return inFull() * (1 - softly(goneFrom(flattens.fromRadii * radius, flattens.toRadii * radius, width)));
+}
+
+/** How flat a picture is, from 0 where it has as much perspective as in space, up to 1 where it has none. */
+export function flatWith(perspective: number): number {
+  return inFull() > 0 ? 1 - perspective / inFull() : 1;
 }
 
 /**

@@ -1,11 +1,13 @@
 import type { Outside } from '../../contract/outside.ts';
 import { comeTo } from '../../contract/parts.ts';
 import type { Pair } from '../../contract/places.ts';
+import { TILT } from '../../contract/tilt.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import type { View } from '../../contract/view.ts';
 import type { Known } from '../plan/known.ts';
 import type { BallAt } from './balls.ts';
 import { backUp, type Fixed, fixedAlong, fromParent, groundAxes } from './fixed.ts';
+import { leaning, leant, straightUp, tiltingIn, toHeading } from './lean.ts';
 import {
   type Carried,
   carriedBy,
@@ -42,6 +44,7 @@ import {
   isSameAxes,
   lengthSeen,
   lookingFrom,
+  minus,
   NO_WAY,
   outOf,
   plus,
@@ -55,6 +58,7 @@ import {
 } from './vectors.ts';
 import {
   asDeep,
+  flatWith,
   goneFrom,
   highOver,
   inFull,
@@ -62,6 +66,7 @@ import {
   leftOver,
   perspectiveOver,
   radiusOfGround,
+  risenAt,
   slidTo,
   softly,
   topTurned,
@@ -85,12 +90,27 @@ export interface Stand extends Extent {
   /** Right and up in the picture, and the way to the eye, along the axes of the root. */
   readonly eye: Axes;
   /**
+   * How far the eye leans back from straight above the ground, in degrees. Among the stars it never does, and neither does
+   * it in a picture that has all of its perspective.
+   */
+  readonly tilt: number;
+  /** The same eye before it leans back: straight above the place in the middle of the picture. Up lies along the ground. */
+  readonly above: Axes;
+  /**
    * Where everything in space on the way is seen, from what the eye looks at. For a ball that is its middle, however
    * close the view is to its surface.
    */
   readonly places: readonly Vector[];
-  /** How high over that the middle of the picture lies. The width counts there, and so does how near a thing is. */
+  /**
+   * How high over that the middle of the picture lies: straight up from the ground, however the eye leans. Over a thing on
+   * the ground that is as high as the thing.
+   */
   readonly high: number;
+  /**
+   * How much nearer to the eye than that the width is told. Only a picture that a click left in perspective is told at
+   * another place than its own middle.
+   */
+  readonly nearer: number;
   /** The ground that the subject lies on or has. */
   readonly ground?: GroundSeen;
   /** The side that the middle is seen from, and how far the picture is turned to the left from the north of that side. */
@@ -118,8 +138,12 @@ interface Left {
 /** A ground as the eye sees it. */
 export interface GroundSeen extends Ground {
   readonly axes: Axes;
-  /** A direction from its middle, and where that leads to, as seen from the middle of the picture. */
-  readonly near: { readonly way: Vector; readonly at: Vector };
+  /** A direction from its middle, and where that leads to at some height, as seen from the middle of the picture. */
+  readonly near: { readonly way: Vector; readonly at: Vector; readonly height: number };
+  /** How far everything on it has risen to its own height, from 0 up to 1. From afar all of it lies on the ball. */
+  readonly risen: number;
+  /** While this ground is in front: how high over the ball the middle of the picture comes to lie, in metres. */
+  readonly height?: number;
   /** The place of the subject on this ground, where that is the one that the direction leads to. */
   readonly of?: PlaceOnGround;
   /** While this ground is in front: the place under the eye, as it lies when the plate that carries it has turned by 0. */
@@ -166,10 +190,14 @@ export function joinOf(known: Known, { chosen, date }: View): number | undefined
  * The width below which a ground is in front. A body that goes from one phase to another has two such widths. The smaller
  * one counts, so its ground is in front only where that is so before and after. Over something on the ground the larger one
  * counts. So the eye has all of that time to go to the thing, or to come back from it.
+ *
+ * Where the ground comes or goes in that change, one of the two is 0. Then the ground is in front from where the eye begins
+ * to lean back over it. So the eye has all of that time to lean, too.
  */
-function joinOver({ ball: { phase, from = phase } }: Ground, isHeld: boolean): number {
+function joinOver({ body, ball: { phase, from = phase } }: Ground, isHeld: boolean): number {
   const [before, after] = [joinIn(from), joinIn(phase)];
-  return isHeld ? Math.max(before, after) : Math.min(before, after);
+  if (isHeld) return Math.max(before, after);
+  return Math.min(before, after) || tiltingIn(body).from;
 }
 
 /** Whether the date sets no pair of a view, because something on the ground is chosen or stands in. */
@@ -184,16 +212,17 @@ function restOfClick({ away, width }: View): Left {
   return { turned: turn * away.turned, moved: times(length * away.since, away.by) };
 }
 
-/** The extent of a picture, and how high its middle, where the width counts, lies over what the eye looks at. */
-type ExtentOver = Extent & Pick<Stand, 'high'>;
+/** The extent of a picture, and where its middle, at which the width counts, lies over what the eye looks at. */
+type ExtentOver = Extent & Pick<Stand, 'high' | 'nearer'>;
 
 /**
- * The extent of a view over a ball of some radius, which is 0 where there is none. What a click left over may give it more
- * perspective or less, and may tell the picture at another place on the line of sight.
+ * The extent of a view over a ball of some radius, which is 0 where there is none, or over a thing at some height on it.
+ * What a click left over may give it more perspective or less, and may tell the picture at another place on the line of
+ * sight.
  */
-function extentOver(radius: number, { away, width }: View): ExtentOver {
+function extentOver(radius: number, { away, width }: View, height = 0): ExtentOver {
   const own = perspectiveOver(radius, width);
-  const extent = { high: highOver(radius, width), width, perspective: own };
+  const extent = { high: highOver(radius, width, height), nearer: 0, width, perspective: own };
   if (!away) return extent;
   const { since, before = since, perspective: then = perspectiveOver(radius, since) } = away;
   const { turn } = leftOver(away, width);
@@ -208,9 +237,9 @@ function extentOver(radius: number, { away, width }: View): ExtentOver {
  * In a flat picture every place on the line of sight is as wide.
  */
 export function measuredAt<Seen extends ExtentOver>(seen: Seen, width: number): Seen {
-  const { perspective, high } = seen;
+  const { perspective, nearer } = seen;
   if (perspective === 0) return seen;
-  return { ...seen, width, high: high + (seen.width - width) / perspective };
+  return { ...seen, width, nearer: nearer + (seen.width - width) / perspective };
 }
 
 /**
@@ -230,16 +259,18 @@ function amongStars(view: View, meant: Meant, ground: Ground | undefined): Stand
   const last = plus(into(eye, restOfWay(way, fixed, depth, width, rounds)), left.moved);
   const extent = extentOver(ballUnder(way, date)?.radius ?? 0, view);
   const places = backUp(way, fixed, depth, last, eye, rounds);
-  const middle = ground && seenIn({ places, high: extent.high }, ground.depth);
+  const middle = ground && seenIn({ places, ...extent, tilt: 0 }, ground.depth);
   return {
     subject,
     fixed,
     rounds,
     frame: 'stars',
     eye,
+    tilt: 0,
+    above: eye,
     places,
     ...extent,
-    ...(middle && { ground: groundSeen(ground, fixed, middle, eye, rounds) }),
+    ...(middle && { ground: groundSeen(ground, fixed, middle, eye, rounds, width) }),
     from: angles.stars,
     turned: asLongitude(fromOwn),
     top,
@@ -248,21 +279,31 @@ function amongStars(view: View, meant: Meant, ground: Ground | undefined): Stand
 }
 
 /** Where something in space on the way is seen, from the middle of the picture. */
-export function seenIn({ places, high }: Pick<Stand, 'places' | 'high'>, depth: number): Vector | undefined {
-  const place = places[depth];
-  return place && [place[0], place[1], place[2] - high];
+export function seenIn(
+  stand: Pick<Stand, 'places' | 'high' | 'nearer' | 'tilt'>,
+  depth: number,
+): Vector | undefined {
+  const place = stand.places[depth];
+  return place && minus(place, overWhatIsSeen(stand));
 }
 
-/** A ground as the eye sees it, with all places on it counted from the middle of its body. */
+/** The way from what the eye looks at to the middle of the picture, as the eye sees it. */
+function overWhatIsSeen({ high, nearer, tilt }: Pick<Stand, 'high' | 'nearer' | 'tilt'>): Vector {
+  return plus(times(high, straightUp(tilt)), [0, 0, nearer]);
+}
+
+/** A ground as the eye sees it in a picture of some width, with all places on it counted from the middle of its body. */
 export function groundSeen(
   ground: Ground,
   fixed: readonly Fixed[],
   middle: Vector,
   eye: Axes,
   rounds: Rounds,
+  width: number,
 ): GroundSeen {
   const axes = eachInto(eye, groundAxes(ground.body, fixed[ground.depth] as Fixed, rounds));
-  return { ...ground, axes, near: { way: NO_WAY, at: middle } };
+  const near = { way: NO_WAY, at: middle, height: 0 };
+  return { ...ground, axes, near, risen: risenAt(width) };
 }
 
 /** The eye on one side of the chosen thing, with the up of that thing at the top. */
@@ -336,11 +377,17 @@ function restOfWay(way: Way, fixed: readonly Fixed[], depth: number, width: numb
 }
 
 /**
- * With the ground in front, the eye looks straight down on the place under the middle of the picture. The join is the width
- * at which the ground comes in front.
+ * With the ground in front, the eye looks down on the place under the middle of the picture: straight down from afar, and
+ * leaning back close in. What a click left over of a turn turns the ground under it. So the eye always leans away from
+ * the way that is up in the picture, and nothing on the ground ever stands askew. The join is the width at which the ground
+ * comes in front.
+ *
+ * A view of its own never has both a lean and perspective: it is flat before the eye begins to lean. Only a click from
+ * something in space that is close by leaves perspective over there, for a while. The lean then counts for as much as the
+ * picture is flat. So an eye that looked straight down goes on doing so, and what is in the middle of the picture stays.
  */
 function overGround(view: View, meant: Meant, ground: Ground, join: number): Stand {
-  const { width } = view;
+  const { width, date } = view;
   const { subject, fixed, rounds } = meant;
   const { body, depth, ball } = ground;
   const { radius } = ball;
@@ -348,12 +395,21 @@ function overGround(view: View, meant: Meant, ground: Ground, join: number): Sta
   const axes = groundAxes(body, fixed[depth] as Fixed, rounds);
   const { over, carried, own } = placeUnder(view, meant, ground);
   const looks = onPlate(over.side, carried);
-  const seen = turnedLeft(looks, over.top + left.turned);
+  const heading = toHeading({ ...ground, width, date }, turnedLeft(looks, over.top));
+  const fromAbove = turnedLeft(looks, over.top + heading + left.turned);
+  const risen = risenAt(width);
+  // The middle of the picture comes to the height of the thing, or of the place that the view names. So what is there stays
+  // there, however the eye leans.
+  const { height: comesTo = 0 } = own ?? view.angles;
+  const height = risen * comesTo;
+  const extent = extentOver(radius, view, height);
+  const tilt = TILT * leaning(ground, width) * flatWith(extent.perspective);
+  const seen = leant(fromAbove, tilt);
   const eye = eachOutOf(axes, seen);
+  const up = straightUp(tilt);
   const side = carry(over.side, carried);
-  const extent = extentOver(radius, view);
   const middle = plus(into(eye, restOfWay(subject.way, fixed, depth, width, rounds)), left.moved);
-  const under = plus(middle, [0, 0, radius - extent.high]);
+  const under = minus(plus(middle, times(radius + height, up)), overWhatIsSeen({ ...extent, tilt }));
   // The place of the thing is told from the one under the eye, along right and up there as the plate has turned them.
   const further = into(seen, outOf(looks, seenFurther(over)));
   return {
@@ -362,18 +418,22 @@ function overGround(view: View, meant: Meant, ground: Ground, join: number): Sta
     rounds,
     frame: 'ground',
     eye,
+    tilt,
+    above: tilt === 0 ? eye : eachOutOf(axes, fromAbove),
     places: backUp(subject.way, fixed, depth, middle, eye, rounds),
     ...extent,
     ground: {
       ...ground,
       axes: eachInto(seen, UPRIGHT),
-      near: { way: plus([0, 0, 1], further), at: plus(under, times(radius, further)) },
+      near: { way: plus(up, further), at: plus(under, times(radius + height, further)), height },
+      risen,
+      height: comesTo,
       ...(own && { of: own }),
       under: over.side,
       cameIn: softly(goneFrom(join, join / 2, width)),
     },
     from: side,
-    turned: carried ? (rightOfTop(lookingFrom(side), seen[1]) ?? 0) : asLongitude(left.turned),
+    turned: carried ? (rightOfTop(lookingFrom(side), fromAbove[1]) ?? 0) : asLongitude(heading + left.turned),
     top: { axes, isOwn: true },
     left,
   };

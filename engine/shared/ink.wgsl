@@ -9,6 +9,9 @@ struct Ink {
   metre: f32,
   // How strong the ink is, from 0 to 1.
   strong: f32,
+  // How far the ground has risen out of the picture from above. Till it has, both sides of an edge look alike, so an edge
+  // cuts a pixel for as much as that.
+  risen: f32,
 }
 
 @group(0) @binding(0) var<uniform> eye: Eye;
@@ -50,7 +53,7 @@ fn draw_ink(@builtin(position) pixel: vec4f) -> @location(0) vec4f {
   let round = round_the_nearer(here, pixel.xy, wide, depth);
   // A ball and the ground on it have no faces, so they have no lines of their own.
   if here.thing < ON_GROUND || (here.thing & LAND) != 0 {
-    return vec4f(vec3f(round.line * ink.strong), told_cut(round.cut));
+    return vec4f(vec3f(round.line * ink.strong), told_cut(come_in(round.cut)));
   }
   var line = 0.0;
   if is_rough(here) {
@@ -62,7 +65,11 @@ fn draw_ink(@builtin(position) pixel: vec4f) -> @location(0) vec4f {
   }
   var cut = cut_by(here.edge);
   if cut.much == 0 { cut = round.cut; }
-  return vec4f(vec3f(max(line, round.line) * ink.strong), told_cut(cut));
+  return vec4f(vec3f(max(line, round.line) * ink.strong), told_cut(come_in(cut)));
+}
+
+fn come_in(cut: Cut) -> Cut {
+  return Cut(cut.side, cut.much * ink.risen);
 }
 
 fn piece_at(at: vec2f, wide: f32) -> Piece {
@@ -93,6 +100,7 @@ fn round_the_nearer(here: Piece, at: vec2f, wide: f32, depth: f32) -> Found {
       if textureLoad(depths, vec2u(place), 0) <= depth { continue; }
       let there = piece_at(place, wide);
       if there.thing < ON_GROUND { continue; }
+      if here.thing < ON_GROUND && (there.thing & GOES_OVER) != 0 { continue; }
       if step == 1 {
         let cut = cut_beside(there.edge, side);
         if cut.much > found.cut.much { found.cut = cut; }

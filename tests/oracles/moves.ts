@@ -9,15 +9,21 @@ import { aboutAt } from './about.ts';
 import { flowed } from './flow.ts';
 import { comeTo, placeOnGround, thingIn } from './ground.ts';
 import { sizeOf } from './growth.ts';
+import { leant, tiltOf, toHeading } from './lean.ts';
 import {
   aimOf,
   drawnAt,
+  heightOfMiddle,
+  howFlat,
+  leaningOver,
   leftOver,
   leftSince,
   measuredAt,
   type Picture,
   pictureOf,
+  risenAt,
   seenAt,
+  turnLeft,
   widthAt,
 } from './picture.ts';
 import {
@@ -47,7 +53,7 @@ import { type Axes, along, dot, subtract, type Vector } from './vectors.ts';
 
 /*
  * What a person does to a view: a click, a drag, a zoom, and another date. Each step is a sentence of decision note
- * D-0025, D-0040, D-0041, D-0044 or D-0047. How far a hand has to go for a drag is in `hand.ts`.
+ * D-0025, D-0040, D-0041, D-0044, D-0047 or D-0101. How far a hand has to go for a drag is in `hand.ts`.
  */
 
 /**
@@ -56,15 +62,33 @@ import { type Axes, along, dot, subtract, type Vector } from './vectors.ts';
  */
 export function clicked(world: World, view: View, id: Id): View {
   const picture = pictureOf(world, view);
-  const stars = inDegrees(sideFrom(starAxes(world, id), picture.eye));
   const width = widthOfClick(world, view, picture, id);
   const next: View = {
     ...withChosen(world, view, id, width / view.width),
     pin: { follows: 'body' },
-    angles: { stars },
+    angles: { stars: view.angles.stars },
     width,
   };
-  return showing(world, withGroundPair(world, next), picture);
+  // Over the ground that comes in front, the eye may lean by another angle. The pair names the place from which it does.
+  const above = leant(picture.eye, -tiltOf(world, next, howFlat(picture.perspective)));
+  const stars = inDegrees(sideFrom(starAxes(world, id), above));
+  const named = withGroundPair(world, { ...next, angles: { stars } });
+  return showing(world, asHigh(named, heightAfter(world, view, next)), picture);
+}
+
+/**
+ * How high over the ball a place lies that a click or a drag has a view name: as high as the middle of the picture before
+ * it. That counts where the same ground was in front, and had begun to rise. From further out all of it lies on the ball.
+ */
+function heightAfter(world: World, view: View, next: View): number {
+  const body = bodyInFront(world, view);
+  const isSame = body !== undefined && body === bodyInFront(world, next);
+  return isSame && risenAt(view.width) > 0 ? heightOfMiddle(world, view) : 0;
+}
+
+/** A view of which the place on the ground lies so high over the ball. A zoom and another date change nothing about that. */
+function asHigh({ angles: { height: _, ...angles }, ...view }: View, height: number): View {
+  return { ...view, angles: { ...angles, ...(angles.ground && height !== 0 && { height }) } };
 }
 
 /**
@@ -132,27 +156,34 @@ export function withChosen(world: World, view: View, id: Id, times = 1): View {
 export function dragged(world: World, view: View, of: Id, to: Pair): View {
   const picture = pictureOf(world, view);
   const eye = goneTo(starAxes(world, of), picture.eye, side(to));
-  return goingOn(world, view, seenFrom(world, released(view), eye), { ...picture, eye });
+  const next = asHigh(seenFrom(world, released(view), eye), 0);
+  return goingOn(world, view, next, { ...picture, eye, above: eye });
 }
 
 /**
  * A drag on the ground, which brings another place under the eye. The place is given as it lies at the date. The globe
- * turns about its own middle, and that stays where it is in the picture. What is left of a turn of the top stays too.
+ * turns about its own middle, and that stays where it is in the picture. What is left of a turn of the top stays too, and
+ * so does the lean of the eye. Up is the heading that holds over the new place.
  */
 export function slid(world: World, view: View, place: Pair): View {
   const { chosen, date } = view;
   const { body } = groundOf(world, view) ?? noGround(chosen);
   const picture = pictureOf(world, view);
-  const eye = goneTo(groundAxes(world, body, date), picture.eye, side(place));
+  const axes = groundAxes(world, body, date);
+  const headingOver = (over: Side) => toHeading(world, view, body, lookingFrom(axes, over));
+  const turn = headingOver(side(place)) - headingOver(sideFrom(axes, picture.above));
+  const above = turnedLeft(goneTo(axes, picture.above, side(place)), turn);
+  const eye = leant(above, tiltOf(world, view, howFlat(picture.perspective)));
   const globe = middleOf(world, body, date);
   const [right, up, nearer] = picture.eye.map((axis) => {
     return dot(subtract(globe, picture.middle), axis);
   }) as [Precise, Precise, Precise];
-  const next = naming(world, released(view), body, side(place));
+  const next = asHigh(naming(world, released(view), body, side(place)), heightAfter(world, view, view));
   return goingOn(world, view, next, {
     ...picture,
     middle: subtract(globe, along(eye, [right, up, nearer])),
     eye,
+    above,
   });
 }
 
@@ -309,8 +340,9 @@ function overInstant(world: World, view: View, next: View): View {
 function eyeAtJoin(world: World, view: View): Axes {
   const { about } = aboutAt(world, view.chosen, view.date);
   const [up, other] = [view.chosen, about].map((id) => starAxes(world, id)[2]) as [Vector, Vector];
-  const [{ eye }, own] = [aimOf(world, view), eyeOf(world, view, 'stars')];
-  return !isSame(up, other, 1e-12) && isSame(own[2], eye[2], 1e-12) ? own : eye;
+  const [{ above }, own] = [aimOf(world, view), eyeOf(world, view, 'stars')];
+  if (!isSame(up, other, 1e-12) && isSame(own[2], above[2], 1e-12)) return own;
+  return turnedLeft(above, -turnLeft(view));
 }
 
 /** Whether two directions differ by less than so much. */
@@ -397,8 +429,11 @@ export function showing(world: World, { away: _, ...view }: View, picture: Pictu
   const onItsWay: View = { ...view, away: { ...(on ?? { since: width }), by: [0, 0, 0], turned: 0 } };
   const [start, { turn, length }] = [pictureOf(world, onItsWay), leftOver(onItsWay)];
   const { eye, perspective, high } = measuredAt(picture, start.width);
+  // The view names the place under the eye already. From there its eye leans back as this one does.
+  const above = leant(eye, -tiltOf(world, view, howFlat(perspective)));
+  const middle = leaningOver(world, view, start, above, eye);
   // How much higher the one middle lies than the other is one exact number. In two, its digits would be lost.
-  const seen = seenAt({ ...picture, width, high: high - start.high }, start.middle);
+  const seen = seenAt({ ...picture, width, high: high - start.high }, middle);
   const { since } = on ?? { since: width };
   const [right, up, nearer] = seen;
   const times = width / (length * since);
@@ -411,7 +446,7 @@ export function showing(world: World, { away: _, ...view }: View, picture: Pictu
   const away: Away = {
     ...(on ?? { since, ...depth }),
     by: [right * times, up * times, nearer * times],
-    turned: leftOf(start.eye, eye) / turn,
+    turned: leftOf(start.above, above) / turn,
   };
   const isStill = [...away.by, away.turned].every((left) => Math.abs(left) < 1e-12);
   const isSame = away.perspective === undefined && away.before === undefined;

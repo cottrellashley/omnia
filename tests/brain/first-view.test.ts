@@ -30,7 +30,7 @@ const near = (number: number) => expect.closeTo(number, 6);
 
 test('the ground is in front, and the eye stands over the place that the view names', () => {
   // The ground comes in front at 45 radii, which is a width of 286,695 km.
-  const from = { from: [12, 30], turned: 0, perspective: near(DEEP) };
+  const from = { from: [12, 30], turned: 0, tilt: 0, perspective: near(DEEP) };
   expect(plan.eye).toEqual({ frame: 'ground', ground: 'block:one/home', ...from });
   // The middle of the picture is that place, so the middle of the planet lies one radius further away.
   const at = [0, 0, near(-RADIUS)];
@@ -84,14 +84,15 @@ test('the town stands on it as a mark, the sun behind it, and the moon is too fa
     ['block:one/home', 'globe'],
     ['block:one/town', 'mark'],
   ]);
-  // The town lies 0.48 degrees further east and 11.89 further north than the middle, and 37 m high.
+  // The town lies 0.48 degrees further east and 11.89 further north than the middle. It is 37 m high, and in a picture as
+  // wide as this nothing has risen to its own height yet.
   const { at } = plan.things.at(-1) ?? {};
-  const [far, high] = [0.48, RADIUS + 37 / 4e7];
+  const far = 0.48;
   const [north, level] = [sin(41.89), cos(41.89)];
   expect(at).toEqual([
-    near(high * level * sin(far)),
-    near(high * (north * cos(30) - level * cos(far) * sin(30))),
-    near(high * (north * sin(30) + level * cos(far) * cos(30)) - RADIUS),
+    near(RADIUS * level * sin(far)),
+    near(RADIUS * (north * cos(30) - level * cos(far) * sin(30))),
+    near(RADIUS * (north * sin(30) + level * cos(far) * cos(30)) - RADIUS),
   ]);
   // The moon goes round 384,400 km away, which is 9.61 widths. Its circle leads through the picture behind the planet.
   const [orbit, ...others] = plan.orbits;

@@ -2,6 +2,7 @@ import type { Id } from '../../contract/names.ts';
 import type { Light, Phase } from '../../contract/parts.ts';
 import type { Place } from '../../contract/places.ts';
 import type { Thing } from '../../contract/things.ts';
+import { WIDEST_LEAN } from '../../contract/tilt.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import type { World } from '../../contract/world.ts';
 import { isDuring } from './exists.ts';
@@ -49,6 +50,19 @@ export function largestRadius(world: World, id: Id): number {
   const body = bodyUnder(world, id);
   const phases = world.parts.flatMap((part) => (part.kind === 'body' && part.of === body ? part.phases : []));
   return Math.max(0, ...phases.filter(isStable).map(({ radius }) => radius));
+}
+
+/** The radius of the ground of a body, at its smallest among the phases with a stable surface. */
+export function smallestRadius(world: World, body: Id): number {
+  const phases = world.parts.flatMap((part) => (part.kind === 'body' && part.of === body ? part.phases : []));
+  return Math.min(...phases.filter(isStable).map(({ radius }) => radius));
+}
+
+/** The widths between which the eye leans back over a body: those of its recipe, or else by its ground where it is smallest. */
+export function widthsOfLean(world: World, body: Id): { readonly from: number; readonly to: number } {
+  const [ball] = world.parts.flatMap((part) => (part.kind === 'body' && part.of === body ? [part] : []));
+  const radius = smallestRadius(world, body);
+  return ball?.tilt ?? { from: WIDEST_LEAN * radius, to: 0.004 * radius };
 }
 
 /** The radii of the ball that a thing is, one phase after another. */

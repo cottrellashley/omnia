@@ -9,13 +9,14 @@ import { STILL } from '../../contract/time/pace.ts';
 import type { View } from '../../contract/view.ts';
 import { choose } from '../../engine/brain/moves.ts';
 import { planOf } from '../../engine/brain/plan.ts';
-import type { Plan, Spot } from '../../engine/plan/plan.ts';
+import type { Plan } from '../../engine/plan/plan.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import { type About, aboutAt } from '../oracles/about.ts';
 import { whatExists } from '../oracles/exists.ts';
 import { groundUnder, isStable, placeOnGround } from '../oracles/ground.ts';
 import { pictureOf } from '../oracles/picture.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
+import { apartFromAbove } from './apart.ts';
 import { blockOf, dateTo, knownIn, wayTo, widthTo } from './known.ts';
 import { instantsOf, lotsOf, roundTick, turningPointsOf, WINDOW } from './views.ts';
 
@@ -79,24 +80,23 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
     const ground = placeOnGround(world, about) && groundUnder(world, about, view.date);
     // While the ground under such a thing comes or goes, the eye is still on its way to it, by the date (D-0048).
     if (ground?.from && isInFront(view, ground.from) !== isInFront(view, ground.phase)) return;
-    const [right = 1, up = 1, toward = 0] = plan.chosen.at ?? [];
-    const { perspective = 0 } = plan.eye ?? {};
-    /** How far from the chosen thing something is drawn, or how far from the middle of the picture. */
-    const apart = (at: Spot, from: Spot = [0, 0, 0]) => {
-      const [one, other] = [at, from].map((spot) => 1 - perspective * spot[2]) as [number, number];
-      return one > 0 ? Math.hypot(at[0] / one - from[0] / other, at[1] / one - from[1] / other) : 1;
-    };
-    expect(apart([right, up, toward]), words).toBeLessThan(0.5);
+    const chosen = plan.chosen.at ?? [1, 1, 0];
+    const { perspective = 0, tilt = 0 } = plan.eye ?? {};
+    // No view has depth of its own where the eye leans back.
+    if (tilt > 0) expect(perspective, words).toBe(0);
+    // What lies far away is known to as many digits, and to no more.
+    const digits = 1e-14 * Math.hypot(...chosen);
+    expect(apartFromAbove(plan, chosen), words).toBeLessThan(0.5 + digits);
     if (!thereAt(view.date).has(about)) return;
     // Far out, the place under the eye may lie on the far side of the globe.
     if (ground && !isInFront(view, ground.phase)) return;
     const way = wayTo(world, about);
     const near = plan.things.filter(({ thing, at, strength, sign, ball }) => {
-      const isBeside = apart(at, [right, up, toward]) < 1 / (JOIN / 2);
+      const isBeside = apartFromAbove(plan, at, chosen) < 1 / (JOIN / 2);
       return way.includes(thing) && strength * Math.max(sign, ball ? 1 : 0) > 0.4 && isBeside;
     });
     const isAllRound = plan.things.some(({ thing, drawn }) => thing === about && drawn === 'contents');
-    expect(near.length > 0 || isAllRound, `${toward} ${words}`).toBe(true);
+    expect(near.length > 0 || isAllRound, `${chosen} ${words}`).toBe(true);
   }
 
   function isInFront({ width }: View, phase: Phase): boolean {

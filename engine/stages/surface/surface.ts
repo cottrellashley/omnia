@@ -37,8 +37,8 @@ export interface SurfaceStage {
   take(plan: Plan, sight: Sight, held: GridsHeld, clouds: number): boolean;
   draw(pass: GPURenderPassEncoder): void;
   /**
-   * Lays the ground of the balls whose ground close by is on its way into the pictures of the cover, under all that is
-   * there already.
+   * Lays the balls that show through what covers their ground into the pictures of that cover, under all that is there
+   * already.
    */
   lay(pass: GPURenderPassEncoder): void;
   /**
@@ -190,7 +190,7 @@ export async function buildSurface(
     lay(pass) {
       const how = way('laid');
       if (!how) return;
-      for (const ball of numbers.rising) {
+      for (const ball of numbers.through) {
         pass.setPipeline(how.pipeline);
         pass.setBindGroup(0, how.reads);
         pass.draw(3, 1, 0, ball);
