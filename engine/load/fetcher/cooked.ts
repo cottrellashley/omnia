@@ -11,7 +11,7 @@ export type CookedPage = Content | { readonly entries: readonly Entries[keyof En
 export const cookedForm: Form<CookedPage> = {
   async content(file, name) {
     const content = sound(await contentIn(name, sound(await unpacked(file))));
-    const grids = 'grid' in content ? [content.grid] : content.grids;
+    const grids = gridsOf(content);
     return {
       unpacked: content,
       bytes: grids.reduce((sum, { byteLength }) => sum + byteLength, 0),
@@ -24,6 +24,12 @@ export const cookedForm: Form<CookedPage> = {
     return { unpacked: { entries }, bytes: page.byteLength, given: [] };
   },
 };
+
+/** Of all that a page holds, the grids go to the chip. */
+function gridsOf(content: Content): readonly Uint8Array<ArrayBuffer>[] {
+  if ('grid' in content) return [content.grid];
+  return 'grids' in content ? content.grids : [];
+}
 
 function sound<Value>({ value, fault }: Checked<Value>): Value {
   if (value === undefined) throw new PageFailed('wrong', fault ?? 'This page cannot be read.');

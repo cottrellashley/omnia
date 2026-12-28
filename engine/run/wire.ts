@@ -7,7 +7,8 @@ import { AT_REST, nextPages } from '../brain/ahead.ts';
 import { turnBy } from '../brain/hand.ts';
 import { choose, zoomTo } from '../brain/moves.ts';
 import { planOf } from '../brain/plan.ts';
-import { goTo } from '../brain/time.ts';
+import { pagesOfPlates, plateUnder } from '../brain/plate.ts';
+import { goTo, withPlate } from '../brain/time.ts';
 import { lastOf, subjectAt, wayTo } from '../brain/tree.ts';
 import type { CookedPage } from '../load/fetcher/cooked.ts';
 import { type Fetchers, keyOf, type Told, type Wanted } from '../load/fetching.ts';
@@ -36,8 +37,11 @@ export interface Wired extends Parts {
   readonly plan: Plan | undefined;
 }
 
-/** The outside of a thing says how to find the page of all that lies in it, and not how long that is. Most are so long. */
-const OUTSIDES_BYTES = 4_000;
+/**
+ * The outside of a thing names the pages of all that lies in it and of the outlines of its maps, and does not say how long
+ * they are. Most are about as long as this.
+ */
+const NAMED_BYTES = 4_000;
 
 /** From the last byte of a page until it can be drawn, in ms: a picture's time to unpack it, and one to take it in. */
 const UNPACKED_AND_IN = 2 * (1000 / 60);
@@ -57,8 +61,10 @@ export function wire({ release, link, fetchersFor, now, places }: Wiring): Wired
   let isMoving = false;
   /** Whether it was said that there is no release. It is said once, and not again at every picture. */
   let isToldOfNone = false;
-  /** The things that somebody asked the way to and nobody knows it yet, in this turn and in the one before. */
-  let [wishes, before] = [new Set<Id>(), new Set<Id>()];
+  /** The pages that a move asked for and that are not here yet, by their keys, in this turn and in the one before. */
+  let [wishes, before] = [new Map<string, Wanted>(), new Map<string, Wanted>()];
+  const wish = (wanted: Wanted) => wishes.set(keyOf(wanted), wanted);
+  const wishForThing = (of: Id) => wish({ address: { release, holds: 'thing', of } });
 
   const known = (): Known => {
     if (!held.known) throw new Error('No release is here, so there is nothing to move about in.');
@@ -69,7 +75,7 @@ export function wire({ release, link, fetchersFor, now, places }: Wiring): Wired
     aboutAt: (view) => aboutAt(known(), view),
     chosen(view, id) {
       const next = choose(known(), view, id);
-      if (!next) wishes.add(id);
+      if (!next) wishForThing(id);
       return next;
     },
     turned(view, hand, size) {
@@ -81,9 +87,19 @@ export function wire({ release, link, fetchersFor, now, places }: Wiring): Wired
       speed.zoomed(now(), view.width, next.width);
       return next;
     },
-    // Which plate carries a place that the pin takes up is told by a page of change 0008 that nobody writes yet. Until
-    // then such a place rides none.
-    dated: (view, date) => goTo(known(), view, date).view,
+    dated: (view, date) => goTo(known(), view, date),
+    riding(view, taken) {
+      const { of, view: then } = taken;
+      const [body, place] = [known().outside(of), then.angles.ground];
+      if (!body || !place) return undefined;
+      const pages = pagesOfPlates(body, then.date).map((page) => ({ page, layers: held.outlines(page) }));
+      for (const { page, layers } of pages) {
+        if (!layers) wish({ page, bytes: NAMED_BYTES, holds: 'outlines' });
+      }
+      if (pages.some(({ layers }) => !layers)) return undefined;
+      const plate = plateUnder(body, place, then.date, (page) => held.outlines(page) ?? []);
+      return plate === undefined ? view : withPlate(known(), view, taken, plate);
+    },
   };
 
   return {
@@ -95,7 +111,7 @@ export function wire({ release, link, fetchersFor, now, places }: Wiring): Wired
     },
     moves,
     takeIn() {
-      [before, wishes] = [wishes, new Set()];
+      [before, wishes] = [wishes, new Map()];
       loader.takeIn();
       if (held.hasNoRoot && !isToldOfNone) {
         isToldOfNone = true;
@@ -108,7 +124,7 @@ export function wire({ release, link, fetchersFor, now, places }: Wiring): Wired
       if (!known) return undefined;
       if (known.thing(id) === 'none') return [];
       const way = wayTo(known, id);
-      if (!way) wishes.add(id);
+      if (!way) wishForThing(id);
       return way;
     },
     show(view, window) {
@@ -122,7 +138,7 @@ export function wire({ release, link, fetchersFor, now, places }: Wiring): Wired
     moved(isOnTheMove, hasJumped) {
       isMoving = isOnTheMove;
       if (hasJumped) speed.forget();
-      if ([...wishes].some((id) => !before.has(id))) loader.wantsElse();
+      if ([...wishes.keys()].some((key) => !before.has(key))) loader.wantsElse();
       loader.moved(isMoving, hasJumped);
     },
   };
@@ -134,7 +150,10 @@ export function wire({ release, link, fetchersFor, now, places }: Wiring): Wired
       if (link !== undefined) yield { address: { release, holds: 'thing', of: link } };
       return;
     }
-    for (const of of wishes) yield { address: { release, holds: 'thing', of } };
+    for (const [key, wanted] of wishes) {
+      held.use(key);
+      yield wanted;
+    }
     if (!shown) return;
     const going = isMoving ? speed.now(now()) : AT_REST;
     const wait = loader.wait + UNPACKED_AND_IN;
@@ -158,7 +177,7 @@ export function wire({ release, link, fetchersFor, now, places }: Wiring): Wired
 
 function wantedFor(need: Need): Wanted {
   if ('directory' in need) return { address: need.directory };
-  if ('outsides' in need) return { page: need.outsides, bytes: OUTSIDES_BYTES, holds: 'outsides' };
+  if ('outsides' in need) return { page: need.outsides, bytes: NAMED_BYTES, holds: 'outsides' };
   return { page: need.tile, bytes: need.bytes };
 }
 

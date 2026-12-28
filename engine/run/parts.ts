@@ -6,6 +6,7 @@ import type { View, Window } from '../../contract/view.ts';
 import type { Hand } from '../act/actions.ts';
 import type { StateOfChosen } from '../act/notices.ts';
 import type { Size } from '../act/threads.ts';
+import type { Moved, PlaceTakenUp } from '../brain/time.ts';
 
 /**
  * What the loop asks of the other parts of the engine. The wiring fills it with the loader and the brain, and a test
@@ -37,5 +38,8 @@ export interface Moves {
   chosen(view: View, id: Id): View | undefined;
   turned(view: View, hand: Hand, size: Size): View;
   zoomed(view: View, width: number): View;
-  dated(view: View, date: ExactDate): View;
+  /** On the way the pin can take up the place under the eye. Which plate carries that is asked apart. */
+  dated(view: View, date: ExactDate): Moved;
+  /** The view once it is known which plate carries a place that its pin took up. Nothing, while no page here says so. */
+  riding(view: View, place: PlaceTakenUp): View | undefined;
 }

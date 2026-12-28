@@ -105,9 +105,9 @@ describe.each(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
       expect([view.chosen, view.date], words).toEqual([exact.chosen, exact.date]);
       expect(shown?.chosen, words).toEqual(aboutAt(world, view.chosen, view.date));
       expectWhole(visitor);
-      // What lies further off than a thousand million widths is not reached from the picture as it stands. And no page
-      // tells yet which plate carries a place.
-      if (Math.hypot(...(exact.away?.by ?? [])) > 1e9 || exact.pin.rides) continue;
+      expect(view.pin.rides, words).toBe(exact.pin.rides);
+      // What lies further off than a thousand million widths is not reached from the picture as it stands.
+      if (Math.hypot(...(exact.away?.by ?? [])) > 1e9) continue;
       expect(pixelsApart(world, view, exact), words).toBeLessThan(JUMP);
       held += 1;
     }

@@ -1,8 +1,9 @@
 import type { Entries, RootEntry, ThingEntry, TileEntry } from '../../contract/directory.ts';
 import type { Id } from '../../contract/names.ts';
+import type { LayerOutlines } from '../../contract/outlines.ts';
 import type { Child, Outside } from '../../contract/outside.ts';
 import type { Content } from '../../contract/page-file.ts';
-import type { PageAddress } from '../../contract/pages.ts';
+import type { PageAddress, PageName } from '../../contract/pages.ts';
 import type { CookedPage } from '../load/fetcher/cooked.ts';
 import { keyOf, type Wanted } from '../load/fetching.ts';
 import type { Room } from '../load/loader.ts';
@@ -13,7 +14,10 @@ import { Pool } from './pool.ts';
 /** How many pages there is a slot for, by their role. */
 export interface Places {
   readonly tiles: number;
-  /** Pages with all that lies in a thing. A picture rests on one for each thing on its two ways at most. */
+  /**
+   * Pages with all that lies in a thing, or with the outlines of a map. A picture rests on one of the first sort for each
+   * thing on its two ways at most. The second sort is asked for only until it is known which plate lies under a place.
+   */
   readonly outsides: number;
   readonly directory: number;
 }
@@ -43,7 +47,7 @@ type PageOf<Holds extends Content['header']['holds']> = Extract<
 export class HeldPages implements Room<CookedPage> {
   readonly #root: string;
   readonly #tiles: Pool<PageOf<'tile'>>;
-  readonly #outsides: Pool<PageOf<'outsides'>>;
+  readonly #outsides: Pool<PageOf<'outsides'> | PageOf<'outlines'>>;
   readonly #directory: Pool<Said>;
   /** Everything that a page which is held says of a thing from outside, by the thing. */
   readonly #said = new Map<Id, Outside[]>();
@@ -80,6 +84,12 @@ export class HeldPages implements Room<CookedPage> {
     return this.#tiles.count;
   }
 
+  /** The outlines of a map, whole, from the lowest layer up. */
+  outlines(page: PageName): readonly LayerOutlines[] | undefined {
+    const held = this.#outsides.get(page);
+    return held && 'layers' in held ? held.layers : undefined;
+  }
+
   /** Starts a picture. Nothing that it rests on goes out while it stands. */
   start({ directory, pages }: RestsOn): void {
     this.#directory.start(directory.map((address) => keyOf({ address })));
@@ -99,7 +109,7 @@ export class HeldPages implements Room<CookedPage> {
 
   hasPlaceFor(key: string, wanted: Wanted): boolean {
     if ('address' in wanted) return key === this.#root || this.#directory.hasPlaceFor(key);
-    return (wanted.holds === 'outsides' ? this.#outsides : this.#tiles).hasPlaceFor(key);
+    return (wanted.holds === undefined ? this.#tiles : this.#outsides).hasPlaceFor(key);
   }
 
   /** Says how many bytes went to the chip: those of the grids. */
@@ -111,14 +121,15 @@ export class HeldPages implements Room<CookedPage> {
       this.#tiles.letIn(key, page);
       return page.grid.byteLength;
     }
-    if ('grids' in page) {
-      const out = this.#outsides.letIn(key, page);
-      if (out) this.#forget(outsidesOn(out.children));
-      this.#note(outsidesOn(page.children));
-      return page.grids.reduce((sum, { byteLength }) => sum + byteLength, 0);
+    if ('entries' in page) {
+      if ('address' in wanted) this.#letInDirectory(key, wanted.address, page.entries);
+      return 0;
     }
-    if ('address' in wanted) this.#letInDirectory(key, wanted.address, page.entries);
-    return 0;
+    const out = this.#outsides.letIn(key, page);
+    if (out && 'children' in out) this.#forget(outsidesOn(out.children));
+    if (!('children' in page)) return 0;
+    this.#note(outsidesOn(page.children));
+    return page.grids.reduce((sum, { byteLength }) => sum + byteLength, 0);
   }
 
   nothingAt(key: string, { holds }: PageAddress): void {
@@ -174,7 +185,10 @@ export class HeldPages implements Room<CookedPage> {
         return page && 'thing' in page ? page.thing : undefined;
       },
       outside: (id) => this.#said.get(id)?.[0],
-      children: (inside) => this.#outsides.get(inside)?.children,
+      children: (inside) => {
+        const page = this.#outsides.get(inside);
+        return page && 'children' in page ? page.children : undefined;
+      },
       tiles: (of, part, tile) => {
         const page = said({ holds: 'tiles', of, part, tile });
         return page && 'tiles' in page ? page.tiles : undefined;

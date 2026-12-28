@@ -4,8 +4,8 @@ import type { PageAddress, PageLink, PageName } from '../../contract/pages.ts';
 export type Wanted = WantedContent | { readonly address: PageAddress };
 
 export interface WantedContent extends PageLink {
-  /** Said of the page with all that lies in a thing. Every other page of content is a tile. */
-  readonly holds?: 'outsides';
+  /** Said of a page with all that lies in a thing, or with the outlines of a map. Every other page of content is a tile. */
+  readonly holds?: 'outsides' | 'outlines';
 }
 
 /** What a page is known by while it is wanted, on its way or here. */
