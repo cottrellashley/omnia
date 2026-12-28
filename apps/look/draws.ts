@@ -1,7 +1,7 @@
+import type { Start } from '../../engine/act/threads.ts';
 import { openChip } from '../../engine/gpu/chip.ts';
 import { fixPasses } from '../../engine/gpu/passes.ts';
 import { everyPicture } from '../../engine/run/loop.ts';
-import type { Start } from '../../engine/run/threads.ts';
 import { buildScene, type Held, type SceneName } from './scenes.ts';
 
 /** What the page asks of the thread that draws. The first word opens a scene, and the others come after it. */

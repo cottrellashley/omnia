@@ -57,7 +57,7 @@ The first honest dates come at the end of part 1a, when one of every part has be
 
 ## The repository
 
-The repository gets one folder for each part of the design, and a test keeps the lines between them. Decision notes [D-0007](decisions/0007-folders-and-threads.md), [D-0014](decisions/0014-the-one-command.md), [D-0018](decisions/0018-the-chip-layer.md), [D-0019](decisions/0019-the-rig.md), [D-0020](decisions/0020-where-the-pages-are-published.md) and [D-0045](decisions/0045-what-the-one-command-lets-through.md) give the reasons.
+The repository gets one folder for each part of the design, and a test keeps the lines between them. Decision notes [D-0007](decisions/0007-folders-and-threads.md), [D-0014](decisions/0014-the-one-command.md), [D-0018](decisions/0018-the-chip-layer.md), [D-0019](decisions/0019-the-rig.md), [D-0020](decisions/0020-where-the-pages-are-published.md), [D-0045](decisions/0045-what-the-one-command-lets-through.md) and [D-0053](decisions/0053-one-door.md) give the reasons.
 
 | Folder | Holds | May use |
 |---|---|---|
@@ -73,13 +73,13 @@ The repository gets one folder for each part of the design, and a test keeps the
 | `engine/stages` | Deep space, System, Surface, Specimen | `contract`, `kit`, `engine/gpu`, `engine/plan` |
 | `engine/shared` | Light, clear things in order, the look, tone | `contract`, `kit`, `engine/gpu`, `engine/plan` |
 | `engine/draw` | Carries a plan out: a plan goes in, a picture comes out | `engine/gpu`, `engine/stages`, `engine/shared`, `engine/plan` |
-| `engine/run` | The loop, the clock and the wiring, inside the worker | Every folder under `engine/` |
+| `engine/run` | The loop, the clock and the wiring, inside the worker | Every folder under `engine/`, `contract`, `limits` |
 | `content/` | The block itself: recipes, sources, frames. Data and no code | `contract` |
 | `top/` | What is told on top of the block, as data: cues, lenses and stories | `contract` |
 | `apps/omnia` | The site, and what is built on top | `engine/act`, `contract`, `limits`, `top` |
 | `apps/bench` | One asset alone | `engine`, `contract`, `limits` |
 | `apps/rig` | The measuring page | `engine`, `contract`, `limits`, `apps/look` |
-| `apps/look` | The look tried in motion: two films, a globe and a sky. It is thrown away once the engine draws the look, so only the measuring page may use it | `engine/gpu`, `engine/run`, `limits` |
+| `apps/look` | The look tried in motion: two films, a globe and a sky. It is thrown away once the engine draws the look, so only the measuring page may use it | `engine/act`, `engine/gpu`, `engine/run`, `limits` |
 | `tools/browser` | The pinned Chrome on its software chip, with our own pages to open in it | Nothing of ours |
 | `tools/build` | Builds the pages that are published, and serves them on this machine as the host does | Nothing of ours |
 | `tools/numbers` | Reads a file of numbers from the rig, and says which limits it holds | `apps/rig` |

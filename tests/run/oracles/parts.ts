@@ -1,0 +1,56 @@
+import type { View, Window } from '../../../contract/view.ts';
+import type { World } from '../../../contract/world.ts';
+import type { Size } from '../../../engine/act/threads.ts';
+import type { Held, Moves, Parts } from '../../../engine/run/parts.ts';
+import { aboutAt } from '../../oracles/about.ts';
+import { draggedBy } from '../../oracles/hand.ts';
+import { clicked, dated, zoomed } from '../../oracles/moves.ts';
+import { wayTo } from '../../worlds/way.ts';
+
+/** How long the parts wait, each in turns of the loop, and what a picture comes to. */
+export interface Waits {
+  /** Until the root of the release is here. */
+  readonly root?: number;
+  /** Until the way to a thing is known, from the turn in which somebody first asks for it. */
+  readonly way?: number;
+  readonly show?: (view: View, window: Window) => Held;
+}
+
+/** What each move makes of a view, by the oracles. */
+export function movesIn(world: World): Moves {
+  return {
+    aboutAt: ({ chosen, date }) => aboutAt(world, chosen, date),
+    chosen: (view, id) => clicked(world, view, id),
+    turned: (view, hand, size) => draggedBy(world, view, hand, windowOf(size)),
+    zoomed: (view, width) => zoomed(world, view, width),
+    dated: (view, date) => dated(world, view, date),
+  };
+}
+
+/** The other parts of the engine as the loop sees them, on the oracles. They load nothing and draw nothing. */
+export function partsOn(world: World, { root = 0, way = 0, show = () => 'all' }: Waits = {}): Parts {
+  let turn = 0;
+  /** The turn from which on each way is known, by the id of its thing. */
+  const known = new Map<string, number>();
+  return {
+    takeIn() {
+      turn += 1;
+      return turn === root + 1 || [...known.values()].includes(turn);
+    },
+    get release() {
+      return turn > root ? world.release : undefined;
+    },
+    wayTo(id) {
+      const from = known.get(id) ?? turn + way;
+      known.set(id, from);
+      return turn < from ? undefined : wayTo(world, id);
+    },
+    moves: movesIn(world),
+    show,
+    moved: () => {},
+  };
+}
+
+function windowOf(size: Size): Window {
+  return { ...size, quality: { ...size, pictures: 60 }, beat: 0 };
+}

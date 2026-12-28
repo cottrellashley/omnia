@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>Omnia</title>
+    <link rel="stylesheet" href="./page.css" />
+    <script type="module" src="./page.ts"></script>
+  </head>
+  <body>
+    <div id="place" role="application" aria-label="The picture" aria-describedby="hands"></div>
+    <details id="panel" open>
+      <summary><h1>Omnia</h1></summary>
+      <p id="opening" role="status">The world is being opened.</p>
+      <p id="chip" class="wrong" role="alert"></p>
+      <div id="wrong" class="wrong" role="alert"></div>
+      <div id="shown" hidden>
+        <dl id="account">
+          <dt>Chosen</dt>
+          <dd id="chosen"></dd>
+          <dd id="state"></dd>
+          <dt>Width</dt>
+          <dd id="width"></dd>
+          <dt>Date</dt>
+          <dd id="date"></dd>
+          <dd id="end"></dd>
+          <dt>Time</dt>
+          <dd id="pace"></dd>
+          <dt>Picture</dt>
+          <dd id="settled"></dd>
+        </dl>
+        <form>
+          <label for="thing">Choose a thing by its id</label>
+          <input id="thing" required autocomplete="off" autocapitalize="off" spellcheck="false" />
+          <button type="submit">Choose</button>
+        </form>
+        <form>
+          <label for="when">Go to a date</label>
+          <input id="when" required autocomplete="off" spellcheck="false" />
+          <button type="submit">Go</button>
+        </form>
+        <form>
+          <label for="paces">How time runs</label>
+          <select id="paces"></select>
+          <div id="steps">
+            <button id="slower" type="button">Slower</button>
+            <button id="pause" type="button">Pause</button>
+            <button id="faster" type="button">Faster</button>
+            <button id="now" type="button">Now</button>
+          </div>
+        </form>
+        <button id="copy" type="button">Copy the link</button>
+      </div>
+      <p id="hands">
+        Drag to turn. Zoom with the wheel or two fingers. The arrows turn as well, plus and minus zoom, and the space bar
+        stops and starts time.
+      </p>
+    </details>
+    <p id="said" class="unseen" role="status"></p>
+  </body>
+</html>

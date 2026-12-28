@@ -1,0 +1,104 @@
+import type { Quality, View } from '../../contract/view.ts';
+import type { Notice, Settled } from '../act/notices.ts';
+import type { Asked, Opening, ToEngine } from '../act/threads.ts';
+import { everyPicture, type PictureTime } from './loop.ts';
+import type { Held, Parts } from './parts.ts';
+import { nextVisit, type Visit } from './visit.ts';
+
+/**
+ * A view counts as moving until it has stood for so long, in seconds. A slow hand leaves some pictures out between two
+ * of its steps, and the loader is not to start afresh at each of them.
+ */
+const A_MOMENT = 0.1;
+
+/**
+ * Runs the engine at one end of a port, once the page has said its opening. For each picture it takes in what came,
+ * does what was asked, and lets time go on. Where that makes another picture, it has it drawn and then tells of it.
+ */
+export function runEngine(port: MessagePort, partsFor: (opening: Opening) => Parts): void {
+  // The page hears of a turn that breaks from the browser. Of a promise that breaks it would hear nothing.
+  addEventListener('unhandledrejection', ({ reason }) => {
+    port.postMessage({ broken: `The engine broke. ${reason}` } satisfies Notice);
+  });
+  port.onmessage = ({ data }: MessageEvent<ToEngine>) => {
+    if ('opening' in data) runVisit(port, data.opening, partsFor(data.opening));
+  };
+}
+
+function runVisit(port: MessagePort, { first, size: opened, picture }: Opening, parts: Parts): void {
+  const tell = (notice: Notice) => port.postMessage(notice);
+  let size = opened;
+  /** What came since the last turn that did not break. */
+  let asked: readonly Asked[] = first;
+  // Nobody knows any more what a person did before a breakdown. So only an answer to the last picture still counts.
+  let visit: Visit = { picture, touched: picture, waits: [] };
+  let shown: { readonly view: View; readonly quality: Quality } | undefined;
+  /** For how many pictures' time the view has stood. */
+  let stood = Number.POSITIVE_INFINITY;
+  let isOpened = false;
+
+  port.onmessage = ({ data }: MessageEvent<ToEngine>) => {
+    if ('action' in data) asked = [...asked, data];
+    else if ('size' in data) size = data.size;
+  };
+  everyPicture((_, time) => {
+    try {
+      turn(time);
+    } catch (error) {
+      // Nothing of it was done, and whoever asked is not to wait for it. The next turn starts from where the last one was.
+      letGo(asked);
+      asked = [];
+      // What waited for a page may be what broke, and it would break each turn from now on.
+      if (parts.release) letGo(visit.waits);
+      if (parts.release) visit = { ...visit, waits: [] };
+      throw error;
+    }
+  });
+
+  function letGo(given: readonly Asked[]): void {
+    for (const { action, number } of given) tell({ refused: action, number, why: [] });
+  }
+
+  function turn(time: PictureTime): undefined {
+    const hasNews = parts.takeIn();
+    const { release, moves } = parts;
+    if (!release) {
+      visit = { ...visit, picture: visit.picture + time.passed, waits: [...visit.waits, ...asked] };
+      asked = [];
+      parts.moved(false, false);
+      return;
+    }
+    if (!isOpened) tell({ opened: release });
+    isOpened = true;
+
+    const known = { release, moves, wayTo: (id: string) => parts.wayTo(id) };
+    const next = nextVisit(visit, { asked, size, ...time }, known);
+    const { view, run } = next.visit;
+    const quality: Quality = { ...size, pictures: time.aSecond };
+    const isAsBefore = shown !== undefined && view === shown.view && isSame(quality, shown.quality);
+    let notice: Notice | undefined;
+    if (view && (!isAsBefore || hasNews || next.done.length > 0)) {
+      // Nothing moves on the beat yet.
+      const settled = settledAs(parts.show(view, { ...size, quality, beat: 0 }), run !== undefined);
+      const chosen = moves.aboutAt(view);
+      notice = { picture: next.visit.picture, view, quality, chosen, settled, done: next.done };
+      shown = { view, quality };
+    }
+    // From here on all of it is done.
+    stood = view === visit.view ? stood + time.passed : 0;
+    if (next.hasJumped) stood = Number.POSITIVE_INFINITY;
+    [visit, asked] = [next.visit, []];
+    for (const refusal of next.refused) tell(refusal);
+    if (notice) tell(notice);
+    parts.moved(stood < A_MOMENT * time.aSecond, next.hasJumped);
+  }
+}
+
+function isSame(one: Quality, other: Quality): boolean {
+  return one.across === other.across && one.down === other.down && one.pictures === other.pictures;
+}
+
+function settledAs(held: Held, isRunning: boolean): Settled {
+  if (held !== 'all') return held;
+  return isRunning ? 'time runs' : 'yes';
+}

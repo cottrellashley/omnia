@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { journeysIn, judgeJourney, judgeLoss, judgeTrials, whyNoMeasure } from '../../apps/rig/judge.ts';
 import { type Numbers, nameOf, readNumbers } from '../../apps/rig/numbers.ts';
 import { TRIALS } from '../../apps/rig/trials/trial.ts';
-import type { Thread } from '../../engine/run/threads.ts';
+import type { Thread } from '../../engine/act/threads.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import { type OpenPage, type PinnedBrowser, startBrowser } from '../../tools/browser/browser.ts';
 import { buildSite, commitOf, serveSite } from '../../tools/build/site.ts';
@@ -32,7 +32,10 @@ const PATIENCE_AT_FIRST = PUBLISHED ? 2 * PATIENCE_WITH_THE_HOST : PATIENCE;
 const started: { close(): Promise<void> | void }[] = [];
 let address: string;
 let browser: PinnedBrowser;
+/** What the pages are built from. It is read once, because somebody may commit something while the tests run. */
+let commit: string;
 beforeAll(async () => {
+  commit = commitOf(REPOSITORY);
   address = PUBLISHED ? await sitePublished() : await serveHere();
   browser = await startBrowser(address);
   started.push(browser);
@@ -54,7 +57,6 @@ async function serveHere(): Promise<string> {
 async function sitePublished(): Promise<string> {
   const steps = readFileSync(join(REPOSITORY, 'docs/measurements/README.md'), 'utf8');
   const link = /https?:\/\/\S+?\/rig\//.exec(steps)?.[0] ?? '';
-  const commit = commitOf(REPOSITORY);
   const until = Date.now() + PATIENCE_WITH_THE_HOST;
   let there = '';
   while (Date.now() < until) {
@@ -108,7 +110,7 @@ describe('a whole run', () => {
 
   test('ends in a file of numbers, with nothing gone wrong on the way', () => {
     const { numbers, faults } = ended;
-    expect(numbers).toMatchObject({ laptop: LAPTOP, size: 'tiny', engine: commitOf(REPOSITORY) });
+    expect(numbers).toMatchObject({ laptop: LAPTOP, size: 'tiny', engine: commit });
     expect(numbers.troubles).toEqual([]);
     expect(faults).toEqual([]);
   });
@@ -343,7 +345,7 @@ test('a newer version that is published meanwhile costs a run its first pictures
       return route.fulfill({ status: 404 });
     }
     const response = await route.fetch();
-    const body = (await response.text()).replace(commitOf(REPOSITORY), 'the commit of the newer one');
+    const body = (await response.text()).replace(commit, 'the commit of the newer one');
     await route.fulfill({ response, body });
   });
   expect(missed).toEqual([]);
