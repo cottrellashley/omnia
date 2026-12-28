@@ -20,6 +20,7 @@ A change is one small piece of work that leaves the one command green. This fold
 | [0014](0014-depth-and-flights.md) | Depth in space, the glide and flights | 1a | No |
 | [0015](0015-the-near-ground.md) | The near ground, in the cook | 1b | No |
 | [0018](0018-lives.md) | Lives that come and go | 1c | No |
+| [0019](0019-what-a-recipe-could-not-say.md) | What a recipe could not say | 1a to 1c, gap by gap | No |
 
 ## How a change is done
 

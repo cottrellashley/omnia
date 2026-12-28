@@ -9,7 +9,7 @@ Last updated: 28 December 2026.
 | | |
 |---|---|
 | Milestone | 0, the instruments |
-| Next changes | [0012: A globe from afar](changes/0012-surface-far.md) and [0014: Depth in space, the glide and flights](changes/0014-depth-and-flights.md), side by side, and then [0013: The system and the first crossings](changes/0013-system-and-first-crossings.md). [0006: The look](changes/0006-the-look-moving.md) is built, and ends once the owner has judged it and both laptops have run it |
+| Next changes | [0012: A globe from afar](changes/0012-surface-far.md) and [0014: Depth in space, the glide and flights](changes/0014-depth-and-flights.md), side by side, and then [0013: The system and the first crossings](changes/0013-system-and-first-crossings.md). Beside them, [0019: What a recipe could not say](changes/0019-what-a-recipe-could-not-say.md) closes the gaps in the contract one by one. [0006: The look](changes/0006-the-look-moving.md) is built, and ends once the owner has judged it and both laptops have run it |
 | The one command | Built. It checks the style, the types, the folder lines, the two scans, that nothing waits, the limits, the gates and the links, runs every test, draws pictures on a software chip, and holds each photograph against its last picture |
 | The rig | Built, in `apps/rig`, and published at https://omnia-zeta-six.vercel.app/rig/. It runs eleven trials, a journey, the loss of the chip and the films of the look, and ends in one file of numbers. It has run on a software chip, and twice on a MacBook Pro that is no measure laptop |
 | Measured numbers | None. Every limit in [limits.md](limits.md) is a proposal, and so are the eleven numbers that would change the design |
