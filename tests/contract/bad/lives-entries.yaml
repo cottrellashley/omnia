@@ -1,0 +1,27 @@
+# A page of stays that serves no date at all
+page: 0123456789abcdef0123456789abcdef
+bytes: 8000
+tile: { face: 0, level: 12, x: 9, y: 9 }
+dates: { from: { day: 9, nanoseconds: 0 }, to: { day: 9, nanoseconds: 0 } } # says: This stretch ends before it begins, or as it begins. Give a "to" later than the "from".
+largest: 12
+models: []
+
+---
+# Stays of no size, that last for a time with no days in it
+page: 0123456789abcdef0123456789abcdef
+bytes: 8000
+tile: { face: 0, level: 12, x: 9, y: 9 }
+dates: { from: { day: 9, nanoseconds: 0 }, to: { day: 90, nanoseconds: 0 } }
+largest: 0 # says: "largest" is 0. Give metres, more than 0.
+longest: { nanoseconds: 5 } # says: "days" is missing. Give a whole number.
+models: []
+
+---
+# A model without its page
+page: 0123456789abcdef0123456789abcdef
+bytes: 8000
+tile: { face: 0, level: 12, x: 9, y: 9 }
+dates: { from: { day: 9, nanoseconds: 0 }, to: { day: 90, nanoseconds: 0 } }
+largest: 12
+models:
+  - bytes: 900 # says: "page" is missing. Give the hash of the page, as 32 digits from 0 to 9 and a to f.

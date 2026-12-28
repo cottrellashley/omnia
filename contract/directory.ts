@@ -1,4 +1,5 @@
 import type { Happening } from './happenings.ts';
+import type { LivesEntry } from './lives.ts';
 import type { Id } from './names.ts';
 import type { Cut, CutStart, Outside } from './outside.ts';
 import { count, type PageAddress, type PageLink, pageName } from './pages.ts';
@@ -28,6 +29,7 @@ export interface Entries {
   readonly root: RootEntry;
   readonly thing: ThingEntry;
   readonly tiles: TileEntry;
+  readonly lives: LivesEntry;
   readonly cover: CoverEntry;
   readonly times: Piece<TimeEntry, ExactDate>;
   readonly names: Piece<NameEntry, string>;

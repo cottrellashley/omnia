@@ -80,3 +80,4 @@ Notes 0001 to 0013 were written on 28 December 2026. They apply the ten blocking
 | [0069](0069-how-pages-are-fetched-and-taken-in.md) | How pages are fetched, checked and unpacked, how much is taken in for a picture, and what happens when one does not come |
 | [0080](0080-how-a-place-is-added-up.md) | How a place is added up, how it reaches the chip, and how two levels of ground are mixed |
 | [0081](0081-what-stands-in-front-and-behind.md) | What stands in front of the chosen thing goes clear, and the stars behind a body are a backdrop |
+| [0130](0130-what-stands-on-the-ground.md) | What stands on the ground, and how it is cut into pages |

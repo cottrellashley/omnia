@@ -43,6 +43,18 @@ const CONTENT: readonly ContentHeader[] = [
   },
   { contract: 0, holds: 'outsides', of: 'block:up/all', entries: 3, grids: 12 },
   { contract: 0, holds: 'outlines', of: 'block:up/ball', part: 'map', entries: 2 },
+  {
+    contract: 0,
+    holds: 'stays',
+    of: 'block:up/ball',
+    plate: 'none',
+    tile: TILE,
+    entries: 512,
+    dates: 700,
+    first: -90_000,
+    models: [HASH],
+    shapes: 0,
+  },
 ];
 
 const DIRECTORY: DirectoryHeader = { contract: 0, address: TILES, hash: HASH, entries: 41 };
@@ -95,6 +107,8 @@ test('an address always gives the same name, and two addresses never share one',
     { release: 'up', holds: 'times' },
     { release: 'up', holds: 'times', piece: 1 },
     { release: 'up', holds: 'names' },
+    { ...TILES, holds: 'lives' },
+    { ...TILES, holds: 'lives', piece: 1 },
   ];
   const names = await Promise.all([TILES, ...others].map(nameAt));
   expect(new Set(names).size).toBe(names.length);

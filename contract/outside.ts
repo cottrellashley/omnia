@@ -1,4 +1,5 @@
 import type { Origin } from './descent.ts';
+import type { LivesOutside } from './lives.ts';
 import type { PageName } from './pages.ts';
 import type { Body, MapLayer, MapOnGlobe, Track } from './parts.ts';
 import type { Carrier, Pair } from './places.ts';
@@ -26,6 +27,8 @@ export interface Outside
   readonly track?: Pick<Track, 'look'> & { readonly life?: Life; readonly fastLook?: string };
   /** The maps on its ground. */
   readonly maps: readonly MapOutside[];
+  /** What stands on its ground, for each plate that carries any of it. Left out where nothing does. */
+  readonly lives?: readonly LivesOutside[];
   /**
    * The page with the outsides of all that lies directly in it, where anything does. Its size is not given, because an
    * outside is itself in a page that is named by what it holds, and two machines may pack one page to two sizes. It is
