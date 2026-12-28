@@ -85,6 +85,7 @@ fn stand(@builtin(vertex_index) at: u32, @builtin(instance_index) face: u32) -> 
   drawn.under = vec4f(foot - standing.axes[2] * over_flat(foot, page), page.risen);
 
   let part = edge_of(face);
+  let sort = sort_of(face);
   drawn.spot = vec4f(corner, mix(part.x, part.y, select(0.0, 1.0, which == 1 || which == 2)));
   let first = corner_of(face, 0);
   let next = corner_of(face, 1);
@@ -92,28 +93,34 @@ fn stand(@builtin(vertex_index) at: u32, @builtin(instance_index) face: u32) -> 
   // A roof that has not come out all the way lies flatter. A wall stands upright all the same.
   let lies = vec3f(drawn.turned.xy * grown.z, drawn.turned.z);
   drawn.faces = standing.axes * select(drawn.turned, normalize(lies), drawn.turned.z > 0.01);
-  // Whoever stands outside a wall and looks at it has this on the right.
-  let right = cross(standing.axes[2], drawn.faces);
-  let behind = vec2f(right.z, standing.axes[2].z) / max(drawn.faces.z, 0.2);
-  drawn.edge = vec3f(distance(first, next) / max(part.y - part.x, 0.004), behind);
+  // The axes of the pattern on it. Whoever stands outside a wall and looks at it has the first on the right.
+  let is_wall = sort == WALL || sort == BARE_WALL;
+  var right = cross(standing.axes[2], drawn.faces);
+  var up = standing.axes[2];
+  if !is_wall {
+    let axes = standing.axes * axes_on_roof(drawn.turned, solids[row]);
+    right = axes[0];
+    up = axes[1];
+  }
+  drawn.edge = vec3f(distance(first, next) / max(part.y - part.x, 0.004), vec2f(right.z, up.z) / max(drawn.faces.z, 0.2));
   drawn.before = drawn.under.xyz + BEFORE_A_WALL * page.metre * drawn.faces;
   drawn.of_whom = vec3u(face, row, page.ball);
+  drawn.lamp = vec3f(dot(shade.toward, right), dot(shade.toward, up), dot(shade.toward, drawn.faces));
   if !CLOSE { return drawn; }
 
   // Between two pixels a chip loses the last digits of a place on a large wall. So each pixel counts its own place, from
   // the spot that lies in the middle of the picture. Close to the ground the view is parallel, so that runs evenly.
-  let up = standing.axes[2];
   let faces = drawn.faces;
   let steep = max(faces.z, 0.02);
   let corner_at = standing.foot + page.metre * (standing.axes * first);
   let from_corner = vec3f(0, 0, dot(faces, corner_at) / steep) - corner_at;
   let pixel = 2 * eye.reach.y / eye.pixels.y / page.metre;
-  let begins = vec2f(part.x * drawn.edge.x, first.z);
+  var begins = vec2f(part.x * drawn.edge.x, first.z);
+  if !is_wall { begins = first * axes_on_roof(drawn.turned, solids[row]); }
   drawn.middle = vec3f(begins + vec2f(dot(from_corner, right), dot(from_corner, up)) / page.metre, pixel);
   let to_the_right = pixel * vec3f(1, 0, -faces.x / steep);
   let down = pixel * vec3f(0, -1, faces.y / steep);
   drawn.moves = vec4f(dot(to_the_right, right), dot(to_the_right, up), dot(down, right), dot(down, up));
-  drawn.lamp = vec3f(dot(shade.toward, right), dot(shade.toward, up), dot(shade.toward, faces));
   return drawn;
 }
 
@@ -171,7 +178,7 @@ fn wall_there(drawn: Drawn, solid: Solid, dress: Dress, moves: mat2x3f) -> Paint
     on.pixel = vec2f(length(drawn.moves.xz), length(drawn.moves.yw));
   }
   on.lamp = drawn.lamp;
-  on.pen = drawn.middle.z * clamp(min(eye.pixels.x, eye.pixels.y) / PENS, 1, 3.4);
+  on.pen = pen_there(drawn);
   on.inked = eye.inked;
   on.edge = drawn.edge.x;
   on.behind = drawn.edge.yz;
@@ -185,18 +192,41 @@ fn wall_there(drawn: Drawn, solid: Solid, dress: Dress, moves: mat2x3f) -> Paint
   return wall_with_floors(on, dress.walls, floor_of(solid), bays_of(face));
 }
 
+// How wide a line of the pen is there, in metres.
+fn pen_there(drawn: Drawn) -> f32 {
+  return drawn.middle.z * clamp(min(eye.pixels.x, eye.pixels.y) / PENS, 1, 3.4);
+}
+
+// The axes of the pattern on a roof, in those of its building: along it, and up on it. On what is level the longest side of
+// the building says how it lies, and on what slopes its own foot does.
+fn axes_on_roof(faces: vec3f, solid: Solid) -> mat2x3f {
+  let slant = length(faces.xy);
+  if slant < LEVEL_ROOF {
+    let way = way_along(solid);
+    return mat2x3f(vec3f(way, 0), vec3f(-way.y, way.x, 0));
+  }
+  let along = vec3f(-faces.y, faces.x, 0) / slant;
+  return mat2x3f(along, cross(faces, along));
+}
+const LEVEL_ROOF = 0.05;
+
 fn roof_there(drawn: Drawn, solid: Solid, dress: Dress, moves: mat2x3f) -> Painted {
   let sort = sort_of(drawn.of_whom.x);
   let faces = drawn.turned;
-  let slant = length(faces.xy);
-  // On what is level the longest side of the building says how the roof lies, and on what slopes its own foot does.
-  let way = way_along(solid);
-  let is_level = slant < 0.05;
-  let along = select(vec3f(-faces.y, faces.x, 0) / max(slant, 0.05), vec3f(way, 0), is_level);
-  let up = select(cross(faces, along), vec3f(-way.y, way.x, 0), is_level);
+  let axes = axes_on_roof(faces, solid);
   var on: OnRoof;
-  on.at = vec2f(dot(drawn.spot.xyz, along), dot(drawn.spot.xyz, up));
-  on.pixel = max(vec2f(length(along * moves), length(up * moves)), vec2f(0.0001));
+  on.at = drawn.spot.xyz * axes;
+  on.pixel = max(vec2f(length(axes[0] * moves), length(axes[1] * moves)), vec2f(0.0001));
+  if CLOSE {
+    let off = drawn.at.xy - eye.pixels / 2;
+    on.at = drawn.middle.xy + off.x * drawn.moves.xy + off.y * drawn.moves.zw;
+    on.pixel = vec2f(length(drawn.moves.xz), length(drawn.moves.yw));
+  }
+  on.is_level = length(faces.xy) < LEVEL_ROOF;
+  on.behind = drawn.edge.yz;
+  on.lamp = drawn.lamp;
+  on.pen = pen_there(drawn);
+  on.inked = eye.inked;
   on.colour = dress.roof;
   on.walls = dress.wall;
   on.seed = seed_of(solid);

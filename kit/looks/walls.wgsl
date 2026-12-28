@@ -113,8 +113,8 @@ fn punched_wall(on: OnWall) -> Painted {
   wall = with_windows(wall, on, window, stone, DARK_PANE, HOMES);
   if hood > 0 { wall = with_lintels(wall, on, window, stone); }
   wall = with_air_units(wall, on, window);
-  wall = with_iron_stairs(wall, on, window);
-  return with_shops(with_ledge(wall, on, stone), on);
+  wall = with_shops(with_ledge(wall, on, stone), on);
+  return with_iron_stairs(wall, on, window);
 }
 
 // Pillars from the street to the roof. The windows between them lie deep, and the plate under each lies back a little.
