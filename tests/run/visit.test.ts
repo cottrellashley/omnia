@@ -316,8 +316,40 @@ const PLAIN: Moves = {
   chosen: (view, chosen) => ({ ...view, chosen }),
   turned: (view, [right, up]) => ({ ...view, angles: { stars: [90 * right, 45 * up] } }),
   zoomed: (view, width) => ({ ...view, width }),
-  dated: (view, date) => ({ ...view, date }),
+  dated: (view, date) => ({ view: { ...view, date } }),
+  riding: () => undefined,
 };
+
+test('a place that the pin took up rides its plate as soon as a page says which, and another view forgets the question', () => {
+  const taken = { of: HOME, view: FIRST };
+  let plate: string | undefined;
+  const moves: Moves = {
+    ...PLAIN,
+    dated: (view, date) => ({ view: { ...view, date }, takenUp: taken }),
+    riding: (view, place) => {
+      expect(place).toBe(taken);
+      return plate === undefined ? undefined : { ...view, pin: { follows: 'place', rides: plate } };
+    },
+  };
+  const visit = walk({ moves });
+  visit.next([asked(1, { date: DAY })]);
+  expect(visit.now).toMatchObject({ place: taken, view: { pin: FIRST.pin } });
+  visit.next();
+  expect(visit.now.place).toBe(taken);
+  plate = 'south';
+  visit.next();
+  expect(visit.now.view?.pin).toEqual({ follows: 'place', rides: 'south' });
+  expect(visit.now.place).toBeUndefined();
+
+  // Where the page is here already, the answer comes in the same picture.
+  visit.next([asked(2, { date: FIRST.date })]);
+  expect(visit.now.place).toBeUndefined();
+
+  plate = undefined;
+  visit.next([asked(3, { date: DAY }), asked(4, { open: FIRST })]);
+  expect(visit.now.place).toBeUndefined();
+  expect(visit.now.view).toEqual(FIRST);
+});
 
 describe.for(WORLDS)('in tiny world %s', (name) => {
   test.for([

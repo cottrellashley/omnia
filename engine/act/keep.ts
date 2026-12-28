@@ -1,3 +1,4 @@
+import { type KeptFetchers, keepFetchers } from './fetchers.ts';
 import type { Notice } from './notices.ts';
 import { type Opening, startInWorker, type ToEngine } from './threads.ts';
 
@@ -27,6 +28,8 @@ const [FIRST_WAIT, LONGEST_WAIT] = [50, 2_000];
  */
 export function keepWorker({ freshCanvas, opening, hear }: Needs): KeptWorker {
   let running: { readonly worker: Worker; readonly port: MessagePort } | undefined;
+  /** They go on while one engine takes the place of another. */
+  let fetchers: KeptFetchers | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let wait = 0;
   start();
@@ -35,6 +38,7 @@ export function keepWorker({ freshCanvas, opening, hear }: Needs): KeptWorker {
     end() {
       clearTimeout(timer);
       stop();
+      fetchers?.end();
     },
   };
 
@@ -42,8 +46,9 @@ export function keepWorker({ freshCanvas, opening, hear }: Needs): KeptWorker {
     const started = performance.now();
     const broke = (how: string, more: string) => hear({ broken: `The engine ${how}. ${more}` });
     try {
+      fetchers ??= keepFetchers(broke);
       const worker = new Worker(new URL('../run/worker.ts', import.meta.url), { type: 'module' });
-      const port = startInWorker(freshCanvas(), worker);
+      const port = startInWorker(freshCanvas(), worker, fetchers.ports());
       running = { worker, port };
       port.postMessage({ opening: opening() } satisfies ToEngine);
       port.onmessage = ({ data }: MessageEvent<Notice>) => {

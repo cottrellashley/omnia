@@ -23,7 +23,7 @@ export interface Engine {
 }
 
 export interface Wanted {
-  /** The address of the root of the release. */
+  /** The address of the folder of the release, which bears its name. The cook leaves it so. */
   readonly release: string;
   /** What is to be seen first. Where there is none, or where it does not fit the release, its first view is. */
   readonly view?: View;

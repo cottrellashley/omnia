@@ -43,14 +43,15 @@ export function blockOf(world: World): Block {
     const standIns = [...kinOf(world, id)]
       .filter((kin) => !way.some((thing) => thing.id === kin))
       .map(outside);
-    return [id, { way, standIns }];
+    // Every page has records of its own, as it is with pages that are read one by one.
+    return [id, structuredClone({ way, standIns })];
   });
   const children = world.things.flatMap(({ id }): [PageName, Child[]][] => {
     const { inside } = outside(id);
     const inIt = world.things.filter(({ parent }) => parent === id).map((child) => outside(child.id));
     return inside === undefined
       ? []
-      : [[inside, inIt.map((outside) => ({ outside, looks: looksOf(outside) }))]];
+      : [[inside, structuredClone(inIt.map((outside) => ({ outside, looks: looksOf(outside) })))]];
   });
   const maps = world.parts.filter((part) => part.kind === 'map on a globe');
   const pages = new Map<string, readonly TileEntry[]>();

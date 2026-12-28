@@ -70,6 +70,7 @@ Notes 0001 to 0013 were written on 28 December 2026. They apply the ten blocking
 | [0051](0051-when-the-chip-breaks-down.md) | What follows when the chip fails, breaks down or refuses, and what a pool refuses |
 | [0052](0052-the-build-goes-on.md) | The build goes on while it waits for a laptop or an answer, and a view may say "not made yet" |
 | [0053](0053-one-door.md) | One door to the engine, one notice for each picture, and what becomes of an action |
+| [0054](0054-the-engine-is-joined.md) | How the cook's pages, the loader, the brain and the loop are joined, and where two small worlds can be moved about in |
 | [0060](0060-small-pages-of-the-directory.md) | A page of the directory speaks of 16 tiles, and a name has 32 digits |
 | [0062](0062-ground-as-heavy-as-real-ground.md) | The trials draw and unpack as much ground as a real picture holds |
 | [0063](0063-pixels-go-through-open-buffers.md) | Pixels go to the chip through buffers that lie open |
@@ -90,4 +91,3 @@ Notes 0001 to 0013 were written on 28 December 2026. They apply the ten blocking
 | [0150](0150-outlines-are-cut-by-dates.md) | The outlines of a map are cut by dates into pages with a limit |
 | [0151](0151-how-a-name-is-typed.md) | What a person types when looking for a name, and so what a name is sorted by |
 | [0152](0152-cover-round-a-thing-in-space.md) | What the index of cover says of the space round a thing, from whichever side it is seen |
-| [0160](0160-the-order-of-loading-in-parts.md) | The order of loading is worked out in three parts, one for each picture |

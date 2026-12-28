@@ -543,7 +543,7 @@ A chip device and its buffers cannot be passed between threads, so this is decid
 
 Everything the engine holds fits in a room of a fixed size, counted from the engine's own pools, because no browser reports the memory in use on the chip. In milestone 1 the room is a table of slots for each role, with two rules: the oldest goes out first, and the only parent is never dropped.
 
-A picture at the fixed tilt reads up to 144 tiles of one level, and 223 with all the coarser ones over them. The room for ground has 384 slots, so the next level and the way back fit as well ([D-0065](decisions/0065-several-slots-in-a-layer.md)).
+A picture at the fixed tilt reads up to 144 tiles of one level, and 223 with all the coarser ones over them. The room for ground has 384 slots, so the next level and the way back fit as well ([D-0065](decisions/0065-several-slots-in-a-layer.md)). Beside it, the memory of the page has room for 32 pages with all that lies in a thing or with the outlines of a map, and for 128 pages of the directory ([D-0054](decisions/0054-the-engine-is-joined.md)).
 
 Pixels go into the room through buffers that lie open for writing, and the chip copies them to their slots at the start of the next picture ([D-0063](decisions/0063-pixels-go-through-open-buffers.md)). That costs the thread of the engine less than half of what the browser's own call does.
 
@@ -677,7 +677,7 @@ A test knows the answer without the engine wherever the answer is a decision. Pi
 | 4 | A crossing matches, in scale and in time | `tools/prove` draws both sides of every sort of crossing and compares them against the pass mark. Each is filmed going in, coming out, with tiles arriving late, and with the date run across it |
 | 5 | A parent stands alone | Withhold every page of the Earth and run the Solar System. Its mark, light and shadow are right, and nothing of its inside is asked for. A choice made when it is 32, 128, 192 and 256 pixels across always has a dated picture to show |
 | 6 | Time is exact, and any date opens directly | 10,000 random dates, and every birth and end one tick before, on and after, checked against a search through everything |
-| 7 | There is always something true to draw | Withhold all new data for 2 s during a zoom and a change of date together. No hole appears, and nothing from another age stands in. What is held may be stretched, and is told as coarse. After a cold jump with nothing held, the view shows a plain "not here yet" with the ruler and the date right, and never a wrong picture |
+| 7 | There is always something true to draw | Withhold all new data for 2 s during a zoom and a change of date together. No hole appears, and nothing from another age stands in. What is held may be stretched, and is told as coarse. After a cold jump with nothing held, the picture before stays until the first page of the new place is here. From then on the ruler and the date are right, and whatever has not come is told as a plain "not here yet". There is never a wrong picture |
 | 8 | The room is fixed | Two things in detail at most, and everything else that is held, inside one limit counted from the engine's own pools. Load changes how fine a picture is, and never what is in it |
 | 9 | Nothing waits | No step on the path of a picture blocks on the network, on a shader being built, or on an answer from the chip. A run with data and shaders made slow shows no late picture |
 | 10 | Everything is an action | No button does what a program cannot. A person's session, replayed as actions, gives equal settled plans |
