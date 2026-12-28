@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import type { Id } from '../../contract/names.ts';
+import type { Lean } from '../../contract/places.ts';
 import type { Thing } from '../../contract/things.ts';
 import type { View } from '../../contract/view.ts';
 import type { World } from '../../contract/world.ts';
@@ -30,7 +31,9 @@ function crowded(): World {
   const world = tinyWorld('one');
   const moon = world.things.find(({ id }) => id === 'block:one/moon');
   if (!moon?.place || !('orbit' in moon.place)) throw new Error('The first tiny world has a moon.');
-  const place = { orbit: { ...moon.place.orbit, radius: 3e10 } };
+  // Not every body goes round something itself, so the orbit is counted from the axes of each.
+  const lean: Lean = { by: 28.6, toward: 90, against: 'axes' };
+  const place = { orbit: { ...moon.place.orbit, radius: 3e10, lean } };
   const bodies = new Set(world.parts.flatMap(({ kind, of }) => (kind === 'body' ? [of] : [])));
   const more = world.things
     .filter(({ id }) => bodies.has(id))
@@ -54,7 +57,7 @@ describe.each(CASES)('%s', { timeout: 60_000 }, (name, worldOf) => {
   test('a click leaves all that is drawn as it was, with nothing held but what the picture rests on', () => {
     const lots = lotsOf(world, 91n);
     const count = { 'a thing': 0, 'a ball': 0, 'a globe': 0, 'an orbit': 0 };
-    let third = 0;
+    let [third, lost] = [0, 0];
     for (let walk = 0; walk < 700; walk += 1) {
       const first = lots.oneOf([lots.view, lots.viewInto, lots.viewOfGround])();
       const { away: _a, kept: _k, ...rest } = first;
@@ -77,24 +80,26 @@ describe.each(CASES)('%s', { timeout: 60_000 }, (name, worldOf) => {
         const words = `${id} in ${JSON.stringify(view)} to ${JSON.stringify(next)}`;
         // After a click, all places are counted from what it chose, however far away that is.
         const off = HAIR + (wayToGo(view) + wayToGo(next)) * 1e-15 + (4 * NANOMETRE) / view.width;
-        const dropped = expectAllStays(before, after, { view, next, off, words });
+        const { faded, gone } = expectAllStays(before, after, { view, next, off, words });
         // No more than two things are in detail at once. So where there were two before the click, one of them may go.
-        if (dropped > 0) expect(view.kept, words).toBeDefined();
+        if (faded + gone > 0) expect(view.kept, words).toBeDefined();
         count['a thing'] += before.things.length;
         count['a ball'] += before.things.filter(({ ball }) => ball).length;
         count['a globe'] += before.globes.length;
         count['an orbit'] += before.orbits.length;
-        third += dropped;
+        third += faded + gone;
+        lost += gone;
         view = lots.isSo() ? next : widthTo(all, next, next.width * 2 ** lots.between(-0.5, 0.5));
       }
     }
     for (const [what, times] of Object.entries(count)) expect(times, what).toBeGreaterThan(10);
     if (name === CROWDED) expect(third).toBeGreaterThan(5);
-    else expect(third).toBe(0);
+    // In a tiny world one may come to stand in front of the middle, and then it shows less. None goes altogether.
+    else expect(lost).toBe(0);
   });
 
-  /** Holds a plan after a click against the one before. It gives how many things are not drawn any more. */
-  function expectAllStays(before: Plan, after: Plan, { view, next, off, words }: Click): number {
+  /** Holds a plan after a click against the one before. It gives how many things show less, and how many not at all. */
+  function expectAllStays(before: Plan, after: Plan, { view, next, off, words }: Click) {
     const ways = [next.chosen, next.kept?.thing ?? next.chosen].map((id) => {
       return wayTo(world, aboutAt(world, id, next.date).about);
     }) as [Id[], Id[]];
@@ -104,17 +109,17 @@ describe.each(CASES)('%s', { timeout: 60_000 }, (name, worldOf) => {
     const isKnown = (id: Id) => ways.some((way) => way.includes(wayTo(world, id).at(-2) ?? id));
     // Of what was chosen or kept, the one that is neither any more stands in front like all else, with all that lies on it.
     const letGo = inSight(view).filter((id) => !inSight(next).includes(id));
-    let dropped = 0;
+    let [faded, gone] = [0, 0];
     for (const thing of before.things) {
       const again = after.things.find((seen) => seen.thing === thing.thing);
       const inSpace = placeOnGround(world, thing.thing) ? bodyUnder(world, thing.thing) : thing.thing;
       // What the picture lies in is never in the way.
       const isLetGo = inSpace !== undefined && letGo.includes(inSpace) && thing.drawn !== 'contents';
       const front = isLetGo ? shownInFront(world, next, inSpace) : 1;
-      if (front < 1) dropped += 1;
+      if (front < 1) faded += 1;
       if (!again) {
         expect(isKnown(thing.thing) && front > 0, `${thing.thing} is gone after ${words}`).toBe(false);
-        dropped += 1;
+        gone += 1;
         continue;
       }
       expectSameSpot(thing.at, again.at, off, words);
@@ -131,6 +136,7 @@ describe.each(CASES)('%s', { timeout: 60_000 }, (name, worldOf) => {
       if (!isOnWay) expect(again.sign, words).toBeCloseTo(thing.sign, 6);
       expectSameBall(thing, again, words);
     }
+    const dropped = faded + gone;
     for (const globe of before.globes) {
       const again = after.globes.find(({ of }) => of === globe.of);
       if (!again && dropped > 0) continue;
@@ -157,7 +163,7 @@ describe.each(CASES)('%s', { timeout: 60_000 }, (name, worldOf) => {
       if (dropped === 0) expect(isStill, `${thing} gives no light after ${words}`).toBe(true);
     }
     expect(isSettled(before)).toBe(true);
-    return dropped;
+    return { faded, gone };
   }
 
   /** What a picture is about, and what a click has kept, each with the body that it lies on. */

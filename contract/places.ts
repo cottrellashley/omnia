@@ -1,6 +1,18 @@
-import { andThen, name, number, oneForm, optional, type Reader, record, refuse } from './reading.ts';
-import type { ExactDate, Span } from './time/dates.ts';
-import { type Dating, duration, instant } from './time/life.ts';
+import {
+  andThen,
+  type Given,
+  name,
+  number,
+  oneForm,
+  oneOf,
+  optional,
+  type Reader,
+  record,
+  refuse,
+  under,
+} from './reading.ts';
+import { type ExactDate, type Span, toNanoseconds } from './time/dates.ts';
+import { type Dating, date, duration, instant } from './time/life.ts';
 
 /*
  * How places are measured.
@@ -10,6 +22,12 @@ import { type Dating, duration, instant } from './time/life.ts';
  *
  * In a thing that gives its reach, a place may be a share of that instead. It then goes outward as the thing grows, and
  * keeps its direction.
+ *
+ * A circle that something goes round on has three axes as well. It starts toward x and goes on toward y. They are those of
+ * the parent, leaned as the orbit says.
+ *
+ * Either lean may be counted from a circle in place of the axes of the parent. For an orbit that is the circle of what it
+ * goes round, and for a frame it is the circle of the thing itself.
  *
  * A direction is a longitude and a latitude. Longitude 0 lies toward x, longitude 90 toward y, and latitude 90 toward z.
  *
@@ -86,11 +104,18 @@ function isWithin(value: unknown, furthest: number): value is number {
 export interface Lean {
   readonly by: number;
   readonly toward: number;
+  /**
+   * Whether it is counted from the axes of the parent, or from an orbit: that of the parent for the lean of an orbit, and
+   * that of the thing itself for the lean of its frame. The longitude that it goes toward is one of the same. Where those
+   * two lie along each other nothing has to say so, and the axes are meant.
+   */
+  readonly against?: 'axes' | 'orbit';
 }
 
 const lean = record<Lean>({
   by: number('degrees, from 0 to 180', (degrees) => degrees >= 0 && degrees <= 180),
   toward: optional(longitude, 0),
+  against: optional(oneOf('axes', 'orbit')),
 });
 
 /** A turning about up, eastward and always at one speed. */
@@ -101,6 +126,14 @@ export interface Turn {
   readonly zero: ExactDate;
 }
 
+/** The same turning as people count it, by a lamp that rises and sets. A recipe may give it so. */
+export interface Day {
+  /** The time from one noon to the next, in the mean over a year. */
+  readonly day: Span;
+  /** An instant at which the lamp stands over longitude 0. */
+  readonly noon: ExactDate;
+}
+
 /** What a thing says of its frame: which way is up, and whether its ground turns. */
 export interface OwnFrame {
   /** Without a lean, up is the same as for its parent. */
@@ -108,11 +141,51 @@ export interface OwnFrame {
   readonly turn?: Turn;
 }
 
-export function ownFrame(dating: Dating): Reader<OwnFrame> {
-  return record<OwnFrame>({
+/** The same as a recipe says it. */
+export interface OwnFrameInRecipe extends Omit<OwnFrame, 'turn'> {
+  readonly turn?: Turn | Day;
+}
+
+export function ownFrame(dating: Dating): Reader<OwnFrameInRecipe> {
+  return record<OwnFrameInRecipe>({
     lean: optional(lean),
-    turn: optional(record<Turn>({ period: duration(dating), zero: instant(dating) })),
+    turn: optional(
+      oneForm<Turn | Day>({
+        period: turn(dating),
+        day: andThen(
+          record<Day>({ day: duration(dating), noon: instant(dating) }),
+          sureEnough('noon', ({ day }) => day, dating),
+        ),
+      }),
+    ),
   });
+}
+
+/** Reads how something comes round against the stars. */
+export function turn(dating: Dating): Reader<Turn> {
+  return andThen(
+    record<Turn>({ period: duration(dating), zero: instant(dating) }),
+    sureEnough('zero', ({ period }) => period, dating),
+  );
+}
+
+/** What comes round is counted from an instant that is in doubt by no more than this part of the way round: 10 degrees. */
+const MOST_IN_DOUBT = 36n;
+
+/**
+ * Refuses what comes round where the instant in some field, which it is counted from, is in doubt by a good part of the
+ * way round. Nobody could then say of any date how far round it is.
+ */
+function sureEnough<Round>(field: string, onceOf: (round: Round) => Span, { calendar }: Dating) {
+  return (round: Round, given: Given): Round => {
+    const from = under(given, field);
+    const { date: middle, doubt } = date({ calendar })(from);
+    if (toNanoseconds(doubt) * MOST_IN_DOUBT <= toNanoseconds(onceOf(round))) return round;
+    return refuse(
+      from,
+      `That is in doubt by more than a 36th of the time in which this comes round, so nobody could say how far round it is at any date. Give an instant. The middle of what is given here is ${calendar.inWords(middle)}.`,
+    );
+  };
 }
 
 /** A circle round the middle of the parent, gone round eastward at one speed. */
@@ -154,12 +227,15 @@ export function place(dating: Dating): Reader<Place> {
     point: record<{ point: Point }>({ point }),
     share: record<{ share: Point }>({ share }),
     orbit: record<{ orbit: Orbit }>({
-      orbit: record<Orbit>({
-        radius: metres,
-        period: duration(dating),
-        zero: instant(dating),
-        lean: optional(lean),
-      }),
+      orbit: andThen(
+        record<Orbit>({
+          radius: metres,
+          period: duration(dating),
+          zero: instant(dating),
+          lean: optional(lean),
+        }),
+        sureEnough('zero', ({ period }) => period, dating),
+      ),
     }),
     ground: record<{ ground: Pair; height?: number; plate?: Carrier }>({
       ground: pair,

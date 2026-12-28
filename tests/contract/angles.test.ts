@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { expect, test } from 'vitest';
-import { sineAndCosine, tangent } from '../../contract/angles.ts';
+import { angleOf, sineAndCosine, tangent } from '../../contract/angles.ts';
 import { randomWholes } from '../random.ts';
 
 test('sines, cosines and tangents are as near to the truth as a number can hold', () => {
@@ -31,6 +31,18 @@ test('at every quarter and every eighth of a turn they are exact', () => {
     [0, 1],
   ]);
   expect([-45, 0, 45].map(tangent)).toEqual([-1, 0, 1]);
+});
+
+test('an angle is found again from its sine and its cosine, however long both are', () => {
+  const random = randomWholes(97n);
+  for (let round = 0; round < 5000; round += 1) {
+    const degrees = random(0, 3_600_000) / 10_000;
+    const length = 10 ** (random(-120, 120) / 10);
+    const [sine, cosine] = sineAndCosine(degrees);
+    expect(Math.abs(angleOf(sine * length, cosine * length) - degrees)).toBeLessThan(2e-13);
+  }
+  const quarters = [0, 90, 180, 270];
+  expect(quarters.map((degrees) => angleOf(...sineAndCosine(degrees)))).toEqual(quarters);
 });
 
 test('they have the same bits on every machine', () => {

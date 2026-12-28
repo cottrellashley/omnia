@@ -9,16 +9,16 @@ Directory, cover block:one/system: one page, 4b933825d0633dfb
 Directory, cover block:one/town: one page, b511172d6dfed000
 Directory, lives of block:one/home, plate "north", piece 0, level 9: 2 pages, 352d3da3411a38fe
 Directory, names piece 0: one page, e370df3c41703f62
-Directory, root: one page, 4d84339fd54e0778
-Directory, thing block:one/all: one page, 6868492a5959d8f4
-Directory, thing block:one/galaxy: one page, d8cdfc995ea84eb1
-Directory, thing block:one/giant: one page, be2f9111314d48a0
-Directory, thing block:one/home: one page, ef8115e5f2392ab0
-Directory, thing block:one/moon: one page, f2fdd5506fb81775
-Directory, thing block:one/striker: one page, e46d543f4e0bffa1
-Directory, thing block:one/sun: one page, 70e6f8f45bfb57d0
-Directory, thing block:one/system: one page, 8ff68a6be562d046
-Directory, thing block:one/town: one page, 1f30dc216f6b3b6c
+Directory, root: one page, 667dcbae9923f17b
+Directory, thing block:one/all: one page, 503abdb8d4a49cea
+Directory, thing block:one/galaxy: one page, 193b5e6aa9b1a0ac
+Directory, thing block:one/giant: one page, 298e4b8bf430ecff
+Directory, thing block:one/home: one page, 6abc3dd5c354df05
+Directory, thing block:one/moon: one page, c8f254aea7fd7987
+Directory, thing block:one/striker: one page, 4eeaafb8edbd5783
+Directory, thing block:one/sun: one page, 0040345a26f70ceb
+Directory, thing block:one/system: one page, aeae8a314d5c1725
+Directory, thing block:one/town: one page, 0efa9c35989f31b1
 Directory, tiles block:one/home "map" {"face":0,"level":0,"x":0,"y":0}: one page, 733750668259d3f3
 Directory, tiles block:one/home "map" {"face":0,"level":1,"x":0,"y":1}: one page, 09286832ae1179a3
 Directory, tiles block:one/home "map" {"face":0,"level":1,"x":1,"y":1}: one page, 07d7bb342466b378
@@ -140,8 +140,8 @@ Tiles of block:one/town, map "ground", layer "roads" on plate "north", level 6: 
 Tiles of block:one/town, map "ground", layer "roads" on plate "north", level 7: 2 pages, 87cbdc59e6e745fd
 Tiles of block:one/town, map "ground", layer "roads" on plate "north", level 8: 2 pages, 46a3a2bdaf83d1c3
 Tiles of block:one/town, map "ground", layer "roads" on plate "north", level 9: 4 pages, 1bb747e2c450515d
-What lies in block:one/all: one page, 13c95a8e9a68bdf1
-What lies in block:one/galaxy: one page, b38b5e36efa4ca0d
-What lies in block:one/home: one page, 0688947a22c29a0a
-What lies in block:one/system: one page, 6aba1ad87389e324
+What lies in block:one/all: one page, da11336b8a9c6f21
+What lies in block:one/galaxy: one page, 9245a8ca6a085c4e
+What lies in block:one/home: one page, 26738649ccecbed4
+What lies in block:one/system: one page, b1ced4d1e25c8874
 What stands on block:one/home, plate "north", level 8: one page, c704faa3fe898eed

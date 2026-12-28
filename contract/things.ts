@@ -2,7 +2,7 @@ import { type Effect, effect } from './effects.ts';
 import { type Evidence, evidenceFor } from './evidence.ts';
 import { type Growth, growth } from './growth.ts';
 import { type Id, id } from './names.ts';
-import { type OwnFrame, ownFrame, type Place, place } from './places.ts';
+import { type OwnFrame, type OwnFrameInRecipe, ownFrame, type Place, place } from './places.ts';
 import { andThen, list, name, number, optional, type Reader, record, text, under, words } from './reading.ts';
 import type { Terms } from './release.ts';
 import { type Flow, flowOf, type StepInRecipe, stepsInRecipe } from './time/flow.ts';
@@ -52,8 +52,13 @@ export interface Thing {
   readonly account: string;
 }
 
-export function thing(terms: Terms): Reader<Thing> {
-  const fields = record<Omit<Thing, 'flow'> & { readonly flow?: readonly StepInRecipe[] }>({
+/** What the recipe of a thing says. How a day turns the ground against the stars follows from other recipes too. */
+export interface ThingInRecipe extends Omit<Thing, 'frame'> {
+  readonly frame: OwnFrameInRecipe;
+}
+
+export function thing(terms: Terms): Reader<ThingInRecipe> {
+  const fields = record<Omit<ThingInRecipe, 'flow'> & { readonly flow?: readonly StepInRecipe[] }>({
     id: { field: 'thing', reader: id },
     names: names(terms),
     life: life(terms),

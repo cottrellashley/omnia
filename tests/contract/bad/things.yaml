@@ -335,3 +335,47 @@ flow:
   - { date: 1300, pace: 2 days }
   - { after: 50 years, pace: 3 days } # says: This is no later than the one before it. Put the list in order of date.
 evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# An orbit that is counted from somewhere within a year, and a turn from somewhere within a month
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/all
+place: { orbit: { radius: 1, period: 17 years, zero: 1900 } } # says: "zero" is 1900. That is in doubt by more than a 36th of the time in which this comes round, so nobody could say how far round it is at any date. Give an instant. The middle of what is given here is 1900-07-02 12:00:00.
+frame: { turn: { period: 1 year, zero: 1900-02 } } # says: "zero" is "1900-02". That is in doubt by more than a 36th of the time in which this comes round, so nobody could say how far round it is at any date. Give an instant. The middle of what is given here is 1900-02-15 00:00:00.
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A noon that comes at some hour of a day
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/all
+place: { orbit: { radius: 1, period: 1 year, zero: 1900-01-01 00:00 } }
+frame: { turn: { day: 24 hours, noon: 1900-01-01 } } # says: "noon" is "1900-01-01". That is in doubt by more than a 36th of the time in which this comes round, so nobody could say how far round it is at any date. Give an instant. The middle of what is given here is 1900-01-01 12:00:00.
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A day beside the zero of a turn against the stars
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/all
+frame: { turn: { day: 24 hours, zero: 1900-01-01 12:00 } } # says: There is no "zero" here. The fields are "day" and "noon". # says: "noon" is missing. Give a year, a date in words, a year with a doubt, as in { year: 1200, doubt: 5 }, or a span, as in { from: 1200, to: 1250 }.
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A turn that says nothing of how long it takes, and a lean from neither the axes nor an orbit
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/all
+frame:
+  lean: { by: 5, against: stars } # says: "against" is "stars". Give one of these: axes, orbit.
+  turn: { zero: 1900-01-01 12:00 } # says: "turn" is {"zero":"1900-01-01 12:00"}. Give a record with "period" or "day".
+rank: 1
+evidence: [{ source: block:good/source, sure: made up }]

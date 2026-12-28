@@ -74,22 +74,42 @@ export function middleOf(world: World, id: Id, date: ExactDate): Vector {
     const way = along(starAxes(world, parent), inMetres(place.share));
     return add(middle, scaled(way, sizeAt(world, parent, date)));
   }
-  const { radius, period, zero, lean } = place.orbit;
-  const [start, , up] = leaned(starAxes(world, parent), lean);
+  const { radius, period, zero } = place.orbit;
+  const [start, , up] = circleOf(world, id);
   return add(middle, scaled(turned(start, up, turnsSince(zero, date, period)), metres(radius)));
+}
+
+/**
+ * The axes of the circle that a thing goes round on. It starts toward the first and goes on toward the second. They are
+ * the axes of its parent, or those of the circle that its parent goes round on, leaned as the orbit says.
+ */
+export function circleOf(world: World, id: Id): Axes {
+  const { parent = '', place } = thingIn(world, id);
+  if (!place || !('orbit' in place)) throw new Error(`"${id}" goes round nothing.`);
+  const { lean } = place.orbit;
+  return leaned(lean?.against === 'orbit' ? circleOf(world, parent) : starAxes(world, parent), lean);
 }
 
 /** The date never changes these axes, and nearly every answer asks for them. So they are worked out once for a world. */
 const STAR_AXES = new WeakMap<World, Map<Id, Axes>>();
 
-/** The axes of a thing that keep still against the stars: those of its parent, leaned as its frame says. */
+/**
+ * The axes of a thing that keep still against the stars: those of its parent, or those of the circle that it goes round
+ * on, leaned as its frame says.
+ */
 export function starAxes(world: World, id: Id): Axes {
   const known = STAR_AXES.get(world) ?? new Map<Id, Axes>();
   STAR_AXES.set(world, known);
-  const { parent, frame } = thingIn(world, id);
-  const axes = known.get(id) ?? leaned(parent === undefined ? UPRIGHT : starAxes(world, parent), frame.lean);
+  const axes = known.get(id) ?? leaned(leanedFrom(world, id), thingIn(world, id).frame.lean);
   known.set(id, axes);
   return axes;
+}
+
+/** The axes that the lean of the frame of a thing is counted from. */
+function leanedFrom(world: World, id: Id): Axes {
+  const { parent, frame } = thingIn(world, id);
+  if (frame.lean?.against === 'orbit') return circleOf(world, id);
+  return parent === undefined ? UPRIGHT : starAxes(world, parent);
 }
 
 /** The axes of the ground of a body: those that keep still, turned about up. */

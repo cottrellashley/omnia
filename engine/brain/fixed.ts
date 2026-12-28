@@ -1,31 +1,25 @@
-import { reachAt } from '../../contract/growth.ts';
-import type { Outside } from '../../contract/outside.ts';
-import type { ExactDate } from '../../contract/time/dates.ts';
-import type { Way } from './tree.ts';
-import { degreesRound } from './turns.ts';
 import {
   type Axes,
+  axesIn,
   into,
-  leaned,
-  lengthOf,
-  minus,
-  NO_WAY,
+  type OwnAxes,
   outOf,
-  times,
   turnedOnZ,
   UPRIGHT,
   type Vector,
-} from './vectors.ts';
+} from '../../contract/axes.ts';
+import { reachAt } from '../../contract/growth.ts';
+import type { Outside } from '../../contract/outside.ts';
+import type { ExactDate } from '../../contract/time/dates.ts';
+import { degreesRound } from '../../contract/turns.ts';
+import type { Way } from './tree.ts';
+import { lengthOf, minus, NO_WAY, times } from './vectors.ts';
 import { sizeOf } from './widths.ts';
 
 /** What never changes about how a thing in space lies in its parent. */
-export interface Fixed {
-  /** Its axes that keep still against the stars, along those of the root of the tree. */
-  readonly axes: Axes;
+export interface Fixed extends OwnAxes {
   /** Where it keeps still, the way to it from the middle of its parent. */
   readonly point?: Vector;
-  /** Where it goes round, the axes of its circle. It starts toward x and goes on toward y. */
-  readonly circle?: Axes;
   /** Where its place is a share, the way to it for each metre that its parent reaches, and that parent. */
   readonly share?: { readonly way: Vector; readonly of: Outside };
   /** How far it ever lies from the middle of its parent. What follows from the width of a view goes by this. */
@@ -39,24 +33,22 @@ const FIXED = new WeakMap<Outside, Fixed>();
 export function fixedIn(around: Fixed | undefined, thing: Outside, parent: Outside | undefined): Fixed {
   const known = FIXED.get(thing);
   if (known) return known;
-  const { place, frame } = thing;
-  const axes = around?.axes ?? UPRIGHT;
-  const fixed = { axes: leaned(axes, frame.lean), ...placedIn(axes, place, parent) };
+  const fixed = { ...axesIn(around, thing), ...placedIn(around?.axes ?? UPRIGHT, thing.place, parent) };
   FIXED.set(thing, fixed);
   return fixed;
 }
 
-function placedIn(axes: Axes, place: Outside['place'], parent: Outside | undefined): Omit<Fixed, 'axes'> {
+function placedIn(
+  axes: Axes,
+  place: Outside['place'],
+  parent: Outside | undefined,
+): Omit<Fixed, keyof OwnAxes> {
   if (place && 'point' in place) return { point: outOf(axes, place.point), distance: lengthOf(place.point) };
   if (place && 'share' in place && parent) {
     const share = { way: outOf(axes, place.share), of: parent };
     return { share, distance: lengthOf(place.share) * sizeOf(parent) };
   }
-  if (place && 'orbit' in place) {
-    const { radius, lean } = place.orbit;
-    return { circle: leaned(axes, lean), distance: radius };
-  }
-  return { distance: 0 };
+  return { distance: place && 'orbit' in place ? place.orbit.radius : 0 };
 }
 
 /** The last size that was worked out for each record. All that lies at shares of one thing asks for the same one. */

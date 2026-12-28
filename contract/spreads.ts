@@ -1,5 +1,5 @@
 import { share } from './amounts.ts';
-import { metres, type Turn } from './places.ts';
+import { metres, type Turn, turn } from './places.ts';
 import {
   andThen,
   type Given,
@@ -12,7 +12,7 @@ import {
   refuse,
   say,
 } from './reading.ts';
-import { type Dating, duration, instant } from './time/life.ts';
+import type { Dating } from './time/life.ts';
 
 /*
  * How a great many things, or the gas of a cloud, lie round the middle of the thing that they belong to.
@@ -142,7 +142,7 @@ function arms(dating: Dating): Reader<Arms> {
         ? strength
         : refuse(given, 'Arms that take no light away do not show. Leave "arms" out.');
     }),
-    turn: record<Turn>({ period: duration(dating), zero: instant(dating) }),
+    turn: turn(dating),
   });
 }
 

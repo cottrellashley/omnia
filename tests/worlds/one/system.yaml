@@ -39,7 +39,7 @@ place:
   orbit: { radius: 1.496e11, period: 365.25636 days, zero: 2000-09-22 17:28 }
 frame:
   lean: { by: 23.4, toward: 90 }
-  turn: { period: 23.9345 hours, zero: 2000-01-01 17:19 }
+  turn: { day: 24 hours, noon: 2000-01-01 12:00 }
 material: rock
 rank: 100
 # The two days of the collision pass as slowly as the last days before the present.
@@ -65,10 +65,11 @@ place:
     radius: 3.844e8
     period: 27.321661 days
     zero: 2000-01-06 18:14
-    lean: { by: 28.6, toward: 90 }
+    lean: { by: 5.1, toward: 90, against: orbit }
 frame:
-  lean: { by: 28.6, toward: 90 }
-  turn: { period: 27.321661 days, zero: 2000-01-20 04:40 }
+  lean: { by: 6.7, toward: -90, against: orbit }
+  # Half a round after the zero of its orbit. So its longitude 0 faces the planet for good.
+  turn: { period: 27.321661 days, zero: 2000-01-20 10:06 }
 rank: 85
 evidence: [{ source: block:one/made-up, sure: made up }]
 
@@ -140,10 +141,10 @@ place:
     radius: 7.785e11
     period: 11.862 years
     zero: 1999-05-20
-    lean: { by: 1.3, toward: 10 }
+    lean: { by: 1.3, toward: 10, against: axes }
 frame:
-  lean: { by: 3.1, toward: -120 }
-  turn: { period: 9.925 hours, zero: 2000-01-01 }
+  lean: { by: 3.1, toward: -120, against: axes }
+  turn: { period: 9.925 hours, zero: 2000-01-01 12:00 }
 rank: 70
 evidence: [{ source: block:one/made-up, sure: made up }]
 
