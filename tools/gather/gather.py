@@ -6,6 +6,7 @@ file with the ground of the town.
 
 The folder holds `place.json` with the name, the middle and the box of the place, tables of shapes in the form of
 Overture Maps, and grids of heights and of light. It needs numpy, scipy, shapely, pyarrow and pillow.
+For dates of individual buildings, add building-years.json as described in CONTRIBUTING.md and set --since.
 """
 
 import argparse
@@ -23,6 +24,7 @@ from buildings import buildings_of
 from ground import layers_of
 from habits import REGIONS
 from raw import Raw, outlines
+from years import read_years
 
 HERE = Path(__file__).resolve().parent
 
@@ -67,10 +69,17 @@ def main():
     heights = raw.grid("ground")
     rows = heights_of(heights, given.across, given.apart)
     say("heights", rows.shape)
-    styles, buildings, counts = buildings_of(raw, heights, REGIONS[place["kit"]])
+    today = time.gmtime()
+    since = given.since if given.since is not None else int(raw.summer[:4])
+    # The release ends at midnight UTC. Day 184 is the first midnight at or after midyear.
+    latest = today.tm_year - (today.tm_yday < 184)
+    years = read_years(given.raw, since, latest)
+    styles, buildings, counts = buildings_of(raw, heights, REGIONS[place["kit"]], years)
     for what, count in counts.items():
         say(f"{count} {what}")
-    layers, left_out = layers_of(raw, outlines(buildings))
+    # The streets are the streets of today. A vanished wall cannot narrow one of them.
+    standing = [building for building in buildings if "end" not in building.get("life", {})]
+    layers, left_out = layers_of(raw, outlines(standing))
     for layer in layers:
         say(f"{len(layer['shapes'])} shapes of {layer['name']}")
     say("left out:", ", ".join(f"{count} {what}" for what, count in left_out.items()))
@@ -92,6 +101,8 @@ def main():
             {"source": f"block:{slug}/light", "sure": "worked out", "facts": ["layers", "buildings"]},
         ],
     }
+    if years:
+        ground["evidence"].append({"source": f"block:{slug}/years", "sure": "worked out", "facts": ["buildings"]})
     given.recipes.mkdir(parents=True, exist_ok=True)
     (given.recipes / "ground.json").write_text(f"[{ground_written(ground)}]\n")
     middle = float(rows[rows.shape[0] // 2, rows.shape[1] // 2])
@@ -104,10 +115,13 @@ def main():
             "LAT": f"{raw.lat:.7f}",
             "HEIGHT": f"{middle:.1f}",
             "WIDTH": f"{given.across:g}",
-            "SINCE": str(given.since or place["summer"][:4]),
-            "TODAY": time.strftime("%Y-%m-%d", time.gmtime()),
+            "SINCE": str(since),
+            "TODAY": time.strftime("%Y-%m-%d", today),
         }.items():
             words = words.replace(f"<{blank}>", value)
+        if years and name == "release":
+            source = {"source": f"block:{slug}/years", **years.source}
+            words += "\n---\n" + json.dumps(source, ensure_ascii=False) + "\n"
         (given.recipes / f"{name}.yaml").write_text(words)
     size = (given.recipes / "ground.json").stat().st_size
     say(f"{len(styles)} styles, {len(buildings)} buildings, {size / 1e6:.1f} MB in {given.recipes}")

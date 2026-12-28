@@ -85,13 +85,13 @@ The owner said plainly that these sit "ON TOP of the underlying engine and the c
 | R46 | The laws are authored once, and the world follows from them: "The overarching principle for Omnia is that we author the laws once, and the universe emerges from their application. That applies equally to visibility, movement, construction, vegetation, civilisation and the passage of time." The owner names five parts: a world database of "extremely compact geographical facts and dated changes", an asset library of "reusable visual components appropriate to geography, climate, culture and era", and temporal, physical and rendering laws. A train that goes by behind a tree "should never need to be authored as a scenario". Given on 28 December 2026 |
 | R47 | As little as possible is stored, and what is seen is made from it: "we store the minimum information necessary to describe the world and generate its visible appearance dynamically". What it costs goes by what a visitor can see at the moment. A place at a date has to be the same "whether the visitor arrived there from 2025, 1200 or a completely fresh application launch". Given on 28 December 2026, in a brief that asks for this to be investigated and improved |
 | R48 | One can zoom from the whole Earth into New York, and all of New York is there: "I want all of new yourk so I can zoom in ALL the way from EARTH level... i.e. think of it as a google earth which only new york works". The way goes from "satelite level view to plane eyes view to eagle's eye (The ones you shown me) view to CLOSE asset object view to material level view etc". Given on 28 December 2026 |
-| R50 | What stands somewhere at a date follows from facts and rules: "function ( state ) -> output". The state is "always today's earth measure buildings and state", and it depends "on CONTEXT of where you are and what time". The function "maps accross time" from there, and gives "a moment BACK in time for that region i.e. what the buildings and terrain etc.. should look like". It holds "SOME set of RULES to map WHAT set of assets should be rendered and what dimentions and where". The engine "is responsible for rendering the assets which have been pulled", and "ALWAYS renders them properly". On the way in, "since EACH asset we'll have their OWN animation transition for material scale detail then user can ALWAYS ALWAYS have an nice transition when they zoom". Given on 28 December 2026 |
+| R53 | What stands somewhere at a date follows from facts and rules: "function ( state ) -> output". The state is "always today's earth measure buildings and state", and it depends "on CONTEXT of where you are and what time". The function "maps accross time" from there, and gives "a moment BACK in time for that region i.e. what the buildings and terrain etc.. should look like". It holds "SOME set of RULES to map WHAT set of assets should be rendered and what dimentions and where". The engine "is responsible for rendering the assets which have been pulled", and "ALWAYS renders them properly". On the way in, "since EACH asset we'll have their OWN animation transition for material scale detail then user can ALWAYS ALWAYS have an nice transition when they zoom". Given on 28 December 2026 |
 
 ## How the work is to be done
 
 | No. | Requirement |
 |---|---|
-| R29 | The repository starts empty. No existing code is assumed |
+| R29 | The repository started empty. Now that the engine is being built, use and contribute to the existing Omnia repository. Clarified on 28 December 2026 |
 | R30 | The research is kept in full: the decisions, the constraints, the evidence, the counterexamples in numbers, the budgets and the questions still open |
 | R31 | "Do not treat proposed performance targets as measured results" |
 | R32 | The owner is not an expert in engines, and asks the builders to improve the picture where they know better, and to say so |
@@ -100,6 +100,8 @@ The owner said plainly that these sit "ON TOP of the underlying engine and the c
 | R35 | The build goes wide: "i think you are being too conservative.... we have no token sortage, find issues, find optimizations, measure things". Given on 28 December 2026 |
 | R36 | The build is to go faster: "We need to speed things up...", and "Run more agents if needed". Given on 28 December 2026 |
 | R49 | The engine is made in two halves and then joined: "there are TWO spaces here, with satelite level view being the BRIDGE from one to the other... one is bellow (THIS CURRENT MODEL) and one above (THE OpenSpace model)", and "we can kind of work on making the WHOLE thing SUPER smooth and optimal on both independently and then we CONNECT THEM". Before all else, "we need to get the game engine SPOT on and the whole thing WORKING properly". Given on 28 December 2026 |
+| R50 | Prove one route in the existing engine first, a "FULL thin slice of the WHOLE pie". Start with the Earth, zoom through the satellite view into one part of New York, load the places and assets from disk, move through time and zoom into the material of a building. Extend the area after the whole route works. Given on 28 December 2026 |
+| R51 | Make the whole Earth free to explore at satellite scale, as on a satellite map. The first trial needs deeper detail only in New York. The move from the globe to the map and on into the city should feel seamless. Given on 28 December 2026 |
 
 ## Where each requirement is answered
 
@@ -130,7 +132,8 @@ The owner said plainly that these sit "ON TOP of the underlying engine and the c
 | R46 | Design: "The engine knows kinds, and never things". [D-0029](decisions/0029-the-laws-are-authored-once.md) holds the design against the five parts, and names what it lacks |
 | R47 | The same note, for the laws. How few bytes the whole Earth needs is being worked out |
 | R48, R49 | Plan: "Two halves and the join". [D-0030](decisions/0030-two-halves-that-meet.md) |
-| R50 | [D-0029](decisions/0029-the-laws-are-authored-once.md): the engine draws, and one rule chooses what. [contract-gaps.md](contract-gaps.md) names the three things that no recipe can say yet: the facts of a region, the rules with their versions, and what the surfaces of a piece are made of |
+| R50, R51 | Plan, "Two halves and the join". [D-0107](decisions/0107-from-survey-to-material.md) describes the first local trial |
+| R53 | [D-0029](decisions/0029-the-laws-are-authored-once.md): the engine draws, and one rule chooses what. [contract-gaps.md](contract-gaps.md) names the three things that no recipe can say yet: the facts of a region, the rules with their versions, and what the surfaces of a piece are made of |
 | R34, R35, R36 | [AGENTS.md](../AGENTS.md): "How to do a change". [D-0052](decisions/0052-the-build-goes-on.md) says how the build goes on while it waits for a laptop or an answer |
 | R30 | [sources.md](sources.md), [review/](review/README.md) and [decisions/](decisions/README.md) |
 | R32 | [open-questions.md](open-questions.md) |

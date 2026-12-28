@@ -1,5 +1,6 @@
 """Buildings out of outlines and a few numbers. Whatever a map does not say follows from what is usual in the region."""
 
+import hashlib
 from collections import defaultdict
 
 import numpy as np
@@ -46,11 +47,13 @@ TALL = "church cathedral mosque temple".split()
 TOLD_BY_PARTS = 0.6
 
 
-def buildings_of(raw, heights, habits):
+def buildings_of(raw, heights, habits, years=None):
     """The styles of a town and its buildings as records of a recipe, and a few counts of what was found."""
-    solids, counts = solids_of(raw)
+    solids, counts = solids_of(raw, years)
     whose, area = solids["whose"], shapely.area(solids["shape"])
-    count, luck = len(area), Luck(whose)
+    if not len(area):
+        return [], [], counts
+    luck = Luck(solids["seeds"])
     middle = shapely.centroid(solids["shape"])
     east, north = shapely.get_x(middle), shapely.get_y(middle)
 
@@ -74,11 +77,13 @@ def buildings_of(raw, heights, habits):
     # A town has three sizes of floors and windows for each sort of wall, and one where the roof is less usual.
     step = np.where((look == "gravel") & (sort != "plain"), (luck.of(4) * 3).astype(int), 1)
     styles, records = {}, []
-    for at in np.argsort(-top + 1e-4 * np.arange(count) / count, kind="stable"):
+    for at in np.lexsort((area, start, north, east, solids["seeds"], -top)):
         name = f"{sort[at]} {look[at]} {shape[at]} {('low', 'usual', 'high')[step[at]]}"
         if name not in styles:
             styles[name] = style_of(name, sort[at], look[at], shape[at], step[at], habits)
         record = {"style": name, "outline": corners(shapely.get_exterior_ring(solids["shape"][at]), 2)}
+        if solids["lives"][at]:
+            record["life"] = solids["lives"][at]
         yards = [corners(ring, 2) for ring in solids["shape"][at].interiors if shapely.Polygon(ring).area > 4]
         if yards:
             record["yards"] = yards
@@ -106,11 +111,13 @@ class Luck:
         return chance(self.whose, sort)
 
 
-def solids_of(raw):
+def solids_of(raw, years=None):
     """Each building, or the parts that stand for it: the shape, what a map says of it, and whose it is."""
     whole, held = raw.table("building", "id", "class", "subtype", *COLUMNS)
     parts, of_parts = raw.table("building_part", "building_id", *COLUMNS)
     number = {name: at for at, name in enumerate(held["id"])}
+    if years and (len(number) != len(whole) or any(not isinstance(key, str) or not key.strip() for key in number)):
+        raise SystemExit("In building.parquet, give every dated building a distinct, non-empty map id.")
     owner = np.array([number.get(name, -1) for name in of_parts["building_id"]], int)
     whole, parts = shapely.make_valid(whole), shapely.make_valid(parts)
 
@@ -123,11 +130,15 @@ def solids_of(raw):
         share[at] = shapely.area(shapely.union_all(parts[its])) / max(shapely.area(whole[at]), 1)
 
     is_told = share < TOLD_BY_PARTS
-    above = [~np.array([bool(value) for value in table["is_underground"]]) for table in (held, of_parts)]
+    above = [~np.asarray(table["is_underground"], dtype=bool) for table in (held, of_parts)]
     keep, keep_parts = np.flatnonzero(is_told & above[0]), np.flatnonzero(above[1])
     # A part whose building nobody has drawn is one of its own.
     own = np.where(owner[keep_parts] < 0, len(whole) + keep_parts, owner[keep_parts])
     whose = np.concatenate([keep, own])
+    # The same map id follows all parts, even where the whole outline is outside the cut.
+    ids = np.concatenate([held["id"][keep], of_parts["building_id"][keep_parts]])
+    if years and any(not isinstance(key, str) or not key.strip() for key in of_parts["building_id"][keep_parts]):
+        raise SystemExit("In building_part.parquet, give each part the map id of the building it belongs to.")
     columns = {name: np.concatenate([held[name][keep], of_parts[name][keep_parts]]) for name in COLUMNS}
     for name in ("class", "subtype"):
         columns[name] = np.concatenate(
@@ -136,6 +147,14 @@ def solids_of(raw):
 
     shape, place = polygons(np.concatenate([whole[keep], parts[keep_parts]]))
     shape = shapely.simplify(shape, 0.15)
+    lives = np.full(len(ids), None, dtype=object)
+    in_summer = np.ones(len(ids), dtype=bool)
+    if years:
+        summer = int(raw.summer[:4])
+        in_summer[:] = [years.standing(name, summer) for name in ids]
+        lives[:] = [years.life(name) for name in ids]
+        active = np.array([life is not None for life in lives], dtype=bool)[place]
+        shape, place = shape[active], place[active]
     rim = np.array([np.abs(shapely.get_coordinates(piece)).max(initial=0) for piece in shape])
     edge = shapely.within(shape, raw.circle()) | (rim < raw.reach / 1.5)
     fits = edge & (shapely.area(shape) > 4) & shapely.is_valid(shape) & (shapely.get_type_id(shape) == 3)
@@ -145,13 +164,28 @@ def solids_of(raw):
         solids[name] = numbers(solids[name])
     for name in ("class", "subtype", "facade_material", "roof_material", "roof_shape", "roof_orientation"):
         solids[name] = words(solids[name])
-    whose = np.unique(whose[place], return_inverse=True)[1]
+    # A dense row number is useful for sums, but changes whenever an earlier row is added.
+    # Draw variation from a stable name instead. An unnamed part falls back to its outline.
+    _, first, whose = np.unique(whose[place], return_index=True, return_inverse=True)
+    seeds = np.empty(len(first), dtype=np.uint64)
+    for at, index in enumerate(first):
+        name = ids[place[index]]
+        key = str(name).encode() if name else shape[index].wkb
+        seeds[at] = int.from_bytes(hashlib.blake2b(key, digest_size=8).digest(), "little")
+    solids["seeds"] = seeds[whose]
+    solids["lives"] = lives[place]
+    solids["in_summer"] = in_summer[place]
     counts = {
         "buildings in the data": len(whole),
         "buildings told by their parts": int((~is_told).sum()),
         "solids": len(shape),
         "of these parts": int((place >= len(keep)).sum()),
     }
+    if years:
+        # A register may be larger than the cut. Make a missed join visible as well.
+        counts["dated ids with no outline or part in this cut"] = len(
+            years.intervals.keys() - number.keys() - set(of_parts["building_id"])
+        )
     return {"shape": shape, "whose": whose, **solids}, counts
 
 
@@ -292,6 +326,8 @@ def colours_of(raw, solids, area, top, shape, sort, east, north, habits, luck):
     trust = np.clip((area - 180) / 900, 0, 0.92) * (top < 70)
     trust = np.where(top < 14, np.maximum(trust, np.clip((area - 60) / 500, 0, 0.75)), trust)[:, None]
     roof = usual * (1 - trust) + np.clip(seen * 1.12, 0.02, 0.72) * trust
+    # The light could belong to a different roof on the same plot.
+    roof = np.where(solids["in_summer"][:, None], roof, usual)
     sloped = pick(habits.sloped_roofs, luck.of(32)) * (0.85 + 0.3 * luck.of(33))[:, None]
     roof = np.where((shape != "flat")[:, None], sloped, roof)
     for material, colour in {"grass": "#5f7040", "glass": "#5d6d74", "copper": "#6f9c8a"}.items():
