@@ -1,7 +1,7 @@
 # D-0060: A page of the directory speaks of 16 tiles, and a name has 32 digits
 
 - Date: 28 December 2026
-- Status: accepted, for version 0 of the contract. It replaces what one page of the directory covers in [D-0006](0006-the-directory.md), and how long a name is in [D-0016](0016-how-a-recipe-is-written.md)
+- Status: accepted, for version 0 of the contract. It replaces what one page of the directory covers in [D-0006](0006-the-directory.md), and how long a name is in [D-0016](0016-how-a-recipe-is-written.md). [D-0162](0162-the-circles-and-the-pages-of-a-picture.md) says what its limit of 20 pages counts, and sets another for a whole picture
 - Decided by: the agent that measures the engine
 - Raised by: a count of the pages that random pictures need, and a simulation of a zoom, a stop and a jump over a home line
 
@@ -11,7 +11,7 @@
 
 **A name has 32 digits.** It is the first half of the SHA-256 of what a page of content holds, or of the address of a page of the directory.
 
-**A picture of 1280 x 720 needs 20 pages of the directory or fewer.** This is a new limit in [limits.md](../limits.md).
+**A picture of 1280 x 720 needs 20 pages of the directory or fewer** for one level, along one set of axes. This is a new limit in [limits.md](../limits.md).
 
 ## Why
 

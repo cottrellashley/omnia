@@ -1,20 +1,22 @@
 import type { Id } from '../../contract/names.ts';
 import type { Tile } from '../../contract/tiles.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
+import { isStill } from '../../contract/time/pace.ts';
 import type { View, Window } from '../../contract/view.ts';
 import type { Known } from '../plan/known.ts';
-import type { AxesSeen, Need } from '../plan/plan.ts';
+import type { Need } from '../plan/plan.ts';
+import { nearTo } from './circles.ts';
 import { linksAt } from './cuts.ts';
 import { type Directory, directoryOf, type Said, type Says } from './entries.ts';
+import { paceOf } from './flow.ts';
 import { type Hand, turnBy } from './hand.ts';
 import { type LayerShown, layersShown } from './layers.ts';
 import { zoomTo } from './moves.ts';
 import { nextTiles, type Picture, STEP } from './order.ts';
 import { atLevelInTime, type LayerSaid, levelsInTime } from './pace.ts';
 import { outlookOf } from './plan.ts';
-import { halvesOf } from './shares.ts';
-import { levelThatFits } from './sharpness.ts';
-import { tilesDownTo } from './tiles.ts';
+import { levelThatFits, searchOn } from './sharpness.ts';
+import { areFew, tilesDownTo } from './tiles.ts';
 import { runTo } from './time.ts';
 
 /*
@@ -115,38 +117,38 @@ interface MapRead {
  */
 function outlooksOn(known: Known, window: Window): (view: View) => Outlook {
   const { pictures } = window.quality;
-  const halves = halvesOf(window);
   const maps = new Map<string, MapRead>();
 
-  function layerRead(of: Id, { map: { name, finest }, layer, plate }: LayerShown): LayerRead {
+  function layerRead(of: Id, { map: { name, finest }, layer, plate, circle }: LayerShown): LayerRead {
     const map = kept(maps, `${of}\n${name}`, () => {
       return { finest, directory: directoryOf(known, of, name), layers: new Map() };
     });
     return kept(map.layers, `${layer.name}\n${plate}`, () => {
-      return { map, says: map.directory.tilesOf(layer.name, plate) };
+      return { map, says: map.directory.tilesOf(layer.name, plate, nearTo(circle)) };
     });
   }
 
   return keptBy((view: View): Outlook => {
-    const { date, pace } = view;
+    const { date } = view;
+    const pace = paceOf(known, view);
     const { balls, needs } = outlookOf(known, view, window);
     const grounds = balls.map((ball) => ({ ball, shown: layersShown(ball, view) }));
     const read = grounds.flatMap(({ ball, shown }) => {
       if (shown.length === 0) return [];
-      const { outside, at, radius } = ball;
-      const layers = shown.map((one) => ({ axes: one.axes, layer: layerRead(outside.id, one) }));
-      const closest = levelThatFits(ball, shown, window);
-      // What lies on the same axes shares the search.
-      const searchOn = keptBy((axes: AxesSeen) => {
-        const speaking = layers.filter((one) => one.axes === axes).map(({ layer: { says } }) => says);
+      const layers = shown.map((one) => ({ one, layer: layerRead(ball.outside.id, one) }));
+      const closest = levelThatFits(ball, shown, window, searchOn(ball, shown, window, areFew));
+      const search = searchOn(ball, shown, window, (sight, _, among) => {
+        const speaking = layers
+          .filter(({ one }) => one.axes === sight.axes)
+          .map(({ layer: { says } }) => says);
         const mayHavePages = (tile: Tile) => speaking.some((says) => mayBeCut(says.look(tile)));
-        return levelsFrom((level) => tilesDownTo({ axes, at, radius, halves }, level, mayHavePages));
+        return levelsFrom((level) => tilesDownTo(sight, level, among, mayHavePages));
       });
-      return layers.map(({ axes, layer }) => {
-        return { layer, level: Math.min(closest, layer.map.finest), tilesAt: searchOn(axes) };
+      return layers.map(({ one: { axes, map }, layer }) => {
+        const level = Math.min(closest, map.finest);
+        return { layer, level, tilesAt: search(axes, level) };
       });
     });
-    const isStill = pace.days === 0 && pace.nanoseconds === 0;
     /** The levels in time of all layers of this picture. A layer that has its level already keeps that. */
     let levels: readonly number[] | undefined;
     const findLevels = () => {
@@ -160,7 +162,7 @@ function outlooksOn(known: Known, window: Window): (view: View) => Outlook {
     };
     const sheets = read.map(({ layer, level, tilesAt }, place): Sheet => {
       const halved = () => {
-        if (isStill) return 0;
+        if (isStill(pace)) return 0;
         if (layer.halved === undefined) levels ??= findLevels();
         return layer.halved ?? levels?.[place] ?? 0;
       };

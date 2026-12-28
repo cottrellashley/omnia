@@ -16,7 +16,7 @@ evidence: [{ source: block:good/source, sure: made up }]
 
 ---
 # A second ground for one town
-part: ground # says: There is a part "ground" of "block:good/town" already, in good.yaml:181. Keep one of the two, and put all that lies on it into that one.
+part: ground # says: There is a part "ground" of "block:good/town" already, in good.yaml:188. Keep one of the two, and put all that lies on it into that one.
 of: block:good/town
 across: 100
 detail: 1
@@ -115,6 +115,18 @@ of: block:good/house
 across: 100
 detail: 1
 styles: [{ name: hut, walls: planks, colour: red, roof: { shape: flat, look: tar, pitch: 30 } }] # says: "colour" is "red". Give a colour as "#" and six digits from 0 to 9 and a to f, as in "#c8b69a". # says: "roof" is {"shape":"flat","look":"tar","pitch":30}. A roof that is flat has no slope. Leave "pitch" out.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A water tank on a roof that slopes, a rim as high as a house, and a chance of more than all
+part: ground
+of: block:good/house
+across: 100
+detail: 1
+styles:
+  - { name: hut, walls: planks, roof: { shape: gabled, look: tar, tanks: 0.5 } } # says: "roof" is {"shape":"gabled","look":"tar","tanks":0.5}. Only a flat roof has "tanks", and this one is gabled. Leave it out.
+  - { name: hall, walls: planks, roof: { shape: flat, look: tar, rim: 9 } } # says: "rim" is 9. Give metres, more than 0 and up to 5.
+  - { name: shop, walls: planks, roof: { shape: flat, look: tar, lifts: 2 } } # says: "lifts" is 2. Give how likely it is, from 0 to 1.
 evidence: [{ source: block:good/source, sure: made up }]
 
 ---

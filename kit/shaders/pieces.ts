@@ -1,0 +1,39 @@
+import cubeCode from './cube.wgsl?raw';
+import eyeCode from './eye.wgsl?raw';
+import filledCode from './filled.wgsl?raw';
+import hillsCode from './hills.wgsl?raw';
+import noiseCode from './noise.wgsl?raw';
+
+/* The parts of shaders that more than one shader uses. Each is joined to the end of a shader that needs it. */
+
+/** How a picture sees: where a point lands in it, and which way a pixel looks. */
+export const EYE = { file: 'kit/shaders/eye.wgsl', code: eyeCode };
+
+/** The picture that every stage fills. */
+export const FILLED = { file: 'kit/shaders/filled.wgsl', code: filledCode };
+
+/** The formats of that picture, in the order in which a stage gives them: which thing it is, and the rest of it. */
+export const FILLED_FORMATS = ['r32uint', 'rgba32uint'] as const;
+
+/** The format in which the picture holds how deep each pixel lies. */
+export const DEPTH_FORMAT = 'depth32float';
+
+/** Which tile of a globe lies under a direction. */
+export const CUBE = { file: 'kit/shaders/cube.wgsl', code: cubeCode };
+
+/** Patterns that look like nature. A shader that uses them is given the three bricks as well, and binds them by name. */
+export const NOISE = { file: 'kit/shaders/noise.wgsl', code: noiseCode };
+
+/**
+ * A shader by itself, which works out the bricks of pattern. Each has a name, a function in the shader that fills it, so
+ * many pixels across, and so many smaller copies.
+ */
+export const HILLS = {
+  file: 'kit/shaders/hills.wgsl',
+  code: hillsCode,
+  bricks: [
+    { name: 'hills', bake: 'bake_hills', side: 96, copies: 5 },
+    { name: 'ranges', bake: 'bake_ranges', side: 128, copies: 5 },
+    { name: 'cells', bake: 'bake_cells', side: 96, copies: 5 },
+  ],
+} as const;

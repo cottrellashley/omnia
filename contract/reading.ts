@@ -24,12 +24,14 @@ export interface Given {
 /** Turns what was given into a sound value, or refuses it. */
 export type Reader<Value> = (given: Given) => Value;
 
-/** Stops the reading of a value. It never leaves this file. */
-class Refusal extends Error {
+/**
+ * Stops the reading of a value. It never leaves this file, so it is no `Error`: that would note down each time how the
+ * program came here, and a large recipe can hold a hundred thousand faults.
+ */
+class Refusal {
   readonly faults: readonly Fault[];
 
   constructor(faults: readonly Fault[]) {
-    super(faults.map(({ said }) => said).join('\n'));
     this.faults = faults;
   }
 }
@@ -62,7 +64,7 @@ function every<Value>(readings: readonly (() => Value)[]): Value[] {
       values.push(reading());
     } catch (error) {
       if (!(error instanceof Refusal)) throw error;
-      faults.push(...error.faults);
+      for (const fault of error.faults) faults.push(fault);
     }
   }
   if (faults.length > 0) throw new Refusal(faults);

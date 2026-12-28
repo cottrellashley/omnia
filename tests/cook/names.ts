@@ -43,7 +43,8 @@ function contentLine(head: ContentHeader): string {
   if (head.holds === 'outlines') return `Outlines of ${head.of}, map "${head.part}", whole`;
   if (head.holds === 'stays')
     return `What stands on ${head.of}, plate "${head.plate}", level ${head.tile.level}`;
-  const { of, part, layer, plate, tile } = head;
+  const { of, part, plate, tile } = head;
+  const layer = head.holds === 'heights' ? 'heights' : head.layer;
   const carried = plate === undefined ? '' : ` on plate "${plate}"`;
   return `Tiles of ${of}, map "${part}", layer "${layer}"${carried}, level ${tile.level}`;
 }

@@ -2,10 +2,18 @@ import type { Opening } from '../act/threads.ts';
 import type { CookedPage } from '../load/fetcher/cooked.ts';
 import { shareAmong } from '../load/fetchers.ts';
 import type { Parts } from './parts.ts';
+import type { Screen } from './screen.ts';
 import { wire } from './wire.ts';
 
-/** Joins the parts for a release that a page opens, with a port to each worker that fetches pages. */
-export function partsFor({ release, first }: Opening, fetchers: readonly MessagePort[]): Parts {
+/**
+ * Joins the parts for a release that a page opens, with a port to each worker that fetches pages, and with what draws as
+ * long as a chip is open.
+ */
+export function partsFor(
+  { release, first }: Opening,
+  fetchers: readonly MessagePort[],
+  screen: () => Screen | undefined,
+): Parts {
   const { name, pages } = releaseAt(release);
   const views = first.flatMap(({ action }) => ('open' in action ? [action.open] : []));
   const link = views.at(-1);
@@ -14,6 +22,7 @@ export function partsFor({ release, first }: Opening, fetchers: readonly Message
     ...(link !== undefined && { link }),
     fetchersFor: (hear) => shareAmong<CookedPage>(fetchers, pages, hear),
     now: () => performance.timeOrigin + performance.now(),
+    screen,
   });
 }
 

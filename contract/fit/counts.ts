@@ -2,9 +2,8 @@ import { withCommas } from '../checked.ts';
 import type { MapLayer } from '../parts.ts';
 import type { Terms } from '../release.ts';
 import { finestPixel } from '../tiles.ts';
-import { addSpan, compareDates, type Span } from '../time/dates.ts';
-import type { DateWithDoubt } from '../time/given.ts';
-import type { Life } from '../time/life.ts';
+import { addSpan, compareDates, compareSpans, type ExactDate, type Span } from '../time/dates.ts';
+import { type Flow, paceAt } from '../time/flow.ts';
 import { groundsIn, largestGround } from './ground.ts';
 import type { Faults, Held, Records } from './records.ts';
 
@@ -12,14 +11,21 @@ import type { Faults, Held, Records } from './records.ts';
 
 /** An entry of a list in order of date. It takes over from the one before it, at its date or over some time from then on. */
 interface Entry {
-  readonly date?: DateWithDoubt;
+  readonly date?: Dated;
   readonly takes?: Span;
+}
+
+/** A date without its doubt. Whether something counts goes by the date alone. */
+interface Dated {
+  readonly date: ExactDate;
 }
 
 /** A life, with what a message calls that which lives it. */
 interface Lived {
-  readonly life: Life;
+  readonly life: { readonly start: Dated; readonly end?: Dated };
   readonly called: string;
+  /** What a message says is over at the end of it, where that is something else. */
+  readonly over?: string;
 }
 
 /**
@@ -30,8 +36,8 @@ function* everyOne(
   held: Held<unknown>,
   path: readonly (string | number)[],
   entries: readonly Entry[],
-  countsFrom: (at: number) => DateWithDoubt | undefined,
-  { life: { start, end }, called }: Lived,
+  countsFrom: (at: number) => Dated | undefined,
+  { life: { start, end }, called, over = called }: Lived,
   { calendar }: Terms,
 ): Faults {
   for (const at of entries.keys()) {
@@ -41,7 +47,7 @@ function* everyOne(
       const said = `This counts for nothing: ${called} starts on ${calendar.inWords(start.date)}, and by then the next one has taken over. Correct the dates, or take this out.`;
       yield held.wrong([...path, at], said);
     } else if (from && end && compareDates(from.date, end.date) >= 0) {
-      const said = `This counts for nothing: ${called} ends on ${calendar.inWords(end.date)}, and this comes later. Correct the dates, or take this out.`;
+      const said = `This counts for nothing: ${over} ends on ${calendar.inWords(end.date)}, and this comes later. Correct the dates, or take this out.`;
       yield held.wrong([...path, at], said);
     }
   }
@@ -78,12 +84,12 @@ export function* partsCount({ things, happenings, parts }: Records, terms: Terms
   }
 }
 
-function keysCount({ change, keys }: MapLayer): (at: number) => DateWithDoubt | undefined {
+function keysCount({ change, keys }: MapLayer): (at: number) => Dated | undefined {
   return change === 'grows' ? onTheWay(keys) : (at) => keys[at]?.date;
 }
 
 /** What goes from each key to the next is on its way to a key from the date of the one before it. */
-function onTheWay(keys: readonly Entry[]): (at: number) => DateWithDoubt | undefined {
+function onTheWay(keys: readonly Entry[]): (at: number) => Dated | undefined {
   return (at) => keys[Math.max(at - 1, 0)]?.date;
 }
 
@@ -101,6 +107,41 @@ export function* turnsCount(records: Records, terms: Terms): Faults {
       yield* everyOne(held, ['plates', at, 'turns'], turns, before, lived, terms);
     }
   }
+}
+
+/**
+ * Every step of a flow is part of how fast time runs while its thing is there, and no later than at the present. It counts
+ * from the date of the one before it, because the pace is on its way to it from there.
+ */
+export function* flowsCount({ things }: Records, terms: Terms): Faults {
+  for (const held of things) {
+    const { life, flow = [] } = held.value;
+    const steps = flow.map(({ date }) => ({ date: { date } }));
+    const lived = life.end
+      ? { life, called: 'the thing' }
+      : { life: { ...life, end: { date: terms.present } }, called: 'the thing', over: 'the release' };
+    const unseen = [...everyOne(held, ['flow'], steps, (at) => steps[at - 1]?.date, lived, terms)];
+    yield* unseen;
+    if (unseen.length > 0) continue;
+    for (const at of changingNothing(flow)) {
+      const said =
+        'This changes nothing: without it, time would run as fast at this date. Give another pace, or take this out.';
+      yield held.wrong(['flow', at], said);
+    }
+  }
+}
+
+/** The places of the steps that a flow can do without. It stays the same where all of them are taken out together. */
+function changingNothing(flow: Flow): number[] {
+  const found: number[] = [];
+  let left = flow;
+  for (const [at, step] of [...flow.entries()].reverse()) {
+    const others = left.filter((other) => other !== step);
+    if (others.length === 0 || compareSpans(paceAt(others, step.date), step.pace) !== 0) continue;
+    left = others;
+    found.push(at);
+  }
+  return found;
 }
 
 /** Two digits of a length, and never less than the length, so that a recipe may give what the message says. */

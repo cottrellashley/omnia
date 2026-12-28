@@ -51,6 +51,15 @@ export interface RoofStyle {
   readonly colour?: Colour;
   /** How steep it is, in degrees. A flat roof has none, and nor has a dome. Without it, a roof is as steep as most are. */
   readonly pitch?: number;
+  /** How high the rim round a flat roof stands over the roof, in metres. Without it there is no rim. */
+  readonly rim?: number;
+  /**
+   * What stands on a flat roof that has room for it: the houses of lifts and stairs, pieces of plant, and water tanks on
+   * legs. Each says how likely it is, from 0 to 1. Without it there are none.
+   */
+  readonly lifts?: number;
+  readonly plant?: number;
+  readonly tanks?: number;
 }
 
 /** How steep a roof is of which nobody has said it. */
@@ -85,6 +94,11 @@ export const colour: Reader<Colour> = words(
 const moreThanNothing = number('metres, more than 0', (length) => length > 0);
 const degrees = number('degrees, from 0 up to 360', (angle) => angle >= 0 && angle < 360);
 const pitch = number('degrees, more than 0 and less than 85', (angle) => angle > 0 && angle < 85);
+const rim = number('metres, more than 0 and up to 5', (height) => height > 0 && height <= 5);
+const likely = number('how likely it is, from 0 to 1', (share) => share >= 0 && share <= 1);
+
+/** What only a flat roof can have. */
+const ON_FLAT_ROOFS = ['rim', 'lifts', 'plant', 'tanks'] as const;
 
 const roofStyle: Reader<RoofStyle> = andThen(
   record<RoofStyle>({
@@ -93,11 +107,22 @@ const roofStyle: Reader<RoofStyle> = andThen(
     material: optional(name),
     colour: optional(colour),
     pitch: optional(pitch),
+    rim: optional(rim),
+    lifts: optional(likely),
+    plant: optional(likely),
+    tanks: optional(likely),
   }),
   (roof, given) => {
-    const isSloped = roof.shape !== 'flat' && roof.shape !== 'dome';
-    if (isSloped || roof.pitch === undefined) return roof;
-    return refuse(inside(given, 'pitch'), `A roof that is ${roof.shape} has no slope. Leave "pitch" out.`);
+    const { shape } = roof;
+    if ((shape === 'flat' || shape === 'dome') && roof.pitch !== undefined) {
+      return refuse(inside(given, 'pitch'), `A roof that is ${shape} has no slope. Leave "pitch" out.`);
+    }
+    const wrong = ON_FLAT_ROOFS.find((field) => shape !== 'flat' && roof[field] !== undefined);
+    if (wrong === undefined) return roof;
+    return refuse(
+      inside(given, wrong),
+      `Only a flat roof has "${wrong}", and this one is ${shape}. Leave it out.`,
+    );
   },
 );
 

@@ -1,11 +1,12 @@
 import type { Id } from '../../contract/names.ts';
 import type { Pair } from '../../contract/places.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
-import { STILL, timeCovered } from '../../contract/time/pace.ts';
+import { isByFlow, STILL, timeCovered } from '../../contract/time/pace.ts';
 import type { Away, Kept, View } from '../../contract/view.ts';
 import type { World } from '../../contract/world.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import { aboutAt } from './about.ts';
+import { flowed } from './flow.ts';
 import { comeTo, placeOnGround, thingIn } from './ground.ts';
 import { aimOf, leftOver, leftSince, type Picture, pictureOf, seenAt } from './picture.ts';
 import {
@@ -195,13 +196,26 @@ function within(least: bigint, wanted: bigint, most: bigint): bigint {
   return wanted > most ? most : wanted;
 }
 
-/** A run of the date, for so many pictures. At the start of the release and at its present it is over, and time stands still. */
+/**
+ * A run of the date, for so many pictures, at the pace that was set. By the flow, `flow.ts` says how far it comes. A run
+ * toward an end of the release that begins there is over before it begins.
+ */
 export function ran(world: World, view: View, picturesASecond: number, pictures: number): View {
+  const { date, pace } = view;
+  if (!isByFlow(pace)) {
+    const covered = inOne(timeCovered(pace, picturesASecond, pictures));
+    return ranTo(world, view, dateIn(inOne(date) + covered), Number(inOne(pace)));
+  }
+  const seconds = (pace === 'flow' ? pictures : -pictures) / picturesASecond;
+  return ranTo(world, view, flowed(world, view, seconds, instantsOf(world)), pace === 'flow' ? 1 : -1);
+}
+
+/** At the start of the release and at its present, a run that way is over, and time stands still. */
+function ranTo(world: World, view: View, date: ExactDate, way: number): View {
   const { start, present } = world.release;
-  const covered = inOne(timeCovered(view.pace, picturesASecond, pictures));
-  const next = dated(world, view, dateIn(inOne(view.date) + covered));
-  const end = covered < 0n ? start : present;
-  return covered !== 0n && inOne(next.date) === inOne(end) ? { ...next, pace: STILL } : next;
+  const next = dated(world, view, date);
+  const end = way < 0 ? start : present;
+  return way !== 0 && inOne(next.date) === inOne(end) ? { ...next, pace: STILL } : next;
 }
 
 /** Every instant at which a thing or a ball starts or ends, or a ball begins or ends a change, each of them once. */

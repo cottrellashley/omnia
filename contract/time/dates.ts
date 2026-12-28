@@ -65,6 +65,11 @@ function carried(days: number, nanoseconds: number): [number, number] {
   return [whole, rest];
 }
 
+/** A span in seconds, as one number. It is rounded, so nothing that has to be exact rests on it. */
+export function inSeconds({ days, nanoseconds }: Span): number {
+  return days * SECONDS_A_DAY + nanoseconds / NANOSECONDS_A_SECOND;
+}
+
 /** A span as one whole number, of any size. */
 export function toNanoseconds(span: Span): bigint {
   return BigInt(span.days) * BigInt(NANOSECONDS_A_DAY) + BigInt(span.nanoseconds);

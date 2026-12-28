@@ -5,6 +5,10 @@ names:
   - { name: Our part of the universe, language: en }
 life: { start: { year: -13800000000, doubt: 40000000 } }
 rank: 100
+# Right after the start hardly any time passes. The pace grows with the age, and stays once there are galaxies.
+flow:
+  - { pace: 0.000000001 seconds }
+  - { after: 300000000 years, pace: 300000000 years }
 evidence: [{ source: block:one/made-up, sure: made up }]
 
 ---
@@ -28,6 +32,7 @@ place: { point: [3.1e22, -7.4e21, 1.2e22] }
 frame:
   lean: { by: 63, toward: -80 }
 rank: 95
+flow: [{ pace: 20000000 years }]
 evidence: [{ source: block:one/made-up, sure: made up }]
 
 ---
@@ -41,4 +46,11 @@ place:
 frame:
   lean: { by: 60, toward: -90 }
 rank: 90
+# The planets gather slowly. Toward the present the pace comes down until one can see them go round.
+flow:
+  - { pace: 1000000 years }
+  - { after: 60000000 years, pace: 30000000 years }
+  - { date: -30000000, pace: 30000000 years }
+  - { date: 1900, pace: 10 years }
+  - { date: "2027-01-01 00:00", pace: 10 days }
 evidence: [{ source: block:one/made-up, sure: made up }]

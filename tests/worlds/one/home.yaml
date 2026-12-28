@@ -109,6 +109,7 @@ parent: block:one/home
 place: { ground: [12.48, 41.89], height: 37, plate: north }
 material: brick
 rank: 60
+flow: [{ pace: 25 years }]
 evidence:
   - { source: block:one/made-up, sure: made up }
   - { source: block:one/made-up, sure: made up, facts: [names, life] }

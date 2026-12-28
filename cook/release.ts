@@ -3,6 +3,7 @@ import type { Id } from '../contract/names.ts';
 import type { OutlinesLink } from '../contract/outlines.ts';
 import type { Outside } from '../contract/outside.ts';
 import type { PageName } from '../contract/pages.ts';
+import type { MapOnGlobe } from '../contract/parts.ts';
 import type { Release } from '../contract/release.ts';
 import { calendarOf } from '../contract/time/calendar.ts';
 import type { World } from '../contract/world.ts';
@@ -10,6 +11,7 @@ import { type Block, blockOf, type MapInBlock } from './block.ts';
 import { CannotCook } from './cannot.ts';
 import { pageTooLarge } from './directory/heavy.ts';
 import { pageOfTiles, pagesOfBlock, sourcesOfTiles } from './directory/pages.ts';
+import { drawnHeights, heightsRestOn } from './ground/heights.ts';
 import { livesOn } from './lives/lives.ts';
 import { type Stands, standsOn } from './lives/standing.ts';
 import { type Made, madeFrom } from './made.ts';
@@ -24,7 +26,7 @@ import { calledRelease, fieldsIn, ofWhat, piecesOf } from './pieces.ts';
 import type { Shelf } from './shelf.ts';
 import { inShort } from './words.ts';
 import type { Crew } from './work/crew.ts';
-import { type CookRecord, type Making, rememberedBy } from './work/record.ts';
+import { type CookRecord, type Making, type Memory, rememberedBy } from './work/record.ts';
 
 /** What it takes to cook: where the pages go, who does the work, and what an earlier cook has left. */
 export interface Kitchen {
@@ -66,6 +68,9 @@ export async function cookWorld(world: World, kitchen: Kitchen): Promise<CookRec
   const levels = await stage('Draw the tiles of the maps', () => {
     return Promise.all(maps.map((map) => drawn(map, memory)));
   });
+  const heights = await stage('Cut the heights of the ground', () => {
+    return Promise.all(maps.map(({ map }) => heightsBeside(block, map, memory)));
+  });
   const directory = weighing(write);
   const lives = await stage('Share out what stands on the ground', () => {
     return writeLives(block, stands, write, directory);
@@ -75,9 +80,11 @@ export async function cookWorld(world: World, kitchen: Kitchen): Promise<CookRec
   });
   await stage('Write the directory', async () => {
     for (const [at, map] of maps.entries()) {
-      const pages = tilePages(levels[at] ?? []);
-      makings.push(...makingsOfTiles(block, map, levels[at] ?? [], pages));
-      const from = sourcesOfTiles(block, map.map);
+      const [ofMap, beside] = [levels[at] ?? [], heights[at] ?? { levels: [], from: [] }];
+      const pages = tilePages(withHeights(ofMap, beside.levels));
+      makings.push(...makingsOfTiles(block, map, ofMap, pages));
+      if (beside.levels.length > 0) makings.push(makingOfHeights(beside));
+      const from = [...sourcesOfTiles(block, map.map), ...beside.from];
       for (const page of pages) await directory.put(pageOfTiles(block, map.map, page), from);
     }
     for (const { value, from } of pagesOfBlock(block, outsides)) await directory.put(value, from);
@@ -166,7 +173,9 @@ async function makeOutsides(block: Block, maps: readonly MapWithKeys[], lives: L
     const named = [...outlines.values()].flatMap((pages) => pages.map(({ page }) => page));
     const rests = [...from, inside ?? ofWhat(id, 'children'), ...named, ...(standing?.from ?? [])];
     outsides.set(id, { value, from: rests });
-    return { outside: value, maps: maps.filter(({ map }) => map.of === id) };
+    // A piece of ground is far smaller than a pixel of the coarse look of a globe, so only a ball has any.
+    const isBall = block.ball(id) !== undefined;
+    return { outside: value, maps: isBall ? maps.filter(({ map }) => map.of === id) : [] };
   }
   /** Writes the outlines of each map of a thing that has any to tell, and gives those pages by the name of the map. */
   async function writeOutlines(id: Id): Promise<ReadonlyMap<string, readonly OutlinesLink[]>> {
@@ -193,6 +202,33 @@ async function makeOutsides(block: Block, maps: readonly MapWithKeys[], lives: L
   await make(block.root);
   if (wrong.length > 0) throw new CannotCook(inShort(wrong));
   return outsides;
+}
+
+/** The heights of a piece of ground at every level, and what they rest on. Only the map of its cover has any beside it. */
+interface HeightsBeside {
+  readonly levels: readonly DrawnLayer[];
+  readonly from: readonly string[];
+}
+
+async function heightsBeside(block: Block, { of, name }: MapOnGlobe, memory: Memory): Promise<HeightsBeside> {
+  const ground = block.ground(of);
+  if (ground?.name !== name) return { levels: [], from: [] };
+  return { levels: await drawnHeights(block, ground, memory), from: heightsRestOn(block, ground) };
+}
+
+/** The layers of a map at every level, with the heights of its ground after them. One of the two can go further down. */
+function withHeights(
+  levels: readonly (readonly DrawnLayer[])[],
+  heights: readonly DrawnLayer[],
+): DrawnLayer[][] {
+  return Array.from({ length: Math.max(levels.length, heights.length) }, (_, level) => {
+    return [...(levels[level] ?? []), ...heights.slice(level, level + 1)];
+  });
+}
+
+function makingOfHeights({ levels, from }: HeightsBeside): Making {
+  const tiles = levels.flatMap(({ drawn }) => drawn.flatMap(({ tiles }) => tiles));
+  return { sort: 'heights', pages: tiles.map(({ page }) => page), from };
 }
 
 /** What the tiles of a map were made from. Those that show one stretch of a layer rest on the same pieces. */

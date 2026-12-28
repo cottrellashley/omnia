@@ -1,15 +1,7 @@
 import { andThen, inside, list, name, number, oneOf, optional, type Reader, record, say } from './reading.ts';
 import { type Terms, viewInRecipe } from './release.ts';
-import {
-  addSpan,
-  compareSpans,
-  type ExactDate,
-  type Span,
-  spanBetween,
-  spanOf,
-  toNanoseconds,
-} from './time/dates.ts';
-import { type Pace, STILL } from './time/pace.ts';
+import { addSpan, type ExactDate, type Span, spanBetween, spanOf, toNanoseconds } from './time/dates.ts';
+import { type ByFlow, isStill, type Pace, STILL } from './time/pace.ts';
 import type { View } from './view.ts';
 
 /**
@@ -43,7 +35,7 @@ export function journey(terms: Terms): Reader<Journey> {
     name: { field: 'journey', reader: name },
     stops: andThen(list(stop, 2), (stops, given) => {
       for (const [at, { view }] of stops.slice(0, -1).entries()) {
-        if (compareSpans(view.pace, STILL) === 0) continue;
+        if (isStill(view.pace)) continue;
         say(
           inside(given, at, 'view', 'pace'),
           'The way to the next stop sets the pace, so this counts for nothing. Leave "pace" out. To let time run at a stop, give another stop with the same view and a later date.',
@@ -73,7 +65,7 @@ export interface Progress {
   readonly share: number;
   readonly width: number;
   readonly date: ExactDate;
-  readonly pace: Pace;
+  readonly pace: Pace | ByFlow;
 }
 
 /** How far a journey has come after so many seconds of watching. */
@@ -104,7 +96,7 @@ export function progressAt({ stops }: Journey, seconds: number): Progress {
   return standing(last.view, last.view.pace);
 }
 
-function standing(view: View, pace: Pace): Progress {
+function standing(view: View, pace: Pace | ByFlow): Progress {
   return { from: view, to: view, share: 1, width: view.width, date: view.date, pace };
 }
 

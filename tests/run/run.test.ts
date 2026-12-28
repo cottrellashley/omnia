@@ -126,6 +126,7 @@ describe('the engine', () => {
         view: FIRST,
         quality: { ...SIZE, pictures: 60 },
         chosen: { state: 'there', about: FIRST.chosen },
+        pace: { days: 0, nanoseconds: 0 },
         settled: 'yes',
         done: [],
       },

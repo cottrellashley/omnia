@@ -19,7 +19,17 @@ import type { Life } from './time/life.ts';
 export interface Outside
   extends Pick<
     Thing,
-    'id' | 'names' | 'life' | 'parent' | 'place' | 'frame' | 'material' | 'state' | 'becomes' | 'rank'
+    | 'id'
+    | 'names'
+    | 'life'
+    | 'parent'
+    | 'place'
+    | 'frame'
+    | 'material'
+    | 'state'
+    | 'becomes'
+    | 'rank'
+    | 'flow'
   > {
   /** What it came from, which stands in for it before its start. */
   readonly cameFrom?: readonly Origin[];
@@ -58,6 +68,17 @@ type OfAnyPart = 'kind' | 'of' | 'evidence' | 'account';
 export interface GroundOutside extends Pick<Ground, 'name' | 'across' | 'heading' | 'life' | 'fastLook'> {
   /** Nothing on it reaches higher than this, in metres above the ball, at any date. */
   readonly highest: number;
+  /** Where its heights are found. Without them it lies as flat as the ball. */
+  readonly heights?: HeightsLevels;
+}
+
+/**
+ * The levels at which the heights of a ground are read. The directory names their pages as it names the tiles of its
+ * cover, under the layer `heights`. A view at a finer level reads the finest, and one at a coarser level reads none.
+ */
+export interface HeightsLevels {
+  readonly coarsest: number;
+  readonly finest: number;
 }
 
 /** What has to be known of a map to find its tiles, and to find the plate that lies under a place. */

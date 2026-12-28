@@ -1,0 +1,73 @@
+// Air round a body: what it scatters toward the eye, and what it takes from the light that goes through it. All lengths
+// are in radii of the body, counted from its middle.
+
+struct Air {
+  // How much of red, green and blue light the air scatters on a way straight up.
+  scatters: vec3f,
+  // The height over which it gets thinner by 2.718 times.
+  high: f32,
+  // The haze in it scatters every colour alike, and most of it straight on. It lies lower.
+  haze: f32,
+  haze_high: f32,
+}
+
+// Light on a way through air: what comes in along it, and how much is left of what lies behind.
+struct Way {
+  comes: vec3f,
+  left: vec3f,
+}
+
+const STEPS = 12;
+// Above so many heights there is no air worth drawing.
+const HEIGHTS = 9.0;
+// Light that is scattered more than once. It comes from every side.
+const AGAIN = vec3f(0.34, 0.4, 0.5);
+
+fn top_of(air: Air) -> f32 {
+  return 1 + HEIGHTS * max(air.high, air.haze_high);
+}
+
+// How much air lies on the way from a place to a lamp, against a way straight up from the ground. `rise` is the cosine of
+// the angle between that way and straight up. This is the function of Chapman, by the approximation that Christian
+// Schüler gives in "An Approximation to the Chapman Grazing-Incidence Function for Atmospheric Scattering" (2012).
+fn air_to_lamp(far: f32, rise: f32, high: f32) -> f32 {
+  let from_middle = far / high;
+  let root = sqrt(from_middle);
+  let level = exp(min(1 / high - from_middle, 0));
+  if rise >= 0 { return root / (root * rise + 1) * level; }
+  // The way first comes closer to the ground, and is thickest where it is closest.
+  let closest = sqrt(1 - rise * rise) * from_middle;
+  return 2 * sqrt(closest) * exp(min(1 / high - closest, 60)) - root / (1 - root * rise) * level;
+}
+
+// What is left of the light of a lamp after its way through the air to a place. On a long way some air also swallows
+// light, and green the most, as ozone does. Without that the edge of night would be green, and nobody has seen it so.
+const SWALLOWS = vec3f(0.2, 0.85, 0.03);
+fn left_of_lamp(air: Air, far: f32, rise: f32) -> vec3f {
+  let clear = (air.scatters + air.scatters.g * SWALLOWS) * air_to_lamp(far, rise, air.high);
+  return exp(-clear - air.haze * air_to_lamp(far, rise, air.haze_high));
+}
+
+// Goes along a straight way through the air, from one length to another, and gathers what a lamp gives it.
+fn through_air(air: Air, start: vec3f, way: vec3f, first: f32, last: f32, lamp: vec3f) -> Way {
+  let step = (last - first) / f32(STEPS);
+  let along = dot(way, lamp);
+  let evenly = 3.0 / 16 * (1 + along * along);
+  // Haze throws most light on in the way that it was going. The share follows from one number, here 0.76. The rest goes
+  // every way, after many turns. It is what makes the edge of night warm, where the light that is left is red.
+  let onward = 0.2 + 0.25 * (1 - 0.5776) / pow(max(1.5776 - 1.52 * along, 0.0001), 1.5);
+  var taken = vec3f(0);
+  var comes = vec3f(0);
+  for (var at = 0; at < STEPS; at += 1) {
+    let place = start + (first + (f32(at) + 0.5) * step) * way;
+    let far = length(place);
+    let over = max(far - 1, 0);
+    let clear = air.scatters / air.high * exp(-over / air.high) * step;
+    let haze = air.haze / air.haze_high * exp(-over / air.haze_high) * step;
+    let lit = left_of_lamp(air, max(far, 1), dot(place, lamp) / far);
+    let left = exp(-taken - 0.5 * (clear + haze));
+    comes += left * lit * (clear * (evenly + 0.25 * AGAIN) + haze * onward);
+    taken += clear + haze;
+  }
+  return Way(comes, exp(-taken));
+}

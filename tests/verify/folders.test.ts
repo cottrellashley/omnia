@@ -232,6 +232,14 @@ test.for<[string, Record<string, string>, string]>([
     'content/earth.json:2 uses engine/shared/ink.wgsl.',
   ],
   [
+    'a tool in Python that opens a file of another folder',
+    {
+      'tools/gather/town.py': 'import json\nLIMITS = open("limits/limits.json")\n',
+      'limits/limits.json': '{}',
+    },
+    'tools/gather/town.py:2 uses limits/limits.json.',
+  ],
+  [
     'a page of HTML that reaches past act',
     {
       'apps/omnia/index.html': '<script type="module" src="../../engine/run/loop.ts"></script>',

@@ -1,8 +1,10 @@
 import type { Id } from '../../contract/names.ts';
 import { addSpan, compareDates, type ExactDate, spanOf } from '../../contract/time/dates.ts';
-import { STILL, timeCovered } from '../../contract/time/pace.ts';
+import { isByFlow, STILL } from '../../contract/time/pace.ts';
 import type { View } from '../../contract/view.ts';
 import type { Known } from '../plan/known.ts';
+import { dateOf, isOverAt, type Run } from './clock.ts';
+import { flownTo, paceOf } from './flow.ts';
 import { instantsBetween } from './instants.ts';
 import { isSamePair, pairNaming, sidesOf, withGroundPair, withSides } from './showing.ts';
 import { lookingAmongStars, type Stand, standOf } from './stand.ts';
@@ -64,28 +66,27 @@ function inRelease({ release: { start, present } }: Known, date: ExactDate): Exa
 /** The two sides of an instant lie one nanosecond apart. */
 const ONE_BACK = spanOf(-1n);
 
-/** How far a run of the date has come: so many pictures since a date, of which so many are shown in a second. */
-export interface Run {
-  readonly from: ExactDate;
-  readonly pictures: number;
-  readonly aSecond: number;
-}
-
 /**
- * A run of the date at the pace of the view. The date is worked out from the one at which the run began, so no rounding
- * adds up. A run that comes to the start of the release or to its present is over, and time stands still from there on.
+ * A run of the date, at the pace that was set or by the flow. The date is worked out from the one at which the run began,
+ * so no rounding adds up. Which flow counts goes by what is chosen and by the width, so where one of them changes, a run
+ * by the flow begins anew. A run that comes to the start of the release or to its present is over, and time stands still
+ * from there on.
  *
  * It gives nothing where another date does not. The view waits at its date, and the pictures go on to count. So once the
  * page is here, the run comes to the date at which it would be.
  */
-export function runTo(known: Known, view: View, { from, pictures, aSecond }: Run): Moved | undefined {
-  const { start, present } = known.release;
-  const to = addSpan(from, timeCovered(view.pace, aSecond, pictures));
-  const next = goTo(known, view, to);
-  if (!next) return undefined;
-  const way = compareDates(to, from);
-  const isOver = way !== 0 && compareDates(next.view.date, way < 0 ? start : present) === 0;
-  return isOver ? { ...next, view: { ...next.view, pace: STILL } } : next;
+export function runTo(known: Known, view: View, run: Run): Moved | undefined {
+  const { release } = known;
+  const start: View = { ...view, date: run.from };
+  const pace = paceOf(known, start);
+  const seconds = ((view.pace === 'flow back' ? -1 : 1) * run.pictures) / run.aSecond;
+  const next = goTo(
+    known,
+    view,
+    isByFlow(view.pace) ? flownTo(known, start, seconds) : dateOf(run, pace, release),
+  );
+  if (!next || !isOverAt(next.view.date, pace, release)) return next;
+  return { ...next, view: { ...next.view, pace: STILL } };
 }
 
 /**
