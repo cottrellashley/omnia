@@ -181,6 +181,18 @@ describe('the rings in a picture', () => {
     expect([0, 5600, 8000, 9300].map(aside)).toEqual([1, 1, 1, 0]);
   });
 
+  test('are left out where they lie so far behind that nothing of them would show', () => {
+    const behind = (metres: number) => {
+      const [seen] = ringsIn([hereWith([RUBBLE], { at: [0, 0, -metres] })], standAt(), DAY_0, [0.5, 0.5]);
+      return seen !== undefined;
+    };
+    // At its middle the picture is 9,000 m wide, and at the rings so many times as much. They are 4,000 m from end to middle.
+    const wide = (metres: number) => 9000 + inFull() * metres;
+    const last = (4000 * 720 - 9000) / inFull();
+    expect(4000 / wide(last)).toBeCloseTo(1 / 720, 12);
+    expect([0, 0.99 * last, 1.01 * last].map(behind)).toEqual([true, true, false]);
+  });
+
   test('go clear with their ball and over a ground, and their shadow stays', () => {
     const at = (more: Partial<Here>, perspective = inFull()) => {
       const [seen] = ringsIn([hereWith([RUBBLE], more)], standAt(9000, perspective), DAY_0, [0.5, 0.5]);

@@ -17,7 +17,7 @@ import { inFull } from './widths.ts';
  * to be seen one by one, so a picture is told how much light all of them stop.
  */
 
-/** Rings that would be narrower than this are not drawn. It is a share of the width, as for the balls. */
+/** Rings that would be narrower than this are not drawn. It is a share of the short side of the picture. */
 const LEAST = 1 / 720;
 
 /** A ring that stops less than this share of the light shows nothing. So belts of rocks far apart are none. */
@@ -42,7 +42,9 @@ export function ringsIn(
     });
     const furthest = Math.max(0, ...rings.map(({ to }) => to)) * (ball.radius / width);
     const at = inShares(spot, width);
-    if (furthest < LEAST || !isInPicture(at, furthest, halves, perspective)) return [];
+    // Further off than its middle the picture takes in more, so there the same rings are narrower in it.
+    const wide = 1 - perspective * at[2];
+    if (furthest < LEAST * wide || !isInPicture(at, furthest, halves, perspective)) return [];
     const [radius, up] = [ball.radius / width, plain(into(eye, fixed.axes[2]))];
     // A flat view looks at a ground from far above, and rings would stand in its way wherever it looks.
     const strength = out * shown * Math.min(1, perspective / inFull());
