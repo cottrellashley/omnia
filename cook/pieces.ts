@@ -54,7 +54,7 @@ export function ofOrbit(of: Id): string {
   return `how the orbit of ${of} is drawn`;
 }
 
-export function ofWhat(of: Id, what: 'children' | 'ball' | 'maps' | 'ground'): string {
+export function ofWhat(of: Id, what: 'children' | 'ball' | 'matter' | 'maps' | 'ground'): string {
   return `which ${what} ${of} has`;
 }
 

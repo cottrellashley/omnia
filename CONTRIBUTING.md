@@ -146,6 +146,10 @@ The hosted EOX tiles in the private trial use the provider's [non-commercial ser
 
 **Optional cloud cover.** A global `clouds.jpg` can carry cloud opacity from black to white. Give its source and credit in `clouds.json`. The view from orbit uses the same composite at each date.
 
+**Optional coasts.** Put `land.json` with `{"span":50000,"credit":"Example sources for both masks"}` beside the survey. Supply both `land.png` covering the globe in longitude and latitude and `harbour.png` covering a square centred on the town. Use north up, white for land and black for water. The span gives the side of the local square in metres. Both masks serve all dates. Without them the app estimates water from colour.
+
+**Optional roads seen from above.** Where local data allows, give `avenues.json` with `{"span":50000,"credit":"Example road map"}` and a matching `avenues.png`. Use a north-up square centred on the town, with the span in metres. Brighter greys mark stronger roads. This pattern serves the illustrated styles at aerial scale.
+
 **Optional street reference.** Beside the survey put `streets.json` with `{"span":2400,"credit":"Example street plan"}` and a north-up `streets.png` centred on the town. The span is in metres. Red marks streets, green marks pavements and blue marks paint. This layer serves all dates.
 
 ```sh
@@ -156,6 +160,12 @@ npm run visit -- sample
 Open `http://127.0.0.1:41877/omnia/?journey=sample` in Chrome with WebGL 2 and worker support. To use another port, give its number after `sample`. Run the first command again when the inputs change, then restart the second.
 
 **Try the same date two ways.** Drag the globe, zoom over another region and set a year. Use the marker or the return button, then choose Buildings. Open Engine and read the count at that year and scale. Move the slider away and back. Once settled, the count should agree. Click a wall or roof and choose Material. Reload and check the same asset appears. The automated trial runs on both tiny worlds with `npm test -- tests/omnia/journey.chip.test.ts`. See [D-0107](docs/decisions/0107-from-survey-to-material.md).
+
+### Choose a theme
+
+In a prepared journey, open **Settings > Theme**. Choose Survey (`survey`), Ink & wash (`ink`), Sunbeam (`sunbeam`), Diorama (`diorama`) or Nocturne (`nocturne`). The theme applies across the whole journey. Choose **Aerial** between City and Buildings for a closer look at the street pattern.
+
+Choosing a theme in Settings saves it in that browser for the same origin (scheme, host and port). A link with `#style=<id>` takes precedence when opened. For example, `http://127.0.0.1:41877/omnia/?journey=sample#style=ink` opens Ink & wash and leaves your saved preference intact. Older links keep the theme previously shown on the right. Without a valid link theme or saved choice, the journey opens in Sunbeam.
 
 ## The pages of the tiny worlds
 

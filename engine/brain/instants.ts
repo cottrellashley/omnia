@@ -1,10 +1,10 @@
 import type { ThingEntry } from '../../contract/directory.ts';
 import type { Id } from '../../contract/names.ts';
 import type { Outside } from '../../contract/outside.ts';
+import { comeTo } from '../../contract/parts.ts';
 import { compareDates, type ExactDate } from '../../contract/time/dates.ts';
 import type { Life } from '../../contract/time/life.ts';
 import type { Known } from '../plan/known.ts';
-import { comeTo } from './balls.ts';
 import { wayTo } from './tree.ts';
 
 /*
