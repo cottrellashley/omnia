@@ -724,9 +724,10 @@
     },
     "changeOfPace": {
       "limit": "A change of pace",
-      "proposed": "It comes in over 1 s, and a pause over 0.5 s. At speed a pause takes a little longer or shorter, because it ends on a date that looks the same",
+      "proposed": "It comes in over 1 s, and a pause over 0.5 s. At speed a pause takes a little longer or shorter, because it ends on a date that looks the same. Where time comes to an end of the release, it slows down over 2 s",
       "comesInSeconds": 1,
-      "stopsInSeconds": 0.5
+      "stopsInSeconds": 0.5,
+      "endsInSeconds": 2
     },
     "standing": {
       "limit": "Something that stands on the ground",

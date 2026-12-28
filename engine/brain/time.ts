@@ -108,6 +108,7 @@ export function runTo(known: Known, view: View, run: Run): Moved | undefined {
 /** The date that a run comes to at the pace of a view, or by the flow of what it shows. */
 export function dateAfter(known: Known, view: View, run: Run): ExactDate {
   const { release } = known;
+  if (run.change?.rest) return dateOf(run, STILL, release);
   if (!isByFlow(view.pace)) return dateOf(run, view.pace, release);
   const seconds = secondsByFlow(run);
   const from = { ...view, date: dateOf(run, STILL, release) };

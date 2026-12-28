@@ -399,9 +399,91 @@ describe('another pace', () => {
     const { present } = ONE.release;
     const visit = walk({ from: { view: { ...FIRST, date: daysAfter(present, -0.1) } } });
     visit.next([asked(1, { glide: { pace: DAY } })]);
-    for (const _ of Array(59)) visit.next();
+    // After a tenth of a second it runs so fast that it has to slow down for the two seconds that are left.
+    for (const _ of Array(140)) visit.next();
     expect(visit.view).toMatchObject({ date: present, pace: STILL });
     expect(visit.now.run).toBeUndefined();
+  });
+
+  describe('slows down into an end of the release', () => {
+    const { start, present } = ONE.release;
+    const WEEKS = { days: 30, nanoseconds: 0 };
+    const WEEKS_BACK = { days: -30, nanoseconds: 0 };
+
+    /** A visit in which time runs at a pace, and comes to an end after so many seconds if nothing slows it down. */
+    function runningInto(pace: typeof DAY, seconds: number): Walk {
+      const end = pace.days < 0 ? start : present;
+      const visit = walk({ from: { view: { ...FIRST, date: daysAfter(end, -pace.days * seconds) } } });
+      visit.next([asked(1, { pace })]);
+      return visit;
+    }
+
+    /** By how many days the date goes on with each picture, until it is at rest. */
+    function stepsOf(visit: Walk): number[] {
+      const steps: number[] = [];
+      while (visit.now.run) {
+        const { date } = visit.view;
+        visit.next();
+        steps.push(Number(inOne(visit.view.date) - inOne(date)) / 864e11);
+        if (steps.length > 1000) throw new Error('It never comes to rest.');
+      }
+      return steps;
+    }
+
+    test.for([WEEKS, WEEKS_BACK])('evenly, over two seconds, at $days days a second', (pace) => {
+      const visit = runningInto(pace, 2);
+      const steps = stepsOf(visit);
+      const end = pace.days < 0 ? start : present;
+      expect(visit.view).toMatchObject({ date: end, pace: STILL });
+      // It goes on for a second. Then all of the way that is left takes twice as long as it would have at that pace.
+      expect(steps.length).toBeGreaterThan(60 + 120 - 2);
+      expect(steps.length).toBeLessThan(60 + 120 + 2);
+      const [before, after] = [steps.slice(0, 58), steps.slice(62)];
+      for (const step of before) expect(step).toBeCloseTo(pace.days / 60, 9);
+      for (const [at, step] of after.entries()) {
+        const last = after[at - 1] ?? steps[61] ?? 0;
+        expect((last - step) / pace.days).toBeCloseTo(1 / 60 / 120, 4);
+      }
+    });
+
+    test('and comes to the same dates where pictures are late', () => {
+      for (const passed of [2, 7, 45, 90]) {
+        const [late, inTime] = [runningInto(WEEKS, 2), runningInto(WEEKS, 2)];
+        for (let at = 0; at < 200; at += passed) {
+          late.next([], { passed });
+          for (const _ of Array(passed)) inTime.next();
+          const off = Number(inOne(late.view.date) - inOne(inTime.view.date)) / 864e11;
+          // No more than what goes by in a picture.
+          expect(Math.abs(off)).toBeLessThan(WEEKS.days / 60);
+        }
+        expect(late.now).toEqual(inTime.now);
+      }
+    });
+
+    test('or turns round, and stops where somebody asks for that', () => {
+      const [back, stops] = [runningInto(WEEKS, 1.2), runningInto(WEEKS, 1.2)];
+      for (const visit of [back, stops]) for (const _ of Array(60)) visit.next();
+      expect(back.now.run?.change?.rest).toEqual(present);
+      back.next([asked(2, { glide: { pace: WEEKS_BACK } })]);
+      for (const _ of Array(120)) back.next();
+      expect(back.view.pace).toEqual(WEEKS_BACK);
+      expect(inOne(back.view.date)).toBeLessThan(inOne(daysAfter(present, -30)));
+      stops.next([asked(2, { glide: { pace: STILL } })]);
+      const { length } = stepsOf(stops);
+      expect(length).toBeLessThan(120);
+      expect(stops.view.pace).toEqual(STILL);
+    });
+
+    test('while a flight goes on, and that ends where it would at that date', () => {
+      const visit = runningInto(WEEKS, 1.5);
+      visit.next([asked(2, { fly: { to: GIANT } })]);
+      untilThere(visit);
+      expect(visit.view).toMatchObject({ chosen: GIANT, date: present, pace: STILL });
+      const direct = walk({ from: { view: { ...FIRST, date: present } } });
+      direct.next([asked(1, { fly: { to: GIANT } })]);
+      untilThere(direct);
+      expect(visit.view.width / direct.view.width).toBeCloseTo(1, 6);
+    });
   });
 });
 

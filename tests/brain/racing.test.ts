@@ -33,7 +33,8 @@ import { instantsOf, type Lots, lotsOf, WINDOW } from './views.ts';
  */
 
 const { brightness, standsStill, becomesRing, hour } = limits.fastTime;
-const { wayIn } = limits.pictures;
+const { wayIn, changeOfPace } = limits.pictures;
+const { endsInSeconds } = changeOfPace;
 const PICTURES = 60;
 
 test('a light that comes to a stand can pass its brightest twice in a round, and even so flashes no more than the gate allows', () => {
@@ -138,6 +139,15 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
     return spanOf(BigInt(Math.round((rounds / aSecond) * 1e9)));
   }
 
+  /**
+   * How long time takes to come to rest on the end of the release that it runs to, if its speed goes down evenly from a
+   * view on. Once that is little, the picture goes over to how it looks there.
+   */
+  function secondsToEnd(date: ExactDate, pace: Span): number {
+    const end = toNanoseconds(pace) < 0n ? start : present;
+    return (2 * Number(toNanoseconds(spanBetween(date, end)))) / Number(toNanoseconds(pace));
+  }
+
   /** A view of a ground that fills more than a little of the picture. */
   function overGround(lots: Lots): { readonly view: View; readonly body: Id } | undefined {
     const any = lots.viewOfGround();
@@ -159,6 +169,7 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
       if (days === 0) continue;
       const rounds = standsStill.toRounds * 10 ** lots.between(0, 9) * lots.oneOf([1, -1]);
       const pace = paceFor(rounds, days);
+      if (secondsToEnd(view.date, pace) < endsInSeconds) continue;
       const past = hourIn(planOf(known, { ...view, pace }, WINDOW), body);
       if (past === undefined) continue;
       expect(past, JSON.stringify([view, pace])).toBeCloseTo(hour.degreesPastNoon, 6);
@@ -339,6 +350,7 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
       // So fast that a year of whatever lights it is too short to be followed as well.
       const pace: Pace = { days: Math.floor(10 ** lots.between(5, 9)), nanoseconds: 0 };
       const other = lots.date(view.chosen);
+      if ([view.date, other].some((date) => secondsToEnd(date, pace) < endsInSeconds)) continue;
       const [now, then] = [view.date, other].map((date) => planOf(known, { ...view, date, pace }, WINDOW));
       for (const { id, orbit } of beside) {
         if (Number(toNanoseconds(pace)) / once(orbit, view.date) < becomesRing.toRounds) continue;
@@ -365,7 +377,7 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
 
   test('whoever stops time where it lands sees nothing move: it is the same hour, and the same day of the year', () => {
     const lots = lotsOf(world, 195n);
-    const count = { hour: 0, season: 0, followed: 0 };
+    const count = { hour: 0, season: 0, followed: 0, 'at the end': 0 };
     for (let at = 0; at < 600; at += 1) {
       const { away: _, kept: __, ...any } = lots.isSo(3) ? lots.view() : lots.viewOfGround();
       const pace: Pace = { days: Math.floor(10 ** lots.between(0, 9)) * lots.oneOf([1, -1]), nanoseconds: 0 };
@@ -374,6 +386,12 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
       const words = JSON.stringify([view, lands]);
       expect(compareDates(lands, start), words).toBeGreaterThanOrEqual(0);
       expect(compareDates(lands, present), words).toBeLessThanOrEqual(0);
+      if (secondsToEnd(view.date, pace) < endsInSeconds) {
+        // Time ends within moments. So it comes to rest there, unless a person can follow all that goes round anyway.
+        expect([view.date, pace.days < 0 ? start : present], words).toContainEqual(lands);
+        count['at the end'] += 1;
+        continue;
+      }
       const { about } = aboutAt(world, view.chosen, view.date);
       // From further off, what the view is about is one of many that go round, and does not stand still.
       if (orbitsOnWay(about).some((orbit) => view.width > wayIn.toTimes * radiusAt(orbit, view.date)))
@@ -417,6 +435,83 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
       count[still.length > 0 ? 'season' : 'hour'] += 1;
     }
     for (const [kind, times] of Object.entries(count)) expect(times, kind).toBeGreaterThan(20);
+  });
+
+  /** A view so many seconds before the end of the release, while time slows down into that from a pace. */
+  function slowingDown(view: View, pace: Span, seconds: number): View {
+    const before = Number(toNanoseconds(pace));
+    const speed = (before * seconds) / endsInSeconds;
+    const [now, left] = [speed, (-speed * seconds) / 2].map((time) => spanOf(BigInt(Math.round(time))));
+    return { ...view, pace: now as Pace, date: addSpan(before < 0 ? start : present, left as Span) };
+  }
+
+  /** The same view with a pair for the ground, as it has one once its date has moved. So one place stays under the eye. */
+  function withGround(lots: Lots, view: View): View {
+    return { ...view, angles: { ...view.angles, ground: view.angles.ground ?? lots.side() } };
+  }
+
+  test('while time slows down into its end, the light goes over to its last hour, and nothing swings round', () => {
+    const lots = lotsOf(world, 196n);
+    const STEPS = 60;
+    let count = 0;
+    for (let at = 0; at < 200; at += 1) {
+      const any = lots.viewOfGround();
+      const { away: _, kept: __, ...view }: View = { ...withGround(lots, any), date: present, pace: STILL };
+      const body = bodyOf(view);
+      const days = body ? daysASecond(body, present) : 0;
+      if (!body || days === 0) continue;
+      const end = { ...view, width: Math.min(view.width, 0.5 * joinOf(world, view)) };
+      // While the ground under a thing comes or goes, the eye is on its way there or back.
+      if (groundUnder(world, aboutAt(world, view.chosen, present).about, present)?.from) continue;
+      const pace = paceFor(1.01 * standsStill.toRounds * 10 ** lots.between(0, 9), days);
+      const hourOf = (now: View) => hourIn(planOf(known, now, WINDOW), body);
+      const last = hourOf(end);
+      if (last === undefined) continue;
+      const words = JSON.stringify([end, pace]);
+      const hours = Array.from({ length: STEPS }, (_, step) => {
+        return hourOf(slowingDown(end, pace, endsInSeconds * (1 - step / STEPS))) as number;
+      });
+      // It sets out from the hour of every picture at speed, and is as good as there in the last one.
+      expect(hours[0], words).toBeCloseTo(hour.degreesPastNoon, 6);
+      const steps = [...hours, last].map((past, step) => shorterWay(past - (hours[step - 1] ?? past)));
+      expect(Math.abs(steps.at(-1) as number), words).toBeLessThan(0.5);
+      // All of the way goes to one side. No step is much larger than the others, and all of them are less than a round.
+      const all = steps.reduce((sum, step) => sum + step, 0);
+      expect(Math.abs(all), words).toBeLessThan(360);
+      for (const step of steps) {
+        expect(step * Math.sign(all), words).toBeGreaterThan(-1e-6);
+        expect(Math.abs(step), words).toBeLessThan((1.6 * Math.abs(all)) / STEPS + 1e-6);
+      }
+      count += 1;
+    }
+    expect(count).toBeGreaterThan(60);
+  });
+
+  test('nothing jumps as time begins to slow down into an end, on the way there, or as it comes to rest', () => {
+    const lots = lotsOf(world, 197n);
+    let count = 0;
+    for (let at = 0; at < 300; at += 1) {
+      const {
+        away: _,
+        kept: __,
+        ...view
+      } = withGround(lots, lots.isSo() ? lots.viewOfGround() : lots.view());
+      const isBack = lots.isSo(5);
+      const pace: Pace = { days: Math.floor(10 ** lots.between(0, 9)) * (isBack ? -1 : 1), nanoseconds: 0 };
+      const seconds = lots.oneOf([1, lots.between(0, 1)]) * endsInSeconds;
+      const [before, after] = [1 + 1e-8, 1 - 1e-8].map((times) => {
+        return planOf(known, slowingDown(view, pace, seconds * times), WINDOW);
+      }) as [Plan, Plan];
+      expectSamePicture(before, after, JSON.stringify([view, pace, seconds]));
+      count += before.things.length;
+      // What a person can follow goes on by itself, and is there by then. A ring shows its body again before that.
+      const end = isBack ? start : present;
+      const [last, rests] = [slowingDown(view, { days: isBack ? -9 : 9, nanoseconds: 0 }, 1e-4), view].map(
+        (now) => planOf(known, now === view ? { ...view, date: end, pace: STILL } : now, WINDOW),
+      ) as [Plan, Plan];
+      expectSamePicture(last, rests, JSON.stringify([view, 'at rest']), 1e-4);
+    }
+    expect(count).toBeGreaterThan(300);
   });
 
   function hasInstantBetween(date: ExactDate, other: ExactDate): boolean {

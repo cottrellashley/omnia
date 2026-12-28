@@ -416,7 +416,11 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
     ],
     'A change of pace': [
       'pictures.changeOfPace',
-      { 'It comes in over # s': 'comesInSeconds', 'a pause over # s': 'stopsInSeconds' },
+      {
+        'It comes in over # s': 'comesInSeconds',
+        'a pause over # s': 'stopsInSeconds',
+        'it slows down over # s': 'endsInSeconds',
+      },
     ],
     'Something that stands on the ground': [
       'pictures.standing',

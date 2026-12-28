@@ -247,8 +247,9 @@ describe('time', () => {
   test('stands still from the end of the release on, and runs again from another date', () => {
     const visit = walk();
     const { present } = ONE.release;
-    visit.next([asked(1, { date: { ...present, day: present.day - 1 } }), asked(2, { pace })]);
-    for (const _ of Array(59)) visit.next();
+    visit.next([asked(1, { date: { ...present, day: present.day - 2 } }), asked(2, { pace })]);
+    // It goes on for a day at that pace, and takes two seconds over the last one, because it slows down.
+    for (const _ of Array(60 + 120 - 1)) visit.next();
     expect(visit.now.view?.pace).toEqual(pace);
     visit.next();
     expect(visit.now.view).toMatchObject({ date: present, pace: STILL });
@@ -307,6 +308,7 @@ const PLAIN: Moves = {
   dated: (view, date) => ({ view: { ...view, date } }),
   ran: (view, run) => ({ view: { ...view, date: comeTo(view, run) } }),
   stopping: ({ date }, speed, aSecond) => runWithChange(date, speed, STILL, aSecond),
+  intoEnd: () => undefined,
   widened: (view) => ({ view }),
   riding: () => undefined,
   steppedIn: (view, width) => ({ view: { ...view, width }, times: 1 }),
