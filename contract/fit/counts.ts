@@ -113,6 +113,22 @@ export function* sizesCount({ things }: Records, terms: Terms): Faults {
   }
 }
 
+/** Every key of an orbit or of a turn says how that goes on some date, or what it is on its way to or from. */
+export function* roundsCount({ things }: Records, terms: Terms): Faults {
+  for (const held of things) {
+    const { life, place, frame } = held.value;
+    const lived = { life, called: 'this thing' };
+    if (place && 'orbit' in place && 'keys' in place.orbit) {
+      const { keys } = place.orbit;
+      yield* everyOne(held, ['place', 'orbit', 'keys'], keys, onTheWay(keys), lived, terms);
+    }
+    if (frame.turn && 'keys' in frame.turn) {
+      const { keys } = frame.turn;
+      yield* everyOne(held, ['frame', 'turn', 'keys'], keys, onTheWay(keys), lived, terms);
+    }
+  }
+}
+
 /** Every turn of a plate is part of how it moves while the ground is there. Before its first turn a plate rests. */
 export function* turnsCount(records: Records, terms: Terms): Faults {
   const { under, livesOfGround } = groundsIn(records);

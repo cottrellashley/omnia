@@ -33,8 +33,8 @@ fn at_its_date(as_told: FromAbove, dated: Dated, own: vec3f, pixel: f32) -> From
     let snow = covers(by, ragged, SNOW_RAGGED, dated) * (1 - 0.55 * steep);
     // On paper snow is what is left of the paper, and it takes shade like any other wash.
     seen.colour = snowed(seen.colour, snow) * (1 - ON_PAPER * snow * eye.drawn);
-    // Whoever looks down on lamps sees them through what lies on the roofs, and snow round them throws their light back.
     seen.leans *= 1 - 0.25 * snow;
+    seen.buried = snow;
   }
   if dated.sea < 0 { seen = fallen_dry(seen, depth, dated, own); }
   if dated.ice > 0 { seen = under_old_ice(seen, dated, own, pixel); }
@@ -73,6 +73,7 @@ fn under_old_ice(as_told: FromAbove, dated: Dated, own: vec3f, pixel: f32) -> Fr
   let soft = hills_on_hills(60 * own + 7.7, 60 * pixel, 2, 0.4);
   seen.colour = mix(seen.colour, vec3f(0.78, 0.845, 0.905) * (1 + 0.05 * soft.w) * (1 - ON_PAPER * eye.drawn), lies);
   seen.leans = mix(seen.leans, 0.012 * soft.xyz, lies);
+  seen.buried = max(seen.buried, lies);
   seen.land = max(seen.land, lies);
   seen.ink *= 1 - lies;
   seen.lines *= 1 - lies;
@@ -85,11 +86,11 @@ fn water_at_its_date(ground: Skin, seen: FromAbove, dated: Dated, own: vec3f, pi
   if ground.gloss <= 0.5 { return ground; }
   var water = ground;
   let depth = depth_of_water(seen.dated.z);
-  if depth < 80 { water.colour += seen.share * floor_shows(depth); }
+  if depth < 80 { water.colour += floor_shows(depth); }
   let by = lies_by(seen.dated.x, lamp_stood(dated, ICE_LAGS, own.z), dated);
   var ragged = 0.0;
   if is_at_edge(by, ICE_RAGGED) { ragged = ragged_at(own.yzx + 3.1, pixel); }
-  let much = seen.share * covers(by, ragged, ICE_RAGGED, dated);
+  let much = covers(by, ragged, ICE_RAGGED, dated);
   if much <= 0 { return water; }
   // Floes lie at its edge, with dark water between them.
   var lies = much;

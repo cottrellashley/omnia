@@ -10,7 +10,16 @@ import { placeOnGround } from './over.ts';
 import { drawnAt, eyeOverPlace, toEyeFrom } from './perspective.ts';
 import { spotOn } from './round.ts';
 import { halvesOf } from './shares.ts';
-import { goingOn, goneRound, pairNaming, released, sidesOf, withGroundPair } from './showing.ts';
+import {
+  asHigh,
+  goingOn,
+  goneRound,
+  heightIn,
+  pairNaming,
+  released,
+  sidesOf,
+  withGroundPair,
+} from './showing.ts';
 import { type Stand, seenIn, standOf } from './stand.ts';
 import { wayTo } from './tree.ts';
 import {
@@ -94,7 +103,8 @@ function turnedBy(known: Known, view: View, picture: Stand, hand: Hand): View {
   };
   const turn = headingOver(side) - headingOver(from);
   const next = goneRound(picture, turnedLeft(looking(axes, side), turned + turn));
-  return goingOn(known, view, seenFrom(known, released(view), next, side), next, side);
+  const seen = seenFrom(known, released(view), next, side);
+  return goingOn(known, view, asHigh(seen, ground ? heightIn(picture, ground.body) : 0), next, side);
 }
 
 /** What a hand on a picture does to what faces the eye. */

@@ -24,7 +24,7 @@ import shapely
 
 from bare import bare_ground
 from buildings import Luck, buildings_of, walls_of, with_ids
-from crowds import Town, covered
+from crowds import Town, covered, lasting
 from ground import LAYERS, without_holes
 from habits import REGIONS
 from plane import Plane
@@ -536,6 +536,7 @@ def lay_crowded_town(folder):
     for (x, y), high in CROWNS.items():
         crowns = np.maximum(crowns, high - 1.5 * np.hypot(east - x, north - y))
     np.savez(folder / "chm.npz", a=crowns.round().astype(np.uint8))
+    (folder / "crowns.json").write_text(json.dumps({"title": "Crowns", "licence": "Free", "credit": "The surveyors"}))
 
 
 # Where the crowns have their tops, and how high these are. Three stand free, one of them on a pier. Then come one on a
@@ -618,6 +619,10 @@ class Crowds(unittest.TestCase):
         self.assertEqual({there["along"][0][0], back["along"][0][0]}, {-400, 80})
         self.assertEqual(there["along"], back["along"][::-1])
 
+    def test_the_cars_are_those_of_the_region(self):
+        looks = {crowd["name"]: crowd["look"] for crowd in self.ground["crowds"]}
+        self.assertEqual(looks["cars"], "car or cab")
+
     def test_cars_keep_to_the_right(self):
         found = 0
         for (_, north), ahead in self.spots("cars"):
@@ -655,8 +660,20 @@ class Crowds(unittest.TestCase):
         self.assertEqual(self.from_one_file["crowds"], self.ground["crowds"])
         self.assertEqual(self.before["crowds"], [])
         for ground, has_crowds in ((self.before, False), (self.ground, True), (self.from_one_file, True)):
-            facts = [line["facts"] for line in ground["evidence"] if "facts" in line]
-            self.assertEqual(["crowds" in its for its in facts], [has_crowds] * 2)
+            facts = {line["source"].split("/")[1]: line["facts"] for line in ground["evidence"] if "facts" in line}
+            speak_for_them = {name for name, its in facts.items() if "crowds" in its}
+            self.assertEqual(speak_for_them, set(facts) if has_crowds else set())
+            self.assertEqual("crowns" in facts, has_crowds)
+
+    def test_the_release_names_the_source_of_the_crowns(self):
+        self.assertEqual(self.written[Path("release.yaml")].count("The surveyors"), 1)
+
+    def test_a_crowd_is_there_only_in_the_years_that_had_any(self):
+        """This town is shown from the summer of the picture on, which had all of them."""
+        self.assertTrue(all("life" not in crowd for crowd in self.ground["crowds"]))
+        self.assertEqual(lasting("cars", 1624), {"life": {"start": {"year": 1905, "doubt": 5}}})
+        self.assertEqual(lasting("cars", 1950), {})
+        self.assertEqual(lasting("trees", 1624), {})
 
 
 class Walls(unittest.TestCase):

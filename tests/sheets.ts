@@ -97,6 +97,12 @@ export function ownFolder(): string {
   return mkdtempSync(join(tmpdir(), 'omnia-'));
 }
 
+/** When a sheet shows, and how long it takes to come in, in the words of a recipe. */
+export interface InTime {
+  readonly life?: { readonly start?: number; readonly end?: number };
+  readonly takes?: string;
+}
+
 /** What of the ground in a picture goes by date, as a recipe writes it. A date is a year, or a day in words. */
 export interface ListsByDate {
   readonly lamps?: readonly { readonly date: number | string; readonly share: number }[];
@@ -104,17 +110,23 @@ export interface ListsByDate {
   readonly sea?: readonly { readonly date: number | string; readonly metres: number }[];
 }
 
-/** A recipe that lies in a folder, for a map with nothing but a picture, and what of that goes by date. */
+/** What a recipe says of the dates of a picture. */
+export interface Dated extends InTime, ListsByDate {
+  /** When some of its sheets show, each by its place in the list. */
+  readonly sheets?: Readonly<Record<number, InTime>>;
+}
+
+/** A recipe that lies in a folder, for a map with nothing but a picture. */
 export function pictureRecipe(
   folder: string,
   map: { readonly of: string; readonly source: string; readonly detail: number },
   sheets: readonly PictureSheet[],
-  byDate: ListsByDate = {},
+  { life, takes, sheets: inTime = {}, ...lists }: Dated = {},
 ): RecipeFile {
   const { of, source, detail } = map;
   const evidence = [{ source, sure: 'made up' }];
-  const inWords = sheets.map(({ times, timesHash, ...sheet }) => {
-    const dated = times && timesHash ? { times, 'times hash': timesHash } : {};
+  const inWords = sheets.map(({ times, timesHash, ...sheet }, at) => {
+    const dated = { ...(times && timesHash && { times, 'times hash': timesHash }), ...inTime[at] };
     if ('folded' in sheet) {
       const { foldedHash, ...rest } = sheet;
       return { ...rest, 'folded hash': foldedHash, ...dated };
@@ -126,8 +138,9 @@ export function pictureRecipe(
     part: 'map on a globe',
     name: 'from above',
     of,
+    ...(life && { life }),
     detail,
-    picture: { sheets: inWords, ...byDate },
+    picture: { sheets: inWords, ...(takes && { takes }), ...lists },
     evidence,
   };
   return { path: `${folder}/from-above.json`, text: JSON.stringify([part]) };

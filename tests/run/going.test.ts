@@ -1,12 +1,15 @@
 import { describe, expect, test } from 'vitest';
 import type { Id } from '../../contract/names.ts';
-import type { ExactDate } from '../../contract/time/dates.ts';
+import { addSpan, type ExactDate } from '../../contract/time/dates.ts';
 import { STILL } from '../../contract/time/pace.ts';
 import type { View } from '../../contract/view.ts';
 import type { World } from '../../contract/world.ts';
 import type { Action } from '../../engine/act/actions.ts';
+import { landing } from '../../engine/brain/racing.ts';
 import { JUMP, pixelsApart } from '../brain/apart.ts';
+import { blockOf, knownIn } from '../brain/known.ts';
 import { chances } from '../brain/views.ts';
+import { widestOn } from '../oracles/growth.ts';
 import { ran, zoomed } from '../oracles/moves.ts';
 import { dateIn, inOne } from '../oracles/time.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
@@ -222,6 +225,20 @@ describe('a flight', () => {
     }
   });
 
+  test('to a whole that grows on the way ends where that is well seen by then', () => {
+    const { start, ruler } = ONE.release;
+    const [WHOLE, date] = ['block:one/all', addSpan(start, { days: 1e8, nanoseconds: 0 })];
+    const wide = { chosen: WHOLE, width: ruler.largest, date, pace: 'flow' } as const;
+    const visit = walk();
+    visit.next([asked(1, { open: { ...FIRST, ...wide } }), asked(2, { zoom: 1e-6 })]);
+    visit.next([asked(3, { fly: { to: WHOLE } })]);
+    untilThere(visit);
+    const [then, now] = [date, visit.view.date].map((date) => widestOn(ONE, WHOLE, date)) as [number, number];
+    expect(now / then).toBeGreaterThan(1.1);
+    // This whole fills the picture at the end of the ruler, so the eye goes out as far as that.
+    expect(visit.view.width / now).toBeCloseTo(1, 9);
+  });
+
   test('waits for the page of its thing, and all else goes on meanwhile', () => {
     const visit = walk({ unknown: [MOON] });
     visit.next();
@@ -334,6 +351,24 @@ describe('another pace', () => {
       const { view } = visit;
       goOn(0.5);
       expect(visit.view).toBe(view);
+    }
+  });
+
+  test('ends at speed with a pause on a date that looks the same, so the light does not swing round', () => {
+    const known = knownIn(blockOf(ONE));
+    for (const days of [10, 100, 5000, -5000]) {
+      const pace = { days, nanoseconds: 0 };
+      const visit = walk({ from: { view: { ...FIRST, date: daysAfter(date, -100_000) } } });
+      visit.next([asked(1, { glide: { pace } })]);
+      for (const _ of Array(120)) visit.next();
+      visit.next([asked(2, { glide: { pace: STILL } })]);
+      let pictures = 1;
+      for (; visit.now.run; pictures += 1) visit.next();
+      expect(pictures / 60).toBeGreaterThan(0.3);
+      expect(pictures / 60).toBeLessThan(1);
+      // At speed it is the same hour of the day and the same day of the year there, so nobody would have to go further.
+      const lands = landing(known, { ...visit.view, pace });
+      expect(Math.abs(Number(inOne(lands) - inOne(visit.view.date))) / 86_400e9).toBeLessThan(0.01);
     }
   });
 

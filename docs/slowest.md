@@ -20,7 +20,10 @@ None of these numbers is a measure in the sense of [limits.md](limits.md), becau
 
 | Where | What is slow | Why | Who mends it |
 |---|---|---|---|
-| Everywhere | 522 MiB are held on the chip, and 512 is the limit | Room for the faces of buildings, for the ground, for its cover and for the glow is all there at once, whether a picture needs it or not | The thread that keeps this page |
+| New York from 12 to 6 km, while the city rises out of the picture from above | 7 to 9 ms of the chip, where 6.75 is the most for 120 pictures a second | Ground is worked out twice there: once from above, laid flat under the streets, and once for the globe where the streets leave it free | The thread that keeps this page |
+| New York from 6 km to 500 m | 5 to 7 ms of the chip | The looks of the streets take 1.2 ms of it, because each pixel of them is painted two to three times over. The light and the ink take 1.6 | The thread that keeps this page |
+| New York from 40 to 5 km, at 3.3 doublings a second | Half of the pictures still wait for something finer | Not looked into yet | The thread that keeps this page |
+| The first visit of all, on the way out within six seconds of opening | One picture stood for 135 ms, once | A large shader was being built. It has not been seen a second time | The thread that keeps this page |
 | A first visit | The first picture comes after 1.6 to 1.7 s, from pages on the same machine. That is under the bar of 3 s, but the line comes on top of it | One shader takes 1.5 s to build: the ball with its map | Nobody yet |
 | The real Earth from 8,000 km to 500 m | 6 to 7 ms for 95 of 100 pictures, and 2 to 5 ms in the middle. For 120 pictures a second it should stay under 5.7 ms | Each pixel of the globe reads its ground, its water, its light and its air | The thread that keeps this page |
 | From 22,000 km outward, and most where time runs | The engine's own thread takes 2.0 to 2.6 ms in the middle, and 2 is the bar | The plan of a picture is made anew each time, with every star and galaxy that may show | The thread that keeps this page |
@@ -33,6 +36,9 @@ None of these numbers is a measure in the sense of [limits.md](limits.md), becau
 |---|---|---|---|
 | A first visit | 5.9 s until the first picture | 1.6 to 1.7 s | [D-0166](decisions/0166-the-first-picture-waits-for-a-globe-alone.md) |
 | From 22,000 km out to a million light-years | 9 to 12 ms of the chip for a picture | 3 to 5 ms | [D-0167](decisions/0167-a-glow-in-parts.md) |
+| Everywhere | 522 MiB on the chip | 357 in space, and up to 457 in New York | [D-0168](decisions/0168-room-by-need.md) |
+| The way in to New York, at 19 and at 11 km | Pictures that stood for 36 and 26 ms | 20 ms at the longest | [D-0168](decisions/0168-room-by-need.md) |
+| New York, from 9 km to 100 m | 5.0 to 8.6 ms of the chip, always at full speed | 4.2 to 7.3 ms | [D-0169](decisions/0169-the-ball-under-the-ground.md) |
 | Out from the ground of the real Earth | 42% of the pictures lacked a tile | 2% | [D-0165](decisions/0165-a-zoom-out-that-stays-sharp.md), and tiles that unpack faster |
 
 **Under the bar everywhere else.** The whole of Omnia in one engine, commit `8abc5003`, two rides:

@@ -7,6 +7,7 @@ import type { Life } from '../../contract/time/life.ts';
 import type { Block } from '../block.ts';
 import type { Made } from '../made.ts';
 import type { Memory } from '../work/record.ts';
+import type { ListedLives } from './listed.ts';
 
 /**
  * Something that stands at one place on the ground, from its start to its end. Whoever knows a kind makes this out of
@@ -54,6 +55,8 @@ export interface Carried {
   readonly radius: number;
   readonly plate: Carrier;
   readonly standing: readonly Standing[];
+  /** Pages of stays that were made at another time, and lie on the shelf already. Few cooks have any. */
+  readonly made?: readonly ListedLives[];
   /** Puts the shapes of a page together, in the order in which their stays lie in the page. */
   readonly join?: (shapes: readonly Uint8Array[]) => Uint8Array;
 }
@@ -85,12 +88,14 @@ export function together(all: readonly Made<Carried>[]): Made<Carried> {
   const [first, ...others] = all as readonly [Made<Carried>, ...Made<Carried>[]];
   if (others.length === 0) return first;
   const { of, radius, plate } = first.value;
+  const made = all.flatMap(({ value }) => value.made ?? []);
   return {
     value: {
       of,
       radius,
       plate,
       standing: all.flatMap(({ value }) => value.standing),
+      ...(made.length > 0 && { made }),
       join: joined,
     },
     from: [...new Set(all.flatMap(({ from }) => from))],

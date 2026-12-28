@@ -1,150 +1,168 @@
+import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, test } from 'vitest';
-import { dot } from '../../contract/directions.ts';
-import type { Id } from '../../contract/names.ts';
-import { NANOSECONDS_A_SECOND, SECONDS_A_DAY } from '../../contract/time/dates.ts';
-import { type Pace, STILL } from '../../contract/time/pace.ts';
-import type { View } from '../../contract/view.ts';
+import type { PageName } from '../../contract/pages.ts';
+import { type Calendar, calendarOf } from '../../contract/time/calendar.ts';
+import type { ExactDate } from '../../contract/time/dates.ts';
+import { readGivenDate } from '../../contract/time/given.ts';
+import type { World } from '../../contract/world.ts';
 import { planOf } from '../../engine/brain/plan.ts';
-import type { GroundAtDate, Plan } from '../../engine/plan/plan.ts';
-import limits from '../../limits/limits.json' with { type: 'json' };
-import { cooked } from '../cook/cooked.ts';
-import { drawSheets, FACES_WHOLE, type ListsByDate, ownFolder, pictureRecipe } from '../sheets.ts';
-import { GLOBE, LAMP, LEAN, MOON, onDay, SOURCE, worldOfYear, YEAR, ZERO } from '../worlds/year.ts';
+import type { Known } from '../../engine/plan/known.ts';
+import type { Globe, Plan } from '../../engine/plan/plan.ts';
+import { type Cooked, cooked } from '../cook/cooked.ts';
+import { opened } from '../cook/loader.ts';
+import { drawSheets, FACES_WHOLE, type MadeUpGround, ownFolder, pictureRecipe } from '../sheets.ts';
+import { worldIn } from '../worlds/worlds.ts';
 import { knownFrom } from './cooked.ts';
 import { WINDOW } from './views.ts';
 
 /*
- * What the brain says of a ground with a picture at a date. The world is one lamp, a globe that goes round it on a circle
- * and leans, and a moon of that globe. So how high the lamp stands over the globe follows from a sine that anybody can
- * work out.
+ * What a view shows of a picture whose sheets go over into each other by date: the two that a date lies between, and how
+ * far the way from the one to the other is gone.
  */
 
-const folder = ownFolder();
-const SHEETS = drawSheets(
-  folder,
-  () => ({ colour: [90, 110, 60], shore: 1, river: 1, road: 1, lean: [0, 0], dated: [90, 200, 128, 0] }),
-  FACES_WHOLE,
-);
+const SMALL = readFileSync(new URL('../cook/small/world.yaml', import.meta.url), 'utf8');
+const MAP = { of: 'block:small/globe', source: 'block:small/made-up', detail: 1e4 };
 
-/** The world once it is cooked, in which the pictures of the globe and of the moon change in this way with the years. */
-async function knownWith(byDate: ListsByDate) {
-  const pictures = [GLOBE, MOON].map((of) => {
-    const { text } = pictureRecipe(folder, { of, source: SOURCE, detail: 1e5 }, SHEETS, byDate);
-    return { path: `${folder}/${of.slice(-5)}.json`, text };
-  });
-  const world = worldOfYear(pictures);
-  return { known: await knownFrom(await cooked(world)), first: world.release.firstView };
+/** A globe of nothing but land, and all of it of one colour. */
+const plain = (colour: readonly [number, number, number]): MadeUpGround => {
+  return () => ({ colour, shore: 1, river: 1, road: 1, lean: [0, 0] });
+};
+const USUAL = [40, 90, 30] as const;
+const OLD = [170, 120, 60] as const;
+
+/** The face that the globe turns to whoever looks. */
+const NEAR = 0;
+
+/** The date that a recipe means by a year. */
+function dateIn(year: number, { release }: World): ExactDate {
+  const { value: calendar } = calendarOf(release.calendar);
+  const { value: given } = readGivenDate(year, calendar as Calendar);
+  if (!given) throw new Error(`There is no year ${year}.`);
+  return given.date;
 }
 
-let plain: Awaited<ReturnType<typeof knownWith>>;
-beforeAll(async () => {
-  plain = await knownWith({});
-}, 30_000);
+describe('a face that looked otherwise from 1400 to 1600', { timeout: 60_000 }, () => {
+  let whole: Cooked;
+  let known: Known;
+  /** The pages of the face: the one with its usual look, and the one with its old look. */
+  let pages: { readonly usual: PageName; readonly old: PageName };
+  beforeAll(async () => {
+    const folder = ownFolder();
+    const usual = drawSheets(folder, plain(USUAL), FACES_WHOLE);
+    const old = drawSheets(`${folder}/old`, plain(OLD), FACES_WHOLE.slice(NEAR, NEAR + 1)).map((sheet) => {
+      return { ...sheet, colour: `old/${sheet.colour}`, ground: `old/${sheet.ground}` };
+    });
+    const dated = { [usual.length]: { life: { start: 1400, end: 1600 }, takes: '50 years' } };
+    const recipe = pictureRecipe(folder, MAP, [...usual, ...old], { sheets: dated });
+    whole = await cooked(worldIn([{ path: `${folder}/world.yaml`, text: SMALL }, recipe]));
+    known = await knownFrom(whole);
+    const [before, then] = [shownIn(1300), shownIn(1500)].map((shown) => shown?.now);
+    if (typeof before !== 'object' || typeof then !== 'object') throw new Error('Each shows a page.');
+    pages = { usual: before.page, old: then.page };
+  }, 60_000);
 
-/** A plan of the ground of a body from straight above, so many days after the zero of its orbit. */
-function planAt(of: Id, days: number, pace: Pace = STILL, { known, first } = plain): Plan {
-  const day = Math.floor(days);
-  const date = {
-    day: ZERO + day,
-    nanoseconds: Math.round((days - day) * SECONDS_A_DAY) * NANOSECONDS_A_SECOND,
+  const planIn = (year: number, by = known): Plan => {
+    return planOf(by, { ...whole.world.release.firstView, date: dateIn(year, whole.world) }, WINDOW);
   };
-  const angles: View['angles'] = { stars: [20, 10], ground: [0, 0] };
-  return planOf(known, { ...first, chosen: of, date, pace, angles, width: 1e7 }, WINDOW);
-}
+  const globeIn = (year: number, by = known): Globe => {
+    const [globe] = planIn(year, by).globes;
+    if (!globe) throw new Error('The view shows no globe.');
+    return globe;
+  };
+  /** What the face shows in a year. */
+  const shownIn = (year: number, by = known) => {
+    const tiles = globeIn(year, by).picture?.tiles ?? [];
+    return tiles.find(({ tile }) => tile.face === NEAR)?.shown;
+  };
 
-function datedIn({ globes }: Plan, of: Id = GLOBE): GroundAtDate {
-  const dated = globes.find((globe) => globe.of === of)?.dated;
-  if (!dated) throw new Error(`Nothing is said of the ground of ${of}.`);
-  return dated;
-}
+  const alone = (page: PageName) => ({ now: { page, grid: 0 } });
 
-/** The sine of how high the lamp stands over the equator of the globe, so many days after it stood straight over it. */
-function heightOfLamp(days: number): number {
-  return -Math.sin((LEAN * Math.PI) / 180) * Math.sin((2 * Math.PI * days) / YEAR);
-}
-
-describe('the season of a globe', () => {
-  test('is how high its lamp stands over the equator, now and a quarter of a round before', () => {
-    for (const days of [0, 17.25, 100, 163.5, 200, 261, 300, 399.75, 400 * 87 + 61, -400 * 55 - 12.5]) {
-      const { season, evened, lamp } = datedIn(planAt(GLOBE, days));
-      expect(season[0]).toBeCloseTo(heightOfLamp(days), 7);
-      expect(season[1]).toBeCloseTo(heightOfLamp(days - YEAR / 4), 7);
-      expect(evened).toBe(0);
-      expect(Math.hypot(...lamp)).toBeCloseTo(1, 12);
-      expect(lamp[2]).toBeCloseTo(heightOfLamp(days), 7);
-    }
-  });
-
-  test('has its lamp over the meridian that stands toward it', () => {
-    for (const days of [0, 0.31, 12.02, 250.77]) {
-      const plan = planAt(GLOBE, days);
-      const globe = plan.globes.find(({ of }) => of === GLOBE);
-      const own = datedIn(plan).lamp;
-      const [star, ball] = [LAMP, GLOBE].map((id) => plan.lamps.find(({ thing }) => thing === id)?.at);
-      if (!globe || !star) throw new Error('The globe and its lamp are in the plan.');
-      expect(ball).toBeUndefined();
-      const middle = plan.things.find(({ thing }) => thing === GLOBE)?.at ?? [0, 0, 0];
-      const way = star.map((along, axis) => along - (middle[axis] as number)) as [number, number, number];
-      const far = Math.hypot(...way);
-      // Both are the same way, told along two sets of axes.
-      for (const [at, axis] of globe.axes.entries()) expect(own[at]).toBeCloseTo(dot(axis, way) / far, 6);
-    }
-  });
-
-  test('is the same on its moon, which leans as it does', () => {
-    for (const days of [40, 100, 311]) {
-      const { season } = datedIn(planAt(MOON, days), MOON);
-      // The moon stands a little beside the globe, so its lamp is not at quite the same height.
-      expect(Math.abs(season[0] - heightOfLamp(days))).toBeLessThan(3e-3);
-      expect(Math.abs(season[1] - heightOfLamp(days - YEAR / 4))).toBeLessThan(3e-3);
-    }
-  });
-
-  test('fades into the mean of the year where years go by too fast to be followed', () => {
-    const { fromRounds, toRounds } = limits.fastTime.standsStill;
-    const evenedAt = (rounds: number) => {
-      return datedIn(planAt(GLOBE, 100, { days: rounds * YEAR, nanoseconds: 0 }));
+  test('shows each look in its own time', async () => {
+    const colourOf = async (page: PageName) => {
+      const content = await opened(whole.shelf, page);
+      if (!('picture' in content)) throw new Error('It holds no picture.');
+      return [...content.picture.colour.subarray(0, 3)];
     };
-    expect(evenedAt(0.99 * fromRounds).evened).toBe(0);
-    const between = evenedAt((fromRounds + toRounds) / 2);
-    expect(between.evened).toBeGreaterThan(0.1);
-    expect(between.evened).toBeLessThan(0.9);
-    for (const rounds of [1.01 * toRounds, 1e3, -1e6]) {
-      const { evened, season } = evenedAt(rounds);
-      expect(evened).toBe(1);
-      // How high the lamp can stand is told all the same.
-      expect(Math.hypot(...season)).toBeCloseTo(Math.sin((LEAN * Math.PI) / 180), 6);
+    for (const [page, colour] of [
+      [pages.usual, USUAL],
+      [pages.old, OLD],
+    ] as const) {
+      const seen = await colourOf(page);
+      for (const [part, value] of colour.entries()) {
+        expect(Math.abs((seen[part] as number) - value)).toBeLessThan(6);
+      }
+    }
+    for (const year of [1200, 1399, 1700, 2000]) expect(shownIn(year)).toEqual(alone(pages.usual));
+    for (const year of [1451, 1599]) expect(shownIn(year)).toEqual(alone(pages.old));
+  });
+
+  test('goes over from the one into the other, at both ends, as time goes by', () => {
+    for (const [begins, from, to] of [
+      [1400, pages.usual, pages.old],
+      [1600, pages.old, pages.usual],
+    ] as const) {
+      for (const years of [0, 10, 25, 49]) {
+        const shown = shownIn(begins + years);
+        expect(shown).toMatchObject({ now: { page: from }, next: { grid: { page: to } } });
+        expect(shown?.next?.gone).toBeCloseTo(years / 50, 3);
+      }
+    }
+  });
+
+  test('leaves every other face as it always is', () => {
+    const others = (year: number) => {
+      return globeIn(year).picture?.tiles.filter(({ tile }) => tile.face !== NEAR);
+    };
+    const usually = others(1300);
+    expect(usually?.length).toBeGreaterThan(0);
+    for (const year of [1425, 1500, 1625]) expect(others(year)).toEqual(usually);
+  });
+
+  test('shows the one look alone while the other is on its way, and asks for that', async () => {
+    for (const missing of ['usual', 'old'] as const) {
+      const held = missing === 'usual' ? pages.old : pages.usual;
+      const partly = await knownFrom(whole, (page) => page === pages[missing]);
+      expect(shownIn(1425, partly)).toEqual(alone(held));
+      const plan = planIn(1425, partly);
+      expect(plan.needs).toMatchObject([{ picture: pages[missing] }]);
+      expect(plan.restsOn.pages).toContain(held);
     }
   });
 });
 
-describe('what comes and goes over many years', () => {
-  test('is there as its recipe says, and goes evenly from date to date', async () => {
-    // A day that is written without a time is told as its middle.
-    const keys = ([days, lit, ice, sea]: readonly [number, number, number, number]) => {
-      return { date: `${onDay(days)} 00:00`, lit, ice, sea };
-    };
-    const told = [keys([0, 0, 1, -120]), keys([100, 0.5, 0.2, -20]), keys([200, 1, 0, 0])];
-    const byDate: ListsByDate = {
-      lamps: told.map(({ date, lit }) => ({ date, share: lit })),
-      ice: told.map(({ date, ice }) => ({ date, share: ice })),
-      sea: told.map(({ date, sea }) => ({ date, metres: sea })),
-    };
-    const changing = await knownWith(byDate);
-    const at = (days: number) => {
-      const { lit, ice, sea } = datedIn(planAt(GLOBE, days, STILL, changing));
-      return [lit, ice, sea].map((number) => Math.round(number * 1e4) / 1e4);
-    };
-    expect(at(-50)).toEqual([0, 1, -120]);
-    expect(at(0)).toEqual([0, 1, -120]);
-    expect(at(25)).toEqual([0.125, 0.8, -95]);
-    expect(at(100)).toEqual([0.5, 0.2, -20]);
-    expect(at(150)).toEqual([0.75, 0.1, -10]);
-    expect(at(1000)).toEqual([1, 0, 0]);
+describe('a picture that comes in from 1300 to 1400', { timeout: 60_000 }, () => {
+  let known: Known;
+  let whole: Cooked;
+  beforeAll(async () => {
+    const folder = ownFolder();
+    const sheets = drawSheets(folder, plain(USUAL), FACES_WHOLE);
+    const recipe = pictureRecipe(folder, MAP, sheets, { life: { start: 1300 }, takes: '100 years' });
+    whole = await cooked(worldIn([{ path: `${folder}/world.yaml`, text: SMALL }, recipe]));
+    known = await knownFrom(whole);
+  }, 60_000);
+  const globeIn = (year: number): Globe | undefined => {
+    const { world } = whole;
+    return planOf(known, { ...world.release.firstView, date: dateIn(year, world) }, WINDOW).globes[0];
+  };
+
+  test('shows over the older maps more and more, and hides them once it is there', () => {
+    expect(globeIn(1299)?.picture).toBeUndefined();
+    for (const year of [1310, 1350, 1399]) {
+      expect(globeIn(year)?.picture?.come).toBeCloseTo((year - 1300) / 100, 3);
+    }
+    for (const year of [1401, 2000]) {
+      const picture = globeIn(year)?.picture;
+      expect(picture?.tiles.length).toBeGreaterThan(0);
+      expect(picture).not.toHaveProperty('come');
+    }
   });
 
-  test('is all there without a list, but for old ice, of which there is none', () => {
-    const { lit, ice, sea } = datedIn(planAt(GLOBE, 12));
-    expect([lit, ice, sea]).toEqual([1, 0, 0]);
+  test('lies over the layers of the maps that began before its own', () => {
+    const layersIn = (year: number) => {
+      return globeIn(year)?.layers.map(({ layer, isBeneath = false }) => ({ layer, isBeneath }));
+    };
+    // Until it begins, nothing lies over them.
+    expect(layersIn(1299)).toEqual([{ layer: 'land', isBeneath: false }]);
+    expect(layersIn(1350)).toEqual([{ layer: 'land', isBeneath: true }]);
   });
 });

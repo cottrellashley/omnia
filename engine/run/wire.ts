@@ -11,9 +11,10 @@ import { calledAround, calledIn } from '../brain/called.ts';
 import { flightAtPace, flightTo, flownOn } from '../brain/flight.ts';
 import { lineOfTime, paceOf } from '../brain/flow.ts';
 import { turnBy } from '../brain/hand.ts';
-import { choose, stepIn, zoomTo } from '../brain/moves.ts';
+import { choose, stepIn, widened, zoomTo } from '../brain/moves.ts';
 import { planOf } from '../brain/plan.ts';
 import { pagesOfPlates, plateUnder } from '../brain/plate.ts';
+import { runToRest } from '../brain/stopping.ts';
 import { goTo, runTo, withPlate } from '../brain/time.ts';
 import { lastOf, subjectAt } from '../brain/tree.ts';
 import type { CookedPage } from '../load/fetcher/cooked.ts';
@@ -50,7 +51,7 @@ export interface Wired extends Parts {
   /** What was worked out last. */
   readonly plan: Plan | undefined;
   /** The room, with every page in it. */
-  readonly held: Pick<HeldPages, 'has' | 'count' | 'places'>;
+  readonly held: Pick<HeldPages, 'has' | 'count' | 'places' | 'known'>;
 }
 
 /**
@@ -139,6 +140,12 @@ export function wire({
       if (!next) wishForThing(view.chosen);
       return next;
     },
+    stopping: (view, speed, aSecond) => runToRest(known(), view, speed, aSecond),
+    widened(view, from, inFull) {
+      const next = widened(known(), view, from, inFull);
+      if (!next) wishForThing(view.chosen);
+      return next;
+    },
     riding(view, taken) {
       const { of, view: then } = taken;
       const [body, place] = [known().outside(of), then.angles.ground];
@@ -191,6 +198,7 @@ export function wire({
     moves,
     takeIn() {
       [before, wishes] = [wishes, new Map()];
+      held.begin(now());
       if (on !== screen?.()) {
         on = screen?.();
         drawn = undefined;
@@ -202,7 +210,7 @@ export function wire({
         isToldOfNone = true;
         throw new Error(`No release "${release}" lies at the address that was given.`);
       }
-      const hasNews = held.takeNews();
+      const hasNews = held.takeNews() || (plan?.isComingOut ?? false);
       // What the last picture lacked may be here by now. Then the same plan makes another one.
       if (!on?.hasMore && !isBuilt() && !(on?.leansBack && !isMoving)) return hasNews;
       drawn = undefined;
@@ -231,7 +239,7 @@ export function wire({
     },
     show(view, window, theme) {
       plan = planOf(known(), view, window);
-      held.start(plan.restsOn);
+      held.start(plan.restsOn, plan.isComingOut);
       if (shown && !isSameWindow(shown.window, window)) loader.wantsElse();
       const isAsBefore =
         view === shown?.view &&
@@ -247,9 +255,11 @@ export function wire({
       }
       onStays?.({
         view,
-        shown: plan.stays.flatMap(({ of, least, comesOut, pages, metre }) =>
-          pages.map(({ page, reached, radius }) => ({ of, page, reached, radius, least, comesOut, metre })),
-        ),
+        shown: plan.stays.flatMap(({ of, pages, metre }) => {
+          return pages.map(({ page, reached, radius, least, comesOut }) => {
+            return { of, page, reached, radius, least, comesOut, metre };
+          });
+        }),
       });
       if (!plan.eye || (screen && !on)) return 'not here yet';
       const isWhole = on?.isWhole !== false && !(on && isLacking);
@@ -357,6 +367,7 @@ function windowOf({ across, down }: Size): Window {
  * Most pages that come are for a picture which lies ahead, and change nothing in this one.
  */
 function isSamePicture(one: Plan, other: Plan): boolean {
+  if (one.isComingOut || other.isComingOut) return false;
   const [a, b] = [one.restsOn, other.restsOn];
   if (!isSameSize(one.window, other.window) || one.window.beat !== other.window.beat) return false;
   if (a.pages.length !== b.pages.length || a.directory.length !== b.directory.length) return false;

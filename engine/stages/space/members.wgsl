@@ -38,7 +38,7 @@ struct Swarm {
   radius: f32,
   // How many are about as great as the greatest.
   greatest: f32,
-  // 1 where each is drawn as a soft glow, and 0 where those that have a size are galaxies.
+  // 1 where each is drawn as a soft glow, 2 where that is a wisp of gas, and 0 where those that have a size are galaxies.
   soft: u32,
   // How many reaches of the core the radius of the greatest takes, seen from as far as the radius of the spread.
   reaches: f32,
@@ -86,6 +86,7 @@ const HIDDEN = Point(vec2f(), 0, 0, 0, 0, 0);
 override THINNEST: f32;
 override FULL_OF_STAR: f32;
 override FULL_IN_WEB: f32;
+override NEAREST: f32;
 
 var<workgroup> laid_out: array<Point, TOGETHER>;
 
@@ -127,7 +128,9 @@ fn seen(cell: Cell, at: u32) -> Point {
   let on = vec2f(dot(way, band.right), dot(way, band.up)) / (eye.perspective * away) / eye.reach;
   if (any(abs(on) > vec2f(1.1))) { return HIDDEN; }
 
-  var light = gives / dot(way, way);
+  // A swarm without a focus has none that is held back.
+  let nearest = NEAREST * swarm.focus;
+  var light = gives / max(nearest * nearest, dot(way, way));
   if (swarm.arms > 0) { light *= arms(swarm, place, band.arms_ahead); }
   let off = (away - swarm.focus) * swarm.blurs;
   light *= exp(-off * off);
@@ -136,7 +139,13 @@ fn seen(cell: Cell, at: u32) -> Point {
   // What is fainter than this belongs to the glow. A web has none, and nearly all in it are as bright as each other.
   light *= smoothstep(1, select(FULL_OF_STAR, FULL_IN_WEB, swarm.sort == 2), light / swarm.faintest);
   if (light <= 0) { return HIDDEN; }
-  let colour = colour_at(swarm, thrown(cell.seed, throws + 4));
+  var shade = thrown(cell.seed, throws + 4);
+  if (swarm.sort == 2) {
+    let shines = shines_in_web(thrown(cell.seed, throws + 6));
+    light *= shines.x * min(1, (1 - dot(place, place)) / RIM) * (LEAST_FULL + (1 - LEAST_FULL) * full * full);
+    shade = mix(shines.y, shines.z, shade);
+  }
+  let colour = colour_at(swarm, shade);
   let widths = away * swarm.radius;
   let deep = (eye.deep.x + eye.deep.y * (1 / eye.perspective - widths)) / (eye.perspective * widths);
   var point = Point(on, max(deep, FURTHEST), 0, 0, 0, 0);
@@ -149,7 +158,14 @@ fn seen(cell: Cell, at: u32) -> Point {
     if (light <= 0) { return HIDDEN; }
   }
   point.light = light_packed(colour * light * swarm.strength);
-  if (swarm.soft == 1) { point.own = SOFT; } else if (swarm.wide > 0) {
+  if (swarm.soft > 0) {
+    point.own = SOFT;
+    // A wisp in a thread lies along that. Seen from its end, it is round.
+    let seen_along = f32(swarm.soft - 1) * vec2f(dot(along, band.right), dot(along, band.up));
+    let longer = 1 + (LONGER - 1) * min(1, length(seen_along));
+    let turn = select(0, atan2(seen_along.y, seen_along.x) / TURN + 0.5, longer > 1);
+    point.lean = both_packed(vec2f(turn, longer / LONGER));
+  } else if (swarm.wide > 0) {
     let up = axis(thrown(cell.seed, throws + 8), thrown(cell.seed, throws + 9));
     let seen_up = vec3f(dot(up, band.right), dot(up, band.up), dot(up, band.toward));
     point.lean = both_packed(vec2f(atan2(seen_up.y, seen_up.x) / TURN + 0.5, abs(seen_up.z)));
@@ -172,7 +188,7 @@ fn is_out_of_reach(swarm: Swarm, band: Band, start: vec3f, gives: f32) -> bool {
   let slant = eye.perspective * 1.1 * eye.reach;
   let aside = abs(vec2f(dot(way, band.right), dot(way, band.up))) - slant * away;
   if (any(aside > strays * sqrt(1 + slant * slant)) || away < -strays) { return true; }
-  let nearest = max(length(way) - strays, 0);
+  let nearest = max(length(way) - strays, NEAREST * swarm.focus);
   let off = max(abs(away - swarm.focus) - strays, 0) * swarm.blurs;
   return gives * exp(-off * off) < swarm.faintest * nearest * nearest;
 }
@@ -243,9 +259,16 @@ fn round_by(share: f32) -> vec2f {
   }
 }
 
+// Which way the thread goes that something in a web has come into. It is no way at all for whatever lies elsewhere.
+var<private> along = vec3f();
+// From 0 to 1: how much has come together where something in a web has come to lie.
+var<private> full = 0.0;
+
 const LARGER = 0.7;
 const BENT = 0.22;
-const FURTHEST_GONE = 0.9;
+const FURTHEST_GONE = 0.65;
+const RIM = 0.4;
+const LEAST_FULL = 0.08;
 const IN_SHEETS = 0.3;
 const IN_THREADS = 0.42;
 const IN_KNOTS = 0.2;
@@ -262,9 +285,9 @@ fn bent(place: vec3f) -> vec3f {
 }
 
 fn way_into(seed: u32, place: vec3f, where_to: f32) -> vec3f {
-  if (where_to >= IN_SHEETS + IN_THREADS + IN_KNOTS) { return vec3f(); }
-  // The ways to the middles of the four nearest empty places, with the square of each.
+  // The ways to the middles of the four nearest empty places, with the square of each, and how much each has let together.
   var near = array<vec4f, 4>(vec4f(1e9), vec4f(1e9), vec4f(1e9), vec4f(1e9));
+  var left = vec4f();
   let cube = floor(place);
   for (var x = -1; x <= 1; x += 1) {
     for (var y = -1; y <= 1; y += 1) {
@@ -273,33 +296,63 @@ fn way_into(seed: u32, place: vec3f, where_to: f32) -> vec3f {
         let own = seed_in(seed_in(seed_in(seed, bitcast<u32>(at.x)), bitcast<u32>(at.y)), bitcast<u32>(at.z));
         let way = vec3f(at) - place + vec3f(thrown(own, 0), thrown(own, 1), thrown(own, 2));
         var one = vec4f(way, dot(way, way) - LARGER * thrown(own, 3));
+        var let_go = thrown(own, 4);
         for (var place_among = 0; place_among < 4; place_among += 1) {
           if (one.w < near[place_among].w) {
             let further = near[place_among];
             near[place_among] = one;
             one = further;
+            let other = left[place_among];
+            left[place_among] = let_go;
+            let_go = other;
           }
         }
       }
     }
   }
+  full = full_of(left.x);
+  if (where_to >= IN_SHEETS + IN_THREADS + IN_KNOTS) { return vec3f(); }
   let a = near[1].xyz - near[0].xyz;
   let b = near[2].xyz - near[0].xyz;
   let c = near[3].xyz - near[0].xyz;
   let far = (vec3f(near[1].w, near[2].w, near[3].w) - near[0].w) / 2;
-  let sheet = a * (far.x / dot(a, a));
-  if (where_to < IN_SHEETS) { return kept(sheet, vec3f()); }
   let flat_to = cross(a, b);
-  let thread = (far.x * cross(b, flat_to) + far.y * cross(flat_to, a)) / dot(flat_to, flat_to);
-  if (where_to < IN_SHEETS + IN_THREADS) { return kept(thread, sheet); }
-  let knot = (far.x * cross(b, c) + far.y * cross(c, a) + far.z * flat_to) / dot(flat_to, c);
-  return kept(knot, thread);
+  if (where_to >= IN_SHEETS + IN_THREADS) {
+    let knot = (far.x * cross(b, c) + far.y * cross(c, a) + far.z * flat_to) / dot(flat_to, c);
+    if (is_near(knot)) {
+      full = full_of((left.x + left.y + left.z + left.w) / 4);
+      return knot;
+    }
+  }
+  if (where_to >= IN_SHEETS) {
+    let thread = (far.x * cross(b, flat_to) + far.y * cross(flat_to, a)) / dot(flat_to, flat_to);
+    if (is_near(thread)) {
+      full = full_of((left.x + left.y + left.z) / 3);
+      along = normalize(flat_to);
+      return thread;
+    }
+    if (where_to >= IN_SHEETS + IN_THREADS) { return vec3f(); }
+  }
+  let sheet = a * (far.x / dot(a, a));
+  if (!is_near(sheet)) { return vec3f(); }
+  full = full_of((left.x + left.y) / 2);
+  return sheet;
 }
 
-fn kept(way: vec3f, instead: vec3f) -> vec3f {
-  let most = FURTHEST_GONE * FURTHEST_GONE;
-  if (dot(way, way) <= most) { return way; }
-  return select(vec3f(), instead, dot(instead, instead) <= most);
+fn full_of(mean: f32) -> f32 {
+  return saturate((mean - 0.2) / 0.6);
+}
+
+fn is_near(way: vec3f) -> bool {
+  return dot(way, way) <= FURTHEST_GONE * FURTHEST_GONE;
+}
+
+// Which share of its light something in a web gives, and between which two of the colours it lies.
+fn shines_in_web(where_to: f32) -> vec3f {
+  if (where_to < IN_SHEETS) { return vec3f(0.1, 0.7, 1); }
+  if (where_to < IN_SHEETS + IN_THREADS) { return vec3f(0.6, 0.5, 1); }
+  if (where_to < IN_SHEETS + IN_THREADS + IN_KNOTS) { return vec3f(1, 0, 0.3); }
+  return vec3f(0.05, 0.8, 1);
 }
 
 // As `contract/seeds.ts` says.

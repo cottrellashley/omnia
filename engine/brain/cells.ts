@@ -13,7 +13,7 @@ import {
 } from '../../contract/members.ts';
 import { FURTHEST } from '../../contract/webs.ts';
 import type { CellSeen, Focus } from '../plan/plan.ts';
-import { ROOM, TOGETHER } from '../plan/space.ts';
+import { NEAREST, ROOM, TOGETHER } from '../plan/space.ts';
 import { lengthOf, type Vector } from './vectors.ts';
 
 /*
@@ -37,6 +37,12 @@ export interface Eye {
 export interface Near {
   readonly cell: Cell;
   readonly away: number;
+}
+
+/** A cell in sight, with where what lies under it is found. */
+interface Found extends Near {
+  readonly nest: Nest;
+  readonly at: number;
 }
 
 /** What a picture shows of a swarm. */
@@ -70,33 +76,30 @@ export function cellsInSight(rule: Rule, eyes: readonly Eye[], seenFrom: number)
   begin(tree);
   const near: Found[] = [];
   let [lots, from] = [0, seenFrom];
-  // Each of these lies in the band of the eye at the same place in the other list.
-  let nodes = eyes.map((_, band) => tree.first[band] as Node);
-  let seenBy = eyes;
-  for (let level = 0; nodes.length > 0; level += 1) {
+  const sights = sightsFrom(eyes);
+  let nests = eyes.map((_, band) => tree.first[band] as Nest);
+  for (let level = 0; nests.length > 0; level += 1) {
     const [before, reach] = [near.length, reachOf(tree, level, from)];
-    for (let at = 0; at < nodes.length; at += 1) {
-      const [node, eye] = [nodes[at] as Node, seenBy[at] as Eye];
-      const away = awayInSight(node.holder, eye, reach);
-      if (away >= reach) continue;
-      near.push({ cell: node.cell, away, node, eye });
-      lots += lotsSeen(tree, level, (away / seenFrom) ** 2);
+    for (const nest of nests) {
+      const { cells, boxes, band } = nest;
+      const eye = band * EYE;
+      for (let at = 0; at < cells.length; at += 1) {
+        const away = awayInSight(boxes, at * BOX, sights, eye, reach);
+        if (away >= reach) continue;
+        near.push({ cell: cells[at] as Cell, away, nest, at });
+        lots += lotsSeen(tree, level, (away / seenFrom) ** 2);
+      }
     }
     if (!hasRoomFor({ cells: near.length, lots })) {
       const left = leftAt(tree, near, seenFrom);
       from = seenFrom / Math.sqrt(timesAfter(firstStep((step) => hasRoomFor(left(step)))));
     }
     const reachUnder = reachOf(tree, level + 1, from);
-    const [under, underBy]: [Node[], Eye[]] = [[], []];
+    nests = [];
     for (let at = before; at < near.length; at += 1) {
-      const { node, eye, away } = near[at] as Found;
-      if (away >= reachUnder) continue;
-      for (const below of cellsBelow(tree, node)) {
-        under.push(below);
-        underBy.push(eye);
-      }
+      const found = near[at] as Found;
+      if (found.away < reachUnder) nests.push(cellsBelow(tree, found.nest, found.at));
     }
-    [nodes, seenBy] = [under, underBy];
   }
   const all = { cells: near.length, lots };
   let left: InSight['left'] | undefined;
@@ -110,12 +113,6 @@ export function cellsInSight(rule: Rule, eyes: readonly Eye[], seenFrom: number)
   };
 }
 
-/** A cell in sight, with all that is known of it, and by which eye it was found. */
-interface Found extends Near {
-  readonly node: Node;
-  readonly eye: Eye;
-}
-
 /**
  * How many members of each of these cells are bright enough, from the greatest of the cell on. Where they have to be
  * brighter than those that the cells were searched for, some cells have none, and those are left out.
@@ -123,14 +120,19 @@ interface Found extends Near {
 export function membersInSight(rule: Rule, near: readonly Near[], seenFrom: number): readonly CellSeen[] {
   const tree = treeOf(rule);
   const { firsts, fall } = tree;
-  return near.flatMap(({ cell, away }): CellSeen[] => {
+  const seen: CellSeen[] = [];
+  for (const { cell, away } of near) {
     const { level } = cell;
-    if (away >= reachOf(tree, level, seenFrom)) return [];
-    if (away < reachOf(tree, level + 1, seenFrom)) return [{ cell, members: IN_CELL }];
+    if (away >= reachOf(tree, level, seenFrom)) continue;
+    if (away < reachOf(tree, level + 1, seenFrom)) {
+      seen.push({ cell, members: IN_CELL });
+      continue;
+    }
     const [first, next] = [firsts[level] as number, firsts[level + 1] as number];
     const share = (howManyOver(fall, (away / seenFrom) ** 2) - first) / (next - first);
-    return share > 0 ? [{ cell, members: Math.min(IN_CELL, Math.ceil(share * IN_CELL)) }] : [];
-  });
+    if (share > 0) seen.push({ cell, members: Math.min(IN_CELL, Math.ceil(share * IN_CELL)) });
+  }
+  return seen;
 }
 
 /** How far away the greatest member of a level is seen. Where a level has none, that is nowhere. */
@@ -198,68 +200,119 @@ function leftAt({ amounts }: Tree, near: readonly Near[], seenFrom: number): InS
   };
 }
 
-/** What holds a cell: a box that lies along three directions, by its middle and by how far it reaches along each. */
-interface Holder {
-  readonly middle: Vector;
-  readonly along: readonly [Vector, Vector, Vector];
-  readonly reach: Vector;
-  /** How far its corners lie from its middle. */
-  readonly radius: number;
+/*
+ * Every picture asks of thousands of cells whether it shows them. So what holds the cells that lie side by side is kept as
+ * one row of numbers, and an eye is one as well.
+ */
+
+/**
+ * What holds a cell: a box that lies along three directions. These are the places of its numbers: its middle, the three
+ * directions, how far it reaches along each, and how far its corners lie from its middle.
+ */
+const [MIDDLE, ALONG, REACH, CORNER, BOX] = [0, 3, 12, 15, 16];
+
+/** The same of an eye: where it is, the sides of what it sees, and the way that it looks, how far, and how deep. */
+const [SIDES, WAY, AWAY, DEEP, EYE] = [3, 18, 21, 22, 23];
+
+/** Room for the eyes of all bands. Each swarm that a picture looks at writes its own over those of the one before. */
+let sights = new Float64Array(0);
+
+/** The eyes for all bands, one after another. One that sees at any depth is no deeper than 0. */
+function sightsFrom(eyes: readonly Eye[]): Float64Array {
+  if (sights.length < eyes.length * EYE) sights = new Float64Array(eyes.length * EYE);
+  for (let band = 0; band < eyes.length; band += 1) {
+    const { at, sides, focus } = eyes[band] as Eye;
+    const eye = band * EYE;
+    put(sights, eye, at);
+    for (let side = 0; side < sides.length; side += 1)
+      put(sights, eye + SIDES + 3 * side, sides[side] as Vector);
+    if (focus) put(sights, eye + WAY, focus.way);
+    sights[eye + AWAY] = focus?.away ?? 0;
+    sights[eye + DEEP] = focus?.deep ?? 0;
+  }
+  return sights;
+}
+
+function put(into: Float64Array, at: number, vector: Vector): void {
+  into[at] = vector[0];
+  into[at + 1] = vector[1];
+  into[at + 2] = vector[2];
+}
+
+function on(all: Float64Array, at: number): number {
+  return all[at] as number;
 }
 
 /**
  * How far away a cell counts as lying, at its nearest, for the light that arrives of it. What is out of focus is dimmed,
  * so it counts as further away. What lies beside the picture, or further off than `from`, is nowhere.
  */
-function awayInSight(holder: Holder, { at, sides, focus }: Eye, from: number): number {
-  const { middle, reach, radius } = holder;
-  const x = middle[0] - at[0];
-  const y = middle[1] - at[1];
-  const z = middle[2] - at[2];
+function awayInSight(
+  boxes: Float64Array,
+  box: number,
+  sights: Float64Array,
+  eye: number,
+  from: number,
+): number {
+  const x = on(boxes, box + MIDDLE) - on(sights, eye);
+  const y = on(boxes, box + MIDDLE + 1) - on(sights, eye + 1);
+  const z = on(boxes, box + MIDDLE + 2) - on(sights, eye + 2);
+  const radius = on(boxes, box + CORNER);
   // Most cells are turned down by the ball round them.
   if (x * x + y * y + z * z >= (from + radius) * (from + radius)) return NOWHERE;
-  for (const side of sides) {
-    const inward = x * side[0] + y * side[1] + z * side[2];
-    if (inward <= -radius || (inward <= 0 && inward <= -reachToward(holder, side))) return NOWHERE;
+  for (let side = eye + SIDES; side < eye + WAY; side += 3) {
+    const inward = x * on(sights, side) + y * on(sights, side + 1) + z * on(sights, side + 2);
+    if (inward <= -radius || (inward <= 0 && inward <= -reachToward(boxes, box, sights, side)))
+      return NOWHERE;
   }
-  let left = 1;
-  if (focus) {
-    const { way, away, deep } = focus;
-    const off = Math.abs(x * way[0] + y * way[1] + z * way[2] - away);
+  let [least, left] = [0, 1];
+  const deep = on(sights, eye + DEEP);
+  if (deep > 0) {
+    const [way, away] = [eye + WAY, on(sights, eye + AWAY)];
+    const along = x * on(sights, way) + y * on(sights, way + 1) + z * on(sights, way + 2);
+    const off = Math.abs(along - away);
     if (off > OUT_OF_FOCUS * deep + radius) return NOWHERE;
-    const nearest = Math.max(0, off - reachToward(holder, way)) / deep;
+    const nearest = Math.max(0, off - reachToward(boxes, box, sights, way)) / deep;
     if (nearest > OUT_OF_FOCUS) return NOWHERE;
     left = Math.exp((-nearest * nearest) / 2);
+    least = NEAREST * away;
   }
   let square = 0;
   for (let axis = 0; axis < 3; axis += 1) {
-    const way = holder.along[axis] as Vector;
-    const over = Math.abs(way[0] * x + way[1] * y + way[2] * z) - (reach[axis] as number);
+    const way = box + ALONG + 3 * axis;
+    const along = on(boxes, way) * x + on(boxes, way + 1) * y + on(boxes, way + 2) * z;
+    const over = Math.abs(along) - on(boxes, box + REACH + axis);
     if (over > 0) square += over * over;
   }
-  return Math.sqrt(square) / left;
+  return Math.max(least, Math.sqrt(square)) / left;
 }
 
 const NOWHERE = Number.POSITIVE_INFINITY;
 
-/** So many times `deep` from the focus nothing shows any more. */
+/** So many times as deep as an eye sees from its focus nothing shows any more. */
 const OUT_OF_FOCUS = 2.5;
 
-/** How far a box reaches from its middle toward a direction. */
-function reachToward({ along, reach }: Holder, way: Vector): number {
+/** How far a box reaches from its middle toward one of the directions of an eye. */
+function reachToward(boxes: Float64Array, box: number, sights: Float64Array, toward: number): number {
+  const [x, y, z] = [on(sights, toward), on(sights, toward + 1), on(sights, toward + 2)];
   let sum = 0;
   for (let axis = 0; axis < 3; axis += 1) {
-    const one = along[axis] as Vector;
-    sum += Math.abs(one[0] * way[0] + one[1] * way[1] + one[2] * way[2]) * (reach[axis] as number);
+    const way = box + ALONG + 3 * axis;
+    const along = on(boxes, way) * x + on(boxes, way + 1) * y + on(boxes, way + 2) * z;
+    sum += Math.abs(along) * on(boxes, box + REACH + axis);
   }
   return sum;
 }
 
-/** A cell, with what holds it. The cells under it are cut the first time that somebody looks at them. */
-interface Node {
-  readonly cell: Cell;
-  readonly holder: Holder;
-  under?: readonly Node[];
+/** Cells that lie side by side: the eight under another, or the one that holds a whole band. */
+interface Nest {
+  /** All of them lie in this one. */
+  readonly band: number;
+  readonly cells: readonly Cell[];
+  /** What holds them, one after another. */
+  readonly boxes: Float64Array;
+  /** What lies under each. It is cut the first time that somebody looks there. */
+  readonly under: (Nest | undefined)[];
   /** When somebody last looked at them. */
   last: number;
 }
@@ -269,8 +322,8 @@ interface Node {
  * nothing but the time that a picture takes.
  */
 interface Tree {
-  /** The cells of the first level, one for each band. */
-  readonly first: readonly Node[];
+  /** The cells of the first level, each by itself: one for each band. */
+  readonly first: readonly Nest[];
   readonly law: Law;
   readonly fall: Fall;
   /** How many members are greater than all those of each level. */
@@ -301,7 +354,7 @@ function plant(rule: Rule): Tree {
   if (!light) throw new Error('Nobody sees a swarm whose members give no light.');
   const cut = cutOf(rule);
   const fall = fallOf(light.watts, cut);
-  const first = firstCells(rule, cut).map((cell) => nodeOf(cut.law, cell));
+  const first = firstCells(rule, cut).map((cell) => nestOf(cut.law, cell.band, [cell]));
   kept += first.length;
   const firsts = Array.from({ length: LEVELS }, (_, level) => greaterThan(cut, level));
   const amounts = firsts.flatMap((all, level) => {
@@ -314,17 +367,24 @@ function plant(rule: Rule): Tree {
   return { first, law: cut.law, fall, firsts, amounts, last: now };
 }
 
-function nodeOf(law: Law, cell: Cell): Node {
-  return { cell, holder: holderOf(law, cell), last: now };
+function nestOf(law: Law, band: number, cells: readonly Cell[]): Nest {
+  const boxes = new Float64Array(cells.length * BOX);
+  for (const [at, cell] of cells.entries()) {
+    const { middle, along, reach } = boxOf(law, cell);
+    boxes.set([...middle, ...along.flat(), ...reach, lengthOf(reach)], at * BOX);
+  }
+  return { band, cells, boxes, under: cells.map(() => undefined), last: now };
 }
 
-function cellsBelow({ law }: Tree, node: Node): readonly Node[] {
-  node.last = now;
-  if (!node.under) {
-    node.under = cellsUnder(law, node.cell).map((cell) => nodeOf(law, cell));
-    kept += node.under.length;
+function cellsBelow({ law }: Tree, { band, cells, under }: Nest, at: number): Nest {
+  let nest = under[at];
+  if (!nest) {
+    nest = nestOf(law, band, cellsUnder(law, cells[at] as Cell));
+    under[at] = nest;
+    kept += nest.cells.length;
   }
-  return node.under;
+  nest.last = now;
+  return nest;
 }
 
 /** So many cells of all swarms are kept at most, before those go that no picture has shown for a while. */
@@ -349,11 +409,16 @@ function begin(tree: Tree): void {
 }
 
 /** Forgets what lies under each cell that nobody has looked under for a while, and counts what is left. */
-function prune(nodes: readonly Node[]): number {
-  return nodes.reduce((sum, node) => {
-    if (node.last < now - A_WHILE) delete node.under;
-    return sum + 1 + prune(node.under ?? []);
-  }, 0);
+function prune(nests: readonly (Nest | undefined)[]): number {
+  let sum = 0;
+  for (const nest of nests) {
+    if (!nest) continue;
+    for (const [at, below] of nest.under.entries()) {
+      if (below && below.last < now - A_WHILE) nest.under[at] = undefined;
+    }
+    sum += nest.cells.length + prune(nest.under);
+  }
+  return sum;
 }
 
 const UP: Vector = [0, 0, 1];
@@ -362,28 +427,32 @@ const LEVEL: readonly [Vector, Vector, Vector] = [[1, 0, 0], [0, 1, 0], UP];
 /** A box holds no more than this share of a round. What goes further round is held by one that holds all of the round. */
 const MOST_ROUND = 1 / 4;
 
-function boxOf(middle: Vector, along: Holder['along'], reach: Vector): Holder {
-  return { middle, along, reach, radius: lengthOf(reach) };
+/** A box, by its middle, by the three directions along which it lies, and by how far it reaches along each. */
+interface Box {
+  readonly middle: Vector;
+  readonly along: readonly [Vector, Vector, Vector];
+  readonly reach: Vector;
 }
 
-function holderOf(law: Law, { low, high }: { readonly low: Measures; readonly high: Measures }): Holder {
-  if (law.sort === 'web') return holderInWeb(law.voids, low, high);
+function boxOf(law: Law, { low, high }: { readonly low: Measures; readonly high: Measures }): Box {
+  if (law.sort === 'web') return boxInWeb(law.voids, low, high);
   const round = high[1] - low[1];
   if (law.sort === 'disc') {
     const [middle, reach] = [(low[2] + high[2]) / 2, (high[2] - low[2]) / 2];
-    if (round > MOST_ROUND) return boxOf([0, 0, middle], LEVEL, [high[0], high[0], reach]);
+    if (round > MOST_ROUND) return { middle: [0, 0, middle], along: LEVEL, reach: [high[0], high[0], reach] };
     const { out, to, half } = sector(low[1], high[1]);
     const inner = low[0] * Math.cos(half);
     const far = (inner + high[0]) / 2;
-    return boxOf(
-      [far * out[0], far * out[1], middle],
-      [out, to, UP],
-      [(high[0] - inner) / 2, high[0] * Math.sin(half), reach],
-    );
+    return {
+      middle: [far * out[0], far * out[1], middle],
+      along: [out, to, UP],
+      reach: [(high[0] - inner) / 2, high[0] * Math.sin(half), reach],
+    };
   }
   if (round > MOST_ROUND) {
     const [bottom, top] = [high[0] * Math.min(low[2], 0), high[0] * Math.max(high[2], 0)];
-    return boxOf([0, 0, (bottom + top) / 2], LEVEL, [high[0], high[0], (top - bottom) / 2]);
+    const reach: Vector = [high[0], high[0], (top - bottom) / 2];
+    return { middle: [0, 0, (bottom + top) / 2], along: LEVEL, reach };
   }
   // A piece of a shell: its middle lies toward one direction, and all of it within an angle of that.
   const { out: level, to, half } = sector(low[1], high[1]);
@@ -394,11 +463,11 @@ function holderOf(law: Law, { low, high }: { readonly low: Measures; readonly hi
   const flattest = low[2] < 0 && high[2] > 0 ? 1 : Math.cos(Math.min(Math.abs(south), Math.abs(north)));
   const far = (inner + high[0]) / 2;
   const aside = high[0] * flattest * Math.sin(half);
-  return boxOf(
-    [far * cosine * level[0], far * cosine * level[1], far * sine],
-    [[cosine * level[0], cosine * level[1], sine], to, [-sine * level[0], -sine * level[1], cosine]],
-    [(high[0] - inner) / 2, aside, high[0] * Math.sin(wide) + aside * Math.tan(half / 2)],
-  );
+  return {
+    middle: [far * cosine * level[0], far * cosine * level[1], far * sine],
+    along: [[cosine * level[0], cosine * level[1], sine], to, [-sine * level[0], -sine * level[1], cosine]],
+    reach: [(high[0] - inner) / 2, aside, high[0] * Math.sin(wide) + aside * Math.tan(half / 2)],
+  };
 }
 
 function sector(
@@ -411,11 +480,11 @@ function sector(
 }
 
 /** What starts in a cube of a web may move out of it. */
-function holderInWeb(voids: number, low: Measures, high: Measures): Holder {
-  const margin = FURTHEST * voids;
-  return boxOf([(low[0] + high[0]) / 2, (low[1] + high[1]) / 2, (low[2] + high[2]) / 2], LEVEL, [
-    (high[0] - low[0]) / 2 + margin,
-    (high[1] - low[1]) / 2 + margin,
-    (high[2] - low[2]) / 2 + margin,
-  ]);
+function boxInWeb(voids: number, low: Measures, high: Measures): Box {
+  const sides = [0, 1, 2].map((side) => [low[side] as number, high[side] as number] as const);
+  return {
+    middle: sides.map(([from, to]) => (from + to) / 2) as unknown as Vector,
+    along: LEVEL,
+    reach: sides.map(([from, to]) => (to - from) / 2 + FURTHEST * voids) as unknown as Vector,
+  };
 }

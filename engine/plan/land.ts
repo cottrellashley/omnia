@@ -3,7 +3,7 @@ import type { Id } from '../../contract/names.ts';
 import type { PageName } from '../../contract/pages.ts';
 import { FACES, type Face } from '../../contract/tiles.ts';
 import { seenBy } from './lives.ts';
-import type { LandSeen, LandTile, Plan } from './plan.ts';
+import type { LandSeen, LandTile, Plan, RimSeen, Spot } from './plan.ts';
 import { Rows } from './rows.ts';
 
 /*
@@ -33,13 +33,73 @@ export function risenIn({ lands, stays }: Pick<Plan, 'lands' | 'stays'>, ball?: 
   );
 }
 
+/**
+ * Whether anything of the balls in a picture shows through what covers their ground, or of one ball: while that rises out of
+ * the picture from above, and where a picture that reaches so far to the right and up has the rim of a piece in it.
+ */
+export function showsThrough(
+  plan: Pick<Plan, 'lands' | 'stays' | 'things'>,
+  reach: Reach,
+  ball?: Id,
+): boolean {
+  if (risenIn(plan, ball) < 1) return true;
+  return plan.lands.some(({ on, rim }) => {
+    const at = plan.things.find(({ thing }) => thing === on)?.at;
+    return at !== undefined && (ball === undefined || on === ball) && isRimIn(rim, at, reach);
+  });
+}
+
+/** Half of a picture, to the right and up, in widths. */
+export type Reach = readonly [aside: number, up: number];
+
+/** A ground is round, and a picture has four corners. So where none of those lies past its rim, nothing between them does. */
+function isRimIn({ middle, begins }: RimSeen, ball: Spot, [aside, up]: Reach): boolean {
+  return [-aside, aside].some((x) => {
+    return [-up, up].some((y) => {
+      const place = onLevelGround([x, y], ball);
+      return !place || Math.hypot(...place.map((part, axis) => part - (middle[axis] ?? 0))) > begins;
+    });
+  });
+}
+
+/**
+ * What a picture without depth shows at a place of it, if all of the ground lay as high as in its middle. Past the edge of
+ * the ball there is nothing. `on_level_ground` in the kit finds the same.
+ */
+function onLevelGround([x, y]: Reach, [right, up, toward]: Spot): Spot | undefined {
+  const aside = x * x + y * y - 2 * (x * right + y * up);
+  const over = toward * toward - aside;
+  return over < 0 ? undefined : [x, y, -aside / (Math.sqrt(over) - toward)];
+}
+
+/**
+ * The pieces of ground of a picture for the chip: how many there are, and then each of them. `cover.wgsl` in the Ground
+ * stage reads there how far each has risen, and where it goes over into its ball.
+ */
+export class RimNumbers {
+  readonly rows = new Rows(1 + MOST_LANDS, 12);
+
+  take({ lands, things }: Pick<Plan, 'lands' | 'things'>): void {
+    const { rows } = this;
+    rows.count = 0;
+    const first = rows.add() ?? 0;
+    for (const { on, risen, rim } of lands) {
+      const ball = things.find(({ thing }) => thing === on)?.at;
+      const at = rows.add();
+      if (!ball || at === undefined) continue;
+      rows.broken(at, ...rim.middle, rim.begins, ...ball, rim.ends, risen);
+    }
+    rows.whole(first, rows.count - 1);
+  }
+}
+
 /** Where the heights that a plan names stand on the chip: the slot of each, or nothing where they are not there. */
 export interface HeightsOnChip {
   heights(page: PageName): number | undefined;
 }
 
 /** How many words of 4 bytes such a row takes. */
-const WORDS = 28;
+const WORDS = 32;
 
 /** Stands for a tile that is flat. */
 const NO_SLOT = 0xffffffff;
@@ -65,7 +125,7 @@ export class LandNumbers {
   }
 
   #tile(
-    { axes, risen }: LandSeen,
+    { axes, risen, rim }: LandSeen,
     { tile, heights, radius, near }: LandTile,
     { slot, ball, flat }: { readonly slot: number; readonly ball: number; readonly flat: number },
   ): void {
@@ -84,9 +144,11 @@ export class LandNumbers {
     };
     rows.axes(at, [seenBy(axes, right), seenBy(axes, up), seenBy(axes, middle)]);
     rows.broken(at + 3, risen);
+    rows.broken(at + 7, rim.ends);
     rows.broken(at + 12, ...near.at, radius);
     rows.broken(at + 16, near.across, near.up, tangent(tile.x, near.across), tangent(tile.y, near.up));
     rows.broken(at + 20, Math.PI / 2 / across / SQUARES, heights?.step ?? 0, flat, share, ...first);
     rows.whole(at + 26, slot, ball);
+    rows.broken(at + 28, ...rim.middle, rim.begins);
   }
 }

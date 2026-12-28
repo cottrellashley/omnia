@@ -181,8 +181,9 @@ function lampsOf({ parts }: World): number {
 function mapped({ things, parts }: World) {
   const of = parts.find(({ kind }) => kind === 'map on a globe')?.of;
   const [body] = parts.flatMap((part) => (part.kind === 'body' && part.of === of ? part : []));
+  const { turn } = things.find(({ id }) => id === of)?.frame ?? {};
   return {
     radius: body?.phases.at(-1)?.radius,
-    day: things.find(({ id }) => id === of)?.frame.turn?.period,
+    day: turn && 'period' in turn ? turn.period : undefined,
   };
 }

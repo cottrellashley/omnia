@@ -17,15 +17,17 @@ import {
 import type { Release } from '../../contract/release.ts';
 import type { Thing } from '../../contract/things.ts';
 import { TILE_PIXELS, type Tile } from '../../contract/tiles.ts';
+import type { Stretch } from '../../contract/time/dates.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import { CannotCook } from '../cannot.ts';
 import { contentPage, type PageFile } from '../page.ts';
 import { calledPart, calledRelease, calledThing, fieldsIn } from '../pieces.ts';
 import type { Memory } from '../work/record.ts';
 import type { DrawnKey, DrawnTile } from './drawing.ts';
-import type { DrawnLayer } from './entries.ts';
+import { type DrawnLayer, wordOf } from './entries.ts';
 import { foldedFile, tilesInFolded } from './folded.ts';
 import { endOf, type Key } from './keys.ts';
+import { type Lot, lotsOf } from './lots.ts';
 import { type Raster, rasterIn } from './png.ts';
 import type { MapToCut } from './sheets.ts';
 
@@ -41,16 +43,55 @@ export function finestOfPicture(sheets: readonly PictureSheet[]): number {
   return sheets.reduce((finest, { level }) => Math.max(finest, level), 0);
 }
 
-/** Cuts the picture of a map, and gives its tiles at every level from that of a whole face on. */
-export async function drawnPicture({ map, lasts }: MapToCut, memory: Memory): Promise<DrawnLayer[]> {
+/**
+ * Cuts the picture of a map, and gives its tiles at every level from that of a whole face on. The tiles of a level that
+ * change on the same dates are told together.
+ */
+export async function drawnPicture({ map, lasts }: MapToCut, memory: Memory): Promise<DrawnLayer[][]> {
   const { of, name: part, picture: { sheets } = { sheets: [] } } = map;
   if (sheets.length === 0) return [];
-  const keys: Key[] = [{ from: lasts.from, given: 0, shows: { from: [], gone: 0 }, blends: false }];
-  const cut = await Promise.all(sheets.map((sheet) => memory.work('cut a picture', { of, part, sheet })));
-  return Array.from({ length: finestOfPicture(sheets) + 1 }, (_, level): DrawnLayer => {
-    const tiles = cut.flatMap(({ tiles }, at) => (sheets[at]?.level === level ? tiles : []));
-    return { layer: PICTURE, keys, end: endOf(keys, lasts), drawn: [{ tiles, whole: [] }] };
+  // The pages of a sheet are the same, whenever it shows.
+  const cut = await Promise.all(
+    sheets.map(({ life: _, takes: __, ...sheet }) => memory.work('cut a picture', { of, part, sheet })),
+  );
+  return Array.from({ length: finestOfPicture(sheets) + 1 }, (_, level): DrawnLayer[] => {
+    const holders = new Map<string, number[]>();
+    for (const [at, sheet] of sheets.entries()) {
+      if (sheet.level !== level) continue;
+      for (const word of tilesOf(sheet).map(wordOf)) holders.set(word, [...(holders.get(word) ?? []), at]);
+    }
+    const lots = lotsOf(holders, sheets, lasts);
+    const changing = lots.filter(({ keys }) => keys.length > 1);
+    const changes = new Set(changing.flatMap(({ tiles }) => tiles));
+    /** What some tiles show at one of their keys. */
+    const shownBy = ({ tiles, shows }: Lot, at: number): readonly DrawnTile[] => {
+      const own = new Set(tiles);
+      return (cut[shows[at] as number]?.tiles ?? []).filter(({ tile }) => own.has(wordOf(tile)));
+    };
+    const still = lots.filter(({ keys }) => keys.length === 1).flatMap((lot) => shownBy(lot, 0));
+    const always = [{ from: lasts.from, blends: false }];
+    return [
+      {
+        ...toldAt(always, lasts),
+        drawn: [{ tiles: still, whole: [] }],
+        ...(changes.size > 0 && { tells: (tile: string) => !changes.has(tile) }),
+      },
+      ...changing.map((lot): DrawnLayer => {
+        const own = new Set(lot.tiles);
+        return {
+          ...toldAt(lot.keys, lasts),
+          drawn: lot.keys.map((_, at) => ({ tiles: shownBy(lot, at), whole: [] })),
+          tells: (tile) => own.has(tile),
+        };
+      }),
+    ];
   });
+}
+
+/** The picture as a layer with some keys. It has no outlines, so a key only says when something changes. */
+function toldAt(dates: Lot['keys'], lasts: Stretch): Pick<DrawnLayer, 'layer' | 'keys' | 'end'> {
+  const keys = dates.map((key): Key => ({ ...key, given: 0, shows: { from: [], gone: 0 } }));
+  return { layer: PICTURE, keys, end: endOf(keys, lasts) };
 }
 
 /** The pieces of recipes that settle the picture of a map on its tiles. A sheet names its files by their hashes. */

@@ -4,9 +4,10 @@ import { FACES } from '../../../contract/tiles.ts';
 import { airRound, hillsOf, isLiving, numberOfLook } from '../../../kit/looks/looks.ts';
 import { steeperAt } from '../../../kit/looks/relief.ts';
 import { skyAt } from '../../../kit/looks/sky.ts';
+import { LAID } from '../../../kit/shaders/pieces.ts';
 import { type Box, boxRound, type Sight } from '../../plan/eye.ts';
-import { risenIn } from '../../plan/land.ts';
-import { isNear, type MiddleOn, middleOn, onTiles } from '../../plan/near.ts';
+import { showsThrough } from '../../plan/land.ts';
+import { fillsPicture, isNear, type MiddleOn, middleOn, onTiles } from '../../plan/near.ts';
 import type {
   AxesSeen,
   Ball,
@@ -22,6 +23,7 @@ import type {
   TiledLayer,
   TileSeen,
 } from '../../plan/plan.ts';
+import { pressedOf } from '../../plan/pressed.ts';
 import { Rows } from '../../plan/rows.ts';
 import { type Told, toldOf } from '../../plan/waiting.ts';
 import type { GridsHeld } from './grids.ts';
@@ -32,7 +34,10 @@ import type { GridsHeld } from './grids.ts';
  */
 
 /** What stands in the place of a grid where there is none, as in the shader. */
-const [NOTHING, WHOLE, NOT_HELD, FIRST_SLOT] = [0, 1, 2, 3] as const;
+const [NOTHING, WHOLE, FIRST_SLOT] = [0, 1, 2] as const;
+
+/** The words of 4 bytes that say of a tile how much of it may be drawn, and of how many parts there is room for each. */
+const [PART, PARTS] = [4, 4] as const;
 
 /** How much of the ground of a ball may be drawn, as the shader has it. */
 const TOLD: Readonly<Record<Told, number>> = { all: 0, 'what its tiles tell': 1, nothing: 2 };
@@ -46,6 +51,13 @@ const EVERYWHERE = -2;
 
 /** Where the grid of a tile stands in the pool of its sort, by its page. */
 type SlotOf = (page: PageName) => number | undefined;
+
+/** What the tiles of a sheet are read from. */
+interface Grids {
+  readonly slotOf: SlotOf;
+  /** Whether the ball has coarse looks, so that they can count for what no tile tells. */
+  readonly hasLooks: boolean;
+}
 
 /** So many balls are drawn at once. */
 const BALLS = 256;
@@ -71,6 +83,7 @@ interface Ground {
   readonly isNear: boolean;
   /** How far the crossing has gone from its coarse looks to its tiles. */
   readonly tiled: number;
+  readonly hasLooks: boolean;
   /** What carries something on it, by the name of the plate. */
   readonly carriers: Map<string, Carrier>;
 }
@@ -82,20 +95,22 @@ interface Sheet {
   readonly coarse?: LookSeen;
 }
 
-/** The numbers of the balls of one picture. Those that the eye is near to come last. */
+/** The numbers of the balls of one picture. Those that the eye is near to come last, and at the very end the covered ones. */
 export class BallNumbers {
-  readonly balls = new Rows(BALLS, 56);
+  readonly balls = new Rows(BALLS, 60);
   readonly layers = new Rows(4096, 2);
   readonly sheets = new Rows(2048, 80);
   readonly carriers = new Rows(1024, 20);
-  readonly tiles = new Rows(4096, 7);
+  readonly tiles = new Rows(4096, 1 + PARTS * PART);
   readonly table = new Rows(32_768, 1);
   /** How many of the balls the eye is near to, so that their places are counted from the middle of the picture. */
   near = 0;
+  /** How many of those fill the whole picture and have ground close by on them, which hides them where it lies. */
+  covered = 0;
   /** Whether one of them has a picture of its ground. */
   isPictured = false;
-  /** The rows of the balls whose ground is rising out of the picture from above, and shows through its cover till then. */
-  readonly rising: number[] = [];
+  /** The rows of the balls that show through what covers their ground: while that rises, and along its rim. */
+  readonly through: number[] = [];
   /** Whether something was left out, because there was no room for it. */
   isCut = false;
   /** Whether there are clouds in the picture. */
@@ -108,15 +123,23 @@ export class BallNumbers {
     this.isCloudy = false;
     for (const rows of [this.balls, this.layers, this.sheets, this.carriers, this.tiles, this.table])
       rows.count = 0;
-    this.rising.length = 0;
+    this.through.length = 0;
     const inPicture = ballsIn(plan, sight);
     const drawn = inPicture.length > BALLS ? mostOf(inPicture, plan) : inPicture;
     this.isCut = drawn !== inPicture;
     const sky = skyAt(plan.date, plan.pace);
     const near = drawn.filter(({ seen }) => isNear(seen, sight));
+    const covered = near.filter(({ seen }) => {
+      return plan.lands.some((land) => land.on === seen.thing) && fillsPicture(seen, sight);
+    });
     this.near = near.length;
+    this.covered = covered.length;
     this.isPictured = false;
-    for (const { at, seen, ball, box } of [...drawn.filter((one) => !near.includes(one)), ...near]) {
+    // As far as the pictures reach that hold what covers the ground.
+    const around = [sight.reach[0] * LAID.reaches, sight.reach[1] * LAID.reaches] as const;
+    const others = drawn.filter((one) => !near.includes(one));
+    const inOrder = [...others, ...near.filter((one) => !covered.includes(one)), ...covered];
+    for (const { at, seen, ball, box } of inOrder) {
       const { thing, at: middle, radius, strength } = seen;
       const globe = seen.drawn === 'globe' ? plan.globes.find(({ of }) => of === thing) : undefined;
       const count = this.balls.count;
@@ -124,9 +147,21 @@ export class BallNumbers {
       const { look, from, axes } = ball;
       const first = this.layers.count;
       const tiled = globe?.gone ?? 0;
-      const ground = { at: middle, radius, isNear: isNear(seen, sight), tiled, carriers: new Map() };
-      if (ground.isNear && risenIn(plan, thing) < 1) this.rising.push(count);
-      for (const sheets of layersOn(ball, globe)) this.#layer(sheets, ground);
+      const told = toldOf(plan, seen);
+      const ground = {
+        at: middle,
+        radius,
+        isNear: isNear(seen, sight),
+        tiled,
+        hasLooks: told === 'all',
+        carriers: new Map(),
+      };
+      if (ground.isNear && showsThrough(plan, around, thing)) this.through.push(count);
+      let beneath = 0;
+      for (const sheets of layersOn(ball, globe)) {
+        this.#layer(sheets, ground);
+        if (sheets[0]?.seen.isBeneath) beneath = this.layers.count - first;
+      }
       const [right, up, nearer] = middle;
       this.balls.axes(row, axes);
       this.balls.broken(row + 12, right, up, nearer, radius);
@@ -144,11 +179,15 @@ export class BallNumbers {
       const picture = this.#picture(globe?.picture, ground);
       this.isPictured ||= picture > 0;
       this.balls.broken(row + 28, strength);
-      this.balls.whole(row + 29, TOLD[toldOf(plan, seen)], picture);
+      this.balls.whole(row + 29, TOLD[told], picture);
+      const steeper = steeperAt(plan.width, sight.drawn, hillsOf(look));
       const living = isLiving(look) ? 1 : 0;
-      this.balls.broken(row + 31, steeperAt(plan.width, sight.drawn, hillsOf(look)), under, living);
+      this.balls.broken(row + 31, steeper, under, living);
+      this.balls.whole(row + 34, beneath);
+      this.balls.broken(row + 35, (globe?.pictured ?? 1) * (globe?.picture?.come ?? 1));
       this.balls.broken(row + 36, ...sky.turned, ...sky.days, ...sky.strength, sky.mean, clouds * cloudy);
-      this.balls.broken(row + 44, ...numbersOfDate(globe?.dated));
+      this.balls.broken(row + 44, ...pressedOf(ball));
+      this.balls.broken(row + 48, ...numbersOfDate(globe?.dated));
     }
   }
 
@@ -172,9 +211,8 @@ export class BallNumbers {
       return 0;
     }
     this.sheets.whole(row + 4, carrier.at, 0, tiled.level);
-    this.sheets.broken(row + 7, tiled.counts);
     const slotOf = (page: PageName) => this.#held.picture(page);
-    for (const face of FACES.keys()) this.#window(row, tiled, face, carrier, slotOf);
+    for (const face of FACES.keys()) this.#window(row, tiled, face, carrier, { slotOf, ...ground });
     return at + 1;
   }
 
@@ -186,13 +224,12 @@ export class BallNumbers {
       return;
     }
     this.sheets.whole(row + 4, carrier.at, numberOfLook(seen.look), tiled?.level ?? 0);
-    this.sheets.broken(row + 7, tiled?.counts ?? 1);
     const corners: Spot[] = [];
     // Without any tile in the picture, a coarse look may still be on its way out.
     const isCoarse = ground.tiled < 1 && !tiled?.tiles.length;
     const slotOf = (page: PageName) => this.#held.tile(page);
     for (const face of FACES.keys()) {
-      if (tiled) corners.push(...this.#window(row, tiled, face, carrier, slotOf));
+      if (tiled) corners.push(...this.#window(row, tiled, face, carrier, { slotOf, ...ground }));
       const shown = coarse?.faces[face];
       if (!shown || (shown.now === 'nothing' && !shown.next)) continue;
       if (isCoarse) corners.push(...cornersOf(face, 0, 0, 1, 1, 1));
@@ -231,10 +268,10 @@ export class BallNumbers {
    */
   #window(
     sheet: number,
-    { level, tiles }: TiledLayer,
+    { level, counts, tiles }: TiledLayer,
     face: number,
     { middle }: Carrier,
-    slotOf: SlotOf,
+    grids: Grids,
   ): readonly Spot[] {
     let [left, bottom, right, top] = [Infinity, Infinity, -1, -1];
     for (const { tile } of tiles) {
@@ -258,35 +295,38 @@ export class BallNumbers {
     for (const seen of tiles) {
       const { x, y } = seen.tile;
       if (seen.tile.face !== face) continue;
-      const at = this.#tile(seen, slotOf);
+      const at = this.#tile(partsOf(seen, counts), grids);
       if (at !== undefined) this.table.whole(first + (y - bottom) * across + x - left, at + 1);
     }
     return cornersOf(face, left, bottom, right + 1, top + 1, 2 ** level);
   }
 
-  /** What one tile shows. Gives its place in the list. */
-  #tile({ tile, shown, over, behind }: TileSeen, slotOf: SlotOf): number | undefined {
+  /**
+   * What one tile is drawn from. Gives its place in the list. A part whose grid does not stand on the chip leaves its share
+   * to the others. What no part counts for is left to the coarse look, and without one it is not here yet.
+   */
+  #tile(parts: readonly Part[], { slotOf, hasLooks }: Grids): number | undefined {
     const at = this.tiles.count;
     const row = this.tiles.add();
     if (row === undefined) {
       this.isCut = true;
       return undefined;
     }
-    this.#shown(row, shown, slotOf);
-    this.tiles.whole(row + 3, over ? tile.level - over.level : 0);
-    this.#shown(row + 4, behind, slotOf);
+    const held = parts.flatMap(({ shown, coarser, counts }) => {
+      const now = numberOfGrid(shown.now, slotOf);
+      const next = shown.next ? numberOfGrid(shown.next.grid, slotOf) : NOTHING;
+      // Half of a blend would show the ground of another date.
+      if (now === undefined || next === undefined) return [];
+      return [{ grids: now + next * 2 ** 16, gone: shown.next?.gone ?? 0, coarser, counts }];
+    });
+    const [all, here] = [sumOf(parts), sumOf(held)];
+    this.tiles.broken(row, hasLooks ? 1 : here > 0 ? all : 0);
+    for (const [part, { grids, gone, coarser, counts }] of held.slice(0, PARTS).entries()) {
+      const first = row + 1 + part * PART;
+      this.tiles.whole(first, grids, coarser);
+      this.tiles.broken(first + 2, gone, (counts / here) * (hasLooks ? all : 1));
+    }
     return at;
-  }
-
-  #shown(row: number, shown: Shown | undefined, slotOf: SlotOf): void {
-    const [now, next] = [
-      shown ? numberOfGrid(shown.now, slotOf) : NOT_HELD,
-      shown?.next ? numberOfGrid(shown.next.grid, slotOf) : NOTHING,
-    ];
-    // Half of a blend would show the ground of another date.
-    const isHeld = now !== NOT_HELD && next !== NOT_HELD;
-    this.tiles.whole(row, isHeld ? now : NOT_HELD, isHeld ? next : NOTHING);
-    this.tiles.broken(row + 2, isHeld ? (shown?.next?.gone ?? 0) : 0);
   }
 
   #look(grid: Grid): number {
@@ -296,10 +336,33 @@ export class BallNumbers {
   }
 }
 
-function numberOfGrid(grid: Grid, slotOf: SlotOf): number {
+function numberOfGrid(grid: Grid, slotOf: SlotOf): number | undefined {
   if (typeof grid === 'string') return grid === 'whole' ? WHOLE : NOTHING;
   const slot = slotOf(grid.page);
-  return slot === undefined ? NOT_HELD : FIRST_SLOT + slot;
+  return slot === undefined ? undefined : FIRST_SLOT + slot;
+}
+
+/** One of the things that a tile is drawn from. Its grids are so many levels coarser than the tile. */
+interface Part {
+  readonly shown: Shown;
+  readonly coarser: number;
+  readonly counts: number;
+}
+
+/** What a tile is drawn from, side by side: for now, or for good. Each part counts for something. */
+function partsOf({ tile, shown, over, behind, meanwhile }: TileSeen, counts: number): readonly Part[] {
+  if (meanwhile) return meanwhile.map(({ of, ...part }) => ({ ...part, coarser: tile.level - of.level }));
+  if (!shown) return [];
+  const own = { shown, coarser: over ? tile.level - over.level : 0, counts: behind ? counts : 1 };
+  return behind ? [own, { shown: behind, coarser: 1, counts: 1 - counts }].filter(countsAtAll) : [own];
+}
+
+function countsAtAll({ counts }: Part): boolean {
+  return counts > 0;
+}
+
+function sumOf(parts: readonly { readonly counts: number }[]): number {
+  return parts.reduce((sum, { counts }) => sum + counts, 0);
 }
 
 /** Clouds clear away while the view goes nearer, because the ground is what it goes to: between these widths, in radii. */

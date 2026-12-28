@@ -8,7 +8,7 @@ import { paceOf } from './flow.ts';
 import type { BallSeen } from './globe.ts';
 import type { GroundOnBall } from './land.ts';
 import { STEP } from './order.ts';
-import { type Asked, pagesOn, standingOn, staysAsked } from './standing.ts';
+import { type Asked, pagesOn, standingOn, staysAsked, sunkFrom } from './standing.ts';
 
 /*
  * What to ask for next of all that stands on the ground, first things first.
@@ -87,7 +87,10 @@ function needOf({ page, bytes }: StaysPage): Need {
 function besideInTime(known: Known, window: Window, view: View, standing: Asked): readonly Need[] {
   const { date } = view;
   const { ball, lives, piece } = standing;
-  const isNear = (page: StaysPage) => !isDuring(date, page.dates) && gapTo(page, date) <= lengthOf(page);
+  const isNear = (page: StaysPage) => {
+    if (isDuring(date, page.dates) || sunkFrom(page, standing.seenFrom) === 1) return false;
+    return gapTo(page, date) <= lengthOf(page);
+  };
   const pages = pagesOn(standing, isNear).toSorted((a, b) => gapTo(a, date) - gapTo(b, date));
   const [here, next] = [lives.pieces[piece], lives.pieces[piece + 1]];
   const dates = [...(here && piece > 0 ? [addSpan(here, ONE_BACK)] : []), ...(next ? [next] : [])];

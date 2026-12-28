@@ -102,22 +102,29 @@ function groundOutside(block: Block, ground: Ground): GroundOutside {
 }
 
 function madeOutside(block: Block, ground: Ground): GroundOutside {
-  const { name, across, heading, styles, buildings } = ground;
+  const { name, across, heading } = ground;
   const [levels, relief] = [levelsOfHeights(block, ground), reliefOf(block, ground)];
   const range = relief ? rangeOf(relief) : { lowest: 0, highest: 0 };
-  const roofs = new Map(styles.map(({ name, roof }) => [name, roof]));
-  const highestTop = buildings.reduce((most, building) => {
-    const roof = roofs.get(building.style) as RoofStyle;
-    return Math.max(most, building.height + lineOfRoof(building, roof).height + mostStandingOn(roof));
-  }, 0);
   return {
     name,
     across,
     heading,
     ...lifeAndLook(ground),
-    highest: range.highest + highestTop,
+    highest: range.highest + highestOn(ground).top,
     ...(levels && { heights: { ...levels, ...range } }),
   };
+}
+
+/** How high the highest building on a ground reaches over its foot, in metres, and which of them it is. */
+export function highestOn({ styles, buildings }: Ground): { readonly top: number; readonly at?: number } {
+  const roofs = new Map(styles.map(({ name, roof }) => [name, roof]));
+  let highest: { top: number; at?: number } = { top: 0 };
+  for (const [at, building] of buildings.entries()) {
+    const roof = roofs.get(building.style) as RoofStyle;
+    const top = building.height + lineOfRoof(building, roof).height + mostStandingOn(roof);
+    if (top > highest.top) highest = { top, at };
+  }
+  return highest;
 }
 
 /** What an outside says of the pages of a thing. They are made before it. */
@@ -139,10 +146,6 @@ export function naming(outside: Outside, { inside, outlines, pieces, lives }: Pa
     return { ...map, ...(cut && { pieces: cut }), ...(pages !== undefined && { outlines: pages }) };
   });
   return { ...outside, maps, ...(lives && { lives }), ...(inside !== undefined && { inside }) };
-}
-
-function pictureOutside({ sheets, ...byDate }: MapPicture): PictureOutside {
-  return { finest: finestOfPicture(sheets), ...byDate };
 }
 
 function mapOutside(block: Block, map: MapInBlock): MapOutside {
@@ -169,6 +172,15 @@ function mapOutside(block: Block, map: MapInBlock): MapOutside {
         carriers: carriers.map((plate) => carrierOutside(layer, plate)),
       };
     }),
+  };
+}
+
+function pictureOutside({ sheets, takes, ...byDate }: MapPicture): PictureOutside {
+  return {
+    finest: finestOfPicture(sheets),
+    ...(sheets.some((sheet) => sheet.takes) && { goesOver: true }),
+    ...(takes && { takes }),
+    ...byDate,
   };
 }
 

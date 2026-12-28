@@ -28,7 +28,7 @@
 
 **Rings go as the view flattens over a ground.** There the eye looks straight down, and a ring would stand in its way. Their shadow stays.
 
-**There is room for the rings of 8 balls in one picture,** with 24 rings and 4 lamps for each. The numbers are proposals, and no laptop has measured what they cost.
+**There is room for the rings of 8 balls in one picture,** with 24 rings and 4 lamps for each. Rings that would be narrower than a 720th of the short side of the picture are left out. The numbers are proposals, and no laptop has measured what they cost.
 
 ## Why
 
@@ -50,7 +50,7 @@
 
 - `engine/plan/rings.ts` and `engine/brain/rings.ts` say which rings a picture needs. `engine/shared/rings.ts` draws them, with `sheets.wgsl`, `rings.wgsl` and `ringed.wgsl`.
 - `content/cosmos/saturn-rings.yaml` holds the rings of Saturn.
-- [design.md](../design.md), "The look", [limits.md](../limits.md), "Pictures", [glossary.md](../glossary.md) and [sources.md](../sources.md).
+- [design.md](../design.md), "The look", [glossary.md](../glossary.md) and [sources.md](../sources.md).
 
 ## How it is tested
 

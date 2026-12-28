@@ -49,7 +49,7 @@ export function randomViews(seed: bigint, count: number): View[] {
       },
       angles: {
         stars: pair(),
-        ...((isPlace || isSo()) && { ground: pair() }),
+        ...((isPlace || isSo()) && { ground: pair(), ...(isSo() && { height: widths() }) }),
         ...(isSo() && { sample: pair() }),
       },
       ...(isSo() && {

@@ -10,9 +10,10 @@ import { fromMiddle, widthAt } from './perspective.ts';
 import { middleOfSubject } from './round.ts';
 import { HAIR, isLeft, isSameEye, released, sidesFor, withLeft, withSides } from './showing.ts';
 import { joinOf, type Stand, seenIn, standOf } from './stand.ts';
-import { ballUnder, isOnGround, type Subject, subjectAt, type Way } from './tree.ts';
+import { ballUnder, isOnGround, lastOf, type Subject, subjectAt, type Way } from './tree.ts';
 import { NO_WAY } from './vectors.ts';
 import { inCommon, standAlong, waysThrough } from './ways.ts';
+import { wideOn, widestOn } from './whole.ts';
 import { GROUND_JOIN, leftSince, sizeOf } from './widths.ts';
 import { withOwnSample } from './within.ts';
 
@@ -175,8 +176,9 @@ function isInMiddle({ place }: Outside): boolean {
  * How wide a view is once it is about something else: as wide as the picture is at that. The ruler goes no further in at
  * once than what a click leaves over counts, and it stops at its ends.
  */
-function widthOfClick({ release }: Known, { width, date }: View, picture: Stand, subject: Subject): number {
-  const { smallest, largest } = release.ruler;
+function widthOfClick(known: Known, { width, date }: View, picture: Stand, subject: Subject): number {
+  const { smallest } = known.release.ruler;
+  const largest = widestOn(known, lastOf(subject.way).id, date);
   const least = Math.max(picture.width / limits.pictures.leftOver.partOf, smallest);
   const anew = Math.min(Math.max(widthAtSubject(picture, subject, date), least), largest);
   return Math.abs(anew / width - 1) < HAIR ? width : anew;
@@ -240,12 +242,12 @@ function leadsThrough(way: Way, other: Way): boolean {
 }
 
 /**
- * A zoom to another width, as far as the ruler of the release goes. It gives nothing while it is not known what the view
- * is about, because nobody can say then whether it goes over the join. It is made once the page that says so is here.
+ * A zoom to another width, as far as the ruler goes on the date. It gives nothing while it is not known what the view is
+ * about, because nobody can say then whether it goes over the join. It is made once the page that says so is here.
  */
 export function zoomTo(known: Known, view: View, width: number): View | undefined {
-  const { smallest, largest } = known.release.ruler;
-  const wide = Math.min(largest, Math.max(smallest, width));
+  const { smallest } = known.release.ruler;
+  const wide = Math.min(widestOn(known, view.chosen, view.date), Math.max(smallest, width));
   const join = joinOf(known, view);
   if (join === undefined) return undefined;
   const isGround = wide < join;
@@ -255,6 +257,35 @@ export function zoomTo(known: Known, view: View, width: number): View | undefine
   const [last, first] = isGround ? [join, inside] : [inside, join];
   const across = overWidth(known, { ...view, width: last }, { ...released(view), width: first });
   return letGo(withOwnSample(view, { ...across, width: wide }), isGround);
+}
+
+/** A view, and how wide it is on a date on which the whole is at its largest, where that is not the same. */
+export interface Widened {
+  readonly view: View;
+  readonly inFull?: number;
+}
+
+/**
+ * A view whose date has moved, as wide as it is by then. Only a whole of another size makes it wider or narrower. That is no
+ * zoom of a hand, so what a click left over, and what it kept, counts as much as before. It gives nothing where a zoom
+ * would not.
+ */
+export function widened(known: Known, view: View, from: ExactDate, before?: number): Widened | undefined {
+  const { width, inFull } = wideOn(known, { ...view, date: from }, view.date, before);
+  const next = width === view.width ? view : zoomTo(known, leftAsMuch(view, width / view.width), width);
+  return next && { view: next, ...(inFull !== undefined && { inFull }) };
+}
+
+/** A view of which as much is left over once it is so many times as wide as it is now of this one. */
+function leftAsMuch({ away, kept, ...view }: View, times: number): View {
+  const { since, before } = away ?? { since: 0 };
+  return {
+    ...view,
+    ...(away && {
+      away: { ...away, since: since * times, ...(before !== undefined && { before: before * times }) },
+    }),
+    ...(kept && { kept: { ...kept, since: kept.since * times } }),
+  };
 }
 
 /**

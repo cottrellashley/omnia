@@ -60,5 +60,5 @@
 ## How it is tested
 
 - `tests/contract/pictures.test.ts` and `tests/cook`: the third part comes back as it was written, beside a drawn sheet and beside a folded one. A page without it stays as it was.
-- `tests/brain/dated.test.ts`: the season against a sine that anybody can work out, for a planet and for its moon, at rest and at speed, and the lists by date.
+- `tests/brain/ground-by-date.test.ts`: the season against a sine that anybody can work out, for a planet and for its moon, at rest and at speed, and the lists by date.
 - `tests/kit/by-date.chip.test.ts`: what the shader makes of the numbers. `tests/draw/by-date.chip.test.ts`: a globe is white in the winter of its own half, lamps shine by night alone, and in an ice age old ice hides the land and a shallow sea is dry.

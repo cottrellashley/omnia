@@ -1,0 +1,540 @@
+# The galaxies next to ours that an eye can see from the Earth: Andromeda, the Triangulum galaxy and the two Clouds of
+# Magellan. Their places, their tilts and the ways that they turn are measured. Nobody tells where any of their stars lies.
+#
+# Places are given along the axes of the Milky Way, which lies in the middle of the universe that we see. Each of them is
+# drawn where it is today, at every date. Truly they have come from further off: Andromeda comes 110 km nearer in a second.
+# Up is the pole about which each of them turns eastward.
+
+source: block:cosmos/li-2021
+title: A sub-2% distance to M31 from photometrically homogeneous near-infrared Cepheid period-luminosity relations
+by: S. Li and others, in The Astrophysical Journal 920, 84
+link: https://arxiv.org/abs/2107.08029
+licence: Facts. Only the numbers are used.
+credit: Li and others, 2021
+
+---
+source: block:cosmos/chemin-2009
+title: HI kinematics and dynamics of Messier 31
+by: L. Chemin, C. Carignan and T. Foster, in The Astrophysical Journal 705, 1395
+link: https://arxiv.org/abs/0909.3846
+licence: Facts. Only the numbers are used.
+credit: Chemin, Carignan and Foster, 2009
+
+---
+source: block:cosmos/courteau-2011
+title: The luminosity profile and structural parameters of the Andromeda galaxy
+by: S. Courteau and others, in The Astrophysical Journal 739, 20
+link: https://arxiv.org/abs/1106.3564
+licence: Facts. Only the numbers are used.
+credit: Courteau and others, 2011
+
+---
+source: block:cosmos/tamm-2012
+title: Stellar mass map and dark matter distribution in M 31
+by: A. Tamm and others, in Astronomy and Astrophysics 546, A4
+link: https://arxiv.org/abs/1208.5712
+licence: Facts. Only the numbers are used.
+credit: Tamm and others, 2012
+
+---
+source: block:cosmos/breuval-2023
+title: A 1.3% distance to M33 from HST Cepheid photometry
+by: L. Breuval and others, in The Astrophysical Journal 951, 118
+link: https://arxiv.org/abs/2304.00037
+licence: Facts. Only the numbers are used.
+credit: Breuval and others, 2023
+
+---
+source: block:cosmos/kam-2017
+title: HI kinematics and mass distribution of Messier 33
+by: S. Z. Kam and others, in The Astronomical Journal 154, 41
+link: https://arxiv.org/abs/1706.04248
+licence: Facts. Only the numbers are used.
+credit: Kam and others, 2017
+
+---
+source: block:cosmos/van-der-marel-2019
+title: "First Gaia dynamics of the Andromeda system: DR2 proper motions, orbits, and rotation of M31 and M33"
+by: R. P. van der Marel and others, in The Astrophysical Journal 872, 24
+link: https://arxiv.org/abs/1805.04079
+licence: Facts. Only the numbers are used.
+credit: van der Marel and others, 2019
+
+---
+source: block:cosmos/pietrzynski-2019
+title: A distance to the Large Magellanic Cloud that is precise to one per cent
+by: G. Pietrzyński and others, in Nature 567, 200
+link: https://arxiv.org/abs/1903.08096
+licence: Facts. Only the numbers are used.
+credit: Pietrzyński and others, 2019
+
+---
+source: block:cosmos/van-der-marel-2001
+title: "Magellanic Cloud structure from near-IR surveys I: the viewing angles of the LMC"
+by: R. P. van der Marel and M.-R. L. Cioni, in The Astronomical Journal 122, 1807
+link: https://arxiv.org/abs/astro-ph/0105339
+licence: Facts. Only the numbers are used.
+credit: van der Marel and Cioni, 2001
+
+---
+source: block:cosmos/van-der-marel-2002
+title: New understanding of Large Magellanic Cloud structure, dynamics and orbit from carbon star kinematics
+by: R. P. van der Marel and others, in The Astronomical Journal 124, 2639
+link: https://arxiv.org/abs/astro-ph/0205161
+licence: Facts. Only the numbers are used.
+credit: van der Marel and others, 2002
+
+---
+source: block:cosmos/graczyk-2020
+title: A distance determination to the Small Magellanic Cloud with an accuracy of better than 2 percent
+by: D. Graczyk and others, in The Astrophysical Journal 904, 13
+link: https://arxiv.org/abs/2010.08754
+licence: Facts. Only the numbers are used.
+credit: Graczyk and others, 2020
+
+---
+source: block:cosmos/skibba-2012
+title: The spatial distribution of dust and stellar emission of the Magellanic Clouds
+by: R. A. Skibba and others, in The Astrophysical Journal 761, 42
+link: https://arxiv.org/abs/1210.7812
+licence: Facts. Only the numbers are used.
+credit: Skibba and others, 2012
+
+---
+thing: block:cosmos/andromeda
+names:
+  - { name: The Andromeda galaxy, language: en }
+life: { start: { from: -13600000000, to: -12600000000 } }
+parent: block:cosmos/universe
+place: { point: [1.156e22, 1.868e22, 8.634e21] }
+frame: { lean: { by: 60, toward: -61.7 } }
+rank: 88
+# Four times the distance within which half of its stars lie, today. Before, it is drawn as large against that as our own
+# galaxy was.
+reach:
+  grows: evenly
+  sizes:
+    - { date: -13400000000, metres: 6.8e19 }
+    - { date: -12450000000, metres: 2.25e20 }
+    - { date: -10070000000, metres: 4.1e20 }
+    - { date: -7000000000, metres: 6.8e20 }
+    - { date: -4400000000, metres: 9.3e20 }
+    - { date: 2000, metres: 9.6e20 }
+flow: [{ pace: 60000000 years }]
+evidence:
+  - { source: block:cosmos/li-2021, sure: measured }
+  - { source: block:cosmos/chemin-2009, sure: measured, facts: [frame] }
+  - { source: block:cosmos/courteau-2011, sure: worked out, facts: [reach] }
+  - { source: block:cosmos/van-dokkum-2013, sure: example, facts: [life] }
+
+---
+part: swarm
+name: old giants
+of: block:cosmos/andromeda
+look: stars
+material: plasma
+seed: 31
+count: 1100000000
+greatest: 1000
+each: { light: { watts: { least: 4e27, most: 4e30 }, kelvin: { least: 3800, most: 6200 } } }
+spread: { disc: { radius: 8.4e20, half: 2.6e20, thick: 1.1e19 } }
+rounds: { way: at one speed, period: 250000000 years, radius: 3.4e20 }
+there:
+  - { date: -13400000000, share: 0 }
+  - { date: -11000000000, share: 0.25 }
+  - { date: -8000000000, share: 0.75 }
+  - { date: 2000, share: 1 }
+evidence:
+  - { source: block:cosmos/courteau-2011, sure: worked out }
+  - { source: block:cosmos/tamm-2012, sure: worked out, facts: [count] }
+  - { source: block:cosmos/chemin-2009, sure: measured, facts: [rounds] }
+
+---
+part: swarm
+name: stars of the middle
+of: block:cosmos/andromeda
+look: stars
+material: plasma
+seed: 32
+count: 800000000
+greatest: 1000
+each: { light: { watts: { least: 4e27, most: 2e30 }, kelvin: { least: 3700, most: 5200 } } }
+spread: { ball: { radius: 2.5e20, half: 4.1e19 } }
+there:
+  - { date: -13400000000, share: 0 }
+  - { date: -11000000000, share: 0.5 }
+  - { date: -8000000000, share: 1 }
+evidence:
+  - { source: block:cosmos/courteau-2011, sure: worked out }
+  - { source: block:cosmos/tamm-2012, sure: worked out, facts: [count] }
+
+---
+# Its young stars lie in a great ring, and few of them further in.
+part: swarm
+name: young stars
+of: block:cosmos/andromeda
+look: stars
+material: plasma
+seed: 33
+count: 250000000
+greatest: 50
+each: { light: { watts: { least: 2e27, most: 2e32 }, kelvin: { least: 5800, most: 20000 } } }
+spread:
+  disc:
+    radius: 5.4e20
+    hole: 1.7e20
+    half: 3.1e20
+    thick: 5e18
+    arms: { number: 2, pitch: 8, strength: 0.7, turn: { period: 400000000 years, zero: 2000-01-01 00:00 } }
+rounds: { way: at one speed, period: 250000000 years, radius: 3.4e20 }
+there:
+  - { date: -9000000000, share: 0 }
+  - { date: -7000000000, share: 1 }
+  - { date: 2000, share: 0.4 }
+evidence:
+  - { source: block:cosmos/tamm-2012, sure: worked out }
+  - { source: block:cosmos/chemin-2009, sure: measured, facts: [rounds] }
+
+---
+part: cloud
+name: dust
+of: block:cosmos/andromeda
+look: dust
+material: dust
+seed: 34
+rags: 0.75
+dims: 0.6
+spread:
+  disc:
+    radius: 5.6e20
+    hole: 1e20
+    half: 3e20
+    thick: 3e18
+    arms: { number: 2, pitch: 8, strength: 0.8, turn: { period: 400000000 years, zero: 9000000 } }
+there:
+  - { date: -12600000000, share: 0 }
+  - { date: -9000000000, share: 1 }
+evidence: [{ source: block:cosmos/tamm-2012, sure: example }]
+
+---
+part: cloud
+name: blue light of the ring
+of: block:cosmos/andromeda
+look: gas
+material: gas
+seed: 35
+rags: 0.6
+light: { watts: 4e36, kelvin: 22000 }
+spread:
+  disc:
+    radius: 5.4e20
+    hole: 1.7e20
+    half: 3.1e20
+    thick: 3.4e18
+    arms: { number: 2, pitch: 8, strength: 0.8, turn: { period: 400000000 years, zero: 2000-01-01 00:00 } }
+there:
+  - { date: -9000000000, share: 0 }
+  - { date: -7000000000, share: 1 }
+evidence: [{ source: block:cosmos/tamm-2012, sure: example }]
+
+---
+part: cloud
+name: glowing hydrogen
+of: block:cosmos/andromeda
+look: gas
+material: gas
+seed: 36
+rags: 0.95
+light:
+  watts: 3e35
+  lines:
+    - { wave: 6.563e-7, share: 0.8 }
+    - { wave: 4.861e-7, share: 0.2 }
+spread:
+  disc:
+    radius: 5.4e20
+    hole: 1.7e20
+    half: 3.1e20
+    thick: 2e18
+    arms: { number: 2, pitch: 8, strength: 0.9, turn: { period: 400000000 years, zero: 2000-01-01 00:00 } }
+there:
+  - { date: -9000000000, share: 0 }
+  - { date: -7000000000, share: 1 }
+evidence: [{ source: block:cosmos/tamm-2012, sure: example }]
+
+---
+thing: block:cosmos/triangulum
+names:
+  - { name: The Triangulum galaxy, language: en }
+life: { start: { from: -13500000000, to: -12000000000 } }
+parent: block:cosmos/universe
+place: { point: [1.552e22, 1.603e22, 1.348e22] }
+frame: { lean: { by: 80, toward: 100.2 } }
+rank: 72
+reach:
+  grows: evenly
+  sizes:
+    - { date: -13000000000, metres: 3e19 }
+    - { date: -10000000000, metres: 1.4e20 }
+    - { date: -5000000000, metres: 3e20 }
+    - { date: 2000, metres: 3.3e20 }
+flow: [{ pace: 60000000 years }]
+evidence:
+  - { source: block:cosmos/breuval-2023, sure: measured }
+  - { source: block:cosmos/van-der-marel-2019, sure: measured, facts: [frame] }
+  - { source: block:cosmos/kam-2017, sure: worked out, facts: [reach] }
+  - { source: block:cosmos/van-dokkum-2013, sure: example, facts: [life] }
+
+---
+part: swarm
+name: old giants
+of: block:cosmos/triangulum
+look: stars
+material: plasma
+seed: 41
+count: 80000000
+greatest: 300
+each: { light: { watts: { least: 4e27, most: 4e30 }, kelvin: { least: 3900, most: 7000 } } }
+spread: { disc: { radius: 2.8e20, half: 8.3e19, thick: 6e18 } }
+rounds: { way: at one speed, period: 300000000 years, radius: 1.9e20 }
+there:
+  - { date: -13000000000, share: 0 }
+  - { date: -8000000000, share: 0.5 }
+  - { date: 2000, share: 1 }
+evidence: [{ source: block:cosmos/kam-2017, sure: worked out }]
+
+---
+part: swarm
+name: young stars
+of: block:cosmos/triangulum
+look: stars
+material: plasma
+seed: 42
+count: 80000000
+greatest: 20
+each: { light: { watts: { least: 2e27, most: 2e32 }, kelvin: { least: 6500, most: 24000 } } }
+spread:
+  disc:
+    radius: 2.7e20
+    half: 9.5e19
+    thick: 4e18
+    arms: { number: 2, pitch: 28, strength: 0.75, turn: { period: 400000000 years, zero: 2000-01-01 00:00 } }
+rounds: { way: at one speed, period: 300000000 years, radius: 1.9e20 }
+there:
+  - { date: -12000000000, share: 0 }
+  - { date: -9000000000, share: 1 }
+evidence: [{ source: block:cosmos/kam-2017, sure: example }]
+
+---
+part: cloud
+name: blue light of the arms
+of: block:cosmos/triangulum
+look: gas
+material: gas
+seed: 43
+rags: 0.7
+light: { watts: 8e35, kelvin: 24000 }
+spread:
+  disc:
+    radius: 2.7e20
+    half: 9.5e19
+    thick: 4e18
+    arms: { number: 2, pitch: 28, strength: 0.8, turn: { period: 400000000 years, zero: 2000-01-01 00:00 } }
+there:
+  - { date: -12000000000, share: 0 }
+  - { date: -9000000000, share: 1 }
+evidence: [{ source: block:cosmos/kam-2017, sure: example }]
+
+---
+part: cloud
+name: glowing hydrogen
+of: block:cosmos/triangulum
+look: gas
+material: gas
+seed: 44
+rags: 0.95
+light:
+  watts: 1.2e35
+  lines:
+    - { wave: 6.563e-7, share: 0.75 }
+    - { wave: 4.861e-7, share: 0.25 }
+spread:
+  disc:
+    radius: 2.6e20
+    half: 1e20
+    thick: 3e18
+    arms: { number: 2, pitch: 28, strength: 0.9, turn: { period: 400000000 years, zero: 2000-01-01 00:00 } }
+there:
+  - { date: -12000000000, share: 0 }
+  - { date: -9000000000, share: 1 }
+evidence: [{ source: block:cosmos/kam-2017, sure: example }]
+
+---
+thing: block:cosmos/large-cloud-of-magellan
+names:
+  - { name: The Large Magellanic Cloud, language: en }
+life: { start: { from: -13500000000, to: -12000000000 } }
+parent: block:cosmos/universe
+place: { point: [1.9e19, -1.264e21, 8.31e20] }
+frame: { lean: { by: 74.4, toward: -67.2 } }
+rank: 74
+reach: 3.1e20
+flow: [{ pace: 60000000 years }]
+evidence:
+  - { source: block:cosmos/pietrzynski-2019, sure: measured }
+  - { source: block:cosmos/van-der-marel-2001, sure: measured, facts: [frame] }
+  - { source: block:cosmos/van-der-marel-2002, sure: worked out, facts: [reach] }
+  - { source: block:cosmos/van-dokkum-2013, sure: example, facts: [life] }
+
+---
+part: swarm
+name: old giants
+of: block:cosmos/large-cloud-of-magellan
+look: stars
+material: plasma
+seed: 51
+count: 45000000
+greatest: 200
+each: { light: { watts: { least: 4e27, most: 4e30 }, kelvin: { least: 3900, most: 7000 } } }
+spread: { disc: { radius: 2.3e20, half: 7.8e19, thick: 9e18 } }
+rounds: { way: at one speed, period: 370000000 years, radius: 1.2e20 }
+there:
+  - { date: -13000000000, share: 0 }
+  - { date: -5000000000, share: 0.6 }
+  - { date: 2000, share: 1 }
+evidence: [{ source: block:cosmos/van-der-marel-2002, sure: worked out }]
+
+---
+part: swarm
+name: young stars
+of: block:cosmos/large-cloud-of-magellan
+look: stars
+material: plasma
+seed: 52
+count: 60000000
+greatest: 20
+each: { light: { watts: { least: 2e27, most: 2e32 }, kelvin: { least: 6500, most: 26000 } } }
+spread:
+  disc:
+    radius: 1.9e20
+    half: 7e19
+    thick: 6e18
+    arms: { number: 1, pitch: 30, strength: 0.7, turn: { period: 500000000 years, zero: 2000-01-01 00:00 } }
+rounds: { way: at one speed, period: 370000000 years, radius: 1.2e20 }
+there:
+  - { date: -12000000000, share: 0 }
+  - { date: -4000000000, share: 0.6 }
+  - { date: 2000, share: 1 }
+evidence: [{ source: block:cosmos/skibba-2012, sure: worked out }]
+
+---
+part: cloud
+name: blue light
+of: block:cosmos/large-cloud-of-magellan
+look: gas
+material: gas
+seed: 54
+rags: 0.8
+light: { watts: 9e35, kelvin: 24000 }
+spread:
+  disc:
+    radius: 2e20
+    half: 8e19
+    thick: 6e18
+    arms: { number: 1, pitch: 30, strength: 0.8, turn: { period: 500000000 years, zero: 2000-01-01 00:00 } }
+there:
+  - { date: -12000000000, share: 0 }
+  - { date: -4000000000, share: 1 }
+evidence: [{ source: block:cosmos/skibba-2012, sure: example }]
+
+---
+# Gas glows red and pink all over it, most of all in the Tarantula, where the greatest crowd of young stars near us lies.
+part: cloud
+name: glowing gas
+of: block:cosmos/large-cloud-of-magellan
+look: gas
+material: gas
+seed: 53
+rags: 0.95
+light:
+  watts: 4e35
+  lines:
+    - { wave: 6.563e-7, share: 0.7 }
+    - { wave: 4.861e-7, share: 0.3 }
+spread:
+  disc:
+    radius: 1.9e20
+    half: 7.5e19
+    thick: 5e18
+    arms: { number: 1, pitch: 30, strength: 0.8, turn: { period: 500000000 years, zero: 2000-01-01 00:00 } }
+there:
+  - { date: -12000000000, share: 0 }
+  - { date: -4000000000, share: 1 }
+evidence: [{ source: block:cosmos/skibba-2012, sure: example }]
+
+---
+thing: block:cosmos/small-cloud-of-magellan
+names:
+  - { name: The Small Magellanic Cloud, language: en }
+life: { start: { from: -13500000000, to: -12000000000 } }
+parent: block:cosmos/universe
+place: { point: [-4.94e20, -1.158e21, 1.346e21] }
+rank: 70
+reach: 1.9e20
+flow: [{ pace: 60000000 years }]
+evidence:
+  - { source: block:cosmos/graczyk-2020, sure: measured }
+  - { source: block:cosmos/skibba-2012, sure: example, facts: [reach] }
+  - { source: block:cosmos/van-dokkum-2013, sure: example, facts: [life] }
+
+---
+# It has no disc that anybody has found for certain, and is drawn out along our line of sight.
+part: swarm
+name: stars
+of: block:cosmos/small-cloud-of-magellan
+look: stars
+material: plasma
+seed: 61
+count: 15000000
+greatest: 50
+each: { light: { watts: { least: 3e27, most: 4e31 }, kelvin: { least: 4200, most: 18000 } } }
+spread: { ball: { radius: 1.5e20, half: 4.7e19 } }
+there:
+  - { date: -13000000000, share: 0 }
+  - { date: -5000000000, share: 0.6 }
+  - { date: 2000, share: 1 }
+evidence: [{ source: block:cosmos/skibba-2012, sure: worked out }]
+
+---
+part: cloud
+name: blue light
+of: block:cosmos/small-cloud-of-magellan
+look: gas
+material: gas
+seed: 63
+rags: 1
+light: { watts: 1.5e35, kelvin: 22000 }
+spread: { ball: { radius: 1.5e20, half: 5.5e19 } }
+there:
+  - { date: -12000000000, share: 0 }
+  - { date: -4000000000, share: 1 }
+evidence: [{ source: block:cosmos/skibba-2012, sure: example }]
+
+---
+part: cloud
+name: glowing gas
+of: block:cosmos/small-cloud-of-magellan
+look: gas
+material: gas
+seed: 62
+rags: 1
+light:
+  watts: 4e34
+  lines:
+    - { wave: 6.563e-7, share: 0.6 }
+    - { wave: 4.861e-7, share: 0.4 }
+spread: { ball: { radius: 1.4e20, half: 6e19 } }
+there:
+  - { date: -12000000000, share: 0 }
+  - { date: -4000000000, share: 1 }
+evidence: [{ source: block:cosmos/skibba-2012, sure: example }]

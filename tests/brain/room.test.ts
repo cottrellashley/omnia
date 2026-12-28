@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'vitest';
 import { planOf } from '../../engine/brain/plan.ts';
-import { tableOf, weighedTableOf } from '../../engine/brain/room.ts';
+import { piecedTableOf, tableOf, weighedTableOf } from '../../engine/brain/room.ts';
 import type { Known } from '../../engine/plan/known.ts';
 import { isSettled, type Plan } from '../../engine/plan/plan.ts';
-import type { Table, WeighedTable } from '../../engine/plan/room.ts';
+import type { PiecedTable, Stand, Table, WeighedTable } from '../../engine/plan/room.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
 import { blockOf, finelyMapped, knownIn } from './known.ts';
 import { chances, lotsOf, WINDOW } from './views.ts';
@@ -128,6 +128,94 @@ function slowWeighedTableOf(most: number, heaviest: number): WeighedTable {
     },
   };
 }
+
+test('the table of pieces gives each page a place of its own, and never drives out one that is in use', () => {
+  const lot = chances(145n);
+  const count = { in: 0, 'one out': 0, 'many out': 0, refused: 0 };
+  for (let round = 0; round < 200; round += 1) {
+    const [inBlock, blocks, slots] = [8, lot.whole(1, 6), lot.whole(1, 20)];
+    const [table, again] = [0, 1].map(() => piecedTableOf({ slots, blocks, inBlock })) as [
+      PiecedTable,
+      PiecedTable,
+    ];
+    const pages = Array.from({ length: 24 }, (_, at) => {
+      return { page: `page ${at}`, pieces: lot.isSo(3) ? lot.whole(1, 9) : lot.whole(1, 3) };
+    });
+    const held = () => pages.map(({ page }) => page).filter((page) => table.standOf(page));
+    /** When each page was in use last, and when the picture started. */
+    const used = new Map<string, number>();
+    let [now, started] = [0, 0];
+    const use = (page: string) => {
+      now += 1;
+      used.set(page, now);
+    };
+    const isInUse = (page: string) => (used.get(page) ?? -1) > started;
+    for (let step = 0; step < 60; step += 1) {
+      if (lot.isSo(5)) {
+        const restsOn = held().filter(() => lot.isSo());
+        for (const one of [table, again]) one.start([...restsOn, 'no page']);
+        started = now;
+        for (const page of restsOn) use(page);
+      }
+      const { page, pieces } = lot.oneOf(pages);
+      const before = new Map(held().map((one) => [one, table.standOf(one)]));
+      const hadPlace = table.hasPlaceFor(page);
+      const out = table.letIn(page, pieces);
+      expect(again.letIn(page, pieces)).toEqual(out);
+      if (!out) {
+        // It was no surprise, nothing has gone, and what stands in the way is in use.
+        expect(hadPlace).toBe(false);
+        expect(new Map(held().map((one) => [one, table.standOf(one)]))).toEqual(before);
+        expect([...before.keys()].some(isInUse)).toBe(true);
+        count.refused += 1;
+        continue;
+      }
+      expect(out.filter(isInUse)).toEqual([]);
+      expect(held().toSorted()).toEqual(
+        [...new Set([...before.keys(), page])].filter((one) => !out.includes(one)).toSorted(),
+      );
+      if (!before.has(page)) count[out.length === 0 ? 'in' : out.length === 1 ? 'one out' : 'many out'] += 1;
+      use(page);
+      // Whoever was there stands where it stood.
+      for (const [one, stand] of before) {
+        if (!out.includes(one))
+          expect(table.standOf(one)).toMatchObject({ ...stand, used: expect.anything() });
+      }
+      const stands = held().map((one) => table.standOf(one) as Stand);
+      const [slotsHeld, places] = [new Set<number>(), new Set<number>()];
+      for (const stand of stands) {
+        expect(stand.slot).toBeLessThan(slots);
+        slotsHeld.add(stand.slot);
+        const last = stand.first + stand.pieces - 1;
+        // It never lies over the edge of a block.
+        expect(Math.floor(stand.first / inBlock)).toBe(Math.floor(last / inBlock));
+        expect(last).toBeLessThan(blocks * inBlock);
+        for (let piece = stand.first; piece <= last; piece += 1) places.add(piece);
+      }
+      expect(slotsHeld.size).toBe(stands.length);
+      expect(places.size).toBe(stands.reduce((sum, one) => sum + one.pieces, 0));
+    }
+  }
+  expect(Math.min(...Object.values(count))).toBeGreaterThan(100);
+});
+
+test('as many of the heaviest pages as there are blocks find a place, wherever light ones stood before', () => {
+  const lot = chances(146n);
+  for (let round = 0; round < 50; round += 1) {
+    const blocks = lot.whole(2, 12);
+    const table = piecedTableOf({ slots: 2 * blocks, blocks, inBlock: 8 });
+    for (let page = 0; page < 60; page += 1) table.letIn(`old ${page}`, lot.whole(1, 9));
+    const kept = Array.from({ length: 60 }, (_, page) => `old ${page}`)
+      .filter((page) => table.standOf(page))
+      .slice(0, lot.whole(0, blocks));
+    table.start(kept);
+    for (let page = kept.length; page < blocks; page += 1) {
+      expect(table.hasPlaceFor(`new ${page}`)).toBe(true);
+      expect(table.letIn(`new ${page}`, 8)).toBeDefined();
+    }
+    for (const page of kept) expect(table.standOf(page)).toBeDefined();
+  }
+});
 
 test('the table that goes by bytes never takes more than it may, and the oldest pages go out first', () => {
   const lot = chances(143n);

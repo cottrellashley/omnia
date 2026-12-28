@@ -30,6 +30,8 @@ export interface Change {
   readonly before: Pace;
   /** How long the change takes from there on, in halves of a picture. */
   readonly halves: number;
+  /** The date at which time comes to rest at the end of the change, where that is to be a certain one. */
+  readonly rest?: ExactDate;
 }
 
 const { comesInSeconds, stopsInSeconds } = limits.pictures.changeOfPace;
@@ -38,6 +40,18 @@ const { comesInSeconds, stopsInSeconds } = limits.pictures.changeOfPace;
 export function runWithChange(from: ExactDate, before: Pace, to: Pace | ByFlow, aSecond: number): Run {
   const seconds = isStill(to) ? stopsInSeconds : comesInSeconds;
   return { from, pictures: 0, aSecond, change: { before, halves: Math.round(2 * seconds * aSecond) } };
+}
+
+/** A run in which time comes to rest at a date, in as many seconds as it takes to get there from the speed that it has. */
+export function runInto(
+  from: ExactDate,
+  before: Pace,
+  rest: ExactDate,
+  seconds: number,
+  aSecond: number,
+): Run {
+  const halves = Math.max(1, Math.round(2 * seconds * aSecond));
+  return { from, pictures: 0, aSecond, change: { before, halves, rest } };
 }
 
 /** How much of a change is still to come at a run, in halves of a picture. */
@@ -69,7 +83,7 @@ export function countedFrom(run: Run, date: ExactDate, pace: Pace, aSecond = run
     from: date,
     pictures: 0,
     aSecond,
-    ...(left > 0 && { change: { before: speedOf(run, pace), halves: left } }),
+    ...(left > 0 && { change: { ...run.change, before: speedOf(run, pace), halves: left } }),
   };
 }
 
@@ -78,12 +92,17 @@ export function countedFrom(run: Run, date: ExactDate, pace: Pace, aSecond = run
  * count of its pictures, so a second's worth of them covers the pace exactly.
  */
 function covered(
-  { pictures, aSecond, change }: Run,
+  { from, pictures, aSecond, change }: Run,
   pace: Pace,
 ): readonly [nanoseconds: bigint, dividedBy: bigint] {
   const [count, second, on] = [BigInt(pictures), BigInt(aSecond), toNanoseconds(pace)];
   if (!change) return [on * count, second];
   const [before, halves] = [toNanoseconds(change.before), BigInt(change.halves)];
+  if (change.rest) {
+    // What is still to go shrinks with the square of the time that is left. So the speed goes down evenly to nothing.
+    const [all, left] = [toNanoseconds(spanBetween(from, change.rest)), halves - 2n * count];
+    return left > 0n ? [all * (halves * halves - left * left), halves * halves] : [all, 1n];
+  }
   // Until the change is over, the speed grows by as much with each picture. From there on it stays.
   return 2n * count < halves
     ? [before * count * halves + (on - before) * count * count, second * halves]

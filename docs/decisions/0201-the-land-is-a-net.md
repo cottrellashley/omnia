@@ -28,7 +28,7 @@ One net with one level needs no choice at each place, so nothing can flicker whi
 ## What it gives up
 
 - Steep ground gets no finer squares than flat ground does.
-- The rim of a ground stands out from the ball where both are in the picture. The cook lets the heights fall to 0 there, and the cover ends in one line.
+- The heights fall to 0 toward the rim of a ground, so hills there are lower than they are. How its cover ends is in [D-0206](0206-a-ground-goes-over-into-its-ball.md).
 
 ## What it changes
 

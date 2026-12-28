@@ -1,30 +1,10 @@
 import { sineAndCosine } from '../../contract/angles.ts';
 import { directionOf } from '../../contract/directions.ts';
 import type { PlateLies, PlateOutside } from '../../contract/outside.ts';
-import type { Orbit, Turn } from '../../contract/places.ts';
 import { after, type Quaternion, quaternionOf, sharePole, turnBetween } from '../../contract/plates.ts';
-import { compareDates, type ExactDate, spanBetween, toNanoseconds } from '../../contract/time/dates.ts';
+import { compareDates, type ExactDate } from '../../contract/time/dates.ts';
 import { shareGone } from '../../contract/time/notches.ts';
 import { lengthOf, times, type Vector } from './vectors.ts';
-
-/**
- * How far something that goes round has come since it was at its zero, in degrees from 0 up to 360.
- *
- * Whole turns are taken away in whole nanoseconds, before anything is rounded. After billions of years a decimal number
- * of turns would have no digits left for the part of a turn that is seen.
- */
-export function degreesRound(
-  { zero, period }: Pick<Orbit | Turn, 'zero' | 'period'>,
-  date: ExactDate,
-): number {
-  return degreesSince(toNanoseconds(spanBetween(zero, date)), toNanoseconds(period));
-}
-
-/** The same from the time that has gone since the zero and the time of one round, both in nanoseconds. */
-export function degreesSince(gone: bigint, once: bigint): number {
-  const rest = gone % once;
-  return (Number(rest < 0n ? rest + once : rest) / Number(once)) * 360;
-}
 
 /** What a plate has done to the ground on it by some date: turned it about a pole. */
 export interface Carried {

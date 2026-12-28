@@ -16,6 +16,7 @@ const LONGEST: Readonly<Record<string, OfTests>> = {
   pages: { draw: true, folders: ['tests/look/', 'tests/rig/'] },
   visits: { draw: true, folders: ['tests/omnia/'] },
   engine: { draw: true, folders: ['tests/act/', 'tests/load/', 'tests/run/'] },
+  draw: { draw: true, folders: ['tests/draw/'] },
   pictures: { draw: true, folders: ['tests/'] },
 };
 

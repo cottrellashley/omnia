@@ -1,4 +1,5 @@
 import type { Id } from '../../contract/names.ts';
+import { isStill } from '../../contract/time/pace.ts';
 import type { Action } from '../../engine/act/actions.ts';
 import type { Shown } from '../../engine/act/notices.ts';
 import { byId, write } from './by-id.ts';
@@ -38,10 +39,16 @@ export function makeNames(place: HTMLElement, act: (action: Action) => void): Na
   /** The picture on the page. It is measured anew where that or something over it changes, and not with each picture. */
   let room = roomIn(place);
   let sizeOfCard: readonly [across: number, down: number] = [0, 0];
-  /** Where the card stands. Other names keep away from it. */
+  /** Where the card stands, and the thing that it is about. Other names keep away from it. */
   let boxOfCard: Box | undefined;
+  let cardOf: Id | undefined;
+  /** Whether the card stands where its thing was once, and not where that is now. */
+  let isBehind = false;
   const sizes = new ResizeObserver(() => {
+    const { across, down } = room;
     room = roomIn(place);
+    // In a window of another size the card has to find a new place.
+    if (room.across !== across || room.down !== down) cardOf = undefined;
   });
   for (const measured of [place, ...allOver()]) sizes.observe(measured);
   fly.addEventListener('click', () => {
@@ -54,7 +61,7 @@ export function makeNames(place: HTMLElement, act: (action: Action) => void): Na
   });
 
   return {
-    shown({ names, view }) {
+    shown({ names, view, pace }) {
       picked = view.picked;
       const taken = boxOfCard ? [...room.taken, boxOfCard] : room.taken;
       spots = spotsOf(names, { ...room, taken }, measure, stood);
@@ -67,7 +74,15 @@ export function makeNames(place: HTMLElement, act: (action: Action) => void): Na
         writeAt(spot.label, spot);
       }
       for (const thing of gone) letGo(thing);
-      ringRound(spots.find(({ thing }) => thing === picked));
+      const spot = spots.find(({ thing }) => thing === picked);
+      const isRinged = ringRound(spot);
+      // While time runs, a planet can go round faster than any hand. So the card waits where it stands until time rests.
+      const waits = picked !== undefined && cardOf === picked && !isStill(pace);
+      if (!waits) {
+        if (isBehind && cardOf === picked) glideBack();
+        cardBeside(isRinged ? spot : undefined);
+      }
+      isBehind = waits;
     },
     hitAt: (x, y) => hitIn(spots, room, x, y)?.thing,
     pointAt(x, y) {
@@ -93,22 +108,36 @@ export function makeNames(place: HTMLElement, act: (action: Action) => void): Na
     labels.delete(thing);
   }
 
-  /** The ring goes with the thing, and the card stands beside it, on the side where there is room. */
-  function ringRound(spot: Spot | undefined): void {
-    const { across, down } = room;
-    const radius = spot && Math.max(LEAST, spot.radius + ROUND);
+  /** The ring goes with the thing for as long as the picture shows it. */
+  function ringRound(spot: Spot | undefined): boolean {
     const isShown =
-      spot !== undefined && radius !== undefined && radius < Math.hypot(across, down) / 2 && isOn(spot, room);
+      spot !== undefined && radiusOf(spot) < Math.hypot(room.across, room.down) / 2 && isOn(spot, room);
     ring.hidden = !isShown;
-    if (!isShown) {
+    if (!isShown) return false;
+    const radius = radiusOf(spot);
+    ring.style.transform = `translate(${(spot.x - radius).toFixed(2)}px, ${(spot.y - radius).toFixed(2)}px)`;
+    ring.style.width = `${(2 * radius).toFixed(2)}px`;
+    ring.style.height = ring.style.width;
+    return true;
+  }
+
+  /** The card goes to its thing gently, and not in one jump. */
+  function glideBack(): void {
+    card.classList.add('glides');
+    setTimeout(() => card.classList.remove('glides'), 400);
+  }
+
+  /** The card stands beside the ring, on the side where there is room. */
+  function cardBeside(spot: Spot | undefined): void {
+    cardOf = spot?.thing;
+    if (!spot) {
       card.hidden = true;
       boxOfCard = undefined;
       return;
     }
+    const { across, down } = room;
     const { x, y, name } = spot;
-    ring.style.transform = `translate(${(x - radius).toFixed(2)}px, ${(y - radius).toFixed(2)}px)`;
-    ring.style.width = `${(2 * radius).toFixed(2)}px`;
-    ring.style.height = ring.style.width;
+    const radius = radiusOf(spot);
     if (card.hidden || called.textContent !== name) {
       card.hidden = false;
       write(called, name);
@@ -121,6 +150,11 @@ export function makeNames(place: HTMLElement, act: (action: Action) => void): Na
     card.style.transform = `translate(${left.toFixed(2)}px, ${top.toFixed(2)}px)`;
     boxOfCard = { left, top, across: wide, down: high };
   }
+}
+
+/** How far the ring round something reaches. */
+function radiusOf({ radius }: Spot): number {
+  return Math.max(LEAST, radius + ROUND);
 }
 
 function isOn({ x, y, radius }: Spot, { across, down }: Room): boolean {

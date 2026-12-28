@@ -25,6 +25,33 @@ fn covering(colour: vec3f, gloss: f32, leans: vec2f, lamps: vec2f, much: f32) ->
   );
 }
 
+// The light that street lamps throw back from white ground where most of it falls. Other ground throws less of it back.
+const STREET_LAMP = vec3f(0.95, 0.6, 0.28);
+
+fn street_light(colour: vec3f, much: f32) -> vec3f {
+  return STREET_LAMP * sqrt(colour) * much;
+}
+
+// How much of that light it takes for ground of this colour to give as much light as it does.
+fn as_street_lamps(gives: vec3f, colour: vec3f) -> f32 {
+  let most = street_light(colour, 1);
+  return saturate(dot(gives, vec3f(1)) / max(dot(most, vec3f(1)), 0.01));
+}
+
+// Where a piece of ground ends. It is round, and what covers it goes over there into the look of its ball.
+struct Rim {
+  // The middle of that ground, counted from the middle of the picture, and as high as that.
+  middle: vec3f,
+  // How far from there the ground begins to go over, and how far off nothing of it is left.
+  begins: f32,
+  ends: f32,
+}
+
+// How much there is of a piece of ground at a place on level ground: 1 inside its rim, and 0 beyond it.
+fn left_at(place: vec3f, rim: Rim) -> f32 {
+  return 1 - smoothstep(rim.begins, rim.ends, distance(place, rim.middle));
+}
+
 // No ground is told steeper than this.
 const STEEPEST = 2.0;
 

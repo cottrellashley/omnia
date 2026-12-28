@@ -36,6 +36,15 @@ phases:
 evidence: [{ source: block:good/source, sure: made up }]
 
 ---
+# A body that is flatter than any can be, and then one that is flat by nothing
+part: body
+of: block:good/old
+phases:
+  - { radius: 5, flat: 0.7, look: rock, material: rock } # says: "flat" is 0.7. Give a share more than 0, and 0.5 at most.
+  - { date: 800, takes: 1 year, radius: 5, flat: 0, look: rock, material: rock } # says: "flat" is 0. Give a share more than 0, and 0.5 at most.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
 # Phases of which the second has no date
 part: body
 of: block:good/old
@@ -603,4 +612,248 @@ part: body
 of: block:good/old
 phases: [{ radius: 1000, look: rock, material: rock, surface: not stable }]
 tilt: { from: 100, to: 4 } # says: The eye leans back over a ground, and this body never has one. Leave its "tilt" out.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Two sheets that show on the same tile at one time
+part: map on a globe
+name: second map
+of: block:good/ball
+detail: 1000
+picture:
+  sheets:
+    - face: 2
+      level: 0
+      x: 0
+      y: 0
+      across: 1
+      up: 1
+      colour: colour.png
+      colour hash: 0123456789abcdef0123456789abcdef
+      ground: ground.png
+      ground hash: 0123456789abcdef0123456789abcdef
+    - face: 2
+      level: 0
+      x: 0
+      y: 0
+      across: 1
+      up: 1
+      life: { start: 1300, end: 1500 }
+      colour: colour.png
+      colour hash: 0123456789abcdef0123456789abcdef
+      ground: ground.png
+      ground hash: 0123456789abcdef0123456789abcdef
+    - face: 2 # says: Another sheet holds tile 0, 0 of face 2 at level 0 as well on some of these dates. Let one of them have it.
+      level: 0
+      x: 0
+      y: 0
+      across: 1
+      up: 1
+      life: { start: 1400, end: 1600 }
+      takes: 20 years
+      colour: colour.png
+      colour hash: 0123456789abcdef0123456789abcdef
+      ground: ground.png
+      ground hash: 0123456789abcdef0123456789abcdef
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A sheet from some date on, and none for the time before it
+part: map on a globe
+name: second map
+of: block:good/ball
+detail: 1000
+picture:
+  sheets:
+    - face: 2 # says: On some dates no sheet says how tile 0, 0 of face 2 at level 0 looks. Give one without a "life", which shows whenever no other does. Or let the first leave "start" out and the last "end", and each of the others start as the one before it ends.
+      level: 0
+      x: 0
+      y: 0
+      across: 1
+      up: 1
+      life: { start: 1300 }
+      colour: colour.png
+      colour hash: 0123456789abcdef0123456789abcdef
+      ground: ground.png
+      ground hash: 0123456789abcdef0123456789abcdef
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Two sheets with a gap between them
+part: map on a globe
+name: second map
+of: block:good/ball
+detail: 1000
+picture:
+  sheets:
+    - face: 2 # says: On some dates no sheet says how tile 0, 0 of face 2 at level 0 looks. Give one without a "life", which shows whenever no other does. Or let the first leave "start" out and the last "end", and each of the others start as the one before it ends.
+      level: 0
+      x: 0
+      y: 0
+      across: 1
+      up: 1
+      life: { end: 1300 }
+      colour: colour.png
+      colour hash: 0123456789abcdef0123456789abcdef
+      ground: ground.png
+      ground hash: 0123456789abcdef0123456789abcdef
+    - face: 2
+      level: 0
+      x: 0
+      y: 0
+      across: 1
+      up: 1
+      life: { start: 1400 }
+      colour: colour.png
+      colour hash: 0123456789abcdef0123456789abcdef
+      ground: ground.png
+      ground hash: 0123456789abcdef0123456789abcdef
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A sheet that comes in while the one before it is still coming
+part: map on a globe
+name: second map
+of: block:good/ball
+detail: 1000
+picture:
+  sheets:
+    - face: 2
+      level: 0
+      x: 0
+      y: 0
+      across: 1
+      up: 1
+      colour: colour.png
+      colour hash: 0123456789abcdef0123456789abcdef
+      ground: ground.png
+      ground hash: 0123456789abcdef0123456789abcdef
+    - face: 2
+      level: 0
+      x: 0
+      y: 0
+      across: 1
+      up: 1
+      life: { start: 1300, end: 1350 }
+      takes: 60 years
+      colour: colour.png
+      colour hash: 0123456789abcdef0123456789abcdef
+      ground: ground.png
+      ground hash: 0123456789abcdef0123456789abcdef
+    - face: 2 # says: On tile 0, 0 of face 2 at level 0 this sheet comes in before the last change there is over. Let that one take a shorter time.
+      level: 0
+      x: 0
+      y: 0
+      across: 1
+      up: 1
+      life: { start: 1350, end: 1500 }
+      colour: colour.png
+      colour hash: 0123456789abcdef0123456789abcdef
+      ground: ground.png
+      ground hash: 0123456789abcdef0123456789abcdef
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A sheet that is over before it has come in
+part: map on a globe
+name: second map
+of: block:good/ball
+detail: 1000
+picture:
+  sheets:
+    - face: 2 # says: On tile 0, 0 of face 2 at level 0 this sheet comes in before the last change there is over. Let that one take a shorter time.
+      level: 0
+      x: 0
+      y: 0
+      across: 1
+      up: 1
+      colour: colour.png
+      colour hash: 0123456789abcdef0123456789abcdef
+      ground: ground.png
+      ground hash: 0123456789abcdef0123456789abcdef
+    - face: 2
+      level: 0
+      x: 0
+      y: 0
+      across: 1
+      up: 1
+      life: { start: 1300, end: 1350 }
+      takes: 60 years
+      colour: colour.png
+      colour hash: 0123456789abcdef0123456789abcdef
+      ground: ground.png
+      ground hash: 0123456789abcdef0123456789abcdef
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A usual look that takes some time to come in
+part: map on a globe
+name: second map
+of: block:good/ball
+detail: 1000
+picture:
+  sheets:
+    - face: 2
+      level: 0
+      x: 0
+      y: 0
+      across: 1
+      up: 1
+      takes: 60 years # says: This sheet shows how the ground usually looks, so it never comes in place of another. Leave "takes" out, or say in "life" from when to when the ground looks like this.
+      colour: colour.png
+      colour hash: 0123456789abcdef0123456789abcdef
+      ground: ground.png
+      ground hash: 0123456789abcdef0123456789abcdef
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A sheet with a life that has neither end
+part: map on a globe
+name: second map
+of: block:good/ball
+detail: 1000
+picture:
+  sheets:
+    - face: 2
+      level: 0
+      x: 0
+      y: 0
+      across: 1
+      up: 1
+      life: {} # says: Give a "start", an "end" or both. A sheet that always shows has no "life".
+      colour: colour.png
+      colour hash: 0123456789abcdef0123456789abcdef
+      ground: ground.png
+      ground hash: 0123456789abcdef0123456789abcdef
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A sheet that ends before it starts
+part: map on a globe
+name: second map
+of: block:good/ball
+detail: 1000
+picture:
+  sheets:
+    - face: 2
+      level: 0
+      x: 0
+      y: 0
+      across: 1
+      up: 1
+      colour: colour.png
+      colour hash: 0123456789abcdef0123456789abcdef
+      ground: ground.png
+      ground hash: 0123456789abcdef0123456789abcdef
+    - face: 2
+      level: 0
+      x: 0
+      y: 0
+      across: 1
+      up: 1
+      life: { start: 1500, end: 1400 } # says: This ends before it starts, or as it starts. Give an "end" later than the "start".
+      colour: colour.png
+      colour hash: 0123456789abcdef0123456789abcdef
+      ground: ground.png
+      ground hash: 0123456789abcdef0123456789abcdef
 evidence: [{ source: block:good/source, sure: made up }]

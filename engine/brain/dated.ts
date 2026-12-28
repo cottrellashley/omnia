@@ -75,7 +75,7 @@ function seasonOf(
   lamp: Here | undefined,
   to: Vector,
   things: ReadonlyMap<Id, Here>,
-  { eye, rounds: { pace } }: Stand,
+  { eye, rounds }: Stand,
 ): Pick<GroundAtDate, 'season' | 'evened'> {
   if (!lamp) return NO_SEASON;
   const up = into(eye, here.fixed.axes[2]);
@@ -85,7 +85,7 @@ function seasonOf(
   if (!round) return { season: [now, now], evened: 0 };
   // The way to the lamp goes round about the same pole as the body does, so a quarter before it lay so far behind.
   const before = -dot(up, cross(into(eye, round.pole), to));
-  return { season: [now, before], evened: heldAt(roundsASecond(round.orbit, pace)) };
+  return { season: [now, before], evened: heldAt(roundsASecond(round.orbit, rounds)) };
 }
 
 /**

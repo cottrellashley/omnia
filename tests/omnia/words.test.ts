@@ -161,7 +161,7 @@ test('how fast time runs is told shortly, for the eye', () => {
   const pace = (count: number): Pace => spanOf(BigInt(Math.round(count * 1e9)));
   expect(speedInWords(STILL, CALENDAR)).toBe('Time stands still');
   expect(speedInWords(pace(86_400), CALENDAR)).toBe('1 day a second');
-  expect(speedInWords(pace(-3 * 3600), CALENDAR)).toBe('3 hours a second, backward');
+  expect(speedInWords(pace(-3 * 3600), CALENDAR)).toBe('3 hours back a second');
   expect(speedInWords(pace(1234 * 60), CALENDAR)).toBe('21 hours a second');
 });
 

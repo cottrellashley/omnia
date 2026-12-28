@@ -51,8 +51,8 @@ export function isInPicture(at: Spot, radius: number, [aside, above]: Halves, pe
   return Math.hypot(right - aside * atCorner, up - above * atCorner, deeper) <= radius;
 }
 
-/** Whether a picture shows any part of the line in the box round a circle. In perspective the four planes go through the eye. */
-export function isCircleInPicture(
+/** Whether a picture shows any part of the line in the box round an orbit. In perspective the four planes go through the eye. */
+export function isOrbitInPicture(
   at: Spot,
   out: Spot,
   along: Spot,
@@ -61,7 +61,7 @@ export function isCircleInPicture(
 ): boolean {
   const isInside = ([0, 1] as const).every((axis) => {
     const reach = halves[axis] + LINE;
-    // How far the circle reaches beyond a plane, from its middle and from its two ways: the least that any place on it does.
+    // How far the orbit reaches beyond a plane, from its middle and from its two ways: the least that any place on it does.
     return [1, -1].every((side) => {
       const beyond = (way: Spot) => side * way[axis] + reach * perspective * way[2];
       return beyond(at) - beyond(out) - Math.hypot(beyond(out), beyond(along)) <= reach;

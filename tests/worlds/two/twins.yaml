@@ -9,7 +9,7 @@ parent: block:two/銀河
 place:
   orbit: { radius: 4.4e19, period: 97000000 years, zero: 0001-01-01, lean: { by: 171, toward: 33 } }
 frame:
-  lean: { by: 118, toward: 12 }
+  lean: { by: 118, toward: 12, against: axes }
 material: nothing
 rank: 88
 # At this pace a billion years pass in five and a half minutes. It holds for the planets too, which give none of their own.
@@ -23,7 +23,8 @@ names:
 life: { start: -3099000000 }
 parent: block:two/δίδυμοι
 place:
-  orbit: { radius: 6.1e9, period: 31.5 days, zero: 1066-01-01 }
+  # The two come close to each other and draw apart again, always on opposite sides of the middle.
+  orbit: { radius: 6.1e9, period: 31.5 days, zero: 1066-01-01, eccentricity: 0.45 }
 frame:
   turn: { period: 31.5 days, zero: 1066-01-01 }
 rank: 80
@@ -43,7 +44,7 @@ names:
 life: { start: -3098000000 }
 parent: block:two/δίδυμοι
 place:
-  orbit: { radius: 1.83e10, period: 31.5 days, zero: 1066-01-16 18:00 }
+  orbit: { radius: 1.83e10, period: 31.5 days, zero: 1066-01-01, eccentricity: 0.45, nearest: 180 }
 rank: 78
 evidence: [{ source: block:two/made-up, sure: made up }]
 
@@ -62,10 +63,16 @@ names:
 life: { start: -3000000000 }
 parent: block:two/δίδυμοι
 place:
-  orbit: { radius: 2.63e11, period: 611.8 days, zero: 1066-03-01, lean: { by: 12, toward: -40 } }
+  orbit:
+    radius: 2.63e11
+    period: 611.8 days
+    eccentricity: 0.2
+    nearest: -110
+    zero: 1066-03-01
+    lean: { by: 12, toward: -40, against: axes }
 frame:
-  lean: { by: 97.5, toward: 140 }
-  turn: { period: 31.7 hours, zero: 1066-10-14 }
+  lean: { by: 97.5, toward: 140, against: axes }
+  turn: { period: 31.7 hours, zero: 1066-10-14 12:00 }
 material: basalt
 rank: 95
 evidence: [{ source: block:two/made-up, sure: made up }]
@@ -77,7 +84,7 @@ names:
 life: { start: -2400000000, end: -61000000 }
 parent: block:two/सूखा
 place:
-  orbit: { radius: 7.7e7, period: 4.9 days, zero: -61000000 }
+  orbit: { radius: 7.7e7, period: 4.9 days, zero: "-61000000-07-02 00:00" }
 becomes: block:two/половина-1
 rank: 50
 # While it is young its rounds are seen, and then little happens for long. Toward the end the pace comes down again, so
@@ -104,7 +111,7 @@ names:
 life: { start: -61000000 }
 parent: block:two/सूखा
 place:
-  orbit: { radius: 7.2e7, period: 4.43 days, zero: -61000000 }
+  orbit: { radius: 7.2e7, period: 4.43 days, zero: "-61000000-07-02 00:00" }
 rank: 42
 evidence: [{ source: block:two/made-up, sure: made up }]
 
@@ -122,7 +129,7 @@ names:
 life: { start: -61000000 }
 parent: block:two/सूखा
 place:
-  orbit: { radius: 8.9e7, period: 6.09 days, zero: -61000000 }
+  orbit: { radius: 8.9e7, period: 6.09 days, zero: "-61000000-07-02 00:00" }
 rank: 41
 evidence: [{ source: block:two/made-up, sure: made up }]
 

@@ -267,18 +267,20 @@ there:
 evidence: [{ source: block:cosmos/xiang-2025, sure: example }]
 
 ---
-# Young stars are born in crowds, and stay together for a while. The brightest crowds stand out from far away.
+# Young stars are born in crowds, and stay together for a while. The brightest crowds stand out from far away. As one
+# comes nearer, each thins out, and its stars are seen.
 part: swarm
 name: young clusters
 of: block:cosmos/milky-way
-look: stars
+look: crowds
 material: plasma
 seed: 18
 count: 40000
 greatest: 12
 each:
-  radius: { least: 2e16, most: 2e17 }
-  light: { watts: { least: 3e31, most: 6e34 }, kelvin: { least: 6500, most: 20000 } }
+  is: crowd
+  radius: { least: 1e17, most: 1.2e18 }
+  light: { watts: { least: 3e31, most: 2.5e34 }, kelvin: { least: 6500, most: 20000 } }
 spread:
   disc:
     radius: 4.94e20
@@ -312,7 +314,8 @@ there:
 evidence: [{ source: block:cosmos/bland-hawthorn-2016, sure: example }]
 
 ---
-# The small galaxies that go round ours. The two Magellanic Clouds are the greatest of them. Their places are an example.
+# The small galaxies that go round ours, all but the two greatest, which are the Clouds of Magellan in `neighbours.yaml`.
+# Their places are an example.
 part: swarm
 name: small galaxies round ours
 of: block:cosmos/milky-way
@@ -322,8 +325,8 @@ seed: 20
 count: 60
 greatest: 2
 each:
-  radius: { least: 5e18, most: 1.5e20 }
-  light: { watts: { least: 1e30, most: 6e35 }, kelvin: { least: 4600, most: 9000 } }
+  radius: { least: 5e18, most: 8e19 }
+  light: { watts: { least: 1e30, most: 3e34 }, kelvin: { least: 4600, most: 9000 } }
 spread: { ball: { radius: 8e21, half: 3.5e21 } }
 there:
   - { date: -13400000000, share: 0 }

@@ -5,7 +5,7 @@ import { seedIn, thrown } from './seeds.ts';
 import { radiusOf } from './spreads.ts';
 import type { Swarm } from './swarms.ts';
 import { toNanoseconds } from './time/dates.ts';
-import { gathered } from './webs.ts';
+import { gathered, shinesInWeb } from './webs.ts';
 
 /*
  * Where each member of a swarm lies, and how great it is, by the rule of its recipe.
@@ -49,6 +49,8 @@ export interface Member {
   /** From 0 to 1: where between the two ends of the colours it lies, and at which share of them there it comes. */
   readonly colour: number;
   readonly comes: number;
+  /** The share of its light that it gives. That is less than all of it only in the emptier places of a web. */
+  readonly gives: number;
 }
 
 /** How a swarm is cut up. Of a web, all candidates count. They fill the cube round it, and those outside of the ball go. */
@@ -163,10 +165,15 @@ export function membersOf({ seed }: Rule, cut: Cut, cell: Cell): readonly Member
       const [from, to] = [cell.from[which] as number, cell.to[which] as number];
       return measured(law, which as 0 | 1 | 2, from + throwOf(which) * (to - from));
     }) as unknown as Measures;
-    let place = placeOf(law, numbers);
-    if (law.sort === 'web') place = gathered(law, seed, place, [throwOf(WHERE_TO), throwOf(BEHIND)]);
-    if (law.sort === 'web' && place[0] ** 2 + place[1] ** 2 + place[2] ** 2 > 1) continue;
-    members.push({ rank, place, colour: throwOf(COLOUR), comes: throwOf(COMES) });
+    const [start, comes] = [placeOf(law, numbers), throwOf(COMES)];
+    if (law.sort !== 'web') {
+      members.push({ rank, place: start, colour: throwOf(COLOUR), comes, gives: 1 });
+      continue;
+    }
+    const come = gathered(law, seed, start, [throwOf(WHERE_TO), throwOf(BEHIND)]);
+    const { place } = come;
+    if (place[0] ** 2 + place[1] ** 2 + place[2] ** 2 > 1) continue;
+    members.push({ rank, place, comes, ...shinesInWeb(come, [throwOf(WHERE_TO), throwOf(COLOUR)]) });
   }
   return members;
 }
