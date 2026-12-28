@@ -171,6 +171,11 @@ export interface ThingSeen {
    * a ball fades as what lies in the thing comes out.
    */
   readonly sign: number;
+  /**
+   * How much of the ring round the point of that mark is there, from 0 to 1, where it makes room for the ring of something
+   * that counts for more. The name goes with it, and the point stays. Left out where nothing is in its way.
+   */
+  readonly clear?: number;
   readonly rank: number;
   readonly ball?: Ball;
   /** While only the mark of a body is drawn: what is seen of the body itself. A thing that is no body has none. */

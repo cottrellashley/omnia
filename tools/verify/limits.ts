@@ -393,6 +393,8 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
           'degreesBesideLamp',
           'degreesOverLamp',
         ],
+        'Where rings go round it, # degrees over the side of them that the lamp shines on':
+          'degreesOverRings',
         'What is no ball reaches over #% of the picture': 'percentOfPicture',
         'from # degrees or more over its level': 'degreesOverLevel',
       },

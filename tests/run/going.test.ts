@@ -5,7 +5,9 @@ import { STILL } from '../../contract/time/pace.ts';
 import type { View } from '../../contract/view.ts';
 import type { World } from '../../contract/world.ts';
 import type { Action } from '../../engine/act/actions.ts';
+import { landing } from '../../engine/brain/racing.ts';
 import { JUMP, pixelsApart } from '../brain/apart.ts';
+import { blockOf, knownIn } from '../brain/known.ts';
 import { chances } from '../brain/views.ts';
 import { ran, zoomed } from '../oracles/moves.ts';
 import { dateIn, inOne } from '../oracles/time.ts';
@@ -334,6 +336,24 @@ describe('another pace', () => {
       const { view } = visit;
       goOn(0.5);
       expect(visit.view).toBe(view);
+    }
+  });
+
+  test('ends at speed with a pause on a date that looks the same, so the light does not swing round', () => {
+    const known = knownIn(blockOf(ONE));
+    for (const days of [10, 100, 5000, -5000]) {
+      const pace = { days, nanoseconds: 0 };
+      const visit = walk({ from: { view: { ...FIRST, date: daysAfter(date, -100_000) } } });
+      visit.next([asked(1, { glide: { pace } })]);
+      for (const _ of Array(120)) visit.next();
+      visit.next([asked(2, { glide: { pace: STILL } })]);
+      let pictures = 1;
+      for (; visit.now.run; pictures += 1) visit.next();
+      expect(pictures / 60).toBeGreaterThan(0.3);
+      expect(pictures / 60).toBeLessThan(1);
+      // At speed it is the same hour of the day and the same day of the year there, so nobody would have to go further.
+      const lands = landing(known, { ...visit.view, pace });
+      expect(Math.abs(Number(inOne(lands) - inOne(visit.view.date))) / 86_400e9).toBeLessThan(0.01);
     }
   });
 

@@ -307,7 +307,7 @@ How sure a thing is reaches the picture through the look. An example, a typical 
 
 Names on the picture are a system of their own: letters for every script that places are written in, which names show at a width, how they avoid each other, how they hold still through a zoom, and how a name changes with the date. A name is also how a body smaller than a pixel is picked.
 
-In milestone 1 the page draws at most 40 names, by rank, at positions that the engine gives. [D-0096](decisions/0096-what-stands-round-the-picture.md) says where each stands and what a click hits. Who draws names after that is decided by a note before milestone 2: the engine on the chip, from letters that the cook prepares, or the page over the picture. The trial of the look draws them on the chip, as strokes of an alphabet of its own.
+In milestone 1 the page draws at most 40 names, by rank, at positions that the engine gives. [D-0096](decisions/0096-what-stands-round-the-picture.md) says where each stands and what a click hits. Where the rings of two marks would lie on each other, that of the lesser one goes, and its name with it. In a town the large places come out first, and each of the others once the view is close enough for its size ([D-0097](decisions/0097-when-a-ring-makes-room.md)). Who draws names after that is decided by a note before milestone 2: the engine on the chip, from letters that the cook prepares, or the page over the picture. The trial of the look draws them on the chip, as strokes of an alphabet of its own.
 
 ## Crossings
 

@@ -1,4 +1,5 @@
 import type { Id } from '../../contract/names.ts';
+import type { Outside } from '../../contract/outside.ts';
 import type { NameByDate } from '../../contract/things.ts';
 import { compareDates, type ExactDate } from '../../contract/time/dates.ts';
 import { isThere } from '../../contract/time/life.ts';
@@ -6,9 +7,13 @@ import type { View } from '../../contract/view.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import type { Known } from '../plan/known.ts';
 import { type Plan, SIGN, type ThingSeen } from '../plan/plan.ts';
+import { sizeAt } from './fixed.ts';
 import { widthOfArrival } from './flight.ts';
+import { placeOnGround, sideAt } from './over.ts';
 import { drawnAt, type Extent, throughBall } from './perspective.ts';
-import { subjectAt } from './tree.ts';
+import { standOf } from './stand.ts';
+import { isOnGround, subjectAt, type Way } from './tree.ts';
+import { lengthOf, lookingFrom, minus, type Vector } from './vectors.ts';
 
 /* What the things in a picture are called, and where a page can write that. */
 
@@ -44,9 +49,10 @@ export function calledIn(known: Known, plan: Plan, { picked }: Pick<View, 'picke
   // What is still coming out, or goes clear, hides nothing.
   const balls = things.filter(({ ball, strength }) => ball && strength === 1);
   const all = things.flatMap((seen) => {
-    const { thing, drawn, sign, rank } = seen;
+    const { thing, drawn, sign, clear = 1, rank } = seen;
     const at = drawnAt(extent, seen.at);
-    const strength = seen.strength * (drawn === 'contents' ? sign : 1);
+    // A name goes with the ring that made room. Once a ball has lost its ring, it needs none for its name.
+    const strength = seen.strength * (drawn === 'contents' ? sign : 1) * (1 - sign * (1 - clear));
     const name = nameOn(date, known.outside(thing)?.names ?? []);
     if (!at || strength === 0 || name === undefined) return [];
     if (balls.some((ball) => ball !== seen && isBehind(extent, seen, at, ball))) return [];
@@ -66,19 +72,46 @@ export function calledIn(known: Known, plan: Plan, { picked }: Pick<View, 'picke
 }
 
 /**
- * What lies round the thing that a view is about, from the root of the tree down to that thing itself, as far as it is
- * there at the date. Each has the name that it has then, and the width of the view that shows it as a flight does that has
- * come to it.
+ * What lies round the middle of a picture, from the root of the tree down: the way to the thing that the view is about, and
+ * whatever on the ground in front has that middle in it, the largest first. All of it as far as it is there at the date.
+ * Each has the name that it has then, and the width of the view that shows it as a flight does that has come to it.
  */
-export function calledAround(known: Known, { chosen, date }: View): readonly CalledAround[] {
+export function calledAround(known: Known, view: View): readonly CalledAround[] {
+  const { chosen, date } = view;
   const { smallest, largest } = known.release.ruler;
   const way = subjectAt(known, chosen, date)?.way ?? [];
-  return way.flatMap(({ id, names, life }, depth) => {
+  const others = placesUnder(known, view).filter((under) => !way.some(({ id }) => id === under.at(-1)?.id));
+  const all = [...way.map((_, depth) => way.slice(0, depth + 1)), ...others].flatMap((way) => {
+    const { id, names, life } = way.at(-1) as Outside;
     const name = nameOn(date, names ?? []);
     if (name === undefined || !isThere(date, life)) return [];
-    const width = widthOfArrival(way.slice(0, depth + 1), date);
+    const width = widthOfArrival(way, date);
     if (width === 0) return [];
-    return [{ thing: id, name, width: Math.min(largest, Math.max(smallest, width)) }];
+    const called = { thing: id, name, width: Math.min(largest, Math.max(smallest, width)) };
+    return [{ called, isOnGround: isOnGround(way) }];
+  });
+  const onGround = all.filter(({ isOnGround }) => isOnGround);
+  return [
+    ...all.filter(({ isOnGround }) => !isOnGround),
+    ...onGround.sort((one, other) => other.called.width - one.called.width),
+  ].map(({ called }) => called);
+}
+
+/** The ways to all that lies right on the ground in front, says how large it is, and has the middle of the picture in it. */
+function placesUnder(known: Known, view: View): readonly Way[] {
+  const stand = standOf(known, view);
+  if (!stand?.ground) return [];
+  const { body, ball, axes, depth } = stand.ground;
+  // Among the stars that is the place which faces the eye.
+  const facing: Vector = [axes[0][2], axes[1][2], axes[2][2]];
+  const under = stand.frame === 'ground' ? lookingFrom(stand.from)[2] : facing;
+  const inside = body.inside === undefined ? [] : known.children(body.inside);
+  return (inside ?? []).flatMap(({ outside }) => {
+    const way = [...stand.subject.way.slice(0, depth + 1), outside];
+    const [place, size] = [placeOnGround(way), sizeAt(outside, view.date)];
+    if (!place || size === 0) return [];
+    const [, , out] = lookingFrom(sideAt(place, body, view.date));
+    return ball.radius * lengthOf(minus(out, under)) < size ? [way] : [];
   });
 }
 
