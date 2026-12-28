@@ -17,6 +17,8 @@
 
 **There are two pipelines, and a city uses the plain one.** The close one is taken for a whole picture, where its pixels are smaller than 7 cm.
 
+**The light has two as well.** One is for pictures in which something stands on a ground, and the other for globes alone. So a globe takes no work for walls, for their shadows or for the shares of the sky that they leave. In the views of [D-0071](0071-the-speed-that-was-liked.md) it takes 3 to 7% less work than before there was a close form.
+
 **The shared picture keeps what a wall's own shapes leave of the lamp.** That share takes 8 of the 16 bits that held the share of the sky, and the sky keeps the other 8. Both the washes and natural light use it.
 
 **From 45 to 10 cm the drawing goes back into natural light.** The number `drawn` does that, as [D-0170](0170-who-draws-what-on-the-way-down.md) says. In natural light a shade between walls also gets some light from the walls and streets round it, about a quarter of what the lamp gives. That number is chosen by eye.
@@ -38,7 +40,7 @@
 
 ## What it changes
 
-`kit/looks/bricks.wgsl` and `kit/looks/walls-close.wgsl` are new, and the other files of walls choose between the two forms. `kit/shaders/filled.wgsl` packs the two shares with `sky_and_lamp`. `engine/shared/light.wgsl` reads them. `engine/stages/ground/buildings.ts` has the two pipelines, and `engine/plan/eye.ts` the span of depth. [look.md](../look.md), [design.md](../design.md) and [D-0170](0170-who-draws-what-on-the-way-down.md) say that it is there.
+`kit/looks/bricks.wgsl` and `kit/looks/walls-close.wgsl` are new, and the other files of walls choose between the two forms. `kit/shaders/filled.wgsl` packs the two shares with `sky_and_lamp`. `engine/shared/light.wgsl` reads them, and has a switch for pictures of globes alone. `engine/stages/ground/buildings.ts` has the two pipelines, and `engine/plan/eye.ts` the span of depth. [look.md](../look.md), [design.md](../design.md) and [D-0170](0170-who-draws-what-on-the-way-down.md) say that it is there.
 
 ## How it is tested
 
