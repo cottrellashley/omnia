@@ -1,6 +1,5 @@
 import { beforeAll, describe, expect, test } from 'vitest';
 import { dot } from '../../contract/directions.ts';
-import type { GroundByDate } from '../../contract/ground-by-date.ts';
 import type { Id } from '../../contract/names.ts';
 import { NANOSECONDS_A_SECOND, SECONDS_A_DAY } from '../../contract/time/dates.ts';
 import { type Pace, STILL } from '../../contract/time/pace.ts';
@@ -9,7 +8,7 @@ import { planOf } from '../../engine/brain/plan.ts';
 import type { GroundAtDate, Plan } from '../../engine/plan/plan.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import { cooked } from '../cook/cooked.ts';
-import { drawSheets, FACES_WHOLE, ownFolder, pictureRecipe } from '../sheets.ts';
+import { drawSheets, FACES_WHOLE, type ListsByDate, ownFolder, pictureRecipe } from '../sheets.ts';
 import { GLOBE, LAMP, LEAN, MOON, onDay, SOURCE, worldOfYear, YEAR, ZERO } from '../worlds/year.ts';
 import { knownFrom } from './cooked.ts';
 import { WINDOW } from './views.ts';
@@ -28,7 +27,7 @@ const SHEETS = drawSheets(
 );
 
 /** The world once it is cooked, in which the pictures of the globe and of the moon change in this way with the years. */
-async function knownWith(byDate: GroundByDate) {
+async function knownWith(byDate: ListsByDate) {
   const pictures = [GLOBE, MOON].map((of) => {
     const { text } = pictureRecipe(folder, { of, source: SOURCE, detail: 1e5 }, SHEETS, byDate);
     return { path: `${folder}/${of.slice(-5)}.json`, text };
@@ -122,12 +121,15 @@ describe('the season of a globe', () => {
 describe('what comes and goes over many years', () => {
   test('is there as its recipe says, and goes evenly from date to date', async () => {
     // A day that is written without a time is told as its middle.
-    const dates = [0, 100, 200].map((days) => `${onDay(days)} 00:00`);
-    const byDate = {
-      lamps: [0, 0.5, 1].map((share, at) => ({ date: dates[at], share })),
-      ice: [1, 0.2, 0].map((share, at) => ({ date: dates[at], share })),
-      sea: [-120, -20, 0].map((metres, at) => ({ date: dates[at], metres })),
-    } as unknown as GroundByDate;
+    const keys = ([days, lit, ice, sea]: readonly [number, number, number, number]) => {
+      return { date: `${onDay(days)} 00:00`, lit, ice, sea };
+    };
+    const told = [keys([0, 0, 1, -120]), keys([100, 0.5, 0.2, -20]), keys([200, 1, 0, 0])];
+    const byDate: ListsByDate = {
+      lamps: told.map(({ date, lit }) => ({ date, share: lit })),
+      ice: told.map(({ date, ice }) => ({ date, share: ice })),
+      sea: told.map(({ date, sea }) => ({ date, metres: sea })),
+    };
     const changing = await knownWith(byDate);
     const at = (days: number) => {
       const { lit, ice, sea } = datedIn(planAt(GLOBE, days, STILL, changing));

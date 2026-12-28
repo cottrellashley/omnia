@@ -21,7 +21,8 @@ fn at_its_date(as_told: FromAbove, dated: Dated, own: vec3f, pixel: f32) -> From
   let lamps = lamps_by_night(numbers.z, dot(own, dated.lamp), pixel, dated);
   seen.gives = select(lamps * (1 + 0.8 * seen.lines.y), vec3f(0), numbers.x > LASTING);
   let depth = depth_of_water(numbers.z);
-  seen.shoal = shoal(depth);
+  // Close by only the shore itself makes water paler, as it does where the ground is drawn by itself.
+  seen.shoal = shoal(depth) * smoothstep(CLOSE_BY.x, CLOSE_BY.y, pixel * min(eye.pixels.x, eye.pixels.y));
   if seen.land > 0 {
     seen.colour = by_season(seen.colour, numbers.y, dated);
     let by = lies_by(numbers.x, lamp_stood(dated, SNOW_LAGS, own.z), dated);
@@ -40,6 +41,8 @@ fn at_its_date(as_told: FromAbove, dated: Dated, own: vec3f, pixel: f32) -> From
   return seen;
 }
 const LASTING = 0.75;
+// Widths of the picture, against the radius of the ball.
+const CLOSE_BY = vec2f(0.003, 0.012);
 const ON_PAPER = 0.24;
 const SNOW_RAGGED = 0.055;
 const ICE_RAGGED = 0.10;
@@ -68,7 +71,7 @@ fn under_old_ice(as_told: FromAbove, dated: Dated, own: vec3f, pixel: f32) -> Fr
   if by <= 0 { return seen; }
   let lies = smoothstep(0.004, 0.022, by);
   let soft = hills_on_hills(60 * own + 7.7, 60 * pixel, 2, 0.4);
-  seen.colour = mix(seen.colour, vec3f(0.78, 0.845, 0.905) * (1 + 0.05 * soft.w), lies);
+  seen.colour = mix(seen.colour, vec3f(0.78, 0.845, 0.905) * (1 + 0.05 * soft.w) * (1 - ON_PAPER * eye.drawn), lies);
   seen.leans = mix(seen.leans, 0.012 * soft.xyz, lies);
   seen.land = max(seen.land, lies);
   seen.ink *= 1 - lies;

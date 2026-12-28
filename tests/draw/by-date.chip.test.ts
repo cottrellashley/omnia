@@ -1,30 +1,66 @@
 import { resolve } from 'node:path';
 import { PNG } from 'pngjs';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { numberOfLamps, numberOfSnow, SEASON } from '../../contract/ground-by-date.ts';
+import {
+  numberOfDepth,
+  numberOfLamps,
+  numberOfOldIce,
+  numberOfSnow,
+  SEASON,
+} from '../../contract/ground-by-date.ts';
 import { NANOSECONDS_A_SECOND, SECONDS_A_DAY } from '../../contract/time/dates.ts';
 import type { Plan } from '../../engine/plan/plan.ts';
 import { type PinnedBrowser, startBrowser } from '../../tools/browser/browser.ts';
 import { cooked } from '../cook/cooked.ts';
-import { drawSheets, FACES_WHOLE, type MadeUpGround, ownFolder, pictureRecipe } from '../sheets.ts';
+import {
+  drawSheets,
+  FACES_WHOLE,
+  type ListsByDate,
+  type MadeUpGround,
+  ownFolder,
+  pictureRecipe,
+} from '../sheets.ts';
 import { GLOBE, RADIUS, SOURCE, worldOfYear, YEAR, ZERO } from '../worlds/year.ts';
 import { type DrawnWorld, openDrawing } from './drawn.ts';
 
 /*
- * A ground that changes with its date (D-0076), drawn out of a cooked world with one lamp. All of its globe is land on which
- * snow lies while the lamp stands on the other side of the equator. Only its northern half has lamps of its own.
+ * A ground that changes with its date (D-0076), drawn out of a cooked world with one lamp. Its globe is land on which snow
+ * lies while the lamp stands on the other side of the equator, and only its northern half has lamps of its own. Beside the
+ * equator lies a belt to the north that old ice reaches, and one to the south that is a shallow sea without any snow.
  */
 
 const PATIENCE = 120_000;
 const [ACROSS, DOWN] = [120, 80] as const;
-const ground: MadeUpGround = ([, , north]) => ({
-  colour: [90, 105, 60],
-  shore: 1,
-  river: 1,
-  road: 1,
-  lean: [0, 0],
-  dated: [numberOfSnow(0), 128, numberOfLamps(north > 0 ? 0.03 : 0), 0],
-});
+const BELT = Math.sin((18 * Math.PI) / 180);
+const ground: MadeUpGround = ([, , north]) => {
+  const [isIced, isSea] = [north > 0 && north < BELT, north < 0 && north > -BELT];
+  const deep = isSea ? numberOfDepth(40) : numberOfLamps(north > 0 ? 0.03 : 0);
+  return {
+    colour: [90, 105, 60],
+    shore: isSea ? -1 : 1,
+    river: 1,
+    road: 1,
+    lean: [0, 0],
+    dated: [numberOfSnow(isSea ? -1 : 0), 128, deep, isIced ? numberOfOldIce(0.5) : 0],
+  };
+};
+/** Between 17,000 and 19,000 BC the most ice lies on this world, and its sea stands 100 m lower. */
+const WITH_AN_ICE_AGE: ListsByDate = {
+  ice: [
+    { date: -21000, share: 0 },
+    { date: -19000, share: 1 },
+    { date: -17000, share: 1 },
+    { date: -15000, share: 0 },
+  ],
+  sea: [
+    { date: -21000, metres: 0 },
+    { date: -19000, metres: -100 },
+    { date: -17000, metres: -100 },
+    { date: -15000, metres: 0 },
+  ],
+};
+/** So many days after the zero of the calendar of the tests that is, in whole rounds of the globe. */
+const ICE_AGE = -18_250 * YEAR;
 
 let browser: PinnedBrowser;
 let world: DrawnWorld;
@@ -32,7 +68,7 @@ beforeAll(async () => {
   browser = await startBrowser(resolve(import.meta.dirname, '../..'));
   const folder = ownFolder();
   const map = { of: GLOBE, source: SOURCE, detail: 1e5 };
-  const recipe = pictureRecipe(folder, map, drawSheets(folder, ground, FACES_WHOLE));
+  const recipe = pictureRecipe(folder, map, drawSheets(folder, ground, FACES_WHOLE), WITH_AN_ICE_AGE);
   world = await openDrawing(browser, await cooked(worldOfYear([recipe])), { width: ACROSS, height: DOWN });
 }, PATIENCE);
 afterAll(() => browser?.close());
@@ -80,6 +116,20 @@ describe('a ground that changes with its date', { timeout: PATIENCE }, () => {
       expect(Math.abs(winter[0] - winter[2])).toBeLessThan(30);
       expect(summer[1]).toBeGreaterThan(summer[2] + 15);
     }
+  });
+
+  test.each([
+    ['as it looks', NATURAL],
+    ['in ink', IN_INK],
+  ])('lies under old ice in an ice age, with a dry floor where the sea was shallow, %s', async (_, far) => {
+    // In the summer of the north, so that no snow lies there.
+    const seenAt = (when: number, latitude: number) => colourAt(when + SOUTH_WHITE, latitude, 'day', far);
+    const [land, ice] = [await seenAt(0, 8), await seenAt(ICE_AGE, 8)];
+    expect(ice[2]).toBeGreaterThan(land[2] + 60);
+    expect(Math.abs(ice[0] - ice[2])).toBeLessThan(30);
+    const [sea, floor] = [await seenAt(0, -8), await seenAt(ICE_AGE, -8)];
+    expect(sea[2]).toBeGreaterThan(sea[0] + 20);
+    expect(floor[0]).toBeGreaterThan(floor[2] + 10);
   });
 
   test('shines by night where it has lamps, and is dark where it has none', async () => {

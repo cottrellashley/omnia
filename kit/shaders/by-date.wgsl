@@ -84,9 +84,10 @@ fn floor_shows(depth: f32) -> vec3f {
   return vec3f(0.30, 0.30, 0.24) * exp(-2 * vec3f(0.35, 0.07, 0.045) * depth);
 }
 
-// How pale a wash of water is over a floor that shines through it, from 0 to 1.
+// How pale a wash of water is over a shallow floor, from 0 to 1. A map tells a shelf of the sea apart from the deep, so this
+// goes much deeper than light does.
 fn shoal(depth: f32) -> f32 {
-  return exp(-0.055 * depth);
+  return exp(-0.02 * depth);
 }
 
 // The light of the lamps of a place by night. `number`: that of the place, from 0 to 1. It tells the root of the light.

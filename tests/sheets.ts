@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PNG } from 'pngjs';
 import { GUTTER, STEPS_A_PIXEL } from '../contract/grids.ts';
-import { type GroundByDate, UNCHANGING } from '../contract/ground-by-date.ts';
+import { UNCHANGING } from '../contract/ground-by-date.ts';
 import {
   type DrawnSheet,
   LINE_STEPS_A_PIXEL,
@@ -97,12 +97,19 @@ export function ownFolder(): string {
   return mkdtempSync(join(tmpdir(), 'omnia-'));
 }
 
+/** What of the ground in a picture goes by date, as a recipe writes it. A date is a year, or a day in words. */
+export interface ListsByDate {
+  readonly lamps?: readonly { readonly date: number | string; readonly share: number }[];
+  readonly ice?: readonly { readonly date: number | string; readonly share: number }[];
+  readonly sea?: readonly { readonly date: number | string; readonly metres: number }[];
+}
+
 /** A recipe that lies in a folder, for a map with nothing but a picture, and what of that goes by date. */
 export function pictureRecipe(
   folder: string,
   map: { readonly of: string; readonly source: string; readonly detail: number },
   sheets: readonly PictureSheet[],
-  byDate: GroundByDate = {},
+  byDate: ListsByDate = {},
 ): RecipeFile {
   const { of, source, detail } = map;
   const evidence = [{ source, sure: 'made up' }];

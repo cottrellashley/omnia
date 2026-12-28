@@ -29,7 +29,7 @@
 - Snow lies thinner where it is steep, and woods stand out of it and stay dark. Its edge is broken up.
 - Withered land turns to straw. Its colour mixes with a pale yellow of the same light.
 - Ice on water has floes at its edge, with dark water between them.
-- The floor of a shallow sea shines through. Water takes the red out of it first. In ink the wash is paler there.
+- The floor of a shallow sea shines through. Water takes the red out of it first. In ink the wash is paler over the whole shelf of a sea. Close to the ground that goes, and only the shore makes it paler, as it does where the ground is drawn by itself.
 - Lamps shine where the Sun is down. The fewer are lit at a date, the larger the towns that they are in. The faintest numbers tell of none, because a tile comes back a little uneven once it was folded.
 - Old ice is smooth and white, and hides the land, its shores, rivers and roads.
 - Where the sea has fallen below its floor there is bare land.
@@ -61,4 +61,4 @@
 
 - `tests/contract/pictures.test.ts` and `tests/cook`: the third part comes back as it was written, beside a drawn sheet and beside a folded one. A page without it stays as it was.
 - `tests/brain/dated.test.ts`: the season against a sine that anybody can work out, for a planet and for its moon, at rest and at speed, and the lists by date.
-- `tests/kit/by-date.chip.test.ts`: what the shader makes of the numbers. `tests/draw/by-date.chip.test.ts`: a globe is white in the winter of its own half, and lamps shine by night alone.
+- `tests/kit/by-date.chip.test.ts`: what the shader makes of the numbers. `tests/draw/by-date.chip.test.ts`: a globe is white in the winter of its own half, lamps shine by night alone, and in an ice age old ice hides the land and a shallow sea is dry.
