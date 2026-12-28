@@ -16,9 +16,30 @@ import {
   placeOnGround,
   thingIn,
 } from './ground.ts';
-import { carried } from './plates.ts';
-import { exactly, type Fraction, minus, NOTHING, type Precise, plus, precise } from './precise.ts';
-import { gently, inDegrees, inTurns, onTheWay, type Side, side, sideAlong, wayTo } from './sides.ts';
+import { carried, carriedAlong } from './plates.ts';
+import {
+  exactly,
+  type Fraction,
+  minus,
+  NOTHING,
+  ONE,
+  type Precise,
+  plus,
+  precise,
+  root,
+  toNumber,
+} from './precise.ts';
+import {
+  gently,
+  inDegrees,
+  inTurns,
+  onTheWay,
+  type Side,
+  shorterWay,
+  side,
+  sideAlong,
+  wayTo,
+} from './sides.ts';
 import { inOne } from './time.ts';
 import {
   type Axes,
@@ -56,10 +77,17 @@ export function middleOf(world: World, id: Id, date: ExactDate): Vector {
   return add(middle, scaled(turned(start, up, turnsSince(zero, date, period)), metres(radius)));
 }
 
+/** The date never changes these axes, and nearly every answer asks for them. So they are worked out once for a world. */
+const STAR_AXES = new WeakMap<World, Map<Id, Axes>>();
+
 /** The axes of a thing that keep still against the stars: those of its parent, leaned as its frame says. */
 export function starAxes(world: World, id: Id): Axes {
+  const known = STAR_AXES.get(world) ?? new Map<Id, Axes>();
+  STAR_AXES.set(world, known);
   const { parent, frame } = thingIn(world, id);
-  return leaned(parent === undefined ? UPRIGHT : starAxes(world, parent), frame.lean);
+  const axes = known.get(id) ?? leaned(parent === undefined ? UPRIGHT : starAxes(world, parent), frame.lean);
+  known.set(id, axes);
+  return axes;
 }
 
 /** The axes of the ground of a body: those that keep still, turned about up. */
@@ -129,26 +157,127 @@ export function pinOf(world: World, view: View): Vector {
  * pin and as long as nothing tilts the eye.
  */
 export function eyeOf(world: World, view: View, frame: 'stars' | 'ground'): Axes {
-  const { chosen, angles, date } = view;
+  const { chosen, angles } = view;
   // The axes of the chosen thing keep still on every date, so what stands in for it is seen from the same side.
   if (frame === 'stars') return lookingFrom(starAxes(world, chosen), side(angles.stars));
   const { body } = groundOf(world, view) ?? noGround(chosen);
-  return lookingFrom(groundAxes(world, body, date), sideUnder(world, view, body));
+  return eyeOver(world, view, body, overGround(world, view, body));
 }
 
-/** The place of a body that lies under the middle of the picture. The eye stands straight above it. */
-export function sideUnder(world: World, view: View, body: Id): Side {
+/**
+ * An eye over the ground, as it stands when the plate that carries it has turned by 0: the place under it, and how far
+ * its picture is turned to the left there. A plate turns the eye along with the ground, so it takes such a turn to have
+ * north at the top.
+ */
+export interface Over {
+  readonly place: Side;
+  readonly top: number;
+}
+
+/** Where the eye stands over the ground, once nothing is left over of a click. */
+export function overGround(world: World, view: View, body: Id): Over {
   const { date } = view;
   const own = ownPlace(world, view);
-  const place = own ? carried(world, body, side(own.ground), own.plate, date) : sideNamed(world, view, body);
+  const plate = plateUnderEye(world, view, body);
+  const over = own
+    ? overAtRest(world, body, side(own.ground), plate, date)
+    : overNamed(world, view, body, plate);
   const coming = isHeld(world, view) ? comingOf(world, view) : undefined;
-  if (!coming) return place;
-  // The plate under the place carries the whole way, so the way is gone as the globe lies when that has turned by 0.
-  const plate = own ? own.plate : plateOf(world, view, body);
-  const named = (place: Side, date: ExactDate) => inDegrees(carried(world, body, place, plate, date, 'back'));
-  const from = sideFrom(groundAxes(world, body, coming.edge), eyeOf(world, view, 'stars'));
-  const on = onTheWay(named(from, coming.edge), named(place, date), gently(coming.share));
-  return carried(world, body, on, plate, date);
+  if (!coming) return over;
+  const { edge, share } = coming;
+  const atEdge = sideFrom(groundAxes(world, body, edge), eyeOf(world, view, 'stars'));
+  return between(overAt(world, body, atEdge, plate, edge), over, gently(share));
+}
+
+/** The plate that carries the place under the middle of the picture. */
+function plateUnderEye(world: World, view: View, body: Id): string | undefined {
+  const own = ownPlace(world, view);
+  return own ? own.plate : plateOf(world, view, body);
+}
+
+/**
+ * The eye over the place that the ground pair of a view names, on some plate. A view without such a pair shows what it
+ * does once the pair that follows from the stars is written down in it.
+ */
+export function overNamed(world: World, view: View, body: Id, plate?: string): Over {
+  const { angles, date } = view;
+  if (!angles.ground) {
+    const ground = pairNaming(world, view, body, sideNamed(world, view, body));
+    return overNamed(world, { ...view, angles: { ...angles, ground } }, body, plate);
+  }
+  // A pair that is counted on that plate says by itself where the place lies on it.
+  if (plateOf(world, view, body) === plate) return overAtRest(world, body, side(angles.ground), plate, date);
+  return overAt(world, body, sideNamed(world, view, body), plate, date);
+}
+
+/** The eye over a place that is given as it lies when its plate has turned by 0. */
+function overAtRest(world: World, body: Id, place: Side, plate: string | undefined, date: ExactDate): Over {
+  return overPlace(world, body, place, carried(world, body, place, plate, date), plate, date);
+}
+
+/** The eye over a place that is given as it lies at a date. */
+function overAt(world: World, body: Id, place: Side, plate: string | undefined, date: ExactDate): Over {
+  return overPlace(world, body, carried(world, body, place, plate, date, 'back'), place, plate, date);
+}
+
+/** The top of its picture lies the way that latitude grows along the longitude of the place at the date. */
+function overPlace(
+  world: World,
+  body: Id,
+  place: Side,
+  atDate: Side,
+  plate: string | undefined,
+  date: ExactDate,
+): Over {
+  const [, north] = lookingFrom(UPRIGHT, atDate);
+  return { place, top: rightOfTop(eyeOnPlate(world, body, place, plate, date), north) ?? 0 };
+}
+
+/** An eye that stood over a place when its plate had turned by 0, as that plate has carried it. */
+function eyeOnPlate(world: World, body: Id, place: Side, plate: string | undefined, date: ExactDate): Axes {
+  const [right, up, toEye] = lookingFrom(UPRIGHT, place);
+  const seen = (way: Vector) => carriedAlong(world, body, way, plate, date);
+  return [seen(right), seen(up), seen(toEye)];
+}
+
+/**
+ * An eye on its way over a plate from one place to another, for so much of that way. North is at the top at both ends,
+ * and in between the top goes over from the one to the other. So nothing swings round where the way passes close to a
+ * pole of the ground.
+ */
+export function between(from: Over, to: Over, share: number): Over {
+  return {
+    place: onTheWay(inDegrees(from.place), inDegrees(to.place), share),
+    top: to.top + (1 - share) * shorterWay(from.top - to.top),
+  };
+}
+
+/** Which way right and up in the picture lie, and which way the eye is, for an eye over the ground at the date of a view. */
+export function eyeOver(world: World, view: View, body: Id, { place, top }: Over): Axes {
+  const { date } = view;
+  const axes = groundAxes(world, body, date);
+  const [right, up, toEye] = eyeOnPlate(world, body, place, plateUnderEye(world, view, body), date);
+  return turnedLeft([along(axes, right), along(axes, up), along(axes, toEye)], top);
+}
+
+/** The eye for which the picture is turned to the left by so many degrees, against what this eye sees. */
+export function turnedLeft([right, up, toEye]: Axes, degrees: number): Axes {
+  const back = inTurns(-degrees);
+  return [turned(right, toEye, back), turned(up, toEye, back), toEye];
+}
+
+/**
+ * Which way in the picture an axis goes: degrees to the right of the top. One that is seen end on goes no way in it. A
+ * view gives its angles in some 16 digits, so nobody can say which way an axis goes that seems shorter than this.
+ */
+export function rightOfTop([right, up]: Axes, axis: Vector): number | undefined {
+  const [across, high] = [dot(axis, right), dot(axis, up)];
+  if (lengthOf([across, high, 0n]) < ONE / 10n ** 12n) return undefined;
+  return (Math.atan2(toNumber(across), toNumber(high)) * 180) / Math.PI;
+}
+
+export function lengthOf(vector: Vector): Precise {
+  return root(dot(vector, vector));
 }
 
 /** Whether the date converts no pair of a view: something on the ground is chosen, or stands in for what is. */

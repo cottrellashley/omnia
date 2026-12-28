@@ -1,0 +1,204 @@
+import { describe, expect, test } from 'vitest';
+import type { ThingEntry } from '../../contract/directory.ts';
+import { linkOf, readLink } from '../../contract/link.ts';
+import type { Id } from '../../contract/names.ts';
+import { faultsOnWay, openedIn } from '../../contract/opened.ts';
+import type { Phase } from '../../contract/parts.ts';
+import { addSpan, compareDates, type ExactDate, spanBetween, spanOf } from '../../contract/time/dates.ts';
+import { STILL } from '../../contract/time/pace.ts';
+import type { View } from '../../contract/view.ts';
+import { choose, zoomTo } from '../../engine/brain/moves.ts';
+import { planOf } from '../../engine/brain/plan.ts';
+import type { Plan } from '../../engine/plan/plan.ts';
+import limits from '../../limits/limits.json' with { type: 'json' };
+import { type About, aboutAt } from '../oracles/about.ts';
+import { whatExists } from '../oracles/exists.ts';
+import { groundUnder, isStable, placeOnGround } from '../oracles/ground.ts';
+import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
+import { blockOf, dateTo, knownIn, wayTo } from './known.ts';
+import { instantsOf, lotsOf, roundTick, turningPointsOf, WINDOW } from './views.ts';
+
+/*
+ * Gate 2: the visitor is never lost. Whatever changes, the plan is about the thing that was chosen. It says so where that
+ * is not there, and what stands in for it then. The date and the width stay as they were set, and nothing is shown that
+ * is not there.
+ */
+
+const JOIN = limits.pictures.groundJoin.atRadii;
+
+describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
+  const world = tinyWorld(name);
+  const known = knownIn(blockOf(world));
+  const { ruler, present } = world.release;
+  const instants = instantsOf(world);
+  const there = new Map<string, ReadonlySet<Id>>();
+
+  /** What is there at a date. Many views share a date, so each is asked once. */
+  function thereAt(date: ExactDate): ReadonlySet<Id> {
+    const key = `${date.day} ${date.nanoseconds}`;
+    const found = there.get(key) ?? new Set(whatExists(world, date).things);
+    there.set(key, found);
+    return found;
+  }
+
+  function expectNotLost(view: View, plan: Plan, { state, about }: About): void {
+    const words = JSON.stringify(view);
+    // No date or width was changed for the person, and no other thing was chosen.
+    expect([plan.date, plan.width, plan.chosen.thing], words).toEqual([view.date, view.width, view.chosen]);
+    // It says whether the chosen thing is there, and what is shown in its place.
+    expect([plan.chosen.state, plan.chosen.about], words).toEqual([state, about]);
+    // Nothing is shown that is not there.
+    const shown = [
+      ...plan.things.map(({ thing }) => thing),
+      ...plan.orbits.map(({ of }) => of),
+      ...plan.lamps.map(({ thing }) => thing),
+      ...plan.shadows.flatMap(({ on, of, lamp }) => [on, of, lamp]),
+      ...plan.globes.map(({ of }) => of),
+    ];
+    const isThere = thereAt(view.date);
+    expect(
+      shown.filter((id) => !isThere.has(id)),
+      words,
+    ).toEqual([]);
+    // The plan is whole: it has an eye, and something at the centre.
+    expect(plan.eye?.from.every(Number.isFinite), words).toBe(true);
+    expect(plan.centre, words).toBeDefined();
+    expect(plan.needs, words).toEqual([]);
+  }
+
+  /**
+   * With nothing left over of a click, the chosen thing or what stands in for it is in the picture at every width. It is
+   * shown there itself, or as part of the mark of something that it lies in.
+   */
+  function expectInPicture(view: View, plan: Plan, { about }: About): void {
+    const words = JSON.stringify(view);
+    const ground = placeOnGround(world, about) && groundUnder(world, about, view.date);
+    // While the ground under such a thing comes or goes, the eye is still on its way to it, by the date (D-0048).
+    if (ground?.from && isInFront(view, ground.from) !== isInFront(view, ground.phase)) return;
+    const [right = 1, up = 1, toward = 0] = plan.chosen.at ?? [];
+    expect(Math.hypot(right, up), words).toBeLessThan(0.5);
+    if (!thereAt(view.date).has(about)) return;
+    // Far out, the place under the eye may lie on the far side of the globe.
+    if (ground && !isInFront(view, ground.phase)) return;
+    const way = wayTo(world, about);
+    const near = plan.things.filter(({ thing, at, strength, sign, ball }) => {
+      const apart = Math.hypot(at[0] - right, at[1] - up);
+      return way.includes(thing) && strength * Math.max(sign, ball ? 1 : 0) > 0.4 && apart < 1 / (JOIN / 2);
+    });
+    const isAllRound = plan.things.some(({ thing, drawn }) => thing === about && drawn === 'contents');
+    expect(near.length > 0 || isAllRound, `${toward} ${words}`).toBe(true);
+  }
+
+  function isInFront({ width }: View, phase: Phase): boolean {
+    return isStable(phase) && width < JOIN * phase.radius;
+  }
+
+  /** Every stretch of dates in which nothing starts, ends or changes: its first instant, its last, and one amid it. */
+  function everyDate(): ExactDate[] {
+    const amid = instants.flatMap((from, at) => {
+      const { days, nanoseconds } = spanBetween(from, instants[at + 1] ?? from);
+      return addSpan(from, {
+        days: Math.floor(days / 2),
+        nanoseconds: Math.floor(nanoseconds / 2) + ((days % 2) * 86_400_000_000_000) / 2,
+      });
+    });
+    return [...instants.flatMap(roundTick), ...amid];
+  }
+
+  /** Every stretch of widths in which nothing begins or ends on the way in to a thing: both ends, and one amid it. */
+  function everyWidth(id: Id): number[] {
+    const ends = [...new Set([ruler.smallest, ...turningPointsOf(world, id), ruler.largest])]
+      .filter((width) => width >= ruler.smallest && width <= ruler.largest)
+      .sort((a, b) => a - b);
+    return ends.flatMap((width, at) => {
+      const amid = Math.sqrt(width * (ends[at + 1] ?? width));
+      return [width * (1 - 2 ** -53), width, amid].filter((width) => width >= ruler.smallest);
+    });
+  }
+
+  test('in every stretch of dates and of widths, a plan is about the chosen thing and shows what is there', () => {
+    const lots = lotsOf(world, 51n);
+    const dates = everyDate();
+    const states = new Set<string>();
+    for (const { id: chosen } of world.things) {
+      const widths = everyWidth(chosen);
+      for (const date of dates) {
+        const about = aboutAt(world, chosen, date);
+        states.add(about.state);
+        const angles = { stars: lots.side(), ground: lots.side() };
+        for (const width of widths) {
+          const view: View = {
+            release: name,
+            chosen,
+            pin: { follows: 'body' },
+            angles,
+            width,
+            date,
+            pace: STILL,
+            layers: [],
+            marks: [],
+          };
+          const plan = planOf(known, view, WINDOW);
+          expectNotLost(view, plan, about);
+          expectInPicture(view, plan, about);
+        }
+      }
+    }
+    expect(states.size).toBeGreaterThan(2);
+  });
+
+  test('10,000 changes of the date, the choice and the width at once lose nothing and swap nothing', () => {
+    const lots = lotsOf(world, 52n);
+    let view: View = lots.view();
+    for (let step = 0; step < 10_000; step += 1) {
+      const id = lots.thing();
+      const [date, width] = [lots.date(id), lots.width(id)];
+      const next = choose(known, view, id);
+      if (!next) throw new Error(`${id} cannot be chosen from ${JSON.stringify(view)}`);
+      // Where the width and the date change in one step, the date goes first.
+      view = zoomTo(known, dateTo(known, world, next, date), width);
+      expect([view.chosen, view.date, view.width]).toEqual([id, date, width]);
+      expectNotLost(view, planOf(known, view, WINDOW), aboutAt(world, id, date));
+      // Whatever a person does, the link of the view opens it again as it is.
+      const opened = openedIn(readLink(linkOf(view)).value as View, world.release);
+      expect(opened).toEqual({ value: view });
+      const { way = [] } = known.thing(id) as ThingEntry;
+      expect(faultsOnWay(view, way)).toEqual([]);
+    }
+  });
+
+  test('a chosen thing that exists again is seen as it was before it went', () => {
+    const lots = lotsOf(world, 53n);
+    let count = 0;
+    for (const { id: chosen, life } of world.things) {
+      const [start, end] = [life.start.date, life.end?.date];
+      const beyond = [
+        addSpan(start, spanOf(-1n)),
+        ...(end ? [end] : []),
+        instants[0] as ExactDate,
+        present,
+      ].filter((date) => !thereAt(date).has(chosen) && compareDates(date, instants[0] as ExactDate) >= 0);
+      for (const away of beyond) {
+        for (let at = 0; at < 20; at += 1) {
+          const { days } = spanBetween(start, end ?? present);
+          const date = addSpan(start, { days: lots.whole(0, days + 1), nanoseconds: 0 });
+          if (!thereAt(date).has(chosen)) continue;
+          const view: View = { ...lots.view(), pin: { follows: 'body' }, chosen, date };
+          const back = dateTo(known, world, dateTo(known, world, view, away), date);
+          const [before, after] = [view, back].map((side) => planOf(known, side, WINDOW)) as [Plan, Plan];
+          expect(after.chosen.state).toBe('there');
+          expect(after.eye?.frame).toBe(before.eye?.frame);
+          for (const on of [0, 1] as const) {
+            expect(after.eye?.from[on], JSON.stringify(view)).toBeCloseTo(
+              before.eye?.from[on] ?? Number.NaN,
+              9,
+            );
+          }
+          expect(after.eye?.turned, JSON.stringify(view)).toBeCloseTo(before.eye?.turned ?? Number.NaN, 9);
+          count += 1;
+        }
+      }
+    }
+    expect(count).toBeGreaterThan(100);
+  });
+});

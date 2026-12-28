@@ -2,68 +2,90 @@ import type { Id } from '../../contract/names.ts';
 import type { Pair } from '../../contract/places.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import { STILL, timeCovered } from '../../contract/time/pace.ts';
-import type { Away, View } from '../../contract/view.ts';
+import type { Away, Kept, View } from '../../contract/view.ts';
 import type { World } from '../../contract/world.ts';
 import { aboutAt } from './about.ts';
-import { comeTo, placeOnGround } from './ground.ts';
+import { comeTo, placeOnGround, thingIn } from './ground.ts';
+import { aimOf, leftOver, leftSince, type Picture, pictureOf, seenAt } from './picture.ts';
 import {
-  aimOf,
-  leftOver,
-  lengthOf,
-  type Picture,
-  pictureOf,
-  seenAt,
-  turnedLeft,
-  turnsOfTop,
-} from './picture.ts';
-import {
+  eyeOf,
   frameOf,
   groundAxes,
   groundOf,
   joinOf,
+  lengthOf,
   lookingFrom,
   middleOf,
   noGround,
+  ownPlace,
   pairNaming,
   sideFrom,
   sideNamed,
   starAxes,
+  turnedLeft,
 } from './pin.ts';
 import { plateUnder } from './plates.ts';
-import { exactly, precise, toNumber } from './precise.ts';
-import { inDegrees, type Side, side } from './sides.ts';
+import { type Precise, toNumber } from './precise.ts';
+import { inDegrees, isPole, type Side, side } from './sides.ts';
 import { dateIn, inOne } from './time.ts';
-import { type Axes, along, dot, scaled, subtract } from './vectors.ts';
+import { type Axes, along, dot, subtract, type Vector } from './vectors.ts';
 
 /*
  * What a person does to a view: a click, a drag, a zoom, and another date. Each step is a sentence of decision note
- * D-0040, D-0041, D-0044 or D-0047. How far a hand has to go for a drag is in `hand.ts`.
+ * D-0025, D-0040, D-0041, D-0044 or D-0047. How far a hand has to go for a drag is in `hand.ts`.
  */
 
 /** A click. The view is about another thing from then on, and its picture stays as it is. */
 export function clicked(world: World, view: View, id: Id): View {
   const picture = pictureOf(world, view);
   const stars = inDegrees(sideFrom(starAxes(world, id), picture.eye));
-  const next: View = { ...view, chosen: id, pin: { follows: 'body' }, angles: { stars } };
+  const next: View = { ...withChosen(world, view, id), pin: { follows: 'body' }, angles: { stars } };
   return showing(world, withGroundPair(world, next), picture);
 }
 
 /**
- * A drag among the stars, which takes the eye to another side. The eye goes round the place that is in the middle of
- * the picture, and that place stays there. The top of the picture never changes over which way round it still has to
- * turn. Where the shorter way does, the top goes on as it was, and that is left over.
+ * A view with another thing chosen. The picture goes on showing what lies in the thing that it was about, so that one
+ * stays in detail, or the one that an earlier click has kept: the one whose middle is seen nearer to that of the picture.
+ * Where that differs by less than a millionth of the width, nobody can see which is nearer, and it is the later one.
+ * Where the earlier one lies in the other, both stay with it. What the picture is about next needs no keeping, and
+ * neither does anything that this lies in. Nothing that was shown in full fades at a click.
  */
-export function dragged(world: World, view: View, stars: Pair): View {
-  const next: View = { ...released(view), angles: { ...view.angles, stars } };
-  const before = turnsOfTop(world, view);
-  const over = turnsOfTop(world, next).map(({ by, toGo }, at) => {
-    return toGo * 360 * Math.round(((before[at]?.by ?? by) - by) / 360);
-  });
-  const eye = turnedLeft(
-    pictureOf(world, next).eye,
-    over.reduce((sum, by) => sum + by),
-  );
-  return showing(world, next, { middle: pictureOf(world, view).middle, eye });
+export function withChosen(world: World, view: View, id: Id): View {
+  const { kept: earlier, ...rest } = view;
+  const { chosen, width, date } = view;
+  const wayTo = (id: Id): Id[] => {
+    const { parent } = thingIn(world, id);
+    return parent === undefined ? [id] : [...wayTo(parent), id];
+  };
+  const aboutOf = ({ thing }: Pick<Kept, 'thing'>) => aboutAt(world, thing, date).about;
+  const [before, after] = [chosen, id].map((thing) => wayTo(aboutOf({ thing }))) as [Id[], Id[]];
+  const picture = pictureOf(world, view);
+  const fromMiddle = (kept: Kept) => {
+    const [right, up] = seenAt(picture, width, middleOf(world, aboutOf(kept), date));
+    return Math.hypot(right, up);
+  };
+  const isKept = earlier && leftSince(earlier.since, width) > 0 && !before.includes(aboutOf(earlier));
+  const last = { thing: chosen, since: width };
+  const both = [last, ...(isKept ? [earlier] : [])].filter((kept) => !after.includes(aboutOf(kept)));
+  const inner = both.find((kept) => kept !== last && wayTo(aboutOf(kept)).includes(aboutOf(last)));
+  const [first, second] = both;
+  const isSecond = first && second && fromMiddle(second) < fromMiddle(first) - 1e-6;
+  const stays = inner ?? (isSecond ? second : first);
+  if (!stays) return { ...rest, chosen: id };
+  // Something that it lies in was in detail for the sake of the last choice, and is not for the sake of the next.
+  const isFull = wayTo(aboutOf(stays)).some((round) => before.includes(round) && !after.includes(round));
+  return { ...rest, chosen: id, kept: isFull ? { ...stays, since: width } : stays };
+}
+
+/**
+ * A drag among the stars, which takes the eye to another side of a thing. The eye goes round what is in the middle of the
+ * picture, and that stays there. All that is seen turns as one. So the up of that thing stays as far from the top as it
+ * was, and where the widths would have it elsewhere, that is left over.
+ */
+export function dragged(world: World, view: View, of: Id, to: Pair): View {
+  const picture = pictureOf(world, view);
+  const eye = goneTo(starAxes(world, of), picture.eye, side(to));
+  return showing(world, seenFrom(world, released(view), eye), { ...picture, eye });
 }
 
 /**
@@ -71,16 +93,30 @@ export function dragged(world: World, view: View, stars: Pair): View {
  * turns about its own middle, and that stays where it is in the picture. What is left of a turn of the top stays too.
  */
 export function slid(world: World, view: View, place: Pair): View {
-  const { chosen, date, width, away } = view;
+  const { chosen, date } = view;
   const { body } = groundOf(world, view) ?? noGround(chosen);
+  const picture = pictureOf(world, view);
+  const eye = goneTo(groundAxes(world, body, date), picture.eye, side(place));
   const globe = middleOf(world, body, date);
-  const seen = seenAt(pictureOf(world, view), width, globe);
-  const straight = lookingFrom(groundAxes(world, body, date), side(place));
-  const eye = turnedLeft(straight, leftOver(view).turn * (away?.turned ?? 0));
-  const [right, up, nearer] = seen.map((widths) => precise(exactly(widths)));
-  const toGlobe = scaled(along(eye, [right ?? 0n, up ?? 0n, nearer ?? 0n]), precise(exactly(width)));
+  const [right, up, nearer] = picture.eye.map((axis) => {
+    return dot(subtract(globe, picture.middle), axis);
+  }) as [Precise, Precise, Precise];
   const next = naming(world, released(view), body, side(place));
-  return showing(world, next, { middle: subtract(globe, toGlobe), eye });
+  return showing(world, next, {
+    ...picture,
+    middle: subtract(globe, along(eye, [right, up, nearer])),
+    eye,
+  });
+}
+
+/** An eye that has gone to another side of some axes. Their up stays as far from the top of the picture as it was. */
+function goneTo(axes: Axes, eye: Axes, to: Side): Axes {
+  return turnedLeft(lookingFrom(axes, to), leftOf(lookingFrom(axes, sideFrom(axes, eye)), eye));
+}
+
+/** How far a picture is turned to the left against another one from the same side, in degrees. */
+function leftOf([right, up]: Axes, [, top]: Axes): number {
+  return (Math.atan2(toNumber(dot(top, right)), toNumber(dot(top, up))) * 180) / Math.PI;
 }
 
 /** A zoom to another width. It stops at the two ends of the ruler. */
@@ -143,12 +179,15 @@ export function instantsOf({ things, parts }: World): bigint[] {
 
 /**
  * The view on the other side of the width at which the ground comes in front. The frame that comes in front gets its
- * pair from the eye as it stands. Where that is the ground, and what the view is about lies on it, the eye sets off toward
- * that from there, so what is left over counts anew.
+ * pair from the eye as it stands. The picture is the same on both sides, so what a pair cannot say is left over, and
+ * counts anew. That is the way over the ground to a thing on it. It is also which way is up, where the eye stands right
+ * over a pole of what stands in for the chosen thing, and the stars come in front.
  */
 function overWidth(world: World, view: View, next: View): View {
-  const after = seenFrom(world, next, aimOf(world, view).eye);
-  return isOverThing(world, next) ? showing(world, after, pictureOf(world, view)) : after;
+  const after = seenFrom(world, next, eyeAtJoin(world, view));
+  const [picture, other] = [view, after].map((either) => pictureOf(world, either)) as [Picture, Picture];
+  const isSamePicture = picture.eye.every((axis, at) => isSame(axis, other.eye[at] ?? axis, 1e-9));
+  return isSamePicture ? after : showing(world, after, picture);
 }
 
 /**
@@ -161,13 +200,36 @@ function overInstant(world: World, view: View, next: View): View {
   if (bodyInFront(world, view) === bodyInFront(world, next)) return next;
   const isOnGround = placeOnGround(world, view.chosen) !== undefined;
   if (isOnGround || isOverThing(world, view) || isOverThing(world, next)) return withGroundPair(world, next);
-  return seenFrom(world, next, aimOf(world, view).eye);
+  const eye = eyeAtJoin(world, view);
+  const after = seenFrom(world, next, eye);
+  if (bodyInFront(world, view) === undefined) return after;
+  // Where one ground comes after another, the pair of the stars keeps from which side the chosen thing was seen.
+  const stars = inDegrees(sideFrom(starAxes(world, next.chosen), eye));
+  return { ...after, angles: { ...after.angles, stars } };
+}
+
+/**
+ * The eye from which a pair is set at a join: the eye as it stands, on its way to what the view is about.
+ *
+ * Right over a pole, a pair says which way is up as well. What stands in for the chosen thing may have another up. So the
+ * pair of the stars keeps that of the chosen thing, for as long as the eye looks from the same side.
+ */
+function eyeAtJoin(world: World, view: View): Axes {
+  const { about } = aboutAt(world, view.chosen, view.date);
+  const [up, other] = [view.chosen, about].map((id) => starAxes(world, id)[2]) as [Vector, Vector];
+  const [{ eye }, own] = [aimOf(world, view), eyeOf(world, view, 'stars')];
+  return !isSame(up, other, 1e-12) && isSame(own[2], eye[2], 1e-12) ? own : eye;
+}
+
+/** Whether two directions differ by less than so much. */
+function isSame(way: Vector, other: Vector, most: number): boolean {
+  return toNumber(lengthOf(subtract(way, other))) < most;
 }
 
 /**
  * The view once the pin has taken up the place under the eye, with the plate that carries it. It does so where the
  * ground is in front and nothing on it is chosen. From then on that place stays under the eye, until the person drags
- * the picture, clicks, or goes over the join.
+ * the picture, clicks, or goes over the join. Right over a pole it takes up the pole, which no plate carries anywhere.
  */
 function takenUp(world: World, view: View): View {
   const { chosen, pin, date } = view;
@@ -175,7 +237,7 @@ function takenUp(world: World, view: View): View {
   const isItself = aboutAt(world, chosen, date).about === chosen;
   if (pin.follows === 'place' || body === undefined || !isItself || placeOnGround(world, chosen)) return view;
   const place = sideNamed(world, view, body);
-  const rides = plateUnder(world, body, place, date);
+  const rides = isPole(place) ? undefined : plateUnder(world, body, place, date);
   return naming(world, { ...view, pin: { ...pin, follows: 'place', ...(rides && { rides }) } }, body, place);
 }
 
@@ -216,28 +278,39 @@ function naming(world: World, view: View, body: Id, place: Side): View {
 }
 
 /**
- * What was left over is let go once nothing of it counts any more, and coming back to that width does not bring it
- * back. Among the stars the eye has no way to go over a ground, so there it has to move or turn the picture to count.
+ * What a click left over, and what it kept in detail, is let go once nothing of it counts any more. Coming back to that
+ * width does not bring it back. Among the stars the eye has no way to go over a ground, so there what is left over has to
+ * move or turn the picture to count.
  */
 function letGo(world: World, view: View): View {
-  const { away, ...rest } = view;
-  if (!away) return view;
-  const isStill = frameOf(world, view) === 'stars' && [...away.by, away.turned].every((left) => left === 0);
-  return isStill || leftOver(view).turn === 0 ? rest : view;
+  const { away, kept, ...rest } = view;
+  const isStill =
+    frameOf(world, view) === 'stars' && [...(away?.by ?? []), away?.turned].every((left) => !left);
+  const hasAway = !isStill && leftOver(view).turn > 0;
+  const hasKept = kept && leftSince(kept.since, view.width) > 0;
+  return { ...rest, ...(hasAway && away && { away }), ...(hasKept && { kept }) };
 }
 
 /** A view that shows a picture as it stands. What the rest of the view does not give is left over. */
-export function showing(world: World, { away: _, ...view }: View, { middle, eye }: Picture): View {
+export function showing(world: World, { away: _, ...view }: View, picture: Picture): View {
+  const { eye } = picture;
   const { width } = view;
   // The picture that the view gives while all of the way over the ground is still to go.
   const start = aimOf(world, { ...view, away: { since: width, by: [0, 0, 0], turned: 0 } });
-  const [right, up, nearer] = seenAt({ middle, eye }, width, start.middle);
-  const [across = 0, high = 1] = start.eye.map((axis) => toNumber(dot(eye[1], axis)));
-  const away: Away = {
-    since: width,
-    by: [right, up, frameOf(world, view) === 'stars' ? nearer : 0],
-    turned: (Math.atan2(across, high) * 180) / Math.PI,
-  };
-  const toGo = toNumber(lengthOf(subtract(aimOf(world, view).eye[2], eye[2])));
-  return [...away.by, away.turned, toGo].every((left) => Math.abs(left) < 1e-12) ? view : { ...view, away };
+  // How much higher the one middle lies than the other is one exact number. In two, its digits would be lost.
+  const by = seenAt({ ...picture, high: picture.high - start.high }, width, start.middle);
+  const away: Away = { since: width, by, turned: leftOf(start.eye, eye) };
+  const isStill = [...away.by, away.turned].every((left) => Math.abs(left) < 1e-12);
+  return isStill && !hasWayToGo(world, view, eye) ? view : { ...view, away };
+}
+
+/**
+ * Whether an eye is still on its way over the ground to the thing that a view is about. How far it has to go counts in
+ * widths of the picture. So the closer a view is, the less of the ground that is.
+ */
+function hasWayToGo(world: World, view: View, eye: Axes): boolean {
+  const ground = groundOf(world, view);
+  if (!ground || bodyInFront(world, view) === undefined || !ownPlace(world, view)) return false;
+  const most = 1e-12 * Math.min(1, view.width / ground.radius);
+  return !aimOf(world, view).eye.every((axis, at) => isSame(axis, eye[at] ?? axis, most));
 }

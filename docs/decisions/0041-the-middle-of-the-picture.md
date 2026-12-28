@@ -1,7 +1,7 @@
 # D-0041: Where the middle of the picture is, and what a click leaves over
 
 - Date: 28 December 2026
-- Status: accepted, for version 0 of the contract. It adds to [D-0002](0002-the-view.md), gives the widths that the sixth rule of [D-0017](0017-places-up-and-tiles.md) left open, and adds a case to the third rule of [D-0040](0040-what-is-in-front-and-what-stands-in.md). [D-0044](0044-where-two-rules-of-a-view-meet.md) adds what holds where two of these rules meet, and [D-0047](0047-a-drag-and-the-place-under-the-eye.md) how far a drag goes and when a thing is let go. One part is assumed until the owner confirms it: question 27 in [open-questions.md](../open-questions.md)
+- Status: accepted, for version 0 of the contract. It adds to [D-0002](0002-the-view.md), gives the widths that the sixth rule of [D-0017](0017-places-up-and-tiles.md) left open, and adds a case to the third rule of [D-0040](0040-what-is-in-front-and-what-stands-in.md). [D-0024](0024-what-shows-on-the-way-in.md) says when the top of the picture turns, [D-0025](0025-what-a-click-keeps-and-what-a-plan-holds.md) what a click keeps in detail, [D-0044](0044-where-two-rules-of-a-view-meet.md) what holds where two of these rules meet, and [D-0047](0047-a-drag-and-the-place-under-the-eye.md) how far a drag goes and when a thing is let go. One part is assumed until the owner confirms it: question 27 in [open-questions.md](../open-questions.md)
 - Decided by: the agent that searches for faults
 - Raised by: a search for faults in the merged plan, before the brain was built. "A click moves nothing" and "the middle follows from what is chosen and the width" cannot both hold with the fields that a view had
 
@@ -10,7 +10,7 @@
 **On the way in to a thing, the middle and the top of the picture go from what lies round it to the thing.**
 
 - The middle goes from the middle of what lies round the thing to the middle of the thing. It does so between a width of 4 times and of 1 times the distance between the two.
-- The top of the picture goes from the up of what lies round the thing to the thing's own. It turns the shorter way, by the angle between the two as the picture shows them, and between the same two widths. Where 45 radii of the thing's ball at its largest are more than that distance, it turns between 4 times and 1 times those. So it is done before the ground comes in front.
+- The top of the picture goes from the up of what lies round the thing to the thing's own. It turns the shorter way, by the angle between the two as the picture shows them. It starts with the middle, and is done at a 32nd of that distance, or at 45 radii of the thing's ball at its largest where those are more ([D-0024](0024-what-shows-on-the-way-in.md)). So it is done before the ground comes in front.
 - Every thing above it in the tree does the same with what lies round that one, and is never behind it (D-0044).
 
 **A click keeps the picture, and the view holds what is left over.** The view is on its way to another picture from then on, and one optional field, `away`, says how the picture still differs from that one.
@@ -44,7 +44,7 @@ All these widths go by doublings, and start and stop gently: at a share *s* of t
 - **The two rules could not both hold.** In the first tiny world, choose the planet with the town at the width of its join, and then the giant. What lies round the giant is the whole system, so the middle had to go to the sun, 522 widths away.
 - **The size of the chosen thing cannot say when the middle moves.** When the moon of the first tiny world is 32 pixels across, it lies 5 widths from the middle of its planet. It would have left the picture long before.
 - **A slide, a turn and a depth are enough.** The projection is parallel, so a click can only slide the picture and turn it in its own plane. The third length changes no picture. Without it, the first drag after a click would swing the picture round a place that may lie thousands of widths away.
-- **The top turns by the angle that is seen.** Turning the axis itself spun the picture by up to 1,297 degrees in one doubling, where the eye looks almost along that axis. By the angle that is seen it is at most 135 for each step of the tree.
+- **The top turns by the angle that is seen.** Turning the axis itself spun the picture by up to 1,297 degrees in one doubling, where the eye looks almost along that axis. By the angle that is seen, and over seven doublings, it is at most 39 for each step of the tree.
 - **The ball counts at its largest.** With its radius at the date, the picture turned by itself at the instant at which a ball came or grew.
 
 ## What it gives up

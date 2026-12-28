@@ -22,9 +22,9 @@ const WINDOW: Window = {
 const drag = (view: View, hand: Hand, window = WINDOW) => draggedBy(HAND, view, hand, window);
 
 test('close to the ground, the ground goes with the hand', () => {
-  // The planet has a radius of 0.1 m, so a picture 0.01 m wide shows a tenth of a radian.
+  // The planet has a radius of 0.05 m, so a picture 0.005 m wide shows a tenth of a radian.
   const over = (longitude: number, latitude: number) => {
-    return viewOf('planet', 0.01, { stars: ALONG_Y, ground: [longitude, latitude] });
+    return viewOf('planet', 0.005, { stars: ALONG_Y, ground: [longitude, latitude] });
   };
   const tenth = 0.1 / DEGREE;
   // The hand goes to the right, and what lies to the left comes into the middle.
@@ -57,16 +57,24 @@ test('among the stars, a drag goes round the up that is at the top of the pictur
     ]),
   );
   // Close by it is the planet's own up, which points to the right in space.
-  expect(drag(viewOf('planet', 50), [0.25, 0]).angles.stars).toEqual(near([-135, 0]));
-  expect(drag(viewOf('planet', 50), [0, 0.25]).angles.stars).toEqual(near([-90, -45]));
+  expect(drag(viewOf('planet', 3), [0.25, 0]).angles.stars).toEqual(near([-135, 0]));
+  expect(drag(viewOf('planet', 3), [0, 0.25]).angles.stars).toEqual(near([-90, -45]));
+});
+
+test('so close to the ground that no pair of angles could follow the hand, a drag changes nothing', () => {
+  // The ground lies 0.05 m from the middle of the planet, and a pair says where to some 16 digits.
+  const [close, closer] = [1e-15, 1e-16].map((width) => viewOf('town', width, { stars: ALONG_Y }));
+  if (!close || !closer) throw new Error('Two widths give two views.');
+  expect(drag(closer, [0.3, 0.1])).toBe(closer);
+  expect(drag(close, [0.3, 0.1])).not.toEqual(close);
 });
 
 test('something on the ground that a drag takes out of the picture is let go, and its body is chosen', () => {
   const view = viewOf('town', 0.02, { stars: ALONG_Y });
-  // To the side the picture reaches 0.89 widths, and upward half a width.
+  // To the side the picture reaches 0.89 widths, and upward half a width. The ground falls away a little on the way.
   for (const [hand, isKept] of [
     [[0.88, 0], true],
-    [[0.9, 0], false],
+    [[0.92, 0], false],
     [[0, 0.49], true],
     [[0, 0.51], false],
     [[-0.6, -0.6], false],
@@ -103,7 +111,7 @@ test('what was not in the picture is not let go', () => {
   const riding = { follows: 'place' } as const;
   const angles = { stars: ALONG_Y, ground: [10, 15] } as const;
   const village = viewOf('village', 0.02, angles, { pin: riding });
-  const later = dated(HAND, village, midnight(3));
+  const later = dated(HAND, village, midnight(4));
   expect(isSeen(HAND, later, 'block:hand/village')).toBe(false);
   expect(drag(later, [0.1, 0]).chosen).toBe('block:hand/village');
 });
@@ -141,6 +149,20 @@ describe.for(WORLDS)('tiny world %s', (name) => {
       const [, { cosine }] = sideFrom(groundAxes(world, body, view.date), before.eye);
       if (view.width > Math.PI * radius * toNumber(cosine)) continue;
       expect([along, aside]).toEqual([expect.closeTo(1, 4), expect.closeTo(0, 4)]);
+    }
+  });
+
+  test('a hand never turns the whole picture by more than half a turn for each width', () => {
+    for (const view of views) {
+      const toward = turn();
+      const hand: Hand = [1e-6 * Math.cos(toward), 1e-6 * Math.sin(toward)];
+      const [before, after] = [view, draggedBy(world, view, hand, WINDOW)].map((view) => {
+        return pictureOf(world, view).eye.flat().map(toNumber);
+      }) as [number[], number[]];
+      // Three axes at right angles that turn by a small angle are off by it twice over, counted in squares.
+      const squares = before.map((share, at) => (share - (after[at] ?? 9)) ** 2);
+      const turned = Math.sqrt(squares.reduce((sum, square) => sum + square) / 2);
+      expect(turned / 1e-6).toBeLessThan(Math.PI + 1e-3);
     }
   });
 

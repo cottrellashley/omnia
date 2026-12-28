@@ -44,10 +44,13 @@ export function onTheWay([longitude, latitude]: Pair, [toLongitude, toLatitude]:
   ]);
 }
 
-/** The shorter way round to the same direction, in degrees. Where both ways are as long, it is the one of 180 and not -180. */
+/**
+ * The shorter way round to the same direction, in degrees. Where both ways are as long, it is the one of 180 and not
+ * -180. Angles come from ordinary numbers here, so what is within a billionth of a degree of that counts as that.
+ */
 export function shorterWay(degrees: number): number {
   const turn = ((degrees % 360) + 360) % 360;
-  return turn > 180 ? turn - 360 : turn;
+  return turn > 180 + 1e-9 ? turn - 360 : turn;
 }
 
 /** A share of a way that is gone at one speed, as one that starts and stops gently. */
@@ -62,14 +65,23 @@ export function wayTo([longitude, latitude]: Side): Vector {
   return [multiply(cosine, longitude.cosine), multiply(cosine, longitude.sine), sine];
 }
 
-/** The longitude and the latitude of a direction. At a pole the longitude is that of another direction. */
+/**
+ * The longitude and the latitude of a direction. At a pole the longitude is that of another direction. A view gives its
+ * angles in some 16 digits, so a place that is as near to a pole as this counts as the pole.
+ */
 export function sideAlong([x, y, z]: Vector, atPole: Vector): Side {
   const level = root(multiply(x, x) + multiply(y, y));
-  const isPole = level < ONE / 10n ** 30n;
-  const [far, wide] = isPole ? atPole : [x, y];
+  const [far, wide] = level < HARDLY ? atPole : [x, y];
   const length = root(multiply(far, far) + multiply(wide, wide));
   return [
     { sine: divide(wide, length), cosine: divide(far, length) },
     { sine: z, cosine: level },
   ];
+}
+
+const HARDLY = ONE / 10n ** 12n;
+
+/** Whether a place is as good as right at a pole. */
+export function isPole([, { cosine }]: Side): boolean {
+  return cosine < HARDLY && cosine > -HARDLY;
 }

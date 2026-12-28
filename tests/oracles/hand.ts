@@ -8,7 +8,7 @@ import { bodyInFront, clicked, dragged, isOverThing, slid } from './moves.ts';
 import { pictureOf, seenAt, turnsOfTop } from './picture.ts';
 import { groundAxes, groundOf, lookingFrom, middleOf, sideFrom, starAxes } from './pin.ts';
 import { toNumber } from './precise.ts';
-import { inDegrees, side } from './sides.ts';
+import { inDegrees } from './sides.ts';
 import { type Axes, dot, subtract } from './vectors.ts';
 
 /* What a hand on the picture does. Each step is a sentence of decision note D-0047. */
@@ -21,23 +21,28 @@ const DEGREE = Math.PI / 180;
 /** The most that a picture turns while the hand goes one width, in radians. */
 const AT_MOST = limits.pictures.drag.atMostDegrees * DEGREE;
 
+/** Where the view is less than so many radii of a ground wide, a pair of angles cannot say where in it a place lies. */
+const TOO_CLOSE = 1e-14;
+
 /**
  * A drag. What faces the eye goes with the hand. Close to the ground it goes as far as the hand does. From further out,
  * and among the stars, the picture turns by the most that it may.
  *
  * Something on the ground that the drag takes out of the picture is let go, as if its body had been clicked. What was
  * not in the picture before is not let go.
+ *
+ * So close to the ground that no pair of angles could follow the hand, a drag changes nothing.
  */
 export function draggedBy(world: World, view: View, hand: Hand, window: Window): View {
   const { chosen, date, width } = view;
   const { eye } = pictureOf(world, view);
   const body = bodyInFront(world, view);
   if (body === undefined) {
-    const axes = starAxes(world, atTheTop(world, view));
-    const to = lookingFrom(axes, side(sideAfter(axes, eye, hand, AT_MOST)));
-    return dragged(world, view, inDegrees(sideFrom(starAxes(world, chosen), to)));
+    const top = atTheTop(world, view);
+    return dragged(world, view, top, sideAfter(starAxes(world, top), eye, hand, AT_MOST));
   }
   const { radius = 0 } = groundOf(world, view) ?? {};
+  if (width < TOO_CLOSE * radius) return view;
   const place = sideAfter(groundAxes(world, body, date), eye, hand, Math.min(width / radius, AT_MOST));
   const after = slid(world, view, place);
   const { about } = aboutAt(world, chosen, date);
@@ -62,7 +67,7 @@ function sideAfter(axes: Axes, eye: Axes, [right, up]: Hand, rate: number): Pair
     return right * toNumber(dot(eye[0], way)) + up * toNumber(dot(eye[1], way));
   });
   // Toward a pole the longitudes lie closer together, so the same way goes over more of them.
-  const level = Math.min(rate / Math.cos(latitude * DEGREE), AT_MOST);
+  const level = Math.min(rate / toNumber(from[1].cosine), AT_MOST);
   // A drag stops at a pole. Beyond it the top of the picture would lie the other way.
   const toLatitude = Math.min(Math.max(latitude - (north * rate) / DEGREE, -90), 90);
   return [longitudeOf(longitude - (east * level) / DEGREE), toLatitude];

@@ -1,0 +1,192 @@
+import type { Outside } from '../../contract/outside.ts';
+import type { Pair } from '../../contract/places.ts';
+import type { Away, View } from '../../contract/view.ts';
+import type { Known } from '../plan/known.ts';
+import { type Fixed, fixedAlong, groundAxes } from './fixed.ts';
+import { carriedBy, carry } from './over.ts';
+import { lookingAmongStars, plateOfPair, type Stand, standOf } from './stand.ts';
+import { type Way, wayTo } from './tree.ts';
+import {
+  type Axes,
+  eachInto,
+  into,
+  lengthOf,
+  lookingFrom,
+  minus,
+  NO_WAY,
+  outOf,
+  plus,
+  rightOfTop,
+  sideFrom,
+  times,
+  turnedLeft,
+  type Vector,
+} from './vectors.ts';
+
+/* What a view has to hold so that it shows a picture as that stands: the pairs of angles, and what is left over. */
+
+/** The sides that an eye looks from, as a view writes them down. */
+export interface Sides {
+  readonly stars: Pair;
+  /** Where the ground is in front in a view: the pair that names the place under the eye. */
+  readonly ground?: Pair;
+}
+
+/** A shift by less than this counts for nothing, in widths of the picture. It is a millionth of a pixel. */
+const HAIR = 1e-9;
+
+/**
+ * Whether a picture that is turned by so many degrees shows anything shifted. Places are counted from the middle that the
+ * view is on its way to. So a turn shifts them by as much more as that is further away.
+ */
+function isTurn(degrees: number, by: Vector): boolean {
+  return ((Math.abs(degrees) * Math.PI) / 180) * Math.max(1, lengthOf(by)) > HAIR;
+}
+
+/**
+ * From so many widths away, no digits are left to say where the middle of a picture lies. So something that far off is
+ * not reached from the picture as it stands. The view opens at the thing instead.
+ */
+const FURTHEST = 1e9;
+
+/** The sides that an eye looks from, as a view counts them. It is not known while the way to its chosen thing is not. */
+export function sidesOf(known: Known, view: View, eye: Axes): Sides | undefined {
+  const stand = standOf(known, view);
+  const chosenWay = wayTo(known, view.chosen) ?? [];
+  const own = fixedAlong(chosenWay).at(-1);
+  if (!stand || !own) return undefined;
+  const stars = sideFrom(eachInto(own.axes, eye));
+  const { frame, ground, fixed } = stand;
+  if (frame !== 'ground' || !ground) return { stars };
+  const axes = groundAxes(ground.body, fixed[ground.depth] as Fixed, view.date);
+  return { stars, ground: pairNaming(view, chosenWay, ground.body, sideFrom(eachInto(axes, eye))) };
+}
+
+/** The ground pair by which a view names a place. The place is given as it lies at the date of the view. */
+export function pairNaming(view: View, chosenWay: Way, body: Outside, place: Pair): Pair {
+  return carry(place, carriedBy(plateOfPair(view, chosenWay, body), body, view.date), 'back');
+}
+
+/**
+ * A view on the other side of a join, with its pairs set from the eye as it stands there. Where a ground was in front,
+ * the pair of the stars keeps from which side the chosen thing was seen. Where one comes in front, its pair is set.
+ *
+ * A pair that says the same already stays as it is, to the last digit. So a way there and back gives the same view.
+ */
+export function withSides(known: Known, view: View, picture: Stand, next: View): View {
+  const sides = sidesOf(known, next, eyeAtJoin(known, view, picture));
+  if (!sides) return next;
+  const { stars, ground } = sides;
+  const isKept = picture.frame === 'stars' || isSamePair(next.angles.stars, stars);
+  const seen = isKept ? next : { ...next, angles: { ...next.angles, stars } };
+  const named = next.angles.ground;
+  return !ground || (named && isSamePair(named, ground)) ? seen : withGroundPair(seen, ground);
+}
+
+/**
+ * The eye from which a pair is set at a join: the eye as it stands, without what is left over, because that goes on to
+ * count.
+ *
+ * Right over a pole a pair says which way is up as well. What stands in for the chosen thing may have another up. So the
+ * pair of the stars keeps that of the chosen thing, for as long as the eye looks from the same side.
+ */
+function eyeAtJoin(known: Known, view: View, { eye, left, fixed }: Stand): Axes {
+  const way = wayTo(known, view.chosen) ?? [];
+  const [own, other] = [fixedAlong(way).at(-1), fixed.at(-1)];
+  const hasOwnUp = own !== undefined && other !== undefined && isSameWay(own.axes[2], other.axes[2]);
+  const kept = lookingAmongStars(view.angles.stars, way);
+  return !hasOwnUp && isSameWay(kept[2], eye[2]) ? kept : turnedLeft(eye, -left.turned);
+}
+
+/** A view with the pair that is given for its ground. */
+export function withGroundPair(view: View, ground: Pair): View {
+  return { ...view, angles: { ...view.angles, ground } };
+}
+
+/** A view whose pin has let go of the place that it took up. It follows the chosen thing again. */
+export function released({ pin: { rides: _, ...pin }, ...view }: View): View {
+  return { ...view, pin: { ...pin, follows: 'body' } };
+}
+
+/** A view that shows a picture as it stands, whatever it is on its way to. Its pairs of angles are set already. */
+export function withLeft(known: Known, { away: _, ...view }: View, picture: Stand): View {
+  const away = leftIn(known, view, picture);
+  return away ? { ...view, away } : view;
+}
+
+/** How a picture differs from the one that a view is on its way to, where it does. The view has its sides already. */
+function leftIn(known: Known, view: View, picture: Stand): Away | undefined {
+  const { away: _, ...bare } = view;
+  const { width } = view;
+  // The picture that the view gives while the eye has not set off yet over the ground, and the one that it goes to.
+  const since: Away = { since: width, by: NO_WAY, turned: 0 };
+  const [aim, last] = [standOf(known, { ...bare, away: since }), standOf(known, bare)];
+  if (!aim || !last) return undefined;
+  const by = times(1 / width, betweenMiddles(picture, aim));
+  if (lengthOf(by) > FURTHEST) return undefined;
+  const turned = rightOfTop(aim.eye, picture.eye[1]) ?? 0;
+  const away = { ...since, by: withoutHairs(by), turned: isTurn(turned, by) ? turned : 0 };
+  return isLeft(away) || hasWayToGo(aim, last, width) ? away : undefined;
+}
+
+function withoutHairs([right, up, nearer]: Vector): Vector {
+  const counts = (share: number) => (Math.abs(share) > HAIR ? share : 0);
+  return [counts(right), counts(up), counts(nearer)];
+}
+
+/** Whether the eye goes any way over the ground from one picture to another, to come to a thing. Over a pole it may be a turn. */
+function hasWayToGo(picture: Stand, last: Stand, width: number): boolean {
+  if (!picture.ground?.of) return false;
+  const far = lengthOf(minus(toThing(picture), toThing(last))) * picture.ground.ball.radius;
+  return far > HAIR * width || !isSameEye(picture.eye, last.eye);
+}
+
+/** The way from the place under the eye to that of the thing on the ground, in radii of that ground. */
+function toThing({ ground, eye }: Stand): Vector {
+  return ground ? outOf(eye, minus(ground.near.way, [0, 0, 1])) : NO_WAY;
+}
+
+/** The way from the middle of one picture to that of another, as the eye of the first sees it. */
+function betweenMiddles(picture: Stand, aim: Stand): Vector {
+  // It is counted from the narrowest thing that both have on the way, so it keeps its digits.
+  const same = aim.subject.way.findLastIndex(({ id }, at) => {
+    return (
+      aim.places[at] !== undefined && picture.places[at] !== undefined && picture.subject.way[at]?.id === id
+    );
+  });
+  const [seen, seenByAim] = [picture, aim].map(({ places }) => places[same]) as [Vector, Vector];
+  const between = minus(seen, into(picture.eye, outOf(aim.eye, seenByAim)));
+  return plus(between, [0, 0, aim.high - picture.high]);
+}
+
+/** Whether two directions are the same, up to what is rounded off on the way from one to the other. */
+export function isSameWay(way: Vector, other: Vector): boolean {
+  return lengthOf(minus(way, other)) < 1e-12;
+}
+
+/** Whether an eye sees the same as another in the same place, up to what counts for nothing. */
+export function isSameEye(eye: Axes, other: Axes): boolean {
+  return eye.every((axis, at) => lengthOf(minus(axis, other[at] ?? NO_WAY)) < HAIR);
+}
+
+/** Whether two pairs of angles name the same side, with the same way up. */
+export function isSamePair(pair: Pair, other: Pair): boolean {
+  const [[, up, toEye], [, otherUp, otherToEye]] = [lookingFrom(pair), lookingFrom(other)];
+  return isSameWay(toEye, otherToEye) && isSameWay(up, otherUp);
+}
+
+/** Whether what is left over moves or turns a picture at all. */
+export function isLeft({ by, turned }: Away): boolean {
+  return by.some((share) => Math.abs(share) > HAIR) || isTurn(turned, by);
+}
+
+/**
+ * A picture after its eye has gone to another side. The eye goes round what it looks at. With the ground in front it goes
+ * round the middle of the globe, so that turns where it is in the picture.
+ */
+export function goneRound(picture: Stand, eye: Axes): Stand {
+  const { frame, ground, places } = picture;
+  const still = (frame === 'ground' && ground && places[ground.depth]) || NO_WAY;
+  const seen = (place: Vector) => plus(still, into(eye, outOf(picture.eye, minus(place, still))));
+  return { ...picture, eye, places: places.map(seen) };
+}
