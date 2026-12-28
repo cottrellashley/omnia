@@ -207,7 +207,7 @@ Every stage fills the same picture: which thing is under each pixel, how far awa
 
 A body gets a surface of tiles only once it has a stable one. Each phase in its recipe says whether that is so. In the hours after a collision it is drawn from its prepared happening, on the System stage. A star and a gas giant have no ground to stand on, and count as stable once they have settled. Their far levels can still be maps on a globe, where a source gives them, and they have no near levels: below the last map, the recipe says what fills the widths down to a first sample of gas or plasma. A black hole has no surface at all. It is drawn by the System stage as a body with a look of its own, and it bends the light of what lies behind it, which gets limits of its own before milestone 3.
 
-Lamps are data. Which bodies light a place, and from where, is read from the block. Nothing in the engine assumes one Sun.
+Lamps are data. Which bodies light a place, and from where, is read from the block. Nothing in the engine assumes one Sun. From far away, everything that shines in one thing is one lamp in its middle, with the light of them all ([D-0028](decisions/0028-a-thing-between-two-others.md)).
 
 ### Kinds against stages
 
@@ -303,7 +303,7 @@ In milestone 1 the page draws at most 40 names, by rank, at positions that the e
 
 A crossing is a change of what draws the centre. In scale it is the moment when the centre passes to a thing inside the present one, or back out. In time it is the moment when the date changes what a thing is drawn from. Most crossings need a match, and no effect. Decision note [D-0010](decisions/0010-the-real-scope.md) gives the reasons for the tables here.
 
-1. **A parent always holds the outside of its children, at every date.** Their mark, track, size, light and shadow, and a coarse look. All the children of a thing are in one page. So the Solar System runs through billions of years without one page of the Earth, and a click on the Earth has a true picture to show at once.
+1. **A parent always holds the outside of its children, at every date.** Their mark, track, size, light and shadow, and a coarse look. It also says how far everything in a child reaches, and how much light that gives together, so that nothing is lost where a new thing is put between two others ([D-0028](decisions/0028-a-thing-between-two-others.md)). All the children of a thing are in one page. So the Solar System runs through billions of years without one page of the Earth, and a click on the Earth has a true picture to show at once.
 2. **For a stretch of scale or of time the two sides overlap, and they must agree.** Same place, same depth, same turn, same phase, same light, same look. The cook makes the outside by reducing the inside wherever it can. `tools/prove` then draws both and compares them, and a mismatch stops the build.
 3. **Every pixel has one owner.** Identity and depth are never blended. Colour is joined after light, and no light is counted twice. Two whole scenes are never faded across each other.
 4. **Then the zoom does the rest.** Going in, the inner thing grows until it fills the picture, and the rest of the outer one leaves by the edges.

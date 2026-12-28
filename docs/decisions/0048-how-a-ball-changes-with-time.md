@@ -16,7 +16,7 @@
 | Its size, its light and its look | At one speed, from the phase before to this one |
 | What it is made of | In one step, at the date |
 
-- A light that comes or goes keeps its own colour all the while.
+- The light of the one phase goes down as that of the next comes up, and the colour is the mean by how much each still gives ([D-0028](0028-a-thing-between-two-others.md)). So a light that comes or goes keeps its own colour all the while.
 - The two looks are mixed on the one surface before it is lit. So the ball stays one thing with one outline, and every pixel of it has one owner.
 - Every phase after the first says how long its change takes, if anything of the change shows. A change is over when the next one begins. A recipe that does not keep to this is refused, and so is a phase in which nothing changes.
 
