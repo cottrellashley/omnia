@@ -21,7 +21,7 @@ import { lineOfRoof } from '../../kit/templates/building/from-recipe.ts';
 import { mostStandingOn } from '../../kit/templates/building/standing.ts';
 import type { Block, MapInBlock } from '../block.ts';
 import { circleRound } from '../globe/circle.ts';
-import { highestOn, levelsOfHeights, reliefOf } from '../ground/heights.ts';
+import { levelsOfHeights, rangeOf, reliefOf } from '../ground/heights.ts';
 import { carriedBy } from '../map/keys.ts';
 import { finestOfPicture } from '../map/pictures.ts';
 import { finestLevel } from '../map/sheets.ts';
@@ -71,6 +71,7 @@ function withoutSources<Part extends Swarm | Cloud>(part: Part) {
 function groundOutside(block: Block, ground: Ground): GroundOutside {
   const { name, across, heading, styles, buildings } = ground;
   const [levels, relief] = [levelsOfHeights(block, ground), reliefOf(block, ground)];
+  const range = relief ? rangeOf(relief) : { lowest: 0, highest: 0 };
   const roofs = new Map(styles.map(({ name, roof }) => [name, roof]));
   const highestTop = buildings.reduce((most, building) => {
     const roof = roofs.get(building.style) as RoofStyle;
@@ -81,8 +82,8 @@ function groundOutside(block: Block, ground: Ground): GroundOutside {
     across,
     heading,
     ...lifeAndLook(ground),
-    highest: (relief ? highestOn(relief) : 0) + highestTop,
-    ...(levels && { heights: levels }),
+    highest: range.highest + highestTop,
+    ...(levels && { heights: { ...levels, ...range } }),
   };
 }
 

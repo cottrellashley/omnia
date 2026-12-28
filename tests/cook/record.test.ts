@@ -321,9 +321,10 @@ describe('the record names the pages that a change can reach, and few others', (
     });
     const reached = await reachedBy(coarser(change(world), 8), before);
     // Of the 12 stretches of outlines in the map, the one on the way to that key, and the one from it on. The land in the
-    // south stays as it is all the while, so it has one alone. What covers the ground of the town has six more.
+    // south stays as it is all the while, so it has one alone. What covers the ground of the town is too small for the
+    // map of it, so that has none.
     const ofTiles = (makings: readonly Making[]) => makings.filter(({ sort }) => sort === 'tile').length;
-    expect([ofTiles(before.record.makings), ofTiles(reached)]).toEqual([18, 2]);
+    expect([ofTiles(before.record.makings), ofTiles(reached)]).toEqual([12, 2]);
   });
 });
 

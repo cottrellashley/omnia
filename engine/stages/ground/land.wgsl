@@ -1,0 +1,147 @@
+// The land: each tile is a net of even squares, and its heights raise the corners of that. What covers the ground says how
+// it looks. Where nothing does, the ball shows.
+
+// One tile of the net, as the brain has placed it in the picture. engine/plan/land.ts writes it.
+struct Land {
+  // The face of the cube that the tile lies on, as the eye sees it: right on it, up on it, and out through its middle.
+  face: mat3x3f,
+  // The corner of the net that lies nearest to the middle of the picture, in widths from there, and how far that is from
+  // the middle of the ball. It has the height that the page counts from.
+  near: vec3f,
+  radius: f32,
+  // The same corner in squares of the net, and as the tangents of its two angles on the face.
+  near_corner: vec2f,
+  near_on_face: vec2f,
+  // How large the angle of one square is, in radians.
+  square: f32,
+  // How long one step of height is, in widths.
+  step: f32,
+  // How high over that height the middle of the picture lies. What covers the ground is drawn as if all of it lay there.
+  flat_at: f32,
+  // How many squares of the page one square of the net is across: 1, or less where the page is that of a coarser tile.
+  share: f32,
+  // Where the tile begins in its page, in squares from the left and the bottom of that.
+  first: vec2f,
+  // The slot of the page. A tile that is flat has none.
+  slot: u32,
+  // The ball that the land lies on, by its number among the things of the plan, counted from 1.
+  ball: u32,
+}
+
+@group(0) @binding(0) var<uniform> eye: Eye;
+@group(0) @binding(1) var<storage, read> lands: array<Land>;
+// The heights of all pages, one layer for each. The rows run from the top down.
+@group(0) @binding(2) var heights: texture_2d_array<u32>;
+@group(0) @binding(3) var cover_colours: texture_2d<f32>;
+@group(0) @binding(4) var cover_rest: texture_2d<f32>;
+@group(0) @binding(5) var cover_between: sampler;
+
+// So many squares a tile is across, and so many rows of heights lie round it, as contract/heights.ts has it.
+override SQUARES: i32;
+override ROUND_IT: i32;
+
+const NO_SLOT = 0xffffffffu;
+// Round each tile the net goes one square further, and hangs down there by so many squares. So nobody looks through between
+// two tiles, not even where one of them has coarser heights than the other.
+const HANGS = 4.0;
+
+struct Drawn {
+  @builtin(position) at: vec4f,
+  @location(0) faces: vec3f,
+  // Where the ground would be if all of it lay as high as the middle of the picture.
+  @location(1) flat_ground: vec3f,
+  @location(2) @interpolate(flat) ball: u32,
+}
+
+// Each row of squares is one strip. Its corners come from below and from above in turn.
+@vertex
+fn raise(@builtin(vertex_index) along: u32, @builtin(instance_index) row: u32) -> Drawn {
+  let rows = u32(SQUARES + 2);
+  let land = lands[row / rows];
+  let corner = vec2f(vec2u(along >> 1, row % rows + (along & 1))) - 1;
+  let on = clamp(corner, vec2f(0), vec2f(f32(SQUARES)));
+  let angles = (on - land.near_corner) * land.square;
+  let way = way_on(land.face, land.near_on_face, angles, land.radius);
+  let raised = height_at(land, on);
+  let hangs = select(0, HANGS * land.square * land.radius, any(on != corner));
+  let ground = land.near + way.moved;
+
+  // How far the ground goes from one corner of the net to the next, to the right and up. Away from the middle of a face the
+  // two do not run square to each other.
+  let place = land.near_on_face + on_face(angles, land.near_on_face);
+  let wide = land.square * land.radius * (1 + place * place) / sqrt(1 + dot(place, place));
+  let to_right = wide.x * along_ground(land.face[0], way.out) + raised.grows.x * land.share * land.step * way.out;
+  let to_top = wide.y * along_ground(land.face[1], way.out) + raised.grows.y * land.share * land.step * way.out;
+
+  var drawn: Drawn;
+  drawn.at = in_picture(ground + way.out * (raised.high * land.step - hangs), eye);
+  drawn.faces = normalize(cross(to_right, to_top));
+  drawn.flat_ground = ground + way.out * land.flat_at;
+  drawn.ball = land.ball;
+  return drawn;
+}
+
+@fragment
+fn fill(drawn: Drawn) -> Filled {
+  let cover = cover_at(drawn.flat_ground, eye);
+  // A pixel shows the land or the ball, and never half of each. The line of ink that goes there hides the steps.
+  if cover.much < 0.5 { discard; }
+  let faces = normalize(drawn.faces);
+  return packed(Surface(drawn.ball | ON_GROUND, vec2f(1, 0), faces, cover.colour, cover.gloss, vec3f(0), 1));
+}
+
+// What is left of a way once it is laid on ground that goes out this way.
+fn along_ground(way: vec3f, out: vec3f) -> vec3f {
+  return way - out * dot(way, out);
+}
+
+struct Raised {
+  // How high the ground lies, in steps of the page.
+  high: f32,
+  // How much higher it lies one square of the page further to the right, and further up.
+  grows: vec2f,
+}
+
+// The heights lie on a curve that comes through each of them, as `heightAt` of contract/ground.ts has it. Where the net has
+// the squares of the page, each corner has one height, and the rest falls away.
+fn height_at(land: Land, on: vec2f) -> Raised {
+  if land.slot == NO_SLOT { return Raised(0, vec2f(0)); }
+  let place = land.first + on * land.share;
+  let start = clamp(floor(place), vec2f(0), vec2f(f32(SQUARES - 1)));
+  let past = place - start;
+  let across = parts_of_four(past.x);
+  let above = parts_of_four(past.y);
+  let across_grows = growth_of_four(past.x);
+  let above_grows = growth_of_four(past.y);
+  let left = i32(start.x) - 1 + ROUND_IT;
+  let bottom = SQUARES + ROUND_IT - (i32(start.y) - 1);
+  var raised = Raised(0, vec2f(0));
+  for (var up = 0; up < 4; up += 1) {
+    let row = vec4f(
+      height_on(land.slot, left, bottom - up),
+      height_on(land.slot, left + 1, bottom - up),
+      height_on(land.slot, left + 2, bottom - up),
+      height_on(land.slot, left + 3, bottom - up),
+    );
+    raised.high += above[up] * dot(across, row);
+    raised.grows += vec2f(above[up] * dot(across_grows, row), above_grows[up] * dot(across, row));
+  }
+  return raised;
+}
+
+fn height_on(slot: u32, column: i32, row: i32) -> f32 {
+  return f32(textureLoad(heights, vec2i(column, row), slot, 0).r);
+}
+
+// How much each of four heights in a row counts at a share of the way from the second to the third.
+fn parts_of_four(share: f32) -> vec4f {
+  let square = share * share;
+  let cube = square * share;
+  return vec4f(2 * square - cube - share, 3 * cube - 5 * square + 2, 4 * square - 3 * cube + share, cube - square) / 2;
+}
+
+// How fast each of those grows with that share.
+fn growth_of_four(share: f32) -> vec4f {
+  let square = share * share;
+  return vec4f(4 * share - 3 * square - 1, 9 * square - 10 * share, 8 * share - 9 * square + 1, 3 * square - 2 * share) / 2;
+}

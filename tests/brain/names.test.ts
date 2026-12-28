@@ -80,6 +80,7 @@ function knownRenamed(known: Known): Known {
     tiles: (of, map, over) => answer(known.tiles(old(of) as Id, old(map), over)),
     lives: (of, plate, tile, piece) => answer(known.lives(old(of) as Id, old(plate), tile, piece)),
     stays: known.stays,
+    heights: known.heights,
     isHeld: known.isHeld,
   };
 }

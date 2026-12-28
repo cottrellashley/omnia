@@ -1,0 +1,31 @@
+# A piece of red brick, 17 mm long and 12 mm deep, cut out of the outer face of one brick. It is clay with sand in it that
+# has been through a fire. Its upper side is the face that the wall shows, which was pressed against a mould strewn with
+# sand. Its other sides have been sawn, so there the grains are cut through.
+#
+# How large the holes are and how much room they take follows what was measured in old bricks, and so do the kinds of
+# grain. Where each of them lies follows from a rule, so this is one piece of many, and no brick that anybody has held.
+specimen: block:matter/brick/block
+names: [{ name: Fired clay, language: en }]
+shows: picture
+reach: 1.25e-2
+top: 5.9e-3
+medium: { dark: "#0a0908", light: "#595350" }
+pieces:
+  - name: block
+    made of:
+      - block: { box: [8.4e-3, 6.9e-3, 5.9e-3], worn: 3.0e-4, broken: 9e-4, seed: 5 }
+        wash: "#9e6e5c"
+        rough: 0.9
+        look: fired
+        wide: 1.0e-3
+evidence:
+  - { source: block:matter/source/holes-in-old-bricks, sure: measured, facts: [pieces] }
+  - { source: block:matter/source/holes-in-old-bricks, sure: example }
+
+---
+source: block:matter/source/holes-in-old-bricks
+title: High-resolution micro-CT with 3D image analysis for porosity characterization of historic bricks
+by: Chandra L. Reedy and Cara L. Reedy
+link: https://doi.org/10.1186/s40494-022-00723-4
+licence: CC BY 4.0
+credit: Reedy and Reedy 2022, Heritage Science 10, 83

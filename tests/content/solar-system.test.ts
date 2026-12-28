@@ -1,21 +1,13 @@
-import { join, resolve } from 'node:path';
 import { expect, test } from 'vitest';
 import type { Id } from '../../contract/names.ts';
-import type { ExactDate } from '../../contract/time/dates.ts';
-import { gregorian } from '../../contract/time/gregorian.ts';
-import { recipesIn } from '../../cook/command/recipes.ts';
-import { groundAxes, middleOf, starAxes } from '../oracles/pin.ts';
-import { toNumber } from '../oracles/precise.ts';
-import { type Axes, dot, subtract, type Vector } from '../oracles/vectors.ts';
-import { worldIn } from '../worlds/worlds.ts';
+import { axesOf, between, cosmos, dateOf, inCosmos, placeUnder, seen } from './sky.ts';
 
 /*
  * The recipe of the Solar System, held against the sky: against the elements that its numbers were worked out from, and
  * against days on which anybody could see where the Sun and the Moon stood.
  */
 
-const world = worldIn(recipesIn(join(resolve(import.meta.dirname, '../..'), 'content/cosmos')));
-const { present } = world.release;
+const { present } = cosmos.release;
 
 /**
  * E. M. Standish, Approximate Positions of the Planets, table 1, for the years 1800 to 2050. For each planet: the mean
@@ -106,7 +98,7 @@ test('the Moon is full and new when it was, and always shows the Earth one face'
 });
 
 test('each large moon turns one face to its planet, and goes round over its equator', () => {
-  const moons = world.things.filter(({ parent, id }) => {
+  const moons = cosmos.things.filter(({ parent, id }) => {
     return planets.some((planet) => parent === `block:cosmos/${planet}`) && id !== 'block:cosmos/moon';
   });
   expect(moons).toHaveLength(19);
@@ -117,24 +109,13 @@ test('each large moon turns one face to its planet, and goes round over its equa
     ];
     const [longitude, latitude] = placeUnder(moon, planet, present);
     expect(Math.hypot(longitude, latitude), moon).toBeLessThan(0.05);
-    const [, , up] = starAxes(world, id).map(plain) as unknown as [Way, Way, Way];
-    const [, , above] = starAxes(world, parent as Id).map(plain) as unknown as [Way, Way, Way];
+    const [[, , up], [, , above]] = [axesOf(id), axesOf(parent as Id)];
     if (moon !== 'triton' && moon !== 'iapetus') expect(between(up, above), moon).toBeLessThan(5);
   }
   // The one large moon that goes round against the turning of its planet.
-  const [triton, neptune] = ['triton', 'neptune'].map(
-    (name) => starAxes(world, `block:cosmos/${name}`).map(plain)[2],
-  );
-  expect(between(triton as Way, neptune as Way)).toBeCloseTo(157, 0);
+  const [[, , triton], [, , neptune]] = [axesOf(inCosmos('triton')), axesOf(inCosmos('neptune'))];
+  expect(between(triton, neptune)).toBeCloseTo(157, 0);
 });
-
-type Way = readonly [x: number, y: number, z: number];
-
-function dateOf(words: string): ExactDate {
-  const { value } = gregorian('2000-01-01').value?.read(words) ?? {};
-  if (!value) throw new Error(`"${words}" is no date.`);
-  return value.from;
-}
 
 function onCircle(degrees: number): readonly [sine: number, cosine: number] {
   return [Math.sin((degrees * Math.PI) / 180), Math.cos((degrees * Math.PI) / 180)];
@@ -149,33 +130,6 @@ function fromNearest(evenly: number, eccentricity: number): number {
   return (2 * Math.atan(half) * 180) / Math.PI;
 }
 
-/** Which way one thing lies from another, along the axes of the Solar System, and how far. */
-function seen(from: string, to: string, date: ExactDate): { readonly out: Way; readonly distance: number } {
-  const [here, there] = [from, to].map((name) => middleOf(world, `block:cosmos/${name}`, date)) as [
-    Vector,
-    Vector,
-  ];
-  const way = alongAxes(starAxes(world, 'block:cosmos/solar-system'), subtract(there, here));
-  const distance = Math.hypot(...way);
-  return { out: way.map((part) => part / distance) as unknown as Way, distance };
-}
-
-/** The place on the ground of one thing that has another right above it. */
-function placeUnder(
-  on: string,
-  above: string,
-  date: ExactDate,
-): readonly [longitude: number, latitude: number] {
-  const [here, there] = [on, above].map((name) => middleOf(world, `block:cosmos/${name}`, date)) as [
-    Vector,
-    Vector,
-  ];
-  const [x, y, z] = alongAxes(groundAxes(world, `block:cosmos/${on}`, date), subtract(there, here));
-  return [Math.atan2(y, x), Math.asin(z / Math.hypot(x, y, z))].map(
-    (angle) => (angle * 180) / Math.PI,
-  ) as unknown as [number, number];
-}
-
 function expectSunOver(
   words: string,
   [longitude, latitude]: readonly [number, number],
@@ -184,17 +138,4 @@ function expectSunOver(
   const [east, north] = placeUnder('earth', 'sun', dateOf(words));
   expect(Math.abs(east - longitude), `${words}: ${east}`).toBeLessThan(within + 1);
   expect(Math.abs(north - latitude), `${words}: ${north}`).toBeLessThan(within);
-}
-
-function alongAxes(axes: Axes, way: Vector): Way {
-  return axes.map((axis) => toNumber(dot(axis, way))) as unknown as Way;
-}
-
-function plain(way: Vector): Way {
-  return way.map(toNumber) as unknown as Way;
-}
-
-function between(one: Way, other: Way): number {
-  const cosine = one.reduce((sum, part, at) => sum + part * (other[at] as number), 0);
-  return (Math.acos(Math.max(-1, Math.min(1, cosine))) * 180) / Math.PI;
 }

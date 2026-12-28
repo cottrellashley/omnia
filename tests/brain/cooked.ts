@@ -1,20 +1,21 @@
 import type { ThingEntry, TileEntry } from '../../contract/directory.ts';
+import { HEIGHTS } from '../../contract/heights.ts';
 import type { LivesEntry } from '../../contract/lives.ts';
 import type { Id } from '../../contract/names.ts';
 import type { Child, LookEntry, Outside } from '../../contract/outside.ts';
-import type { PageName } from '../../contract/pages.ts';
+import type { HeightsHeader, PageLink, PageName } from '../../contract/pages.ts';
 import type { Tile } from '../../contract/tiles.ts';
 import { tilePagesOf } from '../../cook/directory/tiles.ts';
 import { standsOn } from '../../cook/lives/stands.ts';
 import { firstTiles, livesPagesOf } from '../../cook/lives/walk.ts';
 import { keyOf } from '../../engine/load/fetching.ts';
-import type { Known, StaysHeld } from '../../engine/plan/known.ts';
+import type { HeightsHeld, Known, StaysHeld } from '../../engine/plan/known.ts';
 import { type Cooked, entriesAt } from '../cook/cooked.ts';
 import { opened } from '../cook/loader.ts';
 
 /**
  * Answers the brain from the pages of a cooked world, as the loader will. It holds all of them, but for the pages of
- * tiles, of stays and of coarse looks that are said to be missing.
+ * tiles, of heights, of stays and of coarse looks that are said to be missing.
  */
 export async function knownFrom(
   { shelf, directory, world, block }: Cooked,
@@ -28,6 +29,7 @@ export async function knownFrom(
   const tiles = new Map<string, readonly TileEntry[]>();
   const lives = new Map<string, LivesEntry>();
   const stays = new Map<PageName, StaysHeld>();
+  const heights = new Map<PageName, HeightsHeld>();
   const keyOfLives = (of: Id, part: string, tile: Tile, piece: number) => {
     return keyOf({ address: { release: directory.release, holds: 'lives', of, part, tile, piece } });
   };
@@ -48,15 +50,23 @@ export async function knownFrom(
           if ('looks' in content) looks.set(page, content.looks);
         }
       }
-      for (const map of outside.maps) {
-        maps.add(JSON.stringify([outside.id, map.name]));
-        const finest = Math.max(map.finest, map.picture?.finest ?? 0);
+      const { ground } = outside;
+      const raised = ground?.heights ? [{ name: ground.name, finest: ground.heights.finest }] : [];
+      const mapped = outside.maps.map(({ name, finest, picture }) => {
+        return { name, finest: Math.max(finest, picture?.finest ?? 0) };
+      });
+      for (const { name, finest } of [...mapped, ...raised]) {
+        maps.add(JSON.stringify([outside.id, name]));
         for (const { over, piece, entries = [] } of await tilePagesOf(directory, {
-          ...map,
           of: outside.id,
+          name,
           finest,
         })) {
-          tiles.set(JSON.stringify([outside.id, map.name, over, piece]), entries);
+          tiles.set(JSON.stringify([outside.id, name, over, piece]), entries);
+          for (const page of entries.flatMap(({ layer, cuts }) => (layer === HEIGHTS ? cuts : []))) {
+            const content = 'page' in page ? await opened(shelf, page.page) : undefined;
+            if (content && 'numbers' in content) heights.set((page as PageLink).page, heldHeights(content));
+          }
         }
       }
       for (const on of outside.lives ?? []) {
@@ -86,6 +96,18 @@ export async function knownFrom(
     },
     lives: (of, plate, tile, piece) => lives.get(keyOfLives(of, plate, tile, piece)) ?? 'none',
     stays: (page) => (isMissing(page) ? undefined : stays.get(page)),
+    heights: (page) => (isMissing(page) ? undefined : heights.get(page)),
     isHeld: (page) => shelf.has(page) && !isMissing(page),
   };
+}
+
+/** What the brain asks about a page of heights. */
+export function heldHeights({
+  header,
+  numbers,
+}: {
+  readonly header: HeightsHeader;
+  readonly numbers: Uint16Array;
+}): HeightsHeld {
+  return { header, most: numbers.reduce((most, number) => Math.max(most, number), 0) };
 }

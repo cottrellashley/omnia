@@ -122,13 +122,14 @@ function bothHeights(one: Heights, other: Heights): Heights {
 /** What the directory says of a page wherever it names it. */
 function namedBy(page: StaysOnPage, start: ExactDate): Omit<Named, 'bytes' | 'own' | 'reached'> {
   const { cell, kept, stays, tile } = page;
-  let [from, to, longest, largest] = [endOf(cell), cell.from, 0n, 0];
+  let [from, to, longest, largest, reach] = [endOf(cell), cell.from, 0n, 0, 0];
   for (const stay of stays) {
     if (stay.from < from) from = stay.from;
     if (stay.to > to) to = stay.to;
     const lasts = lastsOf(stay);
     if (lasts && toNanoseconds(lasts) > longest) longest = toNanoseconds(lasts);
     largest = Math.max(largest, stay.size);
+    reach = Math.max(reach, stay.reach);
   }
   if (from < cell.from) from = cell.from;
   if (to > endOf(cell)) to = endOf(cell);
@@ -140,6 +141,7 @@ function namedBy(page: StaysOnPage, start: ExactDate): Omit<Named, 'bytes' | 'ow
       heights: heightsOf(stays),
       dates: { from: addSpan(start, spanOf(from)), to: addSpan(start, spanOf(to)) },
       largest,
+      reach: upToMillimetres(reach),
       ...(stays.every(lastsOf) && { longest: spanOf(longest) }),
       models: [...models.values()],
     },
@@ -147,6 +149,11 @@ function namedBy(page: StaysOnPage, start: ExactDate): Omit<Named, 'bytes' | 'ow
     from,
     to,
   };
+}
+
+/** A length that says no less than it should, in few digits. */
+function upToMillimetres(length: number): number {
+  return Math.ceil(length * 1000) / 1000;
 }
 
 function linkOf({ page, bytes }: PageLink): PageLink {

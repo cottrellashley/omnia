@@ -1,11 +1,13 @@
-import { contentIn, unpacked } from '../../../contract/page-file.ts';
 import type { PageName } from '../../../contract/pages.ts';
 import { buildDrawing, type Drawing } from '../../../engine/draw/draw.ts';
 import { type Chip, openChip } from '../../../engine/gpu/chip.ts';
 import type { PictureTimes } from '../../../engine/gpu/timers.ts';
+import { cookedForm } from '../../../engine/load/fetcher/cooked.ts';
 import type { Grid, Plan, Shown } from '../../../engine/plan/plan.ts';
 import { NATURAL, type Style } from '../../../engine/shared/finish.ts';
 import { shownAs } from '../../../engine/shared/picture.ts';
+import type { CoverOnPage } from '../../../engine/stages/ground/cover.ts';
+import type { FacesOfPage } from '../../../engine/stages/ground/faces.ts';
 import { buildPlain } from './plain.ts';
 
 /** What a test can do with the page, from outside the browser. */
@@ -42,6 +44,8 @@ let times: PictureTimes | undefined;
 const tiles = new Map<PageName, number>();
 const pictures = new Map<PageName, number>();
 const looks = new Map<string, number>();
+const heights = new Map<PageName, number>();
+const stays = new Map<PageName, FacesOfPage & { readonly slot: number; readonly cover: CoverOnPage }>();
 
 globalThis.drawing = {
   async draw(plan, { style, ...others } = {}) {
@@ -59,7 +63,7 @@ globalThis.drawing = {
         alphaMode: 'opaque',
       });
       const drawing = await buildDrawing(chip, {
-        slots: { tiles: 1024, looks: 4096, pictures: 512, stays: 1 },
+        slots: { tiles: 1024, looks: 4096, pictures: 512, heights: 128, stays: 192 },
         format,
         first: canvas,
         ...others,
@@ -68,17 +72,22 @@ globalThis.drawing = {
           times = told;
         },
       });
-      for (const held of [tiles, pictures, looks]) held.clear();
+      for (const held of [tiles, pictures, looks, heights, stays]) held.clear();
       built = { drawing, how };
       plain = undefined;
     }
     const { drawing } = built;
-    await Promise.all([...gridsIn(plan)].map(({ page }) => hold(page, drawing)));
+    const standing = plan.stays.flatMap(({ pages }) => pages);
+    const raised = plan.lands.flatMap(({ tiles }) => tiles.flatMap(({ heights }) => heights ?? []));
+    await Promise.all([...gridsIn(plan), ...raised, ...standing].map(({ page }) => hold(page, drawing)));
     const held = {
       tile: (page: PageName) => tiles.get(page),
       picture: (page: PageName) => pictures.get(page),
       look: (page: PageName, grid: number) => looks.get(`${page} ${grid}`),
-      stays: () => undefined,
+      heights: (page: PageName) => heights.get(page),
+      stays: (page: PageName) => stays.get(page)?.slot,
+      faces: (page: PageName) => stays.get(page),
+      cover: (page: PageName) => stays.get(page)?.cover,
     };
     const context = canvas.getContext('webgpu') as GPUCanvasContext;
     const start = performance.now();
@@ -95,14 +104,12 @@ globalThis.drawing = {
   },
 };
 
-/** Fetches a page and puts its grids into the pools. */
+/** Fetches a page and puts what it holds into the pools. */
 async function hold(page: PageName, drawing: Drawing): Promise<void> {
-  if (tiles.has(page) || pictures.has(page) || looks.has(`${page} 0`)) return;
+  const isHere = [tiles, pictures, heights, stays].some((held) => held.has(page));
+  if (isHere || looks.has(`${page} 0`)) return;
   const answer = await fetch(`/pages/${page}`);
-  const { value: whole, fault: packed } = await unpacked(new Uint8Array(await answer.arrayBuffer()));
-  if (!whole) throw new Error(packed);
-  const { value, fault } = await contentIn(page, whole);
-  if (!value) throw new Error(fault);
+  const { unpacked: value } = await cookedForm.content(new Uint8Array(await answer.arrayBuffer()), page);
   const chipOpen = chip as Chip;
   if ('grid' in value) {
     if (tiles.has(page)) return;
@@ -116,6 +123,20 @@ async function hold(page: PageName, drawing: Drawing): Promise<void> {
     colour.write(slot, value.picture.colour);
     ground.write(slot, value.picture.ground);
     pictures.set(page, slot);
+  } else if ('numbers' in value) {
+    if (heights.has(page)) return;
+    const slot = drawing.pools.heights.slots.take() as number;
+    drawing.pools.heights.write(slot, value.numbers);
+    heights.set(page, slot);
+  } else if ('buildings' in value) {
+    if (stays.has(page)) return;
+    const { pools } = drawing;
+    const { faces, solids, seen, many, high } = value.buildings;
+    const slot = pools.stays.slots.take() as number;
+    pools.stays.write(slot, value.stays.table);
+    pools.faces.write(slot, faces);
+    pools.solids.write(slot, solids);
+    stays.set(page, { slot, seen, all: many, high, cover: { behind: many, layers: value.cover } });
   } else if ('grids' in value) {
     if (looks.has(`${page} 0`)) return;
     for (const [at, grid] of value.grids.entries()) {

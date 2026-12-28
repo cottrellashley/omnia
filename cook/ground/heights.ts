@@ -49,7 +49,10 @@ const OVER_THE_EDGE = 6;
 const SHOWS = 0.5;
 
 /** The levels at which the heights of a ground show, or nothing where it lies as flat as the ball does. */
-export function levelsOfHeights(block: Block, ground: Ground): HeightsLevels | undefined {
+export function levelsOfHeights(
+  block: Block,
+  ground: Ground,
+): Pick<HeightsLevels, 'coarsest' | 'finest'> | undefined {
   const { across, heights } = ground;
   const radius = radiusUnder(block, ground);
   const apart = Math.min(heights?.apart ?? across, (across * EDGE) / OVER_THE_EDGE);
@@ -99,11 +102,11 @@ function toMillimetres(height: number): number {
 }
 
 /**
- * How high the ground can lie at most, in metres. Between the heights of a relief it follows a curve, and that goes over
- * the 16 heights round it by no more than 9/32 of what lies between the highest and the lowest of them.
+ * How low and how high the ground can lie at most, in metres. Between the heights of a relief it follows a curve, and that
+ * goes over the 16 heights round it by no more than 9/32 of what lies between the highest and the lowest of them.
  */
-export function highestOn({ rows }: Heights): number {
-  let highest = 0;
+export function rangeOf({ rows }: Heights): Pick<HeightsLevels, 'lowest' | 'highest'> {
+  let [lowest, highest] = [0, 0];
   for (let row = 3; row < rows.length; row += 1) {
     const four = rows.slice(row - 3, row + 1);
     for (let column = 3; column < rows.length; column += 1) {
@@ -114,10 +117,12 @@ export function highestOn({ rows }: Heights): number {
           least = Math.min(least, held[at] as number);
         }
       }
-      highest = Math.max(highest, most + (9 / 32) * (most - least));
+      const over = (9 / 32) * (most - least);
+      lowest = Math.min(lowest, least - over);
+      highest = Math.max(highest, most + over);
     }
   }
-  return highest;
+  return { lowest, highest };
 }
 
 /** Heights twice as far apart: each counts twice in its own mean, and its neighbours count once. */

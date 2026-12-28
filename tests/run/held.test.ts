@@ -17,7 +17,10 @@ import { townsfolk } from '../cook/town.ts';
 
 /* The room for the pages. The pools on the chip are made up, and keep whatever is written to them. */
 
-const PLACES = { tiles: 1024, pictures: 192, outsides: 4, stays: 8, directory: 2 ** 20 };
+const PLACES = { tiles: 1024, pictures: 192, outsides: 4, heights: 8, stays: 8, directory: 2 ** 20 };
+
+/** What a fetcher adds to such a page: the faces of its buildings, and what those of one building share. */
+const BUILT = { faces: new Uint8Array(10 * 32), solids: new Uint8Array(3 * 16), seen: 8, many: 10, high: 12 };
 
 /** What was written to the slots of some pools. */
 interface Written {
@@ -29,7 +32,9 @@ function madeUpPools(): Written {
   const tables = new Map<number, Uint8Array>();
   const keeps = { write: (slot: number, table: Uint8Array) => tables.set(slot, table) };
   const grids = { pool: { write: () => undefined }, across: 1 };
-  return { pools: { tiles: grids, looks: grids, stays: keeps } as unknown as Pools, tables };
+  const forgets = { write: () => undefined };
+  const pools = { tiles: grids, looks: grids, stays: keeps, faces: forgets, solids: forgets };
+  return { pools: pools as unknown as Pools, tables };
 }
 
 describe('pages with what stands on the ground', () => {
@@ -41,7 +46,7 @@ describe('pages with what stands on the ground', () => {
 
   function letIn(held: HeldPages, [page, content]: readonly [PageName, PageOfTown]): number {
     const wanted = { page, bytes: content.bytes, holds: 'stays' as const };
-    return held.letIn(page, wanted, content as unknown as CookedPage);
+    return held.letIn(page, wanted, { ...content, buildings: BUILT, cover: [] } as unknown as CookedPage);
   }
 
   /** Whether each of these pages stands on the chip, in the slot that the engine says. */
@@ -88,7 +93,7 @@ describe('pages with what stands on the ground', () => {
     let waits = 0;
     for (const page of pages.slice(0, PLACES.stays)) {
       letIn(held, page);
-      waits += page[1].stays.table.byteLength;
+      waits += page[1].stays.table.byteLength + BUILT.faces.byteLength + BUILT.solids.byteLength;
     }
     for (let at = 0; at < PLACES.tiles; at += 1) {
       const page = `tile ${at}` as unknown as PageName;

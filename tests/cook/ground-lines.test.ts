@@ -10,6 +10,7 @@ import { mapsToCut } from '../../cook/map/sheets.ts';
 import { drawnInSteps } from '../../cook/map/spread.ts';
 import { randomWholes } from '../random.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
+import { withLargerTown } from './cooked.ts';
 
 /* How the lines of a piece of ground are made, where its shapes end, and how the work on them is cut up. */
 
@@ -101,7 +102,7 @@ test('a way covers each place that is near enough to its line, and no other', ()
 test.each(WORLDS)(
   'the pages of world %s are the same, however the work on its ground is cut up',
   async (name) => {
-    const world = tinyWorld(name);
+    const world = withLargerTown(tinyWorld(name), 64);
     const { of } = world.parts.find((part) => part.kind === 'ground') as Ground;
     const cut = mapsToCut(blockOf(world)).find(({ map }) => map.of === of);
     if (!cut) throw new Error('The town has no map.');

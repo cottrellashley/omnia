@@ -6,11 +6,14 @@ const BYTES_A_PIXEL = {
   r8unorm: 1,
   r8uint: 1,
   r16sint: 2,
+  r16uint: 2,
+  r16float: 2,
   rgba8unorm: 4,
   'rgba8unorm-srgb': 4,
   rgba8snorm: 4,
   r32uint: 4,
   rgba32uint: 16,
+  depth16unorm: 2,
   depth32float: 4,
   rgba16float: 8,
 } as const satisfies Partial<Record<GPUTextureFormat, number>>;
@@ -18,7 +21,7 @@ const BYTES_A_PIXEL = {
 export type Format = keyof typeof BYTES_A_PIXEL;
 
 /** What a pool of pictures can hold. WebGPU lets a pass draw depths, and lets nobody write them. */
-type Writable = Exclude<Format, 'depth32float'>;
+type Writable = Exclude<Format, 'depth16unorm' | 'depth32float'>;
 
 /** A slot of a buffer that a shader reads starts at a multiple of this. */
 const STEP = 256;

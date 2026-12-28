@@ -113,6 +113,14 @@ describe('how a material looks from outside', () => {
     ]);
   });
 
+  test('where it is a block that was cut out of something, as that block', async () => {
+    const { outside } = await wayInto('water', {
+      '[{ ball: { radius: 0.01 }, wash: "#8fb0c0", clear: 0.9 }]':
+        '[{ ball: { radius: 0.001 }, wash: "#8fb0c0" }, { block: { box: [0.01, 0.01, 0.01], worn: 0.001 }, wash: "#9e6e5c", rough: 0.9 }]',
+    });
+    expect(outside).toEqual({ wash: '#9e6e5c', rough: 0.9, grains: [] });
+  });
+
   test('where it is anything else, it lies halfway between the two sides of what fills it', async () => {
     const [liquid] = await waysOf('water');
     expect(liquid?.outside).toEqual({ wash: '#bcbcbc', rough: 0.2, grains: [] });

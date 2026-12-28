@@ -1,17 +1,17 @@
 import type { Offset } from '../../../contract/plane.ts';
 import { axesOnGround, type Facing } from '../../../contract/tilt.ts';
 import { facesOf } from './faces.ts';
-import { type Sight, solidAt } from './packed.ts';
+import type { Sight } from './packed.ts';
 import { linesOf, STEP } from './polygon.ts';
 import { type Corner, type Face, SORTS_OF_FACE, type Solid } from './solid.ts';
 
 /*
- * The faces of all buildings of a page, as the chip takes them. Each face is 32 bytes, with the lowest byte of every number
- * first:
+ * The faces of all buildings of a page, as the chip takes them. `faces.wgsl` reads them there. Each face is 32 bytes, with
+ * the lowest byte of every number first:
  *
  *   24 bytes   four corners, each to the east, to the north and up from the place of its building, in steps of 1/32 m as
  *              whole numbers with a sign. A face of three corners gives its last one twice.
- *   2 bytes    which building of the page it belongs to
+ *   2 bytes    the row of its building in the table of the page
  *   1 byte     what it is: its place in SORTS_OF_FACE
  *   1 byte     for a wall with windows, how many bays its whole edge has
  *   2 bytes    for a wall, how high what stands opposite rises and how far off that is, as `lengthOf` reads them. For a
@@ -23,48 +23,41 @@ import { type Corner, type Face, SORTS_OF_FACE, type Solid } from './solid.ts';
  */
 export const BYTES_A_FACE = 32;
 
+/** A building of a page. */
+export interface OnPage {
+  readonly solid: Solid;
+  readonly sight: Sight;
+  /** Its row in the table of the page. */
+  readonly row: number;
+  /** Where it stands, against the others of the page. Which face is nearer to the eye goes by it. */
+  readonly place: Corner;
+}
+
 export interface ChipFaces {
   /** The faces that the one angle sees, from the nearest to the eye to the furthest, and then those that it never sees. */
-  readonly bytes: Uint8Array;
+  readonly bytes: Uint8Array<ArrayBuffer>;
   readonly seen: number;
   /** Those that are never seen are there only for the shadows that they throw. */
   readonly onlyShadows: number;
-  /** The buildings of the page, in the order of its table. */
-  readonly solids: readonly Solid[];
 }
 
 /** A wall shorter than this share of a bay has no room for a window. */
 const ROOM = 0.62;
 
-/**
- * Makes the faces out of the solids of a page, which follow each other as `bytesOf` writes them. Which face is nearer to
- * the eye depends on where each building stands, so `placeOf` says that for each, with how high the ground lies there.
- */
-export function facesForChip(
-  block: Uint8Array,
-  facing: Facing,
-  placeOf: (building: number) => Corner,
-): ChipFaces {
+/** Makes the faces of the buildings of a page. */
+export function facesForChip(buildings: Iterable<OnPage>, facing: Facing): ChipFaces {
   const { toward } = axesOnGround(facing);
-  const solids: Solid[] = [];
   const rows = new Rows();
-  for (let at = 0; at < block.length; ) {
-    const { solid, sight, next } = solidAt(block, at);
-    const building = solids.length;
-    if (building > 65_535)
-      throw new Error('A page holds 65,536 buildings at most. Cut the ground into more tiles.');
-    solids.push(solid);
-    const place = placeOf(building);
+  for (const { solid, sight, row, place } of buildings) {
     const lengths = lengthsOf(solid);
     for (const face of facesOf(solid)) {
       const isSeen = isInSight(face, sight) && facesTheEye(face, toward);
       // Light that comes in through a roof that is left out still meets a wall from behind.
       if (!isSeen && (face.sort === 'deck' || face.sort === 'rim')) continue;
-      rows.add(face, building, nearness(face, place, toward), isSeen, sight, solid, lengths);
+      rows.add(face, row, nearness(face, place, toward), isSeen, sight, solid, lengths);
     }
-    at = next;
   }
-  return { ...rows.sorted(), solids };
+  return rows.sorted();
 }
 
 /** How long each edge of a plan is, and where it begins. */
@@ -161,7 +154,7 @@ class Rows {
     }
   }
 
-  sorted(): { bytes: Uint8Array; seen: number; onlyShadows: number } {
+  sorted(): ChipFaces {
     const { near, seen, numbers } = this;
     const count = near.length;
     const order = Uint32Array.from({ length: count }, (_, row) => row);

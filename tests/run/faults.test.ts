@@ -30,7 +30,14 @@ import { Visitor } from './visitor.ts';
 afterEach(() => vi.unstubAllGlobals());
 
 /** So little room that a picture of the ground wants more than there is. */
-const NARROW: Places = { tiles: 24, pictures: 8, outsides: 6, stays: 6, directory: 2 * 2 ** 20 };
+const NARROW: Places = {
+  tiles: 24,
+  pictures: 8,
+  outsides: 6,
+  heights: 8,
+  stays: 6,
+  directory: 2 * 2 ** 20,
+};
 
 interface Fault {
   readonly name: string;
