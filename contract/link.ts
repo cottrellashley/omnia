@@ -27,10 +27,18 @@ export function linkOf({ release, chosen, pin, angles, away, width, date, layers
   return words.flatMap(([field, word]) => (word === undefined ? [] : `${field}=${escaped(word)}`)).join('&');
 }
 
-/** Reads the words of an address back into a view. Words that it does not know are left for others. */
+/**
+ * Reads the words of an address back into a view. Words that it does not know are left for others. Of those that it
+ * knows, only a layer and a mark may stand in it more than once.
+ */
 export function readLink(link: string): Reading<View> {
   const words = new URLSearchParams(link);
-  const word = (field: string) => words.get(field) ?? undefined;
+  const twice = new Set<string>();
+  const word = (field: string) => {
+    const [first, ...more] = words.getAll(field);
+    if (more.length > 0) twice.add(field);
+    return first;
+  };
   const numbers = (field: string) => word(field)?.split(',').map(numberIn);
   const date = (field: string) => {
     const [day, nanoseconds, ...more] = numbers(field) ?? [];
@@ -38,13 +46,13 @@ export function readLink(link: string): Reading<View> {
   };
   const [since, right, up, nearer, turned, ...more] = numbers('away') ?? [];
   const isAway = turned !== undefined && more.length === 0;
-  const plate = word('plate');
-  return read(view, {
+  const [plate, on] = [word('plate'), date('on')];
+  const reading = read(view, {
     release: word('release'),
     chosen: word('chosen'),
     pin: {
       follows: word('follows'),
-      rides: plate === undefined ? undefined : { plate, on: date('on') },
+      rides: plate === undefined && on === undefined ? undefined : { plate, on },
       substance: word('substance'),
     },
     angles: { stars: numbers('stars'), ground: numbers('ground'), sample: numbers('sample') },
@@ -57,6 +65,12 @@ export function readLink(link: string): Reading<View> {
       return { thing: thing.join('@'), style };
     }),
   });
+  if (twice.size === 0) return reading;
+  return {
+    faults: [...twice].map((field) => {
+      return { path: [field], said: `"${field}" is given twice here. Keep one of the two.` };
+    }),
+  };
 }
 
 function dateIn({ day, nanoseconds }: ExactDate): string {

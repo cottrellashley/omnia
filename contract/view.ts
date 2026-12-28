@@ -19,7 +19,7 @@ export interface View {
   readonly chosen: Id;
   readonly pin: Pin;
   readonly angles: Angles;
-  /** What a click left over. Once it counts for nothing, the view holds it no longer. */
+  /** What a click or a drag left over. Once it counts for nothing, the view holds it no longer. */
   readonly away?: Away;
   /** The length of the short side of the picture in metres, measured across the line of sight at the pin. */
   readonly width: number;
@@ -44,7 +44,7 @@ export interface Pin {
 
 export interface Ride {
   readonly plate: string;
-  /** The date on which the place lay at the ground pair. */
+  /** The date on which the place lay at the ground pair. Whatever sets that pair anew sets this as well. */
   readonly on: ExactDate;
 }
 
@@ -64,7 +64,7 @@ export type Frame = 'stars' | 'ground' | 'sample';
  *
  * Where the pin follows the body of a thing on the ground, its own place lies under the middle instead, and the ground
  * pair waits. After a click, the eye goes from the place that the pair names to the thing's own. Where the ground is in
- * front and has no pair, the pair follows from that of the stars at the date.
+ * front and has no pair, the pair follows from that of the stars at the date. It is written down before the date moves.
  *
  * Both are measured along the axes of the chosen thing, or of the body that it lies on: the stars' pair along those that
  * keep still, and the ground pair along those that turn. Where the pin rides a plate, the eye goes with it.
@@ -81,10 +81,11 @@ export interface Angles {
 /**
  * How the picture still differs from the one that the rest of the view gives. A click chooses another thing and moves
  * nothing, so the picture of the new choice is moved and turned until it shows what was seen before. As the width
- * changes, this wears off, and the chosen thing comes to the middle. Decision note D-0041 gives the rule.
+ * changes, this wears off, and the chosen thing comes to the middle. A drag among the stars can leave a turn over too.
+ * Decision notes D-0041 and D-0044 give the rule.
  */
 export interface Away {
-  /** The width of the picture at the click. All of what follows counts there. */
+  /** The width of the picture at the click or the drag. All of what follows counts there. */
   readonly since: number;
   /**
    * Where the middle that the view is on its way to lay, seen from the middle of the picture: to the right, upward and

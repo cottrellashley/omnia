@@ -52,3 +52,4 @@ Notes 0001 to 0013 were written on 28 December 2026. They apply the ten blocking
 | [0041](0041-the-middle-of-the-picture.md) | Where the middle of the picture is, and what a click leaves over |
 | [0042](0042-what-counts-for-nothing-is-refused.md) | What counts for nothing in a recipe is refused |
 | [0043](0043-an-opened-link-fits-its-release.md) | An opened link is held against its release |
+| [0044](0044-where-two-rules-of-a-view-meet.md) | What a view shows where two of its rules meet |

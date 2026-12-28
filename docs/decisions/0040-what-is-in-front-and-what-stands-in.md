@@ -1,13 +1,13 @@
 # D-0040: Which frame is in front, where the eye stands, and what stands in for a chosen thing
 
 - Date: 28 December 2026
-- Status: accepted, for version 0 of the contract. It restates the first three rules of the frames in [D-0002](0002-the-view.md). One part is assumed until the owner confirms it: question 11 in [open-questions.md](../open-questions.md). [D-0041](0041-the-middle-of-the-picture.md) adds to the third rule: the ground of another body gets its pair anew as well
+- Status: accepted, for version 0 of the contract. It restates the first three rules of the frames in [D-0002](0002-the-view.md). One part is assumed until the owner confirms it: question 11 in [open-questions.md](../open-questions.md). [D-0041](0041-the-middle-of-the-picture.md) adds to the third rule: the ground of another body gets its pair anew as well. [D-0044](0044-where-two-rules-of-a-view-meet.md) says where the date converts nothing, and which origin is the nearest
 - Decided by: the agent that searches for faults
 - Raised by: a search for faults in the merged plan, before the brain was built. Each fault was shown with the oracles and the tiny worlds
 
 ## Decision
 
-**The ground comes in front at a width of 45 radii of its body.** Its disc is then 32 pixels across in a picture that is 720 pixels high. The size of the window and the quality in force have no say. So the frame in front follows from what is chosen, the date and the width, and from nothing else. The number is still a proposal.
+**The ground comes in front at a width of 45 radii of its body.** Its disc is then 32 pixels across in a picture that is 720 pixels high. At exactly that width the stars are still in front. The size of the window and the quality in force have no say. So the frame in front follows from what is chosen, the date and the width, and from nothing else. The number is still a proposal.
 
 **With the ground in front, the eye stands over the place that lies under the middle of the picture.** Where the pin follows the body of a thing on the ground, that is the thing's own place. Where the pin follows a place, or where a body itself is chosen, it is the place that the ground pair names. While the middle is still on its way to the pin, the place under it lies on the way between the two.
 
@@ -16,14 +16,14 @@
 - By the width, the pair is converted at the date on which the zoom passes the join.
 - By the date, it is converted at the instant at which a chosen body gains its ground or loses it. Going back over that instant undoes it.
 - Where the width and the date change in one step, the date goes first.
-- A view may have the ground in front and give no pair for it. The pair is then converted at the date of the view, and kept from there on.
+- A view may have the ground in front and give no pair for it. The pair is then converted at the date of the view, and written down before the date moves.
 
 **What is chosen never changes with the date.** While the chosen thing is not there, the view says so, and something may stand in for it.
 
 | The date | What stands in |
 |---|---|
-| Before its start | The nearest thing that it came from and that is there. Of several, the one that gave the largest share, and the first that the recipe names where no share is larger |
-| From its end on | What its recipe says it became, and what that became in turn |
+| Before its start | The nearest thing that it came from and that is there: the one that lies the fewest steps back. Of several, the one that gave the largest share, and the first that the recipe names where no share is larger |
+| From its end on | What its recipe says it became, and what that became in turn. Where the last of these is gone too, the view stays where that was |
 | Either, where that gives nothing | Nothing. The view stays at the place where the chosen thing was or will be, and shows what lies round it |
 | Either, where that place is not there either | Its parent. A place in space is there while the parent is, and a place on the ground while the body under it is a ball |
 

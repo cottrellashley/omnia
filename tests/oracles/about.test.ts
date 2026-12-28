@@ -15,7 +15,7 @@ import { toNumber } from './precise.ts';
 /*
  * A world of its own, in years that are easy to follow. A disc becomes a planet, which has a ground 20 years later. Two
  * bodies become one, which ends as well. A town stands on the planet for a century, and a moon goes round it for a
- * decade.
+ * decade. The latest comes from two things, and each of them from others before it.
  */
 const HAND = worldIn([
   {
@@ -60,8 +60,18 @@ credit: Nobody
         'parent: block:hand/all\nplace: { point: [0, -500, 0] }\nbecomes: block:hand/one',
       ),
       thing('one', 1800, 1900, 'parent: block:hand/all\nplace: { point: [0, 7, 0] }'),
+      thing('latest', 1950, undefined, 'parent: block:hand/all'),
+      thing('giver', 1940, 1950, 'parent: block:hand/all'),
+      thing('helper', 1900, 1950, 'parent: block:hand/all'),
+      thing('before-giver', 1850, 1940, 'parent: block:hand/all'),
+      thing('before-helper', 1820, 1900, 'parent: block:hand/all'),
+      thing('oldest', 1800, 1850, 'parent: block:hand/all'),
       descent('planet', '{ thing: block:hand/disc }'),
       descent('one', '{ thing: block:hand/left, share: 0.3 }, { thing: block:hand/right, share: 0.6 }'),
+      descent('latest', '{ thing: block:hand/helper, share: 0.1 }, { thing: block:hand/giver, share: 0.9 }'),
+      descent('giver', '{ thing: block:hand/before-giver, share: 0.1 }'),
+      descent('helper', '{ thing: block:hand/before-helper }'),
+      descent('before-giver', '{ thing: block:hand/oldest }'),
       `
 part: body
 of: block:hand/planet
@@ -104,6 +114,12 @@ test.for([
   ['one', 1799, 'not there yet', 'right'],
   ['one', 1150, 'not there yet', 'left'],
   ['one', 1050, 'not there yet', 'one'],
+  // The helper lies one step back. The giver gave more, but only what that came from was there, two steps back.
+  ['latest', 1930, 'not there yet', 'helper'],
+  // Two steps back on both sides, the side that gave more counts first.
+  ['latest', 1870, 'not there yet', 'before-giver'],
+  // On that side there is only one three steps back, and on the other side one two steps back.
+  ['latest', 1830, 'not there yet', 'before-helper'],
   ['left', 1800, 'became another', 'one'],
   // What it became is gone as well, and the view stays where that was.
   ['left', 1900, 'gone', 'one'],

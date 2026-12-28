@@ -22,6 +22,7 @@ import {
   precise,
   root,
   times,
+  toNumber,
 } from './precise.ts';
 import { inOne } from './time.ts';
 import {
@@ -124,13 +125,22 @@ export function eyeOf(world: World, view: View, frame: 'stars' | 'ground'): Axes
 
 /** The place of a body that lies under the middle of the picture. The eye stands straight above it. */
 function sideUnder(world: World, view: View, body: Id): Side {
-  const { chosen, pin, angles, date } = view;
+  const { chosen, pin, date } = view;
+  const isItself = aboutAt(world, chosen, date).about === chosen;
+  const named = { ground: groundPair(world, view, body), ...(isItself && pin.rides) };
+  return sideOf(world, body, ownPlace(world, view) ?? named, date);
+}
+
+/** The own place of what a view is about, where that lies on the ground and the pin follows it. The eye goes there. */
+export function ownPlace(world: World, { chosen, pin, date }: View): PlaceOnGround | undefined {
   const { about } = aboutAt(world, chosen, date);
-  const isItself = about === chosen;
-  const own = pin.follows === 'body' || !isItself ? placeOnGround(world, about) : undefined;
-  if (own) return sideOf(world, body, own, date);
-  if (angles.ground) return sideOf(world, body, { ground: angles.ground, ...(isItself && pin.rides) }, date);
-  return sideFrom(groundAxes(world, body, date), eyeOf(world, view, 'stars'));
+  return pin.follows === 'place' && about === chosen ? undefined : placeOnGround(world, about);
+}
+
+/** The ground pair of a view. Where the view gives none, the pair follows from that of the stars at the date. */
+export function groundPair(world: World, view: View, body: Id): Pair {
+  const { angles, date } = view;
+  return angles.ground ?? inDegrees(sideFrom(groundAxes(world, body, date), eyeOf(world, view, 'stars')));
 }
 
 export function noGround(id: Id): never {
@@ -143,13 +153,6 @@ export function lookingFrom([x, y, z]: Axes, [longitude, latitude]: Side): Axes 
   const toEye = add(scaled(level, latitude.cosine), scaled(z, latitude.sine));
   const up = subtract(scaled(z, latitude.cosine), scaled(level, latitude.sine));
   return [cross(up, toEye), up, toEye];
-}
-
-/** What the eye of a view sees of a place: how far it lies from the pin to the right, upward, and toward the eye. */
-export function seen(world: World, view: View, frame: 'stars' | 'ground', place: Vector): Vector {
-  const [right, up, toEye] = eyeOf(world, view, frame);
-  const away = subtract(place, pinOf(world, view));
-  return [dot(away, right), dot(away, up), dot(away, toEye)];
 }
 
 /** A longitude and a latitude in degrees, as exact fractions. */
@@ -187,6 +190,13 @@ export type Side = readonly [longitude: OnCircle, latitude: OnCircle];
 
 export function side([longitude, latitude]: Pair): Side {
   return [onCircle(inTurns(longitude)), onCircle(inTurns(latitude))];
+}
+
+export function inDegrees([longitude, latitude]: Side): Pair {
+  const [across, high] = [longitude, latitude].map(({ sine, cosine }) => {
+    return (Math.atan2(toNumber(sine), toNumber(cosine)) * 180) / Math.PI;
+  });
+  return [across === 180 ? -180 : (across ?? 0), high ?? 0];
 }
 
 /** The way from the middle to a side: longitude 0 lies toward x, longitude 90 toward y, and latitude 90 toward z. */

@@ -81,12 +81,13 @@ function withinSpan(
   if (first.fault !== undefined) return first;
   const last = readWords(given.to, calendar);
   if (last.fault !== undefined) return last;
-  const span = { from: first.value.from, to: last.value.to };
-  if (compareDates(span.from, span.to) > 0) {
+  // The end of one year is the start of the next, so the two starts are held against each other.
+  if (compareDates(last.value.from, first.value.from) < 0) {
     return {
-      fault: `The span ends before it begins: it runs from ${shown(given.from)} to ${shown(given.to)}.`,
+      fault: `The span runs from ${shown(given.from)} back to ${shown(given.to)}. Give a "to" that does not start before the "from".`,
     };
   }
+  const span = { from: first.value.from, to: last.value.to };
   if (given.best === undefined) return { value: middleOf(span) };
 
   const best = readWords(given.best, calendar);

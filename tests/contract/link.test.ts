@@ -47,7 +47,7 @@ test('a link opens on a still', () => {
 
 test('a link leaves alone what it does not know, and reads its words in any order', () => {
   const words = LINK.split('&').toReversed();
-  expect(readLink(`?from=a-friend&${words.join('&')}`)).toEqual({ value: VIEW });
+  expect(readLink(`?from=a-friend&from=another&${words.join('&')}`)).toEqual({ value: VIEW });
 });
 
 test.for([
@@ -75,6 +75,21 @@ test.for([
   ],
   [LINK.replace('3e22,-45', '3e22,-181'), '"turned" is -181. Give degrees, from -180 to 180.'],
   [`${LINK}&layer=borders`, '"borders" is given twice here. Keep one of the two.'],
+  [
+    LINK.replace('&plate=north', ''),
+    '"plate" is missing. Give a name, in letters, digits, spaces, dots and hyphens.',
+  ],
+  [LINK.replace('&on=-12,5', ''), '"on" is missing. Give a record with "day" and "nanoseconds".'],
 ] as [link: string, said: string][])('the link "%s" is refused in plain words', ([link, said]) => {
   expect(readLink(link).faults?.map((fault) => fault.said)).toContain(said);
+});
+
+test('a word that stands twice in a link is refused, with the same value as well', () => {
+  const words = `${LINK}&sample=1,2`.split('&').filter((word) => !/^(?:layer|mark)=/.test(word));
+  expect(words).toHaveLength(12);
+  for (const word of words) {
+    const [field] = word.split('=');
+    const said = `"${field}" is given twice here. Keep one of the two.`;
+    expect(readLink(`${LINK}&sample=1,2&${word}`).faults?.map((fault) => fault.said)).toEqual([said]);
+  }
 });

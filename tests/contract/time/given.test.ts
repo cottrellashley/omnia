@@ -81,7 +81,13 @@ test.for<[unknown, string]>([
   [{ year: 1e14, doubt: 5 }, 'The year 100000000000000 is too far away to be exact.'],
   [{ from: 1200, to: undefined }, 'The date is missing. Give a whole year, or a date in words.'],
   [{ from: '1200-13', to: 1250 }, 'The month is 13. Give one from 1 to 12.'],
-  [{ from: 1250, to: 1200 }, 'The span ends before it begins: it runs from 1250 to 1200.'],
+  [
+    { from: 1250, to: 1200 },
+    'The span runs from 1250 back to 1200. Give a "to" that does not start before the "from".',
+  ],
+  // The one year ends as the other starts, and that is no span either.
+  [{ from: 1200, to: 1199 }, 'The span runs from 1200 back to 1199.'],
+  [{ from: '1200-06', to: 1200 }, 'The span runs from "1200-06" back to 1200.'],
   [{ from: 1200, to: 1250, best: 1251 }, 'The best date, 1251, lies outside its span from 1200 to 1250.'],
   [
     { from: 1200, to: 1250, best: '1199-12-31' },
