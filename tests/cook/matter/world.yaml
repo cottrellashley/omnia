@@ -105,6 +105,7 @@ evidence: [{ source: block:matter/made-up, sure: made up }]
 specimen: block:matter/stone
 names: [{ name: A stone, language: en }]
 reach: 0.01
+top: 0.008
 next: { specimen: block:matter/grain, at: [0, 0, 0.004] }
 medium: { dark: "#101010", light: "#f0f0f0" }
 pieces:

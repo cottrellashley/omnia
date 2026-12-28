@@ -50,10 +50,10 @@ export interface StepDown extends PageLink {
   readonly shows: 'picture' | 'diagram';
   /** How far everything in it lies from its middle at most, in metres. */
   readonly reach: number;
-  /** Where the middle of the next step lies, in metres from the middle of this one. The last step has none. */
-  readonly next?: Point;
   /** How far above its middle the surface lies that it is cut from, in metres. Without this it is not cut from any. */
   readonly top?: number;
+  /** Where the middle of the next step lies, in metres from the middle of this one. The last step has none. */
+  readonly next?: Point;
   /** How much true time goes by in it from one beat to the next, in seconds. */
   readonly oneBeat?: number;
   /** All that its evidence says of how sure its pieces are. */

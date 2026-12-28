@@ -562,6 +562,13 @@
       "discPixels": 32,
       "highPixels": 720
     },
+    "wayIn": {
+      "limit": "The way in to a thing from what lies round it",
+      "proposed": "The middle of the picture goes from the one to the other between 4 times and 1 times the distance between them. The top starts to turn with it, and is done at a 32nd of that distance",
+      "fromTimes": 4,
+      "toTimes": 1,
+      "topAtPartOf": 32
+    },
     "sample": {
       "limit": "A sample of matter that opens in what it lies in",
       "proposed": "It begins to show at a width of 45 times its reach, and hides all of that at 2.2 times. It never begins before what it lies in has hidden the last one",
@@ -572,13 +579,6 @@
       "limit": "The loop that samples of matter move on",
       "proposed": "12 s from one beat to the next",
       "seconds": 12
-    },
-    "wayIn": {
-      "limit": "The way in to a thing from what lies round it",
-      "proposed": "The middle of the picture goes from the one to the other between 4 times and 1 times the distance between them. The top starts to turn with it, and is done at a 32nd of that distance",
-      "fromTimes": 4,
-      "toTimes": 1,
-      "topAtPartOf": 32
     },
     "inFront": {
       "limit": "What stands in front of the chosen thing",

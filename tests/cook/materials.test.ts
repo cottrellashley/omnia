@@ -41,6 +41,7 @@ test('the page of a material tells each step of the way down from each state, fr
       names: english('A stone'),
       shows: 'picture',
       reach: 0.01,
+      top: 0.008,
       next: [0, 0, 0.004],
       // One line speaks for all, and three others for the pieces. Two of those say the same.
       sure: ['example', 'worked out'],

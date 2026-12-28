@@ -11,15 +11,15 @@ import { matterWorld } from './samples.ts';
 
 /*
  * What the zoom shows below the finest ground. Each width here was worked out by hand. A sample is seen from 45 times
- * its reach down to a 45th of it, and one that lies in another takes over at 0.98 of its own reach.
+ * its reach down to a 45th of it, and one that lies in another takes over at 2.2 times its own reach.
  *
  * | The way | Reaches | Seen from | Down to |
  * |---|---|---|---|
  * | rock: a stone | 0.01 m | 0.45 m | the grain |
- * | a grain, 100 times as small | 0.0001 m | | the idea, at 9.8e-8 m |
- * | an idea, 1,000 times as small, which is a diagram | 1e-7 m | 9.8e-8 m | 2.222e-9 m |
+ * | a grain, 100 times as small | 0.0001 m | | the idea, at 2.2e-7 m |
+ * | an idea, 1,000 times as small, which is a diagram | 1e-7 m | 2.2e-7 m | 2.222e-9 m |
  * | water: a drop | 0.02 m | 0.9 m | 0.0004444 m |
- * | a mote, 20,000 times as small | 0.000001 m | 0.000045 m | the idea, at 9.8e-8 m |
+ * | a mote, 20,000 times as small | 0.000001 m | 0.000045 m | the idea, at 2.2e-7 m |
  *
  * The globe reaches 10 km. As a ball it is seen down to that width, and its map serves no further.
  */
@@ -52,14 +52,14 @@ function saidOf(world: World, id: Id): Record<string, string[]> {
 /** From the widths at which the ball fills the picture on up, all of them say the same. */
 const ABOVE = 'picture from 10 km to 450 km wide';
 const INTO_ROCK = [
-  'diagram from 5e-9 m to 9.8e-8 m wide',
-  'picture from 9.8e-8 m to 0.45 m wide',
+  'diagram from 5e-9 m to 2.2e-7 m wide',
+  'picture from 2.2e-7 m to 0.45 m wide',
   'not made yet from 0.45 m to 10 km wide',
   ABOVE,
 ];
 const INTO_BOTH = [
-  'diagram from 5e-9 m to 9.8e-8 m wide',
-  'picture from 9.8e-8 m to 0.000045 m wide',
+  'diagram from 5e-9 m to 2.2e-7 m wide',
+  'picture from 2.2e-7 m to 0.000045 m wide',
   'not made yet from 0.000045 m to 0.0004444 m wide',
   'picture from 0.0004444 m to 0.45 m wide',
   'not made yet from 0.45 m to 10 km wide',
@@ -93,8 +93,8 @@ describe('how far apart two samples may lie', () => {
     };
     expect(within('4.939e-6')).toEqual(INTO_ROCK);
     expect(within('4.93e-6')).toEqual([
-      'diagram from 5e-9 m to 9.8e-8 m wide',
-      'picture from 9.8e-8 m to 0.0002218 m wide',
+      'diagram from 5e-9 m to 2.2e-7 m wide',
+      'picture from 2.2e-7 m to 0.0002218 m wide',
       'not made yet from 0.0002218 m to 0.0002222 m wide',
       'picture from 0.0002222 m to 0.45 m wide',
       'not made yet from 0.45 m to 10 km wide',
@@ -106,7 +106,7 @@ describe('how far apart two samples may lie', () => {
     const world = matterWorld({ 'smallest: 5e-9': 'smallest: 1e-12' });
     expect(saidOf(world, GLOBE)[always]).toEqual([
       'not made yet from 1e-12 m to 2.222e-9 m wide',
-      'diagram from 2.222e-9 m to 9.8e-8 m wide',
+      'diagram from 2.222e-9 m to 2.2e-7 m wide',
       ...INTO_ROCK.slice(1),
     ]);
   });
@@ -166,8 +166,8 @@ describe('what lies in space', () => {
     const [before, after] = [`from 1000-07-02 12:00:00 until ${BORN}`, `from ${BORN} until ${NOW}`];
     expect(Object.keys(said)).toEqual([before, after]);
     expect(said[before]?.slice(0, 4)).toEqual([
-      'diagram from 5e-9 m to 9.8e-8 m wide',
-      'picture from 9.8e-8 m to 0.000045 m wide',
+      'diagram from 5e-9 m to 2.2e-7 m wide',
+      'picture from 2.2e-7 m to 0.000045 m wide',
       'not made yet from 0.000045 m to 0.0004444 m wide',
       'picture from 0.0004444 m to 0.9 m wide',
     ]);

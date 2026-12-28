@@ -4,6 +4,7 @@ import type { Body, MapLayer } from '../../contract/parts.ts';
 import type { Specimen } from '../../contract/specimens.ts';
 import { NOTHING } from '../../contract/things.ts';
 import { compareDates, type Stretch } from '../../contract/time/dates.ts';
+import limits from '../../limits/limits.json' with { type: 'json' };
 import { type Block, inOrder } from '../block.ts';
 import { stepsFrom } from '../directory/materials.ts';
 import { stretchOf } from '../map/keys.ts';
@@ -19,11 +20,11 @@ import { bodyShownFor, datesOf, inTheMiddleOf, stretchOfBall } from './there.ts'
  * one. What stands on the ground is left out, because each of those is made of something of its own.
  */
 
-/** A sample is seen from the width that is so many times its reach, down to the one that goes so many times into it. */
-const SEEN = 45;
-
-/** In a view as wide as this share of its reach, a sample hides all of the one that it lies in. */
-const FILLS = 0.98;
+/**
+ * A sample is seen from the width that is so many times its reach, down to the one that goes so many times into it. At a
+ * width of so many reaches it hides all of the one that it lies in.
+ */
+const { opensAtReaches: SEEN, hidesAtReaches: HIDES } = limits.pictures.sample;
 
 /** What the samples show on some dates and at some widths. */
 export interface ShownByMatter extends Area {
@@ -81,7 +82,7 @@ function samplesOf(
   return stepsFrom(block, sample).map((sample, at, all) => {
     const [{ reach }, next] = [sample, all[at + 1]];
     const isInTime = next !== undefined && reach <= SEEN * SEEN * next.reach;
-    return { sample, widths: { from: isInTime ? FILLS * next.reach : reach / SEEN, to: SEEN * reach } };
+    return { sample, widths: { from: isInTime ? HIDES * next.reach : reach / SEEN, to: SEEN * reach } };
   });
 }
 

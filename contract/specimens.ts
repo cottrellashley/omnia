@@ -4,6 +4,7 @@ import { type Id, id } from './names.ts';
 import { metres, type Point, three } from './places.ts';
 import {
   andThen,
+  inside,
   list,
   name,
   number,
@@ -13,6 +14,7 @@ import {
   type Reader,
   record,
   refuse,
+  say,
 } from './reading.ts';
 import type { Terms } from './release.ts';
 import { type NameByDate, names } from './things.ts';
@@ -37,6 +39,11 @@ export interface Specimen {
   readonly shows: 'picture' | 'diagram';
   /** How far everything in it lies from its middle at most, in metres. */
   readonly reach: number;
+  /**
+   * How far above its middle, along z, the surface lies that it is cut from, in metres. That side of it looks as the
+   * outside of its material does, so it can open in a wall. Without this it is not cut from any surface.
+   */
+  readonly top?: number;
   /** Where the way goes on. Without this, nobody has made what lies further down, or the way ends here. */
   readonly next?: Next;
   /** What fills the space between its pieces. */
@@ -263,11 +270,12 @@ const piece = record<Piece>({
 });
 
 export function specimen(terms: Terms): Reader<Specimen> {
-  return record<Specimen>({
+  const whole = record<Specimen>({
     id: { field: 'specimen', reader: id },
     names: names(terms),
     shows: optional(oneOf('picture', 'diagram'), 'picture'),
     reach: metres,
+    top: optional(metres),
     next: optional(record<Next>({ specimen: id, at: optional(place, [0, 0, 0]) })),
     medium: record<Medium>({ dark: colour, light: colour, sight: optional(metres) }),
     oneBeat: optional(number('seconds, more than 0', (seconds) => seconds > 0)),
@@ -284,7 +292,13 @@ export function specimen(terms: Terms): Reader<Specimen> {
       ),
       [],
     ),
-    evidence: evidenceFor('names', 'shows', 'reach', 'next', 'medium', 'one beat', 'pieces', 'words'),
+    evidence: evidenceFor('names', 'shows', 'reach', 'top', 'next', 'medium', 'one beat', 'pieces', 'words'),
     account: optional(name, terms.account),
+  });
+  return andThen(whole, (specimen, given) => {
+    const { reach, top = 0 } = specimen;
+    if (top <= reach) return specimen;
+    const said = `This surface lies ${top} m from the middle, and nothing in the sample lies further from there than ${reach} m. Correct one of the two.`;
+    return say(inside(given, 'top'), said);
   });
 }

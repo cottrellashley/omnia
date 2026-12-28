@@ -231,6 +231,7 @@ evidence: [{ source: block:good/source, sure: made up }]
 specimen: block:good/block
 names: [{ name: A block, language: en }]
 reach: 0.01
+top: 0.008
 next: { specimen: block:good/grain, at: [0, 0, 0.004] }
 medium: { dark: "#101418", light: "#90989c" }
 pieces:

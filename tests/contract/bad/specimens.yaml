@@ -20,6 +20,16 @@ pieces: [{ made of: [{ ball: { radius: 0.01 }, wash: "#808080" }] }]
 evidence: [{ source: block:good/source, sure: made up }]
 
 ---
+# One that is cut from a surface which lies outside of it
+specimen: block:bad/x
+names: [{ name: X, language: en }]
+reach: 0.01
+top: 0.02 # says: This surface lies 0.02 m from the middle, and nothing in the sample lies further from there than 0.01 m. Correct one of the two.
+medium: { dark: "#101418", light: "#90989c" }
+pieces: [{ made of: [{ ball: { radius: 0.01 }, wash: "#808080" }] }]
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
 # An id that a thing has taken
 specimen: block:good/ball # says: There is a recipe for "block:good/ball" already, in good.yaml:24. Keep one of the two, or rename this one.
 names: [{ name: X, language: en }]

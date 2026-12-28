@@ -33,12 +33,13 @@ export function stepsFrom(block: Block, sample: Id | undefined): Specimen[] {
 }
 
 function stepDown(specimen: Specimen, { page, bytes }: PageLink): StepDown {
-  const { id, names, shows, reach, next, oneBeat, words } = specimen;
+  const { id, names, shows, reach, top, next, oneBeat, words } = specimen;
   return {
     specimen: id,
     names,
     shows,
     reach,
+    ...(top !== undefined && { top }),
     ...(next && { next: next.at }),
     ...(oneBeat !== undefined && { oneBeat }),
     sure: surenessOf(specimen),
