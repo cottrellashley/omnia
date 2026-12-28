@@ -37,9 +37,13 @@ export interface Moves {
   /** Nothing, while a page is not here yet that says where the thing is at the date, or what stands in for it. */
   chosen(view: View, id: Id): View | undefined;
   turned(view: View, hand: Hand, size: Size): View;
-  zoomed(view: View, width: number): View;
-  /** On the way the pin can take up the place under the eye. Which plate carries that is asked apart. */
-  dated(view: View, date: ExactDate): Moved;
+  /** Nothing, while a page is not here yet that says what the view is about. */
+  zoomed(view: View, width: number): View | undefined;
+  /**
+   * On the way the pin can take up the place under the eye. Which plate carries that is asked apart. It gives nothing
+   * while a page is not here yet that says what the view is about on the way to the date.
+   */
+  dated(view: View, date: ExactDate): Moved | undefined;
   /** The view once it is known which plate carries a place that its pin took up. Nothing, while no page here says so. */
   riding(view: View, place: PlaceTakenUp): View | undefined;
 }

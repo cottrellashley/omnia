@@ -7,7 +7,7 @@ import { choose } from './moves.ts';
 import { placeOnGround } from './over.ts';
 import { spotOn } from './round.ts';
 import { halvesOf, inShares } from './shares.ts';
-import { goneRound, pairNaming, released, sidesOf, withGroundPair, withLeft } from './showing.ts';
+import { goingOn, goneRound, pairNaming, released, sidesOf, withGroundPair } from './showing.ts';
 import { type Stand, standOf } from './stand.ts';
 import { wayTo } from './tree.ts';
 import {
@@ -46,7 +46,8 @@ const TOO_CLOSE = 1e-14;
  * if somebody had clicked that. What was not in the picture before is not let go.
  *
  * So close to the ground that no pair of angles could follow the hand, a drag changes nothing. Else the least touch would
- * throw the eye many widths aside, and let go of what is chosen.
+ * throw the eye many widths aside, and let go of what is chosen. While a view has no picture yet, nothing faces the eye, and
+ * a drag changes nothing either.
  */
 export function turnBy(known: Known, view: View, window: Window, hand: Hand): View {
   const picture = standOf(known, view);
@@ -75,7 +76,7 @@ function turnedBy(known: Known, view: View, picture: Stand, hand: Hand): View {
   const rate = frame === 'ground' && ground ? Math.min(view.width / ground.ball.radius, AT_MOST) : AT_MOST;
   const side = sideAfter(from, turned, hand, rate);
   const next = goneRound(picture, turnedLeft(looking(axes, side), turned));
-  return withLeft(known, seenFrom(known, released(view), next, side), next);
+  return goingOn(known, view, seenFrom(known, released(view), next, side), next, side);
 }
 
 /** A view whose pair of the frame in front is that of a picture, in which the eye has gone to some side. */

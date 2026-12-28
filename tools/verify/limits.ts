@@ -305,7 +305,10 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
     ],
     'What a click leaves over': [
       'pictures.leftOver',
-      { 'gone at a #th of the width of the click, and at # times that width': ['partOf', 'times'] },
+      {
+        'gone at a #th of the width of the click, and at # times that width': ['partOf', 'times'],
+        'for as long as more than a #th of it still counts': 'dragAnewAtPartOf',
+      },
     ],
     'A drag': [
       'pictures.drag',

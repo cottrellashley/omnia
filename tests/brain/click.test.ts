@@ -3,7 +3,7 @@ import type { Id } from '../../contract/names.ts';
 import type { Thing } from '../../contract/things.ts';
 import type { View } from '../../contract/view.ts';
 import type { World } from '../../contract/world.ts';
-import { choose, zoomTo } from '../../engine/brain/moves.ts';
+import { choose } from '../../engine/brain/moves.ts';
 import { planOf } from '../../engine/brain/plan.ts';
 import { isSettled, type Plan, type Spot, type ThingSeen } from '../../engine/plan/plan.ts';
 import { aboutAt } from '../oracles/about.ts';
@@ -11,7 +11,7 @@ import { shownInFront } from '../oracles/front.ts';
 import { bodyUnder, placeOnGround } from '../oracles/ground.ts';
 import { clicked } from '../oracles/moves.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
-import { blockOf, heldBy, knownIn, wayTo, withAll } from './known.ts';
+import { blockOf, heldBy, knownIn, wayTo, widthTo, withAll } from './known.ts';
 import { lotsOf, WINDOW } from './views.ts';
 
 /*
@@ -85,7 +85,7 @@ describe.each(CASES)('%s', { timeout: 60_000 }, (name, worldOf) => {
         count['a globe'] += before.globes.length;
         count['an orbit'] += before.orbits.length;
         third += dropped;
-        view = lots.isSo() ? next : zoomTo(all, next, next.width * 2 ** lots.between(-0.5, 0.5));
+        view = lots.isSo() ? next : widthTo(all, next, next.width * 2 ** lots.between(-0.5, 0.5));
       }
     }
     for (const [what, times] of Object.entries(count)) expect(times, what).toBeGreaterThan(10);

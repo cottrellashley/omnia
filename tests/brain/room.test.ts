@@ -18,8 +18,15 @@ function slowTableOf(count: number): Table {
     return now;
   };
   const at = (page: string) => slots.findIndex((slot) => slot.page === page);
+  const oldest = () => slots.toSorted((a, b) => a.used - b.used)[0];
+  const isFull = (page: string) => at(page) < 0 && slots.length >= count;
   return {
     slotOf: (page) => (at(page) < 0 ? undefined : at(page)),
+    hasPlaceFor: (page) => !isFull(page) || (oldest()?.used ?? started) < started,
+    wouldGoOut(page) {
+      const { page: last, used } = oldest() ?? { page: '', used: started };
+      return isFull(page) && used < started ? last : undefined;
+    },
     start(restsOn) {
       started = tick();
       for (const page of restsOn) {
@@ -54,8 +61,18 @@ test('the table is never fuller than its room, and the oldest page goes out firs
         for (const one of [table, slow, again]) one.start(lot.isSo(4) ? [...restsOn, 'no page'] : restsOn);
       }
       const page = lot.oneOf(pages);
+      for (const one of pages) {
+        expect(table.hasPlaceFor(one)).toBe(slow.hasPlaceFor(one));
+        expect(table.wouldGoOut(one)).toBe(slow.wouldGoOut(one));
+      }
       const [before, had] = [held(), table.slotOf(page)];
+      const [hasPlace, goesOut] = [table.hasPlaceFor(page), table.wouldGoOut(page)];
       const slot = table.letIn(page);
+      // What was said of it before is what has happened.
+      expect(slot !== undefined).toBe(hasPlace);
+      expect(before.filter((one) => table.slotOf(one) === undefined)).toEqual(
+        goesOut === undefined ? [] : [goesOut],
+      );
       expect(slot).toBe(slow.letIn(page));
       // The same questions get the same answers.
       expect(slot).toBe(again.letIn(page));

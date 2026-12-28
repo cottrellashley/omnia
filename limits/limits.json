@@ -580,9 +580,10 @@
     },
     "leftOver": {
       "limit": "What a click leaves over",
-      "proposed": "It is gone at a 16th of the width of the click, and at 16 times that width",
+      "proposed": "It is gone at a 16th of the width of the click, and at 16 times that width. A drag leaves that width as it is, for as long as more than a 16th of it still counts",
       "partOf": 16,
-      "times": 16
+      "times": 16,
+      "dragAnewAtPartOf": 16
     },
     "drag": {
       "limit": "A drag",
