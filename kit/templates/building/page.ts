@@ -69,9 +69,9 @@ function* buildingsIn(table: Uint8Array<ArrayBuffer>, shapes: Uint8Array): Gener
   for (let row = 0; row * STAY_BYTES < table.length; row += 1) {
     if (table[row * STAY_BYTES + 7] !== NO_MODEL) continue;
     const from = at;
-    const { isCover, next } = shapeAt(shapes, from);
+    const { isCover, isCrowd, next } = shapeAt(shapes, from);
     at = next;
-    if (isCover) continue;
+    if (isCover || isCrowd) continue;
     const { solid, sight } = solidAt(shapes, from);
     yield { solid, sight, row, place: placeOf(told, row * STAY_BYTES) };
   }

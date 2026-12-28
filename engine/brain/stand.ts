@@ -19,6 +19,8 @@ import {
   seenFurther,
 } from './over.ts';
 import type { Extent } from './perspective.ts';
+import { roundsIn } from './racing.ts';
+import { atRest, type Rounds } from './rounds.ts';
 import {
   ballUnder,
   bodyUnder,
@@ -53,6 +55,7 @@ import {
 } from './vectors.ts';
 import {
   asDeep,
+  goneFrom,
   highOver,
   inFull,
   joinIn,
@@ -75,6 +78,8 @@ export interface Stand extends Extent {
   readonly subject: Subject;
   /** How everything on the way to the subject lies in space. */
   readonly fixed: readonly Fixed[];
+  /** At which dates everything that goes round is told. */
+  readonly rounds: Rounds;
   /** Which frame is in front. */
   readonly frame: 'stars' | 'ground';
   /** Right and up in the picture, and the way to the eye, along the axes of the root. */
@@ -119,12 +124,15 @@ export interface GroundSeen extends Ground {
   readonly of?: PlaceOnGround;
   /** While this ground is in front: the place under the eye, as it lies when the plate that carries it has turned by 0. */
   readonly under?: Pair;
+  /** How far the view has come in since this ground came in front, from 0 up to 1. It has at half of that width. */
+  readonly cameIn?: number;
 }
 
 /** What a picture is about at its date, and the way to what is chosen, whether that is there or not. */
 interface Meant {
   readonly subject: Subject;
   readonly fixed: readonly Fixed[];
+  readonly rounds: Rounds;
   readonly chosenWay: Way;
 }
 
@@ -134,10 +142,12 @@ export function standOf(known: Known, view: View): Stand | undefined {
   const subject = subjectAt(known, chosen, date);
   const chosenWay = wayTo(known, chosen);
   if (!subject || !chosenWay || subject.way.length === 0) return undefined;
-  const meant = { subject, fixed: fixedAlong(subject.way), chosenWay };
+  const fixed = fixedAlong(subject.way);
+  const meant = { subject, fixed, rounds: roundsIn(known, view, subject.way, fixed), chosenWay };
   const ground = groundUnder(subject.way, date);
-  return ground && view.width < joinOver(ground, isHeld(meant))
-    ? overGround(view, meant, ground)
+  const join = ground ? joinOver(ground, isHeld(meant)) : 0;
+  return ground && view.width < join
+    ? overGround(view, meant, ground, join)
     : amongStars(view, meant, ground);
 }
 
@@ -207,7 +217,8 @@ export function measuredAt<Seen extends ExtentOver>(seen: Seen, width: number): 
  * With the stars in front, the eye looks from the side that the pair names along the axes of the chosen thing. While
  * what the picture is about is only a mark, up is that of what it lies in, and on the way in it turns to its own.
  */
-function amongStars(view: View, { subject, fixed, chosenWay }: Meant, ground: Ground | undefined): Stand {
+function amongStars(view: View, meant: Meant, ground: Ground | undefined): Stand {
+  const { subject, fixed, rounds, chosenWay } = meant;
   const { angles, width, date } = view;
   const { way } = subject;
   const left = restOfClick(view);
@@ -216,18 +227,19 @@ function amongStars(view: View, { subject, fixed, chosenWay }: Meant, ground: Gr
   const fromOwn = left.turned + turned;
   const eye = turnedLeft(own, fromOwn);
   const depth = way.findLastIndex((_, at) => !isOnGround(way, at));
-  const last = plus(into(eye, restOfWay(way, fixed, depth, width, date)), left.moved);
+  const last = plus(into(eye, restOfWay(way, fixed, depth, width, rounds)), left.moved);
   const extent = extentOver(ballUnder(way, date)?.radius ?? 0, view);
-  const places = backUp(way, fixed, depth, last, eye, date);
+  const places = backUp(way, fixed, depth, last, eye, rounds);
   const middle = ground && seenIn({ places, high: extent.high }, ground.depth);
   return {
     subject,
     fixed,
+    rounds,
     frame: 'stars',
     eye,
     places,
     ...extent,
-    ...(middle && { ground: groundSeen(ground, fixed, middle, eye, date) }),
+    ...(middle && { ground: groundSeen(ground, fixed, middle, eye, rounds) }),
     from: angles.stars,
     turned: asLongitude(fromOwn),
     top,
@@ -247,9 +259,9 @@ export function groundSeen(
   fixed: readonly Fixed[],
   middle: Vector,
   eye: Axes,
-  date: ExactDate,
+  rounds: Rounds,
 ): GroundSeen {
-  const axes = eachInto(eye, groundAxes(ground.body, fixed[ground.depth] as Fixed, date));
+  const axes = eachInto(eye, groundAxes(ground.body, fixed[ground.depth] as Fixed, rounds));
   return { ...ground, axes, near: { way: NO_WAY, at: middle } };
 }
 
@@ -311,42 +323,46 @@ function largestUnder(way: Way, depth: number): number {
  * is that of what lies round it, and on the way in it slides to the thing. So it does for everything on the way from the
  * root of the tree. What lies further out is never behind.
  */
-function restOfWay(way: Way, fixed: readonly Fixed[], depth: number, width: number, date: ExactDate): Vector {
+function restOfWay(way: Way, fixed: readonly Fixed[], depth: number, width: number, rounds: Rounds): Vector {
   let [rest, distance] = [NO_WAY, 0];
   for (let at = depth; at > 0; at -= 1) {
     const [thing, lies] = [way[at], fixed[at]];
     if (!thing || !lies) break;
     distance = Math.max(distance, lies.distance);
     const toGo = 1 - slidTo(distance, width);
-    if (toGo > 0) rest = plus(rest, times(toGo, fromParent(thing, lies, date)));
+    if (toGo > 0) rest = plus(rest, times(toGo, fromParent(thing, lies, rounds)));
   }
   return rest;
 }
 
-/** With the ground in front, the eye looks straight down on the place under the middle of the picture. */
-function overGround(view: View, meant: Meant, ground: Ground): Stand {
-  const { width, date } = view;
-  const { subject, fixed } = meant;
+/**
+ * With the ground in front, the eye looks straight down on the place under the middle of the picture. The join is the width
+ * at which the ground comes in front.
+ */
+function overGround(view: View, meant: Meant, ground: Ground, join: number): Stand {
+  const { width } = view;
+  const { subject, fixed, rounds } = meant;
   const { body, depth, ball } = ground;
   const { radius } = ball;
   const left = restOfClick(view);
-  const axes = groundAxes(body, fixed[depth] as Fixed, date);
-  const { over, carried, own } = placeUnder(view, meant, ground, axes);
+  const axes = groundAxes(body, fixed[depth] as Fixed, rounds);
+  const { over, carried, own } = placeUnder(view, meant, ground);
   const looks = onPlate(over.side, carried);
   const seen = turnedLeft(looks, over.top + left.turned);
   const eye = eachOutOf(axes, seen);
   const side = carry(over.side, carried);
   const extent = extentOver(radius, view);
-  const middle = plus(into(eye, restOfWay(subject.way, fixed, depth, width, date)), left.moved);
+  const middle = plus(into(eye, restOfWay(subject.way, fixed, depth, width, rounds)), left.moved);
   const under = plus(middle, [0, 0, radius - extent.high]);
   // The place of the thing is told from the one under the eye, along right and up there as the plate has turned them.
   const further = into(seen, outOf(looks, seenFurther(over)));
   return {
     subject,
     fixed,
+    rounds,
     frame: 'ground',
     eye,
-    places: backUp(subject.way, fixed, depth, middle, eye, date),
+    places: backUp(subject.way, fixed, depth, middle, eye, rounds),
     ...extent,
     ground: {
       ...ground,
@@ -354,6 +370,7 @@ function overGround(view: View, meant: Meant, ground: Ground): Stand {
       near: { way: plus([0, 0, 1], further), at: plus(under, times(radius, further)) },
       ...(own && { of: own }),
       under: over.side,
+      cameIn: softly(goneFrom(join, join / 2, width)),
     },
     from: side,
     turned: carried ? (rightOfTop(lookingFrom(side), seen[1]) ?? 0) : asLongitude(left.turned),
@@ -377,9 +394,9 @@ interface PlaceUnder {
  * While the ground comes or goes under such a thing, the eye is on its way between that place and the one that the pair of
  * the stars has under it. The plate under the place carries all of these ways.
  */
-function placeUnder(view: View, meant: Meant, ground: Ground, axes: Axes): PlaceUnder {
+function placeUnder(view: View, meant: Meant, ground: Ground): PlaceUnder {
   const { chosen, pin, angles, away, date, width } = view;
-  const { subject, fixed, chosenWay } = meant;
+  const { subject, fixed, rounds, chosenWay } = meant;
   const { body, depth } = ground;
   const isItself = subject.way.at(-1)?.id === chosen;
   const own = pin.follows === 'body' || !isItself ? placeOnGround(subject.way) : undefined;
@@ -387,17 +404,23 @@ function placeUnder(view: View, meant: Meant, ground: Ground, axes: Axes): Place
   const plate = own ? own.plate : counted;
   const carried = carriedBy(plate, body, date);
   const fromStars = lookingAmongStars(angles.stars, chosenWay);
-  /** The eye over the place that the pair of the view names. Where it has none, that is the pair that the stars give it. */
+  /**
+   * The eye over the place that the pair of the view names. Where it has none, that is the pair that the stars give it at
+   * the date, however fast that runs.
+   */
   const named = (): Over => {
     const onItsPlate = carriedBy(counted, body, date);
-    const pair = angles.ground ?? carry(sideFrom(eachInto(axes, fromStars)), onItsPlate, 'back');
+    const byStars = () =>
+      sideFrom(eachInto(groundAxes(body, fixed[depth] as Fixed, atRest(date)), fromStars));
+    const pair = angles.ground ?? carry(byStars(), onItsPlate, 'back');
     return counted === plate ? overAtRest(pair, carried) : overAt(carry(pair, onItsPlate), carried);
   };
   let over = own ? overAtRest(own.ground, carried) : named();
   const coming = isHeld(meant) ? comingOf(ground.ball, width) : undefined;
   if (coming) {
     const { edge, share } = coming;
-    const side = sideFrom(eachInto(groundAxes(body, fixed[depth] as Fixed, edge), fromStars));
+    const axesThen = groundAxes(body, fixed[depth] as Fixed, { ...rounds, date: edge });
+    const side = sideFrom(eachInto(axesThen, fromStars));
     over = onTheWay(overAt(side, carriedBy(plate, body, edge)), over, 1 - softly(share));
   }
   const left = own ? leftOver(away, width).length : 0;

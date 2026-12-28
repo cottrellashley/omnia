@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import type { Id } from '../../contract/names.ts';
 import { NO_PLATE } from '../../contract/places.ts';
+import { NOTHING } from '../../contract/things.ts';
 import type { View } from '../../contract/view.ts';
 import type { World } from '../../contract/world.ts';
 import { turnBy } from '../../engine/brain/hand.ts';
@@ -54,7 +55,7 @@ const names = new Map<string, string>();
 
 /** Another name, which does not come in the order in which the old one did. */
 function other(name: string): string {
-  if (name === NO_PLATE) return name;
+  if (name === NO_PLATE || name === NOTHING) return name;
   const next = nameFrom('another name', name);
   names.set(next, name);
   return next;
@@ -80,6 +81,7 @@ function knownRenamed(known: Known): Known {
     tiles: (of, map, over) => answer(known.tiles(old(of) as Id, old(map), over)),
     lives: (of, plate, tile, piece) => answer(known.lives(old(of) as Id, old(plate), tile, piece)),
     stays: known.stays,
+    material: (name) => answer(known.material(old(name))),
     heights: known.heights,
     isHeld: known.isHeld,
   };

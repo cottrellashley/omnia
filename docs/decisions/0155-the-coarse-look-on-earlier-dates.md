@@ -7,7 +7,7 @@
 
 ## Decision
 
-**The page of a parent tells the coarse look of a map up to the present, or to its end, as far back as it has room.** Each map has 24 KiB there. Most maps change on few dates, so all of theirs fit, and nothing about them changes. A map that has ended before the present has 2 KiB, and may have nothing there at all ([D-0182](0182-an-age-that-is-over-is-loaded-when-asked-for.md)).
+**The page of a parent tells the coarse look of a map up to the present, or to its end, as far back as it has room.** Each map has 24 KiB there. Most maps change on few dates, so all of theirs fit, and nothing about them changes. A map that has ended before the present has 2 KiB, and may have nothing there at all ([D-0185](0185-an-age-that-is-over-is-loaded-when-asked-for.md)).
 
 **Pages of their own tell all dates before that.** The parent names them in `earlier`: the map, the date `until` which its own page says nothing, and the pages with the date on which each begins. `pageOfLooksAt` in `contract/looks.ts` finds the page for a date.
 

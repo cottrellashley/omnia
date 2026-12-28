@@ -25,8 +25,6 @@ struct Ball {
   box: vec4f,
   // How strong it is drawn.
   strength: f32,
-  // How cloudy its sky is, from 0 to 1.
-  clouds: f32,
   // How much of its ground may be drawn: ALL of it, only WHAT_TILES_TELL, or nothing yet.
   told: u32,
   // The sheet that holds the picture of its ground, counted from 1. Without a picture this is 0.
@@ -35,6 +33,8 @@ struct Ball {
   steeper: f32,
   // How far under it the lowest of the ground lies that is drawn by itself.
   under: f32,
+  // What lies in the sky over it.
+  @align(16) sky: Sky,
 }
 
 // The sheets of one layer: the first in the list, and how many.
@@ -97,6 +97,7 @@ struct Tile {
 @group(0) @binding(11) var brick: texture_3d<f32>;
 @group(0) @binding(12) var ranges: texture_3d<f32>;
 @group(0) @binding(13) var cells: texture_3d<f32>;
+@group(0) @binding(16) var sky_map: texture_cube<f32>;
 
 // How many slots of the two pools lie side by side in one layer of their textures.
 override TILES_ACROSS: u32;
@@ -105,6 +106,8 @@ override LOOKS_ACROSS: u32;
 // Whether the eye is so close to these balls that a place on their tiles has to be counted from the middle of the picture.
 // engine/plan/near.ts says when, and why.
 override NEAR: bool;
+// Whether one of the balls has a picture of its ground. The others then need no shader that knows of pictures.
+override PICTURED: bool;
 
 // What stands in the place of a grid where there is none.
 const NOTHING = 0u;
@@ -147,6 +150,35 @@ struct Ground {
   moved: vec3f,
 }
 
+// Where the way that a pixel looks meets a ball.
+struct Met {
+  // How much of the pixel the ball covers. Where that is 0 the pixel sees nothing of it, and the rest is not told.
+  cover: f32,
+  // How far that spot lies toward the eye, from the middle of the picture.
+  near: f32,
+  ground: Ground,
+}
+
+fn meet(place: vec2f, which: u32) -> Met {
+  let ball = balls[which];
+  // It follows from a square with these three numbers.
+  let way = way_at(place, eye);
+  let start = vec3f(place - ball.middle.xy, -ball.middle.z);
+  let a = dot(way, way);
+  let b = dot(start, way);
+  let c = dot(place, place - 2 * ball.middle.xy) + ball.beyond;
+  let inside = b * b - a * c;
+  // How fast that falls toward the edge of the ball, so that the edge is as smooth as the pixels allow.
+  let sees = eye.perspective;
+  let falls = sees * (b * (2 * place - ball.middle.xy) - sees * c * place);
+  let slope = 2 * length(falls - a * (place - ball.middle.xy)) * pixel_at(0, eye);
+  let cover = ball.strength * saturate(0.5 + inside / max(slope, 1e-30));
+  // The outermost pixels see past the ball. For them the point of it counts that they pass closest.
+  let deep = meets_at(a, b, c, sqrt(max(inside, 0)));
+  let ground = Ground(normalize(start + deep * way), (vec3f(place, 0) + deep * way) / ball.radius);
+  return Met(select(cover, 0, -sees * deep >= 1), -deep, ground);
+}
+
 struct Out {
   @location(0) thing: u32,
   @location(1) rest: vec4u,
@@ -155,38 +187,52 @@ struct Out {
 
 @fragment
 fn fill(seen: Seen) -> Out {
+  let met = meet(seen.place, seen.ball);
+  if met.cover <= 0 { discard; }
   let ball = balls[seen.ball];
-  // Where the way that a pixel looks meets the ball follows from a square with these three numbers.
   let way = way_at(seen.place, eye);
-  let start = vec3f(seen.place - ball.middle.xy, -ball.middle.z);
-  let a = dot(way, way);
-  let b = dot(start, way);
-  let c = dot(seen.place, seen.place - 2 * ball.middle.xy) + ball.beyond;
-  let inside = b * b - a * c;
-  // How fast that falls toward the edge of the ball, so that the edge is as smooth as the pixels allow.
-  let sees = eye.perspective;
-  let falls = sees * (b * (2 * seen.place - ball.middle.xy) - sees * c * seen.place);
-  let slope = 2 * length(falls - a * (seen.place - ball.middle.xy)) * pixel_at(0, eye);
-  let cover = ball.strength * saturate(0.5 + inside / max(slope, 1e-30));
-  if cover <= 0 { discard; }
-  // The outermost pixels see past the ball. For them the point of it counts that they pass closest.
-  let root = sqrt(max(inside, 0));
-  let deep = meets_at(a, b, c, root);
-  let near = -deep;
-  if sees * near >= 1 { discard; }
-  let up = normalize(start + deep * way);
-  let ground = Ground(up, (vec3f(seen.place, 0) + deep * way) / ball.radius);
   let toward = -normalize(way);
-
+  let up = met.ground.up;
   let square = max(dot(up, toward), 0);
   var skin = not_here_yet(square);
-  if ball.told == ALL || (ball.told == WHAT_TILES_TELL && is_told(seen.ball, ground)) {
-    skin = ground_at(seen.ball, ground, toward, square, pixel_at(near, eye) / ball.radius);
+  if is_here(seen.ball, met.ground) {
+    skin = ground_at(seen.ball, met.ground, toward, square, pixel_at(met.near, eye) / ball.radius);
   }
-  let faces = normalize(up - (skin.leans - up * dot(skin.leans, up)));
+  let faces = normalize(up - along_ground(skin.leans, up));
   let spot = on_square(up * ball.axes) * 0.5 + 0.5;
-  let filled = packed(Surface(ball.thing, spot, faces, skin.colour, skin.gloss, skin.gives, cover));
-  return Out(filled.thing, filled.rest, depth_of(near - sunk(ball.under, -dot(up, way)), eye));
+  let filled = packed(Surface(ball.thing, spot, faces, skin.colour, skin.gloss, skin.gives, met.cover));
+  return Out(filled.thing, filled.rest, depth_of(met.near - sunk(ball.under, -dot(up, way)), eye));
+}
+
+// What is left of a way once it is laid on ground that goes out this way.
+fn along_ground(way: vec3f, up: vec3f) -> vec3f {
+  return way - up * dot(way, up);
+}
+
+// All of the pictures of the cover, which reach further than the picture itself.
+@vertex
+fn all_round(@builtin(vertex_index) corner: u32, @builtin(instance_index) ball: u32) -> Seen {
+  let at = vec2f(vec2u(corner << 1, corner) & vec2u(2)) * 2 - 1;
+  return Seen(vec4f(at, 0, 1), at * COVER_REACHES * eye.reach, ball);
+}
+
+// Lays the ground of a ball flat under what covers it, just as `fill` shows it. There it lies while the ground close by
+// rises out of the picture from above. So that begins without a step.
+@fragment
+fn lay_under(seen: Seen) -> Cover {
+  let met = meet(seen.place, seen.ball);
+  if met.cover <= 0 || !is_here(seen.ball, met.ground) { discard; }
+  let toward = -normalize(way_at(seen.place, eye));
+  let up = met.ground.up;
+  let pixel = pixel_at(met.near, eye) / balls[seen.ball].radius;
+  let skin = ground_at(seen.ball, met.ground, toward, max(dot(up, toward), 0), pixel);
+  return covering(skin.colour, skin.gloss, along_ground(skin.leans, up).xy, 0, 1);
+}
+
+// Whether it is known what lies at a spot of a ball.
+fn is_here(ball: u32, spot: Ground) -> bool {
+  let told = balls[ball].told;
+  return told == ALL || (told == WHAT_TILES_TELL && is_told(ball, spot));
 }
 
 // What stands in the place of ground that is not here yet: a plain and even disc in a dim grey, without a day side or a
@@ -208,7 +254,7 @@ fn is_told(ball: u32, spot: Ground) -> bool {
       if is_missing(which, spot) { return false; }
     }
   }
-  return balls[ball].picture == 0 || !is_missing(balls[ball].picture - 1, spot);
+  return !PICTURED || balls[ball].picture == 0 || !is_missing(balls[ball].picture - 1, spot);
 }
 
 // Whether a sheet has a tile at a spot, and nothing of it is here yet.
@@ -230,8 +276,8 @@ fn ground_at(ball: u32, spot: Ground, toward: vec3f, square: f32, pixel: f32) ->
   var skin = Skin(vec3f(0), 0, vec3f(0), 1, vec3f(0));
   // From the top down, so that no look is worked out that something else hides.
   var left = 1.0;
-  if balls[ball].clouds > 0 {
-    let over = clouds(Spot(up * axes, north, seen_at, square), balls[ball].clouds);
+  if balls[ball].sky.share > 0 {
+    let over = clouds(Spot(up * axes, north, seen_at, square), balls[ball].sky);
     skin = added(skin, over, axes, over.hides);
     left -= over.hides;
   }
@@ -261,11 +307,18 @@ fn ground_at(ball: u32, spot: Ground, toward: vec3f, square: f32, pixel: f32) ->
     left -= share;
   }
   if left <= 0.002 { return skin; }
-  let bare = Spot(up * axes, north, seen_at, square);
-  let changed = balls[ball].changed;
-  var ground = skin_of(balls[ball].look, bare);
-  if changed < 1 { ground = mixed(skin_of(balls[ball].look_before, bare), ground, changed); }
-  return added(skin, with_picture(ground, ball, spot, toward, square, pixel), axes, left);
+  var seen = FromAbove();
+  if PICTURED { seen = picture_at(ball, spot, toward, square, pixel); }
+  var ground = matt(vec3f(0));
+  // Land in a picture hides the body, so nobody works out how that one looks there.
+  if !hides_body(seen) {
+    let bare = Spot(up * axes, north, seen_at, square);
+    let changed = balls[ball].changed;
+    ground = skin_of(balls[ball].look, bare);
+    if changed < 1 { ground = mixed(skin_of(balls[ball].look_before, bare), ground, changed); }
+  }
+  if PICTURED && seen.share > 0 { ground = with_picture(ground, seen, up * axes, pixel); }
+  return added(skin, ground, axes, left);
 }
 
 // Adds a share of one more skin, which tells how it leans along axes of its own.

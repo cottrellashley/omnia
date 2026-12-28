@@ -1,5 +1,14 @@
 import { ACROSS_HEIGHTS, ROUND_IT, SQUARES } from '../../../contract/heights.ts';
-import { COVER, DEPTH_FORMAT, EYE, FILLED, FILLED_FORMATS, LIVES } from '../../../kit/shaders/pieces.ts';
+import {
+  COVER,
+  DEPTH_FORMAT,
+  EDGES,
+  EYE,
+  FILLED,
+  FILLED_FORMATS,
+  LAID,
+  LIVES,
+} from '../../../kit/shaders/pieces.ts';
 import type { Chip } from '../../gpu/chip.ts';
 import { makeBufferPool, makeTexturePool, type TexturePool } from '../../gpu/pools.ts';
 import { buildShader } from '../../gpu/shaders.ts';
@@ -11,10 +20,11 @@ import landCode from './land.wgsl?raw';
  * The Ground stage: the land itself, raised by its heights. It fills the shared picture, where anything covers the ground.
  */
 
-/** The two pictures of what covers the ground, as `kit/shaders/cover.wgsl` reads them. */
+/** The pictures of what covers the ground, as `kit/shaders/cover.wgsl` reads the first two. */
 export interface CoverPictures {
   readonly colours: GPUTextureView;
   readonly rest: GPUTextureView;
+  readonly lamps: GPUTextureView;
 }
 
 export interface LandStage {
@@ -53,7 +63,7 @@ export async function buildLand(
     usage: GPUBufferUsage.STORAGE,
   });
   const file = 'engine/stages/ground/land.wgsl';
-  const module = await buildShader(chip, file, landCode, EYE, FILLED, LIVES, COVER);
+  const module = await buildShader(chip, file, landCode, EYE, FILLED, EDGES, LIVES, LAID, COVER);
   const constants = { SQUARES, ROUND_IT };
   const pipeline = await device.createRenderPipelineAsync({
     label: 'land',
@@ -70,7 +80,7 @@ export async function buildLand(
       numbers.take(plan, held);
       if (numbers.rows.count > 0) lands.write(0, numbers.rows.written);
     },
-    over({ colours, rest }) {
+    over({ colours, rest, lamps }) {
       reads = device.createBindGroup({
         layout: pipeline.getBindGroupLayout(0),
         entries: [
@@ -80,6 +90,7 @@ export async function buildLand(
           colours,
           rest,
           between,
+          lamps,
         ].map((resource, binding) => ({ binding, resource })),
       });
     },

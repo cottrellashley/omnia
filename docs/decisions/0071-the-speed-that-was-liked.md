@@ -11,6 +11,8 @@
 
 **The test weighs work, and not time.** It draws each picture on the software chip, and next to it a plain pass whose work never changes. That pass is made of the same sorts of work as a globe was on that day: storms that turn a place, readings of a brick, steps through air, and whole numbers. How many times the plain pass a picture takes is its weight. The weights of that day are the marks, in `tests/draw/marks.json`. The test fails when a picture weighs more than 1.25 times its mark.
 
+**The sky behind the globe has a mark of its own.** There was none on that day, so the three pictures are weighed without it, and a fourth is the whole globe before its stars ([D-0121](0121-how-deep-space-is-drawn.md)).
+
 **The shader holds the looks of that globe, and no others.** A software chip works out every look that it is given at every pixel, and a real one only the look that it needs. Three looks that this globe does not have made its pictures up to 30 in 100 heavier on the software chip. On the MacBook Pro they took as long as before.
 
 **A mark goes down whenever a picture gets cheaper.** It goes up only with a decision note that says what the work buys, and what it does to the numbers below.

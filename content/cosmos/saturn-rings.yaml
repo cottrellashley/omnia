@@ -1,0 +1,382 @@
+# The rings of Saturn, from the inside out. Each is a swarm of pieces of ice, and none of them is large enough to be seen by
+# itself. Their edges, and how much light they stop, are those of the table of the Ring-Moon Systems Node.
+#
+# True pieces go down to a centimetre. A swarm has room for nine million billion, so only those of half a metre and more are
+# told here, and there are so many more of them that all together stop as much light as the ring does.
+#
+# The gaps lie between the swarms. The rings D, G and E stop less than a thousandth of the light, and are left out.
+
+source: block:cosmos/ring-table
+title: Vital Statistics for Saturn's Rings
+by: NASA's Planetary Data System, Ring-Moon Systems Node
+link: https://pds-rings.seti.org/saturn/saturn_rings_table.html
+licence: Facts. Only the numbers are used.
+credit: NASA/PDS Ring-Moon Systems Node
+
+---
+source: block:cosmos/young-rings
+title: Micrometeoroid infall onto Saturn's rings constrains their age to no more than a few hundred million years
+by: S. Kempf and others
+link: https://doi.org/10.1126/sciadv.adf8537
+licence: Facts. Only the numbers are used.
+credit: Kempf and others 2023
+
+---
+# It stops 8 of every 100 parts of the light that falls straight on it.
+part: swarm
+name: C ring 1
+of: block:cosmos/saturn
+look: ice rings
+material: water
+state: frozen
+seed: 101
+count: 3.42e13
+greatest: 3.42e11
+each: { radius: { least: 0.5, most: 5 } }
+spread: { disc: { radius: 77748000, hole: 74491000, thick: 5 } }
+rounds: { way: as planets do, period: 8.96 hours, radius: 1e8 }
+there: [{ share: 0 }, { date: -160000000, share: 0 }, { date: -150000000, share: 1 }]
+evidence:
+  - { source: block:cosmos/ring-table, sure: measured, facts: [spread] }
+  - { source: block:cosmos/young-rings, sure: disputed, facts: [there] }
+  - { source: block:cosmos/omnia, sure: worked out }
+
+---
+# It stops 98 of every 100 parts of the light that falls straight on it.
+part: swarm
+name: Titan ringlet
+of: block:cosmos/saturn
+look: ice rings
+material: water
+state: frozen
+seed: 108
+count: 1.24e13
+greatest: 1.24e11
+each: { radius: { least: 0.5, most: 5 } }
+spread: { disc: { radius: 77890000, hole: 77867000, thick: 5 } }
+rounds: { way: as planets do, period: 8.96 hours, radius: 1e8 }
+there: [{ share: 0 }, { date: -160000000, share: 0 }, { date: -150000000, share: 1 }]
+evidence:
+  - { source: block:cosmos/ring-table, sure: measured, facts: [spread] }
+  - { source: block:cosmos/young-rings, sure: disputed, facts: [there] }
+  - { source: block:cosmos/omnia, sure: worked out }
+
+---
+# It stops 10 of every 100 parts of the light that falls straight on it.
+part: swarm
+name: C ring 2
+of: block:cosmos/saturn
+look: ice rings
+material: water
+state: frozen
+seed: 115
+count: 1.48e14
+greatest: 1.48e12
+each: { radius: { least: 0.5, most: 5 } }
+spread: { disc: { radius: 87343000, hole: 77926000, thick: 5 } }
+rounds: { way: as planets do, period: 8.96 hours, radius: 1e8 }
+there: [{ share: 0 }, { date: -160000000, share: 0 }, { date: -150000000, share: 1 }]
+evidence:
+  - { source: block:cosmos/ring-table, sure: measured, facts: [spread] }
+  - { source: block:cosmos/young-rings, sure: disputed, facts: [there] }
+  - { source: block:cosmos/omnia, sure: worked out }
+
+---
+# It stops 86 of every 100 parts of the light that falls straight on it.
+part: swarm
+name: Maxwell ringlet
+of: block:cosmos/saturn
+look: ice rings
+material: water
+state: frozen
+seed: 122
+count: 1.78e13
+greatest: 1.78e11
+each: { radius: { least: 0.5, most: 5 } }
+spread: { disc: { radius: 87539000, hole: 87480000, thick: 5 } }
+rounds: { way: as planets do, period: 8.96 hours, radius: 1e8 }
+there: [{ share: 0 }, { date: -160000000, share: 0 }, { date: -150000000, share: 1 }]
+evidence:
+  - { source: block:cosmos/ring-table, sure: measured, facts: [spread] }
+  - { source: block:cosmos/young-rings, sure: disputed, facts: [there] }
+  - { source: block:cosmos/omnia, sure: worked out }
+
+---
+# It stops 14 of every 100 parts of the light that falls straight on it.
+part: swarm
+name: C ring 3
+of: block:cosmos/saturn
+look: ice rings
+material: water
+state: frozen
+seed: 129
+count: 1.01e14
+greatest: 1.01e12
+each: { radius: { least: 0.5, most: 5 } }
+spread: { disc: { radius: 91975000, hole: 87610000, thick: 5 } }
+rounds: { way: as planets do, period: 8.96 hours, radius: 1e8 }
+there: [{ share: 0 }, { date: -160000000, share: 0 }, { date: -150000000, share: 1 }]
+evidence:
+  - { source: block:cosmos/ring-table, sure: measured, facts: [spread] }
+  - { source: block:cosmos/young-rings, sure: disputed, facts: [there] }
+  - { source: block:cosmos/omnia, sure: worked out }
+
+---
+# It stops 73 of every 100 parts of the light that falls straight on it.
+part: swarm
+name: B ring 1
+of: block:cosmos/saturn
+look: ice rings
+material: water
+state: frozen
+seed: 136
+count: 1.5e15
+greatest: 1.5e13
+each: { radius: { least: 0.5, most: 5 } }
+spread: { disc: { radius: 99000000, hole: 91975000, thick: 5 } }
+rounds: { way: as planets do, period: 8.96 hours, radius: 1e8 }
+there: [{ share: 0 }, { date: -160000000, share: 0 }, { date: -150000000, share: 1 }]
+evidence:
+  - { source: block:cosmos/ring-table, sure: measured, facts: [spread] }
+  - { source: block:cosmos/young-rings, sure: disputed, facts: [there] }
+  - { source: block:cosmos/omnia, sure: worked out }
+
+---
+# It stops 92 of every 100 parts of the light that falls straight on it.
+part: swarm
+name: B ring 2
+of: block:cosmos/saturn
+look: ice rings
+material: water
+state: frozen
+seed: 143
+count: 2.19e15
+greatest: 2.19e13
+each: { radius: { least: 0.5, most: 5 } }
+spread: { disc: { radius: 104000000, hole: 99000000, thick: 5 } }
+rounds: { way: as planets do, period: 8.96 hours, radius: 1e8 }
+there: [{ share: 0 }, { date: -160000000, share: 0 }, { date: -150000000, share: 1 }]
+evidence:
+  - { source: block:cosmos/ring-table, sure: measured, facts: [spread] }
+  - { source: block:cosmos/young-rings, sure: disputed, facts: [there] }
+  - { source: block:cosmos/omnia, sure: worked out }
+
+---
+# It stops 97 of every 100 parts of the light that falls straight on it.
+part: swarm
+name: B ring 3
+of: block:cosmos/saturn
+look: ice rings
+material: water
+state: frozen
+seed: 150
+count: 3.99e15
+greatest: 3.99e13
+each: { radius: { least: 0.5, most: 5 } }
+spread: { disc: { radius: 110000000, hole: 104000000, thick: 5 } }
+rounds: { way: as planets do, period: 8.96 hours, radius: 1e8 }
+there: [{ share: 0 }, { date: -160000000, share: 0 }, { date: -150000000, share: 1 }]
+evidence:
+  - { source: block:cosmos/ring-table, sure: measured, facts: [spread] }
+  - { source: block:cosmos/young-rings, sure: disputed, facts: [there] }
+  - { source: block:cosmos/omnia, sure: worked out }
+
+---
+# It stops 92 of every 100 parts of the light that falls straight on it.
+part: swarm
+name: B ring 4
+of: block:cosmos/saturn
+look: ice rings
+material: water
+state: frozen
+seed: 157
+count: 3.17e15
+greatest: 3.17e13
+each: { radius: { least: 0.5, most: 5 } }
+spread: { disc: { radius: 116500000, hole: 110000000, thick: 5 } }
+rounds: { way: as planets do, period: 8.96 hours, radius: 1e8 }
+there: [{ share: 0 }, { date: -160000000, share: 0 }, { date: -150000000, share: 1 }]
+evidence:
+  - { source: block:cosmos/ring-table, sure: measured, facts: [spread] }
+  - { source: block:cosmos/young-rings, sure: disputed, facts: [there] }
+  - { source: block:cosmos/omnia, sure: worked out }
+
+---
+# It stops 86 of every 100 parts of the light that falls straight on it.
+part: swarm
+name: B ring 5
+of: block:cosmos/saturn
+look: ice rings
+material: water
+state: frozen
+seed: 164
+count: 4.04e14
+greatest: 4.04e12
+each: { radius: { least: 0.5, most: 5 } }
+spread: { disc: { radius: 117500000, hole: 116500000, thick: 5 } }
+rounds: { way: as planets do, period: 8.96 hours, radius: 1e8 }
+there: [{ share: 0 }, { date: -160000000, share: 0 }, { date: -150000000, share: 1 }]
+evidence:
+  - { source: block:cosmos/ring-table, sure: measured, facts: [spread] }
+  - { source: block:cosmos/young-rings, sure: disputed, facts: [there] }
+  - { source: block:cosmos/omnia, sure: worked out }
+
+---
+# It stops 78 of every 100 parts of the light that falls straight on it.
+part: swarm
+name: Huygens ringlet
+of: block:cosmos/saturn
+look: ice rings
+material: water
+state: frozen
+seed: 171
+count: 5.49e12
+greatest: 5.49e10
+each: { radius: { least: 0.5, most: 5 } }
+spread: { disc: { radius: 117824000, hole: 117806000, thick: 5 } }
+rounds: { way: as planets do, period: 8.96 hours, radius: 1e8 }
+there: [{ share: 0 }, { date: -160000000, share: 0 }, { date: -150000000, share: 1 }]
+evidence:
+  - { source: block:cosmos/ring-table, sure: measured, facts: [spread] }
+  - { source: block:cosmos/young-rings, sure: disputed, facts: [there] }
+  - { source: block:cosmos/omnia, sure: worked out }
+
+---
+# It stops 10 of every 100 parts of the light that falls straight on it.
+part: swarm
+name: Cassini division 1
+of: block:cosmos/saturn
+look: ice rings
+material: water
+state: frozen
+seed: 178
+count: 3.93e13
+greatest: 3.93e11
+each: { radius: { least: 0.5, most: 5 } }
+spread: { disc: { radius: 119845000, hole: 117930000, thick: 5 } }
+rounds: { way: as planets do, period: 8.96 hours, radius: 1e8 }
+there: [{ share: 0 }, { date: -160000000, share: 0 }, { date: -150000000, share: 1 }]
+evidence:
+  - { source: block:cosmos/ring-table, sure: measured, facts: [spread] }
+  - { source: block:cosmos/young-rings, sure: disputed, facts: [there] }
+  - { source: block:cosmos/omnia, sure: worked out }
+
+---
+# It stops 63 of every 100 parts of the light that falls straight on it.
+part: swarm
+name: Laplace ringlet
+of: block:cosmos/saturn
+look: ice rings
+material: water
+state: frozen
+seed: 185
+count: 8.49e12
+greatest: 8.49e10
+each: { radius: { least: 0.5, most: 5 } }
+spread: { disc: { radius: 120078000, hole: 120037000, thick: 5 } }
+rounds: { way: as planets do, period: 8.96 hours, radius: 1e8 }
+there: [{ share: 0 }, { date: -160000000, share: 0 }, { date: -150000000, share: 1 }]
+evidence:
+  - { source: block:cosmos/ring-table, sure: measured, facts: [spread] }
+  - { source: block:cosmos/young-rings, sure: disputed, facts: [there] }
+  - { source: block:cosmos/omnia, sure: worked out }
+
+---
+# It stops 11 of every 100 parts of the light that falls straight on it.
+part: swarm
+name: Cassini division 2
+of: block:cosmos/saturn
+look: ice rings
+material: water
+state: frozen
+seed: 192
+count: 4.92e13
+greatest: 4.92e11
+each: { radius: { least: 0.5, most: 5 } }
+spread: { disc: { radius: 122050000, hole: 120086000, thick: 5 } }
+rounds: { way: as planets do, period: 8.96 hours, radius: 1e8 }
+there: [{ share: 0 }, { date: -160000000, share: 0 }, { date: -150000000, share: 1 }]
+evidence:
+  - { source: block:cosmos/ring-table, sure: measured, facts: [spread] }
+  - { source: block:cosmos/young-rings, sure: disputed, facts: [there] }
+  - { source: block:cosmos/omnia, sure: worked out }
+
+---
+# It stops 45 of every 100 parts of the light that falls straight on it.
+part: swarm
+name: A ring 1
+of: block:cosmos/saturn
+look: ice rings
+material: water
+state: frozen
+seed: 199
+count: 1.5e15
+greatest: 1.5e13
+each: { radius: { least: 0.5, most: 5 } }
+spread: { disc: { radius: 133423000, hole: 122050000, thick: 10 } }
+rounds: { way: as planets do, period: 8.96 hours, radius: 1e8 }
+there: [{ share: 0 }, { date: -160000000, share: 0 }, { date: -150000000, share: 1 }]
+evidence:
+  - { source: block:cosmos/ring-table, sure: measured, facts: [spread] }
+  - { source: block:cosmos/young-rings, sure: disputed, facts: [there] }
+  - { source: block:cosmos/omnia, sure: worked out }
+
+---
+# It stops 45 of every 100 parts of the light that falls straight on it.
+part: swarm
+name: A ring 2
+of: block:cosmos/saturn
+look: ice rings
+material: water
+state: frozen
+seed: 206
+count: 3.83e14
+greatest: 3.83e12
+each: { radius: { least: 0.5, most: 5 } }
+spread: { disc: { radius: 136487000, hole: 133745000, thick: 10 } }
+rounds: { way: as planets do, period: 8.96 hours, radius: 1e8 }
+there: [{ share: 0 }, { date: -160000000, share: 0 }, { date: -150000000, share: 1 }]
+evidence:
+  - { source: block:cosmos/ring-table, sure: measured, facts: [spread] }
+  - { source: block:cosmos/young-rings, sure: disputed, facts: [there] }
+  - { source: block:cosmos/omnia, sure: worked out }
+
+---
+# It stops 45 of every 100 parts of the light that falls straight on it.
+part: swarm
+name: A ring 3
+of: block:cosmos/saturn
+look: ice rings
+material: water
+state: frozen
+seed: 213
+count: 3.51e13
+greatest: 3.51e11
+each: { radius: { least: 0.5, most: 5 } }
+spread: { disc: { radius: 136770000, hole: 136522000, thick: 10 } }
+rounds: { way: as planets do, period: 8.96 hours, radius: 1e8 }
+there: [{ share: 0 }, { date: -160000000, share: 0 }, { date: -150000000, share: 1 }]
+evidence:
+  - { source: block:cosmos/ring-table, sure: measured, facts: [spread] }
+  - { source: block:cosmos/young-rings, sure: disputed, facts: [there] }
+  - { source: block:cosmos/omnia, sure: worked out }
+
+---
+# It stops 10 of every 100 parts of the light that falls straight on it.
+part: swarm
+name: F ring
+of: block:cosmos/saturn
+look: ice rings
+material: water
+state: frozen
+seed: 220
+count: 1.9e13
+greatest: 1.9e11
+each: { radius: { least: 0.5, most: 5 } }
+spread: { disc: { radius: 140612000, hole: 139826000, thick: 100 } }
+rounds: { way: as planets do, period: 8.96 hours, radius: 1e8 }
+there: [{ share: 0 }, { date: -160000000, share: 0 }, { date: -150000000, share: 1 }]
+evidence:
+  - { source: block:cosmos/ring-table, sure: measured, facts: [spread] }
+  - { source: block:cosmos/young-rings, sure: disputed, facts: [there] }
+  - { source: block:cosmos/omnia, sure: worked out }

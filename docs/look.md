@@ -6,9 +6,9 @@ From space a planet looks as a camera sees it. On its ground everything has its 
 
 *SoHo in New York, 700 m across. Outlines, streets and most heights are from open maps. Rules made the rest. © OpenStreetMap contributors, Overture Maps Foundation.*
 
-**The owner chose this look** on 28 December 2026, from stills of the same streets drawn in two ways (R54, [D-0140](decisions/0140-ink-and-colour-on-the-ground.md)). The numbers on this page are proposals. They were tried in stills on a software chip. No laptop has timed them, and nobody has seen them in motion on a real chip. The engine has the washes, and not yet the lines.
+**The owner chose this look** on 28 December 2026, from stills of the same streets drawn in two ways (R54, [D-0140](decisions/0140-ink-and-colour-on-the-ground.md)). The numbers on this page are proposals. They were tried in stills on a software chip. No laptop has timed them, and nobody has seen them in motion on a real chip.
 
-A visitor can choose another [theme](decisions/0108-one-view-several-looks.md) in Settings. A theme changes the last step of the drawing, and nothing of what stands where.
+A visitor can choose another [theme](#themes) in Settings. A theme changes the last step of the drawing, and nothing of what stands where.
 
 ## Seven rules before all others
 
@@ -26,7 +26,7 @@ A visitor can choose another [theme](decisions/0108-one-view-several-looks.md) i
 - **A pen** is how thick a line is: one pixel for every 1,700 pixels of the long side, in whole pixels, and at least one.
 - **A colour** in the shaders is an amount of light from 0 to 1. The colours in the tables here are what the screen shows.
 
-The rules stand as code in `kit/shaders/drawn.wgsl`. Whatever draws on the ground takes its washes, its light, its water and its lines from there.
+The rules stand as code in `kit/shaders/drawn.wgsl`, and their numbers in `kit/looks/themes.ts`. Whatever draws on the ground takes its washes, its light, its water and its lines from there.
 
 ## The way down
 
@@ -50,7 +50,7 @@ The rules stand as code in `kit/shaders/drawn.wgsl`. Whatever draws on the groun
 
 **What takes over looks like what was there, only sharper.** It has the same average colour, the same edges and the same shade. So nothing jumps when one form gives its place to the next ([D-0170](decisions/0170-who-draws-what-on-the-way-down.md)).
 
-**At the other end the drawing goes back into nature.** A sample of a material is seen in natural light. So `drawn` goes back from 1 to 0 on the last way into the wall, between 80 and 18 cm. Along the shorter side that is 45 to 10 cm ([D-0172](decisions/0172-a-wall-close-by.md)).
+**At the other end the drawing goes back into nature.** A sample of a material is seen in natural light. So `drawn` goes back from 1 to 0 on the last way into the wall, between 80 and 18 cm. Along the shorter side that is 45 to 10 cm ([D-0173](decisions/0173-a-wall-close-by.md)).
 
 ## Washes
 
@@ -58,11 +58,11 @@ The rules stand as code in `kit/shaders/drawn.wgsl`. Whatever draws on the groun
 
 | What | Its colour in nature | In full light | In the shade | At night, away from lamps |
 |---|---|---|---|---|
-| Brick | #8B4A3A | #D57242 | #73412E | #46251C |
-| Limestone | #C8BFA8 | #FFF2CD | #8B8F97 | #565867 |
-| Grass | #5E7A3C | #91BB42 | #4C6D2E | #2D421C |
-| Asphalt | #5A5A5C | #969595 | #4F566D | #2F3349 |
-| A roof of tar | #4A4845 | #88847C | #474B5A | #2A2C3C |
+| Brick | #8B4A3A | #D57242 | #73412E | #2B1814 |
+| Limestone | #C8BFA8 | #FFF2CD | #8B8F97 | #363D4F |
+| Grass | #5E7A3C | #91BB42 | #4C6D2E | #1A2D14 |
+| Asphalt | #5A5A5C | #969595 | #4F566D | #1B2237 |
+| A roof of tar | #4A4845 | #88847C | #474B5A | #181D2D |
 
 - **The paint has a grain.** It makes a wash up to 8% lighter or darker in broad blots, 0.074 of the picture wide, and up to 6% in small ones, 0.019 wide. The blots lie on the things and move with them. As the eye comes closer, smaller ones take over from the larger.
 - **Glass is a dark blue wash** with two slanted lights across it.
@@ -79,7 +79,8 @@ The rules stand as code in `kit/shaders/drawn.wgsl`. Whatever draws on the groun
 - **Light comes in three steps,** and each goes over softly into the next: shade, light that falls aslant, and full light. So a wall is either lit or not, and a round thing has two edges of light.
 - **All shade is one wash of cool blue,** #A0ADD8, laid over the colour. It is never black and never grey.
 - **Between walls that stand close it is a little darker,** by how much of the sky is seen from there.
-- **Night is a deep blue wash,** #636C95, laid over every colour. Then the lamps are lit: windows, streets and bridges.
+- **Night is a deep blue wash,** #3F4C74, laid over every colour. Then the lamps are lit: windows, streets and bridges.
+- **Every street has lamps, by rule,** because no source says where they stand: 24 m apart on both sides in turn, 6 m high. From afar a street is one even band of light.
 - **Hills show best in slanting light.** So for them the lamp never stands higher than half of the way up. Level ground is equally light at every hour of the day, as on a map.
 
 ## Lines
@@ -145,12 +146,14 @@ Only capital letters, digits and a few names have been drawn. Which names show, 
 ## When time runs
 
 - **A thing is built, and taken down in the same way.** Walls rise from the ground, and whatever lies higher is pressed down to where they have come. Both take 1.4 years, and never less than about a third of a second of watching. So nothing jumps, and the years look the same in both directions.
-- **Up to six years a second the lamp stands at its hour.** From 26 years a second on no hour can be shown, so the light comes from the whole sky and nothing throws a shadow. In between, one goes over into the other.
+- **The lamp stands at its hour,** at every pace at which days go by too fast to be followed. That is an afternoon, so the ground keeps its form and its shadows ([D-0190](decisions/0190-one-hour-and-one-day-at-speed.md)). What comes and goes too fast to be drawn throws no shadow either.
 - **An earlier century is drawn in the same way.** Its facts differ, and its ways of building.
 
 ## In space
 
 **Space is seen as through a good camera, and nothing in it is inked** (R37). A body has its air and the shine on its seas. Its orbit, its mark and the glare of a star are light ([D-0033](decisions/0033-what-is-thin-in-space.md)), and so are stars, gas and dust ([change 0017](changes/0017-deep-space.md)). No line lies on a globe before it becomes a drawing.
+
+**A globe has its form from light alone.** Its night is dark, with a soft edge where there is air. Water shines where it sees the Sun, with a small bright heart and a wide faint ring round it. The clouds are the weather of a real day, laid over the body in a way that follows from the date. They come from [D-0073](decisions/0073-clouds-of-a-real-sky.md). While days fly by, it is one afternoon over the place under the eye ([D-0190](decisions/0190-one-hour-and-one-day-at-speed.md)).
 
 What speed looks like there is still open ([question 23](open-questions.md)). It was tried in ink on the cloud of the Sun, in milestone 0. These are the rules that came out of it.
 
@@ -193,6 +196,25 @@ How sure a thing is can be seen from how it is drawn. The four marks differ in f
 The word for the mark can stand beside it, in the letters of the names: *Typical*, *An example*, *Slowed*, *Not tested*. Typical ground has a mark of its own, because it is no example: an example is a true one of its kind, and a typical house may never have stood.
 
 **A real building with a guessed roof wears no mark.** Whoever points at it is told what is known of it and what is guessed (assumed: [question 36](open-questions.md)).
+
+## Themes
+
+![The southern end of Manhattan six times: with cool shade, in bright colours with violet shade, as a soft model with blurred edges, as a camera sees it, in violet and gold, and by night with lit windows](look/themes.jpg)
+
+*One place in each theme. Above: Ink and colour, Sunbeam and Diorama. Below: Survey, Nocturne, and Ink and colour at night. The engine's own stages drew them, at the slant that the ground is to be seen at. © OpenStreetMap contributors, Overture Maps Foundation. Heights of the ground: U.S. Geological Survey. Full credits stand in [sources.md](sources.md).*
+
+A theme draws the Earth on the way down to the ground, and all that stands on it (R52). It comes in as ink and colour does, between 1,911 and 637 km across. **Space is the same in every theme,** as a camera sees it. All that this page says about places, shapes, shadows and lines holds in each of them. What differs is a row of numbers ([D-0174](decisions/0174-a-theme-is-a-row-of-numbers.md)).
+
+| Theme | How it looks |
+|---|---|
+| **Ink and colour.** It opens first | As the rest of this page says |
+| **Survey** | Real colours in real light, without a line. It never becomes a drawing |
+| **Sunbeam** | A bright and warm day. Plants are fresh green, shade is violet, and the sea is turquoise |
+| **Diorama** | A small model under a soft lamp. Greys are warm, lines are pale and faint, and the upper and lower edges are out of focus |
+| **Nocturne** | Every hour looks like night. Windows and streets are lit, and lines are gold |
+
+- **A palette moves the hue of a colour, and leaves how light it is.** So whatever can be told apart in one theme can be told apart in all.
+- **A new theme is a new row of numbers.** [The guide](../CONTRIBUTING.md#choose-a-theme) says how to add one, and what must hold for it.
 
 ## What it costs
 

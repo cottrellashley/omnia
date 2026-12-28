@@ -202,7 +202,7 @@ The width is the length of the short side of the picture. Where one scale ends a
 
 From end to end that is 62 powers of ten. At one power of ten a second the whole way takes about a minute.
 
-**A person can also choose how all of this is painted** (R52). The settings offer several themes, and one theme draws the whole view at a time. It changes neither the place nor the date nor what is chosen. The local journey has five to compare, and opens in a bright one called Sunbeam ([D-0108](decisions/0108-one-view-several-looks.md)). The last column of the table says what a theme starts from. How far a theme goes in space is one of the [open points](#open).
+**A person can also choose how all of this is painted** (R52). The settings offer five themes, and one at a time draws the Earth. It changes neither the place nor the date nor what is chosen ([D-0174](decisions/0174-a-theme-is-a-row-of-numbers.md)). The engine opens in ink and colour, and the last column of the table says what that one shows. Survey keeps natural light all the way down. Sunbeam, Diorama and Nocturne come in where the globe goes over into ink and colour, and space is the same in all five.
 
 ## Above the satellite view: what those scales share
 
@@ -869,10 +869,12 @@ Here the zoom ends, and only here. At the other end it stops at the width of wha
 | How long one picture lasts in the world | What is drawn |
 |---|---|
 | Much shorter than the thing takes to change | The thing as it is at that instant |
-| About as long, or longer | Its look for speed. An orbit becomes a ring, a turning disc long strokes, day and night an even light, a town one shape that grows and shrinks |
+| About as long, or longer | Its look for speed. An orbit becomes a ring, a turning disc long strokes, day and night one afternoon, a town one shape that grows and shrinks |
 | Longer than all of it | A mark at its moment, and a tick on the line of time |
 
 When the pace drops, the picture sharpens again. Nothing ever flickers, seems to turn backward or flashes ([design](design.md#when-time-runs-too-fast-to-show)).
+
+**At speed the place under the eye keeps one hour of the day and one day of the year.** It is like a film for which somebody took one picture every afternoon. From about a day and a half in each second of watching, the Sun no longer goes over the globe. From about a year and a half, the globe stands still on its way round the Sun as well. The Moon and the other planets become rings one after another. When a person stops time, the date goes on to the nearest one that looks the same, so nothing moves ([D-0190](decisions/0190-one-hour-and-one-day-at-speed.md)).
 
 **The nearer to people, the shorter the lives** (R27). A planet appears once and stays. A town comes, grows and may vanish. A house lasts some decades, and a stall on the market a day. So what stands on the ground is kept in bands by how long it lasts. Whoever drags the date through a busy century loads only what is short-lived, and the cathedral stays where it is ([D-0130](decisions/0130-what-stands-on-the-ground.md)).
 
@@ -1020,6 +1022,7 @@ These are what all of it is for in the end, and none of them is part of the engi
 
 - New York as it is today is filled first, and its past after that. The thin slice already moves through the years of its buildings.
 - Below an object, materials and atoms are seen in natural light, and not in ink (question 35).
+- No theme paints space. It keeps the light of a camera (question 34).
 - Where nothing is known, typical ground and typical things may be shown, marked as typical.
 - Water and people move in a gentle loop while the date stands still.
 - Twenty-odd smaller answers, each with what would change if it were another: [open-questions.md](open-questions.md).
@@ -1029,7 +1032,6 @@ These are what all of it is for in the end, and none of them is part of the engi
 | Point | What hangs on it |
 |---|---|
 | **May the packed map data of New York be free for anyone to take?** The open map asks for that. Which licences Omnia itself gets (N4) | The city can be built and shown on one machine, and not put online |
-| **How a theme and natural light go together above the satellite view** (question 34). Both are the owner's words, and the themes are the newer ones | Whether a theme also paints space, or only the Earth |
 | **Which Windows laptop is the measure, and a run of the measuring page on both** (N1, N2) | Every limit stays a proposal until then |
 | **Which way is up in a town:** north, or along its streets (question 12) | From which side every building is made |
 | **How the local journey becomes part of the engine.** It draws by itself today (D-0107) | The join, the shared light, and one count of what is loaded |

@@ -1,3 +1,4 @@
+import type { Theme } from '../../contract/theme.ts';
 import type { Action } from './actions.ts';
 
 /**
@@ -40,13 +41,16 @@ export interface Opening {
   readonly first: readonly Asked[];
   /** The number of the last picture that was shown. After a breakdown the pictures are counted on from there. */
   readonly picture: number;
+  /** What the pictures are drawn in. */
+  readonly theme: Theme;
   /** The page draws the picture and uses the worker's pages of stays. The worker opens no chip of its own. */
   readonly followStays?: true;
   readonly deferForms?: true;
 }
 
 /** What the page says to the engine. */
-export type ToEngine = { readonly opening: Opening } | Asked | { readonly size: Size };
+export type ToEngine =
+  { readonly opening: Opening } | Asked | { readonly size: Size } | { readonly theme: Theme };
 
 /** Starts the engine in a worker, which must call `whenStarted`. Gives back the port to talk to it through. */
 export function startInWorker(

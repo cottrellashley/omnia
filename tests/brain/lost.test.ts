@@ -126,15 +126,14 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
     });
   }
 
-  test('in every stretch of dates and of widths, a plan is about the chosen thing and shows what is there', () => {
-    const lots = lotsOf(world, 51n);
+  describe('in every stretch of dates and of widths, a plan is about the chosen thing and shows what is there', () => {
     const dates = everyDate();
-    const states = new Set<string>();
-    for (const { id: chosen } of world.things) {
+
+    test.for(world.things.map(({ id }) => id))('%s', (chosen) => {
+      const lots = lotsOf(world, 51n);
       const widths = everyWidth(chosen);
       for (const date of dates) {
         const about = aboutAt(world, chosen, date);
-        states.add(about.state);
         const angles = { stars: lots.side(), ground: lots.side() };
         for (const width of widths) {
           const view: View = {
@@ -153,8 +152,12 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
           expectInPicture(view, plan, about);
         }
       }
-    }
-    expect(states.size).toBeGreaterThan(2);
+    });
+
+    test('some of them are there, some are not yet, and some are over', () => {
+      const states = world.things.flatMap(({ id }) => dates.map((date) => aboutAt(world, id, date).state));
+      expect(new Set(states).size).toBeGreaterThan(2);
+    });
   });
 
   test('10,000 changes of the date, the choice and the width at once lose nothing and swap nothing', () => {

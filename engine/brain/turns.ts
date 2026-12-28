@@ -17,8 +17,12 @@ export function degreesRound(
   { zero, period }: Pick<Orbit | Turn, 'zero' | 'period'>,
   date: ExactDate,
 ): number {
-  const once = toNanoseconds(period);
-  const rest = toNanoseconds(spanBetween(zero, date)) % once;
+  return degreesSince(toNanoseconds(spanBetween(zero, date)), toNanoseconds(period));
+}
+
+/** The same from the time that has gone since the zero and the time of one round, both in nanoseconds. */
+export function degreesSince(gone: bigint, once: bigint): number {
+  const rest = gone % once;
   return (Number(rest < 0n ? rest + once : rest) / Number(once)) * 360;
 }
 

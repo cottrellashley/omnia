@@ -1,0 +1,142 @@
+# A town for giants on a bare ball: hills, a river, a park, a road and three buildings, all so large that a small picture
+# shows them from 12 km up. All of it is made up. The sun stands still, a third of the way up over the town.
+
+release: giants
+calendar: { name: gregorian, day zero: 2000-01-01 }
+present: 2000-12-31
+ruler: { smallest: 1e-10, largest: 1e13 }
+account: made up
+first view:
+  chosen: block:giants/town
+  angles: { stars: [0, 0], ground: [0, 0] }
+  width: 6000
+
+---
+source: block:giants/made-up
+title: A town for tests
+licence: None has been chosen yet. It is part of Omnia, and falls under whatever its owner chooses.
+credit: Omnia
+
+---
+thing: block:giants/space
+names: [{ name: Space, language: en }]
+life: { start: 1000 }
+rank: 90
+evidence: [{ source: block:giants/made-up, sure: made up }]
+
+---
+thing: block:giants/sun
+names: [{ name: The sun, language: en }]
+life: { start: 1000 }
+parent: block:giants/space
+place: { point: [0.9e11, -0.96e11, 0.72e11] }
+rank: 85
+evidence: [{ source: block:giants/made-up, sure: made up }]
+
+---
+part: body
+of: block:giants/sun
+phases: [{ radius: 7e8, look: star, material: water, light: { watts: 3.8e26, kelvin: 5800 } }]
+evidence: [{ source: block:giants/made-up, sure: made up }]
+
+---
+thing: block:giants/ball
+names: [{ name: The ball, language: en }]
+life: { start: 1000 }
+parent: block:giants/space
+place: { point: [0, 0, 0] }
+rank: 80
+evidence: [{ source: block:giants/made-up, sure: made up }]
+
+---
+part: body
+of: block:giants/ball
+phases: [{ radius: 6e6, look: bare rock, material: rock }]
+evidence: [{ source: block:giants/made-up, sure: made up }]
+
+---
+thing: block:giants/town
+names: [{ name: The town, language: en }]
+life: { start: 1100 }
+parent: block:giants/ball
+place: { ground: [0, 0], height: 100 }
+rank: 40
+evidence: [{ source: block:giants/made-up, sure: made up }]
+
+---
+part: ground
+of: block:giants/town
+across: 12000
+detail: 40
+heights:
+  apart: 2000
+  rows:
+    - [90, 100, 120, 200, 300, 260, 180]
+    - [80, 90, 130, 260, 420, 380, 240]
+    - [60, 70, 100, 200, 340, 330, 220]
+    - [50, 50, 60, 100, 160, 180, 150]
+    - [50, 40, 45, 50, 60, 80, 90]
+    - [60, 50, 40, 40, 45, 60, 70]
+    - [80, 60, 50, 45, 40, 50, 60]
+layers:
+  - name: fields
+    look: plain
+    material: rock
+    shapes:
+      - {
+          outline:
+            [
+              [-3900, -3900],
+              [0, -5500],
+              [3900, -3900],
+              [5500, 0],
+              [3900, 3900],
+              [0, 5500],
+              [-3900, 3900],
+              [-5500, 0],
+            ],
+        }
+  - name: park
+    look: grass
+    material: rock
+    shapes: [{ outline: [[-3600, 600], [-1200, 900], [-900, 2900], [-3300, 2600]], bends: smoothly }]
+  - name: river
+    look: water
+    material: water
+    shapes:
+      [{ along: [[-5200, -1500], [-2000, -1900], [1500, -3000], [3200, -4000]], width: 700, bends: smoothly }]
+  - name: roads
+    look: asphalt
+    material: rock
+    shapes: [{ along: [[-5000, -200], [0, 0], [5000, 300]], width: 200, life: { start: 1400 } }]
+styles:
+  - { name: tower, walls: glass, roof: { shape: flat, look: gravel }, colour: "#8fa6b5", floor: 40, bay: 40 }
+  - {
+      name: hall,
+      walls: punched,
+      roof: { shape: gabled, look: tiles, pitch: 20 },
+      colour: "#c98f6b",
+      floor: 40,
+      bay: 40,
+    }
+buildings:
+  - {
+      style: tower,
+      outline: [[400, 600], [1000, 600], [1000, 1200], [400, 1200]],
+      height: 700,
+      life: { start: 1500 },
+    }
+  - {
+      style: hall,
+      outline: [[1600, 700], [3000, 900], [2900, 1500], [1500, 1300]],
+      height: 220,
+      life: { start: 1300, end: 1700 },
+    }
+  - {
+      style: tower,
+      outline: [[-600, -1200], [600, -1200], [600, -400], [-600, -400]],
+      yards: [[[-250, -1000], [250, -1000], [250, -600], [-250, -600]]],
+      height: 250,
+      life: { start: 1600 },
+    }
+evidence: [{ source: block:giants/made-up, sure: made up }]

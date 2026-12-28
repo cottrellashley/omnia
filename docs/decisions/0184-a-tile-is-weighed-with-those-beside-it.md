@@ -1,4 +1,4 @@
-# D-0181: A tile is weighed with those in view beside it
+# D-0184: A tile is weighed with those in view beside it
 
 - Date: 28 December 2026
 - Status: accepted. The bytes that the line brings are a proposal ([limits.md](../limits.md)), and no laptop has measured them

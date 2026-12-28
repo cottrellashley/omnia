@@ -1,4 +1,4 @@
-# D-0180: A plate can have a new pole at each of its dates
+# D-0183: A plate can have a new pole at each of its dates
 
 - Date: 28 December 2026
 - Status: accepted, for version 0 of the contract. It lifts one of the things that [D-0017](0017-places-up-and-tiles.md) gave up
@@ -20,7 +20,7 @@
 - **It is how the plates of the Earth are known.** A model of them gives, for each piece of crust and each date, one turn about one pole. The pole differs from date to date. The model of Cao and others (2024) has 322 pieces over 1.8 billion years.
 - **The shortest way is what geologists use between two dates,** so what the engine shows between them is what the model says.
 - **It is exact at every date.** The way is worked out from the two turns at each picture, and nothing is added up over time. So any date is reached by any route in the same state.
-- **It takes little room.** The 48 plates of the Earth have 1,674 turns. The outside of the Earth is 167 KB, and 24 KB once it is packed. With the doubts it was 244 KB.
+- **It takes little room.** The 48 plates of the Earth have 1,672 turns. The outside of the Earth is 167 KB, and 24 KB once it is packed. With the doubts it was 244 KB.
 
 ## What it gives up
 

@@ -14,6 +14,7 @@ import { ballUnder, isOnGround, type Subject, subjectAt, type Way } from './tree
 import { NO_WAY } from './vectors.ts';
 import { inCommon, standAlong, waysThrough } from './ways.ts';
 import { GROUND_JOIN, leftSince, sizeOf } from './widths.ts';
+import { withOwnSample } from './within.ts';
 
 /*
  * What a click and a zoom make of a view. A drag is in `hand.ts`, and another date in `time.ts`. Each of them is a plain
@@ -67,7 +68,7 @@ function aboutElse(
     width,
   };
   const angles = sidesOf(known, next, picture.eye);
-  return angles && withLeft(known, { ...next, angles }, picture);
+  return angles && withLeft(known, withOwnSample(view, { ...next, angles }), picture);
 }
 
 /**
@@ -133,7 +134,7 @@ function isNear(known: Known, view: View, id: Id): boolean {
   const picture = standOf(known, view);
   const subject = subjectAt(known, id, date);
   if (!picture || !subject || subject.way.length === 0) return false;
-  const along = standAlong(picture, subject, inCommon(subject.way, picture.subject.way), date);
+  const along = standAlong(picture, subject, inCommon(subject.way, picture.subject.way));
   const middle = middleOfSubject(along, date);
   const { timesAsFar } = limits.pictures.picked;
   return (
@@ -183,7 +184,7 @@ function widthOfClick({ release }: Known, { width, date }: View, picture: Stand,
 
 /** How wide a picture is at something else. */
 function widthAtSubject(picture: Stand, subject: Subject, date: ExactDate): number {
-  const along = standAlong(picture, subject, inCommon(subject.way, picture.subject.way), date);
+  const along = standAlong(picture, subject, inCommon(subject.way, picture.subject.way));
   return widthOnWay(along, subject.way.length - 1, date);
 }
 
@@ -248,12 +249,12 @@ export function zoomTo(known: Known, view: View, width: number): View | undefine
   const join = joinOf(known, view);
   if (join === undefined) return undefined;
   const isGround = wide < join;
-  if (view.width < join === isGround) return letGo({ ...view, width: wide }, isGround);
+  if (view.width < join === isGround) return letGo(withOwnSample(view, { ...view, width: wide }), isGround);
   // The two sides of the join are as close as two widths can be.
   const inside = join * (1 - 2 ** -53);
   const [last, first] = isGround ? [join, inside] : [inside, join];
   const across = overWidth(known, { ...view, width: last }, { ...released(view), width: first });
-  return letGo({ ...across, width: wide }, isGround);
+  return letGo(withOwnSample(view, { ...across, width: wide }), isGround);
 }
 
 /**

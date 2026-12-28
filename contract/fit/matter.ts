@@ -92,8 +92,8 @@ function* usesIn(part: Part, life: Life): Generator<Use> {
   if (part.kind === 'ground') yield* usesOnGround(part, life);
 }
 
-/** Each shape of a layer and each building has years of its own. The way to it leads to the record of those years. */
-function* usesOnGround({ layers, styles, buildings }: Ground, life: Life): Generator<Use> {
+/** Each shape of a layer, each building and each group of a crowd has years of its own. The way leads to their record. */
+function* usesOnGround({ layers, styles, buildings, crowds }: Ground, life: Life): Generator<Use> {
   for (const [l, { material, shapes }] of layers.entries()) {
     if (material === undefined) continue;
     for (const [s, shape] of shapes.entries()) {
@@ -105,6 +105,12 @@ function* usesOnGround({ layers, styles, buildings }: Ground, life: Life): Gener
     const { material, roof } = byName.get(style) ?? {};
     for (const used of new Set([material, roof?.material])) {
       if (used !== undefined) yield { material: used, path: ['buildings', b], lasts: own };
+    }
+  }
+  for (const [c, { material, life: own = life, groups }] of crowds.entries()) {
+    if (material === undefined) continue;
+    for (const [g, group] of groups.entries()) {
+      yield { material, path: ['crowds', c, 'groups', g], lasts: group.life ?? own };
     }
   }
 }
@@ -131,6 +137,17 @@ export function* waysLeadDown({ specimens }: Records): Faults {
       const said = `This place lies ${far} m from the middle, and "${inner.id}" reaches ${inner.reach} m round it. This sample ends ${reach} m from its middle. Give a place further in.`;
       yield held.wrong(['next', 'at'], said);
     }
+  }
+}
+
+/** Only a way down into matter goes by where a surface faces. So something has to say what matter that is. */
+export function* facesOfMatter({ things }: Records): Faults {
+  for (const held of things) {
+    const { place, material = NOTHING } = held.value;
+    if (!place || !('ground' in place) || place.faces === undefined || material !== NOTHING) continue;
+    const said =
+      'This says which way a surface faces, and nothing says what it is made of. Give the "material" of this thing, or leave "faces" out.';
+    yield held.wrong(['place', 'faces'], said);
   }
 }
 

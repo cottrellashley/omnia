@@ -1,4 +1,4 @@
-# D-0182: The look of an age that is over is loaded when it is asked for
+# D-0185: The look of an age that is over is loaded when it is asked for
 
 - Date: 28 December 2026
 - Status: accepted, for version 0 of the contract. It narrows [D-0155](0155-the-coarse-look-on-earlier-dates.md)

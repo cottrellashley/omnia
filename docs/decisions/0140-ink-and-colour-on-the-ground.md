@@ -19,7 +19,7 @@ The owner was shown the same streets of New York twice, once with real materials
 
 **One file holds the look:** `kit/shaders/drawn.wgsl`. Whatever draws on the ground takes its washes, its light, its water and its lines from there.
 
-**A theme is another last step.** A visitor can choose one (R52, [D-0108](0108-one-view-several-looks.md)). It gets what every stage has filled in, as ink and colour does, and changes nothing of what stands where. Ink and colour is the one that the engine draws with, and it is an animated illustration, which is what the owner prefers. The five themes of the local journey work on a finished picture. None of them is this look yet.
+**A theme is another last step.** A visitor can choose one (R52, [D-0108](0108-one-view-several-looks.md)). It gets what every stage has filled in, as ink and colour does, and changes nothing of what stands where. Ink and colour is the one that opens first, and it is an animated illustration, which is what the owner prefers. The other themes are other numbers for the same program ([D-0174](0174-a-theme-is-a-row-of-numbers.md)).
 
 ### What becomes of the rules before
 

@@ -1,12 +1,15 @@
+import { dot } from '../../contract/directions.ts';
 import type { Evidence, Sureness } from '../../contract/evidence.ts';
 import { hasGround, largestGround } from '../../contract/fit/ground.ts';
 import { type Ground, type Heights, heightAt } from '../../contract/ground.ts';
 import { SURENESS } from '../../contract/lives.ts';
 import type { Id } from '../../contract/names.ts';
 import { type Carrier, NO_PLATE } from '../../contract/places.ts';
-import { type Compass, compassAt, type Offset } from '../../contract/plane.ts';
+import { type Compass, compassAt, type Offset, offsetOf, wayTo } from '../../contract/plane.ts';
+import type { Direction } from '../../contract/tiles.ts';
 import type { Life } from '../../contract/time/life.ts';
 import { type Block, ballUnder } from '../block.ts';
+import { levelKept, standKept } from '../lives/place.ts';
 import { reliefOf } from './heights.ts';
 
 /** A piece of ground where it lies on a ball, with all that whoever puts something on it has to know. */
@@ -58,6 +61,33 @@ function lying(block: Block, ground: Ground, radius: number): Lying {
     life: ground.life ?? life,
     relief,
     heightAt: (at) => (relief ? heightAt(relief, at) : 0),
+  };
+}
+
+/** A place on a piece of ground as a page keeps it, and how everything round it is told from there. */
+export interface PlaceKept {
+  readonly way: Direction;
+  readonly facing: Direction;
+  /** How far a place on the ground lies to the right of the way that this faces, and how far ahead, in metres. */
+  readonly seen: (at: Offset) => Offset;
+}
+
+/**
+ * Where something stands by the word of a page, for something of this size and this reach. A page rounds a place and the
+ * way that something faces there, so all else is told from what comes of that.
+ */
+export function placeOn({ compass, radius }: Lying, at: Offset, size: number, reach: number): PlaceKept {
+  const stand = standKept(wayTo(compass, at, radius), compass.north, levelKept(radius, size, reach));
+  const [east, north] = offsetOf(compass, stand.way, radius);
+  const along = (axis: Direction) => [dot(axis, compass.east), dot(axis, compass.north)] as const;
+  const [[rightEast, rightNorth], [aheadEast, aheadNorth]] = [along(stand.right), along(stand.facing)];
+  return {
+    way: stand.way,
+    facing: stand.facing,
+    seen: ([e, n]) => {
+      const [x, y] = [e - east, n - north];
+      return [x * rightEast + y * rightNorth, x * aheadEast + y * aheadNorth];
+    },
   };
 }
 
