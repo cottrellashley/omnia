@@ -161,7 +161,7 @@ Every handover on this page goes by the same four rules, whether it leads into a
     round it                Both sides agree         has left by the edges
 ```
 
-A tool is to draw both sides of every handover and compare them. A jump of more than a quarter of a pixel, or light that is off by more than 2%, stops the build (proposed). The first of these handovers, from a mark to a globe, is under way ([change 0013](changes/0013-system-and-first-crossings.md)).
+A tool is to draw both sides of every handover and compare them. A jump of more than a quarter of a pixel, or light that is off by more than 2%, stops the build (proposed). The first of these handovers is drawn: a globe grows out of its mark ([D-0033](decisions/0033-what-is-thin-in-space.md)). The tool is still to be built ([change 0013](changes/0013-system-and-first-crossings.md)).
 
 ## The whole zoom in one table
 
@@ -273,7 +273,7 @@ One piece is missing. The main line of time counts whole nanoseconds, and inflat
 
 ### Light
 
-Space and globes are seen in natural light, as a good camera would show them. A sun lights one side of a planet and leaves the other dark. A moon throws its shadow. A star far off is a point with a glare, and the glare goes as soon as something hides the star. An orbit is the trail of its body, bright where the body is and fainter behind it.
+Space and globes are seen in natural light, as a good camera would show them. A sun lights one side of a planet and leaves the other dark. A moon throws its shadow. A star far off is a point with a glare, and the glare goes as soon as something hides the star. An orbit is the trail of its body, bright where the body is and fainter behind it ([D-0033](decisions/0033-what-is-thin-in-space.md)).
 
 Which lamps light a place is data, and never assumed. A world with two suns works like ours. From far off, everything that shines in a thing counts as one lamp in its middle, with the light of them all.
 
@@ -330,7 +330,7 @@ Above a globe almost nothing goes over the line. The recipe of a galaxy weighs a
 | Stored | For a star with a recipe: its place, its size, its light, and its phases with their dates and sources |
 | Made by rule | All the other stars, and the face of a star that nobody has mapped |
 | Loaded | One page for the star that is chosen, 128 KiB at most |
-| How far it is | Built: a star as a ball that lights what is round it. Under way: its glare, and marks for what is too small to be seen ([change 0013](changes/0013-system-and-first-crossings.md)). Designed: the sky of true stars, and the black hole ([plan](plan.md#milestones-2-to-6-one-stage-made-rich-at-a-time), milestone 3) |
+| How far it is | Built: a star as a ball that lights what is round it, with its glare, and marks for what is too small to be seen. Designed: the sky of true stars, and the black hole ([plan](plan.md#milestones-2-to-6-one-stage-made-rich-at-a-time), milestone 3) |
 
 **On into a system.** The star is still a point with a glare when its planets begin to show. At true size they would be invisible, so each has a mark, which is a point in a thin ring that keeps its size on the screen. The mark rides on the trail of its orbit. The trails grow until they fill the picture.
 
@@ -347,7 +347,7 @@ Above a globe almost nothing goes over the line. The recipe of a galaxy weighs a
 | Stored | For each body its orbit, its turn and its lean, its size, its phases with their dates, what it is made of, and its sources |
 | Made by rule | Where each body is at a date, which side is lit, and what lies in whose shadow |
 | Loaded | One page with the outsides of all that goes round the Sun. None of the Earth's own pages, until somebody goes there |
-| How far it is | Built: two made-up systems, with planets, moons and stars as lit balls. Under way: trails and marks, depth and flights ([change 0014](changes/0014-depth-and-flights.md)), and the recipe of the true Solar System. Designed: the cloud of the Sun, and the birth of the Moon (milestone 3) |
+| How far it is | Built: two made-up systems, with planets, moons and stars as lit balls, their trails and their marks, [open to everybody](https://omnia-zeta-six.vercel.app/omnia/). Under way: depth and flights ([change 0014](changes/0014-depth-and-flights.md)), and the recipe of the true Solar System. Designed: the cloud of the Sun, and the birth of the Moon (milestone 3) |
 
 **On into a planet.** Under the point of the mark a ball begins to grow, and the ring fades as the ball fills it. Where the picture is 45 times as wide as the radius of the ball, one thing changes that nobody sees. Outside that width the stars hold still and the planet turns. Inside it the ground holds still under the hand and the sky goes round. At that width both give the same picture.
 
@@ -906,7 +906,7 @@ As of 28 December 2026. [status.md](status.md) is always newer.
 |---|---|---|---|
 | Moving, time and the tree | The view, exact time, the four controls, the flow of time, how things grow | Flights in the local journey | Depth, the glide and flights in the engine are under way (change 14) |
 | Deep space | How a recipe tells a crowd of stars or a cloud of gas | A galaxy, as a still of the look | Drawing them, the diagram at the top, the black hole |
-| Systems and planets | Lit balls with maps, air, clouds and night, in two made-up worlds | The true Earth, from satellite pictures | The recipe of the true Solar System, trails and marks are under way. The histories of the Earth |
+| Systems and planets | Lit balls with maps, air, clouds and night, the trails of their orbits, marks, and the glare of stars, in two made-up worlds | The true Earth, from satellite pictures | The recipe of the true Solar System is under way. The histories of the Earth |
 | The bridge | The change from a camera's light to washes | One movement from the globe to the ground | The proof that both halves agree |
 | The near ground | Heights, cover and buildings in the cook, pages of what stands there, who is there at a date | One neighbourhood of New York through its years | The drawing in the engine, blocks for wide views, the other boroughs |
 | Facts, records and rules | Years for single buildings, from a register | | The function, the rules, the library that chooses by place and date |
