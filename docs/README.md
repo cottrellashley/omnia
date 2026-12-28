@@ -25,13 +25,14 @@ Where two pages disagree, the higher one in this list wins, and the lower one is
 
 | Page | Holds | Changes when |
 |---|---|---|
-| [requirements.md](requirements.md) | What the owner requires, numbered R1 to R35 | The owner says something new |
+| [requirements.md](requirements.md) | What the owner requires, numbered R1 to R36 | The owner says something new |
 | [design.md](design.md) | The design of the engine, and its twenty-three promises | A decision note changes it |
 | [plan.md](plan.md) | The goals, the milestones, the folders, the risks, the first thirteen changes | A decision note changes it |
 | [gates.md](gates.md) | One gate for each promise: its test, where it runs, its pass mark, and when it must first pass | A decision note changes a mark |
 | [limits.md](limits.md) | Every limit, how it is measured, and a column for each measure laptop | A laptop measures one, or a decision note changes one |
 | [open-questions.md](open-questions.md) | What is needed from the owner, and the answers taken as assumed | The owner answers, or a builder finds a new choice that is the owner's |
 | [status.md](status.md) | Where the build stands, what is next, what waits on the owner, and a log | Every change |
+| [contract-gaps.md](contract-gaps.md) | What the contract still lacks, and by when each gap must be closed | A gap is found, or closed |
 | [glossary.md](glossary.md) | The words of the project | A new word is needed |
 | [changes/](changes/README.md) | One page for each planned change | A part ends, and the next is planned |
 | [decisions/](decisions/README.md) | One note for each decision, with its reason | A decision is made |

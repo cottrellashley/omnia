@@ -1,7 +1,7 @@
 # D-0013: The owner's choices that are assumed until the owner confirms them
 
 - Date: 28 December 2026
-- Status: assumed until the owner confirms
+- Status: assumed until the owner confirms. [D-0052](0052-the-build-waits-for-nobody.md) lets the build go on with these answers without asking first
 - Decided by: the designer, on the recommendation shown to the owner on 27 December 2026
 - Raised by: the 32 questions that the three reviews asked of the owner, merged into 22
 

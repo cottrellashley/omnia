@@ -15,6 +15,8 @@ The page is at **https://omnia-zeta-six.vercel.app/rig/**. A run takes about sev
 5. Leave the laptop alone until the page says "It has finished". For about the first minute the screen stays dark but for one line of words. After that you see plain shapes, and never the look of Omnia.
 6. Press "Save the file". Give the file to the agent, in the chat.
 
+Later, whenever it suits you, run it once more in the other browsers: Safari on the MacBook Air, Edge on the Windows laptop, and Firefox on both. That shows whether one of them behaves differently. Nothing waits for it.
+
 If the page says that the numbers do not count, it gives the reason. Mend what it names, open the page again and press Start.
 
 Nothing is sent anywhere by the page. The file stays on the laptop until you hand it over. It holds the name that you gave the laptop, the browser and its version, the graphics chip, the size of the screen, and the times that were read. The agent then puts it into this folder, which anybody can read.

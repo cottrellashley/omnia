@@ -1,7 +1,7 @@
 # D-0006: A directory finds every page, and a page is one file at first
 
 - Date: 28 December 2026
-- Status: accepted. [D-0022](0022-notches-and-addresses.md) replaces how a page of the directory is named and found, and [D-0060](0060-small-pages-of-the-directory.md) which tiles one speaks of
+- Status: accepted. [D-0022](0022-notches-and-addresses.md) replaces how a page of the directory is named and found, and [D-0060](0060-small-pages-of-the-directory.md) which tiles one speaks of. [D-0052](0052-the-build-waits-for-nobody.md) says that a link takes four requests in a row, and not two
 - Decided by: the designer
 - Raised by: review, blocking fix 4 (Opus xhigh A3, Opus max A4), and the simplification of packs (Opus max D2, Fable max D5)
 

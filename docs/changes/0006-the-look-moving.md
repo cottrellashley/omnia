@@ -11,7 +11,7 @@ The first engine failed on its look, and it was timed on plain boxes. Here the l
 
 ## Build
 
-- **`docs/look.md`: the written rules of the ink.** What a stroke is, where strokes live, the four bands on the ground, how a band grows out of the one above, the tone, and the mark for each of an example, a typical thing, a slowed motion and an untested idea.
+- **`docs/look.md`: the written rules of the ink.** What a stroke is, where strokes live, the four bands on the ground, how a band grows out of the one above, the tone, and the mark for each of an example, a typical thing, a slowed motion, a loop and an untested idea. How a place is drawn at night (assumed: question 17).
 - **Three stills**: a sky, a globe, and a town at the fixed tilt. Any tool may make them.
 - **The moving town.** A throwaway WebGPU page, run through the rig. One hand-made piece of town, about 200 m square, in the final look, with light, shadow and ink.
   - It zooms from 2 km to 50 m across, through at least three changes of level, with tiles withheld for one second.

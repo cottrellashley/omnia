@@ -23,7 +23,7 @@
     "promise": "Always in, always out",
     "theTest": "The cook cuts date and scale at every start and end, and looks in every piece. Then a sweep from the top of the ruler to the bottom at 100 random things and dates, settled",
     "runsOn": "Any machine",
-    "passesWhen": "Every piece holds a true picture, typical ground, a labelled diagram, or a plain \"nothing here\". No tile is stretched beyond four times its size. A planted hole one tick long and one step of zoom wide is found",
+    "passesWhen": "Every piece holds a true picture, typical ground, a labelled diagram, a plain \"nothing here\", or a plain \"not made yet\", which the cook counts and lists. A sweep meets no \"not made yet\" in the stretch that is due. No tile is stretched beyond four times its size. A planted hole one tick long and one step of zoom wide is found",
     "firstMustPass": "Part 1a for cover. Part 1b for the sweep from a system down. Part 1c for the whole sweep",
     "sweeps": 100,
     "stretchTimes": 4
@@ -32,7 +32,7 @@
     "promise": "A crossing matches, in scale and in time",
     "theTest": "tools/prove draws both sides of every sort of crossing and compares outline, place and brightness. Each is filmed going in, coming out, with its tiles arriving late, and with the date run forward and back across every birth, end and change of stage, at three widths",
     "runsOn": "Software chip. Laptops for the films",
-    "passesWhen": "A jump of 0.25 pixel or less at the handover. A pinned point drifts 0.1 pixel or less. Light agrees within 2%. No light is counted twice, and nothing hidden is drawn in front",
+    "passesWhen": "A jump of 0.25 pixel or less at the handover. A pinned point drifts 0.1 pixel or less. Light agrees within 2%. No light is counted twice, and nothing hidden is drawn in front. These marks hold where both sides draw one and the same thing. Where another thing comes to stand in for the chosen one, or ceases to, the picture goes over in one step, at that exact tick and at no other",
     "firstMustPass": "Part 1a for one crossing in scale and one in time. Part 1b for those that it builds. Part 1c for every row",
     "widths": 3,
     "jumpPixels": 0.25,
@@ -49,10 +49,10 @@
   },
   "6": {
     "promise": "Time is exact, and any date opens directly",
-    "theTest": "10,000 random dates, and every birth and end one tick before, on and after, checked against a search through everything. Day arithmetic across day 0, the first day of the block and the present instant. A finer clock whose place on the main line has a doubt",
-    "runsOn": "Any machine",
-    "passesWhen": "Every answer equals the search. No date is ever held as one decimal number. Nothing is replayed from the beginning",
-    "firstMustPass": "Change 2 for time. Part 1a for the rest",
+    "theTest": "10,000 random dates, and every birth and end one tick before, on and after, checked against a search through everything. Day arithmetic across day 0, the first day of the block and the present instant. A finer clock whose place on the main line has a doubt. Entries drawn one tick before, on and after their start and their end, and read back from the picture",
+    "runsOn": "Any machine. Software chip for the entries",
+    "passesWhen": "Every answer equals the search, on the chip as well. No date is ever held as one decimal number. Nothing is replayed from the beginning",
+    "firstMustPass": "Change 2 for time. Part 1a for the rest. Part 1c for entries on the chip",
     "dates": 10000
   },
   "7": {

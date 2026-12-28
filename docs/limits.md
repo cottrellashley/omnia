@@ -48,7 +48,7 @@ From the second design, in milliseconds, for four journeys. Each row sums to 13.
 
 When load rises, the engine gives up these in order (assumed: question 7).
 
-1. Detail away from the chosen thing.
+1. Detail. The whole picture is drawn one level coarser, and gas in fewer steps. A settled picture is drawn at one level, so detail cannot give way in one part of it alone.
 2. Pixels inside the picture, down to 960 x 540. Ink and names stay at the size of the screen.
 3. A named mode at 30 pictures a second, reported as a result of its own.
 
@@ -90,7 +90,7 @@ The town through its history has the smallest margin, so it is the first test of
 | First useful picture, on a 15 Mbit/s line with a 60 ms round trip | 3 s for 95% of cold starts, within 1.5 MB | 100 cold starts on a clean profile, for each pair of laptop and browser. Building the first shaders is inside the 3 s |
 | Bytes a second while travelling, on a 30 Mbit/s line | 2.4 MB, and at most 48 MB over any 20 s | The loader's own count |
 | The first page of a thing just chosen | 128 KiB or less, with everything it needs inside it | The cook refuses a larger one |
-| Requests in a row to reach any page | Two from the root. One for the first page of a thing just chosen | The cook proves it from the directory |
+| Requests in a row to reach any page | Two from the root. One for the first page of a thing just chosen. Four for the first tiles of a link, with nothing held but the root | The cook proves it from the directory |
 | Pages of the directory that a picture of 1280 x 720 needs | 20 or fewer | Counted over random pictures, with the eye straight above and at the fixed tilt ([D-0060](decisions/0060-small-pages-of-the-directory.md)) |
 
 These follow by arithmetic, and the cook enforces them as limits on content.
@@ -105,6 +105,8 @@ These follow by arithmetic, and the cook enforces them as limits on content.
 So the outside that a parent holds must carry the first pictures of a thing just chosen, and a steady zoom is coarser at its edges and sharpens when it stops.
 
 Travelling is what the second row speaks of. While the view rests, or has just jumped, the loader uses the whole line. After a jump a whole picture of up to 144 tiles has to come, and not the 30 of a steady zoom. In a simulation it is true after 0.43 s and sharp after 1.13 s with 24 KB for each tile, and after 0.38 s and 0.75 s with 12 KB, for 95% of jumps ([D-0066](decisions/0066-the-order-of-loading.md)).
+
+A link takes four requests in a row: the page of the directory for its thing, the outsides on the way to that thing, the page of the directory for the tiles, and the tiles. Without the second, nobody knows which maps lie there. With a round trip of 60 ms the four take 0.24 s of the second that a jump may take.
 
 How many bytes are under way at once is no limit, because no one number serves every line. The loader learns it from the pages that come ([D-0067](decisions/0067-how-much-is-under-way.md)).
 

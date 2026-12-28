@@ -14,7 +14,8 @@ There must always be something true to draw, whatever the line does. The loader 
 In `engine/load`.
 
 - Fetch a page by its name, check it against its hash, or a page of the directory against its address and the hash it gives, unpack it in a worker of its own, and hand it to the chip in whole groups.
-- The root of a release, fetched first and always held. A directory page, then content: never more than two requests one after another.
+- The root of a release, fetched first and always held. A page whose address is known takes two requests in a row: a page of the directory, then content. A link with nothing held but the root takes four, because the outsides on the way to its thing say which maps there are ([limits.md](../limits.md), "The line").
+- **"No such page" is an answer,** and no fault of the line. Where the host says that nothing lies at an address, the loader hands that on and does not ask again. So a link to a thing that is not in the release opens the first view (D-0043). Silence, a broken answer and a host in trouble count as a dead line, and there the loader asks again.
 - **The order**, by D-0066. `nextTiles` in `engine/brain/order.ts` gives the tiles to ask for, first things first. The loader takes from it while the gauge lets it. The note says when the order is made anew, and which pages of the directory come with a tile.
 - **How much is under way**, by D-0067. `Gauge` in `engine/load/gauge.ts` is written. The loader asks for a page only while `mayAsk` holds, keeps what `ask` gives it, and hands that to `came` when the page is here. It takes in every page that has come before it asks for more. `wait` tells how long a page will take, for the pictures that the order looks at.
 - **What did not come over the line** goes to `leave` in place of `came`. The browser keeps an entry of each request, and it is there as soon as the page is. If its `transferSize` is 0 and its `encodedBodySize` is not, the page came out of the browser's own store. If both are 0, the host is another one that does not send `Timing-Allow-Origin`, and nothing can be told. The browser keeps 250 entries, so the loader clears them as it reads them.
@@ -33,6 +34,8 @@ No plan can be drawn before change 0012. So these tests look at the plans, and a
 - The loader rides over the imitated line of `tests/home-line.ts`, in place of the small loader in `tests/brain/ride.ts`, and is held to the marks of `tests/brain/order.test.ts`.
 - A page that arrives after the view has moved on is dropped, and no plan names it.
 - A wrong hash is refused, and the plan stays as it was.
+- An address with nothing at it is told as such after one request. A dead line, a late answer and a host in trouble are never taken for it.
+- With nothing held but the root, the first tiles of a link are asked for after three answers in a row, and no later.
 - After a lost device, the room holds the same pages again, and the view has the same plan.
 
 ## Done when
@@ -48,4 +51,4 @@ No plan can be drawn before change 0012. So these tests look at the plans, and a
 
 ## Read first
 
-[design.md](../design.md): "The parts of the engine", promises 7, 8 and 9. Decision notes [D-0006](../decisions/0006-the-directory.md), [D-0022](../decisions/0022-notches-and-addresses.md), [D-0066](../decisions/0066-the-order-of-loading.md) and [D-0067](../decisions/0067-how-much-is-under-way.md). [limits.md](../limits.md): "Memory" and "The line".
+[design.md](../design.md): "The parts of the engine", promises 7, 8 and 9. Decision notes [D-0006](../decisions/0006-the-directory.md), [D-0022](../decisions/0022-notches-and-addresses.md), [D-0043](../decisions/0043-an-opened-link-fits-its-release.md), [D-0066](../decisions/0066-the-order-of-loading.md) and [D-0067](../decisions/0067-how-much-is-under-way.md). [limits.md](../limits.md): "Memory" and "The line".

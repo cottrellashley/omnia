@@ -41,10 +41,10 @@ Milestone 0 builds what will tell us whether the engine is right, fast and beaut
 | 2. The Earth from orbit | The far levels of the Surface stage, the line of time, lenses, and one of each thing on top | Any date since the birth of the Earth opens directly and runs smoothly |
 | 3. Up and out | The System and Deep space stages, and two happenings made to the full standard | A person goes out to the whole ruler and back, at any date, and no crossing fails its mark |
 | 4. Down to a street | The near levels, and one town through its years | The town is watched as it grows, within the room, on both laptops |
-| 5. Everywhere | The library of specimens, and typical ground for every kind of cover | The check of "always" passes for the whole block |
+| 5. Everywhere | The library of specimens, and typical ground for every kind of cover | The check of "always" passes for the whole block, and nothing in it is "not made yet" |
 | 6. Open to all | The guide, the templates and the bench, for strangers | A stranger adds one subject from each template and one bare part of each kind |
 
-A part does not claim its exit before its numbers are in from both laptops. Work that needs no laptop may go on while a run is awaited. Nothing in milestones 2 to 6 starts before milestone 1 has ended.
+A part does not claim its exit before its numbers are in from both laptops. The build does not stop for them. The changes of a part are written and begun as soon as the part before it is built. If a number comes back bad, what it blames is mended before more is built on that ([D-0052](decisions/0052-the-build-waits-for-nobody.md)). Nothing in milestones 2 to 6 starts before milestone 1 has ended.
 
 The first honest dates come at the end of part 1a, when one of every part has been built once.
 
@@ -123,7 +123,7 @@ Before the engine, build what will tell us whether the engine is right, fast and
 
 **The cloud of the Sun** is drawn at rest and at speed.
 
-The four plain trials of the first plan stay, as calibration. The limits file is written from the two films, because plain shapes say nothing about what the final look costs. If the town cannot hold the limits, the look changes now, while that is cheap.
+The four plain trials of the first plan stay, as calibration. The limits file is written from the two films, because plain shapes say nothing about what the final look costs. If the town cannot hold the limits, the look changes at once, before more is built round it.
 
 The rig drives itself, so it runs in any browser by opening a link. It times each pass with the browser's own timer where one is offered, and the whole picture as well, because on some chips passes overlap and their sum is not the time of a picture. Chrome rounds the timer to 0.1 ms unless a developer flag is set, so a trial does its work many times in one picture and shares the time out. [D-0019](decisions/0019-the-rig.md) says how each thing is read, and what the rig cannot tell.
 
@@ -162,8 +162,10 @@ Changes 8 to 13 are this part.
 
 | Work | Delivers | Proved by |
 |---|---|---|
-| The turn to the tilt, and one near tile | Heights, cover and props, inked by bands | The strokes hold still through a change of band (gate 20) |
+| The turn to the tilt, and one near tile | Heights, cover and props, inked by bands. The heading of a region, and the rule near a pole, where the town of the second tiny world stands | The strokes hold still through a change of band (gate 20). Photographs at two hours of one day show the shadows turned with the light. Photographs of the edge of the tile, at each width from its first to its last, show no square round it |
 | Typical ground | One place with no data of its own, filled by rule and marked. What is under a pixel is told, with its source or its mark | A sweep from a system down, once settled, finds no empty picture and no tile stretched beyond four times its size (gate 3). 1,000 random pixels each have a source or a mark (gate 17) |
+| The recipe of a material | A record of its own: its outside in bands of width, the samples under it, and what it is at each date, such as water that freezes | A material that no recipe describes is refused. One lake is water at one date and ice at another |
+| A first swarm | Many small things of one kind on typical ground, placed by rule. Recipes can use the kind from then on | Ten times as many things ask the chip for no more draws |
 | Water and one stone | The Specimen stage. The crossings from the ground into a sample, between samples, and into the last diagrams | Every doubling from a system down has a picture, going in and coming out. Both sides of each new crossing match (gate 4) |
 | The way back out | The place that was kept | From orbit into the stone, a change of date, and out again arrives at the same spot on the same wall |
 | One decision | Whether the three stages that turn freely are one program | A decision note |
@@ -177,7 +179,10 @@ Changes 8 to 13 are this part.
 |---|---|---|
 | Lives | Entries in bands by the length of their lives. A made-up town of 100,000 lives | Dragging the date through its busiest century fetches only the short bands (gate 15) |
 | The prepared happening and the looks for speed | The collision, read at the level in time that suits the pace. Rings, even light and marks at speed | Gates 12 and 18, with the four fixtures and the flash meter. Gate 5 with the flash of the collision, while the pages of the planet are withheld |
-| Deep space and the top of the ruler | Marks and one cloud, up to the diagram at the top. The remaining crossings in scale, and the remaining crossings in time | Gate 4 for every row of both tables. A sweep of the whole ruler finds a picture at every doubling, going in and coming out (gate 3) |
+| Effects | One recipe that acts on the ground or the disc of another: a crater in a map, and a gap in a disc | Adding a happening and taking it out change exactly the pages that the cook predicts (gate 14) |
+| A set of data | Rows with a time and a source, and a place where there is one, shown when a view asks for them | Two sets from two sources lie on one globe, and each row tells its own source |
+| The records that are still missing | Templates. What was corrected, removed or withdrawn. Orbits that change or are no circles. A place that changes by date. [contract-gaps.md](contract-gaps.md) lists them, with all else that the contract lacks | Each stands in a tiny world, and each has a wrong recipe in the folder of bad examples |
+| Deep space and the top of the ruler | Marks, a swarm of stars and one cloud, up to the diagram at the top. The body with rings, in the second tiny world. The remaining crossings in scale, and the remaining crossings in time | Gate 4 for every row of both tables. A sweep of the whole ruler finds a picture at every doubling, going in and coming out (gate 3) |
 | The notices and actions in full | A journey, layers, marks, the questions, and the notices that the design lists. At most 40 names, drawn by the page | Gates 10 and 11 in full, and gate 13 in plain form |
 | Two more journeys for the rig | "A disc of gas to an impact" and "A town through its history", with synthetic content at the full proposed weight | Both laptops play all four (gate 16) |
 | The bench | One asset alone at its place and date, swept through width, date and pace, with what it costs | Every asset of both tiny worlds opens in it |
@@ -191,7 +196,7 @@ Changes 8 to 13 are this part.
 4. The numbers are inside the limits file, with synthetic content at the full proposed weight. Nothing has given way but what [limits.md](limits.md) names under "What gives way, and in what order". A laptop that cannot hold the last of those steps means the design changes.
 5. The second world passes the same tests with no change in the engine, and so does the first with its collision taken out.
 
-The crossings in time are filmed, the small stranger's test has passed, and the contract is then frozen at version 1.
+The crossings in time are filmed, the small stranger's test has passed, and every gap in [contract-gaps.md](contract-gaps.md) is closed, or put off by a decision note that says why it can wait. The contract is then frozen at version 1.
 
 ## Milestones 2 to 6: one stage made rich at a time
 
@@ -201,11 +206,11 @@ The things named in these milestones are first contents, chosen to prove a stage
 
 | Milestone | Made rich | Recipes opened | It ends when |
 |---|---|---|---|
-| 2. The Earth from orbit | The far levels of the Surface stage. Histories laid over each other: land carried on its plates, ice that grows, borders that jump. The line of time in full. Names, by the system that a note has chosen. As proof of the core, built on top: a first Spotlight, the evolution lens, and one story with music | A map on a globe. A set of data. The templates for a coast and a route | Any date since the birth of the Earth opens directly and runs inside the limits, with the site on top. Two unrelated sets show together, each with its source and its rights. The Spotlight, the lens and the story needed no change in the engine |
+| 2. The Earth from orbit | The far levels of the Surface stage. Histories laid over each other: land carried on its plates, ice that grows, borders that jump. Where animals lived, dinosaurs among them, and the first civilisations. The line of time in full. Names, by the system that a note has chosen. As proof of the core, built on top: a first Spotlight, the evolution lens, and one story with music | A map on a globe. A set of data. The templates for a coast and a route | Any date since the birth of the Earth opens directly and runs inside the limits, with the site on top. Two unrelated sets show together, each with its source and its rights. The Spotlight, the lens and the story needed no change in the engine |
 | 3. Up and out | The System and Deep space stages. Two happenings made to the full standard: the cloud of the Sun, and the birth of the Moon. The labelled diagrams at the top of the ruler. The look at speed for bodies, swarms, clouds and prepared happenings. A black hole, with its bending of light | A body, a swarm, a cloud, lines, a clip. The template for an impact | A person goes out to the whole ruler and back at any date, and no crossing fails its pass mark. The owner calls both happenings stunning, at rest and at speed |
-| 4. Down to a street | The near levels: heights, cover, props, bands drawn as a map-maker draws them, and shadows. One town through its years, with buildings that come and go, and a neighbouring town that vanishes | Ground. A prop. The templates for a river, a road and a building | The town is watched as it grows, within the room, on both laptops. Dragging the date through its busiest century fetches only the short bands. Inked lines hold still through a change of band |
-| 5. Everywhere | The library of specimens, for living kinds and for materials, down to the rungs they share. Typical ground for every kind of cover and age. A change of state at the scale of a specimen: ice that melts | A specimen | The check of "always" passes for the whole block |
-| 6. Open to all | The guide to recipes and templates, the bench for everybody, the recorder of stories, every message in plain words, the path of a review, a sealed frame for a stranger's program | Everything, written up | A stranger adds one subject from each template and one bare part of each kind, among them a river, a happening of their own choosing, a correction to a source, and two unrelated sets of data. Nothing under `engine/` changes |
+| 4. Down to a street | The near levels: heights, cover, props, bands drawn as a map-maker draws them, and shadows. One town through its years, with buildings that come and go, and a neighbouring town that vanishes | Ground. A prop. The templates for a river, a road and a building | The town is watched as it grows, within the room, on both laptops. Dragging the date through its busiest century fetches only the short bands. Inked lines hold still through a change of band. The owner finds that each band of the town reads well at its own width |
+| 5. Everywhere | The library of specimens, for living kinds and for materials, down to the rungs they share. Typical ground for every kind of cover and age. A change of state at the scale of a specimen: ice that melts | A specimen | The check of "always" passes for the whole block, and nothing in it is "not made yet" |
+| 6. Open to all | The guide to recipes and templates, the bench for everybody, the recorder of stories, every message in plain words, the path of a review, a sealed frame for a stranger's program | Everything, written up | A stranger adds one subject from each template and one bare part of each kind, among them a river, a happening of their own choosing, a correction to a source, and two unrelated sets of data. A stranger also makes a story with music, words and pictures, and it plays. Nothing under `engine/` changes |
 
 From milestone 2 the plan records, for every asset, the hours it took, its bytes, and the pages that one edit renames. Each of the three has a limit by the end of that milestone, because the real size and time of a cook first show there.
 
@@ -272,8 +277,11 @@ The reviews raised these besides the ten blocking fixes. None stops the first ch
 | The proof of cover, at the size of a city | Each page is proved alone, and a parent checks that its children's proofs fit together | Milestone 4 |
 | A release, rights and doubt | A release names its data, its engine and its look. Every recipe states its rights. Doubt reaches the picture as a mark | Part 1c |
 | Looks as shaders | Each new look is new code for the chip. Cap them, build them ahead of need, and keep a plain look for each kind that is always ready | Part 1b |
-| Poles, and bodies with no ground | One heading for each region, and a rule near a pole. A black hole is a body with a look of its own | Milestones 3 and 4 |
-| Water near a coast, and things that walk | No kind covers them yet | Milestone 4 |
+| The heading of a region, and the rule near a pole | One heading for each region, written in its recipe (assumed: question 12). No recipe can hold one yet, and the rule near a pole is not written | Part 1b |
+| Water near a coast | No kind covers it yet | Part 1b |
+| The broad colour of a town | The tiles of a town are made from its houses, and those round them from another source. In an earlier trial the town then showed as a square of another colour. Proposed: the coarse level owns the broad colour, and a finer one adds only what is finer | Part 1b |
+| Bodies with no ground | A black hole is a body with a look of its own | Milestone 3 |
+| Things that walk | No kind covers them yet | Milestone 4 |
 | Access | A keyboard for every action, reduced motion, a rule for a hidden tab, a spoken account of the picture | Milestone 2 |
 | A visitor without WebGPU | A plain page that says so | Milestone 2 |
 
@@ -284,7 +292,7 @@ Eleven things could sink the engine. Each has a test early in the plan, and an a
 | Risk | Retired by | If the test fails |
 |---|---|---|
 | The joins show | The exit of part 1a, then of 1b and 1c | A wider overlap, a plainer shared outside, fewer sorts of crossing |
-| The look costs more than the limit | The moving town of milestone 0 | The look changes before the engine is built round it |
+| The look costs more than the limit | The moving town of milestone 0 | The look changes at once, and with it whatever is built round it by then |
 | It is too slow on the measure laptops | The trials and the films of milestone 0, then the numbers of each part of milestone 1 | Fewer pixels inside, fewer steps in clouds, and 30 a second as a named mode. The limits file changes by written decision |
 | Inked lines crawl or pop when a band changes | The moving town of milestone 0, the town tile of part 1b, then the town of milestone 4 | Fewer bands, plainer strokes, or a look that changes less with scale |
 | A good asset costs too much to make | The bench shows cost. Hours, bytes, and the pages that one edit renames are written down for every asset from milestone 2 | Fewer and better templates, with more reuse |
