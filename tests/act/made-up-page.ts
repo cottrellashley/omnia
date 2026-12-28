@@ -14,8 +14,17 @@ export interface MadeUpWorker {
   /** What it was told first. */
   readonly opening: Opening | undefined;
   readonly isEnded: boolean;
+  /** How many ports to fetchers it was given. */
+  readonly ports: number;
   tells(...notices: readonly Notice[]): void;
   /** What the browser says of a worker that breaks. */
+  breaks(message?: string): void;
+}
+
+export interface MadeUpFetcher {
+  /** For how many engines it was told to fetch. */
+  readonly engines: number;
+  readonly isEnded: boolean;
   breaks(message?: string): void;
 }
 
@@ -24,6 +33,8 @@ export interface MadeUpPage {
   /** Everything that stands in the place, the lowest first. */
   readonly children: unknown[];
   readonly workers: readonly MadeUpWorker[];
+  /** The workers that fetch pages. */
+  readonly fetchers: readonly MadeUpFetcher[];
   /** What was reported as an error of the page itself. */
   readonly reported: unknown[];
   /** Whose size is watched, if anybody's is. */
@@ -67,6 +78,12 @@ class MadeUpPort {
   }
 }
 
+interface MadeUpStart {
+  readonly canvas: { readonly of: unknown };
+  readonly port: MadeUpPort;
+  readonly fetchers: readonly MadeUpPort[];
+}
+
 const way: Way = [];
 let isInTurn = false;
 
@@ -80,6 +97,7 @@ export function madeUpPage({
   let [width, height] = size;
   const children: unknown[] = [];
   const workers: MadeUpWorker[] = [];
+  const fetchers: MadeUpFetcher[] = [];
   const reported: unknown[] = [];
   let watched: { target: unknown; tell: (entries: unknown[]) => void; box?: string } | undefined;
 
@@ -115,19 +133,28 @@ export function madeUpPage({
     isEnded = false;
     readonly told: ToEngine[] = [];
     onerror: ((event: { message?: string }) => void) | null = null;
+    /** For how many engines it fetches, if it does that. */
+    engines = 0;
     #port: MadeUpPort | undefined;
     constructor(address: URL, options: unknown) {
       if (refuses) throw new Error(refuses);
-      if (!address.href.endsWith('/engine/run/worker.ts'))
-        throw new Error(`No worker is at ${address.href}.`);
       if (JSON.stringify(options) !== '{"type":"module"}') throw new Error('It has to be a module.');
-      workers.push(this);
+      if (address.href.endsWith('/engine/run/worker.ts')) workers.push(this);
+      else if (address.href.endsWith('/engine/load/fetcher/worker.ts')) fetchers.push(this);
+      else throw new Error(`No worker is at ${address.href}.`);
     }
-    postMessage({ canvas, port }: { canvas: { of: unknown }; port: MadeUpPort }): void {
-      this.canvas = canvas.of;
-      this.#port = port;
-      port.onmessage = ({ data }) => this.told.push(data as ToEngine);
+    postMessage(start: MadeUpStart | { engine: MadeUpPort }): void {
+      if ('engine' in start) {
+        this.engines += 1;
+        return;
+      }
+      this.canvas = start.canvas.of;
+      this.ports = start.fetchers.length;
+      this.#port = start.port;
+      start.port.onmessage = ({ data }) => this.told.push(data as ToEngine);
     }
+    /** How many ports to fetchers it was given. */
+    ports = 0;
     get opening(): Opening | undefined {
       const [first] = this.told;
       return first && 'opening' in first ? first.opening : undefined;
@@ -162,6 +189,7 @@ export function madeUpPage({
     place: { prepend: (child: unknown) => children.unshift(child) } as unknown as HTMLElement,
     children,
     workers,
+    fetchers,
     reported,
     watched: () => watched?.target,
     resize(toWidth, toHeight) {

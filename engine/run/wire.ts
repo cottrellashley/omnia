@@ -1,0 +1,212 @@
+import type { Id } from '../../contract/names.ts';
+import { compareDates, type ExactDate } from '../../contract/time/dates.ts';
+import type { View, Window } from '../../contract/view.ts';
+import type { StateOfChosen } from '../act/notices.ts';
+import type { Size } from '../act/threads.ts';
+import { AT_REST, nextPages } from '../brain/ahead.ts';
+import { turnBy } from '../brain/hand.ts';
+import { choose, zoomTo } from '../brain/moves.ts';
+import { planOf } from '../brain/plan.ts';
+import { pagesOfPlates, plateUnder } from '../brain/plate.ts';
+import { goTo, withPlate } from '../brain/time.ts';
+import { lastOf, subjectAt, wayTo } from '../brain/tree.ts';
+import type { CookedPage } from '../load/fetcher/cooked.ts';
+import { type Fetchers, keyOf, type Told, type Wanted } from '../load/fetching.ts';
+import { Loader } from '../load/loader.ts';
+import type { Known } from '../plan/known.ts';
+import { isSettled, type Need, type Plan } from '../plan/plan.ts';
+import { HeldPages, type Places } from './held.ts';
+import type { Moves, Parts } from './parts.ts';
+import { Speed } from './speed.ts';
+
+/** What the parts of the engine are joined from. */
+export interface Wiring {
+  /** The name of the release. */
+  readonly release: string;
+  /** What a link chooses. Its page is asked for together with the root of the release, because both have an address. */
+  readonly link?: Id;
+  /** Starts whoever fetches. All that they tell goes to the one who is given. */
+  readonly fetchersFor: (hear: (news: readonly Told<CookedPage>[]) => void) => Fetchers;
+  /** The instant in ms since 1970. */
+  readonly now: () => number;
+  readonly places?: Places;
+}
+
+export interface Wired extends Parts {
+  /** What was worked out last. */
+  readonly plan: Plan | undefined;
+  /** The room, with every page in it. */
+  readonly held: Pick<HeldPages, 'has' | 'count' | 'places'>;
+}
+
+/**
+ * The outside of a thing names the pages of all that lies in it and of the outlines of its maps, and does not say how long
+ * they are. Most are about as long as this.
+ */
+const NAMED_BYTES = 4_000;
+
+/** From the last byte of a page until it can be drawn, in ms: a picture's time to unpack it, and one to take it in. */
+const UNPACKED_AND_IN = 2 * (1000 / 60);
+
+/** Joins the loader and the brain. Nothing here waits, and a picture is worked out from what is held. */
+export function wire({ release, link, fetchersFor, now, places }: Wiring): Wired {
+  const held = new HeldPages(release, places);
+  const loader: Loader<CookedPage> = new Loader({
+    fetchers: fetchersFor((news) => loader.told(news)),
+    room: held,
+    order: () => wantedNow(),
+    now,
+  });
+  const speed = new Speed();
+  let plan: Plan | undefined;
+  let shown: { readonly view: View; readonly window: Window } | undefined;
+  let isMoving = false;
+  /** Whether it was said that there is no release. It is said once, and not again at every picture. */
+  let isToldOfNone = false;
+  /** The pages that a move asked for and that are not here yet, by their keys, in this turn and in the one before. */
+  let [wishes, before] = [new Map<string, Wanted>(), new Map<string, Wanted>()];
+  const wish = (wanted: Wanted) => wishes.set(keyOf(wanted), wanted);
+  const wishForThing = (of: Id) => wish({ address: { release, holds: 'thing', of } });
+
+  const known = (): Known => {
+    if (!held.known) throw new Error('No release is here, so there is nothing to move about in.');
+    return held.known;
+  };
+
+  const moves: Moves = {
+    aboutAt: (view) => aboutAt(known(), view),
+    chosen(view, id) {
+      const next = choose(known(), view, id);
+      if (!next) wishForThing(id);
+      return next;
+    },
+    turned(view, hand, size) {
+      speed.turned(now(), hand);
+      return turnBy(known(), view, windowOf(size), hand);
+    },
+    zoomed(view, width) {
+      const next = zoomTo(known(), view, width);
+      speed.zoomed(now(), view.width, next.width);
+      return next;
+    },
+    dated: (view, date) => goTo(known(), view, date),
+    riding(view, taken) {
+      const { of, view: then } = taken;
+      const [body, place] = [known().outside(of), then.angles.ground];
+      if (!body || !place) return undefined;
+      const pages = pagesOfPlates(body, then.date).map((page) => ({ page, layers: held.outlines(page) }));
+      for (const { page, layers } of pages) {
+        if (!layers) wish({ page, bytes: NAMED_BYTES, holds: 'outlines' });
+      }
+      if (pages.some(({ layers }) => !layers)) return undefined;
+      const plate = plateUnder(body, place, then.date, (page) => held.outlines(page) ?? []);
+      return plate === undefined ? view : withPlate(known(), view, taken, plate);
+    },
+  };
+
+  return {
+    held,
+    get plan() {
+      return plan;
+    },
+    get release() {
+      return held.known?.release;
+    },
+    moves,
+    takeIn() {
+      [before, wishes] = [wishes, new Map()];
+      loader.takeIn();
+      if (held.hasNoRoot && !isToldOfNone) {
+        isToldOfNone = true;
+        throw new Error(`No release "${release}" lies at the address that was given.`);
+      }
+      return held.takeNews();
+    },
+    wayTo(id) {
+      const known = held.known;
+      if (!known) return undefined;
+      if (known.thing(id) === 'none') return [];
+      const way = wayTo(known, id);
+      if (!way) wishForThing(id);
+      return way;
+    },
+    show(view, window) {
+      plan = planOf(known(), view, window);
+      held.start(plan.restsOn);
+      if (shown && !isSameSize(shown.window, window)) loader.wantsElse();
+      shown = { view, window };
+      if (isSettled(plan)) return 'all';
+      return plan.eye ? 'still coarse' : 'not here yet';
+    },
+    moved(isOnTheMove, hasJumped) {
+      isMoving = isOnTheMove;
+      if (hasJumped) speed.forget();
+      if ([...wishes.keys()].some((key) => !before.has(key))) loader.wantsElse();
+      loader.moved(isMoving, hasJumped);
+    },
+  };
+
+  /** What is wanted now, first things first. */
+  function* wantedNow(): Generator<Wanted | 'pause', void> {
+    if (!held.known) {
+      yield { address: { release, holds: 'root' } };
+      if (link !== undefined) yield { address: { release, holds: 'thing', of: link } };
+      return;
+    }
+    for (const [key, wanted] of wishes) {
+      held.use(key);
+      yield wanted;
+    }
+    if (!shown) return;
+    const going = isMoving ? speed.now(now()) : AT_REST;
+    const wait = loader.wait + UNPACKED_AND_IN;
+    /** The tiles that were asked about. Once there are as many as there are slots, the rest would only drive them out. */
+    const about = new Set<string>();
+    const isComing = (need: Need): boolean => {
+      const wanted = wantedFor(need);
+      const key = keyOf(wanted);
+      if ('tile' in need && !about.has(key)) {
+        if (about.size >= held.places.tiles) return true;
+        about.add(key);
+      }
+      held.use(key);
+      return loader.isComing(wanted);
+    };
+    for (const need of nextPages(held.known, shown.view, shown.window, { going, wait }, isComing)) {
+      yield need === 'pause' ? need : wantedFor(need);
+    }
+  }
+}
+
+function wantedFor(need: Need): Wanted {
+  if ('directory' in need) return { address: need.directory };
+  if ('outsides' in need) return { page: need.outsides, bytes: NAMED_BYTES, holds: 'outsides' };
+  return { page: need.tile, bytes: need.bytes };
+}
+
+/** What has become of the chosen thing. */
+function aboutAt(known: Known, { chosen, date }: View): StateOfChosen {
+  const { state, way } = subjectAt(known, chosen, date) ?? {};
+  if (state && way && state !== 'not known yet' && state !== 'not in the release') {
+    return { state, about: lastOf(way).id };
+  }
+  // Only the page of its parent is here, and that does not hold what stands in for it.
+  return { state: stateByLife(known, chosen, date), about: chosen };
+}
+
+function stateByLife(known: Known, id: Id, date: ExactDate): StateOfChosen['state'] {
+  const { life, becomes } = known.outside(id) ?? {};
+  if (!life) return 'gone';
+  if (compareDates(date, life.start.date) < 0) return 'not there yet';
+  return becomes === undefined ? 'gone' : 'became another';
+}
+
+/** A drag goes by the size of the picture alone. */
+function windowOf({ across, down }: Size): Window {
+  return { across, down, quality: { across, down, pictures: 60 }, beat: 0 };
+}
+
+function isSameSize(one: Window, other: Window): boolean {
+  const [a, b] = [one.quality, other.quality];
+  return one.across === other.across && one.down === other.down && a.across === b.across && a.down === b.down;
+}

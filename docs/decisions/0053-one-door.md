@@ -56,7 +56,7 @@ So every action is answered once: it is done, or it is refused.
 
 `docs/plan.md`: the table of folders. `docs/design.md`: "One engine worker" and "What the universe tells". `docs/glossary.md`: the door, and an answer. The page of change 0011. In the code: `engine/act`, `engine/run` and `apps/omnia`.
 
-**Not wired in yet.** `engine/run/worker.ts` keeps the chip and runs the loop, and has neither the brain nor the loader. So the page says that the world is being opened, and stays there. All that is proved here is proved with the oracles in their place. The page is not published before it shows something.
+The brain and the loader are joined to the loop by [D-0054](0054-the-engine-is-joined.md), which also publishes the page. The tests below have the oracles in their place, and those of D-0054 have the real parts.
 
 ## How it is tested
 

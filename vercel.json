@@ -4,7 +4,6 @@
   "installCommand": "npm ci",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
-  "trailingSlash": true,
   "github": { "silent": true },
   "headers": [
     {
@@ -16,5 +15,11 @@
       ]
     }
   ],
-  "redirects": [{ "source": "/", "destination": "/rig/", "permanent": false }]
+  "redirects": [
+    { "source": "/", "destination": "/rig/", "permanent": false },
+    { "source": "/omnia", "destination": "/omnia/", "permanent": false },
+    { "source": "/rig", "destination": "/rig/", "permanent": false },
+    { "source": "/rig/first", "destination": "/rig/first/", "permanent": false },
+    { "source": "/look", "destination": "/look/", "permanent": false }
+  ]
 }

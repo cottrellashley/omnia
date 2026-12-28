@@ -96,7 +96,8 @@ const act = (page: Page, action: Action) => page.evaluate((action) => held.engin
 
 /** How many pictures the worker has worked out so far. */
 async function plansOf(page: Page): Promise<number> {
-  const [worker] = page.workers();
+  // The workers that fetch pages stand beside it.
+  const worker = page.workers().find((worker) => worker.url().includes('/engine/run/worker.ts'));
   return (await worker?.evaluate(() => (globalThis as unknown as { plans: number[] }).plans.length)) ?? 0;
 }
 
@@ -216,7 +217,8 @@ test('after a breakdown the view that stood is back, with all that was asked sin
     const chips = () =>
       page.evaluate(() => held.heard.flatMap((notice) => ('chip' in notice ? notice.chip : [])));
     await expect.poll(chips, { timeout: PATIENCE / 2 }).toEqual(['open', 'lost', 'open']);
-    expect(page.workers()).toHaveLength(1);
+    // One engine, and the three workers that fetched for the last one as well.
+    expect(page.workers()).toHaveLength(4);
     // The browser itself says that its chip broke down.
     open.pop();
     await page.close();

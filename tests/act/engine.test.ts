@@ -59,6 +59,38 @@ function pictures(heard: readonly Notice[]): number[] {
   return heard.flatMap((notice) => ('view' in notice ? notice.picture : []));
 }
 
+describe('the workers that fetch pages', () => {
+  test('are three, and go on when an engine that lost its chip gives way to another', async () => {
+    const page = madeUpPage();
+    const engine = open(page);
+    await settled();
+    expect(page.fetchers.map(({ engines }) => engines)).toEqual([1, 1, 1]);
+    page.workers[0]?.tells({ chip: 'lost', why: 'The driver broke down.' });
+    await settled();
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(page.workers.map(({ ports }) => ports)).toEqual([3, 3]);
+    expect(page.fetchers.map(({ engines, isEnded }) => [engines, isEnded])).toEqual([
+      [2, false],
+      [2, false],
+      [2, false],
+    ]);
+    engine.end();
+    expect(page.fetchers.every(({ isEnded }) => isEnded)).toBe(true);
+  });
+
+  test('are told of when one breaks, or cannot be loaded', async () => {
+    const page = madeUpPage();
+    const heard = listen(open(page));
+    page.fetchers[1]?.breaks('It ran out of memory.');
+    page.fetchers[2]?.breaks();
+    await settled();
+    expect(heard).toEqual([
+      { broken: 'The engine broke while it fetched a page. It ran out of memory.' },
+      { broken: 'The engine could not be loaded. Load the page again.' },
+    ]);
+  });
+});
+
 describe('the place', () => {
   test('is filled by a canvas in the pixels of the screen, and the engine is told first what is wanted', async () => {
     const page = madeUpPage();

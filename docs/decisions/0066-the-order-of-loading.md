@@ -1,7 +1,7 @@
 # D-0066: The order in which tiles are asked for
 
 - Date: 28 December 2026
-- Status: accepted. Its numbers come from a simulation, and the rig has to confirm them
+- Status: accepted. Its numbers come from a simulation, and the rig has to confirm them. [D-0160](0160-the-order-of-loading-in-parts.md) spreads the work of it over three pictures, and says how long it takes
 - Decided by: the agent that measures the engine
 - Raised by: a simulation of a zoom, a stop and a jump over a home line, before the loader of change 0010 is built
 
@@ -51,7 +51,7 @@ With 12 KB for each tile a stop is sharp after 0.37 s and a jump after 0.75 s, s
 
 **What the model of the line is worth.** The same loader ran in the pinned Chrome, over a line slowed to 30 Mbit/s and 60 ms on the same machine. There a level was whole after 154 ms in the middle case and 216 ms for 95%, and in the simulation after 167 and 200.
 
-This is no scheduler that prices worth against cost, which [change 0009](../changes/0009-the-brain.md) rules out. It is a list, and working through all of it takes 0.14 ms on a machine in the cloud, once the tiles of the pictures are known.
+This is no scheduler that prices worth against cost, which [change 0009](../changes/0009-the-brain.md) rules out. It is a list. [D-0160](0160-the-order-of-loading-in-parts.md) says how long it takes to work out, with the tiles of the pictures that lie ahead.
 
 ## What it gives up
 
