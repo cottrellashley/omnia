@@ -1,7 +1,7 @@
 # D-0026: The rules of the ink, and what the moving town showed
 
 - Date: 28 December 2026
-- Status: assumed until the owner confirms. The look is the owner's to judge. No laptop has timed any of it, so every cost here is counted and none is measured
+- Status: replaced on the ground by [D-0140](0140-ink-and-colour-on-the-ground.md), after the owner had chosen ink and colour. What it says of speed, of a passed happening, of the marks and of names is assumed until the owner confirms. No laptop has timed any of it, so every cost here is counted and none is measured
 - Decided by: the agent that built change 0006
 - Raised by: change 0006, which asks for the written rules of the ink, and [D-0008](0008-the-look.md), which left its choices to the moving town
 

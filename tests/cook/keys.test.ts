@@ -60,6 +60,23 @@ test('of a layer that jumps, only the keys that serve the map are kept', () => {
   expect(endOf(kept, between(12, 30))).toEqual(day(30));
 });
 
+test('a key at which nothing changes is left out, unless something goes over from it or into it', () => {
+  const [one, other] = [outline(1), outline(2)];
+  const keys = [
+    key(day(0), one),
+    key(day(10), one),
+    key(day(20), other),
+    key(day(30), other),
+    key(day(40), one),
+  ];
+  const kept = (change: MapLayer['change'], ...steps: number[]) => {
+    return keysOf(layer(change, ...keys), NO_PLATE, between(0, 50), steps).map(({ from }) => from.day);
+  };
+  expect(kept('jumps')).toEqual([0, 20, 40]);
+  // Without the key at 10, the way from the one to the other would begin at 0.
+  expect(kept('grows', 1, 1, 1, 1)).toEqual([0, 10, 20, 30, 40]);
+});
+
 test('a layer that is still growing when its map ends keeps the one key that it is on its way to', () => {
   const growing = layer('grows', key(day(0), outline(1)), key(day(100), outline(2)));
   const kept = keysOf(growing, NO_PLATE, between(30, 60), [4]);
