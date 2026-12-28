@@ -1,5 +1,18 @@
 import { metres } from './places.ts';
-import { andThen, name, oneOf, optional, type Reader, record, refuse, say, text, under } from './reading.ts';
+import {
+  andThen,
+  inAnyOrder,
+  name,
+  oneOf,
+  optional,
+  type Reader,
+  record,
+  refuse,
+  say,
+  text,
+  under,
+  words,
+} from './reading.ts';
 import { type CalendarOfRelease, calendarOf } from './time/calendar.ts';
 import type { Clock } from './time/clocks.ts';
 import type { ExactDate } from './time/dates.ts';
@@ -27,7 +40,10 @@ export interface Release {
 }
 
 /** What the recipe of a release says. Its start, its layers and its clocks are written in other recipes. */
-export type ReleaseInRecipe = Omit<Release, 'start' | 'layers' | 'clocks'>;
+export interface ReleaseInRecipe extends Omit<Release, 'start' | 'layers' | 'clocks'> {
+  /** Folders with recipes that it shares with other releases, each by the way to it from the top of the repository. */
+  readonly with?: readonly string[];
+}
 
 /** The two ends of the zoom, as widths in metres. */
 export interface Ruler {
@@ -58,6 +74,15 @@ export const terms: Reader<Terms> = (given) => {
   };
 };
 
+/** The folders of recipes that a release shares with others. Their order says nothing. */
+export const sharedFolders: Reader<readonly string[]> = inAnyOrder(
+  words(
+    'the way to a folder from the top of the repository, as in content/matter',
+    /^[\p{L}\p{N}_-][\p{L}\p{N}._-]*(?:\/[\p{L}\p{N}_-][\p{L}\p{N}._-]*)*$/u,
+  ),
+  (folder) => folder,
+);
+
 /** Reads the recipe of a release. */
 export function release(terms: Terms): Reader<ReleaseInRecipe> {
   return record<ReleaseInRecipe>({
@@ -70,6 +95,7 @@ export function release(terms: Terms): Reader<ReleaseInRecipe> {
     }),
     account: name,
     firstView: viewInRecipe(terms),
+    with: optional(sharedFolders),
   });
 }
 

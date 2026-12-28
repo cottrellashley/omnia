@@ -52,7 +52,7 @@ export async function cook(given: readonly string[], cooked: string, say: Say): 
   for (const line of ['', ...pagesOf(record, shelf)]) say(line);
   if (before) say(`\n${sinceLast(before, record)}`);
   say(
-    '\nOn every date and at every width there is a true picture, a plain "nothing here", or a plain "not made yet".',
+    '\nOn every date and at every width there is a true picture, a labelled diagram, a plain "nothing here", or a plain "not made yet".',
   );
   for (const line of notMadeYet(world, MOST_DEBTS)) say(line);
   say(`\nNo page holds these yet: ${notCooked(world).join('; ')}.`);
@@ -85,11 +85,13 @@ const SORTS: Readonly<Record<CookRecord['makings'][number]['sort'], string>> = {
   looks: 'Coarse looks of maps, on earlier dates',
   outlines: 'Outlines of maps, whole',
   stays: 'What stands on the ground',
+  specimen: 'Specimens',
   root: 'The directory: its root',
   thing: 'The directory: things',
   tiles: 'The directory: tiles',
   lives: 'The directory: what stands on the ground',
   cover: 'The directory: what the zoom shows',
+  material: 'Ways down into materials',
   times: 'The directory: times',
   names: 'The directory: names',
 };

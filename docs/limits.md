@@ -169,6 +169,8 @@ In another picture it is the same share of the short side. So in a small picture
 | A tile counts as true in a settled picture | Up to four times its own size. A live picture may stretch what it holds further, and says that it is still coarse |
 | The join between the stars and the ground | At a width of 45 radii of the body. Its disc is then 32 pixels across in a picture 720 pixels high |
 | The way in to a thing from what lies round it | The middle of the picture goes from the one to the other between 4 times and 1 times the distance between them. The top starts to turn with it, and is done at a 32nd of that distance |
+| A sample of matter that opens in what it lies in | It begins to show at a width of 45 times its reach, and hides all of that at 2.2 times. It never begins before what it lies in has hidden the last one |
+| The loop that samples of matter move on | 12 s from one beat to the next |
 | What stands in front of the chosen thing | It shows whole up to 1 width of the picture in front, and is gone from 4 widths in front |
 | What the eye would fly into | It shows whole from 6 of its radii from the eye, and is gone at 1.5. It goes clear in full where the way of the eye passes within 1 radius of its middle, and not at all from 2 radii on. That counts in full once it lies 0.33 of its radius before the middle of the picture |
 | Perspective in space | The short side of the picture takes in 45 degrees |
@@ -193,5 +195,5 @@ In another picture it is the same share of the short side. So in a small picture
 | The seconds that `tools/prove` takes for each changed entry | Recorded from part 1a |
 | How far a photograph from a laptop may be from its last picture | The end of part 1a, once the same view has been drawn there twice |
 | The number of looks in one release, and the time to build them | Part 1b |
-| The bytes that the strokes of one tile may take on the line. In the moving town of milestone 0, packed one by one, they take up to 146 KiB ([D-0026](decisions/0026-the-rules-of-the-ink.md)) | Part 1b |
+| The bytes that one view of a city may take on the line. In the trial of today's Earth, lower Manhattan takes 0.36 MB when it is 2,150 m across and 0.08 MB when it is 700 m across, all layers together ([D-0170](decisions/0170-who-draws-what-on-the-way-down.md)). Lines take none | Part 1b |
 | The bending of light round a black hole | Before milestone 3 |

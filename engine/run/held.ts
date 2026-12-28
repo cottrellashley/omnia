@@ -253,6 +253,8 @@ export class HeldPages implements Room<CookedPage>, Held {
       if ('address' in wanted) this.#letInDirectory(wanted.address, page);
       return 0;
     }
+    // Nothing asks for a specimen before change 0016 has joined its stage to the picture.
+    if ('specimen' in page) return 0;
     // Nothing asks for heights before change 0020.
     if ('numbers' in page) return 0;
     if ('grid' in page) this.#letInTile(key, page.grid);
