@@ -294,38 +294,3 @@ layers:
     look: field
     shapes: [{ outline: [[3.001, 3.001], [3.003, 3.001], [3.003, 3.0025]] }] # says: Nothing in this layer is longer than 0.0020 m. A place on a ground is [east, north] in metres from its middle, and not a longitude and a latitude.
 evidence: [{ source: block:good/source, sure: made up }]
-
----
-# One shape for all that is built, where nothing is
-part: ground
-of: block:good/house
-across: 100
-detail: 1
-built up: { look: town, gaps: 40 } # says: Nothing is built on this ground, so it has no such shape. Leave "built up" out, or give the "buildings".
-evidence: [{ source: block:good/source, sure: made up }]
-
----
-# One shape for all that is built, with gaps of nothing
-part: ground
-of: block:good/house
-across: 100
-detail: 1
-styles:
-  - { name: hut, walls: planks, roof: { shape: gabled, look: thatch, pitch: 50 } }
-buildings:
-  - { style: hut, outline: [[10, 10], [18, 10], [18, 15], [10, 15]], height: 3 }
-built up: { look: town, gaps: 0 } # says: "gaps" is 0. Give metres, more than 0.
-evidence: [{ source: block:good/source, sure: made up }]
-
----
-# One shape for all that is built, finer than so wide a ground can have it
-part: ground
-of: block:good/house
-across: 50000
-detail: 1
-styles:
-  - { name: hut, walls: planks, roof: { shape: gabled, look: thatch, pitch: 50 } }
-buildings:
-  - { style: hut, outline: [[10, 10], [18, 10], [18, 15], [10, 15]], height: 3 }
-built up: { look: town, gaps: 5 } # says: This is too fine for a ground 50000 m wide. Give gaps of 12 m or more.
-evidence: [{ source: block:good/source, sure: made up }]

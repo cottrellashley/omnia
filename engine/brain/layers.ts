@@ -35,9 +35,7 @@ export function mapsShown(
 ): readonly { readonly map: MapOutside; readonly shown: readonly LayerOutside[] }[] {
   return outside.maps.flatMap((map) => {
     if (!isThere(date, map.life ?? outside.life)) return [];
-    // No stage draws a layer that comes and goes yet, so none of its pages is asked for.
-    const drawn = map.layers.filter(({ change }) => change !== 'comes and goes');
-    const shown = drawn.filter(({ name, shown }) => shown === 'always' || layers.includes(name));
+    const shown = map.layers.filter(({ name, shown }) => shown === 'always' || layers.includes(name));
     return shown.length > 0 ? [{ map, shown }] : [];
   });
 }

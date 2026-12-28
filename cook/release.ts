@@ -2,7 +2,7 @@ import type { LivesOutside } from '../contract/lives.ts';
 import type { EarlierLooks, LooksLink } from '../contract/looks.ts';
 import type { Id } from '../contract/names.ts';
 import type { OutlinesLink } from '../contract/outlines.ts';
-import type { MapOutside, Outside } from '../contract/outside.ts';
+import type { Outside } from '../contract/outside.ts';
 import type { PageLink, PageName } from '../contract/pages.ts';
 import type { MapOnGlobe } from '../contract/parts.ts';
 import type { Release } from '../contract/release.ts';
@@ -11,7 +11,7 @@ import type { World } from '../contract/world.ts';
 import { type Block, blockOf, type MapInBlock } from './block.ts';
 import { CannotCook } from './cannot.ts';
 import { pageTooLarge } from './directory/heavy.ts';
-import { IN_EVERY_ADDRESS, pageOfTiles, pagesOfBlock, sourcesOfTiles } from './directory/pages.ts';
+import { pageOfTiles, pagesOfBlock, sourcesOfTiles } from './directory/pages.ts';
 import { drawnHeights, heightsRestOn } from './ground/heights.ts';
 import { livesOn } from './lives/lives.ts';
 import { type Stands, withShapes } from './lives/standing.ts';
@@ -32,8 +32,6 @@ import { toLayOut } from './specimen/page.ts';
 import { inShort } from './words.ts';
 import type { Crew } from './work/crew.ts';
 import { type CookRecord, type Making, type Memory, rememberedBy } from './work/record.ts';
-import { type Builds, builtOn } from './years/plans.ts';
-import { builtUpOn } from './years/years.ts';
 
 /** What it takes to cook: where the pages go, who does the work, and what an earlier cook has left. */
 export interface Kitchen {
@@ -44,9 +42,8 @@ export interface Kitchen {
   readonly before?: CookRecord | undefined;
   /** Hears of each stage of the work as it ends, and how many seconds it took. */
   readonly tell?: (stage: string, seconds: number) => void;
-  /** What stands on the ground, and what of it shows as one shape from afar. A test puts a town of its own there. */
+  /** What stands on the ground. A test puts a town of its own there. */
   readonly stands?: Stands;
-  readonly builds?: Builds;
 }
 
 /**
@@ -54,7 +51,7 @@ export interface Kitchen {
  * left is used again where it still holds, and the pages come out the same as without it.
  */
 export async function cookWorld(world: World, kitchen: Kitchen): Promise<CookRecord> {
-  const { shelf, crew, cook, before, tell = () => {}, stands = standsOn, builds = builtOn } = kitchen;
+  const { shelf, crew, cook, before, tell = () => {}, stands = standsOn } = kitchen;
   const block = blockOf(world);
   const memory = rememberedBy(crew, shelf, before?.cook === cook ? before : undefined);
   const makings: Making[] = [];
@@ -96,23 +93,8 @@ export async function cookWorld(world: World, kitchen: Kitchen): Promise<CookRec
   const lives = await stage('Share out what stands on the ground', () => {
     return writeLives(block, stands, memory, write, directory);
   });
-  const builtUp = await stage('Draw all that is built as one shape', async () => {
-    const drawn = new Map<Id, Made<MapOutside>>();
-    for (const of of block.things) {
-      const map = await builtUpOn(block, of, builds, memory);
-      if (!map) continue;
-      const from = [...new Set([...IN_EVERY_ADDRESS, ...map.drawn.flatMap((one) => one.from)])];
-      for (const { value, from } of map.drawn) {
-        makings.push({ sort: 'years', pages: value.tiles.map(({ page }) => page), from });
-      }
-      const { name } = map.outside;
-      for (const page of map.pages) await directory.put(pageOfTiles(block, { of, name }, page), from);
-      drawn.set(of, { value: map.outside, from });
-    }
-    return drawn;
-  });
   const outsides = await stage('Make the outside of every thing', () => {
-    return makeOutsides(block, maps, tiles, { lives, builtUp }, write);
+    return makeOutsides(block, maps, tiles, lives, write);
   });
   await stage('Write the directory', async () => {
     for (const [at, map] of maps.entries()) {
@@ -172,12 +154,6 @@ function weighing(write: Write, calendar: Calendar | undefined): DirectoryWriter
 
 type LivesByThing = ReadonlyMap<Id, Made<readonly LivesOutside[]>>;
 
-/** What stands on the ground of each thing, and what of it shows as one shape. */
-interface OnTheGround {
-  readonly lives: LivesByThing;
-  readonly builtUp: ReadonlyMap<Id, Made<MapOutside>>;
-}
-
 /** Writes the pages of all that stands on the ground, with their directory, and gives what the outside of each thing tells of it. */
 async function writeLives(
   block: Block,
@@ -210,7 +186,7 @@ async function makeOutsides(
   block: Block,
   maps: readonly MapWithKeys[],
   tiles: readonly Made<PagesByDate>[],
-  { lives, builtUp }: OnTheGround,
+  lives: LivesByThing,
   write: Write,
 ) {
   const outsides = new Map<Id, Made<Outside>>();
@@ -228,22 +204,19 @@ async function makeOutsides(
       inside = write('outsides', page, [...new Set(from)]);
     }
     const outlines = await writeOutlines(id);
-    const [standing, built] = [lives.get(id), builtUp.get(id)];
+    const standing = lives.get(id);
     const { pieces, from: ofPieces } = cutOf(id);
     const { value, from } = madeFrom(block, (block) => {
-      const named = { inside, outlines, pieces, lives: standing?.value, builtUp: built?.value };
-      return naming(outsideOf(block, id), named);
+      return naming(outsideOf(block, id), { inside, outlines, pieces, lives: standing?.value });
     });
-    // Where nothing lies in it, or shows as one shape on it, its outside would come out otherwise if something did.
+    // Where nothing lies in it, its outside would come out otherwise if something did.
     const named = [...outlines.values()].flatMap((pages) => pages.map(({ page }) => page));
     const rests = [
       ...from,
       inside ?? ofWhat(id, 'children'),
-      ofWhat(id, 'built-up ground'),
       ...named,
       ...ofPieces,
       ...(standing?.from ?? []),
-      ...(built?.from ?? []),
     ];
     outsides.set(id, { value, from: rests });
     return { outside: value, ...(await looksOn(id)) };

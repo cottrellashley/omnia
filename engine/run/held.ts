@@ -288,9 +288,8 @@ export class HeldPages implements Room<CookedPage>, Held {
       this.#doubtNothing();
       return 0;
     }
-    // Nothing asks for a specimen before change 0016 has joined its stage to the picture, nor for years before a stage
-    // draws them.
-    if ('specimen' in page || 'years' in page) return 0;
+    // Nothing asks for a specimen before change 0016 has joined its stage to the picture.
+    if ('specimen' in page) return 0;
     if ('grid' in page) this.#letInTile(key, page.grid);
     else if ('numbers' in page) this.#letInHeights(key, page.header, page.numbers);
     else if ('stays' in page) {

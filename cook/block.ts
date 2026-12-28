@@ -152,14 +152,6 @@ export function ballUnder(block: Block, of: Id): Body | undefined {
   return block.ball(of) ?? (parent === undefined ? undefined : ballUnder(block, parent));
 }
 
-/** The pieces of ground on a ball whose buildings show as one shape, in the order of the ids. */
-export function groundsBuiltUp(block: Block, of: Id): Ground[] {
-  return block.things.flatMap((id) => {
-    const ground = block.ground(id);
-    return ground?.builtUp && ballUnder(block, id)?.of === of ? [ground] : [];
-  });
-}
-
 function describedIn<Recipe>(recipes: ReadonlyMap<string, Recipe>, name: string): Recipe {
   const recipe = recipes.get(name);
   if (recipe) return recipe;

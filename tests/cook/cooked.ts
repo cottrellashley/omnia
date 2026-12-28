@@ -11,7 +11,6 @@ import { cookWorld } from '../../cook/release.ts';
 import { type Shelf, shelfInMemory } from '../../cook/shelf.ts';
 import { type Crew, gatherCrew } from '../../cook/work/crew.ts';
 import type { CookRecord } from '../../cook/work/record.ts';
-import type { Builds } from '../../cook/years/plans.ts';
 import { worldIn } from '../worlds/worlds.ts';
 
 /** A world that has been cooked, with all that this left. */
@@ -29,7 +28,6 @@ export async function cooked(
   crew: Crew = ALONE,
   before?: Cooked,
   stands?: Stands,
-  builds?: Builds,
 ): Promise<Cooked> {
   const shelf = copyOf(before?.shelf ?? shelfInMemory());
   const cook = 'the cook of these tests';
@@ -39,7 +37,6 @@ export async function cooked(
     cook,
     before: before?.record,
     ...(stands && { stands }),
-    ...(builds && { builds }),
   });
   const directory = readOnce(directoryOn(shelf, world.release.name));
   return { world, block: blockOf(world), shelf, directory, record };

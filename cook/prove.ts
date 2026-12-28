@@ -7,7 +7,7 @@ import { holesInCover, piecesTold } from './cover/proof.ts';
 import { waysUntold } from './directory/materials.ts';
 import { requestsTo } from './directory/reach.ts';
 import { type Directory, directoryOn } from './directory/reader.ts';
-import { type MapToRead, tilePagesOf } from './directory/tiles.ts';
+import { tilePagesOf } from './directory/tiles.ts';
 import { heaviestOf, type Weight } from './directory/weights.ts';
 import type { Stands } from './lives/standing.ts';
 import { standsOn } from './lives/stands.ts';
@@ -16,8 +16,6 @@ import { mapsToCut } from './map/sheets.ts';
 import { childrenOn, looksOutOfOrder } from './outside/children.ts';
 import type { Shelf } from './shelf.ts';
 import { bytesInWords, datesInWords, widthsInWords } from './words.ts';
-import { type Builds, builtOn } from './years/plans.ts';
-import { builtUpTold, plansUntold } from './years/walk.ts';
 
 /**
  * Proves a cooked release from its directory, and answers with all that is wrong with it, in words. With no answer, it
@@ -25,19 +23,13 @@ import { builtUpTold, plansUntold } from './years/walk.ts';
  * told in full, that every page is found with few enough requests, that a globe seen from afar has a look on every date,
  * and that no tile is too heavy for the line.
  */
-export async function faultsIn(
-  world: World,
-  shelf: Shelf,
-  stands: Stands = standsOn,
-  builds: Builds = builtOn,
-): Promise<string[]> {
+export async function faultsIn(world: World, shelf: Shelf, stands: Stands = standsOn): Promise<string[]> {
   const block = blockOf(world);
   const directory = directoryOn(shelf, world.release.name);
   return [
     ...(await holesInWords(block, directory)),
     ...(await waysUntold(block, directory)),
     ...(await outOfReach(block, directory, shelf, stands)),
-    ...(await plansUntold(block, directory, builds)),
     ...(await tooHeavy(block, directory)),
   ];
 }
@@ -93,26 +85,17 @@ async function outOfReach(
 
 const MOST_BYTES = limits.content.tile.aboutKB * 1000;
 
-/** What somebody can do about a tile that is too heavy, by where its map comes from. */
-const LIGHTER = {
-  recipe: 'Give the map fewer layers, or simpler outlines there.',
-  buildings: 'Give what is built up there wider gaps.',
-} as const;
-
 async function tooHeavy(block: Block, directory: Directory): Promise<string[]> {
   const { value: calendar } = calendarOf(block.release.calendar);
-  const maps: (MapToRead & { readonly madeOf: keyof typeof LIGHTER })[] = [];
+  const faults: string[] = [];
   for (const { map, finest } of mapsToCut(block)) {
     const pieces = (await piecesTold(directory, map.of)).get(map.name);
-    maps.push({ of: map.of, name: map.name, finest, ...(pieces && { pieces }), madeOf: 'recipe' });
-  }
-  for (const of of block.things) {
-    const map = await builtUpTold(directory, of);
-    if (map) maps.push({ of, name: map.name, finest: map.finest, madeOf: 'buildings' });
-  }
-  const faults: string[] = [];
-  for (const { madeOf, ...map } of maps) {
-    const pages = await tilePagesOf(directory, map);
+    const pages = await tilePagesOf(directory, {
+      of: map.of,
+      name: map.name,
+      finest,
+      ...(pieces && { pieces }),
+    });
     const heaviest = pages
       .flatMap(({ entries = [] }) => heaviestOf(entries) ?? [])
       .reduce<Weight | undefined>((most, tile) => (tile.bytes > (most?.bytes ?? 0) ? tile : most), undefined);
@@ -123,7 +106,7 @@ async function tooHeavy(block: Block, directory: Directory): Promise<string[]> {
         `A tile of the map "${map.name}" of "${map.of}" takes ${bytesInWords(bytes)} over the line, all its layers together.`,
         `  A steady zoom leaves room for about ${bytesInWords(MOST_BYTES)}. It is tile ${tile.x}, ${tile.y} of face ${tile.face}`,
         `  at level ${tile.level}, on ${calendar?.inWords(date)}. Its heaviest layer is "${most.layer}", with ${bytesInWords(most.bytes)}.`,
-        `  ${LIGHTER[madeOf]}`,
+        '  Give the map fewer layers, or simpler outlines there.',
       ].join('\n'),
     );
   }

@@ -326,24 +326,6 @@ describe('the record names the pages that a change can reach, and few others', (
     const ofTiles = (makings: readonly Making[]) => makings.filter(({ sort }) => sort === 'tile').length;
     expect([ofTiles(before.record.makings), ofTiles(reached)]).toEqual([12, 2]);
   });
-
-  test('a town that leaves the shape that it shared with another reaches the pages of that shape', async () => {
-    const world = tinyWorld('two');
-    const [ground] = world.parts.flatMap((part) => (part.kind === 'ground' ? [part] : []));
-    const town = world.things.find(({ id }) => id === ground?.of);
-    if (!ground || !town?.place || !('ground' in town.place)) throw new Error('This world has a town.');
-    const place = { ...town.place, ground: [40, -50] as const };
-    const other: Thing = { ...town, id: 'block:two/other-town', place };
-    const { builtUp: _, ...bare } = ground;
-    const withOther = (its: Omit<typeof ground, 'of'>): World => {
-      const parts = [...world.parts, { ...its, of: other.id }];
-      return coarser({ ...world, things: [...world.things, other], parts }, 8);
-    };
-    const before = await cooked(withOther(ground));
-    const reached = await reachedBy(withOther(bare), before);
-    expect(reached.map(({ sort }) => sort)).toContain('years');
-    await reachedBy(before.world, await cooked(withOther(bare)));
-  });
 });
 
 test('another version of the cook makes every page anew, and leaves just what a clean cook leaves', async () => {

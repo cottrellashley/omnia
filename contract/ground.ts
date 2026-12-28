@@ -45,18 +45,6 @@ export interface Ground extends OfAnyKind<'ground'> {
   /** What the buildings on it have in common, and the buildings. */
   readonly styles: readonly Style[];
   readonly buildings: readonly Building[];
-  /** How all its buildings show as one, where they do. */
-  readonly builtUp?: BuiltUp;
-}
-
-/**
- * One shape for all that is built. It shows from afar, where a building is too small to see, and at a pace at which none
- * could be watched. The cook works it out from the plans and the years of the buildings, for all dates at once.
- */
-export interface BuiltUp {
-  readonly look: string;
-  /** Where two buildings stand no further apart than this, in metres, the ground between them belongs to it. */
-  readonly gaps: number;
 }
 
 /** Heights at even steps both ways, in metres above the ball of the body. Between them the ground goes over smoothly. */
@@ -151,11 +139,9 @@ export function ground(terms: Terms): Reader<Ground> {
     layers: optional(eachNamed(andThen(layer, inOneState), 0), []),
     styles: optional(styles, []),
     buildings: optional(list(building(terms), 0), []),
-    builtUp: optional(record<BuiltUp>({ look: name, gaps: metres })),
   });
   return andThen(fields, (ground, given) => {
     withStyles(ground.buildings, ground.styles, given);
-    withShape(ground, given);
     inMetres(ground, given);
     withinIt(ground, given);
     return ground;
@@ -183,26 +169,6 @@ const heights: Reader<Heights> = andThen(
     );
   },
 );
-
-/** On a ground that is so many times as wide as the gaps, the grid for the shape of all that is built is still small. */
-const MOST_GAPS_ACROSS = 4096;
-
-/** Refuses a shape of all that is built where nothing is, or where its grid would be too fine for so wide a ground. */
-function withShape({ across, buildings, builtUp }: Ground, given: Given): void {
-  if (!builtUp) return;
-  if (buildings.length === 0) {
-    say(
-      inside(given, 'built up'),
-      'Nothing is built on this ground, so it has no such shape. Leave "built up" out, or give the "buildings".',
-    );
-  }
-  const least = across / MOST_GAPS_ACROSS;
-  if (builtUp.gaps >= least) return;
-  say(
-    inside(given, 'built up', 'gaps'),
-    `This is too fine for a ground ${across} m wide. Give gaps of ${least.toPrecision(2)} m or more.`,
-  );
-}
 
 /** Refuses a layer that would be in two states at one date, because its pages tell one for all of it. */
 function inOneState(layer: GroundLayer, given: Given): GroundLayer {

@@ -52,5 +52,4 @@ buildings:
       life: { start: 0800, end: 0988-08-02 },
     }
   - { style: บ้าน, outline: [[-28, 14], [-8, 18], [-10, 28], [-30, 24]], height: 6, roof height: 6 }
-built up: { look: town, gaps: 24 }
 evidence: [{ source: block:two/made-up, sure: made up }]
