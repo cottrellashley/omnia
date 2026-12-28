@@ -75,13 +75,13 @@ ROUNDS = (70, 130, 210, 320, 480, 700, 1000)
 BOATS = {"tug": (20, 4.5, 1600), "barge": (12, 3, 1900), "yacht": (36, 6, 1300), "sail": (32, 3.5, 1100)}
 
 
-def crowds_of(raw, buildings, layers, since, habits):
+def crowds_of(raw, buildings, layers, years, since, habits):
     """
     The crowds of a town as records of a recipe. The buildings and the layers are those of its ground, it is shown from a
     year on, and it has the habits of its region.
     """
     town = Town(raw, buildings, layers)
-    traffic = Traffic(town)
+    traffic = Traffic(town, years)
     along_streets = [cars(traffic, habits.cars), parked_cars(traffic), lamps(traffic), people(town, traffic)]
     crowds = [trees(town), *boats(town), *along_streets]
     return [
@@ -347,8 +347,8 @@ def round_of(ring, speed, apart):
 class Traffic:
     """The streets of a town, and the long lines that they come together to."""
 
-    def __init__(self, town):
-        streets, self.others = streets_of(town.raw, town.houses)
+    def __init__(self, town, years):
+        streets, self.others = streets_of(town.raw, years)
         self.streets = town.shown(streets)
         self.lines = lines_of(self.streets)
 
