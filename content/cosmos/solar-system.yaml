@@ -104,6 +104,14 @@ licence: Facts. Only the numbers are used.
 credit: Zahnle and others, 2007
 
 ---
+source: block:cosmos/moons-way-out
+title: The resonant tidal evolution of the Earth-Moon distance
+by: M. Farhat, P. Auclair-Desrotour, G. Boué and J. Laskar, in Astronomy and Astrophysics 665
+link: https://doi.org/10.1051/0004-6361/202243445
+licence: Facts. Only the numbers are used.
+credit: Farhat and others, 2022
+
+---
 thing: block:cosmos/solar-system
 names:
   - { name: The Solar System, language: en }
@@ -346,8 +354,26 @@ place:
     nearest: 6.618
     zero: 2026-01-03 18:19
 frame:
-  lean: { by: 23.439, toward: -6.406 }
-  turn: { period: 23.934469592 hours, zero: 2026-12-31 23:43:59 }
+  # Its axis goes round once in some 26,000 years. It is told here as it lies at the present.
+  lean: { by: 23.439, toward: -6.783 }
+  # The great impact left it turning once in some five hours. The Moon has held it back ever since, by the tides.
+  turn:
+    keys:
+      - { date: -4519000000, day: 5 hours }
+      - { date: -4518900000, day: 5.8 hours }
+      - { date: -4509000000, day: 6.5 hours }
+      - { date: -4350000000, day: 7.6 hours }
+      - { date: -4000000000, day: 11.9 hours }
+      - { date: -3200000000, day: 15.17 hours }
+      - { date: -2460000000, day: 16.98 hours }
+      - { date: -1400000000, day: 18.7 hours }
+      - { date: -900000000, day: 19.87 hours }
+      - { date: -620000000, day: 22.27 hours }
+      - { date: -445000000, day: 22.53 hours }
+      - { date: -270000000, day: 22.9 hours }
+      - { date: -55000000, day: 23.8 hours }
+      - { date: -10000, day: 24 hours }
+    noon: 2026-12-25 12:00
 rank: 100
 # It passes slowly where much happens on it: the great impact minute by minute, the times when the lands race, those when
 # all of it froze, and the ice ages. The whole of its life takes some nine minutes.
@@ -409,6 +435,8 @@ flow:
 evidence:
   - { source: block:cosmos/jpl-planets, sure: worked out }
   - { source: block:cosmos/iau-spins, sure: measured, facts: [frame] }
+  - { source: block:cosmos/moons-way-out, sure: worked out, facts: [frame] }
+  - { source: block:cosmos/young-earth, sure: disputed, facts: [frame] }
   - { source: block:cosmos/planets-birth, sure: worked out, facts: [life] }
 
 ---
@@ -749,14 +777,94 @@ names:
 life: { start: { from: -4530000000, to: -4430000000, best: "-4519000000-06-02 02:00" } }
 parent: block:cosmos/earth
 place:
+  # It gathers sixteen times closer than it is today, and has drifted off ever since: fast at first, and now by 38 mm a
+  # year. How far off it was in its first 170 million years is reckoned from the tides alone.
   orbit:
-    radius: 3.844e8
-    period: 27.321661547 days
-    zero: 2026-12-23 20:36:38
-    lean: { by: 27.687, toward: 166.839, against: axes }
+    keys:
+      - { date: "-4519000000-06-02 02:00", radius: 2.399e7, period: 10.2232 hours }
+      - { date: -4518999700, radius: 2.423e7, period: 10.3770 hours }
+      - { date: -4518997000, radius: 2.596e7, period: 11.5080 hours }
+      - { date: -4518993540, radius: 2.807e7, period: 12.9392 hours }
+      - { date: -4518986100, radius: 3.036e7, period: 14.5545 hours }
+      - { date: -4518970000, radius: 3.284e7, period: 16.3737 hours }
+      - { date: -4518946700, radius: 3.571e7, period: 18.5664 hours }
+      - { date: -4518905100, radius: 3.883e7, period: 21.0520 hours }
+      - { date: -4518831000, radius: 4.222e7, period: 23.8683 hours }
+      - { date: -4518700000, radius: 4.591e7, period: 27.0648 hours }
+      - { date: -4518467000, radius: 5.013e7, period: 30.8809 hours }
+      - { date: -4518051000, radius: 5.475e7, period: 35.2468 hours }
+      - { date: -4517310000, radius: 5.979e7, period: 40.2241 hours }
+      - { date: -4516000000, radius: 6.529e7, period: 45.9001 hours }
+      - { date: -4514180000, radius: 7.023e7, period: 51.2068 hours }
+      - { date: -4511250000, radius: 7.554e7, period: 57.1227 hours }
+      - { date: -4506600000, radius: 8.125e7, period: 63.7204 hours }
+      - { date: -4499000000, radius: 8.74e7, period: 71.0903 hours }
+      - { date: -4488600000, radius: 9.32e7, period: 78.2829 hours }
+      - { date: -4472900000, radius: 9.938e7, period: 86.1969 hours }
+      - { date: -4449000000, radius: 1.06e8, period: 94.9516 hours }
+      - { date: -4410000000, radius: 1.134e8, period: 4.37776 days }
+      - { date: -4350000000, radius: 1.214e8, period: 4.84909 days }
+      - { date: -4235000000, radius: 1.327e8, period: 5.54164 days }
+      - { date: -4120000000, radius: 1.451e8, period: 6.33626 days }
+      - { date: -4005000000, radius: 1.587e8, period: 7.24765 days }
+      - { date: -3890000000, radius: 1.735e8, period: 8.28479 days }
+      - { date: -3775000000, radius: 1.898e8, period: 9.47930 days }
+      - { date: -3660000000, radius: 2.075e8, period: 10.83576 days }
+      - { date: -3545000000, radius: 2.269e8, period: 12.39036 days }
+      - { date: -3430000000, radius: 2.481e8, period: 14.16681 days }
+      - { date: -3315000000, radius: 2.713e8, period: 16.19969 days }
+      - { date: -3200000000, radius: 2.967e8, period: 18.52714 days }
+      - { date: -2460000000, radius: 3.209e8, period: 20.83947 days }
+      - { date: -1400000000, radius: 3.403e8, period: 22.75752 days }
+      - { date: -620000000, radius: 3.719e8, period: 25.99988 days }
+      - { date: -270000000, radius: 3.766e8, period: 26.49430 days }
+      - { date: -10000, radius: 3.844e8, period: 27.321661547 days }
+    zero: 2026-12-23 20:36:01
+    lean: { by: 27.705, toward: 166.524, against: axes }
 frame:
-  lean: { by: 22.234, toward: 176.078, against: axes }
-  turn: { period: 27.321661547 days, zero: 2026-12-10 03:29:56 }
+  lean: { by: 22.228, toward: 175.680, against: axes }
+  # It shows the Earth the same side all the time, so it turns once while it goes round once.
+  turn:
+    keys:
+      - { date: "-4519000000-06-02 02:00", period: 10.2232 hours }
+      - { date: -4518999700, period: 10.3770 hours }
+      - { date: -4518997000, period: 11.5080 hours }
+      - { date: -4518993540, period: 12.9392 hours }
+      - { date: -4518986100, period: 14.5545 hours }
+      - { date: -4518970000, period: 16.3737 hours }
+      - { date: -4518946700, period: 18.5664 hours }
+      - { date: -4518905100, period: 21.0520 hours }
+      - { date: -4518831000, period: 23.8683 hours }
+      - { date: -4518700000, period: 27.0648 hours }
+      - { date: -4518467000, period: 30.8809 hours }
+      - { date: -4518051000, period: 35.2468 hours }
+      - { date: -4517310000, period: 40.2241 hours }
+      - { date: -4516000000, period: 45.9001 hours }
+      - { date: -4514180000, period: 51.2068 hours }
+      - { date: -4511250000, period: 57.1227 hours }
+      - { date: -4506600000, period: 63.7204 hours }
+      - { date: -4499000000, period: 71.0903 hours }
+      - { date: -4488600000, period: 78.2829 hours }
+      - { date: -4472900000, period: 86.1969 hours }
+      - { date: -4449000000, period: 94.9516 hours }
+      - { date: -4410000000, period: 4.37776 days }
+      - { date: -4350000000, period: 4.84909 days }
+      - { date: -4235000000, period: 5.54164 days }
+      - { date: -4120000000, period: 6.33626 days }
+      - { date: -4005000000, period: 7.24765 days }
+      - { date: -3890000000, period: 8.28479 days }
+      - { date: -3775000000, period: 9.47930 days }
+      - { date: -3660000000, period: 10.83576 days }
+      - { date: -3545000000, period: 12.39036 days }
+      - { date: -3430000000, period: 14.16681 days }
+      - { date: -3315000000, period: 16.19969 days }
+      - { date: -3200000000, period: 18.52714 days }
+      - { date: -2460000000, period: 20.83947 days }
+      - { date: -1400000000, period: 22.75752 days }
+      - { date: -620000000, period: 25.99988 days }
+      - { date: -270000000, period: 26.49430 days }
+      - { date: -10000, period: 27.321661547 days }
+    zero: 2026-12-10 03:30:07
 rank: 90
 flow:
   - { pace: 2 hours }
@@ -769,7 +877,8 @@ flow:
 evidence:
   - { source: block:cosmos/jpl-moons, sure: worked out }
   - { source: block:cosmos/iau-spins, sure: measured, facts: [frame] }
-  - { source: block:cosmos/moons-age, sure: disputed, facts: [life] }
+  - { source: block:cosmos/moons-way-out, sure: worked out, facts: [place, frame] }
+  - { source: block:cosmos/moons-age, sure: disputed, facts: [life, place] }
 
 ---
 part: body

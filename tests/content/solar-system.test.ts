@@ -138,14 +138,15 @@ test('Mercury has the Sun over one of the same two places whenever it is nearest
 });
 
 test('the Sun stands over the tropics on the longest days, and over the equator as spring and autumn begin', () => {
-  // The hours are those of 2026. A sundial runs up to a quarter of an hour late in February, and early in November.
-  expectSunOver('2026-12-21 12:00', [-0.5, -23.4]);
-  expectSunOver('2026-06-21 12:00', [0.5, 23.4]);
-  expectSunOver('2026-06-21 17:00', [-74.5, 23.4]);
-  expectSunOver('2026-03-20 14:46', [-39.7, 0]);
-  expectSunOver('2026-09-23 00:05', [176.9, 0]);
-  expectSunOver('2026-02-11 12:00', [3.6, -14]);
-  expectSunOver('2026-11-03 12:00', [-4.1, -15]);
+  // By the formula of the Astronomical Almanac, for days of 2026. In February a sundial runs 14 minutes behind the clock,
+  // and early in November 16 minutes ahead of it.
+  expectSunOver('2026-12-21 12:00', [-0.48, -23.43]);
+  expectSunOver('2026-06-21 12:00', [0.46, 23.44]);
+  expectSunOver('2026-06-21 17:00', [-74.53, 23.43]);
+  expectSunOver('2026-03-20 14:46', [-39.64, 0]);
+  expectSunOver('2026-09-23 00:05', [176.88, 0]);
+  expectSunOver('2026-02-11 12:00', [3.55, -13.92]);
+  expectSunOver('2026-11-03 12:00', [-4.11, -15.15]);
 });
 
 test('the Moon is full and new when it was, and always shows the Earth one face', () => {
@@ -219,6 +220,6 @@ function fromNearest(evenly: number, eccentricity: number): number {
 
 function expectSunOver(words: string, [longitude, latitude]: readonly [number, number]): void {
   const [east, north] = placeUnder('earth', 'sun', dateOf(words));
-  expect(Math.abs(east - longitude), `${words}: ${east}`).toBeLessThan(0.5);
-  expect(Math.abs(north - latitude), `${words}: ${north}`).toBeLessThan(0.2);
+  expect(Math.abs(east - longitude), `${words}: ${east}`).toBeLessThan(0.1);
+  expect(Math.abs(north - latitude), `${words}: ${north}`).toBeLessThan(0.1);
 }
