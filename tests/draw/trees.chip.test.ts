@@ -1,8 +1,9 @@
 import { resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import type { Offset } from '../../contract/plane.ts';
+import { TILT } from '../../contract/tilt.ts';
 import { type PinnedBrowser, startBrowser } from '../../tools/browser/browser.ts';
-import { changed, colourAt, pixelsOn, placesIn, shadowOf, TownFromAbove } from './from-above.ts';
+import { cellsOf, changed, colourAt, pixelsOn, placesIn, shadowOf, TownFromAbove } from './from-above.ts';
 
 /*
  * The trees of a town in a picture that looks straight down on them. Two pictures are laid over each other that differ in
@@ -65,5 +66,35 @@ describe('trees', { timeout: PATIENCE }, () => {
       });
     });
     expect(far.length).toBeLessThan(0.002 * placesIn(middle).length);
+  });
+
+  test('go over into their leaves without a jump', async () => {
+    const group = town.laid.ground.crowds.flatMap(({ groups }) => groups).find((group) => 'stand' in group);
+    const [tree] = group && 'stand' in group ? group.stand : [];
+    if (!tree) throw new Error('This world has no trees.');
+    const [east, north, high, wide] = tree;
+    const at: Offset = [east, north];
+    const noon = town.noonOf(group?.life?.start.date.day ?? 9000, at);
+    // The middle of the crown, as `grown_of` in `kit/shaders/trees.wgsl` has it.
+    const up = high - Math.min(Math.max(high / 3, 0.425 * wide), wide);
+    /** The colours of the crown where it is so many pixels wide, in cells that hold the same leaves at every width. */
+    const crownAt = async (pixels: number) => {
+      const plan = town.planAt(at, noon, (wide * 300) / pixels, up);
+      // Crowns are painted for the slant that the eye has close by.
+      expect(plan.eye?.tilt).toBe(TILT);
+      return cellsOf(await town.pictureOf(plan), (0.6 * pixels) / 300, 6);
+    };
+    // It is painted as one picture up to 280 pixels, and from 420 on each of its leaves is drawn.
+    const [painted, inLeaves] = [await crownAt(270), await crownAt(430)];
+    for (const [cell, colour] of painted.entries()) {
+      const apart = colour.map((part, nth) => Math.abs(part - (inLeaves[cell]?.[nth] as number)));
+      expect(Math.max(...apart), `cell ${cell}`).toBeLessThan(32);
+    }
+    for (const part of [0, 1, 2]) {
+      const [before, after] = [painted, inLeaves].map((cells) => {
+        return cells.reduce((sum, colour) => sum + (colour[part] as number), 0) / cells.length;
+      }) as [number, number];
+      expect(Math.abs(after - before)).toBeLessThan(13);
+    }
   });
 });

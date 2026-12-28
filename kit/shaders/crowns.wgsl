@@ -109,6 +109,8 @@ fn keep(@builtin(global_invocation_id) at: vec3u) {
     for (var next = 0u; next < 5 && !shows; next += 1) {
       let side = vec2f(vec2u(next, next >> 1) & vec2u(1)) * 2 - 1;
       let place = (seen.xy + select(vec2f(0), 0.8 * corner_of(leaf, side), next < 4)) / REACHES;
+      // Past the edge of the picture nothing is painted, and each chip would read something else there.
+      if any(abs(place) >= vec2f(1)) { continue; }
       let pixel = (vec2f(place.x, -place.y) * 0.5 + 0.5) * vec2f(textureDimensions(larger));
       let front = textureLoad(larger, vec2i(pixel), crown, 0);
       shows = front.a > 0 && seen.z > (front.z * 2 - 1) * REACHES - BEHIND;
