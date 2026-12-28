@@ -56,6 +56,8 @@ fn cloudy_grain(spot: Spot, mapped: f32) -> vec4f {
 const MOST_OFTEN = 1.5e5;
 // How many times as often craters of one size lie there as those of the next larger one.
 const LADDER = 2.35;
+// Those of one size show in full where they lie so many pixels apart, and not at all at half of that.
+const FROM_PIXELS = 22.0;
 
 // Craters of every size that lies between a pixel of the map and one of the picture, on rough ground. No more than seven
 // sizes are asked at once, so it looks at 56 cells at most.
@@ -64,13 +66,14 @@ fn pitted(spot: Spot, mapped: f32, steep: f32, deep: f32) -> vec4f {
   let rough = hills_on_hills(hilly * spot.at, hilly * spot.pixel, 4, 0.17);
   var sum = vec4f(steep * rough.xyz, 0.1 * rough.w);
   // The sizes stand on a ladder that begins at the body itself. So a finer map takes some of them away, and moves none.
-  let finest = log(0.18 / spot.pixel) / log(LADDER);
+  let finest = log(2 / FROM_PIXELS / spot.pixel) / log(LADDER);
   let coarsest = log(0.1 / mapped) / log(LADDER);
   for (var rung = floor(finest); rung > max(coarsest, finest - 7); rung -= 1) {
     let often = pow(LADDER, rung);
-    // Each size comes in as its craters grow wider than a few pixels, and goes out where the map shows them, or where they
-    // are far larger than the picture. A place on a body has no digits for the very finest.
-    let seen = saturate(2 - 11 * spot.pixel * often) * saturate(1.6 * (rung - coarsest)) * saturate(7 - finest + rung);
+    // Each size comes in once its craters are some five pixels wide, because a smaller one would only glitter. It goes out
+    // where the map shows them, or where they are far larger than the picture. A place on a body has no digits for the very
+    // finest.
+    let seen = saturate(2 - FROM_PIXELS * spot.pixel * often) * saturate(1.6 * (rung - coarsest)) * saturate(7 - finest + rung);
     if seen <= 0 { continue; }
     let one = craters(often * spot.at + 0.012 * rough.xyz, often, u32(rung) + 3);
     sum += seen * saturate(2 - often / MOST_OFTEN) * deep * vec4f(one.xyz, 0.5 * min(one.w, 0) + 0.7 * max(one.w, 0));

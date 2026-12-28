@@ -84,7 +84,7 @@ interface Sheet {
 
 /** The numbers of the balls of one picture. Those that the eye is near to come last. */
 export class BallNumbers {
-  readonly balls = new Rows(BALLS, 44);
+  readonly balls = new Rows(BALLS, 48);
   readonly layers = new Rows(4096, 2);
   readonly sheets = new Rows(2048, 80);
   readonly carriers = new Rows(1024, 20);
@@ -145,13 +145,9 @@ export class BallNumbers {
       this.isPictured ||= picture > 0;
       this.balls.broken(row + 28, strength);
       this.balls.whole(row + 29, TOLD[toldOf(plan, seen)], picture);
-      this.balls.broken(
-        row + 31,
-        steeperAt(plan.width, sight.drawn, hillsOf(look)),
-        ...pressedOf(ball),
-        under,
-      );
+      this.balls.broken(row + 31, steeperAt(plan.width, sight.drawn, hillsOf(look)), under);
       this.balls.broken(row + 36, ...sky.turned, ...sky.days, ...sky.strength, sky.mean, clouds * cloudy);
+      this.balls.broken(row + 44, ...pressedOf(ball));
     }
   }
 

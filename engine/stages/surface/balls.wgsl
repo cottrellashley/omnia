@@ -31,12 +31,12 @@ struct Ball {
   picture: u32,
   // How many times as steep as they are the slopes of that picture are told.
   steeper: f32,
-  // How flat it is, as kit/shaders/pressed.wgsl reads it.
-  pressed: vec3f,
   // How far under it the lowest of the ground lies that is drawn by itself.
   under: f32,
   // What lies in the sky over it.
   @align(16) sky: Sky,
+  // How flat it is, as kit/shaders/pressed.wgsl reads it.
+  pressed: vec3f,
 }
 
 // The sheets of one layer: the first in the list, and how many.
@@ -198,7 +198,7 @@ fn fill(seen: Seen) -> Out {
   let ball = balls[seen.ball];
   let way = way_at(seen.place, eye);
   let toward = -normalize(way);
-  let up = normalize(unpressed(met.ground.up, ball.pressed));
+  let up = straight_up(met.ground, ball.pressed);
   let square = max(dot(up, toward), 0);
   var skin = not_here_yet(square);
   if is_here(seen.ball, met.ground) {
@@ -208,6 +208,12 @@ fn fill(seen: Seen) -> Out {
   let spot = on_square(met.ground.up * ball.axes) * 0.5 + 0.5;
   let filled = packed(Surface(ball.thing, spot, faces, skin.colour, skin.gloss, skin.gives, met.cover));
   return Out(filled.thing, filled.rest, depth_of(met.near - sunk(ball.under, -dot(up, way)), eye));
+}
+
+// Which way is straight up from a spot.
+fn straight_up(spot: Ground, pressed: vec3f) -> vec3f {
+  if all(pressed == vec3f(0)) { return spot.up; }
+  return normalize(unpressed(spot.up, pressed));
 }
 
 // What is left of a way once it is laid on ground that goes out this way.
@@ -229,7 +235,7 @@ fn lay_under(seen: Seen) -> Cover {
   let met = meet(seen.place, seen.ball);
   if met.cover <= 0 || !is_here(seen.ball, met.ground) { discard; }
   let toward = -normalize(way_at(seen.place, eye));
-  let up = met.ground.up;
+  let up = straight_up(met.ground, balls[seen.ball].pressed);
   let pixel = pixel_at(met.near, eye) / balls[seen.ball].radius;
   let skin = ground_at(seen.ball, met.ground, toward, max(dot(up, toward), 0), pixel);
   return covering(skin.colour, skin.gloss, along_ground(skin.leans, up).xy, 0, 1);
