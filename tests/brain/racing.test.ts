@@ -18,7 +18,7 @@ import { goTo, runTo } from '../../engine/brain/time.ts';
 import type { Plan, Spot, ThingSeen } from '../../engine/plan/plan.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import { aboutAt } from '../oracles/about.ts';
-import { groundUnder, radiiOf, thingIn } from '../oracles/ground.ts';
+import { groundUnder, placeOnGround, radiiOf, thingIn } from '../oracles/ground.ts';
 import { joinOf } from '../oracles/pin.ts';
 import { shorterWay } from '../oracles/sides.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
@@ -348,6 +348,9 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
       const { about } = aboutAt(world, view.chosen, view.date);
       // From further off, what the view is about is one of many that go round, and does not stand still.
       if (orbitsOnWay(about).some(({ radius }) => view.width > wayIn.toTimes * radius)) continue;
+      // While the ground under a thing comes or goes, the eye is on its way there or back.
+      const isComing = [view.date, lands].some((date) => groundUnder(world, about, date)?.from !== undefined);
+      if (isComing && placeOnGround(world, about)) continue;
       const speed = Math.abs(Number(toNanoseconds(pace)));
       const periods = orbitsOnWay(about).map(({ period }) => Number(toNanoseconds(period)));
       const still = periods.filter((period) => speed / period > standsStill.fromRounds);

@@ -34,7 +34,7 @@ import {
   turned,
   type Vector,
 } from './vectors.ts';
-import { comesOut, leftSince, slidTo } from './widths.ts';
+import { leftSince, slidTo } from './widths.ts';
 
 /*
  * What a view shows while its date races, by decision note D-0190.
@@ -214,10 +214,10 @@ export function atItsHour(stand: Stand): Stand {
 }
 
 /** By how many degrees all that is seen in space is turned eastward over a ground, so that its lamp stands at that hour. */
-function toItsHour({ rounds: { hour }, frame, ground, top, from, width }: Stand): number {
-  if (!hour || frame !== 'ground' || !ground) return 0;
+function toItsHour({ rounds: { hour }, ground, top, from }: Stand): number {
+  if (!hour || !ground?.cameIn) return 0;
   const off = asLongitude(longitudeOf(top.axes, hour.lamp) - from[0] + PAST_NOON);
-  return comesOut(ground.ball.radius, width) * (settling(off, hour.held) - off);
+  return ground.cameIn * (settling(off, hour.held) - off);
 }
 
 /**

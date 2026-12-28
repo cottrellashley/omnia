@@ -55,6 +55,7 @@ import {
 } from './vectors.ts';
 import {
   asDeep,
+  goneFrom,
   highOver,
   inFull,
   joinIn,
@@ -123,6 +124,8 @@ export interface GroundSeen extends Ground {
   readonly of?: PlaceOnGround;
   /** While this ground is in front: the place under the eye, as it lies when the plate that carries it has turned by 0. */
   readonly under?: Pair;
+  /** How far the view has come in since this ground came in front, from 0 up to 1. It has at half of that width. */
+  readonly cameIn?: number;
 }
 
 /** What a picture is about at its date, and the way to what is chosen, whether that is there or not. */
@@ -142,8 +145,9 @@ export function standOf(known: Known, view: View): Stand | undefined {
   const fixed = fixedAlong(subject.way);
   const meant = { subject, fixed, rounds: roundsIn(known, view, subject.way, fixed), chosenWay };
   const ground = groundUnder(subject.way, date);
-  return ground && view.width < joinOver(ground, isHeld(meant))
-    ? overGround(view, meant, ground)
+  const join = ground ? joinOver(ground, isHeld(meant)) : 0;
+  return ground && view.width < join
+    ? overGround(view, meant, ground, join)
     : amongStars(view, meant, ground);
 }
 
@@ -331,8 +335,11 @@ function restOfWay(way: Way, fixed: readonly Fixed[], depth: number, width: numb
   return rest;
 }
 
-/** With the ground in front, the eye looks straight down on the place under the middle of the picture. */
-function overGround(view: View, meant: Meant, ground: Ground): Stand {
+/**
+ * With the ground in front, the eye looks straight down on the place under the middle of the picture. The join is the width
+ * at which the ground comes in front.
+ */
+function overGround(view: View, meant: Meant, ground: Ground, join: number): Stand {
   const { width } = view;
   const { subject, fixed, rounds } = meant;
   const { body, depth, ball } = ground;
@@ -363,6 +370,7 @@ function overGround(view: View, meant: Meant, ground: Ground): Stand {
       near: { way: plus([0, 0, 1], further), at: plus(under, times(radius, further)) },
       ...(own && { of: own }),
       under: over.side,
+      cameIn: softly(goneFrom(join, join / 2, width)),
     },
     from: side,
     turned: carried ? (rightOfTop(lookingFrom(side), seen[1]) ?? 0) : asLongitude(left.turned),
