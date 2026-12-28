@@ -115,16 +115,16 @@ At a still date the picture is a still, except for what moves on the beat: speci
 
 ## Exact time and the line of time
 
-Time is kept exact everywhere except on the chip. Decision note [D-0003](decisions/0003-exact-time.md) gives the reasons.
+Time is kept exact everywhere except on the chip. Decision notes [D-0003](decisions/0003-exact-time.md) and [D-0015](decisions/0015-exact-time-in-words-and-numbers.md) give the reasons.
 
 - **A date is two whole numbers.** A day number, and the nanoseconds since the start of that day. A day is exactly 86,400 seconds of uniform time. Where day 0 falls is data of the release, and for our world it starts at 00:00 on 1 January 2000. Both numbers are exact in a plain JavaScript number, for all 13.8 billion years.
-- **A happening may carry a finer clock.** It has a name, the length of its tick, and the date on the main line where its tick 0 falls. The first instants after the Bang and the hours of a collision are kept this way. Where the place of tick 0 is uncertain, the view shows both facts: the exact time inside the happening, and the doubt of the year.
-- **A recipe may give a date as loosely as its source does.** A year, a year with a doubt, a span. The cook turns each into one exact date for deciding what is there, and keeps the doubt beside it as evidence. A bare year becomes the middle of that year.
+- **A happening may carry a finer clock.** It has a name, the length of its tick, and the date on the main line where its tick 0 falls. The first instants after the Bang and the hours of a collision are kept this way. A tick that falls between two nanoseconds is rounded down to the first of them. Where the place of tick 0 is uncertain, the view shows both facts: the exact time inside the happening, and the doubt of the year.
+- **A recipe may give a date as loosely as its source does.** A year, a year with a doubt, a span. The cook turns each into one exact date for deciding what is there, and keeps the doubt beside it as evidence. A bare year becomes the middle of that year, and a span becomes its own middle where the recipe gives no best date. The doubt reaches both ends of what the source says.
 - **A release names its present instant.** Nothing in the block is later, and a link saved at "now" holds the date itself.
-- **Whether a thing is there is settled exactly, before anything is blended.** An entry is there or not there at an exact tick.
-- **The chip gets small numbers,** counted from an epoch of its page. One 32-bit number for the age of the universe could not tell apart two dates less than 1,024 years from each other.
+- **Whether a thing is there is settled exactly, before anything is blended.** An entry is there or not there at an exact tick: there from its first, and gone at the one where it ends.
+- **The chip gets small numbers,** counted from an epoch of its page. A date that such a number cannot hold exactly is refused, and never rounded. One 32-bit number for the age of the universe could not tell apart two dates less than 1,024 years from each other.
 
-A release names the calendar that shows its dates. The first is the Gregorian calendar, carried back before its invention. Leap seconds are not modelled.
+A release names the calendar that shows its dates. The first is the Gregorian calendar, carried back before its invention, with a year 0. It writes the year first, as in `0120-03-09 14:30:05.25`. Leap seconds are not modelled.
 
 ### The line of time
 

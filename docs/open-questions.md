@@ -1,6 +1,6 @@
 # Questions for the owner
 
-Six things are needed from the owner and cannot be assumed. Twenty-four more choices have an answer that the design has taken as assumed, so that work can begin. Any of them can be changed by a word from the owner.
+Six things are needed from the owner and cannot be assumed. Twenty-five more choices have an answer that the design has taken as assumed, so that work can begin. Any of them can be changed by a word from the owner.
 
 An agent reads this page before it starts. It asks the owner before building anything in the column "Ask before".
 
@@ -21,7 +21,7 @@ Until N1 to N3 are done, an agent can still build and test everything that needs
 
 ## Answers taken as assumed
 
-Questions 1 to 8 shape the blocking fixes of the review, and each was shown to the owner with this answer on 27 December 2026. Questions 9 to 20 came from the reviews as well. Questions 21 to 24 are recommendations of the first design that the owner has not yet confirmed.
+Questions 1 to 8 shape the blocking fixes of the review, and each was shown to the owner with this answer on 27 December 2026. Questions 9 to 20 came from the reviews as well. Questions 21 to 24 are recommendations of the first design that the owner has not yet confirmed. Question 25 came from change 0002.
 
 | No. | Question | Answer taken | Where it lands | If the owner answers differently | Ask before |
 |---|---|---|---|---|---|
@@ -49,6 +49,7 @@ Questions 1 to 8 shape the blocking fixes of the review, and each was shown to t
 | 22 | Where is the top of the ruler? | Fixed at the width of today's observable universe, at every date | Design, "Into matter, and why the zoom never ends" | The top follows the size of our part of the universe at the date | Milestone 3 |
 | 23 | How is speed drawn in the inked look? | A soft smear with strokes along the motion, and a mark for a passed happening. Judged on the cloud of the Sun | Design, "When time runs too fast to show" | The rules of the ink in `docs/look.md` change | Change 6 |
 | 24 | Where does the Spotlight sit? | One panel at the side, with one cue at a time. It is on top, so the engine does not care | Design, "On top: the Spotlight and lenses" | Only the site changes | Milestone 2 |
+| 25 | How does the site word a date for a visitor? | As people say it: 9 March 120, 44 BC, 300 million years ago. The exact form, such as 0120-03-09 14:30, is for recipes and for typing a date | D-0015 | Only the site changes | Milestone 2 |
 
 ## How an answer is recorded
 

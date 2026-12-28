@@ -34,6 +34,11 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | The ruler | The fixed range of widths, from the Planck length to the observable universe |
 | A frame | What the two angles are measured against: the stars, the ground of a body, or a sample |
 | The date | An exact instant: a day number, and the nanoseconds since the start of that day |
+| A span | A length of time. A recipe gives one by its first and its last date |
+| A stretch | A piece of the line of time. Its first instant belongs to it, and its end does not |
+| A doubt | How far the true date may lie from the one that is held, either way |
+| A calendar | A named way to write a date in words and to read it back. A release names the one it uses |
+| A finer clock | A clock that one happening carries, for steps shorter than a nanosecond or counted from its own start |
 | The pace | How much of the block's time passes in one second of watching |
 | The line of time | The control that moves the date. The page draws it |
 | A link | A view with the pace at zero, written as an address |
