@@ -37,8 +37,7 @@ export function squareOf({ level, x, y }: Omit<Tile, 'face'>, pixels: number): S
   const across = acrossGrid(pixels);
   const tangents = (first: number) => {
     return Float64Array.from({ length: across }, (_, at) => {
-      const share = (first + (at + 0.5 - GUTTER) / pixels) / 2 ** level;
-      return tangent((share - 0.5) * FACE_IN_DEGREES);
+      return tangentAlong((first + (at + 0.5 - GUTTER) / pixels) / 2 ** level);
     });
   };
   const [columns, rows] = [tangents(x), tangents(y)];
@@ -63,7 +62,12 @@ export function squareOf({ level, x, y }: Omit<Tile, 'face'>, pixels: number): S
 }
 
 function tangentInMiddle(at: number, level: number): number {
-  return tangent(((at + 0.5) / 2 ** level - 0.5) * FACE_IN_DEGREES);
+  return tangentAlong((at + 0.5) / 2 ** level);
+}
+
+/** How far a share of the way across a face lies from its middle, on the side of the cube that is 1 away. */
+export function tangentAlong(share: number): number {
+  return tangent((share - 0.5) * FACE_IN_DEGREES);
 }
 
 function towards(right: number, up: number): Direction {

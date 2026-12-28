@@ -24,8 +24,9 @@ export function calledHappening(id: Id): string {
   return `happening ${id}`;
 }
 
-export function calledPart({ name, of }: Part): string {
-  return `part "${name}" of ${of}`;
+/** A thing has one ground, and the map of what covers it goes by the same name. So the two are called by other words. */
+export function calledPart({ kind, name, of }: Part): string {
+  return kind === 'ground' ? `the ground of ${of}` : `part "${name}" of ${of}`;
 }
 
 export function calledLayer(map: MapOnGlobe, { name }: MapLayer): string {

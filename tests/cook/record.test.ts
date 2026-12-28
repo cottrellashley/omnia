@@ -238,9 +238,10 @@ describe('the record names the pages that a change can reach, and few others', (
       return { ...map, layers };
     });
     const reached = await reachedBy(coarser(change(world), 8), before);
-    // Of the 13 stretches of outlines in the map, the one on the way to that key, and the one from it on.
+    // Of the 13 stretches of outlines in the map, the one on the way to that key, and the one from it on. What covers the
+    // ground of the town has six more.
     const ofTiles = (makings: readonly Making[]) => makings.filter(({ sort }) => sort === 'tile').length;
-    expect([ofTiles(before.record.makings), ofTiles(reached)]).toEqual([13, 2]);
+    expect([ofTiles(before.record.makings), ofTiles(reached)]).toEqual([19, 2]);
   });
 });
 

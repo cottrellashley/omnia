@@ -1,0 +1,157 @@
+import { type Building, ROOFS, type Style } from '../../../contract/buildings.ts';
+import type { Offset } from '../../../contract/plane.ts';
+import { LOOKS_OF_WALLS, type Sight, UNSEEN } from '../../../kit/templates/building/packed.ts';
+import { isOn, linesOf, type Plan, planOf } from '../../../kit/templates/building/polygon.ts';
+import type { Face, Solid } from '../../../kit/templates/building/solid.ts';
+import { randomWholes } from '../../random.ts';
+
+/* Random buildings to try things on: boxes, corners, stars and yards, under every sort of roof. */
+
+type Wholes = ReturnType<typeof randomWholes>;
+
+function turned([x, y]: Offset, degrees: number): Offset {
+  const angle = (degrees * Math.PI) / 180;
+  return [x * Math.cos(angle) - y * Math.sin(angle), x * Math.sin(angle) + y * Math.cos(angle)];
+}
+
+function randomPlan(from: Wholes): Plan {
+  const [long, wide] = [from(3, 60), from(3, 40)];
+  const [half, side] = [long / 2, wide / 2];
+  const forms: (() => Offset[])[] = [
+    () => box(half, side),
+    () => box(half, side),
+    // The corner of two streets.
+    () => [
+      [-half, -side],
+      [half, -side],
+      [half, -side / 3],
+      [-half / 4, -side / 3],
+      [-half / 4, side],
+      [-half, side],
+    ],
+    // As a star with some corners drawn in.
+    () => {
+      const corners = from(3, 14);
+      return Array.from({ length: corners }, (_, at) => {
+        const far = from(40, 130) / 100;
+        return turned([far * half, 0], (360 / corners) * at);
+      });
+    },
+  ];
+  const way = from(0, 360);
+  const outline = (forms[from(0, forms.length)] as () => Offset[])().map((corner) => turned(corner, way));
+  const plain = planOf(outline) as Plan;
+  if (from(0, 3) > 0) return plain;
+  // One yard to three in a row, each of which has to lie clear of every wall.
+  const yards = [0, -0.5, 0.5].slice(0, from(1, 4)).map((along) => {
+    const placed = (far: number) => {
+      return box(half / far, side / (far / 2)).map(([x, y]) => turned([x + along * half, y], way));
+    };
+    return { yard: placed(8), room: placed(6) };
+  });
+  const clear = yards.filter(({ room }) => {
+    const round: Plan = { outline: room, yards: [] };
+    return (
+      room.every((corner) => isOn(plain, corner)) && !plain.outline.some((corner) => isOn(round, corner))
+    );
+  });
+  return planOf(
+    outline,
+    clear.map(({ yard }) => yard),
+  ) as Plan;
+}
+
+function box(half: number, side: number): Offset[] {
+  return [
+    [-half, -side],
+    [half, -side],
+    [half, side],
+    [-half, side],
+  ];
+}
+
+export function randomSolids(seed: bigint, count: number): Solid[] {
+  const from = randomWholes(seed);
+  return Array.from({ length: count }, (): Solid => {
+    const shape = ROOFS[from(0, ROOFS.length)] as Solid['roof']['shape'];
+    const isFlat = shape === 'flat';
+    const height = from(64, 3200) / 32;
+    const likely = () => (isFlat ? from(0, 101) / 100 : 0);
+    return {
+      plan: randomPlan(from),
+      from: from(0, 8) === 0 ? 1 : 0,
+      foot: from(0, 12) / 4,
+      height,
+      roof: {
+        shape,
+        height: isFlat ? 0 : from(16, 400) / 32,
+        along: from(0, 360),
+        rim: isFlat && from(0, 3) > 0 ? from(8, 50) / 32 : 0,
+        lifts: likely(),
+        plant: likely(),
+        tanks: likely(),
+      },
+      floor: 3,
+      bay: 2.5,
+      chance: from(0, 256),
+    };
+  });
+}
+
+/** Random recipes of buildings, each with a style of its own. */
+export function randomBuildings(seed: bigint, count: number): { building: Building; style: Style }[] {
+  const from = randomWholes(seed);
+  const likely = () => from(0, 101) / 100;
+  return randomSolids(seed + 1n, count).map(({ plan, roof, height, from: begins }) => {
+    const [east, north] = [from(-9000, 9000) / 10, from(-9000, 9000) / 10];
+    const placed = (ring: readonly Offset[]) => ring.map(([x, y]): Offset => [east + x, north + y]);
+    const isFlat = roof.shape === 'flat';
+    const style: Style = {
+      name: 'any',
+      walls: 'punched',
+      roof: {
+        shape: roof.shape,
+        look: 'tiles',
+        ...(isFlat && { rim: 0.8, lifts: likely(), plant: likely(), tanks: likely() }),
+      },
+      ...(from(0, 4) > 0 && { floor: from(25, 50) / 10, bay: from(15, 40) / 10 }),
+    };
+    const building: Building = {
+      style: 'any',
+      outline: placed(plan.outline),
+      yards: plan.yards.map(placed),
+      height,
+      ...(begins > 0 && { from: begins }),
+      ...(from(0, 2) > 0 && { along: from(0, 3600) / 10 }),
+    };
+    return { building, style };
+  });
+}
+
+export function randomSight(seed: bigint, { plan }: Solid): Sight {
+  const from = randomWholes(seed);
+  const edges = linesOf(plan).flat().length;
+  const walls = Array.from({ length: edges }, () => {
+    const look = LOOKS_OF_WALLS[from(0, 3)] as (typeof LOOKS_OF_WALLS)[number];
+    return look === 'unseen' ? UNSEEN : { look, rise: from(0, 256), gap: from(0, 256) };
+  });
+  return from(0, 4) === 0 ? { walls } : { walls, roof: from(0, 256) };
+}
+
+/** Every edge of some faces that no other face meets the other way round. */
+export function openEdges(
+  faces: readonly Face[],
+): (readonly [Face['corners'][number], Face['corners'][number]])[] {
+  const name = (corner: readonly number[]) => corner.map((far) => Math.round(far * 2000)).join(' ');
+  const ways = new Map<string, number>();
+  const each = faces.flatMap(({ corners }) => {
+    return corners.map((a, at) => [a, corners[(at + 1) % corners.length] as typeof a] as const);
+  });
+  for (const [a, b] of each) {
+    const way = `${name(a)} to ${name(b)}`;
+    ways.set(way, (ways.get(way) ?? 0) + 1);
+  }
+  return each.filter(
+    ([a, b]) => ways.get(`${name(b)} to ${name(a)}`) !== ways.get(`${name(a)} to ${name(b)}`),
+  );
+}

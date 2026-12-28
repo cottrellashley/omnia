@@ -2,7 +2,7 @@ import { dot } from '../../contract/directions.ts';
 import { STEPS_A_PIXEL } from '../../contract/grids.ts';
 import { timesRound } from '../../contract/shapes.ts';
 import { type Direction, FACES, type Face } from '../../contract/tiles.ts';
-import { type Edge, edgesOf, halfway, minus, type Ring, sineToCorner } from './ring.ts';
+import { type Edge, edgeBetween, edgesOf, halfway, minus, type Ring, sineToCorner } from './ring.ts';
 import { countUpTo, FURTHEST, LAST_STEP, type Square } from './square.ts';
 
 /** What a square holds: its grid of distances, or a word that says that all of them are the last inside or outside. */
@@ -19,14 +19,23 @@ interface FaceRing {
   readonly timesLeft: number;
 }
 
-/** Looks at some rings from in front of a face. */
-export function seenFrom(face: number, rings: readonly Ring[]): FaceRings {
+/**
+ * Looks at some rings from in front of a face. Where they run into one another, the borders are the lines at which all of
+ * them together end. The distances are then those to the borders, and no edge of a ring counts.
+ */
+export function seenFrom(face: number, rings: readonly Ring[], borders?: readonly Ring[]): FaceRings {
   const axes = FACES[face] as Face;
-  return rings.map((ring) => {
+  const all = rings.map((ring): FaceRing => {
     const seen = ring.map((corner) => inFront(axes, corner));
     const corners = seen.map(nudged);
-    return { edges: edgesOf(seen), corners, timesLeft: timesRound(corners, FAR_LEFT) };
+    return { edges: borders ? [] : edgesOf(seen), corners, timesLeft: timesRound(corners, FAR_LEFT) };
   });
+  if (!borders) return all;
+  const edges = borders.flatMap(([from, to]) => {
+    return (from && to && edgeBetween(inFront(axes, from), inFront(axes, to))) ?? [];
+  });
+  // The borders go round nothing by themselves. What is inside is told by the rings.
+  return [...all, { edges, corners: [], timesLeft: 0 }];
 }
 
 const FAR_LEFT: Direction = [0, -1, 0];
@@ -49,7 +58,10 @@ const HAIR = 1e-13;
 
 /** Keeps of some rings only the edges that come near to a square. Whatever lies in the square needs no others. */
 export function nearTo(square: Square, rings: FaceRings): FaceRings {
-  return rings.map((ring) => ({ ...ring, edges: ring.edges.filter((edge) => isNear(square, edge)) }));
+  return rings.map((ring) => {
+    if (ring.edges.length === 0) return ring;
+    return { ...ring, edges: ring.edges.filter((edge) => isNear(square, edge)) };
+  });
 }
 
 /** What a square shows that no edge comes near to. All of it is on one side, so one place in it speaks for the whole. */
@@ -197,9 +209,21 @@ function findCrossings(corners: Ring, { across, columns, rows }: Square, changes
     to = corner;
     // Where both corners lie above all the rows, or below them all, no row goes over the edge.
     const isAbove = from[2] >= bottom * from[0];
-    const isAlike = [from[2] >= top * from[0], to[2] >= bottom * to[0], to[2] >= top * to[0]];
-    if (isAlike.every((other) => other === isAbove)) continue;
-    for (let row = 0; row < across; row += 1) {
+    if (
+      from[2] >= top * from[0] === isAbove &&
+      to[2] >= bottom * to[0] === isAbove &&
+      to[2] >= top * to[0] === isAbove
+    ) {
+      continue;
+    }
+    let [first, end] = [0, across];
+    if (from[0] > 0 && to[0] > 0) {
+      // Only the rows between its two corners can go over it, and one more on each side in case a number was rounded.
+      const [one, other] = [countUpTo(rows, from[2] / from[0]), countUpTo(rows, to[2] / to[0])];
+      first = Math.max(0, Math.min(one, other) - 1);
+      end = Math.min(across, Math.max(one, other) + 1);
+    }
+    for (let row = first; row < end; row += 1) {
       const up = rows[row] as number;
       const [atStart, atEnd] = [from[2] - up * from[0], to[2] - up * to[0]];
       if (atStart >= 0 === atEnd >= 0) continue;

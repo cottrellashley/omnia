@@ -1,7 +1,7 @@
 import { tangent } from '../../contract/angles.ts';
 import { dot } from '../../contract/directions.ts';
 import { type Direction, FACES, type Tile } from '../../contract/tiles.ts';
-import { edgesOf, type Ring, unit } from '../globe/ring.ts';
+import { type Edge, unit } from '../globe/ring.ts';
 import { wordOf } from '../map/entries.ts';
 
 /*
@@ -11,14 +11,14 @@ import { wordOf } from '../map/entries.ts';
  * cover does not repeat a fault that the drawing may have.
  */
 
-/** The tiles of a level that outlines pass through, each in one word, with a place on every piece of an outline there. */
+/** The tiles of a level that some edges pass through, each in one word, with a place on every piece of an edge there. */
 export function tilesPassed(
-  rings: readonly Ring[],
+  edges: readonly Pick<Edge, 'from' | 'to'>[],
   level: number,
 ): ReadonlyMap<string, readonly Direction[]> {
   const lines = linesOf(level);
   const passed = new Map<string, Direction[]>();
-  for (const { from, to } of rings.flatMap(edgesOf)) {
+  for (const { from, to } of edges) {
     const crossings = [0, ...crossingsOf(from, to, lines), 1].sort((a, b) => a - b);
     for (const [at, end] of crossings.entries()) {
       const start = crossings[at - 1] ?? end;

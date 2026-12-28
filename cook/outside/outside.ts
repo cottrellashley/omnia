@@ -1,5 +1,4 @@
-import { tangent } from '../../contract/angles.ts';
-import { type Building, type RoofStyle, USUAL_PITCH } from '../../contract/buildings.ts';
+import type { RoofStyle } from '../../contract/buildings.ts';
 import type { Ground } from '../../contract/ground.ts';
 import type { LivesOutside } from '../../contract/lives.ts';
 import type { Id } from '../../contract/names.ts';
@@ -15,8 +14,11 @@ import type {
 import type { PageName } from '../../contract/pages.ts';
 import type { MapLayer, MapOnGlobe } from '../../contract/parts.ts';
 import type { Carrier } from '../../contract/places.ts';
+import { lineOfRoof } from '../../kit/templates/building/from-recipe.ts';
+import { mostStandingOn } from '../../kit/templates/building/standing.ts';
 import type { Block, MapInBlock } from '../block.ts';
 import { circleRound } from '../globe/circle.ts';
+import { highestOn, levelsOfHeights, reliefOf } from '../ground/heights.ts';
 import { carriedBy } from '../map/keys.ts';
 import { finestLevel } from '../map/sheets.ts';
 import { reachOf } from './sizes.ts';
@@ -49,15 +51,21 @@ export function outsideOf(block: Block, id: Id): Outside {
 }
 
 function groundOutside(block: Block, ground: Ground): GroundOutside {
-  const { name, across, heading, heights, styles, buildings } = ground;
-  const { place } = block.thing(ground.of);
-  const flat = (place && 'ground' in place && place.height) || 0;
-  const highestGround = heights ? Math.max(...heights.rows.map((row) => Math.max(...row))) : flat;
+  const { name, across, heading, styles, buildings } = ground;
+  const [levels, relief] = [levelsOfHeights(block, ground), reliefOf(block, ground)];
   const roofs = new Map(styles.map(({ name, roof }) => [name, roof]));
   const highestTop = buildings.reduce((most, building) => {
-    return Math.max(most, building.height + mostOfRoof(building, roofs.get(building.style)));
+    const roof = roofs.get(building.style) as RoofStyle;
+    return Math.max(most, building.height + lineOfRoof(building, roof).height + mostStandingOn(roof));
   }, 0);
-  return { name, across, heading, ...lifeAndLook(ground), highest: highestGround + highestTop };
+  return {
+    name,
+    across,
+    heading,
+    ...lifeAndLook(ground),
+    highest: (relief ? highestOn(relief) : 0) + highestTop,
+    ...(levels && { heights: levels }),
+  };
 }
 
 /** The pages that an outside names. They are made before it. */
@@ -77,16 +85,6 @@ export function naming(outside: Outside, { inside, outlines, lives }: PagesNamed
     return { ...map, ...(pages !== undefined && { outlines: pages }) };
   });
   return { ...outside, maps, ...(lives && { lives }), ...(inside !== undefined && { inside }) };
-}
-
-/** The most that a roof can reach over its walls: it rises from an edge to the middle, and no way there is longer. */
-function mostOfRoof({ outline, roofHeight }: Building, roof: RoofStyle | undefined): number {
-  if (roofHeight !== undefined) return roofHeight;
-  if (!roof || roof.shape === 'flat') return 0;
-  const [easts, norths] = [outline.map(([east]) => east), outline.map(([, north]) => north)];
-  const [long, wide] = [easts, norths].map((all) => Math.max(...all) - Math.min(...all)) as [number, number];
-  const way = Math.sqrt(long * long + wide * wide);
-  return roof.shape === 'dome' ? way / 2 : way * tangent(roof.pitch ?? USUAL_PITCH);
 }
 
 function mapOutside(block: Block, map: MapInBlock): MapOutside {

@@ -1,0 +1,212 @@
+import { describe, expect, test } from 'vitest';
+import { ROOFS } from '../../../contract/buildings.ts';
+import type { Offset } from '../../../contract/plane.ts';
+import { facesOf } from '../../../kit/templates/building/faces.ts';
+import { areaOf, isOn, linesOf, type Plan, planOf } from '../../../kit/templates/building/polygon.ts';
+import type { Corner, Face, Solid } from '../../../kit/templates/building/solid.ts';
+import { mostStandingOn } from '../../../kit/templates/building/standing.ts';
+import { randomWholes } from '../../random.ts';
+import { openEdges, randomSolids } from './forms.ts';
+
+const solids = randomSolids(1n, 1000);
+const isOnRoof = ({ sort }: Face) => sort === 'unit' || sort === 'tank';
+
+/** How much of the ground a face covers, seen from above. It is less than 0 where the face looks down. */
+function spread({ corners }: Face): number {
+  return areaOf(corners.map(([x, y]): Offset => [x, y]));
+}
+
+function areaOfPlan(plan: Plan): number {
+  return linesOf(plan).reduce((sum, ring) => sum + areaOf(ring), 0);
+}
+
+function normalOf({ corners }: Face): Corner {
+  const [a, b, c] = corners as [Corner, Corner, Corner];
+  const [uX, uY, uZ] = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+  const [vX, vY, vZ] = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+  const normal = [uY * vZ - uZ * vY, uZ * vX - uX * vZ, uX * vY - uY * vX];
+  const length = Math.hypot(...normal);
+  return normal.map((far) => far / length) as unknown as Corner;
+}
+
+/** What a closed outside holds, over a height. The bottom need not be there, because it lies at that height. */
+function volumeOver(faces: readonly Face[], height: number): number {
+  return faces.reduce((sum, { corners }) => {
+    const [first] = corners as [Corner];
+    for (let at = 1; at + 1 < corners.length; at += 1) {
+      const [b, c] = [corners[at] as Corner, corners[at + 1] as Corner];
+      const flat = areaOf([first, b, c].map(([x, y]): Offset => [x, y]));
+      sum += (flat * (first[2] + b[2] + c[2] - 3 * height)) / 3;
+    }
+    return sum;
+  }, 0);
+}
+
+function footOf({ from, foot }: Solid): number {
+  return from > 0 ? from : 0 - foot;
+}
+
+describe('the outside of 1,000 random buildings', () => {
+  test('is closed everywhere but at its foot', () => {
+    for (const solid of solids) {
+      const outside = facesOf(solid).filter((face) => !isOnRoof(face));
+      const foot = footOf(solid);
+      const open = openEdges(outside).filter(([a, b]) => a[2] !== foot || b[2] !== foot);
+      expect(open, JSON.stringify(solid)).toEqual([]);
+    }
+  });
+
+  test('covers its plan once, seen from above', () => {
+    for (const solid of solids) {
+      const outside = facesOf(solid).filter((face) => !isOnRoof(face));
+      const covered = outside.reduce((sum, face) => sum + spread(face), 0);
+      expect(Math.abs(covered - areaOfPlan(solid.plan)), JSON.stringify(solid)).toBeLessThan(0.01);
+      for (const face of outside) expect(spread(face)).toBeGreaterThan(-1e-3);
+    }
+  });
+
+  test('is made of flat faces with three corners or four', () => {
+    for (const solid of solids) {
+      for (const face of facesOf(solid)) {
+        expect([3, 4]).toContain(face.corners.length);
+        if (face.corners.length === 3) continue;
+        const [first, , , last] = face.corners as [Corner, Corner, Corner, Corner];
+        const normal = normalOf(face);
+        const off = normal.reduce(
+          (sum, far, at) => sum + far * ((last[at] as number) - (first[at] as number)),
+          0,
+        );
+        expect(Math.abs(off), JSON.stringify([solid, face])).toBeLessThan(0.002);
+      }
+    }
+  });
+
+  test('looks outward', () => {
+    for (const solid of solids) {
+      for (const face of facesOf(solid)) {
+        if (face.sort !== 'wall') continue;
+        const [a, b] = face.corners as [Corner, Corner];
+        const [x, y, up] = normalOf(face);
+        expect(Math.abs(up)).toBeLessThan(1e-9);
+        const middle: Offset = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+        const aside = (far: number): Offset => [middle[0] + far * x, middle[1] + far * y];
+        expect(
+          [isOn(solid.plan, aside(1e-4)), isOn(solid.plan, aside(-1e-4))],
+          JSON.stringify([solid, face]),
+        ).toEqual([false, true]);
+      }
+    }
+  });
+
+  test('begins at its foot, and no wall ends over the roof', () => {
+    for (const solid of solids) {
+      const heights = facesOf(solid)
+        .filter((face) => !isOnRoof(face))
+        .flatMap(({ corners }) => corners.map(([, , up]) => up));
+      expect(Math.min(...heights)).toBe(footOf(solid));
+      expect(Math.max(...heights), JSON.stringify(solid)).toBeLessThan(
+        solid.height + solid.roof.height + 1e-6,
+      );
+      expect(Math.max(...heights)).toBeGreaterThan(solid.height - 1e-6);
+    }
+  });
+
+  test('has boxes on its roof that are closed everywhere but where they stand on it', () => {
+    for (const solid of solids) {
+      const boxes = facesOf(solid).filter(({ sort }) => sort === 'unit');
+      const deck = Math.min(...boxes.flatMap(({ corners }) => corners.map(([, , up]) => up)));
+      const open = openEdges(boxes).filter(([a, b]) => a[2] !== deck || b[2] !== deck);
+      expect(open, JSON.stringify(solid)).toEqual([]);
+    }
+  });
+
+  test('has nothing on its roof that hangs over an edge or rises further than it may', () => {
+    let count = 0;
+    for (const solid of solids) {
+      for (const face of facesOf(solid).filter(isOnRoof)) {
+        count += 1;
+        for (const [x, y, up] of face.corners) {
+          expect(isOn(solid.plan, [x, y]), JSON.stringify(solid)).toBe(true);
+          const over = up - (solid.height - solid.roof.rim);
+          expect(over).toBeGreaterThan(-1e-9);
+          expect(over).toBeLessThan(mostStandingOn(solid.roof) + 1e-9);
+        }
+      }
+    }
+    expect(count).toBeGreaterThan(1000);
+  });
+});
+
+describe('a roof', () => {
+  const box = planOf([
+    [-10, -4],
+    [10, -4],
+    [10, 4],
+    [-10, 4],
+  ]) as Plan;
+  const under = (shape: Solid['roof']['shape'], along = 90): Solid => {
+    const roof = { shape, height: shape === 'flat' ? 0 : 3, along, rim: 0, lifts: 0, plant: 0, tanks: 0 };
+    return { plan: box, from: 0, foot: 1, height: 6, roof, floor: 3, bay: 3, chance: 7 };
+  };
+  const holds = (solid: Solid) => volumeOver(facesOf(solid), -1);
+  // Under the walls lie 160 square metres, 7 metres high from the foot.
+  const walls = 160 * 7;
+
+  test('that is flat ends where the walls do', () => {
+    expect(holds(under('flat'))).toBeCloseTo(walls, 6);
+    expect(facesOf(under('flat')).map(({ sort }) => sort)).toEqual(['wall', 'wall', 'wall', 'wall', 'deck']);
+  });
+
+  test('with two slopes holds half of the box over the walls, whichever way it runs', () => {
+    expect(holds(under('gabled'))).toBeCloseTo(walls + (160 * 3) / 2, 6);
+    expect(holds(under('gabled', 0))).toBeCloseTo(walls + (160 * 3) / 2, 6);
+    const [front] = facesOf(under('gabled')).filter(({ edge }) => edge === 1);
+    expect(front?.corners).toEqual([
+      [10, -4, -1],
+      [10, 0, -1],
+      [10, 0, 9],
+      [10, -4, 6],
+    ]);
+  });
+
+  test('with one slope holds half of the box too, and falls away to the right of whoever walks along it', () => {
+    expect(holds(under('shed'))).toBeCloseTo(walls + (160 * 3) / 2, 6);
+    const high = facesOf(under('shed')).flatMap(({ corners }) => corners.filter(([, , up]) => up > 8.99));
+    expect(new Set(high.map(([, y]) => y))).toEqual(new Set([4]));
+  });
+
+  test('with four slopes ends in a line as long as the building is longer than wide', () => {
+    // A ridge of 12 metres over a base of 20 by 8: a wedge in the middle and two half pyramids at the ends.
+    expect(holds(under('hipped'))).toBeCloseTo(walls + (12 * 8 * 3) / 2 + (8 * 8 * 3) / 3, 6);
+  });
+
+  test('that comes to a point holds a third of the box', () => {
+    expect(holds(under('pyramid'))).toBeCloseTo(walls + (160 * 3) / 3, 6);
+  });
+
+  test('that is round holds more than that and less than all of the box', () => {
+    const held = holds(under('dome')) - walls;
+    expect(held).toBeGreaterThan(160);
+    expect(held).toBeLessThan(480);
+  });
+
+  test('over an outline that it cannot stand on becomes something plain and closed, and never throws', () => {
+    const from = randomWholes(2n);
+    for (let round = 0; round < 1000; round += 1) {
+      // Corners anywhere: most of these lines cross themselves.
+      const outline = Array.from(
+        { length: from(3, 12) },
+        (): Offset => [from(-20, 20) / 4, from(-20, 20) / 4],
+      );
+      const plan = planOf(outline);
+      if (!plan) continue;
+      for (const shape of ROOFS) {
+        const solid = { ...under(shape), plan };
+        const faces = facesOf(solid);
+        expect(faces.length).toBeGreaterThan(3);
+        const open = openEdges(faces).filter(([a, b]) => a[2] !== -1 || b[2] !== -1);
+        expect(open, JSON.stringify([shape, outline])).toEqual([]);
+      }
+    }
+  });
+});

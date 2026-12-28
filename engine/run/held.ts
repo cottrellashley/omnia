@@ -141,8 +141,9 @@ export class HeldPages implements Room<CookedPage> {
       if ('address' in wanted) this.#letInDirectory(wanted.address, page.entries);
       return 0;
     }
-    // Nothing asks for what stands on the ground before change 0018, which gives it a pool of its own.
-    if ('stays' in page) return 0;
+    // Nothing asks for what stands on the ground before change 0018, which gives it a pool of its own. Nor does anything
+    // ask for heights before change 0020.
+    if ('stays' in page || 'numbers' in page) return 0;
     const out = this.#outsides.letIn(key, page);
     if (out && 'children' in out) this.#forget(outsidesOn(out.children));
     if (!('children' in page)) return 0;

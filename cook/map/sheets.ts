@@ -6,7 +6,7 @@ import type { Release } from '../../contract/release.ts';
 import type { Thing } from '../../contract/things.ts';
 import { levelFor } from '../../contract/tiles.ts';
 import type { Stretch } from '../../contract/time/dates.ts';
-import type { Block } from '../block.ts';
+import { type Block, ballUnder, type LayerInBlock } from '../block.ts';
 import { calledLayer, calledPart, calledRelease, calledThing, fieldsIn, ofStretch } from '../pieces.ts';
 import { stretchOf } from './keys.ts';
 
@@ -23,7 +23,7 @@ export interface MapToCut {
 
 /** What is drawn on tiles of its own: all that one plate carries in a layer, or all in it that none does. */
 export interface Sheet {
-  readonly layer: MapLayer;
+  readonly layer: Omit<LayerInBlock, 'carriers'>;
   readonly carrier: Carrier;
 }
 
@@ -48,7 +48,7 @@ export function mapsToCut(block: Block): MapToCut[] {
 
 /** The coarsest level that shows the smallest thing in a map, on the ground that it lies on, when that is largest. */
 export function finestLevel(block: Block, { of, detail }: MapOnGlobe): number {
-  const { phases } = block.ball(of) ?? { phases: [] };
+  const { phases } = ballUnder(block, of) ?? { phases: [] };
   if (hasGround(phases)) return levelFor(largestGround(phases), detail);
   throw new Error(`"${of}" has a map and no ground. The check of the recipes refuses that.`);
 }
@@ -58,7 +58,7 @@ export function finestLevel(block: Block, { of, detail }: MapOnGlobe): number {
  * at all its dates. A map can have very many keys, so its tiles are told apart by the keys that they show.
  */
 export function restsOf(block: Block, map: MapOnGlobe, layer: MapLayer, given?: number): string[] {
-  const ball = block.ball(map.of);
+  const ball = ballUnder(block, map.of);
   const keys = given === undefined ? [...layer.keys.keys()] : [given];
   return [
     ...(given === undefined ? fieldsIn<MapLayer>(calledLayer(map, layer), 'keys') : []),
