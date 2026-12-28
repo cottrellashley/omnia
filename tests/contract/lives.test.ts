@@ -49,6 +49,7 @@ const headerOf = (dates: Notches, stays: readonly Stay[], shapes: number): Stays
   first: dates[0]?.day ?? 0,
   base: -430,
   models: [HASH],
+  wholes: stays.filter(({ whole }) => whole).length,
   shapes,
 });
 
@@ -183,6 +184,31 @@ describe('a page of stays', () => {
     for (let eighth = 0; eighth < 8; eighth += 1) {
       const inIt = numbers.filter((number) => Math.floor(number / 32) === eighth).length;
       expect(Math.abs(inIt - 64)).toBeLessThan(32);
+    }
+  });
+
+  test('says of one of several stays that tell of one thing what goes by the whole of it, and nothing else of it', () => {
+    const dates = randomDates(300, { day: 5, nanoseconds: 0 });
+    const alone = randomStays(200, dates.length);
+    const lasts = () => (whole(0, 2) > 0 ? spanOf(BigInt(whole(1, 1e9)) ** BigInt(whole(1, 3))) : undefined);
+    const stays = alone.map((stay): Stay => {
+      if (whole(0, 2) === 0) return stay;
+      const all = lasts();
+      return { ...stay, whole: { chance: whole(0, 256), ...(all && { lasts: all }) } };
+    });
+    const [one, two] = [through(dates, alone), through(dates, stays, Uint8Array.of(1, 2, 3))];
+    expect(two.shapes).toEqual(Uint8Array.of(1, 2, 3));
+    expect(stays.filter(({ whole }) => whole).length).toBeGreaterThan(50);
+    for (const [row, { whole }] of stays.entries()) {
+      const before = rowOf(one, row);
+      if (!whole) expect(rowOf(two, row)).toEqual(before);
+      else {
+        const { chance, lasts } = whole;
+        const { lasts: read, ...rest } = rowOf(two, row);
+        expect({ ...rest, lasts: 0 }).toEqual({ ...before, chance, lasts: 0 });
+        if (lasts) expect(read).toBe(Math.fround(lasts.days * 86_400 + lasts.nanoseconds / 1e9));
+        else expect(read).toBeGreaterThan(1e30);
+      }
     }
   });
 

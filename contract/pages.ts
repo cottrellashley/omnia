@@ -108,6 +108,8 @@ export interface StaysHeader {
   readonly base: number;
   /** The pages of the models that they are copies of. */
   readonly models: readonly PageName[];
+  /** How many of them are one of several stays that tell of one thing. Left out where none is. */
+  readonly wholes?: number;
   /** How many bytes their own shapes take. */
   readonly shapes: number;
 }
@@ -162,6 +164,7 @@ const staysHeader = record<StaysHeader>({
   first: number('a whole number of days', Number.isSafeInteger),
   base: number('a whole number of metres', Number.isSafeInteger),
   models: list(pageName, 0),
+  wholes: optional(count),
   shapes: count,
 });
 

@@ -1,5 +1,6 @@
 import {
   asColumns,
+  chanceOf,
   FACES_A_PAGE,
   levelOfStay,
   OWN_BYTES,
@@ -10,10 +11,19 @@ import {
   STEPS_KEPT,
   type Stay,
   stepOfSize,
+  type Whole,
 } from '../../contract/lives.ts';
+import type { Id } from '../../contract/names.ts';
 import { type PageLink, type StaysHeader, VERSION } from '../../contract/pages.ts';
-import type { Tile } from '../../contract/tiles.ts';
-import { type ExactDate, spanBetween, toNanoseconds } from '../../contract/time/dates.ts';
+import { FINEST, type Tile } from '../../contract/tiles.ts';
+import {
+  compareSpans,
+  type ExactDate,
+  type Span,
+  spanBetween,
+  toNanoseconds,
+} from '../../contract/time/dates.ts';
+import { isWithin, type Life } from '../../contract/time/life.ts';
 import { inOrder } from '../block.ts';
 import { CannotCook } from '../cannot.ts';
 import { stretchOf } from '../map/keys.ts';
@@ -23,8 +33,10 @@ import { placeOnFace, turnOnFace } from './place.ts';
 import type { Carried, Standing } from './standing.ts';
 
 /** Something that stands, once its place and its years are whole numbers. */
-export interface Placed extends Standing, Cuttable {
+export interface Placed extends Omit<Standing, 'whole'>, Cuttable {
   readonly turn: number;
+  /** What it says by the whole of a thing, where it is one of several stays that tell of it. */
+  readonly whole?: Whole;
 }
 
 /** When a release starts, and what it calls now. */
@@ -35,7 +47,7 @@ export interface Times {
 
 /** Works out where each of them stands on the cube round the body, and under which level it is kept. */
 export function placed({ of, radius, standing }: Carried, { start, present }: Times): Placed[] {
-  return standing.map((one): Placed => {
+  return standing.map(({ whole, ...one }): Placed => {
     const lasts = stretchOf(one.life, present);
     const [from, to] = [lasts.from, lasts.to].map((date) => toNanoseconds(spanBetween(start, date))) as [
       bigint,
@@ -58,8 +70,27 @@ export function placed({ of, radius, standing }: Carried, { start, present }: Ti
       to,
       band: bandOf({ from, to }),
       turn: turnOnFace(place.face, one.way, one.facing),
+      ...(whole && { whole: wholeOf(of, one, whole) }),
     };
   });
+}
+
+/** What a stay says by the whole of a thing. */
+function wholeOf(of: Id, { way, life }: Pick<Standing, 'way' | 'life'>, whole: Life): Whole {
+  if (!isWithin(life, whole)) {
+    throw new Error(`Something stands on "${of}" before or after the whole of it is there.`);
+  }
+  const { start, end } = whole;
+  // The same thing may be larger in one stay than in another, and is then kept in other steps. So its place is taken here
+  // in the finest ones.
+  const chance = chanceOf(placeOnFace(way, FINEST), start.date);
+  return { chance, ...(end && { lasts: spanBetween(start.date, end.date) }) };
+}
+
+/** How long a stay lasts, or the whole of the thing that it is one of several stays of. What is there still has no end. */
+export function lastsOf({ whole, life }: Pick<Placed, 'whole' | 'life'>): Span | undefined {
+  if (whole) return whole.lasts;
+  return life.end && spanBetween(life.start.date, life.end.date);
 }
 
 /** A page of stays in its file, and what the directory has to say of it. */
@@ -83,7 +114,7 @@ export async function pageOfStays(carried: Carried, leaf: Leaf<Placed>): Promise
     stays.reduce((least, { height }) => Math.min(least, height), Number.POSITIVE_INFINITY),
   );
   const written = stays.map((stay): Stay => {
-    const { from, to, life, turn, model, sure, own } = stay;
+    const { from, to, life, turn, model, sure, own, whole } = stay;
     const height = Math.round(stay.height * STEPS_A_METRE) - base * STEPS_A_METRE;
     if (height >= STEPS_HIGH) {
       throw new CannotCook(`The ground on "${of}" rises by ${height / STEPS_A_METRE} m in one page.`);
@@ -101,12 +132,14 @@ export async function pageOfStays(carried: Carried, leaf: Leaf<Placed>): Promise
       ...(model && { model: models.indexOf(model.page) }),
       sure,
       own,
+      ...(whole && { whole }),
     };
   });
   const own = stays.flatMap(({ shape }) => (shape ? [shape.bytes] : []));
   if (own.length > 0 && !join) throw new Error(`Nobody puts the shapes of what stands on "${of}" together.`);
   const shapes = own.length > 0 && join ? join(own) : new Uint8Array();
   const dates = inTime.map(([, date]) => date);
+  const wholes = stays.filter(({ whole }) => whole).length;
   const head: StaysHeader = {
     contract: VERSION,
     holds: 'stays',
@@ -118,6 +151,7 @@ export async function pageOfStays(carried: Carried, leaf: Leaf<Placed>): Promise
     first: (dates[0] as ExactDate).day,
     base,
     models,
+    ...(wholes > 0 && { wholes }),
     shapes: shapes.length,
   };
   const file = await contentPage(head, [], [asColumns(dates, written), shapes]);
@@ -144,12 +178,21 @@ function byModelAndDate(a: Placed, b: Placed): number {
     a.turn - b.turn ||
     a.height - b.height ||
     inOrder(a.sure, b.sure) ||
+    byWhole(a.whole, b.whole) ||
     byBytes(a.own, b.own) ||
     byBytes(a.shape?.bytes ?? NONE, b.shape?.bytes ?? NONE)
   );
 }
 
 const NONE = new Uint8Array();
+
+function byWhole(a?: Whole, b?: Whole): number {
+  if (!a || !b) return Number(a !== undefined) - Number(b !== undefined);
+  if (!a.lasts || !b.lasts) {
+    return Number(b.lasts !== undefined) - Number(a.lasts !== undefined) || a.chance - b.chance;
+  }
+  return compareSpans(a.lasts, b.lasts) || a.chance - b.chance;
+}
 
 function inTimeOrder(a: bigint, b: bigint): number {
   if (a === b) return 0;

@@ -6,8 +6,9 @@ import {
   SHAPES_A_PAGE,
   STAYS_A_PAGE,
   type Stays,
+  type StaysPage,
 } from '../../contract/lives.ts';
-import type { StaysHeader } from '../../contract/pages.ts';
+import type { PageLink, StaysHeader } from '../../contract/pages.ts';
 import { type Direction, FACES, pixelAt, type Tile } from '../../contract/tiles.ts';
 import { addSpan, compareDates, type ExactDate, spanBetween, spanOf } from '../../contract/time/dates.ts';
 import type { DateWithDoubt } from '../../contract/time/given.ts';
@@ -20,7 +21,7 @@ import { type Cooked, cooked, copyOf, entriesAt, smallWorld } from './cooked.ts'
 import { opened, staysNamed } from './loader.ts';
 import { namesOn } from './names.ts';
 import { type CookedLives, cookedLives, type Told, toldBy } from './stays.ts';
-import { type InTown, RADIUS, TOWN_RELEASE, townCarried, townsfolk } from './town.ts';
+import { dateOf, type InTown, RADIUS, TOWN_RELEASE, townCarried, townsfolk } from './town.ts';
 
 const whole = randomWholes(1_818n);
 
@@ -259,6 +260,32 @@ describe('where faces of the cube meet', { timeout: 60_000 }, () => {
   });
 });
 
+const doubt = spanOf(0n);
+
+/** The five bytes that tell a test the number of a stay. */
+const numbered = (number: number) => Uint8Array.of(number, 0, 0, 0, 0);
+
+/** Cooks a few that stand somewhere, and tells of them in the order of their numbers, each with its dates. */
+async function toldOf(standing: readonly Standing[]) {
+  const { shelf, pages, directory } = await cookedLives(standing);
+  const all = await Promise.all(
+    pages.map(async ({ name }) => {
+      const page = await opened(shelf, name);
+      if (!('stays' in page)) throw new Error('This is no page of stays.');
+      const { header, stays } = page;
+      return toldBy(header, stays).map((one) => {
+        return { ...one, header, dates: [stays.dates[one.start], stays.dates[one.end]] };
+      });
+    }),
+  );
+  return { told: all.flat().sort((a, b) => a.number - b.number), directory };
+}
+
+/** All that a directory says of pages of stays. */
+function named(directory: CookedLives['directory']): readonly StaysPage[] {
+  return directory.flatMap(({ entries }) => (entries as readonly LivesEntry[]).flatMap(({ pages }) => pages));
+}
+
 describe('a smaller town', { timeout: 60_000 }, () => {
   const town = townsfolk(6_000);
   const namesOf = async (standing: readonly Standing[]) => {
@@ -280,6 +307,31 @@ describe('a smaller town', { timeout: 60_000 }, () => {
       const after = new Set(await namesOf([...town, others[whole(0, others.length)] as InTown]));
       expect(before.filter((name) => !after.has(name)).length).toBeLessThanOrEqual(3);
     }
+  });
+
+  test('keeps what a tree has by chance, and how long it lasts, while the tree is told in eight steps', async () => {
+    const [{ model, ...one }] = town.filter(({ life }) => life.end) as [InTown];
+    const grown = (at: number) => ({
+      date: addSpan(dateOf(1_200), { days: 1_800 * at, nanoseconds: 0 }),
+      doubt,
+    });
+    const whole = { start: grown(0), end: grown(8) };
+    const steps = Array.from({ length: 8 }, (_, step): Standing => {
+      const life = { start: grown(step), end: grown(step + 1) };
+      return { ...one, model: model as PageLink, life, whole, size: 2 + 1.5 * step, own: numbered(step) };
+    });
+    const { told, directory } = await toldOf(steps);
+    expect(new Set(told.map(({ chance }) => chance)).size).toBe(1);
+    expect(new Set(told.map(({ lasts }) => lasts))).toEqual(new Set([Math.fround(8 * 1_800 * 86_400)]));
+    // Each comes and goes at its own time.
+    expect(told.map(({ dates }) => dates)).toEqual(
+      steps.map(({ life }) => [life.start.date, life.end?.date]),
+    );
+    for (const { longest } of named(directory)) expect(longest).toEqual({ days: 8 * 1_800, nanoseconds: 0 });
+    // A tree that stands still is there for good in every step that it has gone through.
+    const still = await toldOf(steps.map((step) => ({ ...step, whole: { start: grown(0) } })));
+    expect(still.told.every(({ lasts }) => lasts > 1e30)).toBe(true);
+    for (const page of named(still.directory)) expect(page).not.toHaveProperty('longest');
   });
 
   test('is not cooked where a page could not hold it, and the message says why', async () => {

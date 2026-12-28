@@ -20,6 +20,11 @@ export interface Standing {
   /** How high the ground lies under it, in metres above the ball of the body. */
   readonly height: number;
   readonly life: Life;
+  /**
+   * The life of the whole thing, where that is told in several of these, one after another, because it changes now and
+   * then. What it has by chance follows from this, and so does whether it lasts long enough to be watched at speed.
+   */
+  readonly whole?: Life;
   /** Its height or its width in metres, whichever is larger. */
   readonly size: number;
   readonly sure: Sureness;

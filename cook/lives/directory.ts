@@ -1,12 +1,12 @@
 import type { Heights, LivesEntry, LivesOutside, StaysPage } from '../../contract/lives.ts';
 import type { PageLink } from '../../contract/pages.ts';
 import type { Tile } from '../../contract/tiles.ts';
-import { addSpan, type ExactDate, spanOf } from '../../contract/time/dates.ts';
+import { addSpan, compareSpans, type ExactDate, type Span, spanOf } from '../../contract/time/dates.ts';
 import { inOrder } from '../block.ts';
 import { wordOf } from '../map/entries.ts';
 import type { DirectoryPage } from '../page.ts';
 import { type Cell, cellRound, stretchRound } from './cut.ts';
-import type { StaysOnPage } from './pages.ts';
+import { lastsOf, type StaysOnPage } from './pages.ts';
 import { type ReachOnFace, reachesInto, reachesOf, tilesReached } from './place.ts';
 import type { Carried } from './standing.ts';
 
@@ -105,14 +105,17 @@ function bothHeights(one: Heights, other: Heights): Heights {
   return [Math.min(one[0], other[0]), Math.max(one[1], other[1])];
 }
 
+const NOTHING: Span = { days: 0, nanoseconds: 0 };
+
 /** What the directory says of a page wherever it names it. */
 function namedBy(page: StaysOnPage, start: ExactDate): Omit<Named, 'own' | 'reached'> {
   const { cell, kept, stays, tile } = page;
-  let [from, to, longest, largest] = [endOf(cell), cell.from, 0n, 0];
+  let [from, to, longest, largest] = [endOf(cell), cell.from, NOTHING, 0];
   for (const stay of stays) {
     if (stay.from < from) from = stay.from;
     if (stay.to > to) to = stay.to;
-    if (stay.to - stay.from > longest) longest = stay.to - stay.from;
+    const lasts = lastsOf(stay);
+    if (lasts && compareSpans(lasts, longest) > 0) longest = lasts;
     largest = Math.max(largest, stay.size);
   }
   if (from < cell.from) from = cell.from;
@@ -125,7 +128,7 @@ function namedBy(page: StaysOnPage, start: ExactDate): Omit<Named, 'own' | 'reac
       heights: heightsOf(stays),
       dates: { from: addSpan(start, spanOf(from)), to: addSpan(start, spanOf(to)) },
       largest,
-      ...(stays.every(({ life }) => life.end) && { longest: spanOf(longest) }),
+      ...(stays.every(lastsOf) && { longest }),
       models: [...models.values()],
     },
     kept,
