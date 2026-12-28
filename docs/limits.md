@@ -123,6 +123,19 @@ How many bytes are under way at once is no limit, because no one number serves e
 
 While the view moves, 1 MiB goes to the chip for one picture at most, which is what the trial of sending times. While it rests, 4 MiB may ([D-0069](decisions/0069-how-pages-are-fetched-and-taken-in.md)).
 
+## What a picture of deep space holds
+
+The brain keeps to these, and the memory on the chip is laid out for them ([D-0121](decisions/0121-how-deep-space-is-drawn.md)). All of them are proposals, and no laptop has timed any.
+
+| Limit | Proposed |
+|---|---|
+| Cells of swarms that a picture names | 4,096 |
+| Members that are laid out for a picture | 524,288, in 8,192 lots of 64 |
+| Memory for them | 17 MB on the chip |
+| Things with something strewn round them | 8, with 16 swarms and 32 swarms and clouds in all |
+| Steps through a cloud along one line of sight | 64 at most, at half of the size of the picture |
+| The first plan of a view with a web | Not measured on a laptop. On the machine that built it, 3 to 22 ms on one core |
+
 ## The trials
 
 Milestone 0 runs eleven trials on plain shapes, before the engine is built round them. Each has one number, written down before any laptop ran it. Where a measure laptop goes beyond it, with the chip driven from a worker, the design changes in the way that the row says. [D-0019](decisions/0019-the-rig.md) says where each number comes from, how it is read, and what it cannot tell. [D-0062](decisions/0062-ground-as-heavy-as-real-ground.md) says why the ground weighs what it does.
