@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { tileEntry } from '../../contract/directory.ts';
+import { livesEntry } from '../../contract/lives.ts';
 import { contentHeader, directoryHeader } from '../../contract/pages.ts';
 import { type Reader, read } from '../../contract/reading.ts';
 import { type LineFault, readRecipes } from '../../contract/recipes.ts';
@@ -20,6 +21,7 @@ const ALONE: Readonly<Record<string, Reader<unknown>>> = {
   'content-headers.yaml': contentHeader,
   'directory-headers.yaml': directoryHeader,
   'exact-views.yaml': view,
+  'lives-entries.yaml': livesEntry,
   'tile-entries.yaml': tileEntry,
   'windows.yaml': pictureWindow,
 };
