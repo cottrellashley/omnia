@@ -1,0 +1,3 @@
+**Flights lead straight through space** ([change 14](../changes/0014-depth-and-flights.md), [D-0091](../decisions/0091-how-moving-feels.md)).
+
+Whoever flies from one planet to another now turns to it first, and then flies forward to it, as in Cosmoscope. The goal is in the middle of the picture all the way. Before, every flight went backward out of the one thing and then into the other. Where the first thing stands in the way, the eye goes round it. Time runs on meanwhile, and another pace may set in. A flight up from a street, and one at a pace at which planets are shown standing still, still go out and in again. Proved in `tests/brain/straight.test.ts` over every pair of balls in the small worlds. Still missing: a straight way up from close over a ground.

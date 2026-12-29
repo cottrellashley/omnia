@@ -17,11 +17,15 @@
 
 An address without a revision goes on working. The tools and the tests have a fresh browser each time, and need none.
 
+**A page that stands open gives way to the new one.** It asks the site for its page of now when somebody comes back to the tab, and when a picture has stood coarse for 4 seconds. Where the engine or a world is another one by then, it opens that page in its own place, at the same link. It does not while the view moves, while time runs, or while somebody writes something. It opens each new page only once, so a host that is behind cannot keep it going for ever.
+
 ## Why
 
 The name of a page of the directory is the hash of its address, which begins with the name of the release ([D-0022](0022-notches-and-addresses.md)). The release of our own block is always called `cosmos`. So the root and all other pages of its directory kept their names, while each new build put something else into them. The host lets a browser keep them for a year, and the loader takes whatever the browser has ([D-0069](0069-how-pages-are-fetched-and-taken-in.md)).
 
 On 28 December 2026 the public page was opened on a Mac that had been there before. The browser gave a root of 28,566 bytes where the host had 29,913, and the page of the universe with 2,196 where the host had 2,042. Pages that it had never asked for came from the new world. So a visitor saw a mixture of the two, and a reload changed nothing.
+
+The site is published many times a day, and the host has only the pages of the newest world. In a tab that was opened before, the picture stayed coarse wherever somebody went with it, until they loaded the page again.
 
 The local journey had met the same fault, and gives each of its releases a folder with a name of its own ([D-0107](0107-from-survey-to-material.md)). There every page is fetched anew. Here only the directory is, which is a small part of a visit.
 
@@ -31,15 +35,16 @@ The local journey had met the same fault, and gives each of its releases a folde
 ## What it gives up
 
 - After any change to a world, the whole directory is fetched anew by whoever comes back, and not only the pages that have changed.
-- Whoever has the page open while a new world is put in place still has the old revision. The host then answers with new pages, or has none. A reload mends that.
+- Whoever has the page open while a new world is put in place still has the old revision, until they come back to the tab or a picture stays coarse. What the link does not hold is then lost, such as a list that was unfolded.
 - The build reads all the pages of a world once more, which takes about a second for `cosmos`.
 
 ## What it changes
 
-`tools/build`: `worlds.ts` works the revision out, and `site.ts` writes it into the page. `apps/omnia`: `world.ts` and `page.ts` give it to the engine in the address of the release. `engine/run/open.ts` and `engine/load/fetcher`. [design.md](../design.md), "The directory", and [glossary.md](../glossary.md).
+`tools/build`: `worlds.ts` works the revision out, and `site.ts` writes it into the page. `apps/omnia`: `world.ts` and `page.ts` give it to the engine in the address of the release, and `newer.ts` asks for the page of now. `engine/run/open.ts` and `engine/load/fetcher`. [design.md](../design.md), "The directory", and [glossary.md](../glossary.md).
 
 ## How it is tested
 
 - `tests/load/fetcher.test.ts` visits two worlds with the same names, one after the other, in a browser that keeps every answer. The second visit gets the new directory, and does not fetch the page of content again.
 - `tests/cook/offered.test.ts` cooks a world twice as it is, and once with a change that only the root holds. The first two have one revision, and the third has another under the same names.
 - `tests/run/open.test.ts` and `tests/omnia/world.test.ts` hold the way of the revision from the page to the addresses.
+- `tests/omnia/newer.test.ts` holds when an open page asks for the one of now, and when it gives way to that. `tests/omnia/site.chip.test.ts` takes the pages of a world from the host while its page stands open, and goes somewhere in it.

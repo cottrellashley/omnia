@@ -4,7 +4,7 @@ import { type BufferPool, makeBufferPool, type TexturePool } from '../gpu/pools.
 import { keptWhileNeeded } from '../gpu/spare.ts';
 import type { PictureTimes } from '../gpu/timers.ts';
 import { nearestOver, numbersOf, SIGHT_BYTES, sightOf } from '../plan/eye.ts';
-import { type HeightsOnChip, RimNumbers } from '../plan/land.ts';
+import { type HeightsOnChip, isCoverLate, RimNumbers } from '../plan/land.ts';
 import { TABLE_BYTES, type TablesHeld } from '../plan/lives.ts';
 import type { Plan } from '../plan/plan.ts';
 import { buildFinish, NATURAL, type Style } from '../shared/finish.ts';
@@ -369,6 +369,9 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       // Until a ground close by can be drawn, the ball shows in its place.
       const isCovered = close !== undefined && (canShowThrough || !asksForThrough(asked));
       const plan = isCovered ? asked : { ...asked, lands: [], stays: [] };
+      // A cover that is late has the look of its ball laid under it. Until there is a shader for that, the ball itself shows
+      // wherever the cover is missing.
+      const isLate = canShowThrough && isCoverLate(plan);
       const { across, down } = plan.window.quality;
       makeRoomFor({ width: across, height: down });
       drawn = [across, down];
@@ -379,7 +382,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       if (close) {
         keepCover(plan);
         standing.take(plan, held);
-        grounds.take(plan);
+        grounds.take(plan, isLate);
         rims.write(0, grounds.rows.written);
       }
       close?.ground.take(plan, held, drawn);
@@ -389,9 +392,9 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       sights.write(0, numbersOf(sight, nearest));
       sights.write(1, numbersOf(onScreen, nearest));
       if (surface.take(plan, sight, held, sky.next())) sky.want();
-      const how = { tall: close?.ground.between, lit: sight.lit, isMoving: follows };
+      const how = { tall: close?.ground.between, lit: sight.lit, isMoving: follows, isLate };
       close?.cover.take(plan, held, drawn, how);
-      close?.land.take(plan, held);
+      close?.land.take(plan, held, isLate);
       if (shade.take(plan, sight)) light.over(picture);
       close?.fit.take(sight);
       paint.take(plan, sight);

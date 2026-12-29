@@ -258,6 +258,27 @@ function modelOf(kind: Kind, at: number): PageLink {
   return { page: place.toString(16).padStart(32, 'f'), bytes: 1_000 + place };
 }
 
+/** How large all houses count as in the town below, and how large what stands in for one is, in metres. */
+export const HOUSE = 9;
+const STAND_IN = 64;
+const STONE = 0.25;
+
+/** What stands in for a house has the number of the house and so much more, and its stone twice as much more. */
+export const FURTHER = TOWNSFOLK;
+
+/** The houses of a town, with a solid that stands in for each until that is out itself. By each house lies a stone. */
+export function withStandIns(town: readonly InTown[]): readonly InTown[] {
+  return town.flatMap((one) => {
+    if (!one.shape) return [];
+    const under = (number: number) => ({ number, own: one.own.map((_, byte) => number / 256 ** byte) });
+    return [
+      { ...one, size: HOUSE },
+      { ...one, ...under(one.number + FURTHER), size: STAND_IN, reach: STAND_IN, standsFor: HOUSE },
+      { ...one, ...under(one.number + 2 * FURTHER), size: STONE, reach: STONE },
+    ];
+  });
+}
+
 /** The town as the cook is given it. */
 export function townCarried(standing: readonly Standing[]): Carried {
   return {
