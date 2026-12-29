@@ -23,6 +23,8 @@ struct Lens {
   glare: f32,
   // How many eighths of cells are laid out.
   eighths: u32,
+  // How many times narrower a core is drawn than its light would have it.
+  finer: f32,
 }
 
 // Three amounts of light in 32 bits: nine for red and for green, eight for blue, and six for how large all of them are.

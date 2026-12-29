@@ -237,9 +237,10 @@ evidence:
   - { source: block:cosmos/driver-2016, sure: worked out }
 ---
 # The greatest walls of galaxies, and the empty places between them, are all that shows of the universe seen whole. Each
-# member is a crowd of many thousand galaxies. As one comes nearer, it thins out, and the galaxies themselves are seen.
-# Walls so large have been found, and they stand out less than they do here. The first stars were hot and blue. Most of
-# those that shine today are small and golden. So each crowd is there twice, young and old, in the same place.
+# member is a crowd of galaxies, from some hundred to many thousand. As one comes nearer, it thins out, and the galaxies
+# themselves are seen. Walls so large have been found, and they stand out less than they do here. A few crowds are great and
+# very many are small, as has been counted for the groups that galaxies stand in. The first stars were hot and blue. Most
+# of those that shine today are small and golden. So each crowd is there twice, young and old, in the same place.
 part: swarm
 name: young stars of the great walls
 of: block:cosmos/universe
@@ -247,11 +248,11 @@ look: crowds
 material: plasma
 seed: 5
 count: 10000000
-greatest: 20
+greatest: 50
 each:
   is: crowd
   radius: { least: 1.8e23, most: 9e23 }
-  light: { watts: { least: 3e40, most: 2e42 }, kelvin: { least: 7000, most: 30000 } }
+  light: { watts: { least: 1.8e39, most: 5e42 }, kelvin: { least: 7000, most: 30000 } }
 spread: { web: { radius: 4.4e26, voids: 7e25 } }
 there:
   - { date: -13680000000, share: 0 }
@@ -269,11 +270,11 @@ look: crowds
 material: plasma
 seed: 5
 count: 10000000
-greatest: 20
+greatest: 50
 each:
   is: crowd
   radius: { least: 1.8e23, most: 9e23 }
-  light: { watts: { least: 3e40, most: 2e42 }, kelvin: { least: 3900, most: 8000 } }
+  light: { watts: { least: 1.8e39, most: 5e42 }, kelvin: { least: 3900, most: 8000 } }
 spread: { web: { radius: 4.4e26, voids: 7e25 } }
 there:
   - { date: -12800000000, share: 0 }
@@ -282,10 +283,12 @@ there:
 evidence:
   - { source: block:cosmos/tully-2014, sure: worked out }
   - { source: block:cosmos/driver-2016, sure: worked out, facts: [count] }
+  - { source: block:cosmos/driver-2022, sure: example, facts: [each] }
   - { source: block:cosmos/lietzen-2016, sure: example, facts: [spread] }
 
 ---
-# Between the two, what is seen of a picture are the clusters of galaxies, which lie where the threads meet.
+# Between the two, what is seen of a picture are the crowds that galaxies stand in, from groups of a few to the heart of a
+# great cluster.
 part: swarm
 name: young stars of the clusters
 of: block:cosmos/universe
@@ -293,11 +296,11 @@ look: crowds
 material: plasma
 seed: 13
 count: 400000000
-greatest: 100
+greatest: 2000
 each:
   is: crowd
   radius: { least: 2.5e22, most: 1e23 }
-  light: { watts: { least: 3e38, most: 3e40 }, kelvin: { least: 7000, most: 30000 } }
+  light: { watts: { least: 3.6e37, most: 1e41 }, kelvin: { least: 7000, most: 30000 } }
 spread: { web: { radius: 4.4e26, voids: 8.8e24 } }
 there:
   - { date: -13680000000, share: 0 }
@@ -315,11 +318,11 @@ look: crowds
 material: plasma
 seed: 13
 count: 400000000
-greatest: 100
+greatest: 2000
 each:
   is: crowd
   radius: { least: 2.5e22, most: 1e23 }
-  light: { watts: { least: 3e38, most: 3e40 }, kelvin: { least: 3900, most: 8000 } }
+  light: { watts: { least: 3.6e37, most: 1e41 }, kelvin: { least: 3900, most: 8000 } }
 spread: { web: { radius: 4.4e26, voids: 8.8e24 } }
 there:
   - { date: -12800000000, share: 0 }
@@ -327,9 +330,11 @@ there:
   - { date: -5000000000, share: 1 }
 evidence:
   - { source: block:cosmos/pan-2012, sure: example }
+  - { source: block:cosmos/driver-2022, sure: example, facts: [count, each] }
 ---
 # All the galaxies but ours, first the great ones. Nobody tells where any of them lies. That follows from the rule and the
-# seed.
+# seed. How many there are of each brightness is as the surveys have counted them. Some twenty billion are as bright as ours
+# or brighter, and far more of them are faint.
 part: swarm
 name: great galaxies
 of: block:cosmos/universe
@@ -337,10 +342,10 @@ look: galaxies
 material: plasma
 seed: 21
 count: 20000000000
-greatest: 500
+greatest: 100000000
 each:
   radius: { least: 3e20, most: 1.2e21 }
-  light: { watts: { least: 1.5e37, most: 2.2e38 }, kelvin: { least: 3900, most: 11000 } }
+  light: { watts: { least: 1.4e37, most: 1.25e38 }, kelvin: { least: 3900, most: 11000 } }
 spread: { web: { radius: 4.4e26, voids: 2e24 } }
 there:
   - { date: -13504000000, share: 0 }
@@ -348,6 +353,7 @@ there:
   - { date: -9000000000, share: 1 }
 evidence:
   - { source: block:cosmos/driver-2016, sure: worked out }
+  - { source: block:cosmos/blanton-2003, sure: worked out, facts: [count, each] }
   - { source: block:cosmos/pan-2012, sure: worked out, facts: [spread] }
 
 ---
@@ -358,10 +364,10 @@ look: galaxies
 material: plasma
 seed: 21
 count: 2000000000000
-greatest: 40000000000
+greatest: 200000000000
 each:
   radius: { least: 1.5e19, most: 3e20 }
-  light: { watts: { least: 1e33, most: 1.5e37 }, kelvin: { least: 3900, most: 11000 } }
+  light: { watts: { least: 1e33, most: 1.4e37 }, kelvin: { least: 3900, most: 11000 } }
 spread: { web: { radius: 4.4e26, voids: 2e24 } }
 there:
   - { date: -13688000000, share: 0 }
@@ -372,6 +378,7 @@ there:
 evidence:
   - { source: block:cosmos/conselice-2016, sure: worked out, facts: [count] }
   - { source: block:cosmos/driver-2016, sure: worked out, facts: [each] }
+  - { source: block:cosmos/blanton-2003, sure: worked out, facts: [each] }
   - { source: block:cosmos/pan-2012, sure: worked out, facts: [spread] }
   - { source: block:cosmos/klessen-2023, sure: worked out }
 
@@ -414,6 +421,22 @@ by: S. P. Driver and others
 link: https://arxiv.org/abs/1508.02076
 licence: Only facts are taken from it
 credit: Driver et al. 2016, Monthly Notices of the Royal Astronomical Society 455, 3911
+
+---
+source: block:cosmos/driver-2022
+title: "An empirical measurement of the halo mass function from the combination of GAMA DR4, SDSS DR12, and REFLEX II data"
+by: S. P. Driver and others
+link: https://arxiv.org/abs/2203.08540
+licence: Only facts are taken from it
+credit: Driver et al. 2022, Monthly Notices of the Royal Astronomical Society 515, 2138
+
+---
+source: block:cosmos/blanton-2003
+title: The galaxy luminosity function and luminosity density at redshift z = 0.1
+by: M. R. Blanton and others
+link: https://arxiv.org/abs/astro-ph/0210215
+licence: Only facts are taken from it
+credit: Blanton et al. 2003, The Astrophysical Journal 592, 819
 
 ---
 source: block:cosmos/pan-2012

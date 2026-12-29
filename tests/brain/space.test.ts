@@ -18,15 +18,16 @@ const GALAXY = lights({
   spread: { disc: { radius: 5e20, half: 1.5e20, thick: 8e18 } },
 });
 const BALL = lights({ seed: 8, count: 1e6, spread: { ball: { radius: 1e18, half: 3e17 } } });
+/** Of what lies in a web a few are bright, and very many are faint. */
 const WALLS = {
   ...lights({
     seed: 5,
     count: 1e7,
-    greatest: 20,
+    greatest: 50,
     each: {
       is: 'crowd',
       radius: { least: 4e23, most: 2e24 },
-      light: { watts: { least: 3e40, most: 2e42 }, kelvin: { least: 3900, most: 9500 } },
+      light: { watts: { least: 1.8e39, most: 5e42 }, kelvin: { least: 3900, most: 9500 } },
     },
     spread: { web: { radius: 4.4e26, voids: 2.6e25 } },
   }),
@@ -36,10 +37,10 @@ const WEB = {
   ...lights({
     seed: 21,
     count: 2e10,
-    greatest: 500,
+    greatest: 1e8,
     each: {
       radius: { least: 3e20, most: 1.2e21 },
-      light: { watts: { least: 1.5e37, most: 2.2e38 }, kelvin: { least: 3900, most: 11_000 } },
+      light: { watts: { least: 1.4e37, most: 1.25e38 }, kelvin: { least: 3900, most: 11_000 } },
     },
     spread: { web: { radius: 4.4e26, voids: 1.6e24 } },
   }),

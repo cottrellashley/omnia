@@ -43,7 +43,7 @@ export async function buildMembers(
         name: 'members',
         code: membersCode,
         pieces: [EYE, POINTS, ARMS, GRID],
-        constants: { THINNEST, NEAREST, FULL_OF_STAR: FULL.star, FULL_IN_WEB: FULL.inWeb },
+        constants: { THINNEST, NEAREST, FULL },
       },
       { name: 'counted', code: countedCode, pieces: [POINTS], constants: {} },
     ].map(async ({ name, code, pieces, constants }) => {
