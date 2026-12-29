@@ -33,6 +33,10 @@
 .omnia [hidden] {
   display: none;
 }
+/* Keep the last frame round while the chip draws one for the new shape of the window. */
+.omnia #place canvas {
+  object-fit: cover;
+}
 .omnia #place.over {
   cursor: pointer;
 }

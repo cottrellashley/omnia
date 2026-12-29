@@ -9,7 +9,7 @@
 
 Pages is an optional part of the site. A reader can follow the thing in view or keep reading while travelling elsewhere. Links, the reading trail and the controls of a figure stay in Pages. The engine still decides what is present and draws the world. It receives the space available to it.
 
-A half gives the universe the other half. Free placement and full screen leave the whole picture underneath. The first visit opens on the right. On a narrow screen the halves run from top to bottom. The browser can remember placement. It keeps reading history only for the visit.
+A half gives the universe the other half. Free placement covers part of the whole picture. Full screen keeps the last viewport behind the reader, so the same dock can return without a resize. The first visit opens on the right. On a narrow screen the halves run from top to bottom. The browser can remember placement. It keeps reading history only for the visit.
 
 ## Why
 
