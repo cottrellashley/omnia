@@ -104,6 +104,14 @@ licence: Facts. Only the numbers are used.
 credit: Zahnle and others, 2007
 
 ---
+source: block:cosmos/green-sea
+title: Archaean green-light environments drove the evolution of cyanobacteria's light-harvesting system
+by: T. Matsuo and others, in Nature Ecology & Evolution
+link: https://doi.org/10.1038/s41559-025-02637-3
+licence: Facts. Only the colour of the sea is used, and why it had that.
+credit: Matsuo and others, 2025
+
+---
 source: block:cosmos/moons-way-out
 title: The resonant tidal evolution of the Earth-Moon distance
 by: M. Farhat, P. Auclair-Desrotour, G. Boué and J. Laskar, in Astronomy and Astrophysics 665
@@ -443,20 +451,21 @@ evidence:
 part: body
 of: block:cosmos/earth
 phases:
-  # A small world among many. Each blow by another melts it and makes it larger.
+  # A small world among many. Each blow by another melts it and makes it larger. Then a crust closes over the melted rock,
+  # and so much heat comes up through it that its cracks still glow when the next blow falls.
   - { radius: 3.2e6, look: molten, material: rock, state: molten }
   - { date: -4563426000, takes: 1 day, radius: 3.6e6, look: molten, material: rock, state: molten }
-  - { date: -4563376000, takes: 250000 years, radius: 3.6e6, look: bare rock, material: rock }
+  - { date: -4563376000, takes: 250000 years, radius: 3.6e6, look: cooling crust, material: rock }
   - { date: -4563029000, takes: 1 day, radius: 4.2e6, look: molten, material: rock, state: molten }
-  - { date: -4562979000, takes: 250000 years, radius: 4.2e6, look: bare rock, material: rock }
+  - { date: -4562979000, takes: 250000 years, radius: 4.2e6, look: cooling crust, material: rock }
   - { date: -4561831000, takes: 1 day, radius: 4.9e6, look: molten, material: rock, state: molten }
-  - { date: -4561781000, takes: 250000 years, radius: 4.9e6, look: bare rock, material: rock }
+  - { date: -4561781000, takes: 250000 years, radius: 4.9e6, look: cooling crust, material: rock }
   - { date: -4560010000, takes: 1 day, radius: 5.1e6, look: molten, material: rock, state: molten }
-  - { date: -4559960000, takes: 250000 years, radius: 5.1e6, look: bare rock, material: rock }
+  - { date: -4559960000, takes: 250000 years, radius: 5.1e6, look: cooling crust, material: rock }
   - { date: -4550166000, takes: 1 day, radius: 6e6, look: molten, material: rock, state: molten }
-  - { date: -4550116000, takes: 250000 years, radius: 6e6, look: bare rock, material: rock }
+  - { date: -4550116000, takes: 250000 years, radius: 6e6, look: cooling crust, material: rock }
   - { date: -4540966000, takes: 1 day, radius: 6.16e6, look: molten, material: rock, state: molten }
-  - { date: -4540916000, takes: 250000 years, radius: 6.16e6, look: bare rock, material: rock }
+  - { date: -4540916000, takes: 250000 years, radius: 6.16e6, look: cooling crust, material: rock }
   # The great impact. For two days nothing of it holds still.
   - {
       date: { from: -4530000000, to: -4430000000, best: "-4519000000-06-01 11:22" },
@@ -467,22 +476,29 @@ phases:
       state: molten,
       surface: not stable,
     }
+  # Rock boils off it, and its air is rock as well, with clouds of melted rock. For a thousand years it shines like a small
+  # star, until all of that has rained down.
   - {
       date: { from: -4530000000, to: -4430000000, best: "-4519000000-06-03 12:00" },
-      takes: 1000 years,
+      takes: 10 days,
       radius: 6.371008e6,
-      look: molten,
-      material: rock,
-      state: molten,
+      look: glowing cloud,
+      material: gas,
     }
-  # The last of the melted rock freezes some two million years after the impact. All the water still hangs over it as
-  # steam, so nothing is seen of the Earth but a ball of cloud.
-  - { date: -4518800000, takes: 1800000 years, radius: 6.371008e6, look: thick cloud, material: gas }
-  # The steam has rained down, and a sea covers nearly all of it.
-  - { date: -4430000000, takes: 30000000 years, radius: 6.371008e6, look: sea, material: water }
+  - { date: -4518999000, takes: 300 years, radius: 6.371008e6, look: molten, material: rock, state: molten }
+  # The melted rock closes some two million years after the impact. All the water hangs over it as steam until then, and
+  # rains down in a few thousand years. The sea is as hot as an oven at first, under air a hundred times as heavy as today's.
+  # So for tens of millions of years nothing is seen of the Earth but a ball of cloud.
+  - { date: -4518800000, takes: 1800000 years, radius: 6.371008e6, look: white cloud, material: gas }
+  # The rock has taken in most of that air. The cloud opens over a sea that covers nearly all of it. Iron is dissolved in
+  # the water and makes it green.
+  - { date: -4430000000, takes: 30000000 years, radius: 6.371008e6, look: green sea, material: water }
+  # Oxygen comes into the air and into the water. The iron rusts, and sinks to the ground.
+  - { date: -2400000000, takes: 500000000 years, radius: 6.371008e6, look: sea, material: water }
 evidence:
   - { source: block:cosmos/jpl-planets, sure: measured, facts: [phases] }
   - { source: block:cosmos/young-earth, sure: disputed, facts: [phases] }
+  - { source: block:cosmos/green-sea, sure: worked out, facts: [phases] }
   - { source: block:cosmos/omnia, sure: worked out }
 
 ---
