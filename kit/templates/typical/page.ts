@@ -240,6 +240,8 @@ function* coversOfTowns(
       if (piece.width !== undefined) yield { ...piece, line: corners };
       else {
         const cut = cutTo(corners, squares);
+        // Nothing is left of a piece that lies beside the tile.
+        if (cut.line.length < 3) continue;
         if (areaOf(cut.line) >= LEAST_SQUARES || cut.cuts.includes(true)) yield { ...piece, ...cut };
       }
     }
