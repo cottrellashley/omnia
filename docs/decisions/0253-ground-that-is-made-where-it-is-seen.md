@@ -23,6 +23,8 @@
 
 **8. The cook writes one page with the rules of a globe,** and refuses one of more than 32 KiB. For the Earth it takes 2.6 KB. A thing's page of facts names it. So the whole ground of the Earth costs a visitor that one page and the climate.
 
+**9. In winter it is white wherever the globe over it is.** No page has another name for that ([D-0263](0263-winter-on-made-ground.md)).
+
 ## Why
 
 - The ground of the Earth at 27 kinds, in tiles of ten levels and at every date, would be far too much to store. Rules take almost nothing, and the owner asked for rules ("we author the laws once, and the universe emerges from their application", R46).
@@ -41,7 +43,6 @@
 - Every plan works out twice what is made: once to find where the middle of the picture lies on the land ([D-0227](0227-a-picture-is-told-from-its-ground.md)), and once for all that the picture shows. On a machine in the cloud that adds a millisecond.
 - Crowds are laid by sort and climate alone. No stream, no slope and no path moves a tree.
 - The rivers that the globe draws are not on made ground.
-- Snow and ice that come with the season are not on it either. In winter the globe shows them, and the ground close by does not.
 
 ## What it changes
 

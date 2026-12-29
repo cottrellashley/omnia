@@ -47,6 +47,35 @@ export function snowOf(number: number): number {
  */
 export const COLDER = { snow: 0.25, ice: 0.35 } as const;
 
+/** How cold a globe is at a date. */
+export interface ColdAtDate {
+  /**
+   * The sine of how high its lamp stands over the equator, to the north, and that of a quarter of its round before. How it
+   * stood at any time before follows from the two.
+   */
+  readonly season: readonly [now: number, before: number];
+  /** How far the rounds pass too fast to be followed, from 0 to 1. At 1 no season counts any more. */
+  readonly evened: number;
+  /** How much of the most ice there ever was lies on it, as a share. */
+  readonly ice: number;
+}
+
+/**
+ * How far snow on land, or ice on water, is from lying at a place: more than 0 where it lies there at that date. `number`:
+ * that of the place, and `north`: the sine of its latitude. `kit/shaders/by-date.wgsl` has the same rule, and breaks up the
+ * edge between the two.
+ */
+export function liesBy(
+  what: keyof typeof COLDER,
+  number: number,
+  north: number,
+  { season: [now, before], evened, ice }: ColdAtDate,
+): number {
+  const lags = 2 * Math.PI * SEASON[what];
+  const stood = (1 - evened) * (now * Math.cos(lags) + before * Math.sin(lags));
+  return snowOf(number) + COLDER[what] * ice - stood * bounded(SIDES * north, -1, 1);
+}
+
 /**
  * How high the lamp stands at most toward the pole on the side of a place, by the highest that it ever stands over the
  * equator. Close to the equator the one side goes over into the other. `north`: the sine of the latitude of the place.
@@ -55,6 +84,19 @@ export function highestAt(north: number, highest: number): number {
   return highest * Math.min(1, SIDES * Math.abs(north));
 }
 const SIDES = 12;
+
+/**
+ * How far snow on land, or ice on water, is from lying at a place all year: more than 0 where no summer melts it. `highest`
+ * is the sine of the highest that the lamp ever stands over the equator, and `ice` how much of the most old ice lies there.
+ */
+export function staysBy(
+  what: keyof typeof COLDER,
+  number: number,
+  north: number,
+  { highest, ice }: { readonly highest: number; readonly ice: number },
+): number {
+  return snowOf(number) + COLDER[what] * ice - highestAt(north, highest);
+}
 
 /**
  * The number of how much green a place loses in its other half of the year, from 0 to 1. It is more than 0 where the ground

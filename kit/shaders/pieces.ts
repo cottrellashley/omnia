@@ -32,6 +32,7 @@ import spraysCode from './sprays.wgsl?raw';
 import stripesCode from './stripes.wgsl?raw';
 import treesCode from './trees.wgsl?raw';
 import waysCode from './ways.wgsl?raw';
+import winterCode from './winter.wgsl?raw';
 
 /* The parts of shaders that more than one shader uses. Each is joined to the end of a shader that needs it. */
 
@@ -55,6 +56,12 @@ export const LIVING = { file: 'kit/shaders/living.wgsl', code: livingCode };
 
 /** What the date does to the ground of a picture: snow, straw, ice on water and lamps. It needs `LIVING` and `EYE` too. */
 export const BY_DATE = { file: 'kit/shaders/by-date.wgsl', code: byDateCode };
+
+/**
+ * How much snow and ice lies on a ground close by. A shader that uses it binds its numbers by name, and needs `BY_DATE`, `CUBE`,
+ * `EYE`, `LAID`, `LIVING` and `NOISE` too.
+ */
+export const WINTER = { file: 'kit/shaders/winter.wgsl', code: winterCode };
 
 /** The climate of a place. A shader that uses it is given its maps and a sampler that goes round and round, and binds both by name. */
 export const CLIMATE = {

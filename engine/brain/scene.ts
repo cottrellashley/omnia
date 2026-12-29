@@ -1,8 +1,10 @@
+import type { ColdAtDate } from '../../contract/ground-by-date.ts';
 import type { Id } from '../../contract/names.ts';
 import type { PageName } from '../../contract/pages.ts';
 import type { View, Window } from '../../contract/view.ts';
 import type { Known } from '../plan/known.ts';
 import type { RestsOn, YearSeen } from '../plan/plan.ts';
+import { coldIn } from './dated.ts';
 import type { BallSeen } from './globe.ts';
 import { type GroundOnBall, groundsOn } from './land.ts';
 import { type LooksAsked, looksAsked } from './looks.ts';
@@ -52,6 +54,8 @@ export interface Scene {
   readonly under: () => Under;
   /** What the year does on the ground of one of its balls. */
   readonly yearOn: (ball: Id) => YearSeen | undefined;
+  /** How cold it is there, so that snow lies on it or not. */
+  readonly coldOn: (ball: Id) => ColdAtDate | undefined;
 }
 
 /**
@@ -80,7 +84,11 @@ export function sceneOf(known: Known, view: View, window: Window): Scene | undef
   const standing = once(() => staysAsked(known, view, window, balls, grounds));
   const years = once(() => yearsIn(here, stand));
   const yearOn = (ball: Id) => years()(ball);
-  const under = once(() => underMiddle(known, view.date, { balls, grounds, asked: standing, yearOn }));
+  const cold = once(() => coldIn(here, stand));
+  const coldOn = (ball: Id) => cold()(ball);
+  const under = once(() => {
+    return underMiddle(known, view.date, { balls, grounds, asked: standing, yearOn, coldOn });
+  });
   return {
     stand,
     ways,
@@ -98,6 +106,7 @@ export function sceneOf(known: Known, view: View, window: Window): Scene | undef
     standing,
     under,
     yearOn,
+    coldOn,
   };
 }
 
