@@ -15,6 +15,7 @@ of: block:cosmos/rhea
 detail: 1171
 life: { start: { year: -4000000000, doubt: 400000000 } }
 picture:
+  takes: 400000000 years
   sheets:
     - {
         face: 0,

@@ -15,6 +15,7 @@ of: block:cosmos/europa
 detail: 2396
 life: { start: { year: -60000000, doubt: 30000000 } }
 picture:
+  takes: 30000000 years
   sheets:
     - {
         face: 0,

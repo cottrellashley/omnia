@@ -106,7 +106,7 @@ export class BallNumbers {
   near = 0;
   /** How many of those fill the whole picture and have ground close by on them, which hides them where it lies. */
   covered = 0;
-  /** Whether one of them has a picture of its ground. */
+  /** Whether one of them has a picture of its ground, or a coarse one. */
   isPictured = false;
   /** The rows of the balls that show through what covers their ground: while that rises, and along its rim. */
   readonly through: number[] = [];
@@ -176,7 +176,8 @@ export class BallNumbers {
         0,
       );
       const picture = this.#picture(globe?.picture, ground);
-      this.isPictured ||= picture > 0;
+      const coarse = this.#coarse(ball);
+      this.isPictured ||= Math.max(picture, coarse) > 0;
       this.balls.broken(row + 28, strength);
       this.balls.whole(row + 29, TOLD[told], picture);
       const steeper = steeperAt(plan.width, sight.drawn, hillsOf(look));
@@ -186,6 +187,7 @@ export class BallNumbers {
       this.balls.broken(row + 35, (globe?.pictured ?? 1) * (globe?.picture?.come ?? 1));
       this.balls.broken(row + 36, ...sky.turned, ...sky.days, ...sky.strength, sky.mean, clouds * cloudy);
       this.balls.broken(row + 44, ...pressedOf(ball));
+      this.balls.whole(row + 47, coarse);
     }
   }
 
@@ -197,6 +199,16 @@ export class BallNumbers {
     const row = this.layers.add();
     if (row === undefined) this.isCut = true;
     else this.layers.whole(row, first, this.sheets.count - first);
+  }
+
+  /**
+   * The slot of the coarse picture of a ball, counted from 1, and in the upper half of the word how far it has come in. Where
+   * the ball has none this is 0.
+   */
+  #coarse({ coarse }: Ball): number {
+    if (!coarse) return 0;
+    const slot = this.#held.look(coarse.page, coarse.grid);
+    return slot === undefined ? 0 : slot + 1 + Math.round(coarse.come * 0xffff) * 2 ** 16;
   }
 
   /** The sheet with the picture of a ground, counted from 1, or 0 where there is none. The ground itself carries it. */
