@@ -3,12 +3,21 @@ import type { GroundOutside, LayerOutside, Substance } from '../../contract/outs
 import { NO_PLATE } from '../../contract/places.ts';
 import { pairOf } from '../../contract/plane.ts';
 import { compareDates, type ExactDate } from '../../contract/time/dates.ts';
+import limits from '../../limits/limits.json' with { type: 'json' };
 import type { Known } from '../plan/known.ts';
 import type { Need, RestsOn } from '../plan/plan.ts';
 import type { PartOfBuilding } from '../plan/shapes.ts';
 import { type GroundOnBall, heightsUnder } from './land.ts';
 import { axesOfPlate } from './layers.ts';
-import { buildingMet, liesAt, type MetThere, pagesNear, type StayNear, staysNear } from './meets.ts';
+import {
+  buildingMet,
+  crowdMet,
+  liesAt,
+  type MetThere,
+  pagesNear,
+  type StayNear,
+  staysNear,
+} from './meets.ts';
 import type { PlaceOnGround } from './over.ts';
 import { lineIn, onLine, outOfBall, type SightLine } from './sight-line.ts';
 import type { Asked } from './standing.ts';
@@ -85,13 +94,14 @@ function underOn(
   const onGround = onLine(line, nearer);
   const standing = asked.find(({ ball: other, lives }) => other === ball && lives.plate === plate);
   const pages = standing ? pagesNear(standing, line) : [];
+  const when = { date, fastest: fastestIn(ball.metre, standing?.shortest ?? 0) };
   const near = pages.flatMap((page) => {
     const held = known.stays(page.page);
     return held && standing ? [staysNear(page, held, standing, date, line, onGround)] : [];
   });
   const first = near
     .flatMap(({ standing }) => standing)
-    .flatMap((stay) => metOf(stay, line, ground) ?? [])
+    .flatMap((stay) => metOf(stay, line, ground, when) ?? [])
     .reduce<Found | undefined>((best, met) => (best && best.nearer >= met.nearer ? best : met), undefined);
   const lowest = { nearer, out: times(1 / lengthOf(onGround), onGround) };
   const covers = near.flatMap(({ covers }) => covers);
@@ -130,14 +140,28 @@ function metOf(
   { held, row, foot, axes }: StayNear,
   line: SightLine,
   ground: GroundOutside,
+  when: { readonly date: ExactDate; readonly fastest: number },
 ): Found | undefined {
   const shape = held.shapeOf(row);
-  if (!shape || !('building' in shape)) return undefined;
-  const met = buildingMet(shape.building, { foot, axes }, line);
+  if (!shape || 'cover' in shape) return undefined;
+  const met =
+    'crowd' in shape
+      ? crowdMet(shape.crowd, { foot, axes }, line, when)
+      : buildingMet(shape.building, { foot, axes }, line);
   return met && { ...met, of: madeOf(met.part, ground) };
 }
 
-/** What a part of a building is made of, by what its ground says of all that look like it. */
+/**
+ * How fast somebody may go to be met, in metres a second. In the shortest time for which anything still shows they cross no
+ * more than a small share of the picture. Else whoever goes in on a street would come to everybody in turn who passes there.
+ * While the clock stands still, so does everybody.
+ */
+function fastestIn(metre: number, shortest: number): number {
+  const { crossesAtMostOneIn } = limits.pictures.underMiddle;
+  return shortest === 0 ? Number.POSITIVE_INFINITY : 1 / (crossesAtMostOneIn * metre * shortest);
+}
+
+/** What a part is made of, by what its ground says of all that look like it. */
 function madeOf(part: PartOfBuilding, { built }: GroundOutside): Substance | undefined {
   if ('walls' in part) return built?.walls[part.walls];
   return 'roof' in part ? built?.roofs[part.roof] : built?.parts[part.part];

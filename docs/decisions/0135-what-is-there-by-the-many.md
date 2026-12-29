@@ -33,9 +33,9 @@
 
 - Nobody waits at a light, turns a corner into another street, or gives way. Two that meet at a crossing go through each other.
 - A bridge has no height yet, so what goes over it lies as low as the water ([the gaps](../contract-gaps.md)).
-- Closer than some 60 m a crown is a picture drawn too large. Real leaves and branches are a piece of their own.
+- One picture of a crown would be drawn too large in a view of less than some 60 m. [D-0137](0137-what-is-there-by-the-many-close-by.md) says how leaves and branches take over there.
 - Trees have the same leaves all year. The seasons come later.
-- Trees are the first of the crowds that are drawn. [D-0136](0136-whoever-goes-along-a-line.md) tells how the others are.
+- Trees are drawn in a way of their own. [D-0136](0136-whoever-goes-along-a-line.md) tells how all the others are.
 
 ## What it changes
 

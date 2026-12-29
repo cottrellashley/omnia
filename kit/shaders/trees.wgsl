@@ -28,14 +28,44 @@ fn stretched(grown: Grown, down: f32) -> f32 {
   return sqrt(long * long * (1 - down * down) + down * down);
 }
 
+// A tree that is so close that its leaves are drawn one by one. All its lengths are in widths.
+struct CloseTree {
+  middle: vec3f,
+  half: f32,
+  colour: vec3f,
+  long: f32,
+  // Which of the pictures of crowns it is, and in the ninth bit whether that is seen from behind.
+  which: u32,
+  // The thing that it stands on, and its number by chance.
+  thing: u32,
+  chance: u32,
+  // How many of its leaves have come out, from 0 to 1.
+  out: f32,
+}
+
+// How many of the leaves of a crown are drawn by themselves, from 0 to 1, where it is so many pixels wide. The picture of a
+// crown has 256 of them. So its leaves come out as it would begin to blur.
+fn in_leaves(pixels: f32) -> f32 {
+  return saturate((pixels - 280) / 140);
+}
+
 // The picture of a crown reaches further than the crown, to every side. `crowns.wgsl` has the same number.
 const REACHES = 1.15;
-// How many pictures there are of round crowns, and of those that run to a point.
-const ROUND_ONES = 10u;
-const POINTED_ONES = 2u;
+// How many pictures there are of round crowns, and of those that run to a point. `leaves.wgsl` says what is in them.
+const ROUND_PICTURES = 10u;
+const POINTED_PICTURES = 2u;
 
 // Which of the pictures shows a tree.
 fn picture_of(tree: Tree) -> u32 {
   let chance = tree.chance >> 24;
-  return select(chance % ROUND_ONES, ROUND_ONES + chance % POINTED_ONES, tree.sort == 1);
+  return select(chance % ROUND_PICTURES, ROUND_PICTURES + chance % POINTED_PICTURES, tree.sort == 1);
+}
+
+const BARK = vec3f(0.085, 0.068, 0.052);
+const LEAF_GREEN = vec3f(0.072, 0.102, 0.034);
+
+// One tree is lighter than another, and one is a little warmer.
+fn colour_of(tree: Tree) -> vec3f {
+  let warm = 0.22 * (share_of(tree.chance, 2) - 0.5);
+  return LEAF_GREEN * mix(0.8, 1.25, share_of(tree.chance, 1)) * vec3f(1 + warm, 1, 1 - 0.6 * warm);
 }

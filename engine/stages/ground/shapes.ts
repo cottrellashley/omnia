@@ -6,8 +6,10 @@ import { dressIn } from '../../../kit/templates/building/dress.ts';
 import { facesOf } from '../../../kit/templates/building/faces.ts';
 import { solidAt } from '../../../kit/templates/building/packed.ts';
 import { coverAt, shapeAt } from '../../../kit/templates/cover/packed.ts';
+import { metOf } from '../../../kit/templates/crowd/met.ts';
+import { someOfCrowdAt } from '../../../kit/templates/crowd/packed.ts';
 import { NOWHERE, type Reaches } from '../../../kit/templates/reaches.ts';
-import type { BuildingToMeet, PartOfBuilding, ShapeOnGround } from '../../plan/shapes.ts';
+import type { BuildingToMeet, CrowdToMeet, PartOfBuilding, ShapeOnGround } from '../../plan/shapes.ts';
 
 /* What stands in a row of a page, as a line of sight meets it. */
 
@@ -29,7 +31,7 @@ export function shapesOf(
   };
 }
 
-/** The shape in a row, or nothing for the copy of a model and for what is there by the many. */
+/** The shape in a row, or nothing for the copy of a model. */
 function shapeIn(
   { table, shapes }: Pick<Stays, 'table' | 'shapes'>,
   { begins }: Pick<Reaches, 'begins'>,
@@ -39,9 +41,14 @@ function shapeIn(
   if (at === NOWHERE) return undefined;
   const own = table.subarray(row * STAY_BYTES + 27, (row + 1) * STAY_BYTES);
   const { isCover, isCrowd } = shapeAt(shapes, at);
-  if (isCrowd) return undefined;
+  if (isCrowd) return { crowd: crowdAt(shapes, at, own[0] as number, row) };
   if (isCover) return { cover: { layer: own[1] as number, ...coverAt(shapes, at) } };
   return { building: buildingAt(shapes, at, own) };
+}
+
+function crowdAt(shapes: Uint8Array, at: number, look: number, row: number): CrowdToMeet {
+  const some = someOfCrowdAt(shapes, at);
+  return { metBy: (line, when) => metOf(some, { ...when, look, row }, line) };
 }
 
 function buildingAt(shapes: Uint8Array, at: number, own: Uint8Array): BuildingToMeet {

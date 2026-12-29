@@ -15,20 +15,26 @@ export interface SightLine {
   readonly at: Vector;
   /** The way along it to the eye. It is 1 long. */
   readonly toEye: Vector;
+  /** The way to the right in the picture. It is 1 long. */
+  readonly right: Vector;
 }
 
 /** The line in a picture without perspective, in which a metre is so long. */
 export function lineIn({ axes, at }: Pick<Sight, 'axes' | 'at'>, metre: number): SightLine {
-  return { at: times(1 / metre, into(axes, minus(NO_WAY, at))), toEye: into(axes, [0, 0, 1]) };
+  const [right, toEye] = [into(axes, [1, 0, 0]), into(axes, [0, 0, 1])];
+  return { at: times(1 / metre, into(axes, minus(NO_WAY, at))), toEye, right };
 }
 
 /** The place on a line that lies so far before the middle of the picture. */
-export function onLine({ at, toEye }: SightLine, nearer: number): Vector {
+export function onLine({ at, toEye }: Pick<SightLine, 'at' | 'toEye'>, nearer: number): Vector {
   return plus(at, times(nearer, toEye));
 }
 
 /** How far before the middle of the picture a line comes out of a ball. One that passes the ball by never does. */
-export function outOfBall({ at, toEye }: SightLine, radius: number): number | undefined {
+export function outOfBall(
+  { at, toEye }: Pick<SightLine, 'at' | 'toEye'>,
+  radius: number,
+): number | undefined {
   const [along, square] = [dot(at, toEye), dot(at, at)];
   const rest = along * along + radius * radius - square;
   if (rest < 0) return undefined;
