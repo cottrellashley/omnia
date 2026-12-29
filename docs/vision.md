@@ -20,7 +20,7 @@ Seven words say how far a thing has come.
 | Being built | Somebody is working on it now |
 | Designed | It is written down, and nobody has begun to build it |
 
-Most of what is tried is in **the local journey**, a trial in `apps/omnia`. It goes from the globe down to a wall in New York on one's own machine, and draws all of it by itself, beside the engine's own stages ([D-0107](decisions/0107-from-survey-to-material.md)).
+**The engine now goes the whole way by itself,** from the web of galaxies into one brick of New York, on [a page that is open to everybody](https://omnia-zeta-six.vercel.app/omnia/). **The local journey** is an older trial beside it, in `apps/omnia`, on one's own machine. It still shows what the engine does not yet: one neighbourhood of New York through its years ([D-0107](decisions/0107-from-survey-to-material.md)).
 
 What is said here of the state of the work is that of 28 December 2026. [status.md](status.md) has the newest.
 
@@ -29,20 +29,21 @@ What is said here of the state of the work is that of 28 December 2026. [status.
 1. [Omnia in two minutes](#omnia-in-two-minutes)
 2. [What the owner wants](#what-the-owner-wants)
 3. [What is true at every scale](#what-is-true-at-every-scale)
-4. [The whole zoom in one table](#the-whole-zoom-in-one-table)
-5. [Above the satellite view: what those scales share](#above-the-satellite-view-what-those-scales-share)
-6. [The scales above, one by one](#the-scales-above-one-by-one)
-7. [The bridge: the satellite view](#the-bridge-the-satellite-view)
-8. [Below the satellite view: facts, rules and assets](#below-the-satellite-view-facts-rules-and-assets)
-9. [The scales below, one by one](#the-scales-below-one-by-one)
-10. [Time at every scale](#time-at-every-scale)
-11. [The small things that matter](#the-small-things-that-matter)
-12. [The engine in one picture](#the-engine-in-one-picture)
-13. [What comes on top](#what-comes-on-top)
-14. [Decided, assumed and open](#decided-assumed-and-open)
-15. [Built, tried and designed](#built-tried-and-designed)
-16. [Who builds what, and in which order](#who-builds-what-and-in-which-order)
-17. [Where to read on](#where-to-read-on)
+4. [A visit is a way from event to event](#a-visit-is-a-way-from-event-to-event)
+5. [The whole zoom in one table](#the-whole-zoom-in-one-table)
+6. [Above the satellite view: what those scales share](#above-the-satellite-view-what-those-scales-share)
+7. [The scales above, one by one](#the-scales-above-one-by-one)
+8. [The bridge: the satellite view](#the-bridge-the-satellite-view)
+9. [Below the satellite view: facts, rules and assets](#below-the-satellite-view-facts-rules-and-assets)
+10. [The scales below, one by one](#the-scales-below-one-by-one)
+11. [Time at every scale](#time-at-every-scale)
+12. [The small things that matter](#the-small-things-that-matter)
+13. [The engine in one picture](#the-engine-in-one-picture)
+14. [What comes on top](#what-comes-on-top)
+15. [Decided, assumed and open](#decided-assumed-and-open)
+16. [Built, tried and designed](#built-tried-and-designed)
+17. [Who builds what, and in which order](#who-builds-what-and-in-which-order)
+18. [Where to read on](#where-to-read-on)
 
 ## Omnia in two minutes
 
@@ -80,6 +81,8 @@ What is said here of the state of the work is that of 28 December 2026. [status.
 The two halves are only a way of building. Whoever uses Omnia never meets them.
 
 ## What the owner wants
+
+The goal in one sentence, from the owner's earlier repository, whose whole spirit is to come into this engine (R60): "To compact all of human knowledge in the most visually intuitive and interactively interesting and engaging as possible."
 
 [requirements.md](requirements.md) holds the owner's own words, each with a number. This is what they come to.
 
@@ -151,7 +154,7 @@ The owner names five parts of Omnia, and what each is responsible for (R46). The
 | The asset library | "Reusable visual components appropriate to geography, climate, culture and era" | Models, looks and styles that any place can name | Nothing in the engine or the cook chooses one by place and date yet |
 | The temporal laws | What exists at a date, and how it changes | Exact lives, phases, orbits, plates, growth | What changes by rule between two dates that are known, such as a town |
 | The physical laws | Where things can be, and how they move, grow and touch each other | Orbits, the lie of the ground, and what is worked out beforehand, such as a collision | Where typical things may stand, so that no tree grows on a road |
-| The laws of drawing | What is seen, what hides what, shadows, and how much detail | The engine | Its own drawing of the near ground and of deep space |
+| The laws of drawing | What is seen, what hides what, shadows, and how much detail | The engine, from the web of galaxies to one brick | The run on two laptops that proves how fast it is |
 
 "We author the laws once, and the universe emerges from their application." An artist makes a beautiful tree once, and the laws take care of every place, date and light in which it will ever stand. [D-0029](decisions/0029-the-laws-are-authored-once.md) holds the design against these five.
 
@@ -179,7 +182,37 @@ Every handover on this page goes by the same four rules, whether it leads into a
     round it                Both sides agree         has left by the edges
 ```
 
-A tool is to draw both sides of every handover and compare them. A jump of more than a quarter of a pixel, or light that is off by more than 2%, stops the build (proposed). The first of these handovers is drawn: a globe grows out of its mark ([D-0033](decisions/0033-what-is-thin-in-space.md)). The tool is still to be built ([change 0013](changes/0013-system-and-first-crossings.md)).
+**Three things look after the handovers.**
+
+- `npm run prove` draws both sides of every crossing between a mark and a globe. It names each one that jumps by more than a quarter of a pixel, or whose light is off by more than 2% (proposed, [D-0034](decisions/0034-how-a-crossing-is-proved.md)).
+- `npm run film` draws any way through the page picture by picture, as a visitor has it, and names each place where one picture does not go over evenly into the next ([D-0194](decisions/0194-a-way-is-filmed-on-the-page.md)).
+- [handovers.md](handovers.md) has one line for each handover, in scale, in time and in theme: what was seen there, whether it holds, and who mends what does not. One agent always watches them (R63).
+
+## A visit is a way from event to event
+
+Omnia is a block universe (R60). All of space and all of time are there at once, as every picture of a finished film is there before anybody watches it. At any date the whole has exactly one state, from the galaxies down to a single street.
+
+**What a person sees is one event: a place and a moment together.** The Earth on the day of the great impact is one event. The Earth this morning is another. A visit is a way through such events, and nothing in the block ever changes because somebody looked.
+
+Three things follow for whoever builds.
+
+**A way through time is a journey, just as a way through space is.** A billion years back is a way like that to another star. It has a start and an end, and whatever lies between them passes by. So time has handovers of its own, and each gets the same care as one of scale.
+
+**Something changes at every scale in every age.** Galaxies draw together over billions of years, and stars are born over millions. Lands drift, ice comes and goes, towns grow and vanish, shadows go round once a day, and a heart beats once a second. [time-and-scale.md](time-and-scale.md) has the table: what there is to see at each scale in each age, what of it is drawn today, and how fast it is best watched.
+
+**So how close and how fast belong together.** Whoever looks at the whole galaxy wants a hundred million years a second, and whoever looks at a street wants an hour. The engine offers the pace at which there is something to see, and shows which one it is. The person can always set another.
+
+| What a block universe asks | How Omnia has it |
+|---|---|
+| One date for all that is in the picture, near and far | Built. The stars behind a planet stand where they stood at its date |
+| Any date by any way gives the same picture | Built. Gate 1 holds it with every build |
+| Time goes as fast as there is something to see | Built ([D-0027](decisions/0027-each-thing-has-a-flow-of-time.md)) |
+| What goes too fast to be seen is shown as its mean | Built for hours, days and orbits ([D-0190](decisions/0190-one-hour-and-one-day-at-speed.md)). Designed for a town and its traffic |
+| One can come as close to a moment as to a thing | In part. The line of time counts whole nanoseconds, so inflation has no room on it yet |
+| Before a thing is there, its place shows what it came from | In part. The Sun has its cloud and its disc. Where no recipe tells of anything before, the view says "not there yet" |
+| Each thing says by itself how far off it still counts, and for how long a stretch of time | Built for what stands on the ground ([D-0130](decisions/0130-what-stands-on-the-ground.md), [D-0131](decisions/0131-who-is-drawn-and-when.md)) |
+| For each sort of star there is a true one to go to: a giant, a dwarf, a pulsar, a black hole | Planned |
+| Whatever anybody knows fits in, once it says where, when, how sure and from whom | Built for what the ten kinds can draw. Designed for sets of data that strangers bring |
 
 ## The whole zoom in one table
 
@@ -312,7 +345,7 @@ Above a globe almost nothing goes over the line. The recipe of a galaxy weighs a
 | Stored | One thing with its size by date. For the web a seed, a count, how far the empty places lie apart, and the brightest and the faintest galaxy. A few galaxies by name |
 | Made by rule | Where every other galaxy lies, its size, its colour and its lean |
 | Loaded | The page of that recipe, and no list of galaxies |
-| How far it is | Built: how it grows, the flow of time, and the form of the web. Being built: the drawing, and the diagram at the top ([change 0017](changes/0017-deep-space.md)) |
+| How far it is | Built: a web of two million million galaxies with its gas, through all of its ages: one glow that cools and clears, the dark, the first stars along the threads, the web of today in fine threads. Designed: the diagram at the top ([change 0017](changes/0017-deep-space.md)) |
 
 **On into a galaxy.** What lies round a thing always holds its outside: its size, its colour, its light and its lean. That is what the web shows of a galaxy that has a recipe. On the way in it grows from a point into a small disc. Where it is large enough to show more, its own stars and dust take over, at the same place, with the same lean and the same light. The rest of the web leaves by the edges of the picture. Nothing is faded over anything else.
 
@@ -329,7 +362,7 @@ Above a globe almost nothing goes over the line. The recipe of a galaxy weighs a
 | Stored | About 200 bytes: a seed, how many stars, the brightest and the faintest, the shape, how it turns, its gas and its dust |
 | Made by rule | Where each star is at any date, how bright it is, and its colour |
 | Loaded | Nothing more. Stars are made in small cells as the eye comes near them |
-| How far it is | Built: the recipes for crowds of stars and for gas, the drawing of both (change 0017), and the five galaxies |
+| How far it is | Built: our galaxy with 80 billion stars, its arms, its dust and its gas, as it grows from a small knot into a disc, and its four neighbours at their true places |
 
 **On into its stars.** The disc has no wall to go through. As the eye goes in, stars that were too faint come out of the glow, and the glow gives up as much light as they bring. So the light stays the same, and no star ever pops up. By and by the disc is a band of light all round, and the nearest stars pass by.
 
@@ -346,7 +379,7 @@ Above a globe almost nothing goes over the line. The recipe of a galaxy weighs a
 | Stored | For a star with a recipe: its place, its size, its light, and its phases with their dates and sources |
 | Made by rule | All the other stars, and the face of a star that nobody has mapped |
 | Loaded | One page for the star that is chosen, 128 KiB at most |
-| How far it is | Built: a star as a ball that lights what is round it, with its glare, and marks for what is too small to be seen. Designed: the sky of true stars, and the black hole ([plan](plan.md#milestones-2-to-6-one-stage-made-rich-at-a-time), milestone 3) |
+| How far it is | Built: the stars of the galaxy, each at a place that follows from a rule, and the Sun as a burning ball with its glare. The Sun is born with a thousand others out of a dark cloud. Designed: the sky of true stars, and the black hole ([plan](plan.md#milestones-2-to-6-one-stage-made-rich-at-a-time), milestone 3) |
 
 **On into a system.** The star is still a point with a glare when its planets begin to show. At true size they would be invisible, so each has a mark, which is a point in a thin ring that keeps its size on the screen. The mark rides on the trail of its orbit. The trails grow until they fill the picture.
 
@@ -363,7 +396,7 @@ Above a globe almost nothing goes over the line. The recipe of a galaxy weighs a
 | Stored | For each body its orbit, its turn and its lean, its size, its phases with their dates, what it is made of, and its sources |
 | Made by rule | Where each body is at a date, which side is lit, and what lies in whose shadow. The craters and cracks that are finer than the map of a body ([D-0195](decisions/0195-what-has-no-ground-has-no-ink.md)) |
 | Loaded | One page with the outsides of all that goes round the Sun. None of the Earth's own pages, until somebody goes there |
-| How far it is | Built: two made-up systems, with planets, moons and stars as lit balls, their trails and their marks, [open to everybody](https://omnia-zeta-six.vercel.app/omnia/). Being built: depth and flights ([change 0014](changes/0014-depth-and-flights.md)), and the recipe of the true Solar System. Designed: the cloud of the Sun, and the birth of the Moon (milestone 3) |
+| How far it is | Built: the true Solar System from its cloud to today. The Sun, the planets with Pluto and 21 moons are there with their sizes, leans and turning, and so are rings, trails and marks. A disc of gas stands round the young Sun, and a great impact makes the Moon. Depth, the glide and flights are built too ([change 0014](changes/0014-depth-and-flights.md)). In part: where each planet stands. It is right on 1 January 2027, and up to 16 degrees off on other dates, or 34 for Mercury |
 
 **On into a planet.** Under the point of the mark a ball begins to grow, and the ring fades as the ball fills it. Where the picture is 45 times as wide as the radius of the ball, one thing changes that nobody sees. Outside that width the stars hold still and the planet turns. Inside it the ground holds still under the hand and the sky goes round. At that width both give the same picture.
 
@@ -380,7 +413,7 @@ Above a globe almost nothing goes over the line. The recipe of a galaxy weighs a
 | Stored | Each of these is a layer with its own dates, its own sources and its own pace. An outline is kept as a grid of distances to the nearest edge. So a coast is sharp at any size, and it truly moves. Two pictures of a coast, blended, would show two faint coasts. For today there are pictures from satellites |
 | Made by rule | Where land lies between two dates that are known, carried on its plate. Day and night, air and shadow |
 | Loaded | The tiles that lie in the picture, as fine as the screen can show and no finer. While somebody zooms steadily there is room for about 24 KB for each |
-| How far it is | Built: the globe with light, air, clouds and night, [open to everybody](https://omnia-zeta-six.vercel.app/omnia/), and the whole true Earth of today, from pictures by satellites ([D-0074](decisions/0074-the-real-earth-from-above.md)). Designed: its history (milestone 2) |
+| How far it is | Built: the globe with light, air, clouds and night, the whole true Earth of today from pictures by satellites ([D-0074](decisions/0074-the-real-earth-from-above.md)), and its ages before that: molten rock, the first sea, lands that drift for 1.8 billion years, and the ice of all ages. Being built: true coasts for the last 540 million years. Designed: animals, peoples and borders (milestone 2) |
 
 The Moon, the other planets and their moons go the same way, with maps of their own. A gas giant and a star have no ground. Below their last map their recipe is to say what fills the picture, down to a first sample of gas.
 
@@ -407,7 +440,7 @@ So the globe lays itself flat and becomes a drawing in one movement. While it do
 
 **Why nobody will notice.** Both halves use one contract, one cook, one brain, one loader, one clock and one picture that every stage fills. Nothing in the code knows that there are two of them. Once they are joined there is no split, no seam and no second engine.
 
-**What is there today.** The local journey already goes from the whole globe to a neighbourhood of New York in one movement. It draws all of it by itself, beside the engine's own stages. So it proves the way and the feel, and the join in the engine is still to be made (D-0107).
+**What is there today.** The engine makes this join itself, in one movement, and in films of it every step goes over evenly into the next. Light turns into ink between 1,911 and 637 km. From there to 25 km the eye leans back, and between 12 and 6 km the city rises out of its own picture ([D-0204](decisions/0204-the-ground-rises-out-of-the-picture.md)). [handovers.md](handovers.md) has each of these. What is still missing is the flight from the Solar System to a street and back without a wait, on a laptop that counts.
 
 ## Below the satellite view: facts, rules and assets
 
@@ -632,13 +665,13 @@ Three pictures from one eye, in ink and colour, show what comes out:
 
 **The guess and the truth have the same form.** So a place gets truer with every record that somebody adds.
 
-**It is not in the repository yet, and the engine does not draw it yet.** Its city is not published, because of the licences. The twelve rules as a whole have been run on this one city only. The test that counts is still to come: other places, with the rules held still (R56).
+**The function is in `tools/past`** ([D-0182](decisions/0182-what-stood-here-before.md)), and it has worked through all five boroughs of New York. What it gives is a recipe like any other, so the engine draws it, and the date changes the town. Two things are missing. The past of the city is not on the public page yet. And the rules as a whole have been run on this one city only. The test that counts is still to come: other places, with the rules held still (R56).
 
 Two other pieces of the function are in `main`. The importer gives single buildings their years ([D-0106](decisions/0106-years-on-the-map.md)). And the local journey draws one city by the year from a few maps: how far it had grown, its roads and bridges, its shores, and a harbour with boats ([D-0109](decisions/0109-the-city-through-time.md)). What the contract still lacks for the function is being added: a date that a rule may draw, how sure a thing and its dates are, the rule that made it, and a house of five numbers.
 
 ### How far a guess can be trusted
 
-Two trials held rules of this sort against a past that is known. The numbers are counts from that research, which is not in the repository yet.
+Two trials held rules of this sort against a past that is known. The numbers are counts from that research, which stands beside the repository.
 
 | The trial | What the rule was told | What came out |
 |---|---|---|
@@ -705,7 +738,7 @@ It is one movement in four steps.
 
 **It costs little, because it belongs to the asset and not to the place.** One close-up of a brick wall serves every brick wall on the Earth. This is a gift of building everything from a fixed number of assets: each of them can be made beautiful up to the moment at which the material takes over.
 
-**How far it is.** Designed. No asset can say yet what its surfaces are made of ([contract-gaps.md](contract-gaps.md)). Buildings name one material for each sort of wall and roof, and the local journey shows the first three steps for seven of them. None of them opens yet.
+**How far it is.** One brick in a wall of SoHo goes the whole way: its house, its wall, the brick itself, and the piece of it that opens. Every other wall shows its bricks and does not open yet. An asset cannot say yet what its surfaces are made of ([contract-gaps.md](contract-gaps.md)), so for now that hangs on the thing and not on the asset.
 
 ## The scales below, one by one
 
@@ -726,7 +759,7 @@ Every scale down here has a version of its own, made for the size at which it is
 | Stored | The colour and the lie of the land in tiles, how far each point is from the shore, and the outline of the town by date |
 | Made by rule | The light and the relief. How far the town reached between two dates that are known |
 | Loaded | One level of tiles, up to about 145 for a picture |
-| How far it is | Built: the change from a camera's light to washes ([D-0070](decisions/0070-the-picture-that-every-stage-fills.md)), and the washes, the hills and the coasts of the real Earth, with New York down to its streets ([D-0075](decisions/0075-the-ground-round-new-york.md)). Tried: a New York that grows with the year, with its shores, its bridges and its harbour ([D-0109](decisions/0109-the-city-through-time.md)) |
+| How far it is | Built: the change from a camera's light to washes ([D-0070](decisions/0070-the-picture-that-every-stage-fills.md)), the washes, the hills and the coasts of the real Earth with New York down to its streets ([D-0075](decisions/0075-the-ground-round-new-york.md)), and the lean of the eye ([D-0101](decisions/0101-how-the-eye-leans-and-which-way-is-up.md)). Tried: a New York that grows with the year, with its shores, its bridges and its harbour ([D-0109](decisions/0109-the-city-through-time.md)) |
 
 **On into the view from a plane.** The widest roads were lines, and now the narrower ones come in beside them. The mass of the town breaks up along them into blocks, and the tallest buildings come first. Each block has the colour that the mass had there. The ground between them keeps the colour that the satellite saw, until the drawn streets, parks and water are large enough to take its place. They do so all over the picture at once, so no edge of them is ever seen.
 
@@ -743,7 +776,7 @@ Every scale down here has a version of its own, made for the size at which it is
 | Stored | Nothing new. The cook sums up the buildings beforehand |
 | Made by rule | A block has the mean height and the mean colour of its houses. Whatever stands out from it is drawn by itself |
 | Loaded | A few pages. A house that would be smaller than about three pixels lies in its block |
-| How far it is | Being built: the drawing of the near ground, which is a change of its own after [change 0015](changes/0015-the-near-ground.md). Tried: in the local journey streets, roofs, piers and boats follow the year here, in the theme that was chosen. Only the buildings of one neighbourhood come from full records. What lies round it is an estimate (D-0109) |
+| How far it is | Built: the city rises out of its own picture between 12 and 6 km. Whole blocks stand for their houses until those are large enough, and the streets come out after them, so no part of the city is ever empty ([D-0156](decisions/0156-a-cluster-stands-for-its-houses.md)). Tried: in the local journey streets, roofs, piers and boats follow the year here (D-0109) |
 
 **On into an eagle's view.** Where a house gets larger than about three pixels it comes out of its block, at its true place and with its true height. The block goes at the same moment, so nothing is drawn twice.
 
@@ -760,7 +793,7 @@ Every scale down here has a version of its own, made for the size at which it is
 | Stored | About 45 bytes for a building of today: its outline, its height, its roof, its floors, its colours, its years |
 | Made by rule | Walls, windows, roofs and shadows from those bytes. The houses of the past, trees, and what goes on in the streets |
 | Loaded | Pages of up to 512 things each, for what is large enough to be seen and stands long enough to be watched ([D-0131](decisions/0131-who-is-drawn-and-when.md)) |
-| How far it is | Built: the pages, who stands there at a date, the shapes made from the facts, and what the one angle never sees. Tried: one neighbourhood of New York through its years, in the local journey, and the tip of Manhattan since 1625, in the first version of the function. Being built: the drawing in the engine, what stands there by date ([change 0018](changes/0018-lives.md)), and the other boroughs |
+| How far it is | Built: the middle of New York, 13 km wide, with 125,710 buildings and 108,976 trees, in five themes, by day and by night. Cars, boats and people go with the clock. Being built: all five boroughs, which come in a pack of their own because they are too large for a repository ([D-0157](decisions/0157-a-whole-city-comes-in-a-pack.md)). Tried: the city through its years, in the local journey and in `tools/past` |
 
 People and traffic need no data of their own. A rule places them by the date, the hour and the street, and a gentle loop moves them. They are typical, and marked so.
 
@@ -779,7 +812,7 @@ People and traffic need no data of their own. A rule places them by the date, th
 | Stored | For most buildings nothing beyond their 45 bytes. For an asset that an artist has made, its model |
 | Made by rule | Courses, panes, chips and stains, all from the number of the building. So they are the same on every visit |
 | Loaded | The close-up of the asset, once for all places where it stands |
-| How far it is | Tried: a click finds the face of a wall or a roof and names its material. Built: the looks for walls and roofs. Designed: the library, and the close-ups that artists make |
+| How far it is | Built: every wall has its frames, sills and single bricks, down to 3 cm ([D-0173](decisions/0173-a-wall-close-by.md)). Tried: a click finds the face of a wall or a roof and names its material. Designed: the library, and the close-ups that artists make |
 
 **On into the material.** Wall and material are made as one thing with two halves. The outside is how brick looks on any wall. The inside is what one finds in it. Because the wall is drawn with the outside of the very brick that opens, the two match without anybody arranging it.
 
@@ -796,7 +829,7 @@ People and traffic need no data of their own. A rule places them by the date, th
 | Stored | One record for each material: its names, its states, its outside at several sizes, and where the way down begins ([D-0110](decisions/0110-what-a-thing-is-made-of.md)) |
 | Made by rule | The pattern of pores, chips and grains |
 | Loaded | One small page, shared by everything on the Earth that is made of it |
-| How far it is | Tried: seven materials on the very face that was clicked, down to a view 1 mm across, in the local journey. They are patterns on the wall and do not open. Built: the records of materials and states. Being built: the first blocks that open |
+| How far it is | Built: the records of materials and states, and one brick in a real wall of SoHo that opens and can be turned. Being built: that any wall, roof or street leads down for whoever only turns the wheel. Tried: seven materials on the very face that was clicked, in the local journey. They are patterns on the wall and do not open |
 
 **How it opens.** Between about 45 and 6 cm the block takes over the wall from its middle outward. Every pixel shows either the wall or the block, and never a blend. The first picture of the block is the last picture of the wall. Only when the block has the whole picture do the two angles come free.
 
@@ -824,7 +857,7 @@ What a person finds goes by what they went into. The first three ways down are w
 | Stored | Each sample once, for the whole universe: its pieces, how they lie and how they move, how large it is, and its sources |
 | Made by rule | The copies: the frame of a crystal, a crowd of molecules |
 | Loaded | One page for each, 128 KiB at most. No more than two are shown at once |
-| How far it is | Built: how a recipe says all this. Being built: the drawing, and the three ways down |
+| How far it is | Built: how a recipe says all this, the drawing, and the ways down through pond water and granite, in small worlds of their own. Being built: the same below a brick, a leaf and a river of New York |
 
 A sample is an example of its kind, and is marked as one. Nobody claims that these are the very atoms of that wall. A few dozen samples are expected to serve everything in the universe.
 
@@ -850,7 +883,7 @@ All ways meet here. A wall, a leaf, a lake and the Sun end in the same few steps
 | They can | Turn it, and go back out the same way to the very wall that they came from |
 | Time | The same at every date but the first. Before atoms could hold together, about 380,000 years after the Bang, zooming in leads into plasma |
 | Stored | Five or six samples and a few diagrams, each with its sources |
-| How far it is | Designed. It comes with the first three ways down |
+| How far it is | Built: pond water and granite go on to the end of the ruler, in small worlds of their own. Below the first piece of a brick nothing is told yet |
 
 Here the zoom ends, and only here. At the other end it stops at the width of what can be seen today.
 
@@ -994,7 +1027,8 @@ These are what all of it is for in the end, and none of them is part of the engi
 |---|---|
 | The Spotlight | One panel beside the picture that shows what is most worth noticing in it: words, a picture, a small live diagram, always with a source. It can offer a place, a date or a way down, and the person decides |
 | Lenses | Named ways of looking: the paths of animals over the globe while the tree of life grows beside it, how people moved, who voted for what, borders |
-| Stories | A path through scale and time, with music and words. Anyone can make one. Any touch stops it, and the view is the person's again |
+| Stories | A path through scale and time, with music and words. Anyone can make one. Any touch stops it, and the view is the person's again. The first is to lead from the galaxy to the Solar System, the Earth and the Moon, then through life and the drifting lands to the first farmers and the map of history |
+| A small map | A chart in a corner, by scale and by how complex things are. Whoever points at a sort of thing on it finds its kinds, and goes there with one click |
 | Sets of data | Anything with a place, a time and a source, laid over the ground. Two sets by strangers meet by place and date alone |
 | Guides and agents | They use the same actions as everybody else, so an agent can show somebody round |
 | Reading pages, and a world of ideas | Asked for in an earlier plan. They sit on top as well (assumed). Ask the owner before building them |
@@ -1015,11 +1049,16 @@ These are what all of it is for in the end, and none of them is part of the engi
 - Every visitor can choose a theme in the settings. One theme draws the whole view at a time, and the owner prefers the look of animated illustration (R52).
 - One thin slice through everything first (R50), the whole Earth free from above (R51), and all of New York (R48).
 - Two halves, made smooth on their own and then joined (R49).
+- The whole spirit of the earlier repository: a block universe, with all of time at all of its scales (R60).
+- The agents choose for themselves where the owner has said nothing, and write down what they chose (R62).
 
 ### Assumed, until the owner says otherwise
 
+The owner has asked the agents to choose and not to ask (R62). So these hold, and any of them can still be changed.
+
 - New York as it is today is filled first, and its past after that. The thin slice already moves through the years of its buildings.
-- Below an object, materials and atoms are seen in natural light, and not in ink (question 35).
+- Below an object, materials and atoms are seen in natural light, and not in ink (question 35). So from 2.4 m to 10 cm every theme goes back into it ([D-0193](decisions/0193-a-theme-ends-slowly-before-a-wall.md)).
+- Each piece of ground, such as a town, has one heading of its own. Far from any of them north is up (question 12).
 - No theme paints space. It keeps the light of a camera (question 34).
 - Where nothing is known, typical ground and typical things may be shown, marked as typical.
 - Water and people move in a gentle loop while the date stands still.
@@ -1031,8 +1070,7 @@ These are what all of it is for in the end, and none of them is part of the engi
 |---|---|
 | **Which licences Omnia itself gets** (N4). The map of New York is free for anyone to take, as its makers ask ([D-0210](decisions/0210-a-map-that-is-free-to-take.md)) | Nobody else may lawfully use the engine, and the owner may still take the map off the page |
 | **Which Windows laptop is the measure, and a run of the measuring page on both** (N1, N2) | Every limit stays a proposal until then |
-| **Which way is up in a town:** north, or along its streets (question 12) | From which side every building is made |
-| **How the local journey becomes part of the engine.** It draws by itself today (D-0107) | The join, the shared light, and one count of what is loaded |
+| **When the past of the city comes into the engine's own New York.** The function has made it, and the local journey shows some of it (D-0107, D-0182) | Whether the slice moves through time all the way down |
 | **The form of a region's facts, and of the rules with their versions** | The whole past below the satellite view |
 | **Where large files are to live, and what that may cost** (N5) | Everything that is larger than a repository |
 
@@ -1048,18 +1086,18 @@ As of 28 December 2026. [status.md](status.md) is always newer.
 
 | Part | Built | Tried | Being built, or only designed |
 |---|---|---|---|
-| Moving, time and the tree | The view, exact time, the four controls, the flow of time, how things grow | Flights in the local journey | Being built: depth, the glide and flights in the engine (change 14) |
-| Deep space | How a recipe tells a crowd of stars or a cloud of gas | | Being built: drawing them, and the diagram at the top (change 17). Designed: the black hole |
-| Systems and planets | Lit balls with maps, air, clouds and night, the trails of their orbits, marks, and the glare of stars, in two made-up worlds | The true Earth, from satellite pictures | Being built: the recipe of the true Solar System. Designed: the histories of the Earth |
-| The bridge | The change from a camera's light to washes | One movement from the globe to the ground | Designed: the proof that both halves agree |
-| The near ground | Heights, cover and buildings in the cook, pages of what stands there, who is there at a date | One neighbourhood of New York through its years | Being built: the drawing in the engine, blocks for wide views, the other boroughs |
-| Facts, records and rules | Years for single buildings, from a register | The function itself, on the tip of Manhattan at any date since 1625. Two rules, held against the true past of London and of 18 other towns. The growth of the whole city, with its shores, bridges and harbour, from a few maps and the year | Being built: a place for the function in the contract, and a trial of it in the browser, with a slider for the date. Designed: a library that chooses by place and date. Not found out yet: how a wood and a river change by rule |
-| Matter | Records of materials, states and samples | Seven materials on the face that was clicked | Being built: samples that open and turn, down to the last diagram |
-| On top | The actions and the notices | | Designed: the Spotlight, lenses, stories |
+| Moving, time and the tree | The view, exact time, the four controls, the flow of time, how things grow, depth, the glide and flights | | Being built: a finer clock for the first instants |
+| Deep space | The web with its gas through all its ages, our galaxy and its four neighbours, crowds of stars by rule | | Designed: true stars by name, the black hole, the diagram at the top |
+| Systems and planets | The true Solar System from its cloud to today, the Earth through its ages with its drifting lands and its ice | | Being built: true coasts of the past. Designed: life, peoples and borders on the globe |
+| The bridge | The way from a camera's light to ink, the lean of the eye, the city that rises out of its picture | | Designed: the proof on two laptops |
+| The near ground | The middle of New York with every building, its trees, boats, cars and people, blocks for wide views, walls down to single bricks, five themes | One neighbourhood of New York through its years | Being built: all five boroughs, in a pack of their own |
+| Facts, records and rules | Years for single buildings. The function itself, in `tools/past`, for all five boroughs at any date since the first town | The growth of the whole city, with its shores, bridges and harbour, from a few maps and the year. Two rules, held against the true past of London and of 18 other towns | Being built: the past of the city on the public page. Designed: a library that chooses by place and date. Not found out yet: how a wood and a river change by rule |
+| Matter | Records of materials, states and samples, the drawing of samples, one brick that opens in a real wall, pond water and granite to the end of the ruler | Seven materials on the face that was clicked | Being built: a way into matter below any wall, roof or street, and the steps below a brick |
+| On top | The actions and the notices, and a page with names, a ruler, a line of time and settings | | Designed: the Spotlight, lenses, stories |
 
 **Measured: nothing.** The measuring page is built, and no measure laptop has run it. The owner tried the first globe on a MacBook Pro, which is no measure laptop, and called it "very nice and smooth". A test holds it to the work that it took on that day ([D-0071](decisions/0071-the-speed-that-was-liked.md)).
 
-**How to see it.** Two made-up worlds are [open to everybody](https://omnia-zeta-six.vercel.app/omnia/). The local journey opens from a prepared release on one's own machine, and [CONTRIBUTING.md](../CONTRIBUTING.md#from-a-survey-to-a-material) says how. Its city is not published, because of the licences.
+**How to see it.** [The page of the engine](https://omnia-zeta-six.vercel.app/omnia/) opens on the Earth of 22 September 2026, with New York under the eye. Turn the wheel to go in, or out. With `?world=one` or `?world=two` behind the address it opens one of the two made-up worlds. The local journey opens from a prepared release on one's own machine, and [CONTRIBUTING.md](../CONTRIBUTING.md#from-a-survey-to-a-material) says how. Its city is not published, because of the licences.
 
 ## Who builds what, and in which order
 
@@ -1067,14 +1105,17 @@ First comes the thin slice, then it is made wide, then the halves are joined, an
 
 | Work | Half | Where it is written down |
 |---|---|---|
-| Depth, the glide, flights, the true Solar System | Upper | [Change 0014](changes/0014-depth-and-flights.md) |
+| Every handover, in scale, in time and in theme | Both | [handovers.md](handovers.md) |
+| How fast it is, and what is slow | Both | [slowest.md](slowest.md) |
+| Our own block through all of time | Both | [Change 0021](changes/0021-the-block-through-time.md), [time-and-scale.md](time-and-scale.md) |
+| Depth, the glide and flights | Upper | [Change 0014](changes/0014-depth-and-flights.md) |
 | Trails, marks, glare, and the first crossings | Upper | [Change 0013](changes/0013-system-and-first-crossings.md) |
 | Stars, galaxies and the top of the ruler | Upper | [Change 0017](changes/0017-deep-space.md) |
 | The globe, and the change into ink and colour | Both | [Change 0012](changes/0012-surface-far.md) |
 | The way from the globe to a material in one neighbourhood | Lower | [D-0107](decisions/0107-from-survey-to-material.md) |
 | The ground in the cook, then its drawing, then all five boroughs | Lower | [Change 0015](changes/0015-the-near-ground.md) |
 | What stands there at which date | Lower | [Change 0018](changes/0018-lives.md) |
-| The function from today's facts to any date, and how few bytes it needs | Lower | This page, and [contract-gaps.md](contract-gaps.md) for what is missing |
+| The function from today's facts to any date, and how few bytes it needs | Lower | [D-0182](decisions/0182-what-stood-here-before.md), and [contract-gaps.md](contract-gaps.md) for what is missing |
 | Water, ice and granite, down to the last diagram | Lower | Part 1b of [the plan](plan.md#part-1b-down) |
 | What a recipe can say | Both | [Change 0019](changes/0019-what-a-recipe-could-not-say.md) |
 | Loading, speed, faults and the cook | Both | [Change 0010](changes/0010-the-loader.md), [change 0008](changes/0008-the-cook.md), [limits.md](limits.md) |

@@ -1,4 +1,5 @@
-import { existsSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { cook, type Say } from '../../cook/command/cook.ts';
 import { worldAsked } from '../../cook/command/recipes.ts';
@@ -15,8 +16,8 @@ export const WORLDS: readonly string[] = ['content/cosmos', 'tests/worlds/one', 
 export interface Offered {
   /** The name of the world that opens where nobody names one. */
   readonly first: string;
-  /** The names of all those that lie on the site. */
-  readonly there: readonly string[];
+  /** All those that lie on the site, by their names, and the revision of each. */
+  readonly there: ReadonlyMap<string, string>;
 }
 
 /**
@@ -32,16 +33,16 @@ export async function cookWorlds(
   fetching?: Fetching,
 ): Promise<Offered> {
   const [first] = worlds.filter((world) => existsSync(join(repository, world)));
-  const there: string[] = [];
+  const there = new Map<string, string>();
   for (const world of worlds) {
     const [name, recipes] = [basename(world), join(repository, world)];
     const { isFine, said, packs } = await cookedAnyway(recipes, into, say, fetching);
     if (isFine && existsSync(join(into, name))) {
-      there.push(name);
+      there.set(name, revisionOf(join(into, name, 'pages')));
       nameSources(recipes, packs, join(into, name));
     } else say(`The world in ${world} is not on the site.\n\n${isFine ? anotherName(name) : said}\n`);
   }
-  if (first === undefined || there.length === 0) throw new Error('There is no world to put on the site.');
+  if (first === undefined || there.size === 0) throw new Error('There is no world to put on the site.');
   // What the cook remembers for the next time is of no use to a page.
   for (const world of readdirSync(into)) rmSync(join(into, world, 'record.json'), { force: true });
   return { first: basename(first), there };
@@ -69,6 +70,16 @@ async function cookedAnyway(recipes: string, into: string, say: Say, fetching?: 
     );
     return cookedWith([]);
   });
+}
+
+/**
+ * A hash of all the pages of a cooked world. It is another one as soon as one of them holds something else, though the
+ * pages of the directory keep their names. So a browser can tell this world from one that it has seen before (D-0197).
+ */
+export function revisionOf(pages: string): string {
+  const hash = createHash('sha256');
+  for (const name of readdirSync(pages).sort()) hash.update(name).update(readFileSync(join(pages, name)));
+  return hash.digest('hex').slice(0, 16);
 }
 
 /** Writes the sources of a world into a file beside its pages, for the page to name them. Most of them ask for that. */

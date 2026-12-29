@@ -395,11 +395,38 @@ describe('the panel', { timeout: PATIENCE }, () => {
     await untilSaid(page, { pause: 'Pause', pace: '1 minute on each second.' });
     // Nothing is later than the present, so there time stands still.
     await page.click('#now');
-    await untilSaid(page, { pause: 'Go on', pace: 'It stands still.', end: 'This is the latest date.' });
+    const over = 'Play again from the beginning';
+    await untilSaid(page, { pause: over, pace: 'It stands still.', end: 'This is the latest date.' });
+    expect(await page.isDisabled('#faster')).toBe(true);
     await runAt(page, '1 day back each second');
     await fold(page);
     await page.click('#faster');
     await untilSaid(page, { pace: '1 week back each second.', end: '' });
+  });
+
+  test('tells the life of what is in front again to whoever lets time go on at the present', async () => {
+    const page = await openPage('one', linkOf(FIRST));
+    await untilSaid(page, saidOf('one', FIRST));
+    await page.click('#now');
+    await untilSaid(page, { pause: 'Play again from the beginning', end: 'This is the latest date.' });
+    const gone = () =>
+      page.evaluate(() => Number.parseFloat(document.getElementById('date-here')?.style.left ?? ''));
+    expect(await gone()).toBe(100);
+    await page.click('#pause');
+    await untilSaid(page, { pause: 'Pause', end: '' });
+    expect(await gone()).toBeLessThan(50);
+    await until(() => said(page, 'pace')).toMatch(/ on each second, by itself\.$/);
+  });
+
+  test('goes nowhere but on from the first instant', async () => {
+    const { release } = tinyWorld('one');
+    const view = { ...FIRST, chosen: 'block:one/all', width: 1e24, date: release.start } as const;
+    const page = await openPage('one', linkOf(view));
+    await untilSaid(page, { pause: 'Go on', end: 'This is the earliest date.' });
+    expect(await page.isDisabled('#back')).toBe(true);
+    await page.click('#pause');
+    await untilSaid(page, { pause: 'Pause', end: '' });
+    expect(await page.isDisabled('#back')).toBe(false);
   });
 
   test('says nothing of a thing that somebody no longer wants', async () => {
