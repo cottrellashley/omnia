@@ -52,7 +52,7 @@ What a late picture changed at once, before and after, on the software chip. Gat
 
 ## What it gives up
 
-- The page that holds all planets is 67 KiB in place of 55, where 128 are allowed. It is one of the first pages that a visitor loads.
+- The page that holds all planets grew by 12 KiB, to 84, where 128 are allowed. It is one of the first pages that a visitor loads.
 - While tiles come out, and on a sharp screen between two levels of a map, a chip works two patterns at each place in place of one. No laptop has timed it.
 - The Earth gains nothing from it.
 
