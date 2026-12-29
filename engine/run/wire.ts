@@ -20,6 +20,7 @@ import { aimedFrom, zoomedAt } from '../brain/pointer.ts';
 import { runIntoEnd } from '../brain/stopping.ts';
 import { goTo, runTo, withPlate } from '../brain/time.ts';
 import { lastOf, subjectAt } from '../brain/tree.ts';
+import { risenAt } from '../brain/widths.ts';
 import type { CookedPage } from '../load/fetcher/cooked.ts';
 import { type Fetchers, keyOf, type Told, type Wanted } from '../load/fetching.ts';
 import { Loader } from '../load/loader.ts';
@@ -259,6 +260,15 @@ export function wire({
     },
     get names() {
       return plan && shown ? calledIn(known(), plan, shown.view) : [];
+    },
+    get surface() {
+      const centre = plan?.centre;
+      if (!plan?.eye || centre?.stage !== 'surface' || plan.samples || risenAt(plan.width) > 0)
+        return undefined;
+      const globe = plan.things.find(({ thing }) => thing === centre.thing);
+      if (globe?.drawn !== 'globe' || !globe.ball || globe.ball.flat || globe.strength < 1) return undefined;
+      const { thing, at, radius, ball } = globe;
+      return { thing, at, radius, axes: ball.axes, perspective: plan.eye.perspective };
     },
     found(typed) {
       const { found, missing = [] } = findByName(known(), typed);

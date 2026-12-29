@@ -1,3 +1,4 @@
+import type { Axes } from '../../contract/axes.ts';
 import type { NameEntry, TimeEntry } from '../../contract/directory.ts';
 import type { Id } from '../../contract/names.ts';
 import type { Fault } from '../../contract/reading.ts';
@@ -43,6 +44,8 @@ export interface Shown {
   readonly settled: Settled;
   /** What has a name in the picture, the most important first. */
   readonly names: readonly Named[];
+  /** The round, mapped globe in front, while its ground has yet to rise into hills and streets. */
+  readonly surface?: Surface;
   /**
    * What lies round the thing that the picture is about, from the root of the tree down to that thing itself. Then comes what
    * a zoom in leads into over a ground.
@@ -52,6 +55,18 @@ export interface Shown {
   readonly time?: LineOfTime;
   /** The actions that this picture is the first to show, by their numbers and in the order in which they were done. */
   readonly done: readonly number[];
+}
+
+/** How the globe lies in this picture, for a caller with places of its own to show. See D-0275. */
+export interface Surface {
+  readonly thing: Id;
+  /** The centre of the globe, in widths of the picture from its middle. A width is its short side. */
+  readonly at: readonly [right: number, up: number, toward: number];
+  readonly radius: number;
+  /** The directions of longitude 0 and 90 on its equator and of its north pole, as the eye sees them. */
+  readonly axes: Axes;
+  /** Divide right and up by (1 - perspective * toward) to place a point. Zero gives a parallel view. */
+  readonly perspective: number;
 }
 
 /** What has become of the chosen thing at the date of the view. */

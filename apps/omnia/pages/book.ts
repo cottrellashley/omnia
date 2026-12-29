@@ -1,4 +1,5 @@
 import { chapters, startingPoints } from './chapters.ts';
+import { historyArticle } from './history.ts';
 import type { Subject } from './subject.ts';
 
 export interface Reading {
@@ -15,7 +16,17 @@ function item<K extends keyof HTMLElementTagNameMap>(tag: K, words: string) {
   return node;
 }
 
-export function renderPage(body: HTMLElement, reading: Reading, open: (subject: Subject) => void) {
+export function renderPage(
+  body: HTMLElement,
+  reading: Reading,
+  open: (subject: Subject) => void,
+  travel: (id: string) => void,
+) {
+  const account = historyArticle(reading, open, travel);
+  if (account) {
+    body.replaceChildren(account);
+    return;
+  }
   const { subject, around } = reading;
   const chapter = chapters[subject.id];
   const article = document.createElement('article');

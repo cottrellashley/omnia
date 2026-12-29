@@ -240,3 +240,70 @@
     margin-left: 3px;
   }
 }
+#page-library {
+  position: absolute;
+  inset: 52px 0 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  padding: clamp(12px, 4cqw, 36px);
+  background: #101a24;
+  gap: 16px;
+}
+#page-library input {
+  border-radius: 6px;
+  background: #07111d;
+  color: var(--paper);
+  border: var(--rule);
+  padding: 14px;
+  font: 15px system-ui;
+  min-width: 0;
+  width: 100%;
+}
+#page-library div {
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+#pages #page-library button {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  border: 0;
+  border-top: var(--rule);
+  gap: 8px;
+  text-align: left;
+  flex-wrap: wrap;
+  background: transparent;
+  width: 100%;
+  padding: 16px 6px;
+  cursor: pointer;
+  font: 22px / 1.2 var(--serif);
+}
+#pages #page-library button span {
+  font: 12px / 1.4 system-ui;
+  color: var(--ash);
+}
+#pages #page-library button:hover,
+#page-handle #page-library-button[aria-expanded="true"] {
+  color: var(--gold);
+}
+@container reader (max-width: 438px) {
+  #page-library {
+    inset-block-start: 47px;
+  }
+}
+@container reader (max-width: 330px) {
+  #page-handle .handle-space {
+    min-width: 2px;
+  }
+  #page-handle button {
+    min-width: 25px;
+  }
+}
+#page-library[hidden] {
+  display: none;
+}
+@container reader (max-width: 540px) {
+  #page-library-button span {
+    display: none;
+  }
+}

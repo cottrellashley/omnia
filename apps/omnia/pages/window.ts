@@ -1,12 +1,15 @@
 /// <reference types="vite/client" />
 import type { Shown } from '../../../engine/act/notices.ts';
+import { setReadingKey } from '../address.ts';
 import { byId } from '../by-id.ts';
 import { type Reading, renderPage } from './book.ts';
+import { entryFor, library } from './library.ts';
 import { type Mode, placement, STACK_AT } from './placement.ts';
 import { type Subject, subjectOf } from './subject.ts';
 import './window.css';
 
 const icons = {
+  library: 'M2 4h4v16H2zM9 4h3v16H9zM14 5l4-1 4 15-4 1z',
   back: 'M14 5l-7 7 7 7',
   ahead: 'M10 5l7 7-7 7',
   follow: 'M5 12a7 7 0 1 1 14 0 7 7 0 1 1-14 0M12 2v4m0 12v4M2 12h4m12 0h4M10 12a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
@@ -35,10 +38,11 @@ function named(button: HTMLButtonElement, label: string) {
 
 export interface Reader {
   toggle(): void;
+  read(id: string): void;
   shown(notice: Shown): void;
 }
 
-export function makeReader(): Reader {
+export function makeReader(release: string, travel: (id: string) => void): Reader {
   const host = byId('pages'),
     universe = byId('universe'),
     trigger = byId<HTMLButtonElement>('open-pages');
@@ -54,7 +58,12 @@ export function makeReader(): Reader {
   const close = tool('close', 'Close Pages (Esc)');
   const gap = document.createElement('span');
   gap.className = 'handle-space';
-  bar.append(back, ahead, follow, gap);
+  const index = tool('library', 'Search Pages');
+  index.id = 'page-library-button';
+  const indexLabel = document.createElement('span');
+  indexLabel.textContent = 'Library';
+  index.append(indexLabel);
+  bar.append(back, ahead, index, follow, gap);
   const sizes = new Map<Mode, HTMLButtonElement>();
   for (const mode of ['left', 'right', 'free', 'full'] as const) {
     const button = tool(
@@ -103,22 +112,36 @@ export function makeReader(): Reader {
     const record = trail[at];
     if (record) record.scroll = body.scrollTop;
   };
+  const showIndex = library(host, body, index, read, () => {
+    if (follows && latest) readWorld(latest, subjectOf(latest));
+  });
   const controls = () => {
+    const id = trail[at]?.subject.id;
+    setReadingKey('page', !host.hidden && !follows && id && entryFor(id) ? id : undefined);
     back.disabled = at <= 0;
     ahead.disabled = at >= trail.length - 1;
     follow.setAttribute('aria-pressed', String(follows));
     follow.innerHTML = `${icon(follows ? 'follow' : 'pin')}<span>${follows ? 'Following' : 'Pinned'}</span>`;
     named(follow, follows ? 'Pin this page while exploring' : 'Follow the current view');
   };
+  function read(subject: Subject) {
+    follows = false;
+    if (host.hidden) show();
+    if (trail[at]?.subject.id === subject.id) {
+      showIndex();
+      controls();
+    } else visit({ release, around: trail[at]?.around ?? [], subject, scroll: 0 });
+    body.focus({ preventScroll: true });
+  }
   function paint() {
+    showIndex();
     const reading = trail[at];
     if (!reading) return;
     host.dataset.subject = reading.subject.id;
     controls();
-    renderPage(body, reading, (other) => {
-      follows = false;
-      visit({ release: reading.release, around: reading.around, subject: other, scroll: 0 });
-      body.focus({ preventScroll: true });
+    renderPage(body, reading, read, (id) => {
+      if (where.mode() === 'full' || where.mode() === 'free') where.set('right');
+      travel(id);
     });
     body.scrollTop = reading.scroll;
   }
@@ -167,6 +190,8 @@ export function makeReader(): Reader {
   };
   function hide() {
     host.hidden = true;
+    showIndex();
+    setReadingKey('page', undefined);
     trigger.setAttribute('aria-expanded', 'false');
     trigger.title = 'Open Pages';
     layout(where.mode());
@@ -181,25 +206,36 @@ export function makeReader(): Reader {
     }
   });
   host.addEventListener('wheel', (e) => e.stopPropagation(), { passive: true });
+  function show() {
+    host.hidden = false;
+    trigger.setAttribute('aria-expanded', 'true');
+    trigger.title = 'Close Pages';
+    where.resize();
+    layout(where.mode());
+    if (follows && latest) readWorld(latest, subjectOf(latest));
+    if (!trail.length) body.textContent = 'Waiting for the first view…';
+    controls();
+    body.focus({ preventScroll: true });
+  }
   return {
     toggle() {
-      if (!host.hidden) {
-        hide();
-        return;
-      }
-      host.hidden = false;
-      trigger.setAttribute('aria-expanded', 'true');
-      trigger.title = 'Close Pages';
-      where.resize();
-      layout(where.mode());
-      if (follows && latest) readWorld(latest, subjectOf(latest));
-      if (!trail.length) body.textContent = 'Waiting for the first view…';
-      controls();
-      body.focus({ preventScroll: true });
+      if (host.hidden) show();
+      else hide();
+    },
+    read(id) {
+      const subject = entryFor(id);
+      if (subject) read(subject);
+      else setReadingKey('page', undefined);
     },
     shown(notice) {
       latest = notice;
-      if (follows && !host.hidden && notice.settled !== 'not here yet' && notice.settled !== 'on its way')
+      if (
+        follows &&
+        !host.hidden &&
+        !body.inert &&
+        notice.settled !== 'not here yet' &&
+        notice.settled !== 'on its way'
+      )
         readWorld(notice, subjectOf(notice));
     },
   };
