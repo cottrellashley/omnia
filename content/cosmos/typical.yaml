@@ -97,6 +97,8 @@ covers:
   - { name: floor of a wood, look: wood, material: earth }
   - { name: marsh, look: marsh, material: turf }
   - { name: field, look: field, material: earth }
+  - { name: paving, look: paving, material: stone }
+  - { name: asphalt, look: asphalt, material: asphalt }
 
 parts:
   - { name: bark, material: wood }

@@ -37,7 +37,7 @@ function pagesOf(grids: Readonly<Record<string, Uint8Array>>) {
 
 function made(sheets: readonly Sheet[], grids: Readonly<Record<string, Uint8Array>> = {}): HereMade {
   const pages = pagesOf(grids);
-  return hereMade({ tile: PIECE, when: DATE, sheets }, { rules: RULES, radius: RADIUS, pages });
+  return hereMade({ tile: PIECE, when: DATE, sheets }, { rules: RULES, radius: RADIUS, yearZero: 0, pages });
 }
 
 const surfacesOf = (text: string | undefined) => {

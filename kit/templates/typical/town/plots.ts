@@ -210,11 +210,22 @@ function houseFor(
 /** What stands free has so much room round it at least, in metres on each side. */
 export const ROOM = 0.8;
 
+/**
+ * How far a house that stands wall to wall goes along the street at most, in metres. Two of a sort share a roof where a plot
+ * is wide enough for both. But where the ridge runs away from the street, each has a roof of its own.
+ */
+export function widestOf({ wide, ridge }: Pick<TypicalHouse, 'wide' | 'ridge'>): number {
+  return wide.most * (ridge === 'away from the street' ? ALONE : IN_PAIRS);
+}
+
+const [ALONE, IN_PAIRS] = [1.35, 2.3] as const;
+
 /** How well a house fits a plot: 1 where it does, and nothing where it has no room at all. */
-function fitOn({ wide, deep }: Plot, { stands, wide: along, deep: back = along }: TypicalHouse): number {
+function fitOn({ wide, deep }: Plot, house: TypicalHouse): number {
+  const { stands, wide: along, deep: back = along } = house;
   if (stands === 'free') return along.least + 2 * ROOM <= wide && back.least + ROOM <= deep ? 1 : 0;
   if (back.least > 1.3 * deep) return HARDLY_ON_PLOT;
-  return wide >= 0.75 * along.least && wide <= 1.35 * along.most ? 1 : HARDLY_ON_PLOT;
+  return wide >= 0.75 * along.least && wide <= widestOf(house) ? 1 : HARDLY_ON_PLOT;
 }
 
 /** Where the middle of a plot lies on the sheet of its town. */

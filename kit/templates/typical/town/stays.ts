@@ -6,32 +6,41 @@ import type { StandsHere, TypicalThing } from '../../../../contract/typical.ts';
 import { numberOfCrowd } from '../../../looks/crowds.ts';
 import { bytesOfTrees, type TreeStood } from '../../crowd/packed.ts';
 import { placedIn, type StayMade } from '../placed.ts';
-import { levelOfCrowd, sizeOfCrowd } from '../sets.ts';
+import { housesOnLevels, levelOfCrowd, sizeOfCrowd } from '../sets.ts';
 import { onFace, placeIn } from '../surfaces.ts';
 import type { GroundThere, GroundToMake } from '../there.ts';
+import { rowsOnTile } from './blocks.ts';
 import type { TownsOnGround } from './ground.ts';
 import type { TownLaid } from './plan.ts';
 import { housesOn, type Plot, plotsOf, ROOM } from './plots.ts';
-import { boxOf, type HouseMade, housesOnTile, type OnTile, reachesInto, type UnderHouses } from './solids.ts';
+import { boxOf, housesOnTile, type OnTile, reachesInto, type UnderHouses } from './solids.ts';
 import { suitedIn } from './town.ts';
 
 /*
  * What stands in the towns on a tile of made ground: the houses, and the trees behind them.
  */
 
-/** The houses that stand in a tile at any time in the days that its towns are told for. */
+/**
+ * The houses that stand in a tile at any time in the days that its towns are told for. On the coarser of the two levels of
+ * houses that is one solid for each row of them.
+ */
 export function* housesOfTowns(
-  { radius }: GroundToMake,
+  { rules, radius }: GroundToMake,
   there: GroundThere,
   tile: Tile,
-): Generator<HouseMade> {
+): Generator<StayMade> {
   const { towns } = there;
   if (!towns) return;
+  const set = housesOnLevels(rules, radius).find(({ level }) => level === tile.level);
+  const housesOn = set?.standsFor === undefined ? housesOnTile : rowsOnTile;
   const on = onTileOf(tile, radius);
   const heightAt = heightsOn(there, tile);
   for (const [at, laid] of towns.all.entries()) {
     const isOpen = openTo(there, towns, at, tile);
-    yield* housesOnTile(towns.rules, laid, on, { heightAt, isOpen } satisfies UnderHouses, towns);
+    for (const { from, to, ...house } of housesOn(towns.rules, laid, on, { heightAt, isOpen }, towns)) {
+      // A town that is told for one day stays as it was on that day.
+      yield towns.from === towns.to ? house : { ...house, from, to };
+    }
   }
 }
 

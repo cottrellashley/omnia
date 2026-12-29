@@ -1,10 +1,11 @@
 import { type HereToMake, madeFrom, type Sheet } from '../../../contract/made.ts';
 import type { Content } from '../../../contract/page-file.ts';
 import { type PageName, VERSION } from '../../../contract/pages.ts';
-import { type Here, hereMade } from '../../../kit/templates/typical/here.ts';
+import { type Here, hereMade, type ToSayWhatIsHere } from '../../../kit/templates/typical/here.ts';
 import { heightsMade, staysMade } from '../../../kit/templates/typical/page.ts';
 import type { PagesOfMaps } from '../../../kit/templates/typical/surfaces.ts';
 import type { GroundToMake as Ground } from '../../../kit/templates/typical/there.ts';
+import type { TownsHere } from '../../../kit/templates/typical/town/near.ts';
 import { PageFailed } from './source.ts';
 
 /*
@@ -19,11 +20,12 @@ export type Bring = (page: PageName) => Promise<Content>;
 export async function toMake(name: PageName, bring: Bring): Promise<() => Content> {
   const from = madeFrom(name);
   const { header, typical: rules } = await opened(from.rules, 'typical', bring);
-  const { radius, since } = header;
-  if (from.holds === 'here') return toSay(from, { rules, radius }, bring);
+  const { radius, since, yearZero } = header;
+  if (from.holds === 'here') return toSay(from, { rules, radius, yearZero }, bring);
   const { holds, of, plate, tile } = from;
   const here: Here = JSON.parse(from.here);
-  const ground: Ground = { rules, radius, here, pages: await mapsOf(here.sheets ?? [], bring) };
+  const towns: TownsHere | undefined = from.towns === undefined ? undefined : JSON.parse(from.towns);
+  const ground: Ground = { rules, radius, here, towns, pages: await mapsOf(here.sheets ?? [], bring) };
   if (holds !== 'heights') return () => staysMade(ground, { holds, of, plate, tile, from: since });
   return () => {
     const { step, lowest, numbers } = heightsMade(ground, tile);
@@ -37,7 +39,7 @@ export async function toMake(name: PageName, bring: Bring): Promise<() => Conten
 /** The same for a page that says what is there. */
 async function toSay(
   from: HereToMake,
-  by: Pick<Ground, 'rules' | 'radius'>,
+  by: Pick<ToSayWhatIsHere, 'rules' | 'radius' | 'yearZero'>,
   bring: Bring,
 ): Promise<() => Content> {
   const { of, tile, climate, known, sheets } = from;

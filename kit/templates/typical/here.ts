@@ -1,13 +1,22 @@
 import { type ClimateHeld, climateHeldAt } from '../../../contract/climate-page.ts';
 import type { ClimateHere } from '../../../contract/climates.ts';
 import type { KnownOnPage } from '../../../contract/known-ground.ts';
-import { type HereMade, type HereToMake, PARTS_ACROSS, type Sheet } from '../../../contract/made.ts';
+import {
+  type DaysOfTowns,
+  type HereMade,
+  type HereToMake,
+  PARTS_ACROSS,
+  type Sheet,
+  type TownsMade,
+} from '../../../contract/made.ts';
 import { pairOf } from '../../../contract/plane.ts';
 import { directionIn, pixelAt, TILE_PIXELS, type Tile } from '../../../contract/tiles.ts';
 import type { ExactDate } from '../../../contract/time/dates.ts';
+import { dateOfYear } from '../../../contract/time/years.ts';
 import { SURFACES, type Surface, type TypicalGround } from '../../../contract/typical.ts';
 import { kindsAt, standingOn } from '../../typical.ts';
 import { type PagesOfMaps, placeIn, STRAYS, surfacesIn } from './surfaces.ts';
+import { settledRound, townsInParts } from './town/near.ts';
 
 /*
  * What is there on a piece of a globe at a date: which surface the maps show in each part of it, and which kinds of ground
@@ -44,15 +53,19 @@ const NEAR = 500 + 2 * STRAYS;
 export interface ToSayWhatIsHere {
   readonly rules: TypicalGround;
   readonly radius: number;
+  /** The day on which the year 0 begins. */
+  readonly yearZero: number;
   readonly climate?: ClimateHeld | undefined;
   readonly known?: KnownOnPage | undefined;
   readonly pages: PagesOfMaps;
 }
 
 export function hereMade(
-  { tile, when, sheets }: Pick<HereToMake, 'tile' | 'when' | 'sheets'>,
-  { rules, radius, climate, pages }: ToSayWhatIsHere,
+  { tile, when, towns, sheets }: Pick<HereToMake, 'tile' | 'when' | 'towns' | 'sheets'>,
+  by: ToSayWhatIsHere,
 ): HereMade {
+  const { rules, radius, climate, pages } = by;
+  const settled = towns && townsMade(tile, towns, by);
   const found = surfacesOn(tile, sheets, rules, radius, pages);
   // The climate is told on the ground as its plates carry it, just as this piece is.
   const climates = CORNERS.map(([x, y]) => {
@@ -71,7 +84,22 @@ export function hereMade(
       JSON.stringify({ surfaces, ...(surfaces.length > 1 && { sheets }) } satisfies Here),
       ...surfaces.map((one) => JSON.stringify({ surfaces: [one] } satisfies Here)),
     ],
+    ...(settled && { towns: settled }),
   };
+}
+
+function townsMade(
+  tile: Tile,
+  days: DaysOfTowns,
+  { rules, radius, yearZero, climate, known }: ToSayWhatIsHere,
+): TownsMade | undefined {
+  if (!rules.towns || !known?.towns) return undefined;
+  return townsInParts(tile, days, {
+    settled: settledRound(known.towns, radius, tile),
+    radius,
+    climate,
+    dayOf: (year) => dateOfYear(year, yearZero).day,
+  });
 }
 
 const CORNERS = [
