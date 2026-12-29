@@ -2,14 +2,7 @@ import type { Id } from './names.ts';
 import type { PageName } from './pages.ts';
 import type { Carrier } from './places.ts';
 import type { Tile } from './tiles.ts';
-import {
-  addSpan,
-  type ExactDate,
-  rightBefore,
-  spanBetween,
-  spanOf,
-  toNanoseconds,
-} from './time/dates.ts';
+import { addSpan, type ExactDate, rightBefore, spanBetween, spanOf, toNanoseconds } from './time/dates.ts';
 import { notchAt, shareGone } from './time/notches.ts';
 
 /*

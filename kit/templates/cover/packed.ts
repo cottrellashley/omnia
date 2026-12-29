@@ -17,8 +17,8 @@ import { pushSigned, pushWhole, Wholes, wholeAt } from '../whole.ts';
  * Whole numbers are written as `../whole.ts` has them.
  *
  * What it looks like stands in the five bytes that the table of a page leaves to whoever draws it: its look, by its place
- * in the list of the looks of a ground, and then which layer of its ground it belongs to, counted from the lowest. The
- * other three are 0.
+ * in the list of the looks of a ground, and then in two bytes, the lower one first, which layer of its ground it belongs to,
+ * counted from the lowest. The other two are 0.
  */
 
 /** A piece of cover. All of it is told in metres from its place: to the right of the way that it faces, and ahead. */
@@ -30,6 +30,16 @@ export interface PieceOfCover {
   readonly line: readonly Offset[];
   /** How wide a way is, in metres. Its ends are round. A piece without it lies inside its line. */
   readonly width?: number;
+}
+
+/** What the table of a page says of a piece of cover: its look, by its place in GROUNDS, and its layer. */
+export function ownOfCover(look: number, layer: number): Uint8Array<ArrayBuffer> {
+  return Uint8Array.of(look, layer % 256, Math.floor(layer / 256), 0, 0);
+}
+
+/** Which layer of its ground a piece of cover belongs to, out of its five bytes. They may begin further on. */
+export function layerIn(own: Uint8Array, at = 0): number {
+  return (own[at + 1] as number) + 256 * (own[at + 2] as number);
 }
 
 const COVER = 128;

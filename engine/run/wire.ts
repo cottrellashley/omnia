@@ -58,8 +58,8 @@ export interface Wired extends Parts {
 }
 
 /**
- * The outside of a thing names the pages of all that lies in it and of the outlines of its maps, and does not say how long
- * they are. Most are about as long as this.
+ * The outside of a thing names the pages of all that lies in it, of the outlines of its maps and of the rules for its ground,
+ * and does not say how long they are. Most are about as long as this.
  */
 const NAMED_BYTES = 4_000;
 
@@ -374,6 +374,10 @@ export function wantedFor(need: Need): Wanted {
   if ('outsides' in need) return { page: need.outsides, bytes: NAMED_BYTES, holds: 'outsides' };
   if ('looks' in need) return { page: need.looks, bytes: LOOKS_BYTES, holds: 'looks' };
   if ('climate' in need) return { page: need.climate, bytes: CLIMATE_BYTES, holds: 'climate' };
+  if ('outlines' in need) return { page: need.outlines, bytes: NAMED_BYTES, holds: 'outlines' };
+  if ('typical' in need) return { page: need.typical, bytes: NAMED_BYTES, holds: 'typical' };
+  // Nothing of it comes over the line.
+  if ('here' in need) return { page: need.here, bytes: 0, holds: 'here' };
   if ('stays' in need) return { page: need.stays, bytes: need.bytes, holds: 'stays' };
   if ('specimen' in need) return { page: need.specimen, bytes: need.bytes, holds: 'specimen' };
   if ('picture' in need) return { page: need.picture, bytes: need.bytes, holds: 'picture' };

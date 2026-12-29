@@ -695,7 +695,7 @@ export type Need =
   | { readonly looks: PageName }
   | { readonly climate: PageName }
   | { readonly outlines: PageName }
-  | { readonly typical: PageName; readonly bytes: number }
+  | { readonly typical: PageName }
   | { readonly here: PageName }
   | { readonly tile: PageName; readonly bytes: number }
   | { readonly picture: PageName; readonly bytes: number }

@@ -59,8 +59,8 @@ export async function openRelease(
     if (held.has(key)) return;
     const name = 'page' in wanted ? wanted.page : await nameAt(wanted.address);
     if (isMade(name)) {
-      const { unpacked } = await cookedForm.made(name, async (page) => fileOn(shelf, page));
-      held.letIn(key, wanted, unpacked);
+      const make = await cookedForm.toMake(name, async (page) => fileOn(shelf, page));
+      held.letIn(key, wanted, make().unpacked);
       return;
     }
     const file = shelf.read(name);

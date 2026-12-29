@@ -95,7 +95,7 @@ export async function openDrawer(
   async function bring(page: PageName, needed: ReadonlySet<PageName>): Promise<void> {
     if (here.has(page) || samples.has(page)) return;
     const { unpacked } = isMade(page)
-      ? await cookedForm.made(page, fileOf)
+      ? (await cookedForm.toMake(page, fileOf))()
       : await cookedForm.content(await fileOf(page), page);
     if ('specimen' in unpacked) {
       samples.set(page, unpacked);

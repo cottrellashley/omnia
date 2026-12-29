@@ -24,7 +24,7 @@ import type { Offset } from '../../../contract/plane.ts';
 import { directionIn, type Tile } from '../../../contract/tiles.ts';
 import type { ExactDate } from '../../../contract/time/dates.ts';
 import { numberOfGround } from '../../looks/grounds.ts';
-import { bytesOfCover, MOST_DOUBLED, partsOfCover, rounded, stepOf } from '../cover/packed.ts';
+import { bytesOfCover, MOST_DOUBLED, ownOfCover, partsOfCover, rounded, stepOf } from '../cover/packed.ts';
 import { type CoverThere, cornersAcross, coversThere, type NetOfTile, onTile } from './covers.ts';
 import { crowdsIn } from './crowds.ts';
 import { areaOf, outlinesIn } from './outlines.ts';
@@ -124,7 +124,7 @@ function* coversIn(ground: GroundToMake, tile: Tile): Generator<StayMade> {
   const size = stepOfSize(sizeOfCovers(radius, tile.level));
   for (const cover of coversThere(rules, radius, there, net)) {
     const look = numberOfGround(rules.covers[cover.cover]?.look ?? '');
-    const own = Uint8Array.of(look, cover.order % 256, Math.floor(cover.order / 256), 0, 0);
+    const own = ownOfCover(look, cover.order);
     for (const line of linesOf(cover, net, radius)) {
       if (areaOf(line) < LEAST_SQUARES) continue;
       yield* patchOf(line, net, radius, there, { size, own });

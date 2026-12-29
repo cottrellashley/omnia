@@ -53,7 +53,10 @@ function* crowdIn(
   tile: Tile,
 ): Generator<StayMade> {
   const { rules, radius } = ground;
-  const across = Math.max(MEMBERS_ACROSS, Math.round(widthOf(radius, tile.level) / stands.apart / GROVES) * GROVES);
+  const across = Math.max(
+    MEMBERS_ACROSS,
+    Math.round(widthOf(radius, tile.level) / stands.apart / GROVES) * GROVES,
+  );
   const inGrove = Math.ceil(across / GROVES);
   const standsOn = coverAt(ground, { which, of }, stands);
   const size = stepOfSize(sizeOfCrowd(rules, stands));

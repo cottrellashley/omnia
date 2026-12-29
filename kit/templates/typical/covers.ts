@@ -52,13 +52,22 @@ export function onTile({ squares }: Pick<NetOfTile, 'squares'>, corner: number):
  */
 const UNDER = 0.6;
 
-export function coversThere(rules: TypicalGround, radius: number, ground: GroundThere, net: NetOfTile): CoverThere[] {
+export function coversThere(
+  rules: TypicalGround,
+  radius: number,
+  ground: GroundThere,
+  net: NetOfTile,
+): CoverThere[] {
   const { kinds, inside } = ground;
   const across = cornersAcross(net);
   const place = (name: string) => rules.covers.findIndex((cover) => cover.name === name);
   const lowest = kinds.map(({ of }) => place((of.covers[0] as CoverHere).cover));
-  const byCover = new Map([...new Set(lowest)].map((cover) => [cover, new Float64Array(across * across).fill(-FAR)]));
-  const patches = kinds.flatMap((kind, at) => patchesOf(rules, radius, kind, net).map((patch) => ({ ...patch, at })));
+  const byCover = new Map(
+    [...new Set(lowest)].map((cover) => [cover, new Float64Array(across * across).fill(-FAR)]),
+  );
+  const patches = kinds.flatMap((kind, at) =>
+    patchesOf(rules, radius, kind, net).map((patch) => ({ ...patch, at })),
+  );
   const numbers = patches.map(() => new Float64Array(across * across));
   for (let row = 0, corner = 0; row < across; row += 1) {
     for (let column = 0; column < across; column += 1, corner += 1) {
@@ -139,7 +148,14 @@ export function patchAt(
   const { across, share, where } = of.covers[nth] as CoverHere;
   const by = goesBy(rules, radius, which, nth, where, apart);
   // Where the lie of the ground has its say, a thousand places tell below which number that share of all lies.
-  const mark = where === 'anywhere' ? markOf(share) : by && shareOf(samples(radius).map((at) => by(...at)), share);
+  const mark =
+    where === 'anywhere'
+      ? markOf(share)
+      : by &&
+        shareOf(
+          samples(radius).map((at) => by(...at)),
+          share,
+        );
   const patch: NumberAt | undefined =
     by && ((x, y, z) => ((mark as number) - by(x, y, z)) * metresIn(across));
   met.set(word, patch);

@@ -1,4 +1,5 @@
 import { STEPS_ACROSS } from '../../../contract/lives.ts';
+import { LAYERS_A_LEVEL } from '../../../contract/made.ts';
 import type { PageName } from '../../../contract/pages.ts';
 import { LOOKS_OF_GROUNDS } from '../../../kit/looks/cover.ts';
 import { isStreetLamp, sizeOfCrowd } from '../../../kit/looks/crowds.ts';
@@ -269,10 +270,11 @@ export async function buildCover(
           places.set([...onPattern(seen, radius), ...own], ON_PATTERN * row);
           for (const layer of cover.layers) {
             const { edges, fills } = goesOf(faces.first, cover, layer);
-            const all = layers.get(layer.order) ?? { edges: [], fills: [] };
+            const order = seen.isBeneath ? beneath(layer.order) : layer.order;
+            const all = layers.get(order) ?? { edges: [], fills: [] };
             all.edges.push(...edges);
             all.fills.push(...fills);
-            layers.set(layer.order, all);
+            layers.set(order, all);
           }
         }
       }
@@ -382,6 +384,15 @@ export async function buildCover(
 /** How far the pictures of the cover reach, for a picture that reaches so far. */
 export function reachOfCover([aside, up]: Reach): Reach {
   return [aside * LAID.reaches, up * LAID.reaches];
+}
+
+/**
+ * Where a layer of a ground that is made by rules comes in the order of all, if it lies right beneath those of its own level
+ * of tiles: over all layers of the next coarser level, and among its own as before.
+ */
+function beneath(order: number): number {
+  const own = order % LAYERS_A_LEVEL;
+  return order - own - (1 - own / LAYERS_A_LEVEL) / 2;
 }
 
 /** On which shelf the cover of a page stands, and the first row of a layer there. */

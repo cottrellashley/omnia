@@ -42,7 +42,11 @@ const DUNES = { long: 3, leans: 0.22 } as const;
  * How high the hills of one kind are at a place, in metres, as far as they can be told at places that are so far apart. With
  * 0 they are told in full.
  */
-export function hillsOf({ seed, kinds }: Pick<TypicalGround, 'seed' | 'kinds'>, which: number, apart = 0): NumberAt {
+export function hillsOf(
+  { seed, kinds }: Pick<TypicalGround, 'seed' | 'kinds'>,
+  which: number,
+  apart = 0,
+): NumberAt {
   const own = seedIn(seed, which);
   const waves = (kinds[which] as KindOfGround).waves.map((wave, at): NumberAt => {
     const cube = wave.across / CUBES_A_WAVE;
@@ -79,7 +83,9 @@ function waveOf({ form }: Wave, cube: number, seed: number, high: number): Numbe
 }
 
 /** Between which heights all ground of these rules lies, in metres. The globe itself lies at 0. */
-export function boundsOf({ kinds }: Pick<TypicalGround, 'kinds'>): readonly [lowest: number, highest: number] {
+export function boundsOf({
+  kinds,
+}: Pick<TypicalGround, 'kinds'>): readonly [lowest: number, highest: number] {
   const each = kinds.map(({ waves }) => {
     const [low, high] = [0, 1].map((side) => {
       return waves.reduce((sum, { form, high }) => {

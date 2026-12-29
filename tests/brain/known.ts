@@ -287,8 +287,11 @@ export function knownIn(block: Block, held?: Held): Known {
     outsideFrom: (id) => outsideOn(id)?.page,
     children: (inside) => (isHeld(inside) ? outsides.get(inside) : undefined),
     looks: (page) => (isHeld(page) ? looks.get(page) : undefined),
-    // No recipe of these worlds tells of a climate.
+    // The climate and the ground that is made by rules have tests of their own, and so has the plate under a place.
     climate: () => undefined,
+    outlines: () => undefined,
+    typical: () => undefined,
+    here: () => undefined,
     tiles(of, map, over, piece) {
       const address: PageAddress = {
         release,
@@ -335,6 +338,9 @@ function nameOf(need: Exclude<Need, { readonly directory: PageAddress }>): PageN
   if ('climate' in need) return need.climate;
   if ('specimen' in need) return need.specimen;
   if ('picture' in need) return need.picture;
+  if ('outlines' in need) return need.outlines;
+  if ('typical' in need) return need.typical;
+  if ('here' in need) return need.here;
   return 'stays' in need ? need.stays : need.tile;
 }
 

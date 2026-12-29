@@ -174,7 +174,10 @@ function layerTold(
     if (over.next === undefined || !over.gone) return now;
     // The largest that a grid can tell stands for whatever is all covered, just as it does on the chip.
     const most = pixel * distanceOf(255);
-    const [from, to] = [now, told(over.next)].map((far) => Math.min(most, Math.max(-most, far))) as [number, number];
+    const [from, to] = [now, told(over.next)].map((far) => Math.min(most, Math.max(-most, far))) as [
+      number,
+      number,
+    ];
     return from + (over.gone / STEPS_GONE) * (to - from);
   };
 }
@@ -257,7 +260,8 @@ function pictureTold({ picture, ice, sea }: PictureOver, radius: number, pages: 
       const found = at(globe);
       if (!found) return -FAR;
       const { opened, place, tile } = found;
-      const shore = pixelAt(radius, tile.level) * distanceOf(readIn(opened.colour, ACROSS_COLOUR, 4, 3, ...place));
+      const shore =
+        pixelAt(radius, tile.level) * distanceOf(readIn(opened.colour, ACROSS_COLOUR, 4, 3, ...place));
       if (sea >= 0) return shore;
       const deep = byDate(opened, 2, place);
       return deep === undefined ? shore : Math.max(shore, SHELF * (-sea - depthOf(deep)));

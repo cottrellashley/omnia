@@ -26,7 +26,8 @@ export function turnedBy({ turns }: PlateOutside, date: ExactDate, within = 0): 
     return rests && about(rests, rests.by);
   }
   const share = shareGone(from.date, to.date, date);
-  if (sharePole(from, to)) return about(from, from.by + (to.by - from.by) * inSteps(share, to.by - from.by, within));
+  if (sharePole(from, to))
+    return about(from, from.by + (to.by - from.by) * inSteps(share, to.by - from.by, within));
   return shortestWay(quaternionOf(from), quaternionOf(to), share, within);
 }
 
@@ -42,12 +43,7 @@ function about({ pole }: PlateLies, degrees: number): Carried | undefined {
 }
 
 /** How a plate lies after some share of the shortest way from one lie to another. */
-function shortestWay(
-  from: Quaternion,
-  to: Quaternion,
-  share: number,
-  within: number,
-): Carried | undefined {
+function shortestWay(from: Quaternion, to: Quaternion, share: number, within: number): Carried | undefined {
   const [x, y, z, w] = turnBetween(from, to);
   const way = axisOf([x, y, z, w]);
   if (!way) return axisOf(from);

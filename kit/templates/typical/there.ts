@@ -1,7 +1,7 @@
-import { SURFACES, type KindOfGround, type Surface, type TypicalGround } from '../../../contract/typical.ts';
 import { seedIn } from '../../../contract/seeds.ts';
-import { hillsOf } from './hills.ts';
+import { type KindOfGround, SURFACES, type Surface, type TypicalGround } from '../../../contract/typical.ts';
 import type { AtCorners, Here } from './here.ts';
+import { hillsOf } from './hills.ts';
 import { markOf, metresIn, type NumberAt, patchesOf } from './rough.ts';
 import { FAR, type PagesOfMaps, type PlaceOnGlobe, surfacesIn } from './surfaces.ts';
 

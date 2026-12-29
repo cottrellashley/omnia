@@ -86,7 +86,10 @@ export function largestOf({ things }: Pick<TypicalGround, 'things'>, { sort }: S
 }
 
 /** The levels that what stands on the ground is kept under, from the coarsest on. */
-export function crowdsOn(rules: Pick<TypicalGround, 'kinds' | 'things'>, radius: number): readonly TypicalSet[] {
+export function crowdsOn(
+  rules: Pick<TypicalGround, 'kinds' | 'things'>,
+  radius: number,
+): readonly TypicalSet[] {
   const byLevel = new Map<number, TypicalSet>();
   for (const stands of rules.kinds.flatMap(({ stands }: KindOfGround) => stands)) {
     const reach = largestOf(rules, stands);

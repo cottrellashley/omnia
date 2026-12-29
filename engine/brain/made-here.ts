@@ -149,7 +149,11 @@ function sheetsOver(known: Known, { ball, rules, plate, date }: GoesBy): SheetsO
   };
   const all = [...(picture ? [picture] : []), ...layers].reverse().map((shown): Read => {
     const says = directoryFor(shown).tilesOf(shown.layer.name, shown.plate);
-    return { shown, turned: turnedFor(shown.plate), says: shown === picture ? saysOfPicture(says, date) : says };
+    return {
+      shown,
+      turned: turnedFor(shown.plate),
+      says: shown === picture ? saysOfPicture(says, date) : says,
+    };
   });
 
   return {
@@ -160,7 +164,10 @@ function sheetsOver(known: Known, { ball, rules, plate, date }: GoesBy): SheetsO
       let isAll = true;
       for (const { shown, turned, says } of all) {
         if (isBeside(shown.circle, turned ? along(turned, middle) : middle, BESIDE_DEGREES)) continue;
-        const said = tilesUnder(piece, shown.map.finest, turned).map((tile) => ({ tile, said: says.ask(tile) }));
+        const said = tilesUnder(piece, shown.map.finest, turned).map((tile) => ({
+          tile,
+          said: says.ask(tile),
+        }));
         if (said.some(({ said: { missing } }) => missing.length > 0)) isAll = false;
         const tiles = said.map(({ tile, said }): TileOver => {
           return { tile: said.from ?? tile, ...toldOf(shownIn(said, 0, date) ?? NOTHING) };

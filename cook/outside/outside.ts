@@ -183,14 +183,16 @@ export interface PagesNamed {
   readonly outlines: ReadonlyMap<string, readonly OutlinesLink[]>;
   /** How the lists of the tiles of its maps are cut by date, by the names of the maps, for those that are. */
   readonly pieces?: ReadonlyMap<string, MapPieces>;
-  /** The page with the climate of its globe. */
+  /** The page with the climate of its globe, and that with the rules for its ground where no recipe tells of any. */
   readonly climate?: PageName | undefined;
+  readonly typical?: PageName | undefined;
   /** What stands on its ground, by the plates that carry it. The pages of that are found through the directory. */
   readonly lives?: readonly LivesOutside[] | undefined;
 }
 
 /** An outside with the pages that it is to name. */
-export function naming(outside: Outside, { inside, outlines, pieces, climate, lives }: PagesNamed): Outside {
+export function naming(outside: Outside, named: PagesNamed): Outside {
+  const { inside, outlines, pieces, climate, typical, lives } = named;
   const maps = outside.maps.map((map): MapOutside => {
     const [pages, cut] = [outlines.get(map.name), pieces?.get(map.name)];
     return { ...map, ...(cut && { pieces: cut }), ...(pages !== undefined && { outlines: pages }) };
@@ -199,6 +201,7 @@ export function naming(outside: Outside, { inside, outlines, pieces, climate, li
     ...outside,
     maps,
     ...(climate !== undefined && { climate }),
+    ...(typical !== undefined && { typical }),
     ...(lives && { lives }),
     ...(inside !== undefined && { inside }),
   };

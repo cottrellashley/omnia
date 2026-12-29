@@ -91,7 +91,7 @@ export function madeGroundsOn(
     const { typical, climate } = outside;
     if (!typical || wide / metre > RULES_FROM) return [];
     if (described.some((on) => on.ball === ball && isInSight(on, halves, view.date))) return [];
-    const rules = asked.of(known.typical(typical.page), typical.page, { typical: typical.page, bytes: typical.bytes });
+    const rules = asked.of(known.typical(typical), typical, { typical });
     const itsClimate =
       climate === undefined ? undefined : asked.of(known.climate(climate), climate, { climate });
     const plate = plateUnder(known, view, ball, asked);
@@ -101,13 +101,13 @@ export function madeGroundsOn(
       ball,
       rules,
       climate: itsClimate,
-      pages: { rules: typical.page, ...(climate !== undefined && { climate }) },
+      pages: { rules: typical, ...(climate !== undefined && { climate }) },
       plate,
       date: dateToMakeFor(known, view),
     };
     const pieces = piecesHere(known, by, sightOf(ball, rules, plate, halves, view.date));
     asked.also(pieces);
-    return [groundOn(known, ball, { rules, page: typical.page, plate, pieces, date: view.date })];
+    return [groundOn(known, ball, { rules, page: typical, plate, pieces, date: view.date })];
   });
   return { grounds, restsOn: asked.restsOn, needs: asked.needs };
 }
@@ -132,7 +132,11 @@ class Asked {
 }
 
 /** Whether a piece of ground may lie in a picture. To an eye that leans back a picture shows more of it than it is wide. */
-function isInSight({ ball, ground, place }: GroundOnBall, halves: readonly number[], date: ExactDate): boolean {
+function isInSight(
+  { ball, ground, place }: GroundOnBall,
+  halves: readonly number[],
+  date: ExactDate,
+): boolean {
   const axes = axesOfPlate(place.plate ?? NO_PLATE, ball.outside, ball.axes, date);
   const middle = into(axes, times(-1 / lengthOf(ball.at), ball.at));
   const [x, y, z] = directionOf(place.ground);

@@ -140,7 +140,20 @@ function standingOnMade(
   const pieces = { starts: [dates.from], together: [] };
   const lives = { plate, radius: radius / metre, heights, coarsest: 0, finest: FINEST, pieces };
   const entries: readonly LivesEntry[] = [{ pages, heights, below: [false, false, false, false] }];
-  return { ball, lives, piece: 0, sight, metre, risen, seenFrom, shortest, entries, read: [], missing: [], made };
+  return {
+    ball,
+    lives,
+    piece: 0,
+    sight,
+    metre,
+    risen,
+    seenFrom,
+    shortest,
+    entries,
+    read: [],
+    missing: [],
+    made,
+  };
 }
 
 /**

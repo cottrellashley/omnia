@@ -7,7 +7,7 @@ import { bridgeAt } from '../../../kit/templates/bridge/packed.ts';
 import { dressIn, thrownBack } from '../../../kit/templates/building/dress.ts';
 import { facesOf } from '../../../kit/templates/building/faces.ts';
 import { solidAt } from '../../../kit/templates/building/packed.ts';
-import { coverAt, shapeAt } from '../../../kit/templates/cover/packed.ts';
+import { coverAt, layerIn, shapeAt } from '../../../kit/templates/cover/packed.ts';
 import { metOf } from '../../../kit/templates/crowd/met.ts';
 import { someOfCrowdAt } from '../../../kit/templates/crowd/packed.ts';
 import { NOWHERE, type Reaches } from '../../../kit/templates/reaches.ts';
@@ -50,7 +50,7 @@ function shapeIn(
   const own = table.subarray(row * STAY_BYTES + 27, (row + 1) * STAY_BYTES);
   const { isCover, isCrowd, isBridge } = shapeAt(shapes, at);
   if (isCrowd) return { crowd: crowdAt(shapes, at, own[0] as number, row) };
-  if (isCover) return { cover: { layer: own[1] as number, ...coverAt(shapes, at) } };
+  if (isCover) return { cover: { layer: layerIn(own), ...coverAt(shapes, at) } };
   if (isBridge) return { building: bridgeToMeet(shapes, at) };
   return { building: buildingAt(shapes, at, own) };
 }
