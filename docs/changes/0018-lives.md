@@ -50,6 +50,7 @@ Done:
 - Leaves and branches, people and cars from close by.
 - The way from a leaf down to its chlorophyll, and from a coat down to its cellulose ([D-0138](../decisions/0138-the-way-into-what-grows.md)).
 - The way from skin, hair and leather down to the proteins that they are made of.
+- Shapes for the crowds of earlier dates: horses and all that they draw, ships under sail and under steam, the first cars, and people in the clothes of three ages ([D-0139](../decisions/0139-the-crowds-of-earlier-dates.md)).
 
 Next, in this order: who was in the streets and on the water at which date, the paths of a crowd while time races, and fewer people and cars by night.
 
