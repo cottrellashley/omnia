@@ -27,7 +27,9 @@ function randomPiece(): { readonly piece: PieceOfCover; readonly doubled: number
   const line = Array.from({ length: random(3, 60) }, (): Offset => {
     return [random(-far, far) / 40, random(-far, far) / 40];
   });
-  return { piece: random(0, 2) ? { line, width: random(50, 4000) / 100 } : { line }, doubled };
+  const sort = random(0, 3);
+  if (sort === 0) return { piece: { line, width: random(50, 4000) / 100 }, doubled };
+  return { piece: sort === 1 ? { line } : { line, cuts: line.map(() => random(0, 2) === 1) }, doubled };
 }
 
 const packed = Array.from({ length: 1000 }, () => {
@@ -56,6 +58,21 @@ describe('a piece of cover as bytes', () => {
       }
       expect(kept.line.length).toBeLessThanOrEqual(piece.line.length);
     }
+  });
+
+  test('has a cut where the way between two of its corners was one', () => {
+    const [a, b, c, d]: Offset[] = [
+      [0, 0],
+      [8, 0],
+      [8, 8],
+      [0, 8],
+    ];
+    // Two corners fall on the second, and one on the first. The way on from there is that of the last of them.
+    const line = [a, [8.1, 0.1], b, c, d, [0.1, 0]] as Offset[];
+    const cuts = [true, false, true, false, true, false];
+    expect(rounded({ line, cuts }, 5)).toEqual({ line: [a, b, c, d], cuts: [true, true, false, true] });
+    // One without any is the same as if nobody had spoken of cuts.
+    expect(rounded({ line, cuts: cuts.map(() => false) }, 5)).toEqual({ line: [a, b, c, d] });
   });
 
   test('stands among houses, and one step after the other tells which is which', () => {

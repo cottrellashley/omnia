@@ -4,8 +4,8 @@ import type { Offset } from '../../../contract/plane.ts';
  * The lines round all places of a square net where a number is more than 0.
  *
  * The number is told in each corner of the net, and between two corners it goes over evenly. So a line crosses a side of a
- * square where the number would be 0, and runs straight from one side to the next. Beyond the last corners nothing is, and
- * a line runs along there. What a line goes round lies to its left.
+ * square where the number would be 0, and runs straight from one side to the next. Beyond the last corners nothing is told,
+ * and a line is cut off there. What a line goes round lies to its left.
  */
 
 /** The numbers in the corners of a net: rows from the bottom up, each from the left, with so many in a row. */
@@ -14,23 +14,49 @@ export interface Net {
   readonly across: number;
 }
 
-/** The outlines, in squares from the first corner of the net. Whatever has holes in it is cut open to them. */
-export function outlinesIn(net: Net): Offset[][] {
+/** A line round something. */
+export interface Outline {
+  /** Its corners, in squares from the first corner of the net. The last one is joined to the first. */
+  readonly line: readonly Offset[];
+  /**
+   * For each corner, whether the way from there to the next one is a cut: along the rim of the net, or to a hole. What the
+   * line goes round goes on behind a cut.
+   */
+  readonly cuts: readonly boolean[];
+}
+
+/** The outlines of all that is there. Whatever has holes in it is cut open to them. */
+export function outlinesIn(net: Net): Outline[] {
   const [round, holes]: [Offset[][], Offset[][]] = [[], []];
   for (const line of linesIn(net)) {
     const area = areaOf(line);
     if (area > 0) round.push(line);
     else if (area < 0) holes.push(line);
   }
-  if (holes.length === 0) return round;
-  const areas = round.map((line) => ({ line, area: areaOf(line), holes: [] as Offset[][] }));
+  const last = net.across - 1;
+  const outlines = round.map((line): Outline => ({ line, cuts: cutsAlong(line, last) }));
+  if (holes.length === 0) return outlines;
+  const areas = outlines.map((outline) => ({
+    outline,
+    line: outline.line,
+    area: areaOf(outline.line),
+    holes: [] as Offset[][],
+  }));
   areas.sort((one, other) => one.area - other.area);
   for (const hole of holes) {
     const [corner] = hole as [Offset, ...Offset[]];
     // The smallest that goes round it. Two lines never cross, so one corner says it for all.
     areas.find(({ line }) => isInside(line, corner))?.holes.push(hole);
   }
-  return areas.map(({ line, holes }) => openedTo(line, holes));
+  return areas.map(({ outline, holes }) => openedTo(outline, holes));
+}
+
+/** Which ways of a line run along the rim of a net. */
+function cutsAlong(line: readonly Offset[], last: number): boolean[] {
+  return line.map(([x, y], at) => {
+    const [toX, toY] = line[(at + 1) % line.length] as Offset;
+    return (x === toX && (x === 0 || x === last)) || (y === toY && (y === 0 || y === last));
+  });
 }
 
 /** The four corners of a square, and with them its sides, in the order in which they go round it leftward. */
@@ -142,8 +168,8 @@ function isInside(line: readonly Offset[], [x, y]: Offset): boolean {
  * One line round something and round the holes in it. It is cut open from each hole to the line on its right, and runs along
  * the cut on both ways. The hole that reaches furthest to the right comes first, so that no cut meets a hole that is left.
  */
-function openedTo(round: Offset[], holes: readonly Offset[][]): Offset[] {
-  let line = round;
+function openedTo(round: Outline, holes: readonly Offset[][]): Outline {
+  let { line, cuts } = round;
   const furthest = holes.map((hole) => {
     const from = hole.reduce((best, [x], at) => (x > (hole[best] as Offset)[0] ? at : best), 0);
     return { hole, from, x: (hole[from] as Offset)[0] };
@@ -153,8 +179,9 @@ function openedTo(round: Offset[], holes: readonly Offset[][]): Offset[] {
     if (to === undefined) continue;
     const roundHole = [...hole.slice(from), ...hole.slice(0, from + 1)];
     line = [...line.slice(0, to + 1), ...roundHole, ...line.slice(to)];
+    cuts = [...cuts.slice(0, to), true, ...hole.map(() => false), true, ...cuts.slice(to)];
   }
-  return line;
+  return { line, cuts };
 }
 
 /** The corner of a line that a place inside it can be joined to with nothing in between, straight to the right or nearly. */

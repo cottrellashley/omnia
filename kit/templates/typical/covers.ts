@@ -29,21 +29,22 @@ export interface CoverThere {
   readonly isAllOver: boolean;
 }
 
-/** The net of a tile: so many corners across, the first of which lies one square beside the tile. */
+/** The net of a tile. Its outer corners lie on the edge of the tile, where the next one has the same. */
 export interface NetOfTile {
   readonly tile: Tile;
+  /** So many of them the tile is across. */
   readonly squares: number;
   /** How wide a square is, in metres. */
   readonly square: number;
 }
 
 export function cornersAcross({ squares }: Pick<NetOfTile, 'squares'>): number {
-  return squares + 3;
+  return squares + 1;
 }
 
 /** Where a corner of the net, or a place between two of them, lies on the tile, from 0 to 1. */
 export function onTile({ squares }: Pick<NetOfTile, 'squares'>, corner: number): number {
-  return (corner - 1) / squares;
+  return corner / squares;
 }
 
 /**

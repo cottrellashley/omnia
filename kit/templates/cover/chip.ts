@@ -107,10 +107,10 @@ class RowsOfCover {
     this.#into = new DataView(rows.buffer);
   }
 
-  addPatch({ line, row }: Piece): void {
+  addPatch({ line, cuts, row }: Piece): void {
     const doubled = doubledFor(line);
     const corners = inSteps(line, doubled);
-    for (const { corners: three, onLine } of trianglesIn(corners)) {
+    for (const { corners: three, onLine } of trianglesIn(corners, cuts)) {
       const sides = onLine.reduce((sum, isOn, side) => sum + (isOn ? 2 ** side : 0), 0);
       const [a, b, c] = three.map((at) => corners[at]) as [Offset, Offset, Offset];
       this.#add(a, b, pair(c), row + doubled * 2 ** DOUBLED_AT + sides * 2 ** REST_AT);

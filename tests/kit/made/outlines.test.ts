@@ -100,7 +100,7 @@ describe.for(NETS)('a net %s', ([, across, wide]) => {
       const lines = outlinesIn(net);
       for (let many = 0; many < 200; many += 1) {
         const place: Offset = [random(0, across - 1), random(0, across - 1)];
-        const times = lines.reduce((sum, line) => sum + timesRound(line, place), 0);
+        const times = lines.reduce((sum, { line }) => sum + timesRound(line, place), 0);
         expect(times, `at ${place} of net ${round}`).toBe(liesInside(net, place) ? 1 : 0);
       }
     }
@@ -108,8 +108,34 @@ describe.for(NETS)('a net %s', ([, across, wide]) => {
 
   test('every outline goes round something, leftward', () => {
     for (let round = 0; round < 40; round += 1) {
-      for (const line of outlinesIn(netOf(across, wide))) expect(areaOf(line)).toBeGreaterThan(0);
+      for (const { line } of outlinesIn(netOf(across, wide))) expect(areaOf(line)).toBeGreaterThan(0);
     }
+  });
+
+  test('a side of an outline is a cut where the same goes on behind it, and beyond the net', () => {
+    const count = { rim: 0, hole: 0, line: 0 };
+    for (let round = 0; round < 40; round += 1) {
+      const net = netOf(across, wide);
+      for (const { line, cuts } of outlinesIn(net)) {
+        expect(cuts).toHaveLength(line.length);
+        for (const [at, [x, y]] of line.entries()) {
+          const [toX, toY] = line[(at + 1) % line.length] as Offset;
+          const long = Math.hypot(toX - x, toY - y);
+          // What a line goes round lies to its left, so this is a place just beyond the middle of the side.
+          const beyond: Offset = [
+            (x + toX) / 2 + (1e-7 * (toY - y)) / long,
+            (y + toY) / 2 - (1e-7 * (toX - x)) / long,
+          ];
+          const isOut = beyond.some((one) => one < 0 || one > across - 1);
+          const goesOn = isOut || liesInside(net, beyond);
+          expect(cuts[at], `from ${[x, y]} to ${[toX, toY]} of net ${round}`).toBe(goesOn);
+          count[isOut ? 'rim' : goesOn ? 'hole' : 'line'] += 1;
+        }
+      }
+    }
+    // A cut goes to a hole and back.
+    expect(count.hole % 2).toBe(0);
+    expect(Math.min(count.rim / 20, count.hole, count.line / 20), JSON.stringify(count)).toBeGreaterThan(3);
   });
 });
 
@@ -119,7 +145,8 @@ test('a net without any place above 0 has no outline, and one that lies above 0 
   expect(outlinesIn(all(0))).toEqual([]);
   const [rim, ...others] = outlinesIn(all(2));
   expect(others).toEqual([]);
-  expect(areaOf(rim ?? [[0, 0]])).toBeCloseTo(16, 9);
+  expect(areaOf(rim?.line ?? [[0, 0]])).toBeCloseTo(16, 9);
+  expect(rim?.cuts.every(Boolean)).toBe(true);
 });
 
 test('a ring with an island in it is one line round the ring, and one round the island', () => {
@@ -130,7 +157,7 @@ test('a ring with an island in it is one line round the ring, and one round the 
   });
   const lines = outlinesIn({ numbers, across });
   expect(lines).toHaveLength(2);
-  const areas = lines.map(areaOf).sort((one, other) => one - other);
+  const areas = lines.map(({ line }) => areaOf(line)).sort((one, other) => one - other);
   expect(areas[0]).toBeGreaterThan(0.9 * Math.PI * 9);
   expect(areas[0]).toBeLessThan(Math.PI * 9);
   const ring = Math.PI * (8.5 ** 2 - 5.5 ** 2);

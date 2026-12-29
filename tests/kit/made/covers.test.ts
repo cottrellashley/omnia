@@ -1,12 +1,13 @@
 import { describe, expect, test } from 'vitest';
 import { coverOfLayer } from '../../../contract/made.ts';
 import type { Offset } from '../../../contract/plane.ts';
-import type { Tile } from '../../../contract/tiles.ts';
+import type { Direction, Tile } from '../../../contract/tiles.ts';
+import { placeIn as sharesOf } from '../../../engine/brain/tiles.ts';
 import { coverAt, layerIn } from '../../../kit/templates/cover/packed.ts';
 import { patchAt } from '../../../kit/templates/typical/covers.ts';
 import type { SurfaceHere } from '../../../kit/templates/typical/here.ts';
 import { staysMade } from '../../../kit/templates/typical/page.ts';
-import { placedIn } from '../../../kit/templates/typical/placed.ts';
+import { placedIn, type Sheet } from '../../../kit/templates/typical/placed.ts';
 import { SQUARES_OF_NET, widthOf } from '../../../kit/templates/typical/sets.ts';
 import { placeIn } from '../../../kit/templates/typical/surfaces.ts';
 import { type GroundToMake, groundThere } from '../../../kit/templates/typical/there.ts';
@@ -29,10 +30,21 @@ function coversOf(on: readonly SurfaceHere[], tile: Tile) {
   const made = ground({ surfaces: on });
   const page = staysMade(made, { holds: 'covers', of: RULES.of, plate: PLATE, tile, from: FROM });
   const pieces = toldBy(page).map(({ place, own, shape }) => {
-    const { line } = coverAt(page.stays.shapes, shape);
-    return { sheet: placedIn(tile, place, RADIUS).sheet, line, layer: layerIn(own) };
+    const { line, cuts = [] } = coverAt(page.stays.shapes, shape);
+    return { sheet: placedIn(tile, place, RADIUS).sheet, line, cuts, layer: layerIn(own) };
   });
   return { made, pieces };
+}
+
+/** The way from the middle of the globe to a place on a sheet that touches it. */
+function wayFrom({ way, offsetOf }: Sheet, [right, ahead]: Offset): Direction {
+  const [x, y] = [right / RADIUS, ahead / RADIUS];
+  const out = Math.sqrt(1 - x * x - y * y);
+  const along = (axis: Direction, own: number) => {
+    const [ofRight, ofAhead] = offsetOf(axis);
+    return (x * ofRight + y * ofAhead) / RADIUS + out * own;
+  };
+  return [along([1, 0, 0], way[0]), along([0, 1, 0], way[1]), along([0, 0, 1], way[2])];
 }
 
 /** Which cover lies highest at a place of the tile, as the page has it. */
@@ -95,8 +107,8 @@ describe.for(LEVELS)('on level %i', (level) => {
   const tile = tileOn(level);
   const page = coversOf([LAND], tile);
 
-  test('every place has a cover, to the edge of the tile and a little over it', () => {
-    const over = 0.9 / SQUARES_OF_NET;
+  test('every place has a cover, to the edge of the tile and a hair over it', () => {
+    const over = 0.005 / SQUARES_OF_NET;
     for (let many = 0; many < 600; many += 1) {
       const place: Offset = [random(-over, 1 + over), random(-over, 1 + over)];
       expect(shownAt(page, tile, place), `at ${place}`).toBeDefined();
@@ -122,6 +134,27 @@ describe.for(LEVELS)('on level %i', (level) => {
       expect(RULES.covers[shownAt(page, tile, place) ?? -1]?.name, `at ${place}`).toBe(first.cover);
     }
     expect(asked).toBeGreaterThan(500);
+  });
+
+  test('a side is a cut where it runs along the edge of the tile', () => {
+    const [near, short] = [0.02 / SQUARES_OF_NET, 0.2 / SQUARES_OF_NET];
+    let along = 0;
+    for (const { sheet, line, cuts } of page.pieces) {
+      const onTile = line.map((corner) => sharesOf(tile, wayFrom(sheet, corner)) as Offset);
+      for (const [at, one] of onTile.entries()) {
+        const other = onTile[(at + 1) % onTile.length] as Offset;
+        const isAlong = ([0, 1] as const).some((axis) => {
+          return [0, 1].some((edge) => [one, other].every((place) => Math.abs(place[axis] - edge) < near));
+        });
+        const length = Math.hypot(other[0] - one[0], other[1] - one[1]);
+        // A line that crosses the edge beside a corner of the net has a short side there that is none along it.
+        if (!isAlong || length < short) continue;
+        expect(cuts[at], `from ${one} to ${other}`).toBe(true);
+        along += length;
+      }
+    }
+    // All of the four edges has something under it.
+    expect(along).toBeGreaterThan(3.9);
   });
 
   test('two tiles side by side have the same cover along the edge between them', () => {
