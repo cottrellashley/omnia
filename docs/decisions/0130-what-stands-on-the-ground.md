@@ -1,7 +1,7 @@
 # D-0130: What stands on the ground, and how it is cut into pages
 
 - Date: 28 December 2026
-- Status: accepted, for version 0 of the contract, and amended by [D-0134](0134-which-thing-a-stay-is.md). Every number here is a proposal that no laptop has measured
+- Status: accepted, for version 0 of the contract, and amended by [D-0134](0134-which-thing-a-stay-is.md) and [D-0158](0158-the-lists-of-what-stands-are-cut-level-by-level.md). Every number here is a proposal that no laptop has measured
 - Decided by: the agent that builds change 0018
 - Raised by: change 0018, and the line in [D-0023](0023-pages-and-grids-of-distances.md) that no page with many lives is cooked yet
 

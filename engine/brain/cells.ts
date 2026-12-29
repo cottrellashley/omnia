@@ -84,7 +84,7 @@ export function cellsInSight(rule: Rule, eyes: readonly Eye[], seenFrom: number)
       const { cells, boxes, band } = nest;
       const eye = band * EYE;
       for (let at = 0; at < cells.length; at += 1) {
-        const away = awayInSight(boxes, at * BOX, sights, eye, reach);
+        const away = awayInSight(boxes, at * BOX, tree.strays, sights, eye, reach);
         if (away >= reach) continue;
         near.push({ cell: cells[at] as Cell, away, nest, at });
         lots += lotsSeen(tree, level, (away / seenFrom) ** 2);
@@ -245,11 +245,13 @@ function on(all: Float64Array, at: number): number {
 
 /**
  * How far away a cell counts as lying, at its nearest, for the light that arrives of it. What is out of focus is dimmed,
- * so it counts as further away. What lies beside the picture, or further off than `from`, is nowhere.
+ * so it counts as further away. What lies beside the picture, or further off than `from`, is nowhere. What starts in a
+ * cell of a web may move out of it, by no more than `strays` in any direction.
  */
 function awayInSight(
   boxes: Float64Array,
   box: number,
+  strays: number,
   sights: Float64Array,
   eye: number,
   from: number,
@@ -257,12 +259,12 @@ function awayInSight(
   const x = on(boxes, box + MIDDLE) - on(sights, eye);
   const y = on(boxes, box + MIDDLE + 1) - on(sights, eye + 1);
   const z = on(boxes, box + MIDDLE + 2) - on(sights, eye + 2);
-  const radius = on(boxes, box + CORNER);
+  const radius = on(boxes, box + CORNER) + strays;
   // Most cells are turned down by the ball round them.
   if (x * x + y * y + z * z >= (from + radius) * (from + radius)) return NOWHERE;
   for (let side = eye + SIDES; side < eye + WAY; side += 3) {
     const inward = x * on(sights, side) + y * on(sights, side + 1) + z * on(sights, side + 2);
-    if (inward <= -radius || (inward <= 0 && inward <= -reachToward(boxes, box, sights, side)))
+    if (inward <= -radius || (inward <= 0 && inward <= -strays - reachToward(boxes, box, sights, side)))
       return NOWHERE;
   }
   let [least, left] = [0, 1];
@@ -272,7 +274,7 @@ function awayInSight(
     const along = x * on(sights, way) + y * on(sights, way + 1) + z * on(sights, way + 2);
     const off = Math.abs(along - away);
     if (off > OUT_OF_FOCUS * deep + radius) return NOWHERE;
-    const nearest = Math.max(0, off - reachToward(boxes, box, sights, way)) / deep;
+    const nearest = Math.max(0, off - strays - reachToward(boxes, box, sights, way)) / deep;
     if (nearest > OUT_OF_FOCUS) return NOWHERE;
     left = Math.exp((-nearest * nearest) / 2);
     least = NEAREST * away;
@@ -284,7 +286,7 @@ function awayInSight(
     const over = Math.abs(along) - on(boxes, box + REACH + axis);
     if (over > 0) square += over * over;
   }
-  return Math.max(least, Math.sqrt(square)) / left;
+  return Math.max(least, Math.sqrt(square) - strays) / left;
 }
 
 const NOWHERE = Number.POSITIVE_INFINITY;
@@ -325,6 +327,8 @@ interface Tree {
   /** The cells of the first level, each by itself: one for each band. */
   readonly first: readonly Nest[];
   readonly law: Law;
+  /** How far a member may come to lie from where its cell says, in shares of the radius. */
+  readonly strays: number;
   readonly fall: Fall;
   /** How many members are greater than all those of each level. */
   readonly firsts: readonly number[];
@@ -364,7 +368,8 @@ function plant(rule: Rule): Tree {
       return rank < cut.count ? amountAt(fall, rank) : 0;
     });
   });
-  return { first, law: cut.law, fall, firsts, amounts, last: now };
+  const strays = cut.law.sort === 'web' ? FURTHEST * cut.law.voids : 0;
+  return { first, law: cut.law, strays, fall, firsts, amounts, last: now };
 }
 
 function nestOf(law: Law, band: number, cells: readonly Cell[]): Nest {
@@ -435,7 +440,7 @@ interface Box {
 }
 
 function boxOf(law: Law, { low, high }: { readonly low: Measures; readonly high: Measures }): Box {
-  if (law.sort === 'web') return boxInWeb(law.voids, low, high);
+  if (law.sort === 'web') return cubeOf(low, high);
   const round = high[1] - low[1];
   if (law.sort === 'disc') {
     const [middle, reach] = [(low[2] + high[2]) / 2, (high[2] - low[2]) / 2];
@@ -479,12 +484,11 @@ function sector(
   return { out: [cosine, sine, 0], to: [-sine, cosine, 0], half };
 }
 
-/** What starts in a cube of a web may move out of it. */
-function boxInWeb(voids: number, low: Measures, high: Measures): Box {
+function cubeOf(low: Measures, high: Measures): Box {
   const sides = [0, 1, 2].map((side) => [low[side] as number, high[side] as number] as const);
   return {
     middle: sides.map(([from, to]) => (from + to) / 2) as unknown as Vector,
     along: LEVEL,
-    reach: sides.map(([from, to]) => (to - from) / 2 + FURTHEST * voids) as unknown as Vector,
+    reach: sides.map(([from, to]) => (to - from) / 2) as unknown as Vector,
   };
 }
