@@ -156,7 +156,7 @@ describe('a tile that is empty at a coarser level in time', () => {
       tiles: [ice, neighbour],
       halved: 0,
       date: day(5),
-      grows: true,
+      goesOver: true,
       isHeld: (page) => held.includes(page),
       hold: () => {},
     })(ice);

@@ -23,6 +23,11 @@ const PLANTS = Covering(
 );
 
 fn land_with(spot: Spot, covering: Covering) -> Skin {
+  return land_under(spot, covering, 1.9);
+}
+
+// The same where it is so much colder at the poles than at the middle of the globe.
+fn land_under(spot: Spot, covering: Covering, polar_cold: f32) -> Skin {
   let wide = hills_on_hills(1.9 * spot.at + 3.1, 1.9 * spot.pixel, 2, 0.3);
   // Mountains stand in chains, along the lines where slow hills go over into slow hollows.
   let folds = hills(1.25 * spot.at + 0.05 * wide.xyz + 11.7, 1.25 * spot.pixel);
@@ -52,7 +57,7 @@ fn land_with(spot: Spot, covering: Covering) -> Skin {
   let valleys = 0.25 * (0.3 - middle.w) + 0.4 * (0.3 - small.w) + 0.45 * (0.3 - fine.w);
   let wet = saturate(rain + 0.85 * wide.w + 0.42 * rough.w + 0.6 * valleys - 0.03);
   // The nearer to a pole, the lower the ground on which snow lies all year. This says how far a spot lies over that.
-  let cold = high - 2 + 1.9 * pow(abs(spot.north), 4) + 0.11 * wide.w + 0.03 * rough.w;
+  let cold = high - 2 + polar_cold * pow(abs(spot.north), 4) + 0.11 * wide.w + 0.03 * rough.w;
 
   // Dry ground goes from pale dunes to red stone.
   let red = smoothstep(-0.3, 0.35, folds.w + 0.55 * rough.w - 0.6 * wide.w + 0.3 * (middle.w - 0.3));

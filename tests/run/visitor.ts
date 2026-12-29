@@ -1,4 +1,5 @@
 import { vi } from 'vitest';
+import type { TimeEntry } from '../../contract/directory.ts';
 import type { View, Window } from '../../contract/view.ts';
 import type { Action } from '../../engine/act/actions.ts';
 import type { AboutLine, Notice, Refused, Shown } from '../../engine/act/notices.ts';
@@ -18,6 +19,8 @@ export interface Arrival {
   readonly places?: Places;
   /** What draws. Without it nothing does, and the engine only makes plans. */
   readonly screen?: Screen;
+  /** The chip of that screen is open only after so many ms. */
+  readonly opensAfter?: number;
   /** Is told of each picture right as it is shown, before anything else can come. */
   readonly sees?: (shown: Shown, parts: Wired) => void;
 }
@@ -31,6 +34,8 @@ export class Visitor {
   readonly refused: Refused[] = [];
   /** All that was told of the line. */
   readonly lines: AboutLine[] = [];
+  /** What was told of all that took place, each time that it was. */
+  readonly happened: (readonly TimeEntry[])[] = [];
   shown: Shown | undefined;
   readonly #sees: Arrival['sees'];
   readonly #host: Host;
@@ -42,7 +47,9 @@ export class Visitor {
   /** What was asked and has no answer yet. */
   readonly #waits = new Set<number>();
 
-  constructor(host: Host, release: string, { first, places, screen, sees }: Arrival = {}) {
+  constructor(host: Host, release: string, arrival: Arrival = {}) {
+    const { first, places, screen, sees, opensAfter = 0 } = arrival;
+    const opens = host.now + opensAfter;
     this.#host = host;
     this.#sees = sees;
     this.#refreshes = Math.ceil((host.now * 60) / 1000);
@@ -50,7 +57,7 @@ export class Visitor {
       release,
       ...(first && { link: first }),
       ...(places && { places }),
-      ...(screen && { screen: () => screen }),
+      ...(screen && { screen: () => (host.now < opens ? undefined : screen) }),
       fetchersFor: (hear) => host.fetchersFor(hear),
       now: () => host.now,
     });
@@ -143,6 +150,7 @@ export class Visitor {
       for (const number of notice.done) this.#waits.delete(number);
       this.#sees?.(notice, this.parts);
     } else if ('line' in notice) this.lines.push(notice);
+    else if ('happened' in notice) this.happened.push(notice.happened);
   }
 
   /** The screen is one for all, and the last who asked it for a refresh has it. */

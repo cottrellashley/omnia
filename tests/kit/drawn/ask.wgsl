@@ -56,6 +56,13 @@ fn ink(@builtin(global_invocation_id) at: vec3u) {
   answers[at.x] = vec4f(ink_at(questions[at.x].first.x, theme), 1);
 }
 
+// How high the lamp of the sky stands, as the sine of its height. The answer is how many of the lamps on the ground are lit.
+@compute @workgroup_size(64)
+fn lamps(@builtin(global_invocation_id) at: vec3u) {
+  if at.x >= arrayLength(&questions) { return; }
+  answers[at.x] = vec4f(lamps_lit(questions[at.x].first.x, theme), 0, 0, 1);
+}
+
 // How many metres lie across the picture.
 @compute @workgroup_size(64)
 fn things(@builtin(global_invocation_id) at: vec3u) {

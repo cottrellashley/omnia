@@ -19,7 +19,7 @@ What there is to see at each scale in each age, from the Bang to now, and how fa
 | Life on land, to 2.6 million years ago | – | The Sun goes round a little more than twice | The same | – |
 | The ice ages, to 6000 BC | – | – | The nearest stars drift a few light years | The Earth's way round and its lean swing, and the ice follows |
 | Fields, towns and states, to 1625 | – | – | – | – |
-| New York, to now | – | – | – | **The Sun, the planets with Pluto and 21 moons, as they stand and turn today** |
+| New York, to now | – | – | – | **The Sun, the planets with Pluto and 21 moons, as they stand and turn today. Rocks between Mars and Jupiter, worlds of ice beyond Neptune, and far outside of them the cloud of comets** |
 
 ## From the Earth and the Moon down to an atom
 
@@ -33,9 +33,9 @@ What there is to see at each scale in each age, from the Bang to now, and how fa
 | The Sun and its planets are born | **A body somewhat heavier than Mars strikes the Earth, and the Moon is there.** **It gathers from what is thrown out, 16 times closer than today, and goes round in 10 hours** | **Melted rock, dark crust and a new blow, again and again. After the great impact all of it is melted for some 2 million years, and then steam hides it** | Seas of lava with rafts of crust | – | Grains no bigger than a fingernail. Glass beads | The first minerals. Zircons from 4,400 million years ago on |
 | The young Earth | **The Moon goes from a third of today's distance out to 0.8 of it. A day grows from some 5 hours to 17** | **A sea nearly everywhere**, at times under an orange haze. **The first lands that last, from 4,000 million years ago on** | Bare islands with volcanoes. Great blows, ever fewer | Hot springs on black rock | Mats of microbes, a few centimetres high, from 3,480 million years ago on | The first cells, perhaps 4,200 million years ago |
 | The long middle | **The Moon at 0.8 to 0.97 of today's distance** | **Bare brown lands that gather and part, as Columbia and as Rodinia.** Oxygen comes into the air. **Ice from pole to pole 2,460, 717 and 640 million years ago** | Rust-red ground, rivers without a green bank, sheets of ice | The same | Seaweed, and the first soft animals | Cells with a nucleus, some 1,650 million years ago |
-| Life on land | – | **The lands gather into Pangaea and part again. Green from 470 million years ago on. Ice round the South Pole three times, and on Antarctica for the last 34 million years.** Forests from 390 | Mountains rise and wear down. The Atlantic opens. A blow in Mexico 66 million years ago | Coal swamps, then conifers, then flowers. Dinosaurs, then mammals | Bark, ferns, feathers, petals | Wood, bone, the green of leaves |
-| The ice ages | – | **Ice grows and shrinks, some 30 times so far that it shows from here. The sea falls by some 130 m and rises again** | **The edge of the ice, and dry sea beds.** Lakes along it. **New York lies under ice** until some 20,000 years ago | Cold grassland, camps of hunters | Stone blades, hides, fire | – |
-| Fields, towns and states | – | **The coasts of today, which come in from 10,000 BC to 6000 BC.** Fields spread from the few places where people first sowed | Fields, roads, walls of cities | Villages, then towns. Along the Hudson the woods, clearings and paths of the Lenape | Clay, brick, wood, iron | Bronze, glass, steel |
+| Life on land | – | **The lands gather into Pangaea and part again. Shallow seas come over them and go: over most of North America 450 and 90 million years ago, and through the Sahara. Green from 470 million years ago on. Ice round the South Pole three times, and on Antarctica for the last 34 million years.** Forests from 390 | Mountains rise and wear down. The Atlantic opens. A blow in Mexico 66 million years ago | Coal swamps, then conifers, then flowers. Dinosaurs, then mammals | Bark, ferns, feathers, petals | Wood, bone, the green of leaves |
+| The ice ages | – | **Ice grows and shrinks, some 30 times so far that it shows from here. The sea falls by some 130 m and rises again** | **The edge of the ice, and dry sea beds.** Lakes along it. **New York lies under ice** until some 20,000 years ago | **Where New York stands now, cold grassland with spruce after the ice has gone, from 11,400 BC on.** Camps of hunters | Stone blades, hides, fire | – |
+| Fields, towns and states | – | **The coasts of today, which come in from 10,000 BC to 6000 BC.** Fields spread from the few places where people first sowed | Fields, roads, walls of cities | **Where New York stands now, woods of pine and birch, then of oak and chestnut, with clearings and marshes, while the sea fills the harbour until 1624.** The paths and fields of the Lenape in them. Elsewhere villages, then towns | Clay, brick, wood, iron | Bronze, glass, steel |
 | New York | – | Lights at night from 1880 on | The island fills up from its southern end, and its shores grow outward | Streets, houses, towers, each from the year in which it was built | Brick, stone, glass, asphalt, trees and water, down to their grain | What each of these is made of, down to the nuclei |
 
 ## How fast time is best watched
@@ -57,6 +57,12 @@ These paces are choices, and no facts. A recipe gives them in the `flow` of a th
 | | 4,572, the Sun and a thousand stars | 1 million years | 16 s |
 | | 4,556, they drift apart | 20 million years, and then more | 20 s |
 | | 4,300 to now, the neighbours change | 100 million years, and less towards the end | 54 s |
+| The Oort cloud, 1 and a half minutes in all | 4,590 million years ago, a dark cloud | 3 million years, and less and less | 10 s |
+| | 4,572, the Sun and a thousand stars | 1 million years | 16 s |
+| | 4,556, the planets throw the comets out | 1 million years, and then up to 20 | 17 s |
+| | 4,450 to 100, little happens | 100 million years | 45 s |
+| | The last 100 million years | less and less | 12 s |
+| | The present, and one sees the comets go round | 1,000 years | |
 | The Solar System, 2 and a half minutes in all | 4,590 million years ago, a dark cloud | 2 million years | 28 s |
 | | 4,568, it falls in | 200,000 years | 18 s |
 | | 4,562, the gas is gone | 500,000 years | 32 s |

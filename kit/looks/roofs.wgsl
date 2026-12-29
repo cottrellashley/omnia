@@ -11,6 +11,19 @@ struct OnRoof {
   // A number by chance that the building has, and three shares.
   seed: i32,
   own: vec3f,
+  // Whether it lies level. What stands on such a roof is told only to somebody who is close, and for that the rest is asked:
+  // what lies one metre under the roof is seen so far along it and across it.
+  is_level: bool,
+  behind: vec2f,
+  // The way to the lamp: along the roof, across it, and up out of it.
+  lamp: vec3f,
+  // How deep the roof lies inside a low rim, in metres, or 0. Then the sides of the face where that rim stands, one in each
+  // row: the way into the roof from there, along it and across it, and how far along that way the side lies.
+  rim: f32,
+  sides: mat3x4f,
+  // How wide a line of the pen is there, in metres, and how much of the picture is ink and colour, from 0 to 1.
+  pen: f32,
+  inked: f32,
 }
 
 // A roof without anything on it: the wash of its colour, a little uneven, with stains that rain has left.
@@ -24,7 +37,7 @@ fn bare_roof(on: OnRoof) -> Painted {
 }
 
 fn plain_roof(on: OnRoof) -> Painted {
-  return bare_roof(on);
+  return with_things(bare_roof(on), on);
 }
 
 // Strips of felt under gravel: their seams, a tone for each of them, and a few patches of another age.
@@ -46,7 +59,7 @@ fn gravel_roof(on: OnRoof) -> Painted {
   let other = mix(roof.colour * 0.62, vec3f(1.4 * grey + 0.03), step(0.9, chance.x));
   let is_one = step(0.78, chance.x) * (1 - lost(on.pixel.x / PATCH.x));
   roof.colour = mix(roof.colour, other, 0.5 * patch_ * is_one);
-  return roof;
+  return with_things(roof, on);
 }
 // How wide a strip of felt is, how long, and how far one patch lies from the next at most, in metres.
 const STRIP = vec2f(1.9, 9);
@@ -131,7 +144,7 @@ fn unit_of(on: OnRoof, is_lid: bool) -> Painted {
 // A water tank: staves of wood in iron hoops, under a lid that comes to a point, on dark legs.
 fn tank_of(on: OnRoof, is_lid: bool, is_leg: bool) -> Painted {
   if is_leg { return Painted(vec3f(0.07, 0.065, 0.065), 0, vec3f(0), 1, 1); }
-  let wood = mix(vec3f(0.27, 0.15, 0.075), vec3f(0.33, 0.21, 0.12), on.own.x);
+  let wood = mix(vec3f(0.2, 0.135, 0.088), vec3f(0.27, 0.2, 0.14), on.own.x);
   if is_lid { return Painted(wood * vec3f(0.72, 0.76, 0.84), 0, vec3f(0), 1, 1); }
   let staves = stripe(on.at.x / 0.2, 0, 0.14, on.pixel.x / 0.2);
   let hoops = stripe(on.at.y / 0.7, 0, 0.09, on.pixel.y / 0.7);

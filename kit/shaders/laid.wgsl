@@ -39,6 +39,20 @@ fn left_at(place: vec3f, rim: Rim) -> f32 {
   return 1 - smoothstep(rim.begins, rim.ends, distance(place, rim.middle));
 }
 
+// How much of the light of a lamp in a street falls on the ground, from 0 to 1. The spot lies so far from the one right under
+// the lamp: across the street, and along it. Both are told in metres, as is how high the lamp hangs. It throws its light
+// further along the street than across.
+fn pool_under(high: f32, from_lamp: vec2f) -> f32 {
+  let far = from_lamp / (high * vec2f(1, LONG_POOL));
+  return UNDER_A_LAMP * max(pow(1 + dot(far, far), -1.5) - LAST_OF_POOL, 0) / (1 - LAST_OF_POOL);
+}
+// How bright the ground is right under the lamp.
+const UNDER_A_LAMP = 0.85;
+const LONG_POOL = 1.25;
+// It ends so many heights of the lamp from there. What little light flat ground would have further off is left out.
+const POOL_REACHES = 3.0;
+const LAST_OF_POOL = pow(1 + POOL_REACHES * POOL_REACHES, -1.5);
+
 // No ground is told steeper than this.
 const STEEPEST = 2.0;
 

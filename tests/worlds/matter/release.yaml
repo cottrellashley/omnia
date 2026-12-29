@@ -78,13 +78,43 @@ rank: 74
 evidence: [{ source: block:samples/made-up, sure: made up }]
 
 ---
+thing: block:samples/skin
+names: [{ name: Piece of skin, language: en }]
+life: { start: 1970-01-01 }
+parent: block:samples/table
+place: { point: [0.1, -0.1, 0] }
+material: skin
+rank: 73
+evidence: [{ source: block:samples/made-up, sure: made up }]
+
+---
+thing: block:samples/hair
+names: [{ name: Lock of hair, language: en }]
+life: { start: 1970-01-01 }
+parent: block:samples/table
+place: { point: [0.1, 0, 0] }
+material: hair
+rank: 72
+evidence: [{ source: block:samples/made-up, sure: made up }]
+
+---
+thing: block:samples/leather
+names: [{ name: Piece of leather, language: en }]
+life: { start: 1970-01-01 }
+parent: block:samples/table
+place: { point: [0.1, 0.1, 0] }
+material: leather
+rank: 71
+evidence: [{ source: block:samples/made-up, sure: made up }]
+
+---
 thing: block:samples/steel
 names: [{ name: Piece of steel, language: en }]
 life: { start: 1970-01-01 }
 parent: block:samples/table
-place: { point: [0.1, 0.1, 0] }
+place: { point: [0.3, 0, 0] }
 material: steel
-rank: 73
+rank: 69
 evidence: [{ source: block:samples/made-up, sure: made up }]
 
 ---
@@ -94,7 +124,7 @@ life: { start: 1970-01-01 }
 parent: block:samples/table
 place: { point: [-0.1, 0.1, 0] }
 material: copper
-rank: 72
+rank: 68
 evidence: [{ source: block:samples/made-up, sure: made up }]
 
 ---
@@ -102,9 +132,9 @@ thing: block:samples/glass
 names: [{ name: Piece of a pane, language: en }]
 life: { start: 1970-01-01 }
 parent: block:samples/table
-place: { point: [0.1, -0.1, 0] }
+place: { point: [0.3, 0.1, 0] }
 material: glass
-rank: 71
+rank: 67
 evidence: [{ source: block:samples/made-up, sure: made up }]
 
 ---
@@ -114,7 +144,7 @@ life: { start: 1970-01-01 }
 parent: block:samples/table
 place: { point: [0.2, 0, 0] }
 material: wood
-rank: 70
+rank: 66
 evidence: [{ source: block:samples/made-up, sure: made up }]
 
 ---
@@ -124,7 +154,7 @@ life: { start: 1970-01-01 }
 parent: block:samples/table
 place: { point: [0.2, 0.1, 0] }
 material: earth
-rank: 69
+rank: 65
 evidence: [{ source: block:samples/made-up, sure: made up }]
 
 ---
@@ -134,7 +164,7 @@ life: { start: 1970-01-01 }
 parent: block:samples/table
 place: { point: [0.2, -0.1, 0] }
 material: turf
-rank: 68
+rank: 64
 evidence: [{ source: block:samples/made-up, sure: made up }]
 
 ---
@@ -144,7 +174,7 @@ life: { start: 1970-01-01 }
 parent: block:samples/table
 place: { point: [-0.2, 0, 0] }
 material: sand
-rank: 67
+rank: 63
 evidence: [{ source: block:samples/made-up, sure: made up }]
 
 ---
@@ -154,7 +184,7 @@ life: { start: 1970-01-01 }
 parent: block:samples/table
 place: { point: [-0.2, 0.1, 0] }
 material: gravel
-rank: 66
+rank: 62
 evidence: [{ source: block:samples/made-up, sure: made up }]
 
 ---
@@ -164,7 +194,7 @@ life: { start: 1970-01-01 }
 parent: block:samples/table
 place: { point: [-0.2, -0.1, 0] }
 material: rock
-rank: 65
+rank: 61
 evidence: [{ source: block:samples/made-up, sure: made up }]
 
 ---
@@ -174,7 +204,7 @@ life: { start: 1970-01-01 }
 parent: block:samples/table
 place: { point: [0, 0.2, 0] }
 material: stone
-rank: 64
+rank: 60
 evidence: [{ source: block:samples/made-up, sure: made up }]
 
 ---
@@ -184,7 +214,7 @@ life: { start: 1970-01-01 }
 parent: block:samples/table
 place: { point: [0.1, 0.2, 0] }
 material: concrete
-rank: 63
+rank: 59
 evidence: [{ source: block:samples/made-up, sure: made up }]
 
 ---
@@ -194,7 +224,7 @@ life: { start: 1970-01-01 }
 parent: block:samples/table
 place: { point: [-0.1, 0.2, 0] }
 material: asphalt
-rank: 62
+rank: 58
 evidence: [{ source: block:samples/made-up, sure: made up }]
 
 ---
@@ -204,5 +234,5 @@ life: { start: 1970-01-01 }
 parent: block:samples/table
 place: { point: [0, -0.2, 0] }
 material: bitumen
-rank: 61
+rank: 57
 evidence: [{ source: block:samples/made-up, sure: made up }]

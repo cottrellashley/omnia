@@ -42,6 +42,7 @@ import {
   asksForWalls,
 } from './asks.ts';
 import { Behind } from './behind.ts';
+import { type Loops, loopsIn } from './loops.ts';
 
 /* A plan goes in, and a picture comes out. */
 
@@ -56,6 +57,8 @@ export interface Drawing {
   readonly leansBack: boolean;
   /** Whether all is built that a plan asks for. What is not is missing from its picture. */
   canDraw(plan: Plan): boolean;
+  /** How the last picture goes on moving on the beat, or nothing where all of it stands still. */
+  readonly loops: Loops | undefined;
   /**
    * Builds what draws this sample of matter, where nobody has begun to. Few pictures come to a sample. So the first one does
    * not wait for that, and it is begun as soon as the page of the sample is held.
@@ -173,6 +176,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
   let crowds: CrowdsStage | undefined;
   let samples: SpecimenStage | undefined;
   let forSamples: Promise<SpecimenStage> | undefined;
+  let loops: Loops | undefined;
   /** Tells everything that reads the inner pictures which ones those are. */
   function readFrom(): void {
     for (const pass of [light, space, rings, finish, samples]) pass?.over(picture);
@@ -183,7 +187,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
     if (!close) return;
     const { cover, land, ground, fit, ink } = close;
     cover.makeRoomFor(picture.room);
-    for (const stage of [land, ground]) stage.over(cover);
+    for (const stage of [land, ground, crowds]) stage?.over(cover);
     for (const pass of [fit, ink]) pass.over(picture);
   }
   /** The pictures of the cover are large, and only a ground close by needs them. */
@@ -248,8 +252,10 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       {
         isIn: asksForCrowds,
         async build() {
-          crowds = await buildCrowds(chip, sights.at(0), pools, standing, shade.numbers);
-          casts.push(crowds);
+          const stage = await buildCrowds(chip, sights.at(0), pools, standing, shade.numbers);
+          if (isCoverHere && close) stage.over(close.cover);
+          casts.push(stage);
+          crowds = stage;
         },
       },
       {
@@ -278,7 +284,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
     chip,
     [
       { name: 'cover', passes: () => (close ? [close.cover.under, close.cover.pass] : []) },
-      { name: 'who is there', passes: () => (crowds ? [crowds.who] : []) },
+      { name: 'who is there', passes: () => (crowds && close ? crowds.before : []) },
       {
         name: 'surfaces',
         onto: () => picture.onto,
@@ -329,6 +335,9 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       forSamples ??= buildForSamples();
       await (await forSamples).prepare(page, specimen);
     },
+    get loops() {
+      return loops;
+    },
     get leansBack() {
       return space?.leansBack === true || close?.cover.isCoarse === true;
     },
@@ -351,6 +360,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       const paints = themes.take(theme);
       const sight = seenIn(theme, sightOf(plan, drawn), plan);
       const onScreen = seenIn(theme, sightOf(plan, [screen.width, screen.height]), plan);
+      loops = loopsIn(plan, held, sight);
       if (close) {
         keepCover(plan);
         standing.take(plan, held);
@@ -358,13 +368,14 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
         rims.write(0, grounds.rows.written);
       }
       close?.ground.take(plan, held, drawn);
-      crowds?.take(plan, held, drawn);
+      crowds?.take(plan, held, { pixels: drawn, lit: sight.lit ?? 0 });
       const highest = Math.max(close?.ground.between?.[1] ?? 0, crowds?.between?.[1] ?? 0);
       const nearest = nearestOver(plan, sight, highest);
       sights.write(0, numbersOf(sight, nearest));
       sights.write(1, numbersOf(onScreen, nearest));
       if (surface.take(plan, sight, held, sky.next())) sky.want();
-      close?.cover.take(plan, held, drawn, close.ground.between, follows);
+      const how = { tall: close?.ground.between, lit: sight.lit, isMoving: follows };
+      close?.cover.take(plan, held, drawn, how);
       close?.land.take(plan, held);
       if (shade.take(plan, sight)) light.over(picture);
       close?.fit.take(sight);

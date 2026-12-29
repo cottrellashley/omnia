@@ -73,7 +73,12 @@ export async function startBrowser(pages: string): Promise<PinnedBrowser> {
 
 function pagesOf(browser: Browser, address: string): PinnedBrowser['open'] {
   return async (path, window, first) => {
-    const page = await browser.newPage({ viewport: window, deviceScaleFactor: 1 });
+    // A picture that is held against another one is taken as a beat begins. So nothing here moves on the beat.
+    const page = await browser.newPage({
+      viewport: window,
+      deviceScaleFactor: 1,
+      reducedMotion: 'reduce',
+    });
     const faults: string[] = [];
     page.on('pageerror', (error) => faults.push(error.stack ?? error.message));
     page.on('console', (message) => {

@@ -1,6 +1,6 @@
 import { resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { inkAt, PAINTS } from '../../kit/looks/themes.ts';
+import { inkAt, lampsLit, PAINTS } from '../../kit/looks/themes.ts';
 import { type OpenPage, type PinnedBrowser, startBrowser } from '../../tools/browser/browser.ts';
 import { chances } from '../brain/views.ts';
 import type { Asked, Painted } from './drawn/page.ts';
@@ -35,8 +35,8 @@ async function ask(
 }
 
 /** How strong each line is, or the ink. Only the first number of these answers says anything. */
-const strengths = async (asked: Asked, questions: readonly (readonly number[])[]) => {
-  return (await ask(asked, questions)).map(([strength]) => strength);
+const strengths = async (asked: Asked, questions: readonly (readonly number[])[], theme?: Painted) => {
+  return (await ask(asked, questions, theme)).map(([strength]) => strength);
 };
 
 const bright = ([red, green, blue]: Colour) => 0.3 * red + 0.55 * green + 0.15 * blue;
@@ -196,6 +196,19 @@ describe.for(Object.keys(PAINTS) as Painted[])('the theme %s', (theme) => {
     const nights = (await ask('light', sides(-0.1), theme)).map(bright);
     const ink = bright(inks[0] as Colour);
     expect(ink < 0.4 * Math.min(...nights) || ink > 2 * Math.max(...nights)).toBe(true);
+  });
+
+  test('has its lamps lit by night, as many as the engine counts on', async () => {
+    const hours = between(-0.1, 0.4, 51);
+    const [first, ...lit] = await strengths(
+      'lamps',
+      hours.map((rise) => [rise]),
+      theme,
+    );
+    expect(first).toBe(1);
+    for (const [nth, one] of lit.entries()) {
+      expect(one).toBeCloseTo(lampsLit(hours[nth + 1] ?? 0, PAINTS[theme]), 5);
+    }
   });
 
   test('has water that is lighter in its light strokes, and never black', async () => {

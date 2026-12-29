@@ -8,7 +8,8 @@ struct Face {
   // The row of its building in the page, what sort of face it is, and how many bays the edge has that it stands on.
   belongs: u32,
   // Of a wall, how high what stands opposite rises, and how far off that is. Of a roof, how much sky it sees. Then come
-  // where on its edge a wall begins and ends.
+  // where on its edge a wall begins and ends, or where a rim is painted on a flat roof and how high that is, or how high the
+  // walls end under something that stands on a roof.
   sky: u32,
 }
 
@@ -41,6 +42,19 @@ fn corner_of(face: u32, which: u32) -> vec3f {
   return vec3f(vec3i(part_of(face, 3 * which), part_of(face, 3 * which + 1), part_of(face, 3 * which + 2))) * FOOT;
 }
 
+// The same corner in a picture where what stands on roofs has come out only so far, from 0 to 1. It grows up out of its roof.
+fn corner_come_out(face: u32, which: u32, out: f32) -> vec3f {
+  let corner = corner_of(face, which);
+  if !is_on_roof(face) { return corner; }
+  let roof = f32(faces[face].sky >> 16) * FOOT;
+  return vec3f(corner.xy, min(corner.z, roof) + max(corner.z - roof, 0) * out);
+}
+
+fn is_on_roof(face: u32) -> bool {
+  let sort = sort_of(face);
+  return sort == UNIT || sort == TANK;
+}
+
 fn part_of(face: u32, at: u32) -> i32 {
   let word = faces[face].corners[at / 2];
   return select(i32(word << 16) >> 16, i32(word) >> 16, at % 2 == 1);
@@ -68,7 +82,7 @@ fn sort_of(face: u32) -> u32 {
   return (faces[face].belongs >> 16) & 0xff;
 }
 
-// How many bays the whole edge has that a wall stands on.
+// How many bays the whole edge has that a wall stands on. A deck of a bridge has one, and a roof none.
 fn bays_of(face: u32) -> f32 {
   return f32(faces[face].belongs >> 24);
 }
@@ -76,6 +90,16 @@ fn bays_of(face: u32) -> f32 {
 // Where on its edge a wall begins and ends, as shares of the edge.
 fn edge_of(face: u32) -> vec2f {
   return vec2f(vec2u(faces[face].sky >> 16, faces[face].sky >> 24) & vec2u(0xff)) / 255;
+}
+
+// How deep a flat roof lies inside the rim that is painted on it, in metres, or 0.
+fn rim_on(face: u32) -> f32 {
+  return f32(faces[face].sky >> 24) * FOOT;
+}
+
+// Whether that rim stands along a side of the face. A side is called by the corner that it begins at.
+fn has_rim(face: u32, side: u32) -> bool {
+  return ((faces[face].sky >> (16 + side)) & 1) == 1;
 }
 
 // How much of the sky a spot of a face sees, from 0 to 1. A wall sees what the house opposite leaves of it, and more of it

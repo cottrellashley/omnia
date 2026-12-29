@@ -3,6 +3,7 @@ import type { TileEntry } from '../../contract/directory.ts';
 import { type LivesEntry, OWN_BYTES, type StaysPage } from '../../contract/lives.ts';
 import { nameAt } from '../../contract/pages.ts';
 import type { Direction } from '../../contract/tiles.ts';
+import { piecesOver } from '../../contract/tiles-by-date.ts';
 import { calendarOf } from '../../contract/time/calendar.ts';
 import { addSpan, spanBetween } from '../../contract/time/dates.ts';
 import type { DateWithDoubt } from '../../contract/time/given.ts';
@@ -58,20 +59,24 @@ test('a page for tiles that is too large is told with its place, and with what e
 describe('a page for what stands on the ground that is too large', () => {
   const tile = { face: 1, level: 9, x: 300, y: 12 };
   const on = (day: number) => ({ day, nanoseconds: 0 });
-  /** So many pages of stays that serve some days, each with copies of so many models. */
+  let made = 0;
+  /** So many pages of stays that serve some days, each with copies of so many models that no other has. */
   const pagesOf = (many: number, models: number, from = 0, to = 10): StaysPage[] => {
-    const model = { page: 'b'.repeat(32), bytes: 100 };
-    const page = {
+    const model = () => {
+      made += 1;
+      return { page: `${made}`.padStart(32, 'b'), bytes: 100 };
+    };
+    const page = () => ({
       page: 'a'.repeat(32),
       bytes: 100,
       tile,
-      heights: [0, 1],
+      heights: [0, 1] as const,
       dates: { from: on(from), to: on(to) },
       largest: 1,
       reach: 1,
-      models: Array.from({ length: models }, () => model),
-    } as const;
-    return Array.from({ length: many }, () => page);
+      models: Array.from({ length: models }, model),
+    });
+    return Array.from({ length: many }, page);
   };
   const { value: calendar } = calendarOf({ name: 'gregorian', dayZero: '1900-01-01' });
   const saidOf = (...pages: readonly StaysPage[]) => {
@@ -88,7 +93,7 @@ describe('a page for what stands on the ground that is too large', () => {
     );
     // The side looks toward longitude 90. The middle of the tile lies 7.8 degrees to the right on it, and 42.8 down.
     expect(second).toBe(
-      'Most stands there on 1900-01-05 00:00:00, round longitude 97.82227, latitude -42.53581. For that date alone it names 300 pages of what stands there. That takes 393.3 KiB, of which 328.4 KiB are the names of models.',
+      'Most stands there on 1900-01-05 00:00:00, round longitude 97.82227, latitude -42.53581. For that date alone it names 300 pages of what stands there. That takes 377.3 KiB, of which 356.3 KiB are the names of models.',
     );
     expect(third).toBe(
       'The dates are cut until each page has room, and one date cannot be cut. Let more of what stands there share a model, or put fewer things there on that date.',
@@ -97,8 +102,8 @@ describe('a page for what stands on the ground that is too large', () => {
   });
 
   test('is not told to share its models where that would not help', () => {
-    const [, second, third] = saidOf(...pagesOf(1_500, 0));
-    expect(second).toContain('it names 1,500 pages of what stands there.');
+    const [, second, third] = saidOf(...pagesOf(4_000, 0));
+    expect(second).toContain('it names 4,000 pages of what stands there.');
     expect(third).toBe(
       'The dates are cut until each page has room, and one date cannot be cut. Put fewer things there on that date, or put them further apart.',
     );
@@ -109,7 +114,7 @@ describe('a page for what stands on the ground that is too large', () => {
     const [, second, third] = saidOf(...days.flat());
     expect(second).toContain('it names 150 pages of what stands there.');
     expect(third).toBe(
-      'So this page has room for one date. The dates are cut for all tiles together, and another tile of this body still takes too much on one date. Mend that one first.',
+      'So this page has room for one date. The dates are cut for all tiles of a level together, and another one of them still takes too much on one date. Mend that one first.',
     );
   });
 });
@@ -201,7 +206,7 @@ describe('a busy town with many models', { timeout: 60_000 }, () => {
     return {
       largest: Math.max(...pages.map(({ unpacked }) => unpacked)),
       faults: pages.flatMap(({ page, unpacked }) => pageTooLarge(page, unpacked) ?? []),
-      pieces: outside.pieces.length,
+      pieces: outside.pieces.starts.length,
       named: new Map(
         (directory as readonly { entries: readonly LivesEntry[] }[]).flatMap(({ entries }) => {
           return entries.flatMap(({ pages }) => pages.map((page) => [page.page, page] as const));
@@ -237,9 +242,10 @@ describe('a busy town with many models', { timeout: 60_000 }, () => {
     const outside = entry?.way.find(({ id }) => id === of)?.lives?.[0];
     if (!outside) throw new Error('No outside tells of the town.');
     const { pieces, coarsest } = outside;
-    expect(pieces.length).toBeGreaterThan(1);
     const tile = tileAt(shareOf((standing[0] as Standing).way), coarsest);
-    for (const piece of pieces.keys()) {
+    const dated = piecesOver({ pieces }, tile);
+    expect(dated.length).toBeGreaterThan(1);
+    for (const { piece = 0 } of dated) {
       const name = await nameAt({ release, holds: 'lives', of, part: 'none', tile, piece });
       const shelf = copyOf(whole.shelf);
       shelf.take(name);

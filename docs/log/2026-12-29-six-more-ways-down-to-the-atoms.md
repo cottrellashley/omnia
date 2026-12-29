@@ -10,13 +10,13 @@ A piece of [change 0016](../changes/0016-into-matter.md), on 29 December 2026.
 - **Glass** goes along a scratch with shells of glass and grains of pollen beside it, to the tip of a crack with water in it, and to atoms in no order.
 - **Earth** goes into one crumb, into a pore of it, and to the bacterium of the pond. **Grass** goes into one blade, and to the cells of a leaf.
 
-So each of the 18 materials that `content/matter` has leads to the end of the ruler.
+So each of the 21 materials that `content/matter` has leads to the end of the ruler.
 
 **Concrete, asphalt and cut stone have looks of their own.** Their first samples were plain blocks, and are as rich as the brick now.
 
 ![Six rows of pictures, each a way down](../pictures/six-ways-down.jpg)
 
-**What was proved.** The index of cover tells for each of the 18 that no width down to the end of the ruler is left without a picture or a labelled diagram.
+**What was proved.** The index of cover tells for each of the 21 that no width down to the end of the ruler is left without a picture or a labelled diagram.
 
 **One fault was found on the way.** The atoms of rust had 33 pieces, and the chip has room for 32. That would have stopped the picture. The check now refuses such a page and says why.
 
