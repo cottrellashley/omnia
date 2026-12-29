@@ -121,12 +121,6 @@ buildings:
 evidence: [{ source: block:street/made-up, sure: made up }]
 
 ---
-material: plasma
-names: [{ name: Plasma, language: en }]
-states: [{ state: hot }]
-evidence: [{ source: block:street/made-up, sure: made up }]
-
----
 # Nobody has cut a sample out of it, so nothing leads down there.
 material: tin
 names: [{ name: Tin, language: en }]

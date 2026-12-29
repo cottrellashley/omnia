@@ -36,6 +36,8 @@ export interface Outside
     | 'rank'
     | 'flow'
   > {
+  /** What fills it wherever nothing else in it lies, in order of date, where that changes. It has no `material` then. */
+  readonly filledWith?: readonly FilledFrom[];
   /** What it came from, which stands in for it before its start. */
   readonly cameFrom?: readonly Origin[];
   /** The ball that it is, and what the ball goes through. What is no body, such as a system or a town, has none. */
@@ -102,6 +104,11 @@ export interface GroundOutside extends Pick<Ground, 'name' | 'across' | 'heading
 export interface Substance {
   readonly material: string;
   readonly state?: string;
+}
+
+/** What fills a thing from a date on. The first of a list may leave that out, and then does so from the start. */
+export interface FilledFrom extends Substance {
+  readonly from?: ExactDate;
 }
 
 /**
