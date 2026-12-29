@@ -8,7 +8,7 @@ The owner wants to zoom in anywhere on the Earth, at any date, down to a leaf. T
 
 ## Where the work stands
 
-It works from the map down to the picture, and is not in `main` yet. It lies on the branch `claude/project-thread-2k6fq1`, on top of two pieces of work by others: the ground that the engine makes (pull request 221) and the typical towns (231). It holds both whole, as they stood on 29 December at 08:20 UTC. So it goes in once 221 is in, and brings the towns along. Join `main` into the branch then, run `npm run verify`, and open a pull request. The key of New York's pack stays as it is with all of this, 86cef1ff9fcc6638. This page is newer on the branch than in `main`, as long as the branch is open.
+It works from the map down to the picture. Pull request 236 brings it into `main`, on top of the ground that the engine makes (221), and together with the typical towns (231), whose streets and houses the villages have too. The key of New York's pack stays as it is with all of this, 86cef1ff9fcc6638.
 
 | Part | Where |
 |---|---|
@@ -39,7 +39,7 @@ It works from the map down to the picture, and is not in `main` yet. It lies on 
 
 Look at one place in January, May, July and October too: `by_year` in `kit/looks/worked.wgsl` changes the fields with the year. The first still of a run may show plain colours, because the shader of the fields is built only once a field is seen. So let a place come first that you don't need.
 
-The tests are `tests/contract/land.test.ts`, `tests/kit/made/land.test.ts`, `tests/kit/made/villages.test.ts` and `tests/brain/made-land.test.ts`. `tests/kit/worked.chip.test.ts` draws each of the 23 looks by itself. A village of 1300 with some fifty houses lies at 1.615886, 48.212823.
+The tests are `tests/contract/land.test.ts`, `tests/kit/made/land.test.ts`, `tests/kit/made/villages.test.ts` and `tests/run/made-land.test.ts`. `tests/kit/worked.chip.test.ts` draws each of the 23 looks by itself. A village of 1300 with some fifty houses lies at 1.615886, 48.212823.
 
 ## What is known to be wrong
 

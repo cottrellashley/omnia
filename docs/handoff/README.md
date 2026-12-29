@@ -189,8 +189,8 @@ They were gathered into `main` in one go, ahead of some of the work that they te
 | [adding-to-made-ground.md](adding-to-made-ground.md) | How to put fields, streets, houses and hedges on that ground | 221 |
 | [near-ground.md](near-ground.md) | The looks of natural ground, such as ice and the floor of a wood, and the drawn city | The natural grounds: 215 |
 | [plants-and-crowds.md](plants-and-crowds.md) | Trees and all other plants, cars, boats, street lamps and people | The plants of every age: a branch without a pull request |
-| [fields-by-rule.md](fields-by-rule.md) | Fields, lanes and villages by rule, and the list of what is missing | All of it: a branch without a pull request |
-| [typical-towns.md](typical-towns.md) | The streets and houses of a town at any place and any date | All of it: a branch without a pull request |
+| [fields-by-rule.md](fields-by-rule.md) | Fields, lanes and villages by rule, and the list of what is missing | |
+| [typical-towns.md](typical-towns.md) | The streets and houses of a town at any place and any date | |
 | [how-little-data.md](how-little-data.md) | The owner's research question, how little the Earth needs: the answer so far, and what is only estimated | |
 | [new-york.md](new-york.md) | New York from the satellite view down to a material: what works, what comes next, and scripts that draw any of its places without a graphics chip | Blades of grass and stones in the tar: 228 |
 | [look-of-new-york.md](look-of-new-york.md) | How the houses, the streets, the light, the themes and the year are drawn | Roofs from a plane, and the year: 195 |

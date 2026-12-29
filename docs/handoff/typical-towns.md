@@ -8,16 +8,13 @@ The owner wants to go back to any age, stop at any place, and zoom in as in New 
 
 ## Where it lies
 
-**On the branch `claude/project-thread-vizxk8`,** on top of pull request 221, which makes ground on the visitor's own machine. The branch `claude/project-thread-2k6fq1` holds all of it too, joined with the fields and the villages between them. So whichever of the two goes in second is joined with the first.
+Pull request 236 brings it into `main`, joined with the [fields and the villages](fields-by-rule.md) between the towns.
 
-**It may not go into `main` before two things have happened:**
-
-1. Pull request 221 is in.
-2. The pack of all New York is at its release, or its key does not change. The towns split one function in `kit/templates/building/from-recipe.ts`, and all of that folder counts for the key. The key was the right one, 86cef1ff9fcc6638, when it was last worked out, at 08:28. A test of the packs, in `main` since pull request 214, says whether it still is.
+**The pack of all New York may not get another key before it is at its release.** The towns split one function in `kit/templates/building/from-recipe.ts`, and all of that folder counts for the key. The key was the right one, 86cef1ff9fcc6638, when it was last worked out, at 08:28. A test of the packs, in `main` since pull request 214, says whether it still is.
 
 ## How it works
 
-Five steps, and each needs only what the step before gave. The files that are named without a folder lie in the folder `town` of the typical templates of the kit, on that branch.
+Five steps, and each needs only what the step before gave. The files that are named without a folder lie in the folder `town` of the typical templates of the kit.
 
 1. **Where a town was.** 8,307 real towns, each with its middle, how far it reached in which year, its region, and a number by chance (`contract/settled.ts`, in `main`). A village is one more entry with a small reach.
 2. **What a town looks like.** The record `typical towns`, in the recipe `typical-towns` beside `content/cosmos/typical.yaml`: 22 regions, 75 styles, 150 sorts of houses and 47 ways to lay out a town. Each house and each plan says in which years, regions, climates and sizes of town it suits. Its form is in the files `towns` and `suits` of the contract.
@@ -45,10 +42,9 @@ A plot is built on once the town has come there. Then one house follows another.
 
 ## What to do next, in this order
 
-1. Once 221 is in, join the branch with `main`, run `npm run verify`, and bring it in. `git merge-tree --write-tree --name-only A B` names the clashes beforehand.
-2. Cook our world with `npm run cook -- content/cosmos`, and look at other towns. `npm run look -- cooked/cosmos <a file with places>` draws any place on any day, as `tools/prove/look.ts` says. [eight-towns.txt](towns/eight-towns.txt) has eight good ones with their years. Mend what is wrong. Most of it is mended in the recipe.
-3. Make the pages of solids quicker. `lookedAt` in `blocks.ts` works out whole houses only to know how wide and how high they are.
-4. Then: town walls, villages along one street, and the 60 large buildings in the table `landmarks`, which lies in `docs/handoff/lab/houses`, such as temples, churches and mosques. A town without its large buildings is the biggest thing that is still missing.
+1. Cook our world with `npm run cook -- content/cosmos`, and look at other towns. `npm run look -- cooked/cosmos <a file with places>` draws any place on any day, as `tools/prove/look.ts` says. [eight-towns.txt](towns/eight-towns.txt) has eight good ones with their years. Mend what is wrong. Most of it is mended in the recipe.
+2. Make the pages of solids quicker. `lookedAt` in `blocks.ts` works out whole houses only to know how wide and how high they are.
+3. Then: town walls, villages along one street, and the 60 large buildings in the table `landmarks`, which lies in `docs/handoff/lab/houses`, such as temples, churches and mosques. A town without its large buildings is the biggest thing that is still missing.
 
 **Known faults.**
 
