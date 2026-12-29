@@ -1,12 +1,13 @@
 import { describe, expect, test } from 'vitest';
 import type { Id } from '../../contract/names.ts';
 import { compareDates, type ExactDate, rightBefore, spanBetween } from '../../contract/time/dates.ts';
+import type { Flow } from '../../contract/time/flow.ts';
 import { type ByFlow, isStill, STILL } from '../../contract/time/pace.ts';
 import type { View } from '../../contract/view.ts';
 import { flowIn, flownTo, lineOfTime, paceOf } from '../../engine/brain/flow.ts';
 import { planOf } from '../../engine/brain/plan.ts';
 import { runTo } from '../../engine/brain/time.ts';
-import { flowed, flowOver, paceOn } from '../oracles/flow.ts';
+import { flowed, flowOver, paceOn, whoseFlow } from '../oracles/flow.ts';
 import { instantsOf } from '../oracles/moves.ts';
 import { dateInFinest, FINEST, inFinest } from '../oracles/time.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
@@ -37,6 +38,26 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
   /** The same view at another date. */
   const at = (view: View, date: ExactDate): View => ({ ...view, date });
 
+  /** Holds a flow against the slow one. */
+  function expectSame(flow: Flow | undefined, slow: Flow, words: string): void {
+    expect(
+      flow?.map(({ date }) => date),
+      words,
+    ).toEqual(slow.map(({ date }) => date));
+    for (const [step, { pace }] of slow.entries()) {
+      expect(isAsFast(inFinest((flow as Flow)[step]?.pace ?? STILL), inFinest(pace)), words).toBe(true);
+    }
+  }
+
+  /**
+   * Whether two paces are the same. From close by, both come out of logarithms, which may be rounded in two ways, and then
+   * out of whole nanoseconds.
+   */
+  function isAsFast(pace: bigint, meant: bigint): boolean {
+    const off = pace < meant ? meant - pace : pace - meant;
+    return off === 0n || (pace > 1000n * FINEST && off <= FINEST + pace / 10n ** 12n);
+  }
+
   /** How fast the date of a view runs by the recipes, in the finest steps of time for each second of watching. */
   const paceBy = (view: View) => paceOn(flowOver(world, view), view.date);
 
@@ -60,14 +81,17 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
 
   test('the flow that counts is the one that the recipes give to the narrowest thing that the picture goes into', () => {
     const lots = lotsOf(world, 281n);
-    const count = new Map<Id | 'none', number>();
+    const count = new Map<Id | 'none' | 'from close by', number>();
     for (let round = 0; round < 6000; round += 1) {
       const view = anyView(lots);
       const flow = flowOver(world, view);
-      expect(flowIn(known, view), JSON.stringify(view)).toEqual(flow);
-      const owner = flowing.find((thing) => thing.flow === flow);
+      expectSame(flowIn(known, view), flow, JSON.stringify(view));
+      const owner = whoseFlow(world, view);
       const whose = owner?.id ?? 'none';
       count.set(whose, (count.get(whose) ?? 0) + 1);
+      if (owner?.flow?.some(({ close }) => close && view.width < 2 * close.within)) {
+        count.set('from close by', (count.get('from close by') ?? 0) + 1);
+      }
       // The line of time goes over the whole life of its thing, as far as the release does.
       const { start: born, end: gone } = owner?.life ?? {};
       const of = owner?.id ?? (world.things.find(({ parent }) => parent === undefined)?.id as Id);
@@ -76,12 +100,13 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
         within: wayTo(world, of).slice(0, -1),
         from: born && compareDates(born.date, start) > 0 ? born.date : start,
         to: gone && compareDates(gone.date, present) < 0 ? gone.date : present,
-        flow,
+        flow: owner?.flow ?? flow,
       });
     }
     // Whatever a recipe gives counts for something. Only where the root has no flow does a view ever come to none.
     const hasRoot = flowing.some(({ parent }) => parent === undefined);
     for (const { id } of flowing) expect(count.get(id) ?? 0, id).toBeGreaterThan(50);
+    if (name === 'one') expect(count.get('from close by')).toBeGreaterThan(200);
     if (hasRoot) expect(count.get('none')).toBeUndefined();
     else expect(count.get('none')).toBeGreaterThan(50);
   });
@@ -96,7 +121,7 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
       const words = `${JSON.stringify(view)} for ${seconds} seconds`;
       expect(slip(view, date, meant), words).toBeLessThan(1e-3);
       count[seconds > 0 ? 'on' : 'back'] += 1;
-      if (flowOver(world, at(view, date)) !== flowOver(world, view)) count['into another flow'] += 1;
+      if (whoseFlow(world, at(view, date)) !== whoseFlow(world, view)) count['into another flow'] += 1;
       if ([start, present].some((end) => compareDates(date, end) === 0)) count.over += 1;
     }
     for (const [what, times] of Object.entries(count)) expect(times, what).toBeGreaterThan(10);
@@ -131,7 +156,7 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
   test('a run on and as long back ends where it began, over whatever starts or ends on the way', () => {
     const lots = lotsOf(world, 284n);
     const count = { over: 0, 'over the start or the end of something': 0, 'into another flow': 0 };
-    for (let round = 0; round < 1500; round += 1) {
+    for (let round = 0; round < 2000; round += 1) {
       const view = anyView(lots);
       const seconds = lots.oneOf([1, -1]) * 10 ** lots.between(-1.5, 1.6);
       const there = at(view, flownTo(known, view, seconds));
@@ -150,7 +175,7 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
       if (changes.some((change) => change > (first ?? 0n) && change <= (last ?? 0n))) {
         count['over the start or the end of something'] += 1;
       }
-      if (flowOver(world, there) !== flowOver(world, view)) count['into another flow'] += 1;
+      if (whoseFlow(world, there) !== whoseFlow(world, view)) count['into another flow'] += 1;
     }
     for (const [what, times] of Object.entries(count)) expect(times, what).toBeGreaterThan(50);
   });
@@ -219,7 +244,7 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
       expect(paceOf(known, { ...flowing, pace: set })).toBe(set);
       expect(paceOf(known, { ...flowing, pace: STILL })).toBe(STILL);
       const pace = paceOf(known, flowing);
-      expect(inFinest(pace), JSON.stringify(flowing)).toBe(paceBy(flowing));
+      expect(isAsFast(inFinest(pace), paceBy(flowing)), JSON.stringify(flowing)).toBe(true);
       const back = paceOf(known, { ...flowing, pace: 'flow back' });
       expect(inFinest(back)).toBe(-inFinest(pace));
       const [one, other] = [flowing, { ...flowing, pace }].map((view) => planOf(known, view, WINDOW));

@@ -7,6 +7,7 @@ import { addressOf, askedFor, keepAddress } from './address.ts';
 import { byId } from './by-id.ts';
 import { goalOfClick, goalOfTwoClicks } from './clicks.ts';
 import { type Ends, stopOrGoOnFrom } from './ends.ts';
+import { makeFinder } from './find.ts';
 import { makeFoot } from './foot.ts';
 import { followHands } from './hand.ts';
 import { makeNames } from './names.ts';
@@ -85,6 +86,7 @@ const atRest = onceStill(({ view }) => {
 
 const names = makeNames(place, act);
 const [ruler, foot, steps] = [makeRuler(act), makeFoot(place, act), makeSteps(act)];
+const finder = makeFinder(place, act);
 for (const [id, zoom] of [
   ['closer', 0.5],
   ['further', 2],
@@ -114,6 +116,7 @@ followHands(place, {
     // Where the first of the two leads closer, the view is on its way there.
     return true;
   },
+  find: finder.open,
   spotAt: names.spotAt,
   flyOrLetGo(what) {
     const picked = last?.view.picked;
@@ -127,8 +130,11 @@ function hear(notice: Notice): void {
     ends = opened;
     panel.opened(opened);
     ruler.opened(opened.ruler);
-    foot.opened({ release: opened, calendar: calendarIn(opened) });
+    const dated = { release: opened, calendar: calendarIn(opened) };
+    foot.opened(dated);
+    finder.opened(dated);
   } else if ('happened' in notice) foot.happened(notice.happened);
+  else if ('found' in notice) finder.found(notice);
   else if ('refused' in notice) panel.refused(notice);
   else if ('chip' in notice) panel.chip(notice);
   else if ('line' in notice) panel.line(notice);
@@ -137,7 +143,8 @@ function hear(notice: Notice): void {
     last = notice;
     if (!isStill(notice.view.pace)) going = notice.view.pace;
     document.body.dataset.shown = notice.settled;
-    for (const shown of [panel.shown, names.shown, ruler.shown, foot.shown, steps]) shown(notice);
+    for (const shown of [panel.shown, names.shown, ruler.shown, foot.shown, steps, finder.shown])
+      shown(notice);
     if (notice.settled !== 'not here yet') nameOnPicture();
     atRest(notice);
   }
