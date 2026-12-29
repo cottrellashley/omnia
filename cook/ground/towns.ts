@@ -3,7 +3,7 @@ import type { TownInTable, WordsOfTowns } from '../../contract/settled.ts';
 
 /** What the first line of a table of towns has to say. */
 const HEAD =
-  'name,longitude,latitude,first year,from,reach in metres in that year and in each of the years that follow';
+  'name,longitude,latitude,first year,last year,from,reach in metres in that year and in each of the years that follow';
 const COLUMNS = HEAD.split(',').length;
 
 /** The furthest that a town can reach, in metres. Whatever says more has a digit too many. */
@@ -27,14 +27,7 @@ export function townsIn(table: string, { years }: WordsOfTowns): Checked<readonl
 function townIn(cells: readonly string[], years: readonly number[]): Checked<TownInTable> {
   if (cells.length !== COLUMNS)
     return { fault: `are ${cells.length} columns, and there have to be ${COLUMNS}.` };
-  const [, longitude, latitude, began, from, told] = cells as [
-    string,
-    string,
-    string,
-    string,
-    string,
-    string,
-  ];
+  const [, longitude = '', latitude = '', began = '', ended = '', from = '', told = ''] = cells;
   const at = [numberIn(longitude), numberIn(latitude)] as const;
   if (!(Math.abs(at[0]) <= 180)) return { fault: `the longitude is no number from -180 to 180.` };
   if (!(Math.abs(at[1]) <= 90)) return { fault: `the latitude is no number from -90 to 90.` };
@@ -49,12 +42,30 @@ function townIn(cells: readonly string[], years: readonly number[]): Checked<Tow
   if (!reaches.every((reach) => reach >= 0 && reach <= FURTHEST)) {
     return { fault: `one of the reaches is no number of metres from 0 to ${FURTHEST}.` };
   }
-  const year = began.trim() === '' ? undefined : numberIn(began);
-  if (year !== undefined && !Number.isSafeInteger(year)) return { fault: `the first year is no whole year.` };
+  const [start, end] = [began, ended].map((year) => (year.trim() === '' ? undefined : numberIn(year)));
+  if (start !== undefined && !Number.isSafeInteger(start))
+    return { fault: `the first year is no whole year.` };
+  if (end !== undefined && !Number.isSafeInteger(end)) return { fault: `the last year is no whole year.` };
+  if (end !== undefined && end < (start ?? (years[first] as number))) {
+    return { fault: `the last year comes before the town began.` };
+  }
   // After the last reach of a row a town stays as it is, and one that was left has a 0 there.
   const last = reaches.at(-1) as number;
   const all = years.map((_, at) => (at < first ? 0 : (reaches[at - first] ?? last)));
-  return { value: { at, reaches: all, ...(year !== undefined && { began: year }) } };
+  const after = years.findIndex((year, at) => at > first && end !== undefined && year > end && all[at] !== 0);
+  if (after >= 0) {
+    return {
+      fault: `the town has houses in the year ${years[after]}, after its last year ${end}. Write a 0 there.`,
+    };
+  }
+  return {
+    value: {
+      at,
+      reaches: all,
+      ...(start !== undefined && { began: start }),
+      ...(end !== undefined && { ended: end }),
+    },
+  };
 }
 
 /** The number that some words are, or none at all: a name, or nothing, is not taken for 0. */

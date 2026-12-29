@@ -143,6 +143,46 @@ describe('whoever stops in the old middle of a town stands between its houses', 
   });
 });
 
+/** Towns that everybody has heard of, each in a year in which it stood at its height. */
+const AT_ITS_HEIGHT: readonly (readonly [string, Pair, number])[] = [
+  ['Mohenjo-daro', [68.139, 27.329], -2300],
+  ['Knossos', [25.163, 35.298], -1600],
+  ['Akhetaten', [30.897, 27.645], -1340],
+  ['Mycenae', [22.756, 37.731], -1300],
+  ['Persepolis', [52.892, 29.935], -450],
+  ['Pompeii', [14.487, 40.75], 78],
+  ['Petra', [35.444, 30.329], 50],
+  ['Ephesus', [27.342, 37.94], 100],
+  ['Palmyra', [38.267, 34.551], 200],
+  ['Paris of the Romans', [2.345, 48.848], 200],
+  ['Tikal', [-89.623, 17.222], 700],
+  ['Basra of the caliphs', [47.73, 30.39], 900],
+  ['Chichén Itzá', [-88.568, 20.684], 1000],
+  ['Cahokia', [-90.062, 38.655], 1100],
+  ['Angkor', [103.867, 13.413], 1100],
+  ['Bagan', [94.86, 21.172], 1200],
+  ['Karakorum', [102.842, 47.204], 1290],
+  ['Great Zimbabwe', [30.934, -20.268], 1350],
+  ['Machu Picchu', [-72.545, -13.163], 1500],
+  ['Vijayanagara', [76.46, 15.335], 1500],
+  ['Fatehpur Sikri', [77.661, 27.094], 1580],
+  ['Pripyat', [30.057, 51.405], 1985],
+];
+
+describe('a town that everybody has heard of has houses at its height', () => {
+  test.for(AT_ITS_HEIGHT)('%s', ([, middle, year]) => {
+    expect(hasHouses(middle, year)).toBe(true);
+  });
+});
+
+test('Pompeii stands whole until the mountain buries it in the year 79', () => {
+  const pompeii = townAt([14.487, 40.75], 1_000);
+  const beside: Pair = [14.4895, 40.7515];
+  expect(
+    [1, 60, 78, 80, 100, 500, 2000].map((year) => reachIn(pompeii, year) > 0 && hasHouses(beside, year)),
+  ).toEqual([true, true, true, false, false, false, false]);
+});
+
 test('a town that a list had put into another land stands where it is', () => {
   const lost = {
     Tashkent: [69.24, 41.326],
@@ -164,7 +204,7 @@ test('there is no town in the middle of the Sahara, of Greenland or of the Amazo
   }
 });
 
-test('the towns of 3000 BC stood from the Nile to the Indus', () => {
+test('the towns of 3000 BC stood from the Nile to the Indus, with one by the Yangtze and a village in Orkney', () => {
   const first = new Set<string>();
   for (let longitude = -175; longitude < 180; longitude += 10) {
     for (let latitude = -55; latitude < 75; latitude += 10) {
@@ -173,5 +213,7 @@ test('the towns of 3000 BC stood from the Nile to the Indus', () => {
       }
     }
   }
-  expect([...first].sort()).toEqual(['northern africa', 'southern asia', 'southern europe', 'western asia']);
+  const nileToIndus = ['northern africa', 'southern asia', 'southern europe', 'western asia'];
+  // Liangzhu and Skara Brae.
+  expect([...first].sort()).toEqual([...nileToIndus, 'eastern asia', 'northern europe'].sort());
 });

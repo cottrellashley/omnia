@@ -25,7 +25,7 @@ All of it is in `main` since 29 December 2026, and on the public page.
 | The maker of the pages, with the brain, the loader and the cook | [The core and made ground](the-core-and-made-ground.md) |
 | The climate on a page of its own, on the ground of today | [D-0250](../decisions/0250-the-climate-has-a-page.md) |
 | The plants of every age | [Plants and crowds](plants-and-crowds.md) |
-| What lay where for 800,000 years, and 8,176 real towns | [The past](the-past.md) |
+| What lay where for 800,000 years, and 8,347 real towns | [The past](the-past.md) |
 | The looks of natural ground, from pack ice and dunes to a bog and the floor of a wood | [The ground from close by](near-ground.md) |
 | Streets and houses of a typical town | [Typical towns](typical-towns.md) |
 | Fields, lanes and villages | [Fields by rule](fields-by-rule.md) |

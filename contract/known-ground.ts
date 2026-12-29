@@ -90,8 +90,13 @@ export interface KnownGround extends WordsOfKnown {
  * | 1 | its name, for whoever reads the table |
  * | 2 and 3 | the longitude and the latitude of its middle, in degrees |
  * | 4 | the year in which it began, where that is known |
- * | 5 | the first of `years` for which its reach is told |
- * | 6 | its reach in metres in that year, and after a space in each of the years that follow. 0 says that it was left |
+ * | 5 | the last year in which everybody still lived there, where it came to a sudden end |
+ * | 6 | the first of `years` for which its reach is told |
+ * | 7 | its reach in metres in that year, and after a space in each of the years that follow. 0 says that it was left |
+ *
+ * A town with a last year keeps its last reach until that year is over, and a year later nobody is there. Without one it
+ * dwindles evenly until the next year that has a 0. A town that came and went between two of the `years` tells its reach
+ * in the later one.
  */
 export interface TownsInFiles extends WordsOfTowns, MapsInFile {
   /** The file, named from the folder of the recipe, and the first 32 digits of its SHA-256. */

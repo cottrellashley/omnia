@@ -42,6 +42,9 @@ const furthest = ({ grew }: Pick<Settled, 'grew'>) => Math.max(...grew.map(({ re
 
 const OLD: TownInTable = { at: [12.5, 41.9], began: -752, reaches: [0, 500, 2000, 700, 700, 18_000] };
 const LEFT: TownInTable = { at: [-98.8, 19.7], reaches: [0, 0, 1500, 1800, 0, 0] };
+/** One that a mountain buried, and one that was a capital for nine years between two that are told. */
+const BURIED: TownInTable = { at: [14.5, 40.7], began: -599, ended: 78, reaches: [0, 200, 460, 0, 0, 0] };
+const BRIEF: TownInTable = { at: [43.2, 36.5], began: -712, ended: -704, reaches: [0, 980, 0, 0, 0, 0] };
 
 describe('a town on a page', () => {
   test('comes back with its place, its years and its part of the world', () => {
@@ -73,6 +76,25 @@ describe('a town on a page', () => {
     expect(reachIn(town, 1499)).toBeGreaterThan(0);
     expect(reachIn(town, 1500)).toBe(0);
     expect(reachIn(town, 2026)).toBe(0);
+  });
+
+  test('with a last year is whole until that year is over, and gone a year later', () => {
+    const [town] = settledNear(laid([OLD, BURIED]), RADIUS, BURIED.at, 0) as [Settled];
+    const whole = reachIn(town, 1);
+    expect(whole).toBeGreaterThan(440);
+    for (const year of [30, 78, 78.99]) expect(reachIn(town, year)).toBeCloseTo(whole, 6);
+    expect(reachIn(town, 79.5)).toBeCloseTo(whole / 2, 6);
+    expect(reachIn(town, 80)).toBe(0);
+    expect(reachIn(town, 999)).toBe(0);
+  });
+
+  test('that came and went between two years grows until its last one', () => {
+    const [town] = settledNear(laid([BRIEF]), RADIUS, BRIEF.at, 0) as [Settled];
+    expect(town.grew.map(({ year }) => year)).toEqual([-712, -703, -702]);
+    expect(reachIn(town, -713)).toBe(0);
+    expect(reachIn(town, -712)).toBe(40);
+    expect(reachIn(town, -703)).toBeGreaterThan(950);
+    expect(reachIn(town, -500)).toBe(0);
   });
 
   test('keeps its number of chance when others join the list', () => {
