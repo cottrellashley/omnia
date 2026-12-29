@@ -1,0 +1,288 @@
+# Which kinds of ground lay where on the Earth in the last 800,000 years, as far as maps of plants and of fields tell. The
+# kinds themselves stand in `typical.yaml`. `contract/known-ground.ts` says what the numbers in the three pictures mean, and
+# gives the kinds at a place on a date.
+#
+# The pairs of kinds come from a model of plants with 207 dates. In 100 cells of dry land they are its very kind for 76, over
+# all of those dates. With the ground of today on every date it would be so for 58. Four things are set beside that model:
+#
+# - The great seas of sand, by hand.
+# - High mountains, where even the warmest month stays under 2.5 °C. That goes by how far a spot lies over the middle of its
+#   cell.
+# - The open land of the ice ages from Portugal to Alaska. Pollen from north of 40 degrees tells of herbs everywhere there
+#   21,000 years ago, and the model puts woods on two fifths of it.
+# - The fields of Egypt, by what its old books of land tell. HYDE has a seventh of them.
+
+source: block:cosmos/plants-of-the-ice-ages
+title: Global vegetation patterns of the past 800,000 years
+by: B. Huntley, J. R. M. Allen, M. Forrest, T. Hickler, R. Ohlemüller, J. S. Singarayer and P. J. Valdes
+link: https://zenodo.org/records/7808916
+licence: In the public domain (CC0)
+credit: What grew where in the last 800,000 years after the model of B. Huntley and others (2023), changed
+
+---
+source: block:cosmos/krapp-2021
+title: A statistics-based reconstruction of high-resolution global terrestrial climate for the last 800,000 years
+by: M. Krapp, R. M. Beyer, S. L. Edmundson, P. J. Valdes and A. Manica, in the form of the package pastclim
+link: https://zenodo.org/records/24906555
+licence: Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/)
+credit: Warmth and rain of the last 800,000 years after M. Krapp and others (2021), changed. CC BY 4.0
+
+---
+source: block:cosmos/binney-2017
+title: "Vegetation of Eurasia from the last glacial maximum to present: Key biogeographic patterns"
+by: H. Binney, M. Edwards, M. Macias-Fauria and others
+link: https://eprints.soton.ac.uk/404235
+licence: No data of it are used, only what it says
+credit: That the north of Europe and Asia was open land in the last ice age, after H. Binney and others (2017)
+
+---
+source: block:cosmos/butzer-1976
+title: Early Hydraulic Civilization in Egypt
+by: K. W. Butzer
+link: https://isac.uchicago.edu/sites/default/files/uploads/shared/docs/early_hydraulic.pdf
+licence: No data of it are used, only a few of its sums
+credit: How much land the Egyptians farmed, about as K. W. Butzer (1976) has it
+
+---
+source: block:cosmos/stadester
+title: "Stadestér 1.0 - A Global Database of 41000+ Cities From 3000BC to the Present"
+by: Vis Tacitus and Aust Kätzchen, out of Buringh, Chandler, de Vries, Modelski, Populstat, Reba and others
+link: https://zenodo.org/records/17180328
+licence: The MIT licence
+credit: How many people lived in which town, after Stadestér 1.0 by V. Tacitus and A. Kätzchen, changed
+
+---
+source: block:cosmos/hotham-2026
+title: "The Largest City on Earth: Six Thousand Years of the World's Biggest Cities, 3700 BC to AD 2050"
+by: Tristan Hotham, out of the lists of Chandler and Modelski as M. Reba, F. Reitsma and K. Seto put them on the map
+link: https://zenodo.org/records/24134676
+licence: Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/)
+credit: The oldest towns and their people, after T. Hotham (2026) and M. Reba and others (2016), changed. CC BY 4.0
+
+---
+known ground: block:cosmos/earth
+start: -800000
+
+# What the numbers in the maps of the kinds mean, counted from 1.
+mixes:
+  - [{ kind: stony desert }] # 1
+  - [{ kind: sand desert }] # 2
+  - [{ kind: stony desert, share: 0.5 }, { kind: dry shrub, share: 0.5 }] # 3, half desert
+  - [{ kind: tundra }] # 4
+  - [{ kind: cold steppe }] # 5
+  - [{ kind: grassland }] # 6
+  - [{ kind: grassland, share: 0.7 }, { kind: savanna, share: 0.3 }] # 7, tropical grassland
+  - [{ kind: savanna }] # 8
+  - [{ kind: dry shrub }] # 9
+  - [{ kind: dry shrub, share: 0.5 }, { kind: evergreen wood, share: 0.5 }] # 10, warm woodland
+  - [{ kind: grassland, share: 0.6 }, { kind: broadleaf wood, share: 0.4 }] # 11, parkland
+  - [{ kind: broadleaf wood }] # 12
+  - [{ kind: mixed wood }] # 13
+  - [{ kind: evergreen wood }] # 14
+  - [{ kind: needle wood }] # 15
+  - [{ kind: open needle wood }] # 16
+  - [{ kind: open needle wood, share: 0.5 }, { kind: tundra, share: 0.5 }] # 17, northern parkland
+  - [{ kind: larch wood }] # 18
+  - [{ kind: broadleaf wood, share: 0.7 }, { kind: tundra, share: 0.3 }] # 19, birch wood
+  - [{ kind: dry tropical wood }] # 20
+  - [{ kind: rain forest }] # 21
+  - [{ kind: swamp }] # 22
+  - [{ kind: bare rock, share: 0.6 }, { kind: ice sheet, share: 0.4 }] # 23, high mountains
+  - [{ kind: ice sheet }] # 24
+  - [{ kind: tundra, share: 0.5 }, { kind: stony desert, share: 0.5 }] # 25, polar desert
+under ice: ice sheet
+
+kinds: { png: known/kinds.png, png hash: ad5bc2f8a94d6442ed7a527b275e5446 }
+
+# How much ice lay on the land, by the same maps of plants: none more than today, or as much as 22,000 years ago.
+ice:
+  - { date: -800000, share: 0.93 }
+  - { date: -796000, share: 0.97 }
+  - { date: -792000, share: 0.82 }
+  - { date: -788000, share: 0.48 }
+  - { date: -784000, share: 0.23 }
+  - { date: -780000, share: 0.13 }
+  - { date: -776000, share: 0.11 }
+  - { date: -772000, share: 0.21 }
+  - { date: -764000, share: 0.58 }
+  - { date: -760000, share: 0.64 }
+  - { date: -752000, share: 0.88 }
+  - { date: -748000, share: 0.93 }
+  - { date: -744000, share: 0.91 }
+  - { date: -740000, share: 0.63 }
+  - { date: -732000, share: 0.49 }
+  - { date: -728000, share: 0.52 }
+  - { date: -724000, share: 0.68 }
+  - { date: -720000, share: 0.9 }
+  - { date: -716000, share: 0.96 }
+  - { date: -712000, share: 0.61 }
+  - { date: -708000, share: 0.45 }
+  - { date: -696000, share: 0.15 }
+  - { date: -692000, share: 0.11 }
+  - { date: -684000, share: 0.52 }
+  - { date: -672000, share: 0.78 }
+  - { date: -660000, share: 0.93 }
+  - { date: -644000, share: 0.95 }
+  - { date: -636000, share: 1 }
+  - { date: -624000, share: 0.98 }
+  - { date: -616000, share: 0.35 }
+  - { date: -612000, share: 0.17 }
+  - { date: -608000, share: 0.16 }
+  - { date: -600000, share: 0.28 }
+  - { date: -592000, share: 0.35 }
+  - { date: -584000, share: 0.58 }
+  - { date: -576000, share: 0.18 }
+  - { date: -572000, share: 0.13 }
+  - { date: -568000, share: 0.3 }
+  - { date: -564000, share: 0.37 }
+  - { date: -560000, share: 0.53 }
+  - { date: -548000, share: 0.8 }
+  - { date: -536000, share: 0.79 }
+  - { date: -532000, share: 0.54 }
+  - { date: -528000, share: 0.42 }
+  - { date: -524000, share: 0.36 }
+  - { date: -508000, share: 0.48 }
+  - { date: -500000, share: 0.3 }
+  - { date: -488000, share: 0.17 }
+  - { date: -484000, share: 0.18 }
+  - { date: -480000, share: 0.5 }
+  - { date: -472000, share: 0.74 }
+  - { date: -460000, share: 0.85 }
+  - { date: -448000, share: 0.89 }
+  - { date: -444000, share: 0.97 }
+  - { date: -440000, share: 1 }
+  - { date: -428000, share: 1 }
+  - { date: -424000, share: 0.68 }
+  - { date: -416000, share: 0.2 }
+  - { date: -412000, share: 0.08 }
+  - { date: -404000, share: 0.01 }
+  - { date: -400000, share: 0.02 }
+  - { date: -396000, share: 0.11 }
+  - { date: -392000, share: 0.33 }
+  - { date: -388000, share: 0.4 }
+  - { date: -368000, share: 0.68 }
+  - { date: -356000, share: 0.79 }
+  - { date: -348000, share: 0.81 }
+  - { date: -340000, share: 0.94 }
+  - { date: -336000, share: 0.54 }
+  - { date: -332000, share: 0.23 }
+  - { date: -328000, share: 0.07 }
+  - { date: -324000, share: 0.01 }
+  - { date: -316000, share: 0.13 }
+  - { date: -312000, share: 0.15 }
+  - { date: -304000, share: 0.48 }
+  - { date: -296000, share: 0.62 }
+  - { date: -292000, share: 0.65 }
+  - { date: -284000, share: 0.39 }
+  - { date: -280000, share: 0.45 }
+  - { date: -276000, share: 0.64 }
+  - { date: -272000, share: 0.73 }
+  - { date: -268000, share: 0.78 }
+  - { date: -252000, share: 0.81 }
+  - { date: -248000, share: 0.75 }
+  - { date: -240000, share: 0.24 }
+  - { date: -236000, share: 0.13 }
+  - { date: -232000, share: 0.58 }
+  - { date: -228000, share: 0.72 }
+  - { date: -224000, share: 0.8 }
+  - { date: -220000, share: 0.67 }
+  - { date: -216000, share: 0.31 }
+  - { date: -212000, share: 0.18 }
+  - { date: -196000, share: 0.18 }
+  - { date: -192000, share: 0.33 }
+  - { date: -188000, share: 0.9 }
+  - { date: -184000, share: 1 }
+  - { date: -180000, share: 1 }
+  - { date: -172000, share: 0.8 }
+  - { date: -156000, share: 0.97 }
+  - { date: -152000, share: 0.94 }
+  - { date: -136000, share: 1 }
+  - { date: -128000, share: 0.37 }
+  - { date: -124000, share: 0.1 }
+  - { date: -120000, share: 0.04 }
+  - { date: -116000, share: 0.07 }
+  - { date: -112000, share: 0.46 }
+  - { date: -108000, share: 0.55 }
+  - { date: -96000, share: 0.34 }
+  - { date: -88000, share: 0.39 }
+  - { date: -84000, share: 0.38 }
+  - { date: -80000, share: 0.32 }
+  - { date: -76000, share: 0.35 }
+  - { date: -72000, share: 0.45 }
+  - { date: -68000, share: 0.66 }
+  - { date: -64000, share: 0.77 }
+  - { date: -60000, share: 0.82 }
+  - { date: -52000, share: 0.7 }
+  - { date: -44000, share: 0.69 }
+  - { date: -32000, share: 0.8 }
+  - { date: -22000, share: 1 }
+  - { date: -16000, share: 1 }
+  - { date: -12000, share: 0.57 }
+  - { date: -8000, share: 0.4 }
+  - { date: -6000, share: 0.23 }
+  - { date: -4000, share: 0 }
+
+# The Sahara and the lands east of it were green while the summers of the north were hotter. That ended bit by bit.
+before: { start: -10000, step: 50 years, ice: 0.62 }
+
+# The maps tell how much of the ground that is not barren was put to each use.
+used:
+  kinds: [field, pasture, town]
+  not on: [stony desert, sand desert, bare rock, ice sheet]
+  dates: [-10000, -8000, -5000, -3000, -1000, 1, 1000, 1500, 1700, 1800, 1850, 1900, 1950, 2020]
+  png: known/used.png
+  png hash: b2fbf915642abacfd2df92c4def6af9a
+
+climate: { png: known/climate.png, png hash: df152265163dc3652c787ca2b6e257f6 }
+
+# The towns that somebody counted: all with 3,000 people before 1500, with 6,000 in 1800, with 20,000 in 1900 or with 60,000
+# today. No list says how much ground a town took, so that follows from its people by one rule. The land it took grew more
+# slowly than its people, by the power 0.78. Until 1750 every place on the Earth kept to it, looser in some parts of the
+# world than in others. From then on each goes over, bit by bit, to the ground that its people take today by HYDE. Held
+# against 37 old towns, whose sizes were written down from general knowledge, the rule is out by about 1.6 times.
+#
+# Most lists begin in 700, or much later. So three more rules say what went before. A town grew out of a village in the 400
+# years before its first count. In the lands of Rome it had stood since Roman times, where it was counted by 1000. And in
+# China, India and Persia it is about as old as towns are there, by chance. All of that is worked out, and nobody saw it.
+towns:
+  table: known/towns.csv
+  table hash: "3f3ccbc7d1ac966bdfa1a28a54874aa6"
+  years: [-9500, -8000, -7000, -6000, -5000, -4000, -3500, -3000, -2500, -2000, -1500, -1000, -700, -400, -200, 1, 200, 400, 600, 800, 1000, 1150, 1300, 1400, 1500, 1600, 1700, 1800, 1850, 1900, 1950, 1980, 2000, 2020]
+  # As the United Nations share out the world
+  parts:
+    - northern europe
+    - western europe
+    - southern europe
+    - eastern europe
+    - northern africa
+    - western africa
+    - middle africa
+    - eastern africa
+    - southern africa
+    - western asia
+    - central asia
+    - southern asia
+    - eastern asia
+    - south-eastern asia
+    - northern america
+    - caribbean
+    - central america
+    - south america
+    - australia and new zealand
+    - melanesia
+    - micronesia
+    - polynesia
+  png: known/parts.png
+  png hash: "a4aa08c5c459fda32484cad68036ba62"
+
+evidence:
+  - { source: block:cosmos/plants-of-the-ice-ages, sure: worked out }
+  - { source: block:cosmos/ecoregions, sure: worked out, facts: [kinds] }
+  - { source: block:cosmos/mountain-ice, sure: worked out, facts: [kinds] }
+  - { source: block:cosmos/binney-2017, sure: worked out, facts: [kinds] }
+  - { source: block:cosmos/hyde, sure: worked out, facts: [used] }
+  - { source: block:cosmos/butzer-1976, sure: example, facts: [used] }
+  - { source: block:cosmos/krapp-2021, sure: worked out, facts: [climate] }
+  - { source: block:cosmos/stadester, sure: worked out, facts: [towns] }
+  - { source: block:cosmos/hotham-2026, sure: worked out, facts: [towns] }
+  - { source: block:cosmos/natural-earth, sure: measured, facts: [towns] }

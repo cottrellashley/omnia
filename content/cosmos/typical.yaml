@@ -123,6 +123,16 @@ things:
     coldest: { least: -55, most: 14 }
     warmest: { least: 8, most: 32 }
     rain: { least: 250, most: 6000 }
+  - name: larch
+    look: conifer
+    material: wood
+    sort: tree
+    life: { start: -40000000 }
+    high: { least: 7, most: 22 }
+    wide: { least: 3, most: 6 }
+    coldest: { least: -70, most: -12 }
+    warmest: { least: 8, most: 24 }
+    rain: { least: 120, most: 700 }
   - name: conifer of old
     look: conifer
     material: wood
@@ -357,6 +367,49 @@ kinds:
     waves: [{ across: 1700, high: 20, form: hills }]
     covers: [{ cover: grass }]
     stands: [{ sort: tree, apart: 70 }]
+  - name: town
+    on: [land]
+    only known: true
+    life: { start: -10000 }
+    waves: [{ across: 1700, high: 12, form: hills }]
+    covers: [{ cover: soil }, { cover: grass, share: 0.35, across: 25 }, { cover: gravel, share: 0.25, across: 12 }]
+    stands: [{ sort: tree, apart: 28, on: [grass] }]
+  # High mountains, where little but stone holds. Snow lies in their hollows.
+  - name: bare rock
+    on: [land]
+    only known: true
+    waves: [{ across: 1600, high: 240, form: ridges }, { across: 230, high: 30, form: ridges }]
+    covers:
+      - { cover: rock }
+      - { cover: gravel, share: 0.3, across: 70, where: low }
+      - { cover: ice, share: 0.1, across: 80, where: low }
+  # The wide dry grass of the ice ages, from Spain to Alaska, on which the mammoths grazed.
+  - name: cold steppe
+    on: [land]
+    only known: true
+    life: { start: -30000000 }
+    waves: [{ across: 1800, high: 25, form: hills }]
+    covers:
+      - { cover: grass }
+      - { cover: soil, share: 0.2, across: 18 }
+      - { cover: moss, share: 0.15, across: 30, where: low }
+  - name: open needle wood
+    on: [land]
+    only known: true
+    life: { start: -66000000 }
+    waves: [{ across: 1500, high: 30, form: hills }, { across: 90, high: 2, form: hills }]
+    covers:
+      - { cover: moss }
+      - { cover: floor of a wood, share: 0.35, across: 35 }
+      - { cover: marsh, share: 0.12, across: 60, where: low }
+    stands: [{ sort: tree, apart: 16, on: [moss, floor of a wood] }]
+  - name: larch wood
+    on: [land]
+    only known: true
+    life: { start: -40000000 }
+    waves: [{ across: 1600, high: 60, form: hills }, { across: 150, high: 4, form: hills }]
+    covers: [{ cover: floor of a wood }, { cover: moss, share: 0.4, across: 30 }]
+    stands: [{ sort: tree, apart: 8 }]
 
 evidence:
   - { source: block:cosmos/biomes, sure: example }

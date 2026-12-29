@@ -4,6 +4,7 @@ import {
   calledDescent,
   calledHappening,
   calledKey,
+  calledKnown,
   calledLayer,
   calledMaterial,
   calledPart,
@@ -70,6 +71,10 @@ export function madeFrom<Value>(block: Block, make: (block: Block) => Value): Ma
     climate(of) {
       const climate = ask(ofWhat(of, 'climate'), block.climate(of));
       return climate && noting(calledClimate(of), climate, read);
+    },
+    known(of) {
+      const known = ask(ofWhat(of, 'known ground'), block.known(of));
+      return known && noting(calledKnown(of), known, read);
     },
     orbit: (of) => ask(ofOrbit(of), block.orbit(of)),
     get materials() {
