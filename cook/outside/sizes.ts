@@ -6,7 +6,6 @@ import { lengthOf, type Place } from '../../contract/places.ts';
 import { radiusOf } from '../../contract/spreads.ts';
 import { distancesOf } from '../../contract/turns.ts';
 import { type Block, ballUnder } from '../block.ts';
-import { furthestOf } from './catalogues.ts';
 
 /** The radius of a ball at its largest, whether its surface is stable then or not. */
 export function largestRadius({ phases }: Body): number {
@@ -76,11 +75,6 @@ export function reachOf(block: Block, id: Id): number {
     return distance === undefined ? 0 : distance + reachOf(block, child);
   });
   const strewn = block.matter(id).map(({ spread }) => radiusOf(spread));
-  const catalogue = block.catalogue(id);
-  return Math.max(
-    ball ? largestRadius(ball) : 0,
-    ...inside,
-    ...strewn,
-    catalogue ? furthestOf(catalogue) : 0,
-  );
+  // The lights of a catalogue are the sky over a thing. They lie as far off as they do, and it reaches no further for them.
+  return Math.max(ball ? largestRadius(ball) : 0, ...inside, ...strewn);
 }

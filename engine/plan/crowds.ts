@@ -12,7 +12,7 @@ export function areCrowdsRound({ each, spread }: Pick<SwarmOutside, 'each' | 'sp
 }
 
 /**
- * Whether the bright members of a swarm make way for the lights of a catalogue, by decision note D-0250. Its lights are
+ * Whether the bright members of a swarm make way for the lights of a catalogue, by decision note D-0256. Its lights are
  * stars and what looks like one. No galaxy of a web is among them, nor anything of a crowd round one thing.
  */
 export function makesWay(swarm: Pick<SwarmOutside, 'each' | 'spread'>): boolean {

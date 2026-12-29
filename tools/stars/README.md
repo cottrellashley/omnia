@@ -20,4 +20,32 @@ python tools/stars/stars.py johnmorrisdotca-hoshi-stars-1.4.2.tgz content/cosmos
 
 How bright a star of each sort is comes from T. Schmidt-Kaler (1982), as [Valter Arnò](https://xoomer.virgilio.it/waphil/Sk.htm) lists it, read on 29 December 2026.
 
+**The rules of this script are a source of their own in the recipe,** with a version, as [D-0240](../../docs/decisions/0240-rules-have-a-name-and-a-version.md) asks. The rows come from them, because each holds a distance that was worked out. Whoever changes what the script gives raises the version.
+
 Left out are the 18 stars that are things of their own in `content/cosmos/nearest-stars.yaml`, and T Coronae Borealis, which the catalogue lists as bright as it was in an outburst.
+
+## The licence of Hoshi Stars
+
+The recipe holds facts out of that package, so its notice stands here:
+
+> MIT License
+>
+> Copyright (c) 2026 John Morris
+>
+> Permission is hereby granted, free of charge, to any person obtaining a copy
+> of this software and associated documentation files (the "Software"), to deal
+> in the Software without restriction, including without limitation the rights
+> to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+> copies of the Software, and to permit persons to whom the Software is
+> furnished to do so, subject to the following conditions:
+>
+> The above copyright notice and this permission notice shall be included in all
+> copies or substantial portions of the Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+> IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+> FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+> AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+> LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+> OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+> SOFTWARE.

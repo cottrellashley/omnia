@@ -265,7 +265,7 @@ Round the picture the page draws a ruler for the width, a line of time with its 
 
 Planets, moons, stars, black holes and galaxies, wherever somebody has written a recipe for one. A recipe is a short text that says what a thing is, where and when it was, how sure that is, and where it is known from.
 
-Everything else out there is a crowd laid out by rule: the other stars of a galaxy, and the other galaxies of the universe. They are there to fly past, and all of them together weigh almost nothing. None of them has a name, and none can be picked. The 5,061 stars that an eye sees from the Earth are the true ones: each stands in a list with its place and its way, so Orion and the Big Dipper are there ([D-0250](decisions/0250-lights-found-one-by-one.md)). A star that matters gets a recipe, and stands among the others at its true place.
+Everything else out there is a crowd laid out by rule: the other stars of a galaxy, and the other galaxies of the universe. They are there to fly past, and all of them together weigh almost nothing. None of them has a name, and none can be picked. The 5,061 stars that an eye sees from the Earth are the true ones: each stands in a list with its place and its way, so Orion and the Big Dipper are there ([D-0256](decisions/0256-lights-found-one-by-one.md)). A star that matters gets a recipe, and stands among the others at its true place.
 
 Here Omnia differs from Cosmoscope on purpose (R38). Fewer things can be entered, and each of them goes much further down.
 

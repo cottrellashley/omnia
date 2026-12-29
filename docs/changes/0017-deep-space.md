@@ -41,7 +41,7 @@ In this order. Each piece comes into `main` by itself once it is green. The firs
 - Do not build the view, the flights or the glide. They are change 14.
 - Do not send a star over the line. What a rule can make is made where it is needed.
 - Do not put a number of our own galaxy into the engine. It stands in a recipe.
-- Do not take the lists of stars that OpenSpace holds. They are not free to use. The true stars of the night sky come from another catalogue ([D-0250](../decisions/0250-lights-found-one-by-one.md)).
+- Do not take the lists of stars that OpenSpace holds. They are not free to use. The true stars of the night sky come from another catalogue ([D-0256](../decisions/0256-lights-found-one-by-one.md)).
 
 ## Read first
 

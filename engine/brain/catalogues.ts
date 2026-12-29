@@ -17,7 +17,7 @@ import { GROUND_JOIN, sizeOf } from './widths.ts';
 
 /*
  * The lights of space that somebody has found one by one, such as the stars that an eye sees at night. They stand in the
- * place of the brightest members of the swarms round them, by decision note D-0250.
+ * place of the brightest members of the swarms round them, by decision note D-0256.
  *
  * The exposure of a picture goes by those swarms. As many of their members make way as there are lights in the catalogue,
  * so it holds for both, and nothing is counted anew.

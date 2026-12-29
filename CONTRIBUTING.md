@@ -36,6 +36,7 @@ These commands help on the way.
 | `npm run build` | Builds the pages that are published into `dist/`, and cooks the worlds beside them, as the host does at every merge into `main`: our own universe out of `content/cosmos`, as soon as it is there, and both tiny worlds. If one of them cannot be cooked, the build says why and goes on with the others. Without our own universe it builds nothing, so the page that is online stays as it is |
 | `npm run ride` | Takes Omnia from the whole universe to a wall in your own Chrome, and says where it is slow. [slowest.md](docs/slowest.md) tells how to read it |
 | `npm run film -- --from 2.2e7 --to 1` | Draws the way between two widths picture by picture in your own Chrome, and names each place where one picture does not go over evenly into the next. [handovers.md](docs/handovers.md) tells how to read it |
+| `npm run stills -- tests/worlds/one "width=1e9"` | Cooks a world and draws views of it into pictures, on the software chip and without building the page. Each view is a link, as it stands behind the # of the page, and what it leaves out is as in the first view of the world. A JSON file may hold many links by name. `--size 960x640` says how large, and `--into` where to |
 | `npm run numbers -- <file>` | Reads a file of numbers from the rig, and says which limits it holds and which it misses |
 | `npm run merge -- 105 --wait` | Merges pull request 105 into `main` as soon as its turn has come. "Merging" below says when that is. With `--look` in place of `--wait` it only says so, and merges nothing |
 

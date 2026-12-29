@@ -11,7 +11,7 @@ import { isSettled } from '../../engine/plan/plan.ts';
 import { ROOM } from '../../engine/plan/space.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import { tinyWorld } from '../worlds/worlds.ts';
-import { blockOf, knownIn, nameFrom } from './known.ts';
+import { blockOf, knownIn } from './known.ts';
 import { lights, lookAtAll } from './strewn.ts';
 import { WINDOW } from './views.ts';
 
@@ -23,9 +23,9 @@ const SYSTEM = 'block:one/system';
 const { firstView, present } = world.release;
 const inYear = (year: number): ExactDate => ({ day: Math.round((year - 2000) * 365.2425), nanoseconds: 0 });
 
-/** The system, so wide, on a date. */
+/** A view of the system that is so wide, on a date. */
 function viewOf(width: number, date = present): View {
-  return { ...firstView, chosen: SYSTEM, pin: { follows: 'stars' }, width, date };
+  return { ...firstView, chosen: SYSTEM, pin: { follows: 'body' }, width, date };
 }
 
 const listed = known.outside(SYSTEM)?.catalogue as CatalogueOutside;
@@ -73,19 +73,17 @@ describe('the page of a catalogue', () => {
   });
 });
 
-test('a zoom through all widths lets it come and go gently, and none shows over a ground', () => {
-  let last: number | undefined;
+test('it stays through a zoom from the galaxy to a planet, for as long as any star does', () => {
   const seen: number[] = [];
-  for (let width = 1e21; width > 100; width /= 1.02) {
-    const { catalogue, globes, lands } = planOf(known, viewOf(width), WINDOW);
-    const { strength } = catalogue ?? { strength: 0 };
-    expect(Math.abs(strength - (last ?? strength)), `${width}`).toBeLessThan(0.05);
-    expect(strength > 0 && globes.length + lands.length > 0 && width < 1e5, `${width}`).toBe(false);
-    last = strength;
-    seen.push(strength);
+  for (let width = 1e21; width > 100; width /= 1.05) {
+    const view = { ...viewOf(width), chosen: 'block:one/home', pin: { follows: 'body' } } as const;
+    const { catalogue, exposure } = planOf(known, view, WINDOW);
+    // As the ground comes, the exposure takes all the stars into the dark together, by and by.
+    expect(catalogue?.strength ?? 0, `${width}`).toBe(exposure > 0 ? 1 : 0);
+    seen.push(exposure);
   }
-  expect(seen[0]).toBe(0);
-  expect(Math.max(...seen)).toBe(1);
+  expect(seen[0]).toBeGreaterThan(0);
+  expect(seen.at(-1)).toBe(0);
 });
 
 test('it counts as far as its recipe says for the date, and nobody asks for its page before that', () => {

@@ -16,15 +16,10 @@ export function catalogueOutside(catalogue: Catalogue): Omit<CatalogueOutside, '
   return {
     ...rest,
     count: lights.length,
-    radius: furthestOf(catalogue),
+    radius: Math.max(...lights.map(farOf)),
     watts: Math.max(...lights.map(wattsOf)),
     least: Math.min(...lights.map((light) => wattsOf(light) / (4 * Math.PI * farOf(light) ** 2))),
   };
-}
-
-/** How far from the middle the furthest light of a catalogue stood, in metres. */
-export function furthestOf({ lights }: Catalogue): number {
-  return Math.max(...lights.map(farOf));
 }
 
 function farOf([x, y, z]: ListedLight): number {

@@ -23,6 +23,7 @@
     "merge": "node tools/merge/merge.ts",
     "numbers": "node tools/numbers/numbers.ts",
     "ride": "node tools/ride/ride.ts",
+    "stills": "node tools/stills/stills.ts",
     "film": "node tools/film/film.ts"
   },
   "devDependencies": {

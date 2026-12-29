@@ -90,7 +90,7 @@ def main(package, out):
         "there": [{"date": -2000000, "share": 0}, {"date": -200000, "share": 1}],
         "evidence": [
             {"source": "block:cosmos/bright-stars", "sure": "measured"},
-            {"source": "block:cosmos/bright-stars", "sure": "worked out", "facts": ["there"]},
+            {"source": RULES["source"], "sure": "worked out", "facts": ["lights", "there"]},
         ],
     }
     # Each light has a line of its own, so that the check can say which one is wrong.
@@ -258,6 +258,19 @@ def say_how_far_they_stray(stars, colours):
             print(f"and stray by {(most - least) / 2:.2f}")
 
 
+# What this script does, as a source of its own. Raise the version whenever the same package gives other stars.
+RULES = {
+    "source": "block:cosmos/stars-of-the-night-sky",
+    "title": "How far off the stars of the night sky are, and what follows from that",
+    "by": "Omnia",
+    "rules": {
+        "name": "the stars of the night sky",
+        "version": 1,
+        "from": ["block:cosmos/bright-stars", "block:cosmos/light-of-the-sorts"],
+    },
+    "licence": "Part of Omnia",
+    "credit": "Omnia",
+}
 SOURCES = [
     {
         "source": "block:cosmos/bright-stars",
@@ -267,6 +280,15 @@ SOURCES = [
         "licence": "MIT",
         "credit": "Stars of the night sky: the Yale Bright Star Catalogue of Hoffleit and Warren (1991), out of Hoshi Stars. Copyright (c) 2026 John Morris, MIT licence.",
     },
+    {
+        "source": "block:cosmos/light-of-the-sorts",
+        "title": "How bright a star of each sort is",
+        "by": "T. Schmidt-Kaler (1982), as Valter Arnò lists it",
+        "link": "https://xoomer.virgilio.it/waphil/Sk.htm",
+        "licence": "Facts. Only the numbers are used.",
+        "credit": "Light of the sorts of stars: T. Schmidt-Kaler (1982)",
+    },
+    RULES,
 ]
 
 if __name__ == "__main__":

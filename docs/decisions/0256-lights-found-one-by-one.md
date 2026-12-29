@@ -1,4 +1,4 @@
-# D-0250: Lights that somebody has found one by one
+# D-0256: Lights that somebody has found one by one
 
 - Date: 29 December 2026
 - Status: accepted. The limits are proposals that no laptop has measured, and the look is the owner's to judge
@@ -19,6 +19,8 @@
 
 **The exposure goes by the swarms, as before.** About as many stars by rule make way as the catalogue has lights, so one count holds for both.
 
+**A catalogue does not make its thing any larger.** It is the sky over that thing, and its lights lie as far off as they do. Half of ours lie more than 266 light-years away, and the furthest 7,800, while the thing that they lie round, the nearest stars, ends at 160. So how far a thing reaches goes by its other parts.
+
 **The few brightest points have a wider core.** Every point had a core of the same width, and only its glare told the brightest apart. On a screen the stars of Orion were lost among the faint ones. Now the core grows from 12 times the light of a faint point on, by 0.7 of its width for each tenfold, and up to 2.2 times as wide. This holds for whatever shows as a point.
 
 **Our own night sky** is `content/cosmos/night-sky.json`. It has 5,061 stars down to magnitude 6, which is about as faint as an eye sees in a dark place. [`tools/stars`](../../tools/stars/README.md) works them out from the Yale Bright Star Catalogue. They count from 200,000 years ago on, and came in over the 1.8 million years before that.
@@ -27,7 +29,7 @@
 
 **People know Orion, the Big Dipper and the Southern Cross.** A sky without them looks made up, however true its numbers are.
 
-**It is a kind of its own, and no swarm with rows.** All that a swarm has rests on its rule: the cells that a picture asks for, the light of all its members, and the word "typical" in its evidence. Here the evidence says `measured`, and the list is its account.
+**It is a kind of its own, and no swarm with rows.** All that a swarm has rests on its rule: the cells that a picture asks for, the light of all its members, and the word "typical" in its evidence. Here the rows say what was found, and the evidence says from where. Of ours the brightness, the colours and the places in the sky are measured. How far off the stars are was worked out by rules, and these are a source of their own ([D-0240](0240-rules-have-a-name-and-a-version.md)).
 
 **The stars are rows and not things.** A thing has a mark, a name, facts and a place in the directory. Five thousand marks would bury the sky, and nobody has anything to tell of most of these stars. Whoever wants to fly to one gives it a recipe of its own, and takes its row out.
 
@@ -57,5 +59,6 @@
 For gates 3 and 11.
 
 - `tests/contract/catalogues.test.ts` and `tests/contract/bad/catalogues.yaml`: what a recipe says, what the check says of a wrong one, and what a page keeps of each number.
-- `tests/oracles/strewn.ts` moves every light of a catalogue and every member of a swarm by itself, and says who makes way. `tests/brain/catalogues.test.ts` holds the plan against it, and `tests/gpu/space.chip.test.ts` what the chip draws.
+- `tests/brain/catalogues.test.ts`: when the page of a catalogue is asked for, how lights that come late come out, how far they count on which date, that they stay for as long as any star does, and which of two catalogues shows.
+- `tests/oracles/strewn.ts` moves every light of a catalogue and every member of a swarm by itself, and says who makes way. `tests/gpu/space.chip.test.ts` holds what the chip draws against it.
 - `tests/content/night-sky.test.ts` looks at the sky over the Earth: the belt of Orion, the Big Dipper and the Southern Cross are where they are, as bright as they are. It holds the distances against those of well-known stars. No star stands there twice.

@@ -191,8 +191,9 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
       const held = withAll(NOTHING_HELD, some);
       const next = given(held, view, going);
       expect(next.filter((page) => isIn(held, page))).toEqual([]);
-      const isOfMap = next.map((page) => 'tile' in page || isOfDirectory(page));
-      expect(isOfMap).toEqual(isOfMap.toSorted((a, b) => Number(a) - Number(b)));
+      // The lights of a catalogue come in turn with the tiles of the maps. Nothing else has to wait for them.
+      const isLater = next.map((page) => 'tile' in page || 'catalogue' in page || isOfDirectory(page));
+      expect(isLater).toEqual(isLater.toSorted((a, b) => Number(a) - Number(b)));
       expect(new Set(next.map((page) => JSON.stringify(page))).size).toBe(next.length);
     }
   });

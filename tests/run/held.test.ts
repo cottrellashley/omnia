@@ -253,6 +253,43 @@ describe('pages of matter', () => {
   });
 });
 
+describe('pages with the lights of a catalogue', () => {
+  const lights = new Float32Array(8);
+  const letIn = (held: HeldPages, page: PageName) => {
+    const content = { header: { holds: 'catalogue' }, lights };
+    return held.letIn(page, { page, bytes: 9, holds: 'catalogue' }, content as unknown as CookedPage);
+  };
+
+  test('stay in the memory of the page, and make room for the next one once no picture rests on them', () => {
+    const held = new HeldPages('sky', { ...PLACES, catalogues: 2 });
+    held.onto(madeUpPools().pools);
+    // They go to the chip with the first picture that shows them, and not before.
+    for (const page of ['one', 'two']) expect(letIn(held, page)).toBe(0);
+    expect(held.count.catalogues).toBe(2);
+    expect(held.catalogue('one')).toBe(lights);
+    held.start({ directory: [], pages: ['one'] });
+    letIn(held, 'three');
+    expect(['one', 'two', 'three'].map((page) => held.catalogue(page) !== undefined)).toEqual([
+      true,
+      false,
+      true,
+    ]);
+    // A chip that is lost takes none of them along.
+    held.onto(undefined);
+    expect(held.count.catalogues).toBe(2);
+  });
+
+  test('find no place while pictures rest on as many as there is room for', () => {
+    const held = new HeldPages('sky', PLACES);
+    letIn(held, 'one');
+    const next = { page: 'two', bytes: 9, holds: 'catalogue' } as const;
+    held.start({ directory: [], pages: ['one'] });
+    expect(held.hasPlaceFor('two', next)).toBe(false);
+    held.start({ directory: [], pages: [] });
+    expect(held.hasPlaceFor('two', next)).toBe(true);
+  });
+});
+
 test('a page of coarse looks finds no place while all that lies in the pool of its sort is in use', () => {
   const held = new HeldPages('looks', PLACES);
   const wantedAs = (page: PageName) => ({ page, bytes: 9, holds: 'looks' as const });

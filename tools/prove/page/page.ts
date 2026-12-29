@@ -11,6 +11,8 @@ export interface ProvingPage {
   compare(one: Plan, other: Plan, discs: readonly Disc[]): Promise<Compared>;
   /** Both pictures and eight times their difference, side by side, as a file in PNG that is written in base 64. */
   show(one: Plan, other: Plan): Promise<string>;
+  /** The picture of one plan, as such a file. */
+  still(plan: Plan): Promise<string>;
 }
 
 export interface Compared {
@@ -44,16 +46,25 @@ globalThis.proving = {
     const apart = before.bytes.map((byte, at) =>
       at % 4 === 3 ? 255 : 8 * Math.abs(byte - (after.bytes[at] ?? 0)),
     );
-    const sheet = document.createElement('canvas');
-    [sheet.width, sheet.height] = [3 * before.across, before.down];
-    const context = sheet.getContext('2d') as CanvasRenderingContext2D;
-    for (const [at, bytes] of [before.bytes, after.bytes, apart].entries()) {
-      const picture = new ImageData(new Uint8ClampedArray(bytes), before.across, before.down);
-      context.putImageData(picture, at * before.across, 0);
-    }
-    return sheet.toDataURL('image/png').split(',')[1] ?? '';
+    return fileOf(before, after, { ...before, bytes: apart });
+  },
+  async still(plan) {
+    return fileOf(await pixelsOf(plan));
   },
 };
+
+/** Pictures of one size, side by side. */
+function fileOf(first: Pixels, ...others: readonly Pixels[]): string {
+  const { across, down } = first;
+  const pictures = [first, ...others];
+  const sheet = document.createElement('canvas');
+  [sheet.width, sheet.height] = [pictures.length * across, down];
+  const context = sheet.getContext('2d') as CanvasRenderingContext2D;
+  for (const [at, { bytes }] of pictures.entries()) {
+    context.putImageData(new ImageData(new Uint8ClampedArray(bytes), across, down), at * across, 0);
+  }
+  return sheet.toDataURL('image/png').split(',')[1] ?? '';
+}
 
 /** Draws a plan where nobody sees it, and reads the picture back. */
 async function pixelsOf(plan: Plan): Promise<Pixels> {

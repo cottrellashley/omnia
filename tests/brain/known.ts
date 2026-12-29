@@ -24,6 +24,7 @@ import { compareDates, type ExactDate } from '../../contract/time/dates.ts';
 import type { View } from '../../contract/view.ts';
 import type { WayDown } from '../../contract/way-down.ts';
 import type { World } from '../../contract/world.ts';
+import { catalogueOutside } from '../../cook/outside/catalogues.ts';
 import { zoomTo } from '../../engine/brain/moves.ts';
 import { goTo, type Moved, withPlate } from '../../engine/brain/time.ts';
 import type { Known, PageOfThings } from '../../engine/plan/known.ts';
@@ -444,6 +445,7 @@ function outsideOf(world: World, thing: Thing): Outside {
     .toSorted((a, b) => ((a.name ?? '') < (b.name ?? '') ? -1 : 1));
   const swarms = own.filter((part) => part.kind === 'swarm').map(withoutSources);
   const clouds = own.filter((part) => part.kind === 'cloud').map(withoutSources);
+  const listed = own.find((part) => part.kind === 'catalogue');
   return {
     id,
     names,
@@ -453,6 +455,9 @@ function outsideOf(world: World, thing: Thing): Outside {
     maps: maps.map((map) => mapOutside(world, map)),
     ...(swarms.length > 0 && { swarms }),
     ...(clouds.length > 0 && { clouds }),
+    ...(listed && {
+      catalogue: { ...catalogueOutside(listed), page: nameFrom(world.release.name, 'catalogue', id) },
+    }),
     ...(parent !== undefined && { parent }),
     ...(place && { place }),
     ...(material !== undefined && { material }),

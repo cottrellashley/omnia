@@ -293,7 +293,7 @@
     "catalogue": {
       "limit": "A page with the lights of a catalogue",
       "proposed": "128 KiB or less, and 8,192 lights or fewer",
-      "howItIsMeasured": "The cook refuses a larger one (D-0250)",
+      "howItIsMeasured": "The cook refuses a larger one (D-0256)",
       "atMostKiB": 128,
       "atMostLights": 8192
     },

@@ -106,6 +106,7 @@ The repository gets one folder for each part of the design, and a test keeps the
 | `tools/prove` | Draws both sides of a crossing, and runs the laws that need a picture | `cook`, `engine`, `kit`, `contract`, `limits`, `tools/browser` |
 | `tools/ride` | Takes the page along the whole way in a real browser, and says how it felt | `tools/browser`, `tools/build`, `apps/rig`, `engine` |
 | `tools/stars` | Turns a catalogue of the stars that an eye sees into their places, their ways and their light. Written in Python | Nothing of ours |
+| `tools/stills` | Draws views of a world into pictures, without building the page | `cook`, `engine`, `contract`, `tools/prove` |
 | `tools/verify` | The one command and its checks | `tools/browser` |
 | `tests/` | The oracles, the list of photographed views, the faults, the two tiny worlds, and the gates as a file that tests read | Everything |
 | `docs/` | This plan, the decisions, the numbers from laptops | Nothing, and it may name any file |
