@@ -27,6 +27,8 @@ A field also has rows now. Which of four it is goes by chance: corn that ripens 
 
 **It comes in little by little.** A blade begins to show when it is one pixel wide, and is whole at four.
 
+**Its tones never jump.** The tone of a stone follows from the chance that its cell has, up and down. If it jumped anywhere, single stones would twinkle while somebody zooms: on a flat roof the least move changed one pixel in ninety.
+
 **Each spot counts from a corner close by.** The place that comes again after 96 m tells how far it lies from there ([D-0228](0228-natural-ground-is-laid-out-of-prints.md)).
 
 **It is cut out of the noise that the engine has anyway,** aslant, so that nobody sees where that begins again. No picture is loaded for it, and a page holds nothing of it.
@@ -59,4 +61,5 @@ A picture of real grass was left aside. It would have to be loaded and held for 
 
 - `tests/kit/grounds.chip.test.ts` asks the chip for 14 grounds. Each is as bright on the whole as from afar, to within 8%, at pixels from 2 cm to 1.25 mm. Each shows what it is made of, and no single step of the zoom brings half of it.
 - The same file holds that a pattern is as fine 6 km from its beginning as at it, and that two pages which count from corners of their own show the same ground.
+- `tests/draw/on-land.chip.test.ts` tells one place in three ways, on a pavement and at the edge of a roof, and holds that the grains stay where they are.
 - `tests/kit/walls.chip.test.ts` holds the roof.

@@ -19,12 +19,11 @@ The owner's goal, in their words: "I want all of new york so I can zoom in ALL t
 | What | Where it lies | What is left |
 |---|---|---|
 | **All five boroughs since 1624** | The pack is cooked and proved. It was seen in twenty places between 1700 and today, in all five boroughs. Without it the public page shows bare brown ground between 1664 and today outside the 13 km, and little of the past within them | The owner uploads two files as a release on GitHub. Agents may not make a release. After that each build takes the pack by itself. [CONTRIBUTING.md](../../CONTRIBUTING.md#a-whole-city-in-a-pack) says how a pack is made |
-| **The past from afar** | Pull request 214 | The pack needs it. Merge it before the pack goes up |
-| **Runways and beaches** | The rule is in `tools/gather/ground.py`. The pack that was given to the owner on 29 December, whose sha256 begins with 780a62ff, was made before it. So Kennedy and LaGuardia have no runways there, and Coney Island has no sand | Whoever makes a pack from the recipe of that day copies [`airports.json.txt`](new-york/airports.json.txt) into its folder `ground`, and drops the `.txt` at the end of its name. Whoever gathers New York anew has them by itself |
+| **Runways and beaches** | The rule is in `tools/gather/ground.py`. The pack that was given to the owner on 29 December, whose sha256 begins with 780a62ff, was made before it. So Kennedy and LaGuardia have no runways there, and Coney Island has no sand | A second pack that has them was made and proved on the same day, under the same name. If the owner uploads that one, nothing is left to do here. Whoever makes a pack from the older recipe copies [`airports.json.txt`](new-york/airports.json.txt) into its folder `ground`, and drops the `.txt` at the end of its name. Whoever gathers New York anew has them by itself |
 
 ## What comes next, in this order
 
-1. Merge 214. Put the pack up, and look at New York in 1700, 1800, 1900, 1950 and today, from 11 km down to 30 m, on a real chip.
+1. Put the pack up, and look at New York in 1700, 1800, 1900, 1950 and today, from 11 km down to 30 m, on a real chip.
 2. Look at the close grounds and the flat roofs on a real chip, and measure what they cost there ([D-0258](../decisions/0258-what-a-ground-is-made-of.md)).
 3. When the recipe of New York is made anew: keep trees out of the water of their own year, because some stand in the Collect Pond of 1800. Give streets their stone setts until about 1910 and no painted lines before about 1920, because a street of 1905 has yellow lines now.
 4. Give some named places a better width in `content/new-york/places.yaml`. Washington Square Arch needs about 60 m. The Stock Exchange, Federal Hall, City Hall, Borough Hall and Grand Central stand behind towers, and look best from about 250 m. This does not change the key of the pack.
