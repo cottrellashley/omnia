@@ -30,6 +30,13 @@ styles:
   - { name: เจดีย์, walls: plain, material: granite, roof: { shape: pyramid, look: metal, pitch: 60 } }
   - { name: บ้าน, walls: house, roof: { shape: gabled, look: thatch, pitch: 45 }, floor: 2.6, bay: 2 }
   - { name: ห้อง, walls: plain, material: granite, roof: { shape: dome, look: plain } }
+  # Nobody says what most roofs that look like this are made of. This one is known by its colour.
+  - {
+      name: ปรางค์,
+      walls: plain,
+      material: granite,
+      roof: { shape: cut, look: plain, material: granite, colour: "#9a8f7c" },
+    }
 buildings:
   - {
       style: เจดีย์,
@@ -52,6 +59,13 @@ buildings:
       life: { start: 0800, end: 0988-08-02 },
     }
   - { style: บ้าน, outline: [[-28, 14], [-8, 18], [-10, 28], [-30, 24]], height: 6, roof height: 6 }
+  # A tower with folds in its walls, told by its middle.
+  - style: ปรางค์
+    foot: { at: [60, -60], across: [10, 9], facing: 20, corners: 20, folds: 0.15 }
+    height: 3
+    roof height: 22
+    roof top: 0.35
+    life: { start: 0850, end: 1021-02-13 }
 # A path of steel over the lowest part of the slope, on posts, with an arch over its middle. It is there for some years.
 bridges:
   - name: สะพาน
