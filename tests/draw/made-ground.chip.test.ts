@@ -8,6 +8,7 @@ import type { View } from '../../contract/view.ts';
 import { placeIn, tileUnder } from '../../engine/brain/tiles.ts';
 import { type Plan, SNOW_ACROSS, type StaysPageSeen } from '../../engine/plan/plan.ts';
 import { sizeOfCovers } from '../../kit/templates/typical/sets.ts';
+import { byDay } from '../../tools/prove/by-day.ts';
 import { type OpenRelease, openRelease } from '../../tools/prove/release.ts';
 import { openScreen, type Screen } from '../../tools/prove/screen.ts';
 import { WINDOW } from '../../tools/prove/steps.ts';
@@ -128,7 +129,9 @@ describe('a winter', { timeout: PATIENCE }, () => {
   });
 
   test('turns open water into ice, and snow on land leaves that as it is', async () => {
-    const plan = await release.planned(viewOf(SEA, 300), WINDOW);
+    // The first view of this world has its night there.
+    const { view } = await byDay(release, { on: HOME, at: SEA, day: '2026-12-30' });
+    const plan = await release.planned({ ...view, width: 300 }, WINDOW);
     const none = await pixelsOf(plan);
     expect(whiteIn(none)).toBeLessThan(0.05);
     expect(apart(none, await pixelsOf(inWinter(plan, { snow: true, ice: false }))).length).toBe(0);
