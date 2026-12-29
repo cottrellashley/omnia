@@ -1,5 +1,6 @@
 import type { ClimateHeld } from '../../contract/climate-page.ts';
 import { dot } from '../../contract/directions.ts';
+import { numberOfSnow } from '../../contract/ground-by-date.ts';
 import { datesOfKnown, type KnownOnPage } from '../../contract/known-ground.ts';
 import {
   CELL,
@@ -59,6 +60,8 @@ export interface GoesBy {
   readonly date: ExactDate;
   /** How many days go by until they are made anew. */
   readonly untilNext: number;
+  /** The sine of the highest that its lamp ever stands over its equator, where it goes round one. */
+  readonly highest: number | undefined;
 }
 
 /** The pieces that a picture shows, with what is known of them. */
@@ -150,7 +153,8 @@ interface Read {
   readonly says: Says;
 }
 
-function sheetsOver(known: Known, { ball, rules, plate, date }: GoesBy): SheetsOver {
+function sheetsOver(known: Known, by: GoesBy): SheetsOver {
+  const { ball, rules, plate, date } = by;
   const { outside } = ball;
   const directories = new Map<string, Directory>();
   const directoryFor = ({ map }: LayerShown): Directory => {
@@ -196,7 +200,7 @@ function sheetsOver(known: Known, { ball, rules, plate, date }: GoesBy): SheetsO
         const tiles = said.map(({ tile, said }): TileAt => {
           return { tile: said.from ?? tile, shows: shownIn(said, 0, date) ?? NOTHING };
         });
-        const sheet = isPicture(shown) ? pictureSheet(shown, tiles, date) : layerSheet(shown, tiles, turned);
+        const sheet = isPicture(shown) ? pictureSheet(shown, tiles, by) : layerSheet(shown, tiles, turned);
         if (!sheet) continue;
         sheets.push(sheet);
         if ('picture' in sheet || sheet.tiles.every(isWhole)) break;
@@ -249,7 +253,7 @@ function layerSheet(
 function pictureSheet(
   { map }: LayerShown,
   shown: readonly TileAt[],
-  date: ExactDate,
+  { date, highest }: Pick<GoesBy, 'date' | 'highest'>,
 ): PictureOver | undefined {
   // A coarse tile that stands for many finer ones is named once.
   const each = new Map(shown.map((one) => [Object.values(one.tile).join(), one]));
@@ -264,6 +268,7 @@ function pictureSheet(
     picture,
     ice: ice ? Math.round(255 * shareThere(ice, date)) : 0,
     sea: Math.round(heightAt(sea, date)) + 0,
+    ...(highest !== undefined && { snow: numberOfSnow(highest) }),
   };
 }
 

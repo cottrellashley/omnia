@@ -1,11 +1,15 @@
 import { cross, dot } from '../../contract/directions.ts';
 import type { Id } from '../../contract/names.ts';
 import type { Orbit } from '../../contract/places.ts';
+import type { ExactDate } from '../../contract/time/dates.ts';
 import type { Lamp } from '../plan/plan.ts';
+import { ballAt, lightOf } from './balls.ts';
+import { fixedAlong } from './fixed.ts';
 import { oftenAt } from './gone-round.ts';
 import type { Here } from './round.ts';
 import { heldAt } from './rounds.ts';
 import type { Stand } from './stand.ts';
+import type { Way } from './tree.ts';
 import { into, lengthOf, minus, NO_WAY, times, type Vector } from './vectors.ts';
 
 /*
@@ -73,6 +77,23 @@ function seasonOf(
   // While time slows down into an end of the release, the season of that date comes by and by, as the lamp goes there.
   const isOff = 1 - (rounds.ending?.share ?? 0);
   return { season: [now, before], evened: isOff * heldAt(oftenAt(round.orbit, rounds.date), rounds) };
+}
+
+/**
+ * The sine of the highest that the lamp ever stands over the equator of a body, by the records on the way to it alone. So it
+ * is the same in every picture, at every hour of every year. A moon goes round with its planet, and that goes round the
+ * lamp. Nothing is said of a body that goes round no lamp.
+ */
+export function highestOver(way: Way, date: ExactDate): number | undefined {
+  const fixed = fixedAlong(way);
+  let round = way.length - 1;
+  for (let on = way[round - 1]; on; on = way[round - 1]) {
+    const ball = ballAt(on, date);
+    if (!ball || lightOf(ball)) break;
+    round -= 1;
+  }
+  const [body, goesRound] = [fixed.at(-1), fixed[round]?.circle];
+  return body && goesRound && lengthOf(cross(body.axes[2], goesRound[2]));
 }
 
 /**

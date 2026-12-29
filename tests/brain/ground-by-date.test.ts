@@ -5,6 +5,8 @@ import { NANOSECONDS_A_SECOND, SECONDS_A_DAY } from '../../contract/time/dates.t
 import { type Pace, STILL } from '../../contract/time/pace.ts';
 import type { View } from '../../contract/view.ts';
 import { planOf } from '../../engine/brain/plan.ts';
+import { highestOver } from '../../engine/brain/season.ts';
+import { wayTo } from '../../engine/brain/tree.ts';
 import type { GroundAtDate, Plan } from '../../engine/plan/plan.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import { cooked } from '../cook/cooked.ts';
@@ -98,6 +100,14 @@ describe('the season of a globe', () => {
       expect(Math.abs(season[0] - heightOfLamp(days))).toBeLessThan(3e-3);
       expect(Math.abs(season[1] - heightOfLamp(days - YEAR / 4))).toBeLessThan(3e-3);
     }
+  });
+
+  test('has a highest place for its lamp, which the records of the globe tell by themselves', () => {
+    const highest = (of: Id) => highestOver(wayTo(plain.known, of) ?? [], { day: ZERO, nanoseconds: 0 });
+    for (const of of [GLOBE, MOON]) expect(highest(of)).toBeCloseTo(Math.sin((LEAN * Math.PI) / 180), 9);
+    // A lamp goes round none, and of what nobody knows nothing is said.
+    expect(highest(LAMP)).toBeUndefined();
+    expect(highestOver([], { day: ZERO, nanoseconds: 0 })).toBeUndefined();
   });
 
   test('fades into the mean of the year where years go by too fast to be followed', () => {

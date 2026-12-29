@@ -108,6 +108,8 @@ struct Taken {
   // The mean of its light on the face, or that of a plain bed in full light, and the mean of the light of the surface there.
   @location(1) @interpolate(flat) mean: vec3f,
   @location(2) @interpolate(flat) around: vec3f,
+  // How far the surface is of another colour than the bed of the sample, from 0 to 1.
+  @location(3) @interpolate(flat) differs: f32,
 }
 
 // How much of the light in a sample of its own reaches the eye.
@@ -115,12 +117,24 @@ const ALONE = 0.58;
 // At so many places the light of the surface is read, all round the middle of the face, and that of the face itself.
 const READ = 256;
 
+// How far a surface is of another colour than its sample, and not only in another light, for how many times as much of each
+// colour it gives. The light of a sky, of a low sun or of a lamp is more blue or more orange, with its green between the two.
+// So where the green alone falls behind, the sample is a green sod in dry grass. Dyed like that, its earth would be magenta.
+fn of_another_colour(times: vec3f) -> f32 {
+  let each = log(times);
+  return smoothstep(0.25, 0.6, (each.r + each.b) / 2 - each.g);
+}
+
+fn taken_by(corner: vec4f, by: vec3f, mean: vec3f, around: vec3f) -> Taken {
+  return Taken(corner, by, mean, around, of_another_colour(around / mean));
+}
+
 // While a sample lies in the surface that it is cut from, it takes on what is seen of that surface there: its colour, its
 // light, its shadow, and the way it is drawn. So the two are the same on the whole, whoever drew the surface.
 @vertex
 fn taken(@builtin(vertex_index) corner: u32) -> Taken {
   let all = corner_of_all(corner);
-  if (picture.kept <= 0 && picture.spread == 0) { return Taken(all, vec3f(ALONE), vec3f(1), vec3f(1)); }
+  if (picture.kept <= 0 && picture.spread == 0) { return taken_by(all, vec3f(ALONE), vec3f(1), vec3f(1)); }
   which = 0;
   // Two ways along the face, and its middle.
   let out = picture.face.xyz;
@@ -146,13 +160,15 @@ fn taken(@builtin(vertex_index) corner: u32) -> Taken {
   }
   let mean = max(own / seen, vec3f(1e-4));
   around = max(around / f32(READ), vec3f(1e-5));
-  // What one sees into has things of many colours in it. So it gets as light as the surface is, and keeps its own colours.
+  // What one sees into has things of many colours in it, and so has a sod in dry grass. Such a sample gets as light as the
+  // surface is, and keeps its own colours.
   let is_clear = smoothstep(0.02, 0.1, 1 - through / seen);
-  let taken_on = mix(around / mean, vec3f(dot(around, EYES) / dot(mean, EYES)), is_clear);
+  let has_many = max(is_clear, of_another_colour(around / mean));
+  let taken_on = mix(around / mean, vec3f(dot(around, EYES) / dot(mean, EYES)), has_many);
   let by = exp(mix(vec3f(log(ALONE)), log(taken_on), picture.kept));
-  if (picture.spread < 0) { return Taken(all, by, thrown(vec3f(0.5), 1, out, vec3f(0, 0, 1), 1, 1), around); }
-  if (picture.spread == 0 || samples[0].round == 0) { return Taken(all, by, mean, around); }
-  return Taken(all, by, mean_of_bed(middle, along), around);
+  if (picture.spread < 0) { return taken_by(all, by, thrown(vec3f(0.5), 1, out, vec3f(0, 0, 1), 1, 1), around); }
+  if (picture.spread == 0 || samples[0].round == 0) { return taken_by(all, by, mean, around); }
+  return taken_by(all, by, mean_of_bed(middle, along), around);
 }
 
 // How far round the sample a bed is read that has a look of its own, in reaches, and for how many places its colour counts.
@@ -266,12 +282,14 @@ fn shown(in: Taken) -> @location(0) vec4f {
   if (picture.spread == 0) { return vec4f(given, 1) * max(1 - left, shows); }
 
   // The surface takes on the fine look of the sample, each part of it in its own colour, and keeps its own light, its joints
-  // and its shadows. What has another colour than the face, such as a joint, takes on only what is light and dark in it.
+  // and its shadows. What has another colour than the face, such as a joint, takes on only what is light and dark in it. So
+  // does all of the surface where it is of another colour than the sample.
   let there = textureLoad(surface, pixel, 0).rgb;
   let look = dot(light / in.mean, EYES);
   let own_parts = there + (light - in.mean) * dot(there, EYES) / dot(in.mean, EYES);
   let other = distance(normalize(there + 1e-5), normalize(in.around + 1e-5));
-  let fine = mix(max(own_parts, 0.1 * there), there * look, smoothstep(0.08, 0.25, other));
+  let is_other = max(smoothstep(0.08, 0.25, other), in.differs);
+  let fine = mix(max(own_parts, 0.1 * there), there * look, is_other);
   let is_bed = in_the_bed(seen);
   if (!is_bed && is_block) { return vec4f(mix(given, fine, picture.stays), 1); }
   // As the bed sinks, one sees through what is clear no longer the bed, but what fills the room.

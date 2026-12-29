@@ -95,7 +95,9 @@ export function hereMade(
   const surfaces = [...told.values()];
   const alone = [...told.entries()];
   const land = found.all.has(DRY) && known && landMadeOn(tile, when, { rules, known, climate, yearZero });
-  const toTell = sheets.map((sheet) => ('picture' in sheet ? inFewWords(sheet, tile, pages) : sheet));
+  const toTell = sheets.map((sheet) => {
+    return 'picture' in sheet ? inFewWords(sheet, tile, radius, STRAYS, pages) : sheet;
+  });
   return {
     parts: Uint8Array.from(found.parts, (is) =>
       is < 0 ? 0 : alone.findIndex(([other]) => other === is) + 1,

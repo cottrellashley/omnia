@@ -62,14 +62,14 @@ export function onTileOf(tile: Tile, radius: number): OnTile {
   };
 }
 
-/** Houses keep so far from water, in metres. */
+/** Houses keep so far from water and from ice, in metres. */
 const FROM_WATER = 9;
 
-/** Whether a town may build at a place: on dry ground, and where no other town came before it. */
+/** Whether a town may build at a place: on ground that people can use, and where no other town came before it. */
 function openTo(there: GroundThere, towns: TownsOnGround, town: number, tile: Tile): UnderHouses['isOpen'] {
   return (way, inTile) => {
     there.goTo(placeIn(tile, ...inTile));
-    return there.isDry(FROM_WATER) && towns.isOf(town, way);
+    return there.isToUse(FROM_WATER) && towns.isOf(town, way);
   };
 }
 
@@ -127,7 +127,8 @@ export function* treesOfTowns(
         const at = on.inTile(way);
         if (!at || at[0] < 0 || at[1] < 0 || at[0] >= 1 || at[1] >= 1) continue;
         there.goTo(placeIn(tile, ...at));
-        if (!there.isDry(FROM_WATER) || (there.inside[own] as number) <= 0 || !towns.isOf(nth, way)) continue;
+        if (!there.isToUse(FROM_WATER) || (there.inside[own] as number) <= 0 || !towns.isOf(nth, way))
+          continue;
         const thing = there.thing(own, stands.sort, thrown(seed, WHICH));
         const one = thing === undefined ? undefined : (rules.things[thing] as TypicalThing);
         const look = one && numberOfCrowd(one.look);

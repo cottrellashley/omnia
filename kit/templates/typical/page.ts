@@ -252,7 +252,7 @@ function* coversOfTowns(
       const at = on.inTile(way);
       if (!at) return false;
       there.goTo(placeIn(tile, ...at));
-      return there.isDry(0) && (towns as TownsOnGround).isOf(nth, way);
+      return there.isToUse(0) && (towns as TownsOnGround).isOf(nth, way);
     };
     const { rules, day } = towns as TownsOnGround;
     const asked = { box: boxOf(town, tile, 2 * square), day, least: LEAST_WIDE * square, isOpen };

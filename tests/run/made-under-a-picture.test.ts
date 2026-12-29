@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, test } from 'vitest';
-import { numberOfDepth, numberOfOldIce } from '../../contract/ground-by-date.ts';
+import { numberOfDepth, numberOfOldIce, numberOfSnow } from '../../contract/ground-by-date.ts';
 import { type HereToMake, isMade, madeFrom, type PictureOver } from '../../contract/made.ts';
 import type { DrawnSheet } from '../../contract/pictures.ts';
 import type { Pair } from '../../contract/places.ts';
@@ -21,7 +21,8 @@ import { worldWithMadeGround } from '../worlds/worlds.ts';
 
 /*
  * What the ground that is made by rules has under a picture of its globe. The picture tells the shores of today, the shores
- * of a time before, how deep the sea is, and where ice lay. The made ground goes by all of them, as the globe itself does.
+ * of a time before, how deep the sea is, where ice lay, and where snow never melts. The made ground goes by all of them, as
+ * the globe itself does.
  */
 
 const PATIENCE = 120_000;
@@ -37,12 +38,14 @@ const WINDOW: Window = {
  * The middles of some places that are all 10 degrees in radius. Round them lies a deep sea. The plain shares a face with the
  * lake, and the shelf with the bay, so their pages tell of a time before as well.
  */
-const [PLAIN, LAKE, SHELF, NORTH, BAY]: readonly Pair[] = [
+const [PLAIN, LAKE, SHELF, NORTH, BAY, PEAK, POLE]: readonly Pair[] = [
   [-20, 25],
   [20, -5],
   [-110, 0],
   [150, 50],
   [-60, 0],
+  [80, 40],
+  [0, 85],
 ] as const;
 const REACH = 10;
 
@@ -63,15 +66,21 @@ const PLAIN_LOOK: Omit<Seen, 'shore'> = { colour: [90, 110, 60], river: 1, road:
 const ICY = numberOfOldIce(0.2);
 
 const today: MadeUpGround = (way) => {
-  const land = Math.max(inside(PLAIN, way), inside(LAKE, way));
+  const land = Math.max(inside(PLAIN, way), inside(LAKE, way), inside(PEAK, way));
   const [isShelf, isIcy] = [inside(SHELF, way) > 0, Math.max(inside(PLAIN, way), inside(NORTH, way)) > 0];
   const deep = land > 0 ? 128 : numberOfDepth(isShelf ? 50 : 4_000);
-  return { ...PLAIN_LOOK, shore: land, dated: [0, 128, deep, isIcy ? ICY : 0] };
+  return { ...PLAIN_LOOK, shore: land, dated: [snowOn(way), 128, deep, isIcy ? ICY : 0] };
 };
+
+/** On the peak and round the pole no summer melts any, and on the plain it goes before the longest day. */
+function snowOn(way: Direction): number {
+  if (Math.max(inside(PEAK, way), inside(POLE, way)) > 0) return numberOfSnow(0.6);
+  return numberOfSnow(inside(PLAIN, way) > 0 ? 0.3 : -1);
+}
 
 /** Half of the time went by until the lake was gone and the sea had come into the bay. The other shores are older. */
 const before: MadeUpGround = (way) => {
-  const shore = Math.max(inside(PLAIN, way), inside(BAY, way));
+  const shore = Math.max(inside(PLAIN, way), inside(BAY, way), inside(PEAK, way));
   const isOther = Math.max(inside(LAKE, way), inside(BAY, way)) > 0;
   return { ...PLAIN_LOOK, shore, before: { shoreCame: isOther ? 0.5 : undefined } };
 };
@@ -153,6 +162,8 @@ describe('ground that is made under a picture', { timeout: PATIENCE }, () => {
     ['the same place in an ice age, which is dry', LAKE, -20_000, 'land'],
     ['a bay before the sea came', BAY, -3_500, 'land'],
     ['the same bay after that', BAY, -2_500, 'sea'],
+    ['a mountain on which snow never melts', PEAK, 1_990, 'ice on land'],
+    ['a sea round a pole, frozen in every summer', POLE, 1_990, 'ice on the sea'],
   ] as const)('%s, %s in %i: %s', async ([, place, year, is]) => {
     const { names, surfaces } = await hereAt(place, year);
     expect(names.length).toBeGreaterThan(0);

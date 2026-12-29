@@ -156,6 +156,11 @@ export interface PictureOver {
   readonly ice: number;
   /** How high the sea stands over where the picture has it, in metres. */
   readonly sea: number;
+  /**
+   * The number for snow of a place where it lies until the lamp stands as high as it ever does, and no longer. A higher number
+   * says that no summer melts it. Left out where no such place is near, and on a globe that goes round no lamp.
+   */
+  readonly snow?: number;
 }
 
 /** What a tile of a picture shows at the date. */

@@ -89,7 +89,7 @@ function goodGround(
   return ([x, y]) => {
     const place = placeIn(tile, (x - left) / wide, (y - low) / wide);
     there.goTo(place);
-    if (!there.isDry(0) || there.towns?.isInTown(place.way)) return false;
+    if (!there.isToUse(0) || there.towns?.isInTown(place.way)) return false;
     const kind = there.kinds[there.kind()];
     return kind !== undefined && !barren.includes(kind.which);
   };
