@@ -31,10 +31,11 @@ export function partsFor(
 /**
  * The name of a release, and the address that its pages lie under. The cook leaves a release in a folder that bears its
  * name, with a folder of pages in it. The name has to be known, because the address of every page of the directory
- * begins with it, and that of the root as well.
+ * begins with it, and that of the root as well. The revision that stands behind an address goes along to its pages.
  */
 export function releaseAt(address: string): { readonly name: string; readonly pages: string } {
-  const folder = address.endsWith('/') ? address : `${address}/`;
-  const name = decodeURIComponent(new URL(folder).pathname.split('/').at(-2) ?? '');
-  return { name, pages: new URL('pages/', folder).href };
+  const folder = new URL(address);
+  if (!folder.pathname.endsWith('/')) folder.pathname += '/';
+  const name = decodeURIComponent(folder.pathname.split('/').at(-2) ?? '');
+  return { name, pages: new URL(`pages/${folder.search}`, folder).href };
 }

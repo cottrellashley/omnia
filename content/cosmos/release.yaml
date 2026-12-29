@@ -2,7 +2,7 @@
 
 release: cosmos
 calendar: { name: gregorian, day zero: 2000-01-01 }
-present: 2027-01-01 00:00
+present: 2027-01-01 18:00 # Early in the afternoon in New York, and so by day over the place where the story leads
 ruler: { smallest: 1.6e-35, largest: 1.2e27 }
 account: what is known today
 # What matter is made of, and New York, whose map comes with a licence of its own.

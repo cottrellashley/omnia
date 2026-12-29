@@ -13,6 +13,8 @@ export interface Fetched {
 export interface How {
   /** Whether the copy that the browser keeps is passed over. */
   readonly isAnew: boolean;
+  /** Whether it is a page of the directory. The name of such a page says what it speaks of, and not what it holds. */
+  readonly isOfDirectory: boolean;
   /** Told when nobody wants the page any more. */
   readonly signal: AbortSignal;
 }
@@ -35,8 +37,13 @@ export class PageFailed extends Error {
 /** The page is not at the host. With any other answer that is no page, the host may only be busy. */
 const NOT_THERE = [404, 410];
 
-/** Pages that lie as files under one address, each by its name. */
+/**
+ * Pages that lie as files under one address, each by its name. Behind the question mark of that address stands the
+ * revision of the world, and it goes along with each page of the directory. The name of such a page stays the same when
+ * the world is cooked anew. So without it a browser would answer with the page that it has kept of an older one (D-0197).
+ */
 export function filesUnder(base: string): Source {
+  const { search: revision } = new URL(base);
   const records = new Map<string, PerformanceResourceTiming>();
   /** The browser's own record of a request. It keeps 250, so all are taken out each time and wait here for their page. */
   const recordOf = (address: string): PerformanceResourceTiming | undefined => {
@@ -49,10 +56,10 @@ export function filesUnder(base: string): Source {
     return record;
   };
   return {
-    async get(name, { isAnew, signal }) {
-      const address = new URL(name, base).href;
+    async get(name, { isAnew, isOfDirectory, signal }) {
+      const address = new URL(isOfDirectory ? `${name}${revision}` : name, base).href;
       try {
-        // A page never changes while its name stays, so whatever the browser still has is right.
+        // A page never changes while its address stays, so whatever the browser still has is right.
         const answer = await fetch(address, { cache: isAnew ? 'reload' : 'force-cache', signal });
         if (!answer.ok) {
           const failure = NOT_THERE.includes(answer.status) ? 'not there' : 'no answer';

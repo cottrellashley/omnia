@@ -69,7 +69,8 @@ test('over a slow line each answer takes a round trip, and all of them share the
         const answer = await fetch(`/omnia/?${name}`, { cache: 'reload' });
         const { length } = await answer.text();
         const took = performance.now() - at;
-        const recordOf = () => performance.getEntriesByType('resource').find(({ name }) => name === answer.url);
+        const recordOf = () =>
+          performance.getEntriesByType('resource').find(({ name }) => name === answer.url);
         // The browser may write its record of a request a while after the answer.
         while (!recordOf()) await new Promise((then) => setTimeout(then, 5));
         return { length, took, end: (recordOf() as PerformanceResourceTiming).responseEnd - at };

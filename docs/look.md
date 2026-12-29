@@ -42,8 +42,8 @@ The rules stand as code in `kit/shaders/drawn.wgsl`, and their numbers in `kit/l
 | 40 to 5 km, from a plane | Streets and bridges. Towers first, then every building, as plain blocks |
 | 5 km to 150 m, as an eagle | Whole buildings with their windows, what stands on their roofs, trees and cars |
 | 150 to 10 m | One building with its frames, sills, stairs and bricks |
-| 10 m to 80 cm | The wall itself, one brick beside the other |
-| 80 to 5 cm | One brick. The drawing goes back into natural light, and a sample of the material comes in over the wall |
+| 10 m to 80 cm | The wall itself, one brick beside the other. From 4.3 m on the drawing goes back into natural light |
+| 80 to 5 cm | One brick. The drawing is gone at 18 cm, and a sample of the material comes in over the wall |
 | Less than 5 cm | The sample alone, which can be turned ([D-0110](decisions/0110-what-a-thing-is-made-of.md)) |
 
 **The widths of the first change are those of [D-0070](decisions/0070-the-picture-that-every-stage-fills.md).** The number `drawn` goes there from 0 at 0.3 radii to 1 at 0.1 radii. For the Earth that is 1,911 to 637 km along the shorter side. The eye leans back after that, between 637 and 25 km along the shorter side. The stills have the change closer in, and lean in the same movement. They show what each stage looks like, and not at which width it comes.
@@ -52,7 +52,7 @@ The rules stand as code in `kit/shaders/drawn.wgsl`, and their numbers in `kit/l
 
 **What takes over looks like what was there, only sharper.** It has the same average colour, the same edges and the same shade. So nothing jumps when one form gives its place to the next ([D-0170](decisions/0170-who-draws-what-on-the-way-down.md)).
 
-**At the other end the drawing goes back into nature.** A sample of a material is seen in natural light. So `drawn` goes back from 1 to 0 on the last way into the wall, between 80 and 18 cm. Along the shorter side that is 45 to 10 cm ([D-0173](decisions/0173-a-wall-close-by.md)).
+**At the other end the drawing goes back into nature.** A sample of a material is seen in natural light. So `drawn` goes back from 1 to 0 on the last way into the wall, between 4.3 m and 18 cm. Along the shorter side that is 2.4 m to 10 cm. It takes four and a half doublings of the width, because a theme may paint as at night what stands in the Sun ([D-0193](decisions/0193-a-theme-ends-slowly-before-a-wall.md)).
 
 ## Washes
 
@@ -155,7 +155,7 @@ Only capital letters, digits and a few names have been drawn. Which names show, 
 
 **Space is seen as through a good camera, and nothing in it is inked** (R37). A body has its air and the shine on its seas. Its orbit, its mark and the glare of a star are light ([D-0033](decisions/0033-what-is-thin-in-space.md)), and so are stars, gas and dust ([change 0017](changes/0017-deep-space.md)). No line lies on a globe before it becomes a drawing.
 
-**A globe has its form from light alone.** Its night is dark, with a soft edge where there is air. Water shines where it sees the Sun, with a small bright heart and a wide faint ring round it. The clouds are the weather of a real day, laid over the body in a way that follows from the date. They come from [D-0073](decisions/0073-clouds-of-a-real-sky.md). While days fly by, it is one afternoon over the place under the eye ([D-0190](decisions/0190-one-hour-and-one-day-at-speed.md)).
+**A globe has its form from light alone.** Its night is all but black, with a soft edge where there is air, and whoever comes near gets used to the dark and sees its hills. Water shines where it sees the Sun, with a small bright heart and a wide faint ring round it. The clouds are the weather of a real day, laid over the body in a way that follows from the date. They come from [D-0073](decisions/0073-clouds-of-a-real-sky.md). While days fly by, it is one afternoon over the place under the eye ([D-0190](decisions/0190-one-hour-and-one-day-at-speed.md)).
 
 What speed looks like there is still open ([question 23](open-questions.md)). It was tried in ink on the cloud of the Sun, in milestone 0. These are the rules that came out of it.
 
