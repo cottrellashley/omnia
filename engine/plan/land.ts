@@ -46,14 +46,40 @@ export function showsThrough(
 ): boolean {
   const { risen, covered } = comeOutIn(plan, ball);
   if (Math.min(risen, covered) < 1) return true;
+  const from = layingIn(plan);
   return plan.lands.some(({ on, rim }) => {
     const at = plan.things.find(({ thing }) => thing === on)?.at;
-    return at !== undefined && (ball === undefined || on === ball) && isRimIn(rim, at, reach);
+    return at !== undefined && (ball === undefined || on === ball) && isRimIn(rim, at, from, reach);
   });
 }
 
 /** Half of a picture, to the right and up, in widths. */
 export type Reach = readonly [aside: number, up: number];
+
+/**
+ * Where the middle of the pictures of the cover lies, to the right and up from the middle of a picture of so many pixels.
+ *
+ * The cover is drawn as if all ground lay as high as the middle of the picture. In a picture of a roof the ground lies far
+ * below that, and what covers it is drawn much further up than it is seen. So the pictures of the cover go along with it. They
+ * go by whole pixels. So where the ground is flat, each of their pixels still is one of the picture.
+ */
+export function coverFrom(
+  plan: Pick<Plan, 'lands' | 'things'>,
+  [across, down]: readonly [across: number, down: number],
+): Reach {
+  const short = Math.min(across, down);
+  const [aside, up] = layingIn(plan);
+  return [Math.round(aside * short) / short, Math.round(up * short) / short];
+}
+
+/** The same to the last digit: where the ground is laid that the middle of a picture shows. */
+function layingIn({ lands, things }: Pick<Plan, 'lands' | 'things'>): Reach {
+  const { on, overMiddle = 0 } = lands.find((land) => land.overMiddle !== undefined) ?? {};
+  const ball = things.find(({ thing }) => thing === on);
+  if (!ball || overMiddle === 0) return [0, 0];
+  const share = overMiddle / Math.hypot(...ball.at);
+  return [ball.at[0] * share, ball.at[1] * share];
+}
 
 /**
  * Which part of the cover a picture shows that reaches so far, as a box in widths from its middle. The cover is drawn as if
@@ -85,10 +111,10 @@ export function coverShown(
 }
 
 /** A ground is round, and a picture has four corners. So where none of those lies past its rim, nothing between them does. */
-function isRimIn({ middle, begins }: RimSeen, ball: Spot, [aside, up]: Reach): boolean {
+function isRimIn({ middle, begins }: RimSeen, ball: Spot, from: Reach, [aside, up]: Reach): boolean {
   return [-aside, aside].some((x) => {
     return [-up, up].some((y) => {
-      const place = onLevelGround([x, y], ball);
+      const place = onLevelGround([from[0] + x, from[1] + y], ball);
       return !place || Math.hypot(...place.map((part, axis) => part - (middle[axis] ?? 0))) > begins;
     });
   });
