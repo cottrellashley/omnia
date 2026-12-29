@@ -1,4 +1,4 @@
-# What the towns and the villages of the Earth looked like, by part of the world and by age: 173 sorts of houses, and 57 ways
+# What the towns and the villages of the Earth looked like, by part of the world and by age: 175 sorts of houses, and 57 ways
 # to lay out a town. The rule in `kit/templates/typical/town` lays out any town from this, from where it was, and from how
 # far it reached in each year.
 #
@@ -492,6 +492,12 @@ styles:
     roof: { shape: flat, look: gravel, material: gravel, rim: 1, lifts: 0.9 }
     floor: 3.7
     bay: 3.4
+  - name: concrete with rows of windows under a flat roof of gravel
+    walls: windowed
+    material: concrete
+    roof: { shape: flat, look: gravel, material: gravel, rim: 0.7, lifts: 0.9 }
+    floor: 3.1
+    bay: 2.7
   - name: concrete with bands of glass under a flat roof of gravel
     walls: ribbon
     material: concrete
@@ -2799,6 +2805,34 @@ houses:
     reach: { least: 250, most: 1000000 }
     out: { least: 0, most: 0.35 }
     life: { start: 1895, end: 1960 }
+  - name: town house of today in Europe
+    style: stone with rows of windows under gables of tiles
+    colours: ["#d9cdb8"]
+    roof colours: ["#8a5745"]
+    stands: wall to wall
+    wide: { least: 6, most: 14 }
+    deep: { least: 9, most: 15 }
+    floors: { least: 3, most: 6 }
+    lasts: 170 years
+    reach: { least: 250, most: 1000000 }
+    out: { least: 0, most: 0.9 }
+    life: { start: 1948 }
+    regions: [northern europe, western europe, southern europe]
+    often: 2
+  - name: town house of today in the east of Europe
+    style: concrete with rows of windows under a flat roof of gravel
+    colours: ["#cfc3ad"]
+    roof colours: ["#8f8b84"]
+    stands: wall to wall
+    wide: { least: 6, most: 14 }
+    deep: { least: 9, most: 15 }
+    floors: { least: 3, most: 7 }
+    lasts: 70 years
+    reach: { least: 250, most: 1000000 }
+    out: { least: 0, most: 0.9 }
+    life: { start: 1930 }
+    regions: [eastern europe]
+    often: 2
   - name: block of flats of today
     style: flats of concrete under a flat roof of gravel
     colours: ["#ccc4b6"]
@@ -3583,6 +3617,8 @@ plans:
     within: { west: -99, south: 29, east: -81, north: 41 }
     often: 4
 covers:
+  # Whatever nobody paved is trodden earth. It is met so seldom beside the others that they win wherever one of them suits.
+  - { cover: soil, on: streets, often: 0.001 }
   - {
       cover: paving,
       on: streets,
@@ -3612,6 +3648,14 @@ covers:
     }
   - { cover: asphalt, on: streets, life: { start: 1925 } }
   - { cover: paving, on: pavements, wide: 2.5, life: { start: 1870 }, reach: { least: 900, most: 1000000 } }
+  # The yards of a dense town from Egypt to Japan are bare ground, and no lawns.
+  - {
+      cover: soil,
+      on: yards,
+      life: { start: -12000, end: 1950 },
+      regions: [northern africa, western asia, central asia, southern asia, eastern asia],
+      reach: { least: 600, most: 1000000 },
+    }
   - { cover: bank of grass, on: yards, rain: { least: 480, most: 20000 }, reach: { least: 0, most: 300 } }
   - {
       cover: bank of grass,
