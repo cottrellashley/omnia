@@ -1,3 +1,4 @@
+import type { ClimateHeld } from '../../contract/climate-page.ts';
 import type { ThingEntry, TileEntry } from '../../contract/directory.ts';
 import { HEIGHTS } from '../../contract/heights.ts';
 import type { LivesEntry, Stays } from '../../contract/lives.ts';
@@ -20,7 +21,7 @@ import { opened } from '../cook/loader.ts';
 
 /**
  * Answers the brain from the pages of a cooked world, as the loader will. It holds all of them, but for the pages of
- * tiles, of heights, of stays, of samples, of outlines and of coarse looks that are said to be missing.
+ * tiles, of heights, of stays, of samples, of outlines, of coarse looks and of climates that are said to be missing.
  */
 export async function knownFrom(
   { shelf, directory, world, block }: Cooked,
@@ -31,6 +32,7 @@ export async function knownFrom(
   const children = new Map<PageName, readonly Child[]>();
   const looks = new Map<PageName, readonly LookEntry[]>();
   const outlines = new Map<PageName, readonly LayerOutlines[]>();
+  const climates = new Map<PageName, ClimateHeld>();
   const maps = new Set<string>();
   const tiles = new Map<string, readonly TileEntry[]>();
   const lives = new Map<string, LivesEntry>();
@@ -57,6 +59,8 @@ export async function knownFrom(
     for (const outside of [...(entry?.way ?? []), ...(entry?.standIns ?? [])]) {
       if (outsides.has(outside.id)) continue;
       outsides.set(outside.id, outside);
+      const warm = outside.climate === undefined ? undefined : await opened(shelf, outside.climate);
+      if (warm && 'climate' in warm) climates.set(outside.climate ?? '', warm.climate);
       const page = outside.inside === undefined ? undefined : await opened(shelf, outside.inside);
       if (page && 'children' in page) {
         children.set(outside.inside ?? '', page.children);
@@ -103,6 +107,7 @@ export async function knownFrom(
     children: (inside) => children.get(inside),
     looks: (page) => (isMissing(page) ? undefined : looks.get(page)),
     outlines: (page) => (isMissing(page) ? undefined : outlines.get(page)),
+    climate: (page) => (isMissing(page) ? undefined : climates.get(page)),
     tiles(of, map, over, piece) {
       if (!maps.has(JSON.stringify([of, map]))) return undefined;
       // Where the cook writes no page, each tile looks like the one over it. The loader says so with an empty one.

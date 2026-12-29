@@ -21,6 +21,8 @@ import { startBrowser } from './kept.ts';
 
 const PATIENCE = 90_000;
 const random = randomWholes(1803n);
+/** A day on which the trees of the town have all their leaves, and one on which they have none. */
+const [SUMMER, WINTER] = [9000, 9130];
 
 let browser: PinnedBrowser;
 let town: TownFromAbove;
@@ -50,13 +52,17 @@ function onGround(world: World, changes: object): World {
 }
 
 /** What lies under a pixel of a picture, so many widths to the right of its middle and so many up. */
-function under({ grounds, standing }: Scene, date: ExactDate, [right, up]: Offset): MetUnder | undefined {
+function under(
+  { grounds, standing, yearOn }: Scene,
+  date: ExactDate,
+  [right, up]: Offset,
+): MetUnder | undefined {
   const [on] = grounds;
   if (!on) throw new Error('This picture has no ground.');
   const [x, y, z] = on.ball.at;
   const ball = { ...on.ball, at: [x - right, y - up, z] as const };
   const asked = () => standing().map((some) => ({ ...some, ball, sight: { ...some.sight, at: ball.at } }));
-  return underMiddle(known, date, { balls: [ball], grounds: [{ ...on, ball }], asked }).met;
+  return underMiddle(known, date, { balls: [ball], grounds: [{ ...on, ball }], asked, yearOn }).met;
 }
 
 /** What somebody is made of who stands or goes by the many. A house and a bridge have other parts. */
@@ -96,24 +102,52 @@ function sceneAt({ place, date, width, up }: Looked): Scene {
   return scene;
 }
 
-/** The lamp shines from where the eye is. So every shadow hides behind what throws it. */
-function pictureOf(from: TownFromAbove, { place, date, width, up }: Looked): Promise<Picture> {
-  const plan = from.planAt(place, date, width, up);
-  const lamps = plan.lamps.slice(0, 1).map((lamp) => ({ ...lamp, at: [0, 0, 1e9] as const }));
-  return from.pictureOf({ ...plan, lamps });
+/**
+ * Two ways to a lamp: from where the eye is, and from the side. Whatever stands in the picture stands there in the light of
+ * both. Its shadow lies on another piece of the ground in each of them.
+ */
+const WAYS_TO_LAMP = [
+  [0, 0, 1e9],
+  [7e8, 0, 7e8],
+] as const;
+
+/** The town as it is, and without its crowds, in the light of each of those lamps. */
+async function picturesOf({ place, date, width, up }: Looked): Promise<readonly (readonly Picture[])[]> {
+  const pairs: Picture[][] = [];
+  for (const at of WAYS_TO_LAMP) {
+    const pair = [];
+    for (const from of [town, empty]) {
+      const plan = from.planAt(place, date, width, up);
+      const lamps = plan.lamps.slice(0, 1).map((lamp) => ({ ...lamp, at }));
+      pair.push(await from.pictureOf({ ...plan, lamps }));
+    }
+    pairs.push(pair);
+  }
+  return pairs;
 }
+
+/** Whether somebody of the crowds is drawn at a pixel. Where it lies beside an edge or in a shadow, nothing is said. */
+function isDrawnAt(pairs: readonly (readonly Picture[])[], pixel: Offset): boolean | undefined {
+  const differ = pairs.map(([full, bare]) => differsAt(full as Picture, bare as Picture, pixel));
+  if (differ.includes(false)) return false;
+  return differ.includes(undefined) ? undefined : true;
+}
+
+/** The brain is asked about at least so many pixels of a picture. */
+const ENOUGH = 300;
 
 /** Holds what the brain says of pixels all over a picture against the picture, and tells what it has found there. */
 async function heldAgainstPicture(looked: Looked): Promise<ReadonlyMap<string, number>> {
   const { width: across, height: down } = WINDOW;
-  const [full, bare] = [await pictureOf(town, looked), await pictureOf(empty, looked)];
+  const pairs = await picturesOf(looked);
   const scene = sceneAt(looked);
   const found = new Map<string, number>();
   const wrong: unknown[] = [];
   let asked = 0;
-  for (let round = 0; round < 400; round += 1) {
+  // Between bare twigs half of all pixels lie beside an edge, so there it takes more of them.
+  for (let round = 0; round < 400 || (asked < ENOUGH && round < 1200); round += 1) {
     const pixel: Offset = [random(2, across - 2), random(2, down - 2)];
-    const isThere = differsAt(full, bare, pixel);
+    const isThere = isDrawnAt(pairs, pixel);
     if (isThere === undefined) continue;
     const met = under(scene, looked.date, [
       (pixel[0] + 0.5 - across / 2) / down,
@@ -124,7 +158,7 @@ async function heldAgainstPicture(looked: Looked): Promise<ReadonlyMap<string, n
     asked += 1;
     if (says !== isThere) wrong.push([pixel, met?.material]);
   }
-  expect(asked).toBeGreaterThan(250);
+  expect(asked).toBeGreaterThanOrEqual(ENOUGH);
   // Right at the rim of a crown there are leaves so thin that they are nearly all ink.
   expect(wrong.length, JSON.stringify(wrong)).toBeLessThan(0.02 * asked);
   return found;
@@ -133,11 +167,13 @@ async function heldAgainstPicture(looked: Looked): Promise<ReadonlyMap<string, n
 describe('what lies under the middle of a picture', { timeout: PATIENCE }, () => {
   // The crown stays out of the picture of the stem. A tree gets its leaves by chance, and their shade lies beside them.
   test.each([
-    ['the stem of a tree', [148.3, 118.8], 2, 0.5, 'bark', 30],
-    ['the leaves of a tree', [72.4, 84.1], 4, 7.5, 'leaf', 200],
-    ['a fir', [216.4, 71.3], 4, 13, 'leaf', 100],
-  ] as const)('is what the chip draws there: %s', async (_, place, width, up, part, many) => {
-    const date = town.noonOf(9000, place);
+    ['the stem of a tree', SUMMER, [148.3, 118.8], 2, 0.5, 'bark', 30],
+    ['the leaves of a tree', SUMMER, [72.4, 84.1], 4, 7.5, 'leaf', 200],
+    // Here its crown is more than 900 pixels wide, so that its finest twigs are out as well.
+    ['the branches of a bare tree', WINTER, [72.4, 84.1], 3.6, 7.5, 'bark', 40],
+    ['a fir', WINTER, [216.4, 71.3], 4, 13, 'leaf', 100],
+  ] as const)('is what the chip draws there: %s', async (_, day, place, width, up, part, many) => {
+    const date = town.noonOf(day, place);
     const found = await heldAgainstPicture({ place, date, width, up });
     expect(found.get(part)).toBeGreaterThan(many);
   });
@@ -146,7 +182,7 @@ describe('what lies under the middle of a picture', { timeout: PATIENCE }, () =>
     ['a cart', [119.7, -46.5], 6, 0.7, 'paint', 30],
     ['somebody on foot', [6.73, -100], 2.4, 1.1, 'cloth', 15],
   ] as const)('is what the chip draws there: %s', async (_, place, width, up, part, many) => {
-    const noon = town.noonOf(9000, place);
+    const noon = town.noonOf(SUMMER, place);
     // The brain says when somebody passes there, and so the picture has to show them.
     const passes = Array.from({ length: 120 }, (_, second): Looked => {
       return { place, width, up, date: { ...noon, nanoseconds: noon.nanoseconds + second * 1e9 } };

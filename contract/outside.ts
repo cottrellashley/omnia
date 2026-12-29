@@ -36,6 +36,8 @@ export interface Outside
     | 'rank'
     | 'flow'
   > {
+  /** What fills it wherever nothing else in it lies, in order of date, where that changes. It has no `material` then. */
+  readonly filledWith?: readonly FilledFrom[];
   /** What it came from, which stands in for it before its start. */
   readonly cameFrom?: readonly Origin[];
   /** The ball that it is, and what the ball goes through. What is no body, such as a system or a town, has none. */
@@ -63,6 +65,8 @@ export interface Outside
   readonly track?: Pick<Track, 'look'> & { readonly life?: Life; readonly fastLook?: string };
   /** The maps on its ground. The cover of a piece of ground is one of them, and goes by the name of that piece. */
   readonly maps: readonly MapOutside[];
+  /** The page with how warm and how wet it is all over its globe, by date. Left out where no recipe says so. */
+  readonly climate?: PageName;
   /** The piece of ground round it that is seen from close by, where it has one. */
   readonly ground?: GroundOutside;
   /** The page that says which kinds of ground lay where on it, for all dates that anybody knows of (`known-ground.ts`). */
@@ -102,6 +106,11 @@ export interface GroundOutside extends Pick<Ground, 'name' | 'across' | 'heading
 export interface Substance {
   readonly material: string;
   readonly state?: string;
+}
+
+/** What fills a thing from a date on. The first of a list may leave that out, and then does so from the start. */
+export interface FilledFrom extends Substance {
+  readonly from?: ExactDate;
 }
 
 /**

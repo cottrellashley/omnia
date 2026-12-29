@@ -1,0 +1,2996 @@
+diff --git a/contract/buildings.ts b/contract/buildings.ts
+index 62d89cf6..02a18b5b 100644
+--- a/contract/buildings.ts
++++ b/contract/buildings.ts
+@@ -1,3 +1,4 @@
++import { type Evidence, evidenceOfBuilding } from './evidence.ts';
+ import { type Offset, offset } from './plane.ts';
+ import {
+   andThen,
+@@ -66,6 +67,11 @@ export interface RoofStyle {
+ export const USUAL_PITCH = 30;
+ 
+ export interface Building {
++  /**
++   * What the recipe calls it, such as its number on a map. The parts of one building bear one name, and no other building
++   * bears it. Without a name, it goes by the place where it stands.
++   */
++  readonly name?: string;
+   readonly style: string;
+   /** The corners of its foot, in order, whichever way round. */
+   readonly outline: readonly Offset[];
+@@ -82,8 +88,13 @@ export interface Building {
+   /** Its own colours, where they differ from those of its style. */
+   readonly wallColour?: Colour;
+   readonly roofColour?: Colour;
+-  /** When it was there. Without this, for as long as the ground is. */
++  /**
++   * When it was there. Without this, for as long as the ground is. Where nothing is known of a date but the span that it
++   * lies in, the cook draws one out of that span, by decision note D-0145. So a street does not rise on a single day.
++   */
+   readonly life?: Life;
++  /** Where it is known from. Without this, from what the evidence of its ground says of all its buildings. */
++  readonly evidence?: readonly Evidence[];
+ }
+ 
+ export const colour: Reader<Colour> = words(
+@@ -142,6 +153,7 @@ export const styles: Reader<readonly Style[]> = eachNamed(
+ 
+ export function building(terms: Terms): Reader<Building> {
+   const fields = record<Building>({
++    name: optional(name),
+     style: name,
+     outline: list(offset, 3),
+     yards: optional(list(list(offset, 3), 0)),
+@@ -152,12 +164,19 @@ export function building(terms: Terms): Reader<Building> {
+     wallColour: optional(colour),
+     roofColour: optional(colour),
+     life: optional(life(terms)),
++    evidence: optional(evidenceOfBuilding),
+   });
+   return andThen(fields, (building, given) => {
+-    const { from = 0, height, outline } = building;
++    const { from = 0, height, outline, life } = building;
+     if (from >= height) {
+       say(inside(given, 'from'), `This begins at ${from} m, and its walls end at ${height} m. Give less.`);
+     }
++    if (from > 0 && building.name === undefined && (life?.start.anywhere || life?.end?.anywhere)) {
++      say(
++        inside(given, 'from'),
++        `This begins ${from} m over the ground, and nothing is known of its dates but a span. By itself it would come or go on a day of its own, with nothing under it. Give it and what it stands on one "name".`,
++      );
++    }
+     if (areaOf(outline) === 0) {
+       say(inside(given, 'outline'), 'Nothing lies inside this line. Give the corners in order.');
+     }
+diff --git a/contract/evidence.ts b/contract/evidence.ts
+index 347c408d..f1404f28 100644
+--- a/contract/evidence.ts
++++ b/contract/evidence.ts
+@@ -1,5 +1,19 @@
+ import { type Id, id } from './names.ts';
+-import { andThen, list, oneOf, optional, type Reader, record, say, text, words } from './reading.ts';
++import {
++  andThen,
++  inside,
++  list,
++  name,
++  number,
++  oneForm,
++  oneOf,
++  optional,
++  type Reader,
++  record,
++  say,
++  text,
++  words,
++} from './reading.ts';
+ 
+ /** Where facts are known from, and on what terms they may be used. */
+ export interface Source {
+@@ -33,17 +47,53 @@ export type Sureness = 'measured' | 'worked out' | 'disputed' | 'untested' | 'ex
+ export interface Evidence {
+   readonly source: Id;
+   readonly sure: Sureness;
++  /**
++   * How sure the dates are, where that is another answer. A house may have been measured yesterday, and nobody knows its
++   * year. Without this, the dates are as sure as all the rest. Only a line that speaks for buildings has it.
++   */
++  readonly dates?: { readonly sure: Sureness };
+   /** The fields that this line speaks for. Without any, it speaks for each one that no other line names. */
+   readonly facts?: readonly string[];
+ }
+ 
++const sure: Reader<Sureness> = oneOf('measured', 'worked out', 'disputed', 'untested', 'example', 'made up');
++
++/** What a line says that speaks for buildings. */
++const ofBuildings = {
++  source: id,
++  sure,
++  dates: optional(record<{ readonly sure: Sureness }>({ sure })),
++};
++
+ /** Reads the evidence for a record that holds these fields. */
+ export function evidenceFor(...fields: readonly string[]): Reader<readonly Evidence[]> {
+-  const line = record<Evidence>({
+-    source: id,
+-    sure: oneOf('measured', 'worked out', 'disputed', 'untested', 'example', 'made up'),
+-    facts: optional(list(oneOf(...fields))),
++  const facts = optional(list(oneOf(...fields)));
++  return speakingForAll(record<Omit<Evidence, 'dates'>>({ source: id, sure, facts }));
++}
++
++/** The same for a record with buildings in one of its fields. A line for those may say how sure their dates are. */
++export function evidenceWithDates(
++  buildings: string,
++  ...others: readonly string[]
++): Reader<readonly Evidence[]> {
++  const facts = optional(list(oneOf(...others, buildings)));
++  return andThen(speakingForAll(record<Evidence>({ ...ofBuildings, facts })), (lines, given) => {
++    const theirs = linesFor(lines, buildings);
++    const idle = lines.findIndex((line) => line.dates && !theirs.includes(line));
++    if (idle < 0) return lines;
++    return say(
++      inside(given, idle, 'dates'),
++      `These are the dates of the "${buildings}", and this line does not speak for them. Leave "dates" out here, or put it into a line that does.`,
++    );
+   });
++}
++
++/** Reads the evidence for one building. Each line speaks for all of it. */
++export const evidenceOfBuilding: Reader<readonly Evidence[]> = list(
++  record<Omit<Evidence, 'facts'>>(ofBuildings),
++);
++
++function speakingForAll(line: Reader<Evidence>): Reader<readonly Evidence[]> {
+   return andThen(list(line), (lines, given) => {
+     if (lines.some(({ facts }) => facts === undefined)) return lines;
+     return say(
+@@ -52,3 +102,30 @@ export function evidenceFor(...fields: readonly string[]): Reader<readonly Evide
+     );
+   });
+ }
++
++/** The lines that speak for a field: those that name it, or else those that name none. */
++export function linesFor(lines: readonly Evidence[], field: string): readonly Evidence[] {
++  const own = lines.filter(({ facts }) => facts?.includes(field));
++  return own.length > 0 ? own : lines.filter(({ facts }) => facts === undefined);
++}
++
++/** Why something is there, in the few words that a page has room for: a source says so, or a rule made it. */
++export type Why =
++  | {
++      readonly source: Id;
++      /** The other sources, where several say it together. Credit is owed to each. */
++      readonly also?: readonly Id[];
++    }
++  | {
++      readonly rule: string;
++      /** Another version of a rule may make something else out of the same facts. */
++      readonly version: number;
++    };
++
++export const why: Reader<Why> = oneForm<Why>({
++  source: record<Extract<Why, { source: Id }>>({ source: id, also: optional(list(id)) }),
++  rule: record<Extract<Why, { rule: string }>>({
++    rule: name,
++    version: number('a whole number, 0 or more', (count) => Number.isSafeInteger(count) && count >= 0),
++  }),
++});
+diff --git a/contract/ground.ts b/contract/ground.ts
+index bdcc12f0..2d4ebea5 100644
+--- a/contract/ground.ts
++++ b/contract/ground.ts
+@@ -1,5 +1,6 @@
+ import { type OfAnyKind, ofAnyKind, substance } from './any-part.ts';
+ import { type Building, building, type Style, styles, withStyles } from './buildings.ts';
++import { evidenceWithDates } from './evidence.ts';
+ import { metres } from './places.ts';
+ import { type Offset, offset } from './plane.ts';
+ import {
+@@ -101,7 +102,8 @@ export function ground(terms: Terms): Reader<Ground> {
+     ),
+   });
+   const fields = record<Ground>({
+-    ...ofAnyKind('ground', terms, 'heights', 'layers', 'buildings'),
++    ...ofAnyKind('ground', terms),
++    evidence: evidenceWithDates('buildings', 'life', 'heights', 'layers'),
+     name: (given) => {
+       if (given.value === undefined) return 'ground';
+       return say(given, 'A thing has one ground, so it goes by no name of its own. Leave the "name" out.');
+diff --git a/contract/happenings.ts b/contract/happenings.ts
+index 76235e9c..19d2d35c 100644
+--- a/contract/happenings.ts
++++ b/contract/happenings.ts
+@@ -73,8 +73,8 @@ export function happening(terms: Terms): Reader<Happening> {
+   });
+ }
+ 
+-function momentary({ date, doubt }: DateWithDoubt): Life {
+-  return { start: { date, doubt }, end: { date: addSpan(date, { days: 0, nanoseconds: 1 }), doubt } };
++function momentary(moment: DateWithDoubt): Life {
++  return { start: moment, end: { ...moment, date: addSpan(moment.date, { days: 0, nanoseconds: 1 }) } };
+ }
+ 
+ /** Where a recipe does not say when tick 0 of a clock falls, it falls at the start of the happening. */
+diff --git a/contract/lives.ts b/contract/lives.ts
+index ae6520fe..cda47520 100644
+--- a/contract/lives.ts
++++ b/contract/lives.ts
+@@ -18,7 +18,8 @@ import type { Notches } from './time/notches.ts';
+  * What stands on the ground comes and goes.
+  *
+  * One thing that stands at one place, from its start to its end, is a stay. A house is one stay, and the house that is
+- * built in its place is another. A stay is a copy of a model, or it has a shape of its own.
++ * built in its place is another. A stay is a copy of a model, it is a template with its own numbers, or it has a shape of
++ * its own.
+  *
+  * A page holds up to 512 stays with the exact dates of them all. Whoever holds it can show any date that it serves, and
+  * the chip knows to the nanosecond who is there. The pages are cut by the size of the stays, by how long they last, by
+@@ -92,7 +93,7 @@ export interface StaysPage extends PageLink {
+   readonly largest: number;
+   /** How long the longest of its stays lasts. Left out where one of them has no end. */
+   readonly longest?: Span;
+-  /** The models that its stays are copies of, so that they can be asked for together with it. */
++  /** The models that its stays are copies of, so that they can be asked for together with it. No template is a page. */
+   readonly models: readonly PageLink[];
+ }
+ 
+@@ -195,10 +196,14 @@ export interface Stay {
+   readonly height: number;
+   /** Its height or its width, whichever is larger, by `stepOfSize`. */
+   readonly size: number;
+-  /** Which of the models of the page it is a copy of. Left out where it has a shape of its own. */
+-  readonly model?: number;
++  /** Which of the `parts` of the page it is a copy of. Left out where it has a shape of its own. */
++  readonly part?: number;
++  /** How sure it is that it stood there as it is told, and how sure its start and its end are. */
+   readonly sure: Sureness;
+-  /** What only whoever draws it understands. */
++  readonly datesSure: Sureness;
++  /** Which of the `whys` of the page tells why it is there. Left out where nothing is said. */
++  readonly why?: number;
++  /** What only whoever draws it understands. For a template, these are the numbers that it is made by. */
+   readonly own: Uint8Array;
+ }
+ 
+@@ -228,12 +233,16 @@ export const STEPS_HIGH = 2 ** 24;
+ /** How many bytes of a stay are left to whoever draws it. */
+ export const OWN_BYTES = 5;
+ 
+-/** How many models the stays of a page are copies of, at most. */
+-export const MODELS_A_PAGE = 255;
++/** How many models and templates the stays of a page are copies of, at most, and for how many reasons they are there. */
++export const PARTS_A_PAGE = 255;
++export const WHYS_A_PAGE = 255;
+ 
+-/** What the chip gets for the end of what is there still, and for the model of what has a shape of its own. */
++/** What the chip gets for the end of what is there still, and for the part of what has a shape of its own. */
+ export const NEVER = 0xffff;
+-export const NO_MODEL = 0xff;
++export const NO_PART = 0xff;
++
++/** What stands in place of a reason where nothing is said. */
++export const NO_WHY = 0xff;
+ 
+ /** In this order the table names how sure a stay is, counted from 0. */
+ export const SURENESS = [
+@@ -245,6 +254,22 @@ export const SURENESS = [
+   'made up',
+ ] as const satisfies readonly Sureness[];
+ 
++/**
++ * One byte says it twice, each time by its place in that order: how sure the thing is in the lowest three bits, and how
++ * sure its dates are in the next three.
++ */
++export const SURE_MASK = 0b000_111;
++export const DATES_SURE_MASK = 0b111_000;
++const DATES_SURE_FROM = 3;
++
++/** The two answers that such a byte holds. */
++export function surenessIn(byte: number): Pick<Stay, 'sure' | 'datesSure'> {
++  return {
++    sure: SURENESS[byte & SURE_MASK] ?? 'untested',
++    datesSure: SURENESS[(byte & DATES_SURE_MASK) >> DATES_SURE_FROM] ?? 'untested',
++  };
++}
++
+ /** The stays of a page, once it is unpacked. */
+ export interface Stays {
+   /** The dates of every start and every end, each once and in order. */
+@@ -255,8 +280,8 @@ export interface Stays {
+    * | Bytes | What |
+    * |---|---|
+    * | 0 to 3 | The notches of its start and its end, two bytes each |
+-   * | 4 to 7 | How far across it stands, in three bytes, and its model |
+-   * | 8 to 11 | How far up, in three bytes, and how sure it is |
++   * | 4 to 7 | How far across it stands, in three bytes, and its part |
++   * | 8 to 11 | How far up, in three bytes, and how sure it and its dates are, by `SURE_MASK` and `DATES_SURE_MASK` |
+    * | 12 to 15 | When it started, in seconds from `middleOf` the dates, as a small number. It tells how far a house is built, and never whether it is there |
+    * | 16 to 19 | How long it lasts in seconds, as a small number |
+    * | 20 to 21 | Its turn |
+@@ -265,7 +290,9 @@ export interface Stays {
+    * | 27 to 31 | What only whoever draws it understands |
+    */
+   readonly table: Uint8Array<ArrayBuffer>;
+-  /** The shapes of those that are no copy of a model, in the form of whoever draws them. */
++  /** For each row of the table, which of the `whys` of the page tells why it is there, or `NO_WHY`. The chip does without. */
++  readonly why: Uint8Array<ArrayBuffer>;
++  /** The shapes of those that are a copy of nothing, in the form of whoever draws them. */
+   readonly shapes: Uint8Array<ArrayBuffer>;
+ }
+ 
+@@ -301,8 +328,9 @@ const STAY_COLUMNS = {
+   turn: 2,
+   height: 3,
+   size: 1,
+-  model: 1,
++  part: 1,
+   sure: 1,
++  why: 1,
+   own: OWN_BYTES,
+ };
+ 
+@@ -357,12 +385,18 @@ export function asColumns(dates: Notches, stays: readonly Stay[]): Uint8Array<Ar
+     each(({ size }) => size),
+   );
+   column(
+-    STAY_COLUMNS.model,
+-    each(({ model = NO_MODEL }) => model),
++    STAY_COLUMNS.part,
++    each(({ part = NO_PART }) => part),
+   );
+   column(
+     STAY_COLUMNS.sure,
+-    each(({ sure }) => SURENESS.indexOf(sure)),
++    each(({ sure, datesSure }) => {
++      return SURENESS.indexOf(sure) + (SURENESS.indexOf(datesSure) << DATES_SURE_FROM);
++    }),
++  );
++  column(
++    STAY_COLUMNS.why,
++    each(({ why = NO_WHY }) => why),
+   );
+   for (let byte = 0; byte < OWN_BYTES; byte += 1) {
+     column(
+@@ -405,8 +439,8 @@ export function staysIn(
+   const [starts, ends] = [column(STAY_COLUMNS.start, many), column(STAY_COLUMNS.end, many)];
+   const [across, up] = [column(STAY_COLUMNS.across, many), column(STAY_COLUMNS.up, many)];
+   const [turn, height] = [column(STAY_COLUMNS.turn, many), column(STAY_COLUMNS.height, many)];
+-  const [size, model] = [column(STAY_COLUMNS.size, many), column(STAY_COLUMNS.model, many)];
+-  const sure = column(STAY_COLUMNS.sure, many);
++  const [size, part] = [column(STAY_COLUMNS.size, many), column(STAY_COLUMNS.part, many)];
++  const [sure, why] = [column(STAY_COLUMNS.sure, many), column(STAY_COLUMNS.why, many)];
+   const own = Array.from({ length: OWN_BYTES }, () => column(1, many));
+   const table = new Uint8Array(many * STAY_BYTES);
+   const into = new DataView(table.buffer);
+@@ -419,7 +453,7 @@ export function staysIn(
+     const [from, to] = [dates[start] as ExactDate, dates[start + lasts] as ExactDate];
+     into.setUint16(byte, start, true);
+     into.setUint16(byte + 2, lasts === 0 ? NEVER : start + lasts, true);
+-    into.setUint32(byte + 4, across(row) + model(row) * STEPS_ACROSS, true);
++    into.setUint32(byte + 4, across(row) + part(row) * STEPS_ACROSS, true);
+     into.setUint32(byte + 8, up(row) + sure(row) * STEPS_ACROSS, true);
+     into.setFloat32(byte + 12, secondsBetween(middle, from), true);
+     into.setFloat32(byte + 16, lasts === 0 ? FOR_GOOD : secondsBetween(from, to), true);
+@@ -429,7 +463,8 @@ export function staysIn(
+     into.setUint32(byte + 24, height(row), true);
+     for (const [place, byteOf] of own.entries()) table[byte + STAY_BYTES - OWN_BYTES + place] = byteOf(row);
+   }
+-  return { value: { dates, table, shapes: written.slice(inColumns) } };
++  const whys = Uint8Array.from({ length: many }, (_, row) => why(row));
++  return { value: { dates, table, why: whys, shapes: written.slice(inColumns) } };
+ }
+ 
+ /** The largest prime number below 2 ** 26. A number below it can be squared with nothing lost. */
+diff --git a/contract/pages.ts b/contract/pages.ts
+index 2a18fda4..2d45e2d5 100644
+--- a/contract/pages.ts
++++ b/contract/pages.ts
+@@ -1,3 +1,4 @@
++import { type Why, why } from './evidence.ts';
+ import { type Id, id } from './names.ts';
+ import { list, name, number, oneOf, optional, type Reader, record, refuse, under, words } from './reading.ts';
+ import { type Tile, tile } from './tiles.ts';
+@@ -106,12 +107,29 @@ export interface StaysHeader {
+   readonly first: number;
+   /** The height that the heights of the ground under them count from, in whole metres above the ball of the body. */
+   readonly base: number;
+-  /** The pages of the models that they are copies of. */
+-  readonly models: readonly PageName[];
++  /** What they are copies of, each once. */
++  readonly parts: readonly StayPart[];
++  /** Why they are there, each reason once. */
++  readonly whys: readonly Why[];
+   /** How many bytes their own shapes take. */
+   readonly shapes: number;
+ }
+ 
++/**
++ * What a stay is a copy of: a model, by the name of its page, or a template of the library. Whoever draws has the library
++ * already, and draws a template by the bytes that each stay keeps for that.
++ */
++export type StayPart = PageName | Template;
++
++export interface Template {
++  readonly template: string;
++}
++
++/** The pages among the parts of a page of stays. They are all that has to be asked for, because no template is a page. */
++export function modelsAmong(parts: readonly StayPart[]): readonly PageName[] {
++  return parts.filter((part) => typeof part === 'string');
++}
++
+ const contentSort = oneOf('tile', 'heights', 'outsides', 'outlines', 'stays');
+ 
+ const tileHeader = record<TileHeader>({
+@@ -151,6 +169,16 @@ const outlinesHeader = record<OutlinesHeader>({
+   entries: count,
+ });
+ 
++const template = record<Template>({ template: name });
++const model = words(
++  'the hash of the page of a model, as 32 digits from 0 to 9 and a to f, or a template by its name, as in { template: tree }',
++  /^[\da-f]{32}$/,
++);
++
++const stayPart: Reader<StayPart> = (given) => {
++  return typeof given.value === 'object' && given.value !== null ? template(given) : model(given);
++};
++
+ const staysHeader = record<StaysHeader>({
+   contract: version,
+   holds: oneOf('stays'),
+@@ -161,7 +189,8 @@ const staysHeader = record<StaysHeader>({
+   dates: count,
+   first: number('a whole number of days', Number.isSafeInteger),
+   base: number('a whole number of metres', Number.isSafeInteger),
+-  models: list(pageName, 0),
++  parts: list(stayPart, 0),
++  whys: list(why, 0),
+   shapes: count,
+ });
+ 
+diff --git a/contract/time/given.ts b/contract/time/given.ts
+index ae32b10e..dd7d81d8 100644
+--- a/contract/time/given.ts
++++ b/contract/time/given.ts
+@@ -32,6 +32,11 @@ type Words = number | string;
+ export interface DateWithDoubt {
+   readonly date: ExactDate;
+   readonly doubt: Span;
++  /**
++   * Said where a recipe gives a span and no best date. The date is the middle of that span, and no likelier than any other
++   * in it. Whoever does not ask goes by the middle.
++   */
++  readonly anywhere?: true;
+ }
+ 
+ /** Turns a date from a recipe into one exact date and its doubt. A message calls it by the name that it goes by. */
+@@ -88,7 +93,7 @@ function withinSpan(
+     };
+   }
+   const span = { from: first.value.from, to: last.value.to };
+-  if (given.best === undefined) return { value: middleOf(span) };
++  if (given.best === undefined) return { value: { ...middleOf(span), anywhere: true } };
+ 
+   const best = readWords(given.best, calendar);
+   if (best.fault !== undefined) return best;
+diff --git a/cook/ground/buildings.ts b/cook/ground/buildings.ts
+index 0cbb3ea8..b4d1ac3f 100644
+--- a/cook/ground/buildings.ts
++++ b/cook/ground/buildings.ts
+@@ -1,4 +1,4 @@
+-import type { Evidence, Sureness } from '../../contract/evidence.ts';
++import { type Evidence, linesFor, type Sureness } from '../../contract/evidence.ts';
+ import { hasGround, largestGround } from '../../contract/fit/ground.ts';
+ import { type Ground, heightAt } from '../../contract/ground.ts';
+ import { SURENESS } from '../../contract/lives.ts';
+@@ -18,6 +18,7 @@ import type { Shape, Stands, Standing as Stay } from '../lives/standing.ts';
+ import { stretchOf } from '../map/keys.ts';
+ import { calledPart, fieldsIn } from '../pieces.ts';
+ import type { Memory } from '../work/record.ts';
++import { isLoose, livesDrawn } from './drawn.ts';
+ import { heightsRestOn, reliefOf } from './heights.ts';
+ import { sidesOf } from './sides.ts';
+ import { squaresOf } from './squares.ts';
+@@ -89,7 +90,7 @@ function townsOn(block: Block, of: Id, radius: number): readonly Town[] {
+ }
+ 
+ function townOn(block: Block, ground: Ground, radius: number): Town {
+-  const { place, life } = block.thing(ground.of);
++  const { place, life: lifeOfThing } = block.thing(ground.of);
+   if (!place || !('ground' in place)) {
+     throw new Error(`"${ground.of}" has a ground and lies on none. The check of the recipes refuses that.`);
+   }
+@@ -97,22 +98,33 @@ function townOn(block: Block, ground: Ground, radius: number): Town {
+   const relief = reliefOf(block, ground);
+   const groundAt = (at: Offset) => (relief ? heightAt(relief, at) : 0);
+   const styles = new Map(ground.styles.map((style) => [style.name, style]));
+-  const sure = surenessOf(ground.evidence, 'buildings');
+-  const [built, stays]: [Built[], Stay[]] = [[], []];
+-  for (const building of ground.buildings) {
++  const placed = ground.buildings.flatMap((building) => {
+     const style = styles.get(building.style);
+-    const placed = style && solidOf(building, style, groundAt);
+-    if (!placed) continue;
+-    const { solid, place: at, ground: height } = placed;
+-    const lasts = building.life ?? ground.life ?? life;
+-    built.push({ solid, at: [...at, height], ...stretchOf(lasts, block.release.present) });
++    const solid = style && solidOf(building, style, groundAt);
++    return solid ? [{ building, style, ...solid }] : [];
++  });
++  const { present } = block.release;
++  const lifeOfGround = ground.life ?? lifeOfThing;
++  const dated = placed.map(({ building: { name, life }, solid: { plan }, place }) => {
++    return { called: name ?? place, life, plan, place };
++  });
++  const lives = livesDrawn(ground.of, dated, stretchOf(lifeOfGround, present));
++  const saidOfAll = saidIn(linesFor(ground.evidence, 'buildings'));
++  const [built, stays]: [Built[], Stay[]] = [[], []];
++  for (const [which, { building, style, solid, place: at, ground: height }] of placed.entries()) {
++    const life = lives[which] ?? lifeOfGround;
++    const { sure, datesSure, why } = building.evidence ? saidIn(building.evidence) : saidOfAll;
++    built.push({ solid, at: [...at, height], ...stretchOf(life, present) });
+     stays.push({
+       way: wayTo(compass, at, radius),
+       facing: compass.north,
+       height,
+-      life: lasts,
++      life,
+       size: sizeOf(solid),
+       sure,
++      // A date that was drawn is one of many that it may have been.
++      datesSure: building.life && isLoose(building.life) ? leastSure([datesSure, 'example']) : datesSure,
++      why,
+       own: dressOf(building, style),
+     });
+   }
+@@ -128,12 +140,20 @@ function townOn(block: Block, ground: Ground, radius: number): Town {
+   };
+ }
+ 
+-/** How sure the least sure of those lines is that speak for a fact. */
+-function surenessOf(evidence: readonly Evidence[], fact: string): Sureness {
+-  const own = evidence.filter(({ facts }) => facts?.includes(fact));
+-  const lines = own.length > 0 ? own : evidence.filter(({ facts }) => facts === undefined);
+-  const least = Math.max(...lines.map(({ sure }) => SURENESS.indexOf(sure)));
+-  return SURENESS[least] ?? 'untested';
++/** What some lines of evidence come to: how sure the least sure of them is, and every source that they name. */
++function saidIn(lines: readonly Evidence[]): Required<Pick<Stay, 'sure' | 'datesSure' | 'why'>> {
++  const [source, ...also] = new Set(lines.map(({ source }) => source));
++  if (source === undefined)
++    throw new Error('No line speaks for the buildings. The check of the recipes refuses that.');
++  return {
++    sure: leastSure(lines.map(({ sure }) => sure)),
++    datesSure: leastSure(lines.map(({ sure, dates }) => dates?.sure ?? sure)),
++    why: { source, ...(also.length > 0 && { also }) },
++  };
++}
++
++function leastSure(all: readonly Sureness[]): Sureness {
++  return SURENESS[Math.max(...all.map((sure) => SURENESS.indexOf(sure)))] ?? 'untested';
+ }
+ 
+ /** The height of a building with its roof, or how long it is, whichever is more. */
+diff --git a/cook/ground/drawn.ts b/cook/ground/drawn.ts
+new file mode 100644
+index 00000000..e20408cc
+--- /dev/null
++++ b/cook/ground/drawn.ts
+@@ -0,0 +1,249 @@
++import type { Id } from '../../contract/names.ts';
++import type { Offset } from '../../contract/plane.ts';
++import {
++  addSpan,
++  compareDates,
++  type ExactDate,
++  type Stretch,
++  spanBetween,
++  spanOf,
++  toNanoseconds,
++} from '../../contract/time/dates.ts';
++import type { DateWithDoubt } from '../../contract/time/given.ts';
++import type { Life } from '../../contract/time/life.ts';
++import { type Plan, piecesOf } from '../../kit/templates/building/polygon.ts';
++import { hashOf } from '../pieces.ts';
++import { areaOf, inside, type Piece } from './sheets.ts';
++import { finderOf, type Reach } from './standing.ts';
++
++/*
++ * When the buildings of a ground come and go, where a recipe knows no more of it than a span (D-0145).
++ *
++ * By the middle of its span, every house that came between two maps of a town would rise on the same day. So each building
++ * draws how far through its span it comes and goes. It draws that out of its name and its ground, and out of nothing else.
++ * So whoever cooks the recipe again draws the same, and one house more changes none but those in its own place. What is
++ * drawn is a day, and it stands for its first instant. Nobody knows the hour, and a page would have to carry all of its
++ * digits.
++ *
++ * In one place the dates hang together. A building goes after it has come, and what stood in its place was gone before
++ * that. So each span is first held to what the others leave open. And what comes where something else went takes the draw
++ * of that one: where both are given by one span, the one goes on the very day on which the other comes.
++ */
++
++/** A building, by all that its dates are drawn with. */
++export interface Dated {
++  /** What it goes by among all that is built on its ground: its name, or else the place where it stands. */
++  readonly called: string | Offset;
++  /** Left out where it was there for as long as its ground. */
++  readonly life: Life | undefined;
++  /** Its foot, as it is told from the place where the building stands. */
++  readonly plan: Plan;
++  readonly place: Offset;
++}
++
++/** Whether nothing is known of one of the dates of a life but the span that it lies in. */
++export function isLoose({ start, end }: Life): boolean {
++  return start.anywhere === true || end?.anywhere === true;
++}
++
++/**
++ * The lives of the buildings of a ground, in their order, with a day drawn wherever a date may lie anywhere in its span.
++ * What is drawn lies in the years of the ground. A date that is known better stays as it is.
++ */
++export function livesDrawn(ground: Id, buildings: readonly Dated[], years: Stretch): (Life | undefined)[] {
++  if (!buildings.some(({ life }) => life && isLoose(life))) return buildings.map(({ life }) => life);
++  const houses = new Map<string, House>();
++  const its = buildings.map(({ called, life, plan, place }) => {
++    if (!life) return undefined;
++    const words = JSON.stringify([called, life]);
++    const house: House = houses.get(words) ?? {
++      called,
++      life,
++      ...daysOfLife(life, years),
++      feet: [],
++      before: [],
++      share: 0,
++    };
++    house.feet.push(footOf(plan, place));
++    houses.set(words, house);
++    return house;
++  });
++  const inOrder = [...houses.values()].sort((a, b) => compareDates(a.life.start.date, b.life.start.date));
++  fromTheLast(inOrder);
++  fromTheFirst(inOrder, ground);
++  return its.map((house) => {
++    if (!house) return undefined;
++    const { life, comes, goes, share } = house;
++    return {
++      start: dateIn(life.start, comes, share),
++      ...(life.end && goes && { end: dateIn(life.end, goes, share) }),
++    };
++  });
++}
++
++/** A building with all of its parts. They bear one name and have one life, and so they come and go together. */
++interface House {
++  readonly called: string | Offset;
++  readonly life: Life;
++  readonly comes: Days;
++  readonly goes: Days | undefined;
++  readonly feet: Foot[];
++  /** Those that were gone from its place before it came. */
++  readonly before: House[];
++  /** How far through its spans it comes and goes, in parts of `WHOLE`. */
++  share: number;
++}
++
++/**
++ * The first day and the last that a date can fall on. A date that is known falls on a day only where it is the first instant
++ * of one. Otherwise it lies between two of them: `first` is the one that begins after it, and `last` the one before.
++ */
++interface Days {
++  first: number;
++  last: number;
++}
++
++/** The first day that begins at a date, or after it. */
++function dayFrom(date: ExactDate): number {
++  return compareDates(date, { day: date.day, nanoseconds: 0 }) > 0 ? date.day + 1 : date.day;
++}
++
++function knownAs({ date }: DateWithDoubt): Days {
++  return { first: dayFrom(date), last: date.day };
++}
++
++function daysOf(given: DateWithDoubt, { from, to }: Stretch): Days {
++  if (!given.anywhere) return knownAs(given);
++  const { date, doubt } = given;
++  const [begins, ends] = [addSpan(date, spanOf(-toNanoseconds(doubt))), addSpan(date, doubt)];
++  return {
++    first: Math.max(dayFrom(from), dayFrom(begins)),
++    last: Math.min(dayFrom(to), dayFrom(ends)) - 1,
++  };
++}
++
++function daysOfLife({ start, end }: Life, years: Stretch): Pick<House, 'comes' | 'goes'> {
++  const [comes, goes] = [daysOf(start, years), end && daysOf(end, years)];
++  if (!end || !goes || soonest(comes) < latest(goes)) return { comes, goes };
++  // The two spans hold no two days, one for the start and a later one for the end. So the middles have to do.
++  return { comes: knownAs(start), goes: knownAs(end) };
++}
++
++/** The day in which something comes at the soonest. It goes on a later one. */
++function soonest({ first, last }: Days): number {
++  return Math.min(first, last);
++}
++
++/** The day before which something has come at the latest. */
++function latest({ first, last }: Days): number {
++  return Math.max(first, last);
++}
++
++/**
++ * Goes from the building that came last to the one that came first. None of them goes later than the next one in its place
++ * can come, and none comes later than it can go. Where the next one cannot have waited, the two stood there together.
++ */
++function fromTheLast(inOrder: readonly House[]): void {
++  const nextOf = nextInPlace(inOrder);
++  for (const house of inOrder.toReversed()) {
++    const { comes, goes } = house;
++    if (!goes) continue;
++    for (const next of nextOf(house, ({ last }) => goes.first <= last && soonest(comes) < last)) {
++      next.before.push(house);
++      goes.last = Math.min(goes.last, next.comes.last);
++    }
++    comes.last = Math.min(comes.last, latest(goes) - 1);
++  }
++}
++
++/**
++ * Goes from the first one to the last. None of them comes sooner than those before it can have gone, and none goes sooner
++ * than it can have come. Then each has the least span that the others leave it, and no two dates in one place can cross:
++ * of two spans the later one now ends later as well, and its share of the way is as large or larger.
++ */
++function fromTheFirst(inOrder: readonly House[], ground: Id): void {
++  for (const house of inOrder) {
++    const { comes, goes, before } = house;
++    for (const { goes: gone } of before) if (gone) comes.first = Math.max(comes.first, gone.first);
++    if (goes) goes.first = Math.max(goes.first, soonest(comes) + 1);
++    const waitedFor = before.filter(({ goes: gone }) => gone && gone.last > comes.first);
++    house.share =
++      waitedFor.length > 0 ? Math.max(...waitedFor.map(({ share }) => share)) : shareOf(ground, house);
++  }
++}
++
++/** A draw is one of 2 ** 48 numbers, and each of them is as likely as any other. */
++const DIGITS = 12;
++const WHOLE = 16 ** DIGITS;
++
++function shareOf(ground: Id, { called }: House): number {
++  return Number.parseInt(hashOf([ground, called]).slice(0, DIGITS), 16);
++}
++
++/** The day that lies so far through a span. Its doubt reaches both ends of the span that the recipe gives, as before. */
++function dateIn(given: DateWithDoubt, { first, last }: Days, share: number): DateWithDoubt {
++  // In a span of a few hours no day may begin. Then the middle has to do.
++  if (!given.anywhere || first > last) return given;
++  const gone = (BigInt(last - first + 1) * BigInt(share)) / BigInt(WHOLE);
++  const date = { day: first + Number(gone), nanoseconds: 0 };
++  const [from, to] = compareDates(date, given.date) < 0 ? [date, given.date] : [given.date, date];
++  return { date, doubt: spanOf(toNanoseconds(given.doubt) + toNanoseconds(spanBetween(from, to))) };
++}
++
++/** What a building covers of the ground. */
++interface Foot {
++  readonly pieces: readonly Piece[];
++  /** In square metres. */
++  readonly area: number;
++  readonly box: Reach;
++}
++
++function footOf(plan: Plan, [east, north]: Offset): Foot {
++  const pieces = piecesOf(plan).map((ring) => ring.flatMap(([x, y]) => [east + x, north + y]));
++  const [across, up] = [plan.outline.map(([x]) => east + x), plan.outline.map(([, y]) => north + y)];
++  return {
++    pieces,
++    area: pieces.reduce((sum, piece) => sum + areaOf(piece), 0),
++    box: [Math.min(...across), Math.max(...across), Math.min(...up), Math.max(...up)],
++  };
++}
++
++/**
++ * Two buildings are in one place where they share so much of the smaller of their feet. With less than that they stand wall
++ * to wall, because no two maps draw a wall in quite the same line.
++ */
++const IN_ONE_PLACE = 1 / 10;
++
++function areInOnePlace(one: Foot, other: Foot): boolean {
++  let shared = 0;
++  for (const piece of one.pieces) for (const its of other.pieces) shared += areaOf(inside(piece, its));
++  return shared >= IN_ONE_PLACE * Math.min(one.area, other.area);
++}
++
++/** The ground is searched in squares of so many metres. */
++const CELL = 50;
++
++/**
++ * Finds for a building all that came later in its place, and may have waited for it to go. What bears its name is a part
++ * of it, and waits for nothing.
++ */
++function nextInPlace(houses: readonly House[]) {
++  const all = houses.flatMap((house) => house.feet.map((foot) => ({ house, foot })));
++  const { near } = finderOf(
++    all.map(({ foot }) => foot.box),
++    CELL,
++  );
++  return ({ called, life, feet }: House, mayWait: (comes: Days) => boolean): ReadonlySet<House> => {
++    const found = new Set<House>();
++    for (const foot of feet) {
++      for (const place of near(foot.box)) {
++        const { house: next, foot: its } = all[place] as (typeof all)[number];
++        const isPart = typeof called === 'string' && next.called === called;
++        const isLater = compareDates(next.life.start.date, life.start.date) > 0;
++        if (isPart || !isLater || found.has(next) || !mayWait(next.comes)) continue;
++        if (areInOnePlace(foot, its)) found.add(next);
++      }
++    }
++    return found;
++  };
++}
+diff --git a/cook/ground/sheets.ts b/cook/ground/sheets.ts
+index 3c99836f..8d53cc73 100644
+--- a/cook/ground/sheets.ts
++++ b/cook/ground/sheets.ts
+@@ -73,6 +73,20 @@ export function lineRound(piece: Piece): number {
+   return sum;
+ }
+ 
++/** What lies of a piece inside another one. */
++export function inside(piece: Piece, other: Piece): Piece {
++  let left = piece;
++  let [fromX, fromY] = [other.at(-2) ?? 0, other.at(-1) ?? 0];
++  for (let at = 0; at < other.length; at += 2) {
++    const [toX, toY] = [other[at] as number, other[at + 1] as number];
++    // What lies on the left of every edge is inside.
++    const [right, ahead] = [fromY - toY, toX - fromX];
++    left = cut(left, [right, ahead, 0 - right * fromX - ahead * fromY]);
++    [fromX, fromY] = [toX, toY];
++  }
++  return left;
++}
++
+ /** What is left of a piece once another has been taken out of it, in pieces that turn nowhere inward either. */
+ export function without(piece: Piece, taken: Piece): readonly Piece[] {
+   const left: Piece[] = [];
+diff --git a/cook/lives/cut.ts b/cook/lives/cut.ts
+index a067e4ef..3b16d11b 100644
+--- a/cook/lives/cut.ts
++++ b/cook/lives/cut.ts
+@@ -1,10 +1,11 @@
+ import {
+   FACES_A_PAGE,
+   LEVELS_OVER,
+-  MODELS_A_PAGE,
++  PARTS_A_PAGE,
+   SHAPES_A_PAGE,
+   STAYS_A_PAGE,
+   STEPS_KEPT,
++  WHYS_A_PAGE,
+ } from '../../contract/lives.ts';
+ import { FACES, FINEST, type Tile } from '../../contract/tiles.ts';
+ import { CannotCook } from '../cannot.ts';
+@@ -18,7 +19,7 @@ import type { Standing } from './standing.ts';
+  */
+ 
+ /** What the cutting knows of a stay. Its times are in nanoseconds since the start of the release. */
+-export interface Cuttable extends Pick<Standing, 'model' | 'shape'> {
++export interface Cuttable extends Pick<Standing, 'shape'> {
+   readonly face: number;
+   /** The level that it is kept at by its size, and its place on the face in the steps that are kept there. */
+   readonly level: number;
+@@ -29,6 +30,9 @@ export interface Cuttable extends Pick<Standing, 'model' | 'shape'> {
+   readonly to: bigint;
+   /** Its band by the length of its life, by `bandOf`. */
+   readonly band: number;
++  /** What the head of its page says of the part that it is a copy of, and of why it is there, or nothing at all. */
++  readonly partInHead: string;
++  readonly whyInHead: string;
+ }
+ 
+ /** A stretch of time that is a power of two long, and begins at a whole number of its own lengths. */
+@@ -118,13 +122,25 @@ function leafOf<Stay extends Cuttable>(tile: Tile, cell: Cell, stays: readonly S
+ function fits(stays: readonly Cuttable[]): boolean {
+   if (stays.length > STAYS_A_PAGE) return false;
+   let [bytes, faces] = [0, 0];
+-  const models = new Set<string>();
+-  for (const { model, shape } of stays) {
++  for (const { shape } of stays) {
+     bytes += shape?.bytes.length ?? 0;
+     faces += shape?.faces ?? 0;
+-    if (model) models.add(model.page);
+   }
+-  return bytes <= SHAPES_A_PAGE && faces <= FACES_A_PAGE && models.size <= MODELS_A_PAGE;
++  if (bytes > SHAPES_A_PAGE || faces > FACES_A_PAGE) return false;
++  const [parts, whys] = namesInHead(stays);
++  return parts.length <= PARTS_A_PAGE && whys.length <= WHYS_A_PAGE;
++}
++
++/** All that the head of a page has to name for some stays, each once and in the order in which they need it. */
++export function namesInHead(
++  stays: readonly Pick<Cuttable, 'partInHead' | 'whyInHead'>[],
++): readonly [parts: readonly string[], whys: readonly string[]] {
++  const [parts, whys] = [new Set<string>(), new Set<string>()];
++  for (const { partInHead, whyInHead } of stays) {
++    if (partInHead !== '') parts.add(partInHead);
++    if (whyInHead !== '') whys.add(whyInHead);
++  }
++  return [[...parts], [...whys]];
+ }
+ 
+ /** The band of a stay by the length of its life. It is counted from the digits of the length alone. */
+diff --git a/cook/lives/directory.ts b/cook/lives/directory.ts
+index 873fcb57..7f012b6e 100644
+--- a/cook/lives/directory.ts
++++ b/cook/lives/directory.ts
+@@ -117,7 +117,9 @@ function namedBy(page: StaysOnPage, start: ExactDate): Omit<Named, 'own' | 'reac
+   }
+   if (from < cell.from) from = cell.from;
+   if (to > endOf(cell)) to = endOf(cell);
+-  const models = new Map(stays.flatMap(({ model }) => (model ? [[model.page, linkOf(model)]] : [])));
++  const models = new Map(
++    stays.flatMap(({ part }) => (part && 'page' in part ? [[part.page, linkOf(part)]] : [])),
++  );
+   return {
+     entry: {
+       ...linkOf(page),
+diff --git a/cook/lives/pages.ts b/cook/lives/pages.ts
+index 862fecff..9eedb56b 100644
+--- a/cook/lives/pages.ts
++++ b/cook/lives/pages.ts
+@@ -1,3 +1,4 @@
++import type { Why } from '../../contract/evidence.ts';
+ import {
+   asColumns,
+   FACES_A_PAGE,
+@@ -11,14 +12,14 @@ import {
+   type Stay,
+   stepOfSize,
+ } from '../../contract/lives.ts';
+-import { type PageLink, type StaysHeader, VERSION } from '../../contract/pages.ts';
++import { type PageLink, type StayPart, type StaysHeader, VERSION } from '../../contract/pages.ts';
+ import type { Tile } from '../../contract/tiles.ts';
+ import { type ExactDate, spanBetween, toNanoseconds } from '../../contract/time/dates.ts';
+ import { inOrder } from '../block.ts';
+ import { CannotCook } from '../cannot.ts';
+ import { stretchOf } from '../map/keys.ts';
+ import { contentPage, type PageFile } from '../page.ts';
+-import { bandOf, type Cuttable, type Leaf } from './cut.ts';
++import { bandOf, type Cuttable, type Leaf, namesInHead } from './cut.ts';
+ import { placeOnFace, turnOnFace } from './place.ts';
+ import type { Carried, Standing } from './standing.ts';
+ 
+@@ -58,10 +59,25 @@ export function placed({ of, radius, standing }: Carried, { start, present }: Ti
+       to,
+       band: bandOf({ from, to }),
+       turn: turnOnFace(place.face, one.way, one.facing),
++      partInHead: saidOfPart(one),
++      whyInHead: saidOfWhy(one),
+     };
+   });
+ }
+ 
++/** In the order of these texts, every template comes after every model. */
++function saidOfPart({ part }: Standing): string {
++  if (!part) return '';
++  return JSON.stringify('page' in part ? part.page : { template: part.template });
++}
++
++function saidOfWhy({ why }: Standing): string {
++  if (!why) return '';
++  // The fields come in one order, so that the same reason is always the same text.
++  if ('rule' in why) return JSON.stringify({ rule: why.rule, version: why.version });
++  return JSON.stringify({ source: why.source, also: why.also });
++}
++
+ /** A page of stays in its file, and what the directory has to say of it. */
+ export interface StaysOnPage extends Leaf<Placed>, PageLink {
+   readonly file: PageFile;
+@@ -70,7 +86,7 @@ export interface StaysOnPage extends Leaf<Placed>, PageLink {
+ /** Writes the page for what stands in a tile. */
+ export async function pageOfStays(carried: Carried, leaf: Leaf<Placed>): Promise<StaysOnPage> {
+   const { of, plate, join } = carried;
+-  const stays = leaf.stays.toSorted(byModelAndDate);
++  const stays = leaf.stays.toSorted(byPartAndDate);
+   const instants = new Map<bigint, ExactDate>();
+   for (const { from, to, life } of stays) {
+     instants.set(from, life.start.date);
+@@ -78,12 +94,12 @@ export async function pageOfStays(carried: Carried, leaf: Leaf<Placed>): Promise
+   }
+   const inTime = [...instants].sort(([a], [b]) => (a < b ? -1 : 1));
+   const notches = new Map(inTime.map(([instant], notch) => [instant, notch]));
+-  const models = [...new Set(stays.flatMap(({ model }) => (model ? [model.page] : [])))];
++  const [parts, whys] = namesInHead(stays);
+   const base = Math.floor(
+     stays.reduce((least, { height }) => Math.min(least, height), Number.POSITIVE_INFINITY),
+   );
+   const written = stays.map((stay): Stay => {
+-    const { from, to, life, turn, model, sure, own } = stay;
++    const { from, to, life, turn, partInHead, sure, datesSure, whyInHead, own } = stay;
+     const height = Math.round(stay.height * STEPS_A_METRE) - base * STEPS_A_METRE;
+     if (height >= STEPS_HIGH) {
+       throw new CannotCook(`The ground on "${of}" rises by ${height / STEPS_A_METRE} m in one page.`);
+@@ -98,8 +114,10 @@ export async function pageOfStays(carried: Carried, leaf: Leaf<Placed>): Promise
+       turn,
+       height,
+       size: stepOfSize(stay.size),
+-      ...(model && { model: models.indexOf(model.page) }),
++      ...(partInHead !== '' && { part: parts.indexOf(partInHead) }),
+       sure,
++      datesSure,
++      ...(whyInHead !== '' && { why: whys.indexOf(whyInHead) }),
+       own,
+     };
+   });
+@@ -117,7 +135,8 @@ export async function pageOfStays(carried: Carried, leaf: Leaf<Placed>): Promise
+     dates: dates.length,
+     first: (dates[0] as ExactDate).day,
+     base,
+-    models,
++    parts: parts.map((text) => JSON.parse(text) as StayPart),
++    whys: whys.map((text) => JSON.parse(text) as Why),
+     shapes: shapes.length,
+   };
+   const file = await contentPage(head, [], [asColumns(dates, written), shapes]);
+@@ -131,12 +150,13 @@ function placeInTile({ level, x, y }: Tile, stay: Placed): Pick<Stay, 'across' |
+ }
+ 
+ /**
+- * The order in a page: first what has a shape of its own, and then the copies of one model after those of another. So
+- * whoever draws them finds the copies of a model in one row. The order says nothing of the order of the recipes.
++ * The order in a page: first what has a shape of its own, then the copies of one model after those of another, and then
++ * the templates in the same way. So whoever draws them finds all that is made alike in one row. The order says nothing of
++ * the order of the recipes.
+  */
+-function byModelAndDate(a: Placed, b: Placed): number {
++function byPartAndDate(a: Placed, b: Placed): number {
+   return (
+-    inOrder(a.model?.page ?? '', b.model?.page ?? '') ||
++    inOrder(a.partInHead, b.partInHead) ||
+     inTimeOrder(a.from, b.from) ||
+     inTimeOrder(a.to, b.to) ||
+     a.up - b.up ||
+@@ -144,6 +164,8 @@ function byModelAndDate(a: Placed, b: Placed): number {
+     a.turn - b.turn ||
+     a.height - b.height ||
+     inOrder(a.sure, b.sure) ||
++    inOrder(a.datesSure, b.datesSure) ||
++    inOrder(a.whyInHead, b.whyInHead) ||
+     byBytes(a.own, b.own) ||
+     byBytes(a.shape?.bytes ?? NONE, b.shape?.bytes ?? NONE)
+   );
+diff --git a/cook/lives/standing.ts b/cook/lives/standing.ts
+index c083f8b4..8d1ef54e 100644
+--- a/cook/lives/standing.ts
++++ b/cook/lives/standing.ts
+@@ -1,6 +1,6 @@
+-import type { Sureness } from '../../contract/evidence.ts';
++import type { Sureness, Why } from '../../contract/evidence.ts';
+ import type { Id } from '../../contract/names.ts';
+-import type { PageLink } from '../../contract/pages.ts';
++import type { PageLink, Template } from '../../contract/pages.ts';
+ import type { Carrier } from '../../contract/places.ts';
+ import type { Direction } from '../../contract/tiles.ts';
+ import type { Life } from '../../contract/time/life.ts';
+@@ -22,11 +22,15 @@ export interface Standing {
+   readonly life: Life;
+   /** Its height or its width in metres, whichever is larger. */
+   readonly size: number;
++  /** How sure the thing itself is, and how sure its dates are. */
+   readonly sure: Sureness;
+-  /** Five bytes that only whoever draws it understands. */
++  readonly datesSure: Sureness;
++  /** The source or the rule that it is there by. Without one, nobody has said it. */
++  readonly why?: Why;
++  /** Five bytes that only whoever draws it understands. A template of the library is made by them. */
+   readonly own: Uint8Array;
+-  /** The page of the model that it is a copy of. Without one it has a shape of its own. */
+-  readonly model?: PageLink;
++  /** The page of the model that it is a copy of, or the template that it is. Without one it has a shape of its own. */
++  readonly part?: PageLink | Template;
+   readonly shape?: Shape;
+ }
+ 
+diff --git a/docs/decisions/0130-what-stands-on-the-ground.md b/docs/decisions/0130-what-stands-on-the-ground.md
+index 2ff9b829..b71c2594 100644
+--- a/docs/decisions/0130-what-stands-on-the-ground.md
++++ b/docs/decisions/0130-what-stands-on-the-ground.md
+@@ -1,15 +1,15 @@
+ # D-0130: What stands on the ground, and how it is cut into pages
+ 
+ - Date: 28 December 2026
+-- Status: accepted, for version 0 of the contract. Every number here is a proposal that no laptop has measured
++- Status: accepted, for version 0 of the contract. Every number here is a proposal that no laptop has measured. [D-0145](0145-what-a-stay-says-of-itself.md) says what a stay tells of itself
+ - Decided by: the agent that builds change 0018
+ - Raised by: change 0018, and the line in [D-0023](0023-pages-and-grids-of-distances.md) that no page with many lives is cooked yet
+ 
+ ## Decision
+ 
+-**One thing that stands at one place, from its start to its end, is a stay.** A house is one stay, and the house that is built in its place is another. A stay is a copy of a model, or it has a shape of its own, as a real building has. Both go through the same pages. What never changes, such as a rock, is a stay with a long life.
++**One thing that stands at one place, from its start to its end, is a stay.** A house is one stay, and the house that is built in its place is another. A stay is a copy of a model, or a template of the library with numbers of its own, or it has a shape of its own, as a real building has. All three go through the same pages. What never changes, such as a rock, is a stay with a long life.
+ 
+-**A page holds up to 512 stays.** The shapes in it take up to 64 KiB, and have up to 8,192 faces. It holds the exact date of every start and every end, and each stay names its two by their notches. So the chip compares small whole numbers, and is right to the nanosecond. A stay takes 32 bytes on the chip: when it is there, where it stands and how high the ground lies there, which way it is turned, how large it is, how long it lasts and how sure it is. Five bytes belong to whoever draws it.
++**A page holds up to 512 stays.** The shapes in it take up to 64 KiB, and have up to 8,192 faces. It holds the exact date of every start and every end, and each stay names its two by their notches. So the chip compares small whole numbers, and is right to the nanosecond. A stay takes 32 bytes on the chip: when it is there, where it stands and how high the ground lies there, which way it is turned, how large it is, how long it lasts, and how sure it and its dates are. Five bytes belong to whoever draws it.
+ 
+ **A page serves one tile and one stretch of dates, for stays of like size and like length of life.**
+ 
+@@ -59,7 +59,7 @@ With wide steps, whoever sees the towers of a city from afar fetches every shed
+ - A page also holds stays from before and after the date of a view, and from beside its picture. A street of 94 fetches 8,474, about 150 KB on the line by a rough count of 17 bytes each. With smaller pages it is less, and needs more requests.
+ - A picture needs 5 pages of the directory for what stands on the ground in the middle case, and 12 at most, counted over 12,000 random pictures. They come on top of the 20 for the ground itself, and [limits.md](../limits.md) has a line of its own for them.
+ - A stay stands still. What moves, such as a ship on its way, is a line with something on it, or a swarm.
+-- 255 models at most in one page, and 65,536 directions to be turned in.
++- 255 models and templates at most in one page, as many reasons why something is there, and 65,536 directions to be turned in.
+ - A stay is looked for by its middle. So a view asks a little beyond its edge.
+ - What is there still counts as long-lived only up to the present. As the years go by it moves to a longer band, and a few pages get another name.
+ 
+diff --git a/docs/decisions/0145-what-a-stay-says-of-itself.md b/docs/decisions/0145-what-a-stay-says-of-itself.md
+new file mode 100644
+index 00000000..8aac7e28
+--- /dev/null
++++ b/docs/decisions/0145-what-a-stay-says-of-itself.md
+@@ -0,0 +1,110 @@
++# D-0145: What a stay says of itself, and dates that are drawn out of a span
++
++- Date: 28 December 2026
++- Status: accepted, for version 0 of the contract. It changes what a page of stays holds in [D-0130](0130-what-stands-on-the-ground.md), and adds a word to the date that [D-0015](0015-exact-time-in-words-and-numbers.md) makes of a span
++- Decided by: the agent that builds change 0019
++- Raised by: the owner, who wants the past of a region to follow from its facts of today by rules (R53). Such rules give back typical houses. No page could say of a house that it is there by a rule, or that it was measured and its year was not. And all houses that are known to have come between two maps rose on one day
++
++## Decision
++
++**A stay says twice how sure it is: once for the thing, and once for its dates.** One byte holds both answers, each by its place in the list `SURENESS`. The thing has the lowest three bits, and the dates have the next three. `contract/lives.ts` names them `SURE_MASK` and `DATES_SURE_MASK`.
++
++**A stay says why it is there.** The head of its page lists the reasons, each once and 255 at most, and one byte of the stay points to its own. A reason is a source, or a rule with its version:
++
++```yaml
++whys:
++  - { source: block:town/survey }
++  - { source: block:town/survey, also: [block:town/deeds] }
++  - { rule: houses on plots, version: 3 }
++```
++
++- Where several sources speak for a stay, its reason names each of them, the first one first.
++- 255 in the byte means that nobody says why.
++- The chip gets nothing of it. Whoever unpacks a page has the bytes beside the table, as `Stays.why`, one for each row.
++
++**A stay may be a template of the library.** The list `models` in the head of a page is now `parts`. Each entry is the page of a model, or `{ template: tree }`. These are what stays are copies of, and not the parts of a thing. The five bytes that belong to whoever draws a stay are the numbers that the template is made by. No template is a page, so nobody asks for one: the directory names the models alone, and `modelsAmong` in `contract/pages.ts` gives those of a head. Nothing writes a template yet.
++
++**A recipe says all this of its buildings.** Every field here may be left out.
++
++```yaml
++buildings:
++  - style: house
++    name: "1017"
++    outline: [[0, 0], [9, 0], [9, 12], [0, 12]]
++    height: 8
++    life: { start: { from: 1850, to: 1900 } }
++    evidence: [{ source: block:town/deeds, sure: worked out }]
++evidence:
++  - { source: block:town/survey, sure: measured, dates: { sure: untested }, facts: [buildings] }
++  - { source: block:town/made-up, sure: made up }
++```
++
++- `dates` says how sure the dates are, where that is another answer than for the rest.
++- The `evidence` of a building takes the place of what its ground says of all of them.
++- Of several lines the least sure one counts, for the thing and for the dates apart.
++
++**A span stays a span.** Where a recipe gives a date by `from` and `to` and no best date, the date says so with `anywhere: true`, beside its middle and its doubt. Whoever does not ask goes by the middle, as before. All but the buildings of a ground do that.
++
++**The cook draws the dates of a building out of such a span.**
++
++1. What is drawn is a day. Each day of the span is as likely as any other, as far as the years of the ground reach.
++2. The draw comes from the id of the ground and the `name` of the building, by a hash and in whole numbers. A building without a name goes by its place. So every machine and every later cook draws the same, and one building more changes none but those in its own place.
++3. A building has one draw, for its start and for its end. So it never ends before it starts.
++4. What comes where something else went takes the draw of that one. Where both are given by one span, the one goes on the very day on which the other comes. So a lot lies bare for no day, and never has two houses. A chain of houses on one lot has the draw of the first.
++5. Two buildings are in one place where they share a tenth of the smaller of their feet.
++6. The parts of one building bear one `name`, and no other building bears it. They have one draw, and wait for nothing of their own.
++7. A date that was drawn keeps its doubt: it reaches both ends of the span, as that of a best date does. Its dates are an `example`, or `made up` where the recipe says so. Its reason stays that of the building.
++
++**These are refused.**
++
++| The slip | Why |
++|---|---|
++| `dates` in a line that does not speak for the buildings | It would count for nothing ([D-0042](0042-what-counts-for-nothing-is-refused.md)) |
++| A building without a name that begins over the ground, with a date that may lie anywhere in a span | It would come on a day of its own, with nothing under it |
++
++## Why
++
++**Two answers.** Today's map measures a house, and says nothing of its year. With one answer, either the house looked guessed or its year looked measured. One answer serves for the start and the end together, because the byte has room for no third.
++
++**All the sources, and not the first alone.** Credit is owed to each. Whoever knows only the field `source` still reads something true.
++
++**A day, and not an instant.** Nobody knows the hour. A date in a page takes up to twelve bytes, and the six for the time of day pack to nothing only where they are the same.
++
++**Why the draw follows the one before.** Two maps show another house on one lot. By themselves, the old one would go in 1860 and the new one come in 1890, or the two would stand there together for 30 years.
++
++**Why spans are held against each other first.** Not every change-over is told by one span. Where the old house went between 1850 and 1900 and the new one came between 1870 and 1880, the old one has to go by 1880. So each span is first cut to what the others in that place leave open. Then the dates cannot cross, whatever is drawn. Where the spans leave no room for that, the two stood there together, and each keeps to its own.
++
++These were left alone:
++
++- **A draw for things, layers and happenings.** Each is looked for by itself, and the middle is where a person expects it.
++- **A draw along the growth of a town.** A rule that knows how a town grew gives narrower spans, and the draw then falls within those.
++- **A foot that is only touched.** No two maps draw a wall in quite the same line, so neighbours overlap by a hand's breadth.
++
++## What it gives up
++
++- A page does not say how far a drawn date may be off. It says only that the date is an example.
++- A building without a name draws anew when its place moves.
++- One building more can change others in its own place: one at the head of a chain gives its draw to all of them.
++- What takes the place of several buildings waits for the last of them. So it comes later than by chance.
++- Parts with one name and dates of their own have one draw and no order. A tower may then come before the hall that it stands on.
++- Of two buildings in one place whose starts have the same middle, nobody can say which was the first. They stand there together.
++- A span that goes on past the present ends there. So what is drawn from it moves with each release, until its last day has passed.
++- The check of the recipes goes by the middle. A drawn day lies in the years of the ground, and may lie outside those of a material that the building is made of.
++- The replay on the page of a town starts at the earliest middle. Some of its houses may stand by then.
++
++## What it changes
++
++`contract/`: `lives.ts`, `pages.ts`, `evidence.ts`, `buildings.ts`, `ground.ts`, `happenings.ts` and `time/given.ts`. `cook/ground/drawn.ts` is new and draws the dates. `cook/ground/buildings.ts` reads the evidence of each building, and `cook/lives` writes the parts and the reasons. `kit/shaders/lives.wgsl` takes the byte apart. `engine/stages/ground/forms.ts` passes over the templates. [design.md](../design.md): "Exact time and the line of time" and "Lives long and short". [glossary.md](../glossary.md): a stay. [D-0130](0130-what-stands-on-the-ground.md).
++
++Every page of stays has another name now, and each page of the directory that names one says something else. In the first tiny world the galaxy starts somewhere in a span, and all that tells of its life says so: the root, the page of each thing, and the page of what lies in the universe. No tile has changed.
++
++## How it is tested
++
++For gates 1, 14, 17 and 22.
++
++- `tests/contract/lives.test.ts` takes 1,200 stays through their file and back, with both answers, their reasons and their parts. `tests/kit/lives.chip.test.ts` reads both answers on the chip.
++- `tests/load/stays.test.ts` opens a page with buildings, a model and templates as the engine does. The chip gets the table and the shapes, the reasons stay with the reader, and only the model is left to be asked for.
++- `tests/cook/lives.test.ts` cooks the made-up town of 100,000 lives. Each stay says what its recipe says, in every page that holds it. No page names more than 255 reasons.
++- `tests/cook/drawn.test.ts` draws the dates of 10,000 houses. They fill both of their spans evenly, and come out the same in any order and when others are added. On 4,000 random lots no house comes before the last one is gone, wherever an oracle finds that the spans leave room.
++- `tests/cook/buildings.test.ts` cooks a village that is known from two maps. No lot lies bare between two houses. The thing, the layer and the happening beside them keep to the middle of their spans.
++- `tests/contract/bad` holds an example for each new message.
+diff --git a/docs/design.md b/docs/design.md
+index a39908b7..52c6847d 100644
+--- a/docs/design.md
++++ b/docs/design.md
+@@ -144,7 +144,7 @@ Time is kept exact everywhere except on the chip. Decision notes [D-0003](decisi
+ 
+ - **A date is two whole numbers.** A day number, and the nanoseconds since the start of that day. A day is exactly 86,400 seconds of uniform time. Where day 0 falls is data of the release, and for our world it starts at 00:00 on 1 January 2000. Both numbers are exact in a plain JavaScript number, for all 13.8 billion years.
+ - **A happening may carry a finer clock.** It has a name, the length of its tick, and the date on the main line where its tick 0 falls. The first instants after the Bang and the hours of a collision are kept this way. A tick that falls between two nanoseconds is rounded down to the first of them. Where the place of tick 0 is uncertain, the view shows both facts: the exact time inside the happening, and the doubt of the year.
+-- **A recipe may give a date as loosely as its source does.** A year, a year with a doubt, a span. The cook turns each into one exact date for deciding what is there, and keeps the doubt beside it as evidence. A bare year becomes the middle of that year, and a span becomes its own middle where the recipe gives no best date. The doubt reaches both ends of what the source says.
++- **A recipe may give a date as loosely as its source does.** A year, a year with a doubt, a span. The cook turns each into one exact date for deciding what is there, and keeps the doubt beside it as evidence. A bare year becomes the middle of that year, and a span becomes its own middle where the recipe gives no best date. For a building the cook draws a day out of such a span instead, so a street does not rise all at once ([D-0145](decisions/0145-what-a-stay-says-of-itself.md)). The doubt reaches both ends of what the source says.
+ - **A release names its present instant.** Nothing in the block is later, and a link saved at "now" holds the date itself.
+ - **Whether a thing is there is settled exactly, before anything is blended.** An entry is there or not there at an exact tick: there from its first, and gone at the one where it ends.
+ - **The chip gets no dates.** A page lists the dates that it speaks of, exactly and in order. These are its notches, and what it holds names a date by the count of its notch. The brain hands over the notch that the date has reached, and for a blend the share that is gone between two keys. So the chip compares small whole numbers, and nothing is refused or rounded. One 32-bit number for the age of the universe could not tell apart two dates less than 1,024 years from each other ([D-0022](decisions/0022-notches-and-addresses.md)).
+@@ -504,7 +504,7 @@ Five rules make fast change cheap.
+ 
+ The size is manageable on paper. One reviewer's estimate for a city of 48,000 buildings renewed every 40 to 80 years over 2,000 years is 1.2 to 2.4 million lives, or 38 to 77 MB of entries at 32 bytes each. Part 1c tests the bands on a made-up town of 100,000 lives.
+ 
+-Decision note [D-0130](decisions/0130-what-stands-on-the-ground.md) says how the pages are cut, and gives the counts for that town. Models and real buildings go through the same pages. A picture asks for what is large enough to be seen in it and, while time runs, lasts long enough to be watched ([D-0131](decisions/0131-who-is-drawn-and-when.md)).
++Decision note [D-0130](decisions/0130-what-stands-on-the-ground.md) says how the pages are cut, and gives the counts for that town. Models, templates of the library and real buildings go through the same pages. Each stay says how sure it is, how sure its dates are, and by which source or rule it is there ([D-0145](decisions/0145-what-a-stay-says-of-itself.md)). A picture asks for what is large enough to be seen in it and, while time runs, lasts long enough to be watched ([D-0131](decisions/0131-who-is-drawn-and-when.md)).
+ 
+ A town is not a world of its own. It is a named part of the one surface, made of entries with places and years. So Rome can gain a building every year, and a town can vanish whole, and nothing in the engine is torn down.
+ 
+diff --git a/docs/glossary.md b/docs/glossary.md
+index f0bfcc32..da7199fa 100644
+--- a/docs/glossary.md
++++ b/docs/glossary.md
+@@ -133,7 +133,7 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
+ | A brick | A small cube of a cloud, held on the chip. A pile of bricks is the one block on the chip that holds them all |
+ | A key | The state of something at one date, between which the chip blends |
+ | A band | A range of levels over which the drawing of a place stays the same drawing |
+-| A stay | One thing that stands at one place on the ground, from its start to its end. It is a copy of a model, or has a shape of its own. The house that is built where another stood is another stay |
++| A stay | One thing that stands at one place on the ground, from its start to its end. It is a copy of a model, a template of the library with numbers of its own, or has a shape of its own. The house that is built where another stood is another stay |
+ | A band of lives | All stays whose lives are of like length. The longest in it lasts up to eight times as long as the shortest |
+ | A crossing | A change of what draws the centre: in scale, into a thing inside another, or in time, when the date changes what a thing is drawn from |
+ | The outside | What a parent holds of a child: its mark, track, size, light and a coarse look |
+diff --git a/docs/log/2026-12-28-what-a-stay-says-of-itself.md b/docs/log/2026-12-28-what-a-stay-says-of-itself.md
+new file mode 100644
+index 00000000..27da6404
+--- /dev/null
++++ b/docs/log/2026-12-28-what-a-stay-says-of-itself.md
+@@ -0,0 +1,7 @@
++# What a stay says of itself
++
++28 December 2026. Part of [change 0019](../changes/0019-what-a-recipe-could-not-say.md).
++
++A house on a page now says how sure it is, and apart from that how sure its dates are. So a house that was measured yesterday can have a year that nobody knows. It also says why it is there: by which source, or by which rule and version. A page can hold a template of the library as well, such as a tree with five numbers of its own. No such template has a page to be asked for, and nothing writes one yet.
++
++Houses that came "between 1850 and 1900" no longer rise on one day. A recipe that gives a span and no best date is taken at its word, and the cook draws a day for each building, out of its name and its ground. Ten thousand of them fill their fifty years evenly. Every machine draws the same, and one building more changes none but those in its own place. Where one house took the place of another, both go by one draw, so a street has no gap and no two houses on one lot. All else keeps to the middle of its span. The rules that make typical houses out of today's facts are still to come. A page can now hold what they give back. Decision note [D-0145](../decisions/0145-what-a-stay-says-of-itself.md).
+diff --git a/engine/stages/ground/forms.ts b/engine/stages/ground/forms.ts
+index adb47f1b..7182e625 100644
+--- a/engine/stages/ground/forms.ts
++++ b/engine/stages/ground/forms.ts
+@@ -1,5 +1,5 @@
+ import type { BuildingForm } from '../../../contract/building-form.ts';
+-import { NO_MODEL, STAY_BYTES, type Stays } from '../../../contract/lives.ts';
++import { NO_PART, STAY_BYTES, type Stays } from '../../../contract/lives.ts';
+ import type { StaysHeader } from '../../../contract/pages.ts';
+ import { ROOFINGS } from '../../../kit/looks/roofs.ts';
+ import { WALLS } from '../../../kit/looks/walls.ts';
+@@ -7,13 +7,13 @@ import { dressIn } from '../../../kit/templates/building/dress.ts';
+ import { facesOf } from '../../../kit/templates/building/faces.ts';
+ import { solidAt } from '../../../kit/templates/building/packed.ts';
+ 
+-/** Models have no inline shape. One cursor walks only the stays with their own buildings. */
++/** Models and templates have no inline shape. One cursor walks only the stays with their own buildings. */
+ export function formsOf(header: StaysHeader, stays: Stays): readonly BuildingForm[] {
+   const result: BuildingForm[] = [];
+   let at = 0;
+   for (let row = 0; row < header.entries; row++) {
+     const offset = row * STAY_BYTES;
+-    if (stays.table[offset + 7] !== NO_MODEL) continue;
++    if (stays.table[offset + 7] !== NO_PART) continue;
+     const { solid, sight, next } = solidAt(stays.shapes, at);
+     at = next;
+     const dress = dressIn(stays.table.subarray(offset + 27, offset + 32));
+diff --git a/kit/shaders/lives.wgsl b/kit/shaders/lives.wgsl
+index cb163fc2..2eb0289f 100644
+--- a/kit/shaders/lives.wgsl
++++ b/kit/shaders/lives.wgsl
+@@ -5,9 +5,9 @@
+ struct Stay {
+   // The notches of its start and its end.
+   notches: u32,
+-  // How far across it stands in the tile of its page, and its model.
++  // How far across it stands in the tile of its page, and its part.
+   across: u32,
+-  // How far up, and how sure it is.
++  // How far up, and how sure it and its dates are.
+   up: u32,
+   // When it started, in seconds from the middle of the notches, and how long it lasts.
+   began: f32,
+@@ -50,6 +50,7 @@ struct StaysPage {
+ 
+ const NEVER = 0xffffu;
+ const STEPS_ACROSS_MASK = 0xffffffu;
++const SURE_MASK = 7u;
+ 
+ // Whether a stay is there at the date of the picture, right to the nanosecond.
+ fn is_there(stay: Stay, page: StaysPage) -> bool {
+@@ -78,14 +79,18 @@ fn size_of(stay: Stay) -> f32 {
+   return exp2(f32(step_of_size(stay)) / 8 - 16);
+ }
+ 
+-// Which of the models of its page it is a copy of. 255 stands for one that has a shape of its own.
+-fn model_of(stay: Stay) -> u32 {
++// Which of the parts of its page it is a copy of: a model or a template. 255 stands for one that has a shape of its own.
++fn part_of(stay: Stay) -> u32 {
+   return stay.across >> 24;
+ }
+ 
+-// How sure it is, by its place in the list of contract/lives.ts.
++// How sure it is, by its place in the list of contract/lives.ts, and the same for its dates.
+ fn sureness_of(stay: Stay) -> u32 {
+-  return stay.up >> 24;
++  return (stay.up >> 24) & SURE_MASK;
++}
++
++fn sureness_of_dates(stay: Stay) -> u32 {
++  return (stay.up >> 27) & SURE_MASK;
+ }
+ 
+ // A number from 0 to 1 that it has by chance, and keeps in every page and on every date.
+diff --git a/tests/contract/bad/content-headers.yaml b/tests/contract/bad/content-headers.yaml
+index ef36c163..d8b9495b 100644
+--- a/tests/contract/bad/content-headers.yaml
++++ b/tests/contract/bad/content-headers.yaml
+@@ -61,5 +61,42 @@ entries: 3
+ dates: 5
+ first: 12.5 # says: "first" is 12.5. Give a whole number of days.
+ base: 0.5 # says: "base" is 0.5. Give a whole number of metres.
+-models: [house] # says: Number 1 of "models" is "house". Give the hash of the page, as 32 digits from 0 to 9 and a to f.
++parts: [house] # says: Number 1 of "parts" is "house". Give the hash of the page of a model, as 32 digits from 0 to 9 and a to f, or a template by its name, as in { template: tree }.
++whys: []
++shapes: 0
++
++---
++# Stays that are templates with no name, or with numbers in the head that belong to each stay
++contract: 0
++holds: stays
++of: block:bad/x
++plate: none
++tile: { face: 0, level: 12, x: 9, y: 9 }
++entries: 3
++dates: 5
++first: 12
++base: 0
++parts:
++  - { template: 7 } # says: "template" is 7. Give a name, in letters, digits, spaces, dots and hyphens. Put it in quotes, as in "7".
++  - { template: tree, own: [1, 2, 3, 4, 5] } # says: There is no "own" here. The fields are "template".
++whys: []
++shapes: 0
++
++---
++# Stays that are there for a word, by a rule of no version, and by a source and a rule at once
++contract: 0
++holds: stays
++of: block:bad/x
++plate: none
++tile: { face: 0, level: 12, x: 9, y: 9 }
++entries: 3
++dates: 5
++first: 12
++base: 0
++parts: []
++whys:
++  - survey # says: Number 1 of "whys" is "survey". Give a record with "source" or "rule".
++  - { rule: when houses rose, version: 1.5 } # says: "version" is 1.5. Give a whole number, 0 or more.
++  - { source: block:bad/map, rule: when houses rose } # says: There is no "rule" here. The fields are "source" and "also".
++  - { source: block:bad/map, also: block:bad/old-map } # says: "also" is "block:bad/old-map". Give a list of 1 or more.
+ shapes: 0
+diff --git a/tests/contract/bad/grounds.yaml b/tests/contract/bad/grounds.yaml
+index ee94fb09..b46a5cef 100644
+--- a/tests/contract/bad/grounds.yaml
++++ b/tests/contract/bad/grounds.yaml
+@@ -158,3 +158,45 @@ detail: 1
+ styles: [{ name: hut, walls: planks, roof: { shape: flat, look: tar } }]
+ buildings: [{ style: hut, outline: [[0, 0], [9, 0], [0, 9]], height: 4, life: { start: 1200 } }] # says: This starts before the ground that it lies on, which starts on 1300-07-02 12:00:00. Correct one of the two dates. # says: This goes on after the ground that it lies on, which ends on 1400-07-02 12:00:00. Correct one of the two dates.
+ evidence: [{ source: block:good/source, sure: made up }]
++
++---
++# Dates that are said to be less sure in a line for something else
++part: ground
++of: block:good/house
++across: 100
++detail: 1
++styles: [{ name: hut, walls: planks, roof: { shape: flat, look: tar } }]
++buildings: [{ style: hut, outline: [[0, 0], [9, 0], [0, 9]], height: 4 }]
++evidence:
++  - { source: block:good/source, sure: measured, facts: [buildings] }
++  - { source: block:good/source, sure: made up, dates: { sure: untested } } # says: These are the dates of the "buildings", and this line does not speak for them. Leave "dates" out here, or put it into a line that does.
++
++---
++# A line for one building that names facts, and dates that are as sure as nobody can be
++part: ground
++of: block:good/house
++across: 100
++detail: 1
++styles: [{ name: hut, walls: planks, roof: { shape: flat, look: tar } }]
++buildings:
++  - style: hut
++    outline: [[0, 0], [9, 0], [0, 9]]
++    height: 4
++    evidence: [{ source: block:good/source, sure: measured, facts: [height] }] # says: There is no "facts" here. The fields are "source", "sure" and "dates".
++  - style: hut
++    outline: [[20, 0], [29, 0], [20, 9]]
++    height: 4
++    evidence: [{ source: block:good/source, sure: measured, dates: { sure: certain } }] # says: "sure" is "certain". Give one of these: measured, worked out, disputed, untested, example, made up.
++evidence: [{ source: block:good/source, sure: made up }]
++
++---
++# An upper part that would come on a day of its own, because nothing says what it stands on
++part: ground
++of: block:good/house
++across: 100
++detail: 1
++styles: [{ name: hut, walls: planks, roof: { shape: flat, look: tar } }]
++buildings:
++  - { style: hut, outline: [[0, 0], [9, 0], [0, 9]], height: 4, life: { start: { from: 1310, to: 1330 } } }
++  - { style: hut, outline: [[0, 0], [5, 0], [0, 5]], from: 4, height: 9, life: { start: { from: 1310, to: 1330 } } } # says: This begins 4 m over the ground, and nothing is known of its dates but a span. By itself it would come or go on a day of its own, with nothing under it. Give it and what it stands on one "name".
++evidence: [{ source: block:good/source, sure: made up }]
+diff --git a/tests/contract/bad/materials.yaml b/tests/contract/bad/materials.yaml
+index 9851f7e0..26c1af7b 100644
+--- a/tests/contract/bad/materials.yaml
++++ b/tests/contract/bad/materials.yaml
+@@ -32,7 +32,7 @@ evidence: [{ source: block:good/source, sure: made up }]
+ 
+ ---
+ # A material that has a record already
+-material: rock # says: There is a material "rock" already, in good.yaml:210. Keep one of the two, and give all its states in it.
++material: rock # says: There is a material "rock" already, in good.yaml:217. Keep one of the two, and give all its states in it.
+ names: [{ name: Rock, language: en }]
+ states: [{ state: solid }]
+ evidence: [{ source: block:good/source, sure: made up }]
+diff --git a/tests/contract/good.yaml b/tests/contract/good.yaml
+index e228ec1c..4b124a7c 100644
+--- a/tests/contract/good.yaml
++++ b/tests/contract/good.yaml
+@@ -202,7 +202,14 @@ layers:
+ styles:
+   - { name: hut, walls: planks, roof: { shape: gabled, look: thatch, pitch: 50 } }
+ buildings:
+-  - { style: hut, outline: [[10, 10], [18, 10], [18, 15], [10, 15]], height: 3, life: { start: 1300 } }
++  - {
++      style: hut,
++      name: "7",
++      outline: [[10, 10], [18, 10], [18, 15], [10, 15]],
++      height: 3,
++      life: { start: { from: 1290, to: 1320 } },
++      evidence: [{ source: block:good/source, sure: made up, dates: { sure: untested } }],
++    }
+ evidence: [{ source: block:good/source, sure: made up }]
+ 
+ ---
+diff --git a/tests/contract/lives.test.ts b/tests/contract/lives.test.ts
+index a27456e3..ad7decbb 100644
+--- a/tests/contract/lives.test.ts
++++ b/tests/contract/lives.test.ts
+@@ -1,13 +1,15 @@
+ import { describe, expect, test } from 'vitest';
+ import {
+   asColumns,
++  DATES_SURE_MASK,
+   firstStepFrom,
+   type LivesEntry,
+   levelOfStay,
+   livesEntry,
+   middleOf,
+   NEVER,
+-  NO_MODEL,
++  NO_PART,
++  NO_WHY,
+   OWN_BYTES,
+   STAY_BYTES,
+   STEPS_ACROSS,
+@@ -16,10 +18,12 @@ import {
+   STEPS_ROUND,
+   type Stay,
+   type Stays,
++  SURE_MASK,
+   SURENESS,
+   secondsBetween,
+   staysIn,
+   stepOfSize,
++  surenessIn,
+ } from '../../contract/lives.ts';
+ import { contentIn, layOut } from '../../contract/page-file.ts';
+ import { hashOf, type StaysHeader } from '../../contract/pages.ts';
+@@ -36,6 +40,15 @@ import { above } from '../sights.ts';
+ const HASH = '0123456789abcdef'.repeat(2);
+ const TILE = { face: 2, level: 12, x: 100, y: 200 };
+ 
++/** What the stays of these tests are copies of, and why they are there. */
++const PARTS: StaysHeader['parts'] = [HASH, { template: 'tree' }, { template: 'street-lamp' }];
++const WHYS: StaysHeader['whys'] = [
++  { source: 'block:up/survey' },
++  { source: 'block:up/survey', also: ['block:up/old-map', 'block:up/chronicle'] },
++  { rule: 'when houses rose', version: 0 },
++  { rule: 'when houses rose', version: 3 },
++];
++
+ const whole = randomWholes(130n);
+ 
+ const headerOf = (dates: Notches, stays: readonly Stay[], shapes: number): StaysHeader => ({
+@@ -48,7 +61,8 @@ const headerOf = (dates: Notches, stays: readonly Stay[], shapes: number): Stays
+   dates: dates.length,
+   first: dates[0]?.day ?? 0,
+   base: -430,
+-  models: [HASH],
++  parts: PARTS,
++  whys: WHYS,
+   shapes,
+ });
+ 
+@@ -73,8 +87,10 @@ function randomStays(many: number, dates: number): Stay[] {
+       turn: whole(0, STEPS_ROUND - 1),
+       height: whole(0, STEPS_HIGH - 1),
+       size: whole(0, 255),
+-      ...(whole(0, 1) > 0 && { model: whole(0, NO_MODEL - 1) }),
+-      sure: SURENESS[whole(0, SURENESS.length - 1)] as Stay['sure'],
++      ...(whole(0, 2) > 0 && { part: whole(0, NO_PART) }),
++      sure: SURENESS[whole(0, SURENESS.length)] as Stay['sure'],
++      datesSure: SURENESS[whole(0, SURENESS.length)] as Stay['datesSure'],
++      ...(whole(0, 2) > 0 && { why: whole(0, NO_WHY) }),
+       own: Uint8Array.from({ length: OWN_BYTES }, () => whole(0, 255)),
+     };
+   });
+@@ -88,9 +104,10 @@ function rowOf({ table }: Stays, row: number) {
+     start: word(0) & 0xffff,
+     end: word(0) >>> 16,
+     across: word(1) & 0xffffff,
+-    model: word(1) >>> 24,
++    part: word(1) >>> 24,
+     up: word(2) & 0xffffff,
+-    sure: word(2) >>> 24,
++    sure: SURENESS[(word(2) >>> 24) & 7],
++    datesSure: SURENESS[(word(2) >>> 27) & 7],
+     started: view.getFloat32(12, true),
+     lasts: view.getFloat32(16, true),
+     turn: word(5) & 0xffff,
+@@ -127,10 +144,10 @@ describe('a page of stays', () => {
+       expect(value.stays.dates).toEqual(dates);
+       expect(value.stays.shapes).toEqual(shapes);
+       for (const [row, stay] of stays.entries()) {
+-        const { start, end = NEVER, across, up, turn, height, size, model = NO_MODEL, sure, own } = stay;
++        const { why = NO_WHY, ...inTable } = stay;
+         const { started, lasts, chance, ...read } = rowOf(value.stays, row);
+-        const said = { start, end, across, up, turn, height, size, model, sure: SURENESS.indexOf(sure), own };
+-        expect(read).toEqual(said);
++        expect(read).toEqual({ end: NEVER, part: NO_PART, ...inTable });
++        expect(value.stays.why[row]).toBe(why);
+       }
+     }
+   });
+@@ -196,6 +213,16 @@ describe('a page of stays', () => {
+   });
+ });
+ 
++test('one byte says how sure a stay is and how sure its dates are, and each answer has bits of its own', () => {
++  for (const [at, sure] of SURENESS.entries()) {
++    for (const [further, datesSure] of SURENESS.entries()) {
++      const byte = at + 8 * further;
++      expect(surenessIn(byte)).toEqual({ sure, datesSure });
++      expect([byte & SURE_MASK, byte & DATES_SURE_MASK]).toEqual([at, 8 * further]);
++    }
++  }
++});
++
+ test('what the directory says of a tile comes back as it was written', () => {
+   const page: LivesEntry['pages'][number] = {
+     page: HASH,
+diff --git a/tests/contract/pages.test.ts b/tests/contract/pages.test.ts
+index 60b423d0..3dc3197b 100644
+--- a/tests/contract/pages.test.ts
++++ b/tests/contract/pages.test.ts
+@@ -6,6 +6,7 @@ import {
+   type DirectoryHeader,
+   directoryHeader,
+   hashOf,
++  modelsAmong,
+   nameAt,
+   type PageAddress,
+   pageName,
+@@ -53,7 +54,12 @@ const CONTENT: readonly ContentHeader[] = [
+     dates: 700,
+     first: -90_000,
+     base: -430,
+-    models: [HASH],
++    parts: [HASH, { template: 'tree' }],
++    whys: [
++      { source: 'block:up/survey' },
++      { source: 'block:up/survey', also: ['block:up/old-map'] },
++      { rule: 'when houses rose', version: 2 },
++    ],
+     shapes: 0,
+   },
+ ];
+@@ -66,6 +72,15 @@ test('the head of a page comes back as it was written', () => {
+   expect(read(directoryHeader, written(DIRECTORY))).toEqual({ value: DIRECTORY });
+ });
+ 
++test('of what stays are copies of, only the models have pages to ask for', () => {
++  const other = 'f'.repeat(32);
++  expect(modelsAmong([HASH, { template: 'tree' }, other, { template: 'street-lamp' }])).toEqual([
++    HASH,
++    other,
++  ]);
++  expect(modelsAmong([{ template: 'tree' }])).toEqual([]);
++});
++
+ test('a head of another version is refused by its version, and by nothing else that is strange in it', () => {
+   const said = [
+     '"contract" is 1. This code reads version 0 of the contract. Cook the page again.',
+diff --git a/tests/contract/time/given.test.ts b/tests/contract/time/given.test.ts
+index 1cc9c489..2193aa5a 100644
+--- a/tests/contract/time/given.test.ts
++++ b/tests/contract/time/given.test.ts
+@@ -53,10 +53,25 @@ test('the doubt reaches both ends of what the source says, and no further', () =
+   }
+ });
+ 
++test('a span with no best date says that its middle is no likelier than any other date in it', () => {
++  const saysSo = (given: GivenDate) => sound(readGivenDate(given, calendar)).anywhere;
++  expect(saysSo({ from: 1200, to: 1250 })).toBe(true);
++  expect(saysSo({ from: '1200-06', to: '1200-06' })).toBe(true);
++  for (const given of [
++    1200,
++    '1200-06',
++    '1200-06-01 12:00',
++    { year: 1200, doubt: 25 },
++    { from: 1200, to: 1250, best: 1225 },
++  ]) {
++    expect(sound(readGivenDate(given, calendar))).not.toHaveProperty('anywhere');
++  }
++});
++
+ test('a middle that falls between two nanoseconds goes down, and the doubt still reaches the end', () => {
+   const given = { from: '120-03-09 00:00', to: '120-03-09 00:00:00.000000005' };
+   expect(readGivenDate(given, calendar)).toEqual({
+-    value: { date: { day: 0, nanoseconds: 2 }, doubt: { days: 0, nanoseconds: 3 } },
++    value: { date: { day: 0, nanoseconds: 2 }, doubt: { days: 0, nanoseconds: 3 }, anywhere: true },
+   });
+ });
+ 
+diff --git a/tests/cook/buildings.test.ts b/tests/cook/buildings.test.ts
+index d9f8f3de..ac3b4777 100644
+--- a/tests/cook/buildings.test.ts
++++ b/tests/cook/buildings.test.ts
+@@ -1,26 +1,29 @@
+ import { beforeAll, describe, expect, test } from 'vitest';
+ import type { Building, Style } from '../../contract/buildings.ts';
+ import { cross } from '../../contract/directions.ts';
++import type { Why } from '../../contract/evidence.ts';
+ import { type Ground, heightAt } from '../../contract/ground.ts';
+ import {
+   NEVER,
+-  NO_MODEL,
++  NO_PART,
+   STAY_BYTES,
+   STEPS_A_METRE,
+   STEPS_ACROSS,
+   STEPS_ROUND,
+-  SURENESS,
+   stepOfSize,
++  surenessIn,
+ } from '../../contract/lives.ts';
+ import { compassAt, type Offset, offsetOf, wayTo } from '../../contract/plane.ts';
+ import { type Direction, directionIn, FACES, type Face } from '../../contract/tiles.ts';
+ import { TILT } from '../../contract/tilt.ts';
+-import { type ExactDate, isDuring } from '../../contract/time/dates.ts';
++import { addSpan, compareDates, type ExactDate, isDuring } from '../../contract/time/dates.ts';
++import { type DateWithDoubt, type GivenDate, readGivenDate } from '../../contract/time/given.ts';
+ import type { World } from '../../contract/world.ts';
+ import { reliefOf } from '../../cook/ground/heights.ts';
+ import { sidesOf } from '../../cook/ground/sides.ts';
+ import { standingOf } from '../../cook/ground/standing.ts';
+-import { stretchOf } from '../../cook/map/keys.ts';
++import { keysOf, stretchOf } from '../../cook/map/keys.ts';
++import { mapsToCut } from '../../cook/map/sheets.ts';
+ import { faultsIn } from '../../cook/prove.ts';
+ import { type Crew, gatherCrew } from '../../cook/work/crew.ts';
+ import { type Dress, dressIn, dressOf } from '../../kit/templates/building/dress.ts';
+@@ -28,11 +31,13 @@ import { facesOf } from '../../kit/templates/building/faces.ts';
+ import { type Placed, solidOf } from '../../kit/templates/building/from-recipe.ts';
+ import { bytesOf, type Sight, solidAt } from '../../kit/templates/building/packed.ts';
+ import type { Solid } from '../../kit/templates/building/solid.ts';
++import { gregorianFrom, sound } from '../contract/time/made-up.ts';
+ import { placeOnGround } from '../oracles/ground.ts';
+ import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
+-import { type Cooked, coarser, cooked, entriesAt } from './cooked.ts';
++import { type Cooked, coarser, cooked, entriesAt, smallWorld } from './cooked.ts';
+ import { laidIn } from './laid.ts';
+ import { opened, staysNamed } from './loader.ts';
++import { namesOn } from './names.ts';
+ 
+ /* The buildings of a town, from its recipe onto the pages, read back as the engine will read them. */
+ 
+@@ -46,6 +51,8 @@ interface OnPage {
+   readonly height: number;
+   readonly size: number;
+   readonly sure: string;
++  readonly datesSure: string;
++  readonly why: Why | undefined;
+   readonly dress: Dress;
+   readonly solid: Solid;
+   readonly sight: Sight;
+@@ -65,7 +72,7 @@ async function onPagesOf({ shelf, record }: Cooked, middle: Offset, radius: numb
+       const three = (at: number) => view.getUint32(byte + at, true) % 2 ** 24;
+       const way = directionIn(header.tile, three(4) / STEPS_ACROSS, three(8) / STEPS_ACROSS);
+       const [start, end] = [view.getUint16(byte, true), view.getUint16(byte + 2, true)];
+-      expect(view.getUint8(byte + 7)).toBe(NO_MODEL);
++      expect(view.getUint8(byte + 7)).toBe(NO_PART);
+       const { solid, sight, next: after } = solidAt(stays.shapes, next);
+       next = after;
+       const facing = facingOf(header.tile.face, way, view.getUint16(byte + 20, true));
+@@ -81,7 +88,8 @@ async function onPagesOf({ shelf, record }: Cooked, middle: Offset, radius: numb
+         north: [east - at[0], north - at[1]],
+         height: header.base + three(24) / STEPS_A_METRE,
+         size: view.getUint8(byte + 22),
+-        sure: SURENESS[view.getUint8(byte + 11)] as string,
++        ...surenessIn(view.getUint8(byte + 11)),
++        why: header.whys[stays.why[row] as number],
+         dress: dressIn(stays.table.subarray(byte + 27, byte + 32)),
+         solid,
+         sight,
+@@ -159,7 +167,7 @@ describe.each(WORLDS)('the buildings of the town in world %s', { timeout: 60_000
+ 
+   test('have the size, the dress and the evidence that the recipe gives them', () => {
+     for (const one of built) {
+-      const { size, dress, sure } = pageOf(one);
++      const { size, dress, sure, datesSure, why } = pageOf(one);
+       const { solid } = one.placed;
+       const corners = solid.plan.outline;
+       const widest = Math.max(
+@@ -170,7 +178,8 @@ describe.each(WORLDS)('the buildings of the town in world %s', { timeout: 60_000
+       expect(size).toBeGreaterThanOrEqual(stepOfSize(solid.height + solid.roof.height));
+       expect(size).toBeGreaterThanOrEqual(stepOfSize(widest / 1.5));
+       expect(dress).toEqual(dressIn(dressOf(one.building, one.style)));
+-      expect(sure).toBe('made up');
++      const [{ source } = {}] = ground.evidence;
++      expect({ sure, datesSure, why }).toEqual({ sure: 'made up', datesSure: 'made up', why: { source } });
+     }
+   });
+ 
+@@ -256,6 +265,168 @@ describe.each(WORLDS)('the buildings of the town in world %s', { timeout: 60_000
+   });
+ });
+ 
++/** So many lots stand in a row of the village, and two houses came on each of them, one after the other. */
++const LOTS = 200;
++
++const houseOn = (at: number, life: string) => {
++  const [x, y] = [15 * (at % 20) - 150, 15 * Math.floor(at / 20)];
++  const outline = `[[${x}, ${y}], [${x + 9}, ${y}], [${x + 9}, ${y + 9}], [${x}, ${y + 9}]]`;
++  return `  - { style: house, outline: ${outline}, height: 6, life: { ${life} } }`;
++};
++
++/** A village of whose houses two old maps are all that is left, and which has one hall with a date over its door. */
++const VILLAGE = `
++source: block:small/survey
++title: What stands there now
++licence: made up
++credit: Omnia
++
++---
++source: block:small/register
++title: When the hall was built
++licence: made up
++credit: Omnia
++
++---
++thing: block:small/village
++names: [{ name: The village, language: en }]
++life: { start: { from: 1300, to: 1400 } }
++parent: block:small/globe
++place: { ground: [12.2, 12.2] }
++rank: 30
++evidence: [{ source: block:small/made-up, sure: made up }]
++
++---
++happening: block:small/fair
++names: [{ name: The fair, language: en }]
++moment: { from: 1600, to: 1700 }
++where: { thing: block:small/village }
++rank: 30
++evidence: [{ source: block:small/made-up, sure: made up }]
++
++---
++part: ground
++of: block:small/village
++across: 500
++detail: 5
++layers:
++  - name: green
++    look: grass
++    shapes: [{ outline: [[-90, -90], [-30, -90], [-30, -30]], life: { start: { from: 1700, to: 1800 } } }]
++styles: [{ name: house, walls: plain, roof: { shape: flat, look: gravel } }]
++buildings:
++  - style: house
++    name: the hall
++    outline: [[0, -60], [30, -60], [30, -40], [0, -40]]
++    height: 9
++    life: { start: 1820 }
++    evidence:
++      - { source: block:small/survey, sure: measured, dates: { sure: disputed } }
++      - { source: block:small/register, sure: worked out }
++  - style: house
++    name: the hall
++    outline: [[10, -55], [20, -55], [20, -45], [10, -45]]
++    from: 9
++    height: 20
++    life: { start: { from: 1840, to: 1860 } }
++    evidence: [{ source: block:small/register, sure: disputed, dates: { sure: made up } }]
++${Array.from({ length: LOTS }, (_, at) => houseOn(at, 'start: { from: 1700, to: 1750 }, end: { from: 1800, to: 1850 }')).join('\n')}
++${Array.from({ length: LOTS }, (_, at) => houseOn(at, 'start: { from: 1800, to: 1850 }')).join('\n')}
++evidence:
++  - { source: block:small/made-up, sure: made up }
++  - { source: block:small/survey, sure: measured, dates: { sure: untested }, facts: [buildings] }
++`;
++
++describe('a village that is known from two maps', { timeout: 60_000 }, () => {
++  const world = coarser(smallWorld({}, { path: 'village.yaml', text: VILLAGE }), 16);
++  const calendar = gregorianFrom('2000-01-01');
++  const read = (given: GivenDate) => sound(readGivenDate(given, calendar));
++  /** Whether a date was drawn: it lies in a span, and is the first instant of a day. */
++  const isDrawnIn = (date: ExactDate | undefined, from: number, to: number) => {
++    const { date: middle, doubt } = read({ from, to });
++    const begins = addSpan(middle, { days: -doubt.days, nanoseconds: -doubt.nanoseconds });
++    return !!date && date.nanoseconds === 0 && isDuring(date, { from: begins, to: addSpan(middle, doubt) });
++  };
++  let whole: Cooked;
++  let houses: readonly OnPage[];
++  let halls: readonly OnPage[];
++
++  beforeAll(async () => {
++    whole = await cooked(world);
++    const { middle, radius } = laidIn(whole.block)[0] as { middle: Offset; radius: number };
++    const all = await onPagesOf(whole, middle, radius);
++    [halls, houses] = [all.filter(({ at }) => at[1] < -10), all.filter(({ at }) => at[1] > -10)];
++  });
++
++  test('does not rise on one day, and no lot lies bare between one house and the next', () => {
++    expect(houses).toHaveLength(2 * LOTS);
++    const lots = [...Map.groupBy(houses, ({ at }) => at.map(Math.round).join(' ')).values()];
++    expect(lots).toHaveLength(LOTS);
++    for (const lot of lots) {
++      const [first, next] = lot.sort((a, b) => compareDates(a.from, b.from)) as [OnPage, OnPage];
++      expect(isDrawnIn(first.from, 1700, 1750)).toBe(true);
++      expect(isDrawnIn(first.to, 1800, 1850)).toBe(true);
++      expect(next.from).toEqual(first.to);
++      expect(next.to).toBeUndefined();
++    }
++    for (const dates of [houses.map(({ from }) => from), lots.map(([first]) => first?.to as ExactDate)]) {
++      // By chance two houses in a hundred fall on the day of another one.
++      expect(new Set(dates.map(({ day }) => day)).size).toBeGreaterThan(0.9 * LOTS);
++    }
++  });
++
++  test('says how sure the houses are, that their dates are only examples, and what they are known from', () => {
++    for (const { sure, datesSure, why } of houses) {
++      expect({ sure, datesSure, why }).toEqual({
++        sure: 'measured',
++        datesSure: 'example',
++        why: { source: 'block:small/survey' },
++      });
++    }
++  });
++
++  test('takes the evidence of a building before that of the ground, the least sure of all its lines', () => {
++    const said = halls
++      .map(({ from, sure, datesSure, why }) => ({ from, sure, datesSure, why }))
++      .sort((a, b) => compareDates(a.from, b.from));
++    expect(said).toEqual([
++      {
++        from: read(1820).date,
++        sure: 'worked out',
++        datesSure: 'disputed',
++        why: { source: 'block:small/survey', also: ['block:small/register'] },
++      },
++      {
++        from: expect.toSatisfy((date: ExactDate) => isDrawnIn(date, 1840, 1860)),
++        sure: 'disputed',
++        datesSure: 'made up',
++        why: { source: 'block:small/register' },
++      },
++    ]);
++  });
++
++  test('draws nothing for anything else, which keeps to the middle of its span', async () => {
++    const saysOf = ({ date, doubt }: DateWithDoubt) => ({ date, doubt, anywhere: true });
++    const [entry] = await entriesAt(whole.directory, { holds: 'thing', of: 'block:small/village' });
++    expect(entry?.way.at(-1)?.life.start).toEqual(saysOf(read({ from: 1300, to: 1400 })));
++    const [times] = await entriesAt(whole.directory, { holds: 'times', piece: 0 });
++    const fair = times?.entries.find(({ id }) => id === 'block:small/fair');
++    expect(fair?.life.start).toEqual(saysOf(read({ from: 1600, to: 1700 })));
++    const cut = mapsToCut(whole.block).find(({ map }) => map.of === 'block:small/village');
++    const green = cut?.sheets.find(({ layer }) => layer.name === 'green');
++    if (!cut || !green) throw new Error('The village has no green.');
++    const [, comes] = keysOf(green.layer, green.carrier, cut.lasts, []);
++    expect(comes?.from).toEqual(read({ from: 1700, to: 1800 }).date);
++  });
++
++  test('gets the same pages in whatever order its houses are told', async () => {
++    const parts = world.parts.map((part) => {
++      return part.kind === 'ground' ? { ...part, buildings: part.buildings.toReversed() } : part;
++    });
++    expect(namesOn((await cooked({ ...world, parts })).shelf)).toBe(namesOn(whole.shelf));
++  });
++});
++
+ function sameDate(one: ExactDate, other: ExactDate): boolean {
+   return one.day === other.day && one.nanoseconds === other.nanoseconds;
+ }
+diff --git a/tests/cook/cooked.ts b/tests/cook/cooked.ts
+index e1212dd6..47903c52 100644
+--- a/tests/cook/cooked.ts
++++ b/tests/cook/cooked.ts
+@@ -1,6 +1,6 @@
+ import { readFileSync } from 'node:fs';
+ import type { Entries } from '../../contract/directory.ts';
+-import type { World } from '../../contract/world.ts';
++import type { RecipeFile, World } from '../../contract/world.ts';
+ import { type Block, blockOf } from '../../cook/block.ts';
+ import { type Directory, directoryOn, type InRelease } from '../../cook/directory/reader.ts';
+ import type { Stands } from '../../cook/lives/standing.ts';
+@@ -69,16 +69,19 @@ export function fileOf(shelf: Shelf, name: string): Uint8Array<ArrayBuffer> {
+ 
+ /**
+  * A world with one globe and one small island, which is cooked in a moment. Its tiles go down to level 5. A test can put
+- * other words in the place of some that stand in its recipes.
++ * other words in the place of some that stand in its recipes, and add recipes of its own.
+  */
+-export function smallWorld(others: Readonly<Record<string, string>> = {}): World {
++export function smallWorld(
++  others: Readonly<Record<string, string>> = {},
++  ...more: readonly RecipeFile[]
++): World {
+   const path = 'small/world.yaml';
+   let text = readFileSync(new URL(path, import.meta.url), 'utf8');
+   for (const [words, other] of Object.entries(others)) {
+     if (!text.includes(words)) throw new Error(`The recipes of the small world do not say "${words}".`);
+     text = text.replace(words, other);
+   }
+-  return worldIn([{ path, text }]);
++  return worldIn([{ path, text }, ...more]);
+ }
+ 
+ /** The same world with maps in which nothing is so small, so that it is cooked sooner. */
+diff --git a/tests/cook/drawn.test.ts b/tests/cook/drawn.test.ts
+new file mode 100644
+index 00000000..48673594
+--- /dev/null
++++ b/tests/cook/drawn.test.ts
+@@ -0,0 +1,397 @@
++import { describe, expect, test } from 'vitest';
++import type { Offset } from '../../contract/plane.ts';
++import {
++  addSpan,
++  compareDates,
++  type ExactDate,
++  isDuring,
++  type Stretch,
++  spanBetween,
++  spanOf,
++  toNanoseconds,
++} from '../../contract/time/dates.ts';
++import { type DateWithDoubt, type GivenDate, readGivenDate } from '../../contract/time/given.ts';
++import type { Life } from '../../contract/time/life.ts';
++import { type Dated, isLoose, livesDrawn } from '../../cook/ground/drawn.ts';
++import { areaOf, inside, type Piece } from '../../cook/ground/sheets.ts';
++import { gregorianFrom, sound } from '../contract/time/made-up.ts';
++import { randomWholes } from '../random.ts';
++
++/* When the buildings of a ground come and go, where its recipe knows no more of that than spans. */
++
++const GROUND = 'block:up/town';
++const calendar = gregorianFrom('2000-01-01');
++const dateOf = (given: GivenDate) => sound(readGivenDate(given, calendar));
++const lifeOf = (start: GivenDate, end?: GivenDate): Life => {
++  return { start: dateOf(start), ...(end !== undefined && { end: dateOf(end) }) };
++};
++/** The ground is there for a thousand years. */
++const YEARS: Stretch = { from: dateOf('1000-01-01 00:00').date, to: dateOf('2000-01-01 00:00').date };
++
++const whole = randomWholes(145n);
++
++/** A house with four walls, so many metres wide. Without a name, it goes by its place. */
++function house(place: Offset, life: Life, name?: string, wide = 10): Dated {
++  const half = wide / 2;
++  const outline = [
++    [-half, -half],
++    [half, -half],
++    [half, half],
++    [-half, half],
++  ] as const;
++  return { called: name ?? place, life, plan: { outline, yards: [] }, place };
++}
++
++/** A lot of its own for each house, a street apart from the next one. */
++const lot = (at: number): Offset => [20 * (at % 100), 20 * Math.floor(at / 100)];
++
++const drawn = (built: readonly Dated[], years = YEARS) => livesDrawn(GROUND, built, years) as Life[];
++
++/** All that a span may be, from its first instant to the first one after it. */
++function spanned({ date, doubt }: DateWithDoubt): Stretch {
++  return { from: addSpan(date, spanOf(-toNanoseconds(doubt))), to: addSpan(date, doubt) };
++}
++
++/** How far through a stretch a date lies, from 0 to 1. */
++function shareOf({ from, to }: Stretch, date: ExactDate): number {
++  return Number(toNanoseconds(spanBetween(from, date))) / Number(toNanoseconds(spanBetween(from, to)));
++}
++
++describe('ten thousand houses that came between two maps', () => {
++  const life = lifeOf({ from: 1850, to: 1900 }, { from: 1910, to: 1980 });
++  const built = Array.from({ length: 10_000 }, (_, at) => {
++    return house(lot(at), life, at % 2 === 0 ? `number ${at}` : undefined);
++  });
++  const lives = drawn(built);
++
++  test('come and go on days that fill both spans evenly, and not all on one', () => {
++    for (const field of ['start', 'end'] as const) {
++      const span = spanned(life[field] as DateWithDoubt);
++      const dates = lives.map((one) => (one[field] as DateWithDoubt).date);
++      expect(dates.every((date) => isDuring(date, span) && date.nanoseconds === 0)).toBe(true);
++      // A thousand of them fall into each tenth of a span, and by chance some 30 more or fewer.
++      const tenths = Map.groupBy(dates, (date) => Math.floor(10 * shareOf(span, date)));
++      for (let tenth = 0; tenth < 10; tenth += 1) {
++        expect(Math.abs((tenths.get(tenth)?.length ?? 0) - 1_000)).toBeLessThan(130);
++      }
++      expect(new Set(dates.map(({ day }) => day)).size).toBeGreaterThan(7_000);
++    }
++  });
++
++  test('draw the same in whatever order they are told', () => {
++    const shuffled = built
++      .map((one, at) => ({ one, at, by: whole(0, 1_000_000) }))
++      .sort((a, b) => a.by - b.by);
++    const again = drawn(shuffled.map(({ one }) => one));
++    expect(again).toEqual(shuffled.map(({ at }) => lives[at]));
++  });
++
++  test('draw the same where one more comes, in a place of its own or after one of them', () => {
++    const more = [
++      house([-40, -40], life),
++      house(lot(77), lifeOf({ from: 1910, to: 1980 }), 'the next on lot 77'),
++      house(lot(78), lifeOf(1300, 1400), 'long gone from lot 78'),
++    ];
++    for (const one of more) expect(drawn([one, ...built]).slice(1)).toEqual(lives);
++  });
++
++  test('draw something else on another ground', () => {
++    const elsewhere = livesDrawn('block:up/village', built, YEARS) as Life[];
++    const same = elsewhere.filter(({ start }, at) => start.date.day === lives[at]?.start.date.day);
++    expect(same.length).toBeLessThan(10);
++  });
++
++  test('keep a doubt that reaches both ends of what the recipe says, and no further', () => {
++    for (const [at, one] of lives.slice(0, 1_000).entries()) {
++      const { from, to } = spanned(life.start);
++      const { date, doubt } = one.start;
++      const [before, after] = [spanBetween(from, date), spanBetween(date, to)].map(toNanoseconds);
++      const further = (before as bigint) > (after as bigint) ? before : after;
++      expect(toNanoseconds(doubt), `house ${at}`).toBe(further);
++      expect(isLoose(one)).toBe(false);
++    }
++  });
++});
++
++describe('one after another on one lot', () => {
++  /** What stood on a lot, by the spans between which one house went and the next one came. */
++  const inTurn = (at: number, ...spans: readonly GivenDate[]) => {
++    return spans.map((start, turn) => house(lot(at), lifeOf(start, spans[turn + 1]), `${turn} on lot ${at}`));
++  };
++  const SPANS = [
++    { from: 1700, to: 1750 },
++    { from: 1800, to: 1890 },
++    { from: 1900, to: 1910 },
++    { from: 1950, to: 1990 },
++  ];
++
++  test('each goes on the very day on which the next one comes, and all have the draw of the first', () => {
++    const lots = Array.from({ length: 300 }, (_, at) => inTurn(at, ...SPANS));
++    const lives = drawn(lots.flat());
++    const draws = new Set<number>();
++    for (const [at, built] of lots.entries()) {
++      const its = lives.slice(4 * at, 4 * at + 4);
++      for (const [turn, { end }] of its.entries()) expect(end?.date).toEqual(its[turn + 1]?.start.date);
++      // By itself, the first one would have come on the same day.
++      const [first] = drawn([built[0] as Dated]);
++      expect(its[0]).toEqual(first);
++      const shares = its.map(({ start }, turn) => {
++        return shareOf(spanned(dateOf(SPANS[turn] as GivenDate)), start.date);
++      });
++      // The shortest span has about 4,000 days, so a day is less than a thousandth of the way.
++      for (const share of shares) expect(Math.abs(share - (shares[0] as number))).toBeLessThan(1e-3);
++      draws.add(Math.floor(10 * (shares[0] as number)));
++    }
++    expect(draws.size).toBe(10);
++  });
++
++  test('none comes before the last one there is gone, wherever their spans leave room for that', () => {
++    let [apart, together] = [0, 0];
++    for (let round = 0; round < 4_000; round += 1) {
++      const built = randomLot();
++      const lives = drawn(built);
++      const inOrder = built
++        .map(({ life }, at) => ({ given: life as Life, life: lives[at] as Life }))
++        .sort((a, b) => compareDates(a.given.start.date, b.given.start.date));
++      const words = JSON.stringify(built.map(({ life }) => life));
++      for (const { given, life } of inOrder) {
++        if (life.end) expect(compareDates(life.start.date, life.end.date), words).toBeLessThan(0);
++        for (const field of ['start', 'end'] as const) {
++          const [asked, got] = [given[field], life[field]];
++          if (!asked || !got) continue;
++          if (asked.anywhere) expect(isDuring(got.date, spanned(asked)), words).toBe(true);
++          else expect(got, words).toEqual(asked);
++        }
++      }
++      if (!canFollow(inOrder.map(({ given }) => given))) {
++        together += 1;
++        continue;
++      }
++      apart += 1;
++      for (const [at, { life }] of inOrder.entries()) {
++        const next = inOrder[at + 1]?.life.start.date;
++        if (next) expect(compareDates((life.end as DateWithDoubt).date, next), words).toBeLessThanOrEqual(0);
++      }
++    }
++    expect(apart).toBeGreaterThan(1_000);
++    expect(together).toBeGreaterThan(100);
++  });
++
++  /** Up to five houses in one place. Each date is given by a day, a year or a span that it lies in. */
++  function randomLot(): Dated[] {
++    const lives: Life[] = [];
++    const reach = [3, 400, 4_000, 20_000][whole(0, 4)] as number;
++    const first = dateOf('1500-01-01').date.day;
++    let day = first;
++    let last: DateWithDoubt | undefined;
++    const known = (): DateWithDoubt => {
++      const word = calendar.inWords({ day, nanoseconds: 0 }).slice(0, 10);
++      const sort = whole(0, 6);
++      if (sort === 0) return dateOf(word);
++      if (sort === 1) return dateOf(word.slice(0, 4));
++      const [from, to] = [day - whole(0, reach), day + whole(0, reach)].map((other) => {
++        return calendar.inWords({ day: other, nanoseconds: 0 }).slice(0, 10);
++      }) as [string, string];
++      return dateOf({ from, to });
++    };
++    for (let many = whole(1, 6); many > 0; many -= 1) {
++      // Mostly the next house is told by the same span between which the one before it went.
++      const start = last && whole(0, 3) > 0 ? last : known();
++      day += whole(1, reach);
++      const end = known();
++      day += whole(0, 3) === 0 ? whole(0, reach) : 0;
++      if (compareDates(start.date, end.date) >= 0) continue;
++      last = end;
++      lives.push({ start, end });
++    }
++    return lives.map((life, at) => house([0, 0], life, whole(0, 2) > 0 ? `${at}` : undefined, 8 + at));
++  }
++
++  /**
++   * Whether some lives can follow each other in their order. Each takes the first day that its spans leave it. Of two that
++   * came by the same date, nobody can say which was the first.
++   */
++  function canFollow(lives: readonly Life[]): boolean {
++    if (new Set(lives.map(({ start }) => JSON.stringify(start.date))).size < lives.length) return false;
++    const DAY = 86_400_000_000_000n;
++    const at = (date: ExactDate) => BigInt(date.day) * DAY + BigInt(date.nanoseconds);
++    let free = at(YEARS.from);
++    const takes = (given: DateWithDoubt, from: bigint): bigint | undefined => {
++      if (!given.anywhere) return at(given.date) >= from ? at(given.date) : undefined;
++      const span = spanned(given);
++      const least = at(span.from) > from ? at(span.from) : from;
++      const day = -(-least / DAY) * DAY;
++      const next = day < least ? day + DAY : day;
++      return next < at(span.to) ? next : undefined;
++    };
++    for (const { start, end } of lives) {
++      const comes = takes(start, free);
++      const goes = comes !== undefined && end ? takes(end, comes + 1n) : undefined;
++      if (goes === undefined) return false;
++      free = goes;
++    }
++    return true;
++  }
++
++  test('one that takes the place of several waits for the last of them, and those after it come together', () => {
++    const change = { from: 1800, to: 1850 };
++    const later = { from: 1900, to: 1950 };
++    for (let round = 0; round < 200; round += 1) {
++      const [x, y] = lot(round);
++      const side = (east: number, life: Life, name: string) => house([x + east, y], life, `${round} ${name}`);
++      const built = [
++        side(-6, lifeOf(1700, change), 'left'),
++        side(6, lifeOf(1720, change), 'right'),
++        house([x, y], lifeOf(change, later), `${round} wide`, 20),
++        side(-6, lifeOf(later), 'new left'),
++        side(6, lifeOf(later), 'new right'),
++      ];
++      const [left, right, wide, newLeft, newRight] = drawn(built).map(({ start, end }) => ({
++        came: start.date.day,
++        gone: end?.date.day ?? 0,
++      })) as { came: number; gone: number }[];
++      expect(wide?.came).toBe(Math.max(left?.gone ?? 0, right?.gone ?? 0));
++      expect(left?.gone).not.toBe(right?.gone);
++      expect([newLeft?.came, newRight?.came]).toEqual([wide?.gone, wide?.gone]);
++    }
++  });
++
++  test('a date that is known stays, and those beside it make room for it', () => {
++    const wide = { from: 1800, to: 1900 };
++    for (let round = 0; round < 200; round += 1) {
++      const [known, loose] = [dateOf(whole(1_810, 1_849)), dateOf(wide)];
++      const goesFirst = [
++        house(lot(0), { start: dateOf(1700), end: loose }, `${round} goes`),
++        house(lot(0), { start: known }, `${round} comes`),
++      ];
++      const [old, next] = drawn(goesFirst);
++      // The middle of what is loose lies after the known date, and it is drawn before that all the same.
++      expect(compareDates(old?.end?.date as ExactDate, known.date)).toBeLessThanOrEqual(0);
++      expect(next?.start).toEqual(known);
++      const comesNext = [
++        house(lot(0), { start: dateOf(1700), end: known }, `${round} goes`),
++        house(lot(0), { start: loose }, `${round} comes`),
++      ];
++      const [gone, came] = drawn(comesNext);
++      expect(gone?.end).toEqual(known);
++      expect(compareDates(known.date, came?.start.date as ExactDate)).toBeLessThanOrEqual(0);
++    }
++  });
++
++  test('two that stood there together wait for nobody', () => {
++    const [barn, silo] = [lifeOf(1700, { from: 1900, to: 1950 }), lifeOf({ from: 1850, to: 1880 })];
++    const both = [house(lot(0), barn, 'barn', 20), house(lot(0), silo, 'silo')];
++    expect(drawn(both)).toEqual(both.flatMap((one) => drawn([one])));
++  });
++});
++
++test('two houses are in one place where they share a tenth of the smaller, and not where only their walls touch', () => {
++  const [change, old] = [{ from: 1800, to: 1850 }, 'the old one'];
++  /** Whether a house so far to the east of the old one takes the draw of that. */
++  const waits = (east: number, wide: number, name: string) => {
++    const next = house([east, 0], lifeOf(change), name, wide);
++    const [gone, came] = drawn([house([0, 0], lifeOf(1700, change), old), next]);
++    const isAlone = came?.start.date.day === drawn([next])[0]?.start.date.day;
++    expect(gone?.end?.date.day === came?.start.date.day).toBe(!isAlone);
++    return !isAlone;
++  };
++  for (const name of ['one', 'two', 'three']) {
++    // Both are 10 m wide, so at 9 m from each other they share a tenth of each.
++    expect([0, 5, 8.9].map((east) => waits(east, 10, name))).toEqual([true, true, true]);
++    expect([9.1, 10, 15].map((east) => waits(east, 10, name))).toEqual([false, false, false]);
++    // A shed that stands wholly in the yard of the old one takes little of it, and all of itself.
++    expect(waits(4, 2, name)).toBe(true);
++  }
++});
++
++test('the parts of one building come and go together, and wait for nothing of their own', () => {
++  const life = lifeOf({ from: 1850, to: 1900 }, { from: 1950, to: 1960 });
++  const parts = [
++    house([0, 0], life, 'hall', 20),
++    house([0, 0], life, 'hall'),
++    house([14, 0], life, 'hall', 8),
++  ];
++  const [first, ...others] = drawn(parts);
++  expect(others).toEqual([first, first]);
++  // Its tower is of another date, and draws as far through its own span.
++  const tower = house([0, 0], lifeOf({ from: 1860, to: 1910 }, { from: 1950, to: 1960 }), 'hall', 6);
++  const [body, itsTower] = drawn([parts[0] as Dated, tower]);
++  expect(body).toEqual(first);
++  const shares = [body, itsTower].map((one, at) => {
++    const given = [life, tower.life][at] as Life;
++    return shareOf(spanned(given.start), one?.start.date as ExactDate);
++  }) as [number, number];
++  expect(Math.abs(shares[0] - shares[1])).toBeLessThan(1e-3);
++  // A wing that may come before the hall is gone does not wait for that, and the hall does not make room for it.
++  const wing = house([0, 0], lifeOf({ from: 1940, to: 1970 }), 'hall', 6);
++  expect(drawn([parts[0] as Dated, wing])).toEqual([first, ...drawn([wing])]);
++  const stranger = { ...wing, called: 'another' };
++  expect(drawn([parts[0] as Dated, stranger])).not.toEqual([first, ...drawn([stranger])]);
++});
++
++test('each day of a span is drawn, the last one as often as the first', () => {
++  const life = lifeOf({ from: '1850-06-01', to: '1850-06-03' });
++  const lives = drawn(Array.from({ length: 3_000 }, (_, at) => house(lot(at), life)));
++  const days = Map.groupBy(lives, ({ start }) => calendar.inWords(start.date).slice(0, 10));
++  expect([...days.keys()].sort()).toEqual(['1850-06-01', '1850-06-02', '1850-06-03']);
++  for (const { length } of days.values()) expect(Math.abs(length - 1_000)).toBeLessThan(110);
++});
++
++test('nothing is drawn outside the years of its ground, and those that are left are filled evenly', () => {
++  const years = { from: dateOf(1860).date, to: dateOf('1950-06-01').date };
++  const life = lifeOf({ from: 1800, to: 1940 }, { from: 1930, to: 1960 });
++  const lives = drawn(
++    Array.from({ length: 4_000 }, (_, at) => house(lot(at), life)),
++    years,
++  );
++  const [starts, ends] = [
++    lives.map(({ start }) => start.date),
++    lives.map(({ end }) => end?.date as ExactDate),
++  ];
++  expect(starts.every((date) => isDuring(date, years))).toBe(true);
++  expect(ends.every((date) => isDuring(date, years))).toBe(true);
++  expect(lives.every(({ start, end }) => compareDates(start.date, end?.date as ExactDate) < 0)).toBe(true);
++  const left = { from: years.from, to: spanned(life.start).to };
++  const quarters = Map.groupBy(starts, (date) => Math.floor(4 * shareOf(left, date)));
++  for (let quarter = 0; quarter < 4; quarter += 1) {
++    expect(Math.abs((quarters.get(quarter)?.length ?? 0) - 1_000)).toBeLessThan(120);
++  }
++});
++
++test('whatever is known better than by a span stays as it is', () => {
++  const lives = [
++    lifeOf(1850, 1900),
++    lifeOf('1850-06', { year: 1900, doubt: 20 }),
++    lifeOf({ from: 1850, to: 1900, best: 1860 }),
++    // No day begins in these hours, so nothing can be drawn there.
++    lifeOf({ from: '1850-06-01 10:00', to: '1850-06-01 14:00' }, 1900),
++    // The same one day begins in both of these spans, so it cannot serve for the start and for the end.
++    lifeOf(
++      { from: '1850-05-31 20:00', to: '1850-06-01 10:00' },
++      { from: '1850-05-31 23:00', to: '1850-06-01 23:00' },
++    ),
++  ];
++  const built = lives.map((life, at) => house(lot(at), life));
++  const beside = house(lot(9), lifeOf({ from: 1850, to: 1900 }));
++  expect(drawn([...built, beside]).slice(0, -1)).toEqual(lives);
++  const always = { ...beside, life: undefined };
++  expect(livesDrawn(GROUND, [always, beside], YEARS)[0]).toBeUndefined();
++  expect(livesDrawn(GROUND, [always], YEARS)).toEqual([undefined]);
++});
++
++test('what lies of one piece of ground inside another is as large whichever of the two is asked', () => {
++  for (let round = 0; round < 500; round += 1) {
++    const box = (): [Piece, number, number, number, number] => {
++      const [x, y] = [whole(-10, 10), whole(-10, 10)];
++      const [wide, high] = [whole(1, 12), whole(1, 12)];
++      return [[x, y, x + wide, y, x + wide, y + high, x, y + high], x, y, x + wide, y + high];
++    };
++    const [[one, left, low, right, high], [other, fromX, fromY, toX, toY]] = [box(), box()];
++    const across = Math.max(0, Math.min(right, toX) - Math.max(left, fromX));
++    const up = Math.max(0, Math.min(high, toY) - Math.max(low, fromY));
++    expect(areaOf(inside(one, other))).toBeCloseTo(across * up, 9);
++    // A piece with a slanting side.
++    const slanting: Piece = [fromX, fromY, toX, fromY, fromX, toY];
++    expect(areaOf(inside(one, slanting))).toBeCloseTo(areaOf(inside(slanting, one)), 9);
++  }
++});
+diff --git a/tests/cook/heavy.test.ts b/tests/cook/heavy.test.ts
+index 4d02f19f..56fb5c1a 100644
+--- a/tests/cook/heavy.test.ts
++++ b/tests/cook/heavy.test.ts
+@@ -108,8 +108,9 @@ test('nothing is cooked where the directory of what stands on the ground is too
+       life: { start: { date: world.release.start, doubt } },
+       size: 10,
+       sure: 'made up',
++      datesSure: 'made up',
+       own: new Uint8Array(OWN_BYTES),
+-      model: { page: at.toString(16).padStart(32, 'f'), bytes: 100 },
++      part: { page: at.toString(16).padStart(32, 'f'), bytes: 100 },
+     }),
+   );
+   const stands: Stands = (_, on) => {
+diff --git a/tests/cook/lives.test.ts b/tests/cook/lives.test.ts
+index 7f6477aa..b3c1a8d0 100644
+--- a/tests/cook/lives.test.ts
++++ b/tests/cook/lives.test.ts
+@@ -3,11 +3,15 @@ import {
+   FACES_A_PAGE,
+   type LivesEntry,
+   levelOfStay,
++  NO_PART,
++  NO_WHY,
+   SHAPES_A_PAGE,
+   STAYS_A_PAGE,
+   type Stays,
++  SURENESS,
++  WHYS_A_PAGE,
+ } from '../../contract/lives.ts';
+-import type { StaysHeader } from '../../contract/pages.ts';
++import { modelsAmong, type StaysHeader } from '../../contract/pages.ts';
+ import { type Direction, FACES, pixelAt, type Tile } from '../../contract/tiles.ts';
+ import { addSpan, compareDates, type ExactDate, spanBetween, spanOf } from '../../contract/time/dates.ts';
+ import type { DateWithDoubt } from '../../contract/time/given.ts';
+@@ -160,9 +164,9 @@ describe('the town', { timeout: 60_000 }, () => {
+   test('says the same of whoever lies in two pages, in both of them', () => {
+     const known = new Map<number, unknown>();
+     for (const { header, told } of pages.values()) {
+-      // Each page counts along its own dates, and has a list of models of its own.
+-      for (const { start: _, end: __, began: ___, model, ...one } of told) {
+-        const same = { ...one, model: header.models[model] };
++      // Each page counts along its own dates, and names in its own head what its stays are and why they are there.
++      for (const { start: _, end: __, began: ___, part, why, ...one } of told) {
++        const same = { ...one, part: header.parts[part], why: header.whys[why] };
+         if (known.has(one.number)) expect(same).toEqual(known.get(one.number));
+         known.set(one.number, same);
+       }
+@@ -170,6 +174,48 @@ describe('the town', { timeout: 60_000 }, () => {
+     expect(known.size).toBe(town.length);
+   });
+ 
++  test('says of each how sure it and its dates are, why it is there and what it is a copy of', () => {
++    const [kinds, reasons] = [new Set<string>(), new Set<string>()];
++    for (const { header, told } of pages.values()) {
++      const { parts, whys } = header;
++      const read = told.map(({ sure, datesSure, why, part }) => {
++        return { sure: SURENESS[sure], datesSure: SURENESS[datesSure], why: whys[why], part: parts[part] };
++      });
++      const given = told.map(({ number }) => {
++        const { sure, datesSure, why, part } = town[number] as InTown;
++        return { sure, datesSure, why, part: part && 'page' in part ? part.page : part };
++      });
++      expect(read).toEqual(given);
++      // Whoever has no part or no reason says so, and does not only point past the end of a list.
++      expect(told.every(({ part }) => part < parts.length || part === NO_PART)).toBe(true);
++      expect(told.every(({ why }) => why < whys.length || why === NO_WHY)).toBe(true);
++      // The head names everything once, and nothing that none of its stays needs.
++      for (const [list, used] of [
++        [parts, told.map(({ part }) => part)],
++        [whys, told.map(({ why }) => why)],
++      ] as const) {
++        expect(new Set(list.map((one) => JSON.stringify(one))).size).toBe(list.length);
++        expect(list.every((_, at) => used.includes(at))).toBe(true);
++      }
++      for (const part of parts) kinds.add(typeof part === 'string' ? 'a model' : part.template);
++      for (const why of whys) reasons.add(Object.keys(why).join(' and '));
++    }
++    expect([...kinds].sort()).toEqual(['a model', 'stall', 'tree']);
++    expect([...reasons].sort()).toEqual(['rule and version', 'source', 'source and also']);
++  });
++
++  test('has only its models named by the directory, because a template is no page', () => {
++    let named = 0;
++    for (const { entries } of onShelf.directory) {
++      for (const { page, models } of (entries as readonly LivesEntry[]).flatMap(({ pages }) => pages)) {
++        const { header } = pages.get(page) as { header: StaysHeader };
++        expect(models.map((model) => model.page).sort()).toEqual([...modelsAmong(header.parts)].sort());
++        named += models.length;
++      }
++    }
++    expect(named).toBeGreaterThan(1_000);
++  });
++
+   test('stands where the recipe says, turned as it says', () => {
+     for (const { header, told } of pages.values()) {
+       const one = told[whole(0, told.length)] as Told;
+@@ -282,9 +328,26 @@ describe('a smaller town', { timeout: 60_000 }, () => {
+     }
+   });
+ 
++  test('takes more pages where one would have to name more reasons than a byte tells apart', async () => {
++    const reasoned = town.map((one) => ({ ...one, why: { rule: 'one for each', version: one.number } }));
++    const { pages, shelf } = await cookedLives(reasoned);
++    const most = await Promise.all(
++      pages.map(async ({ name }) => {
++        const page = await opened(shelf, name);
++        if (!('stays' in page)) throw new Error('This is no page of stays.');
++        const { whys } = page.header;
++        const told = toldBy(page.header, page.stays);
++        expect(told.map(({ why }) => whys[why])).toEqual(told.map(({ number }) => reasoned[number]?.why));
++        return whys.length;
++      }),
++    );
++    expect(Math.max(...most)).toBeLessThanOrEqual(WHYS_A_PAGE);
++    expect(Math.max(...most)).toBeGreaterThan(WHYS_A_PAGE / 2);
++  });
++
+   test('is not cooked where a page could not hold it, and the message says why', async () => {
+     const [one] = town as readonly [InTown];
+-    const { model: _, ...rest } = one;
++    const { part: _, ...rest } = one;
+     const shape = { bytes: new Uint8Array(70_000), faces: 12 };
+     await expect(namesOf([{ ...rest, shape }])).rejects.toThrow(
+       'Something on "block:town/ball" has a shape of 70000 bytes with 12 faces. A page holds 65536 bytes and 8192 faces. Make it simpler, or cut it in two.',
+@@ -306,7 +369,7 @@ describe('a world with a town on it', { timeout: 60_000 }, () => {
+   const world = smallWorld();
+   const { present, start } = world.release;
+   /** What came to the town in its last 700 years, with those years shifted to where this world has them. */
+-  const standing = townsfolk(3_000).flatMap(({ life, model: _, ...one }): Standing[] => {
++  const standing = townsfolk(3_000).flatMap(({ life, part: _, ...one }): Standing[] => {
+     const moved = ({ date, doubt }: DateWithDoubt) => {
+       return { date: addSpan(date, spanBetween(TOWN_RELEASE.present, present)), doubt };
+     };
+diff --git a/tests/cook/names/one.txt b/tests/cook/names/one.txt
+index be509983..54bcac69 100644
+--- a/tests/cook/names/one.txt
++++ b/tests/cook/names/one.txt
+@@ -7,18 +7,18 @@ Directory, cover block:one/striker: one page, b71e8eea2886f184
+ Directory, cover block:one/sun: one page, 237b0865ac108fcf
+ Directory, cover block:one/system: one page, 4b933825d0633dfb
+ Directory, cover block:one/town: one page, b511172d6dfed000
+-Directory, lives of block:one/home, plate "north", piece 0, level 9: 2 pages, 352d3da3411a38fe
++Directory, lives of block:one/home, plate "north", piece 0, level 9: 2 pages, 6c17e5076f422e43
+ Directory, names piece 0: one page, e370df3c41703f62
+-Directory, root: one page, 2ac235c064e20af1
+-Directory, thing block:one/all: one page, 503abdb8d4a49cea
+-Directory, thing block:one/galaxy: one page, 193b5e6aa9b1a0ac
+-Directory, thing block:one/giant: one page, 298e4b8bf430ecff
+-Directory, thing block:one/home: one page, 6abc3dd5c354df05
+-Directory, thing block:one/moon: one page, c8f254aea7fd7987
+-Directory, thing block:one/striker: one page, 4eeaafb8edbd5783
+-Directory, thing block:one/sun: one page, 0040345a26f70ceb
+-Directory, thing block:one/system: one page, aeae8a314d5c1725
+-Directory, thing block:one/town: one page, 0efa9c35989f31b1
++Directory, root: one page, ddb9f8ca5fcd7066
++Directory, thing block:one/all: one page, c993c5a53c76ae2e
++Directory, thing block:one/galaxy: one page, d90baeab64b86fa5
++Directory, thing block:one/giant: one page, 52e79de00e2518d9
++Directory, thing block:one/home: one page, c273202717a05e29
++Directory, thing block:one/moon: one page, fe76fe54ceda12a7
++Directory, thing block:one/striker: one page, 18c5907f4fdbe196
++Directory, thing block:one/sun: one page, 683269d10fabaa33
++Directory, thing block:one/system: one page, 19054ae65fc12034
++Directory, thing block:one/town: one page, a96101ee54c83a58
+ Directory, tiles block:one/home "map" {"face":0,"level":0,"x":0,"y":0}: one page, 733750668259d3f3
+ Directory, tiles block:one/home "map" {"face":0,"level":1,"x":0,"y":1}: one page, 09286832ae1179a3
+ Directory, tiles block:one/home "map" {"face":0,"level":1,"x":1,"y":1}: one page, 07d7bb342466b378
+@@ -140,8 +140,8 @@ Tiles of block:one/town, map "ground", layer "roads" on plate "north", level 6:
+ Tiles of block:one/town, map "ground", layer "roads" on plate "north", level 7: 2 pages, 87cbdc59e6e745fd
+ Tiles of block:one/town, map "ground", layer "roads" on plate "north", level 8: 2 pages, 46a3a2bdaf83d1c3
+ Tiles of block:one/town, map "ground", layer "roads" on plate "north", level 9: 4 pages, 1bb747e2c450515d
+-What lies in block:one/all: one page, da11336b8a9c6f21
++What lies in block:one/all: one page, f974c9bfadabda23
+ What lies in block:one/galaxy: one page, 9245a8ca6a085c4e
+ What lies in block:one/home: one page, 26738649ccecbed4
+ What lies in block:one/system: one page, b1ced4d1e25c8874
+-What stands on block:one/home, plate "north", level 8: one page, c704faa3fe898eed
++What stands on block:one/home, plate "north", level 8: one page, 05238d4689c14634
+diff --git a/tests/cook/names/town.txt b/tests/cook/names/town.txt
+index 6f75fc03..0101262a 100644
+--- a/tests/cook/names/town.txt
++++ b/tests/cook/names/town.txt
+@@ -1,51 +1,51 @@
+ Directory, lives of block:town/ball, plate "none", piece 0, level 10: 3 pages, bb1e47614e7ff316
+-Directory, lives of block:town/ball, plate "none", piece 0, level 11: 3 pages, 90033c9868d37d8b
+-Directory, lives of block:town/ball, plate "none", piece 0, level 12: 6 pages, 7983e1f52a837ca7
+-Directory, lives of block:town/ball, plate "none", piece 0, level 13: 11 pages, 5c410dd4663aefb0
+-Directory, lives of block:town/ball, plate "none", piece 0, level 14: 4 pages, aea66600eda2b906
++Directory, lives of block:town/ball, plate "none", piece 0, level 11: 3 pages, 9eb2e0dbca836225
++Directory, lives of block:town/ball, plate "none", piece 0, level 12: 6 pages, d3945eba6b00f657
++Directory, lives of block:town/ball, plate "none", piece 0, level 13: 11 pages, b8e8390d2386e135
++Directory, lives of block:town/ball, plate "none", piece 0, level 14: 4 pages, 740928a4772f4d3b
+ Directory, lives of block:town/ball, plate "none", piece 0, level 8: one page, f7b8e041192faa67
+ Directory, lives of block:town/ball, plate "none", piece 0, level 9: 2 pages, a5612ab93766129e
+ Directory, lives of block:town/ball, plate "none", piece 1, level 10: 3 pages, bb1e47614e7ff316
+-Directory, lives of block:town/ball, plate "none", piece 1, level 11: 3 pages, 90033c9868d37d8b
+-Directory, lives of block:town/ball, plate "none", piece 1, level 12: 6 pages, 7983e1f52a837ca7
+-Directory, lives of block:town/ball, plate "none", piece 1, level 13: 11 pages, 5c410dd4663aefb0
+-Directory, lives of block:town/ball, plate "none", piece 1, level 14: 4 pages, aea66600eda2b906
++Directory, lives of block:town/ball, plate "none", piece 1, level 11: 3 pages, 9eb2e0dbca836225
++Directory, lives of block:town/ball, plate "none", piece 1, level 12: 6 pages, d3945eba6b00f657
++Directory, lives of block:town/ball, plate "none", piece 1, level 13: 11 pages, b8e8390d2386e135
++Directory, lives of block:town/ball, plate "none", piece 1, level 14: 4 pages, 740928a4772f4d3b
+ Directory, lives of block:town/ball, plate "none", piece 1, level 8: one page, f7b8e041192faa67
+ Directory, lives of block:town/ball, plate "none", piece 1, level 9: 2 pages, a5612ab93766129e
+ Directory, lives of block:town/ball, plate "none", piece 2, level 10: 3 pages, bb1e47614e7ff316
+-Directory, lives of block:town/ball, plate "none", piece 2, level 11: 3 pages, 90033c9868d37d8b
+-Directory, lives of block:town/ball, plate "none", piece 2, level 12: 6 pages, 7983e1f52a837ca7
+-Directory, lives of block:town/ball, plate "none", piece 2, level 13: 11 pages, 5c410dd4663aefb0
+-Directory, lives of block:town/ball, plate "none", piece 2, level 14: 4 pages, aea66600eda2b906
++Directory, lives of block:town/ball, plate "none", piece 2, level 11: 3 pages, 9eb2e0dbca836225
++Directory, lives of block:town/ball, plate "none", piece 2, level 12: 6 pages, d3945eba6b00f657
++Directory, lives of block:town/ball, plate "none", piece 2, level 13: 11 pages, b8e8390d2386e135
++Directory, lives of block:town/ball, plate "none", piece 2, level 14: 4 pages, 740928a4772f4d3b
+ Directory, lives of block:town/ball, plate "none", piece 2, level 8: one page, f7b8e041192faa67
+ Directory, lives of block:town/ball, plate "none", piece 2, level 9: 2 pages, a5612ab93766129e
+ Directory, lives of block:town/ball, plate "none", piece 3, level 10: 3 pages, bb1e47614e7ff316
+-Directory, lives of block:town/ball, plate "none", piece 3, level 11: 3 pages, 90033c9868d37d8b
+-Directory, lives of block:town/ball, plate "none", piece 3, level 12: 6 pages, 7983e1f52a837ca7
+-Directory, lives of block:town/ball, plate "none", piece 3, level 13: 11 pages, 5c410dd4663aefb0
+-Directory, lives of block:town/ball, plate "none", piece 3, level 14: 4 pages, aea66600eda2b906
++Directory, lives of block:town/ball, plate "none", piece 3, level 11: 3 pages, 9eb2e0dbca836225
++Directory, lives of block:town/ball, plate "none", piece 3, level 12: 6 pages, d3945eba6b00f657
++Directory, lives of block:town/ball, plate "none", piece 3, level 13: 11 pages, b8e8390d2386e135
++Directory, lives of block:town/ball, plate "none", piece 3, level 14: 4 pages, 740928a4772f4d3b
+ Directory, lives of block:town/ball, plate "none", piece 3, level 8: one page, f7b8e041192faa67
+ Directory, lives of block:town/ball, plate "none", piece 3, level 9: 2 pages, a5612ab93766129e
+-Directory, lives of block:town/ball, plate "none", piece 4, level 10: 3 pages, e42aef1e6f4a8cb4
+-Directory, lives of block:town/ball, plate "none", piece 4, level 11: 3 pages, 006fb9cb9e54d857
+-Directory, lives of block:town/ball, plate "none", piece 4, level 12: 6 pages, e61f101ab1440094
+-Directory, lives of block:town/ball, plate "none", piece 4, level 13: 11 pages, 4ccd48e36e26e129
+-Directory, lives of block:town/ball, plate "none", piece 4, level 14: 5 pages, 216d58b5a40fab57
+-Directory, lives of block:town/ball, plate "none", piece 4, level 8: one page, 286be446099b412e
+-Directory, lives of block:town/ball, plate "none", piece 4, level 9: 2 pages, 7b699176f741b574
+-Directory, lives of block:town/ball, plate "none", piece 5, level 10: 3 pages, 77db2e3d3fbcab7f
+-Directory, lives of block:town/ball, plate "none", piece 5, level 11: 3 pages, ea24660f4642825b
+-Directory, lives of block:town/ball, plate "none", piece 5, level 12: 6 pages, 3f024954e186f33f
+-Directory, lives of block:town/ball, plate "none", piece 5, level 13: 11 pages, 6bad89780438175b
+-Directory, lives of block:town/ball, plate "none", piece 5, level 14: 5 pages, b4e6312d8b71a4d5
+-Directory, lives of block:town/ball, plate "none", piece 5, level 8: one page, 286be446099b412e
+-Directory, lives of block:town/ball, plate "none", piece 5, level 9: 2 pages, 7b699176f741b574
+-What stands on block:town/ball, plate "none", level 10: 27 pages, b71a7000a69a70d6
+-What stands on block:town/ball, plate "none", level 11: 4 pages, 8610c8907ad9b4e4
+-What stands on block:town/ball, plate "none", level 12: 110 pages, 69d8d6ce2a1d25ea
+-What stands on block:town/ball, plate "none", level 13: 87 pages, 0b79cce4e17fc9fc
+-What stands on block:town/ball, plate "none", level 14: 91 pages, a353402366a02134
+-What stands on block:town/ball, plate "none", level 15: 138 pages, ea497de3ad3232fb
+-What stands on block:town/ball, plate "none", level 16: 20 pages, befacdde4b0e167d
+-What stands on block:town/ball, plate "none", level 8: one page, 4a466b63adee37a5
+-What stands on block:town/ball, plate "none", level 9: one page, 2b3596d613e40818
++Directory, lives of block:town/ball, plate "none", piece 4, level 10: 3 pages, 0346612e68013672
++Directory, lives of block:town/ball, plate "none", piece 4, level 11: 3 pages, 174a5f86cc9b3674
++Directory, lives of block:town/ball, plate "none", piece 4, level 12: 6 pages, e2c9bc9495b3907e
++Directory, lives of block:town/ball, plate "none", piece 4, level 13: 11 pages, 4967db55b2cacc41
++Directory, lives of block:town/ball, plate "none", piece 4, level 14: 5 pages, d0cb4c45e7db551f
++Directory, lives of block:town/ball, plate "none", piece 4, level 8: one page, ed0029fc1df1b957
++Directory, lives of block:town/ball, plate "none", piece 4, level 9: 2 pages, fcbdd1c712d3a196
++Directory, lives of block:town/ball, plate "none", piece 5, level 10: 3 pages, daebafd2eda2e392
++Directory, lives of block:town/ball, plate "none", piece 5, level 11: 3 pages, b1eaa7c61ce71093
++Directory, lives of block:town/ball, plate "none", piece 5, level 12: 6 pages, 8b87ef5f10d7bbf6
++Directory, lives of block:town/ball, plate "none", piece 5, level 13: 11 pages, 2ee09095558ccc9e
++Directory, lives of block:town/ball, plate "none", piece 5, level 14: 5 pages, 1da8b4da22ad4745
++Directory, lives of block:town/ball, plate "none", piece 5, level 8: one page, ed0029fc1df1b957
++Directory, lives of block:town/ball, plate "none", piece 5, level 9: 2 pages, fcbdd1c712d3a196
++What stands on block:town/ball, plate "none", level 10: 27 pages, f57c23eea01ad088
++What stands on block:town/ball, plate "none", level 11: 4 pages, 1a53790821c50a1a
++What stands on block:town/ball, plate "none", level 12: 110 pages, 0252738749619b3f
++What stands on block:town/ball, plate "none", level 13: 87 pages, a12b908150f7fa59
++What stands on block:town/ball, plate "none", level 14: 91 pages, cb4dc03f540db65d
++What stands on block:town/ball, plate "none", level 15: 138 pages, 9b1d4a5d38a0c506
++What stands on block:town/ball, plate "none", level 16: 20 pages, 1c5a9c5f8c3b498f
++What stands on block:town/ball, plate "none", level 8: one page, 46a94a0271c3548c
++What stands on block:town/ball, plate "none", level 9: one page, 0e8660ea75d2d688
+diff --git a/tests/cook/names/two.txt b/tests/cook/names/two.txt
+index 28f8954b..1ee1e1cf 100644
+--- a/tests/cook/names/two.txt
++++ b/tests/cook/names/two.txt
+@@ -11,8 +11,8 @@ Directory, cover block:two/銀河: one page, 03e34626eaacd1ea
+ Directory, cover block:two/오른쪽: one page, 986c52e3538fc3e6
+ Directory, cover block:two/왼쪽: one page, 0a2095c5213efa86
+ Directory, cover block:two/하나: one page, d932b2c046027e84
+-Directory, lives of block:two/सूखा, plate "крыша", piece 0, level 10: 4 pages, d4dcde36066b7698
+-Directory, lives of block:two/सूखा, plate "крыша", piece 0, level 11: 4 pages, a386f6753ee3be84
++Directory, lives of block:two/सूखा, plate "крыша", piece 0, level 10: 4 pages, d6411cccb241b529
++Directory, lives of block:two/सूखा, plate "крыша", piece 0, level 11: 4 pages, c488cd299112cfdf
+ Directory, names piece 0: one page, 5b4ef0fe61e3d25a
+ Directory, root: one page, df2fb1d40dfb711b
+ Directory, thing block:two/δίδυμοι: one page, 7915cc6ed7b04984
+@@ -168,5 +168,5 @@ What lies in block:two/δίδυμοι: one page, 1ae626d19cec2468
+ What lies in block:two/παν: one page, 88e06c4fad8f3593
+ What lies in block:two/सूखा: one page, aee7069673aafe6b
+ What lies in block:two/銀河: one page, d12c3d6ad5d2a5bd
+-What stands on block:two/सूखा, plate "крыша", level 6: one page, c873de01ee8d723b
+-What stands on block:two/सूखा, plate "крыша", level 7: 2 pages, 85e43b4ad73c1a56
++What stands on block:two/सूखा, plate "крыша", level 6: one page, 4ad4f7f0027996e4
++What stands on block:two/सूखा, plate "крыша", level 7: 2 pages, ff0108ce06c305a0
+diff --git a/tests/cook/stays.ts b/tests/cook/stays.ts
+index fd7b0f35..9cd8bae8 100644
+--- a/tests/cook/stays.ts
++++ b/tests/cook/stays.ts
+@@ -35,15 +35,19 @@ export interface Told {
+   readonly turn: number;
+   readonly height: number;
+   readonly size: number;
+-  readonly model: number;
++  readonly part: number;
++  /** How sure it is and how sure its dates are, each by its place in `SURENESS`. */
+   readonly sure: number;
++  readonly datesSure: number;
++  /** Its place among the reasons in the head of its page. */
++  readonly why: number;
+   readonly chance: number;
+   /** When it started, in seconds from the middle of the dates of its page, and how long it lasts. */
+   readonly began: number;
+   readonly lasts: number;
+ }
+ 
+-export function toldBy({ tile, base, entries }: StaysHeader, { table }: Stays): Told[] {
++export function toldBy({ tile, base, entries }: StaysHeader, { table, why }: Stays): Told[] {
+   const view = new DataView(table.buffer);
+   return Array.from({ length: entries }, (_, row): Told => {
+     const byte = row * STAY_BYTES;
+@@ -60,8 +64,10 @@ export function toldBy({ tile, base, entries }: StaysHeader, { table }: Stays):
+       turn: view.getUint16(byte + 20, true),
+       height: base + (view.getUint32(byte + 24, true) & 0xffffff) / 512,
+       size: view.getUint8(byte + 22),
+-      model: view.getUint8(byte + 7),
+-      sure: view.getUint8(byte + 11),
++      part: view.getUint8(byte + 7),
++      sure: view.getUint8(byte + 11) % 8,
++      datesSure: Math.floor(view.getUint8(byte + 11) / 8),
++      why: why[row] as number,
+       chance: view.getUint8(byte + 23),
+       began: view.getFloat32(byte + 12, true),
+       lasts: view.getFloat32(byte + 16, true),
+diff --git a/tests/cook/town.ts b/tests/cook/town.ts
+index 4e21cceb..b83fd955 100644
+--- a/tests/cook/town.ts
++++ b/tests/cook/town.ts
+@@ -1,7 +1,7 @@
+ import { sineAndCosine } from '../../contract/angles.ts';
+-import type { Sureness } from '../../contract/evidence.ts';
++import type { Sureness, Why } from '../../contract/evidence.ts';
+ import { OWN_BYTES } from '../../contract/lives.ts';
+-import type { PageLink } from '../../contract/pages.ts';
++import type { PageLink, Template } from '../../contract/pages.ts';
+ import type { Pair } from '../../contract/places.ts';
+ import { compassAt, wayTo as wayOnBall } from '../../contract/plane.ts';
+ import type { Direction } from '../../contract/tiles.ts';
+@@ -91,7 +91,7 @@ export function townsfolk(many = TOWNSFOLK, seed = 18n): readonly InTown[] {
+     const facing = [0, 1, 2].map((axis) => {
+       return sine * (eastward[axis] as number) + cosine * (northward[axis] as number);
+     }) as [number, number, number];
+-    const { models, sure } = KINDS[kind];
++    const { models, sure, datesSure, why } = KINDS[kind];
+     const hasShape = kind === 'great' || (kind === 'house' && whole(0, 10) === 0);
+     all.push({
+       number: all.length,
+@@ -105,8 +105,10 @@ export function townsfolk(many = TOWNSFOLK, seed = 18n): readonly InTown[] {
+       },
+       size,
+       sure,
++      datesSure,
++      ...(why && { why }),
+       own: Uint8Array.from({ length: OWN_BYTES }, (_, byte) => all.length / 256 ** byte),
+-      ...(hasShape ? { shape: shapeOf(size) } : { model: modelOf(kind, whole(0, models)) }),
++      ...(hasShape ? { shape: shapeOf(size) } : { part: partOf(kind, whole(0, models)) }),
+     });
+   }
+   function shapeOf(size: number): Shape {
+@@ -204,19 +206,50 @@ export function townsfolk(many = TOWNSFOLK, seed = 18n): readonly InTown[] {
+ 
+ type Kind = 'house' | 'shed' | 'great' | 'tree' | 'rock' | 'stall' | 'ship' | 'person';
+ 
+-const KINDS: Readonly<Record<Kind, { readonly models: number; readonly sure: Sureness }>> = {
+-  house: { models: 6, sure: 'worked out' },
+-  shed: { models: 2, sure: 'made up' },
+-  great: { models: 1, sure: 'measured' },
+-  tree: { models: 5, sure: 'example' },
+-  rock: { models: 3, sure: 'measured' },
+-  stall: { models: 4, sure: 'example' },
+-  ship: { models: 3, sure: 'disputed' },
+-  person: { models: 8, sure: 'made up' },
++/** What the town knows of all that is of one kind. */
++interface OfKind {
++  readonly models: number;
++  /** Said of a kind that the library makes, out of the bytes that each of them keeps. */
++  readonly isTemplate?: true;
++  readonly sure: Sureness;
++  readonly datesSure: Sureness;
++  /** Left out where nobody says why it is there. */
++  readonly why?: Why;
++}
++
++const SURVEY = 'block:town/survey';
++
++const KINDS: Readonly<Record<Kind, OfKind>> = {
++  house: {
++    models: 6,
++    sure: 'worked out',
++    datesSure: 'example',
++    why: { source: SURVEY, also: ['block:town/tax-roll'] },
++  },
++  shed: { models: 2, sure: 'made up', datesSure: 'made up' },
++  great: { models: 1, sure: 'measured', datesSure: 'disputed', why: { source: SURVEY } },
++  tree: {
++    models: 5,
++    isTemplate: true,
++    sure: 'example',
++    datesSure: 'made up',
++    why: { rule: 'trees in yards', version: 1 },
++  },
++  rock: { models: 3, sure: 'measured', datesSure: 'worked out', why: { source: SURVEY } },
++  stall: {
++    models: 4,
++    isTemplate: true,
++    sure: 'example',
++    datesSure: 'example',
++    why: { rule: 'market days', version: 2 },
++  },
++  ship: { models: 3, sure: 'disputed', datesSure: 'measured', why: { source: 'block:town/harbour-book' } },
++  person: { models: 8, sure: 'made up', datesSure: 'made up' },
+ };
+ 
+-/** The page of a model that nobody has made. */
+-function modelOf(kind: Kind, at: number): PageLink {
++/** What something is a copy of: a template of the library, or the page of a model that nobody has made. */
++function partOf(kind: Kind, at: number): PageLink | Template {
++  if (KINDS[kind].isTemplate) return { template: kind };
+   const place = Object.keys(KINDS).indexOf(kind) * 16 + at;
+   return { page: place.toString(16).padStart(32, 'f'), bytes: 1_000 + place };
+ }
+diff --git a/tests/kit/lives.chip.test.ts b/tests/kit/lives.chip.test.ts
+index f17752bc..e5171ed6 100644
+--- a/tests/kit/lives.chip.test.ts
++++ b/tests/kit/lives.chip.test.ts
+@@ -165,7 +165,9 @@ describe('on the chip', { timeout: 60_000 }, () => {
+       for (const { one, told, stays, page, words } of await ask(look, date, 'who and where')) {
+         if (!words) continue;
+         const [whole = 0] = words.whole;
+-        expect([(whole >> 10) & 63, (whole >> 16) & 255, whole >>> 24]).toEqual([2, told.model, told.sure]);
++        expect([(whole >> 10) & 63, (whole >> 16) & 255]).toEqual([2, told.part]);
++        // The two answers lie next to each other, with three bits each.
++        expect([(whole >>> 24) & 7, whole >>> 27]).toEqual([told.sure, told.datesSure]);
+         const [size = 0, out = 0, age = 0, chance = 0] = words.broken.subarray(4);
+         const exact = sizeOfStep(told.size);
+         expect(size / exact).toBeCloseTo(1, 4);
+diff --git a/tests/kit/lives/tell.wgsl b/tests/kit/lives/tell.wgsl
+index aaa73a1b..8983175b 100644
+--- a/tests/kit/lives/tell.wgsl
++++ b/tests/kit/lives/tell.wgsl
+@@ -25,7 +25,8 @@ fn told(at: u32, row: u32, first: vec4u, last: vec4u) -> Told {
+ fn who_and_where(@builtin(vertex_index) at: u32, @builtin(instance_index) row: u32) -> Told {
+   let page = pages[row];
+   let stay = stays[page.first + at];
+-  let chosen = vec4u(at + 1, page.ball, model_of(stay), sureness_of(stay));
++  let sure = sureness_of(stay) | (sureness_of_dates(stay) << 3);
++  let chosen = vec4u(at + 1, page.ball, part_of(stay), sure);
+   let numbers = vec4f(size_of(stay), come_out(stay, page), age_of(stay, page), chance_of(stay));
+   let foot = placed(stay, page).foot;
+   // Two halves in one word leave room for the place.
+diff --git a/tests/load/stays.test.ts b/tests/load/stays.test.ts
+new file mode 100644
+index 00000000..7d6be3a7
+--- /dev/null
++++ b/tests/load/stays.test.ts
+@@ -0,0 +1,114 @@
++import { beforeAll, describe, expect, test } from 'vitest';
++import type { Style } from '../../contract/buildings.ts';
++import { asColumns, NO_WHY, OWN_BYTES, STAY_BYTES, type Stay, surenessIn } from '../../contract/lives.ts';
++import type { Content } from '../../contract/page-file.ts';
++import { modelsAmong, type StaysHeader } from '../../contract/pages.ts';
++import { contentPage } from '../../cook/page.ts';
++import { cookedForm } from '../../engine/load/fetcher/cooked.ts';
++import type { Opened } from '../../engine/load/fetcher/fetcher.ts';
++import { formsOf } from '../../engine/stages/ground/forms.ts';
++import { dressOf } from '../../kit/templates/building/dress.ts';
++import { solidOf } from '../../kit/templates/building/from-recipe.ts';
++import { bytesOf, UNSEEN } from '../../kit/templates/building/packed.ts';
++
++/*
++ * A page of stays once it has come, with a stay of each sort in it: two buildings with a shape of their own, a copy of a
++ * model and two templates of the library.
++ */
++
++const MODEL = '0123456789abcdef'.repeat(2);
++const STYLE: Style = { name: 'house', walls: 'plain', roof: { shape: 'flat', look: 'gravel' } };
++const DATES = [1, 2, 3].map((day) => ({ day, nanoseconds: 0 }));
++
++/** The shape of a building and what a stay of it keeps of its own, as the cook writes them. */
++function written(height: number) {
++  const outline = [
++    [0, 0],
++    [12, 0],
++    [6, 6],
++  ] as const;
++  const building = { style: STYLE.name, outline, height };
++  const placed = solidOf(building, STYLE, () => 0);
++  if (!placed) throw new Error('This building is too small to see.');
++  const walls = placed.solid.plan.outline.map(() => UNSEEN);
++  return { shape: bytesOf(placed.solid, { walls }), own: dressOf(building, STYLE) };
++}
++
++const [LOW, HIGH] = [written(4), written(25)];
++const SHAPES = Uint8Array.from([...LOW.shape, ...HIGH.shape]);
++
++const stay = (more: Partial<Stay>): Stay => ({
++  start: 0,
++  across: 5,
++  up: 6,
++  turn: 0,
++  height: 7,
++  size: 150,
++  sure: 'measured',
++  datesSure: 'example',
++  own: new Uint8Array(OWN_BYTES),
++  ...more,
++});
++
++const STAYS: readonly Stay[] = [
++  stay({ part: 1, own: Uint8Array.of(9, 8, 7, 6, 5), why: 1, sure: 'example' }),
++  stay({ own: LOW.own, why: 0 }),
++  stay({ part: 0, end: 2 }),
++  stay({ part: 1, own: Uint8Array.of(1, 2, 3, 4, 5), why: 1, datesSure: 'made up' }),
++  stay({ start: 1, own: HIGH.own, why: 0, sure: 'worked out' }),
++];
++
++const HEADER: StaysHeader = {
++  contract: 0,
++  holds: 'stays',
++  of: 'block:up/ball',
++  plate: 'none',
++  tile: { face: 0, level: 12, x: 3, y: 4 },
++  entries: STAYS.length,
++  dates: DATES.length,
++  first: 1,
++  base: 0,
++  parts: [MODEL, { template: 'tree' }],
++  whys: [{ source: 'block:up/survey' }, { rule: 'trees in yards', version: 1 }],
++  shapes: SHAPES.length,
++};
++
++describe('a page of stays that has come', () => {
++  let come: Opened<Extract<Content, { stays: unknown }>>;
++  beforeAll(async () => {
++    const { name, file } = await contentPage(HEADER, [], [asColumns(DATES, STAYS), SHAPES]);
++    const { unpacked, ...rest } = await cookedForm.content(file, name);
++    if (!('stays' in unpacked)) throw new Error('This is no page of stays.');
++    come = { ...rest, unpacked };
++  });
++
++  test('gives the chip its table and its shapes, and nothing of its reasons', () => {
++    const { stays } = come.unpacked;
++    expect(come.given).toEqual([stays.table.buffer, stays.shapes.buffer]);
++    expect(come.bytes).toBe(STAY_BYTES * STAYS.length + SHAPES.length);
++    // What is given to the chip is gone from here. The reasons have to stay.
++    expect(come.given).not.toContain(stays.why.buffer);
++  });
++
++  test('tells of each stay why it is there, and how sure it and its dates are', () => {
++    const { header, stays } = come.unpacked;
++    expect([...stays.why]).toEqual([1, 0, NO_WHY, 1, 0]);
++    expect(header.whys[stays.why[4] as number]).toEqual({ source: 'block:up/survey' });
++    const said = STAYS.map((_, row) => surenessIn(stays.table[row * STAY_BYTES + 11] as number));
++    expect(said).toEqual(STAYS.map(({ sure, datesSure }) => ({ sure, datesSure })));
++  });
++
++  test('has one page more to be asked for, because a template lies in the library', () => {
++    expect(modelsAmong(come.unpacked.header.parts)).toEqual([MODEL]);
++  });
++
++  test('gives a form to each building, however many models and templates stand between them', () => {
++    const { header, stays } = come.unpacked;
++    expect(formsOf(header, stays).map(({ row, height }) => ({ row, height }))).toEqual([
++      { row: 1, height: 4 },
++      { row: 4, height: 25 },
++    ]);
++    // Whoever draws a template finds its five numbers in its row.
++    expect([...stays.table.subarray(STAY_BYTES - OWN_BYTES, STAY_BYTES)]).toEqual([9, 8, 7, 6, 5]);
++  });
++});
+diff --git a/tests/omnia/ground.test.ts b/tests/omnia/ground.test.ts
+index ca56d3da..6b38ddb7 100644
+--- a/tests/omnia/ground.test.ts
++++ b/tests/omnia/ground.test.ts
+@@ -100,7 +100,8 @@ describe('a building page handed to the picture', () => {
+     dates: 2,
+     first: first.day,
+     base: -7,
+-    models: [],
++    parts: [],
++    whys: [],
+     shapes: 0,
+   };
+   const site: Stay = {
+@@ -111,6 +112,7 @@ describe('a building page handed to the picture', () => {
+     height: STEPS_A_METRE * 7.25,
+     size: 75,
+     sure: 'worked out',
++    datesSure: 'example',
+     own: new Uint8Array(OWN_BYTES).fill(215),
+   };
+   const page = 'ab'.repeat(16);

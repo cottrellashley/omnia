@@ -1,4 +1,6 @@
+import { CELLS_DOWN, COLDEST_TOLD } from '../../contract/climate-page.ts';
 import byDateCode from './by-date.wgsl?raw';
+import climateCode from './climate.wgsl?raw';
 import coverCode from './cover.wgsl?raw';
 import crowdsCode from './crowds.wgsl?raw';
 import crownsCode from './crowns.wgsl?raw';
@@ -20,6 +22,8 @@ import nearCode from './near.wgsl?raw';
 import noiseCode from './noise.wgsl?raw';
 import paintCode from './paint.wgsl?raw';
 import pressedCode from './pressed.wgsl?raw';
+import printedCode from './printed.wgsl?raw';
+import printsCode from './prints.wgsl?raw';
 import shadeCode from './shade.wgsl?raw';
 import stripesCode from './stripes.wgsl?raw';
 import treesCode from './trees.wgsl?raw';
@@ -47,6 +51,12 @@ export const LIVING = { file: 'kit/shaders/living.wgsl', code: livingCode };
 
 /** What the date does to the ground of a picture: snow, straw, ice on water and lamps. It needs `LIVING` as well. */
 export const BY_DATE = { file: 'kit/shaders/by-date.wgsl', code: byDateCode };
+
+/** The climate of a place. A shader that uses it is given its maps and a sampler that goes round and round, and binds both by name. */
+export const CLIMATE = {
+  file: 'kit/shaders/climate.wgsl',
+  code: `${climateCode}\nconst CELLS_DOWN = ${CELLS_DOWN}.0;\nconst COLDEST_TOLD = ${COLDEST_TOLD}.0;\n`,
+} as const;
 
 /** Where the edges of flat faces run in the picture, for the ink and for smooth edges. */
 export const EDGES = { file: 'kit/shaders/edges.wgsl', code: edgesCode };
@@ -104,7 +114,26 @@ export const CROWNS = {
   many: 12,
   side: 256,
   copies: 7,
-  strips: 14 + 112 * 240,
+  strips: 14 * 4 + 112 * 240,
+  wood: 112 * (1 + 6 * (1 + 3)),
+  pieces: 4,
+  /** The first of the wood are the limbs. Before so many strips come these and the branches, and the twigs after them. */
+  limbs: 14,
+  branches: 112,
+  /**
+   * How many branches and how many twigs show in the picture itself, and then in each of its smaller copies. From afar a bare
+   * crown is a haze of twigs round a few limbs.
+   */
+  shows: [
+    [112, 280],
+    [104, 120],
+    [24, 72],
+    [7, 40],
+    [3, 16],
+    [2, 6],
+    [1, 2],
+    [1, 1],
+  ],
   shown: 8192,
 } as const;
 
@@ -147,3 +176,19 @@ export const HILLS = {
     { name: 'cells', bake: 'bake_cells', side: 96, copies: 5 },
   ],
 } as const;
+
+/**
+ * A shader by itself, which works out the flat patterns that natural ground is made of. Each is a function in the shader
+ * that fills one print. All prints are so many pixels wide, and those of the first sort have so many smaller copies.
+ */
+export const PRINTS = {
+  file: 'kit/shaders/prints.wgsl',
+  code: [hillsCode, printsCode].join('\n'),
+  side: 512,
+  copies: 8,
+  prints: ['print_few_hills', 'print_many_hills', 'print_ridges', 'print_few_waves', 'print_many_waves'],
+  plates: ['print_plates', 'print_middles'],
+} as const;
+
+/** Reads those patterns. A shader that uses it is given the prints as well, and binds them by name. */
+export const PRINTED = { file: 'kit/shaders/printed.wgsl', code: printedCode };

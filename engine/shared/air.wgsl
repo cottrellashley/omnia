@@ -9,6 +9,8 @@ struct Air {
   // The haze in it scatters every colour alike, and most of it straight on. It lies lower.
   haze: f32,
   haze_high: f32,
+  // How much light the smoke in that haze swallows on a way straight up.
+  soot: f32,
 }
 
 // Light on a way through air: what comes in along it, and how much is left of what lies behind.
@@ -40,6 +42,13 @@ fn air_to_lamp(far: f32, rise: f32, thin: vec2f, dense: vec2f) -> vec2f {
   return root * (2 * sqrt(closest) * exp(min(thin - closest * from_middle, vec2f(60))) - dense / (1 - root * rise));
 }
 
+// How much of red, green and blue light the haze and the smoke in it take on a way straight up. Smoke swallows blue the
+// most, so all that is seen through it is brown.
+const BROWN = vec3f(0.68, 1, 1.45);
+fn haze_takes(air: Air) -> vec3f {
+  return air.haze + air.soot * BROWN;
+}
+
 // How many times each of the two gets thinner by 2.718 in one radius.
 fn thins(air: Air) -> vec2f {
   return 1 / vec2f(air.high, air.haze_high);
@@ -51,7 +60,7 @@ const SWALLOWS = vec3f(0.2, 0.85, 0.03);
 fn left_of_lamp(air: Air, far: f32, rise: f32) -> vec3f {
   let thin = thins(air);
   let lies = air_to_lamp(far, rise, thin, exp(min((1 - far) * thin, vec2f(0))));
-  return exp(-(air.scatters + air.scatters.g * SWALLOWS) * lies.x - air.haze * lies.y);
+  return exp(-(air.scatters + air.scatters.g * SWALLOWS) * lies.x - haze_takes(air) * lies.y);
 }
 
 // Goes along a straight way through the air, from one length to another, and gathers what a lamp gives it. It takes
@@ -68,6 +77,7 @@ fn through_air(air: Air, start: vec3f, way: vec3f, first: f32, last: f32, lamp: 
   let haze_there = air.haze * thin.y;
   let clear_on = clear_there * (evenly + 0.25 * AGAIN);
   let stops = air.scatters + air.scatters.g * SWALLOWS;
+  let dims = haze_takes(air);
   var taken = vec3f(0);
   var comes = vec3f(0);
   for (var at = 0u; at < many; at += 1) {
@@ -80,9 +90,9 @@ fn through_air(air: Air, start: vec3f, way: vec3f, first: f32, last: f32, lamp: 
     let here = step * dense;
     // What the air takes between the lamp and this place, and then between here and the eye.
     let lies = air_to_lamp(far, dot(place, lamp) / far, thin, dense);
-    let half = 0.5 * (clear_there * here.x + haze_there * here.y);
+    let half = 0.5 * (clear_there * here.x + dims * thin.y * here.y);
     taken += half;
-    comes += exp(-taken - stops * lies.x - air.haze * lies.y) * (clear_on * here.x + haze_there * onward * here.y);
+    comes += exp(-taken - stops * lies.x - dims * lies.y) * (clear_on * here.x + haze_there * onward * here.y);
     taken += half;
     if at + 1 == many { break; }
   }

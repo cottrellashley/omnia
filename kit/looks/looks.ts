@@ -1,5 +1,6 @@
 import {
   AIR_BEFORE_OXYGEN,
+  AIR_FULL_OF_SMOKE,
   type Air,
   airBetween,
   CLEAR_AIR,
@@ -13,6 +14,7 @@ import bandedGasCode from './banded-gas.wgsl?raw';
 import bareLandCode from './bare-land.wgsl?raw';
 import bareRockCode from './bare-rock.wgsl?raw';
 import blueGasCode from './blue-gas.wgsl?raw';
+import burningSkyCode from './burning-sky.wgsl?raw';
 import coolingCrustCode from './cooling-crust.wgsl?raw';
 import driftIceCode from './drift-ice.wgsl?raw';
 import dustCode from './dust.wgsl?raw';
@@ -32,8 +34,10 @@ import plainCode from './plain.wgsl?raw';
 import plainsCode from './plains.wgsl?raw';
 import redDustCode from './red-dust.wgsl?raw';
 import seaCode from './sea.wgsl?raw';
+import seaUnderSmokeCode from './sea-under-smoke.wgsl?raw';
 import shallowSeaCode from './shallow-sea.wgsl?raw';
 import skinCode from './skin.wgsl?raw';
+import smokeCode from './smoke.wgsl?raw';
 import starCode from './star.wgsl?raw';
 import sulphurCode from './sulphur.wgsl?raw';
 import thickCloudCode from './thick-cloud.wgsl?raw';
@@ -59,8 +63,16 @@ interface Look {
   readonly grain?: 'struck' | 'cracked' | 'rough' | 'cloudy';
   /** How strong that is. Without it, 1. */
   readonly grained?: number;
+  /**
+   * How far the coast of such ground reaches past its outline in a map, at most, in radii of its body. A map of an old age
+   * tells a coast by a corner every hundred kilometres or two, and this gives it bays and capes between those. Without it a
+   * map is taken at its word.
+   */
+  readonly frayed?: number;
   /** Whether plants grow on its land. Then the colours in a picture of it are told fuller than they are. */
   readonly living?: boolean;
+  /** Set where it shows how warm and how wet each place is, by the maps of a climate. */
+  readonly climate?: true;
   /**
    * Set where the first picture of a visit may show it. A chip that has never seen the shaders builds these looks and the
    * plain one alone before that picture, because each more would keep it waiting. The others follow behind the pictures.
@@ -76,12 +88,22 @@ export const PALE: Colour = [0.78, 0.88, 1];
 /** How much steeper hills are told where nothing veils them, and where thin air with dust in it does. */
 const [BARE, DUSTY] = [0.06, 0.1] as const;
 
+/** The coasts of land and of shallows. The two differ, so that no shelf runs along its shore like a second line. */
+const [OLD_SHORE, SHORE, SHELF] = [0.02, 0.009, 0.022] as const;
+
 /** The standard looks, by the names that recipes give them. */
 const LOOKS: Readonly<Record<string, Look>> = {
   // The first one stands in for every look that the kit does not have.
   plain: { code: plainCode, afar: PALE },
   sea: { code: seaCode, air: CLEAR_AIR, living: true, comesFirst: true, afar: [0.3, 0.55, 1] },
-  land: { code: landCode, air: CLEAR_AIR, living: true, comesFirst: true, afar: [1, 0.86, 0.52] },
+  land: {
+    code: landCode,
+    air: CLEAR_AIR,
+    living: true,
+    climate: true,
+    comesFirst: true,
+    afar: [1, 0.86, 0.52],
+  },
   ice: { code: iceCode, hills: BARE, grain: 'cracked', comesFirst: true, afar: [0.84, 0.94, 1] },
   'bare rock': { code: bareRockCode, hills: BARE, grain: 'struck', afar: [1, 0.93, 0.86] },
   molten: { code: moltenCode, air: THICK_AIR, afar: [1, 0.4, 0.14] },
@@ -105,11 +127,26 @@ const LOOKS: Readonly<Record<string, Look>> = {
   'thick cloud': { code: thickCloudCode, groundless: true, air: HAZE_OVER_CLOUD, afar: [1, 0.88, 0.64] },
   'orange haze': { code: orangeHazeCode, groundless: true, air: DEEP_HAZE, afar: [1, 0.65, 0.31] },
   sulphur: { code: sulphurCode, hills: BARE, grain: 'rough', afar: [1, 0.83, 0.5] },
-  'bare land': { code: bareLandCode, on: 'land', air: CLEAR_AIR, afar: [1, 0.8, 0.6] },
+  'bare land': {
+    code: bareLandCode,
+    on: 'land',
+    air: CLEAR_AIR,
+    climate: true,
+    frayed: OLD_SHORE,
+    afar: [1, 0.8, 0.6],
+  },
   'young star': { code: youngStarCode, groundless: true, on: 'star', afar: [1, 0.76, 0.5] },
-  'shallow sea': { code: shallowSeaCode, on: 'sea', air: CLEAR_AIR, afar: [0.3, 0.86, 1] },
+  'shallow sea': { code: shallowSeaCode, on: 'sea', air: CLEAR_AIR, frayed: SHELF, afar: [0.3, 0.86, 1] },
   'grey ice': { code: greyIceCode, on: 'bare rock', hills: BARE, grain: 'struck', afar: [1, 0.97, 0.94] },
-  'mild land': { code: mildLandCode, on: 'land', air: CLEAR_AIR, living: true, afar: [1, 0.86, 0.52] },
+  'mild land': {
+    code: mildLandCode,
+    on: 'land',
+    air: CLEAR_AIR,
+    living: true,
+    climate: true,
+    frayed: SHORE,
+    afar: [1, 0.86, 0.52],
+  },
   'drift ice': { code: driftIceCode, hills: BARE, grain: 'cracked', afar: [0.84, 0.94, 1] },
   'glowing cloud': {
     code: glowingCloudCode,
@@ -127,6 +164,15 @@ const LOOKS: Readonly<Record<string, Look>> = {
   },
   'white cloud': { code: whiteCloudCode, groundless: true, air: HAZE_OVER_CLOUD, afar: [1, 1, 1] },
   'green sea': { code: greenSeaCode, on: 'sea', air: AIR_BEFORE_OXYGEN, afar: [0.74, 1, 1] },
+  'burning sky': { code: burningSkyCode, on: 'molten', groundless: true, afar: [1, 0.36, 0.1] },
+  smoke: { code: smokeCode, groundless: true, afar: [1, 0.78, 0.6] },
+  'sea under smoke': {
+    code: seaUnderSmokeCode,
+    on: 'sea',
+    air: AIR_FULL_OF_SMOKE,
+    living: true,
+    afar: [1, 0.8, 0.62],
+  },
 };
 
 const NAMES = Object.keys(LOOKS);
@@ -163,6 +209,11 @@ export function isLiving(name: string): boolean {
   return LOOKS[name]?.living ?? false;
 }
 
+/** Whether a look shows how warm and how wet each place is. */
+export function showsClimate(name: string): boolean {
+  return LOOKS[name]?.climate ?? false;
+}
+
 /** The colour of a look from very far off. */
 export function colourOfLook(name: string): Colour {
   return LOOKS[name]?.afar ?? PALE;
@@ -188,7 +239,16 @@ export function piecesOfLooks(
   const much = looks.flatMap(([name, { grained }]) => {
     return grained === undefined ? [] : [`    case ${numberOfLook(name)}: { return ${grained}; }`];
   });
+  const coasts = looks.flatMap(([name, { frayed }]) => {
+    return frayed === undefined ? [] : [`    case ${numberOfLook(name)}: { return ${frayed}; }`];
+  });
   const patterns = `
+fn frayed_by(look: u32) -> f32 {
+  switch look {
+${coasts.join('\n')}
+    default: { return 0; }
+  }
+}
 fn much_of_pattern(look: u32) -> f32 {
   switch look {
 ${much.join('\n')}

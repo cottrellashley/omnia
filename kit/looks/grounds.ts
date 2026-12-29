@@ -15,6 +15,8 @@ export interface SortOfGround {
   readonly edge?: { readonly wide: number; readonly colour: Colour };
   /** Whether the wind draws its strokes there. They move on the beat. */
   readonly isWet?: true;
+  /** Whether nobody has built on it. Each of these has a shader of its own, in `wilds`, and shows more the closer one comes. */
+  readonly isWild?: true;
 }
 
 const KERB = { wide: 0.24, colour: '#c4bfb4' } as const;
@@ -32,7 +34,7 @@ export const GROUNDS = [
   { name: 'scrub', shows: 'low bushes with grass between them', colour: '#566046' },
   { name: 'wood', shows: 'the floor of a wood, under its trees', colour: '#465238' },
   { name: 'turf', shows: 'a pitch that is mown in stripes', colour: '#5f7f47' },
-  { name: 'field', shows: 'a field with its rows', colour: '#9a9458' },
+  { name: 'field', shows: 'a field with its rows', colour: '#8f8a66' },
   { name: 'marsh', shows: 'wet ground, with water between the reeds', colour: '#6a7050', isWet: true },
   { name: 'sports ground', shows: 'a hard court, green or red', colour: '#6d7f77' },
   {
@@ -47,12 +49,62 @@ export const GROUNDS = [
   { name: 'pier', shows: 'planks over water', colour: '#9a8f80', edge: { wide: 0.35, colour: '#54483c' } },
   { name: 'rails', shows: 'railway lines on their bed of stones', colour: '#6f675e' },
   { name: 'bridge', shows: 'the deck of a bridge', colour: '#a5a097', edge: { ...KERB, wide: 0.45 } },
-  {
-    name: 'ice',
-    shows: 'snow on old ice, with drifts, blue ice between them, and cracks',
-    colour: '#ccd5db',
-  },
+  { name: 'ice', shows: 'snow and ice', colour: '#a8b6c1', isWild: true },
   { name: 'zebra', shows: 'white bars where people cross a road', colour: '#d6d5cf' },
+  {
+    name: 'bare rock',
+    shows: 'ledges and blocks of rock, with splits and lichen',
+    colour: '#a89b8c',
+    isWild: true,
+  },
+  {
+    name: 'dunes',
+    shows: 'a desert of sand, with dunes, ripples and grains',
+    colour: '#ac9476',
+    isWild: true,
+  },
+  {
+    name: 'stones',
+    shows: 'a plain or a slope of stones, from blocks down to grit',
+    colour: '#988a78',
+    isWild: true,
+  },
+  {
+    name: 'tundra',
+    shows: 'moss, lichen and low shrubs over frozen ground',
+    colour: '#736f54',
+    isWild: true,
+  },
+  {
+    name: 'moss',
+    shows: 'moss and lichen, before there was any other plant',
+    colour: '#736e53',
+    isWild: true,
+  },
+  { name: 'forest floor', shows: 'old leaves with moss, ferns and twigs', colour: '#746855', isWild: true },
+  { name: 'needle floor', shows: 'old needles with moss, cones and twigs', colour: '#6f5e4e', isWild: true },
+  {
+    name: 'fern floor',
+    shows: 'ferns, before there was any leaf that falls',
+    colour: '#5f5d48',
+    isWild: true,
+  },
+  { name: 'wild grass', shows: 'tufts of grass, green and gold', colour: '#8d8766', isWild: true },
+  {
+    name: 'mud',
+    shows: 'mud, wet in its creeks and cracked where it is dry',
+    colour: '#7b7166',
+    isWild: true,
+  },
+  { name: 'bog', shows: 'pools with lilies between ridges of moss', colour: '#736d4f', isWild: true },
+  {
+    name: 'old bog',
+    shows: 'pools between ridges of moss, before there were flowers',
+    colour: '#736d4f',
+    isWild: true,
+  },
+  { name: 'pack ice', shows: 'floes of ice, close beside each other', colour: '#a4aeb6', isWild: true },
+  { name: 'ice floes', shows: 'floes of ice that drift in open water', colour: '#8d969e', isWild: true },
 ] as const satisfies readonly SortOfGround[];
 
 export type NameOfGround = (typeof GROUNDS)[number]['name'];
@@ -73,6 +125,11 @@ export function isWet(look: number): boolean {
   const ground: SortOfGround | undefined = GROUNDS[look];
   return ground?.isWet === true;
 }
+
+/** The sorts that nobody has built on, by their numbers. */
+export const WILDS: ReadonlySet<number> = new Set(
+  GROUNDS.flatMap((ground: SortOfGround, at) => (ground.isWild ? [at] : [])),
+);
 
 /** Whether a line goes round each piece of a sort. */
 export function hasEdge(look: number): boolean {

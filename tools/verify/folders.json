@@ -25,6 +25,7 @@
     "tools/gather": [],
     "tools/bodies": [],
     "tools/climate": [],
+    "tools/earth": ["content"],
     "tools/matter": [],
     "tools/merge": [],
     "tools/numbers": ["apps/rig"],

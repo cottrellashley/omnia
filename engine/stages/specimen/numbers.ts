@@ -245,9 +245,14 @@ function countsOf(repeat: PieceOnPage['repeat']): readonly [number, number, numb
   return [2 * x + 1, 2 * y + 1, 2 * z + 1];
 }
 
-/** The pieces of a specimen, one after another. Each has a seed of its own. */
+/** The pieces of a specimen, one after another. */
 export function piecesNumbers(pieces: readonly PieceOnPage[]) {
-  return inARow(pieces.map((piece, nth) => pieceNumbers(piece, 1 + nth * 9_973)));
+  return inARow(pieces.map((piece, nth) => pieceNumbers(piece, seedOf(nth))));
+}
+
+/** Each piece has a seed of its own, and none has 0. The copies move by it. */
+function seedOf(piece: number): number {
+  return 1 + piece * 9_973;
 }
 
 function pieceNumbers({ forms, copies, repeat, moves, inTheWay }: PieceOnPage, seed: number) {
@@ -270,9 +275,16 @@ function wayOf(axis: Point | undefined): Point {
   return [axis[0] / long, axis[1] / long, axis[2] / long];
 }
 
-/** A cloud of dots, with the copies that it hangs on. */
-export interface Cloud extends DotsOnPage {
-  readonly copies: readonly [first: number, count: number];
+/** A cloud of dots, with the copies that it hangs on and how these move. */
+export interface Cloud extends DotsOnPage, Pick<PieceOnPage, 'copies' | 'moves'> {
+  /** Which piece of its specimen it belongs to. */
+  readonly piece: number;
+}
+
+export function cloudsOf(pieces: readonly PieceOnPage[]): Cloud[] {
+  return pieces.flatMap(({ dots, copies, moves }, piece) => {
+    return dots.map((cloud) => ({ ...cloud, copies, moves, piece }));
+  });
 }
 
 export function cloudNumbers(clouds: readonly Cloud[], surfaces: readonly SurfaceOnPage[]) {
@@ -280,13 +292,14 @@ export function cloudNumbers(clouds: readonly Cloud[], surfaces: readonly Surfac
 }
 
 function dotsNumbers(dots: Cloud, surface: SurfaceOnPage) {
-  const { at, within, shell, count, seed, pixels, copies } = dots;
+  const { at, within, shell, count, seed, pixels, copies, moves, piece } = dots;
   return new Written(BYTES.dots)
     .numbers(...at, shell?.radius ?? within ?? 0)
     .whole(shell?.number ?? 0, count, seed)
     .numbers(pixels)
     .numbers(...lightOf(surface.wash), surface.glow || 1)
-    .whole(...copies, 0, 0).view;
+    .whole(...copies, moves.inStep ? 0 : seedOf(piece))
+    .numbers(moves.stray ?? 0).view;
 }
 
 function inARow(structs: readonly Uint8Array[]): Uint8Array<ArrayBuffer> {

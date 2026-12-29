@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import type { Plan } from '../../engine/plan/plan.ts';
 import {
+  keptFor,
   type LampsView,
   numbersOfShade,
   SHADE_BYTES,
@@ -159,5 +160,12 @@ describe('the picture of the lamp', () => {
         [3840, 2160],
       ].map(([x, y]) => sideFor([x as number, y as number])),
     ).toEqual([1024, 2048, 4096, 4096]);
+  });
+
+  test('stays as it is while pixels give way, and goes once it is far too large or too small', () => {
+    expect([3840, 3584, 3072, 2816].map((asked) => keptFor(asked, 3840))).toEqual([3840, 3840, 3840, 3840]);
+    expect(keptFor(2560, 3840)).toBe(2560);
+    expect(keptFor(4096, 3840)).toBe(4096);
+    expect(keptFor(1024, 1)).toBe(1024);
   });
 });

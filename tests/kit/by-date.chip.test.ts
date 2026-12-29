@@ -2,9 +2,13 @@ import { resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import {
   depthOf,
+  floorOf,
+  LAKE,
   numberOfDepth,
+  numberOfFloor,
   numberOfLamps,
   numberOfLeaves,
+  numberOfMud,
   numberOfOldIce,
   numberOfSnow,
   SEASON,
@@ -102,6 +106,25 @@ describe('snow and ice', () => {
     expect(sum(await covered(half, 0.7))).toBeGreaterThan(sum(await covered(half)) + 5);
   });
 
+  test('lie in the winters of an ice age where the number tells of a place that is nearly cold enough', async () => {
+    const days = async (stood: number, ice: number) => {
+      const told = await ask(
+        'covered',
+        YEAR.map((year) => [read(numberOfSnow(stood)), stands(year), 0, ice, 0, 0]),
+      );
+      return (365 * told.reduce((sum, [much]) => sum + much, 0)) / told.length;
+    };
+    // No lamp ever stands so low, so none of the three has snow now.
+    for (const stood of [-0.48, -0.55, -0.7]) expect(await days(stood, 0)).toBe(0);
+    const [near, further, far] = [await days(-0.48, 0.7), await days(-0.55, 0.7), await days(-0.7, 0.7)];
+    expect(near).toBeGreaterThan(60);
+    expect(further).toBeGreaterThan(20);
+    expect(further).toBeLessThan(near);
+    expect(far).toBe(0);
+    // It comes by and by, with the ice.
+    expect(await days(-0.48, 0.35)).toBeLessThan(near / 2);
+  });
+
   test('make fields white and leave woods dark, and change nothing of what is white already', async () => {
     const [wood, field, ice] = [
       [0.02, 0.035, 0.015],
@@ -157,23 +180,68 @@ describe('leaves', () => {
 });
 
 describe('water and lamps', () => {
-  test('a floor is seen through shallow water, and the red of it goes first', async () => {
-    const depths = [0.5, 1, 2, 5, 10, 20, 40, 80, 300, 600];
-    const told = await ask(
-      'floor_of_water',
-      depths.map((metres) => [read(numberOfDepth(metres))]),
-    );
+  /** What is seen of a floor at places of which so much is told, once the sea has fallen by so many metres. */
+  const floors = (places: readonly (readonly [share: number, deep: number, fallen?: number])[]) => {
+    const asked = places.map(([share, deep, fallen = 0]) => [read(numberOfFloor(share)), read(deep), fallen]);
+    return ask('floor_of_water', asked);
+  };
+
+  test('a floor is seen by how clear its water is and not by how deep, and the red of it goes first', async () => {
+    const shares = [1, 0.8, 0.5, 0.2, 0.05, 0.01, 0];
+    const told = await floors(shares.map((share) => [share, numberOfDepth(12)]));
     for (const [at, [red, green, blue, deep]] of told.entries()) {
-      const metres = depths[at] as number;
-      expect(deep).toBeCloseTo(depthOf(numberOfDepth(metres)), 2);
-      expect(Math.abs(deep - metres)).toBeLessThan(0.05 + 0.06 * metres);
-      if (metres > 1.5) expect(red).toBeLessThan(green);
-      if (at > 0) expect(green).toBeLessThan(told[at - 1]?.[1] as number);
-      if (metres > 50) expect(Math.max(red, green, blue)).toBeLessThan(0.01);
+      expect(Math.abs(deep - 12)).toBeLessThan(0.8);
+      expect(Math.abs(green - 0.3 * (shares[at] as number))).toBeLessThan(0.003);
+      if (at === 0) continue;
+      expect(green).toBeLessThan(told[at - 1]?.[1] as number);
+      if (green > 0) expect(red).toBeLessThan(green);
+      if (green > 0) expect(blue).toBeGreaterThan(green * 0.8);
     }
-    // A place that tells of lamps says nothing of a floor.
-    const [bridge] = await ask('floor_of_water', [[read(numberOfLamps(0.2))]]);
-    expect(Math.max(...(bridge as Four).slice(0, 3))).toBeLessThan(1e-6);
+    // Mud hides a floor under two metres of water. A place that tells of lamps says nothing of a floor.
+    const [mud, bridge] = await floors([
+      [0, numberOfDepth(2)],
+      [0.5, numberOfLamps(0.2)],
+    ]);
+    for (const hidden of [mud, bridge]) expect(Math.max(...(hidden as Four).slice(0, 3))).toBeLessThan(1e-6);
+  });
+
+  test('a little mud makes water green, and where it is thick the water is brown', async () => {
+    const shares = [0, 0.05, 0.3, 1];
+    const mud = await ask(
+      'mud_in_water',
+      shares.map((share) => [read(numberOfMud(share))]),
+    );
+    const [none, thin, , thick] = mud as [Four, Four, Four, Four];
+    expect(none[2]).toBeCloseTo(0.06, 6);
+    for (const [at, light] of mud.map(bright).entries()) {
+      if (at > 0) expect(light).toBeGreaterThan(bright(mud[at - 1] as Four));
+    }
+    expect(thin[1] - none[1]).toBeGreaterThan(2 * (thin[0] - none[0]));
+    expect(thick[0]).toBeGreaterThan(1.2 * thick[1]);
+    expect(thick[1]).toBeGreaterThan(1.6 * thick[2]);
+    // Where a floor is seen there is none.
+    const [clear] = await ask('mud_in_water', [[read(numberOfFloor(0.4))]]);
+    expect(clear).toEqual(none);
+  });
+
+  test('as the sea falls its water gets shallower and more of its floor is seen, but a lake stays as it is', async () => {
+    const falls = [0, 20, 40, 60, 79, 100];
+    const told = await floors(falls.map((fallen) => [0.001, numberOfDepth(80), fallen]));
+    for (const [at, [, green, , deep]] of told.entries()) {
+      expect(Math.abs(deep - Math.max(0, 80 - (falls[at] as number)))).toBeLessThan(0.8);
+      if (at > 0) expect(green).toBeGreaterThan(told[at - 1]?.[1] as number);
+    }
+    // Under no water at all the floor is as bright as sand, and at its usual height next to nothing is seen of it.
+    expect(told.at(-1)?.[1]).toBeCloseTo(0.3, 3);
+    expect(told[0]?.[1]).toBeLessThan(0.001);
+    const own = await floors([
+      [0.2, LAKE, 0],
+      [0.2, LAKE, 120],
+      [0.2, numberOfDepth(3000), 0],
+      [0.2, numberOfDepth(3000), 120],
+    ]);
+    for (const [at, answer] of own.entries()) expect(answer, `${at}`).toEqual(own[0]);
+    expect(own[0]?.[3]).toBe(160);
   });
 
   test('lamps shine by night alone, the brighter the more light there is, and all go out where none is lit', async () => {
@@ -212,7 +280,15 @@ test('the numbers of a file say what they were made from', () => {
   }
   expect([numberOfSnow(-1), numberOfSnow(1), numberOfSnow(7)]).toEqual([0, 255, 255]);
   expect([numberOfLeaves(0), numberOfLeaves(1), numberOfLeaves(-1)]).toEqual([128, 255, 1]);
-  expect([numberOfDepth(0), numberOfDepth(600), numberOfDepth(9000)]).toEqual([128, 1, 1]);
+  expect([numberOfDepth(0), numberOfDepth(160), numberOfDepth(9000)]).toEqual([108, 1, 1]);
+  for (const metres of [0, 3, 40, 120, 159]) {
+    expect(Math.abs(depthOf(numberOfDepth(metres)) - metres)).toBeLessThan(0.8);
+  }
+  // A lake tells of no depth, and neither does land with lamps or without any. All of them count as the deepest.
+  for (const number of [LAKE, 126, numberOfLamps(0), numberOfLamps(1)]) expect(depthOf(number)).toBe(160);
+  expect([numberOfFloor(0), numberOfFloor(1), numberOfMud(0), numberOfMud(1)]).toEqual([128, 255, 128, 1]);
+  for (const share of [0, 0.02, 0.3, 1])
+    expect(Math.abs(floorOf(numberOfFloor(share)) - share)).toBeLessThan(0.01);
   expect([numberOfLamps(0), numberOfLamps(1)]).toEqual([128, 255]);
   expect([numberOfOldIce(1), numberOfOldIce(0)]).toEqual([0, 255]);
   expect(UNCHANGING).toEqual([numberOfSnow(-1), numberOfLeaves(0), numberOfDepth(1e4), numberOfOldIce(1)]);

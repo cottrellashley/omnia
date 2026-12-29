@@ -120,6 +120,14 @@ const THINGS_IN = 0.38;
 const FILLS_IN = [0.5, 0.8] as const;
 /** and the colours of the whole picture go over between these two. */
 const GOES_OVER = [0.4, 0.9] as const;
+/**
+ * What floats in space may open into a glow. So the opening is all dark in its middle, and no wider than the sample, before it
+ * goes out to the corners.
+ */
+const FLOATS_FREE = [0.36, 0.66] as const;
+const FLOATS_WIDE = [0.6, 1] as const;
+/** How far that opening goes out before, in reaches. It is half gone where the sample ends. */
+const FLOATS_FIRST = 1.6;
 /** Up to this part of its radius an opening is quite open. From there on it thins out. */
 const QUITE_OPEN = 0.25;
 
@@ -160,7 +168,7 @@ export function samplesIn(way: WayDown, view: ViewWithin, window: Window): Sampl
     };
   });
   const opening = from < to ? openingOf(steps, depth, view, window, axes, flat) : undefined;
-  const cut = alone < 1 ? cutOf(way, view, axes, alone) : laidOver(way, view);
+  const cut = alone < 1 ? cutOf(way, view, axes, alone) : laidOver(way, depth, view, window);
   return {
     samples: shown,
     ...(opening && { opening }),
@@ -253,16 +261,22 @@ function openingOf(
 ): Opening {
   const [right, up, toward] = placed(axes, view, middleFrom(steps, at, view.width));
   const near = 1 - flat * toward;
-  const reach = (steps[at] as StepDown).reach / view.width;
-  // At the end the part that is quite open reaches past the corners of the picture.
-  const widest = (HIDES * toTheCorners(view, window)) / QUITE_OPEN;
   return {
     middle: [right / near, up / near],
-    radius: reach * (1 + (widest - 1) * softly(partOf(opened, FILLS_IN[0], 1))),
+    radius: openTo((steps[at] as StepDown).reach / view.width, partOf(opened, FILLS_IN[0], 1), view, window),
     things: softly(partOf(opened, 0, THINGS_IN)),
     fills: softly(partOf(opened, ...FILLS_IN)),
     mixed: softly(partOf(opened, ...GOES_OVER)),
   };
+}
+
+/**
+ * How far out a step has opened that reaches so many widths, after a part of the way that this takes. At the end it is quite
+ * open past the corners of the picture.
+ */
+function openTo(reach: number, gone: number, view: ViewWithin, window: Window, first = 1): number {
+  const widest = (HIDES * toTheCorners(view, window)) / QUITE_OPEN;
+  return reach * (first + (widest - first) * softly(gone));
 }
 
 /** How the first sample still lies in the surface that it is cut from. */
@@ -300,30 +314,29 @@ function cutFromIn({ outside }: WayDown, view: ViewWithin): CutFrom | undefined 
 
 /**
  * How the first sample is laid over all else where no surface is left that it is cut from. What floats in space lies in
- * none from the start. So all of it lies open in a light of its own, and comes out of the dark as the rest goes into it.
+ * none from the start. It opens out of its middle into whatever is there, such as a glow that fills everything, as each
+ * further sample does in the one before it.
  */
-function laidOver(way: WayDown, view: ViewWithin): Cut | undefined {
+function laidOver(way: WayDown, depth: Depth, view: ViewWithin, window: Window): Cut | undefined {
   const { width, at: [right, up] = IN_THE_MIDDLE, outside, share = 1 } = view;
+  const opened = outside || depth.at > 0 ? 1 : depth.opened;
+  if (opened === 1 && share === 1) return undefined;
   const { reach } = way.steps[0] as StepDown;
-  const shows = share * (outside ? 1 : softly(goneFrom(SHOWS[0] * reach, SHOWS[1] * reach, width)));
-  if (shows === 1) return undefined;
   return {
-    // As if the surface lay behind all of it, and faced the eye.
-    middle: [right, up, -reach / width],
+    // As if the surface went through its middle, and faced the eye.
+    middle: [right, up, 0],
     out: [0, 0, 1],
-    radius: OPEN_TO_ALL,
-    shows,
+    radius: openTo(reach / width, partOf(opened, ...FLOATS_WIDE), view, window, FLOATS_FIRST),
+    shows: share * softly(partOf(opened, 0, THINGS_IN)),
     dusk: outside ? share : 0,
     lit: LIGHT[1],
-    rest: 1 - shows,
+    rest: 1 - share * softly(partOf(opened, ...FLOATS_FREE)),
     kept: 0,
     ...ownColour(way),
   };
 }
 
 const IN_THE_MIDDLE = [0, 0] as const;
-/** So far from the middle of a face there is nothing of a sample any more, in widths. */
-const OPEN_TO_ALL = 1e3;
 
 /** How far the furthest corner of the picture lies from where the samples are drawn, in widths. */
 function toTheCorners({ at = IN_THE_MIDDLE }: ViewWithin, window: Window): number {

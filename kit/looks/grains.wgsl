@@ -156,3 +156,12 @@ fn craters(at: vec3f, often: f32, size: u32) -> vec4f {
   }
   return sum;
 }
+
+// How far a cape of a ragged coast reaches out at a spot, from 0 to 1, and how fast that grows. `own`: the way to the spot
+// from the middle of a body of radius 1, and `pixel`: how large a pixel is there.
+fn capes_at(own: vec3f, pixel: f32) -> vec4f {
+  let hill = hills_on_hills(CAPES * own, CAPES * pixel, 3, 0.5);
+  return vec4f(0.8 * CAPES * hill.xyz, saturate(0.45 + 0.8 * hill.w));
+}
+// How many hills there are to a radius: one in some 600 km on a body like the Earth.
+const CAPES = 11.0;

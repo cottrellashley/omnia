@@ -27,13 +27,15 @@ export interface Way {
    */
   readonly aSecond?: number;
   readonly window?: { readonly width: number; readonly height: number };
+  /** Whether each picture is kept as large as the window is. */
+  readonly isWhole?: boolean;
 }
 
 /** Opens a page of Omnia, and films it. */
 export async function filmOf(
   browser: Browser,
   address: string,
-  { shots, runs = 0, isBack = false, aSecond, window = WINDOW }: Way,
+  { shots, runs = 0, isBack = false, aSecond, window = WINDOW, isWhole = false }: Way,
   say: (line: string) => void,
 ): Promise<Film> {
   const context = await browser.newContext({ viewport: window });
@@ -51,7 +53,8 @@ export async function filmOf(
       timeout: PATIENCE_AT_FIRST,
     });
     const held = aSecond ? { aSecond, line: LINE } : undefined;
-    await page.evaluate(filmInPage, { shots, runs, isBack, held, kept: KEPT, patience: PATIENCE });
+    const kept = isWhole ? ([window.width, window.height] as const) : KEPT;
+    await page.evaluate(filmInPage, { shots, runs, isBack, held, kept, patience: PATIENCE });
     const drawn: Drawn[] = [];
     // The pictures are fetched as they come, so that a long film never stands in the page as a whole.
     for (let isOver = false; !isOver; ) {

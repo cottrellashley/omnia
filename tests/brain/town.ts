@@ -76,6 +76,7 @@ export async function townOnBall(standing: readonly Standing[]): Promise<TownOnB
       children: () => undefined,
       looks: () => undefined,
       outlines: () => undefined,
+      climate: () => undefined,
       tiles: () => undefined,
       lives: (of, plate, tile, piece) => lives(of, plate, tile, piece, isHeld),
       stays: (page) => (isHeld(page) ? pages.get(page) : undefined),

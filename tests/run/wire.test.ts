@@ -317,6 +317,8 @@ describe.each(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
       often: 'as a rule',
       leansBack: false,
       late: () => {},
+      leavesOut: () => false,
+      prepareForGround: () => undefined,
       isWhole: true,
       hasMore: false,
       draw: () => {},

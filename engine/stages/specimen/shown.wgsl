@@ -181,11 +181,16 @@ fn middle_of_face() -> vec3f {
   return vec3f(picture.cut.xy, (picture.face.w - dot(picture.cut.xy, out.xy)) / max(out.z, 0.05));
 }
 
+// What floats in space was cut from no surface, so none goes into the dusk round it.
+fn floats() -> bool { return picture.kept <= 0 && picture.dusk <= 0; }
+
 // How much of the light of the surface is left at a point. The dusk comes in from the edges of the picture, and what is left is
-// a pool of light round the face.
+// a pool of light round the face. What floats in space opens out of its middle, as each further sample does in the one before it.
 fn still_lit(point: vec2f) -> f32 {
-  let away = distance(point, picture.cut.xy) / picture.lit;
-  return picture.rest * (1 - picture.dusk * (1 - exp(-away * away)));
+  let away = distance(point, picture.cut.xy);
+  if (floats()) { return 1 - (1 - picture.rest) * (1 - smoothstep(0.25, 1.0, away / picture.cut.z)); }
+  let far = away / picture.lit;
+  return picture.rest * (1 - picture.dusk * (1 - exp(-far * far)));
 }
 
 // Where the sample was seen at a pixel: how deep that lies under its face, and how far from the middle of it, in widths.
@@ -222,19 +227,30 @@ fn shown(in: Taken) -> @location(0) vec4f {
   let blurred = textureSampleLevel(soft, between, read_at(in.corner.xy / 2, 2, textureDimensions(soft)), 0);
   // The soft picture has half the size, so it misses thin lines. A pixel that is sharp itself stays so.
   let own = smoothstep(0.7, 2.2, abs(textureLoad(lenses, pixel, 0).x) / picture.pixel);
-  var light = mix(sharp, blurred.rgb, min(blurred.a, own)) + textureLoad(glows, pixel, 0).rgb;
+  let dots = textureLoad(glows, pixel, 0).rgb;
+  var light = mix(sharp, blurred.rgb, min(blurred.a, own)) + dots;
   // What is bright spreads, and the corners are a little darker, once the sample is in a light of its own.
   let alone = 1 - picture.kept;
   let glare = textureSampleLevel(bright, between, read_at(in.corner.xy / 4, 4, textureDimensions(bright)), 0).rgb;
   light += glare * 0.55 * alone;
-  light *= 1 - 0.32 * alone * smoothstep(0.35, 1.15, length(point));
+  let vignette = 1 - 0.32 * alone * smoothstep(0.35, 1.15, length(point));
+  light *= vignette;
   let depth = textureLoad(depths, pixel, 0);
   // What fills the room behind the sample is none of that surface, so it has a light of its own from the start.
   let given = light * select(vec3f(ALONE), in.by, depth > 0);
-  if (picture.rest <= 0) { return vec4f(given, 1); }
+  // What it opened in is gone. What floats in space first gets dark in its middle, and then opens to the corners.
+  if (picture.rest <= 0 && !(floats() && picture.cut.z > 0)) { return vec4f(given, 1); }
 
   let left = still_lit(point);
-  if (depth <= 0) { return vec4f(given, 1) * (1 - left); }
+  if (depth <= 0 || floats()) {
+    // The dots of what floats in space shine out of whatever is there, before anything fills the room between them. They take on
+    // their own colours as that goes, because blue light on top of white would look darker than the white. All else of the
+    // sample would be dark against a glow, so it comes with what fills the room.
+    let shine = picture.shows * (1 - smoothstep(0.35, 1.0, distance(point, picture.cut.xy) / picture.cut.z));
+    let early = select(0.0, max(0, shine - (1 - left)), floats());
+    let sparks = mix(dots, vec3f(dot(dots, vec3f(0.3, 0.6, 0.1))), left);
+    return vec4f(given, 1) * (1 - left) + vec4f(sparks * vignette * ALONE * early, 0);
+  }
   let seen = seen_at(point, depth);
   let has_look = picture.spread > 0;
   let is_block = has_look && samples[0].round == 0;
@@ -255,7 +271,7 @@ fn shown(in: Taken) -> @location(0) vec4f {
   let through = textureLoad(source, pixel, 0).a;
   let into = smoothstep(0.0, SEEN_INTO, picture.sunk / samples[0].reach) * smoothstep(1.0, HARDLY_CLEAR, through);
   which = 0;
-  let dusk = behind(point) * ALONE * (1 - 0.32 * alone * smoothstep(0.35, 1.15, length(point)));
+  let dusk = behind(point) * ALONE * vignette;
   // What stands on the bed comes in over it. The bed itself goes into the dusk.
   let filled = max(light + through * (behind(point) - in.mean), 0.3 * light) * in.by;
   let colour = select(given, mix(mix(dusk, fine, left), filled, into), is_bed);

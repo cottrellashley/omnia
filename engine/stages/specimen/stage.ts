@@ -16,8 +16,9 @@ import {
 } from '../../../kit/templates/solid/faces.ts';
 import type { Chip } from '../../gpu/chip.ts';
 import type { DrawPass, Pass } from '../../gpu/passes.ts';
-import { makeBufferPool, makeInnerPicture } from '../../gpu/pools.ts';
+import { giveBackPicture, makeBufferPool, makeInnerPicture } from '../../gpu/pools.ts';
 import { buildShader, type ShaderPiece } from '../../gpu/shaders.ts';
+import { keptWhileNeeded } from '../../gpu/spare.ts';
 import type { Plan } from '../../plan/plan.ts';
 import type { SampleSeen, SamplesSeen } from '../../plan/samples.ts';
 import bricksCode from './bricks.wgsl?raw';
@@ -35,6 +36,7 @@ import {
   CLOUDS,
   type Cloud,
   cloudNumbers,
+  cloudsOf,
   copiesOf,
   fillingOf,
   lampNumbers,
@@ -172,12 +174,6 @@ export async function buildSpecimenStage(
   const clouds = pool('clouds of dots', HELD, CLOUDS * BYTES.dots, UNIFORM);
   const corners = pool('corners of solids', HELD, MOST_FACES.corners * BYTES_OF_FACES.corner, CORNERS);
   const triangles = pool('triangles of solids', HELD, MOST_FACES.triangles * BYTES_OF_FACES.triangle, INDEX);
-
-  const shades = makeInnerPicture(chip, 'specimen: what the lamp sees', {
-    width: TWO * SHADE_PIXELS,
-    height: SHADE_PIXELS,
-    format: 'depth32float',
-  }).createView();
 
   const shaderOf = ({ file, code }: ShaderPiece, ...parts: readonly ShaderPiece[]) => {
     return buildShader(chip, file, code, EYE, ...parts);
@@ -395,8 +391,14 @@ export async function buildSpecimenStage(
   };
   const picture = { 0: pictures.at(eyeSlot) };
 
-  /** The pictures of one size, and what the passes read of them. */
+  /** The pictures of one size, that of the lamp, and what the passes read of them. */
   const on = (inner: InnerPictures, surface: GPUTextureView) => {
+    const seenByLamp = makeInnerPicture(chip, 'specimen: what the lamp sees', {
+      width: TWO * SHADE_PIXELS,
+      height: SHADE_PIXELS,
+      format: 'depth32float',
+    });
+    const shades = seenByLamp.createView();
     const { nearest, depths, washes, facings, darkRough, dark, light, lenses, glows } = inner.views;
     const { soft, brightRough, brightAcross, bright, whole } = inner.views;
     const lit = (pipeline: GPURenderPipeline) => {
@@ -410,6 +412,11 @@ export async function buildSpecimenStage(
     };
     return {
       ...inner,
+      shades,
+      giveBack() {
+        inner.giveBack();
+        giveBackPicture(chip, seenByLamp);
+      },
       groups: {
         washed: [eye, matterGroup, group(nearestLayout, { 0: nearest }), patterns],
         dark: groupsOf(darkPipeline, picture, { 0: facings, 1: depths }),
@@ -436,6 +443,12 @@ export async function buildSpecimenStage(
   let made: Now | undefined;
   /** What the passes draw on. They only run once something is shown, and that makes it. */
   const now = () => made as Now;
+  /** They take more than half of what a whole picture may hold on the chip, and few pictures show a sample. */
+  const isKept = keptWhileNeeded();
+  function giveBack(): void {
+    made?.giveBack();
+    made = undefined;
+  }
 
   /** What has been asked for, by the looks that it knows. Many specimens have the same ones. */
   const asked = new Map<string, Promise<Painters>>();
@@ -601,7 +614,7 @@ export async function buildSpecimenStage(
       onto: () => ({
         colorAttachments: [],
         depthStencilAttachment: {
-          view: shades,
+          view: now().shades,
           depthLoadOp: 'clear',
           depthClearValue: 0,
           depthStoreOp: 'store',
@@ -665,7 +678,7 @@ export async function buildSpecimenStage(
         held.delete(out[0]);
         slot = out[1].slot;
       }
-      const own = entry.pieces.flatMap(({ dots, copies }) => dots.map((cloud) => ({ ...cloud, copies })));
+      const own = cloudsOf(entry.pieces);
       rows.write(slot, written);
       stuffs.write(slot, stuffNumbers(entry.surfaces));
       sorts.write(slot, sortNumbers(entry.block?.sorts ?? []));
@@ -678,14 +691,14 @@ export async function buildSpecimenStage(
     },
     over(picture) {
       below = picture;
-      made?.giveBack();
-      made = undefined;
+      giveBack();
     },
     show(plan, beat, size) {
       shown = (plan?.samples ?? []).flatMap((sample) => {
         const [known, own] = [held.get(sample.page), painters.get(sample.page)];
         return known && own ? [{ held: known, painters: own, seen: sample }] : [];
       });
+      if (!isKept(shown.length > 0)) giveBack();
       if (!plan || !below || shown.length === 0) {
         shown = [];
         return;

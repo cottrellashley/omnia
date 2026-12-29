@@ -208,7 +208,7 @@ fn placed(who: u32) -> Form {
   let seed = stirred(pieces[part].seed + copy + 4099 * again);
   let own = select(chances(seed), vec3f(0), pieces[part].in_step > 0);
   let more = select(chances(seed + 1), vec3f(0), pieces[part].in_step > 0);
-  place += pieces[part].stray * (0.72 * sin(TURN * (picture.beat + own)) + 0.28 * sin(TURN * (2 * picture.beat + more)));
+  place += pieces[part].stray * astray(own, more);
   var turn = own_turn;
   let swing = pieces[part].rock.w * sin(TURN * (vec3f(1, 1, 2) * picture.beat + more.yzx));
   if (pieces[part].rock.w != 0) {

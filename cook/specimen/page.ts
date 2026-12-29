@@ -19,7 +19,7 @@ import type { Moves, Piece, Specimen } from '../../contract/specimens.ts';
 import { facesOf, MOST_FACES, type SolidFaces } from '../../kit/templates/solid/faces.ts';
 import { CannotCook } from '../cannot.ts';
 import { contentPage, type PageFile } from '../page.ts';
-import { type Copy, laidOut } from './arrange.ts';
+import { type Copy, type Laid, laidOut, oneByOne } from './arrange.ts';
 import { grown, NEAR, widthOfGrain } from './grains.ts';
 import { boxOf, type Flat, solidRound, wornBox } from './solids.ts';
 import { type Stretch, stretchesOf, tangled } from './threads.ts';
@@ -203,7 +203,9 @@ export function onPage(specimen: SampleToLayOut): {
       if ('block' in form) cutOut ??= [nth, rows.forms.length - firstForm];
       put(form, called, dots);
     }
-    const { copies, repeat } = laidOut(piece.copies, called);
+    const laid = laidOut(piece.copies, called);
+    // The chip repeats forms by itself. A cloud of dots hangs on copies that are there one by one.
+    const { copies, repeat }: Laid = dots.length > 0 ? { copies: oneByOne(laid, called) } : laid;
     for (const { at, turn, size } of copies) rows.copies.push({ at: shares(minus(at, pin)), turn, size });
     const forms: Some = [firstForm, rows.forms.length - firstForm];
     return {

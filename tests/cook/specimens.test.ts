@@ -30,6 +30,9 @@ const EVERYTHING = sampleOf(
     in the way: is cut
   - name: crowd
     made of: [{ dots: { count: 5, within: 0.01 }, wash: "#ffffff" }]
+    copies: [{ crowd: { count: 40, box: [1, 1, 1], apart: 0.1, within: 1 } }]
+  - name: balls
+    made of: [{ ball: { at: [0, 0, 0], radius: 0.05 }, wash: "#00aa00" }]
     copies: [{ crowd: { count: 40, box: [1, 1, 1], apart: 0.1, within: 1 } }]`,
   'next: { specimen: block:samples/y, at: [0, 0, 0.5] }\nreach: 2',
 );
@@ -91,7 +94,7 @@ test('every length on a page is a share of the reach, and every place is counted
     expect(Math.hypot(at[0], at[1])).toBeCloseTo(0.2, 6);
     expect(at[2]).toBeCloseTo(-0.25, 6);
   }
-  const [forms, block, crowd] = entry.pieces;
+  const [forms, block, crowd, balls] = entry.pieces;
   expect(forms?.copies).toEqual([0, 5]);
   expect(forms?.moves).toEqual({
     stray: 0.01,
@@ -117,7 +120,9 @@ test('every length on a page is a share of the reach, and every place is counted
   ]);
   // Only its dots are drawn of this one, and they are none of the two.
   expect([crowd?.hasClear, crowd?.hasSolid, crowd?.forms[1]]).toEqual([false, false, 0]);
-  expect(crowd?.repeat?.steps[0]).toEqual([0.5, 0, 0]);
+  // They hang on copies that are there one by one. The chip repeats what has no dots.
+  expect(crowd?.repeat).toBeUndefined();
+  expect(balls?.repeat?.steps[0]).toEqual([0.5, 0, 0]);
   expect(entry.block?.box).toEqual([0.15, 0.15, 0.15]);
 });
 

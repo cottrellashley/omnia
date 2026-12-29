@@ -1,12 +1,15 @@
+import { depthOf } from '../../contract/ground-by-date.ts';
 import type { MapKey, MapLayer, MapOnGlobe } from '../../contract/parts.ts';
 import type { Pair } from '../../contract/places.ts';
 import { timesRound } from '../../contract/shapes.ts';
 import type { Direction } from '../../contract/tiles.ts';
-import type { ExactDate } from '../../contract/time/dates.ts';
+import { addSpan, compareDates, type ExactDate, type Span } from '../../contract/time/dates.ts';
+import { heightAt, shareThere } from '../../engine/brain/by-date.ts';
 import { cornersOf, onTheirWay, toDirection } from '../oracles/distances.ts';
 import { carried } from '../oracles/plates.ts';
 import { inDegrees, side } from '../oracles/sides.ts';
 import { inOne } from '../oracles/time.ts';
+import { changesOfEarth, daysOfIce, lookedUp } from './sheets.ts';
 import { cosmos, dateOf, inCosmos } from './sky.ts';
 
 /* What covers a place on our Earth on a date, as its recipes have it, asked the slow way. */
@@ -82,9 +85,35 @@ function takenBack(place: Direction, plate: string, date: ExactDate): Direction 
   return toDirection(inDegrees(carried(cosmos, EARTH, side(pair), plate, date, 'back')));
 }
 
+/** The picture of the Earth from above, which hides every other map from the date on which it is all there. */
+const { picture, life } = mapsOfEarth.find(({ name }) => name === 'today') as MapOnGlobe;
+export const PICTURE_FROM = addSpan(life?.start?.date as ExactDate, picture?.takes as Span);
+
+/** Whether the sea has left a place dry in a year that lies under it today, as the picture tells it. */
+export function fellDry([longitude, latitude]: Pair, year: number): boolean {
+  const [, , deep = 0] = lookedUp(changesOfEarth(), longitude, latitude, 1);
+  return deep < 118 && -heightAt(picture?.sea, dateOf(`${year}`)) > depthOf(deep);
+}
+
+/** Whether the sea at a place is frozen in a year: for some of it, or in every season. */
+export function frozenSea(place: Pair, year: number, when: 'winter' | 'every season'): boolean {
+  const date = dateOf(`${year}`);
+  if (compareDates(date, PICTURE_FROM) >= 0) {
+    return daysOfIce(...place, shareThere(picture?.ice, date)) > (when === 'winter' ? 0 : 364);
+  }
+  const layers = layersOn(date, ({ name }) =>
+    name.endsWith(`ice of ${when === 'winter' ? 'the winter' : when}`),
+  );
+  return covers(layers, toDirection(place), date);
+}
+
 /** Whether a place lies under ice in a year, or on a date. */
 export function underIce(place: Pair, when: number | ExactDate): boolean {
   const date = typeof when === 'number' ? dateOf(`${when}`) : when;
+  if (compareDates(date, PICTURE_FROM) >= 0) {
+    const [, , , old = 0] = lookedUp(changesOfEarth(), ...place, 1);
+    return old / 255 + shareThere(picture?.ice, date) > 1;
+  }
   return covers(
     layersOn(date, ({ look }) => look === 'ice'),
     toDirection(place),

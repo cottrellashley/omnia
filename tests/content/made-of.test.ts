@@ -12,7 +12,8 @@ import type { Known } from '../../engine/plan/known.ts';
 import { toDirection } from '../oracles/distances.ts';
 import { ballAt } from '../oracles/ground.ts';
 import { randomWholes } from '../random.ts';
-import { EARTH, layersOn, layersOver } from './covered.ts';
+import { EARTH, fellDry, frozenSea, layersOn, layersOver, underIce } from './covered.ts';
+import { changesOfEarth, lookedUp } from './sheets.ts';
 import { cosmos, dateOf, inCosmos } from './sky.ts';
 
 /*
@@ -99,6 +100,51 @@ test('the ice of an ice age is frozen water, and what it leaves is not', () => {
     expect(madeOf(EARTH, place, dateOf('2026'))).toBe('earth');
   }
 });
+
+test.each<[name: string, year: string, place: Pair, madeOf: string]>([
+  ['the ice sheet over Scotland and the North Sea', '-24500', [-4, 57], 'frozen water'],
+  ['the ice that lay over the north two million years ago', '-2100000', [-85, 60], 'frozen water'],
+  ['France in the last ice age, which had no ice', '-24500', [2, 47], 'earth'],
+  ['the floor of the English Channel, which was land', '-24500', [-1, 50.2], 'earth'],
+  ['the way on foot from Asia to America', '-24500', [-169, 61], 'earth'],
+  ['the Sahara, which was as dry', '-24500', [10, 23], 'sand'],
+  ['the sea between Greenland and Norway in the coldest winters', '-24500', [0, 70], 'frozen water'],
+  ['the open sea in the tropics', '-24500', [-30, 5], 'sea-water'],
+  ['the same sea a million years ago', '-1000000', [-30, 5], 'sea-water'],
+  ['France a million years ago', '-1000000', [2, 47], 'earth'],
+  ['Greenland a million years ago', '-1000000', [-40, 74], 'frozen water'],
+])('%s is told apart in the ice ages', (_, year, place, known) => {
+  expect(madeOf(EARTH, place, dateOf(year))).toBe(known);
+});
+
+test('the ice, the land and the sea of the ice ages lead into what the picture shows there', () => {
+  const random = randomWholes(1_503n);
+  const places = Array.from({ length: 1000 }, () => anywhere(random));
+  for (const year of [-1_000_000, -140_000, -24_500, -12_000]) {
+    const right = (place: Pair) => {
+      return seenFromAbove(place, year).includes(madeOf(EARTH, place, dateOf(`${year}`)));
+    };
+    const iceOnLand = places.filter((place) => isLand(place, year) && underIce(place, year));
+    // The outlines are older and coarser than the picture. So they differ along the edges, and in the mountains of Asia.
+    expect(places.filter(right).length / places.length, `${year}`).toBeGreaterThan(0.92);
+    expect(iceOnLand.filter(right).length / iceOnLand.length, `ice in ${year}`).toBeGreaterThan(0.8);
+  }
+});
+
+const [ICE, SEA, LAND] = [['frozen water'], ['sea-water'], ['earth', 'sand', 'water']] as const;
+
+/** What lies at a place in a year, as the picture of the Earth from above shows it: any of these. The sea is that of the winter. */
+function seenFromAbove(place: Pair, year: number): readonly string[] {
+  if (underIce(place, year)) return ICE;
+  if (isLand(place, year)) return LAND;
+  return frozenSea(place, year, 'winter') ? ICE : SEA;
+}
+
+/** Whether a place is no sea in a year, as the picture has it. */
+function isLand(place: Pair, year: number): boolean {
+  const [, , deep = 0] = lookedUp(changesOfEarth(), ...place, 1);
+  return deep >= 118 || fellDry(place, year);
+}
 
 test('all of the Earth was under ice 700 million years ago', () => {
   const random = randomWholes(1_501n);

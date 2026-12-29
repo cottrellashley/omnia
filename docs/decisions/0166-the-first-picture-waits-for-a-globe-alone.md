@@ -19,7 +19,9 @@
 
 **Until a shader is there, its part is missing and nothing waits.** A ground close by shows as the ball. A picture that lacks something says that it is still coarse, and comes again by itself once it lacks nothing.
 
-**Samples of matter stay as they were.** What draws them is begun when the first page of a sample is held.
+**What draws samples of matter comes last of all.** It is begun once everything else is built, or when the first page of a sample is held if that is sooner. A software chip always waits for that page, because it takes half a minute for these shaders and draws hardly anything meanwhile. The shaders that only one sample needs are still begun with its page ([D-0119](0119-a-sample-is-drawn-with-no-more-than-it-has.md)).
+
+**A browser is given one shader at a time.** The next one is handed over when the last one has been read, and pictures come in between. A browser reads shaders on the thread that also hands the pictures to the chip, and it reads all that it was given at once in one go. A software chip is given all of them at once, because each of its pictures takes too long for that.
 
 ## Why
 
@@ -41,13 +43,17 @@ The first picture was timed once more on that machine, in the Claude app's own b
 | The part of that in which shaders are built | 1.76 s | 1.06 s |
 | A link to New York at 1 km: the first picture that has the town | 4.57 s | not measured |
 
-The last shader was built 7.5 s after the page was opened. In all that time no picture was late: the longest gap was 19.3 ms, but for one of 62 ms right after the first picture.
+The last shader was built 7.5 s after the page was opened. In all that time no picture was late: the longest gap was 19.3 ms. Right after the first picture there is a pause of 40 to 90 ms, in which nothing new is there to be shown.
 
 **Each look costs time before the first picture.** On the same Mac the ball with every look takes 0.97 s to build, and with the first five 0.55 s. Each of the others adds 0.01 to 0.08 s. Both draw a globe in the same time.
 
 **The groups come one after another and not all at once,** because a browser builds some shaders side by side, and a dozen heavy ones hold up those that the picture lacks.
 
+**Reading is what holds up a picture, and not building.** On the way in to New York the pictures stood for 34 to 49 ms, 30 m above the street, in each of four rides on that Mac. There the first page of a sample came, and six shaders were handed over at once. The browser read them for 49 ms in one piece. What it built from them afterwards took up to 109 ms on other threads, and no picture was late for that. Two of the six hold every look of matter, and each takes a little under half of the time. So a picture can still be late by about 22 ms where one of these is read, and that now happens long before anybody comes close, most often while the view rests. Two rides since then had no gap above 10 ms at 30 m, and the sample was there when they came to it. The ball with all its looks and the walls of a town are of nearly the same length.
+
 ## What it gives up
+
+- What draws samples is built for everybody, also for those who never come to one. It takes about 2 MiB on the chip while there is no sample.
 
 - Somebody who dives from the first second on may come to a ground whose shaders are not there yet. Then the ball is drawn there for up to some seconds.
 - The stars come in about 0.3 s after the globe.
@@ -57,11 +63,12 @@ The last shader was built 7.5 s after the page was opened. In all that time no p
 
 ## What it changes
 
-`docs/design.md`: "One engine worker". In the code: `engine/draw/draw.ts`, `engine/draw/asks.ts`, `engine/draw/behind.ts`, `engine/gpu/forms.ts`, `engine/shared/light.ts`, `engine/shared/finish.ts`, `engine/stages/surface/surface.ts`, `engine/shared/hills.ts`, `kit/looks/looks.ts`.
+`docs/design.md`: "One engine worker". In the code: `engine/draw/draw.ts`, `engine/draw/asks.ts`, `engine/draw/behind.ts`, `engine/gpu/forms.ts`, `engine/gpu/shaders.ts`, `engine/shared/light.ts`, `engine/shared/finish.ts`, `engine/stages/surface/surface.ts`, `engine/shared/hills.ts`, `kit/looks/looks.ts`.
 
 ## How it is tested
 
 - `tests/draw/behind.test.ts`: what a picture lacks is built first, the others one after another, each once, and a fault is told.
+- `tests/gpu/shaders.test.ts`: a browser is never given a shader before it has read the last one, and one that is wrong holds up none of the others.
 - `tests/draw/first.chip.test.ts`: which shaders are built before the first picture, which plans ask for all looks, and that a picture at each of eight widths waits for what it is drawn with and for nothing else.
 - `tests/gpu/forms.test.ts`: a shader is drawn in the first of its forms that is there.
 - `tests/run/late-looks.test.ts`: a picture that lacked something comes again, and is settled only then.

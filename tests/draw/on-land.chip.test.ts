@@ -72,13 +72,31 @@ async function drawn(plan: Plan): Promise<Buffer> {
   return data;
 }
 
-/** The share of all pixels that differ in some colour by more than so many of 255 steps. */
-function apart(one: Buffer, other: Buffer, steps: number): number {
-  const pixels = Array.from({ length: one.length / 4 }, (_, pixel) => 4 * pixel);
-  const differ = pixels.filter((at) => {
-    return [0, 1, 2].some((colour) => Math.abs((one[at + colour] ?? 0) - (other[at + colour] ?? 0)) > steps);
+/** The steps from a pixel to itself and to the eight round it, counted in pixels. */
+const ROUND = [-1, 0, 1].flatMap((down) => [-1, 0, 1].map((right) => down * WINDOW.width + right));
+
+/**
+ * The share of the pixels of one picture that have a colour of their own: in some colour, all that lies round that place in
+ * the other picture is further off than so many of 255 steps, and to one side.
+ */
+function strange(one: Buffer, other: Buffer, steps: number): number {
+  const pixels = Array.from({ length: one.length / 4 }, (_, pixel) => pixel);
+  const found = pixels.filter((pixel) => {
+    return [0, 1, 2].some((colour) => {
+      const own = one[4 * pixel + colour] ?? 0;
+      const round = ROUND.map((step) => (other[4 * (pixel + step) + colour] ?? own) - own);
+      return Math.min(...round) > steps || Math.max(...round) < -steps;
+    });
   });
-  return differ.length / pixels.length;
+  return found.length / pixels.length;
+}
+
+/**
+ * How far two pictures differ, as the larger share of the two. The cover is laid on the land by parts of a pixel, so a line
+ * that is one pixel wide may lie between two rows of the other picture. A shift by two pixels would show.
+ */
+function apart(one: Buffer, other: Buffer, steps: number): number {
+  return Math.max(strange(one, other, steps), strange(other, one, steps));
 }
 
 // The land there lies some 20 m over the ball, and the flat roof of the tower 45 m over that.
@@ -100,7 +118,7 @@ describe('a view that does not know how high the land is', { timeout: PATIENCE }
       const picture = await drawn(planThrough(spot, width, spot.high));
       for (const height of [0, -30]) {
         const other = await drawn(planThrough(spot, width, height));
-        expect(apart(picture, other, 8), `${width} m, told ${height} m`).toBeLessThan(0.005);
+        expect(apart(picture, other, 8), `${width} m, told ${height} m`).toBeLessThan(0.001);
       }
     }
   });

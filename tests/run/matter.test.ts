@@ -92,6 +92,8 @@ describe('on the way into a piece of brick', { timeout: 60_000 }, () => {
       often: 'as a rule',
       leansBack: false,
       late: () => {},
+      leavesOut: () => false,
+      prepareForGround: () => undefined,
       isWhole: true,
       hasMore: false,
       draw: (plan) => drawn.push(plan),
