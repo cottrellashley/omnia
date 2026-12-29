@@ -15,6 +15,8 @@ Going far down into matter is what Omnia has and others do not. A person who zoo
 2. From a wall of New York into its brick, in the engine, with no jump that anybody can see. Built ([D-0114](../decisions/0114-which-thing-leads-down.md), [D-0117](../decisions/0117-a-surface-gives-way-to-its-sample.md)).
 3. The same for whatever else New York shows. Built for thirteen materials ([D-0116](../decisions/0116-a-sample-for-every-material-of-a-town.md)). Bitumen still has a plain block.
 4. The steps below a material, down to the end of the ruler. Built for all of them. Pond water, granite, a leaf, steel, copper, glass and wood have ways of their own. Brick, concrete, asphalt, bitumen, cut stone, sand and gravel join granite at its grain of quartz. Earth joins the pond at its bacterium, and turf joins the leaf at its cell.
+5. The way in from any place on any ball, on any date, and not only from the ground of a town. Built ([D-0260](../decisions/0260-a-ball-leads-down-everywhere.md)).
+6. Ways of their own for what such places are made of: ice, sea water, the sand of a beach and of a desert, and bare stone. Then snow, lava, mud, salt and coral.
 
 ## The way down
 

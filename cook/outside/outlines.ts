@@ -1,3 +1,4 @@
+import { goesOver } from '../../contract/change.ts';
 import type { LayerOutlines, OutlinesFrom } from '../../contract/outlines.ts';
 import { VERSION } from '../../contract/pages.ts';
 import type { MapLayer } from '../../contract/parts.ts';
@@ -16,25 +17,60 @@ export interface OutlinesOnPage {
 
 const MOST_KIB = limits.line.outlines.atMostKiB;
 
-/** Whether the plates of a layer can carry the place under the eye: it moves, and every view shows it. */
-function carriesPlaces({ change, shown }: MapLayer): boolean {
-  return change === 'moves' && shown === 'always';
+/**
+ * Whether a layer says anything of a place under the eye: its plates may carry that, or it says what a ball is made of
+ * there. One that is shown only when asked says neither. What a piece of ground is made of stands on its own pages.
+ */
+function saysOfPlaces(ofGround: boolean) {
+  return ({ change, shown, material }: MapLayer): boolean => {
+    return shown !== 'when asked' && (change === 'moves' || (material !== undefined && !ofGround));
+  };
 }
 
 /**
- * The outlines of all the layers of a map that can carry the place under the eye, from the lowest layer up, and cut into
- * pages by date. Each page begins with what every layer shows on its first date.
+ * The outlines of all the layers of a map that say anything of a place under the eye, from the lowest layer up, and cut
+ * into pages by date. Each page begins with what every layer shows on its first date.
  */
 export function outlinesIn(block: Block, map: MapInBlock): OutlinesOnPage[] {
   const { start } = map.life ?? block.thing(map.of).life;
-  const layers = map.layers.filter(carriesPlaces).map(({ name, keys }): LayerOutlines => {
-    return { layer: name, keys: keys.map(({ date, shapes }) => ({ from: (date ?? start).date, shapes })) };
-  });
+  const saying = [...(map.told ?? []), ...map.layers].filter(
+    saysOfPlaces(block.ground(map.of) !== undefined),
+  );
+  const layers = saying.map((layer) => ({ layer: layer.name, keys: keysOf(layer, start.date) }));
   const starts = layers.length === 0 ? [] : startsOf(layers, start.date);
   return starts.map((from, at) => ({
     from,
-    layers: layers.map(({ layer, keys }) => ({ layer, keys: keysIn(keys, from, starts[at + 1]) })),
+    layers: layers.map(({ layer, keys }): LayerOutlines => {
+      return { layer, keys: keys.filter(isUsedIn(from, starts[at + 1])).map(({ key }) => key) };
+    }),
   }));
+}
+
+/** A key of a layer, and the dates between which somebody asks for it. The last one serves for good. */
+interface KeyUsed {
+  readonly key: OutlinesFrom;
+  readonly since: ExactDate;
+  readonly until?: ExactDate | undefined;
+}
+
+/** The keys of a layer. Where each of them goes over into the next, that one is asked for as soon as the way to it begins. */
+function keysOf(layer: MapLayer, start: ExactDate): KeyUsed[] {
+  const starts = layer.keys.map(({ date }) => date?.date ?? start);
+  return layer.keys.map(({ shapes }, at) => {
+    const from = starts[at] ?? start;
+    return {
+      key: { from, shapes },
+      since: (goesOver(layer) ? starts[at - 1] : undefined) ?? from,
+      until: starts[at + 1],
+    };
+  });
+}
+
+/** Whether a key is asked for on any date from one up to another, or for good. */
+function isUsedIn(from: ExactDate, to: ExactDate | undefined) {
+  return ({ since, until }: KeyUsed) => {
+    return (!to || compareDates(since, to) < 0) && (!until || compareDates(from, until) < 0);
+  };
 }
 
 /**
@@ -42,14 +78,17 @@ export function outlinesIn(block: Block, map: MapInBlock): OutlinesOnPage[] {
  * before it is packed. How small it is packed counts for nothing here, because two machines may pack one page to two
  * sizes, and both have to cut in the same places.
  */
-function startsOf(layers: readonly LayerOutlines[], first: ExactDate): ExactDate[] {
-  const weighed = layers.map(({ keys }) => {
-    return keys.map(({ from, shapes }) => ({ from, bytes: Buffer.byteLength(JSON.stringify(shapes)) }));
+function startsOf(layers: readonly { readonly keys: readonly KeyUsed[] }[], first: ExactDate): ExactDate[] {
+  const weighed = layers.flatMap(({ keys }) => {
+    return keys.map((used) => ({ ...used, bytes: Buffer.byteLength(JSON.stringify(used.key.shapes)) }));
   });
-  const later = weighed.flat().filter(({ from }) => compareDates(first, from) < 0);
+  const later = weighed.filter(({ since }) => compareDates(first, since) < 0);
   const starts = [first];
   const shownOn = (date: ExactDate) => {
-    return sum(weighed.map((keys) => keys.findLast(({ from }) => compareDates(from, date) <= 0)?.bytes ?? 0));
+    const isAskedFor = ({ since, until }: KeyUsed) => {
+      return compareDates(since, date) <= 0 && (!until || compareDates(date, until) < 0);
+    };
+    return sum(weighed.filter(isAskedFor).map(({ bytes }) => bytes));
   };
   let bytes = shownOn(first);
   for (const { date, more } of byDate(later)) {
@@ -62,20 +101,14 @@ function startsOf(layers: readonly LayerOutlines[], first: ExactDate): ExactDate
 }
 
 /** How many bytes come in on each date, in order of date. */
-function byDate(keys: readonly { readonly from: ExactDate; readonly bytes: number }[]) {
+function byDate(keys: readonly { readonly since: ExactDate; readonly bytes: number }[]) {
   const dates: { readonly date: ExactDate; more: number }[] = [];
-  for (const { from, bytes } of keys.toSorted((a, b) => compareDates(a.from, b.from))) {
+  for (const { since, bytes } of keys.toSorted((a, b) => compareDates(a.since, b.since))) {
     const last = dates.at(-1);
-    if (last && compareDates(last.date, from) === 0) last.more += bytes;
-    else dates.push({ date: from, more: bytes });
+    if (last && compareDates(last.date, since) === 0) last.more += bytes;
+    else dates.push({ date: since, more: bytes });
   }
   return dates;
-}
-
-/** The keys of a layer that show anything from one date up to another, or for good. */
-function keysIn(keys: readonly OutlinesFrom[], from: ExactDate, to: ExactDate | undefined): OutlinesFrom[] {
-  const first = keys.findLastIndex((key) => compareDates(key.from, from) <= 0);
-  return keys.slice(Math.max(first, 0)).filter((key) => !to || compareDates(key.from, to) < 0);
 }
 
 function sum(numbers: readonly number[]): number {

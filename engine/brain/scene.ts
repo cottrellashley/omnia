@@ -71,7 +71,7 @@ function sceneFrom(known: Known, view: View, window: Window, stand: Stand): Scen
   const grounds = groundsOn(known, here, balls, stand.rounds);
   const looks = looksAsked(known, ballsWithLooks(here, stand, halves), view);
   const standing = once(() => staysAsked(known, view, window, balls));
-  const under = once(() => underMiddle(known, view.date, grounds, standing));
+  const under = once(() => underMiddle(known, view.date, { balls, grounds, asked: standing }));
   return { stand, ways, places, here, lights, pages, closest, balls, grounds, looks, standing, under };
 }
 

@@ -51,7 +51,10 @@ export interface Block {
 
 /** A map, with what carries anything in each of its layers. */
 export interface MapInBlock extends MapOnGlobe {
+  /** Those that any view shows. The others have no tiles. */
   readonly layers: readonly LayerInBlock[];
+  /** Those that are never shown, and say what the ground is made of. */
+  readonly told?: readonly MapLayer[];
 }
 
 export interface LayerInBlock extends MapLayer {
@@ -87,7 +90,13 @@ function laidOut(world: World): Block {
   const maps = parts
     .filter((part) => part.kind === 'map on a globe')
     .toSorted((a, b) => inOrder(a.name, b.name))
-    .map((map): MapInBlock => ({ ...map, layers: map.layers.map(withCarriers) }));
+    .map((map): MapInBlock => {
+      const [told, layers] = [
+        map.layers.filter(isNeverShown),
+        map.layers.filter((layer) => !isNeverShown(layer)),
+      ];
+      return { ...map, layers: layers.map(withCarriers), ...(told.length > 0 && { told }) };
+    });
   const mapsOf = Map.groupBy(maps, ({ of }) => of);
   const matter = parts
     .filter((part) => part.kind === 'swarm' || part.kind === 'cloud')
@@ -137,6 +146,10 @@ function laidOut(world: World): Block {
     specimen: (id) => describedIn(specimens, id),
   };
   return block;
+}
+
+function isNeverShown({ shown }: MapLayer): boolean {
+  return shown === 'never';
 }
 
 /** The map of what covers each piece of ground. It takes long to make for a city, and is asked for again and again. */

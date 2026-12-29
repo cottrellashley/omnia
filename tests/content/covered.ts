@@ -13,11 +13,11 @@ import { cosmos, dateOf, inCosmos } from './sky.ts';
 
 export const EARTH = inCosmos('earth');
 
-const mapsOfEarth = cosmos.parts.filter(
-  (part): part is MapOnGlobe => part.kind === 'map on a globe' && part.of === EARTH,
-);
+const mapsOfEarth = cosmos.parts
+  .filter((part): part is MapOnGlobe => part.kind === 'map on a globe' && part.of === EARTH)
+  .toSorted((a, b) => (a.name < b.name ? -1 : 1));
 
-/** The layers of a sort that last on a date, by what their map is called. */
+/** The layers of a sort that last on a date, by what their map is called, from the lowest up. */
 export function layersOn(
   date: ExactDate,
   isMeant: (layer: MapLayer, map: MapOnGlobe) => boolean,
@@ -30,13 +30,19 @@ export function layersOn(
   });
 }
 
+/** Whether something of these layers covers a place on a date. The place is one of that date, and not of today. */
+export function covers(layers: readonly MapLayer[], place: Direction, date: ExactDate): boolean {
+  return layersOver(layers, place, date).length > 0;
+}
+
 /**
- * Whether something of these layers covers a place on a date. The place is one of that date, and not of today.
+ * Those of the layers that cover a place on a date, in the order in which they are given. The place is one of that date, and
+ * not of today.
  *
  * A plate carries whatever is drawn on it as one piece. So the place is taken back to where that plate has it as it was
  * drawn, and no corner has to be moved.
  */
-export function covers(layers: readonly MapLayer[], place: Direction, date: ExactDate): boolean {
+export function layersOver(layers: readonly MapLayer[], place: Direction, date: ExactDate): MapLayer[] {
   const now = inOne(date);
   const found = new Map<string, Direction>();
   const asDrawn = (plate: string): Direction => {
@@ -44,7 +50,7 @@ export function covers(layers: readonly MapLayer[], place: Direction, date: Exac
     found.set(plate, known);
     return known;
   };
-  return layers.some(({ keys, change }) => {
+  return layers.filter(({ keys, change }) => {
     const at = keys.findLastIndex((key) => !key.date || inOne(key.date.date) <= now);
     const [last, next] = [keys[at], keys[at + 1]];
     if (!last) return false;

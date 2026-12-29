@@ -640,6 +640,7 @@ export class HeldPages implements Room<CookedPage>, Held {
         const page = said({ holds: 'lives', of, part, tile, piece });
         return page && 'lives' in page ? page.lives : undefined;
       },
+      outlines: (page) => this.outlines(page),
       stays: (page) => this.#stays.get(page),
       heights: (page) => this.#heights.get(page),
       material: (part) => {

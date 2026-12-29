@@ -1,6 +1,7 @@
 import type { NameEntry, Piece, ThingEntry, TileEntry } from '../../contract/directory.ts';
 import type { LivesEntry, Stays } from '../../contract/lives.ts';
 import type { Id } from '../../contract/names.ts';
+import type { LayerOutlines } from '../../contract/outlines.ts';
 import type { Child, LookEntry, Outside } from '../../contract/outside.ts';
 import type { HeightsHeader, PageAddress, PageName, StaysHeader } from '../../contract/pages.ts';
 import type { Carrier } from '../../contract/places.ts';
@@ -68,6 +69,8 @@ export interface Known {
    * no page for that. `contract/lives.ts` says what holds there then.
    */
   lives(of: Id, plate: Carrier, tile: Tile, piece: number): LivesEntry | 'none' | undefined;
+  /** The outlines of a map, whole, from the lowest layer up. */
+  outlines(page: PageName): readonly LayerOutlines[] | undefined;
   /** A page with some of what stands on the ground. */
   stays(page: PageName): StaysHeld | undefined;
   /** A page with the heights of a tile. */

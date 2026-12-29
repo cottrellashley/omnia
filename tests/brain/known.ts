@@ -287,6 +287,8 @@ export function knownIn(block: Block, held?: Held): Known {
     outsideFrom: (id) => outsideOn(id)?.page,
     children: (inside) => (isHeld(inside) ? outsides.get(inside) : undefined),
     looks: (page) => (isHeld(page) ? looks.get(page) : undefined),
+    // The maps of these worlds have no pages with their outlines. So each ball says itself what it is made of.
+    outlines: () => undefined,
     tiles(of, map, over, piece) {
       const address: PageAddress = {
         release,
@@ -330,6 +332,7 @@ function nameOf(need: Exclude<Need, { readonly directory: PageAddress }>): PageN
   if ('outsides' in need) return need.outsides;
   if ('heights' in need) return need.heights;
   if ('looks' in need) return need.looks;
+  if ('outlines' in need) return need.outlines;
   if ('specimen' in need) return need.specimen;
   if ('picture' in need) return need.picture;
   return 'stays' in need ? need.stays : need.tile;

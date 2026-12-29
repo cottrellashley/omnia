@@ -683,6 +683,7 @@ export type Need =
   | { readonly directory: PageAddress }
   | { readonly outsides: PageName }
   | { readonly looks: PageName }
+  | { readonly outlines: PageName }
   | { readonly tile: PageName; readonly bytes: number }
   | { readonly picture: PageName; readonly bytes: number }
   | { readonly heights: PageName; readonly bytes: number }

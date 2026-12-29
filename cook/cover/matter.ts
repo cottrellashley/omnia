@@ -123,8 +123,10 @@ function topsOfBall(block: Block, id: Id, ball: Body): OnTop[] {
     const [from, to] = [date?.date ?? dates.from, ball.phases[at + 1]?.date?.date ?? dates.to];
     return madeOf({ material, state, dates: { from, to } });
   });
-  const layers = block.maps(id).flatMap(({ life = block.thing(id).life, layers }) => {
-    return layers.flatMap((layer) => topsOfLayer(layer, stretchOf(life, block.release.present)));
+  const layers = block.maps(id).flatMap(({ life = block.thing(id).life, told = [], layers }) => {
+    return [...told, ...layers].flatMap((layer) =>
+      topsOfLayer(layer, stretchOf(life, block.release.present)),
+    );
   });
   return within({ dates, widths: EVERY_WIDTH }, [...phases, ...layers]);
 }

@@ -2,14 +2,16 @@ import { directionOf } from '../../contract/directions.ts';
 import type { GroundOutside, LayerOutside, OfOneColour, Substance } from '../../contract/outside.ts';
 import { NO_PLATE } from '../../contract/places.ts';
 import { pairOf } from '../../contract/plane.ts';
-import { compareDates, type ExactDate } from '../../contract/time/dates.ts';
+import type { ExactDate } from '../../contract/time/dates.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import type { Known } from '../plan/known.ts';
 import type { Need, RestsOn } from '../plan/plan.ts';
 import type { PartOfBuilding, ThrownBack } from '../plan/shapes.ts';
+import type { BallSeen } from './globe.ts';
 import { type GroundOnBall, type HeightsUnder, heightsUnder } from './land.ts';
 import { axesOfPlate } from './layers.ts';
 import { nearestIn } from './lives.ts';
+import { madeOfAt, substanceOf } from './made-of.ts';
 import {
   buildingMet,
   crowdMet,
@@ -53,26 +55,74 @@ export interface MetUnder extends Substance {
 
 const NOTHING_UNDER: Under = { restsOn: { directory: [], pages: [] }, needs: [] };
 
-/** `asked` is what the picture asks for of all that stands on its balls. */
-export function underMiddle(
-  known: Known,
-  date: ExactDate,
-  grounds: readonly GroundOnBall[],
-  asked: () => readonly Asked[],
-): Under {
-  const found = grounds.flatMap((on) => underOn(known, date, on, asked()) ?? []);
+/** What may lie under the middle of a picture. */
+export interface OverGrounds {
+  readonly balls: readonly BallSeen[];
+  /** The pieces of ground on them that are seen from close by. */
+  readonly grounds: readonly GroundOnBall[];
+  /** What the picture asks for of all that stands on its balls. */
+  asked(): readonly Asked[];
+}
+
+export function underMiddle(known: Known, date: ExactDate, { balls, grounds, asked }: OverGrounds): Under {
+  const onGrounds = grounds.flatMap((on) => underOn(known, date, on, asked()) ?? []);
   // Where a piece of ground lies in another one, the smaller one says more of the place.
-  const [nearest] = found
+  const [nearest] = onGrounds
     .filter(({ met }) => met)
     .sort((one, other) => (other.met?.nearer ?? 0) - (one.met?.nearer ?? 0) || one.across - other.across);
+  // Only once no piece of ground has anything more to say does the ball under all of them.
+  const isLeftToBall = !nearest && onGrounds.every(({ needs }) => needs.length === 0);
+  const bare = isLeftToBall ? bareUnder(onGrounds, balls) : undefined;
+  const ofBall = bare && underBare(known, date, bare);
+  const found = [...onGrounds, ...(ofBall ? [ofBall] : [])];
+  const met = nearest?.met ?? ofBall?.met;
   if (found.length === 0) return NOTHING_UNDER;
   return {
-    ...(nearest?.met && { met: nearest.met }),
+    ...(met && { met }),
     restsOn: {
       directory: found.flatMap(({ restsOn }) => restsOn.directory),
       pages: [...new Set(found.flatMap(({ restsOn }) => restsOn.pages))],
     },
     needs: found.flatMap(({ needs }) => needs),
+  };
+}
+
+/** Where a line of sight comes to a ball, and no piece of ground says what lies there. */
+interface Bare {
+  readonly ball: BallSeen;
+  readonly there: Pick<MetUnder, 'nearer' | 'out' | 'place'>;
+}
+
+/**
+ * Where that is. It lies on the smallest piece of ground that the line comes to. Where it comes to none, it lies on the
+ * nearest ball. There is no such place where something stands in front of which nobody says what it is made of.
+ */
+function bareUnder(grounds: readonly UnderGround[], balls: readonly BallSeen[]): Bare | undefined {
+  if (grounds.length > 0) {
+    const [smallest] = [...grounds].sort((one, other) => one.across - other.across);
+    return grounds.every(({ bare }) => bare) ? smallest?.bare : undefined;
+  }
+  const [nearest] = balls
+    .flatMap((ball): Bare[] => {
+      const line = lineIn({ axes: ball.axes, at: ball.at }, ball.metre);
+      const nearer = ball.perspective > 0 ? undefined : outOfBall(line, ball.radius / ball.metre);
+      if (nearer === undefined) return [];
+      const onBall = onLine(line, nearer);
+      const out = outOf(ball.axes, times(1 / lengthOf(onBall), onBall));
+      return [{ ball, there: { nearer, out, place: { ground: pairOf(onBall) } } }];
+    })
+    .sort((one, other) => other.there.nearer - one.there.nearer);
+  return nearest;
+}
+
+/** What lies there: whatever a map of the ball shows at that place, or else what the ball itself is made of. */
+function underBare(known: Known, date: ExactDate, { ball, there }: Bare): Under {
+  const asItLies = onLine(lineIn({ axes: ball.axes, at: ball.at }, ball.metre), there.nearer);
+  const { of, read, missing } = madeOfAt(known, ball.outside, pairOf(asItLies), date);
+  return {
+    ...(of && { met: { ...of, ...there } }),
+    restsOn: { directory: [], pages: read },
+    needs: missing.map((page) => ({ outlines: page })),
   };
 }
 
@@ -102,13 +152,20 @@ export function landUnder(
   return found && { nearer: found.nearer, restsOn: found.read.restsOn };
 }
 
+/** What a piece of ground says of the middle of a picture. */
+interface UnderGround extends Under {
+  readonly across: number;
+  /** Where the line comes to the ground itself, if nobody says what covers that there. */
+  readonly bare?: Bare;
+}
+
 /** What lies under the middle on one piece of ground, or nothing where that piece does not lie there. */
 function underOn(
   known: Known,
   date: ExactDate,
   on: GroundOnBall,
   asked: readonly Asked[],
-): (Under & { readonly across: number }) | undefined {
+): UnderGround | undefined {
   const { ball, ground, outside } = on;
   const found = lineToGround(known, date, on);
   if (!found) return undefined;
@@ -130,20 +187,18 @@ function underOn(
   const lowest = { nearer, out: times(1 / lengthOf(onGround), onGround) };
   const covers = near.flatMap(({ covers }) => covers);
   const { layers = [] } = outside.maps.find(({ name }) => name === ground.name) ?? {};
-  const met: Found =
-    first && first.nearer > nearer ? first : { ...lowest, of: coverOf(covers, onGround, layers, date) };
+  const isInFront = first !== undefined && first.nearer > nearer;
+  const met: Found = isInFront ? first : { ...lowest, of: coverOf(covers, onGround, layers, date) };
+  const there = {
+    nearer: met.nearer,
+    out: outOf(axes, met.out),
+    place: { ground: pairOf(onLine(line, met.nearer)), plate },
+  };
   const isHeld = ({ page }: { readonly page: string }) => known.stays(page) !== undefined;
   return {
     across: ground.across,
-    ...(met.of && {
-      met: {
-        ...met.of,
-        nearer: met.nearer,
-        out: outOf(axes, met.out),
-        place: { ground: pairOf(onLine(line, met.nearer)), plate },
-        ...(met.colour && { colour: met.colour }),
-      },
-    }),
+    ...(met.of && { met: { ...met.of, ...there, ...(met.colour && { colour: met.colour }) } }),
+    ...(!met.of && !isInFront && { bare: { ball, there } }),
     restsOn: {
       directory: [...read.restsOn.directory, ...(standing?.read ?? [])],
       pages: [...read.restsOn.pages, ...pages.filter(isHeld).map(({ page }) => page)],
@@ -242,10 +297,8 @@ function coverOf(
   const [top] = pieces
     .sort((one, other) => other.cover.layer - one.cover.layer)
     .filter(({ stay, cover }) => liesAt(cover, stay, onGround));
-  const { material, states = [] } = (top && layers[top.cover.layer]) ?? {};
-  if (material === undefined) return undefined;
-  const state = states.findLast(({ from }) => !from || compareDates(from, date) <= 0)?.state;
-  return { material, ...(state !== undefined && { state }) };
+  const layer = top && layers[top.cover.layer];
+  return layer?.material === undefined ? undefined : substanceOf(layer, date);
 }
 
 /** How many steps the line is followed in at most, from over the highest ground down to where it comes to it. */

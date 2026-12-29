@@ -14,8 +14,11 @@ import type { Known } from '../../engine/plan/known.ts';
 import { NAMES_OF_PARTS } from '../../kit/looks/parts.ts';
 import { type Cooked, cooked } from '../cook/cooked.ts';
 import { isDuring } from '../oracles/exists.ts';
-import { ballAt, bodyUnder } from '../oracles/ground.ts';
+import { ballAt, bodyUnder, placeOnGround } from '../oracles/ground.ts';
 import { heightOf } from '../oracles/heights.ts';
+import { madeOf } from '../oracles/made-of.ts';
+import { carried } from '../oracles/plates.ts';
+import { side } from '../oracles/sides.ts';
 import {
   aside,
   type GroundToMeet,
@@ -36,6 +39,12 @@ import { WINDOW } from './views.ts';
  * it in the recipes, by going down the line of sight in steps of 5 cm.
  */
 
+/**
+ * How far off the heights in a page may put the place where a line comes to the bare ground, in metres. All that is covered
+ * lies on level ground in these worlds. The bare ground slopes, and a page tells its heights only every few metres.
+ */
+const ON_A_SLOPE = 0.4;
+
 describe.each<TinyWorld | 'street'>(['street', 'one', 'two'])('in world %s', { timeout: 120_000 }, (name) => {
   let whole: Cooked;
   let known: Known;
@@ -55,6 +64,13 @@ describe.each<TinyWorld | 'street'>(['street', 'one', 'two'])('in world %s', { t
     const share = () => random(0, 1 << 30) / (1 << 30);
     const body = bodyUnder(world, ground.of) ?? ground.of;
     const seen = new Map<string, number>();
+    const { plate } = placeOnGround(world, ground.of) ?? {};
+    /** What the ball is made of at a place of its ground. Without one it is the place that the view has in its middle. */
+    const ofBall = ({ date, angles }: View, spot: LineOfSight['at'] | undefined) => {
+      const atRest = spot && side(pairOf(spot));
+      const place = atRest ? carried(world, body, atRest, plate, date) : side(angles.ground ?? [0, 0]);
+      return madeOf(world, body, place, date)?.material;
+    };
     let left = 0;
     for (const date of dates) {
       const told: GroundToMeet = groundToMeet(world, ground, ballAt(world, body, date)?.radius ?? 0, date);
@@ -74,11 +90,15 @@ describe.each<TinyWorld | 'street'>(['street', 'one', 'two'])('in world %s', { t
         const under: Under = found();
         const where = `${JSON.stringify(view.angles.ground)} at ${width} m: ${JSON.stringify(truth)}`;
         expect(under.needs, where).toEqual([]);
-        expect(under.met?.material, where).toBe(truth?.material);
+        // Where nothing covers the ground, and off it as well, the ball says what it is made of.
+        const isBare = !truth || truth.sort === 'bare ground';
+        const material = isBare ? ofBall(view, truth && spotOn(line, truth.nearer)) : truth.material;
+        expect(under.met?.material, where).toBe(material);
         seen.set(truth?.sort ?? 'nothing', (seen.get(truth?.sort ?? 'nothing') ?? 0) + 1);
         if (!under.met || !truth) continue;
         // The picture is told from near where its line of sight comes to the ground.
-        expect(Math.abs(stand.nearer + under.met.nearer - truth.nearer), where).toBeLessThan(0.1);
+        const off = Math.abs(stand.nearer + under.met.nearer - truth.nearer);
+        expect(off, where).toBeLessThan(isBare ? ON_A_SLOPE : 0.1);
         for (const axis of [0, 1, 2] as const) {
           expect(Math.abs((under.met.out[axis] ?? 0) - truth.out[axis]), where).toBeLessThan(0.01);
         }

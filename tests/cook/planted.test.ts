@@ -188,8 +188,8 @@ test.each(CASES)(
         named.map(({ name }) => `Its page names no page with the outlines of the map "${name}" of "${id}".`),
       );
     }
-    // The land of both tiny worlds moves, and what is on the other two globes does not.
-    expect(maps).toBe(['small', 'matter'].includes(world.world.release.name) ? 0 : 1);
+    // Each of these worlds has one map that says which plate carries a place, or what the ground is made of there.
+    expect(maps).toBe(1);
   },
 );
 

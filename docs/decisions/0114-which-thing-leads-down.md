@@ -1,7 +1,7 @@
 # D-0114: Which thing leads down into matter
 
 - Date: 28 December 2026
-- Status: accepted. The widths are proposals, tried in stills, and no laptop has measured any of it. Since [D-0211](0211-what-lies-under-the-middle.md) a place on the ground leads down as well
+- Status: accepted. The widths are proposals, tried in stills, and no laptop has measured any of it. Since [D-0211](0211-what-lies-under-the-middle.md) a place on the ground leads down as well, and since [D-0260](0260-a-ball-leads-down-everywhere.md) every place on a ball
 - Decided by: the agent building change 0016
 - Raised by: [change 0016](../changes/0016-into-matter.md), when the Specimen stage was joined to the engine
 
@@ -36,7 +36,7 @@
 
 ## What it gives up
 
-- **A ball does not lead down by itself.** What its ground is made of is not the same everywhere. Where a piece of ground is told on it, whatever lies under the middle of the picture does ([D-0211](0211-what-lies-under-the-middle.md)). Everywhere else the cook counts a ball as covered, so its answer is better than the engine there.
+- **A ball does not lead down from its middle.** What its ground is made of is not the same everywhere. So whatever lies under the middle of the picture leads down: something on a piece of ground ([D-0211](0211-what-lies-under-the-middle.md)), and else what a map of the ball shows there, or the ball itself ([D-0260](0260-a-ball-leads-down-everywhere.md)).
 - A link right into a sample shows the ground first, until the stage is built. The software chip takes some seconds for that. No laptop has been timed.
 - A click on something that lies in the thing whose sample shows lets go of that sample at once. That is rare, because a sample hides whatever else could be clicked.
 

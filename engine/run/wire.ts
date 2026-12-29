@@ -371,6 +371,7 @@ export function wantedFor(need: Need): Wanted {
   if ('directory' in need) return { address: need.directory };
   if ('outsides' in need) return { page: need.outsides, bytes: NAMED_BYTES, holds: 'outsides' };
   if ('looks' in need) return { page: need.looks, bytes: LOOKS_BYTES, holds: 'looks' };
+  if ('outlines' in need) return { page: need.outlines, bytes: NAMED_BYTES, holds: 'outlines' };
   if ('stays' in need) return { page: need.stays, bytes: need.bytes, holds: 'stays' };
   if ('specimen' in need) return { page: need.specimen, bytes: need.bytes, holds: 'specimen' };
   if ('picture' in need) return { page: need.picture, bytes: need.bytes, holds: 'picture' };
