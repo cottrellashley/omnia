@@ -34,7 +34,7 @@ async function sample() {
     floor: 3,
     bay: 2,
     chance: 27,
-    roof: { shape: 'flat', height: 0, along: 0, rim: 0, lifts: 0, plant: 0, tanks: 0 },
+    roof: { shape: 'flat', height: 0, along: 0, top: 0, leans: [0, 0], rim: 0, lifts: 0, plant: 0, tanks: 0 },
   };
   const other = { ...solid, plan: { outline, yards: [] }, chance: 89 };
   const shapes = Uint8Array.from([

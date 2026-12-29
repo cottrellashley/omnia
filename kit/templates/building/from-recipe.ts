@@ -1,5 +1,11 @@
 import { sineAndCosine, tangent } from '../../../contract/angles.ts';
-import { type Building, type RoofStyle, type Style, USUAL_PITCH } from '../../../contract/buildings.ts';
+import {
+  type Building,
+  type RoofStyle,
+  type Style,
+  USUAL_PITCH,
+  USUAL_TOP,
+} from '../../../contract/buildings.ts';
 import { degreesOf, type Offset } from '../../../contract/plane.ts';
 import { boxOn, boxRound, planOf, type Ring, STEP, toStep } from './polygon.ts';
 import type { Solid } from './solid.ts';
@@ -59,6 +65,8 @@ export function solidOf(
   const atLeastAStep = (length: number) => Math.max(STEP, toStep(length));
   const begins = from > 0 ? atLeastAStep(from) : 0;
   const upToAByte = (length = 0) => Math.min(MOST * STEP, toStep(length));
+  const isCut = roof.shape === 'cut';
+  const { roofTop = USUAL_TOP, leans = [0, 0] } = building;
   return {
     place,
     ground,
@@ -71,6 +79,9 @@ export function solidOf(
         shape: roof.shape,
         height: roof.shape === 'flat' ? 0 : atLeastAStep(height),
         along: roof.shape === 'flat' ? 0 : ((Math.round((along / 360) * WAYS) % WAYS) * 360) / WAYS,
+        // A page tells neither all of the plan nor nothing of it as the top of a roof that is cut.
+        top: isCut ? Math.min(MOST - 1, Math.max(1, Math.round(roofTop * MOST))) / MOST : 0,
+        leans: isCut ? [toStep(leans[0]), toStep(leans[1])] : [0, 0],
         rim: upToAByte(roof.rim),
         lifts: share(roof.lifts),
         plant: share(roof.plant),
@@ -104,7 +115,9 @@ export function lineOfRoof(building: Shaped, roof: ShapedRoof): { height: number
   const { wide } = boxOn(outline, sineAndCosine(along));
   if (roof.shape === 'dome') return { height: wide, along };
   const across = roof.shape === 'shed' ? 2 * wide : wide;
-  return { height: across * tangent(roof.pitch ?? USUAL_PITCH), along };
+  // A slope that ends at a level top has only a part of the way to go.
+  const share = roof.shape === 'cut' ? 1 - (building.roofTop ?? USUAL_TOP) : 1;
+  return { height: share * across * tangent(roof.pitch ?? USUAL_PITCH), along };
 }
 
 /** The longer way of the least box round a line, in degrees from north toward east. */

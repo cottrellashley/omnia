@@ -10,6 +10,7 @@ import {
   lengthOfTime,
   life,
   onceRound,
+  standTogether,
 } from '../../../contract/time/life.ts';
 import { gregorianFrom, LAST, RELEASE } from './made-up.ts';
 
@@ -98,4 +99,38 @@ test('nothing is later than the present, and an instant to reckon from may be', 
   );
   expect(sound(date(DATING), DATING.calendar.inWords(DATING.present)).date).toEqual(DATING.present);
   expect(sound(instant(DATING), later)).toEqual({ day: 36_525, nanoseconds: 0 });
+});
+
+test.for([
+  ['one is there after the other', { start: 1960, end: 1970 }, { start: 1980 }, false],
+  ['one comes as the other goes', { start: 1960, end: '1970-05-01' }, { start: '1970-05-01' }, false],
+  ['one comes before the other goes', { start: 1960, end: '1970-05-01' }, { start: '1970-04-20' }, true],
+  ['one is there all through the other', { start: 1960 }, { start: 1970, end: 1980 }, true],
+  // The end may lie five years and a half earlier, and the start half a year later.
+  [
+    'both may be true at once',
+    { start: 1960, end: { from: 1970, to: 1980, best: 1975 } },
+    { start: 1970 },
+    false,
+  ],
+  [
+    'no date is as far off',
+    { start: 1960, end: { from: 1970, to: 1980, best: 1975 } },
+    { start: 1968 },
+    true,
+  ],
+] as [string, unknown, unknown, boolean][])(
+  'two things stand together or not, where %s',
+  ([, a, b, expected]) => {
+    const [one, other] = [sound(life(DATING), a), sound(life(DATING), b)];
+    expect(standTogether(one, other)).toBe(expected);
+    expect(standTogether(other, one)).toBe(expected);
+  },
+);
+
+test('what has no life of its own stands together with everything', () => {
+  const past = sound(life(DATING), { start: 1960, end: 1970 });
+  expect(standTogether(undefined, past)).toBe(true);
+  expect(standTogether(past, undefined)).toBe(true);
+  expect(standTogether(undefined, undefined)).toBe(true);
 });
