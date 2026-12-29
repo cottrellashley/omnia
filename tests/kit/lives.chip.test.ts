@@ -180,7 +180,7 @@ describe('on the chip', { timeout: 60_000 }, () => {
     }
   });
 
-  test('what stands in for others is as far out of the ground as its page says', async () => {
+  test('what rises late or stands in for others is as far out of the ground as its page says', async () => {
     const chosen = lots.oneOf(town);
     const { date } = chosen.life.start;
     const outAt = async (sunk: number) => {
@@ -194,7 +194,8 @@ describe('on the chip', { timeout: 60_000 }, () => {
     for (const sunk of [0, 0.25, 0.75, 1]) {
       const all = await outAt(sunk);
       expect(all.length).toBeGreaterThan(0);
-      for (const { out, grown } of all) expect(out).toBeCloseTo(grown * (1 - sunk), 3);
+      // What is sunk in full lies under the ground by a tenth of its height.
+      for (const { out, grown } of all) expect(out).toBeCloseTo(grown * (1 - 1.1 * sunk), 3);
     }
   });
 });

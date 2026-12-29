@@ -6,13 +6,12 @@ import {
   levelOfStay,
   type StaysPage,
   sizeOfStep,
-  sunkAt,
 } from '../../contract/lives.ts';
 import type { Id } from '../../contract/names.ts';
 import type { PageAddress, PageName } from '../../contract/pages.ts';
 import { pixelAt, type Tile } from '../../contract/tiles.ts';
 import { pieceWith } from '../../contract/tiles-by-date.ts';
-import { inSeconds, isDuring } from '../../contract/time/dates.ts';
+import { type ExactDate, inSeconds, isDuring } from '../../contract/time/dates.ts';
 import { notchAt } from '../../contract/time/notches.ts';
 import type { View, Window } from '../../contract/view.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
@@ -21,6 +20,7 @@ import { quarterOf } from './entries.ts';
 import { paceOf } from './flow.ts';
 import type { BallSeen } from './globe.ts';
 import { axesOfPlate } from './layers.ts';
+import { isNextInTime, type Rising, risingIn } from './rising.ts';
 import { halvesOf } from './shares.ts';
 import { type Among, beginsAt, isTileSeen, NEAREST, type Sight, tilesUpTo } from './tiles.ts';
 import { risenAt } from './widths.ts';
@@ -257,14 +257,6 @@ export function pagesOn(
 }
 
 /**
- * How far the stays of a page have sunk into the ground, from 0 to 1, where whatever is `outFrom` large begins to come out.
- * Only what stands in for others does so, and it is gone at 1.
- */
-export function sunkFrom({ standsFor }: StaysPage, outFrom: number): number {
-  return standsFor === undefined ? 0 : sunkAt(standsFor, outFrom);
-}
-
-/**
  * The sight that takes in every tile out of which something may be seen. What stands in a page can reach into the picture
  * from beside it.
  */
@@ -275,17 +267,20 @@ function reachedBy({ heights, reach }: StaysPage, sight: Sight, metre: number, r
   return { ...there, halves: [aside + leans, up + leans] };
 }
 
+/** One that serves the date, or one that stands in the place of others until they are here. */
+interface PageHere extends PageSeen {
+  readonly instead?: readonly PageName[];
+}
+
 /** A page that a picture asks for. */
-export interface PageAsked extends StaysPage {
+export interface PageAsked extends StaysPage, Rising, Pick<PageHere, 'instead'> {
   /** What is smaller than this in metres is not drawn out of it by itself. */
   readonly seenFrom: number;
-  /** How far its stays have sunk into the ground, from 0 to 1, where they stand in for others that are out by now. */
-  readonly sunk: number;
 }
 
 /** What a picture asks for of what stands on one plate. */
 export interface Asked extends Standing {
-  /** The pages that serve its date. */
+  /** The pages that serve its date, and those that stand in the place of any of them until it is here. */
   readonly pages: readonly PageAsked[];
 }
 
@@ -304,35 +299,63 @@ export function staysAsked(
   window: Window,
   balls: readonly BallSeen[],
 ): readonly Asked[] {
+  const { date } = view;
   const all = standingOn(known, view, window, balls).map((standing) => {
-    return { standing, pages: pagesOn(standing, ({ dates }) => isDuring(view.date, dates)) };
+    const pages = pagesOn(standing, ({ dates }) => isDuring(date, dates));
+    return { standing, pages: [...pages, ...inPlaceOf(known, date, standing, pages)] };
   });
   // What has sunk still counts here. So nothing else gets its room at once, and jumps out of the ground there.
   const isTooMuch = all.reduce((sum, { pages }) => sum + pages.length, 0) > MOST_PAGES;
-  if (!isTooMuch) return all.map(({ standing, pages }) => askedOf(standing, pages, 0));
+  if (!isTooMuch) return all.map(({ standing, pages }) => askedOf(known, standing, pages, 0));
   const sizes = all.flatMap(({ pages }) => pages.map(sizeOf));
   const [left = 0] = sizes.sort((a, b) => b - a).slice(MOST_PAGES);
   return all.map(({ standing, pages }) => {
-    return askedOf(
-      standing,
-      pages.filter((seen) => sizeOf(seen) > left),
-      left,
-    );
+    const haveRoom = pages.filter((seen) => sizeOf(seen) > left);
+    return askedOf(known, standing, haveRoom, left);
+  });
+}
+
+/**
+ * What is drawn where pages of a date are not here: those that are, of the same ground right before the date or right after
+ * it. They show it as it was at their end, or at their beginning. So whoever moves the date sees nothing go that stays.
+ */
+function inPlaceOf(
+  known: Known,
+  date: ExactDate,
+  standing: Standing,
+  pages: readonly PageSeen[],
+): readonly PageHere[] {
+  const missing = pages.map(({ page }) => page).filter(({ page }) => !known.stays(page));
+  if (missing.length === 0) return [];
+  const others = pagesOn(
+    standing,
+    ({ page, dates }) => !isDuring(date, dates) && known.stays(page) !== undefined,
+  );
+  return others.flatMap((other) => {
+    const instead = missing.filter((page) => isNextInTime(page, other.page, standing.lives));
+    return instead.length === 0 ? [] : [{ ...other, instead: instead.map(({ page }) => page) }];
   });
 }
 
 /** What is asked for on one plate, where something in the middle of the picture has to be larger than `left` to come out. */
-function askedOf(standing: Standing, pages: readonly PageSeen[], left: number): Asked {
+function askedOf(known: Known, standing: Standing, pages: readonly PageHere[], left: number): Asked {
   // What stands in for others stays until those are out at the edge of the picture as well.
   const outFrom = Math.max(standing.seenFrom, left * TO_THE_EDGE);
+  const risingOf = risingIn(
+    known,
+    standing,
+    pages.map(({ page }) => page),
+    outFrom,
+  );
   return {
     ...standing,
     seenFrom: Math.max(standing.seenFrom, left),
-    pages: pages.flatMap(({ page, out }) => {
-      const sunk = sunkFrom(page, outFrom);
-      if (sunk === 1) return [];
+    pages: pages.flatMap(({ page, out, instead }) => {
+      const rising = risingOf(page);
+      if (rising.gone === 1) return [];
       const least = left === 0 ? 0 : left / countsFrom(out);
-      return [{ ...page, seenFrom: Math.max(standing.seenFrom, least), sunk }];
+      const from = Math.max(standing.seenFrom, least);
+      return [{ ...page, ...rising, ...(instead && { instead }), seenFrom: from }];
     }),
   };
 }

@@ -55,6 +55,12 @@ fn is_on_roof(face: u32) -> bool {
   return sort == UNIT || sort == TANK;
 }
 
+// A corner of a building that has come so far out of the ground, as `come_out` tells it. Its foot is in the ground all along.
+// So where that falls away under the building, no light comes in under its walls.
+fn grown_from_ground(corner: vec3f, out: f32) -> vec3f {
+  return vec3f(corner.xy, corner.z * select(out, 1, corner.z < 0));
+}
+
 fn part_of(face: u32, at: u32) -> i32 {
   let word = faces[face].corners[at / 2];
   return select(i32(word << 16) >> 16, i32(word) >> 16, at % 2 == 1);
