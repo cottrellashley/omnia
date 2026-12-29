@@ -481,6 +481,8 @@ export interface StaysSeen {
   readonly shortest: number;
   /** What the year does there to all that grows. Without it, everything stands as it does at its best. */
   readonly year?: YearSeen;
+  /** How many of the lamps on the ground of that ball are lit by night at the date, as a share. Without it all are. */
+  readonly lit?: number;
   /** The pages that are held, each once. */
   readonly pages: readonly StaysPageSeen[];
 }
