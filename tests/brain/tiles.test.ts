@@ -230,6 +230,32 @@ test('a tile begins as far out as the edge of the picture that would only just s
   expect(beside).toBeGreaterThan(1_000);
 });
 
+test('so does a tile that is far larger than the picture', { timeout: 60_000 }, () => {
+  const lot = chances(97n);
+  const count = { on: 0, beside: 0 };
+  for (let at = 0; at < 20_000; at += 1) {
+    const { mine, radius } = anySights(lot);
+    // What is near the picture bends a little as well, and more so on a small globe.
+    const bends = 60 / radius;
+    if (bends > 0.3) continue;
+    // Such a tile bends by more than a tenth of the way to the edge of the picture. It may be a whole side of the globe.
+    const level = lot.whole(0, Math.floor(Math.log2(radius) / 2));
+    const seenIn = (times: number) => {
+      const halves = [mine.halves[0] * times, mine.halves[1] * times] as const;
+      return new Map(tilesIn({ ...mine, halves }, level).map((tile) => [inShort(tile), tile]));
+    };
+    for (const [name, tile] of seenIn(2)) {
+      const out = beginsAt(mine, tile);
+      const words = `${name} of ${JSON.stringify(mine)}, ${out} out`;
+      expect(seenIn(out + bends).has(name), words).toBe(true);
+      if (out > bends) expect(seenIn(out - bends).has(name), words).toBe(false);
+      count[out > bends ? 'beside' : 'on'] += 1;
+    }
+  }
+  expect(count.on).toBeGreaterThan(10_000);
+  expect(count.beside).toBeGreaterThan(100);
+});
+
 test.for(WINDOWS)(
   'on the way in from 2 km to 30 m no part of a picture of %i x %i is without its tile',
   (window) => {
