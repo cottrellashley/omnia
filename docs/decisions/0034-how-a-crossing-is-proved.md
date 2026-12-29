@@ -48,6 +48,7 @@
 - Whether a move is even, and feels right, is not its question. That is for the films, and for the owner's eye.
 - It proves two sorts of crossing: the one between a mark and a globe, in scale and in time, and the one between a globe and the ground close by, in scale alone. Every further sort gets its proof from the change that builds it.
 - The walls of houses change how they are drawn by the width itself, and most of that lies below 50 m. Both pictures of a step are drawn at one width, so nothing of it is seen here.
+- The way down to a whole city takes more than an hour without a graphics chip, so the shares of `npm run verify` prove it for a tiny town alone.
 - Where hills are steep, finer heights move what lies on them. In a made-up town whose hills rise by 1 m in 12 that is 0.36 pixel, which is over the mark. Nothing goes over softly from one level of heights to the next yet.
 
 ## What it changes
