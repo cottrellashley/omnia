@@ -1,0 +1,29 @@
+// Folds the drawn sheets of the ground before, side by side: fold_before.ts <repo> <drawn folder> <out folder> <only, n-th of m>
+import { createHash } from 'node:crypto';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+const [repo, drawn, out, nth = '0', of = '1'] = process.argv.slice(2) as string[];
+const { foldSheet } = await import(`${repo}/cook/map/pictures.ts`);
+const { tilesInFolded } = await import(`${repo}/cook/map/folded.ts`);
+mkdirSync(out as string, { recursive: true });
+const hashOf = (path: string) => createHash('sha256').update(readFileSync(path)).digest('hex').slice(0, 32);
+const sheets = JSON.parse(readFileSync(join(drawn as string, 'sheets.json'), 'utf8'));
+for (const [at, sheet] of sheets.entries()) {
+  if (at % Number(of) !== Number(nth)) continue;
+  const [colour, ground] = [join(drawn as string, sheet.colour), join(drawn as string, sheet.ground)];
+  const { files } = await foldSheet({
+    of: 'block:cosmos/earth',
+    part: 'today',
+    sheet: { ...sheet, colour, ground, colourHash: hashOf(colour), groundHash: hashOf(ground) },
+    isBefore: true,
+  });
+  const { name, file } = files[0] as { name: string; file: Uint8Array };
+  const called = `${sheet.level}-${sheet.face}.folded`;
+  writeFileSync(join(out as string, called), file);
+  const weights: number[] = [];
+  const view = new DataView(file.buffer, file.byteOffset, file.byteLength);
+  for (let at = 0; at < file.length; at += 4 + view.getUint32(at, true)) weights.push(view.getUint32(at, true));
+  weights.splice(0, weights.length, ...weights.filter((n) => n > 0).sort((a, b) => b - a));
+  const { face, level, x, y, across, up } = sheet;
+  console.log(JSON.stringify({ face, level, x, y, across, up, folded: called, foldedHash: name, bytes: file.length, tiles: weights.length, most: weights[0] ?? 0, middle: weights[weights.length >> 1] ?? 0 }));
+}

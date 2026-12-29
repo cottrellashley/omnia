@@ -1,0 +1,621 @@
+{
+  "rule": [
+    [-1.806949496269226, 0.7854048609733582, -0.11741745471954346, 1.666971206665039, -0.25579091906547546],
+    -2.405177116394043
+  ],
+  "taught": ["Bremen", "Kassel", "Muenster", "Leipzig", "Lueneburg"],
+  "places": [
+    {
+      "place": "Hameln, Germany",
+      "built_1990": 52579,
+      "built_2020": 66292,
+      "by chance": {
+        "merit": 0.006200242139633856,
+        "like_300m": 0.9589182739329151,
+        "like_1km": 0.9827454352854273
+      },
+      "next to houses first": {
+        "merit": 0.07654262835609986,
+        "like_300m": 0.962462301183908,
+        "like_1km": 0.9850298449438655
+      },
+      "rule, the likeliest": {
+        "merit": 0.11696668567239554,
+        "like_300m": 0.9387845454872342,
+        "like_1km": 0.9739717495041802
+      },
+      "rule, drawn by its odds": {
+        "merit": 0.0430516467635202,
+        "like_300m": 0.9633487592298179,
+        "like_1km": 0.9850794749954433
+      },
+      "as in 1990": {
+        "merit": 0.0,
+        "like_300m": 0.9612998217217467,
+        "like_1km": 0.9830904974782357
+      },
+      "from 2000: taught there on 1990 to 2000": 0.07073637787964951,
+      "from 2000: rule from Germany": 0.08229221655229045,
+      "bits saved": 0.26297319260651864,
+      "bytes for the true dates, packed by the rule": 13009.597222452663
+    },
+    {
+      "place": "Paris, France",
+      "built_1990": 777906,
+      "built_2020": 897506,
+      "by chance": {
+        "merit": 0.1330049261083744,
+        "like_300m": 0.9371092273244942,
+        "like_1km": 0.9654619198017446
+      },
+      "next to houses first": {
+        "merit": 0.2931966610440725,
+        "like_300m": 0.9536714250901291,
+        "like_1km": 0.9785800575645041
+      },
+      "rule, the likeliest": {
+        "merit": 0.3361934128792957,
+        "like_300m": 0.9236571885416041,
+        "like_1km": 0.963364320460074
+      },
+      "rule, drawn by its odds": {
+        "merit": 0.2570155340213987,
+        "like_300m": 0.9528446348498987,
+        "like_1km": 0.9776938860953298
+      },
+      "as in 1990": {
+        "merit": 0.0,
+        "like_300m": 0.9401665908539506,
+        "like_1km": 0.9655826952267733
+      },
+      "from 2000: taught there on 1990 to 2000": 0.2849513159163212,
+      "from 2000: rule from Germany": 0.255680747635377,
+      "bits saved": 0.15011709065270762,
+      "bytes for the true dates, packed by the rule": 74413.84624885426
+    },
+    {
+      "place": "Rome, Italy",
+      "built_1990": 225010,
+      "built_2020": 349181,
+      "by chance": {
+        "merit": 0.053336556854860946,
+        "like_300m": 0.8905273720828316,
+        "like_1km": 0.9268177926791275
+      },
+      "next to houses first": {
+        "merit": 0.19197484940843312,
+        "like_300m": 0.9163563562263924,
+        "like_1km": 0.9539354649002771
+      },
+      "rule, the likeliest": {
+        "merit": 0.16697132170161977,
+        "like_300m": 0.848874810449139,
+        "like_1km": 0.9101615819848675
+      },
+      "rule, drawn by its odds": {
+        "merit": 0.12529283024681567,
+        "like_300m": 0.911913966801206,
+        "like_1km": 0.9490079837965173
+      },
+      "as in 1990": {
+        "merit": 0.0,
+        "like_300m": 0.895606099284687,
+        "like_1km": 0.9276988920029119
+      },
+      "from 2000: taught there on 1990 to 2000": 0.18970042417815483,
+      "from 2000: rule from Germany": 0.13169790622458435,
+      "bits saved": 0.1624603392723909,
+      "bytes for the true dates, packed by the rule": 92464.48676366392
+    },
+    {
+      "place": "Warsaw, Poland",
+      "built_1990": 311958,
+      "built_2020": 451026,
+      "by chance": {
+        "merit": 0.08480763830384723,
+        "like_300m": 0.8965624739993531,
+        "like_1km": 0.9375744582835264
+      },
+      "next to houses first": {
+        "merit": 0.21660243988854722,
+        "like_300m": 0.9233832205170003,
+        "like_1km": 0.9619906777810168
+      },
+      "rule, the likeliest": {
+        "merit": 0.23100618742863213,
+        "like_300m": 0.8731680474299526,
+        "like_1km": 0.9300821931071587
+      },
+      "rule, drawn by its odds": {
+        "merit": 0.169887190531071,
+        "like_300m": 0.9217704192492564,
+        "like_1km": 0.9583870974647813
+      },
+      "as in 1990": {
+        "merit": 0.0,
+        "like_300m": 0.901542547034977,
+        "like_1km": 0.9378582001785827
+      },
+      "from 2000: taught there on 1990 to 2000": 0.18780975265997388,
+      "from 2000: rule from Germany": 0.18359147917278215,
+      "bits saved": 0.15713604217371424,
+      "bytes for the true dates, packed by the rule": 95839.23738283687
+    },
+    {
+      "place": "Athens, Greece",
+      "built_1990": 410572,
+      "built_2020": 506977,
+      "by chance": {
+        "merit": 0.045221935511850296,
+        "like_300m": 0.9485658175551663,
+        "like_1km": 0.9647758581069973
+      },
+      "next to houses first": {
+        "merit": 0.20267969086247872,
+        "like_300m": 0.9656312879241558,
+        "like_1km": 0.981101417453067
+      },
+      "rule, the likeliest": {
+        "merit": 0.23170583688409918,
+        "like_300m": 0.9379602844346793,
+        "like_1km": 0.9663581290591877
+      },
+      "rule, drawn by its odds": {
+        "merit": 0.15450941882327582,
+        "like_300m": 0.9652281109511447,
+        "like_1km": 0.9804305905908836
+      },
+      "as in 1990": {
+        "merit": 0.0,
+        "like_300m": 0.9505415168170301,
+        "like_1km": 0.9649785252582412
+      },
+      "from 2000: taught there on 1990 to 2000": 0.20256880402482094,
+      "from 2000: rule from Germany": 0.18363500586750114,
+      "bits saved": 0.23786472157525151,
+      "bytes for the true dates, packed by the rule": 66688.06804376499
+    },
+    {
+      "place": "Algiers, Algeria",
+      "built_1990": 151113,
+      "built_2020": 322871,
+      "by chance": {
+        "merit": 0.0648093041710063,
+        "like_300m": 0.7988045124517783,
+        "like_1km": 0.870491449756624
+      },
+      "next to houses first": {
+        "merit": 0.30814898875463165,
+        "like_300m": 0.8699344691746396,
+        "like_1km": 0.9327722817040724
+      },
+      "rule, the likeliest": {
+        "merit": 0.33799174261899195,
+        "like_300m": 0.8496135384454123,
+        "like_1km": 0.9130863999561147
+      },
+      "rule, drawn by its odds": {
+        "merit": 0.19701161761528757,
+        "like_300m": 0.8734877263773208,
+        "like_1km": 0.9274766063830472
+      },
+      "as in 1990": {
+        "merit": 0.0,
+        "like_300m": 0.8062678821693422,
+        "like_1km": 0.8704604339864268
+      },
+      "from 2000: taught there on 1990 to 2000": 0.24494208662016212,
+      "from 2000: rule from Germany": 0.25311838658697305,
+      "bits saved": 0.2904649782421178,
+      "bytes for the true dates, packed by the rule": 106132.38738759681
+    },
+    {
+      "place": "Ibadan, Nigeria",
+      "built_1990": 123811,
+      "built_2020": 505207,
+      "by chance": {
+        "merit": 0.1175637206999058,
+        "like_300m": 0.5414912726993574,
+        "like_1km": 0.5914026453745793
+      },
+      "next to houses first": {
+        "merit": 0.38348864794669124,
+        "like_300m": 0.6501761717622941,
+        "like_1km": 0.7393603502553192
+      },
+      "rule, the likeliest": {
+        "merit": 0.38969414748256487,
+        "like_300m": 0.6540524589345315,
+        "like_1km": 0.7399318060817311
+      },
+      "rule, drawn by its odds": {
+        "merit": 0.2615764247462101,
+        "like_300m": 0.6997883249712255,
+        "like_1km": 0.7460081099424579
+      },
+      "as in 1990": {
+        "merit": 0.0,
+        "like_300m": 0.5538390582332302,
+        "like_1km": 0.5917469917119316
+      },
+      "from 2000: taught there on 1990 to 2000": 0.4745307423469267,
+      "from 2000: rule from Germany": 0.4610123824139264,
+      "bits saved": 0.4042373898798385,
+      "bytes for the true dates, packed by the rule": 164327.7963523802
+    },
+    {
+      "place": "Kano, Nigeria",
+      "built_1990": 119821,
+      "built_2020": 331569,
+      "by chance": {
+        "merit": 0.06282656815455426,
+        "like_300m": 0.6812946412799885,
+        "like_1km": 0.7348008670679992
+      },
+      "next to houses first": {
+        "merit": 0.31455585595932445,
+        "like_300m": 0.7704124270415463,
+        "like_1km": 0.8489330449663531
+      },
+      "rule, the likeliest": {
+        "merit": 0.3677000138870498,
+        "like_300m": 0.7935556066172476,
+        "like_1km": 0.8555273406111071
+      },
+      "rule, drawn by its odds": {
+        "merit": 0.16964581630173003,
+        "like_300m": 0.7730204270861745,
+        "like_1km": 0.8199237617988502
+      },
+      "as in 1990": {
+        "merit": 0.0,
+        "like_300m": 0.6898532962598205,
+        "like_1km": 0.7350052162893886
+      },
+      "from 2000: taught there on 1990 to 2000": 0.3601321217215996,
+      "from 2000: rule from Germany": 0.37473635929575505,
+      "bits saved": 0.3826729786926667,
+      "bytes for the true dates, packed by the rule": 111301.56010864362
+    },
+    {
+      "place": "Kinshasa, Congo",
+      "built_1990": 439781,
+      "built_2020": 508632,
+      "by chance": {
+        "merit": 0.02344905497707121,
+        "like_300m": 0.9676024825509949,
+        "like_1km": 0.9816363446797243
+      },
+      "next to houses first": {
+        "merit": 0.17081590313913547,
+        "like_300m": 0.9777433122675263,
+        "like_1km": 0.989105141522169
+      },
+      "rule, the likeliest": {
+        "merit": 0.19514311999861134,
+        "like_300m": 0.9609983026100258,
+        "like_1km": 0.9795306861571442
+      },
+      "rule, drawn by its odds": {
+        "merit": 0.14081438217140962,
+        "like_300m": 0.9775292347223294,
+        "like_1km": 0.9886122418703095
+      },
+      "as in 1990": {
+        "merit": 0.0,
+        "like_300m": 0.9686913045123908,
+        "like_1km": 0.9817048652290585
+      },
+      "from 2000: taught there on 1990 to 2000": 0.14642358250653675,
+      "from 2000: rule from Germany": 0.18381122340474715,
+      "bits saved": 0.317309849641887,
+      "bytes for the true dates, packed by the rule": 46682.3621483182
+    },
+    {
+      "place": "Johannesburg, South Africa",
+      "built_1990": 643758,
+      "built_2020": 910449,
+      "by chance": {
+        "merit": 0.1349422508958133,
+        "like_300m": 0.7850207682556429,
+        "like_1km": 0.8274312482818147
+      },
+      "next to houses first": {
+        "merit": 0.19259999597534228,
+        "like_300m": 0.7873969257721481,
+        "like_1km": 0.8358112044800401
+      },
+      "rule, the likeliest": {
+        "merit": 0.16619367251896713,
+        "like_300m": 0.7306724963843566,
+        "like_1km": 0.7991489384326769
+      },
+      "rule, drawn by its odds": {
+        "merit": 0.17112789086669464,
+        "like_300m": 0.7923186850381604,
+        "like_1km": 0.8404823922659963
+      },
+      "as in 1990": {
+        "merit": 0.0,
+        "like_300m": 0.7917059130309978,
+        "like_1km": 0.8292041096385853
+      },
+      "from 2000: taught there on 1990 to 2000": 0.14546179599180184,
+      "from 2000: rule from Germany": 0.1259560425535794,
+      "bits saved": 0.012144604822910132,
+      "bytes for the true dates, packed by the rule": 192623.84484659875
+    },
+    {
+      "place": "Hanoi, Vietnam",
+      "built_1990": 243855,
+      "built_2020": 605848,
+      "by chance": {
+        "merit": 0.12866218207044922,
+        "like_300m": 0.7294792242018546,
+        "like_1km": 0.7572000905053877
+      },
+      "next to houses first": {
+        "merit": 0.34524880151622134,
+        "like_300m": 0.7781613534272278,
+        "like_1km": 0.7853854865686908
+      },
+      "rule, the likeliest": {
+        "merit": 0.34426466929335614,
+        "like_300m": 0.7475044430715089,
+        "like_1km": 0.7824447591594329
+      },
+      "rule, drawn by its odds": {
+        "merit": 0.22441986913336795,
+        "like_300m": 0.7799000949408051,
+        "like_1km": 0.7982126999245001
+      },
+      "as in 1990": {
+        "merit": 0.0,
+        "like_300m": 0.7468271730338476,
+        "like_1km": 0.7618315027379696
+      },
+      "from 2000: taught there on 1990 to 2000": 0.2753538569187745,
+      "from 2000: rule from Germany": 0.26957079298009307,
+      "bits saved": 0.18668804560895147,
+      "bytes for the true dates, packed by the rule": 218350.9882071645
+    },
+    {
+      "place": "Ho Chi Minh City, Vietnam",
+      "built_1990": 201410,
+      "built_2020": 931554,
+      "by chance": {
+        "merit": 0.26886345290447256,
+        "like_300m": 0.4925525311628531,
+        "like_1km": 0.572128898751394
+      },
+      "next to houses first": {
+        "merit": 0.5223083651026469,
+        "like_300m": 0.7220433569362961,
+        "like_1km": 0.8092519646934332
+      },
+      "rule, the likeliest": {
+        "merit": 0.5255415126626314,
+        "like_300m": 0.7163087277319183,
+        "like_1km": 0.8018884650428756
+      },
+      "rule, drawn by its odds": {
+        "merit": 0.3971748190728416,
+        "like_300m": 0.7271017289571553,
+        "like_1km": 0.8025768251827325
+      },
+      "as in 1990": {
+        "merit": 0.0,
+        "like_300m": 0.5181329373882291,
+        "like_1km": 0.575481499581956
+      },
+      "from 2000: taught there on 1990 to 2000": 0.48548971155552345,
+      "from 2000: rule from Germany": 0.48302192315414183,
+      "bits saved": 0.24589701330101865,
+      "bytes for the true dates, packed by the rule": 329205.5746677464
+    },
+    {
+      "place": "Bangkok, Thailand",
+      "built_1990": 589820,
+      "built_2020": 1324589,
+      "by chance": {
+        "merit": 0.38851928806093267,
+        "like_300m": 0.6111338612077708,
+        "like_1km": 0.7033310140441079
+      },
+      "next to houses first": {
+        "merit": 0.4878730597148663,
+        "like_300m": 0.6221526582251646,
+        "like_1km": 0.7672045745892276
+      },
+      "rule, the likeliest": {
+        "merit": 0.4882452427007484,
+        "like_300m": 0.6018761071670551,
+        "like_1km": 0.7437308569689101
+      },
+      "rule, drawn by its odds": {
+        "merit": 0.44930426318172,
+        "like_300m": 0.6675262951703168,
+        "like_1km": 0.7832964726059816
+      },
+      "as in 1990": {
+        "merit": 0.0,
+        "like_300m": 0.6304481831432863,
+        "like_1km": 0.7070356690175718
+      },
+      "from 2000: taught there on 1990 to 2000": 0.36611540121682074,
+      "from 2000: rule from Germany": 0.37260322675559043,
+      "bits saved": 0.023638740345919396,
+      "bytes for the true dates, packed by the rule": 386981.55977334146
+    },
+    {
+      "place": "Chengdu, China",
+      "built_1990": 259322,
+      "built_2020": 1120967,
+      "by chance": {
+        "merit": 0.4322639842485786,
+        "like_300m": 0.38555260311924977,
+        "like_1km": 0.46744229221572225
+      },
+      "next to houses first": {
+        "merit": 0.5232210128466446,
+        "like_300m": 0.5068917830308763,
+        "like_1km": 0.610554147031912
+      },
+      "rule, the likeliest": {
+        "merit": 0.5396071669473468,
+        "like_300m": 0.5055150927861499,
+        "like_1km": 0.5784898873141988
+      },
+      "rule, drawn by its odds": {
+        "merit": 0.4784536415915196,
+        "like_300m": 0.538341294081173,
+        "like_1km": 0.617520726101463
+      },
+      "as in 1990": {
+        "merit": 0.0,
+        "like_300m": 0.41990428334987173,
+        "like_1km": 0.47825700639381336
+      },
+      "from 2000: taught there on 1990 to 2000": 0.47494951933500296,
+      "from 2000: rule from Germany": 0.4747300286844523,
+      "bits saved": 0.09333408375716745,
+      "bytes for the true dates, packed by the rule": 389584.5132402209
+    },
+    {
+      "place": "Wuhan, China",
+      "built_1990": 243676,
+      "built_2020": 794190,
+      "by chance": {
+        "merit": 0.23567866886786207,
+        "like_300m": 0.5498096153027028,
+        "like_1km": 0.6151702410932607
+      },
+      "next to houses first": {
+        "merit": 0.4235577954938624,
+        "like_300m": 0.6780982680083932,
+        "like_1km": 0.7911347656893825
+      },
+      "rule, the likeliest": {
+        "merit": 0.4314383184082707,
+        "like_300m": 0.676943201176981,
+        "like_1km": 0.7807161956249051
+      },
+      "rule, drawn by its odds": {
+        "merit": 0.327550616855244,
+        "like_300m": 0.6850126060277896,
+        "like_1km": 0.7612511941096932
+      },
+      "as in 1990": {
+        "merit": 0.0,
+        "like_300m": 0.5649478363837561,
+        "like_1km": 0.6163580448434932
+      },
+      "from 2000: taught there on 1990 to 2000": 0.3908100135521528,
+      "from 2000: rule from Germany": 0.3897904253606018,
+      "bits saved": 0.145160957852971,
+      "bytes for the true dates, packed by the rule": 291334.079980076
+    },
+    {
+      "place": "Jakarta, Indonesia",
+      "built_1990": 704227,
+      "built_2020": 1366055,
+      "by chance": {
+        "merit": 0.36248687596500256,
+        "like_300m": 0.6533668135653303,
+        "like_1km": 0.7276524238557778
+      },
+      "next to houses first": {
+        "merit": 0.5314190248434342,
+        "like_300m": 0.7809008564800249,
+        "like_1km": 0.8626596712360673
+      },
+      "rule, the likeliest": {
+        "merit": 0.5418618277208878,
+        "like_300m": 0.7329437905778552,
+        "like_1km": 0.8212405563818863
+      },
+      "rule, drawn by its odds": {
+        "merit": 0.4609873499035873,
+        "like_300m": 0.7767004072047273,
+        "like_1km": 0.8498929674312617
+      },
+      "as in 1990": {
+        "merit": 0.0,
+        "like_300m": 0.6681479160084858,
+        "like_1km": 0.7287761481241528
+      },
+      "from 2000: taught there on 1990 to 2000": 0.3390828269552058,
+      "from 2000: rule from Germany": 0.3317883370423984,
+      "bits saved": 0.14102119667367863,
+      "bytes for the true dates, packed by the rule": 303388.6474541134
+    },
+    {
+      "place": "Perth, Australia",
+      "built_1990": 657281,
+      "built_2020": 960760,
+      "by chance": {
+        "merit": 0.1774183849047234,
+        "like_300m": 0.8278952974942738,
+        "like_1km": 0.8633046461668529
+      },
+      "next to houses first": {
+        "merit": 0.3887959655774427,
+        "like_300m": 0.8970189777353943,
+        "like_1km": 0.9379614489965319
+      },
+      "rule, the likeliest": {
+        "merit": 0.40625514060049167,
+        "like_300m": 0.8410624680979324,
+        "like_1km": 0.8918498375529006
+      },
+      "rule, drawn by its odds": {
+        "merit": 0.3278712553955339,
+        "like_300m": 0.8970326145154809,
+        "like_1km": 0.930738522822111
+      },
+      "as in 1990": {
+        "merit": 0.0,
+        "like_300m": 0.8346750811168777,
+        "like_1km": 0.8645980424105898
+      },
+      "from 2000: taught there on 1990 to 2000": 0.2932939837860902,
+      "from 2000: rule from Germany": 0.3111968276856525,
+      "bits saved": 0.19438482927426892,
+      "bytes for the true dates, packed by the rule": 167559.2327817642
+    },
+    {
+      "place": "Ulaanbaatar, Mongolia",
+      "built_1990": 138562,
+      "built_2020": 230810,
+      "by chance": {
+        "merit": 0.0410034475170542,
+        "like_300m": 0.865706275286732,
+        "like_1km": 0.9109194542067981
+      },
+      "next to houses first": {
+        "merit": 0.37068818210860244,
+        "like_300m": 0.9245784244159057,
+        "like_1km": 0.9632625091319554
+      },
+      "rule, the likeliest": {
+        "merit": 0.43396988986561585,
+        "like_300m": 0.9187643780715309,
+        "like_1km": 0.954335208498847
+      },
+      "rule, drawn by its odds": {
+        "merit": 0.23395489445945583,
+        "like_300m": 0.9278693967407471,
+        "like_1km": 0.9598115908322167
+      },
+      "as in 1990": {
+        "merit": 0.0,
+        "like_300m": 0.8692372730324671,
+        "like_1km": 0.9110337312947026
+      },
+      "from 2000: taught there on 1990 to 2000": 0.34700136179886126,
+      "from 2000: rule from Germany": 0.3632269476608536,
+      "bits saved": 0.4128362069394742,
+      "bytes for the true dates, packed by the rule": 51557.522622205084
+    }
+  ]
+}
