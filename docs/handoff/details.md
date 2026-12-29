@@ -23,7 +23,7 @@ You need no graphics chip. The software chip draws a view in half a minute or so
 
 1. `npm run build` once. It cooks all worlds into `dist`, and takes long.
 2. Write a list of views, such as `[["2.4 billion years ago", { "chosen": "block:cosmos/earth", "width": "8000000", "ground": "-30,20", "date": "-876582000000,43200000000000" }]]`. The words are those of a link of the page.
-3. `node tools/film/shots.ts list.json /tmp/look` draws them, each in a file of its own and all on one sheet. With `--pages` it first builds the pages anew over the worlds in `dist`, which takes seconds. Use that after every change to a shader. A change to `content` needs a new cook.
+3. `node tools/film/shots.ts`, followed by the name of your list and that of an empty folder of your own, draws them, each in a file of its own and all on one sheet. With `--pages` it first builds the pages anew over the worlds in `dist`, which takes seconds. Use that after every change to a shader. A change to `content` needs a new cook.
 
 Things to know:
 

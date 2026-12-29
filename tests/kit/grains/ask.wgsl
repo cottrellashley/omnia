@@ -27,5 +27,5 @@ fn ask(@builtin(global_invocation_id) which: vec3u) {
     answers[answer] = capes_at(at, asked.pixel);
     return;
   }
-  answers[answer] = grain_of(asked.look, Spot(at, at.z, asked.pixel, 1), asked.mapped, WHOLE_FACE);
+  answers[answer] = grain_of(asked.look, Spot(at, at.z, asked.pixel, 1, 1), asked.mapped, WHOLE_FACE);
 }

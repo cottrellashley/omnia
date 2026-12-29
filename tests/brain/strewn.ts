@@ -1,3 +1,4 @@
+import type { Id } from '../../contract/names.ts';
 import type { Outside, SwarmOutside } from '../../contract/outside.ts';
 import type { Pair } from '../../contract/places.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
@@ -5,7 +6,7 @@ import type { Window } from '../../contract/view.ts';
 import type { Here } from '../../engine/brain/round.ts';
 import { spaceIn } from '../../engine/brain/space.ts';
 import type { Stand } from '../../engine/brain/stand.ts';
-import { into, lookingFrom, NO_WAY, times, UPRIGHT, type Vector } from '../../engine/brain/vectors.ts';
+import { into, lookingFrom, minus, NO_WAY, UPRIGHT, type Vector } from '../../engine/brain/vectors.ts';
 import { inFull } from '../../engine/brain/widths.ts';
 import type { Plan } from '../../engine/plan/plan.ts';
 
@@ -29,21 +30,37 @@ export interface Looking {
   readonly date?: ExactDate;
 }
 
+/** One of several things in space, with all that lies round it. */
+export interface Placed {
+  readonly id: Id;
+  /** In metres along the axes. */
+  readonly at: Vector;
+  readonly strewn: Strewn;
+}
+
 /** A plan of what the brain shows of all that lies round a thing. */
 export function lookAt(strewn: Strewn, looking: Looking, window: Window): SpaceSeen {
+  return lookAtAll([{ id: 'block:strewn', at: NO_WAY, strewn }], looking, window);
+}
+
+/** A plan of what the brain shows of all that lies round several things. */
+export function lookAtAll(all: readonly Placed[], looking: Looking, window: Window): SpaceSeen {
   const { width, from, at = NO_WAY, date = DAY_0 } = looking;
   const eye = lookingFrom(from);
-  const outside = { id: 'block:strewn', life: ALWAYS, maps: [], ...strewn } as unknown as Outside;
-  const here = {
-    outside,
-    fixed: { axes: UPRIGHT },
-    at: times(-1, into(eye, at)),
-    width,
-    share: 1,
-    out: 1,
-    shown: 1,
-  };
-  const things = [here as unknown as Here];
+  const things = all.map(({ id, at: place, strewn }) => {
+    const outside = { id, life: ALWAYS, maps: [], ...strewn } as unknown as Outside;
+    const here = {
+      outside,
+      fixed: { axes: UPRIGHT },
+      at: into(eye, minus(place, at)),
+      width,
+      share: 1,
+      out: 1,
+      shown: 1,
+      alive: 1,
+    };
+    return here as unknown as Here;
+  });
   const stand = { eye, width, perspective: PERSPECTIVE, high: 0 } as Stand;
   return { ...spaceIn({ things, lights: [] }, [], stand, date, window), width };
 }

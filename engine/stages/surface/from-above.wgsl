@@ -193,6 +193,7 @@ fn from_above(which: u32, under: Under, pictured: f32, steeper: f32, pen: f32) -
     let part = tiles[at - 1].parts[next];
     if part.counts <= 0 { break; }
     add_part(&sum, part, level, place, first, under, pen);
+    if next == 3 || tiles[at - 1].parts[next + 1].counts <= 0 { break; }
   }
   if sum.share <= 0 { return sum; }
   // As if what is here were all of it. Its share alone says that there is more to come.
@@ -255,11 +256,13 @@ fn add_part(
     before = Before(grids.x - FIRST_SLOT + 1, reached, within_tile(there), within_tile(place), finer, shores_alone);
   }
   let next = select(0.0, min(part.gone, 1), grids.y >= FIRST_SLOT);
-  for (var turn = 0u; turn < 2; turn += 1) {
+  // Most of the time only one of the two shows.
+  for (var turn = select(1u, 0u, grids.x >= FIRST_SLOT && next < 1); turn < 2; turn += 1) {
     let grid = select(grids.x, grids.y, turn == 1);
     let counts = part.counts * select(1 - next, next, turn == 1);
-    if grid < FIRST_SLOT || counts <= 0 { continue; }
+    if counts <= 0 { break; }
     add_tile(sum, grid - FIRST_SLOT, level - coarser, place, counts, under, pen, before);
+    if turn == 1 || next <= 0 { break; }
   }
 }
 
@@ -283,16 +286,15 @@ fn add_tile(
   let wide = QUARTER / TILE_PIXELS / f32(1u << level);
   let sees = under.pixel / wide;
   let looks = clamp(ceil(sees / 2), 1, MOST_LOOKS);
-  if looks <= 1 {
-    add_spot(sum, slot, wide, place, counts, under, 1, pen, before);
-    return;
-  }
   let each = counts / (looks * looks);
   for (var up = 0.5; up < looks; up += 1) {
     for (var right = 0.5; right < looks; right += 1) {
-      let aside = (vec2f(right, up) / looks - 0.5) * sees;
-      add_spot(sum, slot, wide, moved(place, aside), each, under, looks, pen, before);
+      var spot = place;
+      if looks > 1 { spot = moved(place, (vec2f(right, up) / looks - 0.5) * sees); }
+      add_spot(sum, slot, wide, spot, each, under, looks, pen, before);
+      if right + 1 > looks { break; }
     }
+    if up + 1 > looks { break; }
   }
 }
 

@@ -89,6 +89,7 @@ interface Due {
   readonly hasInside: boolean;
   /** The dates on which the pages with the outlines of each of its maps begin, for the maps that have any. */
   readonly outlines: ReadonlyMap<string, readonly ExactDate[]>;
+  readonly hasKnown: boolean;
   /** How the lists of the tiles of its maps are cut by date. Its own page says so, and every other has to say the same. */
   readonly pieces: ReadonlyMap<string, MapPieces>;
 }
@@ -109,6 +110,7 @@ function dueOf(block: Block, id: Id, pieces: Due['pieces']): Due {
     outside: outsideOf(block, id),
     hasInside: block.children(id).length > 0,
     outlines: new Map(outlines),
+    hasKnown: block.known(id) !== undefined,
     pieces,
   };
 }
@@ -123,17 +125,18 @@ function pagesNamedIn({ outlines, pieces }: Due, held: Outside | undefined): Pag
     const pages = held?.maps.find(({ name }) => name === map)?.outlines;
     return pages ? [[map, starts.map((from, at) => ({ from, page: pages[at]?.page ?? '' }))] as const] : [];
   });
-  return { inside: held?.inside, outlines: new Map(named), pieces, lives: held?.lives };
+  return { inside: held?.inside, outlines: new Map(named), known: held?.known, pieces, lives: held?.lives };
 }
 
 /** What a thing has, and what its outside names no page for. Nobody could ever ask for that. */
-function notNamedIn({ hasInside, outlines }: Due, { id, inside, maps }: Outside): string[] {
+function notNamedIn({ hasInside, outlines, hasKnown }: Due, { id, inside, known, maps }: Outside): string[] {
   const without = [...outlines.keys()].filter((map) => {
     return !maps.some(({ name, outlines }) => name === map && outlines !== undefined);
   });
   return [
     ...(inside === undefined && hasInside ? [`what lies in "${id}"`] : []),
     ...without.map((name) => `the outlines of the map "${name}" of "${id}"`),
+    ...(known === undefined && hasKnown ? [`the known ground of "${id}"`] : []),
   ];
 }
 

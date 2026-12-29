@@ -5,13 +5,14 @@
 struct Moment {
   // How much of the day is gone at the date, in steps of 1/4294967296 of it.
   day: u32,
-  // How close the eye is to each sort, two bits for each: 0 is close by, 1 in a street, and 2 from afar.
-  far: u32,
+  // How close the eye is to each sort, two bits for each: 0 is close by, 1 in a street, and 2 from afar. Each number tells
+  // of 16 sorts.
+  far: vec2u,
   // Where those of each sort begin in the list of all that are found. Each row tells of four sorts.
   begins: array<vec4u, MOST_SORTS / 4>,
 }
 
-const MOST_SORTS = 16u;
+const MOST_SORTS = 32u;
 
 // One shelf of the rows of all pages.
 struct Shelf {
@@ -96,7 +97,7 @@ struct Kind {
 
 fn kind_of(goer: Goer, sort: u32) -> Kind {
   let row = models[sort * ROWS_A_SORT + 2 + (goer.chance & 63)];
-  let shape = row[(moment.far >> (2 * sort)) & 3];
+  let shape = row[(moment.far[sort / 16] >> (2 * (sort % 16))) & 3];
   let paint = colour_in(row.w) * mix(0.85, 1.12, share_of(goer.chance, 1));
   return Kind(shape & 0xfffff, shape >> 20, paint, 1 + f32(row.w >> 24) / 256);
 }
@@ -142,25 +143,30 @@ fn number_in(face: u32, at: u32) -> i32 {
   return i32(word << (16 * (1 - (at & 1)))) >> 16;
 }
 
-// Where a corner of a face lies on its owner at this moment, in metres. The legs and the arms of somebody who walks swing:
-// one round for each two steps. The knee of a leg that comes forward is bent, and so is the elbow before the body.
+// How a limb swings: how far its owner goes in one round of it, how high its joint is and how high it bends, all in metres,
+// and how far it swings for each metre under the joint. Legs come first, then arms, and then the legs of whoever has four.
+const SWINGS = array(
+  vec4f(1.4, 0.84, 0.46, 0.4),
+  vec4f(1.4, 1.36, 1.08, 0.34),
+  vec4f(2.0, 1.02, 0.52, 0.42),
+);
+
+// Where a corner of a face lies on its owner at this moment, in metres. The legs and the arms of whoever walks swing. The
+// knee of a leg that comes forward is bent, and so is the elbow before the body.
 fn corner_of_goer(goer: Goer, kind: Kind, face: u32, which: u32) -> vec3f {
   var at = corner_in(face, which);
   let limb = models[face + 1].w & 7;
   if limb > 0 && goer.speed > 0 {
-    let is_arm = limb > 2;
-    let turn = goer.behind / STEP_TWICE * 6.2831853 + select(0.0, 3.1415927, limb == 2 || limb == 3);
-    let from_joint = max(select(HIP, SHOULDER, is_arm) - at.z, 0);
+    let which_sort = (limb - 1) / 2;
+    let swing = SWINGS[which_sort];
+    let is_arm = which_sort == 1;
+    // Of two alike the one is half a round behind the other, and an arm goes with the leg of the other side.
+    let turn = goer.behind / swing.x * 6.2831853 + select(0.0, 3.1415927, ((limb & 1) == 0) != is_arm);
+    let from_joint = max(swing.y - at.z, 0);
     let bent = select(-0.9 * max(cos(turn), 0), 0.35 + 0.3 * sin(turn), is_arm);
-    let from_bend = max(select(KNEE, ELBOW, is_arm) - at.z, 0);
-    at.y += sin(turn) * select(0.4, 0.34, is_arm) * from_joint + sin(bent) * from_bend;
+    let from_bend = max(swing.z - at.z, 0);
+    at.y += sin(turn) * swing.w * from_joint + sin(bent) * from_bend;
     at.z += (1 - cos(bent)) * from_bend;
   }
   return at * vec3f(1, 1, kind.high);
 }
-// How far somebody goes with two steps, and how high the joints are, in metres.
-const STEP_TWICE = 1.4;
-const HIP = 0.84;
-const KNEE = 0.46;
-const SHOULDER = 1.36;
-const ELBOW = 1.08;
