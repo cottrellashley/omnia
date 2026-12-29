@@ -1,4 +1,5 @@
 import {
+  COVER,
   CROWDS,
   CROWNS,
   DEPTH_FORMAT,
@@ -6,6 +7,7 @@ import {
   EYE,
   FILLED,
   FILLED_FORMATS,
+  LAID,
   LEAVES,
   LIVES,
   TREES,
@@ -17,6 +19,7 @@ import { buildShader } from '../../gpu/shaders.ts';
 import closeCode from './close.wgsl?raw';
 import type { CrowdLists, Drawn } from './crowds.ts';
 import { SHELVES } from './faces.ts';
+import type { CoverPictures } from './land.ts';
 import leavesCode from './leaves.wgsl?raw';
 
 /*
@@ -25,8 +28,10 @@ import leavesCode from './leaves.wgsl?raw';
  */
 
 export interface LeavesStage {
-  /** Finds the trees that are so close. It runs before anything is drawn. */
-  readonly find: WorkPass['work'];
+  /** Finds the trees that are so close. It runs after the light of the lamps is laid on the cover, and before any tree is drawn. */
+  readonly finds: WorkPass;
+  /** Reads what light of lamps falls on the ground from these pictures from now on. */
+  lit(cover: Pick<CoverPictures, 'colours' | 'lamps'>): void;
   /** Takes the trees of each page. The widest crown that may be among them is so many pixels wide. */
   take(trees: readonly Drawn[], widest: number): void;
   draw(pass: GPURenderPassEncoder): void;
@@ -62,8 +67,21 @@ export async function buildLeaves(
   const draws = pool('how many trees are close', 2 * BYTES_A_DRAW, STORAGE | INDIRECT);
   const ground = 'engine/stages/ground';
   const [finding, drawing] = await Promise.all([
-    buildShader(chip, `${ground}/close.wgsl`, closeCode, EYE, LIVES, CROWDS, TREES),
-    buildShader(chip, `${ground}/leaves.wgsl`, leavesCode, EYE, FILLED, EDGES, LIVES, CROWDS, TREES, LEAVES),
+    buildShader(chip, `${ground}/close.wgsl`, closeCode, EYE, FILLED, LIVES, CROWDS, TREES, LAID, COVER),
+    buildShader(
+      chip,
+      `${ground}/leaves.wgsl`,
+      leavesCode,
+      EYE,
+      FILLED,
+      EDGES,
+      LIVES,
+      CROWDS,
+      TREES,
+      LEAVES,
+      LAID,
+      COVER,
+    ),
   ]);
   const drawnBy = (label: string, vertex: string, fragment: string, constants?: Record<string, number>) => {
     return device.createRenderPipelineAsync({
@@ -92,9 +110,8 @@ export async function buildLeaves(
     const entries = all.map((resource, binding) => ({ binding, resource }));
     return device.createBindGroup({ layout: from.getBindGroupLayout(0), entries });
   };
-  const readsOnShelves = onShelves((lists, shelf) => {
-    return reading(finds, sight, ...lists, blocks.at(shelf), close.at(0), draws.at(0));
-  });
+  const between = device.createSampler({ magFilter: 'linear', minFilter: 'linear' });
+  let readsOnShelves: ReturnType<CrowdLists['onShelves']> | undefined;
   const reads = {
     leaf: reading(leaf, sight, close.at(0), shown),
     branch: reading(branch, sight, close.at(0)),
@@ -104,21 +121,31 @@ export async function buildLeaves(
   /** The shelves with trees that may be close, each with how many groups look through them. */
   let turns: readonly { readonly shelf: number; readonly groups: number }[] = [];
   return {
-    find(pass) {
-      if (turns.length === 0) return;
-      pass.setPipeline(finds);
-      const lists = readsOnShelves();
-      for (const { shelf, groups } of turns) {
-        pass.setBindGroup(0, lists[shelf] as GPUBindGroup);
-        pass.dispatchWorkgroups(groups);
-      }
+    finds: {
+      name: 'trees that are close',
+      isNeeded: () => turns.length > 0 && readsOnShelves !== undefined,
+      work(pass) {
+        if (!readsOnShelves) return;
+        pass.setPipeline(finds);
+        const lists = readsOnShelves();
+        for (const { shelf, groups } of turns) {
+          pass.setBindGroup(0, lists[shelf] as GPUBindGroup);
+          pass.dispatchWorkgroups(groups);
+        }
+      },
+    },
+    lit({ colours, lamps }) {
+      readsOnShelves = onShelves((lists, shelf) => {
+        const own = [blocks.at(shelf), close.at(0), draws.at(0)];
+        return reading(finds, sight, ...lists, ...own, lamps, between, colours);
+      });
     },
     take(trees, widest) {
       const own = widest < CLOSE_FROM ? [] : trees;
       turns = [...Map.groupBy(own, ({ shelf }) => shelf)].map(([shelf, trees]) => {
         return { shelf, groups: tell(shelf, trees) };
       });
-      readsOnShelves();
+      readsOnShelves?.();
       if (turns.length === 0) return;
       draws.write(0, Uint32Array.of(CORNERS * CROWNS.shown, 0, 0, 0, CORNERS * BRANCHES, 0, 0, 0));
     },

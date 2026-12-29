@@ -18,12 +18,13 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    # This stops what hangs. Some machines take half as long again as others for the same share.
+    timeout-minutes: 20
     strategy:
       # A fault in one share does not hide those in another.
       fail-fast: false
       matrix:
-        share: [cook, brain, pages, visits, engine, draw, pictures, rest]
+        share: [cook, brain, pages, visits, engine, draw-a-to-f, draw, pictures, rest]
     steps:
       - uses: actions/checkout@v7
         with:

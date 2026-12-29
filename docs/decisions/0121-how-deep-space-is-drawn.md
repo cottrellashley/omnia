@@ -14,7 +14,7 @@
 **There is one brightness for a picture.** A light of so many watts at so many metres has its place on one scale, whether it is a sun, a star, a galaxy or a glowing gas. An eye gets used to what it sees, and the picture does so too: it is as bright as it needs to be to show about 9,000 stars, or 40,000 points of a web ([D-0125](0125-few-bright-and-very-many-faint.md)).
 
 - It follows from where the eye stands and how wide the picture is, and never from which way it looks. So nothing grows brighter while a picture is turned.
-- All swarms count together. One that is hardly there at a date, hardly drawn at a width, or has all but melted away, has little say. So the brightness never jumps as one of them comes or goes ([D-0124](0124-a-web-goes-out-quietly.md)).
+- All swarms count together, but for the small worlds round a star ([D-0126](0126-small-worlds-are-points-that-light-nothing.md)). One that is hardly there at a date, hardly drawn at a width, or has all but melted away, has little say. So the brightness never jumps as one of them comes or goes ([D-0124](0124-a-web-goes-out-quietly.md)).
 - Of a few, a third is shown. Points that are brighter than they need be count for more than one each. So a picture is not drawn too bright for the sake of a few more.
 - A thing that fills the picture with its glow holds the brightness back, so its middle never burns out. The web behind it does not go out with that, and is drawn brighter than its own light.
 - Where there is no swarm, the lamps of the picture set it.
@@ -42,13 +42,14 @@ Looked at through its whole depth, a web is an even grey. So a picture shows onl
 |---|---|
 | `galaxies` | A small disc with a bright middle, that leans its own way |
 | `crowds` | A soft glow. It stands for a great many things that are too far off to be seen one by one, and melts away before those as they come near: half of its light is left where its radius is a 300th of the width |
+| Any crowd that does not lie in a web | A point, until all of them melt away together ([D-0126](0126-small-worlds-are-points-that-light-nothing.md)) |
 | Any other | A soft glow |
 
 **Bodies are points too.** A sun or a planet that is too small to have a disc is a point with the light that it has at the eye, on the same scale as the stars behind it.
 
 ### Gas and dust
 
-A cloud is drawn at half of the size of the picture, with up to 64 steps along each line of sight. Its rags are read from a small cube of billows that the chip makes once, before the first picture. Its arms go round with the date. The sum of its light is the same from every side.
+A cloud is drawn at half of the size of the picture, with up to 64 steps along each line of sight. Its rags are read from a small cube of billows that the chip makes once, before the first picture. They stay as they are, whatever stars or other gas come and go beside it. Its arms go round with the date. The sum of its light is the same from every side.
 
 ### What is laid over all
 

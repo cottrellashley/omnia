@@ -9,7 +9,7 @@ import { someOfCrowdAt } from '../../kit/templates/crowd/packed.ts';
 import type { PinnedBrowser } from '../../tools/browser/browser.ts';
 import { rowsOnPages } from '../cook/on-pages.ts';
 import { type OnStretch, whoIsOn } from '../oracles/goers.ts';
-import { changed, type Picture, pixelsOn, placesIn, TownFromAbove } from './from-above.ts';
+import { changed, colourAt, type Picture, pixelsOn, placesIn, riseOf, TownFromAbove } from './from-above.ts';
 import { startBrowser } from './kept.ts';
 
 /*
@@ -174,6 +174,48 @@ describe('traffic', { timeout: PATIENCE }, () => {
     }
     expect(seen).toBeGreaterThan(8);
     expect(await town.pictureOf(plan)).toEqual(first);
+  });
+
+  test('throws its light ahead by night, and none behind', async () => {
+    const middle: Offset = [0, 0];
+    const plan = town.planAt(middle, town.midnightOf(noonWith('car', middle).day, middle));
+    expect(riseOf(plan)).toBeLessThan(-0.1);
+    const ways = waysOf('car', plan.date).map(({ line }) => line);
+    const street = placesIn(middle).filter((place) => ways.some((line) => farFrom(line, place) < 2.8));
+    let [lit, unlit] = [0, 0];
+    for (const seconds of [0, 2.5]) {
+      const moment = later(plan, seconds);
+      const [shown, empty] = [await town.pictureOf(moment), await town.pictureOf(racing(moment))];
+      const carts = everybody('car', moment.date);
+      const isClear = (place: Offset) => !carts.some((one) => isUnder(one, place, [2.6, 6.6]));
+      /** How much lighter so many metres of the street are, before a cart or behind it, for those who are there. */
+      const lighter = (from: number, to: number) => {
+        return carts.flatMap((cart) => {
+          const places = street.filter((place) => {
+            const [right, ahead] = seenFrom(cart, place);
+            const others = carts.filter((other) => other !== cart);
+            const isTheirs = others.some((other) => {
+              const [aside, before] = seenFrom(other, place);
+              return before > 0 && before < 30 && Math.abs(aside) < 6;
+            });
+            return Math.abs(right) < 1 && ahead > from && ahead < to && isClear(place) && !isTheirs;
+          });
+          if (places.length < 0.5 * pixelsOn(2 * (to - from))) return [];
+          const light = (picture: Picture) => {
+            const all = places.flatMap((place) => colourAt(picture, place, middle));
+            return all.reduce((sum, one) => sum + one, 0) / all.length;
+          };
+          return [light(shown) - light(empty)];
+        });
+      };
+      const [ahead, behind] = [lighter(4, 10), lighter(-12, -4)];
+      for (const more of ahead) expect(more).toBeGreaterThan(12);
+      for (const more of behind) expect(Math.abs(more)).toBeLessThan(1);
+      lit += ahead.length;
+      unlit += behind.length;
+    }
+    expect(lit).toBeGreaterThan(1);
+    expect(unlit).toBeGreaterThan(1);
   });
 
   test('leaves foam on the water where a boat has just been', async () => {

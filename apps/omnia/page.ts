@@ -39,7 +39,13 @@ let theme = asked.theme ?? keptTheme();
 const release = new URL(at, location.href).href;
 const place = byId('place');
 byId('unstarted').remove();
-const engine = openEngine(place, { release, theme, ...(linked && { view: linked }) });
+const wantsLessMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const engine = openEngine(place, {
+  release,
+  theme,
+  isStill: wantsLessMotion,
+  ...(linked && { view: linked }),
+});
 const act = (action: Action) => engine.act(action);
 const paint = (chosen: Theme) => {
   theme = chosen;

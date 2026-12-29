@@ -20,8 +20,8 @@ import { startBrowser } from './kept.ts';
 const PATIENCE = 60_000;
 
 declare global {
-  /** The labels of all shaders, in the order in which they were begun. */
-  var begun: string[];
+  /** All shaders in the order in which they were begun, and how many of those before each were not built yet by then. */
+  var begun: { readonly label: string; readonly before: number }[];
   /** The labels of those that something was drawn with since this was last emptied. */
   var used: Set<string>;
 }
@@ -41,11 +41,15 @@ afterAll(() => browser?.close());
 /** Runs in a page before all else there. */
 function noteWhatIsBuilt(): void {
   globalThis.begun = [];
+  let open = 0;
   for (const kind of ['createRenderPipelineAsync', 'createComputePipelineAsync'] as const) {
     const build = GPUDevice.prototype[kind] as (how: GPUObjectDescriptorBase) => Promise<never>;
-    GPUDevice.prototype[kind] = function (this: GPUDevice, how: GPUObjectDescriptorBase) {
-      globalThis.begun.push(how.label ?? '');
-      return build.call(this, how);
+    GPUDevice.prototype[kind] = async function (this: GPUDevice, how: GPUObjectDescriptorBase) {
+      globalThis.begun.push({ label: how.label ?? '', before: open });
+      open += 1;
+      const built = await build.call(this, how);
+      open -= 1;
+      return built;
     };
   }
 }
@@ -56,13 +60,18 @@ test('the first picture waits for what draws a globe from space, and for nothing
   await globe.draw(globe.planOf({}));
   expect(globe.faults).toEqual([]);
   const begun = await globe.page.evaluate(() => globalThis.begun);
-  // It is the first of those that are built behind the pictures.
-  const first = begun.slice(0, begun.indexOf('balls close by, with a picture'));
+  const labels = begun.map(({ label }) => label);
+  // The ball takes the longest. What is built behind the pictures begins once that and all others are there.
+  const ball = labels.indexOf('balls in the first looks, with a picture');
+  const first = labels.slice(
+    0,
+    begun.findIndex(({ before }, at) => at > ball && before === 0),
+  );
   expect(first.toSorted()).toEqual([
     'bake_cells',
     'bake_hills',
     'bake_ranges',
-    'balls, with a picture',
+    'balls in the first looks, with a picture',
     'finish',
     'glare',
     'halve',
@@ -71,12 +80,13 @@ test('the first picture waits for what draws a globe from space, and for nothing
     'orbits',
   ]);
   for (const later of [
+    'balls, with a picture',
     'ink',
     'finish out of focus',
     'light on what stands',
     'light on what stands in a theme',
   ]) {
-    expect(begun, later).toContain(later);
+    expect(labels, later).toContain(later);
   }
 });
 

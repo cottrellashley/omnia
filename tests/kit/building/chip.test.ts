@@ -71,14 +71,66 @@ function nearness({ corners, building }: (typeof all.rows)[number]): number {
   }, 0);
 }
 
+/** The faces of a page in the four parts that they come in. `ChipFaces` tells which those are. */
+function partsOf({ rows, seen, onRoofs }: ReturnType<typeof drawn>) {
+  const hidden = onRoofs.all - onRoofs.seen;
+  const ends = [0, hidden, onRoofs.all, hidden + seen, rows.length];
+  return ends.slice(1).map((end, at) => rows.slice(ends[at], end));
+}
+
 describe('the faces of a page for the chip', () => {
-  test('come from the nearest to the furthest, and those that only throw shadows come after them', () => {
+  test('begin with what stands on roofs, and each part goes from the nearest to the furthest', () => {
+    const parts = partsOf(all);
+    expect(parts.map(({ length }) => length).filter((length) => length < 100)).toEqual([]);
     expect(all.rows.length).toBe(all.seen + all.onlyShadows);
-    for (const rows of [all.rows.slice(0, all.seen), all.rows.slice(all.seen)]) {
+    for (const [at, rows] of parts.entries()) {
+      const areOnRoofs = rows.map(({ sort }) => sort === 'unit' || sort === 'tank');
+      expect(new Set(areOnRoofs)).toEqual(new Set([at < 2]));
       const near = rows.map(nearness);
       // The corners are rounded to steps, so two that all but tie may stand the other way round.
       for (const [at, one] of near.slice(1).entries()) expect(one).toBeLessThan((near[at] as number) + 0.1);
     }
+  });
+
+  test('that are seen look toward the eye', () => {
+    const [hidden, onRoofs, others] = partsOf(all);
+    const looksThere = ({ corners }: (typeof all.rows)[number]) => {
+      const [a, b, c, d] = corners as [Corner, Corner, Corner, Corner];
+      const [u, v] = [
+        c.map((far, axis) => far - (a[axis] as number)),
+        d.map((far, axis) => far - (b[axis] as number)),
+      ];
+      const [uX, uY, uZ, vX, vY, vZ] = [...u, ...v] as [number, number, number, number, number, number];
+      const normal = [uY * vZ - uZ * vY, uZ * vX - uX * vZ, uX * vY - uY * vX];
+      return normal.reduce((sum, far, axis) => sum + far * (toward[axis] as number), 0);
+    };
+    // The corners are rounded to steps, so a face that the eye sees from its edge may look either way.
+    for (const row of [...(onRoofs ?? []), ...(others ?? [])]) expect(looksThere(row)).toBeGreaterThan(-1);
+    const own = (hidden ?? []).filter(({ building }) => (town[building] as Entry).sight.roof !== undefined);
+    expect(own.length).toBeGreaterThan(100);
+    for (const row of own) expect(looksThere(row)).toBeLessThan(1);
+  });
+
+  test('tell how high the walls end under what stands on a roof', () => {
+    const [hidden, onRoofs] = partsOf(all);
+    for (const { building, from, to, corners } of [...(hidden ?? []), ...(onRoofs ?? [])]) {
+      const { height, roof } = (town[building] as Entry).placed.solid;
+      expect(((from as number) + 256 * (to as number)) / 32).toBe(height);
+      for (const [, , up] of corners) expect(up).toBeGreaterThanOrEqual(height - roof.rim);
+    }
+  });
+
+  test('tell where a low rim is painted on a flat roof, and how high that is', () => {
+    let count = 0;
+    for (const { building, sort, from, to } of all.rows) {
+      if (sort !== 'deck') continue;
+      const { rim } = (town[building] as Entry).placed.solid.roof;
+      const isPainted = rim > 0 && to !== 0;
+      if (isPainted) expect((to as number) / 32).toBe(rim);
+      else expect([from, to]).toEqual([0, 0]);
+      count += Number(isPainted);
+    }
+    expect(count).toBeGreaterThan(20);
   });
 
   test('are all there, but for the roofs that nobody sees', () => {
@@ -96,7 +148,8 @@ describe('the faces of a page for the chip', () => {
 
   test('tell what each wall sees of the sky, and how many bays it has', () => {
     let count = 0;
-    for (const { building, sort, one, two, bays, from, to, corners } of all.rows.slice(0, all.seen)) {
+    const [, onRoofs = [], others = []] = partsOf(all);
+    for (const { building, sort, one, two, bays, from, to, corners } of [...onRoofs, ...others]) {
       const { placed, sight } = town[building] as Entry;
       if (sort !== 'wall' && sort !== 'bare wall') {
         expect([one, two]).toEqual([sight.roof, 0]);

@@ -10,6 +10,7 @@ import { fileOf, groundOf, laidUnder, recipesOf, subjectOf, type Told } from '..
 import { shelfInMemory } from '../shelf.ts';
 import { bytesInWords } from '../words.ts';
 import { gatherCrew } from '../work/crew.ts';
+import { keptIn } from '../work/kept.ts';
 import { rememberedBy } from '../work/record.ts';
 import { cook, type Say } from './cook.ts';
 import { filesIn, recipesIn, TOP, worldAsked } from './recipes.ts';
@@ -102,8 +103,9 @@ async function packed(
   rmSync(into, { recursive: true, force: true });
   const crew = gatherCrew();
   try {
-    const memory = rememberedBy(crew, shelfInMemory(), undefined);
+    const memory = keptIn(join(cooked, 'steps'), crew, rememberedBy(crew, shelfInMemory(), undefined));
     const made = await packOf(world, of, recipes, memory);
+    memory.tidy();
     writePack(into, { ...made, key }, made.files, readmeOf(made, licence));
     const bytes = made.files.reduce((sum, { file }) => sum + file.length, 0);
     say(`It holds ${made.files.length} pages, which take ${bytesInWords(bytes)}.\n`);

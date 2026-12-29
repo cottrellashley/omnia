@@ -27,6 +27,13 @@ const FINE = 10;
 /** What happens in a square depends on so many metres round it. */
 export const ROOM = 400;
 
+/**
+ * What these rules are called, and which version of them this is. One version gives the same past from the same facts for
+ * ever. So whoever changes what comes out gives them the next number. A recipe names both in the source that it keeps for
+ * what they worked out, by decision note D-0240.
+ */
+export const RULES = { name: 'the past of a region', version: 1 } as const;
+
 export class Past {
   readonly region: Region;
   readonly rules: Rules;

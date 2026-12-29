@@ -208,6 +208,8 @@ export function wire({
         on = screen?.();
         drawn = undefined;
         held.onto(on?.pools);
+        // There is other room now, so what found none before is asked for.
+        loader.wantsElse();
       }
       loader.takeIn();
       if (held.hasSpecimens) on?.prepareForSamples();
@@ -242,7 +244,10 @@ export function wire({
     get leansBack() {
       return on?.leansBack === true;
     },
-    show(view, window, theme) {
+    get loops() {
+      return on?.loops;
+    },
+    show(view, window, theme, goesOn = false) {
       plan = planOf(known(), view, window);
       held.start(plan.restsOn, plan.isComingOut);
       if (shown && !isSameWindow(shown.window, window)) loader.wantsElse();
@@ -254,7 +259,7 @@ export function wire({
         isSamePicture(plan, drawn);
       shown = { view, window, theme };
       if (on && !isAsBefore) {
-        on.draw(plan, held, theme, isMoving);
+        on.draw(plan, held, theme, isMoving || goesOn);
         drawn = plan;
         isLacking = !on.canDraw(plan);
       }

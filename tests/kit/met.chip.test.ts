@@ -4,7 +4,7 @@ import { numberOfCrowd } from '../../kit/looks/crowds.ts';
 import { CROWNS } from '../../kit/shaders/pieces.ts';
 import { frontAt } from '../../kit/templates/crowd/leaves.ts';
 import { posed } from '../../kit/templates/crowd/met.ts';
-import { closeShapeOf, KINDS, modelsForChip } from '../../kit/templates/crowd/models.ts';
+import { ABOUT_A_SORT, closeShapeOf, KINDS, modelsForChip } from '../../kit/templates/crowd/models.ts';
 import { type OpenPage, type PinnedBrowser, startBrowser } from '../../tools/browser/browser.ts';
 import { randomWholes } from '../random.ts';
 
@@ -61,7 +61,7 @@ describe('the rules that stand in the kit twice', { timeout: PATIENCE }, () => {
     for (const chance of [0, 1, 4, 12]) {
       const shape = closeShapeOf(look, chance);
       if (!shape) throw new Error('Nobody looks like that.');
-      const told = word.getUint32(16 * (look * (1 + KINDS) + 1 + chance), true);
+      const told = word.getUint32(16 * (look * (ABOUT_A_SORT + KINDS) + ABOUT_A_SORT + chance), true);
       const [first, many] = [told % 2 ** 20, Math.floor(told / 2 ** 20)];
       expect(many).toBe(shape.faces.length);
       for (const [behind, speed] of [

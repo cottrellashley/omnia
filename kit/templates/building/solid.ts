@@ -81,4 +81,14 @@ export interface Face {
   readonly corners: readonly Corner[];
   /** For a wall: which edge of the plan it stands on, counted through the outline and then through the yards. */
   readonly edge?: number;
+  /** For a flat roof as high as the top of its rim, on which the chip paints that rim. */
+  readonly rim?: PaintedRim;
+}
+
+/** A low rim that has no faces of its own. */
+export interface PaintedRim {
+  /** How deep the roof lies inside it, in metres. */
+  readonly high: number;
+  /** Along which sides of the face it stands: 1 for the side that begins at the first corner, then 2, 4 and 8. */
+  readonly sides: number;
 }

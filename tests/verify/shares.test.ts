@@ -32,6 +32,7 @@ test.for([
   ['tests/rig/site.test.ts', 'rest'],
   ['tests/omnia/omnia.chip.test.ts', 'visits'],
   ['tests/run/wire.chip.test.ts', 'engine'],
+  ['tests/draw/by-date.chip.test.ts', 'draw-a-to-f'],
   ['tests/draw/sky.chip.test.ts', 'draw'],
   ['tests/a-new-folder/thing.chip.test.ts', 'pictures'],
 ] as const)('%s is in the share "%s"', ([path, share]) => {

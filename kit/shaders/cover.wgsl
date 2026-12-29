@@ -1,8 +1,8 @@
 // What covers the ground close by: streets, parks, piers and water. The Ground stage draws it flat into three pictures
 // beforehand, as the eye sees the ground before its heights are added. Whoever draws the land asks here what lies on it.
 //
-// A shader that asks binds the two pictures by the names `cover_colours` and `cover_rest`, and `cover_between`, a sampler
-// that reads between the pixels.
+// A shader that asks binds the three pictures by the names `cover_colours`, `cover_rest` and `cover_lamps`, and
+// `cover_between`, a sampler that reads between the pixels.
 
 // The pictures of the cover reach COVER_REACHES times as far as the picture itself, to every side. High land is seen
 // further up in the picture than its place on the flat ground is, so some of what it shows lies past the edge.
@@ -26,12 +26,8 @@ struct Covered {
 // What covers the ground at a point. The point is counted as in eye.wgsl, and has the place that the ground has there
 // before its height is added.
 fn cover_at(point: vec3f, eye: Eye) -> Covered {
-  let lands = in_picture(point, eye);
-  let pixel = (lands.xy / lands.w * vec2f(0.5, -0.5) + 0.5) * eye.pixels + cover_begins(eye);
-  // There may be room for more pixels than are drawn. No pixel past the last that is drawn may be read.
-  let drawn = eye.pixels * COVER_REACHES;
-  if any(pixel < vec2f(0)) || any(pixel > drawn) { return Covered(0, 0, vec3f(0), 0, vec2f(0), vec2f(0)); }
-  let at = clamp(pixel, vec2f(0.5), drawn - 0.5) / vec2f(textureDimensions(cover_colours));
+  let at = place_on_cover(point, eye);
+  if at.x < 0 { return Covered(0, 0, vec3f(0), 0, vec2f(0), vec2f(0)); }
   let colours = textureSampleLevel(cover_colours, cover_between, at, 0);
   let others = textureSampleLevel(cover_rest, cover_between, at, 0);
   if colours.a < 0.002 { return Covered(0, 0, vec3f(0), 0, vec2f(0), at); }
@@ -39,6 +35,23 @@ fn cover_at(point: vec3f, eye: Eye) -> Covered {
   let root = colours.rgb / colours.a;
   let rest = others.xyz / colours.a;
   return Covered(colours.a, others.a, root * root, rest.x, leans_in(rest.yz), at);
+}
+
+// Where such a point lies in the pictures of the cover. Past their edge both numbers are less than 0.
+fn place_on_cover(point: vec3f, eye: Eye) -> vec2f {
+  let lands = in_picture(point, eye);
+  let pixel = (lands.xy / lands.w * vec2f(0.5, -0.5) + 0.5) * eye.pixels + cover_begins(eye);
+  // There may be room for more pixels than are drawn. No pixel past the last that is drawn may be read.
+  let drawn = eye.pixels * COVER_REACHES;
+  if any(pixel < vec2f(0)) || any(pixel > drawn) { return vec2f(-1); }
+  return clamp(pixel, vec2f(0.5), drawn - 0.5) / vec2f(textureDimensions(cover_colours));
+}
+
+// How much of the light of street lamps and cars falls on the ground at such a point by night, from 0 to 1.
+fn lamplight_at(point: vec3f, eye: Eye) -> f32 {
+  let at = place_on_cover(point, eye);
+  if at.x < 0 { return 0; }
+  return textureSampleLevel(cover_lamps, cover_between, at, 0).r;
 }
 
 // The way that something faces, once it leans so much more. `faces` has the length 1, and so has what comes out.

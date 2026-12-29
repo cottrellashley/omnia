@@ -163,7 +163,7 @@ fn with_deep_windows(wall: Painted, on: OnWall, window: Window, trim: vec3f, pan
     + reaches.y * (in_frame.through - lights) + reaches.z * lights;
   result.glass = walled.glass * (1 - hole) + seen.glass * lights;
   result.gives = walled.gives * (1 - hole) + lamplight(on, who) * lights * (0.75 + 0.5 * seen.open);
-  result.open = walled.open * (1 - 0.4 * hole);
+  result.open = mix(walled.open, 0.6, hole);
   // A line round the opening, and finer ones round the lights.
   let rims = lights - min(in_lights(at_sash, bars + on.pen, light - on.pen, on.pixel), lights);
   let line = (round - hole) * line_at_an_edge(window.deep, on.pen) + rims * line_at_an_edge(0.05, on.pen);
@@ -184,10 +184,7 @@ fn middle_of(window: Window, on: OnWall) -> vec2f {
 // What is seen in a pane: the sky in two streaks aslant, and behind the glass a blind or a pair of curtains. The last
 // number says how much of it a blind hides.
 fn in_pane(off: vec2f, half: vec2f, pane: vec3f, on: OnWall) -> Painted {
-  let slant = fract((off.x + 0.8 * off.y) / (2.2 * half.x) + 3 * on.chance.x);
-  let soft = max(on.pixel.x / half.x, 0.01);
-  let streak = smoothstep(0.18, 0.18 + soft, slant) * (1 - smoothstep(0.36, 0.36 + soft, slant))
-    + smoothstep(0.43, 0.43 + soft, slant) * (1 - smoothstep(0.49, 0.49 + soft, slant));
+  let streak = sky_in_pane(off, 2.2 * half.x, on.chance.x, on.pixel.x);
   // What hangs in the room lies a little behind the pane.
   let inside = off - 0.06 * on.behind;
   let hangs = mix(half.y, -half.y, 0.15 + 0.75 * on.chance.y);
@@ -203,6 +200,14 @@ fn in_pane(off: vec2f, half: vec2f, pane: vec3f, on: OnWall) -> Painted {
   colour = mix(colour, cloth, 0.8 * curtain);
   let glass = 0.95 * (1 - 0.45 * streak) * (1 - 0.75 * blind) * (1 - 0.75 * curtain);
   return Painted(colour, glass, vec3f(0), blind, 1);
+}
+
+// The sky in a pane: two streaks aslant, which come again after so many metres.
+fn sky_in_pane(off: vec2f, every: f32, chance: f32, pixel: f32) -> f32 {
+  let slant = fract((off.x + 0.8 * off.y) / every + 3 * chance);
+  let soft = max(2.2 * pixel / every, 0.01);
+  return smoothstep(0.18, 0.18 + soft, slant) * (1 - smoothstep(0.36, 0.36 + soft, slant))
+    + smoothstep(0.43, 0.43 + soft, slant) * (1 - smoothstep(0.49, 0.49 + soft, slant));
 }
 
 // The stone that stands out over a window, and the sill under it.

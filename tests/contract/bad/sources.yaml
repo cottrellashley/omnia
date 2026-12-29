@@ -16,3 +16,24 @@ source: block:bad/a book # says: "source" is "block:bad/a book". Give an id: "bl
 title: A book
 licence: free to use
 credit: Nobody
+
+---
+# Rules with half a version, that work with one source twice
+source: block:bad/x
+title: What the book leaves out
+rules:
+  name: the rest of a book
+  version: 1.5 # says: "version" is 1.5. Give a whole number, 1 or more.
+  from:
+    - block:good/source
+    - block:good/source # says: "block:good/source" stands in this list already. Name each source once.
+licence: free to use
+credit: Nobody
+
+---
+# Rules that work with nothing, and have no name
+source: block:bad/x
+title: What the book leaves out
+rules: { version: 1 } # says: "name" is missing. Give some words. # says: "from" is missing. Give a list of 1 or more.
+licence: free to use
+credit: Nobody

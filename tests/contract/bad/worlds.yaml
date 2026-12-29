@@ -825,3 +825,36 @@ frame:
     noon: 1900-01-01 12:00
 rank: 1
 evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Rules that work with a thing
+source: block:bad/x
+title: What the ball leaves out
+rules: { name: the rest of a ball, version: 1, from: [block:good/ball] } # says: "block:good/ball" is a thing. This asks for a source.
+licence: free to use
+credit: Nobody
+
+---
+# Rules that work with what other rules made of what they gave
+source: block:bad/x
+title: What the other one leaves out
+rules: { name: the rest, version: 1, from: [block:good/source, block:bad/y] }
+licence: free to use
+credit: Nobody
+--- # And the other one
+source: block:bad/y
+title: What this one leaves out
+rules: { name: the rest of the rest, version: 1, from: [block:bad/x] } # says: These rules work with what they gave themselves: "block:bad/y", from "block:bad/x", from "block:bad/y". Take one of them out.
+licence: free to use
+credit: Nobody
+
+---
+# Something that rules worked out, and that somebody is said to have measured
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/all
+rank: 1
+evidence:
+  - { source: block:good/source, sure: made up }
+  - { source: block:good/by-rule, sure: measured, facts: [life] } # says: Rules worked out what "block:good/by-rule" says, so nobody has measured it. Say "worked out", or "example" where it shows one of many of its sort. What was measured has a line of its own, with the source that it is known from.
