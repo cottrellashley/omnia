@@ -6,10 +6,14 @@ import { bytesOf, solidAt } from '../../../kit/templates/building/packed.ts';
 import {
   bytesOfCover,
   coverAt,
+  layerIn,
   MOST_DOUBLED,
+  ownOfCover,
   type PieceOfCover,
+  partOfWay,
   partsOfCover,
   rounded,
+  STEPS_OF_WAY,
   shapeAt,
   stepOf,
 } from '../../../kit/templates/cover/packed.ts';
@@ -101,6 +105,28 @@ describe('a piece of cover as bytes', () => {
     ];
     expect(partsOfCover({ line })).toBe(2);
     expect(partsOfCover({ line, width: 3 })).toBe(3);
+  });
+});
+
+describe('covers that lie over one another on made ground', () => {
+  test.each([1, 2, 3, 4])('come out one after the other, the highest first, where there are %i', (many) => {
+    let step = 0;
+    for (let nth = many - 1; nth >= 0; nth -= 1) {
+      const { from, to } = partOfWay(nth, many);
+      expect(from).toBe(step);
+      expect(to - from).toBe(STEPS_OF_WAY / many);
+      step = to;
+    }
+    expect(step).toBe(STEPS_OF_WAY);
+  });
+
+  test('say so in the fourth of their bytes, which is 0 for one that takes the whole way', () => {
+    expect([...ownOfCover(7, 770)]).toEqual([7, 2, 3, 0, 0]);
+    expect(ownOfCover(7, 770, partOfWay(0, 1))).toEqual(ownOfCover(7, 770));
+    const own = ownOfCover(7, 770, partOfWay(1, 4));
+    expect(layerIn(own)).toBe(770);
+    // It begins after 6 of the 12 steps, and is out 3 steps before the end.
+    expect(own[3]).toBe(6 + 16 * 3);
   });
 });
 

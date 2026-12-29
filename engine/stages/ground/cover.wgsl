@@ -143,7 +143,8 @@ fn piece_of(at: u32, stay: Stay, which: u32) -> Piece {
   var piece: Piece;
   piece.look = min(stay.high >> 24, GROUND_SORTS - 1);
   piece.chance = chance_of(stay);
-  piece.strength = large_enough(stay, page) * come_in(page.sunk, f32(at) < patterns[which].lowest_ends);
+  let way = large_enough(stay, page) * come_in(page.sunk, f32(at) < patterns[which].lowest_ends);
+  piece.strength = out_in_its_part(way, stay);
   piece.pixel = pixel_at(0, eye) / page.metre;
   let turned = f32((rows[at].w >> 16) & 0xff) * (1.5707964 / 256);
   piece.longest = vec2f(cos(turned), sin(turned));
@@ -157,6 +158,15 @@ fn come_in(sunk: f32, is_lowest: bool) -> f32 {
   let left = 1 - sunk;
   return select(1 - sunk * sunk * sunk, left * left * left * left, is_lowest);
 }
+
+// How far a piece is out that comes out in a part of the way alone. `packed.ts` beside the shapes of the kit says why.
+fn out_in_its_part(way: f32, stay: Stay) -> f32 {
+  let begins = f32((stay.own >> 16) & 0xf);
+  let left = f32((stay.own >> 20) & 0xf);
+  return saturate((way * STEPS_OF_WAY - begins) / (STEPS_OF_WAY - begins - left));
+}
+
+const STEPS_OF_WAY = 12.0;
 
 // Puts a place of a piece where the eye sees it on the ground.
 fn put(piece: Piece, place: vec2f, stay: Stay, which: u32) -> Piece {

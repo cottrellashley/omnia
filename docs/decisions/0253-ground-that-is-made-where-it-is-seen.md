@@ -15,7 +15,7 @@
 
 **4. Places are counted along the axes of the plate that carries the land.** So a hill travels with its continent, and so does every tree on it.
 
-**5. All that covers the ground is told anew on every level of tiles,** on a net of 64 squares a tile. A finer level lies over a coarser one. A level comes out where its squares are a few pixels across, and by the time that they are twice as large the next one begins. So a picture asks for a few tiles of two levels, however close the eye is. On the Earth the coarsest tile is 9.8 km wide, and the squares of the finest net are 0.15 m.
+**5. All that covers the ground is told anew on every level of tiles,** on a net of 64 squares a tile. A finer level lies over a coarser one. A level comes out where its squares are a few pixels across, and by the time that they are twice as large the next one begins. So a picture asks for a few tiles of two levels, however close the eye is. On the Earth the coarsest tile is 9.8 km wide, and the squares of the finest net are 0.15 m. The layers of one level come out one after the other, and the highest is first. If they came together, open water would shine through the ice over it and turn it grey, once on every level.
 
 **6. Between the corners of a cell the shares of the kinds go over evenly.** One noise, whose patches are 900 m across, is dealt out among them. So each kind has just as much of the ground as its share says, and every place has one kind. Where two surfaces meet, such as land and sea, their line bends by up to 180 m, because a map of 10 to 40 km a pixel knows of no bay. The hills rise from 0 at the shore to their full height 300 m inland.
 
@@ -48,4 +48,7 @@
 
 - `tests/kit/made/` holds hills, patches, coasts, covers and crowds against slow and plain answers: each kind has as much of the ground as its share says, two tiles have the same cover along the edge between them, and no line is drawn along that edge.
 - `tests/brain/made-ground.test.ts` holds the way from a view to the names of its pages, in the first tiny world with rules of its own: made ground is there from the width where ground rises, a described one always comes first, every way to a view gives the same plan, and the ground travels with its plate.
-- `tests/contract/made.test.ts` holds the names. It belongs to gates 3, 4 and 7.
+- `tests/contract/made.test.ts` holds the names.
+- `tests/draw/made-ground.chip.test.ts` draws a finer level that is halfway in. No place has a colour that lies outside of the two that it has before and after.
+
+They belong to gates 3, 4 and 7.

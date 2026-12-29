@@ -124,7 +124,7 @@ function* coversIn(ground: GroundToMake, tile: Tile): Generator<StayMade> {
   const size = stepOfSize(sizeOfCovers(radius, tile.level));
   for (const cover of coversThere(rules, radius, there, net)) {
     const look = numberOfGround(rules.covers[cover.cover]?.look ?? '');
-    const own = ownOfCover(look, cover.order);
+    const own = ownOfCover(look, cover.order, cover.comesOut);
     for (const outline of outlinesOf(cover, net, radius)) {
       if (areaOf(outline.line) < LEAST_SQUARES && !outline.cuts.includes(true)) continue;
       yield* patchOf(outline, net, radius, there, { size, own });
