@@ -20,7 +20,7 @@ The first two items come in a small pull request of their own, because other cha
 - **What fast time does.** Each stay shows by the length of its life. Where several tell of one thing, the life of the whole counts ([D-0134](../decisions/0134-which-thing-a-stay-is.md)). What is too short to be watched at the pace of the view is left out, and a page that holds nothing longer is not asked for.
 - **On the chip**, by [D-0132](../decisions/0132-the-chip-finds-who-is-there.md): a table of 32 bytes for each stay, and one row for each page of a picture, which `engine/plan/lives.ts` writes. In `kit/shaders/lives.wgsl` one function says whether a stay is drawn, and one says where it stands. Change 15 calls both from the shaders that draw models and buildings.
 - **The built-up shape**: one outline by date round all that stands close together. It is a layer of a map, and shows a town from afar, and at a pace at which its houses cannot be watched.
-- **Crowds**, by [D-0135](../decisions/0135-what-is-there-by-the-many.md): what is on a ground by the many. Trees stand where the recipe says, and cars, boats, lamps and people are laid out along lines. `cook/ground/crowds.ts` brings them onto the pages of stays, and `engine/stages/ground/crowds.ts` draws them. Of all that goes along a line, the chip finds for each picture who is in it ([D-0136](../decisions/0136-whoever-goes-along-a-line.md)).
+- **Crowds**, by [D-0135](../decisions/0135-what-is-there-by-the-many.md): what is on a ground by the many. Trees stand where the recipe says, and cars, boats, lamps and people are laid out along lines. `cook/ground/crowds.ts` brings them onto the pages of stays, and `engine/stages/ground/crowds.ts` draws them. Of all that goes along a line, the chip finds for each picture who is in it ([D-0136](../decisions/0136-whoever-goes-along-a-line.md)). Close by a tree shows its leaves one by one, and people and cars are round ([D-0137](../decisions/0137-what-is-there-by-the-many-close-by.md)).
 - **A made-up town** of 100,000 stays over 2,000 years, in `tests/cook/town.ts`. It holds houses, sheds, trees, great buildings, stalls, ships and people, and one century that is far busier than the rest.
 
 ## Tests
@@ -47,8 +47,9 @@ Done:
 
 - The form of the pages, the cutting, the choice in the brain, the order of loading, and the shader that says who is there and where. Gate 15 passes, and so does gate 6 for what stands on the ground.
 - Trees, cars, boats with their foam, street lamps and people, from the recipe to the picture.
+- Leaves and branches, people and cars from close by.
 
-Next, in this order: leaves and branches close by, the way down into the material of a tree, a car and a boat, the light that lamps throw on the street, the seasons, and the paths of a crowd while time races.
+Next, in this order: the way down into the material of a tree, a car, a boat and a person, the light that lamps throw on the street, the seasons, and the paths of a crowd while time races.
 
 Parked, until New York is there: **the built-up shape**. It is made and proved in the cook, with its place in the contract, and nothing draws it. It is not in `main`, because nobody would use it there. It lies in the history of `main` at commit `7915599`, with its decision note D-0133 and a list of what is left to do. The commit after that one, `981061c`, took it out, so `git revert 981061c` brings all of it back.
 
