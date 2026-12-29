@@ -17,17 +17,21 @@ import { ballOf, placeOnGround } from '../oracles/ground.ts';
 import { largestSize, ownWidth, sizeAt, sizeOf, widestOn, wideWith } from '../oracles/growth.ts';
 import { zoomed } from '../oracles/moves.ts';
 import { middleIn, pictureOf, seenAt } from '../oracles/picture.ts';
-import { frameOf, lengthOf, middleOf, onGround, starAxes } from '../oracles/pin.ts';
+import { frameOf, groundOf, lengthOf, middleOf, onGround, starAxes } from '../oracles/pin.ts';
 import { divide, ONE, toNumber } from '../oracles/precise.ts';
 import { dot, scaled, subtract, type Vector } from '../oracles/vectors.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
-import { JUMP, pixelsApart } from './apart.ts';
+import { JUMP, PIXELS, pixelsApart } from './apart.ts';
 import { blockOf, knownIn, made } from './known.ts';
+import { CLOSEST, spotsIn } from './spots.ts';
 import { type Lots, lotsOf } from './views.ts';
 
 /* A flight, by decision note D-0091: over any two things, with time at rest and while it runs. */
 
 const { arrival, flight: takes } = limits.pictures;
+
+/** How much of a way is done after so much of its time. It starts and stops gently. */
+const softly = (share: number) => share * share * (3 - 2 * share);
 
 /**
  * The first tiny world with two planets as far out as Jupiter and Saturn, and a moon round each. From the one moon to the
@@ -87,6 +91,7 @@ describe.each(CASES)('%s', { timeout: 60_000 }, (_, worldOf) => {
   const world = worldOf();
   const known = knownIn(blockOf(world));
   const { ruler, start, present } = world.release;
+  const { groundIn, wayUnder, drawnOn, isRoundPole } = spotsIn(world);
 
   /** A view, and a thing that somebody flies to from there. Often the view stands where another flight has ended. */
   function anyFlight(
@@ -394,6 +399,46 @@ describe.each(CASES)('%s', { timeout: 60_000 }, (_, worldOf) => {
       const middle = Math.sqrt(from.width * last.width);
       expect(half.width / middle, words).toBeCloseTo(1, 9);
     }
+  });
+
+  test('one to a spot takes what lies there on the ground straight to the middle, and is about that ground', () => {
+    const lots = lotsOf(world, 1510n);
+    const count = { 'close by': 0, 'from afar': 0, 'left deep': 0, 'over no ground': 0, 'beside it': 0 };
+    for (let at = 0; at < 600; at += 1) {
+      const from: View = { ...(lots.isSo(4) ? lots.view() : lots.viewOfGround()), pace: STILL };
+      const spot = [lots.between(-0.8, 0.8), lots.between(-0.45, 0.45)] as const;
+      const width = from.width * lots.oneOf([1, 0.3, 0.02]);
+      const flight = made(flightTo(known, from, { spot: { at: spot, width } }));
+      const words = `to ${spot} of ${JSON.stringify(from)}`;
+      const { body } = (frameOf(world, from) === 'ground' && groundOf(world, from)) || {};
+      // A click from space can leave a picture close to the ground that still looks past it, as deep as one from space.
+      const isDeep = !groundIn(from);
+      const way = body && !isDeep ? wayUnder(from, body, spot) : undefined;
+      const isWide = Math.min(from.width, width) > CLOSEST;
+      const isClear = isWide && !(body && isRoundPole(from, body));
+      let [view, before] = [from, 0];
+      for (const share of [lots.between(0, 0.5), lots.between(0.5, 1), 1]) {
+        view = made(flownOn(known, flight, view, before, share));
+        before = share;
+        if (!body || !way || !isClear) continue;
+        // It goes by the same shares as the width does.
+        const left = 1 - softly(share);
+        const [right = 9, up = 9] = drawnOn(view, body, way) ?? [];
+        const off = Math.hypot(right - left * spot[0], up - left * spot[1]);
+        expect(off * PIXELS, `${share} of the way ${words}`).toBeLessThan(JUMP);
+      }
+      expect(view.width, words).toBe(flight.end.width);
+      if (body && !isWide) continue;
+      expect(view.chosen, words).toBe(way ? body : from.chosen);
+      if (!way) count[!body ? 'over no ground' : isDeep ? 'left deep' : 'beside it'] += 1;
+      if (body && !isClear) continue;
+      if (way) count[pictureOf(world, from).perspective > 0 ? 'from afar' : 'close by'] += 1;
+      // What a click left over goes in a zoom that comes from further out, and at once it does not.
+      if (from.away) continue;
+      const end = way ? flight.end : zoomed(world, from, width);
+      expect(pixelsApart(world, view, end), words).toBeLessThan(JUMP);
+    }
+    for (const [what, times] of Object.entries(count)) expect(times, what).toBeGreaterThan(8);
   });
 
   test('it takes longer the further it leads, and never too long', () => {

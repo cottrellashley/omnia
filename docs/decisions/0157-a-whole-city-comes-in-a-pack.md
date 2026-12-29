@@ -35,7 +35,7 @@
 - **A change to how a town is cooked takes the wide city off the page** until somebody cooks a new pack. The page then shows the 13 km that lie in the repository.
 - The sample has to grow with the kit. A sort of roof that is not in it does not change the key. The page would then show the roofs as they were when the pack was made, until the next pack comes.
 - A build needs the network for the wide city, and never for anything else.
-- What stands in a pack cannot be changed one house at a time. Whoever wants to do that needs the whole recipe, which lies with whoever made the pack.
+- What stands in a pack cannot be changed one house at a time. Whoever wants to do that needs the whole recipe, which lies with whoever made the pack. Their machine keeps what its last cook worked out, and raises only the houses near a change.
 
 ## What it changes
 

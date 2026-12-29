@@ -16,7 +16,7 @@ npm run verify
 
 It runs every check and prints one line for each. A line that says `FAIL` is followed by what is wrong, where, and what to do. A change is ready when every line says `ok` on a clean copy.
 
-GitHub runs the same command on every pull request, and on `main`. There it is split into eight shares, each on a machine of its own, so its answer comes after the longest of them. `npm run verify brain` runs one share alone, and `tools/verify/shares.ts` says what is in each. A pull request that touches nothing of the pages a person gets, or of the cook, leaves the shares for those to `main`. Their machines then say so and are green ([D-0014](docs/decisions/0014-the-one-command.md)).
+GitHub runs the same command on every pull request, and on `main`. There it is split into nine shares, each on a machine of its own, so its answer comes after the longest of them. `npm run verify brain` runs one share alone, and `tools/verify/shares.ts` says what is in each. A pull request that touches nothing of the pages a person gets, or of the cook, leaves the shares for those to `main`. Their machines then say so and are green ([D-0014](docs/decisions/0014-the-one-command.md)).
 
 These commands help on the way.
 
@@ -33,7 +33,7 @@ These commands help on the way.
 | `npm run journey -- <recipes> <survey> apps/omnia/matter` | Cooks a [local journey](#from-a-survey-to-a-material) with its survey and materials |
 | `npm run visit -- <name> [port]` | Builds and serves a local copy of the app with that release |
 | `npm run pages` | Serves the pages of the repository to your own browser, on your own graphics chip. The lit ball is then at `http://127.0.0.1:5173/tests/gpu/ball/index.html`, and the rig at `http://127.0.0.1:5173/apps/rig/index.html` |
-| `npm run build` | Builds the pages that are published into `dist/`, and cooks the worlds beside them, as the host does at every merge into `main`: our own universe out of `content/cosmos`, as soon as it is there, and both tiny worlds. If one of them cannot be cooked, the build says why and goes on with the others |
+| `npm run build` | Builds the pages that are published into `dist/`, and cooks the worlds beside them, as the host does at every merge into `main`: our own universe out of `content/cosmos`, as soon as it is there, and both tiny worlds. If one of them cannot be cooked, the build says why and goes on with the others. Without our own universe it builds nothing, so the page that is online stays as it is |
 | `npm run ride` | Takes Omnia from the whole universe to a wall in your own Chrome, and says where it is slow. [slowest.md](docs/slowest.md) tells how to read it |
 | `npm run film -- --from 2.2e7 --to 1` | Draws the way between two widths picture by picture in your own Chrome, and names each place where one picture does not go over evenly into the next. [handovers.md](docs/handovers.md) tells how to read it |
 | `npm run numbers -- <file>` | Reads a file of numbers from the rig, and says which limits it holds and which it misses |
@@ -47,7 +47,7 @@ A new check comes with a planted fault in `tests/verify/planted-faults.test.ts`,
 
 ## Merging
 
-Many pull requests are open at once, and each one that goes in can make others clash. A large one takes the longest to join again. So where two clash, the larger goes first.
+Many pull requests are open at once, and each one that goes in can make others clash. One that is green goes in at once. Where two that are green clash, the larger goes first, because it takes the longest to join again.
 
 ```
 npm run merge -- 105 --wait
@@ -56,9 +56,9 @@ npm run merge -- 105 --wait
 This merges pull request 105 once nothing stands in its way, and says until then what it waits for.
 
 1. It joins `main` without a clash, all its checks are green, and its types fit those of `main` as it is now.
-2. No larger pull request is waiting that would clash with it. The larger one is the one that changes more lines. It goes first while its checks run, and for 10 minutes after that. It loses its turn if a check fails, or if it is a draft.
+2. No larger pull request that would clash with it is green as well. The larger one is the one that changes more lines. It goes first for 10 minutes after its checks have ended.
 
-One that clashes with no larger one never waits for others. While you wait, push nothing small to it, because each push starts its checks again. The command reads GitHub with `gh`, which has to be signed in ([D-0058](docs/decisions/0058-the-larger-one-goes-first.md)).
+One whose checks still run keeps nobody waiting, and neither does a draft. While you wait, push nothing small to it, because each push starts its checks again. The command reads GitHub with `gh`, which has to be signed in ([D-0058](docs/decisions/0058-the-larger-one-goes-first.md)).
 
 ## The software chip
 
@@ -120,7 +120,7 @@ A city may be too large for the repository and for the build of the page. Its pa
 
 1. **Say where the packs lie.** Put a file that ends in `.pack` beside the smaller piece. [`content/new-york/town.pack`](content/new-york/town.pack) shows its form.
 2. **Gather the whole city** into a folder outside the repository. Leave in it only what is about that ground: `ground.json`, the folder `ground`, and any thing or source that has to come with it. If the middle of the ground is another than that of the smaller piece, the thing that it is the ground of has to come too, with its new place.
-3. **Cook the pack** on the newest `main`, with `npm run pack -- content/cosmos /path/to/city`. It ends with the folder of the pack and the address where a build looks for it.
+3. **Cook the pack** on the newest `main`, with `npm run pack -- content/cosmos /path/to/city`. It ends with the folder of the pack and the address where a build looks for it. What the long steps gave stays in `cooked/steps`, so a second pack raises only the houses near a change. The folder may be deleted at any time.
 4. **Put the pack there,** as one file. `tar -cf <key>.tar -C cooked/packs/<key> .` makes it. The file `README.txt` in it has the terms and the credits, and they go into the notes of the release too.
 
 Build the page again after that. Its log says `comes out of the pack` where all went well, and `NO PACK.` with the reason where the page shows the smaller piece. A change to how a town is cooked changes the key. Then the city needs a new pack.
@@ -268,7 +268,9 @@ Every place is given in metres to the east and to the north of the middle of the
 
 `tools/past/facts.ts` holds each field with its meaning, and `tools/past/habits.ts` does the same for a way of building. The tool says in plain words what is wrong with a file, and where.
 
-**The answer** has a file for each square: the year of every building of today, and the houses that are gone. `region.json` beside them holds the streets with their years, the old roads and the piers. The sheets of numbers say, for each cell of 10 or 25 metres, when it was settled, cleared or filled.
+**The answer** has a file for each square: the year of every building of today, and the houses that are gone. `region.json` beside them holds the name and the version of the rules, the streets with their years, the old roads and the piers. The sheets of numbers say, for each cell of 10 or 25 metres, when it was settled, cleared or filled.
+
+**The rules have a version** ([D-0240](docs/decisions/0240-rules-have-a-name-and-a-version.md)). Copy it into the source that your recipe keeps for what they worked out. If you change the rules so that something else comes out, a test tells you to raise it.
 
 A region with 1.2 million buildings of today and 430,000 that are gone took three minutes on four processors. Neither the facts of a real place nor its answer go into the repository, for the same reason as above.
 

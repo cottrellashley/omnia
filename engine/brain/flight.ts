@@ -11,6 +11,7 @@ import type { Known } from '../plan/known.ts';
 import { ballAt, lightOf } from './balls.ts';
 import type { Run } from './clock.ts';
 import { type Fixed, fixedAlong, fixedIn, fromParent, groundAxes, sizeAt } from './fixed.ts';
+import { carrying, groundHeld, type Hand } from './hand.ts';
 import { goOver, withoutPick, zoomTo } from './moves.ts';
 import { placeOnGround, sideAt } from './over.ts';
 import { widthAt } from './perspective.ts';
@@ -56,8 +57,11 @@ import { inFull, radiusOfGround, sizeOf, softly, widthOfMark, widthThatShows } f
  * (`computeGoodStepDirection` in `src/navigation/waypoint.cpp`). None of its code is in here.
  */
 
-/** Where a flight leads. */
-export type Goal = { readonly to: Id } | { readonly width: number };
+/** Where a flight leads: to a thing, to a width, or to what a picture shows so far to the right of its middle and so far up. */
+export type Goal =
+  | { readonly to: Id }
+  | { readonly width: number }
+  | { readonly spot: { readonly at: Hand; readonly width: number } };
 
 /** A flight, as plain data. How far it has come is not in it. */
 export interface Flight {
@@ -69,6 +73,11 @@ export interface Flight {
   readonly from: number;
   /** For a flight to a thing. One to a width leads straight there. */
   readonly out?: Out;
+  /**
+   * For a flight to what lies at a spot over a ground: where that is as the eye sets off. It leads straight in, and the spot
+   * goes to the middle meanwhile.
+   */
+  readonly spot?: Hand;
   /** How the eye comes round to the side from which it sees the thing at the end. Over one ground it does not. */
   readonly turn?: Turn;
 }
@@ -118,6 +127,15 @@ export function flightTo(known: Known, view: View, goal: Goal, run?: Run): Fligh
   const onRuler = (width: number) => Math.min(largest, Math.max(smallest, width));
   if ('width' in goal)
     return flightAlong(known, view, { from, end: { ...view, width: onRuler(goal.width) } }, run);
+  if ('spot' in goal) {
+    if (!standOf(known, view)) return undefined;
+    const { at, width } = goal.spot;
+    const end = { ...view, width: onRuler(width) };
+    const ground = groundHeld(known, view, at);
+    if (!ground) return flightAlong(known, view, { from, end }, run);
+    // What was chosen may lie far from there. So the view is about the ground itself from then on.
+    return flightAlong(known, view, { from, end: { ...end, chosen: ground.id }, spot: at }, run);
+  }
 
   const { to } = goal;
   const [here, there] = [chosen, to].map((id) => subjectAt(known, id, date)?.way);
@@ -278,31 +296,33 @@ export function flownOn(
   before: number,
   now: number,
 ): View | undefined {
-  const { end, out } = flight;
+  const { end, out, spot } = flight;
   const [was, is] = [before, now].map((share) => softly(Math.min(1, share))) as [number, number];
   const overIf = (view: View | undefined, share: number) => {
-    return view && out && share >= out.over ? goOver(known, view, end.chosen) : view;
+    const isOver = out ? share >= out.over : spot !== undefined;
+    return view && isOver ? goOver(known, view, end.chosen) : view;
   };
   let [next, from] = [overIf(view, was), was];
   for (const to of [...stopsOf(flight).filter((share) => share > was && share < is), is]) {
     next = overIf(next && onward(known, flight, next, from, to), to);
     from = to;
   }
-  return next && is === 1 && out ? wearing(known, next, 1) : next;
+  return next && is === 1 && (out || spot) ? wearing(known, next, 1) : next;
 }
 
 /** The view on a stretch of a flight, from one share of the way to another. */
 function onward(known: Known, flight: Flight, view: View, from: number, to: number): View | undefined {
-  const { out, turn } = flight;
+  const { out, turn, spot } = flight;
   // An end that goes along with the whole does so meanwhile, whenever the flight comes to it.
   const grown = wideOn(known, flight.end, view.date).width / flight.end.width;
   const width = widthOn(flight, to) * grown ** to;
-  if (!out) return zoomTo(known, view, width);
+  if (!out && !spot) return zoomTo(known, view, width);
   const isTurning = turn !== undefined && from >= turn.since.share && from < turn.until.share;
   const isFirst = isTurning && from === turn.since.share && to > from;
   const set = isFirst ? offPole(known, flight, turn, view) : view;
   // What is left over goes first, because a zoom over a join counts it anew.
   const next = set && zoomTo(known, wearing(known, set, shareOfRest(from, to)), width);
+  if (next && spot) return carrying(known, view, next, [nearer(spot, from), nearer(spot, to)]);
   if (!next || !isTurning) return next;
   const stars = sidesTo(known, flight, turn, next)?.(shareOfRest(roundAt(turn, from), roundAt(turn, to)));
   if (!stars) return undefined;
@@ -310,6 +330,11 @@ function onward(known: Known, flight: Flight, view: View, from: number, to: numb
   const { share, width: join } = turn.until;
   // The eye has come round, so it goes over the join at once.
   return to === share && share < 1 ? zoomTo(known, round, join * (1 - 2 ** -53)) : round;
+}
+
+/** Where a spot is once a share of its way to the middle of the picture is gone. */
+function nearer([right, up]: Hand, share: number): Hand {
+  return [(1 - share) * right, (1 - share) * up];
 }
 
 function withStars(view: View, stars: Pair): View {

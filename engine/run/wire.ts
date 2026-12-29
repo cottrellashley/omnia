@@ -14,6 +14,7 @@ import { turnBy } from '../brain/hand.ts';
 import { choose, stepIn, widened, zoomTo } from '../brain/moves.ts';
 import { planOf } from '../brain/plan.ts';
 import { pagesOfPlates, plateUnder } from '../brain/plate.ts';
+import { zoomedAt } from '../brain/pointer.ts';
 import { runToRest } from '../brain/stopping.ts';
 import { goTo, runTo, withPlate } from '../brain/time.ts';
 import { lastOf, subjectAt } from '../brain/tree.ts';
@@ -171,6 +172,18 @@ export function wire({
       wishForThing(chosen);
       const zoomed = moves.zoomed(view, width);
       return zoomed && { view: zoomed, times: 1 };
+    },
+    zoomedAt(view, width, aim, size) {
+      const next = zoomedAt(known(), view, width, windowOf(size), aim);
+      if (!next) return undefined;
+      const { chosen } = next.view;
+      // As with a step in, the view stands on nothing before its own page is here.
+      if (chosen !== view.chosen && !known().thing(chosen)) {
+        wishForThing(chosen);
+        return undefined;
+      }
+      speed.zoomed(now(), view.width, next.view.width, next.aim);
+      return next;
     },
     flightTo(view, goal, run) {
       const flight = flightTo(known(), view, goal, run);

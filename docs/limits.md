@@ -125,7 +125,7 @@ Travelling is what the second row speaks of. While the view rests, or has just j
 
 A link takes three requests in a row: the page of the directory for its thing, the page of the directory for the tiles, and the tiles. The first of them holds the outside of everything on the way to the thing, and so it says which maps lie there ([D-0032](decisions/0032-the-directory-cover-and-the-record.md)). With a round trip of 60 ms the three take 0.18 s of the second that a jump may take.
 
-How many bytes are under way at once is no limit, because no one number serves every line. The loader learns it from the pages that come ([D-0067](decisions/0067-how-much-is-under-way.md)).
+How many bytes are under way at once is no limit, because no one number serves every line. The loader learns it from the pages that come ([D-0067](decisions/0067-how-much-is-under-way.md)), also from a host that takes another time for each page ([D-0216](decisions/0216-a-host-that-answers-unevenly.md)).
 
 While the view moves, 1 MiB goes to the chip for one picture, which is what the trial of sending times. Up to 2 MiB go where the machine sends them in less than half of the time of that trial ([D-0165](decisions/0165-a-zoom-out-that-stays-sharp.md)). While the view rests, 4 MiB may ([D-0069](decisions/0069-how-pages-are-fetched-and-taken-in.md)).
 
@@ -214,6 +214,7 @@ In another picture it is the same share of the short side. So in a small picture
 | What a click leaves over | It is gone at a 16th of the width of the click, and at 16 times that width. A drag leaves that width as it is, for as long as more than a 16th of it still counts |
 | A drag | What faces the eye goes with the hand. While the hand goes one width, the picture turns by no more than 360 degrees |
 | The wheel | 100 pixels of it change the width by 4.9% |
+| The wheel over a ground | On the way in, what lies under the pointer stays under it. That comes in between a width of 8 and of 4 radii of the ball. It holds in full up to 60 degrees from the middle of the disc, and not at all at its edge. On the way out it goes again between a width of 0.1 and of 0.5 radii. Between 40 and 10 m it begins to come to the middle on the way in, and each time the width halves, 0.33 of its way is left |
 | The glide | 63% of a move is done after 0.2 s, and the rest goes on in the same way. The last 0.01% goes at once |
 | What was picked | The first step in goes to it where it lies no more than 16 times as far from the eye as the middle of the picture |
 | A flight | It takes 2.6 s, and 1 s more for each 32 doublings of the way, up to 4.5 s |

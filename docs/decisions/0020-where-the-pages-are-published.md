@@ -20,7 +20,11 @@
 | No comments on GitHub | Its checks say the same |
 | Each address that needs a stroke at its end is named, and the host is not told to add one everywhere | A page of a world has no ending, and the host would send whoever asks for it on to another address |
 
-**The page of Omnia names all the code that it opens with,** its two workers as well, so that a browser asks for all of it at once. Without that it hears of each file from the one before, and each time a round trip goes by. The build finds the files. The rig is built on its own, into `/rig/assets/`, and shares no file with the pages whose code is kept.
+**The page of Omnia names all the code that it opens with,** its two workers as well, so that a browser asks for all of it at once. Without that it hears of each file from the one before, and each time a round trip goes by. The build finds the files.
+
+**It also asks for the pages of the world that the first picture rests on,** which are 29 files of 332 KB for our own universe. Each of them names the next ones, so without that the engine asks for one after the other. The build works the list out from the first view, with the brain itself (`tools/prove/opening.ts`). It is the same list for a window of any size. Where a link leads to another view, or the address names another world, the page asks for none of them.
+
+The rig is built on its own, into `/rig/assets/`, and shares no file with the pages whose code is kept.
 
 **A pull request gets a copy of the pages of its own,** which only members of the project can open. The public link shows `main` alone.
 
@@ -53,7 +57,8 @@
 
 ## How it is tested
 
-- `tests/omnia/site.chip.test.ts` also sees that the page asks for all its code before any of it runs, and that a second visit fetches none.
+- `tests/omnia/site.chip.test.ts` also sees that the page asks for all its code before any of it runs, and that a second visit fetches none. It sees too that the page asks for what its world opens with, and for none of that behind a link.
+- `tests/prove/opening.test.ts`: with those pages alone the first picture is whole, and without any one of them it is not.
 - `tests/rig/site.test.ts` holds how the pages are served and named. A rule of `vercel.json` that the test cannot read is refused, and never passed over.
 - `tests/omnia/site.chip.test.ts` opens the plain page as it is built, in both tiny worlds, and without the name of a world.
 - `tests/cook/offered.test.ts` cooks every world of the block, before a pull request can go in. It also builds a site from worlds of which one is missing, one is at fault, and one has another name than its folder.

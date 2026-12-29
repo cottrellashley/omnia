@@ -91,7 +91,8 @@ function highestDrawn(ground: Ground, flat: number, radius: number): number {
   let level = 0;
   while (apartAt(radius, level) > longest) level += 1;
   // What is nowhere half a pixel high is drawn as level as the ball.
-  const most = Math.max(...(heights?.rows.flat() ?? [flat]).map(Math.abs));
+  const all = heights?.rows.flat() ?? [flat];
+  const most = all.reduce((most, one) => Math.max(most, Math.abs(one)), 0);
   if (most < pixelAt(radius, level) / 2) return 0;
   const apart = apartAt(radius, level);
   // A few steps past the edge, so that every height lies among sixteen.

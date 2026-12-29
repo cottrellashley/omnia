@@ -8,6 +8,7 @@ import { calledAround } from '../../../engine/brain/called.ts';
 import { flightAtPace, flightTo, flownOn } from '../../../engine/brain/flight.ts';
 import { lineOfTime } from '../../../engine/brain/flow.ts';
 import { stepIn } from '../../../engine/brain/moves.ts';
+import { zoomedAt } from '../../../engine/brain/pointer.ts';
 import { runToRest } from '../../../engine/brain/stopping.ts';
 import { runTo } from '../../../engine/brain/time.ts';
 import type { Known } from '../../../engine/plan/known.ts';
@@ -34,8 +35,9 @@ export interface Waits {
 }
 
 /**
- * What each move makes of a view, by the oracles. No oracle knows a flight, what a step in goes to, or how another pace comes
- * in. Those are the brain's, and `flight.test.ts`, `step-in.test.ts` and `clock.test.ts` hold them against the oracles.
+ * What each move makes of a view, by the oracles. No oracle knows a flight, what a step in goes to, what a zoom at a spot is
+ * for, or how another pace comes in. Those are the brain's, and `flight.test.ts`, `step-in.test.ts`, `pointer.test.ts` and
+ * `clock.test.ts` hold them against the oracles.
  */
 export function movesIn(world: World): Moves {
   let held: Known | undefined;
@@ -67,6 +69,7 @@ export function movesIn(world: World): Moves {
     },
     riding: () => undefined,
     steppedIn: (view, width) => stepIn(known(), view, width),
+    zoomedAt: (view, width, aim, size) => zoomedAt(known(), view, width, windowOf(size), aim),
     flightTo: (view, goal, run) => flightTo(known(), view, goal, run),
     flownOn: (flight, view, before, now) => flownOn(known(), flight, view, before, now),
     flightAtPace: (flight, view, gone, run) => flightAtPace(known(), flight, view, gone, run),
