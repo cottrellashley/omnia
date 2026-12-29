@@ -4,8 +4,10 @@ import { FACES } from './tiles.ts';
 /*
  * The coarse picture of a globe: the ground as it is seen from above, told so coarsely that all of it fits into one grid.
  *
- * A parent holds one of each child whose picture shows land all over the globe. So such a body looks like itself wherever
- * no tile of the picture is drawn: from afar, beside whatever is chosen, and until its tiles have come.
+ * A parent holds one of each child that has such a picture. So the body looks like itself wherever no tile of the picture is
+ * drawn: from afar, beside whatever is chosen, and until its tiles have come. Where there is water in it, the parent also
+ * holds where its land lies, as a coarse look tells it. The colours are those of the land alone, and a pixel without any
+ * takes after the land beside it.
  *
  * As in a tile, the three colours are turned into how light a pixel is, and two numbers for its hue. An eye sees a fault in
  * the light far sooner, so the hue is told more coarsely. All of them go by the square roots of the shares of light that the

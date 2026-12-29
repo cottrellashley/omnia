@@ -94,8 +94,10 @@ export interface StaysOnPage extends Leaf<Placed>, PageLink {
 }
 
 /** Writes the page for what stands in a tile. */
-export async function pageOfStays(carried: Carried, leaf: Leaf<Placed>): Promise<StaysOnPage> {
-  const { of, plate, join } = carried;
+export async function pageOfStays(
+  { of, plate, join }: Pick<Carried, 'of' | 'plate' | 'join'>,
+  leaf: Leaf<Placed>,
+): Promise<StaysOnPage> {
   const stays = leaf.stays.toSorted(byModelAndDate);
   const instants = new Map<bigint, ExactDate>();
   for (const { from, to, life } of stays) {

@@ -1,0 +1,24 @@
+// tile.ts <lon> <lat> <level> <year> <use> <farmed> <grazed> <out> [px]: a tile of land by rule, painted, with what it costs.
+import { landThere, sideOf } from '/home/user/trees/land/kit/templates/typical/land/land.ts';
+import type { LandHere } from '/home/user/trees/land/kit/templates/typical/land/uses.ts';
+import { tileUnder } from '/home/user/trees/land/engine/brain/tiles.ts';
+import { directionOf } from '/home/user/trees/land/contract/directions.ts';
+import { RULES } from './rules.ts';
+import { sheet, type O } from './paint.ts';
+const [lon, lat, level, year, use, farmed, grazed] = process.argv.slice(2, 9).map((w, i) => i === 4 ? w : Number(w)) as [number, number, number, number, string, number, number];
+const out = process.argv[9] ?? '/tmp/tile.png', px = Number(process.argv[10] ?? 900);
+const radius = 6_371_000, side = sideOf(radius);
+const tile = tileUnder(level, directionOf([lon, lat])), wide = side / 2 ** level, square = wide / 64;
+const uses = use === 'all' ? RULES.uses.map((_, i) => i) : use.split(',').map((n) => RULES.uses.findIndex((u) => u.name === n));
+const cell = [farmed * 255, farmed * 255, grazed * 255, grazed * 255, ...uses] as unknown as LandHere['cells'][number];
+const here: LandHere = { years: [year - 50, year + 50], villages: use === 'rice' || use === 'long' ? 1 : use === 'squares' ? 0 : 2, map: [360, Math.floor(lon + 180) - 2, Math.floor(90 - lat) - 2, 5], cells: Array.from({ length: 25 }, () => cell) };
+const ground = { seed: 77, radius };
+const t0 = performance.now(); const laid = landThere({ rules: RULES, ...ground, here, towns: [] }, tile.face).laidOn(tile); const t1 = performance.now();
+landThere({ rules: RULES, ...ground, here, towns: [] }, tile.face).laidOn({ ...tile, x: tile.x ^ 1 }); const t2 = performance.now();
+const [cx, cy] = [tile.x * wide, tile.y * wide]; const { fill, way, save } = sheet(px, wide, cx, cy);
+fill([[cx, cy], [cx + wide, cy], [cx + wide, cy + wide], [cx, cy + wide]], use === 'rice' ? 'grass' : 'meadow', [1, 0], 1);
+const now = laid.filter(({ from, until }) => (from ?? -1e9) <= year && year < (until ?? 1e9));
+for (const l of [...now].sort((a, b) => a.over - b.over)) { if (l.wide) way(l.line as O[], l.wide, l.look, 5); else fill(l.line as O[], l.look, l.way as O, Math.floor(l.chance * 1e9)); }
+save(out);
+const by = new Map<string, number>(); for (const l of laid) by.set(`${l.over}${l.wide ? 'w' : ''}`, (by.get(`${l.over}${l.wide ? 'w' : ''}`) ?? 0) + 1);
+console.log(`level ${level} tile ${(wide / 1000).toFixed(2)} km square ${square.toFixed(1)} m: ${laid.length} stays (${now.length} now), ${laid.reduce((s, l) => s + l.line.length, 0)} corners, ${(t1 - t0).toFixed(1)} ms, beside it ${(t2 - t1).toFixed(1)} ms`, JSON.stringify([...by]));

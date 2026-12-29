@@ -142,7 +142,7 @@ describe('a globe with a picture of its ground', { timeout: PATIENCE }, () => {
     for (const place of round(0.6 * RADIUS)) expect(own(...place)).toEqual(without(...place));
   });
 
-  test('shows what lies under the picture as long as no tile of that is here', async () => {
+  test('shows what lies under the picture where neither a tile of that nor a coarse one is here', async () => {
     if (!pictured) throw new Error('The world is not open.');
     const { page, planOf, draw } = pictured;
     const plan = planOf({ angles: { stars: [0, 0], ground: [0, 0] }, width: 1.6e6 });
@@ -153,7 +153,7 @@ describe('a globe with a picture of its ground', { timeout: PATIENCE }, () => {
         ...(picture && tilesOf && { picture: { ...picture, tiles: tilesOf(picture.tiles) } }),
         layers: globe.layers.map((layer) => ({ ...layer, isBeneath: true as const })),
       }));
-      await draw({ ...plan, globes }, { style: { bright: 12 } });
+      await draw(withoutCoarse({ ...plan, globes }), { style: { bright: 12 } });
       return page.screenshot();
     };
     const [whole, late, none] = [
@@ -214,12 +214,16 @@ describe('a globe with a picture of its ground', { timeout: PATIENCE }, () => {
 describe('a globe whose parent holds a coarse picture of it', { timeout: PATIENCE }, () => {
   const sun = lampAt('sun', [300, 200, 900], 5);
 
-  /** All the pixels of a plan of that globe, four numbers for each. */
-  async function pixelsOf(changes: Parameters<DrawnWorld['planOf']>[0], changed: (plan: Plan) => Plan) {
-    if (!many) throw new Error('The world is not open.');
-    await many.draw({ ...changed(many.planOf(changes)), lamps: [sun] });
-    const { data } = PNG.sync.read(await many.page.screenshot());
-    expect(many.faults).toEqual([]);
+  /** All the pixels of a plan of a globe, four numbers for each. */
+  async function pixelsOf(
+    changes: Parameters<DrawnWorld['planOf']>[0],
+    changed: (plan: Plan) => Plan,
+    world = many,
+  ) {
+    if (!world) throw new Error('The world is not open.');
+    await world.draw({ ...changed(world.planOf(changes)), lamps: [sun] });
+    const { data } = PNG.sync.read(await world.page.screenshot());
+    expect(world.faults).toEqual([]);
     return data;
   }
 
@@ -249,6 +253,35 @@ describe('a globe whose parent holds a coarse picture of it', { timeout: PATIENC
       const icy = await pixelsOf(view, (plan) => withoutCoarse(withoutTiles(plan)));
       expect(astray(icy, [whole, whole], 40), `${ground}`).toBeGreaterThan(5000);
     }
+  });
+
+  test('has its land and its water where they are before any tile is here', async () => {
+    for (const ground of [
+      [0, 0],
+      [25, -15],
+    ] as const) {
+      const view = { angles: { stars: [0, 0], ground }, width: 3 * RADIUS } as const;
+      const [late, whole] = [
+        await pixelsOf(view, withoutTiles, pictured),
+        await pixelsOf(view, (plan) => plan, pictured),
+      ];
+      // The shore is told to a few hundredths of the radius, which is a pixel or two.
+      expect(astray(late, [whole, whole], 12), `${ground}`).toBeLessThan(120);
+      const wet = await pixelsOf(view, (plan) => withoutCoarse(withoutTiles(plan)), pictured);
+      expect(astray(wet, [whole, whole], 40), `${ground}`).toBeGreaterThan(1000);
+    }
+  });
+
+  test('has no trace of its land on the other side, however small it is', async () => {
+    const seen = async (from: readonly [number, number]) => {
+      const view = { angles: { stars: from, ground: from }, width: 60 * RADIUS };
+      const late = await pixelsOf(view, withoutTiles, pictured);
+      const wet = await pixelsOf(view, (plan) => withoutCoarse(withoutTiles(plan)), pictured);
+      return astray(late, [wet, wet], 2);
+    };
+    expect(await seen([180, 0])).toBe(0);
+    // On this side it shows, though the whole globe is five pixels across.
+    expect(await seen([0, 0])).toBeGreaterThan(5);
   });
 
   test('changes where it is as its tiles come out, and nothing on it slides', async () => {

@@ -30,6 +30,7 @@ These commands help on the way.
 | `npm run cook -- tests/worlds/one` | Turns those recipes into pages, proves that every date and every width has something to show, and says what it took. The pages lie in `cooked/`, which is not kept in the repository. A second cook makes only what has changed |
 | `npm run pack -- content/cosmos <recipes>` | Cooks a [pack](#a-whole-city-in-a-pack) out of the whole recipe of a ground, and proves the world with it |
 | `npm run prove -- tests/worlds/one` | Cooks a world and draws each crossing in it, from the mark of a body to its globe, going in and at every date. It says what jumps, and writes a picture of it into `cooked/`. Add the id of a thing to prove that one alone. It takes minutes, and a second run draws only what has changed ([D-0034](docs/decisions/0034-how-a-crossing-is-proved.md)) |
+| `npm run faces -- mars pluto` | Draws things out of the world in `dist/`, each from the side that its lamp lights: before any tile of its map is here, with all of them, and eight times the difference. The pictures lie in `cooked/faces/` |
 | `npm run journey -- <recipes> <survey> apps/omnia/matter` | Cooks a [local journey](#from-a-survey-to-a-material) with its survey and materials |
 | `npm run visit -- <name> [port]` | Builds and serves a local copy of the app with that release |
 | `npm run pages` | Serves the pages of the repository to your own browser, on your own graphics chip. The lit ball is then at `http://127.0.0.1:5173/tests/gpu/ball/index.html`, and the rig at `http://127.0.0.1:5173/apps/rig/index.html` |
@@ -136,9 +137,10 @@ A city may be too large for the repository and for the build of the page. Its pa
 1. **Say where the packs lie.** Put a file that ends in `.pack` beside the smaller piece. [`content/new-york/town.pack`](content/new-york/town.pack) shows its form.
 2. **Gather the whole city** into a folder outside the repository. Leave in it only what is about that ground: `ground.json`, the folder `ground`, and any thing or source that has to come with it. If the middle of the ground is another than that of the smaller piece, the thing that it is the ground of has to come too, with its new place.
 3. **Cook the pack** on the newest `main`, with `npm run pack -- content/cosmos /path/to/city`. It ends with the folder of the pack and the address where a build looks for it. What the long steps gave stays in `cooked/steps`, so a second pack raises only the houses near a change. The folder may be deleted at any time.
-4. **Put the pack there,** as one file. `tar -cf <key>.tar -C cooked/packs/<key> .` makes it. The file `README.txt` in it has the terms and the credits, and they go into the notes of the release too.
+4. **Put the pack there,** as one file. `tar -czf <key>.tar.gz -C cooked/packs/<key> .` makes it. The file `README.txt` in it has the terms and the credits, and they go into the notes of the release too.
+5. **Write its key into the file that points to the packs,** as `the one made last`. From then on a test fails when a change needs a new pack.
 
-Build the page again after that. Its log says `comes out of the pack` where all went well, and `NO PACK.` with the reason where the page shows the smaller piece. A change to how a town is cooked changes the key. Then the city needs a new pack.
+Build the page again after that. Its log says `comes out of the pack` where all went well, and `NO PACK.` with the reason where the page shows the smaller piece. A change to how a town is cooked changes the key. Then the city needs a new pack, and `tests/content/packs.test.ts` says so before the change goes in. Either undo what changes the pages of a town, or let several such changes go in together with one new pack.
 
 ### When buildings change
 

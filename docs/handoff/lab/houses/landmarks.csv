@@ -1,0 +1,61 @@
+name,from,until,parts,where,one for so many metres of reach,wide from,wide to,deep from,deep to,high from,high to,colour of walls,roof,cover of roof,colour of roof,climate,box,note
+round tower of the first town wall,-8300,-7000,western asia,edge,0,8,9,8,9,8,9,#a8977a,flat,plain,#a08f72,,,Jericho
+ring of standing stones,-9600,-8000,western asia,edge,0,15,30,15,30,3,5,#b3a68c,flat,plain,#b3a68c,,36 36 41 39,Göbekli Tepe
+ring of standing stones of the west,-3300,-1500,northern europe|western europe,village,0,20,100,20,100,2,6,#8f8c84,flat,grass,#7d8a50,,,
+temple on a platform,-4500,-2100,western asia,centre,900,20,45,30,60,8,14,#ddd0b4,flat,plain,#c7ae85,dry,,
+stepped temple tower,-2150,-300,western asia,centre,2500,40,90,40,90,20,60,#c19a6b,flat,plain,#b98f61,dry,,"Ziggurat, three to seven steps"
+temple of Egypt,-2700,400,northern africa,centre,900,25,70,60,200,12,30,#d3b88b,flat,plain,#ccb084,,24 15 37 31.7,"Two sloping towers, a court, a hall"
+pyramid,-2670,-1750,northern africa,edge,0,60,230,60,230,40,146,#d6c08f,pyramid,plain,#d6c08f,,30.5 29 31.6 30.3,
+palace of Crete,-1950,-1380,southern europe,centre,0,90,130,100,150,8,14,#d6b896,flat,plain,#c6a881,,23.4 34.8 26.4 35.7,
+Greek temple,-650,250,southern europe|western asia,centre,500,13,30,28,68,12,20,#e3d7bd,gabled,tiles,#bd7a55,,11 33 42 46,Pillars all round
+theatre in a slope,-500,400,southern europe|western asia|northern africa,edge,900,60,110,45,70,10,20,#d3c6a9,flat,plain,#d3c6a9,,-10 30 42 46,
+Roman forum with its hall,-150,450,southern europe|western europe|northern africa|western asia|northern europe|eastern europe,centre,500,40,90,90,200,12,25,#dccdaf,gabled,tiles,#b1674a,,-10 24 45 55,
+Roman arena,-70,450,southern europe|western europe|northern africa,edge,900,80,150,110,185,18,48,#cdb793,flat,plain,#c3ac86,,-10 24 45 55,An oval ring
+Roman baths,-20,480,southern europe|western europe|northern africa|western asia|northern europe,town,700,35,110,40,120,10,30,#c79f7c,gabled,tiles,#b1674a,,-10 24 45 55,
+first church,330,900,northern europe|western europe|southern europe|eastern europe|western asia|northern africa|eastern africa,centre,500,14,25,25,60,10,18,#d2bd98,gabled,tiles,#ad6547,,-10 8 46 56,
+church with a round or square tower,900,1250,northern europe|western europe|southern europe|eastern europe,centre|village,350,8,20,18,60,10,30,#c3b698,gabled,tiles,#8d5a45,,,
+church with a spire,1150,2100,northern europe|western europe|eastern europe,centre|village,450,10,22,22,70,14,40,#b9ac92,gabled,shingles,#5f6266,,,The spire is twice as high as the roof
+great cathedral,1140,2100,northern europe|western europe|southern europe|eastern europe,centre,1000,25,45,80,140,30,45,#c2b69d,gabled,metal,#6f7d78,,,Towers to 60 to 150 m. One in a town
+church with a dome,1500,2100,southern europe|western europe|eastern europe|central america|south america|caribbean,centre|village,600,14,40,25,90,18,60,#ddcdaa,dome,tiles,#a8644a,,,
+church with gilded onion domes,1000,2100,eastern europe,centre|village,500,10,25,12,35,15,45,#e9e4d8,dome,metal,#c3a14d,,23 44 60 66,
+stave church,1050,1350,northern europe,village,300,6,10,12,20,12,25,#55402d,gabled,shingles,#4d3d2f,,4.5 57 16 65,
+castle on a hill,1000,1650,northern europe|western europe|southern europe|eastern europe|western asia,edge,500,35,90,35,110,12,35,#a89d88,flat,plain,#9d927d,,,"A wall with towers, and a high one inside"
+town wall with towers,-3200,1800,western asia|southern europe|western europe|eastern europe|northern africa|southern asia|eastern asia|central asia|northern europe|western africa,edge,300,0,0,0,0,6,14,#b3a487,flat,plain,#a89a7e,,,A line round the whole town with a gate where a street meets it. In Europe mostly 0 to 450 and 1100 to 1800
+windmill,1180,1920,northern europe|western europe|southern europe|eastern europe|northern america,edge|village,250,6,10,6,10,10,22,#a08a6b,pyramid,shingles,#6b5a48,,,
+water mill,-50,1900,northern europe|western europe|southern europe|eastern europe|western asia|eastern asia|northern america,edge|village,300,6,10,8,14,6,9,#b3a78e,gabled,tiles,#8c5a45,,,At a river
+mosque with a court,640,1500,western asia|northern africa|southern asia|central asia|southern europe,centre|town,500,35,100,40,120,8,14,#d6c39d,flat,plain,#cab48a,,,A minaret of 25 to 60 m
+mosque with domes,1300,2100,western asia|southern europe|southern asia|central asia|northern africa,centre|town|village,400,15,60,15,60,12,45,#d9cfba,dome,metal,#7f8b8d,,,One to four minarets of 20 to 70 m
+mosque of mud,1240,2100,western africa,centre|village,400,20,55,20,55,8,16,#b98a5b,flat,plain,#b08355,dry,,Beams stand out of its towers
+market with a roof,800,1950,western asia|northern africa|southern asia|central asia,centre,500,8,14,60,300,5,7,#c9ae82,dome,plain,#c0a478,,,
+stupa,-250,1300,southern asia|south-eastern asia|central asia,centre|edge,700,15,60,15,60,10,40,#e0d6c0,dome,plain,#ddd2ba,,,
+golden stupa,1000,2100,south-eastern asia,centre|village,400,8,45,8,45,12,70,#caa24a,dome,metal,#c9a24b,,92 9 105.5 28,
+Hindu temple with a high tower,500,2100,southern asia|south-eastern asia,centre|village,350,8,40,12,60,12,60,#c7a27a,pyramid,plain,#bb966d,,,
+temple hill of the Khmer,800,1430,south-eastern asia,centre,900,60,190,60,210,25,65,#9d9480,pyramid,plain,#978e7a,,101 10.5 107 16,
+hall of a palace or temple in China,-200,2100,eastern asia,centre|village,450,15,35,10,20,8,20,#a2402f,hipped,tiles,#6f7470,,74 18 135 53,Yellow tiles only where an emperor lived
+pagoda,300,2100,eastern asia|south-eastern asia,centre|edge,1200,7,16,7,16,20,70,#a58a6c,pyramid,tiles,#5f6266,,97 10 146 46,
+drum tower and city gate,600,1950,eastern asia,centre|edge,900,20,40,12,22,18,35,#8f8a7e,hipped,tiles,#676a69,,100 21 127 46,
+shrine with a red gate,500,2100,eastern asia,centre|village,300,5,12,6,14,6,14,#a8432f,gabled,shingles,#6d5b46,,129 30.5 146 45.6,
+castle of Japan,1570,2100,eastern asia,centre,900,18,30,18,30,25,50,#ece8dd,hipped,tiles,#6a6e70,,129 30.5 146 45.6,
+stepped pyramid with a temple,-900,1530,central america,centre,400,20,70,20,70,12,45,#cdb892,pyramid,plain,#c9b48d,,,A flat top with a small house
+ball court,-1400,1530,central america,centre,600,12,35,30,95,4,8,#c3b18c,flat,plain,#b9a780,,,
+platform mound,900,1650,northern america,centre,400,25,90,25,100,5,30,#8b9455,flat,grass,#87904f,,-99 29 -81 41,
+mound of the dry coast,-2800,1500,south america,centre,500,40,150,40,150,10,35,#c9a87a,flat,plain,#c3a173,dry,,
+temple of the Inca,1200,1540,south america,centre,500,10,20,18,60,6,10,#9b907d,gabled,thatch,#a08a5a,,-80 -34 -64 2,
+church of the Spanish,1530,2100,central america|south america|caribbean|south-eastern asia,centre|village,400,12,28,30,75,14,35,#dfd0b2,gabled,tiles,#ae6a49,,-118 -56 -34 33,Two towers in front. It stands on the square
+white church with a steeple,1700,2100,northern america|australia and new zealand|caribbean|melanesia|micronesia|polynesia,centre|village,350,9,14,15,26,9,14,#ebe7dc,gabled,shingles,#66645f,,,
+high grain store,1880,2100,northern america|australia and new zealand|eastern europe|south america,edge|village,500,10,16,12,45,18,40,#c9c1b0,gabled,metal,#9a968e,,,Beside the railway
+water tower,1880,2100,northern america|western europe|northern europe|eastern europe|southern asia,edge|village,900,6,12,6,12,20,45,#b9b6ae,dome,metal,#a7a6a1,,,
+railway station,1840,2100,northern europe|western europe|southern europe|eastern europe|northern africa|western africa|middle africa|eastern africa|southern africa|western asia|central asia|southern asia|eastern asia|south-eastern asia|northern america|caribbean|central america|south america|australia and new zealand|melanesia|micronesia|polynesia,town|edge,900,15,40,40,160,8,25,#c3a988,gabled,metal,#7b8284,,,
+works with chimneys,1790,1985,northern europe|western europe|southern europe|eastern europe|northern america|eastern asia|southern asia,edge,800,40,120,60,200,10,25,#8d5a46,shed,metal,#6f6b67,,,Chimneys of 25 to 80 m
+gas holder,1820,1985,northern europe|western europe|northern america,edge,2500,25,65,25,65,20,45,#7e7f7c,dome,metal,#8a8b87,,,
+stadium,1920,2100,northern europe|western europe|southern europe|eastern europe|northern africa|western africa|middle africa|eastern africa|southern africa|western asia|central asia|southern asia|eastern asia|south-eastern asia|northern america|caribbean|central america|south america|australia and new zealand|melanesia|micronesia|polynesia,edge|town,5000,110,200,150,260,15,45,#c5c1b8,flat,metal,#bdbab2,,,A ring round a green field
+power station,1950,2100,northern europe|western europe|southern europe|eastern europe|northern africa|western africa|middle africa|eastern africa|southern africa|western asia|central asia|southern asia|eastern asia|south-eastern asia|northern america|caribbean|central america|south america|australia and new zealand|melanesia|micronesia|polynesia,edge,9000,60,120,100,250,30,60,#b3aea4,flat,metal,#a5a29a,,,
+red barn,1820,2100,northern america,village,150,10,14,16,26,9,12,#8f3a2c,gabled,shingles,#66605a,,,A round store for feed beside it since 1890
+long barn,1100,2100,northern europe|western europe|eastern europe,village,150,8,13,18,40,8,12,#8c7657,gabled,thatch,#94825a,,,Tiles or slate since about 1750
+tower for doves,-300,2100,northern africa|western asia,village,200,4,8,4,8,7,14,#c0986a,dome,plain,#c0986a,dry,,
+granary on feet,0,2100,western africa|middle africa,village,90,2,3,2,3,3,5,#ad7e52,pyramid,thatch,#a18c5b,,,
+house of the men,-1000,2100,melanesia|micronesia,village,200,8,14,20,40,10,22,#7e6844,gabled,thatch,#8a7950,,,A high gable to the square
+stone platform with statues,1000,1700,polynesia,village|edge,400,8,20,25,90,2,5,#8b8578,flat,plain,#8b8578,,,
+school,1870,2100,northern europe|western europe|southern europe|eastern europe|northern africa|western africa|middle africa|eastern africa|southern africa|western asia|central asia|southern asia|eastern asia|south-eastern asia|northern america|caribbean|central america|south america|australia and new zealand|melanesia|micronesia|polynesia,town|edge|village,900,12,18,35,80,7,14,#c2a588,flat,gravel,#97928a,,,
+hospital,1900,2100,northern europe|western europe|southern europe|eastern europe|northern africa|western africa|middle africa|eastern africa|southern africa|western asia|central asia|southern asia|eastern asia|south-eastern asia|northern america|caribbean|central america|south america|australia and new zealand|melanesia|micronesia|polynesia,town|edge,4000,18,25,60,140,15,40,#d3cdc0,flat,gravel,#9a968f,,,
+shopping hall with a car park,1965,2100,northern europe|western europe|southern europe|eastern europe|northern africa|western africa|middle africa|eastern africa|southern africa|western asia|central asia|southern asia|eastern asia|south-eastern asia|northern america|caribbean|central america|south america|australia and new zealand|melanesia|micronesia|polynesia,edge,1800,60,120,80,220,8,14,#cbc6bb,flat,gravel,#b3b0a9,,,
