@@ -19,15 +19,18 @@ export interface TownsOnGround extends Pick<TownsHere, 'from' | 'to'> {
    * less than 0 outside of all of them.
    */
   readonly inside: (way: Direction) => number;
+  /** Whether a way lies in one of the towns on that day. The villages between the fields do not count for this. */
+  readonly isInTown: (way: Direction) => boolean;
   /**
    * Whether a way belongs to one of the towns, by its place among them. Where two of them reach, the ground belongs to the
-   * one that came there first, for all time. So a village that a city grows round stays as it is.
+   * one that came there first, for all time. So a village that a city grows round stays as it is. Two villages between the
+   * fields never meet.
    */
   readonly isOf: (town: number, way: Direction) => boolean;
 }
 
-/** So many towns are kept with their streets, because one page after another asks for the same ones. */
-const KEPT = 24;
+/** So many towns and villages are kept with their streets, because one page after another asks for the same ones. */
+const KEPT = 96;
 const LAID = new WeakMap<TypicalTowns, Map<string, TownLaid>>();
 
 export function townsOnGround(
@@ -53,27 +56,35 @@ export function townsOnGround(
     if (dot(way, town.wayOf(MIDDLE)) <= 0) return Number.POSITIVE_INFINITY;
     return whenWithin(town.of, town.needs(town.offsetOf(way)))[0]?.from ?? Number.POSITIVE_INFINITY;
   };
+  // Nobody asks how far it is to a town from so far outside of it. That saves most of the work where many villages lie.
+  const near = all.map(({ town }, at) => {
+    const [reach, middle] = [reaches[at] as number, town.wayOf(MIDDLE)];
+    const far = Math.min(1, (reach + BESIDE) / radius);
+    return { town, reach, middle, least: reach > 0 ? 1 - (far * far) / 2 : Number.POSITIVE_INFINITY };
+  });
+  const towns = near.filter(({ town }) => !town.of.isVillage);
+  const insideOf = (among: typeof near, way: Direction) => {
+    let most = Number.NEGATIVE_INFINITY;
+    for (const { town, reach, middle, least } of among) {
+      if (dot(way, middle) < least) continue;
+      most = Math.max(most, reach - town.needs(town.offsetOf(way)));
+    }
+    return most;
+  };
   return {
     rules,
     from,
     to,
     day,
     all,
-    inside(way) {
-      let most = Number.NEGATIVE_INFINITY;
-      for (const [at, { town }] of all.entries()) {
-        const reach = reaches[at] as number;
-        // On the far side of a globe its sheet has no place for anything.
-        if (reach <= 0 || dot(way, town.wayOf(MIDDLE)) <= 0) continue;
-        most = Math.max(most, reach - town.needs(town.offsetOf(way)));
-      }
-      return most;
-    },
+    inside: (way) => insideOf(near, way),
+    isInTown: (way) => insideOf(towns, way) > 0,
     isOf(town, way) {
       if (all.length === 1) return true;
-      const came = cameTo(all[town] as TownLaid, way);
+      const own = all[town] as TownLaid;
+      const came = cameTo(own, way);
       return all.every((other, at) => {
-        if (at === town) return true;
+        if (at === town || (own.town.of.isVillage && other.town.of.isVillage)) return true;
         const others = cameTo(other, way);
         return at < town ? came < others : came <= others;
       });
@@ -82,3 +93,5 @@ export function townsOnGround(
 }
 
 const MIDDLE = [0, 0] as const;
+/** In metres. Nothing that is told of the ground has places further from each other than this. */
+const BESIDE = 1_000;

@@ -50,9 +50,7 @@ export function landMadeOn(tile: Tile, when: ExactDate, by: ToFindLand): Omit<La
   const { land, kinds } = rules;
   const used = usedBetween(known, when);
   if (!land || !used) return undefined;
-  const middle = pairOf(directionIn(tile, 0.5, 0.5));
-  const part = known.towns ? partAt(known.towns, middle) : '';
-  const villages = land.villages.findIndex(({ parts }) => parts.includes(part));
+  const villages = rulesForVillages(land, known, tile);
   const cells = cellsUnder(tile, used.across);
   if (villages < 0 || !cells) return undefined;
   const { column, row, across, down } = cells;
@@ -81,12 +79,22 @@ export function landMadeOn(tile: Tile, when: ExactDate, by: ToFindLand): Omit<La
   return { inYears: told(years, all), onDate: told([year, year], now) };
 }
 
-function yearTold(date: ExactDate, yearZero: number): number {
+/** Which of the rules for the villages goes for a piece, by its place in the list, or -1 where none does. */
+export function rulesForVillages(
+  { villages }: Pick<WorkedLand, 'villages'>,
+  { towns }: Pick<KnownOnPage, 'towns'>,
+  tile: Tile,
+): number {
+  const part = towns ? partAt(towns, pairOf(directionIn(tile, 0.5, 0.5))) : '';
+  return villages.findIndex(({ parts }) => parts.includes(part));
+}
+
+export function yearTold(date: ExactDate, yearZero: number): number {
   return Math.round(yearOf(date, yearZero) * PARTS_OF_A_YEAR) / PARTS_OF_A_YEAR;
 }
 
 /** Some cells of a map that lie side by side. */
-interface Cells {
+export interface Cells {
   readonly column: number;
   readonly row: number;
   readonly across: number;
@@ -94,7 +102,7 @@ interface Cells {
 }
 
 /** The cells whose middles lie round all places of a piece, and round those a little beside it. */
-function cellsUnder(tile: Tile, across: number): Cells | undefined {
+export function cellsUnder(tile: Tile, across: number): Cells | undefined {
   const [middle] = pairOf(directionIn(tile, 0.5, 0.5));
   let [west, east, south, north] = [Infinity, -Infinity, Infinity, -Infinity];
   for (let place = 0; place < PLACES * PLACES; place += 1) {
@@ -114,6 +122,18 @@ function cellsUnder(tile: Tile, across: number): Cells | undefined {
   return { column, row, across: last - column + 1, down: lowest - row + 1 };
 }
 
+/** The shares of a cell that are farmed at the start and at the end of a stretch, and then those that are grazed. */
+export function sharesOf(
+  { farmed, grazed }: Pick<WorkedLand, 'farmed' | 'grazed'>,
+  used: UsedBetween,
+  column: number,
+  row: number,
+): [number, number, number, number] {
+  const inParts = (kind: string) =>
+    used.shareIn(kind, column, row).map((share) => Math.round(PARTS_USED * share));
+  return [...inParts(farmed), ...inParts(grazed)] as [number, number, number, number];
+}
+
 function cellOf(
   { farmed, grazed, uses }: WorkedLand,
   used: UsedBetween,
@@ -122,9 +142,7 @@ function cellOf(
   column: number,
   row: number,
 ): CellOfLand {
-  const inParts = (kind: string) =>
-    used.shareIn(kind, column, row).map((share) => Math.round(PARTS_USED * share));
-  const shares = [...inParts(farmed), ...inParts(grazed)] as [number, number, number, number];
+  const shares = sharesOf({ farmed, grazed }, used, column, row);
   if (shares.every((share) => share === 0)) return shares;
   const longitude = ((column + 0.5) / used.across) * 360 - 180;
   const middle: Pair = [

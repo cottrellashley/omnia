@@ -60,14 +60,15 @@ export interface LandThere {
   laidOn(tile: Tile): readonly Laid[];
   /** What a place of the face is used for at some time in the years that are told of, or nothing. */
   usedAt(place: Offset): UsedAs | undefined;
-  /** The villages whose ground reaches into a box. */
-  villagesIn(box: Box): readonly VillageThere[];
 }
 
+/** A village, from when to when it was there. One that people came back to is another one. */
 export interface VillageThere extends Span {
   readonly at: Pair;
+  /** The same place in metres on the face. */
+  readonly onFace: Offset;
   readonly reach: number;
-  readonly chance: number;
+  readonly seed: number;
 }
 
 export interface LandToMake {
@@ -106,10 +107,9 @@ const SHARED = new WeakMap<Land, Map<number, SharedOut>>();
 export function landThere({ rules, seed, radius, here, towns }: LandToMake, face: number): LandThere {
   const rule = rules.villages[here.villages] as Villages;
   const side = sideOf(radius);
-  const whole: Tile = { face, level: 0, x: 0, y: 0 };
-  const bends = seedIn(seedIn(seed, LAND), 77);
+  const whole = WHOLE[face] as Tile;
   const furthest = rule.bends * FURTHEST_BENT;
-  const net = netOf(seedIn(seedIn(seed, LAND), face), side, rule);
+  const { net, bends } = netThere(seed, face, side, rule);
   const near = towns.map((town) => townOn(town, face, side));
   const met = new Map<Place, UsedRound>();
   const year = (date: number) => yearAt(here, date);
@@ -325,18 +325,46 @@ export function landThere({ rules, seed, radius, here, towns }: LandToMake, face
     return isGrazed ? 'pasture' : undefined;
   }
 
-  function villagesIn(box: Box): readonly VillageThere[] {
-    return net.near(widened(box, furthest)).flatMap((place): VillageThere[] => {
-      const reach = reachOf(rule, place.seed);
-      const at = bent(place.at, bends, rule.bends);
-      if (!meet(widened([...at, ...at], WIDEST_GROUND * reach), box)) return [];
-      const pair = pairOf(directionIn(whole, at[0] / side, at[1] / side));
-      const spans = whileOver(usedRoundOf(place).settled, year);
-      return spans.map((span) => ({ at: pair, reach, chance: thrown(place.seed, 13), ...span }));
-    });
-  }
+  return { laidOn, usedAt };
+}
 
-  return { laidOn, usedAt, villagesIn };
+/**
+ * The villages whose ground reaches into a box on a face, each with the times in which it was there. The fields, the lanes and
+ * the ground of a village lie round the same place, which follows from the rules and from the seed of the globe alone.
+ */
+export function villagesIn(
+  {
+    rules,
+    seed,
+    radius,
+    villages,
+  }: Pick<LandToMake, 'rules' | 'seed' | 'radius'> & Pick<LandHere, 'villages'>,
+  face: number,
+  box: Box,
+  settled: (place: Pair, seed: number) => readonly Span[],
+): readonly VillageThere[] {
+  const rule = rules.villages[villages] as Villages;
+  const side = sideOf(radius);
+  const { net, bends } = netThere(seed, face, side, rule);
+  const pairAt = ([x, y]: Offset) => pairOf(directionIn(WHOLE[face] as Tile, x / side, y / side));
+  return net.near(widened(box, rule.bends * FURTHEST_BENT)).flatMap((place): VillageThere[] => {
+    const reach = reachOf(rule, place.seed);
+    const onFace = bent(place.at, bends, rule.bends);
+    if (!meet(widened([...onFace, ...onFace], WIDEST_GROUND * reach), box)) return [];
+    const at = pairAt(onFace);
+    return settled(pairAt(place.at), place.seed).map((span, nth) => {
+      return { at, onFace, reach, seed: seedIn(seedIn(place.seed, 13), nth), ...span };
+    });
+  });
+}
+
+/** Each face of the cube as one tile. */
+const WHOLE: readonly Tile[] = FACES.map((_, face) => ({ face, level: 0, x: 0, y: 0 }));
+
+/** The net that the villages of a face lie on, and the seed of the bends in it. */
+function netThere(seed: number, face: number, side: number, rule: Villages) {
+  const own = seedIn(seed, LAND);
+  return { net: netOf(seedIn(own, face), side, rule), bends: seedIn(own, 77) };
 }
 
 const NEVER = { either: [], farmed: [] } as const;

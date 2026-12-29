@@ -90,9 +90,13 @@ export interface LandMade {
 /** What such a page says of towns. */
 export interface TownsMade {
   /** For each part, in the same order, which of the texts tells of the towns that reach there, or 0 where none does. */
-  readonly parts: Uint8Array<ArrayBuffer>;
-  /** The first tells of the towns of all of the piece. */
+  readonly parts: Uint16Array<ArrayBuffer>;
+  /**
+   * The first tells of the towns of all of the piece. After it come those of the parts: first so many as `withTowns` says, in
+   * which a town is, and then those in which only villages are. A village is told in no more than its parts.
+   */
   readonly texts: readonly string[];
+  readonly withTowns: number;
 }
 
 /** From one day up to another one and without it, as exact dates count them. Where both are the same, it is that day. */

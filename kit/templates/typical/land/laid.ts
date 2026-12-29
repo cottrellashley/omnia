@@ -84,12 +84,12 @@ function goodGround(
   const isAllGood =
     here.surfaces.every(({ is }) => is === 'land') &&
     !there.kinds.some(({ which }) => barren.includes(which));
-  if (isAllGood && !there.towns) return undefined;
+  if (isAllGood && (there.towns?.all ?? []).every(({ town }) => town.of.isVillage)) return undefined;
   const { left, low, wide } = onFace(tile, radius);
   return ([x, y]) => {
     const place = placeIn(tile, (x - left) / wide, (y - low) / wide);
     there.goTo(place);
-    if (!there.isDry(0) || (there.towns?.inside(place.way) ?? -1) > 0) return false;
+    if (!there.isDry(0) || there.towns?.isInTown(place.way)) return false;
     const kind = there.kinds[there.kind()];
     return kind !== undefined && !barren.includes(kind.which);
   };

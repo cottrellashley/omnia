@@ -60,6 +60,38 @@ const GRAZING = 0.35;
 /** A use comes to a village up to so many years before or after its usual one. So it takes a while to go round. */
 export const COMES_WITHIN = 60;
 
+/** How much of the ground is used, out of what fills it with villages. It goes evenly from one date to the next, as its two parts do. */
+export function usedBy(farmed: number, grazed: number): number {
+  return (farmed + GRAZING * grazed) / ALL_SETTLED;
+}
+
+/** How much of the ground round a place has to be used for a village to be there. So the villages come one after the other. */
+function enoughFor(seed: number): number {
+  const chance = Math.max(0.02, thrown(seed, 31));
+  return chance * chance;
+}
+
+/** How much of the ground was used in the cells of a map at each of some years, as `usedBy` counts it. */
+export interface UsedOverYears {
+  readonly years: readonly number[];
+  readonly map: LandHere['map'];
+  readonly cells: readonly (readonly number[])[];
+}
+
+/** When a village stood at a place, over all of those years: the same as its fields say it, stretch by stretch. */
+export function settledOver({ years, map, cells }: UsedOverYears, place: Pair, seed: number): Span[] {
+  const round = cellsRound({ map, cells }, place);
+  const enough = enoughFor(seed);
+  const over = years.map((_, date) => {
+    return round.reduce((sum, [cell, share]) => sum + share * (cell[date] as number), -enough);
+  });
+  return whileOver(over, (date) => {
+    const before = Math.min(years.length - 2, Math.floor(date));
+    const [from, to] = [years[before] as number, years[before + 1] as number];
+    return from + (date - before) * (to - from);
+  });
+}
+
 export function yearAt({ years: [from, until] }: Pick<LandHere, 'years'>, date: number): number {
   return from + (date / (DATES - 1)) * (until - from);
 }
@@ -78,13 +110,14 @@ export function usedRound(
     return round.reduce((sum, [cell, share]) => sum + (share * (cell[which] as number)) / PARTS_USED, 0);
   };
   const [fields, fieldsLater, grass, grassLater] = [at(0), at(1), at(2), at(3)];
-  const chance = Math.max(0.02, thrown(seed, 31));
+  const enough = enoughFor(seed);
   for (let date = 0; date < DATES; date += 1) {
     const gone = date / (DATES - 1);
     const field = fields + gone * (fieldsLater - fields);
     const graze = grass + gone * (grassLater - grass);
-    const many = Math.min(1, Math.sqrt((field + GRAZING * graze) / ALL_SETTLED));
-    settled[date] = many - chance;
+    const inUse = usedBy(field, graze);
+    settled[date] = inUse - enough;
+    const many = Math.min(1, Math.sqrt(inUse));
     if (many <= 0) continue;
     // Fewer villages than there might be share all that is used.
     const own = Math.min(1, field / many);
@@ -137,10 +170,10 @@ function waysOf(
 }
 
 /** The four cells whose middles lie round a place, with the share that each has of it. */
-function cellsRound(
-  { map: [round, column, row, across], cells }: LandHere,
+function cellsRound<Cell>(
+  { map: [round, column, row, across], cells }: { map: LandHere['map']; cells: readonly Cell[] },
   [longitude, latitude]: Pair,
-): (readonly [CellOfLand, number])[] {
+): (readonly [Cell, number])[] {
   const x = ((longitude + 180) / 360) * round - 0.5 - column;
   // Where the piece lies on both sides of the line that ends the map, its columns go on past that.
   const along = x < -round / 2 ? x + round : x > round / 2 ? x - round : x;
@@ -150,7 +183,7 @@ function cellsRound(
     within(Math.floor(down), cells.length / across - 2),
   ];
   const [u, v] = [Math.min(1, Math.max(0, along - left)), Math.min(1, Math.max(0, down - top))];
-  const cell = (x: number, y: number) => cells[(top + y) * across + left + x] as CellOfLand;
+  const cell = (x: number, y: number) => cells[(top + y) * across + left + x] as Cell;
   return [
     [cell(0, 0), (1 - u) * (1 - v)],
     [cell(1, 0), u * (1 - v)],

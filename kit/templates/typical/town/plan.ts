@@ -84,11 +84,11 @@ const MOVED = Math.SQRT2 * (CORNERS_STRAY * QUARTER + BENT);
 export function laidOut(town: Town, plans: readonly TownPlan[]): TownLaid {
   const {
     of,
-    of: { chance },
+    of: { seed: ofTown },
   } = town;
   const suited = suitedIn(plans, of);
-  const [sine, cosine] = sineAndCosine(360 * thrown(chance, TURN));
-  const bends = [seedIn(seedIn(chance, BENDS), 0), seedIn(seedIn(chance, BENDS), 1)] as const;
+  const [sine, cosine] = sineAndCosine(360 * thrown(ofTown, TURN));
+  const bends = [seedIn(seedIn(ofTown, BENDS), 0), seedIn(seedIn(ofTown, BENDS), 1)] as const;
 
   /** A part of a town has the plan of the day on which the town first came there. */
   const planAt = onceEach((column, row) => {
@@ -103,7 +103,7 @@ export function laidOut(town: Town, plans: readonly TownPlan[]): TownLaid {
     const winds = CORNERS_OF_A_SQUARE.reduce((least, [x, y]) => {
       return Math.min(least, planAt(column - x, row - y)?.winds ?? 1);
     }, 1);
-    const own = seedIn(seedIn(seedIn(chance, CORNERS), column), row);
+    const own = seedIn(seedIn(seedIn(ofTown, CORNERS), column), row);
     const strays = (at: number) => QUARTER * CORNERS_STRAY * winds * (2 * thrown(own, at) - 1);
     return { x: column * QUARTER + strays(0), y: row * QUARTER + strays(1), winds };
   });
@@ -129,24 +129,20 @@ export function laidOut(town: Town, plans: readonly TownPlan[]): TownLaid {
     const plan = planAt(column, row);
     if (!plan) return undefined;
     const net = onNet(column, row);
-    const seed = seedIn(seedIn(seedIn(chance, QUARTERS), column), row);
+    const seed = seedIn(seedIn(seedIn(ofTown, QUARTERS), column), row);
     const besides = [planAt(column - 1, row), planAt(column, row - 1)] as const;
-    return quarterOf(plan, seed, (right, up) => onSheet(net(right, up)), besides);
+    const quarter = quarterOf(plan, seed, (right, up) => onSheet(net(right, up)), besides);
+    return column === 0 && row === 0 ? withSquare(quarter) : quarter;
   };
 
-  // The first block of the first quarter is the square, if the town has one. Its middle is the middle of the town.
+  // The square lies in the first block of the first quarter, if the town has one. Its middle is the middle of the town.
   const first = quarterOn(0, 0, (place) => place);
   const middle = first ? middleOf(first, first.blocks[0] as Block) : ([0, 0] as const);
   const onSheet = ([x, y]: Offset): Offset => {
     const [right, up] = [x - middle[0], y - middle[1]];
     return [right * cosine - up * sine, right * sine + up * cosine];
   };
-  const quarterAt = onceEach((column, row): Quarter | undefined => {
-    const quarter = quarterOn(column, row, onSheet);
-    if (!quarter || column !== 0 || row !== 0 || quarter.plan.square === undefined) return quarter;
-    const [square, ...others] = quarter.blocks as readonly [Block, ...Block[]];
-    return { ...quarter, blocks: [{ ...square, isSquare: true }, ...others] };
-  });
+  const quarterAt = onceEach((column, row) => quarterOn(column, row, onSheet));
 
   return {
     town,
@@ -172,6 +168,35 @@ export function laidOut(town: Town, plans: readonly TownPlan[]): TownLaid {
       return found;
     },
   };
+}
+
+/** What is left of a block beside its square is built on where it goes so many metres back at least. */
+const LEAST_BEHIND = 14;
+
+/**
+ * A quarter with the square in its first block. It lies on the street in the middle of that, as wide as the plan has it, and
+ * the houses go on round it. Where too little of the block would be left, the square takes that as well.
+ */
+function withSquare(quarter: Quarter): Quarter {
+  const { plan, long, wide, blocks } = quarter;
+  const [block, ...others] = blocks as readonly [Block, ...Block[]];
+  if (plan.square === undefined) return quarter;
+  const {
+    along: [left, right],
+    across: [low, high],
+    seed,
+  } = block;
+  const beside = (right - left - plan.square / long) / 2;
+  const [from, to] = beside * long < plan.plots.least ? [left, right] : [left + beside, right - beside];
+  const back = (high - low) * wide - plan.square < LEAST_BEHIND ? high : low + plan.square / wide;
+  const parts: readonly Block[] = [
+    { ...block, along: [left, from], seed: seedIn(seed, 1) },
+    { ...block, along: [to, right], seed: seedIn(seed, 2) },
+    { ...block, along: [from, to], across: [back, high], seed: seedIn(seed, 3) },
+  ];
+  const built = parts.filter(({ along, across }) => along[0] < along[1] && across[0] < across[1]);
+  const square: Block = { ...block, along: [from, to], across: [low, back], isSquare: true };
+  return { ...quarter, blocks: [square, ...built, ...others] };
 }
 
 interface Corner {

@@ -33,7 +33,7 @@ function coversOn(town: Town, rules: TypicalTowns, day: number): readonly (TownC
   const met = suitedIn(rules.covers, town.of).filter((one) => isMetOn(one, day, reach));
   return LAID_ON.map((on, at) => {
     const here = met.filter(({ of }) => of.on === on);
-    return oneOf(here, ({ share }) => share, thrown(seedIn(town.of.chance, COVERS), at))?.of;
+    return oneOf(here, ({ share }) => share, thrown(seedIn(town.of.seed, COVERS), at))?.of;
   });
 }
 

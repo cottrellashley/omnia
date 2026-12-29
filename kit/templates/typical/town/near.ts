@@ -29,6 +29,8 @@ export interface ToFindTowns {
   readonly climate?: ClimateHeld | undefined;
   /** The first day of a year, as exact dates count them. */
   readonly dayOf: (year: number) => number;
+  /** The villages that ever reached into each part, part by part. */
+  readonly villages: readonly (readonly TownHere[])[];
 }
 
 /** A house at the edge of a town may stick out so far, in metres. */
@@ -45,10 +47,11 @@ export function settledRound(towns: TownsOnPage, radius: number, piece: Tile): r
 
 /**
  * The towns that reach into a piece of the level `CELL` at any time in some days, or nothing where none does. A part is told
- * of every town that ever reached into it, once one of them is there. So whoever lays them out can see which came first.
+ * of every town that ever reached into it, once one of them is there. So whoever lays them out can see which came first. After
+ * those come the villages that are there in these days.
  */
 export function townsInParts(tile: Tile, days: Days, given: ToFindTowns): TownsMade | undefined {
-  const { settled, radius } = given;
+  const { settled, radius, villages } = given;
   const near = settled.map((town) => {
     const here = asHere(town, given);
     const now = furthestIn(here, days);
@@ -60,15 +63,16 @@ export function townsInParts(tile: Tile, days: Days, given: ToFindTowns): TownsM
       compass: compassAt(town.at),
     };
   });
-  if (near.every(({ now }) => now === 0)) return undefined;
   // Nothing of a part lies further from its middle than this.
   const half = (0.75 * pixelAt(radius, CELL) * TILE_PIXELS) / PARTS_ACROSS;
-  const inWords = (all: readonly { readonly here: TownHere }[]) => {
-    return JSON.stringify({ ...days, all: all.map(({ here }) => here) } satisfies TownsHere);
+  const inWords = (all: readonly TownHere[]) => {
+    return JSON.stringify({ ...days, all } satisfies TownsHere);
   };
+  const hereOf = (all: typeof near) => all.map(({ here }) => here);
   const met = new Set<(typeof near)[number]>();
   const words = new Map<string, number>();
-  const parts = Uint8Array.from({ length: PARTS_ACROSS * PARTS_ACROSS }, (_, part) => {
+  const inTowns: string[] = [];
+  const texts = Array.from({ length: PARTS_ACROSS * PARTS_ACROSS }, (_, part): string => {
     const [x, y] = [part % PARTS_ACROSS, Math.floor(part / PARTS_ACROSS)];
     const middle = directionIn(tile, (x + 0.5) / PARTS_ACROSS, (y + 0.5) / PARTS_ACROSS);
     let isAnyThere = false;
@@ -79,16 +83,24 @@ export function townsInParts(tile: Tile, days: Days, given: ToFindTowns): TownsM
       if (now > 0 && far < now) isAnyThere = true;
       return far < ever;
     });
-    if (!isAnyThere) return 0;
+    const towns = isAnyThere ? hereOf(there) : [];
+    const small = (villages[part] ?? []).filter((village) => furthestIn(village, days) > 0);
+    if (towns.length + small.length === 0) return '';
+    const text = inWords([...towns, ...small].slice(0, MOST_IN_A_PART));
+    if (!isAnyThere) return text;
     for (const town of there) met.add(town);
-    const text = inWords(there.slice(0, MOST_IN_A_PART));
-    const known = words.get(text) ?? words.size + 1;
-    words.set(text, known);
-    return known;
+    inTowns.push(text);
+    return text;
   });
+  // Those with a town come first. So whoever asks for more than one part sees whether any of them has one.
+  for (const text of [...inTowns, ...texts]) if (text && !words.has(text)) words.set(text, words.size + 1);
   if (words.size === 0) return undefined;
   const all = near.filter((town) => met.has(town)).slice(0, MOST_IN_ALL);
-  return { parts, texts: [inWords(all), ...words.keys()] };
+  return {
+    parts: Uint16Array.from(texts, (text) => words.get(text) ?? 0),
+    texts: [inWords(hereOf(all)), ...words.keys()],
+    withTowns: new Set(inTowns).size,
+  };
 }
 
 /** A place whose way out of the globe leans away from that of a town by more than this has no place on its sheet. */
@@ -107,7 +119,8 @@ function asHere({ at, grew, chance, part }: Settled, { climate, dayOf }: ToFindT
   return {
     at: [Math.round(longitude * OF_A_DEGREE) / OF_A_DEGREE, Math.round(latitude * OF_A_DEGREE) / OF_A_DEGREE],
     grew: needed,
-    chance,
+    // A seed is a whole number. What a town has of its own is told to one part in 2 ** 24.
+    seed: Math.round(chance * 2 ** 24),
     region: part,
     climate: climateOf(at, told, climate),
   };

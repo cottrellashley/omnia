@@ -18,10 +18,9 @@ import {
 } from '../../contract/made.ts';
 import type { TypicalHeader } from '../../contract/pages.ts';
 import type { Carrier } from '../../contract/places.ts';
-import type { TownsOnPage } from '../../contract/settled.ts';
 import { type Direction, directionIn, type Tile } from '../../contract/tiles.ts';
 import { compareDates, type ExactDate } from '../../contract/time/dates.ts';
-import { settledRound } from '../../kit/templates/typical/town/near.ts';
+import { dateOfYear } from '../../contract/time/years.ts';
 import type { Known } from '../plan/known.ts';
 import type { Grid, Need, RestsOn, Shown } from '../plan/plan.ts';
 import { heightAt, shareThere } from './by-date.ts';
@@ -77,10 +76,9 @@ export function piecesHere(known: Known, by: GoesBy, sight: Sight): PiecesHere {
   const pieces = tilesUpTo(sight, CELL, { shareOf: () => 'all', most: MOST_PIECES }) ?? [];
   const { over, directories } = sheetsOver(known, by);
   const when = whenAt(stepsOf(by), date);
-  const days = daysOfTowns(date, untilNext);
+  const towns = isSettledBy(by) && { towns: daysOfTowns(date, untilNext) };
   const asked = pieces.map((tile) => {
     const sheets = over(tile);
-    const towns = hasTowns(by, tile) && { towns: days };
     const page =
       sheets && nameOfMade({ holds: 'here', of: ball.outside.id, ...pages, when, ...towns, sheets, tile });
     return { tile, page, made: page === undefined ? undefined : known.here(page) };
@@ -102,19 +100,13 @@ export function piecesHere(known: Known, by: GoesBy, sight: Sight): PiecesHere {
   };
 }
 
-const SETTLED = new WeakMap<TownsOnPage, Map<string, boolean>>();
-
-/** Whether any town ever reached into a piece. Every picture asks about the same few. */
-function hasTowns({ rules, knownGround }: GoesBy, piece: Tile): boolean {
-  const towns = knownGround?.towns;
-  if (!towns || rules.levels.houses.length === 0) return false;
-  const known = SETTLED.get(towns) ?? new Map<string, boolean>();
-  SETTLED.set(towns, known);
-  const { face, x, y } = piece;
-  const key = `${face} ${x} ${y}`;
-  const has = known.get(key) ?? settledRound(towns, rules.radius, piece).length > 0;
-  known.set(key, has);
-  return has;
+/** Whether anybody may live anywhere on the date: from the first map of what people used on, and from the first year of a town. */
+function isSettledBy({ rules, knownGround, date }: GoesBy): boolean {
+  if (!knownGround || rules.levels.houses.length === 0) return false;
+  const [first] = knownGround.used.dates;
+  if (first && compareDates(first.date, date) <= 0) return true;
+  const [year] = knownGround.towns?.years ?? [];
+  return year !== undefined && dateOfYear(year, rules.zero).day <= date.day;
 }
 
 type Steps = Pick<GoesBy, 'rules' | 'climate' | 'knownGround'>;

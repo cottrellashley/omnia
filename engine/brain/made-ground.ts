@@ -298,26 +298,33 @@ function landFor({ inYears, onDate }: LandMade, holds: SortOfMade): string | und
   return holds === 'covers' ? inYears : holds === 'crowds' ? onDate : undefined;
 }
 
-/** The towns that reach into a tile, as the name of a page tells of them, or nothing where none does. */
+/**
+ * The towns that reach into a tile, as the name of a page tells of them, or nothing where none does. A tile that is larger than
+ * a part is told of its towns alone. The ground of the villages in it comes with the land.
+ */
 function townsOver({ towns }: HereMade, tile: Tile): string | undefined {
   if (!towns) return undefined;
-  const own = numberOver(towns.parts, tile);
-  return own === 0 ? undefined : towns.texts[own ?? 0];
+  const { parts, texts, withTowns } = towns;
+  const own = numbersOver(parts, tile);
+  if (2 ** (tile.level - CELL) >= PARTS_ACROSS) return own[0] ? texts[own[0]] : undefined;
+  return own.some((number) => number > 0 && number <= withTowns) ? texts[0] : undefined;
 }
 
 /** The number that all parts of a tile have alike, or nothing where they differ. */
-function numberOver(parts: Uint8Array, { level, x, y }: Tile): number | undefined {
-  // How many parts of its piece a tile has each way. A small one lies in one part, or in a share of that.
+function numberOver(parts: Uint8Array, tile: Tile): number | undefined {
+  const [first = 0, ...others] = numbersOver(parts, tile);
+  return others.every((number) => number === first) ? first : undefined;
+}
+
+/** The numbers of all parts of a tile. A small one lies in one part, or in a share of that. */
+function numbersOver(parts: Uint8Array | Uint16Array, { level, x, y }: Tile): readonly number[] {
   const many = 2 ** (level - CELL);
   const across = PARTS_ACROSS / many;
   const [left, bottom] = [(x % many) * across, (y % many) * across].map(Math.floor) as [number, number];
-  const first = parts[bottom * PARTS_ACROSS + left] ?? 0;
-  for (let up = 0; up < Math.max(1, across); up += 1) {
-    for (let right = 0; right < Math.max(1, across); right += 1) {
-      if (parts[(bottom + up) * PARTS_ACROSS + left + right] !== first) return undefined;
-    }
-  }
-  return first;
+  const wide = Math.max(1, across);
+  return Array.from({ length: wide * wide }, (_, at) => {
+    return parts[(bottom + Math.floor(at / wide)) * PARTS_ACROSS + left + (at % wide)] ?? 0;
+  });
 }
 
 const AS_GROUNDS = new WeakMap<TypicalHeader, Pick<GroundOnBall, 'outside' | 'ground'>>();

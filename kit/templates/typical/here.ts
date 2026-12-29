@@ -21,6 +21,7 @@ import { dateOfYear } from '../../../contract/time/years.ts';
 import { SURFACES, type Surface, type TypicalGround } from '../../../contract/typical.ts';
 import { type Facts, kindsAt, standingOn } from '../../typical.ts';
 import { landMadeOn } from './land/here.ts';
+import { villagesInParts } from './land/villages.ts';
 import { type PagesOfMaps, placeIn, STRAYS, surfacesIn } from './surfaces.ts';
 import { settledRound, townsInParts } from './town/near.ts';
 
@@ -139,9 +140,10 @@ function townsMade(
   days: DaysOfTowns,
   { rules, radius, yearZero, climate, known }: ToSayWhatIsHere,
 ): TownsMade | undefined {
-  if (!rules.towns || !known?.towns) return undefined;
+  if (!rules.towns || !known) return undefined;
   return townsInParts(tile, days, {
-    settled: settledRound(known.towns, radius, tile),
+    settled: known.towns ? settledRound(known.towns, radius, tile) : [],
+    villages: villagesInParts(tile, { rules, radius, known, climate, yearZero }),
     radius,
     climate,
     dayOf: (year) => dateOfYear(year, yearZero).day,
