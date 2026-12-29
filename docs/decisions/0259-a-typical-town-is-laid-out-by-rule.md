@@ -33,7 +33,7 @@
 
 **13. A page that is full leaves out the houses that stand there the shortest.** A page holds 512 things, and the middle of a dense town has up to 1,300 houses on one tile in 25 years. Many of them follow each other on one plot. So those come first that stand there for the longest of these years, and then it goes by chance. A house that shares a wall with its neighbour shows that wall, without windows, unless the neighbour hides it, is on the same page, and stands for as long.
 
-**14. A sloping roof goes round the yard of a house.** The kit drew one large tent over the whole house and cut a hole into it for the yard, so a house in Beijing had a ridge that hung over its yard. Now each wing has a ridge of its own, with one slope down to the street and one down to the yard. The pitch of the roof goes by the narrowest wing. A solid says so in one bit (`goesRound`). A building that a recipe gives by itself has no such bit and stays as it was, and so does the pack of New York.
+**14. A sloping roof goes round the yard of a house.** The kit drew one large tent over the whole house and cut a hole into it for the yard, so a house in Beijing had a ridge that hung over its yard. Now each wing has a ridge of its own, with one slope down to the street and one down to the yard. The pitch of the roof goes by the narrowest wing. A solid says so (`goesRound`), and that takes no more bytes. A building that a recipe gives by itself never says it and stays as it was, and so does the pack of New York.
 
 **15. The ground of a town is trodden earth, short grass, sand, paving or fine gravel.** The covers `grass` and `gravel` belong to wild land. They show high tufts and blocks of rock, and both lay in the yards and streets of every town before.
 

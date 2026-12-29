@@ -21,7 +21,7 @@ import type { Solid } from './solid.ts';
  *             the height of the roof and, in 2 bytes, the way it runs, if it is not flat
  *             for a cut roof 1 byte for how wide its top is, and how far that lies to the east and to the north
  *   4 bytes   rim, lifts, plant and tanks, if it has any
- *             the number of yards, if it has any
+ *             the number of yards, if it has any. Of one yard that the roof goes round it is NONE_BUT_ONE
  *             for each line, the outline first: how many corners, and the corners
  *             two bits for each edge of the plan, counted as in `Face`: see LOOKS_OF_WALLS
  *   2 bytes   for each wall that is seen, how high what stands opposite rises, and how far off that is
@@ -60,7 +60,10 @@ export function lengthOf(byte: number): number {
   return (byte * byte) / 128;
 }
 
-const FLAGS = { beginsHigh: 8, yards: 16, onRoof: 32, roofSeen: 64, goesRound: 128 } as const;
+/** The top bit of this byte is not free. It tells a building from a piece of cover and from a crowd (`shapeAt`). */
+const FLAGS = { beginsHigh: 8, yards: 16, onRoof: 32, roofSeen: 64 } as const;
+/** A solid with yards never has 0 of them. So this stands for one yard, and says that the roof goes round it. */
+const NONE_BUT_ONE = 0;
 
 export function bytesOf(solid: Solid, sight: Sight): Uint8Array {
   const { plan, from, foot, height, roof, floor, bay, chance } = solid;
@@ -77,8 +80,7 @@ export function bytesOf(solid: Solid, sight: Sight): Uint8Array {
       (from > 0 ? FLAGS.beginsHigh : 0) +
       (plan.yards.length > 0 ? FLAGS.yards : 0) +
       (hasMore ? FLAGS.onRoof : 0) +
-      (sight.roof === undefined ? 0 : FLAGS.roofSeen) +
-      (roof.goesRound ? FLAGS.goesRound : 0),
+      (sight.roof === undefined ? 0 : FLAGS.roofSeen),
     chance,
     steps(floor),
     steps(bay),
@@ -96,7 +98,7 @@ export function bytesOf(solid: Solid, sight: Sight): Uint8Array {
     for (const far of roof.leans) pushSigned(bytes, steps(far));
   }
   if (hasMore) bytes.push(steps(roof.rim), parts(roof.lifts), parts(roof.plant), parts(roof.tanks));
-  if (plan.yards.length > 0) pushWhole(bytes, plan.yards.length);
+  if (plan.yards.length > 0) pushWhole(bytes, roof.goesRound ? NONE_BUT_ONE : plan.yards.length);
   for (const ring of linesOf(plan)) pushRing(bytes, ring);
   for (let at = 0; at < edges; at += 4) {
     const four = sight.walls.slice(at, at + 4).map(({ look }) => LOOKS_OF_WALLS.indexOf(look));
@@ -188,12 +190,13 @@ export function solidAt(
   const [rim, lifts, plant, tanks] = hasMore
     ? [byte() * STEP, byte() / MOST, byte() / MOST, byte() / MOST]
     : [0, 0, 0, 0];
-  const yardCount = has(FLAGS.yards) ? whole() : 0;
+  const yardsTold = has(FLAGS.yards) ? whole() : undefined;
+  const goesRound = yardsTold === NONE_BUT_ONE;
   const outline = ring();
-  const plan = { outline, yards: Array.from({ length: yardCount }, ring) };
+  const plan = { outline, yards: Array.from({ length: goesRound ? 1 : (yardsTold ?? 0) }, ring) };
   const roof = {
     ...{ shape, height: roofHeight, along, top, leans, rim, lifts, plant, tanks },
-    ...(has(FLAGS.goesRound) && { goesRound: true as const }),
+    ...(goesRound && { goesRound: true as const }),
   };
   const edges = linesOf(plan).reduce((sum, { length }) => sum + length, 0);
   const looks: WallSight['look'][] = [];
