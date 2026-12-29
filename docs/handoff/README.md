@@ -197,4 +197,5 @@ They come in one by one. A page without a link was still in a pull request when 
 | `fields-by-rule`, with 224 | Fields, lanes and villages by rule. Not finished, with the list of what is missing |
 | `how-little-data`, with 224 | The owner's research question, how little the Earth needs: the answer so far, and what is only estimated |
 | `speed`, right after 216 | How fast Omnia is, what is open with the worst first, how it is measured, and what was tried in vain |
+| [near-ground.md](near-ground.md) | The ground from close by: the looks of natural ground, such as ice, mud and the floor of a wood, how to add one, and what is open in the drawn city. With tools that draw a look at many widths, and estimate what it costs |
 | `details`, with 222 | What is wrong or dull in Omnia, found by going through all of it, and how to look for more |
