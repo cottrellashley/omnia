@@ -1,6 +1,6 @@
 # The core of the engine, and ground that is made by rule
 
-State of 29 December 2026, 09:45 UTC. For whoever goes on with this work and has nothing but the repository. It covers the brain (`engine/brain`), the plan (`engine/plan`), the proof of a zoom (`tools/prove`), orbits and marks (`engine/stages/system`), and the newest piece: ground for every place on Earth at every date, which the visitor's own machine makes.
+State of 29 December 2026, 10:20 UTC. For whoever goes on with this work and has nothing but the repository. It covers the brain (`engine/brain`), the plan (`engine/plan`), the proof of a zoom (`tools/prove`), orbits and marks (`engine/stages/system`), and the newest piece: ground for every place on Earth at every date, which the visitor's own machine makes.
 
 ## What works, in `main`
 
@@ -20,7 +20,7 @@ All of it goes through one branch, `claude/project-thread-vqwm65`, one pull requ
 
 ## The next steps, in this order
 
-1. Look at made ground on the public page, on a laptop. Here it was gone through by its plans alone: 2,250 views at 150 random places in 14 ages, from 450 million years ago to today, and 900 views round 24 real cities in seven ages, all between 12 km and 0.7 m wide. No plan failed, and no ground was bare. Drawn and looked at were some ten ways down, among them the great ice of 20,000 BC, the Sahara and the open sea, from 250 m to a few atoms.
+1. Look at made ground on the public page, on a laptop. Here it was gone through by its plans alone: 2,250 views at 150 random places in 14 ages, from 450 million years ago to today, and 900 views round 24 real cities in seven ages, all between 12 km and 0.7 m wide. No plan failed, and no ground was bare. Drawn and looked at were some twelve ways down, among them the great ice of 20,000 BC, the Sahara, the open sea, the Paris of today, the fields of Iowa and the Nile of 1500 BC, most of them to a few atoms.
 2. See how long a visitor waits. Round a large city such as Paris the pages of one view take up to 6 seconds of work here, on one core of a machine that was busy, when the picture is 7 km wide, and 2 seconds more for each half of that width. Several workers share it on a laptop. Nobody has measured it there.
 3. Extend the proof from "a town" to "a place and a date", so that every kind of made ground is proved like New York.
 4. Made ground beside a described one in one picture. Today a picture that shows any of a described ground has no made one, so New York ends at its rim. `madeGroundsOn` in `engine/brain/made-ground.ts` is the place where that is decided.

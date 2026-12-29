@@ -226,7 +226,8 @@ function asSolid(built: Built, style: Style, town: Town, on: OnTile): HouseAsSol
   const [outline, yards] = [sides.map(({ from }) => onSheet(from)), yard ? [yard.map(onSheet)] : []];
   const plan = planOf(outline, yards);
   if (!plan) return undefined;
-  const told = { style: of.style, outline, yards, height, along: wayOnSheet(onSheet, middle, ridge) };
+  const along = wayOnSheet(onSheet, middle, ridge);
+  const told = { style: of.style, outline, yards, height, along, roofGoesRound: yard !== undefined };
   const solid = solidOn(plan, told, style, { falls, chance: Math.floor(256 * thrown(seed, OWN)) });
   return { ...built, place, style, solid, faces: mostFacesOf(solid), sides, yard };
 }

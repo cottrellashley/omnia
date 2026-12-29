@@ -2,12 +2,13 @@ import { describe, expect, test } from 'vitest';
 import type { Style } from '../../../contract/buildings.ts';
 import { type Placed, solidOf } from '../../../kit/templates/building/from-recipe.ts';
 import { byteOf, bytesOf, lengthOf, solidAt } from '../../../kit/templates/building/packed.ts';
-import { randomBuildings, randomSight } from './forms.ts';
+import { shapeAt } from '../../../kit/templates/cover/packed.ts';
+import { randomBuildings, randomRounds, randomSight } from './forms.ts';
 
 const placed = randomBuildings(3n, 1000).map(({ building, style }) => {
   return solidOf(building, style, ([east, north]) => east / 20 + north / 30) as Placed;
 });
-const packed = placed.map(({ solid }, at) => {
+const packed = [...placed.map(({ solid }) => solid), ...randomRounds(7n, 100)].map((solid, at) => {
   const sight = randomSight(BigInt(at), solid);
   return { solid, sight, bytes: bytesOf(solid, sight) };
 });
@@ -17,6 +18,10 @@ describe('a solid as bytes', () => {
     for (const { solid, sight, bytes } of packed) {
       expect(solidAt(bytes, 0)).toEqual({ solid, sight, next: bytes.length });
     }
+  });
+
+  test('is told from a piece of cover, from a crowd and from a bridge by its first byte', () => {
+    for (const { bytes } of packed) expect(shapeAt(bytes, 0)).toEqual({ isCover: false, next: bytes.length });
   });
 
   test('says where the next one begins', () => {

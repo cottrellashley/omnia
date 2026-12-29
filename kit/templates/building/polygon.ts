@@ -168,6 +168,23 @@ function isIn(ring: Ring, place: Offset): boolean {
   return isInside;
 }
 
+/**
+ * For each corner of the outline of a house round one yard, the corner of the yard that belongs to it: the one that lies
+ * nearest. There is no answer where the two lines do not go round alike, corner by corner.
+ */
+export function cornersOfYard({ outline, yards }: Plan): Ring | undefined {
+  const [yard, ...others] = yards;
+  const many = outline.length;
+  if (!yard || others.length > 0 || yard.length !== many) return undefined;
+  const nearest = outline.map(([x, y]) => {
+    const far = yard.map(([toX, toY]) => (toX - x) ** 2 + (toY - y) ** 2);
+    return far.indexOf(Math.min(...far));
+  });
+  // A yard goes round rightward. So what belongs to the next corner of the outline comes one before in it.
+  const isAlike = nearest.every((at, corner) => nearest[(corner + 1) % many] === (at + many - 1) % many);
+  return isAlike ? nearest.map((at) => yard[at] as Offset) : undefined;
+}
+
 /** Every line of a plan: the one round it, and those round its yards. What is built lies on the left of all of them. */
 export function linesOf({ outline, yards }: Plan): readonly Ring[] {
   return yards.length === 0 ? [outline] : [outline, ...yards];

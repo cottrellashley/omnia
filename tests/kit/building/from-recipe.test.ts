@@ -1,7 +1,12 @@
 import { describe, expect, test } from 'vitest';
 import type { Building, RoofStyle, Style } from '../../../contract/buildings.ts';
 import type { Offset } from '../../../contract/plane.ts';
-import { lineOfRoof, type Placed, solidOf } from '../../../kit/templates/building/from-recipe.ts';
+import {
+  lineOfRoof,
+  type Placed,
+  type Shaped,
+  solidOf,
+} from '../../../kit/templates/building/from-recipe.ts';
 
 const outline: Offset[] = [
   [90, 46],
@@ -57,6 +62,39 @@ describe('a solid out of a recipe', () => {
     expect(height({ pitch: 45 }, { roofHeight: 2.5 })).toBe(2.5);
     expect(solid().solid.roof.along).toBe(90);
     expect(solid({ along: 45 }).solid.roof.along).toBe(45);
+  });
+
+  test('has a roof that goes round over its wings only where it says so and stands round one yard', () => {
+    const yard = [
+      [93, 49],
+      [107, 49],
+      [107, 51],
+      [93, 51],
+    ] as const;
+    const roofOf = (more: Partial<Shaped>, shape: RoofStyle['shape'] = 'gabled') => {
+      const { solid } = solidOf(
+        { outline, height: 6, ...more },
+        style({ shape, pitch: 45 }),
+        () => 0,
+      ) as Placed;
+      return solid.roof;
+    };
+    // Its wings are 3 metres deep, so its ridge lies a metre and a half over the walls.
+    const round = { yards: [yard], roofGoesRound: true };
+    expect(roofOf(round)).toMatchObject({ goesRound: true, height: 1.5 });
+    expect(roofOf(round, 'hipped')).toMatchObject({ goesRound: true, height: 1.5 });
+    expect(roofOf({ ...round, roofHeight: 2 })).toMatchObject({ goesRound: true, height: 2 });
+    // One roof over all of it rises over half of its width, and the yard is a hole in it.
+    expect(roofOf({ yards: [yard] })).toMatchObject({ height: 4 });
+    for (const other of [
+      roofOf({ yards: [yard] }),
+      roofOf({ roofGoesRound: true }),
+      roofOf(round, 'shed'),
+      roofOf({ ...round, yards: [yard.slice(1)] }),
+      roofOf({ ...round, yards: [yard, yard.map(([x, y]): Offset => [x, y + 1.5])] }),
+    ]) {
+      expect(other).not.toHaveProperty('goesRound');
+    }
   });
 
   test('with a cut roof has a level top, as wide as the recipe says and as far to a side', () => {

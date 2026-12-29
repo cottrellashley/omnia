@@ -8,6 +8,7 @@ import {
 } from '../../../contract/buildings.ts';
 import { degreesOf, type Offset } from '../../../contract/plane.ts';
 import { boxOn, boxRound, type Plan, planOf, type Ring, STEP, toStep } from './polygon.ts';
+import { type Wings, wingsOf } from './slopes.ts';
 import type { Solid } from './solid.ts';
 
 /** A solid, and where it stands on its piece of ground. */
@@ -20,7 +21,10 @@ export interface Placed {
 }
 
 /** What of a recipe says how a building is shaped. Its colours do not. */
-export type Shaped = Omit<Building, 'style' | 'wallColour' | 'roofColour' | 'life' | 'whole'>;
+export interface Shaped extends Omit<Building, 'style' | 'wallColour' | 'roofColour' | 'life' | 'whole'> {
+  /** Whether a gabled or a hipped roof goes round over its wings, if it stands round one yard. No recipe says this yet. */
+  readonly roofGoesRound?: boolean;
+}
 
 /** What of a style does. */
 export interface ShapedStyle extends Pick<Style, 'floor' | 'bay'> {
@@ -79,7 +83,8 @@ export function solidOn(
   const { from = 0 } = building;
   const foot = Math.ceil((Math.max(0, falls) + FOOT) / FOOT_STEP) * FOOT_STEP;
   const { roof } = style;
-  const { height, along } = lineOfRoof(building, roof);
+  const wings = wingsUnder(building, roof, plan);
+  const { height, along } = lineOfRoof(building, roof, wings);
   const share = (likely = 0) => Math.round(likely * MOST) / MOST;
   const atLeastAStep = (length: number) => Math.max(STEP, toStep(length));
   const begins = from > 0 ? atLeastAStep(from) : 0;
@@ -98,6 +103,7 @@ export function solidOn(
       // A page tells neither all of the plan nor nothing of it as the top of a roof that is cut.
       top: isCut ? Math.min(MOST - 1, Math.max(1, Math.round(roofTop * MOST))) / MOST : 0,
       leans: isCut ? [toStep(leans[0]), toStep(leans[1])] : [0, 0],
+      ...(wings && { goesRound: true }),
       rim: upToAByte(roof.rim),
       lifts: share(roof.lifts),
       plant: share(roof.plant),
@@ -121,12 +127,33 @@ function chanceAt([east, north]: Offset): number {
   return ((((x as number) * 7919 + (y as number) * 104_729) % 65_521) * 31) % 256;
 }
 
-/** How high the highest line of a roof lies over the walls, and the way that it runs, in degrees from north toward east. */
-export function lineOfRoof(building: Shaped, roof: ShapedRoof): { height: number; along: number } {
+/** The wings that a roof goes round over, or nothing where one roof lies over the whole building. */
+function wingsUnder(
+  { roofGoesRound }: Shaped,
+  { shape }: ShapedRoof,
+  plan: Plan | undefined,
+): Wings | undefined {
+  return roofGoesRound && plan && (shape === 'gabled' || shape === 'hipped') ? wingsOf(plan) : undefined;
+}
+
+/**
+ * How high the highest line of a roof lies over the walls, and the way that it runs, in degrees from north toward east.
+ * Whoever has the wings of the building already may hand them in.
+ */
+export function lineOfRoof(
+  building: Shaped,
+  roof: ShapedRoof,
+  wings = wingsUnder(
+    building,
+    roof,
+    building.roofGoesRound ? planOf(building.outline, building.yards) : undefined,
+  ),
+): { height: number; along: number } {
   const { outline, roofHeight } = building;
   if (roof.shape === 'flat') return { height: 0, along: 0 };
   const along = building.along ?? longerWayOf(outline);
   if (roofHeight !== undefined) return { height: roofHeight, along };
+  if (wings) return { height: wings.half * tangent(roof.pitch ?? USUAL_PITCH), along };
   const { wide } = boxOn(outline, sineAndCosine(along));
   if (roof.shape === 'dome') return { height: wide, along };
   const across = roof.shape === 'shed' ? 2 * wide : wide;

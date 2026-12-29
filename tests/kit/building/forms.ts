@@ -116,6 +116,31 @@ export function randomSolids(seed: bigint, count: number): Solid[] {
   });
 }
 
+/** Random houses that stand round a yard, under a roof that goes round with them. Their corners are a little crooked. */
+export function randomRounds(seed: bigint, count: number): Solid[] {
+  const from = randomWholes(seed);
+  return randomSolids(seed + 1n, count).map((solid) => {
+    const [half, side, turns] = [from(3, 20), from(3, 20), from(0, 360)];
+    const crooked = ([x, y]: Offset): Offset => [x * (1 + from(0, 9) / 100), y * (1 + from(0, 9) / 100)];
+    const corners = box(half, side).map(crooked);
+    const open = from(20, 70) / 100;
+    const yard = corners.map(([x, y]): Offset => [open * x, open * y]);
+    const [outline, inside] = [corners, yard].map((ring) => ring.map((corner) => turned(corner, turns)));
+    const shape = from(0, 2) === 0 ? 'gabled' : 'hipped';
+    const none = { top: 0, leans: [0, 0], rim: 0, lifts: 0, plant: 0, tanks: 0 } as const;
+    return {
+      ...solid,
+      from: 0,
+      plan: planOf(outline as Offset[], [inside as Offset[]]) as Plan,
+      // A page tells the way of a ridge in 65,536 steps.
+      roof: {
+        ...{ shape, height: from(16, 200) / 32, along: (from(0, 65_536) * 360) / 65_536 },
+        ...{ ...none, goesRound: true },
+      },
+    };
+  });
+}
+
 /** Random recipes of buildings, each with a style of its own. */
 export function randomBuildings(seed: bigint, count: number): { building: Building; style: Style }[] {
   const from = randomWholes(seed);

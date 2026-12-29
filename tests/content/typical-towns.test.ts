@@ -2,16 +2,17 @@ import { beforeAll, describe, expect, test } from 'vitest';
 import type { Style } from '../../contract/buildings.ts';
 import { onGrid } from '../../contract/climate-page.ts';
 import type { Climate } from '../../contract/climates.ts';
+import { isInside } from '../../contract/footprints.ts';
 import type { KnownGround } from '../../contract/known-ground.ts';
 import { STAYS_A_PAGE, STEPS_ACROSS } from '../../contract/lives.ts';
-import { coverOfLayer, LAYERS_A_LEVEL, LAYERS_FROM, MOST_COVERS } from '../../contract/made.ts';
+import { LAYERS_A_LEVEL, LAYERS_FROM, MOST_COVERS } from '../../contract/made.ts';
 import { contentIn, unpacked } from '../../contract/page-file.ts';
 import type { TypicalSet } from '../../contract/pages.ts';
 import type { Pair } from '../../contract/places.ts';
 import type { Offset } from '../../contract/plane.ts';
 import { settledRound } from '../../contract/settled.ts';
 import { type Direction, directionIn, FACES, type Tile } from '../../contract/tiles.ts';
-import type { InTowns, TypicalHouse, TypicalTowns } from '../../contract/towns.ts';
+import { type InTowns, LAID_ON, type TypicalHouse, type TypicalTowns } from '../../contract/towns.ts';
 import type { TypicalGround } from '../../contract/typical.ts';
 import { pageOfKnown } from '../../cook/ground/known.ts';
 import { pageOfRules, rulesTooLarge } from '../../cook/outside/typical.ts';
@@ -19,7 +20,7 @@ import { dressIn } from '../../kit/templates/building/dress.ts';
 import { solidAt } from '../../kit/templates/building/packed.ts';
 import { coverAt, layerIn, STEPS_OF_WAY } from '../../kit/templates/cover/packed.ts';
 import type { SurfaceHere } from '../../kit/templates/typical/here.ts';
-import { staysMade } from '../../kit/templates/typical/page.ts';
+import { type StaysMade, staysMade } from '../../kit/templates/typical/page.ts';
 import { placedIn } from '../../kit/templates/typical/placed.ts';
 import { housesOnLevels, timesCoarser } from '../../kit/templates/typical/sets.ts';
 import { onFace } from '../../kit/templates/typical/surfaces.ts';
@@ -54,6 +55,7 @@ import {
   whenWithin,
 } from '../../kit/templates/typical/town/town.ts';
 import { toldBy } from '../kit/made/told.ts';
+import { randomWholes } from '../random.ts';
 import { cosmos, dateOf } from './sky.ts';
 
 /*
@@ -433,18 +435,6 @@ test('a page that has no room for all houses keeps those that stand there the lo
   expect(reachOn(of, day)).toBeGreaterThan(1_000);
 });
 
-/** Whether a place lies on a piece of ground. */
-function isInside(line: readonly Offset[], [x, y]: Offset): boolean {
-  return (
-    line.filter(([fromX, fromY], at) => {
-      const [toX, toY] = line[(at + 1) % line.length] as Offset;
-      return fromY > y !== toY > y && x < fromX + ((y - fromY) / (toY - fromY)) * (toX - fromX);
-    }).length %
-      2 ===
-    1
-  );
-}
-
 /** The solids that stand for houses from further up, by how many times they were made coarser. */
 const COARSER = [1, 2, 3] as const;
 
@@ -534,7 +524,12 @@ test('ground that two towns reach belongs to the one that came there first, on e
   expect(Math.min(...count)).toBeGreaterThan(20);
 });
 
-test.for(Object.entries(TOWNS))('all that covers the ground of %s can be told on any tile', ([, told]) => {
+/** The covers of any tile of a town that lies among fields, in the year of which it is told. */
+function coveredTown(told: Told): {
+  readonly town: Town;
+  readonly day: number;
+  readonly pageOn: (tile: Tile) => StaysMade;
+} {
   const typical = cosmos.typicalGrounds[0] as TypicalGround;
   const [field] = typical.kinds.flatMap(({ name }, which) => (name === 'field' ? [which] : []));
   const land: SurfaceHere = { is: 'land', kinds: [[field as number, 255, 255, 255, 255]], things: [] };
@@ -550,8 +545,72 @@ test.for(Object.entries(TOWNS))('all that covers the ground of %s can be told on
     towns: { from: from.day, to: from.day, all },
     pages: { gridOf: none, pictureOf: none },
   };
-  const { of, wayOf } = townOf(all[0] as TownHere, RADIUS);
-  const far = 0.95 * reachOn(of, from.day);
+  return {
+    town: townOf(all[0] as TownHere, RADIUS),
+    day: from.day,
+    pageOn: (tile) => staysMade(ground, { holds: 'covers', of: rules.of, plate: 'none', tile, from }),
+  };
+}
+
+/** Which of what people laid down in a town lies highest at a place of a tile, or nothing where none of it does. */
+function laidAt(page: StaysMade, place: Direction): string | undefined {
+  const { tile } = page.header;
+  let [most, highest] = [-1, undefined as string | undefined];
+  for (const { place: at, own, shape } of toldBy(page)) {
+    const layer = layerIn(own) % LAYERS_A_LEVEL;
+    if (layer < LAYERS_FROM.towns * MOST_COVERS || layer < most) continue;
+    const { sheet } = placedIn(tile, at, RADIUS);
+    const [offset, piece] = [sheet.offsetOf(place), coverAt(page.stays.shapes, shape)];
+    const isThere =
+      piece.width === undefined ? isInside(piece.line, offset) : away(offset, piece.line) < piece.width / 2;
+    if (!isThere) continue;
+    const on = LAID_ON[Math.floor(layer / MOST_COVERS) - LAYERS_FROM.towns];
+    [most, highest] = [layer, on];
+  }
+  return highest;
+}
+
+/** Towns whose streets were paved in their year, and one of them as it is today, with a pavement along each street. */
+const PAVED: Readonly<Record<string, Told>> = {
+  Rome: TOWNS.Rome as Told,
+  Paris: TOWNS.Paris as Told,
+  Beijing: TOWNS.Beijing as Told,
+  Tenochtitlan: TOWNS.Tenochtitlan as Told,
+  'the Paris of today': {
+    ...(TOWNS.Paris as Told),
+    grew: grew([1000, 200], [1300, 1100], [1800, 2500], [2020, 9000]),
+    year: 2020,
+  },
+};
+
+test.for(Object.entries(PAVED))(
+  'a place in %s lies on the same street in every tile, however small',
+  ([, told]) => {
+    const { town, day, pageOn } = coveredTown(told);
+    const reach = reachOn(town.of, day);
+    const large = tileAt(town.wayOf([0.3 * reach, 0.2 * reach]), 16);
+    const seen = pageOn(large);
+    const wholes = randomWholes(29n);
+    const met = new Map<string | undefined, number>();
+    for (let nth = 0; nth < 90; nth += 1) {
+      // Well away from the rim of the large tile, and on no line between two of the 16 times 16 small ones in it.
+      const [right, up] = [0, 1].map(() => (wholes(4, 11) + wholes(5, 95) / 100) / 16) as [number, number];
+      const way = directionIn(large, right, up);
+      const on = laidAt(seen, way);
+      met.set(on, (met.get(on) ?? 0) + 1);
+      for (const level of [18, 20]) {
+        expect(laidAt(pageOn(tileAt(way, level)), way), `${right}, ${up} on level ${level}`).toBe(on);
+      }
+    }
+    // Else this would say nothing of streets.
+    expect(met.get('streets')).toBeGreaterThan(5);
+  },
+);
+
+test.for(Object.entries(TOWNS))('all that covers the ground of %s can be told on any tile', ([, told]) => {
+  const { town, day, pageOn } = coveredTown(told);
+  const { of, wayOf } = town;
+  const far = 0.95 * reachOn(of, day);
   for (const place of [
     [0, 0],
     [far, 0],
@@ -561,24 +620,23 @@ test.for(Object.entries(TOWNS))('all that covers the ground of %s can be told on
   ] satisfies Offset[]) {
     for (const level of [12, 14, 16]) {
       const tile = tileAt(wayOf(place), level);
-      const page = staysMade(ground, { holds: 'covers', of: rules.of, plate: 'none', tile, from });
+      const page = pageOn(tile);
       expect(page.header.entries).toBeGreaterThan(0);
       expect(page.header.entries).toBeLessThanOrEqual(512);
       const pieces = toldBy(page).map(({ own, shape }) => {
         const nth = Math.floor((layerIn(own) % LAYERS_A_LEVEL) / MOST_COVERS);
         const way = own[3] as number;
-        const cover = typical.covers[coverOfLayer(layerIn(own))]?.name;
-        return { nth, cover, begins: way % 16, ends: STEPS_OF_WAY - (way >> 4), shape };
+        return { nth, begins: way % 16, ends: STEPS_OF_WAY - (way >> 4), shape };
       });
       for (const { shape } of pieces) {
         const { line, width } = coverAt(page.stays.shapes, shape);
         expect(line.length).toBeGreaterThanOrEqual(width === undefined ? 3 : 2);
       }
-      // A street is there in full before the soil under it comes out.
-      const soil = pieces.filter(({ nth, cover }) => nth === 0 && cover === 'soil');
+      // A street is there in full before the grass or the soil under it comes out.
+      const lowest = pieces.filter(({ nth }) => nth === 0);
       const laidOnIt = pieces.filter(({ nth }) => nth >= LAYERS_FROM.towns);
       const last = Math.max(0, ...laidOnIt.map(({ ends }) => ends));
-      for (const { begins } of soil) expect(begins).toBeGreaterThanOrEqual(last);
+      for (const { begins } of lowest) expect(begins).toBeGreaterThanOrEqual(last);
     }
   }
 });
@@ -596,7 +654,7 @@ test('no grass grows in the towns where it hardly rains', () => {
   });
   const { kinds } = cosmos.typicalGrounds[0] as TypicalGround;
   const dry = kinds.find(({ name }) => name === 'dry town');
-  expect(dry?.covers.map(({ cover }) => cover)).not.toContain('grass');
+  expect(dry?.covers.filter(({ cover }) => cover.includes('grass'))).toEqual([]);
 });
 
 test('no two towns are laid out alike', () => {

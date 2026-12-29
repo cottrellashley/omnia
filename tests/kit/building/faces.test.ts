@@ -6,9 +6,9 @@ import { areaOf, isOn, linesOf, type Plan, planOf } from '../../../kit/templates
 import type { Corner, Face, Solid } from '../../../kit/templates/building/solid.ts';
 import { mostStandingOn } from '../../../kit/templates/building/standing.ts';
 import { randomWholes } from '../../random.ts';
-import { openEdges, randomSolids } from './forms.ts';
+import { openEdges, randomRounds, randomSolids } from './forms.ts';
 
-const solids = randomSolids(1n, 1000);
+const solids = [...randomSolids(1n, 1000), ...randomRounds(3n, 200)];
 const isOnRoof = ({ sort }: Face) => sort === 'unit' || sort === 'tank';
 
 /** How much of the ground a face covers, seen from above. It is less than 0 where the face looks down. */
@@ -46,7 +46,7 @@ function footOf({ from, foot }: Solid): number {
   return from > 0 ? from : 0 - foot;
 }
 
-describe('the outside of 1,000 random buildings', () => {
+describe('the outside of 1,200 random buildings', () => {
   test('is closed everywhere but at its foot', () => {
     for (const solid of solids) {
       const outside = facesOf(solid).filter((face) => !isOnRoof(face));
@@ -206,6 +206,33 @@ describe('a roof', () => {
     ]);
   });
 
+  test('that goes round a yard has a ridge over each wing, and comes down to the street and to the yard', () => {
+    const yard = [
+      [-6, -2],
+      [6, -2],
+      [6, 2],
+      [-6, 2],
+    ] as const;
+    const plan = planOf(box.outline, [yard]) as Plan;
+    for (const shape of ['gabled', 'hipped'] as const) {
+      const one = under(shape);
+      const solid: Solid = { ...one, plan, roof: { ...one.roof, height: 1, goesRound: true } };
+      // On every way across a wing the roof is a triangle.
+      const ground = 160 - 12 * 4;
+      expect(holds(solid)).toBeCloseTo(ground * 7 + (ground * 1) / 2, 6);
+      const slopes = facesOf(solid).filter(({ sort }) => sort === 'slope');
+      expect(slopes.length).toBe(8);
+      const high = slopes.flatMap(({ corners }) => corners.filter(([, , up]) => up > 6));
+      const ridge = [
+        [-8, -3, 7],
+        [8, -3, 7],
+        [8, 3, 7],
+        [-8, 3, 7],
+      ];
+      expect(new Set(high.map(String))).toEqual(new Set(ridge.map(String)));
+    }
+  });
+
   test('with one slope holds half of the box too, and falls away to the right of whoever walks along it', () => {
     expect(holds(under('shed'))).toBeCloseTo(walls + (160 * 3) / 2, 6);
     const high = facesOf(under('shed')).flatMap(({ corners }) => corners.filter(([, , up]) => up > 8.99));
@@ -303,4 +330,7 @@ test('how many faces a building has at most is known without making them', () =>
   }
   // Only a gabled roof on a crooked box may have one face less.
   expect(least).toBeLessThan(700);
+  for (const solid of randomRounds(41n, 500)) {
+    expect(facesOf(solid).length).toBeLessThanOrEqual(mostFacesOf(solid));
+  }
 });
