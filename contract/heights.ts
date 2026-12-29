@@ -1,4 +1,4 @@
-import { type Heights, heightAt } from './ground.ts';
+import { type Heights, heightAt, partOfFour } from './ground.ts';
 import { pixelAt, TILE_PIXELS } from './tiles.ts';
 
 /*
@@ -62,6 +62,27 @@ export function heightIn({ step, lowest, numbers }: HeightsOfTile, across: numbe
   // The middle of the tile is the middle of the grid, and here one square is one long.
   const squares: Heights = { apart: 1, rows };
   return (lowest + heightAt(squares, [(across - 0.5) * SQUARES, (up - 0.5) * SQUARES])) * step;
+}
+
+/**
+ * The same height, by a reading of the 16 numbers round it alone. It is for whoever asks many times in one picture. A place
+ * beside the tile keeps the height of its edge.
+ */
+export function heightNear({ step, lowest, numbers }: HeightsOfTile, across: number, up: number): number {
+  const place = (share: number) => Math.min(SQUARES, Math.max(0, share * SQUARES));
+  const [x, y] = [place(across), place(up)];
+  const [left, bottom] = [Math.min(SQUARES - 1, Math.floor(x)), Math.min(SQUARES - 1, Math.floor(y))];
+  let height = 0;
+  for (let row = 0; row < 4; row += 1) {
+    // The rows run from the top down. The first of the four lies one below the square, and one to the left of it.
+    const first = (SQUARES + ROUND_IT + 1 - (bottom + row)) * ACROSS_HEIGHTS + left - 1 + ROUND_IT;
+    let along = 0;
+    for (let column = 0; column < 4; column += 1) {
+      along += partOfFour(column, x - left) * (numbers[first + column] as number);
+    }
+    height += partOfFour(row, y - bottom) * along;
+  }
+  return (lowest + height) * step;
 }
 
 /**

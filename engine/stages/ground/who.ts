@@ -1,7 +1,8 @@
-import { type ExactDate, inSeconds, SECONDS_A_DAY } from '../../../contract/time/dates.ts';
+import { type ExactDate, SECONDS_A_DAY } from '../../../contract/time/dates.ts';
 import { AXLE, CROWDS as SORTS, type SortOfCrowd, sizeOfSort } from '../../../kit/looks/crowds.ts';
 import { CROWDS, EYE, FILES, LIVES, WAYS } from '../../../kit/shaders/pieces.ts';
 import { A_BLOCK } from '../../../kit/templates/crowd/chip.ts';
+import { shareOfDay } from '../../../kit/templates/crowd/goers.ts';
 import { modelsForChip } from '../../../kit/templates/crowd/models.ts';
 import type { Chip } from '../../gpu/chip.ts';
 import type { WorkPass } from '../../gpu/passes.ts';
@@ -108,8 +109,8 @@ export async function buildWho(
   return {
     pass: {
       name: 'who is there',
+      isNeeded: () => turns.length > 0,
       work(pass) {
-        if (turns.length === 0) return;
         pass.setPipeline(finds);
         const groups = reads();
         for (const { shelf, many } of turns) {
@@ -183,9 +184,4 @@ function howFar({ measures }: SortOfCrowd, metre: number): 0 | 1 | 2 {
   const pixels = measures === 'its own' ? 0 : Math.max(...measures) * metre;
   if (pixels >= CLOSE_BY) return 0;
   return pixels >= IN_A_STREET ? 1 : 2;
-}
-
-/** How much of the day is gone at a date, in steps of 1/4294967296 of it. */
-export function shareOfDay({ nanoseconds }: ExactDate): number {
-  return Math.floor((inSeconds({ days: 0, nanoseconds }) / SECONDS_A_DAY) * 2 ** 32);
 }

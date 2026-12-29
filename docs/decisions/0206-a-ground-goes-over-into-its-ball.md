@@ -27,7 +27,7 @@
 
 - Streets and parks near the rim are paler than they are, or gone: along 1.6 km in a view that is 8 km wide, and along 60 m in one that is 300 m wide.
 - The last houses stand on the colours of the ball. Past them lies open ground, where the true city goes on. Only a wider ground mends that.
-- The ground of the ball is worked out once more under the cover wherever the rim is in the picture. That costs what the rise costs, and nobody has measured it.
+- The ground of the ball is worked out once more under the cover wherever the rim is in the picture. It is worked out only where it shows ([D-0169](0169-the-ball-under-the-ground.md)). No measure laptop has timed it.
 - Two grounds that only touch would show their ball between them. They have to lie over each other, or be told as one.
 
 ## What it changes

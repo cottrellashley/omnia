@@ -27,8 +27,9 @@ beforeAll(async () => {
 }, PATIENCE);
 afterAll(() => browser?.close());
 
-async function drawn(plan: Plan): Promise<Buffer> {
-  await town.draw(plan);
+/** Draws a plan as a view that stands has it, or as one that `follows` others while something moves. */
+async function drawn(plan: Plan, follows = false): Promise<Buffer> {
+  await town.draw(plan, { follows });
   const { data } = PNG.sync.read(await town.page.screenshot());
   expect(town.faults).toEqual([]);
   return data;
@@ -61,6 +62,24 @@ const risenTo = (plan: Plan, risen: number): Plan => ({
 const coveredTo = (plan: Plan, covered: number): Plan => ({
   ...plan,
   lands: plan.lands.map((land) => ({ ...land, covered })),
+});
+
+/** The same ground, whose hills stand so many times higher over its lowest places. */
+function steeper(plan: Plan, times: number): Plan {
+  const lands = plan.lands.map((land) => {
+    const [low, high] = land.between;
+    const tiles = land.tiles.map(({ heights, ...tile }) => {
+      return { ...tile, ...(heights && { heights: { ...heights, step: times * heights.step } }) };
+    });
+    return { ...land, between: [low, low + times * (high - low)] as const, tiles };
+  });
+  return { ...plan, lands };
+}
+
+/** The same plan, told that its ground lies between two other heights. */
+const reaching = (plan: Plan, between: readonly [low: number, high: number]): Plan => ({
+  ...plan,
+  lands: plan.lands.map((land) => ({ ...land, between })),
 });
 
 describe('the ground close by', { timeout: PATIENCE }, () => {
@@ -108,12 +127,39 @@ describe('the ground close by', { timeout: PATIENCE }, () => {
     expect(mean(after)).toBeGreaterThan(8);
   });
 
+  // The ball that shows through the cover has a quarter of the pixels then. That takes some of its finest detail.
+  test('looks the same while the view moves, but for a little detail between its houses', async () => {
+    for (const width of [9000, coverShows.fromMetres]) {
+      const plan = town.planOf({ width });
+      const [stands, moves] = [await drawn(plan), await drawn(plan, true)];
+      expect(apart(stands, moves, 0), `at ${width} m`).toBeGreaterThan(0.1);
+      expect(apart(stands, moves, 40), `at ${width} m`).toBeLessThan(0.02);
+      const light = (data: Buffer) => data.reduce((sum, one) => sum + one, 0) / data.length;
+      expect(Math.abs(light(stands) - light(moves)), `at ${width} m`).toBeLessThan(0.5);
+    }
+    // Once the cover is there in full, nothing shows through it.
+    const covered = town.planOf({ width: 400 });
+    expect(apart(await drawn(covered), await drawn(covered, true), 0)).toBe(0);
+  });
+
   test('ends the coming of its cover without a step', async () => {
     const plan = town.planOf({ width: coverShows.toMetres });
     expect(plan.lands[0]?.covered).toBe(1);
     const [almost, covered] = [await drawn(coveredTo(plan, 0.999_99)), await drawn(plan)];
     expect(apart(almost, covered, 3)).toBeLessThan(0.002);
   });
+
+  // Of the cover, only the part is drawn that somebody reads. High land shows cover from past the edge of the picture.
+  test.each([groundRises.toMetres + 1500, groundRises.toMetres, 2500, 400])(
+    'shows all of its cover, %s m wide',
+    async (width) => {
+      const plan = steeper(town.planOf({ width }), 3);
+      const shown = await drawn(plan);
+      expect(apart(shown, await drawn(reaching(plan, [-9, 9])), 0)).toBe(0);
+      // Were the picture told that all of the land is low, some of it would stand there bare.
+      if (width === 400) expect(apart(shown, await drawn(reaching(plan, [-9, -9])), 3)).toBeGreaterThan(0.01);
+    },
+  );
 
   // The ball is 6,000 km from its middle to its ground, and the town reaches 6 km from its own. The eye leans by 45 degrees.
   test.each([3000, 600])('goes over into its ball along its rim, %s m wide', async (width) => {

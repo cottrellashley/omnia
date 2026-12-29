@@ -1,7 +1,7 @@
 import { directionOf } from '../../contract/directions.ts';
-import { HEIGHTS, SQUARES } from '../../contract/heights.ts';
+import { HEIGHTS, heightNear, SQUARES } from '../../contract/heights.ts';
 import type { Heights } from '../../contract/lives.ts';
-import type { GroundOutside, Outside } from '../../contract/outside.ts';
+import type { GroundOutside, MapOutside, Outside } from '../../contract/outside.ts';
 import type { PageLink } from '../../contract/pages.ts';
 import { NO_PLATE, type Place } from '../../contract/places.ts';
 import { levelFor, TILE_PIXELS, type Tile } from '../../contract/tiles.ts';
@@ -21,8 +21,8 @@ import type { Here } from './round.ts';
 import { halvesOf } from './shares.ts';
 import { pixelOn } from './sharpness.ts';
 import { between } from './standing.ts';
-import { isTileSeen, type Sight, tilesUpTo } from './tiles.ts';
-import { lengthOf, outOf, plain, plus, times } from './vectors.ts';
+import { isTileSeen, placeIn, type Sight, tilesUpTo, tileUnder } from './tiles.ts';
+import { lengthOf, outOf, plain, plus, times, type Vector } from './vectors.ts';
 import { coveredAt, risenAt } from './widths.ts';
 
 /*
@@ -134,6 +134,61 @@ export function pagesOfLand(
   ];
 }
 
+/** How high a piece of ground lies, for whoever asks about single places on it. */
+export interface HeightsUnder {
+  /**
+   * How far over its ball the ground lies at a place, in metres, by the finest heights that are held. It gives nothing
+   * where none are.
+   */
+  over(place: Vector): number | undefined;
+  /** What all the answers so far were read from, and what is missing for better ones. */
+  read(): Pick<LandsRead, 'restsOn' | 'needs'>;
+}
+
+export function heightsUnder(
+  known: Known,
+  { outside, ground, place }: GroundOnBall,
+  date: ExactDate,
+): HeightsUnder {
+  const { finest } = ground.heights ?? FLAT;
+  const directory = directoryOf(known, outside.id, mapOf(outside, ground), date);
+  const says = ground.heights && directory.tilesOf(HEIGHTS, plateIn(place.plate ?? NO_PLATE));
+  const met = new Map<string, Raised | undefined>();
+  const missing: PageLink[] = [];
+  const raisedIn = (own: Tile): Raised | undefined => {
+    const word = `${own.face} ${own.x} ${own.y}`;
+    if (met.has(word)) return met.get(word);
+    const link = says && linkIn(says.ask(own), date);
+    if (link && !known.heights(link.page)) missing.push(link);
+    const raised = heldUnder(known, { says, date }, own);
+    met.set(word, raised);
+    return raised;
+  };
+  return {
+    over(place) {
+      if (!ground.heights) return 0;
+      const raised = raisedIn(tileUnder(finest, place));
+      const at = raised && placeIn(raised.over, place);
+      return raised && at && heightNear({ ...raised.heights.header, numbers: raised.heights.numbers }, ...at);
+    },
+    read() {
+      const pages = [...met.values()].flatMap((raised) => raised?.page ?? []);
+      return {
+        restsOn: { directory: directory.asked(true), pages: [...new Set(pages)] },
+        needs: [
+          ...directory.asked(false).map((directory) => ({ directory })),
+          ...eachOnce(missing).map(({ page, bytes }) => ({ heights: page, bytes })),
+        ],
+      };
+    },
+  };
+}
+
+/** The map that lists the heights of a ground with the tiles of its cover. It has the name of the ground. */
+function mapOf({ maps }: Pick<Outside, 'maps'>, ground: GroundOutside): MapOutside | GroundOutside {
+  return maps.find(({ name }) => name === ground.name) ?? ground;
+}
+
 /** One page can serve many tiles of the net. */
 function eachOnce(links: readonly PageLink[]): readonly PageLink[] {
   return [...new Map(links.map((link) => [link.page, link])).values()];
@@ -196,9 +251,7 @@ function landAsked(known: Known, view: View, window: Window, on: GroundOnBall): 
     found = tilesUpTo(all, level, among);
   }
   if (!found || found.length === 0) return undefined;
-  // Its heights are listed with the tiles of its cover, which is a map with the name of the ground.
-  const map = outside.maps.find(({ name }) => name === ground.name) ?? ground;
-  const directory = directoryOf(known, outside.id, map, date);
+  const directory = directoryOf(known, outside.id, mapOf(outside, ground), date);
   // At a coarser level than that no height would show.
   const says = level < coarsest ? undefined : directory.tilesOf(HEIGHTS, plateIn(plate));
   const tiles = found.flatMap((tile): TileAsked[] => {
@@ -235,7 +288,8 @@ function linkIn({ of, missing }: Said, date: ExactDate): PageLink | undefined {
 /** A piece of ground as the picture shows it. The pages that it is drawn from are noted as held. */
 function landSeen(known: Known, asked: Asked, held: Set<string>): readonly LandSeen[] {
   const { on, sight, risen, metre, covered } = asked;
-  const { lowest } = on.ground.heights ?? FLAT;
+  const { lowest, highest } = on.ground.heights ?? FLAT;
+  const more = CURVES_OVER * (highest - lowest);
   const tiles = asked.tiles.flatMap((one) => tileSeen(known, asked, one, held) ?? []);
   if (tiles.length === 0) return [];
   return [
@@ -246,6 +300,7 @@ function landSeen(known: Known, asked: Asked, held: Set<string>): readonly LandS
       risen,
       covered,
       under: Math.max(0, -lowest) * metre,
+      between: [(lowest - more) * metre, (highest + more) * metre],
       rim: rimOf(on, sight),
       tiles,
     },
@@ -295,12 +350,19 @@ function tileSeen(
   };
 }
 
+/** The heights that stand for a tile, and the tile that they are of. */
+interface Raised {
+  readonly over: Tile;
+  readonly page: string;
+  readonly heights: HeightsHeld;
+}
+
 /** The heights of a tile, or else those of the finest tile over it that are held. */
 function heldUnder(
   known: Known,
-  { says, date }: Asked,
+  { says, date }: { readonly says?: Says | undefined; readonly date: ExactDate },
   own: Tile,
-): { readonly over: Tile; readonly page: string; readonly heights: HeightsHeld } | undefined {
+): Raised | undefined {
   if (!says) return undefined;
   for (let over: Tile | undefined = own; over; over = quarterOf(over)) {
     const page = linkIn(says.look(over), date)?.page;

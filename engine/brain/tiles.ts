@@ -1,6 +1,6 @@
 import { sineAndCosine, tangent } from '../../contract/angles.ts';
 import { cross, dot } from '../../contract/directions.ts';
-import { FACES, FINEST, type Tile } from '../../contract/tiles.ts';
+import { type Direction, FACES, type Face, FINEST, type Tile } from '../../contract/tiles.ts';
 import type { AxesSeen, Spot } from '../plan/plan.ts';
 import { horizonOf } from './perspective.ts';
 
@@ -90,12 +90,12 @@ interface Levels {
   isWanted?(tile: Tile): boolean;
 }
 
-/** Whether a picture shows any part of one tile. */
-export function isTileSeen(sight: Sight, tile: Tile): boolean {
+/** Whether a picture shows any part of one tile. Whoever knows already how far out it begins says so. */
+export function isTileSeen(sight: Sight, tile: Tile, begins?: number): boolean {
   // Close to the ground a tile is all but flat, and then how far out it begins settles nearly every case far sooner.
   const bends = bendsBy(sight, tile);
   if (bends < LITTLE && isInFront(sight, tile)) {
-    const out = beginsAt(sight, tile);
+    const out = begins ?? beginsAt(sight, tile);
     if (Math.abs(out - 1) > bends) return out < 1;
   }
   const { face, level, x, y } = tile;
@@ -104,6 +104,35 @@ export function isTileSeen(sight: Sight, tile: Tile): boolean {
   const at = (line: number) => lineAt(line / 2 ** level);
   const lines = { left: at(x), right: at(x + 1), bottom: at(y), top: at(y + 1) };
   return cutsThrough(side, cuts, lines, cornersIn(side, lines), level) !== undefined;
+}
+
+/**
+ * Where in a tile some direction from the middle of its globe leads to, in shares of the tile from its left and its bottom.
+ * They are less than 0 or more than 1 for a place beside the tile. There is no such place where the face of the tile looks the
+ * other way.
+ */
+export function placeIn(
+  { face, level, x, y }: Tile,
+  way: Direction,
+): readonly [across: number, up: number] | undefined {
+  const { middle, right, up } = FACES[face] as Face;
+  const toward = dot(way, middle);
+  if (toward <= 0) return undefined;
+  const share = (side: Direction) => (Math.atan2(dot(way, side), toward) / (Math.PI / 2) + 0.5) * 2 ** level;
+  return [share(right) - x, share(up) - y];
+}
+
+/** The tile of a level that some direction from the middle of its globe leads to. */
+export function tileUnder(level: number, way: Direction): Tile {
+  const face = FACES.reduce((best, { middle }, at) => {
+    return dot(way, middle) > dot(way, (FACES[best] as Face).middle) ? at : best;
+  }, 0);
+  const place = placeIn({ face, level, x: 0, y: 0 }, way) as readonly [number, number];
+  const [x, y] = place.map((share) => Math.min(2 ** level - 1, Math.max(0, Math.floor(share)))) as [
+    number,
+    number,
+  ];
+  return { face, level, x, y };
 }
 
 /** A tile that bends by less than this counts as flat, in shares of the way from the middle of the picture to its edge. */
@@ -119,7 +148,7 @@ function bendsBy({ radius, halves }: Sight, { level }: Tile): number {
 
 /** Whether a small tile lies well before the horizon. */
 function isInFront({ axes, at, radius, perspective }: Sight, { face, level, x, y }: Tile): boolean {
-  const { middle, right, up } = sideOfCube(axes, face, []);
+  const { middle, right, up } = bareSideOf(axes, face);
   const [across, over] = [lineAt(x / 2 ** level), lineAt(y / 2 ** level)];
   const { along, least } = horizonOf({ width: 1, perspective }, at, radius);
   const toward = dot(along, middle) + across * dot(along, right) + over * dot(along, up);
@@ -137,7 +166,7 @@ const WELL_BEFORE = 0.2;
 export function beginsAt(sight: Sight, tile: Tile): number {
   const { face, level, x, y } = tile;
   const { at, radius, halves, perspective } = sight;
-  const side = sideOfCube(sight.axes, face, []);
+  const side = bareSideOf(sight.axes, face);
   const { middle, right, up } = side;
   /** Where a corner lies, in shares of the way from the middle of the picture to its edge. */
   const seen = (across: number, over: number): Shares => {
@@ -312,6 +341,15 @@ interface Side {
   readonly corners: readonly (readonly [right: number, up: number])[];
 }
 
+/** The six sides without any corners on them. Hundreds of tiles of one picture are asked about along the same axes. */
+const SIDES = new WeakMap<AxesSeen, readonly Side[]>();
+
+function bareSideOf(axes: AxesSeen, face: number): Side {
+  const known = SIDES.get(axes) ?? FACES.map((_, at) => sideOfCube(axes, at, []));
+  SIDES.set(axes, known);
+  return known[face] as Side;
+}
+
 function sideOfCube(axes: AxesSeen, at: number, corners: readonly Spot[]): Side {
   const face = FACES[at];
   if (!face) throw new Error(`A globe has six faces, and none of them is number ${at}.`);
@@ -435,10 +473,20 @@ function search(on: Search, met: Met): void {
 const LINES_ACROSS = 2 ** 10;
 const LINES = Float64Array.from({ length: LINES_ACROSS + 1 }, (_, line) => tangentAt(line / LINES_ACROSS));
 
+/** Finer ones are kept from one picture to the next, as those are most often of the same tiles. */
+const FINER = new Map<number, number>();
+const MOST_FINER = 2 ** 14;
+
 /** Where a line between tiles lies on a side of the cube, from the share of the angle across the face. */
 function lineAt(share: number): number {
   const line = share * LINES_ACROSS;
-  return Number.isInteger(line) ? (LINES[line] as number) : tangentAt(share);
+  if (Number.isInteger(line)) return LINES[line] as number;
+  const known = FINER.get(share);
+  if (known !== undefined) return known;
+  if (FINER.size === MOST_FINER) FINER.clear();
+  const found = tangentAt(share);
+  FINER.set(share, found);
+  return found;
 }
 
 function tangentAt(share: number): number {

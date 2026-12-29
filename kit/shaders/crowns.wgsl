@@ -1,16 +1,11 @@
 // Paints the pictures of the crowns of trees. It runs once, before the first picture. Every tree is then a copy of one of
 // them, so ten thousand trees cost little more than their pixels.
 //
-// A crown is a rough ball of clumps, and each clump is many leaves. The eye sees it from the one angle that it has close
-// to the ground. A crown looks alike from every side, so the same picture serves from further away too.
+// A crown is a rough ball of clumps, and each clump is many leaves. `leaves.wgsl` says where each of them is. The eye sees a
+// crown from the one angle that it has close to the ground. A crown looks alike from every side, so the same picture serves
+// from further away too.
 //
-// `leaf_at` in `trees.wgsl` reads what is laid down here.
-
-// So many clumps a crown has, and so many leaves each of them.
-const CLUMPS = 112u;
-const LEAVES = 240u;
-// So many branches lead from the stem into the crown, and show where the leaves are thin.
-const BRANCHES = 14u;
+// `leaf` in `trees.wgsl` reads what is laid down here.
 
 struct Painted {
   @builtin(position) at: vec4f,
@@ -29,31 +24,20 @@ fn paint(@builtin(vertex_index) corner: u32, @builtin(instance_index) which: u32
   let side = vec2f(vec2u(corner, corner >> 1) & vec2u(1)) * 2 - 1;
   if own < BRANCHES { return branch(crown, own, form, side); }
 
-  let clump = (own - BRANCHES) / LEAVES;
-  let grown = clump_of(crown, clump, form);
-  let dice = strewn(vec3u(crown, own, 11));
-  let more = strewn(vec3u(crown, own, 12));
-  let last = strewn(vec3u(crown, own, 13));
-  let out_of_clump = around(dice.xy);
-  // Most leaves of a clump lie on its outer side.
-  let own_place = out_of_clump * sqrt(mix(0.25, 1.12, dice.z));
-  let place = grown.middle + own_place * grown.size * vec3f(1.15, 1.15, 0.75);
-  let from_middle = place / form.wide;
-  let deep = length(from_middle);
-  // A leaf looks out of its clump and out of the crown, a little up, and each a little its own way.
-  let faces = 0.42 * out_of_clump + 0.38 * place / max(length(place), 0.001) + 0.4 * (2 * more - 1) + vec3f(0, 0, 0.12);
-
+  let leaf = leaf_of(crown, own - BRANCHES, form);
   var painted: Painted;
-  let seen = as_seen(place);
-  let turned = last.x * 6.2831853;
-  let long = vec2f(cos(turned), sin(turned));
-  let leaf = side.x * LEAF.x * long + side.y * LEAF.y * vec2f(-long.y, long.x);
-  painted.at = vec4f((seen.xy + leaf) / REACHES, 0.5 + 0.4 * seen.z / REACHES, 1);
-  painted.faces = as_seen(normalize(faces)).xy;
+  let seen = as_seen(leaf.place);
+  painted.at = vec4f((seen.xy + corner_of(leaf, side)) / REACHES, 0.5 + 0.4 * seen.z / REACHES, 1);
+  painted.faces = as_seen(normalize(leaf.faces)).xy;
   painted.toward = seen.z;
-  let open = clamp((deep - 0.3) / 0.62, 0, 1) * clamp(0.62 + 0.38 * own_place.z, 0.2, 1);
-  painted.skin = vec2f(mix(0.74, 1.22, grown.light) * mix(0.66, 1.34, last.y), open);
+  painted.skin = vec2f(leaf.light, leaf.open);
   return painted;
+}
+
+// How far a corner of a leaf lies from its middle, to the right and up in the picture.
+fn corner_of(leaf: Leaf, side: vec2f) -> vec2f {
+  let long = vec2f(cos(leaf.turned), sin(leaf.turned));
+  return side.x * LEAF.x * long + side.y * LEAF.y * vec2f(-long.y, long.x);
 }
 
 @fragment
@@ -69,59 +53,12 @@ struct Laid {
   @location(1) skins: vec4f,
 }
 
-// All lengths here are counted in half the width of a crown. The picture reaches so far to every side of its middle. The
-// ground stage has the same number.
+// The picture of a crown reaches so far to every side of its middle. The ground stage has the same number.
 const REACHES = 1.15;
-// Half as long and half as wide as a leaf is.
-const LEAF = vec2f(0.021, 0.013);
-
-struct Form {
-  // How far the crown reaches along each axis: to the right, ahead and up.
-  wide: vec3f,
-  // Its outline has a few lobes: how many, and where the first of them is.
-  lobes: vec2f,
-  // Whether it runs to a point.
-  is_pointed: bool,
-}
-
-// The last of the crowns run to a point, as firs do.
-const ROUND_ONES = 10u;
-
-fn form_of(crown: u32) -> Form {
-  let dice = strewn(vec3u(crown, 1, 1));
-  let more = strewn(vec3u(crown, 1, 2));
-  let is_pointed = crown >= ROUND_ONES;
-  let wide = mix(vec2f(0.82), vec2f(1.14), dice.xy);
-  return Form(vec3f(wide, select(0.92, 1.0, is_pointed)), vec2f(2 + floor(3 * more.x), 6.2831853 * more.y), is_pointed);
-}
-
-struct Clump {
-  middle: vec3f,
-  size: f32,
-  light: f32,
-}
-
-fn clump_of(crown: u32, clump: u32, form: Form) -> Clump {
-  let dice = strewn(vec3u(crown, clump, 21));
-  let more = strewn(vec3u(crown, clump, 22));
-  var way = around(dice.xy);
-  if form.is_pointed {
-    // From the top down it gets wider.
-    let down = sqrt(dice.z);
-    let turn = 6.2831853 * more.x;
-    let far = 0.62 * down * mix(0.55, 1.0, more.y);
-    return Clump(vec3f(far * cos(turn), far * sin(turn), 1.0 - 1.75 * down), mix(0.07, 0.17, down), more.z);
-  }
-  // There is little under a crown, and much on top.
-  way.z = abs(way.z) * 1.15 - 0.45;
-  let lobe = 1 + 0.2 * sin(form.lobes.x * atan2(way.y, way.x) + form.lobes.y);
-  let far = mix(0.4, 0.86, dice.z) * lobe;
-  return Clump(way * far * form.wide, mix(0.11, 0.25, more.x) * (1.15 - 0.35 * far), more.y);
-}
 
 // A branch: a thin strip from where the crown begins to the middle of one of its clumps.
 fn branch(crown: u32, which: u32, form: Form, side: vec2f) -> Painted {
-  let starts = as_seen(vec3f(0, 0, -0.95));
+  let starts = as_seen(FORK);
   let ends = as_seen(clump_of(crown, which, form).middle);
   let ahead = normalize(ends.xy - starts.xy + vec2f(0.0001, 0));
   let share = 0.5 + 0.5 * side.x;
@@ -134,32 +71,6 @@ fn branch(crown: u32, which: u32, form: Form, side: vec2f) -> Painted {
   // So dark no leaf is, and `trees.wgsl` knows bark by it.
   painted.skin = vec2f(0, 0.35);
   return painted;
-}
-
-// From right, ahead and up to right, up in the picture, and toward the eye, which looks down at 45 degrees.
-fn as_seen(way: vec3f) -> vec3f {
-  return vec3f(way.x, 0.70710678 * (way.y + way.z), 0.70710678 * (way.z - way.y));
-}
-
-// A way in space by chance, no way more often than another.
-fn around(dice: vec2f) -> vec3f {
-  let up = 2 * dice.x - 1;
-  let turn = 6.2831853 * dice.y;
-  let flat = sqrt(1 - up * up);
-  return vec3f(flat * cos(turn), flat * sin(turn), up);
-}
-
-// Three shares from 0 to 1 for each point of a grid, which have nothing to do with those of its neighbours.
-fn strewn(cell: vec3u) -> vec3f {
-  var mixed = cell * 1664525u + 1013904223u;
-  mixed.x += mixed.y * mixed.z;
-  mixed.y += mixed.z * mixed.x;
-  mixed.z += mixed.x * mixed.y;
-  mixed ^= mixed >> vec3u(16);
-  mixed.x += mixed.y * mixed.z;
-  mixed.y += mixed.z * mixed.x;
-  mixed.z += mixed.x * mixed.y;
-  return vec3f(mixed >> vec3u(8)) / 16777216;
 }
 
 @group(0) @binding(0) var larger: texture_2d_array<f32>;
@@ -175,4 +86,54 @@ fn halve(@builtin(global_invocation_id) pixel: vec3u) {
     sum += textureLoad(larger, 2 * pixel.xy + (vec2u(corner, corner >> 1) & vec2u(1)), pixel.z, 0);
   }
   textureStore(smaller, pixel.xy, pixel.z, sum / 4);
+}
+
+// The leaves that show from outside, for whoever draws them one by one. There is room for so many of each crown.
+@group(0) @binding(1) var<storage, read_write> shown: array<vec4u>;
+
+override SHOWN: u32;
+
+// How far behind the foremost leaf another one may lie, and still be kept. One sees past the edges of a leaf close by.
+const BEHIND = 0.055;
+
+// Each crown is gone through leaf by leaf, by one worker alone. So the list comes out the same on every machine.
+@compute @workgroup_size(1)
+fn keep(@builtin(global_invocation_id) at: vec3u) {
+  let crown = at.x;
+  let form = form_of(crown);
+  var many = 0u;
+  for (var which = 0u; which < CLUMPS * LEAVES && many < SHOWN; which += 1) {
+    let leaf = leaf_of(crown, which, form);
+    let seen = as_seen(leaf.place);
+    var shows = false;
+    for (var next = 0u; next < 5 && !shows; next += 1) {
+      let side = vec2f(vec2u(next, next >> 1) & vec2u(1)) * 2 - 1;
+      let place = (seen.xy + select(vec2f(0), 0.8 * corner_of(leaf, side), next < 4)) / REACHES;
+      // Past the edge of the picture nothing is painted, and each chip would read something else there.
+      if any(abs(place) >= vec2f(1)) { continue; }
+      let pixel = (vec2f(place.x, -place.y) * 0.5 + 0.5) * vec2f(textureDimensions(larger));
+      let front = textureLoad(larger, vec2i(pixel), crown, 0);
+      shows = front.a > 0 && seen.z > (front.z * 2 - 1) * REACHES - BEHIND;
+    }
+    if shows {
+      shown[crown * SHOWN + many] = told(leaf, seen, strewn(vec3u(crown, which, 31)));
+      many += 1;
+    }
+  }
+  for (; many < SHOWN; many += 1) { shown[crown * SHOWN + many] = vec4u(0); }
+}
+
+// A leaf in 16 bytes. `leaf_shown` in `leaves.wgsl` reads it.
+fn told(leaf: Leaf, seen: vec3f, dice: vec3f) -> vec4u {
+  let place = vec3u(vec3i(round(clamp(seen, vec3f(-1.99), vec3f(1.99)) * 16384))) & vec3u(0xffff);
+  let faces = vec3u(round(normalize(as_seen(leaf.faces)) * 511 + 512));
+  let skin = vec2u(round(saturate(vec2f(leaf.light / 2, leaf.open)) * 255));
+  let own = vec3u(dice * 256);
+  return vec4u(
+    place.x | (place.y << 16),
+    place.z | (skin.x << 16) | (skin.y << 24),
+    faces.x | (faces.y << 10) | (faces.z << 20),
+    // It is never 0, and so tells a leaf from an empty place.
+    1 | (u32(leaf.turned * 20) << 1) | (own.x << 8) | (own.y << 16) | (own.z << 24),
+  );
 }

@@ -3,7 +3,7 @@ import { isStill } from '../../contract/time/pace.ts';
 import type { Action } from '../../engine/act/actions.ts';
 import type { Shown } from '../../engine/act/notices.ts';
 import { byId, write } from './by-id.ts';
-import { type Box, hitIn, type Room, type Spot, spotsOf } from './spots.ts';
+import { type Box, hitIn, type Room, type Side, type Spot, spotsOf } from './spots.ts';
 
 /*
  * The names over the picture, the ring round what a click has picked, and the card beside it. The engine draws none of
@@ -34,7 +34,8 @@ export function makeNames(place: HTMLElement, act: (action: Action) => void): Na
   const measure = measureIn(layer);
   const labels = new Map<Id, HTMLElement>();
   let spots: readonly Spot[] = [];
-  let stood: ReadonlySet<Id> = new Set();
+  /** The names that stand in the picture, each with the side of its mark that it stands on. */
+  let stood: ReadonlyMap<Id, Side> = new Map();
   let picked: Id | undefined;
   /** The picture on the page. It is measured anew where that or something over it changes, and not with each picture. */
   let room = roomIn(place);
@@ -64,13 +65,15 @@ export function makeNames(place: HTMLElement, act: (action: Action) => void): Na
     shown({ names, view, pace }) {
       picked = view.picked;
       const taken = boxOfCard ? [...room.taken, boxOfCard] : room.taken;
-      spots = spotsOf(names, { ...room, taken }, measure, stood);
-      stood = new Set(spots.flatMap(({ thing, label }) => (label ? thing : [])));
+      spots = spotsOf(names, { ...room, taken, onCard: picked, runs: !isStill(pace) }, measure, stood);
+      const before = stood;
+      stood = new Map(spots.flatMap(({ thing, side }) => (side ? [[thing, side]] : [])));
       const gone = new Set(labels.keys());
       for (const spot of spots) {
-        // The card of what is picked says its name already.
-        if (!spot.label || spot.thing === picked) continue;
+        if (!spot.label) continue;
         gone.delete(spot.thing);
+        // No name jumps to the other side of its mark. It comes softly there, as a new one does.
+        if (before.get(spot.thing) !== spot.side) letGo(spot.thing);
         writeAt(spot.label, spot);
       }
       for (const thing of gone) letGo(thing);
