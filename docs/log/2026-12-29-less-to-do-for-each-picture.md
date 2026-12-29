@@ -16,7 +16,7 @@ A ride over the whole way on the owner's MacBook Pro found a place where the pic
 
 **Pictures no longer pile up on the chip where a town begins.** From 12 to 5 km each was seen 21 ms after it was handed over, though the chip works on it for 6. The seven large pictures inside the chip that a town needs are now made before it comes, one by one ([D-0168](../decisions/0168-room-by-need.md)). And where two pictures still wait on the chip, the next one is left out ([D-0215](../decisions/0215-a-few-pixels-before-the-pictures.md)).
 
-**The map of all clouds goes to the chip in strips** ([D-0073](../decisions/0073-clouds-of-a-real-sky.md)), 1 MiB of its 36 with each picture.
+**The map of all clouds goes to the chip in strips** ([D-0073](../decisions/0073-clouds-of-a-real-sky.md)), 1 MiB of its 36 with each picture while the view moves, and 4 while it rests.
 
 **The ride goes on through the wall, down to its atoms and back.**
 

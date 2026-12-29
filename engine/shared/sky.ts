@@ -7,10 +7,11 @@ const [TRIES, WAIT] = [8, 1000] as const;
 /** For how long clouds come in, in ms, where a picture was shown without them. */
 const COMES_IN = 700;
 /**
- * So many bytes of the file go to the chip for one picture. A browser hands over four for each pixel. All 36 MiB of them at
- * once would hold up the pictures for as long as several of them take. It is as much as docs/limits.md allows.
+ * So many bytes of the file go to the chip for one picture while the view moves, and while it rests. A browser hands over four
+ * for each pixel. All 36 MiB of them at once would hold up the pictures for as long as several of them take. It is as much as
+ * docs/limits.md allows. A software chip takes far longer for a picture than for all of them, so there they go at once.
  */
-const FOR_A_PICTURE = 2 ** 20;
+const [WHILE_MOVING, AT_REST] = [2 ** 20, 2 ** 22];
 
 /** The file, once it is here. A chip that is lost takes the map along, and the next one gets it from this. */
 let file: Blob | undefined;
@@ -46,10 +47,16 @@ export class SkyMap {
     return this.#state === 'on its way' || (this.#state === 'here' && this.#shown < 1);
   }
 
-  /** How much of its clouds a picture shows that is drawn now. It takes the next rows of the map in as well. */
-  next(): number {
-    if (this.#laying) this.#lay(this.#laying, Math.floor(FOR_A_PICTURE / 4 / this.#laying.sides.width));
-    else if (this.hasMore) {
+  /**
+   * How much of its clouds a picture shows that is drawn now. It takes the next rows of the map in as well. `isMoving` is for
+   * a picture of a view that moves.
+   */
+  next(isMoving = false): number {
+    if (this.#laying) {
+      const { width, height } = this.#laying.sides;
+      const bytes = isMoving ? WHILE_MOVING : AT_REST;
+      this.#lay(this.#laying, this.#chip.about.isSoftware ? height : Math.floor(bytes / 4 / width));
+    } else if (this.hasMore) {
       const now = performance.now();
       this.#since ??= now;
       this.#shown = Math.min(1, (now - this.#since) / COMES_IN);

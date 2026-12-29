@@ -399,7 +399,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       const nearest = nearestOver(plan, sight, highest);
       sights.write(0, numbersOf(sight, nearest));
       sights.write(1, numbersOf(onScreen, nearest));
-      if (surface.take(plan, sight, held, sky.next())) sky.want();
+      if (surface.take(plan, sight, held, sky.next(follows))) sky.want();
       const how = { tall: close?.ground.between, lit: sight.lit, isMoving: follows };
       close?.cover.take(plan, held, drawn, how);
       close?.land.take(plan, held);

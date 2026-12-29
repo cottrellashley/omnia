@@ -25,7 +25,7 @@ interface Rows {
   readonly count: number;
 }
 
-function madeUp() {
+function madeUp(isSoftware = false) {
   const rows: Rows[] = [];
   let laidOut = 0;
   const encoder = { copyTextureToTexture: () => {}, finish: () => ({}) };
@@ -46,7 +46,7 @@ function madeUp() {
       },
     },
   };
-  const sky = new SkyMap({ device, held: new Map() } as unknown as Chip);
+  const sky = new SkyMap({ device, about: { isSoftware }, held: new Map() } as unknown as Chip);
   return { sky, rows, laidOut: () => laidOut };
 }
 
@@ -60,7 +60,11 @@ function expectWholeFile(rows: readonly Rows[]): void {
   expect(next).toBe(FILE.height);
 }
 
-test('it goes there row by row, and no picture hands over more than one has time for', async () => {
+test.for([
+  { when: 'while the view moves', isMoving: true, most: 1, pictures: 60 },
+  { when: 'while it rests', isMoving: false, most: 4, pictures: 12 },
+])('$when it goes there row by row, and no picture hands over more than it may', async (given) => {
+  const most = given.most * limits.trials.sending.sentMiB * 2 ** 20;
   const { sky, rows, laidOut } = madeUp();
   sky.want();
   expect(sky.hasMore).toBe(false);
@@ -70,17 +74,14 @@ test('it goes there row by row, and no picture hands over more than one has time
     // As long as some of it is missing there are no clouds, and whoever draws is told to go on.
     expect(sky.hasMore).toBe(true);
     expect(sky.isWhole).toBe(false);
-    expect(sky.next()).toBe(0);
+    expect(sky.next(given.isMoving)).toBe(0);
     pictures += 1;
     expect(rows).toHaveLength(pictures);
-    expect((rows.at(-1)?.count ?? 0) * BYTES_A_ROW).toBeLessThanOrEqual(
-      limits.trials.sending.sentMiB * 2 ** 20,
-    );
+    expect((rows.at(-1)?.count ?? 0) * BYTES_A_ROW).toBeLessThanOrEqual(most);
     time += 8;
   }
   expectWholeFile(rows);
-  // They are there within half a second, at 120 pictures a second.
-  expect(pictures).toBeLessThan(60);
+  expect(pictures).toBeLessThan(given.pictures);
   const shown = Array.from({ length: 100 }, () => {
     time += 8;
     return sky.next();
@@ -89,6 +90,15 @@ test('it goes there row by row, and no picture hands over more than one has time
   expect(shown.at(0)).toBeLessThan(0.02);
   expect(shown.at(-1)).toBe(1);
   expect([sky.hasMore, sky.isWhole, rows.length, laidOut()]).toEqual([false, true, pictures, 1]);
+});
+
+test('a software chip gets all of it with one picture', async () => {
+  const { sky, rows, laidOut } = madeUp(true);
+  sky.want();
+  await vi.waitFor(() => expect(sky.hasMore).toBe(true));
+  expect(sky.next(true)).toBe(0);
+  expectWholeFile(rows);
+  expect([rows.length, laidOut()]).toEqual([1, 1]);
 });
 
 test('whoever waits for all of it gets it at once', async () => {
