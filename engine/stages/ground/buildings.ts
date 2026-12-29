@@ -65,11 +65,9 @@ function runsOf(
   from: number,
   areRoofsBare: boolean,
 ): Pick<PageDrawn, 'drawn' | 'casts'> {
-  const first = from + onRoofs.all;
-  if (areRoofsBare) {
-    return { drawn: { first, many: seen - onRoofs.seen }, casts: { first, many: all - onRoofs.all } };
-  }
-  return { drawn: { first: first - onRoofs.seen, many: seen }, casts: { first: from, many: all } };
+  const without = areRoofsBare ? onRoofs : 0;
+  const first = from + without;
+  return { drawn: { first, many: seen - without }, casts: { first, many: all - without } };
 }
 
 /**
@@ -93,7 +91,7 @@ export async function buildGround(
   { stays, solids }: Pick<BuildingPools, 'solids'> & { readonly stays: BufferPool },
   standing: Standing,
   shade: GPUBufferBinding,
-  [brick]: readonly GPUTexture[],
+  [brick, , cells]: readonly GPUTexture[],
   pens: number,
 ): Promise<GroundStage> {
   const { device } = chip;
@@ -128,14 +126,15 @@ export async function buildGround(
     }),
   ]);
   const whole = ({ buffer }: BufferPool) => ({ buffer });
-  const reading = (from: GPURenderPipeline, ...lists: readonly GPUBindingResource[]) => {
-    const entries = lists.map((resource, binding) => ({ binding, resource }));
-    return device.createBindGroup({ layout: from.getBindGroupLayout(0), entries });
+  const entriesOf = (lists: readonly GPUBindingResource[]) => {
+    return lists.map((resource, binding) => ({ binding, resource }));
   };
   const patterns = [device.createSampler({ ...ROUND_AGAIN, ...SMOOTH }), (brick as GPUTexture).createView()];
   const lists = ({ faces, pageOfPiece }: ShelfRead) => {
     return [whole(stays), whole(solids), faces, standing.pages, pageOfPiece, ...patterns, shade];
   };
+  /** The stones of a flat roof are cells. They stand behind the third brick, which nothing here reads. */
+  const stones = { binding: 14, resource: (cells as GPUTexture).createView() };
   const between = device.createSampler({ magFilter: 'linear', minFilter: 'linear' });
   let close: GPURenderPipeline | undefined;
   let cover: CoverPictures | undefined;
@@ -145,14 +144,17 @@ export async function buildGround(
     const { colours, rest, lamps } = cover;
     forms = [far, close].flatMap((pipeline) => {
       if (!pipeline) return [];
+      const layout = pipeline.getBindGroupLayout(0);
       const reads = standing.onShelves((shelf) => {
-        return reading(pipeline, sight, ...lists(shelf), colours, rest, between, lamps);
+        const entries = entriesOf([sight, ...lists(shelf), colours, rest, between, lamps]);
+        return device.createBindGroup({ layout, entries: [...entries, stones] });
       });
       return [{ pipeline, reads }];
     });
   }
   const readsToCast = standing.onShelves(({ faces, pageOfPiece }) => {
-    return reading(casts, shade, whole(stays), faces, standing.pages, pageOfPiece);
+    const entries = entriesOf([shade, whole(stays), faces, standing.pages, pageOfPiece]);
+    return device.createBindGroup({ layout: casts.getBindGroupLayout(0), entries });
   });
   let drawn: readonly PageDrawn[] = [];
   let isClose = false;

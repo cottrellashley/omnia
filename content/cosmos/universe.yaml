@@ -10,6 +10,16 @@ names:
 life:
   start: { from: -13807000000, to: -13767000000, best: "-13787000000-01-01 00:00" }
 rank: 100
+# What it is made of wherever nothing else lies in it. A zoom into its middle leads down into that. None of these begins at a
+# moment that has a name, because where one hands over to the next only the glow shows that both lie in.
+filled with:
+  - { after: 10^-32 seconds, material: plasma, state: quarks }
+  - { after: 0.00002 seconds, material: plasma, state: protons and neutrons }
+  - { after: 150 seconds, material: plasma, state: first nuclei }
+  - { after: 1 years, material: plasma, state: nuclei }
+  - { after: 300000 years, material: gas, state: first atoms }
+  - { after: 10000000 years, material: gas, state: in the dark ages }
+  - { after: 1000000000 years, material: plasma, state: between galaxies }
 # How far away the matter was, on each date, whose light reaches us today. In inflation that doubled again and again, each
 # time in as short a time, and came to 10^26 times its first size. After that it goes by the age, first as light ruled how
 # fast everything grew, and then as matter did. From the first nanosecond on a few sizes give every other to within 3 in 100.

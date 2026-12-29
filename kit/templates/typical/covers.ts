@@ -1,6 +1,8 @@
 import { seedIn, thrown } from '../../../contract/seeds.ts';
 import type { Tile } from '../../../contract/tiles.ts';
+import { LAID_ON } from '../../../contract/towns.ts';
 import type { CoverHere, KindOfGround, TypicalGround } from '../../../contract/typical.ts';
+import { type PartOfWay, partOfWay } from '../cover/packed.ts';
 import { hillsOf } from './hills.ts';
 import { markOf, metresIn, type NumberAt, patchesOf as noiseOf } from './rough.ts';
 import { orderOf } from './sets.ts';
@@ -24,6 +26,8 @@ export interface CoverThere {
   readonly cover: number;
   /** Which layer of the ground it belongs to. A higher one lies over a lower one. */
   readonly order: number;
+  /** In which part of the way it comes out, with whatever lies over it and under it on its level. */
+  readonly comesOut: PartOfWay;
   readonly numbers: Float64Array;
   /** Whether it covers all of the net. */
   readonly isAllOver: boolean;
@@ -90,14 +94,37 @@ export function coversThere(
       }
     }
   }
+  const { level } = net.tile;
   const first = [...byCover].map(([cover, numbers]): CoverThere => {
-    return { cover, order: orderOf(net.tile.level, radius, 0, cover), numbers, isAllOver: isWhole(numbers) };
+    const comesOut = partOfWay(0, mostOver(rules, cover));
+    return { cover, order: orderOf(level, radius, 0, cover), comesOut, numbers, isAllOver: isWhole(numbers) };
   });
-  const others = patches.map(({ cover, nth }, at): CoverThere => {
-    const order = orderOf(net.tile.level, radius, nth, place(cover.cover));
-    return { cover: place(cover.cover), order, numbers: numbers[at] as Float64Array, isAllOver: false };
+  const others = patches.map(({ cover, nth, many }, at): CoverThere => {
+    const order = orderOf(level, radius, nth, place(cover.cover));
+    return {
+      cover: place(cover.cover),
+      order,
+      comesOut: partOfWay(nth, many),
+      numbers: numbers[at] as Float64Array,
+      isAllOver: false,
+    };
   });
   return [...first, ...others].sort((one, other) => one.order - other.order);
+}
+
+/**
+ * How many covers lie over one another at most on a ground whose lowest is this one, itself among them. It goes by all kinds
+ * of ground of the globe, so that it is the same on two tiles beside each other.
+ */
+function mostOver(rules: TypicalGround, lowest: number): number {
+  const name = rules.covers[lowest]?.name;
+  const from = rules.kinds.filter((kind) => kind.covers[0]?.cover === name);
+  return Math.max(1, ...from.map((kind) => coversOn(rules, kind)));
+}
+
+/** How many covers lie over one another at most on a kind of ground, together with all that is laid on it in a town. */
+export function coversOn(rules: TypicalGround, { name, covers }: KindOfGround): number {
+  return covers.length + (name === rules.towns?.ground ? LAID_ON.length : 0);
 }
 
 function isWhole(numbers: Float64Array): boolean {
@@ -107,8 +134,9 @@ function isWhole(numbers: Float64Array): boolean {
 /** What of the patches of a kind a net can show. */
 interface Patches {
   readonly cover: CoverHere;
-  /** Its place among the covers of the kind. */
+  /** Its place among the covers of the kind, and how many those are. */
   readonly nth: number;
+  readonly many: number;
   /** How far inside of a patch a place lies, in metres. */
   readonly liesAt: NumberAt;
 }
@@ -124,7 +152,7 @@ function patchesOf(
     // A meadow falls into a few large patches from afar. In a town those would look like quarters that are not there.
     const isHidden = isTown && cover.across < square;
     const liesAt = nth === 0 || isHidden ? undefined : patchAt(rules, radius, kind, nth, square);
-    return liesAt ? [{ cover, nth, liesAt }] : [];
+    return liesAt ? [{ cover, nth, many: coversOn(rules, kind.of), liesAt }] : [];
   });
 }
 

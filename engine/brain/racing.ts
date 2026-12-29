@@ -92,10 +92,11 @@ export function roundsIn(
   const { body, depth } = ground;
   const lies = fixed[depth] as Fixed;
   const grounds = groundFacing(body, lies, running);
-  const rounds: Rounds = { ...running, grounds };
-  const lamp = isOut(way, fixed, depth, view) ? lampOver(known, way, fixed, depth, rounds) : undefined;
-  if (!lamp) return rounds;
+  const facing: Rounds = { ...running, grounds };
+  const lamp = isOut(way, fixed, depth, view) ? lampOver(known, way, fixed, depth, facing) : undefined;
+  if (!lamp) return facing;
   const eastward = eastwardIn(body, lies, lamp, view.date);
+  const rounds: Rounds = { ...facing, day: { axis: lies.axes[2], often: Math.abs(eastward) } };
   const held = heldAt(Math.abs(eastward), rounds);
   const { turn } = body.frame;
   const isTold = turn && grounds.size === 0;

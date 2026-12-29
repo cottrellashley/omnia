@@ -47,6 +47,7 @@ export function lampOf(name: string, at: Spot, more: Partial<Lamp> = {}): Lamp {
     kelvin: 5800,
     // The light alone counts here, and no glare lies over the picture.
     shows: 0,
+    glares: 0,
     ...more,
   };
 }

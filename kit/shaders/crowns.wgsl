@@ -11,26 +11,29 @@ struct Painted {
   @builtin(position) at: vec4f,
   @location(0) @interpolate(flat) faces: vec2f,
   @location(1) @interpolate(flat) toward: f32,
-  // How light it is beside the other leaves, and how much of the sky it sees.
-  @location(2) @interpolate(flat) skin: vec2f,
+  // How light it is beside the other leaves, how much of the sky it sees, and which share of the leaves falls before it.
+  @location(2) @interpolate(flat) skin: vec3f,
 }
 
-// Which crown it is stands in how many leaves come before it. Of each crown, the branches come first.
+// The pieces of the limbs of each crown come before its leaves.
+const OF_LIMBS = BRANCHES * PIECES;
+
+// Which crown it is stands in how many leaves come before it.
 @vertex
 fn paint(@builtin(vertex_index) corner: u32, @builtin(instance_index) which: u32) -> Painted {
-  let crown = which / (BRANCHES + CLUMPS * LEAVES);
-  let own = which % (BRANCHES + CLUMPS * LEAVES);
+  let crown = which / (OF_LIMBS + CLUMPS * LEAVES);
+  let own = which % (OF_LIMBS + CLUMPS * LEAVES);
   let form = form_of(crown);
   let side = vec2f(vec2u(corner, corner >> 1) & vec2u(1)) * 2 - 1;
-  if own < BRANCHES { return branch(crown, own, form, side); }
+  if own < OF_LIMBS { return limb(strip_of(crown, own / PIECES, form), own % PIECES, side); }
 
-  let leaf = leaf_of(crown, own - BRANCHES, form);
+  let leaf = leaf_of(crown, own - OF_LIMBS, form);
   var painted: Painted;
   let seen = as_seen(leaf.place);
   painted.at = vec4f((seen.xy + corner_of(leaf, side)) / REACHES, 0.5 + 0.4 * seen.z / REACHES, 1);
   painted.faces = as_seen(normalize(leaf.faces)).xy;
   painted.toward = seen.z;
-  painted.skin = vec2f(leaf.light, leaf.open);
+  painted.skin = vec3f(leaf.light, leaf.open, leaf.falls);
   return painted;
 }
 
@@ -43,41 +46,77 @@ fn corner_of(leaf: Leaf, side: vec2f) -> vec2f {
 @fragment
 fn lay(painted: Painted) -> Laid {
   let toward = painted.toward / REACHES * 0.5 + 0.5;
-  return Laid(vec4f(painted.faces * 0.5 + 0.5, toward, 1), vec4f(painted.skin * vec2f(0.5, 1), 0, 1));
+  // The last number belongs to the wood, which comes after the leaves.
+  return Laid(vec4f(painted.faces * 0.5 + 0.5, toward, 1), vec4f(painted.skin * vec3f(0.5, 1, 1), 0));
 }
 
 struct Laid {
   // Which way it faces to the right and up, as the eye sees it, how far it lies toward the eye, and that it is there.
   @location(0) leaves: vec4f,
-  // How light it is, and how much of the sky it sees.
+  // How light it is, how much of the sky it sees, and how late it falls. Then how much of the pixel bare wood covers, once all
+  // leaves are gone.
   @location(1) skins: vec4f,
 }
 
 // The picture of a crown reaches so far to every side of its middle. The ground stage has the same number.
 const REACHES = 1.15;
 
-// A branch: a thin strip from where the crown begins to the middle of one of its clumps.
-fn branch(crown: u32, which: u32, form: Form, side: vec2f) -> Painted {
-  let starts = as_seen(FORK);
-  let ends = as_seen(clump_of(crown, which, form).middle);
-  let ahead = normalize(ends.xy - starts.xy + vec2f(0.0001, 0));
-  let share = 0.5 + 0.5 * side.x;
-  let wide = mix(0.03, 0.008, share);
-  let place = mix(starts, ends, share);
+// A piece of a limb, which leads from the stem to the middle of one of the clumps.
+fn limb(strip: Strip, piece: u32, side: vec2f) -> Painted {
+  let share = (f32(piece) + 0.5 + 0.5 * side.x) / f32(PIECES);
+  let place = beside(strip, share, side.y * mix(strip.wide.x, strip.wide.y, share));
   var painted: Painted;
-  painted.at = vec4f((place.xy + side.y * wide * vec2f(-ahead.y, ahead.x)) / REACHES, 0.5 + 0.4 * place.z / REACHES, 1);
+  painted.at = vec4f(place.xy / REACHES, 0.5 + 0.4 * place.z / REACHES, 1);
   painted.faces = vec2f(0.3 * side.y, 0);
   painted.toward = place.z;
-  // So dark no leaf is, and `trees.wgsl` knows bark by it.
-  painted.skin = vec2f(0, 0.35);
+  // So dark no leaf is, and `trees.wgsl` knows bark by it. It never falls.
+  painted.skin = vec3f(0, 0.35, 1);
   return painted;
+}
+
+// All the wood of a crown, for the time when it has no leaves. It has a number of each pixel to itself, so the leaves lie
+// beside it in the same picture. It is painted anew into each of the smaller copies, with fewer twigs in each. A line is
+// nowhere thinner than a pixel, so a bare tree is a net of fine lines from any distance, as somebody draws it.
+struct Bare {
+  @builtin(position) at: vec4f,
+  // How far beside the middle of its line this is, and half as wide as that is, in pixels.
+  @location(0) across: vec2f,
+}
+
+// So many pixels each side of the copy has.
+override PIXELS: f32 = 256;
+
+@vertex
+fn wood(@builtin(vertex_index) corner: u32, @builtin(instance_index) which: u32) -> Bare {
+  let crown = which / WOOD;
+  let strip = strip_of(crown, which % WOOD, form_of(crown));
+  let share = f32(corner >> 1) / f32(PIECES);
+  let pixel = 2 * REACHES / PIXELS;
+  let wide = max(mix(strip.wide.x, strip.wide.y, share) / pixel, 0.7);
+  let across = (2 * f32(corner & 1) - 1) * (wide + 1);
+  return Bare(vec4f(beside(strip, share, across * pixel).xy / REACHES, 0.5, 1), vec2f(across, wide));
+}
+
+@fragment
+fn lay_wood(bare: Bare) -> OnSkins {
+  return OnSkins(vec4f(0, 0, 0, saturate(bare.across.y + 0.5 - abs(bare.across.x))));
+}
+
+struct OnSkins {
+  @location(0) skins: vec4f,
+}
+
+// A place on a strip as the eye sees it, after so much of its way and so far to its left.
+fn beside(strip: Strip, share: f32, aside: f32) -> vec3f {
+  let ahead = normalize(as_seen(heads(strip, share)).xy + vec2f(0.0001, 0));
+  return as_seen(along(strip, share)) + vec3f(aside * vec2f(-ahead.y, ahead.x), 0);
 }
 
 @group(0) @binding(0) var larger: texture_2d_array<f32>;
 @group(0) @binding(1) var smaller: texture_storage_2d_array<rgba8unorm, write>;
 
-// Half as large: each pixel is the middle of the four that it stands for. All four numbers of a pixel are counted times
-// how much of it is covered, so what is empty has no say.
+// Half as large: each pixel is the middle of the four that it stands for. All numbers of a leaf are counted times how much of
+// a pixel leaves cover, so what is empty has no say.
 @compute @workgroup_size(8, 8)
 fn halve(@builtin(global_invocation_id) pixel: vec3u) {
   if any(2 * pixel.xy >= textureDimensions(larger)) { return; }
@@ -116,7 +155,7 @@ fn keep(@builtin(global_invocation_id) at: vec3u) {
       shows = front.a > 0 && seen.z > (front.z * 2 - 1) * REACHES - BEHIND;
     }
     if shows {
-      shown[crown * SHOWN + many] = told(leaf, seen, strewn(vec3u(crown, which, 31)));
+      shown[crown * SHOWN + many] = told(leaf, seen, strewn(vec3u(crown, which, 31)).xy);
       many += 1;
     }
   }
@@ -124,11 +163,11 @@ fn keep(@builtin(global_invocation_id) at: vec3u) {
 }
 
 // A leaf in 16 bytes. `leaf_shown` in `leaves.wgsl` reads it.
-fn told(leaf: Leaf, seen: vec3f, dice: vec3f) -> vec4u {
-  let place = vec3u(vec3i(round(clamp(seen, vec3f(-1.99), vec3f(1.99)) * 16384))) & vec3u(0xffff);
+fn told(leaf: Leaf, seen: vec3f, dice: vec2f) -> vec4u {
+  let place = in_steps(seen);
   let faces = vec3u(round(normalize(as_seen(leaf.faces)) * 511 + 512));
   let skin = vec2u(round(saturate(vec2f(leaf.light / 2, leaf.open)) * 255));
-  let own = vec3u(dice * 256);
+  let own = vec3u(vec3f(dice, min(leaf.falls, 0.999)) * 256);
   return vec4u(
     place.x | (place.y << 16),
     place.z | (skin.x << 16) | (skin.y << 24),
@@ -136,4 +175,14 @@ fn told(leaf: Leaf, seen: vec3f, dice: vec3f) -> vec4u {
     // It is never 0, and so tells a leaf from an empty place.
     1 | (u32(leaf.turned * 20) << 1) | (own.x << 8) | (own.y << 16) | (own.z << 24),
   );
+}
+
+// All the wood of every crown, for whoever draws it piece by piece. `leaves.wgsl` reads it.
+@group(0) @binding(0) var<storage, read_write> grown: array<ToldStrip>;
+
+@compute @workgroup_size(64)
+fn grow(@builtin(global_invocation_id) at: vec3u) {
+  let which = at.x + at.y * WOOD;
+  if at.x >= WOOD || which >= arrayLength(&grown) { return; }
+  grown[which] = told_strip(strip_of(at.y, at.x, form_of(at.y)));
 }

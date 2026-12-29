@@ -1,0 +1,22 @@
+// looks.ts <repo> <out folder> <px> <widths> <look,look,...>: each look by itself on a level plain, at each width.
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+const [repo, out, pxS, widthsS, looksS, leansS = '35'] = process.argv.slice(2) as [string, string, string, string, string, string?];
+const { startBrowser } = await import(`${repo}/tools/browser/browser.ts`);
+const { PNG } = createRequire('/home/user/omnia/package.json')('pngjs');
+mkdirSync(out, { recursive: true });
+const px = Number(pxS), widths = widthsS.split(',').map(Number), looks = looksS.split(',');
+const browser = await startBrowser(repo);
+const open = await browser.open('tests/kit/wilds/index.html', { width: px, height: px });
+await open.page.waitForFunction(() => 'wilds' in globalThis, undefined, { timeout: 60000 });
+const png = new PNG({ width: widths.length * (px + 4), height: looks.length * (px + 4) });
+png.data.fill(255);
+for (const [row, look] of looks.entries()) for (const [col, width] of widths.entries()) {
+  const t = performance.now();
+  const told: number[] = await open.page.evaluate((asked: unknown) => (globalThis as any).wilds.draw(asked), { look, middle: [1000, 700], width, leans: Number(leansS), lamp: [-60, 40], size: [px, px] });
+  for (let y = 0; y < px; y++) for (let x = 0; x < px; x++) for (let c = 0; c < 4; c++) png.data[4 * ((row * (px + 4) + y) * png.width + col * (px + 4) + x) + c] = c === 3 ? 255 : told[4 * (y * px + x) + c]!;
+  if (open.faults.length) { console.log(look, width, open.faults.slice(0, 3).join('\n').slice(0, 1500)); break; }
+  if (col === 0) console.log(look, (performance.now() - t).toFixed(0), 'ms');
+}
+writeFileSync(`${out}/looks.png`, PNG.sync.write(png));
+await browser.close();

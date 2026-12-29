@@ -3,7 +3,7 @@ import { compareDates, type ExactDate, isDuring, rightBefore } from '../../contr
 import { isStill } from '../../contract/time/pace.ts';
 import type { View, Window } from '../../contract/view.ts';
 import type { Known } from '../plan/known.ts';
-import type { Need } from '../plan/plan.ts';
+import type { Need, Stop } from '../plan/plan.ts';
 import { paceOf } from './flow.ts';
 import type { BallSeen } from './globe.ts';
 import type { GroundOnBall } from './land.ts';
@@ -49,7 +49,7 @@ export function* nextStays(
   window: Window,
   { after, wider }: PicturesAhead,
   isComing: (page: Need) => boolean,
-): Generator<Need | 'pause', void> {
+): Generator<Need | Stop, void> {
   const met = new Set<PictureAhead>();
   const now = after(0);
   yield* missingFor(now);
@@ -58,6 +58,7 @@ export function* nextStays(
   yield 'pause';
   yield* missingFor(after(2 * STEP));
   yield* missingFor(wider(2));
+  yield 'breath';
   yield* missingOf(directoryOf(askedIn(wider(1 / 2))));
   yield 'pause';
   if (!isStill(paceOf(known, now.view))) for (const ms of FURTHER_ON) yield* missingFor(after(ms));
@@ -68,9 +69,10 @@ export function* nextStays(
   }
 
   /** What is not coming yet for a picture. In a view that stands still, more than one picture is the same. */
-  function* missingFor(picture: PictureAhead): Generator<Need, void> {
+  function* missingFor(picture: PictureAhead): Generator<Need | 'breath', void> {
     if (met.has(picture)) return;
     met.add(picture);
+    yield 'breath';
     const asked = askedIn(picture);
     yield* missingOf([...directoryOf(asked), ...asked.flatMap(({ pages }) => pages.map(needOf))]);
   }
@@ -103,7 +105,7 @@ function besideInTime(known: Known, window: Window, view: View, standing: Asked)
     if (isDuring(date, page.dates) || sunkFrom(page, standing.seenFrom) === 1) return false;
     return gapTo(page, date) <= lengthOf(page);
   };
-  const near = pagesOn(standing, isNear).map(({ page }) => page);
+  const near = pagesOn(standing, ({ pages }) => pages.filter(isNear)).map(({ page }) => page);
   const pages = near.toSorted((a, b) => gapTo(a, date) - gapTo(b, date));
   const [here, next] = [lives.pieces.starts[piece], lives.pieces.starts[piece + 1]];
   const dates = [...(here && piece > 0 ? [rightBefore(here)] : []), ...(next ? [next] : [])];

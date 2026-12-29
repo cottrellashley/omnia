@@ -97,11 +97,13 @@ function sumOf(
   strengths: readonly number[],
   apart: number,
 ): NumberAt | undefined {
-  const all = strengths.flatMap((strong, at) => {
-    const cube = coarsest / FINER ** at;
+  const all: { readonly seed: number; readonly cube: number; readonly much: number }[] = [];
+  let cube = coarsest;
+  for (const [at, strong] of strengths.entries()) {
     const much = strong * toldAt(cube, apart);
-    return much > 0 ? [{ seed: seed + at, cube, much }] : [];
-  });
+    if (much > 0) all.push({ seed: seed + at, cube, much });
+    cube /= FINER;
+  }
   const strays = Math.sqrt(all.reduce((sum, { much }) => sum + much * much, 0)) * SPREAD;
   if (all.length === 0) return undefined;
   return (x, y, z) => {

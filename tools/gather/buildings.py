@@ -46,6 +46,14 @@ TALL = "church cathedral mosque temple".split()
 # A house in a row has a front of fewer metres than this.
 NARROW = 12
 
+# Walls that hang on a frame of steel or concrete. They are younger than those of stone and brick.
+MODERN = "glass fins ribbon slab".split()
+
+# From which years on flat roofs have houses of lifts and water tanks, and machines that cool a house.
+LIFTS_SINCE, MACHINES_SINCE = 1890, 1950
+# A style is there in up to three forms, for roofs that have all that is usual and for those that have less.
+LESS = {"": (), " no machines": ("plant",), " rim alone": ("lifts", "plant", "tanks")}
+
 
 def buildings_of(square, heights, habits, years=None):
     """The buildings of a square as records of a recipe, the styles that they use, and a few counts of what was found."""
@@ -68,7 +76,8 @@ def buildings_of(square, heights, habits, years=None):
     lift = (np.bincount(whose, area * under) / np.maximum(size, 1e-9))[whose] - under
 
     ahead, _, wide = boxes_of(solids["shape"])
-    sort = walls_of(solids, area, wide, top, start, luck)
+    is_old = solids["built"] < (habits.modern_since or -np.inf)
+    sort = walls_of(solids, area, wide, top, start, luck, is_old)
     shape = roofs_of(solids, area, top, start, sort, habits, luck, counts)
     rise = rises_of(solids, shape, top - start, wide / 2, habits, luck)
     wall, roof = colours_of(raw, solids, area, top, shape, sort, east, north, habits, luck)
@@ -77,11 +86,13 @@ def buildings_of(square, heights, habits, years=None):
 
     # A town has three sizes of floors and windows for each sort of wall, and one where the roof is less usual.
     step = np.where((look == "gravel") & (sort != "plain"), (luck.of(4) * 3).astype(int), 1)
+    less = lacks_of(solids, top, start)
     styles, records = {}, []
     for at in np.lexsort((area, start, north, east, solids["seeds"], -top)):
-        name = f"{sort[at]} {look[at]} {shape[at]} {('low', 'usual', 'high')[step[at]]}"
+        usual, has = (things_on(sort[at], look[at], shape[at], form, habits) for form in ("", less[at]))
+        name = f"{sort[at]} {look[at]} {shape[at]} {('low', 'usual', 'high')[step[at]]}{'' if has == usual else less[at]}"
         if name not in styles:
-            styles[name] = style_of(name, sort[at], look[at], shape[at], step[at], habits)
+            styles[name] = style_of(name, sort[at], look[at], shape[at], step[at], habits, has)
         record = {"style": name, "outline": corners(shapely.get_exterior_ring(solids["shape"][at]), 2)}
         if solids["lives"][at]:
             record["life"] = solids["lives"][at]
@@ -166,7 +177,9 @@ def solids_of(square, habits, years=None):
     shape = shapely.simplify(shape, 0.15)
     lives = np.full(len(ids), None, dtype=object)
     in_summer = np.ones(len(ids), dtype=bool)
+    built = np.full(len(ids), np.nan)
     if years:
+        built[:] = [years.built(name) for name in ids]
         summer = int(raw.summer[:4])
         in_summer[:] = [years.standing(name, summer) for name in ids]
         lives[:] = [years.life(name) for name in ids]
@@ -192,6 +205,7 @@ def solids_of(square, habits, years=None):
     solids["seeds"] = seeds[whose]
     solids["lives"] = lives[place]
     solids["in_summer"] = in_summer[place]
+    solids["built"] = built[place]
     counts = {
         "buildings in the data": len(whole),
         "buildings told by their parts": int(fitted.is_told.sum()),
@@ -234,7 +248,7 @@ def tops_of(solids, area, habits, luck):
     return np.maximum(np.where(np.isnan(top), usual, top), 2.4), known
 
 
-def walls_of(solids, area, wide, top, start, luck):
+def walls_of(solids, area, wide, top, start, luck, is_old=False):
     """The sort of its walls, by the names that the kit gives to walls. It follows from how high it is and from what it is for."""
     kind, group, made_of = solids["class"], solids["subtype"], solids["facade_material"]
     highest = np.zeros(solids["whose"].max(initial=-1) + 1)
@@ -253,6 +267,9 @@ def walls_of(solids, area, wide, top, start, luck):
     sort = np.where(is_flats & (high >= 30), np.where(high > 140, np.where(r < 0.7, "glass", "piers"), flats), sort)
     offices = np.select([r < 0.4, r < 0.6, r < 0.75], ["glass", "fins", "ribbon"], "piers")
     sort = np.where(is_office & (high >= 42), offices, sort)
+    # High houses with flats had windows in walls of brick, and those with offices had piers of stone from foot to top.
+    old = np.where(luck.of(25) < np.select([high < 42, is_flats], [0.6, 0.7], 0.25), "punched", "piers")
+    sort = np.where(is_old & np.isin(sort, MODERN), old, sort)
     # A front this narrow is that of an old house in a row, whatever stands round it.
     sort = np.where((wide < NARROW) & (high < 42), "punched", sort)
     sort = np.where(np.isin(kind, HOUSES), "house", sort)
@@ -327,17 +344,35 @@ def roof_looks(solids, shape, sort):
     )
 
 
-def style_of(name, sort, look, shape, step, habits):
+def lacks_of(solids, top, start):
+    """What each roof lacks, by the names in `LESS`: where another part of the house stands on it, and before there was any."""
+    shapes, whose = solids["shape"], solids["whose"]
+    middle = shapely.centroid(shapes)
+    middle = np.where(shapely.contains_properly(shapes, middle), middle, shapely.point_on_surface(shapes))
+    under, over = shapely.STRtree(shapes).query(middle, predicate="within")
+    carries = (whose[under] == whose[over]) & (top[over] > top[under] + 1) & (start[over] < top[under] + 4)
+    is_under = np.zeros(len(shapes), dtype=bool)
+    is_under[under[carries]] = True
+    until = np.array([(life or {}).get("end", np.inf) for life in solids["lives"]], float)
+    return np.select([is_under | (until <= LIFTS_SINCE), until <= MACHINES_SINCE], [" rim alone", " no machines"], "")
+
+
+def things_on(sort, look, shape, less, habits):
+    """What stands on a roof, for its style."""
+    if shape != "flat" or look != "gravel":
+        return {}
+    return {name: told for name, told in habits.on_roofs.get(sort, {}).items() if name not in LESS[less]}
+
+
+def style_of(name, sort, look, shape, step, habits, has):
     wall = habits.walls[sort]
     material = {"gravel": "gravel", "grass": "turf", "metal": "steel", "shingles": "bitumen"}[look]
     style = {
         "name": name,
         "walls": sort,
         "material": wall.material,
-        "roof": {"shape": str(shape), "look": str(look), "material": material},
+        "roof": {"shape": str(shape), "look": str(look), "material": material, **has},
     }
-    if shape == "flat" and look == "gravel":
-        style["roof"] |= habits.on_roofs.get(sort, {})
     if sort != "plain":
         style["floor"] = round(wall.floor * (0.96, 1, 1.04)[step], 2)
         style["bay"] = round(wall.bay * (0.92, 1.01, 1.1)[step], 2)

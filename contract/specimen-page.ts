@@ -31,6 +31,9 @@ export const ROWS = { form: 3, side: 1, copy: 2, grain: 2, cell: 1 } as const;
 export const BYTES_A_ROW = 16;
 export const MOST_ROWS = 16_384;
 
+/** How many more things a page holds at most: pieces, clouds of dots, surfaces that differ, and sorts of grain. */
+export const MOST_OF = { pieces: 32, clouds: 16, surfaces: 64, sorts: 64 } as const;
+
 /** The one entry of a page of a specimen. */
 export interface SpecimenOnPage {
   readonly shows: 'picture' | 'diagram';
@@ -45,6 +48,8 @@ export interface SpecimenOnPage {
    * Its fifth flat side lies in that surface.
    */
   readonly cutOut?: readonly [piece: number, form: number];
+  /** Which of its surfaces the one looks like that goes on round it, where the recipe tells that. */
+  readonly round?: number;
 }
 
 export interface SurfaceOnPage {

@@ -23,17 +23,19 @@ import { type StaysHeader, VERSION } from '../../../contract/pages.ts';
 import type { Offset } from '../../../contract/plane.ts';
 import { directionIn, type Tile } from '../../../contract/tiles.ts';
 import type { ExactDate } from '../../../contract/time/dates.ts';
+import { LAID_ON } from '../../../contract/towns.ts';
 import { numberOfGround } from '../../looks/grounds.ts';
 import {
   bytesOfCover,
   MOST_DOUBLED,
   ownOfCover,
   type PieceOfCover,
+  partOfWay,
   partsOfCover,
   rounded,
   stepOf,
 } from '../cover/packed.ts';
-import { type CoverThere, cornersAcross, coversThere, type NetOfTile, onTile } from './covers.ts';
+import { type CoverThere, cornersAcross, coversOn, coversThere, type NetOfTile, onTile } from './covers.ts';
 import { crowdsIn } from './crowds.ts';
 import { areaOf, cutsAlong, type Outline, outlinesIn } from './outlines.ts';
 import { placedIn, type StayMade } from './placed.ts';
@@ -193,16 +195,20 @@ function* coversIn(ground: GroundToMake, tile: Tile): Generator<StayMade> {
   const size = stepOfSize(sizeOfCovers(radius, tile.level));
   for (const cover of coversThere(rules, radius, there, net)) {
     const look = numberOfGround(rules.covers[cover.cover]?.look ?? '');
-    const own = ownOfCover(look, cover.order);
+    const own = ownOfCover(look, cover.order, cover.comesOut);
     for (const outline of outlinesOf(cover, net, radius)) {
       if (areaOf(outline.line) < LEAST_SQUARES && !outline.cuts.includes(true)) continue;
       yield* patchOf(outline, net, radius, there, { size, own });
     }
   }
+  const underTowns = rules.kinds.find(({ name }) => name === rules.towns?.ground);
+  const inTowns = underTowns ? coversOn(rules, underTowns) : LAID_ON.length;
   for (const { cover, on, ...piece } of coversOfTowns(there, net, radius)) {
     const which = rules.covers.findIndex(({ name }) => name === cover);
     const look = numberOfGround(rules.covers[which]?.look ?? '');
-    const own = ownOfCover(look, orderOf(tile.level, radius, overKinds(on), which));
+    // A street comes out before the ground under it. Else it would fade for a moment as the eye comes closer.
+    const comesOut = partOfWay(inTowns - LAID_ON.length + on, inTowns);
+    const own = ownOfCover(look, orderOf(tile.level, radius, overKinds(on), which), comesOut);
     yield* patchOf(piece, net, radius, there, { size, own });
   }
 }

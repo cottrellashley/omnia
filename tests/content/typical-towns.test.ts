@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import type { Style } from '../../contract/buildings.ts';
 import { STEPS_ACROSS } from '../../contract/lives.ts';
+import { coverOfLayer, LAYERS_A_LEVEL, LAYERS_FROM, MOST_COVERS } from '../../contract/made.ts';
 import { contentIn, unpacked } from '../../contract/page-file.ts';
 import type { Pair } from '../../contract/places.ts';
 import type { Offset } from '../../contract/plane.ts';
@@ -10,7 +11,7 @@ import type { TypicalGround } from '../../contract/typical.ts';
 import { pageOfRules, rulesTooLarge } from '../../cook/outside/typical.ts';
 import { dressIn } from '../../kit/templates/building/dress.ts';
 import { solidAt } from '../../kit/templates/building/packed.ts';
-import { coverAt, shapeAt } from '../../kit/templates/cover/packed.ts';
+import { coverAt, layerIn, STEPS_OF_WAY } from '../../kit/templates/cover/packed.ts';
 import type { SurfaceHere } from '../../kit/templates/typical/here.ts';
 import { staysMade } from '../../kit/templates/typical/page.ts';
 import { onFace } from '../../kit/templates/typical/surfaces.ts';
@@ -30,6 +31,7 @@ import {
   type TownHere,
   townOf,
 } from '../../kit/templates/typical/town/town.ts';
+import { toldBy } from '../kit/made/told.ts';
 import { cosmos } from './sky.ts';
 
 /*
@@ -387,21 +389,24 @@ test.for(Object.entries(TOWNS))('all that covers the ground of %s can be told on
   ] satisfies Offset[]) {
     for (const level of [12, 14, 16]) {
       const tile = tileAt(wayOf(place), level);
-      const { header, stays } = staysMade(ground, {
-        holds: 'covers',
-        of: rules.of,
-        plate: 'none',
-        tile,
-        from,
+      const page = staysMade(ground, { holds: 'covers', of: rules.of, plate: 'none', tile, from });
+      expect(page.header.entries).toBeGreaterThan(0);
+      expect(page.header.entries).toBeLessThanOrEqual(512);
+      const pieces = toldBy(page).map(({ own, shape }) => {
+        const nth = Math.floor((layerIn(own) % LAYERS_A_LEVEL) / MOST_COVERS);
+        const way = own[3] as number;
+        const cover = typical.covers[coverOfLayer(layerIn(own))]?.name;
+        return { nth, cover, begins: way % 16, ends: STEPS_OF_WAY - (way >> 4), shape };
       });
-      expect(header.entries).toBeGreaterThan(0);
-      expect(header.entries).toBeLessThanOrEqual(512);
-      let next = 0;
-      for (let at = 0; at < header.entries; at += 1) {
-        const { line, width } = coverAt(stays.shapes, next);
+      for (const { shape } of pieces) {
+        const { line, width } = coverAt(page.stays.shapes, shape);
         expect(line.length).toBeGreaterThanOrEqual(width === undefined ? 3 : 2);
-        ({ next } = shapeAt(stays.shapes, next));
       }
+      // A street is there in full before the soil under it comes out.
+      const soil = pieces.filter(({ nth, cover }) => nth === 0 && cover === 'soil');
+      const laidOnIt = pieces.filter(({ nth }) => nth >= LAYERS_FROM.towns);
+      const last = Math.max(0, ...laidOnIt.map(({ ends }) => ends));
+      for (const { begins } of soil) expect(begins).toBeGreaterThanOrEqual(last);
     }
   }
 });

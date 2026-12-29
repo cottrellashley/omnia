@@ -36,6 +36,8 @@ export interface Outside
     | 'rank'
     | 'flow'
   > {
+  /** What fills it wherever nothing else in it lies, in order of date, where that changes. It has no `material` then. */
+  readonly filledWith?: readonly FilledFrom[];
   /** What it came from, which stands in for it before its start. */
   readonly cameFrom?: readonly Origin[];
   /** The ball that it is, and what the ball goes through. What is no body, such as a system or a town, has none. */
@@ -109,6 +111,11 @@ export interface GroundOutside extends Pick<Ground, 'name' | 'across' | 'heading
 export interface Substance {
   readonly material: string;
   readonly state?: string;
+}
+
+/** What fills a thing from a date on. The first of a list may leave that out, and then does so from the start. */
+export interface FilledFrom extends Substance {
+  readonly from?: ExactDate;
 }
 
 /**
@@ -252,8 +259,16 @@ export interface CoarseEntry {
   readonly map: string;
   /** Its place among the grids of the page, counted from 0. */
   readonly grid: number;
-  /** What the whole globe throws back on the whole: the shares of red, green and blue light. */
-  readonly tone: Shares;
+  /**
+   * How far inside the land a place lies, on each face of the globe in their order, told as a coarse look tells it. Left out
+   * where all of the ground is land.
+   */
+  readonly land?: readonly Covered<{ readonly grid: number }>[];
+  /**
+   * What the whole globe throws back on the whole: the shares of red, green and blue light. Left out where water is part of
+   * it, because no picture says what that throws back.
+   */
+  readonly tone?: Shares;
 }
 
 /**
@@ -274,11 +289,14 @@ export interface LookEntry {
   readonly end: ExactDate;
 }
 
+/** What a piece of a layer shows from a date on. */
+export type Cut<Grid> = CutStart & Covered<Grid>;
+
 /**
- * What a piece of a layer shows from a date on: the grid that is named, or no grid, where an outline covers the whole
- * piece or nothing of the layer is in it. Such a piece reads as a grid with 255 or with 0 in every place.
+ * What a piece of ground shows of a layer: the grid that is named, or no grid, where an outline covers the whole piece or
+ * nothing of the layer is in it. Such a piece reads as a grid with 255 or with 0 in every place.
  */
-export type Cut<Grid> = CutStart & (Grid | { readonly whole: true } | { readonly nothing: true });
+export type Covered<Grid> = Grid | { readonly whole: true } | { readonly nothing: true };
 
 export interface CutStart {
   readonly from: ExactDate;

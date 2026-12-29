@@ -1,5 +1,5 @@
 import type { Id } from '../../contract/names.ts';
-import type { PageAddress } from '../../contract/pages.ts';
+import type { PageAddress, PageName } from '../../contract/pages.ts';
 import { compareDates, type ExactDate } from '../../contract/time/dates.ts';
 import type { View, Window } from '../../contract/view.ts';
 import type { StateOfChosen } from '../act/notices.ts';
@@ -16,7 +16,7 @@ import { choose, stepIn, widened, zoomTo } from '../brain/moves.ts';
 import { goNear } from '../brain/near.ts';
 import { planOf } from '../brain/plan.ts';
 import { pagesOfPlates, plateUnder } from '../brain/plate.ts';
-import { zoomedAt } from '../brain/pointer.ts';
+import { aimedFrom, zoomedAt } from '../brain/pointer.ts';
 import { runIntoEnd } from '../brain/stopping.ts';
 import { goTo, runTo, withPlate } from '../brain/time.ts';
 import { lastOf, subjectAt } from '../brain/tree.ts';
@@ -24,7 +24,7 @@ import type { CookedPage } from '../load/fetcher/cooked.ts';
 import { type Fetchers, keyOf, type Told, type Wanted } from '../load/fetching.ts';
 import { Loader } from '../load/loader.ts';
 import type { Known } from '../plan/known.ts';
-import { isSettled, type Need, type Plan } from '../plan/plan.ts';
+import { isSettled, type Need, type Plan, type Stop } from '../plan/plan.ts';
 import type { Painted } from '../shared/theme.ts';
 import { HeldPages, type Places } from './held.ts';
 import type { Moves, Parts } from './parts.ts';
@@ -183,6 +183,7 @@ export function wire({
       const zoomed = moves.zoomed(view, width);
       return zoomed && { view: zoomed, times: 1 };
     },
+    aimedFrom: (view, aim) => aimedFrom(known(), view, aim),
     zoomedAt(view, width, aim, size) {
       const next = zoomedAt(known(), view, width, windowOf(size), aim);
       if (!next) return undefined;
@@ -235,7 +236,7 @@ export function wire({
         loader.wantsElse();
       }
       loader.takeIn();
-      if (held.hasSpecimens) on?.prepareForSamples();
+      for (const { key, page } of held.specimens) on?.prepareForSample(key as PageName, page.specimen);
       if (held.hasNoRoot && !isToldOfNone) {
         isToldOfNone = true;
         throw new Error(`No release "${release}" lies at the address that was given.`);
@@ -269,6 +270,7 @@ export function wire({
       return on?.often ?? 'as a rule';
     },
     late: () => on?.late(),
+    leavesOut: (refreshes) => on?.leavesOut(refreshes) === true,
     get leansBack() {
       return on?.leansBack === true;
     },
@@ -317,7 +319,7 @@ export function wire({
   };
 
   /** What is wanted now, first things first. */
-  function* wantedNow(): Generator<Wanted | 'pause', void> {
+  function* wantedNow(): Generator<Wanted | Stop, void> {
     if (!held.known) {
       yield { address: { release, holds: 'root' } };
       for (const of of thingsIn(link)) yield { address: { release, holds: 'thing', of } };
@@ -348,11 +350,13 @@ export function wire({
         if (about[role].size >= held.places[role]) return true;
         about[role].add(key);
       }
+      // They are asked for a second ahead, whether they are here or not.
+      if (role === 'stays' || role === 'heights') on?.prepareForGround();
       held.use(key);
       return loader.isComing(wanted);
     };
     for (const need of nextPages(held.known, shown.view, shown.window, { going, wait, end }, isComing)) {
-      yield need === 'pause' ? need : wantedFor(need);
+      yield typeof need === 'string' ? need : wantedFor(need);
     }
     yield theTimes;
   }

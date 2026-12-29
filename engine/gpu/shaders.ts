@@ -6,12 +6,31 @@ export interface ShaderPiece {
   readonly code: string;
 }
 
+/** For each chip, the shader that is being read. */
+const reading = new WeakMap<GPUDevice, Promise<unknown>>();
+
 /**
  * Builds a shader from the text of its file, and from the pieces that it uses. One that does not build is told of by the
  * file with the fault in it, the line there, and the fault.
+ *
+ * A browser reads shaders on the same thread that hands the pictures to the chip, and all that were given at once in one
+ * go. So each waits here until the one before it has been read, and pictures come in between. On a software chip each picture
+ * takes so long that all those waits would cost more than they give.
  */
-export async function buildShader(
-  { device }: Chip,
+export function buildShader(
+  { device, about }: Chip,
+  ...text: readonly [file: string, code: string, ...pieces: readonly ShaderPiece[]]
+): Promise<GPUShaderModule> {
+  if (about.isSoftware) return readShader(device, ...text);
+  const before = reading.get(device);
+  const read = before ? before.then(() => readShader(device, ...text)) : readShader(device, ...text);
+  const isRead = read.catch(() => undefined);
+  reading.set(device, isRead);
+  return read;
+}
+
+async function readShader(
+  device: GPUDevice,
   file: string,
   code: string,
   ...pieces: readonly ShaderPiece[]

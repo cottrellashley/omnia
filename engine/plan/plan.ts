@@ -235,7 +235,10 @@ export interface Ball {
    * where its parent holds none, and as long as nothing of that picture has come in.
    */
   readonly coarse?: CoarseSeen;
-  /** What all of that ground throws back on the whole, and how far it has come in by the date. */
+  /**
+   * What all of that ground throws back on the whole, and how far it has come in by the date. Left out where there is water
+   * in it.
+   */
   readonly tone?: { readonly shares: Shares; readonly come: number };
   /**
    * The climate that its land takes its colours from. It is left out while its page is not held, and where no layer of a map
@@ -248,6 +251,8 @@ export interface Ball {
 export interface CoarseSeen {
   readonly page: PageName;
   readonly grid: number;
+  /** Where the land in it lies on each face of the globe, as a coarse look has it. Left out where all of it is land. */
+  readonly land?: readonly Grid[];
   /** How far the picture of the ground has come in by the date: more than 0, and up to 1. */
   readonly come: number;
 }
@@ -498,8 +503,24 @@ export interface StaysSeen {
    * time runs, whatever would come and go before anybody has seen it is summed up in the ground.
    */
   readonly shortest: number;
+  /** What the year does there to all that grows. Without it, everything stands as it does at its best. */
+  readonly year?: YearSeen;
+  /** How many of the lamps on the ground of that ball are lit by night at the date, as a share. Without it all are. */
+  readonly lit?: number;
   /** The pages that are held, each once. */
   readonly pages: readonly StaysPageSeen[];
+}
+
+/** What the year does at a date to whatever grows on a ground. Each is a share from 0 to 1. */
+export interface YearSeen {
+  /** How many of its leaves a tree has that lets them fall. */
+  readonly leaves: number;
+  /** How far they have turned yellow, red or brown. */
+  readonly turned: number;
+  /** How young they are. New leaves are lighter, and more yellow. */
+  readonly young: number;
+  /** How far grass has withered. */
+  readonly withered: number;
 }
 
 /** A page with some of what stands on the ground, by its place and by the date. */
@@ -527,6 +548,8 @@ export interface StaysPageSeen {
    * the page has only just come. Then they rise from there. By as much they look like the ground that they stand on.
    */
   readonly sunk: number;
+  /** How large each of those others counts as, in metres. Without it, every stay stands for itself. */
+  readonly standsFor?: number;
   /**
    * Of what stands in for others, how far it has gone because those are out, from 0 to 1. The next picture goes on from
    * there, so nothing comes back for another one that is late. Left out for what stands for itself.
@@ -583,6 +606,8 @@ export interface Lamp extends Light {
    * the body, as when that comes too near to the eye.
    */
   readonly shows: number;
+  /** How much glare there is round it, from 0 to 1, by how much of its light reaches the eye. */
+  readonly glares: number;
 }
 
 /** A body that may stand between a lamp and another body in the picture. */
@@ -610,6 +635,21 @@ export interface PointSeen {
   readonly kelvin: number;
   readonly isLamp: boolean;
   readonly strength: number;
+  /** Of a galaxy that looks too small to show any of its stars: how it lies in the picture, and how its arms are wound. */
+  readonly disc?: SmallDisc;
+}
+
+export interface SmallDisc {
+  /** Its up. It turns round that eastward, and its arms trail. */
+  readonly up: Spot;
+  /** The share of its light that lies in a flat disc. The rest is round, and looks the same from every side. */
+  readonly flat: number;
+  /** How much of its light lies in arms, from 0 up to 1. */
+  readonly armed: number;
+  /** A place in one of the arms, from its middle and in its radii. */
+  readonly arm?: Spot;
+  /** With how much of its light it is drawn, so that it is no brighter than looks well: more than 0, and up to 1. */
+  readonly lit: number;
 }
 
 /** What is strewn round one thing: the swarms and the clouds that are a part of it. */
@@ -722,3 +762,9 @@ export type Need =
   | { readonly heights: PageName; readonly bytes: number }
   | { readonly stays: PageName; readonly bytes: number }
   | { readonly specimen: PageName; readonly bytes: number };
+
+/**
+ * Where the order of what to ask for may stop until the next picture. At a `pause` it does so in any case. A `breath` comes
+ * before each longer look at a picture that lies ahead, and there it stops where this picture has no more time for it.
+ */
+export type Stop = 'pause' | 'breath';

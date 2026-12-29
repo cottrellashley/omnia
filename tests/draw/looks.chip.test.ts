@@ -147,7 +147,30 @@ describe('the face of a star', { timeout: PATIENCE }, () => {
     ];
     expect(greenOf(young) / redOf(young)).toBeLessThan((0.95 * greenOf(grown)) / redOf(grown));
   });
+
+  test('is red where the star is cool, golden where it is as hot as ours, and blue without any spot where it is hot', async () => {
+    const faceOf = (kelvin: number) => roundAbout('star', { watts: 1, kelvin });
+    const [cool, ours, hot] = [await faceOf(3000), await faceOf(5800), await faceOf(10_000)];
+    const [cooler, golden, hotter] = [cool, ours, hot].map((sides) => {
+      const [red = 0, green = 0, blue = 0] = meanOf(sides.flat());
+      return { green: green / red, blue: blue / red };
+    }) as [Tone, Tone, Tone];
+    expect(cooler.green).toBeLessThan(0.7 * golden.green);
+    expect(golden.blue).toBeLessThan(0.6);
+    expect(hotter.blue).toBeGreaterThan(1.2);
+    expect(hotter.green).toBeGreaterThan(1);
+    expect(spotsOn(cool)).toBeGreaterThan(0.0003);
+    expect(spotsOn(hot)).toBe(0);
+    // Whatever is about as hot as ours has the very same face.
+    expect(await faceOf(5600)).toEqual(ours);
+  });
 });
+
+/** The green and the blue of a light, against its red. */
+interface Tone {
+  readonly green: number;
+  readonly blue: number;
+}
 
 test(
   'land without plants has no green on it, and is otherwise like land that has them',
@@ -185,6 +208,27 @@ test(
   },
   PATIENCE,
 );
+
+test('smoke in the air makes noon dark, and is brown from space', { timeout: PATIENCE }, async () => {
+  // The ground is the same for both: half rock and half sea. Only the air over it is another, and has come halfway.
+  const atNoonUnder = async (look: string) => {
+    const radius = 3000;
+    const from = { look: 'bare rock', gone: 0.5 };
+    const body = ballWith(ballAt(look, [0, 0, -radius], radius), { look, axes: AXES, from });
+    const lamps = [lampAt('lamp', [0, 0, 100 * radius], 0.3 * radius)];
+    const [ground = []] = await lightFrom(planByHand({ things: [body], lamps }));
+    return meanOf(ground).reduce((sum, part) => sum + part, 0);
+  };
+  const [smoky, clear] = [await atNoonUnder('sea under smoke'), await atNoonUnder('sea')];
+  expect(clear).toBeGreaterThan(0.01);
+  expect(smoky).toBeLessThan(0.75 * clear);
+
+  const [red = 0, green = 0, blue = 0] = meanOf((await roundAbout('sea under smoke')).flat());
+  expect(red).toBeGreaterThan(1.05 * green);
+  expect(green).toBeGreaterThan(1.05 * blue);
+  const [, , skyBlue = 0] = meanOf((await roundAbout('sea')).flat());
+  expect(blue).toBeLessThan(2 * skyBlue);
+});
 
 describe('the ground from close by', { timeout: PATIENCE }, () => {
   /** How bright the picture is at each place in its middle. The body is so many pictures wide in radius, and lit aslant. */

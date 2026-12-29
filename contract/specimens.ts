@@ -1,5 +1,5 @@
 import { type Evidence, evidenceFor } from './evidence.ts';
-import { type Colour, colour, type Form, form, howMany, seed, sides } from './forms.ts';
+import { type Colour, colour, type Form, form, type Ground, ground, howMany, seed, sides } from './forms.ts';
 import { type Id, id } from './names.ts';
 import { metres, type Point, three } from './places.ts';
 import {
@@ -44,6 +44,11 @@ export interface Specimen {
    * outside of its material does, so it can open in a wall. Without this it is not cut from any surface.
    */
   readonly top?: number;
+  /**
+   * How that surface looks all round it, where many small things make it up: the gravel of a roof, the blades of a lawn.
+   * Round one block nobody tells it, because the surface looks as the block does. Without this it stays as it was drawn.
+   */
+  readonly surface?: Ground;
   /** Where the way goes on. Without this, nobody has made what lies further down, or the way ends here. */
   readonly next?: Next;
   /** What fills the space between its pieces. */
@@ -276,6 +281,7 @@ export function specimen(terms: Terms): Reader<Specimen> {
     shows: optional(oneOf('picture', 'diagram'), 'picture'),
     reach: metres,
     top: optional(metres),
+    surface: optional(ground),
     next: optional(record<Next>({ specimen: id, at: optional(place, [0, 0, 0]) })),
     medium: record<Medium>({ dark: colour, light: colour, sight: optional(metres) }),
     oneBeat: optional(number('seconds, more than 0', (seconds) => seconds > 0)),
@@ -292,11 +298,29 @@ export function specimen(terms: Terms): Reader<Specimen> {
       ),
       [],
     ),
-    evidence: evidenceFor('names', 'shows', 'reach', 'top', 'next', 'medium', 'one beat', 'pieces', 'words'),
+    evidence: evidenceFor(
+      'names',
+      'shows',
+      'reach',
+      'top',
+      'surface',
+      'next',
+      'medium',
+      'one beat',
+      'pieces',
+      'words',
+    ),
     account: optional(name, terms.account),
   });
   return andThen(whole, (specimen, given) => {
-    const { reach, top = 0 } = specimen;
+    const { reach, top = 0, surface, pieces } = specimen;
+    if (surface && specimen.top === undefined) {
+      return say(inside(given, 'surface'), 'Say how far above the middle this surface lies, in "top".');
+    }
+    if (surface && pieces.some(({ madeOf }) => madeOf.some((form) => 'block' in form))) {
+      const said = 'A surface looks as the block does that is cut out of it. Leave this out.';
+      return say(inside(given, 'surface'), said);
+    }
     if (top <= reach) return specimen;
     const said = `This surface lies ${top} m from the middle, and nothing in the sample lies further from there than ${reach} m. Correct one of the two.`;
     return say(inside(given, 'top'), said);

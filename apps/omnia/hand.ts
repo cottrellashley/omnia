@@ -26,7 +26,10 @@ export interface Hands {
   find(): void;
 }
 
-/** Follows every hand on the picture, and the keys while no field has them. */
+/**
+ * Follows every hand on the picture, the wheel all over the page, and the keys while no field has them. In a small window
+ * what is written over the picture covers much of it, and the wheel zooms there as well.
+ */
 export function followHands(place: HTMLElement, hands: Hands): void {
   const { act, stopOrGoOn, flyOrLetGo } = hands;
   const glide = (glided: Glided) => act({ glide: glided });
@@ -34,9 +37,10 @@ export function followHands(place: HTMLElement, hands: Hands): void {
   place.tabIndex = 0;
   const aim = aimOfWheel(hands);
   followPointers(place, { ...hands, ...aim.told }, glide);
-  place.addEventListener(
+  addEventListener(
     'wheel',
     (event) => {
+      if (event.target !== place && isOnList(event)) return;
       // The browser would make its own page larger.
       event.preventDefault();
       glide({ zoom: 2 ** doublingsOf(event, place.clientHeight), ...aim.at(spotOf(event)) });
@@ -112,6 +116,17 @@ function asksToFind({ key, ctrlKey, metaKey, altKey, target }: KeyboardEvent): b
 function isOnControl(target: EventTarget | null): boolean {
   const control = 'input, select, textarea, button, a, summary, [role=slider]';
   return target !== null && 'closest' in target && (target as Element).closest(control) !== null;
+}
+
+/** Whether a wheel turns over a list that goes on beyond what is seen of it. That scrolls then, and the picture stays. */
+function isOnList({ target, deltaX, deltaY }: WheelEvent): boolean {
+  const isAcross = Math.abs(deltaX) > Math.abs(deltaY);
+  for (let part = target instanceof Element ? target : null; part; part = part.parentElement) {
+    const { overflowX, overflowY } = getComputedStyle(part);
+    const goesOn = isAcross ? part.scrollWidth > part.clientWidth : part.scrollHeight > part.clientHeight;
+    if (goesOn && /auto|scroll/.test(isAcross ? overflowX : overflowY)) return true;
+  }
+  return false;
 }
 
 /** For each pixel of a wheel the picture gets e to this power times as wide. A notch of a mouse is 100, and makes 4.9%. */

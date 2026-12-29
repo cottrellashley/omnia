@@ -10,6 +10,7 @@ import { stepsFrom } from '../directory/materials.ts';
 import { stretchOf } from '../map/keys.ts';
 import { isBlock } from '../specimen/outside.ts';
 import { type Area, holesIn, within } from './areas.ts';
+import { fillsOf } from './fills.ts';
 import { bodyShownFor, datesOf, inTheMiddleOf, stretchOfBall } from './there.ts';
 
 /*
@@ -113,8 +114,7 @@ function topsOf(block: Block, id: Id): OnTop[] {
 
 /** What a thing is made of wherever nothing else says it, if anybody has said so. */
 function itself(block: Block, id: Id): OnTop[] {
-  const { material, state } = block.thing(id);
-  return madeOf({ material, state, dates: datesOf(block, id) });
+  return fillsOf(block, id).flatMap(madeOf);
 }
 
 function topsOfBall(block: Block, id: Id, ball: Body): OnTop[] {

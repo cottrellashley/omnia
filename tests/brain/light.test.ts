@@ -153,6 +153,37 @@ test('the four lamps that are brightest at the middle of the picture light it, t
   }
 });
 
+test('a lamp has as much glare as the light asks for that reaches the eye, whatever else shines', () => {
+  const lot = chances(83n);
+  const deep = 1 / (2 * Math.tan((limits.pictures.perspective.degrees / 2) * (Math.PI / 180)));
+  const count = { none: 0, some: 0, whole: 0 };
+  for (let round = 0; round < 2000; round += 1) {
+    const [width, watts] = [10 ** lot.between(10, 18), 10 ** lot.between(22, 30)];
+    const at = [0, 1, 2].map(() => lot.between(-0.4, 0.4) * width) as unknown as Vector;
+    const lamp: TestBall = { thing: 'lamp', at, radius: 1e6, watts };
+    const others = [1, 2].map((which) => ({ ...lamp, thing: `other ${which}`, watts: watts / 10 }));
+    const glares = (width: number, ...more: TestBall[]) => {
+      const { lamps } = lightIn([lamp, ...more].map(hereOf), width, () => false);
+      return lamps.find(({ thing }) => thing === 'lamp')?.glares ?? Number.NaN;
+    };
+    const found = glares(width);
+    // The light spreads out over a ball round the lamp, up to where the eye stands.
+    const far = Math.hypot(at[0], at[1], at[2] - deep * width);
+    const arrives = watts / (4 * Math.PI * far * far);
+    const which = arrives <= 1e-7 ? 'none' : arrives >= 1e-4 ? 'whole' : 'some';
+    if (which === 'none') expect(found).toBe(0);
+    else if (which === 'whole') expect(found).toBeCloseTo(1, 12);
+    else expect(found > 0 && found < 1).toBe(true);
+    count[which] += 1;
+    expect(glares(width, ...others)).toBe(found);
+    // The further off the eye goes, the less there is, and never less at once.
+    const further = glares(1.02 * width);
+    expect(further).toBeLessThanOrEqual(found + 1e-12);
+    if (at[2] < 0) expect(found - further).toBeLessThan(0.02);
+  }
+  expect(Math.min(...Object.values(count))).toBeGreaterThan(200);
+});
+
 /**
  * The worlds in which bodies stand in each other's light. In the first tiny world the moon goes round in the plane of
  * the system here, so that it comes before the sun in every month and not once in many years.

@@ -77,7 +77,7 @@
 | A piece of the hull, with its white outside | 5 mm | That it is built in layers, and how much of its weight is glass |
 | Its fibres, where it was broken | 0.08 mm | How thick a fibre is |
 
-Glass fibre ends there for now. Its next step is glass itself, which leads on in a change of its own.
+From there glass fibre goes on into glass itself, at the tip of a crack in the end of a broken fibre. A pane of glass leads through the same crack.
 
 **Measured molecules come from the protein data bank,** which is open to all under CC0. Its files say where each atom lies. So the harvester and the molecule are no drawings of ours.
 

@@ -1,0 +1,9 @@
+#!/bin/bash
+# All steps from the pictures of today to the folded sheets of the ground before: all.sh <repo>
+set -e; cd /home/user/lab/globe
+python3 natural2.py > log.natural 2>&1; python3 dates.py > log.dates 2>&1
+printf '0\n4\n3\n1\n2\n5\n' | xargs -P 3 -I{} python3 before.py {} > log.before 2>&1
+python3 sheets_before.py
+for i in 0 1 2; do node fold_before.ts $1 drawn folded $i 3 > fold.$i.jsonl & done; wait
+node unfold_before.ts $1 folded unfolded
+python3 weigh.py $1/content/cosmos/earth folded

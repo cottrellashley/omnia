@@ -5,6 +5,7 @@ import { TILT, tiltingOf } from '../../contract/tilt.ts';
 import { type Ahead, nextTiles, type Picture } from '../../engine/brain/order.ts';
 import { keyOf, type Told, type Wanted } from '../../engine/load/fetching.ts';
 import { Loader } from '../../engine/load/loader.ts';
+import type { Stop } from '../../engine/plan/plan.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import type { HomeLine } from '../home-line.ts';
 import { levelFor, tilesSeen } from '../oracles/tiles.ts';
@@ -134,7 +135,7 @@ export function ride({ look, from, legs, settled, tileBytes, line, counted = loo
   });
 
   /** The pages of the tiles that come next. A tile whose page of the directory is not here cannot be asked for yet. */
-  function* pagesInOrder(): Generator<Wanted | 'pause', void> {
+  function* pagesInOrder(): Generator<Wanted | Stop, void> {
     const wait = loader.wait + UNPACKING;
     const ahead = aheadFrom<Tile>({
       after: (ms) => look(width * 10 ** ((speed * (wait + ms)) / 1000)),
@@ -146,7 +147,7 @@ export function ride({ look, from, legs, settled, tileBytes, line, counted = loo
         : directoryOf(tile);
     };
     for (const next of nextTiles(ahead, (tile) => loader.isComing(pageOf(tile)))) {
-      if (next === 'pause') {
+      if (typeof next === 'string') {
         yield next;
         continue;
       }

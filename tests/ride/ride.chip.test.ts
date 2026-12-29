@@ -3,7 +3,7 @@ import { type Browser, chromium } from 'playwright-core';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { FLAGS } from '../../tools/browser/browser.ts';
 import { pinnedChrome } from '../../tools/browser/chrome.ts';
-import { slowInWorker } from '../../tools/ride/listen.ts';
+import { type SlowSite, serveOverLine } from '../../tools/ride/line.ts';
 import { rideAlong } from '../../tools/ride/rider.ts';
 import type { Route } from '../../tools/ride/route.ts';
 import { openSite, PATIENCE_AT_FIRST, type Site } from '../published.ts';
@@ -22,19 +22,26 @@ const ROUTE: Route = {
 };
 
 let site: Site;
+let slowed: SlowSite;
 let browser: Browser;
 beforeAll(async () => {
   site = await openSite(REPOSITORY, ['tests/worlds/one']);
-  browser = await chromium.launch({ executablePath: await pinnedChrome(), args: [...FLAGS] });
+  slowed = await serveOverLine(site.address, { megabitsASecond: 100, roundTrip: 20 });
+  browser = await chromium.launch({
+    executablePath: await pinnedChrome(),
+    args: [...FLAGS, ...slowed.flags],
+  });
 }, PATIENCE_AT_FIRST);
 afterAll(async () => {
   await browser?.close();
+  await slowed?.close();
   await site?.close();
 });
 
 test('the ride hears of pictures, of the chip, of its room and of what comes over the line', async () => {
-  const window = { width: 160, height: 90 };
-  const address = new URL('/omnia/?world=one', site.address).href;
+  // The middle of an odd height lies between two pixels.
+  const window = { width: 160, height: 91 };
+  const address = new URL('/omnia/?world=one', slowed.address).href;
   const { opening, built, legs, jumps, isSoftware, faults } = await rideAlong(
     browser,
     address,
@@ -56,57 +63,3 @@ test('the ride hears of pictures, of the chip, of its room and of what comes ove
   expect(timed?.surfaces?.most).toBeGreaterThan(0);
   expect(leg?.onChip).toBeGreaterThan(1e6);
 }, 120_000);
-
-test('over a slow line each answer takes a round trip, and all of them share the line', async () => {
-  const page = await browser.newPage();
-  try {
-    await page.goto(new URL('/omnia/', site.address).href, { waitUntil: 'commit' });
-    // 1,000 bytes take 10 ms.
-    await page.evaluate(`(${slowInWorker})({ megabitsASecond: 0.8, roundTrip: 100 })`);
-    const told = await page.evaluate(async () => {
-      const at = performance.now();
-      const ask = async (name: string) => {
-        const answer = await fetch(`/omnia/?${name}`, { cache: 'reload' });
-        const { length } = await answer.text();
-        const took = performance.now() - at;
-        const recordOf = () =>
-          performance.getEntriesByType('resource').find(({ name }) => name === answer.url);
-        // The browser may write its record of a request a while after the answer.
-        while (!recordOf()) await new Promise((then) => setTimeout(then, 5));
-        return { length, took, end: (recordOf() as PerformanceResourceTiming).responseEnd - at };
-      };
-      return Promise.all([ask('one'), ask('two')]);
-    });
-    const [first = Number.NaN, last = Number.NaN] = told.map(({ took }) => took).toSorted((a, b) => a - b);
-    const alone = (told[0]?.length ?? 0) / 100;
-    expect(alone).toBeGreaterThan(5);
-    expect(first).toBeGreaterThan(100 + alone);
-    expect(last).toBeGreaterThan(100 + 2 * alone);
-    // The engine learns the speed of the line from when an answer had come.
-    for (const { took, end } of told) expect(Math.abs(took - end)).toBeLessThan(50);
-  } finally {
-    await page.close();
-  }
-});
-
-test('a host can take another time for each answer', async () => {
-  const page = await browser.newPage();
-  try {
-    await page.goto(new URL('/omnia/', site.address).href, { waitUntil: 'commit' });
-    await page.evaluate(`(${slowInWorker})({ megabitsASecond: 1000, roundTrip: 10, host: 200 })`);
-    const took = await page.evaluate(async () => {
-      const ask = async (_: unknown, number: number) => {
-        const at = performance.now();
-        await (await fetch(`/omnia/?${number}`, { cache: 'reload' })).text();
-        return performance.now() - at;
-      };
-      return (await Promise.all(Array.from({ length: 41 }, ask))).toSorted((one, other) => one - other);
-    });
-    const [least = 0, middle = 0, most = 0] = [took[0], took[20], took[40]];
-    expect(middle).toBeGreaterThan(120);
-    expect(middle).toBeLessThan(400);
-    expect(most / least).toBeGreaterThan(3);
-  } finally {
-    await page.close();
-  }
-}, 60_000);

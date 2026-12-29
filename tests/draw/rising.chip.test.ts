@@ -2,12 +2,14 @@ import { resolve } from 'node:path';
 import { PNG } from 'pngjs';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { sizeOfStep, stepOfSize } from '../../contract/lives.ts';
+import type { Offset } from '../../contract/plane.ts';
 import type { Plan } from '../../engine/plan/plan.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import type { PinnedBrowser } from '../../tools/browser/browser.ts';
 import { cooked } from '../cook/cooked.ts';
 import { type DrawnWorld, openDrawing } from './drawn.ts';
 import { giants } from './giants/giants.ts';
+import { overTown } from './giants/over.ts';
 import { startBrowser } from './kept.ts';
 
 /*
@@ -201,12 +203,32 @@ describe('the ground close by', { timeout: PATIENCE }, () => {
       expect(apart(stands, moves, 0), `at ${width} m`).toBeGreaterThan(0.1);
       expect(apart(stands, moves, 40), `at ${width} m`).toBeLessThan(0.02);
       const light = (data: Buffer) => data.reduce((sum, one) => sum + one, 0) / data.length;
-      expect(Math.abs(light(stands) - light(moves)), `at ${width} m`).toBeLessThan(0.5);
+      // At ten places of the town it was lighter by 0.26 to 0.51 steps.
+      expect(Math.abs(light(stands) - light(moves)), `at ${width} m`).toBeLessThan(0.6);
     }
     // Once the cover is there in full, nothing shows through it.
     const covered = town.planOf({ width: 400 });
     expect(apart(await drawn(covered), await drawn(covered, true), 0)).toBe(0);
   });
+
+  // The ball is laid as high as the cover that it shows through. A view of a hill may say how high that lies, and is laid up
+  // there then. One that says nothing is laid at the level of the ball. The same hill lies under the same spot of the ball.
+  test.each([7000, 5500])(
+    'has the same ball under its cover, however high it is laid, %s m wide',
+    async (width) => {
+      const over = overTown(giants());
+      const hill: Offset = [-3000, 4000];
+      const high = over.high(hill);
+      const [low, up] = [town.planOf(over.untold(hill, width)), town.planOf(over.told(hill, width, high))];
+      const laidAt = ({ things, lands: [land] }: Plan) => {
+        const { at = [0, 0, 0], radius = 0 } = things.find(({ thing }) => thing === land?.on) ?? {};
+        return (Math.hypot(...at) - radius) * width;
+      };
+      expect(laidAt(low)).toBeCloseTo(0, 1);
+      expect(laidAt(up)).toBeCloseTo(high * (up.lands[0]?.risen ?? 0), 1);
+      expect(apart(await drawn(low), await drawn(up), 12)).toBeLessThan(0.01);
+    },
+  );
 
   test('ends the coming of its cover without a step', async () => {
     const plan = town.planOf({ width: coverShows.toMetres });

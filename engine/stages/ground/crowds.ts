@@ -109,8 +109,9 @@ export async function buildCrowds(
       /** How far the ground in the middle of the picture lies from the middle of the body. */
       const ground = Math.hypot(...middle);
       const [stood, blocks]: [Drawn[], BlocksDrawn[]] = [[], []];
-      let highest = 0;
-      for (const { of, metre, risen, pages } of plan.stays) {
+      /** How high the highest tree may be, and how many leaves the barest has. */
+      let [highest, leaves] = [0, 1];
+      for (const { of, metre, risen, year, pages } of plan.stays) {
         for (const { page, radius, comesOut } of pages) {
           const [faces, crowds] = [held.faces(page), held.crowds(page)];
           if (standing.rowOf(page) === undefined || !faces || !crowds) continue;
@@ -124,6 +125,7 @@ export async function buildCrowds(
           if (crowds.trees > 0) {
             stood.push({ shelf, first, many: crowds.trees });
             highest = Math.max(highest, crowds.high);
+            leaves = Math.min(leaves, year?.leaves ?? 1);
           }
           for (const { look, ...some } of crowds.blocks) {
             if (isTooSmall(look, comesOut / metre)) continue;
@@ -132,7 +134,7 @@ export async function buildCrowds(
         }
       }
       const metre = Math.min(...pixels) / plan.width;
-      trees.take(stood, WIDEST * highest * metre);
+      trees.take(stood, WIDEST * highest * metre, leaves);
       files.take(blocks, plan.date, { metre, lit, pixels });
     },
     draw(pass) {

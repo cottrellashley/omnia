@@ -27,8 +27,12 @@ struct Covered {
 // What covers the ground at a point. The point is counted as in eye.wgsl, and has the place that the ground has there
 // before its height is added.
 fn cover_at(point: vec3f, eye: Eye) -> Covered {
-  let at = place_on_cover(point, eye);
-  if at.x < 0 { return Covered(0, 0, vec3f(0), 0, vec2f(0), vec2f(0)); }
+  let pixel = pixel_on_cover(point, eye);
+  // Past the edge of those pictures nothing is known.
+  if any(pixel < vec2f(0)) || any(pixel > eye.pixels * COVER_REACHES) {
+    return Covered(0, 0, vec3f(0), 0, vec2f(0), vec2f(0));
+  }
+  let at = read_at(pixel, eye);
   let colours = textureSampleLevel(cover_colours, cover_between, at, 0);
   let others = textureSampleLevel(cover_rest, cover_between, at, 0);
   if colours.a < 0.002 { return Covered(0, 0, vec3f(0), 0, vec2f(0), at); }
@@ -38,21 +42,22 @@ fn cover_at(point: vec3f, eye: Eye) -> Covered {
   return Covered(colours.a, others.a, root * root, rest.x, leans_in(rest.yz), at);
 }
 
-// Where such a point lies in the pictures of the cover. Past their edge both numbers are less than 0.
-fn place_on_cover(point: vec3f, eye: Eye) -> vec2f {
+// Which pixel of the pictures of the cover such a point lies on. They may end before that.
+fn pixel_on_cover(point: vec3f, eye: Eye) -> vec2f {
   let lands = in_picture(point, eye);
-  let pixel = (in_cover(lands.xy / lands.w, eye) * vec2f(0.5, -0.5) + 0.5) * eye.pixels + cover_begins(eye);
-  // There may be room for more pixels than are drawn. No pixel past the last that is drawn may be read.
-  let drawn = eye.pixels * COVER_REACHES;
-  if any(pixel < vec2f(0)) || any(pixel > drawn) { return vec2f(-1); }
-  return clamp(pixel, vec2f(0.5), drawn - 0.5) / vec2f(textureDimensions(cover_colours));
+  return (in_cover(lands.xy / lands.w, eye) * vec2f(0.5, -0.5) + 0.5) * eye.pixels + cover_begins(eye);
 }
 
-// How much of the light of street lamps and cars falls on the ground at such a point by night, from 0 to 1.
+// Where to read those pictures for a pixel. There may be room for more pixels than are drawn, and none past the last that is
+// drawn may be read.
+fn read_at(pixel: vec2f, eye: Eye) -> vec2f {
+  return clamp(pixel, vec2f(0.5), eye.pixels * COVER_REACHES - 0.5) / vec2f(textureDimensions(cover_colours));
+}
+
+// How much of the light of street lamps and cars falls on the ground at such a point by night, from 0 to 1. A wall at the
+// edge of the picture may have its foot past the edge of those of the cover. It is lit as the ground is that lies nearest.
 fn lamplight_at(point: vec3f, eye: Eye) -> f32 {
-  let at = place_on_cover(point, eye);
-  if at.x < 0 { return 0; }
-  return textureSampleLevel(cover_lamps, cover_between, at, 0).r;
+  return textureSampleLevel(cover_lamps, cover_between, read_at(pixel_on_cover(point, eye), eye), 0).r;
 }
 
 // The way that something faces, once it leans so much more. `faces` has the length 1, and so has what comes out.

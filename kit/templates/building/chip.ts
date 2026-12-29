@@ -53,21 +53,16 @@ export interface BridgeOnPage extends PlacedOnPage {
 
 export interface ChipFaces {
   /**
-   * The faces of what stands on roofs come before all others, so that somebody who is far off can leave them out: first
-   * those that the one angle never sees, and then those that it sees. After them come the others that it sees, and last the
-   * others that it never does. Each of the four begins with the nearest to the eye and ends with the furthest.
+   * The faces of what stands on roofs come before all others, so that somebody who is far off can leave them out. After
+   * them come the others that the one angle sees, and last those that it never does. Each of the three begins with the
+   * nearest to the eye and ends with the furthest.
    */
   readonly bytes: Uint8Array<ArrayBuffer>;
   /** How many of all of them are seen, and how many are there only for the shadows that they throw. */
   readonly seen: number;
   readonly onlyShadows: number;
-  readonly onRoofs: OnRoofs;
-}
-
-/** How many faces what stands on roofs has, and how many of those are seen. */
-export interface OnRoofs {
-  readonly seen: number;
-  readonly all: number;
+  /** How many of those that are seen stand on roofs. */
+  readonly onRoofs: number;
 }
 
 /**
@@ -94,17 +89,25 @@ function addBuilding(rows: Rows, { solid, sight, row, place }: BuildingOnPage, t
   const lengths = lengthsOf(solid);
   for (const face of facesOf(solid)) {
     const isSeen = isInSight(face, sight) && facesTheEye(face, toward);
-    if (!isSeen && isFlat(face)) continue;
+    if (!isSeen && !throwsShade(face)) continue;
     const dress = dressOfFace(face, sight, solid, lengths);
     rows.add(face.corners, dress, row, nearness(face.corners, place, toward), turnOf(face.sort, isSeen));
   }
+}
+
+/** How many of the faces of a building the chip gets. */
+export function manyForChip(faces: readonly Face[], sight: Sight, facing: Facing): number {
+  const { toward } = axesOnGround(facing);
+  return faces.filter((face) => {
+    return throwsShade(face) || (isInSight(face, sight) && facesTheEye(face, toward));
+  }).length;
 }
 
 function addBridge(rows: Rows, { bridge, row, place }: BridgeOnPage, toward: Corner): void {
   const { faces, rods } = madeOfBridge(bridge);
   for (const face of faces) {
     const isSeen = facesTheEye(face, toward);
-    if (!isSeen && isFlat(face)) continue;
+    if (!isSeen && !throwsShade(face)) continue;
     const near = nearness(face.corners, place, toward);
     rows.add(face.corners, openDress(face), row, near, turnOf(face.sort, isSeen));
   }
@@ -118,17 +121,21 @@ function isOnRoof(sort: Sort): boolean {
   return sort === 'unit' || sort === 'tank';
 }
 
-/** When a face comes among all of a page: as one of the four in `ChipFaces`. */
-type Turn = 0 | 1 | 2 | 3;
+/** When a face comes among all of a page: as one of the three in `ChipFaces`. */
+type Turn = 0 | 1 | 2;
 
 function turnOf(sort: Sort, isSeen: boolean): Turn {
-  if (isOnRoof(sort)) return isSeen ? 1 : 0;
-  return isSeen ? 2 : 3;
+  if (isOnRoof(sort)) return 0;
+  return isSeen ? 1 : 2;
 }
 
-/** Light that comes in through a roof that is left out still meets a wall from behind. So nobody misses its shadow. */
-function isFlat({ sort }: Face | FaceOfBridge): boolean {
-  return sort === 'deck' || sort === 'rim';
+/**
+ * Whether a face that nobody sees is there for its shadow. Light that comes in through a roof that is left out still meets a
+ * wall from behind, so nobody misses the shadow of a roof. What stands on a roof is small, and what light gets past it
+ * where its far sides are left out falls behind it, where nobody sees that.
+ */
+function throwsShade({ sort }: Face | FaceOfBridge): boolean {
+  return sort !== 'deck' && sort !== 'rim' && !isOnRoof(sort);
 }
 
 /** How long each edge of a plan is, and where it begins. */
@@ -279,16 +286,8 @@ class Rows {
     });
     const bytes = new Int16Array(16 * count);
     for (const [at, row] of order.entries()) bytes.set(numbers.subarray(16 * row, 16 * row + 16), 16 * at);
-    const [hidden, seen, others] = [0, 1, 2].map((turn) => turns.filter((own) => own === turn).length) as [
-      number,
-      number,
-      number,
-    ];
-    return {
-      bytes: new Uint8Array(bytes.buffer),
-      seen: seen + others,
-      onlyShadows: count - seen - others,
-      onRoofs: { seen, all: hidden + seen },
-    };
+    const until = (turn: Turn) => turns.filter((own) => own <= turn).length;
+    const [onRoofs, seen] = [until(0), until(1)];
+    return { bytes: new Uint8Array(bytes.buffer), seen, onlyShadows: count - seen, onRoofs };
   }
 }

@@ -205,6 +205,24 @@ export function makeInnerPicture(
   });
 }
 
+/**
+ * Clears a picture that was just made. A chip looks for the room of a picture only once it draws on it, and for a large one
+ * that takes milliseconds. So whoever makes several ahead of time clears each of them in a turn of its own.
+ */
+export function clearPicture({ device }: Chip, picture: GPUTexture): void {
+  const encoder = device.createCommandEncoder({ label: `room for ${picture.label}` });
+  const view = picture.createView();
+  const isOfDepths = picture.format.startsWith('depth');
+  const depths = { view, depthClearValue: 0, depthLoadOp: 'clear', depthStoreOp: 'store' } as const;
+  encoder
+    .beginRenderPass({
+      colorAttachments: isOfDepths ? [] : [{ view, loadOp: 'clear', storeOp: 'store' }],
+      ...(isOfDepths && { depthStencilAttachment: depths }),
+    })
+    .end();
+  device.queue.submit([encoder.finish()]);
+}
+
 /** Gives a picture back that another one takes the place of, for example because the window has grown. */
 export function giveBackPicture({ held }: Chip, picture: GPUTexture): void {
   held.delete(picture.label);
@@ -263,10 +281,14 @@ export function makeCubeMap(
 export function makeBakedSheet(
   chip: Chip,
   name: string,
-  sheet: { readonly side: number; readonly layers: number; readonly copies: number },
+  sheet: {
+    readonly side: number;
+    readonly layers: number;
+    readonly copies: number;
+    readonly format?: 'rgba8unorm' | 'rgba8snorm' | 'rgba16float';
+  },
 ): GPUTexture {
-  const { side, layers, copies } = sheet;
-  const format = 'rgba8unorm';
+  const { side, layers, copies, format = 'rgba8unorm' } = sheet;
   let pixels = 0;
   for (let copy = 0; copy <= copies; copy += 1) pixels += layers * Math.floor(side / 2 ** copy) ** 2;
   hold(chip, name, pixels * BYTES_A_PIXEL[format]);
@@ -275,8 +297,11 @@ export function makeBakedSheet(
     size: [side, side, layers],
     mipLevelCount: 1 + copies,
     format,
+    // No pass can draw into numbers below 0, in the core of WebGPU. A shader can write them.
     usage:
-      GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING,
+      GPUTextureUsage.STORAGE_BINDING |
+      GPUTextureUsage.TEXTURE_BINDING |
+      (format === 'rgba8snorm' ? 0 : GPUTextureUsage.RENDER_ATTACHMENT),
   });
 }
 

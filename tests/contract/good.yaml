@@ -232,6 +232,7 @@ specimen: block:good/block
 names: [{ name: A block, language: en }]
 reach: 0.01
 top: 0.008
+surface: { wash: "#9a9088", rough: 0.7, look: gravelly, wide: 1e-3 }
 next: { specimen: block:good/grain, at: [0, 0, 0.004] }
 medium: { dark: "#101418", light: "#90989c" }
 pieces:
@@ -367,4 +368,17 @@ covers:
 kinds:
   - { name: sand, on: [land], covers: [{ cover: sand }] }
   - { name: snow field, on: [land], warmest: { least: -60, most: 0 }, covers: [{ cover: snow }] }
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# What fills it changes with the date, as the young universe did.
+thing: block:good/glow
+names: [{ name: Glow, language: en }]
+life: { start: -900000 }
+parent: block:good/all
+rank: 1
+filled with:
+  - { material: gas, state: thin }
+  - { after: 1000 years, material: rock, state: solid }
+  - { date: 100, material: nothing }
 evidence: [{ source: block:good/source, sure: made up }]
