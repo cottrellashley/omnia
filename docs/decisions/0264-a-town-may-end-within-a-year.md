@@ -12,7 +12,7 @@
 
 **3. The Earth has 207 towns that are written down whole, by hand.** `docs/handoff/lab/towns/famous.csv` holds them: where each lay, its first and last year, and how far it reached in some years. They are capitals, harbours and holy towns that the lists of people lack, or have in a wrong place or a wrong age. For 8 more the list only takes away years in which another town stood there.
 
-**4. The streets outlast the houses.** The ground of a town is told for some 25 years at once, as it lies in their middle. Where a town came to its end before that, its ground is told as it lay on the last day. So Pompeii has its streets in the year 78, and they stay without houses until the year 100.
+**4. The streets outlast the houses.** The ground of a town is told for some 25 years at once, as it lies in their middle. Where a town came to its end before that, its ground is told as it lay on the last day. So Pompeii has its streets in the year 78, and they stay without houses until the year 100. A village between the fields does not count for this: where one of them ends, the next one mostly stands in the same place from that day on.
 
 **5. The script puts them into the table.** `true_places.py` takes the list as one more file. A town of the list takes the place of the row that had its name. `bare.py` beside it asks the table for the 418 towns of `well-known.csv`, and prints those that are bare.
 
