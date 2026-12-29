@@ -3,7 +3,7 @@
 - Date: 28 December 2026
 - Status: accepted. The owner's words decide the feel (R37, R39) and that time goes on during a flight (R43), so questions 5, 27, 29 and part of 9 are closed. The numbers are proposals
 - Decided by: the owner, for the feel. The agent that studied Cosmoscope and OpenSpace, for how it is reached
-- Built: all of it but the straight way, which comes next
+- Built: all of it
 - Raised by: "they should feel NO difference at planets scales or hight then this", said of [Cosmoscope](https://www.cosmoscope.space), and of open source tools: "you CAN take the code and behaviour TOO"
 
 The feel comes from Cosmoscope, whose numbers were read off the page on the owner's Mac. The code comes from OpenSpace ([D-0093](0093-what-is-taken-from-openspace.md)).
@@ -36,20 +36,22 @@ A step out, a drag and the date leave the pick as it is. A click on nothing take
 
 **"Fly here" takes the eye to a thing, and a click on the ruler takes it to a width.** Neither is a new way to move. A flight is a zoom and a turn that the engine does for the person, as on a journey, and every picture on the way is an ordinary view.
 
-- **It goes out and in again.** The view widens until the thing that it leaves and the thing that it flies to are both no more than marks in the picture of what lies round them. There it goes over from the one to the other, which nobody can see. That is at 8 times the distance to what lies round them ([D-0223](0223-the-middle-glides-over.md)). Then it narrows to the second. It goes a quarter wider than it has to, so that nothing is left at its end of where it went over.
-- **So any two things are as good as any others.** It does not matter how far apart they lie, and no digits are lost. Neither does it matter how fast they go. At a month a second a moon can go round its planet a hundred times before the eye arrives, and nothing in the picture whirls.
+- **In space it leads straight there, as in Cosmoscope.** The eye first turns to the thing. Then it flies forward to it, and has it in the middle of the picture all the way. The speed is always as large as the nearer of the two things is far, which is the rule of OpenSpace (`speedAlongPath`). So it leaves the one gently, is fast where all is empty, and comes to the other gently.
+- **The turn is short.** Half of the way round takes 1.5 s, and a smaller turn takes less. The eye goes forward once three quarters of that time are over, so the one runs into the other.
+- **It goes round what it leaves.** Where the first thing stands between the eye and the goal, the eye comes round it while it goes away from it, and is never closer to it than at the start. In the same way it comes round the other thing to the side on which it arrives: by 15 degrees each time that the distance halves.
+- **Elsewhere it goes out and in again.** No straight way leads up from close over a ground, or out to what the first thing lies in, or between two things that lie less than four times as far apart as the eye is from the other in the end. Nor does one where the way between the two turns by more than a quarter while the flight lasts, or at a pace at which things stand still on their rounds ([D-0190](0190-one-hour-and-one-day-at-speed.md)).
+- **How it goes out and in.** The view widens until the thing that it leaves and the thing that it flies to are both no more than marks in the picture of what lies round them. There it goes over from the one to the other, which nobody can see. That is at 8 times the distance to what lies round them ([D-0223](0223-the-middle-glides-over.md)). Then it narrows to the second. It goes a quarter wider than it has to, so that nothing is left at its end of where it went over.
+- **So any two things are as good as any others.** Out and in, it does not matter how far apart they lie, and no digits are lost. Neither does it matter how fast they go. At a month a second a moon can go round its planet a hundred times before the eye arrives, and nothing in the picture whirls.
 - **Over one ground it stays over that ground.** Between two places it goes out only until both are well in the picture, which is then twice as wide as they lie apart. To the body whose ground is in front it only goes out.
-- **It leaves and arrives by equal shares.** The width goes through as many doublings in each second, and turns round at the top without a jerk. The whole of it sets off and lands gently.
-- **The eye comes round where no ground is in front.** From a ground it goes straight up first, and to a ground it comes straight down.
+- **It leaves and arrives by equal shares,** on either way. The distance or the width goes through as many doublings in each second, and there is no jerk where it goes over from the one thing to the other. The whole of it sets off and lands gently. A straight one gives its end more of the time than its start: the first thing is soon out of the picture, and the other one grows in it at the very end.
+- **The eye comes round where no ground is in front.** From a ground it goes straight up first, and to a place on a ground it comes straight down.
 - **It arrives 5.2 radii from the middle,** where the thing fills 47% of the height. It comes over the lit side, 30 degrees beside the line to the brightest lamp and 12 degrees over it, on the side from which it set off. That is modelled on `computeGoodStepDirection` in OpenSpace. A lamp and a system have no lit side. They are seen from where the eye set off, but from no less than 30 degrees over their level. Where rings go round a ball, it comes 20 degrees over the side of them that the lamp shines on, whichever way the poles point ([D-0097](0097-when-a-ring-makes-room.md)). What is no ball fills 80% of the picture. Over a place on the ground it arrives straight above.
-- **It takes 2.6 s, and 1 s more for each 32 doublings of the way, up to 4.5 s.** So does one to a width, which goes there by the straightest way: it only zooms.
+- **It takes 2.6 s, and 1 s more for each 32 doublings of the way, up to 4.5 s.** The turn at the start of a straight one comes on top of that. So does one to a width, which goes there by the straightest way: it only zooms.
 - **Time goes on** (R43). The date runs at the pace that was set, as if nobody were flying. The way is worked out anew for each picture, from where both things are at its date, so the eye arrives where the thing then is. Where the date ends one of the two, what stands in for it takes its place, as in any view ([D-0040](0040-what-is-in-front-and-what-stands-in.md)).
 - **It says at once where it will end,** so the pages of that view are sent for while the eye is on its way. Every other page that is asked for is one of that view, and the rest are for the pictures on the way. Where time runs so fast that a ground turns round within a picture or two, the end may lie over another side of that ground.
-- **A pick and a new pace leave it going.** With another pace it ends at another date.
+- **A pick and a new pace leave it going.** With another pace it ends at another date, and from the side that is lit then. A straight flight that cannot go on at so fast a pace becomes one that goes out and in from where it is.
 - **Any other input ends it,** and the person goes on from the very picture that they see. The view is from then on about the thing that the eye was flying to.
 - **It waits as a whole for a page that it needs,** and time goes on meanwhile.
-
-**The straight way comes next.** In Cosmoscope the eye first turns to the thing, and then flies forward to it. A flight will do that where both things lie in space and the line from the one to the other turns by less than a quarter of a turn while it lasts. The distance to the first then only grows, and the one to the second only shrinks, by equal shares and never through either of them. The speed is thus always as large as the nearer of the two is far, which is the rule of OpenSpace (`speedAlongPath`). All other flights go on as above.
 
 ### The flow of time
 
@@ -65,7 +67,9 @@ A step out, a drag and the date leave the pick as it is. A click on nothing take
 
 **Why the first step in takes the pick.** R13 asks that a person zooms into what they clicked. In Cosmoscope that takes a second press. Both lead to the same place here.
 
-**Why the way out and in came first.** It serves any two things at any pace, also where a straight way would whirl with them. On the straight way the eye flies forward from the start, as in Cosmoscope, and that is the better one wherever it can be had.
+**Why there are two ways.** On the straight one a person sees where they are going from the start, and flies forward to it. In Cosmoscope, a flight from Mars to Jupiter turns for some 0.9 s and then goes forward for 3.3 s, by pictures of the page from the owner's Mac. The way out and in serves any two things at any pace, also where a straight one would whirl with them.
+
+**Why each picture of a straight flight stands for itself.** Where the eye is follows from the share of the time that is over, and from where both things are on the date of the picture. It does not follow from the picture before. So time may run at any pace that the way allows, pictures may come late, and the flight still leads the same way and ends where it said.
 
 **Why what goes on by itself is a plain function.** A glide, a run of time and a flight each say where a picture stands after so many pictures' time, from where the last one stood. None has a clock. So a session that was written down gives the same views when it is played again, to the last bit.
 
@@ -78,7 +82,7 @@ A step out, a drag and the date leave the pick as it is. A click on nothing take
 - Another body may stand on the way. OpenSpace flies round it. Here it goes clear ([D-0090](0090-space-is-seen-in-perspective.md)).
 - With the glide a picture lags the hand by up to a fifth of a second. The first picture after an input already moves.
 - For 1 s after a change the pace in force is not the one that the page names. The picture is drawn at the pace in force.
-- An eye that goes out and in flies backward for the first half of its way.
+- An eye that goes out and in flies backward for the first half of its way. So it still does from a street of New York to the Moon.
 
 ## What it changes
 
@@ -89,6 +93,7 @@ A step out, a drag and the date leave the pick as it is. A click on nothing take
 - The glide, in `tests/brain/glide.test.ts` and `tests/run/going.test.ts`: its end is the same at 24, 60 and 144 pictures and with pictures that come late, and it never goes past.
 - A pick, in `tests/brain/step-in.test.ts`: it changes nothing in the picture, and the first step in goes to it.
 - A flight, in `tests/brain/flight.test.ts`, over any two things of both tiny worlds, with time at rest, at the named paces, and backward: it starts at the picture that stood and ends at the view that it named, nothing jumps between two pictures, and every view on the way can be opened as a link. The date runs as it would without the flight.
+- A straight flight, in `tests/brain/straight.test.ts`: one leads from every ball in space to every other that lies far enough away. The eye turns to its goal, and then has it in the middle in every picture. It only ever goes away from the first thing, and then only ever nearer to the other. Another pace may set in on the way, and nothing jumps.
 - The pace, in `tests/brain/clock.test.ts`: the date runs on without a jump over every pair of steps, and comes out the same at any number of pictures.
 - The names in a picture, in `tests/brain/called.test.ts`: each stands where the oracle draws its thing, and none belongs to what a ball hides.
 - All of it as the engine runs, in `tests/run`: a session with glides, flights, picks and paces is played again from its notices, and each picture has the same view to the last bit.

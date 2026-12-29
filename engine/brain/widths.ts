@@ -275,3 +275,24 @@ export function softly(gone: number): number {
   // Just before the end, the last digit would go beyond it.
   return Math.min(1, gone * gone * (3 - 2 * gone));
 }
+
+/** The share after which something that begins and ends without a jerk is so far. It is the inverse of `softly`. */
+export function whenSoftly(gone: number): number {
+  return 0.5 - Math.sin(Math.asin(1 - 2 * gone) / 3);
+}
+
+/** The same way where its end is what somebody looks at. It begins without a jerk as well, and takes longer to come to rest. */
+export function comingIn(gone: number): number {
+  return Math.min(1, 1 - (1 - gone) ** 3 * (1 + 3 * gone));
+}
+
+/** The share after which something that comes in like that is so far. It is the inverse of `comingIn`. */
+export function whenComingIn(gone: number): number {
+  let [low, high] = [0, 1];
+  for (let halved = 0; halved < 54; halved += 1) {
+    const middle = (low + high) / 2;
+    if (comingIn(middle) < gone) low = middle;
+    else high = middle;
+  }
+  return high;
+}

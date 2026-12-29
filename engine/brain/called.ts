@@ -6,7 +6,7 @@ import type { View } from '../../contract/view.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import type { Known } from '../plan/known.ts';
 import { type Plan, SIGN, type ThingSeen } from '../plan/plan.ts';
-import { widthOfArrival } from './flight.ts';
+import { widthOfArrival } from './arrival.ts';
 import { drawnAt, type Extent, throughBall } from './perspective.ts';
 import { placesAhead } from './places.ts';
 import { isOnGround, subjectAt } from './tree.ts';
