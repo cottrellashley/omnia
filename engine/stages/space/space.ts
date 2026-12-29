@@ -9,6 +9,7 @@ import type { Plan } from '../../plan/plan.ts';
 import { GLARE } from '../../plan/space.ts';
 import { BILLOWS, makeBillows } from './billows.ts';
 import { Bodies } from './bodies.ts';
+import { ARM } from './discs.ts';
 import { Gases } from './gas.ts';
 import gasCode from './gas.wgsl?raw';
 import glowCode from './glow.wgsl?raw';
@@ -102,6 +103,7 @@ export async function buildSpace(
     drawing('stars', shader('stars', starsCode, EYE, POINTS, SEEN), format, ADD, {
       FIRST_BODY,
       GLARE: GLARE.reach,
+      ...ARM,
     }),
     drawing('halos', shader('halos', halosCode, EYE, POINTS, SEEN), INNER, ADD, { FIRST_BODY }),
     drawing('gas', shader('gas', gasCode, EYE, BEHIND, PARTS, GRID), INNER, LAY),

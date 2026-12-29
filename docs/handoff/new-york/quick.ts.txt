@@ -1,0 +1,15 @@
+// Runs the checks that need no tests: node quick.ts <tree>
+const tree = process.argv[2] as string;
+process.chdir(tree);
+const { checks } = await import(`${tree}/tools/verify/checks.ts`);
+const { openRepository } = await import(`${tree}/tools/verify/repository.ts`);
+const { tests, softwareChip, photographs } = await import(`${tree}/tools/verify/tools.ts`);
+const slow = new Set([tests, softwareChip, photographs]);
+const repository = openRepository(tree);
+for (const check of checks) {
+  if (slow.has(check)) continue;
+  const at = Date.now();
+  const { said, faults } = await check.run(repository);
+  console.log(faults.length ? 'FAIL' : 'ok  ', check.name, said, `${((Date.now() - at) / 1000).toFixed(1)} s`);
+  for (const fault of faults) console.log('   ', fault);
+}
