@@ -191,8 +191,9 @@ fn washed(surface: Surface, point: vec3f) -> vec3f {
     // its cover counts in full, and the roofs on it until they have risen, because they show the look of the ball till then.
     var even = up;
     if surface.thing >= ON_GROUND {
-      even = surface.faces;
-      let own = select(body.risen, body.covered, (surface.thing & LAND) != 0);
+      let is_land = (surface.thing & LAND) != 0;
+      if is_land { even = hill_under(surface); } else { even = surface.faces; }
+      let own = select(body.risen, body.covered, is_land);
       if dot(even, up) > 0.7 { even = normalize(mix(up, even, own)); }
     }
     seen *= lamp_left(surface) * lamp_seen(point, even, pixel_at(point.z, eye), shade, lamps_picture, plain);

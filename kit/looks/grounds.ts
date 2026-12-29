@@ -15,6 +15,8 @@ export interface SortOfGround {
   readonly edge?: { readonly wide: number; readonly colour: Colour };
   /** Whether the wind draws its strokes there. They move on the beat. */
   readonly isWet?: true;
+  /** Whether nobody has built on it. Each of these has a shader of its own, in `wilds`, and shows more the closer one comes. */
+  readonly isWild?: true;
 }
 
 const KERB = { wide: 0.24, colour: '#c4bfb4' } as const;
@@ -32,7 +34,7 @@ export const GROUNDS = [
   { name: 'scrub', shows: 'low bushes with grass between them', colour: '#566046' },
   { name: 'wood', shows: 'the floor of a wood, under its trees', colour: '#465238' },
   { name: 'turf', shows: 'a pitch that is mown in stripes', colour: '#5f7f47' },
-  { name: 'field', shows: 'a field with its rows', colour: '#9a9458' },
+  { name: 'field', shows: 'a field with its rows', colour: '#8f8a66' },
   { name: 'marsh', shows: 'wet ground, with water between the reeds', colour: '#6a7050', isWet: true },
   { name: 'sports ground', shows: 'a hard court, green or red', colour: '#6d7f77' },
   {
@@ -47,8 +49,20 @@ export const GROUNDS = [
   { name: 'pier', shows: 'planks over water', colour: '#9a8f80', edge: { wide: 0.35, colour: '#54483c' } },
   { name: 'rails', shows: 'railway lines on their bed of stones', colour: '#6f675e' },
   { name: 'bridge', shows: 'the deck of a bridge', colour: '#a5a097', edge: { ...KERB, wide: 0.45 } },
-  { name: 'ice', shows: 'snow and ice', colour: '#e6ebee' },
+  { name: 'ice', shows: 'snow and ice', colour: '#dbe6ec', isWild: true },
   { name: 'zebra', shows: 'white bars where people cross a road', colour: '#d6d5cf' },
+  {
+    name: 'bare rock',
+    shows: 'ledges and blocks of rock, with splits and lichen',
+    colour: '#a08d76',
+    isWild: true,
+  },
+  {
+    name: 'dunes',
+    shows: 'a desert of sand, with dunes, ripples and grains',
+    colour: '#b3946b',
+    isWild: true,
+  },
 ] as const satisfies readonly SortOfGround[];
 
 export type NameOfGround = (typeof GROUNDS)[number]['name'];
@@ -69,6 +83,11 @@ export function isWet(look: number): boolean {
   const ground: SortOfGround | undefined = GROUNDS[look];
   return ground?.isWet === true;
 }
+
+/** The sorts that nobody has built on, by their numbers. */
+export const WILDS: ReadonlySet<number> = new Set(
+  GROUNDS.flatMap((ground: SortOfGround, at) => (ground.isWild ? [at] : [])),
+);
 
 /** Whether a line goes round each piece of a sort. */
 export function hasEdge(look: number): boolean {

@@ -117,6 +117,25 @@ The rules stand as code in `kit/shaders/drawn.wgsl`, and their numbers in `kit/l
 
 Most of the world is known by outlines alone. Heights, roofs, colours and windows then come from the way of building of that place and that time, and from one number for chance that belongs to the building ([D-0171](decisions/0171-what-todays-earth-is-made-from.md)). Where a map has no more than a word for a colour, such as blue, the wall gets a paint, a brick or a glass that people call by that word. No map tells what stands on a flat roof, so in New York that is a guess too: a low wall round it, and here and there the house of a lift, machines, or a water tank on legs ([D-0218](decisions/0218-what-stands-on-a-flat-roof.md)). A town looks right as a town. A single house in it is a guess.
 
+## Natural ground
+
+![Ice, dunes and bare rock, each at four widths: from afar as cracks, long dunes and ravines, close by as slabs of blue ice, ripples of sand, and blocks with lichen](look/natural-ground.jpg)
+
+*Ice, dunes and bare rock, drawn by the engine. The places are made up.*
+
+**Ground that nobody has built on has a look of its own at every width, from 5 km across down to a hand** (R64). All of it follows from the place, by rule. So the same three looks can lie in any land, on any world and at any date ([D-0228](decisions/0228-natural-ground-is-laid-out-of-prints.md)).
+
+| Width | Ice | Dunes | Bare rock |
+|---|---|---|---|
+| 5 km to 600 m | Blue cracks side by side, bare blue ice, lakes of melt water, and brooks that fall into the cracks | Long dunes with a lit back and a steep side in the shade, over the floor of the desert | Ravines, and beds of rock in bands of colour. A ledge stands at the edge of each bed |
+| 600 to 60 m | Ridges that the wind has cut into the snow. The wall of a crack, with a layer for each year | Smaller dunes on the backs of the great ones. Sand that slides down a steep side in tongues | Blocks, each with its own tone, and rubble under the ledges |
+| 60 to 3 m | Bands of blue and of white ice. Slabs, with a white veil beside each crack, and round holes that dust has melted | Waves of a few steps, and ripples as wide as a hand | Slabs with open splits between them, layers in the walls, and round crusts of lichen |
+| 3 m to 40 cm | Grains of snow, of which a few glitter. Air in the ice, as white dots | Single grains: most amber, some clear, a few black | Crystals: rose, white, grey and black |
+
+- **A size goes over into its mean as it gets too small for the pixels.** The next one is there by then. So the ground never turns lighter or darker while somebody zooms.
+- **A line lies where the ground breaks off:** along a ledge, a crest, the rim of a crack and the edge of a block. It is part of the look, and rule 5 holds for it too.
+- **What it shows is flat.** A ledge has its light, its shade and its line, but throws no shadow on what lies beside it. Where a survey tells the hills, they stay true, and the look lies over them.
+
 ## A part has three looks
 
 ![A wall at 10 m, 1.5 m and 45 cm across: windows with stone sills, then rows of bricks, then four bricks with rough edges](look/brick.jpg)
@@ -237,13 +256,15 @@ None of this is a time. The reads are counted, and the bytes come from real plac
 - **The four marks, names, people and the changes of time** in this look.
 - **Other materials close by** than brick: stone, glass in a frame of steel, concrete, wood, plaster, metal, asphalt, leaves, grass and water.
 - **Other parts close by** than a brick front with its shops and iron stairs, and a level roof: tiled roofs and glass towers. Trees, cars and people are drawn ([D-0137](decisions/0137-what-is-there-by-the-many-close-by.md)).
-- Deserts, high mountains and snow at the fixed tilt. Seasons and weather.
+- High mountains at the fixed tilt. Seasons and weather.
+- **Other natural ground** than ice, dunes and bare rock: scree, tundra, the floor of a wood, dry grass, mud, a beach and the open sea close by.
 - A thing of uneven shape that a person turns freely, such as a sample.
 - Any script but Latin capitals.
 
 ## How the rules are tested
 
 - `tests/kit/walls.chip.test.ts` holds a wall close by against a slow way, and proves that nothing jumps on the way to it.
+- `tests/kit/wilds.chip.test.ts` holds each natural ground to its colour while somebody zooms, and `tests/kit/prints.chip.test.ts` holds its patterns against a slow way.
 - `tests/kit/drawn.chip.test.ts` asks the functions of `kit/shaders/drawn.wgsl` on the software chip. A wash keeps its hue, shade is never black and never grey, night is darker than day, and a line comes with the step in depth and never goes with a greater one.
 - **Whether lines hold still** is for gate 20 ([gates](gates.md)). The view is parallel, so the picture of one moment can be laid exactly over the picture of the next. What is left over is what the lines have moved.
 - **Whether it is beautiful** no test can say. That is for the owner's eye ([gates](gates.md), "The owner's gates").
