@@ -158,7 +158,7 @@ Scale has a fixed ruler with both ends defined. Time needs the same care, becaus
 
 - **The line is drawn by the page,** from what the engine tells. It is a control, and no part of the picture.
 - **It is the line of the thing in front.** It goes over the life of that thing, so the zoom is also the window on time: over the whole universe it begins with the Bang, and over the Earth with the Earth ([D-0096](decisions/0096-what-stands-round-the-picture.md)). When the picture goes over to another thing, that one's line comes, and the date stays.
-- **It gives each second of watching the same room.** With the same room for each year, the first second after the Bang has none. By the flow of a thing, every stretch of its life gets as much room as it takes to watch ([D-0027](decisions/0027-each-thing-has-a-flow-of-time.md)).
+- **It gives each second of watching the same room.** With the same room for each year, the first second after the Bang has none. By the flow of a thing, every stretch of its life gets as much room as it takes to watch ([D-0027](decisions/0027-each-thing-has-a-flow-of-time.md)). Today alone gets less. It runs by the hour or by the day, and would take the room of all the ages before it. So it has a sixteenth of the line at most ([D-0230](decisions/0230-today-runs-at-its-own-pace.md)).
 - **An exact date can be typed.**
 - **The pace runs from a still, through one second a second, to a proposed top** that crosses the whole line in about a minute: about 230 million years a second.
 - **Ticks on the line are round dates for now.** Later they are happenings, by rank. The index of time that they come from is designed in full before milestone 2.

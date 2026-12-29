@@ -8,6 +8,9 @@
 # closest to the Sun, and "zero" a date on which it is there. From 1800 to 2050 each planet stands within a fifth of a degree
 # of where that table has it. The moons go round on circles, and stand where they do at the present.
 # tests/content/solar-system.test.ts holds this file against that table, and against days on which anybody could look up.
+#
+# Each flow of time has slowed down to its pace of today where 2026 begins, the year in which the story opens. So whoever
+# lets time run from the first view sees each thing at its own pace at once.
 
 source: block:cosmos/omnia
 title: Choices made for Omnia
@@ -126,7 +129,7 @@ flow:
   - { date: -4500000000, pace: 5000000 years }
   - { date: -4000000000, pace: 100000000 years }
   - { date: -100000000, pace: 100000000 years }
-  - { date: "2027-01-01 00:00", pace: 10 days }
+  - { date: "2026-01-01 00:00", pace: 10 days }
 evidence:
   - { source: block:cosmos/suns-birthplace, sure: disputed }
 ---
@@ -160,7 +163,7 @@ flow:
   - { date: -4500000000, pace: 5000000 years }
   - { date: -4000000000, pace: 100000000 years }
   - { date: -100000000, pace: 100000000 years }
-  - { date: "2027-01-01 00:00", pace: 2 days }
+  - { date: "2026-01-01 00:00", pace: 2 days }
 evidence:
   - { source: block:cosmos/iau-spins, sure: measured }
   - { source: block:cosmos/first-solids, sure: worked out, facts: [life] }
@@ -266,7 +269,7 @@ flow:
   - { date: -4500000000, pace: 5000000 years }
   - { date: -4000000000, pace: 100000000 years }
   - { date: -100000000, pace: 100000000 years }
-  - { date: "2027-01-01 00:00", pace: 3 days }
+  - { date: "2026-01-01 00:00", pace: 3 days }
 evidence:
   - { source: block:cosmos/jpl-planets, sure: worked out }
   - { source: block:cosmos/iau-spins, sure: measured, facts: [frame] }
@@ -315,7 +318,7 @@ flow:
   - { date: -4500000000, pace: 5000000 years }
   - { date: -4000000000, pace: 100000000 years }
   - { date: -100000000, pace: 100000000 years }
-  - { date: "2027-01-01 00:00", pace: 10 days }
+  - { date: "2026-01-01 00:00", pace: 10 days }
 evidence:
   - { source: block:cosmos/jpl-planets, sure: worked out }
   - { source: block:cosmos/iau-spins, sure: measured, facts: [frame] }
@@ -430,8 +433,8 @@ flow:
   - { date: -6000, pace: 500 years }
   - { date: 1600, pace: 50 years }
   - { date: 1900, pace: 10 years }
-  - { date: 2010, pace: 10 years }
-  - { date: "2027-01-01 00:00", pace: 2 hours }
+  - { date: 2020, pace: 10 years }
+  - { date: "2026-01-01 11:00", pace: 2 hours } # So the days slow down over an afternoon in New York, and morning comes
 evidence:
   - { source: block:cosmos/jpl-planets, sure: worked out }
   - { source: block:cosmos/iau-spins, sure: measured, facts: [frame] }
@@ -508,7 +511,7 @@ flow:
   - { date: -4500000000, pace: 5000000 years }
   - { date: -4000000000, pace: 100000000 years }
   - { date: -100000000, pace: 100000000 years }
-  - { date: "2027-01-01 00:00", pace: 2 hours }
+  - { date: "2026-01-01 00:00", pace: 2 hours }
 evidence:
   - { source: block:cosmos/jpl-planets, sure: worked out }
   - { source: block:cosmos/iau-spins, sure: measured, facts: [frame] }
@@ -553,7 +556,7 @@ flow:
   - { date: -4500000000, pace: 5000000 years }
   - { date: -4000000000, pace: 100000000 years }
   - { date: -100000000, pace: 100000000 years }
-  - { date: "2027-01-01 00:00", pace: 1 hour }
+  - { date: "2026-01-01 00:00", pace: 1 hour }
 evidence:
   - { source: block:cosmos/jpl-planets, sure: worked out }
   - { source: block:cosmos/iau-spins, sure: measured, facts: [frame] }
@@ -609,7 +612,7 @@ flow:
   - { date: -4500000000, pace: 5000000 years }
   - { date: -4000000000, pace: 100000000 years }
   - { date: -100000000, pace: 100000000 years }
-  - { date: "2027-01-01 00:00", pace: 1 hour }
+  - { date: "2026-01-01 00:00", pace: 1 hour }
 evidence:
   - { source: block:cosmos/jpl-planets, sure: worked out }
   - { source: block:cosmos/iau-spins, sure: measured, facts: [frame] }
@@ -664,7 +667,7 @@ flow:
   - { date: -4500000000, pace: 5000000 years }
   - { date: -4000000000, pace: 100000000 years }
   - { date: -100000000, pace: 100000000 years }
-  - { date: "2027-01-01 00:00", pace: 1.5 hours }
+  - { date: "2026-01-01 00:00", pace: 1.5 hours }
 evidence:
   - { source: block:cosmos/jpl-planets, sure: worked out }
   - { source: block:cosmos/iau-spins, sure: measured, facts: [frame] }
@@ -716,7 +719,7 @@ flow:
   - { date: -4500000000, pace: 5000000 years }
   - { date: -4000000000, pace: 100000000 years }
   - { date: -100000000, pace: 100000000 years }
-  - { date: "2027-01-01 00:00", pace: 1.5 hours }
+  - { date: "2026-01-01 00:00", pace: 1.5 hours }
 evidence:
   - { source: block:cosmos/jpl-planets, sure: worked out }
   - { source: block:cosmos/iau-spins, sure: measured, facts: [frame] }
@@ -763,7 +766,7 @@ flow:
   - { date: -4500000000, pace: 5000000 years }
   - { date: -4000000000, pace: 100000000 years }
   - { date: -100000000, pace: 100000000 years }
-  - { date: "2027-01-01 00:00", pace: 12 hours }
+  - { date: "2026-01-01 00:00", pace: 12 hours }
 evidence:
   - { source: block:cosmos/jpl-planets, sure: worked out }
   - { source: block:cosmos/iau-spins, sure: measured, facts: [frame] }
@@ -891,7 +894,7 @@ flow:
   - { date: -4300000000, pace: 20000000 years }
   - { date: -3000000000, pace: 50000000 years }
   - { date: -100000000, pace: 100000000 years }
-  - { date: "2027-01-01 00:00", pace: 12 hours }
+  - { date: "2026-01-01 00:00", pace: 12 hours }
 evidence:
   - { source: block:cosmos/jpl-moons, sure: worked out }
   - { source: block:cosmos/iau-spins, sure: measured, facts: [frame] }
@@ -1036,7 +1039,7 @@ frame:
 rank: 62
 flow:
   - { date: -100000000, pace: 100000000 years }
-  - { date: "2027-01-01 00:00", pace: 6 hours }
+  - { date: "2026-01-01 00:00", pace: 6 hours }
 evidence:
   - { source: block:cosmos/iau-spins, sure: worked out }
   - { source: block:cosmos/planets-birth, sure: worked out, facts: [life] }
@@ -1068,7 +1071,7 @@ frame:
 rank: 61
 flow:
   - { date: -100000000, pace: 100000000 years }
-  - { date: "2027-01-01 00:00", pace: 12 hours }
+  - { date: "2026-01-01 00:00", pace: 12 hours }
 evidence:
   - { source: block:cosmos/iau-spins, sure: worked out }
   - { source: block:cosmos/planets-birth, sure: worked out, facts: [life] }
@@ -1100,7 +1103,7 @@ frame:
 rank: 58
 flow:
   - { date: -100000000, pace: 100000000 years }
-  - { date: "2027-01-01 00:00", pace: 1 day }
+  - { date: "2026-01-01 00:00", pace: 1 day }
 evidence:
   - { source: block:cosmos/iau-spins, sure: worked out }
   - { source: block:cosmos/planets-birth, sure: worked out, facts: [life] }
@@ -1262,7 +1265,7 @@ frame:
 rank: 48
 flow:
   - { date: -100000000, pace: 100000000 years }
-  - { date: "2027-01-01 00:00", pace: 6 hours }
+  - { date: "2026-01-01 00:00", pace: 6 hours }
 evidence:
   - { source: block:cosmos/iau-spins, sure: worked out }
   - { source: block:cosmos/planets-birth, sure: disputed, facts: [life] }
@@ -1294,7 +1297,7 @@ frame:
 rank: 63
 flow:
   - { date: -100000000, pace: 100000000 years }
-  - { date: "2027-01-01 00:00", pace: 1 day }
+  - { date: "2026-01-01 00:00", pace: 1 day }
 evidence:
   - { source: block:cosmos/iau-spins, sure: worked out }
   - { source: block:cosmos/planets-birth, sure: worked out, facts: [life] }
@@ -1326,7 +1329,7 @@ frame:
 rank: 49
 flow:
   - { date: -100000000, pace: 100000000 years }
-  - { date: "2027-01-01 00:00", pace: 4 days }
+  - { date: "2026-01-01 00:00", pace: 4 days }
 evidence:
   - { source: block:cosmos/iau-spins, sure: worked out }
   - { source: block:cosmos/planets-birth, sure: worked out, facts: [life] }
@@ -1457,7 +1460,7 @@ frame:
 rank: 45
 flow:
   - { date: -100000000, pace: 100000000 years }
-  - { date: "2027-01-01 00:00", pace: 12 hours }
+  - { date: "2026-01-01 00:00", pace: 12 hours }
 evidence:
   - { source: block:cosmos/iau-spins, sure: worked out }
   - { source: block:cosmos/planets-birth, sure: worked out, facts: [life] }
@@ -1489,7 +1492,7 @@ frame:
 rank: 43
 flow:
   - { date: -100000000, pace: 100000000 years }
-  - { date: "2027-01-01 00:00", pace: 18 hours }
+  - { date: "2026-01-01 00:00", pace: 18 hours }
 evidence:
   - { source: block:cosmos/iau-spins, sure: worked out }
   - { source: block:cosmos/planets-birth, sure: worked out, facts: [life] }
@@ -1529,7 +1532,7 @@ frame:
 rank: 59
 flow:
   - { date: -100000000, pace: 100000000 years }
-  - { date: "2027-01-01 00:00", pace: 8 hours }
+  - { date: "2026-01-01 00:00", pace: 8 hours }
 evidence:
   - { source: block:cosmos/iau-spins, sure: worked out }
   - { source: block:cosmos/planets-birth, sure: disputed, facts: [life] }

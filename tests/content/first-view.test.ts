@@ -1,5 +1,7 @@
 import { expect, test } from 'vitest';
 import type { Pair } from '../../contract/places.ts';
+import { inSeconds } from '../../contract/time/dates.ts';
+import { paceAt } from '../../contract/time/flow.ts';
 import { groundAxes, starAxes } from '../oracles/pin.ts';
 import { toNumber } from '../oracles/precise.ts';
 import type { Axes } from '../oracles/vectors.ts';
@@ -44,4 +46,14 @@ test('the first view has the Sun well over New York, and sees the planets from h
   expect(90 - between(overGround, sunOver)).toBeGreaterThan(30);
   const [, , north] = axesOf(inCosmos('solar-system'));
   expect(90 - between(amongStars, north)).toBeGreaterThan(40);
+});
+
+test('whoever lets time run from the first view sees each thing at its own pace of today', () => {
+  const flowing = cosmos.things.flatMap(({ id, flow }) => (flow ? [{ id, flow }] : []));
+  // While a pace still slows down from that of ages past, an Earth goes round far too fast to be seen turning.
+  for (const { id, flow } of flowing) {
+    const [now, last] = [paceAt(flow, date), flow.at(-1)?.pace ?? paceAt(flow, date)].map(inSeconds);
+    expect((now as number) / (last as number), id).toBeCloseTo(1, 4);
+  }
+  expect(flowing.length).toBeGreaterThan(20);
 });

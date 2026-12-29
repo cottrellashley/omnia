@@ -4,6 +4,7 @@ import type { Calendar } from '../../contract/time/calendar.ts';
 import {
   addSpan,
   compareDates,
+  compareSpans,
   type ExactDate,
   NANOSECONDS_A_SECOND,
   SECONDS_A_DAY,
@@ -12,6 +13,7 @@ import {
   spanOf,
   spanOfSteps,
 } from '../../contract/time/dates.ts';
+import type { Flow } from '../../contract/time/flow.ts';
 import { dateAfter, secondsBetween } from '../../contract/time/flowing.ts';
 import type { LineOfTime } from '../../engine/act/notices.ts';
 import { BANG, whenInWords } from './words.ts';
@@ -19,7 +21,7 @@ import { BANG, whenInWords } from './words.ts';
 /*
  * The line of time, by decision note D-0027. It goes over the life of what is in front, and gives each second of watching
  * the same room. So the first instant after the Bang and an age in which little happens both have a place on it, and the
- * line of a planet is another one than that of the whole.
+ * line of a planet is another one than that of the whole. Today alone may have less.
  */
 
 /** What the page has to know of the release, to say when a date is. */
@@ -37,21 +39,61 @@ export interface Ages {
 }
 
 export function agesOf({ of, from, to, flow }: LineOfTime): Ages {
-  const all = secondsBetween(flow, from, to);
+  const stretches = stretchesOf(flow, from, to);
+  const last = stretches[stretches.length - 1] as Stretch;
   return {
     of,
     shareOf(date) {
       if (compareDates(date, from) <= 0) return 0;
-      return compareDates(date, to) >= 0 ? 1 : secondsBetween(flow, from, date) / all;
+      if (compareDates(date, to) >= 0) return 1;
+      const { begins, room, seconds, ...on } =
+        stretches.find((one) => compareDates(date, one.to) <= 0) ?? last;
+      return begins + (room * secondsBetween(flow, on.from, date)) / seconds;
     },
     dateAt(share) {
       if (share <= 0) return from;
       if (share >= 1) return to;
+      const on = stretches.find(({ begins, room }) => share <= begins + room) ?? last;
+      const gone = (share - on.begins) / on.room;
       // Reckoned from the nearer end, because where time runs fast a small slip there would be a long one.
-      const date = share < 0.5 ? dateAfter(flow, from, share * all) : dateAfter(flow, to, (share - 1) * all);
-      return compareDates(date, from) < 0 ? from : compareDates(date, to) > 0 ? to : date;
+      const date =
+        gone < 0.5
+          ? dateAfter(flow, on.from, gone * on.seconds)
+          : dateAfter(flow, on.to, (gone - 1) * on.seconds);
+      return compareDates(date, on.from) < 0 ? on.from : compareDates(date, on.to) > 0 ? on.to : date;
     },
   };
+}
+
+/** A part of a line on which each second of watching has the same room. */
+interface Stretch {
+  readonly from: ExactDate;
+  readonly to: ExactDate;
+  /** How long it takes to watch it. */
+  readonly seconds: number;
+  /** Where on the line it begins, and how much of that it takes. */
+  readonly begins: number;
+  readonly room: number;
+}
+
+/**
+ * A flow that slows down to its last step comes to today there, and runs as slowly from then on. To watch a year hour by
+ * hour takes far longer than all the ages before it, and those would lose their room. So today has no more than so much of
+ * the line.
+ */
+const TODAY = 1 / 16;
+
+function stretchesOf(flow: Flow, from: ExactDate, to: ExactDate): readonly Stretch[] {
+  const all = secondsBetween(flow, from, to);
+  const [before, last] = flow.slice(-2);
+  const isSlower = before && last && compareSpans(last.pace, before.pace) < 0;
+  const isOnIt = isSlower && compareDates(last.date, from) > 0 && compareDates(last.date, to) < 0;
+  const today = isOnIt ? secondsBetween(flow, last.date, to) : 0;
+  if (!last || today <= TODAY * all) return [{ from, to, seconds: all, begins: 0, room: 1 }];
+  return [
+    { from, to: last.date, seconds: all - today, begins: 0, room: 1 - TODAY },
+    { from: last.date, to, seconds: today, begins: 1 - TODAY, room: TODAY },
+  ];
 }
 
 /** A date that the line names. */
