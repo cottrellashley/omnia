@@ -59,9 +59,11 @@ struct Ends {
 fn ends_of(sort: u32, begins: f32, ends: f32) -> Ends {
   let is_tall = ends > 30;
   // Shops stand on the street, under a front of brick, stone or glass.
-  let has_shops = begins <= 0 && ends > 7 && (sort == PUNCHED || sort == PIERS || sort == GLASS || sort == RIBBON || sort == FINS);
+  let has_shops = begins <= 0 && ends > 7
+    && (sort == PUNCHED || sort == PIERS || sort == GLASS || sort == RIBBON || sort == FINS || sort == PARADE);
   let shops = select(0, select(4.4, 5.6, ends > 60), has_shops);
-  if sort == PUNCHED || sort == PIERS { return Ends(shops, select(0.9, 1.5, is_tall)); }
+  if sort == PUNCHED || sort == PIERS || sort == PARADE { return Ends(shops, select(0.9, 1.5, is_tall)); }
+  if sort == WINDOWED || sort == TIMBER { return Ends(0, 0.25); }
   if sort == HOUSE { return Ends(0.3, 0.15); }
   return Ends(shops, 0.8);
 }
@@ -103,18 +105,86 @@ fn plain_wall(on: OnWall) -> Painted {
 
 // A solid wall with a window in every bay, a ledge of stone at its top, shops at its foot, and on many a house iron stairs.
 fn punched_wall(on: OnWall) -> Painted {
-  let stone = stone_beside(on.colour);
+  let window = window_in_stone(on);
+  let wall = with_air_units(wall_over_shops(on, window), on, window);
+  return with_iron_stairs(with_shops(with_ledge(wall, on, stone_beside(on.colour)), on), on, window);
+}
+
+// The same without the iron, and without the boxes that cool the air.
+fn parade_wall(on: OnWall) -> Painted {
+  let wall = wall_over_shops(on, window_in_stone(on));
+  return with_shops(with_ledge(wall, on, stone_beside(on.colour)), on);
+}
+
+fn window_in_stone(on: OnWall) -> Window {
   let half = 0.2 + 0.05 * on.own.x;
   let low = 0.24 + 0.05 * on.own.y;
   // Two of three such houses have stone over their windows.
   let hood = select(0, 0.15, on.own.x >= 0.35);
-  let window = Window(vec2f(0.5 - half, low), vec2f(0.5 + half, 0.8 + 0.04 * on.own.z), 0.2, vec2f(0.08, 0.06), 0.93, hood);
-  var wall = with_stone(bare_wall(on), on, stone);
-  wall = with_windows(wall, on, window, stone, DARK_PANE, HOMES);
+  return Window(vec2f(0.5 - half, low), vec2f(0.5 + half, 0.8 + 0.04 * on.own.z), 0.2, vec2f(0.08, 0.06), 0.93, hood);
+}
+
+fn wall_over_shops(on: OnWall, window: Window) -> Painted {
+  let stone = stone_beside(on.colour);
+  let wall = with_windows(with_stone(bare_wall(on), on, stone), on, window, stone, DARK_PANE, HOMES);
+  if window.hood == 0 { return wall; }
+  return with_lintels(wall, on, window, stone);
+}
+
+// A solid wall with a window in every bay and a door, and nothing else on it. People have built so for thousands of years.
+fn windowed_wall(on: OnWall) -> Painted {
+  let stone = stone_beside(on.colour);
+  let half = 0.15 + 0.06 * on.own.x;
+  // Every third house has a bar of stone or of wood over its windows.
+  let hood = select(0, 0.08, on.own.z > 0.65);
+  let window = Window(vec2f(0.5 - half, 0.32), vec2f(0.5 + half, 0.76 + 0.05 * on.own.z), 0.2, vec2f(0.07, 0.05), 0.92, hood);
+  var wall = with_windows(bare_wall(on), on, window, stone, DARK_PANE, HOMES);
   if hood > 0 { wall = with_lintels(wall, on, window, stone); }
-  wall = with_air_units(wall, on, window);
-  wall = with_shops(with_ledge(wall, on, stone), on);
-  return with_iron_stairs(wall, on, window);
+  return with_own_door(wall, on, window);
+}
+
+// A frame of dark wood on a foot of stone, with plaster between its beams. Posts stand between the bays and beside each
+// window, a beam lies under every floor, and on two houses of three braces run aslant from the posts to the windows.
+const SILL_OF_TIMBER = 0.36;
+fn timber_wall(on: OnWall) -> Painted {
+  let wood = mix(vec3f(0.055, 0.038, 0.027), vec3f(0.12, 0.082, 0.055), on.own.x);
+  let window = Window(vec2f(0.3, SILL_OF_TIMBER), vec2f(0.7, 0.8), 0.07, vec2f(0.06, 0.05), 0.86, 0);
+  let thick = 0.09 / on.cell;
+  let posts = stripe(on.grid.x + thick.x, 0, 2 * thick.x, on.step.x)
+    + stripe(on.grid.x, window.begins.x - thick.x, window.begins.x, on.step.x)
+    + stripe(on.grid.x, window.ends.x, window.ends.x + thick.x, on.step.x);
+  let beams = stripe(on.grid.y + thick.y, 0, 2.6 * thick.y, on.step.y)
+    + stripe(on.grid.y, window.begins.y - thick.y, window.begins.y, on.step.y)
+    + stripe(on.grid.y, window.ends.y, window.ends.y + thick.y, on.step.y);
+  // How far a spot lies from the nearest post between two bays, and how high it lies over its floor.
+  let aside = min(fract(on.grid.x), 1 - fract(on.grid.x));
+  let climbs = window.begins.y / window.begins.x;
+  let slants = band(fract(on.grid.y) - climbs * aside, -1.2 * thick.y, 1.2 * thick.y, on.step.y + climbs * on.step.x)
+    * band(aside, 0, window.begins.x, on.step.x);
+  // Where the eye loses the braces, their share of a bay is left: two of them, each as wide as the way to the window.
+  let braces = step(0.33, on.own.z) * mix(slants, 4.8 * thick.y * window.begins.x, on.lost);
+  let frame = has_floors(on) * saturate(max(max(posts, beams), braces));
+
+  var wall = covered_by(bare_wall(on), stone_beside(on.colour) * 0.7, band(on.at.y, on.walls.x - 1, on.walls.x + 0.4, on.pixel.y));
+  wall = covered_by(wall, wood, 0.92 * frame);
+  wall = with_windows(wall, on, window, wood, DARK_PANE, HOMES);
+  return with_own_door(wall, on, window);
+}
+
+// A door of boards in one bay of the lowest floor. It takes the place of the window there, and leaves its upper end as a
+// light over the door.
+const DOOR_HIGH = 2.05;
+fn with_own_door(wall: Painted, on: OnWall, window: Window) -> Painted {
+  let bays = round(on.edge / on.cell.x);
+  let bay = floor(min(on.own.y, 0.999) * bays) + 0.5;
+  let half = (window.ends.x - window.begins.x) / 2 * on.cell.x + 0.05;
+  let aside = on.at.x - bay * on.cell.x;
+  let up = on.at.y - on.walls.x;
+  let leaf = band(aside, -half, half, on.pixel.x) * band(up, 0, DOOR_HIGH, on.pixel.y);
+  let round = band(aside, -half - 0.12, half + 0.12, on.pixel.x) * band(up, 0, DOOR_HIGH + 0.12, on.pixel.y);
+  let boards = stripe(aside / 0.17, 0, 0.1, on.pixel.x / 0.17);
+  let wood = mix(vec3f(0.1, 0.06, 0.035), vec3f(0.06, 0.085, 0.07), step(0.7, on.own.x)) * (1 - 0.45 * boards);
+  return covered_by(covered_by(wall, stone_beside(on.colour) * 0.9, round - leaf), wood, leaf);
 }
 
 // Pillars from the street to the roof. The windows between them lie deep, and the plate under each lies back a little.
