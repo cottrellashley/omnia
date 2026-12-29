@@ -37,7 +37,7 @@ export interface LayerInTime {
   readonly halved: number;
   readonly date: ExactDate;
   /** Whether each key goes over into the next one. Else the layer changes in one step. */
-  readonly grows: boolean;
+  readonly goesOver: boolean;
   /** Whether its tiles are those of a picture. */
   readonly isPicture?: boolean;
   isHeld(page: PageName): boolean;
@@ -55,12 +55,14 @@ export type HeldOf = (said: Said, isHeld?: LayerInTime['isHeld']) => Shown | und
  * of another age, so there no coarser one counts.
  *
  * Where one picture goes over into the next and only one of them is here, that one shows alone. It was there a moment ago,
- * or is about to be, and a coarser tile would be a blur in its place. A tile of a picture that shows nothing at a date is
- * not held then: the coarser tile over it is what shows there.
+ * or is about to be, and a coarser tile would be a blur in its place. Where each spot goes over by itself, neither can show
+ * alone: the ground before tells nothing of a spot that never changed, and the usual look is that of another date.
+ *
+ * A tile of a picture that shows nothing at a date is not held then: the coarser tile over it is what shows there.
  */
 export function heldIn(layer: LayerInTime): HeldOf {
-  const { tiles, halved, date, grows, isPicture, hold } = layer;
-  const coarsest = grows
+  const { tiles, halved, date, goesOver, isPicture, hold } = layer;
+  const coarsest = goesOver
     ? Math.max(halved, ...tiles.map(({ of }) => of?.entries.at(-1)?.halved ?? 0))
     : halved;
   const levels = Array.from({ length: coarsest + 1 }, (_, at) => (at <= halved ? halved - at : at));
@@ -83,7 +85,7 @@ export function heldIn(layer: LayerInTime): HeldOf {
 
 /** Of two grids that a tile is between, the one that is held. */
 function oneOf(shown: Shown | undefined, isHeld: LayerInTime['isHeld']) {
-  const both = shown?.next ? [shown.now, shown.next.grid] : [];
+  const both = shown?.next && !shown.next.bySpot ? [shown.now, shown.next.grid] : [];
   return both.flatMap((grid) => (typeof grid === 'object' && isHeld(grid.page) ? [grid] : []))[0];
 }
 

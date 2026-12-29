@@ -35,6 +35,8 @@ export interface Wanted {
   readonly view?: View;
   /** What the first picture is drawn in. Where none is named, it is the first of all themes. */
   readonly theme?: Theme;
+  /** Whether everything stands still while the view and the date do. Without this, water and samples of matter move gently. */
+  readonly isStill?: boolean;
   /**
    * Lets the application draw the whole picture. The worker plans it without opening WebGPU. It sends each page
    * of stays as it arrives, then the choices of the brain for each picture. The engine canvas still measures the place.
@@ -57,7 +59,7 @@ const NOT_OURS = [
  */
 export function openEngine(
   place: HTMLElement,
-  { release, view, theme = THEMES[0], onStays, deferForms }: Wanted,
+  { release, view, theme = THEMES[0], isStill, onStays, deferForms }: Wanted,
 ): Engine {
   const listeners = makeListeners();
   /** What was asked for and is neither done nor refused yet, by its number. */
@@ -117,6 +119,7 @@ export function openEngine(
       first: [...stood, ...asked.values()],
       picture: last?.picture ?? 0,
       theme: painted,
+      ...(isStill && { isStill }),
       ...(onStays && { followStays: true, ...(deferForms && { deferForms: true }) }),
     };
   }

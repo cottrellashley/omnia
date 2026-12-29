@@ -10,6 +10,7 @@ import hazyGasCode from './hazy-gas.wgsl?raw';
 import heightsCode from './heights.wgsl?raw';
 import iceCode from './ice.wgsl?raw';
 import landCode from './land.wgsl?raw';
+import mildLandCode from './mild-land.wgsl?raw';
 import moltenCode from './molten.wgsl?raw';
 import orangeHazeCode from './orange-haze.wgsl?raw';
 import paleGasCode from './pale-gas.wgsl?raw';
@@ -93,6 +94,7 @@ const LOOKS: Readonly<Record<string, Look>> = {
   'young star': { code: youngStarCode, groundless: true, on: 'star', afar: [1, 0.76, 0.5] },
   'shallow sea': { code: shallowSeaCode, on: 'sea', air: CLEAR_AIR, afar: [0.3, 0.86, 1] },
   'grey ice': { code: greyIceCode, on: 'bare rock', hills: BARE, grain: 'struck', afar: [1, 0.97, 0.94] },
+  'mild land': { code: mildLandCode, on: 'land', air: CLEAR_AIR, living: true, afar: [1, 0.86, 0.52] },
 };
 
 const NAMES = Object.keys(LOOKS);

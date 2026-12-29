@@ -1,6 +1,7 @@
 import { FIRST_LOOKS, piecesOfLooks } from '../../../kit/looks/looks.ts';
 import { CLOUDS } from '../../../kit/looks/sky.ts';
 import {
+  BY_DATE,
   CUBE,
   DEPTH_FORMAT,
   EYE,
@@ -21,6 +22,7 @@ import type { Sight } from '../../plan/eye.ts';
 import type { LayerSeen, Plan } from '../../plan/plan.ts';
 import { BallNumbers } from './balls.ts';
 import ballsCode from './balls.wgsl?raw';
+import datedCode from './dated.wgsl?raw';
 import fromAboveCode from './from-above.wgsl?raw';
 import type { GridPools, GridsHeld } from './grids.ts';
 
@@ -92,7 +94,23 @@ export async function buildSurface(
   });
   const file = 'engine/stages/surface/balls.wgsl';
   const fromAbove = { file: 'engine/stages/surface/from-above.wgsl', code: fromAboveCode };
-  const pieces = [fromAbove, EYE, FILLED, PRESSED, LAID, KEPT, CUBE, NEAR, NOISE, MAPPED, LIVING, CLOUDS];
+  const dated = { file: 'engine/stages/surface/dated.wgsl', code: datedCode };
+  const pieces = [
+    fromAbove,
+    dated,
+    BY_DATE,
+    EYE,
+    FILLED,
+    PRESSED,
+    LAID,
+    KEPT,
+    CUBE,
+    NEAR,
+    NOISE,
+    MAPPED,
+    LIVING,
+    CLOUDS,
+  ];
   const withLooks = (looks?: readonly string[]) => {
     return buildShader(chip, file, ballsCode, ...pieces, ...piecesOfLooks(looks));
   };
@@ -114,6 +132,7 @@ export async function buildSurface(
     pictures.colour.texture.createView(layered),
     pictures.ground.texture.createView(layered),
     sky.createView({ dimension: 'cube' }),
+    pictures.times.texture.createView(layered),
   ];
   const across = {
     TILES_ACROSS: tiles.across,
@@ -159,8 +178,8 @@ export async function buildSurface(
       { format: colours, blend },
       // The second picture goes on telling how much of a pixel something else than the ball covers.
       { format: rest, blend, writeMask: GPUColorWrite.ALL & ~GPUColorWrite.ALPHA },
-      // No street lamp stands on a ball that is seen from afar. Its ink counts as far as the cover does not yet.
-      { format: lamps, blend: { color: SO_FAR, alpha: SO_FAR }, writeMask: GPUColorWrite.GREEN },
+      // Its lamps and its ink count as far as the cover does not yet.
+      { format: lamps, blend: { color: SO_FAR, alpha: SO_FAR } },
     ],
     more: [rims],
   };

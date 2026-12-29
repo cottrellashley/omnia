@@ -16,6 +16,8 @@ struct Eye {
   drawn: f32,
   // How strong the lines are that a thing close by has on it.
   inked: f32,
+  // How many of the windows and lamps in the middle of the picture are lit: 0 by day, and 1 by night.
+  lit: f32,
 }
 
 // Where a point lands. What is nearer to the eye is larger, and has the greater depth. The depth runs evenly over

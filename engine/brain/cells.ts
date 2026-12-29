@@ -379,8 +379,8 @@ function plant(rule: Rule): Tree {
       return rank < cut.count ? amountAt(fall, rank) : 0;
     });
   });
-  const brightness = amounts.map(Math.log2);
   const strays = cut.law.sort === 'web' ? FURTHEST * cut.law.voids : 0;
+  const brightness = amounts.map(Math.log2);
   return { first, law: cut.law, strays, fall, firsts, amounts, brightness, last: now };
 }
 

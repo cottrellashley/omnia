@@ -10,6 +10,7 @@ import { shownAs } from '../../../engine/shared/picture.ts';
 import type { CoverOnPage } from '../../../engine/stages/ground/cover.ts';
 import type { CrowdsInSlot } from '../../../engine/stages/ground/crowds.ts';
 import { type FacesOfPage, piecesFor, ROOM_FOR_FACES } from '../../../engine/stages/ground/faces.ts';
+import { NOTHING_CHANGES } from '../../../engine/stages/surface/grids.ts';
 
 /* Draws plans in a page that has no engine: on a chip of its own, from cooked pages that it fetches by their names. */
 
@@ -122,6 +123,7 @@ function written(
     const put = into(pictures.colour.slots);
     pictures.colour.write(put.slots[0] as number, page.picture.colour);
     pictures.ground.write(put.slots[0] as number, page.picture.ground);
+    pictures.times.write(put.slots[0] as number, page.picture.times ?? NOTHING_CHANGES);
     return put;
   }
   if ('numbers' in page) {
@@ -136,7 +138,7 @@ function written(
   }
   if (!('buildings' in page)) return undefined;
   const { buildings, cover: layers, crowds } = page;
-  const { seen, many, high } = buildings;
+  const { seen, many: all, onRoofs, high } = buildings;
   const put = into(stays.slots);
   stays.write(put.slots[0] as number, page.stays.table);
   // Here each page has as many pieces as the fullest one needs. There are no more of these slots than there are blocks.
@@ -144,7 +146,8 @@ function written(
   const pieces = piecesFor(buildings.faces);
   faces.write(first, buildings.faces);
   solids.write(put.slots[0] as number, buildings.solids);
-  return { ...put, stays: { first, pieces, seen, all: many, high, cover: { behind: many, layers }, crowds } };
+  const cover = { behind: all, layers };
+  return { ...put, stays: { first, pieces, seen, all, onRoofs, high, cover, crowds } };
 }
 
 /** Takes so many slots. Where too few are free, pages go out that this picture does not need. */

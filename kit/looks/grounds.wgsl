@@ -198,25 +198,33 @@ fn deck(colour: vec3f, spot: Spot) -> vec3f {
   return mix(paving(colour, spot), asphalt(GROUND_COLOURS[ASPHALT], street), is_street);
 }
 
-// How much of the light of the street lamps falls on a spot at night, from 0 to 1. Lamps stand on both sides of a way in
-// turn, and each lights a round patch under it. No source says where they stand, so one rule serves for every street.
-fn lamps_over(look: u32, spot: Spot) -> f32 {
+// How much of the light of the street lamps falls on a spot at night, from 0 to 1, where no lamp stands by itself. `out` says
+// how far those have come out that do. Until then a rule tells where they are, as `tools/gather/crowds.py` places them: along
+// one side of a narrow street, and along both sides of a wide one.
+fn lamps_over(look: u32, spot: Spot, out: f32) -> f32 {
   let is_street = look == ASPHALT || look == BRIDGE || look == ZEBRA;
   // Whatever people walk on lies beside a street, and has what is left of its light.
   if !is_street { return select(0.0, 0.07, look == PAVING || look == PIER || look == SPORTS_GROUND); }
-  if spot.wide == 0 { return 0.3; }
-  let along = spot.own.x / LAMPS_APART;
-  let beside = spot.wide / 2 - 0.6;
-  var sum = 0.0;
-  for (var next = -1.0; next <= 1; next += 1) {
-    let lamp = round(along) + next;
-    let side = select(-beside, beside, fract(lamp / 2) == 0);
-    let far = vec2f((along - lamp) * LAMPS_APART, spot.own.y - side) / LAMPS_HIGH;
-    sum += pow(1 + dot(far, far), -1.5);
-  }
+  if out == 1 { return 0; }
+  if spot.wide == 0 { return 0.3 * (1 - out); }
+  let is_wide = spot.wide > 9;
   // From afar a street is one even band of light.
-  let even = min(3.1416 * LAMPS_HIGH * LAMPS_HIGH / (LAMPS_APART * max(spot.wide, 8)), 0.8);
-  return mix(min(sum, 1), even, smoothstep(0.12, 0.5, spot.pixel / LAMPS_APART));
+  let even = select(0.32, min(7.2 / spot.wide, 0.55), is_wide);
+  // So it is at its ends too, because the next street begins there with lamps of its own.
+  let to_end = min(spot.own.x, spot.long - spot.own.x) / LAMPS_APART;
+  let is_even = max(smoothstep(0.08, 0.3, spot.pixel / LAMPS_APART), 1 - smoothstep(0.0, 0.5, to_end));
+  if is_even == 1 { return even * (1 - out); }
+  // The lamps hang over the outer edge of the street, and only the two closest to a spot reach it.
+  let beside = spot.wide / 2 - 1;
+  let before = (floor(spot.own.x / LAMPS_APART) - spot.own.x / LAMPS_APART) * LAMPS_APART;
+  var sum = 0.0;
+  for (var lamp = 0; lamp < 4; lamp += 1) {
+    if lamp > 1 && !is_wide { break; }
+    let side = select(-beside, beside, lamp > 1);
+    let along = before + select(0.0, LAMPS_APART, (lamp & 1) == 1);
+    sum += pool_under(LAMPS_HIGH, vec2f(spot.own.y - side, along));
+  }
+  return mix(min(sum, 1), even, is_even) * (1 - out);
 }
-const LAMPS_APART = 24.0;
-const LAMPS_HIGH = 6.0;
+const LAMPS_APART = 37.0;
+const LAMPS_HIGH = 8.0;

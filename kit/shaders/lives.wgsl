@@ -70,7 +70,12 @@ fn is_drawn(stay: Stay, page: StaysPage) -> bool {
 // How far a stay has come out by its size: 0 as it begins to, and 1 from twice that size on. It goes by the zoom alone, and
 // never by the date.
 fn large_enough(stay: Stay, page: StaysPage) -> f32 {
-  return saturate(size_of(stay) * page.metre / page.comes_out - 1);
+  return come_out_by_size(size_of(stay), page);
+}
+
+// The same for whatever is so large, in metres.
+fn come_out_by_size(size: f32, page: StaysPage) -> f32 {
+  return saturate(size * page.metre / page.comes_out - 1);
 }
 
 // How far a stay has come out of the ground, which rises itself on the way in. What stands in for others goes back into it

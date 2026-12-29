@@ -111,6 +111,39 @@ describe('the outside of 1,000 random buildings', () => {
     }
   });
 
+  test('has a low rim painted along all edges of a flat roof, and no faces for it', () => {
+    let count = 0;
+    for (const solid of solids) {
+      const faces = facesOf(solid);
+      const painted = faces.filter(({ rim }) => rim !== undefined);
+      if (painted.length === 0) continue;
+      count += 1;
+      expect(faces.some(({ sort }) => sort === 'rim')).toBe(false);
+      expect(painted).toEqual(faces.filter(({ sort }) => sort === 'deck'));
+      /** How long all sides are that are said to have a rim. */
+      const long = painted.reduce((sum, { corners, rim }) => {
+        expect(rim?.high).toBe(solid.roof.rim);
+        expect(rim?.high).toBeLessThanOrEqual(0.7);
+        const four = corners.length === 4 ? corners : [...corners, corners[2] as Corner];
+        return four.reduce((sum, [x, y, up], at) => {
+          expect(up).toBe(solid.height);
+          const [toX, toY] = four[(at + 1) % 4] as Corner;
+          return sum + (((rim?.sides ?? 0) >> at) % 2) * Math.hypot(toX - x, toY - y);
+        }, sum);
+      }, 0);
+      const round = linesOf(solid.plan).flatMap((ring) => {
+        return ring.map(([x, y], at) => {
+          const [toX, toY] = ring[(at + 1) % ring.length] as Offset;
+          return Math.hypot(toX - x, toY - y);
+        });
+      });
+      expect(Math.abs(long - round.reduce((sum, one) => sum + one, 0)), JSON.stringify(solid)).toBeLessThan(
+        1e-6,
+      );
+    }
+    expect(count).toBeGreaterThan(40);
+  });
+
   test('has boxes on its roof that are closed everywhere but where they stand on it', () => {
     for (const solid of solids) {
       const boxes = facesOf(solid).filter(({ sort }) => sort === 'unit');

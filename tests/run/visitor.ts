@@ -18,6 +18,8 @@ export interface Arrival {
   readonly places?: Places;
   /** What draws. Without it nothing does, and the engine only makes plans. */
   readonly screen?: Screen;
+  /** The chip of that screen is open only after so many ms. */
+  readonly opensAfter?: number;
   /** Is told of each picture right as it is shown, before anything else can come. */
   readonly sees?: (shown: Shown, parts: Wired) => void;
 }
@@ -42,7 +44,9 @@ export class Visitor {
   /** What was asked and has no answer yet. */
   readonly #waits = new Set<number>();
 
-  constructor(host: Host, release: string, { first, places, screen, sees }: Arrival = {}) {
+  constructor(host: Host, release: string, arrival: Arrival = {}) {
+    const { first, places, screen, sees, opensAfter = 0 } = arrival;
+    const opens = host.now + opensAfter;
     this.#host = host;
     this.#sees = sees;
     this.#refreshes = Math.ceil((host.now * 60) / 1000);
@@ -50,7 +54,7 @@ export class Visitor {
       release,
       ...(first && { link: first }),
       ...(places && { places }),
-      ...(screen && { screen: () => screen }),
+      ...(screen && { screen: () => (host.now < opens ? undefined : screen) }),
       fetchersFor: (hear) => host.fetchersFor(hear),
       now: () => host.now,
     });
