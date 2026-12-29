@@ -17,8 +17,8 @@ import { openPack, type Pack } from '../../cook/pack/pack.ts';
 /** Gives the file at an address, or says why there is none. */
 export type Fetching = (address: string) => Promise<Uint8Array | { readonly fault: string }>;
 
-/** So long a build waits for a pack, in milliseconds. */
-const PATIENCE = 120_000;
+/** So long a build waits for a pack, in milliseconds. That of a whole city has half a gigabyte. */
+const PATIENCE = 300_000;
 
 /** So often it asks again after a failure that may pass. */
 const AGAIN = 2;
@@ -68,8 +68,13 @@ async function packFor(
   fetching: Fetching,
 ): Promise<Pack | { readonly fault: string }> {
   const { address, key } = asked;
-  const file = await fetching(`${address}${key}.tar`);
-  if ('fault' in file) return file;
+  let file = await fetching(`${address}${key}.tar.gz`);
+  if ('fault' in file) {
+    // Some browsers unpack such a file for whoever fetches it, and then it is laid there like that.
+    const { fault } = file;
+    file = await fetching(`${address}${key}.tar`);
+    if ('fault' in file) return { fault };
+  }
   const [packed, into] = [join(folder, `${key}.tar`), join(folder, key)];
   writeFileSync(packed, file);
   mkdirSync(into);
