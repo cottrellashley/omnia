@@ -201,6 +201,35 @@ describe('files under one address', () => {
     ]);
   });
 
+  test('a browser that has been here before never takes the directory of an older world for this one', async () => {
+    const now = await directoryPage(COAST, 'the coast lies in another page');
+    expect(now.name).toBe(directory.name);
+    // A browser that keeps every answer for good, as the host allows it to.
+    let host = new Map([directory, content].map(({ name, bytes }) => [name, bytes]));
+    const kept = new Map<string, Uint8Array<ArrayBuffer>>();
+    let cameOverLine: string[] = [];
+    vi.stubGlobal('fetch', async (address: string) => {
+      const name = new URL(address).pathname.split('/').at(-1) as PageName;
+      const bytes = kept.get(address) ?? (host.get(name) as Uint8Array<ArrayBuffer>);
+      if (!kept.has(address)) cameOverLine.push(name);
+      kept.set(address, bytes);
+      return new Response(bytes);
+    });
+    const visit = async (revision: string) => {
+      cameOverLine = [];
+      const { run } = fetching(filesUnder(`https://pages.test/release/pages/?revision=${revision}`));
+      const told = [...(await run({ address: COAST })), ...(await run({ page: content.name }))];
+      return { seen: words(told), cameOverLine };
+    };
+    const [before, coast] = [['the coast lies in a page', 'a coast'], content.name];
+    expect(await visit('first')).toEqual({ seen: before, cameOverLine: [directory.name, coast] });
+    expect(await visit('first')).toEqual({ seen: before, cameOverLine: [] });
+    host = new Map([now, content].map(({ name, bytes }) => [name, bytes]));
+    // Of the world that was cooked anew it asks for the directory, and what has stayed the same it still has.
+    const seen = ['the coast lies in another page', 'a coast'];
+    expect(await visit('second')).toEqual({ seen, cameOverLine: [directory.name] });
+  });
+
   test('without a line there is no answer, and the words say from where', async () => {
     vi.stubGlobal('fetch', async () => {
       throw new TypeError('Failed to fetch');
