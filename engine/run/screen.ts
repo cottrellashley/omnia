@@ -80,7 +80,7 @@ export async function openScreen(chip: Chip, canvas: HTMLCanvasElement | Offscre
     pools: drawing.pools,
     drawnAt,
     get often() {
-      return ease.oftenFor(last.pixels);
+      return last.isUnderWay ? ease.often : ease.oftenAtRest;
     },
     late: () => ease.late(performance.now()),
     canDraw: drawing.canDraw,
@@ -115,6 +115,7 @@ export async function openScreen(chip: Chip, canvas: HTMLCanvasElement | Offscre
       // While nothing moves, a chip slows down to save power. It then takes several times as long for a picture, and also for
       // the first one of a move. That says nothing of how long the next one will take.
       if (counts) ease.queued(queue.waiting, performance.now());
+      else if (!follows) ease.queuedAtRest(queue.waiting);
       queue.add();
       clock.drew(pixels, counts);
       last = { pixels, isUnderWay: follows };

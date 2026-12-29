@@ -304,12 +304,32 @@ test('a picture at rest has all its pixels, and does not come more often than th
   const town = drawn(ease, (pixels) => with30Fixed(10.5, pixels), 10).at(-1);
   expect(town?.often).toBe('more');
   expect(town?.pixels).toBeLessThan(FULL);
-  expect(ease.oftenFor(town?.pixels ?? 0)).toBe('more');
-  expect(ease.oftenFor(FULL)).toBe('as a rule');
+  expect(ease.often).toBe('more');
+  expect(ease.oftenAtRest).toBe('as a rule');
   // With room for all of them it does.
   const quick = makeEase();
   drawn(quick, steady(0.5, 1.6), 10);
-  expect(quick.oftenFor(FULL)).toBe('more');
+  expect(quick.oftenAtRest).toBe('more');
+});
+
+test('where pictures pile up at rest they come at 60 a second, until something moves again', () => {
+  const ease = makeEase();
+  drawn(ease, steady(0.5, 1.6), 10);
+  // A ride on the owner's Mac, right after a jump: new land comes in softly, and a chip that has just rested takes 11 ms.
+  const done: number[] = [];
+  const waits: number[] = [];
+  for (let now = 0; now < 1000; now += STANDS[ease.oftenAtRest]) {
+    ease.queuedAtRest(done.filter((at) => at > now).length);
+    done.push(Math.max(now, done.at(-1) ?? 0) + 11);
+    waits.push((done.at(-1) ?? 0) - now);
+  }
+  expect(Math.max(...waits)).toBeLessThan(30);
+  expect(waits.slice(10).every((waited) => waited === 11)).toBe(true);
+  // What moves has its 120 at once, and what rests after that has them too.
+  expect(ease.often).toBe('more');
+  expect(ease.pixelsOf(FULL)).toBe(FULL);
+  ease.queued(0, 1000);
+  expect(ease.oftenAtRest).toBe('more');
 });
 
 test('a short hard stretch on the way in costs a few pixels alone, and all of them are back soon', () => {

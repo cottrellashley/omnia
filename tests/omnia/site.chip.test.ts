@@ -126,6 +126,31 @@ test('the page names all the code that it opens with, and whoever comes back fet
   await page.close();
 });
 
+test('the page itself asks for what its world opens with, and for nothing where a link leads elsewhere', {
+  timeout: 2 * PATIENCE,
+}, async () => {
+  /** The pages of worlds that the page asked for itself. What its workers ask for does not count here. */
+  const askedBy = (page: Page) => {
+    return page.evaluate(() => {
+      const names = performance.getEntriesByType('resource').map(({ name }) => new URL(name));
+      return names
+        .filter(({ pathname }) => pathname.includes('/pages/'))
+        .map(({ pathname, search }) => pathname + search);
+    });
+  };
+  const first = await opened('omnia/');
+  const asked = await askedBy(first.page);
+  expect(asked.length).toBeGreaterThan(5);
+  for (const page of asked) expect(page).toMatch(new RegExp(`^/worlds/${site.worlds[0]}/pages/`));
+  for (const page of asked) expect((await fetch(new URL(page, site.address))).status, page).toBe(200);
+  expect(first.faults).toEqual([]);
+  await first.page.close();
+
+  const linked = await opened(`omnia/#${linkOf({ ...tinyWorld('two').release.firstView, release: 'two' })}`);
+  expect(await askedBy(linked.page)).toEqual([]);
+  await linked.page.close();
+});
+
 test('the picture itself names whoever asks for that, and leads to all the others', {
   timeout: 2 * PATIENCE,
 }, async () => {

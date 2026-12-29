@@ -25,7 +25,7 @@
 
 **A try that failed says nothing once the way is easier.** The engine keeps in mind what a picture took right after the 120 went. Once nearly all of the last 40 take 0.85 times that or less, it tries anew after 0.5 s, and no longer after 2, 4 or 8.
 
-**A view at rest gets 60 pictures a second where 120 are held with fewer pixels.** It has all of its pixels at once, and the chip has no time for those at 120.
+**A view at rest gets 60 pictures a second where 120 are held with fewer pixels.** It has all of its pixels at once, and the chip has no time for those at 120. It also gets 60 once one of its pictures finds two or more that the chip is not done with yet, until something moves again. That is so right after a jump, while new land comes in softly and the chip has just rested. Nobody sees whether a view at rest comes at 60 or at 120, but whoever moves it then sees the first pictures late by the whole pile.
 
 ## Why
 

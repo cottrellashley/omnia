@@ -171,13 +171,13 @@ export async function rideAlong(
 }
 
 /** Has what the page itself asks for come over a slow line: the page, its code and its fonts. Its workers have their own. */
-async function slowThePage(page: Page, { megabitsASecond, roundTrip }: Line): Promise<void> {
+async function slowThePage(page: Page, { megabitsASecond, roundTrip, host = 0 }: Line): Promise<void> {
   const session = await page.context().newCDPSession(page);
   const throughput = (megabitsASecond * 1e6) / 8;
   await session.send('Network.enable');
   await session.send('Network.emulateNetworkConditions', {
     offline: false,
-    latency: roundTrip,
+    latency: roundTrip + host,
     downloadThroughput: throughput,
     uploadThroughput: throughput,
   });
