@@ -18,6 +18,8 @@ struct Eye {
   inked: f32,
   // How many of the windows and lamps in the middle of the picture are lit: 0 by day, and 1 by night.
   lit: f32,
+  // How many of them a theme has lit by day as well.
+  lit_by_day: f32,
   // Where the pictures of the cover of the ground lie, for `laid.wgsl`: how far over the middle of this one theirs is, and how
   // fine they are up and down against it.
   cover_up: f32,
@@ -43,6 +45,18 @@ fn toward_at(depth: f32, eye: Eye) -> f32 {
 
 // The picture starts with a depth of 0 everywhere. What is drawn has more than that.
 const FURTHEST = 1e-30;
+
+// How many times as bright the lamps of a ground look as they are. An eye that is used to the dark sees faint lamps much
+// better than their light would say, so a globe shows its villages. The closer it comes the less it is used to it, and in a
+// street each lamp is as bright as it is. A picture from above and the streets themselves both go by this, so that a town
+// has the same light on both sides of the change from one to the other. `radius`: that of the ground, in widths of the
+// picture.
+fn lamps_look(radius: f32) -> f32 {
+  return clamp(pow(IN_A_STREET * radius, -0.277), 1, MOST_OF_LAMPS);
+}
+// How wide a picture is, against the radius of the ground, that shows each lamp as it is.
+const IN_A_STREET = 1.6e-4;
+const MOST_OF_LAMPS = 10.0;
 
 // The place of a pixel, on the plane through the middle of the picture. Pixels are counted from the upper left.
 fn place_of(pixel: vec2f, eye: Eye) -> vec2f {

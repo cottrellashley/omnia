@@ -104,14 +104,25 @@ export function exposureOf(all: readonly Shining[], taken: Taken, byLamps: numbe
     const some = parts.filter((_, at) => has[at]);
     return exposureWith(some, byWebs, lamps);
   });
-  /** How bright each thing would be drawn, all that it is made of together, against how bright looks well. */
+  /** How bright so much of a part would be drawn, against how bright looks well. */
+  const glareOfPart = (at: number, there: number) => {
+    const { full, outside } = parts[at] as InMix;
+    return exposure * (lit[at] ?? 1) * there * full * outside;
+  };
+  /** The same of each thing, all that it is made of together. */
   const glares = new Map<string, number>();
-  for (const [at, { of, full, outside }] of parts.entries()) {
-    const own = exposure * (lit[at] ?? 1) * (all[at] as Shining).there * full * outside;
-    if (of !== undefined) glares.set(of, (glares.get(of) ?? 0) + own);
+  for (const [at, { of, there }] of all.entries()) {
+    if (of !== undefined) glares.set(of, (glares.get(of) ?? 0) + glareOfPart(at, there));
   }
-  const timesIn = (of: string) => 1 / Math.max(1, glares.get(of) ?? 0);
-  const litOf = (one: Shining) => (lit[all.indexOf(one)] ?? 1) * (one.of === undefined ? 1 : timesIn(one.of));
+  const timesIn = (of: string, more = 0) => 1 / Math.max(1, (glares.get(of) ?? 0) + more);
+  const litOf = (one: Shining) => {
+    const at = all.indexOf(one);
+    const light = lit[at] ?? 1;
+    if (one.of === undefined) return light;
+    // Those of the mix that have a part have more of it than is there yet. It is held back as it is for them, from the
+    // first of it on. Otherwise it would be as bright as looks well at once, and stay so while the rest of it comes.
+    return light * timesIn(one.of, glareOfPart(at, (parts[at] as InMix).there - one.there));
+  };
   const inWebs = exposure > 0 ? lightInWebs(crowds, Math.log(exposure)) : 1;
   const melts = new Map(crowds.map((crowd) => [crowd.of, heldBack(crowd, crowds, exposure)]));
   /** The exposure that a crowd is seen at, as a logarithm. Behind a galaxy, a web is drawn brighter than its own light. */

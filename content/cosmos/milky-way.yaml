@@ -52,9 +52,12 @@ reach:
     - { date: -7000000000, metres: 3.7e20 }
     - { date: -4400000000, metres: 5.06e20 }
     - { date: 2000, metres: 5.25e20 }
-# While its first clumps fall together the time goes by quickly. It slows down as the disc settles and the arms come, so that
-# one can see the galaxy go round: once in about three seconds.
+# Its first stars outshine all that the eye has got used to, so time gives the eye a moment to follow. While its first clumps
+# fall together the time goes by quickly. It slows down as the disc settles and the arms come, so that one can see the galaxy
+# go round: once in about three seconds.
 flow:
+  - { date: -13200000000, pace: 50000000 years }
+  - { date: -12900000000, pace: 120000000 years }
   - { date: -10500000000, pace: 120000000 years }
   - { date: -9000000000, pace: 80000000 years }
   - { date: -300000000, pace: 80000000 years }

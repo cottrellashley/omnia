@@ -17,6 +17,8 @@ export interface Sight {
   readonly inked: number;
   /** How many of the windows and lamps are lit: 0 by day, and 1 by night. Without this, none is. */
   readonly lit?: number;
+  /** How many of them a theme has lit by day as well, as far as it is drawn. Without this, none is. */
+  readonly litByDay?: number;
   /** Where the pictures of what covers the ground lie. Without this they lie round the middle of the picture. */
   readonly cover?: CoverSeen;
 }
@@ -90,12 +92,14 @@ export function nearestOver({ centre, things }: Plan, { reach }: Sight, high: nu
 
 /** The numbers of a sight as the chip reads them. Something in the picture lies so far before its middle. */
 export function numbersOf(
-  { reach, pixels, perspective, drawn, inked, lit = 0, cover = IN_THE_MIDDLE }: Sight,
+  { reach, pixels, perspective, drawn, inked, lit = 0, litByDay = 0, cover = IN_THE_MIDDLE }: Sight,
   nearest = 0,
 ): Float32Array<ArrayBuffer> {
   const depths = depthsFor(perspective, nearest);
   const { up, fine } = cover;
-  return new Float32Array([...reach, ...pixels, ...depths, perspective, drawn, inked, lit, up, fine]);
+  const others = [perspective, drawn, inked, lit, litByDay, up, fine];
+  // A chip takes them four by four.
+  return new Float32Array([...reach, ...pixels, ...depths, ...others, 0, 0, 0]);
 }
 
 const IN_THE_MIDDLE: CoverSeen = { up: 0, fine: 1 };
@@ -116,7 +120,7 @@ export function depthOf(toward: number, { perspective }: Sight): number {
 }
 
 /** The size of those numbers in bytes. */
-export const SIGHT_BYTES = 48;
+export const SIGHT_BYTES = 64;
 
 /** A box in the picture: from its left and its bottom to its right and its top, in widths from the middle. */
 export type Box = readonly [left: number, bottom: number, right: number, top: number];
