@@ -322,7 +322,7 @@ function asGround(ball: Outside, rules: TypicalHeader): Pick<GroundOnBall, 'outs
       walls: byName(built?.walls),
       roofs: byName(built?.roofs),
       parts: byName(parts),
-      ...(built && { byColour: built.byColour }),
+      ...(built && { byColour: built.dyed }),
     },
   };
   const layers = covers.map(({ material, state }): LayerOutside => {
@@ -430,7 +430,7 @@ function heldOf(known: Known, page: PageName | undefined): PageName | undefined 
 function staysOf(
   { heights, dates }: Pick<MadeGround, 'heights' | 'dates'>,
   sort: StaysOnMade['sort'],
-  { largest, reach, standsFor }: TypicalSet,
+  { largest, reach, for: standsFor }: TypicalSet,
   tile: Tile,
   page: PageName,
 ): StaysOnMade {

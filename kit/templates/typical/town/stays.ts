@@ -32,7 +32,7 @@ export function* housesOfTowns(
   const { towns } = there;
   if (!towns) return;
   const set = housesOnLevels(rules, radius).find(({ level }) => level === tile.level);
-  const housesOn = set?.standsFor === undefined ? housesOnTile : rowsOnTile;
+  const housesOn = set?.for === undefined ? housesOnTile : rowsOnTile;
   const on = onTileOf(tile, radius);
   const heightAt = heightsOn(there, tile);
   for (const [at, laid] of towns.all.entries()) {

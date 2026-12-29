@@ -66,7 +66,7 @@ function headOf({ rules, radius, since, yearZero }: RulesOfGlobe): TypicalHeader
     since,
     steps: inOrder.filter((date, at) => at === 0 || compareDates(date, inOrder[at - 1] as ExactDate) !== 0),
     layers: under.flatMap(({ layers }) => layers),
-    yearZero,
+    zero: yearZero,
     heights: heightsOf(rules, radius),
     levels: {
       covers: coversOn(radius),
@@ -102,7 +102,7 @@ function builtIn({ styles, houses }: TypicalTowns): { readonly built?: BuiltOnPa
     return Object.entries(all).map(([name, of]) => ({ name, ...substanceOf(of) }));
   };
   const { walls, roofs, byColour = [] } = built;
-  return { built: { walls: byLook(walls), roofs: byLook(roofs), byColour } };
+  return { built: { walls: byLook(walls), roofs: byLook(roofs), dyed: byColour } };
 }
 
 function substanceOf({ material, state }: Substance): Substance {

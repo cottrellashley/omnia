@@ -20,8 +20,8 @@ export type Bring = (page: PageName) => Promise<Content>;
 export async function toMake(name: PageName, bring: Bring): Promise<() => Content> {
   const from = madeFrom(name);
   const { header, typical: rules } = await opened(from.rules, 'typical', bring);
-  const { radius, since, yearZero } = header;
-  if (from.holds === 'here') return toSay(from, { rules, radius, yearZero }, bring);
+  const { radius, since, zero } = header;
+  if (from.holds === 'here') return toSay(from, { rules, radius, yearZero: zero }, bring);
   const { holds, of, plate, tile } = from;
   const here: Here = JSON.parse(from.here);
   const towns: TownsHere | undefined = from.towns === undefined ? undefined : JSON.parse(from.towns);

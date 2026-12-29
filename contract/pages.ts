@@ -220,7 +220,7 @@ export interface TypicalHeader {
   /** The layers of its maps that say what is there, by their names. */
   readonly layers: readonly string[];
   /** The day on which the year 0 begins, as exact dates count them. What is known of its towns is told in years. */
-  readonly yearZero: number;
+  readonly zero: number;
   readonly heights: HeightsLevels;
   /** Under which levels its covers are told, and what stands on it is kept, each from the coarsest on. */
   readonly levels: Readonly<Record<'covers' | 'crowds' | 'houses', readonly TypicalSet[]>>;
@@ -236,7 +236,8 @@ export interface TypicalHeader {
 export interface BuiltOnPage {
   readonly walls: readonly PartOnPage[];
   readonly roofs: readonly PartOnPage[];
-  readonly byColour: readonly OfOneColour[];
+  /** Those that a dye gives away, as `byColour` there. */
+  readonly dyed: readonly OfOneColour[];
 }
 
 export interface PartOnPage extends Substance {
@@ -258,7 +259,7 @@ export interface TypicalSet {
   readonly largest: number;
   readonly reach: number;
   /** Said of what stands in for others that are kept as so many metres large, as a page of the directory says it. */
-  readonly standsFor?: number;
+  readonly for?: number;
 }
 
 const contentSort = oneOf(
@@ -376,7 +377,7 @@ const typicalSet = record<TypicalSet>({
   level: count,
   largest: number('metres, more than 0', (length) => length > 0),
   reach: number('metres, 0 or more', (length) => length >= 0),
-  standsFor: optional(number('metres, more than 0', (length) => length > 0)),
+  for: optional(number('metres, more than 0', (length) => length > 0)),
 });
 
 const partOnPage = record<PartOnPage>({ name, material: name, state: optional(name) });
@@ -404,7 +405,7 @@ const typicalHeader = record<TypicalHeader>({
   since: exactDate,
   steps: list(exactDate, 0),
   layers: list(name, 0),
-  yearZero: number('a whole day', Number.isSafeInteger),
+  zero: number('a whole day', Number.isSafeInteger),
   heights: record<HeightsLevels>({
     coarsest: count,
     finest: count,
@@ -422,7 +423,7 @@ const typicalHeader = record<TypicalHeader>({
     record<BuiltOnPage>({
       walls: list(partOnPage, 0),
       roofs: list(partOnPage, 0),
-      byColour: list(ofOneColour, 0),
+      dyed: list(ofOneColour, 0),
     }),
   ),
 });

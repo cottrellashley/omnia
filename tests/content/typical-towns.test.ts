@@ -1,0 +1,334 @@
+import { describe, expect, test } from 'vitest';
+import { STEPS_ACROSS } from '../../contract/lives.ts';
+import { contentIn, unpacked } from '../../contract/page-file.ts';
+import type { Pair } from '../../contract/places.ts';
+import type { Offset } from '../../contract/plane.ts';
+import { type Direction, directionIn, type Tile } from '../../contract/tiles.ts';
+import type { InTowns, TypicalTowns } from '../../contract/towns.ts';
+import type { TypicalGround } from '../../contract/typical.ts';
+import { pageOfRules, rulesTooLarge } from '../../cook/outside/typical.ts';
+import { onFace } from '../../kit/templates/typical/surfaces.ts';
+import { type HouseThere, housesIn } from '../../kit/templates/typical/town/houses.ts';
+import { laidOut, type TownLaid } from '../../kit/templates/typical/town/plan.ts';
+import { housesOnTile, stylesOf } from '../../kit/templates/typical/town/solids.ts';
+import { onTileOf } from '../../kit/templates/typical/town/stays.ts';
+import { oftenOn, reachOn, type Suited, suitedIn, townOf } from '../../kit/templates/typical/town/town.ts';
+import { cosmos } from './sky.ts';
+
+/*
+ * The towns that the rules lay on the Earth. Nobody can look up a single house of them. But houses do not stand in one
+ * another or on a street, whatever the town, and no age and no part of the world is without any.
+ */
+
+const RADIUS = 6_371_000;
+const rules = cosmos.typicalGrounds[0]?.towns as TypicalTowns;
+const styles = stylesOf(rules);
+
+/** The first of January of a year, as exact dates count days. It is good to a day or two. */
+const dayOf = (year: number) => Math.round((year - 2000) * 365.2425);
+
+interface Told {
+  readonly at: Pair;
+  readonly region: string;
+  readonly climate: readonly [coldest: number, warmest: number, rain: number];
+  readonly grew: readonly (readonly [year: number, reach: number])[];
+  readonly year: number;
+}
+
+const grew = (...steps: Told['grew']) => steps;
+
+function tileAt(way: Direction, level: number): Tile {
+  const { face, across, up } = onFace(way);
+  return { face, level, x: Math.floor(across * 2 ** level), y: Math.floor(up * 2 ** level) };
+}
+
+const TOWNS: Readonly<Record<string, Told>> = {
+  Rome: {
+    at: [12.48, 41.89],
+    region: 'southern europe',
+    climate: [7, 25, 800],
+    grew: grew([-752, 120], [-500, 900], [-200, 1400], [100, 2300]),
+    year: 117,
+  },
+  Paris: {
+    at: [2.35, 48.85],
+    region: 'western europe',
+    climate: [3, 19, 620],
+    grew: grew([1000, 200], [1200, 700], [1300, 1100]),
+    year: 1330,
+  },
+  Beijing: {
+    at: [116.4, 39.9],
+    region: 'eastern asia',
+    climate: [-4, 26, 570],
+    grew: grew([1000, 1500], [1400, 3500], [1700, 4300]),
+    year: 1750,
+  },
+  Uruk: {
+    at: [45.64, 31.32],
+    region: 'western asia',
+    climate: [11, 36, 120],
+    grew: grew([-4000, 600], [-2900, 1300]),
+    year: -2500,
+  },
+  Tenochtitlan: {
+    at: [-99.13, 19.43],
+    region: 'central america',
+    climate: [12, 18, 800],
+    grew: grew([1325, 200], [1500, 1900]),
+    year: 1500,
+  },
+  Timbuktu: {
+    at: [-3, 16.77],
+    region: 'western africa',
+    climate: [20, 34, 200],
+    grew: grew([1100, 200], [1500, 1100]),
+    year: 1550,
+  },
+  'a village on the Rhine': {
+    at: [7.6, 50.4],
+    region: 'western europe',
+    climate: [2, 18, 650],
+    grew: grew([800, 60], [1200, 150]),
+    year: 1250,
+  },
+};
+
+function laid(
+  { at, region, climate: [coldest, warmest, rain], grew: steps }: Told,
+  chance: number,
+): TownLaid {
+  const days = steps.map(([year, reach]) => [dayOf(year), reach] as const);
+  const of = { at, region, climate: { coldest, warmest, rain }, grew: days, chance };
+  return laidOut(townOf(of, RADIUS), rules.plans);
+}
+
+/** All houses that stand near the middle of a town on a day, each with the block that it stands in. */
+function housesNear(town: TownLaid, day: number, far: number): (HouseThere & { readonly block: number })[] {
+  const suited = suitedIn(rules.houses, town.town.of);
+  const box = { left: 0 - far, right: far, low: 0 - far, high: far };
+  const blocks = town
+    .quartersIn(box)
+    .flatMap((quarter) => quarter.blocks.map((block) => ({ quarter, block })));
+  return blocks.flatMap(({ quarter, block }, at) => {
+    if (block.isSquare) return [];
+    const houses = housesIn(town.town, quarter, block, suited, styles, { from: day, to: day + 1 });
+    // A house may make room for the next on this very day. Then one of the two is there.
+    return houses.filter(({ from, to }) => from <= day && to > day).map((house) => ({ ...house, block: at }));
+  });
+}
+
+const twiceTheArea = (line: readonly Offset[]) => {
+  return line.reduce((sum, [x, y], at) => {
+    const [toX, toY] = line[(at + 1) % line.length] as Offset;
+    return sum + x * toY - toX * y;
+  }, 0);
+};
+
+/** The part of one piece of ground that lies in another without a bay, cut off side by side. */
+function shared(one: readonly Offset[], other: readonly Offset[]): number {
+  const round = twiceTheArea(other) < 0 ? [...other].reverse() : other;
+  let left = [...one];
+  for (const [at, [fromX, fromY]] of round.entries()) {
+    const [toX, toY] = round[(at + 1) % round.length] as Offset;
+    const inside = ([x, y]: Offset) => (toX - fromX) * (y - fromY) - (toY - fromY) * (x - fromX);
+    left = left.flatMap((place, nth) => {
+      const next = left[(nth + 1) % left.length] as Offset;
+      const [here, there] = [inside(place), inside(next)];
+      const cut = here / (here - there);
+      const between: Offset = [place[0] + cut * (next[0] - place[0]), place[1] + cut * (next[1] - place[1])];
+      return [...(here >= 0 ? [place] : []), ...(here >= 0 !== there >= 0 ? [between] : [])];
+    });
+  }
+  return Math.abs(twiceTheArea(left)) / 2;
+}
+
+/** How far a place lies from a line, in metres. */
+function away([x, y]: Offset, line: readonly Offset[]): number {
+  const ways = line.slice(1).map(([toX, toY], at) => {
+    const [fromX, fromY] = line[at] as Offset;
+    const [longX, longY] = [toX - fromX, toY - fromY];
+    const along = ((x - fromX) * longX + (y - fromY) * longY) / (longX * longX + longY * longY || 1);
+    const share = Math.min(1, Math.max(0, along));
+    return Math.hypot(x - fromX - share * longX, y - fromY - share * longY);
+  });
+  return Math.min(...ways);
+}
+
+describe.for(Object.entries(TOWNS))('%s', ([, told]) => {
+  const day = dayOf(told.year);
+  const towns = [0.317, 0.71].map((chance) => laid(told, chance));
+
+  test('has houses, and all of them lie within its reach', () => {
+    for (const town of towns) {
+      const houses = housesNear(town, day, 220);
+      const reach = reachOn(town.town.of, day);
+      expect(houses.length).toBeGreaterThan(reach > 250 ? 300 : 8);
+      for (const { outline } of houses) {
+        for (const [x, y] of outline) expect(Math.hypot(x, y)).toBeLessThan(reach + 30);
+      }
+    }
+  });
+
+  test('no two of its houses stand in one another', () => {
+    const faults: string[] = [];
+    for (const town of towns) {
+      const houses = housesNear(town, day, 150);
+      for (const [at, one] of houses.entries()) {
+        for (const other of houses.slice(at + 1)) {
+          const apart = Math.hypot(one.middle[0] - other.middle[0], one.middle[1] - other.middle[1]);
+          if (apart > 60) continue;
+          const both = shared(one.outline, other.outline);
+          const smaller = Math.min(...[one, other].map(({ outline }) => Math.abs(twiceTheArea(outline)) / 2));
+          if (both > 0.02 * smaller) {
+            faults.push(
+              `${one.of.name} and ${other.of.name}: ${both.toFixed(1)} of ${smaller.toFixed(0)} m²`,
+            );
+          }
+        }
+      }
+    }
+    expect(faults).toEqual([]);
+  });
+
+  test('none of its houses stands on a street', () => {
+    const faults: string[] = [];
+    for (const town of towns) {
+      const box = { left: -150, right: 150, low: -150, high: 150 };
+      const streets = town.quartersIn(box).flatMap(({ streets: all, placeOf }) =>
+        all.map(({ along, across, width }) => {
+          const places = Array.from({ length: 25 }, (_, at) => {
+            const share = at / 24;
+            return placeOf(
+              along[0] + share * (along[1] - along[0]),
+              across[0] + share * (across[1] - across[0]),
+            );
+          });
+          return { places, width };
+        }),
+      );
+      for (const { outline, of } of housesNear(town, day, 150)) {
+        for (const corner of outline) {
+          for (const { places, width } of streets) {
+            const free = away(corner, places) - width / 2;
+            if (free < -0.8)
+              faults.push(`${of.name}: ${(0 - free).toFixed(1)} m into a street of ${width} m`);
+          }
+        }
+      }
+    }
+    expect(faults).toEqual([]);
+  });
+
+  test('the tiles share out its houses, and each house is in one of them', () => {
+    const [town] = towns as [TownLaid];
+    const { wayOf } = town.town;
+    const under = { isOpen: () => true, heightAt: () => 0 };
+    const all = housesNear(town, day, 400).filter(({ middle: [x, y] }) => Math.hypot(x, y) < 200);
+    const tiles = new Map(
+      Array.from(
+        { length: 21 * 21 },
+        (_, at): Offset => [((at % 21) - 10) * 40, (Math.floor(at / 21) - 10) * 40],
+      ).map((place) => {
+        const tile = tileAt(wayOf(place), 15);
+        return [`${tile.face} ${tile.x} ${tile.y}`, tile] as const;
+      }),
+    );
+    const { offsetOf } = town.town;
+    const seen: Offset[] = [];
+    for (const tile of tiles.values()) {
+      const on = onTileOf(tile, RADIUS);
+      for (const { across, up } of housesOnTile(rules, town, on, under, { from: day, to: day + 1 })) {
+        seen.push(offsetOf(directionIn(tile, across / STEPS_ACROSS, up / STEPS_ACROSS)));
+      }
+    }
+    expect(all.length).toBeGreaterThan(5);
+    for (const { middle } of all) {
+      const near = seen.filter(([x, y]) => Math.hypot(x - middle[0], y - middle[1]) < 0.05);
+      expect(near.length).toBe(1);
+    }
+  });
+});
+
+test('the engine can open the page that holds all of these rules', async () => {
+  const typical = cosmos.typicalGrounds[0] as TypicalGround;
+  const since = { day: -1_000_000, nanoseconds: 0 };
+  const page = await pageOfRules({ rules: typical, radius: RADIUS, since, yearZero: dayOf(0) });
+  expect(rulesTooLarge(typical, page)).toBeUndefined();
+  const { value: bytes = new Uint8Array() } = await unpacked(page.file as Uint8Array<ArrayBuffer>);
+  const { value, fault } = await contentIn(page.name, bytes);
+  expect(fault).toBeUndefined();
+  expect(value).toMatchObject({ typical, header: { holds: 'typical', zero: dayOf(0) } });
+});
+
+test('a plot has one house at a time, for as long as the town is there', () => {
+  const town = laid(TOWNS.Rome as Told, 0.4);
+  const suited = suitedIn(rules.houses, town.town.of);
+  const box = { left: -60, right: 60, low: -60, high: 60 };
+  const asked = { from: dayOf(-700), to: dayOf(1900) };
+  let many = 0;
+  for (const quarter of town.quartersIn(box)) {
+    for (const block of quarter.blocks.slice(0, 3)) {
+      const onPlots = new Map<number, HouseThere[]>();
+      for (const house of housesIn(town.town, quarter, block, suited, styles, asked)) {
+        onPlots.set(house.plot.seed, [...(onPlots.get(house.plot.seed) ?? []), house]);
+      }
+      for (const houses of onPlots.values()) {
+        many += houses.length;
+        const inOrder = [...houses].sort((one, other) => one.from - other.from);
+        for (const [at, { from, to }] of inOrder.entries()) {
+          expect(to).toBeGreaterThan(from);
+          expect(inOrder[at + 1]?.from ?? to).toBeGreaterThanOrEqual(to);
+        }
+      }
+    }
+  }
+  expect(many).toBeGreaterThan(500);
+});
+
+/** A place in each part of the world where many people live, with its coldest month, its warmest month and its rain. */
+const PLACES: Readonly<Record<string, readonly [Pair, coldest: number, warmest: number, rain: number]>> = {
+  'northern europe': [[-0.1, 51.5], 5, 18, 620],
+  'western europe': [[6.9, 50.9], 2, 19, 800],
+  'southern europe': [[14.3, 40.8], 9, 25, 950],
+  'eastern europe': [[30.5, 50.4], -4, 20, 620],
+  'northern africa': [[31.2, 30], 14, 28, 30],
+  'western africa': [[-5.6, 7.5], 24, 28, 1200],
+  'middle africa': [[15.3, -4.3], 23, 27, 1400],
+  'eastern africa': [[37, -1.5], 17, 21, 900],
+  'southern africa': [[28, -26], 10, 20, 700],
+  'western asia': [[44.4, 33.3], 10, 35, 150],
+  'central asia': [[66.9, 39.6], 2, 28, 340],
+  'southern asia': [[83, 25.3], 16, 34, 1000],
+  'eastern asia': [[112.4, 34.6], 0, 27, 600],
+  'south-eastern asia': [[100.5, 13.7], 26, 30, 1600],
+  'northern america': [[-90, 38.6], 0, 27, 1000],
+  caribbean: [[-69.9, 18.5], 25, 28, 1400],
+  'central america': [[-99.1, 19.4], 13, 18, 800],
+  'south america': [[-72, -13.5], 10, 13, 700],
+  'australia and new zealand': [[151.2, -33.9], 13, 23, 1200],
+  melanesia: [[145.8, -5.2], 26, 28, 3000],
+  micronesia: [[158.2, 6.9], 27, 28, 4500],
+  polynesia: [[-171.8, -13.8], 26, 28, 2900],
+};
+
+describe('no part of the world and no age is without houses', () => {
+  test.for(rules.regions)('%s', (region) => {
+    const [at, coldest, warmest, rain] = PLACES[region] as readonly [Pair, number, number, number];
+    const there = { at, region, climate: { coldest, warmest, rain }, grew: [], chance: 0 } as const;
+    const [houses, plans] = [suitedIn(rules.houses, there), suitedIn(rules.plans, there)];
+    // Nobody lived on the small islands of the Pacific long before that.
+    const first = ['micronesia', 'polynesia'].includes(region) ? -750 : -9000;
+    const without: string[] = [];
+    for (let year = first; year <= 2020; year += 250) {
+      for (const reach of [100, 1500]) {
+        const day = dayOf(year);
+        const most = (all: readonly Suited<InTowns>[]) =>
+          Math.max(0, ...all.map((one) => oftenOn(one, day, reach)));
+        if (most(houses) === 0) without.push(`houses in ${year}, ${reach} m`);
+        if (most(plans) === 0) without.push(`plans in ${year}, ${reach} m`);
+      }
+    }
+    expect(without).toEqual([]);
+  });
+});

@@ -2553,7 +2553,7 @@ plans:
     streets: 2.5
     main streets: 4
     full: { middle: 0.85, edge: 0.4 }
-    life: { start: -12000, end: -500 }
+    life: { start: -12000, end: 400 }
     often: 0.1
   - name: rings of houses
     winds: 0.8
@@ -3056,6 +3056,7 @@ plans:
         eastern africa,
         southern africa,
         western asia,
+        central asia,
         southern asia,
         central america,
         south america,
@@ -3068,7 +3069,7 @@ plans:
     full: { middle: 0.85, edge: 0.4 }
     reach: { least: 250, most: 1000000 }
     life: { start: 1980 }
-    regions: [western asia, eastern asia, south-eastern asia]
+    regions: [western asia, central asia, eastern asia, south-eastern asia]
   - name: loose village by the shore
     winds: 0.9
     blocks: { long: 100, deep: 45 }
