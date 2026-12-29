@@ -22,6 +22,11 @@ export interface SamplesSeen {
    * drawn in ink.
    */
   readonly natural: number;
+  /**
+   * How many times as much light the eye lets in, as far as it has come to that. It gets used to a lamp that stands low over
+   * the surface. Without this, once.
+   */
+  readonly used?: number;
 }
 
 export interface SampleSeen {

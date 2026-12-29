@@ -42,13 +42,13 @@ In a link the date is the number of days since 1 January 2000, and then the nano
 | `tests/draw/by-spot.chip.test.ts`, 2 against 1 | A pixel came out one step darker, because a map lay at another place on the chip. Look at the picture before you call it that |
 | A photograph differs | The page of the run keeps the old one and the new one. If the change was meant, `npm run approve` |
 | The names of the cooked pages differ, or a page is over its limit | Two changes that were green alone met on `main`. A page over its limit takes the whole universe off the site: see below |
-| `planted-faults`, "No fault was planted", with a fault of the types in `<folder>/built.js` | `.gitignore` names a new folder, and `exclude` in `tsconfig.json` does not. Better keep such files in `film/` or `cooked/`, which are left out already. A change of `tsconfig.json` makes all ten checks run in full |
+| `planted-faults`, "No fault was planted", with a fault of the types in `<folder>/built.js` | `.gitignore` names a new folder, and `exclude` in `tsconfig.json` does not. Better keep such files in `film/` or `cooked/`, which are left out already. A change of `tsconfig.json` makes all checks run in full |
 | `tests/cook/commands.test.ts`, the words about a look that the kit does not have | A new look has a name that is near to "open sea", so `check` offers it as well. Mend the words in the test |
 | `planted-faults`, on your own machine alone | The test copies the repository. It fails in a worktree whose `node_modules` is a link |
 
 ## When many pull requests wait at once
 
-GitHub runs 20 jobs at a time for the whole repository, and each pull request has ten. So on a busy night a push waits for half an hour and more, and every push begins anew.
+GitHub runs 20 jobs at a time for the whole repository, and each pull request has eleven. So on a busy night a push waits for half an hour and more, and every push begins anew.
 
 - **Let one branch hold the others.** If several finished pull requests clash with each other, join all of them into one, solve the clashes there, and push once. When that one goes in, GitHub closes the others as merged. Until then merge none of the others by itself.
 - The reason for that last line: GitHub calls a pull request unmergeable, though Git joins it without a clash, as soon as the two have two last commits in common (`git merge-base --all origin/main <branch>` names both). That happens when a branch was joined into it and goes into `main` by itself as well. Then join `main` once, and push.

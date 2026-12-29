@@ -1,7 +1,7 @@
 import { sineAndCosine } from '../../contract/angles.ts';
 import { directionOf } from '../../contract/directions.ts';
 import { type LayerOutlines, pageOfOutlinesAt } from '../../contract/outlines.ts';
-import type { MapOutside, Outside } from '../../contract/outside.ts';
+import type { LayerOutside, MapOutside, Outside } from '../../contract/outside.ts';
 import type { PageName } from '../../contract/pages.ts';
 import type { MapShape } from '../../contract/parts.ts';
 import type { Carrier, Pair } from '../../contract/places.ts';
@@ -16,7 +16,20 @@ import { lookingFrom, plus, times } from './vectors.ts';
 
 /** The pages that say which plate carries what, on the ground of a body at a date. */
 export function pagesOfPlates(body: Outside, date: ExactDate): readonly PageName[] {
-  return mapsOn(body, date).flatMap((map) => pageOfOutlinesAt(map, date) ?? []);
+  return mapsWithPlates(body, date).map(({ page }) => page);
+}
+
+/** The maps with a layer whose plates can carry a place, from the lowest up, each with the page that says where that lies. */
+function mapsWithPlates(body: Outside, date: ExactDate) {
+  return mapsOn(body, date).flatMap((map) => {
+    const carrying = new Set(map.layers.filter(carries).map(({ name }) => name));
+    const page = carrying.size > 0 ? pageOfOutlinesAt(map, date) : undefined;
+    return page === undefined ? [] : [{ page, carrying }];
+  });
+}
+
+function carries({ change, shown }: LayerOutside): boolean {
+  return change === 'moves' && shown === 'always';
 }
 
 /**
@@ -37,8 +50,9 @@ export function plateUnder(
     places.set(plate, here);
     return timesRound(outline.map(directionOf), directionOf(here)) !== 0;
   };
-  for (const page of pagesOfPlates(body, date).toReversed()) {
-    for (const { keys } of outlines(page).toReversed()) {
+  for (const { page, carrying } of mapsWithPlates(body, date).toReversed()) {
+    for (const { layer, keys } of outlines(page).toReversed()) {
+      if (!carrying.has(layer)) continue;
       const now = keys.findLast(({ from }) => compareDates(from, date) <= 0);
       const shape = now?.shapes.find(isUnder);
       if (shape) return shape.plate;
@@ -72,6 +86,6 @@ export function plateNear(
 }
 
 /** The maps that are there at a date, from the lowest up. */
-function mapsOn({ life, maps }: Outside, date: ExactDate): readonly MapOutside[] {
+export function mapsOn({ life, maps }: Outside, date: ExactDate): readonly MapOutside[] {
   return maps.filter((map) => isThere(date, map.life ?? life));
 }

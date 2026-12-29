@@ -55,7 +55,6 @@ The dates come from the [geology of the New York region](https://www.usgs.gov/ge
 - The band of ice round the equator jumps away 659.3 million years ago. It should shrink.
 - Old lands have no winter snow, and the ice ages have the climate of today.
 - The Sahara of 20 million years ago is drier than finds say.
-- In our galaxy the picture grows dark within half a second 13,290 million years ago, as the first disc comes in. A film showed it. Nobody has mended it.
 - As time runs by 100 million years a second at the Solar System, the band of our galaxy sweeps through the picture every 2.3 seconds. That is true, and restless.
 - The outlines of a sea say `water` for what one comes to by zooming in. Where a sea leads down into salt water by then, they should say that.
 

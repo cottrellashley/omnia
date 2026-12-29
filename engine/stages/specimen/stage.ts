@@ -292,7 +292,7 @@ export async function buildSpecimenStage(
         module: clearShader,
         entryPoint: 'clear',
         targets: [
-          { ...wide, blend: OVER },
+          { ...wide, blend: HIDES },
           { format: 'r16float', blend: OVER },
         ],
         constants: looks,
@@ -742,6 +742,8 @@ const OVER: GPUBlendState = {
   color: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' },
   alpha: { srcFactor: 'zero', dstFactor: 'one' },
 };
+/** The same, and the last number of a pixel goes on telling how much is still seen of what is solid behind it. */
+const HIDES: GPUBlendState = { ...OVER, alpha: { srcFactor: 'zero', dstFactor: 'one-minus-src-alpha' } };
 /** The same, for something that says itself how much of the pixel it covers. */
 const COVERS: GPUBlendState = {
   color: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' },

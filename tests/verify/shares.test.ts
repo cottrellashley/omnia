@@ -33,6 +33,7 @@ test.for([
   ['tests/omnia/omnia.chip.test.ts', 'visits'],
   ['tests/run/wire.chip.test.ts', 'engine'],
   ['tests/draw/by-date.chip.test.ts', 'draw-a-to-f'],
+  ['tests/draw/looks.chip.test.ts', 'draw-g-to-p'],
   ['tests/draw/sky.chip.test.ts', 'draw'],
   ['tests/a-new-folder/thing.chip.test.ts', 'pictures'],
 ] as const)('%s is in the share "%s"', ([path, share]) => {
@@ -105,6 +106,7 @@ test.for([
   ['draw', ['content/cosmos/universe.yaml'], true],
   ['draw', ['engine/draw/draw.ts'], false],
   ['draw-a-to-f', ['engine/draw/draw.ts'], false],
+  ['draw-g-to-p', ['engine/draw/draw.ts'], false],
   ['rest', ['docs/design.md'], false],
 ] as const)(
   'the share "%s" of a pull request that changes %j is left to main: %s',

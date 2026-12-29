@@ -3,6 +3,7 @@ import type { ThingEntry, TileEntry } from '../../contract/directory.ts';
 import { HEIGHTS } from '../../contract/heights.ts';
 import type { LivesEntry, Stays } from '../../contract/lives.ts';
 import type { Id } from '../../contract/names.ts';
+import type { LayerOutlines } from '../../contract/outlines.ts';
 import type { Child, LookEntry, Outside } from '../../contract/outside.ts';
 import type { HeightsHeader, PageLink, PageName, StaysHeader } from '../../contract/pages.ts';
 import type { Tile } from '../../contract/tiles.ts';
@@ -20,7 +21,7 @@ import { opened } from '../cook/loader.ts';
 
 /**
  * Answers the brain from the pages of a cooked world, as the loader will. It holds all of them, but for the pages of
- * tiles, of heights, of stays, of samples, of coarse looks and of climates that are said to be missing.
+ * tiles, of heights, of stays, of samples, of outlines, of coarse looks and of climates that are said to be missing.
  */
 export async function knownFrom(
   { shelf, directory, world, block }: Cooked,
@@ -30,6 +31,7 @@ export async function knownFrom(
   const outsides = new Map<Id, Outside>();
   const children = new Map<PageName, readonly Child[]>();
   const looks = new Map<PageName, readonly LookEntry[]>();
+  const outlines = new Map<PageName, readonly LayerOutlines[]>();
   const climates = new Map<PageName, ClimateHeld>();
   const maps = new Set<string>();
   const tiles = new Map<string, readonly TileEntry[]>();
@@ -68,6 +70,10 @@ export async function knownFrom(
           if ('looks' in content) looks.set(page, content.looks);
         }
       }
+      for (const { page } of outside.maps.flatMap(({ outlines = [] }) => outlines)) {
+        const content = await opened(shelf, page);
+        if ('layers' in content) outlines.set(page, content.layers);
+      }
       for (const map of tiledIn(outside)) {
         const { name } = map;
         maps.add(JSON.stringify([outside.id, name]));
@@ -100,8 +106,8 @@ export async function knownFrom(
     outsideFrom: (of) => ({ directory: { release: root.release.name, holds: 'thing', of } }),
     children: (inside) => children.get(inside),
     looks: (page) => (isMissing(page) ? undefined : looks.get(page)),
+    outlines: (page) => (isMissing(page) ? undefined : outlines.get(page)),
     climate: (page) => (isMissing(page) ? undefined : climates.get(page)),
-    outlines: () => undefined,
     // The ground that is made by rules has tests of its own.
     typical: () => undefined,
     knownGround: () => undefined,

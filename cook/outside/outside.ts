@@ -267,7 +267,7 @@ export function naming(outside: Outside, named: PagesNamed): Outside {
 }
 
 function mapOutside(block: Block, map: MapInBlock): MapOutside {
-  const { name, detail, plates, picture, layers } = map;
+  const { name, detail, plates, picture, told = [], layers } = map;
   return {
     name,
     detail,
@@ -277,7 +277,7 @@ function mapOutside(block: Block, map: MapInBlock): MapOutside {
     }),
     finest: finestLevel(block, map),
     ...(picture && { picture: pictureOutside(picture) }),
-    layers: layers.map((layer): LayerOutside => {
+    layers: [...told.map((layer) => ({ ...layer, carriers: [] })), ...layers].map((layer): LayerOutside => {
       const { name, look, shown, material, change, carriers } = layer;
       const states = statesIn(layer);
       return {

@@ -138,9 +138,8 @@ def sample(step, *given, **more):
 if __name__ == "__main__":
     shell, top = hull()
     broken, crack_at = fibres()
-    print("the crack may begin at", np.round(crack_at, 2), "thousandths of a millimetre")
     samples = [
         sample("hull", "A piece of a hull", 3.15e-3, ("#0a0c0e", "#59656c", None), shell, top=top * MM, next=("block:matter/glass-fibre/fibres", np.array([0.02, -DEEP - 0.012, top - 0.5]) * MM)),
-        sample("fibres", "The fibres in it", 4.6e-5, ("#0c0d0a", "#5b6058", None), broken),
+        sample("fibres", "The fibres in it", 4.6e-5, ("#0c0d0a", "#5b6058", None), broken, next=("block:matter/glass/crack", np.round(crack_at, 2) * UM)),
     ]
     open(sys.argv[1], "w").write(recipe("glass-fibre", "Glass fibre", "hard", "glass-in-hulls", samples, told, ABOUT))

@@ -9,7 +9,7 @@ import type { Colour } from '../../contract/forms.ts';
  */
 
 /** Amounts of red, green and blue light. White gives back 1 of each. */
-type Light = readonly [red: number, green: number, blue: number];
+export type Light = readonly [red: number, green: number, blue: number];
 
 /** A colour with its share in a mixture. */
 export interface Mixed {
@@ -24,7 +24,7 @@ export function mixed(colours: readonly Mixed[]): Colour {
   return `#${[sum(0), sum(1), sum(2)].map(digitsOf).join('')}`;
 }
 
-function lightOf(colour: Colour): Light {
+export function lightOf(colour: Colour): Light {
   const part = (at: number) => lightAt(Number.parseInt(colour.slice(at, at + 2), 16) / 255);
   return [part(1), part(3), part(5)];
 }

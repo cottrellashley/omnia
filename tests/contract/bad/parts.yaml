@@ -287,7 +287,17 @@ name: second map
 of: block:good/ball
 detail: 1000
 layers:
-  - { name: sea, look: sea, shown: sometimes, change: jumps, keys: [{ shapes: [] }] } # says: "shown" is "sometimes". Give one of these: always, when asked.
+  - { name: sea, look: sea, shown: sometimes, change: jumps, keys: [{ shapes: [] }] } # says: "shown" is "sometimes". Give one of these: always, when asked, never.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A layer that nobody ever sees, and that says nothing of the ground either
+part: map on a globe
+name: map of nothing
+of: block:good/ball
+detail: 1000
+layers:
+  - { name: soil, look: land, shown: never, change: jumps, keys: [{ shapes: [] }] } # says: A layer that is never shown only says what the ground is made of. Give its "material", or leave "shown" out.
 evidence: [{ source: block:good/source, sure: made up }]
 
 ---

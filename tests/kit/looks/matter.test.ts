@@ -2,8 +2,8 @@ import { describe, expect, test } from 'vitest';
 import { knowsOnly, numberOfMatter, piecesOfMatter } from '../../../kit/looks/matter/matter.ts';
 
 /*
- * The looks of matter. A pipeline is told as it is built which of them it knows, as the bits of two numbers. The shader asks
- * for its bit before it takes a look up, so the two have to agree on whose bit is whose.
+ * The looks of matter. A pipeline is told as it is built which of them it knows, as the bits of a few numbers. The shader
+ * asks for its bit before it takes a look up, so the two have to agree on whose bit is whose.
  */
 
 const CODE = piecesOfMatter()
@@ -20,6 +20,16 @@ function takenUp(numbers: Readonly<Record<string, number>>): (string | undefined
     ({ look }) => look,
   );
 }
+
+test('no two files of looks give one name to two things, for all of them go into one shader', () => {
+  const NAMED = /^(?:fn|struct|alias|const|override|var(?:<\w+>)?) (\w+)/gm;
+  const named = piecesOfMatter().flatMap(({ file, code }) => {
+    return [...code.matchAll(NAMED)].map(([, name]) => ({ name, file }));
+  });
+  expect(named.length).toBeGreaterThan(200);
+  const twice = [...Map.groupBy(named, ({ name }) => name)].filter(([, all]) => all.length > 1);
+  expect(twice.map(([name, all]) => `${name}: ${all.map(({ file }) => file).join(', ')}`)).toEqual([]);
+});
 
 describe('a pipeline that was told of some looks', () => {
   test('takes up each of them, and no other', () => {

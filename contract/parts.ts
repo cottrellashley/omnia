@@ -123,8 +123,12 @@ export interface PlateTurn {
 export interface MapLayer {
   readonly name: string;
   readonly look: string;
-  /** Whether every view shows it, or only a view that names it among its layers. */
-  readonly shown: 'always' | 'when asked';
+  /**
+   * Whether every view shows it, or only a view that names it among its layers. One that is never shown lies under all the
+   * others. It says what the ground is made of where the picture of the map covers it, so that whoever comes close enough
+   * can go on into that.
+   */
+  readonly shown: 'always' | 'when asked' | 'never';
   /** What it is made of. A border is made of nothing, and there the ground under it counts. */
   readonly material?: string;
   /** Which of its states that is in, wherever a key does not say otherwise. */
@@ -359,7 +363,7 @@ function layer(terms: Terms): Reader<MapLayer> {
       return refuse(given, 'The picture of a map goes by that word. Give another name.');
     }),
     look: name,
-    shown: optional(oneOf('always', 'when asked'), 'always'),
+    shown: optional(oneOf('always', 'when asked', 'never'), 'always'),
     material: optional(substance('Where a layer is made of nothing, as a border is, leave "material" out.')),
     state: optional(name),
     change: oneOf<Change>('moves', 'grows', 'jumps', 'blends'),
@@ -372,6 +376,12 @@ function layer(terms: Terms): Reader<MapLayer> {
     ),
   });
   return andThen(fields, (layer, given) => {
+    if (layer.shown === 'never' && layer.material === undefined) {
+      say(
+        inside(given, 'shown'),
+        'A layer that is never shown only says what the ground is made of. Give its "material", or leave "shown" out.',
+      );
+    }
     for (const {
       plate = NO_PLATE,
       path: [, ...path],
