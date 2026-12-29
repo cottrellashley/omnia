@@ -130,7 +130,7 @@ export function openEngine(
       ours.add(notice.view);
       last = notice;
     }
-    if ('refused' in notice) asked.delete(notice.number);
+    if ('refused' in notice || 'found' in notice) asked.delete(notice.number);
     if ('chip' in notice) {
       clearTimeout(timer);
       if (notice.chip === 'missing' && isLost) {

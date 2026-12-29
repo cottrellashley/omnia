@@ -34,7 +34,17 @@ export type Action =
   /** Puts a ring round a thing, for the next step in to go to. The word "nothing" takes the ring away. */
   | { readonly pick: Id | 'nothing' }
   /** Takes the eye somewhere while time runs on. Whatever a hand does next ends it. */
-  | { readonly fly: Goal };
+  | { readonly fly: Goal }
+  /**
+   * Asks what goes by a name, as far as somebody has typed it. Nothing in the picture changes. The answer comes as a notice
+   * of its own, `Found`. Where nothing was typed, it names what ranks highest.
+   */
+  | { readonly find: string };
+
+/** The one action that nothing in the picture follows from. */
+export type Search = Extract<Action, { readonly find: string }>;
+/** All the others. */
+export type Move = Exclude<Action, Search>;
 
 /** What can glide. Each means what the action of its name does. */
 export type Glided = Extract<Action, { zoom: number } | { turn: Hand } | { pace: Pace | ByFlow }>;
@@ -81,6 +91,14 @@ const glides = {
 
 const idOrNothing: Reader<Id | 'nothing'> = (given) => (given.value === 'nothing' ? given.value : id(given));
 
+/** No name is longer than so many letters. */
+const LONGEST = 200;
+
+const typed: Reader<string> = ({ value, ...given }) => {
+  if (typeof value === 'string' && value.length <= LONGEST) return value;
+  return refuse({ value, ...given }, `Give what was typed, up to ${LONGEST} letters. It may be empty.`);
+};
+
 /** Reads an action that comes from outside, such as one out of a recorded session. */
 export const action = oneForm<Action>({
   open: record<{ open: View }>({ open: view }),
@@ -96,4 +114,5 @@ export const action = oneForm<Action>({
       spot: record<{ spot: SpotToSee }>({ spot: record<SpotToSee>({ at: hand, width: metres }) }),
     }),
   }),
+  find: record<{ find: string }>({ find: typed }),
 });

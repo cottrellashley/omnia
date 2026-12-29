@@ -44,6 +44,11 @@ export async function knownFrom(
   };
   const [root] = await entriesAt(directory, { holds: 'root' });
   if (!root) throw new Error('This release has no root.');
+  const [firstNames] = await entriesAt(directory, { holds: 'names', piece: 0 });
+  const names = [firstNames];
+  for (const { piece } of firstNames?.further ?? []) {
+    names[piece] = (await entriesAt(directory, { holds: 'names', piece }))[0];
+  }
   for (const { id } of world.things) {
     const [entry] = await entriesAt(directory, { holds: 'thing', of: id });
     if (entry) things.set(id, entry);
@@ -100,6 +105,7 @@ export async function knownFrom(
     stays: (page) => (isMissing(page) ? undefined : stays.get(page)),
     material: (name) => materials.get(name),
     heights: (page) => (isMissing(page) ? undefined : heights.get(page)),
+    names: (piece) => names[piece],
     isHeld: (page) => shelf.has(page) && !isMissing(page),
   };
 }

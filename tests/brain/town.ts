@@ -80,6 +80,7 @@ export async function townOnBall(standing: readonly Standing[]): Promise<TownOnB
       stays: (page) => (isHeld(page) ? pages.get(page) : undefined),
       material: () => undefined,
       heights: () => undefined,
+      names: () => undefined,
       isHeld: () => false,
     }),
   };
