@@ -51,7 +51,7 @@ function between(across: number, up: number, a: number, b: number, c: number, d:
 function slope(seed: number, left: number, bottom: number, x: number, y: number, z: number): number {
   let bits = seed ^ Math.imul(left, LEFT) ^ Math.imul(bottom, BOTTOM);
   bits = Math.imul(bits ^ (bits >>> 15), 0x2c1b3c6d);
-  bits = Math.imul(bits ^ (bits >>> 12), 0x297a2d39);
+  bits = Math.imul(bits ^ (bits >>> 12), 0x3d4d51cb);
   const which = (bits ^ (bits >>> 15)) & 15;
   const one = which < 8 ? x : y;
   const other = which < 4 ? y : which === 12 || which === 14 ? x : z;

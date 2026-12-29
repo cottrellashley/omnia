@@ -64,8 +64,11 @@ export function hillsOf(
   };
 }
 
-/** How high a wave of each form lies in the mean, in shares of how high it is. Measured over a million places. */
-const MEAN: Record<Wave['form'], number> = { hills: 0.5, ridges: 0.626, dunes: 0.626, steps: 0.5 };
+/**
+ * How high a wave of each form lies in the mean, in shares of how high it is. Measured over a million places. The wind takes a
+ * dune together on its lee side, so less of the ground lies high there than on a ridge.
+ */
+const MEAN: Record<Wave['form'], number> = { hills: 0.5, ridges: 0.626, dunes: 0.574, steps: 0.5 };
 
 function waveOf({ form }: Wave, cube: number, seed: number, high: number): NumberAt {
   const formed = FORMS[form];

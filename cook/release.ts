@@ -1,4 +1,3 @@
-import { hasGround, largestGround } from '../contract/fit/ground.ts';
 import type { LivesOutside } from '../contract/lives.ts';
 import type { EarlierLooks, LooksLink } from '../contract/looks.ts';
 import type { Id } from '../contract/names.ts';
@@ -28,7 +27,7 @@ import { type Looks, looksOf, looksTooLarge, pageOfLooks } from './outside/looks
 import { outlinesIn, outlinesTooLarge, pageOfOutlines } from './outside/outlines.ts';
 import { naming, outsideOf } from './outside/outside.ts';
 import { type ChildToHold, pageOfChildren, tooLarge } from './outside/page.ts';
-import { pageOfRules, rulesTooLarge } from './outside/typical.ts';
+import { pageOfRules, rulesOf, rulesTooLarge } from './outside/typical.ts';
 import { type Pack, piecesOfPacks, standsWith } from './pack/pack.ts';
 import { type DirectoryPage, directoryPage, type PageFile } from './page.ts';
 import { calledRelease, fieldsIn, ofWhat, piecesOf } from './pieces.ts';
@@ -316,18 +315,10 @@ async function makeOutsides(
   }
   /** Writes the rules for the ground of a globe wherever no recipe tells of any, where there are such rules. */
   async function writeRules(id: Id): Promise<PageName | undefined> {
-    const { value, from } = madeFrom(block, (block) => {
-      const [rules, ball] = [block.typical(id), block.ball(id)];
-      const radius = ball && hasGround(ball.phases) ? largestGround(ball.phases) : undefined;
-      return {
-        rules,
-        globe: radius === undefined ? undefined : { radius, since: block.thing(id).life.start.date },
-      };
-    });
-    const { rules, globe } = value;
-    if (!rules || !globe) return undefined;
-    const page = await pageOfRules(rules, globe);
-    const fault = rulesTooLarge(rules, page);
+    const { value, from } = madeFrom(block, (block) => ({ of: rulesOf(block, id) }));
+    if (!value.of) return undefined;
+    const page = await pageOfRules(value.of);
+    const fault = rulesTooLarge(value.of.rules, page);
     if (fault !== undefined) wrong.push(fault);
     return write('typical', page, from);
   }
