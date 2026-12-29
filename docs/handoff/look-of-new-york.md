@@ -37,7 +37,7 @@ What grounds are made of close by, such as grass, gravel and tar, belongs to the
 
 ## How to look at it
 
-`npm run cook -- content/cosmos` once, and then a picture at a time. Without a graphics chip one takes one to four minutes.
+`npm run cook -- content/cosmos` once, which takes six minutes, and then a picture at a time. Without a graphics chip one takes four minutes, and the pages are built anew for each. It is drawn twice, and the second picture is the finished one.
 
 ```sh
 npm run film -- --software --cooked cooked/cosmos --size 1280x720 --from 2600 --to 2600 --into film \

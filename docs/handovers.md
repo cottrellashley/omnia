@@ -83,7 +83,7 @@ All of it was seen on 29 December 2026 on the software chip, in one film of 197 
 | `--each 10` | So many pictures to a doubling of the width. Without it there are 5 |
 | `--runs 20` | Has time run for 20 seconds at the width of `--from`, in place of a zoom |
 | `--back` | Has that time run back |
-| `--size 1280x720` | Makes the window and each picture so large. With `--from` and `--to` alike it draws one picture alone |
+| `--size 1280x720` | Makes the window and each picture so large. With `--from` and `--to` alike it draws that one width twice, and the second picture is the finished one |
 | `--at https://…` | Films pages that are served already, in place of those of this copy |
 | `--software` | Draws on the software chip, for a machine without another one. It is slow. While time runs, the screen waits for it, so nothing on the way is left out |
 
