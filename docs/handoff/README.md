@@ -127,7 +127,7 @@ These stand until the owner says otherwise. The numbers lead to the owner's word
 4. **The joins that do not hold yet.** [handovers.md](../handovers.md) has one line for each place where one scale or moment gives way to the next. Those that say "No" or "Nearly" are open.
 5. **A run on the two measure laptops.** Only the owner can do it ([open-questions.md](../open-questions.md), N1 and N2). Until then nobody knows how Omnia feels on a slower machine.
 6. **Any place on any date** (R64). Far from New York a zoom ends on the picture from space. The ground that rules make for every place and date is written (pull request 221). Its natural grounds, its plants by age, its fields and its towns still have to be joined with it.
-7. **Life and people on the globe** (R18, R55): animals and their ways, peoples, towns that grow, and borders with their sources. Towns by name are on their way. The rest is not begun.
+7. **Life and people on the globe** (R18, R55): animals and their ways, peoples, towns that grow, and borders with their sources. The first towns of the world stand there by name. The rest is not begun.
 8. **More to enter in space** (R11): a black hole and a neutron star.
 9. **What sits on top** (R21 to R24): the tile that says what one looks at, layers over the globe, and stories with music. The actions and notices that they need are built. None of them is begun.
 10. **The contract at version 1,** and a try by a stranger who adds an asset without help ([plan.md](../plan.md), milestones 1 and 6).
