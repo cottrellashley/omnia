@@ -10,13 +10,13 @@ import type { Run } from './clock.ts';
 import { type Fixed, fixedAlong } from './fixed.ts';
 import { carrying, groundHeld, type Hand } from './hand.ts';
 import { goOver, inside, withoutPick, zoomTo } from './moves.ts';
-import { placeOnGround, sideAt } from './over.ts';
-import { pairNaming, withGroundPair, withLeft } from './showing.ts';
+import { type PlaceOnBody, placeOnGround, sideAt } from './over.ts';
+import { asHigh, pairNaming, released, withGroundPair, withLeft } from './showing.ts';
 import { joinOf, type Stand, standOf } from './stand.ts';
 import { type Straight, straightOn } from './straight.ts';
 import { straightAtPace, straightTo } from './straight-to.ts';
 import { dateAfter, goTo } from './time.ts';
-import { groundUnder, isOnGround, subjectAt, type Way, wayTo } from './tree.ts';
+import { ballUnder, groundUnder, isOnGround, subjectAt, type Way, wayTo } from './tree.ts';
 import {
   type Axes,
   asLongitude,
@@ -33,7 +33,7 @@ import {
 } from './vectors.ts';
 import { inCommon } from './ways.ts';
 import { wideOn, widestOn } from './whole.ts';
-import { sizeOf, softly, whenSoftly, widthOfMark } from './widths.ts';
+import { GROUND_JOIN, sizeOf, softly, whenSoftly, widthOfMark } from './widths.ts';
 
 /*
  * A flight to a thing or to a width, by decision note D-0091. It is a zoom and a turn that the engine does for a person.
@@ -46,13 +46,19 @@ import { sizeOf, softly, whenSoftly, widthOfMark } from './widths.ts';
  * round both. There the view goes over from the one to the other, which nobody can see. Then it goes in. So it does not
  * matter how far apart the two lie, nor how fast they go round while time runs. Between two places on one ground it goes
  * out only until both are in the picture, and stays over that ground.
+ *
+ * A place at which nothing stands, such as the middle of a town, is come to in the same two ways.
  */
 
-/** Where a flight leads: to a thing, to a width, or to what a picture shows so far to the right of its middle and so far up. */
+/**
+ * Where a flight leads: to a thing, to a width, to what a picture shows so far to the right of its middle and so far up, or
+ * to a place on the ground of a body.
+ */
 export type Goal =
   | { readonly to: Id }
   | { readonly width: number }
-  | { readonly spot: { readonly at: Hand; readonly width: number } };
+  | { readonly spot: { readonly at: Hand; readonly width: number } }
+  | { readonly place: PlaceOnBody & { readonly width: number } };
 
 /** A flight, as plain data. How far it has come is not in it. */
 export interface Flight {
@@ -73,6 +79,8 @@ export interface Flight {
    * goes to the middle meanwhile.
    */
   readonly spot?: Hand;
+  /** For a flight to a place on the ground of the body at its end: which one. */
+  readonly place?: Pair;
   /** How the eye comes round to the side from which it sees the thing at the end. Over one ground it does not. */
   readonly turn?: Turn;
 }
@@ -155,13 +163,19 @@ function flightAround(known: Known, view: View, goal: Goal, run: Run): Flight | 
     return flightAlong(known, view, { from, end: { ...end, chosen: ground.id }, spot: at }, run);
   }
 
-  const { to } = goal;
+  const place = 'place' in goal ? goal.place : undefined;
+  const to = 'place' in goal ? goal.place.on : goal.to;
   const [here, there] = [chosen, to].map((id) => subjectAt(known, id, date)?.way);
   const picture = standOf(known, view);
   if (!here?.length || !there?.length || !picture) return undefined;
-  const width = onRuler(widthOfArrival(there, date) || from);
+  const width = onRuler(place?.width ?? (widthOfArrival(there, date) || from));
   const joins = [chosen, to].map((chosen) => joinOf(known, { ...view, chosen }) ?? 0) as [number, number];
-  const apart = apartOnGround(picture, there, date);
+  const far = place ? apartFromPlace(picture, place) : apartOnGround(picture, there, date);
+  // A place that is not to be seen from as close as its ground is in front is come to through space.
+  const isFar = place && Math.max(from, width, BEYOND * BOTH_SEEN * (far ?? 0)) >= joins[1];
+  const apart = isFar ? undefined : far;
+  // Right over a ball with no ground the eye rises as it does over a ground, before it comes round.
+  if (place) joins[0] = Math.max(joins[0], GROUND_JOIN * (ballUnder(here, date)?.radius ?? 0));
   const shared = inCommon(here, there);
   const marks = [here, there].map((way) => widthOfMarks(way, shared));
   // The eye comes round between the two joins, so there has to be some way between them.
@@ -176,7 +190,9 @@ function flightAround(known: Known, view: View, goal: Goal, run: Run): Flight | 
   const way: Omit<Flight, 'seconds'> = {
     from,
     end: { ...view, chosen: to, width },
-    out: { top, over: at(Math.min(over, top / BEYOND), 'out').share },
+    // Over the ground of a body the view is about that body from the start on.
+    out: { top, over: place && apart !== undefined ? 0 : at(Math.min(over, top / BEYOND), 'out').share },
+    ...(place && { place: place.at }),
     ...(apart === undefined && {
       turn: {
         axes,
@@ -294,6 +310,12 @@ function apartOnGround({ frame, ground, from }: Stand, way: Way, date: ExactDate
   return lengthOf(minus(there, here)) * ground.ball.radius;
 }
 
+/** How far a place on a ground lies from the one under the eye, where the ground of that very body is in front. */
+function apartFromPlace({ frame, ground, from }: Stand, { on, at }: PlaceOnBody): number | undefined {
+  if (frame !== 'ground' || ground?.body.id !== on) return undefined;
+  return lengthOf(minus(directionOf(at), directionOf(from))) * ground.ball.radius;
+}
+
 /**
  * A view that is on a flight, after another share of its time has gone. The date has moved already, if it does. Nothing,
  * while a page is not here that says where a thing lies. The flight then waits where it is.
@@ -308,12 +330,14 @@ export function flownOn(
   before: number,
   now: number,
 ): View | undefined {
-  const { end, out, spot, straight } = flight;
+  const { end, out, spot, straight, place, turn } = flight;
   if (straight) return straightOn(known, { ...flight, straight }, view, before, now);
   const [was, is] = [before, now].map((share) => softly(Math.min(1, share))) as [number, number];
   const over = overAt(flight) ?? Number.POSITIVE_INFINITY;
   const overIf = (view: View | undefined, share: number) => {
-    return view && share >= over ? goOver(known, view, end.chosen) : view;
+    if (!view || share < over) return view;
+    const next = goOver(known, view, end.chosen);
+    return next && place && !turn ? overOwnGround(known, next) : next;
   };
   let [next, from] = [overIf(view, was), was];
   for (const to of [...stopsOf(flight).filter((share) => share > was && share < is), is]) {
@@ -325,7 +349,7 @@ export function flownOn(
 
 /** The view on a stretch of a flight, from one share of the way to another. */
 function onward(known: Known, flight: Flight, view: View, from: number, to: number): View | undefined {
-  const { out, turn, spot } = flight;
+  const { out, turn, spot, place } = flight;
   // An end that goes along with the whole does so meanwhile, whenever the flight comes to it.
   const grown = wideOn(known, flight.end, view.date).width / flight.end.width;
   const width = widthOn(flight, to) * grown ** to;
@@ -336,6 +360,7 @@ function onward(known: Known, flight: Flight, view: View, from: number, to: numb
   // What is left over goes first, because a zoom over a join counts it anew.
   const next = set && zoomTo(known, wearing(known, set, shareOfRest(from, to)), width);
   if (next && spot) return carrying(known, view, next, [nearer(spot, from), nearer(spot, to)]);
+  if (next && place && !turn) return goneOver(next, place, shareOfWay(flight, from, to));
   if (!next || !isTurning) return next;
   const stars = sidesTo(known, flight, turn, next)?.(shareOfRest(roundAt(turn, from), roundAt(turn, to)));
   if (!stars) return undefined;
@@ -348,6 +373,43 @@ function onward(known: Known, flight: Flight, view: View, from: number, to: numb
 /** Where a spot is once a share of its way to the middle of the picture is gone. */
 function nearer([right, up]: Hand, share: number): Hand {
   return [(1 - share) * right, (1 - share) * up];
+}
+
+/** A view about a body, once it names the place on its ground that the eye stands over. */
+function overOwnGround(known: Known, view: View): View {
+  const stand = standOf(known, view);
+  const isSo = view.angles.ground && view.pin.rides === undefined;
+  return isSo || stand?.frame !== 'ground' ? view : withGroundPair(released(view), stand.from);
+}
+
+/**
+ * A view about a body after the eye has gone some share of the way over its ground to a place. It goes along longitude and
+ * latitude, the shorter way round. So north stays at the top, which by the shortest way over a pole it would not.
+ */
+function goneOver(view: View, place: Pair, share: number): View {
+  const { ground, height = 0 } = view.angles;
+  if (!ground || share >= 1) return withGroundPair(asHigh(view, 0), place);
+  const [longitude, latitude] = ground;
+  const across = asLongitude(longitude + share * shorterWay(place[0] - longitude));
+  const next = withGroundPair(view, [across, latitude + share * (place[1] - latitude)]);
+  return asHigh(next, (1 - share) * height);
+}
+
+/**
+ * How much of what was still to go over the ground is done, when a flight goes on from one share of its way to another.
+ *
+ * The eye goes over the ground as fast as the picture is wide. So it goes furthest where the view is widest, and close to
+ * either end it hardly moves aside. The place comes into the picture on the way out, and never leaves it again.
+ */
+function shareOfWay(flight: Flight, from: number, to: number): number {
+  const [goesOut, goesIn] = reachesOf(flight);
+  const all = goesOut + goesIn;
+  const left = (share: number) => {
+    if (all < A_LITTLE) return 1 - share;
+    return Math.sinh((1 - share) * all) / Math.cosh(share * all - goesOut);
+  };
+  const before = left(from);
+  return before > 0 ? 1 - left(to) / before : 1;
 }
 
 function withStars(view: View, stars: Pair): View {
@@ -373,13 +435,24 @@ function shareAt([out, inward]: Reaches, narrower: number, way: 'out' | 'in'): n
  * How wide the view is at some share of the way. It grows and shrinks by equal shares, and goes over from the one to the
  * other without a jerk. A flight to a width goes straight from the one to the other.
  */
-function widthOn({ from, end: { width }, out, turn }: Flight, share: number): number {
+function widthOn(flight: Flight, share: number): number {
+  const {
+    from,
+    end: { width },
+    out,
+    turn,
+  } = flight;
   const known = [turn?.since, turn?.until].find((at) => at?.share === share);
   if (share === 1 || known) return share === 1 ? width : (known?.width ?? width);
   if (!out) return from * (width / from) ** share;
-  const { top } = out;
-  const [goesOut, goesIn] = [Math.acosh(Math.max(1, top / from)), Math.acosh(Math.max(1, top / width))];
-  return top / Math.cosh((goesOut + goesIn) * share - goesOut);
+  const [goesOut, goesIn] = reachesOf(flight);
+  return out.top / Math.cosh((goesOut + goesIn) * share - goesOut);
+}
+
+/** How many times the ways out and in of a flight go on by the same shape. */
+function reachesOf({ from, end: { width }, out }: Flight): Reaches {
+  const { top } = out ?? { top: from };
+  return [from, width].map((width) => Math.acosh(Math.max(1, top / width))) as [number, number];
 }
 
 /** How far the eye has come round at some share of the way. */
@@ -394,14 +467,14 @@ function roundAt({ since, until }: Turn, share: number): number {
  */
 function sidesTo(
   known: Known,
-  { end }: Flight,
+  { end, place }: Flight,
   turn: Turn,
   view: View,
 ): ((share: number) => Pair) | undefined {
   const { chosen, angles } = view;
   const { axes } = turn;
   const own = fixedAlong(wayTo(known, chosen) ?? []).at(-1)?.axes;
-  const to = sideOfArrival(known, end, view, turn);
+  const to = sideOfArrival(known, end, view, turn, place);
   if (!own || !to) return undefined;
   // It counts from the pair, because the top of the picture goes by the width as well.
   const [longitude, latitude] = sideFrom(eachInto(axes, eachOutOf(own, lookingFrom(angles.stars))));

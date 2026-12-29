@@ -81,19 +81,22 @@ export interface ComesFrom {
  * the side of them that the lamp shines on. It looks down on a system and on a lamp. A place on a ground it sees from
  * straight above, so there the side goes round with the ground. At speed all of these count where the picture has them at
  * that pace.
+ *
+ * With a place on the ground of the body at its end, the flight leads to right above that.
  */
 export function sideOfArrival(
   known: Known,
   end: View,
   view: View,
   { axes, from }: ComesFrom,
+  above?: Pair,
 ): Pair | undefined {
   const { chosen } = end;
   const { date } = view;
   const way = subjectAt(known, chosen, date)?.way;
   if (!way?.length) return undefined;
   const fixed = fixedAlong(way);
-  const [ground, place] = [groundUnder(way, date), placeOnGround(way)];
+  const [ground, place] = [groundUnder(way, date), above ? { ground: above } : placeOnGround(way)];
   if (ground && place) {
     const { body, depth } = ground;
     const up = directionOf(sideAt(place, body, date));

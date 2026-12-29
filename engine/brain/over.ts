@@ -1,4 +1,5 @@
 import { sineAndCosine } from '../../contract/angles.ts';
+import type { Id } from '../../contract/names.ts';
 import type { Outside, PlateOutside } from '../../contract/outside.ts';
 import { type Carrier, NO_PLATE, type Pair, type Place } from '../../contract/places.ts';
 import { compareDates, type ExactDate } from '../../contract/time/dates.ts';
@@ -21,6 +22,13 @@ import {
  */
 
 export type PlaceOnGround = Extract<Place, { readonly ground: unknown }>;
+
+/** A place on the ground of some body that nothing has to stand at, such as the middle of a town. */
+export interface PlaceOnBody {
+  readonly on: Id;
+  /** Its longitude and its latitude on that ground, in degrees. */
+  readonly at: Pair;
+}
 
 /** Where on the ground a thing lies. One without a place of its own lies where its parent does. */
 export function placeOnGround(way: Way): PlaceOnGround | undefined {
