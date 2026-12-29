@@ -18,6 +18,8 @@ Going far down into matter is what Omnia has and others do not. A person who zoo
 5. The way in from any place on any ball, on any date, and not only from the ground of a town. Built ([D-0260](../decisions/0260-a-ball-leads-down-everywhere.md)).
 6. Ways of their own for what such places are made of. Built for ice, sea water and bare rock ([D-0261](../decisions/0261-what-the-bare-earth-leads-through.md)). The sand of a beach and of a desert, snow, lava, mud, salt and coral come next.
 
+[into-matter.md](../handoff/into-matter.md) says how to go on with these: what makes a way good, how to look at one, and what is not good enough yet.
+
 ## The way down
 
 Each step is one specimen. Its reach is half of what it is across.

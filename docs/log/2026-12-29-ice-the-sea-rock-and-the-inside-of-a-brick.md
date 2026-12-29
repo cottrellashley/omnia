@@ -15,6 +15,10 @@ A piece of [change 0016](../changes/0016-into-matter.md), on 29 December 2026.
 
 **The seas of the Earth are made of sea water,** today and four billion years ago. Lakes stay fresh. Old land that was green is soil now, and only what was bare is rock.
 
+**Whoever goes on after us finds what they need here.** `npm run way -- rock` draws a way down within a minute, without cooking a world. `tools/matter` holds the programs that wrote these recipes. [into-matter.md](../handoff/into-matter.md) says what makes a way good, what is not good enough yet, and which ways come next.
+
+**Two solids that share a face are found now** (`tests/specimen/ties.test.ts`). A chip shows the one in this pixel and the other in the next, so such a face flickers. The end of the cotton fibre in a coat did that, and is mended.
+
 **What was proved.** No width from the surface to the end of the ruler is left without a picture or a labelled diagram, for each of the four. Every page fits into its room. Each whole way was drawn at 47 widths and looked at beside the way into a leaf.
 
 **What is still missing.** No laptop has timed the new steps. Between 60 and 40 cm the animals of the sea show before its water does. The Moon and Mars lead through the rock of the Earth. Lava, gas, sand of a desert, snow, mud, salt and coral come next.
