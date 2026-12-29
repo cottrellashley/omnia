@@ -45,6 +45,12 @@ interface Look {
   readonly grain?: 'struck' | 'cracked' | 'rough' | 'cloudy';
   /** How strong that is. Without it, 1. */
   readonly grained?: number;
+  /**
+   * How far the coast of such ground reaches past its outline in a map, at most, in radii of its body. A map of an old age
+   * tells a coast by a corner every hundred kilometres or two, and this gives it bays and capes between those. Without it a
+   * map is taken at its word.
+   */
+  readonly frayed?: number;
   /** Whether plants grow on its land. Then the colours in a picture of it are told fuller than they are. */
   readonly living?: boolean;
   /**
@@ -61,6 +67,9 @@ export const PALE: Colour = [0.78, 0.88, 1];
 
 /** How much steeper hills are told where nothing veils them, and where thin air with dust in it does. */
 const [BARE, DUSTY] = [0.06, 0.1] as const;
+
+/** The coasts of land and of shallows. The two differ, so that no shelf runs along its shore like a second line. */
+const [OLD_SHORE, SHORE, SHELF] = [0.02, 0.009, 0.022] as const;
 
 /** The standard looks, by the names that recipes give them. */
 const LOOKS: Readonly<Record<string, Look>> = {
@@ -91,11 +100,18 @@ const LOOKS: Readonly<Record<string, Look>> = {
   'thick cloud': { code: thickCloudCode, groundless: true, air: HAZE_OVER_CLOUD, afar: [1, 0.88, 0.64] },
   'orange haze': { code: orangeHazeCode, groundless: true, air: DEEP_HAZE, afar: [1, 0.65, 0.31] },
   sulphur: { code: sulphurCode, hills: BARE, grain: 'rough', afar: [1, 0.83, 0.5] },
-  'bare land': { code: bareLandCode, on: 'land', air: CLEAR_AIR, afar: [1, 0.8, 0.6] },
+  'bare land': { code: bareLandCode, on: 'land', air: CLEAR_AIR, frayed: OLD_SHORE, afar: [1, 0.8, 0.6] },
   'young star': { code: youngStarCode, groundless: true, on: 'star', afar: [1, 0.76, 0.5] },
-  'shallow sea': { code: shallowSeaCode, on: 'sea', air: CLEAR_AIR, afar: [0.3, 0.86, 1] },
+  'shallow sea': { code: shallowSeaCode, on: 'sea', air: CLEAR_AIR, frayed: SHELF, afar: [0.3, 0.86, 1] },
   'grey ice': { code: greyIceCode, on: 'bare rock', hills: BARE, grain: 'struck', afar: [1, 0.97, 0.94] },
-  'mild land': { code: mildLandCode, on: 'land', air: CLEAR_AIR, living: true, afar: [1, 0.86, 0.52] },
+  'mild land': {
+    code: mildLandCode,
+    on: 'land',
+    air: CLEAR_AIR,
+    living: true,
+    frayed: SHORE,
+    afar: [1, 0.86, 0.52],
+  },
   'drift ice': { code: driftIceCode, hills: BARE, grain: 'cracked', afar: [0.84, 0.94, 1] },
 };
 
@@ -158,7 +174,16 @@ export function piecesOfLooks(
   const much = looks.flatMap(([name, { grained }]) => {
     return grained === undefined ? [] : [`    case ${numberOfLook(name)}: { return ${grained}; }`];
   });
+  const coasts = looks.flatMap(([name, { frayed }]) => {
+    return frayed === undefined ? [] : [`    case ${numberOfLook(name)}: { return ${frayed}; }`];
+  });
   const patterns = `
+fn frayed_by(look: u32) -> f32 {
+  switch look {
+${coasts.join('\n')}
+    default: { return 0; }
+  }
+}
 fn much_of_pattern(look: u32) -> f32 {
   switch look {
 ${much.join('\n')}
