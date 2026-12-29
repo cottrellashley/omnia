@@ -114,10 +114,10 @@ function focusOn(
   { width, perspective }: Extent,
 ): Pick<SwarmSeen, 'faintest' | 'focus'> {
   const { spread } = rule;
-  if (!('web' in spread)) return { faintest: FAINTEST.star };
+  if (!('web' in spread)) return { faintest: FAINTEST };
   const { voids } = spread.web;
   const deep = (DEEP.voids * voids * grown) / width + DEEP.widths;
-  return { faintest: FAINTEST.inWeb, focus: { away: 1 / perspective, deep } };
+  return { faintest: FAINTEST, focus: { away: 1 / perspective, deep } };
 }
 
 /** The share of its light that is left of what stands for many smaller things, while those come near. */

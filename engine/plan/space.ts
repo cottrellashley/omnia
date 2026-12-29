@@ -20,11 +20,8 @@ export const ROOM = {
 /** So many members are laid out together. */
 export const TOGETHER = 64;
 
-/**
- * The least light that a point needs to be seen, where 1 is the light of one whose middle is white. Nearly all galaxies of
- * a web are about as bright as each other, so there the least has to be more, or all of them would hardly show.
- */
-export const FAINTEST = { star: 0.05, inWeb: 0.4 } as const;
+/** The least light that a point needs to be seen, where 1 is the light of one whose middle is white. */
+export const FAINTEST = 0.05;
 
 /**
  * What lies in a web gets no brighter once it is nearer to the eye than this share of the way to the middle of the picture.
@@ -33,7 +30,7 @@ export const FAINTEST = { star: 0.05, inWeb: 0.4 } as const;
 export const NEAREST = 0.5;
 
 /** One that is so many times brighter than that shows in its full light. Fainter ones fade, so that none comes at once. */
-export const FULL = { star: 2, inWeb: 1.25 } as const;
+export const FULL = 2;
 
 /** How far the core of a point reaches, in pixels of a picture that is 720 pixels high. It is never less than one half. */
 const CORE = 0.6;
@@ -48,6 +45,14 @@ export const GLARE = { bright: 0.012, reach: 3.6 } as const;
 /** How far the core of a point reaches, in pixels, where the short side of the picture has so many of them. */
 export function coreOf(short: number): number {
   return Math.max(LEAST_CORE, (CORE * short) / 720);
+}
+
+/**
+ * How many times narrower the core of a point is drawn. A picture with more pixels has finer points, and all the light of
+ * each falls on fewer of those. So a great many faint ones look like dust, and are as bright as ever.
+ */
+export function finerOf(short: number): number {
+  return Math.sqrt(Math.max(1, short / 720));
 }
 
 /** Members that have a size are drawn as leaning discs with this look, and as soft glows with any other. */
