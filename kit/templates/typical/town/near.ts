@@ -2,8 +2,8 @@ import { type ClimateHeld, climateHeldAt } from '../../../../contract/climate-pa
 import type { ClimateHere } from '../../../../contract/climates.ts';
 import { dot } from '../../../../contract/directions.ts';
 import { CELL, PARTS_ACROSS, type TownsMade } from '../../../../contract/made.ts';
-import { compassAt, offsetOf, pairOf } from '../../../../contract/plane.ts';
-import { type Settled, settledNear, type TownsOnPage } from '../../../../contract/settled.ts';
+import { compassAt, offsetOf } from '../../../../contract/plane.ts';
+import { type Settled, STICKS_OUT } from '../../../../contract/settled.ts';
 import { directionIn, pixelAt, TILE_PIXELS, type Tile } from '../../../../contract/tiles.ts';
 import { type Days, furthestIn, type TownHere } from './town.ts';
 
@@ -33,17 +33,8 @@ export interface ToFindTowns {
   readonly villages: readonly (readonly TownHere[])[];
 }
 
-/** A house at the edge of a town may stick out so far, in metres. */
-export const STICKS_OUT = 30;
-
 /** The most towns that one part of the ground is told of, and a whole piece. Only the edges of the least of them are missed. */
 const [MOST_IN_A_PART, MOST_IN_ALL] = [6, 24] as const;
-
-/** The towns that may ever have reached into a piece of the level `CELL`, the one that reached furthest first. */
-export function settledRound(towns: TownsOnPage, radius: number, piece: Tile): readonly Settled[] {
-  const middle = pairOf(directionIn(piece, 0.5, 0.5));
-  return settledNear(towns, radius, middle, 0.75 * pixelAt(radius, CELL) * TILE_PIXELS + STICKS_OUT);
-}
 
 /**
  * The towns that reach into a piece of the level `CELL` at any time in some days, or nothing where none does. A part is told
@@ -106,6 +97,9 @@ export function townsInParts(tile: Tile, days: Days, given: ToFindTowns): TownsM
 /** A place whose way out of the globe leans away from that of a town by more than this has no place on its sheet. */
 const BESIDE_THE_GLOBE = 0.5;
 
+/** There are so many different towns. The number of each by chance is told in as many steps, and becomes its seed. */
+const SEEDS = 2 ** 24;
+
 /** A place is told to one part in so many of a degree. That is some tenths of a metre. */
 const OF_A_DEGREE = 1e6;
 
@@ -119,8 +113,7 @@ function asHere({ at, grew, chance, part }: Settled, { climate, dayOf }: ToFindT
   return {
     at: [Math.round(longitude * OF_A_DEGREE) / OF_A_DEGREE, Math.round(latitude * OF_A_DEGREE) / OF_A_DEGREE],
     grew: needed,
-    // A seed is a whole number. What a town has of its own is told to one part in 2 ** 24.
-    seed: Math.round(chance * 2 ** 24),
+    seed: Math.round(chance * SEEDS),
     region: part,
     climate: climateOf(at, told, climate),
   };

@@ -72,12 +72,13 @@ export function* laidInTown(
     for (const street of quarter.streets) {
       if (!onStreets?.of && !onPavements?.of) continue;
       const pavement = onPavements?.of?.wide ?? 0;
-      if (street.width + 2 * pavement < least) continue;
+      const enough = street.isMain ? least / MAIN_SHOWS : least;
+      if (street.width + 2 * pavement < enough) continue;
       for (const line of stretchesOf(quarter, street, least, isHere)) {
         if (onPavements?.of) {
           yield { cover: onPavements.of.cover, on: onPavements.on, line, width: street.width + 2 * pavement };
         }
-        if (onStreets?.of && street.width >= least) {
+        if (onStreets?.of && street.width >= enough) {
           yield { cover: onStreets.of.cover, on: onStreets.on, line, width: street.width };
         }
       }
@@ -87,6 +88,9 @@ export function* laidInTown(
 
 /** The four sorts of place, in the order that this page takes them. */
 const ORDER = (['yards', 'squares', 'pavements', 'streets'] as const).map((on) => LAID_ON.indexOf(on));
+
+/** Main streets are few, and show how a town lies. So they are told where they are so many times narrower than all else. */
+const MAIN_SHOWS = 6;
 
 /** A block is told where it is so many times as deep as the narrowest thing that is. */
 const NARROWEST_OF_BLOCKS = 3;

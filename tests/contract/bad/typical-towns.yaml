@@ -1,0 +1,218 @@
+# A house in a style that nobody describes
+typical towns: block:good/restless
+ground: sand
+regions: [north, south]
+styles: [{ name: stone, walls: plain, material: rock, roof: { shape: flat, look: plain, material: rock } }]
+houses:
+  - name: hut
+    style: stones # says: There is no style "stones" here. Did you mean "stone"?
+    stands: free
+    wide: { least: 4, most: 6 }
+    deep: { least: 5, most: 8 }
+    lasts: 40 years
+plans: [{ name: lanes, blocks: { long: 60, deep: 30 }, plots: { least: 5, most: 9 }, streets: 3, main streets: 6 }]
+evidence: [{ source: block:good/source, sure: example }]
+
+---
+# A round house that fills its plot
+typical towns: block:good/restless
+ground: sand
+regions: [north, south]
+styles: [{ name: stone, walls: plain, material: rock, roof: { shape: flat, look: plain, material: rock } }]
+houses:
+  - name: hut
+    style: stone
+    outline: round
+    stands: wall to wall # says: A round house cannot fill its plot from side to side. Let it stand "free".
+    wide: { least: 4, most: 6 }
+    lasts: 40 years
+plans: [{ name: lanes, blocks: { long: 60, deep: 30 }, plots: { least: 5, most: 9 }, streets: 3, main streets: 6 }]
+evidence: [{ source: block:good/source, sure: example }]
+
+---
+# A round house that says how deep it is
+typical towns: block:good/restless
+ground: sand
+regions: [north, south]
+styles: [{ name: stone, walls: plain, material: rock, roof: { shape: flat, look: plain, material: rock } }]
+houses:
+  - name: hut
+    style: stone
+    outline: round
+    stands: free
+    wide: { least: 4, most: 6 }
+    deep: { least: 5, most: 8 } # says: A round house is as deep as it is wide. Leave this out.
+    lasts: 40 years
+plans: [{ name: lanes, blocks: { long: 60, deep: 30 }, plots: { least: 5, most: 9 }, streets: 3, main streets: 6 }]
+evidence: [{ source: block:good/source, sure: example }]
+
+---
+# A ridge on a flat roof
+typical towns: block:good/restless
+ground: sand
+regions: [north, south]
+styles: [{ name: stone, walls: plain, material: rock, roof: { shape: flat, look: plain, material: rock } }]
+houses:
+  - name: hut
+    style: stone
+    stands: free
+    wide: { least: 4, most: 6 }
+    deep: { least: 5, most: 8 }
+    ridge: along the street # says: The roof of the style "stone" is flat, so it has no ridge. Leave this out.
+    lasts: 40 years
+plans: [{ name: lanes, blocks: { long: 60, deep: 30 }, plots: { least: 5, most: 9 }, streets: 3, main streets: 6 }]
+evidence: [{ source: block:good/source, sure: example }]
+
+---
+# A house that does not say how deep it is
+typical towns: block:good/restless
+ground: sand
+regions: [north, south]
+styles: [{ name: stone, walls: plain, material: rock, roof: { shape: flat, look: plain, material: rock } }]
+houses:
+  - { name: hut, style: stone, stands: free, wide: { least: 4, most: 6 }, lasts: 40 years } # says: Say in "deep" how far such a house goes back from the street.
+plans: [{ name: lanes, blocks: { long: 60, deep: 30 }, plots: { least: 5, most: 9 }, streets: 3, main streets: 6 }]
+evidence: [{ source: block:good/source, sure: example }]
+
+---
+# A round house under gables
+typical towns: block:good/restless
+ground: sand
+regions: [north, south]
+styles: [{ name: stone, walls: plain, material: rock, roof: { shape: gabled, look: tiles, material: rock } }]
+houses:
+  - name: hut
+    style: stone # says: The roof of the style "stone" is gabled, and a round house has none like that. Give it a style whose roof is flat, a pyramid or a dome.
+    outline: round
+    stands: free
+    wide: { least: 4, most: 6 }
+    lasts: 40 years
+plans: [{ name: lanes, blocks: { long: 60, deep: 30 }, plots: { least: 5, most: 9 }, streets: 3, main streets: 6 }]
+evidence: [{ source: block:good/source, sure: example }]
+
+---
+# Blocks that are longer than a quarter, and plots that are wider than a block
+typical towns: block:good/restless
+ground: sand
+regions: [north, south]
+styles: [{ name: stone, walls: plain, material: rock, roof: { shape: flat, look: plain, material: rock } }]
+houses: [{ name: hut, style: stone, stands: free, wide: { least: 4, most: 6 }, deep: { least: 5, most: 8 }, lasts: 40 years }]
+plans:
+  - name: lanes
+    blocks: { long: 300, deep: 30 } # says: A block is no longer than 240 m, because main streets lie that far apart. Give less.
+    plots: { least: 5, most: 9 }
+    streets: 3
+    main streets: 6
+  - name: wide lanes
+    blocks: { long: 60, deep: 30 }
+    plots: { least: 70, most: 90 } # says: These plots are wider than a block is long. Give narrower ones, or longer blocks.
+    streets: 3
+    main streets: 6
+evidence: [{ source: block:good/source, sure: example }]
+
+---
+# A town that is fuller at its edge
+typical towns: block:good/restless
+ground: sand
+regions: [north, south]
+styles: [{ name: stone, walls: plain, material: rock, roof: { shape: flat, look: plain, material: rock } }]
+houses: [{ name: hut, style: stone, stands: free, wide: { least: 4, most: 6 }, deep: { least: 5, most: 8 }, lasts: 40 years }]
+plans:
+  - name: lanes
+    blocks: { long: 60, deep: 30 }
+    plots: { least: 5, most: 9 }
+    streets: 3
+    main streets: 6
+    full: { middle: 0.5, edge: 0.9 } # says: A town is never fuller at its edge than in its middle. Give "edge" no more than "middle".
+evidence: [{ source: block:good/source, sure: example }]
+
+---
+# A region that is not on the list
+typical towns: block:good/restless
+ground: sand
+regions: [north, south]
+styles: [{ name: stone, walls: plain, material: rock, roof: { shape: flat, look: plain, material: rock } }]
+houses: [{ name: hut, style: stone, stands: free, wide: { least: 4, most: 6 }, deep: { least: 5, most: 8 }, lasts: 40 years }]
+plans:
+  - name: lanes
+    blocks: { long: 60, deep: 30 }
+    plots: { least: 5, most: 9 }
+    streets: 3
+    main streets: 6
+    regions: [noth] # says: There is no region "noth" here. Did you mean "north"? Correct the name, or add it to "regions".
+evidence: [{ source: block:good/source, sure: example }]
+
+---
+# A region that is told twice
+typical towns: block:good/restless
+ground: sand
+regions:
+  - north
+  - south
+  - north # says: "north" stands here twice. Name it once.
+styles: [{ name: stone, walls: plain, material: rock, roof: { shape: flat, look: plain, material: rock } }]
+houses: [{ name: hut, style: stone, stands: free, wide: { least: 4, most: 6 }, deep: { least: 5, most: 8 }, lasts: 40 years }]
+plans: [{ name: lanes, blocks: { long: 60, deep: 30 }, plots: { least: 5, most: 9 }, streets: 3, main streets: 6 }]
+evidence: [{ source: block:good/source, sure: example }]
+
+---
+# A pavement that does not say how wide it is, and a street that does
+typical towns: block:good/restless
+ground: sand
+regions: [north, south]
+styles: [{ name: stone, walls: plain, material: rock, roof: { shape: flat, look: plain, material: rock } }]
+houses: [{ name: hut, style: stone, stands: free, wide: { least: 4, most: 6 }, deep: { least: 5, most: 8 }, lasts: 40 years }]
+plans: [{ name: lanes, blocks: { long: 60, deep: 30 }, plots: { least: 5, most: 9 }, streets: 3, main streets: 6 }]
+covers:
+  - { cover: sand, on: pavements } # says: Say in "wide" how wide this pavement is, in metres.
+  - cover: sand
+    on: streets
+    wide: 3 # says: Only a pavement says how wide it is. Leave this out.
+evidence: [{ source: block:good/source, sure: example }]
+
+---
+# A cover that the ground of the globe does not have
+typical towns: block:good/restless
+ground: sand
+regions: [north, south]
+styles: [{ name: stone, walls: plain, material: rock, roof: { shape: flat, look: plain, material: rock } }]
+houses: [{ name: hut, style: stone, stands: free, wide: { least: 4, most: 6 }, deep: { least: 5, most: 8 }, lasts: 40 years }]
+plans: [{ name: lanes, blocks: { long: 60, deep: 30 }, plots: { least: 5, most: 9 }, streets: 3, main streets: 6 }]
+covers: [{ cover: sant, on: streets }] # says: The ground of "block:good/restless" has no cover "sant". Did you mean "sand"?
+evidence: [{ source: block:good/source, sure: example }]
+
+---
+# Towns on a kind of ground that is not there
+typical towns: block:good/restless
+ground: sant # says: "block:good/restless" has no kind of ground "sant". Did you mean "sand"?
+regions: [north, south]
+styles: [{ name: stone, walls: plain, material: rock, roof: { shape: flat, look: plain, material: rock } }]
+houses: [{ name: hut, style: stone, stands: free, wide: { least: 4, most: 6 }, deep: { least: 5, most: 8 }, lasts: 40 years }]
+plans: [{ name: lanes, blocks: { long: 60, deep: 30 }, plots: { least: 5, most: 9 }, streets: 3, main streets: 6 }]
+evidence: [{ source: block:good/source, sure: example }]
+
+---
+# Towns on a globe without typical ground
+typical towns: block:good/ball # says: "block:good/ball" has no typical ground, and a town needs some to stand on. Describe that first.
+ground: sand
+regions: [north, south]
+styles: [{ name: stone, walls: plain, material: rock, roof: { shape: flat, look: plain, material: rock } }]
+houses: [{ name: hut, style: stone, stands: free, wide: { least: 4, most: 6 }, deep: { least: 5, most: 8 }, lasts: 40 years }]
+plans: [{ name: lanes, blocks: { long: 60, deep: 30 }, plots: { least: 5, most: 9 }, streets: 3, main streets: 6 }]
+evidence: [{ source: block:good/source, sure: example }]
+
+---
+# A piece of the globe that lies the wrong way round
+typical towns: block:good/restless
+ground: sand
+regions: [north, south]
+styles: [{ name: stone, walls: plain, material: rock, roof: { shape: flat, look: plain, material: rock } }]
+houses: [{ name: hut, style: stone, stands: free, wide: { least: 4, most: 6 }, deep: { least: 5, most: 8 }, lasts: 40 years }]
+plans:
+  - name: lanes
+    blocks: { long: 60, deep: 30 }
+    plots: { least: 5, most: 9 }
+    streets: 3
+    main streets: 6
+    within: { west: 0, south: 50, east: 10, north: 40 } # says: "within" is {"west":0,"south":50,"east":10,"north":40}. Give a "north" that lies further north than the "south".
+evidence: [{ source: block:good/source, sure: example }]

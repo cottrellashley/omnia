@@ -102,7 +102,7 @@ function builtIn({ styles, houses }: TypicalTowns): { readonly built?: BuiltOnPa
     return Object.entries(all).map(([name, of]) => ({ name, ...substanceOf(of) }));
   };
   const { walls, roofs, byColour = [] } = built;
-  return { built: { walls: byLook(walls), roofs: byLook(roofs), byColour } };
+  return { built: { walls: byLook(walls), roofs: byLook(roofs), dyed: byColour } };
 }
 
 function substanceOf({ material, state }: Substance): Substance {

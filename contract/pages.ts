@@ -236,7 +236,8 @@ export interface TypicalHeader {
 export interface BuiltOnPage {
   readonly walls: readonly PartOnPage[];
   readonly roofs: readonly PartOnPage[];
-  readonly byColour: readonly OfOneColour[];
+  /** Those that a dye gives away, as `byColour` there. */
+  readonly dyed: readonly OfOneColour[];
 }
 
 export interface PartOnPage extends Substance {
@@ -423,7 +424,7 @@ const typicalHeader = record<TypicalHeader>({
     record<BuiltOnPage>({
       walls: list(partOnPage, 0),
       roofs: list(partOnPage, 0),
-      byColour: { field: 'byColour', reader: list(ofOneColour, 0) },
+      dyed: list(ofOneColour, 0),
     }),
   ),
 });

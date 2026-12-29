@@ -349,7 +349,7 @@ function asGround(ball: Outside, rules: TypicalHeader): Pick<GroundOnBall, 'outs
       walls: byName(built?.walls),
       roofs: byName(built?.roofs),
       parts: byName(parts),
-      ...(built && { byColour: built.byColour }),
+      ...(built && { byColour: built.dyed }),
     },
   };
   const layers = covers.map(({ material, state }): LayerOutside => {

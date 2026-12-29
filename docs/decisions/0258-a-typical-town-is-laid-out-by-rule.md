@@ -1,0 +1,45 @@
+# D-0258: A typical town is laid out by rule, at any place and date
+
+- Date: 29 December 2026
+- Status: accepted, for version 0 of the contract. The owner asked the agents to choose, and may still say otherwise
+- Decided by: the agent that builds change 0019
+- Raised by: the owner, who wants to stop at any place on any date and zoom in as in New York (R64), out of few pieces with many combinations (R61). [D-0247](0247-towns-by-place-and-reach.md) says where 8,307 towns lay and how far each reached. Nothing said what stood in them
+
+## Decision
+
+**1. A globe may have one record of its typical towns.** A recipe that begins with `typical towns` gives styles of building, sorts of houses, and plans of streets (`contract/towns.ts`). It lies on the page of the rules, beside the typical ground.
+
+**2. A house and a plan say where they suit.** Each names the years, the regions, the climates and the sizes of town that it belongs to. It says nothing of the other. A plan gives the width of its plots, and a plot takes a house that fits.
+
+**3. One plain function gives the town.** From a place, a region, a climate, a list of years with a reach, and a number by chance come the streets, the plots and the houses on any date (`kit/templates/typical/town`). A village is a town with a small reach.
+
+**4. A town grows as real ones do.** It is made of quarters. Each has a plan of the time in which the town came there, so an old middle winds and the newer edge is straight. A plot is built on once the town reaches it. From then on one house follows another, each for as long as its sort lasts.
+
+**5. The visitor's own machine makes the pages.** The name of a page carries all that is known of the towns that reach it, for 25 years at a time ([D-0250](0250-ground-that-is-made-where-it-is-seen.md)). At a level of tiles 1.2 km wide a row of houses is one solid. From 305 m on each house stands by itself.
+
+**6. All of it is typical.** Its evidence says so, and so do its lines in the picture. The recipe comes from general knowledge of the history of building. No source was looked up for a single line of it.
+
+**7. The Earth has 150 sorts of houses in 75 styles, and 47 plans.** They cover the 22 regions of the United Nations from 9500 BC to today.
+
+## Why
+
+- Nobody knows the houses of most towns that ever stood. A picture without any would say that nothing was there.
+- A list of towns with their houses would be endless. Rules that suit a time and a place give thousands of towns from one page of 16 KB.
+- A house that suits by its climate and its region also suits a town that no recipe was written for.
+
+## What it gives up
+
+- No single house, street or square is true. Rome has no forum and Paris no river island by these rules.
+- A town is about round. Its shape follows neither a river nor a wall.
+- Where the net of streets leans, houses take up to a quarter of a street's width from each side.
+- The houses of one plot are alike in width, because the plot keeps its lines for as long as the town is there.
+- Streets and yards change in steps of 25 years, because the name of a page holds for so long. Each house still comes and goes on a day of its own.
+- The numbers are examples. Nobody measured how wide the plots of a style were.
+
+## What it changes
+
+[Design](../design.md), "The middle of the zoom". [Requirements](../requirements.md), R64. [Contract gaps](../contract-gaps.md). The [glossary](../glossary.md). `contract/towns.ts`, `contract/suits.ts`, `contract/made.ts`, `kit/templates/typical`, `cook/outside/typical.ts`, `engine/brain/made-ground.ts` and `content/cosmos/typical-towns.yaml`.
+
+## How it is tested
+
+`tests/content/typical-towns.test.ts` lays out seven towns, from Uruk in 2500 BC to Beijing in 1750. No two houses stand in one another, every street stays at least half free, all houses lie within the reach of the town, and no two towns are alike. The tiles share them out, each once. A plot has one house at a time. From further up a town has as much roof as from close by. Each of the 22 regions has houses and plans in every age. It belongs to gate 3.

@@ -1,8 +1,10 @@
 import type { Checked } from './checked.ts';
 import { directionOf, dot } from './directions.ts';
 import type { Pair } from './places.ts';
+import { pairOf } from './plane.ts';
 import { andThen, type Given, inside, list, name, number, type Reader, repeatIn, say } from './reading.ts';
 import { seedIn, thrown } from './seeds.ts';
+import { directionIn, pixelAt, TILE_PIXELS, type Tile } from './tiles.ts';
 
 /*
  * Where people settled on a globe, and how far each town reached at each of some years.
@@ -218,6 +220,15 @@ export function settledNear(
     chance: thrown(seedIn(digits(0, town), 0), digits(1, town)),
     part: partAt(towns, at),
   }));
+}
+
+/** A house at the edge of a town may stick out so far, in metres. */
+export const STICKS_OUT = 30;
+
+/** The towns that may ever have reached into a piece of a globe, the one that reached furthest first. */
+export function settledRound(towns: TownsOnPage, radius: number, piece: Tile): readonly Settled[] {
+  const middle = pairOf(directionIn(piece, 0.5, 0.5));
+  return settledNear(towns, radius, middle, 0.75 * pixelAt(radius, piece.level) * TILE_PIXELS + STICKS_OUT);
 }
 
 /** The straight way between two places on a globe, in shares of its radius. */
