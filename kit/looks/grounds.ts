@@ -81,19 +81,19 @@ export const GROUNDS = [
     colour: '#736e53',
     isWild: true,
   },
-  { name: 'forest floor', shows: 'old leaves with moss, ferns and twigs', colour: '#796b58', isWild: true },
-  { name: 'needle floor', shows: 'old needles with moss, cones and twigs', colour: '#725f50', isWild: true },
+  { name: 'forest floor', shows: 'old leaves with moss, ferns and twigs', colour: '#746855', isWild: true },
+  { name: 'needle floor', shows: 'old needles with moss, cones and twigs', colour: '#6f5e4e', isWild: true },
   {
     name: 'fern floor',
     shows: 'ferns, before there was any leaf that falls',
-    colour: '#67624e',
+    colour: '#5f5d48',
     isWild: true,
   },
   { name: 'wild grass', shows: 'tufts of grass, green and gold', colour: '#8d8766', isWild: true },
   {
     name: 'mud',
     shows: 'mud, wet in its creeks and cracked where it is dry',
-    colour: '#81776a',
+    colour: '#7b7166',
     isWild: true,
   },
   { name: 'bog', shows: 'pools with lilies between ridges of moss', colour: '#736d4f', isWild: true },
@@ -103,8 +103,8 @@ export const GROUNDS = [
     colour: '#736d4f',
     isWild: true,
   },
-  { name: 'pack ice', shows: 'floes of ice, close beside each other', colour: '#a7b1b9', isWild: true },
-  { name: 'ice floes', shows: 'floes of ice that drift in open water', colour: '#909aa2', isWild: true },
+  { name: 'pack ice', shows: 'floes of ice, close beside each other', colour: '#a4aeb6', isWild: true },
+  { name: 'ice floes', shows: 'floes of ice that drift in open water', colour: '#8d969e', isWild: true },
 ] as const satisfies readonly SortOfGround[];
 
 export type NameOfGround = (typeof GROUNDS)[number]['name'];
