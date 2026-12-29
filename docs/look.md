@@ -134,7 +134,7 @@ Most of the world is known by outlines alone. Heights, roofs, colours and window
 
 ![Ice, dunes and bare rock, each at four widths: from afar as cracks, long dunes and ravines, close by as slabs of blue ice, ripples of sand, and blocks with lichen](look/natural-ground.jpg)
 
-![Drifting ice, tundra, mud, a bog, the floor of a wood and wild grass, each at four widths, from ponds and creeks down to leaves and blades](look/living-ground.jpg)
+![Drifting ice, tundra, mud, a bog, the floor of a wood and wild grass, each at four widths, from ponds, creeks and green crowns down to leaves, blades and the steps of a bird](look/living-ground.jpg)
 
 *Nine of the natural grounds, drawn by the engine. The places are made up.*
 
@@ -156,6 +156,10 @@ Most of the world is known by outlines alone. Heights, roofs, colours and window
 | Wild grass | Waves of green and gold | Tussocks | Tufts, with bare earth between them | Blades, old and new, and flowers |
 
 **A wood is green from afar, and brown on its floor.** Trees that are too small to be drawn one by one leave the ground to its look, so that look shows their crowns first. They fade over seven halvings of the view, and no step of a zoom shows it.
+
+![One place at eight widths: rivers round a green island, woods, single trees, ferns under them, and fallen leaves](look/new-york-in-1500.jpg)
+
+*Where Union Square lies in New York today, in the year 1500, from 6 km down to 40 cm. The shore is known. Where a tree stands and a leaf lies is made up, by rule. © OpenStreetMap contributors. Heights and the floor of the harbour: NOAA.*
 
 Some of these have a sister for an older age. A bog has no lilies and no wool before there were flowers. The first woods stand on ferns and old fronds, and those of the dinosaurs on needles.
 
