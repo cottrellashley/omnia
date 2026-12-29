@@ -4,6 +4,7 @@ import { amountOfAll, crowdOf, fallOf } from '../../contract/crowds.ts';
 import { dot } from '../../contract/directions.ts';
 import { lawOf } from '../../contract/laws.ts';
 import { periodsOf, type Rule } from '../../contract/members.ts';
+import type { Id } from '../../contract/names.ts';
 import type { CloudOutside, Outside, SwarmOutside } from '../../contract/outside.ts';
 import { radiusOf, type Spread } from '../../contract/spreads.ts';
 import { compareDates, type ExactDate, spanBetween, toNanoseconds } from '../../contract/time/dates.ts';
@@ -28,7 +29,7 @@ import { gasSeen } from './gas.ts';
 import { degreesRound } from './gone-round.ts';
 import type { Extent } from './perspective.ts';
 import type { Here } from './round.ts';
-import { type Halves, inShares } from './shares.ts';
+import { countsFrom, type Halves, inShares } from './shares.ts';
 import type { Stand } from './stand.ts';
 import { eachInto, lengthOf, minus, plain, times, type Vector } from './vectors.ts';
 import { GROUND_JOIN, sizeOf } from './widths.ts';
@@ -51,15 +52,15 @@ export interface Round {
   readonly away: number;
 }
 
-/** What is strewn round a thing in a picture with some perspective, wherever the picture looks. */
-export function strewnRound(here: Here, stand: Stand, date: ExactDate): Round[] {
+/** What is strewn round a thing in a picture with some perspective, wherever the picture looks. So much of it is drawn. */
+export function strewnRound(here: Here, stand: Stand, date: ExactDate, share = 1): Round[] {
   const { eye, width, perspective } = stand;
-  const { outside, fixed, out, shown, along } = here;
+  const { outside, fixed, out, shown, alive, along } = here;
   const { swarms = [], clouds = [] } = outside;
   if (swarms.length + clouds.length === 0) return [];
   // What the picture lies in is all round the eye, so it never stands in the way.
   const isInside = along !== undefined && here.width < GROUND_JOIN * sizeOf(outside);
-  const strength = out * (isInside ? 1 : shown);
+  const strength = out * (isInside ? 1 : shown) * alive * share;
   const grown = grownTo(outside, date);
   const part = (part: SwarmOutside | CloudOutside, at: number) => ({
     part: at,
@@ -104,7 +105,7 @@ function noBrighterThanOne(clouds: readonly Cloud[]): readonly Cloud[] {
 }
 
 /** How large a thing is at a date, against how large it is once it has come to the last of its sizes. */
-function grownTo(thing: Outside, date: ExactDate): number {
+export function grownTo(thing: Outside, date: ExactDate): number {
   const last = thing.growth?.sizes.at(-1);
   return last ? sizeAt(thing, date) / last.metres : 1;
 }
@@ -165,7 +166,7 @@ function roundsAt(rule: Rule, date: ExactDate): readonly number[] {
 }
 
 /** What follows from a rule alone is worked out once, and kept for as long as the page that holds the rule. */
-function onceForEach<From extends object, To>(work: (from: From) => To): (from: From) => To {
+export function onceForEach<From extends object, To>(work: (from: From) => To): (from: From) => To {
   const known = new WeakMap<From, { readonly is: To }>();
   return (from) => {
     const found = known.get(from) ?? { is: work(from) };
@@ -178,7 +179,7 @@ const periodsIn = onceForEach(periodsOf);
 const lawIn = onceForEach((spread: Spread) => lawOf(spread));
 
 /** What the members of a swarm give, and what all of them give together. */
-const lightIn = onceForEach((rule: Rule) => {
+export const lightIn = onceForEach((rule: Rule) => {
   const { light } = rule.each;
   if (!light) return undefined;
   const members = fallOf(light.watts, crowdOf(rule));
@@ -193,15 +194,18 @@ const lightIn = onceForEach((rule: Rule) => {
 export function shiningIn(
   all: readonly Round[],
   { width, perspective }: Extent,
+  halves: Halves,
   date: ExactDate,
 ): ReadonlyMap<Swarm | Cloud, Shining> {
-  const shining = all.flatMap(({ thing, swarms, clouds }) => {
+  const shining = all.flatMap(({ thing, swarms, clouds, radius }) => {
+    const strength = thing.strength * countsFrom(thing.at, radius, halves, perspective);
     const lies = ({ rule, radius, there }: Swarm | Cloud) => ({
+      of: thing.of,
       law: lawIn(rule.spread),
       radius: radius * width,
       eye: eyeFrom(thing.axes, thing.at, radius, perspective),
       there,
-      strength: thing.strength,
+      strength,
     });
     return [
       ...swarms.map((swarm) => {
@@ -293,19 +297,21 @@ export function strewnIn(
    * With how many times its own light something is drawn, and how many times brighter than elsewhere the members of a swarm
    * have to be to be looked for.
    */
-  light: (one: Swarm | Cloud) => { readonly times: number; readonly held: number },
+  light: (one: Swarm | Cloud, of: Id) => { readonly times: number; readonly held: number },
 ): readonly Strewn[] {
   const { perspective } = extent;
   const inPicture = all.filter(({ thing, radius }) => isInSight(eyeOn(thing, radius, halves, perspective)));
   const kept = withinRoom(inPicture).sort((a, b) => b.away - a.away);
   const sought = kept.map((round) => {
     const swarms = round.swarms.map((swarm) => {
-      const { times, held } = light(swarm);
+      const { times, held } = light(swarm, round.thing.of);
       return { ...swarm, left: swarm.left * times, faintest: swarm.faintest * held };
     });
     return { ...round, swarms };
   });
-  const clouds = kept.map((round) => round.clouds.map((cloud) => ({ ...cloud, lit: light(cloud).times })));
+  const clouds = kept.map(({ thing, clouds }) => {
+    return clouds.map((cloud) => ({ ...cloud, lit: light(cloud, thing.of).times }));
+  });
   return withCells(sought, extent, exposure, halves).map((thing, at) => {
     return { ...thing, clouds: clouds[at] ?? [] };
   });

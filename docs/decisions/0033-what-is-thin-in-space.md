@@ -13,9 +13,9 @@
 |---|---|
 | The line of an orbit | As the trail of its body: bright where the body is, and fainter the longer ago it was there. After one whole turn 12% is left |
 | A mark | A point, in a thin ring that keeps its size in the picture |
-| The glare of a lamp | A white and burning point from far off. The closer the eye comes, the more the face of the star shows, and the less glare lies round it |
+| The glare of a lamp | A white and burning point from far off. The closer the eye comes, the more the face of the star shows, and the less glare lies round it. How much there is at all goes by the light that reaches the eye ([D-0127](0127-stars-one-can-fly-to.md)) |
 
-**The colour of a line and of a mark is that of its body from afar.** Each look in the kit has one such colour, and a body that gives light has the colour of that. A body on its way from one look to the next has a mix of both. So a plan says the look and the light of a body also where only its mark is drawn. The glare far out has the colour of a body that is 0.62 times as warm. That is a convention: it makes suns golden and hot stars blue.
+**The colour of a line and of a mark is that of its body from afar.** Each look in the kit has one such colour, and a body that gives light has the colour of that. A body on its way from one look to the next has a mix of both. So a plan says the look and the light of a body also where only its mark is drawn. The glare far out has the colour of a body that is 0.62 times as warm. That is a convention: it makes suns golden. A star much hotter than the Sun keeps its own colour, which is blue.
 
 **Lines and marks have the size of the screen,** in however few pixels the light below them is worked. They are drawn in the pass that shows the picture, so they take no pass of their own. That pass works in amounts of light and lets the chip turn them into the numbers of the screen. So a line is as thick over the dark as over a bright planet. A canvas has to allow that view of itself.
 

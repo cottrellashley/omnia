@@ -9,7 +9,13 @@ import { BYTES_A_FACE } from '../../../kit/templates/building/chip.ts';
 import { BYTES_A_ROW, type LayerOnPage } from '../../../kit/templates/cover/chip.ts';
 import type { Chip } from '../../gpu/chip.ts';
 import type { DrawPass } from '../../gpu/passes.ts';
-import { type BufferPool, giveBackPicture, makeBufferPool, makeInnerPicture } from '../../gpu/pools.ts';
+import {
+  type BufferPool,
+  clearPicture,
+  giveBackPicture,
+  makeBufferPool,
+  makeInnerPicture,
+} from '../../gpu/pools.ts';
 import { buildShader } from '../../gpu/shaders.ts';
 import type { Box, Sight } from '../../plan/eye.ts';
 import { coverOver, coverShown, heldByCover, isAnyRising, showsThrough } from '../../plan/land.ts';
@@ -89,6 +95,8 @@ export interface CoverStage {
   buildLate(look: number, patterns: Printed): Promise<void>;
   /** Makes room for a picture of this size. Whoever reads these pictures has to take them anew after that. */
   makeRoomFor(size: Size): void;
+  /** The same for a cover that is still to come, one of those pictures at a time. Gives whether one was missing still. */
+  makeMoreRoomFor(size: Size): boolean;
   /** Gives those pictures back to the chip. */
   giveBack(): void;
   /** How much of the ground is covered, and with which colour. `cover.wgsl` in the kit reads it. */
@@ -113,7 +121,7 @@ const SMOOTH = { magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear
 const ROWS_A_PIECE = (FACES_A_PIECE * BYTES_A_FACE) / BYTES_A_ROW;
 const ROWS_A_FACE = BYTES_A_FACE / BYTES_A_ROW;
 
-/** So many numbers `OnPattern` in `cover.wgsl` has for each page, with room so that the next one begins where a chip wants it. */
+/** So many numbers `OnPattern` in `cover.wgsl` has for each page. */
 const ON_PATTERN = 10;
 
 /** Some rows of a page that are drawn in one go. */
@@ -234,7 +242,7 @@ export async function buildCover(
   let read: Parameters<GPURenderPassEncoder['setScissorRect']> = [0, 0, 1, 1];
   let view = viewOnCover([1, 1]);
   let room: Size = { width: 0, height: 0 };
-  let pictures: readonly GPUTexture[] = [];
+  let pictures: GPUTexture[] = [];
   /** First those of the cover, and then the smaller ones of the balls under it. */
   let views: readonly GPUTextureView[] = [];
   let readsUnder: GPUBindGroup | undefined;
@@ -251,6 +259,46 @@ export async function buildCover(
     if (!view) throw new Error('Make room for the pictures of the cover before you read them.');
     return view;
   };
+
+  function giveBack(): void {
+    for (const picture of pictures) giveBackPicture(chip, picture);
+    [room, pictures, views, readsUnder] = [{ width: 0, height: 0 }, [], [], undefined];
+  }
+  /** Takes the size of the pictures from that of the whole picture. Those of another size go. */
+  function setRoom({ width, height }: Size): void {
+    const size = {
+      width: Math.ceil(width * LAID.reaches) + 1,
+      height: Math.ceil(height * LAID.reaches) + 1,
+    };
+    if (size.width === room.width && size.height === room.height) return;
+    giveBack();
+    room = size;
+  }
+  /** Makes the next picture that is missing, if any is. After the last one all of them can be read. */
+  function makeOne(): GPUTexture | undefined {
+    const { formats } = LAID;
+    const [isUnder, at] = [pictures.length >= formats.length, pictures.length % formats.length];
+    const format = formats[at];
+    if (pictures.length === 2 * formats.length || !format) return undefined;
+    const size = isUnder ? { width: Math.ceil(room.width / 2), height: Math.ceil(room.height / 2) } : room;
+    const names = ['colours of the cover', 'what else the cover is', 'street lamps over the cover'];
+    const name = `${names[at]}${isUnder ? ', of what shows through it' : ''}`;
+    const made = makeInnerPicture(chip, name, { ...size, format });
+    pictures.push(made);
+    if (pictures.length === 2 * formats.length) readPictures();
+    return made;
+  }
+  function readPictures(): void {
+    views = pictures.map((picture) => picture.createView());
+    const under = LAID.formats.map((_, at) => viewOf(LAID.formats.length + at));
+    readsUnder = device.createBindGroup({
+      layout: spreadUnder.getBindGroupLayout(0),
+      entries: [sight, ...under, between].map((resource, at) => ({
+        binding: at === 0 ? 0 : 10 + at,
+        resource,
+      })),
+    });
+  }
 
   /** All that is drawn of one layer on one page. */
   function goesOf(place: number, cover: CoverOnPage, layer: LayerOnPage): Record<'edges' | 'fills', Go[]> {
@@ -282,7 +330,7 @@ export async function buildCover(
       view = viewOnCover(pixels);
       lateSeen.clear();
       const layers = new Map<number, Record<'edges' | 'fills', Go[]>>();
-      for (const { of, metre, pages } of plan.stays) {
+      for (const { of, metre, pages, lit: litThen = 1 } of plan.stays) {
         const ball = plan.things.find(({ thing }) => thing === of);
         if (!ball) continue;
         // The flat ground lies as high as the middle of the picture does, wherever that is.
@@ -293,7 +341,7 @@ export async function buildCover(
           if (row === undefined || !faces || !cover) continue;
           const lamps = lampsOut(held.crowds(seen.page)?.blocks, metre / seen.comesOut);
           const { at, close, far } = onPatterns(seen, radius);
-          const own = [high - seen.radius, lamps, endOfLowest(faces.first, cover)];
+          const own = [high - seen.radius, lamps, endOfLowest(faces.first, cover), litThen];
           places.set([...at, ...close, ...far, ...own], ON_PATTERN * row);
           for (const layer of cover.layers) {
             const builtLate = drawnLikeLate(layer.look);
@@ -313,36 +361,17 @@ export async function buildCover(
       reads();
       if (goes.length > 0) patterns.write(0, places);
     },
-    makeRoomFor({ width, height }) {
-      const size = {
-        width: Math.ceil(width * LAID.reaches) + 1,
-        height: Math.ceil(height * LAID.reaches) + 1,
-      };
-      if (size.width === room.width && size.height === room.height) return;
-      for (const picture of pictures) giveBackPicture(chip, picture);
-      room = size;
-      const names = ['colours of the cover', 'what else the cover is', 'street lamps over the cover'];
-      const half = { width: Math.ceil(room.width / 2), height: Math.ceil(room.height / 2) };
-      pictures = [room, half].flatMap((size, which) => {
-        return LAID.formats.map((format, at) => {
-          const name = `${names[at]}${which === 0 ? '' : ', of what shows through it'}`;
-          return makeInnerPicture(chip, name, { ...size, format });
-        });
-      });
-      views = pictures.map((picture) => picture.createView());
-      const under = LAID.formats.map((_, at) => viewOf(LAID.formats.length + at));
-      readsUnder = device.createBindGroup({
-        layout: spreadUnder.getBindGroupLayout(0),
-        entries: [sight, ...under, between].map((resource, at) => ({
-          binding: at === 0 ? 0 : 10 + at,
-          resource,
-        })),
-      });
+    makeRoomFor(size) {
+      setRoom(size);
+      while (makeOne());
     },
-    giveBack() {
-      for (const picture of pictures) giveBackPicture(chip, picture);
-      [room, pictures, views, readsUnder] = [{ width: 0, height: 0 }, [], [], undefined];
+    makeMoreRoomFor(size) {
+      setRoom(size);
+      const made = makeOne();
+      if (made) clearPicture(chip, made);
+      return made !== undefined;
     },
+    giveBack,
     get isCoarse() {
       return isCoarse;
     },

@@ -188,7 +188,7 @@ function findIn({ stays: seenOf, date, sight: seen, blocks }: Asked) {
   sight.write(0, numbersOf(seen));
   standing.take({ stays: [seenOf], things: [{ thing: seenOf.of }] } as unknown as Plan, {
     stays: () => SLOT,
-    faces: () => ({ first: FIRST_PIECE, pieces, seen: 0, all: 0, onRoofs: { seen: 0, all: 0 }, high: 0 }),
+    faces: () => ({ first: FIRST_PIECE, pieces, seen: 0, all: 0, onRoofs: 0, high: 0 }),
   });
   const onShelf = blocks.map((some) => ({ ...some, shelf: SHELF, first: FIRST_ROW + some.first }));
   const sorts = finder.take(onShelf, date, seenOf.metre * seen.pixels[1]);

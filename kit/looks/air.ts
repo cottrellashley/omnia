@@ -10,6 +10,11 @@ export interface Air {
   /** How much of all light the haze in it scatters on a way straight up, and the height over which that gets thinner. */
   readonly haze: number;
   readonly hazeHigh: number;
+  /**
+   * How much light the smoke in that haze swallows on a way straight up. It takes blue light the most. Without it, there is
+   * none.
+   */
+  readonly soot?: number;
   /** How cloudy it is, from 0 to 1. */
   readonly clouds: number;
 }
@@ -47,6 +52,16 @@ export const AIR_BEFORE_OXYGEN: Air = {
   high: 0.0018,
   haze: 0.016,
   hazeHigh: 0.0011,
+  clouds: 1,
+};
+
+/** Clear air with so much smoke and dust high up in it that day is as dark as dusk, and the ground cannot be seen from space. */
+export const AIR_FULL_OF_SMOKE: Air = {
+  scatters: CLEAR_AIR.scatters,
+  high: CLEAR_AIR.high,
+  haze: 0.42,
+  hazeHigh: 0.0018,
+  soot: 0.62,
   clouds: 1,
 };
 
@@ -89,11 +104,12 @@ export function airBetween(from: Air | undefined, to: Air | undefined, gone: num
     high: mix(one.high, other.high),
     haze: mix(one.haze, other.haze),
     hazeHigh: mix(one.hazeHigh, other.hazeHigh),
+    soot: mix(one.soot ?? 0, other.soot ?? 0),
     clouds: mix(one.clouds, other.clouds),
   };
 }
 
 /** The same air with nothing in it, for a body that has none yet. */
 function thinned(air: Air | undefined): Air | undefined {
-  return air && { ...air, scatters: [0, 0, 0], haze: 0, clouds: 0 };
+  return air && { ...air, scatters: [0, 0, 0], haze: 0, soot: 0, clouds: 0 };
 }

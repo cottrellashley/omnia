@@ -18,7 +18,7 @@ const PIXEL = ${pixel};
 fn weigh(@builtin(global_invocation_id) id: vec3u) {
   let from_middle = vec2f(id.xy) * PIXEL;
   let place = asked.middle + from_middle;
-  let ground = look_at(${look}u, Spot(place, asked.close + from_middle, place, place, vec2f(PIXEL), 0, 0, PIXEL, asked.chance.x, asked.further, vec2f(0.8, 0.6)));
+  let ground = look_at(${look}u, Spot(place, asked.close + from_middle, place, place, vec2f(PIXEL), 0, 0, PIXEL, asked.chance.x, asked.further, vec4f(1, 0, 0, 0), vec2f(0.8, 0.6)));
   textureStore(onto, id.xy, vec4f(ground.colour, ground.ink));
   textureStore(second, id.xy, vec4f(ground.leans, ground.gloss, ground.much));
 }

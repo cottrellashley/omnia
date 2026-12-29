@@ -8,7 +8,7 @@ The owner wants to zoom in anywhere on the Earth, at any date, down to a leaf. T
 
 ## Where the work stands
 
-It works from the map down to the picture, and is not in `main` yet. It lies on the branch `claude/project-thread-2k6fq1`, on top of three pieces of work by others: the ground that the engine makes (pull request 221), the natural grounds (215), and the typical towns. So it can go in only after those. When they are in `main`, join `main` into the branch. This page is newer on the branch than in `main`, as long as the branch is open.
+It works from the map down to the picture, and is not in `main` yet. It lies on the branch `claude/project-thread-2k6fq1`, on top of two pieces of work by others: the ground that the engine makes (pull request 221) and the typical towns (231). It holds both whole, as they stood on 29 December at 07:20 UTC. So it goes in once 221 is in, and brings the towns along. Join `main` into the branch then, run `npm run verify`, and open a pull request. The key of New York's pack stays as it is with all of this, 86cef1ff9fcc6638. This page is newer on the branch than in `main`, as long as the branch is open.
 
 | Part | Where |
 |---|---|
@@ -51,8 +51,9 @@ The tests are `tests/contract/land.test.ts`, `tests/kit/made/land.test.ts`, `tes
 1. **Lanes that lead into the streets.** A lane ends at the ground of a village, and its streets begin somewhere else.
 2. **Woods from 1 km up.** A wood is brown there, because its trees are too small to be drawn. [The page on the near ground](near-ground.md) says what to do.
 3. **The net of North America and Australia** follows the side of the cube, and the true one follows the compass. It leans by up to 20 degrees. A net by longitude and latitude mends it.
-4. **Hedges as real bushes, and crops as plants** that one can zoom into.
-5. Orchards, round fields that are watered from their middle (since 1950), terraces, the square fields of Rome, strips along canals, bridges where a lane meets a river.
+4. **The seasons.** A shader that draws a ground knows in `spot.year` how far the year has come: how many leaves there are, how far they have turned, and how far grass has withered. The looks of the fields in `kit/looks/worked.wgsl` do not read it yet, so corn is gold in January too.
+5. **Hedges as real bushes, and crops as plants** that one can zoom into.
+6. Orchards, round fields that are watered from their middle (since 1950), terraces, the square fields of Rome, strips along canals, bridges where a lane meets a river.
 
 ## Decisions, and why
 

@@ -5,6 +5,7 @@ import { FACES } from '../../../contract/tiles.ts';
 import { airRound, hillsOf, isLiving, numberOfLook } from '../../../kit/looks/looks.ts';
 import { steeperAt } from '../../../kit/looks/relief.ts';
 import { skyAt } from '../../../kit/looks/sky.ts';
+import { warmthOf } from '../../../kit/looks/warmth.ts';
 import { LAID } from '../../../kit/shaders/pieces.ts';
 import { type Box, boxRound, type Sight } from '../../plan/eye.ts';
 import { heldByCover, isCoverLate, showsThrough } from '../../plan/land.ts';
@@ -101,7 +102,7 @@ interface Sheet {
 
 /** The numbers of the balls of one picture. Those that the eye is near to come last, and at the very end the covered ones. */
 export class BallNumbers {
-  readonly balls = new Rows(BALLS, 64);
+  readonly balls = new Rows(BALLS, 68);
   readonly layers = new Rows(4096, 2);
   readonly sheets = new Rows(2048, 80);
   readonly carriers = new Rows(1024, 20);
@@ -185,9 +186,9 @@ export class BallNumbers {
         (most, land) => (land.on === thing ? Math.max(most, land.under) : most),
         0,
       );
-      const picture = this.#picture(globe?.picture, ground);
       const coarse = this.#coarse(ball);
-      this.isPictured ||= Math.max(picture, coarse) > 0;
+      const picture = this.#picture(ball, globe?.picture, ground);
+      this.isPictured ||= picture > 0;
       this.balls.broken(row + 28, strength);
       this.balls.whole(row + 29, TOLD[told], picture);
       const steeper = steeperAt(plan.width, sight.drawn, hillsOf(look));
@@ -200,6 +201,7 @@ export class BallNumbers {
       this.balls.whole(row + 47, coarse);
       this.balls.broken(row + 48, ...numbersOfDate(globe?.dated));
       this.#climate(row + 60, ball.climate);
+      this.balls.broken(row + 64, ball.light ? warmthOf(ball.light.kelvin) : 1);
     }
   }
 
@@ -233,18 +235,24 @@ export class BallNumbers {
     return slot === undefined ? 0 : slot + 1 + Math.round(coarse.come * 0xffff) * 2 ** 16;
   }
 
-  /** The sheet with the picture of a ground, counted from 1, or 0 where there is none. The ground itself carries it. */
-  #picture(tiled: TiledLayer | undefined, ground: Ground): number {
-    if (!tiled) return 0;
-    const carrier = this.#carrier(tiled, ground);
+  /**
+   * The sheet with the picture of a ground, counted from 1, or 0 where there is none. It holds the tiles of that, and where
+   * the land of its coarse picture lies. The ground itself carries it.
+   */
+  #picture({ axes, coarse }: Ball, tiled: TiledLayer | undefined, ground: Ground): number {
+    if (!tiled && !coarse) return 0;
+    const carrier = this.#carrier(tiled ?? { axes }, ground);
     const [at, row] = [this.sheets.count, this.sheets.add()];
     if (row === undefined || carrier === undefined) {
       this.isCut = true;
       return 0;
     }
-    this.sheets.whole(row + 4, carrier.at, 0, tiled.level);
+    this.sheets.whole(row + 4, carrier.at, 0, tiled?.level ?? 0);
     const slotOf = (page: PageName) => this.#held.picture(page);
-    for (const face of FACES.keys()) this.#window(row, tiled, face, carrier, { slotOf, ...ground });
+    for (const face of FACES.keys()) {
+      if (tiled) this.#window(row, tiled, face, carrier, { slotOf, ...ground });
+      if (coarse) this.sheets.whole(row + 32 + 4 * face, this.#look(coarse.land?.[face] ?? 'whole'));
+    }
     return at + 1;
   }
 
@@ -279,7 +287,10 @@ export class BallNumbers {
   }
 
   /** What carries a sheet: a plate, or the ground itself. */
-  #carrier({ plate = NO_PLATE, axes }: LayerSeen, ground: Ground): Carrier | undefined {
+  #carrier(
+    { plate = NO_PLATE, axes }: Pick<LayerSeen, 'plate' | 'axes'>,
+    ground: Ground,
+  ): Carrier | undefined {
     const known = ground.carriers.get(plate);
     if (known) return known;
     const [at, row] = [this.carriers.count, this.carriers.add()];

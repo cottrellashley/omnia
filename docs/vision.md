@@ -364,7 +364,7 @@ Above a globe almost nothing goes over the line. The recipe of a galaxy weighs a
 | Stored | About 200 bytes: a seed, how many stars, the brightest and the faintest, the shape, how it turns, its gas and its dust |
 | Made by rule | Where each star is at any date, how bright it is, and its colour |
 | Loaded | Nothing more. Stars are made in small cells as the eye comes near them |
-| How far it is | Built: our galaxy with 80 billion stars, its arms, its dust and its gas, as it grows from a small knot into a disc, and its four neighbours at their true places |
+| How far it is | Built: our galaxy with 80 billion stars, its arms, its dust and its gas, as it grows from a small knot into a disc, and its four neighbours at their true places. Beyond them 16 more out to 320 million light years, such as the Whirlpool, the Sombrero and M87, with the clusters of Virgo and Coma. Each leans and turns as the true one does ([D-0128](decisions/0128-a-galaxy-far-off-is-one-small-disc.md)) |
 
 **On into its stars.** The disc has no wall to go through. As the eye goes in, stars that were too faint come out of the glow, and the glow gives up as much light as they bring. So the light stays the same, and no star ever pops up. By and by the disc is a band of light all round, and the nearest stars pass by.
 
@@ -374,14 +374,14 @@ Above a globe almost nothing goes over the line. The recipe of a galaxy weighs a
 
 | | |
 |---|---|
-| A person sees | Suns on every side, with depth. The brightest and the nearest true stars are to stand at their true places, each with its name (planned). The rest are typical. From close by, a star is a burning ball with a surface of its own. A black hole is a dark disc that bends the light of whatever lies behind it |
+| A person sees | Suns on every side, with depth. The nearest true stars, and the brightest of them, stand at their true places, each with its name. The rest are typical. From close by, a star is a burning ball with a surface of its own. A black hole is a dark disc that bends the light of whatever lies behind it |
 | They can | Pick a star that has a name, fly to it, go round it, and see what goes round it |
 | It looks like | Blue for the hottest, then white, gold, and red for the coolest. Far off there is a glare, and from close by the face of the star |
 | Time | A star comes out of a cloud, burns, swells and ends. Each of these is a phase with a date, a size and a light. A birth or an end happens at one exact instant, however far off the eye is |
 | Stored | For a star with a recipe: its place, its size, its light, and its phases with their dates and sources |
 | Made by rule | All the other stars, and the face of a star that nobody has mapped |
 | Loaded | One page for the star that is chosen, 128 KiB at most |
-| How far it is | Built: the stars of the galaxy, each at a place that follows from a rule, and the Sun as a burning ball with its glare. The Sun is born with a thousand others out of a dark cloud. Designed: the sky of true stars, and the black hole ([plan](plan.md#milestones-2-to-6-one-stage-made-rich-at-a-time), milestone 3) |
+| How far it is | Built: the stars of the galaxy, each at a place that follows from a rule, and the Sun as a burning ball with its glare. 21 true stars within 140 light years, such as Proxima, Sirius and Arcturus, each with its own colour ([D-0127](decisions/0127-stars-one-can-fly-to.md)). The Sun is born with a thousand others out of a dark cloud. Designed: the whole sky of true stars, and the black hole ([plan](plan.md#milestones-2-to-6-one-stage-made-rich-at-a-time), milestone 3) |
 
 **On into a system.** The star is still a point with a glare when its planets begin to show. At true size they would be invisible, so each has a mark, which is a point in a thin ring that keeps its size on the screen. The mark rides on the trail of its orbit. The trails grow until they fill the picture.
 
@@ -415,7 +415,7 @@ Above a globe almost nothing goes over the line. The recipe of a galaxy weighs a
 | Stored | Each of these is a layer with its own dates, its own sources and its own pace. An outline is kept as a grid of distances to the nearest edge. So a coast is sharp at any size, and it truly moves. Two pictures of a coast, blended, would show two faint coasts. For today there are pictures from satellites |
 | Made by rule | Where land lies between two dates that are known, carried on its plate. Day and night, air and shadow |
 | Loaded | The tiles that lie in the picture, as fine as the screen can show and no finer. While somebody zooms steadily there is room for about 24 KB for each |
-| How far it is | Built: the globe with light, air, clouds and night, the whole true Earth of today from pictures by satellites ([D-0074](decisions/0074-the-real-earth-from-above.md)), and its ages before that: molten rock, the first sea, lands that drift for 1.8 billion years, and the ice of all ages. Being built: true coasts for the last 540 million years. Designed: animals, peoples and borders (milestone 2) |
+| How far it is | Built: the globe with light, air, clouds and night, the whole true Earth of today from pictures by satellites ([D-0074](decisions/0074-the-real-earth-from-above.md)), and its ages before that: molten rock, the first sea, lands that drift for 1.8 billion years, and the ice of all ages. From 9500 BC on, 50 towns stand on it by name, each for as long as it stood. Being built: true coasts for the last 540 million years. Designed: animals, peoples and borders (milestone 2) |
 
 The Moon, the other planets and their moons go the same way, with maps of their own. A gas giant and a star have no ground. Below their last map their recipe is to say what fills the picture, down to a first sample of gas.
 
@@ -883,9 +883,9 @@ All ways meet here. A wall, a leaf, a lake and the Sun end in the same few steps
 | | |
 |---|---|
 | They can | Turn it, and go back out the same way to the very wall that they came from |
-| Time | The same at every date but the first. Before atoms could hold together, about 380,000 years after the Bang, zooming in leads into plasma |
+| Time | A brick is made of the same at every date. What fills space changes: a soup of quarks for the first 20 microseconds, then protons and neutrons, then the first nuclei, and atoms from about 380,000 years after the Bang on ([D-0242](decisions/0242-what-fills-a-thing-by-date.md)) |
 | Stored | Five or six samples and a few diagrams, each with its sources |
-| How far it is | Built: pond water and granite go on to the end of the ruler, in small worlds of their own. Below the first piece of a brick nothing is told yet |
+| How far it is | Built: brick, stone, water and most materials of New York lead to the end of the ruler, and so does what fills space at every date. A few materials show only their first piece yet |
 
 Here the zoom ends, and only here. At the other end it stops at the width of what can be seen today.
 
@@ -1089,7 +1089,7 @@ As of 28 December 2026. [status.md](status.md) is always newer.
 | Part | Built | Tried | Being built, or only designed |
 |---|---|---|---|
 | Moving, time and the tree | The view, exact time down to the first instants, the four controls, the flow of time, how things grow, depth, the glide and flights | | |
-| Deep space | The web with its gas through all its ages, our galaxy and its four neighbours, crowds of stars by rule | | Designed: true stars by name, the black hole, the diagram at the top |
+| Deep space | The web with its gas through all its ages, our galaxy with its four neighbours and 16 true galaxies beyond them, crowds of stars by rule, and 21 true stars by name | | Designed: the whole sky of true stars, the black hole, the diagram at the top |
 | Systems and planets | The true Solar System from its cloud to today, the Earth through its ages with its drifting lands and its ice | | Being built: true coasts of the past. Designed: life, peoples and borders on the globe |
 | The bridge | The way from a camera's light to ink, the lean of the eye, the city that rises out of its picture | | Designed: the proof on two laptops |
 | The near ground | The middle of New York with every building, its trees, boats, cars and people, blocks for wide views, walls down to single bricks, five themes | One neighbourhood of New York through its years | Being built: all five boroughs, in a pack of their own |

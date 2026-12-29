@@ -1,4 +1,4 @@
-import { type HeightByDate, heightsByDate, type ShareByDate, sharesByDate } from './amounts.ts';
+import { type HeightsOverTime, heightsOverTime, type SharesOverTime, sharesOverTime } from './amounts.ts';
 import { type Fields, optional } from './reading.ts';
 import type { Dating } from './time/life.ts';
 
@@ -12,7 +12,7 @@ import type { Dating } from './time/life.ts';
  * | Number | What it tells |
  * |---|---|
  * | `snow` | From where on the lamp stands too low, so that snow lies there, or ice on water |
- * | `leaves` | In which half of the year it is green there, and how much of that it loses in the other half |
+ * | `leaves` | On land in which half of the year it is green, and how much of that it loses in the other half. On water how much of the floor is seen through it, or how much mud is in it |
  * | `deep` | Under water how deep that is, and on land how much light its lamps give by night |
  * | `ice` | How much of the most ice there ever was has to lie on the world before some of it lies there |
  *
@@ -49,18 +49,55 @@ export function numberOfLeaves(loses: number): number {
   return Math.round(MIDDLE + 127 * bounded(loses, -1, 1));
 }
 
-/** The deepest water that is told, in metres. No light comes back from a floor that lies deeper. */
-const DEEPEST = 600;
-/** Of a number of depth this root is taken, so that a shore is told to a few centimetres and a shelf to a few metres. */
-const ROOT = 3;
+/** The deepest water that is told, in metres. No sea has fallen so far. */
+const DEEPEST = 160;
+/**
+ * The number of the sea without any depth lies as far from that of dark land as this share of the way to the deepest. So
+ * the two stay apart where a tile comes back a little uneven once it was folded.
+ */
+const FOOT = 0.16;
 
-/** The number of water that is so many metres deep. */
+/**
+ * The number of a sea that is so many metres deep, in steps of 1.5 m. When it falls by more than that, its floor is land. A
+ * basin below its own pass keeps its water then, and is told as the deepest.
+ */
 export function numberOfDepth(metres: number): number {
-  return Math.round(MIDDLE - 127 * bounded(metres / DEEPEST, 0, 1) ** (1 / ROOT));
+  return Math.round(MIDDLE - 127 * (FOOT + (1 - FOOT) * bounded(metres / DEEPEST, 0, 1)));
 }
 
+/** The number of a lake or a river. It does not fall with the sea, and is told as land without lamps is. */
+export const LAKE = 128;
+
+/** How deep the sea is at a number, in metres. A number that says nothing of it counts as the deepest. */
 export function depthOf(number: number): number {
-  return DEEPEST * bounded((MIDDLE - number) / 127, 0, 1) ** ROOT;
+  const told = (MIDDLE - number) / 127;
+  return told < TELLS ? DEEPEST : DEEPEST * bounded((told - FOOT) / (1 - FOOT), 0, 1);
+}
+const TELLS = 0.11;
+
+/**
+ * The number of water through which so much of its floor is seen: a share of the light that a floor of white sand throws
+ * back where no water lies on it. The depth does not tell that, for mud hides a floor under 2 m of water, and over a reef
+ * it is seen under 30. It tells the square root, so that deep water beside a reef stays dark once a tile was folded.
+ */
+export function numberOfFloor(share: number): number {
+  return Math.round(MIDDLE + 127 * Math.sqrt(bounded(share, 0, 1)));
+}
+
+export function floorOf(number: number): number {
+  return bounded((number - MIDDLE) / 127, 0, 1) ** 2;
+}
+
+/**
+ * The number of water with so much mud in it, as a share of the light that the thickest gives back. No floor is seen through
+ * mud, so one number tells of either: above the middle of the floor, and below it of the mud.
+ */
+export function numberOfMud(share: number): number {
+  return Math.round(MIDDLE - 127 * Math.sqrt(bounded(share, 0, 1)));
+}
+
+export function mudOf(number: number): number {
+  return bounded((MIDDLE - number) / 127, 0, 1) ** 2;
 }
 
 /**
@@ -86,17 +123,17 @@ function bounded(number: number, least: number, most: number): number {
 /** What of the whole ground in a picture changes by date alone. Without a list, all of it is there at every date. */
 export interface GroundByDate {
   /** How many of the lamps in its sheets are lit. */
-  readonly lamps?: readonly ShareByDate[];
+  readonly lamps?: SharesOverTime;
   /** How much of the most ice in its sheets lies there. Without this list it is none. */
-  readonly ice?: readonly ShareByDate[];
+  readonly ice?: SharesOverTime;
   /** How high the sea stands, over where its sheets have it. */
-  readonly sea?: readonly HeightByDate[];
+  readonly sea?: HeightsOverTime;
 }
 
 export function groundByDate(dating: Dating): Fields<GroundByDate> {
   return {
-    lamps: optional(sharesByDate(dating)),
-    ice: optional(sharesByDate(dating)),
-    sea: optional(heightsByDate(dating)),
+    lamps: optional(sharesOverTime(dating)),
+    ice: optional(sharesOverTime(dating)),
+    sea: optional(heightsOverTime(dating)),
   };
 }

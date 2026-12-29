@@ -36,10 +36,10 @@ struct Picture {
   face: vec4f,
   // The colour of the whole sample in white light, and how rough it is.
   wash: vec4f,
-  // The surface goes on round the first sample. How far this bed has sunk under the face, in widths, and how much of the light
-  // of the surface at each pixel the face still has. Where the sample is a block that was cut out, the bed looks as that block
-  // does, and this is how far from the middle of the face that look has spread. For any other sample it is less than 0, and
-  // without a bed it is 0.
+  // The surface goes on round the first sample. How far this bed has sunk under the face, in widths, and less than 0 while it
+  // lies over it. How much of the light of the surface at each pixel the face still has. Where the sample is a block that was
+  // cut out, the bed looks as that block does. Another sample can say itself how its bed looks. `spread` is how far from the
+  // middle of the face that look has come. It is less than 0 for a bed without a look, and 0 without a bed.
   sunk: f32,
   stays: f32,
   spread: f32,
@@ -66,7 +66,9 @@ struct Sample {
   // The first of its pieces, of its stuffs, of its sorts of grain and of its clouds of dots.
   firsts: vec4u,
   // Where its middle lies in it, counted from the pin.
-  middle: vec4f,
+  middle: vec3f,
+  // Which of its stuffs the surface round it is of, counted from 1. With 0 that is told by the block that was cut out, if any.
+  round: u32,
   // The block of grains: how far it reaches, and how many cells it has along each axis.
   box: vec4f,
   cells: vec3u,
@@ -117,6 +119,12 @@ fn chance(seed: u32) -> f32 {
 
 fn chances(seed: u32) -> vec3f {
   return vec3f(chance(seed * 3), chance(seed * 3 + 1), chance(seed * 3 + 2));
+}
+
+// How far a copy is from its place at this moment, as shares of how far it strays. Its path comes back to its start after one
+// beat. All that hangs on one copy goes along.
+fn astray(own: vec3f, more: vec3f) -> vec3f {
+  return 0.72 * sin(TURN * (picture.beat + own)) + 0.28 * sin(TURN * (2 * picture.beat + more));
 }
 
 // How much of the inner sample shows at a point of the picture. What it is made of comes first, and hides what the outer one

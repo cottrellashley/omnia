@@ -1,0 +1,1 @@
+**The steps at the head go without "The", and none is cut in half.** In a window some 1,150 pixels wide the row was longer than its room, and the end of "The observable universe" stood beside "Omnia". The names are now shorter, so all of them fit there. Where they still do not, further in, a name is either whole or not there.

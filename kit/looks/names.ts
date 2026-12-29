@@ -33,4 +33,7 @@ export const NAMES_OF_LOOKS: readonly string[] = [
   'cooling crust',
   'white cloud',
   'green sea',
+  'burning sky',
+  'smoke',
+  'sea under smoke',
 ];

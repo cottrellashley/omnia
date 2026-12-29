@@ -19,7 +19,8 @@ import { pushSigned, pushWhole, Wholes, wholeAt } from '../whole.ts';
  *
  * What it looks like stands in the five bytes that the table of a page leaves to whoever draws it: its look, by its place
  * in the list of the looks of a ground, and then in two bytes, the lower one first, which layer of its ground it belongs to,
- * counted from the lowest. The other two are 0.
+ * counted from the lowest. The next says in which part of the way it comes out: in its lower four bits after how many of the
+ * steps of that way it begins, and in the others how many are left once it is out. The last is 0.
  */
 
 /** A piece of cover. All of it is told in metres from its place: to the right of the way that it faces, and ahead. */
@@ -38,11 +39,52 @@ export interface PieceOfCover {
   readonly cuts?: readonly boolean[];
 }
 
+/** The way on which a piece of cover comes out has so many steps, so that it can be shared evenly by 2, 3 or 4. */
+export const STEPS_OF_WAY = 12;
+
+/** A part of that way, from one step to another. */
+export interface PartOfWay {
+  readonly from: number;
+  readonly to: number;
+}
+
 /**
- * What the table of a page says of a piece of cover: its look, by its place in GROUNDS, and its layer. A field says as well
- * which way its rows run, in parts of 256 of half a round, and a number of its own from 1 to 255.
+ * The part of the way in which the nth of so many covers comes out that lie over one another, counted from the lowest. The
+ * highest is first, and each waits for the one over it. If all came out together, the lower ones would shine through the
+ * higher ones until they are there: open water would turn the ice over it grey. `after` says which step the first begins at.
  */
-export function ownOfCover(look: number, layer: number, rows = 0, number = 0): Uint8Array<ArrayBuffer> {
+export function partOfWay(nth: number, many: number, after = 0): PartOfWay {
+  const step = (over: number) => after + Math.round(((STEPS_OF_WAY - after) * over) / many);
+  return { from: step(many - 1 - nth), to: step(many - nth) };
+}
+
+/**
+ * What people made of the ground lies over all that grew there. So it is the first to come out, in this part of the way. Its
+ * pieces lie beside each other, and come together.
+ */
+export const MADE_BY_PEOPLE: PartOfWay = { from: 0, to: 4 };
+
+/**
+ * What the table of a page says of a piece of cover: its look, by its place in GROUNDS, its layer, and in which part of the
+ * way it comes out, if not over all of it.
+ */
+export function ownOfCover(
+  look: number,
+  layer: number,
+  { from, to }: PartOfWay = { from: 0, to: STEPS_OF_WAY },
+): Uint8Array<ArrayBuffer> {
+  return Uint8Array.of(look, layer % 256, Math.floor(layer / 256), from + 16 * (STEPS_OF_WAY - to), 0);
+}
+
+/**
+ * The same of a field: its look, its layer, which way its rows run, in parts of 256 of half a round, and a number of its own
+ * from 1 to 255. By that number the shader knows that it is one, and comes out with all that people made.
+ */
+export function ownOfField(
+  look: number,
+  layer: number,
+  { rows, number }: { readonly rows: number; readonly number: number },
+): Uint8Array<ArrayBuffer> {
   return Uint8Array.of(look, layer % 256, Math.floor(layer / 256), rows, number);
 }
 

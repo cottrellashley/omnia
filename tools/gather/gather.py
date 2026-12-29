@@ -36,7 +36,7 @@ import numpy as np
 
 from buildings import buildings_of, dated_in, with_ids
 from crowds import crowds_of
-from ground import LAYERS, floor_of, greenness_of, layers_of
+from ground import LAYERS, airfields_of, floor_of, greenness_of, layers_of
 from habits import REGIONS
 from raw import Raw, Square
 from years import read_years
@@ -101,13 +101,15 @@ def written(record, lists):
 class Work:
     """The work on one square after another, by whichever hand is free."""
 
-    def __init__(self, raw, years, greenness, of, folder):
-        self.raw, self.years, self.greenness, self.of, self.folder = raw, years, greenness, of, folder
+    def __init__(self, raw, years, of, folder):
+        self.raw, self.years, self.of, self.folder = raw, years, of, folder
+        # These look at the whole place at once.
+        self.greenness, self.rolled_on = greenness_of(raw), airfields_of(raw)
 
     def on(self, square):
         """Writes the recipe of a square, and answers with what the ground itself has to say of it."""
         styles, buildings, counts = buildings_of(square, self.raw.grid("ground"), REGIONS[self.raw.kit], self.years)
-        shapes, left_out = layers_of(square, self.greenness, self.years)
+        shapes, left_out = layers_of(square, self.greenness, self.rolled_on, self.years)
         if buildings or shapes:
             layers = [{"name": name, "shapes": its} for name, its in shapes.items()]
             more = {"more ground": self.of, "layers": layers, "buildings": buildings}
@@ -200,7 +202,7 @@ def whole_place(given, place, since, years, today, say):
             with_ids(raw)
         rows = heights_of(raw.grid("ground"), given.across, given.apart)
         say("heights", rows.shape)
-        work = Work(raw, years, greenness_of(raw), of, folder)
+        work = Work(raw, years, of, folder)
         styles, laid, counts, left_out = in_squares(work, given.hands, say)
     for what, count in counts.items():
         say(f"{count} {what}")

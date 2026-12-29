@@ -32,7 +32,7 @@ A plot is built on once the town has come there. Then one house follows another.
 | Piece | State |
 |---|---|
 | The towns themselves | `tests/content/typical-towns.test.ts`: 62 tests over seven towns with two seeds each, and over all regions and ages. They pass |
-| The contract, the kit, the loader and the brain with the towns | The tests of `tests/contract`, `tests/kit`, `tests/load`, `tests/omnia` and `tests/brain/made-ground.test.ts` pass |
+| The contract, the kit, the loader and the brain with the towns | The tests of `tests/contract`, `tests/kit`, `tests/load`, `tests/omnia` and `tests/run/made-ground.test.ts` pass |
 | Rome in the year 117 and Paris in 1330 in the real engine | Looked at from 5 km down to 150 m. They look right: crooked streets, houses of their time, yards, trees |
 | Other towns in the real engine | Drawn as plans only, in the script [above.ts.txt](towns/above.ts.txt) |
 | Drawn tests and photographs | None yet. A small world with one typical town in `tests/worlds` would be the place for them |

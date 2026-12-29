@@ -4,12 +4,15 @@ Omnia is a browser engine that lets a person zoom from the Planck length to the 
 
 **The engine is being built.** The plan is complete, and your job is to build it one change at a time.
 
+**If you have never seen Omnia, begin with [docs/handoff/README.md](docs/handoff/README.md).** It says how to run and publish it, how its parts fit together, what works, what is unfinished in order of importance, and what the owner has decided. Beside it lies a page for each topic, by the agent that worked on it.
+
 ## Start here, every session
 
 1. Read [docs/status.md](docs/status.md). It says where the build stands, which change is next, and what waits on the owner.
 2. Read the page of that change in [docs/changes/](docs/changes/README.md), and the sections of the design it names.
 3. Read [docs/open-questions.md](docs/open-questions.md). If the change rests on an answer marked "ask before" that change, ask the owner first.
 4. Do the change. Then add its page to `docs/log`, and update `docs/status.md` where it is no longer true, before you stop.
+5. Leave behind what the next agent needs. If you know something about a topic that stands nowhere yet, write it into the page of that topic in [docs/handoff/](docs/handoff/README.md) (R65).
 
 On your first session, read [docs/vision.md](docs/vision.md) before all of these. It tells the whole of Omnia in one page, scale by scale, for somebody who knows nothing about it. Then also read [docs/requirements.md](docs/requirements.md) in full, the lead of [docs/design.md](docs/design.md), and [docs/plan.md](docs/plan.md) as far as "Milestone 1".
 
@@ -101,6 +104,7 @@ Do not quietly build something else.
 
 | You want | Read |
 |---|---|
+| Where to begin, and what is unfinished | `docs/handoff/README.md` |
 | The whole of Omnia, from the observable universe to a material | `docs/vision.md` |
 | What the owner asked for | `docs/requirements.md` |
 | How the engine works | `docs/design.md` |

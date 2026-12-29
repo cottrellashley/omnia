@@ -49,6 +49,8 @@ export interface Parts {
   readonly often?: Often;
   /** Told of a picture that came late while something moved. */
   late?(): void;
+  /** Asked when a picture is due: whether it is left out, because the chip has too many others to work out still. */
+  leavesOut?(refreshes: number): boolean;
   /** Whether the last picture took something over from the one before. It comes once more when nothing moves. */
   readonly leansBack?: boolean;
   /**
@@ -111,6 +113,8 @@ export interface Moves {
    * the middle of what is chosen. Nothing, while a page is not here yet that says what the view is about.
    */
   steppedIn(view: View, width: number): SteppedIn | undefined;
+  /** What a zoom in at a spot is for, from where a view stands. From far off it is for nothing that lies there. */
+  aimedFrom(view: View, aim: Aim): Aim;
   /** A zoom at a spot of the picture. Nothing, where it goes into the middle like every other one. */
   zoomedAt(view: View, width: number, aim: Aim, size: Size): Aimed | undefined;
   /**

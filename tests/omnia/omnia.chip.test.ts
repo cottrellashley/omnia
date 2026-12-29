@@ -336,12 +336,35 @@ describe('round the picture', { timeout: PATIENCE }, () => {
     });
   });
 
+  test('the wheel zooms over what is written on the picture as well, and a list that goes on keeps it', async () => {
+    const page = await openPage('one');
+    await untilSaid(page, saidOf('one', FIRST));
+    let { width } = FIRST;
+    for (const written of ['#title', '#pause', '#ages', '#ruler', '#wordmark']) {
+      await page.hover(written, { force: true });
+      await page.mouse.wheel(0, 240);
+      width *= Math.exp(0.000477 * 240);
+      await untilLinked(page, isAsWide(width));
+    }
+    await page.keyboard.press('/');
+    const list = page.locator('#found');
+    await until(() => list.evaluate((all) => all.scrollHeight > all.clientHeight)).toBe(true);
+    await list.hover();
+    await page.mouse.wheel(0, 240);
+    await until(() => list.evaluate(({ scrollTop }) => scrollTop)).toBeGreaterThan(0);
+    // Over the field above the list it zooms again, by as much as it would have without the list.
+    await page.hover('#find-words');
+    await page.mouse.wheel(0, 240);
+    await untilLinked(page, isAsWide(width * Math.exp(0.000477 * 240)));
+  });
+
   test('the steps at its head lead out to all that lies round it', async () => {
     const page = await openPage('one');
     await untilSaid(page, saidOf('one', FIRST));
     const steps = page.locator('#steps-around button');
     const names = await steps.allTextContents();
-    expect(names.length).toBeGreaterThan(2);
+    // The world calls two of them "The galaxy" and "The system".
+    expect(names).toEqual(['Our part of the universe', 'galaxy', 'system', 'Home']);
     await untilSaid(page, { title: names.at(-1) ?? '' });
     await steps.first().click();
     await untilSaid(page, { title: names[0] ?? '', settled: 'It is settled.', chosen: FIRST.chosen });
@@ -455,6 +478,14 @@ describe('round the picture', { timeout: PATIENCE }, () => {
     await untilSaid(page, { happens: 'The collision' });
     expect(await page.getAttribute('#back', 'aria-pressed')).toBe('false');
     expect((await untilLinked(page, () => true)).date).toEqual(date);
+    // In a wide window its name has all the room there is before the first button that shows.
+    await page.setViewportSize({ width: 1200, height: 600 });
+    const [named, button] = [
+      await page.locator('#happens').boundingBox(),
+      await page.locator('#back').boundingBox(),
+    ];
+    expect((button?.x ?? 0) - (named?.x ?? 0) - (named?.width ?? 0)).toBeCloseTo(0.018 * 1200, 0);
+    await page.setViewportSize(WINDOW);
     // Long before it nothing went on.
     await page.locator('#ages').press('Home');
     await untilSaid(page, { happens: '' });

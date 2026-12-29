@@ -26,8 +26,10 @@ import type { ExactDate } from '../../../contract/time/dates.ts';
 import { numberOfGround } from '../../looks/grounds.ts';
 import {
   bytesOfCover,
+  MADE_BY_PEOPLE,
   MOST_DOUBLED,
   ownOfCover,
+  ownOfField,
   type PieceOfCover,
   partsOfCover,
   rounded,
@@ -202,7 +204,7 @@ function* coversIn(ground: GroundToMake, tile: Tile): Generator<StayMade> {
   const size = stepOfSize(sizeOfCovers(radius, tile.level));
   for (const cover of coversThere(rules, radius, there, net)) {
     const look = numberOfGround(rules.covers[cover.cover]?.look ?? '');
-    const own = ownOfCover(look, cover.order);
+    const own = ownOfCover(look, cover.order, cover.comesOut);
     for (const outline of outlinesOf(cover, net, radius)) {
       if (isTooSmall(outline)) continue;
       yield* patchOf(outline, net, radius, there, { size, own });
@@ -215,7 +217,8 @@ function* coversIn(ground: GroundToMake, tile: Tile): Generator<StayMade> {
     room -= 1;
     const which = rules.covers.findIndex(({ name }) => name === cover);
     const look = numberOfGround(rules.covers[which]?.look ?? '');
-    const own = ownOfCover(look, orderOf(tile.level, radius, LAYERS_FROM.fields + over, which), rows, number);
+    const order = orderOf(tile.level, radius, LAYERS_FROM.fields + over, which);
+    const own = ownOfField(look, order, { rows, number });
     const told: PieceOfCover = piece.width === undefined ? cutTo(piece.line, SQUARES_OF_NET) : piece;
     if (told.cuts && isTooSmall(told as Outline)) continue;
     yield* patchOf(told, net, radius, there, { size, own, ...stay });
@@ -223,7 +226,7 @@ function* coversIn(ground: GroundToMake, tile: Tile): Generator<StayMade> {
   for (const { cover, on, ...piece } of coversOfTowns(there, net, radius)) {
     const which = rules.covers.findIndex(({ name }) => name === cover);
     const look = numberOfGround(rules.covers[which]?.look ?? '');
-    const own = ownOfCover(look, orderOf(tile.level, radius, overKinds(on), which));
+    const own = ownOfCover(look, orderOf(tile.level, radius, overKinds(on), which), MADE_BY_PEOPLE);
     yield* patchOf(piece, net, radius, there, { size, own });
   }
 }

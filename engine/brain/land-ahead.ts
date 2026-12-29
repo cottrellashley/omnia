@@ -1,6 +1,6 @@
 import type { Window } from '../../contract/view.ts';
 import type { Known } from '../plan/known.ts';
-import type { Need } from '../plan/plan.ts';
+import type { Need, Stop } from '../plan/plan.ts';
 import { pagesOfLand } from './land.ts';
 import type { PictureAhead, PicturesAhead } from './lives-ahead.ts';
 import { STEP } from './order.ts';
@@ -17,7 +17,7 @@ export function* nextLands(
   window: Window,
   { after, wider }: PicturesAhead,
   isComing: (page: Need) => boolean,
-): Generator<Need | 'pause', void> {
+): Generator<Need | Stop, void> {
   const met = new Set<PictureAhead>();
   yield* missingFor(after(0));
   yield* missingFor(after(STEP));
@@ -26,9 +26,10 @@ export function* nextLands(
   for (const times of [2, 4, 1 / 2]) yield* missingFor(wider(times));
 
   /** What is not coming yet for a picture. In a view that stands still, more than one picture is the same. */
-  function* missingFor(picture: PictureAhead): Generator<Need, void> {
+  function* missingFor(picture: PictureAhead): Generator<Need | 'breath', void> {
     if (met.has(picture)) return;
     met.add(picture);
+    yield 'breath';
     const { view, grounds } = picture;
     for (const need of pagesOfLand(known, view, window, grounds)) if (!isComing(need)) yield need;
   }

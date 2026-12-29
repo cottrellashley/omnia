@@ -30,7 +30,7 @@ function allNext(ahead: Shows<Tile>, isHere: (tile: Tile, after: number) => bool
   const given: Wanted<Tile>[] = [];
   const next = nextTiles(aheadFrom(ahead), (tile, after) => isHere(tile, after) || taken.has(nameOf(tile)));
   for (const wanted of next) {
-    if (wanted === 'pause') continue;
+    if (typeof wanted === 'string') continue;
     taken.add(nameOf(wanted.tile));
     given.push(wanted);
   }
@@ -132,7 +132,7 @@ test('it pauses once the picture itself is asked for, and once more after what l
     const parts: Set<string>[] = [new Set()];
     for (const wanted of nextTiles(aheadFrom(ahead), (tile) => taken.has(nameOf(tile)))) {
       if (wanted === 'pause') parts.push(new Set());
-      else {
+      else if (wanted !== 'breath') {
         taken.add(nameOf(wanted.tile));
         parts.at(-1)?.add(nameOf(wanted.tile));
       }
@@ -155,7 +155,7 @@ test('while the view stands still, no tile is looked at twice at one level of on
   const ahead = { after: () => standing, wider: aheadFrom(lists).wider };
   const about: string[] = [];
   const next = nextTiles(ahead, (tile) => about.push(nameOf(tile)) > 0);
-  expect([...next]).toEqual(['pause', 'pause']);
+  expect([...next].filter((wanted) => wanted !== 'breath')).toEqual(['pause', 'pause']);
   const own = about.filter((name) => names(standing.at(standing.level)).has(name));
   expect(own).toHaveLength(standing.at(standing.level).length);
 });
@@ -173,7 +173,7 @@ test('each plate of a map that moves has tiles of its own', () => {
   const taken = new Set<string>();
   const nameWithPlate = (tile: Tile & { plate: string }) => `${tile.plate} ${nameOf(tile)}`;
   for (const wanted of nextTiles(aheadFrom(ahead), (tile) => taken.has(nameWithPlate(tile)))) {
-    if (wanted !== 'pause') taken.add(nameWithPlate(wanted.tile));
+    if (typeof wanted !== 'string') taken.add(nameWithPlate(wanted.tile));
   }
   for (const tile of ahead.after()) expect(taken).toContain(nameWithPlate(tile));
 });

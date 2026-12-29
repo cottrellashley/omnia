@@ -9,10 +9,10 @@ export const WORLDS = ['one', 'two'] as const;
 export type TinyWorld = (typeof WORLDS)[number];
 
 /**
- * Small worlds with samples of matter in them: lumps that float in space, a place on a ground, and a street. The samples are
- * those of the block itself.
+ * Small worlds with samples of matter in them: lumps that float in space, a place on a ground, a street, and a young universe
+ * full of light. The samples are those of the block itself.
  */
-export type WorldOfMatter = 'matter' | 'wall' | 'street';
+export type WorldOfMatter = 'matter' | 'wall' | 'street' | 'young';
 
 /** The files of a small world, and after them those in the folders that it shares with other worlds. */
 export function filesOf(world: TinyWorld | WorldOfMatter): RecipeFile[] {

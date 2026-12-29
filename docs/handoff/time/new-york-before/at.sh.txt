@@ -1,0 +1,4 @@
+#!/bin/bash
+# at.sh <sheet name> "name=width,lon,lat,date" … : draws the small world of the ice at New York by day
+export REPO=/home/user/wt/nyice COOKED=${COOKED:-/home/user/scratch/small-ice} RECIPES=${RECIPES:-/home/user/wt/nyice/cooked/small-ice/cosmos} COLS=${COLS:-3} W=${W:-800} CELL=${CELL:-660x660}
+timeout 170 bash /home/user/scratch/seas-at.sh /home/user/scratch/shots/$1.png "${@:2}" 2>&1 | tail -5; tail -1 /tmp/look-$1.txt | cut -c1-240

@@ -11,7 +11,9 @@
 
 **What lies round a thing counts for as much as the thing itself, and comes before it.** So on the way in the ring of a planet stands until there is room beside it for that of its moon, even where the moon is chosen.
 
-**In a town the large places come out first,** as on any map. Each comes out of the mark of the town by its own size: at 45 of its reaches it begins to, and at half of that it is there in full. A quarter of 400 m shows from a view of 18 km on, a house of 15 m from 700 m on, and a brick from 5 m on. None does before the town itself. What is chosen, and what that lies in, is there from as far out as before. On the globe of a body all places come out together, so New York is seen from space.
+**In a town the large places come out first,** as on any map. Each comes out of the mark of the town by its own size: at 45 of its reaches it begins to, and at half of that it is there in full. A quarter of 400 m shows from a view of 18 km on, a house of 15 m from 700 m on, and a brick from 5 m on. None does before the town itself. What is chosen, and what that lies in, is there from as far out as before. On the globe of a body all places that somebody can go into come out together, so New York is seen from space.
+
+**A place that says no size, and has no ground of its own, is a name on the map.** Nothing opens there. From space it would only be in the way of the places that somebody can go into. So it comes out once the globe fills the picture: from 2.5 radii of the globe on it begins to, and at half of that it is there in full. The towns of the past are such places.
 
 **A recipe says how large a town or a brick is,** with the `reach` that any thing may have which is no ball. A flight then ends where it fills 80% of the picture, as with all that is no ball ([D-0091](0091-how-moving-feels.md)). New York reaches 9.2 km, so a flight ends 23 km wide. A brick reaches 11 cm, and the flight ends 27 cm wide.
 
@@ -42,6 +44,7 @@
 ## How it is tested
 
 - `tests/brain/signs.test.ts`: no two rings stand on each other, what is clear of all others stays as it is, and a ring goes without a jump. The places in a town come out where the oracle says, by how large each is, and what was chosen among them goes gently after another click.
+- `tests/brain/signs.test.ts` also: a place that is only a name is not there from space, comes out once the globe fills the picture, and is there from any distance for whoever has chosen it.
 - `tests/draw/system.chip.test.ts`: the ring of a place is whole over the house before it, and goes behind a moon.
 - `tests/brain/called.test.ts`: a name goes with its ring.
 - `tests/brain/flight.test.ts`: a flight to a ball with rings ends over the side of them that is lit.

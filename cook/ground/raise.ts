@@ -1,5 +1,6 @@
 import type { Facing } from '../../contract/tilt.ts';
 import type { Stretch } from '../../contract/time/dates.ts';
+import { manyForChip } from '../../kit/templates/building/chip.ts';
 import { facesOf } from '../../kit/templates/building/faces.ts';
 import { type Shaped, type ShapedStyle, solidOf } from '../../kit/templates/building/from-recipe.ts';
 import { bytesOf } from '../../kit/templates/building/packed.ts';
@@ -38,7 +39,7 @@ export interface BuildingsToRaise {
 export interface Raised {
   /** Their shapes as a page holds them, one behind the other, as text in base 64. */
   readonly bytes: string;
-  /** How many of those bytes each takes, and how many faces are made out of them. One too small to be seen takes none. */
+  /** How many of those bytes each takes, and how many faces the chip gets out of them. One too small to be seen has none. */
   readonly lengths: readonly number[];
   readonly faces: readonly number[];
   /** The size and the reach of each in metres, 8 bytes for a number, as text in base 64. */
@@ -66,14 +67,19 @@ export function raise(given: BuildingsToRaise): Raised {
     standing,
     raised.map(({ of }) => of),
   );
-  const shapes = new Map(raised.map(({ of, solid }, at) => [of, bytesOf(solid, sides[at] as Side)]));
+  const told = new Map(
+    raised.map(({ of, solid }, at) => {
+      const [side, { faces }] = [sides[at] as Side, standing[of] as Standing];
+      return [of, { bytes: bytesOf(solid, side), many: manyForChip(faces, side, facing) }];
+    }),
+  );
   const sizes = new Float64Array(2 * own.length);
   const [all, lengths, faces]: [Uint8Array[], number[], number[]] = [[], [], []];
   for (const [place, at] of own.entries()) {
     const { of, solid } = its.get(at) ?? {};
-    const bytes = of === undefined ? undefined : shapes.get(of);
+    const { bytes, many = 0 } = (of !== undefined && told.get(of)) || {};
     lengths.push(bytes?.length ?? 0);
-    faces.push(of === undefined ? 0 : (standing[of] as Standing).faces.length);
+    faces.push(many);
     if (!bytes || !solid) continue;
     all.push(bytes);
     sizes.set([sizeOf(solid), reachOf(solid)], 2 * place);

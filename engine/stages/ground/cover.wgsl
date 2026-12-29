@@ -14,6 +14,8 @@ struct OnPattern {
   lamps: f32,
   // Before which row of its shelf the lowest layer of its ground ends.
   lowest_ends: f32,
+  // How many of the lamps on that ground are lit in that year, as a share.
+  lit: f32,
 }
 
 @group(0) @binding(0) var<uniform> eye: Eye;
@@ -63,17 +65,18 @@ struct Piece {
   @location(7) @interpolate(flat) pixel: f32,
   // East and north of the place of the piece, in metres.
   @location(8) place: vec2f,
-  // How far the lamps have come out that throw a light of their own there.
-  @location(9) @interpolate(flat) lamps: f32,
+  // How far the lamps have come out that throw a light of their own there, and how much light the others give in that year.
+  // Then which way the rows of a field run on the pattern of the ground. A chip hands on 16 of these at most, so they share one.
+  @location(9) @interpolate(flat) told: vec4f,
+  // What the year does to whatever grows there, as `StaysPage` has it.
+  @location(10) @interpolate(flat) year: vec4f,
   // On the pattern that comes again after 96 m. Then what leads from the first pattern to the one that does so after
   // 98,304 m, and how much further off the eye meets the ground for each metre that it lies lower.
-  @location(10) close: vec2f,
-  @location(11) @interpolate(flat) further: vec4f,
+  @location(11) close: vec2f,
+  @location(12) @interpolate(flat) further: vec4f,
   // How fast a place moves along each of the two ways of the pattern, for a step on the ground as the eye sees it.
-  @location(12) @interpolate(flat) right: vec3f,
-  @location(13) @interpolate(flat) up: vec3f,
-  // Which way the rows of a field run on the pattern of the ground.
-  @location(14) @interpolate(flat) rows: vec2f,
+  @location(13) @interpolate(flat) right: vec3f,
+  @location(14) @interpolate(flat) up: vec3f,
 }
 
 // How far round a line the soft edge of a pixel may reach, in pixels. The ground is seen aslant, so it is more than one.
@@ -157,16 +160,18 @@ fn piece_of(at: u32, stay: Stay, which: u32) -> Piece {
   let page = pages[which];
   var piece: Piece;
   piece.look = min(stay.high >> 24, GROUND_SORTS - 1);
+  let way = large_enough(stay, page) * come_in(page.sunk, f32(at) < patterns[which].lowest_ends);
+  piece.strength = out_in_its_part(way, stay);
   // A field says itself which way its rows run, in steps of half a round, and which number it has by chance. So it looks
   // the same on every page that holds a part of it.
   let along = f32((stay.own >> 16) & 0xff) * (3.1415927 / 256);
   let own = stay.own >> 24;
-  piece.rows = vec2f(cos(along), sin(along));
+  piece.told = vec4f(0, 0, select(vec2f(1, 0), vec2f(cos(along), sin(along)), own > 0));
   piece.chance = select(chance_of(stay), f32(own) / 256, own > 0);
-  piece.strength = large_enough(stay, page) * come_in(page.sunk, f32(at) < patterns[which].lowest_ends);
   piece.pixel = pixel_at(0, eye) / page.metre;
   let turned = f32((rows[at].w >> 16) & 0xff) * (1.5707964 / 256);
   piece.longest = vec2f(cos(turned), sin(turned));
+  piece.year = page.year;
   return piece;
 }
 
@@ -178,18 +183,32 @@ fn come_in(sunk: f32, is_lowest: bool) -> f32 {
   return select(1 - sunk * sunk * sunk, left * left * left * left, is_lowest);
 }
 
+// How far a piece is out that comes out in a part of the way alone. `packed.ts` beside the shapes of the kit says why.
+fn out_in_its_part(way: f32, stay: Stay) -> f32 {
+  // A field has other things to say in these bits. It comes out with all that people made.
+  if (stay.own >> 24) > 0 { return saturate(way * STEPS_OF_WAY / OF_PEOPLE); }
+  let begins = f32((stay.own >> 16) & 0xf);
+  let left = f32((stay.own >> 20) & 0xf);
+  return saturate((way * STEPS_OF_WAY - begins) / (STEPS_OF_WAY - begins - left));
+}
+
+const STEPS_OF_WAY = 12.0;
+// What people made of the ground comes out in so many of them, before all that lies under it.
+const OF_PEOPLE = 4.0;
+
 // Puts a place of a piece where the eye sees it on the ground.
 fn put(piece: Piece, place: vec2f, stay: Stay, which: u32) -> Piece {
   let page = pages[which];
   let standing = placed(stay, page);
-  // The stay stands on its ground. Here it is laid on the flat one, which falls away to every side as the ball does.
+  // The stay stands on its ground. Here it is laid on the flat one, which falls away to every side as the ball does. The
+  // higher that lies, the further all its places lie from each other.
   let pattern = patterns[which];
   let high = pattern.higher - height_of(stay, page);
-  let far = place * page.metre;
+  let far = place * page.metre * (1 + high / page.radius);
   let point = standing.foot + standing.axes * vec3f(far, high - dot(far, far) / (2 * page.radius));
   var put = piece;
   put.place = place;
-  put.lamps = pattern.lamps;
+  put.told = vec4f(pattern.lamps, lamps_give(pattern.lit), piece.told.zw);
   let along = along_the_cube(point - page.near, page) / page.metre;
   put.on_ground = pattern.near + along;
   put.close = pattern.close + along;
@@ -238,9 +257,17 @@ fn paint(piece: Piece) -> Cover {
   if much <= 0.002 { discard; }
   if IS_EDGE { return painted(level(EDGES[piece.look], 0, 1), piece, 0, much); }
 
-  let far = piece.on_ground + piece.further.xy;
-  let own = turn * piece.place;
-  var spot = Spot(piece.on_ground, piece.close, far, own, fine, 0, 0, piece.pixel, piece.chance, piece.further.zw, piece.rows);
+  var spot: Spot;
+  spot.at = piece.on_ground;
+  spot.close = piece.close;
+  spot.far = piece.on_ground + piece.further.xy;
+  spot.own = turn * piece.place;
+  spot.fine = fine;
+  spot.pixel = piece.pixel;
+  spot.chance = piece.chance;
+  spot.further = piece.further.zw;
+  spot.year = piece.year;
+  spot.rows = piece.told.zw;
   if is_way {
     spot.own = piece.own + vec2f(piece.stretch.z, 0);
     spot.fine = abs(right) + abs(down);
@@ -249,7 +276,7 @@ fn paint(piece: Piece) -> Cover {
   }
   // By day nobody asks for the light of the lamps.
   var lamps = 0.0;
-  if eye.lit > 0 { lamps = lamps_over(piece.look, spot, piece.lamps); }
+  if eye.lit > 0 { lamps = piece.told.y * lamps_over(piece.look, spot, piece.told.x); }
   return painted(look_at(piece.look, spot), piece, lamps, much);
 }
 

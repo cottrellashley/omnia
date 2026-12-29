@@ -1,8 +1,8 @@
-import type { Cut } from '../../contract/outside.ts';
+import type { Covered, Cut } from '../../contract/outside.ts';
 import type { Kept, KeyInTime } from './keys.ts';
 
 /** What a piece of a layer shows at a key: a grid, or a word for a piece that is all alike. */
-export type Shown<Grid> = Grid | { readonly whole: true } | { readonly nothing: true };
+export type Shown<Grid> = Covered<Grid>;
 
 /**
  * The cuts of a piece of a layer, from what it shows at each key and from the keys that a level in time keeps. A key

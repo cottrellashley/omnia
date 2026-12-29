@@ -24,6 +24,8 @@ export interface Aim {
   readonly at: Hand;
   /** What lay there once the zoom was all for that spot. It stays the same one until somebody points elsewhere. */
   readonly on?: PlaceOn;
+  /** Whether the pointer has rested there since the ground was too far off to point at. Then it points at nothing. */
+  readonly rests?: true;
 }
 
 /** A place on the ground of a body: the way there from the middle of its ball, along its own axes. */
@@ -41,6 +43,19 @@ export interface Aimed {
 /** What a zoom at a spot is for. While somebody goes on at the same spot, it is what the last one was for. */
 export function aimAt(at: Hand, before?: Aim): Aim {
   return before && before.at[0] === at[0] && before.at[1] === at[1] ? before : { at };
+}
+
+/**
+ * What a zoom in at a spot is for, from where a view stands. While the ground is too far off to point at a place on it, the
+ * zoom is for nothing there. A pointer that then rests still points at nothing, however close the ground comes in front of
+ * it. So the zoom goes on into the middle, until somebody points elsewhere.
+ */
+export function aimedFrom(known: Known, view: View, aim: Aim): Aim {
+  const picture = standOf(known, view);
+  if (!picture || aim.rests) return aim;
+  const { frame, ground } = picture;
+  const isNear = frame === 'ground' && ground && view.width < inFromRadii * ground.ball.radius;
+  return isNear ? aim : { at: aim.at, rests: true };
 }
 
 const { inFromRadii, inToRadii, edgeDegrees, outFromRadii, outToRadii } = limits.pictures.pointer;
