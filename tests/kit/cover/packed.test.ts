@@ -6,10 +6,14 @@ import { bytesOf, solidAt } from '../../../kit/templates/building/packed.ts';
 import {
   bytesOfCover,
   coverAt,
+  layerIn,
   MOST_DOUBLED,
+  ownOfCover,
   type PieceOfCover,
+  partOfWay,
   partsOfCover,
   rounded,
+  STEPS_OF_WAY,
   shapeAt,
   stepOf,
 } from '../../../kit/templates/cover/packed.ts';
@@ -27,7 +31,9 @@ function randomPiece(): { readonly piece: PieceOfCover; readonly doubled: number
   const line = Array.from({ length: random(3, 60) }, (): Offset => {
     return [random(-far, far) / 40, random(-far, far) / 40];
   });
-  return { piece: random(0, 2) ? { line, width: random(50, 4000) / 100 } : { line }, doubled };
+  const sort = random(0, 3);
+  if (sort === 0) return { piece: { line, width: random(50, 4000) / 100 }, doubled };
+  return { piece: sort === 1 ? { line } : { line, cuts: line.map(() => random(0, 2) === 1) }, doubled };
 }
 
 const packed = Array.from({ length: 1000 }, () => {
@@ -58,6 +64,21 @@ describe('a piece of cover as bytes', () => {
     }
   });
 
+  test('has a cut where the way between two of its corners was one', () => {
+    const [a, b, c, d]: Offset[] = [
+      [0, 0],
+      [8, 0],
+      [8, 8],
+      [0, 8],
+    ];
+    // Two corners fall on the second, and one on the first. The way on from there is that of the last of them.
+    const line = [a, [8.1, 0.1], b, c, d, [0.1, 0]] as Offset[];
+    const cuts = [true, false, true, false, true, false];
+    expect(rounded({ line, cuts }, 5)).toEqual({ line: [a, b, c, d], cuts: [true, true, false, true] });
+    // One without any is the same as if nobody had spoken of cuts.
+    expect(rounded({ line, cuts: cuts.map(() => false) }, 5)).toEqual({ line: [a, b, c, d] });
+  });
+
   test('stands among houses, and one step after the other tells which is which', () => {
     const shapes = packed.flatMap(({ bytes }, at) => {
       const house = built[at % built.length] as Uint8Array;
@@ -84,6 +105,28 @@ describe('a piece of cover as bytes', () => {
     ];
     expect(partsOfCover({ line })).toBe(2);
     expect(partsOfCover({ line, width: 3 })).toBe(3);
+  });
+});
+
+describe('covers that lie over one another on made ground', () => {
+  test.each([1, 2, 3, 4])('come out one after the other, the highest first, where there are %i', (many) => {
+    let step = 0;
+    for (let nth = many - 1; nth >= 0; nth -= 1) {
+      const { from, to } = partOfWay(nth, many);
+      expect(from).toBe(step);
+      expect(to - from).toBe(STEPS_OF_WAY / many);
+      step = to;
+    }
+    expect(step).toBe(STEPS_OF_WAY);
+  });
+
+  test('say so in the fourth of their bytes, which is 0 for one that takes the whole way', () => {
+    expect([...ownOfCover(7, 770)]).toEqual([7, 2, 3, 0, 0]);
+    expect(ownOfCover(7, 770, partOfWay(0, 1))).toEqual(ownOfCover(7, 770));
+    const own = ownOfCover(7, 770, partOfWay(1, 4));
+    expect(layerIn(own)).toBe(770);
+    // It begins after 6 of the 12 steps, and is out 3 steps before the end.
+    expect(own[3]).toBe(6 + 16 * 3);
   });
 });
 

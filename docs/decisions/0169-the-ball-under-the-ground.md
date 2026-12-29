@@ -15,7 +15,7 @@
 
 **While something moves, the ball under a cover has a quarter of the pixels.** It is worked out at half the width and half the height, and laid under the cover between its pixels. What stands on the ground, its streets, its ink and its shadows keep all of theirs. A view that has come to rest is drawn anew with all pixels of the ball as well.
 
-**Of the cover only that part is drawn which the picture reads.** Its pictures reach 1.25 times as far as the picture itself, because high land is seen further up than its cover lies. How much further that is follows from the lowest and the highest place of the ground, from the lean of the eye, and from the tallest building while the town or anything in it comes up. Over New York at a width of 3 km it is 3 parts in 100.
+**Of the cover only that part is drawn which the picture reads.** Its pictures are 1.25 times as large as the picture itself, because high land is seen further up than its cover lies. Which part of them is read follows from the lowest and the highest place of the ground that is shown ([D-0254](0254-the-cover-lies-where-the-shown-ground-is.md)), from the lean of the eye, and from the tallest building while the town or anything in it comes up. Over New York at a width of 3 km it is 3 parts in 100.
 
 ## Why
 

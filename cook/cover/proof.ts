@@ -11,6 +11,7 @@ import { type MapToCut, mapsToCut } from '../map/sheets.ts';
 import { areInOrder } from '../outside/children.ts';
 import { outlinesIn } from '../outside/outlines.ts';
 import { naming, outsideOf, type PagesNamed } from '../outside/outside.ts';
+import { rulesOf } from '../outside/typical.ts';
 import { type Area, coverOf, holesIn, sharedBy } from './areas.ts';
 import { filledFor, type Promised, picturesFrom, promisedFor, wholeOf } from './promises.ts';
 import { faultsInTiles, type TileFault } from './tiles.ts';
@@ -88,6 +89,7 @@ interface Due {
   readonly outside: Outside;
   readonly hasInside: boolean;
   readonly hasClimate: boolean;
+  readonly hasRules: boolean;
   /** The dates on which the pages with the outlines of each of its maps begin, for the maps that have any. */
   readonly outlines: ReadonlyMap<string, readonly ExactDate[]>;
   readonly hasKnown: boolean;
@@ -111,6 +113,7 @@ function dueOf(block: Block, id: Id, pieces: Due['pieces']): Due {
     outside: outsideOf(block, id),
     hasInside: block.children(id).length > 0,
     hasClimate: block.climate(id) !== undefined,
+    hasRules: rulesOf(block, id) !== undefined,
     outlines: new Map(outlines),
     hasKnown: block.known(id) !== undefined,
     pieces,
@@ -122,7 +125,10 @@ function dueOf(block: Block, id: Id, pieces: Due['pieces']): Due {
  * is asked elsewhere, and so is whether all that stands on the ground is told of. Where it names none at all, that is
  * told apart.
  */
-function pagesNamedIn({ outlines, pieces, hasClimate }: Due, held: Outside | undefined): PagesNamed {
+function pagesNamedIn(
+  { outlines, pieces, hasClimate, hasRules }: Due,
+  held: Outside | undefined,
+): PagesNamed {
   const named = [...outlines].flatMap(([map, starts]) => {
     const pages = held?.maps.find(({ name }) => name === map)?.outlines;
     return pages ? [[map, starts.map((from, at) => ({ from, page: pages[at]?.page ?? '' }))] as const] : [];
@@ -132,6 +138,7 @@ function pagesNamedIn({ outlines, pieces, hasClimate }: Due, held: Outside | und
     outlines: new Map(named),
     pieces,
     climate: hasClimate ? held?.climate : undefined,
+    typical: hasRules ? held?.typical : undefined,
     known: held?.known,
     lives: held?.lives,
   };
@@ -139,8 +146,8 @@ function pagesNamedIn({ outlines, pieces, hasClimate }: Due, held: Outside | und
 
 /** What a thing has, and what its outside names no page for. Nobody could ever ask for that. */
 function notNamedIn(
-  { hasInside, hasClimate, outlines, hasKnown }: Due,
-  { id, inside, climate, known, maps }: Outside,
+  { hasInside, hasClimate, hasRules, hasKnown, outlines }: Due,
+  { id, inside, climate, typical, known, maps }: Outside,
 ): string[] {
   const without = [...outlines.keys()].filter((map) => {
     return !maps.some(({ name, outlines }) => name === map && outlines !== undefined);
@@ -148,6 +155,7 @@ function notNamedIn(
   return [
     ...(inside === undefined && hasInside ? [`what lies in "${id}"`] : []),
     ...(climate === undefined && hasClimate ? [`the climate of "${id}"`] : []),
+    ...(typical === undefined && hasRules ? [`the rules for the ground of "${id}"`] : []),
     ...without.map((name) => `the outlines of the map "${name}" of "${id}"`),
     ...(known === undefined && hasKnown ? [`the known ground of "${id}"`] : []),
   ];

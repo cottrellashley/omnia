@@ -85,23 +85,14 @@ const coveredTo = (plan: Plan, covered: number): Plan => ({
   lands: plan.lands.map((land) => ({ ...land, covered })),
 });
 
-/** The same ground, whose hills stand so many times higher over its lowest places. */
-function steeper(plan: Plan, times: number): Plan {
-  const lands = plan.lands.map((land) => {
-    const [low, high] = land.between;
-    const tiles = land.tiles.map(({ heights, ...tile }) => {
-      return { ...tile, ...(heights && { heights: { ...heights, step: times * heights.step } }) };
-    });
-    return { ...land, between: [low, low + times * (high - low)] as const, tiles };
-  });
-  return { ...plan, lands };
-}
-
-/** The same plan, told that its ground lies between two other heights. */
-const reaching = (plan: Plan, between: readonly [low: number, high: number]): Plan => ({
-  ...plan,
-  lands: plan.lands.map((land) => ({ ...land, between })),
-});
+/** The same plan, told that the picture shows its ground from so far under its middle to so far over it, in widths. */
+const showing = (plan: Plan, bottom: number, top: number): Plan => {
+  const aside = WINDOW.width / WINDOW.height / 2;
+  return {
+    ...plan,
+    lands: plan.lands.map((land) => ({ ...land, shown: [-aside, bottom, aside, top] as const })),
+  };
+};
 
 describe('the ground close by', { timeout: PATIENCE }, () => {
   test('begins to rise without a step', async () => {
@@ -246,26 +237,18 @@ describe('the ground close by', { timeout: PATIENCE }, () => {
     expect(apart(almost, covered, 3)).toBeLessThan(0.002);
   });
 
-  // Of the cover, only the part is drawn that somebody reads. High land shows cover from past the edge of the picture.
-  test.each([groundRises.toMetres + 1500, groundRises.toMetres, 2500, 400])(
-    'shows all of its cover, %s m wide',
-    async (width) => {
-      const plan = steeper(town.planOf({ width }), 3);
-      const shown = await drawn(plan);
-      expect(apart(shown, await drawn(reaching(plan, [-9, 9])), 0)).toBe(0);
-      // Were the picture told that all of the land is low, some of it would stand there bare.
-      if (width === 400) expect(apart(shown, await drawn(reaching(plan, [-9, -9])), 3)).toBeGreaterThan(0.01);
-    },
-  );
-
   // Such a house looks by as much like the ground under it as it still has to rise. This is the roof of the tower, whose
   // front stands on ground past the lower edge of the picture.
   test('shows the cover that a late house asks for past the edge of the picture', async () => {
     const angles = { stars: [0, 0], ground: [0.0067, 0.0137] } as const;
     const plan = town.planOf({ chosen: 'block:giants/ball', width: 1000, angles });
     const late = houseRisenTo(plan, 0.7);
-    // Told that all of the land is low, the stage learns only from the tower that more of the cover is asked for.
-    const steps = stepsBetween(await drawn(reaching(late, [-9, 9])), await drawn(reaching(late, [-9, -9])));
+    // Told that all of the land is level, the stage learns only from the tower that more of the cover is asked for. The
+    // pictures of the cover have their middle in that of the picture both times, and room for no more than this.
+    const steps = stepsBetween(
+      await drawn(showing(late, -0.57, 0.57)),
+      await drawn(showing(late, -0.5, 0.5)),
+    );
     const onRoof = steps.filter((_, pixel) => {
       const [column, row] = [pixel % WINDOW.width, Math.floor(pixel / WINDOW.width)];
       return column > 105 && column < 213 && row > 48 && row < 120;

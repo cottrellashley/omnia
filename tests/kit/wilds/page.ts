@@ -5,7 +5,7 @@ import { makePrints } from '../../../engine/shared/prints.ts';
 import { LOOKS_OF_GROUNDS, looksOfWild } from '../../../kit/looks/cover.ts';
 import { numberOfGround, WILDS } from '../../../kit/looks/grounds.ts';
 import { inNumbers, PAINT_BYTES, PAINTS } from '../../../kit/looks/themes.ts';
-import { DRAWN, LAID, NOISE, STRIPES } from '../../../kit/shaders/pieces.ts';
+import { DRAWN, EYE, LAID, NOISE, STRIPES } from '../../../kit/shaders/pieces.ts';
 import code from './ask.wgsl?raw';
 
 /** A picture of one sort of ground. */
@@ -70,7 +70,7 @@ const readsPrinted = device.createBindGroup({
 const pipelines = new Map<number, Promise<GPURenderPipeline>>();
 async function pipelineFor(look: number): Promise<GPURenderPipeline> {
   const looks = WILDS.has(look) ? looksOfWild(look) : LOOKS_OF_GROUNDS;
-  const pieces = [LAID, NOISE, STRIPES, DRAWN, looks];
+  const pieces = [EYE, LAID, NOISE, STRIPES, DRAWN, looks];
   const module = await buildShader(chip, 'tests/kit/wilds/ask.wgsl', code, ...pieces);
   return device.createRenderPipelineAsync({
     layout: device.createPipelineLayout({ bindGroupLayouts: [layout, printed] }),

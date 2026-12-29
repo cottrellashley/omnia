@@ -1,4 +1,5 @@
 import { mapsOf } from '../../../contract/climate-page.ts';
+import { isMade } from '../../../contract/made.ts';
 import type { PageName } from '../../../contract/pages.ts';
 import { buildDrawing, type Drawing, type Held, type Pools } from '../../../engine/draw/draw.ts';
 import { type Chip, openChip } from '../../../engine/gpu/chip.ts';
@@ -8,6 +9,7 @@ import { type CookedPage, cookedForm } from '../../../engine/load/fetcher/cooked
 import type { Grid, Plan, Shown } from '../../../engine/plan/plan.ts';
 import { NATURAL, type Style } from '../../../engine/shared/finish.ts';
 import { shownAs } from '../../../engine/shared/picture.ts';
+import type { Painted } from '../../../engine/shared/theme.ts';
 import type { CoverOnPage } from '../../../engine/stages/ground/cover.ts';
 import type { CrowdsInSlot } from '../../../engine/stages/ground/crowds.ts';
 import { type FacesOfPage, piecesFor, ROOM_FOR_FACES } from '../../../engine/stages/ground/faces.ts';
@@ -28,6 +30,8 @@ export interface Drawer {
   readonly style: { -readonly [part in keyof Style]: Style[part] };
   /** Brings every page that a plan names, and says where each of them stands on the chip. */
   hold(plan: Plan): Promise<Held>;
+  /** Draws a plan with all that belongs to it. Somebody who looks at the engine sees what few pictures need a moment later. */
+  draw(plan: Plan, held: Held, on: () => GPUTexture, painted?: Painted, follows?: boolean): Promise<void>;
 }
 
 /** A page on the chip: its slots, in the order of what it holds, and what a drawing is told of the faces on it. */
@@ -102,6 +106,13 @@ export async function openDrawer(
         specimen: (page) => samples.get(page),
       };
     },
+    async draw(plan, held, on, painted, follows) {
+      drawing.draw(plan, held, on(), painted, follows);
+      // What few pictures ask for is built once one does, and only what was drawn tells of it.
+      if (drawing.canDraw(plan)) return;
+      await drawing.whole();
+      drawing.draw(plan, held, on(), painted, follows);
+    },
   };
 
   /**
@@ -125,8 +136,13 @@ export async function openDrawer(
 }
 
 async function fetched(page: PageName): Promise<CookedPage> {
+  if (isMade(page)) return (await cookedForm.toMake(page, fileOf))().unpacked;
+  return (await cookedForm.content(await fileOf(page), page)).unpacked;
+}
+
+async function fileOf(page: PageName): Promise<Uint8Array<ArrayBuffer>> {
   const answer = await fetch(`/pages/${page}`);
-  return (await cookedForm.content(new Uint8Array(await answer.arrayBuffer()), page)).unpacked;
+  return new Uint8Array(await answer.arrayBuffer());
 }
 
 /** Writes what a page holds into the pools of the chip, and says where it stands there. */

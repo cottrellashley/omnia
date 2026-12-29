@@ -1,10 +1,9 @@
 import { type Sight, sightOf } from '../plan/eye.ts';
-import { showsThrough } from '../plan/land.ts';
 import { fillsPicture, isNear } from '../plan/near.ts';
 import type { Plan } from '../plan/plan.ts';
 import { seenIn } from '../shared/theme.ts';
 import { areWallsClose } from '../stages/ground/buildings.ts';
-import { reachOfCover } from '../stages/ground/cover.ts';
+import { isBallInCover, withCover } from '../stages/ground/cover.ts';
 import { hasLaterLook } from '../stages/surface/surface.ts';
 
 /*
@@ -57,7 +56,7 @@ export function asksForNear(plan: Plan): boolean {
 /** A ball that shows through what covers its ground. */
 export function asksForThrough(plan: Plan): boolean {
   if (!asksForGround(plan)) return false;
-  return showsThrough(plan, reachOfCover(sightIn(plan).reach));
+  return isBallInCover(plan, withCover(plan, sightIn(plan)));
 }
 
 /** Something that is drawn in ink and colour. From space every theme shows the same. */

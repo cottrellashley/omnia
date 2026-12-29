@@ -23,7 +23,7 @@ Look at these three after every larger merge.
 | Open `https://omnia-zeta-six.vercel.app/omnia/#release=cosmos&style=ink&` with this behind it | You should find |
 |---|---|
 | Nothing at all: the plain address | The Earth with New York under the eye. The names beside the rings come in last, after ten seconds or so |
-| `chosen=block:cosmos/universe&follows=body&stars=116,40&width=1.6e27&date=9761,0` | The web of galaxies. Press play from the first date, and the whole of time runs in a few minutes, with no black stretch |
+| `chosen=block:cosmos/universe&follows=body&stars=116,40&width=1.1e27&date=9761,0` | The web of galaxies. Press play from the first date, and the whole of time runs in a few minutes, with no black stretch |
 | `chosen=block:cosmos/earth&follows=body&stars=116.241,40.7226&ground=-74.004,40.7226&width=200000&date=9761,68400000000000` | The coast round New York by day. With 14400000000000 it is midnight, and the lamps shine |
 | `chosen=block:new-york/town&follows=place&stars=116.241,40.7226&ground=-74.0125,40.7085&width=1500&date=9761,68400000000000` | The towers of the Financial District |
 | The same with `ground=-74.0445,40.6892&width=260&height=40` | The Statue of Liberty |
@@ -38,13 +38,23 @@ In a link the date is the number of days since 1 January 2000, and then the nano
 
 | What you see | What it was |
 |---|---|
-| `tests/draw/cost.chip.test.ts` | The globe got too heavy. The marks in `tests/draw/marks.json` come from the day on which the owner liked the speed, so nobody raises them. Leave work out with an `override`, or let a loop end at its last turn |
+| `tests/draw/cost.chip.test.ts` | The globe got too heavy. The marks in `tests/draw/marks.json` come from the day on which the owner liked the speed, so nobody raises them. Some of GitHub's machines read a fifth more than others for the same code, so it may turn red on one run and not on the next. That is no luck to wait for: the globe is too near its limit. [Lighter shaders](lighter-shaders.md) says where its time goes and how to find out. The test stops at its first reading that is light enough, so its number cannot tell two versions apart |
 | `tests/draw/by-spot.chip.test.ts`, 2 against 1 | A pixel came out one step darker, because a map lay at another place on the chip. Look at the picture before you call it that |
 | A photograph differs | The page of the run keeps the old one and the new one. If the change was meant, `npm run approve` |
 | The names of the cooked pages differ, or a page is over its limit | Two changes that were green alone met on `main`. A page over its limit takes the whole universe off the site: see below |
+| `planted-faults`, "No fault was planted", with a fault of the types in `<folder>/built.js` | `.gitignore` names a new folder, and `exclude` in `tsconfig.json` does not. Better keep such files in `film/` or `cooked/`, which are left out already. A change of `tsconfig.json` makes all checks run in full |
+| `tests/cook/commands.test.ts`, the words about a look that the kit does not have | A new look has a name that is near to "open sea", so `check` offers it as well. Mend the words in the test |
 | `planted-faults`, on your own machine alone | The test copies the repository. It fails in a worktree whose `node_modules` is a link |
 
-GitHub may call a pull request unmergeable though Git joins it without a clash. Then the two have two last commits in common. Join `main` once, and push.
+## When many pull requests wait at once
+
+GitHub runs 20 jobs at a time for the whole repository, and each pull request has eleven. So on a busy night a push waits for half an hour and more, and every push begins anew.
+
+- **Let one branch hold the others.** If several finished pull requests clash with each other, join all of them into one, solve the clashes there, and push once. When that one goes in, GitHub closes the others as merged. Until then merge none of the others by itself.
+- The reason for that last line: GitHub calls a pull request unmergeable, though Git joins it without a clash, as soon as the two have two last commits in common (`git merge-base --all origin/main <branch>` names both). That happens when a branch was joined into it and goes into `main` by itself as well. Then join `main` once, and push.
+- **A push whose last commit says `[skip ci]` has no checks at all,** and GitHub shows such a pull request as "clean". That is not green.
+- Try a join before you push it: `git merge-tree --write-tree --name-only origin/main origin/<branch>` names each file that clashes, and changes nothing.
+- A page or a note that lies on two branches joins without a clash only if it is the same in both, byte for byte, and just as executable.
 
 ## How the page is published
 
