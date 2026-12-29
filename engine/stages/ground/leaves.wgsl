@@ -106,7 +106,7 @@ fn leaf_on_stalk(told: vec4u, corner: u32, tree: CloseTree, growth: Growth) -> S
   let place = middle + side.x * half.x * points + side.y * half.y * aside;
   seen.at = in_picture(tree.middle + tree.half * place, eye);
   seen.on_leaf = side;
-  seen.faces = faces;
+  seen.faces = lit_way(faces, growth);
   seen.aside = aside;
   let warm = 0.3 * (fract(comes * 7.31) - 0.4);
   seen.colour = tree.colour * leaf.light * vec3f(1 + warm, 1 + 0.4 * warm, 1);

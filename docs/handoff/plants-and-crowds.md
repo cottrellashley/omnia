@@ -20,7 +20,7 @@ The owner zoomed into a tree of New York, on into one leaf and down to its chlor
 
 No laptop has timed any of it. The software chip draws a wood close by in 1 to 5 seconds, and that says nothing about a real one.
 
-The plants show wherever a recipe names them. Whether they show everywhere rests on the ground that is made by rule. That is a piece of its own, and it has two pages of its own in this folder. They come with pull requests 221 and 223.
+The plants show wherever a recipe names them. Whether they show everywhere rests on the ground that is made by rule. That is a piece of its own: [typical-ground.md](typical-ground.md) tells of its rules, and [the-core-and-made-ground.md](the-core-and-made-ground.md) of how it is made.
 
 ## Where things are
 
@@ -66,6 +66,7 @@ The plants show wherever a recipe names them. Whether they show everywhere rests
 
 ## How to look at it, and how to check it
 
+- **`npm run look -- cooked/cosmos docs/handoff/plants-and-crowds/places.json.txt looked`** draws the ten places of the table below on the ground that is made by rule. That takes the software chip some five minutes, and `npm run cook -- content/cosmos` has to cook that world before, which takes some six. To see another place or date, write it into a copy of [that file](plants-and-crowds/places.json.txt).
 - [look-at-a-crowd.test.ts.txt](plants-and-crowds/look-at-a-crowd.test.ts.txt) draws any plant, car or person on the empty ground of a tiny town, from any width. Its first lines say how.
 - [what-grows-where.ts.txt](plants-and-crowds/what-grows-where.ts.txt) says which ground and which plants a place had on a date, wherever its land lay then.
 - `npm run way -- leaf` draws a way in from step to step. It comes with pull request 197.
@@ -73,9 +74,26 @@ The plants show wherever a recipe names them. Whether they show everywhere rests
 - The tests of this piece: `tests/kit/crowd`, `tests/kit/met.chip.test.ts`, `tests/cook/crowds.test.ts`, `crowds-by-date`, `low-plants` and `planted` beside it, `tests/brain/under.test.ts`, `tests/content/typical-ground.test.ts`, and in `tests/draw` those named `trees`, `crowns`, `plants`, `who`, `traffic`, `middle` and `lamplight`.
 - Tests that draw need all of a small machine. Run one or two files at a time, with `--testTimeout 160000`. One that runs out of time takes the next one in its file with it.
 
+## Ten places to look at
+
+A place is told as it lay on the globe on that date, first in degrees to the east and then to the north.
+
+| Place | Date | Width | You should find |
+|---|---|---|---|
+| -111.8, 32.2 | Today, in June | 60 m | Arizona: high cacti with arms, among bushes and tufts of grass |
+| -62, -5 | The same | 40 m | The Amazon: a closed roof of crowns, with palms and tree ferns below |
+| 34.8, -2.4 | The same | 60 m | East Africa: umbrella trees on grass, and bushes |
+| 65, 50 | Today, in May | 12 m | The steppe: tufts of grass on dry ground |
+| 100, 73 | Today, in July | 5 m | The tundra: cotton grass and moss round shallow water |
+| -82, 47 | 50 million years ago | 90 m | Broad trees, firs and palms side by side |
+| -28, -46 | 150 million years ago | 90 m | A wood of araucarias |
+| -38, 15 | 210 million years ago | 14 m | Cycads and seed ferns |
+| 51, -56 | 280 million years ago | 90 m | A wood of glossopteris, with leaves like tongues |
+| 12, 48 | 310 million years ago | 90 m | Scale trees, giant horsetails and ferns |
+
 ## Data that a machine needs to make New York's crowds again
 
-- **The crowds themselves** lie in the recipe of the whole city. The page about the pack of New York in this folder says where that is, and comes with pull request 214. Change them there with a small script. To lay all of them out anew takes the raw maps too.
+- **The crowds themselves** lie in the recipe of the whole city. [The page about the pack of New York](new-york-pack.md) says where that is. Change them there with a small script. To lay all of them out anew takes the raw maps too.
 - **The facts for the dates before today** are in [new-york-crowds.json.txt](plants-and-crowds/new-york-crowds.json.txt): how many people lived in each borough by year, the lines of streetcars, omnibuses and ferries with their years, and the woods. `ages.py` reads that file as it is. Some lines are from memory, and say so.
 
 ## What was decided, and what did not work
@@ -85,6 +103,7 @@ The plants show wherever a recipe names them. Whether they show everywhere rests
 - **Low plants on the pages of trees** put thousands of them into each picture. They lie on squares of 32 m now, and trees on squares of 128 m.
 - **A crowd of one page for each street** made the lists too long once every date was in. Lines are cut into longer pieces where few go along them.
 - **A drawing in place of a measured molecule** was given up. Where a protein was measured, the way in has every atom of it.
+- **Grass lit like a leaf** was half black, because one blade shades the next, and thin blades take far more light than that. Now a blade counts as looking mostly up.
 - **Stripes on narrow leaves.** A pixel covers far more across the leaf of a palm than along it. Whoever lays a pattern on a leaf measures the pixel on that leaf, in both directions, or the pattern turns into stripes.
 - **What the cook makes of a town is held by a key.** A change in `cook/ground`, `cook/lives` or the sizes in `kit/templates` may ask for a new pack of New York. `tests/content/packs.test.ts` says when.
 - `pack4x8unorm` and `pack2x16unorm` are refused in shaders, because chips round them each in its own way.

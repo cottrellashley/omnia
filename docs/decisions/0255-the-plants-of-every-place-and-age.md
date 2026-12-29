@@ -21,6 +21,8 @@
 
 **The year goes over them as over the trees of towns** ([D-0248](0248-trees-and-lawns-follow-the-year.md)). Broad trees, ginkgos and the trees with leaves like tongues shed their leaves, and grass turns to straw. All others stay green.
 
+**Grass is as light as the ground that it stands on.** Its blades are thin and let the light through, and each is lit by the others. So a blade counts as looking mostly up, wherever it leans, and a tuft throws its shadow with its back. From afar its picture shows where blades cover a quarter of a pixel, and not half of one as with leaves, or a tuft would shrink to an egg. No line of ink runs round it.
+
 **A crown may be higher than it is wide.** Each growth has a height of its own, and its picture is stretched by that. So a giant horsetail fills its picture as well as a round tree does.
 
 **The crowns of the trees of towns are painted first, and all others once one of them comes near.** There are 40 pictures of crowns, and the first 12 are those of broad trees and firs. They take 11 MB on the chip with their leaves and their wood, and all 40 take 36 MB. A page says how many it needs. If that is more than there are, the chip paints all of them, one crown after the other, while pictures go on. Then the first ones are given back. Until then that plant is left out, and the picture says that it is not whole.

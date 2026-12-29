@@ -49,8 +49,9 @@ fn stalk_of(crown: u32, which: u32, growth: Growth) -> Stalk {
   }
   var wide = growth.stalk;
   if growth.lies == LIE_AS_BLADES {
+    // The further out a blade stands, the further it leans out.
     old = dice.x;
-    aside *= sqrt(strewn(vec3u(crown, which, 53)).x);
+    aside *= sqrt(old);
     wide = vec2f(0);
   }
   let rise = mix(growth.rises.x, growth.rises.y, old) + 0.16 * (dice.y - 0.5);
@@ -199,11 +200,21 @@ fn piece_of_blade(strip: Strip, own: u32, growth: Growth, dice: vec3f) -> SprayL
   let place = 0.5 * (begins + ends);
   let half = vec2f(0.53 * long, growth.leaf.y * mix(0.75, 1.2, dice.x) * pow(NARROWER, f32(own)));
   let light = mix(0.72, 1.28, dice.z) * mix(0.8, 1.14, f32(own) / f32(growth.leaves));
-  return SprayLeaf(true, place, points, rolled(over, points, 2.2 * (dice.y - 0.5)), half, light, open_at(place, growth));
+  let open = mix(open_at(place, growth), 1, 0.35);
+  return SprayLeaf(true, place, points, rolled(over, points, 2.2 * (dice.y - 0.5)), half, light, open);
+}
+
+// Which way a leaf counts as looking where light falls on it, as the eye sees that. A blade of grass is so thin that light
+// comes through it, and so many stand together that they are as light as the ground they stand on.
+fn lit_way(faces: vec3f, growth: Growth) -> vec3f {
+  if growth.lies != LIE_AS_BLADES { return faces; }
+  return normalize(faces + 2 * as_seen(vec3f(0, 0, 1)));
 }
 
 // How far the stars of a cushion lean toward the eye.
 const LEANS = 0.35;
+// Three waves run over a cushion, each another way. Together they make its hills.
+const HILLS = mat3x3f(8.3, -2.1, 5.2, 3.4, 9.2, -6.7, 4.4, -6.1, -3.9);
 
 // One of the stars of a cushion. They lie all over a dome that is not quite even.
 fn star_of(crown: u32, which: u32, growth: Growth) -> SprayLeaf {
@@ -212,15 +223,20 @@ fn star_of(crown: u32, which: u32, growth: Growth) -> SprayLeaf {
   let up = 1 - 1.04 * (f32(which) + 0.5) / f32(growth.leaves);
   let turn = GOLDEN * f32(which);
   let out = vec3f(sqrt(max(1 - up * up, 0)) * vec2f(cos(turn), sin(turn)), up);
-  let hills = 1 + 0.03 * sin(6.1 * out.x + 4 * f32(crown)) + 0.03 * sin(6.7 * out.y + 1.7);
-  let place = 0.95 * hills * mix(0.95, 1.02, dice.x) * out * vec3f(1, 1, growth.tall);
+  let waves = HILLS * out + vec3f(0, 1.7, 4.1) * f32(1 + crown % 2);
+  let hill = dot(sin(waves), vec3f(1)) / 3;
+  let place = 0.94 * (1 + 0.05 * hill) * mix(0.96, 1.01, dice.x) * out * vec3f(1, 1, growth.tall);
   // At its rim they lean toward the eye a little, or one would see through between them there.
-  let faces = normalize(normalize(out / vec3f(1, 1, growth.tall)) + LEANS * vec3f(0, -1, 1) + 0.5 * (more - 0.5));
+  let leans = LEANS * vec3f(0, -1, 1) - 0.04 * (cos(waves) * HILLS);
+  let faces = normalize(normalize(out / vec3f(1, 1, growth.tall)) + leans + 0.5 * (more - 0.5));
   let spin = TURN * dice.y;
-  let one = normalize(cross(faces, vec3f(0.36, 0.48, 0.8)));
+  // At right angles to where they face. No star faces the ground, so nothing here is divided by next to nothing.
+  let one = vec3f(1, 0, 0) - faces.x / (1 + faces.z) * (faces + vec3f(0, 0, 1));
   let points = cos(spin) * one + sin(spin) * cross(faces, one);
   let half = growth.leaf * mix(0.7, 1.12, dice.z);
-  return SprayLeaf(true, place, points, faces, half, mix(0.75, 1.25, more.z), mix(0.55, 1, saturate(1.3 * up + 0.2)));
+  // Between its hills a cushion is dark.
+  let light = mix(0.75, 1.25, more.z) * mix(0.55, 1.3, saturate(0.5 + 0.8 * hill));
+  return SprayLeaf(true, place, points, faces, half, light, mix(0.55, 1, saturate(1.3 * up + 0.2)));
 }
 
 // So many ribs a thick limb has all round, and the way that says where the first one is. One of them looks at the eye.
