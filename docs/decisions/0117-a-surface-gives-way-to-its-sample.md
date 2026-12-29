@@ -15,7 +15,7 @@
 
 **Behind it lies the dusk of that surface, and never the dark.** The light on the surface closes to a soft pool round the sample. Outside that the picture goes over to the colour of the surface, half of it grey, and dim.
 
-**The first sample keeps the colour of the very surface that it is cut from.** Whatever of it has the colour that its material shows outside takes on the one that this wall has. So a yellow brick opens into a yellow brick. Whoever says how the surface is seen hands that colour over, as light that it gives back of white light. Without it, the sample has the colour of its recipe.
+**The first sample keeps the colour of the very surface that it is cut from.** Whatever of it has the colour that its material shows outside takes on the one that this wall has. So a yellow brick opens into a yellow brick, and what lies inside a painted board is still wood. The brain reads that colour out of the page of the building, for a wall and for a roof. Of a street, a lawn or the rim of a roof nobody tells it yet, and there the sample has the colour of its recipe.
 
 ![Nine pictures on the way from a brick wall 23 cm across into one brick. The wall takes on the grain of the brick, sinks back round a small block and goes into a warm dusk, and the block is left standing alone](../pictures/from-a-wall-into-its-brick.jpg)
 
@@ -41,7 +41,7 @@
 
 - A small square of something else in the middle of a wall says that the wall and the block are two things. Where the whole wall turns into what the block is made of, there is no square to see.
 - The light falls over two doublings of the zoom now. In stills of the brick the mean of the picture goes from 157 of 255 to between 81 and 88. Before, it fell to 53 within one.
-- One town alone has some ten colours of brick. A sample for each would be the same work ten times.
+- The bricks of New York alone are brown, red, pale and white, and its steel is painted in as many colours. A sample for each would be the same work many times.
 
 ## What it gives up
 
@@ -52,10 +52,11 @@
 
 ## What it changes
 
-[D-0112](0112-the-way-into-a-specimen.md), which told this step before, and still tells all the others. [design.md](../design.md), "Crossings". [limits.md](../limits.md): a block begins to show at 18 reaches. `contract/way-down.ts` says whether the first sample is a block, and `contract/specimen-page.ts` which of its forms that is. `engine/brain/matter.ts`, `engine/plan/samples.ts`, `engine/stages/specimen` and `kit/looks/matter`.
+[D-0112](0112-the-way-into-a-specimen.md), which told this step before, and still tells all the others. [design.md](../design.md), "Crossings". [limits.md](../limits.md): a block begins to show at 18 reaches. `contract/way-down.ts` says whether the first sample is a block, and `contract/specimen-page.ts` which of its forms that is. `engine/brain/under.ts` finds the colour of the wall with the wall. `engine/brain/matter.ts`, `engine/plan/samples.ts`, `engine/stages/specimen` and `kit/looks/matter`.
 
 ## How it is tested
 
 - `tests/brain/matter.test.ts`: nothing of a surface that has gone comes back, the grain covers the picture before the surface sinks, the colour stays with the first sample and goes no further down, and no number jumps.
 - `tests/specimen/wall.chip.test.ts` draws it on the software chip, for a wall and for a heap. All of the wall takes on the grain and keeps its light, the brick keeps the colour of its wall, the dusk has that colour too, and small steps of the zoom change little.
+- `tests/brain/under.test.ts` holds the colour of a wall and of a roof against an oracle that reads the recipes.
 - They belong to gates 3 and 4.
