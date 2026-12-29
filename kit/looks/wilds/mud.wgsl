@@ -34,6 +34,62 @@ fn cake_on(plate: Plate, size: f32, crack: f32, curls: f32, pixel: f32) -> Cake 
   );
 }
 
+// Where it is wet: the ripples that the last water left, what stands between them, and who has been there since.
+fn wet_on(under: Bed, at: vec2f, hills: vec4f, wet: f32, pixel: f32) -> Bed {
+  var bed = under;
+  // The ripples lie in patches, and each patch ends softly.
+  let wave = many_waves(at + 0.12 * hills.zw, NEAR, vec2f(6, 3), pixel);
+  let fine = wave.many * pixel;
+  let ripples = wet * smoothstep(0.4, 0.15, fine) * saturate(1.3 * wave.strong) * smoothstep(-0.35, 0.25, hills.w + 0.5 * hills.z);
+  let turn = 6.2831853 * wave.phase;
+  let up = 0.5 + 0.5 * cos(turn);
+  bed.colour *= 1 + ripples * (0.5 * up - 0.25);
+  bed.leans -= 0.34 * ripples * sin(turn) * wave.way;
+  // Some water still stands between them.
+  let stands = ripples * smoothstep(0.34, 0.2, up) * smoothstep(0.15, 0.06, fine);
+  bed.colour = mix(bed.colour, CREEK * 1.7, 0.75 * stands);
+  bed.leans *= 1 - stands;
+  if pixel < 0.02 {
+    // A bird has walked there: three long toes to each step, and a short one behind.
+    let track = strewn_at(at, NEAR, vec2f(3, -1), 1.4);
+    let along = 1.4 * track.along;
+    let nth = floor(along / 0.19);
+    let side = 1 - 4 * fract(0.5 * nth);
+    let winds = 0.12 * sin(1.9 * along + 6 * track.dice.y);
+    let foot = vec2f(along - (nth + 0.35) * 0.19, track.across - winds - 0.028 * side);
+    let beside = vec2f(0.79 * foot.x + 0.61 * abs(foot.y), 0.79 * abs(foot.y) - 0.61 * foot.x);
+    let middle = max(abs(foot.y), max(foot.x - 0.085, -0.024 - foot.x));
+    let outer = max(abs(beside.y), max(beside.x - 0.07, -beside.x));
+    let deep = min(middle, outer);
+    let is_there = wet * step(track.dice.x, 0.6) * step(abs(track.along), 1) * step(0.06, track.edge) * smoothstep(0.02, 0.006, pixel);
+    let toes = is_there * line_in(deep, 0.0036, pixel);
+    let rim = is_there * smoothstep(0.014, 0.005, deep) * smoothstep(0.012, 0.003, pixel);
+    bed.colour = mix(bed.colour * (1 + 0.3 * rim), CREEK * 1.4, 0.8 * toes);
+  }
+  if pixel < 0.012 {
+    // A worm has thrown up what it ate, as a small coil.
+    let one = middle_at(at + 0.02 * hills.wz, NEAR, vec2f(25, 9));
+    let dice = dice_of(one.z);
+    let far = length(one.xy);
+    let size = min(one.w, 0.014 + 0.02 * dice.y);
+    let around = atan2(one.y, one.x) * 0.15915494;
+    let coil = fract(3.4 * far / size - around + dice.z);
+    let string = 4 * coil * (1 - coil);
+    let is_there = smoothstep(0.012, 0.004, pixel) * step(dice.x, 0.4) * smoothstep(0.3, 0.7, wet);
+    let from_rim = size * (0.92 + 0.08 * cos(6.2831853 * 5 * around)) - far;
+    let much = is_there * saturate(0.5 + from_rim / pixel);
+    let shade = is_there * smoothstep(-0.5 * size, 0, from_rim);
+    let heap = one.xy / size * (0.55 + 0.9 * (coil - 0.5) * step(0.12, far / size));
+    let line = 0.5 * is_there * band(from_rim, -0.4 * pixel, 0.9 * pixel, pixel) * smoothstep(5, 20, size / pixel);
+    bed = laid_on(bed, WET_MUD * (0.35 + 1.25 * string), heap, much, 0.9 * shade, line);
+    // Beside it is the hole where it lives.
+    let door = one.xy - 1.9 * size * vec2f(cos(6.28 * dice.y), sin(6.28 * dice.y));
+    let hole = is_there * disc_in(length(door), 0.0035, pixel) * step(2.2 * size, one.w);
+    bed.colour = mix(bed.colour, IN_CRACK, hole);
+  }
+  return bed;
+}
+
 fn wild(spot: Spot) -> Ground {
   let pixel = spot.pixel;
   let vast = few_hills(spot.at, WIDE, vec2f(1, 0), pixel);
@@ -100,6 +156,12 @@ fn wild(spot: Spot) -> Ground {
     colour = mix(colour, IN_CRACK, 0.8 * shows * hole);
     let grain = plate_at(spot.close, NEAR, vec2f(2048, 0));
     colour *= 1 + 0.16 * shows * (grain.own - 0.5);
+  }
+  if wet > 0.01 && pixel < 0.12 {
+    let bed = wet_on(Bed(colour, leans, ink), spot.close, finest, wet, pixel);
+    colour = bed.colour;
+    leans = bed.leans;
+    ink = bed.ink;
   }
   colour = mix(colour, mix(0.5 * colour, IN_CRACK, smoothstep(0.05, 0.6, deep)), crack);
   leans *= 1 - crack;
