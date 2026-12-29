@@ -90,6 +90,7 @@ After these come the clouds of the large planets, the hot gas of a star, salt, c
 
 | What | Where | What would mend it |
 |---|---|---|
+| From 520 million years ago on, the sea leads to what lives in it today. Krill, diatoms and shells of chalk came much later than that | `content/matter/sea-water.yaml` | A state of its own for the seas between, as `early` is one for those before |
 | Ice from 0.6 to 0.2 mm is the emptiest step | `ice/ash` | A thing between the bubble and the shard |
 | Rock between 3 µm and 0.3 µm shows bands and little else. The step is 148 times | `rock/track` to `rock/scar` | One step between them |
 | The core of the uranium atom is a haze near 1 pm | `rock/uranium-core` | |

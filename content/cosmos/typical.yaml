@@ -106,6 +106,7 @@ covers:
   - { name: pack ice, look: pack ice, material: water, state: frozen }
   - { name: ice floes, look: ice floes, material: water, state: frozen }
   - { name: sea, look: open sea, material: sea-water }
+  - { name: early sea, look: open sea, material: sea-water, state: early }
   - { name: sand, look: blown sand, material: sand }
   - { name: gravel, look: stones, material: gravel }
   - { name: dunes, look: dunes, material: sand }
@@ -528,8 +529,14 @@ kinds:
     on: [loose ice on the sea]
     waves: []
     covers: [{ cover: ice floes }]
+  # Before some 520 million years ago hardly any animal swam in it. From above it looks the same, and it leads to other life.
+  - name: early sea
+    on: [sea]
+    life: { start: -4540000000, end: -520000000 }
+    covers: [{ cover: early sea }]
   - name: sea
     on: [sea]
+    life: { start: -520000000 }
     covers: [{ cover: sea }]
 
   # Land where too little rain falls for plants, in every age.
