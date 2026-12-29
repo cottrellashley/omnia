@@ -23,6 +23,8 @@ const SOUND: readonly Action[] = [
   { pick: 'nothing' },
   { fly: { to: 'block:one/home' } },
   { fly: { width: 1e9 } },
+  { find: 'Énée' },
+  { find: '' },
 ];
 
 test.for(SOUND.map((sound) => [Object.keys(sound)[0], sound] as const))(
@@ -37,7 +39,12 @@ test.for([
   {
     given: 5,
     path: [],
-    said: 'What was given is 5. Give a record with "open", "zoom", "turn", "pace", "choose", "date", "glide", "pick" or "fly".',
+    said: 'What was given is 5. Give a record with "open", "zoom", "turn", "pace", "choose", "date", "glide", "pick", "fly" or "find".',
+  },
+  {
+    given: { find: 7 },
+    path: ['find'],
+    said: '"find" is 7. Give what was typed, up to 200 letters. It may be empty.',
   },
   {
     given: { fly: 1 },

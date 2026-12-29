@@ -15,6 +15,7 @@ import {
   SHADE_FORMAT,
   STRIPES,
 } from '../../../kit/shaders/pieces.ts';
+import { SIZE_ON_ROOFS } from '../../../kit/templates/building/chip.ts';
 import type { Chip } from '../../gpu/chip.ts';
 import type { BufferPool } from '../../gpu/pools.ts';
 import { buildShader } from '../../gpu/shaders.ts';
@@ -22,7 +23,7 @@ import type { Sight } from '../../plan/eye.ts';
 import type { Plan } from '../../plan/plan.ts';
 import buildingsCode from './buildings.wgsl?raw';
 import castsCode from './casts.wgsl?raw';
-import { type BuildingPools, FACES_A_PIECE, type FacesHeld } from './faces.ts';
+import { type BuildingPools, FACES_A_PIECE, type FacesHeld, type FacesOfPage } from './faces.ts';
 import type { CoverPictures } from './land.ts';
 import { onShelf, type ShelfRead, type Standing } from './standing.ts';
 
@@ -45,12 +46,30 @@ export interface GroundStage {
   walls(): Promise<void>;
 }
 
-/** One page of the picture: the shelf that its faces stand on, the first of them there, and how many there are. */
+/** Some faces that follow each other on a shelf. */
+interface Run {
+  readonly first: number;
+  readonly many: number;
+}
+
+/** One page of the picture: the shelf that its faces stand on, which of them are drawn, and which throw shadows. */
 interface PageDrawn {
   readonly shelf: number;
-  readonly first: number;
-  readonly seen: number;
-  readonly all: number;
+  readonly drawn: Run;
+  readonly casts: Run;
+}
+
+/** Which faces of a page a picture draws, and which throw shadows there. `ChipFaces` tells the order that they lie in. */
+function runsOf(
+  { seen, all, onRoofs }: FacesOfPage,
+  from: number,
+  areRoofsBare: boolean,
+): Pick<PageDrawn, 'drawn' | 'casts'> {
+  const first = from + onRoofs.all;
+  if (areRoofsBare) {
+    return { drawn: { first, many: seen - onRoofs.seen }, casts: { first, many: all - onRoofs.all } };
+  }
+  return { drawn: { first: first - onRoofs.seen, many: seen }, casts: { first: from, many: all } };
 }
 
 /**
@@ -85,7 +104,7 @@ export async function buildGround(
     buildShader(chip, file, buildingsCode, ...pieces),
     buildShader(chip, 'engine/stages/ground/casts.wgsl', castsCode, SHADE, LIVES, FACES_OF_BUILDINGS),
   ]);
-  const constants = { FACES_A_PIECE };
+  const constants = { FACES_A_PIECE, SIZE_ON_ROOFS };
   const seenFrom = (isClose: boolean) => {
     const known = { ...constants, CLOSE: isClose ? 1 : 0, PENS: pens };
     return device.createRenderPipelineAsync({
@@ -123,11 +142,11 @@ export async function buildGround(
   let forms: readonly { readonly pipeline: GPURenderPipeline; reads(): readonly GPUBindGroup[] }[] = [];
   function bindAll(): void {
     if (!cover) return;
-    const { colours, rest } = cover;
+    const { colours, rest, lamps } = cover;
     forms = [far, close].flatMap((pipeline) => {
       if (!pipeline) return [];
       const reads = standing.onShelves((shelf) => {
-        return reading(pipeline, sight, ...lists(shelf), colours, rest, between);
+        return reading(pipeline, sight, ...lists(shelf), colours, rest, between, lamps);
       });
       return [{ pipeline, reads }];
     });
@@ -138,19 +157,19 @@ export async function buildGround(
   let drawn: readonly PageDrawn[] = [];
   let isClose = false;
   let heights: GroundStage['between'];
-  /** Draws so many faces of each page. The pages stand in the order of their shelves. */
+  /** Draws these faces of each page. The pages stand in the order of their shelves. */
   function drawAll(
     pass: GPURenderPassEncoder,
     reads: readonly GPUBindGroup[],
-    manyOf: (page: PageDrawn) => number,
+    which: 'drawn' | 'casts',
   ): void {
     let bound: number | undefined;
     for (const page of drawn) {
-      const many = manyOf(page);
+      const { first, many } = page[which];
       if (many === 0) continue;
       if (page.shelf !== bound) pass.setBindGroup(0, reads[page.shelf] as GPUBindGroup);
       bound = page.shelf;
-      pass.draw(4, many, 0, page.first);
+      pass.draw(4, many, 0, first);
     }
   }
   return {
@@ -164,7 +183,7 @@ export async function buildGround(
       /** How far the ground in the middle of the picture lies from the middle of the body. */
       const ground = Math.hypot(...middle);
       drawn = plan.stays.flatMap(({ of, metre, risen, pages }) => {
-        return pages.flatMap(({ page, radius }): PageDrawn[] => {
+        return pages.flatMap(({ page, radius, comesOut }): PageDrawn[] => {
           const faces = held.faces(page);
           if (standing.rowOf(page) === undefined || !faces) return [];
           if (of === plan.centre?.thing && faces.all > 0) {
@@ -172,7 +191,7 @@ export async function buildGround(
             heights = heights ? [Math.min(heights[0], low), Math.max(heights[1], high)] : [low, high];
           }
           const { shelf, row } = onShelf(faces.first, FACES_A_PIECE);
-          return [{ shelf, first: row, seen: faces.seen, all: faces.all }];
+          return [{ shelf, ...runsOf(faces, row, SIZE_ON_ROOFS * metre <= comesOut) }];
         });
       });
       for (const reads of [readsToCast, ...forms.map(({ reads }) => reads)]) reads();
@@ -189,11 +208,11 @@ export async function buildGround(
       const form = (isClose && forms[1]) || forms[0];
       if (drawn.length === 0 || !form) return;
       pass.setPipeline(form.pipeline);
-      drawAll(pass, form.reads(), ({ seen }) => seen);
+      drawAll(pass, form.reads(), 'drawn');
     },
     shade(pass) {
       pass.setPipeline(casts);
-      drawAll(pass, readsToCast(), ({ all }) => all);
+      drawAll(pass, readsToCast(), 'casts');
     },
   };
 }

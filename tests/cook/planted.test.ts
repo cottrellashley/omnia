@@ -275,14 +275,16 @@ describe.each(WORLDS)('in the tiles of world %s', (name) => {
     });
     expect(altered).toBeGreaterThan(100);
     expect(said).toHaveLength(altered);
-    expect(new Set(said)).toContain('It jumps to what comes next, and its layer grows on the way there.');
+    expect(new Set(said)).toContain(
+      'It jumps to what comes next, and its layer goes over into that bit by bit.',
+    );
   });
 
   test('a layer that moves or jumps, and goes over from key to key instead, is found at every cut', async () => {
     const { altered, said } = await withCuts(['moves', 'jumps'], (cut) => ({ ...cut, blends: true }));
     expect(altered).toBeGreaterThan(10);
     expect(said).toHaveLength(altered);
-    expect(new Set(said)).toContain('It goes over into what comes next, and its layer does not grow then.');
+    expect(new Set(said)).toContain('It goes over into what comes next, and its layer keeps still then.');
   });
 });
 
@@ -449,6 +451,32 @@ describe('in the tiles of the small world', () => {
     expect(holes.map(({ said }) => said)).toContain(
       `${nameOf(finest)}: It goes over from one word to another.`,
     );
+  });
+
+  test('a layer that blends may cover a tile in one step at every level in time, and may not jump there', async () => {
+    // The same island, which covers all of the face at its second key, and is two islands at its third.
+    const small = smallWorld({
+      'change: grows': 'change: blends',
+      'date: 1800': [
+        'date: 1210',
+        '        shapes: [{ outline: [[-76, -44], [76, -44], [76, 44], [-76, 44]] }]',
+        '      - date: 1500',
+        '        shapes: [{ outline: [[2, 2], [8, 2], [8, 8], [2, 8]] }, { outline: [[-9, 2], [-4, 2], [-4, 8]] }]',
+        '      - date: 1800',
+      ].join('\n'),
+    });
+    const blends = await cooked(coarser(small, 16));
+    const entries = await entriesAt(blends.directory, address);
+    const finest = entries.filter(({ halved }) => halved === 0);
+    const inOneStep = finest.find(({ cuts }) => cuts.some((cut, at) => cut.blends && !hasPage(cuts, at)));
+    if (!inOneStep)
+      throw new Error('Some tile lies inside the outlines at one key, and outside at the next.');
+    expect(await holesOf(blends)).toEqual([]);
+
+    const cuts = inOneStep.cuts.map(({ blends: _, ...cut }) => cut);
+    const holes = await holesOf(await withTile(inOneStep, [{ ...inOneStep, cuts }], blends));
+    const word = 'It jumps to what comes next, and its layer goes over into that bit by bit.';
+    expect(new Set(holes.map(({ said }) => said))).toEqual(new Set([`${nameOf(inOneStep)}: ${word}`]));
   });
 
   test('a tile that an outline only comes through on its way between two keys, and that shows none, is found', async () => {

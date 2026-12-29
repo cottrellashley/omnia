@@ -1,17 +1,19 @@
 import { openChip } from '../../../engine/gpu/chip.ts';
 import { buildShader } from '../../../engine/gpu/shaders.ts';
 import { inNumbers, PAINT_BYTES, PAINTS } from '../../../kit/looks/themes.ts';
-import { DRAWN, LIVING } from '../../../kit/shaders/pieces.ts';
+import { BY_DATE, DRAWN, LIVING } from '../../../kit/shaders/pieces.ts';
 import code from './ask.wgsl?raw';
 
 /** The functions of the look that a test can ask. The comments of `ask.wgsl` say what each of them is given. */
-export type Asked = 'wash' | 'light' | 'edge' | 'fold' | 'ink' | 'things' | 'water' | 'from_space' | 'in_ink';
+export type Asked =
+  | ('wash' | 'light' | 'edge' | 'fold' | 'ink' | 'lamps' | 'things' | 'water' | 'from_space' | 'in_ink')
+  | ('stood' | 'covered' | 'leaves' | 'snow_on' | 'floor_of_water' | 'town_lamps');
 
 /** A theme that has paints. */
 export type Painted = keyof typeof PAINTS;
 
 /** What lays washes reads the theme, and nothing else does. */
-const READS_THEME: readonly Asked[] = ['wash', 'light', 'ink', 'water'];
+const READS_THEME: readonly Asked[] = ['wash', 'light', 'ink', 'lamps', 'water'];
 
 /** What a test can do with the page, from outside the browser. */
 export interface LookPage {
@@ -26,7 +28,7 @@ declare global {
 const chip = await openChip();
 const { device } = chip;
 device.addEventListener('uncapturederror', ({ error }) => console.error(error.message));
-const module = await buildShader(chip, 'tests/kit/drawn/ask.wgsl', code, DRAWN, LIVING);
+const module = await buildShader(chip, 'tests/kit/drawn/ask.wgsl', code, DRAWN, LIVING, BY_DATE);
 
 globalThis.look = {
   async ask(asked, questions, theme) {

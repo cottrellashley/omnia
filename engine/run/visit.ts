@@ -4,7 +4,7 @@ import type { Fault, Reading } from '../../contract/reading.ts';
 import type { Release } from '../../contract/release.ts';
 import type { ByFlow, Pace } from '../../contract/time/pace.ts';
 import type { View } from '../../contract/view.ts';
-import type { Action, Glided, Goal } from '../act/actions.ts';
+import type { Glided, Goal, Move } from '../act/actions.ts';
 import type { Refused } from '../act/notices.ts';
 import type { Asked, Size } from '../act/threads.ts';
 import { stoppedAt } from '../brain/changing.ts';
@@ -38,12 +38,12 @@ export interface Visit extends Omit<Going, 'view'> {
    * fly to. All else goes on meanwhile. Only while it is not known what the view is about do all of its moves wait, in
    * their order.
    */
-  readonly waits: readonly Asked[];
+  readonly waits: readonly Asked<Move>[];
 }
 
 /** What came between two pictures. */
 export interface Between extends PictureTime {
-  readonly asked: readonly Asked[];
+  readonly asked: readonly Asked<Move>[];
   readonly size: Size;
 }
 
@@ -81,7 +81,7 @@ export function nextVisit(visit: Visit, between: Between, known: Known): Next {
   let { touched } = visit;
   let now = riding(goingIn(visit), moves);
   if (now && between.passed > 1) now = goneOn(now, { ...during, passed: between.passed - 1 });
-  let [waits, hasJumped]: [readonly Asked[], boolean] = [[], false];
+  let [waits, hasJumped]: [readonly Asked<Move>[], boolean] = [[], false];
 
   if (!now) {
     // Of all that was opened before anything is shown, the last that is ready counts.
@@ -119,13 +119,13 @@ export function nextVisit(visit: Visit, between: Between, known: Known): Next {
   const next = now && goneOn(now, during);
   return { visit: { ...next, picture, touched, waits }, done, refused, hasJumped };
 
-  function refuse({ action, number }: Asked, why: readonly Fault[]): void {
+  function refuse({ action, number }: Asked<Move>, why: readonly Fault[]): void {
     refused.push({ refused: action, number, why });
   }
 }
 
 /** Whether an action waits by itself for a page, while all else that is asked for goes on. */
-function mayWait(action: Action): boolean {
+function mayWait(action: Move): boolean {
   return 'open' in action || 'choose' in action || 'fly' in action;
 }
 
@@ -170,7 +170,7 @@ function opened(view: View, { release, wayTo, moves }: Known): Reading<Going> | 
  */
 function after(
   going: Going,
-  action: Exclude<Action, { open: View }>,
+  action: Exclude<Move, { open: View }>,
   { size, aSecond }: During,
   known: Known,
 ): Reading<Going> | undefined {

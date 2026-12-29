@@ -238,6 +238,47 @@ describe('what glows alone in the dark', () => {
   });
 });
 
+describe('a gas that the eye comes into', { timeout: 60_000 }, () => {
+  const stars = lights({ seed: 33, count: 2000, spread: { ball: { radius: 9e16, half: 2.2e16 } } });
+  const discOf = (watts: number) => {
+    const spread = { disc: { radius: 7e12, half: 1.8e12, thick: 1e11 } };
+    return { name: 'disc', look: 'dust', seed: 34, rags: 0, light: { watts, kelvin: 3000 }, spread };
+  };
+  /** How bright the disc is drawn, in a measure of its own, and which share of its light that is. */
+  const drawn = (watts: number, width: number) => {
+    const clouds = [discOf(watts) as unknown as CloudOutside];
+    const { strewn, exposure } = lookAt({ swarms: [stars], clouds }, { width, from: [40, 20] }, WINDOW);
+    const left = strewn[0]?.clouds[0]?.lit ?? 0;
+    return { left, glow: exposure * left * watts };
+  };
+
+  test('is drawn with all of its light from outside, and as a faint fog from within', () => {
+    const outside = drawn(1e26, 3e13);
+    expect(outside.left).toBeGreaterThan(0.8);
+    for (const width of [1e10, 1e9, 2.2e7]) {
+      const share = drawn(1e26, width).glow / outside.glow;
+      expect(share, `${width}`).toBeLessThan(0.05);
+      expect(share, `${width}`).toBeGreaterThan(0.005);
+    }
+  });
+
+  test('goes over from the one into the other without a jump, and never blinds on the way', () => {
+    const outside = drawn(1e26, 3e13);
+    let before = outside;
+    for (let width = 3e13; width > 1e7; width /= 1.02) {
+      const now = drawn(1e26, width);
+      const times = now.glow / before.glow;
+      expect(Math.max(times, 1 / times), `${width}`).toBeLessThan(1.1);
+      expect(now.glow / outside.glow, `${width}`).toBeLessThan(1.5);
+      before = now;
+    }
+  });
+
+  test('keeps all of its light where that is no more than a faint fog', () => {
+    for (const width of [3e13, 1e12, 1e10, 2.2e7]) expect(drawn(1e18, width).left).toBeGreaterThan(0.98);
+  });
+});
+
 describe('what a picture asks for', { timeout: 60_000 }, () => {
   test('always has room on the chip', () => {
     const chance = chances(5n);

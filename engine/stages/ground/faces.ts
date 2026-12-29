@@ -1,6 +1,6 @@
 import { FACES_A_PAGE, STAYS_A_PAGE } from '../../../contract/lives.ts';
 import type { PageName } from '../../../contract/pages.ts';
-import { BYTES_A_FACE } from '../../../kit/templates/building/chip.ts';
+import { BYTES_A_FACE, type OnRoofs } from '../../../kit/templates/building/chip.ts';
 import { BYTES_A_SOLID } from '../../../kit/templates/building/page.ts';
 import type { Chip } from '../../gpu/chip.ts';
 import { type BufferPool, makeBufferPool } from '../../gpu/pools.ts';
@@ -23,9 +23,13 @@ export interface FacesOfPage {
   /** The first piece that they stand on, counted over all shelves, and how many of them there are. */
   readonly first: number;
   readonly pieces: number;
-  /** How many of them are seen, and how many there are with those that only throw shadows. */
+  /**
+   * How many of them are seen, how many there are with those that only throw shadows, and how many of both stand on roofs.
+   * `ChipFaces` tells in which order they come.
+   */
   readonly seen: number;
   readonly all: number;
+  readonly onRoofs: OnRoofs;
   /** How far the highest of them reaches over the height that the page counts from, in metres. */
   readonly high: number;
 }

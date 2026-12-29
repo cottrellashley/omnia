@@ -127,7 +127,7 @@ phases:
 evidence: [{ source: block:good/source, sure: made up }]
 
 ---
-# A map with a look that is a number, and a change that is none of the three
+# A map with a look that is a number, and a change that is none of the four
 part: map on a globe
 name: second map
 of: block:good/ball
@@ -135,7 +135,7 @@ detail: 1000
 layers:
   - name: land
     look: 7 # says: "look" is 7. Give a name, in letters, digits, spaces, dots and hyphens. Put it in quotes, as in "7".
-    change: melts # says: "change" is "melts". Give one of these: moves, grows, jumps.
+    change: melts # says: "change" is "melts". Give one of these: moves, grows, jumps, blends.
     keys: [{ shapes: [] }]
 evidence: [{ source: block:good/source, sure: made up }]
 
@@ -800,6 +800,198 @@ picture:
       across: 1
       up: 1
       takes: 60 years # says: This sheet shows how the ground usually looks, so it never comes in place of another. Leave "takes" out, or say in "life" from when to when the ground looks like this.
+      colour: colour.png
+      colour hash: 0123456789abcdef0123456789abcdef
+      ground: ground.png
+      ground hash: 0123456789abcdef0123456789abcdef
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A sheet that tells how the ground was before, and shows for some years as well
+part: map on a globe
+name: second map
+of: block:good/ball
+detail: 1000
+picture:
+  sheets:
+    - face: 2
+      level: 0
+      x: 0
+      y: 0
+      across: 1
+      up: 1
+      colour: colour.png
+      colour hash: 0123456789abcdef0123456789abcdef
+      ground: ground.png
+      ground hash: 0123456789abcdef0123456789abcdef
+    - face: 2
+      level: 0
+      x: 0
+      y: 0
+      across: 1
+      up: 1
+      life: { start: 1300, end: 1500 } # says: This sheet tells how the ground was before, so it shows for as long as "before" says, and each spot goes on its own date. Leave this out.
+      before: { start: 1300, end: 1500 }
+      colour: colour.png
+      colour hash: 0123456789abcdef0123456789abcdef
+      ground: ground.png
+      ground hash: 0123456789abcdef0123456789abcdef
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Two sheets that tell how the same ground was before
+part: map on a globe
+name: second map
+of: block:good/ball
+detail: 1000
+picture:
+  sheets:
+    - face: 2
+      level: 0
+      x: 0
+      y: 0
+      across: 1
+      up: 1
+      colour: colour.png
+      colour hash: 0123456789abcdef0123456789abcdef
+      ground: ground.png
+      ground hash: 0123456789abcdef0123456789abcdef
+    - face: 2
+      level: 0
+      x: 0
+      y: 0
+      across: 1
+      up: 1
+      before: { start: 1300, end: 1500 }
+      colour: colour.png
+      colour hash: 0123456789abcdef0123456789abcdef
+      ground: ground.png
+      ground hash: 0123456789abcdef0123456789abcdef
+    - face: 2 # says: Another sheet tells how tile 0, 0 of face 2 at level 0 was before as well. Let one of them do it.
+      level: 0
+      x: 0
+      y: 0
+      across: 1
+      up: 1
+      before: { start: 1200, end: 1500 }
+      colour: colour.png
+      colour hash: 0123456789abcdef0123456789abcdef
+      ground: ground.png
+      ground hash: 0123456789abcdef0123456789abcdef
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A sheet that tells how the ground was before, where no sheet says how it is now
+part: map on a globe
+name: second map
+of: block:good/ball
+detail: 1000
+picture:
+  sheets:
+    - face: 2
+      level: 0
+      x: 0
+      y: 0
+      across: 1
+      up: 1
+      life: { end: 1400 }
+      colour: colour.png
+      colour hash: 0123456789abcdef0123456789abcdef
+      ground: ground.png
+      ground hash: 0123456789abcdef0123456789abcdef
+    - face: 2
+      level: 0
+      x: 0
+      y: 0
+      across: 1
+      up: 1
+      life: { start: 1400 }
+      colour: colour.png
+      colour hash: 0123456789abcdef0123456789abcdef
+      ground: ground.png
+      ground hash: 0123456789abcdef0123456789abcdef
+    - face: 2 # says: This sheet tells how tile 0, 0 of face 2 at level 0 was before it came to its usual look, and no sheet says what that is. Give one without a "life" and without "before".
+      level: 0
+      x: 0
+      y: 0
+      across: 1
+      up: 1
+      before: { start: 1300, end: 1500 }
+      colour: colour.png
+      colour hash: 0123456789abcdef0123456789abcdef
+      ground: ground.png
+      ground hash: 0123456789abcdef0123456789abcdef
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A sheet of the ground before that tells of its snow and its lamps
+part: map on a globe
+name: second map
+of: block:good/ball
+detail: 1000
+picture:
+  sheets:
+    - face: 2
+      level: 0
+      x: 0
+      y: 0
+      across: 1
+      up: 1
+      colour: colour.png
+      colour hash: 0123456789abcdef0123456789abcdef
+      ground: ground.png
+      ground hash: 0123456789abcdef0123456789abcdef
+    - face: 2
+      level: 0
+      x: 0
+      y: 0
+      across: 1
+      up: 1
+      before: { start: 1300, end: 1500 }
+      colour: colour.png
+      colour hash: 0123456789abcdef0123456789abcdef
+      ground: ground.png
+      ground hash: 0123456789abcdef0123456789abcdef
+      times: times.png # says: This sheet tells how the ground was before. Its snow, its water, its lamps and its old ice are told by the sheet with the usual look. Leave "times" out here.
+      times hash: 0123456789abcdef0123456789abcdef
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A sheet that comes before every spot of the ground has come to its usual look
+part: map on a globe
+name: second map
+of: block:good/ball
+detail: 1000
+picture:
+  sheets:
+    - face: 2
+      level: 0
+      x: 0
+      y: 0
+      across: 1
+      up: 1
+      colour: colour.png
+      colour hash: 0123456789abcdef0123456789abcdef
+      ground: ground.png
+      ground hash: 0123456789abcdef0123456789abcdef
+    - face: 2
+      level: 0
+      x: 0
+      y: 0
+      across: 1
+      up: 1
+      before: { start: 1300, end: 1500 }
+      colour: colour.png
+      colour hash: 0123456789abcdef0123456789abcdef
+      ground: ground.png
+      ground hash: 0123456789abcdef0123456789abcdef
+    - face: 2 # says: On tile 0, 0 of face 2 at level 0 this sheet comes after the ground has had its usual look, and some spots of that have not come to it yet. Let its life begin once "before" has ended, or give it no "start".
+      level: 0
+      x: 0
+      y: 0
+      across: 1
+      up: 1
+      life: { start: 1450, end: 1600 }
       colour: colour.png
       colour hash: 0123456789abcdef0123456789abcdef
       ground: ground.png

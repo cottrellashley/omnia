@@ -24,8 +24,8 @@ export interface Size {
 }
 
 /** An action on its way to the engine. */
-export interface Asked {
-  readonly action: Action;
+export interface Asked<Of extends Action = Action> {
+  readonly action: Of;
   /** The page counts its actions, so that the engine can say which of them it has done. */
   readonly number: number;
   /** The picture that the action answers. It counts for nothing once a person has done something since. */
@@ -43,6 +43,8 @@ export interface Opening {
   readonly picture: number;
   /** What the pictures are drawn in. */
   readonly theme: Theme;
+  /** Nothing moves on the beat, for a visitor who asks for less motion. */
+  readonly isStill?: true;
   /** The page draws the picture and uses the worker's pages of stays. The worker opens no chip of its own. */
   readonly followStays?: true;
   readonly deferForms?: true;

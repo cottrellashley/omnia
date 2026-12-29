@@ -6,6 +6,7 @@ import type { Notice, Shown } from '../../engine/act/notices.ts';
 import { addressOf, askedFor, keepAddress } from './address.ts';
 import { byId } from './by-id.ts';
 import { type Ends, stopOrGoOnFrom } from './ends.ts';
+import { makeFinder } from './find.ts';
 import { makeFoot } from './foot.ts';
 import { followHands } from './hand.ts';
 import { makeNames } from './names.ts';
@@ -39,7 +40,13 @@ let theme = asked.theme ?? keptTheme();
 const release = new URL(at, location.href).href;
 const place = byId('place');
 byId('unstarted').remove();
-const engine = openEngine(place, { release, theme, ...(linked && { view: linked }) });
+const wantsLessMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const engine = openEngine(place, {
+  release,
+  theme,
+  isStill: wantsLessMotion,
+  ...(linked && { view: linked }),
+});
 const act = (action: Action) => engine.act(action);
 const paint = (chosen: Theme) => {
   theme = chosen;
@@ -78,6 +85,7 @@ const atRest = onceStill(({ view }) => {
 
 const names = makeNames(place, act);
 const [ruler, foot, steps] = [makeRuler(act), makeFoot(place, act), makeSteps(act)];
+const finder = makeFinder(place, act);
 for (const [id, zoom] of [
   ['closer', 0.5],
   ['further', 2],
@@ -100,6 +108,7 @@ followHands(place, {
     const to = names.hitAt(x, y);
     if (to !== undefined) act({ fly: { to } });
   },
+  find: finder.open,
   flyOrLetGo(what) {
     const picked = last?.view.picked;
     if (picked !== undefined) act(what === 'fly' ? { fly: { to: picked } } : { pick: 'nothing' });
@@ -112,8 +121,12 @@ function hear(notice: Notice): void {
     ends = opened;
     panel.opened(opened);
     ruler.opened(opened.ruler);
-    foot.opened({ release: opened, calendar: calendarIn(opened) });
-  } else if ('refused' in notice) panel.refused(notice);
+    const dated = { release: opened, calendar: calendarIn(opened) };
+    foot.opened(dated);
+    finder.opened(dated);
+  } else if ('happened' in notice) foot.happened(notice.happened);
+  else if ('found' in notice) finder.found(notice);
+  else if ('refused' in notice) panel.refused(notice);
   else if ('chip' in notice) panel.chip(notice);
   else if ('line' in notice) panel.line(notice);
   else if ('broken' in notice) panel.broken(notice.broken);
@@ -121,7 +134,8 @@ function hear(notice: Notice): void {
     last = notice;
     if (!isStill(notice.view.pace)) going = notice.view.pace;
     document.body.dataset.shown = notice.settled;
-    for (const shown of [panel.shown, names.shown, ruler.shown, foot.shown, steps]) shown(notice);
+    for (const shown of [panel.shown, names.shown, ruler.shown, foot.shown, steps, finder.shown])
+      shown(notice);
     if (notice.settled !== 'not here yet') nameOnPicture();
     atRest(notice);
   }

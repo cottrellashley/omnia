@@ -1,5 +1,6 @@
 import { kelvin, watts } from './amounts.ts';
 import { type OfAnyKind, ofAnyKind, substance } from './any-part.ts';
+import type { Change } from './change.ts';
 import { type Cloud, cloud } from './clouds.ts';
 import { type Ground, ground } from './ground.ts';
 import { type Id, id } from './names.ts';
@@ -93,7 +94,7 @@ export interface MapOnGlobe extends OfAnyKind<'map on a globe'> {
   /** The size in metres of the smallest thing that the map shows. */
   readonly detail: number;
   readonly plates: readonly Plate[];
-  /** The ground as it is seen from above. It stays as it is for as long as the map is there. */
+  /** The ground as it is seen from above. It is one picture for as long as the map is there. */
   readonly picture?: MapPicture;
   /** The layers, from the lowest to the highest. Where none lies, the picture shows, or else the body itself. */
   readonly layers: readonly MapLayer[];
@@ -128,12 +129,7 @@ export interface MapLayer {
   readonly material?: string;
   /** Which of its states that is in, wherever a key does not say otherwise. */
   readonly state?: string;
-  /**
-   * What happens to its outlines between two keys, beside what their plates do. In a layer that moves, plates carry them
-   * and nothing else changes. In one that grows, each point goes to its place in the next key, the shortest way and at
-   * one speed. In one that jumps, they keep still on the ground until the next key.
-   */
-  readonly change: 'moves' | 'grows' | 'jumps';
+  readonly change: Change;
   readonly keys: readonly MapKey[];
 }
 
@@ -366,7 +362,7 @@ function layer(terms: Terms): Reader<MapLayer> {
     shown: optional(oneOf('always', 'when asked'), 'always'),
     material: optional(substance('Where a layer is made of nothing, as a border is, leave "material" out.')),
     state: optional(name),
-    change: oneOf('moves', 'grows', 'jumps'),
+    change: oneOf<Change>('moves', 'grows', 'jumps', 'blends'),
     keys: inOrder(
       record<MapKey>({
         date: optional(date(terms)),

@@ -1,4 +1,12 @@
-import type { Entries, RootEntry, ThingEntry, TileEntry } from '../../contract/directory.ts';
+import type {
+  Entries,
+  NameEntry,
+  Piece,
+  RootEntry,
+  ThingEntry,
+  TileEntry,
+  TimeEntry,
+} from '../../contract/directory.ts';
 import { NUMBERS_IN_TILE } from '../../contract/grids.ts';
 import { type LivesEntry, STAY_BYTES, STAYS_A_PAGE } from '../../contract/lives.ts';
 import type { Id } from '../../contract/names.ts';
@@ -6,7 +14,8 @@ import type { LayerOutlines } from '../../contract/outlines.ts';
 import type { Child, Outside } from '../../contract/outside.ts';
 import type { Content } from '../../contract/page-file.ts';
 import type { PageAddress, PageName } from '../../contract/pages.ts';
-import { BYTES_ON_CHIP, type Picture } from '../../contract/pictures.ts';
+import { BYTES_ON_CHIP, type Picture, partsOf } from '../../contract/pictures.ts';
+import type { ExactDate } from '../../contract/time/dates.ts';
 import type { WayDown } from '../../contract/way-down.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import type { HearStays } from '../act/stays.ts';
@@ -24,6 +33,7 @@ import type { CrowdsInSlot } from '../stages/ground/crowds.ts';
 import { type FacesOfPage, MOST_BYTES_OF_FACES, piecesFor, ROOM_FOR_FACES } from '../stages/ground/faces.ts';
 import { formsOf } from '../stages/ground/forms.ts';
 import { shapesOf } from '../stages/ground/shapes.ts';
+import { NOTHING_CHANGES } from '../stages/surface/grids.ts';
 import { type Grid, LooksOnChip } from './looks.ts';
 import { PiecedPool, Pool, WeighedPool } from './pool.ts';
 
@@ -46,6 +56,8 @@ export interface Places {
   readonly specimens: number;
   /** How many bytes the pages of the directory may take, as they lie in the memory of the page. */
   readonly directory: number;
+  /** How many bytes may wait there for a chip while none is open, where that is not what the limits give. */
+  readonly waiting?: number;
 }
 
 /**
@@ -82,12 +94,16 @@ const HEAVIEST_STAYS = STAYS_A_PAGE * STAY_BYTES + MOST_BYTES_OF_FACES;
 /** For so many seconds it is known when a tile came, however many others keep on coming out in its place. */
 const KNOWN_LATE = 8 * COMES_OUT;
 
+/** What an index of names says in which nothing has any. */
+const NO_NAMES: Piece<NameEntry, string> = { entries: [], further: [] };
+
 /** What a page of the directory says, or that nothing lies at an address. Then that address stands beside it. */
 type Said = { readonly nothingAt?: PageAddress } & (
   | { readonly thing: ThingEntry | 'none' }
   | { readonly tiles: readonly TileEntry[] }
   | { readonly lives: LivesEntry | 'none' }
   | { readonly material: readonly WayDown[] }
+  | { readonly names: Piece<NameEntry, string> }
   | { readonly other: readonly Entries[keyof Entries][] }
 );
 
@@ -122,7 +138,7 @@ interface HeldHeights extends HeightsHeld {
 /** A page with what stands on the ground. Its table and its faces are kept here in the same way. */
 interface HeldStays extends StaysHeld {
   readonly page: PageName;
-  readonly faces: Pick<FacesOfPage, 'seen' | 'all' | 'high'>;
+  readonly faces: Omit<FacesOfPage, 'first' | 'pieces'>;
   readonly cover: CoverOnPage;
   readonly crowds: CrowdsInSlot;
   readonly waits: StaysPage | undefined;
@@ -132,13 +148,19 @@ interface HeldStays extends StaysHeld {
  * Every page that the engine holds of a release. The loader fills it as its room, the brain asks it what is known, and
  * the chip side asks it where on the chip a grid stands.
  *
- * The root of the release never goes out. Of all else, what was in use the longest time ago does.
+ * The root of the release never goes out, nor does the first piece of the index of times. Of all else, what was in use the
+ * longest time ago does.
  */
 export class HeldPages implements Room<CookedPage>, Held {
   readonly places: Places;
   readonly #root: string;
+  /** The first piece of the index of times, by its key. It is small, and a visit asks for it once. */
+  readonly #times: string;
+  #happened: readonly TimeEntry[] | undefined;
   #tiles: Pool<HeldTile>;
   #pictures: Pool<HeldPicture>;
+  /** The slots of pictures on the chip where nothing changes. Nothing has to be sent there for one more such tile. */
+  readonly #unchanging = new Set<number>();
   readonly #outsides: Pool<PageOf<'outsides'> | PageOf<'looks'> | PageOf<'outlines'>>;
   #heights: Pool<HeldHeights>;
   #stays: PiecedPool<HeldStays>;
@@ -173,6 +195,7 @@ export class HeldPages implements Room<CookedPage>, Held {
     this.#onStays = onStays;
     this.#usesChip = usesChip;
     this.#root = keyOf({ address: { release, holds: 'root' } });
+    this.#times = keyOf({ address: { release, holds: 'times', piece: 0 } });
     this.places = places;
     this.#tiles = new Pool(places.tiles);
     this.#pictures = new Pool(places.pictures);
@@ -202,6 +225,7 @@ export class HeldPages implements Room<CookedPage>, Held {
     const [heights, stays] = [this.#heights.all, this.#stays.all];
     this.#tiles = new Pool(this.places.tiles);
     this.#pictures = new Pool(this.places.pictures);
+    this.#unchanging.clear();
     this.#heights = new Pool(this.places.heights);
     this.#stays = roomForStays(this.places);
     for (const { key, page } of tiles) if (page.waits) this.#letInTile(key, page.waits);
@@ -268,6 +292,11 @@ export class HeldPages implements Room<CookedPage>, Held {
   /** What the brain may ask. There is nothing to ask before the root of the release is here. */
   get known(): Known | undefined {
     return this.#known;
+  }
+
+  /** What took place in the block, in order of date, or what matters most of it. Nothing, until that is here. */
+  get happened(): readonly TimeEntry[] | undefined {
+    return this.#happened;
   }
 
   /** Whether the host has answered that no such release lies there. */
@@ -349,6 +378,7 @@ export class HeldPages implements Room<CookedPage>, Held {
 
   has(key: string): boolean {
     if (key === this.#root) return this.#known !== undefined || this.#hasNoRoot;
+    if (key === this.#times) return this.#happened !== undefined;
     return this.#pools.some((pool) => pool.has(key));
   }
 
@@ -364,7 +394,7 @@ export class HeldPages implements Room<CookedPage>, Held {
       picture: { pool: this.#pictures, heaviest: BYTES_ON_CHIP },
       stays: { pool: this.#stays, heaviest: HEAVIEST_STAYS },
     }[holds];
-    if (!this.#onChip && this.#waiting + heaviest > WAITING) return false;
+    if (!this.#onChip && this.#waiting + heaviest > (this.places.waiting ?? WAITING)) return false;
     return pool.hasPlaceFor(key);
   }
 
@@ -420,11 +450,16 @@ export class HeldPages implements Room<CookedPage>, Held {
   #letInPicture(page: PageName, picture: Picture): void {
     const waits = this.#usesChip && !this.#onChip ? picture : undefined;
     const out = this.#pictures.letIn(page, { waits })?.waits;
-    this.#changedPlaces(waits ? [waits.colour, waits.ground] : [], out ? [out.colour, out.ground] : []);
+    this.#changedPlaces(waits ? partsOf(waits) : [], out ? partsOf(out) : []);
     const slot = this.#pictures.slotOf(page);
-    if (slot === undefined) return;
-    this.#onChip?.pictures.colour.write(slot, picture.colour);
-    this.#onChip?.pictures.ground.write(slot, picture.ground);
+    const pools = this.#onChip?.pictures;
+    if (slot === undefined || !pools) return;
+    pools.colour.write(slot, picture.colour);
+    pools.ground.write(slot, picture.ground);
+    if (picture.times || !this.#unchanging.has(slot))
+      pools.times.write(slot, picture.times ?? NOTHING_CHANGES);
+    if (picture.times) this.#unchanging.delete(slot);
+    else this.#unchanging.add(slot);
   }
 
   /** They stay here as well, because the brain asks how high the ground lies under the middle of a picture. */
@@ -441,8 +476,9 @@ export class HeldPages implements Room<CookedPage>, Held {
   #letInStays(page: PageName, content: StaysPage): void {
     const { header, stays, buildings, cover: layers, crowds, reaches } = content;
     const { dates, table } = stays;
-    const faces = { seen: buildings.seen, all: buildings.many, high: buildings.high };
-    const cover = { behind: buildings.many, layers };
+    const { seen, many: all, onRoofs, high } = buildings;
+    const faces = { seen, all, onRoofs, high };
+    const cover = { behind: all, layers };
     const waits = this.#usesChip && !this.#onChip ? content : undefined;
     const held: HeldStays = {
       page,
@@ -480,10 +516,12 @@ export class HeldPages implements Room<CookedPage>, Held {
     this.#hasNews = true;
     const nothingAt = address;
     if (key === this.#root) this.#hasNoRoot = true;
+    else if (key === this.#times) this.#happened = [];
     else if (address.holds === 'thing') this.#hold(address, { thing: 'none', nothingAt }, NOTHING);
     // Where the cook writes no page for some tiles, each looks like the tile over it. An empty page says so.
     else if (address.holds === 'tiles') this.#hold(address, { tiles: [], nothingAt }, NOTHING);
     else if (address.holds === 'lives') this.#hold(address, { lives: 'none', nothingAt }, NOTHING);
+    else if (address.holds === 'names') this.#hold(address, { names: NO_NAMES, nothingAt }, NOTHING);
     else this.#hold(address, { other: [], nothingAt }, NOTHING);
     return true;
   }
@@ -498,7 +536,9 @@ export class HeldPages implements Room<CookedPage>, Held {
   #letInDirectory(address: PageAddress, { entries, size }: CookedDirectory): void {
     const { holds } = address;
     const bytes = AS_OBJECTS * size;
-    if (holds === 'root') {
+    if (keyOf({ address }) === this.#times) {
+      this.#happened = (entries as readonly Piece<TimeEntry, ExactDate>[]).flatMap(({ entries }) => entries);
+    } else if (holds === 'root') {
       const [root] = entries as readonly RootEntry[];
       if (root) this.#openWith(root);
     } else if (holds === 'thing') {
@@ -509,7 +549,10 @@ export class HeldPages implements Room<CookedPage>, Held {
       if (lives) this.#hold(address, { lives }, bytes);
     } else if (holds === 'tiles') this.#hold(address, { tiles: entries as readonly TileEntry[] }, bytes);
     else if (holds === 'material') this.#hold(address, { material: entries as readonly WayDown[] }, bytes);
-    else this.#hold(address, { other: entries }, bytes);
+    else if (holds === 'names') {
+      const [names = NO_NAMES] = entries as readonly Piece<NameEntry, string>[];
+      this.#hold(address, { names }, bytes);
+    } else this.#hold(address, { other: entries }, bytes);
   }
 
   #hold(directory: PageAddress, said: Said, bytes: number): void {
@@ -574,6 +617,10 @@ export class HeldPages implements Room<CookedPage>, Held {
       material: (part) => {
         const page = said({ holds: 'material', part });
         return page && 'material' in page ? page.material : undefined;
+      },
+      names: (piece) => {
+        const page = said({ holds: 'names', piece });
+        return page && 'names' in page ? page.names : undefined;
       },
       isHeld: (page) => [this.#tiles, this.#pictures, this.#specimens].some((pool) => pool.has(page)),
       late: this.#late,

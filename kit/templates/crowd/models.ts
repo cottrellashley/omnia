@@ -28,9 +28,10 @@ import { type Colour, type Corner, colourOf, type Face, type Limb, outOf, type P
  * What the chip needs to draw whoever stands or goes along a line, in rows of 16 bytes: four numbers of 32 bits, the lowest
  * byte first. `kit/shaders/files.wgsl` reads them there.
  *
- * First come 65 rows for each sort, in the order of CROWDS. The first of them has four lengths: how long one of that sort is,
- * how wide and how high, in metres, and how strongly it stirs up the water. The other 64 are what one of them may be, and
- * chance says which:
+ * First come 66 rows for each sort, in the order of CROWDS. The first of them has four lengths: how long one of that sort is,
+ * how wide and how high, in metres, and how strongly it stirs up the water. The second tells of the light that it throws on
+ * the ground: where the lamp is, to the right of its middle, ahead of that and over the ground, and how far its beam
+ * reaches, in metres. The other 64 are what one of them may be, and chance says which:
  *
  *   three numbers  its shape close by, in a street and from afar: in 20 bits the row of its first face, and in 12 how many
  *                  faces it has
@@ -45,7 +46,9 @@ import { type Colour, type Corner, colourOf, type Face, type Limb, outOf, type P
 
 /** So many of one sort may be told apart. */
 export const KINDS = 64;
-const ROWS_A_SORT = 1 + KINDS;
+/** The rows of a sort that stand before its kinds. */
+export const ABOUT_A_SORT = 2;
+const ROWS_A_SORT = ABOUT_A_SORT + KINDS;
 const ROWS_A_FACE = 3;
 const BYTES_A_ROW = 16;
 const STEP = 1 / 256;
@@ -290,12 +293,15 @@ export function modelsForChip(): ModelsForChip {
       row += ROWS_A_FACE;
     }
   }
-  for (const [sort, { measures, foam = 0, kinds }] of sorts.entries()) {
+  for (const [sort, { measures, foam = 0, light, kinds }] of sorts.entries()) {
     const lengths = measures === 'its own' ? [0, 0, 0] : measures;
+    const thrown = light ? [...light.lamp, light.beam ?? 0] : [0, 0, 0, 0];
     const first = sort * ROWS_A_SORT * BYTES_A_ROW;
-    for (const [at, length] of [...lengths, foam].entries()) into.setFloat32(first + 4 * at, length, true);
+    for (const [at, length] of [...lengths, foam, ...thrown].entries()) {
+      into.setFloat32(first + 4 * at, length, true);
+    }
     for (const [at, { shape, paint = NONE, high = 1 }] of kinds.entries()) {
-      const here = first + (1 + at) * BYTES_A_ROW;
+      const here = first + (ABOUT_A_SORT + at) * BYTES_A_ROW;
       for (const [far, faces] of shape.entries()) into.setUint32(here + 4 * far, told.get(faces) ?? 0, true);
       writeColour(into, here + 12, paint, Math.round((high - 1) * 256));
     }

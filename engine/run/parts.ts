@@ -1,3 +1,4 @@
+import type { NameEntry, TimeEntry } from '../../contract/directory.ts';
 import type { Id } from '../../contract/names.ts';
 import type { Outside } from '../../contract/outside.ts';
 import type { Release } from '../../contract/release.ts';
@@ -13,6 +14,7 @@ import type { Run } from '../brain/clock.ts';
 import type { Flight } from '../brain/flight.ts';
 import type { SteppedIn, Widened } from '../brain/moves.ts';
 import type { Moved, PlaceTakenUp } from '../brain/time.ts';
+import type { Loops } from '../draw/loops.ts';
 import type { Often } from './loop.ts';
 
 /**
@@ -29,6 +31,8 @@ export interface Parts {
   readonly line?: AboutLine | undefined;
   /** What the root of the release says of all of it, once it is here. */
   readonly release: Omit<Release, 'clocks'> | undefined;
+  /** What took place in the block, or the most important of it, once that is here. */
+  readonly happened?: readonly TimeEntry[] | undefined;
   /**
    * The outside of each thing on the way to another, from the root of the tree down to that one. The way is empty where
    * the release has no such thing.
@@ -46,10 +50,17 @@ export interface Parts {
   late?(): void;
   /** Whether the last picture took something over from the one before. It comes once more when nothing moves. */
   readonly leansBack?: boolean;
-  /** Works out one picture and draws it in a theme, and says how much of what it shows is here. */
-  show(view: View, window: Window, theme: Theme): Held;
+  /**
+   * Works out one picture and draws it in a theme, and says how much of what it shows is here. `goesOn` is for a view that
+   * has moved on from that of the picture before, and has not jumped away from it.
+   */
+  show(view: View, window: Window, theme: Theme, goesOn?: boolean): Held;
+  /** How the picture that was shown last goes on moving on the beat, or nothing where all of it stands still. */
+  readonly loops?: Loops | undefined;
   /** What has a name in the picture that was shown last. */
   readonly names?: readonly Named[];
+  /** What goes by a name, the best first. Nothing, while a piece of the index is not here yet that may hold some of it. */
+  found(typed: string): readonly NameEntry[] | undefined;
   /**
    * Told at the end of each turn whether the view is moving, and whether it went somewhere else at once. While a flight is
    * under way, it is told the view at which that ends.

@@ -17,7 +17,7 @@ import { asLongitude } from './vectors.ts';
 import { strengthOfOrbit } from './widths.ts';
 
 /*
- * How time goes over from one pace to another, by decision note D-0220.
+ * How time goes over from one pace to another, by decision note D-0232.
  *
  * At speed the light stands at one hour, and whatever goes round fast becomes its ring (D-0190). At rest both are as they
  * are at the date. So when time starts, stops, or runs faster or slower, the picture has a way to go as well. It goes it

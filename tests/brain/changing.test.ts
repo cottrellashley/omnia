@@ -27,7 +27,7 @@ import { blockOf, knownIn, made } from './known.ts';
 import { type Lots, lotsOf, WINDOW } from './views.ts';
 
 /*
- * What a picture shows while time goes over from one pace to another, by decision note D-0220. The light and all that goes
+ * What a picture shows while time goes over from one pace to another, by decision note D-0232. The light and all that goes
  * round swing over by and by. Until then each picture went by its own speed, and passed all that lies between the two paces
  * within a few pictures.
  */

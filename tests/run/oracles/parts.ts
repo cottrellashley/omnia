@@ -1,3 +1,4 @@
+import type { TimeEntry } from '../../../contract/directory.ts';
 import type { Theme } from '../../../contract/theme.ts';
 import type { View, Window } from '../../../contract/view.ts';
 import type { World } from '../../../contract/world.ts';
@@ -18,6 +19,7 @@ import { paceIn } from '../../oracles/flow.ts';
 import { ownWidth, wideWith } from '../../oracles/growth.ts';
 import { draggedBy } from '../../oracles/hand.ts';
 import { clicked, dated, grownTo, ran, zoomed } from '../../oracles/moves.ts';
+import { namesIn } from '../../oracles/names.ts';
 import { wayTo } from '../../worlds/way.ts';
 
 /** How long the parts wait, each in turns of the loop, and what a picture comes to. */
@@ -26,6 +28,8 @@ export interface Waits {
   readonly root?: number;
   /** Until the way to a thing is known, from the turn in which somebody first asks for it. */
   readonly way?: number;
+  /** Until all that took place is known. Without it that never is. */
+  readonly times?: number;
   readonly show?: (view: View, window: Window, theme: Theme) => Held;
   /** What the picture of a view tells of the things in it. The oracles name none. */
   readonly names?: (view: View) => readonly Named[];
@@ -75,7 +79,7 @@ export function movesIn(world: World): Moves {
 /** The other parts of the engine as the loop sees them, on the oracles. They load nothing and draw nothing. */
 export function partsOn(
   world: World,
-  { root = 0, way = 0, show = () => 'all', names = () => [] }: Waits = {},
+  { root = 0, way = 0, times, show = () => 'all', names = () => [] }: Waits = {},
 ): Parts {
   let turn = 0;
   let shown: View | undefined;
@@ -89,6 +93,9 @@ export function partsOn(
     get release() {
       return turn > root ? world.release : undefined;
     },
+    get happened() {
+      return times !== undefined && turn > times ? happenedIn(world) : undefined;
+    },
     wayTo(id) {
       const from = known.get(id) ?? turn + way;
       known.set(id, from);
@@ -98,6 +105,7 @@ export function partsOn(
     get names() {
       return shown ? names(shown) : [];
     },
+    found: (typed) => namesIn(world).filter(({ name }) => name.toLowerCase().includes(typed)),
     drawnAt: (size) => size,
     show(view, window, theme) {
       shown = view;
@@ -105,6 +113,15 @@ export function partsOn(
     },
     moved: () => {},
   };
+}
+
+/** All that took place in a world, each with the way down to where it did. */
+export function happenedIn({ happenings, ...world }: World): TimeEntry[] {
+  return happenings.map(({ effects: _, evidence: _e, account: _a, ...happening }) => {
+    const { where } = happening;
+    if (where === 'everywhere') return happening;
+    return { ...happening, way: wayTo({ happenings, ...world }, where.thing).map(({ id }) => id) };
+  });
 }
 
 function windowOf(size: Size): Window {

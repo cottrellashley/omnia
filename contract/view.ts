@@ -49,7 +49,7 @@ export interface View {
   readonly pace: Pace | ByFlow;
   /**
    * While another pace comes in: by which paces the picture shows whatever goes round, in the order in which they came in.
-   * All of them together count as 1. Without them, it goes by the pace of the view. Decision note D-0220 says why. The
+   * All of them together count as 1. Without them, it goes by the pace of the view. Decision note D-0232 says why. The
    * engine sets them for a picture that is on its way, and a link leaves them out.
    */
   readonly roundsBy?: readonly PaceShare[];

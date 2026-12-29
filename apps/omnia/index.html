@@ -23,7 +23,34 @@
     <header>
       <p id="wordmark" data-over-picture><i></i>Omnia</p>
       <nav id="steps-around" aria-label="What lies round it" data-over-picture></nav>
+      <button
+        id="search"
+        type="button"
+        popovertarget="find"
+        aria-label="Find a place or a moment"
+        title="Find a place or a moment ( / )"
+        data-over-picture
+      ></button>
     </header>
+    <section id="find" popover aria-label="Find a place or a moment">
+      <input
+        id="find-words"
+        type="text"
+        role="combobox"
+        placeholder="Where to?"
+        aria-label="The name of a place or a moment"
+        aria-autocomplete="list"
+        aria-controls="found"
+        aria-expanded="true"
+        maxlength="200"
+        autocomplete="off"
+        autocapitalize="off"
+        spellcheck="false"
+        autofocus
+      />
+      <div id="found" role="listbox" aria-label="What goes by that name"></div>
+      <p id="none-found" role="status" hidden>Nothing here goes by that name.</p>
+    </section>
 
     <aside id="side" data-over-picture>
       <div
@@ -52,6 +79,7 @@
       <div id="time" data-over-picture>
         <p id="moment"></p>
         <button id="now" type="button">Now</button>
+        <p id="happens"></p>
         <div id="running">
           <button id="flow" type="button" hidden>By itself</button>
           <button id="back" type="button" aria-label="Run back by itself" title="Run back"></button>
@@ -74,6 +102,7 @@
         <i id="date-here"></i>
         <div id="ticks"></div>
       </div>
+      <nav id="moments" data-over-picture aria-label="What took place"></nav>
       <p id="owed" hidden></p>
     </footer>
 
@@ -128,7 +157,8 @@
       </div>
       <p id="hands">
         Drag to turn. Zoom with the wheel or two fingers. Click a thing to pick it, and click it twice to fly there. The
-        arrows turn as well, plus and minus zoom, Enter flies to what is picked, and the space bar stops and starts time.
+        arrows turn as well, plus and minus zoom, Enter flies to what is picked, and the space bar stops and starts time. A
+        slash opens the search for a place or a moment.
       </p>
       <details id="sources">
         <summary>Sources and credits</summary>

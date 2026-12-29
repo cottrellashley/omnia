@@ -26,6 +26,25 @@ export function meanWhere(
   });
 }
 
+/** How much each pixel differs from the one on its left, on the mean, where the distance from the middle is a wanted one. */
+export function roughWhere(
+  isWanted: (away: number) => boolean,
+  picture: Pixels,
+  { across, down }: Size,
+): number {
+  let [all, count] = [0, 0];
+  for (let row = 0; row < down; row += 1) {
+    for (let column = 1; column < across; column += 1) {
+      const away = Math.hypot(column + 0.5 - across / 2, row + 0.5 - down / 2) / Math.min(across, down);
+      if (!isWanted(away)) continue;
+      const at = 4 * (row * across + column) + 1;
+      all += Math.abs((picture[at] as number) - (picture[at - 4] as number));
+      count += 1;
+    }
+  }
+  return all / count;
+}
+
 /** By how much two colours differ in the one of their three parts that differs the most. */
 export function apart(one: readonly number[], other: readonly number[]): number {
   return Math.max(...one.map((part, at) => Math.abs(part - (other[at] as number))));

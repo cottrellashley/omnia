@@ -70,8 +70,10 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
       count.set(whose, (count.get(whose) ?? 0) + 1);
       // The line of time goes over the whole life of its thing, as far as the release does.
       const { start: born, end: gone } = owner?.life ?? {};
+      const of = owner?.id ?? (world.things.find(({ parent }) => parent === undefined)?.id as Id);
       expect(lineOfTime(known, view)).toEqual({
-        of: owner?.id ?? world.things.find(({ parent }) => parent === undefined)?.id,
+        of,
+        within: wayTo(world, of).slice(0, -1),
         from: born && compareDates(born.date, start) > 0 ? born.date : start,
         to: gone && compareDates(gone.date, present) < 0 ? gone.date : present,
         flow,

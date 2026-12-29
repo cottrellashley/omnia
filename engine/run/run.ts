@@ -1,8 +1,10 @@
 import type { Theme } from '../../contract/theme.ts';
 import type { Quality, View } from '../../contract/view.ts';
+import type { Move, Search } from '../act/actions.ts';
 import type { AboutLine, Notice, Settled } from '../act/notices.ts';
 import type { Asked, Opening, ToEngine } from '../act/threads.ts';
 import { isChanging } from '../brain/clock.ts';
+import { phaseFor, runOn } from './beat.ts';
 import { runningNow } from './going.ts';
 import { everyPicture, type PictureTime } from './loop.ts';
 import type { Held, Parts } from './parts.ts';
@@ -32,24 +34,30 @@ export function runEngine(port: MessagePort, partsFor: (opening: Opening) => Par
 
 function runVisit(
   port: MessagePort,
-  { first, size: opened, picture, theme: chosen }: Opening,
+  { first, size: opened, picture, theme: chosen, isStill }: Opening,
   parts: Parts,
 ): void {
   const tell = (notice: Notice) => port.postMessage(notice);
   let [size, theme] = [opened, chosen];
   /** What came since the last turn that did not break. */
-  let asked: readonly Asked[] = first;
+  let asked: readonly Asked<Move>[] = [];
+  /** Who looks for a name and has no answer yet. */
+  let seeking: readonly Asked<Search>[] = [];
   // Nobody knows any more what a person did before a breakdown. So only an answer to the last picture still counts.
   let visit: Visit = { picture, touched: picture, waits: [] };
-  let shown: { readonly view: View; readonly quality: Quality; readonly theme: Theme } | undefined;
+  let shown: LastShown | undefined;
+  /** How far the beat has gone, from 0 up to 1. */
+  let beat = 0;
   /** For how many pictures' time the view has stood. */
   let stood = Number.POSITIVE_INFINITY;
   let isOpened = false;
+  let isToldOfTimes = false;
   /** What was told of the line last. */
   let line: AboutLine['line'] | undefined;
 
+  for (const one of first) take(one);
   port.onmessage = ({ data }: MessageEvent<ToEngine>) => {
-    if ('action' in data) asked = [...asked, data];
+    if ('action' in data) take(data);
     else if ('size' in data) size = data.size;
     else if ('theme' in data) theme = data.theme;
   };
@@ -59,8 +67,8 @@ function runVisit(
         turn(time);
       } catch (error) {
         // Nothing of it was done, and whoever asked is not to wait for it. The next turn starts from where the last one was.
-        letGo(asked);
-        asked = [];
+        letGo([...asked, ...seeking]);
+        [asked, seeking] = [[], []];
         // What waited for a page may be what broke, and it would break each turn from now on.
         if (parts.release) letGo(visit.waits);
         if (parts.release) visit = { ...visit, waits: [] };
@@ -69,6 +77,18 @@ function runVisit(
     },
     () => parts.often ?? 'as a rule',
   );
+
+  function take({ action, ...rest }: Asked): void {
+    if ('find' in action) seeking = [...seeking, { action, ...rest }];
+    else asked = [...asked, { action, ...rest }];
+  }
+
+  /** Answers whoever looks for a name, and says whether it could. It changes nothing, so no view follows from it. */
+  function hasAnswered({ action: { find: typed }, number }: Asked<Search>): boolean {
+    const found = parts.found(typed);
+    if (found) tell({ found, typed, number });
+    return found !== undefined;
+  }
 
   function letGo(given: readonly Asked[]): void {
     for (const { action, number } of given) tell({ refused: action, number, why: [] });
@@ -87,12 +107,16 @@ function runVisit(
     }
     if (!isOpened) tell({ opened: release });
     isOpened = true;
+    if (parts.happened && !isToldOfTimes) tell({ happened: parts.happened });
+    isToldOfTimes = parts.happened !== undefined;
+    seeking = seeking.filter((one) => !hasAnswered(one));
 
     const known = { release, moves, wayTo: (id: string) => parts.wayTo(id) };
     const next = nextVisit(visit, { asked, size, ...time }, known);
     const { view, run, glide, flight } = next.visit;
     // A jump is seen as a still, and so is what stands. Only what moves is drawn with fewer pixels on a slow chip.
-    const isMoving = !next.hasJumped && (view !== visit.view || stood < AT_REST * time.aSecond);
+    const goesOn = !next.hasJumped && view !== visit.view;
+    const isMoving = goesOn || (!next.hasJumped && stood < AT_REST * time.aSecond);
     const best = parts.drawnAt(size);
     const drawn = isMoving ? parts.drawnAt(size, true) : best;
     const quality: Quality = { ...drawn, pictures: time.aSecond };
@@ -105,30 +129,37 @@ function runVisit(
       drawing === shown.view &&
       theme === shown.theme &&
       isSame(quality, shown.quality);
+    const isAsked = !isAsBefore || hasNews || next.done.length > 0;
+    // A chip that is too slow for all the pixels rests while the view does, and so does the beat. Later that goes on from there.
+    const isSlow = parts.drawnAt(size, true).across < best.across;
+    if (!isStill && (isMoving || !isSlow)) beat = runOn(beat, time.passed / time.aSecond);
+    const phase = phaseFor(parts.loops, beat);
     let notice: Notice | undefined;
-    if (view && drawing && (!isAsBefore || hasNews || next.done.length > 0)) {
-      // Nothing moves on the beat yet.
-      const held = parts.show(drawing, { ...size, quality, beat: 0 }, theme);
+    if (view && drawing && (isAsked || (parts.loops !== undefined && phase !== shown?.phase))) {
+      const held = parts.show(drawing, { ...size, quality, beat: phase }, theme, goesOn);
       const settled = settledAs(held, {
         isOnItsWay: Boolean(glide ?? flight),
         isRunning: Boolean(run),
         isEased: drawn.across < best.across,
         leansBack: parts.leansBack === true,
       });
-      const lineOfTime = moves.timeAt(view);
-      notice = {
-        picture: next.visit.picture,
-        view,
-        quality,
-        chosen: moves.aboutAt(view),
-        pace: moves.paceOf(view),
-        settled,
-        names: parts.names ?? [],
-        around: moves.aroundAt(view),
-        ...(lineOfTime && { time: lineOfTime }),
-        done: next.done,
-      };
-      shown = { view: drawing, quality, theme };
+      // Where only the beat has gone on, the page has heard all of it.
+      if (isAsked || settled !== shown?.settled) {
+        const lineOfTime = moves.timeAt(view);
+        notice = {
+          picture: next.visit.picture,
+          view,
+          quality,
+          chosen: moves.aboutAt(view),
+          pace: moves.paceOf(view),
+          settled,
+          names: parts.names ?? [],
+          around: moves.aroundAt(view),
+          ...(lineOfTime && { time: lineOfTime }),
+          done: next.done,
+        };
+      }
+      shown = { view: drawing, quality, theme, phase, settled };
     }
     // From here on all of it is done.
     stood = view === visit.view ? stood + time.passed : 0;
@@ -138,6 +169,16 @@ function runVisit(
     if (notice) tell(notice);
     parts.moved(stood < A_MOMENT * time.aSecond, next.hasJumped, flight?.flight.end);
   }
+}
+
+/** The last picture that was shown. */
+interface LastShown {
+  readonly view: View;
+  readonly quality: Quality;
+  readonly theme: Theme;
+  /** How far the beat had gone in it. */
+  readonly phase: number;
+  readonly settled: Settled;
 }
 
 function isSame(one: Quality, other: Quality): boolean {

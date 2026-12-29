@@ -15,7 +15,7 @@ import { softly } from './widths.ts';
  * be as wrong as any other, and the picture would flicker. So what the view is about stands still there, and so does all
  * that this lies in. Whatever goes round beside it becomes its ring.
  *
- * While another pace comes in, a picture goes by both, and by each of them for a share (D-0220).
+ * While another pace comes in, a picture goes by both, and by each of them for a share (D-0232).
  */
 
 const { standsStill, becomesRing } = limits.fastTime;

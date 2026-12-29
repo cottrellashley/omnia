@@ -17,7 +17,7 @@ Directory, material "plasma": one page, b9096715ffe50721
 Directory, material "rock": one page, d4fd41640206c488
 Directory, material "steel": one page, f07beceb56e2f0e1
 Directory, material "water": one page, cb71885ecbd8e339
-Directory, names piece 0: one page, e370df3c41703f62
+Directory, names piece 0: one page, 6536cc4dc4702c39
 Directory, root: one page, 73c76f4960c52548
 Directory, thing block:one/all: one page, 7f17ca63ce3f4935
 Directory, thing block:one/galaxy: one page, 544098b96e28f2f8
@@ -63,7 +63,7 @@ Directory, tiles block:one/town "ground" {"face":2,"level":0,"x":0,"y":0}: one p
 Directory, tiles block:one/town "ground" {"face":3,"level":0,"x":0,"y":0}: one page, 31dcaab24c61456b
 Directory, tiles block:one/town "ground" {"face":4,"level":0,"x":0,"y":0}: one page, 71146565d93f523d
 Directory, tiles block:one/town "ground" {"face":5,"level":0,"x":0,"y":0}: one page, 8ed85327fc7564cf
-Directory, times piece 0: one page, 5ee863321467d262
+Directory, times piece 0: one page, 0fa27835eb0a121a
 Outlines of block:one/home, map "map", whole: one page, 4278ff55d497922b
 Tiles of block:one/home, map "map", layer "borders" on plate "north", level 0: 4 pages, d14c3a8e2b40cd0f
 Tiles of block:one/home, map "map", layer "borders" on plate "north", level 1: 4 pages, bcb0dc2f592ad346

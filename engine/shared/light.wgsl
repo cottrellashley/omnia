@@ -293,7 +293,8 @@ fn thrown_back(surface: Surface, way: vec3f, toward: vec3f, pixel: f32) -> vec3f
   // A smooth surface is taken as many small mirrors that lean each their own way, as waves do. This says how much. On a
   // small ball the ground itself turns within a pixel, and its mirrors with it.
   let sees = max(dot(faces, toward), 0.001);
-  let leans = max((1 - surface.gloss) * (1 - surface.gloss) * 0.4, 0.0004) + pixel * pixel / (6 * max(sees, 0.1));
+  let dull = (1 - surface.gloss) * (1 - surface.gloss);
+  let leans = max(dull * select(WAVES, PANES, is_standing(surface)), 0.0004) + pixel * pixel / (6 * max(sees, 0.1));
   let half = normalize(way + toward);
   let square = max(dot(faces, half), 0.001);
   // Most of them lean a little, and some a good deal. So a shine has a bright heart, and goes over softly into the sea.
@@ -307,6 +308,10 @@ fn thrown_back(surface: Surface, way: vec3f, toward: vec3f, pixel: f32) -> vec3f
   // A mirror for the lamp would burn a white hole into the picture. So it comes near to a limit, as on a film.
   return even + shine / (1 + 1.1 * shine);
 }
+// How far those mirrors lean, against how dull the surface is. Waves lean much further than glass is bent. At the smoothness
+// of the sea this is what was measured on real waves in a light wind.
+const WAVES = 1.8;
+const PANES = 0.4;
 
 // How much of the small mirrors the others do not hide, on the way to a lamp or to the eye.
 fn not_hidden(rise: f32, leans: f32) -> f32 {
@@ -351,7 +356,7 @@ fn behind_air(sum: vec3f, which: u32, thing: u32, cover: f32, place: vec2f, way:
   if apart - 0.5 * pixel >= top { return sum; }
   let aside = closest / max(apart, 1e-9);
   let picture = body.middle.z * step / body.radius + dot(beside, onward);
-  let stands = picture - (max(body.middle.z + body.radius, 0) + STANDS) * step / body.radius;
+  let stands = picture - (comes_out(body) + STANDS) * step / body.radius;
   let ends = picture + far * step / body.radius;
 
   // Seen from afar the air is a bright thread along the edge of the body, far thinner than a pixel. A pixel with one way
@@ -411,6 +416,14 @@ fn behind_air(sum: vec3f, which: u32, thing: u32, cover: f32, place: vec2f, way:
     }
   }
   return result - sum + sum * left;
+}
+
+// How far the ground of a body comes out of the plane of the picture toward the eye, as far as the picture shows it. A ball
+// whose ground is seen aslant from close by comes out much further past the edge of the picture, and nobody stands so far
+// off.
+fn comes_out(body: Body) -> f32 {
+  let aside = max(length(body.middle.xy) - length(eye.reach), 0);
+  return max(body.middle.z + sqrt(max(body.radius * body.radius - aside * aside, 0)), 0);
 }
 
 // So many ways through each side of an edge give its light to within 3% of what 1,000 of them would give.

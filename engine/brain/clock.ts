@@ -43,7 +43,7 @@ export interface Change {
 
 /**
  * How a picture goes over from the way in which whatever goes round is shown at one pace to that at another, by decision
- * note D-0220. A date that runs faster and faster would pass the pace at which something comes to a stand within one
+ * note D-0232. A date that runs faster and faster would pass the pace at which something comes to a stand within one
  * picture. So the date keeps the slower of the two paces for as long as this takes.
  */
 export interface TurnOver {

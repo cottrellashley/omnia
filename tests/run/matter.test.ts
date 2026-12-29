@@ -24,7 +24,8 @@ afterEach(() => vi.unstubAllGlobals());
 describe('on the way into a piece of brick', { timeout: 60_000 }, () => {
   const world = worldOfMatter('wall');
   const { name: release, firstView } = world.release;
-  const { opensAtReaches: OPENS } = limits.pictures.sample;
+  // A piece of brick is one block that was cut out.
+  const { blockOpensAtReaches: OPENS } = limits.pictures.sample;
   let whole: Cooked;
   let pages: Awaited<ReturnType<typeof pagesOn>>;
   /** All of the release, held at once. */

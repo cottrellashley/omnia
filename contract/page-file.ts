@@ -37,7 +37,7 @@ import { TILE_PIXELS } from './tiles.ts';
  * | the head | What the page is, in JSON |
  * | 4 bytes | How many bytes the list takes |
  * | the list | The entries, as a list in JSON. A tile has none, and nor have heights, a picture and a page of stays. What stands in a tile is written as `asRows` gives it |
- * | the rest | The grids of distances of a tile, of outsides and of coarse looks, one after another. Or the heights of a tile, or its picture. Or the stays with their dates. Or the rows of a specimen |
+ * | the rest | The grids of distances of a tile, of outsides and of coarse looks, one after another. Or the heights of a tile, or its picture with what changes in it. Or the stays with their dates. Or the rows of a specimen |
  *
  * The first two never change, in any version of the contract, because the head is where a page says which version it is.
  *
@@ -64,7 +64,7 @@ export type Content =
   | { readonly header: StaysHeader; readonly stays: Stays }
   | { readonly header: SpecimenHeader; readonly specimen: OpenSpecimen };
 
-/** Lays out a page. Grids are written as `asDifferences` gives them, stays as `asColumns` does, and a picture as `asFolded`. */
+/** Lays out a page. Grids are written as `asDifferences` gives them, stays as `asColumns` does, and a picture as `asFolded` and `timesAsFolded`. */
 export function layOut(
   head: object,
   entries: readonly unknown[],

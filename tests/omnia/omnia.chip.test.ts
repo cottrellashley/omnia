@@ -2,9 +2,11 @@ import { resolve } from 'node:path';
 import type { Page } from 'playwright-core';
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest';
 import { BROKEN, dateInWords, lengthInWords } from '../../apps/omnia/words.ts';
+import type { Happening } from '../../contract/happenings.ts';
 import { linkOf, readLink } from '../../contract/link.ts';
 import { THEMES } from '../../contract/theme.ts';
 import { type Calendar, calendarOf } from '../../contract/time/calendar.ts';
+import { compareDates, type ExactDate } from '../../contract/time/dates.ts';
 import type { View } from '../../contract/view.ts';
 import type { Notice } from '../../engine/act/notices.ts';
 import { type OpenPage, type PinnedBrowser, startBrowser } from '../../tools/browser/browser.ts';
@@ -294,6 +296,59 @@ describe('round the picture', { timeout: PATIENCE }, () => {
     await untilSaid(page, { title: names.at(-1) ?? '', settled: 'It is settled.' });
   });
 
+  test('whoever types a name flies to that place, and to the date of a moment as well', async () => {
+    const page = await openPage('one');
+    await untilSaid(page, saidOf('one', FIRST));
+    const names = page.locator('#found strong');
+    expect(await page.isVisible('#find')).toBe(false);
+    await page.click('#search');
+    // Nothing is typed yet, so it names what there is to see.
+    await until(() => names.count()).toBeGreaterThan(8);
+    await page.keyboard.type('moon');
+    await until(() => names.allTextContents()).toEqual(['The moon']);
+    await page.keyboard.press('Enter');
+    await untilSaid(page, { chosen: 'block:one/moon', settled: 'It is settled.' });
+    expect(await page.isVisible('#find')).toBe(false);
+    const { date } = saidOf('one', FIRST);
+    expect(await said(page, 'date')).toBe(date);
+    // The keys belong to the picture again.
+    await page.keyboard.press('/');
+    await page.keyboard.type('coll');
+    await until(() => page.locator('#found > div').allTextContents()).toEqual([
+      expect.stringMatching(/^The collision.*4\.51 billion years ago$/),
+    ]);
+    await page.click('#found > div');
+    await untilSaid(page, { chosen: 'block:one/home', settled: 'It is settled.' });
+    expect(await said(page, 'date')).not.toBe(date);
+    expect(await page.isVisible('#find')).toBe(false);
+  });
+
+  test('the arrows go along the names, and Escape puts the search away and changes nothing', async () => {
+    const page = await openPage('one');
+    await untilSaid(page, saidOf('one', FIRST));
+    await page.keyboard.press('Control+k');
+    await until(() => page.evaluate(() => document.activeElement?.id)).toBe('find-words');
+    const marked = page.locator('#found [aria-selected="true"] strong');
+    await page.keyboard.type('the');
+    await until(() => marked.count()).toBe(1);
+    const names = await page.locator('#found strong').allTextContents();
+    expect(names.length).toBeGreaterThan(3);
+    expect(await marked.allTextContents()).toEqual(names.slice(0, 1));
+    await page.keyboard.press('ArrowDown');
+    await until(() => marked.allTextContents()).toEqual(names.slice(1, 2));
+    // Before the first comes the last.
+    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('ArrowUp');
+    await until(() => marked.allTextContents()).toEqual(names.slice(-1));
+    await page.keyboard.type(' nobody');
+    await until(() => page.isVisible('#none-found')).toBe(true);
+    expect(await marked.count()).toBe(0);
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Escape');
+    await until(() => page.isVisible('#find')).toBe(false);
+    await untilSaid(page, saidOf('one', FIRST));
+  });
+
   test('a click on the ruler flies to a width, and a drag takes the picture along', async () => {
     const page = await openPage('one');
     await untilSaid(page, saidOf('one', FIRST));
@@ -328,6 +383,26 @@ describe('round the picture', { timeout: PATIENCE }, () => {
     expect(await page.isVisible('#now')).toBe(false);
     const words = await page.locator('#ticks span').allTextContents();
     expect(words.at(-1)).toBe('Now');
+  });
+
+  test('the line of time names what took place, and a click on a name goes there and stays', async () => {
+    const page = await openPage('one');
+    await untilSaid(page, saidOf('one', FIRST));
+    const name = page.getByRole('button', { name: /^The collision, 4\.51 billion years ago$/ });
+    await name.waitFor();
+    await page.click('#back');
+    await until(() => page.getAttribute('#back', 'aria-pressed')).toBe('true');
+    await name.click();
+    const { life } = tinyWorld('one').happenings.find(({ id }) => id === 'block:one/collision') as Happening;
+    const { date } = await untilLinked(page, ({ date }) => {
+      return compareDates(date, life.start.date) >= 0 && compareDates(date, life.end?.date as ExactDate) < 0;
+    });
+    await untilSaid(page, { happens: 'The collision' });
+    expect(await page.getAttribute('#back', 'aria-pressed')).toBe('false');
+    expect((await untilLinked(page, () => true)).date).toEqual(date);
+    // Long before it nothing went on.
+    await page.locator('#ages').press('Home');
+    await untilSaid(page, { happens: '' });
   });
 });
 

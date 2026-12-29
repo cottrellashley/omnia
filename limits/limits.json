@@ -599,15 +599,16 @@
     },
     "wayIn": {
       "limit": "The way in to a thing from what lies round it",
-      "proposed": "The middle of the picture goes from the one to the other between 4 times and 1 times the distance between them. The top starts to turn with it, and is done at a 32nd of that distance",
-      "fromTimes": 4,
+      "proposed": "The middle of the picture goes from the one to the other between 8 times and 1 times the distance between them. It goes by the width itself, and not by its doublings. The top starts to turn with it, and is done at a 32nd of that distance",
+      "fromTimes": 8,
       "toTimes": 1,
       "topAtPartOf": 32
     },
     "sample": {
       "limit": "A sample of matter that opens in what it lies in",
-      "proposed": "It begins to show at a width of 45 times its reach, and hides all of that at 2.2 times. It never begins before what it lies in has hidden the last one",
+      "proposed": "It begins to show at a width of 45 times its reach, or of 18 times where it was cut out of a surface as one block. It hides all of that at 2.2 times. It never begins before what it lies in has hidden the last one",
       "opensAtReaches": 45,
+      "blockOpensAtReaches": 18,
       "hidesAtReaches": 2.2
     },
     "underMiddle": {
@@ -618,9 +619,10 @@
       "crossesAtMostOneIn": 50
     },
     "beat": {
-      "limit": "The loop that samples of matter move on",
-      "proposed": "12 s from one beat to the next",
-      "seconds": 12
+      "limit": "The loop that samples of matter and strokes on water move on",
+      "proposed": "12 s from one beat to the next. Water takes 12 steps in each second",
+      "seconds": 12,
+      "drawingsASecond": 12
     },
     "inFront": {
       "limit": "What stands in front of the chosen thing",
@@ -675,10 +677,10 @@
     },
     "fastScreen": {
       "limit": "A screen that can show more than 60 pictures a second",
-      "proposed": "It gets up to 120 while something moves and the chip needs no more than 6.75 ms for one picture",
+      "proposed": "It gets up to 120 while something moves and the chip needs no more than 8.33 ms for one picture",
       "moreThan": 60,
       "upTo": 120,
-      "chipAtMostMs": 6.75
+      "chipAtMostMs": 8.33
     },
     "leftOver": {
       "limit": "What a click leaves over",
@@ -731,9 +733,10 @@
     },
     "whole": {
       "limit": "The end of the ruler on a date",
-      "proposed": "Where the whole is as large in the picture as at the end of the whole ruler. Over the first 7th of the doublings by which the whole grows, and over 7 of them at most, the end stands still. A view within 8 times of the end goes along with it",
+      "proposed": "Where the whole is as large in the picture as at the end of the whole ruler. Over the first 7th of the doublings by which the whole grows, and over 7 of them at most, the end stands still. Over 1 doubling before that is over, and over as many after it, the end takes up the growth evenly. A view within 8 times of the end goes along with it",
       "standsForPartOf": 7,
       "standsForDoublings": 7,
+      "slowsForDoublings": 1,
       "goesAlongWithin": 8
     },
     "changeOfPace": {

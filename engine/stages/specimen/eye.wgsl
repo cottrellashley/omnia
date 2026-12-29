@@ -36,6 +36,15 @@ struct Picture {
   face: vec4f,
   // The colour of the whole sample in white light, and how rough it is.
   wash: vec4f,
+  // The surface goes on round the first sample. How far this bed has sunk under the face, in widths, and how much of the light
+  // of the surface at each pixel the face still has. Where the sample is a block that was cut out, the bed looks as that block
+  // does, and this is how far from the middle of the face that look has spread. For any other sample it is less than 0, and
+  // without a bed it is 0.
+  sunk: f32,
+  stays: f32,
+  spread: f32,
+  // How far the dusk has come in at the edges of the picture.
+  dusk: f32,
 }
 
 struct Sample {
@@ -63,12 +72,17 @@ struct Sample {
   cells: vec3u,
   // The row at which its forms begin.
   forms: u32,
+  // The colour that its material shows outside, and the one that the very surface has which it is cut from. Whatever has the
+  // one shows in the other.
+  told: vec4f,
+  taken_on: vec4f,
 }
 
 // A picture shows two samples at most. Whatever is drawn says in one number whose it is, which of its pieces, and which
-// of the many of that piece.
+// of the many of that piece. One bit is for the bed: the surface that a block was cut from, which goes on in its look.
 const PIECE_AT = 26u;
-const NTH = 0x3ffffffu;
+const BED = 0x2000000u;
+const NTH = 0x1ffffffu;
 // The sample that a pass is at work on, from its first line on.
 var<private> which: u32;
 

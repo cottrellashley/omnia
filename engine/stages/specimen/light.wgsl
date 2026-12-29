@@ -63,6 +63,20 @@ fn point_at(corner: vec2f) -> vec2f {
   return (corner - picture.size / 2) * vec2f(1, -1) * picture.pixel;
 }
 
+// How rough a surface is at one pixel. Where it turns on the way to the next one, it faces many ways within this one, and
+// throws the light of the lamp as widely as a rougher one would. Else a glint as small as a pixel would come and go with each
+// step of the zoom.
+fn rough_at(pixel: vec2i, rough: f32, facing: vec3f) -> f32 {
+  let last = vec2i(picture.size) - 1;
+  let aside = textureLoad(facings, min(pixel + vec2i(1, 0), last), 0).xyz - facing;
+  let below = textureLoad(facings, min(pixel + vec2i(0, 1), last), 0).xyz - facing;
+  let turns = min((dot(aside, aside) + dot(below, below)) / 2, MOST_TURNS);
+  let a = rough * rough;
+  return sqrt(sqrt(min(a * a + turns, 1)));
+}
+
+const MOST_TURNS = 0.18;
+
 // The light that comes from one pixel, and how far the lens spreads it.
 fn lit_at(pixel: vec2i, point: vec2f) -> vec4f {
   let far = behind(point);
@@ -74,9 +88,9 @@ fn lit_at(pixel: vec2i, point: vec2f) -> vec4f {
   let place = vec3f(point * (1 - picture.perspective * toward), toward);
   let wash_and_rough = textureLoad(washes, pixel, 0);
   let wash = wash_and_rough.rgb * wash_and_rough.rgb;
-  let rough = max(wash_and_rough.a, 0.08);
   let facing_and_glow = textureLoad(facings, pixel, 0);
   let facing = normalize(facing_and_glow.xyz);
+  let rough = rough_at(pixel, max(wash_and_rough.a, 0.08), facing);
   let eye = normalize(vec3f(-picture.perspective * point, 1));
   let half_size = vec2i(textureDimensions(darks));
   let open = textureLoad(darks, min(pixel / 2, half_size - 1), 0).x;

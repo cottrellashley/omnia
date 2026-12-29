@@ -100,6 +100,32 @@ test('without a name the plain page opens the first world of the site', {
   await page.close();
 });
 
+test('the page names all the code that it opens with, and whoever comes back fetches none of it', {
+  timeout: 2 * PATIENCE,
+}, async () => {
+  const { page } = await opened('omnia/?world=one');
+  /** The code that this visit has used, and how many bytes of it came over the line. */
+  const code = async () => {
+    const files = await page.evaluate(() => {
+      const all = performance.getEntriesByType('resource') as PerformanceResourceTiming[];
+      return all.map(({ name, transferSize }) => ({ name, transferSize }));
+    });
+    return files.filter(({ name }) => name.endsWith('.js'));
+  };
+  const used = await code();
+  // The page and its two workers.
+  expect(used.filter(({ name }) => name.includes('/worker')).length).toBeGreaterThanOrEqual(2);
+  const words = await (await fetch(new URL('omnia/', site.address))).text();
+  for (const { name } of used) expect(words).toContain(`"${new URL(name).pathname}"`);
+
+  await page.goto(new URL('omnia/?world=two', site.address).href);
+  await page.waitForFunction(() => document.querySelector('#settled')?.textContent === 'It is settled.');
+  const again = await code();
+  expect(again.length).toBeGreaterThan(0);
+  for (const { name, transferSize } of again) expect(transferSize, name).toBe(0);
+  await page.close();
+});
+
 test('the picture itself names whoever asks for that, and leads to all the others', {
   timeout: 2 * PATIENCE,
 }, async () => {

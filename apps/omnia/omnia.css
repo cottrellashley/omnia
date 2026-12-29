@@ -162,8 +162,7 @@
 .omnia header {
   top: 0;
   display: grid;
-  /* On the right it leaves room for the details. */
-  grid-template-columns: 1fr auto minmax(92px, 1fr);
+  grid-template-columns: 1fr auto minmax(128px, 1fr);
   align-items: center;
   padding-block: var(--top) 44px;
   background: linear-gradient(180deg, #040913e6, #040913b8 45%, #04091352 76%, transparent);
@@ -244,6 +243,126 @@
 }
 .omnia #steps-around button[aria-pressed="true"]::after {
   transform: none;
+}
+
+/* A glass to look with. On its right it leaves room for the details. */
+.omnia #search {
+  position: relative;
+  justify-self: end;
+  width: 32px;
+  height: 32px;
+  margin-right: 72px;
+  padding: 0;
+  background: none;
+  transition: color 160ms;
+}
+.omnia #search::before,
+.omnia #search::after {
+  position: absolute;
+  content: "";
+}
+.omnia #search::before {
+  top: 9px;
+  left: 9px;
+  width: 11px;
+  height: 11px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  filter: drop-shadow(0 1px 2px #020712a6);
+}
+.omnia #search::after {
+  top: 20.5px;
+  left: 17.5px;
+  width: 6.5px;
+  height: 1.5px;
+  background: currentColor;
+  transform: rotate(45deg);
+}
+.omnia #search:hover {
+  color: var(--gold);
+}
+.omnia #find {
+  inset: calc(var(--top) + 52px) auto auto 50%;
+  width: min(460px, calc(100vw - 28px));
+  max-height: min(560px, calc(100dvh - 120px));
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: var(--rule);
+  border-top: 1px solid var(--gold);
+  background: #080f1bfc;
+  color: var(--paper);
+  box-shadow: 0 16px 42px #0008;
+  transform: translateX(-50%);
+}
+.omnia #find:popover-open {
+  display: flex;
+  flex-direction: column;
+  animation: come-softly 160ms;
+}
+.omnia #find-words {
+  flex: none;
+  width: 100%;
+  padding: 15px 20px 14px;
+  border: 0;
+  border-bottom: var(--rule);
+  border-radius: 0;
+  outline: 0;
+  background: none;
+  color: inherit;
+  font: 400 21px / 1.3 var(--serif);
+}
+.omnia #find-words::placeholder {
+  color: #b9c5d399;
+}
+.omnia #found {
+  margin: 0;
+  padding: 6px 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: #cad9ed5c transparent;
+  scrollbar-width: thin;
+}
+.omnia #found > div {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  padding: 7px 20px;
+  color: var(--ash);
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.omnia #found :is(strong, span) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.omnia #found strong {
+  margin-right: auto;
+  color: var(--paper);
+  font: 400 16px / 1.35 var(--serif);
+}
+/* Where it lies gives way before its name does. */
+.omnia #found span {
+  flex-shrink: 1000;
+}
+.omnia #found time {
+  flex: none;
+  color: var(--gold);
+}
+.omnia #found :empty {
+  display: none;
+}
+.omnia #found > div:is(:hover, [aria-selected="true"]) {
+  background: #ffffff12;
+}
+.omnia #found > div[aria-selected="true"] {
+  box-shadow: inset 2px 0 var(--gold);
+}
+.omnia #none-found {
+  margin: 0;
+  padding: 0 20px 18px;
+  color: var(--ash);
 }
 
 /* The ruler has the widest at its top, and the Planck length at its foot. */
@@ -431,11 +550,77 @@
   letter-spacing: -0.006em;
   white-space: nowrap;
 }
+/* What goes on at the date, or has just passed. */
+.omnia #happens {
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font: 400 clamp(17px, 1.45vw, 22px) / 1.3 var(--serif);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .omnia #running {
   display: flex;
   align-items: center;
   gap: 7px;
   margin-left: auto;
+}
+/* What took place, by name. Each leads to its date. What has no room for its name is a mark, and shows it while a hand is on it. */
+.omnia #moments {
+  position: relative;
+  height: 0;
+}
+.omnia #moments button {
+  position: absolute;
+  top: -20px;
+  padding: 4px 0 2px;
+  border: 0;
+  background: none;
+  font-size: 11px;
+  line-height: 14px;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+.omnia #moments button::before {
+  position: absolute;
+  top: -10.25px;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  content: "";
+  background: var(--paper);
+  box-shadow: 0 0 0 2px #0a1421;
+  transform: translate(-50%, 0) rotate(45deg);
+}
+.omnia #moments .first {
+  transform: none;
+}
+.omnia #moments .first::before {
+  left: 0;
+}
+.omnia #moments .mark {
+  top: -35.25px;
+  width: 10px;
+  height: 16px;
+  padding: 0;
+}
+.omnia #moments .mark::before {
+  top: 5.5px;
+  width: 5px;
+  height: 5px;
+  background: #cad9ed;
+}
+.omnia #moments .mark:is(:hover, :focus-visible)::after {
+  position: absolute;
+  top: 13.25px;
+  left: 50%;
+  padding: 6px 8px 5px;
+  content: attr(data-name);
+  background: #050c17;
+  font-size: 11px;
+  line-height: 14px;
+  transform: translateX(calc(-50% + var(--aside)));
 }
 .omnia #time button {
   height: 32px;
@@ -457,6 +642,17 @@
 }
 
 /* What a hand is on, and what holds now. */
+/* While a mark shows its name, those beside it stand back. */
+.omnia footer:has(.mark:is(:hover, :focus-visible)) :is(#ticks span, #moments button:not(.mark)) {
+  color: #cad9ed29;
+}
+.omnia #moments button:is(:hover, :focus-visible) {
+  z-index: 1;
+  color: var(--gold);
+}
+.omnia #moments button:is(:hover, :focus-visible)::before {
+  background: var(--gold);
+}
 .omnia #steps-around button:is([aria-pressed="true"], :hover, :focus-visible) {
   color: var(--gold);
 }
@@ -533,6 +729,8 @@
 }
 .omnia #date-here {
   position: absolute;
+  /* It lies over the names and marks of what took place, so that a hand always gets hold of it. */
+  z-index: 2;
   top: 12.75px;
   width: 0;
   height: 0;
@@ -646,10 +844,15 @@
 
 @media (max-width: 1080px) {
   .omnia header {
-    grid-template-columns: 1fr;
+    grid-template-columns: 1fr auto;
     gap: 6px;
   }
+  .omnia #search {
+    grid-area: 1 / 2;
+    margin-block: -4px;
+  }
   .omnia #steps-around {
+    grid-column: 1 / -1;
     --fades: var(--edge);
     gap: 18px;
     min-height: 30px;
@@ -694,6 +897,17 @@
     height: 34vh;
   }
   .omnia #ruler-marks {
+    display: none;
+  }
+  /* A long date leaves no room beside it, so the name stands on the row of the pace, at its other end. */
+  .omnia #happens {
+    position: absolute;
+    top: 30px;
+    right: 0;
+    max-width: calc(100% - 160px);
+    font-size: 15px;
+  }
+  .omnia #found > div:has(time:not(:empty)) span {
     display: none;
   }
 }

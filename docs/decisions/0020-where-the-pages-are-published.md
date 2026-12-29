@@ -14,10 +14,13 @@
 | In `vercel.json` | Why |
 |---|---|
 | Two headers that keep our pages apart from every other page: `Cross-Origin-Opener-Policy` and `Cross-Origin-Embedder-Policy` | Only then does a browser give a page a fine clock. In Chrome it counts in steps of 0.005 ms in place of 0.1 ms |
-| Nothing but the pages of a world is kept by a browser or on the way: `Cache-Control: no-store` | Nobody measures with an old copy of the page. Each first picture of the rig fetches its files again, as a first visit does |
+| No page is kept by a browser or on the way, and neither is the code of the rig: `Cache-Control: no-store` | Nobody measures with an old copy of the page. Each first picture of the rig fetches its files again, as a first visit does |
+| A browser may keep the code of the other pages for a year, which lies under `/assets/` | A file bears the hash of what is in it in its name, and the page that names it is never kept. So a visitor who comes back has the newest code, and fetches only what has changed |
 | A browser may keep the pages of a world for a year, and need not ask again | A page bears the hash of what is in it as its name, so what is kept is never out of date. A visitor who comes back, or goes the same way again, has them at once |
 | No comments on GitHub | Its checks say the same |
 | Each address that needs a stroke at its end is named, and the host is not told to add one everywhere | A page of a world has no ending, and the host would send whoever asks for it on to another address |
+
+**The page of Omnia names all the code that it opens with,** its two workers as well, so that a browser asks for all of it at once. Without that it hears of each file from the one before, and each time a round trip goes by. The build finds the files. The rig is built on its own, into `/rig/assets/`, and shares no file with the pages whose code is kept.
 
 **A pull request gets a copy of the pages of its own,** which only members of the project can open. The public link shows `main` alone.
 
@@ -36,7 +39,8 @@
 
 ## What it gives up
 
-- **The code of the page is fetched anew at every visit.** That is right for a page that measures, and wrong for a site with visitors. It has to change before the site opens.
+- **The code of the rig is fetched anew at every visit.** That is right for a page that measures.
+- **A browser that knows no `prefetch`, such as Safari, still hears of the workers one step later.** Everything works there, and the first visit is as slow as it was.
 - **A second ride over the same way loads less than the first.** `npm run ride` opens each ride with a clean profile, so it counts all of it.
 - **A run that meets a newer version loses its first pictures.** The page says so in plain words, and the other numbers stay.
 - **The host is not tried for large files.** The hosting test does that, before milestone 2.
@@ -49,6 +53,7 @@
 
 ## How it is tested
 
+- `tests/omnia/site.chip.test.ts` also sees that the page asks for all its code before any of it runs, and that a second visit fetches none.
 - `tests/rig/site.test.ts` holds how the pages are served and named. A rule of `vercel.json` that the test cannot read is refused, and never passed over.
 - `tests/omnia/site.chip.test.ts` opens the plain page as it is built, in both tiny worlds, and without the name of a world.
 - `tests/cook/offered.test.ts` cooks every world of the block, before a pull request can go in. It also builds a site from worlds of which one is missing, one is at fault, and one has another name than its folder.

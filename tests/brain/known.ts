@@ -33,6 +33,7 @@ import { aboutAt } from '../oracles/about.ts';
 import { largestRadius } from '../oracles/ground.ts';
 import { reachOf } from '../oracles/growth.ts';
 import { headingsOn } from '../oracles/lean.ts';
+import { namesIn } from '../oracles/names.ts';
 import { plateUnder } from '../oracles/plates.ts';
 import { side } from '../oracles/sides.ts';
 
@@ -255,6 +256,8 @@ export function knownIn(block: Block, held?: Held): Known {
   const { name: release, firstView } = world.release;
   const isHeld = (page: PageName) => held === undefined || held.pages.has(page);
   const has = (address: PageAddress) => held === undefined || held.directory.has(wordOf(address));
+  // All of them stand in the first piece, and no other one is named.
+  const names = [{ entries: namesIn(world), further: [] }];
   const entryOf = (id: Id) => {
     // The root of the release holds the thing of the first view, and is always held.
     return id === firstView.chosen || has({ release, holds: 'thing', of: id }) ? things.get(id) : undefined;
@@ -301,6 +304,7 @@ export function knownIn(block: Block, held?: Held): Known {
     material: (part) => (has({ release, holds: 'material', part }) ? materials.get(part) : undefined),
     // And none of their ground is seen from close by.
     heights: () => undefined,
+    names: (piece) => (has({ release, holds: 'names', piece }) ? names[piece] : undefined),
     isHeld,
   };
 }
@@ -474,17 +478,23 @@ function withoutSources<Strewn extends Swarm | Cloud>(part: Strewn) {
   return rest;
 }
 
-function mapOutside(world: World, { of, name, detail, life, plates, layers }: MapOnGlobe): MapOutside {
+function mapOutside(
+  world: World,
+  { of, name, detail, life, plates, picture, layers }: MapOnGlobe,
+): MapOutside {
   // The pixels of the finest level are no larger than the detail of the map, where the ground is largest.
   let finest = 0;
   for (let tile = (Math.PI / 2) * largestRadius(world, of); tile / TILE_PIXELS > detail; tile /= 2)
     finest += 1;
+  const { sheets = [], ...byDate } = picture ?? {};
+  const drawn = picture && { finest: Math.max(...sheets.map(({ level }) => level)), ...byDate };
   return {
     name,
     detail,
     plates: plates.map(withoutDoubt),
     finest,
     layers: layers.map(layerOutside),
+    ...(drawn && { picture: drawn }),
     ...(life && { life }),
   };
 }

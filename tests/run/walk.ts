@@ -1,6 +1,6 @@
 import type { View } from '../../contract/view.ts';
 import type { World } from '../../contract/world.ts';
-import type { Action } from '../../engine/act/actions.ts';
+import type { Move } from '../../engine/act/actions.ts';
 import type { Asked } from '../../engine/act/threads.ts';
 import type { Moves } from '../../engine/run/parts.ts';
 import { type Between, type Next, nextVisit, type Visit } from '../../engine/run/visit.ts';
@@ -16,7 +16,7 @@ export interface Walk {
   /** The view that stands. */
   readonly view: View;
   /** Goes on to the next picture, with whatever is asked for before it. */
-  next(asked?: readonly Asked[], between?: Partial<Between>): Next;
+  next(asked?: readonly Asked<Move>[], between?: Partial<Between>): Next;
   /** From now on the way to a thing is known. */
   learns(id: string): void;
 }
@@ -59,7 +59,7 @@ export function walk({
   };
 }
 
-export function asked(number: number, action: Action, answers?: number): Asked {
+export function asked(number: number, action: Move, answers?: number): Asked<Move> {
   return { action, number, ...(answers !== undefined && { answers }) };
 }
 

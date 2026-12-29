@@ -1,9 +1,10 @@
+import type { TimeEntry } from '../../contract/directory.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import { compareDates } from '../../contract/time/dates.ts';
-import { isByFlow, isStill } from '../../contract/time/pace.ts';
+import { isByFlow, isStill, STILL } from '../../contract/time/pace.ts';
 import type { Action } from '../../engine/act/actions.ts';
 import type { LineOfTime, Shown } from '../../engine/act/notices.ts';
-import { type Ages, agesOf, type Dated, ticksOn } from './ages.ts';
+import { type Ages, agesOf, type Dated, type Moment, momentAt, momentsOn, ticksOn } from './ages.ts';
 import { byId, fitted, write } from './by-id.ts';
 import { isAtEnd } from './ends.ts';
 import { stepAt } from './ruler.ts';
@@ -13,6 +14,8 @@ import { lengthInWords, roundLength, speedInWords, whenInWords } from './words.t
 
 export interface Foot {
   opened(dated: Dated): void;
+  /** What took place in the block. The line of time names what belongs to it. */
+  happened(happened: readonly TimeEntry[]): void;
   shown(shown: Shown): void;
 }
 
@@ -20,6 +23,8 @@ export interface Foot {
 const LONGEST = 190;
 /** How far apart two dates on the line of time stand at the least, and how wide a letter of their words is, in pixels. */
 const [BESIDE, A_LETTER] = [128, 5.5];
+/** How far apart two marks for what has no room for its name stand at the least, in pixels. */
+const A_MARK = 16;
 /** How far one press of a key goes along the line of time, as a share of it. */
 const [A_KEY, A_PAGE] = [1 / 200, 1 / 20];
 
@@ -32,9 +37,13 @@ export function makeFoot(place: HTMLElement, act: (action: Action) => void): Foo
     byId<HTMLButtonElement>('flow'),
   ];
   const [line, here, ticks] = [byId('ages'), byId('date-here'), byId('ticks')];
+  const [names, passing] = [byId('moments'), byId('happens')];
   let dated: Dated | undefined;
+  let past: readonly TimeEntry[] = [];
+  /** The last picture that was told of. */
+  let last: Shown | undefined;
   /** The line that stands on the page, and the life that it was made from. */
-  let drawn: { readonly ages: Ages; readonly given: LineOfTime; readonly across: number } | undefined;
+  let drawn: Drawn | undefined;
   let date: ExactDate | undefined;
   let isHeld = false;
   let size = sizeNow();
@@ -76,11 +85,27 @@ export function makeFoot(place: HTMLElement, act: (action: Action) => void): Foo
     act({ date: drawn.ages.dateAt(drawn.ages.shareOf(date) + by) });
   });
 
-  return {
+  names.addEventListener('click', ({ target }) => {
+    const moment = drawn?.offered[[...names.children].indexOf(target as Element)];
+    if (!moment) return;
+    // Time stands still there, so that somebody can look.
+    act({ pace: STILL });
+    act({ date: moment.date });
+  });
+
+  const foot: Foot = {
     opened(given) {
       dated = given;
     },
-    shown({ view, pace, around, time }) {
+    happened(given) {
+      past = given;
+      drawn = undefined;
+      // While the view stands still, no other picture comes that would bring the names onto the line.
+      if (last) foot.shown(last);
+    },
+    shown(shown) {
+      last = shown;
+      const { view, pace, around, time } = shown;
       if (!dated) return;
       const { release, calendar } = dated;
       date = view.date;
@@ -102,32 +127,76 @@ export function makeFoot(place: HTMLElement, act: (action: Action) => void): Foo
       byId('now').hidden = compareDates(view.date, release.present) === 0;
       if (!time) return;
       if (!drawn || !isSameLine(drawn.given, time) || drawn.across !== size.line) draw(time, dated);
-      const share = `${(100 * (drawn?.ages.shareOf(view.date) ?? 0)).toFixed(3)}%`;
+      const gone = drawn?.ages.shareOf(view.date) ?? 0;
+      const share = `${(100 * gone).toFixed(3)}%`;
       here.style.left = share;
       line.style.setProperty('--gone', share);
+      const { name = '' } = momentAt(drawn?.moments ?? [], gone) ?? {};
+      write(passing, name === words ? '' : name);
     },
   };
+  return foot;
 
   /** Draws the line of another life. The mark on it goes to its new place gently, because the date has not changed. */
   function draw(given: LineOfTime, dated: Dated): void {
     const isOther = drawn !== undefined && drawn.given.of !== given.of;
     line.classList.toggle('other', isOther);
     if (isOther) setTimeout(() => line.classList.remove('other'), 400);
-    const ages = agesOf(given);
-    drawn = { ages, given, across: size.line };
-    const long = Math.max(1, size.line);
-    const named = ticksOn(given, ages, dated, { apart: BESIDE / long, letter: A_LETTER / long });
-    for (const [at, tick] of fitted(ticks, named.length, () => document.createElement('span')).entries()) {
-      const { share = 0, words = '' } = named[at] ?? {};
+    const [ages, long] = [agesOf(given), Math.max(1, size.line)];
+    const moments = momentsOn(given, ages, past);
+    const room = { apart: BESIDE / long, letter: A_LETTER / long, mark: A_MARK / long };
+    const { ticks: named, marks } = ticksOn(given, ages, dated, room, moments);
+    const dates = named.filter(({ moment }) => !moment);
+    for (const [at, tick] of fitted(ticks, dates.length, () => document.createElement('span')).entries()) {
+      const { share = 0, words = '' } = dates[at] ?? {};
       write(tick, words);
-      tick.style.left = `${(100 * share).toFixed(3)}%`;
-      tick.className = share === 0 ? 'first' : share === 1 ? 'last' : '';
+      standAt(tick, share);
     }
+    const offered = [...named.flatMap(({ moment }) => moment ?? []), ...marks];
+    for (const [at, button] of fitted(names, offered.length, makeButton).entries()) {
+      const moment = offered[at] as Moment;
+      const isMark = marks.includes(moment);
+      const { release, calendar } = dated;
+      write(button, isMark ? '' : moment.name);
+      standAt(button, moment.share);
+      button.classList.toggle('mark', isMark);
+      button.dataset.name = moment.name;
+      // The name of a mark lies under it while a hand is on it. Close to an end of the line it moves in.
+      const half = (moment.name.length * A_LETTER) / 2;
+      const [before, after] = [moment.share * long, (1 - moment.share) * long];
+      const aside = Math.max(0, half - before) - Math.max(0, half - after);
+      button.style.setProperty('--aside', `${aside.toFixed(1)}px`);
+      button.setAttribute('aria-label', `${moment.name}, ${whenInWords(moment.date, release, calendar)}`);
+    }
+    drawn = { ages, given, across: size.line, moments, offered };
+  }
+
+  /** Puts words under a place of the line. Those at an end of it lie wholly under the line. */
+  function standAt(words: HTMLElement, share: number): void {
+    words.style.left = `${(100 * share).toFixed(3)}%`;
+    words.className = share === 0 ? 'first' : share === 1 ? 'last' : '';
   }
 
   function sizeNow() {
     return { across: place.clientWidth, down: place.clientHeight, line: line.clientWidth };
   }
+}
+
+/** The line of time as it stands on the page. */
+interface Drawn {
+  readonly ages: Ages;
+  readonly given: LineOfTime;
+  /** How long it was, in pixels. */
+  readonly across: number;
+  readonly moments: readonly Moment[];
+  /** Those that have a button of their own, in the order of the buttons. */
+  readonly offered: readonly Moment[];
+}
+
+function makeButton(): HTMLButtonElement {
+  const button = document.createElement('button');
+  button.type = 'button';
+  return button;
 }
 
 /** Whether two lines go over the same life. A page gets each one anew with every picture. */

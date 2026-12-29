@@ -9,6 +9,7 @@ import type { Size } from '../act/threads.ts';
 import { AT_REST, nextPages } from '../brain/ahead.ts';
 import { calledAround, calledIn } from '../brain/called.ts';
 import { runToPace } from '../brain/changing.ts';
+import { findByName } from '../brain/find.ts';
 import { flightAtPace, flightTo, flownOn } from '../brain/flight.ts';
 import { lineOfTime, paceOf } from '../brain/flow.ts';
 import { turnBy } from '../brain/hand.ts';
@@ -102,6 +103,8 @@ export function wire({
   let [wishes, before] = [new Map<string, Wanted>(), new Map<string, Wanted>()];
   const wish = (wanted: Wanted) => wishes.set(keyOf(wanted), wanted);
   const wishForThing = (of: Id) => wish({ address: { release, holds: 'thing', of } });
+  /** What took place in the block, or what matters most of it. */
+  const theTimes: Wanted = { address: { release, holds: 'times', piece: 0 } };
 
   /** Whether what the last picture lacks is built by now. */
   const isBuilt = () => isLacking && drawn !== undefined && on?.canDraw(drawn) === true;
@@ -194,6 +197,9 @@ export function wire({
     get release() {
       return held.known?.release;
     },
+    get happened() {
+      return held.happened;
+    },
     get line() {
       return loader.line;
     },
@@ -205,6 +211,8 @@ export function wire({
         on = screen?.();
         drawn = undefined;
         held.onto(on?.pools);
+        // There is other room now, so what found none before is asked for.
+        loader.wantsElse();
       }
       loader.takeIn();
       if (held.hasSpecimens) on?.prepareForSamples();
@@ -231,6 +239,11 @@ export function wire({
     get names() {
       return plan && shown ? calledIn(known(), plan, shown.view) : [];
     },
+    found(typed) {
+      const { found, missing = [] } = findByName(known(), typed);
+      for (const piece of missing) wish({ address: { release, holds: 'names', piece } });
+      return found;
+    },
     drawnAt: (size, isMoving) => on?.drawnAt(size, isMoving) ?? size,
     get often() {
       return on?.often ?? 'as a rule';
@@ -239,7 +252,10 @@ export function wire({
     get leansBack() {
       return on?.leansBack === true;
     },
-    show(view, window, theme) {
+    get loops() {
+      return on?.loops;
+    },
+    show(view, window, theme, goesOn = false) {
       plan = planOf(known(), view, window);
       held.start(plan.restsOn, plan.isComingOut);
       if (shown && !isSameWindow(shown.window, window)) loader.wantsElse();
@@ -251,7 +267,7 @@ export function wire({
         isSamePicture(plan, drawn);
       shown = { view, window, theme };
       if (on && !isAsBefore) {
-        on.draw(plan, held, theme, isMoving);
+        on.draw(plan, held, theme, isMoving || goesOn);
         drawn = plan;
         isLacking = !on.canDraw(plan);
       }
@@ -289,6 +305,8 @@ export function wire({
       yield wanted;
     }
     if (!shown) return;
+    // It is one small page for the whole visit. So it comes before all that lies ahead, once a picture lacks nothing.
+    if (plan && isSettled(plan)) yield theTimes;
     const going = isMoving ? speed.now(now()) : AT_REST;
     const wait = loader.wait + UNPACKED_AND_IN;
     /** What was asked about. Once there are as many pages as there are slots for them, the rest would only drive them out. */
@@ -313,6 +331,7 @@ export function wire({
     for (const need of nextPages(held.known, shown.view, shown.window, { going, wait, end }, isComing)) {
       yield need === 'pause' ? need : wantedFor(need);
     }
+    yield theTimes;
   }
 }
 

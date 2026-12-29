@@ -1,0 +1,352 @@
+# The great moments of our galaxy and of the Moon, and those of people from the first writing until now. They are named on
+# the line of time, the highest rank first. Those of the Moon stand on the line of the Earth as well, because it goes round
+# the Earth. So they rank below what took place on the Earth itself.
+
+source: block:cosmos/early-galaxy
+title: A time-resolved picture of our Milky Way's early formation history
+by: M. Xiang and H.-W. Rix, in Nature 603
+link: https://www.ncbi.nlm.nih.gov/pmc/articles/PMC8942851/
+licence: Facts. Only the numbers are used.
+credit: Xiang and Rix, 2022
+
+---
+source: block:cosmos/moons-crust-done
+title: Completion of lunar magma ocean solidification at 4.43 Ga
+by: N. Dauphas and others, in Proceedings of the National Academy of Sciences 122
+link: https://par.nsf.gov/servlets/purl/10631666
+licence: Facts. Only the numbers are used.
+credit: Dauphas and others, 2025
+
+---
+source: block:cosmos/south-pole-of-the-moon
+title: South Pole-Aitken massive impact 4.25 billion years ago revealed by Chang'e-6 samples
+by: B. Su and others, in National Science Review 12
+link: https://pmc.ncbi.nlm.nih.gov/articles/PMC12086667/
+licence: Facts. Only the numbers are used.
+credit: Su and others, 2025
+
+---
+source: block:cosmos/lava-on-the-moon
+title: Lunar volcanism produced a transient atmosphere around the ancient Moon
+by: D. H. Needham and D. A. Kring, in Earth and Planetary Science Letters 478
+link: https://core.ac.uk/download/304594013.pdf
+licence: Facts. Only the numbers are used.
+credit: Needham and Kring, 2017
+
+---
+source: block:cosmos/origin-of-writing
+title: Where Did Writing Come From?
+by: S. Brown, Getty
+link: https://www.getty.edu/news/where-did-writing-come-from/
+licence: Facts. Only the dates are used.
+credit: Getty, 2021
+
+---
+source: block:cosmos/kings-of-egypt
+title: Radiocarbon-Based Chronology for Dynastic Egypt
+by: C. Bronk Ramsey and others, in Science 328
+link: https://doi.org/10.1126/science.1189395
+licence: Facts. Only the numbers are used.
+credit: Bronk Ramsey and others, 2010
+
+---
+source: block:cosmos/first-emperor
+title: Who was China's First Emperor?
+by: National Museums Liverpool
+link: https://liverpoolmuseums.org.uk/stories/who-was-chinas-first-emperor
+licence: Facts. Only the dates are used.
+credit: National Museums Liverpool
+
+---
+source: block:cosmos/map-of-rome
+title: Roman Empire in 117 CE
+by: A. Nacu, in the World History Encyclopedia
+link: https://www.worldhistory.org/image/266/roman-empire-in-117-ce
+licence: Facts. Only the date is used.
+credit: World History Encyclopedia, 2012
+
+---
+source: block:cosmos/last-islands
+title: High-precision radiocarbon dating shows recent and rapid initial human colonization of East Polynesia
+by: J. M. Wilmshurst and others, in Proceedings of the National Academy of Sciences 108
+link: https://pmc.ncbi.nlm.nih.gov/articles/PMC3033267
+licence: Facts. Only the numbers are used.
+credit: Wilmshurst and others, 2011
+
+---
+source: block:cosmos/landfall
+title: Columbus Makes Landfall in the Caribbean
+by: National Geographic Society
+link: https://education.nationalgeographic.org/resource/columbus-makes-landfall-caribbean
+licence: Facts. Only the date is used.
+credit: National Geographic Society
+
+---
+source: block:cosmos/first-engines
+title: A new age
+by: B. Russell, Science Museum
+link: https://blog.sciencemuseum.org.uk/a-new-age/
+licence: Facts. Only the date is used.
+credit: Science Museum, 2012
+
+---
+source: block:cosmos/kitty-hawk
+title: The First Flight
+by: National Park Service
+link: https://www.nps.gov/articles/firstflight.htm
+licence: A work of the United States government, in the public domain.
+credit: National Park Service
+
+---
+source: block:cosmos/dates-of-the-first-war
+title: Dates of the First World War
+by: National WWI Museum and Memorial
+link: https://www.theworldwar.org/learn/dates
+licence: Facts. Only the dates are used.
+credit: National WWI Museum and Memorial
+
+---
+source: block:cosmos/dates-of-the-second-war
+title: "World War II: Key Dates"
+by: United States Holocaust Memorial Museum
+link: https://encyclopedia.ushmm.org/content/en/article/world-war-ii-key-dates
+licence: Facts. Only the dates are used.
+credit: United States Holocaust Memorial Museum
+
+---
+source: block:cosmos/sputnik
+title: Sputnik and the Dawn of the Space Age
+by: NASA History Office
+link: https://www.nasa.gov/history/sputnik/index.html
+licence: A work of the United States government, in the public domain.
+credit: NASA
+
+---
+source: block:cosmos/apollo-11
+title: Apollo 11 Timeline, in Apollo by the Numbers
+by: R. W. Orloff, NASA
+link: https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_11i_Timeline.htm
+licence: A work of the United States government, in the public domain.
+credit: NASA
+
+---
+source: block:cosmos/birth-of-the-web
+title: A short history of the Web
+by: CERN
+link: https://home.cern/science/computing/the-birth-of-the-web/short-history-web/
+licence: Facts. Only the dates are used.
+credit: CERN
+
+---
+source: block:cosmos/eight-billion
+title: Day of Eight Billion
+by: United Nations
+link: https://www.un.org/en/dayof8billion
+licence: Facts. Only the date is used.
+credit: United Nations, 2022
+
+---
+# Its first clumps had fallen together, and began to go round one way.
+happening: block:cosmos/first-disc
+names:
+  - { name: Our galaxy's first disc, language: en }
+moment: { year: -13000000000, doubt: 300000000 }
+where: { thing: block:cosmos/milky-way }
+rank: 70
+evidence: [{ source: block:cosmos/early-galaxy, sure: worked out }]
+
+---
+# Its stars still go their own way among those of ours. Most of the stars of the old disc are as old as that fall.
+happening: block:cosmos/galaxy-falls-in
+names:
+  - { name: A galaxy falls into ours, language: en }
+moment: { year: -11000000000, doubt: 1000000000 }
+where: { thing: block:cosmos/milky-way }
+rank: 80
+evidence: [{ source: block:cosmos/early-galaxy, sure: disputed }]
+
+---
+# From then on its stars were born in a thin disc. Nobody knows how old its arms are, and here they come with that disc.
+happening: block:cosmos/arms-form
+names:
+  - { name: Our galaxy's arms form, language: en }
+life: { start: -9000000000, end: -7000000000 }
+where: { thing: block:cosmos/milky-way }
+rank: 75
+evidence: [{ source: block:cosmos/early-galaxy, sure: untested }]
+
+---
+# Pale crystals floated up through the melted rock.
+happening: block:cosmos/moons-crust
+names:
+  - { name: The Moon's pale crust, language: en }
+life: { start: -4518000000, end: { year: -4429000000, doubt: 76000000 } }
+where: { thing: block:cosmos/moon }
+rank: 22
+evidence: [{ source: block:cosmos/moons-crust-done, sure: disputed }]
+
+---
+# A blow on the far side, a quarter of the way round the Moon from rim to rim.
+happening: block:cosmos/moons-greatest-scar
+names:
+  - { name: The Moon's greatest scar, language: en }
+moment: { year: -4247000000, doubt: 5000000 }
+where: { thing: block:cosmos/moon }
+rank: 20
+evidence: [{ source: block:cosmos/south-pole-of-the-moon, sure: measured }]
+
+---
+# Lava filled the great basins of the near side. This is when most of it came.
+happening: block:cosmos/moons-dark-plains
+names:
+  - { name: The Moon's dark plains, language: en }
+life: { start: -3800000000, end: -3100000000 }
+where: { thing: block:cosmos/moon }
+rank: 24
+evidence: [{ source: block:cosmos/lava-on-the-moon, sure: measured }]
+
+---
+happening: block:cosmos/moon-goes-quiet
+names:
+  - { name: The Moon goes quiet, language: en }
+moment: { year: -1100000000, doubt: 100000000 }
+where: { thing: block:cosmos/moon }
+rank: 18
+evidence: [{ source: block:cosmos/lava-on-the-moon, sure: worked out }]
+
+---
+# Signs in clay, in Uruk and other towns of Sumer. In Egypt people began to write about as early.
+happening: block:cosmos/first-writing
+names:
+  - { name: First writing, language: en }
+moment: { year: -3399, doubt: 200 }
+where: { thing: block:cosmos/earth, ground: [45.64, 31.32], plate: none }
+rank: 48
+evidence: [{ source: block:cosmos/origin-of-writing, sure: worked out }]
+
+---
+# It was built for Khufu, who became king between 2629 and 2558 BC. The next king came by 2536 at the latest.
+happening: block:cosmos/great-pyramid
+names:
+  - { name: The Great Pyramid, language: en }
+moment: { from: -2628, to: -2535 }
+where: { thing: block:cosmos/earth, ground: [31.134, 29.979], plate: none }
+rank: 41
+evidence: [{ source: block:cosmos/kings-of-egypt, sure: measured }]
+
+---
+# The king of Qin had overpowered the last of the six other kingdoms.
+happening: block:cosmos/china-becomes-one
+names:
+  - { name: China becomes one, language: en }
+moment: -220
+where: { thing: block:cosmos/earth, ground: [108.71, 34.33], plate: none }
+rank: 39
+evidence: [{ source: block:cosmos/first-emperor, sure: measured }]
+
+---
+happening: block:cosmos/rome-at-its-widest
+names:
+  - { name: Rome at its widest, language: en }
+moment: 117
+where: { thing: block:cosmos/earth, ground: [12.48, 41.89], plate: none }
+rank: 37
+evidence: [{ source: block:cosmos/map-of-rome, sure: measured }]
+
+---
+# The last large land that people came to, but for the ice of the south.
+happening: block:cosmos/people-in-new-zealand
+names:
+  - { name: People reach New Zealand, language: en }
+moment: { from: 1190, to: 1290 }
+where: { thing: block:cosmos/earth, ground: [175.5, -39], plate: none }
+rank: 36
+evidence: [{ source: block:cosmos/last-islands, sure: measured }]
+
+---
+# The 12th of October by the calendar of that time is the 21st by ours.
+happening: block:cosmos/columbus-in-america
+names:
+  - { name: Columbus reaches America, language: en }
+moment: 1492-10-21
+where: { thing: block:cosmos/earth, ground: [-74.5, 24.05], plate: none }
+rank: 46
+evidence: [{ source: block:cosmos/landfall, sure: measured }]
+
+---
+# The first engine of Thomas Newcomen, which pumped water out of a mine near Dudley.
+happening: block:cosmos/steam-begins-to-work
+names:
+  - { name: Steam begins to work, language: en }
+moment: 1712
+where: { thing: block:cosmos/earth, ground: [-2.08, 52.51], plate: none }
+rank: 44
+evidence: [{ source: block:cosmos/first-engines, sure: measured }]
+
+---
+# It lasted for twelve seconds. It was 10:35 in the morning on that coast.
+happening: block:cosmos/first-flight
+names:
+  - { name: First flight, language: en }
+moment: "1903-12-17 15:35"
+where: { thing: block:cosmos/earth, ground: [-75.67, 36.02], plate: none }
+rank: 43
+evidence: [{ source: block:cosmos/kitty-hawk, sure: measured }]
+
+---
+happening: block:cosmos/first-world-war
+names:
+  - { name: The First World War, language: en }
+life: { start: 1914-07-28, end: 1918-11-11 }
+where: { thing: block:cosmos/earth }
+rank: 34
+evidence: [{ source: block:cosmos/dates-of-the-first-war, sure: measured }]
+
+---
+happening: block:cosmos/second-world-war
+names:
+  - { name: The Second World War, language: en }
+life: { start: 1939-09-01, end: 1945-09-02 }
+where: { thing: block:cosmos/earth }
+rank: 35
+evidence: [{ source: block:cosmos/dates-of-the-second-war, sure: measured }]
+
+---
+# Sputnik 1, a ball of 58 centimetres.
+happening: block:cosmos/first-satellite
+names:
+  - { name: First satellite, language: en }
+moment: 1957-10-04
+where: { thing: block:cosmos/earth }
+rank: 33
+evidence: [{ source: block:cosmos/sputnik, sure: measured }]
+
+---
+# The second at which Apollo 11 came down. The first step out followed six hours and 39 minutes later.
+happening: block:cosmos/people-on-the-moon
+names:
+  - { name: People on the Moon, language: en }
+moment: "1969-07-20 20:17:39"
+where: { thing: block:cosmos/moon }
+rank: 88
+evidence: [{ source: block:cosmos/apollo-11, sure: measured }]
+
+---
+# In that month everybody could have it. It ran at CERN since the end of the year before.
+happening: block:cosmos/world-wide-web
+names:
+  - { name: The World Wide Web, language: en }
+moment: 1991-08
+where: { thing: block:cosmos/earth, ground: [6.05, 46.23], plate: none }
+rank: 32
+evidence: [{ source: block:cosmos/birth-of-the-web, sure: measured }]
+
+---
+# The day on which the United Nations reckoned that we would be so many.
+happening: block:cosmos/eight-billion-people
+names:
+  - { name: Eight billion people, language: en }
+moment: 2022-11-15
+where: { thing: block:cosmos/earth }
+rank: 31
+evidence: [{ source: block:cosmos/eight-billion, sure: worked out }]

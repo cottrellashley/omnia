@@ -1,4 +1,4 @@
-# D-0220: Another pace comes in by and by, and the light with it
+# D-0232: Another pace comes in by and by, and the light with it
 
 - Date: 29 December 2026
 - Status: accepted. The owner asked the agents to choose, and may still say otherwise. The numbers are proposals, and no measure laptop has tried them
@@ -18,6 +18,8 @@ By [D-0190](0190-one-hour-and-one-day-at-speed.md) a picture at speed keeps one 
 **4. The flow of another thing comes in the same way.** A zoom may lead from the flow of one thing into that of another. The pace then goes over within a second, as if somebody had set it. Close to an end of time it takes less: no longer than time would take to that end at the pace before. So a slower flow never comes too late.
 
 **5. The hour of speed comes and goes with its ground.** A body may go through a change that leaves it without a stable surface, or gives it one, as the Earth does at the great impact ([D-0048](0048-how-a-ball-changes-with-time.md)). Over that change the light goes over from where the stars have it to that hour, or back. So it does between two phases of different size, which have their grounds in front from different widths on.
+
+**6. The season comes back before the present.** At speed a ground shows its whole year at once ([D-0076](0076-the-ground-follows-the-date.md)). Where time slows down into an end of the release, the snow and the leaves of that day come by and by, as the lamp goes to where it stands on it.
 
 A pause still ends on a date that looks the same (D-0190), so there nothing has to swing. Where time has only just begun to run, that date may lie too far off for its speed. Then time stops where it is within half a second, and the light swings back.
 
@@ -50,6 +52,7 @@ In a test, a person sets three paces one after the other over a ground, each at 
 
 - `tests/brain/changing.test.ts`, on both tiny worlds: the light never flips, however often and however quickly somebody sets another pace. The same holds for a body on its orbit and for a ring. Time keeps the slower pace meanwhile.
 - `tests/brain/racing.test.ts`: nothing jumps where a ground comes or goes by the date, over the body itself and over a thing on it, whether time stands, creeps or races.
+- `tests/brain/ground-by-date.test.ts`: over the two seconds before the present the season of that day comes back evenly.
 - `tests/brain/clock.test.ts` holds the date of every picture against sums that are made half a picture at a time.
 - `tests/run/going.test.ts`: on a long zoom out, no picture covers much more or less time than the one before it, and time never runs into its end.
 - Gate 12 and gate 18.

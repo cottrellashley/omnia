@@ -121,6 +121,22 @@ describe('how a material looks from outside', () => {
     expect(outside).toEqual({ wash: '#9e6e5c', rough: 0.9, grains: [] });
   });
 
+  test('where one side of that block lies in the surface, the step and the page both say so', async () => {
+    const one = '[{ ball: { radius: 0.01 }, wash: "#8fb0c0", clear: 0.9 }]';
+    const two =
+      '[{ ball: { radius: 0.001 }, wash: "#8fb0c0" }, { block: { box: [0.01, 0.01, 0.01], worn: 0.001 }, wash: "#9e6e5c" }]';
+    const drop = 'specimen: block:matter/drop\n';
+    const floating = await wayInto('water', { [one]: two });
+    expect(floating.steps[0]).not.toHaveProperty('isBlock');
+    const others = { [one]: two, [drop]: `${drop}top: 0.005\n` };
+    const world = await cooked(matterWorld(others));
+    const [cut] = await waysOf('water', world);
+    expect(cut?.steps[0]).toMatchObject({ top: 0.005, isBlock: true });
+    // It is the second form of the first piece.
+    const content = await opened(world.shelf, cut?.steps[0]?.page ?? '');
+    expect('specimen' in content && content.specimen.entry.cutOut).toEqual([0, 1]);
+  });
+
   test('where it is anything else, it lies halfway between the two sides of what fills it', async () => {
     const [liquid] = await waysOf('water');
     expect(liquid?.outside).toEqual({ wash: '#bcbcbc', rough: 0.2, grains: [] });

@@ -314,7 +314,11 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
     ],
     'A sample of matter that opens in what it lies in': [
       'pictures.sample',
-      { 'a width of # times its reach': 'opensAtReaches', 'hides all of that at # times': 'hidesAtReaches' },
+      {
+        'a width of # times its reach': 'opensAtReaches',
+        'or of # times where it was cut out of a surface as one block': 'blockOpensAtReaches',
+        'hides all of that at # times': 'hidesAtReaches',
+      },
     ],
     'What lies under the middle of a picture, to go into it': [
       'pictures.underMiddle',
@@ -324,9 +328,9 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
         'more than a #th of the picture': 'crossesAtMostOneIn',
       },
     ],
-    'The loop that samples of matter move on': [
+    'The loop that samples of matter and strokes on water move on': [
       'pictures.beat',
-      { '# s from one beat to the next': 'seconds' },
+      { '# s from one beat to the next': 'seconds', 'takes # steps in each second': 'drawingsASecond' },
     ],
     'What stands in front of the chosen thing': [
       'pictures.inFront',
@@ -429,6 +433,7 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
           'standsForPartOf',
           'standsForDoublings',
         ],
+        'Over # doubling before that is over, and over as many after it': 'slowsForDoublings',
         'within # times of the end': 'goesAlongWithin',
       },
     ],

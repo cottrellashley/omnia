@@ -320,7 +320,7 @@ With these two lines the first seconds of watching go through inflation, which w
 
 **Each thing can have a flow of its own.** The one that counts is that of the narrowest thing that the picture has begun to go into. So somebody at a planet sees the hours of a collision go by slowly, and for somebody who looks at the whole galaxy the same hours are nothing. As soon as a person sets a pace, theirs counts, and it is never changed for them ([D-0027](decisions/0027-each-thing-has-a-flow-of-time.md)).
 
-**A new pace comes in by and by.** Time takes a moment to start, to stop and to go faster or slower, and it slows down before the Bang and before the present. The light and the orbits go over with it, so nothing flips ([D-0220](decisions/0220-another-pace-comes-in-by-and-by.md)). In today's world every flow is slow enough that a person can follow what moves: over the whole Earth a day takes 12 seconds ([D-0230](decisions/0230-today-runs-at-its-own-pace.md)).
+**A new pace comes in by and by.** Time takes a moment to start, to stop and to go faster or slower, and it slows down before the Bang and before the present. The light and the orbits go over with it, so nothing flips ([D-0232](decisions/0232-another-pace-comes-in-by-and-by.md)). In today's world every flow is slow enough that a person can follow what moves: over the whole Earth a day takes 12 seconds ([D-0230](decisions/0230-today-runs-at-its-own-pace.md)).
 
 ### Light
 

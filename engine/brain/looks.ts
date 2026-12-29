@@ -1,3 +1,4 @@
+import { goesOver } from '../../contract/change.ts';
 import { type EarlierLooks, pageOfLooksAt } from '../../contract/looks.ts';
 import type { Child, LookEntry } from '../../contract/outside.ts';
 import type { PageName } from '../../contract/pages.ts';
@@ -109,8 +110,8 @@ interface LooksOnPage {
  *
  * While the page that the picture asks for is on its way, one of another level in time stands in for it. One with more
  * keys is always true. One with fewer may show what was there some time before. While time runs, that is how all of it is
- * read. While it stands still, it counts only in a layer that grows, as it is with tiles. One that changes in a single step
- * could show another age.
+ * read. While it stands still, it counts only in a layer that grows or blends, as it is with tiles. One that changes in a
+ * single step could show another age.
  */
 export function looksOn(
   known: Known,
@@ -145,7 +146,7 @@ function pageHeld(
   const { levels } = earlier;
   const speed = inSeconds(paceOf(known, view));
   const asked = levelAsked(earlier, date, speed);
-  const mayHaveFewer = speed !== 0 || layer.change === 'grows';
+  const mayHaveFewer = speed !== 0 || goesOver(layer);
   const inOrder = [...levels.slice(0, asked + 1).reverse(), ...(mayHaveFewer ? levels.slice(asked + 1) : [])];
   for (const links of inOrder) {
     const link = pageOfLooksAt(links, date);
