@@ -471,7 +471,9 @@ export async function buildSpecimenStage(
           depthStencilAttachment: { view: now().views.depths, depthReadOnly: true },
         }),
         draw(pass) {
-          const { block } = (shown[place] as Shown).held.entry;
+          const { block, pieces } = (shown[place] as Shown).held.entry;
+          // Dots have no outside. Where a sample has nothing else, a chip would look for one at every pixel.
+          if (!pieces.some(isSolid)) return;
           keepTo(pass);
           start(pass, block ? grainsPipeline : washedPipeline, 'washed');
           pass.draw(3);

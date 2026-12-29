@@ -38,22 +38,30 @@ beforeAll(async () => {
 }, PATIENCE);
 afterAll(() => browser?.close());
 
-/** The way down into a material as the directory tells it. All the pages that it names go onto the chip. */
-async function wayInto(material: string): Promise<WayDown> {
+/** The pages of all samples that a test has asked for, by their names. */
+const files = new Map<string, Uint8Array>();
+
+/** Puts a page onto the chip, which has room for a few of them. */
+async function hold(page: string): Promise<void> {
+  const letters = Buffer.from(files.get(page) ?? []).toString('base64');
+  await open.page.evaluate(([page, letters]) => globalThis.specimens.hold(page, letters), [
+    page,
+    letters,
+  ] as const);
+}
+
+/** The way down into a material as the directory tells it. The pages of so many of its first steps go onto the chip. */
+async function wayInto(material: string, steps = 2): Promise<WayDown> {
   const asked = worldAsked('check', [resolve(ROOT, 'tests/worlds/matter')]);
   if ('fault' in asked) throw new Error(asked.fault);
   const block = blockOf(asked.world);
   const [first] = waysDownInto(block, material, () => ({ page: '', bytes: 0 }));
   const pages = new Map<string, { readonly page: string; readonly bytes: number }>();
-  // These tests come no further than the second.
-  for (const { specimen } of first?.steps.slice(0, 2) ?? []) {
+  for (const { specimen } of first?.steps.slice(0, steps) ?? []) {
     const { name, file } = await pageOfSpecimen(block.specimen(specimen));
     pages.set(specimen, { page: name, bytes: file.length });
-    const letters = Buffer.from(file).toString('base64');
-    await open.page.evaluate(([name, letters]) => globalThis.specimens.hold(name, letters), [
-      name,
-      letters,
-    ] as const);
+    files.set(name, file);
+    await hold(name);
   }
   const [told] = waysDownInto(block, material, (id) => pages.get(id) ?? { page: '', bytes: 0 });
   if (!told) throw new Error(`There is no way down into ${material}.`);
@@ -229,4 +237,25 @@ describe('from the ground into a heap of its sand', { timeout: PATIENCE }, () =>
   test('nothing jumps as it rises', async () => {
     await goesSmoothly(sand, 40, 14);
   });
+});
+
+test('a sample of nothing but dots shows them, and its own room round them', {
+  timeout: PATIENCE,
+}, async () => {
+  const leaf = await wayInto('leaf', Number.POSITIVE_INFINITY);
+  const molecule = leaf.steps.find(({ specimen }) => specimen.endsWith('chlorophyll'));
+  const metres = 2.6 * (molecule?.reach ?? 0);
+  const quality = { ...SIZE, pictures: 60 };
+  const seen = samplesIn(
+    leaf,
+    { width: metres, side: GROUND, lies: LIES, outside: OUTSIDE },
+    { ...SIZE, beat: 0, quality },
+  );
+  for (const { page } of seen?.samples ?? []) await hold(page);
+  await open.page.evaluate((seen) => globalThis.specimens.draw(seen ?? undefined, 0, undefined), seen);
+  const { data } = PNG.sync.read(await open.page.screenshot());
+  expect(open.faults).toEqual([]);
+  const [middle, rim] = [middleOf(data, 0.12), meanWhere((away) => away > 0.75, data, SIZE)];
+  expect(Math.max(...middle)).toBeGreaterThan(3 * Math.max(...rim));
+  expect(Math.max(...rim)).toBeGreaterThan(0);
 });
