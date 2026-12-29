@@ -12,7 +12,9 @@ A ride over the whole way on the owner's MacBook Pro found a place where the pic
 
 **The engine looks half as often for what to load, where nothing is missing** ([D-0160](../decisions/0160-the-order-of-loading-in-parts.md)). Close to a wall in New York that search took most of the time of the engine's own thread, for pages that it already had. On a machine in the cloud a picture there took 9.4 ms of that thread in the middle, and now takes 3.2. In a model of the way in to New York nothing comes later for it.
 
-**After a hard stretch the pictures come back to 120 a second as soon as the way is easier** ([D-0215](../decisions/0215-a-few-pixels-before-the-pictures.md)). On the way out of a wall they stayed at 60 for 3.6 s, and only the first 1.5 s of that were hard. In a model of that way it is 1.6 s in the middle of 60 tries.
+**After a hard stretch the pictures come back to 120 a second as soon as the way is easier** ([D-0215](../decisions/0215-a-few-pixels-before-the-pictures.md)). On the way out of a wall they stayed at 60 for 3.6 s, and only the first 1.5 s of that were hard. In a model of that way it is 1.6 s in the middle of 60 tries. A chip that saves power is no longer taken for a slow one either. In one ride that kept the whole way back out at 60, with a quarter of the pixels.
+
+**Another program that draws no longer halves the pictures.** In a ride beside a window that took the chip twelve times a second, Omnia came at 60 pictures a second nearly all the way. Fewer pixels do not help against that. In a model of the same way the 60 now last for 4 of its 35 s, and it was 28.
 
 **Pictures no longer pile up on the chip where a town begins.** From 12 to 5 km each was seen 21 ms after it was handed over, though the chip works on it for 6. The seven large pictures inside the chip that a town needs are now made before it comes, one by one ([D-0168](../decisions/0168-room-by-need.md)). And where two pictures still wait on the chip, the next one is left out ([D-0215](../decisions/0215-a-few-pixels-before-the-pictures.md)).
 

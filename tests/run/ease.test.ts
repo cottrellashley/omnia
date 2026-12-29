@@ -281,6 +281,47 @@ test('a chip that saves power at 60 a second gets back to 120, and does not lose
   }
 });
 
+test('beside another program that draws, 120 pictures a second go on with nearly all their pixels', () => {
+  // A ride on the owner's Mac, with a window open that took the chip twelve times a second. Omnia then came at 60 for the whole
+  // of its way, and with a quarter of its pixels, though the chip needed just 3 to 7 ms for its pictures.
+  for (const needs of [3, 4.5, 6]) {
+    for (const [least, most] of [
+      [4000, 8000],
+      [5000, 11_000],
+    ] as const) {
+      const random = randomWholes(BigInt(needs * 10 + most));
+      let next = 0;
+      const shared: MadeUpChip = (pixels, now) => {
+        const others = now >= next ? random(least, most) / 1000 : 0;
+        if (others > 0) next = now + 83;
+        return (with30Fixed(needs, pixels) * random(850, 1200)) / 1000 + others;
+      };
+      const words = `with ${needs} ms, and up to ${most / 1000} for the other`;
+      const pictures = inLine(makeEase(), shared, 30).filter(({ now }) => now > 1000);
+      expect(
+        pictures.filter(({ often }) => often === 'more').length / pictures.length,
+        words,
+      ).toBeGreaterThan(0.95);
+      expect(Math.min(...pictures.map(({ pixels }) => pixels)), words).toBeGreaterThan(0.6 * FULL);
+      // None is seen long after its time, and three of four refreshes show a new one at the least.
+      const waits = pictures.map(({ done, now }) => done - now).sort((one, other) => one - other);
+      expect(waits[Math.floor(0.95 * waits.length)], words).toBeLessThan(25);
+      expect(pictures.length, words).toBeGreaterThan(0.75 * 29 * 120);
+    }
+  }
+});
+
+test('a long queue is gone sooner than one of two', () => {
+  const leftOut = (waiting: number) => {
+    const ease = makeEase();
+    const asked = Array.from({ length: 90 }, (_, at) => {
+      return ease.leavesOut({ waiting, refreshes: 1, now: (1000 * at) / 120, isAtRest: false });
+    });
+    return asked.filter((isLeft) => isLeft).length;
+  };
+  expect([leftOut(1), leftOut(2), leftOut(5)]).toEqual([0, 10, 30]);
+});
+
 test('a chip that cannot keep up loses a few pixels, and not only pictures', () => {
   const random = randomWholes(11n);
   // Another ride, at 5 km over a town: the middle picture just fits, and many do not.

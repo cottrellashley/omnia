@@ -66,6 +66,12 @@ const FEW = 5;
 const MANY = 40;
 const TOO_MANY = 4;
 /**
+ * Where the middle one has room, only more than so many slow ones out of so few decide. A slow one every now and then is then
+ * the work of something else, such as another program that draws. Fewer pixels do not help against that, and a few late
+ * pictures at 120 a second are still smoother than 60.
+ */
+const OF_LATE = 16;
+/**
  * So many pictures that wait are a queue. Where a picture stands for longer than a refresh, one is enough: the next then only
  * comes a refresh later. And a chip that saves power never makes up for that one by itself, for it runs no faster than it has
  * to. After one was left out, the next so many come whatever waits, because a browser may
@@ -73,6 +79,8 @@ const TOO_MANY = 4;
  */
 const [A_QUEUE, A_QUEUE_IN_STEPS] = [2, 1];
 const [COME_ANYHOW, NOW_AND_THEN, WITHIN] = [8, 2, 500];
+/** Where so many wait, no browser is only late to say so. Then fewer come before the next one is left out. */
+const [A_LONG_QUEUE, COME_IN_A_LONG_ONE] = [4, 2];
 /** A chip that saves power runs so many times slower than it can, now and then or for long. */
 const SAVES = 2;
 /** Going up waits so long, in milliseconds. A step up that was wrong doubles the wait, and one that held ends that. */
@@ -155,13 +163,13 @@ export function makeEase(): Ease {
       const middle = middleOf(times.slice(-FEW));
       if (times.length >= FEW && middle > MOST_OF[often]) {
         down(stepsTo((pixels * ROOM_DOWN * MOST_OF[often]) / middle), now);
-      } else if (countAbove(MOST_OF[often]) > TOO_MANY) down(steps + 1, now);
+      } else if (areTooMany((time) => time > MOST_OF[often]) || areFarTooSlow()) down(steps + 1, now);
       else if (times.length >= FEW && now - since > wait) up(now);
     },
     late(now) {
       if (often !== 'more') return;
       times = [...times, Number.POSITIVE_INFINITY].slice(-MANY);
-      if (times.length - told().length <= TOO_MANY) return;
+      if (!areTooMany((time) => time === Number.POSITIVE_INFINITY)) return;
       // Where the chip has the time, fewer pixels would not help.
       if (middleOf(told()) > ROOM_UP * MOST_OF.more) down(steps + 1, now);
       else goBackToRule(now);
@@ -169,13 +177,13 @@ export function makeEase(): Ease {
     leavesOut({ waiting, refreshes, now, isAtRest }) {
       const isQueue = waiting >= (refreshes > 1 ? A_QUEUE_IN_STEPS : A_QUEUE);
       pilesUp = isAtRest && (pilesUp || isQueue);
-      if (!isQueue || sinceLeftOut < COME_ANYHOW) {
+      if (!isQueue || sinceLeftOut < (waiting >= A_LONG_QUEUE ? COME_IN_A_LONG_ONE : COME_ANYHOW)) {
         sinceLeftOut += 1;
         return false;
       }
       sinceLeftOut = 0;
       leftOut = [...leftOut.filter((at) => now - at < WITHIN), now];
-      if (often === 'more' && !isAtRest && leftOut.length > NOW_AND_THEN) {
+      if (often === 'more' && !isAtRest && leftOut.length > NOW_AND_THEN && isNearlyFull()) {
         leftOut = [];
         down(steps + 1, now);
       }
@@ -183,9 +191,26 @@ export function makeEase(): Ease {
     },
   };
 
-  /** How many of the last pictures took longer than this, if each had taken so many times what it did. */
-  function countAbove(most: number, share = 1): number {
-    return times.filter((time) => share * time > most).length;
+  /** How long the slowest of the last pictures took, but for as many as say nothing by themselves. */
+  function slowest(): number {
+    const most = Math.floor((1 - TOO_MANY / OF_LATE) * times.length);
+    return times.toSorted((one, other) => one - other)[most] ?? 0;
+  }
+
+  /** Whether so many of the last pictures were slow, or late, that something has to give way. */
+  function areTooMany(isSlow: (time: number) => boolean): boolean {
+    const among = isNearlyFull() ? MANY : OF_LATE;
+    return times.slice(-among).filter(isSlow).length > TOO_MANY;
+  }
+
+  /** Whether some of them took so long that a picture was missed for each, even at full speed. */
+  function areFarTooSlow(): boolean {
+    return told().filter((time) => time >= SAVES * MOST_OF[often]).length > TOO_MANY;
+  }
+
+  /** Whether the middle picture has hardly any room left. */
+  function isNearlyFull(): boolean {
+    return middleOf(told()) > ROOM_DOWN * MOST_OF[often];
   }
 
   /** The times without those pictures that came late for another reason, which say nothing of the chip. */
@@ -213,7 +238,7 @@ export function makeEase(): Ease {
     // some that take nearly as long as they stand, whatever their size. There the middle one alone says whether to try.
     for (let step = 0; step <= Math.min(FOR_MORE, lowest); step += 1) {
       const share = STEP ** (step - steps);
-      const isEven = often === 'more' || countAbove(SAVES * most, share) <= TOO_MANY;
+      const isEven = often === 'more' || slowest() <= SAVES * most;
       if (share * middle <= ROOM_UP * most && isEven) return step;
     }
     return undefined;
@@ -224,7 +249,7 @@ export function makeEase(): Ease {
     if (!isHard) return false;
     if (times.length === FIRST_ONES) tookThere ??= withAllPixels(middleOf(times));
     if (tookThere === undefined || times.length < MANY) return false;
-    return countAbove(LESS * tookThere, withAllPixels(1)) <= TOO_MANY;
+    return withAllPixels(slowest()) <= LESS * tookThere;
   }
 
   /** Pixels give way, or every second picture where there are none to give. */
@@ -270,7 +295,7 @@ export function makeEase(): Ease {
 
   function up(now: number): void {
     const step = { at: now, tookBefore: withAllPixels(middleOf(times)) };
-    const slow = times.toSorted((one, other) => one - other)[Math.floor(0.95 * times.length)] ?? 0;
+    const slow = slowest();
     if (often === 'half') {
       if (slow > ROOM_UP * MOST) return;
       often = 'as a rule';
