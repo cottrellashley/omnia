@@ -3,6 +3,7 @@ import type { Style } from '../../contract/buildings.ts';
 import { STEPS_ACROSS } from '../../contract/lives.ts';
 import { coverOfLayer, LAYERS_A_LEVEL, LAYERS_FROM, MOST_COVERS } from '../../contract/made.ts';
 import { contentIn, unpacked } from '../../contract/page-file.ts';
+import type { TypicalSet } from '../../contract/pages.ts';
 import type { Pair } from '../../contract/places.ts';
 import type { Offset } from '../../contract/plane.ts';
 import { type Direction, directionIn, type Tile } from '../../contract/tiles.ts';
@@ -14,9 +15,10 @@ import { solidAt } from '../../kit/templates/building/packed.ts';
 import { coverAt, layerIn, STEPS_OF_WAY } from '../../kit/templates/cover/packed.ts';
 import type { SurfaceHere } from '../../kit/templates/typical/here.ts';
 import { staysMade } from '../../kit/templates/typical/page.ts';
+import { housesOnLevels, timesCoarser } from '../../kit/templates/typical/sets.ts';
 import { onFace } from '../../kit/templates/typical/surfaces.ts';
 import type { GroundToMake } from '../../kit/templates/typical/there.ts';
-import { rowsOnTile } from '../../kit/templates/typical/town/blocks.ts';
+import { solidsOnTile } from '../../kit/templates/typical/town/blocks.ts';
 import { townsOnGround } from '../../kit/templates/typical/town/ground.ts';
 import { type HouseThere, housesIn } from '../../kit/templates/typical/town/houses.ts';
 import { laidOut, type TownLaid } from '../../kit/templates/typical/town/plan.ts';
@@ -290,23 +292,40 @@ describe.for(Object.entries(TOWNS))('%s', ([, told]) => {
   });
 });
 
-test.for(Object.entries(TOWNS))('from further up, %s has as much roof as from close by', ([, told]) => {
-  const [day, town] = [dayOf(told.year), laid(told, 317)];
-  const tile = tileAt(town.town.wayOf([0, 0]), 13);
-  const on = onTileOf(tile, RADIUS);
-  const under = { isOpen: () => true, heightAt: () => 0 };
-  const rows = [...rowsOnTile(rules, town, on, under, { from: day, to: day + 1 })];
-  const roof = rows.reduce((sum, { shape }) => sum + roofOf(solidAt(shape, 0).solid.plan), 0);
-  const houses = housesNear(town, day, 1200).filter(({ middle }) => {
-    const [x, y] = on.inTile(town.town.wayOf(middle)) ?? [-1, -1];
-    return x >= 0 && y >= 0 && x < 1 && y < 1;
+/** The solids that stand for houses from further up, by how many times they were made coarser. */
+const COARSER = [1, 2, 3] as const;
+
+describe.for(COARSER)('made coarser %i times', (coarser) => {
+  const levels = housesOnLevels({ towns: rules }, RADIUS);
+
+  test.for(Object.entries(TOWNS))('%s has as much roof as its houses have', ([, told]) => {
+    const [day, town] = [dayOf(told.year), laid(told, 317)];
+    const tile = tileAt(town.town.wayOf([0, 0]), 15 - coarser);
+    expect(timesCoarser(RADIUS, tile.level)).toBe(coarser);
+    const on = onTileOf(tile, RADIUS);
+    const under = { isOpen: () => true, heightAt: () => 0 };
+    const asked = { from: day, to: day + 1 };
+    const solids = [...solidsOnTile(coarser)(rules, town, on, under, asked)];
+    const houses = [...housesOnTile(rules, town, on, under, asked)];
+    const roofOfAll = (all: readonly { readonly shape: Uint8Array }[]) => {
+      return all.reduce((sum, { shape }) => {
+        const { outline, yards } = solidAt(shape, 0).solid.plan;
+        return sum + roofOf({ outline, yard: yards[0] ?? [] });
+      }, 0);
+    };
+    expect(solids.length).toBeLessThanOrEqual(houses.length);
+    expect(solids.length).toBeLessThanOrEqual(512);
+    // A page of the directory says how far they reach, so that none is missing at the edge of a picture.
+    const { reach } = levels.find(({ level }) => level === tile.level) as TypicalSet;
+    for (const { shape } of solids) {
+      for (const corner of solidAt(shape, 0).solid.plan.outline) {
+        expect(Math.hypot(...corner)).toBeLessThan(reach);
+      }
+    }
+    // Only a few houses are looked at for each solid. In a village there are few solids, so there it is less near.
+    const within = houses.length > 200 ? 0.15 : 0.3;
+    expect(Math.abs(roofOfAll(solids) / roofOfAll(houses) - 1)).toBeLessThan(within);
   });
-  const own = houses.reduce((sum, house) => sum + roofOf(house), 0);
-  expect(rows.length).toBeLessThanOrEqual(houses.length);
-  expect(rows.length).toBeLessThanOrEqual(512);
-  // A row is looked at in a few places. In a village there are few rows, so there it is less near.
-  const within = houses.length > 200 ? 0.15 : 0.3;
-  expect(Math.abs(roof / own - 1)).toBeLessThan(within);
 });
 
 test.for([

@@ -6,10 +6,10 @@ import type { StandsHere, TypicalThing } from '../../../../contract/typical.ts';
 import { numberOfCrowd } from '../../../looks/crowds.ts';
 import { bytesOfTrees, type TreeStood } from '../../crowd/packed.ts';
 import { placedIn, type StayMade } from '../placed.ts';
-import { housesOnLevels, levelOfCrowd, sizeOfCrowd } from '../sets.ts';
+import { levelOfCrowd, sizeOfCrowd, timesCoarser } from '../sets.ts';
 import { onFace, placeIn } from '../surfaces.ts';
 import type { GroundThere, GroundToMake } from '../there.ts';
-import { rowsOnTile } from './blocks.ts';
+import { solidsOnTile } from './blocks.ts';
 import type { TownsOnGround } from './ground.ts';
 import type { TownLaid } from './plan.ts';
 import { housesOn, type Plot, plotsOf, ROOM } from './plots.ts';
@@ -21,18 +21,18 @@ import { suitedIn } from './town.ts';
  */
 
 /**
- * The houses that stand in a tile at any time in the days that its towns are told for. On the coarser of the two levels of
- * houses that is one solid for each row of them.
+ * The houses that stand in a tile at any time in the days that its towns are told for. On all levels but the finest that is
+ * one solid for some of them.
  */
 export function* housesOfTowns(
-  { rules, radius }: GroundToMake,
+  { radius }: Pick<GroundToMake, 'radius'>,
   there: GroundThere,
   tile: Tile,
 ): Generator<StayMade> {
   const { towns } = there;
   if (!towns) return;
-  const set = housesOnLevels(rules, radius).find(({ level }) => level === tile.level);
-  const housesOn = set?.for === undefined ? housesOnTile : rowsOnTile;
+  const coarser = timesCoarser(radius, tile.level);
+  const housesOn = coarser === 0 ? housesOnTile : solidsOnTile(coarser);
   const on = onTileOf(tile, radius);
   const heightAt = heightsOn(there, tile);
   for (const [at, laid] of towns.all.entries()) {

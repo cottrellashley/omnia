@@ -17,11 +17,13 @@
 
 **5. A plan may say how its streets lie to the compass.** Cities in China and Japan and on the Indus lay by it, and so do most grids of North America. The great cities of central America lay some 12 degrees to the east of it. Each town strays from that by up to 4 degrees. Every other town lies any way, by chance.
 
-**6. The visitor's own machine makes the pages.** The name of a page carries all that is known of the towns that reach it, for 25 years at a time ([D-0253](0253-ground-that-is-made-where-it-is-seen.md)). At a level of tiles 1.2 km wide a row of houses is one solid. From 305 m on each house stands by itself.
+**6. The visitor's own machine makes the pages.** The name of a page carries all that is known of the towns that reach it, for 25 years at a time ([D-0253](0253-ground-that-is-made-where-it-is-seen.md)). Under tiles of 305 m each house stands by itself.
 
-**7. All of it is typical.** Its evidence says so, and so do its lines in the picture. The recipe comes from general knowledge of the history of building. No source was looked up for a single line of it.
+**7. From further up solids stand for the houses, in three steps.** Under tiles of 610 m a solid stands for some houses in a row, on about 700 m² of plots. Under tiles of 1.2 km it stands for four times as many, and under tiles of 2.4 km for four times as many again. It is about as deep as it is long. All of them together have as much roof as the houses, and each has the colours of one of them. So Rome shows its first blocks where the picture is 10 km wide, and a solid is never longer than some 25 pixels when it makes way. Each step stays until the next one is out, also where the next one is late ([D-0156](0156-a-cluster-stands-for-its-houses.md)). A picture looks for houses in at most 96 tiles of a level, which is half of all the pages that it may have. Where a window is so wide that it would take more, nobody asks for that step, and the one before it stays.
 
-**8. The Earth has 150 sorts of houses in 75 styles, and 47 plans.** They cover the 22 regions of the United Nations from 9500 BC to today.
+**8. All of it is typical.** Its evidence says so, and so do its lines in the picture. The recipe comes from general knowledge of the history of building. No source was looked up for a single line of it.
+
+**9. The Earth has 150 sorts of houses in 75 styles, and 47 plans.** They cover the 22 regions of the United Nations from 9500 BC to today.
 
 ## Why
 
@@ -40,8 +42,8 @@
 
 ## What it changes
 
-[Design](../design.md), "The middle of the zoom". [Requirements](../requirements.md), R64. [Contract gaps](../contract-gaps.md). The [glossary](../glossary.md). `contract/towns.ts`, `contract/suits.ts`, `contract/made.ts`, `kit/templates/typical`, `cook/outside/typical.ts`, `engine/brain/made-ground.ts` and `content/cosmos/typical-towns.yaml`.
+[Design](../design.md), "The middle of the zoom". [Requirements](../requirements.md), R64. [Contract gaps](../contract-gaps.md). The [glossary](../glossary.md). `contract/towns.ts`, `contract/suits.ts`, `contract/made.ts`, `kit/templates/typical`, `cook/outside/typical.ts`, `engine/brain/made-ground.ts`, `engine/brain/rising.ts` and `content/cosmos/typical-towns.yaml`.
 
 ## How it is tested
 
-`tests/content/typical-towns.test.ts` lays out seven towns, from Uruk in 2500 BC to Beijing in 1750. No two houses stand in one another, every street stays at least half free, all houses lie within the reach of the town, and no two towns are alike. The blocks of Beijing lie by the compass, and those of Tenochtitlan 12 degrees from it. The tiles share them out, each once. A plot has one house at a time. From further up a town has as much roof as from close by. Each of the 22 regions has houses and plans in every age. It belongs to gate 3.
+`tests/content/typical-towns.test.ts` lays out seven towns, from Uruk in 2500 BC to Beijing in 1750. No two houses stand in one another, every street stays at least half free, all houses lie within the reach of the town, and no two towns are alike. The blocks of Beijing lie by the compass, and those of Tenochtitlan 12 degrees from it. The tiles share them out, each once. A plot has one house at a time. At each of the three steps a town has as much roof as its houses, within 15 in 100. `tests/brain/stand-ins.test.ts` holds that a step waits for the next one, and that no width leaves a gap between two of them, on a desk, on a phone and in a very wide window. Each of the 22 regions has houses and plans in every age. It belongs to gate 3.

@@ -1,7 +1,7 @@
 import { directionOf } from '../../contract/directions.ts';
 import type { TileEntry } from '../../contract/directory.ts';
 import { HEIGHTS } from '../../contract/heights.ts';
-import { firstStepFrom, type Heights, type StaysPage, sizeOfStep, stepOfSize } from '../../contract/lives.ts';
+import { firstStepFrom, type Heights, sizeOfStep, stepOfSize } from '../../contract/lives.ts';
 import {
   CELL,
   type GroundToMake,
@@ -37,6 +37,7 @@ import { axesOfPlate, pictureOn } from './layers.ts';
 import { type PiecesHere, piecesHere } from './made-here.ts';
 import { pagesOfPlates, plateNear } from './plate.ts';
 import { reachedBy } from './reach.ts';
+import type { MayStandIn } from './rising.ts';
 import { halvesOf } from './shares.ts';
 import { plateOfPair } from './stand.ts';
 import type { Sight } from './tiles.ts';
@@ -408,13 +409,14 @@ export function directoryOfMade(known: Known, made: MadeGround): Directory {
 }
 
 /** A page with what lies on a made ground or stands on it, and which of them it is. */
-export interface StaysOnMade extends StaysPage {
+export interface StaysOnMade extends MayStandIn {
   readonly sort: Exclude<SortOfMade, 'heights'>;
 }
 
 /**
  * The pages with what lies and stands on a made ground, for the tiles that `tilesOf` finds of each level, where whatever is
- * `seenFrom` metres large begins to come out.
+ * `seenFrom` metres large begins to come out. Where a picture shows too many of them it finds none, and nobody asks for that
+ * level. What stands in for that has to stay.
  *
  * All that covers the ground is told anew on every level, and a finer one hides the coarser ones under it. So beside those
  * that are still coming out a picture takes the finest that is out in full, and the next coarser one. That is there already
@@ -424,7 +426,7 @@ export function pagesOfMade(
   known: Known,
   { rules, pageFor, isSettled, before, ...made }: MadeGround,
   seenFrom: number,
-  tilesOf: (level: number, heights: Heights, reach: number) => readonly Tile[],
+  tilesOf: (sort: SortOfMade, set: TypicalSet) => readonly Tile[] | undefined,
 ): readonly StaysOnMade[] {
   const { covers, crowds, houses } = rules.levels;
   const least = sizeOfStep(firstStepFrom(seenFrom));
@@ -434,13 +436,19 @@ export function pagesOfMade(
     ...crowds.map((set) => ({ sort: 'crowds', ...set }) as const),
     ...houses.map((set) => ({ sort: 'houses', ...set }) as const),
   ];
-  return all.flatMap(({ sort, ...set }) => {
-    if (set.largest < least) return [];
-    return tilesOf(set.level, made.heights, set.reach).flatMap((tile) => {
+  const asked = all.flatMap(({ sort, ...set }) => {
+    const tiles = set.largest < least ? undefined : tilesOf(sort, set);
+    return tiles ? [{ sort, set, tiles }] : [];
+  });
+  const finest = asked.findLast(({ sort }) => sort === 'houses')?.set;
+  return asked.flatMap(({ sort, set, tiles }) => {
+    const stays = set === finest && set.for !== undefined;
+    return tiles.flatMap((tile) => {
       if (sort === 'houses' && !isSettled(tile)) return [];
       // Until it is known what is there now, the picture shows what the one before it did.
       const page = pageFor(sort, tile) ?? heldOf(known, before(sort, tile));
-      return page === undefined ? [] : [staysOf(made, sort, set, tile, page)];
+      if (page === undefined) return [];
+      return [{ ...staysOf(made, sort, set, tile, page), ...(stays && { hasToStay: true as const }) }];
     });
   });
 }
