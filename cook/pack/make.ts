@@ -25,15 +25,15 @@ export function lightRecipes(world: World, of: Id, brought: readonly RecipeFile[
   return [thinned(groundIn(world, of), told.filter(isOfGround)), ...others];
 }
 
-/** Cooks all that stands on the ground of a thing, for a pack with these light recipes. */
-export async function packOf(
-  world: World,
-  of: Id,
-  recipes: readonly Told[],
-  memory: Memory,
-): Promise<Packed> {
-  const { files, ...lives } = await pagesOfGround(world, of, memory);
-  return { of, recipes, lives, files, sources: sourcesOf(world, groundIn(world, of)) };
+/**
+ * Cooks all that stands on the ground of a thing, for a pack with these light recipes. It lets go of the world as soon as
+ * it can, by `pagesOfGround`.
+ */
+export function packOf(world: World, of: Id, recipes: readonly Told[], memory: Memory): Promise<Packed> {
+  const sources = sourcesOf(world, groundIn(world, of));
+  return pagesOfGround(world, of, memory).then(({ files, ...lives }) => {
+    return { of, recipes, lives, files, sources };
+  });
 }
 
 function groundIn({ parts }: World, of: Id): Ground {

@@ -83,7 +83,7 @@ function crowdsOf(lying: Lying): readonly Stay[] {
           life: own,
           ...whole,
           sure,
-          own: Uint8Array.of(look, out, 0, 0, 0),
+          own: ownOf(look, out),
         }));
       };
       if ('along' in group) {
@@ -104,6 +104,17 @@ function crowdsOf(lying: Lying): readonly Stay[] {
   CROWDS.set(lying, stays);
   return stays;
 }
+
+/** The five bytes of a stay with this look, of which some are not among those that are there. */
+function ownOf(look: number, out: number): Uint8Array {
+  const key = look * 256 + out;
+  const own = OWN.get(key) ?? Uint8Array.of(look, out, 0, 0, 0);
+  OWN.set(key, own);
+  return own;
+}
+
+/** Millions of stays say the same few things of themselves. */
+const OWN = new Map<number, Uint8Array>();
 
 type Some = Pick<Stay, 'way' | 'facing' | 'height' | 'size' | 'reach' | 'shape'>;
 
