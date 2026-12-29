@@ -529,6 +529,12 @@
       "proposed": "The brightest lamp is 40 degrees past noon",
       "degreesPastNoon": 40
     },
+    "evenSky": {
+      "limit": "The sky behind a globe",
+      "proposed": "Is as bright as the hour lets it be up to a day in 60 s of watching, and as a whole day does from a day in 30 s on",
+      "fromSeconds": 60,
+      "bySeconds": 30
+    },
     "passedMark": {
       "limit": "A mark for a passed happening",
       "proposed": "Shown while the date is within half a second of watching of it",

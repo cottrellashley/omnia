@@ -5,9 +5,11 @@ import { NO_LAMP } from '../plan/space.ts';
 import { type BallAt, lightOf } from './balls.ts';
 import type { Extent } from './perspective.ts';
 import type { Here, Round } from './round.ts';
+import { evened } from './rounds.ts';
 import { type Halves, inShares, isInPicture } from './shares.ts';
-import { lengthOf, minus, type Vector } from './vectors.ts';
-import { goneFrom, softly } from './widths.ts';
+import type { Stand } from './stand.ts';
+import { into, lengthOf, minus, type Vector } from './vectors.ts';
+import { GROUND_JOIN, goneFrom, softly } from './widths.ts';
 
 /*
  * Bodies as points of light. A star among stars, or a planet from as far away as another one, is too small to show a
@@ -118,16 +120,21 @@ export function byBrightest({ lights }: Seen, { width, perspective }: Extent): n
   return brightest === 0 ? 0 : 1 / brightest;
 }
 
-/** Which share of a picture is taken by balls in the light, or by what gives it. */
+/**
+ * Which share of a picture is taken by balls in the light, or by what gives it. Where day and night go by fast over the
+ * ground in front, the light on that counts as it does in the mean over a whole day.
+ */
 export function litShare(
   { things }: Seen,
   lamps: readonly Lamp[],
-  { width, perspective }: Extent,
+  stand: Stand,
   [aside, up]: Halves,
 ): number {
+  const { width, perspective, frame, ground, rounds } = stand;
   const [lamp] = lamps;
   if (!lamp) return 0;
   const eye: Vector = [0, 0, 1 / perspective];
+  const even = frame === 'ground' && ground ? evened(rounds) * nearness(ground.ball, width) : 0;
   const shares = ballsIn(things).map(({ at: place, ball, out, shown, outside }) => {
     const at = inShares(place, width);
     const [right, above, toward] = at;
@@ -140,12 +147,33 @@ export function litShare(
     };
     const covered = over(right / away, aside) * over(above / away, up) * out * shown;
     if (outside.id === lamp.thing || covered === 0) return covered;
-    return (covered * (1 + facing(at, lamp.at, eye))) / 2;
+    const now = facing(at, lamp.at, eye);
+    if (even === 0 || outside.id !== ground?.body.id) return (covered * (1 + now)) / 2;
+    return (covered * (1 + now + even * (overDay(at, lamp.at, eye, stand) - now))) / 2;
   });
   return Math.min(
     1,
     shares.reduce((sum, share) => sum + share, 0),
   );
+}
+
+/**
+ * How far a ground is in front, from 0 at the width where it comes there up to 1 at half of that. Beyond, the globe turns
+ * and the lamp stands still, so the light on it stays the same all day.
+ */
+function nearness({ radius }: BallAt, width: number): number {
+  return Math.max(0, Math.min(1, (GROUND_JOIN * radius) / width - 1));
+}
+
+/** The same as `facing` in the mean over a day, in which the lamp goes once round over the ground. */
+function overDay(at: Vector, lamp: Vector, eye: Vector, { rounds: { day }, eye: axes }: Stand): number {
+  if (!day) return facing(at, lamp, eye);
+  const about = into(axes, day.axis);
+  const [toLamp, toEye] = [lamp, eye].map((to) => {
+    const way = minus(to, at);
+    return dot(way, about) / lengthOf(way);
+  }) as [number, number];
+  return toLamp * toEye;
 }
 
 /** The cosine of the angle at a place between the ways to two others: 1 where the eye stands before the lamp. */

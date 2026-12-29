@@ -28,6 +28,9 @@ class Habits:
     # What stands on a level roof, for each sort of wall under it: how high its rim is in metres, and how likely the houses of
     # lifts and stairs are, machines, and water tanks on legs.
     on_roofs: dict = field(default_factory=dict, repr=False)
+    # The year from which on a house may have a wall of glass, steel fins, long bands of windows or bare slabs. One that is
+    # known to be older has stone or brick there. None where such walls are no younger than any other.
+    modern_since: int | None = None
     # What drives in its streets, by a name that the kit of the engine has.
     cars: str = "car"
 
@@ -111,6 +114,7 @@ REGIONS = {
             works=(0.5, 0.35, 0.6, 0.15),
             house=(0.35, 0, 0, 0),
         ),
+        modern_since=1945,
         cars="car or cab",
     ),
     "andean-town": Habits(

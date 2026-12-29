@@ -48,10 +48,8 @@ const windowOf = (across: number, down: number): Window => {
 const WINDOW = windowOf(1280, HIGH);
 const sightIn = (window: Window): Sight => {
   const { across, down } = window.quality;
-  return sightOf({ window, eye: { perspective: PERSPECTIVE }, things: [] } as unknown as Plan, [
-    across,
-    down,
-  ]);
+  const plan = { window, eye: { perspective: PERSPECTIVE }, things: [], lands: [] };
+  return sightOf(plan as unknown as Plan, [across, down]);
 };
 
 const YEAR = 365;
