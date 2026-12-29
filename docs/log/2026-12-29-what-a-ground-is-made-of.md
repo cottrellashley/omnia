@@ -10,4 +10,4 @@ Close grounds for the way down into New York, on 29 December 2026.
 
 **What is still missing.** No laptop has measured what it costs. A sloping roof, a wall of stone and a wall of glass still have nothing of their own between their pattern and their sample.
 
-Decision note: [0256](../decisions/0256-what-a-ground-is-made-of.md).
+Decision note: [0258](../decisions/0258-what-a-ground-is-made-of.md).

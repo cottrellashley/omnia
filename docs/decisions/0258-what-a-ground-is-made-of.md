@@ -1,4 +1,4 @@
-# D-0256: A ground shows what it is made of
+# D-0258: A ground shows what it is made of
 
 - Date: 29 December 2026
 - Status: accepted
@@ -46,12 +46,13 @@ A picture of real grass was left aside. It would have to be loaded and held for 
 - A pixel of the ground reads the noise up to five times more, in pictures from close by only. From further off nothing is read. No laptop has measured what that costs.
 - The shader of buildings has one more picture to read from, the cells of the noise. That makes 14 things that are handed to it.
 - The sample that opens at the end has grains of its own. They are as large as those of the ground, but do not lie where those lay.
+- Every 6,144 m the ground counts from its beginning again ([D-0228](0228-natural-ground-is-laid-out-of-prints.md)), and the patterns of the two sides do not go on into each other there. It is a line of cut blades, and shows from close by only.
 - Water and ice are not among them. Each has a way of its own.
 
 ## What it changes
 
 - `kit/looks/grounds-close.wgsl` is new and holds the patterns. `grounds.wgsl` uses one for each sort, and `roofs-close.wgsl` uses the loose stones and the worn stone.
-- `engine/stages/ground/cover.ts` and `cover.wgsl` hand the corner over, and `buildings.ts` the cells.
+- `engine/stages/ground/buildings.ts` hands over the cells of the noise.
 - [look.md](../look.md), "A part has three looks".
 
 ## How it is tested

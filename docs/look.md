@@ -175,7 +175,7 @@ The Earth is built out of a small number of parts, again and again. So each part
 
 **All three read the same numbers.** How many floors, how wide a bay, where a shop stands and which brick lies where come from one rule. So a window that was a dark spot grows into its frame, and nothing moves.
 
-**A ground has the same three.** From about 8 m across on it shows what it is made of: the blades of a lawn, the stones in the tar of a street, crumbs of earth, sand, leaves, the grain of a board. A flat roof shows its gravel. All of that only shares out the light of the wash, so a ground gets neither lighter nor darker while somebody comes closer ([D-0256](decisions/0256-what-a-ground-is-made-of.md)).
+**A ground has the same three.** From about 8 m across on it shows what it is made of: the blades of a lawn, the stones in the tar of a street, crumbs of earth, sand, leaves, the grain of a board. A flat roof shows its gravel. All of that only shares out the light of the wash, so a ground gets neither lighter nor darker while somebody comes closer ([D-0258](decisions/0258-what-a-ground-is-made-of.md)).
 
 A part that leads into no material is not taken into the library. A plain way for each kind of material covers the parts that have none of their own yet.
 
