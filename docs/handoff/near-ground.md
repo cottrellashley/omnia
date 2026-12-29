@@ -8,7 +8,7 @@ This page has two topics: the looks of natural ground, such as ice and the floor
 
 | Piece | Where it is | Why it is so |
 |---|---|---|
-| Fifteen natural grounds. Each has something new to show at every width, from 5 km down to a hand | `kit/looks/wilds`, their names in `kit/looks/grounds.ts`, and who lies where in `content/cosmos/typical.yaml` | [D-0228](../decisions/0228-natural-ground-is-laid-out-of-prints.md), [look.md](../look.md#natural-ground) |
+| Sixteen natural grounds, the open sea among them. Each has something new to show at every width, from 5 km down to a hand | `kit/looks/wilds`, their names in `kit/looks/grounds.ts`, and who lies where in `content/cosmos/typical.yaml` | [D-0228](../decisions/0228-natural-ground-is-laid-out-of-prints.md), [look.md](../look.md#natural-ground) |
 | The land where New York stands, from 24,500 BC to 1624: ice, then stones, mud and tundra, then woods with their floor. It goes from 6 km down to a fallen leaf and on into the soil | `content/new-york/before` | [How it came about](../log/2026-12-29-old-new-york-in-natural-grounds.md) |
 | Houses with walls, roofs and windows, streets, parks, bridges, shadows and ink | `engine/stages/ground`, `engine/shared`, `kit/templates`, `kit/looks` | [Change 0020](../changes/0020-the-near-ground-drawn.md) names a note for each part |
 | The Statue of Liberty and 14 other landmarks, built by hand out of plain parts | `content/new-york/statue.yaml` and `landmarks.yaml` | [The landmarks](../log/2026-12-29-the-landmarks-of-new-york.md), [the statue](../log/2026-12-29-into-the-copper-of-the-statue.md) |
@@ -22,15 +22,14 @@ No laptop has timed any of it.
 
 | Look | From afar to close by |
 |---|---|
-| Open sea | Swell and streaks of foam along the wind, white crests. At 80 m waves of 5 to 20 m with foam behind them. At 12 m small waves and a lace of foam. At 2 m ripples, and foam like cells. At 50 cm bubbles |
-| A beach | A way along a shore, told from wet to dry: surf in rows, the shine of wet sand, a line of weed and shells, dry sand with steps of the tide |
+| A beach, and surf | A way along a shore, told from wet to dry: surf in rows, the shine of wet sand, a line of weed and shells, dry sand with steps of the tide |
 | Snow on land | Ridges that the wind cuts, soft drifts, bare patches. Close by the grains of `ice.wgsl` |
 | A plain of sand | Ripples and streaks without great dunes, for bars in a river and dry beds |
 | Lava | Ropes and slabs, black with red in the splits while it is young, with lichen when it is old |
 | Dry shrub | Low bushes in rows along dry beds. The cover `scrub` waits for it |
 
 3. **Boulders and blocks of ice that stand there.** They belong into `CROWDS` in `kit/looks/crowds.ts`, and their faces into `kit/templates/crowd`. That list has room for 64, and 51 are taken. In `typical.yaml` they are things of the sort `stone` or `ice block`.
-4. **The cost of the floors of a wood.** They are the heaviest looks, by the estimate in D-0228. A reading of plates that no pixel sees could be left out.
+4. **The cost of the floors of a wood and of the open sea.** They are the heaviest looks, by the estimate in D-0228. The sea fills whole pictures and covers most of the globe, so its cost counts more often. A reading of plates that no pixel sees could be left out.
 
 For the city: a view of a town in the rig, and a test on the software chip that reads ground, shadows and lines back, are still owed to change 0020. Seen and not mended: at the Brooklyn end of Brooklyn Bridge the map's own ramps of stone are flat white shapes. Small bridges and viaducts have no deck of their own yet. Some houses have a loud red or blue from the map. `tools/gather/calm.py` softens such colours in finished files, and no step calls it.
 
@@ -48,7 +47,8 @@ For the city: a view of a town in the rig, and a test on the software chip that 
 
 - **Every size goes over into its mean** before it gets smaller than two pixels. Otherwise it flickers, and the ground changes its colour while somebody zooms.
 - **`leans` is how fast the ground rises** to the east and to the north. What falls away toward the edge of a plate leans against `plate.way`. With the sign the wrong way round everything is lit from below.
-- **`gloss` above 0.3 is water to the ink.** It paints its own long strokes over that. So the open sea gets 0.7, and a pool that keeps its own colour gets 0.29 at most. The strokes keep their size on the screen at every zoom.
+- **`gloss` above 0.3 is water to the ink.** It paints its own long strokes over that. So water between floes gets 0.7, and a pool that keeps its own colour gets 0.29 at most. The strokes keep their size on the screen at every zoom.
+- **From 0.7 on it is open water, and there `ink` means something else:** how much of the look shows through those strokes. With 0 the strokes hide all of it, and with 1 they are gone. `open-sea.wgsl` goes from the one to the other between 5,000 m and 1,500 m on a screen of 720 pixels. Beside a shore the engine lays the strokes over it again (`land.wgsl`).
 - **Snow is what is light and a little blue**, such as 0.80, 0.855, 0.91 as shown on the screen. The pass of light gives that a soft shade of its own (`like_snow` in `kit/shaders/drawn.wgsl`).
 - **Plants need dull colours.** The light makes a colour about twice as strong. Keep the smallest of the three numbers at about half of the largest.
 - **`at` begins again after 6,144 m, and `close` after 96 m.** What is finer than a metre reads `close`, or the numbers of the chip run out.
@@ -56,7 +56,6 @@ For the city: a view of a town in the rig, and a test on the software chip that 
 - **A thing that stands on a plate is whole only within `room`,** the last number of `middle_at`.
 - **All pieces of a shader share their names.** A look and `kit/shaders/drawn.wgsl` may not both have a `SNOW`. The engine builds the two apart and says nothing, and the test in the kit fails.
 - WGSL keeps the words `of`, `from` and `shared` for itself.
-
 - **What lies under trees shows their crowns from afar.** A tree is drawn from about three pixels on. Before that only the ground is there, and a brown wood would turn green at once. `crowns_over` in `forest-floor.wgsl` does it. It takes seven halvings of the view, because the test allows ten steps of colour to each.
 
 ## What did not work
@@ -72,6 +71,7 @@ For the city: a view of a town in the rig, and a test on the software chip that 
 - The recipes in `content/new-york/before` are made by `near.py` and `ice.py` in `docs/handoff/time/new-york-before`. These two still give the ground the looks of a town. Run [natural.py](time/new-york-before/natural.py) after them: it names the natural grounds.
 - To look at a place in the days of the ice by daylight, try several hours. The clock of the deep past does not keep to ours: at noon in New York by today's clock it was night in 21,000 BC.
 - The tests that draw need the machine for themselves. With anything beside them they run out of time.
+- A page tells the corners of a cover in steps of 3 cm. So each tile goes over its edge by a little more than half of one (`overACut` in `kit/templates/typical/page.ts`). A thin dark line that runs straight up or straight across a ground is a crack between two tiles. The ball shows through it, and the pen draws a line along it.
 - At a jump of the date a chosen ball may come to be all at once, and then a view a few radii wide jumps by hundreds of pixels ([D-0090](../decisions/0090-space-is-seen-in-perspective.md)). It was found by chance in the tiny worlds and is not mended.
 - The bare ground of New York without its houses and woods came from the 3D Elevation Program of the U.S. Geological Survey, tiles n41w074 and n41w075 at a third of an arc second. It is in the public domain. `tools/gather/bare.py` says in which form it takes the heights, as whole tenths of a metre in one grid.
 - The real city comes from open maps under the Open Database Licence. Only the folder `content/new-york` may hold recipes made of them ([D-0210](../decisions/0210-a-map-that-is-free-to-take.md)).

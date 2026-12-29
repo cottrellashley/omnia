@@ -123,7 +123,7 @@ test('both commands refuse recipes with faults, and say where each lies', async 
 
 test('check refuses a look or a part that the kit does not have, and cook says it and goes on', async () => {
   const own = recipes('looks', (text) => {
-    return `${text.replace('look: sea', 'look: open sea').replace('look: land', 'look: lnad')}
+    return `${text.replace('look: sea', 'look: silver sea').replace('look: land', 'look: lnad')}
 ---
 part: ground
 of: block:small/tower
@@ -135,7 +135,7 @@ evidence: [{ source: block:small/made-up, sure: made up }]
   });
   const strange = [
     `${own}/world.yaml:39`,
-    `  There is no look "open sea", so this would show as plain grey ground. Did you mean "sea", "shallow sea", "green sea" or "sea under smoke"? ${ALL_LOOKS}`,
+    `  There is no look "silver sea", so this would show as plain grey ground. Did you mean "sea", "shallow sea", "green sea" or "sea under smoke"? ${ALL_LOOKS}`,
     '',
     `${own}/world.yaml:49`,
     `  There is no look "lnad", so this would show as plain grey ground. Did you mean "land"? ${ALL_LOOKS}`,

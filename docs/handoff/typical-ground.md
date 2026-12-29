@@ -36,7 +36,7 @@ A visitor sees no typical ground until the maker of the pages is in `main`. No n
 1. Bring the maker of the pages into `main`. All else waits for it. The best order is 220, 218, 221, and then the plants.
 2. Bring in 215. It names fifteen looks in `typical.yaml`, and makes the waves of the ground broader, because those looks have shapes of their own.
 3. Zoom in at the places of the table below, look at each picture from 20 km down to the material, and mend what is wrong. Most mistakes are mended in `typical.yaml` alone.
-4. Add the looks that are missing: snow on land, scree, beach, open sea, dry shrub, and later lava, salt and coral.
+4. Add the looks that are missing: snow on land, scree, beach, dry shrub, and later lava, salt and coral.
 5. Give each cover and each plant its own way down. After ice, sand and stone come needle, frond, blade, moss and bark. Until then plants lead into the leaf.
 6. Then fields, villages and towns.
 

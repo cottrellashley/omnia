@@ -43,7 +43,7 @@ In a link the date is the number of days since 1 January 2000, and then the nano
 | A photograph differs | The page of the run keeps the old one and the new one. If the change was meant, `npm run approve` |
 | The names of the cooked pages differ, or a page is over its limit | Two changes that were green alone met on `main`. A page over its limit takes the whole universe off the site: see below |
 | `planted-faults`, "No fault was planted", with a fault of the types in `<folder>/built.js` | `.gitignore` names a new folder, and `exclude` in `tsconfig.json` does not. Better keep such files in `film/` or `cooked/`, which are left out already. A change of `tsconfig.json` makes all checks run in full |
-| `tests/cook/commands.test.ts`, the words about a look that the kit does not have | A new look has a name that is near to "open sea", so `check` offers it as well. Mend the words in the test |
+| `tests/cook/commands.test.ts`, the words about a look that the kit does not have | A new look has a name that is near to the one that the test makes up, so `check` offers it as well. Mend the words in the test |
 | A share ends as "cancelled" after 20 minutes, and no test failed | Look at the times of its steps: `gh api repos/cottrellashley/omnia/actions/jobs/<job>`. On 29 December two of 221 shares took 16 minutes to fetch the repository, because the connection stood still, and both were on `main`. Git gives up after a minute now, and the step tries again. If the tests themselves took so long, cut the share in two in `tools/verify/shares.ts` |
 | `planted-faults`, on your own machine alone | The test copies the repository. It fails in a worktree whose `node_modules` is a link |
 
