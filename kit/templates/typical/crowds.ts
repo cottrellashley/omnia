@@ -9,6 +9,7 @@ import { placedIn, type StayMade } from './placed.ts';
 import { levelOfCrowd, MEMBERS_ACROSS, sizeOfCrowd, widthOf } from './sets.ts';
 import { placeIn } from './surfaces.ts';
 import type { GroundThere, GroundToMake, KindThere } from './there.ts';
+import { treesOfTowns } from './town/stays.ts';
 
 /*
  * What stands on made ground by the many.
@@ -31,12 +32,15 @@ const CROWDS = 2_000;
 export function* crowdsIn(ground: GroundToMake, there: GroundThere, tile: Tile): Generator<StayMade> {
   const { rules, radius } = ground;
   for (const [at, { which, of }] of there.kinds.entries()) {
+    // In a town the trees make room for houses and streets, so it has them by a rule of its own.
+    if (there.towns && of.name === there.towns.rules.ground) continue;
     for (const [nth, stands] of of.stands.entries()) {
       if (levelOfCrowd(radius, stands) !== tile.level) continue;
       const seed = seedIn(seedIn(seedIn(rules.seed, which), CROWDS), nth);
       yield* crowdIn(ground, there, { at, which, of, stands, seed }, tile);
     }
   }
+  yield* treesOfTowns(ground, there, tile);
 }
 
 interface Crowd extends Pick<KindThere, 'which' | 'of'> {

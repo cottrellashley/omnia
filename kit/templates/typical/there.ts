@@ -4,6 +4,8 @@ import type { AtCorners, Here } from './here.ts';
 import { hillsOf } from './hills.ts';
 import { markOf, metresIn, type NumberAt, patchesOf } from './rough.ts';
 import { FAR, type PagesOfMaps, type PlaceOnGlobe, surfacesIn } from './surfaces.ts';
+import { type TownsOnGround, townsOnGround } from './town/ground.ts';
+import type { TownsHere } from './town/near.ts';
 
 /*
  * The ground at every place of a tile: which kind it is, and how high it lies.
@@ -19,6 +21,8 @@ export interface GroundToMake {
   /** The radius of the globe in metres. */
   readonly radius: number;
   readonly here: Here;
+  /** The towns that reach there. The heights go without them, because no town changes any. */
+  readonly towns?: TownsHere | undefined;
   readonly pages: PagesOfMaps;
 }
 
@@ -32,13 +36,17 @@ export interface KindThere {
 }
 
 export interface GroundThere {
+  /** Under a town lies a kind of its own. Those come last. */
   readonly kinds: readonly KindThere[];
+  readonly towns?: TownsOnGround | undefined;
   /** Goes to a place. All that the others say is then said of that one. */
   goTo(place: PlaceOnGlobe): void;
   /** How far the place lies inside of each kind, in metres. For the one that it has, that is more than 0. */
   readonly inside: Float64Array;
   /** The kind that the place has, by its place among those that are there, or -1 where no kind suits it. */
   kind(): number;
+  /** Whether the place lies on dry land, so many metres from water at least and from what floats on it. */
+  isDry(from: number): boolean;
   /** How high the ground lies there, in metres over the globe. */
   height(): number;
   /** Which of the things that a kind of ground asks for stands there, for a number that is thrown. */
@@ -52,15 +60,25 @@ const RISES_OVER = 300;
 /** and so many to each side of the line between two surfaces, those of the one have gone over into those of the other. */
 const GOES_OVER = 200;
 
+/** A place lies well inside of a town where it is so many times as far from its edge as places lie apart. */
+const WELL_INSIDE = 3;
+
 /** Where two kinds meet, their patches are so many metres across. */
 const PATCHES_OF_KINDS = 900;
 
 /** The ground, for whoever looks at places that lie so far apart, in metres. */
-export function groundThere({ rules, radius, here, pages }: GroundToMake, apart: number): GroundThere {
+export function groundThere(
+  { rules, radius, here, towns: reaching, pages }: GroundToMake,
+  apart: number,
+): GroundThere {
   const { surfaces, sheets } = here;
-  const kinds = surfaces.flatMap(({ kinds }, on): KindThere[] => {
+  const natural = surfaces.flatMap(({ kinds }, on): KindThere[] => {
     return kinds.map(([which]) => ({ which, of: rules.kinds[which] as KindOfGround, on }));
   });
+  const towns = rules.towns && reaching ? townsOnGround(rules.towns, reaching, radius) : undefined;
+  const underTowns = towns ? groundOfTowns(rules, here) : [];
+  const isUnderTowns = surfaces.map((_, on) => underTowns.some((kind) => kind.on === on));
+  const kinds = [...natural, ...underTowns];
   const insideOf = sheets && surfacesIn(sheets, rules, { radius, pages, apart });
   const all = new Float64Array(SURFACES.length);
   const which = surfaces.map(({ is }) => SURFACES.indexOf(is));
@@ -68,7 +86,7 @@ export function groundThere({ rules, radius, here, pages }: GroundToMake, apart:
   const shares = surfaces.map(({ kinds }) => sharesIn(kinds));
   const areMany = surfaces.some(({ kinds }) => kinds.length > 1);
   const dealt = areMany ? patchesOf(seedIn(rules.seed, KINDS), PATCHES_OF_KINDS, apart) : undefined;
-  const hills = kinds.map(({ which }): NumberAt => hillsOf(rules, which, apart));
+  const hills = natural.map(({ which }): NumberAt => hillsOf(rules, which, apart));
   const inside = new Float64Array(kinds.length);
   const ofSurface = new Float64Array(surfaces.length);
   let [x, y, z] = [0, 0, 0];
@@ -76,12 +94,16 @@ export function groundThere({ rules, radius, here, pages }: GroundToMake, apart:
 
   return {
     kinds,
+    towns,
     inside,
     goTo(place) {
       on = place;
       [x, y, z] = [radius * place.way[0], radius * place.way[1], radius * place.way[2]];
       insideOf?.(place, all);
-      const noise = dealt ? dealt(x, y, z) : 0;
+      const inTown = towns?.inside(place.way) ?? -FAR;
+      // Well inside of a town nobody asks which other ground would lie there.
+      const isAllTown = inTown > WELL_INSIDE * apart && isUnderTowns.every((is, on) => is || isFlat[on]);
+      const noise = dealt && !isAllTown ? dealt(x, y, z) : 0;
       let at = 0;
       for (const [surface, { of, sum }] of shares.entries()) {
         const far = insideOf ? (all[which[surface] as number] as number) : FAR;
@@ -95,11 +117,22 @@ export function groundThere({ rules, radius, here, pages }: GroundToMake, apart:
           at += 1;
         }
       }
+      if (underTowns.length === 0) return;
+      for (const [nth, { on }] of natural.entries()) {
+        if (isUnderTowns[on]) inside[nth] = Math.min(inside[nth] as number, -inTown);
+      }
+      for (const { on } of underTowns) {
+        inside[at] = Math.min(ofSurface[on] as number, inTown);
+        at += 1;
+      }
     },
     kind() {
       let [most, best] = [0, -1];
       for (const [at, far] of inside.entries()) if (far > most) [most, best] = [far, at];
       return best;
+    },
+    isDry(from) {
+      return ofSurface.some((far, surface) => far > from && !isFlat[surface]);
     },
     height() {
       let [height, weights, wet] = [0, 0, -FAR];
@@ -137,6 +170,14 @@ export function groundThere({ rules, radius, here, pages }: GroundToMake, apart:
       return undefined;
     },
   };
+}
+
+/** The kind of ground that lies under every town, on each surface there that it can lie on. */
+function groundOfTowns({ kinds, towns }: TypicalGround, { surfaces }: Here): KindThere[] {
+  const which = kinds.findIndex(({ name }) => name === towns?.ground);
+  const of = kinds[which];
+  if (!of) return [];
+  return surfaces.flatMap(({ is }, on) => (of.on.includes(is) ? [{ which, of, on }] : []));
 }
 
 /** The seed of the noise that is dealt out among the kinds lies apart from those of their hills. */

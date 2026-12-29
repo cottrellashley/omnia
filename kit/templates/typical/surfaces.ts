@@ -119,7 +119,7 @@ interface Told {
   readonly inside: (place: PlaceOnGlobe) => number;
 }
 
-function onFace(way: Direction): OnFace {
+export function onFace(way: Direction): OnFace {
   let [face, most] = [0, -2];
   for (const [at, { middle }] of FACES.entries()) {
     const along = dot(way, middle);

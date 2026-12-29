@@ -5,6 +5,7 @@ import type { Id } from '../../contract/names.ts';
 import type { HeightsLevels, Substance } from '../../contract/outside.ts';
 import { type PartOnPage, type TypicalHeader, VERSION } from '../../contract/pages.ts';
 import { FINEST, levelFor, TILE_PIXELS } from '../../contract/tiles.ts';
+import { calendarOf } from '../../contract/time/calendar.ts';
 import { compareDates, type ExactDate } from '../../contract/time/dates.ts';
 import type { TypicalGround } from '../../contract/typical.ts';
 import { boundsOf, finestStepOf } from '../../kit/templates/typical/hills.ts';
@@ -25,20 +26,26 @@ export interface RulesOfGlobe {
   readonly radius: number;
   /** When the globe began, so that all of its ground comes after that. */
   readonly since: ExactDate;
+  /** The day on which the year 0 begins. */
+  readonly yearZero: number;
 }
 
 /** The rules for the ground of a thing. Nothing, where no recipe gives any, or where it never has a ground. */
-export function rulesOf(block: Pick<Block, 'typical' | 'ball' | 'thing'>, id: Id): RulesOfGlobe | undefined {
+export function rulesOf(
+  block: Pick<Block, 'release' | 'typical' | 'ball' | 'thing'>,
+  id: Id,
+): RulesOfGlobe | undefined {
   const [rules, ball] = [block.typical(id), block.ball(id)];
   if (!rules || !ball || !hasGround(ball.phases)) return undefined;
-  return { rules, radius: largestGround(ball.phases), since: block.thing(id).life.start.date };
+  const yearZero = calendarOf(block.release.calendar).value?.read('0').value?.from.day ?? 0;
+  return { rules, radius: largestGround(ball.phases), since: block.thing(id).life.start.date, yearZero };
 }
 
 export function pageOfRules(of: RulesOfGlobe): Promise<PageFile> {
   return contentPage(headOf(of), [of.rules], []);
 }
 
-function headOf({ rules, radius, since }: RulesOfGlobe): TypicalHeader {
+function headOf({ rules, radius, since, yearZero }: RulesOfGlobe): TypicalHeader {
   const { of, under, covers, parts, kinds, things } = rules;
   const lives = [...kinds, ...things].flatMap(({ life }) => life ?? []);
   const dates = lives.flatMap(({ start, end }) => [start.date, ...(end ? [end.date] : [])]);
@@ -49,6 +56,7 @@ function headOf({ rules, radius, since }: RulesOfGlobe): TypicalHeader {
     of,
     radius,
     since,
+    yearZero,
     steps: inOrder.filter((date, at) => at === 0 || compareDates(date, inOrder[at - 1] as ExactDate) !== 0),
     layers: under.flatMap(({ layers }) => layers),
     heights: heightsOf(rules, radius),

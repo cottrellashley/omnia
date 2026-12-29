@@ -1,5 +1,6 @@
 import { angleOfTangent } from '../../../../contract/angles.ts';
 import { directionOf, dot } from '../../../../contract/directions.ts';
+import type { CropHere, LandUse, Villages, WorkedLand } from '../../../../contract/land.ts';
 import type { Pair } from '../../../../contract/places.ts';
 import { type Offset, pairOf } from '../../../../contract/plane.ts';
 import { seedIn, thrown } from '../../../../contract/seeds.ts';
@@ -12,13 +13,10 @@ import { type Piece, piecesIn, type SharedOut, sharedOut } from './shared.ts';
 import {
   cutTo,
   type LandHere,
-  type LandRules,
-  type LandUse,
   reachOf,
   type Span,
   type UsedRound,
   usedRound,
-  type Villages,
   type WayOfYears,
   whileOver,
   without,
@@ -36,15 +34,18 @@ import {
 export interface Laid extends Span {
   /** The line round it, or that through the middle of a way, in metres on the face. */
   readonly line: Line;
-  /** How wide a way is. Left out for a patch. */
+  /** How wide a way is, in metres. Left out for a patch. */
   readonly wide?: number;
-  readonly look: string;
-  /** Which lies over which: a higher one over a lower one. */
+  /** The name of what covers the ground there. */
+  readonly cover: string;
+  /** Which lies over which: a higher one over a lower one, from 0 up to `LAYERS_OF_LAND`. */
   readonly over: number;
   /** The way of its rows. */
   readonly way: Offset;
   /** A number from 0 up to 1 that is its own, on every tile and every level. */
   readonly chance: number;
+  /** It is there only where each of these places is ground that can be worked. They may lie beside the tile. */
+  readonly restsOn: () => readonly Offset[];
 }
 
 const [FIELDS, BOUNDS, LANES, GROUNDS] = [0, 1, 2, 3] as const;
@@ -70,12 +71,15 @@ export interface VillageThere extends Span {
 }
 
 export interface LandToMake {
-  readonly rules: LandRules;
+  readonly rules: WorkedLand;
   readonly seed: number;
   readonly radius: number;
   readonly here: LandHere;
-  readonly towns: readonly Settled[];
+  /** The towns that reach near. No field lies in one while it is there. */
+  readonly towns: readonly TownBeside[];
 }
+
+export type TownBeside = Pick<Settled, 'at' | 'grew'>;
 
 /** A piece of land is told by itself where it is at least so many squares of the tile's net wide. */
 const LEAST_SQUARES = 3.2;
@@ -131,10 +135,19 @@ export function landThere({ rules, seed, radius, here, towns }: LandToMake, face
     }, 1);
   }
 
+  /** The way to the north at a place of the face, with the length 1. */
+  function northAt([x, y]: Offset): Offset {
+    const [longitude, latitude] = pairOf(directionIn(whole, x / side, y / side));
+    const ahead = latitude > 0 ? -A_STEP_NORTH : A_STEP_NORTH;
+    const [u, v] = placeOn(face, side, [longitude, latitude + ahead]);
+    const far = distance([x, y], [u, v]) * Math.sign(ahead);
+    return [(u - x) / far, (v - y) / far];
+  }
+
   function sharedBy(land: Land, { use, which }: WayOfYears): SharedOut {
     const known = SHARED.get(land) ?? new Map<number, SharedOut>();
     SHARED.set(land, known);
-    const shared = known.get(which) ?? sharedOut(land, use, which);
+    const shared = known.get(which) ?? sharedOut(land, { ...use, north: northAt(land.place.at) }, which);
     known.set(which, shared);
     return shared;
   }
@@ -201,12 +214,19 @@ export function landThere({ rules, seed, radius, here, towns }: LandToMake, face
       if (!meet(widened([...at, ...at], WIDEST_GROUND * reach), box)) return;
       const line = inBox(groundOf(place, at, reach), box);
       if (line.length < 3) return;
-      const same = { line, look: 'grass', over: GROUNDS, way: AHEAD, chance: thrown(place.seed, 11) };
+      const same = {
+        line,
+        cover: rule.ground,
+        over: GROUNDS,
+        way: AHEAD,
+        chance: thrown(place.seed, 11),
+        restsOn: () => [at],
+      };
       for (const span of whileOver(settled, year)) grounds.push({ ...same, ...span });
     }
 
     function layLanes({ place, lanes: all }: Land, { settled }: UsedRound, years: WayOfYears): void {
-      const { look, wide } = years.use.lane;
+      const { cover, wide } = years.use.lane;
       if (wide < TOLD_FROM * square) return;
       for (const { to, crosses } of all) {
         const there = usedRoundOf(to).settled;
@@ -215,7 +235,7 @@ export function landThere({ rules, seed, radius, here, towns }: LandToMake, face
         layWay(
           lanes,
           [place.at, crosses],
-          { look, wide, over: LANES, chance: thrown(place.seed, 12) },
+          { cover, wide, over: LANES, chance: thrown(place.seed, 12) },
           spans,
         );
       }
@@ -237,9 +257,15 @@ export function landThere({ rules, seed, radius, here, towns }: LandToMake, face
         if (either.length === 0) continue;
         const laid = inBox(bentLine(line, bends, rule.bends, longest), box);
         if (laid.length < 3) continue;
-        const same = { line: laid, over: FIELDS, way, chance: thrown(seed, 11) };
-        for (const span of farmed) fields.push({ ...same, look: cropOf(use, one.piece), ...span });
-        for (const span of without(either, farmed)) fields.push({ ...same, look: use.grazed, ...span });
+        const same = {
+          line: laid,
+          over: FIELDS,
+          way: bentWay(middleOf(line), way),
+          chance: thrown(seed, 11),
+          restsOn: () => [middleOf(line), ...line].map((place) => bent(place, bends, rule.bends)),
+        };
+        for (const span of farmed) fields.push({ ...same, cover: cropOf(use, one.piece), ...span });
+        for (const span of without(either, farmed)) fields.push({ ...same, cover: use.grazed, ...span });
       }
     }
 
@@ -247,11 +273,11 @@ export function landThere({ rules, seed, radius, here, towns }: LandToMake, face
     function layWay(
       into: Laid[],
       ends: Line,
-      { look, wide, over, chance }: Pick<Laid, 'look' | 'over' | 'chance'> & { readonly wide: number },
+      { cover, wide, over, chance }: Pick<Laid, 'cover' | 'over' | 'chance'> & { readonly wide: number },
       spans: readonly Span[],
     ): void {
       if (spans.length === 0) return;
-      const same = { look, over, chance, way: AHEAD, wide: Math.max(wide, THINNEST * square) };
+      const same = { cover, over, chance, way: AHEAD, wide: Math.max(wide, THINNEST * square) };
       const line = bentLine(ends, bends, rule.bends, longest, false);
       let run: Offset[] = [];
       for (const [at, corner] of line.entries()) {
@@ -260,10 +286,21 @@ export function landThere({ rules, seed, radius, here, towns }: LandToMake, face
           run.push(corner);
           continue;
         }
-        if (run.length > 0) for (const span of spans) into.push({ ...same, line: [...run, corner], ...span });
+        const told = [...run, corner];
+        const all = { ...same, line: told, restsOn: () => told };
+        if (run.length > 0) for (const span of spans) into.push({ ...all, ...span });
         run = [];
       }
     }
+  }
+
+  /** Which way the rows of a field run once the land is bent. */
+  function bentWay([x, y]: Offset, [ahead, up]: Offset): Offset {
+    if (rule.bends === 0) return [ahead, up];
+    const from = bent([x - A_WAY * ahead, y - A_WAY * up], bends, rule.bends);
+    const to = bent([x + A_WAY * ahead, y + A_WAY * up], bends, rule.bends);
+    const long = distance(from, to);
+    return [(to[0] - from[0]) / long, (to[1] - from[1]) / long];
   }
 
   function usedAt(place: Offset): UsedAs | undefined {
@@ -303,6 +340,10 @@ export function landThere({ rules, seed, radius, here, towns }: LandToMake, face
 }
 
 const NEVER = { either: [], farmed: [] } as const;
+/** So many degrees of latitude lie between two places by which the way to the north is told, */
+const A_STEP_NORTH = 0.01;
+/** and so many metres to each side by which the way of some rows is. */
+const A_WAY = 40;
 const AHEAD: Offset = [1, 0];
 
 function netOf(seed: number, side: number, { apart, strays }: Villages): Lattice {
@@ -316,21 +357,26 @@ function netOf(seed: number, side: number, { apart, strays }: Villages): Lattice
 
 /** A town with its middle on a face, and the furthest that it ever reached. */
 interface TownOnFace {
-  readonly town: Settled;
+  readonly town: TownBeside;
   readonly at: Offset;
   readonly furthest: number;
 }
 
-function townOn(town: Settled, face: number, side: number): TownOnFace {
-  const { middle, right, up } = FACES[face] as Face;
-  const way = directionOf(town.at);
-  const along = (axis: typeof middle) =>
-    side * (angleOfTangent(dot(way, axis) / dot(way, middle)) / 90 + 0.5);
+function townOn(town: TownBeside, face: number, side: number): TownOnFace {
   const furthest = town.grew.reduce((most, { reach }) => Math.max(most, reach), 0);
-  return { town, at: [along(right), along(up)], furthest };
+  return { town, at: placeOn(face, side, town.at), furthest };
 }
 
-function furthestIn(town: Settled, [from, until]: LandHere['years']): number {
+/** Where a place on the globe lies on a face, in metres. It may lie a little beyond its edge. */
+function placeOn(face: number, side: number, place: Pair): Offset {
+  const { middle, right, up } = FACES[face] as Face;
+  const way = directionOf(place);
+  const along = (axis: typeof middle) =>
+    side * (angleOfTangent(dot(way, axis) / dot(way, middle)) / 90 + 0.5);
+  return [along(right), along(up)];
+}
+
+function furthestIn(town: TownBeside, [from, until]: LandHere['years']): number {
   const between = town.grew.filter(({ year }) => year > from && year < until);
   return Math.max(reachIn(town, from), reachIn(town, until), ...between.map(({ reach }) => reach));
 }
@@ -363,10 +409,11 @@ function widened([left, low, right, high]: Box, by: number): Box {
 /** Of all fields so many have another crop than the rest of their sector. */
 const OTHERWISE = 0.1;
 
-function cropOf({ crops, goesBy }: LandUse, { seed, sector }: Piece): string {
-  if (goesBy === 'sector' && thrown(seed, 8) >= OTHERWISE) return crops[sector % crops.length]?.look ?? '';
+function cropOf({ crops, cropsBy }: LandUse, { seed, sector }: Piece): string {
+  const isAsAllRound = cropsBy === 'sector' && thrown(seed, 8) >= OTHERWISE;
+  if (isAsAllRound) return (crops[sector % crops.length] as CropHere).cover;
   const all = crops.reduce((sum, { share }) => sum + share, 0);
-  return taken(crops, all * thrown(seed, 7))?.look ?? '';
+  return (taken(crops, all * thrown(seed, 7)) ?? (crops.at(-1) as CropHere)).cover;
 }
 
 /** The one that a number falls on when all lie end to end, each as long as its share. Past the last there is none. */

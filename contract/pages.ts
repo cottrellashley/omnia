@@ -236,6 +236,8 @@ export interface TypicalSet {
   /** The size in metres of the largest of it, and how far any of it reaches out of its tile. */
   readonly largest: number;
   readonly reach: number;
+  /** Said of what stands in for others that are kept as so many metres large, as a page of the directory says it. */
+  readonly standsFor?: number;
 }
 
 const contentSort = oneOf(
@@ -353,6 +355,7 @@ const typicalSet = record<TypicalSet>({
   level: count,
   largest: number('metres, more than 0', (length) => length > 0),
   reach: number('metres, 0 or more', (length) => length >= 0),
+  standsFor: optional(number('metres, more than 0', (length) => length > 0)),
 });
 
 const typicalHeader = record<TypicalHeader>({

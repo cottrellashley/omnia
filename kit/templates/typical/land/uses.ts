@@ -1,55 +1,15 @@
+import type { LandUse, Villages, WorkedLand } from '../../../../contract/land.ts';
 import type { Pair } from '../../../../contract/places.ts';
 import { seedIn, thrown } from '../../../../contract/seeds.ts';
-import type { Sharing } from './shared.ts';
 
 /*
  * How much of the land round a place people farm and graze, and in which way, in some stretch of years.
  */
 
-/** How people work the land round their villages, in some parts of the world and some years. */
-export interface LandUse extends Sharing {
-  readonly name: string;
-  /** The parts of the world, as `settled.ts` names them. */
-  readonly parts: readonly string[];
-  readonly from?: number;
-  readonly until?: number;
-  /** It asks for no less warmth in the coldest month, and for no less and no more rain in a year, than this. */
-  readonly climate?: { readonly coldest?: number; readonly rain?: readonly [least: number, most: number] };
-  /** How often it is taken where others go as well. Left out for 1. */
-  readonly often?: number;
-  /** What grows there, each with its share of the fields. */
-  readonly crops: readonly { readonly look: string; readonly share: number }[];
-  /** Whether each field has its own crop, or all of a sector have the same one. */
-  readonly goesBy: 'field' | 'sector';
-  readonly grazed: string;
-  /** What lies between two fields: so much of all bounds have it. */
-  readonly between: readonly { readonly look: string; readonly wide: number; readonly share: number }[];
-  readonly lane: { readonly look: string; readonly wide: number };
-}
-
-/** How the villages lie in some parts of the world, and in some years. */
-export interface Villages {
-  readonly parts: readonly string[];
-  readonly from?: number;
-  /** So many metres lie between two in the mean. */
-  readonly apart: number;
-  /** From 0, for a net of squares with a village in the middle of each, to 1, for no order at all. */
-  readonly strays: number;
-  /** How far the bounds of the land bend, from 0, for straight ones, on. */
-  readonly bends: number;
-  /** How far a village reaches, in metres. */
-  readonly reach: readonly [least: number, most: number];
-}
-
-export interface LandRules {
-  readonly uses: readonly LandUse[];
-  readonly villages: readonly Villages[];
-}
-
 /**
- * What is told of the land under a piece of a globe, for a stretch of years. It comes from a map with cells a degree wide
- * or so, and says what the cells round that piece have. So whoever asks for a place between two pieces gets the same answer
- * in both.
+ * What is told of the land under a piece of a globe, for a stretch of years, as the name of a page of the ground carries it.
+ * It comes from a map with cells a degree wide or so, and says what the cells round that piece have. So whoever asks for a
+ * place between two pieces gets the same answer in both.
  */
 export interface LandHere {
   readonly years: readonly [from: number, until: number];
@@ -59,13 +19,17 @@ export interface LandHere {
   readonly map: readonly [round: number, column: number, row: number, across: number];
   /** Row by row from the north: what each cell has. */
   readonly cells: readonly CellOfLand[];
+  /** The kinds of ground that nobody works, by their places in the rules. */
+  readonly barren: readonly number[];
 }
 
 /**
  * The shares of the good ground that are farmed and grazed, each at the start of the years and at their end, in parts of
- * 255. Then the uses that go there, by their place in the rules.
+ * `PARTS_USED`. Then the uses that go there, by their places in the rules.
  */
 export type CellOfLand = readonly [number, number, number, number, ...uses: number[]];
+
+export const PARTS_USED = 255;
 
 /** So many dates are looked at in such a stretch. Between two of them all goes evenly. */
 export const DATES = 9;
@@ -94,19 +58,24 @@ const ALL_SETTLED = 0.35;
 /** Ground that is grazed asks for fewer people than ground that is farmed. */
 const GRAZING = 0.35;
 /** A use comes to a village up to so many years before or after its usual one. So it takes a while to go round. */
-const STRAYS = 60;
+export const COMES_WITHIN = 60;
 
 export function yearAt({ years: [from, until] }: Pick<LandHere, 'years'>, date: number): number {
   return from + (date / (DATES - 1)) * (until - from);
 }
 
-export function usedRound(here: LandHere, rules: LandRules, place: Pair, seed: number): UsedRound {
+export function usedRound(
+  here: LandHere,
+  rules: Pick<WorkedLand, 'uses'>,
+  place: Pair,
+  seed: number,
+): UsedRound {
   const farmed = new Float64Array(DATES);
   const grazed = new Float64Array(DATES);
   const settled = new Float64Array(DATES);
   const round = cellsRound(here, place);
   const at = (which: number) => {
-    return round.reduce((sum, [cell, share]) => sum + (share * (cell[which] as number)) / 255, 0);
+    return round.reduce((sum, [cell, share]) => sum + (share * (cell[which] as number)) / PARTS_USED, 0);
   };
   const [fields, fieldsLater, grass, grassLater] = [at(0), at(1), at(2), at(3)];
   const chance = Math.max(0.02, thrown(seed, 31));
@@ -135,15 +104,18 @@ export function usedRound(here: LandHere, rules: LandRules, place: Pair, seed: n
  * Which use a village has in which years, out of those that go there. Every use has a number by chance there, and the
  * highest of those that are known at the time wins. So a new one takes over from others and never moves them about.
  */
-function waysOf(there: readonly number[], { uses }: LandRules, seed: number): readonly WayOfYears[] {
-  const strays = STRAYS * (2 * thrown(seed, 33) - 1);
+function waysOf(
+  there: readonly number[],
+  { uses }: Pick<WorkedLand, 'uses'>,
+  seed: number,
+): readonly WayOfYears[] {
+  const strays = COMES_WITHIN * (2 * thrown(seed, 33) - 1);
   const all = there.map((which) => {
     const use = uses[which] as LandUse;
-    const score = (use.often ?? 1) * thrown(seedIn(seed, 34), which);
     return {
       use,
       which,
-      score,
+      score: use.often * thrown(seedIn(seed, 34), which),
       from: (use.from ?? -Infinity) + strays,
       until: (use.until ?? Infinity) + strays,
     };
@@ -247,7 +219,7 @@ function spanOf(from: number, until: number): Span[] {
 }
 
 /** How far a village reaches in the end, in metres. */
-export function reachOf({ reach: [least, most] }: Villages, seed: number): number {
+export function reachOf({ reach: { least, most } }: Pick<Villages, 'reach'>, seed: number): number {
   const share = thrown(seed, 35);
   return least + share * share * (most - least);
 }

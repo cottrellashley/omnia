@@ -25,6 +25,7 @@ import {
 import type { Terms } from './release.ts';
 import { type Suits, suits } from './suits.ts';
 import { type Life, lifeOnGround } from './time/life.ts';
+import type { TypicalTowns } from './towns.ts';
 
 /*
  * The ground of a whole globe where nobody has told of any: typical ground.
@@ -55,6 +56,8 @@ export interface TypicalGround {
   readonly kinds: readonly KindOfGround[];
   /** How people work the land, where known ground says that they did. Without it their fields are kinds as all others are. */
   readonly land?: WorkedLand;
+  /** What the towns on it are like. A recipe of their own says it. */
+  readonly towns?: TypicalTowns;
   readonly evidence: readonly Evidence[];
 }
 
@@ -147,7 +150,10 @@ const yes: Reader<boolean> = (given) => {
   return refuse(given, 'Give true or false.');
 };
 
-export function typicalGround(terms: Terms): Reader<TypicalGround> {
+/** Typical ground as its own recipe tells of it. */
+export type TypicalGroundInRecipe = Omit<TypicalGround, 'towns'>;
+
+export function typicalGround(terms: Terms): Reader<TypicalGroundInRecipe> {
   const thing = record<TypicalThing>({
     name,
     look: name,
@@ -188,7 +194,7 @@ export function typicalGround(terms: Terms): Reader<TypicalGround> {
     ),
     ...suits,
   });
-  const fields = record<TypicalGround>({
+  const fields = record<TypicalGroundInRecipe>({
     of: { field: 'typical ground', reader: id },
     seed: optional(
       number('a whole number from 0', (seed) => Number.isSafeInteger(seed) && seed >= 0),
@@ -214,7 +220,7 @@ export function typicalGround(terms: Terms): Reader<TypicalGround> {
 }
 
 /** Refuses a kind that asks for what the record does not have, and a layer that is named twice. */
-function itsOwnNames(ground: TypicalGround, given: Given): TypicalGround {
+function itsOwnNames(ground: TypicalGroundInRecipe, given: Given): TypicalGroundInRecipe {
   const covers = ground.covers.map(({ name }) => name);
   const sorts = [...new Set(ground.things.map(({ sort }) => sort))];
   const layers = ground.under.flatMap(({ layers }) => layers);

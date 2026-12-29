@@ -18,6 +18,33 @@ export function* onGlobes({ parts, typicalGrounds, climates, knownGrounds }: Rec
   }
 }
 
+/** Typical towns stand on a kind of typical ground, and their streets are covered with what that ground has. */
+export function* onTypicalGround({ typicalGrounds, typicalTowns }: Records): Faults {
+  for (const held of typicalTowns) {
+    const { of, ground, covers } = held.value;
+    const under = typicalGrounds.find(({ value }) => value.of === of)?.value;
+    if (!under) {
+      const said = `"${of}" has no typical ground, and a town needs some to stand on. Describe that first.`;
+      yield held.wrong(['typical towns'], said);
+      continue;
+    }
+    const kinds = under.kinds.map(({ name }) => name);
+    const kind = under.kinds.find(({ name }) => name === ground);
+    if (!kind) {
+      const said = `"${of}" has no kind of ground "${ground}".${perhaps(ground, kinds)}`;
+      yield held.wrong(['ground'], said);
+    } else if (!kind.on.includes('land')) {
+      yield held.wrong(['ground'], 'A town stands on land. Name a kind of ground that lies there.');
+    }
+    const laid = under.covers.map(({ name }) => name);
+    for (const [at, { cover }] of covers.entries()) {
+      if (laid.includes(cover)) continue;
+      const said = `The ground of "${of}" has no cover "${cover}".${perhaps(cover, laid)}`;
+      yield held.wrong(['covers', at, 'cover'], said);
+    }
+  }
+}
+
 /** Typical ground goes by the layers of the maps on its own globe. One that is not there would never say anything. */
 export function* underItsMaps({ parts, typicalGrounds }: Records): Faults {
   for (const held of typicalGrounds) {

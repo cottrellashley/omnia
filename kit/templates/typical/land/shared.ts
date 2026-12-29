@@ -1,3 +1,4 @@
+import type { LandUse } from '../../../../contract/land.ts';
 import type { Offset } from '../../../../contract/plane.ts';
 import { seedIn, thrown } from '../../../../contract/seeds.ts';
 import type { Land, Place } from './lattice.ts';
@@ -25,14 +26,10 @@ import {
  * whole fields, so nothing moves when the eye comes closer.
  */
 
-/** How the people of a place and an age share out their land. */
-export interface Sharing {
-  /** How large a field is, in square metres: from the smallest to the largest. Small ones are more common. */
-  readonly field: readonly [least: number, most: number];
-  /** By what the cuts go: by the longest side of a piece, or by the points of the compass. */
-  readonly cuts: 'by its sides' | 'north and east';
-  /** How far a cut strays from the middle of a piece, as a share of its length. */
-  readonly strays: number;
+/** How the people of a place and an age share out their land. Of the sizes of their fields, small ones are more common. */
+export interface Sharing extends Pick<LandUse, 'field' | 'cuts' | 'strays'> {
+  /** The way to the north there, with the length 1. */
+  readonly north: Offset;
 }
 
 /** A piece of land: a field, or one that is cut further. */
@@ -119,7 +116,7 @@ export function sharedOut(land: Land, sharing: Sharing, seed: number): SharedOut
   function pieceOf(line: Line, seed: number, sector: number): Piece {
     const ground = line.length < 3 ? 0 : groundIn(line);
     const large = sizeOf(sharing, seed);
-    const side = sharing.cuts === 'north and east' ? ([1, 0] as const) : longestWay(line);
+    const side = sharing.cuts === 'by the compass' ? sharing.north : longestWay(line);
     const across = [-side[1], side[0]] as const;
     const [one, other] = [reachAlong(line, side), reachAlong(line, across)];
     const [long, broad] = [one[1] - one[0], other[1] - other[0]];
@@ -201,7 +198,7 @@ export function* piecesIn(
 /** So many of all fields are worked along their longer side. */
 const ALONG = 0.75;
 
-function sizeOf({ field: [least, most] }: Sharing, seed: number): number {
+function sizeOf({ field: { least, most } }: Sharing, seed: number): number {
   const share = thrown(seed, 2);
   return least + share * share * (most - least);
 }
