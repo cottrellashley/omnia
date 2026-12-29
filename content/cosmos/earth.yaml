@@ -96,6 +96,14 @@ licence: "Creative Commons Attribution 4.0 (https://creativecommons.org/licenses
 credit: "The ice of the mountains after GLACIMONTIS by A. C. Lima and others (2026), changed, and after the 200 studies that it is made of, which are named at https://github.com/cottrellashley/omnia/blob/main/docs/mountain-ice.md"
 
 ---
+source: block:cosmos/ice-age-sea
+title: "Reconstructed upper-ocean temperature, salinity, and sea ice at the Last Glacial Maximum"
+by: "D. E. Amrhein, C. Wunsch, O. Marchal and G. Forget (2018)"
+link: "https://doi.org/10.5281/zenodo.8110710"
+licence: "Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/)"
+credit: "The ice on the seas of the ice age after D. E. Amrhein and others (2018), changed"
+
+---
 part: map on a globe
 name: today
 of: block:cosmos/earth
@@ -115,8 +123,8 @@ picture:
         up: 1,
         folded: earth/0-0.folded,
         folded hash: 131bf4622716d24d6e13e5448c9268a1,
-        times: earth/0-0-times.png,
-        times hash: "a78a7a255c4274043422c10c10f1410c",
+        times: earth/0-0-times.folded,
+        times hash: d509899805ceec5db9ee922868763c8d,
       }
     - {
         face: 1,
@@ -127,8 +135,8 @@ picture:
         up: 1,
         folded: earth/0-1.folded,
         folded hash: b7126bf425b438b1626cdcf96a6c303b,
-        times: earth/0-1-times.png,
-        times hash: "2707e467ad9d8f7937da7d05b7b3afb1",
+        times: earth/0-1-times.folded,
+        times hash: 9612f98d8619750d76dd8cf6252bc862,
       }
     - {
         face: 2,
@@ -139,8 +147,8 @@ picture:
         up: 1,
         folded: earth/0-2.folded,
         folded hash: 9808365f59e08f14c94df13e51ff0ff7,
-        times: earth/0-2-times.png,
-        times hash: "aba2cd71618cf0f2f4bb13e54c0f684b",
+        times: earth/0-2-times.folded,
+        times hash: a355f8139b01dd59191c2215cec730fa,
       }
     - {
         face: 3,
@@ -151,8 +159,8 @@ picture:
         up: 1,
         folded: earth/0-3.folded,
         folded hash: 8b7a5d4e9a023da99b8526f9a35f5273,
-        times: earth/0-3-times.png,
-        times hash: "a6d3fec84292c22b96f9130218a476a8",
+        times: earth/0-3-times.folded,
+        times hash: e9b8f6c0ef9fbd7e659f685f937dce10,
       }
     - {
         face: 4,
@@ -163,8 +171,8 @@ picture:
         up: 1,
         folded: earth/0-4.folded,
         folded hash: b2b9ae2c138ccb1a30aeef3ae6e84765,
-        times: earth/0-4-times.png,
-        times hash: "d76cfc8e8adf3d07660f85937b048fb2",
+        times: earth/0-4-times.folded,
+        times hash: e62fe5e66d964c15dc4861c4f0d9cdc2,
       }
     - {
         face: 5,
@@ -175,8 +183,8 @@ picture:
         up: 1,
         folded: earth/0-5.folded,
         folded hash: 5ca9eda576371b8922cad247f001f555,
-        times: earth/0-5-times.png,
-        times hash: "e5260454d65816d5278b79195d97cfd7",
+        times: earth/0-5-times.folded,
+        times hash: 8bc279bbbb9460697947b4cd8b248d56,
       }
     - {
         face: 0,
@@ -187,8 +195,8 @@ picture:
         up: 2,
         folded: earth/1-0.folded,
         folded hash: bfd73427d036794257abc7e2d6f9452e,
-        times: earth/1-0-times.png,
-        times hash: "b85e5a05aa09bf15e805c8cf9f1e35f9",
+        times: earth/1-0-times.folded,
+        times hash: 447882191061467ff452687491ffba09,
       }
     - {
         face: 1,
@@ -199,8 +207,8 @@ picture:
         up: 2,
         folded: earth/1-1.folded,
         folded hash: c4c928f07beac3bd3c5b31b2eaf3b4f1,
-        times: earth/1-1-times.png,
-        times hash: "8e9cee82c7fe2fcad27d05c491650cbd",
+        times: earth/1-1-times.folded,
+        times hash: c7b8c99cd7169bd86ac9b4f3757c640b,
       }
     - {
         face: 2,
@@ -211,8 +219,8 @@ picture:
         up: 2,
         folded: earth/1-2.folded,
         folded hash: 26daadcff2bf448393bcdf803d1bfa25,
-        times: earth/1-2-times.png,
-        times hash: "da0dce9a9ca8ab7aa77a2c174a949e51",
+        times: earth/1-2-times.folded,
+        times hash: c4b640bec34157c3a5b31bfdd73343a6,
       }
     - {
         face: 3,
@@ -223,8 +231,8 @@ picture:
         up: 2,
         folded: earth/1-3.folded,
         folded hash: ca4f46b3da018e7bf990181fb1c6a90d,
-        times: earth/1-3-times.png,
-        times hash: "48679a80f1ae41e324150fe06f7c66e2",
+        times: earth/1-3-times.folded,
+        times hash: 3bc58d210c8a782fe1bcfb01e2673acd,
       }
     - {
         face: 4,
@@ -235,8 +243,8 @@ picture:
         up: 2,
         folded: earth/1-4.folded,
         folded hash: 0408718532185f7559df81839c80c001,
-        times: earth/1-4-times.png,
-        times hash: "38d7fdf9889d94d312fb9214fbd1b4bd",
+        times: earth/1-4-times.folded,
+        times hash: 5829a279c9846545a83a4f0e2a969799,
       }
     - {
         face: 5,
@@ -247,8 +255,8 @@ picture:
         up: 2,
         folded: earth/1-5.folded,
         folded hash: 6f057ebbb8fb9b7b79adf7317216f1ba,
-        times: earth/1-5-times.png,
-        times hash: "e3beb4ba9f0487362e3160a33a7adff6",
+        times: earth/1-5-times.folded,
+        times hash: 43fb0afe6c3439345db98369c86785db,
       }
     - {
         face: 0,
@@ -259,8 +267,8 @@ picture:
         up: 4,
         folded: earth/2-0.folded,
         folded hash: ee3b5453089fd3f847eb851a5eb5189b,
-        times: earth/2-0-times.png,
-        times hash: "3bbc8cd3a447cdcd4f4161dca8f8a6f2",
+        times: earth/2-0-times.folded,
+        times hash: 969c96af4e3486b6e7125dbf4e1f4b08,
       }
     - {
         face: 1,
@@ -271,8 +279,8 @@ picture:
         up: 4,
         folded: earth/2-1.folded,
         folded hash: 51cc2bc387f9bdba86988e6f15ab6d06,
-        times: earth/2-1-times.png,
-        times hash: "6bdde67c1ad9725025f60cac160507da",
+        times: earth/2-1-times.folded,
+        times hash: 25986b627fe51662715028f9a7b5e0c6,
       }
     - {
         face: 2,
@@ -283,8 +291,8 @@ picture:
         up: 4,
         folded: earth/2-2.folded,
         folded hash: b73048d493ac18f33c9ebca4122c3a7f,
-        times: earth/2-2-times.png,
-        times hash: "e08b58c39ee73c5131885b6f84db58da",
+        times: earth/2-2-times.folded,
+        times hash: cfa9c31892606e66e69cede605b3a683,
       }
     - {
         face: 3,
@@ -295,8 +303,8 @@ picture:
         up: 4,
         folded: earth/2-3.folded,
         folded hash: d6904a16eda7562e80a0469be39c64d4,
-        times: earth/2-3-times.png,
-        times hash: "75d896e97fb91c07665c1638bf473466",
+        times: earth/2-3-times.folded,
+        times hash: 43ea7767e853a44525ead2ae377c1d88,
       }
     - {
         face: 4,
@@ -307,8 +315,8 @@ picture:
         up: 4,
         folded: earth/2-4.folded,
         folded hash: 9d84f8eccf7274faca0d0ab6ce811922,
-        times: earth/2-4-times.png,
-        times hash: "0e2d337da75fb708f7c7927787047bb6",
+        times: earth/2-4-times.folded,
+        times hash: a243d3fac40dc416f764fed9710f9463,
       }
     - {
         face: 5,
@@ -319,8 +327,8 @@ picture:
         up: 4,
         folded: earth/2-5.folded,
         folded hash: c83e0dedeb0c15b7875bc5753055c85a,
-        times: earth/2-5-times.png,
-        times hash: "dc1b01e15995581b8b024176e3008013",
+        times: earth/2-5-times.folded,
+        times hash: 81c6e974df30e4b77d2673793771ebf2,
       }
     - {
         face: 0,
@@ -331,8 +339,8 @@ picture:
         up: 8,
         folded: earth/3-0.folded,
         folded hash: a5abafeb782e4f5134d0d44a9a9ed5e1,
-        times: earth/3-0-times.png,
-        times hash: "4521d410d8fe7bc5d132f8b15f5c2a73",
+        times: earth/3-0-times.folded,
+        times hash: ec1006df30e0fda46986a4a30bb44e7d,
       }
     - {
         face: 1,
@@ -343,8 +351,8 @@ picture:
         up: 8,
         folded: earth/3-1.folded,
         folded hash: 4ad4d79303500e013a3fe71ec59e9467,
-        times: earth/3-1-times.png,
-        times hash: "c1603dd9167833607450b12c87a638d5",
+        times: earth/3-1-times.folded,
+        times hash: 8b06380329fe781b059645f7640ca14b,
       }
     - {
         face: 2,
@@ -355,8 +363,8 @@ picture:
         up: 8,
         folded: earth/3-2.folded,
         folded hash: 57f5c9eaccb9d2aeac3c50b2326e1bea,
-        times: earth/3-2-times.png,
-        times hash: "add1f93473e7da3f2d6d68c3d5c55e42",
+        times: earth/3-2-times.folded,
+        times hash: 6ac1f21c871ce0f8e1d1f2030665d408,
       }
     - {
         face: 3,
@@ -367,8 +375,8 @@ picture:
         up: 8,
         folded: earth/3-3.folded,
         folded hash: 7c7bbf1c2da1f119db9e7385e7fea2a7,
-        times: earth/3-3-times.png,
-        times hash: "4b96c64358c0f71e121453a6df7ceca2",
+        times: earth/3-3-times.folded,
+        times hash: 1ce3f94ff047099dfc855a60becbea62,
       }
     - {
         face: 4,
@@ -379,8 +387,8 @@ picture:
         up: 8,
         folded: earth/3-4.folded,
         folded hash: bd0b9addbd6e907c9155f969affa8c85,
-        times: earth/3-4-times.png,
-        times hash: "c67ad3c0642a59ae1ce64456fb0c6302",
+        times: earth/3-4-times.folded,
+        times hash: 3a41b8cf32b1d85cea9a6767162c8980,
       }
     - {
         face: 5,
@@ -391,8 +399,8 @@ picture:
         up: 8,
         folded: earth/3-5.folded,
         folded hash: ad85fb9f685c428005abb7b2d1f2d400,
-        times: earth/3-5-times.png,
-        times hash: "e0dec7f7241ddf64166893ecfbe5d5d2",
+        times: earth/3-5-times.folded,
+        times hash: e312129bba9d24c8480b91585215557b,
       }
     - {
         face: 0,
@@ -403,8 +411,8 @@ picture:
         up: 16,
         folded: earth/4-0.folded,
         folded hash: d415ce0ba6286f5d1497d4da7952248a,
-        times: earth/4-0-times.png,
-        times hash: "0b3fe23115e5bf3ddff8ec3eaa78f87c",
+        times: earth/4-0-times.folded,
+        times hash: 35b779468f1af2caae5c72049a02f90c,
       }
     - {
         face: 1,
@@ -415,8 +423,8 @@ picture:
         up: 16,
         folded: earth/4-1.folded,
         folded hash: cb1bbb93bf708d20b3424936bcc8a485,
-        times: earth/4-1-times.png,
-        times hash: "6f880af256136410447b371fbfcee486",
+        times: earth/4-1-times.folded,
+        times hash: b5ff3e9605a94ebc5b1d23ee4637c51c,
       }
     - {
         face: 2,
@@ -427,8 +435,8 @@ picture:
         up: 16,
         folded: earth/4-2.folded,
         folded hash: 618277ea025fce9f02b80037c6ec8701,
-        times: earth/4-2-times.png,
-        times hash: "27e87b25d9d69a1fbfb31c9fa15ebb6d",
+        times: earth/4-2-times.folded,
+        times hash: 8e584b920aec50be18b2fd23e6b2f1dc,
       }
     - {
         face: 3,
@@ -439,8 +447,8 @@ picture:
         up: 16,
         folded: earth/4-3.folded,
         folded hash: e1c8246b03aad86f03ed687a709fd392,
-        times: earth/4-3-times.png,
-        times hash: "9e5fcde9671b827a98839bdea70ec60e",
+        times: earth/4-3-times.folded,
+        times hash: 1796b30235803d5e2a445151ca9af0b1,
       }
     - {
         face: 4,
@@ -451,8 +459,8 @@ picture:
         up: 16,
         folded: earth/4-4.folded,
         folded hash: fc4df3148f9e7f104ffe825510d9ee78,
-        times: earth/4-4-times.png,
-        times hash: "18b97b177763d22a5d45869420b86d39",
+        times: earth/4-4-times.folded,
+        times hash: dbda79a91df8b4eaa8431dcf8eef05ed,
       }
     - {
         face: 5,
@@ -463,8 +471,8 @@ picture:
         up: 16,
         folded: earth/4-5.folded,
         folded hash: 1a4adfb4c7ac4fef1e3a39ea2e5c8fb3,
-        times: earth/4-5-times.png,
-        times hash: "af8cf909e1a15bc1c2becf2bc8112ae4",
+        times: earth/4-5-times.folded,
+        times hash: 16ab4743d524fe461be5c251de8eb132,
       }
     - {
         face: 3,
@@ -475,8 +483,8 @@ picture:
         up: 8,
         folded: earth/5-3.folded,
         folded hash: eb5d72a3769e0a06576d5dc1bed580d3,
-        times: earth/5-3-times.png,
-        times hash: "b1a24a41344861c40720a43693b17bf7",
+        times: earth/5-3-times.folded,
+        times hash: 5d7d7106ad35d6a07a7c3d3c39ef09b9,
       }
     - {
         face: 4,
@@ -487,8 +495,8 @@ picture:
         up: 14,
         folded: earth/5-4.folded,
         folded hash: 1a35a84b43add1fb5369e0329376c29e,
-        times: earth/5-4-times.png,
-        times hash: "ffc8b140b7fafb315ad36ee988a3f890",
+        times: earth/5-4-times.folded,
+        times hash: 3f7216cf1ea5aedc4e180425c932d34e,
       }
     - {
         face: 3,
@@ -499,8 +507,8 @@ picture:
         up: 9,
         folded: earth/6-3.folded,
         folded hash: 2bf5bb77ec8ef695f4dd72e09ada2e5e,
-        times: earth/6-3-times.png,
-        times hash: "d31e279a8e9f3d23a696e2f59dae8e1c",
+        times: earth/6-3-times.folded,
+        times hash: 122c9fb68287e0656faf8d6a12a8e5cb,
       }
     - {
         face: 4,
@@ -511,8 +519,8 @@ picture:
         up: 16,
         folded: earth/6-4.folded,
         folded hash: 0973605b32c6499076b42b0601225f8a,
-        times: earth/6-4-times.png,
-        times hash: "4f1df70f2b9a5e63645348e5f5bf37a8",
+        times: earth/6-4-times.folded,
+        times hash: 0f1e50d769d50f0afdc24dddea2b4904,
       }
     - {
         face: 3,
@@ -523,8 +531,8 @@ picture:
         up: 11,
         folded: earth/7-3.folded,
         folded hash: eabd4f975365e4bf774abcda6d69260f,
-        times: earth/7-3-times.png,
-        times hash: "e5ff2bbc9b3c13e249c79ba14d4ff6c2",
+        times: earth/7-3-times.folded,
+        times hash: fbfd86b1307d55790183551c3f5a278b,
       }
     - {
         face: 4,
@@ -535,8 +543,8 @@ picture:
         up: 16,
         folded: earth/7-4.folded,
         folded hash: 44a0e69f8f199b3b40c5b5ffd5912aa1,
-        times: earth/7-4-times.png,
-        times hash: "77d1249da381cb57dd31dd5866f5adb0",
+        times: earth/7-4-times.folded,
+        times hash: 4a46c54e1fd1694e2cecafb8d5efa351,
       }
     - {
         face: 3,
@@ -547,8 +555,8 @@ picture:
         up: 14,
         folded: earth/8-3.folded,
         folded hash: 094633aac4d367124db6183383b25bb2,
-        times: earth/8-3-times.png,
-        times hash: "23fd88166157d4b5ce7e742d4f71bcef",
+        times: earth/8-3-times.folded,
+        times hash: 30d84e9d57c78732ceeca3b322a12d3e,
       }
     - {
         face: 3,
@@ -559,8 +567,8 @@ picture:
         up: 14,
         folded: earth/9-3.folded,
         folded hash: e44207bba5966df0df5547abbf1d1f2e,
-        times: earth/9-3-times.png,
-        times hash: "e64b5a1addd4adda0e091bbea5645e7d",
+        times: earth/9-3-times.folded,
+        times hash: 58ceacdff8e4d86e4fececd4741470f2,
       }
     - {
         face: 3,
@@ -571,8 +579,8 @@ picture:
         up: 14,
         folded: earth/10-3.folded,
         folded hash: 40e0604893469204c3c343c08e4ec576,
-        times: earth/10-3-times.png,
-        times hash: "7cf9e30504b5c11b4c2b81cb1db16c8c",
+        times: earth/10-3-times.folded,
+        times hash: 1cfa0622bb5d2475575c9ddd7745d63c,
       }
     - {
         face: 3,
@@ -583,8 +591,8 @@ picture:
         up: 14,
         folded: earth/11-3.folded,
         folded hash: b126b9aa0e3c73968195f0a1aeca92ed,
-        times: earth/11-3-times.png,
-        times hash: "c41b88476d18f9f47458735c9469a574",
+        times: earth/11-3-times.folded,
+        times hash: fa962d635795411de022a70f336dde73,
       }
     - {
         face: 3,
@@ -595,8 +603,8 @@ picture:
         up: 13,
         folded: earth/12-3.folded,
         folded hash: 940a64c4d30fcc18314aba8413785fda,
-        times: earth/12-3-times.png,
-        times hash: "a9362357da735de922320eb69010c3e8",
+        times: earth/12-3-times.folded,
+        times hash: 9b4ad46a2dfc6ff49648a75f47fe4697,
       }
     # How the ground round New York looked before. Each look comes in slowly over the one before it. The last goes over into
     # a lighter twin of today's picture, because two pictures share the line during a change. Then the sharp one takes over.
@@ -610,8 +618,8 @@ picture:
         life: { end: 1650 },
         folded: earth/new-york/6-1625.folded,
         folded hash: cf55b7f27068d557a34432aeeb066c5f,
-        times: earth/new-york/6-first-times.png,
-        times hash: "c1ea1ba90086df2a64fc7d1d23ad19a5",
+        times: earth/new-york/6-first-times.folded,
+        times hash: 10b9684222a6966ca23aaa6d8c25be43,
       }
     - {
         face: 3,
@@ -720,8 +728,8 @@ picture:
         life: { end: 1650 },
         folded: earth/new-york/7-1625.folded,
         folded hash: a08bdf44265ae63953b793a67090b100,
-        times: earth/new-york/7-first-times.png,
-        times hash: "6c25ff01ebc48554343469a59a4060ce",
+        times: earth/new-york/7-first-times.folded,
+        times hash: 329f36b33b2e965df88f7cf8c874a971,
       }
     - {
         face: 3,
@@ -830,8 +838,8 @@ picture:
         life: { end: 1650 },
         folded: earth/new-york/8-1625.folded,
         folded hash: a36546aef58ba21c00331696a48e7c5c,
-        times: earth/new-york/8-first-times.png,
-        times hash: "af6d7401294848f26001e49136aa20a8",
+        times: earth/new-york/8-first-times.folded,
+        times hash: 015587cac61e628b705d4757a6fd6d08,
       }
     - {
         face: 3,
@@ -940,8 +948,8 @@ picture:
         life: { end: 1650 },
         folded: earth/new-york/9-1625.folded,
         folded hash: 8f954aca26bb9dbec5ec6eac567dfa9a,
-        times: earth/new-york/9-first-times.png,
-        times hash: "84afd10fb4900167d53cc81cc0b85d7b",
+        times: earth/new-york/9-first-times.folded,
+        times hash: 8add40e89d303cd90e71f439b5d22977,
       }
     - {
         face: 3,
@@ -1050,8 +1058,8 @@ picture:
         life: { end: 1650 },
         folded: earth/new-york/10-1625.folded,
         folded hash: 33ec280a0dfffd05aa85e5c86b062756,
-        times: earth/new-york/10-first-times.png,
-        times hash: "dd25ba3bc9597ef0ee5e5df6356aa12e",
+        times: earth/new-york/10-first-times.folded,
+        times hash: 282fc5456cb85d4fc8f31c315ab1c864,
       }
     - {
         face: 3,
@@ -1160,8 +1168,8 @@ picture:
         life: { end: 1650 },
         folded: earth/new-york/11-1625.folded,
         folded hash: 518061170efd3db8e640becd5a0ac5ec,
-        times: earth/new-york/11-first-times.png,
-        times hash: "39a742e052d969fd14594ce15fa0c3c1",
+        times: earth/new-york/11-first-times.folded,
+        times hash: 03d5f4bec79eeb9eedce9b6d039aefbb,
       }
     - {
         face: 3,
@@ -3222,3 +3230,4 @@ evidence:
   - { source: block:cosmos/berends-2020, sure: worked out }
   - { source: block:cosmos/patagonian-ice, sure: worked out }
   - { source: block:cosmos/mountain-ice, sure: worked out }
+  - { source: block:cosmos/ice-age-sea, sure: worked out }

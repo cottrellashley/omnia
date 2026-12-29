@@ -11,10 +11,10 @@
 
 | Number | What it tells |
 |---|---|
-| `snow` | How low the lamp has to stand for snow to lie on land, or ice on water. At one end never, at the other always |
+| `snow` | How low the lamp has to stand for snow to lie on land, or ice on water. At one end always. At the other never, and how much colder it has to get there ([D-0078](0078-the-real-earth-goes-through-the-ice-ages.md)) |
 | `leaves` | In which half of the year the land is green, and how much of that it loses in the other half. On water how much of its floor is seen ([D-0077](0077-the-sea-tells-how-deep-and-how-clear-it-is.md)) |
 | `deep` | Under the sea how deep that is, down to 160 m. On land how much light its lamps give, told as the fourth root of the light, so that a village stands out of the dark once its tile was folded |
-| `ice` | How much of the most ice has to lie on the world before some of it lies here |
+| `ice` | How much of the most ice has to lie on the world before some of it lies here. On a deep sea, before its ice stays all year |
 
 **One picture so serves every date.** Nothing is drawn beforehand for a month or an age, and nothing is loaded when the date moves. Snow comes down a mountain as evenly as the date goes.
 
@@ -31,7 +31,7 @@
 - Ice on water has floes at its edge, with dark water between them.
 - The floor of a shallow sea shines through. Water takes the red out of it first. In ink the wash is paler over the whole shelf of a sea. Close to the ground that goes, and only the shore makes it paler, as it does where the ground is drawn by itself.
 - Lamps shine where the Sun is down. The fewer are lit at a date, the larger the towns that they are in. The faintest numbers tell of none, because a tile comes back a little uneven once it was folded.
-- Old ice is smooth and white, and hides the land, its shores, rivers and roads.
+- Old ice hides the land, its shores, rivers and roads. How it looks, and how it meets the ice on the sea, stands in [D-0078](0078-the-real-earth-goes-through-the-ice-ages.md).
 - Where the sea has fallen below its floor there is land, which goes on from the land beside it.
 - Close to a shore each side reads its own pixels, so no rim of shallows runs round a coast.
 
@@ -49,10 +49,10 @@
 - One year is like the next. A hard winter or a dry summer is not told, and no snowfall of one day.
 - A place has one season of snow and one of leaves in a year. Land with two rains is told by the stronger one.
 - Ice that went another way than it came is not told: every ice age has the shape of the last one at the same amount of ice.
-- The lists by date stand in what the parent holds of a thing, so they have to stay short. All ice ages of the last 800,000 years take 298 dates, and with them the root of the directory would be 262 KiB, where 256 are allowed. So the picture of today begins in 10,000 BC with 9 dates, and [the maps of the ice](../log/2026-12-28-the-ice-of-all-ages.md) serve before it.
+- The lists by date stand in what the parent holds of a thing, so they have to stay short. Many numbers in even steps take little room, and so all ice ages of the last 3.3 million years are told ([D-0078](0078-the-real-earth-goes-through-the-ice-ages.md)).
 - The land that comes up when the sea falls has a made-up colour, mixed with that of the land beside it.
 - Heavy tiles lose more of their faintest detail, so that all three parts fit into 24 KB. Over a dense city the lamps of single streets run together.
-- While one old look of a place goes over into the next, both share the line, and hardly any room is left for this part. So where nothing in it is sharp it is written without its last three folds, and adds some 200 bytes to a page. An old look is given such numbers: snow and lamps as today, with no edge at the shore. It counts as water of which nothing is told. It never freezes, and lamps shine over it only where a road crosses it.
+- While one old look of a place goes over into the next, both share the line, and hardly any room is left for this part. So where nothing in it is sharp it is written without its last three folds, and adds some 200 bytes to a page. An old look is given such numbers: snow and lamps as today, with no edge at the shore. It counts as water of which nothing is told. It never freezes, and lamps shine over it only where a road crosses it. The first look of a place has numbers of its own, because nothing goes over into it.
 - The chip reads one more texture for each pixel of ground, and works a pattern out where the edge of snow or ice runs. On a software chip the difference drowned in the noise of the machine, which was about a fifth. It is not measured on a real chip.
 
 ## What it changes
