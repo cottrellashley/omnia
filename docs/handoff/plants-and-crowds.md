@@ -20,7 +20,7 @@ The owner zoomed into a tree of New York, on into one leaf and down to its chlor
 
 No laptop has timed any of it. The software chip draws a wood close by in 1 to 5 seconds, and that says nothing about a real one.
 
-The plants show wherever a recipe names them. Whether they show everywhere rests on the ground that is made by rule. That is a piece of its own: [typical-ground.md](typical-ground.md) tells of its rules, and [the-core-and-made-ground.md](the-core-and-made-ground.md) of how it is made.
+The plants stand on the ground of every place, at any date, and a turn of the wheel leads from a wood of any age into one leaf and down to its atoms. That was looked at on the page itself, for the Amazon of today and for a wood of 280 million years ago. The ground under them is made by rule and is a piece of its own: [typical-ground.md](typical-ground.md) tells of its rules, and [the-core-and-made-ground.md](the-core-and-made-ground.md) of how it is made.
 
 ## Where things are
 
@@ -69,8 +69,9 @@ The plants show wherever a recipe names them. Whether they show everywhere rests
 - **`npm run look -- cooked/cosmos docs/handoff/plants-and-crowds/places.json.txt looked`** draws the ten places of the table below on the ground that is made by rule. That takes the software chip some five minutes, and `npm run cook -- content/cosmos` has to cook that world before, which takes some six. To see another place or date, write it into a copy of [that file](plants-and-crowds/places.json.txt).
 - [look-at-a-crowd.test.ts.txt](plants-and-crowds/look-at-a-crowd.test.ts.txt) draws any plant, car or person on the empty ground of a tiny town, from any width. Its first lines say how.
 - [what-grows-where.ts.txt](plants-and-crowds/what-grows-where.ts.txt) says which ground and which plants a place had on a date, wherever its land lay then.
-- `npm run way -- leaf` draws a way in from step to step. It comes with pull request 197.
-- [static-checks.ts.txt](plants-and-crowds/static-checks.ts.txt) runs all checks that are no tests in some seconds. Run it before each push.
+- [zoom-in-anywhere.ts.txt](plants-and-crowds/zoom-in-anywhere.ts.txt) turns the wheel on the page as a visitor does, at any of these places, from the tops of the trees down to the atoms, and keeps a picture of each step. Its first lines say how.
+- `npm run way -- leaf` draws a way in from step to step, without a world round it.
+- `node tools/verify/quick.ts` runs all checks that are no tests in a quarter of a minute. Run it before each push.
 - The tests of this piece: `tests/kit/crowd`, `tests/kit/met.chip.test.ts`, `tests/cook/crowds.test.ts`, `crowds-by-date`, `low-plants` and `planted` beside it, `tests/brain/under.test.ts`, `tests/content/typical-ground.test.ts`, and in `tests/draw` those named `trees`, `crowns`, `plants`, `who`, `traffic`, `middle` and `lamplight`.
 - Tests that draw need all of a small machine. Run one or two files at a time, with `--testTimeout 160000`. One that runs out of time takes the next one in its file with it.
 
