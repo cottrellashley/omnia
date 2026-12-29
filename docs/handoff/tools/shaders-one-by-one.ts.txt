@@ -1,0 +1,69 @@
+/*
+ * Builds each shader of the engine by itself, and says how long that takes. Copy it to tests/draw/zz-build.chip.test.ts, and run
+ *   BUILD=/tmp/build.txt npx vitest run tests/draw/zz-build.chip.test.ts --testTimeout=400000 --hookTimeout=120000 --no-file-parallelism
+ * It keeps the code of all shaders in /tmp/build.txt.json, for: python3 weight-of-code.py /tmp/build.txt.json "buildings close by"
+ */
+import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { test } from 'vitest';
+import { cooked } from '../cook/cooked.ts';
+import { drawSheets, FACES_WHOLE, type MadeUpGround, ownFolder, pictureRecipe } from '../sheets.ts';
+import { worldIn } from '../worlds/worlds.ts';
+import { openDrawing } from './drawn.ts';
+import { startBrowser } from './kept.ts';
+
+const SMALL = readFileSync(new URL('../cook/small/world.yaml', import.meta.url), 'utf8');
+const ground: MadeUpGround = ([x, y, z]) => ({
+  colour: [200, 60, 20],
+  shore: 0.4 - Math.atan2(Math.hypot(y, z), x),
+  river: 1,
+  road: 1,
+  lean: [0, 0],
+});
+function oneByOne(): void {
+  const all: unknown[] = [];
+  (globalThis as any).builtAll = all;
+  const modules: unknown[] = [];
+  (globalThis as any).modulesAll = modules;
+  const make = GPUDevice.prototype.createShaderModule;
+  GPUDevice.prototype.createShaderModule = function (this: GPUDevice, how: GPUShaderModuleDescriptor) {
+    const module = make.call(this, how);
+    (module as any).number = modules.length;
+    modules.push({ label: how.label ?? '', code: how.code });
+    return module;
+  };
+  let last: Promise<unknown> = Promise.resolve();
+  for (const kind of ['createRenderPipelineAsync', 'createComputePipelineAsync'] as const) {
+    const build = GPUDevice.prototype[kind] as (how: GPUObjectDescriptorBase) => Promise<never>;
+    GPUDevice.prototype[kind] = function (this: GPUDevice, how: GPUObjectDescriptorBase) {
+      const mine = last.then(async () => {
+        const start = performance.now();
+        const built = await build.call(this, how);
+        const h = how as any;
+        const of = (part: any) => part && { module: part.module.number, entry: part.entryPoint, constants: part.constants };
+        all.push([how.label ?? '', Math.round(performance.now() - start), of(h.vertex), of(h.fragment), of(h.compute)]);
+        return built;
+      });
+      last = mine.catch(() => 0);
+      return mine as Promise<never>;
+    };
+  }
+}
+test('build', { timeout: 400_000 }, async () => {
+  const say = (line: string) => appendFileSync(process.env.BUILD as string, `${line}\n`);
+  const browser = await startBrowser(resolve(import.meta.dirname, '../..'));
+  const folder = ownFolder();
+  const small = { path: `${folder}/world.yaml`, text: SMALL };
+  const map = { of: 'block:small/globe', source: 'block:small/made-up', detail: 1e4 };
+  const recipe = pictureRecipe(folder, map, drawSheets(folder, ground, FACES_WHOLE));
+  const world = await openDrawing(browser, await cooked(worldIn([small, recipe])), { width: 240, height: 160 }, oneByOne);
+  const plan = world.planOf({ angles: { stars: [0, 0], ground: [0, 0] }, width: 1.6e6 });
+  const start = performance.now();
+  await world.draw(plan);
+  say(`all: ${((performance.now() - start) / 1000).toFixed(1)} s`);
+  const all = (await world.page.evaluate(() => (globalThis as any).builtAll)) as [string, number][];
+  for (const [label, took] of all.toSorted((a, b) => b[1] - a[1])) say(`${took} ${label}`);
+  writeFileSync(`${process.env.BUILD}.json`, JSON.stringify({ all, modules: await world.page.evaluate(() => (globalThis as any).modulesAll) }));
+  say(`sum ${all.reduce((sum, [, took]) => sum + took, 0)} of ${all.length}; faults ${world.faults.join(' ').slice(0, 400)}`);
+  await browser.close();
+});

@@ -27,10 +27,13 @@
     "tools/climate": [],
     "tools/earth": ["content"],
     "tools/merge": [],
+    "tools/matter": [],
     "tools/numbers": ["apps/rig"],
     "tools/past": ["contract"],
     "tools/prove": ["cook", "engine", "kit", "contract", "limits", "tools/browser"],
     "tools/ride": ["tools/browser", "tools/build", "apps/rig", "engine"],
+    "tools/stars": [],
+    "tools/stills": ["cook", "engine", "contract", "tools/prove"],
     "tools/verify": ["tools/browser"],
     "tests": ["*"],
     "docs": []

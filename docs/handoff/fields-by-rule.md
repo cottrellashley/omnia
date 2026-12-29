@@ -4,46 +4,54 @@ For whoever goes on with what people made of the land, at any place and any date
 
 ## What it is for
 
-The owner wants to zoom in anywhere on the Earth, at any date, down to a leaf. The engine makes the ground by rule where nobody has described any ([D-0241](../decisions/0241-typical-ground-for-a-whole-globe.md)). Known ground ([D-0246](../decisions/0246-known-ground-comes-before-the-climate.md)) tells for each degree of the Earth how much of it was farmed and grazed on 14 dates since 10,000 BC. It never says which spot was a field. So a rule lays out villages, lanes and fields.
+The owner wants to zoom in anywhere on the Earth, at any date, down to a leaf. The engine makes the ground by rule where nobody has described any ([D-0241](../decisions/0241-typical-ground-for-a-whole-globe.md)). Known ground ([D-0246](../decisions/0246-known-ground-comes-before-the-climate.md)) tells for each degree of the Earth how much of it was farmed and grazed on 14 dates since 10,000 BC. It never says which spot was a field. So a rule lays out villages, lanes and fields ([D-0257](../decisions/0257-fields-by-rule.md)).
 
 ## Where the work stands
 
-It is **not finished**. It lies on the branch `claude/project-thread-2k6fq1`, on top of the work of two others that was not in `main` either on that day: the ground that the engine makes (pull request 221), and the typical towns.
+It works from the map down to the picture, and is not in `main` yet. It lies on the branch `claude/project-thread-2k6fq1`, on top of three pieces of work by others: the ground that the engine makes (pull request 221), the natural grounds (215), and the typical towns. So it can go in only after those. When they are in `main`, join `main` into the branch. This page is newer on the branch than in `main`, as long as the branch is open.
 
-| Part | State |
+| Part | Where |
 |---|---|
-| 23 looks for worked land: corn, stubble, hay, rice, vines, strips, hedges, lanes. They are in `kit/looks`, and drawn from 1,500 m down to 1 m | Done. They have no tests yet |
-| The laying out, in `kit/templates/typical/land` | Done, and tried by itself. 11 to 15 ms for the largest tiles, and 2 to 9 ms for finer ones, on the machine that it was written on |
-| The rules in the contract: `land` in the typical ground, with villages, uses, crops, bounds and lanes | Done. It has no examples of right and wrong recipes yet |
-| What is there of the land, as a text for the names of the pages | Written, and not yet called |
-| The page of what covers the ground, the page of what stands on it, and the names of both in the brain | To do |
-| The rules of the Earth as data in `content/cosmos/typical.yaml` | A trial lies in [lab/land](lab/land/rules.ts.txt), in an older form |
-| Tests, the decision note, the log page | To do |
+| The rules, as a recipe writes them | `contract/land.ts`, checked in `contract/fit/typical.ts` |
+| The rules of the Earth: three ways in which villages lie, and fifteen ways to work the land | `content/cosmos/typical.yaml`, under `land` |
+| What is there of the land, as a text in the names of the pages | `kit/templates/typical/land/here.ts` |
+| The laying out: places for villages, lanes, sectors, fields | `kit/templates/typical/land`, from `land.ts` on |
+| The fields on the net of a tile, and only on good ground | `kit/templates/typical/land/laid.ts` |
+| The page of what covers the ground, and the page of what stands on it | `kit/templates/typical/page.ts` and `crowds.ts` |
+| The villages as towns, so that they get streets, houses and trees | `kit/templates/typical/land/villages.ts`, and `town/near.ts` beside it |
+| 23 looks for worked land, from 1,500 m down to 1 m | `kit/looks/worked.wgsl` and `grounds.ts` |
 
 ## How the laying out works
 
 1. Over each side of the cube round the globe lies a net of squares, 1.5 to 2.4 km wide. Each has one place for a village, somewhere round its middle. The land nearer to it than to any other place is its own.
 2. Whether anybody lives there goes by the share of the ground that is used, and by a number that the place has by chance. So more places are settled as more land is used, and none ever moves.
 3. Lanes go to the neighbours and part the land into sectors. Each is cut in two, again and again, until the pieces are as large as a field is there and then.
-4. The pieces close to the village are farmed first, those further out are grazed. Each piece knows from which year to which it is a field.
+4. The pieces close to the village are farmed first, those further out are grazed. Each piece knows from which year to which it is a field. Just as much is worked as the map says, within 0.03.
 5. All bounds are bent by soft hills of chance. A place is pushed by the same amount whatever is asked for, so neighbours keep meeting.
 6. Each finer level of tiles tells the same land with more in it. Nothing moves on the way in.
+7. One page serves for all the years between two dates of the map. A page of what stands there is told for one date, because trees do not come and go with each field.
+8. A village is told as a town with `isVillage`. The maps say on which day it was founded and on which it was left, for all years at once, so that day is the same on every page. A town keeps the streets that it began with. A village is laid out anew when the plans of its part of the world change, up to 120 years after that.
+9. A village goes into the text of its own part of a piece, some 2.4 km wide, and never into the text of the whole piece. So its houses, streets and trees begin at the level 12. On coarser levels its ground comes with the land.
 
-## What to do next
+## How to look at it
 
-1. **What is there** (`hereMade`, in the file `here` of `kit/templates/typical`). For each corner of a piece ask `knownAt`. Its kinds without the uses go to `kindsAt` for dry land, and its climate comes before that of the climate page. Call `landMadeOn` for the land.
-2. **The steps in time** (`made-here` in `engine/brain`). `stepsOf` also takes the dates that `datesOfKnown` gives. Else the ground would not change as the known ground does.
-3. **The names of the pages** (`made-ground` in `engine/brain`, and `making` in `engine/load/fetcher`). The page of the covers carries `inYears`, and that of the crowds `onDate`. The heights carry neither.
-4. **The covers** (`page` in `kit/templates/typical`). Lay the land between the covers of the kinds and those of the towns, in the layers from `LAYERS_FROM.fields`. Let a field be left out by its chance where a page has no room: a page holds 512 pieces. Leave one out as well where its middle or a corner lies in water or on a kind that nobody farms. The table of a page has two free bytes for a field: the way of its rows, and its number by chance.
-5. **The crowds** (`crowds`, beside it). No tree on a field, a lane, in a village or in a town. On pasture one in six stays.
-6. **The rules of the Earth.** Turn the trial into the form of the contract. A globe may have 64 covers. Its sizes and years are from general knowledge and have no source for single numbers, so say so in the evidence.
-7. **Look at it** at 20 km, 5 km, 1 km, 300 m and 40 m, on several dates, in France, Iowa, Bengal and the Nile valley. Then write the tests, the note and the log page.
+`node cook/cook.ts content/cosmos` cooks the universe in some six minutes. Then `npm run look` draws any place on any day without a window, from a list of places ([how](adding-to-made-ground.md)). Good places: 1.6, 48.2 in 1300 (strips in three great fields), -3.8, 50.8 in 1880 (hedges), -93.5, 42.4 in 1950 (square miles), 89.6, 23.9 in 1700 (wet rice), 31, 30.7 in 200 (the Nile). Look at 12 km, 3 km, 500 m and 40 m.
 
-After that, in the order of what shows most:
+The tests are `tests/contract/land.test.ts`, `tests/kit/made/land.test.ts`, `tests/kit/made/villages.test.ts` and `tests/brain/made-land.test.ts`. A village of 1300 with some fifty houses lies at 1.615886, 48.212823.
 
-- The squares of North America and Australia follow the compass in truth. The net follows the side of the cube, which leans by up to 20 degrees there. A net by longitude and latitude mends it.
-- Hedges as real bushes, and crops as plants that one can zoom into.
-- Orchards, round fields that are watered from their middle (since 1950), terraces, the square fields of Rome, strips along canals, and the clearings of the tropics that move on.
+## What is known to be wrong
+
+- **The real page does not come to rest over Iowa at a width of 7 km** on the software chip, within 5 minutes. It is the same in the year 800, when there were no fields. `npm run look` draws the same picture in seconds. So look for the cause in the page and in the ground underneath, and not in the fields.
+- A page of the levels 10 and 11 takes 20 to 30 ms to make, on the machine that it was written on, and one of the levels 12 to 15 takes 11 to 19 ms. The mark is 20 ms.
+- Lanes are told only from about 2 km down. `TOLD_FROM` and `THINNEST` in `land.ts` decide it.
+
+## What to do next, by what shows most
+
+1. **Lanes that lead into the streets.** A lane ends at the ground of a village, and its streets begin somewhere else.
+2. **Woods from 1 km up.** A wood is brown there, because its trees are too small to be drawn. [The page on the near ground](near-ground.md) says what to do.
+3. **The net of North America and Australia** follows the side of the cube, and the true one follows the compass. It leans by up to 20 degrees. A net by longitude and latitude mends it.
+4. **Hedges as real bushes, and crops as plants** that one can zoom into.
+5. Orchards, round fields that are watered from their middle (since 1950), terraces, the square fields of Rome, strips along canals, bridges where a lane meets a river.
 
 ## Decisions, and why
 
@@ -52,8 +60,11 @@ After that, in the order of what shows most:
 - **A way of farming comes to a village up to 60 years early or late.** So no whole country changes in one year.
 - **Fields smaller than 3.2 squares of a tile's net are told as one.** Else a tile of 10 km would hold thousands.
 - **A use that nobody has at a place is left out of the text.** The text stands in the name of every page there, so it has to be short.
+- **How early a field is farmed goes by its nearness to the village and by chance,** and the sum of both is evened out. Before that a third of the land was grazed where the map said a fifth.
 
 ## Dead ends
 
 - Close by, corn drawn in curved strokes looked like hair. The strokes keep one way over the whole field now, and two layers cross.
 - Fields cut across a net of squares looked like a chessboard from afar. Sectors between lanes look like land.
+- A seed is a whole number. `seedIn` and `thrown` cut whatever they get, so a number from 0 up to 1 always gives the seed 0. That made the streets of all towns alike.
+- A field of two words in the head of a page, such as `yearZero`, is refused when the engine reads the page, and the cook says nothing of it. The field is `zero`.

@@ -147,10 +147,11 @@ The brain keeps to these, and the memory on the chip is laid out for them ([D-01
 The stage that draws the ground keeps to these, and the memory on the chip is laid out for them ([D-0136](decisions/0136-whoever-goes-along-a-line.md)). All of them are proposals, and no laptop has timed any.
 
 - A picture looks through up to 8,192 rows of cars, boats, lamps and people, with up to eight of them in a row. Those that it finds take 4 MB on the chip. Where a place has more, the smallest things are left out.
-- A crowd can be one of 32 sorts.
+- A crowd can be one of 64 sorts ([D-0255](decisions/0255-the-plants-of-every-place-and-age.md)).
 - From 48 pixels on a thing has its shape for close by, and below 9 pixels its simplest one.
-- From 280 pixels on a crown shows its leaves one by one, and at 420 all of them ([D-0137](decisions/0137-what-is-there-by-the-many-close-by.md)). There is room for 1,024 trees that are so close. A crown keeps up to 8,192 leaves, which take 1.5 MB on the chip for all twelve crowns.
-- A crown has up to 2,800 pieces of wood, which take 806 kB on the chip for all twelve crowns ([D-0248](decisions/0248-trees-and-lawns-follow-the-year.md)). A picture draws only those that anybody sees between the leaves: up to 22,400 triangles for a bare tree close by, and 112 for a tree with all of its leaves.
+- From 280 pixels on a crown shows its leaves one by one, and at 420 all of them ([D-0137](decisions/0137-what-is-there-by-the-many-close-by.md)). One whose leaves lie along stalks begins at 170 pixels, and has them all at 255. There is room for 1,024 trees that are so close. A crown keeps up to 8,192 leaves, which take 1.6 MB on the chip for the twelve crowns of the trees of towns.
+- A crown has up to 2,800 pieces of wood, which take 806 kB on the chip for those twelve crowns ([D-0248](decisions/0248-trees-and-lawns-follow-the-year.md)). A picture draws only those that anybody sees between the leaves: up to 22,400 triangles for a bare tree close by, and 112 for a tree with all of its leaves.
+- The pictures of those twelve crowns take 8.4 MB on the chip. Once any other plant comes near, all 40 crowns are painted, and the first ones are given back. With their leaves and their wood the 40 take 36 MB ([D-0255](decisions/0255-the-plants-of-every-place-and-age.md)).
 
 The flat patterns of [natural ground](look.md#natural-ground) take 11 MB more on the chip ([D-0228](decisions/0228-natural-ground-is-laid-out-of-prints.md)).
 

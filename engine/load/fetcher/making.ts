@@ -59,8 +59,10 @@ async function mapsOf(sheets: readonly Sheet[], bring: Bring): Promise<PagesOfMa
   await Promise.all(
     sheets.flatMap((sheet) => {
       if ('picture' in sheet) {
-        return sheet.picture.map(async ({ page }) => {
-          pictures.set(page, (await opened(page, 'picture', bring)).picture);
+        return sheet.picture.flatMap(({ page, before }) => {
+          return [page, ...(before ? [before.page] : [])].map(async (one) => {
+            pictures.set(one, (await opened(one, 'picture', bring)).picture);
+          });
         });
       }
       const pages = sheet.tiles.flatMap(({ now, next }) => [now, next ?? 'nothing']);
