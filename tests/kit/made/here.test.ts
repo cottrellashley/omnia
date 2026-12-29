@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { acrossGrid } from '../../../contract/grids.ts';
 import { CELL, type HereMade, PARTS_ACROSS, type Sheet } from '../../../contract/made.ts';
 import { pixelAt, TILE_PIXELS, type Tile } from '../../../contract/tiles.ts';
-import { SURFACES } from '../../../contract/typical.ts';
+import { SURFACES, type TypicalGround, type TypicalThing } from '../../../contract/typical.ts';
 import { type Here, hereMade } from '../../../kit/templates/typical/here.ts';
 import { FAR } from '../../../kit/templates/typical/pixels.ts';
 import { placeIn, STRAYS, surfacesIn } from '../../../kit/templates/typical/surfaces.ts';
@@ -148,6 +148,26 @@ describe('a piece with a coast through it', () => {
       }
     }
   });
+});
+
+test('what there is only in some parts of the globe stands in those alone', () => {
+  const [oak, fir] = RULES.things as [TypicalThing, TypicalThing];
+  // The piece lies 59 degrees to the east.
+  const inEast = (least: number, most: number) => {
+    return { ...RULES, things: [oak, { ...fir, onlyIn: [{ east: { least, most } }] }] };
+  };
+  const sheets: Sheet[] = [{ layer: 'land', tiles: [{ tile: MAP, now: 'whole' }] }];
+  const thingsBy = (rules: TypicalGround) => {
+    const { texts } = hereMade(
+      { tile: PIECE, when: DATE, sheets },
+      { rules, radius: RADIUS, pages: pagesOf({}) },
+    );
+    const [land] = (JSON.parse(texts[0] as string) as Here).surfaces;
+    return land?.things.map(([which]) => rules.things[which]?.name);
+  };
+  expect(thingsBy(RULES)).toEqual(['oak', 'fir']);
+  expect(thingsBy(inEast(40, 140))).toEqual(['oak', 'fir']);
+  expect(thingsBy(inEast(-120, -30))).toEqual(['oak']);
 });
 
 test('the shares of the kinds in each corner of a piece are the whole of it', () => {

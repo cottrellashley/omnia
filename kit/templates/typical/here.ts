@@ -6,7 +6,7 @@ import { pairOf } from '../../../contract/plane.ts';
 import { directionIn, pixelAt, TILE_PIXELS, type Tile } from '../../../contract/tiles.ts';
 import type { ExactDate } from '../../../contract/time/dates.ts';
 import { SURFACES, type Surface, type TypicalGround } from '../../../contract/typical.ts';
-import { kindsAt, standingOn } from '../../typical.ts';
+import { type Facts, kindsAt, standingOn } from '../../typical.ts';
 import { inFewWords } from './pictured.ts';
 import { type PagesOfMaps, placeIn, STRAYS, surfacesIn } from './surfaces.ts';
 
@@ -55,12 +55,14 @@ export function hereMade(
   { rules, radius, climate, pages }: ToSayWhatIsHere,
 ): HereMade {
   const found = surfacesOn(tile, sheets, rules, radius, pages);
-  // The climate is told on the ground as its plates carry it, just as this piece is.
-  const climates = CORNERS.map(([x, y]) => {
-    return climate ? climateHeldAt(climate, when, pairOf(directionIn(tile, x, y))) : NO_CLIMATE;
+  // Places are told on the ground as its plates carry it, just as this piece is. The climate goes by them, and so does what
+  // there is only in some parts of the globe.
+  const corners = CORNERS.map(([x, y]): Corner => {
+    const place = pairOf(directionIn(tile, x, y));
+    return { place, climate: climate ? climateHeldAt(climate, when, place) : NO_CLIMATE };
   });
   const told = new Map(
-    [...found.all].map((is) => [is, surfaceHere(SURFACES[is] as Surface, rules, climates, when)]),
+    [...found.all].map((is) => [is, surfaceHere(SURFACES[is] as Surface, rules, corners, when)]),
   );
   const surfaces = [...told.values()];
   const alone = [...told.entries()];
@@ -83,16 +85,19 @@ const CORNERS = [
   [1, 1],
 ] as const;
 
+/** What is known of a corner of a piece. */
+type Corner = Required<Pick<Facts, 'climate' | 'place'>>;
+
 function surfaceHere(
   is: Surface,
   rules: TypicalGround,
-  climates: readonly ClimateHere[],
+  corners: readonly Corner[],
   date: ExactDate,
 ): SurfaceHere {
-  const kinds = atCorners(rules.kinds, climates, (climate) => kindsAt(rules, { surface: is, climate, date }));
+  const kinds = atCorners(rules.kinds, corners, (corner) => kindsAt(rules, { ...corner, surface: is, date }));
   const sorts = new Set(kinds.flatMap(([which]) => rules.kinds[which]?.stands.map(({ sort }) => sort) ?? []));
   const things = [...sorts].flatMap((sort) => {
-    return atCorners(rules.things, climates, (climate) => standingOn(rules, { sort }, { climate, date }));
+    return atCorners(rules.things, corners, (corner) => standingOn(rules, { sort }, { ...corner, date }));
   });
   return { is, kinds, things };
 }
@@ -100,12 +105,12 @@ function surfaceHere(
 /** How much each of a list has in every corner. What has nothing in any of them is left out. */
 function atCorners<Of>(
   all: readonly Of[],
-  climates: readonly ClimateHere[],
-  shared: (climate: ClimateHere) => readonly { readonly of: Of; readonly share: number }[],
+  corners: readonly Corner[],
+  shared: (corner: Corner) => readonly { readonly of: Of; readonly share: number }[],
 ): readonly AtCorners[] {
-  const corners = climates.map(shared);
+  const each = corners.map(shared);
   return all.flatMap((of, which): AtCorners[] => {
-    const shares = corners.map((there) => Math.round(255 * (there.find((one) => one.of === of)?.share ?? 0)));
+    const shares = each.map((there) => Math.round(255 * (there.find((one) => one.of === of)?.share ?? 0)));
     return shares.some((share) => share > 0) ? [[which, ...shares] as unknown as AtCorners] : [];
   });
 }
