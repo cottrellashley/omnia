@@ -1,0 +1,14 @@
+{
+  "window": [640, 400],
+  "link": "?world=cosmos#release=cosmos&chosen=block:cosmos/universe&follows=body&stars=115.885,40.7226&width=4e26&date=9862,64800000000000&style=ink",
+  "steps": [
+    { "point": [384, 168], "shot": "the-whole" },
+    { "to": 3e21, "shot": "our-galaxy" },
+    { "to": 1e13, "shot": "the-planets" },
+    { "to": 1e9, "shot": "earth-and-moon" },
+    { "to": 1.2e8, "shot": "the-globe" },
+    { "to": 4.5e7, "shot": "it-turns" },
+    { "to": 2.2e7, "shot": "as-at-first" },
+    { "to": 3e5, "shot": "new-york" }
+  ]
+}

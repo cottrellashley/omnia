@@ -1,0 +1,9 @@
+// The key of the pack of New York that fits, as the cook in a tree works it out:
+//   REPO=<your tree> node --max-old-space-size=5000 key-of-the-pack.ts
+import { resolve } from 'node:path';
+const repo = process.env.REPO as string;
+const { packsAsked } = await import(resolve(repo, 'cook/command/pack.ts'));
+const began = performance.now();
+for (const asked of await packsAsked(resolve(repo, process.argv[2] ?? 'content/cosmos'))) {
+  console.log(asked.fault ?? `${asked.of} ${asked.key}`, `(${((performance.now() - began) / 1000).toFixed(1)} s)`);
+}
