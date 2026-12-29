@@ -170,6 +170,22 @@ describe.for(LEVELS)('on level %i', (level) => {
   });
 });
 
+test('no crack lies between two tiles, however fine they are', () => {
+  for (const on of [SEA, LAND]) {
+    for (const level of [14, 16, 18, 20]) {
+      for (let many = 0; many < 12; many += 1) {
+        const tile: Tile = { face: wholes(0, 6), level, x: wholes(0, 2 ** level), y: wholes(0, 2 ** level) };
+        const page = coversOf([on], tile);
+        for (const edge of [0, 1]) {
+          for (const place of [[edge, random(0, 1)] as const, [random(0, 1), edge] as const]) {
+            expect(shownAt(page, tile, place), `on level ${level}, at ${place}`).toBeDefined();
+          }
+        }
+      }
+    }
+  }
+});
+
 test('each kind has as much of the ground as its share says, and each of its covers has too', () => {
   const half = { ...LAND, kinds: [[1, 128, 128, 128, 128] as const, [2, 128, 128, 128, 128] as const] };
   const there = groundThere(ground({ surfaces: [half] }), 0);
