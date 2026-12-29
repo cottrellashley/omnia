@@ -131,9 +131,14 @@ test('a globe names the page with its known ground, and that page tells what the
   expect(at(1290)?.kinds).toEqual([{ kind: 'snow', share: 1 }]);
   expect(at(1450)).toEqual({
     kinds: [{ kind: 'sand', share: 1 }],
+    unused: [{ kind: 'sand', share: 1 }],
     climate: { coldest: 10, warmest: 20, rain: 800 },
   });
-  expect(at(1990)?.kinds).toEqual([{ kind: 'field', share: 1 }]);
+  // All of it is a field by then, and the page still tells what would lie there without anybody's hand.
+  expect(at(1990)).toMatchObject({
+    kinds: [{ kind: 'field', share: 1 }],
+    unused: [{ kind: 'sand', share: 1 }],
+  });
   expect(await holesInCover(block, directory)).toEqual([]);
   const requests = await requestsTo(directory, block, (inside) => childrenOn(shelf, inside));
   expect(requests.get(outside?.known ?? '')).toBe(1);
