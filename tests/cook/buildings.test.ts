@@ -273,3 +273,22 @@ function withBuildings(world: World, change: (building: Building) => Building): 
   });
   return { ...world, parts };
 }
+
+test('observed cutoffs keep full height to the boundary, and an open construction rises', async () => {
+  const first = { date: { day: 600_000, nanoseconds: 0 }, doubt: { days: 0, nanoseconds: 0 } };
+  const final = { date: { day: 640_000, nanoseconds: 0 }, doubt: { days: 0, nanoseconds: 0 } };
+  const world = tinyWorld('one');
+  const parts = world.parts.map((part) => {
+    if (part.kind !== 'ground') return part;
+    const [example] = part.buildings as [Building];
+    const cut: Building = { ...example, life: { start: first, end: final }, construction: 'cut' };
+    const rise: Building = { ...example, life: { start: first }, construction: 'rise' };
+    return { ...part, buildings: [cut, rise] };
+  });
+  const block = blockOf({ ...world, parts });
+  const [ground] = block.things.flatMap((id) => block.ground(id) ?? []);
+  const ball = ballUnder(block, (ground as Ground).of)?.of as string;
+  const [carried] = await buildingsOn(block, ball, noMemory());
+  const rows = carried?.value.standing ?? [];
+  expect(rows.map((row) => hasOwnDates(row.own))).toEqual([false, true]);
+});

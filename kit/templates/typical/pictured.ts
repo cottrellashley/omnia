@@ -17,6 +17,7 @@ import {
 } from '../../../contract/pictures.ts';
 import { directionIn, pixelAt, type Tile } from '../../../contract/tiles.ts';
 import { SURFACES, type Surface } from '../../../contract/typical.ts';
+import { bankOf } from './channels.ts';
 import { FAR, liesOn, type OnFace, pixelIn, readIn } from './pixels.ts';
 import type { PagesOfMaps, PlaceOnGlobe, Told } from './surfaces.ts';
 
@@ -95,6 +96,9 @@ function readerOf(
     const depth = deep !== undefined && tellsDepth(deep) ? depthOf(deep) : undefined;
     // Where the sea stands lower, what was its floor is land.
     if (sea < 0 && depth !== undefined) land = Math.max(land, SHELF * (-sea - depth));
+    // Only the usual sheet holds river distances. Other sheets use these
+    // bytes for the dates at which the shore changed.
+    if (land > 0) land = Math.min(land, usual.bank(place));
     const snowy = snow === undefined ? undefined : usual.number('times', 0, place);
     return {
       land,
@@ -130,13 +134,17 @@ function staysThere(
 interface ReadFrom {
   /** How far a place lies inside its shore, in metres. */
   shore(place: OnFace): number;
+  /** How far onto dry land a place lies from a narrow channel. */
+  bank(place: OnFace): number;
   /** One of the four numbers of a part that is told for every second pixel each way. A page may lack that part. */
   number(part: 'ground' | 'times', which: number, place: OnFace): number | undefined;
 }
 
 function readFrom(picture: Picture, tile: Tile, radius: number): ReadFrom {
   const pixel = pixelAt(radius, tile.level);
+  const bank = bankOf(picture.ground, pixel);
   return {
+    bank: (place) => bank(...pixelIn(tile, place)),
     shore(place) {
       return pixel * distanceOf(readIn(picture.colour, ACROSS_COLOUR, 4, 3, ...pixelIn(tile, place)));
     },

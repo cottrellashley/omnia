@@ -17,6 +17,21 @@ The map of New York as it stands today. Our own universe takes this folder in: t
 | `before/sources.yaml` | Where all of that is known from |
 | `town.pack` | Where the packs lie that hold the whole city, for the page to show in the place of `ground.json` ([D-0157](../../docs/decisions/0157-a-whole-city-comes-in-a-pack.md)) |
 
+## What changes with time
+
+The snapshot covers a 13 km diameter area. `ground.json.dates` supplies a chronology for that exact survey. The preparation step joined [NYC Building Footprints](https://data.cityofnewyork.us/City-Government/Building-Footprints/5zhs-2jue/about_data) by overlap and checked approximate height. Of 125,644 surveyed solids, 76,900 keep a positive matched year after support checks. A solid may be one part of a building. A negative entry stores an inferred year or a supporting part's date. There are 53,923 illustrative earlier structures. They reuse the lots of the later ones. An observed building takes precedence over inferred water on its own plot. Some street edges can still cross the approximate shoreline. These counts are inputs before landmark replacement, culling and deck cuts.
+
+Starts for quarters and the phases of early ground, paving, wharves, traffic and the street network are illustrative. Early fields and forest recede district by district. The changing coast follows the [city archive](../../docs/handoff/lab/city/new-york.json), whose street references and boxes need approximate outlines. Modern bridges use [NYC DOT dates](https://www.nyc.gov/html/dot/html/infrastructure/bridges.shtml). Landmark years are approximate, including the [Empire State Building](https://www.esbnyc.com/about/history) and [One World Trade Center](https://wtc.com/work-place/1wtc/). The original towers use the archive's plans, [first occupancy months](https://collection.911memorial.org/Detail/objects/121912/rel/1) and [loss times](https://www.911memorial.org/plan-your-own-911-anniversary-observance) in UTC. The beginning of the occupancy month is a convention. Their blocks are simplified and earlier tenants of other buildings are generally unknown.
+
+The cook verifies the SHA-256 of the input, expands signed little-endian 16-bit columns to dated recipes, then applies the same validation as for hand-authored records. A ground from a replacement pack brings its own dates. No survey match, networking or historical replay runs in the browser. The century-by-century skyline is a reconstruction. A construction year does not date every wall or the precise day of construction.
+
+To regenerate, run Python with NumPy, SciPy and Shapely 2 from the root. Supply a scratch folder for the source cache. The upstream survey changes over time. Keep the original cached batches to reproduce the same join. The same ODbL terms as the ground apply to the derived map.
+
+```sh
+python tools/gather/footprint_years.py film/input docs/handoff/lab/city/new-york.json
+npm run check -- content/cosmos
+```
+
 ## Whose it is
 
 **`ground.json` is free for anyone to take, under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/).** It is made from Overture Maps, and so from the work of OpenStreetMap contributors, Microsoft and others, who ask for exactly that. Whoever uses it names them, with "© OpenStreetMap contributors, Overture Maps Foundation". Whoever publishes a data base made from it offers that under the same licence.

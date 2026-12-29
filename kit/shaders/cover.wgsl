@@ -104,5 +104,8 @@ fn wet_beside(at: vec2f, aside: vec2f) -> f32 {
 }
 
 fn wet_at(at: vec2f) -> f32 {
-  return wet_in(textureSampleLevel(cover_rest, cover_between, at, 0).x);
+  // The aerial layer under a surveyed quay can be partly transparent.
+  // Its smoothness is stored times alpha, as in cover_at.
+  let much = textureSampleLevel(cover_colours, cover_between, at, 0).a;
+  return wet_in(textureSampleLevel(cover_rest, cover_between, at, 0).x / max(much,0.002));
 }

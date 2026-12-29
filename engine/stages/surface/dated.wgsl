@@ -72,14 +72,54 @@ fn with_its_date(as_told: FromAbove, dated: Dated, own: vec3f, pixel: f32, radiu
     seen.colour = thinned(by_season(seen.colour, numbers.y, dated), numbers.x, dated);
     // Less of it holds where the ground is steep.
     let steep = smoothstep(0.25, 1.1, length(seen.rises));
-    let snow = snow_on_land(numbers.x, own, pixel, dated) * (1 - 0.55 * steep);
+    var cold = numbers.x;
+    // As the viewer reaches the ground, the heights and plants of the ground take over.
+    let relief = smoothstep(0.001, 0.0038, wide) * smoothstep(0.37, 1.05, seen.mapped / pixel);
+    let broken = relief * smoothstep(0.005, 0.055, seen.rugged);
+    var shade = vec3f(1);
+    var holds = 1.0;
+    if broken > 0 {
+      // At the edge of the map's detail, finer folds follow the mountains. Farther down the sides of a
+      // valley these stay green. Where snow lasts for much of the year, stone shows through.
+      let folds = folds_of_land(own, pixel);
+      let ridge = folds.w - 0.25 * seen.valley;
+      let floor = 1 - 0.76 * seen.valley;
+      holds -= 0.7 * broken * (1 - smoothstep(-0.36, 0.12, ridge));
+      let high = smoothstep(0.26, 0.63, cold + 0.16 * ridge);
+      let stone = vec3f(0.153, 0.145, 0.139);
+      let grass = seen.colour * vec3f(0.49, 0.75, 0.77);
+      let side = mix(grass, stone, smoothstep(-0.24, 0.36, ridge + high - 0.53));
+      seen.colour = mix(seen.colour, side * max(0.40, 1 + 0.82 * ridge), 0.84 * broken);
+      seen.leans = mix(seen.leans, seen.leans / sqrt(1 + dot(seen.leans, seen.leans))
+        + 0.16 * folds.xyz, broken) * mix(1, floor, broken);
+      let face = seen.leans - own * dot(own, seen.leans);
+      let sun = dot(dated.lamp, face);
+      let bright = smoothstep(-0.53, 0.53, -sun);
+      let light = mix(vec3f(0.39, 0.51, 0.65), vec3f(1.68, 1.56, 1.38), bright);
+      shade = mix(shade, light, broken);
+      cold += 0.215 * broken * ridge * smoothstep(0.18, 0.47, cold);
+    }
+    let snow = holds * snow_on_land(cold, own, pixel, dated) * (1 - 0.55 * steep);
     // On paper snow is what is left of the paper, and it takes shade like any other wash.
-    seen.colour = snowed(seen.colour, snow);
+    seen.colour = shade * snowed(seen.colour, snow);
     seen.leans *= 1 - 0.25 * snow;
     seen.buried = snow;
   }
   return under_old_ice(seen, dated, own, pixel);
 }
+// The steps of these ridges are fixed on the globe, so the detail never moves when a finer tile arrives.
+fn folds_of_land(own: vec3f, pixel: f32) -> vec4f {
+  let broad = hills(191 * own + 8.1, 191 * pixel);
+  let big = mountains(286 * own + 0.07 * broad.xyz, 286 * pixel);
+  let small = mountains(1280 * own.yzx + 2.3, 1280 * pixel).zxyw;
+  let fine = mountains(5100 * own.zxy + 5.1, 5100 * pixel).yzxw;
+  let more = 0.32 + 1.3 * big.w;
+  let top = 0.30 + 1.2 * small.w;
+  let slope = 0.62 * broad.xyz + 1.08 * big.xyz + more * (0.75 * small.xyz + top * 0.62 * fine.xyz);
+  let high = 0.36 * broad.w + big.w - 0.556 + more * (0.52 * (small.w - 0.55) + top * 0.29 * (fine.w - 0.55));
+  return vec4f(slope, high);
+}
+
 const LASTING = 0.75;
 // Widths of the picture, against the radius of the ball.
 const CLOSE_BY = vec2f(0.003, 0.012);

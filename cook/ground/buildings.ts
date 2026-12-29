@@ -104,7 +104,10 @@ async function staysOf(lying: Lying, present: Present, memory: Memory): Promise<
       const whole = building.whole ?? (life === all ? undefined : all);
       // An open start can be just the first survey of a house still standing. A change of shape or a cut
       // under a bridge is no new house either. Only draw the work inside the house's own pair of dates.
-      const dated = building.life?.end !== undefined && !whole;
+      const dated =
+        building.construction !== 'cut' &&
+        (building.life?.end !== undefined || building.construction === 'rise') &&
+        !whole;
       const own = dressOf(building, style, dated);
       return { building: shapedOf(building), styled: at, life, ...(whole && { whole }), sure, own };
     });

@@ -53,6 +53,7 @@ export function partlyOf(world: World, whole: Known): Partly {
     climate: (page) => (has(page) ? whole.climate(page) : undefined),
     knownGround: (page) => (has(page) ? whole.knownGround(page) : undefined),
     farmed: (page) => (has(page) ? whole.farmed?.(page) : undefined),
+    streetNet: (page, ...args) => (has(page) ? whole.streetNet?.(page, ...args) : undefined),
     typical: (page) => (has(page) ? whole.typical(page) : undefined),
     here: (page) => (has(page) ? whole.here(page) : undefined),
     tiles(of, part, tile, piece) {

@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { borderMap } from '../../apps/omnia/borders/draw.ts';
-import type { Territory } from '../../apps/omnia/borders/records.ts';
+import { bordersAt, readPeriod, type Territory } from '../../apps/omnia/borders/records.ts';
 import { earth } from '../../apps/omnia/history/chronicle.ts';
 import { turnedOnZ } from '../../contract/axes.ts';
 import type { Pair } from '../../contract/places.ts';
@@ -39,22 +39,39 @@ function territory(id: string, ...rings: Pair[][]): Territory {
 // Exercise the CSS-pixel geometry independently of browser anti-aliasing.
 function paper() {
   const fills: string[] = [];
+  const strokes: { colour: string; dash: number[]; paths: number; width: number }[] = [];
+  let dash: number[] = [];
+  let paths = 0;
   const labels: { name: string; x: number; y: number }[] = [];
   const scales: number[][] = [];
   const pen = {
     fillStyle: '',
+    strokeStyle: '',
+    globalCompositeOperation: 'source-over',
+    lineWidth: 1,
+    setLineDash(pattern: number[]) {
+      dash = pattern;
+    },
     setTransform(...args: number[]) {
       scales.push(args);
     },
     resetTransform() {},
     clearRect() {
       labels.length = 0;
+      strokes.length = 0;
     },
-    beginPath() {},
+    beginPath() {
+      paths = 0;
+    },
     closePath() {},
-    moveTo() {},
+    moveTo() {
+      paths++;
+    },
     lineTo() {},
-    stroke() {},
+    stroke() {
+      if (paths && this.globalCompositeOperation === 'source-over')
+        strokes.push({ colour: this.strokeStyle, dash, paths, width: this.lineWidth });
+    },
     fill(rule: string) {
       expect(rule).toBe('evenodd');
       fills.push(this.fillStyle);
@@ -68,7 +85,7 @@ function paper() {
     },
   };
   const canvas = { width: 1600, height: 1200, getContext: () => pen } as unknown as HTMLCanvasElement;
-  return { map: borderMap(canvas), canvas, scales, fills, labels };
+  return { map: borderMap(canvas), canvas, scales, fills, strokes, labels };
 }
 
 test('picking and a single interior label respect holes, separate islands and CSS pixels', () => {
@@ -87,20 +104,23 @@ test('picking and a single interior label respect holes, separate islands and CS
   for (const { x, y } of labels) expect(map.hit(x, y)).toBe(land.polity);
 });
 
-test('copied notices skip drawing, a selection wins label collisions, and rewind restores the same colour', () => {
-  const { map, canvas, fills, labels, scales } = paper();
+test('selection and rewind change linework and lettering without painting the terrain', () => {
+  const { map, canvas, fills, strokes, labels, scales } = paper();
   const ring = box(-20, -20, 20, 20);
   const first = territory('First', ring);
   const both = [first, territory('Second', ring)];
   map.draw(picture(), both, 800, 600);
   expect(labels.map((l) => l.name)).toEqual(['First']);
+  const plain = strokes.map((s) => s.colour);
+  expect(plain.length).toBeGreaterThan(0);
   map.draw(structuredClone(picture()), both, 800, 600);
-  expect(fills).toHaveLength(2);
+  expect(scales).toHaveLength(1);
   map.draw(picture(), both, 800, 600, 'Second');
-  expect(fills.at(-1)).not.toBe(fills[1]);
+  expect(strokes.at(-1)?.colour).not.toBe(plain.at(-1));
   expect(labels.map((l) => l.name)).toEqual(['Second']);
   map.draw(picture(), [first], 800, 600);
-  expect(fills.at(-1)).toBe(fills[0]);
+  expect(strokes.map((s) => s.colour)).toEqual(plain);
+  expect(fills).toEqual([]);
   canvas.width = 800;
   canvas.height = 600;
   map.draw(picture(), both, 800, 600);
@@ -108,6 +128,62 @@ test('copied notices skip drawing, a selection wins label collisions, and rewind
   map.draw(picture(), [], 800, 600);
   expect(map.hit(400, 300)).toBeUndefined();
   expect(labels).toHaveLength(0);
+});
+
+test('only a line shared on this date gets a continuous frontier, even in reverse', () => {
+  const period = { from: 0, to: 2, file: 'test.json' };
+  const west = { id: 'west', name: 'West', region: 'test', from: 0, to: 2 };
+  const east = { ...west, id: 'east', name: 'East', to: 1 };
+  const data = readPeriod(
+    {
+      format: 'borders@1',
+      time: 'year',
+      from: 0,
+      to: 2,
+      step: 1,
+      lines: [
+        [0, -20, 0, 40],
+        [0, 20, -20, 0, 0, -40, 20, 0],
+        [0, -20, 20, 0, 0, 40, -20, 0],
+      ],
+      spans: [
+        { polity: 'west', from: 0, to: 2, rings: [[0, 1]] },
+        { polity: 'east', from: 0, to: 1, rings: [[-1, 2]] },
+      ],
+    },
+    period,
+    { periods: [period], polities: [west, east] },
+  );
+  const { map, strokes, fills } = paper();
+  const both = bordersAt(data, 0);
+  map.draw(picture(), both, 800, 600);
+  const frontier = strokes.filter((s) => !s.dash.length);
+  expect(frontier.length).toBeGreaterThan(0);
+  for (const line of frontier) expect(line.paths).toBe(1);
+  expect(map.hit(380, 300)).toBe(west);
+  expect(map.hit(420, 300)).toBe(east);
+  map.draw(picture({ ...globe, radius: 120 }), both, 800, 600);
+  expect(strokes.length).toBeGreaterThan(0);
+  expect(strokes.every((s) => s.dash.length)).toBe(true);
+  map.draw(picture(), bordersAt(data, 1), 800, 600);
+  expect(strokes.every((s) => s.dash.length)).toBe(true);
+  expect(map.hit(420, 300)).toBeUndefined();
+  map.draw(picture(), both, 800, 600);
+  expect(strokes.filter((s) => !s.dash.length)).toEqual(frontier);
+  expect(fills).toEqual([]);
+});
+
+test('names move out from under controls while the underlying territory remains selectable', () => {
+  const { map, labels, strokes, fills } = paper();
+  const shown = picture({ ...globe, radius: 100 });
+  const land = [territory('Land', box(-12, -12, 12, 12))];
+  map.draw(shown, land, 800, 600);
+  expect(labels[0]?.x).toBeCloseTo(400);
+  map.draw(shown, land, 800, 600, undefined, [{ left: 0, top: 0, right: 500, bottom: 600 }]);
+  expect(labels[0]?.x).toBeGreaterThan(500);
+  expect(map.hit(400, 300)).toBe(land[0]?.polity);
+  expect(strokes).toEqual([]);
+  expect(fills).toEqual([]);
 });
 
 test('turning past the date line or leaving Earth removes picks and never joins the back across the globe', () => {

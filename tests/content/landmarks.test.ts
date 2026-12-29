@@ -5,8 +5,11 @@ import { type Corners, isInside, middleOfArea } from '../../contract/footprints.
 import type { Ground } from '../../contract/ground.ts';
 import type { BuiltOutside } from '../../contract/outside.ts';
 import type { Offset } from '../../contract/plane.ts';
+import { gregorian } from '../../contract/time/gregorian.ts';
+import { isThere } from '../../contract/time/life.ts';
 import { readWorld } from '../../contract/world.ts';
-import { recipesIn, recipesSharedBy } from '../../cook/command/recipes.ts';
+import { withChronologies } from '../../cook/command/chronology.ts';
+import { recipesIn, recipesSharedBy, TOP } from '../../cook/command/recipes.ts';
 import { builtOn } from '../../cook/outside/outside.ts';
 import { ROOFINGS } from '../../kit/looks/roofs.ts';
 import { WALLS } from '../../kit/looks/walls.ts';
@@ -26,7 +29,8 @@ let solids: readonly Building[] = [];
 
 beforeAll(() => {
   const own = recipesIn(COSMOS);
-  const files = [...own, ...recipesSharedBy(own).files].map(({ path, text }) => {
+  // Resolve the observation dates against the unabridged survey before removing its buildings.
+  const files = withChronologies([...own, ...recipesSharedBy(own).files], TOP).map(({ path, text }) => {
     return { path, text: path === 'content/new-york/ground.json' ? withoutBuildings(text) : text };
   });
   expect(files.filter(({ path }) => BY_HAND.test(path))).toHaveLength(2);
@@ -72,6 +76,24 @@ test.for([
 ] as const)('%s ends where it is known to', ([, place, known]) => {
   const there = solids.filter(({ outline }) => isInside(outline, place));
   expect(Math.abs(Math.max(...there.map(topOf)) - known)).toBeLessThan(0.7);
+});
+
+test('each original tower keeps its own recorded boundary on direct and reverse visits', () => {
+  const clock = gregorian('2000-01-01').value;
+  const towers = solids.filter((one) => one.style === 'silver columns');
+  const occupied = (time: string) => {
+    const at = clock?.read(`2001-09-11 ${time}`).value?.from;
+    if (!at) throw new Error('Expected an exact date');
+    return towers
+      .filter((one) => one.life && isThere(at, one.life))
+      .map((one) => one.height)
+      .sort();
+  };
+  expect(occupied('13:58')).toEqual([415, 417]);
+  expect(occupied('13:59')).toEqual([417]);
+  expect(occupied('14:28')).toEqual([]);
+  expect(occupied('14:27')).toEqual([417]);
+  expect(occupied('13:58')).toEqual([415, 417]);
 });
 
 test('no piece of a landmark hangs in the air', () => {

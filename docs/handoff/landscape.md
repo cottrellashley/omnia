@@ -14,6 +14,21 @@ At a fixed date the visitor can travel down to a town. At a fixed width they can
 
 The renderer samples the published place and date. Only an eligible generated region uses the aerial suggestion. A place with its own visible described ground keeps precedence. On the globe the suggestion may coexist with a coarser map. Building orientation follows the common seed. Special street plans and individual plot outlines can differ. A district reaching a river does not settle a question of legal control or navigability.
 
+## Constrain a rule between observations
+
+[The author module](../../apps/omnia/change-api.ts) exports `fitTrack`. Pass strictly ordered samples in local units and an optional deterministic rule. With the example below the middle value is exactly 17 at year 1840, approached from either side. The event at 1900 is a cut. Years outside the supplied span are unknown. Rebuild the sampler when observations change. Keep the observations independently of the chosen representation.
+
+```js
+const atYear = fitTrack([
+  {at: 1800, value: 10},
+  {at: 1840, value: 17},
+  {at: 1860, value: 18},
+  {at: 1900, value: 0, cut: true}
+], year => 10 + 0.1 * (year - 1800))
+```
+
+The mapped town and the close plots use the same ordered lookup with straight segments for reach. For an actual building supply dates through the [ground recipe](../../content/new-york/README.md). [D-0280](../decisions/0280-observations-and-zoom.md) describes how to choose the rule and what remains illustrative.
+
 ## Give one subject several histories
 
 Use the example on [Changing Earth](earth-change.md) through the creation of `example` and `precision`. The following two declarations name a bend and a flood on the same reach. The flood page has yet to arrive.

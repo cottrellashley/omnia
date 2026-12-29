@@ -10,6 +10,7 @@ bridges:
   # Opened on 24 May 1883. The first bridge that hangs from cables of steel. Ropes reach from the tops of its towers down to
   # the deck as well, and with the cables they make a net.
   - name: Brooklyn Bridge
+    life: { start: 1883 }
     along:
       - { at: [386, -882], height: 6.4 }
       - { at: [504, -1005], height: 17 }
@@ -30,6 +31,7 @@ bridges:
 
   # Opened on 31 December 1909. Cars go on both of its levels, and trains on the lower one.
   - name: Manhattan Bridge
+    life: { start: 1909 }
     along:
       - { at: [1085.5, -427], height: 13.4 }
       - { at: [1196, -689], height: 28 }
@@ -49,6 +51,7 @@ bridges:
 
   # Opened on 19 December 1903.
   - name: Williamsburg Bridge
+    life: { start: 1903 }
     along:
       - { at: [1887, -174], height: 9.2 }
       - { at: [2253, -319], height: 25 }
@@ -68,6 +71,7 @@ bridges:
 
   # Opened on 30 March 1909. Two arms of steel reach out from each of its towers. Its upper level lies over the lower one.
   - name: Queensboro Bridge
+    life: { start: 1909 }
     along:
       - { at: [3793, 4593], height: 18.8 }
       - { at: [3900, 4532], height: 31 }

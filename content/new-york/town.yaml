@@ -3,6 +3,7 @@
 
 thing: block:new-york/town
 names: [{ name: New York, language: en }]
+# The undated snapshot. ground.json.dates supplies the dated survey and its earlier names.
 life: { start: 2025 }
 parent: block:cosmos/earth
 place: { ground: [-74.0080000, 40.7192564], height: 4.2, plate: none }

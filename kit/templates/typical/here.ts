@@ -219,6 +219,10 @@ function surfacesOn(
   // No place of a part is further than this from the nearest one that is asked about.
   const between = apart / Math.SQRT2;
   const all = new Set<number>();
+  // A narrow river can fit between all the probes of a piece. Keep the
+  // water and its sheet available where a bank can pass between them.
+  const water = SURFACES.indexOf('sea');
+  const mayHaveChannels = sheets.some((sheet) => 'picture' in sheet);
   const places = Array.from({ length: across * across }, (_, at) => {
     const [x, y] = [(at % across) / (across - 1), Math.floor(at / across) / (across - 1)];
     insideOf(placeIn(tile, x, y), inside);
@@ -227,6 +231,7 @@ function surfacesOn(
       if ((inside[other] as number) > (inside[is] as number)) is = other;
     }
     all.add(is);
+    if (mayHaveChannels && is === DRY && (inside[water] as number) >= -between) all.add(water);
     return (inside[is] as number) > NEAR + between ? is : -1 - is;
   });
   const parts = Array.from({ length: PARTS_ACROSS * PARTS_ACROSS }, (_, part) => {

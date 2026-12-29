@@ -1,13 +1,15 @@
 import { expect, test } from 'vitest';
-import { directionOf } from '../../contract/directions.ts';
+import { cross, directionOf, dot } from '../../contract/directions.ts';
 import type { Pair } from '../../contract/places.ts';
 import { settledNear, type TownInTable, townsLaidIn, townsLaidOut } from '../../contract/settled.ts';
 import { dateOfYear } from '../../contract/time/years.ts';
+import { QUARTER, type TownPlan, type TypicalHouse } from '../../contract/towns.ts';
 import { settlementsNear } from '../../engine/brain/settlements.ts';
 import { Rows } from '../../engine/plan/rows.ts';
-import { putSettlements } from '../../engine/stages/surface/settlements.ts';
+import { putSettlements, streetNetOf } from '../../engine/stages/surface/settlements.ts';
 import { asHere } from '../../kit/templates/typical/town/near.ts';
-import { reachOn } from '../../kit/templates/typical/town/town.ts';
+import { laidOut } from '../../kit/templates/typical/town/plan.ts';
+import { reachOn, townOf } from '../../kit/templates/typical/town/town.ts';
 
 const radius = 6_100_000;
 const zero = -100000;
@@ -73,4 +75,87 @@ test('panning between two overlapping towns keeps the same ordering at an equal 
     settlementsNear(pair, directionOf([x, 0]), radius, zero, dateOfYear(1600, zero), 24000)?.towns;
   expect(from(-0.0001)).toHaveLength(2);
   expect(from(0.0001)).toEqual(from(-0.0001));
+});
+
+test('the wash keeps the regional roof colours as generations of houses overlap, in either direction', () => {
+  const [town] = settledNear(records, radius, location, 100);
+  if (!town) throw new Error('Missing town');
+  const date = (day: number) => ({ date: { day, nanoseconds: 0 }, doubt: { days: 0, nanoseconds: 0 } });
+  const house: TypicalHouse = {
+    name: 'old',
+    style: 'plain',
+    outline: 'square',
+    stands: 'wall to wall',
+    often: 1,
+    wide: { least: 8, most: 12 },
+    floors: { least: 1, most: 3 },
+    lasts: { days: 100, nanoseconds: 0 },
+    life: { start: date(-200), end: date(0) },
+    roofColours: ['#ff0000', '#000000'],
+  };
+  const houses: TypicalHouse[] = [
+    house,
+    { ...house, name: 'new', life: { start: date(0) }, stands: 'free', roofColours: ['#0000ff'] },
+    { ...house, name: 'elsewhere', regions: ['two'], roofColours: ['#00ff00'] },
+  ];
+  const style = { name: 'plain', walls: 'plain', roof: { shape: 'flat', look: 'plain' } } as const;
+  const rules = { houses, styles: [style], plans: [] };
+  const colour = (day: number, of = town) =>
+    streetNetOf(rules, of, undefined, { radius, zero }, day, 9400).roofs;
+  const old = colour(-1);
+  expect(old?.[0]).toBeCloseTo(255 / Math.SQRT2);
+  expect(old?.slice(1)).toEqual([0, 0, 0]);
+  expect(colour(50)?.[3]).toBe(0.5);
+  expect(colour(100)).toEqual([0, 0, 255, 1]);
+  expect(colour(-1, { ...town, chance: 0.11 })).toEqual(old);
+  expect(colour(-1)).toEqual(old);
+});
+
+test.for([undefined, 31])('the aerial net puts a street corner where the builder does, turn %s', (turned) => {
+  const plans: TownPlan[] = [
+    {
+      name: 'main street',
+      often: 1,
+      winds: 0,
+      square: 22,
+      ...(turned !== undefined && { turned }),
+      blocks: { long: 120, deep: 60 },
+      plots: { least: 8, most: 18 },
+      streets: 6,
+      mainStreets: 12,
+      full: { middle: 1, edge: 0.5 },
+    },
+  ];
+  const [town] = settledNear(records, radius, location, 100);
+  if (!town) throw new Error('Missing town');
+  const built = townOf(asHere(town, { dayOf: (year) => dateOfYear(year, zero).day }), radius);
+  const corner = laidOut(built, plans).quarterAt(2, -1)?.placeOf(0, 0);
+  if (!corner) throw new Error('Missing quarter');
+  const way = built.wayOf(corner);
+  for (const width of [24000, 11000, 7000, 24000]) {
+    const wash = settlementsNear(records, way, radius, zero, dateOfYear(1600, zero), width, (one) =>
+      streetNetOf(
+        { plans, houses: [], styles: [] },
+        one,
+        undefined,
+        { radius, zero },
+        dateOfYear(1600, zero).day,
+        9400,
+      ),
+    );
+    if (!wash) throw new Error('Missing town');
+    const rows = new Rows(276, 1);
+    expect(putSettlements(rows, wash)).toBe(1);
+    const row = new Float32Array(rows.written.buffer, 264 * 4);
+    const vector = (i: number) => [row[i] ?? 0, row[i + 1] ?? 0, row[i + 2] ?? 0] as const;
+    const up = vector(0),
+      right = vector(4);
+    const delta = [way[0] - up[0], way[1] - up[1], way[2] - up[2]] as const;
+    const scale = radius / (QUARTER * dot(up, way));
+    const pivot = row[8] ?? 0;
+    const offset = (n: number) => (n - 2048) / (8 * QUARTER);
+    expect(scale * dot(delta, right) + offset(pivot % 4096)).toBeCloseTo(2, 2);
+    expect(scale * dot(delta, cross(up, right)) + offset(Math.floor(pivot / 4096))).toBeCloseTo(-1, 2);
+    expect(row[10]).toBe(0x040404);
+  }
 });

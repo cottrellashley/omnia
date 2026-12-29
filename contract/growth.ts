@@ -18,6 +18,7 @@ import type { DateWithDoubt } from './time/given.ts';
 import type { Dating } from './time/life.ts';
 import { notchAt } from './time/notches.ts';
 import { dateOf, eachIsLater, eachSaysWhen, type When, whenIn } from './time/when.ts';
+import { linearBetween } from './tracks.ts';
 
 /** How large something is on each date of its life. */
 export interface Growth {
@@ -151,7 +152,7 @@ export function reachAt(growth: Growth, start: ExactDate, date: ExactDate): numb
   const share = up / (since + until);
   const size =
     grows === 'evenly'
-      ? small + share * (large - small)
+      ? linearBetween(small, large, share)
       : small * exponential(share * logarithmPast1((large - small) / small));
   return Math.min(large, size);
 }

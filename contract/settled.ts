@@ -5,6 +5,7 @@ import { pairOf } from './plane.ts';
 import { andThen, type Given, inside, list, name, number, type Reader, repeatIn, say } from './reading.ts';
 import { seedIn, thrown } from './seeds.ts';
 import { directionIn, pixelAt, TILE_PIXELS, type Tile } from './tiles.ts';
+import { type TrackReader, trackAt } from './tracks.ts';
 
 /*
  * Where people settled on a globe, and how far each town reached at each of some years.
@@ -329,25 +330,24 @@ export function partAt(
   return parts[(partOf[row * across + column] as number) - 1] ?? '';
 }
 
+const byYear: TrackReader<Reach> = {
+  at: (node) => node.year,
+  value: (node) => node.reach,
+  keepLast: true,
+};
+const byDay: TrackReader<readonly [number, number]> = {
+  at: (node) => node[0],
+  value: (node) => node[1],
+  keepLast: true,
+};
+
 /** How far a town reached in a year, in metres. The year may be a part of one. */
 export function reachIn({ grew }: Pick<Settled, 'grew'>, year: number): number {
-  const next = grew.findIndex((step) => step.year > year);
-  const from = grew[next < 0 ? grew.length - 1 : next - 1];
-  if (!from) return 0;
-  const to = grew[next];
-  if (!to) return from.reach;
-  return from.reach + ((year - from.year) / (to.year - from.year)) * (to.reach - from.reach);
+  return trackAt(grew, year, byYear) ?? 0;
 }
 
-/** How far a town reached on a day, in metres. */
+/** How far a town reached on a day, in metres. Keep the straight segment whose
+ * inverse dates the streets and houses in the same town. */
 export function townReach(grew: readonly (readonly [number, number])[], day: number): number {
-  let before: (typeof grew)[number] | undefined;
-  for (const now of grew) {
-    if (now[0] > day) {
-      if (!before) return 0;
-      return before[1] + ((now[1] - before[1]) * (day - before[0])) / (now[0] - before[0]);
-    }
-    before = now;
-  }
-  return before?.[1] ?? 0;
+  return trackAt(grew, day, byDay) ?? 0;
 }

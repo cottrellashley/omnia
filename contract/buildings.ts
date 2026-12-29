@@ -111,6 +111,8 @@ export interface Building {
    * more storey is told as two, each with a life of its own, and both with the life of the whole.
    */
   readonly whole?: Life;
+  /** A rise begins at the given date. A cut changes occupancy at a boundary without shrinking the building. */
+  readonly construction?: 'rise' | 'cut';
   /** How sure it is, where that differs from what the evidence of the ground says of its buildings. */
   readonly sure?: Sureness;
 }
@@ -227,6 +229,7 @@ function buildingBy(terms: Terms, outline: Reader<Corners | undefined>): Reader<
     roofColour: optional(colour),
     life: optional(lifeOnGround(terms)),
     whole: optional(lifeOnGround(terms)),
+    construction: optional(oneOf('rise', 'cut')),
     sure: optional(sureness),
   });
   return andThen(andThen(fields, withCorners), (building, given) => {
@@ -234,6 +237,8 @@ function buildingBy(terms: Terms, outline: Reader<Corners | undefined>): Reader<
     if (from >= height) {
       say(inside(given, 'from'), `This begins at ${from} m, and its walls end at ${height} m. Give less.`);
     }
+    if (building.construction && !building.life)
+      say(inside(given, 'construction'), 'Give a date for the start of construction in "life".');
     if (building.whole && !building.life) {
       say(inside(given, 'whole'), 'Say in "life" in which of these years the building was like this.');
     }

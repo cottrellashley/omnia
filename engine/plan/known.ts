@@ -15,8 +15,10 @@ import type {
 } from '../../contract/pages.ts';
 import type { Carrier } from '../../contract/places.ts';
 import type { Release } from '../../contract/release.ts';
+import type { Settled } from '../../contract/settled.ts';
 import type { Tile } from '../../contract/tiles.ts';
 import type { WayDown } from '../../contract/way-down.ts';
+import type { StreetNet } from './plan.ts';
 import type { ShapeOnGround } from './shapes.ts';
 
 /** A page that says what is there: that of a thing in the directory, or the one with all that lies in a thing. */
@@ -78,6 +80,14 @@ export interface Known {
   typical(page: PageName): TypicalHeader | undefined;
   /** Name of the farmed fraction, from that same page's rules for villages. */
   farmed?(page: PageName): string | undefined;
+  /** The net laid out by a town's rules before the picture asks for individual blocks. */
+  streetNet?(
+    page: PageName,
+    town: Settled,
+    climate: ClimateHeld | undefined,
+    day: number,
+    reach: number,
+  ): StreetNet | undefined;
   /** What is there on a piece of such ground, out of a page that was made for it. */
   here(page: PageName): HereMade | undefined;
   /**

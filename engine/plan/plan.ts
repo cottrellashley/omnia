@@ -292,6 +292,15 @@ export interface LayerSeen {
   readonly isBeneath?: true;
 }
 
+/** The same net as the street builder, sampled at the centre and further along its main street. */
+export interface StreetNet {
+  readonly middle: readonly [x: number, y: number];
+  readonly turn: readonly [sine: number, cosine: number];
+  /** Typical roof colour in screen bytes and the share of detached buildings. */
+  readonly roofs?: readonly [red: number, green: number, blue: number, detached: number];
+  readonly quarters: readonly { readonly winds: number; readonly turns: boolean; readonly rows: number }[];
+}
+
 /** A dated settlement in the view from above. */
 export interface TownWash {
   /** In the ball's axes. The reach is in metres, as it is in a town's ground. */
@@ -299,6 +308,7 @@ export interface TownWash {
   readonly reach: number;
   readonly chance: number;
   readonly weight: number;
+  readonly net?: StreetNet;
 }
 export interface Settlements {
   readonly east: Spot;

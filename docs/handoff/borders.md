@@ -6,6 +6,8 @@ In **Find**, choose **First civilisations** for a wider map at 3000 BC, search b
 
 The world address after `#` keeps the place and date. Put `?borders=on` before it to show the View. Choosing an outline replaces `on` with its id so the highlight travels with the link. [A reading](https://omnia-zeta-six.vercel.app/omnia/?page=border/sumerian-city-states) uses `?page=border/<id>`. Once the catalogue has loaded, type a name in the [Pages](pages.md) Library to find a territory without moving the world.
 
+The overlay traces frontiers and names. A selected territory has a gold line. Interiors stay clear so that water and relief remain legible. Hit testing still uses the whole territory, including holes. Near the surface the line breaks up and a notice explains the limits of the reconstruction.
+
 ## What the lines mean
 
 [Bennett and colleagues](https://doi.org/10.1038/s41597-025-04516-9) reconstruct one account of political territories. A frontier can be uncertain or disputed. The atlas leaves disputes unmarked. A blank can mean missing evidence. In early periods one outline may stand for centuries. The last changes in this edition are in 2014. The atlas carries those outlines through 2024. Use it for historical comparison, never to settle a present claim or locate a property line.

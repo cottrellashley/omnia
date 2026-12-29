@@ -139,6 +139,27 @@ test('the first city-states open in Pages and disappear before the first year of
   expect(await ink.isVisible()).toBe(false);
 });
 
+test('a close reconstruction stays transparent at an interior pick, including when selected', async () => {
+  const { page } = opened;
+  await show('-003399-09-22', sumer, 40_000);
+  await page.locator('#borders').click();
+  const ink = page.locator('#border-ink');
+  await ink.waitFor();
+  expect(await page.locator('#border-note').innerText()).toContain('Approximate');
+  // A third of the way across and down the picture, above the lettering.
+  const opacity = () =>
+    ink.evaluate((node) => {
+      const canvas = node as HTMLCanvasElement;
+      const pixel = new OffscreenCanvas(1, 1).getContext('2d', { willReadFrequently: true });
+      pixel?.drawImage(canvas, Math.floor(canvas.width / 3), Math.floor(canvas.height / 3), 1, 1, 0, 0, 1, 1);
+      return pixel?.getImageData(0, 0, 1, 1).data[3];
+    });
+  expect(await opacity()).toBe(0);
+  expect(await page.evaluate(() => visit.view.click(400, 760 / 3))).toBe(true);
+  expect(await page.locator('#border-selection').innerText()).toContain('Sumerian City-States');
+  expect(await opacity()).toBe(0);
+});
+
 test('a late map cannot replace or move the map at the new date', async () => {
   const { page } = opened;
   const gate = Promise.withResolvers<void>();

@@ -557,6 +557,52 @@
   letter-spacing: -0.006em;
   white-space: nowrap;
 }
+.omnia #period {
+  pointer-events: auto;
+  font: inherit;
+  font-size: 13px;
+  field-sizing: content;
+  max-width: 125px;
+  color: var(--ash);
+  background-color: rgb(12 19 25 / 64%);
+  border: 1px solid rgb(255 249 235 / 26%);
+  border-radius: 14px;
+  padding: 4px 7px;
+  cursor: pointer;
+  color-scheme: dark;
+}
+.omnia #period:is(:hover, :focus-visible) {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+@container universe (max-width: 510px) {
+  .omnia #time {
+    column-gap: 7px;
+  }
+  /* The date row changes height when Now disappears. Keep the range and
+     speed together just above the playback buttons. */
+  .omnia #period {
+    position: absolute;
+    bottom: 40px;
+    right: 0;
+    font-size: 12px;
+    max-width: 120px;
+  }
+  .omnia #time:has(#period:not([hidden])) #happens {
+    display: none;
+  }
+  .omnia #time:has(#period:not([hidden])) #speed {
+    top: auto;
+    bottom: 45px;
+    max-width: calc(100% - 128px);
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .omnia #time:has(#period:not([hidden])) #running {
+    margin-top: 31px;
+  }
+}
 /* What goes on at the date, or has just passed. */
 .omnia #happens {
   flex: 1 1 0;

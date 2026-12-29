@@ -3,6 +3,7 @@ import { addSpan, type ExactDate, type Span, spanOf, toNanoseconds } from '../..
 import { planOf } from '../../engine/brain/plan.ts';
 import { coveredAt, risenAt, tonedAt } from '../../engine/brain/widths.ts';
 import type { Known } from '../../engine/plan/known.ts';
+import { RimNumbers } from '../../engine/plan/land.ts';
 import type { Plan } from '../../engine/plan/plan.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import { cooked } from '../cook/cooked.ts';
@@ -120,6 +121,36 @@ describe('a town with hills and houses', { timeout: 60_000 }, () => {
   test('has its own colours at every width, because somebody chose them', () => {
     for (const width of [coverShows.fromMetres, ownColours.fromMetres, ownColours.toMetres]) {
       expect(planAt(width).lands.map(({ toned }) => toned)).toEqual([undefined]);
+    }
+  });
+
+  test('an independent survey brings its shore with its houses while its street colours wait', () => {
+    const rims = new RimNumbers();
+    for (const width of [11500, 9600, 8400, 6000, 9600]) {
+      const { lands, things } = planAt(width);
+      const [town] = lands;
+      if (!town) throw new Error('Missing town');
+      const axes = town.axes;
+      const picture = {
+        axes,
+        map: 'aerial',
+        layer: 'land',
+        look: 'sea',
+        level: 0,
+        halved: 0,
+        stretched: 1,
+        counts: 1,
+        tiles: [],
+      };
+      const globe = { of: town.on, axes, at: [0, 0, 0] as const, radius: 1, gone: 1, picture, layers: [] };
+      const read = () => new Float32Array(rims.rows.written.buffer, 12 * 4);
+      rims.take({ lands, things, globes: [globe] });
+      expect(read()[8]).toBeCloseTo(coveredAt(width), 6);
+      expect(read()[11]).toBeCloseTo(risenAt(width), 6);
+      rims.take({ lands, things, globes: [] });
+      expect(read()[11]).toBe(0);
+      rims.take({ lands: [{ ...town, of: town.on }], things, globes: [globe] });
+      expect(read()[11]).toBe(0);
     }
   });
 
