@@ -60,8 +60,8 @@ function bytesOf({ cuts }: TileEntry, date: ExactDate): number {
 function bytesAt(cuts: TileEntry['cuts'], at: number): number {
   const [cut, next] = [cuts[at], cuts[at + 1]];
   const ofPage = (cut: TileEntry['cuts'][number] | undefined) => (cut && 'page' in cut ? cut.bytes : 0);
-  const sharedBy = 4 ** (cut?.bySpot?.coarser ?? 0);
-  return Math.ceil(ofPage(cut) / sharedBy) + (cut?.blends ? ofPage(next) : 0);
+  const across = 2 ** (cut?.bySpot?.coarser ?? 0);
+  return Math.ceil(ofPage(cut) / across ** 2) + (cut?.blends ? ofPage(next) : 0);
 }
 
 /** What one picture needs of a map at one level and on one date, if it shows the heaviest tiles that there are. */
