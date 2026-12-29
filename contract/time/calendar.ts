@@ -5,7 +5,7 @@ import { gregorian } from './gregorian.ts';
 /** A named way to turn a date into words and back, for showing it and for typing it. */
 export interface Calendar {
   readonly name: string;
-  /** The date in words, exact to the nanosecond. Read back, they give the same date. */
+  /** The date in words, exact to its last digit. Read back, they give the same date. */
   inWords(date: ExactDate): string;
   /** The stretch that some words name: the whole of a year, a month or a day, or an instant, which has no length. */
   read(words: string): Checked<Stretch>;

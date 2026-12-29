@@ -24,6 +24,12 @@ states: [{ state: dry }]
 evidence: [{ source: block:<SLUG>/made-up, sure: made up }]
 
 ---
+material: turf
+names: [{ name: Turf, language: en }]
+states: [{ state: growing }]
+evidence: [{ source: block:<SLUG>/made-up, sure: made up }]
+
+---
 material: sand
 names: [{ name: Sand, language: en }]
 states: [{ state: dry }]

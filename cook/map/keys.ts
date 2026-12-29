@@ -6,11 +6,13 @@ import type { Outline } from '../../contract/shapes.ts';
 import {
   addSpan,
   compareDates,
+  compareSpans,
   type ExactDate,
+  inSteps,
+  type Span,
   type Stretch,
   spanBetween,
-  spanOf,
-  toNanoseconds,
+  spanOfSteps,
 } from '../../contract/time/dates.ts';
 import type { Life } from '../../contract/time/life.ts';
 import type { LayerInBlock } from '../block.ts';
@@ -45,7 +47,8 @@ export function carriedBy(carrier: Carrier, { shapes }: MapKey): Outline[] {
 
 /**
  * Every key of all that a plate carries in a layer, or none does, for as long as the map is there. For a layer that
- * grows, `steps` says how many the cook makes on the way from each of the recipe's keys to the next.
+ * grows, `steps` says how many the cook makes on the way from each of the recipe's keys to the next. A layer that blends
+ * needs none on the way: the engine draws each key and the next, and all that lies between them follows from the two.
  */
 export function keysOf(
   { change, keys }: Pick<LayerInBlock, 'change' | 'keys'>,
@@ -71,7 +74,7 @@ export function keysOf(
       const next = all[given + 1];
       if (change === 'grows' && next && given >= 0) return keysBetween(key, next, steps[given] ?? 1);
       const shows = { from: outlines, gone: 0, ...(borders && { borders }) };
-      return [{ from, given, shows, blends: false }];
+      return [{ from, given, shows, blends: change === 'blends' && next !== undefined && given >= 0 }];
     }),
     lasts,
   );
@@ -83,14 +86,15 @@ interface Given extends Pick<Key, 'from' | 'given'> {
 }
 
 /**
- * The keys from one of the recipe's up to the next, in equal steps of the way. Each lies on a whole nanosecond, and shows
- * how far the way is by then. That differs from its even step only where the whole way is a matter of milliseconds.
+ * The keys from one of the recipe's up to the next, in equal steps of the way. Each shows how far the way is at its date.
+ * That differs from its even step only where a step is rounded to the nanosecond, and the whole way is a matter of
+ * milliseconds.
  */
 function keysBetween(key: Given, next: Given, steps: number): Key[] {
-  const way = toNanoseconds(spanBetween(key.from, next.from));
+  const way = inSteps(spanBetween(key.from, next.from));
   const all = Array.from({ length: steps }, (_, step): Key => {
-    const after = spanOf(way * BigInt(stepsGone(step, steps)), BigInt(WHOLE_WAY));
-    const gone = Number(toNanoseconds(after) * BigInt(WHOLE_WAY)) / Number(way);
+    const after = spanOfSteps(way * BigInt(stepsGone(step, steps)), BigInt(WHOLE_WAY));
+    const gone = Number(inSteps(after) * BigInt(WHOLE_WAY)) / Number(way);
     return {
       from: addSpan(key.from, after),
       given: key.given,
@@ -98,7 +102,7 @@ function keysBetween(key: Given, next: Given, steps: number): Key[] {
       blends: true,
     };
   });
-  // Two keys that are fewer nanoseconds apart than there are steps between them get some steps on one date.
+  // Where the finest steps of time between two keys are fewer than the steps of the way, some of these get one date.
   return all.filter(({ from }, at) => compareDates(from, (all[at + 1] ?? next).from) < 0);
 }
 
@@ -110,15 +114,15 @@ function thatCount(keys: readonly Key[], { from, to }: Stretch): Key[] {
   const first = keys.findLastIndex((key) => compareDates(key.from, from) <= 0);
   const later = keys.findIndex((key) => compareDates(key.from, to) >= 0);
   const end = later < 0 ? keys.length : later + (keys[later - 1]?.blends ? 1 : 0);
-  const kept = keys.slice(first, end).map((key, at, kept) => {
-    // What the last one would go over into is not there, and by then nobody looks.
-    return at === kept.length - 1 ? { ...key, blends: false } : key;
-  });
   // A key at which nothing changes would take a place in the levels in time from one at which something does.
-  return kept.filter((key, at) => {
-    const before = kept[at - 1];
-    return before === undefined || before.blends || key.blends || !isDeepStrictEqual(before.shows, key.shows);
+  const kept = keys.slice(first, end).filter((key, at, all) => {
+    const [before, next] = [all[at - 1], all[at + 1]];
+    if (!before || !isDeepStrictEqual(before.shows, key.shows)) return true;
+    // One that goes over into something else is where that begins, so it stays.
+    return key.blends && next !== undefined && !isDeepStrictEqual(key.shows, next.shows);
   });
+  // What the last one would go over into is not there, and by then nobody looks.
+  return kept.map((key, at) => (at === kept.length - 1 ? { ...key, blends: false } : key));
 }
 
 /** The first instant that the keys of a layer do not serve. */
@@ -146,11 +150,11 @@ export function levelsInTime(keys: readonly KeyInTime[], end: ExactDate): Kept[]
     const dateOf = (place: number) => keys[kept[place]?.at ?? -1]?.from ?? end;
     for (const half = Math.max(fewest, Math.ceil(kept.length / 2)); kept.length > half; ) {
       const times = kept.slice(1).map(({ at: own }, at) => {
-        return stays(own) ? undefined : toNanoseconds(spanBetween(dateOf(at), dateOf(at + 2)));
+        return stays(own) ? undefined : spanBetween(dateOf(at), dateOf(at + 2));
       });
       const shortest = times.reduce<number>((least, time, at) => {
         const best = times[least];
-        return time !== undefined && (best === undefined || time < best) ? at : least;
+        return time && (!best || compareSpans(time, best) < 0) ? at : least;
       }, 0);
       const [before, gone] = [kept[shortest], kept[shortest + 1]] as [Kept, Kept];
       // One key goes over into another that lies further on only if all between them did so in their turn.

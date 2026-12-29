@@ -37,7 +37,7 @@ export interface LayerInTime {
   readonly halved: number;
   readonly date: ExactDate;
   /** Whether each key goes over into the next one. Else the layer changes in one step. */
-  readonly grows: boolean;
+  readonly goesOver: boolean;
   /** Whether its tiles are those of a picture. */
   readonly isPicture?: boolean;
   isHeld(page: PageName): boolean;
@@ -61,8 +61,8 @@ export type HeldOf = (said: Said, isHeld?: LayerInTime['isHeld']) => Shown | und
  * A tile of a picture that shows nothing at a date is not held then: the coarser tile over it is what shows there.
  */
 export function heldIn(layer: LayerInTime): HeldOf {
-  const { tiles, halved, date, grows, isPicture, hold } = layer;
-  const coarsest = grows
+  const { tiles, halved, date, goesOver, isPicture, hold } = layer;
+  const coarsest = goesOver
     ? Math.max(halved, ...tiles.map(({ of }) => of?.entries.at(-1)?.halved ?? 0))
     : halved;
   const levels = Array.from({ length: coarsest + 1 }, (_, at) => (at <= halved ? halved - at : at));

@@ -8,7 +8,7 @@ What there is to see at each scale in each age, from the Bang to now, and how fa
 
 | Age | All that we can see today, 10²⁶ m | Our galaxy, 10²¹ m | The nearest stars, 10¹⁷ m | The Solar System, 10¹³ m |
 |---|---|---|---|---|
-| The first second | It grows from less than a nucleus to 9 light years. **From a nanosecond on: one glow, everywhere the same** | – | – | – |
+| The first second | **It grows from less than a nucleus to 9 light years: a spark, then a ball of light, then one glow, everywhere the same** | – | – | – |
 | Hot fog, to 372,000 years | **A glow that no light gets through, from white to orange. At its end it clears** | – | – | – |
 | Dark, to 100 million years | **A red glow that fades out of sight. The gas draws together into threads** | – | – | – |
 | First stars and galaxies, to 1 billion years | **Blue points of light along the threads, most of them where those meet.** Bubbles of clear gas grow round them and join | Small clumps of stars fall together | – | – |
@@ -33,7 +33,7 @@ What there is to see at each scale in each age, from the Bang to now, and how fa
 | The Sun and its planets are born | **A body somewhat heavier than Mars strikes the Earth, and the Moon is there.** **It gathers from what is thrown out, 16 times closer than today, and goes round in 10 hours** | **Melted rock, dark crust and a new blow, again and again. After the great impact all of it is melted for some 2 million years, and then steam hides it** | Seas of lava with rafts of crust | – | Grains no bigger than a fingernail. Glass beads | The first minerals. Zircons from 4,400 million years ago on |
 | The young Earth | **The Moon goes from a third of today's distance out to 0.8 of it. A day grows from some 5 hours to 17** | **A sea nearly everywhere**, at times under an orange haze. **The first lands that last, from 4,000 million years ago on** | Bare islands with volcanoes. Great blows, ever fewer | Hot springs on black rock | Mats of microbes, a few centimetres high, from 3,480 million years ago on | The first cells, perhaps 4,200 million years ago |
 | The long middle | **The Moon at 0.8 to 0.97 of today's distance** | **Bare brown lands that gather and part, as Columbia and as Rodinia.** Oxygen comes into the air. **Ice from pole to pole 2,460, 717 and 640 million years ago** | Rust-red ground, rivers without a green bank, sheets of ice | The same | Seaweed, and the first soft animals | Cells with a nucleus, some 1,650 million years ago |
-| Life on land | – | **The lands gather into Pangaea and part again. Green from 470 million years ago on. Ice round the South Pole three times, and on Antarctica for the last 34 million years.** Forests from 390 | Mountains rise and wear down. The Atlantic opens. A blow in Mexico 66 million years ago | Coal swamps, then conifers, then flowers. Dinosaurs, then mammals | Bark, ferns, feathers, petals | Wood, bone, the green of leaves |
+| Life on land | – | **The lands gather into Pangaea and part again. Shallow seas come over them and go: over most of North America 450 and 90 million years ago, and through the Sahara. Green from 470 million years ago on. Ice round the South Pole three times, and on Antarctica for the last 34 million years.** Forests from 390 | Mountains rise and wear down. The Atlantic opens. A blow in Mexico 66 million years ago | Coal swamps, then conifers, then flowers. Dinosaurs, then mammals | Bark, ferns, feathers, petals | Wood, bone, the green of leaves |
 | The ice ages | – | **Ice grows and shrinks, some 30 times so far that it shows from here. The sea falls by some 130 m and rises again** | **The edge of the ice, and dry sea beds.** Lakes along it. **New York lies under ice** until some 20,000 years ago | Cold grassland, camps of hunters | Stone blades, hides, fire | – |
 | Fields, towns and states | – | **The coasts of today, which come in from 10,000 BC to 6000 BC.** Fields spread from the few places where people first sowed | Fields, roads, walls of cities | Villages, then towns. Along the Hudson the woods, clearings and paths of the Lenape | Clay, brick, wood, iron | Bronze, glass, steel |
 | New York | – | Lights at night from 1880 on | The island fills up from its southern end, and its shores grow outward | Streets, houses, towers, each from the year in which it was built | Brick, stone, glass, asphalt, trees and water, down to their grain | What each of these is made of, down to the nuclei |
@@ -44,13 +44,14 @@ These paces are choices, and no facts. A recipe gives them in the `flow` of a th
 
 | Of | From | In one second of watching | Until the next row |
 |---|---|---|---|
-| The whole, 2 minutes in all | The Bang | 1 nanosecond, and from then on as much as its age | 50 s |
-| | 100,000 years after | 100,000 years | 3 s |
-| | 300,000 years after, as the fog clears | 60,000 years | 3 s |
-| | 500,000 years after | 100,000 years | 12 s |
-| | 100 million years after | 50 million years | 10 s |
-| | 1 billion years after | 150 million years | 14 s |
-| | 4 billion years after | 300 million years | 33 s |
+| The whole, one minute in all | The Bang, as space doubles again and again | 2 × 10⁻³⁴ seconds | 4 s |
+| | 8 × 10⁻³⁴ seconds after, as the glow stands still | More and more, up to 35 times its age | 3 s |
+| | 5,000 years after, as the glow takes on a colour | 60,000 years, and then 40,000 | 2 s |
+| | 100,000 years after | 80,000 years | 4 s |
+| | 500,000 years after, the dark | 150,000 years | 10 s |
+| | 100 million years after, the first stars | 60 million years | 10 s |
+| | 1 billion years after | 130 million years | 10 s |
+| | 4 billion years after | 600 million years | 16 s |
 | The nearest stars, 2 and a half minutes in all | 8,500 million years ago | 100 million years | 41 s |
 | | 4,620, a dark cloud | 3 million years | 20 s |
 | | 4,572, the Sun and a thousand stars | 1 million years | 16 s |
@@ -107,7 +108,7 @@ How hot it was, and how far from us everything lay that we can see today. [time-
 | 51,400 years | From here on matter outweighs light, and gas can begin to gather | 9,200 | 1.3 × 10²³ m, 13.6 million light years | Measured |
 | 371,800 years | Whole atoms. The fog clears, and the light of that day still reaches us | 2,970 | 4.0 × 10²³ m, 42 million light years | Measured |
 
-From the first second to 51,400 years the radius goes with the square root of the age, and after that for some billions of years with its power of 2/3. So a reach that `grows: with its age` keeps close to the sum if it has a size at 1 second, at 51,400 years, at 371,800 years, at 100 million, 1 billion and 5 billion years, and now.
+From the first second to 51,400 years the radius goes with the square root of the age, and after that for some billions of years with its power of 2/3. So a reach that `grows: with its age` keeps close to the sum if it has a size at 1 second, at 51,400 years, at 371,800 years, at 100 million, 1 billion and 5 billion years, and now. Until 10⁻³² seconds it `grows: by doubling` ([D-0142](decisions/0142-growth-by-doubling.md)).
 
 The Bang stands at 13,787 million years ago, give or take 20 million. A recipe gives one exact instant, `"-13787000000-01-01 00:00"`, so that a second after it can be named.
 

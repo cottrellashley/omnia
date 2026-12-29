@@ -1,11 +1,14 @@
 import {
-  addSpan,
   compareDates,
   type ExactDate,
+  goneOn,
   inSeconds,
   NANOSECONDS_A_SECOND,
+  type Span,
+  STEPS_A_NANOSECOND,
   spanBetween,
   spanOf,
+  spanOfSteps,
 } from './dates.ts';
 import { type Flow, type FlowStep, onlyStep, stepsRound } from './flow.ts';
 
@@ -87,5 +90,13 @@ function distanceBetween(from: ExactDate, to: ExactDate): number {
 }
 
 function moved(date: ExactDate, seconds: number): ExactDate {
-  return addSpan(date, spanOf(BigInt(Math.round(seconds * NANOSECONDS_A_SECOND))));
+  return goneOn(date, spanIn(seconds));
+}
+
+/** Some seconds as an exact span. They are known to 16 digits or so. What is finer than a nanosecond gets 15 of them. */
+function spanIn(seconds: number): Span {
+  if (Math.abs(seconds) >= 0.001) return spanOf(BigInt(Math.round(seconds * NANOSECONDS_A_SECOND)));
+  const [digits = '0', power = '0'] = seconds.toExponential(14).replace('.', '').split('e');
+  const steps = BigInt(digits) * BigInt(NANOSECONDS_A_SECOND) * STEPS_A_NANOSECOND;
+  return spanOfSteps(steps, 10n ** BigInt(14 - Number(power)));
 }

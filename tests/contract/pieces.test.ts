@@ -55,9 +55,57 @@ describe('what is placed on a piece of ground', () => {
     }
   });
 
+  test('stands on the ground that is there where it gives no height, and on the ball where none is', () => {
+    const random = randomWholes(1003n);
+    for (let round = 0; round < 12; round += 1) {
+      const middle = randomPlace(random);
+      const rows = Array.from({ length: 7 }, () => Array.from({ length: 7 }, () => random(-400, 900) / 10));
+      const ground = { across: 1000, detail: 1, heights: { apart: 200, rows } };
+      const spots = Array.from({ length: 40 }, () => ({ way: random(0, 3600) / 10, far: random(0, 700) }));
+      const heights = heightsIn([
+        thing('town', { ground: middle }),
+        piece('town', ground),
+        ...spots.map((spot, at) => thing(`x${at}`, { ground: onBall(middle, spot) })),
+      ]);
+      const ofTown = rows[3]?.[3] as number;
+      expect(heights.get('town') ?? 0).toBeCloseTo(ofTown, 9);
+      for (const [at, spot] of spots.entries()) {
+        const there =
+          spot.far < 500 ? heightOf(ground as unknown as Ground, ofTown, metresOf(spot)) : undefined;
+        if (there === undefined) expect(heights.get(`x${at}`)).toBeUndefined();
+        else expect(heights.get(`x${at}`)).toBeCloseTo(there, 6);
+      }
+    }
+  });
+
+  test('lies as high as a town that is level, and stays where it is while that town is not there', () => {
+    const [town, ground] = [thing('town', { ground: [10, 50], height: 40 }), piece('town', { across: 1000 })];
+    const x = (place: object, more = {}) => thing('x', { ground: [10.001, 50], ...place }, more);
+    expect(heightsIn([town, ground, x({})]).get('x')).toBe(40);
+    expect(heightsIn([town, ground, x({ height: 39.5 })]).get('x')).toBe(39.5);
+    const later = { ...ground, life: { start: 1500 } };
+    expect(heightsIn([town, later, x({}, { life: { start: 1200, end: 1400 } })]).get('x')).toBeUndefined();
+    expect(heightsIn([town, ground, x({ ground: [10.1, 50] })]).get('x')).toBeUndefined();
+  });
+
+  test('is told of where it would stand on two grounds of two heights, one after the other', () => {
+    const towns = (height: number) => [
+      thing('old', { ground: [10, 50], height: 40 }),
+      { ...piece('old', { across: 1000 }), life: { start: 1000, end: 1500 } },
+      thing('new', { ground: [10, 50], height }),
+      { ...piece('new', { across: 1000 }), life: { start: 1500 } },
+    ];
+    const x = thing('x', { ground: [10.001, 50] });
+    expect(faultsIn([...towns(40.5), x])).toEqual([]);
+    const told = faultsIn([...towns(44), x]);
+    expect(told).toHaveLength(1);
+    expect(told[0]).toContain('that of "block:pieces/old" at 40 m, and that of "block:pieces/new" at 44 m.');
+    expect(faultsIn([...towns(44), { ...x, life: { start: 1600 } }])).toEqual([]);
+  });
+
   test('is held only against the ground that carries it, and that is there while it is', () => {
     const [town, ground] = [thing('town', { ground: [10, 50], height: 40 }), piece('town', { across: 1000 })];
-    const low = (more: object, place = {}) => thing('x', { ground: [10.001, 50], ...place }, more);
+    const low = (more: object) => thing('x', { ground: [10.001, 50], height: 0 }, more);
     expect(faultsIn([town, ground, low({})])).toHaveLength(1);
     expect(
       faultsIn([town, { ...ground, life: { start: 1500 } }, low({ life: { start: 1200, end: 1400 } })]),
@@ -216,11 +264,27 @@ function strip(long: number, wide: number, east = 0) {
 
 /** What the check says of a ball with some things on it. All of them are there from the year 1000 on. */
 function faultsIn(records: readonly object[]): string[] {
-  const { faults = [] } = readWorld([
+  const { faults = [] } = readWith(records);
+  return faults.map(({ said }) => said);
+}
+
+/** How high each of the things lies that a ball has on it, by its name. */
+function heightsIn(records: readonly object[]): ReadonlyMap<string, number | undefined> {
+  const { world, faults } = readWith(records);
+  if (!world) throw new Error(faults.map(({ said }) => said).join('\n'));
+  return new Map(
+    world.things.map(({ id, place }) => [
+      id.slice('block:pieces/'.length),
+      place && 'ground' in place ? place.height : undefined,
+    ]),
+  );
+}
+
+function readWith(records: readonly object[]) {
+  return readWorld([
     { path: 'ball.yaml', text: BALL },
     { path: 'rest.json', text: JSON.stringify(records) },
   ]);
-  return faults.map(({ said }) => said);
 }
 
 const evidence = [{ source: 'block:pieces/source', sure: 'made up' }];

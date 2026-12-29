@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { calendarOf } from '../../../contract/time/calendar.ts';
 import { everyDay } from '../../oracles/time.ts';
 import { randomWholes } from '../../random.ts';
-import { gregorianFrom, LAST, RELEASE, randomDates, sound } from './made-up.ts';
+import { gregorianFrom, LAST, RELEASE, randomDates, randomFiner, sound } from './made-up.ts';
 
 const calendar = sound(calendarOf(RELEASE.calendar));
 
@@ -41,17 +41,22 @@ test('the days between dates that others have counted come out the same', () => 
 });
 
 test('to the calendar and back gives the same date', () => {
-  for (const date of randomDates(7n)) {
-    const { from, to } = sound(calendar.read(calendar.inWords(date)));
-    expect(from).toEqual(date);
-    expect(to).toEqual(date);
+  const [dates, finer] = [randomDates(7n), randomFiner(17n)];
+  for (const [at, whole] of dates.entries()) {
+    for (const date of [whole, { ...whole, ...finer[at] }]) {
+      const { from, to } = sound(calendar.read(calendar.inWords(date)));
+      expect(from).toEqual(date);
+      expect(to).toEqual(date);
+    }
   }
 });
 
-test('a date is written to the nanosecond, and with no more digits than it needs', () => {
+test('a date is written to its last digit, and with no more digits than it needs', () => {
   const written = [
     { day: 0, nanoseconds: 0 },
     { day: 0, nanoseconds: 1 },
+    { day: 0, nanoseconds: 1, finer: '25' },
+    { day: 0, nanoseconds: 0, finer: `${'0'.repeat(26)}1` },
     { day: 0, nanoseconds: 52_205_250_000_000 },
     { day: -1, nanoseconds: LAST },
     { day: -43_897, nanoseconds: 0 },
@@ -61,6 +66,8 @@ test('a date is written to the nanosecond, and with no more digits than it needs
   expect(written).toEqual([
     '0120-03-09 00:00:00',
     '0120-03-09 00:00:00.000000001',
+    '0120-03-09 00:00:00.00000000125',
+    '0120-03-09 00:00:00.000000000000000000000000000000000001',
     '0120-03-09 14:30:05.25',
     '0120-03-08 23:59:59.999999999',
     '0000-01-01 00:00:00',
@@ -80,6 +87,9 @@ test('words name a whole year, a whole month, a whole day or one instant', () =>
     expect(at(words)).toEqual({ from: instant, to: instant });
   }
   expect(at('-0')).toEqual(at('0'));
+  // Zeros at its end say nothing more, so the date is held without them.
+  const finer = { ...instant, finer: '5' };
+  expect(at('120-03-09 14:30:00.000000000500')).toEqual({ from: finer, to: finer });
 });
 
 test('where day 0 falls moves every date by the same days, and changes nothing else', () => {

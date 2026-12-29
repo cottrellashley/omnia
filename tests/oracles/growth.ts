@@ -18,7 +18,7 @@ import {
   times,
   toNumber,
 } from './precise.ts';
-import { inOne } from './time.ts';
+import { inFinest } from './time.ts';
 
 /*
  * How large a thing is that is no ball, where its recipe says so, how far out that takes what lies in it, and what the size
@@ -28,26 +28,24 @@ import { inOne } from './time.ts';
 /** How far a thing reaches at a date. The recipe has to give its reach. */
 export function sizeAt(world: World, id: Id, date: ExactDate): Precise {
   const { life } = thingIn(world, id);
-  const { grows, sizes } = growthOf(world, id);
-  const [born, now] = [inOne(life.start.date), inOne(date)];
-  const all = sizes.map(({ date, metres }) => {
-    return { from: date ? inOne(date.date) : born, metres: exactly(metres) };
+  const growth = growthOf(world, id);
+  const [born, now] = [inFinest(life.start.date), inFinest(date)];
+  const all = growth.sizes.map(({ date, metres, grows = growth.grows }) => {
+    return { from: date ? inFinest(date.date) : born, metres: exactly(metres), grows };
   });
   const last = all.findLast(({ from }) => from <= now);
   const next = all.find(({ from }) => from > now);
   // Nothing comes before the first size or after the last, so there it stays as it is.
-  if (!last || !next || grows === 'in steps') return precise((last ?? next ?? NOWHERE).metres);
-  if (grows === 'evenly') {
-    const gone = { over: now - last.from, under: next.from - last.from };
+  if (!last || !next || last.grows === 'in steps') return precise((last ?? next ?? NOWHERE).metres);
+  const gone = { over: now - last.from, under: next.from - last.from };
+  if (last.grows === 'evenly') {
     return precise(plus(last.metres, times(gone, minus(next.metres, last.metres))));
   }
+  const larger = logarithm(precise(dividedBy(next.metres, last.metres)));
   // How often the age has doubled since the last size, against how often it does until the next one.
   const doublings = (until: bigint) => logarithm(precise({ over: until - born, under: last.from - born }));
-  const larger = logarithm(precise(dividedBy(next.metres, last.metres)));
-  return multiply(
-    precise(last.metres),
-    raised(divide(multiply(doublings(now), larger), doublings(next.from))),
-  );
+  const share = last.grows === 'by doubling' ? precise(gone) : divide(doublings(now), doublings(next.from));
+  return multiply(precise(last.metres), raised(multiply(share, larger)));
 }
 
 const NOWHERE = { metres: exactly(0) };
@@ -112,7 +110,7 @@ export function sizeOf(world: World, id: Id): number {
 /**
  * Where the ruler ends on a date, in metres. The whole is what lies in nothing else. On each date it is as large in the
  * picture there as at the end of the ruler of the release, where it is at its largest. As long as it has gone through less
- * than a seventh of all its doublings, the end stands where it is after those.
+ * than a seventh of all its doublings, and through less than seven, the end stands where it is after those.
  */
 export function widestOn(world: World, id: Id, date: ExactDate): number {
   const { largest } = world.release.ruler;
@@ -121,7 +119,8 @@ export function widestOn(world: World, id: Id, date: ExactDate): number {
   if (!reach) return largest;
   const least = Math.min(...reach.sizes.map(({ metres }) => metres));
   const isWithin = (metres: number) => Math.log2(metres / largestSize(world, id));
-  const first = isWithin(least) * (1 - 1 / limits.pictures.whole.standsForPartOf);
+  const { standsForPartOf, standsForDoublings } = limits.pictures.whole;
+  const first = isWithin(least) + Math.min(standsForDoublings, -isWithin(least) / standsForPartOf);
   return largest * 2 ** Math.max(first, isWithin(toNumber(sizeAt(world, id, date))));
 }
 

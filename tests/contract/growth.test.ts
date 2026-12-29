@@ -1,7 +1,14 @@
 import { describe, expect, test } from 'vitest';
-import { type Grows, type Growth, growth, largestOf, reachAt } from '../../contract/growth.ts';
-import { read } from '../../contract/reading.ts';
-import { compareDates, type ExactDate } from '../../contract/time/dates.ts';
+import {
+  type Grows,
+  type Growth,
+  growthInRecipe,
+  growthOf,
+  largestOf,
+  reachAt,
+} from '../../contract/growth.ts';
+import { andThen, read } from '../../contract/reading.ts';
+import { addSpan, compareDates, type ExactDate, spanOfSteps } from '../../contract/time/dates.ts';
 import type { World } from '../../contract/world.ts';
 import { sizeAt } from '../oracles/growth.ts';
 import { toNumber } from '../oracles/precise.ts';
@@ -16,35 +23,45 @@ const WHOLE = inOne(RELEASE.present) - inOne(RELEASE.first);
 /** What is rounded off of a size, as a share of it. Between two sizes that lie the whole ruler apart it is the most. */
 const HAIR = 1e-13;
 
+const WAYS = ['evenly', 'by doubling', 'with its age', 'in steps'] as const;
+/** Some of its sizes go on to the next in ways of their own. */
+const EACH_ITS_OWN = 'in more than one way';
+type Way = Grows | typeof EACH_ITS_OWN;
+
 /** Something that grows, with the date on which it starts. */
 interface Grown {
   readonly start: ExactDate;
   readonly growth: Growth;
 }
 
-/** Things that grow one way, over some 50 years or over 13.8 billion, by a little or by the length of the ruler. */
-function* grownAt(
-  grows: Grows,
-  seed: bigint,
-): Generator<Grown & { readonly random: (to: number) => number }> {
+/** Things that grow this way, over some 50 years or over 13.8 billion, by a little or by the length of the ruler. */
+function* grownAt(way: Way, seed: bigint): Generator<Grown & { readonly random: (to: number) => number }> {
   const whole = randomWholes(seed);
   const random = (to: number) => whole(0, to);
+  const any = () => WAYS[random(WAYS.length)] ?? 'evenly';
   for (let round = 0; round < 300; round += 1) {
     const lasts = WHOLE / 2n ** BigInt(random(28));
     const start = inOne(RELEASE.present) - lasts;
     const steps = Array.from({ length: 2 + random(4) }, () => BigInt(1 + random(1000)));
     const all = steps.reduce((sum, step) => sum + step, 1n);
     let at = start;
+    const isMixed = way === EACH_ITS_OWN;
+    const grows = isMixed ? any() : way;
     const sizes = steps.map((step) => {
       at += (step * lasts) / all;
       const metres = 10 ** (random(2) === 0 ? random(620) / 10 - 35 : 20 + random(1000) / 1000);
-      return { date: { date: dateIn(at), doubt: { days: 0, nanoseconds: 0 } }, metres };
+      const date = { date: dateIn(at), doubt: { days: 0, nanoseconds: 0 } };
+      return { date, metres, ...(isMixed && random(4) > 0 && { grows: any() }) };
     });
     // One that starts with a size has none to grow from by its age.
     const [first, ...later] = sizes;
-    const isFromStart = grows !== 'with its age' && random(3) === 0;
-    const own = isFromStart && first ? [{ metres: first.metres }, ...later] : sizes;
-    yield { start: dateIn(start), growth: { grows, sizes: own }, random };
+    const isFromStart = (first?.grows ?? grows) !== 'with its age' && random(3) === 0;
+    const { date: _d, ...undated } = first ?? { metres: 1 };
+    yield {
+      start: dateIn(start),
+      growth: { grows, sizes: isFromStart ? [undated, ...later] : sizes },
+      random,
+    };
   }
 }
 
@@ -52,7 +69,7 @@ function dateOf({ start, growth: { sizes } }: Grown, at: number): bigint {
   return inOne(sizes[at]?.date?.date ?? start);
 }
 
-describe.for(['evenly', 'with its age', 'in steps'] as const)('what grows %s', (grows) => {
+describe.for([...WAYS, EACH_ITS_OWN] as const)('what grows %s', (grows) => {
   test('has each of its sizes on the date of that, and keeps the first before and the last after', () => {
     for (const grown of grownAt(grows, 101n)) {
       const { start, growth } = grown;
@@ -114,9 +131,10 @@ test('only what grows in steps ever jumps', () => {
     });
   };
   // Even the shortest way from one size to the next takes hours here.
-  expect(Math.max(...jumps('evenly'))).toBeLessThan(1e-9);
-  expect(Math.max(...jumps('with its age'))).toBeLessThan(1e-9);
-  expect(Math.max(...jumps('in steps'))).toBeGreaterThan(0.9);
+  for (const way of WAYS) {
+    if (way === 'in steps') expect(Math.max(...jumps(way))).toBeGreaterThan(0.9);
+    else expect(Math.max(...jumps(way)), way).toBeLessThan(1e-9);
+  }
 });
 
 test('two sizes that lie a second apart after billions of years are as even a way as any', () => {
@@ -131,11 +149,59 @@ test('two sizes that lie a second apart after billions of years are as even a wa
   expect(sizesWith('evenly')).toEqual([1.75e20, 2.5e20, 3.25e20]);
   // The age goes by next to nothing, so each quarter of the way makes the size larger by the same number.
   const root = Math.SQRT2 * 1e20;
-  expect(sizesWith('with its age')).toEqual([root, 2e20, 2 * root].map((size) => expect.closeTo(size, -6)));
+  const doubled = [root, 2e20, 2 * root].map((size) => expect.closeTo(size, -6));
+  expect(sizesWith('with its age')).toEqual(doubled);
+  expect(sizesWith('by doubling')).toEqual(doubled);
+});
+
+/** How something grows by its recipe that starts with the release, within a year or so. */
+function growthFrom(recipe: unknown): Growth | undefined {
+  const start = { date: RELEASE.first, doubt: { days: 365, nanoseconds: 0 } };
+  const inRecipe = growthInRecipe({ calendar: gregorianFrom('2000-01-01') });
+  return read(
+    andThen(inRecipe, (growth, given) => growthOf(start, growth, given)),
+    recipe,
+  ).value;
+}
+
+test('a size may say how long after the start it comes, and is known no better than that', () => {
+  const growth = growthFrom({
+    grows: 'with its age',
+    sizes: [
+      { after: '10^-36 seconds', metres: 6e-26 },
+      { after: '3 x 10^-32 seconds', metres: 7 },
+      { after: '400 years', metres: 1e22 },
+    ],
+  });
+  const { day, nanoseconds } = RELEASE.first;
+  const [first, second, third] = growth?.sizes ?? [];
+  expect(first?.date?.date).toEqual({ day, nanoseconds, finer: `${'0'.repeat(26)}1` });
+  expect(second?.date?.date).toEqual({ day, nanoseconds, finer: `${'0'.repeat(22)}3` });
+  // 400 years of this calendar have 146,097 days.
+  expect(third?.date?.date).toEqual({ day: day + 146_097, nanoseconds });
+  expect(growth?.sizes.map(({ date }) => date?.doubt.days)).toEqual([365, 365, 365]);
+});
+
+test('a size may go on to the next in a way of its own, as the universe does in inflation', () => {
+  const growth = growthFrom({
+    grows: 'with its age',
+    sizes: [
+      { metres: 6.25e-26, grows: 'by doubling' },
+      { after: '10^-32 seconds', metres: 16 },
+      { after: '4 x 10^-32 seconds', metres: 32 },
+    ],
+  }) as Growth;
+  expect(growth.sizes[0]).toEqual({ metres: 6.25e-26, grows: 'by doubling' });
+  const { first: start } = RELEASE;
+  const sizeAfter = (steps: bigint) => reachAt(growth, start, addSpan(start, spanOfSteps(steps)));
+  const quarter = 10n ** 22n / 4n;
+  expect([0n, 2n, 4n, 16n].map((quarters) => sizeAfter(quarters * quarter))).toEqual(
+    [6.25e-26, 1e-12, 16, 32].map((metres) => expect.closeTo(metres, metres < 1 ? 24 : 12)),
+  );
 });
 
 test('one size stands for a whole life, and a recipe gives it by itself', () => {
-  const { value } = read(growth({ calendar: gregorianFrom('2000-01-01') }), 2000);
+  const value = growthFrom(2000);
   expect(value).toEqual({ sizes: [{ metres: 2000 }] });
   for (const date of [RELEASE.first, RELEASE.present]) {
     expect(reachAt(value as Growth, RELEASE.present, date)).toBe(2000);
