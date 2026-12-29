@@ -12,7 +12,7 @@ struct Asked {
   size: vec2f,
   // Whether the colour alone is wanted, without light.
   is_bare: u32,
-  // The place in the middle once more, less all the times that it holds 6 m.
+  // The place in the middle once more, less all the times that it holds 96 m.
   close: vec2f,
 }
 
@@ -22,6 +22,8 @@ struct Asked {
 @group(0) @binding(3) var brick: texture_3d<f32>;
 @group(0) @binding(4) var ranges: texture_3d<f32>;
 @group(0) @binding(5) var cells: texture_3d<f32>;
+@group(1) @binding(0) var prints: texture_2d_array<f32>;
+@group(1) @binding(1) var plates: texture_2d_array<f32>;
 
 @vertex
 fn whole(@builtin(vertex_index) corner: u32) -> @builtin(position) vec4f {

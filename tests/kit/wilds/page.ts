@@ -1,6 +1,7 @@
 import { openChip } from '../../../engine/gpu/chip.ts';
 import { buildShader } from '../../../engine/gpu/shaders.ts';
 import { bakeHills } from '../../../engine/shared/hills.ts';
+import { makePrints } from '../../../engine/shared/prints.ts';
 import { LOOKS_OF_WILDS } from '../../../kit/looks/cover.ts';
 import { numberOfGround } from '../../../kit/looks/grounds.ts';
 import { inNumbers, PAINT_BYTES, PAINTS } from '../../../kit/looks/themes.ts';
@@ -35,6 +36,7 @@ const chip = await openChip();
 const { device } = chip;
 device.addEventListener('uncapturederror', ({ error }) => console.error(error.message));
 const bricks = await bakeHills(chip);
+const { prints, plates } = await makePrints(chip);
 const pieces = [LAID, NOISE, STRIPES, DRAWN, LOOKS_OF_WILDS];
 const module = await buildShader(chip, 'tests/kit/wilds/ask.wgsl', code, ...pieces);
 const canvas = document.querySelector('#ground') as HTMLCanvasElement;
@@ -50,8 +52,22 @@ const layout = device.createBindGroupLayout({
     ...bricks.map(() => brickEntry),
   ].map((entry, binding) => ({ binding, ...entry })),
 });
+const flat = { visibility: GPUShaderStage.FRAGMENT, texture: { viewDimension: '2d-array' } } as const;
+const printed = device.createBindGroupLayout({
+  entries: [
+    { binding: 0, ...flat },
+    { binding: 1, ...flat },
+  ],
+});
+const readsPrinted = device.createBindGroup({
+  layout: printed,
+  entries: [prints, plates].map((one, binding) => ({
+    binding,
+    resource: one.createView({ dimension: '2d-array' }),
+  })),
+});
 const pipeline = await device.createRenderPipelineAsync({
-  layout: device.createPipelineLayout({ bindGroupLayouts: [layout] }),
+  layout: device.createPipelineLayout({ bindGroupLayouts: [layout, printed] }),
   vertex: { module },
   fragment: { module, targets: [{ format: `${format}-srgb` }] },
 });
@@ -85,8 +101,8 @@ globalThis.wilds = {
     given.setFloat32(32, size[0], true);
     given.setFloat32(36, size[1], true);
     given.setUint32(40, isBare ? 1 : 0, true);
-    given.setFloat32(48, middle[0] % 6, true);
-    given.setFloat32(52, middle[1] % 6, true);
+    given.setFloat32(48, middle[0] % 96, true);
+    given.setFloat32(52, middle[1] % 96, true);
     device.queue.writeBuffer(asked, 0, given);
     const paints = device.createBuffer({ size: PAINT_BYTES, usage: UNIFORM | COPY_DST });
     device.queue.writeBuffer(paints, 0, inNumbers(PAINTS[theme]));
@@ -111,6 +127,7 @@ globalThis.wilds = {
         entries: reads.map((resource, binding) => ({ binding, resource })),
       }),
     );
+    pass.setBindGroup(1, readsPrinted);
     pass.draw(3);
     pass.end();
     const row = 256 * Math.ceil((4 * size[0]) / 256);

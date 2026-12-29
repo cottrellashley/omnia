@@ -13,6 +13,9 @@
 @group(0) @binding(7) var brick: texture_3d<f32>;
 @group(0) @binding(8) var ranges: texture_3d<f32>;
 @group(0) @binding(9) var cells: texture_3d<f32>;
+// What those of natural ground are made of. The other looks do not read them.
+@group(1) @binding(0) var prints: texture_2d_array<f32>;
+@group(1) @binding(1) var plates: texture_2d_array<f32>;
 // The pieces of ground in the picture, for `kept.wgsl` in the kit.
 @group(0) @binding(10) var<storage, read> rims: Rims;
 // The look of the balls under their cover, worked out for every second pixel each way.
@@ -28,7 +31,7 @@ struct Pattern {
   // have come out.
   high: f32,
   lamps: f32,
-  // The same place on the patterns that come again after 6 m and after 98,304 m.
+  // The same place on the patterns that come again after 96 m and after 98,304 m.
   close: vec2f,
   far: vec2f,
 }
@@ -59,7 +62,7 @@ struct Piece {
   @location(8) place: vec2f,
   // How far the lamps have come out that throw a light of their own there.
   @location(9) @interpolate(flat) lamps: f32,
-  // On the pattern that comes again after 6 m. Then what leads from the first pattern to the one that does so after
+  // On the pattern that comes again after 96 m. Then what leads from the first pattern to the one that does so after
   // 98,304 m, and how much further off the eye meets the ground for each metre that it lies lower.
   @location(10) close: vec2f,
   @location(11) @interpolate(flat) further: vec4f,

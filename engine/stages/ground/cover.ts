@@ -40,6 +40,12 @@ export interface CoverOnPage {
   readonly layers: readonly LayerOnPage[];
 }
 
+/** The patterns that natural ground is made of. */
+export interface Printed {
+  readonly prints: GPUTexture;
+  readonly plates: GPUTexture;
+}
+
 /** The size of a picture in pixels. */
 interface Size {
   readonly width: number;
@@ -73,8 +79,8 @@ export interface CoverStage {
   readonly isCoarse: boolean;
   /** Whether the last plan shows ground that nobody has built on. Until `wilds` is done, that is one even colour. */
   readonly asksForWilds: boolean;
-  /** Builds what draws such ground. */
-  wilds(): Promise<void>;
+  /** Builds what draws such ground, out of its patterns, once they are printed. */
+  wilds(patterns: Printed): Promise<void>;
   /** Makes room for a picture of this size. Whoever reads these pictures has to take them anew after that. */
   makeRoomFor(size: Size): void;
   /** Gives those pictures back to the chip. */
@@ -142,12 +148,17 @@ export async function buildCover(
       ...bricks.map(() => ({ visibility: pixels, texture: { viewDimension: '3d' } }) as const),
     ].map((entry, binding) => ({ binding, ...entry })),
   });
-  const pipelineOf = (module: GPUShaderModule, entryPoint: 'lay' | 'lay_rim', isEdge: boolean) => {
+  const pipelineOf = (
+    module: GPUShaderModule,
+    entryPoint: 'lay' | 'lay_rim',
+    isEdge: boolean,
+    ...more: readonly GPUBindGroupLayout[]
+  ) => {
     const constants = { ROWS_A_PIECE, IS_EDGE: isEdge ? 1 : 0 };
     const targets = LAID.formats.map((format) => ({ format, blend: { color: OVER, alpha: OVER } }));
     return device.createRenderPipelineAsync({
       label: `cover, ${entryPoint}${isEdge ? ', edge' : ''}`,
-      layout: device.createPipelineLayout({ bindGroupLayouts: [layout] }),
+      layout: device.createPipelineLayout({ bindGroupLayouts: [layout, ...more] }),
       vertex: { module, entryPoint, constants },
       fragment: { module, entryPoint: 'paint', constants, targets },
       primitive: { topology: 'triangle-strip' },
@@ -209,7 +220,9 @@ export async function buildCover(
   let isWhole = true;
   let isCoarse = false;
   let asksForWilds = false;
-  let wild: { readonly fill: GPURenderPipeline; readonly rims: GPURenderPipeline } | undefined;
+  let wild:
+    | { readonly fill: GPURenderPipeline; readonly rims: GPURenderPipeline; readonly reads: GPUBindGroup }
+    | undefined;
   let read: Parameters<GPURenderPassEncoder['setScissorRect']> = [0, 0, 1, 1];
   let view = viewOnCover([1, 1]);
   let room: Size = { width: 0, height: 0 };
@@ -334,13 +347,27 @@ export async function buildCover(
     get asksForWilds() {
       return asksForWilds;
     },
-    async wilds() {
+    async wilds({ prints, plates }) {
       const module = await buildShader(chip, file, coverCode, ...pieces, LOOKS_OF_WILDS);
+      const flat = { visibility: pixels, texture: { viewDimension: '2d-array' } } as const;
+      const layout = device.createBindGroupLayout({
+        entries: [
+          { binding: 0, ...flat },
+          { binding: 1, ...flat },
+        ],
+      });
       const [fill, rims] = await Promise.all([
-        pipelineOf(module, 'lay', false),
-        pipelineOf(module, 'lay_rim', false),
+        pipelineOf(module, 'lay', false, layout),
+        pipelineOf(module, 'lay_rim', false, layout),
       ]);
-      wild = { fill, rims };
+      const reads = device.createBindGroup({
+        layout,
+        entries: [prints, plates].map((one, binding) => ({
+          binding,
+          resource: one.createView({ dimension: '2d-array' }),
+        })),
+      });
+      wild = { fill, rims, reads };
     },
     get colours() {
       return viewOf(0);
@@ -391,6 +418,7 @@ export async function buildCover(
   function drawCover(pass: GPURenderPassEncoder): void {
     if (goes.length === 0) return;
     const groups = reads();
+    if (wild) pass.setBindGroup(1, wild.reads);
     let now: Pick<Go, 'pipeline' | 'shelf'> | undefined;
     for (const go of goes) {
       const { pipeline, shelf, many, first } = go;
@@ -466,10 +494,10 @@ export function showsWater({ stays }: Pick<Plan, 'stays'>, held: CoverHeld): boo
 
 /**
  * The patterns of the ground come again after so many metres. That is a whole number of every pattern in it. What is
- * smaller than a finger has a pattern of its own, because the chip tells no place finely that is so far from the first.
+ * smaller than a hand has a pattern of its own, because the chip tells no place finely that is so far from the first.
  * What is wider than a few miles has one too.
  */
-const COMES_AGAIN = { at: 6 * 1024, close: 6, far: 96 * 1024 } as const;
+const COMES_AGAIN = { at: 6 * 1024, close: 96, far: 96 * 1024 } as const;
 
 type OnPattern = readonly [across: number, up: number];
 

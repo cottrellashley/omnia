@@ -7,7 +7,7 @@ struct Spot {
   // Where it lies on the pattern of the ground, in metres. The same spot has the same place in every piece of cover, so two
   // that lie over each other show one pattern. It comes again after 6,144 m.
   at: vec2f,
-  // The same place told a thousand times as finely, for what is smaller than a finger. It comes again after 6 m.
+  // The same place told 64 times as finely, for what is smaller than a hand. It comes again after 96 m.
   close: vec2f,
   // The same place for what is wider than a few miles. It comes again after 98,304 m.
   far: vec2f,

@@ -1,4 +1,5 @@
 import type { Colour } from '../../contract/buildings.ts';
+import { PRINTED } from '../shaders/pieces.ts';
 import { EDGES_OF_GROUNDS, GROUNDS } from './grounds.ts';
 import groundsCode from './grounds.wgsl?raw';
 import wildsCode from './wilds.wgsl?raw';
@@ -48,11 +49,15 @@ export const LOOKS_OF_GROUNDS = {
   ].join('\n'),
 };
 
-/** The same for the sorts that are wild. They take a shader of their own, which is built once such a ground comes near. */
+/**
+ * The same for the sorts that are wild. They take a shader of their own, which is built once such a ground comes near. It
+ * needs the two pictures of prints as well, as `PRINTED` has them.
+ */
 export const LOOKS_OF_WILDS = {
   file: 'kit/looks/wilds.wgsl',
   code: [
     groundsCode,
+    PRINTED.code,
     wildsCode,
     'fn look_at(look: u32, spot: Spot) -> Ground { return wild_at(look, spot); }',
     LIST,

@@ -9,6 +9,7 @@ import { TABLE_BYTES, type TablesHeld } from '../plan/lives.ts';
 import type { Plan } from '../plan/plan.ts';
 import { buildFinish, NATURAL, type Style } from '../shared/finish.ts';
 import { makeHills } from '../shared/hills.ts';
+import { makePrints } from '../shared/prints.ts';
 import { buildInk, type InkPass } from '../shared/ink.ts';
 import { buildLight } from '../shared/light.ts';
 import { holdPaint } from '../shared/paint.ts';
@@ -274,8 +275,8 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
         // Only the pages say what lies on a ground, and not the plan. So the stage tells it of what it was last given.
         isIn: () => close?.cover.asksForWilds === true,
         async build() {
-          await bringGround();
-          await close?.cover.wilds();
+          const [patterns] = await Promise.all([makePrints(chip), bringGround()]);
+          await close?.cover.wilds(patterns);
         },
       },
       { isIn: asksForAllLooks, build: surface.more.whole },
