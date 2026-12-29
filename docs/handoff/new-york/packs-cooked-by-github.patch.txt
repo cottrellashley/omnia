@@ -1,0 +1,641 @@
+diff --git a/.github/workflows/packs.yml b/.github/workflows/packs.yml
+new file mode 100644
+index 00000000..022e8229
+--- /dev/null
++++ b/.github/workflows/packs.yml
+@@ -0,0 +1,71 @@
++# Cooks the packs that nobody has cooked yet, and puts them where the build of the page looks for them. A pack is a piece of
++# ground that was cooked beforehand, such as a whole city. A change to the cook asks for a new one.
++#
++# It starts beside every run of `verify`, for `main` and for each pull request. So the pack for a pull request is mostly
++# there before that is merged. It is no check of a pull request, and nobody has to wait for it.
++name: packs
++on:
++  workflow_run:
++    workflows: [verify]
++    types: [requested]
++
++permissions: {}
++
++concurrency:
++  group: packs-${{ github.event.workflow_run.head_branch }}
++  cancel-in-progress: ${{ github.event.workflow_run.head_branch != 'main' }}
++
++jobs:
++  cook:
++    # Code from another copy of the repository is never run here.
++    if: github.event.workflow_run.head_repository.full_name == github.repository
++    runs-on: ubuntu-24.04
++    timeout-minutes: 60
++    permissions:
++      contents: read
++    outputs:
++      made: ${{ hashFiles('cooked/packs/*.tar') != '' }}
++    steps:
++      - uses: actions/checkout@v7
++        with:
++          ref: ${{ github.event.workflow_run.head_sha }}
++          persist-credentials: false
++      - uses: actions/setup-node@v7
++        with:
++          node-version: 26
++          cache: npm
++      - run: npm ci
++      - run: npm run pack -- content/cosmos
++      - uses: actions/upload-artifact@v7
++        with:
++          name: packs
++          path: cooked/packs/*.tar
++          if-no-files-found: ignore
++          compression-level: 0
++          retention-days: 1
++
++  # Only this job may write to the repository, and it runs no code out of it.
++  publish:
++    needs: cook
++    if: needs.cook.outputs.made == 'true'
++    runs-on: ubuntu-24.04
++    timeout-minutes: 15
++    permissions:
++      contents: write
++    env:
++      GH_TOKEN: ${{ github.token }}
++      GH_REPO: ${{ github.repository }}
++    steps:
++      - uses: actions/download-artifact@v7
++        with:
++          name: packs
++          path: packs
++      # Two branches can ask for the same pack at the same time, and one of them is enough.
++      - run: |
++          for file in packs/*.tar; do
++            if gh release view new-york --json assets --jq '.assets[].name' | grep -qx "$(basename "$file")"; then
++              echo "$file is there already."
++            else
++              gh release upload new-york "$file"
++            fi
++          done
+diff --git a/CONTRIBUTING.md b/CONTRIBUTING.md
+index cb5b4a9e..490ded82 100644
+--- a/CONTRIBUTING.md
++++ b/CONTRIBUTING.md
+@@ -28,7 +28,7 @@ These commands help on the way.
+ | `npm run approve` | Draws every photograph again, and makes it the last picture on purpose. "The photographs" below says when |
+ | `npm run check -- tests/worlds/one` | Reads the recipes of a world, and says what is wrong with them and on which line. Name any folder of recipes |
+ | `npm run cook -- tests/worlds/one` | Turns those recipes into pages, proves that every date and every width has something to show, and says what it took. The pages lie in `cooked/`, which is not kept in the repository. A second cook makes only what has changed |
+-| `npm run pack -- content/cosmos <recipes>` | Cooks a [pack](#a-whole-city-in-a-pack) out of the whole recipe of a ground, and proves the world with it |
++| `npm run pack -- content/cosmos <recipes>` | Cooks a [pack](#a-whole-city-in-a-pack) out of the whole recipe of a ground, and proves the world with it. Without the recipes it cooks every pack that fits the world and that nobody has cooked yet |
+ | `npm run prove -- tests/worlds/one` | Cooks a world and draws each crossing in it, from the mark of a body to its globe, going in and at every date. It says what jumps, and writes a picture of it into `cooked/`. Add the id of a thing to prove that one alone. It takes minutes, and a second run draws only what has changed ([D-0034](docs/decisions/0034-how-a-crossing-is-proved.md)) |
+ | `npm run journey -- <recipes> <survey> apps/omnia/matter` | Cooks a [local journey](#from-a-survey-to-a-material) with its survey and materials |
+ | `npm run visit -- <name> [port]` | Builds and serves a local copy of the app with that release |
+@@ -119,10 +119,10 @@ A city may be too large for the repository and for the build of the page. Its pa
+ 
+ 1. **Say where the packs lie.** Put a file that ends in `.pack` beside the smaller piece. [`content/new-york/town.pack`](content/new-york/town.pack) shows its form.
+ 2. **Gather the whole city** into a folder outside the repository. Leave in it only what is about that ground: `ground.json`, the folder `ground`, and any thing or source that has to come with it. If the middle of the ground is another than that of the smaller piece, the thing that it is the ground of has to come too, with its new place.
+-3. **Cook the pack** on the newest `main`, with `npm run pack -- content/cosmos /path/to/city`. It ends with the folder of the pack and the address where a build looks for it.
+-4. **Put the pack there,** as one file. `tar -cf <key>.tar -C cooked/packs/<key> .` makes it. The file `README.txt` in it has the terms and the credits, and they go into the notes of the release too.
++3. **Try it** with `npm run pack -- content/cosmos /path/to/city`. It ends with the file of the pack and the address where a build looks for it.
++4. **Put the recipes there,** as one file: `tar -czf recipes.tar.gz -C /path/to/city .`. Its name is what `cooked from` says in the file that points to the packs. The pack goes beside it. The file `README.txt` in the pack has the terms and the credits, and they go into the notes of the release too.
+ 
+-Build the page again after that. Its log says `comes out of the pack` where all went well, and `NO PACK.` with the reason where the page shows the smaller piece. A change to how a town is cooked changes the key. Then the city needs a new pack.
++A change to how a town is cooked changes the key, and the city then needs a new pack. GitHub cooks it by itself, beside the checks of the pull request. The next build of the page takes it in. The log of a build says `comes out of the pack` where all went well, and `NO PACK.` with the reason where the page shows the smaller piece.
+ 
+ ### When buildings change
+ 
+diff --git a/content/new-york/town.pack b/content/new-york/town.pack
+index 91cdbb32..78ad8d68 100644
+--- a/content/new-york/town.pack
++++ b/content/new-york/town.pack
+@@ -7,6 +7,7 @@
+ 
+ packs of: block:new-york/town
+ lie at: https://github.com/cottrellashley/omnia/releases/download/new-york/
++cooked from: recipes.tar.gz
+ licence: "Open Database License (ODbL) 1.0, https://opendatacommons.org/licenses/odbl/1-0/"
+ sample:
+   part: ground
+diff --git a/cook/command/pack.ts b/cook/command/pack.ts
+index 5886c54b..4153f203 100644
+--- a/cook/command/pack.ts
++++ b/cook/command/pack.ts
+@@ -15,7 +15,7 @@ import { cook, type Say } from './cook.ts';
+ import { filesIn, recipesIn, TOP, worldAsked } from './recipes.ts';
+ 
+ /** A pack that fits a world: what it is of, its key, and the address of the folder that it lies in if anybody made it. */
+-export interface PackAsked extends Pick<Pointer, 'of' | 'address' | 'licence'> {
++export interface PackAsked extends Pick<Pointer, 'of' | 'address' | 'licence' | 'recipes'> {
+   readonly key: string;
+ }
+ 
+@@ -32,32 +32,41 @@ export async function packsAsked(folder: string): Promise<(PackAsked | { readonl
+     files.map(async (file) => {
+       const pointer = pointerIn(file);
+       if ('fault' in pointer) return pointer;
+-      const { of, address, licence, sample } = pointer;
++      const { sample, ...told } = pointer;
+       const others = [fileOf(`the sample in ${file.path}.json`, [sample])];
+       const asked = worldAsked('pack', [folder], { others });
+       if ('fault' in asked) return asked;
+       const memory = rememberedBy(gatherCrew(1), shelfInMemory(), undefined);
+-      return { of, address, licence, key: await keyOf(asked.world, of, memory) };
++      return { ...told, key: await keyOf(asked.world, told.of, memory) };
+     }),
+   );
+ }
+ 
++/** A pack that was cooked, and the folder that it lies in. */
++export interface PackMade extends PackAsked {
++  readonly folder: string;
++}
++
+ /**
+- * Cooks a pack out of the whole recipe of a ground, into a folder that bears its key, and proves the world with it. It
+- * answers whether all went well.
++ * Cooks a pack out of the whole recipe of a ground, into a folder that bears its key, and proves the world with it. If
++ * anything is wrong it says so, and answers nothing.
+  */
+-export async function pack(given: readonly string[], cooked: string, say: Say): Promise<boolean> {
++export async function pack(
++  given: readonly string[],
++  cooked: string,
++  say: Say,
++): Promise<PackMade | undefined> {
+   const [folder, ground, ...more] = given;
+   if (folder === undefined || ground === undefined || more.length > 0) {
+     say(
+       'Name the folder of a world, and the folder with the whole recipe of the ground that is to go into a pack, as in\n\n  npm run pack -- content/cosmos ../new-york',
+     );
+-    return false;
++    return undefined;
+   }
+   const missing = [folder, ground].find((folder) => !existsSync(folder));
+   if (missing !== undefined) {
+     say(`There is no folder "${missing}". Give the way to it from ${process.cwd()}.`);
+-    return false;
++    return undefined;
+   }
+   const brought = recipesIn(ground);
+   const about = new Set(brought.flatMap(recipesOf).map(subjectOf));
+@@ -71,7 +80,7 @@ export async function pack(given: readonly string[], cooked: string, say: Say):
+         ...faults,
+       ].join('\n\n'),
+     );
+-    return false;
++    return undefined;
+   }
+   return packed(folder, brought, asked, cooked, say);
+ }
+@@ -82,12 +91,12 @@ async function packed(
+   asked: PackAsked,
+   cooked: string,
+   say: Say,
+-): Promise<boolean> {
+-  const { of, address, licence, key } = asked;
++): Promise<PackMade | undefined> {
++  const { of, licence, key } = asked;
+   const read = worldAsked('pack', [folder], { others: brought });
+   if ('fault' in read) {
+     say(read.fault);
+-    return false;
++    return undefined;
+   }
+   say(`The pack of ${groundOf(of)} that fits has the key ${key}.`);
+   const into = join(cooked, 'packs', key);
+@@ -102,17 +111,15 @@ async function packed(
+   } catch (error) {
+     if (!(error instanceof CannotCook)) throw error;
+     say(`Nothing can be cooked from these recipes as they stand.\n\n${error.message}`);
+-    return false;
++    return undefined;
+   } finally {
+     await crew.dismiss();
+   }
+   const opened = await openPack(into, { of, key });
+   if ('fault' in opened) {
+     say(`The pack in ${into} cannot be used. ${opened.fault}`);
+-    return false;
++    return undefined;
+   }
+   say('Now the world is cooked and proved with it.\n');
+-  if (!(await cook([folder], cooked, say, [opened]))) return false;
+-  say(`\nThe pack lies in ${into}. A build looks for it at ${address}${key}.tar`);
+-  return true;
++  return (await cook([folder], cooked, say, [opened])) ? { ...asked, folder: into } : undefined;
+ }
+diff --git a/cook/pack.ts b/cook/pack.ts
+deleted file mode 100644
+index 91204f55..00000000
+--- a/cook/pack.ts
++++ /dev/null
+@@ -1,7 +0,0 @@
+-import { resolve } from 'node:path';
+-import { pack } from './command/pack.ts';
+-
+-/* The command `npm run pack -- <world> <the whole recipe of a ground>`. */
+-
+-const isFine = await pack(process.argv.slice(2), resolve(import.meta.dirname, '../cooked'), console.log);
+-process.exitCode = isFine ? 0 : 1;
+diff --git a/cook/pack/pack.ts b/cook/pack/pack.ts
+index c7d518e1..dea8fa23 100644
+--- a/cook/pack/pack.ts
++++ b/cook/pack/pack.ts
+@@ -46,13 +46,10 @@ interface Head extends Pick<Pack, 'of' | 'key'> {
+   readonly hashes: { readonly recipes: string; readonly lives: string };
+ }
+ 
+-const [README, HEAD, RECIPES, LIVES, PAGES] = [
+-  'README.txt',
+-  'pack.json',
+-  'recipes.json',
+-  'lives.json',
+-  'pages',
+-];
++const [README, HEAD, RECIPES, LIVES] = ['README.txt', 'pack.json', 'recipes.json', 'lives.json'];
++
++/** The folder in a pack that holds its pages. */
++export const PAGES = 'pages';
+ 
+ /** Writes a pack into an empty folder. */
+ export function writePack(
+diff --git a/cook/pack/pointer.ts b/cook/pack/pointer.ts
+index fd4657c0..d1aabb6d 100644
+--- a/cook/pack/pointer.ts
++++ b/cook/pack/pointer.ts
+@@ -3,6 +3,7 @@ import {
+   andThen,
+   type Given,
+   inside,
++  optional,
+   type Reader,
+   read,
+   record,
+@@ -27,6 +28,8 @@ export interface Pointer {
+   readonly address: string;
+   /** The terms on which anybody may take and use a pack. */
+   readonly licence: string;
++  /** The file in that folder with the whole recipe of the ground, for whoever cooks the next pack. */
++  readonly recipes?: string;
+   /** The recipe of that small piece of ground. */
+   readonly sample: Told;
+ }
+@@ -44,6 +47,10 @@ const pointer: Reader<Pointer> = andThen(
+       reader: words('a web address that ends in "/", as in https://example.org/packs/', /^https:\/\/\S+\/$/),
+     },
+     licence: text,
++    recipes: {
++      field: 'cooked from',
++      reader: optional(words('the name of a file that ends in ".tar.gz"', /^[\w.-]+\.tar\.gz$/)),
++    },
+     sample: recipe,
+   }),
+   (pointer: Pointer, given: Given) => {
+diff --git a/docs/decisions/0157-a-whole-city-comes-in-a-pack.md b/docs/decisions/0157-a-whole-city-comes-in-a-pack.md
+index 02c1b910..8f6f92f0 100644
+--- a/docs/decisions/0157-a-whole-city-comes-in-a-pack.md
++++ b/docs/decisions/0157-a-whole-city-comes-in-a-pack.md
+@@ -23,6 +23,8 @@
+ 
+ **The packs of New York are files of a release on GitHub,** beside the code and not in it. In each lies a page with the terms and all credits. The terms are those of the map, the Open Database License 1.0 ([D-0210](0210-a-map-that-is-free-to-take.md)). No code and no artwork of ours is in a pack.
+ 
++**GitHub cooks the packs that are missing.** The whole recipe of the city lies beside the packs, in one file. With every run of the checks, for a pull request and for `main`, a job looks whether the pack for that commit is there. If not, it cooks the pack and puts it there. It is no check, and nobody waits for it. So the pack is mostly there before a change is merged. Only the last step of that job may write to the repository, and that step runs no code of ours.
++
+ ## Why
+ 
+ - The host builds the page at every merge. It gets the files of the repository, and has 45 minutes. To unpack a finished city takes seconds.
+@@ -32,18 +34,19 @@
+ 
+ ## What it gives up
+ 
+-- **A change to how a town is cooked takes the wide city off the page** until somebody cooks a new pack. The page then shows the 13 km that lie in the repository.
++- **A change to how a town is cooked takes the wide city off the page** until the new pack is cooked and the page is built again. If the pack was not there in time, that is at the next merge. The page shows the 13 km that lie in the repository until then.
++- The packs of old commits stay at the release. Nobody deletes them, and one release has room for 1,000 files.
+ - The sample has to grow with the kit. A sort of roof that is not in it does not change the key. The page would then show the roofs as they were when the pack was made, until the next pack comes.
+ - A build needs the network for the wide city, and never for anything else.
+-- What stands in a pack cannot be changed one house at a time. Whoever wants to do that needs the whole recipe, which lies with whoever made the pack.
++- What stands in a pack cannot be changed one house at a time. Whoever wants to do that needs the whole recipe, which lies beside the packs.
+ 
+ ## What it changes
+ 
+ - [design.md](../design.md), "The directory". The [glossary](../glossary.md), [open-questions.md](../open-questions.md), N5, [CONTRIBUTING.md](../../CONTRIBUTING.md) and the page of [content/new-york](../../content/new-york/README.md).
+-- `cook/pack` and `tools/build/packs.ts` are new. `cook/lives` lists the pages of a ground apart from the directory that is written out of the lists. `cook/command` and `cook/release.ts` take packs in.
++- `cook/pack`, `tools/build/packs.ts`, `tools/build/pack.ts` and `.github/workflows/packs.yml` are new. `cook/lives` lists the pages of a ground apart from the directory that is written out of the lists. `cook/command` and `cook/release.ts` take packs in.
+ 
+ ## How it is tested
+ 
+-- `tests/cook/packs.test.ts`: both tiny worlds give the same pages out of a pack as out of their whole recipes, and the proof finds a page that is missing from a pack. A small world takes a pack in as a build does. It keeps its own ground where the pack is not there, came in part or was changed. Its credits come along. The key changes with the place and the size of the body, and not with a title.
++- `tests/cook/packs.test.ts`: both tiny worlds give the same pages out of a pack as out of their whole recipes, and the proof finds a page that is missing from a pack. A small world takes a pack in as a build does. It keeps its own ground where the pack is not there, came in part or was changed. Its credits come along. The key changes with the place and the size of the body, and not with a title. A pack that is missing is cooked out of the recipe that lies beside the packs, and one that is there is not cooked again.
+ - `tests/cook/lives.test.ts`: a town whose pages were made at three times is found again in every tile and on every date.
+ - `tests/content/packs.test.ts`: the file that points to the packs of New York is sound.
+diff --git a/package.json b/package.json
+index 4f6ad406..5652c2c4 100644
+--- a/package.json
++++ b/package.json
+@@ -13,7 +13,7 @@
+     "tables": "node tools/verify/make-tables.ts",
+     "check": "node cook/check.ts",
+     "cook": "node cook/cook.ts",
+-    "pack": "node --max-old-space-size=12288 cook/pack.ts",
++    "pack": "node --max-old-space-size=12288 tools/build/pack.ts",
+     "prove": "node tools/prove/prove.ts",
+     "fold": "node cook/fold.ts",
+     "pages": "vite --host 127.0.0.1",
+diff --git a/tests/cook/packed/tower.pack b/tests/cook/packed/tower.pack
+index dfa0034a..c11b6625 100644
+--- a/tests/cook/packed/tower.pack
++++ b/tests/cook/packed/tower.pack
+@@ -3,6 +3,7 @@
+ packs of: block:small/tower
+ lie at: https://example.org/packs/
+ licence: Free for anybody
++cooked from: recipes.tar.gz
+ sample:
+   part: ground
+   of: block:small/tower
+diff --git a/tests/cook/packs.test.ts b/tests/cook/packs.test.ts
+index d4fe5531..8f71a6ac 100644
+--- a/tests/cook/packs.test.ts
++++ b/tests/cook/packs.test.ts
+@@ -1,13 +1,13 @@
+ import { execFileSync } from 'node:child_process';
+ import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+ import { tmpdir } from 'node:os';
+-import { join } from 'node:path';
++import { basename, join } from 'node:path';
+ import { inflateRawSync } from 'node:zlib';
+ import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+ import type { Source } from '../../contract/evidence.ts';
+ import type { Ground } from '../../contract/ground.ts';
+ import type { RecipeFile, World } from '../../contract/world.ts';
+-import { pack, packsAsked } from '../../cook/command/pack.ts';
++import { packsAsked } from '../../cook/command/pack.ts';
+ import { packOf, readmeOf } from '../../cook/pack/make.ts';
+ import { openPack, type Pack, standsWith, writePack } from '../../cook/pack/pack.ts';
+ import { fileOf, groundOf, recipesOf, subjectOf, type Told, withOthers } from '../../cook/pack/recipes.ts';
+@@ -15,7 +15,7 @@ import { faultsIn } from '../../cook/prove.ts';
+ import { cookWorld } from '../../cook/release.ts';
+ import { shelfInMemory } from '../../cook/shelf.ts';
+ import { gatherCrew } from '../../cook/work/crew.ts';
+-import type { Fetching } from '../../tools/build/packs.ts';
++import { cookMissing, type Fetching, inOneFile, packAsFile } from '../../tools/build/packs.ts';
+ import { cookWorlds } from '../../tools/build/worlds.ts';
+ import { filesOf, WORLDS, worldIn } from '../worlds/worlds.ts';
+ import { fileOf as bytesOf, type Cooked, coarser, cooked, copyOf, noMemory } from './cooked.ts';
+@@ -122,6 +122,7 @@ describe('a world that takes a pack in', { timeout: 60_000 }, () => {
+   let world: string;
+   /** What the command that made the pack has said, and the pack as a build gets it. */
+   let made: { readonly isFine: boolean; readonly said: string };
++  let path: string;
+   let file: Uint8Array;
+   let address: string;
+ 
+@@ -138,11 +139,13 @@ describe('a world that takes a pack in', { timeout: 60_000 }, () => {
+     cpSync(join(HERE, 'packed/ground.yaml'), join(whole, 'ground.yaml'));
+ 
+     const lines: string[] = [];
+-    made = { isFine: await pack([world, whole], into, (line) => lines.push(line)), said: lines.join('\n') };
+-    const [key = ''] = readdirSync(join(into, 'packs'));
+-    packedAs(join(folder, 'made.tar'), join(into, 'packs', key));
+-    file = new Uint8Array(readFileSync(join(folder, 'made.tar')));
+-    address = `https://example.org/packs/${key}.tar`;
++    made = {
++      isFine: await packAsFile([world, whole], into, (line) => lines.push(line)),
++      said: lines.join('\n'),
++    };
++    [path = ''] = tarsIn(into);
++    file = new Uint8Array(readFileSync(path));
++    address = `https://example.org/packs/${basename(path)}`;
+   });
+ 
+   /** Builds the world for a site, and gives all its pages by their names, with what was said. */
+@@ -161,7 +164,7 @@ describe('a world that takes a pack in', { timeout: 60_000 }, () => {
+   });
+ 
+   test('has the terms and the credits in a file for whoever finds it', () => {
+-    const readme = execFileSync('tar', ['-xOf', join(folder, 'made.tar'), './README.txt']).toString();
++    const readme = execFileSync('tar', ['-xOf', path, './README.txt']).toString();
+     expect(readme).toContain('Anybody may take and use this whole pack on these terms: Free for anybody');
+     expect(readme).toContain('To be named as: Whoever drew the old map');
+   });
+@@ -200,13 +203,41 @@ describe('a world that takes a pack in', { timeout: 60_000 }, () => {
+ 
+   /** The pack with other words in one of its files. */
+   function withWords(name: string, words: string): Uint8Array {
+-    const [other, path] = [mkdtempSync(join(folder, 'other-')), join(folder, 'other.tar')];
+-    execFileSync('tar', ['-xf', join(folder, 'made.tar'), '-C', other]);
++    const [other, changed] = [mkdtempSync(join(folder, 'other-')), join(folder, 'other.tar')];
++    execFileSync('tar', ['-xf', path, '-C', other]);
+     writeFileSync(join(other, name), words);
+-    packedAs(path, other);
+-    return new Uint8Array(readFileSync(path));
++    inOneFile(other, changed);
++    return new Uint8Array(readFileSync(changed));
+   }
+ 
++  test('is cooked where nobody has done it yet, out of the recipe that lies beside the packs', async () => {
++    const recipes = join(folder, 'recipes.tar.gz');
++    execFileSync('tar', ['-czf', recipes, '-C', join(folder, 'whole'), '.']);
++    const [into, asked] = [mkdtempSync(join(folder, 'missing-')), [] as string[]];
++    const missing = async (there: readonly string[]) => {
++      const host = {
++        looking: async (address: string) => there.includes(address),
++        fetching: async (address: string) => {
++          asked.push(address);
++          return new Uint8Array(readFileSync(recipes));
++        },
++      };
++      const said: string[] = [];
++      return { isFine: await cookMissing(world, into, host, (line) => said.push(line)), said: said.join() };
++    };
++    expect(await missing([address])).toEqual({
++      isFine: true,
++      said: expect.stringContaining('is there already'),
++    });
++    expect(asked).toEqual([]);
++
++    expect(await missing([])).toMatchObject({ isFine: true });
++    expect(asked).toEqual(['https://example.org/packs/recipes.tar.gz']);
++    const [cooked = ''] = tarsIn(into);
++    expect(basename(cooked)).toBe(basename(path));
++    expect((await built(async () => new Uint8Array(readFileSync(cooked)))).said).toContain('out of the pack');
++  });
++
+   test('has another key as soon as a page could come out otherwise, and only then', async () => {
+     const keyIn = async (folder: string) => {
+       const [asked] = await packsAsked(folder);
+@@ -234,6 +265,12 @@ describe('a world that takes a pack in', { timeout: 60_000 }, () => {
+ /** The tower of the small world stands on a ground here, so it stands as high as that. */
+ const [LOW, HIGH] = ['place: { ground: [12, 12] }', 'place: { ground: [12, 12], height: 12 }'];
+ 
++/** The packs in one file each that lie in a folder for what is cooked. */
++function tarsIn(cooked: string): string[] {
++  const packs = join(cooked, 'packs');
++  return readdirSync(packs).flatMap((name) => (name.endsWith('.tar') ? [join(packs, name)] : []));
++}
++
+ /** What the small world tells of that ground by itself. */
+ const HUT = `
+ part: ground
+@@ -250,12 +287,6 @@ function holds(file: Uint8Array): string | undefined {
+   return /"holds":"(\w+)"/.exec(inflateRawSync(file).toString('latin1'))?.[1];
+ }
+ 
+-/** Makes one file of a pack, with its pages at the end. The machine alone would choose the order of what is in it. */
+-function packedAs(path: string, pack: string) {
+-  const names = readdirSync(pack).filter((name) => name !== 'pages');
+-  execFileSync('tar', ['-cf', path, '-C', pack, ...[...names.sort(), 'pages'].map((name) => `./${name}`)]);
+-}
+-
+ /** Where the last page in the file of a pack ends. After it come only the empty blocks at the end of an archive. */
+ function lastOf(file: Uint8Array): number {
+   let at = file.length;
+diff --git a/tools/build/pack.ts b/tools/build/pack.ts
+new file mode 100644
+index 00000000..cc3ae763
+--- /dev/null
++++ b/tools/build/pack.ts
+@@ -0,0 +1,17 @@
++import { resolve } from 'node:path';
++import { cookMissing, fetched, isThere, packAsFile } from './packs.ts';
++
++/*
++ * The command `npm run pack -- <world> <the whole recipe of a ground>`. Without a recipe it cooks the packs that fit the
++ * world and that nobody has cooked yet, out of the recipes that lie beside them.
++ */
++
++const given = process.argv.slice(2);
++const cooked = resolve(import.meta.dirname, '../../cooked');
++const [world, ...more] = given;
++const host = { looking: isThere, fetching: fetched };
++const isFine =
++  world !== undefined && more.length === 0
++    ? await cookMissing(world, cooked, host, console.log)
++    : await packAsFile(given, cooked, console.log);
++process.exitCode = isFine ? 0 : 1;
+diff --git a/tools/build/packs.ts b/tools/build/packs.ts
+index 1ee8cb5c..6a64c3ae 100644
+--- a/tools/build/packs.ts
++++ b/tools/build/packs.ts
+@@ -1,10 +1,10 @@
+ import { execFileSync } from 'node:child_process';
+-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
++import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+ import { tmpdir } from 'node:os';
+ import { join } from 'node:path';
+ import type { Say } from '../../cook/command/cook.ts';
+-import { type PackAsked, packsAsked } from '../../cook/command/pack.ts';
+-import { openPack, type Pack } from '../../cook/pack/pack.ts';
++import { type PackAsked, pack, packsAsked } from '../../cook/command/pack.ts';
++import { openPack, PAGES, type Pack } from '../../cook/pack/pack.ts';
+ 
+ /*
+  * The packs that a build brings to the worlds of a site. A pack holds a piece of ground that was cooked before, such as a
+@@ -17,6 +17,9 @@ import { openPack, type Pack } from '../../cook/pack/pack.ts';
+ /** Gives the file at an address, or says why there is none. */
+ export type Fetching = (address: string) => Promise<Uint8Array | { readonly fault: string }>;
+ 
++/** Says whether there is a file at an address. */
++export type Looking = (address: string) => Promise<boolean>;
++
+ /** So long a build waits for a pack, in milliseconds. */
+ const PATIENCE = 120_000;
+ 
+@@ -38,6 +41,85 @@ export const fetched: Fetching = async (address) => {
+   return { fault: `${fault} ${address}` };
+ };
+ 
++export const isThere: Looking = async (address) => {
++  const signal = AbortSignal.timeout(PATIENCE);
++  // A host may send whoever asks on to another one. That is answer enough.
++  const answer = await fetch(address, { method: 'HEAD', redirect: 'manual', signal });
++  if (answer.status >= 500) throw new Error(`The answer was ${answer.status} at ${address}`);
++  return answer.status < 400;
++};
++
++/** Cooks a pack as `pack` does, and puts it into one file, just as a build asks for it. It answers whether all went well. */
++export async function packAsFile(given: readonly string[], cooked: string, say: Say): Promise<boolean> {
++  const made = await pack(given, cooked, say);
++  if (!made) return false;
++  const file = `${made.folder}.tar`;
++  inOneFile(made.folder, file);
++  say(`\nThe pack lies in ${file}. A build looks for it at ${made.address}${made.key}.tar`);
++  return true;
++}
++
++/** Puts a pack into one file, with its pages at the end. The machine alone would choose the order of what is in it. */
++export function inOneFile(pack: string, file: string): void {
++  const names = readdirSync(pack).filter((name) => name !== PAGES);
++  execFileSync('tar', ['-cf', file, '-C', pack, ...[...names.sort(), PAGES].map((name) => `./${name}`)]);
++}
++
++/**
++ * Cooks the packs that fit a world and that nobody has cooked yet. The whole recipe of each ground lies beside its packs.
++ * It answers whether every pack is there now, either at its address or in the folder for what is cooked.
++ */
++export async function cookMissing(
++  world: string,
++  cooked: string,
++  host: { readonly looking: Looking; readonly fetching: Fetching },
++  say: Say,
++): Promise<boolean> {
++  let isFine = true;
++  for (const asked of await packsAsked(world)) {
++    if ('fault' in asked) say(asked.fault);
++    else if (await host.looking(`${asked.address}${asked.key}.tar`)) {
++      say(`The pack with the ground of "${asked.of}" and the key ${asked.key} is there already.`);
++      continue;
++    } else if (await cookedFrom(world, asked, cooked, host.fetching, say)) continue;
++    isFine = false;
++  }
++  return isFine;
++}
++
++async function cookedFrom(
++  world: string,
++  { of, address, recipes }: PackAsked,
++  cooked: string,
++  fetching: Fetching,
++  say: Say,
++): Promise<boolean> {
++  if (recipes === undefined) {
++    say(`Nobody says which file the packs with the ground of "${of}" are cooked from.`);
++    return false;
++  }
++  const file = await fetching(`${address}${recipes}`);
++  if ('fault' in file) {
++    say(`The whole recipe of the ground of "${of}" cannot be had. ${file.fault}`);
++    return false;
++  }
++  const folder = mkdtempSync(join(tmpdir(), 'omnia-recipes-'));
++  try {
++    unpacked(file, recipes, folder);
++    return await packAsFile([world, folder], cooked, say);
++  } finally {
++    rmSync(folder, { recursive: true, force: true });
++  }
++}
++
++/** Unpacks a file into a folder. The file itself does not stay there. */
++function unpacked(file: Uint8Array, name: string, into: string): void {
++  const packed = join(into, name);
++  writeFileSync(packed, file);
++  execFileSync('tar', ['-xf', packed, '-C', into], { stdio: 'pipe' });
++  rmSync(packed);
++}
++
+ /** Fetches the packs that fit a world, and does something with those that can be used. They are gone after that. */
+ export async function withPacks<Came>(
+   world: string,
+@@ -70,11 +152,10 @@ async function packFor(
+   const { address, key } = asked;
+   const file = await fetching(`${address}${key}.tar`);
+   if ('fault' in file) return file;
+-  const [packed, into] = [join(folder, `${key}.tar`), join(folder, key)];
+-  writeFileSync(packed, file);
++  const into = join(folder, key);
+   mkdirSync(into);
+   try {
+-    execFileSync('tar', ['-xf', packed, '-C', into], { stdio: 'pipe' });
++    unpacked(file, `${key}.tar`, into);
+     return await openPack(into, asked);
+   } catch (error) {
+     return { fault: `It cannot be opened: ${saidBy(error)}` };
