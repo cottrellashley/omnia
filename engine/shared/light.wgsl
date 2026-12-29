@@ -347,8 +347,9 @@ fn lit(surface: Surface, point: vec3f, toward: vec3f) -> vec3f {
   let dim = surface.colour * used * NIGHT * (0.25 + 0.75 * seen * seen);
   // The same convention as NIGHT, for a globe in clear air. On the dark side the eye can still
   // make out a coast against the water. Only the lamps mark settlements.
-  let reflected = mix(dim, dim * vec3f(0.7, 0.85, 1.45) + vec3f(0.0012, 0.0045, 0.012) *
-    (1 - 0.7 * water), sky);
+  // Open water is already blue. Keep its night exposure below the diffuse glow of land.
+  let tint = vec3f(0.7, 0.85, 1.45 - 0.45 * water);
+  let reflected = mix(dim, dim * tint + vec3f(0.0012, 0.0045, 0.012) * (1 - 0.85 * water), sky);
   return sum + reflected * saturate(night);
 }
 
