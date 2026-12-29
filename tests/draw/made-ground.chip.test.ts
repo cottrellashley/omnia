@@ -11,7 +11,7 @@ import { WINDOW } from '../../tools/prove/steps.ts';
 import { cooked } from '../cook/cooked.ts';
 import { worldWithMadeGround } from '../worlds/worlds.ts';
 
-/* How ground that is made by rules is drawn while a finer level of it comes in over a coarser one. */
+/* How ground that is made by rules is drawn. */
 
 const REPOSITORY = resolve(import.meta.dirname, '../..');
 const PATIENCE = 120_000;
@@ -62,6 +62,16 @@ async function pixelsOf(plan: Plan): Promise<Buffer> {
   return PNG.sync.read(Buffer.from(await screen.picture(plan))).data;
 }
 
+/** The colours of one picture that another has not. */
+const apart = (one: Buffer, other: Buffer) => one.filter((byte, at) => Math.abs(byte - (other[at] ?? 0)) > 8);
+
+// The crowns of the trees of towns are painted first, and all others once a plant that has one comes near.
+test('the first picture of a plant has its crown', { timeout: PATIENCE }, async () => {
+  const plan = await release.planned(viewOf([-12, 30], 300), WINDOW);
+  const [grown, bare] = [await pixelsOf(plan), await pixelsOf(withCovers(plan, (page) => page))];
+  expect(apart(grown, bare).length).toBeGreaterThan(grown.length / 20);
+});
+
 describe('a finer level of made ground', { timeout: PATIENCE }, () => {
   // On the park sand and stone lie in patches on the grass.
   test('never shows a colour on its way in that neither it nor the coarser one has there', async () => {
@@ -87,8 +97,6 @@ describe('a finer level of made ground', { timeout: PATIENCE }, () => {
       ),
     ];
     // It is on its way: neither of the two pictures is there yet.
-    const apart = (one: Buffer, other: Buffer) =>
-      one.filter((byte, at) => Math.abs(byte - (other[at] ?? 0)) > 8);
     expect(apart(before, halfway).length).toBeGreaterThan(1_000);
     expect(apart(after, halfway).length).toBeGreaterThan(1_000);
     const strange = halfway.filter((byte, at) => {

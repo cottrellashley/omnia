@@ -464,29 +464,34 @@ fn add_layers(
   let up = spot.up;
   for (var above = places.y; above > places.x && *left > 0.002; above -= 1) {
     let layer = layers[balls[ball].first + above - 1];
+    let behind = layer.first + layer.sheets;
     var covers = 0.0;
     // Of the sheets that meet here, the one that covers the most says how the ground looks.
     var most = 0.0;
     var by = 0u;
-    for (var which = layer.first; which < layer.first + layer.sheets && covers < 1; which += 1) {
-      if dot(up, sheets[which].round.xyz) < sheets[which].round.w { continue; }
-      let turned = carriers[sheets[which].carrier].axes;
-      let on = on_carrier(sheets[which].carrier, spot);
-      let cover = cover_of(which, balls[ball].tiled, Under(up * turned, on, toward * turned, bare.square, pixel, 0));
-      if cover > most {
-        most = cover;
-        by = which;
+    for (var which = layer.first; which < behind; which += 1) {
+      if dot(up, sheets[which].round.xyz) >= sheets[which].round.w {
+        let turned = carriers[sheets[which].carrier].axes;
+        let on = on_carrier(sheets[which].carrier, spot);
+        let cover = cover_of(which, balls[ball].tiled, Under(up * turned, on, toward * turned, bare.square, pixel, 0));
+        if cover > most {
+          most = cover;
+          by = which;
+        }
+        // Where two plates meet, each covers its part of the pixels between them.
+        covers = min(1, covers + cover);
       }
-      // Where two plates meet, each covers its part of the pixels between them.
-      covers = min(1, covers + cover);
+      if covers >= 1 || which + 1 == behind { break; }
     }
-    if covers <= 0 { continue; }
-    let turned = carriers[sheets[by].carrier].axes;
-    let here = Spot(up * turned, bare.north, bare.pixel, bare.square, bare.climate, bare.warmth);
-    let one = skin_of(sheets[by].look, here);
-    let share = *left * covers * one.hides;
-    *skin = added(*skin, one, turned, share);
-    *left -= share;
+    if covers > 0 {
+      let turned = carriers[sheets[by].carrier].axes;
+      let here = Spot(up * turned, bare.north, bare.pixel, bare.square, bare.climate, bare.warmth);
+      let one = skin_of(sheets[by].look, here);
+      let share = *left * covers * one.hides;
+      *skin = added(*skin, one, turned, share);
+      *left -= share;
+    }
+    if above == places.x + 1 || *left <= 0.002 { break; }
   }
 }
 
@@ -515,37 +520,53 @@ struct Under {
 }
 
 // How much of a pixel a sheet covers.
+//
+// Close to an outline it reads the sheet twice. A chip builds anew all that reads a sheet for each place that asks for it, so
+// both readings are turns of one loop, and nearly every pixel is done after the first.
 fn cover_of(which: u32, tiled: f32, under: Under) -> f32 {
-  let far = far_inside(which, tiled, under.on);
-  // However aslant the eye sees the ground, no outline is so close that this pixel could show it.
   let square = max(under.square, 0.05);
-  if abs(far.x) * square >= 0.5 * under.pixel {
-    // Nearly all of the ground lies well inside an outline. This is no `select`, because that works out both of its sides, and
-    // so the ragged edge of a coast would be worked out for all of the land behind it.
-    if far.x > 0 { return 1; }
-    return past_the_outline(which, far, under);
+  var on = under.on;
+  var cover = 0.0;
+  for (var turn = 0u; turn < 2; turn += 1) {
+    let far = far_inside(which, tiled, on);
+    if turn == 1 {
+      if far.x > 0 { cover = 1; }
+      break;
+    }
+    // However aslant the eye sees the ground, no outline is so close that this pixel could show it. Nearly all of the ground
+    // lies so well inside.
+    let is_clear = abs(far.x) * square >= 0.5 * under.pixel;
+    if is_clear && far.x > 0 {
+      cover = 1;
+      break;
+    }
+    // Along the way to the outline a pixel is as long as the ground lies aslant there.
+    let long = under.pixel * aslant(far.yz, under);
+    if !is_clear { cover = saturate(0.5 + far.x / long); }
+    if far.x <= 0 {
+      cover = max(cover, past_the_outline(which, far, under, long));
+      break;
+    }
+    // Two outlines of one sheet may share an edge, and there the distance falls to 0 with ground on both sides. So the
+    // second turn looks one pixel of the tile beyond the edge.
+    let steep = dot(far.yz, far.yz);
+    if steep < 0.25 {
+      cover = 1;
+      break;
+    }
+    let step = far.yz / steep * (far.x / QUARTER + 1 / (TILE_PIXELS * f32(1u << sheets[which].level)));
+    on.cube.share -= step;
+    on.grown -= step;
   }
-
-  // Along the way to the outline a pixel is as long as the ground lies aslant there.
-  let cover = saturate(0.5 + far.x / (under.pixel * aslant(far.yz, under)));
-  if far.x <= 0 { return max(cover, past_the_outline(which, far, under)); }
-
-  // Two outlines of one sheet may share an edge, and there the distance falls to 0 with ground on both sides. So this
-  // looks one pixel of the tile beyond the edge.
-  let steep = dot(far.yz, far.yz);
-  if steep < 0.25 { return 1; }
-  let step = far.yz / steep * (far.x / QUARTER + 1 / (TILE_PIXELS * f32(1u << sheets[which].level)));
-  var over = under.on;
-  over.cube.share -= step;
-  over.grown -= step;
-  return select(cover, 1.0, far_inside(which, tiled, over).x > 0);
+  return cover;
 }
 
 // How much of a pixel outside an outline is covered by the capes that a ragged coast has there.
 //
 // They only ever reach out of an outline, and never cut into it. Two outlines often share an edge, and bays along that would
 // open a sea in the middle of a land. The noise lies on what carries the sheet, so a coast keeps its shape as it drifts.
-fn past_the_outline(which: u32, far: vec3f, under: Under) -> f32 {
+// `long`: how long a pixel is along the way to the outline.
+fn past_the_outline(which: u32, far: vec3f, under: Under, long: f32) -> f32 {
   // A grid tells no distance beyond 16 of its pixels.
   let told = 15 * QUARTER / TILE_PIXELS / f32(1u << sheets[which].level);
   let most = min(frayed_by(sheets[which].look), told);
@@ -554,7 +575,7 @@ fn past_the_outline(which: u32, far: vec3f, under: Under) -> f32 {
   let out = far.x + most * capes.w;
   // The capes make the edge steeper than an outline is, and it is no wider than a pixel all the same.
   let steep = most * length(capes.xyz);
-  return saturate(0.5 + out / (under.pixel * aslant(far.yz, under) * sqrt(1 + steep * steep)));
+  return saturate(0.5 + out / (long * sqrt(1 + steep * steep)));
 }
 
 // Where a spot lies on the cube, for what is carried so.
@@ -611,9 +632,9 @@ fn far_inside(which: u32, tiled: f32, on: Near) -> vec3f {
     counts = 0;
     for (var next = 0u; next < 4; next += 1) {
       let part = tiles[at - 1].parts[next];
-      if part.counts <= 0 { break; }
       far += part.counts * in_part(part, level - part.coarser, over_tile(place, first, part.coarser));
       counts += part.counts;
+      if next == 3 || tiles[at - 1].parts[next + 1].counts <= 0 { break; }
     }
   }
   // What is a thousandth short of 1 falls short by rounding alone, or is as good as all.
