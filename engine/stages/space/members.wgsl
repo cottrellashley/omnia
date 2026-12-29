@@ -106,18 +106,25 @@ override THINNEST: f32;
 override FULL: f32;
 override NEAREST: f32;
 
-var<workgroup> laid_out: array<Point, TOGETHER>;
+// Each bit stands for one of the 64 members. The two words start at zero for each workgroup.
+var<workgroup> visible: array<atomic<u32>, 2>;
 
 @compute @workgroup_size(TOGETHER)
 fn lay_out(@builtin(workgroup_id) group: vec3u, @builtin(local_invocation_index) one: u32) {
   let eighth = eighths[group.x];
-  laid_out[one] = seen(cells[eighth / 8], (eighth % 8) * TOGETHER + one);
+  let point = seen(cells[eighth / 8], (eighth % 8) * TOGETHER + one);
+  let word = one / 32;
+  let bit = 1u << (one % 32);
+  if (point.light > 0) { atomicOr(&visible[word], bit); }
   workgroupBarrier();
-  let is_seen = laid_out[one].light > 0;
-  var before = 0u;
-  for (var other = 0u; other < one; other += 1) { before += u32(laid_out[other].light > 0); }
-  if (is_seen) { points[group.x * TOGETHER + before] = laid_out[one]; }
-  if (one == TOGETHER - 1) { seen_in[group.x] = before + u32(is_seen); }
+  // Count only earlier members so that each keeps its place regardless of the order of writes.
+  let low = atomicLoad(&visible[0]);
+  let high = atomicLoad(&visible[1]);
+  if (point.light > 0) {
+    let before = select(countOneBits(low & (bit - 1)), countOneBits(low) + countOneBits(high & (bit - 1)), word == 1);
+    points[group.x * TOGETHER + before] = point;
+  }
+  if (one == TOGETHER - 1) { seen_in[group.x] = countOneBits(low) + countOneBits(high); }
 }
 
 fn seen(cell: Cell, at: u32) -> Point {

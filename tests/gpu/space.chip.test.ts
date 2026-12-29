@@ -297,6 +297,34 @@ describe('the lights of a catalogue', { timeout: 60_000 }, () => {
     }
   });
 
+  test('keep their order on either side of the halfway mark, even after an empty group', async () => {
+    const [looking] = VIEWS as [Looking];
+    const { catalogue, ...bare } = seenAt(looking);
+    if (!catalogue) throw new Error('This view shows its catalogue.');
+    const edges = [0, 31, 32, 63];
+    // Four at the ends of the two words, none, all, then one in a group with no other entries.
+    const count = 3 * TOGETHER + 1;
+    const list = Array.from({ length: count }, (_, at) => {
+      const light = edges.includes(at) || at >= 2 * TOGETHER;
+      return [(at % TOGETHER) / 256, 0, 0, 0, 0, 0, light ? 1 : 0, 6000];
+    }).flat();
+    const seen = { ...bare, strewn: [], catalogue: { ...catalogue, count, page: 'ends of each word' } };
+    const sight = sightIn(WINDOW);
+    const told = await shown.page.evaluate(([seen, sight, list]) => space.layOut(seen, sight, list), [
+      seen,
+      sight,
+      list,
+    ] as const);
+    expect(shown.faults).toEqual([]);
+    expect(told.before).toEqual([0, 4, 4, 68]);
+    expect(told.squares).toEqual([4, 69, 0, 0]);
+    const [some, , all, last] = pointsIn(told, sight);
+    if (!all) throw new Error('A full group is missing.');
+    expect(new Set(all.map(({ on }) => on[0])).size).toBe(TOGETHER);
+    expect(some).toEqual(edges.map((at) => all[at]));
+    expect(last).toEqual([all[0]]);
+  });
+
   test('come out evenly, while as much of the stars goes that they stand for', async () => {
     const [looking] = VIEWS as [Looking];
     const { catalogue, ...bare } = seenAt(looking);
