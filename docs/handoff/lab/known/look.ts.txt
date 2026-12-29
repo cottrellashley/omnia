@@ -1,0 +1,49 @@
+// Stills of the real page on the software chip: look.ts <repo> <cooked folder> <out folder> <shots.json> [width] [height]
+// A shot: { "label", "lon", "lat", "width", "date": "-8000-07-02", "chosen"?, "hour"? }. The hour is that of the place, and is noon unless told.
+import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
+import { basename, join, resolve } from 'node:path';
+const [repo, cooked, out, list, wide = '1100', high = '800'] = process.argv.slice(2) as string[];
+const at = (p: string) => import(join(resolve(repo as string), p));
+const { openOwnChrome } = await at('tools/browser/own.ts');
+const { fetched } = await at('tools/build/packs.ts');
+const { buildSite, serveSite } = await at('tools/build/site.ts');
+const { gregorian } = await at('contract/time/gregorian.ts');
+const yaml = readFileSync(join(resolve(repo as string), 'content/cosmos/release.yaml'), 'utf8');
+const zero = (/day zero: *"?([-\d]+)/.exec(yaml) ?? [])[1] as string;
+const calendar = gregorian(zero).value;
+const world = basename(resolve(cooked as string)); const site = process.env.SITE ?? `/tmp/site-${process.pid}`;
+if (!existsSync(join(site, 'omnia/index.html'))) await buildSite(resolve(repo as string), site, [], console.warn, fetched);
+mkdirSync(join(site, 'worlds'), { recursive: true });
+if (existsSync(join(site, 'worlds', world))) unlinkSync(join(site, 'worlds', world));
+symlinkSync(resolve(cooked as string), join(site, 'worlds', world), 'junction');
+const page0 = join(site, 'omnia/index.html');
+if (!readFileSync(page0, 'utf8').includes('name="worlds"')) writeFileSync(page0, readFileSync(page0, 'utf8').replace('</head>', `<meta name="world" content="${world}"><meta name="worlds" content="${world}"></head>`));
+const served = await serveSite(resolve(repo as string), site);
+mkdirSync(out as string, { recursive: true });
+const browser = await openOwnChrome(true);
+try {
+  const context = await browser.newContext({ viewport: { width: Number(wide), height: Number(high) } });
+  const page = await context.newPage();
+  page.on('pageerror', (e: Error) => console.log('page error', e.message));
+  page.on('response', (r: any) => { if (r.status() >= 400) console.log('missing', r.status(), r.url()); });
+  page.on('console', (m: any) => { if (m.type() === 'error') console.log('console', m.text().slice(0, 300)); });
+  const shots = JSON.parse(readFileSync(list as string, 'utf8'));
+  let first = true;
+  for (const s of shots) {
+    const hour = (s.hour ?? 12) - s.lon / 15; const h = ((hour % 24) + 24) % 24;
+    const told = `${s.date} ${String(Math.floor(h)).padStart(2, '0')}:${String(Math.floor((h % 1) * 60)).padStart(2, '0')}:00`;
+    const reading = calendar.read(told); if (!reading.value) throw new Error(JSON.stringify(reading));
+    const { day, nanoseconds } = reading.value.from;
+    const link = `release=${world}&chosen=${s.chosen ?? 'block:cosmos/earth'}&follows=${s.follows ?? 'body'}&stars=0,0&ground=${s.lon},${s.lat}&width=${s.width}&date=${day},${nanoseconds}${s.style ? `&style=${s.style}` : ''}`;
+    const began = Date.now();
+    if (first) await page.goto(new URL(`/omnia/?world=${world}#${link}`, served.address).href, { waitUntil: 'commit' });
+    else await page.evaluate((l: string) => { location.hash = l; }, link);
+    if (first) await page.waitForFunction(() => document.body?.dataset.shown === 'yes', undefined, { timeout: 300000 });
+    first = false;
+    await page.waitForTimeout(700);
+    await page.waitForFunction(() => ['yes', 'time runs'].includes(document.body?.dataset.shown ?? ''), undefined, { timeout: 170000 }).catch(() => console.log(s.label, 'not at rest'));
+    await page.waitForTimeout(s.wait ?? 2500);
+    writeFileSync(join(out as string, `${s.label}.png`), await page.screenshot({ timeout: 120000 }));
+    console.log(s.label, ((Date.now() - began) / 1000).toFixed(1), 's');
+  }
+} finally { await browser.close(); await served.close(); if (!process.env.SITE) rmSync(site, { recursive: true, force: true }); }

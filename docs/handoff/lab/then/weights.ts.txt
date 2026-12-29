@@ -1,0 +1,19 @@
+// What the 30 heaviest tiles of a level take on the heaviest dates: weights.ts <recipes>
+import { readFileSync } from 'node:fs';
+const [recipes] = process.argv.slice(2);
+const map = JSON.parse(readFileSync(`${recipes}/from-above.json`, 'utf8'))[0];
+const looks = new Map<string, Map<string, number>>(); const levels = [6, 7, 8, 9, 10, 11];
+for (const s of map.picture.sheets) {
+  if (s.level < 6 || s.level > 11 || s.face !== 3 || s.life?.start === 1964) continue;
+  const name = !s.life ? 'now' : s.life.end === 1964 ? 'light' : s.life.end === 1650 ? '1625' : String(s.life.end);
+  const file = readFileSync(`${recipes}/${s.folded}`); let at = 0; const own = looks.get(name) ?? new Map(); looks.set(name, own);
+  for (let i = 0; i < s.across * s.up; i++) { const n = file.readUInt32LE(at); at += 4 + n; own.set(`${s.level}/${s.x + (i % s.across)}/${s.y + s.up - 1 - Math.floor(i / s.across)}`, n); }
+}
+const old = looks.get('1925')!;
+const pairs = [['1625', '1720'], ['1720', '1790'], ['1790', '1845'], ['1845', '1885'], ['1885', '1925'], ['1925', 'light'], ['now']];
+for (const level of levels) console.log(level, pairs.map((pair) => {
+  const all = new Set([...looks.values()].flatMap((l) => [...l.keys()]).filter((k) => k.startsWith(`${level}/`)));
+  // A tile without an old look shows today's.
+  const of = (k: string) => (old.has(k) ? pair.reduce((s, n) => s + (looks.get(n)!.get(k) ?? 0), 0) : (looks.get('now')!.get(k) ?? 0));
+  const most = [...all].map(of).sort((a, b) => b - a).slice(0, 30); return `${pair.join('+')} ${(most.reduce((a, b) => a + b, 0) / 720e3 * 100).toFixed(0)}%`;
+}).join('  '));
