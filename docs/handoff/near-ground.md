@@ -8,7 +8,7 @@ This page has two topics: the looks of natural ground, such as ice and the floor
 
 | Piece | Where it is | Why it is so |
 |---|---|---|
-| Fifteen natural grounds. Each has something new to show at every width, from 5 km down to a hand | `kit/looks/wilds`, their names in `kit/looks/grounds.ts`, and who lies where in `content/cosmos/typical.yaml`. Pull request 215 brings them | [D-0228](../decisions/0228-natural-ground-is-laid-out-of-prints.md), [look.md](../look.md#natural-ground) |
+| Fifteen natural grounds. Each has something new to show at every width, from 5 km down to a hand | `kit/looks/wilds`, their names in `kit/looks/grounds.ts`, and who lies where in `content/cosmos/typical.yaml` | [D-0228](../decisions/0228-natural-ground-is-laid-out-of-prints.md), [look.md](../look.md#natural-ground) |
 | The land where New York stands, from 24,500 BC to 1624: ice, then stones, mud and tundra, then woods with their floor. It goes from 6 km down to a fallen leaf and on into the soil | `content/new-york/before` | [How it came about](../log/2026-12-29-old-new-york-in-natural-grounds.md) |
 | Houses with walls, roofs and windows, streets, parks, bridges, shadows and ink | `engine/stages/ground`, `engine/shared`, `kit/templates`, `kit/looks` | [Change 0020](../changes/0020-the-near-ground-drawn.md) names a note for each part |
 | The Statue of Liberty and 14 other landmarks, built by hand out of plain parts | `content/new-york/statue.yaml` and `landmarks.yaml` | [The landmarks](../log/2026-12-29-the-landmarks-of-new-york.md), [the statue](../log/2026-12-29-into-the-copper-of-the-statue.md) |
@@ -68,7 +68,7 @@ For the city: a view of a town in the rig, and a test on the software chip that 
 
 ## Good to know
 
-- The recipes in `content/new-york/before` were made by scripts, which `docs/handoff/time/new-york-before` holds. Where a script there still names a look of the town, such as `gravel`, `soil`, `scrub` or `wood`, the recipe names a natural ground by now: `stones`, `mud`, `tundra`, `forest floor` or `needle floor`, `wild grass` and `bare rock`. The layers with ponds and cracks on the ice are gone, because the look of the ice has both.
+- The recipes in `content/new-york/before` were made by the scripts in `docs/handoff/time/new-york-before`. Both name the same looks, so change a look in both.
 - To look at a place in the days of the ice by daylight, try several hours. The clock of the deep past does not keep to ours: at noon in New York by today's clock it was night in 21,000 BC.
 - The tests that draw need the machine for themselves. With anything beside them they run out of time.
 - At a jump of the date a chosen ball may come to be all at once, and then a view a few radii wide jumps by hundreds of pixels ([D-0090](../decisions/0090-space-is-seen-in-perspective.md)). It was found by chance in the tiny worlds and is not mended.

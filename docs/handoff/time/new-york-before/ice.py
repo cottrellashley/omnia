@@ -52,24 +52,6 @@ def strands(path,belt,many,seed,wide=(8,40)):
     bars=[{'along':np.round(c[a:a+9]).astype(int).tolist(),'width':round(float(2.1*grow[a:a+9].mean())),'bends':'smoothly'} for a in range(0,len(c)-2,8) if (np.hypot(*c[a:a+9].T)<HALF-700).all() and len(c[a:a+9])>1]
     return out,bars
 RIVERS=[([(372,716),(380,760),(398,810),(410,860),(430,930)],620,11,1,(10,46)),([(548,592),(560,640),(590,700),(600,770),(640,850),(660,930)],330,7,2,(6,24)),([(706,532),(716,590),(740,650),(742,720),(780,800)],300,6,3,(6,22)),([(140,842),(150,875),(170,930)],260,5,4,(6,20)),([(838,480),(842,540),(860,600),(880,660)],220,5,5,(5,18))]
-def lens(x,y,way,length,wide,bend,rng):
-    """A crack: long, narrow, and closed at both ends."""
-    t=np.linspace(-1,1,7); u=np.array([np.cos(way),np.sin(way)]); v=np.array([-u[1],u[0]])
-    mid=np.array([x,y])+np.outer(t*length/2,u)+np.outer(bend*(t*t-.4)*length+rng.normal(0,wide*.5,7),v); w=wide/2*np.sqrt(np.maximum(1-t*t,0))+.6
-    up,down=mid+np.outer(w,v),mid-np.outer(w,v); return np.round(np.r_[up,down[::-1]],1).tolist()
-def cracks(d,seed,many):
-    """They open across the way that the ice flows, most of them close to its edge."""
-    rng=np.random.default_rng(seed); gy,gx=np.gradient(nd.gaussian_filter(d,12)); got=[]
-    torn=noise(seed+7,1700,3)
-    for _ in range(many*30):
-        if len(got)>=many: break
-        i,j=rng.integers(20,N-20,2); deep=d[i,j]
-        if deep<60 or np.hypot(X[i,j],Y[i,j])>HALF-700: continue
-        p=np.exp(-deep/900)*.8+.5*np.clip(torn[i,j]-.7,0,1)
-        if rng.random()>p: continue
-        way=np.arctan2(gx[i,j],gy[i,j]*1.0)+rng.normal(0,.12)   # along the edge
-        length=float(rng.uniform(90,520)); got.append({'outline':lens(X[i,j],Y[i,j],way,length,float(rng.uniform(3.5,15)),rng.normal(0,.05),rng)})
-    return got
 def bergs(water,ice,seed,many):
     """Pieces that broke off the ice and drift on the lake."""
     rng=np.random.default_rng(seed); near=nd.distance_transform_edt(~ice)*CELL; inside=nd.distance_transform_edt(water)*CELL; got=[]
@@ -84,7 +66,6 @@ def bergs(water,ice,seed,many):
 def dirt(ice,d,seed,toward):
     """Stones that the ice carries, laid bare where it melts at its edge, in stripes along its way."""
     return ice&(along_flow(seed,85,1300,toward)+1.1*np.exp(-d/160)-.3*d/900>1.15)&(d<2600)
-def ponds(ice,d,seed,rare=1.95): return ice&(noise(seed,190,3)+.5*noise(seed+1,1400,3)>rare)&(d>500)&(d<9000)
 gy,gx=np.gradient(nd.gaussian_filter(np.maximum(dem,0),2),CELL); steep=nd.gaussian_filter(np.hypot(gx,gy),2)
 def rows(h,apart,digits=1): return heights(np.maximum(h,0),apart,digits=digits)
 def of_ice(k):
@@ -99,19 +80,17 @@ def of_ice(k):
     bare=~ice&~lake&((steep>.16)|((noise(62,700,4)>.9)&(off<-600)&(bed>12)))
     till=~ice&~lake&((np.abs(off-300)<750+250*noise(63,900,3))|((off<-900)&(noise(64,900,4)>.1)))
     layers=[
-     {'name':'gravel','look':'gravel','material':'rock','shapes':whole_circle()},
-     {'name':'clay and stones','look':'soil','material':'earth','shapes':shapes(till,None,'smoothly',side=8000,tol=16,least=20000,soft=1.5)},
-     {'name':'low plants','look':'scrub','material':'turf','shapes':shapes(tundra,None,'smoothly',side=8000,tol=16,least=20000,soft=1.5)},
-     {'name':'rock','look':'rock','material':'rock','shapes':shapes(bare,None,'smoothly',side=8000,tol=12,least=9000,soft=1)},
+     {'name':'gravel','look':'stones','material':'rock','shapes':whole_circle()},
+     {'name':'clay and stones','look':'mud','material':'earth','shapes':shapes(till,None,'smoothly',side=8000,tol=16,least=20000,soft=1.5)},
+     {'name':'low plants','look':'tundra','material':'turf','shapes':shapes(tundra,None,'smoothly',side=8000,tol=16,least=20000,soft=1.5)},
+     {'name':'rock','look':'bare rock','material':'rock','shapes':shapes(bare,None,'smoothly',side=8000,tol=12,least=9000,soft=1)},
      {'name':'bars of sand','look':'sand','material':'sand','shapes':bars},
      {'name':'rivers','look':'water','material':'water','shapes':water},
     ]
     if k: layers.append({'name':'lake','look':'water','material':'water','shapes':shapes(lake,None,'smoothly',tol=14,least=20000)})
     layers+=[
      {'name':'ice','look':'ice','material':'water','state':'frozen','shapes':shapes(ice,None,None,side=8000,tol=9,least=20000,soft=.8)},
-     {'name':'stones on the ice','look':'gravel','material':'rock','shapes':shapes(dirt(ice,d,70+k,(-28,-14,-24,-20,-20)[k]),None,'smoothly',tol=8,least=2500,soft=.7)},
-     {'name':'ponds on the ice','look':'pool','material':'water','shapes':shapes(ponds(ice,d,80+k,2.35 if k else 1.95),None,'smoothly',tol=6,least=900,soft=.8)},
-     {'name':'cracks in the ice','look':'water','material':'water','shapes':cracks(d,90+k,420 if k else 900)},
+     {'name':'stones on the ice','look':'stones','material':'rock','shapes':shapes(dirt(ice,d,70+k,(-28,-14,-24,-20,-20)[k]),None,'smoothly',tol=8,least=2500,soft=.7)},
     ]
     if k: layers.append({'name':'pieces of ice on the lake','look':'ice','material':'water','state':'frozen','shapes':bergs(lake,ice,95+k,240)})
     return thing(ident,name,start,end,rows(h,160,0),[l for l in layers if l['shapes']],[],['ice-in-new-york','floor'],53),count(layers),h
@@ -139,13 +118,13 @@ def of_lake():
     groves=noise(21,900,5)>.15
     from_=lambda s,e=end:{'start':s,'end':e}
     layers=[
-     {'name':'gravel','look':'gravel','material':'rock','shapes':[{**whole_circle()[0],'life':from_(T0,T3)}]},
-     {'name':'clay and stones','look':'soil','material':'earth','shapes':shapes(till,from_(T0,T2),'smoothly',side=8000,tol=16,least=20000,soft=1.5)},
-     {'name':'low plants','look':'scrub','material':'turf','shapes':shapes(first,from_(T0,T1),'smoothly',side=8000,tol=16,least=20000,soft=1.5)+shapes(more,from_(T1,T3),'smoothly',side=8000,tol=16,least=20000,soft=1.5)+[{**whole_circle()[0],'life':from_(T3)}]},
-     {'name':'the bed that the lake left','look':'marsh','material':'turf','shapes':shapes(bedland,from_(T1),'smoothly',side=8000,tol=14,least=16000)},
-     {'name':'meadows','look':'grass','material':'turf','shapes':shapes(dry&(noise(67,1000,4)>.75),from_(T1),'smoothly',tol=14,least=9000,soft=1.5)},
-     {'name':'woods of spruce','look':'wood','material':'earth','shapes':shapes(groves&~deep,from_(T3),'smoothly',side=8000,tol=16,least=30000,soft=1.5)},
-     {'name':'rock','look':'rock','material':'rock','shapes':shapes(bare,from_(T0,T1),'smoothly',tol=12,least=9000,soft=1)+shapes(rock,from_(T1),'smoothly',tol=9,least=5000,soft=1)},
+     {'name':'gravel','look':'stones','material':'rock','shapes':[{**whole_circle()[0],'life':from_(T0,T3)}]},
+     {'name':'clay and stones','look':'mud','material':'earth','shapes':shapes(till,from_(T0,T2),'smoothly',side=8000,tol=16,least=20000,soft=1.5)},
+     {'name':'low plants','look':'tundra','material':'turf','shapes':shapes(first,from_(T0,T1),'smoothly',side=8000,tol=16,least=20000,soft=1.5)+shapes(more,from_(T1,T3),'smoothly',side=8000,tol=16,least=20000,soft=1.5)+[{**whole_circle()[0],'life':from_(T3)}]},
+     {'name':'the bed that the lake left','look':'mud','material':'turf','shapes':shapes(bedland,from_(T1),'smoothly',side=8000,tol=14,least=16000)},
+     {'name':'meadows','look':'wild grass','material':'turf','shapes':shapes(dry&(noise(67,1000,4)>.75),from_(T1),'smoothly',tol=14,least=9000,soft=1.5)},
+     {'name':'woods of spruce','look':'needle floor','material':'earth','shapes':shapes(groves&~deep,from_(T3),'smoothly',side=8000,tol=16,least=30000,soft=1.5)},
+     {'name':'rock','look':'bare rock','material':'rock','shapes':shapes(bare,from_(T0,T1),'smoothly',tol=12,least=9000,soft=1)+shapes(rock,from_(T1),'smoothly',tol=9,least=5000,soft=1)},
      {'name':'bars of sand','look':'sand','material':'sand','shapes':bars},
      {'name':'rivers','look':'water','material':'water','shapes':water},
      {'name':'lake','look':'water','material':'water','shapes':shapes(high,from_(T0,T1),'smoothly',tol=14,least=20000)+shapes(deep,from_(T1),'smoothly',tol=14,least=20000)},
