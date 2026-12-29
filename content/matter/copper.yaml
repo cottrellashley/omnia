@@ -4017,6 +4017,7 @@ pieces:
               turned: { about: [0.983, -0.154, -0.0951], by: 64.23 },
               size: 0.348,
             }
+    in the way: makes way
   - name: red cubes
     made of:
       - {
@@ -4338,6 +4339,7 @@ pieces:
               turned: { about: [0.887, -0.352, -0.299], by: 87.54 },
               size: 0.408,
             }
+    in the way: makes way
   - name: the red crystal at the pin
     made of:
       - {
@@ -5020,6 +5022,7 @@ pieces:
               turned: { about: [-0.677, 0.275, 0.683], by: 127.2 },
               size: 1.01,
             }
+    in the way: makes way
   - name: spray of green prisms 2
     made of:
       - {
@@ -5765,6 +5768,7 @@ pieces:
               turned: { about: [0.828, -0.561, -0.00279], by: 174.4 },
               size: 0.935,
             }
+    in the way: makes way
   - name: spray of green prisms 3
     made of:
       - {
@@ -6354,6 +6358,7 @@ pieces:
               turned: { about: [-0.945, -0.0224, -0.327], by: 97.76 },
               size: 1.12,
             }
+    in the way: makes way
   - name: spray of green prisms 4
     made of:
       - {
@@ -7213,6 +7218,7 @@ pieces:
               turned: { about: [0.862, 0.506, -0.0411], by: 26.54 },
               size: 1.17,
             }
+    in the way: makes way
   - name: bed of green blades 1
     made of:
       - {
@@ -8522,6 +8528,7 @@ pieces:
               turned: { about: [-0.232, 0.97, 0.0779], by: 171.1 },
               size: 1.12,
             }
+    in the way: makes way
   - name: bed of green blades 2
     made of:
       - {
@@ -9837,6 +9844,7 @@ pieces:
               turned: { about: [0.539, -0.451, 0.712], by: 88.97 },
               size: 1.25,
             }
+    in the way: makes way
   - name: bed of green blades 3
     made of:
       - {
@@ -11143,6 +11151,7 @@ pieces:
               turned: { about: [-0.609, 0.367, 0.703], by: 112.6 },
               size: 1.28,
             }
+    in the way: makes way
 words:
   - {
       names: [{ name: Brochantite, language: en }],
@@ -11187,10 +11196,11 @@ pieces:
                   [8.423526e-8, -1.040356e-7, -2.23808e-7],
                 ],
             },
-          wash: "#cf2a1c",
-          rough: 0.05,
-          look: glass,
-          wide: 1.4e-8,
+          wash: "#8f1b15",
+          rough: 0.14,
+          glow: 0.06,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -11204,10 +11214,11 @@ pieces:
                   [4.70526e-8, -5.743832e-8, -1.330644e-7],
                 ],
             },
-          wash: "#cf2a1c",
-          rough: 0.05,
-          look: glass,
-          wide: 1.4e-8,
+          wash: "#8f1b15",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -11221,10 +11232,11 @@ pieces:
                   [3.210501e-8, -4.377611e-8, -1.030117e-7],
                 ],
             },
-          wash: "#cf2a1c",
-          rough: 0.05,
-          look: glass,
-          wide: 1.4e-8,
+          wash: "#a3211a",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -11238,10 +11250,11 @@ pieces:
                   [2.690317e-8, -3.268679e-8, -7.973627e-8],
                 ],
             },
-          wash: "#cf2a1c",
-          rough: 0.05,
-          look: glass,
-          wide: 1.4e-8,
+          wash: "#8f1b15",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -11255,10 +11268,11 @@ pieces:
                   [2.00637e-8, -2.718835e-8, -6.070817e-8],
                 ],
             },
-          wash: "#cf2a1c",
-          rough: 0.05,
-          look: glass,
-          wide: 1.4e-8,
+          wash: "#a3211a",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -11272,10 +11286,11 @@ pieces:
                   [1.495744e-8, -1.82776e-8, -4.479168e-8],
                 ],
             },
-          wash: "#cf2a1c",
-          rough: 0.05,
-          look: glass,
-          wide: 1.4e-8,
+          wash: "#8f1b15",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -11289,10 +11304,11 @@ pieces:
                   [1.020427e-8, -1.396396e-8, -3.205512e-8],
                 ],
             },
-          wash: "#c4281a",
-          rough: 0.05,
-          look: glass,
-          wide: 4e-9,
+          wash: "#a3211a",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -11306,10 +11322,11 @@ pieces:
                   [7.667596e-9, -9.407362e-9, -2.143944e-8],
                 ],
             },
-          wash: "#c4281a",
-          rough: 0.05,
-          look: glass,
-          wide: 4e-9,
+          wash: "#8f1b15",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -11323,10 +11340,11 @@ pieces:
                   [4.403137e-9, -5.680172e-9, -1.291e-8],
                 ],
             },
-          wash: "#c4281a",
-          rough: 0.05,
-          look: glass,
-          wide: 4e-9,
+          wash: "#a3211a",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -11340,10 +11358,11 @@ pieces:
                   [2.471544e-9, -3.195871e-9, -6.791199e-9],
                 ],
             },
-          wash: "#c4281a",
-          rough: 0.05,
-          look: glass,
-          wide: 4e-9,
+          wash: "#8f1b15",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -11357,10 +11376,11 @@ pieces:
                   [1.273406e-9, -1.654386e-9, -3.026788e-9],
                 ],
             },
-          wash: "#c4281a",
-          rough: 0.05,
-          look: glass,
-          wide: 4e-9,
+          wash: "#a3211a",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
   - name: layers that are not finished
     made of:
@@ -11383,9 +11403,11 @@ pieces:
                   [-4.124794e-8, 8.591964e-8, -9.854535e-8],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -11406,9 +11428,11 @@ pieces:
                   [-3.544398e-8, 8.417743e-8, -1.000701e-7],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -11429,9 +11453,11 @@ pieces:
                   [-3.018754e-8, 8.291246e-8, -9.90423e-8],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -11452,9 +11478,11 @@ pieces:
                   [-2.50197e-8, 8.129601e-8, -9.834865e-8],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -11475,9 +11503,11 @@ pieces:
                   [-3.556777e-8, 4.301252e-8, -5.674047e-8],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -11498,9 +11528,11 @@ pieces:
                   [-3.281866e-8, 4.26246e-8, -5.597034e-8],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -11521,9 +11553,11 @@ pieces:
                   [-3.024675e-8, 4.153372e-8, -5.586855e-8],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -11544,9 +11578,11 @@ pieces:
                   [-1.470505e-8, 2.685647e-8, -4.527919e-8],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -11567,9 +11603,11 @@ pieces:
                   [-6.696184e-9, 2.424625e-8, -4.429356e-8],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -11590,9 +11628,11 @@ pieces:
                   [-8.131329e-8, 1.126009e-7, -1.17804e-7],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -11613,9 +11653,11 @@ pieces:
                   [-7.565028e-8, 1.108112e-7, -1.170594e-7],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -11636,9 +11678,11 @@ pieces:
                   [-6.981005e-8, 1.097245e-7, -1.156465e-7],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -11659,9 +11703,11 @@ pieces:
                   [-4.089649e-8, 9.201456e-8, -1.068675e-7],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -11682,9 +11728,11 @@ pieces:
                   [-3.565667e-8, 9.259819e-8, -1.085069e-7],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -11705,9 +11753,11 @@ pieces:
                   [-3.032825e-8, 9.353329e-8, -1.098122e-7],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -11728,9 +11778,11 @@ pieces:
                   [-1.499619e-8, 5.668914e-8, -7.65797e-8],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -11751,9 +11803,11 @@ pieces:
                   [-8.330981e-9, 5.755694e-8, -7.853228e-8],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -11774,9 +11828,11 @@ pieces:
                   [-3.015318e-8, 7.060893e-8, -8.720171e-8],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -11797,9 +11853,11 @@ pieces:
                   [-2.279974e-8, 6.822797e-8, -8.628343e-8],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -11820,9 +11878,11 @@ pieces:
                   [9.093521e-9, 7.481714e-8, -1.016699e-7],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -11843,9 +11903,11 @@ pieces:
                   [1.406813e-8, 7.537995e-8, -1.032172e-7],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -11866,9 +11928,11 @@ pieces:
                   [1.904274e-8, 7.594275e-8, -1.047644e-7],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -11889,9 +11953,11 @@ pieces:
                   [-1.747264e-8, 7.918542e-10, -4.494244e-8],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -11912,9 +11978,11 @@ pieces:
                   [-1.827374e-8, 6.058357e-9, -4.490101e-8],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -11935,9 +12003,11 @@ pieces:
                   [-1.870743e-8, 1.131411e-8, -4.518814e-8],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -11958,9 +12028,11 @@ pieces:
                   [-3.16362e-8, 7.76604e-9, -6.174948e-8],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -11981,9 +12053,11 @@ pieces:
                   [-1.183466e-7, 4.933113e-8, -1.604473e-7],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -12004,9 +12078,11 @@ pieces:
                   [-1.173156e-7, 5.254409e-8, -1.590297e-7],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -12027,9 +12103,11 @@ pieces:
                   [-3.705113e-8, 4.041837e-8, -6.813397e-8],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -12050,9 +12128,11 @@ pieces:
                   [-3.635015e-8, 4.275993e-8, -6.705682e-8],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -12073,9 +12153,11 @@ pieces:
                   [-3.601658e-8, 4.511225e-8, -6.565112e-8],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -12096,9 +12178,11 @@ pieces:
                   [-1.215974e-7, -1.460403e-9, -1.620503e-7],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -12119,9 +12203,11 @@ pieces:
                   [-1.207344e-7, 2.290136e-9, -1.600982e-7],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -12142,9 +12228,11 @@ pieces:
                   [-1.195039e-7, 6.02992e-9, -1.584747e-7],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -12165,9 +12253,11 @@ pieces:
                   [-5.735951e-8, -4.269101e-8, -8.627476e-8],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -12188,9 +12278,11 @@ pieces:
                   [-5.495288e-8, -3.535489e-8, -8.30838e-8],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -12211,9 +12303,11 @@ pieces:
                   [-5.197683e-8, -3.492827e-8, -8.309871e-8],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -12234,9 +12328,11 @@ pieces:
                   [-5.265935e-8, -2.829911e-8, -8.333918e-8],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -12257,9 +12353,11 @@ pieces:
                   [-5.297446e-8, -2.168071e-8, -8.39082e-8],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -12280,9 +12378,11 @@ pieces:
                   [-9.341028e-8, -5.515489e-9, -1.289165e-7],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -12303,9 +12403,11 @@ pieces:
                   [-3.281253e-8, 5.493337e-9, -6.336046e-8],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -12326,9 +12428,11 @@ pieces:
                   [-3.312817e-8, 8.269781e-9, -6.343443e-8],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -12349,9 +12453,11 @@ pieces:
                   [3.576193e-8, -8.075093e-8, -1.833133e-7],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -12372,9 +12478,11 @@ pieces:
                   [2.955867e-8, -8.098251e-8, -1.840883e-7],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -12395,9 +12503,11 @@ pieces:
                   [2.335541e-8, -8.121409e-8, -1.848634e-7],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -12418,9 +12528,11 @@ pieces:
                   [-6.149764e-8, -5.384848e-8, -1.463826e-7],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -12441,9 +12553,11 @@ pieces:
                   [-6.386207e-8, -5.383692e-8, -1.450746e-7],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -12464,9 +12578,11 @@ pieces:
                   [1.402394e-8, -7.125096e-8, -1.652518e-7],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -12487,9 +12603,11 @@ pieces:
                   [1.039546e-8, -7.147713e-8, -1.656574e-7],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -12510,9 +12628,11 @@ pieces:
                   [6.704045e-9, -7.257766e-8, -1.656115e-7],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -12533,9 +12653,11 @@ pieces:
                   [-5.57556e-8, -4.743995e-8, -1.315542e-7],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -12556,9 +12678,11 @@ pieces:
                   [-3.885652e-8, -5.709462e-8, -1.478979e-7],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -12579,9 +12703,11 @@ pieces:
                   [1.47887e-8, -2.671674e-8, -8.158023e-8],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -12602,9 +12728,11 @@ pieces:
                   [9.745886e-9, -2.571074e-8, -7.925798e-8],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -12625,9 +12753,11 @@ pieces:
                   [1.03073e-8, -9.340629e-9, -4.908818e-8],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -12648,9 +12778,11 @@ pieces:
                   [-6.560783e-10, -2.683622e-8, -8.504192e-8],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -12671,9 +12803,11 @@ pieces:
                   [-4.038004e-9, -2.749898e-8, -8.518186e-8],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -12694,9 +12828,11 @@ pieces:
                   [-7.356988e-9, -2.728739e-8, -8.577323e-8],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -12717,9 +12853,11 @@ pieces:
                   [1.76598e-8, -4.683194e-8, -1.190636e-7],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -12740,9 +12878,11 @@ pieces:
                   [1.518663e-8, -4.678907e-8, -1.177102e-7],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -12763,9 +12903,11 @@ pieces:
                   [1.277641e-8, -4.587185e-8, -1.168081e-7],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -12786,9 +12928,11 @@ pieces:
                   [9.471085e-8, 4.468849e-8, -1.804989e-7],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -12809,9 +12953,11 @@ pieces:
                   [9.513172e-8, 3.820265e-8, -1.829248e-7],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -12832,9 +12978,11 @@ pieces:
                   [6.427436e-8, -1.073628e-8, -1.466987e-7],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -12855,9 +13003,11 @@ pieces:
                   [6.332659e-8, -1.616955e-8, -1.456486e-7],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -12878,9 +13028,11 @@ pieces:
                   [7.519371e-8, 9.394523e-9, -1.56769e-7],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -12901,9 +13053,11 @@ pieces:
                   [7.54014e-8, 1.389311e-9, -1.599625e-7],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -12924,9 +13078,11 @@ pieces:
                   [7.56091e-8, -6.6159e-9, -1.63156e-7],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -12947,9 +13103,11 @@ pieces:
                   [2.783456e-8, -3.851564e-9, -7.537622e-8],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -12970,9 +13128,11 @@ pieces:
                   [2.825551e-8, -1.019883e-8, -7.77445e-8],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -12993,9 +13153,11 @@ pieces:
                   [4.31022e-8, 1.35353e-8, -9.824819e-8],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -13016,9 +13178,11 @@ pieces:
                   [7.785304e-8, -3.179183e-8, -1.798724e-7],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -13039,9 +13203,11 @@ pieces:
                   [7.687666e-8, -3.580718e-8, -1.792293e-7],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -13062,9 +13228,11 @@ pieces:
                   [7.632483e-8, -3.991898e-8, -1.783549e-7],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -13085,9 +13253,11 @@ pieces:
                   [8.398465e-8, -2.421903e-9, -1.794053e-7],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -13108,9 +13278,11 @@ pieces:
                   [7.2911e-8, -2.030828e-8, -1.670653e-7],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -13131,9 +13303,11 @@ pieces:
                   [5.035543e-8, -1.481164e-8, -1.197011e-7],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -13154,9 +13328,11 @@ pieces:
                   [5.098777e-8, -2.27578e-8, -1.225986e-7],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
       - {
           solid:
@@ -13177,9 +13353,11 @@ pieces:
                   [5.0771e-8, -3.051105e-8, -1.259588e-7],
                 ],
             },
-          wash: "#8a2016",
-          rough: 0.06,
-          clear: 0.68,
+          wash: "#a8241b",
+          rough: 0.14,
+          glow: 0.07,
+          look: glassy,
+          wide: 4e-7,
         }
   - name: small ones that grow on it
     made of:
@@ -13189,10 +13367,10 @@ pieces:
               corners:
                 [[0, 0, 1e-9], [0, 0, -1e-9], [1e-9, 0, 0], [-1e-9, 0, 0], [0, 1e-9, 0], [0, -1e-9, 0]],
             },
-          wash: "#cc2c1c",
+          wash: "#d42e1e",
           rough: 0.05,
           look: glass,
-          wide: 6e-10,
+          wide: 7e-11,
         }
     copies:
       - places:
@@ -13484,10 +13662,10 @@ pieces:
                   [-4.595121e-10, -1e-9, -1e-9],
                 ],
             },
-          wash: "#7a0c0a",
+          wash: "#b8241a",
           rough: 0.05,
           look: glass,
-          wide: 8e-10,
+          wide: 7e-11,
         }
     copies:
       - places:
@@ -13564,699 +13742,660 @@ pieces:
               corners:
                 [[0, 0, 1e-9], [0, 0, -1e-9], [1e-9, 0, 0], [-1e-9, 0, 0], [0, 1e-9, 0], [0, -1e-9, 0]],
             },
-          wash: "#c02a1c",
+          wash: "#d42e1e",
           rough: 0.05,
           look: glass,
-          wide: 3e-9,
+          wide: 6e-11,
         }
     copies:
       - places:
           - {
-              at: [1.25e-7, 1.12e-7, -8.84e-8],
+              at: [1.23e-7, 1.15e-7, -1.08e-7],
               turned: { about: [-0.985, 0.0421, -0.165], by: 151.7 },
               size: 67.8,
             }
           - {
-              at: [-7.91e-8, 1.05e-7, -7.6e-8],
-              turned: { about: [-0.964, -0.216, 0.157], by: 73.95 },
-              size: 54.8,
+              at: [-1.21e-7, 3.8e-8, -8.47e-8],
+              turned: { about: [-0.454, -0.64, 0.62], by: 133.8 },
+              size: 66.5,
             }
           - {
-              at: [1.31e-7, 1.26e-8, -1.38e-7],
-              turned: { about: [0.567, 0.779, 0.27], by: 62.96 },
-              size: 58.6,
+              at: [-1.19e-7, 1.51e-7, -8.05e-8],
+              turned: { about: [-0.962, 0.242, -0.124], by: 56.04 },
+              size: 60.5,
             }
           - {
-              at: [-2.21e-7, 5.23e-9, -7.6e-8],
-              turned: { about: [-0.719, -0.508, 0.474], by: 110.4 },
-              size: 54.3,
+              at: [-4.59e-8, -1.44e-7, -1.44e-7],
+              turned: { about: [0.66, 0.481, 0.577], by: 107.5 },
+              size: 65.9,
             }
           - {
-              at: [-3.25e-8, -1.5e-7, -1.15e-7],
-              turned: { about: [-0.994, 0.0905, -0.0606], by: 67.96 },
-              size: 61.2,
+              at: [-5.62e-9, 2.04e-7, -8.94e-8],
+              turned: { about: [0.866, -0.349, -0.357], by: 99.42 },
+              size: 67.9,
             }
           - {
-              at: [-1.44e-7, -1.17e-7, -1.17e-7],
-              turned: { about: [0.805, 0.498, 0.322], by: 109.2 },
-              size: 63.4,
+              at: [1.47e-7, -8.04e-8, -1.4e-7],
+              turned: { about: [0.948, 0.198, 0.249], by: 106.1 },
+              size: 64.7,
             }
           - {
-              at: [2.28e-8, -1.41e-7, -1.76e-7],
-              turned: { about: [-0.998, 0.0374, -0.0413], by: 95.67 },
-              size: 55.1,
+              at: [3.82e-8, -1.33e-7, -1.41e-7],
+              turned: { about: [0.979, -0.178, -0.0974], by: 58.38 },
+              size: 56.3,
             }
           - {
-              at: [8e-8, 1.35e-7, -1.5e-7],
-              turned: { about: [0.979, -0.0615, -0.195], by: 145.8 },
-              size: 53.8,
+              at: [1.64e-7, 3.42e-8, -1.67e-7],
+              turned: { about: [0.996, 0.0589, 0.0625], by: 93.64 },
+              size: 48.4,
             }
           - {
-              at: [1.12e-7, -1.06e-7, -1.36e-7],
-              turned: { about: [-0.297, -0.947, 0.125], by: 48.06 },
-              size: 44.8,
-            }
-          - {
-              at: [-1.62e-7, -4.14e-8, -1.01e-7],
-              turned: { about: [0.947, 0.0492, 0.318], by: 163.3 },
-              size: 49.1,
-            }
-          - {
-              at: [-6.72e-8, 1.86e-7, -8.63e-8],
-              turned: { about: [0.502, 0.39, 0.772], by: 100.3 },
-              size: 39.6,
-            }
-          - {
-              at: [2.63e-8, 1.3e-7, -9.11e-8],
-              turned: { about: [0.933, 0.297, 0.201], by: 72.06 },
-              size: 46.4,
-            }
-          - {
-              at: [6.49e-8, -6.57e-8, -1.27e-7],
-              turned: { about: [0.924, 0.256, 0.283], by: 100.2 },
-              size: 46.1,
-            }
-          - {
-              at: [-1.48e-7, -6.57e-8, -1.63e-7],
-              turned: { about: [0.974, 0.126, 0.187], by: 113.3 },
-              size: 43.5,
-            }
-          - {
-              at: [1.17e-7, 5.98e-8, -1.99e-7],
-              turned: { about: [-0.951, 0.0581, -0.304], by: 159.4 },
-              size: 39.2,
-            }
-          - {
-              at: [1.88e-7, -3.11e-8, -1.28e-7],
-              turned: { about: [-0.992, 0.0509, -0.113], by: 131.7 },
-              size: 41.4,
-            }
-          - {
-              at: [1.03e-7, -6.6e-8, -1.71e-7],
-              turned: { about: [-0.962, 0.213, -0.17], by: 79.25 },
-              size: 39.8,
-            }
-          - {
-              at: [-1.73e-7, 6.53e-8, -9.04e-8],
-              turned: { about: [-0.326, -0.65, 0.686], by: 137.1 },
-              size: 43.5,
-            }
-          - {
-              at: [-1.14e-7, -3.9e-9, -7.45e-8],
-              turned: { about: [-0.941, -0.207, 0.27], by: 108.5 },
+              at: [1.33e-7, 8.06e-8, -1.86e-7],
+              turned: { about: [-0.27, -0.96, 0.0791], by: 33.97 },
               size: 39.9,
             }
           - {
-              at: [-2.08e-7, -9.78e-8, -9.14e-8],
-              turned: { about: [0.848, -0.49, -0.204], by: 52.22 },
-              size: 43.1,
+              at: [-1.37e-7, -1.24e-7, -1.4e-7],
+              turned: { about: [-0.794, 0.584, -0.172], by: 40.69 },
+              size: 40.2,
             }
           - {
-              at: [-2.05e-8, -1.04e-7, -1.86e-7],
-              turned: { about: [-0.906, -0.37, 0.205], by: 63 },
-              size: 32.7,
+              at: [7.71e-8, -4.54e-8, -1.3e-7],
+              turned: { about: [-0.906, 0.302, -0.296], by: 94.56 },
+              size: 43.6,
             }
           - {
-              at: [-1.06e-7, -1.57e-7, -1.67e-7],
-              turned: { about: [0.971, -0.1, -0.218], by: 132 },
-              size: 35.2,
+              at: [1.17e-7, 1.88e-7, -1.02e-7],
+              turned: { about: [-0.998, 0.0487, -0.0495], by: 91.08 },
+              size: 45,
             }
           - {
-              at: [-1.13e-7, 1.38e-7, -1.34e-7],
-              turned: { about: [0.998, 0.0249, 0.0563], by: 132.2 },
-              size: 34.8,
+              at: [-5.68e-8, 1.13e-7, -8.14e-8],
+              turned: { about: [0.852, -0.323, -0.413], by: 112.8 },
+              size: 41.2,
             }
           - {
-              at: [-2.26e-8, 1.6e-7, -5.81e-8],
-              turned: { about: [0.991, 0.115, 0.0645], by: 58.81 },
-              size: 33.8,
+              at: [-1.46e-7, -4.45e-8, -1.09e-7],
+              turned: { about: [-0.903, -0.373, 0.214], by: 64.98 },
+              size: 41.5,
             }
           - {
-              at: [-1.98e-7, -7.61e-8, -1.4e-7],
-              turned: { about: [0.44, -0.888, -0.136], by: 38.52 },
-              size: 31.8,
+              at: [5.92e-8, 1.98e-7, -1.24e-7],
+              turned: { about: [0.584, 0.436, 0.685], by: 103.6 },
+              size: 46.3,
             }
           - {
-              at: [1.42e-7, 1.85e-7, -8.27e-8],
-              turned: { about: [0.914, -0.325, -0.242], by: 78.26 },
-              size: 36,
+              at: [1.29e-7, 4.99e-9, -2.06e-7],
+              turned: { about: [0.939, 0.132, 0.317], by: 137.4 },
+              size: 42.3,
             }
           - {
-              at: [-2.49e-8, -6.41e-8, -1.24e-7],
-              turned: { about: [-0.575, -0.632, 0.52], by: 131.6 },
-              size: 34.5,
+              at: [-1.65e-7, 1.13e-7, -1.58e-7],
+              turned: { about: [0.819, -0.556, -0.142], by: 34.75 },
+              size: 29.5,
             }
           - {
-              at: [6.88e-8, -1.86e-8, -1.07e-7],
-              turned: { about: [-0.0519, 0.998, -0.0219], by: 45.8 },
-              size: 34.1,
+              at: [1.12e-7, -2.04e-9, -1.53e-7],
+              turned: { about: [0.766, 0.548, 0.335], by: 77.24 },
+              size: 34.7,
             }
           - {
-              at: [-1.14e-7, 4.84e-8, -6.23e-8],
-              turned: { about: [-0.93, -0.201, 0.307], by: 117.3 },
-              size: 31,
+              at: [-9.18e-8, 1.84e-7, -1.38e-7],
+              turned: { about: [0.634, 0.736, 0.236], by: 53.68 },
+              size: 32.3,
             }
           - {
-              at: [9.51e-8, -1.62e-7, -1.66e-7],
-              turned: { about: [-0.9, 0.43, -0.0711], by: 20.8 },
-              size: 32.9,
+              at: [2.28e-8, 1.98e-7, -1.59e-7],
+              turned: { about: [0.998, -0.0448, -0.0484], by: 94.52 },
+              size: 27.8,
             }
           - {
-              at: [-5.8e-8, 2.26e-7, -6.19e-8],
-              turned: { about: [0.991, 0.114, 0.0712], by: 64.27 },
-              size: 30.5,
+              at: [-1.56e-7, 4.48e-8, -1.58e-7],
+              turned: { about: [0.815, 0.564, 0.133], by: 32.32 },
+              size: 28.8,
             }
           - {
-              at: [-1.06e-7, -1.83e-7, -1.07e-7],
-              turned: { about: [-0.81, 0.492, -0.319], by: 77.23 },
-              size: 34.1,
+              at: [-1.13e-7, -8.59e-8, -1.18e-7],
+              turned: { about: [-0.9, 0.216, -0.38], by: 125.7 },
+              size: 30.4,
             }
           - {
-              at: [3.09e-8, 6.56e-8, -7.47e-8],
-              turned: { about: [-0.94, -0.0297, 0.339], by: 170.6 },
+              at: [-6.03e-8, 2.02e-7, -1.14e-7],
+              turned: { about: [-0.571, -0.342, 0.746], by: 97.61 },
+              size: 28.8,
+            }
+          - {
+              at: [1.78e-7, -3.12e-8, -1.6e-7],
+              turned: { about: [0.999, -0.0121, -0.0479], by: 151.7 },
+              size: 30.4,
+            }
+          - {
+              at: [1e-7, -4.94e-8, -1.85e-7],
+              turned: { about: [-0.726, -0.571, 0.382], by: 119 },
+              size: 28.3,
+            }
+          - {
+              at: [-4.63e-9, 1.64e-7, -1.41e-7],
+              turned: { about: [0.951, -0.0763, -0.3], by: 152.8 },
+              size: 36.4,
+            }
+          - {
+              at: [-4.58e-8, -1.37e-7, -2.14e-7],
+              turned: { about: [-0.999, -0.0206, 0.0422], by: 128.1 },
+              size: 31.3,
+            }
+          - {
+              at: [1.45e-7, 3.49e-8, -1.21e-7],
+              turned: { about: [0.98, -0.141, -0.142], by: 91.47 },
               size: 28.4,
             }
           - {
-              at: [4.8e-8, -1.5e-7, -1.15e-7],
-              turned: { about: [0.746, -0.611, -0.263], by: 59.86 },
-              size: 34,
+              at: [1.4e-7, -5.35e-8, -2.01e-7],
+              turned: { about: [0.98, -0.131, -0.15], by: 99.03 },
+              size: 36.4,
             }
           - {
-              at: [6.54e-8, 3.22e-8, -1.19e-7],
-              turned: { about: [-0.702, -0.641, 0.311], by: 69.41 },
-              size: 33.8,
-            }
-          - {
-              at: [-1.18e-7, 6.92e-8, -1.34e-7],
-              turned: { about: [-0.353, -0.931, 0.0984], by: 33.38 },
-              size: 35.2,
-            }
-          - {
-              at: [1.52e-7, 8.81e-8, -1.66e-7],
-              turned: { about: [-0.964, 0.178, -0.197], by: 97.63 },
-              size: 30.9,
-            }
-          - {
-              at: [1.49e-7, -1.3e-7, -1.67e-7],
-              turned: { about: [-0.718, -0.627, 0.302], by: 67.75 },
-              size: 32.4,
-            }
-          - {
-              at: [-1.02e-7, -3.7e-8, -1.21e-7],
-              turned: { about: [-0.93, 0.171, -0.325], by: 127.8 },
+              at: [-1.98e-7, -5.32e-8, -1.5e-7],
+              turned: { about: [-0.971, 0.12, -0.209], by: 121.9 },
               size: 28.2,
             }
           - {
-              at: [1.3e-7, 1.82e-7, -1.33e-7],
-              turned: { about: [0.961, -0.211, -0.176], by: 82.13 },
-              size: 30.9,
+              at: [6.77e-10, -2.06e-7, -1.54e-7],
+              turned: { about: [-0.818, -0.438, 0.373], by: 103.7 },
+              size: 34.9,
             }
           - {
-              at: [1.44e-7, -6.98e-8, -1.94e-7],
-              turned: { about: [-0.742, 0.661, -0.112], by: 25.72 },
-              size: 32,
+              at: [-8e-8, 2.14e-7, -7.77e-8],
+              turned: { about: [-0.957, -0.0883, 0.276], by: 146 },
+              size: 28.6,
             }
           - {
-              at: [1.95e-7, 1.15e-7, -1.22e-7],
-              turned: { about: [0.45, 0.62, 0.643], by: 128.6 },
-              size: 27.5,
+              at: [2.02e-7, 1.05e-7, -1.23e-7],
+              turned: { about: [-0.981, -0.156, 0.111], by: 71.72 },
+              size: 33.6,
             }
           - {
-              at: [-1.01e-7, 1.8e-7, -1.45e-7],
-              turned: { about: [-0.977, -0.002, 0.213], by: 179 },
-              size: 35.3,
+              at: [-1.87e-7, -8.22e-8, -1.24e-7],
+              turned: { about: [0.511, 0.597, 0.618], by: 123.7 },
+              size: 34.3,
             }
           - {
-              at: [1.08e-7, -2.82e-8, -2.16e-7],
-              turned: { about: [0.87, -0.278, -0.407], by: 118.6 },
-              size: 30.5,
+              at: [5.92e-8, -1.39e-7, -1.99e-7],
+              turned: { about: [-0.996, 0.0512, -0.0769], by: 112.8 },
+              size: 33.4,
             }
           - {
-              at: [-1.02e-8, -1.98e-7, -1.5e-7],
-              turned: { about: [0.969, -0.162, -0.188], by: 100.4 },
-              size: 32.2,
+              at: [-1.34e-7, 8.17e-8, -1.34e-7],
+              turned: { about: [0.961, -0.141, -0.237], by: 120.7 },
+              size: 29,
             }
           - {
-              at: [2.78e-8, -1.12e-7, -2.15e-7],
-              turned: { about: [0.138, -0.99, -0.0362], by: 29.73 },
-              size: 21.1,
+              at: [5.15e-8, 9.46e-8, -9.95e-8],
+              turned: { about: [-0.181, 0.982, -0.0534], by: 33.41 },
+              size: 34,
             }
           - {
-              at: [1.1e-7, 2.04e-7, -1.11e-7],
-              turned: { about: [0.994, -0.089, -0.0668], by: 74.1 },
-              size: 23,
+              at: [-4.76e-8, 1.5e-7, -1.13e-7],
+              turned: { about: [1, 0.0102, 0.0228], by: 131.5 },
+              size: 35.5,
             }
           - {
-              at: [-1.17e-8, -1.03e-7, -1.01e-7],
-              turned: { about: [0.337, -0.934, -0.117], by: 40.91 },
+              at: [1.42e-7, 1.44e-7, -1.69e-7],
+              turned: { about: [-0.86, -0.382, 0.338], by: 91.68 },
+              size: 27.7,
+            }
+          - {
+              at: [-1.45e-7, 1.56e-7, -1.36e-7],
+              turned: { about: [-0.996, 0.0246, -0.0862], by: 148.3 },
+              size: 18.9,
+            }
+          - {
+              at: [-4.5e-8, 1.88e-7, -1.75e-7],
+              turned: { about: [-0.908, -0.311, 0.282], by: 89.98 },
               size: 20.9,
             }
           - {
-              at: [-1.41e-7, 5.47e-8, -1.63e-7],
-              turned: { about: [0.983, -0.0323, -0.179], by: 159.9 },
-              size: 20.2,
-            }
-          - {
-              at: [1.03e-7, -6.98e-8, -1.06e-7],
-              turned: { about: [-0.272, -0.603, 0.749], by: 124.9 },
-              size: 18.9,
-            }
-          - {
-              at: [7.08e-8, -8.13e-8, -1.73e-7],
-              turned: { about: [-0.923, -0.383, 0.036], by: 11.65 },
-              size: 18,
-            }
-          - {
-              at: [-3e-8, 1.92e-7, -1.84e-7],
-              turned: { about: [-0.897, 0.00128, -0.441], by: 179.7 },
-              size: 23.6,
-            }
-          - {
-              at: [-6.27e-8, -8.17e-8, -1.84e-7],
-              turned: { about: [0.797, 0.466, 0.384], by: 91.97 },
-              size: 21.1,
-            }
-          - {
-              at: [-6.99e-8, -1.41e-7, -1.7e-7],
-              turned: { about: [-0.976, -0.065, 0.209], by: 146.3 },
-              size: 18.7,
-            }
-          - {
-              at: [1.17e-7, 2.27e-7, -8.19e-8],
-              turned: { about: [0.558, 0.636, 0.534], by: 132.7 },
-              size: 22.5,
-            }
-          - {
-              at: [1.6e-8, 2.46e-7, -1.04e-7],
-              turned: { about: [0.929, -0.311, -0.199], by: 68.91 },
-              size: 20.8,
-            }
-          - {
-              at: [-7.21e-8, 1.53e-7, -6.13e-8],
-              turned: { about: [0.985, -0.126, -0.118], by: 87.36 },
-              size: 24.1,
-            }
-          - {
-              at: [-7.68e-8, -1.22e-7, -1.89e-7],
-              turned: { about: [-0.976, 0.207, -0.0697], by: 38.12 },
-              size: 21.4,
-            }
-          - {
-              at: [-2.09e-7, -4.05e-8, -1.29e-7],
-              turned: { about: [0.997, 2.02e-5, 0.0806], by: 180 },
-              size: 23.9,
-            }
-          - {
-              at: [1.99e-7, 9.36e-8, -1.56e-7],
-              turned: { about: [0.988, -0.0449, -0.15], by: 147 },
-              size: 21.7,
-            }
-          - {
-              at: [-1.3e-7, 1.37e-8, -1.32e-7],
-              turned: { about: [0.942, 0.0166, 0.335], by: 174.7 },
-              size: 21.6,
-            }
-          - {
-              at: [-1.12e-7, -9.76e-8, -1.98e-7],
-              turned: { about: [-0.999, 0.00184, -0.0331], by: 173.6 },
-              size: 18.9,
-            }
-          - {
-              at: [1.47e-7, -3.94e-8, -2.16e-7],
-              turned: { about: [0.637, 0.611, 0.471], by: 126.5 },
-              size: 20.6,
-            }
-          - {
-              at: [-1.58e-7, 1.05e-7, -1.91e-7],
-              turned: { about: [-0.448, -0.892, 0.051], by: 14.51 },
-              size: 22.3,
-            }
-          - {
-              at: [-1.16e-7, 1.92e-7, -6.76e-8],
-              turned: { about: [0.98, 0.055, 0.191], by: 148.6 },
-              size: 23.1,
-            }
-          - {
-              at: [-2.2e-7, 1.03e-7, -1.09e-7],
-              turned: { about: [-0.982, -0.152, 0.113], by: 74.37 },
-              size: 23.5,
-            }
-          - {
-              at: [-6.06e-8, 2.22e-7, -1.44e-7],
-              turned: { about: [-0.983, 0.0951, -0.159], by: 119 },
-              size: 21.1,
-            }
-          - {
-              at: [4.09e-8, -5.46e-8, -9.01e-8],
-              turned: { about: [-0.689, -0.719, 0.0859], by: 19.65 },
-              size: 19.8,
-            }
-          - {
-              at: [4.6e-8, 1.94e-7, -1.55e-7],
-              turned: { about: [0.981, -0.0411, -0.19], by: 156.1 },
-              size: 20.3,
-            }
-          - {
-              at: [1.59e-7, -4.67e-8, -1.7e-7],
-              turned: { about: [0.736, 0.48, 0.478], by: 107.4 },
-              size: 19.6,
-            }
-          - {
-              at: [-5.98e-8, -1.63e-7, -2.02e-7],
-              turned: { about: [0.732, 0.419, 0.537], by: 102.3 },
-              size: 19.4,
-            }
-          - {
-              at: [-9.55e-8, -9.17e-8, -1.04e-7],
-              turned: { about: [-0.909, 0.14, -0.392], by: 143.9 },
-              size: 20.8,
-            }
-          - {
-              at: [-9.62e-8, 2.25e-7, -7.97e-8],
-              turned: { about: [-0.982, 0.0109, -0.186], by: 173.4 },
-              size: 22,
-            }
-          - {
-              at: [-7.08e-8, -1.15e-7, -2.3e-7],
-              turned: { about: [0.946, -0.286, -0.149], by: 57.75 },
-              size: 22.2,
-            }
-          - { at: [1.07e-7, 1.5e-7, -1.97e-7], turned: { about: [0.383, 0.677, 0.628], by: 148 }, size: 21.6 }
-          - {
-              at: [-3.78e-8, 1.27e-7, -7.49e-8],
-              turned: { about: [0.98, 0.0323, 0.197], by: 161.7 },
-              size: 19.8,
-            }
-          - {
-              at: [-1.82e-7, 2.9e-9, -1.06e-7],
-              turned: { about: [-0.999, -0.0134, 0.0377], by: 140.9 },
-              size: 21.1,
-            }
-          - {
-              at: [4.55e-8, 1.57e-7, -1.82e-7],
-              turned: { about: [-0.997, 0.0513, -0.057], by: 96.18 },
-              size: 22.2,
-            }
-          - {
-              at: [-1.79e-7, -1.39e-8, -1.67e-7],
-              turned: { about: [0.285, 0.589, 0.756], by: 122.2 },
-              size: 19.3,
-            }
-          - {
-              at: [-1.96e-7, 1.39e-7, -8.06e-8],
-              turned: { about: [0.559, 0.542, 0.628], by: 114.6 },
-              size: 23.4,
-            }
-          - {
-              at: [9.48e-8, 3.54e-8, -1.62e-7],
-              turned: { about: [0.969, 0.161, 0.189], by: 101.1 },
-              size: 20.3,
-            }
-          - {
-              at: [-4.36e-8, -8.12e-8, -1.54e-7],
-              turned: { about: [0.924, 0.0727, 0.375], by: 159.7 },
-              size: 18.9,
-            }
-          - {
-              at: [-3.21e-8, 2.01e-7, -1.17e-7],
-              turned: { about: [-0.999, -0.0338, 0.0365], by: 94.47 },
-              size: 20.2,
-            }
-          - {
-              at: [-1.96e-7, 4.04e-9, -1.56e-7],
-              turned: { about: [-0.989, 0.0698, -0.129], by: 123.8 },
+              at: [-9.83e-8, 2.36e-7, -8.22e-8],
+              turned: { about: [-0.526, -0.668, 0.526], by: 143.8 },
               size: 18.2,
             }
           - {
-              at: [-1.08e-7, -1.2e-7, -1.73e-7],
-              turned: { about: [-0.929, 0.0596, -0.365], by: 162.7 },
-              size: 20.4,
+              at: [-1.73e-7, -1.21e-7, -1.24e-7],
+              turned: { about: [0.704, 0.643, 0.301], by: 134.9 },
+              size: 22.4,
             }
           - {
-              at: [5.79e-8, 1.05e-7, -7e-8],
-              turned: { about: [-0.997, 0.0205, -0.0703], by: 147.5 },
-              size: 23.4,
+              at: [-1.03e-7, -1.43e-7, -1.34e-7],
+              turned: { about: [0.95, 0.0611, 0.305], by: 158.4 },
+              size: 19.6,
             }
           - {
-              at: [2.09e-7, 3.45e-8, -1.57e-7],
-              turned: { about: [-0.939, 0.32, -0.13], by: 46.72 },
-              size: 22,
+              at: [6.74e-9, -9.1e-8, -1.76e-7],
+              turned: { about: [-0.387, -0.641, 0.663], by: 134.2 },
+              size: 21.4,
             }
           - {
-              at: [-2.2e-8, -1.12e-7, -1.59e-7],
-              turned: { about: [-0.923, -0.248, 0.294], by: 104.3 },
+              at: [1.46e-7, -2.46e-8, -1.39e-7],
+              turned: { about: [-0.906, -0.42, 0.0458], by: 13.71 },
+              size: 19.5,
+            }
+          - {
+              at: [-2.18e-7, 4.97e-8, -1.42e-7],
+              turned: { about: [0.453, 0.619, 0.641], by: 128.5 },
+              size: 21.8,
+            }
+          - {
+              at: [1.41e-7, -1.41e-7, -1.54e-7],
+              turned: { about: [-0.0914, -0.995, 0.0335], by: 40.42 },
+              size: 23.5,
+            }
+          - {
+              at: [-1.8e-7, -8.4e-8, -1.6e-7],
+              turned: { about: [0.974, -0.18, -0.141], by: 77.53 },
+              size: 23.8,
+            }
+          - {
+              at: [-2.36e-7, 5.45e-8, -9.94e-8],
+              turned: { about: [-0.972, 0.0707, -0.226], by: 146.1 },
+              size: 21.4,
+            }
+          - {
+              at: [4.13e-9, 1.8e-7, -1.78e-7],
+              turned: { about: [-0.572, 0.78, -0.255], by: 59.43 },
+              size: 18.2,
+            }
+          - {
+              at: [1.93e-7, 6.35e-8, -1.24e-7],
+              turned: { about: [0.948, 0.254, 0.192], by: 77.19 },
+              size: 21.6,
+            }
+          - {
+              at: [-2.32e-7, -5.2e-8, -1.21e-7],
+              turned: { about: [0.891, 0.396, 0.224], by: 64.89 },
+              size: 19.6,
+            }
+          - {
+              at: [1.08e-7, 6.17e-8, -1.56e-7],
+              turned: { about: [0.899, 0.0409, 0.437], by: 170.4 },
+              size: 21.1,
+            }
+          - {
+              at: [-7.67e-8, 1.83e-7, -1.71e-7],
+              turned: { about: [-0.979, 0.0015, -0.202], by: 179.2 },
+              size: 22.9,
+            }
+          - {
+              at: [-1.56e-7, -1.05e-7, -1.65e-7],
+              turned: { about: [0.997, 0.0408, 0.0578], by: 109.7 },
+              size: 18.9,
+            }
+          - {
+              at: [1.02e-7, -7.99e-8, -2.23e-7],
+              turned: { about: [0.516, 0.823, 0.239], by: 58.79 },
+              size: 20.6,
+            }
+          - {
+              at: [1.84e-7, -1.84e-8, -1.9e-7],
+              turned: { about: [-0.328, -0.644, 0.691], by: 135.3 },
+              size: 21.3,
+            }
+          - {
+              at: [-7.17e-8, -1.13e-7, -1.9e-7],
+              turned: { about: [-0.999, 0.00235, -0.0478], by: 174.4 },
+              size: 21.1,
+            }
+          - {
+              at: [-6.83e-8, -1.55e-7, -1.92e-7],
+              turned: { about: [-0.997, 0.0367, -0.0699], by: 124.8 },
+              size: 18.7,
+            }
+          - {
+              at: [2.07e-7, -1.16e-8, -1.6e-7],
+              turned: { about: [0.622, 0.66, 0.421], by: 140.5 },
+              size: 20.5,
+            }
+          - {
+              at: [9.81e-8, 2.33e-7, -9.45e-8],
+              turned: { about: [0.929, 0.202, 0.309], by: 117.6 },
+              size: 20.7,
+            }
+          - {
+              at: [1.2e-7, 3.38e-8, -1.64e-7],
+              turned: { about: [-0.984, 0.108, -0.145], by: 107.2 },
+              size: 20.8,
+            }
+          - {
+              at: [4.95e-8, -1.95e-7, -1.58e-7],
+              turned: { about: [-0.938, -0.104, 0.331], by: 147.2 },
+              size: 19.1,
+            }
+          - {
+              at: [-4.51e-8, -1.11e-7, -1.89e-7],
+              turned: { about: [-0.945, 0.289, -0.156], by: 59.63 },
+              size: 17.9,
+            }
+          - {
+              at: [9.37e-8, -7.38e-8, -1.64e-7],
+              turned: { about: [0.421, 0.607, 0.674], by: 125.6 },
+              size: 22.8,
+            }
+          - {
+              at: [5.93e-8, 1.37e-7, -9.38e-8],
+              turned: { about: [-0.567, -0.805, 0.173], by: 41.54 },
+              size: 21.7,
+            }
+          - {
+              at: [1.55e-7, 1.07e-7, -1.68e-7],
+              turned: { about: [1, -0.00214, -0.00661], by: 144.2 },
+              size: 19.5,
+            }
+          - {
+              at: [-1.69e-7, 1.48e-7, -1.51e-7],
+              turned: { about: [0.944, -0.321, -0.0759], by: 28.11 },
+              size: 18.7,
+            }
+          - {
+              at: [2.03e-7, 6.39e-8, -1.53e-7],
+              turned: { about: [-0.99, 0.0593, -0.131], by: 131.6 },
+              size: 22.9,
+            }
+          - {
+              at: [1.03e-7, -1.18e-8, -1.12e-7],
+              turned: { about: [0.989, 0.142, 0.0512], by: 40.19 },
+              size: 21.3,
+            }
+          - {
+              at: [8.71e-8, -1.62e-7, -1.97e-7],
+              turned: { about: [-0.999, -0.0354, 0.0284], by: 77.41 },
+              size: 18,
+            }
+          - {
+              at: [5.68e-8, -7.76e-8, -1.47e-7],
+              turned: { about: [-0.519, -0.574, 0.634], by: 119.4 },
+              size: 18.9,
+            }
+          - {
+              at: [2.44e-8, -1.8e-7, -1.62e-7],
+              turned: { about: [-0.962, 0.22, -0.164], by: 75.4 },
+              size: 19,
+            }
+          - {
+              at: [2.64e-8, 2.27e-7, -1.28e-7],
+              turned: { about: [-0.995, -0.0754, 0.0636], by: 80.55 },
+              size: 19,
+            }
+          - {
+              at: [-1.26e-7, 9.25e-8, -8.72e-8],
+              turned: { about: [-0.983, -0.082, 0.165], by: 127.9 },
+              size: 18.4,
+            }
+          - {
+              at: [-5.93e-8, 2.38e-7, -1.06e-7],
+              turned: { about: [0.922, -0.195, -0.335], by: 123.7 },
+              size: 20.5,
+            }
+          - {
+              at: [1.68e-7, 1.03e-7, -1.39e-7],
+              turned: { about: [-0.934, -0.187, 0.306], by: 120.5 },
+              size: 19.4,
+            }
+          - {
+              at: [-1.94e-7, 3.96e-8, -1.82e-7],
+              turned: { about: [0.779, 0.58, 0.239], by: 55.8 },
+              size: 18.1,
+            }
+          - {
+              at: [-8.27e-8, -1.06e-7, -1.22e-7],
+              turned: { about: [0.911, 0.165, 0.379], by: 136.7 },
+              size: 19.3,
+            }
+          - {
+              at: [1.56e-7, -1.01e-8, -1.78e-7],
+              turned: { about: [0.801, 0.521, 0.295], by: 111.9 },
+              size: 23.1,
+            }
+          - {
+              at: [-1.19e-7, 2.07e-7, -1.07e-7],
+              turned: { about: [0.997, -0.0644, -0.0438], by: 68.54 },
+              size: 19.2,
+            }
+          - {
+              at: [1.62e-7, 1.54e-7, -1.07e-7],
+              turned: { about: [-0.961, -0.18, 0.211], by: 101.3 },
+              size: 19.2,
+            }
+          - {
+              at: [5.24e-8, 1.65e-7, -1.74e-7],
+              turned: { about: [-0.983, 0.0616, -0.175], by: 141.9 },
+              size: 21.5,
+            }
+          - { at: [4.63e-8, 1.8e-7, -2.04e-7], turned: { about: [0.571, 0.686, 0.452], by: 152.7 }, size: 13 }
+          - {
+              at: [4.5e-8, -1.07e-7, -1.9e-7],
+              turned: { about: [-0.509, -0.383, 0.771], by: 99.88 },
               size: 12.7,
             }
           - {
-              at: [1.45e-7, -2.95e-8, -1.92e-7],
-              turned: { about: [0.337, 0.546, 0.767], by: 115.2 },
-              size: 14,
+              at: [-2.54e-7, 2.8e-8, -8.75e-8],
+              turned: { about: [0.999, -0.0286, -0.0398], by: 108.7 },
+              size: 13.8,
             }
           - {
-              at: [1.32e-7, -1.45e-7, -1.88e-7],
-              turned: { about: [0.987, 0.0796, 0.137], by: 120.4 },
-              size: 11.6,
+              at: [-7.15e-8, -1.78e-7, -1.8e-7],
+              turned: { about: [0.356, 0.934, 0.04], by: 13.75 },
+              size: 14.2,
             }
           - {
-              at: [-1.18e-7, 7.61e-8, -8.93e-8],
-              turned: { about: [0.84, 0.514, 0.175], by: 44.23 },
-              size: 11.3,
+              at: [8.24e-8, 1.76e-7, -9.82e-8],
+              turned: { about: [0.582, -0.774, -0.249], by: 57.84 },
+              size: 12.9,
             }
           - {
-              at: [1.89e-7, 1.53e-7, -1.1e-7],
-              turned: { about: [-0.923, -0.117, 0.366], by: 147.1 },
-              size: 11.1,
-            }
-          - {
-              at: [1.1e-7, -1.26e-7, -1.91e-7],
-              turned: { about: [0.904, -0.0684, -0.421], by: 163.3 },
-              size: 13.1,
-            }
-          - {
-              at: [1.74e-7, 1.09e-8, -1.07e-7],
-              turned: { about: [-0.32, -0.489, 0.811], by: 108.3 },
-              size: 13,
-            }
-          - {
-              at: [-1.12e-7, 2.3e-8, -1.41e-7],
-              turned: { about: [0.995, 0.0316, 0.0919], by: 142.2 },
-              size: 11.5,
-            }
-          - {
-              at: [1.48e-7, 5.21e-8, -2.18e-7],
-              turned: { about: [0.949, -0.112, -0.294], by: 140.2 },
-              size: 14.7,
-            }
-          - {
-              at: [-1.13e-7, -1.6e-8, -1.06e-7],
-              turned: { about: [-0.922, -0.215, 0.322], by: 116.6 },
-              size: 12.2,
-            }
-          - {
-              at: [-9.46e-8, -1.49e-7, -2.11e-7],
-              turned: { about: [-0.953, 0.293, -0.0735], by: 29.48 },
-              size: 14.3,
-            }
-          - {
-              at: [1.7e-7, -3.39e-8, -2.14e-7],
-              turned: { about: [-0.975, 0.0334, -0.22], by: 163.2 },
+              at: [-1.92e-7, 5.63e-8, -1.25e-7],
+              turned: { about: [-0.968, 0.244, -0.0654], by: 31 },
               size: 11.7,
             }
           - {
-              at: [2.65e-8, -1.77e-7, -2.09e-7],
-              turned: { about: [-0.649, -0.707, 0.282], by: 63.14 },
-              size: 14.7,
-            }
-          - {
-              at: [7.6e-8, 1.23e-8, -9.11e-8],
-              turned: { about: [-0.781, -0.503, 0.371], by: 86.74 },
-              size: 14.5,
-            }
-          - {
-              at: [7.44e-8, 2.02e-7, -1.38e-7],
-              turned: { about: [0.961, 0.164, 0.224], by: 109.5 },
+              at: [-1.61e-7, -7.07e-8, -1.37e-7],
+              turned: { about: [0.956, -0.0987, -0.278], by: 142.5 },
               size: 11.6,
             }
           - {
-              at: [-2.47e-7, 9.79e-8, -5.76e-8],
-              turned: { about: [-0.693, -0.629, 0.351], by: 131 },
-              size: 12.3,
-            }
-          - {
-              at: [-1.16e-7, -5.63e-8, -1.37e-7],
-              turned: { about: [0.771, -0.551, -0.32], by: 73.96 },
-              size: 14.4,
-            }
-          - {
-              at: [-1.07e-7, -1.61e-7, -1.32e-7],
-              turned: { about: [-0.968, -0.126, 0.217], by: 121.1 },
-              size: 12.2,
-            }
-          - {
-              at: [5.16e-8, 1.74e-7, -6.88e-8],
-              turned: { about: [0.939, 0.0472, 0.342], by: 165.2 },
-              size: 13.7,
-            }
-          - {
-              at: [-7.15e-8, -9.64e-8, -1.11e-7],
-              turned: { about: [-0.988, 0.105, -0.11], by: 93.48 },
-              size: 14.9,
-            }
-          - {
-              at: [-2.41e-7, -5.64e-8, -8.5e-8],
-              turned: { about: [0.993, -0.0972, -0.0673], by: 69.83 },
-              size: 14.9,
-            }
-          - {
-              at: [2.29e-7, -2.29e-8, -1.42e-7],
-              turned: { about: [0.57, 0.511, 0.643], by: 110.7 },
-              size: 14.6,
-            }
-          - {
-              at: [1.64e-7, 1.68e-7, -1.23e-7],
-              turned: { about: [-0.891, 0.26, -0.372], by: 116.3 },
+              at: [1.48e-7, 6.94e-10, -1.46e-7],
+              turned: { about: [0.308, 0.605, 0.734], by: 125.3 },
               size: 13.9,
             }
           - {
-              at: [9.2e-8, 2.17e-7, -1.02e-7],
-              turned: { about: [0.861, -0.337, -0.381], by: 105.4 },
-              size: 12.2,
+              at: [-2.44e-8, -1.95e-7, -1.83e-7],
+              turned: { about: [0.998, -0.0359, -0.0584], by: 116.9 },
+              size: 12.7,
             }
           - {
-              at: [1.91e-7, -6.76e-10, -1.46e-7],
-              turned: { about: [-0.975, -0.147, 0.168], by: 99.07 },
-              size: 11.3,
+              at: [2.17e-8, -1.9e-7, -1.83e-7],
+              turned: { about: [0.932, 0.32, 0.171], by: 59.79 },
+              size: 13.2,
             }
           - {
-              at: [-1.5e-7, -6.64e-9, -1.25e-7],
-              turned: { about: [-0.94, 0.231, -0.251], by: 98.23 },
+              at: [-1.05e-7, 1.08e-7, -1.2e-7],
+              turned: { about: [-0.604, -0.593, 0.532], by: 122.9 },
+              size: 14.1,
+            }
+          - {
+              at: [-2.17e-7, 1.22e-7, -1.16e-7],
+              turned: { about: [-0.991, -0.0185, 0.134], by: 164.5 },
+              size: 14.3,
+            }
+          - {
+              at: [1.59e-7, -1.03e-7, -1.98e-7],
+              turned: { about: [-0.888, 0.302, -0.346], by: 104.5 },
+              size: 11.8,
+            }
+          - {
+              at: [2.07e-7, 1.57e-8, -1.32e-7],
+              turned: { about: [0.0652, 0.998, 0.018], by: 30.85 },
               size: 11.5,
             }
           - {
-              at: [-8.94e-8, -8.39e-8, -1.71e-7],
-              turned: { about: [-0.634, -0.542, 0.551], by: 114.5 },
-              size: 12.8,
+              at: [4.14e-8, -1.33e-7, -2.37e-7],
+              turned: { about: [-0.315, 0.946, -0.0813], by: 30.55 },
+              size: 13.9,
             }
           - {
-              at: [-2.03e-7, 7.38e-8, -1.12e-7],
-              turned: { about: [0.549, 0.542, 0.637], by: 114.5 },
-              size: 14.7,
-            }
-          - {
-              at: [6.54e-8, 2.27e-7, -8.87e-8],
-              turned: { about: [-0.958, -0.252, 0.137], by: 59.19 },
-              size: 12.8,
-            }
-          - {
-              at: [-1.24e-7, -2.66e-8, -1.29e-7],
-              turned: { about: [-0.57, -0.666, 0.481], by: 142.7 },
-              size: 13.8,
-            }
-          - {
-              at: [-4.71e-8, 1.47e-7, -1.57e-7],
-              turned: { about: [0.473, 0.583, 0.661], by: 121 },
-              size: 12.3,
-            }
-          - {
-              at: [-1.6e-8, -1.42e-7, -2.28e-7],
-              turned: { about: [0.94, -0.172, -0.296], by: 122.7 },
-              size: 13.1,
-            }
-          - {
-              at: [1.32e-7, 1.11e-7, -1.82e-7],
-              turned: { about: [-0.978, -0.0212, 0.209], by: 168.6 },
-              size: 12.3,
-            }
-          - {
-              at: [-1.21e-7, 2.94e-8, -1.1e-7],
-              turned: { about: [0.883, -0.221, -0.414], by: 129.6 },
-              size: 14.6,
-            }
-          - {
-              at: [1.13e-7, -2.71e-8, -1.23e-7],
-              turned: { about: [0.504, 0.864, 0.0114], by: 3.008 },
-              size: 13.6,
-            }
-          - {
-              at: [-1.79e-7, 1.43e-7, -1.39e-7],
-              turned: { about: [-0.983, 0.119, -0.14], by: 100.1 },
-              size: 13.8,
-            }
-          - {
-              at: [4.89e-8, 2.26e-9, -1.13e-7],
-              turned: { about: [-0.232, 0.967, -0.104], by: 49.94 },
-              size: 11.3,
-            }
-          - {
-              at: [1.92e-7, 1.28e-9, -1.75e-7],
-              turned: { about: [0.999, -0.000386, -0.0414], by: 178.9 },
-              size: 11.2,
-            }
-          - {
-              at: [1.73e-7, 9.96e-8, -1.51e-7],
-              turned: { about: [-0.541, -0.563, 0.625], by: 117.6 },
+              at: [-2.39e-7, -2.2e-8, -1.09e-7],
+              turned: { about: [-0.944, 0.215, -0.249], by: 101.5 },
               size: 11.1,
             }
           - {
-              at: [1.97e-7, -7.53e-8, -1.47e-7],
-              turned: { about: [0.707, 0.678, 0.202], by: 45.76 },
-              size: 14.6,
+              at: [-1.99e-7, 7.1e-8, -1.5e-7],
+              turned: { about: [0.506, 0.681, 0.529], by: 150.1 },
+              size: 11.1,
             }
           - {
-              at: [-2.74e-8, 1.69e-7, -1.42e-7],
-              turned: { about: [0.727, 0.494, 0.477], by: 108.8 },
-              size: 14.9,
-            }
-          - {
-              at: [2.09e-7, 1.68e-8, -1.26e-7],
-              turned: { about: [0.932, 0.0349, 0.36], by: 169.7 },
-              size: 13.6,
-            }
-          - {
-              at: [-2.28e-8, -6.03e-8, -8.38e-8],
-              turned: { about: [0.978, 0.0211, 0.21], by: 168.8 },
-              size: 12.2,
-            }
-          - {
-              at: [-1.01e-7, -1.33e-7, -1.93e-7],
-              turned: { about: [0.759, -0.633, -0.155], by: 35.84 },
-              size: 14.1,
-            }
-          - {
-              at: [1.93e-7, -8.85e-8, -1.77e-7],
-              turned: { about: [-0.972, -0.159, 0.172], by: 96.02 },
-              size: 14.1,
-            }
-          - {
-              at: [-2.39e-7, 5.14e-8, -1.17e-7],
-              turned: { about: [-0.998, 0.0192, -0.0641], by: 146.8 },
+              at: [1.54e-7, 6.02e-8, -1.21e-7],
+              turned: { about: [-0.684, -0.371, 0.628], by: 99.16 },
               size: 11.8,
             }
           - {
-              at: [-9.44e-8, -9.74e-8, -1.78e-7],
-              turned: { about: [-0.955, 0.0498, -0.291], by: 161.5 },
-              size: 13.1,
-            }
-          - {
-              at: [-2.58e-7, 4.58e-8, -7.63e-8],
-              turned: { about: [-0.943, 0.0196, -0.332], by: 173.6 },
-              size: 12.4,
-            }
-          - {
-              at: [1.64e-7, -9.19e-8, -1.24e-7],
-              turned: { about: [0.405, -0.911, -0.0783], by: 24 },
+              at: [-6.82e-8, -1.17e-7, -2.2e-7],
+              turned: { about: [0.588, -0.793, -0.16], by: 37.95 },
               size: 13.3,
             }
           - {
-              at: [8.3e-8, -3.81e-8, -1.65e-7],
-              turned: { about: [0.871, -0.351, -0.343], by: 96.59 },
+              at: [-1.17e-7, 8.11e-9, -1.34e-7],
+              turned: { about: [-0.906, 0.37, -0.204], by: 62.6 },
+              size: 13,
+            }
+          - {
+              at: [-4.19e-8, 1.8e-7, -1.52e-7],
+              turned: { about: [0.315, 0.52, 0.794], by: 111.8 },
+              size: 11.6,
+            }
+          - {
+              at: [-5.27e-8, 2.28e-7, -8.47e-8],
+              turned: { about: [-0.928, 0.288, -0.237], by: 83.22 },
+              size: 14.1,
+            }
+          - {
+              at: [7.2e-8, 3.6e-9, -1.41e-7],
+              turned: { about: [-0.995, 0.0247, -0.0954], by: 151.2 },
+              size: 11.7,
+            }
+          - {
+              at: [-7.52e-8, 2.15e-7, -1.33e-7],
+              turned: { about: [0.977, -0.0883, -0.194], by: 132.1 },
+              size: 11.7,
+            }
+          - {
+              at: [6.08e-8, 2.34e-7, -1.35e-7],
+              turned: { about: [-0.986, 0.145, -0.0866], by: 62.55 },
+              size: 13.4,
+            }
+          - {
+              at: [-8.49e-8, 8.02e-8, -1.04e-7],
+              turned: { about: [-0.972, 0.0525, -0.229], by: 154.8 },
+              size: 13.8,
+            }
+          - {
+              at: [2.45e-9, -1.56e-7, -1.38e-7],
+              turned: { about: [-0.308, -0.653, 0.692], by: 138 },
+              size: 11.4,
+            }
+          - {
+              at: [-1.57e-7, 6.76e-8, -1.45e-7],
+              turned: { about: [0.679, 0.356, 0.642], by: 98.35 },
               size: 11.8,
             }
           - {
-              at: [1.03e-7, 1.76e-8, -8.81e-8],
-              turned: { about: [0.214, -0.973, -0.0798], by: 41.84 },
+              at: [-1.79e-7, -2.66e-8, -1.96e-7],
+              turned: { about: [-0.947, -0.144, 0.289], by: 129.4 },
+              size: 11.5,
+            }
+          - {
+              at: [1.18e-7, -3.53e-8, -1.59e-7],
+              turned: { about: [-0.751, -0.467, 0.466], by: 106.2 },
+              size: 12.1,
+            }
+          - {
+              at: [1.42e-7, 1.04e-8, -2.4e-7],
+              turned: { about: [-0.866, 0.426, -0.262], by: 70.9 },
+              size: 12.4,
+            }
+          - {
+              at: [1.63e-7, 7.01e-8, -1.75e-7],
+              turned: { about: [0.99, -0.000786, -0.143], by: 179.4 },
+              size: 11.2,
+            }
+          - {
+              at: [-3.76e-9, 2.07e-7, -1.54e-7],
+              turned: { about: [0.463, -0.857, -0.229], by: 59.96 },
+              size: 14.8,
+            }
+          - {
+              at: [3.21e-9, -1.75e-7, -1.67e-7],
+              turned: { about: [-0.996, -0.0794, 0.0353], by: 48.11 },
+              size: 12.1,
+            }
+          - {
+              at: [-2.03e-7, 8.4e-8, -1.02e-7],
+              turned: { about: [-0.999, -0.0388, 0.0327], by: 80.43 },
+              size: 11.5,
+            }
+          - {
+              at: [-9.44e-8, 2.14e-7, -1.33e-7],
+              turned: { about: [-0.997, -0.0695, 0.044], by: 64.92 },
+              size: 12.8,
+            }
+          - {
+              at: [2.32e-7, 1.77e-8, -1.48e-7],
+              turned: { about: [0.91, -0.381, -0.163], by: 50.25 },
+              size: 11.6,
+            }
+          - {
+              at: [1.51e-7, 1.71e-7, -1.32e-7],
+              turned: { about: [-0.977, 0.0496, -0.208], by: 153.8 },
+              size: 13.8,
+            }
+          - {
+              at: [1.27e-7, -1.19e-7, -1.84e-7],
+              turned: { about: [-0.968, -0.0689, 0.243], by: 149.3 },
+              size: 11.2,
+            }
+          - {
+              at: [-1.36e-7, 1.96e-7, -1.17e-7],
+              turned: { about: [-0.985, 0.0176, -0.172], by: 168.4 },
+              size: 13.2,
+            }
+          - {
+              at: [-1.67e-7, -9.75e-8, -1.37e-7],
+              turned: { about: [-0.615, -0.537, 0.578], by: 113.9 },
+              size: 11.9,
+            }
+          - {
+              at: [-1.88e-7, 7.88e-8, -1.09e-7],
+              turned: { about: [0.532, 0.665, 0.525], by: 142.3 },
+              size: 12.9,
+            }
+          - {
+              at: [-2.56e-8, -1.72e-7, -2.07e-7],
+              turned: { about: [0.815, 0.454, 0.36], by: 88.39 },
+              size: 13.3,
+            }
+          - {
+              at: [-6.35e-8, 1.75e-7, -1.28e-7],
+              turned: { about: [0.998, 0.0582, 0.0267], by: 49.43 },
               size: 14.1,
             }
+          - {
+              at: [1.53e-7, -1.45e-7, -1.72e-7],
+              turned: { about: [0.776, 0.629, 0.0472], by: 11.03 },
+              size: 11.7,
+            }
+          - {
+              at: [1.28e-7, -1.09e-7, -2.2e-7],
+              turned: { about: [0.956, 0.257, 0.14], by: 59.45 },
+              size: 11.4,
+            }
+    in the way: makes way
   - name: dull ones among them
     made of:
       - {
@@ -14273,260 +14412,297 @@ pieces:
     copies:
       - places:
           - {
-              at: [-1.5e-7, 1.21e-7, -7.73e-8],
-              turned: { about: [-0.896, -0.384, 0.224], by: 66.08 },
-              size: 52.9,
+              at: [-1.97e-7, 8.8e-9, -1.03e-7],
+              turned: { about: [0.986, 0.0521, 0.159], by: 144.1 },
+              size: 66.4,
             }
           - {
-              at: [-1.89e-7, 3.95e-8, -1.49e-7],
-              turned: { about: [0.971, -0.0145, -0.237], by: 173.2 },
-              size: 40.5,
+              at: [9.78e-9, 1.29e-7, -8.16e-8],
+              turned: { about: [-0.985, 0.0634, -0.162], by: 138 },
+              size: 53.7,
             }
           - {
-              at: [-7.17e-8, -1.06e-7, -1.44e-7],
-              turned: { about: [-0.972, -0.231, 0.0464], by: 23.38 },
-              size: 39.6,
+              at: [-1.71e-7, 1.14e-7, -1.05e-7],
+              turned: { about: [0.813, -0.567, -0.133], by: 32.14 },
+              size: 49.1,
             }
           - {
-              at: [1.68e-7, 7.14e-8, -1.27e-7],
-              turned: { about: [-0.938, 0.231, -0.259], by: 100.3 },
-              size: 42.9,
+              at: [-1.06e-7, -1.37e-7, -1.84e-7],
+              turned: { about: [-0.999, -0.0238, 0.0326], by: 107.8 },
+              size: 39.9,
             }
           - {
-              at: [-1.73e-8, 8.88e-8, -8.09e-8],
-              turned: { about: [0.852, -0.305, -0.425], by: 117.1 },
-              size: 46.3,
+              at: [9.18e-8, 3.74e-8, -1.12e-7],
+              turned: { about: [0.637, 0.668, 0.385], by: 143.6 },
+              size: 50.1,
             }
           - {
-              at: [4.37e-8, 1.92e-7, -1.1e-7],
-              turned: { about: [0.959, -0.284, -0.0136], by: 5.724 },
-              size: 31.3,
+              at: [4.5e-9, -1.28e-7, -2.05e-7],
+              turned: { about: [-0.885, -0.266, 0.382], by: 116.7 },
+              size: 44.1,
             }
           - {
-              at: [4.09e-8, -1.96e-7, -1.41e-7],
-              turned: { about: [0.794, 0.538, 0.284], by: 114 },
-              size: 35.1,
+              at: [-4.36e-8, -7.54e-8, -1.06e-7],
+              turned: { about: [0.479, 0.459, 0.748], by: 105.5 },
+              size: 49.1,
             }
           - {
-              at: [1.59e-7, -6.57e-8, -1.35e-7],
-              turned: { about: [-0.592, -0.795, 0.136], by: 32.18 },
+              at: [-1.85e-7, -7.35e-9, -1.7e-7],
+              turned: { about: [-0.997, 0.0577, -0.0532], by: 85.58 },
+              size: 39.9,
+            }
+          - {
+              at: [8.78e-8, 1.55e-7, -1.58e-7],
+              turned: { about: [-0.998, -0.053, 0.0413], by: 75.96 },
+              size: 41.7,
+            }
+          - {
+              at: [-1.56e-7, -4.81e-8, -1.57e-7],
+              turned: { about: [0.405, 0.653, 0.64], by: 138.1 },
+              size: 35.4,
+            }
+          - {
+              at: [-1.22e-7, -1.86e-7, -1.33e-7],
+              turned: { about: [0.799, -0.53, -0.285], by: 67.96 },
+              size: 31.1,
+            }
+          - {
+              at: [1.05e-7, -1.5e-7, -1.46e-7],
+              turned: { about: [0.585, 0.786, 0.201], by: 47.21 },
+              size: 36.4,
+            }
+          - {
+              at: [5.06e-9, -1.74e-7, -1.95e-7],
+              turned: { about: [1, -0.0168, -0.00999], by: 61.55 },
+              size: 29.1,
+            }
+          - {
+              at: [-6.38e-8, -8.87e-8, -1.66e-7],
+              turned: { about: [0.97, -0.213, -0.116], by: 58.77 },
               size: 30.2,
             }
           - {
-              at: [-1.68e-7, 1.15e-7, -1.36e-7],
-              turned: { about: [0.997, 0.0458, 0.0565], by: 102.1 },
-              size: 30.2,
+              at: [9.81e-8, -9.64e-8, -1.95e-7],
+              turned: { about: [0.366, 0.575, 0.732], by: 119.5 },
+              size: 30.5,
             }
           - {
-              at: [7.28e-9, -8.33e-8, -1.58e-7],
-              turned: { about: [0.951, -0.256, -0.175], by: 71.35 },
-              size: 34.2,
+              at: [-1.75e-7, 1.65e-7, -9.6e-8],
+              turned: { about: [0.533, 0.604, 0.593], by: 125 },
+              size: 28.2,
             }
           - {
-              at: [2.52e-8, 1.51e-7, -1.36e-7],
-              turned: { about: [0.935, -0.000391, -0.355], by: 179.9 },
-              size: 32.5,
+              at: [1.71e-8, -8e-8, -1.32e-7],
+              turned: { about: [0.978, 0.059, 0.198], by: 147.5 },
+              size: 29.5,
             }
           - {
-              at: [-2.16e-7, 1.11e-7, -6.67e-8],
-              turned: { about: [-0.991, 0.108, -0.0749], by: 69.78 },
-              size: 27.3,
+              at: [-1.35e-7, 2.07e-7, -7.07e-8],
+              turned: { about: [0.989, 0.0903, 0.115], by: 104.2 },
+              size: 33.2,
             }
           - {
-              at: [-1.03e-8, 2.45e-7, -8.6e-8],
-              turned: { about: [0.788, -0.599, -0.143], by: 33.81 },
-              size: 30,
+              at: [-1.27e-7, 1.23e-7, -1.35e-7],
+              turned: { about: [-0.577, 0.812, -0.0871], by: 21.05 },
+              size: 30.8,
             }
           - {
-              at: [-1.62e-7, 1.75e-7, -9.24e-8],
-              turned: { about: [1, -0.00621, -0.0259], by: 153 },
-              size: 36,
+              at: [4.73e-8, 1.33e-7, -1.24e-7],
+              turned: { about: [-0.892, 0.4, -0.213], by: 61.64 },
+              size: 30.8,
             }
           - {
-              at: [7.28e-8, -6.78e-9, -1.54e-7],
-              turned: { about: [0.902, -0.258, -0.345], by: 111.9 },
-              size: 21.7,
+              at: [5.01e-8, -8.18e-8, -1.21e-7],
+              turned: { about: [0.915, -0.102, -0.39], by: 153.2 },
+              size: 20.6,
             }
           - {
-              at: [2.13e-7, 3.92e-8, -1.18e-7],
-              turned: { about: [-0.358, -0.572, 0.737], by: 119.2 },
-              size: 21.8,
+              at: [-1.19e-7, -9.35e-8, -1.62e-7],
+              turned: { about: [-0.973, 0.193, -0.126], by: 67.81 },
+              size: 20.7,
             }
           - {
-              at: [-9.71e-8, 1.48e-7, -8.43e-8],
-              turned: { about: [0.807, 0.487, 0.335], by: 80.86 },
-              size: 20,
-            }
-          - {
-              at: [-1.01e-7, 1.93e-7, -1.05e-7],
-              turned: { about: [-0.989, -0.0728, 0.125], by: 120.1 },
-              size: 21.6,
-            }
-          - {
-              at: [-4.08e-8, 1.81e-7, -1.28e-7],
-              turned: { about: [-0.859, -0.443, 0.256], by: 67.75 },
-              size: 18.4,
-            }
-          - {
-              at: [1.57e-7, -1.31e-8, -1.77e-7],
-              turned: { about: [0.991, -0.072, -0.111], by: 114.6 },
-              size: 20,
-            }
-          - {
-              at: [-1.35e-7, 1.61e-7, -1.65e-7],
-              turned: { about: [-0.899, 0.308, -0.313], by: 97.08 },
-              size: 18.7,
-            }
-          - {
-              at: [1.49e-8, 2.25e-7, -6.41e-8],
-              turned: { about: [-0.992, -0.014, 0.123], by: 167.1 },
-              size: 22.3,
-            }
-          - {
-              at: [-1.56e-7, 3.58e-8, -1.21e-7],
-              turned: { about: [-0.979, 0.0747, -0.191], by: 138.1 },
-              size: 18.9,
-            }
-          - {
-              at: [9.61e-8, -1.71e-8, -1.82e-7],
-              turned: { about: [-0.91, 0.31, -0.276], by: 88.9 },
-              size: 20.1,
-            }
-          - {
-              at: [-2.42e-7, 6.01e-8, -9.83e-8],
-              turned: { about: [-0.977, 0.0877, -0.196], by: 132.8 },
-              size: 19.4,
-            }
-          - {
-              at: [-4.4e-8, -4.65e-8, -1.01e-7],
-              turned: { about: [0.913, 0.144, 0.381], by: 141.9 },
-              size: 18.6,
-            }
-          - {
-              at: [1.7e-7, 1.49e-7, -9.55e-8],
-              turned: { about: [0.963, -0.188, -0.191], by: 93.1 },
-              size: 20.5,
-            }
-          - {
-              at: [-1.85e-7, -1.42e-7, -1.39e-7],
-              turned: { about: [0.984, 0.0354, 0.173], by: 157.3 },
+              at: [-5.72e-8, -2.01e-7, -1.44e-7],
+              turned: { about: [0.458, -0.889, -0.0105], by: 2.961 },
               size: 19,
             }
           - {
-              at: [-1.69e-7, 2.02e-7, -5.44e-8],
-              turned: { about: [0.743, 0.567, 0.355], by: 80.13 },
+              at: [9.24e-8, -1.89e-7, -1.65e-7],
+              turned: { about: [-0.936, 0.188, -0.296], by: 118.6 },
+              size: 20.1,
+            }
+          - {
+              at: [-1.36e-7, -1.64e-7, -1.6e-7],
+              turned: { about: [0.423, 0.651, 0.63], by: 137.5 },
+              size: 23.5,
+            }
+          - {
+              at: [-9.35e-8, 1.05e-7, -9.06e-8],
+              turned: { about: [-0.293, -0.578, 0.762], by: 120.1 },
+              size: 19.6,
+            }
+          - {
+              at: [-1.78e-7, -5.35e-8, -1.84e-7],
+              turned: { about: [0.884, 0.249, 0.397], by: 122.1 },
+              size: 20,
+            }
+          - {
+              at: [3.41e-8, 1.62e-7, -1.44e-7],
+              turned: { about: [-0.978, 0.0482, -0.203], by: 153.9 },
+              size: 23.4,
+            }
+          - {
+              at: [-8.98e-8, -1.06e-7, -1.46e-7],
+              turned: { about: [-0.99, 0.111, -0.0846], by: 75.01 },
+              size: 19.4,
+            }
+          - {
+              at: [-1.8e-7, 5.71e-8, -1.87e-7],
+              turned: { about: [-0.954, -0.2, 0.226], by: 99.6 },
               size: 18.3,
             }
           - {
-              at: [4.3e-8, 2.2e-7, -1.42e-7],
-              turned: { about: [-0.998, -0.00917, 0.0644], by: 163.8 },
-              size: 22.2,
+              at: [-1.43e-7, 2.1e-9, -1.48e-7],
+              turned: { about: [-0.939, -0.257, 0.23], by: 87.44 },
+              size: 21.8,
             }
           - {
-              at: [-4.18e-8, -1.11e-7, -2.27e-7],
-              turned: { about: [-0.999, 0.00733, -0.0453], by: 161.7 },
-              size: 20.4,
+              at: [-1.38e-7, -8.84e-8, -1.85e-7],
+              turned: { about: [0.781, 0.471, 0.411], by: 106.6 },
+              size: 20.7,
             }
           - {
-              at: [1.73e-7, -1.77e-8, -2.02e-7],
-              turned: { about: [0.993, -0.0541, -0.106], by: 126.4 },
-              size: 18.8,
+              at: [2.16e-7, 2.99e-8, -1.56e-7],
+              turned: { about: [-0.529, -0.839, 0.129], by: 32.36 },
+              size: 18.2,
             }
           - {
-              at: [1.75e-7, 2.88e-8, -1.18e-7],
-              turned: { about: [-0.933, 0.189, -0.305], by: 119.8 },
-              size: 14.7,
+              at: [7.67e-8, -1.77e-7, -1.48e-7],
+              turned: { about: [-0.994, -0.0669, 0.0903], by: 107.3 },
+              size: 19.8,
             }
           - {
-              at: [1.72e-7, 7.47e-8, -1.88e-7],
-              turned: { about: [-0.913, 0.332, -0.237], by: 76.01 },
-              size: 12.1,
+              at: [-9.99e-8, -2.68e-8, -1.14e-7],
+              turned: { about: [-0.518, -0.511, 0.686], by: 110.7 },
+              size: 21.1,
             }
           - {
-              at: [-1.84e-7, -2.94e-8, -1.34e-7],
-              turned: { about: [0.66, 0.492, 0.568], by: 108.6 },
-              size: 12.9,
+              at: [-1.48e-7, 6.23e-9, -1.23e-7],
+              turned: { about: [-1, -0.000528, 0.00217], by: 152.6 },
+              size: 14.2,
             }
           - {
-              at: [4.86e-8, 2.15e-7, -9.56e-8],
-              turned: { about: [-0.947, 0.283, -0.149], by: 58.16 },
-              size: 11.9,
+              at: [-2.35e-7, -7.53e-8, -1.17e-7],
+              turned: { about: [-0.81, -0.579, 0.0896], by: 21.61 },
+              size: 11.7,
             }
           - {
-              at: [-1.91e-7, -2.18e-8, -1.82e-7],
-              turned: { about: [0.787, -0.574, -0.224], by: 52.62 },
-              size: 13.1,
-            }
-          - {
-              at: [1.39e-7, -1.73e-7, -1.56e-7],
-              turned: { about: [-0.994, -0.0301, 0.1], by: 146.8 },
-              size: 12.3,
-            }
-          - {
-              at: [1.09e-7, 2.16e-9, -2.11e-7],
-              turned: { about: [-1, -0.0233, 0.0204], by: 82.35 },
-              size: 14,
-            }
-          - {
-              at: [-2.18e-7, -2.21e-8, -1.17e-7],
-              turned: { about: [-0.925, 0.158, -0.345], by: 134 },
-              size: 12.2,
-            }
-          - {
-              at: [-3.74e-8, -1.34e-7, -1.67e-7],
-              turned: { about: [-0.982, -0.0752, 0.173], by: 133.8 },
+              at: [2.11e-7, -3.74e-8, -1.45e-7],
+              turned: { about: [-0.906, 0.103, -0.41], by: 154.4 },
               size: 13,
             }
           - {
-              at: [-1.94e-7, -3.84e-8, -1.76e-7],
-              turned: { about: [0.962, -0.000771, -0.275], by: 179.7 },
+              at: [-2.22e-7, 1.42e-7, -7.59e-8],
+              turned: { about: [-0.237, -0.966, 0.0997], by: 47.04 },
+              size: 13.2,
+            }
+          - {
+              at: [-3.44e-8, 1.75e-7, -1.41e-7],
+              turned: { about: [-1, -0.00329, 0.0201], by: 161.5 },
+              size: 11.4,
+            }
+          - {
+              at: [1.7e-7, 1.43e-7, -1.38e-7],
+              turned: { about: [0.397, 0.898, 0.188], by: 55.53 },
+              size: 13.4,
+            }
+          - { at: [-7.06e-8, 1.44e-8, -8.77e-8], turned: { about: [1, 0.0116, 0.0223], by: 125 }, size: 13.4 }
+          - {
+              at: [1.74e-8, -1.59e-7, -1.72e-7],
+              turned: { about: [0.95, -0.204, -0.236], by: 101.3 },
               size: 14.4,
             }
           - {
-              at: [-2.72e-8, -7.3e-8, -9.32e-8],
-              turned: { about: [0.944, -0.0657, -0.324], by: 158.3 },
-              size: 13.6,
-            }
-          - {
-              at: [8.42e-8, -1.08e-7, -1.67e-7],
-              turned: { about: [-0.369, -0.631, 0.683], by: 131.3 },
-              size: 13.4,
-            }
-          - {
-              at: [1.92e-7, 1.23e-7, -1.6e-7],
-              turned: { about: [-0.995, -0.0816, 0.0554], by: 68.68 },
-              size: 12.2,
-            }
-          - {
-              at: [-1.4e-7, -1.8e-7, -1.05e-7],
-              turned: { about: [0.492, 0.685, 0.538], by: 151.9 },
+              at: [7.96e-8, -1.08e-7, -1.74e-7],
+              turned: { about: [0.864, 0.419, 0.278], by: 74.94 },
               size: 14.3,
             }
           - {
-              at: [-1.76e-7, -1.65e-7, -1.13e-7],
-              turned: { about: [0.986, 0.16, 0.0568], by: 39.66 },
-              size: 14.4,
+              at: [1.16e-7, 1.74e-7, -1.55e-7],
+              turned: { about: [-0.9, -0.126, 0.417], by: 149.6 },
+              size: 13.5,
             }
           - {
-              at: [2.04e-7, 1.44e-7, -1.15e-7],
-              turned: { about: [-0.88, 0.223, -0.419], by: 129.7 },
-              size: 14.1,
-            }
-          - {
-              at: [4.73e-8, -1.1e-7, -2.05e-7],
-              turned: { about: [-0.583, -0.47, 0.662], by: 106.5 },
-              size: 11.1,
-            }
-          - {
-              at: [-9.78e-8, 2.15e-8, -1.08e-7],
-              turned: { about: [-0.221, 0.969, -0.109], by: 54.14 },
+              at: [-1.9e-7, 7.03e-8, -8.3e-8],
+              turned: { about: [0.396, 0.619, 0.678], by: 128.4 },
               size: 11.9,
             }
           - {
-              at: [-6.16e-8, -1.74e-7, -1.58e-7],
-              turned: { about: [0.987, 0.0138, 0.163], by: 170.4 },
+              at: [-2.97e-8, -1.12e-7, -2.02e-7],
+              turned: { about: [-0.655, -0.585, 0.478], by: 121.3 },
+              size: 11.3,
+            }
+          - {
+              at: [-8.11e-8, 2.5e-7, -6.9e-8],
+              turned: { about: [-0.999, 0.0192, -0.0394], by: 128 },
               size: 14.4,
             }
+          - {
+              at: [-1.69e-7, 1.84e-7, -7.82e-8],
+              turned: { about: [0.937, -0.328, -0.123], by: 43.56 },
+              size: 11.8,
+            }
+          - {
+              at: [-2.01e-7, 7.44e-8, -1.77e-7],
+              turned: { about: [-0.353, -0.925, 0.142], by: 47.19 },
+              size: 12.2,
+            }
+          - {
+              at: [-1.79e-8, 2.53e-7, -7.72e-8],
+              turned: { about: [0.982, -0.126, -0.139], by: 96.53 },
+              size: 13,
+            }
+          - {
+              at: [1.8e-7, 1.05e-7, -1.69e-7],
+              turned: { about: [-0.331, -0.512, 0.792], by: 110.9 },
+              size: 12.2,
+            }
+          - {
+              at: [2.37e-8, 1.9e-7, -1.95e-7],
+              turned: { about: [-0.927, 0.191, -0.324], by: 122.7 },
+              size: 11.9,
+            }
+          - {
+              at: [-4.83e-8, -2.23e-7, -1.45e-7],
+              turned: { about: [-0.455, -0.644, 0.615], by: 135.2 },
+              size: 14.8,
+            }
+          - {
+              at: [-1.12e-7, -1.91e-7, -1.62e-7],
+              turned: { about: [-0.977, -0.0903, 0.192], by: 130.7 },
+              size: 14.9,
+            }
+          - {
+              at: [1.57e-8, 1.65e-7, -1.8e-7],
+              turned: { about: [-0.909, -0.171, 0.381], by: 135.6 },
+              size: 11.6,
+            }
+          - {
+              at: [6.65e-8, -2.09e-7, -1.61e-7],
+              turned: { about: [-0.942, 0.27, -0.199], by: 76.16 },
+              size: 11.9,
+            }
+          - {
+              at: [-1.67e-7, -1.55e-7, -1.3e-7],
+              turned: { about: [-0.972, -0.0571, 0.226], by: 152.3 },
+              size: 14.6,
+            }
+          - {
+              at: [1.67e-7, 1.7e-7, -1.26e-7],
+              turned: { about: [0.821, 0.559, 0.113], by: 27.72 },
+              size: 12.4,
+            }
+    in the way: makes way
   - name: blades of the green crust
     made of:
       - {
