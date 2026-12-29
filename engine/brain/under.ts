@@ -1,3 +1,4 @@
+import type { ColdAtDate } from '../../contract/ground-by-date.ts';
 import { coverOfLayer } from '../../contract/made.ts';
 import type { Id } from '../../contract/names.ts';
 import type { GroundOutside, LayerOutside, OfOneColour, Substance } from '../../contract/outside.ts';
@@ -66,11 +67,13 @@ export interface OverGrounds {
   asked(): readonly Asked[];
   /** The time of the year on a ball. */
   yearOn(ball: Id): YearSeen | undefined;
+  /** How cold it is on a ball. */
+  coldOn(ball: Id): ColdAtDate | undefined;
 }
 
 export function underMiddle(known: Known, date: ExactDate, over: OverGrounds): Under {
-  const { balls, grounds, asked, yearOn } = over;
-  const onGrounds = grounds.flatMap((on) => underOn(known, date, on, asked(), yearOn) ?? []);
+  const { balls, grounds } = over;
+  const onGrounds = grounds.flatMap((on) => underOn(known, date, on, over) ?? []);
   // Where a piece of ground lies in another one, the smaller one says more of the place.
   const [nearest] = onGrounds
     .filter(({ met }) => met)
@@ -143,8 +146,7 @@ function underOn(
   known: Known,
   date: ExactDate,
   on: GroundOnBall,
-  asked: readonly Asked[],
-  yearOn: (ball: Id) => YearSeen | undefined,
+  { asked, yearOn, coldOn }: Pick<OverGrounds, 'asked' | 'yearOn' | 'coldOn'>,
 ): UnderGround | undefined {
   const { ball, ground, outside } = on;
   // Where the picture still has depth, or the ground still rises, nobody is close enough to come to anything.
@@ -158,7 +160,7 @@ function underOn(
   const read = heights.read();
   if (nearer === undefined || !isOnIt(onLine(line, nearer), radius, on)) return undefined;
   const onGround = onLine(line, nearer);
-  const standing = asked.find(({ ball: other, lives }) => other === ball && lives.plate === plate);
+  const standing = asked().find(({ ball: other, lives }) => other === ball && lives.plate === plate);
   const pages = standing ? pagesNear(standing, line) : [];
   const fastest = fastestIn(ball.metre, standing?.shortest ?? 0);
   const when = { date, fastest, year: yearOn(ball.outside.id) };
@@ -175,7 +177,9 @@ function underOn(
   const lowest = { nearer, out: times(1 / lengthOf(onGround), onGround) };
   const covers = near.flatMap(({ covers }) => covers);
   const { layers = [] } = outside.maps.find(({ name }) => name === ground.name) ?? {};
-  const layerOf = (number: number) => layers[on.made ? coverOfLayer(number) : number];
+  const layerOf = (number: number) => {
+    return layers[on.made?.coverAt(coverOfLayer(number), coldOn(ball.outside.id)) ?? number];
+  };
   const isInFront = first !== undefined && first.nearer > nearer;
   const met: Found = isInFront ? first : { ...lowest, of: coverOf(covers, onGround, layerOf, date) };
   const there = {

@@ -98,6 +98,7 @@ The rules stand as code in `kit/shaders/drawn.wgsl`, and their numbers in `kit/l
 - **Each tree has its own days, and its own colour in autumn:** yellow, orange, red or brown. Its leaves fall one after the other. Whatever runs to a point keeps its needles.
 - **A bare tree has all its wood,** from its limbs to the shoots that its leaves grew on. From afar it is a haze of twigs round a few limbs. Inside a crown no ink runs, because so many lines beside each other would be a black blot. A stem has its line.
 - **A lawn is half straw in winter,** and comes back in a fresh green.
+- **Snow lies where the picture of the globe has it on that date,** on the ground, on roofs and on treetops ([D-0263](decisions/0263-winter-on-made-ground.md)). On open ground the wind has made long drifts of it, with soft shade between them, and close by a few grains glitter. A roof and a tree keep three tenths of their own colour. Water that freezes has the floes of pack ice. Ground that a recipe describes, such as New York, has no snow yet.
 - **When time runs fast** trees stand as at their best, and nothing flickers with the years.
 
 ## Lines
@@ -313,8 +314,8 @@ None of this is a time. The reads are counted, and the bytes come from real plac
 - **The four marks, names, people and the changes of time** in this look.
 - **Other walls close by** than brick: stone, glass in a frame of steel, concrete, wood, plaster and metal. Grounds are drawn.
 - **Other parts close by** than a brick front with its shops and iron stairs, and a level roof: tiled roofs and glass towers. Trees, cars and people are drawn ([D-0137](decisions/0137-what-is-there-by-the-many-close-by.md)).
-- High mountains, and snow at the fixed tilt. Rain, fog and wind.
-- **Other natural ground:** a beach, surf on a shore, a sheet of sand without dunes, snow by itself, and lava.
+- High mountains. Rain, fog and wind.
+- **Other natural ground:** a beach, surf on a shore, scree and lava.
 - A thing of uneven shape that a person turns freely, such as a sample.
 - Any script but Latin capitals.
 

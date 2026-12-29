@@ -7,6 +7,7 @@ import { steeperAt } from '../../../kit/looks/relief.ts';
 import { skyAt } from '../../../kit/looks/sky.ts';
 import { warmthOf } from '../../../kit/looks/warmth.ts';
 import { LAID } from '../../../kit/shaders/pieces.ts';
+import { numbersOfDate } from '../../plan/dated.ts';
 import { type Box, boxRound, type Sight } from '../../plan/eye.ts';
 import { heldByCover, isCoverLate, showsThrough } from '../../plan/land.ts';
 import { fillsPicture, isNear, type MiddleOn, middleOn, onTiles } from '../../plan/near.ts';
@@ -16,7 +17,6 @@ import type {
   ClimateSeen,
   Globe,
   Grid,
-  GroundAtDate,
   LayerSeen,
   LookSeen,
   Plan,
@@ -424,13 +424,6 @@ function cloudsOver({ look, from }: Ball, radius: number): number {
   const air = airRound(look, from);
   const far = Math.min(1, Math.max(0, (1 / radius - CLEAR) / (CLOUDY - CLEAR)));
   return (air?.clouds ?? 0) * far * far * (3 - 2 * far);
-}
-
-/** What the date does to the ground of a picture, in the order in which the shader has it. */
-function numbersOfDate(dated: GroundAtDate | undefined): readonly number[] {
-  if (!dated) return [0, 0, 0, 0, 0, 0, 0, 0, 0];
-  const { lamp, lit, season, evened, ice, sea } = dated;
-  return [...lamp, lit, ...season, evened, ice, sea];
 }
 
 /** The balls that lie in the picture, in the order of the plan. */

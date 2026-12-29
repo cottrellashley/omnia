@@ -65,13 +65,6 @@ fn leaning(faces: vec3f, leans: vec2f) -> vec3f {
   return normalize(faces - vec3f(leans, -dot(leans, faces.xy) / max(faces.z, 0.05)));
 }
 
-// Where the first pixel of the picture lies in the pictures of the cover, as long as both have the same middle. It is a whole
-// number of pixels from their corner. So where the ground is flat, each pixel of the one is one of the others, and nothing is
-// blurred.
-fn cover_begins(eye: Eye) -> vec2f {
-  return ceil((COVER_REACHES - 1) / 2 * eye.pixels);
-}
-
 // What a shore does to the ground on both sides of it.
 struct Shore {
   // How strong its line is there, from 0 to 1. The line lies on the land.

@@ -1,14 +1,13 @@
 import { distanceOf, GUTTER } from '../../../contract/grids.ts';
 import {
-  COLDER,
   depthOf,
-  highestAt,
   ICE_FLOATS_FROM,
   LAKES_DRY_UP,
   snowOf,
+  staysBy,
   tellsDepth,
 } from '../../../contract/ground-by-date.ts';
-import type { PictureOver, TileOfPicture } from '../../../contract/made.ts';
+import type { PictureOver, Sheet, TileOfPicture } from '../../../contract/made.ts';
 import {
   ACROSS_COLOUR,
   ACROSS_GROUND,
@@ -104,8 +103,7 @@ function readerOf(
       white:
         snowy === undefined
           ? -FAR
-          : pixelOfChange(radius, tile) *
-            staysBy(snowy, sheet, land > 0 ? COLDER.snow : COLDER.ice, place.way[2]),
+          : pixelOfChange(radius, tile) * staysThere(snowy, sheet, land > 0 ? 'snow' : 'ice', place.way[2]),
     };
   };
 }
@@ -119,13 +117,13 @@ function pixelOfChange(radius: number, { level }: Tile): number {
  * How far the snow of a place is from lying there all year: more than 0 where it does. The number of a place hardly ever
  * goes up or down by more than 1 from one pixel to the next. So told in pixels it says no more than the way to the line.
  */
-function staysBy(
+function staysThere(
   number: number,
   { ice, snow }: Omit<PictureOver, 'picture'>,
-  colder: number,
+  what: 'snow' | 'ice',
   north: number,
 ): number {
-  return snowOf(number) + (colder * ice) / 255 - highestAt(north, snowOf(snow as number));
+  return staysBy(what, number, north, { highest: snowOf(snow as number), ice: ice / 255 });
 }
 
 /** A page of a picture, as somebody reads it who asks about places. */
@@ -191,10 +189,35 @@ export function inFewWords(
     picture.some(({ tile, page }) => {
       const { times } = pages.pictureOf(page);
       if (!times) return false;
-      const by = staysBy(numbersOn(times, 0, tile, piece)[1], sheet, COLDER.ice, mostToTheEquator(piece));
+      const by = staysThere(numbersOn(times, 0, tile, piece)[1], sheet, 'ice', mostToTheEquator(piece));
       return pixelOfChange(radius, tile) * by > -strays;
     });
   return { ...rest, picture, ice: isIcy || isWhite ? sheet.ice : 0, ...(isWhite && { snow }) };
+}
+
+/**
+ * The number of snow at some places, just as the globe reads it there. Nothing, where no snow and no ice ever lies on any of
+ * them, or where no picture tells of that.
+ */
+export function snowOver(
+  sheets: readonly Sheet[],
+  places: readonly PlaceOnGlobe[],
+  radius: number,
+  pages: PagesOfMaps,
+): Uint8Array<ArrayBuffer> | undefined {
+  const tiles = sheets.flatMap((sheet) => {
+    if (!('picture' in sheet)) return [];
+    return sheet.picture.map(({ tile, page }) => ({
+      tile,
+      read: readFrom(pages.pictureOf(page), tile, radius),
+    }));
+  });
+  if (tiles.length === 0) return undefined;
+  const numbers = Uint8Array.from(places, (place) => {
+    const read = tiles.find(({ tile }) => liesOn(tile, place))?.read;
+    return Math.round(read?.number('times', 0, place) ?? 0);
+  });
+  return numbers.some((number) => number > 0) ? numbers : undefined;
 }
 
 /** The sine of the latitude that comes nearest to the equator on a piece. */
