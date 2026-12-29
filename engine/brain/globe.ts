@@ -1,3 +1,4 @@
+import { goesOver } from '../../contract/change.ts';
 import type { Id } from '../../contract/names.ts';
 import type { PageName } from '../../contract/pages.ts';
 import { pixelAt, type Tile } from '../../contract/tiles.ts';
@@ -176,7 +177,7 @@ function layerRead(
     tiles: tiles.map(({ said }) => said),
     halved,
     date,
-    grows: shown.layer.change === 'grows',
+    goesOver: goesOver(shown.layer),
     isPicture: isPicture(shown),
     isHeld: (page) => asked.isHeld(page),
     hold: (page) => asked.held.add(page),

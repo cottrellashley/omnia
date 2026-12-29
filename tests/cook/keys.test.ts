@@ -45,6 +45,17 @@ test('a layer that grows gets keys at even steps of the way, and goes over from 
   expect(keys.at(-1)?.shows).toEqual({ from: [outline(3)], gone: 0 });
 });
 
+test('a layer that blends keeps the keys of its recipe, and goes over from each to the next', () => {
+  const [one, other, more] = [outline(1), outline(2), outline(3)];
+  const blending = layer('blends', key(day(0), one), key(day(10), other, more), key(day(20)));
+  const keys = keysOf(blending, NO_PLATE, between(0, 30), []);
+  expect(keys).toEqual([
+    { from: day(0), given: 0, shows: { from: [one], gone: 0 }, blends: true },
+    { from: day(10), given: 1, shows: { from: [other, more], gone: 0 }, blends: true },
+    { from: day(20), given: 2, shows: { from: [], gone: 0 }, blends: false },
+  ]);
+});
+
 test('before its first key nothing of a layer is there, and it does not grow out of nothing', () => {
   const [first] = keysOf(layer('grows', key(day(10), outline(1))), NO_PLATE, between(0, 20), []);
   expect(first).toEqual({ from: day(0), given: -1, shows: { from: [], gone: 0 }, blends: false });
@@ -75,6 +86,18 @@ test('a key at which nothing changes is left out, unless something goes over fro
   expect(kept('jumps')).toEqual([0, 20, 40]);
   // Without the key at 10, the way from the one to the other would begin at 0.
   expect(kept('grows', 1, 1, 1, 1)).toEqual([0, 10, 20, 30, 40]);
+  expect(kept('blends')).toEqual([0, 10, 20, 30, 40]);
+});
+
+test('of a layer that blends, a key in the middle of a time without change is left out', () => {
+  const shown = [1, 1, 1, 1, 2, 2, 2];
+  const keys = shown.map((at, place) => key(day(place * 10), outline(at)));
+  const kept = keysOf(layer('blends', ...keys), NO_PLATE, between(0, 90), []);
+  expect(kept.map(({ from, blends }) => [from.day, blends])).toEqual([
+    [0, true],
+    [30, true],
+    [40, false],
+  ]);
 });
 
 test('a layer that is still growing when its map ends keeps the one key that it is on its way to', () => {

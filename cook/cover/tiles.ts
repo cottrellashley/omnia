@@ -1,4 +1,5 @@
 import { sineAndCosine } from '../../contract/angles.ts';
+import { goesOver } from '../../contract/change.ts';
 import { dot } from '../../contract/directions.ts';
 import type { TileEntry } from '../../contract/directory.ts';
 import type { Cut, MapOutside } from '../../contract/outside.ts';
@@ -114,8 +115,10 @@ interface Truth {
   of(tile: Tile, date: ExactDate): 'page' | 'whole' | 'nothing';
   /** Whether an outline in a tile lies so far from all that are there at another date that no page is right on both. */
   differs(tile: Tile, date: ExactDate, other: ExactDate): boolean;
-  /** Whether the outlines grow from a date on, and whether they have grown up to it. Of a layer that does not, neither. */
-  grows(date: ExactDate): { readonly from: boolean; readonly upTo: boolean };
+  /** Whether the outlines go over into others from a date on, and whether they have done so up to it. */
+  goesOver(date: ExactDate): { readonly from: boolean; readonly upTo: boolean };
+  /** Whether a tile may go over from "whole" to "nothing", or back, with no outline in it on the way. */
+  readonly mayTurn: boolean;
 }
 
 /** By how many pixels an outline has moved when its old page is wrong. The numbers of a grid tell far less apart. */
@@ -162,16 +165,18 @@ function truthAt({ lasts }: MapToCut, sheet: Sheet, level: number, entries: read
       const inTile = ({ passed }: Lay) => passed.get(wordOf(tile)) ?? [];
       return inTile(one).some((place) => isFar(place, two)) || inTile(two).some((place) => isFar(place, one));
     },
-    grows(date) {
-      const { change, keys } = sheet.layer;
+    // What grows passes each half pixel on its way. What blends knows of the two keys alone.
+    mayTurn: sheet.layer.change === 'blends',
+    goesOver(date) {
+      const { keys } = sheet.layer;
       // They set out at the first key, and come to rest at the last.
       const [first, last] = [keys[0], keys.at(-1)].map((key) => key?.date?.date ?? lasts.from) as [
         ExactDate,
         ExactDate,
       ];
       const [sinceFirst, untilLast] = [compareDates(first, date), compareDates(date, last)];
-      const isGrowing = change === 'grows' && sinceFirst <= 0 && untilLast <= 0;
-      return { from: isGrowing && untilLast < 0, upTo: isGrowing && sinceFirst < 0 };
+      const isOnItsWay = goesOver(sheet.layer) && sinceFirst <= 0 && untilLast <= 0;
+      return { from: isOnItsWay && untilLast < 0, upTo: isOnItsWay && sinceFirst < 0 };
     },
   };
 }
@@ -278,8 +283,8 @@ interface Wrong {
 }
 
 /**
- * What is wrong with how a cut goes over into the next one, if anything. While a layer grows, it blends into whatever
- * else the next one shows. Anywhere else it holds, and the next one takes its place at once.
+ * What is wrong with how a cut goes over into the next one, if anything. While a layer grows or blends, it goes over into
+ * whatever else the next one shows. Anywhere else it holds, and the next one takes its place at once.
  */
 function howItGoesOver(
   cut: Cut<PageLink>,
@@ -288,16 +293,16 @@ function howItGoesOver(
   truth: Truth,
 ): Wrong | undefined {
   const { from, blends } = cut;
-  const isGrowing = truth.grows(from).from;
+  const isOnItsWay = truth.goesOver(from).from;
   if (blends) {
-    if (isGrowing) return undefined;
-    return { from, said: 'It goes over into what comes next, and its layer does not grow then.' };
+    if (isOnItsWay) return undefined;
+    return { from, said: 'It goes over into what comes next, and its layer keeps still then.' };
   }
   if (!next || wordFor(cut) === wordFor(next)) return undefined;
-  // A coarser level in time may leave out the date on which the growth begins, and holds until the next one that it keeps.
-  const hasGrown = halved === 0 && truth.grows(next.from).upTo;
-  if (!isGrowing && !hasGrown) return undefined;
-  return { from, said: 'It jumps to what comes next, and its layer grows on the way there.' };
+  // A coarser level in time may leave out the date on which the change begins, and holds until the next one that it keeps.
+  const wasOnItsWay = halved === 0 && truth.goesOver(next.from).upTo;
+  if (!isOnItsWay && !wasOnItsWay) return undefined;
+  return { from, said: 'It jumps to what comes next, and its layer goes over into that bit by bit.' };
 }
 
 /** What a cut shows, in one word. */
@@ -323,7 +328,9 @@ function whatIsWrong(
     const hasPage = 'page' in cut || (next && 'page' in next);
     // What grows can cover a whole tile between two keys that a coarser level in time keeps. That level knows nothing of
     // the way there, so all of the tile changes at once, halfway.
-    if (!hasPage && halved === 0) return { from, said: 'It goes over from one word to another.' };
+    if (!hasPage && halved === 0 && !truth.mayTurn) {
+      return { from, said: 'It goes over from one word to another.' };
+    }
     if (passed.length > 0) {
       return { from, said: 'It goes past a date at which the outlines are to be shown.' };
     }

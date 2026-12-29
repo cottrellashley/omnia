@@ -34,7 +34,8 @@ export function layersOver(world: World, body: Id, place: Side, date: ExactDate)
 
 /**
  * The outlines of a layer at a date, each as it lies when its plate has turned by 0. Its first key stands at the start of
- * the map where it has no date of its own. Before that key the layer shows nothing.
+ * the map where it has no date of its own. Before that key the layer shows nothing. Of a layer that blends it tells the
+ * outlines of the nearer key. What the engine shows between two keys is those of neither.
  */
 export function outlinesAt(
   { change, keys }: MapLayer,
@@ -46,6 +47,7 @@ export function outlinesAt(
   const [key, next] = [keys[at], keys[at + 1]];
   const [from = 0n, to = 0n] = dates.slice(at, at + 2);
   if (!key) return [];
+  if (change === 'blends' && next && (now - from) * 2n >= to - from) return next.shapes;
   if (change !== 'grows' || !next) return key.shapes;
   // A share of the way, in ordinary numbers. The two dates may lie so far apart that they have no exact difference there.
   const share = Number(((now - from) * 2n ** 60n) / (to - from)) / 2 ** 60;

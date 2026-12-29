@@ -1,3 +1,4 @@
+import { goesOver } from '../change.ts';
 import { withCommas } from '../checked.ts';
 import type { MapLayer } from '../parts.ts';
 import type { Terms } from '../release.ts';
@@ -84,8 +85,9 @@ export function* partsCount({ things, happenings, parts }: Records, terms: Terms
   }
 }
 
-function keysCount({ change, keys }: MapLayer): (at: number) => Dated | undefined {
-  return change === 'grows' ? onTheWay(keys) : (at) => keys[at]?.date;
+function keysCount(layer: MapLayer): (at: number) => Dated | undefined {
+  const { keys } = layer;
+  return goesOver(layer) ? onTheWay(keys) : (at) => keys[at]?.date;
 }
 
 /** What goes from each key to the next is on its way to a key from the date of the one before it. */
