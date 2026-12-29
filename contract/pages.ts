@@ -1,6 +1,8 @@
 import { type Id, id } from './names.ts';
 import { list, name, number, oneOf, optional, type Reader, record, refuse, under, words } from './reading.ts';
 import { type Tile, tile } from './tiles.ts';
+import type { ExactDate } from './time/dates.ts';
+import { exactDate } from './time/exact.ts';
 
 /*
  * There are two sorts of page, and each is one file.
@@ -174,6 +176,8 @@ export interface TypicalHeader {
   readonly of: Id;
   /** The radius of the body in metres. */
   readonly radius: number;
+  /** The first date on which there is any such ground. */
+  readonly since: ExactDate;
 }
 
 const contentSort = oneOf(
@@ -276,6 +280,7 @@ const typicalHeader = record<TypicalHeader>({
   holds: oneOf('typical'),
   of: id,
   radius: number('metres, more than 0', (length) => length > 0),
+  since: exactDate,
 });
 
 const contentHeaders = {

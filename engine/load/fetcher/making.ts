@@ -1,6 +1,7 @@
 import { type Made, madeFrom } from '../../../contract/made.ts';
 import type { Content } from '../../../contract/page-file.ts';
 import { type HeightsHeader, type PageName, VERSION } from '../../../contract/pages.ts';
+import type { ExactDate } from '../../../contract/time/dates.ts';
 import type { GroundToMake } from '../../../kit/templates/typical/lie.ts';
 import { heightsMade, staysMade } from '../../../kit/templates/typical/page.ts';
 import { PageFailed } from './source.ts';
@@ -23,7 +24,7 @@ export async function made(name: PageName, bring: Bring): Promise<Content> {
   const from = madeFrom(name);
   const { header, typical } = await rulesOf(from.rules, bring);
   const ground: GroundToMake = { rules: typical, radius: header.radius, sharesAt: () => ONE_KIND };
-  return from.holds === 'heights' ? heightsPage(ground, from) : staysPage(ground, from);
+  return from.holds === 'heights' ? heightsPage(ground, from) : staysPage(ground, from, header.since);
 }
 
 const ONE_KIND = [1];
@@ -42,8 +43,8 @@ function heightsPage(ground: GroundToMake, { of, tile }: Made): Content {
   return { header, numbers };
 }
 
-function staysPage(ground: GroundToMake, { of, plate, tile }: Made): Content {
-  return staysMade(ground, { of, plate, tile, from: { day: 0, nanoseconds: 0 } });
+function staysPage(ground: GroundToMake, { of, plate, tile }: Made, from: ExactDate): Content {
+  return staysMade(ground, { of, plate, tile, from });
 }
 
 function rulesOf(page: PageName, bring: Bring): Promise<Rules> {
