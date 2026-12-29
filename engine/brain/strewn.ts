@@ -139,9 +139,11 @@ function focusOn(
 }
 
 /** The share of its light that is left of what stands for many smaller things, while those come near. */
-function leftOf({ each }: SwarmSeen['rule'], width: number): number {
-  if (!each.radius || each.is !== 'crowd') return 1;
-  return 1 / (1 + (Math.sqrt(each.radius.least * each.radius.most) / (HALF_LEFT * width)) ** 8);
+function leftOf(rule: SwarmSeen['rule'], width: number): number {
+  const { is, radius } = rule.each;
+  if (!radius || is !== 'crowd') return 1;
+  const power = areCrowdsRound(rule) ? MELTS.roundOne : MELTS.inWeb;
+  return 1 / (1 + (Math.sqrt(radius.least * radius.most) / (HALF_LEFT * width)) ** power);
 }
 
 /** What has no more than this left of its light is not there for a picture. */
@@ -149,6 +151,13 @@ const GONE = 1e-6;
 
 /** Half of it is left when one of them has a radius of this share of the width. */
 const HALF_LEFT = 1 / 300;
+
+/**
+ * How fast it melts: by which power of the width its light goes down. In a web it is gone within one doubling, before the
+ * crowds of the next web fill the picture. Round one thing it goes as slowly as it came. There a crowd gets four times as
+ * bright while the picture gets half as wide, and with this power then four times as faint.
+ */
+const MELTS = { inWeb: 8, roundOne: 4 } as const;
 
 /** So deep a picture looks into a web: so many empty places, and so many widths besides. */
 const DEEP = { voids: 0.6, widths: 0.012 } as const;

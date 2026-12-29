@@ -122,6 +122,30 @@ test('something shows of them all the way from the nearest stars to the planets'
   }
 });
 
+test('each swarm of them goes as slowly as it came', () => {
+  /** How bright a member of each swarm is, where it lies as far from the eye as the middle of the picture. */
+  const shown = (width: number) => {
+    const strewn = withThem(width).strewn.filter(({ of }) => isRoundTheSun(of));
+    return new Map(
+      strewn.flatMap(({ of, swarms }) => {
+        return swarms.map(({ part, left }) => [`${part} of ${of}`, left / width ** 2] as const);
+      }),
+    );
+  };
+  const going = new Set<string>();
+  for (let power = 17; power > 11; power -= 0.2) {
+    const [wide, close] = [shown(10 ** power), shown(10 ** power / 2)];
+    for (const [one, light] of close) {
+      const times = light / (wide.get(one) ?? 0);
+      expect(times, `${one}, from 10^${power.toFixed(1)} m to half of that`).toBeGreaterThan(0.2499);
+      expect(times, `${one}, from 10^${power.toFixed(1)} m to half of that`).toBeLessThan(4.0001);
+      if (times < 0.3) going.add(one);
+    }
+  }
+  // All but the rocks near the Sun and the ice beyond Neptune are gone before the planets fill the picture.
+  expect(going.size).toBeGreaterThanOrEqual(3);
+});
+
 test('none of them shows out among the stars, or close by a planet', () => {
   for (const width of [3e17, 1e17, 3e10, 1e9]) {
     expect(lightsOf(withThem(width)).length, `a picture ${width} m wide`).toBeLessThan(5);

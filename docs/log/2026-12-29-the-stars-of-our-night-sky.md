@@ -8,4 +8,6 @@ A recipe can list such lights as a `catalogue`, the eleventh kind of part. The s
 
 `npm run stills` is new too. It draws any view of a world into a picture without building the page, which was the quickest way to look at all of this.
 
+The comets round the Sun melt away as slowly as they come. On the way in, each of their three swarms filled the picture and was gone within half a doubling. With four pictures to a doubling, the largest step from one to the next was 23, and is 15 now.
+
 Proved: 57 of the brightest stars stand where a list of them says, as bright as it says, and four shapes in the sky are what they are: Orion, the Big Dipper, the Southern Cross and Cassiopeia. The chip draws what a slow count star by star says, with all that makes way. A catalogue never jumps in or out, and a late one comes in evenly. Seen by eye here: the sky over the Earth toward eight places, and the way out through the stars. Not measured: any of it on a laptop. The distances of many stars are rough, and none of that shows from the Earth.
