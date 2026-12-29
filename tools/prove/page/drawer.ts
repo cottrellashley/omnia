@@ -52,7 +52,7 @@ export async function openDrawer(
   const context = canvas.getContext('webgpu') as GPUCanvasContext;
   context.configure({ device: chip.device, format, viewFormats: [shownAs(format)], alphaMode: 'opaque' });
   const drawing = await buildDrawing(chip, {
-    slots: { tiles: 1024, looks: 4096, pictures: 512, heights: 128, stays: 192 },
+    slots: { tiles: 1024, looks: 4096, pictures: 512, climates: 48, heights: 128, stays: 192 },
     format,
     first: canvas,
     ...others,

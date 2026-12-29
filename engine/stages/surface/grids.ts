@@ -3,7 +3,6 @@ import { NUMBERS_IN_LOOK, NUMBERS_IN_TILE } from '../../../contract/grids.ts';
 import { UNCHANGING } from '../../../contract/ground-by-date.ts';
 import type { PageName } from '../../../contract/pages.ts';
 import { ACROSS_COLOUR, ACROSS_GROUND } from '../../../contract/pictures.ts';
-import limits from '../../../limits/limits.json' with { type: 'json' };
 import type { Chip } from '../../gpu/chip.ts';
 import { makeTexturePool, type TexturePool } from '../../gpu/pools.ts';
 
@@ -25,7 +24,7 @@ export interface GridPools {
   readonly tiles: GridPool;
   readonly looks: GridPool;
   readonly pictures: PicturePool;
-  /** A map of a climate in each slot. There is room for all that one page holds. */
+  /** A map of a climate in each slot. */
   readonly climates: TexturePool;
 }
 
@@ -59,7 +58,7 @@ export interface GridsHeld {
 /** Makes all the pools, once, with room for so many of each. */
 export function makeGridPools(
   chip: Chip,
-  slots: { readonly tiles: number; readonly looks: number; readonly pictures: number },
+  slots: Readonly<Record<'tiles' | 'looks' | 'pictures' | 'climates', number>>,
 ): GridPools {
   const poolOf = (name: string, count: number, across: number, numbers: number): GridPool => {
     const side = Math.sqrt(numbers);
@@ -87,7 +86,7 @@ export function makeGridPools(
       across: PICTURES_ACROSS,
     },
     climates: makeTexturePool(chip, 'maps of a climate', {
-      slots: limits.line.climate.atMostMaps,
+      slots: slots.climates,
       width: CELLS_ACROSS,
       height: CELLS_DOWN,
       format: 'rgba8unorm',

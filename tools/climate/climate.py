@@ -1,11 +1,11 @@
-"""Writes `content/cosmos/climate.json`: how warm and how wet the lands of the Earth were, from the first of them to today.
+"""Writes how warm and how wet the lands of the Earth were, from the first of them to today, as one recipe.
 
 These go into it.
 
 * Today: the means of ERA5 from 1990 to 2019, as WeatherBench 2 holds them, on a grid of 1.5 degrees.
 * The last 540 million years: the climates of the land that Pohl and others worked out with a model (2022), every 20
   million years, and the plates on which that land lies, PALEOMAP by Scotese.
-* The plates of the block, from `content/cosmos/drift.json`.
+* The plates of the block, from the recipe that moves its lands.
 * What people have found near the poles (`FINDS`).
 
 The model is far too cold away from the equator, today as well: it gives New York a warmest month of 13 degrees, and that
@@ -29,7 +29,7 @@ that stays with the land. That is an example, and nobody has found it.
 
 The model tells nothing of the sea. A cell where no land was takes the climate of the land that lies nearest today.
 
-    python climate.py FOLDER_OF_THE_MODEL FOLDER_OF_ERA5 FOLDER_OF_THE_PLATES content/cosmos/drift.json content/cosmos/climate.json
+    python climate.py FOLDER_OF_THE_MODEL FOLDER_OF_ERA5 FOLDER_OF_THE_PLATES THE_RECIPE_OF_THE_LANDS THE_FILE_TO_WRITE
 
 `README.md` beside this says where the files come from.
 """
@@ -259,7 +259,7 @@ class PlatesOfModel:
 
 
 class PlatesOfBlock:
-    """The plates as the block turns them. `engine/brain/turns.ts` says how they go between two dates."""
+    """The plates as the block turns them. Between two dates they go as the brain of the engine turns them."""
 
     def __init__(self, recipes):
         drift = next(recipe for recipe in json.loads(Path(recipes).read_text(encoding="utf-8")) if recipe.get("plates"))
