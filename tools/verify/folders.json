@@ -27,6 +27,7 @@
     "tools/climate": [],
     "tools/earth": ["content"],
     "tools/merge": [],
+    "tools/matter": [],
     "tools/numbers": ["apps/rig"],
     "tools/past": ["contract"],
     "tools/prove": ["cook", "engine", "kit", "contract", "limits", "tools/browser"],

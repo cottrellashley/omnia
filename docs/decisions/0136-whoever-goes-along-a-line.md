@@ -23,7 +23,7 @@
 
 **A street empties as time races.** Something is no longer drawn by itself where it crosses the whole picture within half a second of watching. The same holds where more than 18 to 30 of its file pass one place in a second, because then they seem to stand still or to go backwards. They leave one after the other, and not all at once. These are the numbers of "Fast time" in [limits.md](../limits.md).
 
-**There is room for 8,192 rows in one picture**, for 65,536 things. The most seen so far is 3,484. Where a place has more, the smallest things are left out. A crowd can be one of 32 sorts ([D-0139](0139-the-crowds-of-earlier-dates.md)).
+**There is room for 8,192 rows in one picture**, for 65,536 things. The most seen so far is 3,484. Where a place has more, the smallest things are left out. A crowd can be one of 64 sorts ([D-0255](0255-the-plants-of-every-place-and-age.md)).
 
 ## Why
 

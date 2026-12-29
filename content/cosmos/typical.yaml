@@ -4,7 +4,8 @@
 #
 # The climates of the kinds follow a chart of what grows where by warmth and rain. The first dates of land plants, of
 # conifers, of grass and of closed rain forests follow the sources below. Between those, the dates are set so that one kind
-# goes over into the next. How high the waves are, and how large and how far apart the plants stand, are examples.
+# goes over into the next. How high the waves are, how often a plant is met beside others, and how far apart they stand, are
+# examples. When a plant lived and how high it grew follow the sources in `plants.yaml`, as far as those tell of it.
 
 source: block:cosmos/biomes
 title: "Terrestrial biomes, in Environmental Biology for non-majors"
@@ -105,28 +106,159 @@ covers:
 parts:
   - { name: bark, material: wood }
   - { name: leaf, material: leaf }
+  # These have no way of their own to what they are made of yet. A leaf is made of the same green cells.
+  - { name: needle, material: leaf }
+  - { name: frond, material: leaf }
+  - { name: blade, material: leaf }
+  - { name: moss, material: leaf }
+  - { name: spine, material: wood }
 
+# What stands on the ground. Each says when it lived, how large it grew, and which climates it bears. A kind of ground asks
+# for a sort, such as a tree, and gets those that suit its place and its date. `plants.yaml` has the sources.
 things:
-  - name: broadleaf
-    look: broadleaf
+  # The first woods. Later ones look much like the first, so `tree fern` is the look of whatever has large fronds on a stem.
+  - name: first tree
+    look: tree fern
     material: wood
     sort: tree
-    life: { start: -100000000 }
-    high: { least: 9, most: 28 }
-    wide: { least: 5, most: 14 }
-    coldest: { least: -18, most: 40 }
-    warmest: { least: 14, most: 50 }
-    rain: { least: 400, most: 12000 }
+    life: { start: -390000000, end: -375000000 }
+    high: { least: 4, most: 8 }
+    wide: { least: 2.5, most: 4.5 }
+    warmest: { least: 8, most: 90 }
+    rain: { least: 300, most: 20000 }
+  - name: archaeopteris
+    look: archaeopteris
+    material: wood
+    sort: tree
+    life: { start: -387000000, end: -323000000 }
+    high: { least: 8, most: 24 }
+    wide: { least: 4, most: 10 }
+    warmest: { least: 8, most: 90 }
+    rain: { least: 300, most: 20000 }
+
+  # The coal swamps, and the drier and colder land round them.
+  - name: scale tree
+    look: scale tree
+    material: wood
+    sort: tree
+    life: { start: -359000000, end: -299000000 }
+    high: { least: 18, most: 38 }
+    wide: { least: 5, most: 9 }
+    coldest: { least: 13, most: 90 }
+    rain: { least: 900, most: 20000 }
+    often: 2
+  - name: last scale tree
+    look: scale tree
+    material: wood
+    sort: tree
+    life: { start: -299000000, end: -252000000 }
+    high: { least: 15, most: 30 }
+    wide: { least: 4.5, most: 8 }
+    coldest: { least: 13, most: 90 }
+    rain: { least: 1000, most: 20000 }
+    often: 0.4
+  - name: giant horsetail
+    look: giant horsetail
+    material: wood
+    sort: tree
+    life: { start: -359000000, end: -299000000 }
+    high: { least: 8, most: 20 }
+    wide: { least: 2.5, most: 5 }
+    coldest: { least: 8, most: 90 }
+    rain: { least: 900, most: 20000 }
+  - name: seed fern
+    look: tree fern
+    material: wood
+    sort: tree
+    life: { start: -325000000, end: -252000000 }
+    high: { least: 3, most: 6 }
+    wide: { least: 3, most: 6 }
+    coldest: { least: 8, most: 90 }
+    rain: { least: 700, most: 20000 }
+  - name: tree fern of old
+    look: tree fern
+    material: wood
+    sort: tree
+    life: { start: -310000000, end: -66000000 }
+    high: { least: 3, most: 10 }
+    wide: { least: 3, most: 6 }
+    coldest: { least: 4, most: 90 }
+    rain: { least: 1000, most: 20000 }
+    often: 0.7
+  - name: cordaites
+    look: cordaites
+    material: wood
+    sort: tree
+    life: { start: -330000000, end: -252000000 }
+    high: { least: 10, most: 33 }
+    wide: { least: 4, most: 9 }
+    coldest: { least: -50, most: 90 }
+    warmest: { least: 8, most: 90 }
+    rain: { least: 300, most: 20000 }
+  # It grew on the lands of the south alone, which were one then. Told as they lie today, those are South America, Africa with
+  # Arabia, India, Australia with New Zealand, and Antarctica.
+  - name: glossopteris
+    look: glossopteris
+    material: wood
+    sort: tree
+    life: { start: -299000000, end: -252000000 }
+    only in:
+      - { east: { least: -82, most: -34 }, north: { least: -56, most: 13 } }
+      - { east: { least: -20, most: 60 }, north: { least: -36, most: 37 } }
+      - { east: { least: 66, most: 97 }, north: { least: 5, most: 33 } }
+      - { east: { least: 112, most: 180 }, north: { least: -50, most: 0 } }
+      - { north: { least: -90, most: -60 } }
+    high: { least: 8, most: 30 }
+    wide: { least: 4, most: 9 }
+    coldest: { least: -45, most: 14 }
+    warmest: { least: 8, most: 90 }
+    rain: { least: 400, most: 20000 }
+    often: 4
+
+  # The woods of the dinosaurs.
+  - name: conifer of old
+    look: araucaria
+    material: wood
+    sort: tree
+    life: { start: -310000000, end: -66000000 }
+    high: { least: 10, most: 35 }
+    wide: { least: 4, most: 9 }
+    warmest: { least: 8, most: 90 }
+    rain: { least: 250, most: 20000 }
+  - name: tall cycad
+    look: cycad
+    material: wood
+    sort: tree
+    life: { start: -250000000, end: -66000000 }
+    high: { least: 4, most: 9 }
+    wide: { least: 2.5, most: 4 }
+    coldest: { least: 8, most: 90 }
+    rain: { least: 600, most: 20000 }
+    often: 0.25
+  - name: ginkgo
+    look: ginkgo
+    material: wood
+    sort: tree
+    life: { start: -170000000, end: -2600000 }
+    high: { least: 12, most: 30 }
+    wide: { least: 5, most: 12 }
+    coldest: { least: -20, most: 10 }
+    warmest: { least: 14, most: 30 }
+    rain: { least: 500, most: 6000 }
+    often: 0.3
+
+  # The trees that still live.
   - name: conifer
     look: conifer
     material: wood
     sort: tree
-    life: { start: -66000000 }
+    life: { start: -150000000 }
     high: { least: 10, most: 32 }
     wide: { least: 3, most: 7 }
     coldest: { least: -55, most: 14 }
     warmest: { least: 8, most: 32 }
     rain: { least: 250, most: 6000 }
+    often: 0.5
   - name: larch
     look: conifer
     material: wood
@@ -137,15 +269,189 @@ things:
     coldest: { least: -70, most: -12 }
     warmest: { least: 8, most: 24 }
     rain: { least: 120, most: 700 }
-  - name: conifer of old
-    look: conifer
+  - name: broadleaf
+    look: broadleaf
     material: wood
     sort: tree
-    life: { start: -310000000, end: -66000000 }
-    high: { least: 10, most: 35 }
-    wide: { least: 4, most: 9 }
+    life: { start: -100000000 }
+    high: { least: 9, most: 28 }
+    wide: { least: 5, most: 14 }
+    coldest: { least: -18, most: 40 }
+    warmest: { least: 14, most: 50 }
+    rain: { least: 400, most: 12000 }
+  - name: palm
+    look: palm
+    material: wood
+    sort: tree
+    life: { start: -90000000 }
+    high: { least: 6, most: 20 }
+    wide: { least: 4, most: 7 }
+    coldest: { least: 5.2, most: 40 }
+    rain: { least: 500, most: 12000 }
+    often: 0.35
+  - name: rain forest tree
+    look: rain forest tree
+    material: wood
+    sort: tree
+    life: { start: -66000000 }
+    high: { least: 20, most: 45 }
+    wide: { least: 8, most: 20 }
+    coldest: { least: 15, most: 40 }
+    rain: { least: 1350, most: 20000 }
+    often: 2
+  - name: tree fern
+    look: tree fern
+    material: wood
+    sort: tree
+    life: { start: -66000000 }
+    high: { least: 3, most: 10 }
+    wide: { least: 3, most: 6 }
+    coldest: { least: 5, most: 30 }
+    rain: { least: 1500, most: 20000 }
+    often: 0.3
+  - name: araucaria
+    look: araucaria
+    material: wood
+    sort: tree
+    life: { start: -66000000 }
+    only in:
+      - { east: { least: -76, most: -38 }, north: { least: -46, most: -15 } }
+      - { east: { least: 135, most: 180 }, north: { least: -45, most: 0 } }
+    high: { least: 14, most: 45 }
+    wide: { least: 6, most: 16 }
+    coldest: { least: -3, most: 26 }
+    rain: { least: 900, most: 20000 }
+    often: 0.4
+  - name: umbrella tree
+    look: umbrella tree
+    material: wood
+    sort: tree
+    life: { start: -20000000 }
+    high: { least: 5, most: 18 }
+    wide: { least: 5, most: 15 }
+    coldest: { least: 10, most: 40 }
+    rain: { least: 100, most: 1000 }
+    often: 2
+
+  # Cacti grow in the two Americas alone.
+  - name: cactus
+    look: cactus
+    material: leaf
+    sort: cactus
+    life: { start: -35000000 }
+    only in: [{ east: { least: -128, most: -34 }, north: { least: -56, most: 50 } }]
+    high: { least: 2, most: 12 }
+    wide: { least: 0.8, most: 4 }
+    coldest: { least: 5, most: 30 }
+    rain: { least: 40, most: 600 }
+
+  # Bushes.
+  - name: first bush
+    look: archaeopteris
+    material: wood
+    sort: bush
+    life: { start: -390000000, end: -360000000 }
+    high: { least: 1, most: 3 }
+    wide: { least: 0.8, most: 2 }
+    rain: { least: 150, most: 20000 }
+  - name: bush of seed ferns
+    look: fern
+    material: leaf
+    sort: bush
+    life: { start: -376000000, end: -66000000 }
+    high: { least: 0.8, most: 2.2 }
+    wide: { least: 1.2, most: 3 }
+    rain: { least: 150, most: 20000 }
+  - name: cycad of old
+    look: cycad
+    material: wood
+    sort: bush
+    life: { start: -300000000, end: -66000000 }
+    high: { least: 1, most: 3.5 }
+    wide: { least: 1.4, most: 3.4 }
+    coldest: { least: 3, most: 90 }
+    rain: { least: 200, most: 20000 }
+  - name: bush
+    look: bush
+    material: wood
+    sort: bush
+    life: { start: -100000000 }
+    high: { least: 0.6, most: 3 }
+    wide: { least: 0.8, most: 3 }
+    warmest: { least: 11, most: 60 }
+    rain: { least: 120, most: 12000 }
+  - name: bush of the cold
+    look: bush
+    material: wood
+    sort: bush
+    life: { start: -100000000 }
+    high: { least: 0.15, most: 0.6 }
+    wide: { least: 0.3, most: 1 }
+    warmest: { least: 2, most: 12 }
+  - name: cycad
+    look: cycad
+    material: wood
+    sort: bush
+    life: { start: -66000000 }
+    high: { least: 1, most: 3 }
+    wide: { least: 1.4, most: 3 }
+    coldest: { least: 8, most: 40 }
+    rain: { least: 400, most: 4000 }
+    often: 0.05
+
+  # What grows close to the ground.
+  - name: grass
+    look: tussock
+    material: leaf
+    sort: tussock
+    life: { start: -66000000 }
+    high: { least: 0.3, most: 1.1 }
+    wide: { least: 0.3, most: 0.9 }
+    warmest: { least: 9, most: 60 }
+    rain: { least: 40, most: 12000 }
+  - name: cotton grass
+    look: tussock
+    material: leaf
+    sort: tussock
+    life: { start: -66000000 }
+    high: { least: 0.15, most: 0.5 }
+    wide: { least: 0.2, most: 0.5 }
+    warmest: { least: 1, most: 12 }
+    rain: { least: 40, most: 12000 }
+  - name: quillwort
+    look: tussock
+    material: leaf
+    sort: tussock
+    life: { start: -359000000, end: -66000000 }
+    high: { least: 0.15, most: 0.4 }
+    wide: { least: 0.2, most: 0.5 }
+    warmest: { least: 1, most: 90 }
+    rain: { least: 60, most: 20000 }
+  - name: fern
+    look: fern
+    material: leaf
+    sort: fern
+    life: { start: -359000000 }
+    high: { least: 0.4, most: 1.2 }
+    wide: { least: 0.8, most: 1.8 }
     warmest: { least: 8, most: 90 }
-    rain: { least: 250, most: 20000 }
+    rain: { least: 400, most: 20000 }
+  - name: moss
+    look: moss cushion
+    material: leaf
+    sort: cushion
+    life: { start: -470000000 }
+    high: { least: 0.05, most: 0.2 }
+    wide: { least: 0.2, most: 0.5 }
+    rain: { least: 100, most: 20000 }
+  - name: first stalks
+    look: forked stalks
+    material: leaf
+    sort: stalk
+    life: { start: -433000000, end: -390000000 }
+    high: { least: 0.05, most: 0.2 }
+    wide: { least: 0.08, most: 0.25 }
+    rain: { least: 150, most: 20000 }
 
 kinds:
   # Most looks bring shapes of their own, up to several hundred metres across: dunes, ledges, floes, ponds and pools. So the
@@ -189,6 +495,7 @@ kinds:
       - { cover: gravel }
       - { cover: sand, share: 0.3, across: 120, where: low }
       - { cover: rock, share: 0.2, across: 60, where: steep }
+    stands: [{ sort: tussock, apart: 9 }, { sort: cactus, apart: 26 }]
 
   # Before there was anything alive on land.
   - name: bare ground
@@ -214,6 +521,7 @@ kinds:
       - { cover: rock }
       - { cover: gravel, share: 0.35, across: 90 }
       - { cover: moss, share: 0.4, across: 60, where: low }
+    stands: [{ sort: cushion, apart: 1.2, on: [moss] }, { sort: stalk, apart: 1, on: [moss, gravel] }]
 
   # Land with plants, from the cold to the hot.
   - name: tundra
@@ -225,6 +533,12 @@ kinds:
       - { cover: tundra }
       - { cover: gravel, share: 0.12, across: 60, where: high }
       - { cover: marsh, share: 0.12, across: 150, where: low }
+    stands:
+      [
+        { sort: tussock, apart: 1.6, on: [tundra, marsh] },
+        { sort: cushion, apart: 2, on: [tundra, gravel] },
+        { sort: bush, apart: 5, on: [tundra] },
+      ]
   - name: dry shrub
     on: [land]
     life: { start: -390000000 }
@@ -236,6 +550,7 @@ kinds:
       - { cover: scrub, share: 0.45, across: 14 }
       - { cover: gravel, share: 0.15, across: 40 }
       - { cover: mud, share: 0.06, across: 120, where: low }
+    stands: [{ sort: bush, apart: 3.5 }, { sort: tussock, apart: 3 }, { sort: cactus, apart: 17 }]
   - name: first wood
     on: [land]
     life: { start: -390000000, end: -359000000 }
@@ -243,7 +558,7 @@ kinds:
     rain: { least: 420, most: 20000 }
     waves: [{ across: 1400, high: 40, form: hills }]
     covers: [{ cover: floor of ferns }, { cover: moss, share: 0.25, across: 40 }]
-    stands: [{ sort: tree, apart: 9 }]
+    stands: [{ sort: tree, apart: 9 }, { sort: bush, apart: 6 }, { sort: cushion, apart: 3 }]
   - name: fern wood
     on: [land]
     life: { start: -359000000, end: -310000000 }
@@ -252,7 +567,12 @@ kinds:
     rain: { least: 420, most: 20000 }
     waves: [{ across: 1400, high: 40, form: hills }]
     covers: [{ cover: floor of ferns }, { cover: old marsh, share: 0.1, across: 80, where: low }]
-    stands: [{ sort: tree, apart: 8, on: [floor of ferns] }]
+    stands:
+      [
+        { sort: tree, apart: 8, on: [floor of ferns] },
+        { sort: fern, apart: 3, on: [floor of ferns] },
+        { sort: bush, apart: 7, on: [floor of ferns] },
+      ]
   - name: fern savanna
     on: [land]
     life: { start: -359000000, end: -310000000 }
@@ -263,7 +583,8 @@ kinds:
       - { cover: soil }
       - { cover: floor of ferns, share: 0.45, across: 30 }
       - { cover: mud, share: 0.06, across: 120, where: low }
-    stands: [{ sort: tree, apart: 25 }]
+    stands:
+      [{ sort: tree, apart: 25 }, { sort: bush, apart: 8 }, { sort: fern, apart: 5, on: [floor of ferns] }]
   - name: fern swamp
     on: [land]
     life: { start: -359000000, end: -250000000 }
@@ -271,7 +592,7 @@ kinds:
     rain: { least: 1050, most: 20000 }
     waves: [{ across: 700, high: 3, form: hills }]
     covers: [{ cover: old marsh }, { cover: floor of ferns, share: 0.5, across: 60, where: high }]
-    stands: [{ sort: tree, apart: 8, on: [floor of ferns] }]
+    stands: [{ sort: tree, apart: 8, on: [floor of ferns] }, { sort: fern, apart: 2.5, on: [floor of ferns] }]
   - name: conifer wood
     on: [land]
     life: { start: -310000000, end: -66000000 }
@@ -279,7 +600,7 @@ kinds:
     rain: { least: 420, most: 20000 }
     waves: [{ across: 1500, high: 60, form: hills }, { across: 180, high: 6, form: hills }]
     covers: [{ cover: floor of needles }, { cover: floor of ferns, share: 0.3, across: 40 }]
-    stands: [{ sort: tree, apart: 9 }]
+    stands: [{ sort: tree, apart: 9 }, { sort: fern, apart: 4 }, { sort: bush, apart: 9 }]
   - name: needle wood
     on: [land]
     life: { start: -66000000 }
@@ -293,7 +614,7 @@ kinds:
         { cover: moss, share: 0.3, across: 30 },
         { cover: marsh, share: 0.06, across: 100, where: low },
       ]
-    stands: [{ sort: tree, apart: 6 }]
+    stands: [{ sort: tree, apart: 6 }, { sort: cushion, apart: 2, on: [moss] }, { sort: bush, apart: 9 }]
   - name: mixed wood
     on: [land]
     life: { start: -90000000 }
@@ -305,7 +626,12 @@ kinds:
       - { cover: floor of a wood }
       - { cover: floor of needles, share: 0.3, across: 50 }
       - { cover: scrub, share: 0.1, across: 40 }
-    stands: [{ sort: tree, apart: 8, on: [floor of a wood, floor of needles] }]
+    stands:
+      [
+        { sort: tree, apart: 8, on: [floor of a wood, floor of needles] },
+        { sort: fern, apart: 5 },
+        { sort: bush, apart: 9 },
+      ]
   - name: broadleaf wood
     on: [land]
     life: { start: -90000000 }
@@ -314,7 +640,12 @@ kinds:
     rain: { least: 520, most: 20000 }
     waves: [{ across: 1300, high: 35, form: hills }, { across: 140, high: 4, form: hills }]
     covers: [{ cover: floor of a wood }, { cover: grass, share: 0.1, across: 60 }]
-    stands: [{ sort: tree, apart: 9, on: [floor of a wood] }]
+    stands:
+      [
+        { sort: tree, apart: 9, on: [floor of a wood] },
+        { sort: fern, apart: 5, on: [floor of a wood] },
+        { sort: bush, apart: 9 },
+      ]
   - name: evergreen wood
     on: [land]
     life: { start: -90000000 }
@@ -323,7 +654,8 @@ kinds:
     rain: { least: 480, most: 20000 }
     waves: [{ across: 1300, high: 60, form: hills }, { across: 150, high: 6, form: hills }]
     covers: [{ cover: floor of a wood }, { cover: scrub, share: 0.2, across: 40 }]
-    stands: [{ sort: tree, apart: 8, on: [floor of a wood] }]
+    stands:
+      [{ sort: tree, apart: 8, on: [floor of a wood] }, { sort: bush, apart: 6 }, { sort: fern, apart: 5 }]
   - name: dry tropical wood
     on: [land]
     life: { start: -90000000 }
@@ -336,7 +668,7 @@ kinds:
         { cover: floor of a wood, share: 0.5, across: 50 },
         { cover: scrub, share: 0.25, across: 20 },
       ]
-    stands: [{ sort: tree, apart: 14 }]
+    stands: [{ sort: tree, apart: 14 }, { sort: bush, apart: 8 }, { sort: tussock, apart: 3, on: [soil] }]
   - name: rain forest
     on: [land]
     life: { start: -66000000 }
@@ -344,7 +676,7 @@ kinds:
     rain: { least: 1350, most: 20000 }
     waves: [{ across: 1100, high: 30, form: hills }, { across: 130, high: 5, form: hills }]
     covers: [{ cover: floor of a wood }, { cover: floor of ferns, share: 0.2, across: 30 }]
-    stands: [{ sort: tree, apart: 6.5 }]
+    stands: [{ sort: tree, apart: 6.5 }, { sort: fern, apart: 3 }, { sort: bush, apart: 7 }]
   - name: grassland
     on: [land]
     life: { start: -30000000 }
@@ -353,6 +685,7 @@ kinds:
     rain: { least: 230, most: 600 }
     waves: [{ across: 1700, high: 25, form: hills }]
     covers: [{ cover: grass }, { cover: soil, share: 0.06, across: 15 }]
+    stands: [{ sort: tussock, apart: 1.5, on: [grass] }]
   - name: savanna
     on: [land]
     life: { start: -20000000 }
@@ -364,7 +697,7 @@ kinds:
       - { cover: soil, share: 0.15, across: 30 }
       - { cover: scrub, share: 0.1, across: 12 }
       - { cover: mud, share: 0.05, across: 130, where: low }
-    stands: [{ sort: tree, apart: 45 }]
+    stands: [{ sort: tree, apart: 45 }, { sort: tussock, apart: 1.6, on: [grass] }, { sort: bush, apart: 22 }]
 
   # Only where somebody knows of them.
   - name: swamp
@@ -373,7 +706,7 @@ kinds:
     life: { start: -390000000 }
     waves: [{ across: 700, high: 2, form: hills }]
     covers: [{ cover: marsh }, { cover: floor of a wood, share: 0.3, across: 50, where: high }]
-    stands: [{ sort: tree, apart: 12, on: [floor of a wood] }]
+    stands: [{ sort: tree, apart: 12, on: [floor of a wood] }, { sort: fern, apart: 3 }]
   - name: field
     on: [land]
     only known: true
@@ -414,6 +747,12 @@ kinds:
       - { cover: grass }
       - { cover: soil, share: 0.2, across: 18 }
       - { cover: moss, share: 0.15, across: 30, where: low }
+    stands:
+      [
+        { sort: tussock, apart: 1.6, on: [grass] },
+        { sort: cushion, apart: 3, on: [moss] },
+        { sort: bush, apart: 14 },
+      ]
   - name: open needle wood
     on: [land]
     only known: true
@@ -423,17 +762,47 @@ kinds:
       - { cover: moss }
       - { cover: floor of a wood, share: 0.35, across: 35 }
       - { cover: marsh, share: 0.12, across: 60, where: low }
-    stands: [{ sort: tree, apart: 16, on: [moss, floor of a wood] }]
+    stands:
+      - { sort: tree, apart: 16, on: [moss, floor of a wood] }
+      - { sort: cushion, apart: 2, on: [moss] }
+      - { sort: bush, apart: 9 }
   - name: larch wood
     on: [land]
     only known: true
     life: { start: -40000000 }
     waves: [{ across: 1600, high: 60, form: hills }, { across: 150, high: 4, form: hills }]
     covers: [{ cover: floor of a wood }, { cover: moss, share: 0.4, across: 30 }]
-    stands: [{ sort: tree, apart: 8 }]
+    stands: [{ sort: tree, apart: 8 }, { sort: cushion, apart: 2.5, on: [moss] }, { sort: bush, apart: 9 }]
 
 evidence:
   - { source: block:cosmos/biomes, sure: example }
   - { source: block:cosmos/first-plants, sure: example, facts: [things, kinds] }
-  - { source: block:cosmos/first-rain-forests, sure: example, facts: [kinds] }
-  - { source: block:cosmos/first-savannas, sure: example, facts: [kinds] }
+  - { source: block:cosmos/first-rain-forests, sure: example, facts: [things, kinds] }
+  - { source: block:cosmos/first-savannas, sure: example, facts: [things, kinds] }
+  - { source: block:cosmos/first-woods, sure: example, facts: [things, kinds] }
+  - { source: block:cosmos/cryptospore, sure: example, facts: [things] }
+  - { source: block:cosmos/cooksonia, sure: example, facts: [things] }
+  - { source: block:cosmos/wattieza, sure: example, facts: [things] }
+  - { source: block:cosmos/archaeopteris, sure: example, facts: [things] }
+  - { source: block:cosmos/tetraxylopteris, sure: example, facts: [things] }
+  - { source: block:cosmos/seed-ferns, sure: example, facts: [things] }
+  - { source: block:cosmos/early-ferns, sure: example, facts: [things] }
+  - { source: block:cosmos/tundra-of-old, sure: example, facts: [things] }
+  - { source: block:cosmos/lepidodendron, sure: example, facts: [things] }
+  - { source: block:cosmos/calamites, sure: example, facts: [things] }
+  - { source: block:cosmos/medullosans, sure: example, facts: [things] }
+  - { source: block:cosmos/psaronius, sure: example, facts: [things] }
+  - { source: block:cosmos/cordaitales, sure: example, facts: [things] }
+  - { source: block:cosmos/glossopteris, sure: example, facts: [things] }
+  - { source: block:cosmos/voltziales, sure: example, facts: [things] }
+  - { source: block:cosmos/araucariaceae, sure: example, facts: [things] }
+  - { source: block:cosmos/eathiestrobus, sure: example, facts: [things] }
+  - { source: block:cosmos/cycads, sure: example, facts: [things] }
+  - { source: block:cosmos/ginkgos, sure: example, facts: [things] }
+  - { source: block:cosmos/palms-and-cold, sure: example, facts: [things] }
+  - { source: block:cosmos/first-grasses, sure: example, facts: [things] }
+  - { source: block:cosmos/cotton-grass, sure: example, facts: [things] }
+  - { source: block:cosmos/umbrella-thorn, sure: example, facts: [things] }
+  - { source: block:cosmos/young-cacti, sure: example, facts: [things] }
+  - { source: block:cosmos/saguaro, sure: example, facts: [things] }
+  - { source: block:cosmos/saguaro-and-frost, sure: example, facts: [things] }

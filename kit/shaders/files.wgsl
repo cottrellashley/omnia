@@ -7,12 +7,12 @@ struct Moment {
   day: u32,
   // How close the eye is to each sort, two bits for each: 0 is close by, 1 in a street, and 2 from afar. Each number tells
   // of 16 sorts.
-  far: vec2u,
+  far: vec4u,
   // Where those of each sort begin in the list of all that are found. Each row tells of four sorts.
   begins: array<vec4u, MOST_SORTS / 4>,
 }
 
-const MOST_SORTS = 32u;
+const MOST_SORTS = 64u;
 
 // One shelf of the rows of all pages.
 struct Shelf {

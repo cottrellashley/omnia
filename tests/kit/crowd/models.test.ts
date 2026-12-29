@@ -66,7 +66,7 @@ function shapesOf(first: number): { far: 0 | 1 | 2; high: number; faces: readonl
 }
 
 test('there is room for every sort, and trees have no shape here', () => {
-  expect(sorts.length).toBeLessThanOrEqual(32);
+  expect(sorts.length).toBeLessThanOrEqual(64);
   for (const { look, measures } of sorts) {
     expect(most[look]?.every((many) => many === 0)).toBe(measures === 'its own');
   }

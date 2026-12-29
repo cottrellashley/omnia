@@ -40,6 +40,8 @@ These commands help on the way.
 | `npm run stills -- tests/worlds/one "width=1e9"` | Cooks a world and draws views of it into pictures, on the software chip and without building the page. Each view is a link, as it stands behind the # of the page, and what it leaves out is as in the first view of the world. A JSON file may hold many links by name. `--size 960x640` says how large, and `--into` where to |
 | `npm run numbers -- <file>` | Reads a file of numbers from the rig, and says which limits it holds and which it misses |
 | `npm run merge -- 105 --wait` | Merges pull request 105 into `main` as soon as its turn has come. "Merging" below says when that is. With `--look` in place of `--wait` it only says so, and merges nothing |
+| `node tools/film/play.ts <plan.json>` | Does on the page what a hand does, such as turning the wheel or letting time run, and keeps pictures of what comes. `tools/film/plans` has two plans, and `tools/film/steps.ts` says what one can hold. With `--software` it opens no window, and draws on the software chip |
+| `node tools/verify/quick.ts` | Runs every check of the one command that takes no test and draws nothing, in a quarter of a minute |
 
 A file of tests is named like `tests/oracles/pin.test.ts`, and one that draws like `tests/gpu/ball.chip.test.ts`. Under any other name its tests would never run, so the command refuses it. It also refuses a test that is skipped or still to be written.
 

@@ -1,4 +1,5 @@
 import { CELLS_DOWN, COLDEST_TOLD } from '../../contract/climate-page.ts';
+import { PAINTED_FIRST, PICTURES } from '../looks/plants.ts';
 import byDateCode from './by-date.wgsl?raw';
 import climateCode from './climate.wgsl?raw';
 import coverCode from './cover.wgsl?raw';
@@ -20,11 +21,14 @@ import livingCode from './living.wgsl?raw';
 import mappedCode from './mapped.wgsl?raw';
 import nearCode from './near.wgsl?raw';
 import noiseCode from './noise.wgsl?raw';
+import outlinesCode from './outlines.wgsl?raw';
 import paintCode from './paint.wgsl?raw';
+import { GROWTHS_FOR_CHIP, PLANTS_FOR_CHIP } from './plants.ts';
 import pressedCode from './pressed.wgsl?raw';
 import printedCode from './printed.wgsl?raw';
 import printsCode from './prints.wgsl?raw';
 import shadeCode from './shade.wgsl?raw';
+import spraysCode from './sprays.wgsl?raw';
 import stripesCode from './stripes.wgsl?raw';
 import treesCode from './trees.wgsl?raw';
 import waysCode from './ways.wgsl?raw';
@@ -97,11 +101,14 @@ export const WAYS = { file: 'kit/shaders/ways.wgsl', code: waysCode };
 /** Whoever stands or goes along a line, and how each looks. A shader that uses it is given `LIVES` and `CROWDS` as well. */
 export const FILES = { file: 'kit/shaders/files.wgsl', code: filesCode };
 
-/** How a tree stands. A shader that uses it is given `LIVES` and `CROWDS` as well. */
-export const TREES = { file: 'kit/shaders/trees.wgsl', code: treesCode };
+/** How a tree stands, and what it looks like. A shader that uses it is given `LIVES` and `CROWDS` as well. */
+export const TREES = { file: 'kit/shaders/trees.wgsl', code: `${treesCode}${PLANTS_FOR_CHIP}` };
 
-/** Where the leaves and the branches of a crown are, by rule. */
-export const LEAVES = { file: 'kit/shaders/leaves.wgsl', code: leavesCode };
+/** Where the leaves and the branches of a crown are, by rule: those of trees whose leaves lie in clumps, and then all others. */
+export const LEAVES = {
+  file: 'kit/shaders/leaves.wgsl',
+  code: [leavesCode, spraysCode, outlinesCode, GROWTHS_FOR_CHIP].join('\n'),
+};
 
 /**
  * A shader that paints the crowns of trees, so many of them and so many pixels across. It is given `LEAVES`. Each crown
@@ -111,7 +118,8 @@ export const LEAVES = { file: 'kit/shaders/leaves.wgsl', code: leavesCode };
 export const CROWNS = {
   file: 'kit/shaders/crowns.wgsl',
   code: crownsCode,
-  many: 12,
+  many: PICTURES,
+  first: PAINTED_FIRST,
   side: 256,
   copies: 7,
   strips: 14 * 4 + 112 * 240,
