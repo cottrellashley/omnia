@@ -7,7 +7,7 @@ import { type Offset, offsetOf, pairOf, wayTo } from '../../contract/plane.ts';
 import { addSpan, type ExactDate, spanBetween } from '../../contract/time/dates.ts';
 import type { View } from '../../contract/view.ts';
 import type { World } from '../../contract/world.ts';
-import { sceneOf } from '../../engine/brain/scene.ts';
+import { type Scene, sceneOf } from '../../engine/brain/scene.ts';
 import type { Under } from '../../engine/brain/under.ts';
 import type { Known } from '../../engine/plan/known.ts';
 import { NAMES_OF_PARTS } from '../../kit/looks/parts.ts';
@@ -77,13 +77,15 @@ describe.each<TinyWorld | 'street'>(['street', 'one', 'two'])('in world %s', { t
           left += 1;
           continue;
         }
-        const under = sceneOf(known, view, WINDOW)?.under() as Under;
+        const { stand, under: found } = sceneOf(known, view, WINDOW) as Scene;
+        const under: Under = found();
         const where = `${JSON.stringify(view.angles.ground)} at ${width} m: ${JSON.stringify(truth)}`;
         expect(under.needs, where).toEqual([]);
         expect(under.met?.material, where).toBe(truth?.material);
         seen.set(truth?.sort ?? 'nothing', (seen.get(truth?.sort ?? 'nothing') ?? 0) + 1);
         if (!under.met || !truth) continue;
-        expect(Math.abs(under.met.nearer - truth.nearer), where).toBeLessThan(0.1);
+        // The picture is told from near where its line of sight comes to the ground.
+        expect(Math.abs(stand.nearer + under.met.nearer - truth.nearer), where).toBeLessThan(0.1);
         for (const axis of [0, 1, 2] as const) {
           expect(Math.abs((under.met.out[axis] ?? 0) - truth.out[axis]), where).toBeLessThan(0.01);
         }
@@ -124,9 +126,10 @@ describe.each<TinyWorld>(['one', 'two'])('over the bridge of world %s', { timeou
     const place: Offset = [between(from.at[0], to.at[0]), between(from.at[1], to.at[1])];
     const told = groundToMeet(world, ground, ballAt(world, body, date)?.radius ?? 0, date);
     const view = viewThrough(told, place, high, date);
-    const under = sceneOf(known, view, WINDOW)?.under() as Under;
+    const { stand, under: found } = sceneOf(known, view, WINDOW) as Scene;
+    const under: Under = found();
     expect(under.needs).toEqual([]);
-    const spot = spotOn(lineOfSight(world, view, ground), under.met?.nearer ?? 0);
+    const spot = spotOn(lineOfSight(world, view, ground), stand.nearer + (under.met?.nearer ?? 0));
     return { material: under.met?.material, over: Math.hypot(...spot) - told.radius, high };
   }
 

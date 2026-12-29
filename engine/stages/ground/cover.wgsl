@@ -69,7 +69,7 @@ fn lay(@builtin(vertex_index) corner: u32, @builtin(instance_index) at: u32) -> 
   let ends = corner_of(row, 1);
   let long = length(ends - starts);
   let ahead = (ends - starts) / long;
-  let wide = f32(row.z & 0xfff) / 16;
+  let wide = f32(row.z & 0xfff) * 2 * step_of(row);
   piece.stretch = vec4f(long, wide, f32(row.z >> 12) / 16, f32(row.w >> 13) / 16);
   let reach = wide / 2 + outside_of(piece.look) + SOFT * piece.pixel;
   let share = vec2f(vec2u(corner, corner >> 1) & vec2u(1));
@@ -114,7 +114,12 @@ fn is_stretch(row: vec4u) -> bool {
 fn corner_of(row: vec4u, which: u32) -> vec2f {
   let both = row[which];
   let steps = vec2i(i32(both << 16), i32(both)) >> vec2u(16);
-  return vec2f(steps) * exp2(f32((row.w >> 10) & 7) - 5);
+  return vec2f(steps) * step_of(row);
+}
+
+// How long a step of a corner is, in metres.
+fn step_of(row: vec4u) -> f32 {
+  return exp2(f32((row.w >> 10) & 7) - 5);
 }
 
 fn outside_of(look: u32) -> f32 {
