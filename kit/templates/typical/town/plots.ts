@@ -154,11 +154,17 @@ export function* housesOn(
     const own = seedIn(seedIn(seed, NEXT), nth);
     return { of: houseFor(plot, suited, day, reach, thrown(own, WHICH)), seed: own, reach };
   };
-  /** Whether the house that stands there makes room for another. What lasts long does so seldom. */
+  /**
+   * Whether the house that stands there makes room for another. What lasts long does so seldom. Where nothing would come in
+   * its place, it stays.
+   */
   const isRenewed = (nth: number) => {
     const { of, seed: own } = taken(nth, dayOf(nth));
-    return !of || thrown(own, RENEWED) * inDays(of) < SEASON;
+    return of !== undefined && thrown(own, RENEWED) * inDays(of) < SEASON;
   };
+  const settled = Math.max(lastChangeOf(suited), town.of.grew.at(-1)?.[0] ?? Number.NEGATIVE_INFINITY);
+  /** Whether nothing will ever come in the place of the house that stands there. */
+  const isForGood = (nth: number) => dayOf(nth) > settled && !taken(nth, dayOf(nth)).of;
   for (const { from: came, to: left } of whenWithin(town.of, needs)) {
     const first = came + waits;
     if (first >= asked.to || left <= asked.from || first >= left) continue;
@@ -167,13 +173,27 @@ export function* housesOn(
     let from = Math.max(first, dayOf(nth));
     while (from < asked.to && from < left) {
       let next = Math.max(nth, lastBefore(from)) + 1;
-      while (dayOf(next) < left && !isRenewed(next)) next += 1;
+      while (dayOf(next) < left && !isRenewed(next)) {
+        next = isForGood(next) ? Number.POSITIVE_INFINITY : next + 1;
+      }
       const to = Math.min(left, dayOf(next));
       const { of, ...own } = taken(nth, from);
       if (of && to > asked.from) yield { of, ...own, from, to };
       [from, nth] = [to, next];
     }
   }
+}
+
+const LAST_CHANGES = new WeakMap<readonly Suited<TypicalHouse>[], number>();
+
+/** The last day on which one of these sorts of houses begins or ends. From then on the same ones are built for ever. */
+function lastChangeOf(suited: readonly Suited<TypicalHouse>[]): number {
+  const known = LAST_CHANGES.get(suited);
+  if (known !== undefined) return known;
+  const days = suited.flatMap(({ days: { from, to } }) => [from, to]).filter(Number.isFinite);
+  const last = Math.max(Number.NEGATIVE_INFINITY, ...days);
+  LAST_CHANGES.set(suited, last);
+  return last;
 }
 
 const LASTING = new WeakMap<TypicalHouse, number>();
