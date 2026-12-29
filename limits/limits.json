@@ -606,8 +606,9 @@
     },
     "sample": {
       "limit": "A sample of matter that opens in what it lies in",
-      "proposed": "It begins to show at a width of 45 times its reach, and hides all of that at 2.2 times. It never begins before what it lies in has hidden the last one",
+      "proposed": "It begins to show at a width of 45 times its reach, or of 18 times where it was cut out of a surface as one block. It hides all of that at 2.2 times. It never begins before what it lies in has hidden the last one",
       "opensAtReaches": 45,
+      "blockOpensAtReaches": 18,
       "hidesAtReaches": 2.2
     },
     "underMiddle": {

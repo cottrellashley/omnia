@@ -25,7 +25,12 @@ export interface BuildingToMeet {
  * its own manner, such as the pane of a window.
  */
 export type PartOfBuilding =
-  { readonly walls: string } | { readonly roof: string } | { readonly part: PartName };
+  | { readonly walls: string; readonly colour: ThrownBack }
+  | { readonly roof: string; readonly colour: ThrownBack }
+  | { readonly part: PartName };
+
+/** How much of the light a surface throws back, each from 0 to 1. */
+export type ThrownBack = readonly [red: number, green: number, blue: number];
 
 export type PartName =
   | 'pane'

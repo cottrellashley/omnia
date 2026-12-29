@@ -314,7 +314,11 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
     ],
     'A sample of matter that opens in what it lies in': [
       'pictures.sample',
-      { 'a width of # times its reach': 'opensAtReaches', 'hides all of that at # times': 'hidesAtReaches' },
+      {
+        'a width of # times its reach': 'opensAtReaches',
+        'or of # times where it was cut out of a surface as one block': 'blockOpensAtReaches',
+        'hides all of that at # times': 'hidesAtReaches',
+      },
     ],
     'What lies under the middle of a picture, to go into it': [
       'pictures.underMiddle',

@@ -76,15 +76,23 @@ fn fired(speck: Speck, plainly: Looked) -> Looked {
   // The outer face was pressed against a mould that was strewn with sand. The other sides have been sawn.
   let skin = smoothstep(0.80, 0.97, speck.facing.z);
 
-  let broad = hills_on_hills(at / 2.9 + 3, pixel / 2.9, 2, 0.30);
-  let fine = hills_on_hills(at.yzx / 0.31 + 7, pixel / 0.31, 3, 0.55);
-  let hue = hills(at.zxy / 6.1 + 13, pixel / 6.1).w;
+  // The hills come again after a few steps. So they are asked for aslant, or their rows would show on a whole wall.
+  let slanted = TURNED * at;
+  let wide_hills = hills_on_hills(slanted / 2.9 + 3, pixel / 2.9, 2, 0.30);
+  let small_hills = hills_on_hills(TURNED * at.yzx / 0.31 + 7, pixel / 0.31, 3, 0.55);
+  let broad = vec4f(wide_hills.xyz * TURNED, wide_hills.w);
+  let fine = vec4f((small_hills.xyz * TURNED).zxy, small_hills.w);
+  let hue = hills(slanted.zxy / 6.1 + 13, pixel / 6.1).w;
   let bent = at + 0.055 * fine.xyz * 0.25 + 0.05 * broad.xyz;
 
-  // The clay itself. Sand and holes take away from its colour, so it is a little redder and lighter than the whole.
-  let clay = stuff.wash * vec3f(1.10, 0.98, 0.93);
+  // The clay itself. Sand and holes take away from its colour, so it is a little redder and lighter than the whole. What is
+  // grey has no red in it that the fire could have brought out here more than there.
+  let most = max(stuff.wash.r, max(stuff.wash.g, stuff.wash.b));
+  let least = min(stuff.wash.r, min(stuff.wash.g, stuff.wash.b));
+  let tinted = smoothstep(0.08, 0.60, (most - least) / max(most, 1e-4));
+  let clay = stuff.wash * mix(vec3f(1), vec3f(1.10, 0.98, 0.93), tinted);
   var wash = clay * (1 + 0.34 * broad.w + 0.30 * fine.w);
-  wash *= mix(vec3f(1.07, 0.94, 0.86), vec3f(0.94, 1.05, 1.12), 0.5 + 1.1 * hue);
+  wash *= mix(vec3f(1), mix(vec3f(1.07, 0.94, 0.86), vec3f(0.94, 1.05, 1.12), 0.5 + 1.1 * hue), tinted);
   var rough = stuff.rough;
   var bumps = mix(0.04, 0.075, skin) * broad.xyz + mix(0.05, 0.075, skin) * fine.xyz;
   var facing = speck.facing - (bumps - speck.facing * dot(bumps, speck.facing));
