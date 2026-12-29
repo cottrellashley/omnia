@@ -7,7 +7,7 @@
 
 ## Decision
 
-**In a picture without depth, the middle is taken where the line of sight comes to the ground**, as high as that has risen by then ([D-0204](0204-the-ground-rises-out-of-the-picture.md)). The brain finds the place in the pages with heights that are held, before it works out anything else, and tells the whole picture from there.
+**In a picture without depth, the middle is taken where the line of sight comes to the ground**, as high as that has risen by then ([D-0204](0204-the-ground-rises-out-of-the-picture.md)). The brain finds the place before it works out anything else, and tells the whole picture from there. It goes by the very heights that the picture draws its land with, which are coarser from further off. So the middle lies on what is seen, and the rule reads no page that the picture does not ask for anyway.
 
 **Nothing that is seen moves.** Such a picture is flat: whatever lies on one line of sight is seen at one point, and is equally large. Only the counting of what is nearer and what is further off begins at another place.
 
@@ -43,7 +43,7 @@ Three other ways were left aside.
 
 ## What it gives up
 
-- The brain follows the line of sight down to the land in every picture of a ground. On the machine that builds, that took 0.04 to 0.07 ms of the 0.3 to 0.5 ms that the plan of a small world takes. No laptop has measured it.
+- The brain follows the line of sight down to the land in every picture from close by. For that it looks once more which tiles of the land the picture shows. On the machine that builds, this took 0.06 to 0.15 ms of the 0.2 to 0.9 ms that the plan of a small world takes there. In a wide picture it takes 0.001 ms. No laptop has measured it.
 - What a picture is told from changes when the heights come in. Nothing is seen of that but the cover, which appears.
 - On a slope of more than about 1 in 5 the land at the edge of a picture still finds no cover. For that the cover would have to be drawn on the slope, and not on level ground.
 - After a click on a high roof the roof lies far before the middle, and its depth has fewer digits than it had with the middle on it. On the roof of One World Trade Center, 417 m up, no pixel of a picture 30 cm across differs by that, and at 10 cm none by more than 1 of 255. What lies to the right and up of the middle has as many digits as before.
@@ -57,7 +57,7 @@ Three other ways were left aside.
 
 ## How it is tested
 
-- `tests/brain/under.test.ts` looks at three small towns from 300 places each, at widths from 1 cm to 12 km, with views that tell the place up to 200 m too low or 300 m too high. An oracle follows the line of sight down to the land of the recipe. From close by the middle lies there, in wide pictures it stays, and in between it is as far on its way as the oracle says. In half of all that holds to within 2 cm, and never less well than the curve goes that runs through the heights of a page. It also goes up with the land of a town that begins while time runs.
+- `tests/brain/under.test.ts` looks at three small towns from 300 places each, at widths from 1 cm to 12 km, with views that tell the place up to 200 m too low or 300 m too high. An oracle follows the line of sight down to the land of the recipe, and to its mean where a picture from further off draws it from coarser tiles. From close by the middle lies there, in wide pictures it stays, and in between it is as far on its way as the oracle says. In half of all that holds to within 2 cm, and never less well than the curve goes that runs through the heights of a page. No page is read that the land in the picture is not drawn from. The middle also goes up with the land of a town that begins while time runs.
 - `tests/brain/high-ground.test.ts` lifts the ground of both tiny worlds by 60 m, and looks at 200 places from 0.5 to 256 m across with views that know nothing of it. The middle of each picture then lies on the ground, as the oracle finds it, and everything is seen where the oracle of the picture has it.
 - `tests/draw/high-ground.chip.test.ts` lifts the land of the giants by 2 km. It draws a shore from 1,500, 300 and 30 m across, once with the height in the view and once without. The two pictures are the same.
 - `tests/draw/middle.chip.test.ts` looks at a street from 7, 60 and 300 m over it, by day and at night. It is the same as from its own ground.

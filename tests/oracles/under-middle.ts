@@ -12,7 +12,7 @@ import { solidOf } from '../../kit/templates/building/from-recipe.ts';
 import type { SortOfFace } from '../../kit/templates/building/solid.ts';
 import { isDuring } from './exists.ts';
 import { placeOnGround } from './ground.ts';
-import { heightOf } from './heights.ts';
+import { heightOf, meanOf } from './heights.ts';
 import { pictureOf } from './picture.ts';
 import { groundAxes, groundOf, middleOf, noGround } from './pin.ts';
 import { carriedAlong } from './plates.ts';
@@ -153,6 +153,27 @@ export function landUnder(
   }
   return below;
 }
+
+/**
+ * The same where a picture from further off draws the land by its mean within some reach. This begins at the land of the
+ * recipe, and goes along the line as far as the two differ there, until they no longer do.
+ */
+export function coarseLandUnder(told: GroundToMeet, line: LineOfSight, risen: number, reach: number): number {
+  const { ground, compass, radius, flat } = told;
+  let nearer = landUnder(told, line, risen) ?? Number.NaN;
+  for (let round = 0; round < ROUNDS; round += 1) {
+    const spot = spotOn(line, nearer);
+    const far = Math.hypot(...spot);
+    const over = far - radius - risen * meanOf(ground, flat, offsetOf(compass, spot, radius), reach);
+    // So much higher a place on the line lies for each metre toward the eye.
+    const up = spot.reduce((sum, axis, nth) => sum + axis * (line.toEye[nth] as number), 0) / far;
+    nearer -= over / up;
+  }
+  return nearer;
+}
+
+/** On land that is not steep, each round leaves a small part of the way that was left. */
+const ROUNDS = 8;
 
 /** The place on a line of sight that lies so far before the middle of the picture, toward the eye. */
 export function spotOn({ at, toEye }: Pick<LineOfSight, 'at' | 'toEye'>, nearer: number): Spot {

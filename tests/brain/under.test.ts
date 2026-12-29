@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, test } from 'vitest';
 import { sineAndCosine } from '../../contract/angles.ts';
 import type { DeckPlace } from '../../contract/bridges.ts';
 import type { Ground } from '../../contract/ground.ts';
+import { apartAt } from '../../contract/heights.ts';
 import type { Pair } from '../../contract/places.ts';
 import { type Offset, offsetOf, pairOf, wayTo } from '../../contract/plane.ts';
 import { pixelAt } from '../../contract/tiles.ts';
@@ -10,6 +11,7 @@ import type { Life } from '../../contract/time/life.ts';
 import type { View } from '../../contract/view.ts';
 import type { World } from '../../contract/world.ts';
 import { flightTo } from '../../engine/brain/flight.ts';
+import { landsRead } from '../../engine/brain/land.ts';
 import { planOf } from '../../engine/brain/plan.ts';
 import { type Scene, sceneOf } from '../../engine/brain/scene.ts';
 import { type Stand, seenIn, standOf } from '../../engine/brain/stand.ts';
@@ -23,6 +25,7 @@ import { heightOf } from '../oracles/heights.ts';
 import { risenAt } from '../oracles/picture.ts';
 import {
   aside,
+  coarseLandUnder,
   type GroundToMeet,
   groundToMeet,
   type LineOfSight,
@@ -107,15 +110,12 @@ describe.each<TinyWorld | 'street'>(['street', 'one', 'two'])('in world %s', { t
     const random = randomWholes(219n);
     const share = () => random(0, 1 << 30) / (1 << 30);
     const body = bodyUnder(world, ground.of) ?? ground.of;
-    const met = { asTold: 0, onItsWay: 0, onLand: 0, rising: 0, lifted: 0, besides: 0 };
+    const met = { asTold: 0, onItsWay: 0, onLand: 0, rising: 0, lifted: 0, besides: 0, coarse: 0 };
     const far: number[] = [];
-    const { finest = 0 } = known.outside(ground.of)?.ground?.heights ?? {};
+    const { finest = 0, coarsest = 0 } = known.outside(ground.of)?.ground?.heights ?? {};
     for (const date of dates) {
       const told: GroundToMeet = groundToMeet(world, ground, ballAt(world, body, date)?.radius ?? 0, date);
       const { compass, radius } = told;
-      // Between the heights that a page holds, the land goes by a curve and not as the recipe says. It may be off by an
-      // eighth of a pixel of the finest tiles, and by half as much again along a line that leans by 45 degrees.
-      const asNear = (1.5 / 8) * pixelAt(radius, finest);
       for (let round = 0; round < 100; round += 1) {
         // From far up, where the ground begins to rise, down to a few grains of sand.
         const width = 0.01 * 1.2e6 ** share();
@@ -129,21 +129,36 @@ describe.each<TinyWorld | 'street'>(['street', 'one', 'two'])('in world %s', { t
           Vector,
           Vector,
         ];
+        // It rests on no page that the picture does not draw its land from anyway.
+        const drawnFrom = new Set(landsRead(known, view, WINDOW, scene.grounds).restsOn.pages);
+        expect(
+          scene.toldBy.pages.filter((page) => !drawnFrom.has(page)),
+          where,
+        ).toEqual([]);
         // Nothing goes to the right or up by that, and all goes back from the eye as far as the middle comes to it.
         expect([now[0], now[1]], where).toEqual([before[0], before[1]]);
         expect(before[2] - now[2], where).toBeCloseTo(scene.stand.nearer - stand.nearer, 6);
         if (perspective > 0) continue;
         const [line, risen] = [lineOfSight(world, view, ground), risenAt(width)];
-        const land = landUnder(told, line, risen) ?? Number.NaN;
+        // From further off the picture draws the land from coarser tiles. They hold its mean, as `heights.test.ts` proves.
+        const level = levelOfLand(radius, width);
+        const isDrawn = ground.across >= (2 * A_SQUARE * width) / PIXELS && level >= coarsest;
+        const isCoarse = isDrawn && level < finest;
+        const land = isCoarse
+          ? coarseLandUnder(told, line, risen, apartAt(radius, level))
+          : (landUnder(told, line, risen) ?? Number.NaN);
         const beside = Math.hypot(...offsetOf(compass, spotOn(line, land), radius)) - ground.across / 2;
         // Along the very rim a hair decides whether the middle still lies on the ground.
         if (Math.abs(beside) < 1) continue;
-        if (beside > 0 || risen === 0) {
+        if (beside > 0 || risen === 0 || !isDrawn) {
           expect(scene.stand.nearer, where).toBe(0);
           met.besides += 1;
           continue;
         }
         const { nearer } = scene.stand;
+        // Between the heights that a page holds, the land goes by a curve and not as the recipe says. It may be off by an
+        // eighth of a pixel of its tiles, and by half as much again along a line that leans by 45 degrees.
+        const asNear = (1.5 / 8) * pixelAt(radius, Math.min(level, finest));
         expect(nearer, where).toBeGreaterThan(middleTold(land - asNear, width) - 1e-6);
         expect(nearer, where).toBeLessThan(middleTold(land + asNear, width) + 1e-6);
         far.push(Math.abs(nearer - middleTold(land, width)));
@@ -151,6 +166,7 @@ describe.each<TinyWorld | 'street'>(['street', 'one', 'two'])('in world %s', { t
         met[goes === 0 ? 'asTold' : goes < 0.99 ? 'onItsWay' : 'onLand'] += 1;
         if (risen < 1) met.rising += 1;
         if (height !== 0) met.lifted += 1;
+        if (isCoarse) met.coarse += 1;
       }
     }
     // On most of the land that curve is as good as the recipe.
@@ -160,6 +176,7 @@ describe.each<TinyWorld | 'street'>(['street', 'one', 'two'])('in world %s', { t
     expect(met.asTold).toBeGreaterThan(20);
     expect(met.lifted).toBeGreaterThan(80);
     expect(met.besides).toBeGreaterThan(5);
+    expect(met.coarse).toBeGreaterThan(30);
   });
 
   test('the middle goes up with the land of a town that begins while time runs', () => {
@@ -229,6 +246,16 @@ describe.each<TinyWorld | 'street'>(['street', 'one', 'two'])('in world %s', { t
     }
   });
 });
+
+/** How many pixels a square of the net that the land is drawn as may be across. */
+const A_SQUARE = 8;
+
+/** The level at which a picture draws the land: the coarsest whose squares are no larger than that. */
+function levelOfLand(radius: number, width: number): number {
+  let level = 0;
+  while (apartAt(radius, level) > (A_SQUARE * width) / PIXELS) level += 1;
+  return level;
+}
 
 /**
  * The place in the recipe of a bridge from which its deck runs straight to the next one, or nearly so, and how far it lies

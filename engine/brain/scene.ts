@@ -55,7 +55,7 @@ export function sceneOf(known: Known, view: View, window: Window): Scene | undef
   const found = standOf(known, view);
   if (!found) return undefined;
   const told = waysIn(known, view, atItsHour(found));
-  const { nearer, restsOn: toldBy } = landThere(known, [...told.ways, ...told.places]);
+  const { nearer, restsOn: toldBy } = landThere(known, view, window, [...told.ways, ...told.places]);
   const { stand, ways, places } = nearer === 0 ? told : waysIn(known, view, toldNearer(told.stand, nearer));
   const { things: here, lights, pages } = roundOf(known, [...ways, ...places], view);
   const closest = ways.map((along) => closestOn(along, here));
