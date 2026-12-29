@@ -201,8 +201,19 @@ export const CROWDS = [
     measures: 'its own',
   },
   {
-    name: 'giant fungus',
-    shows: 'bare columns, the largest that lived on land in their day',
+    name: 'prototaxites',
+    shows: 'bare pillars, the largest that lived on land before there were trees',
+    measures: 'its own',
+  },
+  {
+    name: 'archaeopteris',
+    shows: 'the first trees of real wood, with flat branches and the fronds of a fern',
+    measures: 'its own',
+  },
+  { name: 'cordaites', shows: 'tall trees with leaves like straps', measures: 'its own' },
+  {
+    name: 'glossopteris',
+    shows: 'trees with leaves like tongues, which fall in winter',
     measures: 'its own',
   },
 ] as const satisfies readonly SortOfCrowd[];

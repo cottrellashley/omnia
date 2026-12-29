@@ -134,7 +134,8 @@ fn blade(seen: Seen) -> Filled {
   if finely > 0 {
     let fine = clamp(pixel, 2 / seen.own.z, 16 / seen.own.z);
     // The leaves of broad trees have a net of veins, and all others have lines side by side.
-    if seen.which.y <= FEATHERED { veins = veins_of(shape.on_rib, fine); } else { veins = lines_of(seen.which.y, shape, fine); }
+    let has_net = seen.which.y <= FEATHERED || seen.which.y == OUTLINE_A_TONGUE;
+    if has_net { veins = veins_of(shape.on_rib, fine); } else { veins = lines_of(seen.which.y, shape, fine); }
   }
   let bulge = finely * 0.5 * seen.own.z * clamp(vec2f(dpdx(veins.high), -dpdy(veins.high)), vec2f(-0.02), vec2f(0.02));
   let faces = normalize(seen.faces + 0.4 * shaped * shape.leans * seen.aside - vec3f(bulge, 0));
@@ -268,6 +269,8 @@ fn wide_of(sort: u32) -> vec2f {
   if sort == FEATHERED { return vec2f(1.5, 0.95); }
   if sort == OUTLINE_A_TWIG_OF_NEEDLES { return vec2f(1.9, 1.25); }
   if sort == OUTLINE_A_FAN { return vec2f(1.35, 1.3); }
+  if sort == OUTLINE_A_LEAFLET { return vec2f(2.3, 0.42); }
+  if sort == OUTLINE_A_TONGUE { return vec2f(1.9, 0.62); }
   return vec2f(1.25, 0.8);
 }
 

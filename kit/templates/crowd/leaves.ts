@@ -551,6 +551,10 @@ function squareOf(outline: Outline): readonly [number, number] {
       return [1.9, 1.25];
     case 'a fan':
       return [1.35, 1.3];
+    case 'a leaflet':
+      return [2.3, 0.42];
+    case 'a tongue':
+      return [1.9, 0.62];
     default:
       return [1.25, 0.8];
   }

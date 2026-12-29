@@ -52,6 +52,8 @@ export function insideOf(outline: Outline, [x, y]: readonly [number, number]): n
       const wide = 0.36 + 0.62 * smooth(0.2, 0.8, along);
       return Math.min(wide - across, 1 - along - 0.09 * across * across);
     }
+    case 'a tongue':
+      return smooth(-0.25, 0.6, along) * Math.max(1 - along ** 6, 0) ** 0.6 - across;
     default:
       return 1 - Math.max(Math.abs(x), across);
   }

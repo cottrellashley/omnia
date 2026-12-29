@@ -77,6 +77,11 @@ fn outline_of(outline: u32, at: vec2f) -> Shape {
       let wide = 0.36 + 0.62 * smoothstep(0.2, 0.8, along);
       return Shape(min(wide - across, 1 - along - 0.09 * across * across), 0, 1.4 * at.y / wide, vec2f(1 + at.x, at.y));
     }
+    case OUTLINE_A_TONGUE: {
+      // Narrow at its stalk, and round at its end.
+      let wide = smoothstep(-0.25, 0.6, along) * pow(max(1 - pow(along, 6.0), 0), 0.6);
+      return Shape(wide - across, saturate(1 - across / 0.1), sign(at.y), vec2f(1.9 * (1 + at.x), 0.62 * at.y));
+    }
     default: { return Shape(1 - max(abs(at.x), across), 0, 0, at); }
   }
 }

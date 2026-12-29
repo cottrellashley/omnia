@@ -39,6 +39,7 @@ export const OUTLINES = [
   'a star',
   'spines',
   'a cup',
+  'a tongue',
 ] as const;
 export type Outline = (typeof OUTLINES)[number];
 
@@ -324,6 +325,25 @@ export const GROWTHS = [
     leaves: 0,
     stalk: [0.86, 0.62],
   },
+  {
+    ...STALKED,
+    name: 'flat sprays',
+    outline: 'a comb',
+    tall: 1.5,
+    stalks: 84,
+    leaves: 90,
+    whorl: 6,
+    starts: [1.18, -0.84],
+    spread: 0.02,
+    rises: [1.05, 0.02],
+    long: [0.3, 0.95],
+    sags: [0.02, 0.14],
+    bare: 0.08,
+    stalk: [0.014, 0.004],
+    leaf: [0.17, 0.046],
+    leans: [1.15, 0.7],
+    tapers: [0.7, 0.4],
+  },
 ] as const satisfies readonly Growth[];
 
 export type NameOfGrowth = (typeof GROWTHS)[number]['name'];
@@ -606,11 +626,47 @@ export const PLANTS = [
   },
   {
     ...EVERGREEN,
-    name: 'giant fungus',
+    name: 'prototaxites',
     growth: 'column',
     stands: { ...rooted(0.5, 1), leans: 1, isSolid: true },
     bark: 'felt',
     stalk: [0.21, 0.185, 0.14],
+  },
+  {
+    ...EVERGREEN,
+    name: 'archaeopteris',
+    growth: 'flat sprays',
+    stands: {
+      ...TREE,
+      crown: [0.4, 0.9, 2.6],
+      middle: [1, 0.8],
+      stem: 0.7,
+      thick: 0.06,
+      foot: 1.7,
+      top: 0.24,
+      leans: 0.7,
+    },
+    stalk: [0.09, 0.08, 0.044],
+    green: [0.06, 0.116, 0.032],
+    part: 'frond',
+  },
+  {
+    ...EVERGREEN,
+    name: 'cordaites',
+    growth: 'round',
+    stands: { ...TREE, crown: [0.26, 0.8, 1.7] },
+    green: [0.058, 0.1, 0.038],
+    leaves: ['a leaflet'],
+  },
+  {
+    ...EVERGREEN,
+    name: 'glossopteris',
+    growth: 'round',
+    stands: { ...TREE, crown: [0.42, 1.1, 2.8] },
+    green: [0.078, 0.114, 0.036],
+    leaves: ['a tongue'],
+    sheds: 1,
+    autumn: 'yellow',
   },
 ] as const satisfies readonly Plant[];
 
