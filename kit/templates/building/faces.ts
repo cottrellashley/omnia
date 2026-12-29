@@ -25,10 +25,13 @@ export function mostFacesOf(solid: Solid): number {
   const corners = linesOf(plan).map(({ length }) => length);
   const isBox = corners.every((many) => many === 4);
   const isBare = roof.rim <= PAINTED && roof.lifts + roof.plant + roof.tanks === 0;
-  const known = isBox && isBare ? ON_A_BOX[roof.shape]?.[plan.yards.length] : undefined;
+  if (!isBox || !isBare) return facesOf(solid).length;
+  const known = roof.goesRound ? ROUND_A_YARD : ON_A_BOX[roof.shape]?.[plan.yards.length];
   return known ?? facesOf(solid).length;
 }
 
+/** Eight walls, and eight slopes that may each be cut in two. */
+const ROUND_A_YARD = 24;
 /** The most faces of a building with four corners, and of one that stands round a yard with four more. */
 const ON_A_BOX: { readonly [shape in RoofShape]?: readonly number[] } = {
   flat: [5, 12],

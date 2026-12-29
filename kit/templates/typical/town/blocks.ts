@@ -243,8 +243,9 @@ function lookedAt(
     deep: mean(({ deep }) => deep),
     front: mean(({ plot, deep, behind }) => Math.max(0, plot.deep - deep - behind / 2)),
     height: mean((house) => {
-      const { outline, height } = house;
-      return height + lineOfRoof({ outline, height }, styleOf(house).roof).height / 2;
+      const { outline, yard, height } = house;
+      const told = { outline, height, ...(yard && { yards: [yard], roofGoesRound: true }) };
+      return height + lineOfRoof(told, styleOf(house).roof).height / 2;
     }),
     street: mean(({ street }) => street),
     isFree: found.every(({ of }) => of.stands === 'free'),

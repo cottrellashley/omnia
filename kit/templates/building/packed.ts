@@ -60,7 +60,7 @@ export function lengthOf(byte: number): number {
   return (byte * byte) / 128;
 }
 
-const FLAGS = { beginsHigh: 8, yards: 16, onRoof: 32, roofSeen: 64 } as const;
+const FLAGS = { beginsHigh: 8, yards: 16, onRoof: 32, roofSeen: 64, goesRound: 128 } as const;
 
 export function bytesOf(solid: Solid, sight: Sight): Uint8Array {
   const { plan, from, foot, height, roof, floor, bay, chance } = solid;
@@ -77,7 +77,8 @@ export function bytesOf(solid: Solid, sight: Sight): Uint8Array {
       (from > 0 ? FLAGS.beginsHigh : 0) +
       (plan.yards.length > 0 ? FLAGS.yards : 0) +
       (hasMore ? FLAGS.onRoof : 0) +
-      (sight.roof === undefined ? 0 : FLAGS.roofSeen),
+      (sight.roof === undefined ? 0 : FLAGS.roofSeen) +
+      (roof.goesRound ? FLAGS.goesRound : 0),
     chance,
     steps(floor),
     steps(bay),
@@ -190,7 +191,10 @@ export function solidAt(
   const yardCount = has(FLAGS.yards) ? whole() : 0;
   const outline = ring();
   const plan = { outline, yards: Array.from({ length: yardCount }, ring) };
-  const roof = { shape, height: roofHeight, along, top, leans, rim, lifts, plant, tanks };
+  const roof = {
+    ...{ shape, height: roofHeight, along, top, leans, rim, lifts, plant, tanks },
+    ...(has(FLAGS.goesRound) && { goesRound: true as const }),
+  };
   const edges = linesOf(plan).reduce((sum, { length }) => sum + length, 0);
   const looks: WallSight['look'][] = [];
   for (let left = edges; left > 0; left -= 4) {

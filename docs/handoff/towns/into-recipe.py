@@ -320,8 +320,8 @@ covers = '''covers:
   - { cover: gravel, on: streets, life: { start: 1780, end: 1925 }, reach: { least: 250, most: 600 } }
   - { cover: asphalt, on: streets, life: { start: 1925 } }
   - { cover: paving, on: pavements, wide: 2.5, life: { start: 1870 }, reach: { least: 900, most: 1000000 } }
-  - { cover: grass, on: yards, rain: { least: 480, most: 20000 }, reach: { least: 0, most: 300 } }
-  - { cover: grass, on: yards, life: { start: 1880 }, regions: [northern america, australia and new zealand, northern europe, western europe], rain: { least: 480, most: 20000 } }
+  - { cover: bank of grass, on: yards, rain: { least: 480, most: 20000 }, reach: { least: 0, most: 300 } }
+  - { cover: bank of grass, on: yards, life: { start: 1880 }, regions: [northern america, australia and new zealand, northern europe, western europe], rain: { least: 480, most: 20000 } }
   - { cover: paving, on: squares, life: { start: -600 }, reach: { least: 600, most: 1000000 } }
 '''
 text = head + '\n'.join(f'  - {one}' for one in REGIONS) + '\nstyles:\n' + record(style_lines) + '\nhouses:\n' + house_text + '\nplans:\n' + plan_text + '\n' + covers + 'evidence:\n  - { source: block:cosmos/typical-houses, sure: example }\n'

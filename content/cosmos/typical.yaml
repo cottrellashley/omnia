@@ -774,17 +774,15 @@ kinds:
     only known: true
     life: { start: -10000 }
     waves: [{ across: 1700, high: 12, form: hills }]
-    covers:
-      [{ cover: soil }, { cover: grass, share: 0.35, across: 25 }, { cover: gravel, share: 0.25, across: 12 }]
-    stands: [{ sort: tree, apart: 28, on: [grass] }]
+    covers: [{ cover: soil }, { cover: bank of grass, share: 0.35, across: 25 }]
+    stands: [{ sort: tree, apart: 28, on: [bank of grass] }]
   # Where it hardly rains no grass grows between the houses, and trees are few.
   - name: dry town
     on: [land]
     only known: true
     life: { start: -10000 }
     waves: [{ across: 1700, high: 12, form: hills }]
-    covers:
-      [{ cover: soil }, { cover: sand, share: 0.4, across: 45 }, { cover: gravel, share: 0.2, across: 12 }]
+    covers: [{ cover: soil }, { cover: sand, share: 0.4, across: 45 }]
     stands: [{ sort: tree, apart: 70 }]
   # High mountains, where little but stone holds. Snow lies in their hollows.
   - name: bare rock

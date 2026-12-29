@@ -2,12 +2,12 @@ import { describe, expect, test } from 'vitest';
 import type { Style } from '../../../contract/buildings.ts';
 import { type Placed, solidOf } from '../../../kit/templates/building/from-recipe.ts';
 import { byteOf, bytesOf, lengthOf, solidAt } from '../../../kit/templates/building/packed.ts';
-import { randomBuildings, randomSight } from './forms.ts';
+import { randomBuildings, randomRounds, randomSight } from './forms.ts';
 
 const placed = randomBuildings(3n, 1000).map(({ building, style }) => {
   return solidOf(building, style, ([east, north]) => east / 20 + north / 30) as Placed;
 });
-const packed = placed.map(({ solid }, at) => {
+const packed = [...placed.map(({ solid }) => solid), ...randomRounds(7n, 100)].map((solid, at) => {
   const sight = randomSight(BigInt(at), solid);
   return { solid, sight, bytes: bytesOf(solid, sight) };
 });
