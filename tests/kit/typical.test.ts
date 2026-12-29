@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
+import type { Suits } from '../../contract/suits.ts';
 import type { Life } from '../../contract/time/life.ts';
-import type { KindOfGround, Suits, TypicalThing } from '../../contract/typical.ts';
+import type { KindOfGround, TypicalThing } from '../../contract/typical.ts';
 import { type Facts, kindsAt, standingOn, suitedTo } from '../../kit/typical.ts';
 
 const date = { day: 0, nanoseconds: 0 };

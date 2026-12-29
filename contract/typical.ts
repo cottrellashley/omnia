@@ -22,7 +22,9 @@ import {
   say,
 } from './reading.ts';
 import type { Terms } from './release.ts';
+import { type Suits, suits } from './suits.ts';
 import { type Life, lifeOnGround } from './time/life.ts';
+import { type TypicalTowns, typicalTowns } from './towns.ts';
 
 /*
  * The ground of a whole globe where nobody has told of any: typical ground.
@@ -51,6 +53,8 @@ export interface TypicalGround {
   /** What the parts of those things are made of, such as the leaves of any tree, as a piece of ground says it. */
   readonly parts: readonly PartMadeOf[];
   readonly kinds: readonly KindOfGround[];
+  /** What the towns on it are like, if there are any. */
+  readonly towns?: TypicalTowns;
   readonly evidence: readonly Evidence[];
 }
 
@@ -74,15 +78,6 @@ export interface TypicalCover {
   readonly material: string;
   /** Which of its states that is in. Without this, it is in the first one of its record. */
   readonly state?: string;
-}
-
-/** The climates that something can live in. A range that is left out asks for nothing. */
-export interface Suits {
-  /** The mean of the coldest month and that of the warmest one, in degrees Celsius. */
-  readonly coldest?: Range;
-  readonly warmest?: Range;
-  /** The rain and the snow of a year, in millimetres of water. */
-  readonly rain?: Range;
 }
 
 /** A plant, a stone or anything else that stands on typical ground by the many. */
@@ -152,13 +147,6 @@ const yes: Reader<boolean> = (given) => {
   return refuse(given, 'Give true or false.');
 };
 
-const degrees = range(number('degrees Celsius', Number.isFinite));
-const suits = {
-  coldest: optional(degrees),
-  warmest: optional(degrees),
-  rain: optional(range(number('millimetres a year, 0 or more', (rain) => rain >= 0))),
-};
-
 export function typicalGround(terms: Terms): Reader<TypicalGround> {
   const thing = record<TypicalThing>({
     name,
@@ -219,7 +207,8 @@ export function typicalGround(terms: Terms): Reader<TypicalGround> {
     things: optional(eachNamed(thing, 0), []),
     parts: optional(eachNamed(partMadeOf, 0), []),
     kinds: eachNamed(kind),
-    evidence: evidenceFor('covers', 'things', 'kinds'),
+    towns: optional(typicalTowns(terms)),
+    evidence: evidenceFor('covers', 'things', 'kinds', 'towns'),
   });
   return andThen(fields, itsOwnNames);
 }
@@ -251,5 +240,23 @@ function itsOwnNames(ground: TypicalGround, given: Given): TypicalGround {
       say(at('stands', s, 'on', strange), `The cover "${on[strange]}" does not lie on this kind of ground.`);
     }
   }
+  if (ground.towns) onThisGround(ground, ground.towns, inside(given, 'towns'));
   return ground;
+}
+
+/** Refuses towns that ask for a kind of ground or for a cover that this ground does not have. */
+function onThisGround({ kinds, covers }: TypicalGround, towns: TypicalTowns, given: Given): void {
+  const under = kinds.find(({ name }) => name === towns.ground);
+  if (!under) {
+    const named = kinds.map(({ name }) => name);
+    const said = `There is no kind of ground "${towns.ground}" here.${perhaps(towns.ground, named)}`;
+    say(inside(given, 'ground'), said);
+  } else if (!under.on.includes('land')) {
+    say(inside(given, 'ground'), 'A town stands on land. Name a kind that lies on it.');
+  }
+  const laid = covers.map(({ name }) => name);
+  for (const [at, { cover }] of towns.covers.entries()) {
+    if (laid.includes(cover)) continue;
+    say(inside(given, 'covers', at, 'cover'), `There is no cover "${cover}" here.${perhaps(cover, laid)}`);
+  }
 }

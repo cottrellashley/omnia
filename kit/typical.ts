@@ -1,15 +1,9 @@
 import type { Range } from '../contract/amounts.ts';
 import type { ClimateHere } from '../contract/climates.ts';
+import type { Suits } from '../contract/suits.ts';
 import type { ExactDate } from '../contract/time/dates.ts';
 import { isThere } from '../contract/time/life.ts';
-import type {
-  KindOfGround,
-  StandsHere,
-  Suits,
-  Surface,
-  TypicalGround,
-  TypicalThing,
-} from '../contract/typical.ts';
+import type { KindOfGround, StandsHere, Surface, TypicalGround, TypicalThing } from '../contract/typical.ts';
 
 /*
  * The rule that says which kinds of typical ground lie at a place on a date, and what stands on each of them.
