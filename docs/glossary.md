@@ -155,7 +155,7 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | A crowd | All of one sort that is on a piece of ground by the many, such as its trees, its cars or its people. None of them can be chosen, and where each of them is follows from the date. How many of them there are can go by date as well |
 | A grove | The trees of about one height in one square of the ground. On a page they are one stay |
 | The whole of a stay | The thing that several stays tell of, one after another, because it changes now and then. A house that gets one more storey is two stays of one whole |
-| A cluster | One plain solid that stands for the houses of a block in a picture that is too wide to show each of them. It is a stay too, and sinks into the ground once the houses are out |
+| A cluster | One solid that stands for the houses of a block in a picture that is too wide to show each of them. Roofs and yards of such houses are painted on it. It is a stay too, and sinks into the ground once the houses are out |
 | A band of lives | All stays whose lives are of like length. The longest in it lasts up to eight times as long as the shortest |
 | A crossing | A change of what draws the centre: in scale, into a thing inside another, or in time, when the date changes what a thing is drawn from |
 | The outside | What a parent holds of a child: its mark, track, size, light and a coarse look |

@@ -5,7 +5,7 @@ import type { View, Window } from '../../contract/view.ts';
 import type { Known } from '../plan/known.ts';
 import type { Ball, Centre, Chosen, Crossing, Eye, Need, OrbitSeen, Plan, ThingSeen } from '../plan/plan.ts';
 import { pagesOf } from './cuts.ts';
-import { atItsDate } from './dated.ts';
+import { atItsDate, lampsOn } from './dated.ts';
 import { paceOf } from './flow.ts';
 import { type BallSeen, type GlobesRead, globesRead } from './globe.ts';
 import { type GroundOnBall, landsRead } from './land.ts';
@@ -109,7 +109,10 @@ export function planOf(known: Known, view: View, window: Window): Plan {
     ...spaceIn({ things: here, lights }, light.lamps, stand, view.date, window),
     globes: [...read.globes.values()].map(({ globe }) => atItsDate(globe, light.lamps, named, stand)),
     lands: land.lands,
-    stays: standing.stays,
+    stays: standing.stays.map((stays) => {
+      const [year, lit] = [scene.yearOn(stays.of), lampsOn(named.get(stays.of), view.date)];
+      return { ...stays, ...(year && { year }), ...(lit < 1 && { lit }) };
+    }),
     ...(matter.shown && { samples: matter.shown.samples }),
     restsOn: {
       directory: [

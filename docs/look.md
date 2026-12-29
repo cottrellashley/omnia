@@ -39,7 +39,7 @@ The rules stand as code in `kit/shaders/drawn.wgsl`, and their numbers in `kit/l
 | More than 1,900 km | A globe as a camera sees it, with its air and the shine on its seas |
 | 1,900 to 640 km | The globe lays itself flat and becomes a drawing, in one movement |
 | 640 to 40 km, from a satellite | Coasts, rivers, main roads, hills, woods, and towns as a wash. The eye leans back |
-| 40 to 5 km, from a plane | Streets and bridges. Towers first, then every building, as plain blocks |
+| 40 to 5 km, from a plane | Streets and bridges. Towers first, then the houses, as whole blocks that show their roofs and yards ([D-0249](decisions/0249-a-block-shows-the-roofs-of-its-houses.md)) |
 | 5 km to 150 m, as an eagle | Whole buildings with their windows, what stands on their roofs, trees and cars |
 | 150 to 10 m | One building with its frames, sills, stairs and bricks |
 | 10 m to 80 cm | The wall itself, one brick beside the other. From 4.3 m on the drawing goes back into natural light |
@@ -84,8 +84,20 @@ The rules stand as code in `kit/shaders/drawn.wgsl`, and their numbers in `kit/l
 - **Between walls that stand close it is a little darker,** by how much of the sky is seen from there.
 - **Night is a deep blue wash,** #3F4C74, laid over every colour. Then the lamps are lit: windows, streets and bridges.
 - **Each lamp lays its own light on the ground:** a warm pool under a street lamp, and a beam ahead of a car that drives. The houses and trees beside the street have some of it too, most at the foot of a wall ([D-0178](decisions/0178-each-lamp-lays-its-own-light.md)).
-- **Every street has lamps, by rule,** because no source says where they stand: 40 m apart, or 34 m on a large street, and 8 m high. They stand along one side of a street up to 9 m wide, and along both sides of a wider one. Where a picture is too wide to show them, the street is as light as they would make it, and from afar that is one even band.
+- **Every street has lamps, by rule,** because no source says where they stand: 40 m apart, or 34 m on a large street, and 8 m high. They stand along one side of a street up to 9 m wide, and along both sides of a wider one. Where a picture is too wide to show them, the street is as light as they would make it, and from afar that is one even band. In a year in which there were few lamps on the whole globe they give less light, and before the first ones a street is dark.
 - **Hills show best in slanting light.** So for them the lamp never stands higher than half of the way up. Level ground is equally light at every hour of the day, as on a map.
+
+## The year
+
+![The same trees and lawns beside Central Park on four days: bare on lawns of straw, with their first leaves, in a fresh green, and in yellow, orange and red](look/year.jpg)
+
+*Grand Army Plaza in New York on 1 January, 20 April, 6 May and 8 November. © OpenStreetMap contributors, Overture Maps Foundation. Heights of the ground: U.S. Geological Survey. Full credits stand in [sources.md](sources.md).*
+
+- **Trees and lawns are as they are at that place on that date.** The light of a day says how far the year has come, from the latitude and from how far the body leans. So no recipe holds a calendar ([D-0248](decisions/0248-trees-and-lawns-follow-the-year.md)).
+- **Each tree has its own days, and its own colour in autumn:** yellow, orange, red or brown. Its leaves fall one after the other. Whatever runs to a point keeps its needles.
+- **A bare tree has all its wood,** from its limbs to the shoots that its leaves grew on. From afar it is a haze of twigs round a few limbs. Inside a crown no ink runs, because so many lines beside each other would be a black blot. A stem has its line.
+- **A lawn is half straw in winter,** and comes back in a fresh green.
+- **When time runs fast** trees stand as at their best, and nothing flickers with the years.
 
 ## Lines
 
@@ -238,13 +250,14 @@ None of this is a time. The reads are counted, and the bytes come from real plac
 - **The four marks, names, people and the changes of time** in this look.
 - **Other materials close by** than brick: stone, glass in a frame of steel, concrete, wood, plaster, metal, asphalt, leaves, grass and water.
 - **Other parts close by** than a brick front with its shops and iron stairs, and a level roof: tiled roofs and glass towers. Trees, cars and people are drawn ([D-0137](decisions/0137-what-is-there-by-the-many-close-by.md)).
-- Deserts, high mountains and snow at the fixed tilt. Seasons and weather.
+- Deserts, high mountains and snow at the fixed tilt. Rain, fog and wind.
 - A thing of uneven shape that a person turns freely, such as a sample.
 - Any script but Latin capitals.
 
 ## How the rules are tested
 
 - `tests/kit/walls.chip.test.ts` holds a wall close by against a slow way, and proves that nothing jumps on the way to it.
+- `tests/kit/rows.chip.test.ts` holds the roofs on a block seen from afar against a walk in small steps, and against a picture with sixteen times as many pixels.
 - `tests/kit/drawn.chip.test.ts` asks the functions of `kit/shaders/drawn.wgsl` on the software chip. A wash keeps its hue, shade is never black and never grey, night is darker than day, and a line comes with the step in depth and never goes with a greater one.
 - **Whether lines hold still** is for gate 20 ([gates](gates.md)). The view is parallel, so the picture of one moment can be laid exactly over the picture of the next. What is left over is what the lines have moved.
 - **Whether it is beautiful** no test can say. That is for the owner's eye ([gates](gates.md), "The owner's gates").
