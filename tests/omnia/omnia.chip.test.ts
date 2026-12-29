@@ -485,6 +485,14 @@ describe('round the picture', { timeout: PATIENCE }, () => {
       await page.locator('#back').boundingBox(),
     ];
     expect((button?.x ?? 0) - (named?.x ?? 0) - (named?.width ?? 0)).toBeCloseTo(0.018 * 1200, 0);
+    // On a phone, upright or on its side, it keeps clear of the buttons, and they of each other.
+    for (const [width, height] of [
+      [390, 844],
+      [667, 375],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      expect(await overlapping(page, ['#happens', '#closer', '#further', '#slower', '#faster'])).toEqual([]);
+    }
     await page.setViewportSize(WINDOW);
     // Long before it nothing went on.
     await page.locator('#ages').press('Home');
@@ -683,6 +691,25 @@ async function openBlank(): Promise<Page> {
   const opened = await browser.open('about:blank', WINDOW);
   open.push(opened);
   return opened.page;
+}
+
+/** Where a part of the page lies, in pixels. */
+interface Box {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+/** The pairs of these parts of the page that lie over each other. */
+async function overlapping(page: Page, parts: readonly string[]): Promise<readonly string[]> {
+  const boxes = await Promise.all(
+    parts.map(async (part) => ({ part, ...((await page.locator(part).boundingBox()) as Box) })),
+  );
+  const beside = (a: Box, b: Box) => a.x + a.width <= b.x || a.y + a.height <= b.y;
+  return boxes.flatMap((a, at) =>
+    boxes.slice(at + 1).flatMap((b) => (beside(a, b) || beside(b, a) ? [] : [`${a.part} and ${b.part}`])),
+  );
 }
 
 /** Opens the page on a tiny world, and at a link where one is given. */

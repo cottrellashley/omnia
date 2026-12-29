@@ -21,7 +21,7 @@ The reasons and the numbers stand in [D-0182](../decisions/0182-what-stood-here-
 | The whole Earth since 10,000 BC: the sea comes back, woods give way to fields, cities light up | Pictures from above, folded from sheets that the scripts in `lab/known` draw | [the log](../log/2026-12-29-the-earth-since-10000-bc.md) |
 | What lay where for 800,000 years: 24 kinds of ground, fields and pastures on 14 dates, the climate of cold and warm times. Beside it 8,307 real towns with their reach since 9,500 BC | Maps of one degree and a table of towns. `lab/known` and `lab/towns` made them. A page of our world carries them | [D-0246](../decisions/0246-known-ground-comes-before-the-climate.md), [D-0247](../decisions/0247-towns-by-place-and-reach.md) |
 
-**Known ground is told, and nothing draws it yet.** The ground that the engine makes by rule is the first that will: pull request 221 makes the ground, and [fields by rule](fields-by-rule.md) says what is left to join the two.
+**Known ground is drawn since 29 December 2026.** The ground that the engine makes by rule goes by it first ([D-0257](../decisions/0257-fields-by-rule.md)). [Fields by rule](fields-by-rule.md) tells how, and what is missing.
 
 ## How to run and check it
 

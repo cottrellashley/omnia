@@ -25,8 +25,8 @@ const { values: asked, positionals } = parseArgs({
   },
 });
 
-/** How long one picture may take, in milliseconds. A software chip builds its shaders for long. */
-const PATIENCE = 90_000;
+/** How long one picture may take, in milliseconds. The software chip builds its shaders for long, and draws a town for minutes. */
+const PATIENCE = asked.software ? 300_000 : 90_000;
 /** The most that the wheel turns at once, in pixels, and how long it rests after that, in milliseconds. */
 const [AT_ONCE, REST] = [3000, 60];
 
@@ -59,7 +59,7 @@ try {
     if (ask) console.log(JSON.stringify(await page.evaluate(ask)));
     if (!shot) continue;
     const words = [shot, ...((await isWhole(page)) ? [] : ['not whole']), await said(page)];
-    const picture = await page.screenshot({ type: 'jpeg', quality: 90 });
+    const picture = await page.screenshot({ type: 'jpeg', quality: 90, timeout: PATIENCE });
     writeFileSync(join(into, `${String(cells.length).padStart(2, '0')}-${shot}.jpg`), picture);
     cells.push({ words, picture: `data:image/jpeg;base64,${picture.toString('base64')}` });
     console.log(words.join(' | '), '|', await page.evaluate(() => location.hash));
