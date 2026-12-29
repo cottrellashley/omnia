@@ -96,5 +96,6 @@ Seen on the public page on 29 December 2026, unless another place is named.
 | The great impact | No flash |
 | `npm run check` | It lets through a look that nobody knows, for a line, a cloud, a swarm, a wall or a roof, and two buildings in one place |
 | A turned view | What stands on what is worked out four times for each picture that is planned ahead |
+| `docs/decisions` | Two notes have the number 0216: a click on a wall, and a host that answers unevenly. Links name the whole file, so they hold. No check looks for two of one number |
 
 **Jumps were looked for in the plans alone,** as `main` stood on 29 December at 03:50 UTC. The way from the whole universe down goes in steps of 3 parts in 100 into 19 things: the universe, our galaxy, Andromeda, the stars nearby, the Solar System, the Sun, every planet but Uranus, the Moon, Io, Pluto, a small world, New York and one of its bricks. Time ran over the universe, the Solar System, our galaxy, the Earth and New York. Nothing jumped that a visitor could see. What changes in one step by itself is a name that comes with its thing, and the light for space, which goes down to nothing between 1,000 and 350 km as the light of the ground takes over. `docs/handoff/tools/jumps` holds what did it, and the top of `server.ts.txt` says how to run it again after a change of the brain.
