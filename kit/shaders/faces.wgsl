@@ -55,6 +55,14 @@ fn is_on_roof(face: u32) -> bool {
   return sort == UNIT || sort == TANK;
 }
 
+// Only a house with dates of its own has the top bit set. A bridge, a block, an earlier pack and a survey do
+// not. This is the same rule as builtBy in engine/brain/meets.ts. Time is in seconds, measured from the start.
+fn built_by(own: u32, age: f32, lasts: f32) -> f32 {
+  if (own & 0x80000000u) == 0 { return 1; }
+  let takes = min(21600000.0, lasts * 0.25);
+  return saturate(min(age, lasts - age) / takes);
+}
+
 // A corner of a building that has come so far out of the ground, as `come_out` tells it. Its foot is in the ground all along.
 // So where that falls away under the building, no light comes in under its walls.
 fn grown_from_ground(corner: vec3f, out: f32) -> vec3f {
@@ -198,7 +206,7 @@ struct Dress {
 
 fn dress_of(high: u32, own: u32) -> Dress {
   let wall = (high >> 24) | ((own & 0xff) << 8);
-  return Dress(colour_in((wall)), colour_in((own >> 8) & 0xffff), (own >> 24) & 0xf, own >> 28);
+  return Dress(colour_in((wall)), colour_in((own >> 8) & 0xffff), (own >> 24) & 0xf, (own >> 28) & 7);
 }
 
 fn colour_in(told: u32) -> vec3f {

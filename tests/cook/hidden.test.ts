@@ -7,6 +7,7 @@ import type { Direction } from '../../contract/tiles.ts';
 import { axesOnGround, axesOver, TILT } from '../../contract/tilt.ts';
 import { isDuring } from '../../contract/time/dates.ts';
 import { seenFrom } from '../../cook/ground/hidden.ts';
+import { sidesOf } from '../../cook/ground/sides.ts';
 import type { Standing } from '../../cook/ground/standing.ts';
 import { firstMet, type Spot } from '../oracles/rays.ts';
 import { randomWholes } from '../random.ts';
@@ -47,6 +48,21 @@ describe('a few houses, looked at from the south', () => {
   test('a wall between two houses of one height is hidden, and so is a low house behind a high one', () => {
     expect(seenFrom(NORTH_UP, [square(0, 0, 8), square(0, 10, 8)])[1]).toEqual(Uint8Array.of(0, 0, 0, 0, 1));
     expect(seenFrom(NORTH_UP, [square(0, 0, 40), square(0, 10, 8)])[1]).toEqual(Uint8Array.of(0, 0, 0, 0, 0));
+  });
+
+  test('a tower going up never costs the house behind it a wall or its roof', () => {
+    const tower = square(0, 0, 40);
+    const house = square(0, 12, 10);
+    expect(seenFrom(NORTH_UP, [tower, house])[1]).toEqual(Uint8Array.of(0, 0, 0, 0, 0));
+    for (const changesHeight of [false, true]) {
+      const front = { ...tower, changesHeight: true };
+      const back = { ...house, changesHeight };
+      expect(seenFrom(NORTH_UP, [front, back])[1]).toEqual(Uint8Array.of(1, 0, 0, 0, 1));
+      const [kept] = sidesOf(NORTH_UP, [front, back], [1]);
+      expect(kept?.walls[0]?.look).toBe('seen');
+      expect(kept?.walls[0]?.rise).toBeGreaterThan(0);
+      expect(kept?.roof).toBeDefined();
+    }
   });
 
   test('two houses hide together what neither hides alone', () => {

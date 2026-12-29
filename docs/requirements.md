@@ -94,6 +94,9 @@ The owner said plainly that these sit "ON TOP of the underlying engine and the c
 | R70 | Pages is a separate website window inside Omnia, following the thing in view. It offers information and interactive explanations. A visitor can explore independently, dock it to either half, fill the screen, move it or resize it. Given on 29 December 2026 |
 | R60 | The whole spirit of the earlier repository, [context-space](https://github.com/cottrellashley/context-space), comes into this engine: a block universe, with all of time at all of its scales, and smooth. "We also need to really really the vision here please. Block universe. That means taking the FULL SPIRIT AND TIME+SCALE OF https://github.com/cottrellashley/context-space work we have i.e. all the time scales at all scales etc... please but INTO THIS NEW GAME ENGINE FRAMEWORK OF OURS and making it smooth." Given on 28 December 2026 |
 | R61 | What stands somewhere at a date follows from facts and rules: "function ( state ) -> output". The state is "always today's earth measure buildings and state", and it depends "on CONTEXT of where you are and what time". The function "maps accross time" from there, and gives "a moment BACK in time for that region i.e. what the buildings and terrain etc.. should look like". It holds "SOME set of RULES to map WHAT set of assets should be rendered and what dimentions and where". The engine "is responsible for rendering the assets which have been pulled", and "ALWAYS renders them properly". On the way in, "since EACH asset we'll have their OWN animation transition for material scale detail then user can ALWAYS ALWAYS have an nice transition when they zoom". Given on 28 December 2026 |
+| R67 | In every city the engine shows buildings going up and coming down as the date moves. Going back undoes the same work. Keep what is known about each place and its dates small. Keep the assets separately and draw what is in sight from shared rules at run time. Given on 29 December 2026 |
+| R68 | The engine decides what can be seen from the current state every time it draws. If one roof hides another, the artist and the map author have nothing to say about that pair. Given on 29 December 2026 |
+| R69 | How people read and interact with Pages and information belongs in its own module. The work on individual information panels is on hold. Given on 29 December 2026 |
 
 ## How the work is to be done
 
@@ -159,6 +162,9 @@ The owner said plainly that these sit "ON TOP of the underlying engine and the c
 | R34, R35, R36, R62 | [AGENTS.md](../AGENTS.md): "How to do a change". [D-0052](decisions/0052-the-build-goes-on.md) says how the build goes on while it waits for a laptop or an answer. A choice that the owner has not made is taken as assumed, and its note says so |
 | R63 | Plan, "Two halves and the join". [handovers.md](handovers.md) has a line for each place where one scale gives way to the next, and [slowest.md](slowest.md) the places where Omnia is slow |
 | R64 | Design: "The middle of the zoom". [D-0241](decisions/0241-typical-ground-for-a-whole-globe.md): one record for a globe, its climate by date, and the function that chooses. [D-0246](decisions/0246-known-ground-comes-before-the-climate.md): the maps of what did lie where, which come first. [D-0247](decisions/0247-towns-by-place-and-reach.md): where the towns lay. [D-0259](decisions/0259-a-typical-town-is-laid-out-by-rule.md): their streets and houses |
+| R67 | Design, “Lives long and short”. [D-0272](decisions/0272-buildings-by-date.md) |
+| R68 | [D-0272](decisions/0272-buildings-by-date.md) and the [building stage](../engine/stages/ground/buildings.ts). The chip works with the corners at the current date. |
+| R69 | A separate Pages module remains open. The building stage has no part in it. |
 | R30 | [sources.md](sources.md), [review/](review/README.md) and [decisions/](decisions/README.md) |
 | R32 | [open-questions.md](open-questions.md) |
 

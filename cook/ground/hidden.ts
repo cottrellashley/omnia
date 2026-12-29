@@ -34,8 +34,8 @@ const CELL = 24;
  * `own` says which of all that stands is asked about. The others only hide, so whoever leaves one of them out that could
  * stand in the way gets another answer.
  *
- * A building hides another only if it was there for as long as that one was. So what comes free when a neighbour goes
- * is there from the start, and the date changes nothing here.
+ * A building hides another only when both have fixed heights and it stands for the whole of the other's life.
+ * A lower building can show a roof hidden at full height, or let the wall behind it show through.
  */
 export function seenFrom(
   facing: Facing,
@@ -54,10 +54,14 @@ export function seenFrom(
     const standing = all[of] as Standing;
     // Behind its own rim lies its roof, so nothing of the building itself is hidden as if the rim were the roof.
     const itself = standing.bodies.map((body) => hiderOf(sight, standing, of, body, standing.rim));
-    const isBefore = (hider: Hider) => hider.of !== of && outlasts(all[hider.of] as Standing, standing);
+    const isBefore = (hider: Hider) => {
+      const other = all[hider.of] as Standing;
+      return hider.of !== of && !other.changesHeight && outlasts(other, standing);
+    };
     return Uint8Array.from(standing.faces, (face) => {
       const fallen = fallenOf(sight, standing.at, face);
       if (!fallen) return 0;
+      if (standing.changesHeight) return 1;
       const others = near(fallen.box).map((at) => hiders[at] as Hider);
       return isFree(fallen, [...itself, ...others.filter(isBefore)]) ? 1 : 0;
     });

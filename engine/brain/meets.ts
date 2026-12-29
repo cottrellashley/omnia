@@ -3,6 +3,7 @@ import type { BuildingFace } from '../../contract/building-form.ts';
 import { cross, dot } from '../../contract/directions.ts';
 import {
   firstStepFrom,
+  middleOf,
   NEVER,
   NO_MODEL,
   STAY_BYTES,
@@ -10,10 +11,11 @@ import {
   STEPS_ACROSS,
   STEPS_ROUND,
   type StaysPage,
+  secondsBetween,
 } from '../../contract/lives.ts';
 import type { Offset } from '../../contract/plane.ts';
 import { directionIn, FACES, type Face, pixelAt, TILE_PIXELS, type Tile } from '../../contract/tiles.ts';
-import type { ExactDate } from '../../contract/time/dates.ts';
+import { type ExactDate, SECONDS_A_DAY } from '../../contract/time/dates.ts';
 import { notchAt } from '../../contract/time/notches.ts';
 import type { StaysHeld } from '../plan/known.ts';
 import type {
@@ -40,6 +42,9 @@ import { type Axes, into, lengthOf, minus, outOf, plus, times, type Vector } fro
 export interface StayNear {
   readonly held: StaysHeld;
   readonly row: number;
+  /** How long it has been there and how long it lasts, in the seconds of the chip. */
+  readonly age: number;
+  readonly lasts: number;
   /** Its place, in metres from the middle of the ball. */
   readonly foot: Vector;
   /** Its own axes: to its right, the way that it faces, and up. */
@@ -94,6 +99,7 @@ export function staysNear(
   const { stays, far, high } = held;
   const { table, dates } = stays;
   const read = new DataView(table.buffer, table.byteOffset, table.byteLength);
+  const now = Math.fround(secondsBetween(middleOf(dates), date));
   const [reached, least] = [notchAt(dates, date), firstStepFrom(seenFrom)];
   const { across, up, aStepAcross, aStepUp } = level;
   const [slantRight, slantAhead] = level.seenOn(times(1 / dot(line.toEye, level.axes[2]), line.toEye));
@@ -123,7 +129,7 @@ export function staysNear(
     const spare = LEFT_OUT + (2 / radius) * (right * right + ahead * ahead);
     const reach = (far[row] as number) + spare;
     if (asideRight * asideRight + asideAhead * asideAhead > reach * reach) continue;
-    (rises > 0 ? found.standing : found.covers).push(standing(tile, radius, held, read, row));
+    (rises > 0 ? found.standing : found.covers).push(standing(tile, radius, held, read, row, now));
   }
   return found;
 }
@@ -180,7 +186,14 @@ function axesOver(face: number, out: Vector): Axes {
 }
 
 /** Where a stay stands, by the same rule as on the chip (`placed` in kit/shaders/lives.wgsl). */
-function standing(tile: Tile, radius: number, held: StaysHeld, read: DataView, row: number): StayNear {
+function standing(
+  tile: Tile,
+  radius: number,
+  held: StaysHeld,
+  read: DataView,
+  row: number,
+  now: number,
+): StayNear {
   const byte = row * STAY_BYTES;
   const steps = [byte + 4, byte + 8].map((at) => (read.getUint32(at, true) & PLACE) / STEPS_ACROSS);
   const out = directionIn(tile, ...(steps as [number, number]));
@@ -188,7 +201,9 @@ function standing(tile: Tile, radius: number, held: StaysHeld, read: DataView, r
   const [right, ahead] = axesOver(tile.face, out);
   const [sine, cosine] = sineAndCosine((read.getInt16(byte + 20, true) * 360) / STEPS_ROUND);
   const faces = plus(times(cosine, ahead), times(sine, right));
-  return { held, row, foot: times(radius + height, out), axes: [cross(faces, out), faces, out] };
+  const age = Math.fround(now - read.getFloat32(byte + 12, true));
+  const lasts = read.getFloat32(byte + 16, true);
+  return { held, row, age, lasts, foot: times(radius + height, out), axes: [cross(faces, out), faces, out] };
 }
 
 /** Where the line comes to something that stands. */
@@ -199,15 +214,29 @@ export interface MetThere {
   readonly out: Vector;
 }
 
+/**
+ * How far up the building stands. The drawing takes 250 days at either end, at most a quarter of its life.
+ * These are steps of the illustration. The dates of the house decide whether it is there at all. Keep this
+ * in step with built_by in kit/shaders/faces.wgsl.
+ */
+export function builtBy(age: number, lasts: number): number {
+  const takes = Math.min(250 * SECONDS_A_DAY, lasts / 4);
+  return Math.max(0, Math.min(1, Math.min(age, Math.fround(lasts - age)) / takes));
+}
+
 /** The first thing that the line meets of a building, as the eye sees it. */
 export function buildingMet(
-  { faces, partAt }: BuildingToMeet,
-  { foot, axes }: Pick<StayNear, 'foot' | 'axes'>,
+  { faces, partAt, isDated }: BuildingToMeet,
+  { foot, axes, age, lasts }: Pick<StayNear, 'foot' | 'axes' | 'age' | 'lasts'>,
   line: SightLine,
 ): (MetThere & { readonly part: PartOfBuilding }) | undefined {
   const [at, toEye] = [into(axes, minus(line.at, foot)), into(axes, line.toEye)];
   let met: { readonly nearer: number; readonly face: number; readonly way: Vector } | undefined;
-  for (const [face, { corners }] of faces.entries()) {
+  const built = isDated ? builtBy(age, lasts) : 1;
+  if (built === 0) return undefined;
+  for (const [face, whole] of faces.entries()) {
+    const corners =
+      built === 1 ? whole.corners : whole.corners.map(([x, y, z]): Vector => [x, y, z < 0 ? z : z * built]);
     const way = outOfFace(corners);
     const facing = dot(way, toEye);
     if (facing <= 0) continue;

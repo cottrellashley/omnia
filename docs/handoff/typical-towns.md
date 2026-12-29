@@ -26,6 +26,14 @@ The ground under a town is the kind `town`, or `dry town` where it hardly rains.
 
 A plot is built on once the town has come there. Then one house follows another. The days on which a house can make room for the next are fixed for each plot, so a date is looked up by going back a few of those days.
 
+## When an individual house goes up or comes down
+
+[The rule for buildings by date](../decisions/0272-buildings-by-date.md) uses the whole life of a house in `plots.ts`. Keep its original start and end in `solids.ts`, even across 25-year pages. The top bit of the last byte of [its dress](../../kit/templates/building/dress.ts) is set on individual houses and cleared when `dressOfAll` makes a block. Only eight roof looks fit now. Old packs, bridges and whole blocks have that bit clear. A fresh cook of a surveyed map sets it only on buildings with their own pair of dates and no split over several stays. Keep the test of the old pack key in place.
+
+The dates of the house are the knowledge. The 250 days at each end, at most a quarter of the life each, are how the drawing shows the work. Keep `built_by` in the shader and `builtBy` in the brain together. [The tower test](../../tests/draw/building-time.chip.test.ts) checks its upper part, shadow and return journey. [The line of sight](../../tests/brain/under.test.ts) checks the materials against the recipe. There is no change to streets here.
+
+Keep the bit with the house when deciding [which faces to leave out](../../cook/ground/hidden.ts). A house still going up can uncover even a fixed neighbour. The bit adds no bytes, but a newly kept wall takes two bytes for its light and a roof one. The sky is worked out at full height. Send both slopes of a changing roof to the eye as well as to the shadow. The chip turns away the far slope only when it faces away at the height drawn.
+
 ## What was checked, and what was not
 
 | Piece | State |

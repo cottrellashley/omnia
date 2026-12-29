@@ -357,7 +357,8 @@ export function dressOfHouse({ of, seed }: Pick<HouseThere, 'of' | 'seed'>, styl
   const dress =
     known.get(which) ??
     inShades(
-      dressOf({ wallColour: colours[ofWalls], roofColour: roofColours[ofRoof] } as Building, style),
+      // The days of a plot are the whole life of its house, even when the page tells of only a few of them.
+      dressOf({ wallColour: colours[ofWalls], roofColour: roofColours[ofRoof] } as Building, style, true),
       shades,
     );
   known.set(which, dress);

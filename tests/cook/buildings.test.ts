@@ -17,7 +17,7 @@ import type { Stands } from '../../cook/lives/standing.ts';
 import { stretchOf } from '../../cook/map/keys.ts';
 import { faultsIn } from '../../cook/prove.ts';
 import { type Crew, gatherCrew } from '../../cook/work/crew.ts';
-import { type Dress, dressIn, dressOf } from '../../kit/templates/building/dress.ts';
+import { type Dress, dressIn, dressOf, hasOwnDates } from '../../kit/templates/building/dress.ts';
 import { facesOf } from '../../kit/templates/building/faces.ts';
 import { type Placed, solidOf } from '../../kit/templates/building/from-recipe.ts';
 import { bytesOf, type Sight, solidAt } from '../../kit/templates/building/packed.ts';
@@ -42,6 +42,7 @@ interface OnPage {
   readonly size: number;
   readonly sure: string;
   readonly dress: Dress;
+  readonly dated: boolean;
   readonly solid: Solid;
   readonly sight: Sight;
 }
@@ -52,7 +53,7 @@ async function onPagesOf(whole: Cooked, middle: Offset, radius: number): Promise
   return rows.flatMap(({ isCover, isCrowd, isBridge, own, shape, ahead, ...row }) => {
     if (isCover || isCrowd || isBridge) return [];
     const { solid, sight } = solidAt(shape.bytes, shape.begins);
-    return [{ ...row, north: ahead, dress: dressIn(own), solid, sight }];
+    return [{ ...row, north: ahead, dress: dressIn(own), dated: hasOwnDates(own), solid, sight }];
   });
 }
 
@@ -109,7 +110,7 @@ describe.each(WORLDS)('the buildings of the town in world %s', { timeout: 60_000
 
   test('have the size, the dress and the evidence that the recipe gives them', () => {
     for (const one of built) {
-      const { size, dress, sure } = pageOf(one);
+      const { size, dress, sure, dated } = pageOf(one);
       const { solid } = one.placed;
       const corners = solid.plan.outline;
       const widest = Math.max(
@@ -120,6 +121,7 @@ describe.each(WORLDS)('the buildings of the town in world %s', { timeout: 60_000
       expect(size).toBeGreaterThanOrEqual(stepOfSize(solid.height + solid.roof.height));
       expect(size).toBeGreaterThanOrEqual(stepOfSize(widest / 1.5));
       expect(dress).toEqual(dressIn(dressOf(one.building, one.style)));
+      expect(dated).toBe(Boolean(one.building.life?.end && !one.building.whole));
       expect(sure).toBe('made up');
     }
   });
@@ -225,7 +227,10 @@ test('a building that gets one more storey is two stays, and both know how long 
   const [carried] = await buildingsOn(block, ball, noMemory());
   const [alone, lower, higher] = carried?.value.standing ?? [];
   expect(alone).not.toHaveProperty('whole');
-  for (const step of [lower, higher]) expect(step?.whole).toEqual(whole);
+  for (const step of [lower, higher]) {
+    expect(step?.whole).toEqual(whole);
+    expect(step && hasOwnDates(step.own)).toBe(false);
+  }
   // The same place is what gives them the same number by chance.
   expect(higher?.way).toEqual(lower?.way);
   expect(higher?.size).toBeGreaterThan(lower?.size as number);

@@ -6,7 +6,7 @@ import { TILT } from '../../contract/tilt.ts';
 import { compareDates } from '../../contract/time/dates.ts';
 import type { DateWithDoubt } from '../../contract/time/given.ts';
 import type { Life } from '../../contract/time/life.ts';
-import { dressOf, dressOfAll } from '../../kit/templates/building/dress.ts';
+import { dressOf, dressOfAll, hasOwnDates } from '../../kit/templates/building/dress.ts';
 import { middleOf, type Shaped, type ShapedStyle } from '../../kit/templates/building/from-recipe.ts';
 import { joined, type Stands, type Standing as Stay } from '../lives/standing.ts';
 import { stretchOf } from '../map/keys.ts';
@@ -100,9 +100,12 @@ async function staysOf(lying: Lying, present: Present, memory: Memory): Promise<
     const { at, style } = styleOf(building);
     const all = building.life ?? lying.life;
     const { sure = usually } = building;
-    const own = dressOf(building, style);
     return yearsUnderDecks(lying, building, all).map((life) => {
       const whole = building.whole ?? (life === all ? undefined : all);
+      // An open start can be just the first survey of a house still standing. A change of shape or a cut
+      // under a bridge is no new house either. Only draw the work inside the house's own pair of dates.
+      const dated = building.life?.end !== undefined && !whole;
+      const own = dressOf(building, style, dated);
       return { building: shapedOf(building), styled: at, life, ...(whole && { whole }), sure, own };
     });
   });
@@ -177,6 +180,7 @@ async function raised(
     return {
       facing,
       near: its.map(({ building }) => building),
+      changing: its.flatMap(({ own }, at) => (hasOwnDates(own) ? [at] : [])),
       styled: styled.places,
       styles: styled.each,
       lasting: lasts.places,

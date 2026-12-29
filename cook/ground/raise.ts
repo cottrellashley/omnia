@@ -23,6 +23,8 @@ export interface BuildingsToRaise {
   readonly facing: Facing;
   /** The buildings of the square, and all that may hide something of them or take sky away from them. */
   readonly near: readonly Shaped[];
+  /** Places in that list whose buildings change height during their lives. */
+  readonly changing?: readonly number[];
   /** The style of each, as a place in the list of styles. */
   readonly styled: readonly number[];
   readonly styles: readonly ShapedStyle[];
@@ -50,6 +52,7 @@ export function raise(given: BuildingsToRaise): Raised {
   const { facing, near, styled, styles, lasting, stretches, own, relief } = given;
   const groundAt = heightIn(relief);
   const isOwn = new Set(own);
+  const changing = new Set(given.changing);
   const standing: Standing[] = [];
   /** For each building of the square, its place among those that stand, and its solid. */
   const its = new Map<number, { readonly of: number; readonly solid: Solid }>();
@@ -59,7 +62,7 @@ export function raise(given: BuildingsToRaise): Raised {
     const { solid, place, ground } = placed;
     if (isOwn.has(at)) its.set(at, { of: standing.length, solid });
     const lasts = stretches[lasting[at] as number] as Stretch;
-    standing.push(standingOf(solid, facesOf(solid), [...place, ground], lasts));
+    standing.push(standingOf(solid, facesOf(solid), [...place, ground], lasts, changing.has(at)));
   }
   const raised = own.flatMap((at) => its.get(at) ?? []);
   const sides = sidesOf(

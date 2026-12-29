@@ -16,7 +16,7 @@ import { type InTowns, LAID_ON, type TypicalHouse, type TypicalTowns } from '../
 import type { Surface, TypicalGround } from '../../contract/typical.ts';
 import { pageOfKnown } from '../../cook/ground/known.ts';
 import { pageOfRules, rulesTooLarge } from '../../cook/outside/typical.ts';
-import { dressIn } from '../../kit/templates/building/dress.ts';
+import { dressIn, hasOwnDates } from '../../kit/templates/building/dress.ts';
 import { solidAt } from '../../kit/templates/building/packed.ts';
 import { coverAt, layerIn, STEPS_OF_WAY } from '../../kit/templates/cover/packed.ts';
 import type { SurfaceHere } from '../../kit/templates/typical/here.ts';
@@ -331,6 +331,7 @@ describe.for(Object.entries(TOWNS))('%s', ([, told]) => {
       const houses = [
         ...housesOnTile(rules, town, onTileOf(tile, RADIUS), under, { from: day, to: day + 1 }),
       ];
+      expect(houses.every(({ own }) => hasOwnDates(own))).toBe(true);
       if (houses.length === STAYS_A_PAGE) full.add(called);
       for (const { across, up } of houses) {
         seen.push(offsetOf(directionIn(tile, across / STEPS_ACROSS, up / STEPS_ACROSS)));
@@ -351,6 +352,24 @@ describe.for(Object.entries(TOWNS))('%s', ([, told]) => {
 
 /** What a town tells its pages of a tile over the 25 years that a page serves for, by the date that they begin at. */
 const inPages = (year: number) => ({ from: dayOf(year), to: dayOf(year + 25) });
+
+test.for(Object.entries(TOWNS))('%s keeps a house’s own dates through a change of page', ([, told]) => {
+  const town = laid(told, 317);
+  const on = onTileOf(tileAt(town.town.wayOf([0, 0]), 15), RADIUS);
+  const under = { isOpen: () => true, heightAt: () => 0 };
+  const onPage = (year: number) => [...housesOnTile(rules, town, on, under, inPages(year))];
+  const before = new Map(onPage(told.year - 25).map((one) => [one.chance, one]));
+  const after = onPage(told.year);
+  const same = after.filter(({ chance }) => before.has(chance));
+  expect(same.length).toBeGreaterThan(0);
+  for (const { from, to, chance, own } of same) {
+    expect(before.get(chance)?.from).toBe(from);
+    expect(before.get(chance)?.to).toBe(to);
+    expect(from).toBeLessThan(dayOf(told.year));
+    expect(to).toBeGreaterThan(dayOf(told.year));
+    expect(hasOwnDates(own)).toBe(true);
+  }
+});
 
 test('a house has all walls that somebody sees, but for those that another house hides', () => {
   let hidden = 0;
@@ -451,6 +470,7 @@ describe.for(COARSER)('made coarser %i times', (coarser) => {
     const asked = { from: day, to: day + 1 };
     const solids = [...solidsOnTile(coarser)(rules, town, on, under, asked)];
     const houses = housesUnder(town, tile, asked);
+    expect(solids.some(({ own }) => hasOwnDates(own))).toBe(false);
     const roofOfSolids = solids.reduce((sum, { shape }) => {
       const { outline, yards } = solidAt(shape, 0).solid.plan;
       return sum + roofOf({ outline, yard: yards[0] ?? [] });

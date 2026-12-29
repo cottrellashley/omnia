@@ -74,16 +74,18 @@ fn stand(@builtin(vertex_index) at: u32, @builtin(instance_index) face: u32) -> 
   var drawn: Drawn;
   // Whoever is not there at this date, or is too small, comes to nothing.
   if !is_drawn(stay, page) { return drawn; }
+  let built = built_by(stay.own, age_of(stay, page), stay.lasts);
+  if built == 0 { return drawn; }
   let standing = placed(stay, page);
   // The corners go round the face, and a strip of two triangles takes the last two the other way about.
   let which = select(at, 5 - at, at > 1);
   let out = come_out(stay, page);
   if sort_of(face) == ROD { return drawn_rod(face, which, row, page, standing); }
   let out_of_roof = come_out_by_size(SIZE_ON_ROOFS, page);
-  let corner = corner_come_out(face, which, out_of_roof);
+  let corner = grown_from_ground(corner_come_out(face, which, out_of_roof), built);
   var corners: array<vec2f, 4>;
   for (var next = 0u; next < 4; next += 1) {
-    let grown = grown_from_ground(corner_come_out(face, next, out_of_roof), out);
+    let grown = grown_from_ground(corner_come_out(face, next, out_of_roof), built * out);
     let landed = in_picture(standing.foot + page.metre * (standing.axes * grown), eye);
     corners[next] = in_pixels(landed, eye.pixels);
     if next == which { drawn.at = landed; }
@@ -95,9 +97,12 @@ fn stand(@builtin(vertex_index) at: u32, @builtin(instance_index) face: u32) -> 
   let part = edge_of(face);
   let sort = sort_of(face);
   drawn.spot = vec4f(corner, mix(part.x, part.y, select(0.0, 1.0, which == 1 || which == 2)));
-  let first = corner_of(face, 0);
-  let next = corner_of(face, 1);
-  drawn.turned = normalize(cross(corner_of(face, 2) - first, corner_of(face, 3) - next));
+  // Count metres on the part already built. This keeps windows their own size even in the closest picture.
+  let first = grown_from_ground(corner_of(face, 0), built);
+  let next = grown_from_ground(corner_of(face, 1), built);
+  let third = grown_from_ground(corner_of(face, 2), built);
+  let last = grown_from_ground(corner_of(face, 3), built);
+  drawn.turned = normalize(cross(third - first, last - next));
   // A roof that has not come out all the way lies flatter. A wall stands upright all the same.
   let lies = vec3f(drawn.turned.xy * out, drawn.turned.z);
   drawn.faces = standing.axes * select(drawn.turned, normalize(lies), drawn.turned.z > 0.01);
