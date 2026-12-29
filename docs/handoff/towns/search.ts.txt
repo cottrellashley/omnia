@@ -1,0 +1,73 @@
+// search.ts <this repository> <a cooked world> <a folder for the pictures> <width>x<height> <a link or -> <name> [<name>...]
+//
+// Opens the real page in a browser without a window, types each name into the search, presses Enter, and waits until the
+// flight has come down. It writes a picture of the list and one of the place, and says what the console said. On a software
+// chip a flight takes some 4 minutes, so take small pictures, such as 640x400. "-" begins at the first view. A link is what
+// stands behind the "#" of the page's address.
+//
+// The world is what `npm run cook -- content/cosmos` leaves in cooked/cosmos. SITE names a folder for the page that is built.
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { basename, join, resolve } from 'node:path';
+
+const [root = '.', cooked = '', into = '', size = '', start = '-', ...names] = process.argv.slice(2);
+const at = (path: string) => import(join(resolve(root), path));
+const { buildSite, serveSite } = await at('tools/build/site.ts');
+const { startBrowser } = await at('tools/browser/browser.ts');
+
+const site = process.env.SITE ?? mkdtempSync(join(tmpdir(), 'omnia-site-'));
+await buildSite(resolve(root), site, []);
+mkdirSync(join(site, 'worlds'), { recursive: true });
+const world = basename(resolve(cooked));
+if (!existsSync(join(site, 'worlds', world))) symlinkSync(resolve(cooked), join(site, 'worlds', world));
+const page = join(site, 'omnia/index.html');
+const told = readFileSync(page, 'utf8');
+const tags = `<meta name="world" content="${world}"><meta name="worlds" content="${world}">`;
+if (!told.includes('name="worlds"')) writeFileSync(page, told.replace('<head>', `<head>${tags}`));
+mkdirSync(into, { recursive: true });
+
+const served = await serveSite(resolve(root), site);
+const browser = await startBrowser(served.address);
+const [width = 640, height = 400] = size.split('x').map(Number);
+const began = performance.now();
+const say = (...words: unknown[]) => console.log(`${((performance.now() - began) / 1000).toFixed(0)} s`, ...words);
+try {
+  const open = await browser.open(`/omnia/${start === '-' ? '' : `#${start}`}`, { width, height });
+  const { page: tab } = open;
+  const address = () => tab.evaluate(() => location.hash);
+  const until = async (test: () => Promise<boolean>, most: number) => {
+    const from = performance.now();
+    while (performance.now() - from < most) {
+      if (await test()) return true;
+      await tab.waitForTimeout(250);
+    }
+    return false;
+  };
+  const list = () =>
+    tab.evaluate(() => {
+      const lines = [...(document.getElementById('found')?.children ?? [])].slice(0, 8);
+      return lines.map((line) => [...line.children].map((part) => part.textContent).join(' | '));
+    });
+  await tab.waitForTimeout(9000);
+  say('open', await address(), ...open.faults.splice(0));
+  for (const [number, name] of names.entries()) {
+    const picture = (what: string) => join(into, `${number + 1}-${name.replace(/\W+/g, '-')}-${what}.png`);
+    await tab.evaluate(() => (document.getElementById('find') as HTMLElement).showPopover());
+    await tab.waitForTimeout(500);
+    await tab.fill('#find-words', name);
+    const [word = ''] = name.toLowerCase().split(' ');
+    await until(async () => (await list()).some((line: string) => line.toLowerCase().includes(word)), 15_000);
+    say(`"${name}" finds`, await list());
+    await tab.screenshot({ path: picture('list') });
+    const before = await address();
+    await tab.press('#find-words', 'Enter');
+    // The page writes its address anew once the picture is no longer coarse.
+    const came = await until(async () => (await address()) !== before, 400_000);
+    await tab.waitForTimeout(3000);
+    say(came ? 'came to' : 'never came to rest. It is at', await address(), ...open.faults.splice(0));
+    await tab.screenshot({ path: picture('there'), timeout: 200_000 });
+  }
+} finally {
+  await browser.close();
+  await served.close();
+}

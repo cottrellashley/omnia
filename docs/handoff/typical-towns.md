@@ -72,6 +72,8 @@ A plot is built on once the town has come there. Then one house follows another.
 - [fits.ts.txt](towns/fits.ts.txt) goes through all of the real towns in half a minute. It says which of them have a plan that was made for something else, which plans each region gets in which time, and which houses are built near the middle of its towns in any year. **Run it after each change of the recipe.** Ten pictures of towns looked right while 443 towns were wrong.
 - [bare.py](lab/towns/bare.py) holds the table of towns against 418 well-known ones, each in a year in which it stood at its height, and prints those that are bare. It takes some seconds.
 - [names.py](lab/towns/names.py) puts the other names of the towns into the table, out of [other-names.csv](lab/towns/other-names.csv). It runs after `true_places.py`, and says which hash the recipe has to give then.
+- [typed-names.ts.txt](towns/typed-names.ts.txt) types names into the search, and says what each finds first. [typed-names.txt](towns/typed-names.txt) has 434 well-known ones. All but six find their town, and those six are no towns.
+- [search.ts.txt](towns/search.ts.txt) does the same on the real page, in a browser without a window, and flies there. It takes a picture of the list and one of the place.
 - `npm run look` draws the finished pictures, as above.
 - [pages.ts.txt](towns/pages.ts.txt) makes the real pages of a town, times them, reads them back and draws them. It was written before the net of the covers changed its border, so mend it first.
 - [town3d.ts.txt](towns/town3d.ts.txt) puts one town into a small world of its own for the real engine.

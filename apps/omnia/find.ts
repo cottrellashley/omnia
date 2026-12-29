@@ -10,6 +10,7 @@ import {
   spanOf,
   toNanoseconds,
 } from '../../contract/time/dates.ts';
+import { type Pace, STILL } from '../../contract/time/pace.ts';
 import type { Action } from '../../engine/act/actions.ts';
 import type { Found, Shown } from '../../engine/act/notices.ts';
 import type { Dated } from './ages.ts';
@@ -79,6 +80,25 @@ export function wayTo(
   return [compareDates(date, present) === 0 ? { date } : meant(date, spanBetween(from, date)), flight];
 }
 
+/** At a pace of a year in each second a date is told by its year alone. */
+const BY_YEARS: Pace = { days: 366, nanoseconds: 0 };
+
+/**
+ * What stands beside a name in the list: the date that it leads to, where that is another one. For a town it is the year,
+ * because nobody knows more of that than in which year it was how large.
+ */
+export function whenBeside(
+  entry: Pick<NameEntry, 'name' | 'of' | 'from' | 'until'>,
+  now: ExactDate,
+  { release, calendar }: Dated,
+): string {
+  const date = dateFor(entry, now, release.present);
+  if (compareDates(date, now) === 0) return '';
+  const isTown = 'town' in entry.of && entry.of.town !== undefined;
+  const when = whenInWords(date, release, calendar, isTown ? BY_YEARS : STILL);
+  return when === entry.name ? '' : when;
+}
+
 export function makeFinder(place: HTMLElement, act: (action: Action) => void): Finder {
   const [box, field, list, none] = [
     byId('find'),
@@ -142,7 +162,6 @@ export function makeFinder(place: HTMLElement, act: (action: Action) => void): F
       // Somebody has typed on since, and the answer to that is on its way.
       if (typed !== field.value || !dated || !now) return;
       entries = found;
-      const { release, calendar } = dated;
       const lines = fitted(list, found.length, () => {
         const line = document.createElement('div');
         line.role = 'option';
@@ -152,9 +171,7 @@ export function makeFinder(place: HTMLElement, act: (action: Action) => void): F
       for (const [at, line] of lines.entries()) {
         const entry = found[at] as NameEntry;
         line.id = `found-${at}`;
-        const date = dateFor(entry, now, release.present);
-        const when = compareDates(date, now) === 0 ? '' : whenInWords(date, release, calendar);
-        const words = [entry.name, entry.within ?? '', when === entry.name ? '' : when];
+        const words = [entry.name, entry.within ?? '', whenBeside(entry, now, dated)];
         for (const [part, said] of words.entries()) write(line.children[part] as HTMLElement, said);
       }
       const isTyped = typed.trim() !== '';

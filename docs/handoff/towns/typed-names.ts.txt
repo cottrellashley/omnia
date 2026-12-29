@@ -1,0 +1,22 @@
+// typed-names.ts <this repository> <a list of names>: types each name into the search of our world, and says what it finds
+// first. "NONE" stands before a name that finds nothing. The names in the list have a line or a ";" between them, as in
+// typed-names.txt beside this file. It takes some seconds, and needs no cooked world.
+import { readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+
+const [root = '.', list = ''] = process.argv.slice(2);
+const at = (path: string) => import(join(resolve(root), path));
+const { namesIn } = await at('cook/directory/indexes.ts');
+const { blockOf } = await at('cook/block.ts');
+const { townsCalledOn } = await at('cook/ground/known.ts');
+const { findByName } = await at('engine/brain/find.ts');
+const { cosmos } = await at('tests/content/sky.ts');
+
+const ofGlobes = cosmos.knownGrounds.map(async (known: { of: string }) => [known.of, await townsCalledOn(known)]);
+const pieces = namesIn(blockOf(cosmos), new Map((await Promise.all(ofGlobes)) as [string, never][]));
+const known = { names: (piece: number) => pieces[piece] };
+const names = readFileSync(list, 'utf8').split(/[\n;]/).map((name) => name.trim()).filter(Boolean);
+for (const name of names) {
+  const [first] = findByName(known, name).found;
+  console.log(first ? `ok   ${name}: ${first.name}, ${first.within}` : `NONE ${name}`);
+}
