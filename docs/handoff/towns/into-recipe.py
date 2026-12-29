@@ -25,6 +25,56 @@ but(houses, 'Roman block of flats', where='centre|town', much='5')
 but(houses, 'town cottage with straw', where='edge', much='1')
 but(houses, 'mud house of the Sahel', much='9')
 but(houses, 'house with a middle hall', wide_from='6.5', deep_from='7')
+def then(all_rows, of, year, name, **changes):
+    """From a year on something like it has another name, and some of it is changed."""
+    also(all_rows, of, name=name, **{'from': str(year)}, **changes)
+    but(all_rows, of, until=str(year))
+# What going through all 8,307 towns asked for. Straw and leaves stood in the middle of Cairo and of Johannesburg in 1960. Now
+# they make way in a town once other houses are built there, and stay in the country.
+SOUTH_OF_THE_SAHARA = 'western africa|middle africa|eastern africa'
+but(houses, 'round hut with a cone of straw', parts=SOUTH_OF_THE_SAHARA)
+also(houses, 'round hut with a cone of straw', name='round hut of the Sudan', parts='northern africa', box='21 3 39 16.5')
+also(houses, 'round hut with a cone of straw', name='round hut of the south of Africa', parts='southern africa', where='village')
+then(houses, 'round hut of the Sudan', 1900, 'round hut of a village in the Sudan', where='village')
+then(houses, 'round hut with a cone of straw', 1900, 'round hut of a village', where='village')
+then(houses, 'stone hut of the high lands', 1900, 'stone hut of a village in the high lands', where='village')
+then(houses, 'house of the forest', 1930, 'house of a village in the forest', where='village')
+then(houses, 'tall house of the highlands of Madagascar', 1870, 'brick house of the highlands of Madagascar', made_of='brick', cover_of_roof='tiles', colour_of_roof='#a55a3c', colour_of_walls='#b5654a')
+then(houses, 'house on posts', 1930, 'house on posts of a village', where='village')
+then(houses, 'house of poles and straw', 1550, 'house of poles and straw in a village', where='village')
+then(houses, 'house of palm leaves', 1550, 'house of palm leaves in a village', where='village')
+then(houses, 'house of the Andes', 1900, 'house of a village in the Andes', where='village')
+then(houses, 'open house with a round roof', 1900, 'open house of a village with a round roof', where='village')
+then(houses, 'straw house of the islands', 1900, 'straw house of a village on the islands', where='village')
+for name in ('beehive hut of grass', 'great round house of the forest', 'straw house of the far south', 'dome of rushes and brush'): but(houses, name, where='village')
+for name in ('mud house with straw', 'felt tent', 'white cottage of the plains', 'first house of the settlers', 'turf house', 'hut of clay and straw'): but(houses, name, where='village|edge')
+also(houses, 'house of the forest', name='clay house with a sheet roof', parts=SOUTH_OF_THE_SAHARA, where='village|town|edge|centre', climate='', stands='free', roof='hipped', cover_of_roof='metal', colour_of_roof='#9a8a78',
+    wide_from='7', wide_to='11', deep_from='8', deep_to='13', much='4', until='1985', **{'from': '1895'})
+also(houses, 'house on posts', name='house on posts with a sheet roof', where='village|town|edge', cover_of_roof='metal', colour_of_roof='#8f8a84', much='2', until='1985', **{'from': '1930'})
+also(houses, 'wooden house with a veranda', name='brick house with a veranda', made_of='brick and plaster', parts='southern africa', colour_of_walls='#cdb99a', **{'from': '1840'})
+also(houses, 'block house with a sheet roof', name='small house of a township', parts='southern africa', climate='', where='village|edge', wide_to='8', deep_to='9')
+for name in ('brick house with a garden', 'shop with an awning'): but(houses, name, parts='australia and new zealand|southern africa')
+# A small town had no great blocks of flats, and it went on building smaller houses with a plastered front.
+but(houses, 'town house with a plastered front', until='1915')
+also(houses, 'town house with a plastered front', name='town house with a plastered front overseas', parts='south america|central america|caribbean', until='1950', much='4', **{'from': '1860'})
+also(houses, 'great block of flats', name='great block of flats overseas', parts='south america', until='1940', where='centre', much='4', **{'from': '1890'})
+REACH |= {'great block of flats': (1200, 1000000), 'great block of flats overseas': (2500, 1000000)}
+# Houses of timber with rooms that jut out: the Balkans, then the west and the north-east of Anatolia. None in the south of Italy.
+but(houses, 'timber house with a room that juts out', parts='southern europe|eastern europe', box='18.3 39 29.9 44.3', much='8')
+also(houses, 'timber house with a room that juts out', name='timber house of Anatolia with a room that juts out', parts='western asia', box='26 36.7 36.8 42.5')
+also(houses, 'timber house with a room that juts out', name='timber house of the Pontus with a room that juts out', parts='western asia', box='36.8 39 42.5 42.5')
+
+but(houses, 'house of the south of China', box='97 18 123 33')
+but(houses, 'house of Korea with straw', where='village|town', **{'from': '-1000'})
+then(houses, 'house of Korea with straw', 300, 'house of Korea with straw outside a town', where='village|edge')
+but(houses, 'stone house with a flat roof', **{'from': '-3200'})
+but(houses, 'pit house of Japan', where='village|town')
+then(houses, 'pit house of Japan', 700, 'pit house of a village in Japan', where='village')
+but(houses, 'works of brick', where='edge')
+for name in ('longhouse of bark', 'dome of bark'): but(houses, name, where='village')
+# High houses need a large town
+REACH |= {'tower of flats': (4500, 1000000), 'office': (1800, 1000000), 'block of flats of today': (900, 1000000)}
+
 but(plans, 'blind lanes and courts', **{'from': '-5000'})
 also(plans, 'blind lanes and courts', name='town of the Sahel', parts='western africa|middle africa|eastern africa', climate='dry', **{'from': '700'})
 but(plans, 'heap of houses', until='400')
@@ -37,6 +87,37 @@ also(plans, 'town round a market', name='crowded town of the Middle Ages', where
 plans.append({'name': 'grown town of the old world', 'from': '-3000', 'until': '1000', 'parts': 'southern europe|western europe|northern europe|eastern europe', 'where': 'town|centre',
     'pattern': 'grown', 'main street wide': '7', 'lane wide': '3', 'block from': '40', 'block to': '100', 'plot wide from': '9', 'plot wide to': '18',
     'plot deep from': '16', 'plot deep to': '30', 'share built': '0.75', 'square wide': '55', 'climate': '', 'box': '', 'note': ''})
+# Towns of the table that were laid out like villages, or had no streets at all, because no plan was made for them
+but(plans, 'grown town of the old world', where='village|town|centre')
+but(plans, 'Chinese city with lanes', box='73 18 135 54')
+also(plans, 'Chinese city with lanes', name='town of Korea', pattern='grown', box='125.5 33 130 42', main_street_wide='12', lane_wide='3', block_from='45', block_to='100', plot_deep_from='14', plot_deep_to='26', square_wide='', **{'from': '-60'})
+but(plans, 'Japanese city', until='2100', **{'from': '390'})
+also(plans, 'blind lanes and courts', name='oasis town of the far west of China', parts='eastern asia', box='73 35 100 46', **{'from': '-500', 'until': '1950'})
+but(plans, 'town of the Sahel', **{'from': '500'})
+but(plans, 'Inca town', **{'from': '1100'})
+but(plans, 'fenced village of longhouses', where='village', until='1600')
+# Towns of a later time had taken the plan of a village that stood there before them, such as Johannesburg and San Juan.
+for name in ('ring round the cattle', 'loose village by the shore'): but(plans, name, where='village')
+COLONIES = 'eastern africa|western africa|middle africa|central asia|melanesia|micronesia|polynesia|caribbean'
+also(plans, 'American grid', name='straight streets of a colony', parts=COLONIES, until='1965', main_street_wide='22', lane_wide='13', block_from='80', block_to='150', plot_wide_from='11', plot_wide_to='19', plot_deep_from='22', plot_deep_to='34', share_built='0.6', **{'from': '1845'})
+also(plans, 'straight streets of a colony', name='straight streets of the south of Africa', parts='southern africa', **{'from': '1652'})
+but(plans, 'compounds round a palace', parts='western africa|middle africa|eastern africa')
+also(plans, 'blind lanes and courts', name='town of the Swahili coast', parts='eastern africa', box='38 -16.5 46.5 3', until='1930', **{'from': '900'})
+also(plans, 'blind lanes and courts', name='Persian town with blind lanes', parts='southern asia', box='44 25 71 39.8')
+plans.append({**next(row for row in plans if row['name'] == 'grown town of the old world'), 'name': 'town of wooden houses among gardens', 'from': '300', 'until': '1900', 'parts': 'south-eastern asia|melanesia|micronesia|polynesia',
+    'where': 'town|centre', 'main street wide': '8', 'lane wide': '3', 'plot wide from': '10', 'plot wide to': '17', 'share built': '0.65', 'square wide': '70'})
+also(plans, 'American grid', name='streets of shop houses', parts='south-eastern asia', until='1980', where='town|centre', main_street_wide='16', lane_wide='9', block_from='90', block_to='150', plot_wide_from='5', plot_wide_to='7', plot_deep_from='20', plot_deep_to='30',
+    share_built='0.85', square_wide='60', **{'from': '1780'})
+but(plans, 'American grid', **{'from': '1590'})
+but(plans, 'town with wide streets', **{'from': '1785'})
+but(plans, 'Spanish grid', **{'from': '1492'})
+but(plans, 'new grid of plots', **{'from': '1930'})
+but(plans, 'walled quarters of the dry coast', climate='', box='-82 -18 -76.5 -3')
+also(plans, 'town of the first colonies', name='old streets of the first colonies', where='town|centre', main_street_wide='12', lane_wide='7', block_from='70', block_to='130', plot_wide_from='10', plot_wide_to='14', plot_deep_from='20', plot_deep_to='32', share_built='0.75')
+plans.append({**next(row for row in plans if row['name'] == 'grown town of the old world'), 'name': 'town of mounds round a square', 'from': '700', 'until': '1650', 'parts': 'northern america', 'where': 'village|town|centre',
+    'main street wide': '8', 'lane wide': '3', 'plot wide from': '9', 'plot wide to': '14', 'share built': '0.6', 'square wide': '150', 'box': '-99 29 -81 41'})
+REACH |= {'town of the first colonies': (0, 800), 'old streets of the first colonies': (800, 1000000), 'town round a market': (150, 1000000)}
+OFTEN |= {'town of Korea': 40, 'cantonment': 0.15, 'straight streets of a colony': 3, 'straight streets of the south of Africa': 3, 'streets of shop houses': 3}
 REGIONS = ['northern europe','western europe','southern europe','eastern europe','northern africa','western africa','middle africa','eastern africa','southern africa','western asia','central asia','southern asia','eastern asia','south-eastern asia','northern america','caribbean','central america','south america','australia and new zealand','melanesia','micronesia','polynesia']
 EUROPE_NORTH = {'northern europe','western europe','eastern europe'}
 def num(text):
@@ -79,9 +160,9 @@ def pitch_of(row, parts):
 # The table knows nine sorts of wall. In the kit `punched` has iron stairs and shops, as in New York, and `house` has boards.
 # So the houses of other ages and places get a sort that was made for them.
 OF_NEW_YORK = {'brick row house of the east coast', 'shop of the main street'}
-OVER_SHOPS = {'great block of flats', 'shop house', 'shop house of southern China', 'thin high house of Vietnam', 'shop with an awning'}
-FRAMED = {'timber house with a room that juts out', 'timber-framed town house', 'timber-framed farmhouse', 'town cottage with straw',
-    'Roman house with its end to the street', 'farmhouse of Japan', 'house of Korea with straw', 'house of Korea with tiles', 'house of Java'}
+OVER_SHOPS = {'great block of flats', 'great block of flats overseas', 'shop house', 'shop house of southern China', 'thin high house of Vietnam', 'shop with an awning'}
+FRAMED = {'timber house with a room that juts out', 'timber house of Anatolia with a room that juts out', 'timber house of the Pontus with a room that juts out', 'timber-framed town house', 'timber-framed farmhouse', 'town cottage with straw',
+    'Roman house with its end to the street', 'farmhouse of Japan', 'house of Korea with straw', 'house of Korea with straw outside a town', 'house of Korea with tiles', 'house of Java'}
 FLOOR = {'mud': (2.7, 3.6), 'plain': (2.4, 0), 'house': (2.7, 3.2), 'punched': (3.1, 2.7), 'slab': (2.8, 3.3), 'piers': (3.7, 3.4), 'ribbon': (3.7, 3), 'glass': (3.9, 1.6), 'works': (5, 5)}
 def of_boards(row): return row['name'] == 'chalet' or any(word in row['made of'] for word in ('boards', 'planks', 'logs'))
 for row in houses:
@@ -94,7 +175,7 @@ def floor_of(row):
     if row['roof'] in ('pyramid', 'dome') and row['floors to'] == '1': floor = 1.2 if row['roof'] == 'dome' else 1.8
     if row['cover of roof'] == 'plain' and row['roof'] == 'pyramid': floor = 0.4
     if row['cover of roof'] == 'thatch' and row['roof'] in ('gabled', 'hipped') and row['floors to'] == '1': floor = 2.1
-    if row['name'] == 'great block of flats': floor = 3.4
+    if row['name'].startswith('great block of flats'): floor = 3.4
     return floor, bay
 def rim_of(row):
     if row['roof'] != 'flat': return None
@@ -213,7 +294,7 @@ for (walls, material, floor, bay, roof, look, over, pitch, rim, plant), name in 
     lines = [f'name: {name}', f'walls: {walls}', f'material: {material}', 'roof: { ' + ', '.join(told) + ' }']
     lines += [f'floor: {floor}'] + ([f'bay: {bay}'] if bay else ['bay: 0']) if bay else [f'floor: {floor}']
     style_lines.append(lines)
-head = '''# What the towns and the villages of the Earth looked like, by part of the world and by age: 150 sorts of houses, and 47 ways
+head = f'# What the towns and the villages of the Earth looked like, by part of the world and by age: {len(houses)} sorts of houses, and {len(plans)} ways' + '''
 # to lay out a town. The rule in `kit/templates/typical/town` lays out any town from this, from where it was, and from how
 # far it reached in each year.
 #

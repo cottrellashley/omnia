@@ -1,14 +1,19 @@
-import { describe, expect, test } from 'vitest';
+import { beforeAll, describe, expect, test } from 'vitest';
 import type { Style } from '../../contract/buildings.ts';
+import { onGrid } from '../../contract/climate-page.ts';
+import type { Climate } from '../../contract/climates.ts';
+import type { KnownGround } from '../../contract/known-ground.ts';
 import { STEPS_ACROSS } from '../../contract/lives.ts';
 import { coverOfLayer, LAYERS_A_LEVEL, LAYERS_FROM, MOST_COVERS } from '../../contract/made.ts';
 import { contentIn, unpacked } from '../../contract/page-file.ts';
 import type { TypicalSet } from '../../contract/pages.ts';
 import type { Pair } from '../../contract/places.ts';
 import type { Offset } from '../../contract/plane.ts';
-import { type Direction, directionIn, type Tile } from '../../contract/tiles.ts';
+import { settledRound } from '../../contract/settled.ts';
+import { type Direction, directionIn, FACES, type Tile } from '../../contract/tiles.ts';
 import type { InTowns, TypicalHouse, TypicalTowns } from '../../contract/towns.ts';
 import type { TypicalGround } from '../../contract/typical.ts';
+import { pageOfKnown } from '../../cook/ground/known.ts';
 import { pageOfRules, rulesTooLarge } from '../../cook/outside/typical.ts';
 import { dressIn } from '../../kit/templates/building/dress.ts';
 import { solidAt } from '../../kit/templates/building/packed.ts';
@@ -21,11 +26,15 @@ import type { GroundToMake } from '../../kit/templates/typical/there.ts';
 import { solidsOnTile } from '../../kit/templates/typical/town/blocks.ts';
 import { townsOnGround } from '../../kit/templates/typical/town/ground.ts';
 import { type HouseThere, housesIn } from '../../kit/templates/typical/town/houses.ts';
+import { asHere } from '../../kit/templates/typical/town/near.ts';
 import { laidOut, type TownLaid } from '../../kit/templates/typical/town/plan.ts';
 import { dressOfHouse, housesOnTile, stylesOf } from '../../kit/templates/typical/town/solids.ts';
 import { onTileOf } from '../../kit/templates/typical/town/stays.ts';
 import {
+  furthestIn,
   groundOf,
+  HARDLY,
+  isIn,
   oftenOn,
   reachOn,
   type Suited,
@@ -33,9 +42,10 @@ import {
   type Town,
   type TownHere,
   townOf,
+  whenWithin,
 } from '../../kit/templates/typical/town/town.ts';
 import { toldBy } from '../kit/made/told.ts';
-import { cosmos } from './sky.ts';
+import { cosmos, dateOf } from './sky.ts';
 
 /*
  * The towns that the rules lay on the Earth. Nobody can look up a single house of them. But houses do not stand in one
@@ -555,5 +565,65 @@ describe('no part of the world and no age is without houses', () => {
       }
     }
     expect(without).toEqual([]);
+  });
+});
+
+describe('all the towns of the table', () => {
+  let all: readonly TownHere[] = [];
+
+  beforeAll(async () => {
+    const { name, file } = await pageOfKnown(cosmos.knownGrounds[0] as KnownGround);
+    const { value: page } = await unpacked(file);
+    const { value } = page ? await contentIn(name, page) : {};
+    if (!value || !('known' in value) || !value.known.towns) throw new Error('This page has no towns.');
+    const { towns } = value.known;
+    const known = new Map<number, number>();
+    const given = {
+      climate: onGrid(cosmos.climates[0] as Climate),
+      // Here a day counts, because a plan and a town may begin in the same year.
+      dayOf: (year: number) => {
+        const words = `${year < 0 ? '-' : ''}${String(Math.abs(year)).padStart(4, '0')}-01-01`;
+        const day = known.get(year) ?? dateOf(words).day;
+        known.set(year, day);
+        return day;
+      },
+    };
+    const round = FACES.flatMap((_, face) => settledRound(towns, RADIUS, { face, level: 0, x: 0, y: 0 }));
+    const once = new Map(round.map((town) => [town.at.join(), town]));
+    all = [...once.values()].map((town) => asHere(town, given));
+  });
+
+  test('hardly one has the streets of something else, such as those of a village', () => {
+    expect(all.length).toBeGreaterThan(8_000);
+    const wrong = all.filter((town) => {
+      const [first] = whenWithin(town, 1);
+      if (!first) return false;
+      const plan = laidOut(townOf(town, RADIUS), rules.plans).quarterAt(0, 0)?.plan;
+      const one = suitedIn(rules.plans, town).find(({ of }) => of === plan);
+      if (!plan || !one || one.share < 0.01) return true;
+      return !isIn(plan.reach, furthestIn(town, { from: first.from, to: one.days.to }));
+    });
+    const told = wrong.map(({ at, region }) => `${region} ${at.map((degrees) => degrees.toFixed(1))}`);
+    expect(wrong.length, told.slice(0, 20).join('; ')).toBeLessThan(all.length / 1_000);
+  });
+
+  test.for([1960, 1990, 2020])('nobody builds with straw in the middle of one in %i', (year) => {
+    const day = dayOf(year);
+    const ofStraw = new Set(
+      rules.styles.filter(({ roof }) => roof.look === 'thatch').map(({ name }) => name),
+    );
+    expect(ofStraw.size).toBeGreaterThan(5);
+    const strawy = all.filter((town) => {
+      const reach = reachOn(town, day);
+      if (reach < 700) return false;
+      let [straw, sum] = [0, 0];
+      for (const one of suitedIn(rules.houses, town)) {
+        const often = oftenOn(one, day, reach) * (isIn(one.of.out, 0.2) ? 1 : HARDLY.inPlace);
+        sum += often;
+        if (ofStraw.has(one.of.style)) straw += often;
+      }
+      return straw > sum / 100;
+    });
+    expect(strawy.map(({ at, region }) => `${region} ${at.join()}`)).toEqual([]);
   });
 });

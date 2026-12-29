@@ -83,6 +83,13 @@ const [BENT, BEND] = [17, 120] as const;
 /** No place on the net is moved further than this, in metres. */
 const MOVED = Math.SQRT2 * (CORNERS_STRAY * QUARTER + BENT);
 
+/**
+ * The streets of a quarter are laid out so many days after the town came there. A town of the table begins on the first day of
+ * a year, and a plan of that year begins in its middle, because that is the day that a year alone stands for. Without the
+ * wait, a town of the year 1000 could not have a plan that began in 1000.
+ */
+const LAID_OUT_AFTER = 1_000;
+
 export function laidOut(town: Town, plans: readonly TownPlan[]): TownLaid {
   const {
     of,
@@ -96,7 +103,7 @@ export function laidOut(town: Town, plans: readonly TownPlan[]): TownLaid {
     const [x, y] = [(column + 0.5) * QUARTER, (row + 0.5) * QUARTER];
     const nearest = Math.sqrt(x * x + y * y) - QUARTER / Math.SQRT2;
     const [first] = whenWithin(of, Math.max(1, nearest));
-    return first && takenBy(of, suited, first.from);
+    return first && takenBy(of, suited, first.from + LAID_OUT_AFTER);
   });
 
   // The middle is the oldest part of a town, and all the rest is built on along its streets.

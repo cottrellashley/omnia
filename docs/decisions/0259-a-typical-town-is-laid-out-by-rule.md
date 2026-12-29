@@ -23,9 +23,13 @@
 
 **8. All of it is typical.** Its evidence says so, and so do its lines in the picture. The recipe comes from general knowledge of the history of building. No source was looked up for a single line of it.
 
-**9. The Earth has 150 sorts of houses in 80 styles, and 47 plans.** They cover the 22 regions of the United Nations from 9500 BC to today.
+**9. The Earth has 173 sorts of houses in 83 styles, and 57 plans.** They cover the 22 regions of the United Nations from 9500 BC to today.
 
 **10. A house has the wall of its own age and place.** The kit drew the walls of New York, and those have shops, iron stairs and boxes that cool the air. So it has three more sorts (`kit/looks/walls.ts`). One is a frame of dark timber with plaster between its beams. One is a plain wall with a window in every bay and a door of wood. The third stands over shops, and has neither iron nor boxes. Iron stairs are left to the brick houses of North America, and boards to houses of wood.
+
+**11. What people build in a village does not stand in the middle of a town.** A house of straw, leaves or felt says that it belongs to villages, or to the edge of a town, from the year on in which that part of the world builds other houses in its towns. A plan for a village says so as well. Without that, Johannesburg was laid out as a ring round the cattle, and Cairo had huts of straw in its middle in 1960.
+
+**12. The plan of a quarter is taken 1,000 days after the town came there.** A town of the table begins on the first day of a year. A plan of that year begins in the middle of it, because that is the day that a year alone stands for. So a town of the year 1000 can have a plan that began in 1000.
 
 ## Why
 
@@ -48,4 +52,4 @@
 
 ## How it is tested
 
-`tests/kit/walls.chip.test.ts` asks the chip what a front has between two windows. One sort of wall alone has iron stairs, and a house of another age has one door and no shop. `tests/content/typical-towns.test.ts` lays out seven towns, from Uruk in 2500 BC to Beijing in 1750. No two houses stand in one another, every street stays at least half free, all houses lie within the reach of the town, and no two towns are alike. The blocks of Beijing lie by the compass, and those of Tenochtitlan 12 degrees from it. The tiles share them out, each once. A plot has one house at a time. At each of the three steps a town has as much roof as its houses, within 15 in 100. `tests/brain/stand-ins.test.ts` holds that a step waits for the next one, and that no width leaves a gap between two of them, on a desk, on a phone and in a very wide window. Each of the 22 regions has houses and plans in every age. It belongs to gate 3.
+`tests/kit/walls.chip.test.ts` asks the chip what a front has between two windows. One sort of wall alone has iron stairs, and a house of another age has one door and no shop. `tests/content/typical-towns.test.ts` lays out seven towns, from Uruk in 2500 BC to Beijing in 1750. No two houses stand in one another, every street stays at least half free, all houses lie within the reach of the town, and no two towns are alike. The blocks of Beijing lie by the compass, and those of Tenochtitlan 12 degrees from it. The tiles share them out, each once. A plot has one house at a time. At each of the three steps a town has as much roof as its houses, within 15 in 100. `tests/brain/stand-ins.test.ts` holds that a step waits for the next one, and that no width leaves a gap between two of them, on a desk, on a phone and in a very wide window. Each of the 22 regions has houses and plans in every age. All 8,307 towns of the table are gone through as well: fewer than one in a thousand has the streets of something else, and since 1950 nobody builds with straw in the middle of one. It belongs to gate 3.

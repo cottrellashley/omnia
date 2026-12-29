@@ -1,0 +1,97 @@
+// Which plan and which houses the 8,307 real towns get. It finds what is wrong all over the world in half a minute.
+// <root> plans                 the towns whose middle has a plan that was made for something else
+// <root> regions               which plans the towns of each region get, by the time when they began
+// <root> houses <year> ...     which houses are built near the middle of the larger towns of each region, in 100
+import { readFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+const [root, what, ...years] = process.argv.slice(2) as string[];
+process.chdir(root!);
+const at = (path: string) => pathToFileURL(`${process.cwd()}/${path}`).href;
+const { cosmos, dateOf } = await import(at('tests/content/sky.ts'));
+const { pageOfKnown } = await import(at('cook/ground/known.ts'));
+const { contentIn, unpacked } = await import(at('contract/page-file.ts'));
+const { settledRound } = await import(at('contract/settled.ts'));
+const { onGrid } = await import(at('contract/climate-page.ts'));
+const { asHere } = await import(at('kit/templates/typical/town/near.ts'));
+const T = await import(at('kit/templates/typical/town/town.ts'));
+
+const rules = cosmos.typicalGrounds[0].towns;
+const LAID_OUT_AFTER = 1_000; // as in kit/templates/typical/town/plan.ts
+const days = new Map<number, number>();
+const dayOf = (year: number): number => {
+  const day = days.get(year) ?? dateOf(`${year < 0 ? '-' : ''}${String(Math.abs(year)).padStart(4, '0')}-01-01`).day;
+  days.set(year, day);
+  return day;
+};
+const { name, file } = await pageOfKnown(cosmos.knownGrounds[0]);
+const { value } = await contentIn(name, (await unpacked(file)).value);
+const lies = (place: readonly number[]) => place.map((degrees) => degrees.toFixed(2)).join();
+const names = new Map(readFileSync('content/cosmos/known/towns.csv', 'utf8').split('\n').slice(1).filter(Boolean).map((line) => {
+  const [town, longitude, latitude] = line.split(',');
+  return [lies([Number(longitude), Number(latitude)]), town];
+}));
+const once = new Map<string, any>();
+for (let face = 0; face < 6; face += 1) {
+  for (const town of settledRound(value.known.towns, 6_371_000, { face, level: 0, x: 0, y: 0 })) once.set(town.at.join(), town);
+}
+const given = { climate: onGrid(cosmos.climates[0]), dayOf };
+const towns = [...once.values()].map((town) => {
+  const here = asHere(town, given);
+  return { ...here, name: names.get(lies(town.at)) ?? '?', most: Math.max(...here.grew.map(([, reach]: any) => reach)) };
+});
+console.log(towns.length, 'towns');
+
+/** The plan of the middle of a town, with the year in which the town began, and whether the plan was made for one like it. */
+function planOf(town: any) {
+  const [first] = T.whenWithin(town, 1);
+  if (!first) return undefined;
+  const suited = T.suitedIn(rules.plans, town);
+  const from = first.from + LAID_OUT_AFTER;
+  const plan = T.takenBy(town, suited, from);
+  const one = suited.find(({ of }: any) => of === plan);
+  const fits = one && one.share >= 0.01 && T.isIn(plan.reach, T.furthestIn(town, { from, to: one.days.to }));
+  return { plan: plan?.name ?? 'NONE', year: Math.round(first.from / 365.2425 + 2000), fits };
+}
+const told = (count: Map<string, number>, many: number, most: number) =>
+  [...count].sort((one, other) => other[1] - one[1]).slice(0, most).map(([of, share]) => `${Math.round((100 * share) / many)} ${of}`).join(', ');
+const add = (count: Map<string, number>, key: string, more = 1) => count.set(key, (count.get(key) ?? 0) + more);
+
+if (what === 'plans') {
+  const wrong = new Map<string, string[]>();
+  for (const town of towns) {
+    const of = planOf(town);
+    if (!of || of.fits) continue;
+    const key = `${town.region}, ${of.plan}`;
+    wrong.set(key, [...(wrong.get(key) ?? []), `${town.name} ${of.year}, up to ${town.most} m, rain ${town.climate.rain}`]);
+  }
+  for (const [key, all] of [...wrong].sort((one, other) => other[1].length - one[1].length)) console.log(all.length, key, '|', all.slice(0, 3).join('; '));
+} else if (what === 'regions') {
+  const steps = [-9000, -1000, 500, 1200, 1500, 1700, 1800, 1900, 1950, 2100];
+  for (const region of rules.regions) {
+    console.log(region);
+    for (const [nth, from] of steps.slice(0, -1).entries()) {
+      const count = new Map<string, number>();
+      const here = towns.filter((town) => town.region === region && town.most >= 1500).map((town) => ({ town, of: planOf(town) })).filter(({ of }) => of && of.year >= from && of.year < steps[nth + 1]!);
+      for (const { of } of here) add(count, of!.plan);
+      if (here.length > 0) console.log(`  ${from} to ${steps[nth + 1]} (${here.length}, ${here.slice(0, 2).map(({ town }) => town.name).join(', ')}): ${told(count, here.length, 5)}`);
+    }
+  }
+} else {
+  for (const region of rules.regions) {
+    console.log(region);
+    for (const year of years.map(Number)) {
+      const count = new Map<string, number>();
+      let many = 0;
+      for (const town of towns) {
+        const reach = town.region === region ? T.reachOn(town, dayOf(year)) : 0;
+        if (reach < 700) continue;
+        many += 1;
+        const often = T.suitedIn(rules.houses, town).map((one: any) => [one.of.name, T.oftenOn(one, dayOf(year), reach) * (T.isIn(one.of.out, 0.25) ? 1 : T.HARDLY.inPlace)]);
+        const sum = often.reduce((all: number, [, one]: any) => all + one, 0);
+        if (sum < 0.05) console.log(`  ${town.name} has no house of its own in ${year}`);
+        for (const [of, one] of often) add(count, of, one / sum);
+      }
+      if (many > 0) console.log(`  ${year} (${many}): ${told(count, many, 5)}`);
+    }
+  }
+}
