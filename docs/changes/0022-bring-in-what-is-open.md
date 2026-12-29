@@ -2,7 +2,7 @@
 
 - Milestone: 1, for the one slice from the Big Bang to a street of New York
 - Needs: nothing
-- Needs the owner: only to upload the pack of New York, once 214 is in ([open-questions.md](../open-questions.md))
+- Needs the owner: only to upload the pack of New York
 - Gates it moves: none by itself
 
 ## Why
@@ -17,13 +17,13 @@ For each one that is still open:
 
 1. Join the newest `main` into its branch. `git merge-tree --write-tree --name-only origin/main origin/<branch>` names the files that clash, before you begin. Both sides are meant to stay: read the handover page of the topic before you choose.
 2. Run the checks, or let GitHub run them. Look at each photograph that has changed.
-3. Merge it once it is green: `npm run merge -- 214 --wait`.
+3. Merge it once it is green: `npm run merge -- 220 --wait`.
 
-214 goes first, because the pack of New York rests on it. 220 goes in before 221. After that the order is free, and the larger one of two that clash goes first.
+220 goes in before 221. After that the order is free, and the larger one of two that clash goes first.
 
-### 214: the past of New York from afar
+### The pack of New York
 
-[Pull request 214](https://github.com/cottrellashley/omnia/pull/214), branch `claude/project-thread-f49n7s`. The largest things of a place come first, so the past of the city shows from far away. [The page about the pack](../handoff/new-york-pack.md) tells of it. The pack of New York that the owner is to upload fits `main` only with this in it, and with one more small pull request that holds the key of the pack. It brings `tests/cook/packs-memory.test.ts`.
+Pull request 214 is in `main`, so the past of the city shows from far away as soon as the pack is there. What is left is to put the two files of the pack at a release of this repository with the tag `new-york`, which only the owner can do. [The page about the pack](../handoff/new-york-pack.md) says how, and how to make it anew. Until then no change may alter how a town is cooked, or the pack no longer fits.
 
 ### 220: old lands in the colours of their climate
 

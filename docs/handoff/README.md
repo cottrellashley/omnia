@@ -194,5 +194,5 @@ They were gathered into `main` in one go, ahead of some of the work that they te
 | [how-little-data.md](how-little-data.md) | The owner's research question, how little the Earth needs: the answer so far, and what is only estimated | |
 | [new-york.md](new-york.md) | New York from the satellite view down to a material: what works, what comes next, and scripts that draw any of its places without a graphics chip | Blades of grass and stones in the tar: 228 |
 | [look-of-new-york.md](look-of-new-york.md) | How the houses, the streets, the light, the themes and the year are drawn | Roofs from a plane, and the year: 195 |
-| [new-york-pack.md](new-york-pack.md) | The pack with all five boroughs since 1624: how it is made, put up and changed, and where its recipe came from | The past from afar: 214 |
+| [new-york-pack.md](new-york-pack.md) | The pack with all five boroughs since 1624: how it is made, put up and changed, and where its recipe came from | |
 | [into-matter.md](into-matter.md) | The ways from a surface down to its atoms, for each material | Ways of their own for ice, sea, rock and brick: 197 |

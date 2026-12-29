@@ -85,5 +85,6 @@ The plants show wherever a recipe names them. Whether they show everywhere rests
 - **Low plants on the pages of trees** put thousands of them into each picture. They lie on squares of 32 m now, and trees on squares of 128 m.
 - **A crowd of one page for each street** made the lists too long once every date was in. Lines are cut into longer pieces where few go along them.
 - **A drawing in place of a measured molecule** was given up. Where a protein was measured, the way in has every atom of it.
+- **Stripes on narrow leaves.** A pixel covers far more across the leaf of a palm than along it. Whoever lays a pattern on a leaf measures the pixel on that leaf, in both directions, or the pattern turns into stripes.
 - **What the cook makes of a town is held by a key.** A change in `cook/ground`, `cook/lives` or the sizes in `kit/templates` may ask for a new pack of New York. `tests/content/packs.test.ts` says when.
 - `pack4x8unorm` and `pack2x16unorm` are refused in shaders, because chips round them each in its own way.

@@ -31,7 +31,7 @@
 
 **A typical thing may say in which parts of the globe there are any.** The climate of the Sahara would suit a cactus, and none grows there. The parts are told in degrees, as the globe lies when none of its plates has turned. So the land carries them along ([D-0241](0241-typical-ground-for-a-whole-globe.md) has the rest of the rule). Whoever asks for what stands at a place says where that ground lies when its plate is turned back. Without that, what grows only in some parts is not there.
 
-**The Earth has 32 plants by age and climate** (`content/cosmos/typical.yaml`), from the first stalks 430 million years ago to the trees of today. 27 sources say when each lived and how high it grew. How often one is met beside another is an example.
+**The Earth has 33 plants by age and climate** (`content/cosmos/typical.yaml`), from the first stalks 430 million years ago to the trees of today. 27 sources say when each lived and how high it grew. How often one is met beside another is an example.
 
 **A needle, a frond, a blade of grass and moss are parts of their own,** so that each can get a way in of its own. Where a ground says nothing of them by name, they count as leaves. So a fir of a town that was described before still leads into a leaf.
 
@@ -62,7 +62,7 @@
 - `tests/kit/met.chip.test.ts` asks the chip and the brain for the same leaves, stalks and outlines of every growth.
 - `tests/kit/crowd/plants.test.ts` holds that each crown fills its picture and stays inside of it.
 - `tests/draw/crowns.chip.test.ts` reads the lists of leaves back from the chip, and holds that the first crowns give their room back.
-- `tests/draw/plants.chip.test.ts` draws a town, then a plant of another age, and then the town again, which looks as before.
+- `tests/draw/plants.chip.test.ts` draws a town, then a plant of another age, and then the town again, which looks as before. It also looks at the leaves of a palm from 13 cm, where no vein may flicker from pixel to pixel.
 - `tests/cook/low-plants.test.ts` holds how low plants lie on the pages.
 - `tests/brain/under.test.ts` goes in on a fir, once where the ground says what a needle is made of, and once where it does not.
 - `tests/content/typical-ground.test.ts` holds the plants of the Earth against their ages. Every kind of ground gets what it asks for, cacti stand in the Americas alone, and the trees with leaves like tongues on the lands of the south alone.
