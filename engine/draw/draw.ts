@@ -4,7 +4,7 @@ import { type BufferPool, makeBufferPool, type TexturePool } from '../gpu/pools.
 import { keptWhileNeeded } from '../gpu/spare.ts';
 import type { PictureTimes } from '../gpu/timers.ts';
 import { nearestOver, numbersOf, SIGHT_BYTES, sightOf } from '../plan/eye.ts';
-import { type HeightsOnChip, isCoverLate, RimNumbers } from '../plan/land.ts';
+import { type HeightsOnChip, isCoverLate, RimNumbers, tonedIn } from '../plan/land.ts';
 import { TABLE_BYTES, type TablesHeld } from '../plan/lives.ts';
 import type { Plan } from '../plan/plan.ts';
 import { buildFinish, NATURAL, type Style } from '../shared/finish.ts';
@@ -32,6 +32,7 @@ import { buildCrowds, type CrowdsHeld, type CrowdsStage } from '../stages/ground
 import { type BuildingPools, type FacesHeld, makeBuildingPools } from '../stages/ground/faces.ts';
 import { buildLand, type LandStage, makeHeightsPool } from '../stages/ground/land.ts';
 import { makeStanding } from '../stages/ground/standing.ts';
+import { buildTone, type ToneStage } from '../stages/ground/tone.ts';
 import type { CataloguesHeld } from '../stages/space/listed.ts';
 import { buildSpace, type SpaceStage } from '../stages/space/space.ts';
 import { buildSpecimenStage, type SpecimenStage, type SpecimensHeld } from '../stages/specimen/stage.ts';
@@ -158,10 +159,17 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
   const standing = makeStanding(chip, pools.faces, slots.stays);
   const grounds = new RimNumbers();
   const { bytes } = grounds.rows;
-  const rims = makeBufferPool(chip, 'pieces of ground', { slots: 1, bytes, usage: GPUBufferUsage.STORAGE });
+  // As they are, and as if the cover of each were late, so that its ball lies under all of it.
+  const rims = makeBufferPool(chip, 'pieces of ground', { slots: 2, bytes, usage: GPUBufferUsage.STORAGE });
   const [themes, paint, winter] = [holdTheme(chip), holdPaint(chip), holdWinter(chip)];
   const [surface, light, system, finish] = await Promise.all([
-    buildSurface(chip, sights.at(0), pools, { bricks, sky: sky.map, rims: rims.at(0) }, looks),
+    buildSurface(
+      chip,
+      sights.at(0),
+      pools,
+      { bricks, sky: sky.map, rims: rims.at(0), rimsUnderAll: rims.at(1) },
+      looks,
+    ),
     buildLight(chip, sights.at(0), shade, { theme: themes, paint, winter, brick: hills }, () => drawn),
     buildSystem(chip, {
       below: sights.at(0),
@@ -179,6 +187,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
   let close:
     | {
         readonly cover: CoverStage;
+        readonly tone: ToneStage;
         readonly land: LandStage;
         readonly ground: GroundStage;
         readonly fit: FitPass;
@@ -200,9 +209,11 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
   }
   function layOver(): void {
     if (!close) return;
-    const { cover, land, ground, fit, ink } = close;
+    const { cover, tone, land, ground, fit, ink } = close;
     cover.makeRoomFor(picture.room);
-    for (const stage of [land, ground, crowds]) stage?.over(cover);
+    const { colours, rest, lamps } = cover;
+    for (const stage of [land, ground]) stage.over({ colours, rest, lamps, tone: tone.tone });
+    for (const stage of [tone, crowds]) stage?.over(cover);
     for (const pass of [fit, ink]) pass.over(picture);
   }
   /** The pictures of the cover are large, and only a ground close by needs them. */
@@ -229,8 +240,9 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
   }
   async function buildForGround(): Promise<void> {
     const covering = { stays: pools.stays, rims: rims.at(0), winter: winter.numbers };
-    const [cover, land, ground, fit, ink] = await Promise.all([
+    const [cover, tone, land, ground, fit, ink] = await Promise.all([
       buildCover(chip, sights.at(0), covering, standing, bricks, slots.stays, surface.lay),
+      buildTone(chip, sights.at(0), rims.at(0), surface.layWhole),
       buildLand(chip, sights.at(0), pools.heights),
       buildGround(chip, sights.at(0), pools, standing, shade.numbers, bricks, style.pens),
       buildFit(chip, sights.at(0), shade),
@@ -239,7 +251,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       light.more.built(),
     ]);
     casts.push(ground);
-    close = { cover, land, ground, fit, ink };
+    close = { cover, tone, land, ground, fit, ink };
   }
   /** What natural ground is made of. It is laid down once the first such ground comes near. */
   let patterns: Promise<Prints> | undefined;
@@ -265,7 +277,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       },
       { isIn: asksForGround, build: bringGround },
       {
-        isIn: asksForThrough,
+        isIn: (plan) => asksForThrough(plan) || tonedIn(plan) > 0,
         async build() {
           await surface.more.laid();
           canShowThrough = true;
@@ -330,7 +342,10 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
   const drawPicture = fixPasses(
     chip,
     [
-      { name: 'cover', passes: () => (close ? [close.cover.under, close.cover.pass] : []) },
+      {
+        name: 'cover',
+        passes: () => (close ? [close.cover.under, close.cover.pass, ...close.tone.passes] : []),
+      },
       { name: 'who is there', passes: () => (crowds && close ? crowds.before : []) },
       {
         name: 'surfaces',
@@ -424,8 +439,10 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       if (close) {
         keepCover(plan);
         standing.take(plan, held);
-        grounds.take(plan, isLate);
-        rims.write(0, grounds.rows.written);
+        for (const [slot, isUnderAll] of [isLate, true].entries()) {
+          grounds.take(plan, isUnderAll);
+          rims.write(slot, grounds.rows.written);
+        }
       }
       close?.ground.take(plan, held, drawn);
       crowds?.take(plan, held, { pixels: drawn, lit: sight.lit ?? 0 });
@@ -436,6 +453,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       if (surface.take(plan, sight, held, sky.next(follows))) sky.want();
       const how = { tall: close?.ground.between, isMoving: follows, isLate };
       close?.cover.take(plan, held, sight, how);
+      close?.tone.take(plan);
       close?.land.take(plan, held, isLate);
       if (shade.take(plan, sight, isGroundNear && isCoverHere)) light.over(picture);
       isGroundNear = false;

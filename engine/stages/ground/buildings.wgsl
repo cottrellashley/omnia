@@ -31,6 +31,7 @@ override PENS: f32;
 @group(0) @binding(10) var cover_rest: texture_2d<f32>;
 @group(0) @binding(11) var cover_between: sampler;
 @group(0) @binding(12) var cover_lamps: texture_2d<f32>;
+@group(0) @binding(13) var cover_tone: texture_2d<f32>;
 // The noise names this as well. Nothing here reads it, so nothing is bound to it.
 @group(0) @binding(13) var ranges: texture_3d<f32>;
 // What the stones of a flat roof are made of.
@@ -204,8 +205,9 @@ fn fill(drawn: Drawn) -> Filled {
   let risen = drawn.under.w;
   if risen < 1 {
     let ground = cover_at(drawn.under.xyz, eye);
+    let colour = toned(ground, eye);
     // Where nothing covers the ground, it keeps its own colour.
-    let under = mix(sqrt(painted.colour), sqrt(ground.colour), ground.much);
+    let under = mix(sqrt(painted.colour), sqrt(colour), ground.much);
     let root = mix(under, sqrt(painted.colour), risen);
     let lamp = mix(1, painted.lamp, risen);
     painted = Painted(root * root, risen * painted.glass, risen * painted.gives, 1, lamp);
@@ -214,7 +216,7 @@ fn fill(drawn: Drawn) -> Filled {
     // By night the lamps of the streets light that ground, and so they do what still looks like it.
     if eye.lit > 0 {
       let lamps = lamplight_at(drawn.under.xyz, eye);
-      painted.gives += in_lamplight(ground.colour, (1 - risen) * ground.much * lamps);
+      painted.gives += in_lamplight(colour, (1 - risen) * ground.much * lamps);
     }
   }
   if eye.lit > 0 && (sort == WALL || sort == BARE_WALL) {

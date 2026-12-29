@@ -48,6 +48,11 @@ export interface SurfaceStage {
    */
   lay(pass: GPURenderPassEncoder): void;
   /**
+   * Lays the balls whose ground still has their colours into pictures of the same formats, whole, as if nothing covered them.
+   * Until `laid` is there it lays nothing.
+   */
+  layWhole(pass: GPURenderPassEncoder): void;
+  /**
    * More shaders, which are built behind the pictures. The first one that is there draws every ball, but not to the pixel
    * where the eye is near, and `close` does that. It shows most looks as the plain one, until `whole` is there. With `under` nothing of a ball is worked out that lies under the ground
    * close by, and with `laid` one can be laid under its cover, where it shows through that. `quicker` is for pictures with
@@ -76,13 +81,15 @@ interface SurfaceReads {
   readonly sky: GPUTexture;
   /** The pieces of ground in the picture, as `RimNumbers` has them. */
   readonly rims: GPUBufferBinding;
+  /** The same, told as if the cover of each were late, so that its ball lies under all of it. */
+  readonly rimsUnderAll: GPUBufferBinding;
 }
 
 export async function buildSurface(
   chip: Chip,
   sight: GPUBufferBinding,
   { tiles, looks, pictures, climates }: GridPools,
-  { bricks, sky, rims }: SurfaceReads,
+  { bricks, sky, rims, rimsUnderAll }: SurfaceReads,
   only?: readonly string[],
 ): Promise<SurfaceStage> {
   const { device } = chip;
@@ -155,10 +162,12 @@ export async function buildSurface(
     how: Pick<GPURenderPipelineDescriptor, 'primitive' | 'depthStencil'> & {
       readonly targets: readonly GPUColorTargetState[];
       readonly more?: readonly GPUBindGroupEntry[];
+      /** What it reads in the place of some of that where balls are laid whole. */
+      readonly whole?: GPUBindGroupEntry;
       readonly shader?: Promise<GPUShaderModule>;
     },
   ) => {
-    const { targets, more = climatesFor(only), shader = withAll(), ...others } = how;
+    const { targets, more = climatesFor(only), whole, shader = withAll(), ...others } = how;
     const module = await shader;
     const constants = { ...across, NEAR: Number(isNear), PICTURED: Number(isPictured) };
     const pipeline = await device.createRenderPipelineAsync({
@@ -168,11 +177,14 @@ export async function buildSurface(
       fragment: { module, entryPoint: fragment, targets: [...targets], constants },
       ...others,
     });
-    const reads = device.createBindGroup({
-      layout: pipeline.getBindGroupLayout(0),
-      entries: [...resources.map((resource, binding) => ({ binding, resource })), ...more],
-    });
-    return { pipeline, reads };
+    const reading = (more: readonly GPUBindGroupEntry[]) => {
+      return device.createBindGroup({
+        layout: pipeline.getBindGroupLayout(0),
+        entries: [...resources.map((resource, binding) => ({ binding, resource })), ...more],
+      });
+    };
+    const kept = more.filter(({ binding }) => binding !== whole?.binding);
+    return { pipeline, reads: reading(more), ...(whole && { readsWhole: reading([...kept, whole]) }) };
   };
   const filling = {
     targets: FILLED_FORMATS.map((format) => ({ format })),
@@ -190,6 +202,7 @@ export async function buildSurface(
       { format: lamps, blend: { color: SO_FAR, alpha: SO_FAR } },
     ],
     more: [{ binding: RIMS, resource: rims }, ...climatesFor(only)],
+    whole: { binding: RIMS, resource: rimsUnderAll },
   };
   const firstLooks = FIRST_LOOKS.filter((look) => only?.includes(look) ?? true);
   const build = {
@@ -208,10 +221,21 @@ export async function buildSurface(
       built('balls under their cover', { isNear: true, isPictured }, ['all_round', 'lay_under'], under),
   } as const;
   /** The ways to draw balls that are built: those that know of pictures of a ground, and those that know of none. */
-  type Ways = Partial<Record<Form, Awaited<ReturnType<typeof built>>>>;
+  type Way = Awaited<ReturnType<typeof built>>;
+  type Ways = Partial<Record<Form, Way>>;
   const [pictured, plain]: readonly [Ways, Ways] = [{ first: await build.first(true) }, {}];
   /** The way for the balls of the last plan. What knows of pictures draws those without one as well. */
   const way = (form: Form) => (numbers.isPictured ? undefined : plain[form]) ?? pictured[form];
+  function layAll(pass: GPURenderPassEncoder, balls: readonly number[], which: 'reads' | 'readsWhole'): void {
+    const how = way('laid');
+    const reads = how?.[which];
+    if (!how || !reads) return;
+    for (const ball of balls) {
+      pass.setPipeline(how.pipeline);
+      pass.setBindGroup(0, reads);
+      pass.draw(3, 1, 0, ball);
+    }
+  }
   return {
     more: {
       async whole() {
@@ -251,15 +275,8 @@ export async function buildSurface(
         pass.draw(corners, count * rows, 0, first * rows);
       }
     },
-    lay(pass) {
-      const how = way('laid');
-      if (!how) return;
-      for (const ball of numbers.through) {
-        pass.setPipeline(how.pipeline);
-        pass.setBindGroup(0, how.reads);
-        pass.draw(3, 1, 0, ball);
-      }
-    },
+    lay: (pass) => layAll(pass, numbers.through, 'reads'),
+    layWhole: (pass) => layAll(pass, numbers.toning, 'readsWhole'),
   };
 }
 

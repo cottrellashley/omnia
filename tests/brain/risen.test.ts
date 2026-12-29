@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, test } from 'vitest';
 import { addSpan, type ExactDate, type Span, spanOf, toNanoseconds } from '../../contract/time/dates.ts';
 import { planOf } from '../../engine/brain/plan.ts';
-import { coveredAt, risenAt } from '../../engine/brain/widths.ts';
+import { coveredAt, risenAt, tonedAt } from '../../engine/brain/widths.ts';
 import type { Known } from '../../engine/plan/known.ts';
 import type { Plan } from '../../engine/plan/plan.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
@@ -15,7 +15,7 @@ import { chances, WINDOW } from './views.ts';
  * to all of it. Its hills and all that stands on it rise first, and what covers it follows.
  */
 
-const { coverShows, groundRises } = limits.pictures;
+const { coverShows, groundRises, ownColours } = limits.pictures;
 const { fromMetres, toMetres } = groundRises;
 
 test('the ground rises with the width alone, and begins and ends softly', () => {
@@ -50,6 +50,25 @@ test('what covers the ground comes out later than its hills and houses do, and a
   expect(coveredAt(fromMetres * 0.999)).toBeLessThan(1e-4);
   expect(coveredAt(coverShows.fromMetres)).toBe(1 / 32);
   expect(1 - coveredAt(coverShows.toMetres * 1.001)).toBeLessThan(1e-4);
+});
+
+test('a made ground keeps the colours of its globe until all of it is out, and gives them up softly', () => {
+  for (const width of [fromMetres, 2 * fromMetres, 1e26]) expect(tonedAt(width)).toBe(0);
+  for (const width of [ownColours.toMetres, ownColours.toMetres / 2, 1e-9]) expect(tonedAt(width)).toBe(0);
+  expect(ownColours.fromMetres).toBeLessThanOrEqual(coverShows.toMetres);
+  const lots = chances(22n);
+  for (let at = 0; at < 1000; at += 1) {
+    const wide = lots.between(ownColours.toMetres, fromMetres);
+    const toned = tonedAt(wide);
+    expect(toned).toBeGreaterThanOrEqual(0);
+    expect(toned).toBeLessThanOrEqual(1);
+    // Wherever the cover shows, it counts in full until its own colours begin to come.
+    if (wide >= ownColours.fromMetres && coveredAt(wide) >= 1 / 8) expect(toned).toBe(1);
+    // It comes in quickly, while there is little to make up for, and goes as slowly as the cover came.
+    const step = Math.abs(tonedAt(wide * 0.999) - toned);
+    expect(step).toBeLessThan(wide > ownColours.fromMetres ? 0.02 : 0.004);
+    if (wide <= ownColours.fromMetres) expect(tonedAt(wide * lots.between(0.9, 1))).toBeLessThanOrEqual(toned);
+  }
 });
 
 describe('a town with hills and houses', { timeout: 60_000 }, () => {

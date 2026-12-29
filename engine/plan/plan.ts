@@ -425,6 +425,11 @@ export interface LandSeen {
    * shows through that.
    */
   readonly covered: number;
+  /**
+   * How far that cover still has the colours of the ball: each wide piece of it is as light or dark there as the ball is, for
+   * red, green and blue. More than 0, and up to 1. Left out where it has its own.
+   */
+  readonly toned?: number;
   /** How far under the ball its lowest places lie. It is 0 where none lies lower. */
   readonly under: number;
   /** How high its lowest and its highest places lie over the ball. */

@@ -694,6 +694,12 @@
       "fromMetres": 8000,
       "toMetres": 4000
     },
+    "ownColours": {
+      "limit": "Where ground that the engine makes itself goes over from the colours of its globe to its own",
+      "proposed": "On the way in, between a width of 4,000 and of 500 m",
+      "fromMetres": 4000,
+      "toMetres": 500
+    },
     "groundLevel": {
       "limit": "The sharpness of ground on a sharper screen",
       "proposed": "The level of the tiles counts for a picture no more than 720 pixels high",
