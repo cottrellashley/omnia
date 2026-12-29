@@ -453,10 +453,10 @@ life:
 parent: block:cosmos/solar-system
 place:
   orbit:
-    radius: 148295000000
+    radius: 151783200000
     period: 366.7173925 days
-    zero: "-4519000001-07-24 09:47:07"
-    lean: { by: 8, toward: 37.357112 }
+    zero: "-4519000001-12-23 16:18:24"
+    lean: { by: 8, toward: -112.125201 }
 becomes: block:cosmos/earth
 rank: 80
 evidence:
