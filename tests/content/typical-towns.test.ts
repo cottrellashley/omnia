@@ -10,7 +10,11 @@ import type { TypicalGround } from '../../contract/typical.ts';
 import { pageOfRules, rulesTooLarge } from '../../cook/outside/typical.ts';
 import { dressIn } from '../../kit/templates/building/dress.ts';
 import { solidAt } from '../../kit/templates/building/packed.ts';
+import { coverAt, shapeAt } from '../../kit/templates/cover/packed.ts';
+import type { SurfaceHere } from '../../kit/templates/typical/here.ts';
+import { staysMade } from '../../kit/templates/typical/page.ts';
 import { onFace } from '../../kit/templates/typical/surfaces.ts';
+import type { GroundToMake } from '../../kit/templates/typical/there.ts';
 import { rowsOnTile } from '../../kit/templates/typical/town/blocks.ts';
 import { townsOnGround } from '../../kit/templates/typical/town/ground.ts';
 import { type HouseThere, housesIn } from '../../kit/templates/typical/town/houses.ts';
@@ -354,6 +358,52 @@ test('ground that two towns reach belongs to the one that came there first, on e
     }
   }
   expect(Math.min(...count)).toBeGreaterThan(20);
+});
+
+test.for(Object.entries(TOWNS))('all that covers the ground of %s can be told on any tile', ([, told]) => {
+  const typical = cosmos.typicalGrounds[0] as TypicalGround;
+  const [field] = typical.kinds.flatMap(({ name }, which) => (name === 'field' ? [which] : []));
+  const land: SurfaceHere = { is: 'land', kinds: [[field as number, 255, 255, 255, 255]], things: [] };
+  const from = { day: dayOf(told.year), nanoseconds: 0 };
+  const all = [hereOf(told, 317)];
+  const none = () => {
+    throw new Error('There is land all round, so no map is asked for.');
+  };
+  const ground: GroundToMake = {
+    rules: typical,
+    radius: RADIUS,
+    here: { surfaces: [land] },
+    towns: { from: from.day, to: from.day, all },
+    pages: { gridOf: none, pictureOf: none },
+  };
+  const { of, wayOf } = townOf(all[0] as TownHere, RADIUS);
+  const far = 0.95 * reachOn(of, from.day);
+  for (const place of [
+    [0, 0],
+    [far, 0],
+    [0, far],
+    [-far, 0],
+    [0, -far],
+  ] satisfies Offset[]) {
+    for (const level of [12, 14, 16]) {
+      const tile = tileAt(wayOf(place), level);
+      const { header, stays } = staysMade(ground, {
+        holds: 'covers',
+        of: rules.of,
+        plate: 'none',
+        tile,
+        from,
+      });
+      expect(header.entries).toBeGreaterThan(0);
+      expect(header.entries).toBeLessThanOrEqual(512);
+      let next = 0;
+      for (let at = 0; at < header.entries; at += 1) {
+        const { line, width } = coverAt(stays.shapes, next);
+        expect(line.length).toBeGreaterThanOrEqual(width === undefined ? 3 : 2);
+        ({ next } = shapeAt(stays.shapes, next));
+      }
+    }
+  }
 });
 
 test('no two towns are laid out alike', () => {
