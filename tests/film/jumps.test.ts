@@ -1,4 +1,6 @@
+import { PNG } from 'pngjs';
 import { describe, expect, test } from 'vitest';
+import { stepBetween } from '../../tools/film/apart.ts';
 import type { Drawn } from '../../tools/film/in-page.ts';
 import { unevenIn } from '../../tools/film/jumps.ts';
 import { dateInLink, lengthInWords, zoomOf } from '../../tools/film/way.ts';
@@ -21,6 +23,15 @@ describe('the steps that stand out', () => {
     expect(first).toEqual({ at: 3, from: 'picture 2', to: 'picture 3', step: 11.4, beside: 1.5 });
   });
 
+  test('a single picture that is unlike both of its neighbours is named, with those two', () => {
+    const [first, ...more] = unevenIn(filmWith(1, 2, 80, 78, 2, 1));
+    expect(more).toEqual([]);
+    expect(first).toEqual({ at: 3, from: 'picture 2', to: 'picture 4', step: 80, beside: 2 });
+    // One that differs far more from the one side than from the other is a jump, and is named once.
+    expect(unevenIn(filmWith(1, 1, 20, 6, 1, 1)).map(({ at }) => at)).toEqual([3]);
+    expect(unevenIn(filmWith(1, 1, 6, 20, 1, 1)).map(({ at }) => at)).toEqual([4]);
+  });
+
   test('the worst comes first, and what no eye sees is left out', () => {
     const film = filmWith(0.1, 1.2, 0.1, 5, 0.3, 0.2, 9, 0.4);
     expect(unevenIn(film).map(({ step }) => step)).toEqual([9, 5]);
@@ -29,6 +40,32 @@ describe('the steps that stand out', () => {
   test('the first and the last step have one neighbour each', () => {
     expect(unevenIn(filmWith(7, 1, 1, 1)).map(({ at }) => at)).toEqual([1]);
     expect(unevenIn(filmWith(1, 1, 1, 7)).map(({ at }) => at)).toEqual([4]);
+  });
+});
+
+describe('how far two pictures of a zoom are apart', () => {
+  /** A picture with a white square in its middle on black, so many of its own widths across. */
+  const square = (wide: number) => {
+    const picture = new PNG({ width: 160, height: 120 });
+    for (let at = 0; at < 160 * 120; at++) {
+      const [x, y] = [(at % 160) - 79.5, Math.floor(at / 160) - 59.5];
+      picture.data.fill(Math.max(Math.abs(x), Math.abs(y)) < 80 * wide ? 255 : 0, 4 * at, 4 * at + 3);
+    }
+    return picture;
+  };
+
+  test('what only grows by the zoom has not changed', () => {
+    expect(stepBetween(square(0.2), square(0.4), 2)).toBe(0);
+    expect(stepBetween(square(0.4), square(0.2), 0.5)).toBe(0);
+  });
+
+  test('what the zoom does not move has not changed either', () => {
+    expect(stepBetween(square(0.4), square(0.4), 2)).toBe(0);
+  });
+
+  test('what goes at once counts by how much of the picture it took', () => {
+    // It was 40 pixels wide and high, in a picture of 160 by 120.
+    expect(stepBetween(square(0.25), square(0), 2)).toBeCloseTo((255 * 40 * 40) / (160 * 120), 6);
   });
 });
 

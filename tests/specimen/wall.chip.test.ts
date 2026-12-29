@@ -277,6 +277,22 @@ describe('from a roof into a heap of its gravel', { timeout: PATIENCE }, () => {
   });
 });
 
+test('the dusk round a block of stone stays as it is until the block stands alone', {
+  timeout: PATIENCE,
+}, async () => {
+  const granite = await wayInto('granite');
+  const round = async (width: number) => {
+    return edgesOf(await drawn({ width, into: granite, colour: [0.5, 0.45, 0.42] }));
+  };
+  let before = await round(2.8);
+  // The last light of the surface goes at 2.6 reaches, and the bed that the block was cut from at 2.4.
+  for (const width of [2.7, 2.58, 2.5, 2.42, 2.38, 2.2]) {
+    const now = await round(width);
+    expect(apart(now, before), `${width} reaches wide`).toBeLessThan(6);
+    before = now;
+  }
+});
+
 test('the sea does not go dark in the middle while a block of it comes out', {
   timeout: PATIENCE,
 }, async () => {

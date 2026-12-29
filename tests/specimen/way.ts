@@ -14,13 +14,16 @@ import { lampSeen, liesIn, samplesIn } from '../../engine/brain/matter.ts';
 import { eachInto, lookingFrom } from '../../engine/brain/vectors.ts';
 import type { Spot } from '../../engine/plan/plan.ts';
 import { startBrowser } from '../../tools/browser/browser.ts';
+import { stepBetween } from '../../tools/film/apart.ts';
 import type { Drawn } from '../../tools/film/in-page.ts';
+import { unevenIn } from '../../tools/film/jumps.ts';
 import { sheetsOf } from '../../tools/film/sheet.ts';
 import type { Wall } from './page/page.ts';
 
 /*
  * `npm run way -- rock`: draws the way from a surface down into a material picture by picture, on the software chip, and
- * lays them on sheets. It cooks no world, so a recipe in content/matter can be looked at half a minute after a change.
+ * lays them on sheets. It cooks no world, so a recipe in content/matter can be looked at half a minute after a change. At
+ * the end it names the places where something comes or goes at once. For those, ask for six pictures to a halving.
  */
 
 const { values: asked, positionals } = parseArgs({
@@ -82,8 +85,10 @@ try {
   const { page, faults } = await browser.open('tests/specimen/page/index.html', { width, height });
   await page.waitForFunction(() => 'specimens' in globalThis);
   const film: Drawn[] = [];
+  let before: PNG | undefined;
   for (const [nth, wide] of widths.entries()) {
     const { picture, took, shows } = await drawn(page, wide);
+    const after = PNG.sync.read(picture);
     if (faults.length > 0) leave(faults.join('\n'));
     const label = `${wide.toExponential(1)} m ${shows.join(' > ')}`;
     writeFileSync(join(asked.into, `${String(nth).padStart(3, '0')}.png`), picture);
@@ -93,12 +98,17 @@ try {
     film.push({
       label,
       width: wide,
-      light: lightIn(picture),
-      step: undefined,
+      light: lightIn(after),
+      step: before && stepBetween(before, after, (widths[nth - 1] ?? wide) / wide),
       isSettled,
       took,
       picture: address,
     });
+    before = after;
+  }
+  for (const { from, to, step, beside } of unevenIn(film)) {
+    const steps = `${step.toFixed(1)} of 255 steps, and by ${beside.toFixed(1)} beside it`;
+    console.log(`From ${from} to ${to} the picture changes by ${steps}.`);
   }
   const own = page.context().browser();
   if (!own) throw new Error('The browser is gone.');
@@ -158,8 +168,7 @@ async function wayInto(block: Block, material: string, state: string | undefined
 }
 
 /** How light a picture is on the whole, in steps of 255. */
-function lightIn(picture: Buffer): number {
-  const { data } = PNG.sync.read(picture);
+function lightIn({ data }: PNG): number {
   let sum = 0;
   for (let at = 0; at < data.length; at += 4)
     sum += (data[at] ?? 0) + (data[at + 1] ?? 0) + (data[at + 2] ?? 0);

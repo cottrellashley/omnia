@@ -1,8 +1,8 @@
 import type { Drawn } from './in-page.ts';
 
-/** A step that stands out from those on both sides of it. */
+/** A step that stands out from those on both sides of it, or two of them side by side that do. */
 export interface Uneven {
-  /** Which picture of the film comes after it. */
+  /** Which picture of the film comes after it, or lies between the two. */
   readonly at: number;
   readonly from: string;
   readonly to: string;
@@ -21,15 +21,25 @@ const TIMES = 2;
 
 /**
  * The steps of a film that are uneven, the worst first. A zoom changes a picture all the time, and by more in one place
- * than in another. What an eye takes for a jump is a change that comes at once, between two that are far smaller.
+ * than in another. What an eye takes for a jump is a change that comes at once, between two that are far smaller. A flash
+ * is a single picture that is unlike both of its neighbours, so it makes two large steps, one after the other.
  */
 export function unevenIn(film: readonly Drawn[]): Uneven[] {
   const found: Uneven[] = [];
   for (const [at, { step, label }] of film.entries()) {
     const before = film[at - 1];
     if (step === undefined || before === undefined || step < LEAST) continue;
-    const beside = Math.max(before.step ?? 0, film[at + 1]?.step ?? 0);
-    if (step >= TIMES * beside) found.push({ at, from: before.label, to: label, step, beside });
+    const [last, next, further] = [before.step ?? 0, film[at + 1], film[at + 2]?.step ?? 0];
+    const beside = Math.max(last, next?.step ?? 0);
+    if (step >= TIMES * beside) {
+      found.push({ at, from: before.label, to: label, step, beside });
+      continue;
+    }
+    if (next?.step === undefined || next.step >= TIMES * Math.max(step, further)) continue;
+    const besideBoth = Math.max(last, further);
+    if (Math.min(step, next.step) < TIMES * Math.max(besideBoth, LEAST)) continue;
+    const larger = Math.max(step, next.step);
+    found.push({ at, from: before.label, to: next.label, step: larger, beside: besideBoth });
   }
   return found.sort((a, b) => b.step - b.beside - (a.step - a.beside));
 }
