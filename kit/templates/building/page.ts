@@ -14,7 +14,7 @@ import type { Corner, Solid } from './solid.ts';
 
 /*
  * What the chip gets for the buildings and bridges of a page: their faces, and beside the table of the page a second one
- * with a row for each stay. That one says of a building what its faces share. A row takes 16 bytes, the lowest byte of every
+ * with the same row numbers. It ends at the last building or bridge. A row takes 16 bytes, the lowest byte of every
  * number first, and `faces.wgsl` reads it on the chip:
  *
  *   1 byte    how high a floor is, in steps of 1/32 m
@@ -53,7 +53,9 @@ export function buildingsForChip(
   facing: Facing,
 ): BuildingsForChip {
   const all = [...builtOn(table, shapes)];
-  const solids = new Uint8Array((table.length / STAY_BYTES) * BYTES_A_SOLID);
+  // builtOn walks the table in order. Only faces read a solid, by the original row of the building or bridge.
+  const rows = (all.at(-1)?.row ?? -1) + 1;
+  const solids = new Uint8Array(rows * BYTES_A_SOLID);
   for (const one of all) {
     const row =
       'bridge' in one ? rowOfStretch(one.bridge) : rowOfSolid(one.solid, dressIn(ownOf(table, one.row)));
