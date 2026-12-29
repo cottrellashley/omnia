@@ -1,3 +1,4 @@
+import type { Building } from '../../contract/buildings.ts';
 import { type Ground, type GroundShape, type Heights, heightAt } from '../../contract/ground.ts';
 import { readRecords } from '../../contract/json.ts';
 import type { Id } from '../../contract/names.ts';
@@ -109,25 +110,48 @@ export function fileOf(path: string, recipes: readonly Told[]): RecipeFile {
 /**
  * The recipe of a ground, with no more of it than the wide pictures are made from: its heights, the shapes that its map
  * shows, and of all its buildings the highest. It keeps the evidence for all of it, because the pages are made from the same
- * sources. `told` are the recipes that it was read from, in their order.
+ * sources. `told` are the recipes that it was read from, in the order of their files.
  */
 export function thinned(ground: Ground, told: readonly Told[]): Told {
-  const [own = {}] = told;
+  // The recipe of the ground itself was read before those that add to it, wherever its file lies.
+  const read = told.toSorted((one, other) => Number('more ground' in one) - Number('more ground' in other));
+  const [own = {}] = read;
   const layers = ground.layers.map((layer, at) => {
     const isNeeded = needsOnMap(ground, layer);
-    const shapes = told.flatMap((recipe) => {
+    const shapes = read.flatMap((recipe) => {
       return listIn(recipe.layers).flatMap(({ name, shapes }) => (name === layer.name ? listIn(shapes) : []));
     });
     const needed = shapes.filter((_, place) => isNeeded(layer.shapes[place] as GroundShape));
     // A layer without a shape is refused, so one of them stays even where the map shows none.
     return { ...listIn(own.layers)[at], shapes: needed.length > 0 ? needed : shapes.slice(0, 1) };
   });
-  const { at } = highestOn(ground);
-  const buildings = told.flatMap(({ buildings }) => listIn(buildings)).filter((_, place) => place === at);
-  const styles = told.flatMap(({ styles }) => listIn(styles));
+  const buildings = highestIn(
+    ground,
+    read.flatMap(({ buildings }) => listIn(buildings)),
+  );
+  const styles = read.flatMap(({ styles }) => listIn(styles));
   const { crowds: _, bridges: __, ...rest } = own;
-  const evidence = told.flatMap(({ evidence }) => listIn(evidence));
+  const evidence = read.flatMap(({ evidence }) => listIn(evidence));
   return { ...rest, layers, ...(styles.length > 0 && { styles }), buildings, evidence };
+}
+
+/**
+ * The highest building of a ground, as its recipe tells it. Where a further recipe has cleared others away, its place among
+ * those that stand is not its place among those that were told. So it is known by its shape.
+ */
+function highestIn(ground: Ground, told: readonly Told[]): readonly Told[] {
+  const { at } = highestOn(ground);
+  if (at === undefined) return [];
+  const { style, outline, height, from, roofHeight, roofTop } = ground.buildings[at] as Building;
+  const shape = JSON.stringify([style, height, from, roofHeight, roofTop]);
+  const corners = JSON.stringify(outline);
+  const its = told.find((one) => {
+    if (JSON.stringify([one.style, one.height, one.from, one['roof height'], one['roof top']]) !== shape)
+      return false;
+    return one.outline === undefined || JSON.stringify(one.outline) === corners;
+  });
+  if (its) return [its];
+  throw new Error(`None of the recipes of ${groundOf(ground.of)} tells of its highest building.`);
 }
 
 function listIn(field: unknown): readonly Told[] {

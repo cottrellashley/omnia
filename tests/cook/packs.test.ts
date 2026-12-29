@@ -8,6 +8,7 @@ import type { Source } from '../../contract/evidence.ts';
 import type { Ground } from '../../contract/ground.ts';
 import type { RecipeFile, World } from '../../contract/world.ts';
 import { pack, packsAsked } from '../../cook/command/pack.ts';
+import { highestOn } from '../../cook/outside/outside.ts';
 import { lightRecipes, packOf, readmeOf } from '../../cook/pack/make.ts';
 import { openPack, type Pack, standsWith, writePack } from '../../cook/pack/pack.ts';
 import {
@@ -126,6 +127,70 @@ describe.each(WORLDS)('the ground of world %s in a pack', { timeout: 60_000 }, (
     expect(thin.evidence).toEqual(whole.evidence);
     expect(thin.heights).toEqual(whole.heights);
   });
+});
+
+test('the light recipe of a ground knows its highest building, whatever a further recipe has cleared away', () => {
+  const of = 'block:small/tower';
+  const evidence = [{ source: 'block:small/made-up', sure: 'made up' }];
+  const flat = { shape: 'flat', look: 'gravel' };
+  const house = (east: number, height: number) => {
+    return {
+      style: 'house',
+      outline: [
+        [east, 0],
+        [east + 6, 0],
+        [east + 6, 6],
+        [east, 6],
+      ],
+      height,
+    }; // prettier-ignore
+  };
+  const ground = {
+    part: 'ground',
+    of,
+    across: 100,
+    detail: 1,
+    styles: [{ name: 'house', walls: 'punched', roof: flat }],
+    buildings: [house(-30, 5), house(0, 30), house(20, 6), house(30, 7)],
+    evidence,
+  };
+  const landmark = {
+    'more ground': of,
+    styles: [{ name: 'needle', walls: 'plain', roof: { shape: 'cut', look: 'plain' } }],
+    clears: [
+      [
+        [-8, -8],
+        [14, -8],
+        [14, 14],
+        [-8, 14],
+      ],
+    ], // prettier-ignore
+    buildings: [
+      {
+        style: 'needle',
+        foot: { at: [3, 3], across: [5, 5] },
+        height: 12,
+        'roof height': 9,
+        'roof top': 0.2,
+      },
+    ],
+    evidence: evidence.map((one) => ({ ...one, facts: ['buildings'] })),
+  };
+  const told = (recipes: readonly Told[]) =>
+    worldIn(withOthers(filesOfSmall(), [fileOf('own.json', recipes)]));
+  // The file of the landmark may lie before that of the ground.
+  for (const recipes of [
+    [ground, landmark],
+    [landmark, ground],
+  ]) {
+    const whole = told(recipes);
+    const light = lightRecipes(whole, of, [fileOf('own.json', recipes)]);
+    expect(light[0]).toMatchObject({ part: 'ground', styles: [...ground.styles, ...landmark.styles] });
+    const thin = firstGroundOf(told(light));
+    expect(thin.buildings).toHaveLength(1);
+    expect(highestOn(thin).top).toBe(21);
+    expect(highestOn(firstGroundOf(whole)).top).toBe(21);
+  }
 });
 
 test('the bridges of a sample go up together with the ground under them', () => {
@@ -290,6 +355,11 @@ describe('a world that takes a pack in', { timeout: 60_000 }, () => {
     }
   });
 });
+
+/** The recipes of the small world. */
+function filesOfSmall(): RecipeFile[] {
+  return [{ path: 'small/world.yaml', text: readFileSync(join(HERE, 'small/world.yaml'), 'utf8') }];
+}
 
 /** The tower of the small world stands on a ground here, so it stands as high as that. */
 const [LOW, HIGH] = ['place: { ground: [12, 12] }', 'place: { ground: [12, 12], height: 12 }'];
