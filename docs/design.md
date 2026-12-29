@@ -297,7 +297,7 @@ The content also needs limits of its own, which the cook enforces. At one power 
 
 **A ring is one sheet of rubble.** Its pieces are far too small to be seen, so it is drawn by how much light all of them stop. From the side of its lamp it is bright, and from the other side only what gets through it shows. It throws its shadow on its ball, and its ball throws one on it ([D-0180](decisions/0180-how-rings-are-drawn.md)).
 
-In Deep space nothing has a surface, so there the look lives in the pass for clear things: the light of stars, gas and dust. How speed shows there is question 23.
+In Deep space nothing has a surface, so there the look lives in the pass for clear things: the light of stars, gas and dust. A galaxy that looks too small to show a star goes over into one small disc, with all of its light, its lean and its arms. So a picture shows as many of them as there are, and few of them cost anything ([D-0128](decisions/0128-a-galaxy-far-off-is-one-small-disc.md)). How speed shows there is question 23.
 
 On the way in to a globe the light of a camera goes over into ink and colour, between the two widths where the view flattens. So the globe lays itself flat and becomes a drawing in one movement. One number, from the width alone, says how far that has gone ([D-0070](decisions/0070-the-picture-that-every-stage-fills.md)). A body that has no ground, such as a star or a gas giant, stays in the light of a camera. Where the map of a body ends, its look goes on by a rule ([D-0195](decisions/0195-what-has-no-ground-has-no-ink.md)).
 

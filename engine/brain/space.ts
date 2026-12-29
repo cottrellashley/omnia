@@ -44,11 +44,11 @@ export function spaceIn(
     return left > 0 ? strewnRound(one, stand, date, left) : [];
   });
   const discs = specks.map(({ point }) => point);
-  const shining = shiningIn(all, stand, date);
+  const shining = shiningIn(all, stand, halves, date);
   // It is as bright as it would be in full depth. A flatter picture takes in less of the sky, and shows fewer stars.
   const share = shareTaken(halves, full);
   const taken = { short: Math.min(across, down), perspective: full, share, halves };
-  const shines = [...shining.values(), ...discs.map((disc) => shiningOf(disc, stand))];
+  const shines = [...shining.values(), ...discs.map((disc) => shiningOf(disc, stand, halves))];
   const inTheDark = exposureOf(shines, taken, byBrightest(seen, discs, stand));
   const dazzled = 1 + DAZZLED * Math.sqrt(litShare(seen, lamps, stand, halves));
   const exposure = (sky * inTheDark.all) / dazzled;

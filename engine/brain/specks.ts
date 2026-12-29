@@ -6,8 +6,9 @@ import { areCrowdsRound } from '../plan/crowds.ts';
 import type { PointSeen, SmallDisc } from '../plan/plan.ts';
 import type { Shining } from './exposure.ts';
 import { degreesRound } from './gone-round.ts';
+import type { Extent } from './perspective.ts';
 import type { Here } from './round.ts';
-import { inShares } from './shares.ts';
+import { countsFrom, type Halves, inShares } from './shares.ts';
 import type { Stand } from './stand.ts';
 import { grownTo, lightIn, onceForEach, shareThere } from './strewn.ts';
 import { eachInto, lengthOf, plain, plus, times, type Vector } from './vectors.ts';
@@ -43,11 +44,21 @@ const EVERY_DISC = lawOf({ disc: { radius: 1, half: 1 / ENDS, thick: 0.03 } });
  */
 export function shiningOf(
   { at, radius, watts, strength }: PointSeen,
-  { width, perspective }: Pick<Stand, 'width' | 'perspective'>,
+  { width, perspective }: Extent,
+  halves: Halves,
 ): Shining {
   const away = lengthOf([at[0], at[1], at[2] - 1 / perspective]);
   const from: Vector = [0, 0, away / radius];
-  return { law: EVERY_DISC, radius: radius * width, eye: from, there: 1, strength, watts, left: 0 };
+  const counts = strength * countsFrom(at, radius, halves, perspective);
+  return {
+    law: EVERY_DISC,
+    radius: radius * width,
+    eye: from,
+    there: 1,
+    strength: counts,
+    watts,
+    left: 0,
+  };
 }
 
 /** Of a galaxy that has a quarter of its light in its arms, an eye sees hardly anything but those. */
@@ -95,7 +106,7 @@ function shapeOf(spread: Spread): Pick<Giving, 'half' | 'isFlat' | 'arms'> {
 
 /** The small disc that a thing is seen as from where the eye stands, unless it looks too large for that. */
 export function speckOf(
-  { outside, fixed, at: place, out, shown }: Pick<Here, 'outside' | 'fixed' | 'at' | 'out' | 'shown'>,
+  { outside, fixed, at: place, out, shown, alive }: Here,
   { eye, width, perspective }: Pick<Stand, 'eye' | 'width' | 'perspective'>,
   date: ExactDate,
 ): Speck | undefined {
@@ -123,7 +134,7 @@ export function speckOf(
     watts,
     kelvin,
     isLamp: true,
-    strength: out * shown * share,
+    strength: out * shown * alive * share,
     disc: { up: plain(z), flat, ...armsIn() },
   };
   return { share, point };

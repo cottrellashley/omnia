@@ -28,7 +28,7 @@ import { gasSeen } from './gas.ts';
 import { degreesRound } from './gone-round.ts';
 import type { Extent } from './perspective.ts';
 import type { Here } from './round.ts';
-import { type Halves, inShares } from './shares.ts';
+import { countsFrom, type Halves, inShares } from './shares.ts';
 import type { Stand } from './stand.ts';
 import { eachInto, lengthOf, minus, plain, times, type Vector } from './vectors.ts';
 import { GROUND_JOIN, sizeOf } from './widths.ts';
@@ -54,12 +54,12 @@ export interface Round {
 /** What is strewn round a thing in a picture with some perspective, wherever the picture looks. So much of it is drawn. */
 export function strewnRound(here: Here, stand: Stand, date: ExactDate, share = 1): Round[] {
   const { eye, width, perspective } = stand;
-  const { outside, fixed, out, shown, along } = here;
+  const { outside, fixed, out, shown, alive, along } = here;
   const { swarms = [], clouds = [] } = outside;
   if (swarms.length + clouds.length === 0) return [];
   // What the picture lies in is all round the eye, so it never stands in the way.
   const isInside = along !== undefined && here.width < GROUND_JOIN * sizeOf(outside);
-  const strength = out * (isInside ? 1 : shown) * share;
+  const strength = out * (isInside ? 1 : shown) * alive * share;
   const grown = grownTo(outside, date);
   const part = (part: SwarmOutside | CloudOutside, at: number) => ({
     part: at,
@@ -204,15 +204,17 @@ export const lightIn = onceForEach((rule: Rule) => {
 export function shiningIn(
   all: readonly Round[],
   { width, perspective }: Extent,
+  halves: Halves,
   date: ExactDate,
 ): ReadonlyMap<Swarm | Cloud, Shining> {
-  const shining = all.flatMap(({ thing, swarms, clouds }) => {
+  const shining = all.flatMap(({ thing, swarms, clouds, radius }) => {
+    const strength = thing.strength * countsFrom(thing.at, radius, halves, perspective);
     const lies = ({ rule, radius, there }: Swarm | Cloud) => ({
       law: lawIn(rule.spread),
       radius: radius * width,
       eye: eyeFrom(thing.axes, thing.at, radius, perspective),
       there,
-      strength: thing.strength,
+      strength,
     });
     return [
       ...swarms.map((swarm) => {

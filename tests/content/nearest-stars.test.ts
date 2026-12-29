@@ -2,7 +2,21 @@ import { describe, expect, test } from 'vitest';
 import type { Id } from '../../contract/names.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import { ballAt, thingIn } from '../oracles/ground.ts';
-import { axesOf, between, cosmos, dateOf, inCosmos, seen, type Way } from './sky.ts';
+import {
+  axesOf,
+  between,
+  cosmos,
+  crossed,
+  dateOf,
+  dotOf,
+  inCosmos,
+  inSolarSystem,
+  looksOf,
+  placeInSky,
+  seen,
+  sky,
+  type Way,
+} from './sky.ts';
 
 /* The nearest stars that have a name, held against the sky as it is seen from the Earth. */
 
@@ -10,8 +24,6 @@ const TODAY = dateOf('2026-09-22');
 const LIGHT_YEAR = 9.4607304725808e15;
 /** The mean distance of the Earth from the Sun, in metres, and a year in days. */
 const [UNIT, YEAR] = [1.495978707e11, 365.25];
-/** How bright the Sun looks from the Earth, on the scale of the old star lists: 5 less is a hundred times as bright. */
-const SUN_LOOKS = -26.74;
 
 const turned = (hours: number, minutes: number) => 15 * (hours + minutes / 60);
 const above = (degrees: number, minutes: number) => degrees + minutes / 60;
@@ -43,29 +55,10 @@ const SKY: Readonly<Record<string, readonly [round: number, north: number, far: 
   achernar: [turned(1, 37.7), below(57, 14.2), 139, 0.46],
 };
 
-const dot = (one: Way, other: Way) => one.reduce((sum, part, at) => sum + part * (other[at] as number), 0);
-const cross = ([a, b, c]: Way, [x, y, z]: Way): Way => [b * z - c * y, c * x - a * z, a * y - b * x];
-const scaled = (way: Way, by: number) => way.map((part) => part * by) as unknown as Way;
 const minus = (one: Way, other: Way) => {
   return one.map((part, at) => part - (other[at] as number)) as unknown as Way;
 };
-const unit = (way: Way) => scaled(way, 1 / Math.hypot(...way));
-
-/** The north pole of the sky, along the axes of the Solar System. It stands right over that of the Earth. */
-const [, , AXIS] = axesOf(inCosmos('earth'));
-const POLE = unit(axesOf(inCosmos('solar-system')).map((axis) => dot(axis, AXIS)) as unknown as Way);
-/** Where the Sun stands at the start of spring. It is there on the 20th of March in 2000, at 7:35. */
-const SPRING = seen('earth', 'sun', dateOf('2000-03-20 07:35')).out;
-
-/** Where something stands in the sky over the Earth, in degrees round it and north. */
-function placeInSky(name: string, date: ExactDate): readonly [round: number, north: number] {
-  const { out } = seen('earth', name, date);
-  const round = Math.atan2(dot(out, cross(POLE, SPRING)), dot(out, SPRING));
-  return [round, Math.asin(dot(out, POLE))].map((angle) => (angle * 180) / Math.PI) as unknown as [
-    number,
-    number,
-  ];
-}
+const unit = (way: Way) => way.map((part) => part / Math.hypot(...way)) as unknown as Way;
 
 const wattsOf = (id: Id) => ballAt(cosmos, id, TODAY)?.light?.watts ?? 0;
 
@@ -87,16 +80,13 @@ describe('each star stands in our sky where it does, and looks as bright', () =>
 
   for (const [name, [round, north, far, looks]] of Object.entries(SKY)) {
     test(name, () => {
-      const [found, high] = placeInSky(name, TODAY);
+      const [found, high] = placeInSky(name);
       const off = [found - round, high - north].map((by) => ((((by + 180) % 360) + 360) % 360) - 180);
       // The axis of the Earth has swung on by a seventh of a degree since the year of those lists.
       expect(Math.abs(off[0] ?? 90) * Math.cos((north * Math.PI) / 180)).toBeLessThan(0.15);
       expect(Math.abs(off[1] ?? 90)).toBeLessThan(0.15);
-      const { distance } = seen('earth', name, TODAY);
-      expect(distance / LIGHT_YEAR / far).toBeCloseTo(1, 1.7);
-      const sun = seen('earth', 'sun', TODAY).distance;
-      const share = lightOf(name) / distance ** 2 / (wattsOf(inCosmos('sun')) / sun ** 2);
-      expect(Math.abs(SUN_LOOKS - 2.5 * Math.log10(share) - looks)).toBeLessThan(0.12);
+      expect(seen('earth', name, TODAY).distance / LIGHT_YEAR / far).toBeCloseTo(1, 1.7);
+      expect(Math.abs(looksOf(name, lightOf(name)) - looks)).toBeLessThan(0.12);
     });
   }
 });
@@ -105,9 +95,8 @@ describe('each star stands in our sky where it does, and looks as bright', () =>
 function apart(from: string, to: string, date: ExactDate): readonly [far: number, way: number] {
   const [one, other] = [seen('sun', from, date).out, seen('sun', to, date).out];
   const by = minus(other, one);
-  const east = unit(cross(POLE, one));
-  const north = cross(one, east);
-  const way = (Math.atan2(dot(by, east), dot(by, north)) * 180) / Math.PI;
+  const east = unit(crossed(sky().north, one));
+  const way = (Math.atan2(dotOf(by, east), dotOf(by, crossed(one, east))) * 180) / Math.PI;
   return [(Math.hypot(...by) * 180 * 3600) / Math.PI, (way + 360) % 360];
 }
 
@@ -163,7 +152,6 @@ test('they range from a cool red star smaller than the Sun to hot ones that are 
     expect(turn && 'period' in turn ? turn.period.days : 9, name).toBeLessThan(2);
   }
   // Vega looks round from here, because one of its poles points nearly at us.
-  const [, , pole] = axesOf(inCosmos('vega'));
-  const toUs = axesOf(inCosmos('solar-system')).map((axis) => dot(axis, pole)) as unknown as Way;
-  expect(between(seen('vega', 'sun', TODAY).out, toUs)).toBeLessThan(10);
+  const pole = inSolarSystem(axesOf(inCosmos('vega'))[2]);
+  expect(between(seen('vega', 'sun', TODAY).out, pole)).toBeLessThan(10);
 });

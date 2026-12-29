@@ -362,7 +362,7 @@ Above a globe almost nothing goes over the line. The recipe of a galaxy weighs a
 | Stored | About 200 bytes: a seed, how many stars, the brightest and the faintest, the shape, how it turns, its gas and its dust |
 | Made by rule | Where each star is at any date, how bright it is, and its colour |
 | Loaded | Nothing more. Stars are made in small cells as the eye comes near them |
-| How far it is | Built: our galaxy with 80 billion stars, its arms, its dust and its gas, as it grows from a small knot into a disc, and its four neighbours at their true places |
+| How far it is | Built: our galaxy with 80 billion stars, its arms, its dust and its gas, as it grows from a small knot into a disc, and its four neighbours at their true places. Beyond them 16 more out to 320 million light years, such as the Whirlpool, the Sombrero and M87, with the clusters of Virgo and Coma. Each leans and turns as the true one does ([D-0128](decisions/0128-a-galaxy-far-off-is-one-small-disc.md)) |
 
 **On into its stars.** The disc has no wall to go through. As the eye goes in, stars that were too faint come out of the glow, and the glow gives up as much light as they bring. So the light stays the same, and no star ever pops up. By and by the disc is a band of light all round, and the nearest stars pass by.
 
@@ -1087,7 +1087,7 @@ As of 28 December 2026. [status.md](status.md) is always newer.
 | Part | Built | Tried | Being built, or only designed |
 |---|---|---|---|
 | Moving, time and the tree | The view, exact time, the four controls, the flow of time, how things grow, depth, the glide and flights | | Being built: a finer clock for the first instants |
-| Deep space | The web with its gas through all its ages, our galaxy and its four neighbours, crowds of stars by rule | | Designed: true stars by name, the black hole, the diagram at the top |
+| Deep space | The web with its gas through all its ages, our galaxy with its four neighbours and 16 true galaxies beyond them, crowds of stars by rule, and 21 true stars by name | | Designed: the whole sky of true stars, the black hole, the diagram at the top |
 | Systems and planets | The true Solar System from its cloud to today, the Earth through its ages with its drifting lands and its ice | | Being built: true coasts of the past. Designed: life, peoples and borders on the globe |
 | The bridge | The way from a camera's light to ink, the lean of the eye, the city that rises out of its picture | | Designed: the proof on two laptops |
 | The near ground | The middle of New York with every building, its trees, boats, cars and people, blocks for wide views, walls down to single bricks, five themes | One neighbourhood of New York through its years | Being built: all five boroughs, in a pack of their own |

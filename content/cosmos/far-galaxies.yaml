@@ -402,8 +402,8 @@ look: dust
 material: dust
 seed: 213
 rags: 0.95
-dims: 0.72
-spread: { disc: { radius: 1.3e20, half: 4e19, thick: 6e18 } }
+dims: 0.85
+spread: { disc: { radius: 1.5e20, half: 5e19, thick: 4e18 } }
 there:
   - { date: -12600000000, share: 0 }
   - { date: -9000000000, share: 1 }
@@ -1000,7 +1000,7 @@ of: block:cosmos/pinwheel
 look: stars
 material: plasma
 seed: 238
-count: 610000000
+count: 1200000000
 greatest: 1000
 each: { light: { watts: { least: 4e27, most: 4e30 }, kelvin: { least: 3800, most: 6200 } } }
 spread: { disc: { radius: 9.62e20, half: 3.1e20, thick: 7e18 } }
@@ -1019,7 +1019,7 @@ of: block:cosmos/pinwheel
 look: stars
 material: plasma
 seed: 239
-count: 67000000
+count: 140000000
 greatest: 1000
 each: { light: { watts: { least: 4e27, most: 4e30 }, kelvin: { least: 3700, most: 5200 } } }
 spread: { ball: { radius: 1.2e20, half: 1.6e19 } }
@@ -1036,7 +1036,7 @@ of: block:cosmos/pinwheel
 look: stars
 material: plasma
 seed: 240
-count: 340000000
+count: 690000000
 greatest: 50
 each: { light: { watts: { least: 2e27, most: 2e32 }, kelvin: { least: 5800, most: 22000 } } }
 spread:
@@ -1059,7 +1059,7 @@ of: block:cosmos/pinwheel
 look: crowds
 material: plasma
 seed: 241
-count: 8400
+count: 21000
 greatest: 12
 each:
   {
@@ -1088,7 +1088,7 @@ look: gas
 material: gas
 seed: 242
 rags: 0.6
-light: { watts: 3.958e36, kelvin: 24000 }
+light: { watts: 7.351e36, kelvin: 24000 }
 spread:
   disc:
     radius: 8.14e20
@@ -1110,7 +1110,7 @@ material: gas
 seed: 243
 rags: 0.95
 light:
-  watts: 7.421e35
+  watts: 1.378e36
   lines:
     - { wave: 6.563e-7, share: 0.8 }
     - { wave: 4.861e-7, share: 0.2 }
@@ -1177,7 +1177,7 @@ of: block:cosmos/whirlpool
 look: stars
 material: plasma
 seed: 245
-count: 700000000
+count: 850000000
 greatest: 1000
 each: { light: { watts: { least: 4e27, most: 4e30 }, kelvin: { least: 3800, most: 6200 } } }
 spread: { disc: { radius: 5.07e20, half: 1.75e20, thick: 6e18 } }
@@ -1196,7 +1196,7 @@ of: block:cosmos/whirlpool
 look: stars
 material: plasma
 seed: 246
-count: 170000000
+count: 210000000
 greatest: 1000
 each: { light: { watts: { least: 4e27, most: 4e30 }, kelvin: { least: 3700, most: 5200 } } }
 spread: { ball: { radius: 1.1e20, half: 1.6e19 } }
@@ -1213,7 +1213,7 @@ of: block:cosmos/whirlpool
 look: stars
 material: plasma
 seed: 247
-count: 360000000
+count: 440000000
 greatest: 50
 each: { light: { watts: { least: 2e27, most: 2e32 }, kelvin: { least: 5800, most: 22000 } } }
 spread:
@@ -1236,7 +1236,7 @@ of: block:cosmos/whirlpool
 look: crowds
 material: plasma
 seed: 248
-count: 9000
+count: 12000
 greatest: 12
 each:
   {
@@ -1265,7 +1265,7 @@ look: gas
 material: gas
 seed: 249
 rags: 0.6
-light: { watts: 4.147e36, kelvin: 24000 }
+light: { watts: 4.925e36, kelvin: 24000 }
 spread:
   disc:
     radius: 4.29e20
@@ -1287,7 +1287,7 @@ material: gas
 seed: 250
 rags: 0.95
 light:
-  watts: 8.64e35
+  watts: 1.026e36
   lines:
     - { wave: 6.563e-7, share: 0.8 }
     - { wave: 4.861e-7, share: 0.2 }
@@ -1352,7 +1352,7 @@ of: block:cosmos/ngc-5195
 look: stars
 material: plasma
 seed: 252
-count: 210000000
+count: 270000000
 greatest: 1000
 each: { light: { watts: { least: 4e27, most: 4e30 }, kelvin: { least: 3800, most: 5400 } } }
 spread: { ball: { radius: 1.38e20, half: 1.656e19 } }
@@ -1369,7 +1369,7 @@ of: block:cosmos/ngc-5195
 look: stars
 material: plasma
 seed: 253
-count: 300000000
+count: 390000000
 greatest: 1000
 each: { light: { watts: { least: 4e27, most: 4e30 }, kelvin: { least: 3800, most: 5400 } } }
 spread: { ball: { radius: 2.4e20, half: 9.66e19 } }
@@ -1382,6 +1382,7 @@ evidence: [{ source: block:cosmos/known-galaxies, sure: worked out }]
 
 ---
 # A bright ball of old stars in a flat disc, seen nearly from its edge. A dark ring of dust lies round it like the brim of a hat.
+# How it leans is measured. Which way it turns is a guess.
 thing: block:cosmos/sombrero
 names:
   - { name: "The Sombrero galaxy, M104", language: en }
@@ -1400,7 +1401,7 @@ reach:
 flow: [{ pace: 60000000 years }]
 evidence:
   - { source: block:cosmos/known-galaxies, sure: measured }
-  - { source: block:cosmos/krause-2006, sure: measured, facts: [frame] }
+  - { source: block:cosmos/krause-2006, sure: example, facts: [frame] }
   - { source: block:cosmos/gadotti-2012, sure: worked out, facts: [reach] }
   - { source: block:cosmos/van-dokkum-2013, sure: example, facts: [life, reach] }
 
@@ -1411,7 +1412,7 @@ of: block:cosmos/sombrero
 look: stars
 material: plasma
 seed: 254
-count: 850000000
+count: 1200000000
 greatest: 1000
 each: { light: { watts: { least: 4e27, most: 4e30 }, kelvin: { least: 3800, most: 6200 } } }
 spread: { disc: { radius: 5.72e20, half: 1.75e20, thick: 4.5e18 } }
@@ -1430,7 +1431,7 @@ of: block:cosmos/sombrero
 look: stars
 material: plasma
 seed: 255
-count: 980000000
+count: 1400000000
 greatest: 1000
 each: { light: { watts: { least: 4e27, most: 4e30 }, kelvin: { least: 3700, most: 5600 } } }
 spread: { ball: { radius: 2.88e20, half: 3.456e19 } }
@@ -1447,7 +1448,7 @@ of: block:cosmos/sombrero
 look: stars
 material: plasma
 seed: 256
-count: 1400000000
+count: 2000000000
 greatest: 1000
 each: { light: { watts: { least: 4e27, most: 4e30 }, kelvin: { least: 3700, most: 5600 } } }
 spread: { ball: { radius: 7e20, half: 2.016e20 } }
@@ -1465,7 +1466,7 @@ of: block:cosmos/sombrero
 look: stars
 material: plasma
 seed: 257
-count: 6200000
+count: 10000000
 greatest: 50
 each: { light: { watts: { least: 2e27, most: 2e32 }, kelvin: { least: 5800, most: 22000 } } }
 spread: { disc: { radius: 4.84e20, hole: 4.375e19, half: 2.013e20, thick: 2.25e18 } }
@@ -1482,7 +1483,7 @@ of: block:cosmos/sombrero
 look: crowds
 material: plasma
 seed: 258
-count: 58
+count: 72
 greatest: 12
 each:
   {
@@ -1505,7 +1506,7 @@ look: gas
 material: gas
 seed: 259
 rags: 0.6
-light: { watts: 2.097e35, kelvin: 24000 }
+light: { watts: 2.903e35, kelvin: 24000 }
 spread: { disc: { radius: 4.84e20, hole: 4.375e19, half: 2.013e20, thick: 1.575e18 } }
 there:
   - { date: -9500000000, share: 0 }
@@ -1521,7 +1522,7 @@ material: gas
 seed: 260
 rags: 0.95
 light:
-  watts: 1.966e34
+  watts: 2.722e34
   lines:
     - { wave: 6.563e-7, share: 0.8 }
     - { wave: 4.861e-7, share: 0.2 }
@@ -1634,7 +1635,7 @@ of: block:cosmos/m87
 look: stars
 material: plasma
 seed: 264
-count: 3100000000
+count: 3500000000
 greatest: 1000
 each: { light: { watts: { least: 4e27, most: 4e30 }, kelvin: { least: 3700, most: 5300 } } }
 spread: { ball: { radius: 9.3e20, half: 1.116e20 } }
@@ -1651,7 +1652,7 @@ of: block:cosmos/m87
 look: stars
 material: plasma
 seed: 265
-count: 4400000000
+count: 4900000000
 greatest: 1000
 each: { light: { watts: { least: 4e27, most: 4e30 }, kelvin: { least: 3700, most: 5300 } } }
 spread: { ball: { radius: 2.2e21, half: 6.51e20 } }
@@ -1712,7 +1713,7 @@ of: block:cosmos/m49
 look: stars
 material: plasma
 seed: 267
-count: 3100000000
+count: 4300000000
 greatest: 1000
 each: { light: { watts: { least: 4e27, most: 4e30 }, kelvin: { least: 3700, most: 5300 } } }
 spread: { ball: { radius: 9e20, half: 1.08e20 } }
@@ -1729,7 +1730,7 @@ of: block:cosmos/m49
 look: stars
 material: plasma
 seed: 268
-count: 4400000000
+count: 6100000000
 greatest: 1000
 each: { light: { watts: { least: 4e27, most: 4e30 }, kelvin: { least: 3700, most: 5300 } } }
 spread: { ball: { radius: 1.9e21, half: 6.3e20 } }
@@ -1790,7 +1791,7 @@ of: block:cosmos/m86
 look: stars
 material: plasma
 seed: 270
-count: 1900000000
+count: 3000000000
 greatest: 1000
 each: { light: { watts: { least: 4e27, most: 4e30 }, kelvin: { least: 3700, most: 5300 } } }
 spread: { ball: { radius: 8.4e20, half: 1.008e20 } }
@@ -1807,7 +1808,7 @@ of: block:cosmos/m86
 look: stars
 material: plasma
 seed: 271
-count: 2600000000
+count: 4300000000
 greatest: 1000
 each: { light: { watts: { least: 4e27, most: 4e30 }, kelvin: { least: 3700, most: 5300 } } }
 spread: { ball: { radius: 1.7e21, half: 5.88e20 } }
@@ -1868,7 +1869,7 @@ of: block:cosmos/m60
 look: stars
 material: plasma
 seed: 273
-count: 1900000000
+count: 2700000000
 greatest: 1000
 each: { light: { watts: { least: 4e27, most: 4e30 }, kelvin: { least: 3700, most: 5300 } } }
 spread: { ball: { radius: 6.6e20, half: 7.92e19 } }
@@ -1885,7 +1886,7 @@ of: block:cosmos/m60
 look: stars
 material: plasma
 seed: 274
-count: 2600000000
+count: 3900000000
 greatest: 1000
 each: { light: { watts: { least: 4e27, most: 4e30 }, kelvin: { least: 3700, most: 5300 } } }
 spread: { ball: { radius: 1.5e21, half: 4.62e20 } }
@@ -1918,7 +1919,7 @@ there:
 evidence: [{ source: block:cosmos/known-galaxies, sure: worked out }]
 
 ---
-# The fairest spiral of the cluster, seen from above.
+# The fairest spiral of the cluster, seen from above. How it leans is measured. Which way it turns is a guess.
 thing: block:cosmos/m100
 names:
   - { name: M100, language: en }
@@ -1937,6 +1938,7 @@ reach:
 flow: [{ pace: 60000000 years }]
 evidence:
   - { source: block:cosmos/lang-2020, sure: measured }
+  - { source: block:cosmos/lang-2020, sure: example, facts: [frame] }
   - { source: block:cosmos/known-galaxies, sure: worked out, facts: [reach] }
   - { source: block:cosmos/van-dokkum-2013, sure: example, facts: [life, reach] }
 
@@ -1947,7 +1949,7 @@ of: block:cosmos/m100
 look: stars
 material: plasma
 seed: 276
-count: 890000000
+count: 1500000000
 greatest: 1000
 each: { light: { watts: { least: 4e27, most: 4e30 }, kelvin: { least: 3800, most: 6200 } } }
 spread: { disc: { radius: 6.5e20, half: 2.381e20, thick: 7e18 } }
@@ -1966,7 +1968,7 @@ of: block:cosmos/m100
 look: stars
 material: plasma
 seed: 277
-count: 230000000
+count: 390000000
 greatest: 1000
 each: { light: { watts: { least: 4e27, most: 4e30 }, kelvin: { least: 3700, most: 5200 } } }
 spread: { ball: { radius: 1.429e20, half: 3.125e19 } }
@@ -1983,7 +1985,7 @@ of: block:cosmos/m100
 look: stars
 material: plasma
 seed: 278
-count: 310000000
+count: 560000000
 greatest: 50
 each: { light: { watts: { least: 2e27, most: 2e32 }, kelvin: { least: 5800, most: 22000 } } }
 spread:
@@ -2006,7 +2008,7 @@ of: block:cosmos/m100
 look: crowds
 material: plasma
 seed: 279
-count: 7600
+count: 16000
 greatest: 12
 each:
   {
@@ -2035,7 +2037,7 @@ look: gas
 material: gas
 seed: 280
 rags: 0.6
-light: { watts: 3.734e36, kelvin: 24000 }
+light: { watts: 6.15e36, kelvin: 24000 }
 spread:
   disc:
     radius: 5.5e20
@@ -2057,7 +2059,7 @@ material: gas
 seed: 281
 rags: 0.95
 light:
-  watts: 5.445e35
+  watts: 8.969e35
   lines:
     - { wave: 6.563e-7, share: 0.8 }
     - { wave: 4.861e-7, share: 0.2 }
@@ -2159,7 +2161,7 @@ of: block:cosmos/ngc-4889
 look: stars
 material: plasma
 seed: 284
-count: 5200000000
+count: 9600000000
 greatest: 1000
 each: { light: { watts: { least: 4e27, most: 4e30 }, kelvin: { least: 3700, most: 5300 } } }
 spread: { ball: { radius: 1.8e21, half: 2.16e20 } }
@@ -2176,7 +2178,7 @@ of: block:cosmos/ngc-4889
 look: stars
 material: plasma
 seed: 285
-count: 7300000000
+count: 13000000000
 greatest: 1000
 each: { light: { watts: { least: 4e27, most: 4e30 }, kelvin: { least: 3700, most: 5300 } } }
 spread: { ball: { radius: 3.4e21, half: 1.26e21 } }
@@ -2237,7 +2239,7 @@ of: block:cosmos/ngc-4874
 look: stars
 material: plasma
 seed: 287
-count: 4000000000
+count: 7700000000
 greatest: 1000
 each: { light: { watts: { least: 4e27, most: 4e30 }, kelvin: { least: 3700, most: 5300 } } }
 spread: { ball: { radius: 2.4e21, half: 2.88e20 } }
@@ -2254,7 +2256,7 @@ of: block:cosmos/ngc-4874
 look: stars
 material: plasma
 seed: 288
-count: 5600000000
+count: 11000000000
 greatest: 1000
 each: { light: { watts: { least: 4e27, most: 4e30 }, kelvin: { least: 3700, most: 5300 } } }
 spread: { ball: { radius: 4.4e21, half: 1.68e21 } }
