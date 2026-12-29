@@ -29,6 +29,7 @@ import {
   landUnder,
   lineOfSight,
   metUnder,
+  middleTold,
   spotAsHigh,
   spotOn,
   type UnderMiddle,
@@ -85,7 +86,7 @@ describe.each<TinyWorld | 'street'>(['street', 'one', 'two'])('in world %s', { t
         expect(under.met?.material, where).toBe(truth?.material);
         seen.set(truth?.sort ?? 'nothing', (seen.get(truth?.sort ?? 'nothing') ?? 0) + 1);
         if (!under.met || !truth) continue;
-        // The picture has its middle on the land, and the oracle where the view tells it.
+        // Close by the picture has its middle on the land, and the oracle where the view tells it.
         expect(Math.abs(scene.stand.nearer + under.met.nearer - truth.nearer), where).toBeLessThan(0.1);
         for (const axis of [0, 1, 2] as const) {
           expect(Math.abs((under.met.out[axis] ?? 0) - truth.out[axis]), where).toBeLessThan(0.01);
@@ -102,11 +103,11 @@ describe.each<TinyWorld | 'street'>(['street', 'one', 'two'])('in world %s', { t
     expect(left).toBeLessThan(110);
   });
 
-  test('a flat picture has its middle on the land, however high its view tells the place there', () => {
+  test('a flat picture has its middle on the land from close by, however high its view tells the place there', () => {
     const random = randomWholes(219n);
     const share = () => random(0, 1 << 30) / (1 << 30);
     const body = bodyUnder(world, ground.of) ?? ground.of;
-    const met = { onLand: 0, rising: 0, lifted: 0, besides: 0 };
+    const met = { asTold: 0, onItsWay: 0, onLand: 0, rising: 0, lifted: 0, besides: 0 };
     const far: number[] = [];
     const { finest = 0 } = known.outside(ground.of)?.ground?.heights ?? {};
     for (const date of dates) {
@@ -142,17 +143,21 @@ describe.each<TinyWorld | 'street'>(['street', 'one', 'two'])('in world %s', { t
           met.besides += 1;
           continue;
         }
-        const off = Math.abs(scene.stand.nearer - land);
-        expect(off, where).toBeLessThan(asNear);
-        far.push(off);
-        met.onLand += 1;
+        const { nearer } = scene.stand;
+        expect(nearer, where).toBeGreaterThan(middleTold(land - asNear, width) - 1e-6);
+        expect(nearer, where).toBeLessThan(middleTold(land + asNear, width) + 1e-6);
+        far.push(Math.abs(nearer - middleTold(land, width)));
+        const goes = nearer / land;
+        met[goes === 0 ? 'asTold' : goes < 0.99 ? 'onItsWay' : 'onLand'] += 1;
         if (risen < 1) met.rising += 1;
         if (height !== 0) met.lifted += 1;
       }
     }
     // On most of the land that curve is as good as the recipe.
     expect(far.sort((one, other) => one - other)[far.length >> 1]).toBeLessThan(0.05);
-    expect(met.onLand).toBeGreaterThan(150);
+    expect(met.onLand).toBeGreaterThan(100);
+    expect(met.onItsWay).toBeGreaterThan(3);
+    expect(met.asTold).toBeGreaterThan(20);
     expect(met.lifted).toBeGreaterThan(80);
     expect(met.besides).toBeGreaterThan(5);
   });
@@ -171,7 +176,8 @@ describe.each<TinyWorld | 'street'>(['street', 'one', 'two'])('in world %s', { t
       const [{ risen = 0 } = {}] = planOf(known, view, WINDOW).lands;
       const land = landUnder(told, lineOfSight(world, view, ground), risen) ?? Number.NaN;
       const { stand } = sceneOf(known, view, WINDOW) as Scene;
-      expect(Math.abs(stand.nearer - land), `picture ${picture}`).toBeLessThan(0.05);
+      expect(stand.nearer, `picture ${picture}`).toBeGreaterThan(middleTold(land - 0.05, view.width) - 1e-6);
+      expect(stand.nearer, `picture ${picture}`).toBeLessThan(middleTold(land + 0.05, view.width) + 1e-6);
       risenTo.add(risen);
     }
     expect(risenTo.size).toBeGreaterThan(20);

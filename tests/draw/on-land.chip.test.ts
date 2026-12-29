@@ -89,9 +89,13 @@ describe('a view that does not know how high the land is', { timeout: PATIENCE }
     ['the pavement', PAVEMENT],
     ['the edge of a roof', EDGE_OF_A_ROOF],
   ])('shows %s as one that knows it does', async (_, spot) => {
-    for (const width of [25, 1.5]) {
+    // In the widest of them the middle is on its way to the land.
+    for (const width of [600, 25, 1.5]) {
       const picture = await drawn(planThrough(spot, width, spot.high));
-      expect(apart(picture, await drawn(planThrough(spot, width, -30)), 8), `${width} m`).toBeLessThan(0.005);
+      for (const height of [0, -30]) {
+        const other = await drawn(planThrough(spot, width, height));
+        expect(apart(picture, other, 8), `${width} m, told ${height} m`).toBeLessThan(0.005);
+      }
     }
   });
 

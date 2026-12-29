@@ -116,6 +116,19 @@ const STEP = 0.05;
 const [BEFORE, BEHIND] = [600, 600];
 
 /**
+ * How far before the place that its view tells a picture has its middle, where the line of sight comes to the land so many
+ * metres before that place. In a picture more than 32 times as wide as that is far, it stays. At 16 times it is on the land.
+ * In between, each time that the width shrinks by the same share counts the same. It begins and ends without a jerk.
+ */
+export function middleTold(land: number, width: number): number {
+  const times = width / Math.abs(land);
+  if (land === 0 || times >= 32) return 0;
+  if (times <= 16) return land;
+  const gone = 5 - Math.log2(times);
+  return land * (3 * gone ** 2 - 2 * gone ** 3);
+}
+
+/**
  * How far before the middle of the picture the line comes to the land, toward the eye, in metres. All of the land may have
  * risen no more than a part of the way to its own height.
  */

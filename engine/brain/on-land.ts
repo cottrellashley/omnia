@@ -11,16 +11,23 @@ import { lineIn, onLine, outOfBall, type SightLine } from './sight-line.ts';
 import { seenIn } from './stand.ts';
 import { lengthOf, minus, times, type Vector } from './vectors.ts';
 import type { Along } from './ways.ts';
-import { risenAt } from './widths.ts';
+import { goneFrom, risenAt, softly } from './widths.ts';
 
 /*
  * Where the middle of a picture lies on the land, by decision note D-0227.
  *
  * A flat picture is the same wherever on the line of sight its middle lies. A view tells one of those places. It may lie
  * under the land, because nobody tells a view how high that is where somebody comes in from afar. After a click on the top
- * of a house it lies high over the land. So a plan takes the place where the line comes to the land. What covers the
- * ground, the shadows and the depths are counted from there, and whatever stands on the ground stands before it.
+ * of a house it lies high over the land. So close by a plan takes the place where the line comes to the land. What covers
+ * the ground, the shadows and the depths are counted from there, and whatever stands on the ground stands before it.
  */
+
+/**
+ * The middle leaves its place for the land in a picture that is 32 times as wide as the two lie apart, and it has come there
+ * at 16 times. In a wider one all of the land lies near enough to the middle wherever that is. What covers the ground and
+ * the ball under it are laid pixel for pixel there, and would be blurred by a part of a pixel if the middle went up.
+ */
+const LEAVES = { fromTimes: 32, toTimes: 16 };
 
 /** How far before the middle of a picture the land lies, and what says so. */
 export interface LandThere {
@@ -33,7 +40,8 @@ const AS_TOLD: LandThere = { nearer: 0, restsOn: { directory: [], pages: [] } };
 
 /**
  * Finds the land in the middle of a picture along the ways that it is told on. Nothing moves where the picture has depth,
- * where no ground has risen in the middle of it, and while nobody knows how high that lies.
+ * where no ground has risen in the middle of it, while nobody knows how high that lies, and in a picture that is much wider
+ * than the way to it is long.
  */
 export function landThere(known: Known, ways: readonly [Along, ...Along[]]): LandThere {
   const [{ stand }] = ways;
@@ -53,14 +61,21 @@ export function landThere(known: Known, ways: readonly [Along, ...Along[]]): Lan
     return { nearer: isKnown ? nearer : undefined, ...heights.read() };
   });
   const those = found.flatMap(({ nearer }) => (nearer === undefined ? [] : [nearer]));
+  // Where two pieces lie there, one hides the other.
+  const nearest = those.length === 0 ? 0 : Math.max(...those);
   return {
-    // Where two pieces lie there, one hides the other.
-    nearer: those.length === 0 ? 0 : Math.max(...those),
+    nearer: nearest * goneOver(Math.abs(nearest), width),
     restsOn: {
       directory: found.flatMap(({ restsOn }) => restsOn.directory),
       pages: [...new Set(found.flatMap(({ restsOn }) => restsOn.pages))],
     },
   };
+}
+
+/** How much of the way to the land the middle of a picture has gone, where the two lie so many metres apart. */
+function goneOver(apart: number, width: number): number {
+  if (apart === 0) return 0;
+  return softly(goneFrom(LEAVES.fromTimes * apart, LEAVES.toTimes * apart, width));
 }
 
 /** The pieces of ground on a body, as far as they lie on some ways or right beside them. */
