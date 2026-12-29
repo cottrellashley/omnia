@@ -10,6 +10,12 @@ import { filesOfTests, misnamed, ON_CHIP, TIMED } from './test-files.ts';
 /** The one file that draws the photographs. Each of its tests is one view on their list. */
 const PHOTOGRAPHS = 'tests/photographs/photographs.chip.test.ts';
 
+/**
+ * The cook and the brain make a great many things that they throw away at once. With so many MB of room for those, a worker
+ * spends a tenth less of its time, because it clears them away less often.
+ */
+const ROOM_FOR_THE_SHORT_LIVED = '--execArgv=--max-semi-space-size=64';
+
 /** The files that took the longest are named in the line of their check: at most so many, and none that was quicker. */
 const LONGEST = { files: 4, fromSeconds: 20 };
 
@@ -78,7 +84,7 @@ async function runPlainTests(root: string, files: readonly string[]): Promise<Ou
   const timed = files.filter((path) => path.endsWith(TIMED));
   const others = files.filter((path) => !timed.includes(path));
   // Each file of tests has a worker to itself. In a shared one, a file would find every module as the last file left it.
-  const { said, longest, faults } = await runTests(root, others, others);
+  const { said, longest, faults } = await runTests(root, others, [...others, ROOM_FOR_THE_SHORT_LIVED]);
   if (timed.length === 0) return { said: `${said}${longest}`, faults };
   const alone = await inTurn(() => runTests(root, timed, [...timed, '--no-file-parallelism']));
   return {

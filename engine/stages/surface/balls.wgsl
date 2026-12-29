@@ -48,6 +48,8 @@ struct Ball {
   @align(16) dated: Dated,
   // The maps of the climate that its land shows.
   @align(16) climate: ClimateMaps,
+  // Of one that gives light, how many times as hot it is as one whose light is white.
+  warmth: f32,
 }
 
 // The sheets of one layer: the first in the list, and how many.
@@ -364,7 +366,7 @@ fn told_by(which: u32, spot: Ground) -> f32 {
 fn ground_at(ball: u32, spot: Ground, toward: vec3f, square: f32, pixel: f32) -> Skin {
   let up = spot.up;
   let axes = balls[ball].axes;
-  let bare = Spot(up * axes, dot(up, axes[2]), pixel / max(pow(square, 0.75), 0.1), square, balls[ball].climate);
+  let bare = Spot(up * axes, dot(up, axes[2]), pixel / max(pow(square, 0.75), 0.1), square, balls[ball].climate, balls[ball].warmth);
   var skin = Skin(vec3f(0), 0, vec3f(0), 1, vec3f(0), 0);
   var left = 1.0;
   if balls[ball].sky.share > 0 {
@@ -387,12 +389,12 @@ fn ground_at(ball: u32, spot: Ground, toward: vec3f, square: f32, pixel: f32) ->
   // over the other, so does its pattern. If one size became the other, all of the pattern would slide over the ground.
   let rung = select(LOOKS_END, WHOLE_FACE, is_mapped);
   var grain = vec4f(0);
-  for (var turn = 0u; turn < 2; turn += 1) {
+  for (var turn = select(0u, 1u, seen.coarse >= 1); turn < 2; turn += 1) {
     let share = select(seen.coarse, 1 - seen.coarse, turn == 0);
-    if share <= 0 { continue; }
     let ends = select(COARSE_ENDS, select(LOOKS_END, seen.mapped, is_mapped), turn == 0);
     // Slopes come and go softly, as in `coming_over`.
     grain += vec4f(vec3f(smoothstep(0, 1, share)), share) * grain_of(look, bare, ends, rung);
+    if turn == 1 || seen.coarse <= 0 { break; }
   }
   // Land in a picture hides the body, so nobody works out how that one looks there.
   if !hides_body(seen) {
@@ -400,6 +402,7 @@ fn ground_at(ball: u32, spot: Ground, toward: vec3f, square: f32, pixel: f32) ->
     for (var turn = select(1u, 0u, changed < 1); turn < 2; turn += 1) {
       let one = skin_of(select(look, balls[ball].look_before, turn == 0), bare);
       ground = mixed(ground, one, select(changed, 1.0, turn == 0));
+      if turn == 1 { break; }
     }
     if !is_mapped {
       ground.leans += changed * grain.xyz;
@@ -466,7 +469,7 @@ fn add_layers(
     }
     if covers <= 0 { continue; }
     let turned = carriers[sheets[by].carrier].axes;
-    let one = skin_of(sheets[by].look, Spot(up * turned, bare.north, bare.pixel, bare.square, bare.climate));
+    let one = skin_of(sheets[by].look, Spot(up * turned, bare.north, bare.pixel, bare.square, bare.climate, bare.warmth));
     let share = *left * covers * one.hides;
     *skin = added(*skin, one, turned, share);
     *left -= share;
