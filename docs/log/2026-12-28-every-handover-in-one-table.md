@@ -13,3 +13,5 @@
 **What is still missing.** Six lines of the table do not hold yet, two nearly do, and five have to be seen, or seen again. The film has not been made in a real Chrome by this command yet, only on the software chip.
 
 The test of the brain's speed also got a yardstick. It held 2 ms on whatever machine the cloud gave, and those differ by a factor of three by the hour. It now times a fixed piece of work beside the brain, and lets a slower machine take as many times as long. What this gives up: on a slow machine, a brain that has become slower by less than the machine is slow goes unseen. The limit itself is as it was.
+
+One test of the proof drew each of its pictures twice, and on a slow machine it ran out of its two minutes. It draws each of them once now, and asks the same of them.
