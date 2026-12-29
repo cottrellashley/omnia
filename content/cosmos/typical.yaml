@@ -108,6 +108,8 @@ covers:
   - { name: sea, look: open sea, material: sea-water }
   - { name: early sea, look: open sea, material: sea-water, state: early }
   - { name: sand, look: blown sand, material: sand }
+  - { name: beach, look: beach, material: sand }
+  - { name: wet sand, look: wet sand, material: sand }
   - { name: gravel, look: stones, material: gravel }
   - { name: dunes, look: dunes, material: sand }
   - { name: rock, look: bare rock, material: rock }
@@ -507,6 +509,25 @@ things:
     wide: { least: 0.08, most: 0.25 }
     rain: { least: 150, most: 20000 }
 
+# What lies along the line between land and water. One number for each place of a shore says how bare it is. So where there is a beach
+# there is wet sand before it, and where the sand ends there are stones.
+shores:
+  - name: sandy shore
+    strips:
+      - { cover: gravel, share: 0.8, wide: 26 }
+      - { cover: beach, share: 0.6, wide: 45 }
+      - { cover: wet sand, share: 0.6, wide: 14 }
+  - name: stony shore
+    strips:
+      - { cover: gravel, wide: 30 }
+      - { cover: beach, share: 0.2, wide: 30 }
+      - { cover: wet sand, share: 0.2, wide: 12 }
+  - name: muddy shore
+    strips:
+      - { cover: mud, wide: 40 }
+      - { cover: beach, share: 0.35, wide: 35 }
+      - { cover: wet sand, share: 0.35, wide: 14 }
+
 kinds:
   # Most looks bring shapes of their own, up to several hundred metres across: dunes, ledges, floes, ponds and pools. So the
   # waves of a kind that they cover are broad and soft, or two dunes would stand in one place, and a pond on a slope.
@@ -521,6 +542,7 @@ kinds:
     warmest: { least: -100, most: 1 }
     waves: [{ across: 1800, high: 30, form: hills }]
     covers: [{ cover: ice }, { cover: rock, share: 0.05, across: 60, where: steep }]
+    shore: stony shore
   - name: sea ice
     on: [ice on the sea]
     waves: []
@@ -546,6 +568,7 @@ kinds:
     rain: { least: 0, most: 110 }
     waves: [{ across: 2600, high: 30, form: hills }]
     covers: [{ cover: dunes }]
+    shore: sandy shore
   - name: stony desert
     on: [land]
     warmest: { least: 1, most: 80 }
@@ -555,6 +578,7 @@ kinds:
       - { cover: gravel }
       - { cover: sand, share: 0.3, across: 120, where: low }
       - { cover: rock, share: 0.2, across: 60, where: steep }
+    shore: sandy shore
     stands: [{ sort: tussock, apart: 9 }, { sort: cactus, apart: 26 }]
 
   # Before there was anything alive on land.
@@ -569,6 +593,7 @@ kinds:
       - { cover: gravel, share: 0.4, across: 90, where: low }
       - { cover: sand, share: 0.15, across: 50, where: low }
       - { cover: mud, share: 0.12, across: 150, where: low }
+    shore: stony shore
 
   # The first plants, which grew no higher than a hand.
   - name: moss ground
@@ -581,6 +606,7 @@ kinds:
       - { cover: rock }
       - { cover: gravel, share: 0.35, across: 90 }
       - { cover: moss, share: 0.4, across: 60, where: low }
+    shore: stony shore
     stands: [{ sort: cushion, apart: 1.2, on: [moss] }, { sort: stalk, apart: 1, on: [moss, gravel] }]
 
   # Land with plants, from the cold to the hot.
@@ -593,6 +619,7 @@ kinds:
       - { cover: tundra }
       - { cover: gravel, share: 0.12, across: 60, where: high }
       - { cover: marsh, share: 0.12, across: 150, where: low }
+    shore: stony shore
     stands:
       [
         { sort: tussock, apart: 1.6, on: [tundra, marsh] },
@@ -609,6 +636,7 @@ kinds:
       - { cover: scrub }
       - { cover: gravel, share: 0.15, across: 40 }
       - { cover: mud, share: 0.06, across: 120, where: low }
+    shore: sandy shore
     stands: [{ sort: bush, apart: 3.5 }, { sort: tussock, apart: 3 }, { sort: cactus, apart: 17 }]
   - name: first wood
     on: [land]
@@ -617,6 +645,7 @@ kinds:
     rain: { least: 420, most: 20000 }
     waves: [{ across: 1400, high: 40, form: hills }]
     covers: [{ cover: floor of ferns }, { cover: moss, share: 0.25, across: 40 }]
+    shore: sandy shore
     stands: [{ sort: tree, apart: 9 }, { sort: bush, apart: 6 }, { sort: cushion, apart: 3 }]
   - name: fern wood
     on: [land]
@@ -626,6 +655,7 @@ kinds:
     rain: { least: 420, most: 20000 }
     waves: [{ across: 1400, high: 40, form: hills }]
     covers: [{ cover: floor of ferns }, { cover: old marsh, share: 0.1, across: 80, where: low }]
+    shore: sandy shore
     stands:
       [
         { sort: tree, apart: 8, on: [floor of ferns] },
@@ -642,6 +672,7 @@ kinds:
       - { cover: soil }
       - { cover: floor of ferns, share: 0.45, across: 30 }
       - { cover: mud, share: 0.06, across: 120, where: low }
+    shore: sandy shore
     stands:
       [{ sort: tree, apart: 25 }, { sort: bush, apart: 8 }, { sort: fern, apart: 5, on: [floor of ferns] }]
   - name: fern swamp
@@ -651,6 +682,7 @@ kinds:
     rain: { least: 1050, most: 20000 }
     waves: [{ across: 700, high: 3, form: hills }]
     covers: [{ cover: old marsh }, { cover: floor of ferns, share: 0.5, across: 60, where: high }]
+    shore: muddy shore
     stands: [{ sort: tree, apart: 8, on: [floor of ferns] }, { sort: fern, apart: 2.5, on: [floor of ferns] }]
   - name: conifer wood
     on: [land]
@@ -659,6 +691,7 @@ kinds:
     rain: { least: 420, most: 20000 }
     waves: [{ across: 1500, high: 60, form: hills }, { across: 180, high: 6, form: hills }]
     covers: [{ cover: floor of needles }, { cover: floor of ferns, share: 0.3, across: 40 }]
+    shore: sandy shore
     stands: [{ sort: tree, apart: 9 }, { sort: fern, apart: 4 }, { sort: bush, apart: 9 }]
   - name: needle wood
     on: [land]
@@ -673,6 +706,7 @@ kinds:
         { cover: moss, share: 0.3, across: 30 },
         { cover: marsh, share: 0.06, across: 100, where: low },
       ]
+    shore: stony shore
     stands: [{ sort: tree, apart: 6 }, { sort: cushion, apart: 2, on: [moss] }, { sort: bush, apart: 9 }]
   - name: mixed wood
     on: [land]
@@ -685,6 +719,7 @@ kinds:
       - { cover: floor of a wood }
       - { cover: floor of needles, share: 0.3, across: 50 }
       - { cover: scrub, share: 0.1, across: 40 }
+    shore: stony shore
     stands:
       [
         { sort: tree, apart: 8, on: [floor of a wood, floor of needles] },
@@ -699,6 +734,7 @@ kinds:
     rain: { least: 520, most: 20000 }
     waves: [{ across: 1300, high: 35, form: hills }, { across: 140, high: 4, form: hills }]
     covers: [{ cover: floor of a wood }, { cover: grass, share: 0.1, across: 60 }]
+    shore: sandy shore
     stands:
       [
         { sort: tree, apart: 9, on: [floor of a wood] },
@@ -713,6 +749,7 @@ kinds:
     rain: { least: 480, most: 20000 }
     waves: [{ across: 1300, high: 60, form: hills }, { across: 150, high: 6, form: hills }]
     covers: [{ cover: floor of a wood }, { cover: scrub, share: 0.2, across: 40 }]
+    shore: sandy shore
     stands:
       [{ sort: tree, apart: 8, on: [floor of a wood] }, { sort: bush, apart: 6 }, { sort: fern, apart: 5 }]
   - name: dry tropical wood
@@ -727,6 +764,7 @@ kinds:
         { cover: floor of a wood, share: 0.5, across: 50 },
         { cover: scrub, share: 0.25, across: 20 },
       ]
+    shore: sandy shore
     stands: [{ sort: tree, apart: 14 }, { sort: bush, apart: 8 }, { sort: tussock, apart: 3, on: [soil] }]
   - name: rain forest
     on: [land]
@@ -735,6 +773,7 @@ kinds:
     rain: { least: 1350, most: 20000 }
     waves: [{ across: 1100, high: 30, form: hills }, { across: 130, high: 5, form: hills }]
     covers: [{ cover: floor of a wood }, { cover: floor of ferns, share: 0.2, across: 30 }]
+    shore: sandy shore
     stands: [{ sort: tree, apart: 6.5 }, { sort: fern, apart: 3 }, { sort: bush, apart: 7 }]
   - name: grassland
     on: [land]
@@ -744,6 +783,7 @@ kinds:
     rain: { least: 230, most: 600 }
     waves: [{ across: 1700, high: 25, form: hills }]
     covers: [{ cover: grass }, { cover: soil, share: 0.06, across: 15 }]
+    shore: sandy shore
     stands: [{ sort: tussock, apart: 1.5, on: [grass] }]
   - name: savanna
     on: [land]
@@ -756,6 +796,7 @@ kinds:
       - { cover: soil, share: 0.15, across: 30 }
       - { cover: scrub, share: 0.1, across: 12 }
       - { cover: mud, share: 0.05, across: 130, where: low }
+    shore: sandy shore
     stands: [{ sort: tree, apart: 45 }, { sort: tussock, apart: 1.6, on: [grass] }, { sort: bush, apart: 22 }]
 
   # Only where somebody knows of them.
@@ -765,6 +806,7 @@ kinds:
     life: { start: -390000000 }
     waves: [{ across: 700, high: 2, form: hills }]
     covers: [{ cover: marsh }, { cover: floor of a wood, share: 0.3, across: 50, where: high }]
+    shore: muddy shore
     stands: [{ sort: tree, apart: 12, on: [floor of a wood] }, { sort: fern, apart: 3 }]
   - name: field
     on: [land]
@@ -772,12 +814,14 @@ kinds:
     life: { start: -10000 }
     waves: [{ across: 1800, high: 15, form: hills }]
     covers: [{ cover: field }, { cover: grass, share: 0.15, across: 120 }]
+    shore: sandy shore
   - name: pasture
     on: [land]
     only known: true
     life: { start: -10000 }
     waves: [{ across: 1700, high: 20, form: hills }]
     covers: [{ cover: grass }]
+    shore: sandy shore
     stands: [{ sort: tree, apart: 70 }]
   # From afar a town shows only the first of its covers. With grass there, it looks as green as it is close by.
   - name: town
@@ -786,6 +830,7 @@ kinds:
     life: { start: -10000 }
     waves: [{ across: 1700, high: 12, form: hills }]
     covers: [{ cover: bank of grass }, { cover: trodden earth, share: 0.45, across: 25 }]
+    shore: sandy shore
     stands: [{ sort: tree, apart: 28, on: [bank of grass] }]
   # Where it hardly rains no grass grows between the houses, and trees are few.
   - name: dry town
@@ -794,6 +839,7 @@ kinds:
     life: { start: -10000 }
     waves: [{ across: 1700, high: 12, form: hills }]
     covers: [{ cover: trodden earth }, { cover: trodden sand, share: 0.4, across: 45 }]
+    shore: sandy shore
     stands: [{ sort: tree, apart: 70 }]
   # High mountains, where little but stone holds. Snow lies in their hollows.
   - name: bare rock
@@ -804,6 +850,7 @@ kinds:
       - { cover: rock }
       - { cover: gravel, share: 0.3, across: 70, where: low }
       - { cover: ice, share: 0.1, across: 80, where: low }
+    shore: stony shore
   # The wide dry grass of the ice ages, from Spain to Alaska, on which the mammoths grazed.
   - name: cold steppe
     on: [land]
@@ -814,6 +861,7 @@ kinds:
       - { cover: grass }
       - { cover: soil, share: 0.2, across: 18 }
       - { cover: moss, share: 0.15, across: 30, where: low }
+    shore: stony shore
     stands:
       [
         { sort: tussock, apart: 1.6, on: [grass] },
@@ -829,6 +877,7 @@ kinds:
       - { cover: moss }
       - { cover: floor of a wood, share: 0.35, across: 35 }
       - { cover: marsh, share: 0.12, across: 60, where: low }
+    shore: stony shore
     stands:
       - { sort: tree, apart: 16, on: [moss, floor of a wood] }
       - { sort: cushion, apart: 2, on: [moss] }
@@ -839,6 +888,7 @@ kinds:
     life: { start: -40000000 }
     waves: [{ across: 1600, high: 60, form: hills }, { across: 150, high: 4, form: hills }]
     covers: [{ cover: floor of a wood }, { cover: moss, share: 0.4, across: 30 }]
+    shore: stony shore
     stands: [{ sort: tree, apart: 8 }, { sort: cushion, apart: 2.5, on: [moss] }, { sort: bush, apart: 9 }]
 
 # How people worked the land, on top of whatever else lies there. `known-ground.yaml` says how much of it they farmed and

@@ -4,15 +4,18 @@ import { EDGES_OF_GROUNDS, GROUNDS, type NameOfGround, WORKED } from './grounds.
 import groundsCode from './grounds.wgsl?raw';
 import closeCode from './grounds-close.wgsl?raw';
 import rockCode from './wilds/bare-rock.wgsl?raw';
+import beachCode from './wilds/beach.wgsl?raw';
 import bogCode from './wilds/bog.wgsl?raw';
 import dryGroundCode from './wilds/dry-ground.wgsl?raw';
 import dryLandCode from './wilds/dry-land.wgsl?raw';
 import dunesCode from './wilds/dunes.wgsl?raw';
+import foamCode from './wilds/foam.wgsl?raw';
 import floorCode from './wilds/forest-floor.wgsl?raw';
 import iceCode from './wilds/ice.wgsl?raw';
 import mudCode from './wilds/mud.wgsl?raw';
 import seaCode from './wilds/open-sea.wgsl?raw';
 import packIceCode from './wilds/pack-ice.wgsl?raw';
+import sandCode from './wilds/sand.wgsl?raw';
 import sharedCode from './wilds/shared.wgsl?raw';
 import stonesCode from './wilds/stones.wgsl?raw';
 import tundraCode from './wilds/tundra.wgsl?raw';
@@ -113,10 +116,12 @@ const WILD_CODES: { readonly [name in NameOfGround]?: readonly string[] } = {
   'old bog': ['const HAS_FLOWERS = false;', bogCode],
   'pack ice': ['const LOOSE = 0.0;', packIceCode],
   'ice floes': ['const LOOSE = 1.0;', packIceCode],
-  'open sea': [seaCode],
-  'blown sand': ['const IS_SAND = true; const HAS_BUSHES = false;', dryLandCode, dryGroundCode],
-  'dry earth': ['const IS_SAND = false; const HAS_BUSHES = false;', dryLandCode, dryGroundCode],
-  'low bushes': ['const IS_SAND = false; const HAS_BUSHES = true;', dryLandCode, dryGroundCode],
+  'open sea': [foamCode, seaCode],
+  'blown sand': ['const IS_SAND = true; const HAS_BUSHES = false;', dryLandCode, sandCode, dryGroundCode],
+  'dry earth': ['const IS_SAND = false; const HAS_BUSHES = false;', dryLandCode, sandCode, dryGroundCode],
+  'low bushes': ['const IS_SAND = false; const HAS_BUSHES = true;', dryLandCode, sandCode, dryGroundCode],
+  beach: ['const IS_WET = false;', dryLandCode, sandCode, foamCode, beachCode],
+  'wet sand': ['const IS_WET = true;', dryLandCode, sandCode, foamCode, beachCode],
 };
 
 /** The same for all sorts that people work, in one shader. */

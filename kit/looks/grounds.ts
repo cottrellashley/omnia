@@ -198,6 +198,8 @@ export const GROUNDS = [
     isWild: true,
   },
   { name: 'low bushes', shows: 'low bushes on dry earth', colour: '#7f7561', isWild: true },
+  { name: 'beach', shows: 'dry sand by the sea, with weed and shells', colour: '#beae98', isWild: true },
+  { name: 'wet sand', shows: 'sand that waves still run over', colour: '#8f8474', isWild: true },
 ] as const satisfies readonly SortOfGround[];
 
 export type NameOfGround = (typeof GROUNDS)[number]['name'];
