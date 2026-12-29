@@ -319,12 +319,16 @@ grounds: [{ ground: dry town, rain: { least: 0, most: 300 }, warmest: { least: 2
 regions:
 '''
 covers = '''covers:
+  # Whatever nobody paved is trodden earth. It is met so seldom beside the others that they win wherever one of them suits.
+  - { cover: soil, on: streets, often: 0.001 }
   - { cover: paving, on: streets, life: { start: -300, end: 1925 }, regions: [southern europe, western europe, northern africa, western asia], reach: { least: 600, most: 1000000 } }
   - { cover: paving, on: streets, life: { start: 1250, end: 1925 }, regions: [northern europe, eastern europe], reach: { least: 600, most: 1000000 } }
   - { cover: paving, on: streets, life: { start: 300, end: 1925 }, regions: [eastern asia, central america, south america], reach: { least: 1200, most: 1000000 } }
   - { cover: gravelled street, on: streets, life: { start: 1780, end: 1925 }, reach: { least: 250, most: 600 } }
   - { cover: asphalt, on: streets, life: { start: 1925 } }
   - { cover: paving, on: pavements, wide: 2.5, life: { start: 1870 }, reach: { least: 900, most: 1000000 } }
+  # The yards of a dense town from Egypt to Japan are bare ground, and no lawns.
+  - { cover: soil, on: yards, life: { start: -12000, end: 1950 }, regions: [northern africa, western asia, central asia, southern asia, eastern asia], reach: { least: 600, most: 1000000 } }
   - { cover: bank of grass, on: yards, rain: { least: 480, most: 20000 }, reach: { least: 0, most: 300 } }
   - { cover: bank of grass, on: yards, life: { start: 1880 }, regions: [northern america, australia and new zealand, northern europe, western europe], rain: { least: 480, most: 20000 } }
   - { cover: paving, on: squares, life: { start: -600 }, reach: { least: 600, most: 1000000 } }

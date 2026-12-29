@@ -286,8 +286,12 @@ fn tuft_at(at: vec2f, turn: vec2f, widest: f32, many: f32, share: f32, pixel: f3
   let wide = 3.1416 / many * long * 0.62 * out * (1 - out) * 2.2 + 0.0004;
   let seen = smoothstep(1.2, 0.5, pixel * many / (6.2832 * 0.5 * half));
   let one_blade = saturate(0.5 + (wide - aside) / pixel) * step(out, 1);
-  let whole = saturate(0.5 + (0.72 * half - far) / max(pixel, 0.2 * half));
-  let much = is_there * mix(whole, max(one_blade, smoothstep(0.42, 0.2, out)), seen);
-  let leans = away / far * (0.5 - 1.3 * out) * (0.5 + 0.5 * seen);
-  return Tuft(much, leans, saturate(out), dice, own, is_there * smoothstep(1.25 * half, 0.4 * half, far));
+  // Where nobody can tell the blades apart, a spot has what they have there on average. They hide all that lies near the middle,
+  // and less and less of it towards their tips. So a tuft is a soft dark bush there. With a sharp edge, light tips and the way
+  // that blades rise from the middle it would look like a small crater.
+  let mean = min(far / (0.725 * half), 1);
+  let much = is_there * mix(1.36 * (1 - mean), max(one_blade, smoothstep(0.42, 0.2, out)), seen);
+  let leans = away / far * mix(-0.8 * mean, 0.5 - 1.3 * out, seen);
+  let hides = is_there * smoothstep(1.25 * half, 0.4 * half, far) * mix(0.3, 1, seen);
+  return Tuft(saturate(much), leans, mix(0.6 * mean, saturate(out), seen), dice, mix(0.5, own, seen), hides);
 }

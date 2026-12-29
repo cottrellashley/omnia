@@ -45,6 +45,7 @@ import {
   groundOf,
   HARDLY,
   isIn,
+  isMetOn,
   oftenOn,
   reachOn,
   type Suited,
@@ -784,6 +785,27 @@ describe('no part of the world and no age is without houses', () => {
       }
     }
     expect(without).toEqual([]);
+  });
+});
+
+describe('no street in any part of the world and any age is a lawn', () => {
+  test.for(rules.regions)('%s', (region) => {
+    const [at, coldest, warmest, rain] = PLACES[region] as readonly [Pair, number, number, number];
+    const there = { at, region, climate: { coldest, warmest, rain }, grew: [], seed: 0 } as const;
+    const streets = suitedIn(rules.covers, there).filter(({ of }) => of.on === 'streets');
+    const wrong: string[] = [];
+    for (let year = -9000; year <= 2020; year += 20) {
+      for (const reach of [100, 500, 1500]) {
+        const met = streets.filter((one) => isMetOn(one, dayOf(year), reach));
+        const shareOf = (all: typeof met) => all.reduce((sum, { share }) => sum + share, 0);
+        const paved = shareOf(met.filter(({ of }) => of.cover !== 'soil'));
+        const isGreen = met.some(({ of }) => of.cover.includes('grass'));
+        // Where people paved their streets, hardly a town is without. Everywhere else a street is trodden earth.
+        const isBare = shareOf(met) - paved > (paved > 0 ? paved / 100 : 1);
+        if (met.length === 0 || isGreen || isBare) wrong.push(`${year}, ${reach} m`);
+      }
+    }
+    expect(wrong).toEqual([]);
   });
 });
 

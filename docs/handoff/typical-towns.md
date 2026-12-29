@@ -1,6 +1,6 @@
 # Handing on: a typical town at any place and any date, with its streets and houses
 
-State of 29 December 2026, 10:40 UTC. For an agent or a person who has nothing but this repository. Read [AGENTS.md](../../AGENTS.md) first.
+State of 29 December 2026, 12:00 UTC. For an agent or a person who has nothing but this repository. Read [AGENTS.md](../../AGENTS.md) first.
 
 ## What the owner wants
 
@@ -30,11 +30,12 @@ A plot is built on once the town has come there. Then one house follows another.
 
 | Piece | State |
 |---|---|
-| The towns themselves | `tests/content/typical-towns.test.ts`: 86 tests over seven towns with two seeds each, and over all regions and ages. They pass |
+| The towns themselves | `tests/content/typical-towns.test.ts`: 145 tests over seven towns with two seeds each, and over all regions and ages. They pass |
 | The steps on the way down | `tests/brain/stand-ins.test.ts`: no width leaves a gap, on a desk, on a phone and in a very wide window. It passes |
 | The contract, the kit, the loader and the brain with the towns | The tests of `tests/contract`, `tests/kit`, `tests/load`, `tests/omnia` and `tests/run/made-ground.test.ts` pass |
 | Rome in the year 117 in the real engine | Looked at from 10 km down to 500 m, at seven widths. It looks right at each: blocks, then shorter ones, then houses with yards and trees |
 | Paris in 1330, Uruk in 2500 BC, Tenochtitlan in 1500, Timbuktu in 1550, Delhi in 1660, Kyoto in 1700 and Beijing in 1750 in the real engine | Looked at from 400 to 600 m. They look right |
+| London in 1300, Delhi in 1660, Seoul and Tokyo in 1700, Beijing in 1750 and Singapore in 1900 in the real engine | Looked at from 140 to 180 m, where one sees single windows. They look right |
 | Other towns in the real engine | Drawn as plans only, in the script [above.ts.txt](towns/above.ts.txt) |
 | Drawn tests and photographs | None yet. A small world with one typical town in `tests/worlds` would be the place for them |
 | Time for one page on a machine in the cloud | Houses 7 to 36 ms, the solids of level 14 from 11 to 42 ms, those of level 13 from 11 to 37 ms, those of level 12 from 24 to 76 ms, trees 43 ms at level 13, covers 49 ms at level 16. The aim is 20 ms |
@@ -53,7 +54,7 @@ A plot is built on once the town has come there. Then one house follows another.
 - From more than 10 km up a town is not to be seen. The design asks for a wash there, with the main roads on it. A cover cannot do that, because covers come out between 8 and 4 km only. It is a piece of work for the stage that draws a globe (`engine/stages/surface`), which knows nothing of towns yet: where each lay and how far it reached stands on the page of the known ground. Whatever is added there makes every picture of a globe dearer, and `tests/draw/cost.chip.test.ts` holds its weight.
 - The main streets of a town with a grid stick out a little over its edge.
 - Where the net of streets leans, houses take up to a quarter of the width of a street from each side.
-- Yards have grass only in villages and in modern towns of four regions.
+- The yards of dense towns have no gardens. From Egypt to Japan they are bare ground until 1950. Elsewhere they show the ground of the town, which is mostly short grass, and people paved many of them.
 - The middle of a town in Australia in 1900 has small free houses on very wide streets. The tables have no terraces and no shops for that region and time yet.
 - A house whose yard has another number of corners than its outline still has one roof with a hole in it.
 
@@ -91,6 +92,7 @@ Copy a script to a file with the ending `ts` outside the repository, and call it
 - **A solid has to be about as deep as it is long.** Solids of 200 m by 12 m looked like barracks.
 - **From 5 km up a town showed large patches of grass and gravel.** The patches of a cover grow with the net that they are told on. In a town they are left out where the net is too coarse for them.
 - **So from afar a town shows only the first cover of its ground.** That was soil, and a green town looked like one in a desert between 5 km and 2 km wide. Whoever adds a ground for towns puts first what it should look like from afar.
+- **A street without a rule shows the ground of the town, and that is grass.** So the streets of Delhi in 1660 were lawns. One rule now lays trodden earth on every street, and is met a thousand times less often than the others. A test goes through all regions and ages.
 - **Most small tiles in a street were without it.** They were told of a street only where a corner of its line lay in them, and the corners lie up to 39 m from each other. The streets of the tiles beside them hid that, until a visitor was so near that those were no longer asked for. Now `liesOver` in `streets.ts` asks whether a stretch lies over some of the tile. Whatever is longer than a small tile needs such a question.
 - **Old houses were torn down where nothing would follow them.** In 2026 nine plots of ten stood empty round the middle of Paris, London, Berlin and Moscow. Every house of today in Europe stood free, and none of them has room on a plot of 6 to 10 m. A house stays now until another one takes its place (`housesOn` in `plots.ts`), and Europe has two sorts of town houses of today. Whoever adds a plan with narrow plots looks whether something that stands wall to wall is built there in every later age. A test counts it for each region.
 - **Paris had huts in its middle in 1330,** because its first quarter keeps the plan of the time when it was laid out. A plan ends when its age ends, and the sorts of houses say up to which size of town they stand.
