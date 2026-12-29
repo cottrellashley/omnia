@@ -1,5 +1,5 @@
 import type { Id } from '../../contract/names.ts';
-import type { GroundOutside, LayerOutside, Substance } from '../../contract/outside.ts';
+import type { GroundOutside, LayerOutside, OfOneColour, Substance } from '../../contract/outside.ts';
 import { NO_PLATE } from '../../contract/places.ts';
 import { pairOf } from '../../contract/plane.ts';
 import { compareDates, type ExactDate } from '../../contract/time/dates.ts';
@@ -174,10 +174,16 @@ function fastestIn(metre: number, shortest: number): number {
   return shortest === 0 ? Number.POSITIVE_INFINITY : 1 / (crossesAtMostOneIn * metre * shortest);
 }
 
-/** What a part is made of, by what its ground says of all that look like it. */
+/** What a part is made of, by what its ground says of its look and its colour, or else of all that look like it. */
 function madeOf(part: PartOfBuilding, { built }: GroundOutside): Substance | undefined {
-  if ('walls' in part) return built?.walls[part.walls];
-  return 'roof' in part ? built?.roofs[part.roof] : built?.parts[part.part];
+  if (!built) return undefined;
+  if ('part' in part) return built.parts[part.part];
+  const [isLikeIt, most] =
+    'walls' in part
+      ? [(one: OfOneColour) => 'walls' in one && one.walls === part.walls, built.walls[part.walls]]
+      : [(one: OfOneColour) => 'roof' in one && one.roof === part.roof, built.roofs[part.roof]];
+  const own = built.byColour?.find((one) => one.dye === part.dye && isLikeIt(one));
+  return own ? { material: own.material, ...(own.state !== undefined && { state: own.state }) } : most;
 }
 
 /** What the highest piece of the cover at a place is made of. */

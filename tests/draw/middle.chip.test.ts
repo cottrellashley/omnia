@@ -165,8 +165,9 @@ async function heldAgainstPicture(looked: Looked): Promise<ReadonlyMap<string, n
 }
 
 describe('what lies under the middle of a picture', { timeout: PATIENCE }, () => {
+  // The crown stays out of the picture of the stem. A tree gets its leaves by chance, and their shade lies beside them.
   test.each([
-    ['the stem of a tree', SUMMER, [148.3, 118.8], 2.4, 1, 'bark', 30],
+    ['the stem of a tree', SUMMER, [148.3, 118.8], 2, 0.5, 'bark', 30],
     ['the leaves of a tree', SUMMER, [72.4, 84.1], 4, 7.5, 'leaf', 200],
     // Here its crown is more than 900 pixels wide, so that its finest twigs are out as well.
     ['the branches of a bare tree', WINTER, [72.4, 84.1], 3.6, 7.5, 'bark', 40],

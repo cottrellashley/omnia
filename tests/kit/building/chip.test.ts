@@ -98,6 +98,17 @@ function looksThere(corners: readonly Corner[]): number {
   return normal.reduce((sum, far, axis) => sum + far * (toward[axis] as number), 0);
 }
 
+/**
+ * How far rounding can turn a face. Each corner is rounded to a step of 1/32 m. So a face that the eye sees from its edge may
+ * look either way, and the more so the larger it is.
+ */
+function offBySteps(corners: readonly Corner[]): number {
+  const [a, b, c, d = c] = corners as [Corner, Corner, Corner, Corner?];
+  const across = (one: Corner, other: Corner) =>
+    Math.hypot(...one.map((far, at) => far - (other[at] as number)));
+  return (Math.sqrt(3) / 32) * (across(c, a) + across(d, b));
+}
+
 describe('the faces of a page for the chip', () => {
   test('begin with what stands on roofs, and each part goes from the nearest to the furthest', () => {
     const parts = partsOf(all);
@@ -113,8 +124,9 @@ describe('the faces of a page for the chip', () => {
 
   test('that are seen look toward the eye', () => {
     const [onRoofs = [], others = []] = partsOf(all);
-    // The corners are rounded to steps, so a face that the eye sees from its edge may look either way.
-    for (const { corners } of [...onRoofs, ...others]) expect(looksThere(corners)).toBeGreaterThan(-1);
+    for (const { corners } of [...onRoofs, ...others]) {
+      expect(looksThere(corners)).toBeGreaterThanOrEqual(-offBySteps(corners));
+    }
   });
 
   test('tell how high the walls end under what stands on a roof', () => {
