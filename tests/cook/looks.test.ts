@@ -11,7 +11,7 @@ import { blockOf } from '../../cook/block.ts';
 import { withKeys } from '../../cook/map/draw.ts';
 import { type MapToCut, mapsToCut } from '../../cook/map/sheets.ts';
 import { looksOutOfOrder } from '../../cook/outside/children.ts';
-import { looksOf, looksTooLarge, pageOfLooks } from '../../cook/outside/looks.ts';
+import { fromAfar, looksOf, looksTooLarge, pageOfLooks } from '../../cook/outside/looks.ts';
 import { faultsIn } from '../../cook/prove.ts';
 import { shelfInMemory } from '../../cook/shelf.ts';
 import { type Crew, gatherCrew } from '../../cook/work/crew.ts';
@@ -185,7 +185,7 @@ test('a page of looks takes no more room in memory than it may, however plain an
   const crew = gatherCrew(1);
   const memory = rememberedBy(crew, shelfInMemory(), undefined);
   const [map] = mapsToCut(block);
-  const { earlier } = looksOf(await withKeys(map as MapToCut, memory));
+  const { earlier } = looksOf(fromAfar(await withKeys(map as MapToCut, memory)));
   await crew.dismiss();
   const sizes = earlier?.levels.flat().map(({ grids }) => {
     return grids.reduce((sum, { byteLength }) => sum + byteLength, 0);
@@ -209,11 +209,9 @@ test('a page with the look on one date that is too large is refused, and says wh
   const map = { of: 'block:small/globe', name: 'ground' };
   const random = randomWholes(67n);
   const grids = Array.from({ length: 30 }, () => Uint8Array.from({ length: 5184 }, () => random(0, 256)));
-  const large = await pageOfLooks(map, { entries: [], grids });
-  expect(looksTooLarge(map, from, await pageOfLooks(map, { entries: [], grids: [] }), undefined)).toBe(
-    undefined,
-  );
-  expect(looksTooLarge(map, from, large, undefined)?.split('\n')).toEqual([
+  const { file: large } = await pageOfLooks(map, { entries: [], grids });
+  expect(looksTooLarge(map, from, 128 * 1024, undefined)).toBe(undefined);
+  expect(looksTooLarge(map, from, large.length, undefined)?.split('\n')).toEqual([
     expect.stringMatching(
       /^The coarse look of the map "ground" of "block:small\/globe" takes 15\d\.\d KiB on .*, and one page of it may take no more than 128 KiB\.$/,
     ),
