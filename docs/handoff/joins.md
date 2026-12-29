@@ -78,7 +78,7 @@ Nearly every fault so far was one of these.
 - The whole way from the universe to a brick in one film, since all pull requests of 29 December. [handovers.md](../handovers.md) was read in pieces.
 - Time over the whole Earth from 10,000 to 2500 BC, and from 1700 to 2000.
 - The ice ages since pull request 213, which gives the real Earth ice for each of them. Look whether they come and go too quickly, and whether an ice sheet begins as a round spot.
-- Ground that rules make, beside New York and under the globe (R64). Everything about its joins is new.
+- Ground that rules make, beside New York and under the globe (R64), in `main` since 08:48 UTC on 29 December. Everything about its joins is new. [What its maker knows to be missing](the-core-and-made-ground.md).
 - Any of it on a slower laptop than the owner's.
 
 ## What was tried and left
