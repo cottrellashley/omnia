@@ -111,8 +111,34 @@ test('what stands for many small things round something leaves no glow', () => {
   expect(told([crowds], []).count).toEqual({ things: 0, matters: 0 });
 });
 
-function told(swarms: readonly SwarmOutside[], clouds: readonly CloudOutside[]): Matters {
-  const { strewn, exposure, width } = lookAt({ swarms, clouds }, LOOKING, WINDOW);
+test('a galaxy that holds itself back is as bright as before while all the rest of the picture grows brighter', () => {
+  const brightOf = (drawn?: Drawn) => told([STARS], [DUST, GLOW], drawn).stand?.bright ?? 0;
+  const bright = brightOf();
+  expect(bright).toBeGreaterThan(0);
+  expect(brightOf({ times: 8, lit: 1 }) / bright).toBeCloseTo(8, 5);
+  expect(brightOf({ times: 8, lit: 1 / 8 }) / bright).toBeCloseTo(1, 5);
+});
+
+interface Drawn {
+  /** How many times as bright the picture is. */
+  readonly times: number;
+  /** With how much of its light the galaxy is drawn. */
+  readonly lit: number;
+}
+
+function told(
+  swarms: readonly SwarmOutside[],
+  clouds: readonly CloudOutside[],
+  { times, lit }: Drawn = { times: 1, lit: 1 },
+): Matters {
+  const seen = lookAt({ swarms, clouds }, LOOKING, WINDOW);
+  const { width } = seen;
+  const exposure = seen.exposure * times;
+  const strewn = seen.strewn.map((thing) => ({
+    ...thing,
+    swarms: thing.swarms.map((swarm) => ({ ...swarm, left: swarm.left * lit })),
+    clouds: thing.clouds.map((cloud) => ({ ...cloud, lit: cloud.lit * lit })),
+  }));
   const { across, down } = WINDOW.quality;
   const plan = { window: WINDOW, eye: { perspective: PERSPECTIVE }, things: [], exposure, width, strewn };
   const sight = sightOf(plan as unknown as Plan, [across, down]);

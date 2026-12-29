@@ -1,5 +1,5 @@
 import type { Fall } from '../../contract/crowds.ts';
-import { coverAt, coverAtHalf, type Law, shareBelow } from '../../contract/laws.ts';
+import { coverAt, coverAtHalf, type Law, measured, shareBelow } from '../../contract/laws.ts';
 import { IN_CELL } from '../../contract/members.ts';
 import type { Focus } from '../plan/plan.ts';
 import { coreOf, FAINTEST, FULL, NEAREST, ROOM, skyOf, TOGETHER } from '../plan/space.ts';
@@ -13,12 +13,14 @@ import { softly } from './widths.ts';
  *
  * An eye gets used to what it sees, and so does a picture. It shows as many stars as look well, whether they are the
  * suns round a planet or all the galaxies there are. So there is one number for a picture: how bright a light of one watt
- * is drawn that is one metre away. It follows from where the eye stands, and never from which way it looks. So nothing
- * grows brighter or darker while a picture is turned.
+ * is drawn that is one metre away. It follows from where the eye stands. What is close beside the picture counts as well, so
+ * nothing changes the light of all at once as it comes in from there. What lies well beside it counts for nothing.
  */
 
 /** Something that shines in a picture, whether it is a great many things or a gas. */
 export interface Shining {
+  /** The thing that it is a part of, if that has several. */
+  readonly of?: string;
   readonly law: Law;
   /** The radius of its spread, in metres. */
   readonly radius: number;
@@ -40,6 +42,8 @@ export interface Shining {
   readonly focus?: Focus;
   /** How far beside the picture its members have to be looked for, in radii of its spread. */
   readonly beside?: number;
+  /** The share of its light that lies in a disc, where that is not all of it. The rest looks the same from every side. */
+  readonly flat?: number;
 }
 
 /** How a picture takes in what the eye sees. */
@@ -71,9 +75,15 @@ export interface Exposure {
   readonly held: (one: Shining) => number;
   /**
    * How many times its own light something is drawn with. That is more than once for a web behind a bright galaxy. It is
-   * less than once for what is only there in part, and for a gas that the eye stands within among stars.
+   * less than once for what is only there in part, for a gas that the eye stands within among stars, and for a galaxy that is
+   * one of many in a picture and would burn out in it.
    */
   readonly times: (one: Shining) => number;
+  /**
+   * The share of its light that all of a thing is drawn with, so that it is no brighter than looks well. A picture goes by what
+   * fills it. So a galaxy that is one of many in it holds itself back, and not all the others.
+   */
+  readonly timesIn: (of: string) => number;
 }
 
 /**
@@ -87,11 +97,21 @@ export function exposureOf(all: readonly Shining[], taken: Taken, byLamps: numbe
     const crowd = crowds.find(({ of }) => of === one);
     return { ...one, ...partOf(one), ...glareOf(one, taken), crowd };
   });
+  // Behind all else lie the web and the lamps. Neither changes while a thing comes or goes.
+  const byWebs = byCount(crowdsOf(parts.filter(({ focus }) => focus)));
+  const lamps = Math.max(byLamps > 0 ? 1 / byLamps : 0, ...parts.map(asLamp));
   const { exposure, lit } = mixedOf(parts, (has) => {
     const some = parts.filter((_, at) => has[at]);
-    return exposureWith(some, byLamps);
+    return exposureWith(some, byWebs, lamps);
   });
-  const litOf = (one: Shining) => lit[all.indexOf(one)] ?? 1;
+  /** How bright each thing would be drawn, all that it is made of together, against how bright looks well. */
+  const glares = new Map<string, number>();
+  for (const [at, { of, full, outside }] of parts.entries()) {
+    const own = exposure * (lit[at] ?? 1) * (all[at] as Shining).there * full * outside;
+    if (of !== undefined) glares.set(of, (glares.get(of) ?? 0) + own);
+  }
+  const timesIn = (of: string) => 1 / Math.max(1, glares.get(of) ?? 0);
+  const litOf = (one: Shining) => (lit[all.indexOf(one)] ?? 1) * (one.of === undefined ? 1 : timesIn(one.of));
   const inWebs = exposure > 0 ? lightInWebs(crowds, Math.log(exposure)) : 1;
   const melts = new Map(crowds.map((crowd) => [crowd.of, heldBack(crowd, crowds, exposure)]));
   /** The exposure that a crowd is seen at, as a logarithm. Behind a galaxy, a web is drawn brighter than its own light. */
@@ -116,6 +136,7 @@ export function exposureOf(all: readonly Shining[], taken: Taken, byLamps: numbe
       const times = (one.focus ? inWebs : 1) * (melts.get(one) ?? 1) * litOf(one);
       return one.members ? times : times * inFog(glareOf(one, taken), starless, exposure * times);
     },
+    timesIn,
   };
 }
 
@@ -153,23 +174,60 @@ const A_TENTH = 0.1;
 
 /**
  * All swarms of a picture together show as many members as look well, and what glows is no brighter than looks well. Of
- * what is hardly there, or hardly drawn, little counts. So nothing changes the light of all at once as it comes. Where
- * there is none of them, the picture goes by its lamps. Those have an exposure too, or 0 where there are none.
+ * what is hardly there, or hardly drawn, little counts. So nothing changes the light of all at once as it comes.
+ *
+ * What lies in a web counts by how large it looks. A galaxy has a million times as many stars as fill a picture, and of the web
+ * behind it hardly any galaxies may lie in one. So as a galaxy looks smaller, the web takes over by even steps of how many
+ * times brighter that makes the picture. Where there is no swarm at all, the picture goes by its lamps in the same way.
  *
  * An eye within a gas goes by the stars that it sees there, and by the gas itself where there are none. While stars come, the
- * picture goes over from the one to the other by even steps of how many times brighter it is.
+ * picture goes over from the one to the other by even steps too.
  */
-function exposureWith(all: readonly InMix[], byLamps: number): number {
-  const byMembers = byCount(
-    all.flatMap(({ crowd, strength, there, left }) => {
-      return crowd ? [{ ...crowd, says: strength * there * left }] : [];
-    }),
-  );
+function exposureWith(all: readonly InMix[], byWebs: number, lamps: number): number {
+  const largest = Math.max(0, ...all.map(({ focus, strength, fills }) => (focus ? 0 : strength * fills)));
+  if (byWebs > 0 && largest === 0) return byWebs;
+  const weighed = all.map((one) => {
+    return one.focus || byWebs === 0 ? one : { ...one, strength: (one.strength * one.fills) / largest };
+  });
+  const byMembers = byCount(crowdsOf(weighed));
   const starless = starlessIn(all.filter(({ crowd }) => crowd));
-  const amid = starless < 1 ? exposureBy(all, byMembers, byLamps, ({ full, outside }) => full * outside) : 0;
-  const alone = starless > 0 ? exposureBy(all, byMembers, byLamps, ({ full }) => full) : 0;
-  if (amid === 0 || alone === 0) return amid || alone;
-  return Math.exp((1 - starless) * Math.log(amid) + starless * Math.log(alone));
+  const by = (glareOf: (one: InMix) => number) => {
+    const glows = weighed.map((one) => ({ much: one.there * one.strength, glare: glareOf(one) }));
+    const glares = glows.reduce((sum, { much, glare }) => sum + much * glare, 0);
+    const dims = (byMembers > 0 ? 1 / byMembers : 0) + glares;
+    const byThings = (dims: number) => (dims > 0 ? evenly(byWebs, 1 / dims, Math.min(1, largest)) : 0);
+    if (lamps > 0) return evenly(1 / (lamps + glares), byThings(dims), Math.min(1, counted(all)));
+    if (byWebs > 0) return byThings(dims);
+    // What glows alone in the dark goes out as it goes, and is not made up for by a brighter picture.
+    const shines = glows.reduce((sum, { much, glare }) => sum + (glare > 0 ? much : 0), 0);
+    const brightest = Math.max(0, ...glows.map(({ much, glare }) => (much > 0 ? glare : 0)));
+    return byThings(dims + Math.max(0, 1 - shines) * brightest);
+  };
+  return evenly(
+    starless < 1 ? by(({ full, outside }) => full * outside) : 0,
+    starless > 0 ? by(({ full }) => full) : 0,
+    starless,
+  );
+}
+
+/** Goes over from one exposure to another by even steps of how many times brighter that is. Of 0, there is none. */
+function evenly(from: number, to: number, share: number): number {
+  return from === 0 || to === 0 ? from || to : from ** (1 - share) * to ** share;
+}
+
+/** The crowds of some parts of a mix, with as much say as is there of each. */
+function crowdsOf(all: readonly InMix[]): readonly Crowd[] {
+  return all.flatMap(({ crowd, strength, there, left }) => {
+    return crowd ? [{ ...crowd, says: strength * there * left }] : [];
+  });
+}
+
+/**
+ * How bright a small disc is as a lamp, for each unit of exposure: as bright as a star that gives as much, but where it takes
+ * many pixels no brighter than looks well.
+ */
+function asLamp({ left, watts, radius, eye, bare }: InMix): number {
+  return left === 0 ? Math.min(bare, watts / (4 * Math.PI * (radius * lengthOf(eye)) ** 2)) : 0;
 }
 
 /** The share of a picture that has no crowds of stars to show. Of a crowd that is hardly there, little counts. */
@@ -183,24 +241,6 @@ function counted(all: readonly Shining[]): number {
     (sum, { there, strength, left }) => sum + strength * Math.min(1, there * left * SOUGHT),
     0,
   );
-}
-
-/** The exposure by how many members of swarms look well, by the lamps, and by how bright each gas is. */
-function exposureBy(
-  all: readonly InMix[],
-  byMembers: number,
-  byLamps: number,
-  glareOf: (one: InMix) => number,
-): number {
-  const glows = all.map((one) => ({ much: one.there * one.strength, glare: glareOf(one) }));
-  const shines = glows.reduce((sum, { much, glare }) => sum + (glare > 0 ? much : 0), 0);
-  const brightest = Math.max(0, ...glows.map(({ much, glare }) => (much > 0 ? glare : 0)));
-  const dims =
-    (byMembers > 0 ? 1 / byMembers : 0) +
-    glows.reduce((sum, { much, glare }) => sum + much * glare, 0) +
-    // What glows alone in the dark goes out as it goes, and is not made up for by a brighter picture.
-    (byLamps > 0 ? Math.max(0, 1 - counted(all)) / byLamps : Math.max(0, 1 - shines) * brightest);
-  return dims > 0 ? 1 / dims : 0;
 }
 
 /**
@@ -389,7 +429,7 @@ function sumOver(
   };
 }
 
-/** The exposure at which a picture shows as many members of all swarms together as look well, or 0 where it has none. */
+/** The exposure at which a picture shows as many members of some crowds together as look well, or 0 where it has none. */
 function byCount(crowds: readonly Crowd[]): number {
   if (crowds.length === 0) return 0;
   const all = crowds.reduce((sum, { says, most }) => sum + says * most, 0);
@@ -624,19 +664,46 @@ interface Glare {
   readonly full: number;
   /** From 0 for an eye that stands in the middle of it to 1. Whoever stands there sees its stars, and not a disc. */
   readonly outside: number;
+  /** The same however small the thing looks. */
+  readonly bare: number;
+  /** How much the picture goes by it, by how large it looks. */
+  readonly fills: number;
 }
 
-function glareOf({ law, radius, eye, watts }: Shining, { short, perspective }: Taken): Glare {
-  if (law.sort === 'web' || watts === 0) return { full: 0, outside: 1 };
+function glareOf({ law, radius, eye, watts, flat = 1 }: Shining, { short, perspective }: Taken): Glare {
+  if (law.sort === 'web' || watts === 0) return { full: 0, outside: 1, bare: 0, fills: 1 };
   const over = heightOver(law, eye);
   const outside = (over * over) / (over * over + 0.15 ** 2);
-  // Against half of the picture.
-  const wide = 2 / (perspective * lengthOf(eye));
-  // One that takes a twentieth of the picture counts half. A smaller one may burn out, as a star does.
-  const fills = wide ** 4 / (wide ** 4 + 0.025 ** 4);
   const all = (watts * skyOf(short, perspective)) / (4 * Math.PI * radius * radius);
-  return { full: (fills * all * coverAtHalf(law)) / FULL_THING, outside };
+  const bare = (all * coverAtHalf(law) * (1 + flat * (asideOf(law, eye) - 1))) / FULL_THING;
+  const wide = 2 / (perspective * lengthOf(eye));
+  return {
+    full: bare * halfway(wide / BURNS_OUT, 4),
+    outside,
+    bare,
+    fills: halfway(wide / FILLS, 2),
+  };
 }
+
+/** 0 for nothing, half for 1, and all for what is many times that. The higher the power, the sooner it goes over. */
+function halfway(times: number, power: number): number {
+  return times ** power / (times ** power + 1);
+}
+
+/**
+ * How many times brighter a disc looks from where the eye stands than from above. From its side a line of sight goes through
+ * more of it. The dust in it hides some of that, so its brightness grows as the root of how much more there is.
+ */
+function asideOf(law: Law, eye: Vector): number {
+  if (law.sort !== 'disc') return 1;
+  return Math.hypot(eye[2] / lengthOf(eye), law.high / measured(law, 0, 1 / 2)) ** (-1 / 2);
+}
+
+/** A thing that looks half as large as this or less may burn out, as a star does. It is a share of the picture's short side. */
+const BURNS_OUT = 0.01;
+
+/** The picture goes half by a thing that looks as large as this, and by all that is around it for the other half. */
+const FILLS = 0.15;
 
 /** How far the eye stands from a disc, or from the inner part of a ball, in radii. */
 function heightOver(law: Law, [x, y, z]: Vector): number {

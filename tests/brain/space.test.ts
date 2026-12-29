@@ -380,6 +380,7 @@ describe('what a picture asks for', { timeout: 60_000 }, () => {
       share: 1,
       out: 1,
       shown: 1,
+      alive: 1,
     };
     const stand = { eye: UPRIGHT, width: 1e18, perspective: 0, high: 0 } as unknown as Stand;
     const seen = spaceIn({ things: [here as never], lights: [] }, [], stand, DAY_0, WINDOW);

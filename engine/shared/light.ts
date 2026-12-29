@@ -161,16 +161,18 @@ export interface LightPass {
   /** Reads this picture from now on, and that of the lamp as it is now. Fills the light of the picture. */
   over(picture: SharedPicture): void;
   /**
-   * More shaders, which are built behind the pictures. The first one lights every globe that is seen from space. `built`
-   * knows of what stands on a ground, and `themed` of themes with colours of their own.
+   * More shaders, which are built behind the pictures. The first one lights every globe. `built` knows of what stands on a
+   * ground, and `themed` of themes with colours of their own. `quicker` is for a globe as a camera sees it from space, and
+   * knows nothing of ink.
    */
-  readonly more: Readonly<Record<'built' | 'themed', () => Promise<void>>>;
+  readonly more: Readonly<Record<'built' | 'themed' | 'quicker', () => Promise<void>>>;
 }
 
 /** The label of the shader that knows of what stands on a ground or not, and of a theme with colours of its own or not. */
 function labelOf(isBuilt: boolean, isPainted: boolean): string {
   return `light${isBuilt ? ' on what stands' : ''}${isPainted ? ' in a theme' : ''}`;
 }
+const AS_A_CAMERA_SEES = 'light as a camera sees it';
 
 /** Builds the pass. It works light out for the pixels that are drawn. */
 export async function buildLight(
@@ -196,14 +198,17 @@ export async function buildLight(
   const module = await buildShader(chip, 'engine/shared/light.wgsl', lightCode, ...pieces);
   // A globe alone is spared the work for what stands on a ground, and whatever has no palette the work for that.
   const forms = new Forms(device);
-  const build = (isBuilt: boolean, isPainted: boolean) => {
-    const constants = { IS_BUILT: Number(isBuilt), HAS_PALETTE: Number(isPainted) };
+  const buildAs = (label: string, constants: Readonly<Record<string, number>>) => {
     return forms.build({
-      label: labelOf(isBuilt, isPainted),
+      label,
       layout: 'auto',
       vertex: { module },
       fragment: { module, constants, targets: [{ format: LIGHT_FORMAT }] },
     });
+  };
+  const build = (isBuilt: boolean, isPainted: boolean) => {
+    const constants = { IS_BUILT: Number(isBuilt), IS_DRAWN: 1, HAS_PALETTE: Number(isPainted) };
+    return buildAs(labelOf(isBuilt, isPainted), constants);
   };
   await build(false, false);
   const plain = device.createSampler();
@@ -211,16 +216,19 @@ export async function buildLight(
   let onto: GPURenderPassDescriptor;
   let isBuilt = false;
   let isPainted = false;
+  let isSeen = false;
   return {
     more: {
       built: () => build(true, false),
       async themed() {
         await Promise.all([build(false, true), build(true, true)]);
       },
+      quicker: () => buildAs(AS_A_CAMERA_SEES, { IS_BUILT: 0, IS_DRAWN: 0, HAS_PALETTE: 0 }),
     },
     take(plan, isDrawn) {
       isBuilt = plan.stays.length > 0 || plan.lands.length > 0;
       isPainted = isDrawn && theme.hasPalette;
+      isSeen = !isDrawn && !isBuilt;
       numbers.take(plan);
       bodies.write(0, numbers.bodies);
       lamps.write(0, numbers.lamps);
@@ -239,7 +247,7 @@ export async function buildLight(
       onto: () => onto,
       draw(pass) {
         pass.setViewport(0, 0, ...drawn(), 0, 1);
-        const right = labelOf(isBuilt, isPainted);
+        const right = isSeen ? AS_A_CAMERA_SEES : labelOf(isBuilt, isPainted);
         if (forms.setOn(pass, right, labelOf(isBuilt, false), labelOf(false, false))) pass.draw(3);
       },
     },

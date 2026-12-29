@@ -19,7 +19,7 @@ What there is to see at each scale in each age, from the Bang to now, and how fa
 | Life on land, to 2.6 million years ago | – | The Sun goes round a little more than twice | The same | – |
 | The ice ages, to 6000 BC | – | – | The nearest stars drift a few light years | The Earth's way round and its lean swing, and the ice follows |
 | Fields, towns and states, to 1625 | – | – | – | – |
-| New York, to now | – | – | – | **The Sun, the planets with Pluto and 21 moons, as they stand and turn today. Rocks between Mars and Jupiter, worlds of ice beyond Neptune, and far outside of them the cloud of comets** |
+| New York, to now | **16 great galaxies by name out to 320 million light years, and the clusters of Virgo and Coma, where they stand today** | – | **21 stars with a name, from Proxima to Achernar, where they stand today. Three of them are pairs, which go round each other in 104 days, 50 years and 80 years** | **The Sun, the planets with Pluto and 21 moons, as they stand and turn today. Rocks between Mars and Jupiter, worlds of ice beyond Neptune, and far outside of them the cloud of comets** |
 
 ## From the Earth and the Moon down to an atom
 

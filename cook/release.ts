@@ -24,7 +24,7 @@ import { drawnPicture, pictureRestsOn } from './map/pictures.ts';
 import { type MapToCut, mapsToCut, restsOf } from './map/sheets.ts';
 import { climateTooLarge, pageOfClimate } from './outside/climate.ts';
 import { type CoarseToHold, coarseOf } from './outside/coarse-picture.ts';
-import { type Looks, looksOf, looksTooLarge, pageOfLooks } from './outside/looks.ts';
+import { fromAfar, insideOf, looksTooLarge } from './outside/looks.ts';
 import { outlinesIn, outlinesTooLarge, pageOfOutlines } from './outside/outlines.ts';
 import { naming, outsideOf } from './outside/outside.ts';
 import { type ChildToHold, pageOfChildren, tooLarge } from './outside/page.ts';
@@ -105,7 +105,7 @@ export async function cookWorld(world: World, kitchen: Kitchen): Promise<CookRec
   });
   const outsides = await stage('Make the outside of every thing', async () => {
     const coarse = await Promise.all(maps.map(({ map }) => coarseOf(map, memory)));
-    return makeOutsides(block, maps, { tiles, coarse, lives }, write);
+    return makeOutsides(block, maps, { tiles, coarse, lives }, { memory, write, keep });
   });
   await stage('Write the directory', async () => {
     for (const [at, map] of maps.entries()) {
@@ -217,7 +217,7 @@ async function makeOutsides(
   block: Block,
   maps: readonly MapWithKeys[],
   { tiles, coarse, lives }: ToldOfMaps,
-  write: Write,
+  { memory, write, keep }: { memory: Memory; write: Write; keep: Keep },
 ) {
   const outsides = new Map<Id, Made<Outside>>();
   const wrong: string[] = [];
@@ -263,33 +263,33 @@ async function makeOutsides(
     return { outside: value, ...(await looksOn(id)) };
   }
   /**
-   * The coarse looks and the coarse pictures of the maps on a ball, as its parent holds them. It writes the pages with the
+   * The coarse looks and the coarse pictures of the maps on a ball, as its parent holds them. Pages of their own hold the
    * looks of earlier dates.
    */
   async function looksOn(id: Id): Promise<Omit<ChildToHold, 'outside'>> {
     // Nothing holds the root of the tree. A piece of ground is far smaller than a pixel of the coarse look of a globe.
     if (id === block.root || !block.ball(id)) return { looks: [], pictures: [], earlier: [] };
     const pictures = maps.flatMap(({ map }, at) => (map.of === id ? (coarse[at] ?? []) : []));
-    const looks: Looks[] = [];
-    const pages: EarlierLooks[] = [];
-    for (const map of maps.filter(({ map }) => map.of === id)) {
-      const { inside, earlier } = looksOf(map);
-      looks.push(inside);
-      if (!earlier) continue;
-      const levels: LooksLink[][] = [];
-      for (const ofLevel of earlier.levels) {
-        const links: LooksLink[] = [];
-        for (const onPage of ofLevel) {
-          const page = await pageOfLooks(map.map, onPage);
-          const fault = looksTooLarge(map.map, onPage.from, page, calendar);
+    const all = await Promise.all(
+      maps.flatMap((map) => {
+        const work = async () => ({ map: map.map, made: await memory.work('look from afar', fromAfar(map)) });
+        return map.map.of === id ? [work()] : [];
+      }),
+    );
+    const earlier = all.flatMap(({ map, made: { earlier } }): EarlierLooks[] => {
+      if (!earlier) return [];
+      const rests = sourcesOfLooks(map);
+      const levels = earlier.levels.map((pages) => {
+        return pages.map(({ from, page, bytes }): LooksLink => {
+          const fault = looksTooLarge(map, from, bytes, calendar);
           if (fault !== undefined) wrong.push(fault);
-          links.push({ from: onPage.from, page: write('looks', page, sourcesOfLooks(map.map)) });
-        }
-        levels.push(links);
-      }
-      pages.push({ map: map.map.name, until: earlier.until, levels });
-    }
-    return { looks, pictures, earlier: pages };
+          keep('looks', [page], rests);
+          return { from, page };
+        });
+      });
+      return [{ map: map.name, until: earlier.until, levels }];
+    });
+    return { looks: all.map(({ made }) => insideOf(made)), pictures, earlier };
   }
   function sourcesOfLooks(map: MapOnGlobe): string[] {
     return map.layers.flatMap((layer) => restsOf(block, map, layer));
