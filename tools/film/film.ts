@@ -17,7 +17,7 @@ import { WORLDS } from '../build/worlds.ts';
 import { filmOf } from './camera.ts';
 import { unevenIn } from './jumps.ts';
 import { sheetsOf } from './sheet.ts';
-import { zoomOf } from './way.ts';
+import { dateInLink, zoomOf } from './way.ts';
 
 /*
  * `npm run film`: draws a way through Omnia picture by picture, on the page as a visitor has it, and says where one
@@ -34,6 +34,8 @@ const { values: asked } = parseArgs({
     cooked: { type: 'string' },
     /** The words of the link that say what is looked at, and when. */
     link: { type: 'string', default: '' },
+    /** The date, as a year or in the words of our calendar. It counts before the one in the link. */
+    date: { type: 'string' },
     /** The widths between which the way goes, in metres, and how many pictures there are for each doubling. */
     from: { type: 'string', default: '2.2e7' },
     to: { type: 'string', default: '1' },
@@ -64,6 +66,7 @@ try {
   browser = await openOwnChrome(asked.software);
   const address = new URL(`/omnia/${world ? `?world=${world}` : ''}`, asked.at ?? served?.address).href;
   const always = Object.fromEntries(new URLSearchParams(asked.link));
+  if (asked.date !== undefined) always.date = dateInLink(asked.date);
   const [from, runs] = [Number(asked.from), Number(asked.runs)];
   const zoom =
     runs > 0 ? zoomOf(from, from, 1).slice(0, 1) : zoomOf(from, Number(asked.to), Number(asked.each));

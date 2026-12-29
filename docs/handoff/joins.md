@@ -21,8 +21,8 @@ The join at the satellite view matters most, because there the two halves of the
 |---|---|
 | The satellite join | `npm run film -- --from 2.2e7 --to 1e4` |
 | The rise of the city | `npm run film -- --from 12700 --to 1000` |
-| The same by night, in another theme | Add `--link "date=9668,14400000000000&style=nocturne"`, which is 21 June 2026 at 4 o'clock in London |
-| Time that runs over the whole Earth | `npm run film -- --from 2.2e7 --runs 20 --link "date=-239234567985,0"`, which is 655 million years ago |
+| The same by night, in another theme | Add `--date "2026-06-21 04:00" --link "style=nocturne"` |
+| Time that runs over the whole Earth | `npm run film -- --from 2.2e7 --runs 20 --date=-655000000` |
 | The public page in place of your copy | Add `--at` and the address of the page |
 
 - On a machine without a graphics chip add `--software` and `--each 2`. Each picture takes some seconds there. Films that run side by side slow each other down.

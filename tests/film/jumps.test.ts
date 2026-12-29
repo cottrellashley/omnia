@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import type { Drawn } from '../../tools/film/in-page.ts';
 import { unevenIn } from '../../tools/film/jumps.ts';
-import { lengthInWords, zoomOf } from '../../tools/film/way.ts';
+import { dateInLink, lengthInWords, zoomOf } from '../../tools/film/way.ts';
 
 /** A film of which only the steps matter. The first picture has none. */
 function filmWith(...steps: readonly number[]): Drawn[] {
@@ -49,5 +49,23 @@ describe('the pictures of a zoom', () => {
   test('a width is told in three digits, in the unit that it fills', () => {
     const told = [1.2e27, 2.2e7, 1500, 999.9, 0.124, 3e-9].map(lengthInWords);
     expect(told).toEqual(['127 billion ly', '22,000 km', '1.5 km', '1 km', '12.4 cm', '3 nm']);
+  });
+});
+
+describe('a date as somebody writes it', () => {
+  test('it becomes the day and the nanoseconds of a link', () => {
+    expect(dateInLink('2026-06-21 04:00')).toBe('9668,14400000000000');
+    expect(dateInLink('2000-01-01 00:00')).toBe('0,0');
+  });
+
+  test('a year stands for its middle, however long ago it was', () => {
+    const [day = Number.NaN] = dateInLink('1850').split(',').map(Number);
+    expect(day).toBe(-54_786 + 182);
+    const [ago = Number.NaN] = dateInLink('-655000000').split(',').map(Number);
+    expect(ago / 365.2425).toBeCloseTo(-655_002_000 + 0.5, 0);
+  });
+
+  test('what is no date is refused, and it says what to give', () => {
+    expect(() => dateInLink('last summer')).toThrow('is no date');
   });
 });

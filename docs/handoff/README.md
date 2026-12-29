@@ -135,9 +135,8 @@ These stand until the owner says otherwise. The numbers lead to the owner's word
 
 | Fault | Where it stands |
 |---|---|
-| Towns by night go from beige to orange and on to dark blue between 12 and 5 km, and Nocturne has dark towns from above by day | Mended and tested, and on its way in |
 | Before 1900, land in New York that was still water shows as a pale patch between 8 and 4 km. Land and water are mixed half and half there | The cause is known, and no mend is written: [the joins](../handovers.md) |
-| A picture stays coarse for good where a browser has kept the answer "there is no such page" from a moment when the site was being replaced | Mended and tested, and on its way in. The same can still happen to the code of the page under `/assets/`, after a step back to an older version |
+| The page may not open for somebody whose browser has kept the answer "there is no such file" for its code under `/assets/`. That happens after a step back to an older version. The pages of a world are asked for again in such a case | Not mended. Emptying the store of the browser helps |
 | Two places on the way into matter are too quick: at 1 mm, and from 1.6 to 1 nm | [The joins](../handovers.md) |
 | The last cap of ice goes in one picture, 655 million years ago | [The joins](../handovers.md) |
 | The test `tests/draw/cost.chip.test.ts` fails from time to time on a busy machine of GitHub, though nothing got heavier | Pull request 212 makes the globe lighter there, so it has more room. Raise no mark |
