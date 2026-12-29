@@ -13,6 +13,7 @@ import { CannotCook } from './cannot.ts';
 import { pageTooLarge } from './directory/heavy.ts';
 import { pageOfTiles, pagesOfBlock, sourcesOfTiles } from './directory/pages.ts';
 import { drawnHeights, heightsRestOn } from './ground/heights.ts';
+import { pageOfKnown } from './ground/known.ts';
 import { livesOn } from './lives/lives.ts';
 import type { Stands } from './lives/standing.ts';
 import { type Made, madeFrom } from './made.ts';
@@ -234,10 +235,18 @@ async function makeOutsides(
     }
     const outlines = await writeOutlines(id);
     const climate = await writeClimate(id);
+    const known = await writeKnown(id);
     const standing = lives.get(id);
     const { pieces, from: ofPieces } = cutOf(id);
     const { value, from } = madeFrom(block, (block) => {
-      return naming(outsideOf(block, id), { inside, outlines, pieces, climate, lives: standing?.value });
+      return naming(outsideOf(block, id), {
+        inside,
+        outlines,
+        known,
+        pieces,
+        climate,
+        lives: standing?.value,
+      });
     });
     // Where nothing lies in it, its outside would come out otherwise if something did. So it is with its climate.
     const named = [...outlines.values()].flatMap((pages) => pages.map(({ page }) => page));
@@ -246,6 +255,7 @@ async function makeOutsides(
       inside ?? ofWhat(id, 'children'),
       climate ?? ofWhat(id, 'climate'),
       ...named,
+      known ?? ofWhat(id, 'known ground'),
       ...ofPieces,
       ...(standing?.from ?? []),
     ];
@@ -308,6 +318,11 @@ async function makeOutsides(
     const fault = climateTooLarge(id, value.maps, page);
     if (fault !== undefined) wrong.push(fault);
     return write('climate', page, from);
+  }
+
+  async function writeKnown(id: Id): Promise<PageName | undefined> {
+    const { value, from } = madeFrom(block, (block) => block.known(id) ?? null);
+    return value ? write('known ground', await pageOfKnown(value), from) : undefined;
   }
   /** How the lists of the tiles of a thing are cut by date, by the name of the map, and what that rests on. */
   function cutOf(id: Id) {

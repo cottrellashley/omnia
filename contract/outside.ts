@@ -67,6 +67,8 @@ export interface Outside
   readonly climate?: PageName;
   /** The piece of ground round it that is seen from close by, where it has one. */
   readonly ground?: GroundOutside;
+  /** The page that says which kinds of ground lay where on it, for all dates that anybody knows of (`known-ground.ts`). */
+  readonly known?: PageName;
   /** What stands on its ground, for each plate that carries any of it. Left out where nothing does. */
   readonly lives?: readonly LivesOutside[];
   /**
