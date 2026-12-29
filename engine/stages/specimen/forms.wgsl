@@ -1,5 +1,6 @@
 // The forms of a specimen. Each is drawn as a flat piece of the picture that is large enough to hold it, and for each
-// pixel of that the line of sight is followed through the form itself. So a ball is round at any size.
+// pixel of that the line of sight is followed through the form itself. So a ball is round at any size. A solid with flat sides
+// is drawn as its triangles instead, in `solids.wgsl`, unless it is clear or its piece is cut open.
 //
 // Many forms lie behind one pixel, and only the first of them is seen. So what is solid is drawn in two steps. The first
 // keeps no more than which form is nearest. The second goes over the picture once, and asks that form alone how it looks.
