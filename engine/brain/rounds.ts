@@ -18,7 +18,7 @@ import { softly } from './widths.ts';
  * While another pace comes in, a picture goes by both, and by each of them for a share (D-0232).
  */
 
-const { standsStill, becomesRing } = limits.fastTime;
+const { standsStill, becomesRing, evenSky } = limits.fastTime;
 
 const DEGREES = 180 / Math.PI;
 
@@ -36,8 +36,18 @@ export interface Rounds {
   readonly stands: ReadonlyMap<Id, number>;
   /** Of a ground that stands still, the date at which it is told. */
   readonly grounds: ReadonlyMap<Id, ExactDate>;
-  /** Where day and night go too fast over the ground under the subject to be followed, or nearly so. */
+  /** How day and night go over the ground under the subject, while the date runs. */
+  readonly day?: Day;
+  /** Where they go too fast over it to be followed, or nearly so. */
   readonly hour?: Hour;
+}
+
+/** How a lamp goes round over a ground. */
+export interface Day {
+  /** What it goes round about, along the axes of the root. */
+  readonly axis: Vector;
+  /** How often it does in each nanosecond of the block. */
+  readonly often: number;
 }
 
 /** One of the paces by which all that goes round is shown. */
@@ -104,6 +114,22 @@ export function heldBy(pace: Pace, often: number, { ending }: Pick<Rounds, 'endi
   return comesIn(standsStill, Math.abs(inNanoseconds(pace)) * often * (ending?.faster ?? 1));
 }
 
+/**
+ * How far a picture goes by the light of a whole day over the ground in front, from 0 up to 1, and not by that of the hour.
+ * No eye gets used to the dark of a night that is over in a few seconds. While time slows down into an end of the release,
+ * the picture goes over to that of the hour at which it stops.
+ */
+export function evened({ day, ending, by }: Rounds): number {
+  if (!day) return 0;
+  const { fromSeconds, bySeconds } = evenSky;
+  const often = day.often * (ending?.faster ?? 1);
+  const even = byAll({ by }, (pace) => {
+    const days = Math.abs(inNanoseconds(pace)) * often;
+    return comesIn({ fromRounds: 1 / fromSeconds, toRounds: 1 / bySeconds }, days);
+  });
+  return even * (1 - (ending?.share ?? 0));
+}
+
 /** How far the line of an orbit has become an even ring, from 0 up to 1, because something goes round on it so fast. */
 export function whirls(orbit: Orbit, rounds: Pick<Rounds, 'date' | 'by'>): number {
   const often = oftenAt(orbit, rounds.date);
@@ -120,7 +146,10 @@ export function goneIntoRing(id: Id, orbit: Orbit, rounds: Rounds): number {
 }
 
 /** How far something has come in that does so over a stretch of rounds in a second of watching. */
-function comesIn({ fromRounds, toRounds }: typeof becomesRing, aSecond: number): number {
+function comesIn(
+  { fromRounds, toRounds }: Pick<typeof becomesRing, 'fromRounds' | 'toRounds'>,
+  aSecond: number,
+): number {
   return softly(Math.min(1, Math.max(0, (aSecond - fromRounds) / (toRounds - fromRounds))));
 }
 

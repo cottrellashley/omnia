@@ -1,26 +1,36 @@
 import { describe, expect, test } from 'vitest';
 import type { Id } from '../../contract/names.ts';
-import type { ExactDate } from '../../contract/time/dates.ts';
+import { addSpan } from '../../contract/time/dates.ts';
 import type { View } from '../../contract/view.ts';
+import type { World } from '../../contract/world.ts';
 import { choose, stepIn, withoutPick, zoomTo } from '../../engine/brain/moves.ts';
-import limits from '../../limits/limits.json' with { type: 'json' };
-import { aboutAt } from '../oracles/about.ts';
-import { ballOf, placeOnGround } from '../oracles/ground.ts';
-import { drawnAt, pictureOf, widthAt } from '../oracles/picture.ts';
-import { lengthOf, middleOf, onGround } from '../oracles/pin.ts';
-import { toNumber } from '../oracles/precise.ts';
-import { subtract, type Vector } from '../oracles/vectors.ts';
-import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
+import { goTo } from '../../engine/brain/time.ts';
+import { homeAt, insideOf, isNear, zoomedInside } from '../oracles/inside.ts';
+import { type TinyWorld, tinyWorld, WORLDS, withReach } from '../worlds/worlds.ts';
 import { JUMP, pixelsApart } from './apart.ts';
 import { blockOf, knownIn, made } from './known.ts';
 import { lotsOf } from './views.ts';
 
-/* What a step in goes to, by decision note D-0091. */
+/* What a step in goes to, by decision notes D-0091 and D-0245. */
 
-const { picked: near, groundJoin } = limits.pictures;
+/** The town in each tiny world. It lies on the ball of the first view, and nobody has said how far it reaches. */
+const TOWNS: Readonly<Record<TinyWorld, Id>> = { one: 'block:one/town', two: 'block:two/เมือง' };
 
-describe.each(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
-  const world = tinyWorld(name);
+/** A tiny world whose first view leads into a town. In the second one that town lies on a pole, and went under long ago. */
+function withTown(name: TinyWorld): World {
+  const { release, ...world } = withReach(tinyWorld(name), TOWNS[name], 2e4);
+  const { firstView } = release;
+  const date = name === 'one' ? firstView.date : { day: -250_000, nanoseconds: 0 };
+  return { ...world, release: { ...release, firstView: { ...firstView, date } } };
+}
+
+/** Each tiny world as it is, and with a town that a zoom in can lead into. */
+const ALL = WORLDS.flatMap((name) => [
+  { name, hasTown: false, words: name, world: tinyWorld(name) },
+  { name, hasTown: true, words: `${name} with a town to go into`, world: withTown(name) },
+]);
+
+describe.each(ALL)('tiny world $words', { timeout: 60_000 }, ({ name, hasTown, world }) => {
   const known = knownIn(blockOf(world));
   const { smallest } = world.release.ruler;
 
@@ -34,15 +44,9 @@ describe.each(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
       const words = `to ${picked} from ${JSON.stringify(from)}`;
       const to = Math.max(from.width * lots.between(0.5, 1), smallest);
       const next = stepIn(known, from, to);
-      const picture = pictureOf(world, from);
-      const { about } = aboutAt(world, picked, from.date);
-      const at = drawnAt(picture, placeOf(about, from.date));
-      const isNear =
-        at !== undefined &&
-        Math.hypot(...at) <= near.timesAsFar &&
-        widthAt(world, picture, about, from.date) <= near.timesAsFar * picture.width;
-      count[isNear ? 'near' : 'far'] += 1;
-      if (!isNear) {
+      const isIt = isNear(world, from, picked);
+      count[isIt ? 'near' : 'far'] += 1;
+      if (!isIt) {
         expect(next, words).toEqual({ view: zoomTo(known, from, to), times: 1 });
         continue;
       }
@@ -56,63 +60,90 @@ describe.each(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
     for (const [what, times] of Object.entries(count)) expect(times, what).toBeGreaterThan(20);
   });
 
-  /** Where the middle of something lies, or its place on a ground. */
-  function placeOf(id: Id, date: ExactDate): Vector {
-    const place = placeOnGround(world, id);
-    return place ? onGround(world, id, place, date) : middleOf(world, id, date);
-  }
-
-  /** The ball that lies in the middle of something which is none itself, however deep. */
-  function ballInMiddle(id: Id, { date }: View): Id | undefined {
-    if (ballOf(world, id, date)) return undefined;
-    const middle = middleOf(world, id, date);
-    return world.things.find((thing) => {
-      const { about, state } = aboutAt(world, thing.id, date);
-      if (state !== 'there' || about !== thing.id || !ballOf(world, about, date)) return false;
-      return isIn(thing.id, id) && toNumber(lengthOf(subtract(middleOf(world, about, date), middle))) === 0;
-    })?.id;
-  }
-
-  function isIn(id: Id, other: Id): boolean {
-    const parent = world.things.find((thing) => thing.id === id)?.parent;
-    return parent !== undefined && (parent === other || isIn(parent, other));
-  }
-
-  test('where nothing is picked it goes to the ball in the middle of a system, as that comes in front', () => {
+  test('where nothing is picked it goes to what is inside: a ball in the middle, or home', () => {
     const lots = lotsOf(world, 1602n);
-    const count = { 'over the join': 0, 'close already': 0, 'not yet': 0, none: 0 };
+    const count = {
+      'to a ball': 0,
+      'to one that is close already': 0,
+      home: 0,
+      'home from the ball': 0,
+      'not yet': 0,
+      'to nothing': 0,
+    };
     for (let at = 0; at < 2000; at += 1) {
       const from: View = lots.view();
-      const { about } = aboutAt(world, from.chosen, from.date);
-      const ball = about === from.chosen ? ballInMiddle(about, from) : undefined;
-      const join = groundJoin.atRadii * ((ball && ballOf(world, ball, from.date)?.radius) || 0);
-      const to = Math.max((ball && lots.isSo() ? join : from.width) * lots.between(0.3, 1.2), smallest);
+      const inside = insideOf(world, from);
+      const isBall = inside !== undefined && Number.isFinite(inside.width);
+      const join = inside?.width ?? 0;
+      const to = Math.max((isBall && lots.isSo() ? join : from.width) * lots.between(0.3, 1.2), smallest);
       if (to >= from.width) continue;
       const words = `to ${to} from ${JSON.stringify(from)}`;
       const next = stepIn(known, from, to);
       if (to >= join) {
         expect(next, words).toEqual({ view: zoomTo(known, from, to), times: 1 });
-        count[ball ? 'not yet' : 'none'] += 1;
+        count[inside ? 'not yet' : 'to nothing'] += 1;
         continue;
       }
-      expect(next?.view.chosen, words).toBe(ball);
-      if (from.width < join) {
-        count['close already'] += 1;
+      expect(next?.view.chosen, words).toBe(inside?.thing);
+      if (from.width < join && isBall) {
+        count['to one that is close already'] += 1;
         continue;
       }
-      count['over the join'] += 1;
+      // What a click left over may be hundreds of widths deep. The last digits of that can be seen.
+      if (Math.hypot(...(from.away?.by ?? [0])) > 10) continue;
+      expect(pixelsApart(world, made(next).view, zoomedInside(world, from, to)), words).toBeLessThan(JUMP);
+      const isFromBall = from.chosen === world.release.firstView.chosen;
+      count[isBall ? 'to a ball' : isFromBall ? 'home from the ball' : 'home'] += 1;
       // Nothing jumps where it goes over, and it does not matter how many steps lead there.
-      const inside = join * (1 - 1e-12);
-      const over = made(stepIn(known, from, inside));
-      expect(pixelsApart(world, made(zoomTo(known, from, join)), over.view), words).toBeLessThan(JUMP);
+      const over = isBall ? made(zoomTo(known, from, join)) : from;
+      const first = made(stepIn(known, from, over.width * (1 - 1e-12)));
+      expect(pixelsApart(world, over, first.view), words).toBeLessThan(JUMP);
       const half = made(stepIn(known, from, Math.sqrt(from.width * to)));
       const again = made(stepIn(known, half.view, to * half.times));
       expect(half.times * again.times, words).toBeCloseTo(made(next).times, 12);
       expect(again.view.width / made(next).view.width, words).toBeCloseTo(1, 12);
       expect(pixelsApart(world, again.view, made(next).view), words).toBeLessThan(JUMP);
     }
-    for (const [what, times] of Object.entries(count))
-      expect(times, what).toBeGreaterThan(name === 'one' ? 5 : -1);
+    // In the middle of the second world lie two stars that go round each other, and no ball.
+    const { home, 'home from the ball': fromBall, 'to nothing': toNothing, ...others } = count;
+    for (const times of [home, toNothing]) expect(times).toBeGreaterThan(5);
+    if (name === 'one')
+      for (const [what, times] of Object.entries(others)) expect(times, what).toBeGreaterThan(5);
+    if (hasTown) expect(fromBall).toBeGreaterThan(5);
+    else expect(fromBall).toBe(0);
+  });
+
+  test('who goes far out from a place and comes in again is over that place, and on another date at home', () => {
+    const lots = lotsOf(world, 1604n);
+    const { firstView, start } = world.release;
+    const { chosen } = firstView;
+    const count = { again: 0, home: 0, 'no town yet': 0 };
+    for (let at = 0; at < 300; at += 1) {
+      const date = lots.date(chosen);
+      const { away: _, ...from }: View = {
+        ...firstView,
+        angles: { stars: lots.side(), ground: lots.side() },
+        date,
+        width: firstView.width * 2 ** lots.between(-3, 1),
+      };
+      const out = zoomTo(known, from, firstView.width * lots.between(20, 1000));
+      const back = out && stepIn(known, out, from.width);
+      const words = JSON.stringify(from);
+      expect(back?.view.chosen, words).toBe(chosen);
+      expect(back?.view.angles.ground, words).toEqual(from.angles.ground);
+      count.again += 1;
+      const near = addSpan(firstView.date, { days: -lots.whole(1, 1000), nanoseconds: 0 });
+      const other = lots.isSo() ? near : lots.isSo() ? start : lots.date(chosen);
+      const later = out && goTo(known, out, other)?.view;
+      const home = later && stepIn(known, later, from.width);
+      const goal = insideOf(world, later ?? from)?.thing ?? chosen;
+      expect(home?.view.chosen, words).toBe(goal);
+      if (goal !== chosen) count.home += 1;
+      else if (homeAt(world, other) === chosen) count['no town yet'] += 1;
+    }
+    expect(count.again).toBe(300);
+    if (hasTown) expect(count.home).toBeGreaterThan(50);
+    expect(count['no town yet']).toBeGreaterThan(20);
   });
 
   test('it waits where a page is missing that says what the view is about', () => {

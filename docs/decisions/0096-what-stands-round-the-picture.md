@@ -21,7 +21,7 @@
 
 **The ruler** goes from the width of the observable universe at its top to the Planck length at its foot. A click flies to the width that it names, a drag takes the picture along, and plus and minus halve and double the width.
 
-**The steps** at the head of the page name all that lies round the chosen thing. A click on one flies out or in until it fills the picture. The chosen thing stays chosen, so the way back in is still there. At another date the row is another one: before our galaxy was there, only the universe stands in it.
+**The steps** at the head of the page name all that lies round the chosen thing, and what a zoom in goes on to from there ([D-0245](0245-a-zoom-in-from-the-whole-leads-home.md)). A click on one flies out or in until it fills the picture. The chosen thing stays chosen, so the way back in is still there. A planet does not lie round its moon, but far beside it. So from the Moon a click on "The Earth" flies to the Earth itself, and close to the Moon the title is never that of the Earth. At another date the row is another one: before our galaxy was there, only the universe stands in it.
 
 **The line of time** is that of the thing in front. It goes from the first date of its life to the last, and gives each second of watching the same room. So over the whole universe the first second has a good part of the line, and over the Earth the line begins with the Earth. A click jumps to a date, and a drag moves it. The line names its two ends and round dates between them. As the picture goes over to another thing, its line comes, and the mark glides to where the same date stands on that.
 
