@@ -286,16 +286,18 @@ export function staysAsked(
   const { date } = view;
   const all = standingOn(known, view, window, balls, grounds).map((standing) => {
     const pages = pagesOn(standing, (entry) => servingIn(entry, date));
-    const { made } = standing;
-    return { standing, pages: made ? [...pages, ...underMade(known, made, pages)] : pages };
+    return { standing, pages };
   });
   // What has sunk still counts here. So nothing else gets its room at once, and jumps out of the ground there.
   let room = MOST_PAGES - all.reduce((sum, { pages }) => sum + pages.length, 0);
   // Borrowing must never displace a page of the requested date or change which of those pages the loader asks for.
   if (room >= 0) {
     return all.map(({ standing, pages }) => {
-      if (standing.made) return askedOf(known, standing, pages, 0);
-      const others = inPlaceOf(known, standing, pages, date, room);
+      // A temporary cover can finish fading after the last loader order. Its departure
+      // must never reveal another request that the idle loader has no reason to make.
+      const others = standing.made
+        ? underMade(known, standing.made, pages, room)
+        : inPlaceOf(known, standing, pages, date, room);
       room -= others.length;
       return askedOf(known, standing, others.length > 0 ? [...pages, ...others] : pages, 0);
     });
@@ -304,16 +306,23 @@ export function staysAsked(
   const [left = 0] = sizes.sort((a, b) => b - a).slice(MOST_PAGES);
   return all.map(({ standing, pages }) => {
     const haveRoom = pages.filter((seen) => sizeOf(seen) > left);
+    if (standing.made) underMade(known, standing.made, haveRoom, 0);
     return askedOf(known, standing, haveRoom, left);
   });
 }
 
 /** Temporary pages on a made ground, where every page serves all dates and what changes gets another one. */
-function underMade(known: Known, made: MadeGround, pages: readonly PageSeen[]): readonly PageHere[] {
+function underMade(
+  known: Known,
+  made: MadeGround,
+  pages: readonly PageSeen[],
+  room: number,
+): readonly PageHere[] {
   const met = new Set(pages.map(({ page }) => page.page));
   return pages.flatMap(({ page: wanted, out }): PageHere[] => {
-    const found = inPlaceOfMade(known, made, wanted as StaysOnMade);
+    const found = inPlaceOfMade(known, made, wanted as StaysOnMade, room > 0);
     if (!found || met.has(found.page.page)) return [];
+    room -= 1;
     met.add(found.page.page);
     return [{ page: found.page, out, ...found.how }];
   });

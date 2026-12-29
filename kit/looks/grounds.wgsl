@@ -231,9 +231,10 @@ fn grass(colour: vec3f, spot: Spot) -> vec3f {
   let damp = soft(spot, 8, 41) + 0.4 * soft(spot, 2, 42) + 0.2 * soft(spot, 0.5, 43);
   let worn = smoothstep(0.07, 0.57, soft(spot, 64, 18) - 0.55 * damp);
   let fresh = colour * mix(vec3f(1), NEW_GREEN, 0.5 * spot.year.z);
-  let grown = mix(fresh, DRY_STALKS, spot.year.w * mix(0.48, 0.7, worn));
-  let turf = mix(grown * vec3f(0.72, 0.84, 0.76), grown * vec3f(1.3, 1.08, 0.74), worn);
-  return turf * grain_of_grass(spot) * (1 + 0.26 * damp);
+  // Damp patches deepen the green of living blades. Dry stalks have their own colour.
+  let turf = fresh * mix(vec3f(0.96, 0.99, 0.93), vec3f(1.3, 1.08, 0.74), worn);
+  let grown = mix(turf, DRY_STALKS, spot.year.w * mix(0.55, 0.7, worn));
+  return grown * grain_of_grass(spot) * (1 + 0.18 * damp);
 }
 
 fn grain_of_grass(spot: Spot) -> f32 {

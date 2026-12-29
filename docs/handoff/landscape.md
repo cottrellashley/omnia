@@ -41,3 +41,11 @@ The shape has an answer at the sample date. Flood remains pending. The obsolete 
 ## What remains
 
 The catalogue describes 28 properties across the 26 research topics. Its dispatch can accept published results. The catalogue alone supplies neither a simulation nor observations. The existing plate, relief, ice, vegetation, dated geography, border and street paths use their own data. The new author index is opt-in. A publisher still has to prepare and align specialist layers, supply provenance, show uncertainty, bound memory and verify any additional physical model. No physical solver is downloaded into an ordinary visit.
+
+### A line on the map can still disappear at street level
+
+At 2.35021° E, 48.86° N, try 12 km and 6 km on 21 June 2026. The aerial map supplies a stroke for the Seine. On the coarse source the ground builder gets land across that stroke. The distance to a narrow line at this resolution supplies neither the two banks nor a bridge. See [the picture layout](../../contract/pictures.ts) and [how the ground reads it](../../kit/templates/typical/pictured.ts). A street-level contribution should supply a dated channel or a declared reconstruction with a width, cut the same water out of the ground used for covers and house placement, and carry each crossing with its own dates. Test the two banks in adjacent tiles and in both directions of travel. Painting water over roofs would leave picking and material selection wrong.
+
+### A return to another year
+
+At 74.0106° W, 40.712° N, fix the place and use widths of 1,500 m and 750 m. In Details enter 1800-06-21 13:00:00, 2026-06-21 13:00:00 and the first date again. The picture should settle and the address should return to the first date. To compare stills of the water, set reduced motion before opening the page. Otherwise the waves continue on the visual clock.

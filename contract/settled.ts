@@ -208,8 +208,9 @@ export function settledNear(
     return step;
   };
   const { maximum, rows, order, largest } = indexOfTowns(towns, digits);
-  // Match the straight chord tested below, including on a small globe.
-  const degrees = (360 / Math.PI) * Math.asin(Math.min(1, (within + largest) / (2 * radius)));
+  // A central angle in degrees is at most 90 times its chord on a unit sphere.
+  // Use only that conservative bound to choose rows. The chord below decides membership.
+  const degrees = Math.min(180, (90 * (within + largest)) / radius);
   const start = rows[Math.max(0, Math.floor(90 + place[1] - degrees))] ?? 0;
   const end = rows[Math.min(181, 1 + Math.floor(90 + place[1] + degrees))] ?? many;
   for (let i = start; i < end; i++) {

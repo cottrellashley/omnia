@@ -584,12 +584,13 @@ export function inPlaceOfMade(
   known: Known,
   { rules, pageFor, before, shows, ...made }: MadeGround,
   wanted: StaysOnMade,
+  mayBorrow: boolean,
 ): InPlaceOfMade | undefined {
   const { sort, page, tile } = wanted;
   const set = rules.levels[sort].find(({ level }) => level === tile.level) as TypicalSet;
   const isHere = known.stays(page) !== undefined;
-  if (isHere && (sort !== 'covers' || !isStillComing(known, page))) {
-    shows(sort, tile, page);
+  if (!mayBorrow || (isHere && (sort !== 'covers' || !isStillComing(known, page)))) {
+    if (isHere) shows(sort, tile, page);
     return undefined;
   }
   const other = heldOf(known, before(sort, tile));
