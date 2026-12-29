@@ -65,11 +65,9 @@ function runsOf(
   from: number,
   areRoofsBare: boolean,
 ): Pick<PageDrawn, 'drawn' | 'casts'> {
-  const first = from + onRoofs.all;
-  if (areRoofsBare) {
-    return { drawn: { first, many: seen - onRoofs.seen }, casts: { first, many: all - onRoofs.all } };
-  }
-  return { drawn: { first: first - onRoofs.seen, many: seen }, casts: { first: from, many: all } };
+  const without = areRoofsBare ? onRoofs : 0;
+  const first = from + without;
+  return { drawn: { first, many: seen - without }, casts: { first, many: all - without } };
 }
 
 /**
