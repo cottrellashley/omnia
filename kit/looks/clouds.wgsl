@@ -54,7 +54,7 @@ fn clouds(spot: Spot, sky: Sky, lamp: vec3f) -> Skin {
   // between it and the lamp some of that light is lost. Keep the tops in full light.
   // Preserve average cloud cover on a small unresolved disc and where
   // there is no incident lamp. Otherwise contrast aliases into bright points.
-  let resolved = saturate(dot(lamp,lamp)) * (1 - smoothstep(0.004,0.02,spot.pixel));
+  let resolved = sun * (1 - smoothstep(0.004,0.02,spot.pixel));
   let white = sum.top.w * mix(1, mix(0.52, 1, smoothstep(0.05, 0.65, sum.top.w)),resolved);
   let cover = white + (1 - white) * 0.62 * sun * sum.shade;
   let top = white / max(cover, 1e-6);
