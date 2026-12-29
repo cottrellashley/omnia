@@ -8,6 +8,12 @@ export type Colour = readonly [red: number, green: number, blue: number];
 
 /** The light that is shown as white: that of a clear day. */
 const WHITE = 6000;
+
+/** How many times as hot a body is as one whose light is white. */
+export function warmthOf(kelvin: number): number {
+  return kelvin / WHITE;
+}
+
 /** From the three curves of the eye to the red, green and blue of a screen, as the standard sRGB has it. */
 const TO_SCREEN = [
   [3.2406, -1.5372, -0.4986],

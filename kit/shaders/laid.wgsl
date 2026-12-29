@@ -25,6 +25,12 @@ fn covering(colour: vec3f, gloss: f32, leans: vec2f, lamps: vec2f, much: f32) ->
   );
 }
 
+// How much of its light a street with lamps gives, from 0 to 1, while this share of all lamps that there will ever be is
+// lit. The first of them stand in the towns, so those have their light long before the land has.
+fn lamps_give(lit: f32) -> f32 {
+  return smoothstep(0, 0.06, lit);
+}
+
 // What the light of street lamps and cars does to something of this colour. It is warm, and it washes the colours out.
 // `much`: how much of that light falls there, from 0 to 1.
 fn in_lamplight(colour: vec3f, much: f32) -> vec3f {

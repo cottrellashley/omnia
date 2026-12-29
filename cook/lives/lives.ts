@@ -6,7 +6,8 @@ import { inTurns } from '../work/turns.ts';
 import { sharedOut } from './cut.ts';
 import { directoryOfLives } from './directory.ts';
 import { type ListedLives, listed } from './listed.ts';
-import { pageOfStays, placed } from './pages.ts';
+import { type Placed, pageOfStays, placed } from './pages.ts';
+import { coarsestAsked } from './place.ts';
 import type { Carried } from './standing.ts';
 import { refuseCrowds } from './unfit.ts';
 
@@ -39,18 +40,34 @@ export async function livesOn(
   return { outside, pages: own.flatMap(({ files }) => files), directory, there };
 }
 
-/** The pages of all that stands on a plate, and what a directory needs to know of them. */
-export async function pagesOfStays(
-  carried: Carried,
+/** The pages of some that stand on a plate, and what a directory needs to know of them. */
+export interface PagesOfStays {
+  readonly files: readonly PageFile[];
+  readonly list: ListedLives;
+}
+
+/**
+ * Makes the pages of all that stands on a plate. A city has millions that do. Once each has its place, only those are
+ * needed, so this waits for nothing itself, and holds nothing of what it was given.
+ */
+export function pagesOfStays(carried: Carried, release: Dates): Promise<PagesOfStays> {
+  const { of, radius, plate, join } = carried;
+  return pagesOfPlaced({ of, radius, plate, ...(join && { join }) }, placed(carried, release), release);
+}
+
+async function pagesOfPlaced(
+  body: Omit<Carried, 'standing' | 'made'>,
+  stays: readonly Placed[],
   release: Dates,
-): Promise<{ readonly files: readonly PageFile[]; readonly list: ListedLives }> {
+): Promise<PagesOfStays> {
   // What stands in for others goes as they come out, so it has pages of its own that go with it.
-  const apart = [...Map.groupBy(placed(carried, release), ({ standsFor }) => standsFor).values()].map(
-    sharedOut,
+  const coarsest = coarsestAsked(body.radius);
+  const apart = [...Map.groupBy(stays, ({ standsFor }) => standsFor).values()].map((some) =>
+    sharedOut(some, coarsest),
   );
   const crowds = apart.flatMap(({ crowds }) => crowds);
-  refuseCrowds(carried.of, crowds, release);
+  refuseCrowds(body.of, crowds, release);
   const leaves = apart.flatMap(({ leaves }) => leaves);
-  const onPages = await inTurns(leaves, AT_ONCE, (leaf) => pageOfStays(carried, leaf));
-  return { files: onPages.map(({ file }) => file), list: listed(carried, onPages, release) };
+  const onPages = await inTurns(leaves, AT_ONCE, (leaf) => pageOfStays(body, leaf));
+  return { files: onPages.map(({ file }) => file), list: listed(body, onPages, release) };
 }

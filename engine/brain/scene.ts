@@ -1,26 +1,32 @@
+import type { Id } from '../../contract/names.ts';
 import type { View, Window } from '../../contract/view.ts';
 import type { Known } from '../plan/known.ts';
-import type { RestsOn } from '../plan/plan.ts';
+import type { RestsOn, YearSeen } from '../plan/plan.ts';
 import type { BallSeen } from './globe.ts';
 import { type GroundOnBall, groundsOn } from './land.ts';
 import { type LooksAsked, looksAsked } from './looks.ts';
+import { landThere } from './on-land.ts';
 import { atItsHour } from './racing.ts';
 import { type Here, type PageInside, roundOf } from './round.ts';
 import { halvesOf } from './shares.ts';
 import { type Stand, standOf, toldNearer } from './stand.ts';
 import { type Asked, staysAsked } from './standing.ts';
 import { ballsCloseBy, ballsWithLooks } from './things.ts';
-import { landUnder, type Under, underMiddle } from './under.ts';
+import { type Under, underMiddle } from './under.ts';
 import { type Along, waysThrough, waysUnder } from './ways.ts';
 import { GROUND_JOIN, sizeOf } from './widths.ts';
+import { yearsIn } from './year.ts';
 
 /** What lies in a picture, before it is said how any of it is drawn. */
 export interface Scene {
+  /** How the picture stands. Where land lies in its middle, everything is counted from there. */
   readonly stand: Stand;
   /** The ways to what the picture is about, and to what was chosen before. */
   readonly ways: readonly [Along, ...Along[]];
   /** The ways to the places on the ground that have the middle of the picture in them. */
   readonly places: readonly Along[];
+  /** What says where the line of sight comes to the land. The picture is told from there. */
+  readonly toldBy: RestsOn;
   readonly here: readonly Here[];
   /** The balls in space with how far their light has come out. */
   readonly lights: readonly Here[];
@@ -38,12 +44,9 @@ export interface Scene {
   readonly standing: () => readonly Asked[];
   /** What lies under the middle of the picture, in the same way. */
   readonly under: () => Under;
-  /** What says where the line of sight comes to the ground, where the picture is told from there. */
-  readonly toldBy?: RestsOn;
+  /** What the year does on the ground of one of its balls. */
+  readonly yearOn: (ball: Id) => YearSeen | undefined;
 }
-
-/** The line of sight may come to the ground so far from the middle of the picture, as a share of its width. */
-const OFF_THE_GROUND = 1 / 20;
 
 /**
  * What lies in a picture, or nothing while it is not known where the chosen thing is.
@@ -53,17 +56,11 @@ const OFF_THE_GROUND = 1 / 20;
  * moves by that, because a picture of the ground from close by has no depth. Decision note D-0227 gives the reasons.
  */
 export function sceneOf(known: Known, view: View, window: Window): Scene | undefined {
-  const stand = standOf(known, view);
-  if (!stand) return undefined;
-  const scene = sceneFrom(known, view, window, atItsHour(stand));
-  const land = landUnder(known, view.date, scene.grounds);
-  if (!land || Math.abs(land.nearer) <= OFF_THE_GROUND * stand.width) return scene;
-  return { ...sceneFrom(known, view, window, toldNearer(scene.stand, land.nearer)), toldBy: land.restsOn };
-}
-
-function sceneFrom(known: Known, view: View, window: Window, stand: Stand): Scene {
-  const ways = waysThrough(known, view, stand);
-  const places = waysUnder(known, ways, view.date);
+  const found = standOf(known, view);
+  if (!found) return undefined;
+  const told = waysIn(known, view, atItsHour(found));
+  const { nearer, restsOn: toldBy } = landThere(known, view, window, [...told.ways, ...told.places]);
+  const { stand, ways, places } = nearer === 0 ? told : waysIn(known, view, toldNearer(told.stand, nearer));
   const { things: here, lights, pages } = roundOf(known, [...ways, ...places], view);
   const closest = ways.map((along) => closestOn(along, here));
   const halves = halvesOf(window);
@@ -71,8 +68,31 @@ function sceneFrom(known: Known, view: View, window: Window, stand: Stand): Scen
   const grounds = groundsOn(known, here, balls, stand.rounds);
   const looks = looksAsked(known, ballsWithLooks(here, stand, halves), view);
   const standing = once(() => staysAsked(known, view, window, balls));
-  const under = once(() => underMiddle(known, view.date, grounds, standing));
-  return { stand, ways, places, here, lights, pages, closest, balls, grounds, looks, standing, under };
+  const years = once(() => yearsIn(here, stand));
+  const yearOn = (ball: Id) => years()(ball);
+  const under = once(() => underMiddle(known, view.date, grounds, standing, yearOn));
+  return {
+    stand,
+    ways,
+    places,
+    toldBy,
+    here,
+    lights,
+    pages,
+    closest,
+    balls,
+    grounds,
+    looks,
+    standing,
+    under,
+    yearOn,
+  };
+}
+
+/** A picture with the ways that it is told along. */
+function waysIn(known: Known, view: View, stand: Stand): Pick<Scene, 'stand' | 'ways' | 'places'> {
+  const ways = waysThrough(known, view, stand);
+  return { stand, ways, places: waysUnder(known, ways, view.date) };
 }
 
 /** Works something out when it is first asked for, and then never again. */

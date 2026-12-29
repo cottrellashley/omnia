@@ -57,6 +57,37 @@ export function dressOfAll(all: readonly Uint8Array[], counts: readonly number[]
   return Uint8Array.of(wall % 256, wall >> 8, over % 256, over >> 8, 0);
 }
 
+/**
+ * How much slopes of the roofs that one was mixed from, from 0 to 1. Each sort of roof has a colour of its own, and light adds
+ * up. So there is a measure on colours that is 0 for the gravel of level roofs and 1 for tiles, shingles and thatch, and in
+ * between for whatever is mixed from them. A page keeps a colour in few steps, which may put it off by `UNSURE`.
+ */
+export function slopingIn({ roofColour }: Pick<Dress, 'roofColour'>): number {
+  const measured = along(SLOPE, less(lightOf(roofColour), GRAVEL)) / along(SLOPE, less(SHINGLES, GRAVEL));
+  return Math.min(1, Math.max(0, (measured - UNSURE) / (1 - 2 * UNSURE)));
+}
+const UNSURE = 0.17;
+
+/** Whether more than half of such a roof lies under grass, as on the ramparts of a fort. No other sort makes green. */
+export function isMeadow({ roofColour: [red, green, blue] }: Pick<Dress, 'roofColour'>): boolean {
+  return green > red && green > blue + 10;
+}
+
+type Three = readonly [number, number, number];
+/** The light of a colour as `dressOfAll` adds it up. */
+const lightOf = (colour: Rgb) => colour.map((part) => (part / 255) ** 2) as unknown as Three;
+const less = (one: Three, other: Three) => one.map((part, at) => part - (other[at] ?? 0)) as unknown as Three;
+const along = (one: Three, other: Three) => one.reduce((sum, part, at) => sum + part * (other[at] ?? 0), 0);
+const [GRAVEL, TILES, SHINGLES, THATCH] = ['gravel', 'tiles', 'shingles', 'thatch'].map((name) => {
+  return lightOf(rgbOf(ROOFINGS.find((roofing) => roofing.name === name)?.colour as Colour));
+}) as [Three, Three, Three, Three];
+/** The way that stands upright on the plane through the colours of the three sloping sorts. */
+const SLOPE = upright(less(TILES, SHINGLES), less(THATCH, SHINGLES));
+
+function upright([aX, aY, aZ]: Three, [bX, bY, bZ]: Three): Three {
+  return [aY * bZ - aZ * bY, aZ * bX - aX * bZ, aX * bY - aY * bX];
+}
+
 /** The dress that five bytes tell. The shader reads it in the same way. */
 export function dressIn(bytes: Uint8Array): Dress {
   const [low = 0, high = 0, lowOver = 0, highOver = 0, sorts = 0] = bytes;

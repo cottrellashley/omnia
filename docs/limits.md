@@ -100,6 +100,7 @@ The town through its history has the smallest margin, so it is the first test of
 | The first page of a thing just chosen | 128 KiB or less, with everything it needs inside it | The cook refuses a larger one |
 | A page with the coarse look of a map on earlier dates | 128 KiB or less. A long history is cut by dates into several pages | The cook refuses a larger one ([D-0155](decisions/0155-the-coarse-look-on-earlier-dates.md)) |
 | A page with the outlines of a map | 128 KiB or less. A long history is cut by dates into several pages | The cook refuses a larger one ([D-0150](decisions/0150-outlines-are-cut-by-dates.md)) |
+| The page with the known ground of a globe | 384 KiB or less, for all of its places and dates | The cook refuses a larger one ([D-0246](decisions/0246-known-ground-comes-before-the-climate.md)) |
 | A page of the directory, once it is unpacked | 256 KiB or less. A long history of a map is cut by date into several pages | The cook refuses a larger one ([D-0153](decisions/0153-a-page-of-the-directory-has-a-limit.md), [D-0154](decisions/0154-the-lists-of-tiles-are-cut-by-date.md)) |
 | Dates on which the light of all that lies in a thing is told | 64 or fewer | The cook leaves out the smallest changes ([D-0028](decisions/0028-a-thing-between-two-others.md)) |
 | Requests in a row to reach any page | Two from the root and the page of the chosen thing, which are asked for together. One for the first page of a thing just chosen. Three for the first tiles of a link, with nothing held but the root | The cook proves it from the directory, and from the pages with all that lies in a thing |
@@ -147,6 +148,7 @@ The stage that draws the ground keeps to these, and the memory on the chip is la
 - A crowd can be one of 32 sorts.
 - From 48 pixels on a thing has its shape for close by, and below 9 pixels its simplest one.
 - From 280 pixels on a crown shows its leaves one by one, and at 420 all of them ([D-0137](decisions/0137-what-is-there-by-the-many-close-by.md)). There is room for 1,024 trees that are so close. A crown keeps up to 8,192 leaves, which take 1.5 MB on the chip for all twelve crowns.
+- A crown has up to 2,800 pieces of wood, which take 806 kB on the chip for all twelve crowns ([D-0248](decisions/0248-trees-and-lawns-follow-the-year.md)). A picture draws only those that anybody sees between the leaves: up to 22,400 triangles for a bare tree close by, and 112 for a tree with all of its leaves.
 
 The flat patterns of [natural ground](look.md#natural-ground) take 11 MB more on the chip ([D-0228](decisions/0228-natural-ground-is-laid-out-of-prints.md)).
 
@@ -178,6 +180,7 @@ Milestone 0 runs eleven trials on plain shapes, before the engine is built round
 | What a picture is about, and the light over the ground under the eye | Goes round as it does up to 1 round a second, and has come to a stand by 1.5 |
 | Whatever else goes round | Becomes an even ring between 3 and 9 rounds a second |
 | The hour under the eye, over a ground that stands still | The brightest lamp is 40 degrees past noon |
+| The sky behind a globe | Is as bright as the hour lets it be up to a day in 60 s of watching, and as a whole day does from a day in 30 s on |
 | A mark for a passed happening | Shown while the date is within half a second of watching of it |
 | A change of the pace | A new pace comes in over 1 s, and a pause over 0.5 s |
 | The mark of something that begins or ends, while time runs | Comes out over 0.5 s of watching with its line and its light, and goes over as long |

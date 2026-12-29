@@ -1,0 +1,11 @@
+// overfull.ts <repo> <pack> <part> <parts> : pages of a pack that hold more faces than a page has room for on the chip
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
+const [repo, pack, part, parts] = process.argv.slice(2) as string[];
+const { contentIn } = await import(`${repo}/contract/page-file.ts`).catch(() => ({} as any)); const m = await import(`${repo}/engine/load/fetcher/cooked.ts`).catch((e) => { console.log(String(e).slice(0, 200)); return undefined as any; });
+const { buildingsForChip } = await import(`${repo}/kit/templates/building/page.ts`); const { coverForChip } = await import(`${repo}/kit/templates/cover/chip.ts`);
+const dir = existsSync(`${pack}/pages`) ? `${pack}/pages` : pack!; const names = readdirSync(dir).sort().filter((_, i) => i % Number(parts) === Number(part));
+let over = 0, most = 0, n = 0; const t = Date.now(); const facing = m.FACING ?? { heading: 0, tilt: 45 };
+const { FACING } = await import(`${repo}/contract/buildings.ts`).catch(() => ({ FACING: undefined }));
+for (const name of names) { if (Date.now() - t > 45e3) break; const c: any = await m.opened(new Uint8Array(readFileSync(`${dir}/${name}`)), name); if (!c.stays) continue; n++;
+  const b = buildingsForChip(c.stays, FACING ?? facing); const k = coverForChip(c.stays); const bytes = b.faces.length + k.rows.length; if (bytes > most) most = bytes; if (bytes > 262144) { over++; if (over < 4) console.log(name, c.header.tile.level, b.many, k.rows.length / 16, bytes); } }
+console.log(part, 'looked at', n, 'of', names.length, 'over', over, 'most', most);

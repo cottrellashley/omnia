@@ -33,7 +33,9 @@ export async function openDrawing(
   const { page, faults } = await browser.open('tests/draw/page/index.html', { width, height }, first);
   await page.route('**/pages/*', async (route) => {
     const name = route.request().url().split('/').at(-1) ?? '';
-    await route.fulfill({ body: Buffer.from(fileOf(whole.shelf, name)) });
+    // Another world may be drawn on this page as well. The name of a page follows from what it holds.
+    if (whole.shelf.has(name)) await route.fulfill({ body: Buffer.from(fileOf(whole.shelf, name)) });
+    else await route.fallback();
   });
   const size = { across: width, down: height };
   return {

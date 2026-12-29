@@ -290,6 +290,12 @@
       "howItIsMeasured": "The cook refuses a larger one (D-0150)",
       "atMostKiB": 128
     },
+    "knownGround": {
+      "limit": "The page with the known ground of a globe",
+      "proposed": "384 KiB or less, for all of its places and dates",
+      "howItIsMeasured": "The cook refuses a larger one (D-0246)",
+      "atMostKiB": 384
+    },
     "pageOfDirectory": {
       "limit": "A page of the directory, once it is unpacked",
       "proposed": "256 KiB or less. A long history of a map is cut by date into several pages",
@@ -515,6 +521,12 @@
       "limit": "The hour under the eye, over a ground that stands still",
       "proposed": "The brightest lamp is 40 degrees past noon",
       "degreesPastNoon": 40
+    },
+    "evenSky": {
+      "limit": "The sky behind a globe",
+      "proposed": "Is as bright as the hour lets it be up to a day in 60 s of watching, and as a whole day does from a day in 30 s on",
+      "fromSeconds": 60,
+      "bySeconds": 30
     },
     "passedMark": {
       "limit": "A mark for a passed happening",

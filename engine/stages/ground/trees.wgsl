@@ -32,6 +32,8 @@ struct Seen {
   @location(3) @interpolate(flat) deep: vec3f,
   // How much of the light of the lamps falls on the ground round its stem.
   @location(4) @interpolate(flat) lamps: f32,
+  // How many of its leaves are gone, from 0 to 1, and how many a pixel holds, as `still_there` counts them.
+  @location(5) @interpolate(flat) year: vec2f,
 }
 
 @vertex
@@ -56,7 +58,9 @@ fn crown(@builtin(vertex_index) corner: u32, @builtin(instance_index) at: u32) -
   seen.at = in_picture(grown.middle + vec3f(side * vec2f(1, long) * reach, 0), eye);
   seen.on_crown = side;
   seen.which = vec3u(picture_of(tree), tree.chance & 1, page.ball);
-  seen.colour = colour_of(tree);
+  let year = in_year(tree, page);
+  seen.colour = year.colour;
+  seen.year = vec2f(year.gone, leaves_in_a_pixel(pixels));
   seen.deep = vec3f(grown.middle.z, half, out);
   if eye.lit > 0 { seen.lamps = lamplight_at(grown.foot - up * over_flat(grown.foot, page), eye); }
   return seen;
@@ -74,20 +78,36 @@ fn leaf(seen: Seen) -> Drawn {
   let place = vec2f(mirrored * seen.on_crown.x, -seen.on_crown.y) * 0.5 + 0.5;
   let one = textureSample(leaves, smoothly, place, seen.which.x);
   let skin = textureSample(skins, smoothly, place, seen.which.x);
-  let steep = length(vec2f(dpdx(one.a), dpdy(one.a)));
-  let far = (one.a - 0.5) / max(steep, 0.0001);
-  let edge = told_edge(vec4f(far, vec3f(1000)), true);
-  if one.a < 0.5 { discard; }
-  let told = one.xyz / one.a * 2 - 1;
-  let aside = vec2f(mirrored * told.x, told.y);
-  let faces = vec3f(aside, sqrt(max(1 - dot(aside, aside), 0.05)));
-  let light = skin.x / one.a * 2;
   let out = seen.deep.z;
-  let colour = select(seen.colour * light * (1 - 0.35 * out), BARK, light < 0.25);
+  let gone = seen.year.x;
+  // What of the leaves is still there, and the wood behind them. Once a tree is close its wood is drawn piece by piece.
+  let leafy = still_there(one.a, skin.z / max(one.a, 0.001), gone, seen.year.y);
+  let wood = skin.w * saturate(8 * gone) * (1 - out);
+  let covers = max(leafy, wood);
+  let steep = length(vec2f(dpdx(covers), dpdy(covers)));
+  let edge = told_edge(vec4f((covers - 0.5) / max(steep, 0.0001), vec3f(1000)), true);
+  if covers < 0.5 { discard; }
+  // A branch is round, so about half of it lies on the side away from the lamp. From afar a line covers more than its twig
+  // does, and is lighter for that.
+  var faces = vec3f(0.6 * seen.on_crown, 0.7);
+  var colour = TWIG * (1 + 0.7 * seen.year.y);
+  var light = mix(vec2f(0.35, 0.45), vec2f(0.6, 0.8), seen.year.y);
+  var toward = 0.2;
+  var is = THIN_AS_INK;
+  if leafy >= wood {
+    is = 0;
+    let told = one.xyz / one.a * 2 - 1;
+    let aside = vec2f(mirrored * told.x, told.y);
+    faces = vec3f(aside, sqrt(max(1 - dot(aside, aside), 0.05)));
+    let own = skin.x / one.a * 2;
+    colour = select(seen.colour * own * (1 - 0.35 * out), BARK, own < 0.25);
+    light = vec2f(skin.y / one.a, 1);
+    toward = told.z * REACHES - 0.22 * out;
+  }
   let gives = in_lamplight(colour, seen.lamps * from_below(seen.on_crown.y));
   let surface = Surface(
-    seen.which.z | ON_GROUND | ROUGH,
-    vec2f(sky_and_lamp(skin.y / one.a, 1), edge),
+    seen.which.z | ON_GROUND | ROUGH | is,
+    vec2f(sky_and_lamp(light.x, light.y), edge),
     normalize(faces),
     colour,
     0,
@@ -95,8 +115,7 @@ fn leaf(seen: Seen) -> Drawn {
     1,
   );
   let filled = packed(surface);
-  let deep = seen.deep.x + (told.z * REACHES - 0.22 * out) * seen.deep.y;
-  return Drawn(filled.thing, filled.rest, depth_of(deep, eye));
+  return Drawn(filled.thing, filled.rest, depth_of(seen.deep.x + toward * seen.deep.y, eye));
 }
 
 struct Stem {
@@ -129,7 +148,7 @@ fn stem(@builtin(vertex_index) corner: u32, @builtin(instance_index) at: u32) ->
   let up = placed(stay, page).axes[2];
   let toward = normalize(vec3f(0, 0, 1) - up.z * up + vec3f(0, -0.0001, 0));
   // At its foot it spreads to its roots.
-  let levels = array<vec2f, 4>(vec2f(0, 1.6), vec2f(0, 1.6), vec2f(0.07, 1.1), vec2f(1, 0.7));
+  let levels = array<vec2f, 4>(vec2f(0, 1.6), vec2f(0, 1.6), vec2f(0.07, 1.1), vec2f(1, 0.35));
   let level = levels[corner / 2];
   let side = select(-1.0, 1.0, (corner & 1) == 1);
   let half = max(thick * level.y, 0.5 * pixel);
@@ -157,20 +176,4 @@ fn bark(seen: Stem) -> Filled {
   let faces = normalize(across * vec3f(1, 0, 0) + max(deep, 0.05) * seen.toward);
   let colour = BARK * furrows(asin(clamp(across, -1, 1)) * seen.own.x, seen.high, seen.own.y);
   return packed(Surface(seen.thing, vec2f(sky_and_lamp(0.6, 1), edge), faces, colour, 0, vec3f(0), 1));
-}
-
-// How light bark is beside its middle colour: long ridges with dark furrows between them. `around` and `high` are metres.
-// It fades where a ridge is hardly wider than a pixel.
-fn furrows(around: f32, high: f32, own: f32) -> f32 {
-  let place = vec2f(around / 0.045 + 0.9 * wave(high * 2.3 + own), high / 0.22);
-  let fine = max(length(vec2f(dpdx(place.x), dpdy(place.x))), length(vec2f(dpdx(place.y), dpdy(place.y))));
-  let ridge = wave(place.x + own) * 0.5 + 0.5;
-  let broken = wave(place.y + 7 * floor(place.x + own)) * 0.5 + 0.5;
-  let light = mix(0.55, 1.5, smoothstep(0.15, 0.7, ridge) * mix(0.7, 1, broken));
-  return mix(light, 1.1, smoothstep(0.25, 0.7, fine));
-}
-
-// A line that goes up and down between -1 and 1 without ever doing the same again soon.
-fn wave(at: f32) -> f32 {
-  return 0.6 * sin(at * 6.2831853) + 0.4 * sin(at * 2.6 + 1.3);
 }

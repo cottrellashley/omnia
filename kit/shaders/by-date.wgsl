@@ -104,6 +104,6 @@ fn lamps_by_night(number: f32, rise: f32, pixel: f32, dated: Dated) -> vec3f {
   // Close to a town it is less used to it, and streets stay apart from what lies between them.
   let used = clamp(pow(pixel / FROM_AFAR, 0.23), 0.2, 1);
   let light = 3.6 * used * pow(root, mix(2.2, 1.1, used));
-  return night * smoothstep(0, 0.06, dated.lit) * light * mix(vec3f(1, 0.47, 0.17), vec3f(1, 0.80, 0.55), root);
+  return night * lamps_give(dated.lit) * light * mix(vec3f(1, 0.47, 0.17), vec3f(1, 0.80, 0.55), root);
 }
 const FROM_AFAR = 7.7e-4;

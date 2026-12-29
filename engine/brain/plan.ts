@@ -5,7 +5,7 @@ import type { View, Window } from '../../contract/view.ts';
 import type { Known } from '../plan/known.ts';
 import type { Ball, Centre, Chosen, Crossing, Eye, Need, OrbitSeen, Plan, ThingSeen } from '../plan/plan.ts';
 import { pagesOf } from './cuts.ts';
-import { atItsDate } from './dated.ts';
+import { atItsDate, lampsOn } from './dated.ts';
 import { paceOf } from './flow.ts';
 import { type BallSeen, type GlobesRead, globesRead } from './globe.ts';
 import { type GroundOnBall, landsRead } from './land.ts';
@@ -109,27 +109,30 @@ export function planOf(known: Known, view: View, window: Window): Plan {
     ...spaceIn({ things: here, lights }, light.lamps, stand, view.date, window),
     globes: [...read.globes.values()].map(({ globe }) => atItsDate(globe, light.lamps, named, stand)),
     lands: land.lands,
-    stays: standing.stays,
+    stays: standing.stays.map((stays) => {
+      const [year, lit] = [scene.yearOn(stays.of), lampsOn(named.get(stays.of), view.date)];
+      return { ...stays, ...(year && { year }), ...(lit < 1 && { lit }) };
+    }),
     ...(matter.shown && { samples: matter.shown.samples }),
     restsOn: {
       directory: [
         ...asked.held,
+        ...scene.toldBy.directory,
         ...read.restsOn.directory,
         ...land.restsOn.directory,
         ...standing.restsOn.directory,
         ...matter.restsOn.directory,
-        ...(scene.toldBy?.directory ?? []),
       ],
       pages: [
         ...new Set([
           ...asked.outsides,
+          ...scene.toldBy.pages,
           ...pages.filter(({ isHeld }) => isHeld).map(({ page }) => page),
           ...things.flatMap(({ ball }) => (ball ? pagesOfLooks(ball) : [])),
           ...read.restsOn.pages,
           ...land.restsOn.pages,
           ...standing.restsOn.pages,
           ...matter.restsOn.pages,
-          ...(scene.toldBy?.pages ?? []),
         ]),
       ],
     },
@@ -176,7 +179,7 @@ function planWithin(
   known: Known,
   view: View,
   window: Window,
-  { stand, pages }: Scene,
+  { stand, pages, toldBy }: Scene,
   { shown, restsOn, needs }: MatterRead,
 ): Plan {
   const asked = pagesOfThings(known, view);
@@ -201,8 +204,8 @@ function planWithin(
     lands: [],
     stays: [],
     restsOn: {
-      directory: [...asked.held, ...restsOn.directory],
-      pages: [...new Set([...asked.outsides, ...held, ...restsOn.pages])],
+      directory: [...asked.held, ...toldBy.directory, ...restsOn.directory],
+      pages: [...new Set([...asked.outsides, ...held, ...toldBy.pages, ...restsOn.pages])],
     },
     needs: [...asked.missing.map((directory) => ({ directory })), ...needs],
   };

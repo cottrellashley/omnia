@@ -111,7 +111,7 @@ const SMOOTH = { magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear
 const ROWS_A_PIECE = (FACES_A_PIECE * BYTES_A_FACE) / BYTES_A_ROW;
 const ROWS_A_FACE = BYTES_A_FACE / BYTES_A_ROW;
 
-/** So many numbers `OnPattern` in `cover.wgsl` has for each page, with room so that the next one begins where a chip wants it. */
+/** So many numbers `OnPattern` in `cover.wgsl` has for each page. */
 const ON_PATTERN = 10;
 
 /** Some rows of a page that are drawn in one go. */
@@ -281,7 +281,7 @@ export async function buildCover(
       view = viewOnCover([across, down]);
       wildsSeen.clear();
       const layers = new Map<number, Record<'edges' | 'fills', Go[]>>();
-      for (const { of, metre, pages } of plan.stays) {
+      for (const { of, metre, pages, lit: litThen = 1 } of plan.stays) {
         const ball = plan.things.find(({ thing }) => thing === of);
         if (!ball) continue;
         // The flat ground lies as high as the middle of the picture does, wherever that is.
@@ -292,7 +292,7 @@ export async function buildCover(
           if (row === undefined || !faces || !cover) continue;
           const lamps = lampsOut(held.crowds(seen.page)?.blocks, metre / seen.comesOut);
           const { at, close, far } = onPatterns(seen, radius);
-          const own = [high - seen.radius, lamps, endOfLowest(faces.first, cover)];
+          const own = [high - seen.radius, lamps, endOfLowest(faces.first, cover), litThen];
           places.set([...at, ...close, ...far, ...own], ON_PATTERN * row);
           for (const layer of cover.layers) {
             if (WILDS.has(layer.look)) wildsSeen.add(layer.look);

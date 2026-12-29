@@ -2,8 +2,9 @@ import { describe, expect, test } from 'vitest';
 import type { Id } from '../../contract/names.ts';
 import type { View } from '../../contract/view.ts';
 import { zoomTo } from '../../engine/brain/moves.ts';
-import { type Aim, zoomedAt } from '../../engine/brain/pointer.ts';
+import { type Aim, aimedFrom, zoomedAt } from '../../engine/brain/pointer.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
+import { pointsAtNothing } from '../oracles/inside.ts';
 import { zoomed } from '../oracles/moves.ts';
 import type { Spot } from '../oracles/rays.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
@@ -188,6 +189,23 @@ describe.each(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
       count += 1;
     }
     expect(count).toBeGreaterThan(15);
+  });
+
+  test('while a ground is too far off to point at a place on it, a pointer that rests points at nothing', () => {
+    const lots = lotsOf(world, 1705n);
+    const count = { nothing: 0, 'a place': 0 };
+    for (let at = 0; at < 2000; at += 1) {
+      const view: View = lots.isSo() ? lots.view() : lots.viewOfGround();
+      const aim: Aim = { at: [0.1, 0.2] };
+      const isNothing = pointsAtNothing(world, view);
+      expect(aimedFrom(known, view, aim), JSON.stringify(view)).toEqual(
+        isNothing ? { ...aim, rests: true } : aim,
+      );
+      // Once it rests it goes on doing so, however close the ground comes.
+      expect(aimedFrom(known, view, { ...aim, rests: true })).toEqual({ ...aim, rests: true });
+      count[isNothing ? 'nothing' : 'a place'] += 1;
+    }
+    for (const times of Object.values(count)) expect(times).toBeGreaterThan(200);
   });
 
   test('somebody who points elsewhere takes along what lies there, and lets go of what they pointed at before', () => {
