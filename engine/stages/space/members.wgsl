@@ -164,7 +164,7 @@ fn seen(cell: Cell, at: u32) -> Point {
   if (swarm.soft == 1) { point.own = SOFT; } else if (swarm.wide > 0) {
     let up = axis(thrown(cell.seed, throws + 8), thrown(cell.seed, throws + 9));
     let seen_up = vec3f(dot(up, band.right), dot(up, band.up), dot(up, band.toward));
-    point.lean = both_packed(vec2f(atan2(seen_up.y, seen_up.x) / TURN + 0.5, abs(seen_up.z)));
+    point.lean = both_packed(vec2f(atan2(seen_up.y, seen_up.x + 1e-9) / TURN + 0.5, abs(seen_up.z)));
     point.own = seed_in(cell.seed, throws + 10);
   }
   return point;
@@ -204,7 +204,7 @@ fn colour_at(swarm: Swarm, share: f32) -> vec3f {
 // How bright the light of the arms makes a place in a disc.
 fn arms(swarm: Swarm, place: vec3f, ahead: f32) -> f32 {
   let steps = log(max(length(place.xy), 1e-6) / swarm.crossing);
-  let round = atan2(place.y, place.x) / TURN - ahead + swarm.winding * steps;
+  let round = atan2(place.y, place.x + 1e-9) / TURN - ahead + swarm.winding * steps;
   return arm_light(swarm.arms, swarm.gap, round, steps);
 }
 
