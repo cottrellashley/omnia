@@ -24,6 +24,8 @@ struct Spot {
   pixel: f32,
   // How squarely the eye sees it: 1 from straight above, and 0 at the edge of the ball.
   square: f32,
+  // The maps that say how warm and how wet it is there.
+  climate: ClimateMaps,
 }
 
 fn matt(colour: vec3f) -> Skin {

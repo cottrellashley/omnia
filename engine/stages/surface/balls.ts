@@ -12,6 +12,7 @@ import { fillsPicture, isNear, type MiddleOn, middleOn, onTiles } from '../../pl
 import type {
   AxesSeen,
   Ball,
+  ClimateSeen,
   Globe,
   Grid,
   GroundAtDate,
@@ -100,7 +101,7 @@ interface Sheet {
 
 /** The numbers of the balls of one picture. Those that the eye is near to come last, and at the very end the covered ones. */
 export class BallNumbers {
-  readonly balls = new Rows(BALLS, 60);
+  readonly balls = new Rows(BALLS, 64);
   readonly layers = new Rows(4096, 2);
   readonly sheets = new Rows(2048, 80);
   readonly carriers = new Rows(1024, 20);
@@ -118,7 +119,12 @@ export class BallNumbers {
   isCut = false;
   /** Whether there are clouds in the picture. */
   isCloudy = false;
-  #held: GridsHeld = { tile: () => undefined, picture: () => undefined, look: () => undefined };
+  #held: GridsHeld = {
+    tile: () => undefined,
+    picture: () => undefined,
+    look: () => undefined,
+    climate: () => undefined,
+  };
 
   /** Writes the balls of a plan in the place of those of the last one. Of all clouds only a share is shown, from 0 to 1. */
   take(plan: Plan, sight: Sight, held: GridsHeld, clouds: number): void {
@@ -193,7 +199,18 @@ export class BallNumbers {
       this.balls.broken(row + 44, ...pressedOf(ball));
       this.balls.whole(row + 47, coarse);
       this.balls.broken(row + 48, ...numbersOfDate(globe?.dated));
+      this.#climate(row + 60, ball.climate);
     }
+  }
+
+  /** The maps of the climate on a ball. While one of them does not stand on the chip, none is told. */
+  #climate(row: number, seen: ClimateSeen | undefined): void {
+    const [before, after] = [seen?.before, seen?.after].map((map) => {
+      return map === undefined ? undefined : this.#held.climate(seen?.page as PageName, map);
+    });
+    const isHeld = before !== undefined && after !== undefined;
+    this.balls.whole(row, before ?? 0, after ?? 0);
+    this.balls.broken(row + 2, seen?.gone ?? 0, isHeld ? (seen?.come ?? 0) : 0);
   }
 
   /** All sheets of one layer. */

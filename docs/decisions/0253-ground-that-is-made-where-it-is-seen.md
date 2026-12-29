@@ -1,4 +1,4 @@
-# D-0250: Typical ground is made on the visitor's own machine
+# D-0253: Typical ground is made on the visitor's own machine
 
 - Date: 29 December 2026
 - Status: accepted. The owner asked the agents to choose, and may still say otherwise

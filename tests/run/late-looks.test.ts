@@ -24,6 +24,7 @@ class MadeUpScreen implements Screen {
   readonly pools = {
     tiles: { pool: { write() {} }, across: 1 },
     looks: { pool: { slots: new Slots(64), write() {} }, across: 1 },
+    climates: { slots: new Slots(64), write() {} },
     stays: { write() {} },
   } as unknown as Pools;
   readonly drawnAt = (size: { across: number; down: number }) => size;

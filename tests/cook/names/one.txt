@@ -99,5 +99,5 @@ Tiles of block:one/town, map "ground", layer "heights" on plate "north", level 9
 What lies in block:one/all: one page, e67d42c794e558f3
 What lies in block:one/galaxy: one page, 570a1f64a5b6b4a6
 What lies in block:one/home: one page, 8d7944fd7fadc526
-What lies in block:one/system: one page, 857b1b7571b5a226
+What lies in block:one/system: one page, dec05c8c7ae2b252
 What stands on block:one/home, plate "north", level 8: one page, 483c01a6e7182565

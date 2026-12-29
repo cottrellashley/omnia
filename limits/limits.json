@@ -293,14 +293,14 @@
     "climate": {
       "limit": "The page with the climate of a globe",
       "proposed": "128 KiB or less, and 48 maps or fewer",
-      "howItIsMeasured": "The cook refuses a larger one (D-0242)",
+      "howItIsMeasured": "The cook refuses a larger one (D-0250)",
       "atMostKiB": 128,
       "atMostMaps": 48
     },
     "rules": {
       "limit": "The page with the rules for the ground of a globe",
       "proposed": "32 KiB or less",
-      "howItIsMeasured": "The cook refuses a larger one (D-0250)",
+      "howItIsMeasured": "The cook refuses a larger one (D-0253)",
       "atMostKiB": 32
     },
     "knownGround": {
