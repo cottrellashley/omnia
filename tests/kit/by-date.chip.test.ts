@@ -181,7 +181,7 @@ describe('water and lamps', () => {
     /** How large a pixel is on a body of radius 1, for the whole of it in view and for a town. */
     const [AFAR, CLOSE] = [1e-3, 1e-5];
     const shine = async (questions: readonly (readonly number[])[]) =>
-      (await ask('lamps', questions)).map(bright);
+      (await ask('town_lamps', questions)).map(bright);
     const lights = [0, 0.006, 0.02, 0.1, 0.5, 1].map((light) => read(numberOfLamps(light)));
     const night = await shine(lights.map((number) => [number, NIGHT, 1, AFAR]));
     expect(night[0]).toBe(0);

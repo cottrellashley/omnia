@@ -41,7 +41,6 @@ fn trail(@builtin(vertex_index) at: u32, @builtin(instance_index) which: u32) ->
   // Its way stands on another shelf. A number below 0 goes on from the top, so one question is enough.
   if block >= arrayLength(&rows) { return stirred; }
   let page = pages[page_of_piece[block / ROWS_A_PIECE]];
-  let much = length(goer.up) / page.metre;
   let corner = corner_of_face(at & 0xffff);
   let is_right = corner == 1 || corner == 2;
   let share = f32(piece + select(1u, 0u, corner > 1)) / f32(PIECES);
@@ -61,11 +60,11 @@ fn trail(@builtin(vertex_index) at: u32, @builtin(instance_index) which: u32) ->
   let ahead = way / max(length(way), 1e-6);
   let right = vec2f(ahead.y, -ahead.x);
   let pixel = pixel_at(0, eye) / page.metre;
-  let foot = on_line(block, along - lengths.y) + vec3f((lengths.w + much * aside) * right, 0.12 + 0.6 * pixel);
+  let foot = on_line(block, along - lengths.y) + vec3f((lengths.w + goer.much * aside) * right, 0.12 + 0.6 * pixel);
   let standing = placed(stays[page.first + (rows[block].x & 0x1ff)], page);
   stirred.at = in_picture(from_stay(standing, foot, page), eye);
   stirred.place = vec3f(behind, aside, along);
-  stirred.by = vec4f(size.x, size.y, size.w * much, pixel);
+  stirred.by = vec4f(size.x, size.y, size.w * goer.much, pixel);
   stirred.up = standing.axes[2];
   stirred.thing = page.ball | ON_GROUND | ROUGH;
   return stirred;

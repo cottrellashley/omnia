@@ -25,16 +25,16 @@ fn covering(colour: vec3f, gloss: f32, leans: vec2f, lamps: vec2f, much: f32) ->
   );
 }
 
-// The light that street lamps throw back from white ground where most of it falls. Other ground throws less of it back.
-const STREET_LAMP = vec3f(0.95, 0.6, 0.28);
-
-fn street_light(colour: vec3f, much: f32) -> vec3f {
-  return STREET_LAMP * sqrt(colour) * much;
+// What the light of street lamps and cars does to something of this colour. It is warm, and it washes the colours out.
+// `much`: how much of that light falls there, from 0 to 1.
+fn in_lamplight(colour: vec3f, much: f32) -> vec3f {
+  return LAMPLIGHT * sqrt(colour) * much;
 }
+const LAMPLIGHT = vec3f(0.95, 0.6, 0.28);
 
 // How much of that light it takes for ground of this colour to give as much light as it does.
 fn as_street_lamps(gives: vec3f, colour: vec3f) -> f32 {
-  let most = street_light(colour, 1);
+  let most = in_lamplight(colour, 1);
   return saturate(dot(gives, vec3f(1)) / max(dot(most, vec3f(1)), 0.01));
 }
 
@@ -51,6 +51,20 @@ struct Rim {
 fn left_at(place: vec3f, rim: Rim) -> f32 {
   return 1 - smoothstep(rim.begins, rim.ends, distance(place, rim.middle));
 }
+
+// How much of the light of a lamp in a street falls on the ground, from 0 to 1. The spot lies so far from the one right under
+// the lamp: across the street, and along it. Both are told in metres, as is how high the lamp hangs. It throws its light
+// further along the street than across.
+fn pool_under(high: f32, from_lamp: vec2f) -> f32 {
+  let far = from_lamp / (high * vec2f(1, LONG_POOL));
+  return UNDER_A_LAMP * max(pow(1 + dot(far, far), -1.5) - LAST_OF_POOL, 0) / (1 - LAST_OF_POOL);
+}
+// How bright the ground is right under the lamp.
+const UNDER_A_LAMP = 0.85;
+const LONG_POOL = 1.25;
+// It ends so many heights of the lamp from there. What little light flat ground would have further off is left out.
+const POOL_REACHES = 3.0;
+const LAST_OF_POOL = pow(1 + POOL_REACHES * POOL_REACHES, -1.5);
 
 // No ground is told steeper than this.
 const STEEPEST = 2.0;

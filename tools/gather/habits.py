@@ -25,6 +25,9 @@ class Habits:
     flat_roofs: tuple
     sloped_roofs: tuple
     walls: dict = field(repr=False)
+    # What stands on a level roof, for each sort of wall under it: how high its rim is in metres, and how likely the houses of
+    # lifts and stairs are, machines, and water tanks on legs.
+    on_roofs: dict = field(default_factory=dict, repr=False)
     # What drives in its streets, by a name that the kit of the engine has.
     cars: str = "car"
 
@@ -64,6 +67,11 @@ def _walls(brick, house):
     }
 
 
+def _on_roofs(**sorts):
+    names = ("rim", "lifts", "plant", "tanks")
+    return {sort: {name: told for name, told in zip(names, all_, strict=True) if told} for sort, all_ in sorts.items()}
+
+
 # From which year on a town has any of these, and by how many years that may be off. All others were always there.
 SINCE = {
     "ferries": (1850, 40),
@@ -90,6 +98,19 @@ REGIONS = {
         flat_roofs=_FLAT,
         sloped_roofs=("#4e4a47", "#6a625a", "#5a4a42", "#7a6f64", "#45474a"),
         walls=_walls(_BRICK, _BOARDS),
+        # Stairs come out on nearly every roof that people may walk on. Water rises six floors by itself, so the houses of
+        # stone and brick that are higher than that have a tank, and glass towers hide theirs inside.
+        on_roofs=_on_roofs(
+            punched=(0.6, 0.55, 0.2, 0.45),
+            piers=(0.7, 0.9, 0.35, 0.65),
+            slab=(0.7, 0.95, 0.2, 0.5),
+            ribbon=(0.6, 0.9, 0.5, 0.2),
+            fins=(0.7, 0.9, 0.6, 0),
+            glass=(0.7, 0.9, 0.6, 0),
+            plain=(0.4, 0.3, 0.3, 0),
+            works=(0.5, 0.35, 0.6, 0.15),
+            house=(0.35, 0, 0, 0),
+        ),
         cars="car or cab",
     ),
     "andean-town": Habits(

@@ -108,7 +108,7 @@ fn fill(drawn: Drawn) -> Filled {
   // The look of the ball may lie on it still, and that says by itself how the ground leans.
   let faces = leaning(normalize(drawn.faces), cover.leans);
   let laid = textureSampleLevel(cover_lamps, cover_between, cover.at, 0).rg;
-  let gives = street_light(cover.colour, laid.r);
+  let gives = in_lamplight(cover.colour, laid.r);
   var ink = laid.g;
   var gloss = cover.gloss;
   if eye.drawn > 0 {

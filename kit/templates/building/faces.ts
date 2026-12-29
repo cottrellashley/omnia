@@ -1,4 +1,5 @@
-import { insetBy, joinedInPairs, linesOf, type Plan, piecesOf, type Ring } from './polygon.ts';
+import type { Offset } from '../../../contract/plane.ts';
+import { insetBy, joinedInPairs, linesOf, type Plan, piecesOf, type Ring, STEP } from './polygon.ts';
 import { type RoofPiece, slopesOver } from './slopes.ts';
 import type { Corner, Face, Solid, SortOfFace } from './solid.ts';
 import { standingOn } from './standing.ts';
@@ -22,6 +23,12 @@ function footOf({ from, foot }: Solid): number {
 /** How wide the rim of a flat roof is at most, in metres. Where the plan has no room for it, half of that may do. */
 const RIM = 0.35;
 
+/**
+ * A rim no higher than this has no faces. The roof lies as high as its top, and the chip paints the rim on it, with its
+ * depth and its shade. A town has so many roofs that their rims would be more faces than all of its walls. In metres.
+ */
+const PAINTED = 0.7;
+
 function underDeck(solid: Solid): Face[] {
   const { plan, height, roof } = solid;
   const foot = footOf(solid);
@@ -40,12 +47,34 @@ function underDeck(solid: Solid): Face[] {
   const rim = Math.min(roof.rim, height - Math.max(foot, 0));
   const inner = rim > 0 ? (insetBy(plan, RIM) ?? insetBy(plan, RIM / 2)) : undefined;
   const [deck, high] = inner ? [inner, height - rim] : [plan, height];
+  const top =
+    inner && rim > PAINTED
+      ? [...rimBetween(plan, inner, height, high), ...flat('deck', piecesOf(deck), high)]
+      : flat('deck', piecesOf(plan), height);
   return [
     ...walls,
-    ...(inner ? rimBetween(plan, inner, height, high) : []),
-    ...flat('deck', piecesOf(deck), high),
+    ...(inner && rim <= PAINTED ? withRim(top, plan, rim) : top),
     ...standingOn(deck, high, solid),
   ];
+}
+
+/** The faces of a roof on which the chip paints a rim. Each is told which of its sides lie along an edge of the plan. */
+function withRim(faces: readonly Face[], plan: Plan, high: number): Face[] {
+  const called = ([x, y]: Corner | Offset) => (x / STEP) * 2 ** 17 + y / STEP;
+  const after = new Map(eachEdge(plan).map(([a, b]) => [called(a), called(b)]));
+  return faces.map((face) => {
+    const { corners } = face;
+    const sides = corners.reduce((sides, corner, at) => {
+      const next = corners[(at + 1) % corners.length] as Corner;
+      return after.get(called(corner)) === called(next) ? sides + sideFrom(at, corners.length) : sides;
+    }, 0);
+    return { ...face, rim: { high, sides } };
+  });
+}
+
+/** The number of the side that begins at a corner. A face of three has its last corner twice, so its last side is the fourth. */
+function sideFrom(at: number, count: number): number {
+  return 2 ** (count === 3 && at === 2 ? 3 : at);
 }
 
 /** The rim round a flat roof: its top, and the side of it that looks onto the roof. */

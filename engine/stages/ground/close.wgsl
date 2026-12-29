@@ -13,6 +13,12 @@
 @group(0) @binding(6) var<storage, read_write> close_ones: array<CloseTree>;
 // What the chip is to draw of their leaves, and of their branches. How many trees there are is found here.
 @group(0) @binding(7) var<storage, read_write> draws: array<Draw, 2>;
+// What covers the ground, as `cover.wgsl` in the kit reads it.
+@group(0) @binding(8) var cover_lamps: texture_2d<f32>;
+@group(0) @binding(9) var cover_between: sampler;
+@group(0) @binding(10) var cover_colours: texture_2d<f32>;
+// That names this one as well. Only the light of the lamps is asked for here, so nothing is bound to it.
+@group(0) @binding(11) var cover_rest: texture_2d<f32>;
 
 struct Draw {
   corners: u32,
@@ -37,12 +43,15 @@ fn find(@builtin(workgroup_id) block: vec3u, @builtin(local_invocation_index) ow
   let half = grown.half * page.metre;
   let out = in_leaves(2 * half / pixel_at(grown.middle.z, eye));
   if out <= 0 { return; }
-  let long = stretched(grown, placed(stay, page).axes[2].z);
+  let up = placed(stay, page).axes[2];
+  let long = stretched(grown, up.z);
   let lands = in_picture(grown.middle, eye);
   if any(abs(lands.xy) > lands.w + 1.1 * REACHES * half * vec2f(1, long) / eye.reach) { return; }
   let found = atomicAdd(&draws[0].many, 1);
   atomicAdd(&draws[1].many, 1);
   if found >= arrayLength(&close_ones) { return; }
+  var lamps = 0.0;
+  if eye.lit > 0 { lamps = lamplight_at(grown.foot - up * over_flat(grown.foot, page), eye); }
   close_ones[found] = CloseTree(
     grown.middle,
     half,
@@ -52,5 +61,6 @@ fn find(@builtin(workgroup_id) block: vec3u, @builtin(local_invocation_index) ow
     page.ball,
     tree.chance,
     out,
+    lamps,
   );
 }

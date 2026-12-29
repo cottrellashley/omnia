@@ -138,7 +138,7 @@ function written(
   }
   if (!('buildings' in page)) return undefined;
   const { buildings, cover: layers, crowds } = page;
-  const { seen, many, high } = buildings;
+  const { seen, many: all, onRoofs, high } = buildings;
   const put = into(stays.slots);
   stays.write(put.slots[0] as number, page.stays.table);
   // Here each page has as many pieces as the fullest one needs. There are no more of these slots than there are blocks.
@@ -146,7 +146,8 @@ function written(
   const pieces = piecesFor(buildings.faces);
   faces.write(first, buildings.faces);
   solids.write(put.slots[0] as number, buildings.solids);
-  return { ...put, stays: { first, pieces, seen, all: many, high, cover: { behind: many, layers }, crowds } };
+  const cover = { behind: all, layers };
+  return { ...put, stays: { first, pieces, seen, all, onRoofs, high, cover, crowds } };
 }
 
 /** Takes so many slots. Where too few are free, pages go out that this picture does not need. */

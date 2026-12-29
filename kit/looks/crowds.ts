@@ -16,16 +16,32 @@ export interface SortOfCrowd {
   readonly counts?: number;
   /** How strongly it stirs up the water, from 0 to 1. Without this it leaves no foam. */
   readonly foam?: number;
+  /** The light that it throws on the ground by night. */
+  readonly light?: ThrownLight;
 }
+
+/** A light that falls on the ground. All lengths are in metres. */
+export interface ThrownLight {
+  /** Where the lamp is: to the right of the middle of its owner, ahead of that, and over the ground. */
+  readonly lamp: readonly [right: number, ahead: number, high: number];
+  /**
+   * How far ahead the beam of a pair of lamps reaches, and only while its owner drives. Without this the light falls round
+   * the spot that lies right under the lamp.
+   */
+  readonly beam?: number;
+}
+
+/** What a car throws ahead of it. */
+const HEADLIGHTS: ThrownLight = { lamp: [0, 2.35, 0.65], beam: 17 };
 
 /** The number of a sort is its place in this list, so add at the end. There is room for 16. */
 export const CROWDS = [
   { name: 'broadleaf', shows: 'trees with a round crown', measures: 'its own' },
   { name: 'conifer', shows: 'trees that run to a point', measures: 'its own' },
-  { name: 'car', shows: 'cars, cabs and vans', measures: [4.7, 1.85, 1.5] },
-  { name: 'lorry', shows: 'lorries', measures: [9, 2.5, 3.4] },
-  { name: 'bus', shows: 'buses', measures: [12, 2.55, 3.1] },
-  { name: 'lamp', shows: 'street lamps', measures: [0.3, 2.4, 9], counts: 4 },
+  { name: 'car', shows: 'cars, cabs and vans', measures: [4.7, 1.85, 1.5], light: HEADLIGHTS },
+  { name: 'lorry', shows: 'lorries', measures: [9, 2.5, 3.4], light: { lamp: [0, 4.5, 0.85], beam: 19 } },
+  { name: 'bus', shows: 'buses', measures: [12, 2.55, 3.1], light: { lamp: [0, 6, 0.85], beam: 19 } },
+  { name: 'lamp', shows: 'street lamps', measures: [0.3, 2.4, 9], counts: 4, light: { lamp: [-1.7, 0, 8] } },
   { name: 'ferry', shows: 'small ferries with two decks', measures: [27, 8, 7], foam: 1 },
   { name: 'great ferry', shows: 'large ferries that go both ways', measures: [92, 20, 18], foam: 0.75 },
   { name: 'tug', shows: 'tugs', measures: [26, 8.6, 8.4], foam: 0.8 },
@@ -37,6 +53,7 @@ export const CROWDS = [
     name: 'car or cab',
     shows: 'cars, every sixth of them a yellow cab, with a bus here and there',
     measures: [4.7, 1.85, 1.5],
+    light: HEADLIGHTS,
   },
 ] as const satisfies readonly SortOfCrowd[];
 
@@ -61,6 +78,18 @@ export function sizeOfSort({ measures, counts }: SortOfCrowd): number {
 export function heightOfCrowd(look: number): number {
   const measures = sortOfCrowd(look)?.measures;
   return measures === undefined || measures === 'its own' ? 0 : measures[2];
+}
+
+/** How large one of that look is, as `sizeOfSort` has it. */
+export function sizeOfCrowd(look: number): number {
+  const sort = sortOfCrowd(look);
+  return sort ? sizeOfSort(sort) : 0;
+}
+
+/** Whether it is a lamp of a street, which lights the ground round its foot. */
+export function isStreetLamp(look: number): boolean {
+  const light = sortOfCrowd(look)?.light;
+  return light !== undefined && light.beam === undefined;
 }
 
 /** Whatever goes along a line turns as if it had one axle so far before its middle, and one as far behind it, in lengths. */

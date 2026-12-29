@@ -43,6 +43,8 @@ export interface Opening {
   readonly picture: number;
   /** What the pictures are drawn in. */
   readonly theme: Theme;
+  /** Nothing moves on the beat, for a visitor who asks for less motion. */
+  readonly isStill?: true;
   /** The page draws the picture and uses the worker's pages of stays. The worker opens no chip of its own. */
   readonly followStays?: true;
   readonly deferForms?: true;
