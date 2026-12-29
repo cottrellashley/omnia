@@ -13,6 +13,7 @@ import { flightAtPace, flightTo, flownOn } from '../brain/flight.ts';
 import { lineOfTime, paceOf } from '../brain/flow.ts';
 import { turnBy } from '../brain/hand.ts';
 import { choose, stepIn, widened, zoomTo } from '../brain/moves.ts';
+import { goNear } from '../brain/near.ts';
 import { planOf } from '../brain/plan.ts';
 import { pagesOfPlates, plateUnder } from '../brain/plate.ts';
 import { zoomedAt } from '../brain/pointer.ts';
@@ -135,8 +136,8 @@ export function wire({
       else wishForThing(view.chosen);
       return next;
     },
-    dated(view, date) {
-      const next = goTo(known(), view, date);
+    dated(view, date, doubt) {
+      const next = doubt ? goNear(known(), view, date, doubt) : goTo(known(), view, date);
       if (!next) wishForThing(view.chosen);
       return next;
     },
