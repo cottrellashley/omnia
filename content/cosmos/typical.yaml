@@ -632,8 +632,8 @@ kinds:
     rain: { least: 420, most: 1050 }
     waves: [{ across: 1800, high: 25, form: hills }]
     covers:
-      - { cover: soil }
-      - { cover: floor of ferns, share: 0.45, across: 30 }
+      - { cover: floor of ferns }
+      - { cover: soil, share: 0.22, across: 25 }
       - { cover: mud, share: 0.06, across: 120, where: low }
     stands:
       [{ sort: tree, apart: 25 }, { sort: bush, apart: 8 }, { sort: fern, apart: 5, on: [floor of ferns] }]

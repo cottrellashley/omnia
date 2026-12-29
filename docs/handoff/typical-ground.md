@@ -17,28 +17,16 @@ The owner wants to stop at any place on the Earth, on any date back to the first
 
 ## Where it stands
 
-All of it is in `main` since 29 December 2026, and on the public page.
+All of it is in `main`: the rule, the climate, the maker of the pages, the plants of every age, the looks of natural ground, what lay where for 800,000 years, and fields, villages and towns. Winter lies on it too. The other pages in [this folder](README.md) tell of each. No number about its speed was measured on a laptop.
 
-| Piece | Where |
-|---|---|
-| The rule, the climate since 540 million years ago, the kinds of ground | [D-0241](../decisions/0241-typical-ground-for-a-whole-globe.md), `content/cosmos/typical.yaml` |
-| The maker of the pages, with the brain, the loader and the cook | [The core and made ground](the-core-and-made-ground.md) |
-| The climate on a page of its own, on the ground of today | [D-0250](../decisions/0250-the-climate-has-a-page.md) |
-| The plants of every age | [Plants and crowds](plants-and-crowds.md) |
-| What lay where for 800,000 years, and 8,347 real towns | [The past](the-past.md) |
-| The looks of natural ground, from pack ice and dunes to a bog and the floor of a wood | [The ground from close by](near-ground.md) |
-| Streets and houses of a typical town | [Typical towns](typical-towns.md) |
-| Fields, lanes and villages | [Fields by rule](fields-by-rule.md) |
-| Ways down into ice, sea-water, sand and bare stone | [Into matter](into-matter.md) |
+## What to do next
 
-No number about its speed was measured on a laptop.
+[The core and made ground](the-core-and-made-ground.md) has the list of what is wrong or missing, rivers and high mountains among it. Most mistakes in one kind of ground are mended in `content/cosmos/typical.yaml` alone.
 
-## What to do next, in this order
+- The ground and the globe have to agree. The globe has one colour for a place, and the first cover of a kind has most of the ground. So the first cover of a kind should be near the colour that the globe has there.
+- Round islands of grass or fern in a wood are no mistake. Two kinds of ground share a place there, and one lies in the other as a clearing. They stand out where the two are of very different colours, as in the fir woods of Tibet.
 
-1. Zoom in at the places of the table below, look at each picture from 20 km down to the material, and mend what is wrong. Most mistakes are mended in `typical.yaml` alone.
-2. Add the looks that are missing: scree, beach, and later lava, salt and coral. Snow needs no kind of its own: in winter it lies on every ground ([D-0263](../decisions/0263-winter-on-made-ground.md)).
-3. Give each cover and each plant its own way down. After ice, sand and stone come needle, frond, blade, moss and bark. Until then plants lead into the leaf.
-4. Then what the pages on fields and on towns name as missing.
+Look at these places, from 20 km wide down to the material:
 
 | Go to | On | You should find |
 |---|---|---|
