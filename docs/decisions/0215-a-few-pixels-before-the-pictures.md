@@ -19,7 +19,7 @@
 
 **Pictures that come late cost pixels first, where the chip is nearly full.** That is so where the middle one takes 0.85 of the limit or more. Where the chip has room, late pictures have another reason, and 60 a second come at once.
 
-**Pictures that pile up on the chip cost pixels as well.** Each picture that is handed over finds out how many the chip is not done with yet. Once three in a row have found two or more, a step of pixels goes. Such a pile is not seen as a gap, but everything is seen later than it was meant to be.
+**Where two pictures still wait on the chip, the next one is left out.** Each picture is seen later by all that lies before it, and such a pile does not go by itself: the screen takes one picture at each refresh, and one more is handed over just as often. One that is left out is a step of 17 ms, once. After it at least eight come, whatever waits, because a browser may be late to say that a picture is done. Where more than two are left out within half a second, the chip does not keep up, and a step of pixels goes.
 
 **The pictures at rest say nothing of the pace, and neither does the first one of a move.** The chip has slowed down by then, and takes two to three times as long for them.
 
@@ -27,7 +27,7 @@
 
 **At 60 with one or two steps fewer pixels it goes straight on to 120,** where the chip has room for them. It does not wait first until all pixels are back.
 
-**A view at rest gets 60 pictures a second where 120 are held with fewer pixels.** It has all of its pixels at once, and the chip has no time for those at 120. It also gets 60 once one of its pictures finds two or more that the chip is not done with yet, until something moves again. That is so right after a jump, while new land comes in softly and the chip has just rested. Nobody sees whether a view at rest comes at 60 or at 120, but whoever moves it then sees the first pictures late by the whole pile.
+**A view at rest gets 60 pictures a second where 120 are held with fewer pixels.** It has all of its pixels at once, and the chip has no time for those at 120. It also gets 60 once two of its pictures wait on the chip, until something moves again. That is so right after a jump, while new land comes in softly and the chip has just rested. Nobody sees whether a view at rest comes at 60 or at 120, but whoever moves it then sees the first pictures late by the whole pile.
 
 ## Why
 
@@ -38,6 +38,7 @@
 - With 8.33 ms and none of the rules for pictures at rest and for a pile, a whole ride had 120 pictures a second for 96 to 100% of each leg, with all pixels and no gap over 17.8 ms. But near 5 km, where a picture takes the chip just as long as it stands, up to five pictures piled up. The last of them was done 44 ms after it was handed over, and it was 13 before.
 - In 11 falls from 120 to 60, four to six of the last forty pictures were over the limit, and most of them by less than 1 ms. A few pixels are enough for that.
 - The rule was ridden once without the two last parts of this note. Of the way out through space 87 pictures in 100 came at 120 a second, and it was 30 before. Of the way back it was 95 and 52, and of the way in to 1 m 65 and 4. But of the way back out of New York it was 21 and 8. Three tries had failed close to the ground, and the wait after them lasted until space, though a picture took only 2.6 to 6.4 ms from 20 km on. Right after a jump the chip drew all pixels 120 times a second. Each took 7.9 to 9.4 ms, so they piled up for 0.65 s.
+- At first a pile cost a step of pixels, once three pictures in a row had found it. On the way in to a town that did not end it. In a trace three pictures were behind each other for 0.36 s, and two steps of pixels went for nothing. The chip needed 5.7 ms for each, and still each was done just 8.1 ms after the one before. Only when the 120 fell to 60 was the pile gone, at once.
 - Going from 120 to 60 and back is seen as well, because all that moves begins to stutter. And what moves by a fifth of its size in each tenth of a second hides a step of pixels.
 
 ## What it gives up
@@ -49,8 +50,8 @@
 
 ## What it changes
 
-`docs/limits.md`: "What gives way, and in what order", and the row of the fast screen, with `limits/limits.json`. `docs/design.md`: "One engine worker". [D-0092](0092-as-sharp-and-as-smooth-as-the-screen.md), for the order. In the code: `engine/run/ease.ts`.
+`docs/limits.md`: "What gives way, and in what order", and the row of the fast screen, with `limits/limits.json`. `docs/design.md`: "One engine worker". [D-0092](0092-as-sharp-and-as-smooth-as-the-screen.md), for the order. In the code: `engine/run/ease.ts` and `engine/run/loop.ts`.
 
 ## How it is tested
 
-`tests/run/ease.test.ts` plays made-up chips. Those that need 6 to 10.5 ms for a whole picture hold 120 a second with no fewer than 64 in 100 of the pixels, and go nowhere else in a minute. One that needs 13.5 ms draws all its pixels at 60. One that slows down to save power, and then takes up to 8 ms for each picture, keeps its 120 and all its pixels. So does one that takes just the times that the owner's Mac took in a ride. Where the middle picture just fits and many do not, no more than 2 in 100 pictures are done later than 20 ms after they were handed over. A hard stretch of 0.4 s on the way in costs some pixels for two seconds, and no picture. Hard and easy stretches in quick turns change nothing but the size, and that at most 12 times in a minute. After three tries that failed, a way that gets easier has its 120 within 1.2 s. It belongs to gate 16, on the two measure laptops. A street, then a wall that costs twice as much, and the street again: the 120 are back within 1.3 s of the wall.
+`tests/run/ease.test.ts` plays made-up chips. Those that need 6 to 10.5 ms for a whole picture hold 120 a second with no fewer than 64 in 100 of the pixels, and go nowhere else in a minute. One that needs 13.5 ms draws all its pixels at 60. One that slows down to save power, and then takes up to 8 ms for each picture, keeps its 120 and all its pixels. So does one that takes just the times that the owner's Mac took in a ride. Where the middle picture just fits and many do not, no more than 2 in 100 pictures are done later than 20 ms after they were handed over. One slow picture on a quick chip leaves no pile behind it, and costs no pixels. A browser that is late to say that a picture is done loses one in nine at the most. A hard stretch of 0.4 s on the way in costs some pixels for two seconds, and no picture. Hard and easy stretches in quick turns change nothing but the size, and that at most 12 times in a minute. After three tries that failed, a way that gets easier has its 120 within 1.2 s. It belongs to gate 16, on the two measure laptops. A street, then a wall that costs twice as much, and the street again: the 120 are back within 1.3 s of the wall.

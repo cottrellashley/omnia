@@ -262,6 +262,7 @@ export function wire({
       return on?.often ?? 'as a rule';
     },
     late: () => on?.late(),
+    leavesOut: () => on?.leavesOut() === true,
     get leansBack() {
       return on?.leansBack === true;
     },
@@ -341,6 +342,8 @@ export function wire({
         if (about[role].size >= held.places[role]) return true;
         about[role].add(key);
       }
+      // They are asked for a second ahead, whether they are here or not.
+      if (role === 'stays' || role === 'heights') on?.prepareForGround();
       held.use(key);
       return loader.isComing(wanted);
     };

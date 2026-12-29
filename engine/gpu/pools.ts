@@ -205,6 +205,24 @@ export function makeInnerPicture(
   });
 }
 
+/**
+ * Clears a picture that was just made. A chip looks for the room of a picture only once it draws on it, and for a large one
+ * that takes milliseconds. So whoever makes several ahead of time clears each of them in a turn of its own.
+ */
+export function clearPicture({ device }: Chip, picture: GPUTexture): void {
+  const encoder = device.createCommandEncoder({ label: `room for ${picture.label}` });
+  const view = picture.createView();
+  const isOfDepths = picture.format.startsWith('depth');
+  const depths = { view, depthClearValue: 0, depthLoadOp: 'clear', depthStoreOp: 'store' } as const;
+  encoder
+    .beginRenderPass({
+      colorAttachments: isOfDepths ? [] : [{ view, loadOp: 'clear', storeOp: 'store' }],
+      ...(isOfDepths && { depthStencilAttachment: depths }),
+    })
+    .end();
+  device.queue.submit([encoder.finish()]);
+}
+
 /** Gives a picture back that another one takes the place of, for example because the window has grown. */
 export function giveBackPicture({ held }: Chip, picture: GPUTexture): void {
   held.delete(picture.label);

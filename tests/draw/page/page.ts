@@ -17,12 +17,16 @@ export interface How extends Built {
   readonly theme?: Painted;
   /** Whether it is one of many, as while something moves. Without it, a view stands. */
   readonly follows?: boolean;
+  /** Whether the engine expects a ground close by soon. */
+  readonly isGroundNear?: boolean;
 }
 
 export interface Drawn {
   /** Between handing the work over and the chip being done with it, in milliseconds. */
   readonly took: number;
   readonly passes?: PictureTimes;
+  /** What the drawing holds on the chip after it, by name, in bytes. */
+  readonly held: Readonly<Record<string, number>>;
 }
 
 declare global {
@@ -36,17 +40,18 @@ let plain: ReturnType<typeof buildPlain> | undefined;
 let times: PictureTimes | undefined;
 
 globalThis.drawing = {
-  async draw(plan, { theme, follows, ...how } = {}) {
+  async draw(plan, { theme, follows, isGroundNear, ...how } = {}) {
     fitToWindow();
     const { chip, drawing, hold } = await drawerFor(how);
     const held = await hold(plan);
     const context = canvas.getContext('webgpu') as GPUCanvasContext;
+    if (isGroundNear) drawing.prepareForGround();
     const start = performance.now();
     drawing.draw(plan, held, context.getCurrentTexture(), theme, follows);
     await chip.device.queue.onSubmittedWorkDone();
     const took = performance.now() - start;
     await new Promise(requestAnimationFrame);
-    return { took, ...(times && { passes: times }) };
+    return { took, ...(times && { passes: times }), held: Object.fromEntries(chip.held) };
   },
   async plain() {
     const [any] = drawers.values();

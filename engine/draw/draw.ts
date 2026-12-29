@@ -65,6 +65,8 @@ export interface Drawing {
    * not wait for that, and it is begun as soon as the page of the sample is held.
    */
   prepareForSample(...sample: Parameters<SpecimenStage['prepare']>): Promise<void>;
+  /** Told that a ground close by may soon be seen. The large pictures for it are then made one by one, before it comes. */
+  prepareForGround(): void;
   /** Whether the last picture had all that its looks are made of. Until that has come it lacks something, such as clouds. */
   readonly isWhole: boolean;
   /** Whether the same plan would make another picture by now, because more of that is here. */
@@ -195,12 +197,17 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
   /** The pictures of the cover are large, and only a ground close by needs them. */
   const isCoverKept = keptWhileNeeded();
   let isCoverHere = false;
+  /** Whether a ground close by may soon be seen, though this picture has none. */
+  let isGroundNear = false;
   function keepCover({ lands, stays }: Plan): void {
-    const isKept = isCoverKept(lands.length + stays.length > 0);
-    if (isKept === isCoverHere) return;
-    isCoverHere = isKept;
-    if (isKept) layOver();
-    else close?.cover.giveBack();
+    const isNeeded = lands.length + stays.length > 0;
+    if (!isCoverKept(isNeeded || isGroundNear)) {
+      close?.cover.giveBack();
+      isCoverHere = false;
+    } else if (!isCoverHere && (isNeeded || close?.cover.makeMoreRoomFor(picture.room) === false)) {
+      isCoverHere = true;
+      layOver();
+    }
   }
   readFrom();
   /** Builds what a ground close by is drawn with. Whoever asks a second time waits for the same. */
@@ -348,6 +355,9 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
     async prepareForSample(...sample) {
       await (await stageOfSamples()).prepare(...sample);
     },
+    prepareForGround() {
+      isGroundNear = true;
+    },
     get canPaint() {
       return canPaintAll || !themes.asksForMore;
     },
@@ -393,7 +403,8 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       const how = { tall: close?.ground.between, lit: sight.lit, isMoving: follows };
       close?.cover.take(plan, held, drawn, how);
       close?.land.take(plan, held);
-      if (shade.take(plan, sight)) light.over(picture);
+      if (shade.take(plan, sight, isGroundNear && isCoverHere)) light.over(picture);
+      isGroundNear = false;
       close?.fit.take(sight);
       paint.take(plan, sight);
       light.take(plan, sight.drawn > 0);

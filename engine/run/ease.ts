@@ -23,12 +23,11 @@ export interface Ease {
   /** Told of a picture that came late while something moved. More pictures may be too much for more than the chip. */
   late(now: number): void;
   /**
-   * Told how many pictures the chip still had to work out when one more was handed over to it. Each of them is seen later by
-   * all that lies before it.
+   * Asked when a picture is due, with how many others the chip still has to work out. It says whether this one is left out.
+   * Each picture is seen later by all that lies before it, and a queue never goes by itself: the screen takes one picture at
+   * each refresh, and one more is handed over just as often.
    */
-  queued(waiting: number, now: number): void;
-  /** The same of a picture of a view that rests. No pixels give way there. */
-  queuedAtRest(waiting: number): void;
+  leavesOut(waiting: number, now: number, isAtRest: boolean): boolean;
 }
 
 /**
@@ -58,10 +57,10 @@ const FEW = 5;
 const MANY = 40;
 const TOO_MANY = 4;
 /**
- * So many pictures that wait are a queue, and so many in a row that find one say that it stays. After a step down the queue
- * is given the time of so many pictures to go.
+ * So many pictures that wait are a queue. After one was left out, the next so many come whatever waits, because a browser may
+ * be late to say that a picture is done. More than so many left out within so many ms say that the chip does not keep up.
  */
-const [A_QUEUE, IT_STAYS, IT_GOES] = [2, 3, 16];
+const [A_QUEUE, COME_ANYHOW, NOW_AND_THEN, WITHIN] = [2, 8, 2, 500];
 /** Going up waits so long, in milliseconds. A step up that was wrong doubles the wait, and one that held ends that. */
 const [FIRST_WAIT, LONGEST_WAIT] = [2_000, 64_000];
 const [WRONG_WITHIN, RIGHT_AFTER] = [5_000, 10_000];
@@ -102,8 +101,9 @@ export function makeEase(): Ease {
   let isHard = false;
   let tookThere: number | undefined;
   let wait = SOON;
-  /** So many pictures in a row found a queue. It is less than 0 for as long as a queue is given to go. */
-  let inQueue = 0;
+  /** So many pictures have come since one was left out, and when the last ones were left out. */
+  let sinceLeftOut = COME_ANYHOW;
+  let leftOut: readonly number[] = [];
   /** The pictures have piled up since the view last came to rest. */
   let pilesUp = false;
 
@@ -152,16 +152,20 @@ export function makeEase(): Ease {
       if (middleOf(told()) > ROOM_UP * MOST_OF.more) down(steps + 1, now);
       else goBackToRule(now);
     },
-    queued(waiting, now) {
-      pilesUp = false;
-      if (waiting < A_QUEUE) inQueue = 0;
-      else inQueue += 1;
-      if (often !== 'more' || inQueue < IT_STAYS) return;
-      down(steps + 1, now);
-      inQueue = -IT_GOES;
-    },
-    queuedAtRest(waiting) {
-      pilesUp ||= waiting >= A_QUEUE;
+    leavesOut(waiting, now, isAtRest) {
+      const isQueue = waiting >= A_QUEUE;
+      pilesUp = isAtRest && (pilesUp || isQueue);
+      if (!isQueue || sinceLeftOut < COME_ANYHOW) {
+        sinceLeftOut += 1;
+        return false;
+      }
+      sinceLeftOut = 0;
+      leftOut = [...leftOut.filter((at) => now - at < WITHIN), now];
+      if (often === 'more' && !isAtRest && leftOut.length > NOW_AND_THEN) {
+        leftOut = [];
+        down(steps + 1, now);
+      }
+      return true;
     },
   };
 

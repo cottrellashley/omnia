@@ -179,7 +179,10 @@ test('pictures that come late on a chip that is nearly full cost pixels, and not
   expect(ease.pixelsOf(FULL)).toBeLessThan(FULL);
 });
 
-/** Draws in time with the screen on a chip that works out one picture after the other. Gives when each was done, too. */
+/**
+ * Draws in time with the screen on a chip that works out one picture after the other. Gives when each was done, too. A screen
+ * takes one picture at each refresh. So a chip that has pictures waiting is done with no more than that, however quick it is.
+ */
 function inLine(ease: Ease, chip: MadeUpChip, seconds: number, from = 0) {
   const pictures: { now: number; pixels: number; lasted: number; often: Often; done: number }[] = [];
   let told = 0;
@@ -188,27 +191,52 @@ function inLine(ease: Ease, chip: MadeUpChip, seconds: number, from = 0) {
       const { lasted, pixels, done } = pictures[told] as (typeof pictures)[number];
       ease.took(lasted, pixels, done);
     }
+    if (ease.leavesOut(pictures.length - told, now, false)) continue;
     const pixels = ease.pixelsOf(FULL);
-    ease.queued(pictures.length - told, now);
     const lasted = chip(pixels, now);
-    const done = Math.max(now, pictures.at(-1)?.done ?? 0) + lasted;
+    const before = pictures.at(-1)?.done ?? 0;
+    const done = Math.max(now + lasted, before + Math.max(lasted, STANDS.more));
     pictures.push({ now, pixels, lasted, often: ease.often, done });
   }
   return pictures;
 }
 
-test('pictures that pile up on the chip cost a few pixels, so that none is seen long after its time', () => {
+test('where pictures pile up on the chip one is left out, so that none is seen long after its time', () => {
+  const waited = ({ done, now }: { done: number; now: number }) => done - now;
+  // A ride on the owner's Mac, on the way in to a town: the chip needs 6 ms for a picture. One takes far longer, because large
+  // pictures are made on the chip for it, and from then on three wait behind each other for as long as nobody does anything.
+  const START = 1000;
+  const comes: MadeUpChip = (_, now) => (now > START && now < START + 8 ? 24 : 6);
+  const without = inLine({ ...makeEase(), leavesOut: () => false, often: 'more' }, comes, 3);
+  expect(waited(without.at(-1) as (typeof without)[number])).toBeGreaterThan(20);
+  const pictures = inLine(makeEase(), comes, 3);
+  expect(Math.max(...pictures.filter(({ now }) => now > START + 150).map(waited))).toBeLessThan(16.7);
+  // Nobody sees a pixel less for that, and no two are left out in a row.
+  expect(new Set(pictures.map(({ pixels }) => pixels))).toEqual(new Set([FULL]));
+  const gaps = pictures.slice(1).map(({ now }, at) => now - (pictures[at]?.now ?? 0));
+  expect(Math.max(...gaps)).toBeLessThan(16.7);
+  expect(gaps.filter((gap) => gap > 9).length - 60).toBeLessThanOrEqual(3);
+});
+
+test('a chip that cannot keep up loses a few pixels, and not only pictures', () => {
   const random = randomWholes(11n);
-  // A ride on the owner's Mac, at 5 km over a town: the middle picture just fits, and many do not.
+  // Another ride, at 5 km over a town: the middle picture just fits, and many do not.
   const town: MadeUpChip = (pixels) => (with30Fixed(8.25, pixels) * random(800, 1230)) / 1000;
   const waited = ({ done, now }: { done: number; now: number }) => done - now;
-  const without = inLine({ ...makeEase(), pixelsOf: () => FULL, often: 'more' }, town, 20);
+  const none = { pixelsOf: () => FULL, often: 'more', leavesOut: () => false } as const;
+  const without = inLine({ ...makeEase(), ...none }, town, 20);
   expect(Math.max(...without.map(waited))).toBeGreaterThan(40);
   const pictures = inLine(makeEase(), town, 20);
   expect(Math.max(...pictures.map(waited))).toBeLessThan(35);
   expect(pictures.filter((one) => waited(one) > 20).length).toBeLessThan(0.02 * pictures.length);
   expect(new Set(pictures.slice(60).map(({ often }) => often))).toEqual(new Set(['more']));
   expect(Math.min(...pictures.map(({ pixels }) => pixels))).toBeGreaterThanOrEqual(Math.round(0.64 * FULL));
+});
+
+test('a browser that is late to say that a picture is done loses one picture in nine at the most', () => {
+  const ease = makeEase();
+  const left = Array.from({ length: 900 }, (_, at) => ease.leavesOut(3, (1000 * at) / 60, false));
+  expect(left.filter((isLeft) => isLeft).length).toBeLessThanOrEqual(100);
 });
 
 test('a chip that takes nearly as long as a picture stands, to save power, has no queue and keeps its pixels', () => {
@@ -319,7 +347,7 @@ test('where pictures pile up at rest they come at 60 a second, until something m
   const done: number[] = [];
   const waits: number[] = [];
   for (let now = 0; now < 1000; now += STANDS[ease.oftenAtRest]) {
-    ease.queuedAtRest(done.filter((at) => at > now).length);
+    if (ease.leavesOut(done.filter((at) => at > now).length, now, true)) continue;
     done.push(Math.max(now, done.at(-1) ?? 0) + 11);
     waits.push((done.at(-1) ?? 0) - now);
   }
@@ -328,7 +356,7 @@ test('where pictures pile up at rest they come at 60 a second, until something m
   // What moves has its 120 at once, and what rests after that has them too.
   expect(ease.often).toBe('more');
   expect(ease.pixelsOf(FULL)).toBe(FULL);
-  ease.queued(0, 1000);
+  ease.leavesOut(0, 1000, false);
   expect(ease.oftenAtRest).toBe('more');
 });
 

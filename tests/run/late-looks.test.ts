@@ -30,6 +30,7 @@ class MadeUpScreen implements Screen {
   readonly often = 'as a rule';
   leansBack = false;
   late() {}
+  leavesOut = () => false;
   readonly canDraw = () => true;
   drawn = 0;
   isHere = false;
@@ -46,6 +47,7 @@ class MadeUpScreen implements Screen {
   }
 
   prepareForSample(): void {}
+  prepareForGround(): void {}
 
   draw(_: Plan, __: Held, ___: Painted, follows = false): void {
     this.drawn += 1;
