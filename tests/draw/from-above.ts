@@ -65,9 +65,15 @@ export class TownFromAbove {
     const plate = town && 'ground' in town ? town.plate : undefined;
     const atRest = side(pairOf(wayTo(compassAt(middle), place, radius)));
     const seen = inDegrees(carried(this.whole.world, parent as Id, atRest, plate, date));
+    return { angles: { stars: [0, 0], ground: seen, height: this.heightAt(place) + up }, width, date };
+  }
+
+  /** How high the ground of the town lies at a place, in metres over its ball. */
+  heightAt(place: Offset): number {
+    const { block, ground } = this.laid;
+    const { parent } = block.thing(ground.of);
     const lying = groundsOn(block, parent as Id).find((lying) => lying.ground === ground);
-    const height = (lying?.heightAt(place) ?? 0) + up;
-    return { angles: { stars: [0, 0], ground: seen, height }, width, date };
+    return lying?.heightAt(place) ?? 0;
   }
 
   /** A day of some year, by the hour that has the lamp highest over the town. */

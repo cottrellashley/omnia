@@ -182,6 +182,11 @@ export interface ThingSeen {
    * that counts for more. The name goes with it, and the point stays. Left out where nothing is in its way.
    */
   readonly clear?: number;
+  /**
+   * How far before its own place that sign is drawn, in widths of the picture. What lies on a ground close by has its sign
+   * over all that stands there, as its name is, so no house cuts the ring. Left out in space, and far from any ground.
+   */
+  readonly over?: number;
   readonly rank: number;
   readonly ball?: Ball;
   /** While only the mark of a body is drawn: what is seen of the body itself. A thing that is no body has none. */
@@ -387,6 +392,11 @@ export interface LandSeen {
   readonly under: number;
   /** How high its lowest and its highest places lie over the ball. */
   readonly between: readonly [low: number, high: number];
+  /**
+   * How high it lies over the middle of the picture where the eye sees it there: 0 in a picture of a place on the ground, and
+   * less than that in one of a roof. There is none where that middle shows nothing of this ground.
+   */
+  readonly overMiddle?: number;
   /** Where it ends. */
   readonly rim: RimSeen;
   /** All of one level, from the middle of the picture outward. */

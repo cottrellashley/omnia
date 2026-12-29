@@ -3,6 +3,7 @@ import { isStill } from '../../contract/time/pace.ts';
 import type { Action } from '../../engine/act/actions.ts';
 import type { Shown } from '../../engine/act/notices.ts';
 import { byId, write } from './by-id.ts';
+import { spotIn } from './clicks.ts';
 import { type Box, hitIn, type Room, type Side, type Spot, spotsOf } from './spots.ts';
 
 /*
@@ -14,6 +15,8 @@ export interface Names {
   shown(shown: Shown): void;
   /** What a hand on the picture hits, by where it is on the page. */
   hitAt(x: number, y: number): Id | undefined;
+  /** Where in the picture that is. */
+  spotAt(x: number, y: number): readonly [right: number, up: number];
   /** A hand that only points at something is told what it would hit. */
   pointAt(x: number, y: number): void;
 }
@@ -88,6 +91,7 @@ export function makeNames(place: HTMLElement, act: (action: Action) => void): Na
       isBehind = waits;
     },
     hitAt: (x, y) => hitIn(spots, room, x, y)?.thing,
+    spotAt: (x, y) => spotIn(room, x, y),
     pointAt(x, y) {
       const thing = hitIn(spots, room, x, y)?.thing;
       place.classList.toggle('over', thing !== undefined);

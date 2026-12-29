@@ -31,6 +31,13 @@ const TANK = 130;
 const MOST_ROWS = 6;
 const MOST_IN_A_ROW = 5;
 
+/**
+ * A building as large as this, in metres, is on the pages that every picture of its town draws. So it has fewer rows, and
+ * those have fewer pieces.
+ */
+const LARGE = 45;
+const [ROWS_ON_LARGE, IN_A_ROW_ON_LARGE] = [2, 3];
+
 /** Over this height a building has larger machines for its lifts, in metres. */
 const TOWER = 60;
 
@@ -101,8 +108,10 @@ export function standingOn(deck: Plan, high: number, solid: Solid): Face[] {
       );
     }
   }
+  const isLarge = Math.max(solid.height, 2 * long) >= LARGE;
+  const [rows, most] = isLarge ? [ROWS_ON_LARGE, IN_A_ROW_ON_LARGE] : [MOST_ROWS, MOST_IN_A_ROW];
   const size = between(0.6, across / 18, 1.7);
-  for (let row = 0; row < MOST_ROWS && area > PLANT + MORE_PLANT * row; row += 1) {
+  for (let row = 0; row < rows && area > PLANT + MORE_PLANT * row; row += 1) {
     const own = (which: number) => chance(20 + 8 * row + which);
     if (own(0) >= plant) continue;
     const half = 0.45 + 1.25 * own(1) * own(1) * size;
@@ -111,7 +120,7 @@ export function standingOn(deck: Plan, high: number, solid: Solid): Face[] {
     // Most rows lie along the roof, and some across it.
     const way: Offset = own(4) < 0.3 ? [0 - along[1], along[0]] : along;
     const start = at(long * (own(5) - 0.5) * 1.7, wide * (own(6) - 0.5) * 1.7);
-    const count = 1 + Math.floor(MOST_IN_A_ROW * own(7));
+    const count = 1 + Math.floor(most * own(7));
     for (let one = 0; one < count; one += 1) {
       const far = (one - (count - 1) / 2) * (2 * piece.long + 0.6 * half + 0.3);
       const room = {

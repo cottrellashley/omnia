@@ -126,6 +126,31 @@ test('the page names all the code that it opens with, and whoever comes back fet
   await page.close();
 });
 
+test('the page itself asks for what its world opens with, and for nothing where a link leads elsewhere', {
+  timeout: 2 * PATIENCE,
+}, async () => {
+  /** The pages of worlds that the page asked for itself. What its workers ask for does not count here. */
+  const askedBy = (page: Page) => {
+    return page.evaluate(() => {
+      const names = performance.getEntriesByType('resource').map(({ name }) => new URL(name));
+      return names
+        .filter(({ pathname }) => pathname.includes('/pages/'))
+        .map(({ pathname, search }) => pathname + search);
+    });
+  };
+  const first = await opened('omnia/');
+  const asked = await askedBy(first.page);
+  expect(asked.length).toBeGreaterThan(5);
+  for (const page of asked) expect(page).toMatch(new RegExp(`^/worlds/${site.worlds[0]}/pages/`));
+  for (const page of asked) expect((await fetch(new URL(page, site.address))).status, page).toBe(200);
+  expect(first.faults).toEqual([]);
+  await first.page.close();
+
+  const linked = await opened(`omnia/#${linkOf({ ...tinyWorld('two').release.firstView, release: 'two' })}`);
+  expect(await askedBy(linked.page)).toEqual([]);
+  await linked.page.close();
+});
+
 test('the picture itself names whoever asks for that, and leads to all the others', {
   timeout: 2 * PATIENCE,
 }, async () => {
@@ -147,6 +172,50 @@ test('the picture itself names whoever asks for that, and leads to all the other
   expect(tinyWorld('two').sources.flatMap(({ onPicture }) => onPicture ?? [])).toEqual([]);
   expect(await other.locator('#owed').isVisible()).toBe(false);
   await other.close();
+});
+
+test('a page that stands open while the site is published anew gives way to the new one, at the same place and once', {
+  timeout: 3 * PATIENCE,
+}, async () => {
+  const { firstView } = tinyWorld('one').release;
+  const { page, faults } = await opened(`omnia/#${linkOf({ ...firstView, width: 4 * firstView.width })}`);
+  // From now on the site has another page, and no longer the pages of the old world. Whoever opens it gets all of that.
+  const site = { asked: 0, isGone: true };
+  await page.route('**/omnia/', async (route) => {
+    if (route.request().resourceType() !== 'fetch') {
+      site.isGone = false;
+      return route.continue();
+    }
+    site.asked += 1;
+    const answer = await route.fetch();
+    const body = (await answer.text()).replace(/(name="worlds" content=")[^"]*/, '$1one=0 two=0');
+    return route.fulfill({ response: answer, body });
+  });
+  await page.route('**/worlds/one/pages/**', (route) => {
+    return site.isGone ? route.fulfill({ status: 404 }) : route.continue();
+  });
+  const mark = () => page.evaluate(() => Object.assign(globalThis, { isMarked: true }));
+  await mark();
+
+  for (let times = 0; times < 6; times += 1) await page.click('#closer');
+  await page.waitForFunction(
+    () => !('isMarked' in globalThis) && document.querySelector('#settled')?.textContent === 'It is settled.',
+    undefined,
+    { timeout: PATIENCE },
+  );
+  // It stands where they went, and not where the last whole picture was.
+  const { value: view } = readLink(new URL(page.url()).hash.slice(1));
+  expect(view?.width).toBeLessThan(firstView.width);
+  expect(faults.filter((fault) => !fault.includes('404'))).toEqual([]);
+
+  // The host goes on giving the old page here, as one that is behind does. Nobody is held up by that.
+  await mark();
+  const before = site.asked;
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await expect.poll(() => site.asked).toBeGreaterThan(before);
+  await page.waitForTimeout(500);
+  expect(await page.evaluate(() => 'isMarked' in globalThis)).toBe(true);
+  await page.close();
 });
 
 describe('the host', () => {

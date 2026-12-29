@@ -1,0 +1,127 @@
+import { expect, test } from 'vitest';
+import type { CloudOutside, SwarmOutside } from '../../contract/outside.ts';
+import type { Window } from '../../contract/view.ts';
+import { sightOf } from '../../engine/plan/eye.ts';
+import type { Plan } from '../../engine/plan/plan.ts';
+import { lensOf } from '../../engine/stages/space/lens.ts';
+import { Matters } from '../../engine/stages/space/matters.ts';
+import { lights, lookAt, PERSPECTIVE } from '../brain/strewn.ts';
+
+/* What the chip is told of the gas and the dust of a galaxy. */
+
+const WINDOW: Window = {
+  across: 1280,
+  down: 720,
+  quality: { across: 1280, down: 720, pictures: 60 },
+  beat: 0,
+};
+const LOOKING = { width: 6e20, from: [-70, 40] as const };
+
+const YEAR = 365;
+const ARMS = {
+  number: 2,
+  pitch: 15,
+  strength: 0.9,
+  turn: { period: { days: 9 * YEAR, nanoseconds: 0 }, zero: { day: 40, nanoseconds: 0 } },
+};
+const gas = (name: string, seed: number, rest: Partial<CloudOutside>) => {
+  return { name, look: 'gas', material: 'gas', seed, rags: 0.8, ...rest } as CloudOutside;
+};
+const DUST = gas('dust', 7, {
+  dims: 0.6,
+  spread: { disc: { radius: 5e20, half: 2e20, thick: 3e18, arms: ARMS } },
+});
+const GLOW = gas('glow', 8, {
+  light: { watts: 1e36, kelvin: 9000 },
+  spread: { disc: { radius: 4.6e20, half: 2.1e20, thick: 2e18, arms: ARMS } },
+});
+const ROUND = gas('round', 9, {
+  light: { watts: 1e36, kelvin: 6000 },
+  spread: { ball: { radius: 3e20, half: 1e20 } },
+});
+
+const STARS = lights({
+  seed: 1,
+  count: 1e9,
+  spread: { disc: { radius: 5.2e20, half: 1.5e20, thick: 9e18 } },
+});
+const ARMED = lights({
+  seed: 2,
+  count: 1e8,
+  spread: { disc: { radius: 4.9e20, half: 2e20, thick: 5e18, arms: { ...ARMS, pitch: 25 } } },
+});
+const FAR = lights({ seed: 3, count: 1e5, spread: { ball: { radius: 8e21, half: 3e21 } } });
+
+test('the billows of gas stay as they are, whatever stars and other gas there are beside it', () => {
+  const alone = billowsOf([], [DUST, GLOW], 'dust');
+  expect(alone.torn).toBeGreaterThan(0);
+  for (const swarms of [[STARS], [STARS, ARMED], [ARMED, STARS, FAR], [FAR]]) {
+    for (const clouds of [
+      [DUST, GLOW],
+      [DUST, GLOW, ROUND],
+      [ROUND, DUST, GLOW],
+    ]) {
+      const beside = billowsOf(swarms, clouds, 'dust');
+      expect(beside.pattern).toEqual(alone.pattern);
+      expect(beside.torn).toBe(alone.torn);
+      // How the billows are laid along the arms: how fast those wind, how far they have gone round, where they start, and
+      // how far out an arm crosses longitude 0.
+      expect(beside.wound).toEqual(alone.wound.map((part) => expect.closeTo(part, 5)));
+    }
+  }
+});
+
+test('gas without arms has billows of its own, as wide as itself, and gas in arms does not take them', () => {
+  const alone = billowsOf([], [ROUND], 'round');
+  expect(alone.wound[0]).toBe(0);
+  for (const clouds of [
+    [ROUND, DUST],
+    [DUST, GLOW, ROUND],
+  ]) {
+    const beside = billowsOf([STARS, FAR], clouds, 'round');
+    expect(beside.even).toBeCloseTo(alone.even, 5);
+    expect(beside.pattern).toEqual(alone.pattern);
+  }
+});
+
+test('what stands for many small things round something leaves no glow', () => {
+  const crowds = {
+    ...lights({ seed: 4, count: 1e5, spread: { ball: { radius: 1e20, half: 2e19 } } }),
+    each: {
+      is: 'crowd',
+      radius: { least: 1e16, most: 2e16 },
+      light: { watts: { least: 1e30, most: 1e33 }, kelvin: { least: 8000, most: 16_000 } },
+    },
+  } as SwarmOutside;
+  expect(told([STARS, crowds], []).count.matters).toBe(1);
+  expect(told([crowds], []).count).toEqual({ things: 0, matters: 0 });
+});
+
+function told(swarms: readonly SwarmOutside[], clouds: readonly CloudOutside[]): Matters {
+  const { strewn, exposure, width } = lookAt({ swarms, clouds }, LOOKING, WINDOW);
+  const { across, down } = WINDOW.quality;
+  const empty = { things: [], lands: [] };
+  const plan = { window: WINDOW, eye: { perspective: PERSPECTIVE }, ...empty, exposure, width, strewn };
+  const sight = sightOf(plan as unknown as Plan, [across, down]);
+  const matters = new Matters();
+  matters.take(strewn, width, sight, lensOf(sight, exposure));
+  return matters;
+}
+
+/** What the chip is told of the billows of one of the clouds. `glow.wgsl` says what stands where. */
+function billowsOf(swarms: readonly SwarmOutside[], clouds: readonly CloudOutside[], name: string) {
+  const { written } = told(swarms, clouds);
+  const [things, matters] = [written.things, written.matters].map(
+    ({ buffer, byteOffset, byteLength }) => new Float32Array(buffer, byteOffset, byteLength / 4),
+  ) as [Float32Array, Float32Array];
+  const lit = swarms.length;
+  const at = 24 * (lit + clouds.findIndex((one) => one.name === name));
+  const radius = things[24] as number;
+  return {
+    pattern: [...matters.subarray(at + 4, at + 8)],
+    torn: matters[at + 14] as number,
+    // Lengths are told in shares of the greatest radius of all, so they are taken back to widths here.
+    wound: [things[21], things[22], things[23], (things[25] as number) * radius] as number[],
+    even: (things[26] as number) * radius,
+  };
+}

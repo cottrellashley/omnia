@@ -36,7 +36,10 @@ const { values: asked } = parseArgs({
     short: { type: 'boolean', default: false },
     /** Has every shader built anew, as on the first visit of all. */
     first: { type: 'boolean', default: false },
-    /** A slower line than the real one, as its megabits a second and its round trip in milliseconds: "30, 60". */
+    /**
+     * A slower line than the real one, as its megabits a second and its round trip in milliseconds: "30, 60". A third
+     * number is how long the host takes besides, for an answer in the middle: "100, 20, 100".
+     */
     line: { type: 'string' },
     /** Where the numbers go, as a file. */
     into: { type: 'string' },
@@ -121,8 +124,8 @@ async function serveHere() {
 }
 
 function lineOf(told: string): Line {
-  const [megabitsASecond = 0, roundTrip = Number.NaN] = told.split(',').map(Number);
-  if (megabitsASecond > 0 && roundTrip >= 0) return { megabitsASecond, roundTrip };
+  const [megabitsASecond = 0, roundTrip = Number.NaN, host = 0] = told.split(',').map(Number);
+  if (megabitsASecond > 0 && roundTrip >= 0 && host >= 0) return { megabitsASecond, roundTrip, host };
   throw new Error(
     `"${told}" is no line. Write its megabits a second and its round trip, as in --line "30, 60".`,
   );

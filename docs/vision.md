@@ -251,7 +251,7 @@ What stands in front hides what lies behind it. It goes clear when the eye would
 
 | What a person does | What happens |
 |---|---|
-| Turns the wheel, or pinches | The width changes by equal shares, and glides. Most of the way is done after a fifth of a second, and it ends exactly where the hand asked |
+| Turns the wheel, or pinches | The width changes by equal shares, and glides. Most of the way is done after a fifth of a second, and it ends exactly where the hand asked. From the whole globe on, what lies under the pointer stays under it |
 | Drags | Among the stars the whole picture turns. Round a planet the globe turns. What faces the eye goes with the hand |
 | Clicks on a thing | It gets a ring and its name, and nothing else moves. The first step in then goes to it |
 | Presses "Fly here" | The eye leaves the one thing and arrives at the other within about three to five seconds. It is fast where all is empty and slow at both ends. It arrives over the lit side, with the thing filling about half of the height |
@@ -667,7 +667,7 @@ Three pictures from one eye, in ink and colour, show what comes out:
 
 **The function is in `tools/past`** ([D-0182](decisions/0182-what-stood-here-before.md)), and it has worked through all five boroughs of New York. What it gives is a recipe like any other, so the engine draws it, and the date changes the town. Two things are missing. The past of the city is not on the public page yet. And the rules as a whole have been run on this one city only. The test that counts is still to come: other places, with the rules held still (R56).
 
-Two other pieces of the function are in `main`. The importer gives single buildings their years ([D-0106](decisions/0106-years-on-the-map.md)). And the local journey draws one city by the year from a few maps: how far it had grown, its roads and bridges, its shores, and a harbour with boats ([D-0109](decisions/0109-the-city-through-time.md)). What the contract still lacks for the function is being added: a date that a rule may draw, how sure a thing and its dates are, the rule that made it, and a house of five numbers.
+Two other pieces of the function are in `main`. The importer gives single buildings their years ([D-0106](decisions/0106-years-on-the-map.md)). And the local journey draws one city by the year from a few maps: how far it had grown, its roads and bridges, its shores, and a harbour with boats ([D-0109](decisions/0109-the-city-through-time.md)). A recipe names the rules that it was made by, with their version ([D-0240](decisions/0240-rules-have-a-name-and-a-version.md)). What the contract still lacks for the function is being added: a date that a rule may draw, how sure a date is, and a house of five numbers.
 
 ### How far a guess can be trusted
 

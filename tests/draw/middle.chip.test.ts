@@ -158,3 +158,29 @@ describe('what lies under the middle of a picture', { timeout: PATIENCE }, () =>
     expect(found.get(part)).toBeGreaterThan(many);
   });
 });
+
+/** How many of the pixels of two pictures differ. */
+function apart(one: Picture, other: Picture): number {
+  const pixels = Array.from({ length: WINDOW.width * WINDOW.height }, (_, pixel) => 4 * pixel);
+  return pixels.filter((at) => {
+    return [0, 1, 2].some((part) => Math.abs((one[at + part] ?? 0) - (other[at + part] ?? 0)) > 12);
+  }).length;
+}
+
+describe('a picture with its middle high over the ground', { timeout: PATIENCE }, () => {
+  test.each(['noonOf', 'midnightOf'] as const)(
+    'shows that ground as from its street, at %s',
+    async (hour) => {
+      const [place, width]: [Offset, number] = [[119.7, -46.5], 20];
+      const date = town[hour](9000, place);
+      const onStreet = await town.pictureOf(town.planAt(place, date, width));
+      for (const up of [7, 60, 300]) {
+        // The eye leans back by 45 degrees. So whoever goes up, and as many metres back, looks at the same place.
+        const back: Offset = [place[0], place[1] - up];
+        const higher = up + town.heightAt(place) - town.heightAt(back);
+        const overIt = await town.pictureOf(town.planAt(back, date, width, higher));
+        expect(apart(onStreet, overIt), `${up} m up`).toBeLessThan(0.005 * WINDOW.width * WINDOW.height);
+      }
+    },
+  );
+});

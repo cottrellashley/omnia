@@ -55,7 +55,7 @@ export function sceneOf(known: Known, view: View, window: Window): Scene | undef
   const closest = ways.map((along) => closestOn(along, here));
   const halves = halvesOf(window);
   const balls = ballsCloseBy(here, stand, view.date, halves);
-  const grounds = groundsOn(known, here, balls, view.date);
+  const grounds = groundsOn(known, here, balls, stand.rounds);
   const looks = looksAsked(known, ballsWithLooks(here, stand, halves), view);
   const standing = once(() => staysAsked(known, view, window, balls));
   const years = once(() => yearsIn(here, stand));

@@ -13,8 +13,11 @@ export interface Ease {
   pixelsOf(best: number): number;
   /** More pictures where the chip has time for them, and half as many where the fewest pixels were still too many. */
   readonly often: Often;
-  /** The same for pictures of so many pixels. A view at rest has all of them, and that may be too many for more pictures. */
-  oftenFor(pixels: number): Often;
+  /**
+   * The same for a view that rests. It has all its pixels, and that may be too many for more pictures. While it becomes
+   * whole its pictures may also pile up, and nobody sees whether they come at 120 a second or at 60.
+   */
+  readonly oftenAtRest: Often;
   /** Told how long the chip took for a picture of so many pixels, and when that was, all in milliseconds. */
   took(lasted: number, pixels: number, now: number): void;
   /** Told of a picture that came late while something moved. More pictures may be too much for more than the chip. */
@@ -24,6 +27,8 @@ export interface Ease {
    * all that lies before it.
    */
   queued(waiting: number, now: number): void;
+  /** The same of a picture of a view that rests. No pixels give way there. */
+  queuedAtRest(waiting: number): void;
 }
 
 /**
@@ -96,6 +101,8 @@ export function makeEase(): Ease {
   let wait = SOON;
   /** So many pictures in a row found a queue. It is less than 0 for as long as a queue is given to go. */
   let inQueue = 0;
+  /** The pictures have piled up since the view last came to rest. */
+  let pilesUp = false;
 
   const pixelsAt = (step: number) => Math.max(Math.min(best, FEWEST), Math.round(best * STEP ** step));
 
@@ -114,8 +121,9 @@ export function makeEase(): Ease {
     get often() {
       return often;
     },
-    oftenFor(pixels) {
-      return often === 'more' && pixels * (1 - SAME) > pixelsAt(steps) ? 'as a rule' : often;
+    get oftenAtRest() {
+      const isTooMuch = pilesUp || pixelsAt(steps) < best * (1 - SAME);
+      return often === 'more' && isTooMuch ? 'as a rule' : often;
     },
     took(lasted, pixels, now) {
       // A picture at rest has all its pixels, and one from before the last step says nothing of this one.
@@ -142,11 +150,15 @@ export function makeEase(): Ease {
       else goBackToRule(now);
     },
     queued(waiting, now) {
+      pilesUp = false;
       if (waiting < A_QUEUE) inQueue = 0;
       else inQueue += 1;
       if (often !== 'more' || inQueue < IT_STAYS) return;
       down(steps + 1, now);
       inQueue = -IT_GOES;
+    },
+    queuedAtRest(waiting) {
+      pilesUp ||= waiting >= A_QUEUE;
     },
   };
 
