@@ -2,8 +2,6 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { PNG } from 'pngjs';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import type { RecipeFile } from '../../contract/world.ts';
-import type { Plan } from '../../engine/plan/plan.ts';
 import type { PinnedBrowser } from '../../tools/browser/browser.ts';
 import { cooked } from '../cook/cooked.ts';
 import {
@@ -45,6 +43,8 @@ const striped: MadeUpGround = ([, y]) => {
 /** A land as dark as coal, all round the globe. */
 const COAL: MadeUpGround = () => ({ colour: [40, 40, 40], shore: 1, river: 1, road: 1, lean: [0, 0] });
 
+type Plan = Parameters<DrawnWorld['draw']>[0];
+type Recipe = ReturnType<typeof pictureRecipe>;
 type Colour = readonly [red: number, green: number, blue: number];
 /** The colour of a place in the picture, counted from its middle in metres: to the right, and up. */
 type ColourAt = (right: number, up: number) => Colour;
@@ -62,7 +62,7 @@ beforeAll(async () => {
       return { ...sheet, colour: `${name}/${sheet.colour}`, ground: `${name}/${sheet.ground}` };
     });
     return pictureRecipe(folder, map, sheets);
-  }) as [RecipeFile, RecipeFile];
+  }) as [Recipe, Recipe];
   const icy = { ...small, text: SMALL.replace('look: sea', 'look: ice') };
   const window = { width: ACROSS, height: DOWN };
   pictured = await openDrawing(browser, await cooked(worldIn([small, recipe])), window);
