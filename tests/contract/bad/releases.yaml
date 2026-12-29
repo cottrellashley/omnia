@@ -44,7 +44,7 @@ calendar: { name: gregorian, day zero: 1900-01-01 }
 present: 1950-01-01
 ruler: { smallest: 10, largest: 1 } # says: "ruler" is {"smallest":10,"largest":1}. Give a "largest" that is more than the "smallest".
 account: first
-colour: blue # says: There is no "colour" here. The fields are "release", "calendar", "present", "ruler", "account", "first view" and "with".
+colour: blue # says: There is no "colour" here. The fields are "release", "calendar", "present", "ruler", "account", "first view", "navigation" and "with".
 first view: { chosen: block:good/ball, angles: { stars: [0, 0] }, width: 5 }
 
 ---
@@ -96,3 +96,17 @@ first view: { chosen: block:good/ball, angles: { stars: [0, 0] }, width: 5 }
 with:
   - content/matter
   - content/matter # says: "content/matter" is given twice here. Keep one of the two.
+
+---
+# A kind of body that is kept distant twice
+release: bad
+calendar: { name: gregorian, day zero: 1900-01-01 }
+present: 1950-01-01
+ruler: { smallest: 1, largest: 1e9 }
+account: first
+first view: { chosen: block:good/ball, angles: { stars: [0, 0] }, width: 5 }
+navigation:
+  whole until: block:good/ball
+  distant bodies:
+    - star
+    - star # says: "star" is given twice here. Keep one of the two.
