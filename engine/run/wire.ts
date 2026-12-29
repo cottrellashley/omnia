@@ -102,6 +102,8 @@ export function wire({
   let [wishes, before] = [new Map<string, Wanted>(), new Map<string, Wanted>()];
   const wish = (wanted: Wanted) => wishes.set(keyOf(wanted), wanted);
   const wishForThing = (of: Id) => wish({ address: { release, holds: 'thing', of } });
+  /** What took place in the block, or what matters most of it. */
+  const theTimes: Wanted = { address: { release, holds: 'times', piece: 0 } };
 
   /** Whether what the last picture lacks is built by now. */
   const isBuilt = () => isLacking && drawn !== undefined && on?.canDraw(drawn) === true;
@@ -205,6 +207,9 @@ export function wire({
     get release() {
       return held.known?.release;
     },
+    get happened() {
+      return held.happened;
+    },
     get line() {
       return loader.line;
     },
@@ -216,6 +221,8 @@ export function wire({
         on = screen?.();
         drawn = undefined;
         held.onto(on?.pools);
+        // There is other room now, so what found none before is asked for.
+        loader.wantsElse();
       }
       loader.takeIn();
       if (held.hasSpecimens) on?.prepareForSamples();
@@ -249,6 +256,9 @@ export function wire({
     late: () => on?.late(),
     get leansBack() {
       return on?.leansBack === true;
+    },
+    get loops() {
+      return on?.loops;
     },
     show(view, window, theme) {
       plan = planOf(known(), view, window);
@@ -300,6 +310,8 @@ export function wire({
       yield wanted;
     }
     if (!shown) return;
+    // It is one small page for the whole visit. So it comes before all that lies ahead, once a picture lacks nothing.
+    if (plan && isSettled(plan)) yield theTimes;
     const going = isMoving ? speed.now(now()) : AT_REST;
     const wait = loader.wait + UNPACKED_AND_IN;
     /** What was asked about. Once there are as many pages as there are slots for them, the rest would only drive them out. */
@@ -324,6 +336,7 @@ export function wire({
     for (const need of nextPages(held.known, shown.view, shown.window, { going, wait, end }, isComing)) {
       yield need === 'pause' ? need : wantedFor(need);
     }
+    yield theTimes;
   }
 }
 

@@ -129,9 +129,19 @@ export function inkAt(
   rise: number,
   { ink: [red, green, blue], night }: Pick<Paints, 'ink' | 'night'>,
 ): Colour {
-  const share = Math.min(1, Math.max(0, (rise + 0.02) / 0.22));
-  const left = night[3] + (1 - night[3]) * share * share * (3 - 2 * share);
+  const left = night[3] + (1 - night[3]) * byDay(rise);
   return [red * left, green * left, blue * left];
+}
+
+/** How many of the windows and lamps are lit then, from 0 to 1. `lamps_lit` of `drawn.wgsl` tells it to the chip. */
+export function lampsLit(rise: number, { lamps }: Pick<Paints, 'lamps'>): number {
+  return Math.max(1 - byDay(rise), lamps[3]);
+}
+
+/** How far it is day, from the height of the lamp: 0 by night, and 1 by day. */
+function byDay(rise: number): number {
+  const share = Math.min(1, Math.max(0, (rise + 0.02) / 0.22));
+  return share * share * (3 - 2 * share);
 }
 
 /** Whether a theme draws things to colours of its own. */

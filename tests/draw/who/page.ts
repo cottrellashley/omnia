@@ -13,8 +13,10 @@ import {
   ROOM_FOR_FACES,
   SHELVES,
 } from '../../../engine/stages/ground/faces.ts';
+import { buildLamplight } from '../../../engine/stages/ground/lamplight.ts';
 import { makeStanding } from '../../../engine/stages/ground/standing.ts';
-import { type BlocksDrawn, buildWho } from '../../../engine/stages/ground/who.ts';
+import { type BlocksDrawn, buildWho, type SortDrawn } from '../../../engine/stages/ground/who.ts';
+import { LAID } from '../../../kit/shaders/pieces.ts';
 import { A_BLOCK } from '../../../kit/templates/crowd/chip.ts';
 import code from './tell.wgsl?raw';
 
@@ -24,6 +26,11 @@ export interface WhoPage {
   hold(page: { readonly table: string; readonly rows: string }): void;
   /** Has the chip find who of that page is in a picture. */
   find(asked: Asked): Promise<readonly Found[]>;
+  /**
+   * Has the chip lay their light on the cover of that picture. Gives back the picture of the light, row by row from the top,
+   * as text in base 64. It is so many pixels wide.
+   */
+  light(asked: Asked): Promise<{ readonly across: number; readonly light: string }>;
 }
 
 export interface Asked {
@@ -45,8 +52,11 @@ export interface Found {
   readonly ball: number;
   readonly up: Spot;
   readonly speed: number;
-  /** Whether it leaves foam. */
-  readonly hasFoam: boolean;
+  /** The place right under it on level ground, which is what the cover is drawn on. Then how far it has come out. */
+  readonly onLevel: Spot;
+  readonly much: number;
+  /** What it lays on the ground. */
+  readonly lays: SortDrawn['lays'];
 }
 
 declare global {
@@ -72,9 +82,10 @@ const [sight, stays] = [
 const { faces } = makeBuildingPools(chip, 1);
 const standing = makeStanding(chip, faces, 1);
 const finder = await buildWho(chip, sight.at(0), listsOfCrowds({ stays }, standing), 1);
+const lamplight = await buildLamplight(chip, sight.at(0), finder);
 
-/** The shader that tells gives rows of 16 bytes: those of the moment, those of what is drawn, and four for each one. */
-const [MOMENT_ROWS, DRAW_ROWS, ROWS_OF_ONE] = [5, 32, 4];
+/** The shader that tells gives rows of 16 bytes: those of the moment, those of what is drawn, and five for each one. */
+const [MOMENT_ROWS, DRAW_ROWS, ROWS_OF_ONE] = [5, 32, 5];
 const HEAD = MOMENT_ROWS + DRAW_ROWS;
 const MOST = HEAD + ((pieces * ROWS_A_PIECE) / 2) * A_BLOCK * ROWS_OF_ONE;
 const told = pool('told', MOST * 16, STORAGE | COPY_SRC);
@@ -97,20 +108,10 @@ globalThis.who = {
     stays.write(SLOT, bytesOf(page.table));
     faces.write(FIRST_PIECE, bytesOf(page.rows));
   },
-  async find({ stays: seenOf, date, sight: seen, blocks }) {
-    sight.write(0, numbersOf(seen));
-    standing.take({ stays: [seenOf], things: [{ thing: seenOf.of }] } as unknown as Plan, {
-      stays: () => SLOT,
-      faces: () => ({ first: FIRST_PIECE, pieces, seen: 0, all: 0, high: 0 }),
-    });
-    const onShelf = blocks.map((some) => ({ ...some, shelf: SHELF, first: FIRST_ROW + some.first }));
-    const sorts = finder.take(onShelf, date, seenOf.metre * seen.pixels[1]);
-    const places = blocks.reduce((sum, { many }) => sum + many * A_BLOCK, 0);
+  async find(asked) {
+    const { sorts, work } = findIn(asked);
+    const places = asked.blocks.reduce((sum, { many }) => sum + many * A_BLOCK, 0);
     const used = HEAD + places * ROWS_OF_ONE;
-    const work = device.createCommandEncoder();
-    const finding = work.beginComputePass();
-    finder.pass.work(finding);
-    finding.end();
     const pass = work.beginComputePass();
     pass.setPipeline(telling);
     pass.setBindGroup(0, group);
@@ -124,10 +125,10 @@ globalThis.who = {
     const whole = (row: number, at: number) => view.getUint32(16 * row + 4 * at, true);
     const small = (row: number, at: number) => view.getFloat32(16 * row + 4 * at, true);
     const spot = (row: number): Spot => [small(row, 0), small(row, 1), small(row, 2)];
-    return sorts.flatMap(({ sort, hasFoam }) => {
+    return sorts.flatMap(({ sort, lays }) => {
       const begins = whole(1 + Math.floor(sort / 4), sort % 4);
-      const [many, foams] = [sort, 16 + sort].map((draw) => whole(MOMENT_ROWS + draw, 1)) as [number, number];
-      if (foams !== (hasFoam ? many : 0)) throw new Error('Not every one has its foam.');
+      const [many, laid] = [sort, 16 + sort].map((draw) => whole(MOMENT_ROWS + draw, 1)) as [number, number];
+      if (laid !== (lays ? many : 0)) throw new Error('Not every one has its foam or its light.');
       return Array.from({ length: many }, (_, at): Found => {
         const row = HEAD + (begins + at) * ROWS_OF_ONE;
         return {
@@ -141,12 +142,58 @@ globalThis.who = {
           ball: Math.floor(whole(row + 2, 3) / 2 ** 22),
           up: spot(row + 3),
           speed: small(row + 3, 3),
-          hasFoam,
+          onLevel: spot(row + 4),
+          much: small(row + 4, 3),
+          lays,
         };
       });
     });
   },
+  async light(asked) {
+    const { pixels } = asked.sight;
+    const [across, down] = pixels.map((many) => Math.ceil(many * LAID.reaches) + 1) as [number, number];
+    const picture = device.createTexture({
+      size: [across, down],
+      format: LAID.formats[2],
+      usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC,
+    });
+    const { sorts, work } = findIn(asked);
+    lamplight.take(sorts, 1, pixels);
+    lamplight.onto(picture.createView());
+    const { colorAttachments } = lamplight.pass.onto(picture.createView());
+    const [onto] = [...colorAttachments] as [GPURenderPassColorAttachment];
+    const pass = work.beginRenderPass({ colorAttachments: [{ ...onto, loadOp: 'clear' }] });
+    lamplight.pass.draw(pass);
+    pass.end();
+    // A row of a picture that is copied takes a whole number of 256 bytes.
+    const bytesPerRow = 256 * Math.ceil((2 * across) / 256);
+    const copy = device.createBuffer({ size: bytesPerRow * down, usage: COPY_DST | MAP_READ });
+    work.copyTextureToBuffer({ texture: picture }, { buffer: copy, bytesPerRow }, [across, down]);
+    device.queue.submit([work.finish()]);
+    await copy.mapAsync(GPUMapMode.READ);
+    const all = new Uint8Array(copy.getMappedRange());
+    const light = Uint8Array.from({ length: across * down }, (_, at) => {
+      return all[Math.floor(at / across) * bytesPerRow + 2 * (at % across)] as number;
+    });
+    return { across, light: btoa(Array.from(light, (one) => String.fromCharCode(one)).join('')) };
+  },
 };
+
+/** Begins the work of a picture with the pass that finds who is in it. */
+function findIn({ stays: seenOf, date, sight: seen, blocks }: Asked) {
+  sight.write(0, numbersOf(seen));
+  standing.take({ stays: [seenOf], things: [{ thing: seenOf.of }] } as unknown as Plan, {
+    stays: () => SLOT,
+    faces: () => ({ first: FIRST_PIECE, pieces, seen: 0, all: 0, onRoofs: { seen: 0, all: 0 }, high: 0 }),
+  });
+  const onShelf = blocks.map((some) => ({ ...some, shelf: SHELF, first: FIRST_ROW + some.first }));
+  const sorts = finder.take(onShelf, date, seenOf.metre * seen.pixels[1]);
+  const work = device.createCommandEncoder();
+  const pass = work.beginComputePass();
+  finder.pass.work(pass);
+  pass.end();
+  return { sorts, work };
+}
 
 function bytesOf(text: string): Uint8Array<ArrayBuffer> {
   return Uint8Array.from(atob(text), (letter) => letter.charCodeAt(0));

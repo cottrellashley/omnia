@@ -1,7 +1,8 @@
 import { STEPS_ACROSS } from '../../../contract/lives.ts';
 import type { PageName } from '../../../contract/pages.ts';
 import { LOOKS_OF_GROUNDS } from '../../../kit/looks/cover.ts';
-import { hasEdge } from '../../../kit/looks/grounds.ts';
+import { isStreetLamp, sizeOfCrowd } from '../../../kit/looks/crowds.ts';
+import { hasEdge, isWet } from '../../../kit/looks/grounds.ts';
 import { EYE, KEPT, LAID, LIVES, NOISE, STRIPES } from '../../../kit/shaders/pieces.ts';
 import { BYTES_A_FACE } from '../../../kit/templates/building/chip.ts';
 import { BYTES_A_ROW, type LayerOnPage } from '../../../kit/templates/cover/chip.ts';
@@ -13,6 +14,7 @@ import type { Box } from '../../plan/eye.ts';
 import { comeOutIn, coverShown, type Reach, showsThrough } from '../../plan/land.ts';
 import type { Plan, StaysPageSeen } from '../../plan/plan.ts';
 import coverCode from './cover.wgsl?raw';
+import type { CrowdsHeld } from './crowds.ts';
 import { FACES_A_PIECE, type FacesHeld } from './faces.ts';
 import { onShelf, type Standing } from './standing.ts';
 
@@ -53,15 +55,19 @@ export interface CoverStage {
    * Takes in the cover of a plan, for a picture of so many pixels across and down. It is drawn until the next plan comes.
    *
    * `tall` is how far the lowest and the highest buildings lie over the ground in the middle of the picture, in widths. While
-   * those come up with their ground, they ask for the cover at their feet. `isMoving` is for a picture that others follow at
-   * once, so nobody looks at it for long.
+   * those come up with their ground, they ask for the cover at their feet. They ask for the light there too, as soon as any
+   * of the lamps are lit, and `lit` says how many are. `isMoving` is for a picture that others follow at once, so nobody
+   * looks at it for long.
    */
   take(
     plan: Plan,
-    held: FacesHeld & CoverHeld,
+    held: FacesHeld & CoverHeld & CrowdsHeld,
     drawn: readonly [number, number],
-    tall?: readonly [low: number, high: number],
-    isMoving?: boolean,
+    how?: {
+      readonly tall?: readonly [low: number, high: number] | undefined;
+      readonly lit?: number | undefined;
+      readonly isMoving?: boolean;
+    },
   ): void;
   /** Whether the balls under the cover were worked out with fewer pixels. A view at rest has to be drawn anew then. */
   readonly isCoarse: boolean;
@@ -123,7 +129,7 @@ export async function buildCover(
   const list = { visibility: corners, buffer: { type: 'read-only-storage' } } as const;
   const layout = device.createBindGroupLayout({
     entries: [
-      { visibility: corners, buffer: { type: 'uniform' } } as const,
+      { visibility: corners | pixels, buffer: { type: 'uniform' } } as const,
       ...[list, list, list, list, list],
       { visibility: pixels, sampler: {} },
       ...bricks.map(() => ({ visibility: pixels, texture: { viewDimension: '3d' } }) as const),
@@ -196,7 +202,7 @@ export async function buildCover(
   let isWhole = true;
   let isCoarse = false;
   let read: Parameters<GPURenderPassEncoder['setScissorRect']> = [0, 0, 1, 1];
-  let view: Parameters<GPURenderPassEncoder['setViewport']> = [0, 0, 1, 1, 0, 1];
+  let view = viewOnCover([1, 1]);
   let room: Size = { width: 0, height: 0 };
   let pictures: readonly GPUTexture[] = [];
   /** First those of the cover, and then the smaller ones of the balls under it. */
@@ -240,15 +246,15 @@ export async function buildCover(
   }
 
   return {
-    take(plan, held, [across, down], tall, isMoving = false) {
+    take(plan, held, [across, down], { tall, lit = 0, isMoving = false } = {}) {
       isNeeded = plan.lands.length > 0 || plan.stays.length > 0;
       const short = Math.min(across, down);
       const half: Reach = [across / 2 / short, down / 2 / short];
       isWhole = !showsThrough(plan, reachOfCover(half));
       isCoarse = isMoving && isNeeded && !isWhole;
-      const shown = coverShown(plan, half, comeOutIn(plan).risen < 1 ? tall : undefined);
-      read = readIn(shown, [across, down]);
-      view = [beginsAt(across), beginsAt(down), across * LAID.reaches, down * LAID.reaches, 0, 1];
+      const areAskedAtFeet = comeOutIn(plan).risen < 1 || lit > 0;
+      read = readIn(coverShown(plan, half, areAskedAtFeet ? tall : undefined), [across, down]);
+      view = viewOnCover([across, down]);
       const layers = new Map<number, Record<'edges' | 'fills', Go[]>>();
       for (const { of, metre, pages } of plan.stays) {
         const ball = plan.things.find(({ thing }) => thing === of);
@@ -259,7 +265,8 @@ export async function buildCover(
           const row = standing.rowOf(seen.page);
           const [faces, cover] = [held.faces(seen.page), held.cover(seen.page)];
           if (row === undefined || !faces || !cover) continue;
-          places.set([...onPattern(seen, radius), high - seen.radius], 4 * row);
+          const own = lampsOut(held.crowds(seen.page)?.blocks, metre / seen.comesOut);
+          places.set([...onPattern(seen, radius), high - seen.radius, own], 4 * row);
           for (const layer of cover.layers) {
             const { edges, fills } = goesOf(faces.first, cover, layer);
             const all = layers.get(layer.order) ?? { edges: [], fills: [] };
@@ -378,6 +385,22 @@ export function reachOfCover([aside, up]: Reach): Reach {
 }
 
 /**
+ * How far the street lamps of a page have come out, from 0 to 1. A metre there is so many times as long as something is as
+ * it begins to. From then on each lamp throws its own light, and a page that tells of no lamps is lit by a rule.
+ */
+function lampsOut(blocks: readonly { readonly look: number }[] | undefined, metre: number): number {
+  const lamp = blocks?.find(({ look }) => isStreetLamp(look));
+  return lamp ? Math.min(1, Math.max(0, sizeOfCrowd(lamp.look) * metre - 1)) : 0;
+}
+
+/** The part of the pictures of the cover that a picture of so many pixels fills. */
+export function viewOnCover([across, down]: readonly [width: number, height: number]): Parameters<
+  GPURenderPassEncoder['setViewport']
+> {
+  return [beginsAt(across), beginsAt(down), across * LAID.reaches, down * LAID.reaches, 0, 1];
+}
+
+/**
  * Where the pictures of the cover begin, for one that is so many pixels across: a part of a pixel further in, so that its
  * own first pixel is one of theirs. `cover_begins` in the kit says which.
  */
@@ -405,6 +428,13 @@ function readIn(
   };
   const [[x, width], [y, height]] = [along(across, left, right), along(down, -top, -bottom)];
   return [x, y, width, height];
+}
+
+/** Whether any page of a plan that is held has water on it. */
+export function showsWater({ stays }: Pick<Plan, 'stays'>, held: CoverHeld): boolean {
+  return stays.some(({ pages }) =>
+    pages.some(({ page }) => held.cover(page)?.layers.some(({ look }) => isWet(look))),
+  );
 }
 
 /** The patterns of the ground come again after so many metres. That is a whole number of every pattern in it. */

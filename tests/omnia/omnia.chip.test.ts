@@ -3,10 +3,12 @@ import type { Page } from 'playwright-core';
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest';
 import { BROKEN, dateInWords, lengthInWords } from '../../apps/omnia/words.ts';
 import { directionOf } from '../../contract/directions.ts';
+import type { Happening } from '../../contract/happenings.ts';
 import { linkOf, readLink } from '../../contract/link.ts';
 import type { Pair } from '../../contract/places.ts';
 import { THEMES } from '../../contract/theme.ts';
 import { type Calendar, calendarOf } from '../../contract/time/calendar.ts';
+import { compareDates, type ExactDate } from '../../contract/time/dates.ts';
 import type { View } from '../../contract/view.ts';
 import type { Notice } from '../../engine/act/notices.ts';
 import { type OpenPage, type PinnedBrowser, startBrowser } from '../../tools/browser/browser.ts';
@@ -382,6 +384,26 @@ describe('round the picture', { timeout: PATIENCE }, () => {
     expect(await page.isVisible('#now')).toBe(false);
     const words = await page.locator('#ticks span').allTextContents();
     expect(words.at(-1)).toBe('Now');
+  });
+
+  test('the line of time names what took place, and a click on a name goes there and stays', async () => {
+    const page = await openPage('one');
+    await untilSaid(page, saidOf('one', FIRST));
+    const name = page.getByRole('button', { name: /^The collision, 4\.51 billion years ago$/ });
+    await name.waitFor();
+    await page.click('#back');
+    await until(() => page.getAttribute('#back', 'aria-pressed')).toBe('true');
+    await name.click();
+    const { life } = tinyWorld('one').happenings.find(({ id }) => id === 'block:one/collision') as Happening;
+    const { date } = await untilLinked(page, ({ date }) => {
+      return compareDates(date, life.start.date) >= 0 && compareDates(date, life.end?.date as ExactDate) < 0;
+    });
+    await untilSaid(page, { happens: 'The collision' });
+    expect(await page.getAttribute('#back', 'aria-pressed')).toBe('false');
+    expect((await untilLinked(page, () => true)).date).toEqual(date);
+    // Long before it nothing went on.
+    await page.locator('#ages').press('Home');
+    await untilSaid(page, { happens: '' });
   });
 });
 

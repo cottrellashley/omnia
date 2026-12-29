@@ -15,11 +15,14 @@ import { type Corner, type Face, SORTS_OF_FACE, type Solid } from './solid.ts';
  *              whole numbers with a sign. A face of three corners gives its last one twice.
  *   2 bytes    the row of its building in the table of the page
  *   1 byte     what it is: its place in SORTS_OF_FACE
- *   1 byte     for a wall with windows, how many bays its whole edge has
+ *   1 byte     for a wall with windows, how many bays its whole edge has. The deck of a bridge and the paths beside it have
+ *              one, and a roof has none.
  *   2 bytes    for a wall, how high what stands opposite rises and how far off that is, as `lengthOf` reads them. For a
  *              roof and what stands on it, how much sky it sees from 0 to 255, and 0.
- *   2 bytes    for a wall, where on its edge it begins and ends, from 0 to 255. A gable stands in two pieces, and its
- *              windows go on from one to the next.
+ *   2 bytes    for a wall and for a deck, where on its edge it begins and ends, from 0 to 255. A gable stands in two
+ *              pieces, and its windows go on from one to the next. For a flat roof with a painted rim, along which sides that
+ *              stands, and how high, in steps of 1/32 m. For what stands on a roof, how high the walls under it end, in the
+ *              same steps.
  *
  * So a building may reach 1,023 m from its place, and stand 1,023 m high.
  *
@@ -49,12 +52,29 @@ export interface BridgeOnPage extends PlacedOnPage {
 }
 
 export interface ChipFaces {
-  /** The faces that the one angle sees, from the nearest to the eye to the furthest, and then those that it never sees. */
+  /**
+   * The faces of what stands on roofs come before all others, so that somebody who is far off can leave them out: first
+   * those that the one angle never sees, and then those that it sees. After them come the others that it sees, and last the
+   * others that it never does. Each of the four begins with the nearest to the eye and ends with the furthest.
+   */
   readonly bytes: Uint8Array<ArrayBuffer>;
+  /** How many of all of them are seen, and how many are there only for the shadows that they throw. */
   readonly seen: number;
-  /** Those that are never seen are there only for the shadows that they throw. */
   readonly onlyShadows: number;
+  readonly onRoofs: OnRoofs;
 }
+
+/** How many faces what stands on roofs has, and how many of those are seen. */
+export interface OnRoofs {
+  readonly seen: number;
+  readonly all: number;
+}
+
+/**
+ * What stands on roofs comes out where something of this size does, in metres. So nobody pays for it who sees a whole
+ * city, where it would be a pixel or two.
+ */
+export const SIZE_ON_ROOFS = 7.5;
 
 /** A wall shorter than this share of a bay has no room for a window. */
 const ROOM = 0.62;
@@ -76,7 +96,7 @@ function addBuilding(rows: Rows, { solid, sight, row, place }: BuildingOnPage, t
     const isSeen = isInSight(face, sight) && facesTheEye(face, toward);
     if (!isSeen && isFlat(face)) continue;
     const dress = dressOfFace(face, sight, solid, lengths);
-    rows.add(face.corners, dress, row, nearness(face.corners, place, toward), isSeen);
+    rows.add(face.corners, dress, row, nearness(face.corners, place, toward), turnOf(face.sort, isSeen));
   }
 }
 
@@ -85,9 +105,25 @@ function addBridge(rows: Rows, { bridge, row, place }: BridgeOnPage, toward: Cor
   for (const face of faces) {
     const isSeen = facesTheEye(face, toward);
     if (!isSeen && isFlat(face)) continue;
-    rows.add(face.corners, openDress(face), row, nearness(face.corners, place, toward), isSeen);
+    const near = nearness(face.corners, place, toward);
+    rows.add(face.corners, openDress(face), row, near, turnOf(face.sort, isSeen));
   }
   for (const rod of rods) rows.addRod(rod, row, nearness([rod.from, rod.to], place, toward));
+}
+
+type Sort = (typeof SORTS_OF_FACE)[number];
+
+/** Whether something stands on a roof, and is no part of it. */
+function isOnRoof(sort: Sort): boolean {
+  return sort === 'unit' || sort === 'tank';
+}
+
+/** When a face comes among all of a page: as one of the four in `ChipFaces`. */
+type Turn = 0 | 1 | 2 | 3;
+
+function turnOf(sort: Sort, isSeen: boolean): Turn {
+  if (isOnRoof(sort)) return isSeen ? 1 : 0;
+  return isSeen ? 2 : 3;
 }
 
 /** Light that comes in through a roof that is left out still meets a wall from behind. So nobody misses its shadow. */
@@ -139,13 +175,16 @@ function cornerOf(corners: Face['corners'], at: number): Corner {
 type DressOfFace = readonly [number, number, number, number, number, number];
 
 function dressOfFace(
-  { sort, corners, edge }: Face,
+  face: Face,
   { walls, roof = 0 }: Sight,
-  { floor, bay }: Solid,
+  { floor, bay, height }: Solid,
   edges: ReturnType<typeof lengthsOf>,
 ): DressOfFace {
+  const { sort, corners, edge } = face;
   const wall = edge === undefined ? undefined : walls[edge];
-  if (edge === undefined || wall === undefined) return [SORTS_OF_FACE.indexOf(sort), 0, roof, 0, 0, 0];
+  if (edge === undefined || wall === undefined) {
+    return [SORTS_OF_FACE.indexOf(sort), 0, roof, 0, ...onItsRoof(face, height)];
+  }
   const { from, length } = edges[edge] as { from: Offset; length: number };
   const hasWindows = floor > 0 && bay > 0 && wall.look !== 'bare' && length >= ROOM * bay;
   const [begins, ends] = ([0, 1] as const).map((at) => {
@@ -163,14 +202,23 @@ function dressOfFace(
   ];
 }
 
+/** Of a flat roof, the rim that is painted on it. Of what stands on a roof, how high the walls under that end, in 2 bytes. */
+function onItsRoof({ sort, rim }: Face, height: number): readonly [number, number] {
+  if (rim) return [rim.sides, Math.round(rim.high / STEP)];
+  if (!isOnRoof(sort)) return [0, 0];
+  const steps = Math.round(height / STEP);
+  return [steps & 0xff, (steps >> 8) & 0xff];
+}
+
 /**
- * The same for a face of a bridge. It stands free under the sky, with nothing opposite. A deck tells where along it a face
- * begins and ends, as a wall does. No roof does so, and by that the shader knows a road from a roof.
+ * The same for a face of a bridge. It stands free under the sky, with nothing opposite. A deck and the paths beside it have
+ * one bay, which no roof has, and by that the shader knows a road from a roof. They tell where along it they begin and end,
+ * as a wall does.
  */
 function openDress({ sort }: FaceOfBridge): DressOfFace {
   const at = SORTS_OF_FACE.indexOf(sort);
   if (sort === 'bare wall') return [at, 0, 0, 255, 0, 255];
-  return sort === 'beam' ? [at, 0, 255, 0, 0, 0] : [at, 0, 255, 0, 0, 255];
+  return sort === 'beam' ? [at, 0, 255, 0, 0, 0] : [at, 1, 255, 0, 0, 255];
 }
 
 /** Half of how thick a rod is, is told in steps of so many metres. */
@@ -180,17 +228,17 @@ const STEP_OF_ROD = 1 / 256;
 class Rows {
   private numbers = new Int16Array(16 * 1024);
   private readonly near: number[] = [];
-  private readonly seen: boolean[] = [];
+  private readonly turns: Turn[] = [];
 
-  add(corners: Face['corners'], dress: DressOfFace, of: number, near: number, isSeen: boolean): void {
-    const row = this.next(near, isSeen);
+  add(corners: Face['corners'], dress: DressOfFace, of: number, near: number, turn: Turn): void {
+    const row = this.next(near, turn);
     for (let at = 0; at < 4; at += 1) this.write(row, at, cornerOf(corners, at));
     this.belong(row, of, dress);
   }
 
   /** Whatever is thin turns its full width to every eye, so it is always seen. */
   addRod({ from, to, half, counts, paint }: Rod, of: number, near: number): void {
-    const row = this.next(near, true);
+    const row = this.next(near, turnOf('rod', true));
     this.write(row, 0, from);
     this.write(row, 1, to);
     const thick = Math.max(1, Math.round(half / STEP_OF_ROD)) * STEP;
@@ -198,10 +246,10 @@ class Rows {
     this.belong(row, of, [SORTS_OF_FACE.indexOf('rod'), 0, 255, 0, 0, 0]);
   }
 
-  private next(near: number, isSeen: boolean): number {
+  private next(near: number, turn: Turn): number {
     const row = this.near.length;
     this.near.push(near);
-    this.seen.push(isSeen);
+    this.turns.push(turn);
     if ((row + 1) * 16 > this.numbers.length) {
       const wider = new Int16Array(this.numbers.length * 2);
       wider.set(this.numbers);
@@ -222,16 +270,25 @@ class Rows {
   }
 
   sorted(): ChipFaces {
-    const { near, seen, numbers } = this;
+    const { near, turns, numbers } = this;
     const count = near.length;
     const order = Uint32Array.from({ length: count }, (_, row) => row);
     order.sort((one, other) => {
-      const first = Number(seen[other]) - Number(seen[one]);
+      const first = (turns[one] as number) - (turns[other] as number);
       return first || (near[other] as number) - (near[one] as number) || one - other;
     });
     const bytes = new Int16Array(16 * count);
     for (const [at, row] of order.entries()) bytes.set(numbers.subarray(16 * row, 16 * row + 16), 16 * at);
-    const inSight = seen.filter(Boolean).length;
-    return { bytes: new Uint8Array(bytes.buffer), seen: inSight, onlyShadows: count - inSight };
+    const [hidden, seen, others] = [0, 1, 2].map((turn) => turns.filter((own) => own === turn).length) as [
+      number,
+      number,
+      number,
+    ];
+    return {
+      bytes: new Uint8Array(bytes.buffer),
+      seen: seen + others,
+      onlyShadows: count - seen - others,
+      onRoofs: { seen, all: hidden + seen },
+    };
   }
 }

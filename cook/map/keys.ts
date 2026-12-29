@@ -41,7 +41,8 @@ export function carriedBy(carrier: Carrier, { shapes }: MapKey): Outline[] {
 
 /**
  * Every key of all that a plate carries in a layer, or none does, for as long as the map is there. For a layer that
- * grows, `steps` says how many the cook makes on the way from each of the recipe's keys to the next.
+ * grows, `steps` says how many the cook makes on the way from each of the recipe's keys to the next. A layer that blends
+ * needs none on the way: the engine draws each key and the next, and all that lies between them follows from the two.
  */
 export function keysOf(
   { change, keys }: Pick<LayerInBlock, 'change' | 'keys'>,
@@ -67,7 +68,7 @@ export function keysOf(
       const next = all[given + 1];
       if (change === 'grows' && next && given >= 0) return keysBetween(key, next, steps[given] ?? 1);
       const shows = { from: outlines, gone: 0, ...(borders && { borders }) };
-      return [{ from, given, shows, blends: false }];
+      return [{ from, given, shows, blends: change === 'blends' && next !== undefined && given >= 0 }];
     }),
     lasts,
   );
@@ -107,15 +108,15 @@ function thatCount(keys: readonly Key[], { from, to }: Stretch): Key[] {
   const first = keys.findLastIndex((key) => compareDates(key.from, from) <= 0);
   const later = keys.findIndex((key) => compareDates(key.from, to) >= 0);
   const end = later < 0 ? keys.length : later + (keys[later - 1]?.blends ? 1 : 0);
-  const kept = keys.slice(first, end).map((key, at, kept) => {
-    // What the last one would go over into is not there, and by then nobody looks.
-    return at === kept.length - 1 ? { ...key, blends: false } : key;
-  });
   // A key at which nothing changes would take a place in the levels in time from one at which something does.
-  return kept.filter((key, at) => {
-    const before = kept[at - 1];
-    return before === undefined || before.blends || key.blends || !isDeepStrictEqual(before.shows, key.shows);
+  const kept = keys.slice(first, end).filter((key, at, all) => {
+    const [before, next] = [all[at - 1], all[at + 1]];
+    if (!before || !isDeepStrictEqual(before.shows, key.shows)) return true;
+    // One that goes over into something else is where that begins, so it stays.
+    return key.blends && next !== undefined && !isDeepStrictEqual(key.shows, next.shows);
   });
+  // What the last one would go over into is not there, and by then nobody looks.
+  return kept.map((key, at) => (at === kept.length - 1 ? { ...key, blends: false } : key));
 }
 
 /** The first instant that the keys of a layer do not serve. */

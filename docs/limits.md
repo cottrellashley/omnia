@@ -201,7 +201,7 @@ In another picture it is the same share of the short side. So in a small picture
 | The way in to a thing from what lies round it | The middle of the picture goes from the one to the other between 4 times and 1 times the distance between them. The top starts to turn with it, and is done at a 32nd of that distance |
 | A sample of matter that opens in what it lies in | It begins to show at a width of 45 times its reach, or of 18 times where it was cut out of a surface as one block. It hides all of that at 2.2 times. It never begins before what it lies in has hidden the last one |
 | What lies under the middle of a picture, to go into it | It is asked for from a width of 20 m. So its first sample has a reach of 0.44 m or less. Whoever crosses more than a 50th of the picture in the shortest time for which anything still shows is passed by |
-| The loop that samples of matter move on | 12 s from one beat to the next |
+| The loop that samples of matter and strokes on water move on | 12 s from one beat to the next. Water takes 12 steps in each second |
 | What stands in front of the chosen thing | It shows whole up to 1 width of the picture in front, and is gone from 4 widths in front |
 | What the eye would fly into | It shows whole from 6 of its radii from the eye, and is gone at 1.5. It goes clear in full where the way of the eye passes within 1 radius of its middle, and not at all from 2 radii on. That counts in full once it lies 0.33 of its radius before the middle of the picture |
 | Perspective in space | The short side of the picture takes in 45 degrees |
@@ -219,7 +219,7 @@ In another picture it is the same share of the short side. So in a small picture
 | What was picked | The first step in goes to it where it lies no more than 16 times as far from the eye as the middle of the picture |
 | A flight | It takes 2.6 s, and 1 s more for each 32 doublings of the way, up to 4.5 s |
 | Where a flight arrives | 5.2 radii from the middle of a ball, 30 degrees beside the line to its brightest lamp and 12 degrees over it. Where rings go round it, 20 degrees over the side of them that the lamp shines on. What is no ball reaches over 80% of the picture, and is seen from 30 degrees or more over its level |
-| The end of the ruler on a date | Where the whole is as large in the picture as at the end of the whole ruler. Over the first 7th of the doublings by which the whole grows, and over 7 of them at most, the end stands still. A view within 8 times of the end goes along with it |
+| The end of the ruler on a date | Where the whole is as large in the picture as at the end of the whole ruler. Over the first 7th of the doublings by which the whole grows, and over 7 of them at most, the end stands still. Over 1 doubling before that is over, and over as many after it, the end takes up the growth evenly. A view within 8 times of the end goes along with it |
 | A change of pace | It comes in over 1 s, and a pause over 0.5 s. At speed a pause takes a little longer or shorter, because it ends on a date that looks the same |
 | Something that stands on the ground | It begins to come out at 2.7 pixels, and is out in full at twice that |
 | Names drawn by the page in milestone 1 | At most 40 |

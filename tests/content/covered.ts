@@ -30,19 +30,33 @@ export function layersOn(
   });
 }
 
-/** Whether something of these layers covers a place on a date. The place is one of that date, and not of today. */
+/**
+ * Whether something of these layers covers a place on a date. The place is one of that date, and not of today.
+ *
+ * A plate carries whatever is drawn on it as one piece. So the place is taken back to where that plate has it as it was
+ * drawn, and no corner has to be moved.
+ */
 export function covers(layers: readonly MapLayer[], place: Direction, date: ExactDate): boolean {
   const now = inOne(date);
+  const found = new Map<string, Direction>();
+  const asDrawn = (plate: string): Direction => {
+    const known = found.get(plate) ?? takenBack(place, plate, date);
+    found.set(plate, known);
+    return known;
+  };
   return layers.some(({ keys, change }) => {
     const at = keys.findLastIndex((key) => !key.date || inOne(key.date.date) <= now);
-    const [key, next] = [keys[at], keys[at + 1]];
-    if (!key) return false;
-    const share = change === 'grows' && key.date && next?.date ? gone(key, next, now) : 0;
+    const [last, next] = [keys[at], keys[at + 1]];
+    if (!last) return false;
+    const share = last.date && next?.date ? gone(last, next, now) : 0;
+    // What blends shows more of the one key or more of the other. What grows is on its way between the two.
+    const key = change === 'blends' && next && share > 0.5 ? next : last;
     return key.shapes.some(({ outline, plate = 'none' }, which) => {
       const [here, there] = [outline, next?.shapes[which]?.outline ?? outline].map(cornersOf);
-      const corners = share > 0 ? onTheirWay(here as Direction[], there as Direction[], share) : here;
+      const corners =
+        change === 'grows' ? onTheirWay(here as Direction[], there as Direction[], share) : here;
       // An outline that has shrunk to one point covers nothing.
-      return timesRound(underPlate(corners as Direction[], plate, date), place) !== 0;
+      return timesRound(corners as Direction[], asDrawn(plate)) !== 0;
     });
   });
 }
@@ -55,13 +69,11 @@ function gone(key: MapKey, next: MapKey, now: bigint): number {
   return Number(((now - from) * 1_000_000n) / (to - from)) / 1_000_000;
 }
 
-function underPlate(corners: readonly Direction[], plate: string, date: ExactDate): readonly Direction[] {
-  if (plate === 'none') return corners;
-  return corners.map((corner) => {
-    const [x, y, z] = corner;
-    const place: Pair = [(Math.atan2(y, x) * 180) / Math.PI, (Math.asin(z) * 180) / Math.PI];
-    return toDirection(inDegrees(carried(cosmos, EARTH, side(place), plate, date)));
-  });
+function takenBack(place: Direction, plate: string, date: ExactDate): Direction {
+  if (plate === 'none') return place;
+  const [x, y, z] = place;
+  const pair: Pair = [(Math.atan2(y, x) * 180) / Math.PI, (Math.asin(z) * 180) / Math.PI];
+  return toDirection(inDegrees(carried(cosmos, EARTH, side(pair), plate, date, 'back')));
 }
 
 /** Whether a place lies under ice in a year, or on a date. */

@@ -1,3 +1,4 @@
+import type { TimeEntry } from '../../contract/directory.ts';
 import type { Id } from '../../contract/names.ts';
 import type { Fault } from '../../contract/reading.ts';
 import type { Release } from '../../contract/release.ts';
@@ -8,11 +9,19 @@ import type { Quality, View } from '../../contract/view.ts';
 import type { Action } from './actions.ts';
 
 /** What the engine tells a page, as plain data. */
-export type Notice = Opened | Shown | Refused | AboutChip | AboutLine | Broken;
+export type Notice = Opened | Happened | Shown | Refused | AboutChip | AboutLine | Broken;
 
 /** The root of the release is here. This holds for all that is shown from now on. */
 export interface Opened {
   readonly opened: Omit<Release, 'clocks'>;
+}
+
+/**
+ * What took place in the block, in order of date. Where that is a great deal, it is what matters most of all. It comes
+ * once, soon after the first picture, and a page can name some of it on a line of time.
+ */
+export interface Happened {
+  readonly happened: readonly TimeEntry[];
 }
 
 /**
@@ -89,6 +98,8 @@ export interface Around {
 export interface LineOfTime {
   /** The thing whose time this is. */
   readonly of: Id;
+  /** What that lies in, from the root of the tree down. */
+  readonly within: readonly Id[];
   readonly from: ExactDate;
   readonly to: ExactDate;
   readonly flow: Flow;
