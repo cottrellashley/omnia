@@ -29,7 +29,7 @@ All of it goes through one branch, `claude/project-thread-vqwm65`, one pull requ
 7. Rivers. The globe draws them as lines, and made ground does not know of them, so a river goes away on the way in. What is there (`here.ts`) would have to tell where they run.
 8. The colours of the globe and of made ground. On savanna and steppe the globe is brown and the ground green, and in the Sahara the globe is a stronger orange than the ground. They have to agree on the way from 8 km to 4 km wide, where the one goes over into the other.
 9. Snow and ice by the season. In winter the globe shows snow on the land and floes on the sea, and made ground shows neither. The page of what is there would have to know how low the sun stands, in a few steps a year. `lies_by` in `kit/shaders/by-date.wgsl` is the rule, and `kit/templates/typical/pictured.ts` is where made ground reads the same numbers.
-10. High mountains. The maps of the climate and of the known ground tell one thing for a cell of some 50 km, and a peak and its valley lie in the same one. So north of Mount Everest the globe has snow and the ground below has a wood. `here.ts` would have to know how high the land lies, and take a place for colder the higher it is.
+10. High mountains. The maps of the climate and of the known ground tell one thing for a cell of some 50 km, and a peak and its valley lie in the same one. So north of Mount Everest the globe has snow and the ground below has a wood. `here.ts` would have to know how high the land lies, and take a place for colder the higher it is. A first step is at hand: the picture of the globe says where snow lies all year (`snowOf` in `contract/ground-by-date.ts`), and made ground could be ice there.
 
 ## How to run and check it
 
