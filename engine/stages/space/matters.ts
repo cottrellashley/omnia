@@ -1,6 +1,7 @@
 import { amountOfAll, crowdOf, fallOf } from '../../../contract/crowds.ts';
 import { type BallLaw, coverAt, coverAtHalf, type DiscLaw, lawOf } from '../../../contract/laws.ts';
 import type { SpreadRound } from '../../../contract/spreads.ts';
+import { areCrowdsRound } from '../../plan/crowds.ts';
 import { type Box, boxRound, type Sight } from '../../plan/eye.ts';
 import type { AxesSeen, CloudSeen, Spot, Strewn, SwarmSeen } from '../../plan/plan.ts';
 import { eyeFrom, ROOM } from '../../plan/space.ts';
@@ -31,10 +32,12 @@ export class Matters {
     let [things, matters, most] = [0, 0, 0];
     this.stand = undefined;
     for (const thing of strewn) {
-      // What lies in a web is seen member by member, down to the faintest, and leaves no glow of its own.
+      // What lies in a web is seen member by member, down to the faintest, and leaves no glow of its own. Nor does a crowd:
+      // the space between the many small things that it stands for is dark.
       const swarms = thing.swarms.flatMap((swarm) => {
         const { each, spread } = swarm.rule;
-        return each.light && !('web' in spread) ? [ofSwarm(swarm, spread, each.light, width, lens)] : [];
+        if (!each.light || 'web' in spread || areCrowdsRound(swarm.rule)) return [];
+        return [ofSwarm(swarm, spread, each.light, width, lens)];
       });
       const all = [...swarms, ...thing.clouds.flatMap(ofCloud)];
       const radius = Math.max(0, ...all.map((one) => one.radius));
@@ -42,7 +45,7 @@ export class Matters {
       if (!box || all.length === 0) continue;
       writeThing(this.things, things, thing, all, radius, box, matters, sight);
       for (const [one, matter] of all.entries()) {
-        writeMatter(this.matters, matters + one, matter, one, radius, thing.strength, width, lens);
+        writeMatter(this.matters, matters + one, matter, radius, thing.strength, width, lens);
       }
       const [left, bottom, right, top] = box;
       const fills = (right - left) * (top - bottom);
@@ -77,6 +80,8 @@ interface Matter {
   readonly colour: Colour;
   readonly dims: number;
   readonly rags: number;
+  /** Which of the two patterns of its kind it is torn by. It goes by its own seed, so nothing that comes or goes alters it. */
+  readonly pattern: 0 | 1;
   /**
    * Of a swarm: how many times brighter its brightest member is, at the distance of its radius, than the faintest that is
    * seen by itself. Then which share of its light is too faint for that: a power, and the logarithm of where it ends.
@@ -88,10 +93,11 @@ interface Matter {
 
 /** The gas of a web is no such matter. `gas.ts` draws it. */
 function ofCloud({ radius, arms, there, lit, rule }: CloudSeen): Matter[] {
-  const { spread, light, dims = 0, rags } = rule;
+  const { spread, light, dims = 0, rags, seed } = rule;
   if ('web' in spread) return [];
   const [colour, law, watts] = [colourOf(light), lawOf(spread), lit * (light?.watts ?? 0)];
-  return [{ radius, arms, there, spread, law, watts, colour, dims, rags, ...NO_MEMBERS }];
+  const pattern = seed % 2 === 0 ? 0 : 1;
+  return [{ radius, arms, there, spread, law, watts, colour, dims, rags, pattern, ...NO_MEMBERS }];
 }
 
 function colourOf(light: CloudSeen['rule']['light']): Colour {
@@ -124,6 +130,7 @@ function ofSwarm(
     colour: [mean(0), mean(1), mean(2)],
     dims: 0,
     rags: 0,
+    pattern: 0,
     brightest: (exposure * left * watts.most) / (4 * Math.PI * (radius * width) ** 2) / faintest,
     fades: (1 + power) / power,
     ends: (1 + power) * Math.log2(1 + (fall.count - 1) / fall.greatest),
@@ -182,8 +189,12 @@ function writeThing(
   const cores = all.flatMap((one) =>
     one.law.sort === 'ball' ? [(Math.max(0.02, one.law.core) * one.radius) / radius] : [],
   );
-  const wound = all.find(({ spread }) => armsOf(spread));
+  // The billows of gas that lies in arms go by those arms, and all others by how wide their gas is. What else is there has no
+  // say in it. So no billow moves when stars melt away, or when other gas comes.
+  const torn = all.filter(({ rags }) => rags > 0);
+  const wound = torn.find(({ spread }) => armsOf(spread));
   const arms = wound && armsOf(wound.spread);
+  const even = torn.find(({ spread }) => !armsOf(spread));
   into.real.set([left / aside, bottom / high, right / aside, top / high], start);
   into.real.set(eyeFrom(thing.axes, thing.at, radius, perspective), start + 4);
   into.whole[start + 7] = first;
@@ -191,24 +202,31 @@ function writeThing(
   into.whole[start + 11] = first + all.length;
   into.real.set([...toUp, heights.length > 0 ? Math.min(...heights) : 0], start + 12);
   into.real.set([...toEye, heights.length > 0 ? Math.max(...heights) : 0], start + 16);
-  const seed = thing.clouds[0]?.rule.seed ?? 0;
   into.real.set(
     [
       cores.length > 0 ? 0.05 * Math.min(...cores) : 0,
       arms ? windingOf(arms) : 0,
       (wound?.arms ?? 0) / 360,
-      (seed % 977) / 977,
+      startOf(thing.of),
       radius,
+      wound ? (crossingOf(wound.spread) * wound.radius) / radius : 0,
+      even ? even.radius / radius : 0,
     ],
     start + 20,
   );
+}
+
+/** Where the billows of a thing start, from 0 to 1. Any two things start elsewhere, and each always at the same place. */
+function startOf(thing: string): number {
+  let mixed = 0;
+  for (const letter of thing) mixed = (mixed * 31 + (letter.codePointAt(0) ?? 0)) % 977;
+  return mixed / 977;
 }
 
 function writeMatter(
   into: Room,
   at: number,
   matter: Matter,
-  one: number,
   greatest: number,
   strength: number,
   width: number,
@@ -226,7 +244,7 @@ function writeMatter(
   );
   into.real[start + 3] = (-Math.log(1 - matter.dims) / coverAtHalf(law)) * much;
   // The first two patterns of the billows are threads, for what dims. The other two are clouds, for what shines.
-  into.real[start + 4 + (matter.dims > 0 ? 0 : 2) + (one % 2)] = 1;
+  into.real[start + 4 + (matter.dims > 0 ? 0 : 2) + matter.pattern] = 1;
   into.whole[start + 8] = SORTS[law.sort];
   into.real.set(
     [

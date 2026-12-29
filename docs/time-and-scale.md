@@ -19,7 +19,7 @@ What there is to see at each scale in each age, from the Bang to now, and how fa
 | Life on land, to 2.6 million years ago | – | The Sun goes round a little more than twice | The same | – |
 | The ice ages, to 6000 BC | – | – | The nearest stars drift a few light years | The Earth's way round and its lean swing, and the ice follows |
 | Fields, towns and states, to 1625 | – | – | – | – |
-| New York, to now | – | – | – | **The Sun, the planets with Pluto and 21 moons, as they stand and turn today** |
+| New York, to now | – | – | – | **The Sun, the planets with Pluto and 21 moons, as they stand and turn today. Rocks between Mars and Jupiter, worlds of ice beyond Neptune, and far outside of them the cloud of comets** |
 
 ## From the Earth and the Moon down to an atom
 
@@ -57,6 +57,12 @@ These paces are choices, and no facts. A recipe gives them in the `flow` of a th
 | | 4,572, the Sun and a thousand stars | 1 million years | 16 s |
 | | 4,556, they drift apart | 20 million years, and then more | 20 s |
 | | 4,300 to now, the neighbours change | 100 million years, and less towards the end | 54 s |
+| The Oort cloud, 1 and a half minutes in all | 4,590 million years ago, a dark cloud | 3 million years, and less and less | 10 s |
+| | 4,572, the Sun and a thousand stars | 1 million years | 16 s |
+| | 4,556, the planets throw the comets out | 1 million years, and then up to 20 | 17 s |
+| | 4,450 to 100, little happens | 100 million years | 45 s |
+| | The last 100 million years | less and less | 12 s |
+| | The present, and one sees the comets go round | 1,000 years | |
 | The Solar System, 2 and a half minutes in all | 4,590 million years ago, a dark cloud | 2 million years | 28 s |
 | | 4,568, it falls in | 200,000 years | 18 s |
 | | 4,562, the gas is gone | 500,000 years | 32 s |

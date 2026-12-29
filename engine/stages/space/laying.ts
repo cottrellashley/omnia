@@ -1,6 +1,7 @@
 import { fallOf } from '../../../contract/crowds.ts';
 import { cutOf, greaterThan, IN_CELL } from '../../../contract/members.ts';
 import { radiusOf } from '../../../contract/spreads.ts';
+import { areCrowdsRound } from '../../plan/crowds.ts';
 import type { Strewn, SwarmSeen } from '../../plan/plan.ts';
 import { DISCS, eyeFrom, ROOM, TOGETHER } from '../../plan/space.ts';
 import { colourOfHeat } from './colours.ts';
@@ -72,8 +73,9 @@ function writeSwarm(
   const { spread, seed, each } = swarm.rule;
   const { law, ...crowd } = cutOf(swarm.rule);
   const radius = swarm.radius * width;
+  const size = areCrowdsRound(swarm.rule) ? undefined : each.radius;
   // Its members grow with the swarm.
-  const wide = (each.radius?.most ?? 0) / radiusOf(spread);
+  const wide = (size?.most ?? 0) / radiusOf(spread);
   const arms = armsOf(spread);
   into.whole.set([SORTS[law.sort], seed], start);
   into.real.set(
@@ -99,7 +101,7 @@ function writeSwarm(
   const { focus } = swarm;
   into.real.set(
     [
-      each.radius ? fallOf(each.radius, crowd).power : 0,
+      size ? fallOf(size, crowd).power : 0,
       swarm.faintest,
       focus ? focus.away / swarm.radius : 0,
       focus ? swarm.radius / focus.deep : 0,
@@ -108,7 +110,7 @@ function writeSwarm(
     ],
     start + 32,
   );
-  into.whole[start + 38] = each.radius && swarm.rule.look !== DISCS ? 1 : 0;
+  into.whole[start + 38] = size && swarm.rule.look !== DISCS ? 1 : 0;
   into.real[start + 39] = (wide / lens.perspective) * lens.reaches;
 }
 
