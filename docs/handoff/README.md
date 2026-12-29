@@ -188,7 +188,7 @@ They were gathered into `main` in one go, ahead of some of the work that they te
 | [the-core-and-made-ground.md](the-core-and-made-ground.md) | The brain and the plan of the engine, the proof of a zoom, and ground that the visitor's own machine makes | That ground: 221 |
 | [adding-to-made-ground.md](adding-to-made-ground.md) | How to put fields, streets, houses and hedges on that ground | 221 |
 | [near-ground.md](near-ground.md) | The looks of natural ground, such as ice and the floor of a wood, and the drawn city | The natural grounds: 215 |
-| [plants-and-crowds.md](plants-and-crowds.md) | Trees and all other plants, cars, boats, street lamps and people | The plants of every age: a branch without a pull request |
+| [plants-and-crowds.md](plants-and-crowds.md) | Trees and all other plants, cars, boats, street lamps and people | |
 | [fields-by-rule.md](fields-by-rule.md) | Fields, lanes and villages by rule, and the list of what is missing | All of it: a branch without a pull request |
 | [typical-towns.md](typical-towns.md) | The streets and houses of a town at any place and any date | All of it: a branch without a pull request |
 | [how-little-data.md](how-little-data.md) | The owner's research question, how little the Earth needs: the answer so far, and what is only estimated | |

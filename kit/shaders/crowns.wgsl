@@ -110,7 +110,7 @@ fn paint_spray(@builtin(vertex_index) corner: u32, @builtin(instance_index) whic
   let wide = max(leaf.half.y, 0.6 * 2 * REACHES * max(long, 1) / 256);
   let place = as_seen(leaf.place) + side.x * leaf.half.x * points + side.y * wide * aside;
   painted.at = vec4f(place.x / REACHES, place.y / (REACHES * long), 0.5 + 0.4 * place.z / (REACHES * long), 1);
-  painted.faces = faces.xy;
+  painted.faces = lit_way(faces, growth).xy;
   painted.toward = place.z / long;
   painted.skin = vec3f(leaf.light, leaf.open, 1);
   painted.on_leaf = side;
