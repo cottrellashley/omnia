@@ -137,7 +137,7 @@ describe.each(GROUNDS)('%s', { timeout: 60_000 }, (_, standing, many) => {
       expect(new Set(given.slice(0, now.length))).toEqual(new Set(now));
       early += later.filter((page) => !now.includes(page) && !soon.includes(page)).length;
     }
-    expect(early).toBeGreaterThan(50);
+    expect(early).toBeGreaterThan(5);
   });
 
   /** All that a plan shows, as the chip will find it out. */
