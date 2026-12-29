@@ -1,3 +1,4 @@
+import { CELLS_ACROSS, CELLS_DOWN } from '../../../contract/climate-page.ts';
 import { NUMBERS_IN_LOOK, NUMBERS_IN_TILE } from '../../../contract/grids.ts';
 import { UNCHANGING } from '../../../contract/ground-by-date.ts';
 import type { PageName } from '../../../contract/pages.ts';
@@ -7,7 +8,7 @@ import { makeTexturePool, type TexturePool } from '../../gpu/pools.ts';
 
 /*
  * Where the grids of distances lie on the chip: those of tiles, and the coarse looks that a parent holds. And where the
- * pictures of the ground lie, which are seen from above.
+ * pictures of the ground lie, which are seen from above, and the maps of a climate, which the land takes its colours from.
  */
 
 /** So many tiles of pictures lie side by side in a layer of their textures. */
@@ -23,6 +24,8 @@ export interface GridPools {
   readonly tiles: GridPool;
   readonly looks: GridPool;
   readonly pictures: PicturePool;
+  /** A map of a climate in each slot. */
+  readonly climates: TexturePool;
 }
 
 /** What stands on the chip beside a tile of a picture that does not tell what of its ground changes with the date. */
@@ -48,12 +51,14 @@ export interface GridsHeld {
   picture(page: PageName): number | undefined;
   /** A coarse look, by its page and its place in that. */
   look(page: PageName, grid: number): number | undefined;
+  /** A map of a climate, in the same way. */
+  climate(page: PageName, map: number): number | undefined;
 }
 
 /** Makes all the pools, once, with room for so many of each. */
 export function makeGridPools(
   chip: Chip,
-  slots: { readonly tiles: number; readonly looks: number; readonly pictures: number },
+  slots: Readonly<Record<'tiles' | 'looks' | 'pictures' | 'climates', number>>,
 ): GridPools {
   const poolOf = (name: string, count: number, across: number, numbers: number): GridPool => {
     const side = Math.sqrt(numbers);
@@ -80,5 +85,11 @@ export function makeGridPools(
       times: picturesOf('ground by date', ACROSS_GROUND, 'rgba8unorm'),
       across: PICTURES_ACROSS,
     },
+    climates: makeTexturePool(chip, 'maps of a climate', {
+      slots: slots.climates,
+      width: CELLS_ACROSS,
+      height: CELLS_DOWN,
+      format: 'rgba8unorm',
+    }),
   };
 }

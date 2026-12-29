@@ -6,7 +6,7 @@ of: block:bad/x
 ---
 # A page that holds something unknown
 contract: 0
-holds: sounds # says: "holds" is "sounds". Give one of these: tile, heights, picture, outsides, looks, outlines, known ground, stays, specimen.
+holds: sounds # says: "holds" is "sounds". Give one of these: tile, heights, picture, outsides, looks, outlines, climate, known ground, stays, specimen.
 of: block:bad/x
 
 ---
@@ -49,6 +49,12 @@ grids: 0
 contract: 0 # says: "part" is missing. Give a name, in letters, digits, spaces, dots and hyphens.
 holds: outlines
 of: block:bad/x
+entries: 2
+
+---
+# A climate of nothing that is named
+contract: 0 # says: "of" is missing. Give an id: "block:" and then letters, digits, dots, hyphens and slashes, with no space.
+holds: climate
 entries: 2
 
 ---

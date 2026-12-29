@@ -56,7 +56,7 @@ const [CLOSE_BY, IN_A_STREET] = [48, 9];
 /** There is room for so many blocks in a picture. Where a place has more, the smallest things are left out. */
 const MOST_BLOCKS = 8192;
 /** The shader can tell of so many sorts where each begins. */
-const MOST_SORTS = 32;
+const MOST_SORTS = 64;
 /** One group of the shader looks at so many places in blocks. */
 const GROUP = 64;
 /** What the shader keeps of one who is there, and what it is told of each sort that it draws and of each shelf, in bytes. */
@@ -82,7 +82,7 @@ export async function buildWho(
   const { rows, most } = await modelsForChip(() => new Promise((go) => setTimeout(go)));
   const models = pool('shapes of boats, cars and people', rows.length, STORAGE);
   models.write(0, rows);
-  const moment = pool('the moment of the day', 16 + 4 * MOST_SORTS, UNIFORM);
+  const moment = pool('the moment of the day', 16 + MOST_SORTS / 4 + 4 * MOST_SORTS, UNIFORM);
   const blocks = pool('blocks of boats, cars and people', 4 * MOST_BLOCKS, STORAGE);
   const goers = pool('boats, cars and people in the picture', MOST_BLOCKS * A_BLOCK * BYTES_A_GOER, STORAGE);
   const draws = pool('how many of each sort are drawn', 2 * MOST_SORTS * BYTES_A_DRAW, STORAGE | INDIRECT);
@@ -153,10 +153,10 @@ export async function buildWho(
       reads();
       if (count === 0) return [];
       // Two bits for each sort, and those of 16 sorts in one number.
-      const together = [far.slice(0, 16), far.slice(16)].map((some) => {
-        return some.reduce<number>((sum, far, sort) => sum + far * 4 ** sort, 0);
+      const together = Array.from({ length: MOST_SORTS / 16 }, (_, at) => {
+        return far.slice(16 * at, 16 * at + 16).reduce<number>((sum, far, sort) => sum + far * 4 ** sort, 0);
       });
-      moment.write(0, Uint32Array.of(shareOfDay(date), 0, ...together, ...begins));
+      moment.write(0, Uint32Array.of(shareOfDay(date), 0, 0, 0, ...together, ...begins));
       blocks.write(0, firstRows.subarray(0, count));
       draws.write(0, told);
       return sorts.map(([sort, own]) => {

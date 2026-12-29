@@ -1,5 +1,6 @@
-// Paints the pictures of the crowns of trees. It runs once, before the first picture. Every tree is then a copy of one of
-// them, so ten thousand trees cost little more than their pixels.
+// Paints the pictures of the crowns of plants. It runs once for each: for the trees of towns before the first of them is
+// drawn, and for all others once one of those comes near. Every plant is then a copy of one of them, so ten thousand trees
+// cost little more than their pixels.
 //
 // A crown is a rough ball of clumps, and each clump is many leaves. `leaves.wgsl` says where each of them is. The eye sees a
 // crown from the one angle that it has close to the ground. A crown looks alike from every side, so the same picture serves
@@ -27,8 +28,9 @@ fn paint(@builtin(vertex_index) corner: u32, @builtin(instance_index) which: u32
   let side = vec2f(vec2u(corner, corner >> 1) & vec2u(1)) * 2 - 1;
   if own < OF_LIMBS { return limb(strip_of(crown, own / PIECES, form), own % PIECES, side); }
 
-  let leaf = leaf_of(crown, own - OF_LIMBS, form);
   var painted: Painted;
+  if !is_leaf(own - OF_LIMBS, form) { return painted; }
+  let leaf = leaf_of(crown, own - OF_LIMBS, form);
   let seen = as_seen(leaf.place);
   painted.at = vec4f((seen.xy + corner_of(leaf, side)) / REACHES, 0.5 + 0.4 * seen.z / REACHES, 1);
   painted.faces = as_seen(normalize(leaf.faces)).xy;
@@ -60,6 +62,72 @@ struct Laid {
 
 // The picture of a crown reaches so far to every side of its middle. The ground stage has the same number.
 const REACHES = 1.15;
+
+// The same for all crowns whose leaves do not lie in clumps. `sprays.wgsl` says where those are. A leaf has a true direction
+// there, so its square lies aslant, and it is cut out as it is close by.
+struct Sprayed {
+  @builtin(position) at: vec4f,
+  @location(0) faces: vec2f,
+  @location(1) toward: f32,
+  @location(2) @interpolate(flat) skin: vec3f,
+  // Where on its leaf it is. On a stalk that is how far under its foot, and how far across.
+  @location(3) on_leaf: vec2f,
+  // The outline of the leaf, or this for a stalk.
+  @location(4) @interpolate(flat) outline: u32,
+}
+
+const NO_LEAF = 255u;
+
+// The pieces of its stalks come before its leaves.
+@vertex
+fn paint_spray(@builtin(vertex_index) corner: u32, @builtin(instance_index) which: u32) -> Sprayed {
+  let crown = which / (OF_LIMBS + CLUMPS * LEAVES);
+  let own = which % (OF_LIMBS + CLUMPS * LEAVES);
+  let growth = growth_in(crown);
+  let of_stalks = stalks_of(growth) * PIECES;
+  let side = vec2f(vec2u(corner, corner >> 1) & vec2u(1)) * 2 - 1;
+  let long = long_of(growth.tall);
+  var painted: Sprayed;
+  if own < of_stalks {
+    let stalk = stalk_of(crown, own / PIECES, growth);
+    let strip = seen_stalk(stalk.strip);
+    let place = beside_stalk(strip, stalk.is_round, own % PIECES, side);
+    let ahead = normalize(heads(strip, (f32(own % PIECES) + 0.5 + 0.5 * side.x) / f32(PIECES)).xy + vec2f(0.0001, 0));
+    painted.at = vec4f(place.x / REACHES, place.y / (REACHES * long), 0.5 + 0.4 * place.z / (REACHES * long), 1);
+    painted.faces = 0.95 * side.y * vec2f(-ahead.y, ahead.x);
+    painted.toward = place.z / long;
+    painted.skin = vec3f(0, 0.8, 1);
+    painted.on_leaf = vec2f(place.w, side.y);
+    painted.outline = NO_LEAF;
+    return painted;
+  }
+  let leaf = leaf_on_spray(crown, own - of_stalks, growth);
+  if !leaf.is_there { return painted; }
+  let points = as_seen(leaf.points);
+  let faces = to_the_eye(as_seen(leaf.faces));
+  let aside = cross(faces, points);
+  // No leaf is thinner here than a pixel, or a blade of grass would come out as a line of dots.
+  let wide = max(leaf.half.y, 0.6 * 2 * REACHES * max(long, 1) / 256);
+  let place = as_seen(leaf.place) + side.x * leaf.half.x * points + side.y * wide * aside;
+  painted.at = vec4f(place.x / REACHES, place.y / (REACHES * long), 0.5 + 0.4 * place.z / (REACHES * long), 1);
+  painted.faces = faces.xy;
+  painted.toward = place.z / long;
+  painted.skin = vec3f(leaf.light, leaf.open, 1);
+  painted.on_leaf = side;
+  painted.outline = growth.outline;
+  return painted;
+}
+
+@fragment
+fn lay_spray(painted: Sprayed) -> Laid {
+  if painted.outline == NO_LEAF {
+    if is_past_foot(painted.on_leaf.x, painted.on_leaf.y) { discard; }
+  } else if outline_of(painted.outline, painted.on_leaf).inside < 0 {
+    discard;
+  }
+  let toward = painted.toward / REACHES * 0.5 + 0.5;
+  return Laid(vec4f(painted.faces * 0.5 + 0.5, toward, 1), vec4f(painted.skin * vec3f(0.5, 1, 1), 0));
+}
 
 // A piece of a limb, which leads from the stem to the middle of one of the clumps.
 fn limb(strip: Strip, piece: u32, side: vec2f) -> Painted {
@@ -132,16 +200,25 @@ fn halve(@builtin(global_invocation_id) pixel: vec3u) {
 
 override SHOWN: u32;
 
+// The crown that is painted now. They are painted one after the other.
+@group(0) @binding(2) var<uniform> crown_now: u32;
+
 // How far behind the foremost leaf another one may lie, and still be kept. One sees past the edges of a leaf close by.
 const BEHIND = 0.055;
 
-// Each crown is gone through leaf by leaf, by one worker alone. So the list comes out the same on every machine.
+// A crown is gone through leaf by leaf, by one worker alone. So the list comes out the same on every machine.
 @compute @workgroup_size(1)
-fn keep(@builtin(global_invocation_id) at: vec3u) {
-  let crown = at.x;
+fn keep() {
+  let crown = crown_now;
+  let growth = growth_in(crown);
+  if growth.lies != LIE_IN_CLUMPS {
+    keep_spray(crown, growth);
+    return;
+  }
   let form = form_of(crown);
   var many = 0u;
   for (var which = 0u; which < CLUMPS * LEAVES && many < SHOWN; which += 1) {
+    if !is_leaf(which, form) { continue; }
     let leaf = leaf_of(crown, which, form);
     let seen = as_seen(leaf.place);
     var shows = false;
@@ -162,7 +239,19 @@ fn keep(@builtin(global_invocation_id) at: vec3u) {
   for (; many < SHOWN; many += 1) { shown[crown * SHOWN + many] = vec4u(0); }
 }
 
-// A leaf in 16 bytes. `leaf_shown` in `leaves.wgsl` reads it.
+// The leaves of any other crown are few enough to be kept, all of them.
+fn keep_spray(crown: u32, growth: Growth) {
+  var many = 0u;
+  for (var which = 0u; which < growth.stalks * growth.leaves && many < SHOWN; which += 1) {
+    let leaf = leaf_on_spray(crown, which, growth);
+    if !leaf.is_there { continue; }
+    shown[crown * SHOWN + many] = told_leaf(leaf, growth);
+    many += 1;
+  }
+  for (; many < SHOWN; many += 1) { shown[crown * SHOWN + many] = vec4u(0); }
+}
+
+// A leaf in 16 bytes. The stage that draws them reads it.
 fn told(leaf: Leaf, seen: vec3f, dice: vec2f) -> vec4u {
   let place = in_steps(seen);
   let faces = vec3u(round(normalize(as_seen(leaf.faces)) * 511 + 512));
@@ -182,7 +271,13 @@ fn told(leaf: Leaf, seen: vec3f, dice: vec2f) -> vec4u {
 
 @compute @workgroup_size(64)
 fn grow(@builtin(global_invocation_id) at: vec3u) {
-  let which = at.x + at.y * WOOD;
+  let crown = crown_now;
+  let which = at.x + crown * WOOD;
   if at.x >= WOOD || which >= arrayLength(&grown) { return; }
-  grown[which] = told_strip(strip_of(at.y, at.x, form_of(at.y)));
+  let growth = growth_in(crown);
+  if growth.lies == LIE_IN_CLUMPS {
+    grown[which] = told_strip(strip_of(crown, at.x, form_of(crown)));
+  } else if at.x < stalks_of(growth) {
+    grown[which] = told_stalk(stalk_of(crown, at.x, growth), growth);
+  }
 }

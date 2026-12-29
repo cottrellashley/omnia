@@ -106,7 +106,7 @@ The repository gets one folder for each part of the design, and a test keeps the
 | `tools/matter` | The programs that wrote some recipes of matter, one folder for each. Written in Python | Nothing of ours |
 | `tools/numbers` | Reads a file of numbers from the rig, and says which limits it holds | `apps/rig` |
 | `tools/past` | Works out what stood in a region before today, from the map of today, dated facts and a way of building. It names no place | `contract` |
-| `tools/prove` | Draws both sides of a crossing, and runs the laws that need a picture | `cook`, `engine`, `kit`, `contract`, `limits`, `tools/browser` |
+| `tools/prove` | Draws both sides of a crossing, runs the laws that need a picture, and lays folded sheets out again | `cook`, `engine`, `kit`, `contract`, `limits`, `tools/browser` |
 | `tools/ride` | Takes the page along the whole way in a real browser, and says how it felt | `tools/browser`, `tools/build`, `apps/rig`, `engine` |
 | `tools/stars` | Turns a catalogue of the stars that an eye sees into their places, their ways and their light. Written in Python | Nothing of ours |
 | `tools/stills` | Draws views of a world into pictures, without building the page | `cook`, `engine`, `contract`, `tools/prove` |

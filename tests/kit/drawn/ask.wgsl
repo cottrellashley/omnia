@@ -101,7 +101,7 @@ fn covered(@builtin(global_invocation_id) at: vec3u) {
   if at.x >= arrayLength(&questions) { return; }
   let asked = questions[at.x];
   let date = dated(vec2f(asked.second.z, 0), asked.first.z, asked.first.w);
-  let by = lies_by(asked.first.x, asked.first.y, date);
+  let by = lies_by(asked.first.x, asked.first.y, SNOW_COLDER, date);
   answers[at.x] = vec4f(covers(by, asked.second.x, asked.second.y, date), 0, 0, 1);
 }
 
@@ -121,12 +121,24 @@ fn snow_on(@builtin(global_invocation_id) at: vec3u) {
   answers[at.x] = vec4f(snowed(asked.rgb, asked.a), 1);
 }
 
-// The number of a place under water. The answer is the light that its floor throws back, and how many metres deep it is.
+// How much of its floor is seen at a place under water, and how deep it is, as two of its numbers. Then how many metres lower
+// the sea stands. The answer is the light that its floor throws back, and how many metres of water lie over it.
 @compute @workgroup_size(64)
 fn floor_of_water(@builtin(global_invocation_id) at: vec3u) {
   if at.x >= arrayLength(&questions) { return; }
-  let depth = depth_of_water(questions[at.x].first.x);
-  answers[at.x] = vec4f(floor_shows(depth), depth);
+  let asked = questions[at.x].first;
+  var fallen = dated(vec2f(0), 0, 0);
+  fallen.sea = -asked.z;
+  let told = depth_of_water(asked.y);
+  let share = tells_water(asked.y) * floor_seen(asked.x, told, fallen);
+  answers[at.x] = vec4f(floor_shows(share), depth_at_date(told, fallen));
+}
+
+// The number of a place under water. The answer is the light that the water gives back with its mud, where it is blue without.
+@compute @workgroup_size(64)
+fn mud_in_water(@builtin(global_invocation_id) at: vec3u) {
+  if at.x >= arrayLength(&questions) { return; }
+  answers[at.x] = vec4f(muddied(vec3f(0.01, 0.02, 0.06), questions[at.x].first.x), 1);
 }
 
 // The number of a place, how high the lamp of the sky stands there, how many of the lamps are lit, how many of those by day

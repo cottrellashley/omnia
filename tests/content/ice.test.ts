@@ -1,21 +1,12 @@
 import { expect, test } from 'vitest';
 import type { Pair } from '../../contract/places.ts';
-import { toDirection } from '../oracles/distances.ts';
 import { randomWholes } from '../random.ts';
-import { covers, layersOn, underIce } from './covered.ts';
-import { dateOf } from './sky.ts';
+import { fellDry, frozenSea, underIce } from './covered.ts';
 
 /*
  * The ice of the Earth through its ages, held against what anybody can look up: how far it came, what it left bare, and
- * where the sea fell dry.
+ * where the sea fell dry. In the last 2.6 million years the picture from above tells it, and drawn maps before that.
  */
-
-/** Whether the sea has left a place dry in a year that lies under it today. */
-function fellDry(place: Pair, year: number): boolean {
-  const date = dateOf(`${year}`);
-  const layers = layersOn(date, (_, { name }) => name === 'land that the sea gave up');
-  return covers(layers, toDirection(place), date);
-}
 
 const PLACES = {
   'New York': [-74, 40.72],
@@ -106,15 +97,6 @@ test('ice of old comes from the south pole alone, and leaves the north and the m
     for (const latitude of [-20, 0, 40, 89]) expect(underIce([30, latitude], year)).toBe(false);
   }
 });
-
-/** Whether the sea at a place is frozen in a year: for some of it, or in every season. */
-function frozenSea(place: Pair, year: number, when: 'winter' | 'every season'): boolean {
-  const date = dateOf(`${year}`);
-  const layers = layersOn(date, ({ name }) =>
-    name.endsWith(`ice of ${when === 'winter' ? 'the winter' : when}`),
-  );
-  return covers(layers, toDirection(place), date);
-}
 
 test('in the last ice age the sea between America, Greenland and Europe freezes, and the open Atlantic does not', () => {
   const [labrador, greenland, norway]: [Pair, Pair, Pair] = [

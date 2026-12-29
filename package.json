@@ -17,6 +17,7 @@
     "prove": "node tools/prove/prove.ts",
     "faces": "node tools/prove/faces.ts",
     "fold": "node cook/fold.ts",
+    "unfold": "node tools/prove/unfold.ts",
     "pages": "vite --host 127.0.0.1",
     "visit": "node tools/build/visit.ts",
     "journey": "node tools/build/journey.ts",

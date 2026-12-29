@@ -1,4 +1,5 @@
 import { NO_MODEL, STAY_BYTES, type Stays } from '../../../contract/lives.ts';
+import { crownsFor } from '../../looks/plants.ts';
 import { shapeAt } from '../cover/packed.ts';
 import { type Stretch, someOfCrowdAt, type TreeStood } from './packed.ts';
 
@@ -35,7 +36,8 @@ export const BYTES_A_ROW = 16;
 /** So many of a file stand in one block. */
 export const A_BLOCK = 8;
 /** The steps of places, and those of sizes and of ways along a line. */
-const [PLACE, SIZE] = [1 / 16, 1 / 64];
+export const PLACE = 1 / 16;
+const SIZE = 1 / 64;
 /** Chance shifts nobody by more than this share of the way to the next one. */
 export const SHIFTED = 0.35;
 
@@ -50,6 +52,8 @@ export interface BlocksOnPage {
 /** What a page holds of crowds. Everything is counted in rows from the first row of its crowds. */
 export interface CrowdsOnPage {
   readonly trees: number;
+  /** So many pictures of crowns have to be there, from the first on, before its trees can be drawn. */
+  readonly crowns: number;
   readonly blocks: readonly BlocksOnPage[];
   /** How far the highest of them reaches over the height that the page counts from, in metres. */
   readonly high: number;
@@ -97,13 +101,14 @@ export function crowdsForChip(
   highOf: (look: number) => number,
 ): CrowdsForChip {
   const [trees, stretches]: [OnPage<TreeStood>[], OnPage<Stretch>[]] = [[], []];
-  let high = 0;
+  let [high, crowns] = [0, 0];
   for (const { some, ...stay } of crowdsIn(table, shapes)) {
     if ('files' in some) {
       stretches.push({ ...stay, some });
       const rise = some.corners.reduce((most, { up }) => Math.max(most, up), 0);
       high = Math.max(high, stay.ground + rise + highOf(stay.look));
     } else {
+      crowns = Math.max(crowns, crownsFor(stay.look));
       for (const tree of some) {
         trees.push({ ...stay, some: tree });
         high = Math.max(high, stay.ground + tree.up + tree.high);
@@ -121,7 +126,7 @@ export function crowdsForChip(
       return { look, first, many: (into.count - first) / 2 };
     });
   into.addCorners();
-  return { rows: into.written, trees: trees.length, blocks, high };
+  return { rows: into.written, trees: trees.length, crowns, blocks, high };
 }
 
 /** What of crowds stands on a page. Their shapes stand among all others, in the order of the table. */
