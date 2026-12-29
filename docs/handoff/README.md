@@ -137,7 +137,6 @@ These stand until the owner says otherwise. The numbers lead to the owner's word
 | Fault | Where it stands |
 |---|---|
 | Before 1900, land in New York that was still water shows as a pale patch between 8 and 4 km. Land and water are mixed half and half there | The cause is known, and no mend is written: [the joins](../handovers.md) |
-| The page may not open for somebody whose browser has kept the answer "there is no such file" for its code under `/assets/`. That happens after a step back to an older version. The pages of a world are asked for again in such a case | Not mended. Emptying the store of the browser helps |
 | The last cap of ice goes in one picture, 655 million years ago | [The joins](../handovers.md) |
 | The test `tests/draw/cost.chip.test.ts` fails from time to time on a busy machine of GitHub, though nothing got heavier | The globe takes a quarter less work since pull request 235, so the test has room again. If it comes back, look for what got heavier, and raise no mark |
 
