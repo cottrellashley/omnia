@@ -46,11 +46,18 @@ All widths are those of the shorter side of the picture. Unless a line says othe
 |---|---|---|---|---|
 | The whole Earth, at any speed | Time that stands to time that runs too fast to show | At seven speeds, from an hour to 100 years a second, no spot flashes ([D-0190](decisions/0190-one-hour-and-one-day-at-speed.md)). Seen on the software chip | Yes | |
 | Any date, by any way | One moment to another | The same picture whichever way one came. Gate 1 holds it with every build | Yes | |
-| The Big Bang and today | Time that runs to its end | It stopped with a jump. It comes to rest softly now | To be seen again | The joins |
-| All of time at its own pace, in one minute | The first glow to the dark, to the first stars, to the web | A spark swells into a glow, which turns white, gold and orange. Then come the dark with its first threads, and the web. Seen on the software chip, which is too slow to show whether it is even | To be seen again | Stars and galaxies |
+| Wherever time starts, stops or changes its pace | How a picture is lit at rest to how it is lit at speed | The light flipped from night to afternoon in one picture, with a step of 30. It swings over in half a second now, with steps of 16 at most ([D-0220](decisions/0220-another-pace-comes-in-by-and-by.md)). Seen on the software chip over a globe of ice | Yes | |
+| The first view, once somebody lets time run | September 2026 to the days after it | Seasons raced by, and day and night flashed with steps of up to 49. The Earth turns once in 12 seconds now, with steps of 8 at most ([D-0230](decisions/0230-today-runs-at-its-own-pace.md)). Seen on the software chip | Yes | |
+| The Big Bang and today | Time that runs to its end | It stopped with a jump. It slows down over two seconds now, and comes to rest softly | To be seen again | The joins |
+| All of time at its own pace, in one minute | The first glow to the dark, to the first stars, to the web | Every picture of it seen on the software chip. It is even, but for the first ball of light, which stops growing at once after 4.8 seconds, and for four single steps of 2 to 4 | Yes | The first instants, for the ball |
+| Our galaxy, 13 to 12 billion years ago | A cloud to a disc with arms | Even. Seen on the software chip | Yes | |
+| The birth of the Sun, from 63 light-years off | A cloud that draws together to a star among others | Even. Seen on the software chip | Yes | |
+| The birth of the Sun, from 107 times the way to the Earth | The glow of the cloud to the disc round the young Sun | The red glow and nearly all stars go in one picture, and the disc stands there, with a step of 46 beside 1. Seen on the software chip | No | The faults. A mend is on its way |
+| The Earth of ice, 722 to 655 million years ago | Open sea to ice, and back | The ice closes evenly, but for two steps in the tropics. Its last cap goes in one picture. Seen on the software chip | Nearly | The block through time |
+| The ice ages, from 800,000 years ago on | Ice that comes and goes over the north | Even, with steps of 2 at most. It comes and goes every 2.5 to 4 seconds. Seen on the software chip | Yes | |
 | The birth of the Earth to today | A young ball to drifting lands, to the picture of today | 640 seconds without a pop. For 125 of them nothing changed, between a million years ago and 1750. The paces are mended since | To be seen again | The joins |
 | The sky, 2.47 and 1.09 billion years ago | The Sun goes round the galaxy | The sky lights up for half a second, each time | No | Stars and galaxies |
-| Below 2 km, while time runs | Shadows, traffic and light from one hour to the next | Not looked at yet | Not known | The joins |
+| Below 2 km, while time runs | Shadows, traffic and light from one hour to the next | Time runs by the hour there, so cars go too fast to be drawn. New York gets a flow of its own | No | The joins |
 
 ## The themes
 
