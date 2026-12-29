@@ -84,7 +84,7 @@ These paces are choices, and no facts. A recipe gives them in the `flow` of a th
 | | 6000 BC, fields and towns | 500 years | 39 s |
 | | 1600 | 50 years | 12 s |
 | | 1900 to 2020 | 10 years, and then less and less | 18 s |
-| | 2026, the present | 2 hours | |
+| | 2026, the present | 2 hours. From 1 km wide down 15 seconds, and less the closer the picture is | |
 
 ## The first 380,000 years
 

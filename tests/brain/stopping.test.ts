@@ -15,7 +15,7 @@ import { landing } from '../../engine/brain/racing.ts';
 import { runIntoEnd, runToRest } from '../../engine/brain/stopping.ts';
 import { goTo } from '../../engine/brain/time.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
-import { flowOver, paceIn } from '../oracles/flow.ts';
+import { flowOver, paceIn, whoseFlow } from '../oracles/flow.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
 import { blockOf, knownIn, made } from './known.ts';
 import { lotsOf } from './views.ts';
@@ -145,7 +145,7 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
       const seconds = lots.between(0.05, lots.isSo(3) ? 40 : endsInSeconds);
       const date = dateAfter(flow, end, isBack ? seconds : -seconds);
       const view = { ...any, date };
-      if (flowOver(world, view) !== flow) continue;
+      if (whoseFlow(world, view) !== whoseFlow(world, any)) continue;
       const speed = paceIn(world, view);
       const run = runIntoEnd(known, view, speed, 60);
       const words = JSON.stringify([view, seconds]);

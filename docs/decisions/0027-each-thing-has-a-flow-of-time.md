@@ -21,6 +21,7 @@ flow:
 - **Between two steps the pace changes evenly with the date.** So in each second of watching it grows by the same share of itself, and two steps are enough for any number of powers of ten. Before the first step and after the last, the pace stays as it is there.
 - The pace is always more than nothing. The steps stand in order of date, within the life of the thing, and each counts for something. A recipe that breaks one of these is refused, in plain words.
 - **It is direction, and no fact.** It says how the thing is best watched, so it needs no evidence.
+- A step can also say how slowly time runs for whoever is close ([D-0231](0231-the-closer-the-slower.md)).
 
 ### Whose flow counts
 

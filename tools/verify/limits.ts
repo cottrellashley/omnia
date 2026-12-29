@@ -456,6 +456,10 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
         'it slows down over # s': 'endsInSeconds',
       },
     ],
+    'Time from close by': [
+      'pictures.closeBy',
+      { 'evenly from # times the width that counts as close': 'fromTimes' },
+    ],
     'Something that stands on the ground': [
       'pictures.standing',
       { 'begins to come out at # pixels': 'fromPixels' },

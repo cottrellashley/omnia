@@ -759,6 +759,11 @@
       "turnsInSeconds": 0.5,
       "endsInSeconds": 2
     },
+    "closeBy": {
+      "limit": "Time from close by",
+      "proposed": "Where a flow says how slowly time runs from close by, that comes in evenly from 2 times the width that counts as close on, and is there in full at that width. In a narrower picture time runs as many times slower as that is narrower, and no slower than the clock on the wall",
+      "fromTimes": 2
+    },
     "standing": {
       "limit": "Something that stands on the ground",
       "proposed": "It begins to come out at 2.7 pixels, and is out in full at twice that",

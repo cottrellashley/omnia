@@ -57,7 +57,7 @@ All widths are those of the shorter side of the picture. Unless a line says othe
 | The ice ages, from 800,000 years ago on | Ice that comes and goes over the north | Even, with steps of 2 at most. It comes and goes every 2.5 to 4 seconds. Seen on the software chip | Yes | |
 | The birth of the Earth to today | A young ball to drifting lands, to the picture of today | 640 seconds without a pop. For 125 of them nothing changed, between a million years ago and 1750. The paces are mended since | To be seen again | The joins |
 | The sky, 2.47 and 1.09 billion years ago | The Sun goes round the galaxy | The sky lights up for half a second, each time | No | Stars and galaxies |
-| Below 2 km, while time runs | Shadows, traffic and light from one hour to the next | Time runs by the hour there, so cars go too fast to be drawn. New York gets a flow of its own | No | The joins |
+| 2 km and below, while time runs | The hours of the whole city to the seconds of a street | At two hours a second a car is gone before anybody sees it. The pace goes evenly down to 15 seconds a second at 1 km now, and to the clock on the wall from 67 m on ([D-0231](decisions/0231-the-closer-the-slower.md)) | To be seen again | The joins |
 
 ## The themes
 
