@@ -5,10 +5,12 @@ import { openEngine } from '../../engine/act/engine.ts';
 import type { Notice, Shown } from '../../engine/act/notices.ts';
 import { addressOf, askedFor, keepAddress } from './address.ts';
 import { byId } from './by-id.ts';
+import { goalOfClick, goalOfTwoClicks } from './clicks.ts';
 import { type Ends, stopOrGoOnFrom } from './ends.ts';
 import { makeFoot } from './foot.ts';
 import { followHands } from './hand.ts';
 import { makeNames } from './names.ts';
+import { openNewer } from './newer.ts';
 import { calendarIn, makePanel } from './panel.ts';
 import { makeRuler } from './ruler.ts';
 import { listSources } from './sources.ts';
@@ -82,6 +84,12 @@ const atRest = onceStill(({ view }) => {
   panel.sayAloud();
 });
 
+const standsOpen = openNewer(() => {
+  // A picture that is still coarse has not left its link in the address yet.
+  if (last) address.write(last.view, theme);
+  location.reload();
+});
+
 const names = makeNames(place, act);
 const [ruler, foot, steps] = [makeRuler(act), makeFoot(place, act), makeSteps(act)];
 for (const [id, zoom] of [
@@ -99,13 +107,21 @@ followHands(place, {
   stopOrGoOn,
   pointAt: names.pointAt,
   click(x, y) {
-    const pick = names.hitAt(x, y) ?? 'nothing';
+    const thing = names.hitAt(x, y);
+    const pick = thing ?? 'nothing';
     if (pick !== (last?.view.picked ?? 'nothing')) act({ pick });
+    const goal = thing === undefined && last && goalOfClick(last, names.spotAt(x, y));
+    if (goal) act({ fly: goal });
+    return thing !== undefined || Boolean(goal);
   },
   doubleClick(x, y) {
     const to = names.hitAt(x, y);
-    if (to !== undefined) act({ fly: { to } });
+    const goal = to === undefined ? last && goalOfTwoClicks(last, names.spotAt(x, y)) : { to };
+    if (goal) act({ fly: goal });
+    // Where the first of the two leads closer, the view is on its way there.
+    return true;
   },
+  spotAt: names.spotAt,
   flyOrLetGo(what) {
     const picked = last?.view.picked;
     if (picked !== undefined) act(what === 'fly' ? { fly: { to: picked } } : { pick: 'nothing' });
@@ -131,5 +147,6 @@ function hear(notice: Notice): void {
     for (const shown of [panel.shown, names.shown, ruler.shown, foot.shown, steps]) shown(notice);
     if (notice.settled !== 'not here yet') nameOnPicture();
     atRest(notice);
+    standsOpen(notice);
   }
 }

@@ -13,6 +13,8 @@
 
 **A picture waits only for the shaders that it is drawn with.** `engine/draw/asks.ts` says of a plan what it asks for. A town from 1 km up does not ask for the close look of a wall, and a ball under a ground does not ask for the ball that shows through it.
 
+**The ball of the first picture knows only a few looks:** sea, land, ice, a star, and the plain one. All others show as the plain one until the whole ball is there. That is built at once where a picture has such a look, and otherwise after all that a dive to a street needs. In `kit/looks/looks.ts` each look says whether it is one of the first.
+
 **A shader that has a simpler form is drawn in that until its own is there.** The light of a theme, the light on whatever stands on the ground, and the finish that is out of focus are such. The simpler form is right for a globe, and close to right for all else.
 
 **Until a shader is there, its part is missing and nothing waits.** A ground close by shows as the ball. A picture that lacks something says that it is still coarse, and comes again by itself once it lacks nothing.
@@ -27,8 +29,8 @@ These are rides on the owner's MacBook Pro (M4 Pro, Chrome 159), from pages on t
 
 | | Before | Now |
 |---|---|---|
-| The first picture, a first visit | 5.9 s | 1.6 s and 1.7 s |
-| Everything in it is sharp | 6.7 s | 2.4 s and 2.5 s |
+| The first picture, a first visit | 5.9 s | 1.2 s. It was 1.6 s and 1.7 s with every look in the first ball |
+| Everything in it is sharp | 6.7 s | 2.0 s |
 | The first picture, a later visit | 0.26 s | 0.15 s to 0.17 s |
 
 The first picture was timed once more on that machine, in the Claude app's own browser, which is Chrome as well:
@@ -41,23 +43,26 @@ The first picture was timed once more on that machine, in the Claude app's own b
 
 The last shader was built 7.5 s after the page was opened. In all that time no picture was late: the longest gap was 19.3 ms, but for one of 62 ms right after the first picture.
 
+**Each look costs time before the first picture.** On the same Mac the ball with every look takes 0.97 s to build, and with the first five 0.55 s. Each of the others adds 0.01 to 0.08 s. Both draw a globe in the same time.
+
 **The groups come one after another and not all at once,** because a browser builds some shaders side by side, and a dozen heavy ones hold up those that the picture lacks.
 
 ## What it gives up
 
 - Somebody who dives from the first second on may come to a ground whose shaders are not there yet. Then the ball is drawn there for up to some seconds.
 - The stars come in about 0.3 s after the globe.
-- The first picture still waits for one large shader, the ball with its map. Alone it takes 0.9 to 1.0 s.
+- The first picture still waits for one large shader, the ball with its map in the first looks. Alone it takes 0.55 s, and beside the others 1.0 s.
+- On a first visit by a link to another planet, that planet is plain for about a second.
 - In the first seconds of a first visit, a picture in ink and colour may be lit as a camera sees it.
 
 ## What it changes
 
-`docs/design.md`: "One engine worker". In the code: `engine/draw/draw.ts`, `engine/draw/asks.ts`, `engine/draw/behind.ts`, `engine/gpu/forms.ts`, `engine/shared/light.ts`, `engine/shared/finish.ts`, `engine/stages/surface/surface.ts`, `engine/shared/hills.ts`.
+`docs/design.md`: "One engine worker". In the code: `engine/draw/draw.ts`, `engine/draw/asks.ts`, `engine/draw/behind.ts`, `engine/gpu/forms.ts`, `engine/shared/light.ts`, `engine/shared/finish.ts`, `engine/stages/surface/surface.ts`, `engine/shared/hills.ts`, `kit/looks/looks.ts`.
 
 ## How it is tested
 
 - `tests/draw/behind.test.ts`: what a picture lacks is built first, the others one after another, each once, and a fault is told.
-- `tests/draw/first.chip.test.ts`: which shaders are built before the first picture, and that a picture at each of eight widths waits for what it is drawn with and for nothing else.
+- `tests/draw/first.chip.test.ts`: which shaders are built before the first picture, which plans ask for all looks, and that a picture at each of eight widths waits for what it is drawn with and for nothing else.
 - `tests/gpu/forms.test.ts`: a shader is drawn in the first of its forms that is there.
 - `tests/run/late-looks.test.ts`: a picture that lacked something comes again, and is settled only then.
 - Every test that draws waits for all shaders, so the photographs show the whole picture.

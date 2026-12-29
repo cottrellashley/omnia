@@ -21,6 +21,7 @@ import type { Fixed } from './fixed.ts';
 import type { Hand } from './hand.ts';
 import {
   type FromSide,
+  ledInto,
   liesIn,
   samplesIn,
   stepsAt,
@@ -373,6 +374,23 @@ function lampAt(place: Spot, [brightest]: readonly Lamp[]): Spot | undefined {
   if (!brightest) return undefined;
   const way = minus(brightest.at, place);
   return times(1 / lengthOf(way), way);
+}
+
+/** How far a zoom leads into the sample that a picture has come to, from 0 up to 1. A sample that is out of sight leads nobody. */
+export function leadsInto(
+  known: Known,
+  view: View,
+  window: Window,
+  { ways, under }: Pick<PictureOver, 'ways' | 'under'>,
+): number {
+  const { stand } = waysDown(ways).find(({ share }) => share > 0) ?? {};
+  const lead = stand && leadIn(stand, view.date, under);
+  const states = lead?.of && lead.isClose && known.material(lead.of.material);
+  const way = lead?.of && states ? wayFrom(lead.of, states) : undefined;
+  const gone = way ? ledInto(way.steps, view.width) : 0;
+  const lies = gone > 0 ? lead?.lies() : undefined;
+  const seen = stand && lies && seenFrom(stand, lies, view, window, 1, () => []);
+  return seen ? gone * (seen.share ?? 1) : 0;
 }
 
 /**

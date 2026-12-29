@@ -95,8 +95,8 @@ test('a picture that took something over from the one before comes once more whe
     if (done < 20) visitor.act({ zoom: 0.99 });
     done += 1;
   });
-  // The first picture of a move comes after a rest, so it takes nothing over.
-  expect(told).toEqual(['yes', ...Array.from({ length: 19 }, () => 'on its way'), 'yes']);
+  // The first picture of a move takes over from the one that stood, which had all of it.
+  expect(told).toEqual([...Array.from({ length: 20 }, () => 'on its way'), 'yes']);
   expect(screen.leansBack).toBe(false);
 
   // From then on there is nothing more to draw.

@@ -77,8 +77,9 @@ test('each goes round the Sun as fast as its distance says', () => {
 });
 
 /** How our own block is drawn, and how it would be drawn without them. No picture here is of a material. */
-const others = cosmos.parts.filter((part) => !swarms.some((swarm) => swarm === part));
-const [withThem, without] = [cosmos.parts, others].map((parts) => {
+const all = cosmos.parts.filter(({ kind }) => kind !== 'ground');
+const others = all.filter((part) => !swarms.some((swarm) => swarm === part));
+const [withThem, without] = [all, others].map((parts) => {
   const known = knownIn(blockOf({ ...cosmos, parts, materials: [] }));
   return (width: number) => planOf(known, roundTheSun(width), WINDOW);
 }) as [Look, Look];

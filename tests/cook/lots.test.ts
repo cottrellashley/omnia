@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import type { SheetInTime } from '../../contract/pictures-by-date.ts';
 import type { ExactDate, Span } from '../../contract/time/dates.ts';
-import { type Lot, lotsOf, NONE } from '../../cook/map/lots.ts';
+import { type Before, type Lot, lotsOf, NONE } from '../../cook/map/lots.ts';
 import { chances } from '../brain/views.ts';
 
 /* What the tiles of a picture show through the years, from the sheets that hold them. */
@@ -19,9 +19,9 @@ const alive = (start?: number, end?: number, takes?: number): SheetInTime => ({
 
 const LASTS = { from: day(0), to: day(100) };
 
-/** The lot of one tile that all these sheets hold. */
-function lotOf(sheets: readonly SheetInTime[], over?: Lot, lasts = LASTS): Lot {
-  const holder = { sheets: sheets.map((_, at) => at), ...(over && { over }) };
+/** The lot of one tile that all these sheets hold. `before` tells how its ground was before, if anything does. */
+function lotOf(sheets: readonly SheetInTime[], over?: Lot, lasts = LASTS, before?: Before): Lot {
+  const holder = { sheets: sheets.map((_, at) => at), ...(before && { before }), ...(over && { over }) };
   const [lot] = lotsOf(new Map([['tile', holder]]), sheets, lasts);
   if (!lot) throw new Error('One tile makes one lot.');
   return lot;
@@ -142,6 +142,71 @@ describe('a tile under one that had another look', () => {
       [35, NONE],
       [45, 0],
     ]);
+  });
+});
+
+describe('a tile that comes to its usual look spot by spot', () => {
+  /** The sheet that tells how it was before comes after all others in the list. */
+  const old = (start: number, end: number, coarser = 0): Before => {
+    return { sheet: 9, coarser, time: { start: known(start), end: known(end) } };
+  };
+
+  test('goes over into that from the first day of its map on, and has it once every spot does', () => {
+    const { keys, shows, isUsual } = lotOf([{}], undefined, LASTS, old(10, 40));
+    expect(keys).toEqual([
+      { from: day(0), blends: true, bySpot: { since: day(10) } },
+      { from: day(40), blends: false },
+    ]);
+    expect(shows).toEqual([9, 0]);
+    // So a finer tile under it shows today's ground as well, by the same sheet.
+    expect(isUsual).toEqual([true, true]);
+  });
+
+  test('says by how many levels what it was is told more coarsely', () => {
+    const [first] = lotOf([{}], undefined, LASTS, old(-50, 40, 3)).keys;
+    expect(first).toEqual({ from: day(0), blends: true, bySpot: { since: day(-50), coarser: 3 } });
+  });
+
+  test('is on its way still where its map ends before that, and is there where it begins after it', () => {
+    expect(toldBy(lotOf([{}], undefined, LASTS, old(10, 140)))).toEqual([
+      [0, 9, 'goes over'],
+      [140, 0],
+    ]);
+    expect(toldBy(lotOf([{}], undefined, LASTS, old(-50, 0)))).toEqual([[0, 0]]);
+  });
+
+  test('can show another look once every spot has its usual one', () => {
+    expect(toldBy(lotOf([{}, alive(60, 80, 5)], undefined, LASTS, old(10, 40)))).toEqual([
+      [0, 9, 'goes over'],
+      [40, 0],
+      [60, 0, 'goes over'],
+      [65, 1],
+      [80, 1, 'goes over'],
+      [85, 0],
+    ]);
+  });
+
+  test('shows the tile over it where another look comes before that', () => {
+    expect(toldBy(lotOf([{}, alive(40, 80)], undefined, LASTS, old(10, 40)))).toEqual([
+      [0, NONE],
+      [40, 1],
+      [80, 0],
+    ]);
+  });
+
+  test('has nothing of it where it showed another look at first', () => {
+    const sheets = [{}, alive(undefined, 30, 5)];
+    expect(toldBy(lotOf(sheets, undefined, LASTS, old(10, 40)))).toEqual(toldBy(lotOf(sheets)));
+  });
+
+  test('lies in a lot of its own', () => {
+    const tiles = new Map([
+      ['with', { sheets: [0], before: old(10, 40) }],
+      ['without', { sheets: [0] }],
+      ['with as well', { sheets: [0], before: old(10, 40) }],
+    ]);
+    const lots = lotsOf(tiles, [{}], LASTS);
+    expect(lots.map(({ tiles }) => tiles)).toEqual([['with', 'with as well'], ['without']]);
   });
 });
 
