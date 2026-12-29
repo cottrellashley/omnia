@@ -35,6 +35,11 @@ export function comeOutIn(
   };
 }
 
+/** How far what covers the ground in a picture still has the colours of its ball, or that on one ball alone. */
+export function tonedIn({ lands }: Pick<Plan, 'lands'>, ball?: Id): number {
+  return Math.max(0, ...lands.map(({ on, toned = 0 }) => (ball === undefined || on === ball ? toned : 0)));
+}
+
 /**
  * Whether some of what covers the ground in a picture may not be here yet, or has only just come. It lies on the pages of
  * what stands there. Until all of it is out, the look of the ball is laid under it, once there is a shader for that.
@@ -177,11 +182,11 @@ export class RimNumbers {
     const { rows } = this;
     rows.count = 0;
     const first = rows.add() ?? 0;
-    for (const { on, covered, rim } of lands) {
+    for (const { on, covered, toned = 0, rim } of lands) {
       const ball = things.find(({ thing }) => thing === on)?.at;
       const at = rows.add();
       if (!ball || at === undefined) continue;
-      rows.broken(at, ...rim.middle, rim.begins, ...ball, rim.ends, covered, isLate ? 1 : 0);
+      rows.broken(at, ...rim.middle, rim.begins, ...ball, rim.ends, covered, isLate ? 1 : 0, toned);
     }
     rows.whole(first, rows.count - 1);
   }

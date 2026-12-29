@@ -376,6 +376,10 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
       'pictures.coverShows',
       { 'between a width of # and of # m': ['fromMetres', 'toMetres'] },
     ],
+    'Where ground that the engine makes itself goes over from the colours of its globe to its own': [
+      'pictures.ownColours',
+      { 'between a width of # and of # m': ['fromMetres', 'toMetres'] },
+    ],
     'The sharpness of ground on a sharper screen': [
       'pictures.groundLevel',
       { 'a picture no more than # pixels high': 'atMostPixels' },

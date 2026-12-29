@@ -1,14 +1,14 @@
 import { openChip } from '../../../engine/gpu/chip.ts';
 import { buildShader } from '../../../engine/gpu/shaders.ts';
 import { inNumbers, PAINT_BYTES, PAINTS } from '../../../kit/looks/themes.ts';
-import { BY_DATE, DRAWN, EYE, LAID, LIVING, NOISE } from '../../../kit/shaders/pieces.ts';
+import { BY_DATE, DRAWN, EYE, LAID, LIVING, NOISE, TONE } from '../../../kit/shaders/pieces.ts';
 import code from './ask.wgsl?raw';
 
 /** The functions of the look that a test can ask. The comments of `ask.wgsl` say what each of them is given. */
 export type Asked =
   | ('wash' | 'light' | 'edge' | 'fold' | 'ink' | 'lamps' | 'things' | 'water' | 'from_space' | 'in_ink')
   | ('stood' | 'covered' | 'leaves' | 'snow_on' | 'floor_of_water' | 'mud_in_water')
-  | ('town_lamps' | 'look_of_lamps');
+  | ('town_lamps' | 'look_of_lamps' | 'tone_of' | 'toned');
 
 /** A theme that has paints. */
 export type Painted = keyof typeof PAINTS;
@@ -29,7 +29,7 @@ declare global {
 const chip = await openChip();
 const { device } = chip;
 device.addEventListener('uncapturederror', ({ error }) => console.error(error.message));
-const pieces = [EYE, DRAWN, LIVING, LAID, NOISE, BY_DATE];
+const pieces = [EYE, DRAWN, LIVING, LAID, NOISE, BY_DATE, TONE];
 const module = await buildShader(chip, 'tests/kit/drawn/ask.wgsl', code, ...pieces);
 
 globalThis.look = {

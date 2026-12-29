@@ -30,6 +30,8 @@ import printsCode from './prints.wgsl?raw';
 import shadeCode from './shade.wgsl?raw';
 import spraysCode from './sprays.wgsl?raw';
 import stripesCode from './stripes.wgsl?raw';
+import toneCode from './tone.wgsl?raw';
+import tonedCode from './toned.wgsl?raw';
 import treesCode from './trees.wgsl?raw';
 import waysCode from './ways.wgsl?raw';
 import winterCode from './winter.wgsl?raw';
@@ -171,6 +173,22 @@ export const KEPT = { file: 'kit/shaders/kept.wgsl', code: keptCode };
 
 /** What covers the ground at a place. A shader binds those pictures, and a sampler, by name. It needs `EYE` and `LAID` too. */
 export const COVER = { file: 'kit/shaders/cover.wgsl', code: coverCode };
+
+/** So many places the picture of the tone of a ground has each way, for the land and for the water. */
+const TONES = 16;
+
+/** What makes a ground as light as something else, and gives it the hue of that. */
+export const TONE = { file: 'kit/shaders/tone.wgsl', code: toneCode };
+
+/**
+ * The same in the tone of that ground. A shader binds the picture of that by name as well, and needs `COVER`, `FILLED` and
+ * `TONE`.
+ */
+export const TONED = {
+  file: 'kit/shaders/toned.wgsl',
+  code: `${tonedCode}\nconst TONES = ${TONES}.0;\n`,
+  across: TONES,
+} as const;
 
 /** Patterns that people make: whatever comes again and again, such as windows, tiles and slabs. */
 export const STRIPES = { file: 'kit/shaders/stripes.wgsl', code: stripesCode };

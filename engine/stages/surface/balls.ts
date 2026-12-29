@@ -9,7 +9,7 @@ import { warmthOf } from '../../../kit/looks/warmth.ts';
 import { LAID } from '../../../kit/shaders/pieces.ts';
 import { numbersOfDate } from '../../plan/dated.ts';
 import { type Box, boxRound, type Sight } from '../../plan/eye.ts';
-import { heldByCover, isCoverLate, showsThrough } from '../../plan/land.ts';
+import { heldByCover, isCoverLate, showsThrough, tonedIn } from '../../plan/land.ts';
 import { fillsPicture, isNear, type MiddleOn, middleOn, onTiles } from '../../plan/near.ts';
 import type {
   AxesSeen,
@@ -116,6 +116,8 @@ export class BallNumbers {
   isPictured = false;
   /** The rows of the balls that show through what covers their ground: while that rises or is late, and along its rim. */
   readonly through: number[] = [];
+  /** The rows of the balls whose ground still has their colours. */
+  readonly toning: number[] = [];
   /** Whether something was left out, because there was no room for it. */
   isCut = false;
   /** Whether there are clouds in the picture. */
@@ -134,6 +136,7 @@ export class BallNumbers {
     for (const rows of [this.balls, this.layers, this.sheets, this.carriers, this.tiles, this.table])
       rows.count = 0;
     this.through.length = 0;
+    this.toning.length = 0;
     const inPicture = ballsIn(plan, sight);
     const drawn = inPicture.length > BALLS ? mostOf(inPicture, plan) : inPicture;
     this.isCut = drawn !== inPicture;
@@ -167,6 +170,7 @@ export class BallNumbers {
       };
       const isUnderLate = isCoverLate(plan) && plan.lands.some((land) => land.on === thing);
       if (ground.isNear && (isUnderLate || showsThrough(plan, around, thing))) this.through.push(count);
+      if (ground.isNear && tonedIn(plan, thing) > 0) this.toning.push(count);
       let beneath = 0;
       for (const sheets of layersOn(ball, globe)) {
         this.#layer(sheets, ground);

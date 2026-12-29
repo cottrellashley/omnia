@@ -7,6 +7,8 @@ import {
   FILLED_FORMATS,
   LAID,
   LIVES,
+  TONE,
+  TONED,
 } from '../../../kit/shaders/pieces.ts';
 import type { Chip } from '../../gpu/chip.ts';
 import { makeBufferPool, makeTexturePool, type TexturePool } from '../../gpu/pools.ts';
@@ -26,6 +28,11 @@ export interface CoverPictures {
   readonly lamps: GPUTextureView;
 }
 
+/** The same, with the tone of that ground, as `kit/shaders/toned.wgsl` reads it. */
+export interface CoverToned extends CoverPictures {
+  readonly tone: GPUTextureView;
+}
+
 export interface LandStage {
   /**
    * Takes in how the ground lies in a plan. It is drawn until the next plan comes. `isLate` is for a cover that has the look
@@ -33,7 +40,7 @@ export interface LandStage {
    */
   take(plan: Plan, held: HeightsOnChip, isLate?: boolean): void;
   /** Reads what covers the ground from these pictures from now on. */
-  over(cover: CoverPictures): void;
+  over(cover: CoverToned): void;
   draw(pass: GPURenderPassEncoder): void;
 }
 
@@ -65,7 +72,7 @@ export async function buildLand(
     usage: GPUBufferUsage.STORAGE,
   });
   const file = 'engine/stages/ground/land.wgsl';
-  const module = await buildShader(chip, file, landCode, EYE, FILLED, LIVES, LAID, COVER);
+  const module = await buildShader(chip, file, landCode, EYE, FILLED, LIVES, LAID, COVER, TONE, TONED);
   const constants = { SQUARES, ROUND_IT };
   const pipeline = await device.createRenderPipelineAsync({
     label: 'land',
@@ -82,7 +89,7 @@ export async function buildLand(
       numbers.take(plan, held, isLate);
       if (numbers.rows.count > 0) lands.write(0, numbers.rows.written);
     },
-    over({ colours, rest, lamps }) {
+    over({ colours, rest, lamps, tone }) {
       reads = device.createBindGroup({
         layout: pipeline.getBindGroupLayout(0),
         entries: [
@@ -93,6 +100,7 @@ export async function buildLand(
           rest,
           between,
           lamps,
+          tone,
         ].map((resource, binding) => ({ binding, resource })),
       });
     },

@@ -8,6 +8,7 @@ import type { View } from '../../contract/view.ts';
 import { placeIn, tileUnder } from '../../engine/brain/tiles.ts';
 import { type Plan, SNOW_ACROSS, type StaysPageSeen } from '../../engine/plan/plan.ts';
 import { sizeOfCovers } from '../../kit/templates/typical/sets.ts';
+import limits from '../../limits/limits.json' with { type: 'json' };
 import { byDay } from '../../tools/prove/by-day.ts';
 import { type OpenRelease, openRelease } from '../../tools/prove/release.ts';
 import { openScreen, type Screen } from '../../tools/prove/screen.ts';
@@ -136,6 +137,50 @@ describe('a winter', { timeout: PATIENCE }, () => {
     expect(whiteIn(none)).toBeLessThan(0.05);
     expect(apart(none, await pixelsOf(inWinter(plan, { snow: true, ice: false }))).length).toBe(0);
     expect(whiteIn(await pixelsOf(inWinter(plan, { snow: false, ice: true })))).toBeGreaterThan(0.6);
+  });
+});
+
+describe('on the way in', { timeout: PATIENCE }, () => {
+  /** How much light a picture gives as a whole, for red, green and blue. */
+  const lightOf = (pixels: Buffer) => {
+    return [0, 1, 2].map((colour) => {
+      let sum = 0;
+      for (let at = colour; at < pixels.length; at += 4) sum += ((pixels[at] ?? 0) / 255) ** 2.2;
+      return sum;
+    });
+  };
+  /** How far one picture is from another as a whole, in red, green or blue, as a share of the brightest of those. */
+  const awayFrom = (pixels: Buffer, other: Buffer) => {
+    const [one, two] = [lightOf(pixels), lightOf(other)];
+    return Math.max(...one.map((sum, at) => Math.abs(sum - (two[at] ?? 0)))) / Math.max(...two);
+  };
+  const withoutTone = (plan: Plan): Plan => ({
+    ...plan,
+    lands: plan.lands.map(({ toned: _, ...land }) => land),
+  });
+  const { fromMetres, toMetres } = limits.pictures.ownColours;
+  /** Here the globe is a desert, and shows none of the lakes that the rules for this ground know nothing of. */
+  const DESERT = [10, 30] as const;
+
+  test('made ground has the colours of its globe once all of its shapes are out', async () => {
+    const plan = await release.planned(viewOf(DESERT, fromMetres), WINDOW);
+    expect(plan.lands[0]).toMatchObject({ covered: 1, toned: 1 });
+    const globe = await pixelsOf({ ...plan, lands: [], stays: [] });
+    const [toned, own] = [await pixelsOf(plan), await pixelsOf(withoutTone(plan))];
+    // Its own colours are others, or this would show nothing.
+    expect(awayFrom(own, globe)).toBeGreaterThan(0.2);
+    expect(awayFrom(toned, globe)).toBeLessThan(0.07);
+    // Its shapes are all there: wherever two spots of it differ, they still do.
+    expect(apart(toned, globe).length).toBeGreaterThan(globe.length / 10);
+  });
+
+  test('and its own colours once it is close', async () => {
+    const plan = await release.planned(viewOf(DESERT, toMetres), WINDOW);
+    expect(plan.lands[0]?.toned).toBeUndefined();
+    // The picture before may have had a tone. Nothing of that is left.
+    const own = await pixelsOf(plan);
+    await pixelsOf(await release.planned(viewOf(DESERT, fromMetres), WINDOW));
+    expect(apart(own, await pixelsOf(plan)).length).toBe(0);
   });
 });
 

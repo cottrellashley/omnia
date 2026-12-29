@@ -14,6 +14,8 @@ import {
   SHADE,
   SHADE_FORMAT,
   STRIPES,
+  TONE,
+  TONED,
 } from '../../../kit/shaders/pieces.ts';
 import { SIZE_ON_ROOFS } from '../../../kit/templates/building/chip.ts';
 import type { Chip } from '../../gpu/chip.ts';
@@ -24,7 +26,7 @@ import type { Plan } from '../../plan/plan.ts';
 import buildingsCode from './buildings.wgsl?raw';
 import castsCode from './casts.wgsl?raw';
 import { type BuildingPools, FACES_A_PIECE, type FacesHeld, type FacesOfPage } from './faces.ts';
-import type { CoverPictures } from './land.ts';
+import type { CoverToned } from './land.ts';
 import { onShelf, type ShelfRead, type Standing } from './standing.ts';
 
 /* The Ground stage, close to the ground: the buildings that stand there. It fills the shared picture. */
@@ -33,7 +35,7 @@ export interface GroundStage {
   /** Takes in what stands on the ground in a plan. It is drawn until the next plan comes. */
   take(plan: Plan, held: FacesHeld, pixels: Sight['pixels']): void;
   /** Reads what covers the ground from these pictures from now on. */
-  over(cover: CoverPictures): void;
+  over(cover: CoverToned): void;
   draw(pass: GPURenderPassEncoder): void;
   /**
    * How far the lowest and the highest of all buildings of that plan lie over the ground in the middle of the picture, in
@@ -96,7 +98,21 @@ export async function buildGround(
 ): Promise<GroundStage> {
   const { device } = chip;
   const file = 'engine/stages/ground/buildings.wgsl';
-  const kit = [EYE, FILLED, EDGES, DRAWN, SHADE, LIVES, LAID, COVER, FACES_OF_BUILDINGS, STRIPES, NOISE];
+  const kit = [
+    EYE,
+    FILLED,
+    EDGES,
+    DRAWN,
+    SHADE,
+    LIVES,
+    LAID,
+    COVER,
+    TONE,
+    TONED,
+    FACES_OF_BUILDINGS,
+    STRIPES,
+    NOISE,
+  ];
   const pieces = [...kit, ...piecesOfBuildings()];
   const [module, casting] = await Promise.all([
     buildShader(chip, file, buildingsCode, ...pieces),
@@ -137,16 +153,16 @@ export async function buildGround(
   const stones = { binding: 14, resource: (cells as GPUTexture).createView() };
   const between = device.createSampler({ magFilter: 'linear', minFilter: 'linear' });
   let close: GPURenderPipeline | undefined;
-  let cover: CoverPictures | undefined;
+  let cover: CoverToned | undefined;
   let forms: readonly { readonly pipeline: GPURenderPipeline; reads(): readonly GPUBindGroup[] }[] = [];
   function bindAll(): void {
     if (!cover) return;
-    const { colours, rest, lamps } = cover;
+    const { colours, rest, lamps, tone } = cover;
     forms = [far, close].flatMap((pipeline) => {
       if (!pipeline) return [];
       const layout = pipeline.getBindGroupLayout(0);
       const reads = standing.onShelves((shelf) => {
-        const entries = entriesOf([sight, ...lists(shelf), colours, rest, between, lamps]);
+        const entries = entriesOf([sight, ...lists(shelf), colours, rest, between, lamps, tone]);
         return device.createBindGroup({ layout, entries: [...entries, stones] });
       });
       return [{ pipeline, reads }];

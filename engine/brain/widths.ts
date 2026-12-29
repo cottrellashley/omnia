@@ -18,7 +18,7 @@ import limits from '../../limits/limits.json' with { type: 'json' };
  */
 
 const { groundJoin, wayIn, inFront, flattens, leftOver: leaves, arrival } = limits.pictures;
-const { groundRises, coverShows } = limits.pictures;
+const { groundRises, coverShows, ownColours } = limits.pictures;
 
 /**
  * The ground of a body comes in front where the view is less than so many of its radii wide. What lies in a thing comes
@@ -223,6 +223,19 @@ export function coveredAt(width: number): number {
   const shows = softly(goneFrom(coverShows.fromMetres, coverShows.toMetres, width));
   return Math.max(shows, Math.min(TELLS, risenAt(width)));
 }
+
+/**
+ * How far a ground that the engine makes itself still has the colours of its globe. As it comes out of the picture from
+ * above, only its shapes do, and its own colours follow once all of it is out. While its cover hardly counts yet there is
+ * nothing to make up for. Decision note D-0266 gives the reasons.
+ */
+export function tonedAt(width: number): number {
+  const own = softly(goneFrom(ownColours.fromMetres, ownColours.toMetres, width));
+  return Math.min(1, COUNTS * coveredAt(width)) * (1 - own);
+}
+
+/** The tone counts in full once so great a part of the cover does. */
+const COUNTS = 8;
 
 /**
  * The cover says where there is land, so a little of it counts from the start. The pictures that hold it have 255 steps.

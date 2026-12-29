@@ -49,6 +49,8 @@ struct Land {
 @group(0) @binding(5) var cover_between: sampler;
 // How much of the light of the street lamps falls there at night, and the ink that lies on it.
 @group(0) @binding(6) var cover_lamps: texture_2d<f32>;
+// How much lighter or darker each wide piece of it is to be.
+@group(0) @binding(7) var cover_tone: texture_2d<f32>;
 
 // So many squares a tile is across, and so many rows of heights lie round it, as contract/heights.ts has it.
 override SQUARES: i32;
@@ -117,7 +119,8 @@ fn fill(drawn: Drawn) -> Filled {
   let hill = normalize(drawn.faces);
   let faces = leaning(hill, cover.leans);
   let laid = textureSampleLevel(cover_lamps, cover_between, cover.at, 0).rg;
-  let gives = in_lamplight(cover.colour, laid.r);
+  let colour = toned(cover, eye);
+  let gives = in_lamplight(colour, laid.r);
   var ink = laid.g;
   var gloss = cover.gloss;
   if eye.drawn > 0 {
@@ -132,7 +135,7 @@ fn fill(drawn: Drawn) -> Filled {
   // It sees all of the sky, and no shape of its own hides the lamp from it. Where it has the look of the ball, whether along
   // its rim or under a cover that comes late, no line may show where it ends.
   let is = drawn.ball | ON_GROUND | LAND | select(0, GOES_OVER, drawn.left < 1 || !is_covered);
-  return packed(Surface(is, vec2f(told_hill(hill), ink), faces, cover.colour, gloss, gives, 1));
+  return packed(Surface(is, vec2f(told_hill(hill), ink), faces, colour, gloss, gives, 1));
 }
 // How strong the ink of a shore is.
 const SHORE_INK = 0.9;

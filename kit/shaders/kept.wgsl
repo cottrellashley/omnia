@@ -18,6 +18,8 @@ struct PieceOfGround {
   covered: f32,
   // 1 where some of that cover may not be here yet, and 0 where all of it is.
   is_late: f32,
+  // How far that cover still has the colours of its ball, from 0 to 1.
+  toned: f32,
 }
 
 // On the way in the cover of a ground counts more and more over the look of its ball, and along its rim less and less of it
