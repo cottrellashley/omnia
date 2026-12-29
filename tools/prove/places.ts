@@ -4,11 +4,12 @@ import type { Id } from '../../contract/names.ts';
 import type { View } from '../../contract/view.ts';
 import { nearest } from '../../engine/brain/lives.ts';
 import { roundOf } from '../../engine/brain/round.ts';
-import { inShares } from '../../engine/brain/shares.ts';
+import { halvesOf, inShares } from '../../engine/brain/shares.ts';
 import { standOf } from '../../engine/brain/stand.ts';
 import { into, outOf, plain } from '../../engine/brain/vectors.ts';
 import { waysThrough } from '../../engine/brain/ways.ts';
 import type { Known } from '../../engine/plan/known.ts';
+import { boxOf } from '../../engine/plan/land.ts';
 import type {
   AxesSeen,
   Globe,
@@ -115,11 +116,13 @@ function landIn(one: LandSeen, plan: Plan, other: Plan): readonly LandSeen[] {
   const axes = same?.axes ?? turned(one.axes);
   const higher = nearer * ((same?.risen ?? one.risen) / one.risen);
   const { middle, begins, ends } = one.rim;
-  const { risen, covered, rim, under, between } = same ?? {
+  const { risen, covered, rim, under, between, shown } = same ?? {
     ...one,
     rim: { middle: longer(middle, nearer), begins: begins * nearer, ends: ends * nearer },
     under: one.under * higher,
     between: [one.between[0] * higher, one.between[1] * higher] as const,
+    // Which part of it that picture would show is not known, so it may be anywhere in there.
+    shown: boxOf(halvesOf(other.window)),
   };
   const tiles = one.tiles.map(({ tile, heights, radius }) => {
     const far = there.radius + (radius - own.radius) * higher;
@@ -130,7 +133,7 @@ function landIn(one: LandSeen, plan: Plan, other: Plan): readonly LandSeen[] {
       near: nearest(tile, { ...LEVEL, axes, at: there.at, radius: there.radius }, far, SQUARES),
     };
   });
-  return [{ ...one, axes, risen, covered, rim, under, between, tiles }];
+  return [{ ...one, axes, risen, covered, rim, under, between, shown, tiles }];
 }
 
 /**
