@@ -190,7 +190,7 @@ Six rules govern it.
 - Day and night go over the ground under the eye up to one round a second. By 1.5 rounds the lamp has come to a stand, and it is one afternoon there at any speed. That hour comes and goes with the ground, by the width and by the date.
 - By the same two numbers, the body and all that it lies in come to a stand on their ways round. The light then stands over the equator, so no pole is dark.
 - Whatever goes round beside it becomes an even ring between 3 and 9 rounds a second. The ring gives as much light in all as the trail did.
-- The sky behind the globe stays as bright all day, from a day in 30 s of watching on. At rest the stars come out behind its night side, as they do for an eye that has got used to the dark. No eye does that in a few seconds, and the sky would flare up once in every night ([D-0250](decisions/0250-the-sky-stays-as-bright-while-days-go-by.md)).
+- The sky behind the globe stays as bright all day, from a day in 30 s of watching on. At rest the stars come out behind its night side, as they do for an eye that has got used to the dark. No eye does that in a few seconds, and the sky would flare up once in every night ([D-0252](decisions/0252-the-sky-stays-as-bright-while-days-go-by.md)).
 - Nothing jumps on the way there. When a person stops time, the date goes on to the nearest one at which a picture at rest looks the same.
 - When time starts or another pace is set, all of this goes over from how it was to how it is to be, by the shorter way and in half a second at most. The date keeps the slower of the two paces meanwhile, because at any pace between them it would flicker ([D-0232](decisions/0232-another-pace-comes-in-by-and-by.md)).
 
