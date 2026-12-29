@@ -33,6 +33,9 @@ test.each([
   ['brick', 'block:samples/brick'],
   ['leaf', 'block:samples/leaf'],
   ['cloth', 'block:samples/cloth'],
+  ['skin', 'block:samples/skin'],
+  ['hair', 'block:samples/hair'],
+  ['leather', 'block:samples/leather'],
 ] as const)(
   '%s has a picture or a labelled diagram at every width down to the end of the ruler',
   (_, id: Id) => {
