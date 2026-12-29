@@ -46,6 +46,8 @@ export interface Places {
   readonly specimens: number;
   /** How many bytes the pages of the directory may take, as they lie in the memory of the page. */
   readonly directory: number;
+  /** How many bytes may wait there for a chip while none is open, where that is not what the limits give. */
+  readonly waiting?: number;
 }
 
 /**
@@ -364,7 +366,7 @@ export class HeldPages implements Room<CookedPage>, Held {
       picture: { pool: this.#pictures, heaviest: BYTES_ON_CHIP },
       stays: { pool: this.#stays, heaviest: HEAVIEST_STAYS },
     }[holds];
-    if (!this.#onChip && this.#waiting + heaviest > WAITING) return false;
+    if (!this.#onChip && this.#waiting + heaviest > (this.places.waiting ?? WAITING)) return false;
     return pool.hasPlaceFor(key);
   }
 
