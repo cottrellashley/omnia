@@ -6,7 +6,7 @@ A piece of [change 0016](../changes/0016-into-matter.md), on 29 December 2026.
 
 **A sample keeps the colour of its wall.** The brain now tells the colour of the wall or the roof that lies under the middle of the picture. So the brown, pale and white bricks of New York each open into a brick of that colour. The same goes for its limestone and brownstone, its painted steel and its wooden houses. Of streets, lawns and the rims of roofs nobody tells the colour yet.
 
-**Six materials lead on to their atoms, and so does the brick.** The brick ended in the dark below a thousandth of a millimetre. It holds grains of sand, and those are quartz. So the way goes on into the same grain of quartz as in granite, and from there to the end of the ruler. The same holds for concrete, asphalt, bitumen, cut stone, sand and gravel. Steel, copper, glass, wood, earth and turf still end at their first sample.
+**Seven materials lead on to their atoms.** The brick ended in the dark below a thousandth of a millimetre. It holds grains of sand, and those are quartz. So the way goes on into the same grain of quartz as in granite, and from there to the end of the ruler. The same holds for concrete, asphalt, bitumen, cut stone, sand and gravel. Steel, copper, glass, wood, earth and turf still end at their first sample.
 
 **Small glints keep still.** A glint as small as a pixel came and went with each step of the zoom, and lit up what lay round it. A surface that turns within one pixel now throws its light more widely, and one bright pixel counts for little in the glow.
 
