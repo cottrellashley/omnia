@@ -1,0 +1,188 @@
+# The small worlds that go round the Sun: rocks between Mars and Jupiter, worlds of ice beyond Neptune, and far outside of
+# all that the cloud of comets, which reaches a third of the way to the next star.
+#
+# How many there are and where they lie is after the sources. None of them could be seen from so far away. So each point here
+# stands for a crowd of them, and is given a light, or nothing would show. As one comes near to a planet they go out, because
+# the space between them is empty: from one rock a kilometre wide to the next it is more than a million kilometres.
+#
+# An astronomical unit is 1.495978707e11 m, the mean distance of the Earth from the Sun.
+
+source: block:cosmos/asteroid-facts
+title: "Asteroids: facts"
+by: NASA Science
+link: https://science.nasa.gov/solar-system/asteroids/facts
+licence: Facts. Only the numbers are used.
+credit: NASA
+
+---
+source: block:cosmos/petit-2011
+title: "The Canada-France Ecliptic Plane Survey, full data release: the orbital structure of the Kuiper belt"
+by: J.-M. Petit and others, in The Astronomical Journal 142, 131
+link: https://arxiv.org/abs/1108.4836
+licence: Facts. Only the numbers are used.
+credit: Petit and others, 2011
+
+---
+source: block:cosmos/kaib-2022
+title: Dynamical population of comet reservoirs
+by: N. A. Kaib and K. Volk
+link: https://arxiv.org/abs/2206.00010
+licence: Facts. Only the numbers are used.
+credit: Kaib and Volk, 2022
+
+---
+source: block:cosmos/nesvorny-2025
+title: A spiral structure in the inner Oort cloud
+by: D. Nesvorný and others, in The Astrophysical Journal 983, 74
+link: https://arxiv.org/abs/2502.11252
+licence: Facts. Only the numbers are used.
+credit: Nesvorný and others, 2025
+
+---
+# All that goes round the Sun, out to where the pull of other stars takes over. The Solar System lies in the middle of it.
+thing: block:cosmos/oort-cloud
+names:
+  - { name: The Oort cloud, language: en }
+life: { start: { year: -4590000000, doubt: 10000000 } }
+parent: block:cosmos/near-stars
+reach: 1.5e16
+rank: 90
+# It passes as slowly as the Sun is born, and then as fast as the stars round it go by. Toward the present the pace comes down
+# until one can see the comets go round.
+flow:
+  - { pace: 3000000 years }
+  - { date: -4572000000, pace: 1000000 years }
+  - { date: -4556000000, pace: 1000000 years }
+  - { date: -4450000000, pace: 20000000 years }
+  - { date: -4300000000, pace: 100000000 years }
+  - { date: -100000000, pace: 100000000 years }
+  - { date: "2026-01-01 00:00", pace: 1000 years }
+evidence:
+  - { source: block:cosmos/kaib-2022, sure: worked out }
+  - { source: block:cosmos/suns-birthplace, sure: disputed, facts: [life] }
+
+---
+# Between 1.1 and 1.9 million of them are wider than a kilometre. Jupiter has kept them from ever becoming a planet.
+part: swarm
+name: asteroid belt
+of: block:cosmos/solar-system
+look: rocks
+material: rock
+seed: 61
+count: 100000
+greatest: 120
+each:
+  is: crowd
+  radius: { least: 9e8, most: 2e9 }
+  light: { watts: { least: 2.3e13, most: 1e16 }, kelvin: { least: 4300, most: 5600 } }
+spread: { disc: { radius: 4.89e11, hole: 3.08e11, thick: 3.5e10 } }
+rounds: { way: as planets do, period: 4.6 years, radius: 4.14e11 }
+there:
+  - { date: -4567000000, share: 0 }
+  - { date: -4563000000, share: 1 }
+evidence:
+  - { source: block:cosmos/asteroid-facts, sure: worked out }
+  - { source: block:cosmos/omnia, sure: example, facts: [each, spread] }
+
+---
+# Some 8,000 of them are wider than about 100 kilometres. Pluto goes round among them.
+part: swarm
+name: Kuiper belt
+of: block:cosmos/solar-system
+look: ice
+material: water
+state: frozen
+seed: 62
+count: 60000
+greatest: 100
+each:
+  is: crowd
+  radius: { least: 9e9, most: 2e10 }
+  light: { watts: { least: 4e15, most: 1.3e18 }, kelvin: { least: 6500, most: 12000 } }
+spread: { disc: { radius: 7.03e12, hole: 5.98e12, thick: 3.5e11 } }
+rounds: { way: as planets do, period: 284 years, radius: 6.46e12 }
+there:
+  - { date: -4560000000, share: 0 }
+  - { date: -4450000000, share: 1 }
+evidence:
+  - { source: block:cosmos/petit-2011, sure: worked out }
+  - { source: block:cosmos/omnia, sure: example, facts: [each] }
+
+---
+# What Neptune has thrown out on long, stretched ways that lead back to it. The short comets come from here.
+part: swarm
+name: scattered disc
+of: block:cosmos/oort-cloud
+look: ice
+material: water
+state: frozen
+seed: 63
+count: 250000
+greatest: 900
+each:
+  is: crowd
+  radius: { least: 1.4e11, most: 3e11 }
+  light: { watts: { least: 1.4e17, most: 1.2e20 }, kelvin: { least: 8500, most: 16000 } }
+spread: { disc: { radius: 3e14, hole: 6e12, half: 6e13, thick: 1e13 } }
+rounds: { way: as planets do, period: 8000 years, radius: 6e13 }
+there:
+  - { date: -4560000000, share: 0 }
+  - { date: -4450000000, share: 1 }
+evidence:
+  - { source: block:cosmos/kaib-2022, sure: worked out }
+  - { source: block:cosmos/omnia, sure: example, facts: [count, each, spread] }
+
+---
+# The inner part of the cloud of comets is flat. The pull of the whole galaxy has wound it into a spiral with two long arms,
+# as a computer found in 2025. Nobody has seen it.
+part: swarm
+name: inner cloud of comets
+of: block:cosmos/oort-cloud
+look: ice
+material: water
+state: frozen
+seed: 64
+count: 400000
+greatest: 2500
+each:
+  is: crowd
+  radius: { least: 1.8e12, most: 4e12 }
+  light: { watts: { least: 5.6e19, most: 2.5e22 }, kelvin: { least: 8500, most: 16000 } }
+spread:
+  disc:
+    radius: 1.5e15
+    hole: 1.2e14
+    half: 5.5e14
+    thick: 6e13
+    arms: { number: 2, pitch: 32, strength: 0.92, turn: { period: 10000000000 years, zero: 2000-01-01 } }
+rounds: { way: as planets do, period: 224000 years, radius: 5.5e14 }
+there:
+  - { date: -4560000000, share: 0 }
+  - { date: -4000000000, share: 1 }
+evidence:
+  - { source: block:cosmos/nesvorny-2025, sure: worked out }
+  - { source: block:cosmos/omnia, sure: example, facts: [count, each] }
+
+---
+# The outer part is round, because the stars that went by have thrown its comets every way. Some 800 billion of them are there.
+part: swarm
+name: outer cloud of comets
+of: block:cosmos/oort-cloud
+look: ice
+material: water
+state: frozen
+seed: 65
+count: 400000
+greatest: 300
+each:
+  is: crowd
+  radius: { least: 1.4e13, most: 3e13 }
+  light: { watts: { least: 3.2e21, most: 1e24 }, kelvin: { least: 8500, most: 16000 } }
+spread: { ball: { radius: 1.5e16, half: 3e15 } }
+rounds: { way: as planets do, period: 2840000 years, radius: 3e15 }
+there:
+  - { date: -4560000000, share: 0 }
+  - { date: -4000000000, share: 1 }
+evidence:
+  - { source: block:cosmos/kaib-2022, sure: worked out }
+  - { source: block:cosmos/omnia, sure: example, facts: [count, each] }

@@ -119,7 +119,7 @@ thing: block:cosmos/solar-system
 names:
   - { name: The Solar System, language: en }
 life: { start: { year: -4590000000, doubt: 10000000 } }
-parent: block:cosmos/near-stars
+parent: block:cosmos/oort-cloud
 rank: 98
 # The disc and the first planets pass slowly. Toward the present the pace comes down until one can see them go round.
 flow:
