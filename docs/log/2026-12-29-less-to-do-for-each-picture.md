@@ -2,8 +2,16 @@
 
 29 December 2026.
 
-**The clouds no longer stop the first visit for a moment.** Their map is 36 MiB once it is unpacked, and it went to the chip in one piece, right after the first picture. The pictures stood still for 62 ms meanwhile on the owner's MacBook Pro. Now 1 MiB of it goes with each picture, so all of it is there after a third of a second, and the clouds come in then ([D-0073](../decisions/0073-clouds-of-a-real-sky.md)).
+A ride over the whole way on the owner's MacBook Pro found three places where the pictures stood still or something was missing. All three had one cause.
+
+**A browser is given one shader at a time** ([D-0166](../decisions/0166-the-first-picture-waits-for-a-globe-alone.md)). It reads shaders on the thread that also hands the pictures to the chip, and it reads all that it was given at once in one go. On the way in to New York the pictures stood for 34 to 49 ms, 30 m above the street, because six shaders for matter came there together. Right after the first picture of a first visit they stood for 75 ms, while eleven for deep space came together.
+
+**What draws matter is built long before anybody comes to it.** It was begun 30 m above the street and took some five seconds, so a wall showed nothing of its inside from 0.5 m down to 0.5 mm.
+
+**The pictures of a sample of matter are given back once nobody sees one** ([D-0168](../decisions/0168-room-by-need.md)). In a window of 3,024 x 1,720 they take 273 MiB on the chip, and they stayed there for good.
 
 **The engine looks half as often for what to load, where nothing is missing** ([D-0160](../decisions/0160-the-order-of-loading-in-parts.md)). Close to a wall in New York that search took most of the time of the engine's own thread, for pages that it already had. On a machine in the cloud a picture there took 9.4 ms of that thread in the middle, and now takes 3.2. In a model of the way in to New York nothing comes later for it.
 
-Neither has been ridden on a real chip yet ([slowest.md](../slowest.md)).
+**The map of all clouds goes to the chip in strips** ([D-0073](../decisions/0073-clouds-of-a-real-sky.md)), 1 MiB of its 36 with each picture.
+
+**The ride goes on through the wall, down to its atoms and back.** Its imitated slow line was wrong, and is mended. It told the engine that each file had come after about a millisecond, so the engine took the line for full and asked for ever less. All numbers over `--line` from before are void. The public page never suffered from that ([D-0216](../decisions/0216-a-host-that-answers-unevenly.md)).
