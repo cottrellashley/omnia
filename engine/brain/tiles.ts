@@ -90,12 +90,12 @@ interface Levels {
   isWanted?(tile: Tile): boolean;
 }
 
-/** Whether a picture shows any part of one tile. */
-export function isTileSeen(sight: Sight, tile: Tile): boolean {
+/** Whether a picture shows any part of one tile. Whoever knows already how far out it begins says so. */
+export function isTileSeen(sight: Sight, tile: Tile, begins?: number): boolean {
   // Close to the ground a tile is all but flat, and then how far out it begins settles nearly every case far sooner.
   const bends = bendsBy(sight, tile);
   if (bends < LITTLE && isInFront(sight, tile)) {
-    const out = beginsAt(sight, tile);
+    const out = begins ?? beginsAt(sight, tile);
     if (Math.abs(out - 1) > bends) return out < 1;
   }
   const { face, level, x, y } = tile;
@@ -148,7 +148,7 @@ function bendsBy({ radius, halves }: Sight, { level }: Tile): number {
 
 /** Whether a small tile lies well before the horizon. */
 function isInFront({ axes, at, radius, perspective }: Sight, { face, level, x, y }: Tile): boolean {
-  const { middle, right, up } = sideOfCube(axes, face, []);
+  const { middle, right, up } = bareSideOf(axes, face);
   const [across, over] = [lineAt(x / 2 ** level), lineAt(y / 2 ** level)];
   const { along, least } = horizonOf({ width: 1, perspective }, at, radius);
   const toward = dot(along, middle) + across * dot(along, right) + over * dot(along, up);
@@ -165,7 +165,7 @@ const WELL_BEFORE = 0.2;
  */
 export function beginsAt(sight: Sight, { face, level, x, y }: Tile): number {
   const { at, radius, halves, perspective } = sight;
-  const { middle, right, up } = sideOfCube(sight.axes, face, []);
+  const { middle, right, up } = bareSideOf(sight.axes, face);
   /** Where a corner lies, in shares of the way from the middle of the picture to its edge. */
   const seen = (across: number, over: number): Shares => {
     const away = radius / Math.sqrt(1 + across * across + over * over);
@@ -306,6 +306,15 @@ interface Side {
   readonly corners: readonly (readonly [right: number, up: number])[];
 }
 
+/** The six sides without any corners on them. Hundreds of tiles of one picture are asked about along the same axes. */
+const SIDES = new WeakMap<AxesSeen, readonly Side[]>();
+
+function bareSideOf(axes: AxesSeen, face: number): Side {
+  const known = SIDES.get(axes) ?? FACES.map((_, at) => sideOfCube(axes, at, []));
+  SIDES.set(axes, known);
+  return known[face] as Side;
+}
+
 function sideOfCube(axes: AxesSeen, at: number, corners: readonly Spot[]): Side {
   const face = FACES[at];
   if (!face) throw new Error(`A globe has six faces, and none of them is number ${at}.`);
@@ -429,10 +438,20 @@ function search(on: Search, met: Met): void {
 const LINES_ACROSS = 2 ** 10;
 const LINES = Float64Array.from({ length: LINES_ACROSS + 1 }, (_, line) => tangentAt(line / LINES_ACROSS));
 
+/** Finer ones are kept from one picture to the next, as those are most often of the same tiles. */
+const FINER = new Map<number, number>();
+const MOST_FINER = 2 ** 14;
+
 /** Where a line between tiles lies on a side of the cube, from the share of the angle across the face. */
 function lineAt(share: number): number {
   const line = share * LINES_ACROSS;
-  return Number.isInteger(line) ? (LINES[line] as number) : tangentAt(share);
+  if (Number.isInteger(line)) return LINES[line] as number;
+  const known = FINER.get(share);
+  if (known !== undefined) return known;
+  if (FINER.size === MOST_FINER) FINER.clear();
+  const found = tangentAt(share);
+  FINER.set(share, found);
+  return found;
 }
 
 function tangentAt(share: number): number {

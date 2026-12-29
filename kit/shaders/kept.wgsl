@@ -30,6 +30,19 @@ fn kept_at(place: vec2f) -> f32 {
   return most;
 }
 
+// Whether the ball shows through at a place: where the cover of a ground does not count in full yet, and along its rim. Past
+// the rim there is no ground to look at. Whoever reads the cover may look at places so far beside its own.
+fn is_ball_in(place: vec2f, beside: f32) -> bool {
+  var is_in = false;
+  for (var next = 0u; next < rims.many; next += 1) {
+    let one = rims.each[next];
+    let out = distance(on_level_ground(place, one.ball), one.middle);
+    if one.covered >= 1 && out <= one.rim_begins { return false; }
+    if out < one.rim_ends + beside { is_in = true; }
+  }
+  return is_in;
+}
+
 // What a picture without depth shows at a place of it, if all of the ground lay as high as in its middle.
 fn on_level_ground(place: vec2f, ball: vec3f) -> vec3f {
   let aside = dot(place, place) - 2 * dot(place, ball.xy);

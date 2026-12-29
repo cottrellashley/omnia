@@ -19,14 +19,18 @@ export interface DrawnWorld {
   draw(plan: Plan, how?: How): Promise<Drawn>;
 }
 
-/** Opens a page of its own for a world, in a window of this size. */
+/**
+ * Opens a page of its own for a world, in a window of this size. It may be one that an earlier file of tests has drawn on.
+ * With something to run `first` it never is.
+ */
 export async function openDrawing(
   browser: PinnedBrowser,
   whole: Cooked,
   { width, height }: Window,
+  first?: () => void,
 ): Promise<DrawnWorld> {
   const known = await knownFrom(whole);
-  const { page, faults } = await browser.open('tests/draw/page/index.html', { width, height });
+  const { page, faults } = await browser.open('tests/draw/page/index.html', { width, height }, first);
   await page.route('**/pages/*', async (route) => {
     const name = route.request().url().split('/').at(-1) ?? '';
     await route.fulfill({ body: Buffer.from(fileOf(whole.shelf, name)) });
