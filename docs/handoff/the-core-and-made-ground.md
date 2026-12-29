@@ -1,6 +1,6 @@
 # The core of the engine, and ground that is made by rule
 
-State of 29 December 2026, 11:00 UTC. For whoever goes on with this work and has nothing but the repository. It covers the brain (`engine/brain`), the plan (`engine/plan`), the proof of a zoom (`tools/prove`), orbits and marks (`engine/stages/system`), and the newest piece: ground for every place on Earth at every date, which the visitor's own machine makes.
+State of 29 December 2026, 14:00 UTC. For whoever goes on with this work and has nothing but the repository. It covers the brain (`engine/brain`), the plan (`engine/plan`), the proof of a zoom (`tools/prove`), orbits and marks (`engine/stages/system`), and the newest piece: ground for every place on Earth at every date, which the visitor's own machine makes.
 
 ## What works, in `main`
 
