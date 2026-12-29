@@ -38,11 +38,11 @@ Seen on the public page on a real chip unless it says otherwise. Whoever takes o
 
 | Where | What is wrong | What is known |
 |---|---|---|
-| The whole Earth, 4.51 billion years ago | A cream ball, where a glowing one is meant | Pull request 199 changes it |
+| The whole Earth, 4.51 billion years ago | It was a cream ball, where a glowing one is meant | Pull request 199 is merged and changes it. Look again |
 | Sea ice under 500 m, and ice at 10 cm | Floes end, and the ice is an even grey | Pull request 215 changes the ground of ice. Look again after it |
 | Everest, canyons, deserts and the Amazon close by | Blurred | Ground by rule is being built. Look again after pull requests 208 and 215 |
 | New York, 1664 to 2025 | Bare, and Central Park has no trees in its middle | The cooked city closes it. It waits for the upload by the owner |
-| Greenland at 72° N | A straight seam in the data of the ice | Not begun |
+| Greenland at 72° N | A straight seam in the data of the ice | Pull request 211 hides it close by in the ink theme. The data still has it |
 | Ice in the ice ages, between land and sea | Look for a thin blue line between the ice on land and that at sea | Pull request 213 joins the two. Not seen yet |
 | Old lands of 90 million years ago | Dry and brown in nearly every place, where forests are known | Not begun. `mild_land` in `kit/looks` picks the colour by latitude |
 | The impact that made the Moon | Not looked at yet | `content/cosmos/birth.yaml` |
