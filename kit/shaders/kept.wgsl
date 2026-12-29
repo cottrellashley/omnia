@@ -20,12 +20,19 @@ struct PieceOfGround {
   is_late: f32,
   // How far that cover still has the colours of its ball, from 0 to 1.
   toned: f32,
+  // How far the buildings of a separate survey have risen above an aerial map.
+  survey: f32,
 }
 
 // On the way in the cover of a ground counts more and more over the look of its ball, and along its rim less and less of it
 // is left. The place is told in widths from the middle of the picture.
 fn kept_at(place: vec2f) -> f32 {
-  var most = 0.0;
+  return kept_together(place).x;
+}
+
+// The usual share, and the share over water where the two shores might differ.
+fn kept_together(place: vec2f) -> vec2f {
+  var most = vec2f(0);
   for (var next = 0u; next < rims.many; next += 1) {
     let one = rims.each[next];
     let on = on_level_ground(place, one.ball);
@@ -37,7 +44,10 @@ fn kept_at(place: vec2f) -> f32 {
     // Leave a little of the globe until the end, but keep the gloss of open
     // water (0.85) above the range that means shallows (0.7 to 0.8).
     let kept = mix(one.covered, 1, 0.96 * shapes);
-    most = max(most, kept * left_at(on, Rim(one.middle, one.rim_begins, one.rim_ends)));
+    let shore = smoothstep(0.01, 0.44, one.survey);
+    let left = left_at(on, Rim(one.middle, one.rim_begins, one.rim_ends));
+    let shares = mix(vec2f(kept), vec2f(1), shore * vec2f(0.11, 0.11 + 0.85*left));
+    most = max(most, shares * left);
   }
   return most;
 }

@@ -8,12 +8,15 @@ import { type Ages, agesOf, type Dated, type Moment, momentAt, momentsOn, ticksO
 import { byId, fitted, write } from './by-id.ts';
 import { isAtEnd } from './ends.ts';
 import { meant, meantOn } from './meant.ts';
+import { isBackward } from './paces.ts';
+import { type Period, periodBack, periodLine, periodOf, periodsIn } from './periods.ts';
 import { stepAt } from './ruler.ts';
 import { lengthInWords, roundLength, speedInWords, whenInWords } from './words.ts';
 
 /* The foot of the page: what fills the picture, how large it is, when it is, and the line of time. */
 
 export interface Foot {
+  period(): Period | undefined;
   opened(dated: Dated): void;
   /** What took place in the block. The line of time names what belongs to it. */
   happened(happened: readonly TimeEntry[]): void;
@@ -29,7 +32,7 @@ const A_MARK = 16;
 /** How far one press of a key goes along the line of time, as a share of it. */
 const [A_KEY, A_PAGE] = [1 / 200, 1 / 20];
 
-export function makeFoot(place: HTMLElement, act: (action: Action) => void): Foot {
+export function makeFoot(place: HTMLElement, act: (action: Action) => void, reset: () => void): Foot {
   const [title, scale, bar] = [byId('title'), byId('scale-words'), byId('scale-bar')];
   const [moment, speed, back, flow] = [
     byId('moment'),
@@ -39,6 +42,10 @@ export function makeFoot(place: HTMLElement, act: (action: Action) => void): Foo
   ];
   const [line, here, ticks] = [byId('ages'), byId('date-here'), byId('ticks')];
   const [names, passing] = [byId('moments'), byId('happens')];
+  const range = byId<HTMLSelectElement>('period');
+  let periods: Period[] = [];
+  let choice: string | undefined;
+  let active: Period | undefined;
   let dated: Dated | undefined;
   let past: readonly TimeEntry[] = [];
   /** The last picture that was told of. */
@@ -58,23 +65,44 @@ export function makeFoot(place: HTMLElement, act: (action: Action) => void): Foo
   resized.observe(place);
   resized.observe(line);
 
-  back.addEventListener('click', () => act({ glide: { pace: 'flow back' } }));
-  flow.addEventListener('click', () => act({ glide: { pace: 'flow' } }));
+  range.addEventListener('change', () => {
+    if (!last) return;
+    choice = range.value;
+    const next = periods.find((p) => p.label === choice);
+    if (!isStill(last.view.pace)) act({ pace: STILL });
+    reset();
+    if (next && compareDates(last.view.date, next.from) < 0) act({ date: next.from });
+    else foot.shown(last);
+  });
+  back.addEventListener('click', () => act(active ? periodBack(active) : { glide: { pace: 'flow back' } }));
+  flow.addEventListener('click', () => act(active ? { pace: active.pace } : { glide: { pace: 'flow' } }));
   const goTo = (x: number) => {
     const { left, width } = line.getBoundingClientRect();
     if (drawn && width > 0) act(meantOn(drawn.ages, (x - left) / width, 1 / width));
   };
+  let pending: number | undefined;
+  let frame: number | undefined;
+  const send = () => {
+    if (pending !== undefined) goTo(pending);
+    pending = frame = undefined;
+  };
   line.addEventListener('pointerdown', ({ button, pointerId, clientX }) => {
     if (button !== 0) return;
+    if (last && !isStill(last.view.pace)) act({ pace: STILL });
+    if (active) choice = active.label;
     isHeld = true;
     line.setPointerCapture(pointerId);
     goTo(clientX);
   });
   line.addEventListener('pointermove', ({ clientX }) => {
-    if (isHeld) goTo(clientX);
+    if (!isHeld) return;
+    pending = clientX;
+    frame ??= requestAnimationFrame(send);
   });
   for (const end of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) {
     line.addEventListener(end, () => {
+      if (frame !== undefined) cancelAnimationFrame(frame);
+      send();
       isHeld = false;
     });
   }
@@ -89,6 +117,8 @@ export function makeFoot(place: HTMLElement, act: (action: Action) => void): Foo
     }[event.key];
     if (by === undefined || !drawn || !date) return;
     event.preventDefault();
+    if (active) choice = active.label;
+    if (last && !isStill(last.view.pace)) act({ pace: STILL });
     act(meantOn(drawn.ages, drawn.ages.shareOf(date) + by, 1 / Math.max(1, drawn.across)));
   });
 
@@ -101,8 +131,11 @@ export function makeFoot(place: HTMLElement, act: (action: Action) => void): Foo
   });
 
   const foot: Foot = {
+    period: () => active,
     opened(given) {
       dated = given;
+      periods = periodsIn(given.calendar);
+      for (const { label } of periods) range.add(new Option(label, label));
     },
     happened(given) {
       past = given;
@@ -126,16 +159,27 @@ export function makeFoot(place: HTMLElement, act: (action: Action) => void): Foo
       if (moment.textContent !== words) line.setAttribute('aria-valuetext', words);
       write(moment, words);
       write(speed, speedInWords(pace, calendar));
-      const isByItself = isByFlow(view.pace);
-      flow.setAttribute('aria-pressed', String(view.pace === 'flow'));
-      back.setAttribute('aria-pressed', String(view.pace === 'flow back'));
-      flow.hidden = isStill(view.pace) || isByItself;
+      const earth = time?.of === 'block:cosmos/earth';
+      if (!earth) choice = undefined;
+      range.hidden = !earth;
+      if (!isHeld) {
+        active = earth ? periodOf(periods, view, choice) : undefined;
+        const value = active?.label ?? 'all';
+        if (range.value !== value) range.value = value;
+      }
+      const reverse = isBackward(view.pace);
+      write(flow, active ? 'Forward' : 'By itself');
+      flow.setAttribute('aria-pressed', String(!active && view.pace === 'flow'));
+      back.setAttribute('aria-pressed', String(reverse));
+      flow.hidden = active ? !reverse : isStill(view.pace) || isByFlow(view.pace);
       back.disabled = isAtEnd(view.date, 'flow back', release);
       byId('now').hidden = compareDates(view.date, release.present) === 0;
       if (!time) return;
-      if (!drawn || !isSameLine(drawn.given, time) || drawn.across !== size.line) draw(time, dated);
+      const span = active ? periodLine(time, active) : time;
+      if (!drawn || !isSameLine(drawn.given, span) || drawn.across !== size.line) draw(span, dated);
       const gone = drawn?.ages.shareOf(view.date) ?? 0;
       const share = `${(100 * gone).toFixed(3)}%`;
+      line.setAttribute('aria-valuenow', String(Math.round(100 * gone)));
       here.style.left = share;
       line.style.setProperty('--gone', share);
       const { name = '' } = momentAt(drawn?.moments ?? [], gone) ?? {};

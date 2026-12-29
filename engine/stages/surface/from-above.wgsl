@@ -24,6 +24,9 @@ struct FromAbove {
   // How many metres the ground rises for each metre to the right on the face, and for each metre up. Then the same as the
   // way in which it leans on its body, as steep as it is told there.
   rises: vec2f,
+  // Neighbouring slopes can cancel one another along a ridge or in the valley between two of them.
+  rugged: f32,
+  valley: f32,
   leans: vec3f,
   // How strong the line of a river is there, and that of a road.
   lines: vec2f,
@@ -50,6 +53,7 @@ fn picture_at(ball: u32, spot: Ground, toward: vec3f, square: f32, pixel: f32) -
     let under = Under(spot.up * axes, on, toward * axes, square, pixel, balls[ball].dated.ice);
     let pen = max(1, min(eye.pixels.x, eye.pixels.y) / 720);
     seen = from_above(which - 1, under, balls[ball].pictured, balls[ball].steeper, pen);
+    seen.rugged *= balls[ball].living;
     let coarse = balls[ball].coarse;
     let come = f32(coarse >> 16) / 65535;
     if seen.share < 0.999 * come { seen = over_coarse(seen, which - 1, (coarse & 0xffff) - 1, come, under, pen); }
@@ -83,6 +87,7 @@ fn over_coarse(tiles: FromAbove, which: u32, slot: u32, come: f32, under: Under,
   both.ink = mix(shore_line(off, pen), tiles.ink, told);
   both.off = mix(off, tiles.off, told);
   both.rises *= softly;
+  both.rugged *= softly;
   both.leans *= softly;
   both.lines *= told;
   both.coarse = 1 - told;
@@ -148,7 +153,9 @@ fn hides_body(seen: FromAbove) -> bool {
 // The ground of a body with its picture over it, as if all of that showed. `ground`: what the body is like by itself, and
 // `living`: whether plants grow on its land, 1 or 0.
 fn with_picture(ground: Skin, seen: FromAbove, living: f32) -> Skin {
-  let from_space = mix(seen.colour, land_from_space(seen.colour), living);
+  // A river seen through the air cools the colour along the valley. It has no outline there.
+  let reflected = mix(seen.colour, land_from_space(seen.colour), living);
+  let from_space = mix(reflected, vec3f(0.009, 0.094, 0.185), living * seen.lines.x);
   let skin = mixed(ground, Skin(from_space, 0, seen.leans, 1, vec3f(0), 0), seen.land);
   if eye.drawn <= 0 { return skin; }
   let drawn = in_ink(ground, seen, living);
@@ -174,16 +181,19 @@ fn in_ink(ground: Skin, seen: FromAbove, living: f32) -> Skin {
   let short = min(eye.pixels.x, eye.pixels.y);
   let river = seen.lines.x * land;
   let road = seen.lines.y;
-  let ink = seen.ink * (1 - road);
+  // A strand of ink holds the blue between the slopes, as on the banks of an open lake.
+  let bank = 2.0 * river * max(0, 0.9 - river) * living;
+  let ink = max(seen.ink, bank) * (1 - road);
   // A wash is paler over shallows as well as beside a shore.
   let near = max(near_shore(-seen.off / max(1, short / 720)), seen.shoal * (1 - river));
   let water = select(ground.colour, mix(DEEP, LIGHT, 0.3 + 0.6 * near), ground.gloss > 0.5);
   let dry = mix(seen.colour, land_in_ink(seen.colour), living);
-  var colour = mix(water, mix(dry, water, river), land);
+  let channel = mix(water, vec3f(0.022, 0.127, 0.204), 0.85 * living);
+  var colour = mix(water, mix(dry, channel, river), land);
   colour = mix(colour, ROAD, road);
   let is_open = land <= 0 && road <= 0;
   let gloss = select(0.0, select(ground.gloss, gloss_near_shore(near), ground.gloss > 0.5), is_open);
-  return Skin(colour, gloss, seen.leans * land, 1, ground.gives * (1 - land), ink);
+  return Skin(colour, gloss, seen.leans * (land - river), 1, ground.gives * (1 - land), ink);
 }
 
 // Reads the tile under a spot, out of all that it is drawn from. Where that does not come to 1, the rest is not here yet.
@@ -208,6 +218,8 @@ fn from_above(which: u32, under: Under, pictured: f32, steeper: f32, pen: f32) -
   sum.ink *= all;
   sum.off *= all;
   sum.rises *= all;
+  sum.rugged *= all;
+  sum.valley *= all;
   sum.lines *= all;
   sum.mapped *= all;
   sum.dated *= all;
@@ -353,25 +365,55 @@ fn add_spot(
   if left.x > 0 && off < 0 && shore.x > 0 { dated.z = 0; }
   if left.x > 0 && off > 0 && shore.x <= 0 { dated = as_on_land(dated, under.own.z); }
   (*sum).dated += counts * dated;
-  // Small rises are told more finely than great ones.
-  let roots = (textureSampleLevel(grounds, round_again, pixel / size, layer, 0).xy * 255 - 128) / 127;
-  (*sum).rises += counts * roots * abs(roots);
-  // Lines are for ink and colour alone. A river that only one of two levels has comes in as strongly as that level counts.
-  if eye.drawn <= 0 { return; }
   let wider = four_round(halved(place), 128);
   let round = (start + 2 * (vec2f(wider.first) + 1)) / size;
+  let span = under.pixel * min(eye.pixels.x, eye.pixels.y);
+  let local = (1 - smoothstep(0.43, 0.95, span)) * smoothstep(0.5, 0.72, wide / under.pixel);
+  if local > 0 && looks <= 1 {
+    // The map holds signed square roots. Recover the slopes before mixing, or the two sides of a ridge
+    // flatten out far too early. The mean of their sizes also tells how broken the ground is there.
+    let right = (textureGather(0, grounds, by_itself, round, layer) * 255 - 128) / 127;
+    let up = (textureGather(1, grounds, by_itself, round, layer) * 255 - 128) / 127;
+    let east = right * abs(right);
+    let north = up * abs(up);
+    let slope = vec2f(flat_over(east, wider.share), flat_over(north, wider.share));
+    let roots = vec2f(flat_over(right, wider.share), flat_over(up, wider.share));
+    (*sum).rises += counts * mix(roots * abs(roots), slope, local);
+    // A plateau among steep slopes belongs to the same range. The outer readings stay in the two-sample gutter.
+    var rough = sqrt(flat_over(east * east + north * north, wider.share));
+    if wide > under.pixel && off > -1 {
+      let dx = vec2f(2.8, 0);
+      let dy = dx.yx;
+      let near = vec4f(slope_near(pixel - dx, size, layer), slope_near(pixel + dx, size, layer),
+        slope_near(pixel - dy, size, layer), slope_near(pixel + dy, size, layer));
+      rough += smoothstep(1, 2, wide / under.pixel) * (dot(near, vec4f(0.55)) - 0.40 * rough);
+    }
+    (*sum).rugged += counts * local * rough;
+  } else {
+    let roots = (textureSampleLevel(grounds, round_again, pixel / size, layer, 0).xy * 255 - 128) / 127;
+    (*sum).rises += counts * roots * abs(roots);
+  }
+  // Even before there is room for ink the water in a valley still shows. Where many sample points meet
+  // in one pixel, the wash of the land already includes it.
+  if local <= 0 || looks > 1 { return; }
   let long = 2 * wide / under.pixel;
   let rivers = textureGather(2, grounds, by_itself, round, layer) * LINE_STEPS;
-  let roads = textureGather(3, grounds, by_itself, round, layer) * LINE_STEPS;
+  var roads = vec4f(LINE_STEPS);
+  if eye.drawn > 0 { roads = textureGather(3, grounds, by_itself, round, layer) * LINE_STEPS; }
   var off_line = vec2f(flat_over(rivers, wider.share), flat_over(roads, wider.share));
   // Next to no pixel lies close to a line, and only those look further round them.
   if has_line(rivers) {
-    off_line.x = from_line(LINE_STEPS * rows_of(
+    let rows = LINE_STEPS * rows_of(
       textureGather(2, grounds, by_itself, round, layer, vec2i(-1, -1)),
       textureGather(2, grounds, by_itself, round, layer, vec2i(1, -1)),
       textureGather(2, grounds, by_itself, round, layer, vec2i(-1, 1)),
       textureGather(2, grounds, by_itself, round, layer, vec2i(1, 1)),
-    ), wider.share);
+    );
+    off_line.x = from_line(rows, wider.share);
+    if off_line.x > 0.04 && long > 1.5 {
+      let joined = min(off_line.x, at_fork(rows, wider.share));
+      off_line.x = mix(off_line.x, joined, smoothstep(1.5, 3, long));
+    }
   }
   if has_line(roads) {
     off_line.y = from_line(LINE_STEPS * rows_of(
@@ -381,15 +423,24 @@ fn add_spot(
       textureGather(3, grounds, by_itself, round, layer, vec2i(1, 1)),
     ), wider.share);
   }
+  // The open floor of a mapped valley runs along the line even where the slope samples look across it.
+  (*sum).valley += counts * (1 - smoothstep(0.05, 0.85, off_line.x));
   // A road comes with what the ground looks like now.
   // Retain a readable channel where an old map is magnified. The source
   // supplies its axis. A broader stroke here makes no claim about width.
   // Taper the emphasis out over a wider region. A narrow river on the
   // scale of a continent must read as a line, even on coarse source tiles.
-  let span = under.pixel * min(eye.pixels.x,eye.pixels.y);
-  let nib = pen * (1 + 1.48*smoothstep(4,24,long/pen)*(1-smoothstep(0.006,0.044,span)));
-  let lines = vec2f(river_line(long * off_line.x, nib), (1 - left.y) * road_line(long * off_line.y, pen));
+  let nib = pen * (1 + smoothstep(1, 9, long / pen) * (1.02 + 0.68 * smoothstep(5, 32, long / pen))
+    * (1 - smoothstep(0.044, 0.090, span)));
+  let broad = 0.96 * local * smoothstep(0.75, 1.48, long) * (1 - smoothstep(0, 1.28 * pen, long * off_line.x));
+  let river = mix(broad, river_line(long * off_line.x, nib), eye.drawn);
+  let lines = vec2f(river, (1 - left.y) * road_line(long * off_line.y, pen));
   (*sum).lines += counts * lines;
+}
+
+fn slope_near(at: vec2f, size: f32, layer: u32) -> f32 {
+  let root = (textureSampleLevel(grounds, round_again, at / size, layer, 0).xy * 255 - 128) / 127;
+  return dot(root, root);
 }
 
 // How fast the shares of the two shores change along the ground, for each pixel of the first texture. `next`: how far off the
@@ -540,6 +591,48 @@ fn from_line(rows: mat4x4f, share: vec2f) -> f32 {
   let along = abs(dot(lean, vec2f(-way.y, way.x)));
   let is_past = max(smoothstep(0.3, 0.8, along), smoothstep(0.9, 1.3, height - off));
   return max(off, height * is_past);
+}
+
+// At a confluence a single direction of greatest bend can run straight between two branches.
+// Look for the V of the distance on each outside edge of the same square of sixteen readings.
+// The result is where it crosses the row between the two middle samples, or -1 for no crossing.
+fn crosses_row(row: vec4f) -> f32 {
+  let low = min(row.y, row.z);
+  if abs(row.y + row.z - 1) > 0.18 || min(row.x, row.w) < low + 0.20 { return -1; }
+  return 0.5 * (1 + row.y - row.z);
+}
+
+// A crossing at opposite edges gives the through line. A third arm ends on that line.
+// A run that reaches the next row of low samples can continue to their edge as well.
+fn branch(rows: mat4x4f, at: vec2f, ends: vec2f, across: vec2f) -> f32 {
+  if all(ends < vec2f(0)) { return 2; }
+  if all(ends >= vec2f(0)) {
+    // Without an incoming arm a straight stretch has one unambiguous valley of its own.
+    let sides = min(rows[0].xw, rows[3].xw);
+    let other = max(rows[0].xw, rows[3].xw);
+    if all(across < vec2f(0)) && !any((sides < vec2f(0.65)) & (other - sides > vec2f(0.55))) { return 2; }
+    if abs(ends.x - ends.y) > 0.23 { return 2; }
+    return abs(at.x - mix(ends.x, ends.y, (at.y + 1) / 3));
+  }
+  let from_top = ends.x >= 0;
+  let off = abs(at.x - max(ends.x, ends.y));
+  if all(across >= vec2f(0)) {
+    let past = at.y - mix(across.x, across.y, (at.x + 1) / 3);
+    return max(off, select(-past, past, from_top));
+  }
+  let next = select(rows[2], rows[1], from_top);
+  let ahead = select(rows[1], rows[2], from_top);
+  if all(ahead < vec4f(0.68)) && abs(crosses_row(next) - max(ends.x, ends.y)) < 0.14 { return off; }
+  return 2;
+}
+
+fn at_fork(rows: mat4x4f, at: vec2f) -> f32 {
+  // No fork where the four nearest readings are on one side of the bend.
+  if any(max(rows[1].yz, rows[2].yz) > vec2f(0.83)) { return 2; }
+  let columns = transpose(rows);
+  let along = vec2f(crosses_row(rows[0]), crosses_row(rows[3]));
+  let across = vec2f(crosses_row(columns[0]), crosses_row(columns[3]));
+  return min(branch(rows, at, along, across), branch(columns, at.yx, across, along));
 }
 
 // Where the cloth bends less than this, there is no valley.

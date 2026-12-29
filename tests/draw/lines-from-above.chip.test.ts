@@ -14,6 +14,7 @@ import {
   pictureRecipe,
 } from '../sheets.ts';
 import { worldIn } from '../worlds/worlds.ts';
+import { lampAt } from './by-hand.ts';
 import { type DrawnWorld, openDrawing } from './drawn.ts';
 import { startBrowser } from './kept.ts';
 
@@ -72,13 +73,22 @@ function awayFrom(line: Line, [x, y, z]: Direction): number {
   return Math.min(...all);
 }
 
+/** A tributary enters a straight river from the north. Beyond it a ridge runs down the meridian. */
+const JUNCTION = 0.42;
+const RIDGE = 0.64;
+function branches([x, y, z]: Direction) {
+  const up = Math.asin(z) - JUNCTION;
+  if (Math.abs(up) > 0.12) return 1;
+  return Math.min(Math.abs(up), Math.hypot(Math.atan2(y, x) * Math.cos(JUNCTION), Math.min(0, up)));
+}
+
 /** The land is light round the rivers, and dark round the roads. */
 const land: MadeUpGround = (way) => ({
   colour: way[2] > 0 ? [220, 200, 170] : [30, 60, 30],
   shore: 1,
-  river: awayFrom('river', way),
+  river: Math.min(awayFrom('river', way), branches(way)),
   road: awayFrom('road', way),
-  lean: [0, 0],
+  lean: Math.asin(way[2]) > RIDGE - 0.08 ? [-0.08 * Math.sign(way[1]), 0] : [0, 0],
 });
 
 let browser: PinnedBrowser;
@@ -134,4 +144,43 @@ describe.each(['river', 'road'] as const)('a narrow %s from close by', { timeout
     });
     expect(astray).toEqual([]);
   });
+});
+
+/** Two places with the same wash, seen much closer than a single step of the map. */
+async function atLatitude(latitude: number, width: number) {
+  if (!world) throw new Error('The world is not open.');
+  const ground: [number, number] = [0, (latitude * 180) / Math.PI];
+  const plan = world.planOf({ angles: { stars: [0, 0], ground }, width: width * RADIUS });
+  await world.draw({ ...plan, lamps: [lampAt('sun', [300, 200, 900], 5)] });
+  const { data } = PNG.sync.read(await world.page.screenshot());
+  expect(world.faults).toEqual([]);
+  return (x: number, y: number) => data[4 * ((DOWN / 2 - y) * ACROSS + ACROSS / 2 + x)] as number;
+}
+
+test('ink follows a tributary into its river', { timeout: PATIENCE }, async () => {
+  const red = await atLatitude(JUNCTION, 0.07);
+  const light = red(-40, -40);
+  const dark = (x: number, y: number) => light - red(x, y) > 14;
+  const gaps: number[] = [];
+  for (let i = -60; i <= 60; i++) {
+    const across = Array.from({ length: 9 }, (_, i) => i - 4);
+    if (!across.some((y) => dark(i, y))) gaps.push(i);
+    if (i >= 0 && !across.some((x) => dark(x, i))) gaps.push(i);
+  }
+  expect(gaps).toEqual([]);
+  expect(dark(30, 30)).toBe(false);
+  expect(dark(-30, 30)).toBe(false);
+});
+
+test('the folds on a ridge stay visible where opposite slopes cancel, without roughening a plain', {
+  timeout: PATIENCE,
+}, async () => {
+  const contrast = async (latitude: number) => {
+    const red = await atLatitude(latitude, 0.05);
+    let sum = 0;
+    for (let y = -60; y < 60; y++) for (let x = -8; x < 8; x++) sum += Math.abs(red(x, y) - red(x, y + 5));
+    return sum / (16 * 120);
+  };
+  const flat = await contrast(0.28);
+  expect(await contrast(RIDGE)).toBeGreaterThan(flat + 3);
 });

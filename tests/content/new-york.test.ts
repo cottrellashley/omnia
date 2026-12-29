@@ -7,7 +7,8 @@ import { type Heights, heightAt } from '../../contract/ground.ts';
 import type { Place } from '../../contract/places.ts';
 import { compassAt, degreesOf, type Offset, offsetOf } from '../../contract/plane.ts';
 import { readWorld } from '../../contract/world.ts';
-import { recipesIn, recipesSharedBy } from '../../cook/command/recipes.ts';
+import { withChronologies } from '../../cook/command/chronology.ts';
+import { recipesIn, recipesSharedBy, TOP } from '../../cook/command/recipes.ts';
 import { noDeadEnds } from '../../cook/dead-ends.ts';
 
 /* The way down into New York. */
@@ -33,7 +34,7 @@ interface Told {
 
 test('nothing in New York is a dead end', () => {
   const own = recipesIn(resolve(FOLDER, '../cosmos'));
-  const files = [...own, ...recipesSharedBy(own).files].map(({ path, text }) => {
+  const files = withChronologies([...own, ...recipesSharedBy(own).files], TOP).map(({ path, text }) => {
     return { path, text: path === 'content/new-york/ground.json' ? oneOfEach(text) : text };
   });
   expect(readWorld(files, noDeadEnds).faults).toBeUndefined();

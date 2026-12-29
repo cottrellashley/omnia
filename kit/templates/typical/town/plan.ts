@@ -19,6 +19,10 @@ import { suitedIn, type Town, takenBy, whenWithin } from './town.ts';
 /** A town with its streets. Each quarter is worked out once, when it is first asked for. */
 export interface TownLaid {
   readonly town: Town;
+  /** Where the centre lies on the unturned net, in metres, and the turn of the net on its sheet. */
+  readonly middle: Offset;
+  readonly turn: readonly [sine: number, cosine: number];
+  readonly planAt: (column: number, row: number) => TownPlan | undefined;
   /** The quarter at a place of the net, or nothing where the town never came. */
   readonly quarterAt: (column: number, row: number) => Quarter | undefined;
   /** The quarters that may reach into a box on the sheet of the town. */
@@ -164,6 +168,9 @@ export function laidOut(town: Town, plans: readonly TownPlan[]): TownLaid {
 
   return {
     town,
+    middle,
+    turn: [sine, cosine],
+    planAt,
     quarterAt,
     quartersIn({ left, right, low, high }) {
       // From the sheet back to the net, with some more on each side for all that is moved there.

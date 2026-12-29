@@ -317,10 +317,22 @@ fn lay_under(seen: Seen) -> Cover {
   var gives = skin.gives;
   if any(gives > vec3f(0)) { gives /= lamps_look(balls[seen.ball].radius); }
   let lamps = vec2f(as_street_lamps(gives, skin.colour), skin.ink);
-  var laid = covering(skin.colour, skin.gloss, along_ground(skin.leans, up).xy, lamps, 1);
+  // If a surveyed quay extends beyond the aerial shore, bring it in
+  // before its buildings. Elsewhere the aerial streets can still show.
+  // With cover a already laid and globe b beneath it, the share of the
+  // cover after dividing by alpha is a / (a + b*(1-a)). Solve for b.
+  let shares = kept_together(seen.place);
+  let a = shares.x;
+  // A map between two dates can contain only part of a water pixel.
+  // Include its landward stroke, so the old waterline fades with it.
+  let wet = max(smoothstep(0.04,0.4,skin.gloss), saturate(skin.ink));
+  let desired = mix(a, shares.y, wet);
+  var below = 1.0;
+  if desired > a { below = a * (1-desired) / (desired * (1-a)); }
+  var laid = covering(skin.colour, skin.gloss, along_ground(skin.leans, up).xy, lamps, below);
   // Nothing in the third picture says how much of a pixel is covered. So its lamps and its ink say themselves how far they
   // count.
-  laid.lamps.a = 1 - kept_at(seen.place);
+  laid.lamps.a = 1 - a;
   return laid;
 }
 

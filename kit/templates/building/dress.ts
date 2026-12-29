@@ -32,7 +32,7 @@ export function hasOwnDates(own: Uint8Array): boolean {
 
 /** The dress of a building. What it says itself comes before what its style says, and that before the usual. */
 export function dressOf(
-  { wallColour, roofColour }: Building,
+  { wallColour, roofColour }: Pick<Building, 'wallColour' | 'roofColour'>,
   { walls, colour, roof }: Style,
   dated = false,
 ): Uint8Array {

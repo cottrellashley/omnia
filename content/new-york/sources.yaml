@@ -63,3 +63,19 @@ title: What the recipes of this place need besides its map
 by: Omnia
 licence: None has been chosen yet. It is part of Omnia, and falls under whatever its owner chooses.
 credit: Omnia
+
+---
+source: block:new-york/construction
+title: Building Footprints, construction year
+by: New York City Office of Technology and Innovation
+link: https://data.cityofnewyork.us/d/5zhs-2jue
+licence: NYC Open Data, https://www.nyc.gov/home/terms-of-use.page
+credit: NYC Open Data. Dates joined by footprint overlap. Missing dates, predecessors and street phases are illustrative.
+
+---
+source: block:new-york/original-towers
+title: The original World Trade Center
+by: National September 11 Memorial & Museum
+link: https://www.911memorial.org/learn/resources/world-trade-center-history
+licence: Public facts only
+credit: National September 11 Memorial & Museum. First occupancy months and September 2001 times. Approximate plans from the Omnia city archive.

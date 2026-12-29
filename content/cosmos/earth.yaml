@@ -434,7 +434,7 @@ picture:
         across: 16,
         up: 16,
         folded: earth/4-0.folded,
-        folded hash: d415ce0ba6286f5d1497d4da7952248a,
+        folded hash: 0e5590c578013c0f658a17d890b08f83,
         times: earth/4-0-times.folded,
         times hash: a36c9a988fee63621aae1636e9c93165,
       }
@@ -446,7 +446,7 @@ picture:
         across: 16,
         up: 16,
         folded: earth/4-1.folded,
-        folded hash: cb1bbb93bf708d20b3424936bcc8a485,
+        folded hash: 2572f14da90041680f56e0aed3ea1914,
         times: earth/4-1-times.folded,
         times hash: 85c7a9fe5ecf611da70499faaba172ad,
       }
@@ -458,7 +458,7 @@ picture:
         across: 16,
         up: 16,
         folded: earth/4-2.folded,
-        folded hash: 618277ea025fce9f02b80037c6ec8701,
+        folded hash: a1067d7a38924a83dc1dbbcca924d066,
         times: earth/4-2-times.folded,
         times hash: 3c45bc645ba699f10f9321cb2d1e0df2,
       }
@@ -470,7 +470,7 @@ picture:
         across: 16,
         up: 16,
         folded: earth/4-3.folded,
-        folded hash: e1c8246b03aad86f03ed687a709fd392,
+        folded hash: 9b1e730e4f577c00a2f8c80c2c573c80,
         times: earth/4-3-times.folded,
         times hash: 23a0a38d4bcb031e8dc933fce17a4b37,
       }
@@ -482,7 +482,7 @@ picture:
         across: 16,
         up: 16,
         folded: earth/4-4.folded,
-        folded hash: 0d4c5890811253d1deba27a9329a72a3,
+        folded hash: 988328eb0f1b10581a09dd7e05b59fbc,
         times: earth/4-4-times.folded,
         times hash: 8ac5dc7fa981cc4576988e1c5a6a8f54,
       }
@@ -494,7 +494,7 @@ picture:
         across: 16,
         up: 16,
         folded: earth/4-5.folded,
-        folded hash: 1a4adfb4c7ac4fef1e3a39ea2e5c8fb3,
+        folded hash: 47eb41271cf887af850bc0c0caa82efd,
         times: earth/4-5-times.folded,
         times hash: 688dc65a3111c607075debdf67e8de60,
       }

@@ -178,15 +178,31 @@ export class RimNumbers {
   readonly rows = new Rows(1 + MOST_LANDS, 12);
 
   /** `isLate` is for a cover that has the look of its ball laid under all of it. */
-  take({ lands, things }: Pick<Plan, 'lands' | 'things'>, isLate = false): void {
+  take(
+    { lands, things, globes = [] }: Pick<Plan, 'lands' | 'things'> & Partial<Pick<Plan, 'globes'>>,
+    isLate = false,
+  ): void {
     const { rows } = this;
     rows.count = 0;
     const first = rows.add() ?? 0;
-    for (const { on, covered, toned = 0, rim } of lands) {
+    for (const { of, on, risen, covered, toned = 0, rim } of lands) {
       const ball = things.find(({ thing }) => thing === on)?.at;
       const at = rows.add();
       if (!ball || at === undefined) continue;
-      rows.broken(at, ...rim.middle, rim.begins, ...ball, rim.ends, covered, isLate ? 1 : 0, toned);
+      // A separate survey can disagree with the aerial shore. Generated
+      // ground has the identity and shore of the globe itself.
+      const survey = of !== on && globes.some((globe) => globe.of === on && globe.picture);
+      rows.broken(
+        at,
+        ...rim.middle,
+        rim.begins,
+        ...ball,
+        rim.ends,
+        covered,
+        isLate ? 1 : 0,
+        toned,
+        survey ? risen : 0,
+      );
     }
     rows.whole(first, rows.count - 1);
   }

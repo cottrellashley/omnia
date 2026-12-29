@@ -140,7 +140,9 @@ export function madeGroundsOn(
       if (rural) countryside.set(outside.id, rural);
     }
     if (knownGround?.towns && pictureOn(outside, view.date) && rules.levels.houses.length) {
-      const wash = settlementsOn(ball, knownGround.towns, rules, view.date);
+      const wash = settlementsOn(ball, knownGround.towns, rules, view.date, (town, reach) =>
+        known.streetNet?.(typical, town, itsClimate, view.date.day, reach),
+      );
       if (wash) settlements.set(outside.id, wash);
     }
     if (wide / metre > PIECES_FROM || !isAnyMapThere(outside, rules, view.date)) return [];

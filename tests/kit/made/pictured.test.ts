@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
-import { STEPS_A_PIXEL } from '../../../contract/grids.ts';
+import { GUTTER, STEPS_A_PIXEL } from '../../../contract/grids.ts';
 import {
   COLDER,
   highestAt,
@@ -12,12 +12,19 @@ import {
   numberOfSnow,
 } from '../../../contract/ground-by-date.ts';
 import { CELL, type PictureOver } from '../../../contract/made.ts';
-import { ACROSS_COLOUR, ACROSS_GROUND, NUMBERS_OF_CHANGE, type Picture } from '../../../contract/pictures.ts';
+import {
+  ACROSS_COLOUR,
+  ACROSS_GROUND,
+  LINE_STEPS_A_PIXEL,
+  NUMBERS_OF_CHANGE,
+  type Picture,
+} from '../../../contract/pictures.ts';
 import { pixelAt, type Tile } from '../../../contract/tiles.ts';
 import { SURFACES, type Surface } from '../../../contract/typical.ts';
-import { hereMade } from '../../../kit/templates/typical/here.ts';
+import { type Here, hereMade } from '../../../kit/templates/typical/here.ts';
 import { pictureTold } from '../../../kit/templates/typical/pictured.ts';
 import { placeIn, surfacesIn } from '../../../kit/templates/typical/surfaces.ts';
+import { groundThere } from '../../../kit/templates/typical/there.ts';
 import { RADIUS, RULES } from './rules.ts';
 
 /* What made ground reads out of the picture of its globe, one page of today and one of a time before. */
@@ -149,6 +156,40 @@ test('made ground keeps the dated shore of a fine picture and adds no patches of
       for (let i = 0; i < 64; i += 1) {
         tell(placeIn(tile, ((i % 8) + 0.5) / 8, (Math.floor(i / 8) + 0.5) / 8), inside);
         expect(SURFACES.filter((_, at) => (inside[at] as number) > 0)).toEqual([expected]);
+      }
+    }
+  }
+});
+
+test('a river between probes keeps its course through the building and cover levels', () => {
+  const tile = { face: PIECE.face, level: 6, x: 10, y: 50 };
+  const now = pageOf({ shore: 8 });
+  // This piece covers 64 pixels, sampled at even columns. The river runs down
+  // column 31. A parallel road at 41 must stay on dry ground.
+  for (let at = 0; at < now.ground.length; at += 4) {
+    const x = 2 * ((at / 4) % ACROSS_GROUND) + 1 - GUTTER;
+    now.ground[at + 2] = Math.min(255, Math.abs(x - 31) * LINE_STEPS_A_PIXEL);
+    now.ground[at + 3] = Math.min(255, Math.abs(x - 41) * LINE_STEPS_A_PIXEL);
+  }
+  const pages = { gridOf: nobody, pictureOf: () => now };
+  const rules = { ...RULES, land: { farmed: 'park', grazed: 'desert', villages: [], uses: [] } };
+  const sheets = [{ picture: [{ tile, page: 'now' }], ice: 0, sea: 0 }];
+  const when = { day: 0, nanoseconds: 0 };
+  const { parts, texts } = hereMade(
+    { tile: PIECE, when, sheets },
+    { rules, radius: RADIUS, yearZero: 0, pages },
+  );
+  expect(parts[7]).toBe(0);
+  const here = JSON.parse(texts[0] as string) as Here;
+  expect(here.surfaces.map(({ is }) => is)).toContain('sea');
+  for (const apart of [60, 10, 1, 0]) {
+    const ground = groundThere({ rules, here, pages, radius: RADIUS }, apart);
+    for (const along of [0, 0.2, 0.5, 0.9, 1]) {
+      for (const x of [30, 31, 32, 41]) {
+        ground.goTo(placeIn(PIECE, x / 64, along));
+        expect(ground.isToUse(20)).toBe(x !== 31);
+        const on = ground.kinds[ground.kind()]?.on;
+        expect(here.surfaces[on ?? -1]?.is).toBe(x === 31 ? 'sea' : 'land');
       }
     }
   }

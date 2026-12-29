@@ -43,6 +43,7 @@ import { type FacesOfPage, MOST_BYTES_OF_FACES, piecesFor, ROOM_FOR_FACES } from
 import { formsOf } from '../stages/ground/forms.ts';
 import { shapesOf } from '../stages/ground/shapes.ts';
 import { NOTHING_CHANGES } from '../stages/surface/grids.ts';
+import { streetNetOf } from '../stages/surface/settlements.ts';
 import { type Grid, LooksOnChip } from './looks.ts';
 import { PiecedPool, Pool, WeighedPool } from './pool.ts';
 
@@ -708,6 +709,11 @@ export class HeldPages implements Room<CookedPage>, Held {
       farmed: (name) => {
         const page = this.#outsides.get(name);
         return page && 'typical' in page ? page.typical.land?.farmed : undefined;
+      },
+      streetNet: (name, town, climate, day, reach) => {
+        const page = this.#outsides.get(name);
+        if (!page || !('typical' in page) || !page.typical.towns) return;
+        return streetNetOf(page.typical.towns, town, climate, page.header, day, reach);
       },
       typical: (name) => {
         const page = this.#outsides.get(name);

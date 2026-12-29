@@ -7,7 +7,7 @@ import { setReadingKey } from '../address.ts';
 import { byId } from '../by-id.ts';
 import { earth, mapWidth, visitFrom } from '../history/chronicle.ts';
 import { frame, lastYear, mapDate, yearOf } from './dates.ts';
-import { borderMap } from './draw.ts';
+import { borderMap, localRadius } from './draw.ts';
 import { periodCache } from './load.ts';
 import { borderPanel } from './panel.ts';
 import {
@@ -48,6 +48,8 @@ export function borderView(
     visit: (id, year) => void visit(id, year),
   });
   world.append(controls.panel);
+  const obstacles = world.querySelectorAll('header, footer, #side, #border-panel');
+  let occupied: readonly DOMRect[] = [];
   let last: Shown | undefined;
   let selected: Polity | undefined;
   let restoreId: string | undefined;
@@ -95,9 +97,19 @@ export function borderView(
     if (canvas.width !== across) canvas.width = across;
     if (canvas.height !== down) canvas.height = down;
     canvas.hidden = false;
-    map.draw(last, visible, width, height, selected?.id);
+    map.draw(last, visible, width, height, selected?.id, occupied);
   }
-  new ResizeObserver(paint).observe(world);
+  // Measure around the lettering only when the controls actually resize.
+  const layout = new ResizeObserver(() => {
+    const origin = world.getBoundingClientRect();
+    occupied = Array.from(obstacles, (element) => {
+      const box = element.getBoundingClientRect();
+      return new DOMRect(box.left - origin.left, box.top - origin.top, box.width, box.height);
+    }).filter((box) => box.width && box.height);
+    paint();
+  });
+  layout.observe(world);
+  for (const control of obstacles) layout.observe(control);
 
   function cancelLoad() {
     clearTimeout(timer);
@@ -165,9 +177,11 @@ export function borderView(
     controls.note(
       year > lastYear
         ? '2024 map · no later records'
-        : visible.length === 1
-          ? '1 reconstructed territory'
-          : `${visible.length} reconstructed territories`,
+        : surface.radius > localRadius
+          ? 'Approximate outlines only'
+          : visible.length === 1
+            ? '1 reconstructed territory'
+            : `${visible.length} reconstructed territories`,
     );
     // Long flights can briefly leave the map. Keep the target until the camera
     // has settled at its requested width and the matching date is on screen.

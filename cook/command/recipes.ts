@@ -12,6 +12,7 @@ import {
 } from '../../contract/world.ts';
 import { inOrder } from '../block.ts';
 import { withOthers } from '../pack/recipes.ts';
+import { withChronologies } from './chronology.ts';
 
 /** The top of the repository. The folders that worlds share are found from here. */
 export const TOP = resolve(import.meta.dirname, '../..');
@@ -116,7 +117,7 @@ function filesFrom(
   others: readonly RecipeFile[],
 ): readonly RecipeFile[] {
   const all = [...own, ...files];
-  return others.length === 0 ? all : withOthers(all, others);
+  return withChronologies(others.length === 0 ? all : withOthers(all, others), TOP);
 }
 
 /** Faults in recipes, each under the file and the line where it lies. */

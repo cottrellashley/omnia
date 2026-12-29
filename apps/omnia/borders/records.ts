@@ -28,6 +28,8 @@ export interface Territory {
   readonly polity: Polity;
   /** Outer rings turn anticlockwise, holes clockwise. Each closes back to its first corner. */
   readonly rings: readonly (readonly Pair[])[];
+  /** Neighbours refer to the same source line, even when one traverses it backwards. */
+  readonly lines?: readonly (readonly Pair[])[];
 }
 
 export interface BorderPeriod extends Period {
@@ -150,8 +152,8 @@ function same(a: Pair, b: Pair): boolean {
 
 // Many spans differ by just one island or one frontier. Share the rest within this period.
 function ringReader(lines: readonly Pair[][]) {
-  const rings = new Map<string, Pair[]>();
-  return (refs: unknown): Pair[] => {
+  const rings = new Map<string, { ring: Pair[]; sources: Pair[][] }>();
+  return (refs: unknown) => {
     if (!Array.isArray(refs) || !refs.length || !refs.every(Number.isSafeInteger)) {
       throw new Error('Each border ring needs a list of line numbers.');
     }
@@ -160,11 +162,13 @@ function ringReader(lines: readonly Pair[][]) {
     if (known) return known;
 
     const ring: Pair[] = [];
+    const sources: Pair[][] = [];
     for (const ref of refs) {
       // A negative reference reads the shared line backwards. -1 is the reverse of line 0.
       const reverse = ref < 0;
       const points = lines[reverse ? -1 - ref : ref];
       if (!points) throw new Error(`Missing border line for reference ${ref}.`);
+      sources.push(points);
       let i = reverse ? points.length - 1 : 0;
       const last = ring.pop();
       if (last && !same(last, points[i] as Pair))
@@ -175,8 +179,9 @@ function ringReader(lines: readonly Pair[][]) {
     if (ring.length < 3 || !closing || !same(ring[0] as Pair, closing)) {
       throw new Error('Border lines must close around at least three corners.');
     }
-    rings.set(key, ring);
-    return ring;
+    const result = { ring, sources };
+    rings.set(key, result);
+    return result;
   };
 }
 
@@ -210,7 +215,10 @@ export function readPeriod(input: unknown, period: Period, index: BorderIndex): 
     const from = Math.max(period.from, span.from);
     const to = Math.min(period.to, span.to);
     if (from >= to) continue;
-    spans.push({ from, until: to, value: { polity, rings: span.rings.map(readRing) } });
+    const parts = span.rings.map(readRing);
+    const rings = parts.map((part) => part.ring);
+    const lines = parts.flatMap((part) => part.sources);
+    spans.push({ from, until: to, value: { polity, rings, lines } });
   }
 
   const changes = indexIntervals(spans);

@@ -16,6 +16,7 @@ import { makeNames } from './names.ts';
 import { openNewer } from './newer.ts';
 import type { Reader } from './pages/window.ts';
 import { calendarIn, makePanel } from './panel.ts';
+import { periodPlay } from './periods.ts';
 import { makeRuler } from './ruler.ts';
 import { listSources } from './sources.ts';
 import { makeSteps } from './steps.ts';
@@ -68,7 +69,13 @@ const paint = (chosen: Theme) => {
 };
 
 const stopOrGoOn = () => {
-  const actions = last && ends ? stopOrGoOnFrom(last, going, ends) : [{ glide: { pace: going } }];
+  const period = foot.period();
+  const actions =
+    last && ends
+      ? period
+        ? periodPlay(period, last.view, going, ends.present)
+        : stopOrGoOnFrom(last, going, ends)
+      : [{ glide: { pace: going } }];
   for (const action of actions) act(action);
 };
 
@@ -207,7 +214,13 @@ async function openHistory(stop?: string, restore = false) {
 }
 
 const names = makeNames(place, act);
-const [ruler, foot, steps] = [makeRuler(act), makeFoot(place, act), makeSteps(act)];
+const [ruler, foot, steps] = [
+  makeRuler(act),
+  makeFoot(place, act, () => {
+    going = 'flow';
+  }),
+  makeSteps(act),
+];
 const finder = makeFinder(place, act);
 for (const [id, zoom] of [
   ['closer', 0.5],
