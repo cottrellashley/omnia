@@ -167,7 +167,7 @@ export interface TownNamed {
   readonly at: Pair;
   /** How wide the view is that shows it, in metres. */
   readonly width: number;
-  /** A date in a year in which it reached as far as it ever did. */
+  /** A date in the last year in which it reached as far as it ever did while it was called so. */
   readonly largest: ExactDate;
 }
 
