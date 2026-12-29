@@ -6,5 +6,5 @@ New York is a city of houses at every width now. Between 6 and 1.2 km across it 
 
 Nothing more is loaded for it, and no pack has to be cooked again. It is a rule that the chip follows for each pixel. It says what such a block looks like, and nothing of what stands on this one.
 
-- [D-0247](../decisions/0247-a-block-shows-the-roofs-of-its-houses.md) has the rule and what it gives up.
+- [D-0249](../decisions/0249-a-block-shows-the-roofs-of-its-houses.md) has the rule and what it gives up.
 - Not measured: what it takes on a laptop. It is painted where a picture is 1.2 to 11 km across.

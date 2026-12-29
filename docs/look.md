@@ -39,7 +39,7 @@ The rules stand as code in `kit/shaders/drawn.wgsl`, and their numbers in `kit/l
 | More than 1,900 km | A globe as a camera sees it, with its air and the shine on its seas |
 | 1,900 to 640 km | The globe lays itself flat and becomes a drawing, in one movement |
 | 640 to 40 km, from a satellite | Coasts, rivers, main roads, hills, woods, and towns as a wash. The eye leans back |
-| 40 to 5 km, from a plane | Streets and bridges. Towers first, then the houses, as whole blocks that show their roofs and yards ([D-0247](decisions/0247-a-block-shows-the-roofs-of-its-houses.md)) |
+| 40 to 5 km, from a plane | Streets and bridges. Towers first, then the houses, as whole blocks that show their roofs and yards ([D-0249](decisions/0249-a-block-shows-the-roofs-of-its-houses.md)) |
 | 5 km to 150 m, as an eagle | Whole buildings with their windows, what stands on their roofs, trees and cars |
 | 150 to 10 m | One building with its frames, sills, stairs and bricks |
 | 10 m to 80 cm | The wall itself, one brick beside the other. From 4.3 m on the drawing goes back into natural light |
@@ -92,7 +92,7 @@ The rules stand as code in `kit/shaders/drawn.wgsl`, and their numbers in `kit/l
 
 *Grand Army Plaza in New York on 1 January, 20 April, 6 May and 8 November. © OpenStreetMap contributors, Overture Maps Foundation. Heights of the ground: U.S. Geological Survey. Full credits stand in [sources.md](sources.md).*
 
-- **Trees and lawns are as they are at that place on that date.** The light of a day says how far the year has come, from the latitude and from how far the body leans. So no recipe holds a calendar ([D-0246](decisions/0246-trees-and-lawns-follow-the-year.md)).
+- **Trees and lawns are as they are at that place on that date.** The light of a day says how far the year has come, from the latitude and from how far the body leans. So no recipe holds a calendar ([D-0248](decisions/0248-trees-and-lawns-follow-the-year.md)).
 - **Each tree has its own days, and its own colour in autumn:** yellow, orange, red or brown. Its leaves fall one after the other. Whatever runs to a point keeps its needles.
 - **A bare tree has all its wood,** from its limbs to the shoots that its leaves grew on. From afar it is a haze of twigs round a few limbs. Inside a crown no ink runs, because so many lines beside each other would be a black blot. A stem has its line.
 - **A lawn is half straw in winter,** and comes back in a fresh green.

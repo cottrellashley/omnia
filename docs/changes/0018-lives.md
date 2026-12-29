@@ -50,7 +50,7 @@ Done:
 - Leaves and branches, people and cars from close by.
 - The way from a leaf down to its chlorophyll, and from a coat down to its cellulose ([D-0138](../decisions/0138-the-way-into-what-grows.md)).
 - The way from skin, hair and leather down to the proteins that they are made of.
-- The light that street lamps throw ([D-0178](../decisions/0178-each-lamp-lays-its-own-light.md)), and the seasons of trees and lawns ([D-0246](../decisions/0246-trees-and-lawns-follow-the-year.md)).
+- The light that street lamps throw ([D-0178](../decisions/0178-each-lamp-lays-its-own-light.md)), and the seasons of trees and lawns ([D-0248](../decisions/0248-trees-and-lawns-follow-the-year.md)).
 
 Next, in this order: who was in the streets and on the water at which date, the paths of a crowd while time races, and fewer people and cars by night.
 

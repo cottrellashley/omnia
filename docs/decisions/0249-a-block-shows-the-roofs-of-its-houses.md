@@ -1,4 +1,4 @@
-# D-0247: A block that stands for its houses shows their roofs
+# D-0249: A block that stands for its houses shows their roofs
 
 - Date: 29 December 2026
 - Status: accepted. The look is the owner's, who chose ink and colour on 28 December 2026. Every number here is a proposal that no laptop has measured
