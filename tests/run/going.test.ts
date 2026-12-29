@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import type { Id } from '../../contract/names.ts';
-import { addSpan, type ExactDate } from '../../contract/time/dates.ts';
+import { addSpan, compareDates, type ExactDate } from '../../contract/time/dates.ts';
 import { STILL } from '../../contract/time/pace.ts';
 import type { View } from '../../contract/view.ts';
 import type { World } from '../../contract/world.ts';
@@ -39,6 +39,11 @@ function untilThere(visit: Walk, aSecond = 60): number {
 /** The date after so many days, which need not be whole. */
 function daysAfter(date: ExactDate, days: number): ExactDate {
   return dateIn(inOne(date) + BigInt(Math.round(days * 86_400)) * 1_000_000_000n);
+}
+
+/** Whether a date is the last one of the block. */
+function isOver(date: ExactDate): boolean {
+  return compareDates(date, ONE.release.present) >= 0;
 }
 
 function apart(world: World, one: View, other: View): number {
@@ -128,21 +133,47 @@ describe('a glide', () => {
     expect(visit.view.width).toBe(3e7);
   });
 
-  test('lets time run by the flow of the width that each picture has', () => {
-    const date = daysAfter(ONE.release.present, -4e5);
-    const visit = walk({ from: { view: { ...FIRST, date, pace: 'flow' } } });
-    visit.next();
-    visit.next([asked(1, { glide: { zoom: 1e4 } })]);
-    const paces = new Set<number>();
-    while (visit.now.glide) {
-      const { date } = visit.view;
+  test.for([
+    ['long before the present', -4e10],
+    ['where the flow slows down toward the present', -4e5],
+  ] as const)(
+    'lets time run by the flow of the width that each picture has, and goes over to another flow by and by: %s',
+    ([, days]) => {
+      const visit = walk({
+        from: { view: { ...FIRST, date: daysAfter(ONE.release.present, days), pace: 'flow' } },
+      });
       visit.next();
-      const expected = ran(ONE, { ...visit.view, date }, 60, 1);
-      expect(visit.view.date).toEqual(expected.date);
-      paces.add(Number(inFinest(visit.view.date) - inFinest(date)));
-    }
-    expect(paces.size).toBeGreaterThan(5);
-  });
+      visit.next([asked(1, { glide: { zoom: 1e4 } })]);
+      const goneIn = (from: ExactDate, to: ExactDate) => Number(inFinest(to) - inFinest(from));
+      const count = { 'by one flow': 0, 'on the way to another': 0 };
+      let [before, gone] = [visit.view.date, 0];
+      while (visit.now.glide) {
+        const { date } = visit.view;
+        const { run: last } = visit.now;
+        visit.next();
+        const { run, view } = visit.now;
+        // What the flow of this picture covers from this date on, and from the last one.
+        const byFlow = (from: ExactDate) => ran(ONE, { ...(view as View), date: from }, 60, 1).date;
+        const [now, then] = [goneIn(date, byFlow(date)), goneIn(before, byFlow(before))];
+        if (run?.change) count['on the way to another'] += 1;
+        else {
+          expect(visit.view.date).toEqual(byFlow(date));
+          count['by one flow'] += 1;
+        }
+        // It is never faster or slower at once. In each picture it goes over by one part of what is left of the way.
+        const covers = goneIn(date, visit.view.date);
+        const parts = Math.max(1, ((run ?? last)?.change?.halves ?? 2) / 2);
+        if (gone > 0)
+          expect(Math.abs(covers - gone)).toBeLessThan(
+            Math.abs(now - then) + (1.05 * Math.max(gone, now)) / parts,
+          );
+        [before, gone] = [date, covers];
+      }
+      expect(count['by one flow']).toBeGreaterThan(5);
+      expect(count['on the way to another']).toBeGreaterThan(5);
+      expect(isOver(visit.view.date)).toBe(false);
+    },
+  );
 });
 
 describe('a pick', () => {

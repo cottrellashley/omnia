@@ -48,9 +48,9 @@ export interface View {
    */
   readonly pace: Pace | ByFlow;
   /**
-   * While another pace comes in: by which paces the picture shows whatever goes round, and how much each of them counts.
-   * All of them together count as 1. Without it, that goes by the pace of the view. Decision note D-0213 says why. The
-   * engine sets it for a picture that is on its way, and a link leaves it out.
+   * While another pace comes in: by which paces the picture shows whatever goes round, in the order in which they came in.
+   * All of them together count as 1. Without them, it goes by the pace of the view. Decision note D-0220 says why. The
+   * engine sets them for a picture that is on its way, and a link leaves them out.
    */
   readonly roundsBy?: readonly PaceShare[];
   /** The layers that are shown beside those that always are, by name. Each stands here once, in the order of the names. */
@@ -59,10 +59,13 @@ export interface View {
   readonly marks: readonly Mark[];
 }
 
-/** A pace, and how much it counts beside others: more than 0, and up to 1. */
+/** A pace by which a picture shows whatever goes round, while it goes over from one to another. */
 export interface PaceShare {
   readonly pace: Pace;
+  /** How much it counts beside the others: more than 0, and up to 1. */
   readonly counts: number;
+  /** The date on which it began to count. */
+  readonly since: ExactDate;
 }
 
 /** What stays in the middle of the zoom as the date moves. */
@@ -193,7 +196,7 @@ export function viewIn({ release, date, pace }: Writing): Reader<View> {
     width: metres,
     date,
     pace,
-    roundsBy: optional(list(record<PaceShare>({ pace: exactSpan, counts: share }))),
+    roundsBy: optional(list(record<PaceShare>({ pace: exactSpan, counts: share, since: date }))),
     layers: optional(
       inAnyOrder(name, (layer) => layer),
       [],

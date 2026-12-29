@@ -4,7 +4,7 @@ import { isByFlow, isStill, type Pace, STILL } from '../../contract/time/pace.ts
 import type { PaceShare, View } from '../../contract/view.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import type { Known } from '../plan/known.ts';
-import { dateOf, type Run, runInto, runWithChange, secondsInto } from './clock.ts';
+import { byOne, dateOf, type Run, runInto, runWithChange, secondsInto } from './clock.ts';
 import { flowIn, paceOf } from './flow.ts';
 import { landing } from './racing.ts';
 import { goTo } from './time.ts';
@@ -35,7 +35,7 @@ export function runToRest(
   view: View,
   speed: Pace,
   aSecond: number,
-  roundsBy: readonly PaceShare[] = [{ pace: speed, counts: 1 }],
+  roundsBy: readonly PaceShare[] = byOne(speed, view.date),
 ): Run {
   const plain = runWithChange(view.date, speed, STILL, aSecond);
   if (isStill(speed) || !plain.change) return plain;

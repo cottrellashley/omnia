@@ -52,7 +52,7 @@ At one pace the whole line cannot be watched. Take the one that crosses it in a 
 
 ## What it gives up
 
-- Where one flow takes over from another, the pace jumps. In the first tiny world it does so 120 times over between the system and its planet. [Change 14](../changes/0014-depth-and-flights.md) lets every new pace come in over a second.
+- Where one flow takes over from another, the pace of the one is far from that of the other: in the first tiny world 120 times, between the system and its planet. It goes over within a second, as any new pace does ([D-0220](0220-another-pace-comes-in-by-and-by.md)).
 - A flow can hide something: an author who lets a dull age pass fast lets what others put there pass as fast. The page says the pace, and a person can always set their own.
 
 ## What it changes

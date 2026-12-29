@@ -43,12 +43,14 @@ export interface Change {
 
 /**
  * How a picture goes over from the way in which whatever goes round is shown at one pace to that at another, by decision
- * note D-0213. A date that runs faster and faster would pass the pace at which something comes to a stand within one
+ * note D-0220. A date that runs faster and faster would pass the pace at which something comes to a stand within one
  * picture. So the date keeps the slower of the two paces for as long as this takes.
  */
 export interface TurnOver {
-  /** The paces by which it was shown at the start of the change, and how much each of them counted. */
+  /** The paces by which it was shown at the start of the change. */
   readonly from: readonly PaceShare[];
+  /** The date on which it begins to go over from them. */
+  readonly since: ExactDate;
   /** How long it takes in all, in halves of a picture. */
   readonly halves: number;
   /** How much of that was over at the start of the run. */
@@ -59,9 +61,19 @@ export interface TurnOver {
 
 const { comesInSeconds, stopsInSeconds } = limits.pictures.changeOfPace;
 
-/** A run from a date on that goes over from one pace to another, by and by. */
-export function runWithChange(from: ExactDate, before: Pace, to: Pace | ByFlow, aSecond: number): Run {
-  const seconds = isStill(to) ? stopsInSeconds : comesInSeconds;
+/**
+ * A run from a date on that goes over from one pace to another, by and by. It takes no longer than it would take to an end
+ * of the release at the pace before, where that is said. So on its way to a far slower one, time covers half of what is left
+ * at most, and never runs into the end.
+ */
+export function runWithChange(
+  from: ExactDate,
+  before: Pace,
+  to: Pace | ByFlow,
+  aSecond: number,
+  untilEnd = Number.POSITIVE_INFINITY,
+): Run {
+  const seconds = Math.min(untilEnd, isStill(to) ? stopsInSeconds : comesInSeconds);
   return { from, pictures: 0, aSecond, change: { before, halves: halvesIn(seconds, aSecond) } };
 }
 
@@ -126,17 +138,22 @@ export function speedOf(run: Run, pace: Pace): Pace {
   return spanOfSteps(inSteps(change.before) * left + inSteps(to) * (halves - left), halves);
 }
 
-/** By which paces a picture shows whatever goes round, at a run on its way to a pace, and how much each of them counts. */
-export function pacesOf(run: Run, pace: Pace): readonly PaceShare[] {
+/** By which paces a picture shows whatever goes round, at a run on its way to a pace. */
+export function roundsByOf(run: Run, pace: Pace): readonly PaceShare[] {
   const { change } = run;
-  if (!change?.turn) return [{ pace: speedOf(run, pace), counts: 1 }];
-  const { from, halves, gone, isFirst } = change.turn;
+  if (!change?.turn) return byOne(speedOf(run, pace), run.from);
+  const { from, since, halves, gone, isFirst } = change.turn;
   const { turned, sped } = partsOf(run);
-  const isOver = gone + turned >= halves && (isFirst || sped >= change.halves);
-  if (isOver) return [{ pace, counts: 1 }];
+  if (gone + turned >= halves && (isFirst || sped >= change.halves)) return byOne(pace, since);
   const counts = halves === 0 ? 0 : softly((gone + turned) / halves);
   if (counts === 0) return from;
-  return [...from.map((one) => ({ ...one, counts: one.counts * (1 - counts) })), { pace, counts }];
+  const before = from.map((one) => ({ ...one, counts: one.counts * (1 - counts) }));
+  return [...before, { pace, counts, since }];
+}
+
+/** Whatever goes round is shown by one pace alone. Since when it is makes no difference to that. */
+export function byOne(pace: Pace, since: ExactDate): readonly PaceShare[] {
+  return [{ pace, counts: 1, since }];
 }
 
 /**

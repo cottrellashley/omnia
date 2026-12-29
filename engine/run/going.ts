@@ -2,7 +2,7 @@ import { isByFlow, isStill, type Pace } from '../../contract/time/pace.ts';
 import type { View } from '../../contract/view.ts';
 import type { Size } from '../act/threads.ts';
 import type { PaceNow } from '../brain/changing.ts';
-import { countedFrom, isChanging, pacesOf, type Run, speedOf } from '../brain/clock.ts';
+import { countedFrom, isChanging, type Run, roundsByOf, speedOf } from '../brain/clock.ts';
 import type { Flight } from '../brain/flight.ts';
 import { countedAnew, type Glide, glideOn } from '../brain/glide.ts';
 import type { SteppedIn } from '../brain/moves.ts';
@@ -223,5 +223,5 @@ export function paceNow({ view, run }: Pick<Going, 'view' | 'run'>, moves: Moves
 /** How time runs in a picture by a run, and by which paces the picture shows whatever goes round. */
 export function runningNow({ view }: Pick<Going, 'view'>, run: Run, moves: Moves): PaceNow {
   const pace = moves.paceOf(view);
-  return { speed: speedOf(run, pace), roundsBy: pacesOf(run, pace) };
+  return { speed: speedOf(run, pace), roundsBy: roundsByOf(run, pace) };
 }

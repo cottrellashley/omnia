@@ -2,15 +2,18 @@ import { describe, expect, test } from 'vitest';
 import type { ExactDate, Span } from '../../contract/time/dates.ts';
 import { isStill, type Pace, STILL } from '../../contract/time/pace.ts';
 import {
+  byOne,
   type Change,
   countedFrom,
   dateOf,
   isChanging,
   isOverAt,
   type Run,
+  roundsByOf,
   runWithChange,
   secondsByFlow,
   speedOf,
+  type TurnOver,
 } from '../../engine/brain/clock.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import { ran } from '../oracles/moves.ts';
@@ -97,16 +100,27 @@ describe.for(WORLDS)('in tiny world %s', (name) => {
 
   /**
    * What a run covers while its pace comes in, half a picture after half a picture. In each of them time runs as fast in
-   * the mean as in its middle. It is given with what it has to be divided by.
+   * the mean as in its middle. It is given with what it has to be divided by. While all that goes round turns over first,
+   * time still runs as it did before.
    */
   const coveredSlowly = ({ pictures, aSecond, change }: Run, pace: Pace): readonly [bigint, bigint] => {
-    const { before, halves } = change as Change;
+    const { before, halves, turn } = change as Change;
     const [was, on, all] = [inFinest(before), inFinest(pace), BigInt(halves)];
+    const waits = turn?.isFirst ? BigInt(turn.halves - turn.gone) : 0n;
     let sum = 0n;
-    for (let half = 1n; half <= 2n * BigInt(pictures); half += 1n) {
-      sum += half <= all ? 2n * all * was + (on - was) * (2n * half - 1n) : 2n * all * on;
+    for (let half = 1n - waits; half <= 2n * BigInt(pictures) - waits; half += 1n) {
+      if (half <= 0n) sum += 2n * all * was;
+      else sum += half <= all ? 2n * all * was + (on - was) * (2n * half - 1n) : 2n * all * on;
     }
     return [sum, 4n * all * BigInt(aSecond)];
+  };
+
+  /** A change in which whatever goes round turns over as well, before the speed changes or after it. */
+  const turning = (run: Run, isFirst: boolean, halves = whole(0, 2 * run.aSecond)): Run => {
+    const { from, change } = run;
+    const { before } = change as Change;
+    const turn = { from: byOne(before, from), since: from, halves, gone: 0, isFirst };
+    return { ...run, change: { ...(change as Change), turn } };
   };
 
   test('while another pace comes in, a run covers what its speed gives in each picture, and the speed never jumps', () => {
@@ -115,12 +129,14 @@ describe.for(WORLDS)('in tiny world %s', (name) => {
       const [from, before, to] = [dateWithin(), whole(0, 4) === 0 ? STILL : pace(), pace()];
       const aSecond = whole(1, 241);
       const asked = whole(0, 4) === 0 ? STILL : to;
-      const begun = runWithChange(from, before, asked, aSecond);
+      const plain = runWithChange(from, before, asked, aSecond);
       const seconds = isStill(asked) ? changes.stopsInSeconds : changes.comesInSeconds;
-      expect(begun.change?.halves).toBe(Math.round(2 * seconds * aSecond));
+      expect(plain.change?.halves).toBe(Math.round(2 * seconds * aSecond));
+      const begun = whole(0, 2) === 0 ? plain : turning(plain, whole(0, 2) === 0);
       expect(speedOf(begun, asked)).toEqual(before);
       const run = { ...begun, pictures: whole(0, 3 * aSecond) };
-      expect(isChanging(run)).toBe(2 * run.pictures < (run.change as Change).halves);
+      const { halves, turn } = run.change as Change;
+      expect(isChanging(run)).toBe(2 * run.pictures < halves + (turn?.halves ?? 0));
       if (!isChanging(run)) expect(speedOf(run, asked)).toBe(asked);
       const [covered, by] = coveredSlowly(run, asked);
       const [low, high] = [start, present].map((end) => (end - inOne(from)) * FINEST) as [bigint, bigint];
@@ -141,7 +157,8 @@ describe.for(WORLDS)('in tiny world %s', (name) => {
         span(BigInt(whole(-1e9, 1e9)) * 7n),
       ];
       const aSecond = whole(2, 241);
-      const all = runWithChange(middle, before, asked, aSecond);
+      const plain = runWithChange(middle, before, asked, aSecond);
+      const all = whole(0, 2) === 0 ? plain : turning(plain, whole(0, 2) === 0);
       const [first, second] = [whole(0, 2 * aSecond), whole(0, 2 * aSecond)];
       const half = { ...all, pictures: first };
       const anew = countedFrom(half, dateOf(half, asked, release), asked);
@@ -153,6 +170,58 @@ describe.for(WORLDS)('in tiny world %s', (name) => {
       // The speed in between is rounded to a nanosecond, and so is the date.
       const lost = Number(inFinest(straight) - inFinest(inTwo)) / Number(FINEST);
       expect(Math.abs(lost)).toBeLessThanOrEqual(2 + second / aSecond);
+      if (!all.change?.turn || !anew.change) continue;
+      const [one, two] = [
+        { ...all, pictures: first + second },
+        { ...anew, pictures: second },
+      ].map((run) => {
+        return roundsByOf(run, asked).map(({ counts }) => counts);
+      });
+      expect(two).toEqual(one);
+    }
+  });
+
+  test('all that goes round turns over from the paces before to the new one alone, and all of them count as one', () => {
+    const middle = dateIn((start + present) / 2n);
+    for (let at = 0; at < 200; at += 1) {
+      const [first, asked, last] = [pace(), pace(), pace()];
+      const aSecond = whole(24, 241);
+      const isFirst = whole(0, 2) === 0;
+      const begun = turning(runWithChange(middle, first, asked, aSecond), isFirst, whole(2, aSecond));
+      const { halves, turn } = begun.change as Change & { turn: TurnOver };
+      expect(roundsByOf(begun, asked)).toEqual(turn.from);
+      const over = { ...begun, pictures: Math.ceil((halves + turn.halves) / 2) };
+      expect(roundsByOf(over, asked)).toEqual(byOne(asked, middle));
+      // Amid that somebody sets one more pace.
+      const waits = isFirst ? 0 : halves;
+      const amid = { ...begun, pictures: Math.floor(waits / 2) + whole(1, Math.ceil(turn.halves / 2) + 1) };
+      const from = roundsByOf(amid, asked);
+      const again = { ...runWithChange(middle, speedOf(amid, asked), last, aSecond), pictures: 1 };
+      const then = {
+        ...again,
+        change: { ...(again.change as Change), turn: { ...turn, from, halves: 60, isFirst: true } },
+      };
+      const paces = roundsByOf(then, last);
+      expect(paces.map(({ pace }) => pace)).toEqual([...from.map(({ pace }) => pace), last]);
+      expect(paces.reduce((sum, { counts }) => sum + counts, 0)).toBeCloseTo(1, 12);
+    }
+  });
+
+  test('on the way to a slower pace, time covers no more than about half of what is left to an end', () => {
+    for (let at = 0; at < 200; at += 1) {
+      const aSecond = whole(24, 241);
+      const seconds = whole(1, 3000) / 1000;
+      // It would take so many seconds to the end at the speed that it has.
+      const from = dateIn(present - 86_400_000_000_000n * BigInt(whole(1, 1_000_000)));
+      const left = present - inOne(from);
+      const before = span((left * 1_000_000n) / BigInt(Math.round(seconds * 1_000_000)));
+      const slower = span(inFinest(before) / FINEST / BigInt(whole(2, 1_000_000)));
+      const run = runWithChange(from, before, slower, aSecond, seconds);
+      const { halves } = run.change as Change;
+      expect(halves).toBe(Math.round(2 * Math.min(seconds, changes.comesInSeconds) * aSecond));
+      const gone = inOne(dateOf({ ...run, pictures: Math.ceil(halves / 2) }, slower, release)) - inOne(from);
+      // The slower pace covers a part of it as well, and the last picture may be counted in full.
+      expect(Number(gone) / Number(left)).toBeLessThan(0.76 + 2 / aSecond / seconds);
     }
   });
 
@@ -161,6 +230,8 @@ describe.for(WORLDS)('in tiny world %s', (name) => {
     const anew = countedFrom(run, run.from, span(10n ** 15n), 120);
     expect(speedOf(anew, span(10n ** 15n))).toEqual(speedOf(run, span(10n ** 15n)));
     expect(anew.change?.halves).toBe(160);
+    const { change } = countedFrom(turning(run, true, 60), run.from, span(10n ** 15n), 120);
+    expect(change).toMatchObject({ halves: 240, turn: { halves: 120, gone: 80 } });
   });
 
   test('the flow comes in as any pace does', () => {

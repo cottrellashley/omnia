@@ -7,7 +7,7 @@ import type { View } from '../../contract/view.ts';
 import type { Action, Glided, Goal } from '../act/actions.ts';
 import type { Refused } from '../act/notices.ts';
 import type { Asked, Size } from '../act/threads.ts';
-import { STOPPED } from '../brain/changing.ts';
+import { stoppedAt } from '../brain/changing.ts';
 import { type Glide, turnOn, zoomOn } from '../brain/glide.ts';
 import { withoutPick } from '../brain/moves.ts';
 import {
@@ -234,7 +234,7 @@ function picked(going: Going, id: Id | 'nothing', known: Known): Reading<Going> 
  */
 function atPace(going: Going, pace: Pace | ByFlow, moves: Moves, aSecond?: number): Going {
   const view = { ...going.view, pace };
-  const now = going.run ? runningNow(going, going.run, moves) : STOPPED;
+  const now = going.run ? runningNow(going, going.run, moves) : stoppedAt(view.date);
   return byRun(
     { ...going, view },
     aSecond === undefined ? undefined : moves.toPace(view, now, aSecond),
