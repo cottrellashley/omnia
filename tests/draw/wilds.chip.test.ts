@@ -94,9 +94,9 @@ describe('ground that nobody has built on', { timeout: PATIENCE }, () => {
 
 describe('the winter on such ground', { timeout: PATIENCE }, () => {
   const frost = (plan: Plan) => inWinter(plan, { snow: true, ice: true });
-  /** The share of a picture that is as light as snow in the sun. */
+  /** The share of a picture that is as light as snow. Hardly any bare rock is, not even in the sun. */
   const white = (picture: readonly number[]) =>
-    picture.filter((light) => light > 150).length / picture.length;
+    picture.filter((light) => light > 215).length / picture.length;
 
   test('adds nothing to ice', async () => {
     for (const name of ['ice', 'pack ice', 'ice floes'] as const) {
@@ -106,8 +106,8 @@ describe('the winter on such ground', { timeout: PATIENCE }, () => {
 
   test('covers bare rock and dry grass', async () => {
     for (const name of ['bare rock', 'wild grass'] as const) {
-      expect(white(await lightOn(name, 300))).toBeLessThan(0.2);
-      expect(white(await lightOn(name, 300, 0, frost))).toBeGreaterThan(0.8);
+      expect(white(await lightOn(name, 300))).toBeLessThan(0.1);
+      expect(white(await lightOn(name, 300, 0, frost))).toBeGreaterThan(0.9);
     }
   });
 
