@@ -61,6 +61,20 @@ const LOOKS = [
   ...['asphalt', 'paving', 'sports ground', 'pier'],
 ] as const;
 
+test.each(['soil', 'gravel', 'paving'])(
+  '%s darkens at the edge of a way but leaves the crossing open',
+  async (look) => {
+    const edge = async (from: number, length: number) => {
+      const piece = { look, begins: [from, 2.65], pixel: 0.01, way: [6, length] } as const;
+      const way = toldOf(await ask(piece, [1, 20]));
+      const patch = toldOf(await ask({ ...piece, way: [0, 0] }, [1, 20]));
+      return way.mean / patch.mean;
+    };
+    expect(await edge(10, 20)).toBeLessThan(0.7);
+    expect(await edge(10, 10)).toBeCloseTo(1);
+  },
+);
+
 test('open water is dark from above, and shows more and more of the sky as somebody comes close', async () => {
   const light = async (pixel: number) => toldOf(await ask({ look: 'water', pixel }, [8, 8])).mean;
   const far = await light(1);

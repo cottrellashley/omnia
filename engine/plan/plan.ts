@@ -292,8 +292,36 @@ export interface LayerSeen {
   readonly isBeneath?: true;
 }
 
+/** A dated settlement in the view from above. */
+export interface TownWash {
+  /** In the ball's axes. The reach is in metres, as it is in a town's ground. */
+  readonly up: Spot;
+  readonly reach: number;
+  readonly chance: number;
+  readonly weight: number;
+}
+export interface Settlements {
+  readonly east: Spot;
+  readonly north: Spot;
+  readonly radius: number;
+  readonly span: number;
+  readonly towns: readonly TownWash[];
+}
+
+/** Endpoints of the farmed share of eligible land, in source cell order. */
+export interface Countryside {
+  readonly column: number;
+  readonly row: number;
+  readonly across: number;
+  readonly cells: Float32Array;
+  readonly gone: number;
+}
+
 /** A whole globe that is drawn from tiles. */
 export interface Globe {
+  /** Only while the dated settlement map can add to the picture seen from above. */
+  readonly settlements?: Settlements;
+  readonly countryside?: Countryside & { readonly strength: number; readonly radius: number };
   readonly of: Id;
   /**
    * How far the crossing from its ball to its tiles has gone, up to 1. Before that begins it is 0, and nothing but the

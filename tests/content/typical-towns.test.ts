@@ -25,7 +25,7 @@ import { placedIn } from '../../kit/templates/typical/placed.ts';
 import { housesOnLevels, timesCoarser } from '../../kit/templates/typical/sets.ts';
 import { onFace } from '../../kit/templates/typical/surfaces.ts';
 import type { GroundToMake } from '../../kit/templates/typical/there.ts';
-import { solidsOnTile } from '../../kit/templates/typical/town/blocks.ts';
+import { heightsOfParts, solidsOnTile } from '../../kit/templates/typical/town/blocks.ts';
 import { townsOnGround } from '../../kit/templates/typical/town/ground.ts';
 import { type HouseThere, housesIn } from '../../kit/templates/typical/town/houses.ts';
 import { asHere } from '../../kit/templates/typical/town/near.ts';
@@ -39,6 +39,7 @@ import {
   stylesOf,
 } from '../../kit/templates/typical/town/solids.ts';
 import { onTileOf } from '../../kit/templates/typical/town/stays.ts';
+import { laidInTown } from '../../kit/templates/typical/town/streets.ts';
 import {
   type Days,
   furthestIn,
@@ -458,6 +459,58 @@ test('a page that has no room for all houses keeps those that stand there the lo
 /** The solids that stand for houses from further up, by how many times they were made coarser. */
 const COARSER = [1, 2, 3] as const;
 
+test.for([0, ...COARSER])('the entire roof stays on land when made coarser %i times', (coarser) => {
+  const town = laid(SINGAPORE, 317);
+  const { wayOf, offsetOf } = town.town;
+  const tile = tileAt(wayOf([0, 0]), 15 - coarser);
+  const on = onTileOf(tile, RADIUS);
+  // A straight shoreline through the middle of the tile, with water to the east.
+  const shore = offsetOf(directionIn(tile, 0.5, 0.5))[0];
+  const isOpen = (way: Direction, _: Offset, room: number) => offsetOf(way)[0] + room < shore;
+  const day = dayOf(SINGAPORE.year);
+  const made = coarser === 0 ? housesOnTile : solidsOnTile(coarser);
+  const houses = [...made(rules, town, on, { isOpen, heightAt: () => 0 }, { from: day, to: day + 1 })];
+  expect(houses.length).toBeGreaterThan(0);
+  for (const { across, up, shape } of houses) {
+    // A row can reach beyond its tile. Its stored origin sits at the tile edge.
+    const { sheet } = placedIn(tile, [across / STEPS_ACROSS, up / STEPS_ACROSS], RADIUS);
+    const [x, y] = offsetOf(sheet.way);
+    const [right, ahead] = sheet.offsetOf(wayOf([x + 1, y]));
+    const { outline } = solidAt(shape, 0).solid.plan;
+    // Allow for the rounding of the footprint on the page.
+    const east = outline.map(([a, b]) => x + a * right + b * ahead);
+    expect(Math.max(...east)).toBeLessThan(shore + 0.05);
+  }
+});
+
+test('the high and low parts of a street keep their order, roof area and volume when seen as a row', () => {
+  const low = { height: 5 };
+  const high = { height: 16 };
+  const houses = [low, { height: 9 }, high];
+  for (const average of [6, 10, 14]) {
+    for (const picked of [[high, low, low], [high, high, low], [high, low], [low], [high]]) {
+      const heights = heightsOfParts(average, houses, picked);
+      expect(heights).toHaveLength(picked.length);
+      expect(Math.min(...heights)).toBeGreaterThanOrEqual(low.height - 1e-8);
+      expect(Math.max(...heights)).toBeLessThanOrEqual(high.height + 1e-8);
+      expect(heights.reduce((sum, one) => sum + one, 0)).toBeCloseTo(picked.length * average);
+      if (picked.length > 1) expect(heights[0]).toBeGreaterThan(heights.at(-1) as number);
+    }
+  }
+});
+
+test('only a plain face made of wood acquires boards, and the recipe stays as it was', () => {
+  const plain = rules.styles.filter(({ walls }) => walls === 'plain');
+  expect(plain.some(({ material }) => material === 'wood')).toBe(true);
+  for (const style of plain) {
+    const faced = styles.get(style.name);
+    if (style.material === 'wood' && style.floor) {
+      expect(faced).toMatchObject({ walls: 'boarded', floor: style.floor, roof: style.roof });
+      expect(faced?.bay).toBeGreaterThan(0);
+    } else expect(faced).toEqual(style);
+  }
+});
+
 describe.for(COARSER)('made coarser %i times', (coarser) => {
   const levels = housesOnLevels({ towns: rules }, RADIUS);
 
@@ -707,6 +760,43 @@ test.for(Object.entries(PAVED))(
     expect(met.get('streets')).toBeGreaterThan(5);
   },
 );
+
+test('streets, pavements and yards keep clear of a narrow channel, even when both ends are dry', () => {
+  const told = PAVED['the Paris of today'] as Told;
+  const town = laid(told, 317);
+  const day = dayOf(told.year);
+  const box = { left: -320, right: 320, low: -320, high: 320 };
+  const isOpen = ([x]: Offset, room: number) => Math.abs(x) > 3 + room;
+  const pieces = [...laidInTown(rules, town, { box, day, from: day, least: 1, isOpen })];
+  // Both banks still have streets close to the water.
+  for (const bank of [-1, 1]) {
+    const close = pieces.filter(({ line }) => line.some(([x]) => bank * x > 0 && bank * x < 45));
+    expect(close.some(({ on }) => LAID_ON[on] === 'streets')).toBe(true);
+  }
+  for (const { line, width = 0 } of pieces) {
+    const side = Math.sign((line[0] as Offset)[0]);
+    expect(line.every(([x]) => side * x > 3 + width / 2)).toBe(true);
+  }
+});
+
+test('new street sections wait for the town to reach them within a page of growth', () => {
+  const town = laid({ ...(TOWNS.Paris as Told), grew: grew([1300, 200], [1325, 900]) }, 317);
+  const box = { left: -420, right: 420, low: -420, high: 420 };
+  const [from, day] = [dayOf(1300), dayOf(1312)];
+  const pieces = [...laidInTown(rules, town, { box, day, from, least: 1, isOpen: () => true })];
+  const streets = pieces.filter(({ on }) => LAID_ON[on] === 'streets');
+  expect(streets.some((street) => street.from === undefined)).toBe(true);
+  expect(streets.some((street) => street.from !== undefined)).toBe(true);
+  for (const { line, from: since = from } of streets) {
+    expect(since).toBeLessThanOrEqual(day);
+    for (const [at, [x, y]] of line.slice(1).entries()) {
+      const [a, b] = line[at] as Offset;
+      const needs = town.town.needs([(x + a) / 2, (y + b) / 2]);
+      const arrived = whenWithin(town.town.of, needs)[0] as Days;
+      expect(since).toBe(Math.max(from, arrived.from));
+    }
+  }
+});
 
 test.for([
   ['a field', { is: 'land', kind: 'field' }, true],

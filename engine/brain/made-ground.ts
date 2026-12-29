@@ -29,8 +29,10 @@ import { isThere } from '../../contract/time/life.ts';
 import type { View, Window } from '../../contract/view.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import type { Known } from '../plan/known.ts';
+import type { Globe, Settlements } from '../plan/plan.ts';
 import { type Need, type RestsOn, SNOW_ACROSS, type SnowSeen } from '../plan/plan.ts';
 import { COMES_OUT } from './coming.ts';
+import { countrysideOn } from './countryside.ts';
 import { type Directory, overAt, type Said } from './entries.ts';
 import { dateToMakeFor, stepToMakeFor } from './flow.ts';
 import type { BallSeen } from './globe.ts';
@@ -41,6 +43,7 @@ import { pagesOfPlates, plateNear } from './plate.ts';
 import { reachedBy } from './reach.ts';
 import type { MayStandIn } from './rising.ts';
 import { highestOver } from './season.ts';
+import { settlementsOn } from './settlements.ts';
 import { halvesOf } from './shares.ts';
 import { plateOfPair } from './stand.ts';
 import { placeIn, type Sight, tileUnder } from './tiles.ts';
@@ -82,6 +85,8 @@ export interface MadeGround {
 
 /** The made grounds of a picture, with what they were worked out from. */
 export interface MadeGrounds {
+  readonly countryside: ReadonlyMap<string, NonNullable<Globe['countryside']>>;
+  readonly settlements: ReadonlyMap<string, Settlements>;
   readonly grounds: readonly GroundOnBall[];
   readonly restsOn: RestsOn;
   /** What is not held of all that says how they are made. */
@@ -111,6 +116,8 @@ export function madeGroundsOn(
   described: readonly GroundOnBall[],
 ): MadeGrounds {
   const asked = new Asked();
+  const countryside = new Map<string, NonNullable<Globe['countryside']>>();
+  const settlements = new Map<string, Settlements>();
   const halves = halvesOf(window);
   const grounds = balls.flatMap((ball): GroundOnBall[] => {
     const { outside, metre, wide } = ball;
@@ -127,6 +134,15 @@ export function madeGroundsOn(
     const plate = plateUnder(known, view, ball, asked);
     if (!rules || (climate !== undefined && !itsClimate) || plate === undefined) return [];
     if (itsKnown !== undefined && !knownGround) return [];
+    const farmed = known.farmed?.(typical);
+    if (farmed && knownGround && pictureOn(outside, view.date)) {
+      const rural = countrysideOn(ball, knownGround, rules.radius, view.date, farmed);
+      if (rural) countryside.set(outside.id, rural);
+    }
+    if (knownGround?.towns && pictureOn(outside, view.date) && rules.levels.houses.length) {
+      const wash = settlementsOn(ball, knownGround.towns, rules, view.date);
+      if (wash) settlements.set(outside.id, wash);
+    }
     if (wide / metre > PIECES_FROM || !isAnyMapThere(outside, rules, view.date)) return [];
     const by = {
       ball,
@@ -148,7 +164,7 @@ export function madeGroundsOn(
     asked.also(pieces);
     return [groundOn(known, ball, { rules, page: typical, plate, pieces, date: view.date, highest })];
   });
-  return { grounds, restsOn: asked.restsOn, needs: asked.needs };
+  return { grounds, countryside, settlements, restsOn: asked.restsOn, needs: asked.needs };
 }
 
 /** What a picture asks for until it is known how its ground is made. */
@@ -568,12 +584,13 @@ export function inPlaceOfMade(
   known: Known,
   { rules, pageFor, before, shows, ...made }: MadeGround,
   wanted: StaysOnMade,
+  mayBorrow: boolean,
 ): InPlaceOfMade | undefined {
   const { sort, page, tile } = wanted;
   const set = rules.levels[sort].find(({ level }) => level === tile.level) as TypicalSet;
   const isHere = known.stays(page) !== undefined;
-  if (isHere && (sort !== 'covers' || !isStillComing(known, page))) {
-    shows(sort, tile, page);
+  if (!mayBorrow || (isHere && (sort !== 'covers' || !isStillComing(known, page)))) {
+    if (isHere) shows(sort, tile, page);
     return undefined;
   }
   const other = heldOf(known, before(sort, tile));

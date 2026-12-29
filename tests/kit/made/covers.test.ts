@@ -170,3 +170,36 @@ test('ground of one cover alone is a few squares', () => {
     }
   }
 });
+
+test('a clearing keeps its place from the first net that can show it down to the sites of trees', () => {
+  const made = ground({ surfaces: [LAND] });
+  const exact = groundThere(made, 0);
+  const plots = exact.kinds.flatMap((kind) =>
+    kind.of.covers.slice(1).map(({ across }, i) => ({ kind, across, nth: i + 1 })),
+  );
+  const tile = tileOn(11);
+  for (const level of [10, 11, 12, 13, 14, 15]) {
+    const square = widthOf(RADIUS, level) / SQUARES_OF_NET;
+    const shown = groundThere(made, square);
+    for (const { kind, across, nth } of plots) {
+      const patch = patchAt(RULES, RADIUS, kind, nth, square);
+      if (square > across) {
+        expect(patch).toBeUndefined();
+        continue;
+      }
+      const full = patchAt(RULES, RADIUS, kind, nth, 0);
+      if (!full || !patch) throw new Error('The cover fits the net.');
+      for (let i = 0; i < 64; i++) {
+        const place = placeIn(tile, (i % 8) / 8, Math.floor(i / 8) / 8);
+        const [x, y, z] = place.way;
+        const at = [RADIUS * x, RADIUS * y, RADIUS * z] as const;
+        expect(patch(...at)).toBe(full(...at));
+        const height = shown.heightAt(place);
+        shown.goTo(place);
+        expect(height).toBe(shown.height());
+        exact.goTo(place);
+        expect(shown.inside).toEqual(exact.inside);
+      }
+    }
+  }
+});

@@ -382,7 +382,13 @@ fn add_spot(
     ), wider.share);
   }
   // A road comes with what the ground looks like now.
-  let lines = vec2f(river_line(long * off_line.x, pen), (1 - left.y) * road_line(long * off_line.y, pen));
+  // Retain a readable channel where an old map is magnified. The source
+  // supplies its axis. A broader stroke here makes no claim about width.
+  // Taper the emphasis out over a wider region. A narrow river on the
+  // scale of a continent must read as a line, even on coarse source tiles.
+  let span = under.pixel * min(eye.pixels.x,eye.pixels.y);
+  let nib = pen * (1 + 1.48*smoothstep(4,24,long/pen)*(1-smoothstep(0.006,0.044,span)));
+  let lines = vec2f(river_line(long * off_line.x, nib), (1 - left.y) * road_line(long * off_line.y, pen));
   (*sum).lines += counts * lines;
 }
 

@@ -67,6 +67,46 @@ describe('clouds', { timeout: PATIENCE }, () => {
   /** On this day the sky is one weather alone, and it lies as it does on the map. */
   const day = 3 * 3281;
 
+  test('a cloud shades only the sunlit side, and only while the weather can be followed', async () => {
+    // Hold the light on the water still. Turn just the lamp that the dated weather sees
+    // so the change of light can only have come from clouds between it and the ground.
+    const it = { ...seaAt(FROM_NORTH), drawn: 'globe' as const };
+    const picture = (lamp: Spot, pace = 0) =>
+      drawn(
+        planByHand({
+          date: { day, nanoseconds: 0 },
+          things: [it],
+          lamps: [sun],
+          pace,
+          globes: [
+            {
+              of: it.thing,
+              gone: 1,
+              at: it.at,
+              radius: RADIUS,
+              axes: FROM_NORTH,
+              layers: [],
+              dated: { lamp, season: [0, 0], evened: 0, lit: 0, ice: 0, sea: 0 },
+            },
+          ],
+        }),
+      );
+    const still = await picture([0, 0, 0]);
+    for (const x of [-1, 1]) {
+      const shaded = await picture([x, 0, 0]);
+      let dimmer = 0;
+      for (const { first, way } of onBall()) {
+        const change = (still[first + 2] ?? 0) - (shaded[first + 2] ?? 0);
+        if (x * way[0] < 0 && change !== 0) throw new Error('The night side changed.');
+        if (change > 2) dimmer++;
+      }
+      expect(dimmer).toBeGreaterThan(100);
+    }
+    const fast = 12 * 86_400;
+    const mean = Buffer.from(await picture([0, 0, 0], fast));
+    expect(mean.equals(Buffer.from(await picture([1, 0, 0], fast)))).toBe(true);
+  });
+
   /** The weather in the file, as a browser takes it apart. */
   async function readMap(): Promise<(side: number, across: number, down: number) => number> {
     const { side } = SKY;

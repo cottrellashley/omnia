@@ -77,6 +77,17 @@ const DAWNS = 0.2;
 // A parallel view has no place that the eye stands at. For the air it stands so many widths before what it looks at.
 const STANDS = 1.2;
 
+// The camera can see through a clear blue sky. Keep the old exposure in dust and smoke,
+// while a body is still a point of light and when the eye is close to the ground.
+fn blue_sky(body: Body) -> f32 {
+  // Without a lamp there is no blue sky to light the dark side. What the eye
+  // still makes out of the ground then has only its own colour in NIGHT.
+  if body.lamps.y == 0 { return 0; }
+  let clear = smoothstep(0.005, 0.07, body.air.scatters.b - body.air.scatters.r) *
+    (1 - smoothstep(0.01, 0.1, body.air.haze + body.air.soot));
+  return clear * smoothstep(0.045, 0.25, body.radius) * (1 - smoothstep(8, 30, body.radius));
+}
+
 @vertex
 fn whole(@builtin(vertex_index) corner: u32) -> @builtin(position) vec4f {
   return vec4f(vec2f(vec2u(corner << 1, corner) & vec2u(2)) * 2 - 1, 0, 1);
@@ -294,6 +305,8 @@ fn lit(surface: Surface, point: vec3f, toward: vec3f) -> vec3f {
   var sum = vec3f(0);
   var night = 1.0;
   var day = 0.0;
+  let sky = blue_sky(body);
+  let water = sky * wet_in(surface.gloss);
   for (var next = 0u; next < body.lamps.y; next += 1) {
     let lamp = lamps[body.lamps.x + next];
     let way = normalize(lamp.way - out);
@@ -315,7 +328,11 @@ fn lit(surface: Surface, point: vec3f, toward: vec3f) -> vec3f {
     let size = lamp.radius / length(lamp.way);
     let is_up = mix(saturate(0.5 + rise / max(2 * size, 0.01)), smoothstep(-0.02, 0.16, rise), gathered(body.air));
     // It takes the angle of the ground that one pixel sees.
-    sum += reaches * is_up * thrown_back(surface, way, toward, pixel / body.radius);
+    let back = thrown_back(surface, way, toward, pixel / body.radius);
+    // Keep the bright heart of a reflection silver. Its edges take the colour of
+    // the water under a blue sky.
+    let sea = water * (1 - smoothstep(0.04, 0.26, back.r));
+    sum += reaches * is_up * back * mix(vec3f(1), vec3f(0.38, 0.92, 1.23), sea);
     // The dim light goes as that of the lamp comes, and not as the lamp comes up. A lamp that stands low gives almost nothing
     // yet, so a dark line would run all along between day and night.
     night -= is_up * smoothstep(0, DAWNS, rise) * max(max(reaches.r, reaches.g), reaches.b);
@@ -327,7 +344,13 @@ fn lit(surface: Surface, point: vec3f, toward: vec3f) -> vec3f {
   sum += surface.gives * burns;
   let seen = max(dot(surface.faces, toward), 0);
   let used = pow(clamp(body.radius, NEARS.x, NEARS.y) / NEARS.x, 1.5);
-  return sum + surface.colour * used * NIGHT * (0.25 + 0.75 * seen * seen) * saturate(night);
+  let dim = surface.colour * used * NIGHT * (0.25 + 0.75 * seen * seen);
+  // The same convention as NIGHT, for a globe in clear air. On the dark side the eye can still
+  // make out a coast against the water. Only the lamps mark settlements.
+  // Open water is already blue. Keep its night exposure below the diffuse glow of land.
+  let tint = vec3f(0.7, 0.85, 1.45 - 0.45 * water);
+  let reflected = mix(dim, dim * tint + vec3f(0.0012, 0.0045, 0.012) * (1 - 0.85 * water), sky);
+  return sum + reflected * saturate(night);
 }
 
 // How much light the sky over a spot gives, for a lamp that stands so high. Before it comes up, the air is lit already.
@@ -413,6 +436,11 @@ fn behind_air(sum: vec3f, which: u32, thing: u32, cover: f32, place: vec2f, way:
   let pixel = pixel_at(body.middle.z, eye) / body.radius;
   let top = top_of(body.air);
   if apart - 0.5 * pixel >= top { return sum; }
+  let clear = blue_sky(body);
+  // Attenuate the veil over the centre of a clear globe. Toward the horizon the path
+  // through that blue air grows longer and the scattered light takes over.
+  let rim = smoothstep(0.65, 1, apart);
+  let blue = mix(vec3f(1), mix(vec3f(0.30, 0.64, 0.89), vec3f(0.46, 1.30, 1.95), rim), clear);
   let aside = closest / max(apart, 1e-9);
   let picture = body.middle.z * step / body.radius + dot(beside, onward);
   let stands = picture - (comes_out(body) + STANDS) * step / body.radius;
@@ -460,7 +488,7 @@ fn behind_air(sum: vec3f, which: u32, thing: u32, cover: f32, place: vec2f, way:
       left = goes_on / comes.w;
       let ground = min(apart, 1) * aside + max(ends, stands) * onward;
       let reaches = left_of_shadows(body, next, body.middle + body.radius * ground, lamp);
-      result += cover * reaches * comes.rgb / comes.w * lamp.gives;
+      result += cover * reaches * comes.rgb / comes.w * lamp.gives * blue;
     }
     if open > 0 {
       var comes = vec4f(0);
@@ -473,7 +501,7 @@ fn behind_air(sum: vec3f, which: u32, thing: u32, cover: f32, place: vec2f, way:
         if at + 1 == ways { break; }
       }
       let reaches = left_of_shadows(body, next, body.middle + body.radius * max(apart, 1) * aside, lamp);
-      result += open * reaches * comes.rgb / comes.w * lamp.gives;
+      result += open * reaches * comes.rgb / comes.w * lamp.gives * blue;
     }
     if next + 1 == body.lamps.y { break; }
   }

@@ -506,6 +506,8 @@ Three cheap tests close what the second world leaves open. Rename every name and
 
 ## One place, several kinds of change
 
+A projected landscape can reuse the same [settlement curve and farm maps](handoff/landscape.md) as the generated ground. Only records for a nearby area are needed on the chip. Source tiles have priority when the table is full.
+
 A shared subject can take part in several [processes](handoff/earth-change.md). Declare a field by subject, property, frame, footprint and unit. Give it a release and revision. The process names its domain, prepared evidence and characteristic detail lifetime. A change of river course can affect an entire catchment. A change of service on a crossing can leave its structure untouched. Review these dependencies before dividing results into pages.
 
 Answer the field directly at the View's instant. Evidence carries its own spatial support, uncertainty and sources. Disputed, unavailable, absent and inferred answers remain distinguishable. A separate query keeps crossed boundaries in order and reports gaps in coverage. Only the depiction depends on the projection and pace. An approximate representation must honour the selected identity and important connections. The four scales and their current tests are in [D-0278](decisions/0278-earth-change.md).

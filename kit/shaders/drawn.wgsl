@@ -126,8 +126,9 @@ fn lamps_lit(rise: f32, theme: Theme) -> f32 {
 // `strokes`: how light the water is there, and how much of a lighter stroke, as `strokes_of` lays them. `near`: how near the
 // shore is, from 0 for open water to 1. `seen`: how much of the lamp is seen from it.
 fn water_wash(strokes: vec2f, near: f32, seen: f32, rise: f32, theme: Theme) -> vec3f {
-  let deep = mix(theme.deep.rgb, theme.light.rgb, smoothstep(-0.54, 1.08, strokes.x));
-  let stroke = deep * (1 + 0.14 * smoothstep(0.23, 0.5, strokes.y));
+  let trough = theme.deep.rgb * vec3f(0.62, 0.77, 0.88);
+  let deep = mix(trough, theme.light.rgb, smoothstep(-0.58, 1.16, strokes.x));
+  let stroke = deep * (1 + 0.09 * smoothstep(0.23, 0.5, strokes.y));
   let wash = mix(stroke, theme.light.rgb * SHALLOWS, 0.6 * near);
   let shaded = mix(IN_SHADE, vec3f(1), seen);
   return wash * mix(theme.night.rgb, shaded, by_day(rise));

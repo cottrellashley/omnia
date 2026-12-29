@@ -83,7 +83,8 @@ fn steep_of(rows: Rows, high: f32, apart: f32) -> vec2f {
 
 // What the ground of a whole field has: no soil is as good in one place as in another, and none is as wet.
 fn uneven(spot: Spot) -> f32 {
-  return (1 + 0.1 * soft(spot, 128, 31)) * (1 + 0.07 * soft(spot, 16, 32)) * (0.94 + 0.12 * spot.chance);
+  let soil = 0.72 * soft(spot, 128, 31) + 0.49 * soft(spot, 16, 32);
+  return (0.80 + 0.40 * smoothstep(-0.36, 0.36, soil)) * (0.94 + 0.12 * spot.chance);
 }
 
 // Whoever sows or ploughs goes to and fro, some metres wide each time. No two of these ways turn out quite alike.
@@ -275,7 +276,11 @@ fn strips(crops: vec4u, wide: f32, varies: f32, spot: Spot) -> Ground {
   let dice = dice_for(vec2f(which_of(rows.at), 0), spot, 3);
   let seen = 1 - smoothstep(0.35, 1.0, rows.fine);
   let crop = crops[u32(dice.x * 3.999)];
-  var colour = mix(mean, all[crop] * (0.88 + 0.24 * dice.y), seen) * uneven(spot);
+  // On one strip the crop ripens before the next. In the damp spots it stays greener along the baulks.
+  let ripe = dice.y - 0.5;
+  let laid = soft(spot, 32, 72) + 0.68 * soft(spot, 8, 73);
+  let tone = vec3f(1) + ripe * vec3f(0.60, 0.29, -0.24);
+  var colour = mix(mean, all[crop] * tone, seen) * uneven(spot);
   let baulk = max(0.5, 0.9 * spot.pixel) / apart;
   let between = stripe(rows.at, 0, baulk, rows.fine) * min(1, 0.5 / (baulk * apart));
   var leans = seen * steep_of(rows, 0.32, apart);
@@ -291,7 +296,8 @@ fn strips(crops: vec4u, wide: f32, varies: f32, spot: Spot) -> Ground {
     leans += (1 - is_bare) * ears.yz;
   }
   colour *= 1 + 0.08 * soft(spot, 2, 50);
-  colour = mix(colour, MEADOW_GRASS * 0.72, 0.8 * between * seen);
+  let beside = stripe(rows.at, 0, 0.18, rows.fine) * smoothstep(-0.32, 0.30, laid);
+  colour = mix(colour, MEADOW_GRASS * 0.72, seen * max(0.8 * between, 0.52 * beside));
   return Ground(colour, 0, 1, leans, 0.3 * between * seen * smoothstep(3.0, 0.6, spot.pixel));
 }
 

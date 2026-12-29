@@ -66,3 +66,51 @@ fn with_flat_air_units(wall: Painted, on: OnWall, window: Window) -> Painted {
   shaded.colour *= 1 - 0.4 * under;
   return covered_by(shaded, vec3f(0.46, 0.46, 0.44), 0.85 * box);
 }
+
+// A pair of shutters beside a window. A house has one paint, each room opens its shutters by a different amount.
+// Leave the end of each bay for the post or the corner, and the lowest part of the wall for a door.
+fn with_shutters(wall: Painted, on: OnWall, window: Window) -> Painted {
+  if on.own.y < 0.28 { return wall; }
+  let seen = has_floors(on) * (1 - smoothstep(0.1, 0.36, max(on.step.x, on.step.y)));
+  if seen == 0 { return wall; }
+  let side = select(-1.0, 1.0, on.here.x > 0);
+  let half = (window.ends.x - 0.5) * on.cell.x;
+  let leaf = min(half, 0.39 * on.cell.x - half - 0.04);
+  if leaf <= 0.09 { return wall; }
+  let high = (window.ends.y - window.begins.y) * on.cell.y;
+  let middle = vec2f(side * (half + 0.04 + leaf / 2), (window.ends.y + window.begins.y) * on.cell.y / 2);
+  let board = Block(middle, vec2f(leaf, high) / 2, 0.055 + 0.06 * on.chance.z);
+  let at = on.here - middle;
+  let panel = in_box(at, board.half - 0.06, on.pixel);
+  let slats = stripe(at.y / 0.085, 0, 0.25, on.pixel.y / 0.085);
+  let hinges = band(abs(at.y), high * 0.31, high * 0.31 + 0.046, on.pixel.y);
+  let wood = mix(vec3f(0.15, 0.065, 0.036), vec3f(0.035, 0.105, 0.08), step(0.37, on.own.z));
+  let paint = mix(wood, vec3f(0.062, 0.12, 0.17), step(0.72, on.own.z)) * (0.8 + 0.65 * on.own.x);
+  let colour = paint * (1 - 0.5 * panel * slats) * (1 - 0.7 * hinges);
+  let shaded = shaded_by(wall, on.here, board, seen, on);
+  return with_block(shaded, on.here, board, colour, seen, on);
+}
+
+// A recessed balcony has an opening, a low parapet and a rail. The edge of the floor shades the opening below.
+fn with_balconies(wall: Painted, on: OnWall) -> Painted {
+  if on.own.x < 0.15 { return wall; }
+  let every = select(2.0, 3.0, on.own.x < 0.42);
+  let many = select(1.0, 2.0, on.own.x > 0.78);
+  let bays = stripe(on.grid.x / every, 0, many / every, on.step.x / every);
+  let upper = band(on.at.y, on.floors.x + on.cell.y, on.floors.y, on.pixel.y);
+  let inset = stripe(on.grid.x, 0.055, 0.945, on.step.x) * bays * upper;
+  let opening = stripe(on.grid.y, 0.07, 0.96, on.step.y) * inset;
+  let shade = stripe(on.grid.y, 0.67, 0.96, on.step.y) * inset;
+  var front = wall;
+  front.colour *= 1 - 0.45 * opening;
+  front.lamp *= 1 - 0.88 * shade;
+  front.open *= 1 - 0.36 * opening;
+  let high = min(1.03 / on.cell.y, 0.43);
+  let solid = high * (0.18 + 0.57 * on.own.y);
+  let stone = mix(on.colour, vec3f(0.57, 0.54, 0.49), 0.55);
+  front = covered_by(front, stone, stripe(on.grid.y, 0, solid, on.step.y) * inset);
+  let bars = stripe(on.at.x / 0.16, 0, 0.17, on.pixel.x / 0.16);
+  let top = stripe(on.grid.y, high, high + 0.025, on.step.y);
+  let rail = bars * stripe(on.grid.y, solid, high, on.step.y);
+  return covered_by(front, vec3f(0.038, 0.045, 0.05), saturate(top + rail) * inset);
+}

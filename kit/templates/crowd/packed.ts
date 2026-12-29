@@ -20,7 +20,9 @@ import { pushSigned, pushWhole, Wholes, wholeAt } from '../whole.ts';
  * length is in steps of 1/16 m.
  *
  * Whole numbers are written as `../whole.ts` has them. The first of the five bytes that the table of a page leaves to
- * whoever draws a stay says what they are, by its place in the list of crowds. The other four are 0.
+ * whoever draws a stay says what they are, by its place in the list of crowds. The second byte says who is left out of
+ * a file and is 0 for plants. On generated ground the third is 1 to 255 for a closed canopy, from the lowest stands to
+ * the tallest. It is 0 on all cooked pages and for plants that stand apart. The last two are 0.
  */
 
 /** A tree, in metres from its place on the page: to the right of the way that this faces, ahead, and up. */

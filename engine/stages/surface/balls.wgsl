@@ -50,6 +50,9 @@ struct Ball {
   @align(16) climate: ClimateMaps,
   // Of one that gives light, how many times as hot it is as one whose light is white.
   warmth: f32,
+  // The optional settlement grid in the map table, counted from one.
+  settlements: u32,
+  countryside: u32,
 }
 
 // The sheets of one layer: the first in the list, and how many.
@@ -385,7 +388,7 @@ fn ground_at(ball: u32, spot: Ground, toward: vec3f, square: f32, pixel: f32) ->
   var skin = Skin(vec3f(0), 0, vec3f(0), 1, vec3f(0), 0);
   var left = 1.0;
   if balls[ball].sky.share > 0 {
-    let over = clouds(bare, balls[ball].sky);
+    let over = clouds(bare, balls[ball].sky, balls[ball].dated.lamp * balls[ball].pictured);
     skin = added(skin, over, axes, over.hides);
     left -= over.hides;
   }
@@ -396,6 +399,12 @@ fn ground_at(ball: u32, spot: Ground, toward: vec3f, square: f32, pixel: f32) ->
   if PICTURED { seen = picture_at(ball, spot, toward, square, pixel); }
   if PICTURED && seen.share > 0 {
     seen = at_its_date(seen, balls[ball].dated, bare.at, pixel, balls[ball].radius);
+    if balls[ball].countryside != 0 && seen.land > 0 && eye.drawn > 0 {
+      seen = over_fields(seen, balls[ball].countryside - 1, bare.at, covers, balls[ball].dated);
+    }
+    if balls[ball].settlements != 0 && seen.land > 0 && eye.drawn > 0 {
+      seen = over_settlements(seen, balls[ball].settlements - 1, bare.at, covers, balls[ball].dated);
+    }
   }
   var ground = matt(vec3f(0));
   let look = balls[ball].look;

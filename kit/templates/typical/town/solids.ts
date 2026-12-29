@@ -28,8 +28,8 @@ export type HouseMade = StayMade & Days & { readonly chance: number };
 
 /** What the houses ask of the ground under them. */
 export interface UnderHouses {
-  /** Whether a house may stand on a way out of the globe, which comes through the tile at a place. */
-  readonly isOpen: (way: Direction, inTile: Offset) => boolean;
+  /** Whether a house has room to stand here, so many metres to every side. */
+  readonly isOpen: (way: Direction, inTile: Offset, room: number) => boolean;
   /** On which day the ground there goes to another town, if it ever does. No house of this one is left there from then on. */
   readonly goesOn?: (way: Direction) => number;
   /** How high the ground lies at a place of the tile or a little beside it, in metres over the globe. */
@@ -115,9 +115,15 @@ const STYLES = new WeakMap<TypicalTowns, ReadonlyMap<string, Style>>();
 export function stylesOf(rules: TypicalTowns): ReadonlyMap<string, Style> {
   const known = STYLES.get(rules);
   if (known) return known;
-  const styles = new Map(rules.styles.map((style) => [style.name, style]));
+  const styles = new Map(rules.styles.map((style) => [style.name, facedWith(style)]));
   STYLES.set(rules, styles);
   return styles;
+}
+
+/** A plain wall of wood has no windows. Its bays are the spaces between the posts that carry its boards. */
+function facedWith(style: Style): Style {
+  if (style.walls !== 'plain' || style.material !== 'wood' || !style.floor) return style;
+  return { ...style, walls: 'boarded', bay: style.bay ?? 2.1 };
 }
 
 /** The box on the sheet of a town that a tile lies in, with so many metres more on each side. */
@@ -193,6 +199,13 @@ interface Built {
   readonly falls: number;
 }
 
+/** How far from its middle an outline reaches, in metres. */
+export function roomFor([x, y]: Offset, line: readonly Offset[]): number {
+  let far = 0;
+  for (const [a, b] of line) far = Math.max(far, (a - x) ** 2 + (b - y) ** 2);
+  return Math.sqrt(far);
+}
+
 /** Nobody builds in water, on ice, on ground that another town has, or on a cliff. */
 function builtOn(
   told: HouseThere,
@@ -203,7 +216,8 @@ function builtOn(
 ): Built | undefined {
   const way = town.wayOf(told.middle);
   const at = on.inTile(way);
-  if (!at || at[0] < 0 || at[1] < 0 || at[0] >= 1 || at[1] >= 1 || !under.isOpen(way, at)) return undefined;
+  if (!at || at[0] < 0 || at[1] < 0 || at[0] >= 1 || at[1] >= 1) return undefined;
+  if (!under.isOpen(way, at, roomFor(told.middle, told.outline))) return undefined;
   const to = Math.min(told.to, under.goesOn?.(way) ?? told.to);
   if (to <= Math.max(told.from, asked.from)) return undefined;
   const house = to < told.to ? { ...told, to } : told;

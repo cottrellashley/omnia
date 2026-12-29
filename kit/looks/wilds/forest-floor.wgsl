@@ -163,19 +163,34 @@ fn crown_at(at: vec2f, turn: vec2f, pixel: f32) -> Cushion {
 }
 
 // Trees that are too small to be drawn one by one leave the ground to this. From afar a wood is its crowns, one beside the
-// other with dark gaps between them. Coming closer one sees more and more of its floor. That takes eight and a half halvings
+// other with dark gaps between them. Coming closer one sees more and more of its floor. That takes nine and a half halvings
 // of the view, so no step of a zoom shows it. `broad`: how the land itself leans. `stand`: how light the trees are there, and how warm.
-fn crowns_over(floor: Bed, at: vec2f, broad: vec2f, stand: vec2f, pixel: f32) -> Bed {
-  let much = saturate(log2(pixel / 0.025) / 8.5);
+fn crowns_over(floor: Bed, at: vec2f, broad: vec2f, stand: vec2f, bend: vec2f, pixel: f32) -> Bed {
+  let much = saturate(log2(pixel / 0.025) / 9.5);
   if much <= 0 { return floor; }
   // Great ones, and others that fill the gaps.
   var one = crown_at(at, vec2f(-23, 58), pixel);
   let great = crown_at(at, vec2f(37, 11), pixel);
   if great.high > 0.55 * one.high { one = great; }
+  // At a few metres per pixel the trees run together. Their clumps still catch the sun on one side,
+  // and the darker spaces between them break up the edge of each stand.
+  let together = smoothstep(0.8, 4.8, pixel) * smoothstep(18, 6, pixel);
+  if together > 0 {
+    var clump = crown_at(at + 19 * bend, vec2f(11, -5), pixel);
+    // A second growth fills some gaps. Its angle and size differ, so the clumps never line up in rows.
+    let low = crown_at(at - 8 * bend, vec2f(-9, 15), pixel);
+    if 0.82 * low.high > clump.high {
+      clump = low;
+      clump.high *= 0.82;
+    }
+    one.high = mix(one.high, 0.22 + 0.70 * clump.high, 0.68 * together);
+    one.leans = mix(one.leans, 0.72 * clump.leans, together);
+    one.dice = mix(one.dice, clump.dice, together);
+  }
   // Closer by only their green is left, and no shape.
   let shape = saturate(log2(pixel / 0.15) / 3.5);
   let light = 0.25 + 1.25 * mix(HALF_UP, one.high * (0.75 + 0.5 * one.dice.x), shape);
-  let warm = stand.y + 0.35 * shape * (one.dice.y - 0.5);
+  let warm = clamp(stand.y + 0.48 * shape * (one.dice.y - 0.5), -0.75, 0.75);
   let colour = CROWNS * stand.x * light * vec3f(1 + warm, 1, 1 - warm);
   let leans = broad + mix(floor.leans - broad, shape * one.leans, much);
   // An eye sees about the root of how bright something is. So by their roots each step of a zoom looks the same.
@@ -273,7 +288,14 @@ fn wild(spot: Spot) -> Ground {
     bed = fern_on(bed, spot.close + 0.1 * finest.wz, vec2f(-3, 2), 0.7, 0.9 * light, pixel);
     bed = fern_on(bed, spot.close - 0.1 * finest.zw, vec2f(1, -4), 0.6, 0.85 * light, pixel);
   }
-  let stand = vec2f(1 + 0.5 * wide.w + 0.45 * vast.w + 0.42 * fine.w, 0.26 * wide.z + 0.17 * fine.z);
-  bed = crowns_over(bed, spot.at, 12 * vast.xy + 5 * wide.xy, stand, pixel);
+  // At the scale of a grove the crowns touch. Keep the shadows in the hollows and pick out the
+  // taller stands, with a ragged fringe of small crowns between them.
+  let high = smoothstep(-0.28, 0.37, 0.72 * wide.w + fine.w + 0.34 * finer.w);
+  let lit = 0.55 + 0.90 * high + 0.50 * vast.w;
+  let grove = vec2f(max(0.1, lit), 0.28 * wide.z + 0.23 * fine.z + 0.45 * (high - 0.48));
+  // Before a view spans many miles let the broad hills take over, so no stand repeats.
+  let afar = vec2f(1 + 0.5 * wide.w + 0.45 * vast.w + 0.42 * fine.w, 0.26 * wide.z + 0.17 * fine.z);
+  let stand = mix(grove, afar, smoothstep(10, 24, pixel));
+  bed = crowns_over(bed, spot.at, 12 * vast.xy + 5 * wide.xy, stand, wide.zw + 0.74 * fine.zw, pixel);
   return Ground(bed.colour, 0, 1, bed.leans, bed.ink);
 }

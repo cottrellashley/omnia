@@ -17,8 +17,8 @@ interface Weather {
   readonly light: readonly [least: number, most: number];
 }
 
-const ON_WALLS: Weather = { faded: [0, 0.25], light: [0.88, 1.08] };
-const ON_ROOFS: Weather = { faded: [0.1, 0.55], light: [0.78, 1.16] };
+const ON_WALLS: Weather = { faded: [0, 0.25], light: [0.82, 1.12] };
+const ON_ROOFS: Weather = { faded: [0.05, 0.45], light: [0.68, 1.22] };
 
 /** The seed of the shades of a house. */
 const SHADED = 57;
@@ -31,13 +31,16 @@ export function shadesOf(seed: number): number {
 /** The dress of a house in one of its shades (`kit/templates/building/dress.ts`). */
 export function inShades(dress: Uint8Array, shades: number): Uint8Array {
   const { wallColour, roofColour } = dressIn(dress);
-  const wall = dyeOf(weathered(wallColour, ON_WALLS, seedIn(SHADED, Math.floor(shades / SHADES))));
-  const over = dyeOf(weathered(roofColour, ON_ROOFS, seedIn(SHADED, SHADES + (shades % SHADES))));
+  const wall = dyeOf(weathered(wallColour, ON_WALLS, Math.floor(shades / SHADES)));
+  const over = dyeOf(weathered(roofColour, ON_ROOFS, SHADES + (shades % SHADES)));
   return Uint8Array.of(wall % 256, wall >> 8, over % 256, over >> 8, dress[4] as number);
 }
 
-function weathered(colour: Rgb, { faded, light }: Weather, seed: number): Colour {
-  const [gone, times] = [between(faded, thrown(seed, 0)), between(light, thrown(seed, 1))];
+function weathered(colour: Rgb, { faded, light }: Weather, shade: number): Colour {
+  // Eight random draws clustered at the bright end made most roofs the same after rounding to a page.
+  // Use the whole range of lightness. A house still draws both its shades and its fading by chance.
+  const gone = between(faded, thrown(seedIn(SHADED, shade), 0));
+  const times = between(light, (shade % SHADES) / (SHADES - 1));
   const grey = (colour[0] + colour[1] + colour[2]) / 3;
   const told = colour.map((part) => {
     const shown = Math.min(255, Math.round(times * (part + gone * (grey - part))));

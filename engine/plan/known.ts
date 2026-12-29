@@ -76,6 +76,8 @@ export interface Known {
   outlines(page: PageName): readonly LayerOutlines[] | undefined;
   /** What has to be known of the rules for all ground of a globe that nobody has described, out of the page with them. */
   typical(page: PageName): TypicalHeader | undefined;
+  /** Name of the farmed fraction, from that same page's rules for villages. */
+  farmed?(page: PageName): string | undefined;
   /** What is there on a piece of such ground, out of a page that was made for it. */
   here(page: PageName): HereMade | undefined;
   /**

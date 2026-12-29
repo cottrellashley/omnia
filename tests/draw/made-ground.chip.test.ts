@@ -162,6 +162,21 @@ describe('on the way in', { timeout: PATIENCE }, () => {
   /** Here the globe is a desert, and shows none of the lakes that the rules for this ground know nothing of. */
   const DESERT = [10, 30] as const;
 
+  test('the shapes of toned ground take the lead before two outlines could meet halfway', async () => {
+    const { fromMetres, toMetres } = limits.pictures.coverShows;
+    const plan = await release.planned(viewOf(DESERT, (fromMetres + toMetres) / 2), WINDOW);
+    expect(plan.lands[0]?.toned).toBe(1);
+    expect(plan.lands[0]?.covered).toBeLessThan(0.5);
+    const withCover = (covered: number) =>
+      pixelsOf({ ...plan, lands: plan.lands.map((land) => ({ ...land, covered })) });
+    const coming = await pixelsOf(plan);
+    const difference = (other: Buffer) =>
+      coming.reduce((sum, byte, at) => sum + Math.abs(byte - (other[at] ?? 0)), 0);
+    const before = difference(await withCover(0.03));
+    const after = difference(await withCover(1));
+    expect(after).toBeLessThan(before);
+  });
+
   test('made ground has the colours of its globe once all of its shapes are out', async () => {
     const plan = await release.planned(viewOf(DESERT, fromMetres), WINDOW);
     expect(plan.lands[0]).toMatchObject({ covered: 1, toned: 1 });

@@ -105,7 +105,9 @@ fn lot_at(at: vec2f, rows: Rows) -> Lot {
   lot.own = own;
   lot.seen = seen;
   let thin = min(lies.y / USUAL_ROW, 1);
-  let low = min(rows.high / HIGH_ENOUGH, 1) * thin * seen.y;
+  // A narrow plot leaves less room for a yard, but a storey still throws a shadow. On a shallow row the old
+  // proportional height made adjoining houses look like one long roof until a visitor could see them individually.
+  let low = min(rows.high / HIGH_ENOUGH, 1) * sqrt(thin) * seen.y;
   lot.deep = STOREY * low * mix(storeys_of(of_front), storeys_of(own), seen.x);
 
   // Every second house with a level roof has a yard, and each one with a sloping roof that has room for it. A row on the
@@ -143,7 +145,8 @@ fn tones_there(lot: Lot) -> vec3f {
 // The same by its shares. One level roof of nine is painted white.
 fn tones_of(own: vec3f, is_level: bool) -> vec3f {
   let more = fract(own * vec3f(17.3, 29.9, 43.7));
-  return vec3f(select(0.64 + 0.56 * more.x, 1.8, is_level && own.y > 0.89), 0.66 + 0.68 * more.y, 2 * more.z - 1);
+  // Light and dark repairs balance one another across the block.
+  return vec3f(select(0.49 + 0.86 * more.x, 1.8, is_level && own.y > 0.89), 0.66 + 0.68 * more.y, 2 * more.z - 1);
 }
 
 // How much more of the lamp a roof has there than a level one, as a mean over a pixel. `at` lies on the foot of the roof. The
@@ -318,7 +321,7 @@ const HEAD = vec3f(3.2, 4.6, 2.8);
 fn roof_of_lot(roof: vec3f, lot: Lot, tone: f32) -> vec3f {
   // Gravel is warmer than the grey of the block, and tar is colder.
   let warm = lot.seen.x * (2 * fract(lot.own.y * 57.7) - 1);
-  return mix(roof * tone * (1 + warm * vec3f(0.08, 0, -0.12)), YARD, select(0, 0.7, lot.is_yard));
+  return mix(roof * tone * (1 + warm * vec3f(0.16, 0, -0.24)), YARD, select(0, 0.7, lot.is_yard));
 }
 const YARD = vec3f(0.075, 0.09, 0.055);
 

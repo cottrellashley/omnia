@@ -33,6 +33,8 @@ Given on 29 December 2026. These refine R1, R3, R21 to R26 and R67 to R70. The e
 | R81 | Give Earth a Borders View like the one in Context Space. Follow borders back through time to the first civilisations. Given on 29 December 2026 |
 | R82 | Clean up Omnia and focus on detail by designing and building core engine modules. Use the Earth Change Engine proposal as a starting point. Given on 29 December 2026 |
 | R83 | Let an object take part in several independent processes. Select each depiction by process scope, evidence, projection and playback. A contributor can improve one process while keeping the same Earth. Given on 29 December 2026 |
+| R84 | Carry implementation through to visible improvements throughout the experience of Earth, at every relevant scale. Given on 29 December 2026 |
+| R85 | Build shared computation for different landscapes, scales and time flows. Research game engine architecture and optimisation. Use Lower Manhattan as a visual standard. The same engine must work when the next region arrives as data. Given on 29 December 2026 |
 
 ## The core
 
@@ -191,6 +193,7 @@ The owner said plainly that these sit "ON TOP of the underlying engine and the c
 | R78 | [History](handoff/history.md), [the globe notice](decisions/0275-showing-a-surface.md) and the [dated places and subjects](../apps/omnia/history/records.ts) |
 | R81 | [Historical borders](handoff/borders.md) and [D-0277](decisions/0277-world-borders.md) |
 | R82, R83 | [Changing Earth](handoff/earth-change.md) and [D-0278](decisions/0278-earth-change.md) |
+| R84, R85 | [From orbit to a window](handoff/landscape.md) and [D-0279](decisions/0279-dated-land.md) |
 | R79, R80 | [Contributing to Omnia](handoff/contributions.md), [dated geography](handoff/geography.md) and [D-0276](decisions/0276-dated-geography.md) |
 | R76 | [Agent instructions](../AGENTS.md), [the build plan](plan.md) and [the handoff](handoff/README.md) |
 | R30 | [sources.md](sources.md), [review/](review/README.md) and [decisions/](decisions/README.md) |

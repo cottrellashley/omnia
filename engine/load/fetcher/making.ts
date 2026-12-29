@@ -6,6 +6,7 @@ import { heightsMade, staysMade } from '../../../kit/templates/typical/page.ts';
 import type { PagesOfMaps } from '../../../kit/templates/typical/surfaces.ts';
 import type { GroundToMake as Ground } from '../../../kit/templates/typical/there.ts';
 import type { TownsHere } from '../../../kit/templates/typical/town/near.ts';
+import { sharedInputs } from './shared.ts';
 import { PageFailed } from './source.ts';
 
 /*
@@ -89,8 +90,7 @@ async function mapsOf(sheets: readonly Sheet[], bring: Bring): Promise<PagesOfMa
 /** So many pages are kept taken apart. All the ground of a picture is made from a few, and each of them serves many tiles. */
 const KEPT = 24;
 
-/** Those that were wanted last, in that order. */
-const OPENED = new Map<PageName, Promise<Content>>();
+const openedOnce = sharedInputs<PageName, Content>(KEPT);
 
 /** A page that holds what it should, taken apart. */
 async function opened<Holds extends string>(
@@ -101,31 +101,4 @@ async function opened<Holds extends string>(
   const content = await openedOnce(page, bring);
   if (holds in content) return content as Extract<Content, { readonly [holds in Holds]: unknown }>;
   throw new PageFailed('wrong', `The page ${page} should hold "${holds}", and it holds something else.`);
-}
-
-async function openedOnce(page: PageName, bring: Bring): Promise<Content> {
-  const known = OPENED.get(page);
-  if (known) {
-    keep(page, known);
-    try {
-      return await known;
-    } catch {
-      // Whoever asked for it before may have been called back, so it is asked for again.
-    }
-  }
-  const coming = bring(page);
-  keep(page, coming);
-  coming.catch(() => {
-    if (OPENED.get(page) === coming) OPENED.delete(page);
-  });
-  return coming;
-}
-
-function keep(page: PageName, content: Promise<Content>): void {
-  OPENED.delete(page);
-  OPENED.set(page, content);
-  for (const longestAgo of OPENED.keys()) {
-    if (OPENED.size <= KEPT) return;
-    OPENED.delete(longestAgo);
-  }
 }

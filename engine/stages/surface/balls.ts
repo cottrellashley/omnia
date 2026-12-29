@@ -30,6 +30,7 @@ import { pressedOf } from '../../plan/pressed.ts';
 import { Rows } from '../../plan/rows.ts';
 import { type Told, toldOf } from '../../plan/waiting.ts';
 import type { GridsHeld } from './grids.ts';
+import { putSettlements } from './settlements.ts';
 
 /*
  * Turns the balls and the globes of a plan into the numbers that `balls.wgsl` draws from. Each is laid out here as that
@@ -150,6 +151,8 @@ export class BallNumbers {
     this.isPictured = false;
     const around = heldByCover(sight, LAID.reaches);
     const others = drawn.filter((one) => !near.includes(one));
+    const rural: { row: number; area: NonNullable<Globe['countryside']> }[] = [];
+    const places: { row: number; towns: NonNullable<Globe['settlements']> }[] = [];
     const inOrder = [...others, ...near.filter((one) => !covered.includes(one)), ...covered];
     for (const { at, seen, ball, box } of inOrder) {
       const { thing, at: middle, radius, strength } = seen;
@@ -206,6 +209,30 @@ export class BallNumbers {
       this.balls.broken(row + 48, ...numbersOfDate(globe?.dated));
       this.#climate(row + 60, ball.climate);
       this.balls.broken(row + 64, ball.light ? warmthOf(ball.light.kelvin) : 1);
+      if (picture && globe?.countryside) rural.push({ row, area: globe.countryside });
+      if (picture && globe?.settlements) places.push({ row, towns: globe.settlements });
+    }
+    // Use only spare table space after every map has its place.
+    for (const { row, towns } of places) this.balls.whole(row + 65, putSettlements(this.table, towns));
+    for (const { row, area } of rural) {
+      const start = this.table.add(8 + area.cells.length);
+      if (start === undefined) continue;
+      this.balls.whole(row + 66, start + 1);
+      this.table.broken(
+        start,
+        area.column,
+        area.row,
+        area.across,
+        area.gone,
+        area.strength,
+        area.radius,
+        Math.sqrt(area.cells.length / 2),
+        0,
+      );
+      this.table.written.set(
+        new Uint32Array(area.cells.buffer, area.cells.byteOffset, area.cells.length),
+        start + 8,
+      );
     }
   }
 

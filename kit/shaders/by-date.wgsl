@@ -195,10 +195,14 @@ fn lamps_by_night(number: f32, rise: f32, by_day: f32, look: f32, dated: Dated) 
   // From afar the light of a town runs over, and is nearly white. Close to it only its streets shine, in their own colour,
   // and they stay apart from what lies between them.
   let afar = look / MOST_OF_LAMPS;
-  let light = 0.36 * look * pow(root, 1.1 + 2.7 * (1 - afar) * (1 - afar));
-  let white = root * smoothstep(0.2, 0.55, afar);
+  // Keep dim outskirts distinct from the bright cores of towns when a whole city is
+  // only a few pixels across. Keep the street light at its own exposure close by.
+  let far = smoothstep(0.25, 0.85, afar);
+  let light = mix(0.36, 0.76, far) * look * pow(root, 1.1 + 2.7 * (1 - afar) * (1 - afar) + 0.25 * far);
+  let white = mix(root, smoothstep(0.08, 0.65, root), far) * smoothstep(0.2, 0.55, afar);
   let shine = lamps_shine(rise, by_day) * lamps_give(dated.lit);
-  return shine * light * mix(vec3f(1, 0.50, 0.18), vec3f(1, 0.80, 0.55), white);
+  let amber = mix(vec3f(1, 0.50, 0.18), vec3f(1, 0.43, 0.10), far);
+  return shine * light * mix(amber, vec3f(1, 0.80, 0.55), white);
 }
 
 // How many of the lamps of a place are lit where the brightest lamp in the sky stands so high: none by day, and all by night.

@@ -63,7 +63,7 @@ fn ends_of(sort: u32, begins: f32, ends: f32) -> Ends {
     && (sort == PUNCHED || sort == PIERS || sort == GLASS || sort == RIBBON || sort == FINS || sort == PARADE);
   let shops = select(0, select(4.4, 5.6, ends > 60), has_shops);
   if sort == PUNCHED || sort == PIERS || sort == PARADE { return Ends(shops, select(0.9, 1.5, is_tall)); }
-  if sort == WINDOWED || sort == TIMBER { return Ends(0, 0.25); }
+  if sort == WINDOWED || sort == TIMBER || sort == BOARDED { return Ends(0, 0.25); }
   if sort == HOUSE { return Ends(0.3, 0.15); }
   return Ends(shops, 0.8);
 }
@@ -103,6 +103,29 @@ fn plain_wall(on: OnWall) -> Painted {
   return bare_wall(on);
 }
 
+// Vertical planks, dark posts and cross beams. A slatted door admits light without glass.
+fn boarded_wall(on: OnWall) -> Painted {
+  let board = 0.18 + 0.08 * on.own.z;
+  let along = on.at.x / board;
+  let tone = strewn(vec3i(i32(floor(along)), on.seed, on.side)).x;
+  let seam = stripe(along, 0, 0.09, on.pixel.x / board);
+  let grain = hills(vec3f(on.at * vec2f(16, 0.6), f32(on.seed & 255)), 16 * on.pixel.x).w;
+  var wall = bare_wall(on);
+  wall.colour *= (1 - 0.5 * seam) * (1 + 0.18 * grain + (tone - 0.5) * 0.46 * (1 - lost(on.pixel.x / board)));
+  let posts = stripe(on.grid.x + 0.035, 0, 0.07, on.step.x);
+  let beams = stripe(on.grid.y, 0, 0.09, on.step.y) * has_floors(on);
+  let eaves = band(on.at.y, on.floors.y, on.walls.y, on.pixel.y);
+  wall = covered_by(wall, on.colour * 0.44, max(posts, max(beams, eaves)));
+  let door = floor(on.own.y * max(round(on.edge / on.cell.x), 1)) + 0.5;
+  let aside = on.at.x - door * on.cell.x;
+  let up = on.at.y - on.walls.x;
+  let wide = min(0.8, 0.4 * on.cell.x);
+  let leaf = band(aside, -wide, wide, on.pixel.x) * band(up, 0.15, min(2.1, on.cell.y - 0.1), on.pixel.y);
+  let lattice = stripe(aside / 0.087, 0, 0.41, on.pixel.x / 0.087);
+  let light = band(up, 0.65, 1.8, on.pixel.y) * (1 - lattice);
+  return covered_by(wall, mix(on.colour * 0.34, vec3f(0.47, 0.36, 0.22), light), leaf);
+}
+
 // A solid wall with a window in every bay, a ledge of stone at its top, shops at its foot, and on many a house iron stairs.
 fn punched_wall(on: OnWall) -> Painted {
   let window = window_in_stone(on);
@@ -112,7 +135,8 @@ fn punched_wall(on: OnWall) -> Painted {
 
 // The same without the iron, and without the boxes that cool the air.
 fn parade_wall(on: OnWall) -> Painted {
-  let wall = wall_over_shops(on, window_in_stone(on));
+  let window = window_in_stone(on);
+  let wall = with_shutters(wall_over_shops(on, window), on, window);
   return with_shops(with_ledge(wall, on, stone_beside(on.colour)), on);
 }
 
@@ -140,7 +164,7 @@ fn windowed_wall(on: OnWall) -> Painted {
   let window = Window(vec2f(0.5 - half, 0.32), vec2f(0.5 + half, 0.76 + 0.05 * on.own.z), 0.2, vec2f(0.07, 0.05), 0.92, hood);
   var wall = with_windows(bare_wall(on), on, window, stone, DARK_PANE, HOMES);
   if hood > 0 { wall = with_lintels(wall, on, window, stone); }
-  return with_own_door(wall, on, window);
+  return with_own_door(with_shutters(wall, on, window), on, window);
 }
 
 // A frame of dark wood on a foot of stone, with plaster between its beams. Posts stand between the bays and beside each
@@ -168,7 +192,7 @@ fn timber_wall(on: OnWall) -> Painted {
   var wall = covered_by(bare_wall(on), stone_beside(on.colour) * 0.7, band(on.at.y, on.walls.x - 1, on.walls.x + 0.4, on.pixel.y));
   wall = covered_by(wall, wood, 0.92 * frame);
   wall = with_windows(wall, on, window, wood, DARK_PANE, HOMES);
-  return with_own_door(wall, on, window);
+  return with_own_door(with_shutters(wall, on, window), on, window);
 }
 
 // A door of boards in one bay of the lowest floor. It takes the place of the window there, and leaves its upper end as a
@@ -231,22 +255,14 @@ fn fins_wall(on: OnWall) -> Painted {
   return with_shops(with_crown(wall, on), on);
 }
 
-// A block of flats: the edge of every floor shows, and every second one has balconies in every second bay.
+// A block of flats: the edge of every floor shows, and some bays have balconies up the whole front.
 fn slab_wall(on: OnWall) -> Painted {
   let window = Window(vec2f(0.2, 0.3), vec2f(0.78, 0.84), 0.16, vec2f(0.07, 0), 1, 0);
   var wall = with_windows(bare_wall(on), on, window, on.colour, DARK_PANE, HOMES);
   let inside = has_floors(on);
-  if on.own.x > 0.5 {
-    let bays = stripe(on.grid.x / 2, 0.5, 1, on.step.x / 2) * inside;
-    let niche = 0.75 * bays * stripe(on.grid.y, 0.34, 0.95, on.step.y);
-    wall.colour = mix(wall.colour, wall.colour * 0.35, niche);
-    wall.open *= 1 - 0.4 * niche;
-    let rail = 0.85 * bays * stripe(on.grid.y, 0.02, 0.34, on.step.y);
-    wall = covered_by(wall, mix(on.colour * 1.1, vec3f(0.5, 0.5, 0.48), 0.4), rail);
-  }
   let edge = stripe(on.grid.y, 0.97, 1, on.step.y) + stripe(on.grid.y, 0, 0.05, on.step.y);
   wall.colour = mix(wall.colour, on.colour * 1.25, 0.5 * saturate(edge) * inside);
-  return with_air_units(wall, on, window);
+  return with_balconies(with_air_units(wall, on, window), on);
 }
 
 // A workshop or a store: ribbed sheets, and in some bays a wide window high up.
@@ -265,8 +281,8 @@ fn house_wall(on: OnWall) -> Painted {
   let window = Window(vec2f(0.3, 0.3), vec2f(0.7, 0.8), 0.1, vec2f(0.08, 0.06), 0.93, 0);
   let frame = vec3f(0.62, 0.6, 0.56);
   wall = with_windows(wall, on, window, frame, DARK_PANE, HOMES);
-  if on.own.x < 0.35 { return wall; }
-  return with_lintels(wall, on, window, frame);
+  if on.own.x >= 0.35 { wall = with_lintels(wall, on, window, frame); }
+  return with_own_door(with_shutters(wall, on, window), on, window);
 }
 
 // Clay with small dark openings.

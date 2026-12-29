@@ -63,6 +63,7 @@ export const WALLS = [
     shows: 'a solid wall with a window in every bay, over a row of shops with wide panes',
     colour: '#cdbfa3',
   },
+  { name: 'boarded', shows: 'vertical boards held by posts, with a slatted door', colour: '#795840' },
 ] as const satisfies readonly { name: string; shows: string; colour: Colour }[];
 
 export type NameOfWalls = (typeof WALLS)[number]['name'];

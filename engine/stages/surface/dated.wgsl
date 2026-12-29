@@ -56,6 +56,12 @@ fn with_its_date(as_told: FromAbove, dated: Dated, own: vec3f, pixel: f32, radiu
     let look = lamps_look(radius);
     let stand = max(seen.land, seen.lines.y) * (1 + mix(2.5, 0.8, look / MOST_OF_LAMPS) * seen.lines.y);
     seen.gives = stand * lamps_by_night(seen.dated.z, rise, eye.lit_by_day, look, dated);
+    // Break up the broad light of a town until its streets take over. This texture stays
+    // on the globe, fades by pixel size and cannot put a lamp on unlit land.
+    if seen.gives.r > 0 && look > 4 {
+      let cluster = hills(195 * own, 195 * pixel).w + hills(850 * own, 850 * pixel).w;
+      seen.gives *= exp2(2.8 * cluster * smoothstep(4, 7, look));
+    }
   }
   if dated.sea < 0 && told < STAYS { seen = fallen_dry(seen, told, dated, own, pixel); }
   // Close by only the shore itself makes water paler, as it does where the ground is drawn by itself.

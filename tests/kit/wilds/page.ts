@@ -1,11 +1,13 @@
 import { openChip } from '../../../engine/gpu/chip.ts';
 import { buildShader } from '../../../engine/gpu/shaders.ts';
 import { bakeHills } from '../../../engine/shared/hills.ts';
+import { shownAs } from '../../../engine/shared/picture.ts';
 import { makePrints } from '../../../engine/shared/prints.ts';
 import { LOOKS_OF_GROUNDS, looksBuiltLate } from '../../../kit/looks/cover.ts';
 import { drawnLikeLate, numberOfGround } from '../../../kit/looks/grounds.ts';
 import { inNumbers, PAINT_BYTES, PAINTS } from '../../../kit/looks/themes.ts';
 import { DRAWN, EYE, FILLED, LAID, NOISE, STRIPES } from '../../../kit/shaders/pieces.ts';
+import { pixelsOf } from '../../photographs/pixels.ts';
 import code from './ask.wgsl?raw';
 
 /** A picture of one sort of ground. */
@@ -43,7 +45,7 @@ const bricks = await bakeHills(chip);
 const { prints, plates } = await makePrints(chip);
 const canvas = document.querySelector('#ground') as HTMLCanvasElement;
 const shown = canvas.getContext('webgpu') as GPUCanvasContext;
-const format = 'rgba8unorm';
+const format = navigator.gpu.getPreferredCanvasFormat();
 // Not every look reads every brick, so the page says itself what it binds.
 const brickEntry = { visibility: GPUShaderStage.FRAGMENT, texture: { viewDimension: '3d' } } as const;
 const layout = device.createBindGroupLayout({
@@ -77,7 +79,7 @@ async function pipelineFor(look: number): Promise<GPURenderPipeline> {
   return device.createRenderPipelineAsync({
     layout: device.createPipelineLayout({ bindGroupLayouts: [layout, printed] }),
     vertex: { module },
-    fragment: { module, targets: [{ format: `${format}-srgb` }] },
+    fragment: { module, targets: [{ format: shownAs(format) }] },
   });
 }
 const roundAgain = device.createSampler({
@@ -103,14 +105,14 @@ globalThis.wilds = {
     theme = 'ink',
   }) {
     const squares = from ?? middle.map((place) => Math.floor(place / 6144));
-    const { COPY_DST, UNIFORM, MAP_READ } = GPUBufferUsage;
+    const { COPY_DST, UNIFORM } = GPUBufferUsage;
     const number = numberOfGround(look);
     const shares = drawnLikeLate(number) ?? number;
     const building = pipelines.get(shares) ?? pipelineFor(number);
     pipelines.set(shares, building);
     const pipeline = await building;
     [canvas.width, canvas.height] = size;
-    shown.configure({ device, format, viewFormats: [`${format}-srgb`], usage: 0x10 | 0x1 });
+    shown.configure({ device, format, viewFormats: [shownAs(format)], usage: 0x10 | 0x1 });
     const [side, high] = lamp.map((degrees) => (degrees * Math.PI) / 180) as [number, number];
     const asked = device.createBuffer({ size: 80, usage: UNIFORM | COPY_DST });
     const given = new DataView(new ArrayBuffer(80));
@@ -139,7 +141,7 @@ globalThis.wilds = {
     const commands = device.createCommandEncoder();
     const pass = commands.beginRenderPass({
       colorAttachments: [
-        { view: picture.createView({ format: `${format}-srgb` }), loadOp: 'clear', storeOp: 'store' },
+        { view: picture.createView({ format: shownAs(format) }), loadOp: 'clear', storeOp: 'store' },
       ],
     });
     pass.setPipeline(pipeline);
@@ -159,16 +161,9 @@ globalThis.wilds = {
     pass.setBindGroup(1, readsPrinted);
     pass.draw(3);
     pass.end();
-    const row = 256 * Math.ceil((4 * size[0]) / 256);
-    const back = device.createBuffer({ size: row * size[1], usage: MAP_READ | COPY_DST });
-    commands.copyTextureToBuffer({ texture: picture }, { buffer: back, bytesPerRow: row }, [...size]);
     device.queue.submit([commands.finish()]);
-    await back.mapAsync(GPUMapMode.READ);
-    const bytes = new Uint8Array(back.getMappedRange());
-    const told = Array.from({ length: size[1] }, (_, down) => [
-      ...bytes.subarray(row * down, row * down + 4 * size[0]),
-    ]).flat();
-    for (const buffer of [asked, paints, back]) buffer.destroy();
-    return told;
+    const { pixels } = await pixelsOf(device, picture);
+    for (const buffer of [asked, paints]) buffer.destroy();
+    return Array.from(pixels);
   },
 };

@@ -118,5 +118,53 @@
     "model": "service reconstruction",
     "bake": "access by service and effective interval, independently of physical completion",
     "draw": ["regional links", "available routes", "access points"]
+  },
+  "palaeosurface.elevation": {
+    "input": "geological elevation indicator",
+    "model": "palaeosurface reconstruction",
+    "bake": "dated terrain grids in the same rotating frame as plate membership",
+    "draw": ["continental relief", "reconstructed drainage relief", "regional context only"]
+  },
+  "ice.margin": {
+    "input": "margin survey",
+    "model": "retreat reconstruction",
+    "bake": "minimum, preferred and maximum margins for the same epoch",
+    "draw": ["retreat envelope", "margin corridor", "uncertainty at the edge"]
+  },
+  "seaIce.fraction": {
+    "input": "concentration retrieval",
+    "model": "concentration reconstruction",
+    "bake": "area and valid marine fraction with cloud and land flags",
+    "draw": ["polar cover", "sea ice fraction", "illustrative floes within the fraction"]
+  },
+  "weather.cloud": {
+    "input": "cloud observation",
+    "model": "atmospheric reanalysis",
+    "bake": "coverage and height at supported times, with missing cells masked",
+    "draw": ["cloud systems", "cloud cover and projected shade", "local illumination"]
+  },
+  "canyon.section": {
+    "input": "stratum survey",
+    "model": "erosion reconstruction",
+    "bake": "cross sections registered to a reach and dated rock units",
+    "draw": ["valley relief", "stepped section", "exposed layers where supported"]
+  },
+  "flood.extent": {
+    "input": "flood survey",
+    "model": "hydraulic reconstruction",
+    "bake": "connected wet area and depth tied to the same terrain, datum and gauge time",
+    "draw": ["affected catchment", "inundation extent", "supported local depth"]
+  },
+  "land.use": {
+    "input": "land survey",
+    "model": "land use reconstruction",
+    "bake": "dated cell fractions with eligibility masks and seasonal rules",
+    "draw": ["worked fraction", "field mosaic", "illustrative parcels and crops"]
+  },
+  "traffic.activity": {
+    "input": "trip observation",
+    "model": "traffic estimate",
+    "bake": "trip or flow intervals clipped to valid routes and access periods",
+    "draw": ["activity density", "flow along open links", "observed trip or illustrative traffic"]
   }
 }

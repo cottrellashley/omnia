@@ -26,6 +26,7 @@ import ballsCode from './balls.wgsl?raw';
 import datedCode from './dated.wgsl?raw';
 import fromAboveCode from './from-above.wgsl?raw';
 import type { GridPools, GridsHeld } from './grids.ts';
+import settlementsCode from './settlements.wgsl?raw';
 
 /*
  * The Surface stage: balls, and all that lies on their ground. It fills the shared picture in three draws at most: one for the
@@ -105,6 +106,7 @@ export async function buildSurface(
   const dated = { file: 'engine/stages/surface/dated.wgsl', code: datedCode };
   const pieces = [
     fromAbove,
+    { file: 'engine/stages/surface/settlements.wgsl', code: settlementsCode },
     dated,
     BY_DATE,
     EYE,

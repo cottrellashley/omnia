@@ -59,6 +59,8 @@ export interface GroundThere {
   fromShore(kind: number): number;
   /** How high the ground lies there, in metres over the globe. */
   height(): number;
+  /** The height alone at another place, without moving there or choosing what grows on it. */
+  heightAt(place: PlaceOnGlobe): number;
   /** Which of the things that a kind of ground asks for stands there, for a number that is thrown. */
   thing(kind: number, sort: string, thrown: number): number | undefined;
 }
@@ -99,11 +101,35 @@ export function groundThere(
   const areToUse = surfacesToUse(rules, here);
   const shares = surfaces.map(({ kinds }) => sharesIn(kinds));
   const areMany = surfaces.some(({ kinds }) => kinds.length > 1);
-  const dealt = areMany ? patchesOf(seedIn(rules.seed, KINDS), PATCHES_OF_KINDS, apart) : undefined;
+  // A kind owns the same places on every net, including the net on which its trees stand.
+  const dealt = areMany ? patchesOf(seedIn(rules.seed, KINDS), PATCHES_OF_KINDS, 0) : undefined;
   const hills = natural.map(({ which }): NumberAt => hillsOf(rules, which, apart));
   const inside = new Float64Array(kinds.length);
   const ofSurface = new Float64Array(surfaces.length);
-  let [x, y, z] = [0, 0, 0];
+  const distances = new Float64Array(SURFACES.length);
+  function relief(on: PlaceOnGlobe, fromSurface: Float64Array) {
+    const [x, y, z] = [radius * on.way[0], radius * on.way[1], radius * on.way[2]];
+    let [height, weights, wet] = [0, 0, -FAR];
+    let at = 0;
+    for (const [surface, { of, sum }] of shares.entries()) {
+      const far = insideOf ? (fromSurface[which[surface] as number] as number) : FAR;
+      const from = at;
+      at += of.length;
+      if (isFlat[surface]) {
+        wet = Math.max(wet, far);
+        continue;
+      }
+      const weight = softly((far / GOES_OVER + 1) / 2);
+      const whole = weight > 0 ? sum(on) : 0;
+      if (whole === 0) continue;
+      weights += weight;
+      for (const [nth, shareOf] of of.entries()) {
+        const share = shareOf(on) / whole;
+        if (share > 0) height += weight * share * (hills[from + nth] as NumberAt)(x, y, z);
+      }
+    }
+    return weights > 0 ? (softly(-wet / RISES_OVER) * height) / Math.max(1, weights) : 0;
+  }
   let on: PlaceOnGlobe | undefined;
 
   return {
@@ -112,7 +138,7 @@ export function groundThere(
     inside,
     goTo(place) {
       on = place;
-      [x, y, z] = [radius * place.way[0], radius * place.way[1], radius * place.way[2]];
+      const [x, y, z] = [radius * place.way[0], radius * place.way[1], radius * place.way[2]];
       insideOf?.(place, all);
       let inTown = -FAR;
       for (const [own, { inside }] of towns?.grounds.entries() ?? []) {
@@ -162,26 +188,11 @@ export function groundThere(
       return -nearest;
     },
     height() {
-      let [height, weights, wet] = [0, 0, -FAR];
-      let at = 0;
-      for (const [surface, { of, sum }] of shares.entries()) {
-        const far = ofSurface[surface] as number;
-        const from = at;
-        at += of.length;
-        if (isFlat[surface]) {
-          wet = Math.max(wet, far);
-          continue;
-        }
-        const weight = softly((far / GOES_OVER + 1) / 2);
-        const whole = weight > 0 && on ? sum(on) : 0;
-        if (whole === 0) continue;
-        weights += weight;
-        for (const [nth, shareOf] of of.entries()) {
-          const share = shareOf(on as PlaceOnGlobe) / whole;
-          if (share > 0) height += weight * share * (hills[from + nth] as NumberAt)(x, y, z);
-        }
-      }
-      return weights > 0 ? (softly(-wet / RISES_OVER) * height) / Math.max(1, weights) : 0;
+      return on ? relief(on, all) : 0;
+    },
+    heightAt(place) {
+      insideOf?.(place, distances);
+      return relief(place, distances);
     },
     thing(kind, sort, thrown) {
       const surface = surfaces[(kinds[kind] as KindThere).on];

@@ -197,7 +197,7 @@ export function settledNear(
   place: Pair,
   within: number,
 ): readonly Settled[] {
-  const { many, places, reaches, years } = towns;
+  const { many, places } = towns;
   const way = directionOf(place);
   const near: { town: number; at: Pair; furthest: number }[] = [];
   const digits = (axis: number, town: number) => {
@@ -207,17 +207,18 @@ export function settledNear(
     }
     return step;
   };
-  // Degrees of latitude are as long everywhere, so most towns are told to be too far by theirs alone.
-  const degrees = (within + furthestOf(reaches)) / (radius * (Math.PI / 180));
-  for (let town = 0; town < many; town += 1) {
+  const { maximum, rows, order, largest } = indexOfTowns(towns, digits);
+  // A central angle in degrees is at most 90 times its chord on a unit sphere.
+  // Use only that conservative bound to choose rows. The chord below decides membership.
+  const degrees = Math.min(180, (90 * (within + largest)) / radius);
+  const start = rows[Math.max(0, Math.floor(90 + place[1] - degrees))] ?? 0;
+  const end = rows[Math.min(181, 1 + Math.floor(90 + place[1] + degrees))] ?? many;
+  for (let i = start; i < end; i++) {
+    const town = order[i] as number;
     const latitude = (digits(1, town) / STEPS_ROUND) * 180 - 90;
     if (Math.abs(latitude - place[1]) > degrees) continue;
     const at: Pair = [(digits(0, town) / STEPS_ROUND) * 360 - 180, latitude];
-    let most = 0;
-    for (let year = 0; year < years.length; year += 1) {
-      most = Math.max(most, reaches[year * many + town] as number);
-    }
-    const furthest = REACHES[most] as number;
+    const furthest = REACHES[maximum[town] as number] as number;
     if (radius * apart(way, directionOf(at)) <= within + furthest) near.push({ town, at, furthest });
   }
   near.sort((a, b) => b.furthest - a.furthest || a.town - b.town);
@@ -243,17 +244,49 @@ function apart(a: readonly [number, number, number], b: readonly [number, number
   return Math.sqrt(Math.max(0, 2 - 2 * dot(a, b)));
 }
 
-const FURTHEST = new WeakMap<Uint8Array, number>();
+interface TownIndex {
+  readonly maximum: Uint8Array;
+  readonly order: Uint32Array;
+  readonly rows: Uint32Array;
+  readonly largest: number;
+}
+const indices = new WeakMap<TownsOnPage, TownIndex>();
 
-/** How far the largest of all towns ever reached. */
-function furthestOf(reaches: Uint8Array): number {
-  const known = FURTHEST.get(reaches);
-  if (known !== undefined) return known;
+/** Index the immutable page once, in five bytes per town plus the row starts.
+ * The publisher's row order and rounding near a band boundary do not matter.
+ * A search visits just the latitude bands it touches and reads no old years
+ * for a town outside its circle. The index leaves with the page. */
+function indexOfTowns(source: TownsOnPage, digits: (axis: number, town: number) => number): TownIndex {
+  const known = indices.get(source);
+  if (known) return known;
+  const { many, reaches, years } = source;
+  const maximum = new Uint8Array(many);
   let most = 0;
-  for (const number of reaches) most = Math.max(most, number);
-  const furthest = REACHES[most] as number;
-  FURTHEST.set(reaches, furthest);
-  return furthest;
+  for (let y = 0; y < years.length; y++) {
+    for (let town = 0; town < many; town++) {
+      const n = reaches[y * many + town] as number;
+      if (n > (maximum[town] as number)) maximum[town] = n;
+      if (n > most) most = n;
+    }
+  }
+  const rows = new Uint32Array(182);
+  const order = new Uint32Array(many);
+  const rowOf = (town: number) => Math.floor((180 * digits(1, town)) / STEPS_ROUND);
+  for (let t = 0; t < many; t++) {
+    const i = rowOf(t) + 1;
+    rows[i] = (rows[i] as number) + 1;
+  }
+  for (let i = 1; i < rows.length; i++) rows[i] = (rows[i] as number) + (rows[i - 1] as number);
+  const next = rows.slice();
+  for (let t = 0; t < many; t++) {
+    const band = rowOf(t),
+      i = next[band] as number;
+    order[i] = t;
+    next[band] = i + 1;
+  }
+  const index = { maximum, rows, order, largest: REACHES[most] as number };
+  indices.set(source, index);
+  return index;
 }
 
 function grewOf({ years, many, reaches, began, ended }: TownsOnPage, town: number): readonly Reach[] {
@@ -304,4 +337,17 @@ export function reachIn({ grew }: Pick<Settled, 'grew'>, year: number): number {
   const to = grew[next];
   if (!to) return from.reach;
   return from.reach + ((year - from.year) / (to.year - from.year)) * (to.reach - from.reach);
+}
+
+/** How far a town reached on a day, in metres. */
+export function townReach(grew: readonly (readonly [number, number])[], day: number): number {
+  let before: (typeof grew)[number] | undefined;
+  for (const now of grew) {
+    if (now[0] > day) {
+      if (!before) return 0;
+      return before[1] + ((now[1] - before[1]) * (day - before[0])) / (now[0] - before[0]);
+    }
+    before = now;
+  }
+  return before?.[1] ?? 0;
 }

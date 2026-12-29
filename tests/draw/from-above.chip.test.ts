@@ -235,6 +235,69 @@ describe('a globe whose parent holds a coarse picture of it', { timeout: PATIENC
     }).length;
   }
 
+  test('regional fields and neighbourhoods change only on land and rewind without a trace', async () => {
+    const changes = { angles: { stars: [0, 0], ground: [0, 0] }, width: 24_000 } as const;
+    const colour =
+      (on: boolean, farmed: number) =>
+      (plan: Plan): Plan => ({
+        ...plan,
+        globes: plan.globes.map((globe) => ({
+          ...globe,
+          countryside: {
+            radius: RADIUS,
+            strength: 1,
+            across: 360,
+            row: 82,
+            column: 172,
+            cells: new Float32Array(512).fill(farmed),
+            gone: 0.5,
+          },
+          ...(on && {
+            settlements: {
+              east: [0, 1, 0] as const,
+              north: [0, 0, 1] as const,
+              span: 120_000,
+              radius: RADIUS,
+              towns: [{ up: [1, 0, 0] as const, reach: 8000, chance: 0.43, weight: 1 }],
+            },
+          }),
+        })),
+      });
+    // The red earth of pictured is classified as desert. Use neutral soil here.
+    const wild = await pixelsOf(changes, colour(false, 0), stripes);
+    const farm = await pixelsOf(changes, colour(false, 1), stripes);
+    const town = await pixelsOf(changes, colour(true, 1), stripes);
+    expect(astray(town, [farm, farm], 8)).toBeGreaterThan(500);
+    expect(astray(farm, [wild, wild], 4)).toBeGreaterThan(500);
+    expect((await pixelsOf(changes, colour(false, 0), stripes)).equals(wild)).toBe(true);
+    const water = { ...changes, angles: { stars: [0, 0], ground: [65, 0] } } as const;
+    // Place both overlays over the water as well. No offset can tint the sea.
+    const atSea = (plan: Plan) => {
+      const a = (65 * Math.PI) / 180;
+      const up = [Math.cos(a), Math.sin(a), 0] as const;
+      const east = [-up[1], up[0], 0] as const;
+      const changed = colour(true, 1)(plan);
+      return {
+        ...plan,
+        globes: changed.globes.map((g) =>
+          g.settlements && g.countryside
+            ? {
+                ...g,
+                countryside: { ...g.countryside, column: 237 },
+                settlements: {
+                  ...g.settlements,
+                  east,
+                  towns: g.settlements.towns.map((t) => ({ ...t, up })),
+                },
+              }
+            : g,
+        ),
+      };
+    };
+    const open = await pixelsOf(water, (p) => p, pictured);
+    expect((await pixelsOf(water, atSea, pictured)).equals(open)).toBe(true);
+  });
+
   test('has nearly the same colours from every side before any tile is here', async () => {
     const sides = [
       [0, 0],

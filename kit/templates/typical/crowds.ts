@@ -8,6 +8,7 @@ import { bytesOfTrees, type TreeStood } from '../crowd/packed.ts';
 import { patchAt } from './covers.ts';
 import { groundUnder, laidAs, landOf, onFace } from './land/laid.ts';
 import type { Piece } from './land/shared.ts';
+import { noiseAt } from './noise.ts';
 import { placedIn, type StayMade } from './placed.ts';
 import { levelOfCrowd, MEMBERS_ACROSS, sizeOfCrowd, widthOf } from './sets.ts';
 import { barenessOf, reachOf, shoreOf, WIDEST_STRIP } from './shores.ts';
@@ -102,7 +103,7 @@ function* crowdIn(
     there.goTo(placeIn(tile, right, up));
     const height = there.height();
     /** Those of one look are one stay. */
-    const byLook = new Map<number, TreeStood[]>();
+    const byLook = new Map<number, { trees: TreeStood[]; growth: number }>();
     for (let member = 0; member < inGrove * inGrove; member += 1) {
       const [x, y] = [column * inGrove + (member % inGrove), row * inGrove + Math.floor(member / inGrove)];
       const own = seedIn(seedIn(seed, tile.x * across + x + tile.face * 7), tile.y * across + y);
@@ -121,30 +122,51 @@ function* crowdIn(
       const one = thing === undefined ? undefined : (rules.things[thing] as TypicalThing);
       const look = one && numberOfCrowd(one.look);
       if (!one || look === undefined) continue;
-      const [tall, broad] = [thrown(own, 2), thrown(own, 3)];
+      // Where crowns overlap, neighbouring trees grow to like heights. Use the place on the plate, so the
+      // same stand runs on through the edge of a tile. Sparse plants keep their individual sizes.
+      const together = Math.min(1, Math.max(0, one.wide.most / stands.apart - 1));
+      const growth = together > 0 ? canopyAt(seed, radius / stands.apart, stood.way) : 0;
+      const tall = thrown(own, 2) * (1 - 0.72 * together) + 0.72 * together * growth;
+      const broad = thrown(own, 3);
       const wide = one.wide.least + (one.wide.most - one.wide.least) * (0.7 * tall + 0.3 * broad);
       // Its crown stays over its own kind of ground. So none hangs over the water of a shore.
       if ((there.inside[at] as number) < wide / 3) continue;
-      const others = byLook.get(look) ?? [];
+      const others = byLook.get(look) ?? { trees: [], growth: 0 };
       byLook.set(look, others);
-      others.push({
+      if (together > 0) others.growth += 128 + 254 * (growth - 0.5) * together;
+      others.trees.push({
         at: sheet.offsetOf(stood.way),
         up: there.height() - height,
         high: one.high.least + (one.high.most - one.high.least) * tall,
         wide,
       });
     }
-    for (const [look, trees] of byLook) {
+    for (const [look, { trees, growth }] of byLook) {
       yield {
         ...place,
         height,
         size,
-        own: Uint8Array.of(look, 0, 0, 0, 0),
+        own: Uint8Array.of(look, 0, Math.round(growth / trees.length), 0, 0),
         shape: bytesOfTrees(trees),
         faces: Math.ceil(trees.length / 2),
       };
     }
   }
+}
+
+// A broad stand with smaller rises and hollows within it. Height and leaf colour follow the same pattern.
+function canopyAt(seed: number, scale: number, [x, y, z]: readonly [number, number, number]) {
+  const wide = scale / 25;
+  const near = scale / 7;
+  return Math.min(
+    1,
+    Math.max(
+      0,
+      0.5 +
+        1.2 * noiseAt(seed, x * wide, y * wide, z * wide) +
+        0.65 * noiseAt(seed + 1, x * near, y * near, z * near),
+    ),
+  );
 }
 
 /** Whether something may stand at the place where `there` is, by the cover that lies highest at it. */

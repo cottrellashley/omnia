@@ -10,7 +10,7 @@ Last updated: 29 December 2026.
 
 ## Now
 
-[Changing Earth](handoff/earth-change.md) is the current engine work. Dated geography and Borders share interval lookup. Late detail answers at the requested date. Generated ground keeps the ice and coast of a dated picture. An optional module offers process queries to authors and harnesses. The 20 definitions describe how to select a depiction. Physical models, field-by-field publication, laptop timings and a remaining wash on the New York shore are open.
+[Changing Earth](handoff/earth-change.md) is the current engine work. Dated geography and Borders share interval lookup. Late detail answers at the requested date. Generated ground keeps the ice and coast of a dated picture. [From orbit to a window](handoff/landscape.md) uses dated settlement and farming records in the aerial picture. The optional module lets authors and harnesses query multiple processes of one subject. Its 28 definitions describe how to select a depiction. Physical models, field-by-field publication, laptop timings, a residual blend on some shores and a change of tone over forest remain open.
 
 Choose [Borders](handoff/borders.md) and **3400 BC** to start in Sumer. In **Find**, choose **First civilisations** for a wider map at 3000 BC. The slider follows the world clock. Arrows jump between recorded changes. Pick a territory and choose **Read in Pages** for sources and limits. [D-0277](decisions/0277-world-borders.md) covers the 1,551 mapped names and the 2024 cutoff.
 
@@ -86,6 +86,8 @@ The rig draws a field of plain shapes: ground, 10,000 domes, and gas above them.
 ![Part of a field of ground with many small domes on it, under thin bands of gas](pictures/plain-field.png)
 
 ## Waiting on the owner
+
+For [the landscape changes](handoff/landscape.md#check-a-change), inspect the harbour at 3 km, then move out through 6 to 7 km. The check on the two measure laptops remains as below.
 
 Nothing here stops the next changes from being built. These are needed before the changes named can end.
 
