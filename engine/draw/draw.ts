@@ -174,7 +174,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
     if (!close) return;
     const { cover, land, ground, fit } = close;
     cover.makeRoomFor(picture.room);
-    for (const stage of [land, ground]) stage.over(cover);
+    for (const stage of [land, ground, crowds]) stage?.over(cover);
     fit.over(picture);
   }
   /** The pictures of the cover are large, and only a ground close by needs them. */
@@ -232,8 +232,10 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       {
         isIn: ({ stays }) => stays.length > 0,
         async build() {
-          crowds = await buildCrowds(chip, sights.at(0), pools, standing, shade.numbers);
-          casts.push(crowds);
+          const stage = await buildCrowds(chip, sights.at(0), pools, standing, shade.numbers);
+          if (isCoverHere && close) stage.over(close.cover);
+          casts.push(stage);
+          crowds = stage;
         },
       },
       { isIn: () => false, build: surface.more.quicker },
@@ -249,7 +251,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
     chip,
     [
       { name: 'cover', passes: () => (close ? [withMore(close.cover.pass, surface.lay)] : []) },
-      { name: 'who is there', passes: () => (crowds ? [crowds.who] : []) },
+      { name: 'who is there', passes: () => (crowds && close ? crowds.before : []) },
       {
         name: 'surfaces',
         onto: () => picture.onto,
@@ -331,7 +333,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
         rims.write(0, grounds.rows.written);
       }
       close?.ground.take(plan, held, drawn);
-      crowds?.take(plan, held, drawn);
+      crowds?.take(plan, held, { pixels: drawn, lit: sight.lit ?? 0 });
       const highest = Math.max(close?.ground.between?.[1] ?? 0, crowds?.between?.[1] ?? 0);
       const nearest = nearestOver(plan, sight, highest);
       sights.write(0, numbersOf(sight, nearest));

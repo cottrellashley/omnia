@@ -2,12 +2,13 @@ import { openChip } from '../../../engine/gpu/chip.ts';
 import { buildShader } from '../../../engine/gpu/shaders.ts';
 import { bakeHills } from '../../../engine/shared/hills.ts';
 import { piecesOfBuildings } from '../../../kit/looks/buildings.ts';
+import { numberOfRoofing } from '../../../kit/looks/roofs.ts';
 import { numberOfWalls } from '../../../kit/looks/walls.ts';
 import { DRAWN, FILLED, NOISE, STRIPES } from '../../../kit/shaders/pieces.ts';
 import code from './ask.wgsl?raw';
 
 /** What the chip can be asked. The comments of `ask.wgsl` say what each of them answers. */
-export type Asked = 'wall' | 'block' | 'opening' | 'bricks' | 'told';
+export type Asked = 'wall' | 'roof' | 'block' | 'opening' | 'bricks' | 'told';
 
 type Pair = readonly [number, number];
 type Three = readonly [number, number, number];
@@ -75,15 +76,17 @@ function pipelineFor(asked: Asked, isClose: boolean): Promise<GPUComputePipeline
 
 globalThis.walls = {
   async ask(asked, stretch, [across, down]) {
-    const given = numbersOf(stretch, across);
+    const isWhole = asked === 'wall' || asked === 'roof';
+    const sort = asked === 'roof' ? numberOfRoofing(stretch.sort, true) : numberOfWalls(stretch.sort);
+    const given = numbersOf(stretch, across, sort);
     const from = device.createBuffer({ size: given.byteLength, usage: UNIFORM | COPY_DST });
     device.queue.writeBuffer(from, 0, given);
     const size = 4 * NUMBERS * across * down;
     const to = device.createBuffer({ size, usage: STORAGE | COPY_SRC });
     const back = device.createBuffer({ size, usage: MAP_READ | COPY_DST });
-    // Only a whole wall has patterns on it.
+    // Only a whole wall or roof has patterns on it.
     const buffers = [from, to].map((buffer) => ({ buffer }));
-    const reads = asked === 'wall' ? [...buffers, sampler, hills.createView()] : buffers;
+    const reads = isWhole ? [...buffers, sampler, hills.createView()] : buffers;
     const pipeline = await pipelineFor(asked, stretch.isClose);
     const commands = device.createCommandEncoder();
     const pass = commands.beginComputePass();
@@ -102,7 +105,7 @@ globalThis.walls = {
 };
 
 /** The stretch in the order of `Asked` in the shader. */
-function numbersOf(stretch: Stretch, across: number): ArrayBuffer {
+function numbersOf(stretch: Stretch, across: number, sort: number): ArrayBuffer {
   const { begins, pixel, behind, walls, lamp, edge, colour, floorHigh, thing, bays, pen, inked } = stretch;
   const { middle, half, deep } = thing;
   const buffer = new ArrayBuffer(112);
@@ -110,7 +113,7 @@ function numbersOf(stretch: Stretch, across: number): ArrayBuffer {
     ...[...begins, ...pixel, ...behind, ...walls, ...lamp, edge, ...colour, floorHigh],
     ...[...middle, ...half, deep, bays, pen, inked],
   ]);
-  new Uint32Array(buffer).set([across, stretch.seed, numberOfWalls(stretch.sort)], 24);
+  new Uint32Array(buffer).set([across, stretch.seed, sort], 24);
   return buffer;
 }
 

@@ -16,7 +16,8 @@
 // The first row of every block of the picture, on its shelf.
 @group(0) @binding(7) var<storage, read> blocks: array<u32>;
 @group(0) @binding(8) var<storage, read_write> goers: array<Goer>;
-// What the chip is to draw of each sort, and then of the foam behind each. How many of them there are is found here.
+// What the chip is to draw of each sort, and then of what each lays on the ground: its foam, or its light. How many of them
+// there are is found here.
 @group(0) @binding(9) var<storage, read_write> draws: array<Draw, 2 * MOST_SORTS>;
 @group(0) @binding(10) var<uniform> shelf: Shelf;
 
@@ -88,7 +89,7 @@ fn find(@builtin(global_invocation_id) at: vec3u) {
   let faces = select(1.0, -1.0, speed == 0 && lengths.w < 0);
   let as_long = much * page.metre;
   let found = atomicAdd(&draws[sort].many, 1);
-  if size.w > 0 { atomicAdd(&draws[MOST_SORTS + sort].many, 1); }
+  if size.w > 0 || light_of_sort(sort).z > 0 { atomicAdd(&draws[MOST_SORTS + sort].many, 1); }
   goers[begins_of(sort) + found] = Goer(
     foot,
     behind,
@@ -98,6 +99,8 @@ fn find(@builtin(global_invocation_id) at: vec3u) {
     ((shelf.rows_before + block) / 2) | (page.ball << 22),
     as_long * (standing.axes * cross(right, ahead)),
     speed,
+    foot - standing.axes[2] * over_flat(foot, page),
+    much,
   );
 }
 

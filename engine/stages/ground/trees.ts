@@ -1,10 +1,12 @@
 import {
+  COVER,
   CROWDS,
   DEPTH_FORMAT,
   EDGES,
   EYE,
   FILLED,
   FILLED_FORMATS,
+  LAID,
   LEAVES,
   LIVES,
   SHADE,
@@ -15,15 +17,22 @@ import type { Chip } from '../../gpu/chip.ts';
 import { buildShader } from '../../gpu/shaders.ts';
 import type { CrowdLists, DrawCrowds, Drawn } from './crowds.ts';
 import { paintCrowns } from './crowns.ts';
+import type { CoverPictures } from './land.ts';
 import { buildLeaves, type LeavesStage } from './leaves.ts';
 import treeShadeCode from './tree-shade.wgsl?raw';
 import treesCode from './trees.wgsl?raw';
 
 /** The trees of a picture. All those of a page are drawn in one go, and those that are close leaf by leaf. */
-export interface TreesStage extends DrawCrowds, Pick<LeavesStage, 'find' | 'take'> {}
+export interface TreesStage extends DrawCrowds, Pick<LeavesStage, 'finds' | 'take'> {
+  /** Reads what covers the ground from these pictures from now on. */
+  over(cover: CoverPictures): void;
+}
 
 /** The corners of a crown, and those of a stem, which gets thinner in four steps. */
 const [OF_A_CROWN, OF_A_STEM] = [4, 8];
+
+/** What is bound for each shelf. */
+type OnShelves = ReturnType<CrowdLists['onShelves']>;
 
 export async function buildTrees(
   chip: Chip,
@@ -36,7 +45,19 @@ export async function buildTrees(
   const ground = 'engine/stages/ground';
   const [crowns, trees, casting] = await Promise.all([
     paintCrowns(chip),
-    buildShader(chip, `${ground}/trees.wgsl`, treesCode, EYE, FILLED, EDGES, LIVES, CROWDS, TREES),
+    buildShader(
+      chip,
+      `${ground}/trees.wgsl`,
+      treesCode,
+      EYE,
+      FILLED,
+      EDGES,
+      LIVES,
+      CROWDS,
+      TREES,
+      LAID,
+      COVER,
+    ),
     buildShader(chip, `${ground}/tree-shade.wgsl`, treeShadeCode, SHADE, LIVES, CROWDS, TREES, LEAVES),
   ]);
   const leaves = await buildLeaves(chip, sight, crowns.shown, lists);
@@ -81,15 +102,20 @@ export async function buildTrees(
     minFilter: 'linear',
     mipmapFilter: 'linear',
   });
-  const reading = (from: GPURenderPipeline, first: GPUBufferBinding, pictures: readonly GPUTextureView[]) => {
+  const between = device.createSampler({ magFilter: 'linear', minFilter: 'linear' });
+  const reading = (
+    from: GPURenderPipeline,
+    first: GPUBufferBinding,
+    pictures: readonly GPUTextureView[],
+    ...more: readonly GPUBindingResource[]
+  ) => {
     return onShelves((lists) => {
-      const all = [first, ...lists, ...(pictures.length > 0 ? [smoothly, ...pictures] : [])];
+      const all = [first, ...lists, ...(pictures.length > 0 ? [smoothly, ...pictures] : []), ...more];
       const entries = all.map((resource, binding) => ({ binding, resource }));
       return device.createBindGroup({ layout: from.getBindGroupLayout(0), entries });
     });
   };
-  const reads = {
-    crown: reading(crown, sight, [crowns.leaves, crowns.skins]),
+  const reads: { crown?: OnShelves } & Readonly<Record<'stem' | 'casts' | 'stemCasts', OnShelves>> = {
     stem: reading(stem, sight, []),
     casts: reading(casts, shade, [crowns.leaves]),
     stemCasts: reading(stemCasts, shade, []),
@@ -111,16 +137,21 @@ export async function buildTrees(
     }
   };
   return {
-    find: leaves.find,
+    finds: leaves.finds,
     take(trees, widest) {
       drawn = trees;
       leaves.take(trees, widest);
       for (const groups of Object.values(reads)) groups();
     },
+    over({ colours, lamps }) {
+      leaves.lit({ colours, lamps });
+      const pictures = [crowns.leaves, crowns.skins];
+      reads.crown = reading(crown, sight, pictures, lamps, between, colours);
+    },
     draw(pass) {
       leaves.draw(pass);
       drawAll(pass, stem, reads.stem(), OF_A_STEM);
-      drawAll(pass, crown, reads.crown(), OF_A_CROWN);
+      if (reads.crown) drawAll(pass, crown, reads.crown(), OF_A_CROWN);
     },
     shade(pass) {
       drawAll(pass, casts, reads.casts(), OF_A_CROWN);

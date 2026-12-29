@@ -82,7 +82,8 @@ The rules stand as code in `kit/shaders/drawn.wgsl`, and their numbers in `kit/l
 - **All shade is one wash of cool blue,** #A0ADD8, laid over the colour. It is never black and never grey.
 - **Between walls that stand close it is a little darker,** by how much of the sky is seen from there.
 - **Night is a deep blue wash,** #3F4C74, laid over every colour. Then the lamps are lit: windows, streets and bridges.
-- **Every street has lamps, by rule,** because no source says where they stand: 24 m apart on both sides in turn, 6 m high. From afar a street is one even band of light.
+- **Each lamp lays its own light on the ground:** a warm pool under a street lamp, and a beam ahead of a car that drives. The houses and trees beside the street have some of it too, most at the foot of a wall ([D-0178](decisions/0178-each-lamp-lays-its-own-light.md)).
+- **Every street has lamps, by rule,** because no source says where they stand: 40 m apart, or 34 m on a large street, and 8 m high. They stand along one side of a street up to 9 m wide, and along both sides of a wider one. Where a picture is too wide to show them, the street is as light as they would make it, and from afar that is one even band.
 - **Hills show best in slanting light.** So for them the lamp never stands higher than half of the way up. Level ground is equally light at every hour of the day, as on a map.
 
 ## Lines

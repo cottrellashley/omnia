@@ -66,6 +66,25 @@ fn wall(@builtin(global_invocation_id) at: vec3u) {
   write(at, wall_with_floors(there(at.xy), asked.sort, asked.floor_high, asked.bays));
 }
 
+// A level roof, with all that stands on it. Its axes are those of the wall, and `sort` is one of its own.
+@compute @workgroup_size(8, 8)
+fn roof(@builtin(global_invocation_id) at: vec3u) {
+  let wall = there(at.xy);
+  var on: OnRoof;
+  on.at = wall.at;
+  on.pixel = wall.pixel;
+  on.colour = wall.colour;
+  on.walls = wall.colour;
+  on.seed = wall.seed;
+  on.own = wall.own;
+  on.is_level = true;
+  on.behind = wall.behind;
+  on.lamp = wall.lamp;
+  on.pen = wall.pen;
+  on.inked = wall.inked;
+  write(at, roof_of(asked.sort, on));
+}
+
 // A white block on a black wall, with the shade that it throws there.
 @compute @workgroup_size(8, 8)
 fn block(@builtin(global_invocation_id) at: vec3u) {
