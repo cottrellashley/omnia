@@ -251,14 +251,14 @@ fn shown(in: Taken) -> @location(0) vec4f {
   let fine = mix(max(own_parts, 0.1 * there), there * look, smoothstep(0.08, 0.25, other));
   let is_bed = in_the_bed(seen);
   if (!is_bed && is_block) { return vec4f(mix(given, fine, picture.stays), 1); }
+  // As the bed sinks, one sees through what is clear no longer the bed, but what fills the room.
+  let through = textureLoad(source, pixel, 0).a;
+  let into = smoothstep(0.0, SEEN_INTO, picture.sunk / samples[0].reach) * smoothstep(1.0, HARDLY_CLEAR, through);
   which = 0;
   let dusk = behind(point) * ALONE * (1 - 0.32 * alone * smoothstep(0.35, 1.15, length(point)));
-  // What stands on the bed comes in over it, and the bed itself goes into the dusk. As it sinks, one sees through what is clear
-  // no longer the bed, but what fills the room.
-  let through = textureLoad(source, pixel, 0).a;
-  let clear = max(light + through * (behind(point) - in.mean), 0.3 * light) * in.by;
-  let into = smoothstep(0.0, SEEN_INTO, picture.sunk / samples[0].reach) * smoothstep(1.0, HARDLY_CLEAR, through);
-  let colour = select(given, mix(mix(dusk, fine, left), clear, into), is_bed);
+  // What stands on the bed comes in over it. The bed itself goes into the dusk.
+  let filled = max(light + through * (behind(point) - in.mean), 0.3 * light) * in.by;
+  let colour = select(given, mix(mix(dusk, fine, left), filled, into), is_bed);
   return vec4f(colour * shows + dusk * (1 - left) * (1 - shows), 1 - left * (1 - shows));
 }
 
