@@ -219,7 +219,7 @@ function* coversIn(ground: GroundToMake, tile: Tile): Generator<StayMade> {
     const look = numberOfGround(rules.covers[which]?.look ?? '');
     const order = orderOf(tile.level, radius, LAYERS_FROM.fields + over, which);
     const own = ownOfField(look, order, { rows, number });
-    const told: PieceOfCover = piece.width === undefined ? cutTo(piece.line, SQUARES_OF_NET) : piece;
+    const told: PieceOfCover = piece.width === undefined ? cutTo(piece.line, net) : piece;
     if (told.cuts && isTooSmall(told as Outline)) continue;
     yield* patchOf(told, net, radius, there, { size, own, ...stay });
   }
@@ -263,17 +263,18 @@ function* coversOfTowns(
       // A street has round ends, and goes over the edge of its tile to where the next tile has it too.
       if (piece.width !== undefined) yield { ...piece, line: corners };
       else {
-        const cut = cutTo(corners, squares);
+        const cut = cutTo(corners, net);
         if (!isTooSmall(cut)) yield { ...piece, ...cut };
       }
     }
   }
 }
 
-/** The part of a patch that lies in a net with so many squares across, a little over its edge where it is cut there. */
-function cutTo(line: readonly Offset[], squares: number): Outline {
+/** The part of a patch that lies in a net, and a little over its edge where it is cut there. */
+function cutTo(line: readonly Offset[], net: NetOfTile): Outline {
   let left = line;
-  const [first, last] = [-OVER_A_CUT, squares + OVER_A_CUT];
+  const over = overACut(net);
+  const [first, last] = [-over, net.squares + over];
   for (const [axis, sign, end] of [
     [0, 1, first],
     [0, -1, last],
@@ -299,17 +300,21 @@ function cutTo(line: readonly Offset[], squares: number): Outline {
 function outlinesOf({ isAllOver, numbers }: CoverThere, net: NetOfTile, radius: number): readonly Outline[] {
   if (isAllOver) return squaresOver(net, radius);
   const { squares } = net;
-  const beyond = (at: number) => (at === 0 ? -OVER_A_CUT : at === squares ? squares + OVER_A_CUT : at);
+  const over = overACut(net);
+  const beyond = (at: number) => (at === 0 ? -over : at === squares ? squares + over : at);
   return outlinesIn({ numbers, across: cornersAcross(net) }).map(({ line, cuts }) => {
     return { line: line.map(([x, y]): Offset => [beyond(x), beyond(y)]), cuts };
   });
 }
 
 /**
- * Two pieces that meet along a cut each go this far over it, in squares. That is a small part of a pixel. It closes the
- * cracks that a page would leave there, because it tells each corner in steps.
+ * How far each of two pieces that meet along a cut goes over it, in squares. A page tells each corner in steps, so either may
+ * end half a step before the cut, and the ball would show through the crack. Where squares are large, a hundredth of one is
+ * more than that, and still a small part of a pixel.
  */
-const OVER_A_CUT = 0.01;
+function overACut({ square }: Pick<NetOfTile, 'square'>): number {
+  return Math.max(0.01, (0.6 * stepOf(0)) / square);
+}
 
 function* patchOf(
   { line, width, cuts }: PieceOfCover,
@@ -340,15 +345,14 @@ function* patchOf(
 const LONGEST_SIDE = 1_500;
 
 /** Squares that cover a tile, small enough for a globe to be flat under each of them. */
-function squaresOver({ tile, squares }: NetOfTile, radius: number): Outline[] {
+function squaresOver(net: NetOfTile, radius: number): Outline[] {
+  const { tile, squares } = net;
+  const over = overACut(net);
   const many = Math.ceil(widthOf(radius, tile.level) / LONGEST_SIDE);
   return Array.from({ length: many * many }, (_, at): Outline => {
     const [x, y] = [at % many, Math.floor(at / many)];
-    const [left, low] = [x, y].map((from) => (from / many) * squares - OVER_A_CUT) as [number, number];
-    const [right, high] = [x, y].map((from) => ((from + 1) / many) * squares + OVER_A_CUT) as [
-      number,
-      number,
-    ];
+    const [left, low] = [x, y].map((from) => (from / many) * squares - over) as [number, number];
+    const [right, high] = [x, y].map((from) => ((from + 1) / many) * squares + over) as [number, number];
     return {
       line: [
         [left, low],

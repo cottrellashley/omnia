@@ -139,6 +139,10 @@ Most of the world is known by outlines alone. Heights, roofs, colours and window
 
 *Nine of the natural grounds, drawn by the engine. The places are made up.*
 
+![The middle of the Atlantic at eight widths: strokes of the wind, then long waves with white crests, foam in cells, and a net of light in the water](look/open-sea.jpg)
+
+*The Atlantic at 35 degrees north and 40 degrees west, from 9 km down to 2 m, drawn by the engine. Where a wave breaks is made up, by rule.*
+
 **Ground that nobody has built on has a look of its own at every width, from 5 km across down to a hand** (R64). All of it follows from the place, by rule. So each look can lie in any land, on any world and at any date ([D-0228](decisions/0228-natural-ground-is-laid-out-of-prints.md)).
 
 | Ground | 5 km to 600 m | 600 to 60 m | 60 to 3 m | 3 m to 40 cm |
@@ -155,6 +159,7 @@ Most of the world is known by outlines alone. Heights, roofs, colours and window
 | Bog | Pools in long rows, with ridges between them | Red moss on the ridges, gold and green lower down | Tufts of sedge along the banks, and wool | Leaves of lilies, and duckweed |
 | Floor of a wood | The crowns of the trees, in lighter and darker stands | The crowns fade away over moss, glades, and trunks that a storm has thrown down | Ferns, branches, and cushions of moss | Fallen leaves with their ribs. Under conifers needles, two and two, and cones |
 | Wild grass | Waves of green and gold | Tussocks | Tufts, with bare earth between them | Blades, old and new, and flowers |
+| Open sea | The strokes of the wind go over into long waves. White crests in the gusts, and smooth lanes between those | Waves on the backs of waves. Foam before a crest and in streaks along the wind | Foam in cells with round holes. Ripples, and thin green water under a crest | Threads and drops of foam, a net of light in the water, and bubbles |
 
 **A wood is green from afar, and brown on its floor.** Trees that are too small to be drawn one by one leave the ground to its look, so that look shows their crowns first. They fade over seven halvings of the view, and no step of a zoom shows it.
 
@@ -166,6 +171,7 @@ Some of these have a sister for an older age. A bog has no lilies and no wool be
 
 - **A size goes over into its mean as it gets too small for the pixels.** The next one is there by then. So the ground never turns lighter or darker while somebody zooms.
 - **A line lies where the ground breaks off:** along a ledge, a crest, the rim of a crack and the edge of a block. It is part of the look, and rule 5 holds for it too.
+- **From high up the wind draws its strokes over all water.** The open sea tells how much of them is left. Coming closer they give way to its own waves, and only beside a shore they stay.
 - **What it shows is flat.** A ledge has its light, its shade and its line, but throws no shadow on what lies beside it. Where a survey tells the hills, they stay true, and the look lies over them.
 
 ## A part has three looks
@@ -299,7 +305,7 @@ None of this is a time. The reads are counted, and the bytes come from real plac
 - **Other walls close by** than brick: stone, glass in a frame of steel, concrete, wood, plaster and metal. Grounds are drawn.
 - **Other parts close by** than a brick front with its shops and iron stairs, and a level roof: tiled roofs and glass towers. Trees, cars and people are drawn ([D-0137](decisions/0137-what-is-there-by-the-many-close-by.md)).
 - High mountains, and snow at the fixed tilt. Rain, fog and wind.
-- **Other natural ground:** the open sea close by, a beach, a sheet of sand without dunes, snow by itself, and lava.
+- **Other natural ground:** a beach, surf on a shore, a sheet of sand without dunes, snow by itself, and lava.
 - A thing of uneven shape that a person turns freely, such as a sample.
 - Any script but Latin capitals.
 

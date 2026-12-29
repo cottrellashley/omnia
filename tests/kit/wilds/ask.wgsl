@@ -48,6 +48,8 @@ fn draw(@builtin(position) at: vec4f) -> @location(0) vec4f {
   let falls = max(dot(faces, asked.lamp), 0);
   let wash = wash_of(ground.colour, false, theme);
   let lit = in_light(wash, falls, 1, 1, faces.z, asked.lamp.z, vec3f(1, 0.97, 0.9), theme);
-  let inked = mix(lit, ink_at(asked.lamp.z, theme), ground.ink * theme.ink.a);
+  // Open water has no ink. There that number tells how much of its waves shows through the strokes of the wind.
+  let ink = select(ground.ink, 0, wet_in(ground.gloss) >= 1);
+  let inked = mix(lit, ink_at(asked.lamp.z, theme), ink * theme.ink.a);
   return vec4f(inked, 1);
 }

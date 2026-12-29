@@ -39,14 +39,17 @@ Seen on the public page on a real chip unless it says otherwise. Whoever takes o
 | Where | What is wrong | What is known |
 |---|---|---|
 | The whole Earth, 4.51 billion years ago | It was a cream ball, where a glowing one is meant | Pull request 199 is merged and changes it. Look again |
-| Sea ice under 500 m, and ice at 10 cm | Floes end, and the ice is an even grey | Pull request 215 changes the ground of ice. Look again after it |
-| Everest, canyons, deserts and the Amazon close by | Blurred | Ground by rule is being built. Look again after pull requests 208 and 215 |
+| Sea ice under 500 m, and ice at 10 cm | Floes ended, and the ice was an even grey | Pull requests 215 and 197 are merged. They give the ice a ground of its own, and a way down to its molecules. Look again |
+| Everest, canyons, deserts and the Amazon close by | Blurred | Pull requests 208 and 215 are merged and draw such ground by rule. Look again |
 | New York, 1664 to 2025 | Bare, and Central Park has no trees in its middle | The cooked city closes it. It waits for the upload by the owner |
 | Greenland at 72° N | A straight seam in the data of the ice | Pull request 211 hides it close by in the ink theme. The data still has it |
-| Ice in the ice ages, between land and sea | Look for a thin blue line between the ice on land and that at sea | Pull request 213 joins the two. Not seen yet |
+| Ice in the ice ages, between land and sea | Look for a thin blue line between the ice on land and that at sea | Pull request 213 is merged and joins the two. Not looked at since |
 | Old lands of 90 million years ago | Dry and brown in nearly every place, where forests are known | Not begun. `mild_land` in `kit/looks` picks the colour by latitude |
+| The south-western cape of Portugal, 37.0° N and 8.95° W, today, from 20 km down to 9 km | A square of another tint lies on the land, some 1.4 km wide, with sharp edges to the left and above | Seen by the agent who draws the ground close by, and not mended. It is about one pixel of the finest picture of the Earth. A guess that nobody has checked: land beyond the last land pixel takes its colour from the land pixels beside it, and which those are changes at once from one pixel to the next. The picture is below |
 | The impact that made the Moon | Not looked at yet | `content/cosmos/birth.yaml` |
 | The Moon before 3.8 billion years ago | It has the face of today: look whether its dark plains show before they flowed | Not looked at from the near side |
+
+![The cape from 20 km and from 9 km](../pictures/cape-with-a-square.jpg)
 
 A round body runs out of digits at some 100 to 300 m across on the Earth, and 5 km on Jupiter. Finer things have to come from ground that is drawn by itself, and no longer from the looks of the ball.
 
