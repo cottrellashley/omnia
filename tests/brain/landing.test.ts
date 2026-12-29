@@ -1,8 +1,17 @@
 import { expect, test } from 'vitest';
-import { addSpan, spanBetween, toNanoseconds } from '../../contract/time/dates.ts';
+import {
+  addSpan,
+  compareDates,
+  inNanoseconds,
+  reversed,
+  spanBetween,
+  spanOf,
+  toNanoseconds,
+} from '../../contract/time/dates.ts';
 import { STILL } from '../../contract/time/pace.ts';
 import type { View } from '../../contract/view.ts';
 import type { World } from '../../contract/world.ts';
+import { goNear } from '../../engine/brain/near.ts';
 import { planOf } from '../../engine/brain/plan.ts';
 import { landing } from '../../engine/brain/racing.ts';
 import { goTo } from '../../engine/brain/time.ts';
@@ -16,6 +25,8 @@ import { chances, WINDOW } from './views.ts';
 /*
  * Where time comes to rest over a planet that goes round as Mercury does: it turns three times in two of its rounds, on a
  * stretched orbit. Its lamp goes unevenly over the ground, and back for a while. So the right hour is hard to find there.
+ *
+ * A date that somebody picks by hand finds its hour in the same way.
  */
 
 const PLANET = 'block:small/planet';
@@ -64,6 +75,47 @@ test.for([0, 0.2, 0.45, 0.7])(
     if (stretched > 0.4) expect(goesBack).toBeGreaterThan(3);
   },
 );
+
+test('a date that is meant to within a doubt comes to the same afternoon, hardly further off than that', () => {
+  const world = goingRound(0.2);
+  const known = knownIn(blockOf(world));
+  const { between, oneOf } = chances(977n);
+  const { start, present, firstView } = world.release;
+  const seen = { exact: 0, afternoon: 0, night: 0 };
+  for (let at = 0; at < 200; at += 1) {
+    // From a few hours up to some rounds of the planet. A click may well lie within a pixel of either end of the release.
+    const doubt = spanOf(BigInt(Math.round(2 ** between(-3, 10) * 864e11)));
+    const days = inNanoseconds(doubt) / 864e11;
+    const off = spanOf(BigInt(Math.round(oneOf([1, 5, 3000]) * between(0, days) * 864e11)));
+    const date = oneOf([addSpan(present, reversed(off)), addSpan(start, off)]);
+    const view: View = {
+      ...firstView,
+      release: world.release.name,
+      date: addSpan(present, { days: -4000, nanoseconds: 0 }),
+      angles: { stars: [between(-180, 180), between(-60, 60)] },
+      pace: oneOf([STILL, { days: 1, nanoseconds: 0 }]),
+    };
+    const words = JSON.stringify({ view, date, doubt });
+    const near = made(goNear(known, view, date, doubt)).view;
+    const hour = hourIn(planOf(known, { ...near, pace: STILL }, WINDOW), PLANET) as number;
+    const moved = Math.abs(inNanoseconds(spanBetween(date, near.date))) / 864e11;
+    expect(moved, words).toBeLessThan(2 * days);
+    expect(compareDates(near.date, start), words).toBeGreaterThanOrEqual(0);
+    expect(compareDates(near.date, present), words).toBeLessThanOrEqual(0);
+    expect(near.pace, words).toEqual(view.pace);
+    // Whoever can pick a day out of its year, and an hour out of its day, is shown that very instant.
+    if (3 * days < YEAR) {
+      expect(near.date, words).toEqual(date);
+      seen.exact += 1;
+      if (Math.abs(hour) > 90) seen.night += 1;
+    }
+    if (2 * days > DAY) {
+      expect(hour, words).toBeCloseTo(AFTERNOON, 3);
+      seen.afternoon += 1;
+    }
+  }
+  expect(Math.min(...Object.values(seen)), JSON.stringify(seen)).toBeGreaterThan(20);
+});
 
 /** A planet and its lamp, with nothing else round them. */
 function goingRound(stretched: number): World {

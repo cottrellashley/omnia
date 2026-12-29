@@ -71,7 +71,7 @@ test('the ice of Antarctica comes 34 million years ago, and since 14 million yea
   ];
   expect(underIce(pole, -40_000_000)).toBe(false);
   expect(underIce(pole, -33_000_000)).toBe(true);
-  for (const year of [-14_000_000, -3_000_000, -100_000, -6500]) {
+  for (const year of [-14_000_000, -3_000_000, -100_000, -10_500]) {
     expect(underIce(pole, year), `${year}`).toBe(true);
     expect(underIce(west, year), `${year}`).toBe(true);
   }
@@ -104,5 +104,55 @@ test('ice of old comes from the south pole alone, and leaves the north and the m
     expect(underIce([0, -89], year), `${year}`).toBe(true);
     expect(underIce([120, -60], year), `${year}`).toBe(true);
     for (const latitude of [-20, 0, 40, 89]) expect(underIce([30, latitude], year)).toBe(false);
+  }
+});
+
+/** Whether the sea at a place is frozen in a year: for some of it, or in every season. */
+function frozenSea(place: Pair, year: number, when: 'winter' | 'every season'): boolean {
+  const date = dateOf(`${year}`);
+  const layers = layersOn(date, ({ name }) =>
+    name.endsWith(`ice of ${when === 'winter' ? 'the winter' : when}`),
+  );
+  return covers(layers, toDirection(place), date);
+}
+
+test('in the last ice age the sea between America, Greenland and Europe freezes, and the open Atlantic does not', () => {
+  const [labrador, greenland, norway]: [Pair, Pair, Pair] = [
+    [-55, 57],
+    [-15, 74],
+    [0, 70],
+  ];
+  for (const place of [labrador, greenland, norway]) expect(frozenSea(place, -24_500, 'winter')).toBe(true);
+  // The seas between Greenland and Norway were open in summer.
+  expect(frozenSea(norway, -24_500, 'every season')).toBe(false);
+  for (const place of [
+    [-30, 40],
+    [-10, 48],
+    [-140, 45],
+  ] satisfies Pair[]) {
+    expect(frozenSea(place, -24_500, 'winter')).toBe(false);
+  }
+});
+
+test('round Antarctica the ice of the winter reaches much further north in an ice age than between two of them', () => {
+  const south: Pair = [10, -52];
+  expect(frozenSea(south, -24_500, 'winter')).toBe(true);
+  expect(frozenSea(south, -24_500, 'every season')).toBe(false);
+  expect(frozenSea([-90, -61], -24_500, 'winter')).toBe(true);
+  expect(frozenSea([-90, -61], -121_000, 'winter')).toBe(false);
+  expect(frozenSea([10, -65], -121_000, 'winter')).toBe(true);
+  // It came with the ice of the land, and no sea was frozen before.
+  expect(frozenSea([10, -65], -40_000_000, 'winter')).toBe(false);
+});
+
+test('the frozen sea always reaches as far in winter as in every season', () => {
+  const random = randomWholes(34n);
+  for (const year of [-20_000_000, -5_000_000, -2_580_000, -640_000, -121_000, -24_500, -7000]) {
+    for (let of = 0; of < 60; of++) {
+      const place: Pair = [random(0, 360_000) / 1000 - 180, random(400, 890) / 10];
+      for (const each of [place, [place[0], -place[1]]] satisfies Pair[]) {
+        if (frozenSea(each, year, 'every season')) expect(frozenSea(each, year, 'winter')).toBe(true);
+      }
+    }
   }
 });

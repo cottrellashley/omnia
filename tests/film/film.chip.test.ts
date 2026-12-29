@@ -43,6 +43,22 @@ test('a film shows each view of a way, says how far each is from the last, and l
   expect([...(sheets[0]?.subarray(0, 2) ?? [])]).toEqual([0xff, 0xd8]);
 }, 120_000);
 
+test('a view that asks for more than there was on its date comes to rest, as wide as all there was', async () => {
+  const address = new URL('/omnia/?world=one', site.address).href;
+  // 1,000 million years after the start, all there is was 6.7 times smaller than it is now.
+  const words = { chosen: 'block:one/all', width: '8.8e26', date: '-4675104000000,0' };
+  const { drawn, faults } = await filmOf(
+    browser,
+    address,
+    { shots: [{ label: 'early', words }], window: WINDOW },
+    () => undefined,
+  );
+  expect(faults).toEqual([]);
+  expect(drawn.map(({ isSettled }) => isSettled)).toEqual([true]);
+  expect(drawn[0]?.width).toBeGreaterThan(1.2e26);
+  expect(drawn[0]?.width).toBeLessThan(1.4e26);
+}, 120_000);
+
 test('a film of time looks at the picture ten times a second, and keeps one a second', async () => {
   const address = new URL('/omnia/?world=one', site.address).href;
   const [far] = zoomOf(3e7, 7.5e6, 1);

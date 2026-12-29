@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { agesOf } from '../../apps/omnia/ages.ts';
 import type { Pair } from '../../contract/places.ts';
 import { compareDates, inSeconds } from '../../contract/time/dates.ts';
-import { paceAt } from '../../contract/time/flow.ts';
+import { type Flow, paceAt } from '../../contract/time/flow.ts';
 import { paceIn } from '../oracles/flow.ts';
 import { groundAxes, starAxes } from '../oracles/pin.ts';
 import { toNumber } from '../oracles/precise.ts';
@@ -60,18 +60,16 @@ test('whoever lets time run from the first view sees each thing at its own pace 
   expect(flowing.length).toBeGreaterThan(20);
 });
 
-test('the line of time of each thing leaves the ages before 2026 their room', () => {
-  const { present } = cosmos.release;
-  const year = dateOf('2026-01-01 00:00');
-  const lasting = cosmos.things.flatMap(({ id, life, flow }) => {
-    return flow && compareDates(life.end?.date ?? present, present) >= 0
-      ? [{ id, from: life.start.date, flow }]
-      : [];
-  });
-  for (const { id, from, flow } of lasting) {
-    expect(agesOf({ of: id, within: [], from, to: present, flow }).shareOf(year), id).toBeGreaterThan(0.9);
+test('on the line of time of each thing this year leaves the ages before it their room', () => {
+  const { start, present } = cosmos.release;
+  const newYear = dateOf('2026-01-01 00:00');
+  const old = cosmos.things.filter(({ flow, life }) => flow && compareDates(life.start.date, newYear) < 0);
+  for (const { id, flow, life } of old) {
+    const from = compareDates(life.start.date, start) > 0 ? life.start.date : start;
+    const ages = agesOf({ of: id, within: [], from, to: present, flow: flow as Flow });
+    expect(ages.shareOf(newYear), id).toBeGreaterThan(0.9);
   }
-  expect(lasting.length).toBeGreaterThan(20);
+  expect(old.length).toBeGreaterThan(20);
 });
 
 test('on the way down to New York time slows down, until a car can be seen crossing the street', () => {

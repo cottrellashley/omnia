@@ -11,6 +11,7 @@ import {
   SECONDS_A_DAY,
   type Span,
   STEPS_A_NANOSECOND,
+  spanBetween,
   spanOf,
   spanOfSteps,
 } from '../../contract/time/dates.ts';
@@ -82,7 +83,7 @@ interface Stretch {
 }
 
 /**
- * A flow that slows down to its last pace comes to today there, and runs as slowly from then on. To watch a year hour by
+ * A flow that slows down at its end comes to today there, and runs as slowly from then on. To watch a year hour by
  * hour takes far longer than all the ages before it, and those would lose their room. So today has no more than so much of
  * the line.
  */
@@ -90,22 +91,22 @@ const TODAY = 1 / 16;
 
 function stretchesOf(flow: Flow, from: ExactDate, to: ExactDate): readonly Stretch[] {
   const all = secondsBetween(flow, from, to);
-  const slow = slowedDownAt(flow);
-  const isOnIt = slow && compareDates(slow, from) > 0 && compareDates(slow, to) < 0;
-  const today = isOnIt ? secondsBetween(flow, slow, to) : 0;
-  if (!slow || today <= TODAY * all) return [{ from, to, seconds: all, begins: 0, room: 1 }];
+  const began = slowsDownAt(flow);
+  const isOnIt = began && compareDates(began, from) > 0 && compareDates(began, to) < 0;
+  const today = isOnIt ? secondsBetween(flow, began, to) : 0;
+  if (!isOnIt || today <= TODAY * all) return [{ from, to, seconds: all, begins: 0, room: 1 }];
   return [
-    { from, to: slow, seconds: all - today, begins: 0, room: 1 - TODAY },
-    { from: slow, to, seconds: today, begins: 1 - TODAY, room: TODAY },
+    { from, to: began, seconds: all - today, begins: 0, room: 1 - TODAY },
+    { from: began, to, seconds: today, begins: 1 - TODAY, room: TODAY },
   ];
 }
 
-/** Where a flow has slowed down to its last pace. Steps that follow with the same pace say how time runs from close by. */
-function slowedDownAt(flow: Flow): ExactDate | undefined {
-  const last = flow.at(-1)?.pace;
-  const at = flow.findLastIndex(({ pace }) => last && compareSpans(pace, last) !== 0);
-  const [before, first] = [flow[at], flow[at + 1]];
-  return before && first && compareSpans(first.pace, before.pace) < 0 ? first.date : undefined;
+/** When a flow slows down to the pace that it keeps from then on. Steps may follow that change something else of it. */
+function slowsDownAt(flow: Flow): ExactDate | undefined {
+  const last = flow[flow.length - 1];
+  const other = flow.findLastIndex(({ pace }) => last && compareSpans(pace, last.pace) !== 0);
+  const [before, began] = [flow[other], flow[other + 1]];
+  return before && began && compareSpans(began.pace, before.pace) < 0 ? began.date : undefined;
 }
 
 /** Something that took place in the life that a line goes over. */
@@ -115,6 +116,8 @@ export interface Moment {
   readonly share: number;
   /** The date that lies there. */
   readonly date: ExactDate;
+  /** How far off that it may have been as well, either way. */
+  readonly doubt: Span;
   /** From where to where on the line the page names it beside the date. */
   readonly from: number;
   readonly to: number;
@@ -184,9 +187,14 @@ export function momentsOn(
       // At the end of the line time stands still, so what is over there would be named for ever.
       const until = { from: first, to: Math.max(last, ages.shareOf(dateAfter(flow, start, STAYS))) };
       // What takes no room stands at its own date, to the last digit.
-      if (last - first < A_POINT) return [{ name: name.name, share: first, date: start, ...until }];
+      if (last - first < A_POINT) {
+        return [{ name: name.name, share: first, date: start, doubt: life.start.doubt, ...until }];
+      }
       const share = (first + last) / 2;
-      return [{ name: name.name, share, date: ages.dateAt(share), ...until }];
+      const date = ages.dateAt(share);
+      const [before, after] = [spanBetween(start, date), spanBetween(date, end)];
+      const doubt = compareSpans(before, after) < 0 ? before : after;
+      return [{ name: name.name, share, date, doubt, ...until }];
     });
 }
 

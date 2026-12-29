@@ -8,7 +8,9 @@ import {
   addSpan,
   compareDates,
   type ExactDate,
+  inNanoseconds,
   inSeconds,
+  type Span,
   spanBetween,
   spanOfSteps,
 } from '../../contract/time/dates.ts';
@@ -61,18 +63,6 @@ const OF_TODAY: LineOfTime = {
   ...OF_A_PLANET,
   flow: [...OF_A_PLANET.flow.slice(0, 2), { date: YEAR, pace: { days: 0, nanoseconds: 7200e9 } }],
 };
-/** And from a day in it on time runs by the hour from afar alone, and slower from close by. */
-const OF_TODAY_FROM_CLOSE_BY: LineOfTime = {
-  ...OF_TODAY,
-  flow: [
-    ...OF_TODAY.flow,
-    {
-      date: read('2026-01-01 06:00'),
-      pace: { days: 0, nanoseconds: 7200e9 },
-      close: { within: 1000, pace: { days: 0, nanoseconds: 15e9 } },
-    },
-  ],
-};
 const OF_A_TOWN = line(read('1624-07-02 12:00'), [[0, 4]]);
 /** A week goes by in a second at first, and then a year. */
 const OF_A_HOUSE: LineOfTime = {
@@ -88,7 +78,6 @@ const LINES: readonly (readonly [string, LineOfTime])[] = [
   ['from the first instants after the Bang', FROM_THE_FIRST_INSTANTS],
   ['of a planet', OF_A_PLANET],
   ['of a planet today', OF_TODAY],
-  ['of a planet today, with a slower pace from close by', OF_TODAY_FROM_CLOSE_BY],
 ];
 
 describe.for(LINES)('a line of time %s', ([, given]) => {
@@ -139,13 +128,26 @@ test('the first second after the Bang has a good part of its line', () => {
   expect(ages.shareOf(addSpan(START, inYears(1e9)))).toBeLessThan(0.7);
 });
 
+/** Six hours later time runs as fast as before, and slower only from close by. */
+const FROM_CLOSE_BY: LineOfTime = {
+  ...OF_TODAY,
+  flow: [
+    ...OF_TODAY.flow,
+    {
+      date: read('2026-01-01 06:00'),
+      pace: { days: 0, nanoseconds: 7200e9 },
+      close: { within: 1000, pace: { days: 0, nanoseconds: 15e9 } },
+    },
+  ],
+};
+
 test.for([
-  ['from everywhere', OF_TODAY],
-  ['from afar', OF_TODAY_FROM_CLOSE_BY],
-] as const)('a year that passes by the hour %s leaves the ages before it their room', ([, line]) => {
-  const ages = agesOf(line);
+  ['at one step', OF_TODAY],
+  ['at two, the last of which tells how it runs from close by', FROM_CLOSE_BY],
+] as const)('a year that passes by the hour leaves the ages before it their room: %s', ([, given]) => {
+  const ages = agesOf(given);
   // To watch it takes more than an hour, and all that came before a few minutes.
-  expect(watched(line, YEAR, PRESENT)).toBeGreaterThan(4000);
+  expect(watched(given, YEAR, PRESENT)).toBeGreaterThan(4000);
   expect(ages.shareOf(YEAR)).toBeCloseTo(15 / 16, 9);
   // Within that year each day has the same room again.
   const [spring, autumn] = [read('2026-03-01 00:00'), read('2026-10-30 00:00')].map(ages.shareOf) as [
@@ -308,6 +310,20 @@ describe('what took place', () => {
     for (const moment of [long, on]) {
       expect(ages.shareOf(moment?.date as ExactDate)).toBeCloseTo(moment?.share as number, 8);
     }
+  });
+
+  test('says how far off its date may have been as well', () => {
+    const doubt = inYears(5e6);
+    const [{ life }] = [past('', 2e9)];
+    const [moment, age] = momentsOn(ofThePlanet, ages, [
+      past('A moment', 2e9, { rank: 9, life: { ...life, start: { ...life.start, doubt } } }),
+      past('An age', 2e9, { years: 1e9, rank: 8 }),
+    ]);
+    expect(moment?.doubt).toEqual(doubt);
+    // Any date in an age is one of it.
+    const off = inNanoseconds(age?.doubt as Span) / inNanoseconds(inYears(5e8));
+    expect(off).toBeGreaterThan(0.9);
+    expect(off).toBeLessThanOrEqual(1);
   });
 
   test('is told of while it goes on, and for 3 seconds of watching at the least', () => {

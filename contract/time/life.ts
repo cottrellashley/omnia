@@ -3,6 +3,7 @@ import { andThen, type Given, inside, list, optional, type Reader, record, refus
 import { lengthOfTimeMeant } from './as-meant.ts';
 import type { Calendar } from './calendar.ts';
 import {
+  addSpan,
   compareDates,
   type ExactDate,
   inSteps,
@@ -80,6 +81,17 @@ export function inOrder<Entry extends { readonly date?: DateWithDoubt }>(
 export function isWithin({ start, end }: Life, whole: Life): boolean {
   if (compareDates(start.date, whole.start.date) < 0) return false;
   return !whole.end || (end !== undefined && compareDates(end.date, whole.end.date) <= 0);
+}
+
+/** Whether two things stand at the same time, as far as is known. What has no life is there always. */
+export function standTogether(one: Life | undefined, other: Life | undefined): boolean {
+  return !mayBeGone(one, other) && !mayBeGone(other, one);
+}
+
+/** Whether the first may be gone by the time that the second comes, with the dates of both as loose as they are. */
+function mayBeGone(first: Life | undefined, { start } = {} as Partial<Life>): boolean {
+  if (!first?.end || !start) return false;
+  return compareDates(first.end.date, addSpan(addSpan(start.date, start.doubt), first.end.doubt)) <= 0;
 }
 
 /** Whether something is there at a date. */
