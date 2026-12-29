@@ -62,8 +62,9 @@ function stalkOf(crown: number, which: number, growth: Growth): Stalk {
     turn = ROUND * (((which % growth.whorl) + 0.5 * (tier % 2) + 0.24 * dice[0]) / growth.whorl + first);
   }
   if (growth.lies === 'as blades') {
+    // The further out a blade stands, the further it leans out.
     old = dice[0];
-    aside *= Math.sqrt(strewn(crown, which, 53)[0]);
+    aside *= Math.sqrt(old);
   }
   const rise = mix(growth.rises[0], growth.rises[1], old) + 0.16 * (dice[1] - 0.5);
   const long = mix(growth.long[0], growth.long[1], old) * mix(0.9, 1.06, dice[2]);
@@ -239,7 +240,7 @@ function ofBlade(strip: Strip, own: number, growth: Growth, dice: Corner): LeafO
     faces: rolled(over, points, 2.2 * (dice[1] - 0.5)),
     half,
     light: mix(0.72, 1.28, dice[2]) * mix(0.8, 1.14, own / growth.leaves),
-    open: openAt(place, growth),
+    open: mix(openAt(place, growth), 1, 0.35),
   };
 }
 
@@ -248,6 +249,12 @@ const NARROWER = 0.83;
 
 /** How far the stars of a cushion lean toward the eye. */
 const LEANS = 0.35;
+/** Three waves run over a cushion, each another way. Together they make its hills. */
+const HILLS = [
+  [8.3, 3.4, 4.4],
+  [-2.1, 9.2, -6.1],
+  [5.2, -6.7, -3.9],
+] as const;
 
 /** One of the stars of a cushion. They lie all over a dome that is not quite even. */
 function starOf(crown: number, which: number, growth: Growth): LeafOfSpray {
@@ -256,15 +263,24 @@ function starOf(crown: number, which: number, growth: Growth): LeafOfSpray {
   const flat = Math.sqrt(Math.max(1 - up * up, 0));
   const turn = GOLDEN * which;
   const out: Corner = [flat * Math.cos(turn), flat * Math.sin(turn), up];
-  const hills = 1 + 0.03 * Math.sin(6.1 * out[0] + 4 * crown) + 0.03 * Math.sin(6.7 * out[1] + 1.7);
-  const far = 0.95 * hills * mix(0.95, 1.02, dice[0]);
+  const waves = HILLS.map((wave, nth) => {
+    const along = wave[0] * out[0] + wave[1] * out[1] + wave[2] * out[2];
+    return along + ([0, 1.7, 4.1][nth] as number) * (1 + (crown % 2));
+  });
+  const hill = waves.reduce((sum, wave) => sum + Math.sin(wave), 0) / 3;
+  const far = 0.94 * (1 + 0.05 * hill) * mix(0.96, 1.01, dice[0]);
   const place: Corner = [far * out[0], far * out[1], far * out[2] * growth.tall];
   const looks = ofLength1([out[0], out[1], out[2] / growth.tall]);
   // At its rim they lean toward the eye a little, or one would see through between them there.
-  const toEye = [0, -LEANS, LEANS] as const;
+  const toEye = each((axis) => {
+    const steep = HILLS.reduce((sum, wave, nth) => sum + Math.cos(waves[nth] as number) * wave[axis], 0);
+    return ([0, -LEANS, LEANS][axis] as number) - 0.04 * steep;
+  });
   const faces = ofLength1(each((axis) => looks[axis] + toEye[axis] + 0.5 * (more[axis] - 0.5)));
   const spin = ROUND * dice[1];
-  const one = ofLength1(crossed(faces, [0.36, 0.48, 0.8]));
+  // At right angles to where they face. No star faces the ground, so nothing here is divided by next to nothing.
+  const share = faces[0] / (1 + faces[2]);
+  const one: Corner = [1 - share * faces[0], -share * faces[1], -share * (faces[2] + 1)];
   const other = crossed(faces, one);
   const points = each((axis) => Math.cos(spin) * one[axis] + Math.sin(spin) * other[axis]);
   const size = mix(0.7, 1.12, dice[2]);
@@ -273,7 +289,7 @@ function starOf(crown: number, which: number, growth: Growth): LeafOfSpray {
     points,
     faces,
     half: [growth.leaf[0] * size, growth.leaf[1] * size],
-    light: mix(0.75, 1.25, more[2]),
+    light: mix(0.75, 1.25, more[2]) * mix(0.55, 1.3, Math.min(1, Math.max(0, 0.5 + 0.8 * hill))),
     open: mix(0.55, 1, Math.min(1, Math.max(0, 1.3 * up + 0.2))),
   };
 }

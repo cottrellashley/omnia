@@ -67,7 +67,7 @@ Pull request 214 is in `main`, so the past of the city shows from far away as so
 
 ### The plants of every place and age
 
-No pull request yet, branch `claude/project-thread-vxcsu1`. 31 plants with 19 looks, from the first land plants to those of today. [Plants and crowds](../handoff/plants-and-crowds.md) tells of it. Among others it brings `content/cosmos/plants.yaml`, `kit/looks/plants.ts`, `kit/shaders/outlines.wgsl`, `kit/shaders/plants.ts`, `kit/shaders/sprays.wgsl`, `kit/templates/crowd/sprays.ts`, `tests/cook/low-plants.test.ts`, `tests/draw/plants.chip.test.ts` and `tests/kit/crowd/plants.test.ts`.
+In `main` since 29 December, with [pull request 229](https://github.com/cottrellashley/omnia/pull/229). [Plants and crowds](../handoff/plants-and-crowds.md) tells of them.
 
 ### Streets and houses of a town, at any place and any date
 

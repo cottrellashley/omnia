@@ -77,6 +77,12 @@ fn is_spray(plant: Plant) -> bool {
   return plant.lies != IN_CLUMPS;
 }
 
+// How much of a pixel the leaves of a crown have to cover before its picture shows there. The ends of a tuft of grass are so
+// thin that they would never do that from afar, and the tuft would shrink to an egg.
+fn least_of(plant: Plant) -> f32 {
+  return select(0.5, 0.26, plant.lies == AS_BLADES);
+}
+
 const BARK = vec3f(0.085, 0.068, 0.052);
 // Thin twigs are a little greyer than the bark of a stem.
 const TWIG = vec3f(0.084, 0.072, 0.061);

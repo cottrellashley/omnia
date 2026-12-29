@@ -19,8 +19,8 @@ const [typical] = cosmos.typicalGrounds;
 const [climate] = cosmos.climates;
 if (!typical || !climate) throw new Error('This world has no typical ground.');
 const earth = inCosmos('earth');
-// The maps of the last ten thousand years tell of no plates.
-const plate = plateUnder(cosmos, earth, side(place), dateOf('-20000'));
+// The maps of the last three million years tell of no plates.
+const plate = plateUnder(cosmos, earth, side(place), dateOf('-10000000'));
 console.log(`${given} lies on the plate "${plate ?? 'none'}"`);
 for (const year of years) {
   const date = dateOf(year);
