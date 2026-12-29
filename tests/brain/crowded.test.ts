@@ -136,9 +136,11 @@ function entryOf(tile: Tile): LivesEntry {
   return known;
 }
 
+/** Every page is here, and was so all along. */
 const known = {
   release: { ...TOWN_RELEASE, layers: [] },
   lives: (_: unknown, __: unknown, tile: Tile) => entryOf(tile),
+  stays: () => ({}),
 } as unknown as Known;
 
 /** Somewhere over the city, in one of the ways that a picture shows a ground from close by. */
