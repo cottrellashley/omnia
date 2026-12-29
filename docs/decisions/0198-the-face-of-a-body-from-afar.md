@@ -15,7 +15,9 @@
 
 **Both come in by date with the map itself.** Each of our maps now says how long that takes. It is about as long as its beginning is in doubt: 500 million years for the Moon, and 10 years for the cloud of Jupiter.
 
-**A ground with any water in its picture has no coarse one.** Water is the body itself there, seen beyond a shore, and a shore is told as a distance and not as a colour. So the Earth shows the land of its older maps until its tiles are here, as before.
+**A ground with water has its shores beside it.** Water is the body itself there, seen beyond a shore. So the page also holds how far the shore is, told as a coarse look tells it: 64 pixels across each face. It says so for two pixels on each side of a shore, and no further. A pixel of the colours without any land has the colour of the nearest land, so that no coast looks like water. Such a ground has no mean colour, because a picture does not say what its water throws back. Its point keeps the colour of its look.
+
+**What goes by the date comes with the tiles.** The snow, the ice on the sea, the lamps by night and the pale shallows are told by tiles alone. They come out as evenly as those do.
 
 **A pattern stays where it is.** Below the pixels of a map a rule goes on with ever finer ground ([D-0195](0195-what-has-no-ground-has-no-ink.md)). Where one level of a map goes over into the next, or a coarse picture into tiles, the pattern of the one goes out as that of the other comes in. The sizes at which a pattern may begin stand on a ladder, each half of the one before. A body without a map has one size for all widths, and stays as it was. The pattern of a coarse picture begins at a third of its pixels, and what lies between is left soft.
 
@@ -24,6 +26,10 @@
 **The look of a kind is not the colour of a body.** Pluto had the look of ice, which throws back 81 of 100 parts of the light. Its true ground throws back 21, and is brown. So Pluto flashed white, and then turned brown.
 
 **One colour for a whole body would not do.** One half of Iapetus is as bright as snow and the other as dark as coal. A map of 22 pixels has both, the heart of Pluto, the plains of the Moon and the bands of Jupiter.
+
+**Without its shores the Earth had no land at all.** Its older maps end at 6000 BC, and since then the picture from above is the only one with land. So whoever opened the page saw a blue ball with clouds until the first tile was here.
+
+**The snow fades in, and no number of it does.** A tile says how low the lamp has to stand before snow lies at a spot. When that number came in little by little, the edge of the snow swept from the pole over the ground, by up to 2.4 pixels from one picture to the next.
 
 **A pattern must not follow the size of a pixel.** When it did, all the small craters slid over the ground while the tiles came in. On a screen that is sharper than 720 pixels they did so on the whole way in. A crater that is as large as a coarse pixel would be seen to go when the true ones come. A soft place only grows sharp.
 
@@ -49,25 +55,26 @@ What a late picture changed at once, before and after, on the software chip. Gat
 | Enceladus | 0.23 | 0.08 | 1.66 | 0.02 |
 | Jupiter | 0.15 | 0.06 | 1.30 | 0.09 |
 | Io | 0.13 | 0.07 | 0.17 | 0.05 |
+| Earth | 0.28 | 0.23 | 0.83 | 0.15 |
 
 ## What it gives up
 
-- The page that holds all planets grew by 12 KiB, to 84, where 128 are allowed. It is one of the first pages that a visitor loads.
+- The page that holds all planets grew by 25 KiB, to 97, where 128 are allowed. The shores of the Earth are 13 of that. It is one of the first pages that a visitor loads.
 - While tiles come out, and on a sharp screen between two levels of a map, a chip works two patterns at each place in place of one. No laptop has timed it.
-- The Earth gains nothing from it.
+- Until its first tiles are here, the Earth has no snow, no ice on its seas and no lights by night. In the last ice age it has no great ice until then, and the coasts of today.
 
 ## What it changes
 
-- `contract/coarse-pictures.ts` lays the grid out, and `contract/outside.ts` puts it on the page of the parent.
-- `cook/outside/coarse-picture.ts` makes it out of the coarsest tiles.
-- `engine/brain/coarse.ts` finds it for a date. `engine/stages/surface/from-above.wgsl` draws it. `kit/looks/afar.ts` gives a point its colour, and `kit/looks/grains.wgsl` holds the ladder.
+- `contract/coarse-pictures.ts` lays the grid out, and `contract/outside.ts` puts it on the page of the parent, with the shores.
+- `cook/outside/coarse-picture.ts` makes both out of the coarsest tiles.
+- `engine/brain/coarse.ts` finds them for a date. `engine/stages/surface/from-above.wgsl` draws them, and `dated.wgsl` brings in what goes by the date. `kit/looks/afar.ts` gives a point its colour, and `kit/looks/grains.wgsl` holds the ladder.
 - `content/cosmos`: each of the 18 maps says how long it takes to come in.
 - [design.md](../design.md), "One surface, from orbit to a street" and "Crossings". [glossary.md](../glossary.md).
 
 ## How it is tested
 
-- `tests/cook/coarse-pictures.test.ts`: the grid has the colour of its ground in every direction, it meets itself at each edge of the cube, and it is told anew when the map changes.
+- `tests/cook/coarse-pictures.test.ts`: the grid has the colour of its ground in every direction, it meets itself at each edge of the cube, and it is told anew when the map changes. The shores of two round seas lie where they are, and the land has its colour up to them.
 - `tests/brain/pictured.test.ts` and `dated.test.ts`: a body has it from however far off, and it comes in with its map.
-- `tests/draw/from-above.chip.test.ts`: before any tile is here a globe has nearly its true colours from every side. No pixel strays from the way between the coarse picture and the tiles.
+- `tests/draw/from-above.chip.test.ts`: before any tile is here a globe has nearly its true colours from every side, and its land and its water where they are. No pixel strays from the way between the coarse picture and the tiles.
 - `tests/kit/grains.chip.test.ts`: no pattern slides while one level goes over into the next.
 - `npm run prove` films what a late tile changes. Gate 4.

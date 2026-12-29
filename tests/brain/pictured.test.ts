@@ -8,7 +8,14 @@ import type { Known } from '../../engine/plan/known.ts';
 import type { Plan, ThingSeen } from '../../engine/plan/plan.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import { type Cooked, cooked } from '../cook/cooked.ts';
-import { type Dated, drawSheets, FACES_WHOLE, ownFolder, pictureRecipe } from '../sheets.ts';
+import {
+  type Dated,
+  drawSheets,
+  FACES_WHOLE,
+  type MadeUpGround,
+  ownFolder,
+  pictureRecipe,
+} from '../sheets.ts';
 import { worldIn } from '../worlds/worlds.ts';
 import { knownFrom } from './cooked.ts';
 import { WINDOW } from './views.ts';
@@ -37,12 +44,13 @@ const SMALL = {
   text: readFileSync(new URL('../cook/small/world.yaml', import.meta.url), 'utf8'),
 };
 
+const LAND = { colour: [200, 60, 20], shore: 1, river: 1, road: 1, lean: [0, 0] } as const;
+
 /** The small world, whose globe has a picture of its ground. */
-function withPicture(dated?: Dated): Promise<Cooked> {
+function withPicture(dated?: Dated, ground: MadeUpGround = () => LAND): Promise<Cooked> {
   const folder = ownFolder();
-  const land = { colour: [200, 60, 20], shore: 1, river: 1, road: 1, lean: [0, 0] } as const;
   const map = { of: GLOBE, source: 'block:small/made-up', detail: 1e4 };
-  const sheets = drawSheets(folder, () => land, FACES_WHOLE);
+  const sheets = drawSheets(folder, ground, FACES_WHOLE);
   return cooked(worldIn([SMALL, pictureRecipe(folder, map, sheets, dated)]));
 }
 
@@ -131,6 +139,26 @@ describe('a body with a picture of its ground', () => {
       const { ball } = seenAt(radii, without);
       expect(ball).toBeDefined();
       expect(ball).not.toHaveProperty('coarse');
+      expect(ball).not.toHaveProperty('tone');
+    }
+  });
+});
+
+describe('a body with water in the picture of its ground', () => {
+  test('has the coasts of its coarse picture from afar, and the point of its look', async () => {
+    // Land lies round one place, on the first face.
+    const isle: MadeUpGround = ([x, y, z]) => ({ ...LAND, shore: 0.4 - Math.atan2(Math.hypot(y, z), x) });
+    const world = await withPicture(undefined, isle);
+    const known = await knownFrom(world);
+    for (const radii of [300, 5]) {
+      const view = { ...world.world.release.firstView, width: radii * RADIUS };
+      const { things, restsOn } = planOf(known, view, WINDOW);
+      const { ball } = things.find(({ thing }) => thing === GLOBE) as ThingSeen;
+      const { coarse } = ball ?? {};
+      const page = coarse?.page as string;
+      expect(restsOn.pages).toContain(page);
+      expect(coarse?.land).toEqual([{ page, grid: expect.any(Number) }, ...Array(5).fill('nothing')]);
+      expect(coarse?.land?.[0]).not.toEqual({ page, grid: coarse?.grid });
       expect(ball).not.toHaveProperty('tone');
     }
   });
