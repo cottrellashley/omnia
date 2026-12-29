@@ -86,6 +86,18 @@ The rules stand as code in `kit/shaders/drawn.wgsl`, and their numbers in `kit/l
 - **Every street has lamps, by rule,** because no source says where they stand: 40 m apart, or 34 m on a large street, and 8 m high. They stand along one side of a street up to 9 m wide, and along both sides of a wider one. Where a picture is too wide to show them, the street is as light as they would make it, and from afar that is one even band.
 - **Hills show best in slanting light.** So for them the lamp never stands higher than half of the way up. Level ground is equally light at every hour of the day, as on a map.
 
+## The year
+
+![The same trees and lawns beside Central Park on four days: bare on lawns of straw, with their first leaves, in a fresh green, and in yellow, orange and red](look/year.jpg)
+
+*Grand Army Plaza in New York on 1 January, 20 April, 6 May and 8 November. © OpenStreetMap contributors, Overture Maps Foundation. Heights of the ground: U.S. Geological Survey. Full credits stand in [sources.md](sources.md).*
+
+- **Trees and lawns are as they are at that place on that date.** The light of a day says how far the year has come, from the latitude and from how far the body leans. So no recipe holds a calendar ([D-0246](decisions/0246-trees-and-lawns-follow-the-year.md)).
+- **Each tree has its own days, and its own colour in autumn:** yellow, orange, red or brown. Its leaves fall one after the other. Whatever runs to a point keeps its needles.
+- **A bare tree has all its wood,** from its limbs to the shoots that its leaves grew on. From afar it is a haze of twigs round a few limbs. Inside a crown no ink runs, because so many lines beside each other would be a black blot. A stem has its line.
+- **A lawn is half straw in winter,** and comes back in a fresh green.
+- **When time runs fast** trees stand as at their best, and nothing flickers with the years.
+
 ## Lines
 
 ![A few houses at the size of the screen, pixel for pixel, with lines along roofs, corners and trees](look/lines.jpg)
@@ -154,7 +166,7 @@ Only capital letters, digits and a few names have been drawn. Which names show, 
 
 ## In space
 
-**Space is seen as through a good camera, and nothing in it is inked** (R37). A body has its air and the shine on its seas. Its orbit, its mark and the glare of a star are light ([D-0033](decisions/0033-what-is-thin-in-space.md)), and so are stars, gas and dust ([change 0017](changes/0017-deep-space.md)). No line lies on a globe before it becomes a drawing.
+**Space is seen as through a good camera, and nothing in it is inked** (R37). A body has its air and the shine on its seas. Its orbit, its mark and the glare of a star are light ([D-0033](decisions/0033-what-is-thin-in-space.md)), and so are stars, gas and dust ([change 0017](changes/0017-deep-space.md)). A glowing gas is as bright as looks well from outside, and an eye within it sees a faint fog with the stars in it. No line lies on a globe before it becomes a drawing.
 
 **A globe has its form from light alone.** Its night is all but black, with a soft edge where there is air, and whoever comes near gets used to the dark and sees its hills. Water shines where it sees the Sun: a wide and faint patch of silver, broken up by the wind and by the streams. The clouds are the weather of a real day, laid over the body in a way that follows from the date. They come from [D-0073](decisions/0073-clouds-of-a-real-sky.md). While days fly by, it is one afternoon over the place under the eye ([D-0190](decisions/0190-one-hour-and-one-day-at-speed.md)).
 
@@ -217,6 +229,7 @@ A theme draws the Earth on the way down to the ground, and all that stands on it
 | **Nocturne** | Every hour looks like night. Windows and streets are lit, and lines are gold |
 
 - **A palette moves the hue of a colour, and leaves how light it is.** So whatever can be told apart in one theme can be told apart in all.
+- **One theme goes over into another within half a second,** and nothing else changes meanwhile ([D-0233](decisions/0233-one-theme-goes-over-into-another.md)).
 - **A new theme is a new row of numbers.** [The guide](../CONTRIBUTING.md#choose-a-theme) says how to add one, and what must hold for it.
 
 ## What it costs
@@ -236,7 +249,7 @@ None of this is a time. The reads are counted, and the bytes come from real plac
 - **The four marks, names, people and the changes of time** in this look.
 - **Other materials close by** than brick: stone, glass in a frame of steel, concrete, wood, plaster, metal, asphalt, leaves, grass and water.
 - **Other parts close by** than a brick front with its shops and iron stairs, and a level roof: tiled roofs and glass towers. Trees, cars and people are drawn ([D-0137](decisions/0137-what-is-there-by-the-many-close-by.md)).
-- Deserts, high mountains and snow at the fixed tilt. Seasons and weather.
+- Deserts, high mountains and snow at the fixed tilt. Rain, fog and wind.
 - A thing of uneven shape that a person turns freely, such as a sample.
 - Any script but Latin capitals.
 

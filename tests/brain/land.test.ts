@@ -14,8 +14,17 @@ import type { BallSeen } from '../../engine/brain/globe.ts';
 import { type GroundOnBall, landsRead, pagesOfLand } from '../../engine/brain/land.ts';
 import { axesOfPlate } from '../../engine/brain/layers.ts';
 import type { Known } from '../../engine/plan/known.ts';
-import { coverFrom, coverShown, MOST_LANDS, showsThrough } from '../../engine/plan/land.ts';
-import type { AxesSeen, LandTile, Need, Spot, ThingSeen } from '../../engine/plan/plan.ts';
+import { coverShown, isAnyRising, isCoverLate, MOST_LANDS, showsThrough } from '../../engine/plan/land.ts';
+import type {
+  AxesSeen,
+  LandTile,
+  Need,
+  Plan,
+  Spot,
+  StaysPageSeen,
+  StaysSeen,
+  ThingSeen,
+} from '../../engine/plan/plan.ts';
 import { type Cooked, coarser, cooked } from '../cook/cooked.ts';
 import { heightsOn, type Laid, laidIn, randomOffset } from '../cook/laid.ts';
 import { spotUnder } from '../cook/shapes.ts';
@@ -33,10 +42,9 @@ import { type Chances, chances, WINDOW } from './views.ts';
 /** How far a picture reaches from its middle, in widths. */
 const [ASIDE, ABOVE] = [WINDOW.across, WINDOW.down].map((side) => side / WINDOW.down / 2) as [number, number];
 
-/** How an eye looks at a place on the ground, or so many metres over it. */
+/** How an eye looks at a place on the ground. */
 interface Look {
   readonly spot: Offset;
-  readonly up?: number;
   readonly width: number;
   readonly heading: number;
   readonly tilt: number;
@@ -79,9 +87,9 @@ describe.each(WORLDS)('the land of the town in world %s', { timeout: 60_000 }, (
   }
 
   /** The middle of the picture, as the way to it from the middle of the ball and how far that is. */
-  function middleOf({ spot, up = 0 }: Look): { readonly way: Direction; readonly far: number } {
+  function middleOf({ spot }: Look): { readonly way: Direction; readonly far: number } {
     const { ground, flat, radius } = laid;
-    return { way: wayTo(compass, spot, radius), far: radius + heightOf(ground as Ground, flat, spot) + up };
+    return { way: wayTo(compass, spot, radius), far: radius + heightOf(ground as Ground, flat, spot) };
   }
 
   /** What the brain is given: the ball as the eye sees it, with the ground on it. */
@@ -139,16 +147,13 @@ describe.each(WORLDS)('the land of the town in world %s', { timeout: 60_000 }, (
     return [dot(from, right), dot(from, up), dot(from, toward)];
   }
 
-  /**
-   * The other way round: which place of level ground stands at a place in the picture. That ground lies as high as the middle
-   * of the picture, or so many metres from the middle of the ball.
-   */
-  function shownAt(look: Look, x: number, y: number, far = middleOf(look).far): Offset {
-    const { way: middle, far: ofMiddle } = middleOf(look);
+  /** The other way round: which place of level ground, as high as the middle of the picture, stands at a place in it. */
+  function shownAt(look: Look, x: number, y: number): Offset {
+    const { way: middle, far } = middleOf(look);
     const { right, up, toward } = axesOver({ middle: pairOf(middle) }, look);
     const [aside, above] = [
-      x * look.width + ofMiddle * dot(middle, right),
-      y * look.width + ofMiddle * dot(middle, up),
+      x * look.width + far * dot(middle, right),
+      y * look.width + far * dot(middle, up),
     ];
     const nearer = Math.sqrt(far * far - aside * aside - above * above);
     const way = [0, 1, 2].map((axis) => {
@@ -274,39 +279,39 @@ describe.each(WORLDS)('the land of the town in world %s', { timeout: 60_000 }, (
     expect(Math.min(count.through, count.whole)).toBeGreaterThan(30);
   });
 
-  test('the cover of what a picture shows in its middle lies in the middle of the cover, also far below a roof', () => {
-    const [lots, random] = [chances(312n), randomWholes(313n)];
-    let checked = 0;
-    for (let round = 0; round < 300; round += 1) {
-      const eye = randomLook(lots, random);
-      const look = { ...eye, up: lots.between(0, 3 * eye.width) };
-      const { view, on } = asked(look);
-      const { lands } = landsRead(known, view, WINDOW, [on]);
-      const [land] = lands;
-      const { far } = middleOf(look);
-      // As high as the ground lies there on the whole. Is that place well within the ground, the picture shows it.
-      const about = shownAt(look, 0, 0, laid.radius);
-      if (!land || Math.hypot(...about) > 0.4 * laid.ground.across) continue;
-      const { overMiddle = Number.NaN } = land;
-      const at = shownAt(look, 0, 0, far + overMiddle * look.width);
-      // The net may be coarser than the ground is.
-      const [first] = land.tiles;
-      const level = Math.min(first?.tile.level ?? 0, outside.ground.heights?.finest ?? 0);
-      const slack = (pixelAt(laid.radius, level) + apartAt(laid.radius, level) / 6) / look.width;
-      const [x, y] = inPicture(look, at);
-      expect(Math.hypot(x, y), JSON.stringify(look)).toBeLessThan(slack + 0.01);
-      const things = [{ thing: land.on, at: on.ball.at, radius: on.ball.radius } as ThingSeen];
-      const from = coverFrom({ lands, things }, [WINDOW.across, WINDOW.down]);
-      const laidAt = raisedTo(look, at, far);
-      for (const axis of [0, 1] as const) {
-        expect(Math.abs((laidAt[axis] ?? 0) - from[axis])).toBeLessThan(slack + 0.01);
-        expect(from[axis] * WINDOW.down).toBeCloseTo(Math.round(from[axis] * WINDOW.down), 6);
-      }
-      // Who looks straight down sees every place where its cover lies.
-      if (look.tilt === 0) expect(from.map(Math.abs)).toEqual([0, 0]);
-      checked += 1;
-    }
-    expect(checked).toBeGreaterThan(100);
+  // The cover of a ground lies on the pages of what stands there.
+  test('its cover is late while such a page is missing, and for as long as one that has only just come rises', () => {
+    const lands = [{ on: 'block:one/world', risen: 1, covered: 1 }] as unknown as Plan['lands'];
+    const holding = (...pages: readonly Partial<StaysPageSeen>[]) => {
+      return {
+        lands,
+        needs: [],
+        stays: [{ of: 'block:one/world', risen: 1, pages } as unknown as StaysSeen],
+      };
+    };
+    expect(isCoverLate({ lands, stays: [], needs: [] })).toBe(false);
+    expect(isCoverLate({ lands, stays: [], needs: [{ stays: 'a page', bytes: 1 }] })).toBe(true);
+    // Heights and other pages say nothing of what covers the ground.
+    expect(isCoverLate({ lands, stays: [], needs: [{ heights: 'a page', bytes: 1 }] })).toBe(false);
+    expect(isCoverLate(holding({ sunk: 0 }, { sunk: 0 }))).toBe(false);
+    expect(isCoverLate(holding({ sunk: 0 }, { sunk: 0.4 }))).toBe(true);
+    // What stands in for others goes back into the ground because those are out, and not because it is late.
+    expect(isCoverLate(holding({ sunk: 0.4, gone: 0.4 }))).toBe(false);
+    expect(isCoverLate(holding({ sunk: 0.5, gone: 0.4 }))).toBe(true);
+    // Without a ground close by there is nothing to cover.
+    expect(isCoverLate({ ...holding({ sunk: 0.4 }), lands: [] })).toBe(false);
+  });
+
+  test('whatever is not out of it in full asks how it looks there', () => {
+    const lands = [{ on: 'block:one/world', risen: 1, covered: 0.4 }] as unknown as Plan['lands'];
+    const standing = (risen: number, ...sunk: readonly number[]) => {
+      return [
+        { of: 'block:one/world', risen, pages: sunk.map((sunk) => ({ sunk, gone: sunk })) },
+      ] as unknown as readonly StaysSeen[];
+    };
+    expect(isAnyRising({ lands, stays: standing(1, 0, 0) })).toBe(false);
+    expect(isAnyRising({ lands, stays: standing(1, 0, 0.1) })).toBe(true);
+    expect(isAnyRising({ lands, stays: standing(0.9, 0, 0) })).toBe(true);
   });
 
   test('whatever covers a place that a picture shows lies in the part of the cover that is drawn', () => {

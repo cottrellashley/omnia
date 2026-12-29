@@ -1,4 +1,3 @@
-import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import type { Offset } from '../../contract/plane.ts';
@@ -148,8 +147,13 @@ describe('trees', { timeout: PATIENCE }, () => {
       ([x, y]) => Math.abs(x - middle[0]) < 50 && Math.abs(y - middle[1]) < 38,
     );
     expect(near.length).toBeGreaterThan(5);
-    const opens = near.map((tree) => [openIn(summer, green, tree), openIn(winter, straw, tree)]);
-    writeFileSync('/tmp/opens.json', JSON.stringify(opens));
+    for (const tree of near) {
+      // Leaves hide nearly all of the lawn under them. Twigs let more than half of it through, and still cover the rest.
+      expect(openIn(summer, green, tree)).toBeLessThan(0.1);
+      const open = openIn(winter, straw, tree);
+      expect(open).toBeGreaterThan(0.45);
+      expect(open).toBeLessThan(0.8);
+    }
   });
 
   test('that run to a point keep their needles', async () => {

@@ -147,6 +147,7 @@ The stage that draws the ground keeps to these, and the memory on the chip is la
 - A crowd can be one of 32 sorts.
 - From 48 pixels on a thing has its shape for close by, and below 9 pixels its simplest one.
 - From 280 pixels on a crown shows its leaves one by one, and at 420 all of them ([D-0137](decisions/0137-what-is-there-by-the-many-close-by.md)). There is room for 1,024 trees that are so close. A crown keeps up to 8,192 leaves, which take 1.5 MB on the chip for all twelve crowns.
+- A crown has up to 2,800 pieces of wood, which take 806 kB on the chip for all twelve crowns ([D-0246](decisions/0246-trees-and-lawns-follow-the-year.md)). A picture draws only those that anybody sees between the leaves: up to 22,400 triangles for a bare tree close by, and 112 for a tree with all of its leaves.
 
 ## The trials
 
@@ -196,9 +197,9 @@ In another picture it is the same share of the short side. So in a small picture
 | A photograph on the software chip, against its last picture | 0 pixels differ, by even one step in 8 bits |
 | The same settled view, reached by different routes on one stack | At least 99.9% of pixels within one step in 8 bits |
 | A tile counts as true in a settled picture | Up to four times its own size. A live picture may stretch what it holds further, and says that it is still coarse |
-| A tile that was not here in time | Begins to come out 0.1 s after it is here, together with whatever has come by then. Comes out over 0.5 s, over what was drawn in its place until then |
+| A tile that was not here in time | Begins to come out 0.1 s after it is here, together with whatever has come by then. Comes out over 0.5 s, over what was drawn in its place until then. What stands on the ground rises over as long, and begins at once |
 | The join between the stars and the ground | At a width of 45 radii of the body. Its disc is then 32 pixels across in a picture 720 pixels high |
-| The way in to a thing from what lies round it | The middle of the picture goes from the one to the other between 4 times and 1 times the distance between them. The top starts to turn with it, and is done at a 32nd of that distance |
+| The way in to a thing from what lies round it | The middle of the picture goes from the one to the other between 8 times and 1 times the distance between them. It goes by the width itself, and not by its doublings. The top starts to turn with it, and is done at a 32nd of that distance |
 | A sample of matter that opens in what it lies in | It begins to show at a width of 45 times its reach, or of 18 times where it was cut out of a surface as one block. It hides all of that at 2.2 times. It never begins before what it lies in has hidden the last one |
 | What lies under the middle of a picture, to go into it | It is asked for from a width of 20 m. So its first sample has a reach of 0.44 m or less. Whoever crosses more than a 50th of the picture in the shortest time for which anything still shows is passed by |
 | The loop that samples of matter and strokes on water move on | 12 s from one beat to the next. Water takes 12 steps in each second |
@@ -220,7 +221,9 @@ In another picture it is the same share of the short side. So in a small picture
 | A flight | It takes 2.6 s, and 1 s more for each 32 doublings of the way, up to 4.5 s |
 | Where a flight arrives | 5.2 radii from the middle of a ball, 30 degrees beside the line to its brightest lamp and 12 degrees over it. Where rings go round it, 20 degrees over the side of them that the lamp shines on. What is no ball reaches over 80% of the picture, and is seen from 30 degrees or more over its level |
 | The end of the ruler on a date | Where the whole is as large in the picture as at the end of the whole ruler. Over the first 7th of the doublings by which the whole grows, and over 7 of them at most, the end stands still. Over 1 doubling before that is over, and over as many after it, the end takes up the growth evenly. A view within 8 times of the end goes along with it |
-| A change of pace | It comes in over 1 s, and a pause over 0.5 s. At speed a pause takes a little longer or shorter, because it ends on a date that looks the same |
+| A change of pace | It comes in over 1 s, and a pause over 0.5 s. At speed a pause takes a little longer or shorter, because it ends on a date that looks the same. Where the light has to go round to the hour of another pace, it takes 0.5 s for half of the way round, and less for less. Where time comes to an end of the release, it slows down over 2 s |
+| Time from close by | Where a flow says how slowly time runs from close by, that comes in evenly from 2 times the width that counts as close on, and is there in full at that width. In a narrower picture time runs as many times slower as that is narrower, and no slower than the clock on the wall |
+| A change of theme | One theme goes over into another in 0.5 s, and nothing else about the picture changes |
 | Something that stands on the ground | It begins to come out at 2.7 pixels, and is out in full at twice that |
 | Names drawn by the page in milestone 1 | At most 40 |
 

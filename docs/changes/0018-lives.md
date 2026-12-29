@@ -51,8 +51,9 @@ Done:
 - The way from a leaf down to its chlorophyll, and from a coat down to its cellulose ([D-0138](../decisions/0138-the-way-into-what-grows.md)).
 - The way from skin, hair and leather down to the proteins that they are made of.
 - Shapes for the crowds of earlier dates: horses and all that they draw, ships under sail and under steam, the first cars, and people in the clothes of three ages ([D-0139](../decisions/0139-the-crowds-of-earlier-dates.md)).
+- The light that street lamps throw ([D-0178](../decisions/0178-each-lamp-lays-its-own-light.md)), and the seasons of trees and lawns ([D-0246](../decisions/0246-trees-and-lawns-follow-the-year.md)).
 
-Next, in this order: the way down into rubber and the hull of a boat, the light that lamps throw on the street, the seasons, and the paths of a crowd while time races.
+Next, in this order: plants for every place and age, the paths of a crowd while time races, and fewer people and cars by night.
 
 Parked, until New York is there: **the built-up shape**. It is made and proved in the cook, with its place in the contract, and nothing draws it. It is not in `main`, because nobody would use it there. It lies in the history of `main` at commit `7915599`, with its decision note D-0133 and a list of what is left to do. The commit after that one, `981061c`, took it out, so `git revert 981061c` brings all of it back.
 

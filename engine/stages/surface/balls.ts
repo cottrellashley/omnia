@@ -7,7 +7,7 @@ import { steeperAt } from '../../../kit/looks/relief.ts';
 import { skyAt } from '../../../kit/looks/sky.ts';
 import { LAID } from '../../../kit/shaders/pieces.ts';
 import { type Box, boxRound, type Sight } from '../../plan/eye.ts';
-import { showsThrough } from '../../plan/land.ts';
+import { isCoverLate, showsThrough } from '../../plan/land.ts';
 import { fillsPicture, isNear, type MiddleOn, middleOn, onTiles } from '../../plan/near.ts';
 import type {
   AxesSeen,
@@ -110,7 +110,7 @@ export class BallNumbers {
   covered = 0;
   /** Whether one of them has a picture of its ground. */
   isPictured = false;
-  /** The rows of the balls that show through what covers their ground: while that rises, and along its rim. */
+  /** The rows of the balls that show through what covers their ground: while that rises or is late, and along its rim. */
   readonly through: number[] = [];
   /** Whether something was left out, because there was no room for it. */
   isCut = false;
@@ -157,7 +157,8 @@ export class BallNumbers {
         hasLooks: told === 'all',
         carriers: new Map(),
       };
-      if (ground.isNear && showsThrough(plan, around, thing)) this.through.push(count);
+      const isUnderLate = isCoverLate(plan) && plan.lands.some((land) => land.on === thing);
+      if (ground.isNear && (isUnderLate || showsThrough(plan, around, thing))) this.through.push(count);
       let beneath = 0;
       for (const sheets of layersOn(ball, globe)) {
         this.#layer(sheets, ground);

@@ -10,8 +10,8 @@ import { trianglesIn } from './triangles.ts';
  *
  *   two numbers    the first two corners, or both ends of the stretch: how far east and how far north of the place of the
  *                  stay, each in 16 bits and in steps
- *   one number     the third corner. Or, of a way: in 12 bits how wide it is, and in 20 how far its first end lies along
- *                  the whole way, both in steps of 1/16 m
+ *   one number     the third corner. Or, of a way: in 12 bits how wide it is, in steps twice as long as those of its ends.
+ *                  Then in 20 how far its first end lies along the whole way, in steps of 1/16 m
  *   one number     from the lowest bit: in 9 the row of the stay in the table of the page, in 1 whether it is a stretch, in
  *                  3 how often the step of 1/32 m is doubled. Then, of a triangle, 1 bit for each of its three sides that
  *                  lies on the outline. Or, of a way, in 19 how long the whole of it is, in steps of 1/16 m
@@ -118,7 +118,7 @@ class RowsOfCover {
   }
 
   addWay({ line, row }: Piece, width: number): void {
-    const doubled = doubledFor(line);
+    const doubled = doubledFor(line, width);
     const corners = inSteps(line, doubled);
     const step = stepOf(doubled);
     const lengths = corners.slice(1).map((corner, at) => lengthOf(corners[at] as Offset, corner) * step);
@@ -128,7 +128,7 @@ class RowsOfCover {
       2 ** STRETCH_BIT +
       doubled * 2 ** DOUBLED_AT +
       Math.min(MOST_LONG, Math.round(long / LENGTH_STEP)) * 2 ** REST_AT;
-    const wide = Math.max(1, Math.min(MOST_WIDE, Math.round(width / LENGTH_STEP)));
+    const wide = Math.max(1, Math.min(MOST_WIDE, Math.round(width / (2 * step))));
     let along = 0;
     for (const [at, length] of lengths.entries()) {
       const far = Math.min(MOST_ALONG, Math.round(along / LENGTH_STEP));
@@ -153,11 +153,12 @@ function pair([x, y]: Offset): number {
   return half(x) + half(y) * 65_536;
 }
 
-/** How often the shortest step has to be doubled for all corners to be told in 16 bits. */
-function doubledFor(line: readonly Offset[]): number {
+/** How often the shortest step has to be doubled for all corners to be told in 16 bits, and the width of a way in 12. */
+function doubledFor(line: readonly Offset[], width = 0): number {
   const far = line.reduce((most, [x, y]) => Math.max(most, Math.abs(x), Math.abs(y)), 0);
+  const steps = Math.max(far / FURTHEST, width / (2 * MOST_WIDE));
   let doubled = 0;
-  while (doubled < MOST_DOUBLED && far / stepOf(doubled) > FURTHEST) doubled += 1;
+  while (doubled < MOST_DOUBLED && steps > stepOf(doubled)) doubled += 1;
   return doubled;
 }
 

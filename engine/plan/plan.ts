@@ -392,11 +392,6 @@ export interface LandSeen {
   readonly under: number;
   /** How high its lowest and its highest places lie over the ball. */
   readonly between: readonly [low: number, high: number];
-  /**
-   * How high it lies over the middle of the picture where the eye sees it there: 0 in a picture of a place on the ground, and
-   * less than that in one of a roof. There is none where that middle shows nothing of this ground.
-   */
-  readonly overMiddle?: number;
   /** Where it ends. */
   readonly rim: RimSeen;
   /** All of one level, from the middle of the picture outward. */
@@ -506,8 +501,21 @@ export interface StaysPageSeen {
   readonly reached: number;
   /** The date in seconds from the middle of the notches. It tells how far something is built, never whether it is there. */
   readonly now: number;
-  /** How far its stays have sunk into the ground, from 0 to 1, where they stand in for others that are out by now. */
+  /**
+   * How far its stays are sunk into the ground, from 0 to 1: where they stand in for others that are out by now, and where
+   * the page has only just come. Then they rise from there. By as much they look like the ground that they stand on.
+   */
   readonly sunk: number;
+  /**
+   * Of what stands in for others, how far it has gone because those are out, from 0 to 1. The next picture goes on from
+   * there, so nothing comes back for another one that is late. Left out for what stands for itself.
+   */
+  readonly gone?: number;
+  /**
+   * The pages in whose place it stands until they are here, where it serves dates right before them or right after them. It
+   * shows its last instant or its first.
+   */
+  readonly instead?: readonly PageName[];
   /**
    * A place in the tile, in whole steps of the page, and where it lies in the picture. It lies as near to the middle of
    * the picture as the tile does. All else in the page is worked out from here, so it is exact where it is seen.
@@ -639,8 +647,9 @@ export interface CellSeen {
 export interface CloudSeen extends Part {
   readonly rule: Pick<Cloud, 'seed' | 'spread' | 'rags' | 'light' | 'dims'>;
   /**
-   * With how much of its light it is drawn: more than 0, and up to 1. It is less than 1 only while a part of it is there
-   * before what is far darker, so that it comes and goes as evenly as its share does.
+   * With how much of its light it is drawn: more than 0, and up to 1. It is less than 1 while a part of it is there before
+   * what is far darker, so that it comes and goes as evenly as its share does. And it is for an eye that stands within a
+   * bright gas, which would see nothing but that.
    */
   readonly lit: number;
   /** Of the gas of a web only: what of it shows. */

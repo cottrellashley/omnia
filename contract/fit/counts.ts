@@ -191,16 +191,28 @@ export function* flowsCount({ things }: Records, terms: Terms): Faults {
         'This changes nothing: without it, time would run as fast at this date. Give another pace, or take this out.';
       yield held.wrong(['flow', at], said);
     }
+    for (const [at, { pace, close }] of flow.entries()) {
+      if (!close || compareSpans(close.pace, pace) < 0) continue;
+      const said =
+        'From close by, time runs slower than from afar. Give less than the pace of this step, or take "close" out.';
+      yield held.wrong(['flow', at, 'close', 'pace'], said);
+    }
   }
 }
 
-/** The places of the steps that a flow can do without. It stays the same where all of them are taken out together. */
+/**
+ * The places of the steps that a flow can do without. It stays the same where all of them are taken out together. One that
+ * says how time runs from close by is none of them, and neither is the one before it or after it.
+ */
 function changingNothing(flow: Flow): number[] {
   const found: number[] = [];
   let left = flow;
   for (const [at, step] of [...flow.entries()].reverse()) {
     const others = left.filter((other) => other !== step);
-    if (others.length === 0 || compareSpans(paceAt(others, step.date), step.pace) !== 0) continue;
+    const here = left.indexOf(step);
+    const isByClose = left.slice(Math.max(0, here - 1), here + 2).some(({ close }) => close);
+    if (others.length === 0 || isByClose || compareSpans(paceAt(others, step.date), step.pace) !== 0)
+      continue;
     left = others;
     found.push(at);
   }

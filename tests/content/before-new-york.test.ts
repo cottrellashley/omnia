@@ -1,48 +1,19 @@
 import { expect, test } from 'vitest';
-import { directionOf } from '../../contract/directions.ts';
-import type { Ground } from '../../contract/ground.ts';
-import type { Pair, Place } from '../../contract/places.ts';
-import { compassAt, type Offset, offsetOf } from '../../contract/plane.ts';
-import type { ExactDate } from '../../contract/time/dates.ts';
-import type { Life } from '../../contract/time/life.ts';
+import type { Pair } from '../../contract/places.ts';
+import type { Offset } from '../../contract/plane.ts';
 import { inOne } from '../oracles/time.ts';
 import { randomWholes } from '../random.ts';
-import { cosmos, dateOf } from './sky.ts';
+import { coverAt, groundOf, isIn, lasts, placeOn, thingOf } from './covers.ts';
+import { dateOf } from './sky.ts';
 
 /*
  * The land where New York was built later, held against what is known of it: how high the sea stood, and what grew there.
  */
 
 const LAND = 'block:new-york/before-the-town';
-const RADIUS = 6.371e6;
 
-const thing = cosmos.things.find(({ id }) => id === LAND);
-const place = thing?.place as Extract<Place, { readonly ground: unknown }>;
-const ground = cosmos.parts.find(
-  (part): part is Ground => part.kind === 'ground' && part.of === LAND,
-) as Ground;
-
-function lasts(life: Life | undefined, date: ExactDate): boolean {
-  if (!life) return true;
-  return inOne(life.start.date) <= inOne(date) && (!life.end || inOne(date) < inOne(life.end.date));
-}
-
-function isIn(outline: readonly Offset[], [east, north]: Offset): boolean {
-  return outline.reduce((isInside, [x, y], at) => {
-    const [toX, toY] = outline[(at + 1) % outline.length] as Offset;
-    const crosses = y > north !== toY > north && east < x + ((north - y) / (toY - y)) * (toX - x);
-    return crosses ? !isInside : isInside;
-  }, false);
-}
-
-/** What lies on top at a place on a date, by the name of its layer. */
-function coverAt(at: Offset, date: ExactDate): string | undefined {
-  return ground.layers.findLast((layer) => {
-    return layer.shapes.some(
-      (shape) => 'outline' in shape && lasts(shape.life, date) && isIn(shape.outline, at),
-    );
-  })?.name;
-}
+const thing = thingOf(LAND);
+const ground = groundOf(LAND);
 
 type Told = 'water' | 'dry';
 
@@ -63,10 +34,10 @@ const PLACES: readonly (readonly [string, Pair, Readonly<Record<string, Told>>])
 ];
 
 test.each(PLACES)('%s is wet and dry when it was', (_, at, told) => {
-  const here = offsetOf(compassAt(place.ground), directionOf(at), RADIUS);
+  const here = placeOn(LAND, at);
   const found = Object.keys(told).map((year) => [
     year,
-    coverAt(here, dateOf(`${year}-07-01`)) === 'water' ? 'water' : 'dry',
+    coverAt(ground, here, dateOf(`${year}-07-01`)) === 'water' ? 'water' : 'dry',
   ]);
   expect(Object.fromEntries(found)).toEqual(told);
 });
@@ -84,7 +55,7 @@ test('no tree stands in the water or in a marsh', () => {
       const at: Offset = [metres(-6000, 6000), metres(-6000, 6000)];
       if (!woods.some((wood) => 'within' in wood && isIn(wood.within, at))) continue;
       many += 1;
-      if (['water', 'marshes'].includes(coverAt(at, date) ?? '')) wet += 1;
+      if (['water', 'marshes'].includes(coverAt(ground, at, date) ?? '')) wet += 1;
     }
   }
   expect(many).toBeGreaterThan(300);
@@ -109,5 +80,5 @@ test('spruce grows after the ice, then pine with birch and oak, and then oak and
 });
 
 test('the land lasts until the town is founded', () => {
-  expect(thing?.life.end?.date).toEqual(dateOf('1624-07-02 12:00'));
+  expect(thing.life.end?.date).toEqual(dateOf('1624-07-02 12:00'));
 });

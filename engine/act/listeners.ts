@@ -22,7 +22,7 @@ interface Listener {
   isHearing: boolean;
 }
 
-type Sort = 'opened' | 'happened' | 'shown' | 'refused' | 'chip' | 'line' | 'broken';
+type Sort = 'opened' | 'happened' | 'shown' | 'found' | 'refused' | 'chip' | 'line' | 'broken';
 
 /** No engine shows two pictures closer together than this, in milliseconds. What comes faster had waited at the port. */
 const SOONEST = 5;
@@ -131,6 +131,7 @@ function sortOf(notice: Notice): Sort {
   if ('opened' in notice) return 'opened';
   if ('happened' in notice) return 'happened';
   if ('view' in notice) return 'shown';
+  if ('found' in notice) return 'found';
   if ('refused' in notice) return 'refused';
   if ('line' in notice) return 'line';
   return 'chip' in notice ? 'chip' : 'broken';
@@ -138,7 +139,7 @@ function sortOf(notice: Notice): Sort {
 
 /** Whether a notice says anything that the last one of its sort did not. An engine that starts anew repeats some. */
 function isNews(notice: Notice, last: Notice | undefined): boolean {
-  if (last === undefined || 'refused' in notice) return true;
+  if (last === undefined || 'refused' in notice || 'found' in notice) return true;
   if ('view' in notice) return notice.picture >= (last as Shown).picture;
   if ('opened' in notice) return notice.opened.name !== (last as Opened).opened.name;
   return JSON.stringify(notice) !== JSON.stringify(last);

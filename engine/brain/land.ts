@@ -13,7 +13,7 @@ import { MOST_LANDS } from '../plan/land.ts';
 import type { LandSeen, LandTile, Need, RestsOn, RimSeen } from '../plan/plan.ts';
 import { shareNear } from './circles.ts';
 import { linksAt } from './cuts.ts';
-import { type Directory, directoryOf, quarterOf, type Said, type Says } from './entries.ts';
+import { type Directory, directoryOf, overAt, quarterOf, type Said, type Says } from './entries.ts';
 import type { BallSeen } from './globe.ts';
 import { axesOfPlate } from './layers.ts';
 import { nearest } from './lives.ts';
@@ -23,7 +23,7 @@ import { halvesOf } from './shares.ts';
 import { pixelOn } from './sharpness.ts';
 import { between } from './standing.ts';
 import { isTileSeen, placeIn, type Sight, tilesUpTo, tileUnder } from './tiles.ts';
-import { into, lengthOf, outOf, plain, plus, times, type Vector } from './vectors.ts';
+import { lengthOf, outOf, plain, plus, times, type Vector } from './vectors.ts';
 import { coveredAt, risenAt } from './widths.ts';
 
 /*
@@ -53,14 +53,27 @@ const CURVES_OVER = 9 / 32;
  */
 const RIM = { ofWidth: 1 / 5, ofGround: 1 / 4 };
 
-/** A piece of ground that a view is close to, and the ball that it lies on. */
-export interface GroundOnBall {
-  readonly ball: BallSeen;
+/** A piece of ground that is there at a date. */
+export interface PieceOfGround {
   readonly outside: Outside;
   readonly ground: GroundOutside;
   readonly place: Extract<Place, { readonly ground: unknown }>;
   /** How much of it is there: more than 0, and up to 1. Where it begins or ends, it comes and goes while time runs. */
   readonly there: number;
+}
+
+/** A piece of ground that a view is close to, with the ball that it lies on. */
+export interface GroundOnBall extends PieceOfGround {
+  readonly ball: BallSeen;
+}
+
+/** The ground that something has, if it has one and that is there. */
+export function pieceOf(outside: Outside, rounds: Rounds): PieceOfGround | undefined {
+  const { ground, place } = outside;
+  if (!ground || !place || !('ground' in place)) return undefined;
+  const life = ground.life ?? outside.life;
+  const there = isThere(rounds.date, life) ? aliveAt(life, rounds) : 0;
+  return there > 0 ? { outside, ground, place, there } : undefined;
 }
 
 /** The pieces of ground on some balls that are there at a date. */
@@ -71,12 +84,9 @@ export function groundsOn(
   rounds: Rounds,
 ): readonly GroundOnBall[] {
   return things.flatMap(({ outside }): GroundOnBall[] => {
-    const { ground, place } = outside;
-    if (!ground || !place || !('ground' in place)) return [];
-    const life = ground.life ?? outside.life;
-    const there = isThere(rounds.date, life) ? aliveAt(life, rounds) : 0;
-    const ball = there > 0 ? ballUnder(known, outside, balls) : undefined;
-    return ball ? [{ ball, outside, ground, place, there }] : [];
+    const piece = pieceOf(outside, rounds);
+    const ball = piece && ballUnder(known, outside, balls);
+    return piece && ball ? [{ ball, ...piece }] : [];
   });
 }
 
@@ -152,7 +162,7 @@ export interface HeightsUnder {
 
 export function heightsUnder(
   known: Known,
-  { outside, ground, place }: GroundOnBall,
+  { outside, ground, place }: PieceOfGround,
   date: ExactDate,
 ): HeightsUnder {
   const { finest } = ground.heights ?? FLAT;
@@ -173,7 +183,8 @@ export function heightsUnder(
     over(place) {
       if (!ground.heights) return 0;
       const raised = raisedIn(tileUnder(finest, place));
-      return raised && heightAt(raised, place);
+      const at = raised && placeIn(raised.over, place);
+      return raised && at && heightNear({ ...raised.heights.header, numbers: raised.heights.numbers }, ...at);
     },
     read() {
       const pages = [...met.values()].flatMap((raised) => raised?.page ?? []);
@@ -277,12 +288,6 @@ function plateIn(plate: string): string | undefined {
   return plate === NO_PLATE ? undefined : plate;
 }
 
-/** The tile of a level that lies over a tile. */
-function overAt({ face, level, x, y }: Tile, coarser: number): Tile {
-  const wider = 2 ** (level - coarser);
-  return { face, level: coarser, x: Math.floor(x / wider), y: Math.floor(y / wider) };
-}
-
 /** The page with the heights of a tile, as far as the directory is held. A ground has the same heights on every date. */
 function linkIn({ of, missing }: Said, date: ExactDate): PageLink | undefined {
   const [entry] = of?.entries ?? [];
@@ -296,7 +301,6 @@ function landSeen(known: Known, asked: Asked, held: Set<string>): readonly LandS
   const more = CURVES_OVER * (highest - lowest);
   const tiles = asked.tiles.flatMap((one) => tileSeen(known, asked, one, held) ?? []);
   if (tiles.length === 0) return [];
-  const overMiddle = overMiddleOf(known, asked);
   return [
     {
       of: on.outside.id,
@@ -306,38 +310,10 @@ function landSeen(known: Known, asked: Asked, held: Set<string>): readonly LandS
       covered,
       under: Math.max(0, -lowest) * metre,
       between: [(lowest - more) * metre, (highest + more) * metre],
-      ...(overMiddle !== undefined && { overMiddle }),
       rim: rimOf(on, sight),
       tiles,
     },
   ];
-}
-
-/**
- * How high the ground lies over the middle of the picture where the eye sees it there, or nothing where that is no part of
- * the ground. The line of sight through that middle is followed down to the highest that any of the ground lies, and from
- * there to the height of one place after the other, each time that of the place which it came to last. A ground is flatter
- * than that line, so each is nearer to the right one.
- */
-function overMiddleOf(known: Known, asked: Asked): number | undefined {
-  const { sight, metre, tiles } = asked;
-  const [right, up] = sight.at;
-  let high = flatAt(asked);
-  let isThere = false;
-  for (let round = 0; round < 4; round += 1) {
-    const square = high * high - right * right - up * up;
-    if (square < 0) break;
-    // From the middle of the ball to that place, along the axes of its tiles.
-    const way = into(sight.axes, [-right, -up, Math.sqrt(square)]);
-    const { face, x, y } = tileUnder(tiles[0]?.tile.level ?? 0, way);
-    const under = tiles.find(({ tile }) => tile.face === face && tile.x === x && tile.y === y);
-    if (!under) break;
-    isThere = true;
-    const raised = heldUnder(known, asked, under.own);
-    if (!raised) break;
-    high = sight.radius + metre * (heightAt(raised, way) ?? 0);
-  }
-  return isThere ? high - lengthOf(sight.at) : undefined;
 }
 
 /** Where a piece of ground ends in the picture. */
@@ -388,12 +364,6 @@ interface Raised {
   readonly over: Tile;
   readonly page: string;
   readonly heights: HeightsHeld;
-}
-
-/** How far over its ball the ground lies at a place in such a tile, in metres. */
-function heightAt({ over, heights: { header, numbers } }: Raised, place: Vector): number | undefined {
-  const at = placeIn(over, place);
-  return at && heightNear({ ...header, numbers }, ...at);
 }
 
 /** The heights of a tile, or else those of the finest tile over it that are held. */

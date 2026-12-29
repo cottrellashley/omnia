@@ -11,11 +11,11 @@
 
 **Every other ball tells the depth of each pixel by itself,** as before. Its outline may show, and near that a net would be too coarse.
 
-**Under a cover the ball is worked out only where it shows.** That is while the cover does not count in full yet ([D-0208](0208-the-streets-come-out-after-the-houses.md)), and along the soft rim of the ground. Inside the rim the cover hides it, and past the rim there is no ground that would ask.
+**Under a cover the ball is worked out only where it shows.** That is while the cover does not count in full yet ([D-0208](0208-the-streets-come-out-after-the-houses.md)), while some of it is late ([D-0039](0039-what-comes-late-rises-from-the-ground.md)), and along the soft rim of the ground. Inside the rim the cover hides it, and past the rim there is no ground that would ask.
 
 **While something moves, the ball under a cover has a quarter of the pixels.** It is worked out at half the width and half the height, and laid under the cover between its pixels. What stands on the ground, its streets, its ink and its shadows keep all of theirs. A view that has come to rest is drawn anew with all pixels of the ball as well.
 
-**Of the cover only that part is drawn which the picture reads.** Its pictures reach 1.25 times as far as the picture itself, because high land is seen further up than its cover lies. How much further that is follows from the lowest and the highest place of the ground, from the lean of the eye, and from the tallest building while the town comes up. Over New York at a width of 3 km it is 3 parts in 100.
+**Of the cover only that part is drawn which the picture reads.** Its pictures reach 1.25 times as far as the picture itself, because high land is seen further up than its cover lies. How much further that is follows from the lowest and the highest place of the ground, from the lean of the eye, and from the tallest building while the town or anything in it comes up. Over New York at a width of 3 km it is 3 parts in 100.
 
 ## Why
 

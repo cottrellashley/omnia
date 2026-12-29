@@ -33,8 +33,8 @@ fn throw_light(@builtin(vertex_index) at: u32, @builtin(instance_index) which: u
   // Its owner grows as it comes out of the ground. The light has its whole size all the while, and only gets stronger.
   thrown.by = vec3f(lamp.zw, goer.much);
   let from_middle = lamp.xy + thrown.place / goer.much;
-  let falls_on = goer.on_level + from_middle.x * goer.right + from_middle.y * goer.ahead;
-  thrown.at = on_the_cover(in_picture(falls_on, eye), eye);
+  let lands = in_picture(goer.on_level + from_middle.x * goer.right + from_middle.y * goer.ahead, eye);
+  thrown.at = vec4f(lands.xy / COVER_REACHES, 0.5 * lands.w, lands.w);
   return thrown;
 }
 

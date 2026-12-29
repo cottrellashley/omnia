@@ -5,8 +5,7 @@
 // `cover_between`, a sampler that reads between the pixels.
 
 // The pictures of the cover reach COVER_REACHES times as far as the picture itself, to every side. High land is seen
-// further up in the picture than its place on the flat ground is, so some of what it shows lies past the edge. `laid.wgsl`
-// says where their middle lies.
+// further up in the picture than its place on the flat ground is, so some of what it shows lies past the edge.
 
 struct Covered {
   // How much of the ground is covered here, from 0 to 1. All else is true only where this is more than 0.
@@ -45,8 +44,7 @@ fn cover_at(point: vec3f, eye: Eye) -> Covered {
 // Which pixel of the pictures of the cover such a point lies on. They may end before that.
 fn pixel_on_cover(point: vec3f, eye: Eye) -> vec2f {
   let lands = in_picture(point, eye);
-  let from_middle = lands.xy / lands.w - eye.cover_from / eye.reach;
-  return (from_middle * vec2f(0.5, -0.5) + 0.5) * eye.pixels + cover_begins(eye);
+  return (lands.xy / lands.w * vec2f(0.5, -0.5) + 0.5) * eye.pixels + cover_begins(eye);
 }
 
 // Where to read those pictures for a pixel. There may be room for more pixels than are drawn, and none past the last that is

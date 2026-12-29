@@ -15,7 +15,7 @@ struct Grown {
 // A tree comes out of the ground as large things do, and grows to its size as the view goes nearer.
 fn grown_of(tree: Tree, plant: Plant, stay: Stay, page: StaysPage) -> Grown {
   let standing = placed(stay, page);
-  let much = come_out(stay, page);
+  let much = max(0, come_out(stay, page));
   let half = much * tree.wide / 2;
   let high = much * tree.high;
   let half_high = clamp(plant.crown.x * high, plant.crown.y * half, plant.crown.z * half);
