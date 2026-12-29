@@ -2,17 +2,21 @@ import type { Id } from '../../contract/names.ts';
 import {
   compareDates,
   type ExactDate,
+  inSeconds,
+  inSteps,
   reversed,
   rightBefore,
   spanBetween,
   spanOf,
+  spanOfSteps,
   toNanoseconds,
 } from '../../contract/time/dates.ts';
-import { type Flow, paceAt } from '../../contract/time/flow.ts';
+import { type Flow, type FlowStep, paceAt } from '../../contract/time/flow.ts';
 import { dateAfter, secondsBetween } from '../../contract/time/flowing.ts';
 import { isThere } from '../../contract/time/life.ts';
 import { isByFlow, type Pace, STILL } from '../../contract/time/pace.ts';
 import type { View } from '../../contract/view.ts';
+import limits from '../../limits/limits.json' with { type: 'json' };
 import type { Known } from '../plan/known.ts';
 import { instantsBetween } from './instants.ts';
 import { subjectAt, type Way } from './tree.ts';
@@ -25,6 +29,9 @@ import { crossedInto, sizeOf } from './widths.ts';
 
 /** Where no recipe on the way says how fast time runs, the whole of it passes in so many seconds of watching. */
 const SECONDS_FOR_ALL = 60n;
+
+/** Time begins to run slower in a picture that is less than so many times as wide as one that counts as close. */
+const { fromTimes: FROM } = limits.pictures.closeBy;
 
 /** A flow with the thing that has it, and the dates between which that is there, as far as the release goes. */
 export interface LineOfTime {
@@ -59,10 +66,36 @@ export function lineOfTime(known: Known, { chosen, date, width }: View): LineOfT
   return { of: id, within, from, to, flow };
 }
 
-/** The flow by which the date of a view runs. */
+/** The flow by which the date of a view runs, with the paces that it has in a picture so wide. */
 export function flowIn(known: Known, view: View): Flow | undefined {
-  return lineOfTime(known, view)?.flow;
+  const flow = lineOfTime(known, view)?.flow;
+  return flow && asCloseAs(flow, view.width);
 }
+
+/**
+ * A flow as it counts in a picture so many metres wide. Where a step says how time runs from close by, that comes in evenly
+ * as the picture gets narrower (D-0231).
+ */
+function asCloseAs(flow: Flow, width: number): Flow {
+  const isNear = flow.some(({ close }) => close && width < FROM * close.within);
+  return isNear ? flow.map((step) => ({ date: step.date, pace: paceFrom(step, width) })) : flow;
+}
+
+/**
+ * The pace of a step in a picture so wide. Whatever goes by takes as long to cross a narrow picture as a wide one, until
+ * time runs no faster than the clock on the wall.
+ */
+function paceFrom({ pace, close }: FlowStep, width: number): Pace {
+  if (!close || width >= FROM * close.within) return pace;
+  const [far, near] = [inSeconds(pace), inSeconds(close.pace)];
+  const wide = width / close.within;
+  const times =
+    wide > 1 ? (far / near) ** (Math.log(wide) / Math.log(FROM)) : Math.max(wide, Math.min(1, 1 / near));
+  return spanOfSteps(inSteps(close.pace) * BigInt(Math.round(times * PARTS)), BigInt(PARTS));
+}
+
+/** A number is taken in parts as small as this, so that it keeps all its digits as a whole one. */
+const PARTS = 2 ** 100;
 
 /**
  * Whether the picture has begun to go into a thing on a way. Where no recipe says how large something on a ground is, the

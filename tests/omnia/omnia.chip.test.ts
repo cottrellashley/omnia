@@ -351,6 +351,59 @@ describe('round the picture', { timeout: PATIENCE }, () => {
     await untilSaid(page, { title: names.at(-1) ?? '', settled: 'It is settled.' });
   });
 
+  test('whoever types a name flies to that place, and to the date of a moment as well', async () => {
+    const page = await openPage('one');
+    await untilSaid(page, saidOf('one', FIRST));
+    const names = page.locator('#found strong');
+    expect(await page.isVisible('#find')).toBe(false);
+    await page.click('#search');
+    // Nothing is typed yet, so it names what there is to see.
+    await until(() => names.count()).toBeGreaterThan(8);
+    await page.keyboard.type('moon');
+    await until(() => names.allTextContents()).toEqual(['The moon']);
+    await page.keyboard.press('Enter');
+    await untilSaid(page, { chosen: 'block:one/moon', settled: 'It is settled.' });
+    expect(await page.isVisible('#find')).toBe(false);
+    const { date } = saidOf('one', FIRST);
+    expect(await said(page, 'date')).toBe(date);
+    // The keys belong to the picture again.
+    await page.keyboard.press('/');
+    await page.keyboard.type('coll');
+    await until(() => page.locator('#found > div').allTextContents()).toEqual([
+      expect.stringMatching(/^The collision.*4\.51 billion years ago$/),
+    ]);
+    await page.click('#found > div');
+    await untilSaid(page, { chosen: 'block:one/home', settled: 'It is settled.' });
+    expect(await said(page, 'date')).not.toBe(date);
+    expect(await page.isVisible('#find')).toBe(false);
+  });
+
+  test('the arrows go along the names, and Escape puts the search away and changes nothing', async () => {
+    const page = await openPage('one');
+    await untilSaid(page, saidOf('one', FIRST));
+    await page.keyboard.press('Control+k');
+    await until(() => page.evaluate(() => document.activeElement?.id)).toBe('find-words');
+    const marked = page.locator('#found [aria-selected="true"] strong');
+    await page.keyboard.type('the');
+    await until(() => marked.count()).toBe(1);
+    const names = await page.locator('#found strong').allTextContents();
+    expect(names.length).toBeGreaterThan(3);
+    expect(await marked.allTextContents()).toEqual(names.slice(0, 1));
+    await page.keyboard.press('ArrowDown');
+    await until(() => marked.allTextContents()).toEqual(names.slice(1, 2));
+    // Before the first comes the last.
+    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('ArrowUp');
+    await until(() => marked.allTextContents()).toEqual(names.slice(-1));
+    await page.keyboard.type(' nobody');
+    await until(() => page.isVisible('#none-found')).toBe(true);
+    expect(await marked.count()).toBe(0);
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Escape');
+    await until(() => page.isVisible('#find')).toBe(false);
+    await untilSaid(page, saidOf('one', FIRST));
+  });
+
   test('a click on the ruler flies to a width, and a drag takes the picture along', async () => {
     const page = await openPage('one');
     await untilSaid(page, saidOf('one', FIRST));

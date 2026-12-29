@@ -1,20 +1,21 @@
-import type { TimeEntry } from '../../contract/directory.ts';
+import type { NameEntry, TimeEntry } from '../../contract/directory.ts';
 import type { Id } from '../../contract/names.ts';
 import type { Outside } from '../../contract/outside.ts';
 import type { Release } from '../../contract/release.ts';
-import type { Theme } from '../../contract/theme.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import type { Pace } from '../../contract/time/pace.ts';
 import type { View, Window } from '../../contract/view.ts';
 import type { Goal, Hand } from '../act/actions.ts';
 import type { AboutLine, Around, LineOfTime, Named, StateOfChosen } from '../act/notices.ts';
 import type { Size } from '../act/threads.ts';
+import type { PaceNow } from '../brain/changing.ts';
 import type { Run } from '../brain/clock.ts';
 import type { Flight } from '../brain/flight.ts';
 import type { SteppedIn, Widened } from '../brain/moves.ts';
 import type { Aim, Aimed } from '../brain/pointer.ts';
 import type { Moved, PlaceTakenUp } from '../brain/time.ts';
 import type { Loops } from '../draw/loops.ts';
+import type { Painted } from '../shared/theme.ts';
 import type { Often } from './loop.ts';
 
 /**
@@ -54,11 +55,15 @@ export interface Parts {
    * Works out one picture and draws it in a theme, and says how much of what it shows is here. `goesOn` is for a view that
    * has moved on from that of the picture before, and has not jumped away from it.
    */
-  show(view: View, window: Window, theme: Theme, goesOn?: boolean): Held;
+  show(view: View, window: Window, painted: Painted, goesOn?: boolean): Held;
+  /** Whether all is built that the themes of the picture ask for that was shown last. Without a word on it, all is. */
+  readonly canPaint?: boolean;
   /** How the picture that was shown last goes on moving on the beat, or nothing where all of it stands still. */
   readonly loops?: Loops | undefined;
   /** What has a name in the picture that was shown last. */
   readonly names?: readonly Named[];
+  /** What goes by a name, the best first. Nothing, while a piece of the index is not here yet that may hold some of it. */
+  found(typed: string): readonly NameEntry[] | undefined;
   /**
    * Told at the end of each turn whether the view is moving, and whether it went somewhere else at once. While a flight is
    * under way, it is told the view at which that ends.
@@ -89,8 +94,10 @@ export interface Moves {
   dated(view: View, date: ExactDate): Moved | undefined;
   /** The view after a run of its date, at its pace. It gives nothing where another date does not. */
   ran(view: View, run: Run): Moved | undefined;
-  /** The run that brings the date to rest from the speed that it has, where the picture at rest looks the same. */
-  stopping(view: View, speed: Pace, aSecond: number): Run;
+  /** The run that brings time to the pace of a view from the one at which it runs until now, so that nothing flickers. */
+  toPace(view: View, now: PaceNow, aSecond: number): Run;
+  /** The run that brings it to rest on an end of the release. Nothing, while there is still some way to go to that. */
+  intoEnd(view: View, speed: Pace, aSecond: number): Run | undefined;
   /**
    * The view once its date has moved from another one: as wide as it is, but for where the whole of the release is of
    * another size by then. `inFull` is what this gave with the view before. It gives nothing where another zoom does not.
