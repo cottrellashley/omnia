@@ -1,0 +1,73 @@
+# Handing on: the ground from close by
+
+Written on 29 December 2026, for an agent that has nothing but this repository. Read [AGENTS.md](../../AGENTS.md) first.
+
+This page has two topics: the looks of natural ground, such as ice and the floor of a wood, and the drawn city. Whoever wants to know how a place gets its ground on a date reads the page on typical ground in this folder.
+
+## What works
+
+| Piece | Where it is | Why it is so |
+|---|---|---|
+| Fifteen natural grounds. Each has something new to show at every width, from 5 km down to a hand | `kit/looks/wilds`, their names in `kit/looks/grounds.ts`, and who lies where in `content/cosmos/typical.yaml`. Pull request 215 brings them | [D-0228](../decisions/0228-natural-ground-is-laid-out-of-prints.md), [look.md](../look.md#natural-ground) |
+| The ice over New York, 24,500 to 21,700 BC, which has the look of natural ice down to its grains of snow | `content/new-york/before/ice.json` | |
+| Houses with walls, roofs and windows, streets, parks, bridges, shadows and ink | `engine/stages/ground`, `engine/shared`, `kit/templates`, `kit/looks` | [Change 0020](../changes/0020-the-near-ground-drawn.md) names a note for each part |
+| The Statue of Liberty and 14 other landmarks, built by hand out of plain parts | `content/new-york/statue.yaml` and `landmarks.yaml` | [The landmarks](../log/2026-12-29-the-landmarks-of-new-york.md), [the statue](../log/2026-12-29-into-the-copper-of-the-statue.md) |
+
+No laptop has timed any of it.
+
+## What comes next, the most important first
+
+1. **Natural ground on the globe.** The pages come from pull request 221, the maker of the ground. Once it is in `main`, go to places and dates that nobody has described and look at each width. The colours on the list in `kit/looks/grounds.ts` are what shows until a shader is built, so a seam there means that a colour is wrong.
+2. **Old grounds round New York in the new looks.** The recipes in `content/new-york/before` still name looks of the town: gravel, soil, scrub, rock, grass and marsh. Name `stones`, `mud`, `tundra`, `bare rock` and `wild grass` there. The ponds and the cracks that `ice.json` draws on the ice can go, because the look of the ice has both. Woods are harder: from 1 km up the floor shows between crowns that are too small to be drawn, and `forest floor` is brown where a wood is green. Let that look go over into the green of crowns from 100 m to 3 km across first.
+3. **The looks that are missing.** Ideas that were thought through, and not built:
+
+| Look | From afar to close by |
+|---|---|
+| Open sea | Swell and streaks of foam along the wind, white crests. At 80 m waves of 5 to 20 m with foam behind them. At 12 m small waves and a lace of foam. At 2 m ripples, and foam like cells. At 50 cm bubbles |
+| A beach | A way along a shore, told from wet to dry: surf in rows, the shine of wet sand, a line of weed and shells, dry sand with steps of the tide |
+| Snow on land | Ridges that the wind cuts, soft drifts, bare patches. Close by the grains of `ice.wgsl` |
+| A plain of sand | Ripples and streaks without great dunes, for bars in a river and dry beds |
+| Lava | Ropes and slabs, black with red in the splits while it is young, with lichen when it is old |
+| Dry shrub | Low bushes in rows along dry beds. The cover `scrub` waits for it |
+
+4. **Boulders and blocks of ice that stand there.** They belong into `CROWDS` in `kit/looks/crowds.ts`, and their faces into `kit/templates/crowd`. That list is full at 32. The branch of the plants, `claude/project-thread-vxcsu1`, makes room for 64, so join that first. In `typical.yaml` they are things of the sort `stone` or `ice block`.
+5. **The cost of the floors of a wood.** They are the heaviest looks, by the estimate in D-0228. A reading of plates that no pixel sees could be left out.
+
+For the city: a view of a town in the rig, and a test on the software chip that reads ground, shadows and lines back, are still owed to change 0020. Seen and not mended: at the Brooklyn end of Brooklyn Bridge the map's own ramps of stone are flat white shapes. Small bridges and viaducts have no deck of their own yet. Some houses have a loud red or blue from the map. `tools/gather/calm.py` softens such colours in finished files, and no step calls it.
+
+## How to add a natural ground
+
+1. Write `kit/looks/wilds/<name>.wgsl` with the one function `look_at(look, spot) -> Ground`. Take `wild-grass.wgsl` as the example, because it is the shortest. What several looks need is in `shared.wgsl`.
+2. Add its name to `GROUNDS` in `kit/looks/grounds.ts` with `isWild: true`, and its code to `WILD_CODES` in `kit/looks/cover.ts`. Two that differ a little share a file, with a line before it that says which it is.
+3. Look at it by itself, in about 25 s: `node tests/kit/wilds/sheet.ts "<name>" sheet.jpg`. The command also says its colour from afar. Put that colour on the list.
+4. Look at it in the whole engine: `node tests/draw/wilds/sheet.ts sheet.jpg "<name>:1000@0,0" "<name>:12@0,0"`. Water shows its true look only here.
+5. Give it to the kinds where it belongs, in `content/cosmos/typical.yaml`, and make the `waves` of that kind broader if the look has hills of its own.
+6. Run `npx vitest run --no-file-parallelism --testTimeout=180000 tests/kit/wilds.chip.test.ts tests/draw/wilds.chip.test.ts -t "<name>"`. Both files take every natural ground from the list by themselves.
+7. Ask what it costs: `sh tests/kit/wilds/m1/set-up.sh` once, then `node tests/kit/wilds/m1/weigh.ts "<name>"`. That is an estimate from Mesa's open driver for the chip of the slower measure laptop, and never a measurement.
+
+## What a look has to keep
+
+- **Every size goes over into its mean** before it gets smaller than two pixels. Otherwise it flickers, and the ground changes its colour while somebody zooms.
+- **`leans` is how fast the ground rises** to the east and to the north. What falls away toward the edge of a plate leans against `plate.way`. With the sign the wrong way round everything is lit from below.
+- **`gloss` above 0.3 is water to the ink.** It paints its own long strokes over that. So the open sea gets 0.7, and a pool that keeps its own colour gets 0.29 at most. The strokes keep their size on the screen at every zoom.
+- **Snow is what is light and a little blue**, such as 0.80, 0.855, 0.91 as shown on the screen. The pass of light gives that a soft shade of its own (`like_snow` in `kit/shaders/drawn.wgsl`).
+- **Plants need dull colours.** The light makes a colour about twice as strong. Keep the smallest of the three numbers at about half of the largest.
+- **`at` begins again after 6,144 m, and `close` after 96 m.** What is finer than a metre reads `close`, or the numbers of the chip run out.
+- **A thing that stands on a plate is whole only within `room`,** the last number of `middle_at`.
+- **All pieces of a shader share their names.** A look and `kit/shaders/drawn.wgsl` may not both have a `SNOW`. The engine builds the two apart and says nothing, and the test in the kit fails.
+- WGSL keeps the words `of`, `from` and `shared` for itself.
+
+## What did not work
+
+- **All looks in one shader.** It took 28 s to build on the software chip. Now each has its own.
+- **Patterns worked out anew for each pixel.** They cost about twice as much as the prints.
+- **Numbers in a list that each pixel reads by another index.** On Apple's chips that is slow, so the looks have none.
+- **What `pack4x8unorm` and its like give, straight into a target of whole numbers.** Apple's compiler loses it and says nothing ([how it was found](../log/2026-12-28-the-globe-on-a-real-chip.md)). A check refuses them now.
+- **One print of grains laid beside itself.** The eye finds the net at once. Each lay now gives its grains other numbers.
+
+## Good to know
+
+- The tests that draw need the machine for themselves. With anything beside them they run out of time.
+- At a jump of the date a chosen ball may come to be all at once, and then a view a few radii wide jumps by hundreds of pixels ([D-0090](../decisions/0090-space-is-seen-in-perspective.md)). It was found by chance in the tiny worlds and is not mended.
+- The bare ground of New York without its houses and woods came from the 3D Elevation Program of the U.S. Geological Survey, tiles n41w074 and n41w075 at a third of an arc second. It is in the public domain. `tools/gather/bare.py` says in which form it takes the heights, as whole tenths of a metre in one grid.
+- The real city comes from open maps under the Open Database Licence. Only the folder `content/new-york` may hold recipes made of them ([D-0210](../decisions/0210-a-map-that-is-free-to-take.md)).
