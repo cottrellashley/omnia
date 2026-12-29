@@ -25,9 +25,9 @@
 - The pages of the samples that a picture shows come with it, and those of the steps before and after them come ahead.
 - While the inner one of two samples is missing, the outer one shows as if the way ended there. While the first one is missing, the ground stays as it is.
 
-**The memory of the page has room for 16 samples.** They take 4 MiB at most, and the pages of the directory have 36 MiB from now on instead of 40.
+**The memory of the page has room for 8 samples.** They take 4 MiB at most, and the pages of the directory have 36 MiB from now on instead of 40. It was 16 samples until [D-0119](0119-a-sample-is-drawn-with-no-more-than-it-has.md).
 
-**What draws samples is built late.** It takes longer to build than all else, and few pictures come to a sample. So it is begun when the first page of a sample is held. Until it is ready the picture stands without the sample and says that it is still coarse, and then it is drawn anew. Its passes count as one where a picture is timed, by the name "samples of matter".
+**What draws samples is built late.** It takes longer to build than all else, and few pictures come to a sample. So it is begun once all else is built, or when the first page of a sample is held if that is sooner ([D-0166](0166-the-first-picture-waits-for-a-globe-alone.md)). Until it is ready the picture stands without the sample and says that it is still coarse, and then it is drawn anew. Each sample then has shaders of its own, which are built when its page comes ([D-0119](0119-a-sample-is-drawn-with-no-more-than-it-has.md)). Its passes count as one where a picture is timed, by the name "samples of matter".
 
 ## Why
 

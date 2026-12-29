@@ -20,13 +20,13 @@ fn on_its_back(on: OnRoof) -> OnWall {
 const PLACE = vec2f(3.7, 3.2);
 const OFTEN_ON_ROOFS = 0.62;
 
-fn with_things(roof: Painted, on: OnRoof) -> Painted {
+fn with_things(roof: Painted, on: OnRoof, is_gravel: bool) -> Painted {
   if !CLOSE || !on.is_level { return roof; }
   let flat = on_its_back(on);
   // These things are wide and stand on an empty roof, so they come out more slowly than the depth of a wall.
   let close = 1 - smoothstep(0.02, 0.07, max(on.pixel.x, on.pixel.y));
   if close == 0 { return roof; }
-  var result = with_grains(roof, on);
+  var result = with_grains(roof, on, is_gravel);
   let place = vec2i(floor(on.at / PLACE));
   let one = strewn(vec3i(place, on.seed + 71));
   if one.x > OFTEN_ON_ROOFS { return mixed(roof, result, close); }
@@ -123,15 +123,16 @@ fn with_cooler(roof: Painted, at: vec2f, chance: vec3f, on: OnWall) -> Painted {
 }
 const TURN = 6.2831853;
 
-// Gravel close by: stones of two or three centimetres and the sand between them, lit like small hills.
-fn with_grains(roof: Painted, on: OnRoof) -> Painted {
-  let pixel = max(on.pixel.x, on.pixel.y);
-  let near = 1 - smoothstep(0.006, 0.018, pixel);
-  if near == 0 { return roof; }
-  let stones = hills_aslant(on.at / 0.03, 5, pixel / 0.03);
-  let sand = hills_aslant(on.at / 0.008, 8, pixel / 0.008);
-  let lit = dot(0.07 * stones.xy + 0.05 * sand.xy, -on.lamp.xy);
+// What a level roof is made of close by, lit like small hills: gravel, or the sand on a sheet of felt.
+fn with_grains(roof: Painted, on: OnRoof, is_gravel: bool) -> Painted {
+  // Each house has stones of its own.
+  let own = 6 * vec2f(vec2i(on.seed & 0xff, (on.seed >> 8) & 0xff));
+  let here = CloseUp(own, on.at, max(on.pixel.x, on.pixel.y));
   var result = roof;
-  result.colour *= 1 + near * (0.13 * stones.w + 0.08 * sand.w + lit);
+  if is_gravel { result.colour *= loose_stones(here, 0.024); } else { result.colour *= worn_stone(here); }
+  let near = seen_as(0.03, here);
+  if near == 0 { return result; }
+  let stones = hills_aslant(on.at / 0.03, 5, here.pixel / 0.03);
+  result.colour *= 1 + near * 0.08 * dot(stones.xy, -on.lamp.xy);
   return result;
 }

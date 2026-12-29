@@ -1,5 +1,6 @@
 import bricksCode from './bricks.wgsl?raw';
 import bridgesCode from './bridges.wgsl?raw';
+import groundsCloseCode from './grounds-close.wgsl?raw';
 import rimsCode from './rims.wgsl?raw';
 import { ROOFINGS } from './roofs.ts';
 import roofsCode from './roofs.wgsl?raw';
@@ -48,6 +49,7 @@ ${cases.slice(1).join('\n')}
     { file: 'kit/looks/bricks.wgsl', code: bricksCode },
     { file: 'kit/looks/roofs.wgsl', code: roofsCode },
     { file: 'kit/looks/roofs-close.wgsl', code: roofsCloseCode },
+    { file: 'kit/looks/grounds-close.wgsl', code: groundsCloseCode },
     { file: 'kit/looks/rims.wgsl', code: rimsCode },
     { file: 'kit/looks/rows.wgsl', code: rowsCode },
     { file: 'kit/looks/bridges.wgsl', code: bridgesCode },

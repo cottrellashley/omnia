@@ -65,3 +65,13 @@ test('clouds have heaps at every size, however near somebody comes', async () =>
     );
   }
 });
+
+test('a ragged coast has bays and capes at every size, and never leaves its bounds', async () => {
+  for (const pixel of [1e-2, 1e-3, 1e-4]) {
+    const told = await ask('bare land', 0, pixel);
+    const reach = told.filter((_, at) => at % 4 === 3);
+    expect(Math.min(...reach)).toBeGreaterThanOrEqual(0);
+    expect(Math.max(...reach)).toBeLessThanOrEqual(1);
+    expect(Math.max(...reach) - Math.min(...reach), `where a pixel is ${pixel} radii`).toBeGreaterThan(0.25);
+  }
+});

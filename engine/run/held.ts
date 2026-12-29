@@ -23,7 +23,13 @@ import type { HearStays } from '../act/stays.ts';
 import { COMES_OUT } from '../brain/coming.ts';
 import { isNamed } from '../brain/named.ts';
 import type { Held, Pools } from '../draw/draw.ts';
-import { type CookedDirectory, type CookedPage, forTheChip, type StaysPage } from '../load/fetcher/cooked.ts';
+import {
+  type CookedDirectory,
+  type CookedPage,
+  forTheChip,
+  type SpecimenPage,
+  type StaysPage,
+} from '../load/fetcher/cooked.ts';
 import { keyOf, type Wanted } from '../load/fetching.ts';
 import type { Room } from '../load/loader.ts';
 import type { HeightsHeld, Known, PageOfThings, StaysHeld } from '../plan/known.ts';
@@ -67,8 +73,8 @@ export interface Places {
  * coarser ones over them (D-0172). Of the heights and of what stands on the ground there is room for two pictures, so that
  * the next one can come while this one stands. The pages of the others lie in the memory of the page, and share what the
  * limits give the directory. The 32 with things or outlines take 6 MB in the two tiny worlds, at most (D-0054), and have
- * 8 MiB of it. One with looks takes 256 KiB at most (D-0155). So does one of the 16 with samples of matter, which have
- * 4 MiB. All the rest is for the directory (D-0163).
+ * 8 MiB of it. One with looks takes 256 KiB at most (D-0155). One of the 8 with samples of matter takes 480 KiB at most
+ * with the triangles of its solids (D-0119), and they have 4 MiB. All the rest is for the directory (D-0163).
  */
 export const PLACES: Places = {
   tiles: 1024,
@@ -76,7 +82,7 @@ export const PLACES: Places = {
   outsides: 32,
   heights: 2 * MOST_LANDS,
   stays: 2 * limits.line.stays.atMostPages,
-  specimens: 16,
+  specimens: 8,
   directory: (limits.memory.page.indexesMiB - 12) * 2 ** 20,
 };
 
@@ -167,7 +173,7 @@ export class HeldPages implements Room<CookedPage>, Held {
   >;
   #heights: Pool<HeldHeights>;
   #stays: PiecedPool<HeldStays>;
-  readonly #specimens: Pool<PageOf<'specimen'>>;
+  readonly #specimens: Pool<SpecimenPage>;
   readonly #onStays: HearStays | undefined;
   readonly #deferForms: boolean;
   /** A worker that will never open a chip need not save grids and tables to send to it. */
@@ -287,13 +293,13 @@ export class HeldPages implements Room<CookedPage>, Held {
   }
 
   /** What a sample of matter is built from. It stays here, because the chip has room for only a few. */
-  specimen(page: PageName): PageOf<'specimen'> | undefined {
+  specimen(page: PageName): SpecimenPage | undefined {
     return this.#specimens.get(page);
   }
 
-  /** Whether any sample of matter is held, so that a picture may come to one. */
-  get hasSpecimens(): boolean {
-    return this.#specimens.size > 0;
+  /** The samples of matter that are held, so that a picture may come to them. */
+  get specimens(): readonly { readonly key: PageName; readonly page: SpecimenPage }[] {
+    return this.#specimens.all;
   }
 
   /** What the brain may ask. There is nothing to ask before the root of the release is here. */

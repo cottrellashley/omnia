@@ -11,7 +11,7 @@
 
 **The sky follows from the date.** Every three days another weather lies over the body. It is the same map, turned by another share of a circle and for every second pair the other way up, so no two lie alike. One goes as the next one comes, from its thin edges inward. Winds carry the parts of each apart: toward the west along the equator, and toward the east in the middle latitudes. So a date has the same sky at every visit.
 
-**No picture waits for the map.** It is fetched once a picture has clouds in it. Until it is there the sky is clear, and then the clouds come in over 0.7 s.
+**No picture waits for the map.** It is fetched once a picture has clouds in it. Until it is there the sky is clear, and then the clouds come in over 0.7 s. It goes to the chip in strips, 1 MiB of it for each picture while the view moves and 4 while it rests, because a browser hands over 36 MiB for it and the pictures would stand still meanwhile. A software chip gets all of it at once.
 
 **When weathers fly by, nobody can follow them.** From 2 to 3 of them a second, which is 6 to 9 days, the clouds go over into a thin and even veil. The Sun stands still over the place under the eye long before that, and it is one afternoon there ([D-0190](0190-one-hour-and-one-day-at-speed.md)).
 
@@ -45,6 +45,7 @@
 ## How it is tested
 
 - `tests/kit/looks/sky.test.ts`: a date has one sky, one weather goes over into the next without a jump, and from three weathers a second on only the mean is left.
+- `tests/draw/sky.test.ts`: the map goes to the chip row by row, no picture hands over more than 1 MiB, or 4 at rest, and there are no clouds before all of it is there.
 - `tests/draw/sky.chip.test.ts`: clouds lie where the map has them.
 - `tests/run/late-looks.test.ts`: a picture is not told as whole before its clouds are there, and is drawn again as they come in.
 - They stand for gates 12 and 18.

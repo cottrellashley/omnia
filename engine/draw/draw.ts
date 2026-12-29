@@ -13,13 +13,14 @@ import { buildInk, type InkPass } from '../shared/ink.ts';
 import { buildLight } from '../shared/light.ts';
 import { holdPaint } from '../shared/paint.ts';
 import { LIGHT_FORMAT, makeSharedPicture, type Size, shownAs } from '../shared/picture.ts';
+import { makePrints, type Prints } from '../shared/prints.ts';
 import { buildRings, type RingsDrawn } from '../shared/rings.ts';
 import { buildShade, type Casts } from '../shared/shade.ts';
 import { buildFit, type FitPass } from '../shared/shade-fit.ts';
 import { SkyMap } from '../shared/sky.ts';
 import { holdTheme, type Painted, seenIn } from '../shared/theme.ts';
 import { buildGround, type GroundStage } from '../stages/ground/buildings.ts';
-import { buildCover, type CoverHeld, type CoverStage } from '../stages/ground/cover.ts';
+import { buildCover, type CoverHeld, type CoverStage, LOOKS_BUILT_LATE } from '../stages/ground/cover.ts';
 import { buildCrowds, type CrowdsHeld, type CrowdsStage } from '../stages/ground/crowds.ts';
 import { type BuildingPools, type FacesHeld, makeBuildingPools } from '../stages/ground/faces.ts';
 import { buildLand, type LandStage, makeHeightsPool } from '../stages/ground/land.ts';
@@ -40,7 +41,7 @@ import {
   asksForThrough,
   asksForWalls,
 } from './asks.ts';
-import { Behind } from './behind.ts';
+import { Behind, type Part } from './behind.ts';
 import { type Loops, loopsIn } from './loops.ts';
 
 /* A plan goes in, and a picture comes out. */
@@ -61,16 +62,19 @@ export interface Drawing {
   /** How the last picture goes on moving on the beat, or nothing where all of it stands still. */
   readonly loops: Loops | undefined;
   /**
-   * Builds what draws samples of matter, where nobody has begun to. That takes longer than all else, and few pictures come
-   * to a sample. So the first picture does not wait for it, and it is begun as soon as the page of a sample is held.
+   * Builds what draws this sample of matter, where nobody has begun to. Few pictures come to a sample. So the first one does
+   * not wait for that, and it is begun as soon as the page of the sample is held.
    */
-  prepareForSamples(): Promise<void>;
+  prepareForSample(...sample: Parameters<SpecimenStage['prepare']>): Promise<void>;
+  /** Told that a ground close by may soon be seen. The large pictures for it are then made one by one, before it comes. */
+  prepareForGround(): void;
   /** Whether the last picture had all that its looks are made of. Until that has come it lacks something, such as clouds. */
   readonly isWhole: boolean;
   /** Whether the same plan would make another picture by now, because more of that is here. */
   readonly hasMore: boolean;
   /**
-   * Waits until all is built but what draws samples, and for all that the last picture lacked. The next one has it at once.
+   * Waits until all is built but what draws samples or is rare, and for all that the last picture lacked. The next one has it
+   * at once.
    */
   whole(): Promise<void>;
 }
@@ -177,7 +181,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
   let canPaintAll = false;
   let crowds: CrowdsStage | undefined;
   let samples: SpecimenStage | undefined;
-  let prepared: Promise<void> | undefined;
+  let forSamples: Promise<SpecimenStage> | undefined;
   let loops: Loops | undefined;
   /** Tells everything that reads the inner pictures which ones those are. */
   function readFrom(): void {
@@ -195,12 +199,17 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
   /** The pictures of the cover are large, and only a ground close by needs them. */
   const isCoverKept = keptWhileNeeded();
   let isCoverHere = false;
+  /** Whether a ground close by may soon be seen, though this picture has none. */
+  let isGroundNear = false;
   function keepCover({ lands, stays }: Plan): void {
-    const isKept = isCoverKept(lands.length + stays.length > 0);
-    if (isKept === isCoverHere) return;
-    isCoverHere = isKept;
-    if (isKept) layOver();
-    else close?.cover.giveBack();
+    const isNeeded = lands.length + stays.length > 0;
+    if (!isCoverKept(isNeeded || isGroundNear)) {
+      close?.cover.giveBack();
+      isCoverHere = false;
+    } else if (!isCoverHere && (isNeeded || close?.cover.makeMoreRoomFor(picture.room) === false)) {
+      isCoverHere = true;
+      layOver();
+    }
   }
   readFrom();
   /** Builds what a ground close by is drawn with. Whoever asks a second time waits for the same. */
@@ -223,6 +232,8 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
     casts.push(ground);
     close = { cover, land, ground, fit, ink };
   }
+  /** What natural ground is made of. It is laid down once the first such ground comes near. */
+  let patterns: Promise<Prints> | undefined;
   const behind = new Behind(
     [
       { isIn: asksForNear, build: surface.more.close },
@@ -274,9 +285,25 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
           canPaintAll = true;
         },
       },
+      ...LOOKS_BUILT_LATE.map((look): Part => {
+        return {
+          // Only the pages say what lies on a ground, and not the plan. So the stage tells it of what it was last given.
+          isIn: () => close?.cover.wilds.has(look) === true,
+          isRare: true,
+          async build() {
+            patterns ??= makePrints(chip);
+            await close?.cover.buildWild(look, await patterns);
+          },
+        };
+      }),
       { isIn: asksForAllLooks, build: surface.more.whole },
       { isIn: () => false, build: light.more.quicker },
       { isIn: () => false, build: surface.more.quicker },
+      // Few pictures come to a sample of matter. But whoever comes to one is on the way, and would see the pictures stand. A
+      // software chip takes half a minute for it, in which it draws hardly anything else. There a sample has to come first.
+      ...(chip.about.isSoftware
+        ? []
+        : [{ isIn: () => false, build: async () => void (await stageOfSamples()) }]),
     ],
     watch,
   );
@@ -326,18 +353,26 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
     readFrom();
   }
 
-  async function buildForSamples(): Promise<void> {
+  /** What samples are drawn with. Whoever asks a second time waits for the same. */
+  function stageOfSamples(): Promise<SpecimenStage> {
+    forSamples ??= buildForSamples();
+    return forSamples;
+  }
+  async function buildForSamples(): Promise<SpecimenStage> {
     const stage = await buildSpecimenStage(chip, bricks, LIGHT_FORMAT);
     stage.over(picture);
     samples = stage;
+    return stage;
   }
 
   return {
     pools,
-    canDraw: (plan) => behind.has(plan) && (plan.samples === undefined || samples !== undefined),
-    prepareForSamples() {
-      prepared ??= buildForSamples();
-      return prepared;
+    canDraw: (plan) => behind.has(plan) && (!plan.samples || samples?.canDraw(plan.samples) === true),
+    async prepareForSample(...sample) {
+      await (await stageOfSamples()).prepare(...sample);
+    },
+    prepareForGround() {
+      isGroundNear = true;
     },
     get canPaint() {
       return canPaintAll || !themes.asksForMore;
@@ -383,11 +418,12 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       const nearest = nearestOver(plan, sight, highest);
       sights.write(0, numbersOf(sight, nearest));
       sights.write(1, numbersOf(onScreen, nearest));
-      if (surface.take(plan, sight, held, sky.next())) sky.want();
+      if (surface.take(plan, sight, held, sky.next(follows))) sky.want();
       const how = { tall: close?.ground.between, lit: sight.lit, isMoving: follows, isLate };
       close?.cover.take(plan, held, drawn, how);
       close?.land.take(plan, held, isLate);
-      if (shade.take(plan, sight)) light.over(picture);
+      if (shade.take(plan, sight, isGroundNear && isCoverHere)) light.over(picture);
+      isGroundNear = false;
       close?.fit.take(sight);
       paint.take(plan, sight);
       light.take(plan, sight.drawn > 0);

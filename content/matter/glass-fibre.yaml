@@ -1380,6 +1380,7 @@ specimen: block:matter/glass-fibre/fibres
 names: [{ name: "The fibres in it", language: en }]
 shows: picture
 reach: 4.6e-5
+next: { specimen: block:matter/glass/crack, at: [4.6e-7, -3.205e-5, 8.32e-6] }
 medium: { dark: "#0c0d0a", light: "#5b6058" }
 pieces:
   - name: the resin between
