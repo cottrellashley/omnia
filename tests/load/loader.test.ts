@@ -37,6 +37,27 @@ describe('what is asked for', () => {
     expect(named).toBeLessThan(80);
   });
 
+  test('while the view moves no more than one order begins for each picture, whatever comes in between', () => {
+    // The directory of a town: dozens of its pages come one by one, and each may name others.
+    const directories = Array.from({ length: 80 }, (_, piece) => directory(piece));
+    for (const isMoving of [true, false]) {
+      const one = new Rehearsal([10, 40]);
+      one.isMoving = isMoving;
+      one.wanted = directories;
+      let [most, before, pictures] = [0, 0, 0];
+      one.goOn(1_000, () => {
+        if (one.pictures.length === pictures) return;
+        most = Math.max(most, one.orders - before);
+        [before, pictures] = [one.orders, one.pictures.length];
+      });
+      expect(one.held.size).toBe(80);
+      // The first of the two may begin right before a picture, and the second with it.
+      if (isMoving) expect(most).toBeLessThanOrEqual(2);
+      else expect(most).toBeGreaterThan(4);
+      expect(one.orders <= one.pictures.length + 1).toBe(isMoving);
+    }
+  });
+
   test('while the view moves, 8 MB come as fast as the line brings them, and no 20 s bring more than 48 MB', () => {
     const one = new Rehearsal([1_000, 5]);
     one.isMoving = true;

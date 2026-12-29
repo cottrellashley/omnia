@@ -61,16 +61,17 @@ const FOR_MORE = limits.givesWay.morePictures.stepsFewer;
 const [ROOM_DOWN, ROOM_UP] = [0.8, 0.85];
 /** Two sizes that differ by less than this are one. A picture has whole numbers of pixels along its sides. */
 const SAME = 0.05;
-/** The middle one of so many times decides at once, and more than so many slow ones out of the last many decide as well. */
-const FEW = 5;
-const MANY = 40;
-const TOO_MANY = 4;
+/** So many slow ones in a row decide at once, and more than so many out of the last many decide as well. */
+const IN_A_ROW = 4;
+const [MANY, TOO_MANY] = [40, 4];
 /**
  * Where the middle one has room, only more than so many slow ones out of so few decide. A slow one every now and then is then
- * the work of something else, such as another program that draws. Fewer pixels do not help against that, and a few late
- * pictures at 120 a second are still smoother than 60.
+ * the work of something else, such as another program that draws. Fewer pixels do not help against that. And a picture that
+ * comes a refresh late at 120 a second stands no longer than each one does at 60.
  */
-const OF_LATE = 16;
+const [OF_LATE, MANY_OF_LATE] = [16, 6];
+/** The middle one of so many says how long a picture takes now. */
+const FEW = 5;
 /**
  * So many pictures that wait are a queue. Where a picture stands for longer than a refresh, one is enough: the next then only
  * comes a refresh later. And a chip that saves power never makes up for that one by itself, for it runs no faster than it has
@@ -83,15 +84,19 @@ const [COME_ANYHOW, NOW_AND_THEN, WITHIN] = [8, 2, 500];
 const [A_LONG_QUEUE, COME_IN_A_LONG_ONE] = [4, 2];
 /** A chip that saves power runs so many times slower than it can, now and then or for long. */
 const SAVES = 2;
-/** Going up waits so long, in milliseconds. A step up that was wrong doubles the wait, and one that held ends that. */
+/**
+ * Going up waits so long, in milliseconds. A step up that was wrong doubles the wait, and one that held ends that. More pixels
+ * and more pictures each have a wait of their own: a chip that has no room for 120 a second may have plenty for the pixels.
+ */
 const [FIRST_WAIT, LONGEST_WAIT] = [2_000, 64_000];
 const [WRONG_WITHIN, RIGHT_AFTER] = [5_000, 10_000];
 /**
- * A step up that was wrong says nothing any more once the view has come to something easier: once nearly all of the last
- * many pictures take so many times less than they did before that step. After a fall to 60 a second it is less than the
- * first few took then, because a chip with little to do runs slower, and what was before the step says little of it.
+ * A step up that was wrong says nothing any more once the view has come to something easier: once the middle one of the last
+ * many pictures takes so many times less than it did before that step. After a fall to 60 a second it is less than the middle
+ * one of the first many took then, because a chip with little to do runs slower, and what was before the step says little of
+ * it. The slow ones do not count here, for beside another program that draws there are some all along.
  */
-const [LESS, FIRST_ONES] = [0.85, 10];
+const LESS = 0.85;
 /**
  * A step up to more pictures was right for as long as it held, if it held for so long and pictures now take so many times
  * what they took before it. Then the way has become harder, and an easy stretch may follow soon.
@@ -106,6 +111,17 @@ interface StepUp {
   readonly tookBefore: number;
 }
 
+/** What is known of the steps up of one sort: those to more pixels, or those to more pictures. */
+interface Tries {
+  /** The next one waits for so long. */
+  wait: number;
+  /** When the last one was taken back. */
+  tookBackAt?: number;
+  /** Whether the way was too hard for it, and how long a picture with all its pixels takes there, once that is known. */
+  isHard: boolean;
+  tookThere?: number | undefined;
+}
+
 export function makeEase(): Ease {
   /** How many steps down it is, and how many there are for the size that was asked for last. */
   let [steps, lowest] = [0, 0];
@@ -116,13 +132,10 @@ export function makeEase(): Ease {
   /** The last step up, and the one to more pictures. Each stands for as long as it is not taken back. */
   let rose: StepUp | undefined;
   let gotMore: StepUp | undefined;
-  /**
-   * Whether the way was too hard for the last step up, and how long a picture with all its pixels takes there, once that is
-   * known.
-   */
-  let isHard = false;
-  let tookThere: number | undefined;
-  let wait = SOON;
+  const tries: Record<'pixels' | 'pictures', Tries> = {
+    pixels: { wait: SOON, isHard: false },
+    pictures: { wait: SOON, isHard: false },
+  };
   /** So many pictures have come since one was left out, and when the last ones were left out. */
   let sinceLeftOut = COME_ANYHOW;
   let leftOut: readonly number[] = [];
@@ -155,21 +168,25 @@ export function makeEase(): Ease {
       if (Math.abs(pixels / pixelsAt(steps) - 1) > SAME) return;
       if (since === Number.NEGATIVE_INFINITY) since = now;
       times = [...times, lasted].slice(-MANY);
-      if (rose !== undefined && now - rose.at > RIGHT_AFTER) wait = FIRST_WAIT;
-      if (hasBecomeEasier()) {
-        wait = SOON;
-        isHard = false;
+      for (const [sort, up] of [
+        ['pixels', rose],
+        ['pictures', gotMore],
+      ] as const) {
+        const of = tries[sort];
+        if (up !== undefined && now - up.at > RIGHT_AFTER) of.wait = Math.min(of.wait, FIRST_WAIT);
+        if (hasBecomeEasier(of)) [of.wait, of.isHard] = [SOON, false];
       }
-      const middle = middleOf(times.slice(-FEW));
-      if (times.length >= FEW && middle > MOST_OF[often]) {
-        down(stepsTo((pixels * ROOM_DOWN * MOST_OF[often]) / middle), now);
-      } else if (areTooMany((time) => time > MOST_OF[often]) || areFarTooSlow()) down(steps + 1, now);
-      else if (times.length >= FEW && now - since > wait) up(now);
+      const last = times.slice(-IN_A_ROW);
+      if (last.length === IN_A_ROW && Math.min(...last) > MOST_OF[often]) {
+        down(stepsTo((pixels * ROOM_DOWN * MOST_OF[often]) / middleOf(last.filter(Number.isFinite))), now);
+      } else if (areTooMany((time) => time > MOST_OF[often], MANY_OF_LATE) || areFarTooSlow())
+        down(steps + 1, now);
+      else if (times.length >= FEW) up(now);
     },
     late(now) {
       if (often !== 'more') return;
       times = [...times, Number.POSITIVE_INFINITY].slice(-MANY);
-      if (!areTooMany((time) => time === Number.POSITIVE_INFINITY)) return;
+      if (!areTooMany((time) => time === Number.POSITIVE_INFINITY, TOO_MANY)) return;
       // Where the chip has the time, fewer pixels would not help.
       if (middleOf(told()) > ROOM_UP * MOST_OF.more) down(steps + 1, now);
       else goBackToRule(now);
@@ -193,14 +210,14 @@ export function makeEase(): Ease {
 
   /** How long the slowest of the last pictures took, but for as many as say nothing by themselves. */
   function slowest(): number {
-    const most = Math.floor((1 - TOO_MANY / OF_LATE) * times.length);
+    const most = Math.floor((1 - MANY_OF_LATE / OF_LATE) * times.length);
     return times.toSorted((one, other) => one - other)[most] ?? 0;
   }
 
   /** Whether so many of the last pictures were slow, or late, that something has to give way. */
-  function areTooMany(isSlow: (time: number) => boolean): boolean {
-    const among = isNearlyFull() ? MANY : OF_LATE;
-    return times.slice(-among).filter(isSlow).length > TOO_MANY;
+  function areTooMany(isSlow: (time: number) => boolean, ofLate: number): boolean {
+    const [among, most] = isNearlyFull() ? [MANY, TOO_MANY] : [OF_LATE, ofLate];
+    return times.slice(-among).filter(isSlow).length > most;
   }
 
   /** Whether some of them took so long that a picture was missed for each, even at full speed. */
@@ -245,11 +262,10 @@ export function makeEase(): Ease {
   }
 
   /** Whether pictures now take less than they did where the last step up was taken back. */
-  function hasBecomeEasier(): boolean {
-    if (!isHard) return false;
-    if (times.length === FIRST_ONES) tookThere ??= withAllPixels(middleOf(times));
-    if (tookThere === undefined || times.length < MANY) return false;
-    return withAllPixels(slowest()) <= LESS * tookThere;
+  function hasBecomeEasier(of: Tries): boolean {
+    if (!of.isHard || times.length < MANY) return false;
+    of.tookThere ??= withAllPixels(middleOf(times));
+    return withAllPixels(middleOf(times)) <= LESS * of.tookThere;
   }
 
   /** Pixels give way, or every second picture where there are none to give. */
@@ -282,35 +298,41 @@ export function makeEase(): Ease {
     return withAllPixels(middleOf(told().slice(-FEW)));
   }
 
-  /** Says how long to wait before the next step up, once one is taken back. */
+  /** Says how long to wait before the next step up of its sort, once one is taken back. */
   function judge(up: StepUp | undefined, now: number): void {
     if (!up) return;
     const held = now - up.at;
-    if (up === gotMore && held >= HELD_FOR && lastTook() > MUCH_MORE * up.tookBefore) wait = SOON;
+    const of = tries[up === gotMore ? 'pictures' : 'pixels'];
+    of.tookBackAt = now;
+    if (up === gotMore && held >= HELD_FOR && lastTook() > MUCH_MORE * up.tookBefore) of.wait = SOON;
     else if (held < WRONG_WITHIN) {
-      wait = Math.min(LONGEST_WAIT, Math.max(FIRST_WAIT, 2 * wait));
-      [isHard, tookThere] = [true, up === gotMore ? undefined : up.tookBefore];
-    } else if (up === gotMore) [isHard, tookThere] = [true, undefined];
+      of.wait = Math.min(LONGEST_WAIT, Math.max(FIRST_WAIT, 2 * of.wait));
+      [of.isHard, of.tookThere] = [true, up === gotMore ? undefined : up.tookBefore];
+    } else if (up === gotMore) [of.isHard, of.tookThere] = [true, undefined];
   }
 
   function up(now: number): void {
     const step = { at: now, tookBefore: withAllPixels(middleOf(times)) };
+    const mayRise = now - since > tries.pixels.wait;
+    // What the pixels did meanwhile does not hold back the pictures. A few of them have to say how long they take now.
+    const { tookBackAt = since, wait } = tries.pictures;
+    const mayGetMore = now - since > SOON && now - tookBackAt > wait;
     const slow = slowest();
     if (often === 'half') {
-      if (slow > ROOM_UP * MOST) return;
+      if (!mayRise || slow > ROOM_UP * MOST) return;
       often = 'as a rule';
     } else {
       // From far below, a guess at what every pixel would cost is a poor one.
       const forMore = steps <= FOR_MORE ? stepsForMore() : undefined;
       if (often === 'more') {
-        if (forMore === undefined || forMore >= steps) return;
+        if (!mayRise || forMore === undefined || forMore >= steps) return;
         steps = forMore;
-      } else if (forMore !== undefined) {
+      } else if (forMore !== undefined && mayGetMore) {
         gotMore = step;
         [often, steps] = ['more', forMore];
       } else {
         const to = stepsTo(moreAtOnce(slow) * pixelsAt(steps));
-        if (to >= steps) return;
+        if (!mayRise || to >= steps) return;
         steps = to;
       }
     }

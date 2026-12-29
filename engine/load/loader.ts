@@ -138,6 +138,8 @@ export class Loader<Unpacked> {
   /** Whether the order has come to its end, and whether pages have come in since it began. */
   #hasEnded = false;
   #hasTakenIn = false;
+  /** Whether an order has begun since the last picture. */
+  #hasBegun = false;
   /** When it was begun. */
   #orderedAt = 0;
   #pictures = 0;
@@ -240,6 +242,7 @@ export class Loader<Unpacked> {
     const mayWantMore = this.#hasEnded && this.#hasTakenIn;
     if (isAnother || isDue || mayWantMore) this.#order = undefined;
     this.#isPaused = false;
+    this.#hasBegun = false;
     this.#askForMore(now);
   }
 
@@ -259,7 +262,9 @@ export class Loader<Unpacked> {
     }
     // A page that came without the line, or that nobody has kept, leaves the next try to the first that is missing.
     if (this.#isTryDue(now)) this.#order = undefined;
-    this.#askForMore(now);
+    // While the view moves the pages of the directory come one by one, and each could begin an order anew. To look at all
+    // that lies ahead takes about as long as a whole picture may. So that is done once for each picture, and the next is soon.
+    if (this.#order || !this.#isMoving || !this.#hasBegun) this.#askForMore(now);
   }
 
   #arrive(coming: Coming, at: number, cameOverLine: boolean): void {
@@ -365,6 +370,7 @@ export class Loader<Unpacked> {
     const { until = now } = this.#dead ?? {};
     this.#nextTry = now < until ? until : Number.POSITIVE_INFINITY;
     this.#isMissingSome = false;
+    this.#hasBegun = true;
     [this.#hasEnded, this.#hasTakenIn, this.#orderedAt] = [false, false, now];
     return this.#parts.order();
   }

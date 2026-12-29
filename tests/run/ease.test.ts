@@ -311,6 +311,62 @@ test('beside another program that draws, 120 pictures a second go on with nearly
   }
 });
 
+/**
+ * The own clock of the owner's Mac in tenths of a ms, for sixteen pictures at 120 a second beside a program that drew all the
+ * time. The chip needs 2 to 3 ms for them. A rule that went by the middle one of five, or by five slow ones of sixteen, fell
+ * back to 60 after each of these.
+ */
+const BESIDE_ANOTHER = [
+  [29, 24, 93, 24, 176, 44, 25, 39, 25, 54, 26, 90, 26, 118, 111, 52],
+  [20, 61, 20, 105, 89, 20, 20, 24, 20, 44, 20, 90, 20, 115, 102, 20],
+  [37, 65, 37, 74, 38, 175, 39, 38, 68, 37, 56, 37, 95, 88, 152, 39],
+  [48, 28, 43, 27, 134, 68, 52, 28, 53, 28, 28, 96, 50, 98, 114, 29],
+];
+
+test('what another program makes slow takes neither pictures nor pixels from a chip with room', () => {
+  for (const [ride, times] of BESIDE_ANOTHER.entries()) {
+    const ease = makeEase();
+    drawn(ease, steady(0.5, 0.7), 2);
+    let count = 0;
+    const chip = () => {
+      count += 1;
+      return (times[count % times.length] as number) / 10;
+    };
+    const pictures = drawn(ease, chip, 10, 2000);
+    expect(new Set(pictures.map(({ often }) => often)), `ride ${ride}`).toEqual(new Set(['more']));
+    expect(new Set(pictures.map(({ pixels }) => pixels)), `ride ${ride}`).toEqual(new Set([FULL]));
+  }
+});
+
+test('a try at more pictures that went wrong holds back neither the pixels nor the next easy stretch', () => {
+  // The way out of a wall in the same ride. In the matter each try at 120 was over at once. The wall then took the pixels at 60.
+  // Above the street the chip had all the time it wanted, and yet all stayed as it was for five seconds more.
+  const [WALL, STREET] = [9000, 11_000];
+  for (let seed = 1n; seed <= 10n; seed += 1n) {
+    const random = randomWholes(seed);
+    const ease = makeEase();
+    let count = 0;
+    const chip: MadeUpChip = (pixels, now) => {
+      count += 1;
+      const others = count % 4 === 0 ? random(4000, 8000) / 1000 : 0;
+      const needs = now < WALL ? (ease.often === 'more' ? 9.5 : 6) : now < STREET ? 19 : 4;
+      return (with30Fixed(needs, pixels) * random(850, 1200)) / 1000 + others;
+    };
+    const pictures = drawn(ease, chip, 15);
+    const words = `with the seed ${seed}`;
+    const inWall = pictures.filter(({ now }) => now > WALL && now < STREET);
+    expect(Math.min(...inWall.map(({ pixels }) => pixels)), words).toBeLessThan(0.6 * FULL);
+    const above = pictures.filter(({ now }) => now > STREET);
+    const [sharp, quick] = [
+      above.find(({ pixels }) => pixels > 0.6 * FULL),
+      above.find(({ often }) => often === 'more'),
+    ];
+    expect(sharp?.now, words).toBeLessThan(STREET + 1000);
+    expect(quick?.now, words).toBeLessThan(STREET + 2000);
+    expect(above.at(-1), words).toMatchObject({ often: 'more', pixels: FULL });
+  }
+});
+
 test('a long queue is gone sooner than one of two', () => {
   const leftOut = (waiting: number) => {
     const ease = makeEase();

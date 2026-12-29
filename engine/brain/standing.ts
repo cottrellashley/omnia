@@ -11,7 +11,7 @@ import type { Id } from '../../contract/names.ts';
 import type { PageAddress, PageName } from '../../contract/pages.ts';
 import { pixelAt, type Tile } from '../../contract/tiles.ts';
 import { pieceWith } from '../../contract/tiles-by-date.ts';
-import { type ExactDate, inSeconds, isDuring } from '../../contract/time/dates.ts';
+import { compareDates, type ExactDate, inSeconds } from '../../contract/time/dates.ts';
 import { notchAt } from '../../contract/time/notches.ts';
 import type { View, Window } from '../../contract/view.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
@@ -231,20 +231,51 @@ interface PageSeen {
   readonly out: number;
 }
 
+/** The pages of an entry that serve one date, and the first instant and the end of the time in which they are the same. */
+interface Serving {
+  readonly pages: readonly StaysPage[];
+  readonly from?: ExactDate | undefined;
+  readonly to?: ExactDate | undefined;
+}
+
+/** An entry names the pages of all dates, and most of them do not serve this one. So the last answer is kept. */
+const SERVING = new WeakMap<LivesEntry, Serving>();
+
+/** The pages of an entry that serve a date. */
+export function servingIn(entry: LivesEntry, date: ExactDate): readonly StaysPage[] {
+  const known = SERVING.get(entry);
+  if (known && !isBefore(date, known.from) && (!known.to || isBefore(date, known.to))) return known.pages;
+  let [from, to]: (ExactDate | undefined)[] = [];
+  const pages = entry.pages.filter(({ dates }) => {
+    const [isYetToCome, isOver] = [isBefore(date, dates.from), !isBefore(date, dates.to)];
+    const [before, after] = [isOver ? dates.to : dates.from, isYetToCome ? dates.from : dates.to];
+    if (!isYetToCome && !isBefore(before, from)) from = before;
+    if (!isOver && (!to || isBefore(after, to))) to = after;
+    return !isYetToCome && !isOver;
+  });
+  SERVING.set(entry, { pages, from, to });
+  return pages;
+}
+
+/** Whether one date lies before another. None lies before one that is not there. */
+function isBefore(one: ExactDate, other: ExactDate | undefined): boolean {
+  return other !== undefined && compareDates(one, other) < 0;
+}
+
 /**
- * Of the pages that the directory names, those that `serves` lets through and that hold anything to be drawn by itself.
- * Each comes once: those of the middle of the picture first, and among them the largest things before the smaller ones.
+ * Of the pages that the directory names, those of `pagesIn` each entry that hold anything to be drawn by itself. Each comes
+ * once: those of the middle of the picture first, and among them the largest things before the smaller ones.
  */
 export function pagesOn(
   { entries, sight, metre, risen, seenFrom, shortest }: Standing,
-  serves: (page: StaysPage) => boolean,
+  pagesIn: (entry: LivesEntry) => readonly StaysPage[],
 ): readonly PageSeen[] {
   const least = sizeOfStep(firstStepFrom(seenFrom));
   const met = new Set<PageName>();
   const seen: PageSeen[] = [];
-  for (const { pages } of entries) {
-    for (const page of pages) {
-      if (!serves(page) || met.has(page.page)) continue;
+  for (const entry of entries) {
+    for (const page of pagesIn(entry)) {
+      if (met.has(page.page)) continue;
       met.add(page.page);
       if (page.largest < least) continue;
       if (page.longest && Math.fround(inSeconds(page.longest)) < shortest) continue;
@@ -301,8 +332,8 @@ export function staysAsked(
 ): readonly Asked[] {
   const { date } = view;
   const all = standingOn(known, view, window, balls).map((standing) => {
-    const pages = pagesOn(standing, ({ dates }) => isDuring(date, dates));
-    return { standing, pages: [...pages, ...inPlaceOf(known, date, standing, pages)] };
+    const pages = pagesOn(standing, (entry) => servingIn(entry, date));
+    return { standing, pages: [...pages, ...inPlaceOf(known, standing, pages)] };
   });
   // What has sunk still counts here. So nothing else gets its room at once, and jumps out of the ground there.
   const isTooMuch = all.reduce((sum, { pages }) => sum + pages.length, 0) > MOST_PAGES;
@@ -319,22 +350,58 @@ export function staysAsked(
  * What is drawn where pages of a date are not here: those that are, of the same ground right before the date or right after
  * it. They show it as it was at their end, or at their beginning. So whoever moves the date sees nothing go that stays.
  */
-function inPlaceOf(
-  known: Known,
-  date: ExactDate,
-  standing: Standing,
-  pages: readonly PageSeen[],
-): readonly PageHere[] {
+function inPlaceOf(known: Known, standing: Standing, pages: readonly PageSeen[]): readonly PageHere[] {
   const missing = pages.map(({ page }) => page).filter(({ page }) => !known.stays(page));
   if (missing.length === 0) return [];
-  const others = pagesOn(
-    standing,
-    ({ page, dates }) => !isDuring(date, dates) && known.stays(page) !== undefined,
-  );
+  const [begin, end] = [
+    eachOnce(missing.map(({ dates }) => dates.from)),
+    eachOnce(missing.map(({ dates }) => dates.to)),
+  ];
+  const others = pagesOn(standing, (entry) => {
+    return besideIn(entry, begin, end).filter((page) => {
+      return known.stays(page.page) && missing.some((one) => isNextInTime(one, page, standing.lives));
+    });
+  });
   return others.flatMap((other) => {
     const instead = missing.filter((page) => isNextInTime(page, other.page, standing.lives));
     return instead.length === 0 ? [] : [{ ...other, instead: instead.map(({ page }) => page) }];
   });
+}
+
+/** The pages of an entry that end where others begin, and those that begin where others end. */
+interface Beside {
+  readonly begin: readonly ExactDate[];
+  readonly end: readonly ExactDate[];
+  readonly pages: readonly StaysPage[];
+}
+
+/** The last answer is kept here as well, because one picture after the other asks about the same dates. */
+const BESIDE = new WeakMap<LivesEntry, Beside>();
+
+function besideIn(
+  entry: LivesEntry,
+  begin: readonly ExactDate[],
+  end: readonly ExactDate[],
+): readonly StaysPage[] {
+  const known = BESIDE.get(entry);
+  if (known && areSame(known.begin, begin) && areSame(known.end, end)) return known.pages;
+  const pages = entry.pages.filter(({ dates: { from, to } }) => {
+    return begin.some((date) => isSame(date, to)) || end.some((date) => isSame(date, from));
+  });
+  BESIDE.set(entry, { begin, end, pages });
+  return pages;
+}
+
+function areSame(dates: readonly ExactDate[], others: readonly ExactDate[]): boolean {
+  return dates.length === others.length && dates.every((date, at) => isSame(date, others[at] as ExactDate));
+}
+
+function eachOnce(dates: readonly ExactDate[]): readonly ExactDate[] {
+  return dates.filter((date, at) => dates.findIndex((other) => isSame(date, other)) === at);
+}
+
+function isSame(one: ExactDate, other: ExactDate): boolean {
+  return compareDates(one, other) === 0;
 }
 
 /** What is asked for on one plate, where something in the middle of the picture has to be larger than `left` to come out. */

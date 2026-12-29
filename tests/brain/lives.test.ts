@@ -1,10 +1,12 @@
 import { beforeAll, describe, expect, test } from 'vitest';
+import type { LivesEntry } from '../../contract/lives.ts';
 import type { PageName } from '../../contract/pages.ts';
 import { addSpan, compareDates, type ExactDate, isDuring, spanOf } from '../../contract/time/dates.ts';
 import { type Pace, STILL } from '../../contract/time/pace.ts';
 import type { View } from '../../contract/view.ts';
 import type { StaysRead } from '../../engine/brain/lives.ts';
 import { nextStays, type PictureAhead } from '../../engine/brain/lives-ahead.ts';
+import { servingIn } from '../../engine/brain/standing.ts';
 import { inFull } from '../../engine/brain/widths.ts';
 import type { StaysSeen } from '../../engine/plan/plan.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
@@ -196,3 +198,19 @@ function inPicture(all: readonly InTown[], look: Look): InTown[] {
     );
   });
 }
+
+test('the pages that serve a date are the same ones whichever date was asked about before', () => {
+  const lots = chances(77n);
+  const dates = () => {
+    const [one, other] = [lots.whole(0, 40), lots.whole(41, 80)];
+    const at = (day: number): ExactDate => ({ day, nanoseconds: lots.isSo() ? 0 : 500 });
+    return { from: at(one), to: at(other) };
+  };
+  const pages = Array.from({ length: 60 }, (_, at) => ({ page: `page ${at}`, dates: dates() }));
+  const entry = { pages } as unknown as LivesEntry;
+  for (let count = 0; count < 2_000; count += 1) {
+    const date: ExactDate = { day: lots.whole(-2, 84), nanoseconds: lots.oneOf([0, 499, 500, 501]) };
+    const expected = pages.filter((page) => isDuring(date, page.dates)).map(({ page }) => page);
+    expect(servingIn(entry, date).map(({ page }) => page)).toEqual(expected);
+  }
+});
