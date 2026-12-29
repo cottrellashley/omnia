@@ -6,10 +6,12 @@ import {
   numberOfDepth,
   numberOfFloor,
   numberOfLamps,
+  numberOfLeaves,
   numberOfOldIce,
   numberOfSnow,
   SEASON,
 } from '../../contract/ground-by-date.ts';
+import type { Direction } from '../../contract/tiles.ts';
 import { NANOSECONDS_A_SECOND, SECONDS_A_DAY } from '../../contract/time/dates.ts';
 import type { Plan } from '../../engine/plan/plan.ts';
 import type { Painted } from '../../engine/shared/theme.ts';
@@ -23,7 +25,7 @@ import {
   ownFolder,
   pictureRecipe,
 } from '../sheets.ts';
-import { GLOBE, RADIUS, SOURCE, worldOfYear, YEAR, ZERO } from '../worlds/year.ts';
+import { GLOBE, HOURS, RADIUS, SOURCE, worldOfYear, YEAR, ZERO } from '../worlds/year.ts';
 import { type DrawnWorld, openDrawing } from './drawn.ts';
 import { startBrowser } from './kept.ts';
 
@@ -34,6 +36,7 @@ import { startBrowser } from './kept.ts';
  * water is full of mud near the equator, and clear further from it. Far to the south a lake goes round the globe. Round its
  * south pole lies water of which nothing is told. It has the numbers of land with lamps, as a light old look has them. Two
  * deep seas never freeze now. In an ice age the one in the north lies under ice all year, and the one in the south in winter.
+ * Far to the north a cape reaches into a round bay. Its land is green in summer and like straw in winter.
  */
 
 const PATIENCE = 120_000;
@@ -44,7 +47,26 @@ const [LAKE_FROM, LAKE_TO, FAR_SOUTH] = [sineOf(-48), sineOf(-56), sineOf(-60)];
 /** The middles of the two deep seas, in degrees north, and how far each goes on either side. */
 const [NORTH_SEA, SOUTH_SEA, HALF] = [31, -33, 4] as const;
 const isIn = (sea: number, north: number) => north > sineOf(sea - HALF) && north < sineOf(sea + HALF);
-const ground: MadeUpGround = ([, , north]) => {
+/** Where the tip of the cape lies, how wide its bay is from there on, and how far its shores turn to each side, in degrees. */
+const [CAPE, BAY, TURN] = [52, 4, 25] as const;
+/** How far inside the land a place near the cape lies, in radians. */
+function inCape(way: Direction): number {
+  const [x, east, z] = way;
+  const north = z * sineOf(90 - CAPE) - x * sineOf(CAPE);
+  const bay = (BAY * Math.PI) / 180;
+  const within = -north * sineOf(TURN) - Math.abs(east) * sineOf(90 - TURN);
+  return x > 0 ? Math.max(within, Math.hypot(east, north) - bay) : bay;
+}
+const ground: MadeUpGround = (way) => {
+  const [, , north] = way;
+  if (north > sineOf(CAPE - 2 * BAY)) {
+    const shore = inCape(way);
+    const [leaves, deep] = shore > 0 ? [numberOfLeaves(1), LAKE] : [numberOfFloor(0), numberOfDepth(2000)];
+    return {
+      ...{ colour: [90, 105, 60], shore, river: 1, road: 1, lean: [0, 0] },
+      dated: [numberOfSnow(-1), leaves, deep, 0],
+    };
+  }
   const [isIced, isSea, isLake, isUntold] = [
     north > 0 && north < BELT,
     north < 0 && north > -BELT,
@@ -133,6 +155,45 @@ async function colourAt(
   return [data[at] ?? 0, data[at + 1] ?? 0, data[at + 2] ?? 0] as const;
 }
 
+/** The cape on a day, as wide as a share of the radius of the globe. The lamp has come round to it. */
+function capeOn(days: number, far: number): Plan {
+  const at = (hours: number): Plan => {
+    const angles = { stars: [0, 0], ground: [0, CAPE - 0.6] } as const;
+    const nanoseconds = Math.round(hours * 3600) * NANOSECONDS_A_SECOND;
+    return world.planOf({ date: { day: ZERO + days, nanoseconds }, angles, width: far * RADIUS });
+  };
+  const [x = 0, y = 0] = at(0).globes.find(({ of }) => of === GLOBE)?.dated?.lamp ?? [];
+  // It goes round to the west.
+  const toGo = (Math.atan2(y, x) / (2 * Math.PI) + 1) % 1;
+  return at(toGo * HOURS);
+}
+
+/** The most that the colour of land changes from one pixel of a picture to the next, out of reach of the ink of its shore. */
+async function steepestOn(plan: Plan): Promise<number> {
+  await world.draw(plan, { theme: 'ink' });
+  const { data } = PNG.sync.read(await world.page.screenshot());
+  expect(world.faults).toEqual([]);
+  const at = (x: number, y: number) => [...data.subarray(4 * (y * ACROSS + x)).subarray(0, 3)];
+  /** Water has more blue than red, and ink is dark. */
+  const isLand = (x: number, y: number) => {
+    const [red = 0, green = 0, blue = 0] = at(x, y);
+    return green > 100 && red > blue + 30;
+  };
+  const near = [-3, -2, -1, 0, 1, 2, 3, 4];
+  const steps: number[] = [];
+  for (let y = 3; y < DOWN - 4; y += 1) {
+    for (let x = 3; x < ACROSS - 4; x += 1) {
+      if (!near.every((down) => near.every((aside) => isLand(x + aside, y + down)))) continue;
+      for (const next of [at(x + 1, y), at(x, y + 1)]) {
+        steps.push(...at(x, y).map((light, part) => Math.abs(light - (next[part] ?? 0))));
+      }
+    }
+  }
+  // Of six for each spot, so that a good part of the picture was land.
+  expect(steps.length).toBeGreaterThan(6 * 500);
+  return Math.max(...steps);
+}
+
 describe('a ground that changes with its date', { timeout: PATIENCE }, () => {
   test.each([
     ['as it looks', NATURAL],
@@ -200,6 +261,16 @@ describe('a ground that changes with its date', { timeout: PATIENCE }, () => {
       }
     },
   );
+
+  test.each([0.05, 0.02])('has no edges of its own on a narrow cape, from %s radii', async (far) => {
+    // When the lamp comes back to the north, that land is like straw and the water beside it tells of no leaves.
+    const [straw, green] = [
+      await steepestOn(capeOn(YEAR / 2, far)),
+      await steepestOn(capeOn((3 / 4) * YEAR, far)),
+    ];
+    // In summer nothing changes it, and only the grain of the paper is left.
+    expect(straw).toBeLessThan(2 * green);
+  });
 
   test('shows the floor of a clear sea, and none through mud that is no deeper', async () => {
     const [mud, clear] = [

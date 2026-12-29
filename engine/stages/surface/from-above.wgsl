@@ -345,7 +345,8 @@ fn add_spot(
   (*sum).ink += counts * shore_line(off, pen);
   (*sum).off += counts * off;
   // From afar a pixel is so wide that no shore needs care, and the strip round a tile has no room for it.
-  let dry_or_wet = select(past_shore(pixel, shore), pixel, looks > 1);
+  var dry_or_wet = pixel;
+  if looks <= 1 { dry_or_wet = past_shore(pixel, shore.x, size, layer); }
   var dated = textureSampleLevel(by_date, round_again, dry_or_wet / size, layer, 0);
   // Where water stood on what is land by now, nothing says how deep it was. So it counts as deep, and no sea that falls
   // lays it dry. Where land was that the sea has taken since, it has the seasons of land.
