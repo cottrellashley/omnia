@@ -91,7 +91,7 @@ export function looksOfWild(look: number): { readonly file: string; readonly cod
   const drawn = 'fn look_at(look: u32, spot: Spot) -> Ground { return wild(spot); }';
   return {
     file: `kit/looks/wilds/${name.replaceAll(' ', '-')}.wgsl`,
-    code: [groundsCode, PRINTED.code, sharedCode, ...code, drawn, LIST].join('\n'),
+    code: [groundsCode, closeCode, PRINTED.code, sharedCode, ...code, drawn, LIST].join('\n'),
   };
 }
 

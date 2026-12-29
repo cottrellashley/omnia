@@ -160,7 +160,7 @@ fn earth(colour: vec3f, spot: Spot) -> vec3f {
 
 // What a farmer sows in rows. Which of four it is goes by chance: corn that ripens to gold, a crop that stays green, hay, and
 // a field that lies open. All of them were dug over before the spring, and stand as stubble in the winter.
-const GOLD = vec3f(0.330, 0.245, 0.095);
+const GOLDEN_CORN = vec3f(0.330, 0.245, 0.095);
 const CROP = vec3f(0.105, 0.150, 0.056);
 const HAY = vec3f(0.215, 0.220, 0.092);
 
@@ -168,7 +168,7 @@ fn field(colour: vec3f, spot: Spot) -> vec3f {
   let here = close_up(spot);
   let open = earth(GROUND_COLOURS[SOIL], spot) * crumbs(here);
   let sort = u32(spot.chance * 4);
-  let ripe = select(select(CROP, HAY, sort == 2), GOLD, sort == 0);
+  let ripe = select(select(CROP, HAY, sort == 2), GOLDEN_CORN, sort == 0);
   let grown = mix(ripe, NEW_GREEN * CROP, saturate(1.6 * spot.year.z));
   // How much of the ground it hides.
   var hides = mix(1, 0.35, saturate(spot.year.w + spot.year.z));
@@ -197,7 +197,7 @@ fn rock(colour: vec3f, spot: Spot) -> vec3f {
 }
 
 // Grass that has withered, new grass and new leaves, the leaves of autumn as a wood has them, and what lies under bare trees.
-const STRAW = vec3f(0.275, 0.222, 0.115);
+const DRY_STALKS = vec3f(0.275, 0.222, 0.115);
 const NEW_GREEN = vec3f(1.14, 1.2, 0.8);
 const AUTUMN = vec3f(0.235, 0.132, 0.036);
 const FALLEN = vec3f(0.150, 0.108, 0.070);
@@ -206,7 +206,7 @@ fn grass(colour: vec3f, spot: Spot) -> vec3f {
   // Where many walk it is worn and yellow, and withers most. A lawn keeps some green all winter.
   let worn = smoothstep(0.1, 0.65, soft(spot, 64, 18));
   let fresh = colour * mix(vec3f(1), NEW_GREEN, 0.5 * spot.year.z);
-  let grown = mix(fresh, STRAW, spot.year.w * mix(0.48, 0.7, worn));
+  let grown = mix(fresh, DRY_STALKS, spot.year.w * mix(0.48, 0.7, worn));
   return grown * grain_of_grass(spot) * mix(vec3f(1), vec3f(1.24, 1.08, 0.88), 0.5 * worn);
 }
 
@@ -227,14 +227,14 @@ fn bushes(colour: vec3f, spot: Spot) -> vec3f {
 // Whoever mows a pitch in stripes waters it as well.
 fn turf(colour: vec3f, spot: Spot) -> vec3f {
   let mown = stripe(spot.own.x / 11, 0, 0.5, spot.fine.x / 11);
-  let grown = mix(colour, STRAW, 0.5 * spot.year.w);
+  let grown = mix(colour, DRY_STALKS, 0.5 * spot.year.w);
   return grown * (0.93 + 0.14 * mown) * (1 + 0.08 * soft(spot, 16, 19)) * (1 + 0.07 * soft(spot, 2, 20));
 }
 
 // Reeds stand all winter, as dry as straw.
 fn marsh(colour: vec3f, spot: Spot) -> Ground {
   let wet = smoothstep(0.05, 0.22, soft(spot, 32, 21) + 0.4 * soft(spot, 8, 22));
-  let grown = mix(colour * mix(vec3f(1), NEW_GREEN, 0.5 * spot.year.z), STRAW, 0.85 * spot.year.w);
+  let grown = mix(colour * mix(vec3f(1), NEW_GREEN, 0.5 * spot.year.z), DRY_STALKS, 0.85 * spot.year.w);
   return level(grown * grain_of_grass(spot), 0.8 * wet, 1);
 }
 

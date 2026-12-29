@@ -47,7 +47,7 @@ A day counts from the first of January 2000. On 21 June it is -109401 in 1700, -
 ## What was tried, and what it taught
 
 - **A flat picture and the land have to agree on their middle.** The cover of the ground is drawn flat, and the land with its heights. If each takes its own middle, the paving goes missing near a street. The middle is where the line of sight meets the land as it is drawn ([D-0227](../decisions/0227-a-picture-is-told-from-its-ground.md)).
-- **Metres that run to thousands are too coarse for a grain of sand.** A number on the chip has seven figures, so at 6,000 m its steps are half a millimetre. The close grounds count from a corner that lies at most 6 m away.
+- **Metres that run to thousands are too coarse for a grain of sand.** A number on the chip has seven figures, so at 6,000 m its steps are half a millimetre. The close grounds count from a corner that lies some 100 m away.
 - **The recipe does not go into the key of a pack.** A better recipe makes another pack under the same name. A change to `cook/ground`, `cook/lives`, the sizes in `kit/templates` or the sample in `town.pack` changes the key, and then the owner has to upload 470 MB again. So bring such changes together.
 - **Pale triangles in a picture of the tests** come from the drawing tool of the tests. It gives each page eight pieces of room, and the engine gives sixteen.
 - **An edge of a cell in `mud`** goes over from one stone to the next within a twelfth of a cell. Whatever follows from the share of a cell shows teeth there. Keep that strip dark.
