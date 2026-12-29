@@ -60,6 +60,8 @@ const AT_THE_EDGE = 1 / 20;
  * the tiles lie almost on edge to the eye, and there it asks about coarser ones.
  */
 const FEW: Among = { shareOf: () => 'all', most: 4 * line.directoryOfLives.atMostPages };
+/** On a made ground nobody asks for a tile without a town. So a picture may look for houses in more tiles than that. */
+const FOR_HOUSES: Among = { ...FEW, most: MOST_PAGES / 2 };
 
 /** What stands on one plate of a ball, or on none, as far as the directory tells of it in a picture. */
 export interface Standing {
@@ -133,10 +135,11 @@ function standingOnMade(
   const plate = place.plate ?? NO_PLATE;
   const seenFrom = (COMES_OUT * wide) / metre;
   const sight = { axes: axesOfPlate(plate, outside, ball.axes, date), at, radius, halves, perspective };
-  const pages = pagesOfMade(known, made, seenFrom, (level, heights, reach) => {
-    return tilesUpTo(reachedBy({ heights, reach }, sight, metre, risen), level, FEW) ?? [];
-  });
   const { heights, dates } = made;
+  const pages = pagesOfMade(known, made, seenFrom, (sort, { level, reach }) => {
+    const reached = reachedBy({ heights, reach }, sight, metre, risen);
+    return tilesUpTo(reached, level, sort === 'houses' ? FOR_HOUSES : FEW);
+  });
   const pieces = { starts: [dates.from], together: [] };
   const lives = { plate, radius: radius / metre, heights, coarsest: 0, finest: FINEST, pieces };
   const entries: readonly LivesEntry[] = [{ pages, heights, below: [false, false, false, false] }];

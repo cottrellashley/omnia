@@ -1,4 +1,4 @@
-import { LAYERS_A_LEVEL, MOST_COVERS } from '../../../contract/made.ts';
+import { LAYERS_A_LEVEL, LAYERS_FROM, MOST_COVERS } from '../../../contract/made.ts';
 import type { TypicalSet } from '../../../contract/pages.ts';
 import { FINEST, pixelAt, TILE_PIXELS } from '../../../contract/tiles.ts';
 import type { KindOfGround, StandsHere, TypicalGround } from '../../../contract/typical.ts';
@@ -54,9 +54,14 @@ export function sizeOfCovers(radius: number, level: number): number {
   return coversOn(radius).find((set) => set.level === level)?.largest ?? 0;
 }
 
+/** The layer of what covers a town, by its place in `LAID_ON`, among those that the covers of a kind lie in. */
+export function overKinds(laidOn: number): number {
+  return LAYERS_FROM.towns + laidOn;
+}
+
 /**
  * The layer that a cover lies in, counted from the lowest. A finer level lies over a coarser one, and among the covers of
- * a kind each lies over those before it.
+ * a kind each lies over those before it. So the number of a layer says which cover it is.
  */
 export function orderOf(level: number, radius: number, nth: number, cover: number): number {
   return LAYERS_A_LEVEL * (level - levelOfWidth(radius, WIDEST_TILE)) + MOST_COVERS * nth + cover;
@@ -100,4 +105,46 @@ export function crowdsOn(
     byLevel.set(level, { level, largest, reach: Math.max(other.reach, reach) });
   }
   return [...byLevel.values()].sort((one, other) => one.level - other.level);
+}
+
+/** The houses of towns are kept under the finest tiles that are at least so wide, in metres. */
+const TILE_OF_HOUSES = 250;
+/** A house counts as so many metres large, however large it is. So a wide picture does not ask for all houses of a city. */
+const HOUSE_COUNTS = 6;
+/**
+ * From further up solids stand for the houses: first for some in a row, then for some blocks, and at last for four times as
+ * many. Each of these is kept under tiles twice as wide as the one before, and counts as twice as large.
+ */
+const TIMES_COARSER = [1, 2, 3] as const;
+/** No part of a house lies further from its middle than this, in metres, and no part of such a solid, by its number. */
+const REACH_OF_HOUSES = [40, 130, 170, 170] as const;
+/**
+ * A coarser solid begins to go before what it stands for is out in full, and is gone when that is. So it counts as if it
+ * stood for something so many times as large.
+ */
+const GOES_SOONER = 1.5;
+
+/** How large a house counts, or a solid that was made coarser so many times, in metres. */
+export function sizeOfHouses(coarser: number): number {
+  return HOUSE_COUNTS * 2 ** coarser;
+}
+
+/** The levels that the houses of towns are kept under, from the coarsest on, or none where a globe has no towns. */
+export function housesOnLevels(
+  { towns }: Pick<TypicalGround, 'towns'>,
+  radius: number,
+): readonly TypicalSet[] {
+  if (!towns) return [];
+  const levelOf = (coarser: number) => levelOfWidth(radius, TILE_OF_HOUSES * 2 ** coarser);
+  const solids = TIMES_COARSER.map((coarser): TypicalSet => {
+    const finer = sizeOfHouses(coarser - 1);
+    const largest = sizeOfHouses(coarser);
+    return { level: levelOf(coarser), largest, reach: REACH_OF_HOUSES[coarser], for: GOES_SOONER * finer };
+  });
+  return [...solids.reverse(), { level: levelOf(0), largest: sizeOfHouses(0), reach: REACH_OF_HOUSES[0] }];
+}
+
+/** How many times coarser than houses that is which stands in a tile: 0 where that is the houses themselves. */
+export function timesCoarser(radius: number, level: number): number {
+  return levelOfWidth(radius, TILE_OF_HOUSES) - level;
 }

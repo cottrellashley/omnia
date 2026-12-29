@@ -7,8 +7,10 @@ import {
   bytesOfCover,
   coverAt,
   layerIn,
+  MADE_BY_PEOPLE,
   MOST_DOUBLED,
   ownOfCover,
+  ownOfField,
   type PieceOfCover,
   partOfWay,
   partsOfCover,
@@ -127,6 +129,26 @@ describe('covers that lie over one another on made ground', () => {
     expect(layerIn(own)).toBe(770);
     // It begins after 6 of the 12 steps, and is out 3 steps before the end.
     expect(own[3]).toBe(6 + 16 * 3);
+  });
+
+  test.each([1, 2, 3, 4])(
+    'leave the first part of the way to what people made of them, where there are %i',
+    (many) => {
+      let step = MADE_BY_PEOPLE.to;
+      for (let nth = many - 1; nth >= 0; nth -= 1) {
+        const { from, to } = partOfWay(nth, many, MADE_BY_PEOPLE.to);
+        expect(from).toBe(step);
+        expect(to).toBeGreaterThan(from);
+        step = to;
+      }
+      expect(step).toBe(STEPS_OF_WAY);
+    },
+  );
+
+  test('are told from a field by the last byte, which is its number and never 0', () => {
+    const own = ownOfField(7, 770, { rows: 200, number: 31 });
+    expect([...own]).toEqual([7, 2, 3, 200, 31]);
+    expect(layerIn(own)).toBe(770);
   });
 });
 

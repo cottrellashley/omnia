@@ -38,7 +38,7 @@ function pagesOf(grids: Readonly<Record<string, Uint8Array>>) {
 
 function made(sheets: readonly Sheet[], grids: Readonly<Record<string, Uint8Array>> = {}): HereMade {
   const pages = pagesOf(grids);
-  return hereMade({ tile: PIECE, when: DATE, sheets }, { rules: RULES, radius: RADIUS, pages });
+  return hereMade({ tile: PIECE, when: DATE, sheets }, { rules: RULES, radius: RADIUS, yearZero: 0, pages });
 }
 
 const surfacesOf = (text: string | undefined) => {
@@ -160,7 +160,7 @@ test('what there is only in some parts of the globe stands in those alone', () =
   const thingsBy = (rules: TypicalGround) => {
     const { texts } = hereMade(
       { tile: PIECE, when: DATE, sheets },
-      { rules, radius: RADIUS, pages: pagesOf({}) },
+      { rules, radius: RADIUS, yearZero: 0, pages: pagesOf({}) },
     );
     const [land] = (JSON.parse(texts[0] as string) as Here).surfaces;
     return land?.things.map(([which]) => rules.things[which]?.name);
