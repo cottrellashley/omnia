@@ -85,6 +85,22 @@ describe('the look of natural ground', { timeout: PATIENCE }, () => {
     }
   });
 
+  // What lies on a ground keeps some light from the ground beside it. Two of these places once glowed instead, where a trunk
+  // and a branch had been told to be thinner than nothing.
+  test.each(WILDS)('has no patch that glows: %s', async (look) => {
+    for (const [width, east, north] of [
+      [2, 1068, 627],
+      [1, 1036, 668],
+      [2, 3700, 4100],
+      [2, 5200, 1900],
+      [12, 900, 2500],
+    ] as const) {
+      const bare = await drawn(look, { width, middle: [east, north], leans: 0, isBare: true });
+      const white = bare.filter((step, at) => at % 4 < 3 && step > 240).length;
+      expect(white / bare.length, `${width} m at ${east}, ${north}`).toBeLessThan(0.02);
+    }
+  });
+
   // Until the shader of a look is built, its ground has the one colour that stands on the list.
   test.each(WILDS)('has the colour from afar that stands on the list: %s', async (look) => {
     const listed = GROUNDS.find(({ name }) => name === look)?.colour ?? '';

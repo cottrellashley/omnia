@@ -131,8 +131,10 @@ fn cones_on(under: Bed, at: vec2f, pixel: f32) -> Bed {
   return laid_on(under, colour, leans, is_there * saturate(0.5 + from_rim / pixel), is_there * smoothstep(-0.016, 0, from_rim), 0);
 }
 
-// Something round and long, such as a twig or a trunk, `thick` metres on each side of its middle.
-fn wood_on(under: Bed, one: Strewn, thick: f32, share: f32, mossy: f32, pixel: f32) -> Bed {
+// Something round and long, such as a twig or a trunk, `middle` metres thick on each side of its middle. Toward one end it gets
+// thinner by the part `runs_out`.
+fn wood_on(under: Bed, one: Strewn, middle: f32, runs_out: f32, share: f32, mossy: f32, pixel: f32) -> Bed {
+  let thick = middle * (1 - runs_out * clamp(one.along, -1, 1));
   let is_there = step(one.dice.y, share);
   let from_rim = min(thick - abs(one.across), (1 - abs(one.along)) * one.long);
   let much = is_there * saturate(0.5 + from_rim / pixel) * min(1, 2 * thick / pixel);
@@ -254,16 +256,16 @@ fn wild(spot: Spot) -> Ground {
   // Twigs, branches, and here and there a trunk that a storm has thrown down long ago.
   if pixel < 0.03 {
     let twig = lying_at(spot.close + 0.02 * finest.zw, NEAR, vec2f(12, 5), 0.23);
-    bed = wood_on(bed, twig, 0.0025 + 0.004 * twig.dice.x * (1 - 0.5 * twig.along), 0.6, 0, pixel);
+    bed = wood_on(bed, twig, 0.0025 + 0.004 * twig.dice.x, 0.35, 0.6, 0, pixel);
   }
   if pixel < 0.3 {
     let branch = lying_at(spot.close + 0.05 * finest.zw, NEAR, vec2f(3, -1), 0.95);
-    bed = wood_on(bed, branch, 0.012 + 0.022 * branch.dice.x * (1 - 0.6 * branch.along), 0.4, 0.3 * damp, pixel);
+    bed = wood_on(bed, branch, 0.012 + 0.022 * branch.dice.x, 0.4, 0.4, 0.3 * damp, pixel);
   }
   if pixel < 1.5 {
     let trunk = lying_at(spot.at + 0.04 * finest.zw, WIDE, vec2f(23, 8), 6.5);
     let bark = finest.w * smoothstep(0.1, 0.03, pixel);
-    bed = wood_on(bed, trunk, (0.16 + 0.17 * trunk.dice.x) * (1 - 0.35 * trunk.along) + 0.012 * bark, 0.34, saturate(0.3 + damp + bark), pixel);
+    bed = wood_on(bed, trunk, 0.16 + 0.17 * trunk.dice.x + 0.012 * bark, 0.35, 0.34, saturate(0.3 + damp + bark), pixel);
   }
   if pixel < 0.25 {
     bed = fern_on(bed, spot.close + 0.1 * finest.zw, vec2f(3, 1), 0.85, 0.95 * light, pixel);

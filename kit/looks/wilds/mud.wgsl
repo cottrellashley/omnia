@@ -71,11 +71,11 @@ fn wet_on(under: Bed, at: vec2f, hills: vec4f, wet: f32, pixel: f32) -> Bed {
     let one = middle_at(at + 0.02 * hills.wz, NEAR, vec2f(25, 9));
     let dice = dice_of(one.z);
     let far = length(one.xy);
-    let size = min(one.w, 0.014 + 0.02 * dice.y);
+    let size = clamp(one.w, 0.006, 0.014 + 0.02 * dice.y);
     let around = atan2(one.y, one.x) * 0.15915494;
     let coil = fract(3.4 * far / size - around + dice.z);
     let string = 4 * coil * (1 - coil);
-    let is_there = smoothstep(0.012, 0.004, pixel) * step(dice.x, 0.4) * smoothstep(0.3, 0.7, wet);
+    let is_there = smoothstep(0.012, 0.004, pixel) * step(dice.x, 0.4) * step(0.006, one.w) * smoothstep(0.3, 0.7, wet);
     let from_rim = size * (0.92 + 0.08 * cos(6.2831853 * 5 * around)) - far;
     let much = is_there * saturate(0.5 + from_rim / pixel);
     let shade = is_there * smoothstep(-0.5 * size, 0, from_rim);
