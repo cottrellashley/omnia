@@ -95,6 +95,8 @@ describe('light and shade', () => {
     const [washes, shades] = [await ask('wash', colours), await ask('light', asked)];
     for (const [nth, shade] of shades.entries()) {
       const wash = washes[Math.floor(nth / 2)] as Colour;
+      // What is as light as snow has a shade of its own, further down.
+      if (Math.min(...wash) > 0.4) continue;
       const [red, green, blue] = shade.map((part, which) => part / (wash[which] ?? 1)) as unknown as Colour;
       expect(blue).toBeGreaterThan(1.5 * red);
       expect(green).toBeGreaterThan(red);
@@ -115,6 +117,34 @@ describe('light and shade', () => {
     }
     expect(at(0.38)).toBeGreaterThan(1.8 * at(0));
     expect(at(1)).toBeGreaterThan(1.2 * at(0.38));
+  });
+
+  test('snow goes softly from a pale cool shade to a white that the screen can still show', async () => {
+    const snow: Colour = [0.8, 0.855, 0.91];
+    const told = await ask(
+      'light',
+      between(0, 1, 101).map((falls) => [...snow, falls, 1, 1, 0.6]),
+    );
+    const steps = told.map(bright);
+    expect(neverFalls(steps)).toBe(true);
+    for (const [nth, step] of steps.entries()) expect(step - (steps[nth - 1] ?? step)).toBeLessThan(0.02);
+    const [red, green, blue] = told[0] as Colour;
+    expect(blue).toBeGreaterThan(green);
+    expect(green).toBeGreaterThan(red);
+    expect(blue).toBeLessThan(1.6 * red);
+    expect(bright([red, green, blue])).toBeGreaterThan(0.5);
+    expect(Math.max(...(told[100] as Colour))).toBeLessThan(1);
+  });
+
+  test('pale stone keeps the three steps', async () => {
+    const stone: Colour = [0.62, 0.58, 0.52];
+    const [aslant = 0, full = 0] = (
+      await ask(
+        'light',
+        [0.38, 1].map((falls) => [...stone, falls, 1, 0, 0.6]),
+      )
+    ).map(bright);
+    expect(full).toBeGreaterThan(1.2 * aslant);
   });
 
   test('what the lamp does not reach is as dark as a side that faces away from it', async () => {

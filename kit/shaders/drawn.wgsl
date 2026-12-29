@@ -81,15 +81,35 @@ fn in_light(
   theme: Theme,
 ) -> vec3f {
   // Three steps, each of which goes over softly into the next: shade, light that comes aslant, and full light.
-  let soft = theme.shade.a;
+  // Snow is different. It throws so much light about that its shade is pale, and one slope of it goes over softly into the next.
+  let snow = like_snow(wash);
+  let soft = mix(theme.shade.a, 1, snow);
+  let shade = mix(theme.shade.rgb, SNOW_IN_SHADE, snow);
+  let brightest = mix(theme.full.rgb, min(theme.full.rgb, SNOW_IN_LIGHT), snow);
   let lit = smoothstep(0.10 * (1 - soft), mix(0.34, 0.62, soft), falls) * seen;
   let full = smoothstep(mix(0.42, 0.2, soft), mix(0.60, 0.95, soft), falls);
-  let light = mix(theme.shade.rgb, pow(glow, vec3f(0.6)) * mix(theme.aslant.rgb, theme.full.rgb, full), lit);
+  let light = mix(shade, pow(glow, vec3f(mix(0.6, 0.3, snow))) * mix(min(theme.aslant.rgb, brightest), brightest, full), lit);
   // Between walls that stand close it is a little darker.
-  let day = wash * light * mix(theme.between.rgb, vec3f(1), smoothstep(0.2, 0.95, open));
+  let day = mix(wash, snow_wash(wash), snow) * light * mix(theme.between.rgb, vec3f(1), smoothstep(0.2, 0.95, open));
   let night = wash * theme.night.rgb * mix(0.6, 1.15, 0.5 + 0.5 * up);
   return mix(night, day, by_day(rise));
 }
+
+// How far a wash is that of snow, from 0 to 1. Snow is light, and a little blue. Pale stone, paint and sand are a little red,
+// and as light as snow only where a camera saw nothing but white.
+fn like_snow(wash: vec3f) -> f32 {
+  let least = min(wash.r, min(wash.g, wash.b));
+  let blue = smoothstep(0.0, 0.07, (wash.b - wash.r) / max(grey_of(wash), 0.0001));
+  return smoothstep(0.4, 0.75, least) * max(blue, smoothstep(0.7, 0.82, least));
+}
+// The lightest snow stays under the white of the screen, or nobody would see how it lies.
+fn snow_wash(wash: vec3f) -> vec3f {
+  return SNOW * min(grey_of(wash), LIGHTEST_SNOW);
+}
+const SNOW = vec3f(0.965, 1.005, 1.05);
+const LIGHTEST_SNOW = 0.86;
+const SNOW_IN_SHADE = vec3f(0.58, 0.65, 0.79);
+const SNOW_IN_LIGHT = vec3f(1.08, 1.08, 1.08);
 
 // The ink at its hour. The washes of the night are as dark as ink is by day. So dark ink gets darker still, or nobody would
 // see its lines. Light ink stays as it is.
