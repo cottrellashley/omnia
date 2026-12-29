@@ -142,7 +142,7 @@ fn seen(cell: Cell, at: u32) -> Point {
   var shade = thrown(cell.seed, throws + 4);
   if (swarm.sort == 2) {
     let shines = shines_in_web(thrown(cell.seed, throws + 6));
-    light *= shines.x * min(1, (1 - dot(place, place)) / RIM) * (LEAST_FULL + (1 - LEAST_FULL) * full * full);
+    light *= shines.x * min(1, (1 - dot(place, place)) / RIM) * mix(LIT_LEAST, LIT_MOST, full);
     shade = mix(shines.y, shines.z, shade);
   }
   let colour = colour_at(swarm, shade);
@@ -152,6 +152,8 @@ fn seen(cell: Cell, at: u32) -> Point {
   if (swarm.wide > 0) {
     let narrower = pow(below, swarm.narrows);
     point.radius = swarm.wide * narrower / (eye.perspective * away);
+    // A crowd that has come near is no longer a point of light. What it stands for is seen in its place.
+    if (swarm.soft == 1) { light *= 1 / (1 + pow(point.radius / MELTS, 4)); }
     let reaches = swarm.reaches * narrower / away;
     // Light that is shared out over so much that nobody would see it is left out.
     light *= smoothstep(THINNEST, 2 * THINNEST, light / (1 + reaches * reaches / 4));
@@ -255,9 +257,12 @@ fn round_by(share: f32) -> vec2f {
 // From 0 to 1: how much has come together where something in a web has come to lie.
 var<private> full = 0.0;
 
+// Half of the light of a crowd is left where its radius is so large a share of the width of the picture.
+const MELTS = 1 / 130.0;
 const FURTHEST_GONE = 0.65;
 const RIM = 0.4;
-const LEAST_FULL = 0.08;
+const LIT_LEAST = 0.15;
+const LIT_MOST = 0.65;
 const IN_SHEETS = 0.3;
 const IN_THREADS = 0.42;
 const IN_KNOTS = 0.2;
