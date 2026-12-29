@@ -79,6 +79,10 @@ under:
       - edges where land has gone and bare
   - is: sea
     layers: [edges of the lands, new seas over the lands, new seas where land has gone]
+  - is: ice on the sea
+    layers: [north ice of every season, south ice of every season]
+  - is: loose ice on the sea
+    layers: [north ice of the winter, south ice of the winter]
 
 covers:
   - { name: ice, look: ice, material: water, state: frozen }

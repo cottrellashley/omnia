@@ -119,7 +119,18 @@ export interface BuiltOutside {
   readonly roofs: Readonly<Record<string, Substance>>;
   /** By the name that the kit has for the part. */
   readonly parts: Readonly<Record<string, Substance>>;
+  /**
+   * What is made of something else than most that looks like it, such as a statue of copper in a town of plain concrete. The
+   * style of such a thing gives it a colour, and by that it is known. Left out where there is none.
+   */
+  readonly byColour?: readonly OfOneColour[];
 }
+
+/** A wall or a roof with one look and one colour, and what it is made of. */
+export type OfOneColour = Substance & {
+  /** The colour, as the kit writes it on a page. */
+  readonly dye: number;
+} & ({ readonly walls: string } | { readonly roof: string });
 
 /**
  * The levels at which the heights of a ground are read. The directory names their pages as it names the tiles of its

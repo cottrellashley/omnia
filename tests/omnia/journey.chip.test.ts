@@ -200,8 +200,8 @@ test.for(WORLDS)(
     const { page, faults } = await browser.open(`omnia/?journey=${name}`, WINDOW);
     const { past, pastCount, now, year, width } =
       name === 'one'
-        ? { past: 1200, pastCount: 1, now: 8, year: 2027, width: 438 }
-        : { past: 850, pastCount: 5, now: 0, year: 1066, width: 350.4 };
+        ? { past: 1200, pastCount: 1, now: 10, year: 2027, width: 438 }
+        : { past: 850, pastCount: 6, now: 0, year: 1066, width: 350.4 };
     try {
       await page.waitForSelector('#pin', { timeout: PATIENCE });
       await expect.poll(() => page.textContent('#imagery'), { timeout: PATIENCE }).toBe('1 of 2');
@@ -310,13 +310,13 @@ test.for([34000, 5600])(
       await check(year, count);
     }
     try {
-      // A chapel and four houses stand in 1700. A house is replaced and three towers stand in 2025.
-      await check(1700, 5);
+      // A chapel, four houses and a needle of two parts stand in 1700. A house is replaced and three towers stand in 2025.
+      await check(1700, 7);
       const early = await settledPicture(page);
-      await select(2025, 8);
+      await select(2025, 10);
       const late = await settledPicture(page);
       expect(visiblyDifferent(early, late)).toBeGreaterThan(0.05);
-      await select(1700, 5);
+      await select(1700, 7);
       await expect.poll(async () => early.equals(await picture(page)), { timeout: 15000 }).toBe(true);
       expect(await page.isVisible('#failure')).toBe(false);
       checkFaults(faults);
@@ -338,7 +338,7 @@ test('Settings changes and remembers the theme while keeping the dated town and 
   try {
     await at(page, 438, 1900);
     await expect.poll(() => page.textContent('#imagery'), { timeout: PATIENCE }).toBe('2 of 2');
-    await expect.poll(() => page.textContent('#eligible'), { timeout: PATIENCE }).toBe('7');
+    await expect.poll(() => page.textContent('#eligible'), { timeout: PATIENCE }).toBe('9');
     await expect.poll(() => page.textContent('#era'), { timeout: 15000 }).toBe('Ready');
     expect(Number(await page.textContent('#drawn'))).toBeGreaterThan(0);
     const original = await report();
