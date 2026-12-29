@@ -1,4 +1,5 @@
 import { type Checked, shown } from './checked.ts';
+import { type ClimateHeld, type ClimateMapOnPage, fromPage } from './climate-page.ts';
 import type { AddressOf, Entries } from './directory.ts';
 import { gridsIn, LOOK_PIXELS } from './grids.ts';
 import { fromGuesses, NUMBERS_IN_HEIGHTS } from './heights.ts';
@@ -9,6 +10,7 @@ import type { LayerOutlines } from './outlines.ts';
 import type { Child, LookEntry } from './outside.ts';
 import { rootAsRows, rootFromRows, thingAsRows, thingFromRows } from './outside-rows.ts';
 import {
+  type ClimateHeader,
   type ContentHeader,
   contentHeader,
   directoryHeader,
@@ -40,7 +42,7 @@ import { TILE_PIXELS } from './tiles.ts';
  * | the head | What the page is, in JSON |
  * | 4 bytes | How many bytes the list takes |
  * | the list | The entries, as a list in JSON. A tile has none, and nor have heights, a picture and a page of stays. What the directory says of a tile that something stands in, of a thing, and of the whole release is written as `asWritten` gives it |
- * | the rest | The grids of distances of a tile, of outsides and of coarse looks, one after another. Or the heights of a tile, or its picture with what changes in it. Or the stays with their dates. Or the rows of a specimen. Or the maps of known ground, and then its towns |
+ * | the rest | The grids of distances of a tile, of outsides and of coarse looks, one after another. Or the heights of a tile, or its picture with what changes in it. Or the maps of a climate. Or the stays with their dates. Or the rows of a specimen. Or the maps of known ground, and then its towns |
  *
  * The first two never change, in any version of the contract, because the head is where a page says which version it is.
  *
@@ -64,11 +66,15 @@ export type Content =
       readonly grids: readonly Uint8Array<ArrayBuffer>[];
     }
   | { readonly header: OutlinesHeader; readonly layers: readonly LayerOutlines[] }
+  | { readonly header: ClimateHeader; readonly climate: ClimateHeld }
   | { readonly header: KnownGroundHeader; readonly known: KnownOnPage }
   | { readonly header: StaysHeader; readonly stays: Stays }
   | { readonly header: SpecimenHeader; readonly specimen: OpenSpecimen };
 
-/** Lays out a page. Grids are written as `asDifferences` gives them, stays as `asColumns` does, and a picture as `asFolded` and `timesAsFolded`. */
+/**
+ * Lays out a page. Grids are written as `asDifferences` gives them, stays as `asColumns` does, a climate as `asPage` does,
+ * and a picture as `asFolded` and `timesAsFolded` do.
+ */
 export function layOut(
   head: object,
   entries: readonly unknown[],
@@ -161,6 +167,10 @@ export async function contentIn(name: PageName, page: Uint8Array<ArrayBuffer>): 
   // The hash says that these are the bytes that the cook wrote, and the cook writes no other form in this version.
   const entries: unknown = JSON.parse(textOf(list));
   if (header.holds === 'outlines') return { value: { header, layers: entries as readonly LayerOutlines[] } };
+  if (header.holds === 'climate') {
+    const { value: climate, fault } = fromPage(entries as readonly ClimateMapOnPage[], rest);
+    return climate ? { value: { header, climate } } : { fault };
+  }
   if (header.holds === 'known ground') {
     const [words] = entries as readonly [WordsOnPage];
     const { value: known, fault } = knownLaidIn(words, header.across, rest);

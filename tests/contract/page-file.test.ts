@@ -1,5 +1,6 @@
 import { deflateRawSync } from 'node:zlib';
 import { expect, test } from 'vitest';
+import { asPage, onGrid } from '../../contract/climate-page.ts';
 import type { TileEntry } from '../../contract/directory.ts';
 import {
   acrossGrid,
@@ -16,6 +17,7 @@ import type { LayerOutlines } from '../../contract/outlines.ts';
 import type { Child, LookEntry } from '../../contract/outside.ts';
 import { contentIn, directoryIn, layOut, listOf, unpacked } from '../../contract/page-file.ts';
 import {
+  type ClimateHeader,
   type DirectoryHeader,
   hashOf,
   type KnownGroundHeader,
@@ -62,6 +64,7 @@ const OUTLINES: OutlinesHeader = {
   part: 'map',
   entries: 1,
 };
+const CLIMATE: ClimateHeader = { contract: 0, holds: 'climate', of: 'block:up/ball', entries: 1 };
 const LAND: LayerOutlines = {
   layer: 'land',
   keys: [
@@ -174,6 +177,12 @@ test('a page of content comes back from its file as it was laid out', async () =
   const outlines = layOut(OUTLINES, [LAND]);
   expect(await contentIn(await hashOf(outlines), await sent(outlines))).toEqual({
     value: { header: OUTLINES, layers: [LAND] },
+  });
+  const climate = onGrid({ maps: [{ coldest: [[-4], [20]], warmest: [[12], [31]], rain: [[300], [1900]] }] });
+  const { list, grids } = asPage(climate);
+  const warm = layOut(CLIMATE, list, [grids]);
+  expect(await contentIn(await hashOf(warm), await sent(warm))).toEqual({
+    value: { header: CLIMATE, climate },
   });
   const knownGround = layOut(KNOWN, [WORDS], mapsLaidOut(WORDS.used, MAPS));
   expect(await contentIn(await hashOf(knownGround), await sent(knownGround))).toEqual({

@@ -1,9 +1,11 @@
+import type { PageName } from '../../contract/pages.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import { isThere } from '../../contract/time/life.ts';
 import type { View } from '../../contract/view.ts';
 import type { Known } from '../plan/known.ts';
 import { type Afar, type Ball, type OrbitSeen, SIGN, type Spot, type ThingSeen } from '../plan/plan.ts';
 import { type BallAt, lightOf } from './balls.ts';
+import { climateSeen, climateShownOn } from './climate.ts';
 import { coarseOn } from './coarse.ts';
 import { farAt, groundAxes, onItsOrbit, sizeAt } from './fixed.ts';
 import type { BallSeen, GlobeRead, GlobesRead } from './globe.ts';
@@ -100,18 +102,33 @@ function frontOf([, , toward]: Spot, radius: number): number {
   return toward + radius;
 }
 
-/** The balls in a picture that are large enough for a coarse look, as far as their parents hold them. */
-export function ballsWithLooks(
+/** The balls in a picture that are large enough to show anything of their ground. */
+export function ballsThatShow(
   things: readonly Here[],
   { width, perspective }: Stand,
   halves: Halves,
-): readonly BallLooked[] {
+): readonly BallHere[] {
   return things.flatMap((here) => {
-    const { ball, held, out, shown } = here;
-    if (!held || !ball || drawnAs(here) !== 'ball' || out * shown === 0) return [];
+    const { ball, out, shown } = here;
+    if (!ball || drawnAs(here) !== 'ball' || out * shown === 0) return [];
     if (!isInPicture(inShares(here.at, width), ball.radius / width, halves, perspective)) return [];
-    return [{ ...held, hasTiles: goneInto(here) === 1 }];
+    return [{ ...here, ball }];
   });
+}
+
+/** A ball that is there at the date. */
+interface BallHere extends Here {
+  readonly ball: BallAt;
+}
+
+/** Those of them that have a coarse look, as far as their parents hold them. */
+export function ballsWithLooks(balls: readonly BallHere[]): readonly BallLooked[] {
+  return balls.flatMap((here) => (here.held ? [{ ...here.held, hasTiles: goneInto(here) === 1 }] : []));
+}
+
+/** The pages with the climates that they show. */
+export function climatesAsked(balls: readonly BallHere[], view: View): readonly PageName[] {
+  return [...new Set(balls.flatMap(({ outside }) => climateShownOn(outside, view) ?? []))];
 }
 
 /** The things in the picture. */
@@ -225,6 +242,8 @@ function ballSeen(
   const isCovered = tiled?.isWhole === true && tiled.globe.gone === 1;
   const layers = held && isCovered ? [] : layersShown({ outside, axes }, view);
   const looks = layers.length === 0 ? [] : held && looksOn(known, held, layers, view);
+  const page = climateShownOn(outside, view);
+  const climate = page === undefined ? undefined : climateSeen(known, page, view.date);
   const { coarse } = coarseOn(here, view.date);
   return {
     ...fromAfar(here, ball, view.date),
@@ -234,6 +253,7 @@ function ballSeen(
     ...(flat > 0 && { flat }),
     areLooksHeld: looks !== undefined,
     layers: looks ?? [],
+    ...(climate && { climate }),
     ...(coarse && { coarse }),
   };
 }

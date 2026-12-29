@@ -1,0 +1,34 @@
+#!/bin/bash
+# small2.sh <into> <recipe json …> : cooks a sun, a plain Earth, the materials of content/matter, and the given grounds alone
+REPO=${REPO:-/home/user/wt/nyice}; INTO=$1; shift; T=$REPO/cooked/$(basename $INTO)/cosmos
+rm -rf $REPO/cooked/$(basename $INTO); mkdir -p $T
+cat > $T/release.yaml <<'R'
+release: cosmos
+calendar: { name: gregorian, day zero: 2000-01-01 }
+present: 2027-01-01 18:00
+ruler: { smallest: 1.6e-35, largest: 1.2e27 }
+account: science
+with: [content/matter]
+first view:
+  chosen: block:cosmos/earth
+  angles: { stars: [30, 20], ground: [0, 0] }
+  width: 2.2e7
+R
+python3 -I - $T "$@" <<'P'
+import re,sys,json
+T=sys.argv[1]
+s=open('/home/user/scratch/ny1624/all/new-york/world.yaml').read().replace('block:new-york','block:cosmos')
+s='\n---\n'.join(p for p in s.split('\n---\n') if 'thing: block:cosmos/town' not in p).replace('look: sea, material: water','look: land, material: rock')
+# the Earth goes round and turns as ours does, so that the hour of a date is the same
+own=open('/home/user/wt/nyice/content/cosmos/solar-system.yaml').read().split('thing: block:cosmos/earth\n')[1].split('\nrank:')[0]; own=own[own.index('place:'):]
+a=s.index('place:\n  orbit: { radius: 1.496e11'); b=s.index('material: rock',a); s=s[:a]+own+'\n'+s[b:]
+told=set()
+for f in sys.argv[2:]:
+    told|=set(re.findall(r'"source": ?"([^"]+)"',open(f).read()))
+s+=''.join(f'\n---\nsource: {t}\ntitle: {t}\nby: Omnia\nlicence: Public domain\ncredit: {t}\n' for t in sorted(told|{'block:cosmos/made-up'}))
+m=[x for x in open('/home/user/wt/nyice/content/cosmos/materials.yaml').read().split('\n---\n') if re.search(r'^material: plasma',x,re.M)][0]
+s+='\n---\n'+m; told|=set(re.findall(r'source: (block:cosmos/[a-z0-9-]+)',m)); s+=''.join(f'\n---\nsource: {t}\ntitle: {t}\nby: Omnia\nlicence: Public domain\ncredit: {t}\n' for t in sorted(set(re.findall(r'source: (block:cosmos/[a-z0-9-]+)',m))-{'block:cosmos/made-up'}))
+open(T+'/world.yaml','w').write(s)
+P
+for f in "$@"; do ln -s $(realpath $f) $T/; done
+cd $REPO && node /home/user/scratch/ny/cook-into.ts $REPO $T $INTO > /tmp/$(basename $INTO).txt 2>&1; grep -v "^$" /tmp/$(basename $INTO).txt | tail -${LINES_OUT:-6}

@@ -1,3 +1,4 @@
+import type { MapsAt } from '../../contract/climate-page.ts';
 import type { Cloud } from '../../contract/clouds.ts';
 import type { Shares } from '../../contract/coarse-pictures.ts';
 import type { Cell, Rule } from '../../contract/members.ts';
@@ -238,6 +239,11 @@ export interface Ball {
    * in it.
    */
   readonly tone?: { readonly shares: Shares; readonly come: number };
+  /**
+   * The climate that its land takes its colours from. It is left out while its page is not held, and where no layer of a map
+   * lies open, because a picture of the ground has colours of its own.
+   */
+  readonly climate?: ClimateSeen;
 }
 
 /** The coarse picture of the ground of a ball, by its place in the page of the parent. */
@@ -247,6 +253,13 @@ export interface CoarseSeen {
   /** Where the land in it lies on each face of the globe, as a coarse look has it. Left out where all of it is land. */
   readonly land?: readonly Grid[];
   /** How far the picture of the ground has come in by the date: more than 0, and up to 1. */
+  readonly come: number;
+}
+
+/** The climate of a globe at a date: the page that holds it, and the two maps there that the date lies between. */
+export interface ClimateSeen extends MapsAt {
+  readonly page: PageName;
+  /** How far it has come out, from 0 to 1. That is less than 1 for a moment where its page came late. */
   readonly come: number;
 }
 
@@ -712,8 +725,8 @@ export interface RestsOn {
   /** The pages of the directory. */
   readonly directory: readonly PageAddress[];
   /**
-   * The pages of content: the outsides, the coarse looks, the tiles that are drawn, the heights, what stands on the
-   * ground, and the samples of matter.
+   * The pages of content: the outsides, the coarse looks, the climates, the tiles that are drawn, the heights, what
+   * stands on the ground, and the samples of matter.
    */
   readonly pages: readonly PageName[];
 }
@@ -723,6 +736,7 @@ export type Need =
   | { readonly directory: PageAddress }
   | { readonly outsides: PageName }
   | { readonly looks: PageName }
+  | { readonly climate: PageName }
   | { readonly tile: PageName; readonly bytes: number }
   | { readonly picture: PageName; readonly bytes: number }
   | { readonly heights: PageName; readonly bytes: number }

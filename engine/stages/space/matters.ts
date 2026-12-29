@@ -196,12 +196,13 @@ function writeThing(
   const cores = all.flatMap((one) =>
     one.law.sort === 'ball' ? [(Math.max(0.02, one.law.core) * one.radius) / radius] : [],
   );
-  // The billows of gas that lies in arms go by those arms, and all others by how wide their gas is. What else is there has no
-  // say in it. So no billow moves when stars melt away, or when other gas comes.
+  // The billows of gas that lies in arms go by those arms, and all others by how wide their gas is. Of several the widest
+  // counts, in whatever order they come. What else is there has no say in it. So no billow moves when stars melt away, or when
+  // other gas comes beside the widest.
   const torn = all.filter(({ rags }) => rags > 0);
   const wound = torn.find(({ spread }) => armsOf(spread));
   const arms = wound && armsOf(wound.spread);
-  const even = torn.find(({ spread }) => !armsOf(spread));
+  const wide = Math.max(0, ...torn.filter(({ spread }) => !armsOf(spread)).map((one) => one.radius));
   into.real.set([left / aside, bottom / high, right / aside, top / high], start);
   into.real.set(eyeFrom(thing.axes, thing.at, radius, perspective), start + 4);
   into.whole[start + 7] = first;
@@ -217,7 +218,7 @@ function writeThing(
       startOf(thing.of),
       radius,
       wound ? (crossingOf(wound.spread) * wound.radius) / radius : 0,
-      even ? even.radius / radius : 0,
+      wide / radius,
     ],
     start + 20,
   );

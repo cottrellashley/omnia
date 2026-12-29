@@ -12,8 +12,10 @@ import { date, inOrder } from './time/life.ts';
  * How warm and how wet a globe was, all over it and by date.
  *
  * It takes three numbers to say which plants can live at a place: how cold the coldest month is, how warm the warmest one
- * is, and how much rain falls in a year. A map of them is a grid of cells of the same width in degrees. It lies on the
- * globe as that was on its date, and not on the plates.
+ * is, and how much rain falls in a year. A map of them is a grid of cells of the same width in degrees.
+ *
+ * It lies on the globe as the outlines of a map do: as the ground lies when its plate has turned by 0. So each piece of
+ * land keeps its own cells, whichever way its plate goes.
  */
 export interface Climate {
   /** The thing whose globe it is. */
@@ -83,7 +85,7 @@ function ofOneShape(map: ClimateMap, given: Given): ClimateMap {
   return map;
 }
 
-/** The climate at a place on the globe, at the longitude and the latitude that it had on that date. */
+/** The climate of a place on a date. The place is where that ground lies when its plate has turned by 0. */
 export function climateAt({ maps }: Pick<Climate, 'maps'>, on: ExactDate, place: Pair): ClimateHere {
   const later = maps.findIndex(({ date }) => date !== undefined && compareDates(date.date, on) > 0);
   const [before, after] = [maps[later < 0 ? maps.length - 1 : Math.max(0, later - 1)], maps[later]];
@@ -95,7 +97,8 @@ export function climateAt({ maps }: Pick<Climate, 'maps'>, on: ExactDate, place:
   return { coldest: at('coldest'), warmest: at('warmest'), rain: at('rain') };
 }
 
-function climateOn({ coldest, warmest, rain }: ClimateMap, place: Pair): ClimateHere {
+/** The climate of a place on one map. */
+export function climateOn({ coldest, warmest, rain }: ClimateMap, place: Pair): ClimateHere {
   return { coldest: readIn(coldest, place), warmest: readIn(warmest, place), rain: readIn(rain, place) };
 }
 

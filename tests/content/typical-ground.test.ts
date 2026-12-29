@@ -2,6 +2,7 @@ import { expect, test } from 'vitest';
 import { type Climate, climateAt } from '../../contract/climates.ts';
 import type { Pair } from '../../contract/places.ts';
 import type { TypicalGround } from '../../contract/typical.ts';
+import { climateTooLarge, pageOfClimate } from '../../cook/outside/climate.ts';
 import { kindsAt, standingOn } from '../../kit/typical.ts';
 import { carried } from '../oracles/plates.ts';
 import { inDegrees, side } from '../oracles/sides.ts';
@@ -37,6 +38,32 @@ const TODAY: readonly (readonly [string, Pair, readonly string[]])[] = [
 
 test.for(TODAY)('%s has the ground that it has today', ([, place, kinds]) => {
   expect(kinds).toContain(kindsOnLand(place, 2000)[0]?.of.name);
+});
+
+/**
+ * Old lands whose climate is known from what was found in them, each at the place where it lies today: coal that grew in
+ * swamps at the equator, sands that the wind has laid, and the pollen of a warm wood on the shore of Antarctica.
+ */
+const LONG_AGO: readonly (readonly [string, number, Pair, readonly string[]])[] = [
+  ['Pennsylvania', -310_000_001, [-78, 41], ['fern swamp']],
+  ['the Ruhr', -310_000_001, [7.5, 51.5], ['fern swamp']],
+  ['Utah', -190_000_000, [-111, 37], ['stony desert', 'sand desert']],
+  ['the south of Brazil', -135_000_000, [-50, -25], ['stony desert', 'sand desert']],
+  ['the shore of Wilkes Land', -52_000_000, [136, -67], ['evergreen wood']],
+  [
+    'the shore of West Antarctica',
+    -90_000_000,
+    [-107, -73.6],
+    ['evergreen wood', 'broadleaf wood', 'conifer wood'],
+  ],
+  ['Axel Heiberg Island', -45_000_000, [-89, 79.9], ['broadleaf wood', 'needle wood', 'conifer wood']],
+  ['Ellesmere Island', -4_000_000, [-82, 78.5], ['needle wood']],
+  ['the middle of the mountains of Antarctica', -240_000_000, [160, -84], ['conifer wood', 'needle wood']],
+  ['Siberia', -20_000_000, [120, 62], ['needle wood', 'broadleaf wood']],
+];
+
+test.for(LONG_AGO)('%s had the ground of its climate then, wherever it lay', ([, year, place, kinds]) => {
+  expect(kinds).toContain(kindsOnLand(place, year)[0]?.of.name);
 });
 
 test('no kind of ground is there before the plants that make it', () => {
@@ -179,3 +206,8 @@ function everywhere(): Pair[] {
     return Array.from({ length: 24 }, (_, at): Pair => [-180 + 15 * at, latitude]);
   });
 }
+
+test('the page of the climate has room for all of its dates', async () => {
+  const { file } = await pageOfClimate(climate.of, climate.maps);
+  expect(climateTooLarge(climate.of, climate.maps, { name: '', file })).toBeUndefined();
+});

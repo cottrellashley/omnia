@@ -46,6 +46,8 @@ struct Ball {
   coarse: u32,
   // What the date does to the ground of its picture.
   @align(16) dated: Dated,
+  // The maps of the climate that its land shows.
+  @align(16) climate: ClimateMaps,
   // Of one that gives light, how many times as hot it is as one whose light is white.
   warmth: f32,
 }
@@ -120,6 +122,8 @@ struct Part {
 @group(0) @binding(16) var sky_map: texture_cube<f32>;
 // The pieces of ground in the picture, for `kept.wgsl` in the kit.
 @group(0) @binding(18) var<storage, read> rims: Rims;
+// The maps of climates, for the looks of land.
+@group(0) @binding(19) var climates: texture_2d_array<f32>;
 
 // How many slots of the two pools lie side by side in one layer of their textures.
 override TILES_ACROSS: u32;
@@ -374,7 +378,8 @@ fn told_by(which: u32, spot: Ground) -> f32 {
 fn ground_at(ball: u32, spot: Ground, toward: vec3f, square: f32, pixel: f32) -> Skin {
   let up = spot.up;
   let axes = balls[ball].axes;
-  let bare = Spot(up * axes, dot(up, axes[2]), pixel / max(pow(square, 0.75), 0.1), square, balls[ball].warmth);
+  let covers = pixel / max(pow(square, 0.75), 0.1);
+  let bare = Spot(up * axes, dot(up, axes[2]), covers, square, balls[ball].climate, balls[ball].warmth);
   var skin = Skin(vec3f(0), 0, vec3f(0), 1, vec3f(0), 0);
   var left = 1.0;
   if balls[ball].sky.share > 0 {
@@ -477,7 +482,8 @@ fn add_layers(
     }
     if covers <= 0 { continue; }
     let turned = carriers[sheets[by].carrier].axes;
-    let one = skin_of(sheets[by].look, Spot(up * turned, bare.north, bare.pixel, bare.square, bare.warmth));
+    let here = Spot(up * turned, bare.north, bare.pixel, bare.square, bare.climate, bare.warmth);
+    let one = skin_of(sheets[by].look, here);
     let share = *left * covers * one.hides;
     *skin = added(*skin, one, turned, share);
     *left -= share;

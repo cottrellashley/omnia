@@ -98,7 +98,7 @@ export interface Held
 /** What a drawing is built for. */
 export interface Built {
   /** For how many there is room in each pool. */
-  readonly slots: Readonly<Record<'tiles' | 'looks' | 'pictures' | 'heights' | 'stays', number>>;
+  readonly slots: Readonly<Record<'tiles' | 'looks' | 'pictures' | 'climates' | 'heights' | 'stays', number>>;
   /** The format of the textures that it draws on. They have to allow a view of `shownAs` this format. */
   readonly format: GPUTextureFormat;
   /** The size that the first picture will have. For one of another size the inner pictures are made anew. */
