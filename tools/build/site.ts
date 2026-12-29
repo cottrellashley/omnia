@@ -5,6 +5,8 @@ import type { AddressInfo } from 'node:net';
 import { extname, join, relative } from 'node:path';
 import { build, type Plugin } from 'vite';
 import type { Say } from '../../cook/command/cook.ts';
+import { shelfIn } from '../../cook/shelf.ts';
+import { pagesOfOpening } from '../prove/opening.ts';
 import type { Fetching } from './packs.ts';
 import { cookWorlds } from './worlds.ts';
 
@@ -37,10 +39,14 @@ export async function buildSite(
 ): Promise<void> {
   rmSync(into, { recursive: true, force: true });
   const told: Record<string, string> = { engine: commitOf(repository) };
+  let ahead: readonly string[] = [];
   if (worlds.length > 0) {
     const { first, there } = await cookWorlds(repository, join(into, 'worlds'), worlds, say, fetching);
     const beside = [...there].map(([name, revision]) => `${name}=${revision}`);
     Object.assign(told, { world: first, worlds: beside.join(' ') });
+    // Where the first world is missing, the page opens the next one.
+    const [opens = first] = there.has(first) ? [first] : there.keys();
+    ahead = await openingOf(into, opens, there.get(opens) ?? '');
   }
   const apps = join(repository, 'apps');
   const put = async (pages: readonly string[], assetsDir: string) => {
@@ -49,7 +55,7 @@ export async function buildSite(
       configFile: false,
       logLevel: 'warn',
       publicDir: false,
-      plugins: [tellPages(told), askAhead(apps)],
+      plugins: [tellPages(told), askAhead(apps, ahead)],
       worker: { format: 'es' },
       build: {
         outDir: into,
@@ -80,8 +86,28 @@ function tellPages(told: Readonly<Record<string, string>>): Plugin {
   };
 }
 
-/** Names in a page all the code that it opens with, so that the browser asks for all of it at once. */
-function askAhead(apps: string): Plugin {
+/** The addresses of all that the first picture of a world rests on, as the engine asks for them. */
+async function openingOf(site: string, world: string, revision: string): Promise<string[]> {
+  const folder = `worlds/${world}/pages`;
+  const pages = await pagesOfOpening(shelfIn(join(site, folder)), world);
+  return pages.map(({ name, isOfDirectory }) => {
+    return `/${folder}/${name}${isOfDirectory ? `?revision=${revision}` : ''}`;
+  });
+}
+
+/**
+ * Asks for what a world opens with. A link leads to another view, and a word behind the question mark may name another
+ * world, so then nothing is asked for. The engine finds each page in what the browser keeps, or on its way already.
+ */
+const ASKS = `if (!location.hash && !location.search)
+  for (const page of PAGES)
+    fetch(page, { cache: 'force-cache', priority: 'high' }).then((answer) => answer.arrayBuffer()).catch(() => {});`;
+
+/**
+ * Names in a page all the code that it opens with, so that the browser asks for all of it at once, and the pages of the
+ * world as well.
+ */
+function askAhead(apps: string, world: readonly string[]): Plugin {
   return {
     name: 'code that is asked for ahead',
     transformIndexHtml: {
@@ -99,10 +125,14 @@ function askAhead(apps: string): Plugin {
         const workers = Object.keys(bundle).filter((name) => {
           return /\bworker\b.*\.js$/.test(name) && [...needed].some(({ code }) => code.includes(name));
         });
-        return [
+        const links = [
           ...workers.map((name) => ({ rel: 'prefetch', fetchpriority: 'high', href: `/${name}` })),
           ...Array.from(needed, ({ fileName }) => ({ rel: 'modulepreload', href: `/${fileName}` })),
         ].map((attrs) => ({ tag: 'link', attrs, injectTo: 'head' as const }));
+        const children = ASKS.replace('PAGES', JSON.stringify(world));
+        return world.length === 0
+          ? links
+          : [...links, { tag: 'script', children, injectTo: 'head' as const }];
       },
     },
   };
