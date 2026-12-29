@@ -133,7 +133,7 @@ The owner said plainly that these sit "ON TOP of the underlying engine and the c
 | R25, R26 | Design: "The engine knows kinds, and never things". Promise 14 |
 | R27 | Design: "Lives long and short". Promise 15 |
 | R28 | Design: "When time runs too fast to show". Promises 12 and 18 |
-| R29, R33 | This repository, and [status.md](status.md) |
+| R29, R33, R65 | This repository, [status.md](status.md), and [handoff/](handoff/README.md) |
 | R37, R38 | Design: "How a person moves", "Depth in space", "The look". [D-0090](decisions/0090-space-is-seen-in-perspective.md), [D-0091](decisions/0091-how-moving-feels.md) and [D-0092](decisions/0092-as-sharp-and-as-smooth-as-the-screen.md) |
 | R39 | [D-0093](decisions/0093-what-is-taken-from-openspace.md) |
 | R40 | Design: "The look". [look.md](look.md) |
@@ -156,8 +156,7 @@ The owner said plainly that these sit "ON TOP of the underlying engine and the c
 | R61 | [D-0029](decisions/0029-the-laws-are-authored-once.md): the engine draws, and one rule chooses what. [D-0182](decisions/0182-what-stood-here-before.md) is the function for a town. [D-0240](decisions/0240-rules-have-a-name-and-a-version.md): a recipe names the rules, their version and the facts that they worked with. [D-0116](decisions/0116-a-sample-for-every-material-of-a-town.md) leads each part of a town down into its material |
 | R34, R35, R36, R62 | [AGENTS.md](../AGENTS.md): "How to do a change". [D-0052](decisions/0052-the-build-goes-on.md) says how the build goes on while it waits for a laptop or an answer. A choice that the owner has not made is taken as assumed, and its note says so |
 | R63 | Plan, "Two halves and the join". [handovers.md](handovers.md) has a line for each place where one scale gives way to the next, and [slowest.md](slowest.md) the places where Omnia is slow |
-| R64 | Design: "The middle of the zoom". [D-0241](decisions/0241-typical-ground-for-a-whole-globe.md): one record for a globe, its climate by date, and the function that chooses |
-| R65 | [handoff/](handoff/README.md) |
+| R64 | Design: "The middle of the zoom". [D-0241](decisions/0241-typical-ground-for-a-whole-globe.md): one record for a globe, its climate by date, and the function that chooses. [D-0246](decisions/0246-known-ground-comes-before-the-climate.md): the maps of what did lie where, which come first. [D-0247](decisions/0247-towns-by-place-and-reach.md): where the towns lay |
 | R30 | [sources.md](sources.md), [review/](review/README.md) and [decisions/](decisions/README.md) |
 | R32 | [open-questions.md](open-questions.md) |
 

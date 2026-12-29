@@ -290,6 +290,12 @@
       "howItIsMeasured": "The cook refuses a larger one (D-0150)",
       "atMostKiB": 128
     },
+    "knownGround": {
+      "limit": "The page with the known ground of a globe",
+      "proposed": "384 KiB or less, for all of its places and dates",
+      "howItIsMeasured": "The cook refuses a larger one (D-0246)",
+      "atMostKiB": 384
+    },
     "pageOfDirectory": {
       "limit": "A page of the directory, once it is unpacked",
       "proposed": "256 KiB or less. A long history of a map is cut by date into several pages",

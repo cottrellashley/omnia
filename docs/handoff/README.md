@@ -196,4 +196,5 @@ They come in one by one. A page without a link was still in a pull request when 
 | `the-past`, with 224 | The past of the Earth and of New York: how it is made, run and checked, and where its data came from |
 | `fields-by-rule`, with 224 | Fields, lanes and villages by rule. Not finished, with the list of what is missing |
 | `how-little-data`, with 224 | The owner's research question, how little the Earth needs: the answer so far, and what is only estimated |
+| `speed`, right after 216 | How fast Omnia is, what is open with the worst first, how it is measured, and what was tried in vain |
 | `details`, with 222 | What is wrong or dull in Omnia, found by going through all of it, and how to look for more |
