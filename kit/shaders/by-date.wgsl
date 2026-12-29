@@ -64,11 +64,13 @@ fn by_season(colour: vec3f, number: f32, dated: Dated) -> vec3f {
 }
 
 // The colour of land in a cold age. Where snow lies for months then, woods and meadows give way to moss, dry grass and bare
-// earth. `number`: the one that tells of snow there, from 0 to 1.
+// earth. Rain gets scarce too, so land with grass and few trees dries out in the warm belts as well. `number`: the one that
+// tells of snow there, from 0 to 1.
 fn thinned(colour: vec3f, number: f32, dated: Dated) -> vec3f {
   if dated.ice <= 0 { return colour; }
   let cold = smoothstep(-0.42, -0.18, 2 * number - 1 + SNOW_COLDER * dated.ice);
-  return mix(colour, steppe(colour), 0.8 * cold * smoothstep(0, 0.6, dated.ice));
+  let has_grass = smoothstep(0.66, 0.95, colour.r / max(colour.g, 0.01)) * smoothstep(0.16, 0.1, greyness(colour));
+  return mix(colour, steppe(colour), 0.8 * max(cold, 0.6 * has_grass) * smoothstep(0, 0.6, dated.ice));
 }
 fn steppe(colour: vec3f) -> vec3f {
   return vec3f(1.22, 1.0, 0.62) * (0.055 + 0.55 * greyness(colour));

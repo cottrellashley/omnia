@@ -68,8 +68,7 @@ fn fallen_dry(as_told: FromAbove, told: f32, dated: Dated, own: vec3f, pixel: f3
     let up = abs(own.z);
     let open = mix(vec3f(0.105, 0.092, 0.058), vec3f(0.066, 0.076, 0.034), smoothstep(0.75, 0.35, up));
     let tone = 1 + 0.5 * hills_on_hills(70 * own + 2.9, 70 * pixel, 3, 0.5).w;
-    let grown = mix(max(seen.colour, vec3f(0.02)), open, 0.45) * tone;
-    let plain = mix(grown, steppe(grown), 0.8 * smoothstep(0.45, 0.7, up) * smoothstep(0, 0.6, dated.ice));
+    let plain = mix(max(seen.colour, vec3f(0.02)), open, 0.45) * tone;
     let all = seen.land + dry;
     seen.colour = mix(seen.colour, plain, dry / all);
     seen.dated = mix(seen.dated, as_on_land(seen.dated, own.z), dry / all);
@@ -80,15 +79,16 @@ fn fallen_dry(as_told: FromAbove, told: f32, dated: Dated, own: vec3f, pixel: f3
   return seen;
 }
 // In metres: how far around the height of the sea its shore goes from land to water, and how far a bay moves that.
-// What the four numbers of a place in the sea come to where that is land. Snow comes to land in more places than ice comes to
-// the sea, but to none beside a sea that is told never to freeze. Further from the equator more of the green goes in winter.
+const SHORE_SOFT = 2.5;
+const SHORE_RAGGED = 5.0;
+
+// What the four numbers of a place in the sea come to where that is land. A plain gets as much snow as the lands beside it,
+// though the sea there may never freeze. Further from the equator more of the green goes in winter.
 fn as_on_land(told: vec4f, north: f32) -> vec4f {
-  let snow = told.x + 0.5 * max(0, 0.3 - told.x) * smoothstep(0, 0.07, told.x);
+  let snow = max(told.x, 0.29 * smoothstep(0.42, 0.62, abs(north)));
   let leaves = 0.5 + 0.25 * sign(north) * smoothstep(0.4, 0.75, abs(north));
   return vec4f(snow, leaves, told.zw);
 }
-const SHORE_SOFT = 2.5;
-const SHORE_RAGGED = 5.0;
 
 // Ice that has lain for so long that it hides all ground, as thick as mountains are high. The sea before it is frozen as well,
 // and `water_at_its_date` draws that. Both are one white world.

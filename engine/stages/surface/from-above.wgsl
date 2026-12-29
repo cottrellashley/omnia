@@ -369,16 +369,22 @@ fn add_before(
   var left = 1 - saturate((before.reached * 255 - came) / NUMBERS_OF_CHANGE);
   // The look that it lies over has no colours for the floor of its own waters.
   if before.shores_alone { left.y = select(0.0, left.x, is_wet); }
-  // What is a desert now was one in the cold of every ice age, whatever grew there between two of them.
-  if under.ice > 0 && !is_wet { left *= 1 - is_desert((*spot).colour) * smoothstep(0.35, 0.6, under.ice); }
+  let place = OnTile(vec2i(0), vec2i(floor(there)), fract(there));
+  var shore = vec3f(0);
+  if left.x > 0 { shore = shore_on(slot, place); }
+  // An ice age is dry as well. What is a desert now was one then, whatever grew there between two of them, and no lake lay
+  // on what is land now.
+  if under.ice > 0 && !is_wet {
+    let is_dry = select(is_desert((*spot).colour), 1, shore.x < 0);
+    left *= 1 - is_dry * smoothstep(0.35, 0.6, under.ice);
+  }
   if left.y > 0 {
     let colour = textureSampleLevel(pictures, round_again, at, layer, 0).rgb;
     (*spot).colour = mix((*spot).colour, colour, left.y);
   }
   if left.x > 0 {
-    let place = OnTile(vec2i(0), vec2i(floor(there)), fract(there));
     let own = (*spot).off;
-    let old = off_shore(shore_on(slot, place), wide, under);
+    let old = off_shore(shore, wide, under);
     (*spot).off = mix(own, old, left.x);
     // Where the sea comes over flat land, the two distances go over into each other within a few pixels of its edge. As they
     // stand they would make the line of that shore far too thin.
@@ -391,7 +397,7 @@ fn add_before(
 
 // How surely a colour is that of sand and bare rock under a dry sky: bright, and far redder than it is green.
 fn is_desert(colour: vec3f) -> f32 {
-  return smoothstep(1.15, 1.35, colour.r / max(colour.g, 0.01)) * smoothstep(0.12, 0.22, greyness(colour));
+  return smoothstep(1.1, 1.35, colour.r / max(colour.g, 0.01)) * smoothstep(0.1, 0.16, greyness(colour));
 }
 
 // How many steps of the second texture the largest distance to a line is that it can tell.

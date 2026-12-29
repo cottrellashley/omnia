@@ -1,9 +1,7 @@
 import { expect, test } from 'vitest';
 import type { Pair } from '../../contract/places.ts';
-import { toDirection } from '../oracles/distances.ts';
 import { randomWholes } from '../random.ts';
-import { covers, fellDry, layersOn, underIce } from './covered.ts';
-import { dateOf } from './sky.ts';
+import { fellDry, underIce } from './covered.ts';
 
 /*
  * The ice of the Earth through its ages, held against what anybody can look up: how far it came, what it left bare, and
