@@ -6,6 +6,7 @@ import { tinyWorld } from '../worlds/worlds.ts';
 /* What comes from outside as an action: sound ones as they are, and all others refused in words. */
 
 const VIEW = tinyWorld('one').release.firstView;
+const PLACE = { on: 'block:one/home', at: [-72.5, 13], width: 4000 } as const;
 
 const SOUND: readonly Action[] = [
   { open: VIEW },
@@ -29,6 +30,9 @@ const SOUND: readonly Action[] = [
   { find: 'Énée' },
   { find: '' },
   { fly: { spot: { at: [0.1, -0.25], width: 28 } } },
+  { fly: { to: 'block:one/home', width: 1200 } },
+  { fly: { place: PLACE } },
+  { date: { day: -1_000_000, nanoseconds: 5 }, doubt: { days: 1, nanoseconds: 0 }, over: PLACE },
 ];
 
 test.for(SOUND.map((sound) => [Object.keys(sound)[0], sound] as const))(
@@ -53,7 +57,7 @@ test.for([
   {
     given: { fly: 1 },
     path: ['fly'],
-    said: '"fly" is 1. Give a record with "to", "width" or "spot".',
+    said: '"fly" is 1. Give a record with "to", "width", "spot" or "place".',
   },
   {
     given: { fly: { to: 'home' } },
@@ -69,6 +73,11 @@ test.for([
     given: { fly: { spot: { at: [1], width: 28 } } },
     path: ['fly', 'spot', 'at'],
     said: '"at" is [1]. Give two lengths [to the right, upward], in widths of the picture.',
+  },
+  {
+    given: { fly: { place: { ...PLACE, at: [-72.5, 130] } } },
+    path: ['fly', 'place', 'at'],
+    said: '"at" is [-72.5,130]. Give [longitude, latitude] in degrees, from -180 to 180 and from -90 to 90.',
   },
   {
     given: { zoom: 2, at: 0.5 },

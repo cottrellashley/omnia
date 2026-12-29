@@ -260,6 +260,23 @@ describe('a flight', () => {
     expect(visit.next().visit.view).toBe(view);
   });
 
+  test('leads to a place on a ground as well, at which nothing stands', () => {
+    const place = { on: HOME, at: [-72.5, 13], width: 4000 } as const;
+    for (const from of [{}, { chosen: GIANT, width: 1e9 }, { chosen: MOON, width: 1e5 }]) {
+      const visit = onFlight({ fly: { place } }, from);
+      untilThere(visit);
+      const { chosen, width, angles, date, pin } = visit.view;
+      expect({ chosen, width, date, pin }).toEqual({
+        chosen: HOME,
+        width: 4000,
+        date: FIRST.date,
+        pin: { follows: 'body' },
+      });
+      const [longitude, latitude] = place.at;
+      expect(angles.ground).toEqual([expect.closeTo(longitude, 9), expect.closeTo(latitude, 9)]);
+    }
+  });
+
   test('leads to a width as well, and changes nothing but that', () => {
     const visit = onFlight({ fly: { width: 1e12 } });
     untilThere(visit);
@@ -315,12 +332,15 @@ describe('a flight', () => {
   });
 
   test('is refused with the reasons to a thing that the release does not have', () => {
-    const visit = walk();
-    visit.next();
-    const next = visit.next([asked(1, { fly: { to: 'block:one/nowhere' } })]);
-    expect(refusals(next)).toEqual([[1, 1]]);
-    expect(next.visit.view).toEqual(FIRST);
-    expect(next.visit.flight).toBeUndefined();
+    const nowhere = 'block:one/nowhere';
+    for (const goal of [{ to: nowhere }, { place: { on: nowhere, at: [0, 0], width: 1e4 } }] as const) {
+      const visit = walk();
+      visit.next();
+      const next = visit.next([asked(1, { fly: goal })]);
+      expect(refusals(next)).toEqual([[1, 1]]);
+      expect(next.visit.view).toEqual(FIRST);
+      expect(next.visit.flight).toBeUndefined();
+    }
   });
 
   test('is ended by a hand in the very picture that is seen, which is then about where it was going', () => {
@@ -583,12 +603,18 @@ describe.for(WORLDS)('a session in tiny world %s', { timeout: 60_000 }, (name) =
     const { firstView, present, start } = world.release;
     const lot = chances(79n);
     const anyThing = () => lot.oneOf(world.things).id;
+    const balls = world.parts.flatMap((part) => (part.kind === 'body' ? [part.of] : []));
+    const anyPlace = () => {
+      const at = [lot.between(-180, 180), lot.between(-85, 85)] as const;
+      return { on: lot.oneOf(balls), at, width: 10 ** lot.between(2, 9) };
+    };
     const actions = Array.from({ length: 120 }, (_, at): Move => {
       const kinds: readonly (() => Move)[] = [
         () => ({ glide: { zoom: 2 ** lot.between(-8, 6) } }),
         () => ({ turn: [lot.between(-0.5, 0.5), lot.between(-0.5, 0.5)] }),
         () => ({ fly: { to: anyThing() } }),
         () => ({ fly: { width: 10 ** lot.between(5, 14) } }),
+        () => ({ fly: { place: anyPlace() } }),
         () => ({ pick: anyThing() }),
         () => ({ date: at % 2 ? present : lot.oneOf([start, firstView.date]) }),
       ];

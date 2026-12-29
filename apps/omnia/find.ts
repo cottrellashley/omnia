@@ -34,7 +34,8 @@ export interface Finder {
 
 /**
  * The date on which something is to be seen. A moment is gone to where it begins. For a thing the date stays as it is while
- * the thing is there. Else it is the present, or the middle of the time in which it was there.
+ * the thing is there. Else it is the present, or the middle of the time in which it was there. For a town that was left it
+ * is one on which that was as large as ever.
  */
 export function dateFor(
   { of, from, until }: Pick<NameEntry, 'of' | 'from' | 'until'>,
@@ -47,13 +48,20 @@ export function dateFor(
   };
   if (isThere(now)) return now;
   if (isThere(present)) return present;
+  if ('town' in of && of.town) return of.town.largest;
   return addSpan(from, spanOf(toNanoseconds(spanBetween(from, until ?? present)), 2n));
 }
 
 /** How far off the date of a moment may lie, by the name that the block has for it. */
 export type Doubts = ReadonlyMap<Id, Span>;
 
-/** What the page does for whoever takes a name: first the date, so that the thing is there, and then the way to it. */
+const A_DAY: Span = { days: 1, nanoseconds: 0 };
+const A_YEAR: Span = { days: 365, nanoseconds: 0 };
+
+/**
+ * What the page does for whoever takes a name: first the date, so that the thing is there, and then the way to it. Nobody
+ * comes to a town by night.
+ */
 export function wayTo(
   entry: NameEntry,
   now: ExactDate,
@@ -62,6 +70,13 @@ export function wayTo(
 ): readonly Action[] {
   const { of, from } = entry;
   const date = dateFor(entry, now, present);
+  if ('town' in of && of.town) {
+    const { largest, ...place } = of.town;
+    const isGone = compareDates(date, largest) === 0;
+    // It is hours away at the most, and for a town that was left some other day of about that year.
+    const byDay: Action = { ...meant(date, isGone ? A_YEAR : A_DAY), over: place };
+    return [byDay, { fly: 'thing' in of ? { to: of.thing, width: place.width } : { place } }];
+  }
   const flight: Action = { fly: { to: entry.at } };
   if (compareDates(date, now) === 0) return [flight];
   if ('happening' in of) return [meant(date, doubts.get(of.happening)), flight];

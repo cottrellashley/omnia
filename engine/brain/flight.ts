@@ -1,5 +1,4 @@
 import { directionOf } from '../../contract/directions.ts';
-import type { Id } from '../../contract/names.ts';
 import type { Pair } from '../../contract/places.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import type { Away, View } from '../../contract/view.ts';
@@ -14,7 +13,7 @@ import { type PlaceOnBody, placeOnGround, sideAt } from './over.ts';
 import { asHigh, pairNaming, released, withGroundPair, withLeft } from './showing.ts';
 import { joinOf, type Stand, standOf } from './stand.ts';
 import { type Straight, straightOn } from './straight.ts';
-import { straightAtPace, straightTo } from './straight-to.ts';
+import { type GoesTo, straightAtPace, straightTo } from './straight-to.ts';
 import { dateAfter, goTo } from './time.ts';
 import { ballUnder, groundUnder, isOnGround, subjectAt, type Way, wayTo } from './tree.ts';
 import {
@@ -55,10 +54,10 @@ import { GROUND_JOIN, sizeOf, softly, whenSoftly, widthOfMark } from './widths.t
  * to a place on the ground of a body.
  */
 export type Goal =
-  | { readonly to: Id }
+  | GoesTo
   | { readonly width: number }
   | { readonly spot: { readonly at: Hand; readonly width: number } }
-  | { readonly place: PlaceOnBody & { readonly width: number } };
+  | { readonly place: PlaceOnBody };
 
 /** A flight, as plain data. How far it has come is not in it. */
 export interface Flight {
@@ -126,7 +125,7 @@ const BOTH_SEEN = 2;
  */
 export function flightTo(known: Known, view: View, goal: Goal, run = atOnce(view)): Flight | undefined {
   if ('to' in goal) {
-    const straight = straightTo(known, view, goal.to, dateIn(known, view, run));
+    const straight = straightTo(known, view, goal, dateIn(known, view, run));
     if (straight) return straight;
   }
   return flightAround(known, view, goal, run);
@@ -150,7 +149,7 @@ function flightAround(known: Known, view: View, goal: Goal, run: Run): Flight | 
   const { width: from, date, chosen } = view;
   const [{ smallest }, largest] = [known.release.ruler, widestOn(known, chosen, date)];
   const onRuler = (width: number) => Math.min(largest, Math.max(smallest, width));
-  if ('width' in goal) {
+  if (!('to' in goal) && 'width' in goal) {
     return flightAlong(known, view, { from, ...endAt(known, view, onRuler(goal.width)) }, run);
   }
   if ('spot' in goal) {
@@ -164,11 +163,11 @@ function flightAround(known: Known, view: View, goal: Goal, run: Run): Flight | 
   }
 
   const place = 'place' in goal ? goal.place : undefined;
-  const to = 'place' in goal ? goal.place.on : goal.to;
+  const { to, width: wide } = 'place' in goal ? { ...goal.place, to: goal.place.on } : goal;
   const [here, there] = [chosen, to].map((id) => subjectAt(known, id, date)?.way);
   const picture = standOf(known, view);
   if (!here?.length || !there?.length || !picture) return undefined;
-  const width = onRuler(place?.width ?? (widthOfArrival(there, date) || from));
+  const width = onRuler(wide ?? (widthOfArrival(there, date) || from));
   const joins = [chosen, to].map((chosen) => joinOf(known, { ...view, chosen }) ?? 0) as [number, number];
   const far = place ? apartFromPlace(picture, place) : apartOnGround(picture, there, date);
   // A place that is not to be seen from as close as its ground is in front is come to through space.

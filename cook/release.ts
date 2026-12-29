@@ -12,8 +12,9 @@ import { type Block, blockOf, type MapInBlock } from './block.ts';
 import { CannotCook } from './cannot.ts';
 import { pageTooLarge } from './directory/heavy.ts';
 import { pageOfTiles, pagesOfBlock, sourcesOfTiles } from './directory/pages.ts';
+import type { TownsOnGlobes } from './directory/towns.ts';
 import { drawnHeights, heightsRestOn } from './ground/heights.ts';
-import { pageOfKnown } from './ground/known.ts';
+import { pageOfKnown, townsCalledOn } from './ground/known.ts';
 import { livesOn } from './lives/lives.ts';
 import type { Stands } from './lives/standing.ts';
 import { type Made, madeFrom } from './made.ts';
@@ -116,7 +117,8 @@ export async function cookWorld(world: World, kitchen: Kitchen): Promise<CookRec
       makings.push(...(beside[at] ?? []).filter(({ levels }) => levels.length > 0).map(makingOf));
       for (const page of pages) await directory.put(pageOfTiles(block, map.map, page), from);
     }
-    for (const { value, from } of pagesOfBlock(block, outsides, samples)) await directory.put(value, from);
+    const pages = pagesOfBlock(block, outsides, samples, await townsOf(block));
+    for (const { value, from } of pages) await directory.put(value, from);
     directory.end();
   });
 
@@ -124,6 +126,14 @@ export async function cookWorld(world: World, kitchen: Kitchen): Promise<CookRec
   for (const name of shelf.names()) if (!named.has(name)) shelf.take(name);
   const pieces = { ...piecesOf(world), ...piecesOfPacks(packs) };
   return { cook, pieces, makings, steps: memory.steps() };
+}
+
+/** The towns by their names, for each globe with a table of them. */
+async function townsOf(block: Block): Promise<TownsOnGlobes> {
+  const known = block.things.flatMap((id) => block.known(id) ?? []);
+  return new Map(
+    await Promise.all(known.map(async (known) => [known.of, await townsCalledOn(known)] as const)),
+  );
 }
 
 /** Puts the pages in a pack on the shelf, but for those that lie there from an earlier cook. */

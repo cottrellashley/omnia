@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { asTyped, type NameEntry, type Piece } from '../../contract/directory.ts';
 import { inOrder } from '../../cook/block.ts';
-import { inPieces, MOST_ENTRIES } from '../../cook/directory/indexes.ts';
+import { inPieces, MOST_ENTRIES, underEachWord } from '../../cook/directory/indexes.ts';
 import { findByName } from '../../engine/brain/find.ts';
 import type { Known } from '../../engine/plan/known.ts';
 import { randomWholes } from '../random.ts';
@@ -18,7 +18,7 @@ function entry(name: string, rank: number, rest: Partial<NameEntry> = {}): NameE
 
 /** An index as the cook cuts it, of which only some pieces are here. */
 function knownWith(names: readonly NameEntry[], isHere: (piece: number) => boolean = () => true) {
-  const pieces = inPieces(names, ({ typed }) => typed, inOrder);
+  const pieces = inPieces(names, ({ typed }) => typed, inOrder, underEachWord);
   const asked = new Set<number>();
   const held = (piece: number): Piece<NameEntry, string> | undefined => {
     asked.add(piece);
@@ -113,7 +113,8 @@ describe('in an index of several pieces, a search', () => {
   }
 
   test('finds all that there is where it is short enough to look through', () => {
-    const names = randomNames(3n, 5 * MOST_ENTRIES);
+    const names = randomNames(3n, 4 * MOST_ENTRIES);
+    expect(knownWith(names).pieces.length).toBeLessThanOrEqual(9);
     const random = randomWholes(5n);
     for (let round = 0; round < 300; round += 1) {
       const own = names[random(0, names.length)]?.typed ?? '';
@@ -132,9 +133,9 @@ describe('in an index of several pieces, a search', () => {
     }
   });
 
-  test('of a long one finds what ranks highest by any word, and all else by how it begins, in few pieces', () => {
+  test('of a long one finds what ranks highest, and whatever was typed in full, in few pieces', () => {
     const names = randomNames(7n, 60 * MOST_ENTRIES);
-    const [first] = inPieces(names, ({ typed }) => typed, inOrder);
+    const [first] = inPieces(names, ({ typed }) => typed, inOrder, underEachWord);
     const highest = new Set(first?.entries.map(({ name }) => name));
     const random = randomWholes(11n);
     for (let round = 0; round < 200; round += 1) {
@@ -150,11 +151,34 @@ describe('in an index of several pieces, a search', () => {
     }
   });
 
+  test('of a long one finds a name by any of its words, as soon as few others begin like that', () => {
+    const letters = 'abcdefghijklmnopqrstuvwxyz';
+    const random = randomWholes(17n);
+    const word = () => Array.from({ length: random(3, 8) }, () => letters[random(0, 26)]).join('');
+    const names = Array.from({ length: 40 * MOST_ENTRIES }, () => {
+      return entry(Array.from({ length: random(1, 4) }, word).join(' '), random(1, 101));
+    });
+    for (let round = 0; round < 300; round += 1) {
+      const { typed: own, name } = names[random(0, names.length)] as NameEntry;
+      const words = own.split(' ');
+      const some = words.filter(() => random(0, 2) === 0);
+      const sought = (some.length > 0 ? some : words).toReversed().map((word) => word.slice(0, random(3, 9)));
+      const typed = sought.join(' ');
+      const { known, asked } = knownWith(names);
+      const best = findByName(known, typed).found?.map(({ name }) => name) ?? [];
+      expect(best, typed).toContain(name);
+      expect(best.every((name) => slowly(names, typed).has(name))).toBe(true);
+      expect(asked.size, typed).toBeLessThanOrEqual(3);
+    }
+  });
+
   test('says which pieces it needs before it can answer, and never leaves out what is not here yet', () => {
-    const names = randomNames(13n, 5 * MOST_ENTRIES);
+    const names = randomNames(13n, 3 * MOST_ENTRIES);
     expect(findByName(knownWith(names, () => false).known, 'a')).toEqual({ missing: [0] });
-    const { missing } = findByName(knownWith(names, (piece) => piece === 0).known, 'a');
-    expect(missing).toEqual([1, 2, 3, 4]);
+    const { known, pieces } = knownWith(names, (piece) => piece === 0);
+    const { missing } = findByName(known, 'a');
+    expect(missing).toEqual(pieces.map((_, piece) => piece).slice(1));
+    expect(missing?.length).toBeGreaterThan(3);
     expect(findByName(knownWith(names, (piece) => piece !== 3).known, 'a')).toEqual({ missing: [3] });
     // What ranks highest stands in the first piece, so that is all it takes where nothing was typed.
     expect(findByName(knownWith(names, (piece) => piece === 0).known, ' ').found).toHaveLength(50);

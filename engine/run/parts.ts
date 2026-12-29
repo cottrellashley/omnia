@@ -5,7 +5,7 @@ import type { Release } from '../../contract/release.ts';
 import type { ExactDate, Span } from '../../contract/time/dates.ts';
 import type { Pace } from '../../contract/time/pace.ts';
 import type { View, Window } from '../../contract/view.ts';
-import type { Goal, Hand } from '../act/actions.ts';
+import type { Goal, Hand, PlaceToSee } from '../act/actions.ts';
 import type { AboutLine, Around, LineOfTime, Named, StateOfChosen } from '../act/notices.ts';
 import type { Size } from '../act/threads.ts';
 import type { PaceNow } from '../brain/changing.ts';
@@ -92,9 +92,9 @@ export interface Moves {
   /**
    * On the way the pin can take up the place under the eye. Which plate carries that is asked apart. It gives nothing
    * while a page is not here yet that says what the view is about on the way to the date. With a doubt it goes to the date
-   * near by on which the light is as at speed.
+   * near by on which the light is as at speed, under the eye or over some other place.
    */
-  dated(view: View, date: ExactDate, doubt?: Span): Moved | undefined;
+  dated(view: View, date: ExactDate, doubt?: Span, over?: PlaceToSee): Moved | undefined;
   /** The view after a run of its date, at its pace. It gives nothing where another date does not. */
   ran(view: View, run: Run): Moved | undefined;
   /** The run that brings time to the pace of a view from the one at which it runs until now, so that nothing flickers. */

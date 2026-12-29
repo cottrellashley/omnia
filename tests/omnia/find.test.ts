@@ -7,6 +7,8 @@ import type { ExactDate } from '../../contract/time/dates.ts';
 const day = (day: number): ExactDate => ({ day, nanoseconds: 0 });
 const PRESENT = day(1000);
 const THING = { of: { thing: 'block:one/town' } };
+const PLACE = { on: 'block:one/home', at: [14.5, 40.75], width: 1100 } as const;
+const TOWN = { of: { town: { ...PLACE, largest: day(30) } } };
 const MOMENT = { of: { happening: 'block:one/flood', from: day(-50) } };
 
 describe('the date on which something is to be seen', () => {
@@ -37,6 +39,20 @@ describe('the date on which something is to be seen', () => {
       { ...THING, from: day(200), until: day(1000) },
       100,
       600,
+    ],
+    ['stays as it is while a town is there', { ...TOWN, from: day(0), until: day(500) }, 100, 100],
+    ['is the present for a town that is not there yet', { ...TOWN, from: day(200) }, 100, 1000],
+    [
+      'is one on which it was as large as ever for a town that was left',
+      { ...TOWN, from: day(0), until: day(50) },
+      100,
+      30,
+    ],
+    [
+      'is that too for a thing that is such a town',
+      { of: { ...THING.of, ...TOWN.of }, from: day(0), until: day(50) },
+      100,
+      30,
     ],
     ['is the beginning of a moment', { ...MOMENT, from: day(-50), until: day(150) }, 100, -50],
     [
@@ -72,6 +88,25 @@ describe('the way to it', () => {
     });
     const late = { ...entry, ...THING, from: day(200) };
     expect(wayTo(late, day(100), { present: PRESENT })[0]).toEqual({ date: PRESENT });
+  });
+
+  test('to a town leads down to its houses by daylight, on the very date where it stands', () => {
+    const town = { ...entry, at: PLACE.on, ...TOWN, from: day(0) };
+    const aDay = { days: 1, nanoseconds: 0 };
+    expect(wayTo(town, day(100), { present: PRESENT })).toEqual([
+      { date: day(100), doubt: aDay, over: PLACE },
+      { fly: { place: PLACE } },
+    ]);
+    expect(wayTo({ ...town, until: day(50) }, day(100), { present: PRESENT })).toEqual([
+      { date: day(30), doubt: { days: 365, nanoseconds: 0 }, over: PLACE },
+      { fly: { place: PLACE } },
+    ]);
+    // Where the town has a thing of its own, the view is about that.
+    const named = { ...entry, of: { ...THING.of, ...TOWN.of }, from: day(200) };
+    expect(wayTo(named, day(100), { present: PRESENT })).toEqual([
+      { date: PRESENT, doubt: aDay, over: PLACE },
+      { fly: { to: 'block:one/town', width: 1100 } },
+    ]);
   });
 
   test('goes to the date first, because nothing flies to what is not there', () => {

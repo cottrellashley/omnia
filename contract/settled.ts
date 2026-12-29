@@ -257,15 +257,25 @@ function furthestOf(reaches: Uint8Array): number {
 }
 
 function grewOf({ years, many, reaches, began, ended }: TownsOnPage, town: number): readonly Reach[] {
-  const told = years.map((year, at) => ({
-    year,
-    reach: REACHES[reaches[at * many + town] as number] as number,
-  }));
+  const told = years.map((_, at) => REACHES[reaches[at * many + town] as number] as number);
+  const [start, end] = [began, ended].map((all) => all.find(([of]) => of === town)?.[1]);
+  return grownBy(years, { reaches: told, began: start, ended: end });
+}
+
+/** How a town grew and was left, by its reach in each of some years, and by its first and its last year where those are known. */
+export function grownBy(
+  years: readonly number[],
+  {
+    reaches,
+    began: start,
+    ended: end,
+  }: { [Field in 'began' | 'ended']?: number | undefined } & Pick<TownInTable, 'reaches'>,
+): readonly Reach[] {
+  const told = years.map((year, at) => ({ year, reach: reaches[at] as number }));
   const first = told.findIndex(({ reach }) => reach > 0);
   if (first < 0) return [];
   const last = told.findLastIndex(({ reach }) => reach > 0);
   const grew = told.slice(first, last + 2);
-  const [start, end] = [began, ended].map((all) => all.find(([of]) => of === town)?.[1]);
   const { year, reach } = grew[0] as Reach;
   const early =
     start === undefined || start >= year ? [] : [{ year: start, reach: Math.min(AT_FIRST, reach) }];
@@ -277,7 +287,10 @@ function grewOf({ years, many, reaches, began, ended }: TownsOnPage, town: numbe
 }
 
 /** The part of the world that a place lies in, or no words where the map says none. */
-export function partAt({ parts, partOf, across }: TownsOnPage, [longitude, latitude]: Pair): string {
+export function partAt(
+  { parts, partOf, across }: Pick<TownsOnPage, 'parts' | 'partOf' | 'across'>,
+  [longitude, latitude]: Pair,
+): string {
   const column = Math.floor(((longitude + 180) / 360) * across) % across;
   const row = Math.min(across / 2 - 1, Math.max(0, Math.floor(((90 - latitude) / 180) * (across / 2))));
   return parts[(partOf[row * across + column] as number) - 1] ?? '';

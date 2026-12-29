@@ -5,6 +5,7 @@ import { PNG } from 'pngjs';
 import { describe, expect, test } from 'vitest';
 import { cellsIn, knownAt } from '../../contract/known-ground.ts';
 import { reachIn, settledNear } from '../../contract/settled.ts';
+import type { ExactDate } from '../../contract/time/dates.ts';
 import type { World } from '../../contract/world.ts';
 import { holesInCover } from '../../cook/cover/proof.ts';
 import { requestsTo } from '../../cook/directory/reach.ts';
@@ -78,6 +79,7 @@ function worldWith(
   folder: string,
   { kinds, used, climate }: Files,
   towns?: { readonly table: Named; readonly parts: Named },
+  things = '',
 ): World {
   const small = new URL('./small/world.yaml', import.meta.url);
   const text = `
@@ -112,7 +114,7 @@ ${
 `
     : ''
 }evidence: [{ source: block:small/made-up, sure: made up }]
-`;
+${things}`;
   return worldIn([
     { path: 'small/world.yaml', text: readFileSync(small, 'utf8') },
     { path: `${folder}/known.yaml`, text },
@@ -175,11 +177,67 @@ describe('the towns of a globe', () => {
     expect(page.known.maps.climate).toHaveLength(6);
   });
 
+  test('stand in the index of names, or are the things that are no more than a name there', async () => {
+    const rows = [
+      ...ROWS,
+      'Newtown by the Sea,-10,40,,,1500,30000',
+      'Sunk,50,10,1210,1304,1300,300 0',
+      'Twin,70,10,,,1300,100',
+      'Twin,71,10,,,1300,200',
+      'Named,-50,10,,,1200,700 900 600',
+    ];
+    // One bears the name of a town, and one stands on the ground of a town under another name.
+    const things = `
+---
+thing: block:small/named
+names: [{ name: Another name, language: en, end: 1300 }, { name: Named, language: en, start: 1300 }]
+life: { start: 1220, end: 1400 }
+parent: block:small/globe
+place: { ground: [-50.1, 10] }
+rank: 40
+evidence: [{ source: block:small/made-up, sure: made up }]
+
+---
+thing: block:small/fort
+names: [{ name: The fort, language: en }]
+life: { start: 1250, end: 1290 }
+parent: block:small/globe
+place: { ground: [50.001, 10] }
+rank: 30
+evidence: [{ source: block:small/made-up, sure: made up }]
+`;
+    const { directory } = await cooked(worldWith(folder, files, writeTowns(folder, rows), things));
+    const [{ entries = [] } = {}] = await entriesAt(directory, { holds: 'names', piece: 0 });
+    const yearIn = (date?: ExactDate) => (date ? Math.floor(2000 + (date.day + 2) / 365.2425) : undefined);
+    const told = entries.flatMap(({ name, within, of, at, from, until }) => {
+      if (!('town' in of) || !of.town) return [];
+      const { on, at: place, width, largest } = of.town;
+      expect([on, at]).toEqual([GLOBE, 'thing' in of ? of.thing : GLOBE]);
+      return [[name, within, place, yearIn(from), yearIn(until), width, yearIn(largest)]];
+    });
+    expect(told).toEqual([
+      ['Another name', 'The globe', [-50, 10], 1220, 1300, 1200, 1299],
+      ['Left', 'The East', [-100.5, -30], 1200, 1300, 225, 1200],
+      ['Named', 'The globe', [-50, 10], 1300, 1400, 1200, 1300],
+      ['Newtown by the Sea', 'The East', [-10, 40], 1500, undefined, 1200, 1500],
+      ['Oldtown', 'The East', [10, 20], 1210, undefined, 1200, 1500],
+      ['Sunk', 'The East', [50, 10], 1210, 1305, 750, 1304],
+      ['The fort', 'The globe', [50, 10], 1250, 1290, 526, 1269],
+      ['Twin', 'The East', [70, 10], 1300, undefined, 250, 1300],
+      ['Twin', 'The East', [71, 10], 1300, undefined, 500, 1300],
+    ]);
+    // Whatever is a thing comes before every town, and a larger town before a smaller one.
+    const ranks = entries.toSorted((a, b) => b.rank - a.rank).map(({ name }) => name);
+    expect(ranks.slice(0, 2)).toEqual(['Space', 'The globe']);
+    expect(ranks.slice(-7)).toEqual(['Newtown by the Sea', 'Oldtown', 'Sunk', 'Twin', 'Twin', 'Left']);
+  });
+
   test.for([
     [
       ['Oldtown,10,20,,,1300'],
       'In line 2 are 6 columns, and there have to be 7. The line is "Oldtown,10,20,,,1300".',
     ],
+    [[' ,10,20,,,1300,400'], 'In line 2 the name is missing.'],
     [[ROWS[0], 'Far,190,20,,,1300,400'], 'In line 3 the longitude is no number from -180 to 180.'],
     [['High,10,,,,1300,400'], 'In line 2 the latitude is no number from -90 to 90.'],
     [['Odd,10,20,,,1250,400'], 'In line 2 the year "1250" is none of the years in the recipe.'],

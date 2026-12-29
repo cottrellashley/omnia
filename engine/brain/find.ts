@@ -1,4 +1,4 @@
-import { asTyped, type NameEntry, type Piece } from '../../contract/directory.ts';
+import { asTyped, type NameEntry, type Piece, wordsTyped } from '../../contract/directory.ts';
 import type { Known } from '../plan/known.ts';
 
 /* A search for a name, as somebody types it. It looks through the index of names, and shows nothing by itself. */
@@ -18,37 +18,44 @@ const MOST_PIECES = 8;
  * Finds what goes by a name. Each word that was typed has to begin a word of that name, in any order. So "andromeda" finds
  * "The Andromeda galaxy", and "cloud mag" the Large Magellanic Cloud. Where nothing was typed, it gives what ranks highest.
  *
- * What ranks highest of all stands in the first piece of the index, and so is found by any of its words. Where a block has
- * more names than a few pieces hold, all others are found by how they begin.
+ * What ranks highest of all stands in the first piece of the index. Where a block has more names than a few pieces hold, the
+ * others are looked for by the longest word that was typed, because each of them stands there under every word that it has.
  */
 export function findByName(known: Known, typed: string): Search {
   const first = known.names(0);
   if (!first) return { missing: [0] };
-  const sought = asTyped(typed).trim();
+  const sought = wordsTyped(asTyped(typed));
   const pieces = furtherPieces(first, sought).map((piece) => ({ piece, held: known.names(piece) }));
   const missing = pieces.flatMap(({ piece, held }) => (held ? [] : [piece]));
   if (missing.length > 0) return { missing };
   return { found: bestIn([first, ...pieces.flatMap(({ held }) => held ?? [])], sought) };
 }
 
-/** Which of the further pieces to look in. They go by their first name, so one that is just what was typed is not missed. */
-function furtherPieces({ further }: Piece<NameEntry, string>, sought: string): readonly number[] {
-  // No name outside the first piece ranks higher than one in it.
-  if (sought === '') return [];
+/**
+ * Which of the further pieces to look in. First come those with the names that begin with all that was typed, the longest
+ * word of it first. So a name that was typed in full is never missed, however many others begin like it.
+ */
+function furtherPieces({ further }: Piece<NameEntry, string>, sought: readonly string[]): readonly number[] {
   const all = further.map(({ from, piece }, at) => ({ from, piece, next: further[at + 1]?.from }));
-  const mayHold = all.filter(({ from, next }) => {
-    return from.slice(0, sought.length) <= sought && (next === undefined || next >= sought);
-  });
-  const read = all.length <= MOST_PIECES ? all : mayHold.slice(0, MOST_PIECES);
-  return read.map(({ piece }) => piece);
+  const [longest] = sought.toSorted((one, other) => other.length - one.length);
+  // No name outside the first piece ranks higher than one in it.
+  if (longest === undefined) return [];
+  if (all.length <= MOST_PIECES) return all.map(({ piece }) => piece);
+  const mayHold = (beginning: string) =>
+    all.flatMap(({ from, piece, next }) => {
+      const isIn = from.slice(0, beginning.length) <= beginning && (next === undefined || next >= beginning);
+      return isIn ? [piece] : [];
+    });
+  const at = sought.indexOf(longest);
+  const inFull = [...sought.slice(at), ...sought.slice(0, at)].join(' ');
+  return [...new Set([...mayHold(inFull), ...mayHold(longest)])].slice(0, MOST_PIECES);
 }
 
-function bestIn(pieces: readonly Piece<NameEntry, string>[], sought: string): readonly NameEntry[] {
-  const words = wordsIn(sought);
+function bestIn(pieces: readonly Piece<NameEntry, string>[], words: readonly string[]): readonly NameEntry[] {
   const matches = pieces
     .flatMap(({ entries }) => entries)
     .flatMap((entry) => {
-      const own = wordsIn(entry.typed);
+      const own = wordsTyped(entry.typed);
       if (!words.every((word) => own.some((other) => other.startsWith(word)))) return [];
       return [{ entry, isWhole: words.length > 0 && words.every((word) => own.includes(word)) }];
     })
@@ -64,11 +71,11 @@ function bestIn(pieces: readonly Piece<NameEntry, string>[], sought: string): re
   return [...best.values()].slice(0, MOST_FOUND);
 }
 
-/** What a person can tell two entries apart by. Of many that are told alike, such as the small worlds, one is enough. */
-function asTold({ name, within, of, from }: NameEntry): string {
-  return JSON.stringify([name, within, 'happening' in of ? from : 'a thing']);
-}
-
-function wordsIn(typed: string): readonly string[] {
-  return typed.split(/[^\p{L}\p{M}\p{N}]+/u).filter((word) => word !== '');
+/**
+ * What a person can tell two entries apart by. Of many that are told alike one is enough, as of the small worlds, or of the
+ * towns of one name in one part of the world. A town that was left stands there with a date.
+ */
+function asTold({ name, within, of, from, until }: NameEntry): string {
+  const when = 'happening' in of ? from : 'thing' in of ? undefined : until;
+  return JSON.stringify([name, within, when]);
 }

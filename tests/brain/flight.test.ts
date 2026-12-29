@@ -174,6 +174,23 @@ describe.each(CASES)('%s', { timeout: 60_000 }, (_, worldOf) => {
     }
   });
 
+  test('to a thing that somebody wants to see just so wide it comes just so close', () => {
+    const lots = lotsOf(world, 1512n);
+    for (let trial = 0; trial < 150; trial += 1) {
+      const { from, to, flight: other } = anyFlight(lots);
+      const width = Math.min(widestOn(world, to, from.date), other.end.width * 10 ** lots.between(-4, 0.5));
+      const flight = made(flightTo(known, from, { to, width }));
+      const steps = [0, lots.share(), 1];
+      const last = steps.slice(1).reduce((view, share, at) => {
+        return made(flownOn(known, flight, view, steps[at] as number, share));
+      }, from);
+      const words = `${width} wide, ${inWords(from, to, 1)}`;
+      expect(last, words).toMatchObject({ chosen: to, width: flight.end.width });
+      expect(last.width / Math.max(width, ruler.smallest), words).toBeCloseTo(1, 9);
+      expect(pixelsApart(world, last, flight.end), words).toBeLessThan(JUMP);
+    }
+  });
+
   function faultsOf(view: View) {
     const [way, wayToKept] = [view.chosen, view.kept?.thing].map((id) => (id && wayTo(known, id)) || []);
     return faultsOnWay(view, way ?? [], wayToKept ?? []);

@@ -14,6 +14,7 @@ import { namesIn, timesIn } from './indexes.ts';
 import { waysDownInto } from './materials.ts';
 import { thingEntry } from './things.ts';
 import { addressOf } from './tiles.ts';
+import type { TownsOnGlobes } from './towns.ts';
 
 /** The outside of everything in a block, with what each was made from. */
 export type Outsides = ReadonlyMap<Id, Made<Outside>>;
@@ -25,7 +26,12 @@ export type Samples = ReadonlyMap<Id, Made<PageLink>>;
 const IN_EVERY_ADDRESS = fieldsIn<Release>(calledRelease(), 'name');
 
 /** The root of a release, the pages of its things and of its materials, and the three indexes. */
-export function pagesOfBlock(block: Block, outsides: Outsides, samples: Samples): Made<DirectoryPage>[] {
+export function pagesOfBlock(
+  block: Block,
+  outsides: Outsides,
+  samples: Samples,
+  towns: TownsOnGlobes,
+): Made<DirectoryPage>[] {
   const { name: release, firstView } = block.release;
   const thing = (id: Id) => madeOfOutsides(block, id, outsides);
   const pageOf = (id: Id) => {
@@ -55,9 +61,12 @@ export function pagesOfBlock(block: Block, outsides: Outsides, samples: Samples)
     ...inTheirPieces(madeFrom(block, timesIn), (entry, piece) => {
       return { address: { release, holds: 'times', piece }, entries: [entry] };
     }),
-    ...inTheirPieces(madeFrom(block, namesIn), (entry, piece) => {
-      return { address: { release, holds: 'names', piece }, entries: [entry] };
-    }),
+    ...inTheirPieces(
+      madeFrom(block, (block) => namesIn(block, towns)),
+      (entry, piece) => {
+        return { address: { release, holds: 'names', piece }, entries: [entry] };
+      },
+    ),
   ];
   return pages.map(({ value, from }) => ({ value, from: [...new Set([...IN_EVERY_ADDRESS, ...from])] }));
 }

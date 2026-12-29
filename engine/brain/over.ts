@@ -23,11 +23,13 @@ import {
 
 export type PlaceOnGround = Extract<Place, { readonly ground: unknown }>;
 
-/** A place on the ground of some body that nothing has to stand at, such as the middle of a town. */
+/** A place on the ground of some body that nothing has to stand at, such as the middle of a town, and how wide to see it. */
 export interface PlaceOnBody {
   readonly on: Id;
   /** Its longitude and its latitude on that ground, in degrees. */
   readonly at: Pair;
+  /** How wide the view is that shows it, in metres. */
+  readonly width: number;
 }
 
 /** Where on the ground a thing lies. One without a place of its own lies where its parent does. */

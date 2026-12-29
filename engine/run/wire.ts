@@ -142,8 +142,8 @@ export function wire({
       else wishForThing(view.chosen);
       return next;
     },
-    dated(view, date, doubt) {
-      const next = doubt ? goNear(known(), view, date, doubt) : goTo(known(), view, date);
+    dated(view, date, doubt, over) {
+      const next = doubt ? goNear(known(), view, date, doubt, over) : goTo(known(), view, date);
       if (!next) wishForThing(view.chosen);
       return next;
     },

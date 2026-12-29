@@ -9,12 +9,17 @@ const COLUMNS = HEAD.split(',').length;
 /** The furthest that a town can reach, in metres. Whatever says more has a digit too many. */
 const FURTHEST = 200_000;
 
+/** A town in a table, by the name that the table gives it. */
+export interface TownCalled extends TownInTable {
+  readonly name: string;
+}
+
 /** Reads the towns out of a table, whose form `TownsInFiles` gives. */
-export function townsIn(table: string, { years }: WordsOfTowns): Checked<readonly TownInTable[]> {
+export function townsIn(table: string, { years }: WordsOfTowns): Checked<readonly TownCalled[]> {
   const [head, ...rows] = table.trimEnd().split(/\r?\n/);
   if (head?.replace(/^\uFEFF/, '') !== HEAD) return { fault: `Its first line has to be "${HEAD}".` };
   if (rows.length === 0) return { fault: 'It has no towns. Give it one row for each.' };
-  const towns: TownInTable[] = [];
+  const towns: TownCalled[] = [];
   for (const [at, row] of rows.entries()) {
     const { value: town, fault } = townIn(row.split(','), years);
     // The head is line 1.
@@ -24,10 +29,11 @@ export function townsIn(table: string, { years }: WordsOfTowns): Checked<readonl
   return { value: towns };
 }
 
-function townIn(cells: readonly string[], years: readonly number[]): Checked<TownInTable> {
+function townIn(cells: readonly string[], years: readonly number[]): Checked<TownCalled> {
   if (cells.length !== COLUMNS)
     return { fault: `are ${cells.length} columns, and there have to be ${COLUMNS}.` };
-  const [, longitude = '', latitude = '', began = '', ended = '', from = '', told = ''] = cells;
+  const [name = '', longitude = '', latitude = '', began = '', ended = '', from = '', told = ''] = cells;
+  if (name.trim() === '') return { fault: 'the name is missing.' };
   const at = [numberIn(longitude), numberIn(latitude)] as const;
   if (!(Math.abs(at[0]) <= 180)) return { fault: `the longitude is no number from -180 to 180.` };
   if (!(Math.abs(at[1]) <= 90)) return { fault: `the latitude is no number from -90 to 90.` };
@@ -60,6 +66,7 @@ function townIn(cells: readonly string[], years: readonly number[]): Checked<Tow
   }
   return {
     value: {
+      name: name.trim(),
       at,
       reaches: all,
       ...(start !== undefined && { began: start }),

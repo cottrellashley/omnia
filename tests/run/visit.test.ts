@@ -169,6 +169,11 @@ describe('what is asked for', () => {
       { choose: 'block:one/nowhere' },
       { open: { ...FIRST, width: 1e30 } },
       { open: { ...FIRST, chosen: 'block:one/nowhere' } },
+      {
+        date: FIRST.date,
+        doubt: { days: 1, nanoseconds: 0 },
+        over: { on: 'block:one/nowhere', at: [0, 0], width: 1e4 },
+      },
     ];
     for (const action of wrong) {
       const next = visit.next([asked(9, action)]);

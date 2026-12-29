@@ -1,10 +1,11 @@
 import { withCommas } from '../../contract/checked.ts';
-import { asTyped, type NameEntry, type Piece, type TimeEntry } from '../../contract/directory.ts';
+import { asTyped, type NameEntry, type Piece, type TimeEntry, wordsTyped } from '../../contract/directory.ts';
 import type { Id } from '../../contract/names.ts';
 import { nameOn, type Thing } from '../../contract/things.ts';
 import { compareDates, type ExactDate } from '../../contract/time/dates.ts';
 import { type Block, inOrder } from '../block.ts';
 import { CannotCook } from '../cannot.ts';
+import { type TownsOnGlobes, townsNamedIn } from './towns.ts';
 
 /** How many entries a piece of an index holds at most. */
 export const MOST_ENTRIES = 128;
@@ -27,12 +28,17 @@ function wayTo(block: Block, id: Id): readonly Id[] {
   return [...(parent === undefined ? [] : wayTo(block, parent)), id];
 }
 
-/** Every name that anything in a block has had, by the letters that a person would type. */
-export function namesIn(block: Block): Piece<NameEntry, string>[] {
+/** Every name that anything in a block has had, by the letters that a person would type, and the towns of its globes. */
+export function namesIn(block: Block, onGlobes: TownsOnGlobes = new Map()): Piece<NameEntry, string>[] {
+  const towns = townsNamedIn(block, onGlobes);
   const entries = [
     ...block.things.flatMap((id) => {
       const { parent, ...thing } = block.thing(id);
-      return called(block, { ...thing, of: { thing: id }, at: id, around: parent });
+      const entries = called(block, { ...thing, of: { thing: id }, at: id, around: parent });
+      return entries.map((entry) => {
+        const town = towns.of(id, entry.from, entry.until);
+        return town ? { ...entry, of: { thing: id, town } } : entry;
+      });
     }),
     ...block.happenings.flatMap(({ id, where, ...happening }) => {
       const at = where === 'everywhere' ? block.root : where.thing;
@@ -43,8 +49,16 @@ export function namesIn(block: Block): Piece<NameEntry, string>[] {
         around: at,
       });
     }),
+    ...towns.entries,
   ];
-  return inPieces(entries, ({ typed }) => typed, inOrder);
+  return inPieces(entries, ({ typed }) => typed, inOrder, underEachWord);
+}
+
+/** An entry once for each word of its name, turned so that this word comes first. */
+export function underEachWord(entry: NameEntry): readonly NameEntry[] {
+  const words = wordsTyped(entry.typed);
+  const turned = words.map((_, at) => [...words.slice(at), ...words.slice(0, at)].join(' '));
+  return turned.length > 0 ? [...new Set(turned)].map((typed) => ({ ...entry, typed })) : [entry];
 }
 
 /** The entries of something, one for each name that it has had. */
@@ -89,15 +103,23 @@ function later(one: ExactDate, other: ExactDate): ExactDate {
   return compareDates(one, other) < 0 ? other : one;
 }
 
-/** Cuts an index into pieces. Of two entries with one key or one rank, the one that is given first comes first. */
+/**
+ * Cuts an index into pieces. Of two entries with one key or one rank, the one that is given first comes first. What does not
+ * fit into the first piece can stand in the others more than once, each time under another key.
+ */
 export function inPieces<Entry extends { readonly rank: number }, Key>(
   given: readonly Entry[],
   keyOf: (entry: Entry) => Key,
   order: (a: Key, b: Key) => number,
+  furtherOf: (entry: Entry) => readonly Entry[] = (entry) => [entry],
 ): Piece<Entry, Key>[] {
-  const entries = given.toSorted((a, b) => order(keyOf(a), keyOf(b)));
+  const byKey = (a: Entry, b: Entry) => order(keyOf(a), keyOf(b));
+  const entries = given.toSorted(byKey);
   const highest = new Set(entries.toSorted((a, b) => b.rank - a.rank).slice(0, MOST_ENTRIES));
-  const others = entries.filter((entry) => !highest.has(entry));
+  const others = entries
+    .filter((entry) => !highest.has(entry))
+    .flatMap(furtherOf)
+    .toSorted(byKey);
   const further = Array.from({ length: Math.ceil(others.length / MOST_ENTRIES) }, (_, at) => {
     return others.slice(at * MOST_ENTRIES, (at + 1) * MOST_ENTRIES);
   });

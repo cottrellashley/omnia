@@ -33,6 +33,11 @@ export interface RulesOfGlobe {
   readonly yearZero: number;
 }
 
+/** The day on which the year 0 of a release begins. */
+export function yearZeroOf({ release }: Pick<Block, 'release'>): number {
+  return calendarOf(release.calendar).value?.read('0').value?.from.day ?? 0;
+}
+
 /** The rules for the ground of a thing. Nothing, where no recipe gives any, or where it never has a ground. */
 export function rulesOf(
   block: Pick<Block, 'release' | 'typical' | 'ball' | 'thing'>,
@@ -40,12 +45,11 @@ export function rulesOf(
 ): RulesOfGlobe | undefined {
   const [rules, ball] = [block.typical(id), block.ball(id)];
   if (!rules || !ball || !hasGround(ball.phases)) return undefined;
-  const yearZero = calendarOf(block.release.calendar).value?.read('0').value?.from.day ?? 0;
   return {
     rules,
     radius: largestGround(ball.phases),
     since: block.thing(id).life.start.date,
-    yearZero,
+    yearZero: yearZeroOf(block),
   };
 }
 
