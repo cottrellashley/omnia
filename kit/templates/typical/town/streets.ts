@@ -60,7 +60,6 @@ export function* laidInTown(
   const covers = coversOn(town, rules, day);
   const [onYards, onSquares, onPavements, onStreets] = ORDER.map((on) => ({ on, of: covers[on] }));
   const isBuilt = (place: Offset) => town.needs(place) <= reach && isOpen(place);
-  const isHere = (place: Offset) => isInBox(place, box) && isBuilt(place);
   for (const quarter of laid.quartersIn(box)) {
     for (const block of quarter.blocks) {
       const laidOn = block.isSquare ? onSquares : onYards;
@@ -73,11 +72,13 @@ export function* laidInTown(
       if (!onStreets?.of && !onPavements?.of) continue;
       const pavement = onPavements?.of?.wide ?? 0;
       const enough = street.isMain ? least / MAIN_SHOWS : least;
-      if (street.width + 2 * pavement < enough) continue;
+      const wide = street.width + 2 * pavement;
+      if (wide < enough) continue;
+      const isHere = (from: Offset, to: Offset) => {
+        return liesOver(from, to, wide / 2, box) && (isBuilt(from) || isBuilt(to));
+      };
       for (const line of stretchesOf(quarter, street, least, isHere)) {
-        if (onPavements?.of) {
-          yield { cover: onPavements.of.cover, on: onPavements.on, line, width: street.width + 2 * pavement };
-        }
+        if (onPavements?.of) yield { cover: onPavements.of.cover, on: onPavements.on, line, width: wide };
         if (onStreets?.of && street.width >= enough) {
           yield { cover: onStreets.of.cover, on: onStreets.on, line, width: street.width };
         }
@@ -120,12 +121,12 @@ function roundBlock({ placeOf, plan, long, wide }: Quarter, { along, across }: B
   return areaOf(line) > 0 ? line : line.toReversed();
 }
 
-/** The pieces of a street that lie where something is told, each with the corner before and the one after. */
+/** The pieces of a street that are there, by whoever says of the stretch between two corners whether it is. */
 function* stretchesOf(
   { placeOf, plan, long, wide }: Quarter,
   { along, across }: StreetHere,
   least: number,
-  isHere: (place: Offset) => boolean,
+  isHere: (from: Offset, to: Offset) => boolean,
 ): Generator<Offset[]> {
   const metres = (along[1] - along[0]) * long + (across[1] - across[0]) * wide;
   // A straight street has corners too, because it ends where the town does.
@@ -136,23 +137,36 @@ function* stretchesOf(
     return placeOf(along[0] + share * (along[1] - along[0]), across[0] + share * (across[1] - across[0]));
   };
   let line: Offset[] = [];
-  let [before, wasHere] = [placeAt(0), false];
-  for (let step = 0; step <= steps; step += 1) {
-    const place = step === 0 ? before : placeAt(step);
-    const here = isHere(place);
-    if (here) {
-      if (!wasHere && step > 0) line.push(before);
+  let before = placeAt(0);
+  for (let step = 1; step <= steps; step += 1) {
+    const place = placeAt(step);
+    if (isHere(before, place)) {
+      if (line.length === 0) line.push(before);
       line.push(place);
-    } else if (wasHere) {
-      line.push(place);
-      if (line.length > 1) yield line;
+    } else if (line.length > 0) {
+      yield line;
       line = [];
     }
-    [before, wasHere] = [place, here];
+    before = place;
   }
-  if (line.length > 1) yield line;
+  if (line.length > 0) yield line;
 }
 
-function isInBox([x, y]: Offset, { left, right, low, high }: Box): boolean {
-  return x >= left && x <= right && y >= low && y <= high;
+/**
+ * Whether the stretch of a street from one corner to the next lies over some of a box. The corners lie further from each
+ * other than a small tile is wide. So a street may cross a tile, or cover all of it, without any corner in it.
+ */
+function liesOver(
+  [fromX, fromY]: Offset,
+  [toX, toY]: Offset,
+  half: number,
+  { left, right, low, high }: Box,
+): boolean {
+  if (Math.max(fromX, toX) < left - half || Math.min(fromX, toX) > right + half) return false;
+  if (Math.max(fromY, toY) < low - half || Math.min(fromY, toY) > high + half) return false;
+  // A street that runs past the box at an angle has all of it on one side.
+  const [x, y] = [toX - fromX, toY - fromY];
+  const far = half * Math.sqrt(x * x + y * y);
+  const aside = [low, high].flatMap((up) => [left, right].map((to) => x * (up - fromY) - y * (to - fromX)));
+  return Math.min(...aside) <= far && Math.max(...aside) >= 0 - far;
 }
