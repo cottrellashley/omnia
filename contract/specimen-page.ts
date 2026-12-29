@@ -40,6 +40,11 @@ export interface SpecimenOnPage {
   readonly surfaces: readonly SurfaceOnPage[];
   readonly pieces: readonly PieceOnPage[];
   readonly block?: BlockOnPage;
+  /**
+   * The block that was cut out of a surface, where there is one: which piece it is in, and which form of that piece it is.
+   * Its fifth flat side lies in that surface.
+   */
+  readonly cutOut?: readonly [piece: number, form: number];
 }
 
 export interface SurfaceOnPage {

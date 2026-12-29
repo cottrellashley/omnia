@@ -349,7 +349,7 @@ fn grains_looked(place: vec3f, each: f32, pixel: f32, facing: vec3f, sight: vec3
   let found = grain_at(place + each * (0.07 * waves(at * 2.3) + 0.026 * toothed), each);
   let stuff = stuffs[found.stuff];
   let lamp = into_sample(picture.lamp.xyz);
-  let speck = Speck(stuff, place, facing, sight, eye, lamp, pixel, each, found.grain, 2 * chances(found.grain) - 1, vec2u(0), vec3f(0), 1);
+  let speck = Speck(stuff, place, facing, sight, eye, lamp, pixel, each, found.grain, 2 * chances(found.grain) - 1, vec2u(0), vec3f(0), 1, false);
   let halfway = normalize(lamp + eye);
   var out: Looked;
   switch stuff.look {

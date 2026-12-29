@@ -1,9 +1,12 @@
 # A piece of a road, 40 mm long and 34 mm deep: broken stones that black bitumen holds together. All of it was arranged by eye.
+#
+# The way on leads into a grain of sand in its face. That is quartz, as in granite.
 specimen: block:matter/asphalt/block
 names: [{ name: Asphalt, language: en }]
 shows: picture
 reach: 3.1e-2
 top: 1.4e-2
+next: { specimen: block:matter/granite/quartz, at: [-0.0018, 0.0015, 0.01405] }
 medium: { dark: "#090909", light: "#525456" }
 pieces:
   - name: block
@@ -13,5 +16,38 @@ pieces:
         rough: 0.86
         look: fired
         wide: 4.2e-3
+  - name: grain of quartz
+    made of:
+      - {
+          solid:
+            {
+              corners:
+                [
+                  [0.000211, 0, 0.000423],
+                  [-0.000262, 0.000197, 0.000372],
+                  [3.71e-5, -0.000346, 0.000304],
+                  [0.000285, 0.000305, 0.000246],
+                  [-0.000485, -7.03e-5, 0.000189],
+                  [0.000484, -0.000253, 0.000156],
+                  [-0.000151, 0.00046, 0.000101],
+                  [-0.000285, -0.000449, 5.27e-5],
+                  [0.000554, 0.000166, 0],
+                  [-0.000572, 0.000193, -5.27e-5],
+                  [0.000239, -0.000419, -9.84e-5],
+                  [0.000175, 0.000458, -0.000159],
+                  [-0.000473, -0.000225, -0.00021],
+                  [0.000468, -8.44e-5, -0.000251],
+                  [-0.000246, 0.000287, -0.000307],
+                  [-4.49e-5, -0.000284, -0.000365],
+                  [0.000148, 0.000103, -0.000389],
+                ],
+            },
+          wash: "#d8cdb9",
+          rough: 0.62,
+          glow: 0.12,
+          look: frosted,
+          wide: 1.8e-3,
+        }
+    copies: [{ places: [{ at: [-0.0018, 0.0015, 0.01371] }] }]
 evidence:
   - { source: block:matter/source/by-eye, sure: example }

@@ -8,11 +8,14 @@
 # one of these beaches. How many there are of each colour was chosen by eye, and so were their shapes. How they lie follows
 # from a rule: balls of these sizes fell into a box and came to rest on each other, and the heap was cut out of them. So this
 # is one pinch of many, and no sand that anybody has picked up.
+#
+# The way on leads into the grain in the middle. That is quartz, as in granite.
 specimen: block:matter/sand/block
 names: [{ name: Sand, language: en }]
 shows: picture
 reach: 0.0059
 top: 0.001
+next: { specimen: block:matter/granite/quartz, at: [0, 0, 9.1e-4] }
 medium: { dark: "#0a0908", light: "#595350" }
 pieces:
   - name: inside

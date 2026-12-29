@@ -1,3 +1,4 @@
+import type { TimeEntry } from '../../contract/directory.ts';
 import type { Id } from '../../contract/names.ts';
 import type { Outside } from '../../contract/outside.ts';
 import type { Release } from '../../contract/release.ts';
@@ -29,6 +30,8 @@ export interface Parts {
   readonly line?: AboutLine | undefined;
   /** What the root of the release says of all of it, once it is here. */
   readonly release: Omit<Release, 'clocks'> | undefined;
+  /** What took place in the block, or the most important of it, once that is here. */
+  readonly happened?: readonly TimeEntry[] | undefined;
   /**
    * The outside of each thing on the way to another, from the root of the tree down to that one. The way is empty where
    * the release has no such thing.

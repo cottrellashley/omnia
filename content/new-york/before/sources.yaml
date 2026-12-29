@@ -1,0 +1,32 @@
+# Where the land before New York is known from. Its recipes were written by a program, out of these.
+
+source: block:new-york/floor
+title: Continuously Updated Digital Elevation Model, a ninth of an arc second, the land and the floor of the sea
+by: NOAA, National Centers for Environmental Information
+link: https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_ninth_Topobathy_2014_8483/index.html
+licence: In the public domain
+credit: "Heights and the floor of the harbour: NOAA"
+
+---
+source: block:new-york/sea-that-rose
+title: Sea-level changes along the U.S. Atlantic coast
+by: S. E. Engelhart, W. R. Peltier and B. P. Horton, in Oceanography 24
+link: https://doi.org/10.5670/oceanog.2011.28
+licence: Facts. Only the numbers are used.
+credit: Engelhart, Peltier and Horton, 2011
+
+---
+source: block:new-york/old-pollen
+title: Holocene vegetation, climate, and fire history of the Hudson Highlands, southeastern New York, USA
+by: T. E. Maenza-Gmelch, in The Holocene 7
+link: https://doi.org/10.1177/095968369700700103
+licence: Facts. Only what grew when is used.
+credit: Maenza-Gmelch, 1997
+
+---
+source: block:new-york/island-of-1609
+title: The Mannahatta project, the ecological communities and streams of Manhattan Island in 1609
+by: E. W. Sanderson and M. Brown, in Northeastern Naturalist 14
+link: https://doi.org/10.1656/1092-6194(2007)14[545:MAEFAT]2.0.CO;2
+licence: Facts. Only how much there was of each kind of ground is used.
+credit: Sanderson and Brown, 2007

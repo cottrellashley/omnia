@@ -12,9 +12,9 @@ Going far down into matter is what Omnia has and others do not. A person who zoo
 ## The order
 
 1. What a specimen holds, and its page. Built.
-2. From a wall of New York into its brick, in the engine, with no jump that anybody can see. It is built and joined to the engine ([D-0114](../decisions/0114-which-thing-leads-down.md)). A plain ground stands in for the real wall until that is in the engine.
-3. The same for whatever else New York shows most: stone, glass, asphalt, concrete and metal. A plain way down for every other kind of material, so that no part of the city is a dead end.
-4. The steps below a material, down to the end of the ruler. Pond water and granite come first.
+2. From a wall of New York into its brick, in the engine, with no jump that anybody can see. Built ([D-0114](../decisions/0114-which-thing-leads-down.md), [D-0117](../decisions/0117-a-surface-gives-way-to-its-sample.md)).
+3. The same for whatever else New York shows. Built for thirteen materials ([D-0116](../decisions/0116-a-sample-for-every-material-of-a-town.md)). Concrete, asphalt, cut stone and bitumen still have plain blocks.
+4. The steps below a material, down to the end of the ruler. Pond water, granite and a leaf are whole. Brick, concrete, asphalt, bitumen, cut stone, sand and gravel join granite at its grain of quartz. Steel, copper, glass, wood, earth and turf still end at their first sample.
 
 ## The way down
 
@@ -78,4 +78,4 @@ Frozen water has a way of its own: a block of ice with its bubbles, the six-side
 
 ## Read first
 
-[design.md](../design.md): "Into matter, and why the zoom never ends", "Crossings", "The view". [plan.md](../plan.md), part 1b. Decision notes [D-0010](../decisions/0010-the-real-scope.md), [D-0040](../decisions/0040-what-is-in-front-and-what-stands-in.md), [D-0090](../decisions/0090-space-is-seen-in-perspective.md), [D-0110](../decisions/0110-what-a-thing-is-made-of.md), [D-0111](../decisions/0111-matter-looks-as-a-camera-would-show-it.md) [D-0112](../decisions/0112-the-way-into-a-specimen.md), [D-0114](../decisions/0114-which-thing-leads-down.md) and [D-0115](../decisions/0115-which-way-a-surface-faces.md).
+[design.md](../design.md): "Into matter, and why the zoom never ends", "Crossings", "The view". [plan.md](../plan.md), part 1b. Decision notes [D-0010](../decisions/0010-the-real-scope.md), [D-0040](../decisions/0040-what-is-in-front-and-what-stands-in.md), [D-0090](../decisions/0090-space-is-seen-in-perspective.md), [D-0110](../decisions/0110-what-a-thing-is-made-of.md), [D-0111](../decisions/0111-matter-looks-as-a-camera-would-show-it.md) [D-0112](../decisions/0112-the-way-into-a-specimen.md), [D-0114](../decisions/0114-which-thing-leads-down.md) [D-0115](../decisions/0115-which-way-a-surface-faces.md) and [D-0117](../decisions/0117-a-surface-gives-way-to-its-sample.md).

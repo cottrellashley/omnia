@@ -8,11 +8,14 @@
 # and a last one on top. Which rocks there are, and how many stones of each, was chosen by eye. How they lie follows from a
 # rule: they fell into a box and came to rest on each other, and the sand fell on them and rolled into the gaps. So this is
 # one piece of many, and no roof that anybody has stood on.
+#
+# The way on leads into a crystal of quartz in the stone in the middle.
 specimen: block:matter/gravel/block
 names: [{ name: Gravel, language: en }]
 shows: picture
 reach: 0.046
 top: 0.009
+next: { specimen: block:matter/granite/quartz, at: [0, 0, 0.007297] }
 medium: { dark: "#0a0908", light: "#595350" }
 pieces:
   - name: roof
@@ -12934,6 +12937,38 @@ pieces:
               turned: { about: [0.443, 0.786, -0.432], by: 285.7 },
               size: 0.467,
             }
+  - name: crystal of quartz
+    made of:
+      - {
+          solid:
+            {
+              corners:
+                [
+                  [0.000219, 0, 0.000438],
+                  [-0.000267, 0.000201, 0.000379],
+                  [3.82e-5, -0.000357, 0.000314],
+                  [0.000336, 0.00036, 0.000289],
+                  [-0.000526, -7.63e-5, 0.000205],
+                  [0.000513, -0.000268, 0.000165],
+                  [-0.000173, 0.000528, 0.000116],
+                  [-0.00028, -0.000442, 5.18e-5],
+                  [0.000615, 0.000184, 0],
+                  [-0.000606, 0.000205, -5.6e-5],
+                  [0.000251, -0.000439, -0.000103],
+                  [0.000179, 0.000468, -0.000162],
+                  [-0.00051, -0.000243, -0.000227],
+                  [0.00051, -9.19e-5, -0.000273],
+                  [-0.000273, 0.000319, -0.000341],
+                  [-4.51e-5, -0.000285, -0.000367],
+                  [0.000162, 0.000112, -0.000424],
+                ],
+            },
+          wash: "#a7a5a1",
+          rough: 0.2,
+          look: glassy,
+          wide: 1.2e-3,
+        }
+    copies: [{ places: [{ at: [0, 0, 0.006947] }] }]
 evidence:
   - { source: block:matter/source/gravel-of-roofs, sure: measured, facts: [pieces] }
   - { source: block:matter/source/building-of-roofs, sure: example }

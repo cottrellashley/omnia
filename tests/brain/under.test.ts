@@ -87,6 +87,11 @@ describe.each<TinyWorld | 'street'>(['street', 'one', 'two'])('in world %s', { t
         for (const axis of [0, 1, 2] as const) {
           expect(Math.abs((under.met.out[axis] ?? 0) - truth.out[axis]), where).toBeLessThan(0.01);
         }
+        expect(under.met.colour === undefined, where).toBe(truth.colour === undefined);
+        for (const [nth, light] of (under.met.colour ?? []).entries()) {
+          const shown = Number.parseInt((truth.colour as string).slice(1 + 2 * nth, 3 + 2 * nth), 16) / 255;
+          expect(Math.abs(shownOf(light) - shown), where).toBeLessThan(STEP_OF_COLOUR);
+        }
       }
     }
     // Each sort was met often enough to say something, and few places lay too near to an edge.
@@ -223,6 +228,14 @@ function isSame(one: UnderMiddle | undefined, other: UnderMiddle | undefined): b
 
 /** So far to each side of the line, in metres, the same has to lie there. */
 const EDGE = 0.06;
+
+/** A page keeps red and blue in 32 steps, so a colour is off by half a step at most, and by a hair more from rounding. */
+const STEP_OF_COLOUR = 0.5 / 31 + 0.5 / 255;
+
+/** How a screen is told so much light, from 0 to 1. */
+function shownOf(light: number): number {
+  return light <= 0.003_130_8 ? light * 12.92 : 1.055 * light ** (1 / 2.4) - 0.055;
+}
 
 /** A place on a ground from which the line of sight comes to one of its buildings, more often than not. */
 function randomPlace({ ground, date, flat }: GroundToMeet, share: () => number): Offset {

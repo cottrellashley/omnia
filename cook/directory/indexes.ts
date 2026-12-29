@@ -1,5 +1,6 @@
 import { withCommas } from '../../contract/checked.ts';
 import { asTyped, type NameEntry, type Piece, type TimeEntry } from '../../contract/directory.ts';
+import type { Id } from '../../contract/names.ts';
 import type { NameByDate } from '../../contract/things.ts';
 import { compareDates, type ExactDate } from '../../contract/time/dates.ts';
 import { type Block, inOrder } from '../block.ts';
@@ -12,11 +13,18 @@ export const MOST_ENTRIES = 128;
 export const MOST_PIECES = 1024;
 
 /** The happenings of a block, by the date on which each starts. */
-export function timesIn({ happenings }: Block): Piece<TimeEntry, ExactDate>[] {
-  const entries = happenings.map(({ id, names, life, where, rank, clock, begins, ends }): TimeEntry => {
-    return { id, names, life, where, rank, ...(clock && { clock }), begins, ends };
+export function timesIn(block: Block): Piece<TimeEntry, ExactDate>[] {
+  const entries = block.happenings.map(({ id, names, life, where, rank, clock, begins, ends }): TimeEntry => {
+    const way = where === 'everywhere' ? undefined : wayTo(block, where.thing);
+    return { id, names, life, where, ...(way && { way }), rank, ...(clock && { clock }), begins, ends };
   });
   return inPieces(entries, ({ life }) => life.start.date, compareDates);
+}
+
+/** Every thing from the root of the tree down to one. */
+function wayTo(block: Block, id: Id): readonly Id[] {
+  const { parent } = block.thing(id);
+  return [...(parent === undefined ? [] : wayTo(block, parent)), id];
 }
 
 /** Every name that anything in a block has had, by the letters that a person would type. */

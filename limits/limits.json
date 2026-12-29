@@ -606,8 +606,9 @@
     },
     "sample": {
       "limit": "A sample of matter that opens in what it lies in",
-      "proposed": "It begins to show at a width of 45 times its reach, and hides all of that at 2.2 times. It never begins before what it lies in has hidden the last one",
+      "proposed": "It begins to show at a width of 45 times its reach, or of 18 times where it was cut out of a surface as one block. It hides all of that at 2.2 times. It never begins before what it lies in has hidden the last one",
       "opensAtReaches": 45,
+      "blockOpensAtReaches": 18,
       "hidesAtReaches": 2.2
     },
     "underMiddle": {
@@ -732,9 +733,10 @@
     },
     "whole": {
       "limit": "The end of the ruler on a date",
-      "proposed": "Where the whole is as large in the picture as at the end of the whole ruler. Over the first 7th of the doublings by which the whole grows, and over 7 of them at most, the end stands still. A view within 8 times of the end goes along with it",
+      "proposed": "Where the whole is as large in the picture as at the end of the whole ruler. Over the first 7th of the doublings by which the whole grows, and over 7 of them at most, the end stands still. Over 1 doubling before that is over, and over as many after it, the end takes up the growth evenly. A view within 8 times of the end goes along with it",
       "standsForPartOf": 7,
       "standsForDoublings": 7,
+      "slowsForDoublings": 1,
       "goesAlongWithin": 8
     },
     "changeOfPace": {
