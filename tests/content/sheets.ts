@@ -2,7 +2,15 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parseAllDocuments } from 'yaml';
 import { GUTTER } from '../../contract/grids.ts';
-import { ACROSS_COLOUR, BYTES_IN_PICTURE, fromFolded } from '../../contract/pictures.ts';
+import {
+  ACROSS_COLOUR,
+  ACROSS_GROUND,
+  ALWAYS,
+  BYTES_IN_PICTURE,
+  changedBy,
+  fromFolded,
+  type Picture,
+} from '../../contract/pictures.ts';
 import { type Direction, FACES, TILE_PIXELS } from '../../contract/tiles.ts';
 import { type FoldedTile, tilesInFolded } from '../../cook/map/folded.ts';
 
@@ -21,6 +29,8 @@ interface SheetTold {
   readonly folded: string;
   /** From which year to which it is seen. The usual look has none. */
   readonly life?: { readonly start?: number; readonly end?: number };
+  /** From which year to which each of its spots comes to its usual look. Only a sheet of the ground before says so. */
+  readonly before?: { readonly start: number; readonly end: number };
 }
 
 export interface Sheet extends SheetTold {
@@ -30,17 +40,68 @@ export interface Sheet extends SheetTold {
 
 /** The sheets of a body at one level: those of its usual look, or those that belong to a year alone. */
 export function sheetsOf(body: string, wanted: number, year?: number): readonly Sheet[] {
+  return toldOf(body)
+    .filter(({ level, life, before }) => {
+      return level === wanted && !before && (year === undefined ? !life : isWithin(year, life));
+    })
+    .map((told) => ({ ...told, tiles: tilesOf(told).map((tile) => tile?.colour ?? new Uint8Array()) }));
+}
+
+function toldOf(body: string): readonly SheetTold[] {
   const recipe = parseAllDocuments(readFileSync(resolve(FOLDER, `${body}.yaml`), 'utf8'));
-  const { sheets = [] } = recipe.map((one) => one.toJS()?.picture).find((one) => one) ?? {};
-  return (sheets as readonly SheetTold[])
-    .filter(({ level, life }) => level === wanted && (year === undefined ? !life : isWithin(year, life)))
-    .map((told) => {
-      const file = new Uint8Array(readFileSync(resolve(FOLDER, told.folded)));
-      const { value = [], fault } = tilesInFolded(file, told.across * told.up, { bytes: [BYTES_IN_PICTURE] });
-      if (fault) throw new Error(`${told.folded}: ${fault}`);
-      const coloursOf = (tile: FoldedTile) => (tile && fromFolded(tile).value?.colour) ?? new Uint8Array();
-      return { ...told, tiles: value.map(coloursOf) };
-    });
+  return recipe.map((one) => one.toJS()?.picture).find((one) => one)?.sheets ?? [];
+}
+
+/** The tiles of a sheet, in rows from the top down. A sheet of the ground before leaves out those that never changed. */
+function tilesOf({ folded, across, up, before }: SheetTold): readonly (Picture | undefined)[] {
+  const file = new Uint8Array(readFileSync(resolve(FOLDER, folded)));
+  const told = { bytes: [BYTES_IN_PICTURE], canLack: before !== undefined };
+  const { value = [], fault } = tilesInFolded(file, across * up, told);
+  if (fault) throw new Error(`${folded}: ${fault}`);
+  return value.map((tile: FoldedTile) => tile && fromFolded(tile).value);
+}
+
+/** How a spot was before it came to its usual look. */
+export interface SpotBefore {
+  /** The years in which its shore and its colours were half changed. What has always been as it is now has none. */
+  readonly shoreCame: number | undefined;
+  readonly coloursCame: number | undefined;
+  readonly colour: readonly number[];
+  readonly isLand: boolean;
+}
+
+/** Looks places up in the ground before of a body, on sheets that each hold a whole face at this level. */
+export function groundBefore(body: string, wanted: number): (lon: number, lat: number) => SpotBefore {
+  const sheets = toldOf(body)
+    .filter(({ level, before }) => level === wanted && before)
+    .map((told) => ({ ...told, tiles: tilesOf(told) }));
+  return (lon, lat) => {
+    const { face, right, down } = placeOn(lon, lat);
+    const sheet = sheets.find((one) => one.face === face);
+    if (!sheet?.before) throw new Error(`No sheet of level ${wanted} says how ${lon}, ${lat} was before.`);
+    const [column, row] = [Math.floor(right * sheet.across), Math.floor(down * sheet.up)];
+    const tile = sheet.tiles[row * sheet.across + column];
+    if (!tile) return { shoreCame: undefined, coloursCame: undefined, colour: [], isLand: false };
+    const pixel = (across: number, gutter: number) => {
+      const [x, y] = [right * sheet.across - column, down * sheet.up - row];
+      const within = across - 2 * gutter;
+      return 4 * ((gutter + Math.floor(y * within)) * across + gutter + Math.floor(x * within));
+    };
+    const [at, told] = [pixel(ACROSS_COLOUR, GUTTER), pixel(ACROSS_GROUND, GUTTER / 2)];
+    return {
+      shoreCame: yearOf(tile.ground[told + 2] as number, sheet.before),
+      coloursCame: yearOf(tile.ground[told + 3] as number, sheet.before),
+      colour: [...tile.colour.subarray(at, at + 3)],
+      isLand: (tile.colour[at + 3] as number) > 127.5,
+    };
+  };
+}
+
+/** The year in which a spot with such a number is half changed. */
+function yearOf(number: number, { start, end }: { readonly start: number; readonly end: number }) {
+  if (number <= ALWAYS) return undefined;
+  const years = Array.from({ length: end - start + 1 }, (_, at) => start + at);
+  return years.find((year) => changedBy((year - start) / (end - start), number) >= 0.5) ?? end;
 }
 
 function isWithin(year: number, life: SheetTold['life']): boolean {

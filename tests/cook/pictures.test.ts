@@ -260,7 +260,7 @@ describe('a picture with a sheet that tells how the ground was before', () => {
   const then: MadeUpGround = (way) => ({
     ...ground(way),
     colour: [150, 100, 60],
-    before: { ownShore: 0, changed: way[1] < -0.1 ? 0.5 : undefined },
+    before: { coloursCame: way[1] < -0.1 ? 0.5 : undefined },
   });
   const folder = ownFolder();
   const map = { of: GLOBE, source: 'block:small/made-up', detail: 1e4 };
@@ -315,7 +315,7 @@ describe('a picture with a sheet that tells how the ground was before', () => {
   test('goes by the coarser one of two levels, and needs none where the finer one says that nothing changed', async () => {
     const narrow: MadeUpGround = (way) => ({
       ...then(way),
-      before: { ownShore: 0, changed: way[1] < -0.5 ? 0.5 : undefined },
+      before: { coloursCame: way[1] < -0.5 ? 0.5 : undefined },
     });
     const before = { start: 1300, end: 1500 };
     const old = drawSheets(`${folder}/narrow`, narrow, [QUARTERS, FINEST]).map((sheet) => {

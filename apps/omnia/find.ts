@@ -1,9 +1,11 @@
-import type { NameEntry } from '../../contract/directory.ts';
+import type { NameEntry, TimeEntry } from '../../contract/directory.ts';
+import type { Id } from '../../contract/names.ts';
 import type { Release } from '../../contract/release.ts';
 import {
   addSpan,
   compareDates,
   type ExactDate,
+  type Span,
   spanBetween,
   spanOf,
   toNanoseconds,
@@ -12,6 +14,7 @@ import type { Action } from '../../engine/act/actions.ts';
 import type { Found, Shown } from '../../engine/act/notices.ts';
 import type { Dated } from './ages.ts';
 import { byId, fitted, write } from './by-id.ts';
+import { meant } from './meant.ts';
 import { whenInWords } from './words.ts';
 
 /*
@@ -21,6 +24,8 @@ import { whenInWords } from './words.ts';
 
 export interface Finder {
   opened(dated: Dated): void;
+  /** What took place in the block, and so how sure the date of each moment is. */
+  happened(happened: readonly TimeEntry[]): void;
   shown(shown: Shown): void;
   found(found: Found): void;
   /** Opens the field, for whoever has the keys at hand. */
@@ -45,14 +50,23 @@ export function dateFor(
   return addSpan(from, spanOf(toNanoseconds(spanBetween(from, until ?? present)), 2n));
 }
 
+/** How far off the date of a moment may lie, by the name that the block has for it. */
+export type Doubts = ReadonlyMap<Id, Span>;
+
 /** What the page does for whoever takes a name: first the date, so that the thing is there, and then the way to it. */
 export function wayTo(
   entry: NameEntry,
   now: ExactDate,
   { present }: Pick<Release, 'present'>,
+  doubts: Doubts = new Map(),
 ): readonly Action[] {
+  const { of, from } = entry;
   const date = dateFor(entry, now, present);
-  return [...(compareDates(date, now) === 0 ? [] : [{ date }]), { fly: { to: entry.at } }];
+  const flight: Action = { fly: { to: entry.at } };
+  if (compareDates(date, now) === 0) return [flight];
+  if ('happening' in of) return [meant(date, doubts.get(of.happening)), flight];
+  // The middle of the time in which a thing was there stands for all of that time.
+  return [compareDates(date, present) === 0 ? { date } : meant(date, spanBetween(from, date)), flight];
 }
 
 export function makeFinder(place: HTMLElement, act: (action: Action) => void): Finder {
@@ -64,6 +78,7 @@ export function makeFinder(place: HTMLElement, act: (action: Action) => void): F
   ];
   let dated: Dated | undefined;
   let now: ExactDate | undefined;
+  let doubts: Doubts = new Map();
   let entries: readonly NameEntry[] = [];
   /** Which of them the Enter key takes, or none yet. */
   let marked = -1;
@@ -83,7 +98,7 @@ export function makeFinder(place: HTMLElement, act: (action: Action) => void): F
     box.hidePopover();
     // The keys belong to the picture again, so that the arrows turn it and the space bar lets time run.
     place.focus({ preventScroll: true });
-    for (const action of wayTo(entry, now, dated.release)) act(action);
+    for (const action of wayTo(entry, now, dated.release, doubts)) act(action);
   };
 
   box.addEventListener('beforetoggle', ({ newState }) => {
@@ -106,6 +121,9 @@ export function makeFinder(place: HTMLElement, act: (action: Action) => void): F
   return {
     opened(given) {
       dated = given;
+    },
+    happened(given) {
+      doubts = new Map(given.map(({ id, life }) => [id, life.start.doubt]));
     },
     shown({ view }) {
       now = view.date;

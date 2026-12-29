@@ -59,6 +59,21 @@ describe('the way to it', () => {
     ]);
   });
 
+  test('says how far off the date may lie, so that nobody comes to a moment by night', () => {
+    const doubt = { days: 7, nanoseconds: 0 };
+    const moment = { ...entry, ...MOMENT, from: day(-50) };
+    const doubts = new Map([['block:one/flood', doubt]] as const);
+    expect(wayTo(moment, day(100), { present: PRESENT }, doubts)[0]).toEqual({ date: day(-50), doubt });
+    // The middle of the time in which a thing was there stands for all of that time, and the present for itself.
+    const gone = { ...entry, ...THING, from: day(0), until: day(50) };
+    expect(wayTo(gone, day(100), { present: PRESENT })[0]).toEqual({
+      date: day(25),
+      doubt: { days: 25, nanoseconds: 0 },
+    });
+    const late = { ...entry, ...THING, from: day(200) };
+    expect(wayTo(late, day(100), { present: PRESENT })[0]).toEqual({ date: PRESENT });
+  });
+
   test('goes to the date first, because nothing flies to what is not there', () => {
     expect(wayTo({ ...entry, ...MOMENT, from: day(-50) }, day(100), { present: PRESENT })).toEqual([
       { date: day(-50) },

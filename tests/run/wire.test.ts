@@ -5,6 +5,7 @@ import type { Action } from '../../engine/act/actions.ts';
 import { BEGINS_AFTER, COMES_OUT } from '../../engine/brain/coming.ts';
 import { turnBy } from '../../engine/brain/hand.ts';
 import { choose, type Widened, widened, zoomTo } from '../../engine/brain/moves.ts';
+import { goNear } from '../../engine/brain/near.ts';
 import { planOf } from '../../engine/brain/plan.ts';
 import { goTo } from '../../engine/brain/time.ts';
 import { widestOn } from '../../engine/brain/whole.ts';
@@ -130,8 +131,9 @@ describe.each(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
   function after({ view, inFull }: Widened, action: Action): Widened {
     const { smallest } = world.release.ruler;
     if ('date' in action) {
-      const next = goTo(known, view, action.date)?.view as View;
-      expect(next).toMatchObject({ width: view.width, date: action.date });
+      const { date, doubt } = action;
+      const next = (doubt ? goNear(known, view, date, doubt) : goTo(known, view, date))?.view as View;
+      expect(next).toMatchObject({ width: view.width, ...(!doubt && { date }) });
       return widened(known, next, view.date, inFull) as Widened;
     }
     let next: View | undefined;
@@ -168,8 +170,10 @@ describe.each(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
         const kind = lots.whole(0, 4);
         let action: Action = { choose: lots.thing() };
         if (kind === 0) action = { zoom: 2 ** lots.between(-20, 20) };
-        else if (kind === 1) action = { date: lots.date(lots.thing()) };
-        else if (kind === 2) action = { turn: [lots.between(-0.5, 0.5), lots.between(-0.5, 0.5)] };
+        else if (kind === 1) {
+          const doubt = { days: lots.whole(0, 400), nanoseconds: 0 };
+          action = { date: lots.date(lots.thing()), ...(lots.whole(0, 1) && { doubt }) };
+        } else if (kind === 2) action = { turn: [lots.between(-0.5, 0.5), lots.between(-0.5, 0.5)] };
         actions.set(actions.size + 1, action);
         visitor.act(action);
       }
