@@ -86,8 +86,10 @@ function* solidsOf(
       const at = on.inTile(way);
       if (!at || at[0] < 0 || at[1] < 0 || at[0] >= 1 || at[1] >= 1 || !under.isOpen(way, at)) continue;
       const rows = rowsOfStrip(town, quarter, strip);
-      for (const { from, to } of whenWithin(town.of, needsFor(laid.town, quarter, strip))) {
-        if (from >= asked.to || to <= asked.from) continue;
+      const goes = under.goesOn?.(way) ?? Number.POSITIVE_INFINITY;
+      for (const { from, to: left } of whenWithin(town.of, needsFor(laid.town, quarter, strip))) {
+        const to = Math.min(left, goes);
+        if (from >= asked.to || to <= Math.max(from, asked.from)) continue;
         // One day tells of the whole time. From so far up nobody sees one house make room for the next.
         const day = Math.min(to - 1, Math.max(from + 1, (asked.from + asked.to) / 2));
         const looked = rows.map((row) => lookedAt(row, { town, quarter, suited, styles, day }));
