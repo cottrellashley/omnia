@@ -26,7 +26,17 @@ function drawnOn(
 
 describe('from close by', () => {
   test('ground is drawn in ink and colour', () => {
-    for (const look of ['sea', 'land', 'ice', 'bare rock', 'red dust', 'sulphur', 'grey ice']) {
+    for (const look of [
+      'sea',
+      'land',
+      'ice',
+      'bare rock',
+      'red dust',
+      'sulphur',
+      'grey ice',
+      'cooling crust',
+      'green sea',
+    ]) {
       expect(drawnOn({ look }).drawn, look).toBe(1);
       expect(drawnOn({ look }).inked, look).toBeGreaterThan(0);
     }
@@ -41,6 +51,8 @@ describe('from close by', () => {
       'blue gas',
       'hazy gas',
       'thick cloud',
+      'glowing cloud',
+      'white cloud',
     ]) {
       for (const theme of THEMES) expect(drawnOn({ look }, { theme }), look).toEqual({ drawn: 0, inked: 0 });
     }

@@ -7,7 +7,7 @@ import limits from '../../limits/limits.json' with { type: 'json' };
 import type { Known } from '../plan/known.ts';
 import type { Need, RestsOn } from '../plan/plan.ts';
 import type { PartOfBuilding, ThrownBack } from '../plan/shapes.ts';
-import { type GroundOnBall, heightsUnder } from './land.ts';
+import { type GroundOnBall, type HeightsUnder, heightsUnder } from './land.ts';
 import { axesOfPlate } from './layers.ts';
 import { nearestIn } from './lives.ts';
 import {
@@ -22,7 +22,7 @@ import {
 import type { PlaceOnGround } from './over.ts';
 import { lineIn, onLine, outOfBall, type SightLine } from './sight-line.ts';
 import type { Asked } from './standing.ts';
-import { lengthOf, minus, outOf, times, type Vector } from './vectors.ts';
+import { type Axes, lengthOf, minus, outOf, times, type Vector } from './vectors.ts';
 import { risenAt } from './widths.ts';
 
 /*
@@ -76,6 +76,32 @@ export function underMiddle(
   };
 }
 
+/** Where the line of sight through the middle of a picture comes to the ground, by the heights that are held of it. */
+export interface LandUnder {
+  /** How far before the middle of the picture that is, toward the eye, in metres. */
+  readonly nearer: number;
+  readonly restsOn: RestsOn;
+}
+
+/**
+ * Finds that place in a picture without depth. Where several pieces of ground lie there, the smallest one says most of it.
+ * It gives nothing where none lies there, or where nothing is held of how high it is.
+ */
+export function landUnder(
+  known: Known,
+  date: ExactDate,
+  grounds: readonly GroundOnBall[],
+): LandUnder | undefined {
+  const [found] = grounds
+    .flatMap((on) => {
+      const { across, heights } = on.ground;
+      const found = heights && lineToGround(known, date, on);
+      return found ? [{ ...found, across }] : [];
+    })
+    .sort((one, other) => one.across - other.across);
+  return found && { nearer: found.nearer, restsOn: found.read.restsOn };
+}
+
 /** What lies under the middle on one piece of ground, or nothing where that piece does not lie there. */
 function underOn(
   known: Known,
@@ -84,16 +110,9 @@ function underOn(
   asked: readonly Asked[],
 ): (Under & { readonly across: number }) | undefined {
   const { ball, ground, outside } = on;
-  // Where the picture still has depth, or the ground still rises, nobody is close enough to come to anything.
-  if (ball.perspective > 0 || risenAt(ball.wide / ball.metre) < 1) return undefined;
-  const plate = on.place.plate ?? NO_PLATE;
-  const axes = axesOfPlate(plate, ball.outside, ball.axes, date);
-  const line = lineIn({ axes, at: ball.at }, ball.metre);
-  const radius = ball.radius / ball.metre;
-  const heights = heightsUnder(known, on, date);
-  const nearer = toTheGround(line, radius, on, heights.over);
-  const read = heights.read();
-  if (nearer === undefined || !isOnIt(onLine(line, nearer), radius, on)) return undefined;
+  const found = lineToGround(known, date, on);
+  if (!found) return undefined;
+  const { axes, line, nearer, plate, read } = found;
   const onGround = onLine(line, nearer);
   const standing = asked.find(({ ball: other, lives }) => other === ball && lives.plate === plate);
   const pages = standing ? pagesNear(standing, line) : [];
@@ -135,6 +154,33 @@ function underOn(
       ...pages.filter((page) => !isHeld(page)).map(({ page, bytes }) => ({ stays: page, bytes })),
     ],
   };
+}
+
+/** The line of sight through the middle of a picture, where it comes to a piece of ground. */
+interface LineToGround {
+  readonly plate: string;
+  /** The axes of that plate, along which the line is told. */
+  readonly axes: Axes;
+  readonly line: SightLine;
+  /** How far before the middle of the picture it comes to the ground. */
+  readonly nearer: number;
+  /** What says how high the ground lies there. */
+  readonly read: ReturnType<HeightsUnder['read']>;
+}
+
+/** Follows that line. It gives nothing where the middle of the picture shows none of that ground. */
+function lineToGround(known: Known, date: ExactDate, on: GroundOnBall): LineToGround | undefined {
+  const { ball } = on;
+  // Where the picture still has depth, or the ground still rises, nobody is close enough to come to anything.
+  if (ball.perspective > 0 || risenAt(ball.wide / ball.metre) < 1) return undefined;
+  const plate = on.place.plate ?? NO_PLATE;
+  const axes = axesOfPlate(plate, ball.outside, ball.axes, date);
+  const line = lineIn({ axes, at: ball.at }, ball.metre);
+  const radius = ball.radius / ball.metre;
+  const heights = heightsUnder(known, on, date);
+  const nearer = toTheGround(line, radius, on, heights.over);
+  if (nearer === undefined || !isOnIt(onLine(line, nearer), radius, on)) return undefined;
+  return { plate, axes, line, nearer, read: heights.read() };
 }
 
 /** What the line meets, and what that is made of as far as anybody says so. */

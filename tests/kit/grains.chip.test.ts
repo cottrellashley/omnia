@@ -57,3 +57,11 @@ describe.each(['bare rock', 'ice', 'sulphur', 'banded gas'])('below a map of %s'
     expect(sizeOf(await ask(look, WIDE, WIDE / 3))).toBeGreaterThan(0);
   });
 });
+
+test('clouds have heaps at every size, however near somebody comes', async () => {
+  for (const nearer of [10, 100, 1000]) {
+    expect(sizeOf(await ask('banded gas', WIDE, WIDE / nearer)), `${nearer} times nearer`).toBeGreaterThan(
+      0.03,
+    );
+  }
+});

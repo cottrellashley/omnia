@@ -357,3 +357,15 @@ parent: block:good/cloud
 place: { share: [-0.2, 0.1, 0.5] }
 rank: 5
 evidence: [{ source: block:good/by-rule, sure: example }]
+
+---
+# What ground the climate brings there, so that maps may name its kinds.
+typical ground: block:good/restless
+otherwise: land
+covers:
+  - { name: sand, look: sand, material: rock }
+  - { name: snow, look: ice, material: rock }
+kinds:
+  - { name: sand, on: [land], covers: [{ cover: sand }] }
+  - { name: snow field, on: [land], warmest: { least: -60, most: 0 }, covers: [{ cover: snow }] }
+evidence: [{ source: block:good/source, sure: made up }]

@@ -53,14 +53,36 @@ fn rough_grain(spot: Spot, mapped: f32) -> vec4f {
   return vec4f(0.03 * rough.xyz, 0.16 * rough.w);
 }
 
-// The tops of clouds, which the wind draws out from west to east and curls.
+// The tops of clouds. The wind draws the large ones out from west to east and curls them. From lower down they are heaps upon
+// heaps, with light on one side and shade in the gaps, and they go on so for as long as a place has digits. It takes at most
+// 9 readings.
 fn cloudy_grain(spot: Spot, mapped: f32) -> vec4f {
   let often = 0.14 / mapped;
   let slow = hills(often * vec3f(0.5, 0.5, 1) * spot.at + 2.3, often * spot.pixel);
   let at = spot.at + 0.35 / often * cross(spot.at, slow.xyz / 4);
   let threads = hills_on_hills(often * vec3f(1, 1, 2.6) * at, 2 * often * spot.pixel, 4, 0.36);
-  return vec4f(0, 0, 0, 0.17 * threads.w + 0.05 * slow.w);
+  var sum = vec4f(0, 0, 0, 0.17 * threads.w + 0.05 * slow.w);
+  // The sizes of the heaps stand on a ladder that begins at the body itself, so none of them slides as somebody goes nearer.
+  let finest = log(0.2 / spot.pixel) / log(HEAPS);
+  let coarsest = log(0.07 / mapped) / log(HEAPS);
+  var moved = slow.xyz;
+  for (var rung = max(ceil(coarsest), ceil(finest) - 4); rung <= finest; rung += 1) {
+    let each = pow(HEAPS, rung);
+    let seen = saturate(finest - rung) * saturate(rung - coarsest) * saturate(4 - finest + rung) * saturate(2 - each / MOST_OFTEN)
+      * pow(0.55, 3 - finest + rung);
+    if seen <= 0 { continue; }
+    // The large ones are still drawn out by the wind.
+    let long = mix(vec3f(0.55, 0.55, 1.5), vec3f(1), smoothstep(1000, 8000, each));
+    let heap = hills(each * long * spot.at + 0.55 * moved + 1.7 * rung, 1.8 * each * spot.pixel);
+    // A fold in soft hills makes round heaps with narrow gaps between them.
+    let over = smoothstep(-0.12, 0.12, heap.w) * 2 - 1;
+    sum += seen * vec4f(-0.06 * over * heap.xyz, 0.95 * (0.24 - abs(heap.w)));
+    moved = heap.xyz;
+  }
+  return sum;
 }
+// How many times as often the heaps of one size lie as those of the next larger one.
+const HEAPS = 2.6;
 
 // Craters that lie this often along the radius of a body can still be told apart by the digits of a place on it.
 const MOST_OFTEN = 1.5e5;
