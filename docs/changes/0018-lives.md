@@ -52,7 +52,7 @@ Done:
 - The way from skin, hair and leather down to the proteins that they are made of.
 - Shapes for the crowds of earlier dates: horses and all that they draw, ships under sail and under steam, the first cars, and people in the clothes of three ages ([D-0139](../decisions/0139-the-crowds-of-earlier-dates.md)).
 - The light that street lamps throw ([D-0178](../decisions/0178-each-lamp-lays-its-own-light.md)), and the seasons of trees and lawns ([D-0248](../decisions/0248-trees-and-lawns-follow-the-year.md)).
-- 21 plants of all ages and climates, and the table that says which of them stands where and when ([D-0251](../decisions/0251-the-plants-of-every-place-and-age.md)).
+- 21 plants of all ages and climates, and the table that says which of them stands where and when ([D-0255](../decisions/0255-the-plants-of-every-place-and-age.md)).
 
 Next, in this order: a way in for a needle, a frond, a blade of grass, moss and the bark of a tree, the paths of a crowd while time races, and fewer people and cars by night.
 

@@ -19,7 +19,7 @@
 
 **The kit knows kinds of things, and no place.** Which of them went where, and when, is for the recipe of a place to say.
 
-**A crowd can be one of 32 sorts.** There were 16. Since [D-0251](0251-the-plants-of-every-place-and-age.md) there is room for 64.
+**A crowd can be one of 32 sorts.** There were 16. Since [D-0255](0255-the-plants-of-every-place-and-age.md) there is room for 64.
 
 **A horse walks as a person does.** Its legs swing in two pairs, one half a round behind the other, by the way that it has gone. So the same moment shows the same step. The chip and the brain have the same table of limbs.
 

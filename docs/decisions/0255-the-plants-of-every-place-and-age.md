@@ -1,4 +1,4 @@
-# D-0251: The plants of every place and age
+# D-0255: The plants of every place and age
 
 - Date: 29 December 2026
 - Status: accepted. Every number here is a proposal that no laptop has measured
@@ -33,6 +33,10 @@
 
 **The Earth has 32 plants by age and climate** (`content/cosmos/typical.yaml`), from the first stalks 430 million years ago to the trees of today. 27 sources say when each lived and how high it grew. How often one is met beside another is an example.
 
+**A needle, a frond, a blade of grass and moss are parts of their own,** so that each can get a way in of its own. Where a ground says nothing of them by name, they count as leaves. So a fir of a town that was described before still leads into a leaf.
+
+**The scripts that made our materials are in the repository,** in `tools/matter`: those of the leaf, cloth, skin, hair, leather, rubber and glass fibre ([D-0138](0138-the-way-into-what-grows.md)). Whoever makes the way into a needle or into bark begins there.
+
 ## Why
 
 **Two lists and no models.** A model of each plant would be a file to load for each. A growth is some 20 numbers, and the chip works the rest out. New York loads nothing for plants that it does not have.
@@ -51,7 +55,7 @@
 
 ## What it changes
 
-`kit/looks/plants.ts` has the two lists. `kit/shaders/plants.ts` writes them down for the chip, and `sprays.wgsl`, `outlines.wgsl`, `leaves.wgsl` and `crowns.wgsl` read them. `kit/templates/crowd` has the same rule in `sprays.ts`, `leaves.ts` and `outlines.ts`. `engine/stages/ground/crowns.ts` paints the crowns in two goes. `contract/typical.ts` and `kit/typical.ts` have the parts of a globe. "What a picture of the ground holds by the many" in [limits.md](../limits.md) and "What is there by the many" in [design.md](../design.md) say it too.
+`kit/looks/plants.ts` has the two lists. `kit/shaders/plants.ts` writes them down for the chip, and `sprays.wgsl`, `outlines.wgsl`, `leaves.wgsl` and `crowns.wgsl` read them. `kit/templates/crowd` has the same rule in `sprays.ts`, `leaves.ts` and `outlines.ts`. `engine/stages/ground/crowns.ts` paints the crowns in two goes. `contract/typical.ts` and `kit/typical.ts` have the parts of a globe. `engine/brain/under.ts` says what counts as a leaf. `tools/matter` is a new folder, with a row in "The repository" of [plan.md](../plan.md). "What a picture of the ground holds by the many" in [limits.md](../limits.md) and "What is there by the many" in [design.md](../design.md) say it too.
 
 ## How it is tested
 
@@ -60,4 +64,5 @@
 - `tests/draw/crowns.chip.test.ts` reads the lists of leaves back from the chip, and holds that the first crowns give their room back.
 - `tests/draw/plants.chip.test.ts` draws a town, then a plant of another age, and then the town again, which looks as before.
 - `tests/cook/low-plants.test.ts` holds how low plants lie on the pages.
+- `tests/brain/under.test.ts` goes in on a fir, once where the ground says what a needle is made of, and once where it does not.
 - `tests/content/typical-ground.test.ts` holds the plants of the Earth against their ages. Every kind of ground gets what it asks for, cacti stand in the Americas alone, and the trees with leaves like tongues on the lands of the south alone.

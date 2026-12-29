@@ -14,4 +14,4 @@ A visit to New York starts as fast as before, because the crowns of the other pl
 
 **What is still missing.** The engine does not lay typical ground yet, so the plants show where a recipe names them. Needles, fronds, blades of grass and moss have no way in of their own yet. No laptop has drawn any of it.
 
-Decision note: [0251](../decisions/0251-the-plants-of-every-place-and-age.md).
+Decision note: [0255](../decisions/0255-the-plants-of-every-place-and-age.md).

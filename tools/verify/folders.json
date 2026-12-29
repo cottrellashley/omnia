@@ -25,6 +25,7 @@
     "tools/gather": [],
     "tools/bodies": [],
     "tools/climate": [],
+    "tools/matter": [],
     "tools/merge": [],
     "tools/numbers": ["apps/rig"],
     "tools/past": ["contract"],
