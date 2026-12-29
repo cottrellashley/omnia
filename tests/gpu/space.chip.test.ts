@@ -2,15 +2,20 @@ import { resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { type BallLaw, lawOf } from '../../contract/laws.ts';
 import type { CloudOutside, SwarmOutside } from '../../contract/outside.ts';
+import type { Point as Place } from '../../contract/places.ts';
 import type { Window } from '../../contract/view.ts';
+import { AGAIN } from '../../contract/webs.ts';
 import { depthOf, type Sight, sightOf } from '../../engine/plan/eye.ts';
 import type { Plan, PointSeen } from '../../engine/plan/plan.ts';
 import { TOGETHER } from '../../engine/plan/space.ts';
 import { POINT_BYTES } from '../../engine/stages/space/points.ts';
+import { THREADS } from '../../engine/stages/space/threads.ts';
 import { type OpenPage, type PinnedBrowser, startBrowser } from '../../tools/browser/browser.ts';
 import { type Looking, lights, lookAt, PERSPECTIVE, type SpaceSeen } from '../brain/strewn.ts';
 import { type PointShown, pointsNamed } from '../oracles/strewn.ts';
-import type { Before } from './space/page.ts';
+import { meetingNear } from '../oracles/webs.ts';
+import { randomWholes } from '../random.ts';
+import type { How } from './space/page.ts';
 import type { LaidOut } from './space/told.ts';
 
 /* Deep space on the chip: each star that it lays out is held against the rule, and its light against what there is. */
@@ -88,25 +93,6 @@ const SWARMS: readonly (readonly [string, SwarmOutside, readonly Looking[]])[] =
     [
       { width: 1.2e25, from: [30, 30] },
       { width: 2e24, from: [120, -10], at: [3e25, 0, 1e25] },
-    ],
-  ],
-  [
-    'the gas of a web',
-    lights({
-      look: 'gas',
-      seed: 4,
-      count: 8e7,
-      greatest: 4e7,
-      each: {
-        is: 'wisp',
-        radius: { least: 5e23, most: 1.5e24 },
-        light: { watts: { least: 1e35, most: 2e35 }, kelvin: { least: 3200, most: 40_000 } },
-      },
-      spread: { web: { radius: 4.4e26, voids: 9e24 } },
-    }),
-    [
-      { width: 5e25, from: [30, 30] },
-      { width: 1e25, from: [120, -10], at: [3e25, 0, 1e25] },
     ],
   ],
 ];
@@ -269,32 +255,23 @@ function brightnessOf(bits: number): number {
 const SMALL = windowOf(256, 144);
 
 /** How bright each pixel is that the stage draws of a plan into the dark. */
-async function lightsOf(
-  seen: SpaceSeen,
-  wall?: number,
-  before?: readonly Before[],
-  aSecond?: number,
-): Promise<readonly number[]> {
-  return lightsIn(await textOf(seen, wall, before, aSecond));
+async function lightsOf(seen: SpaceSeen, how?: How): Promise<readonly number[]> {
+  return lightsIn(await textOf(seen, how));
 }
 
-async function textOf(
-  seen: SpaceSeen,
-  wall?: number,
-  before?: readonly Before[],
-  aSecond?: number,
-): Promise<string> {
-  const text = await shown.page.evaluate(
-    ([seen, sight, wall, before, aSecond]) => space.draw(seen, sight, wall, before, aSecond),
-    [seen, sightIn(SMALL), wall, before, aSecond] as const,
-  );
+async function textOf(seen: SpaceSeen, how?: How): Promise<string> {
+  const text = await shown.page.evaluate(([seen, sight, how]) => space.draw(seen, sight, how), [
+    seen,
+    sightIn(SMALL),
+    how,
+  ] as const);
   expect(shown.faults).toEqual([]);
   return text;
 }
 
 /** All the light that the stage draws of a plan into the dark, and all that the pixels of a white glow stand for. */
 async function drawn(seen: SpaceSeen, wall?: number): Promise<{ all: number; glow: number; text: string }> {
-  const text = await textOf(seen, wall);
+  const text = await textOf(seen, wall === undefined ? {} : { wall });
   const lights = lightsIn(text);
   return { all: sumOf(lights), glow: sumOf(lights.map(unstretched)), text };
 }
@@ -351,6 +328,151 @@ function bodyAt(right: number, up: number, toward = 0): SpaceSeen {
   return { ...NOTHING, points: [{ ...point, watts, isLamp: true, strength: 1 } as unknown as PointSeen] };
 }
 
+describe('the gas of a web', { timeout: 60_000 }, () => {
+  /** The gas between galaxies whose empty places are so wide. */
+  const gasOf = (seed: number, voids: number): CloudOutside => {
+    const light = { watts: 1e40, kelvin: 6500 };
+    const spread = { web: { radius: 4.4e26, voids } };
+    return { name: 'gas', look: 'gas', material: 'gas', seed, rags: 1, light, spread } as CloudOutside;
+  };
+  /** How bright the gas is at each pixel of a picture, before the stage has lifted what is faint. */
+  const gasIn = async (gas: CloudOutside, looking: Looking) => {
+    return (await lightsOf(lookAt({ clouds: [gas] }, looking, SMALL))).map(unstretched);
+  };
+
+  test('has its threads and knots where the slow oracle finds them', async () => {
+    const chance = randomWholes(3n);
+    const places = Array.from({ length: 400 }, () => {
+      return [chance(0, THREADS.side), chance(0, THREADS.side), chance(0, THREADS.side)] as const;
+    });
+    const told = await shown.page.evaluate((places) => space.threads(places, 1), places);
+    expect(shown.faults).toEqual([]);
+    const near = (way: readonly number[], reach: number) =>
+      Math.exp(-(Math.hypot(...way) ** 2) / (2 * reach ** 2));
+    const off = {
+      ways: [] as number[],
+      threads: [] as number[],
+      knots: [] as number[],
+      sheets: [] as number[],
+    };
+    for (const [at, [thread, knot]] of told.entries()) {
+      const place = (places[at] as readonly number[]).map((step) => {
+        return ((step + 0.5) / THREADS.side) * AGAIN;
+      }) as unknown as Place;
+      const [toSheet, toThread, toKnot] = ([2, 3, 4] as const).map((many) => meetingNear(place, many));
+      if (toThread && Math.hypot(...toThread.way) < 0.2) {
+        off.ways.push(Math.hypot(...toThread.way.map((along, axis) => along - (thread[axis] as number) / 2)));
+      }
+      off.threads.push(thread[3] - (toThread ? toThread.full * near(toThread.way, 0.16) : 0));
+      off.knots.push(knot[0] - (toKnot ? toKnot.full * near(toKnot.way, 0.09) : 0));
+      off.sheets.push(knot[1] - (toSheet ? toSheet.full * near(toSheet.way, 0.06) : 0));
+    }
+    const shareWithin = (all: readonly number[], least: number) => {
+      return all.filter((one) => Math.abs(one) < least).length / all.length;
+    };
+    expect(off.ways.length).toBeGreaterThan(100);
+    // Some spots lie between more empty places than the chip tries.
+    expect(shareWithin(off.ways, 0.008)).toBeGreaterThan(0.97);
+    for (const all of [off.threads, off.knots, off.sheets])
+      expect(shareWithin(all, 0.02)).toBeGreaterThan(0.96);
+  });
+
+  test('lies along the threads that the galaxies of the same seed lie in, and of no other', async () => {
+    const [, galaxies] = SWARMS[2] as (typeof SWARMS)[number];
+    const { seed, spread } = galaxies;
+    const { voids } = (spread as { web: { voids: number } }).web;
+    const looking = { width: 5 * voids, from: [30, 30] } as const;
+    const { across, down } = SMALL;
+    // Which pixels the galaxies lie in that are about as far away as the middle of the picture.
+    const pixels = pointsNamed(lookAt({ swarms: [galaxies] }, looking, SMALL), PERSPECTIVE).flatMap(
+      ({ on: [right, up], away, light }) => {
+        const [column, row] = [Math.floor(across / 2 + right * down), Math.floor(down / 2 - up * down)];
+        const isIn = column >= 0 && row >= 0 && column < across && row < down;
+        const isSeen = light > 0.01 && Math.abs(away - 1 / PERSPECTIVE) < 0.1;
+        return isIn && isSeen ? [row * across + column] : [];
+      },
+    );
+    expect(pixels.length).toBeGreaterThan(200);
+    const brighterThere = async (gas: CloudOutside) => {
+      const lights = await gasIn(gas, looking);
+      const there = sumOf(pixels.map((pixel) => lights[pixel] as number)) / pixels.length;
+      return there / (sumOf(lights) / lights.length);
+    };
+    const [same, other] = [
+      await brighterThere(gasOf(seed, voids)),
+      await brighterThere(gasOf(seed + 1, voids)),
+    ];
+    expect(same).toBeGreaterThan(1.3);
+    expect(other).toBeLessThan(1.15);
+  });
+
+  test('is about as bright from close by as from far off', async () => {
+    const means: number[] = [];
+    const { across, down } = SMALL;
+    // A pixel far from the middle covers less of the sky.
+    const covers = Array.from({ length: across * down }, (_, pixel) => {
+      const [right, up] = [(pixel % across) + 0.5 - across / 2, Math.floor(pixel / across) + 0.5 - down / 2];
+      return (1 + (Math.hypot(right, up) * (PERSPECTIVE / down)) ** 2) ** -1.5;
+    });
+    for (const empty of [2.5, 4, 7, 12]) {
+      let mean = 0;
+      for (const at of [
+        [0, 0, 0],
+        [9e25, 0, 3e25],
+        [0, -8e25, 6e25],
+        [-7e25, 5e25, 0],
+      ] as const) {
+        const lights = await gasIn(gasOf(5, 2e25), { width: empty * 2e25, from: [30, 30], at });
+        mean += sumOf(lights) / sumOf(covers) / 4;
+      }
+      means.push(mean);
+    }
+    expect(Math.min(...means)).toBeGreaterThan(0.022);
+    expect(Math.max(...means)).toBeLessThan(0.03);
+  });
+
+  test('is as sharp in a picture that follows others as in one that stands alone', async () => {
+    const seen = (step: number) => {
+      return lookAt(
+        { clouds: [gasOf(5, 2e25)] },
+        { width: 8e25 * 1.02 ** step, from: [30 + step, 50] },
+        SMALL,
+      );
+    };
+    const sight = sightIn(SMALL);
+    const before = [0, 1, 2].map((step) => ({ seen: seen(step), sight }));
+    expect(await textOf(seen(3), { before, leansBack: false })).toBe(await textOf(seen(3)));
+  });
+
+  test('is made ready by the pictures before the first that shows it, and never by one alone', async () => {
+    const gas = [gasOf(5, 2e25)];
+    const sight = sightIn(SMALL);
+    // From so close by none of it shows.
+    const near = { seen: lookAt({ clouds: gas }, { width: 1e24, from: [30, 50] }, SMALL), sight };
+    const far = lookAt({ clouds: gas }, { width: 8e25, from: [30, 50] }, SMALL);
+    const following = async (pictures: number, last: SpaceSeen) => {
+      const before = Array.from({ length: pictures }, () => near);
+      return await textOf(last, { before, leansBack: false, anew: true });
+    };
+    const whole = await textOf(far, { anew: true });
+    expect(sumOf(lightsIn(await following(0, near.seen)))).toBe(0);
+    expect(sumOf(lightsIn(whole))).toBeGreaterThan(1);
+    // Each of these but the first makes a piece ready, and the one that shows the gas a few more.
+    expect(await following(THREADS.pieces, far)).toBe(whole);
+    expect(sumOf(lightsIn(await following(THREADS.pieces / 2, far)))).toBe(0);
+  });
+
+  test('is hidden by a wall that stands before it', async () => {
+    const seen = lookAt({ clouds: [gasOf(5, 2e25)] }, { width: 8e25, from: [30, 50] }, SMALL);
+    const { across } = SMALL;
+    // The wall stands over the left half. The glow has half as many pixels, so by the edge it may reach over one of them.
+    const beside = (lights: readonly number[]) =>
+      sumOf(lights.filter((_, pixel) => pixel % across < across / 2 - 2));
+    expect(beside(await lightsOf(seen))).toBeGreaterThan(1);
+    expect(beside(await lightsOf(seen, { wall: 0.99 }))).toBeLessThan(0.01);
+  });
+});
+
 describe('the picture of space', { timeout: 60_000 }, () => {
   test('keeps the light of a star as it moves over the pixels', async () => {
     const step = 1 / SMALL.down;
@@ -398,6 +520,20 @@ describe('the picture of space', { timeout: 60_000 }, () => {
     for (const one of seen) lights.push((await drawn(one)).glow);
     expect(Math.min(...lights)).toBeGreaterThan(0);
     expect(Math.max(...lights) / Math.min(...lights)).toBeLessThan(1.08);
+  });
+
+  test('leaves the sky dark above an eye that stands within a disc of gas, and shows the band of it', async () => {
+    const light = { watts: 1e36, kelvin: 6500 };
+    const spread = { disc: { radius: 1e20, half: 4e19, thick: 2e18 } };
+    const gas = { name: 'gas', look: 'gas', material: 'gas', seed: 4, light, spread } as CloudOutside;
+    const all = async (from: Looking['from']) => {
+      const seen = lookAt({ clouds: [gas] }, { width: 1e15, from, at: [4e19, 0, 0] }, SMALL);
+      return (await drawn({ ...seen, exposure: 1e9 })).glow;
+    };
+    const [band, sky] = [await all([180, 0]), await all([180, 90])];
+    expect(sky).toBeGreaterThan(0);
+    // Where the gas right round the eye counts in full, it comes to no more than 3.5 times.
+    expect(band / sky).toBeGreaterThan(9);
   });
 
   test('thins out toward the edge of a ball as its law says, however evenly that is', async () => {
@@ -452,7 +588,7 @@ describe('the picture of space', { timeout: 60_000 }, () => {
         });
         const before = Array.from({ length: many }, (_, step) => ({ seen: seen(step), sight }));
         const last = seen(many);
-        const [whole, joined] = [await lightsOf(last), await lightsOf(last, undefined, before, pictures)];
+        const [whole, joined] = [await lightsOf(last), await lightsOf(last, { before, aSecond: pictures })];
         const brightest = Math.max(...whole);
         expect(brightest, name).toBeGreaterThan(0.05);
         const off = whole.map((light, pixel) => Math.abs(light - (joined[pixel] as number)));
@@ -461,7 +597,7 @@ describe('the picture of space', { timeout: 60_000 }, () => {
         expect(worst, name).toBeLessThan(most.worst);
         // Where a wall has just gone, the glow behind it is there at once.
         const hidden = before.map((one) => ({ ...one, wall: depthOf(0, sight) }));
-        const shown = await lightsOf(last, undefined, hidden, pictures);
+        const shown = await lightsOf(last, { before: hidden, aSecond: pictures });
         const late = whole.map((light, pixel) => Math.abs(light - (shown[pixel] as number)));
         expect(sumOf(late) / sumOf(whole), name).toBeLessThan(most.late);
       }

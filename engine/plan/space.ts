@@ -1,4 +1,4 @@
-import type { AxesSeen, Spot, SwarmSeen } from './plan.ts';
+import type { AxesSeen, Spot } from './plan.ts';
 
 /*
  * What the brain and the stage that draws deep space both go by: where the eye stands, how a point of light looks, and
@@ -9,6 +9,7 @@ import type { AxesSeen, Spot, SwarmSeen } from './plan.ts';
 export const ROOM = {
   things: 8,
   matters: 48,
+  gases: 8,
   swarms: 32,
   bands: 256,
   cells: 4096,
@@ -24,9 +25,6 @@ export const TOGETHER = 64;
  * a web are about as bright as each other, so there the least has to be more, or all of them would hardly show.
  */
 export const FAINTEST = { star: 0.05, inWeb: 0.4 } as const;
-
-/** A wisp of the gas in a web is seen while it has more than this share of the light of one in the middle of the picture. */
-export const GAS_SEEN = 0.15;
 
 /**
  * What lies in a web gets no brighter once it is nearer to the eye than this share of the way to the middle of the picture.
@@ -60,11 +58,6 @@ export function coreOf(short: number): number {
 
 /** Members that have a size are drawn as leaning discs with this look, and as soft glows with any other. */
 export const DISCS = 'galaxies';
-
-/** Whether the members of a swarm are wisps of the gas that lies between the galaxies of a web. */
-export function isGasOfWeb({ each }: SwarmSeen['rule']): boolean {
-  return each.is === 'wisp';
-}
 
 /** What shares out its light over so much that less than this arrives at any pixel is left out. */
 export const THINNEST = 0.002;

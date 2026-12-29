@@ -6,6 +6,7 @@ import {
   fromGuesses,
   type HeightsOfTile,
   heightIn,
+  heightNear,
   MOST_STEPS,
   NUMBERS_IN_HEIGHTS,
   SQUARES,
@@ -87,6 +88,27 @@ test('a height is read at each corner of a square as it stands there, and evenly
     const steps = 4 * (across * SQUARES + 1) + 6 * ((1 - up) * SQUARES + 1);
     expect(heightIn(slope, across, up)).toBeCloseTo((lowest + steps) * step, 9);
   }
+});
+
+test('a height read out of the 16 numbers round it alone is the same, and beside the tile it is that of its edge', () => {
+  const random = randomWholes(74n);
+  const rough: HeightsOfTile = { step: 0.25, lowest: -100, numbers: numbersBy(() => random(0, 5000)) };
+  const share = () => random(0, 10_001) / 10_000;
+  for (let round = 0; round < 200; round += 1) {
+    const [across, up] = [share(), share()];
+    expect(heightNear(rough, across, up)).toBeCloseTo(heightIn(rough, across, up), 6);
+  }
+  for (const [across, up] of [
+    [0, 0],
+    [1, 0],
+    [0, 1],
+    [1, 1],
+    [0.5, 1],
+  ] as const) {
+    expect(heightNear(rough, across, up)).toBeCloseTo(heightIn(rough, across, up), 6);
+  }
+  expect(heightNear(rough, -0.2, 0.3)).toBe(heightNear(rough, 0, 0.3));
+  expect(heightNear(rough, 0.7, 1.5)).toBe(heightNear(rough, 0.7, 1));
 });
 
 test('the finer the level, the closer the heights lie and the smaller their steps are', () => {

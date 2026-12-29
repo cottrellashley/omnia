@@ -165,7 +165,8 @@ describe.for(WORLDS)('tiny world %s with more that grows', { timeout: 60_000 }, 
       const width = lots.isSo(4) ? filled * lots.between(0.4, 1.1) : starts * 2 ** lots.between(-9, 2);
       const over = { pin: { follows: 'body' }, date: dateOf(lots, mill), width } as const;
       const { centre, things } = planOf(known, { ...plainView(lots, mill), ...over }, WINDOW);
-      expect(centre).toEqual({ thing: width < starts ? village : globe, stage: 'surface' });
+      // The village has no ground of its own. So the globe draws the middle of the picture also where that lies in it.
+      expect(centre).toEqual({ thing: globe, stage: 'surface' });
       const sign = things.find(({ thing }) => thing === village)?.sign ?? 0;
       const strength = things.find(({ thing }) => thing === mill)?.strength ?? 0;
       // The one stands until the picture lies in the village. By then the other has come out.

@@ -6,7 +6,7 @@ import { byBrightest, litShare, pointsIn } from './points.ts';
 import type { Round } from './round.ts';
 import { type Halves, halvesOf } from './shares.ts';
 import type { Stand } from './stand.ts';
-import { gasIn, type Swarm, shiningIn, strewnIn, strewnRound } from './strewn.ts';
+import { type Swarm, shiningIn, strewnIn, strewnRound } from './strewn.ts';
 import { inFull, softly } from './widths.ts';
 
 /* What a picture shows of deep space, and how bright. */
@@ -36,8 +36,7 @@ export function spaceIn(
   const { across, down } = window.quality;
   const halves = halvesOf(window);
   const all = seen.things.flatMap((one) => strewnRound(one, stand, date));
-  const gases = gasIn(all, stand, halves);
-  const shining = shiningIn(all, stand, gases);
+  const shining = shiningIn(all, stand);
   // It is as bright as it would be in full depth. A flatter picture takes in less of the sky, and shows fewer stars.
   const share = shareTaken(halves, full);
   const taken = { short: Math.min(across, down), perspective: full, share, halves };
@@ -50,7 +49,7 @@ export function spaceIn(
     return { times: inTheDark.times(one), held: inTheDark.held(one) };
   };
   return {
-    strewn: strewnIn(all, stand, exposure, halves, light, gases),
+    strewn: strewnIn(all, stand, exposure, halves, light),
     points: pointsIn(seen, lamps, stand, exposure, halves),
     exposure,
   };

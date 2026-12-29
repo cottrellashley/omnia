@@ -39,7 +39,7 @@ fn hollow(speck: Speck, plainly: Looked) -> Looked {
   let lamp = into_sample(picture.lamp.xyz);
   if (sides.y == 0) {
     let light = light_from(through_round(-eye, facing, 1.5), sight);
-    return Looked(stuff.wash * light / 5.2, stuff.rough, facing, 1.6 + stuff.glow);
+    return Looked(stuff.wash * light / 5.2, stuff.rough, facing, 1.6 + stuff.glow, 0);
   }
   let start = speck.place - speck.middle;
   let thin = max(0.011 * radius, 0.9 * pixel);
@@ -137,5 +137,5 @@ fn hollow(speck: Speck, plainly: Looked) -> Looked {
   light = mix(light, light_from(reflect(-eye, front), sight), thrown);
   let own_line = 1 - smoothstep(0.1 * thin, 1.2 * thin, near_edge);
   light = mix(light, light * 0.7 + samples[which].light * 0.8 * saturate(dot(facing, lamp) + 0.25), 0.7 * own_line * min(1.0, 0.011 * radius / thin));
-  return Looked(stuff.wash * light / 5.2, stuff.rough, facing, 1.6 + stuff.glow);
+  return Looked(stuff.wash * light / 5.2, stuff.rough, facing, 1.6 + stuff.glow, 0);
 }

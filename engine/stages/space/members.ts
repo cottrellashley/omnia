@@ -9,7 +9,7 @@ import countedCode from './counted.wgsl?raw';
 import { Laying } from './laying.ts';
 import type { Lens } from './lens.ts';
 import membersCode from './members.wgsl?raw';
-import { ARMS, POINTS } from './pieces.ts';
+import { ARMS, GRID, POINTS } from './pieces.ts';
 import { POINT_BYTES } from './points.ts';
 
 /** The members of all swarms, laid out by the chip for each picture. Nothing of them is kept from one to the next. */
@@ -42,7 +42,7 @@ export async function buildMembers(
       {
         name: 'members',
         code: membersCode,
-        pieces: [EYE, POINTS, ARMS],
+        pieces: [EYE, POINTS, ARMS, GRID],
         constants: { THINNEST, NEAREST, FULL_OF_STAR: FULL.star, FULL_IN_WEB: FULL.inWeb },
       },
       { name: 'counted', code: countedCode, pieces: [POINTS], constants: {} },

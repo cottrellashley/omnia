@@ -1,10 +1,20 @@
 import builtCode from './built.wgsl?raw';
 import crystalCode from './crystal.wgsl?raw';
+import dropCode from './drop.wgsl?raw';
+import earthCode from './earth.wgsl?raw';
+import glassCode from './glass.wgsl?raw';
 import grainsCode from './grains.wgsl?raw';
 import hollowCode from './hollow.wgsl?raw';
+import leafCode from './leaf.wgsl?raw';
 import livingCode from './living.wgsl?raw';
 import luminousCode from './luminous.wgsl?raw';
 import matterCode from './matter.wgsl?raw';
+import metalCode from './metal.wgsl?raw';
+import rockCode from './rock.wgsl?raw';
+import sandCode from './sand.wgsl?raw';
+import sheetsCode from './sheets.wgsl?raw';
+import strewnCode from './strewn.wgsl?raw';
+import woodCode from './wood.wgsl?raw';
 
 /*
  * How the outside of matter looks from close by: the patterns that a recipe can name for a surface of a specimen, under
@@ -28,6 +38,21 @@ const LOOKS = [
   'luminous',
   'downy',
   'fired',
+  'painted',
+  'bare',
+  'rusted',
+  'weathered',
+  'glass',
+  'wooden',
+  'earthy',
+  'rooty',
+  'stony',
+  'leafy',
+  'dewy',
+  'frosted',
+  'rocky',
+  'tarred',
+  'withered',
 ] as const;
 
 /** The number that shaders know a look by. One that the kit does not have shows as the plain one. */
@@ -55,10 +80,20 @@ ${patterns.map((name) => `    case ${name.toUpperCase()}: { return ${name}(speck
     { file: 'kit/looks/matter/matter.wgsl', code: matterCode },
     { file: 'kit/looks/matter/built.wgsl', code: builtCode },
     { file: 'kit/looks/matter/crystal.wgsl', code: crystalCode },
+    { file: 'kit/looks/matter/glass.wgsl', code: glassCode },
     { file: 'kit/looks/matter/grains.wgsl', code: grainsCode },
     { file: 'kit/looks/matter/hollow.wgsl', code: hollowCode },
     { file: 'kit/looks/matter/living.wgsl', code: livingCode },
     { file: 'kit/looks/matter/luminous.wgsl', code: luminousCode },
+    { file: 'kit/looks/matter/metal.wgsl', code: metalCode },
+    { file: 'kit/looks/matter/wood.wgsl', code: woodCode },
+    { file: 'kit/looks/matter/earth.wgsl', code: earthCode },
+    { file: 'kit/looks/matter/strewn.wgsl', code: strewnCode },
+    { file: 'kit/looks/matter/sand.wgsl', code: sandCode },
+    { file: 'kit/looks/matter/rock.wgsl', code: rockCode },
+    { file: 'kit/looks/matter/sheets.wgsl', code: sheetsCode },
+    { file: 'kit/looks/matter/leaf.wgsl', code: leafCode },
+    { file: 'kit/looks/matter/drop.wgsl', code: dropCode },
     { file: 'kit/looks/matter/matter.ts', code },
   ];
 }

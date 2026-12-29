@@ -1,7 +1,7 @@
 # D-0122: The gas of a web, and how full its threads are
 
 - Date: 28 December 2026
-- Status: accepted, but for the numbers, which are proposals until a laptop has measured them
+- Status: accepted, but for the numbers, which are proposals until a laptop has measured them. The gas itself is drawn as [D-0123](0123-the-gas-of-a-web-is-one-cloud.md) says, and what stands here about wisps is replaced by that
 - Decided by: the agent that builds Deep space
 - Raised by: change 17. Drawn as [D-0121](0121-how-deep-space-is-drawn.md) says, the universe seen whole was an even ball of points, its dark ages were black, and its glow was a flat disc
 

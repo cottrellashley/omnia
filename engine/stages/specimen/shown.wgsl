@@ -96,8 +96,8 @@ struct Taken {
 
 // How much of the light in a sample of its own reaches the eye.
 const ALONE = 0.58;
-// At so many places the light of the surface is read, all round the middle of the face.
-const READ = 64;
+// At so many places the light of the surface is read, all round the middle of the face, and that of the face itself.
+const READ = 256;
 
 // While a sample lies in the surface that it is cut from, it takes on what is seen of that surface there: its colour, its
 // light, its shadow, and the way it is drawn. So the two are the same on the whole, whoever drew the surface.
@@ -106,16 +106,33 @@ fn taken(@builtin(vertex_index) corner: u32) -> Taken {
   let all = corner_of_all(corner);
   if (picture.kept <= 0) { return Taken(all, vec3f(ALONE)); }
   which = 0;
-  var sum = vec3f(0);
+  // Two ways along the face, and its middle.
+  let out = picture.face.xyz;
+  let along = normalize(cross(select(vec3f(0, 1, 0), vec3f(1, 0, 0), abs(out.y) > 0.9), out));
+  let middle = middle_of_face();
+  var around = vec3f(0);
+  // What the recipe says that the sample looks like counts a little. It is all there is where nothing of the face is seen.
+  var own = thrown(picture.wash.rgb, picture.wash.a, out, vec3f(0, 0, 1), 1, 1);
+  var seen = 1.0;
   for (var nth = 0; nth < READ; nth += 1) {
     let away = 0.4 * samples[0].reach * sqrt((f32(nth) + 0.5) / f32(READ));
-    let point = picture.cut.xy + away * vec2f(cos(2.399963 * f32(nth)), sin(2.399963 * f32(nth)));
-    let pixel = vec2i(point * vec2f(1, -1) / picture.pixel + picture.size / 2);
-    sum += textureLoad(surface, clamp(pixel, vec2i(0), vec2i(picture.size) - 1), 0).rgb;
+    let angle = 2.399963 * f32(nth);
+    let place = middle + away * (cos(angle) * along + sin(angle) * cross(out, along));
+    let at = drawn_at(place, picture.perspective) * vec2f(1, -1) / picture.pixel + picture.size / 2;
+    let pixel = clamp(vec2i(at), vec2i(0), vec2i(picture.size) - 1);
+    around += textureLoad(surface, pixel, 0).rgb;
+    if (textureLoad(depths, pixel, 0) <= 0) { continue; }
+    own += textureLoad(source, pixel, 0).rgb;
+    seen += 1;
   }
-  let own = thrown(picture.wash.rgb, picture.wash.a, picture.face.xyz, vec3f(0, 0, 1), 1, 1);
-  let same = max(sum / f32(READ), vec3f(1e-5)) / max(own, vec3f(1e-4));
+  let same = max(around / f32(READ), vec3f(1e-5)) / max(own / seen, vec3f(1e-4));
   return Taken(all, exp(mix(vec3f(log(ALONE)), log(same), picture.kept)));
+}
+
+// The middle of the side that the sample was cut from, as the eye sees it.
+fn middle_of_face() -> vec3f {
+  let out = picture.face.xyz;
+  return vec3f(picture.cut.xy, (picture.face.w - dot(picture.cut.xy, out.xy)) / max(out.z, 0.05));
 }
 
 // How much of a pixel the sample takes from the surface that it is cut from.
@@ -131,8 +148,7 @@ fn covered(pixel: vec2i, point: vec2f) -> f32 {
   // Only its face lies open. The rest of it is inside of what it is cut from.
   let out = picture.face.xyz;
   let sunk = (picture.face.w - dot(place, out)) / samples[0].reach;
-  let middle = vec3f(picture.cut.xy, (picture.face.w - dot(picture.cut.xy, out.xy)) / max(out.z, 0.05));
-  let face = 1 - smoothstep(0.35, 1.0, distance(place, middle) / picture.cut.z);
+  let face = 1 - smoothstep(0.35, 1.0, distance(place, middle_of_face()) / picture.cut.z);
   return max(dark, picture.shows * face * (1 - smoothstep(0.03, 0.09, sunk)));
 }
 

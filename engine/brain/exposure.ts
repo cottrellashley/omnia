@@ -34,8 +34,6 @@ export interface Shining {
   readonly left: number;
   /** Where only what lies about so far from the eye shows, in radii of its spread. */
   readonly focus?: Focus;
-  /** Of the gas of a web only: which share of all the room on the chip its wisps take, and how much of it is drawn. */
-  readonly gas?: { readonly room: number; readonly comes: number };
   /** How far beside the picture its members have to be looked for, in radii of its spread. */
   readonly beside?: number;
 }
@@ -58,9 +56,6 @@ const IN_WEB = 24_000;
 /** How bright a thing that fills the picture is drawn at the distance from its middle that half of it lies within. */
 const FULL_THING = 1;
 
-/** However much gas there is in a picture, all that is seen point by point has this share of the room on the chip. */
-const LEAST_ROOM = 0.4;
-
 export interface Exposure {
   /** How bright a light of one watt is drawn that is one metre away. Nothing shines where it is 0. */
   readonly all: number;
@@ -70,11 +65,7 @@ export interface Exposure {
    * that the picture shows are its members.
    */
   readonly held: (one: Shining) => number;
-  /**
-   * How many times its own light something is drawn with. That is more than once for a web behind a bright galaxy. No eye
-   * could see the gas of a web beside its galaxies. So that glows as brightly as looks well, however wide the picture is,
-   * and changes the light of nothing else.
-   */
+  /** How many times its own light something is drawn with. That is more than once for a web behind a bright galaxy. */
   readonly times: (one: Shining) => number;
 }
 
@@ -85,12 +76,7 @@ export interface Exposure {
  */
 export function exposureOf(all: readonly Shining[], taken: Taken, byLamps: number): Exposure {
   const crowds = all.flatMap((one) => crowdIn(one, taken) ?? []);
-  const gases = all.flatMap((one) => (one.gas ? [{ one, ...one.gas }] : []));
-  const room = Math.max(
-    LEAST_ROOM,
-    1 - gases.reduce((sum, { room, comes }) => sum + (comes > 0 ? room : 0), 0),
-  );
-  const byMembers = byCount(crowds, room);
+  const byMembers = byCount(crowds);
   const counted = all.reduce((sum, { there, strength }) => sum + strength * Math.min(1, there * SOUGHT), 0);
   const glares = all.map((one) => ({ says: one.there * one.strength, glare: glareOf(one, taken) }));
   const lit = glares.reduce((sum, { says, glare }) => sum + (glare > 0 ? says : 0), 0);
@@ -101,15 +87,8 @@ export function exposureOf(all: readonly Shining[], taken: Taken, byLamps: numbe
     (byLamps > 0
       ? Math.max(0, 1 - counted) / byLamps
       : Math.max(0, 1 - lit) * Math.max(0, ...glares.map(({ says, glare }) => (says > 0 ? glare : 0))));
-  // Where nothing else shines, the picture goes by its gas.
-  const exposure =
-    dims > 0 ? 1 / dims : gases.length > 0 ? Math.min(...gases.map(({ one }) => ofGas(one, taken))) : 0;
-  // While the gas of one web hands over to that of the next, both together are no brighter than one.
-  const ofGases = Math.max(
-    1,
-    gases.reduce((sum, { one, comes }) => sum + comes * one.left * one.strength, 0),
-  );
-  const inWebs = exposure > 0 ? lightInWebs(crowds, Math.log(exposure), room) : { held: 1, times: 1 };
+  const exposure = dims > 0 ? 1 / dims : 0;
+  const inWebs = exposure > 0 ? lightInWebs(crowds, Math.log(exposure)) : { held: 1, times: 1 };
   /** The exposure that a crowd is seen at, as a logarithm. Behind a galaxy, a web is drawn brighter than its own light. */
   const seenBy = ({ of }: Crowd) =>
     Math.log(exposure) + (of.focus ? Math.log(inWebs.times / inWebs.held) : 0);
@@ -125,25 +104,9 @@ export function exposureOf(all: readonly Shining[], taken: Taken, byLamps: numbe
       // A plan goes from one thread to another as plain numbers, and none of those is without end.
       return Math.min(MOST_HELD, few * timesOfPart(crowd, seenBy(crowd)) * (one.focus ? inWebs.held : 1));
     },
-    times: (one) => {
-      if (one.gas) return (one.gas.comes * ofGas(one, taken)) / ofGases / exposure;
-      return one.focus ? inWebs.times : 1;
-    },
+    times: (one) => (one.focus ? inWebs.times : 1),
   };
 }
-
-/** The exposure at which the gas of a web glows as brightly as looks well. */
-function ofGas({ radius, focus, watts }: Shining, { short, share, halves: [aside, up] }: Taken): number {
-  // The further off a wisp lies, the less of its light arrives, and the more of them does the picture hold. The one makes
-  // up for the other, so only the depth that shows counts. All of the gas fills a ball.
-  const depth = (focus?.deep ?? 0) * Math.sqrt(Math.PI);
-  const arrives = (3 * share * watts * depth) / (4 * Math.PI * radius * radius);
-  const pixels = 4 * aside * up * short * short;
-  return (GAS_FULL * pixels) / (arrives * 2 * Math.PI * coreOf(short) ** 2);
-}
-
-/** So bright is a web all over that holds nothing but gas, if each wisp gives all of its light. */
-const GAS_FULL = 0.12;
 
 /** How many times brighter than elsewhere the members of a crowd have to be that is only there in part. */
 function timesOfPart(crowd: Crowd, exposure: number): number {
@@ -161,13 +124,12 @@ function timesOfPart(crowd: Crowd, exposure: number): number {
 function lightInWebs(
   crowds: readonly Crowd[],
   exposure: number,
-  room: number,
 ): { readonly held: number; readonly times: number } {
   const [webs, others] = [crowds.filter(({ of }) => of.focus), crowds.filter(({ of }) => !of.focus)];
   if (webs.length === 0) return { held: 1, times: 1 };
   const says = ({ of }: Crowd) => of.strength * of.there;
   const looksWell = whereSeen(webs, (web, at) => says(web) * web.fillAt(at), 1);
-  const hasRoom = whereSeen(webs, (web, at) => says(web) * web.laidAt(at), room);
+  const hasRoom = whereSeen(webs, (web, at) => says(web) * web.laidAt(at), 1);
   const asked = Math.exp(exposure - Math.min(looksWell, hasRoom));
   const least = FAINTEST.star / FAINTEST.inWeb;
   const held = Math.min(1, Math.max(least, asked));
@@ -242,8 +204,8 @@ interface Shell {
 }
 
 function crowdIn(one: Shining, taken: Taken): Crowd | undefined {
-  const { members, there, strength, gas } = one;
-  if (!members || gas || there * strength === 0) return undefined;
+  const { members, there, strength } = one;
+  if (!members || there * strength === 0) return undefined;
   const shells = one.focus ? shellsInFocus(one, members, one.focus, taken) : shellsOf(one, members, taken);
   const most = shells.reduce((sum, { much }) => sum + much, 0);
   if (most === 0) return undefined;
@@ -314,11 +276,8 @@ function sumOver(
   };
 }
 
-/**
- * The exposure at which a picture shows as many members of all swarms together as look well, or 0 where it has none. They
- * have so large a share of all the room on the chip.
- */
-function byCount(crowds: readonly Crowd[], room: number): number {
+/** The exposure at which a picture shows as many members of all swarms together as look well, or 0 where it has none. */
+function byCount(crowds: readonly Crowd[]): number {
   if (crowds.length === 0) return 0;
   const all = crowds.reduce((sum, { of, most }) => sum + of.strength * of.there * most, 0);
   // Beside others, what is hardly there or hardly drawn has little say, however long looking for it takes.
@@ -332,7 +291,7 @@ function byCount(crowds: readonly Crowd[], room: number): number {
     if (countedAt(crowds, counted, at - over) > most) at = whereSeen(crowds, counted, most) + over;
   };
   noMoreThan((crowd, at) => says(crowd) * crowd.seenAt(at), SOUGHT);
-  noMoreThan((crowd, at) => says(crowd) * crowd.laidAt(at), room, Math.log(BRIGHTER));
+  noMoreThan((crowd, at) => says(crowd) * crowd.laidAt(at), 1, Math.log(BRIGHTER));
   noMoreThan(({ of, glowAt }, at) => of.strength * of.there * glowAt(at), 1);
   return Math.exp(at);
 }

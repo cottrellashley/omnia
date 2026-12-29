@@ -6,6 +6,7 @@ import type { Tile } from '../../contract/tiles.ts';
 import { pieceAt } from '../../contract/tiles-by-date.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import type { Known } from '../plan/known.ts';
+import { cutAt } from './cuts.ts';
 
 /*
  * What the directory says of the tiles of a map.
@@ -186,26 +187,34 @@ function withPage(pages: readonly PageAddress[], page: PageAddress): readonly Pa
 }
 
 /**
- * What is said of the tiles of a picture. It is finer in some places than in others. So where it has no tile, that is not
- * because nothing is there, and the nearest tile over it that it has shows in its place.
+ * What is said of the tiles of a picture at a date. It is finer in some places than in others, and on some dates than on
+ * others. So where it has no tile then, that is not because nothing is there, and the nearest tile over it that it has
+ * shows in its place.
  */
-export function saysOfPicture(says: Says): Says {
+export function saysOfPicture(says: Says, date: ExactDate): Says {
+  const isThere = ({ of }: Said) => of?.isCut && !isEmptyAt(of, date);
   const climbing = (read: (tile: Tile) => Said) => {
     // Many tiles lie in one that stands for all of them.
     const known = new Map<string, Said>();
     const saidOf = (tile: Tile): Said => {
       const said = read(tile);
-      const over = said.missing.length === 0 && !said.of?.isCut ? quarterOf(tile) : undefined;
+      const over = said.missing.length === 0 && !isThere(said) ? quarterOf(tile) : undefined;
       if (!over) return said;
       const word = `${over.face} ${over.level} ${over.x} ${over.y}`;
       const found = known.get(word);
       if (found) return found;
       const above = saidOf(over);
-      const climbed = above.from || !above.of?.isCut ? above : { ...above, from: over };
+      const climbed = above.from || !isThere(above) ? above : { ...above, from: over };
       known.set(word, climbed);
       return climbed;
     };
     return saidOf;
   };
   return { ask: climbing(says.ask), look: climbing(says.look) };
+}
+
+/** Whether nothing is named of a tile at a date. The first of its levels in time tells every change. */
+function isEmptyAt({ entries: [entry] }: OfTile, date: ExactDate): boolean {
+  const cut = entry?.cuts[cutAt(entry, date)];
+  return !cut || ('nothing' in cut && !cut.blends);
 }

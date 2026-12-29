@@ -1,4 +1,4 @@
-import type { Ground, GroundShape } from '../../contract/ground.ts';
+import { type Ground, type GroundShape, type Heights, heightAt } from '../../contract/ground.ts';
 import { readRecords } from '../../contract/json.ts';
 import type { Id } from '../../contract/names.ts';
 import { readRecipes } from '../../contract/recipes.ts';
@@ -33,22 +33,52 @@ export function recipesOf({ path, text }: RecipeFile): Told[] {
   return recipes.map(({ given }) => (given ?? {}) as Told);
 }
 
-/** The files of a world, with others in the place of all the recipes that are about the same as any in those. */
+/**
+ * The files of a world, with others in the place of all the recipes that are about the same as any in those. A thing keeps
+ * what only the world tells of it, for the world may have learned to tell more since the others were written.
+ */
 export function withOthers(files: readonly RecipeFile[], others: readonly RecipeFile[]): RecipeFile[] {
   const given = others.flatMap(recipesOf);
   const subjects = new Set(given.map(subjectOf));
   const words = new Set(
     given.map((recipe) => `${recipe.part === undefined ? Object.values(recipe)[0] : recipe.of}`),
   );
+  const things = new Map<string, Told>();
   const kept = files.flatMap((file): RecipeFile[] => {
     // To take apart a file takes time, and most of them never speak of any of these.
     if (![...words].some((word) => file.text.includes(word))) return [file];
     const recipes = recipesOf(file);
     const left = recipes.filter((recipe) => !subjects.has(subjectOf(recipe)));
     if (left.length === recipes.length) return [file];
+    for (const recipe of recipes) if (recipe.thing !== undefined) things.set(subjectOf(recipe), recipe);
     return left.length === 0 ? [] : [fileOf(file.path, left)];
   });
-  return [...kept, ...others];
+  const filled = others.map((file) => {
+    const recipes = recipesOf(file);
+    if (!recipes.some((recipe) => things.has(subjectOf(recipe)))) return file;
+    return fileOf(
+      file.path,
+      recipes.map((recipe) => ({ ...things.get(subjectOf(recipe)), ...recipe })),
+    );
+  });
+  return [...kept, ...filled];
+}
+
+/**
+ * The recipe of a ground with all of it raised or lowered, so that its middle lies as high as its thing stands in a world.
+ * So whoever moves the thing need not think of a sample of its ground.
+ */
+export function laidUnder(thing: Id, ground: Told, files: readonly RecipeFile[]): Told {
+  const { heights } = ground as { heights?: Heights };
+  const place = files
+    .filter(({ text }) => text.includes('thing') && text.includes(thing))
+    .flatMap(recipesOf)
+    .find((recipe) => recipe.thing === thing)?.place as { height?: number } | undefined;
+  // What is wrong with its heights is told by whoever reads it.
+  if (!place || !Array.isArray(heights?.rows)) return ground;
+  const { apart, rows } = heights as Heights;
+  const up = (place.height ?? 0) - heightAt({ apart, rows }, [0, 0]);
+  return { ...ground, heights: { apart, rows: rows.map((row) => row.map((high) => high + up)) } };
 }
 
 /** Writes recipes into a file. What is JSON can be read as YAML as well. */
