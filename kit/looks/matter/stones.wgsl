@@ -97,7 +97,8 @@ fn rock_of(kind: u32, seed: u32, at: vec3f, pixel: f32, inside: f32) -> Rock {
     case MILKY_QUARTZ: {
       let clear = smoothstep(-0.05, 0.55, veil.w + 0.8 * (own.y - 0.5));
       rock.wash = mix(vec3f(0.80, 0.775, 0.72), vec3f(0.50, 0.485, 0.45), clear) * (1 - 0.16 * shows * seam);
-      rock.wash = mix(rock.wash, vec3f(0.55, 0.40, 0.25), 0.42 * smoothstep(0.30, 0.0, inside + 0.10 * veil.w) * step(0.5, own.z));
+      let rusty = smoothstep(0.30, 0.0, inside + 0.10 * veil.w) * step(0.5, own.z);
+      rock.wash = mix(rock.wash, vec3f(0.55, 0.40, 0.25), 0.42 * rusty);
       rock.rough = 0.24;
       rock.tilt = 0.05 * slant * shows + 0.03 * veil.xyz;
     }
@@ -158,7 +159,9 @@ fn poured(speck: Speck, plainly: Looked) -> Looked {
     for (var layer = 0; layer < 3; layer += 1) {
       let shows = smoothstep(1.0, 3.0, 0.5 * size / pixel);
       if (shows <= 0) { break; }
-      let ball = packed_at(slanted / size + 60 * f32(layer + 1) + 0.055 * broad.xyz * f32(layer == 0) + 0.018 * fine.xyz, select(0.36, 0.26, layer == 2), select(0.86, 0.74, layer == 2), select(0.030, 0.060, layer == 2));
+      let bent = 60 * f32(layer + 1) + 0.055 * broad.xyz * f32(layer == 0) + 0.018 * fine.xyz;
+      let sizes = select(vec3f(0.36, 0.86, 0.030), vec3f(0.26, 0.74, 0.060), layer == 2);
+      let ball = packed_at(slanted / size + bent, sizes.x, sizes.y, sizes.z);
       let flat = with_sides(ball);
       let own = chances(ball.own + 9);
       var inside = min(flat.inside, ball.inside) * ball.radius * size;
@@ -231,7 +234,7 @@ fn poured(speck: Speck, plainly: Looked) -> Looked {
     // Hairlines, that wander, begin and end.
     let way = hills(slanted / 17 + 21, 0.02).w + 0.012 * fine.w + 0.03 * broad.w;
     let thin = max(0.0036, 0.9 * pixel / 17);
-    let ends = smoothstep(-0.12, 0.10, hills(slanted / 21 + 51, 0.05).w);
+    let ends = smoothstep(-0.12, 0.10, hills(slanted / 9.5 + 51, 0.05).w);
     outer *= 1 - 0.74 * (1 - smoothstep(0.25 * thin, thin, abs(way))) * ends * min(1.0, 0.0036 / thin);
 
     // Round holes that air has left against the board, few of them large and many small.
@@ -239,7 +242,8 @@ fn poured(speck: Speck, plainly: Looked) -> Looked {
       let wide = select(9.0, 2.9, layer == 1);
       let shows = smoothstep(0.6, 2.0, 0.16 * wide / pixel);
       if (shows <= 0) { continue; }
-      let lies = aslant_at(slanted / wide + 0.006 * fine.xyz + 240 * f32(layer + 1), select(0.95, 0.80, layer == 1), 0.03, select(0.24, 0.30, layer == 1));
+      let many = select(vec2f(0.95, 0.24), vec2f(0.80, 0.30), layer == 1);
+      let lies = aslant_at(slanted / wide + 0.006 * fine.xyz + 240 * f32(layer + 1), many.x, 0.03, many.y);
       let hole = hole_at(lies, speck.facing, speck.eye, speck.lamp, max(0.08, 1.2 * pixel / (wide * lies.radius)));
       let share = hole.share * shows;
       outer = mix(outer, stuff.wash * 0.92 * hole.open * (1 + 0.3 * fine.w), share);
@@ -275,7 +279,7 @@ fn paved(speck: Speck, plainly: Looked) -> Looked {
   let broad = hills_on_hills(slanted / 9.3 + 3, pixel / 9.3, 2, 0.45);
   let leans = broad.xyz * TURNED;
   let leans_finely = fine.xyz * TURNED;
-  let bent = 0.030 * broad.xyz + 0.012 * fine.xyz;
+  let bent = 0.050 * broad.xyz + 0.014 * fine.xyz;
   let wide = 9.4;
   let shows = smoothstep(0.8, 3.0, 0.30 * wide / pixel);
 
@@ -291,7 +295,7 @@ fn paved(speck: Speck, plainly: Looked) -> Looked {
     // The way down into the gap, until it meets the flank of a stone.
     let near = smoothstep(1.0, 3.0, 0.8 / pixel) * outer;
     let down = -speck.eye / max(dot(speck.eye, speck.facing), 0.35);
-    let bed = (0.75 + 0.75 * broad.w + 0.35 * fine.w) * near;
+    let bed = max(0.75 + 0.75 * broad.w + 0.35 * fine.w, 0.10) * near;
     var deep = bed;
     var flank = 0.0;
     var other = top;
@@ -314,7 +318,7 @@ fn paved(speck: Speck, plainly: Looked) -> Looked {
     let there = at + down * deep;
 
     // Small stones and sand, black with bitumen but for where they have been rubbed.
-    var ground = film * (1.25 + 0.9 * fine.w);
+    var ground = film * mix(1.15, 1.75, outer * smoothstep(0.10, 0.45, pixel)) * (1 + 0.7 * fine.w + 0.4 * broad.w);
     var ground_rough = 0.62 + 0.25 * fine.w;
     var ground_lean = 0.16 * leans_finely + 0.05 * leans;
     var taken = -1.0;
@@ -333,11 +337,14 @@ fn paved(speck: Speck, plainly: Looked) -> Looked {
       let here = smoothstep(-0.5 * pixel, max(pixel, 0.10 * size), inside) * tells;
       if (here > 0) {
         let round = ball.out * TURNED / ball.radius;
-        let rubbed = smoothstep(-0.25, 0.35, fine.w + broad.w + 1.4 * (own.y - 0.42)) * smoothstep(0.02, 0.16, inside / size);
-        let clean = mix(stuff.wash * mix(1.1, 2.3, own.x), sand_of(own.zxy), select(0.25, 0.60, layer == 1)) * (1 + 0.25 * fine.w);
+        let high = smoothstep(0.02, 0.16, inside / size);
+        let rubbed = high * smoothstep(-0.25, 0.35, fine.w + broad.w + 1.4 * (own.y - 0.42));
+        var clean = mix(stuff.wash * mix(1.0, 2.5, own.x), sand_of(own.zxy), select(0.25, 0.60, layer == 1));
+        clean *= 1 + 0.25 * fine.w;
         ground = mix(ground, mix(film * (1.35 + 0.8 * fine.w), clean, mix(0.92, 0.80 * rubbed, outer)), here);
         ground_rough = mix(ground_rough, mix(0.40, 0.55, rubbed), here);
-        ground_lean = mix(ground_lean, 0.10 * leans_finely + 0.12 * (own - 0.5) - 0.50 * outer * (round - speck.facing * dot(round, speck.facing)), here);
+        let stone_lean = 0.10 * leans_finely + 0.12 * (own - 0.5) - 0.50 * outer * level_with(round, speck.facing);
+        ground_lean = mix(ground_lean, stone_lean, here);
       }
       if (here >= 1) { break; }
       taken = max(taken, inside);
@@ -345,7 +352,7 @@ fn paved(speck: Speck, plainly: Looked) -> Looked {
     }
     // Dust of the road has settled in it.
     let dust = outer * smoothstep(-0.05, 0.45, 0.8 * broad.w + 0.5 * fine.w);
-    ground = mix(ground, stuff.wash * vec3f(1.06, 1.0, 0.92) * (1 + 0.4 * fine.w), 0.42 * dust);
+    ground = mix(ground, stuff.wash * vec3f(1.06, 1.0, 0.92) * (1 + 0.4 * fine.w), 0.30 * dust);
     ground_rough = mix(ground_rough, 0.95, dust);
     if (flank > 0) {
       let round = normalize(other.out);
@@ -363,9 +370,9 @@ fn paved(speck: Speck, plainly: Looked) -> Looked {
     }
 
     // Air has stayed between the stones where bitumen did not fill all, most of it seen on the sides that have been cut.
-    let gap = aslant_at((slanted + 0.55 * fine.xyz * 0.5) / 4.1 + 160, 0.62, 0.05, 0.34);
     let mouth = smoothstep(1.0, 3.0, 0.9 / pixel);
     if (mouth > 0) {
+      let gap = aslant_at((slanted + 0.27 * fine.xyz) / 4.1 + 160, 0.62, 0.05, 0.34);
       let hole = hole_at(gap, speck.facing, speck.eye, speck.lamp, max(0.10, 1.2 * pixel / (4.1 * gap.radius)));
       let share = hole.share * mouth;
       ground = mix(ground, film * 0.8 * hole.open, share);
@@ -386,14 +393,17 @@ fn paved(speck: Speck, plainly: Looked) -> Looked {
     var cut_rough = rock.rough * 0.86;
     var cut_lean = rock.tilt;
     // The tops have been rubbed pale and smooth, and dust fills what is hollow in them. Some film is left toward their rims.
-    let mean = select(select(vec3f(0.095, 0.099, 0.095), vec3f(0.43, 0.40, 0.36), kind == SPECKLED_GRANITE), vec3f(0.56, 0.52, 0.45), kind == PALE_LIME);
-    let tone = stuff.wash * select(select(1.75, 2.5, kind == SPECKLED_GRANITE), 2.9, kind == PALE_LIME) * mix(0.55, 1.30, own.x);
-    var bare = tone * mix(vec3f(1), rock.wash / mean, 0.62) * (1 + 0.22 * fine.w + 0.10 * broad.w);
+    var usual = vec4f(0.095, 0.099, 0.095, 1.75);
+    if (kind == SPECKLED_GRANITE) { usual = vec4f(0.43, 0.40, 0.36, 2.4); }
+    if (kind == PALE_LIME) { usual = vec4f(0.56, 0.52, 0.45, 2.7); }
+    let tone = stuff.wash * usual.w * mix(0.55, 1.35, own.x);
+    var bare = tone * mix(vec3f(1), rock.wash / usual.rgb, 0.62) * (1 + 0.22 * fine.w + 0.10 * broad.w);
     let left = smoothstep(0.75, 0.05, top.inside + 0.60 * fine.w + 0.95 * broad.w + 2.6 * (own.z - 0.36));
     bare = mix(bare, film * (1.6 + 1.2 * fine.w), 0.88 * left);
     let round = normalize(top.out);
     let rim = 1 - smoothstep(0.0, 0.70, top.inside);
-    let bare_lean = 0.09 * (2 * own - 1) + 0.045 * leans_finely + 0.03 * leans + rock.tilt - 0.62 * rim * rim * (round - speck.facing * dot(round, speck.facing));
+    let shoulder = 0.62 * rim * rim * level_with(round, speck.facing);
+    let bare_lean = 0.09 * (2 * own - 1) + 0.045 * leans_finely + 0.03 * leans + rock.tilt - shoulder;
     wash = mix(wash, mix(cut, bare, outer), on_top);
     rough = mix(rough, mix(cut_rough, mix(0.50, 0.42, left) + 0.12 * fine.w, outer), on_top);
     lean = mix(lean, mix(cut_lean, bare_lean, outer), on_top);
@@ -402,8 +412,8 @@ fn paved(speck: Speck, plainly: Looked) -> Looked {
   return Looked(max(wash, vec3f(0.002)), saturate(rough), normalize(speck.facing - lean), 0, 0);
 }
 
-// Stone cut out of a quarry: grains packed close, with pieces of what lived in the sea among them, and clear crystals between
-// that catch the light. It lies in faint layers. The outer face has weathered:
+// Stone cut out of a quarry: grains packed close, with pieces of what lived in the sea among them, and clear crystals
+// between that catch the light. It lies in faint layers. The outer face has weathered:
 // the grains stand out, there are pits, and a dusky crust sits in what is low. The other sides have been sawn.
 fn hewn(speck: Speck, plainly: Looked) -> Looked {
   let stuff = speck.stuff;
@@ -420,7 +430,8 @@ fn hewn(speck: Speck, plainly: Looked) -> Looked {
   let level = at.y + 0.09 * at.x + 0.05 * at.z + 0.55 * broad.w;
   let layers = hills_on_hills(TURNED[0] * level / 6.1 + TURNED[1] * at.x / 70 + 2, pixel / 6.1, 1, 0.5).w;
   let clouds = hills(slanted.yzx / 47 + 5, pixel / 47);
-  let whole = stuff.wash * (1 + 0.13 * layers + 0.12 * clouds.w) * mix(vec3f(1.03, 1.0, 0.95), vec3f(0.98, 1.0, 1.02), saturate(0.5 + 0.9 * clouds.x * 0.3 + 0.5 * layers));
+  let hue = mix(vec3f(1.03, 1.0, 0.95), vec3f(0.98, 1.0, 1.02), saturate(0.5 + 0.27 * clouds.x + 0.5 * layers));
+  let whole = stuff.wash * hue * (1 + 0.13 * layers + 0.12 * clouds.w);
 
   // A pale stone is of what lived in a sea. A dark one is of sand, with rust round its grains.
   let lived = smoothstep(0.07, 0.26, dot(stuff.wash, vec3f(0.3, 0.6, 0.1)));
@@ -445,7 +456,8 @@ fn hewn(speck: Speck, plainly: Looked) -> Looked {
     if (!is_round) { inside = min(ball.inside, with_sides(ball).inside); }
     let edge = pixel / (size * ball.radius);
     let here = smoothstep(-0.5 * edge, max(1.2 * edge, 0.09), inside);
-    var tone = mix(vec3f(mix(0.90, 1.19, own.x)), mix(vec3f(0.62, 0.60, 0.60), vec3f(1.62, 1.75, 1.80), own.x * own.x), 1 - lived) * (1 + 0.16 * fine.w);
+    let of_sand = mix(vec3f(0.62, 0.60, 0.60), vec3f(1.62, 1.75, 1.80), own.x * own.x);
+    var tone = mix(of_sand, vec3f(mix(0.90, 1.19, own.x)), lived) * (1 + 0.16 * fine.w);
     if (is_round) {
       // A thin coat of a few shells lies round it.
       let rings = sin(TURN * far * ball.radius * size / 0.040 + 2 * fine.w) * smoothstep(1.5, 4.0, 0.040 / pixel);
@@ -464,9 +476,11 @@ fn hewn(speck: Speck, plainly: Looked) -> Looked {
     let round = ball.out * TURNED / ball.radius;
     let rim = 1 - smoothstep(0.0, 0.55, inside);
     seam = 1 - here;
+    tone *= mix(vec3f(1.045, 1.0, 0.93), vec3f(0.965, 1.0, 1.05), own.z);
     wash = mix(wash, whole * tone, here);
     rough = mix(rough, stuff.rough, here);
-    lean = mix(lean, 0.07 * leans_finely - old * 0.22 * rim * (round - speck.facing * dot(round, speck.facing)) + 0.05 * (2 * own - 1), here);
+    let stands_out = old * 0.22 * rim * level_with(round, speck.facing);
+    lean = mix(lean, 0.07 * leans_finely - stands_out + 0.05 * (2 * own - 1), here);
   }
   wash = mix(whole, wash, shows);
   rough = mix(stuff.rough, rough, shows);
