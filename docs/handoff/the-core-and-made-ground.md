@@ -1,6 +1,6 @@
 # The core of the engine, and ground that is made by rule
 
-State of 29 December 2026, 10:20 UTC. For whoever goes on with this work and has nothing but the repository. It covers the brain (`engine/brain`), the plan (`engine/plan`), the proof of a zoom (`tools/prove`), orbits and marks (`engine/stages/system`), and the newest piece: ground for every place on Earth at every date, which the visitor's own machine makes.
+State of 29 December 2026, 11:00 UTC. For whoever goes on with this work and has nothing but the repository. It covers the brain (`engine/brain`), the plan (`engine/plan`), the proof of a zoom (`tools/prove`), orbits and marks (`engine/stages/system`), and the newest piece: ground for every place on Earth at every date, which the visitor's own machine makes.
 
 ## What works, in `main`
 
@@ -28,8 +28,9 @@ All of it goes through one branch, `claude/project-thread-vqwm65`, one pull requ
 6. Pictures between 200 km and 12 km wide. There a place without a map of its own shows only the blurred picture of the globe.
 7. Rivers. The globe draws them as lines, and made ground does not know of them, so a river goes away on the way in. What is there (`here.ts`) would have to tell where they run.
 8. The colours of the globe and of made ground. On savanna and steppe the globe is brown and the ground green, and in the Sahara the globe is a stronger orange than the ground. They have to agree on the way from 8 km to 4 km wide, where the one goes over into the other.
-9. Snow and ice by the season. In winter the globe shows snow on the land and floes on the sea, and made ground shows neither. The page of what is there would have to know how low the sun stands, in a few steps a year. `lies_by` in `kit/shaders/by-date.wgsl` is the rule, and `kit/templates/typical/pictured.ts` is where made ground reads the same numbers.
-10. High mountains. The maps of the climate and of the known ground tell one thing for a cell of some 50 km, and a peak and its valley lie in the same one. So north of Mount Everest the globe has snow and the ground below has a wood. `here.ts` would have to know how high the land lies, and take a place for colder the higher it is. A first step is at hand: the picture of the globe says where snow lies all year (`snowOf` in `contract/ground-by-date.ts`), and made ground could be ice there.
+9. Snow and ice of the winter. The globe shows both, and made ground only has what no summer melts ([D-0262](../decisions/0262-snow-that-stays-lies-on-made-ground.md)). They can come without any new page. The page of what is there (`here.ts`) reads the picture of the globe anyway, so it can say the number for snow of its piece too. The brain knows the season (`engine/brain/season.ts`), so it can work out how white the ground is by the rule of `lies_by` and `covers` in `kit/shaders/by-date.wgsl`, and put that into the plan of the land. `engine/stages/ground/land.wgsl` then whitens the cover with `snowed` from the same file. Described ground, such as New York, can take the same number. Trees and roofs would come after that.
+10. High mountains. Their tops are white now, but they have the low and broad hills of an ice sheet, and the ground beside them those of its climate. The picture of the globe says for every second pixel how the land leans (`ground` in `contract/pictures.ts`), so what is there could tell how steep a place is, and a kind of ground could make its hills as high as that.
+11. The outlines of clearings, lakes and pools change a little from one level of tiles to the next, between 4 and 1 km wide. The two go over into each other softly, so nothing jumps. `sumOf` in `kit/templates/typical/rough.ts` is the reason: what is too fine for a net is left out, and all the rest is told more strongly for it. A finer level would have to add bends to the edge of the coarser one, each shorter than a pixel of that, as the fields do (`kit/templates/typical/land/bends.ts`).
 
 ## How to run and check it
 
