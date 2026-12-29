@@ -1,16 +1,23 @@
 import { type Corner, crossed } from './shapes.ts';
 
 /*
- * Which leaf of a crown a line of sight meets. The chip draws the leaves by the rule in `kit/shaders/leaves.wgsl`, and
- * `keep` in `kit/shaders/crowns.wgsl` picks out those that show from outside. Here stands the same rule once more, for
- * whoever has to know what lies in the middle of a picture without asking the chip. A test holds the two against each other.
+ * Which leaf or which twig of a crown a line of sight meets. The chip draws them by the rule in `kit/shaders/leaves.wgsl`,
+ * and `keep` in `kit/shaders/crowns.wgsl` picks out the leaves that show from outside. Here stands the same rule once more,
+ * for whoever has to know what lies in the middle of a picture without asking the chip. A test holds the two against each
+ * other.
  *
  * A place in a crown is told as the eye sees it: to the right, up in the picture, and toward the eye. All lengths are
  * counted in half the width of the crown, from its middle.
  */
 
-/** So many clumps a crown has, so many leaves each of them, and so many branches lead into it. */
-const [CLUMPS, LEAVES, BRANCHES] = [112, 240, 14];
+/** So many clumps a crown has, so many leaves each of them, and so many limbs lead into it. */
+const [CLUMPS, LEAVES, LIMBS] = [112, 240, 14];
+/** So many twigs grow out of each branch, and so many shoots out of each twig. */
+const [TWIGS, SHOOTS] = [6, 3];
+/** All the wood of a crown: a branch to each clump, the limbs first, then the twigs and then the shoots. */
+const WOOD = CLUMPS * (1 + TWIGS * (1 + SHOOTS));
+/** Each of them is drawn in so many straight pieces. */
+const PIECES = 4;
 /** Half as long and half as wide as a leaf is, as the picture of a crown has it. */
 const LEAF = [0.021, 0.013] as const;
 /** How many pictures of round crowns there are, and of those that run to a point. The pointed ones come last. */
@@ -34,21 +41,32 @@ export interface CrownOfTree {
   readonly crown: number;
   readonly isMirrored: boolean;
   readonly leaf: 0 | 1 | 2;
+  /** How many of its leaves have fallen, or are still to come out, from 0 to 1. */
+  readonly gone: number;
 }
 
-/** The crown of a tree, out of the number that it has by chance. */
-export function crownOf(chance: number, isPointed: boolean): CrownOfTree {
+/**
+ * The crown of a tree, out of the number that it has by chance. The year says how many leaves the trees have there, from 0
+ * to 1.
+ */
+export function crownOf(chance: number, isPointed: boolean, leaves = 1): CrownOfTree {
   const picture = chance >>> 24;
+  // Whatever runs to a point keeps its needles.
+  const early = (Math.imul(chance, 2_654_435_769) >>> 24) / 255;
   return {
     crown: isPointed ? ROUND_ONES + (picture % POINTED_ONES) : picture % ROUND_ONES,
     isMirrored: chance % 2 === 1,
     leaf: ((chance >>> 9) % 3) as 0 | 1 | 2,
+    gone: isPointed ? 0 : 1 - Math.min(1, Math.max(0, leaves * (1 + APART) - APART * early)),
   };
 }
 
+/** One tree is ahead of another in autumn and behind it in spring, by so much of the time that it takes all of them. */
+const APART = 0.7;
+
 /** The first leaf or branch that shows at a place of a crown, or nothing where one sees through it. */
 export function metInCrown(
-  { crown, isMirrored, leaf }: CrownOfTree,
+  { crown, isMirrored, leaf, gone }: CrownOfTree,
   [right, up]: readonly [number, number],
 ): MetInCrown | undefined {
   if (Math.max(Math.abs(right), Math.abs(up)) > REACHES + 2 * LEAF[0]) return undefined;
@@ -57,9 +75,11 @@ export function metInCrown(
   const front = leavesNear(crown, at, LEAF[0] * Math.hypot(long, wide))
     .flatMap((near) => coverOf(near, at, leaf, isMirrored) ?? [])
     .sort((one, other) => other.toward - one.toward)
-    // It takes a while to find out whether a leaf is drawn, so that is asked of the foremost one first.
-    .find(({ near }) => showsFromOutside(crown, near));
-  const wood = woodAt(crown, at);
+    // The chip keeps in steps of 1/256 how late a leaf falls. It takes a while to find out whether a leaf is drawn, so that
+    // is asked of the foremost one first.
+    .find(({ near }) => Math.floor(256 * near.falls) >= 256 * gone && showsFromOutside(crown, near));
+  // The wood comes out as the leaves go. A tree in leaf shows its limbs alone.
+  const wood = woodAt(crown, at, Math.max(LIMBS, Math.min(1, 8 * gone) * WOOD));
   if (front && front.toward > wood) {
     const [one, other] = front.along;
     return {
@@ -69,12 +89,15 @@ export function metInCrown(
     };
   }
   if (wood > NOTHING) return { part: 'bark', toward: wood, along: ACROSS };
-  const painted = frontAt(crown, [at[0] / SMALLER, at[1] / SMALLER]);
-  return painted > NOTHING ? { part: 'leaf', toward: painted - DEEPER, along: ACROSS } : undefined;
+  const painted = foremostAt(crown, [at[0] / SMALLER, at[1] / SMALLER]);
+  const shows = painted.toward > NOTHING && painted.falls >= gone * (1 + SOFTLY) - SOFTLY / 2;
+  return shows ? { part: 'leaf', toward: painted.toward - DEEPER, along: ACROSS } : undefined;
 }
 
 /** Behind the leaves that are drawn one by one there is still the picture of the crown, a little smaller and deep in it. */
 const [SMALLER, DEEPER] = [0.94, 0.22];
+/** A leaf of that picture goes softly, while so many of all the leaves fall. */
+const SOFTLY = 0.03;
 
 const NOTHING = Number.NEGATIVE_INFINITY;
 const ACROSS = [
@@ -93,6 +116,8 @@ interface LeafNear {
   /** Which way it looks, as the eye sees it, and which way it is long, as an angle in the picture. */
   readonly faces: Corner;
   readonly turned: number;
+  /** Which share of the leaves of its crown falls before it does. */
+  readonly falls: number;
 }
 
 /** What a leaf says of a place that it covers. It is cut out as its sort is, and leans its own way. */
@@ -145,39 +170,66 @@ const PARTS = [
   [1, 1],
 ] as const;
 
-/**
- * How far toward the eye the foremost leaf or branch lies at a place, as the picture of the crown is painted. Every leaf is
- * a flat dab there that looks at the eye.
- */
-export function frontAt(crown: number, [right, up]: readonly [number, number]): number {
-  return leavesNear(crown, [right, up], Math.hypot(...LEAF)).reduce(
-    (front, { middle, turned }) => {
-      if (middle[2] <= front) return front;
-      const [x, y, cos, sin] = [right - middle[0], up - middle[1], Math.cos(turned), Math.sin(turned)];
-      const isUnder = Math.abs(x * cos + y * sin) <= LEAF[0] && Math.abs(y * cos - x * sin) <= LEAF[1];
-      return isUnder ? middle[2] : front;
-    },
-    woodAt(crown, [right, up]),
+/** How far toward the eye the foremost leaf or limb lies at a place, as the picture of the crown is painted. */
+export function frontAt(crown: number, place: readonly [number, number]): number {
+  return foremostAt(crown, place).toward;
+}
+
+/** The same, and which share of the leaves falls before that one. In the picture every leaf is a flat dab that looks at the eye. */
+function foremostAt(
+  crown: number,
+  [right, up]: readonly [number, number],
+): { readonly toward: number; readonly falls: number } {
+  // A limb never falls.
+  const limb = { toward: woodAt(crown, [right, up], LIMBS), falls: 1 };
+  return leavesNear(crown, [right, up], Math.hypot(...LEAF)).reduce((front, { middle, turned, falls }) => {
+    if (middle[2] <= front.toward) return front;
+    const [x, y, cos, sin] = [right - middle[0], up - middle[1], Math.cos(turned), Math.sin(turned)];
+    const isUnder = Math.abs(x * cos + y * sin) <= LEAF[0] && Math.abs(y * cos - x * sin) <= LEAF[1];
+    return isUnder ? { toward: middle[2], falls } : front;
+  }, limb);
+}
+
+/** How far toward the eye the foremost of the first so many pieces of wood lies at a place. */
+function woodAt(crown: number, [right, up]: readonly [number, number], many: number): number {
+  const { round, edges } = woodOf(crown);
+  let front = NOTHING;
+  for (let strip = 0; strip < many; strip += 1) {
+    const [x, y, far] = [
+      round[3 * strip] as number,
+      round[3 * strip + 1] as number,
+      round[3 * strip + 2] as number,
+    ];
+    if ((right - x) * (right - x) + (up - y) * (up - y) > far * far) continue;
+    for (let piece = 0; piece < PIECES; piece += 1) {
+      const at = OF_A_PLACE * (strip * (PIECES + 1) + piece);
+      const [one, two] = [edges.subarray(at, at + OF_A_PLACE), edges.subarray(at + OF_A_PLACE)];
+      front = Math.max(front, onPiece(one, two, right, up));
+    }
+  }
+  return front;
+}
+
+/** The chip draws a piece as two triangles. Both go from the right edge of its first end to its last one. */
+function onPiece(first: Float32Array, last: Float32Array, right: number, up: number): number {
+  const [rx, ry, lx, ly, begins] = first as unknown as Numbers5;
+  const [sx, sy, mx, my, ends] = last as unknown as Numbers5;
+  return Math.max(
+    onTriangle([rx, ry, begins], [sx, sy, ends], [mx, my, ends], right, up),
+    onTriangle([rx, ry, begins], [mx, my, ends], [lx, ly, begins], right, up),
   );
 }
 
-/**
- * How far toward the eye the foremost branch lies at a place. Each is a strip that leads from where the stem forks to the
- * middle of a clump, and gets thinner on the way.
- */
-function woodAt(crown: number, [right, up]: readonly [number, number]): number {
-  const [x, y, z] = asSeen([0, 0, -0.95]);
-  return clumpsOf(crown)
-    .slice(0, BRANCHES)
-    .reduce((front, { seen }) => {
-      const [ahead, above] = [seen[0] - x, seen[1] - y];
-      const long = Math.hypot(ahead, above);
-      const share = ((right - x) * ahead + (up - y) * above) / (long * long);
-      const aside = Math.abs((up - y) * ahead - (right - x) * above) / long;
-      const toward = mix(z, seen[2], share);
-      const isUnder = share >= 0 && share <= 1 && aside <= mix(0.03, 0.006, share);
-      return isUnder ? Math.max(front, toward) : front;
-    }, NOTHING);
+type Numbers5 = readonly [number, number, number, number, number];
+
+/** How far toward the eye a triangle lies at a place, or nothing where it is not there. */
+function onTriangle(a: Corner, b: Corner, c: Corner, right: number, up: number): number {
+  const area = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  if (area === 0) return NOTHING;
+  const ofB = ((right - a[0]) * (c[1] - a[1]) - (up - a[1]) * (c[0] - a[0])) / area;
+  const ofC = ((b[0] - a[0]) * (up - a[1]) - (b[1] - a[1]) * (right - a[0])) / area;
+  if (ofB < 0 || ofC < 0 || ofB + ofC > 1) return NOTHING;
+  return a[2] + ofB * (b[2] - a[2]) + ofC * (c[2] - a[2]);
 }
 
 /** All leaves of a crown whose middle is seen no further from a place than so much. */
@@ -220,7 +272,7 @@ function placesIn(crown: number, clump: number): Float32Array {
   const { middle, size } = clumpsOf(crown)[clump] as Clump;
   const places = new Float32Array(3 * LEAVES);
   for (let at = 0; at < LEAVES; at += 1) {
-    const dice = strewn(crown, clump * LEAVES + at + BRANCHES, 11);
+    const dice = strewn(crown, clump * LEAVES + at + LIMBS, 11);
     const out = around(dice);
     // Most leaves of a clump lie on its outer side.
     const far = Math.sqrt(mix(0.25, 1.12, dice[2])) * size;
@@ -230,10 +282,10 @@ function placesIn(crown: number, clump: number): Float32Array {
   return places;
 }
 
-/** Which way a leaf looks, as the eye sees it, and which way it is long, as an angle in the picture. */
-function lookOf(crown: number, which: number): Pick<LeafNear, 'faces' | 'turned'> {
-  const { middle, size } = clumpsOf(crown)[Math.floor(which / LEAVES)] as Clump;
-  const own = which + BRANCHES;
+/** Which way a leaf looks, as the eye sees it, which way it is long, as an angle in the picture, and how late it falls. */
+function lookOf(crown: number, which: number): Pick<LeafNear, 'faces' | 'turned' | 'falls'> {
+  const { middle, size, early } = clumpsOf(crown)[Math.floor(which / LEAVES)] as Clump;
+  const own = which + LIMBS;
   const [dice, more, last] = [strewn(crown, own, 11), strewn(crown, own, 12), strewn(crown, own, 13)];
   const out = around(dice);
   const far = Math.sqrt(mix(0.25, 1.12, dice[2])) * size;
@@ -244,7 +296,11 @@ function lookOf(crown: number, which: number): Pick<LeafNear, 'faces' | 'turned'
   const looks = (axis: 0 | 1 | 2) => {
     return 0.42 * out[axis] + (0.38 * (place[axis] as number)) / long + 0.4 * (2 * more[axis] - 1);
   };
-  return { faces: ofLength1(asSeen([looks(0), looks(1), looks(2) + 0.12])), turned: ROUND * last[0] };
+  return {
+    faces: ofLength1(asSeen([looks(0), looks(1), looks(2) + 0.12])),
+    turned: ROUND * last[0],
+    falls: Math.min(mix(1 - early, last[2], 0.45), 0.999),
+  };
 }
 
 interface Clump {
@@ -252,6 +308,8 @@ interface Clump {
   readonly middle: Corner;
   readonly seen: Corner;
   readonly size: number;
+  /** How early in autumn its leaves fall, from 0 to 1. */
+  readonly early: number;
 }
 
 const crowns = new Map<number, readonly Clump[]>();
@@ -275,7 +333,7 @@ function clumpsIn(crown: number): readonly Clump[] {
       const down = Math.sqrt(dice[2]);
       const [turn, far] = [ROUND * more[0], 0.62 * down * mix(0.55, 1, more[1])];
       const middle = [far * Math.cos(turn), far * Math.sin(turn), 1 - 1.75 * down] as const;
-      return { middle, seen: asSeen(middle), size: mix(0.07, 0.17, down) };
+      return { middle, seen: asSeen(middle), size: mix(0.07, 0.17, down), early: 0 };
     }
     const [x, y, z] = around(dice);
     const lobe = 1 + 0.2 * Math.sin(lobes * Math.atan2(y, x) + first);
@@ -286,13 +344,166 @@ function clumpsIn(crown: number): readonly Clump[] {
       y * far * wide[1],
       (Math.abs(z) * 1.15 - 0.45) * far * wide[2],
     ] as const;
-    return { middle, seen: asSeen(middle), size: mix(0.11, 0.25, more[0]) * (1.15 - 0.35 * far) };
+    const size = mix(0.11, 0.25, more[0]) * (1.15 - 0.35 * far);
+    return { middle, seen: asSeen(middle), size, early: more[2] };
   });
+}
+
+/** A piece of the wood of a crown: a strip that bends, and gets thinner. Its places are told to the right, ahead and up. */
+export interface Strip {
+  readonly starts: Corner;
+  /** It heads for this place first, and comes to its end from there. */
+  readonly bends: Corner;
+  readonly ends: Corner;
+  /** Half as wide as it is where it starts and where it ends. */
+  readonly wide: readonly [number, number];
+}
+
+/** All the wood of a crown, the greatest first. */
+export function stripsIn(crown: number): readonly Strip[] {
+  const middles = clumpsOf(crown).map(({ middle }) => middle);
+  const limbs = middles.slice(0, LIMBS).map(limbTo);
+  const branches = middles.map((middle, clump) => limbs[clump] ?? branchTo(middle, limbs));
+  const twigs = Array.from({ length: CLUMPS * TWIGS }, (_, which) => {
+    const [clump, nth] = [which % CLUMPS, Math.floor(which / CLUMPS)];
+    // Each twig ends where one of the leaves is.
+    const [x, y, z] = placesOf(crown, clump).subarray((3 * nth * LEAVES) / TWIGS) as unknown as Corner;
+    const leavesAt = mix(0.45, 1, strewn(crown, which, 41)[0]);
+    return grownOutOf(branches[clump] as Strip, leavesAt, fromSeen([x, y, z]), [0.0036, 0.0016]);
+  });
+  const shoots = Array.from({ length: CLUMPS * TWIGS * SHOOTS }, (_, which) => {
+    const twig = twigs[which % twigs.length] as Strip;
+    const dice = strewn(crown, which, 42);
+    const leavesAt = (Math.floor(which / twigs.length) + 0.4 + 0.6 * dice[2]) / SHOOTS;
+    const starts = along(twig, leavesAt);
+    const long = 0.42 * Math.hypot(...way(twig.starts, twig.ends)) * (1.15 - 0.5 * leavesAt);
+    const ahead = ofLength1(heads(twig, leavesAt));
+    const aside = around(dice);
+    const goes = ofLength1(each((axis) => ahead[axis] + 0.85 * aside[axis]));
+    return grownOutOf(
+      twig,
+      leavesAt,
+      each((axis) => starts[axis] + long * goes[axis]),
+      [0.0018, 0.0009],
+    );
+  });
+  return [...branches, ...twigs, ...shoots];
+}
+
+/** A limb leaves the stem the higher, the higher it leads. It goes up first, and then out. */
+function limbTo(ends: Corner): Strip {
+  const low = mix(-0.95, -0.3, Math.min(1, Math.max(0, 0.75 * ends[2] + 0.4)));
+  const bends: Corner = [0.36 * ends[0], 0.36 * ends[1], mix(low, ends[2], 0.58)];
+  return { starts: [0, 0, low], bends, ends, wide: [0.027, 0.0085] };
+}
+
+/** Any other branch leaves the limb that comes nearest, a little before the place where that is so. */
+function branchTo(ends: Corner, limbs: readonly Strip[]): Strip {
+  const near = limbs.map((limb) => {
+    const goes = way(limb.starts, limb.ends);
+    const share = dot(way(limb.starts, ends), goes) / dot(goes, goes);
+    const at = Math.min(1, Math.max(0, share));
+    return { limb, at, far: Math.hypot(...way(along(limb, at), ends)) };
+  });
+  const { limb, at, far } = near.reduce((one, other) => (other.far < one.far ? other : one));
+  return grownOutOf(limb, Math.min(0.95, Math.max(0.12, at - 0.6 * far)), ends, [0.0105, 0.0038]);
+}
+
+/** A strip that leaves another one after so much of its way. It heads half along that first, and half toward its own end. */
+function grownOutOf(parent: Strip, leavesAt: number, ends: Corner, wide: Strip['wide']): Strip {
+  const starts = along(parent, leavesAt);
+  const ahead = ofLength1(heads(parent, leavesAt));
+  const goes = way(starts, ends);
+  const long = Math.hypot(...goes);
+  return {
+    starts,
+    bends: each((axis) => starts[axis] + 0.25 * goes[axis] + 0.25 * long * ahead[axis]),
+    ends,
+    wide,
+  };
+}
+
+/** Where a strip is after so much of its way, from 0 to 1, and which way it goes there. */
+function along({ starts, bends, ends }: Strip, share: number): Corner {
+  return each((axis) => {
+    return mix(mix(starts[axis], bends[axis], share), mix(bends[axis], ends[axis], share), share);
+  });
+}
+
+function heads({ starts, bends, ends }: Strip, share: number): Corner {
+  return each((axis) => mix(bends[axis] - starts[axis], ends[axis] - bends[axis], share));
+}
+
+/** The wood of a crown as the eye sees it. */
+interface WoodOfCrown {
+  /** Of each strip the middle of a circle that holds it, to the right and up, and how large that is. */
+  readonly round: Float32Array;
+  /**
+   * Of each strip the places between its pieces. A place has five numbers: its right edge and its left one, each to the right
+   * and up, and how far toward the eye it lies.
+   */
+  readonly edges: Float32Array;
+}
+
+const OF_A_PLACE = 5;
+
+/** The wood of the crowns that somebody asked for last. */
+const woods = new Map<number, WoodOfCrown>();
+const MOST_WOODS = 3;
+
+function woodOf(crown: number): WoodOfCrown {
+  const wood = woods.get(crown) ?? woodIn(crown);
+  woods.delete(crown);
+  woods.set(crown, wood);
+  const [oldest] = woods.keys();
+  if (woods.size > MOST_WOODS && oldest !== undefined) woods.delete(oldest);
+  return wood;
+}
+
+function woodIn(crown: number): WoodOfCrown {
+  const strips = stripsIn(crown);
+  const round = new Float32Array(3 * strips.length);
+  const edges = new Float32Array(OF_A_PLACE * (PIECES + 1) * strips.length);
+  for (const [at, strip] of strips.entries()) {
+    const places = Array.from({ length: PIECES + 1 }, (_, place) => {
+      const share = place / PIECES;
+      const [right, up, toward] = asSeen(along(strip, share));
+      const goes = asSeen(heads(strip, share));
+      const long = Math.hypot(goes[0] + 0.0001, goes[1]);
+      const wide = mix(strip.wide[0], strip.wide[1], share) / long;
+      const [x, y] = [-goes[1] * wide, (goes[0] + 0.0001) * wide];
+      return [right - x, up - y, right + x, up + y, toward];
+    });
+    edges.set(places.flat(), OF_A_PLACE * (PIECES + 1) * at);
+    const all = places.flatMap(([a, b, c, d]) => [[a, b] as const, [c, d] as const]) as [number, number][];
+    const [x, y] = [0, 1].map(
+      (axis) => all.reduce((sum, one) => sum + (one[axis] as number), 0) / all.length,
+    ) as [number, number];
+    round.set([x, y, Math.max(...all.map(([a, b]) => Math.hypot(a - x, b - y)))], 3 * at);
+  }
+  return { round, edges };
 }
 
 /** From right, ahead and up to right, up in the picture, and toward the eye, which looks down at 45 degrees. */
 function asSeen([right, ahead, up]: Corner): Corner {
   return [right, Math.SQRT1_2 * (ahead + up), Math.SQRT1_2 * (up - ahead)];
+}
+
+/** The way back from there. */
+function fromSeen([right, up, toward]: Corner): Corner {
+  return [right, Math.SQRT1_2 * (up - toward), Math.SQRT1_2 * (up + toward)];
+}
+
+function each(of: (axis: 0 | 1 | 2) => number): Corner {
+  return [of(0), of(1), of(2)];
+}
+
+function way(from: Corner, to: Corner): Corner {
+  return each((axis) => to[axis] - from[axis]);
+}
+
+function dot(one: Corner, other: Corner): number {
+  return one[0] * other[0] + one[1] * other[1] + one[2] * other[2];
 }
 
 /** A way in space by chance, no way more often than another. */

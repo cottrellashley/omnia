@@ -1,6 +1,7 @@
+import type { Id } from '../../contract/names.ts';
 import type { View, Window } from '../../contract/view.ts';
 import type { Known } from '../plan/known.ts';
-import type { RestsOn } from '../plan/plan.ts';
+import type { RestsOn, YearSeen } from '../plan/plan.ts';
 import type { BallSeen } from './globe.ts';
 import { type GroundOnBall, groundsOn } from './land.ts';
 import { type LooksAsked, looksAsked } from './looks.ts';
@@ -14,6 +15,7 @@ import { ballsCloseBy, ballsWithLooks } from './things.ts';
 import { type Under, underMiddle } from './under.ts';
 import { type Along, waysThrough, waysUnder } from './ways.ts';
 import { GROUND_JOIN, sizeOf } from './widths.ts';
+import { yearsIn } from './year.ts';
 
 /** What lies in a picture, before it is said how any of it is drawn. */
 export interface Scene {
@@ -42,6 +44,8 @@ export interface Scene {
   readonly standing: () => readonly Asked[];
   /** What lies under the middle of the picture, in the same way. */
   readonly under: () => Under;
+  /** What the year does on the ground of one of its balls. */
+  readonly yearOn: (ball: Id) => YearSeen | undefined;
 }
 
 /**
@@ -64,7 +68,9 @@ export function sceneOf(known: Known, view: View, window: Window): Scene | undef
   const grounds = groundsOn(known, here, balls, stand.rounds);
   const looks = looksAsked(known, ballsWithLooks(here, stand, halves), view);
   const standing = once(() => staysAsked(known, view, window, balls));
-  const under = once(() => underMiddle(known, view.date, grounds, standing));
+  const years = once(() => yearsIn(here, stand));
+  const yearOn = (ball: Id) => years()(ball);
+  const under = once(() => underMiddle(known, view.date, grounds, standing, yearOn));
   return {
     stand,
     ways,
@@ -79,6 +85,7 @@ export function sceneOf(known: Known, view: View, window: Window): Scene | undef
     looks,
     standing,
     under,
+    yearOn,
   };
 }
 

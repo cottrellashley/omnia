@@ -106,5 +106,5 @@ fn lamps_by_night(number: f32, rise: f32, by_day: f32, look: f32, dated: Dated) 
   let afar = look / MOST_OF_LAMPS;
   let light = 0.36 * look * pow(root, 1.1 + 2.7 * (1 - afar) * (1 - afar));
   let white = root * smoothstep(0.2, 0.55, afar);
-  return night * smoothstep(0, 0.06, dated.lit) * light * mix(vec3f(1, 0.50, 0.18), vec3f(1, 0.80, 0.55), white);
+  return night * lamps_give(dated.lit) * light * mix(vec3f(1, 0.50, 0.18), vec3f(1, 0.80, 0.55), white);
 }

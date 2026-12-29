@@ -6,8 +6,10 @@ import { bridgeAt } from '../bridge/packed.ts';
 import type { StretchOfBridge } from '../bridge/stretch.ts';
 import { shapeAt } from '../cover/packed.ts';
 import { BYTES_A_FACE, facesForChip, type OnPage } from './chip.ts';
+import { type Dress, dressIn, isMeadow, slopingIn } from './dress.ts';
 import { solidAt } from './packed.ts';
-import { areaOf, linesOf, STEP } from './polygon.ts';
+import { STEP } from './polygon.ts';
+import { areaOfPlan, rowsOn } from './rows.ts';
 import type { Corner, Solid } from './solid.ts';
 
 /*
@@ -15,13 +17,19 @@ import type { Corner, Solid } from './solid.ts';
  * with a row for each stay. That one says of a building what its faces share. A row takes 16 bytes, the lowest byte of every
  * number first, and `faces.wgsl` reads it on the chip:
  *
- *   2 bytes   how high a floor is and how wide a bay, in steps of 1/32 m
+ *   1 byte    how high a floor is, in steps of 1/32 m
+ *   1 byte    how deep a row of houses is on it, in halves of a metre, or 0 where there is none
  *   1 byte    its chance
- *   1 byte    the shape of its roof, by its place in ROOFS
- *   4 bytes   where its walls end and where they begin, in the same steps
+ *   1 byte    the shape of its roof, by its place in ROOFS, and in the upper half how much slopes of the roofs on it, from 0
+ *             to 15
+ *   4 bytes   where its walls end and where they begin, in steps of 1/32 m
  *   4 bytes   the way of the longest edge of its plan, to the east and to the north, each from -32,767 to 32,767
  *   2 bytes   how large its plan is, in square metres
- *   2 bytes   how high its roof rises over the walls, in steps of 1/32 m
+ *   2 bytes   how high its roof rises over the walls, in steps of 1/32 m. Of a level roof, where the middle of the rows of
+ *             houses lies, in the same steps, and in the lowest bit whether their number is odd
+ *
+ * The rows are those of `rows.ts`. They mean something only where a solid stands for several houses. A page does not say
+ * whether its solids do, so each with a level roof has them, unless grass grows on that.
  *
  * Of a stretch of a bridge it tells the way that this runs. All else is the same for every stretch of one bridge, so that
  * nothing which follows from it changes where two of them meet.
@@ -46,11 +54,10 @@ export function buildingsForChip(
 ): BuildingsForChip {
   const all = [...builtOn(table, shapes)];
   const solids = new Uint8Array((table.length / STAY_BYTES) * BYTES_A_SOLID);
-  const into = new DataView(solids.buffer);
   for (const one of all) {
-    const at = one.row * BYTES_A_SOLID;
-    if ('bridge' in one) writeStretch(into, at, one.bridge);
-    else writeSolid(into, at, one.solid);
+    const row =
+      'bridge' in one ? rowOfStretch(one.bridge) : rowOfSolid(one.solid, dressIn(ownOf(table, one.row)));
+    solids.set(row, one.row * BYTES_A_SOLID);
   }
   const { bytes, seen, onlyShadows, onRoofs } = facesForChip(all, facing);
   return { faces: bytes, many: seen + onlyShadows, seen, onRoofs, high: highestIn(bytes, table), solids };
@@ -104,34 +111,48 @@ function placeOf(told: DataView, at: number): Corner {
   return [across * cosine - up * sine, across * sine + up * cosine, 0];
 }
 
-function writeSolid(
-  into: DataView,
-  at: number,
-  { plan, floor, bay, chance, roof, height, from }: Solid,
-): void {
-  const steps = (length: number) => Math.min(65_535, Math.round(length / STEP));
-  const [east, north] = longestEdge(plan);
-  const area = linesOf(plan).reduce((sum, ring) => sum + areaOf(ring), 0);
-  into.setUint8(at, steps(floor));
-  into.setUint8(at + 1, steps(bay));
-  into.setUint8(at + 2, chance);
-  into.setUint8(at + 3, ROOFS.indexOf(roof.shape));
-  into.setUint16(at + 4, steps(height), true);
-  into.setUint16(at + 6, steps(from), true);
-  into.setInt16(at + 8, Math.round(east * 32_767), true);
-  into.setInt16(at + 10, Math.round(north * 32_767), true);
-  into.setUint16(at + 12, Math.min(65_535, Math.round(Math.abs(area))), true);
-  into.setUint16(at + 14, steps(roof.height), true);
+/** The bytes of a stay that are its dress. */
+function ownOf(table: Uint8Array<ArrayBuffer>, row: number): Uint8Array {
+  return table.subarray(row * STAY_BYTES + 27, (row + 1) * STAY_BYTES);
 }
 
-function writeStretch(into: DataView, at: number, { corners, own, width, chance }: StretchOfBridge): void {
+/** The row of a solid that has some dress. */
+export function rowOfSolid(
+  { plan, floor, chance, roof, height, from }: Solid,
+  dress: Pick<Dress, 'roofColour'>,
+): Uint8Array {
+  const into = new DataView(new ArrayBuffer(BYTES_A_SOLID));
+  const steps = (length: number) => Math.min(65_535, Math.round(length / STEP));
+  const [east, north] = longestEdge(plan);
+  into.setUint8(0, steps(floor));
+  into.setUint8(2, chance);
+  into.setUint8(3, ROOFS.indexOf(roof.shape));
+  into.setUint16(4, steps(height), true);
+  into.setUint16(6, steps(from), true);
+  into.setInt16(8, Math.round(east * 32_767), true);
+  into.setInt16(10, Math.round(north * 32_767), true);
+  into.setUint16(12, Math.min(65_535, Math.round(areaOfPlan(plan))), true);
+  into.setUint16(14, steps(roof.height), true);
+  if (roof.shape === 'flat' && !isMeadow(dress)) {
+    const slopes = slopingIn(dress);
+    const { many, deep, middle } = rowsOn(plan, [east, north], slopes);
+    into.setUint8(1, Math.min(255, Math.max(1, Math.round(2 * deep))));
+    into.setUint8(3, 16 * Math.round(15 * slopes));
+    into.setInt16(14, 2 * Math.round(middle / STEP / 2) + (many % 2), true);
+  }
+  return new Uint8Array(into.buffer);
+}
+
+function rowOfStretch({ corners, own, width, chance }: StretchOfBridge): Uint8Array {
+  const into = new DataView(new ArrayBuffer(BYTES_A_SOLID));
   const [from = [0, 0], to = [0, 0]] = own.map((which) => corners[which]?.at);
   const [x, y] = [to[0] - from[0], to[1] - from[1]];
   const long = Math.sqrt(x * x + y * y) || 1;
-  into.setUint8(at + 2, chance);
-  into.setInt16(at + 8, Math.round((x / long) * 32_767), true);
-  into.setInt16(at + 10, Math.round((y / long) * 32_767), true);
-  into.setUint16(at + 12, Math.min(65_535, Math.round(width / STEP)), true);
+  into.setUint8(2, chance);
+  into.setInt16(8, Math.round((x / long) * 32_767), true);
+  into.setInt16(10, Math.round((y / long) * 32_767), true);
+  into.setUint16(12, Math.min(65_535, Math.round(width / STEP)), true);
+  return new Uint8Array(into.buffer);
 }
 
 /** The way of the longest edge of an outline, with the length 1. */

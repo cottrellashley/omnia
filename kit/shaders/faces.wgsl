@@ -14,13 +14,13 @@ struct Face {
 }
 
 struct Solid {
-  // How high a floor is, how wide a bay, its chance, and the shape of its roof.
+  // How high a floor is, how deep a row of houses is on it, its chance, the shape of its roof, and how many roofs on it slope.
   floors: u32,
   // Where its walls end, and where they begin.
   height: u32,
   // The way of the longest edge of its plan, to the east and to the north.
   along: u32,
-  // How large its plan is, and how high the roof rises over the walls.
+  // How large its plan is, and how high the roof rises over the walls. Where that is level, how the rows of houses lie.
   plan: u32,
 }
 
@@ -125,8 +125,8 @@ fn floor_of(solid: Solid) -> f32 {
   return f32(solid.floors & 0xff) * FOOT;
 }
 
-fn bay_of(solid: Solid) -> f32 {
-  return f32((solid.floors >> 8) & 0xff) * FOOT;
+fn is_level(solid: Solid) -> bool {
+  return ((solid.floors >> 24) & 0xf) == 0;
 }
 
 fn walls_end(solid: Solid) -> f32 {
@@ -152,11 +152,32 @@ fn width_of_deck(solid: Solid) -> f32 {
   return f32(solid.plan & 0xffff) * FOOT;
 }
 
+// The rows of houses that lie on a solid which stands for them, as `rows.ts` beside its page lays them: how deep each of
+// them is, in metres, or 0 where there are none, where their middle lies across the way of the longest edge, and whether
+// their number is odd.
+fn row_deep(solid: Solid) -> f32 {
+  return f32((solid.floors >> 8) & 0xff) / 2;
+}
+
+fn middle_of_rows(solid: Solid) -> f32 {
+  return f32(i32(solid.plan) >> 17) * 2 * FOOT;
+}
+
+fn rows_are_odd(solid: Solid) -> bool {
+  return ((solid.plan >> 16) & 1) == 1;
+}
+
+// How many of the roofs slope that a level solid stands for, from 0 to 1.
+fn roofs_slope(solid: Solid) -> f32 {
+  return f32(solid.floors >> 28) / 15;
+}
+
 // A number by chance, for all that is set down by rule on a building. It follows from the building alone, so it is the
 // same in every page that holds it and at every date.
 fn seed_of(solid: Solid) -> i32 {
   let chance = (solid.floors >> 16) & 0xff;
-  return i32((chance + solid.height * 1664525u + solid.plan * 1013904223u) >> 8);
+  let plan = select(solid.plan, solid.plan & 0xffff, is_level(solid));
+  return i32((chance + solid.height * 1664525u + plan * 1013904223u) >> 8);
 }
 
 // The side of a building that a wall belongs to, as one of eight numbers. It says roughly which way the wall runs.
