@@ -1,6 +1,6 @@
 # Handing on: a typical town at any place and any date, with its streets and houses
 
-State of 29 December 2026, 08:05 UTC. For an agent or a person who has nothing but this repository. Read [AGENTS.md](../../AGENTS.md) first.
+State of 29 December 2026, 08:30 UTC. For an agent or a person who has nothing but this repository. Read [AGENTS.md](../../AGENTS.md) first.
 
 ## What the owner wants
 
@@ -23,7 +23,7 @@ Five steps, and each needs only what the step before gave. The files that are na
 2. **What a town looks like.** The record `typical towns`, in the recipe `typical-towns` beside `content/cosmos/typical.yaml`: 22 regions, 75 styles, 150 sorts of houses and 47 ways to lay out a town. Each house and each plan says in which years, regions, climates and sizes of town it suits. Its form is in the files `towns` and `suits` of the contract.
 3. **Which towns reach a piece of ground.** `townsInParts` in `near.ts` writes them into the text about a cell of 39 km. That text is part of the name of each page. It holds for 25 years at a time (`daysOfTowns` in `made.ts` of the contract), so the pages are not made anew each day.
 4. **The town itself**, worked out from numbers alone. `town.ts` says how far it reached by date. `plan.ts` lays out quarters and blocks. `plots.ts` cuts a block into plots and says which house stands on each, by date. `houses.ts` gives each its outline, yard, height and ridge. `shades.ts` lets sun and rain change its colours. `solids.ts` makes the walls and the roof.
-5. **The pages.** Level 15 (tiles of 305 m) has every house. Over it lie three levels of solids that stand for houses (`blocks.ts`): level 14 for some in a row, level 13 for some blocks, and level 12 (2.4 km) for four times as many. `housesOnLevels` in `sets.ts` says how large each counts, and so from which width of the picture it is there. Streets, pavements, yards and the square are covers (`streets.ts`), told anew at each level. The brain asks for all of these by itself, in its file `made-ground.ts`.
+5. **The pages.** Level 15 (tiles of 305 m) has every house. Over it lie three levels of solids that stand for houses (`blocks.ts`): level 14 for some in a row, level 13 for some blocks, and level 12 (2.4 km) for four times as many. `housesOnLevels` in `sets.ts` says how large each counts, and so from which width of the picture it is there: the first blocks from 13 km, and the houses from 1.6 km. Each step stays until the next one is out, which `engine/brain/rising.ts` sees to. Streets, pavements, yards and the square are covers (`streets.ts`), told anew at each level. The brain asks for all of these by itself, in its file `made-ground.ts`.
 
 The ground under a town is the kind `town`, or `dry town` where it hardly rains. The record of the towns names both, in `ground` and `grounds`.
 
@@ -33,25 +33,29 @@ A plot is built on once the town has come there. Then one house follows another.
 
 | Piece | State |
 |---|---|
-| The towns themselves | `tests/content/typical-towns.test.ts`: 71 tests over seven towns with two seeds each, and over all regions and ages. They pass |
+| The towns themselves | `tests/content/typical-towns.test.ts`: 86 tests over seven towns with two seeds each, and over all regions and ages. They pass |
+| The steps on the way down | `tests/brain/stand-ins.test.ts`: no width leaves a gap, on a desk, on a phone and in a very wide window. It passes |
 | The contract, the kit, the loader and the brain with the towns | The tests of `tests/contract`, `tests/kit`, `tests/load`, `tests/omnia` and `tests/run/made-ground.test.ts` pass |
-| Rome in the year 117 and Paris in 1330 in the real engine | Looked at from 5 km down to 150 m. They look right: crooked streets, houses of their time, yards, trees |
-| Uruk in 2500 BC, Tenochtitlan in 1500, Kyoto in 1700 and Beijing in 1750 in the real engine | Looked at from 500 m, before the cities of China and Japan lay by the compass. They look right |
+| Rome in the year 117 in the real engine | Looked at from 10 km down to 500 m, at seven widths. It looks right at each: blocks, then shorter ones, then houses with yards and trees |
+| Paris in 1330, Uruk in 2500 BC, Tenochtitlan in 1500, Timbuktu in 1550, Delhi in 1660, Kyoto in 1700 and Beijing in 1750 in the real engine | Looked at from 400 to 600 m. They look right |
 | Other towns in the real engine | Drawn as plans only, in the script [above.ts.txt](towns/above.ts.txt) |
 | Drawn tests and photographs | None yet. A small world with one typical town in `tests/worlds` would be the place for them |
-| Time for one page on a machine in the cloud | Houses 26 ms on average, rows of houses 32 to 95 ms, trees 43 ms at level 13, covers 49 ms at level 16. The aim is 20 ms |
+| Time for one page on a machine in the cloud | Houses 7 to 36 ms, the solids of level 14 from 11 to 42 ms, those of level 13 from 11 to 37 ms, those of level 12 from 24 to 76 ms, trees 43 ms at level 13, covers 49 ms at level 16. The aim is 20 ms |
+| Time of the brain for one picture of Rome on the same machine | 8 to 11 ms, once all pages are here. The limit is 2 ms on a laptop, and nobody has timed one. Most of it is there without the towns too |
 
 ## What to do next, in this order
 
 1. Once 221 is in, join the branch with `main`, run `npm run verify`, and bring it in. `git merge-tree --write-tree --name-only A B` names the clashes beforehand.
 2. Cook our world with `npm run cook -- content/cosmos`, and look at other towns. `npm run look -- cooked/cosmos <a file with places>` draws any place on any day, as `tools/prove/look.ts` says. [eight-towns.txt](towns/eight-towns.txt) has eight good ones with their years. Mend what is wrong. Most of it is mended in the recipe.
-3. Make the pages of rows quicker. `lookedAt` in `blocks.ts` works out whole houses only to know how wide and how high they are.
+3. Make the pages of solids quicker. `lookedAt` in `blocks.ts` works out whole houses only to know how wide and how high they are.
 4. Then: town walls, villages along one street, and the 60 large buildings in the table `landmarks`, which lies in `docs/handoff/lab/houses`, such as temples, churches and mosques. A town without its large buildings is the biggest thing that is still missing.
 
 **Known faults.**
 
 - Covers get another name every 25 years where a town is, and all natural covers of that tile with them. If that is too slow while time runs, give the covers of towns pages of their own.
 - Rows of houses in an old town run one way in one quarter and the other way in the next. From 2 km up that looks a little like woven straw.
+- From more than 10 km up a town is not to be seen, because the ground under it has the colour of a field. The design asks for a wash there, with the main roads on it. A cover of its own in the record of the towns, laid over all of a town where the net is too coarse for streets, would be the way.
+- The main streets of a town with a grid stick out a little over its edge.
 - Where the net of streets leans, houses take up to a quarter of the width of a street from each side.
 - Yards have grass only in villages and in modern towns of four regions.
 
@@ -77,6 +81,8 @@ Copy a script to a file with the ending `ts` outside the repository, and call it
 - **Free houses on crooked plots overlapped.** They stand square to their street now, by what the plot has room for.
 - **A seed is a whole number.** `seedIn` and `thrown` cut off what comes after the point. The first towns had a seed between 0 and 1, so all 8,307 of them were laid out alike, and every test passed. One test now asks that 40 towns differ.
 - **A field in the head of a page has one word.** The head is read like a recipe, where two words stand apart. A head with `yearZero` was refused in the browser, and the globe stayed bare without a message on the page. A test now opens the page of the rules as the engine does.
+- **A step that waits for nobody leaves a hole.** A picture asks for no level at all of which it would show more than so many tiles. With one row of solids between 5 km and the houses, a town was bare ground at some widths. So a step now stays for as long as the next one is not asked for (`hasToStay`), and a picture looks for houses in up to 96 tiles.
+- **A solid has to be about as deep as it is long.** Solids of 200 m by 12 m looked like barracks.
 - **From 5 km up a town showed large patches of grass and gravel.** The patches of a cover grow with the net that they are told on. In a town they are left out where the net is too coarse for them.
 - **Paris had huts in its middle in 1330,** because its first quarter keeps the plan of the time when it was laid out. A plan ends when its age ends, and the sorts of houses say up to which size of town they stand.
 - **Trees behind houses take the most time.** One place with up to 60 crowns is far quicker than a place for each tree.
