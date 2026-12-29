@@ -94,6 +94,10 @@ describe('the faces of a page for the chip', () => {
 
   test('that are seen look toward the eye', () => {
     const [hidden, onRoofs, others] = partsOf(all);
+    /**
+     * How far a face looks toward the eye, times twice its size. Each corner is rounded to a step of 1/32 m. So a face that the
+     * eye sees from its edge may look either way, and the more so the larger it is.
+     */
     const looksThere = ({ corners }: (typeof all.rows)[number]) => {
       const [a, b, c, d] = corners as [Corner, Corner, Corner, Corner];
       const [u, v] = [
@@ -102,13 +106,19 @@ describe('the faces of a page for the chip', () => {
       ];
       const [uX, uY, uZ, vX, vY, vZ] = [...u, ...v] as [number, number, number, number, number, number];
       const normal = [uY * vZ - uZ * vY, uZ * vX - uX * vZ, uX * vY - uY * vX];
-      return normal.reduce((sum, far, axis) => sum + far * (toward[axis] as number), 0);
+      const there = normal.reduce((sum, far, axis) => sum + far * (toward[axis] as number), 0);
+      return { there, off: (Math.sqrt(3) / 32) * (Math.hypot(...u) + Math.hypot(...v)) };
     };
-    // The corners are rounded to steps, so a face that the eye sees from its edge may look either way.
-    for (const row of [...(onRoofs ?? []), ...(others ?? [])]) expect(looksThere(row)).toBeGreaterThan(-1);
+    for (const row of [...(onRoofs ?? []), ...(others ?? [])]) {
+      const { there, off } = looksThere(row);
+      expect(there).toBeGreaterThanOrEqual(-off);
+    }
     const own = (hidden ?? []).filter(({ building }) => (town[building] as Entry).sight.roof !== undefined);
     expect(own.length).toBeGreaterThan(100);
-    for (const row of own) expect(looksThere(row)).toBeLessThan(1);
+    for (const row of own) {
+      const { there, off } = looksThere(row);
+      expect(there).toBeLessThanOrEqual(off);
+    }
   });
 
   test('tell how high the walls end under what stands on a roof', () => {

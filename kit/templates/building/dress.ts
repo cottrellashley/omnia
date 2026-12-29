@@ -13,8 +13,11 @@ import { numberOfWalls, WALLS } from '../../looks/walls.ts';
 export interface Dress {
   readonly walls: number;
   readonly wallColour: Rgb;
+  /** The same colour as the one number that its two bytes make. */
+  readonly wallDye: number;
   readonly roofing: number;
   readonly roofColour: Rgb;
+  readonly roofDye: number;
 }
 
 /** Red, green and blue as a screen shows them, each from 0 to 255. */
@@ -23,14 +26,14 @@ export type Rgb = readonly [red: number, green: number, blue: number];
 /** The dress of a building. What it says itself comes before what its style says, and that before the usual. */
 export function dressOf({ wallColour, roofColour }: Building, { walls, colour, roof }: Style): Uint8Array {
   const [ofWalls, ofRoof] = [numberOfWalls(walls), numberOfRoofing(roof.look, roof.shape === 'flat')];
-  const wall = inSixteen(rgbOf(wallColour ?? colour ?? (WALLS[ofWalls]?.colour as Colour)));
-  const over = inSixteen(rgbOf(roofColour ?? roof.colour ?? (ROOFINGS[ofRoof]?.colour as Colour)));
+  const wall = dyeOf(wallColour ?? colour ?? (WALLS[ofWalls]?.colour as Colour));
+  const over = dyeOf(roofColour ?? roof.colour ?? (ROOFINGS[ofRoof]?.colour as Colour));
   return Uint8Array.of(wall % 256, wall >> 8, over % 256, over >> 8, ofWalls + 16 * ofRoof);
 }
 
 /** The dress of something in two colours, painted in the plainest way: that of its walls, and that of its roof. */
 export function bytesOfColours(ofWalls: Colour, ofRoof: Colour): Uint8Array {
-  const [wall, over] = [inSixteen(rgbOf(ofWalls)), inSixteen(rgbOf(ofRoof))];
+  const [wall, over] = [dyeOf(ofWalls), dyeOf(ofRoof)];
   return Uint8Array.of(wall % 256, wall >> 8, over % 256, over >> 8, 0);
 }
 
@@ -57,11 +60,14 @@ export function dressOfAll(all: readonly Uint8Array[], counts: readonly number[]
 /** The dress that five bytes tell. The shader reads it in the same way. */
 export function dressIn(bytes: Uint8Array): Dress {
   const [low = 0, high = 0, lowOver = 0, highOver = 0, sorts = 0] = bytes;
+  const [wallDye, roofDye] = [low + 256 * high, lowOver + 256 * highOver];
   return {
     walls: sorts % 16,
-    wallColour: outOfSixteen(low + 256 * high),
+    wallColour: outOfSixteen(wallDye),
+    wallDye,
     roofing: sorts >> 4,
-    roofColour: outOfSixteen(lowOver + 256 * highOver),
+    roofColour: outOfSixteen(roofDye),
+    roofDye,
   };
 }
 
@@ -71,6 +77,11 @@ export function thrownBack(colour: Rgb): Rgb {
     const shown = part / 255;
     return shown <= 0.040_45 ? shown / 12.92 : ((shown + 0.055) / 1.055) ** 2.4;
   }) as unknown as Rgb;
+}
+
+/** The number that a page has for a colour. Two that are nearly alike share one. */
+export function dyeOf(colour: Colour): number {
+  return inSixteen(rgbOf(colour));
 }
 
 /** Red, green and blue out of a colour in words. */
