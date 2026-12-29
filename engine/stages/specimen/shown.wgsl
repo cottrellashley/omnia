@@ -45,20 +45,33 @@ fn soften(@builtin(position) corner: vec4f) -> @location(0) vec4f {
   return vec4f(sum / weight, smoothstep(0.7, 2.2, own / picture.pixel));
 }
 
-// A quarter of the size, and only what is brighter than paper.
+// A quarter of the size, and only what is brighter than paper. A glint of one pixel comes and goes with each step of the zoom.
+// So the brighter something is, the less it counts beside what lies round it, and only a bright field shines in full.
 @fragment
 fn brightest(@builtin(position) corner: vec4f) -> @location(0) vec4f {
   var sum = vec3f(0);
+  var weight = 0.0;
+  var dots = vec3f(0);
   let room = textureDimensions(source);
   for (var y = 0; y < 2; y += 1) {
     for (var x = 0; x < 2; x += 1) {
       let at = read_at(corner.xy * 4 + vec2f(f32(x), f32(y)) * 2 - 1, 1, room);
-      let colour = textureSampleLevel(source, between, at, 0).rgb + textureSampleLevel(glows, between, at, 0).rgb;
-      let most = max(colour.r, max(colour.g, colour.b));
-      sum += min(colour, vec3f(12)) * smoothstep(0.75, 1.8, most);
+      let light = textureSampleLevel(source, between, at, 0).rgb;
+      let counts = 1 / (1 + most_of(light));
+      sum += counts * beyond_paper(light);
+      weight += counts;
+      dots += beyond_paper(textureSampleLevel(glows, between, at, 0).rgb);
     }
   }
-  return vec4f(sum / 4, 1);
+  return vec4f(sum / weight + dots / 4, 1);
+}
+
+fn beyond_paper(light: vec3f) -> vec3f {
+  return min(light, vec3f(12)) * smoothstep(0.75, 1.8, most_of(light));
+}
+
+fn most_of(light: vec3f) -> f32 {
+  return max(light.r, max(light.g, light.b));
 }
 
 fn spread(corner: vec2f, step: vec2f) -> vec4f {

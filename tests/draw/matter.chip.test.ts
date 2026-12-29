@@ -46,9 +46,10 @@ async function drawn(width: number, changes: Partial<View> = {}, how: How = {}):
 
 describe('from the ground into the brick', { timeout: PATIENCE }, () => {
   test('nothing jumps, in or out', async () => {
-    const steps = 24;
+    // The smaller steps are drawn in `tests/specimen`. From 20 reaches on the brick begins to show.
+    const steps = 12;
     for (let nth = 0; nth <= steps; nth += 1) {
-      const width = 50 * (1.6 / 50) ** (nth / steps);
+      const width = 20 * (1.6 / 20) ** (nth / steps);
       // One small step of the wheel.
       const [before, after] = [await drawn(width), await drawn(width / 1.004)];
       expect(mostBetween(before, after, SIZE, 20), `${width} reaches`).toBeLessThan(6);
@@ -64,8 +65,11 @@ describe('from the ground into the brick', { timeout: PATIENCE }, () => {
     const [red = 0, green = 0, blue = 0] = middleOf(alone);
     expect(red).toBeGreaterThan(1.3 * green);
     expect(green).toBeGreaterThan(blue);
-    // And nothing is left of the ground round it.
-    expect(Math.max(...meanWhere((away) => away > 0.6, alone, SIZE))).toBeLessThan(60);
+    // Nothing is left of the ground round it but a dusk in its colour.
+    const [r = 0, g = 0, b = 0] = meanWhere((away) => away > 0.6, alone, SIZE);
+    expect(r).toBeLessThan(0.6 * red);
+    expect(r).toBeGreaterThan(g);
+    expect(g).toBeGreaterThan(b);
   });
 
   test('a hand turns the brick', async () => {

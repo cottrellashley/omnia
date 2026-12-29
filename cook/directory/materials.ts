@@ -4,7 +4,7 @@ import type { PageLink } from '../../contract/pages.ts';
 import type { Specimen } from '../../contract/specimens.ts';
 import type { StepDown, WayDown } from '../../contract/way-down.ts';
 import type { Block } from '../block.ts';
-import { outsideOfSample } from '../specimen/outside.ts';
+import { isBlock, outsideOfSample } from '../specimen/outside.ts';
 import type { Directory } from './reader.ts';
 
 /** The page that holds what a specimen is built from. */
@@ -33,15 +33,14 @@ export function stepsFrom(block: Block, sample: Id | undefined): Specimen[] {
 }
 
 function stepDown(specimen: Specimen, { page, bytes }: PageLink): StepDown {
-  const { id, names, shows, reach, top, next, oneBeat, words, pieces } = specimen;
-  const isBlock = top !== undefined && pieces.some(({ madeOf }) => madeOf.some((form) => 'block' in form));
+  const { id, names, shows, reach, top, next, oneBeat, words } = specimen;
   return {
     specimen: id,
     names,
     shows,
     reach,
     ...(top !== undefined && { top }),
-    ...(isBlock && { isBlock }),
+    ...(isBlock(specimen) && { isBlock: true }),
     ...(next && { next: next.at }),
     ...(oneBeat !== undefined && { oneBeat }),
     sure: surenessOf(specimen),

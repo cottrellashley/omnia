@@ -32,7 +32,7 @@ import { goneFrom, inFull, softly } from './widths.ts';
  * says how it is seen.
  */
 
-const { opensAtReaches: OPENS, hidesAtReaches: HIDES } = limits.pictures.sample;
+const { opensAtReaches: OPENS, blockOpensAtReaches: BLOCK, hidesAtReaches: HIDES } = limits.pictures.sample;
 
 /** How the surface is seen that the first sample lies in. */
 export interface FromOutside extends FromSide {
@@ -83,8 +83,8 @@ const LAMP: Spot = scaledTo1([-0.48, 0.62, 0.62]);
  * The surface goes into the dusk round both, from the edges of the picture inward. The sample goes over to a light of its
  * own, seen as a camera sees what is close. Once as good as nothing is left of the surface, a visitor can turn it.
  */
-const FINE = [18, 9] as const;
-const SPREADS = [18, 11] as const;
+const FINE = [BLOCK, 9] as const;
+const SPREADS = [BLOCK, 11] as const;
 const SINKS = [7, 2.7] as const;
 const PARTS = [6, 4.2] as const;
 const SHOWS = [OPENS, 28] as const;
@@ -223,7 +223,7 @@ export function depthAt(steps: readonly StepDown[], width: number): Depth | unde
 function opensAt(steps: readonly StepDown[], at: number): number {
   const { reach, isBlock } = steps[at] as StepDown;
   if (at > 0) return Math.min(OPENS * reach, hidesAt(steps, at - 1));
-  return (isBlock ? FINE[0] : OPENS) * reach;
+  return (isBlock ? BLOCK : OPENS) * reach;
 }
 
 function hidesAt(steps: readonly StepDown[], at: number): number {

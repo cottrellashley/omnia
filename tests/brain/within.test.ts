@@ -21,7 +21,8 @@ import { WINDOW } from './views.ts';
  * out of the pages that the cook writes for them.
  */
 
-const { opensAtReaches: OPENS } = limits.pictures.sample;
+/** What lies in the ground of the wall is a brick, which is one block that was cut out. */
+const { blockOpensAtReaches: OPENS } = limits.pictures.sample;
 
 /** Widths from one to another, evenly by doublings. */
 function widthsFrom(from: number, to: number): number[] {
@@ -85,7 +86,7 @@ describe('a place in a ground', { timeout: 60_000 }, () => {
   });
 
   test('the sample lies where the thing does, in the light that falls there', () => {
-    const aside = turnBy(known, view(20 * reach), WINDOW, [0.13, -0.08]);
+    const aside = turnBy(known, view(16 * reach), WINDOW, [0.13, -0.08]);
     const plan = planOf(known, aside, WINDOW);
     const [sample] = plan.samples?.samples ?? [];
     const face = plan.samples?.cut?.middle;
@@ -93,7 +94,7 @@ describe('a place in a ground', { timeout: 60_000 }, () => {
     const bare = planOf({ ...known, material: () => [] }, aside, WINDOW);
     const spot = bare.things.find(({ thing }) => thing === SPOT);
     expect(spot?.at[0]).toBeCloseTo(0.13, 3);
-    expect(sample?.reach).toBeCloseTo(1 / 20, 12);
+    expect(sample?.reach).toBeCloseTo(1 / 16, 12);
     for (const way of [0, 1]) expect(face?.[way]).toBeCloseTo(spot?.at[way] ?? 1, 12);
     // The lamp stands to the west of this place and a little to its south, and north is up.
     const [right, up, toward] = plan.samples?.lamp ?? [0, 0, 0];
@@ -122,7 +123,7 @@ describe('a place in a ground', { timeout: 60_000 }, () => {
 
   test('a click changes nothing that is seen, and the way down goes with what it was about', () => {
     for (const [width, sample] of [
-      [20 * reach, undefined],
+      [16 * reach, undefined],
       [4 * reach, undefined],
       [1.5 * reach, [35, 20]],
     ] as const) {
@@ -179,7 +180,7 @@ describe('a place in a ground', { timeout: 60_000 }, () => {
   });
 
   test('a hand that takes the place out of the picture takes its sample along', () => {
-    const now = view(20 * reach);
+    const now = view(12 * reach);
     const shows = [0, 0.2, 0.3, 0.4, 0.45, 0.499].map((up) => {
       return planOf(known, turnBy(known, now, WINDOW, [0, up]), WINDOW).samples?.cut?.shows ?? 0;
     });
@@ -197,7 +198,7 @@ test('what lies in a wall shows its matter only from the side that the wall face
   const world = worldOfMatter('wall');
   const parts = world.parts.map((part) => {
     if (part.kind !== 'body' || part.of !== 'block:wall/ball') return part;
-    return { ...part, phases: part.phases.map((phase) => ({ ...phase, radius: 0.5 })) };
+    return { ...part, phases: part.phases.map((phase) => ({ ...phase, radius: 0.2 })) };
   });
   const facing = async (faces: number | undefined): Promise<Plan> => {
     const things = world.things.map((thing): Thing => {
@@ -209,7 +210,7 @@ test('what lies in a wall shows its matter only from the side that the wall face
     const angles = { stars: [20, 16], ground: [20, 16] } as const;
     return planOf(
       known,
-      { ...world.release.firstView, pin: { follows: 'place' }, angles, width: 0.5 },
+      { ...world.release.firstView, pin: { follows: 'place' }, angles, width: 0.2 },
       WINDOW,
     );
   };
