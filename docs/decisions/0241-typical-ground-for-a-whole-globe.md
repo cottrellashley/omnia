@@ -15,7 +15,7 @@
 
 **4. A kind asks for a sort, and not for a plant.** It asks for a tree. Which trees are meant follows from the years and the climates of the plants. So few pieces give many grounds, and no plant stands where it was not alive yet.
 
-**5. The Earth has both.** Its climate goes from 540 million years ago to today. `tools/climate` makes it from the model of [Pohl and others (2022)](https://zenodo.org/records/6620748) and from the weather records ERA5. Its first list has 27 kinds of ground.
+**5. The Earth has both.** Its climate goes from 2,500 million years ago to today. `tools/climate` makes it from the model of [Pohl and others (2022)](https://zenodo.org/records/6620748), from the weather records ERA5, and from what was found near the poles ([D-0251](0251-old-land-has-the-colours-of-its-climate.md)). Its first list has 27 kinds of ground.
 
 ## Why
 
@@ -25,7 +25,7 @@
 
 ## What it gives up
 
-- Before 540 million years ago the climate is that of 540 million years ago. Nothing grew on land then, so it only tells desert from bare rock.
+- Before 540 million years ago the climate is an example: the usual one of land at that latitude. Nothing grew on land then, so it only tells desert from bare rock.
 - A cell is 5 degrees wide. A mountain with snow over a warm plain is not in it.
 - The sizes of the hills, and how far apart things stand, are examples. Nobody measured them.
 - The two new records stand beside the parts, and are no eleventh kind.

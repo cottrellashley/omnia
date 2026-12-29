@@ -15,7 +15,7 @@
 
 **4. What goes over between two cells or two dates goes evenly, in the brain and on the chip alike.** A cell has four bytes, and a chip may take each of them evenly from one cell to the next by itself. So the ground close by is chosen from the same numbers as the colour of the land from afar.
 
-**5. The page takes 128 KiB at most, and 48 maps.** The Earth has 28 maps in 89 KiB.
+**5. The page takes 128 KiB at most, and 48 maps.** The Earth has 38 maps in 115 KiB.
 
 ## Why
 
@@ -27,8 +27,7 @@
 
 - A recipe with finer cells is read at the middle of each cell of the page.
 - The sea has no climate of its own here. A cell where no land was takes the climate of the land that lies nearest today. No kind of ground asks for the climate of a sea yet.
-- Close to the poles the model stays too cold in the warm ages. Woods grew on Axel Heiberg Island 45 million years ago and in West Antarctica 90 million years ago, and the rule lays tundra there.
-- The engine shows none of it yet. Two changes that follow use it: the colours of the old lands, and the ground that the engine lays by itself.
+- The ice ages of the last 2.6 million years have the climate of today. What was colder and drier then is not told yet.
 
 ## What it changes
 
