@@ -1,7 +1,6 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
-import { depthOf, floorOf, mudOf, snowOf } from '../../contract/ground-by-date.ts';
-import { changesOf, light, lookedUp, sheetsOf } from './sheets.ts';
+import { depthOf, floorOf, mudOf } from '../../contract/ground-by-date.ts';
+import { changesOfEarth, daysOfIce, light, lookedUp, sheetsOf } from './sheets.ts';
 
 /*
  * The maps of the planets and moons lie the right way round. One that is turned, mirrored or stood on its head looks as
@@ -119,7 +118,7 @@ test('the Earth has its land and its sea where they are', () => {
 });
 
 describe('the sea of the Earth', () => {
-  const sheets = changesOf('earth', 4);
+  const sheets = changesOfEarth();
   const depth = (lon: number, lat: number) => depthOf(Math.round(lookedUp(sheets, lon, lat, 2)[2] as number));
 
   test('is as deep over its shelves as the charts say, however muddy it is', () => {
@@ -180,21 +179,8 @@ describe('the sea of the Earth', () => {
 });
 
 describe('the ice on the sea of the Earth', () => {
-  const sheets = changesOf('earth', 4);
-  /** By how much the sea freezes more easily with the most ice on the world. The shader says it. */
-  const shader = readFileSync(new URL('../../kit/shaders/by-date.wgsl', import.meta.url), 'utf8');
-  const colder = Number(/const ICE_COLDER = ([\d.]+);/.exec(shader)?.[1]);
-  const high = Math.sin((23.44 * Math.PI) / 180);
   /** How much of the most ice lay on the world when it was coldest. */
   const COLDEST = 0.705;
-
-  /** On how many days of a year ice lies on the sea at a place, with so much of the most ice on the world. */
-  function daysOfIce(lon: number, lat: number, ice: number): number {
-    const [number = 0, , , old = 0] = lookedUp(sheets, lon, lat, 1);
-    if (old / 255 + ice > 1.005) return 365;
-    const under = Math.min(1, Math.max(-1, (snowOf(number) + colder * ice) / high));
-    return (365 * Math.acos(-under)) / Math.PI;
-  }
 
   test('lies today where it is known to lie, and nowhere else', () => {
     for (const [lon, lat] of [

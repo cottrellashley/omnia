@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parseAllDocuments } from 'yaml';
 import { GUTTER } from '../../contract/grids.ts';
+import { snowOf } from '../../contract/ground-by-date.ts';
 import {
   ACROSS_COLOUR,
   ACROSS_GROUND,
@@ -96,6 +97,30 @@ function tilesIn(
   if (fault) throw new Error(`${path}: ${fault}`);
   return value;
 }
+
+/** What the picture of the Earth tells of what changes with the date, at the finest level that holds all of it. */
+export function changesOfEarth(): readonly Sheet[] {
+  ofEarth ??= changesOf('earth', 4);
+  return ofEarth;
+}
+/** It is read once it is asked for. */
+let ofEarth: readonly Sheet[] | undefined;
+
+/** By how much a sea freezes more easily with the most ice on the world. The shader says it. */
+const COLDER = Number(
+  /const ICE_COLDER = ([\d.]+);/.exec(
+    readFileSync(resolve(import.meta.dirname, '../../kit/shaders/by-date.wgsl'), 'utf8'),
+  )?.[1],
+);
+
+/** On how many days of a year ice lies on the sea of the Earth at a place, with this share of the most ice on the world. */
+export function daysOfIce(lon: number, lat: number, share: number): number {
+  const [number = 0, , , old = 0] = lookedUp(changesOfEarth(), lon, lat, 1);
+  if (old / 255 + share > 1.005) return 365;
+  const under = Math.min(1, Math.max(-1, (snowOf(number) + COLDER * share) / Math.sin(LEAN)));
+  return (365 * Math.acos(-under)) / Math.PI;
+}
+const LEAN = (23.44 * Math.PI) / 180;
 
 /** How a spot was before it came to its usual look. */
 export interface SpotBefore {

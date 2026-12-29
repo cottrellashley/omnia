@@ -48,11 +48,11 @@
 
 ## What it changes
 
-In the code: `contract/amounts.ts`, `contract/ground-by-date.ts`, `cook/map/lots.ts`, `engine/brain/by-date.ts`, `kit/shaders/by-date.wgsl`, and `dated.wgsl`, `from-above.wgsl` and `balls.wgsl` in `engine/stages/surface`. In `content/cosmos`: `earth.yaml` and its `times` files, and the older maps in `drift.json`, `ice.json`, `old-ice.json` and `old-seas.json`, which end earlier. In the pages: [D-0074](0074-the-real-earth-from-above.md), [D-0076](0076-the-ground-follows-the-date.md), [D-0221](0221-the-ground-changes-spot-by-spot.md), [time-and-scale.md](../time-and-scale.md) and [sources.md](../sources.md).
+In the code: `contract/amounts.ts`, `contract/ground-by-date.ts`, `cook/map/lots.ts`, `engine/brain/by-date.ts`, `kit/shaders/by-date.wgsl`, and `dated.wgsl`, `from-above.wgsl` and `balls.wgsl` in `engine/stages/surface`. In `content/cosmos`: `earth.yaml` and its `times` files, and the older maps in `drift.json`, `ice.json`, `old-ice.json`, `frozen-sea.json` and `old-seas.json`, which end earlier. In the pages: [D-0074](0074-the-real-earth-from-above.md), [D-0076](0076-the-ground-follows-the-date.md), [D-0221](0221-the-ground-changes-spot-by-spot.md), [time-and-scale.md](../time-and-scale.md) and [sources.md](../sources.md).
 
 ## How it is tested
 
 - `tests/content/maps-from-above.test.ts`: where the sea is open today and frozen in the coldest winters, and where it stayed frozen all summer, at 30 places.
-- `tests/content/ice.test.ts`: how far the ice came 26,500 and 142,000 years ago, what it left bare, and where people could walk from Asia to America. It asks the picture for the last 2.6 million years, and the older maps before that.
+- `tests/content/ice.test.ts`: how far the ice came 26,500 and 142,000 years ago, what it left bare, where the sea froze, and where people could walk from Asia to America. It asks the picture for the last 2.6 million years, and the older maps before that.
 - `tests/brain/ground-by-date.test.ts` goes through numbers in even steps, and `tests/contract/bad/parts.yaml` has the lists that the cook refuses.
 - `tests/kit/by-date.chip.test.ts` and `tests/draw/by-date.chip.test.ts`: snow lies longer in an ice age, and old ice hides land and sea alike.

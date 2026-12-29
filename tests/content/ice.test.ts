@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import type { Pair } from '../../contract/places.ts';
 import { randomWholes } from '../random.ts';
-import { fellDry, underIce } from './covered.ts';
+import { fellDry, frozenSea, underIce } from './covered.ts';
 
 /*
  * The ice of the Earth through its ages, held against what anybody can look up: how far it came, what it left bare, and
@@ -97,15 +97,6 @@ test('ice of old comes from the south pole alone, and leaves the north and the m
     for (const latitude of [-20, 0, 40, 89]) expect(underIce([30, latitude], year)).toBe(false);
   }
 });
-
-/** Whether the sea at a place is frozen in a year: for some of it, or in every season. */
-function frozenSea(place: Pair, year: number, when: 'winter' | 'every season'): boolean {
-  const date = dateOf(`${year}`);
-  const layers = layersOn(date, ({ name }) =>
-    name.endsWith(`ice of ${when === 'winter' ? 'the winter' : when}`),
-  );
-  return covers(layers, toDirection(place), date);
-}
 
 test('in the last ice age the sea between America, Greenland and Europe freezes, and the open Atlantic does not', () => {
   const [labrador, greenland, norway]: [Pair, Pair, Pair] = [
