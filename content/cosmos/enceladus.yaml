@@ -15,6 +15,7 @@ of: block:cosmos/enceladus
 detail: 387
 life: { start: { year: -50000000, doubt: 50000000 } }
 picture:
+  takes: 25000000 years
   sheets:
     - {
         face: 0,

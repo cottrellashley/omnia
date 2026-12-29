@@ -94,12 +94,12 @@ title: >home # says: These words start with a character that has a meaning of it
 
 ---
 # A recipe that does not say what it describes
-name: Home # says: A recipe begins with what it describes: "release", "source", "thing", "happening", "part", "more ground", "material", "specimen", "descent" or "journey".
+name: Home # says: A recipe begins with what it describes: "release", "source", "thing", "happening", "part", "more ground", "material", "specimen", "descent", "journey", "typical ground" or "climate".
 rank: 3
 
 ---
 # Words in place of a recipe
-Home, a planet # says: A recipe begins with what it describes: "release", "source", "thing", "happening", "part", "more ground", "material", "specimen", "descent" or "journey".
+Home, a planet # says: A recipe begins with what it describes: "release", "source", "thing", "happening", "part", "more ground", "material", "specimen", "descent", "journey", "typical ground" or "climate".
 
 ---
 # Words that hold a comma, in braces
@@ -132,7 +132,7 @@ title: Another book
 
 ---
 # A sort of recipe with a capital letter
-Thing: block:bad/x # says: A recipe begins with what it describes: "release", "source", "thing", "happening", "part", "more ground", "material", "specimen", "descent" or "journey". Did you mean "thing"?
+Thing: block:bad/x # says: A recipe begins with what it describes: "release", "source", "thing", "happening", "part", "more ground", "material", "specimen", "descent", "journey", "typical ground" or "climate". Did you mean "thing"?
 
 ---
 # A colour without its quotes, which hides the rest of its line

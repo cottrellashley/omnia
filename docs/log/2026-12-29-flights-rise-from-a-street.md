@@ -1,0 +1,3 @@
+**From a street to the Moon in one go** ([change 14](../changes/0014-depth-and-flights.md), [D-0091](../decisions/0091-how-moving-feels.md)).
+
+A flight up from close over a ground now leads straight as well. The eye rises from the street until the globe comes into view. It turns to its goal while it still rises, and goes forward before it has come to rest. Before, the view went out until the ground and the goal were both marks on a map of space, and then in again. Proved in `tests/brain/straight.test.ts`: from any place on a ground, the rise is a zoom to the pixel, and the eye stands still at no time. Still missing: a straight way from a moon to a planet that is close to it.

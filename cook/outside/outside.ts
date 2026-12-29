@@ -1,4 +1,4 @@
-import type { RoofStyle, Style } from '../../contract/buildings.ts';
+import type { Colour, RoofStyle, Style } from '../../contract/buildings.ts';
 import type { Cloud } from '../../contract/clouds.ts';
 import { groundsOf, hasGround } from '../../contract/fit/ground.ts';
 import type { Ground } from '../../contract/ground.ts';
@@ -25,6 +25,7 @@ import type { Swarm } from '../../contract/swarms.ts';
 import type { MapPieces } from '../../contract/tiles-by-date.ts';
 import { numberOfRoofing, ROOFINGS } from '../../kit/looks/roofs.ts';
 import { numberOfWalls, WALLS } from '../../kit/looks/walls.ts';
+import { dyeOf } from '../../kit/templates/building/dress.ts';
 import { lineOfRoof } from '../../kit/templates/building/from-recipe.ts';
 import { mostStandingOn } from '../../kit/templates/building/standing.ts';
 import type { Block, MapInBlock } from '../block.ts';
@@ -126,46 +127,91 @@ function madeOutside(block: Block, ground: Ground): GroundOutside {
 }
 
 /**
- * What the things on a ground are made of. A look says what most of the buildings with it are made of. A ground out of a pack
- * tells of one building alone, so a style counts a little even where no building has it.
+ * What the things on a ground are made of. A look says what most of the buildings with it are made of, and nothing where
+ * nobody says it of most of them. Where no building decides it, the style that is told first does.
  */
-export function builtOn({ styles, buildings, parts }: Ground): { readonly built?: BuiltOutside } {
-  const counts = new Map(styles.map(({ name }) => [name, 1 / (styles.length + 1)]));
-  for (const { style } of buildings) counts.set(style, (counts.get(style) as number) + 1);
-  const mostOf = (named: (style: Style) => { readonly look: string } & Partial<Substance>) => {
-    const looks = new Map<string, Map<string, { readonly of: Substance; many: number }>>();
+export function builtOn(ground: Ground): { readonly built?: BuiltOutside } {
+  const { styles, parts } = ground;
+  const counts = countedIn(ground);
+  const mostOf = (named: (style: Style) => Surface) => {
+    const looks = new Map<string, Map<string, { readonly of: Partial<Substance>; many: number }>>();
     for (const style of styles) {
-      const { look, material, state } = named(style);
-      if (material === undefined) continue;
-      const of = { material, ...(state !== undefined && { state }) };
-      const met = looks.get(look) ?? new Map<string, { readonly of: Substance; many: number }>();
+      const { look, of } = named(style);
+      const met = looks.get(look) ?? new Map<string, { readonly of: Partial<Substance>; many: number }>();
       looks.set(look, met);
-      const word = JSON.stringify([material, state]);
+      const word = wordOf(of);
       const one = met.get(word) ?? { of, many: 0 };
       met.set(word, one);
       one.many += counts.get(style.name) as number;
     }
-    const most = (met: ReadonlyMap<string, { readonly of: Substance; readonly many: number }>) => {
-      return [...met.values()].reduce((best, one) => (one.many > best.many ? one : best)).of;
-    };
-    return Object.fromEntries([...looks].map(([look, met]) => [look, most(met)]));
+    const most = [...looks].flatMap(([look, met]) => {
+      const { of } = [...met.values()].reduce((best, one) => (one.many > best.many ? one : best));
+      return isKnown(of) ? [[look, of] as const] : [];
+    });
+    return Object.fromEntries(most);
   };
+  const [walls, roofs] = [mostOf(wallsOf), mostOf(roofOf)];
+  const byColour = [
+    ...otherThan(walls, styles.map(wallsOf)).map(({ look, ...other }) => ({ walls: look, ...other })),
+    ...otherThan(roofs, styles.map(roofOf)).map(({ look, ...other }) => ({ roof: look, ...other })),
+  ];
   const built: BuiltOutside = {
-    walls: mostOf(({ walls, material, state }) => {
-      const { name: look } = WALLS[numberOfWalls(walls)] as (typeof WALLS)[number];
-      return { look, ...(material !== undefined && { material }), ...(state !== undefined && { state }) };
-    }),
-    roofs: mostOf(({ roof: { shape, look, material, state } }) => {
-      const { name } = ROOFINGS[numberOfRoofing(look, shape === 'flat')] as (typeof ROOFINGS)[number];
-      return {
-        look: name,
-        ...(material !== undefined && { material }),
-        ...(state !== undefined && { state }),
-      };
-    }),
+    walls,
+    roofs,
     parts: Object.fromEntries(parts.map(({ name, ...of }) => [name, of])),
+    ...(byColour.length > 0 && { byColour }),
   };
   return Object.values(built).some((said) => Object.keys(said).length > 0) ? { built } : {};
+}
+
+/** How many buildings of a ground have each of its styles. A recipe that tells of fewer than there are says it itself. */
+export function countedIn({ styles, buildings }: Ground): ReadonlyMap<string, number> {
+  const counted = new Map<string, number>();
+  for (const { style } of buildings) counted.set(style, (counted.get(style) ?? 0) + 1);
+  return new Map(styles.map(({ name, many }) => [name, many ?? counted.get(name) ?? 0]));
+}
+
+/** The walls or the roof of a style: how they look, what they are made of, and the colour that the style gives them. */
+interface Surface {
+  readonly look: string;
+  readonly of: Partial<Substance>;
+  readonly colour?: Colour | undefined;
+}
+
+function wallsOf({ walls, colour, ...of }: Style): Surface {
+  return { look: (WALLS[numberOfWalls(walls)] as (typeof WALLS)[number]).name, of: substanceIn(of), colour };
+}
+
+function roofOf({ roof: { shape, look, colour, ...of } }: Style): Surface {
+  const { name } = ROOFINGS[numberOfRoofing(look, shape === 'flat')] as (typeof ROOFINGS)[number];
+  return { look: name, of: substanceIn(of), colour };
+}
+
+function substanceIn({ material, state }: Partial<Substance>): Partial<Substance> {
+  return { ...(material !== undefined && { material }), ...(state !== undefined && { state }) };
+}
+
+function isKnown(of: Partial<Substance>): of is Substance {
+  return of.material !== undefined;
+}
+
+function wordOf({ material, state }: Partial<Substance>): string {
+  return JSON.stringify([material, state]);
+}
+
+/** Of what is made of something else than most with its look, each colour once. Without a colour nobody could tell it apart. */
+function otherThan(
+  usual: Readonly<Record<string, Substance>>,
+  surfaces: readonly Surface[],
+): readonly (Substance & { readonly look: string; readonly dye: number })[] {
+  const others = new Map<string, Substance & { readonly look: string; readonly dye: number }>();
+  for (const { look, of, colour } of surfaces) {
+    if (!isKnown(of) || colour === undefined || wordOf(of) === wordOf(usual[look] ?? {})) continue;
+    const dye = dyeOf(colour);
+    const key = `${look} ${dye}`;
+    if (!others.has(key)) others.set(key, { look, dye, ...of });
+  }
+  return [...others.values()];
 }
 
 /** How high the highest building on a ground reaches over its foot, in metres, and which of them it is. */

@@ -114,6 +114,16 @@ It also says where the trees, cars, lamps, boats and people of the place are. Th
 
 **The raw data stay out of the repository.** The recipes that are made out of them go in where the makers of the data allow it. Each place then has a folder of its own under `content/`, with its sources, and with a page that says under which terms the map is free to take. [`content/new-york`](content/new-york/README.md) is the first ([D-0210](docs/decisions/0210-a-map-that-is-free-to-take.md)).
 
+**A landmark is told by hand.** A map knows the outline of a famous building, and seldom its stone, its spire or its colours. So write it into a recipe of its own beside the map. [`content/new-york/landmarks.yaml`](content/new-york/landmarks.yaml) shows the form ([D-0225](docs/decisions/0225-a-landmark-is-built-of-solids.md)):
+
+1. Begin with `more ground` and the id of the town. Give the styles that it needs, and say in `evidence` where it is known from. Where a wall or a roof is made of something else than most that look like it, give its colour in the style. Then whoever goes on into it comes to what it is made of ([D-0226](docs/decisions/0226-what-a-colour-tells.md)).
+2. Build it out of pieces that stand on each other. `from` says where one begins and `height` where its walls end, both in metres over the ground. A piece may reach a little into the one below, so that no gap shows. For a round piece give its middle, its width and its corners in `foot`, in the place of `outline`.
+3. For what draws in on its way up, take a roof of the shape `cut`, one on the other.
+4. Draw a line under `clears` round what the map has there. Whatever has its middle inside goes, for as long as your landmark stands.
+5. A wall with windows that begins on the ground and is higher than 7 m has shops at its foot. Where none belong, put a plinth of a plain look under it, and let the wall begin a little below the top of that.
+
+Then look at it from 60 m wide and from 700 m, and add its height to `tests/content/landmarks.test.ts`.
+
 ### A whole city in a pack
 
 A city may be too large for the repository and for the build of the page. Its pages are then made beforehand, and a build fetches them ([D-0157](docs/decisions/0157-a-whole-city-comes-in-a-pack.md)). A smaller piece of the city stays in `content/`, for a build that finds no pack that fits.

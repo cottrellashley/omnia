@@ -24,6 +24,7 @@
     "tools/film": ["tools/browser", "tools/build"],
     "tools/gather": [],
     "tools/bodies": [],
+    "tools/climate": [],
     "tools/merge": [],
     "tools/numbers": ["apps/rig"],
     "tools/past": ["contract"],

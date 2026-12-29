@@ -51,6 +51,7 @@ sample:
     - { name: mill, walls: punched, roof: { shape: shed, look: shingles, pitch: 12 }, floor: 4, bay: 3 }
     - { name: chapel, walls: plain, roof: { shape: dome, look: metal } }
     - { name: spire, walls: fins, roof: { shape: pyramid, look: glass } }
+    - { name: needle, walls: plain, material: granite, roof: { shape: cut, look: plain, material: granite } }
   buildings:
     - { style: house, outline: [[8, 8], [16, 8], [16, 20], [8, 20]], height: 9.5 }
     - { style: house, outline: [[16, 8], [24, 8], [24, 20], [16, 20]], height: 8, roof colour: "#5a4a42" }
@@ -75,6 +76,14 @@ sample:
         outline: [[120, 60], [128, 60], [132, 66], [128, 72], [120, 72], [116, 66]],
         height: 7,
         roof height: 5,
+      }
+    - {
+        style: needle,
+        foot: { at: [150, -150], across: [6, 5], facing: 30, corners: 12, folds: 0.1 },
+        height: 1,
+        roof height: 20,
+        roof top: 0.6,
+        leans: [0.4, 0],
       }
     - { style: spire, outline: [[140, 10], [150, 10], [150, 20], [140, 20]], height: 30 }
   # The street goes over the water by the first of these. The other two have what else a bridge can have.

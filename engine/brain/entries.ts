@@ -90,6 +90,12 @@ export function quarterOf({ face, level, x, y }: Tile): Tile | undefined {
   return level === 0 ? undefined : { face, level: level - 1, x: x >> 1, y: y >> 1 };
 }
 
+/** The tile of a coarser level that lies over a tile. At its own level that is the tile itself. */
+export function overAt({ face, level, x, y }: Tile, coarser: number): Tile {
+  const wider = 2 ** (level - coarser);
+  return { face, level: coarser, x: Math.floor(x / wider), y: Math.floor(y / wider) };
+}
+
 /** One page of the directory, as a picture meets it. */
 interface PageMet {
   readonly address: PageAddress;
