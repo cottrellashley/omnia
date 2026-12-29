@@ -1,0 +1,361 @@
+# The ground of the Earth wherever nobody has told of any, today and in all the years before. `kit/typical.ts` is the rule
+# that chooses among these kinds, by the maps, by the climate (`climate.json`) and by the date. The names of the kinds are
+# those that a map of what grew where may use.
+#
+# The climates of the kinds follow a chart of what grows where by warmth and rain. The first dates of land plants, of
+# conifers, of grass and of closed rain forests follow the sources below. Between those, the dates are set so that one kind
+# goes over into the next. How high the waves are, and how large and how far apart the plants stand, are examples.
+
+source: block:cosmos/biomes
+title: "Terrestrial biomes, in Environmental Biology for non-majors"
+by: Open Oregon Educational Resources
+link: https://openoregon.pressbooks.pub/nonmajorsenvirobiology/chapter/3-2-terrestrial-biomes/
+licence: Facts alone are taken from it
+credit: Kinds of ground by warmth and rain after Environmental Biology, Open Oregon
+
+---
+source: block:cosmos/first-plants
+title: Timeline of plant evolution
+by: The authors of Wikipedia
+link: https://en.wikipedia.org/wiki/Timeline_of_plant_evolution
+licence: CC BY-SA 4.0
+credit: When the first land plants, conifers and grasses came, after Wikipedia, Timeline of plant evolution. CC BY-SA 4.0
+
+---
+source: block:cosmos/first-rain-forests
+title: How closed rain forests came after the impact of 66 million years ago
+by: M. R. Carvalho and others, in Science, 2021, as the Smithsonian Tropical Research Institute tells it
+link: https://www.eurekalert.org/news-releases/601339
+licence: Facts alone are taken from it
+credit: The first closed rain forests after M. R. Carvalho and others (2021)
+
+---
+source: block:cosmos/first-savannas
+title: Grassy land in Africa ten million years earlier than was thought
+by: University of Washington, 2023
+link: https://www.washington.edu/news/2023/04/13/grassy-habitat-africa/
+licence: Facts alone are taken from it
+credit: The first savannas after research at the University of Washington and others (2023)
+
+---
+typical ground: block:cosmos/earth
+seed: 1
+otherwise: sea
+under:
+  - is: ice on land
+    layers:
+      - northern ice 1
+      - northern ice 2
+      - northern ice 3
+      - old ice of the south
+      - old ice of the north
+      - old ice on the equator 1
+      - old ice on the equator 2
+      - southern ice 1
+      - southern ice 2
+  - is: land
+    layers:
+      - land without life
+      - land that turns green
+      - living land
+      - new land 1
+      - new land 2
+      - new land 3
+      - new land 4
+      - new land 5
+      - new land 6
+      - new land 7
+      - new land 8
+      - new land 9
+      - new land 10
+      - new land 11
+      - new land 12
+      - land that the sea gave up 1
+      - land that the sea gave up 2
+      - land that the sea gave up 3
+      - edges that are land and green
+      - edges that are land and bare
+      - edges where land has gone and green
+      - edges where land has gone and bare
+  - is: sea
+    layers: [edges of the lands, new seas over the lands, new seas where land has gone]
+
+covers:
+  - { name: ice, look: ice, material: water, state: frozen }
+  - { name: sea, look: water, material: water }
+  - { name: sand, look: sand, material: sand }
+  - { name: gravel, look: gravel, material: gravel }
+  - { name: rock, look: rock, material: rock }
+  - { name: soil, look: soil, material: earth }
+  - { name: moss, look: scrub, material: turf }
+  - { name: grass, look: grass, material: turf }
+  - { name: scrub, look: scrub, material: turf }
+  - { name: floor of a wood, look: wood, material: earth }
+  - { name: marsh, look: marsh, material: turf }
+  - { name: field, look: field, material: earth }
+
+parts:
+  - { name: bark, material: wood }
+  - { name: leaf, material: leaf }
+
+things:
+  - name: broadleaf
+    look: broadleaf
+    material: wood
+    sort: tree
+    life: { start: -100000000 }
+    high: { least: 9, most: 28 }
+    wide: { least: 5, most: 14 }
+    coldest: { least: -18, most: 40 }
+    warmest: { least: 14, most: 50 }
+    rain: { least: 400, most: 12000 }
+  - name: conifer
+    look: conifer
+    material: wood
+    sort: tree
+    life: { start: -66000000 }
+    high: { least: 10, most: 32 }
+    wide: { least: 3, most: 7 }
+    coldest: { least: -55, most: 14 }
+    warmest: { least: 8, most: 32 }
+    rain: { least: 250, most: 6000 }
+  - name: conifer of old
+    look: conifer
+    material: wood
+    sort: tree
+    life: { start: -310000000, end: -66000000 }
+    high: { least: 10, most: 35 }
+    wide: { least: 4, most: 9 }
+    warmest: { least: 8, most: 90 }
+    rain: { least: 250, most: 20000 }
+
+kinds:
+  # The ice.
+  - name: ice sheet
+    on: [ice on land]
+    waves: [{ across: 2400, high: 14, form: hills }, { across: 160, high: 1.6, form: dunes }]
+    covers: [{ cover: ice }]
+  - name: snow field
+    on: [land]
+    warmest: { least: -100, most: 1 }
+    waves: [{ across: 1800, high: 30, form: hills }, { across: 140, high: 1.5, form: dunes }]
+    covers: [{ cover: ice }, { cover: rock, share: 0.05, across: 60, where: steep }]
+  - name: sea ice
+    on: [ice on the sea]
+    waves: [{ across: 90, high: 1.2, form: steps }, { across: 14, high: 0.5, form: ridges }]
+    covers: [{ cover: ice }]
+  - name: ice floes
+    on: [loose ice on the sea]
+    waves: []
+    covers: [{ cover: sea }, { cover: ice, share: 0.6, across: 70 }]
+  - name: sea
+    on: [sea]
+    covers: [{ cover: sea }]
+
+  # Land where too little rain falls for plants, in every age.
+  - name: sand desert
+    on: [land]
+    warmest: { least: 12, most: 80 }
+    rain: { least: 0, most: 110 }
+    waves: [{ across: 900, high: 45, form: dunes }, { across: 110, high: 6, form: dunes }]
+    covers: [{ cover: sand }]
+  - name: stony desert
+    on: [land]
+    warmest: { least: 1, most: 80 }
+    rain: { least: 40, most: 260 }
+    waves: [{ across: 1500, high: 40, form: hills }, { across: 200, high: 5, form: steps }]
+    covers:
+      - { cover: gravel }
+      - { cover: sand, share: 0.3, across: 120, where: low }
+      - { cover: rock, share: 0.2, across: 60, where: steep }
+
+  # Before there was anything alive on land.
+  - name: bare ground
+    on: [land]
+    life: { start: -4000000000, end: -470000000 }
+    warmest: { least: 1, most: 90 }
+    rain: { least: 180, most: 20000 }
+    waves: [{ across: 1700, high: 110, form: ridges }, { across: 220, high: 12, form: steps }]
+    covers:
+      - { cover: rock }
+      - { cover: gravel, share: 0.4, across: 90, where: low }
+      - { cover: sand, share: 0.15, across: 50, where: low }
+
+  # The first plants, which grew no higher than a hand.
+  - name: moss ground
+    on: [land]
+    life: { start: -470000000, end: -390000000 }
+    warmest: { least: 1, most: 90 }
+    rain: { least: 180, most: 20000 }
+    waves: [{ across: 1500, high: 70, form: hills }, { across: 200, high: 8, form: steps }]
+    covers:
+      - { cover: rock }
+      - { cover: gravel, share: 0.35, across: 90 }
+      - { cover: moss, share: 0.35, across: 35, where: low }
+
+  # Land with plants, from the cold to the hot.
+  - name: tundra
+    on: [land]
+    life: { start: -390000000 }
+    warmest: { least: 1, most: 10 }
+    waves: [{ across: 1200, high: 30, form: hills }, { across: 60, high: 1.2, form: hills }]
+    covers:
+      - { cover: moss }
+      - { cover: gravel, share: 0.2, across: 40, where: high }
+      - { cover: marsh, share: 0.12, across: 45, where: low }
+  - name: dry shrub
+    on: [land]
+    life: { start: -390000000 }
+    warmest: { least: 10, most: 90 }
+    rain: { least: 210, most: 480 }
+    waves: [{ across: 1300, high: 45, form: hills }, { across: 150, high: 4, form: hills }]
+    covers:
+      [{ cover: soil }, { cover: scrub, share: 0.45, across: 14 }, { cover: gravel, share: 0.15, across: 40 }]
+  - name: first wood
+    on: [land]
+    life: { start: -390000000, end: -359000000 }
+    warmest: { least: 10, most: 90 }
+    rain: { least: 420, most: 20000 }
+    waves: [{ across: 1400, high: 40, form: hills }]
+    covers: [{ cover: floor of a wood }, { cover: soil, share: 0.25, across: 40 }]
+    stands: [{ sort: tree, apart: 9 }]
+  - name: fern wood
+    on: [land]
+    life: { start: -359000000, end: -310000000 }
+    coldest: { least: -90, most: 14 }
+    warmest: { least: 10, most: 90 }
+    rain: { least: 420, most: 20000 }
+    waves: [{ across: 1400, high: 40, form: hills }]
+    covers: [{ cover: floor of a wood }, { cover: scrub, share: 0.3, across: 30 }]
+    stands: [{ sort: tree, apart: 8 }]
+  - name: fern savanna
+    on: [land]
+    life: { start: -359000000, end: -310000000 }
+    coldest: { least: 14, most: 90 }
+    rain: { least: 420, most: 1050 }
+    waves: [{ across: 1800, high: 25, form: hills }]
+    covers: [{ cover: soil }, { cover: scrub, share: 0.4, across: 20 }]
+    stands: [{ sort: tree, apart: 25 }]
+  - name: fern swamp
+    on: [land]
+    life: { start: -359000000, end: -250000000 }
+    coldest: { least: 14, most: 90 }
+    rain: { least: 1050, most: 20000 }
+    waves: [{ across: 700, high: 3, form: hills }]
+    covers: [{ cover: marsh }, { cover: floor of a wood, share: 0.5, across: 60, where: high }]
+    stands: [{ sort: tree, apart: 8, on: [floor of a wood] }]
+  - name: conifer wood
+    on: [land]
+    life: { start: -310000000, end: -66000000 }
+    warmest: { least: 10, most: 90 }
+    rain: { least: 420, most: 20000 }
+    waves: [{ across: 1500, high: 60, form: hills }, { across: 180, high: 6, form: hills }]
+    covers: [{ cover: floor of a wood }, { cover: scrub, share: 0.25, across: 40 }]
+    stands: [{ sort: tree, apart: 9 }]
+  - name: needle wood
+    on: [land]
+    life: { start: -66000000 }
+    coldest: { least: -90, most: -3 }
+    warmest: { least: 10, most: 21 }
+    rain: { least: 250, most: 6000 }
+    waves: [{ across: 1500, high: 50, form: hills }, { across: 160, high: 4, form: hills }]
+    covers:
+      [
+        { cover: floor of a wood },
+        { cover: moss, share: 0.3, across: 30 },
+        { cover: marsh, share: 0.06, across: 60, where: low },
+      ]
+    stands: [{ sort: tree, apart: 6 }]
+  - name: mixed wood
+    on: [land]
+    life: { start: -90000000 }
+    coldest: { least: -90, most: -10 }
+    warmest: { least: 18, most: 60 }
+    rain: { least: 440, most: 20000 }
+    waves: [{ across: 1400, high: 40, form: hills }, { across: 150, high: 4, form: hills }]
+    covers: [{ cover: floor of a wood }, { cover: scrub, share: 0.15, across: 40 }]
+    stands: [{ sort: tree, apart: 8, on: [floor of a wood] }]
+  - name: broadleaf wood
+    on: [land]
+    life: { start: -90000000 }
+    coldest: { least: -17, most: 7 }
+    warmest: { least: 14, most: 40 }
+    rain: { least: 520, most: 20000 }
+    waves: [{ across: 1300, high: 35, form: hills }, { across: 140, high: 4, form: hills }]
+    covers: [{ cover: floor of a wood }, { cover: grass, share: 0.1, across: 60 }]
+    stands: [{ sort: tree, apart: 9, on: [floor of a wood] }]
+  - name: evergreen wood
+    on: [land]
+    life: { start: -90000000 }
+    coldest: { least: 5, most: 17 }
+    warmest: { least: 10, most: 90 }
+    rain: { least: 480, most: 20000 }
+    waves: [{ across: 1300, high: 60, form: hills }, { across: 150, high: 6, form: hills }]
+    covers: [{ cover: floor of a wood }, { cover: scrub, share: 0.2, across: 40 }]
+    stands: [{ sort: tree, apart: 8, on: [floor of a wood] }]
+  - name: dry tropical wood
+    on: [land]
+    life: { start: -90000000 }
+    coldest: { least: 15, most: 90 }
+    rain: { least: 420, most: 1350 }
+    waves: [{ across: 1600, high: 25, form: hills }]
+    covers:
+      [
+        { cover: soil },
+        { cover: floor of a wood, share: 0.5, across: 50 },
+        { cover: scrub, share: 0.25, across: 20 },
+      ]
+    stands: [{ sort: tree, apart: 14 }]
+  - name: rain forest
+    on: [land]
+    life: { start: -66000000 }
+    coldest: { least: 16, most: 90 }
+    rain: { least: 1350, most: 20000 }
+    waves: [{ across: 1100, high: 30, form: hills }, { across: 130, high: 5, form: hills }]
+    covers: [{ cover: floor of a wood }]
+    stands: [{ sort: tree, apart: 6.5 }]
+  - name: grassland
+    on: [land]
+    life: { start: -30000000 }
+    coldest: { least: -30, most: 14 }
+    warmest: { least: 12, most: 60 }
+    rain: { least: 230, most: 600 }
+    waves: [{ across: 1700, high: 25, form: hills }]
+    covers: [{ cover: grass }, { cover: soil, share: 0.06, across: 15 }]
+  - name: savanna
+    on: [land]
+    life: { start: -20000000 }
+    coldest: { least: 13, most: 90 }
+    rain: { least: 320, most: 1200 }
+    waves: [{ across: 2000, high: 20, form: hills }]
+    covers:
+      [{ cover: grass }, { cover: soil, share: 0.15, across: 30 }, { cover: scrub, share: 0.1, across: 12 }]
+    stands: [{ sort: tree, apart: 45 }]
+
+  # Only where somebody knows of them.
+  - name: swamp
+    on: [land]
+    only known: true
+    life: { start: -390000000 }
+    waves: [{ across: 700, high: 2, form: hills }]
+    covers: [{ cover: marsh }, { cover: floor of a wood, share: 0.3, across: 50, where: high }]
+    stands: [{ sort: tree, apart: 12, on: [floor of a wood] }]
+  - name: field
+    on: [land]
+    only known: true
+    life: { start: -10000 }
+    waves: [{ across: 1800, high: 15, form: hills }]
+    covers: [{ cover: field }, { cover: grass, share: 0.15, across: 120 }]
+  - name: pasture
+    on: [land]
+    only known: true
+    life: { start: -10000 }
+    waves: [{ across: 1700, high: 20, form: hills }]
+    covers: [{ cover: grass }]
+    stands: [{ sort: tree, apart: 70 }]
+
+evidence:
+  - { source: block:cosmos/biomes, sure: example }
+  - { source: block:cosmos/first-plants, sure: example, facts: [things, kinds] }
+  - { source: block:cosmos/first-rain-forests, sure: example, facts: [kinds] }
+  - { source: block:cosmos/first-savannas, sure: example, facts: [kinds] }

@@ -52,6 +52,7 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | A form | What a specimen is made of: a ball, an egg, a rod, a solid with flat sides, a block that was cut out of something, a thread, a cloud of dots, or a block of grains. A few forms that move together are a piece |
 | Reach | How far everything in a thing or a specimen lies from its middle at most |
 | Typical | Laid out by rule from what is known of a place and a date, where no record exists. Always marked |
+| A kind of ground | What typical ground can be at a place, such as a sand desert or a needle wood. It has a climate and years of its own |
 | Nothing here | What a view says of a place where nothing is |
 | Not made yet | What a view says where something is, and nobody has prepared the picture of it. The cook counts each one as a debt |
 
