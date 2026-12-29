@@ -10,6 +10,12 @@ struct Question {
 @group(0) @binding(1) var<storage, read_write> answers: array<vec4f>;
 // The theme that is asked about. Only what lays washes reads it.
 @group(0) @binding(2) var<uniform> theme: Theme;
+// The noise names these, and the rule of snow and ice by the date uses the noise. Nothing that is asked here reads them, so
+// nothing is bound to them.
+@group(0) @binding(3) var round_again: sampler;
+@group(0) @binding(4) var brick: texture_3d<f32>;
+@group(0) @binding(5) var ranges: texture_3d<f32>;
+@group(0) @binding(6) var cells: texture_3d<f32>;
 
 // A colour: red, green and blue. Then 1 for a thing that stands on the ground, and 0 for the ground itself.
 @compute @workgroup_size(64)

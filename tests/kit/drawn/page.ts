@@ -1,7 +1,7 @@
 import { openChip } from '../../../engine/gpu/chip.ts';
 import { buildShader } from '../../../engine/gpu/shaders.ts';
 import { inNumbers, PAINT_BYTES, PAINTS } from '../../../kit/looks/themes.ts';
-import { BY_DATE, DRAWN, EYE, LAID, LIVING } from '../../../kit/shaders/pieces.ts';
+import { BY_DATE, DRAWN, EYE, LAID, LIVING, NOISE } from '../../../kit/shaders/pieces.ts';
 import code from './ask.wgsl?raw';
 
 /** The functions of the look that a test can ask. The comments of `ask.wgsl` say what each of them is given. */
@@ -29,7 +29,8 @@ declare global {
 const chip = await openChip();
 const { device } = chip;
 device.addEventListener('uncapturederror', ({ error }) => console.error(error.message));
-const module = await buildShader(chip, 'tests/kit/drawn/ask.wgsl', code, EYE, DRAWN, LIVING, LAID, BY_DATE);
+const pieces = [EYE, DRAWN, LIVING, LAID, NOISE, BY_DATE];
+const module = await buildShader(chip, 'tests/kit/drawn/ask.wgsl', code, ...pieces);
 
 globalThis.look = {
   async ask(asked, questions, theme) {
