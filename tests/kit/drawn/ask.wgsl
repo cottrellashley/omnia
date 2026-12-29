@@ -177,3 +177,22 @@ fn in_ink(@builtin(global_invocation_id) at: vec3u) {
   if at.x >= arrayLength(&questions) { return; }
   answers[at.x] = vec4f(land_in_ink(questions[at.x].first.rgb), 1);
 }
+
+// The mean colour of a ground, and then the one that it is to have. Then the tone that does that: how much lighter or darker,
+// two numbers of the hue, and how far it counts.
+@compute @workgroup_size(64)
+fn tone_of(@builtin(global_invocation_id) at: vec3u) {
+  if at.x >= arrayLength(&questions) { return; }
+  let asked = questions[at.x];
+  let tone = tone_between(asked.first.rgb, asked.second.rgb);
+  answers[at.x] = vec4f(tone.light, tone.red, tone.blue, tone.counts);
+}
+
+// A colour, and then a tone as above. Then the colour in that tone.
+@compute @workgroup_size(64)
+fn toned(@builtin(global_invocation_id) at: vec3u) {
+  if at.x >= arrayLength(&questions) { return; }
+  let asked = questions[at.x];
+  let tone = asked.second;
+  answers[at.x] = vec4f(in_tone(asked.first.rgb, Tone(tone.x, tone.y, tone.z, tone.w)), 1);
+}

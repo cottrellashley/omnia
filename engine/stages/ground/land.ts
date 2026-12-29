@@ -7,6 +7,7 @@ import {
   FILLED_FORMATS,
   LAID,
   LIVES,
+  TONE,
   TONED,
 } from '../../../kit/shaders/pieces.ts';
 import type { Chip } from '../../gpu/chip.ts';
@@ -71,7 +72,7 @@ export async function buildLand(
     usage: GPUBufferUsage.STORAGE,
   });
   const file = 'engine/stages/ground/land.wgsl';
-  const module = await buildShader(chip, file, landCode, EYE, FILLED, LIVES, LAID, COVER, TONED);
+  const module = await buildShader(chip, file, landCode, EYE, FILLED, LIVES, LAID, COVER, TONE, TONED);
   const constants = { SQUARES, ROUND_IT };
   const pipeline = await device.createRenderPipelineAsync({
     label: 'land',

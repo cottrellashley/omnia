@@ -1,4 +1,4 @@
-import { EYE, FILLED, KEPT, LAID, TONED } from '../../../kit/shaders/pieces.ts';
+import { EYE, FILLED, KEPT, LAID, TONE, TONED } from '../../../kit/shaders/pieces.ts';
 import type { Chip } from '../../gpu/chip.ts';
 import type { DrawPass } from '../../gpu/passes.ts';
 import { type Format, makeInnerPicture } from '../../gpu/pools.ts';
@@ -38,7 +38,7 @@ export async function buildTone(
 ): Promise<ToneStage> {
   const { device } = chip;
   const file = 'engine/stages/ground/tone.wgsl';
-  const module = await buildShader(chip, file, toneCode, EYE, FILLED, LAID, KEPT);
+  const module = await buildShader(chip, file, toneCode, EYE, FILLED, LAID, KEPT, TONE);
   const format = 'rgba16float';
   const pipelineFor = (entryPoint: 'means' | 'tone', targets: number) => {
     return device.createRenderPipelineAsync({
@@ -52,13 +52,11 @@ export async function buildTone(
   const small = (name: string, width: number, height: number, format: Format) => {
     return makeInnerPicture(chip, name, { width, height, format }).createView();
   };
-  const balls = LAID.formats.map((format, at) =>
-    small(`balls under the cover, ${at + 1}`, BALLS, BALLS, format),
-  );
-  const [ofBalls, ofCover] = ['balls', 'the cover'].map((what) => {
-    return small(`means of ${what}`, 2 * MEANS, MEANS, format);
+  const balls = LAID.formats.map((format, at) => small(`tone: the balls, ${at + 1}`, BALLS, BALLS, format));
+  const [ofBalls, ofCover] = ['balls', 'ground'].map((what) => {
+    return small(`tone: means of the ${what}`, 2 * MEANS, MEANS, format);
   }) as [GPUTextureView, GPUTextureView];
-  const tones = small('tone of the ground', 2 * TONED.across, TONED.across, format);
+  const tones = small('tone', 2 * TONED.across, TONED.across, format);
   const between = device.createSampler({ magFilter: 'linear', minFilter: 'linear' });
   const readsOf = (pipeline: GPURenderPipeline, resources: Readonly<Record<number, GPUBindingResource>>) => {
     const entries = Object.entries(resources).map(([at, resource]) => ({ binding: Number(at), resource }));
@@ -68,20 +66,11 @@ export async function buildTone(
   let readsToMean: GPUBindGroup | undefined;
   let isToned = false;
   /** Whether the picture of the tone has to be drawn, because this ground has one or the last one had. */
-  let isNew = true;
-  const onto = (views: readonly GPUTextureView[], clearValue?: GPUColor): GPURenderPassDescriptor => ({
-    colorAttachments: views.map((view) => ({
-      view,
-      loadOp: 'clear',
-      storeOp: 'store',
-      ...(clearValue && { clearValue }),
-    })),
+  let isNew = false;
+  const onto = (views: readonly GPUTextureView[]): GPURenderPassDescriptor => ({
+    colorAttachments: views.map((view) => ({ view, loadOp: 'clear', storeOp: 'store' })),
   });
-  const [ontoBalls, ontoMeans, ontoTones] = [
-    onto(balls),
-    onto([ofBalls, ofCover]),
-    onto([tones], [1, 1, 1, 1]),
-  ];
+  const [ontoBalls, ontoMeans, ontoTones] = [onto(balls), onto([ofBalls, ofCover]), onto([tones])];
   const isNeeded = () => isToned;
   return {
     tone: tones,

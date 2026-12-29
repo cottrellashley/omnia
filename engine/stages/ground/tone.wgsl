@@ -1,10 +1,10 @@
 // The tone of the ground close by. What covers that ground is drawn by other rules than the look of its ball. So the land would
 // change its colour on the way in. Here the two are held against each other, for wide pieces of the picture: how much lighter
-// or darker the ball is there, for red, green and blue. `toned.wgsl` in the kit makes up for that, and says how it is told.
+// or darker the ball is there, and which hue it has. `tone.wgsl` in the kit says how that is told, and what becomes of a colour.
 //
 // The look of the balls is laid into small pictures beforehand, as it would lie under all of the cover. Then there are two
 // steps. The first takes the means of both over small squares, and the second goes over wide pieces of those. So every part of
-// the ground counts, and no single rock or clearing sets the tone. Beside the tone stands how full the colour of the ball is.
+// the ground counts, and no single rock or clearing sets the tone.
 //
 // Land and water each have a tone of their own, or a lake would turn green in a meadow. Both steps work out the land on the
 // left half of their pictures, and the water on the right half.
@@ -85,11 +85,6 @@ fn light_of(colours: vec4f, gloss: f32, is_wet: bool) -> vec4f {
 const WIDE = 0.25;
 // Where less than this share of a piece is land, or water, no more and more is told of the tone of that.
 const ENOUGH = 0.03;
-// Nothing gets darker than such a share of itself, and nothing goes further than so far of the way to white.
-const LEAST = 0.15;
-const MOST = 0.5;
-// What is darker than this counts as if it were as light.
-const DARKEST = 0.004;
 const QUARTER_TURN = 1.5707964;
 
 @fragment
@@ -116,12 +111,8 @@ fn tone(seen: Place) -> @location(0) vec4f {
     }
   }
   let known = smoothstep(0, ENOUGH, min(ball.a, cover.a) / all);
-  if known == 0 { return vec4f(1); }
-  // The mean comes out as that of the ball in both ways, and no colour leaves the range that there is. If all colours were
-  // made lighter by the same number of times, pale sand between dark stones would come out brighter than white.
-  let has = cover.rgb / cover.a;
-  let gets = ball.rgb / ball.a;
-  let darker = max(gets / max(has, vec3f(DARKEST)), vec3f(LEAST));
-  let lighter = min(1 - (1 - gets) / max(1 - has, vec3f(DARKEST)), vec3f(MOST));
-  return vec4f(mix(vec3f(1), select(darker, 1 + lighter, gets > has), counts * known), fullness(gets));
+  if known == 0 { return vec4f(0); }
+  let one = tone_between(cover.rgb / cover.a, ball.rgb / ball.a);
+  // All of it is kept times how far it counts. So where nothing is told beside a place, that place has the same tone still.
+  return vec4f(one.light, one.red, one.blue, one.counts) * counts * known;
 }

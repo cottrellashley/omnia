@@ -14,6 +14,7 @@ import {
   SHADE,
   SHADE_FORMAT,
   STRIPES,
+  TONE,
   TONED,
 } from '../../../kit/shaders/pieces.ts';
 import { SIZE_ON_ROOFS } from '../../../kit/templates/building/chip.ts';
@@ -106,6 +107,7 @@ export async function buildGround(
     LIVES,
     LAID,
     COVER,
+    TONE,
     TONED,
     FACES_OF_BUILDINGS,
     STRIPES,

@@ -30,6 +30,7 @@ import printsCode from './prints.wgsl?raw';
 import shadeCode from './shade.wgsl?raw';
 import spraysCode from './sprays.wgsl?raw';
 import stripesCode from './stripes.wgsl?raw';
+import toneCode from './tone.wgsl?raw';
 import tonedCode from './toned.wgsl?raw';
 import treesCode from './trees.wgsl?raw';
 import waysCode from './ways.wgsl?raw';
@@ -176,7 +177,13 @@ export const COVER = { file: 'kit/shaders/cover.wgsl', code: coverCode };
 /** So many places the picture of the tone of a ground has each way, for the land and for the water. */
 const TONES = 16;
 
-/** The same in the tone of that ground. A shader binds the picture of that by name as well, and needs `COVER` and `FILLED`. */
+/** What makes a ground as light as something else, and gives it the hue of that. */
+export const TONE = { file: 'kit/shaders/tone.wgsl', code: toneCode };
+
+/**
+ * The same in the tone of that ground. A shader binds the picture of that by name as well, and needs `COVER`, `FILLED` and
+ * `TONE`.
+ */
 export const TONED = {
   file: 'kit/shaders/toned.wgsl',
   code: `${tonedCode}\nconst TONES = ${TONES}.0;\n`,

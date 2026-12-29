@@ -58,11 +58,6 @@ fn covering(colour: vec3f, gloss: f32, leans: vec2f, lamps: vec2f, much: f32) ->
   );
 }
 
-// How full a colour is, from 0 for a grey to 1 for the purest red, green or blue.
-fn fullness(colour: vec3f) -> f32 {
-  return 1 - min(colour.r, min(colour.g, colour.b)) / max(max(colour.r, max(colour.g, colour.b)), 0.0001);
-}
-
 // How much of its light a street with lamps gives, from 0 to 1, while this share of all lamps that there will ever be is
 // lit. The first of them stand in the towns, so those have their light long before the land has.
 fn lamps_give(lit: f32) -> f32 {
