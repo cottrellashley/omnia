@@ -66,7 +66,8 @@ export function cutByDate(tiles: readonly NamedFor[], starts: Notches, finest: n
   const levels = Array.from({ length: finest + 1 }, (_, level) => large.filter((one) => one.level === level));
   const most = levels.map((ofLevel) => mostOf(ofLevel, starts.length));
   const cuts = shortestPieces(large, most, starts.length);
-  let together = 2 ** Math.ceil(Math.log2(cuts.length));
+  let together = 1;
+  while (together < cuts.length) together *= 2;
   // From the finest level up, so that a page of the directory never speaks of more dates than those of its quarters.
   const byLevel = levels.toReversed().map((ofLevel, up) => {
     together = mostTogether(ofLevel, [...cuts, starts.length], most[finest - up] as number, together);
