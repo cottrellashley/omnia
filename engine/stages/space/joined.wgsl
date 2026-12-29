@@ -27,9 +27,9 @@ fn joined(@builtin(position) pixel: vec4f) -> @location(0) vec4f {
   var counted = 0.0;
   var least = 1e30;
   var most = 0.0;
-  // How bright those of them are that have a past, and how bright the picture before has the same places.
-  var new_there = 0.0;
-  var old_there = 0.0;
+  // The light of those of them that have a past, and the light that the picture before has in the same places.
+  var new_there = vec3f();
+  var old_there = vec3f();
   for (var one = 0u; one < 4; one += 1) {
     let step = vec2f(f32(one & 1), f32(one >> 1));
     let weights = mix(1 - share, share, step);
@@ -45,19 +45,20 @@ fn joined(@builtin(position) pixel: vec4f) -> @location(0) vec4f {
     most = max(most, bright);
     let was = was_at(parts.block * at + parts.spot);
     if (was.z == 0) { continue; }
-    new_there += counts * bright;
-    old_there += counts * brightness(kept(was.xy).rgb);
+    new_there += counts * light.rgb;
+    old_there += counts * kept(was.xy).rgb;
   }
   let was = was_at(spot);
   if (was.z == 0) {
     // It has just come into the picture.
     return select(vec4f(0, 0, 0, 1), sum / max(counted, 1e-6), counted > 0);
   }
-  // The light of the same matter changes a little from picture to picture, as its stars melt into each other or the eye gets
-  // used to more. The new pixels tell by how much. Without that, they would stand out from the others as a fine weave.
-  let told = clamp(new_there / max(old_there * parts.brighter, 1e-9), 1 / CHANGES, CHANGES);
+  // The light of the same matter changes a little from picture to picture, as its stars melt into each other, it cools, or
+  // the eye gets used to more. The new pixels tell by how much, for each of the three colours. Without that, they would
+  // stand out from the others as a fine weave.
+  let told = clamp(new_there / max(old_there * parts.brighter, vec3f(1e-9)), vec3f(1 / CHANGES), vec3f(CHANGES));
   let past = sharp(was.xy);
-  let old = vec4f(past.rgb * parts.brighter * select(1.0, told, old_there > 0), past.a);
+  let old = vec4f(past.rgb * parts.brighter * select(vec3f(1), told, old_there > vec3f(0)), past.a);
   // What lay behind a surface until now was dark there, and what lies behind one now was not.
   let bright = brightness(old.rgb);
   let was_hidden = bright < HIDDEN * least;

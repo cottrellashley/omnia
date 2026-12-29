@@ -264,10 +264,29 @@ fn add_spot(
   let wider = four_round(halved(place), 128);
   let round = (start + 2 * (vec2f(wider.first) + 1)) / size;
   let long = 2 * wide / under.pixel;
-  let river = long * from_line(textureGather(2, grounds, by_itself, round, layer) * LINE_STEPS, wider.share);
-  let road = long * from_line(textureGather(3, grounds, by_itself, round, layer) * LINE_STEPS, wider.share);
+  let rivers = textureGather(2, grounds, by_itself, round, layer) * LINE_STEPS;
+  let roads = textureGather(3, grounds, by_itself, round, layer) * LINE_STEPS;
+  var off_line = vec2f(flat_over(rivers, wider.share), flat_over(roads, wider.share));
+  // Next to no pixel lies close to a line, and only those look further round them.
+  if has_line(rivers) {
+    off_line.x = from_line(LINE_STEPS * rows_of(
+      textureGather(2, grounds, by_itself, round, layer, vec2i(-1, -1)),
+      textureGather(2, grounds, by_itself, round, layer, vec2i(1, -1)),
+      textureGather(2, grounds, by_itself, round, layer, vec2i(-1, 1)),
+      textureGather(2, grounds, by_itself, round, layer, vec2i(1, 1)),
+    ), wider.share);
+  }
+  if has_line(roads) {
+    off_line.y = from_line(LINE_STEPS * rows_of(
+      textureGather(3, grounds, by_itself, round, layer, vec2i(-1, -1)),
+      textureGather(3, grounds, by_itself, round, layer, vec2i(1, -1)),
+      textureGather(3, grounds, by_itself, round, layer, vec2i(-1, 1)),
+      textureGather(3, grounds, by_itself, round, layer, vec2i(1, 1)),
+    ), wider.share);
+  }
   // A road comes with what the ground looks like now.
-  (*sum).lines += counts * vec2f(river_line(river, pen), (1 - left) * road_line(road, pen));
+  let lines = vec2f(river_line(long * off_line.x, pen), (1 - left) * road_line(long * off_line.y, pen));
+  (*sum).lines += counts * lines;
 }
 
 // What a picture says of the ground at one spot: its colour, and how far the shore is, in pixels.
@@ -326,32 +345,74 @@ fn add_before(spot: ptr<function, OfSpot>, before: Before, there: vec2f, wide: f
 // How many steps of the second texture the largest distance to a line is that it can tell.
 const LINE_STEPS = 255.0 / 32 / 2;
 
-// How far a place is from the middle of a line, out of the distances of the four pixels round it, all in steps from one
-// pixel to the next. Those do not say on which side of the line a pixel lies. So of all the ways in which a line can pass
-// between them, this takes the one in which the distance grows by one for each step across it.
-fn from_line(four: vec4f, share: vec2f) -> f32 {
-  var sides = four;
-  // A line that passes between them is near to one of them.
-  if min(min(four.x, four.y), min(four.z, four.w)) < 0.75 {
-    sides = straighter(sides, four * vec4f(-1, 1, 1, 1));
-    sides = straighter(sides, four * vec4f(1, -1, 1, 1));
-    sides = straighter(sides, four * vec4f(1, 1, -1, 1));
-    sides = straighter(sides, four * vec4f(1, 1, 1, -1));
-    sides = straighter(sides, four * vec4f(1, 1, -1, -1));
-    sides = straighter(sides, four * vec4f(-1, 1, 1, -1));
-  }
-  return abs(mix(mix(sides.w, sides.z, share.x), mix(sides.x, sides.y, share.x), share.y));
+// Whether a line may pass between four pixels, or so close to them that it shows there. Gather gives their distances from
+// the lower left round to the upper left.
+fn has_line(four: vec4f) -> bool {
+  return min(min(four.x, four.y), min(four.z, four.w)) < 1;
 }
 
-fn straighter(one: vec4f, other: vec4f) -> vec4f {
-  return select(one, other, off_by(other) < off_by(one));
+fn flat_over(four: vec4f, share: vec2f) -> f32 {
+  return mix(mix(four.w, four.z, share.x), mix(four.x, four.y, share.x), share.y);
 }
 
-// How far four distances are from those to a straight line. Gather gives them from the lower left round to the upper left.
-fn off_by(four: vec4f) -> f32 {
-  let right = 0.5 * (four.y + four.z - four.x - four.w);
-  let down = 0.5 * (four.x + four.y - four.z - four.w);
-  let twist = four.x + four.z - four.y - four.w;
-  let steep = right * right + down * down - 1;
-  return twist * twist + steep * steep;
+// Four rows of four pixels, from the top down, out of what four gathers give.
+fn rows_of(upper_left: vec4f, upper_right: vec4f, lower_left: vec4f, lower_right: vec4f) -> mat4x4f {
+  return mat4x4f(
+    vec4f(upper_left.wz, upper_right.wz),
+    vec4f(upper_left.xy, upper_right.xy),
+    vec4f(lower_left.wz, lower_right.wz),
+    vec4f(lower_left.xy, lower_right.xy),
+  );
+}
+
+// How far a place is from the middle of a line, in steps from one pixel to the next. It lies between the four pixels in the
+// middle of sixteen, of which each knows how far the line is, and not on which side.
+//
+// Across a line those distances fall and rise again. So they lie like a valley, and the line runs along its bottom. This
+// lays a smooth cloth over them, and tells from how that leans and bends how far away the bottom is. What folds a tile
+// rounds the valley off, but it leaves the bottom where it was. So a line comes out in one piece, however close the eye is.
+fn from_line(rows: mat4x4f, share: vec2f) -> f32 {
+  let across = smooth_at(share.x);
+  let down = smooth_at(share.y);
+  let level = rows * down.height;
+  let leaning = rows * down.lean;
+  let height = dot(level, across.height);
+  let lean = vec2f(dot(level, across.lean), dot(leaning, across.height));
+  let bend = vec3f(dot(level, across.bend), dot(rows * down.bend, across.height), dot(leaning, across.lean));
+  // The way across the valley is that in which the cloth bends the most.
+  let most = 0.5 * (bend.x + bend.y) + length(vec2f(0.5 * (bend.x - bend.y), bend.z));
+  if most < FLAT { return height; }
+  let one = vec2f(bend.z, most - bend.x);
+  let other = vec2f(most - bend.y, bend.z);
+  let longer = select(other, one, dot(one, one) > dot(other, other));
+  let way = longer / max(length(longer), 1e-6);
+  let steps = abs(dot(lean, way)) / most;
+  // The sides of the valley get straighter further up, and there the cloth is as high as the line is far.
+  let off = min(steps / (1 + 0.4 * min(steps, 1) * min(steps, 1)), height);
+  // Past the end of a line, and outside a corner, the cloth rises along the valley too. Between the ends of two lines it is
+  // level there, but lies far too high.
+  let along = abs(dot(lean, vec2f(-way.y, way.x)));
+  let is_past = max(smoothstep(0.3, 0.8, along), smoothstep(0.9, 1.3, height - off));
+  return max(off, height * is_past);
+}
+
+// Where the cloth bends less than this, there is no valley.
+const FLAT = 0.1;
+
+// How much each of four pixels in a row counts for how high something smooth lies over a place between the middle two, for
+// how it leans there, and for how it bends.
+struct Smooth {
+  height: vec4f,
+  lean: vec4f,
+  bend: vec4f,
+}
+
+fn smooth_at(share: f32) -> Smooth {
+  let on = share;
+  let back = 1 - share;
+  return Smooth(
+    vec4f(back * back * back, (3 * on - 6) * on * on + 4, (3 * back - 6) * back * back + 4, on * on * on) / 6,
+    vec4f(-back * back, (3 * on - 4) * on, (4 - 3 * back) * back, on * on) / 2,
+    vec4f(back, 3 * on - 2, 3 * back - 2, on),
+  );
 }

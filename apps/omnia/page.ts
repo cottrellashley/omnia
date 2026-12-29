@@ -119,7 +119,8 @@ function hear(notice: Notice): void {
     panel.opened(opened);
     ruler.opened(opened.ruler);
     foot.opened({ release: opened, calendar: calendarIn(opened) });
-  } else if ('refused' in notice) panel.refused(notice);
+  } else if ('happened' in notice) foot.happened(notice.happened);
+  else if ('refused' in notice) panel.refused(notice);
   else if ('chip' in notice) panel.chip(notice);
   else if ('line' in notice) panel.line(notice);
   else if ('broken' in notice) panel.broken(notice.broken);

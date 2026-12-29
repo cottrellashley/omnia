@@ -1,10 +1,13 @@
 # A piece of the skin of a roof, 24 mm long and 20 mm deep: sheets of felt that are glued on each other with bitumen, and
 # covered with it. All of it was arranged by eye.
+#
+# The way on leads into a grain of sand that sticks in the bitumen. That is quartz, as in granite.
 specimen: block:matter/bitumen/block
 names: [{ name: Roofing felt, language: en }]
 shows: picture
 reach: 1.8e-2
 top: 7e-3
+next: { specimen: block:matter/granite/quartz, at: [0.0012, 0.0008, 0.00708] }
 medium: { dark: "#0a0908", light: "#595350" }
 pieces:
   - name: block
@@ -14,5 +17,38 @@ pieces:
         rough: 0.9
         look: tarred
         wide: 1.0e-3
+  - name: grain of quartz
+    made of:
+      - {
+          solid:
+            {
+              corners:
+                [
+                  [0.000119, 0, 0.000238],
+                  [-0.000143, 0.000108, 0.000203],
+                  [2.28e-5, -0.000213, 0.000187],
+                  [0.000167, 0.000178, 0.000143],
+                  [-0.000314, -4.56e-5, 0.000123],
+                  [0.000279, -0.000145, 8.98e-5],
+                  [-8.52e-5, 0.00026, 5.72e-5],
+                  [-0.000165, -0.00026, 3.05e-5],
+                  [0.000316, 9.47e-5, 0],
+                  [-0.000327, 0.000111, -3.02e-5],
+                  [0.000139, -0.000244, -5.73e-5],
+                  [9.5e-5, 0.000248, -8.62e-5],
+                  [-0.000272, -0.000129, -0.000121],
+                  [0.000297, -5.36e-5, -0.000159],
+                  [-0.000139, 0.000162, -0.000173],
+                  [-2.52e-5, -0.00016, -0.000205],
+                  [9.47e-5, 6.54e-5, -0.000248],
+                ],
+            },
+          wash: "#d8cdb9",
+          rough: 0.62,
+          glow: 0.12,
+          look: frosted,
+          wide: 1.8e-3,
+        }
+    copies: [{ places: [{ at: [0.0012, 0.0008, 0.006905] }] }]
 evidence:
   - { source: block:matter/source/by-eye, sure: example }

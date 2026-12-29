@@ -15,6 +15,7 @@ import limits from '../../limits/limits.json' with { type: 'json' };
 import { aboutAt } from '../oracles/about.ts';
 import { dateIn, inOne } from '../oracles/time.ts';
 import { randomWholes } from '../random.ts';
+import { wayTo as wayDownTo } from '../worlds/way.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
 import { type Cooked, cooked, entriesAt, fileOf } from './cooked.ts';
 import { holdToRecipe } from './held.ts';
@@ -172,6 +173,11 @@ describe.each(WORLDS)('world %s', (name) => {
     expect(times.map(({ id, life, clock }) => [id, life, clock]).sort(byFirst)).toEqual(
       world.happenings.map(({ id, life, clock }) => [id, life, clock]).sort(byFirst),
     );
+    // Whoever reads the index can tell from it alone in what each of them took place.
+    for (const { id, where, way } of times) {
+      const meant = where === 'everywhere' ? undefined : wayDownTo(world, where.thing).map(({ id }) => id);
+      expect(way, id).toEqual(meant);
+    }
   });
 
   test('the first pages of a thing just chosen are no larger than the limit', async () => {

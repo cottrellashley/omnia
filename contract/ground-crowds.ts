@@ -1,5 +1,8 @@
 import { type ShareByDate, sharesByDate } from './amounts.ts';
 import { substance } from './any-part.ts';
+import { withCommas } from './checked.ts';
+import { areaOf } from './footprints.ts';
+import { patch } from './patch.ts';
 import { metres } from './places.ts';
 import { type Offset, offset } from './plane.ts';
 import {
@@ -25,8 +28,8 @@ import { type Life, lifeOnGround, onWhole } from './time/life.ts';
  * Many things of one sort that stand on a piece of ground or go over it, such as its trees, its cars or its boats. None of
  * them has a recipe of its own, and none of them can be chosen.
  *
- * Some stand at places that are known, and are told one by one. All others are laid out by rule along lines. What goes
- * along a line follows from the date alone, so a date always shows the same.
+ * Some stand at places that are known, and are told one by one. All others are laid out by rule: over a patch, as the trees
+ * of a wood, or along lines. What goes along a line follows from the date alone, so a date always shows the same.
  */
 export interface GroundCrowd {
   readonly name: string;
@@ -43,7 +46,7 @@ export interface GroundCrowd {
   readonly groups: readonly Group[];
 }
 
-export type Group = Stand | File;
+export type Group = Stand | Wood | File;
 
 interface Lasting {
   /** When they are there. Without this, for as long as their crowd is. */
@@ -59,6 +62,26 @@ export interface Stand extends Lasting {
 
 /** One that stands: how far to the east and to the north of the middle of the ground, how high it is, and how wide. */
 export type Stood = readonly [east: number, north: number, high: number, wide: number];
+
+/**
+ * Some that stand all over a patch, as the trees of a wood do. A rule says where each of them stands and how large it is, so
+ * a forest takes one line of a recipe. The same recipe gives the same wood on every machine.
+ */
+export interface Wood extends Lasting {
+  /** The line round the patch. */
+  readonly within: readonly Offset[];
+  /** How far one is from the next, in metres. That is the mean, and chance shifts each of them. */
+  readonly apart: number;
+  /** How high the lowest and the highest of them are, and how wide the narrowest and the widest, in metres. */
+  readonly high: FromTo;
+  readonly wide: FromTo;
+}
+
+/** From one length up to another, in metres. */
+export type FromTo = readonly [from: number, to: number];
+
+/** So many stand in one patch at most. A town of today has a hundred thousand trees. */
+export const MOST_IN_A_WOOD = 500_000;
 
 /** Some that stand or go along a line, one after the other. */
 export interface File extends Lasting {
@@ -91,6 +114,14 @@ const stood: Reader<Stood> = (given) => {
   return [east + 0, north + 0, high, wide];
 };
 
+const fromTo: Reader<FromTo> = (given) => {
+  const [from, to, ...more] = Array.isArray(given.value) ? given.value : [];
+  if (Number.isFinite(from) && Number.isFinite(to) && from > 0 && to >= from && more.length === 0) {
+    return [from, to];
+  }
+  return refuse(given, 'Give [from, to] in metres: the least of them, more than 0, and then the most.');
+};
+
 export function groundCrowd(terms: Terms): Reader<GroundCrowd> {
   return record<GroundCrowd>({
     name,
@@ -116,6 +147,10 @@ function sharesOnGround(terms: Terms): Reader<readonly ShareByDate[]> {
 export function group(terms: Terms): Reader<Group> {
   return oneForm<Group>({
     stand: record<Stand>({ stand: list(stood), ...lasting(terms) }),
+    within: andThen(
+      record<Wood>({ within: patch, apart: metres, high: fromTo, wide: fromTo, ...lasting(terms) }),
+      hasRoom,
+    ),
     along: andThen(
       record<File>({
         along: list(offset, 2),
@@ -130,6 +165,17 @@ export function group(terms: Terms): Reader<Group> {
       leadsSomewhere,
     ),
   });
+}
+
+/** Refuses a wood of more trees than a patch may have. */
+function hasRoom(wood: Wood, given: Given): Wood {
+  const { within, apart } = wood;
+  const many = Math.round(Math.abs(areaOf(within)) / (apart * apart));
+  if (many <= MOST_IN_A_WOOD) return wood;
+  return say(
+    inside(given, 'apart'),
+    `So close together, some ${withCommas(many)} would stand in this patch, and there is room for ${withCommas(MOST_IN_A_WOOD)}. Let them stand further apart, or give smaller patches.`,
+  );
 }
 
 /** Refuses a line that is one place. */

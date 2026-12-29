@@ -8,6 +8,7 @@ import limits from '../../limits/limits.json' with { type: 'json' };
 import { type Block, inOrder } from '../block.ts';
 import { stepsFrom } from '../directory/materials.ts';
 import { stretchOf } from '../map/keys.ts';
+import { isBlock } from '../specimen/outside.ts';
 import { type Area, holesIn, within } from './areas.ts';
 import { bodyShownFor, datesOf, inTheMiddleOf, stretchOfBall } from './there.ts';
 
@@ -21,10 +22,11 @@ import { bodyShownFor, datesOf, inTheMiddleOf, stretchOfBall } from './there.ts'
  */
 
 /**
- * A sample is seen from the width that is so many times its reach, down to the one that goes so many times into it. At a
- * width of so many reaches it hides all of the one that it lies in.
+ * A sample is seen from the width that is so many times its reach, down to the one that goes so many times into it. A block
+ * that was cut out of a surface looks as that does, and nobody sees more of it before the second of these widths. At the
+ * third one a sample hides all of the one that it lies in.
  */
-const { opensAtReaches: SEEN, hidesAtReaches: HIDES } = limits.pictures.sample;
+const { opensAtReaches: SEEN, blockOpensAtReaches: BLOCK, hidesAtReaches: HIDES } = limits.pictures.sample;
 
 /** What the samples show on some dates and at some widths. */
 export interface ShownByMatter extends Area {
@@ -82,7 +84,8 @@ function samplesOf(
   return stepsFrom(block, sample).map((sample, at, all) => {
     const [{ reach }, next] = [sample, all[at + 1]];
     const isInTime = next !== undefined && reach <= SEEN * SEEN * next.reach;
-    return { sample, widths: { from: isInTime ? HIDES * next.reach : reach / SEEN, to: SEEN * reach } };
+    const opens = (at === 0 && isBlock(sample) ? BLOCK : SEEN) * reach;
+    return { sample, widths: { from: isInTime ? HIDES * next.reach : reach / SEEN, to: opens } };
   });
 }
 

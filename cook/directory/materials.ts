@@ -4,7 +4,7 @@ import type { PageLink } from '../../contract/pages.ts';
 import type { Specimen } from '../../contract/specimens.ts';
 import type { StepDown, WayDown } from '../../contract/way-down.ts';
 import type { Block } from '../block.ts';
-import { outsideOfSample } from '../specimen/outside.ts';
+import { isBlock, outsideOfSample } from '../specimen/outside.ts';
 import type { Directory } from './reader.ts';
 
 /** The page that holds what a specimen is built from. */
@@ -40,6 +40,7 @@ function stepDown(specimen: Specimen, { page, bytes }: PageLink): StepDown {
     shows,
     reach,
     ...(top !== undefined && { top }),
+    ...(isBlock(specimen) && { isBlock: true }),
     ...(next && { next: next.at }),
     ...(oneBeat !== undefined && { oneBeat }),
     sure: surenessOf(specimen),

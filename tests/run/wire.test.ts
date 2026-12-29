@@ -188,6 +188,38 @@ describe.each(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
     expect(visitor.untilSettled()).toBeLessThan(2_000);
   });
 
+  test('what took place is asked for once and told once, and the first picture never waits for it', () => {
+    const key = keyOf({ address: { release, holds: 'times', piece: 0 } });
+    const requests = (host: Host) => host.asked.filter((asked) => asked.key === key);
+    const host = new Host(pages);
+    const visitor = new Visitor(host, release);
+    const settled = visitor.untilSettled();
+    const late = new Host(pages);
+    late.lateOf = (asked) => (asked === key ? 5_000 : 0);
+    expect(new Visitor(late, release).untilSettled()).toBe(settled);
+    visitor.goOn(1_000);
+    const ids = visitor.happened.map((happened) => happened.map(({ id }) => id).sort());
+    expect(ids).toEqual([world.happenings.map(({ id }) => id).sort()]);
+    // It stays for the whole visit, however far somebody goes.
+    const lots = lotsOf(world, 1105n);
+    for (let at = 0; at < 20; at += 1) {
+      randomMove(lots, visitor.view).act(visitor);
+      visitor.untilSettled();
+    }
+    expect(visitor.happened).toHaveLength(1);
+    expect(requests(host)).toHaveLength(1);
+  });
+
+  test('a release whose index of what took place is missing goes on without it', () => {
+    const without = new Map(pages);
+    expect(without.delete(keyOf({ address: { release, holds: 'times', piece: 0 } }))).toBe(true);
+    const visitor = new Visitor(new Host(without), release);
+    visitor.untilSettled();
+    visitor.goOn(1_000);
+    expect(visitor.happened).toEqual([[]]);
+    expect(visitor.shown?.settled).toBe('yes');
+  });
+
   test('a link to a thing that is not there opens the first view, after one request for that thing', () => {
     const host = new Host(pages);
     const visitor = new Visitor(host, release, { first: { ...firstView, chosen: 'nobody' } });

@@ -75,6 +75,8 @@ const BARK = vec3f(0.085, 0.068, 0.052);
 // Thin twigs are a little greyer than the bark of a stem.
 const TWIG = vec3f(0.084, 0.072, 0.061);
 const LEAF_GREEN = vec3f(0.072, 0.102, 0.034);
+// Needles are darker than leaves.
+const NEEDLE_GREEN = vec3f(0.035, 0.062, 0.036);
 // New leaves are thin, and the light comes through them.
 const YOUNG_GREEN = vec3f(0.128, 0.168, 0.036);
 // What a leaf turns to in autumn.
@@ -99,7 +101,7 @@ fn in_year(tree: Tree, page: StaysPage) -> InYear {
   let warm = 0.22 * (share_of(tree.chance, 2) - 0.5);
   let own = mix(0.8, 1.25, share_of(tree.chance, 1)) * vec3f(1 + warm, 1, 1 - 0.6 * warm);
   // Whatever runs to a point keeps its needles.
-  if tree.sort == 1 { return InYear(0, LEAF_GREEN * own); }
+  if tree.sort == 1 { return InYear(0, NEEDLE_GREEN * own); }
   let early = f32((tree.chance * 2654435769u) >> 24) / 255;
   let gone = 1 - saturate(page.year.x * (1 + APART) - APART * early);
   let turned = saturate(page.year.y * (1 + APART) - APART * (1 - early));
