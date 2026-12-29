@@ -1,6 +1,6 @@
 # All of New York, in a pack
 
-For whoever goes on with this and has only the repository. Written on 29 December 2026.
+For whoever goes on with this and has only the repository. Written on 29 December 2026. [new-york.md](new-york.md) tells of the way down to New York as a whole, and this page of the pack alone.
 
 ## What it is
 
@@ -54,7 +54,7 @@ Then write the new key into `town.pack` in the change that needed it, and upload
 
 ## Where the recipe came from
 
-`tools/gather` turns open maps into a recipe for one square. For the whole city it was run square by square, and these scripts did the rest. They hold paths of the machine that they ran on, so read them as notes. **The recipe itself is the source from now on:** change it with a small script, as [mend_past.py](new-york/mend_past.py) does, and do not gather anew.
+`tools/gather` turns open maps into a recipe for one square. For the whole city it was run square by square, and these scripts did the rest. They hold paths of the machine that they ran on, so read them as notes. **The recipe itself is the source from now on:** change it with a small script, as [mend_past.py.txt](new-york/mend_past.py.txt) does, and do not gather anew.
 
 | Script | What it made |
 |---|---|
@@ -63,7 +63,7 @@ Then write the new key into `town.pack` in the change that needed it, and upload
 | [today.py](new-york/today.py) | The city of today alone, for trials |
 | [setheights.py](new-york/setheights.py), [roofs-into.py](new-york/roofs-into.py) | The heights of the bare ground, and what stands on flat roofs |
 | [last-recipe.py](new-york/last-recipe.py), [make8.py](new-york/make8.py) | The floor without the open sea, the bridges and landmarks, and the crowds of every date in the place of today's |
-| [mend_past.py](new-york/mend_past.py) | No house of a later sort, none in the water, and the old roads of Manhattan. Their lines are from memory |
+| [mend_past.py.txt](new-york/mend_past.py.txt) | No house of a later sort, none in the water, and the old roads of Manhattan. Their lines are from memory |
 
 ## How to look at a pack
 
