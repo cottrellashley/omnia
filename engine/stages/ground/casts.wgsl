@@ -17,8 +17,8 @@ override SIZE_ON_ROOFS: f32;
 fn throw_shadow(@builtin(vertex_index) at: u32, @builtin(instance_index) face: u32) -> @builtin(position) vec4f {
   let page = pages[page_of_piece[face / FACES_A_PIECE]];
   let stay = stays[page.first + row_of(face)];
-  // Whoever is not there at this date, or is too small, comes to nothing.
-  if !is_drawn(stay, page) { return vec4f(0); }
+  // Whoever is not there at this date, or is too small, comes to nothing. So does what is thinner than a shadow is fine.
+  if !is_drawn(stay, page) || sort_of(face) == ROD { return vec4f(0); }
   let standing = placed(stay, page);
   // The corners go round the face, and a strip of two triangles takes the last two the other way about.
   let which = select(at, 5 - at, at > 1);

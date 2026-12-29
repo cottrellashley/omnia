@@ -1,0 +1,87 @@
+# The four great bridges over the East River that stand on this ground, each with a deck of its own. Where they run and where
+# their towers stand was measured on the map. How high, how long and how wide they are is known from Wikipedia. How a deck
+# rises between two places of which that is known was worked out, and so were the colours.
+
+more ground: block:new-york/town
+evidence:
+  - { source: block:new-york/map, sure: worked out, facts: [bridges] }
+  - { source: block:new-york/bridges, sure: worked out, facts: [bridges] }
+bridges:
+  # Opened on 24 May 1883. The first bridge that hangs from cables of steel. Ropes reach from the tops of its towers down to
+  # the deck as well, and with the cables they make a net.
+  - name: Brooklyn Bridge
+    along:
+      - { at: [386, -882], height: 6.4 }
+      - { at: [504, -1005], height: 17 }
+      - { at: [621, -1127], height: 27.5, anchor: true }
+      - { at: [816.8, -1331.2], height: 37, tower: 84.8 }
+      - { at: [985, -1506.9], height: 42.5 }
+      - { at: [1153.2, -1682.6], height: 37, tower: 84.8 }
+      - { at: [1349, -1886.9], height: 27.5, anchor: true }
+      - { at: [1499, -2043], height: 16.5 }
+    width: 26
+    deep: 2.6
+    held by: [cables, stays]
+    stands on: walls
+    towers: gates
+    aside: [-12.4, -2.6, 2.6, 12.4]
+    colour: "#a8967a"
+    lit: true
+
+  # Opened on 31 December 1909. Cars go on both of its levels, and trains on the lower one.
+  - name: Manhattan Bridge
+    along:
+      - { at: [1085.5, -427], height: 13.4 }
+      - { at: [1196, -689], height: 28 }
+      - { at: [1309.2, -956.2], height: 41, anchor: true }
+      - { at: [1395.3, -1159.7], height: 47.5, tower: 102 }
+      - { at: [1482.1, -1365], height: 50 }
+      - { at: [1568.9, -1570.2], height: 47.5, tower: 102 }
+      - { at: [1655, -1773.7], height: 41, anchor: true }
+      - { at: [1776, -2059], height: 30 }
+      - { at: [1894, -2338], height: 18.6 }
+    width: 36.6
+    deep: 7.6
+    held by: [cables]
+    aside: [-14.6, -6.1, 6.1, 14.6]
+    colour: "#6d8799"
+    lit: true
+
+  # Opened on 19 December 1903.
+  - name: Williamsburg Bridge
+    along:
+      - { at: [1887, -174], height: 9.2 }
+      - { at: [2253, -319], height: 25 }
+      - { at: [2618.9, -465.8], height: 39, anchor: true }
+      - { at: [2803.6, -539.4], height: 44, tower: 102 }
+      - { at: [3030.2, -630.2], height: 47 }
+      - { at: [3256.7, -720.9], height: 44, tower: 102 }
+      - { at: [3441.8, -793.3], height: 39, anchor: true }
+      - { at: [3694, -894], height: 27 }
+      - { at: [3945, -995], height: 15.6 }
+    width: 36
+    deep: 7
+    held by: [cables]
+    aside: [-15.5, -7.8, 7.8, 15.5]
+    colour: "#8b918f"
+    lit: true
+
+  # Opened on 30 March 1909. Two arms of steel reach out from each of its towers. Its upper level lies over the lower one.
+  - name: Queensboro Bridge
+    along:
+      - { at: [3793, 4593], height: 18.8 }
+      - { at: [3900, 4532], height: 31 }
+      - { at: [4002.2, 4471.8], height: 41.5, anchor: true }
+      - { at: [4126.6, 4401], height: 47, tower: 107 }
+      - { at: [4283.4, 4311.7], height: 50 }
+      - { at: [4440.3, 4222.3], height: 50, tower: 107 }
+      - { at: [4606.2, 4127.3], height: 50, tower: 107 }
+      - { at: [4737, 4053.1], height: 50 }
+      - { at: [4867.7, 3978.9], height: 47, tower: 107 }
+      - { at: [4989.4, 3909.6], height: 41.5, anchor: true }
+      # It comes down to the street at Queens Plaza, past the edge of this ground.
+      - { at: [5329, 3713], height: 26 }
+    width: 27
+    deep: 8.5
+    held by: [truss]
+    colour: "#a18d74"

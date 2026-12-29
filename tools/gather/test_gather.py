@@ -27,6 +27,7 @@ from buildings import Luck, buildings_of, walls_of, with_ids
 from crowds import Town, covered, lasting
 from ground import LAYERS, without_holes
 from habits import REGIONS
+from parts import FLOORS, Parts
 from plane import Plane
 from raw import Raw, Square
 from streets import Street, blocks_of, lines_of
@@ -702,6 +703,122 @@ class Crowds(unittest.TestCase):
         self.assertEqual(lasting("cars", 1624), {"life": {"start": {"year": 1905, "doubt": 5}}})
         self.assertEqual(lasting("cars", 1950), {})
         self.assertEqual(lasting("trees", 1624), {})
+
+
+class ToldInParts(unittest.TestCase):
+    """How a plot of 40 m by 40 m is built on, where a map tells its height, and some parts of it as well."""
+
+    PLOT, FLOOR = box(0, 0, 40, 40), 3
+
+    def fit(self, high, *parts, near=()):
+        """Each part is a shape with the heights at which it begins and ends. `near` holds those of other buildings."""
+
+        def columns(rows):
+            shapes, begins, ends = zip(*rows) if rows else ((), (), ())
+            return np.array(shapes, object), np.array(begins, float), np.array(ends, float)
+
+        plot, owner = columns([(self.PLOT, 0, high)]), np.zeros(len(parts), int)
+        self.fitted = Parts(plot[0], plot[2], *columns(parts), owner, self.FLOOR, lambda _: columns(near))
+        return self.fitted
+
+    def left(self):
+        """The ground that the outline still covers, and its height."""
+        if self.fitted.is_told[0]:
+            return None
+        return shapely.area(self.fitted.outlines[0]), self.fitted.high[0]
+
+    def test_a_tower_of_steps_is_no_slab(self):
+        steps = [(self.PLOT, 0, 20), (box(5, 5, 35, 35), 20, 60), (box(10, 10, 30, 30), 60, 100)]
+        needle = (box(19, 19, 21, 21), 100, 130)
+        self.assertEqual(list(self.fit(130, *steps, needle).begins), [0, 20, 60, 100])
+        self.assertIsNone(self.left())
+
+    def test_a_tower_in_the_middle_of_a_lower_ring_reaches_the_ground(self):
+        ring, tower = self.PLOT - box(10, 10, 30, 30), box(10, 10, 30, 30)
+        for begins in (0, 20):
+            with self.subTest(begins=begins):
+                self.assertEqual(list(self.fit(100, (ring, 0, 20), (tower, begins, 100)).begins), [0, 0])
+                self.assertIsNone(self.left())
+
+    def test_what_a_whole_tower_hangs_over_is_the_building_itself(self):
+        fitted = self.fit(150, (box(0, 0, 40, 30), 60, 150))
+        self.assertEqual((self.left(), fitted.is_podium[0]), ((1600, 60), True))
+        self.assertEqual(list(fitted.begins), [60])
+
+    def test_a_tower_over_the_roof_of_another_building_stands_on_that(self):
+        self.assertEqual(list(self.fit(150, (box(0, 0, 40, 30), 60, 150), near=[(self.PLOT, 0, 60)]).begins), [60])
+        self.assertIsNone(self.left())
+        # The house next door carries no tower.
+        self.fit(150, (box(0, 0, 40, 30), 60, 150), near=[(box(0, -20, 40, 0), 0, 100)])
+        self.assertEqual(self.left(), (1600, 60))
+
+    def test_a_tower_does_not_fill_its_plot(self):
+        tower = (box(5, 5, 25, 30), 0, 198)
+        fitted = self.fit(200, tower)
+        self.assertEqual((self.left(), fitted.is_podium[0]), ((1600, FLOORS * self.FLOOR), True))
+        # Where the map tells how high the lower part is, all the rest goes by that.
+        self.fit(200, tower, (box(30, 0, 40, 40), 0, 24))
+        self.assertEqual(self.left(), (1600, 24))
+        self.assertEqual(list(self.fitted.is_inside), [False, True])
+
+    def test_a_low_or_a_full_building_keeps_its_height(self):
+        tower, corner = box(5, 5, 25, 30), box(0, 0, 10, 10)
+        for high, part in [(90, (tower, 0, 92)), (200, (corner, 0, 198)), (200, (tower, 0, 90))]:
+            with self.subTest(high=high, part=part[2]):
+                self.assertFalse(self.fit(high, part).is_podium[0])
+                self.assertEqual(self.left()[1], high)
+
+    def test_a_low_wing_is_cut_out_of_the_rest(self):
+        fitted = self.fit(30, (box(-1, 0, 10, 40), 0, 8))
+        self.assertEqual((self.left(), fitted.is_cut[0], fitted.is_inside[0]), ((1200, 30), True, False))
+        # The outline of a part is never quite that of the whole, and no strip a hand wide stays up beside it.
+        self.fit(30, (box(1, 0, 10, 39.5), 0, 8))
+        self.assertAlmostEqual(self.left()[0], 1200, delta=0.01)
+
+    def test_a_way_through_stays_open(self):
+        self.fit(30, (box(10, 0, 16, 40), 4, 30))
+        self.assertEqual(self.left(), (34 * 40, 30))
+        self.assertEqual(list(self.fitted.begins), [4])
+
+    def test_a_part_that_says_nothing_new_is_left_out(self):
+        same, higher, unknown = (box(0, 0, 9, 9), 0, 31), (box(20, 0, 29, 9), 0, 34), (box(20, 20, 29, 29), 0, np.nan)
+        self.assertEqual(list(self.fit(30, same, higher, unknown).is_inside), [True, False, True])
+        self.assertEqual(self.left(), (1600, 30))
+
+    def test_what_hangs_goes_down_to_what_lies_under_it(self):
+        base = (self.PLOT, 0, 20)
+        alone, slight, plate = (box(5, 5, 15, 15), 50, 80), (box(30, 30, 32, 32), 50, 80), (box(20, 5, 30, 15), 50, 52)
+        self.assertEqual(list(self.fit(80, base, alone, slight, plate).begins), [0, 20, 50, 50])
+        # Nothing at all lies under this one.
+        self.assertEqual(list(self.fit(80, (box(0, 0, 40, 30), 0, 20), (box(5, 31, 15, 39), 50, 80)).begins), [0, 0])
+
+    def test_what_is_held_from_the_side_stays_up(self):
+        towers = [(box(0, 0, 14, 40), 0, 90), (box(26, 0, 40, 40), 0, 90)]
+        bridge, bay = (box(14, 10, 26, 20), 40, 60), (box(18, 20, 24, 28), 45, 55)
+        self.assertEqual(list(self.fit(90, *towers, bridge, bay).begins), [0, 0, 40, 45])
+
+    def test_a_building_of_which_nobody_knows_the_height_is_left_as_it_is(self):
+        self.fit(np.nan, (box(0, 0, 10, 40), 0, 8))
+        area, high = self.left()
+        self.assertEqual((area, np.isnan(high)), (1600, True))
+
+    def test_the_recipe_holds_what_came_of_it(self):
+        with tempfile.TemporaryDirectory() as folder:
+            folder = Path(folder)
+            lay_town(folder)
+            plots = [("tower", box(-200, 100, -160, 140)), ("house", box(-100, 100, -60, 140))]
+            told = {"height": 180.0, "roof_shape": "dome"}
+            lay(folder, "building", [{"id": name, "shape": plot, **told} for name, plot in plots])
+            its = lambda name, **told: {"building_id": name, "roof_shape": "flat", **told}
+            wing = its("house", shape=box(-100, 100, -90, 140), height=9.0)
+            lay(folder, "building_part", [its("tower", shape=box(-190, 105, -170, 130), height=178.0), wing])
+            raw = Raw(folder, json.loads((folder / "place.json").read_text()), 900, folder, 900)
+            raw.open("building", "building_part")
+            _, records, counts = buildings_of(Square(raw, 0), raw.grid("ground"), REGIONS[raw.kit])
+        found = [(round(shapely.Polygon(one["outline"]).area, -1), "roof height" in one) for one in records]
+        self.assertEqual(sorted(found), [(400, False), (500, False), (1200, True), (1600, False)])
+        self.assertEqual(counts["buildings that are the podium of their parts"], 1)
+        self.assertEqual(counts["buildings that make room for a lower part"], 1)
 
 
 class Walls(unittest.TestCase):

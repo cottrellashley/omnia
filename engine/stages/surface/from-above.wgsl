@@ -71,10 +71,10 @@ fn with_picture(ground: Skin, seen: FromAbove, living: f32) -> Skin {
 
 // A picture that has come out so far over what lies under it. An eye has to see it change evenly. Dark tones are told apart
 // more finely than bright ones, nearly as their square roots lie. And the shine on water leaps with the first slopes under
-// it, so slopes come slowly at first.
+// it, as a crater goes out with the last ones. So slopes come and go softly.
 fn coming_over(under: Skin, over: Skin, share: f32) -> Skin {
   let root = mix(sqrt(under.colour), sqrt(over.colour), share);
-  var both = mixed(under, over, share * share);
+  var both = mixed(under, over, smoothstep(0, 1, share));
   both.colour = root * root;
   both.ink = mix(under.ink, over.ink, share);
   return both;

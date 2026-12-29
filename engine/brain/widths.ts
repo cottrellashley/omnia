@@ -133,6 +133,15 @@ export function comesOut(apart: number, width: number): number {
 }
 
 /**
+ * How far the light of a body has come out beside that of what it goes round. It has where the mark of the body begins to.
+ * So a moon is a faint point close to its planet at first, as in a small telescope, and gets its mark after that.
+ */
+export function lightComesOut(apart: number, width: number): number {
+  const ends = GROUND_JOIN * apart;
+  return softly(goneFrom(4 * ends, ends, width));
+}
+
+/**
  * How far something has come out of the mark of what it lies in, at so many metres from the middle of that. `onWay` says how
  * much of it counts as lying on the way to what a view is about.
  *

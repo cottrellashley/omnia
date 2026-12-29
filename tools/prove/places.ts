@@ -24,8 +24,8 @@ export type Spots = ReadonlyMap<Id, Spot>;
 export function spotsIn(known: Known, view: View): Spots {
   const stand = standOf(known, view);
   if (!stand) return new Map();
-  const { things } = roundOf(known, waysThrough(known, view, stand), view);
-  return new Map(things.map(({ outside, at }) => [outside.id, inShares(at, stand.width)]));
+  const { things, lights } = roundOf(known, waysThrough(known, view, stand), view);
+  return new Map([...lights, ...things].map(({ outside, at }) => [outside.id, inShares(at, stand.width)]));
 }
 
 /**

@@ -1,5 +1,5 @@
-// The faces of buildings, as kit/templates/building/chip.ts lays them out, and what the faces of one building share, as
-// page.ts beside it does. A shader that draws them binds both lists by the names `faces` and `solids`.
+// The faces of buildings and bridges, as kit/templates/building/chip.ts lays them out, and what the faces of one of them
+// share, as page.ts beside it does. A shader that draws them binds both lists by the names `faces` and `solids`.
 
 struct Face {
   // Four corners, each with three whole numbers of 16 bits: to the east, to the north and up from the place of the
@@ -32,6 +32,8 @@ const RIM = 3u;
 const SLOPE = 4u;
 const UNIT = 5u;
 const TANK = 6u;
+const BEAM = 7u;
+const ROD = 8u;
 
 const FOOT = 1.0 / 32;
 
@@ -49,12 +51,27 @@ fn corner_come_out(face: u32, which: u32, out: f32) -> vec3f {
 }
 
 fn is_on_roof(face: u32) -> bool {
-  return sort_of(face) >= UNIT;
+  let sort = sort_of(face);
+  return sort == UNIT || sort == TANK;
 }
 
 fn part_of(face: u32, at: u32) -> i32 {
   let word = faces[face].corners[at / 2];
   return select(i32(word << 16) >> 16, i32(word) >> 16, at % 2 == 1);
+}
+
+// Something long and thin, such as a cable of a bridge. Corners 0 and 1 of its face are its ends.
+struct Rod {
+  // Half of how thick it is, in metres.
+  half: f32,
+  // It comes out as something does that is so many metres large.
+  counts: f32,
+  // How it is painted, by its place in PAINTS.
+  paint: u32,
+}
+
+fn rod_of(face: u32) -> Rod {
+  return Rod(f32(part_of(face, 6)) / 256, f32(part_of(face, 7)) * FOOT, u32(part_of(face, 8)));
 }
 
 fn row_of(face: u32) -> u32 {
@@ -65,7 +82,7 @@ fn sort_of(face: u32) -> u32 {
   return (faces[face].belongs >> 16) & 0xff;
 }
 
-// How many bays the whole edge has that a wall stands on.
+// How many bays the whole edge has that a wall stands on. A deck of a bridge has one, and a roof none.
 fn bays_of(face: u32) -> f32 {
   return f32(faces[face].belongs >> 24);
 }
@@ -122,6 +139,11 @@ fn way_along(solid: Solid) -> vec2f {
 // How large its plan is, in square metres.
 fn area_of(solid: Solid) -> f32 {
   return f32(solid.plan & 0xffff);
+}
+
+// Of a bridge, how wide its deck is, in metres.
+fn width_of_deck(solid: Solid) -> f32 {
+  return f32(solid.plan & 0xffff) * FOOT;
 }
 
 // A number by chance, for all that is set down by rule on a building. It follows from the building alone, so it is the

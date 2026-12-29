@@ -1,5 +1,5 @@
-// Buildings: each face of a page is drawn as one piece of four corners. What stands on a page, where, and since when, says
-// the table of the page.
+// Buildings and bridges: each face of a page is drawn as one piece of four corners. What stands on a page, where, and since
+// when, says the table of the page.
 
 @group(0) @binding(0) var<uniform> eye: Eye;
 // The tables of all pages, one slot after the other, and what the faces of one building share, in the same order. Then
@@ -44,7 +44,7 @@ struct Drawn {
   @location(1) @interpolate(flat) faces: vec3f,
   @location(2) @interpolate(flat) turned: vec3f,
   // How long the edge is that a wall stands on, in metres. Then how far along the wall, and how far up, the eye sees what
-  // lies a metre behind it.
+  // lies a metre behind it. Of a rod, the first number is its paint, and the second how long it is.
   @location(3) @interpolate(flat) edge: vec3f,
   // The face, the row of its building, and the ball that it stands on.
   @location(4) @interpolate(flat) of_whom: vec3u,
@@ -75,6 +75,7 @@ fn stand(@builtin(vertex_index) at: u32, @builtin(instance_index) face: u32) -> 
   let standing = placed(stay, page);
   // The corners go round the face, and a strip of two triangles takes the last two the other way about.
   let which = select(at, 5 - at, at > 1);
+  if sort_of(face) == ROD { return drawn_rod(face, which, row, page, standing); }
   let grown = vec3f(1, 1, come_out(stay, page));
   let out = come_out_by_size(SIZE_ON_ROOFS, page);
   let corner = corner_come_out(face, which, out);
@@ -126,6 +127,51 @@ fn stand(@builtin(vertex_index) at: u32, @builtin(instance_index) face: u32) -> 
   let to_the_right = pixel * vec3f(1, 0, -faces.x / steep);
   let down = pixel * vec3f(0, -1, faces.y / steep);
   drawn.moves = vec4f(dot(to_the_right, right), dot(to_the_right, up), dot(down, right), dot(down, up));
+  return drawn;
+}
+
+// Half of the least width that a rod has in the picture, in pixels. With less it would come apart into dots.
+const HALF_A_LINE = 0.55;
+
+// A corner of a rod, which lies between two ends and always shows the eye its full width. Leftward round it, the first
+// corner lies to the right of its beginning, and the second to the right of its end.
+fn drawn_rod(face: u32, which: u32, row: u32, page: StaysPage, standing: Placed) -> Drawn {
+  var drawn: Drawn;
+  let rod = rod_of(face);
+  let grows = saturate(rod.counts * page.metre / page.comes_out - 1);
+  if grows == 0 { return drawn; }
+  let grown = vec3f(1, 1, come_out(stays[row], page));
+  let begins = corner_of(face, 0) * grown;
+  let ends = mix(begins, corner_of(face, 1) * grown, grows);
+  let near_end = standing.foot + page.metre * (standing.axes * begins);
+  let far_end = standing.foot + page.metre * (standing.axes * ends);
+  // The way from the one to the other, as the picture shows it.
+  let goes = far_end.xy * (1 - eye.perspective * near_end.z) - near_end.xy * (1 - eye.perspective * far_end.z);
+  let far = length(goes);
+  if far == 0 { return drawn; }
+  let right = vec2f(goes.y, -goes.x) / far;
+  var corners: array<vec2f, 4>;
+  for (var next = 0u; next < 4; next += 1) {
+    let end = select(near_end, far_end, next == 1 || next == 2);
+    let half = max(rod.half * page.metre, HALF_A_LINE * pixel_at(end.z, eye));
+    // Its front lies nearer to the eye than its middle does, by half of how thick it is.
+    let landed = in_picture(end + half * vec3f(select(right, -right, next > 1), 1), eye);
+    corners[next] = in_pixels(landed, eye.pixels);
+    if next == which { drawn.at = landed; }
+  }
+  drawn.edges = from_edges(corners, which);
+  // One rod goes on where another ends, so there is no edge to be seen.
+  drawn.edges = vec4f(drawn.edges.x, 1000, drawn.edges.z, 1000);
+  let is_end = which == 1 || which == 2;
+  let spot = select(begins, ends, is_end);
+  drawn.spot = vec4f(spot, select(0.0, 1.0, is_end));
+  let foot = standing.foot + page.metre * (standing.axes * vec3f(spot.xy, 0));
+  drawn.under = vec4f(foot - standing.axes[2] * over_flat(foot, page), page.risen);
+  // Light falls on its upper side, as far as the eye sees that.
+  drawn.turned = vec3f(0, 0, 1);
+  drawn.faces = normalize(standing.axes[2] + vec3f(0, 0, 1));
+  drawn.edge = vec3f(f32(rod.paint), distance(begins, ends), 0);
+  drawn.of_whom = vec3u(face, row, page.ball);
   return drawn;
 }
 
@@ -237,6 +283,19 @@ fn roof_there(drawn: Drawn, solid: Solid, dress: Dress, moves: mat2x3f) -> Paint
   on.seed = seed_of(solid);
   on.own = strewn(vec3i(on.seed, 1, 1));
   let is_lid = faces.z > 0.3;
+  if sort == BEAM { return beam_of(on); }
+  if sort == ROD {
+    let pixel = length(vec2f(length(moves[0]), length(moves[1])));
+    return rod_painted(on, u32(drawn.edge.x), (drawn.spot.w - 0.5) * drawn.edge.y, pixel);
+  }
+  // A bridge has one bay on its deck and on the paths beside it, and a roof has none.
+  let is_on_bridge = bays_of(drawn.of_whom.x) > 0;
+  if is_on_bridge && sort == RIM { return path_on_deck(on); }
+  if is_on_bridge {
+    let to_left = drawn.edges.x / max(drawn.edges.x + drawn.edges.z, 0.001) - 0.5;
+    let at = vec2f(drawn.spot.w * drawn.edge.x, to_left * width_of_deck(solid));
+    return road_on_deck(on, at, drawn.edge.x, width_of_deck(solid));
+  }
   if sort == DECK {
     on.rim = rim_on(drawn.of_whom.x);
     if on.rim > 0 { on.sides = sides_with_rim(drawn.of_whom.x, axes); }

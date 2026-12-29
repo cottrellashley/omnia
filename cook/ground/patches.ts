@@ -1,5 +1,6 @@
 import type { Ground, GroundShape, Heights } from '../../contract/ground.ts';
 import type { Offset } from '../../contract/plane.ts';
+import type { Life } from '../../contract/time/life.ts';
 import { numberOfGround } from '../../kit/looks/grounds.ts';
 import { areaOf } from '../../kit/templates/building/polygon.ts';
 import {
@@ -13,6 +14,7 @@ import {
 import { joined, type Stands, type Standing as Stay } from '../lives/standing.ts';
 import { calledPart, fieldsIn } from '../pieces.ts';
 import { STRAY } from './cover.ts';
+import { withoutDecks, yearsBesideDecks } from './decks.ts';
 import { heightsRestOn } from './heights.ts';
 import { breadthOf, cornersOf, lengthOf } from './lines.ts';
 import { groundsOn, type Lying, placeOn, surenessOf } from './lying.ts';
@@ -36,6 +38,12 @@ const LONGEST = 400;
  */
 const FLAT = 1.8;
 
+/**
+ * A bridge that has a deck of its own is no longer drawn flat on the ground. The outline that a map has of it may lie so many
+ * metres beside its deck.
+ */
+const BESIDE_A_DECK = 5;
+
 /** A corner lies no further out of its place than this share of the size of its piece. */
 const CLOSE = 1 / 128;
 
@@ -52,7 +60,7 @@ export const patchesOn: Stands = (block, of) => {
     },
     from: all.flatMap(({ ground }) => [
       ...heightsRestOn(block, ground),
-      ...fieldsIn<Ground>(calledPart(ground), 'detail', 'layers', 'evidence'),
+      ...fieldsIn<Ground>(calledPart(ground), 'detail', 'layers', 'bridges', 'evidence'),
     ]),
   }));
 };
@@ -70,9 +78,9 @@ function piecesOf(lying: Lying): readonly Stay[] {
     const own = Uint8Array.of(numberOfGround(look), order, 0, 0, 0);
     return shapes.flatMap((shape) => {
       const { life = lying.life, sure = usually } = shape;
-      return piecesIn(shape, ground.detail).flatMap((piece) => {
+      return piecesIn(lying, shape, look, life).flatMap(({ life: years, ...piece }) => {
         const laid = laidOn(lying, piece);
-        return laid ? [{ ...laid, life, sure, own }] : [];
+        return laid ? [{ ...laid, life: years, ...(years !== life && { whole: life }), sure, own }] : [];
       });
     });
   });
@@ -86,18 +94,28 @@ interface OnSheet extends PieceOfCover {
 }
 
 /** What one shape of a layer comes to: a patch as one piece, and a way in stretches that are not too long. */
-function piecesIn(shape: GroundShape, detail: number): OnSheet[] {
+function piecesIn(
+  lying: Lying,
+  shape: GroundShape,
+  look: string,
+  life: Life,
+): (OnSheet & { readonly life: Life })[] {
   const { bends } = shape;
-  const most = detail * STRAY;
+  const most = lying.ground.detail * STRAY;
   if ('along' in shape) {
     const { width } = shape;
     const size = 2 * FLAT * width;
-    const line = cornersOf(shape.along, { bends, isClosed: false, most });
-    return stretchesOf(line, LONGEST).map((line) => ({ line, width, size }));
+    const whole = cornersOf(shape.along, { bends, isClosed: false, most });
+    return withoutDecks(lying, whole, life).flatMap(({ line, life }) => {
+      return stretchesOf(line, LONGEST).map((line) => ({ line, width, size, life }));
+    });
   }
   const line = cornersOf(shape.outline, { bends, isClosed: true, most });
   const size = FLAT * breadthOf(line);
-  return size > 0 ? [{ line: areaOf(line) < 0 ? line.toReversed() : line, size }] : [];
+  if (size <= 0) return [];
+  const piece = { line: areaOf(line) < 0 ? line.toReversed() : line, size };
+  const years = look === 'bridge' ? yearsBesideDecks(lying, line, life, BESIDE_A_DECK) : [life];
+  return years.map((life) => ({ ...piece, life }));
 }
 
 /** Lays a piece on its ground, with its corners told from its place. One that is too small to have a form is left out. */

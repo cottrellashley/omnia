@@ -13,9 +13,9 @@ import {
   say,
   under,
 } from './reading.ts';
-import { type ExactDate, type Span, toNanoseconds } from './time/dates.ts';
+import { type ExactDate, inSteps, type Span } from './time/dates.ts';
 import type { DateWithDoubt } from './time/given.ts';
-import { type Dating, date, duration, inOrder, instant } from './time/life.ts';
+import { type Dating, date, inOrder, instant, onceRound } from './time/life.ts';
 import { againstTheLamp, periodAt } from './turns.ts';
 
 /*
@@ -196,7 +196,7 @@ export function ownFrame(dating: Dating): Reader<OwnFrameInRecipe> {
 
 /** Reads how something comes round against the stars. */
 export function turn(dating: Dating): Reader<Turn> {
-  const [period, zero] = [duration(dating), instant(dating)];
+  const [period, zero] = [onceRound(dating), instant(dating)];
   const key = record<Period & Dated>({ date: date(dating), period });
   return andThen(
     oneForm<Turn>({
@@ -208,7 +208,7 @@ export function turn(dating: Dating): Reader<Turn> {
 }
 
 function day(dating: Dating): Reader<Day> {
-  const [day, noon] = [duration(dating), instant(dating)];
+  const [day, noon] = [onceRound(dating), instant(dating)];
   const key = record<NoonToNoon & Dated>({ date: date(dating), day });
   return andThen(
     oneForm<Day>({
@@ -250,7 +250,7 @@ function sureEnough<Round>(field: string, onceOf: (round: Round) => Span, { cale
   return (round: Round, given: Given): Round => {
     const from = under(given, field);
     const { date: middle, doubt } = date({ calendar })(from);
-    if (toNanoseconds(doubt) * MOST_IN_DOUBT <= toNanoseconds(onceOf(round))) return round;
+    if (inSteps(doubt) * MOST_IN_DOUBT <= inSteps(onceOf(round))) return round;
     return refuse(
       from,
       `That is in doubt by more than a 36th of the time in which this comes round, so nobody could say how far round it is at any date. Give an instant. The middle of what is given here is ${calendar.inWords(middle)}.`,
@@ -282,7 +282,7 @@ interface HowItLies {
 }
 
 function orbit(dating: Dating): Reader<Orbit> {
-  const circle = { radius: metres, period: duration(dating) };
+  const circle = { radius: metres, period: onceRound(dating) };
   const rest = {
     eccentricity: optional(number('a number from 0 up to less than 1', (share) => share >= 0 && share < 1)),
     nearest: optional(longitude),
@@ -326,8 +326,8 @@ export type Place =
   | { readonly orbit: Orbit }
   /**
    * It lies on the ground. The ground is that of its parent, or of the body that its parent lies on. Its height is told
-   * in metres above the ball of that body, as the heights of a piece of ground are. So what stands on a hill has the
-   * height of the hill, and without a height it lies on the ball.
+   * in metres above the ball of that body, as the heights of a piece of ground are. Without one, it stands on whatever
+   * piece of ground is there, and on the ball where there is none.
    *
    * What lies in an upright surface, such as a wall, also says which way that faces: the way out of it, in degrees from
    * north toward east. Without that it lies in a level one.

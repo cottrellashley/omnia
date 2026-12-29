@@ -1,16 +1,9 @@
-import { andThen, type Given, inside, list, optional, type Reader, record, say } from '../reading.ts';
-import {
-  addSpan,
-  compareDates,
-  type ExactDate,
-  type Span,
-  spanBetween,
-  spanOf,
-  toNanoseconds,
-} from './dates.ts';
+import { andThen, type Given, list, type Reader, record } from '../reading.ts';
+import { compareDates, type ExactDate, inSteps, spanBetween, spanOfSteps } from './dates.ts';
 import type { DateWithDoubt } from './given.ts';
-import { type Dating, date, duration } from './life.ts';
+import { type Dating, duration } from './life.ts';
 import type { Pace } from './pace.ts';
+import { dateOf, eachIsLater, eachSaysWhen, type When, whenIn } from './when.ts';
 
 /**
  * How fast time runs for a thing at each date of its life: slowly where much happens in it, and fast where little does.
@@ -32,9 +25,9 @@ export interface FlowStep {
 export function paceAt(flow: Flow, date: ExactDate): Pace {
   const { before, after } = stepsRound(flow, date, 1);
   if (!before || !after) return onlyStep(before, after).pace;
-  const [whole, gone] = [after.date, date].map((to) => toNanoseconds(spanBetween(before.date, to)));
-  const [from, to] = [toNanoseconds(before.pace), toNanoseconds(after.pace)];
-  return spanOf(from * (whole ?? 1n) + (to - from) * (gone ?? 0n), whole);
+  const [whole, gone] = [after.date, date].map((to) => inSteps(spanBetween(before.date, to)));
+  const [from, to] = [inSteps(before.pace), inSteps(after.pace)];
+  return spanOfSteps(from * (whole ?? 1n) + (to - from) * (gone ?? 0n), whole);
 }
 
 /** The two steps that a date lies between. One that falls on a step lies in the piece that it goes through next. */
@@ -60,43 +53,17 @@ export function onlyStep(before: FlowStep | undefined, after: FlowStep | undefin
 }
 
 /** A step as a recipe gives it: at a date, or so long after the start of the thing. Only the first may leave out both. */
-export interface StepInRecipe {
-  readonly date?: DateWithDoubt;
-  readonly after?: Span;
+export interface StepInRecipe extends When {
   readonly pace: Pace;
 }
 
 export function stepsInRecipe(dating: Dating): Reader<readonly StepInRecipe[]> {
-  const step = record<StepInRecipe>({
-    date: optional(date(dating)),
-    after: optional(duration(dating)),
-    pace: duration(dating),
-  });
-  return andThen(list(step), (steps, given) => {
-    for (const [at, { date, after }] of steps.entries()) {
-      if (date && after) {
-        say(inside(given, at, 'after'), 'This has a "date" and an "after". Keep one of the two.');
-      }
-      if (at > 0 && !date && !after) {
-        say(
-          inside(given, at),
-          'This has no "date" and no "after". Only the first of a list can leave out both.',
-        );
-      }
-    }
-    return steps;
-  });
+  const step = record<StepInRecipe>({ ...whenIn(dating), pace: duration(dating) });
+  return andThen(list(step), eachSaysWhen);
 }
 
-/** The flow of a thing that starts at some date, from its steps as its recipe gives them. */
-export function flowOf(start: ExactDate, steps: readonly StepInRecipe[], given: Given): Flow {
-  const flow = steps.map(({ date, after, pace }): FlowStep => {
-    return { date: after ? addSpan(start, after) : (date?.date ?? start), pace };
-  });
-  const late = flow.findIndex(({ date }, at) => {
-    const before = flow[at - 1];
-    return before !== undefined && compareDates(before.date, date) >= 0;
-  });
-  if (late < 0) return flow;
-  return say(inside(given, late), 'This is no later than the one before it. Put the list in order of date.');
+/** The flow of a thing with this start, from its steps as its recipe gives them. */
+export function flowOf(start: DateWithDoubt, steps: readonly StepInRecipe[], given: Given): Flow {
+  const dated = steps.map(({ pace, ...when }) => ({ date: dateOf(when, start) ?? start, pace }));
+  return eachIsLater(dated, start, given).map(({ date, pace }) => ({ date: date.date, pace }));
 }

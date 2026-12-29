@@ -1,19 +1,23 @@
-import { andThen, number, type Reader, record, say } from '../reading.ts';
+import { andThen, number, optional, type Reader, record, say } from '../reading.ts';
 import {
+  addSpan,
   checkDate,
   compareDates,
   type ExactDate,
+  faultInFiner,
   type Span,
   type Stretch,
-  spanOf,
-  toNanoseconds,
 } from './dates.ts';
 
 const anything: Reader<unknown> = ({ value }) => value;
 
 /** Reads a date that is given exactly, as a link and a page give it. */
 export const exactDate: Reader<ExactDate> = andThen(
-  record<{ day: unknown; nanoseconds: unknown }>({ day: anything, nanoseconds: anything }),
+  record<{ day: unknown; nanoseconds: unknown; finer?: unknown }>({
+    day: anything,
+    nanoseconds: anything,
+    finer: optional(anything),
+  }),
   (parts, given) => {
     const { value, fault } = checkDate(parts);
     return fault === undefined ? value : say(given, fault);
@@ -22,10 +26,19 @@ export const exactDate: Reader<ExactDate> = andThen(
 
 const whole = number('a whole number', Number.isSafeInteger);
 
-export const exactSpan: Reader<Span> = andThen(record<Span>({ days: whole, nanoseconds: whole }), (span) => {
-  // However it was shared out over the two numbers, it is held in one way only.
-  return spanOf(toNanoseconds(span));
-});
+const finer: Reader<string> = (given) => {
+  const fault = faultInFiner(given.value);
+  return fault === undefined ? String(given.value) : say(given, fault);
+};
+
+export const exactSpan: Reader<Span> = andThen(
+  record<Span>({ days: whole, nanoseconds: whole, finer: optional(finer) }),
+  (span) => {
+    // However it was shared out over its parts, it is held in one way only.
+    const { day: days, ...time } = addSpan({ day: 0, nanoseconds: 0 }, span);
+    return { days, ...time };
+  },
+);
 
 export const stretch: Reader<Stretch> = andThen(
   record<Stretch>({ from: exactDate, to: exactDate }),

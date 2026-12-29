@@ -58,7 +58,12 @@ fn find(@builtin(global_invocation_id) at: vec3u) {
   let first = u32(begins / long * 4294967296) - about.w * moment.day;
   let passed = f32(first) / 4294967296 * f32(many);
   let place = floor(passed - SHIFTED) + f32(number);
-  let chance = mixed(about.z >> 16, u32(i32(place) + i32(many)) % many);
+  let one = u32(i32(place) + i32(many)) % many;
+  // Of every four in a file, some may not be there at this date. The page says which, by the second byte that is left to
+  // whoever draws its stay. In each file somebody else is the first of the four.
+  let left_out = stay.own & 0xff;
+  if ((left_out >> ((one + (about.z >> 16)) % 4)) & 1) == 1 { return; }
+  let chance = mixed(about.z >> 16, one);
   var along = (place - passed + SHIFTED * share_of(chance, 0)) * apart;
   along -= long * floor(along / long);
   if along >= lengths.z { return; }

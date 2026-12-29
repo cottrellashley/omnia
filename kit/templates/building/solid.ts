@@ -47,8 +47,8 @@ export interface Roof {
 /** A place on a solid: to the east, to the north, and up. */
 export type Corner = readonly [east: number, north: number, up: number];
 
-/** What a face is, which says how it is drawn. The number of each is its place in this list. */
-export const SORTS_OF_FACE = [
+/** What a face of a building is, which says how it is drawn. */
+const SORTS_ON_BUILDINGS = [
   /** A wall with windows, and one without any: a wall that a neighbour stands against, or one that is too short. */
   'wall',
   'bare wall',
@@ -60,7 +60,16 @@ export const SORTS_OF_FACE = [
   'unit',
   'tank',
 ] as const;
-export type SortOfFace = (typeof SORTS_OF_FACE)[number];
+export type SortOfFace = (typeof SORTS_ON_BUILDINGS)[number];
+
+/** All sorts that the chip draws. The number of each is its place in this list. */
+export const SORTS_OF_FACE = [
+  ...SORTS_ON_BUILDINGS,
+  /** A piece of steel or concrete in the frame of a bridge, painted in one colour. */
+  'beam',
+  /** Something long and thin, such as a cable. It is told by its two ends, and always shows the eye its full width. */
+  'rod',
+] as const;
 
 /** A flat piece of the outside of a solid. */
 export interface Face {

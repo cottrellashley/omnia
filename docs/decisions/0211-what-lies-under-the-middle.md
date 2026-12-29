@@ -15,7 +15,7 @@
 
 **A recipe says what things are made of, by what they look like.** The style of a building names the material of its walls and of its roof, and a layer of the cover names its own. The outside of a ground carries that on: for each look of a wall and of a roof, what most of the buildings with it are made of. So no page of a building grows by it.
 
-**Some parts are drawn by the kit alone,** on every building that has them: the pane of a window, the low wall round a flat roof, the houses for lifts and plant on it, and the water tanks. A ground says once what each of these is made of, under `parts`. The kit has the list of their names, and the check refuses any other.
+**Some parts are drawn by the kit alone,** on every building that has them: the pane of a window, the low wall round a flat roof, the houses for lifts and plant on it, the water tanks, and the road, the stone and the steel of a bridge ([D-0209](0209-a-bridge-is-told-by-its-deck.md)). A ground says once what each of these is made of, under `parts`. The kit has the list of their names, and the check refuses any other.
 
 **A hand that moves the ground lets go of the sample.** Something else lies under the middle then, and nothing is left of the side to which a visitor had turned the sample before. Once a sample stands alone, a hand turns that and moves nothing.
 

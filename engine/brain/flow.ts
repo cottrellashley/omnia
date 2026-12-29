@@ -1,8 +1,9 @@
 import type { Id } from '../../contract/names.ts';
 import {
-  addSpan,
   compareDates,
   type ExactDate,
+  reversed,
+  rightBefore,
   spanBetween,
   spanOf,
   toNanoseconds,
@@ -81,10 +82,8 @@ export function paceOf(known: Known, view: View): Pace {
   const flow = flowIn(known, view);
   if (!flow) return STILL;
   const flowing = paceAt(flow, date);
-  return pace === 'flow' ? flowing : spanOf(-toNanoseconds(flowing));
+  return pace === 'flow' ? flowing : reversed(flowing);
 }
-
-const ONE_BACK = spanOf(-1n);
 
 /**
  * The date that the flow brings a view to in so many seconds of watching, and at most to the end of the release. Fewer
@@ -95,19 +94,19 @@ export function flownTo(known: Known, view: View, seconds: number): ExactDate {
   const { start, present } = known.release;
   const isBack = seconds < 0;
   const end = isBack ? start : present;
-  let [now, left] = [view, Math.abs(seconds)];
+  let [now, from, left] = [view, view.date, Math.abs(seconds)];
   for (const instant of [...instantsBetween(known, view.chosen, view.date, end), end]) {
     const flow = flowIn(known, now);
     if (!flow) return now.date;
-    const takes = secondsBetween(flow, now.date, instant);
+    const takes = secondsBetween(flow, from, instant);
     if (left < takes) {
-      const date = dateAfter(flow, now.date, isBack ? -left : left);
+      const date = dateAfter(flow, from, isBack ? -left : left);
       // What is rounded off may lead a moment past the instant, and then the next flow would bring the date back to it.
       return compareDates(date, instant) < 0 === isBack ? instant : date;
     }
-    left -= takes;
+    [from, left] = [instant, left - takes];
     // Right before an instant, what starts at it is not there yet.
-    now = { ...now, date: isBack ? addSpan(instant, ONE_BACK) : instant };
+    now = { ...now, date: isBack ? rightBefore(instant) : instant };
   }
   return end;
 }

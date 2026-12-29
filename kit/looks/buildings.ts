@@ -1,4 +1,5 @@
 import bricksCode from './bricks.wgsl?raw';
+import bridgesCode from './bridges.wgsl?raw';
 import rimsCode from './rims.wgsl?raw';
 import { ROOFINGS } from './roofs.ts';
 import roofsCode from './roofs.wgsl?raw';
@@ -14,7 +15,7 @@ import windowsCode from './walls-windows.wgsl?raw';
 /*
  * How the walls and the roofs of buildings are drawn. Each sort of wall in walls.ts has a function in walls.wgsl, and each
  * sort of roof in roofs.ts has one in roofs.wgsl: `punched` is drawn by `punched_wall`, and `gravel` by `gravel_roof`. So
- * a new sort is a line in a list and a function beside it.
+ * a new sort is a line in a list and a function beside it. The parts of a bridge have a file of their own.
  */
 
 /** The files that draw walls and roofs, and the functions that ask the right one. A shader that uses them needs the stripes and the noise as well. */
@@ -47,6 +48,7 @@ ${cases.slice(1).join('\n')}
     { file: 'kit/looks/roofs.wgsl', code: roofsCode },
     { file: 'kit/looks/roofs-close.wgsl', code: roofsCloseCode },
     { file: 'kit/looks/rims.wgsl', code: rimsCode },
+    { file: 'kit/looks/bridges.wgsl', code: bridgesCode },
     { file: 'kit/looks/buildings.ts', code: [...numbers, ...sorts].join('\n') },
   ];
 }

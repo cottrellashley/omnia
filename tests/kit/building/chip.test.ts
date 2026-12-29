@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { describe, expect, test } from 'vitest';
 import type { Style } from '../../../contract/buildings.ts';
 import { axesOnGround, type Facing, TILT } from '../../../contract/tilt.ts';
-import { BYTES_A_FACE, facesForChip, type OnPage } from '../../../kit/templates/building/chip.ts';
+import { type BuildingOnPage, BYTES_A_FACE, facesForChip } from '../../../kit/templates/building/chip.ts';
 import { facesOf } from '../../../kit/templates/building/faces.ts';
 import { type Placed, solidOf } from '../../../kit/templates/building/from-recipe.ts';
 import { bytesOf, type Sight, solidAt } from '../../../kit/templates/building/packed.ts';
@@ -31,7 +31,7 @@ function blockOf(town: readonly Entry[]): Uint8Array {
 }
 
 /** What a page has of a town, read back from its bytes. */
-function pageOf(town: readonly Entry[]): readonly OnPage[] {
+function pageOf(town: readonly Entry[]): readonly BuildingOnPage[] {
   const block = blockOf(town);
   let at = 0;
   return town.map(({ placed: { place, ground } }, row) => {

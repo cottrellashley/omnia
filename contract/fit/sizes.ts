@@ -3,7 +3,7 @@ import { reachAt } from '../growth.ts';
 import type { Id } from '../names.ts';
 import { lengthOf } from '../places.ts';
 import type { Terms } from '../release.ts';
-import { addSpan, type ExactDate, spanOf } from '../time/dates.ts';
+import { addSpan, type ExactDate, rightBefore, spanOf } from '../time/dates.ts';
 import type { DateWithDoubt } from '../time/given.ts';
 import { isThere, type Life } from '../time/life.ts';
 import { distancesAt } from '../turns.ts';
@@ -39,6 +39,8 @@ export function* sharesOfReach(records: Records): Faults {
   }
 }
 
+const A_NANOSECOND_BACK = spanOf(-1n);
+
 /** What is rounded off on the way to a length is no reason to refuse it. */
 const HAIR = 1e-12;
 
@@ -72,7 +74,10 @@ function turningPoints(
 ): readonly ExactDate[] {
   const { start, end } = life;
   const during = changes.flatMap(({ date }) => (date && isThere(date.date, life) ? [date.date] : []));
-  return [start.date, ...during, ...(end ? [addSpan(end.date, spanOf(-1n))] : [])];
+  // Its last nanosecond is told in fewer digits than its last instant. What lasts for less than one has the instant alone.
+  const last = end && [addSpan(end.date, A_NANOSECOND_BACK), rightBefore(end.date)];
+  const there = last?.find((date) => isThere(date, life));
+  return [start.date, ...during, ...(there ? [there] : [])];
 }
 
 /** Two lengths in as few digits as tell them apart, and in four at least. */

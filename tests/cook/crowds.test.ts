@@ -10,6 +10,7 @@ import {
 import type { Offset } from '../../contract/plane.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import { STRAY } from '../../cook/ground/cover.ts';
+import { type Deck, deckOver } from '../../cook/ground/decks.ts';
 import { reliefOf } from '../../cook/ground/heights.ts';
 import { cornersOf, lengthOf } from '../../cook/ground/lines.ts';
 import { stretchOf } from '../../cook/map/keys.ts';
@@ -17,7 +18,7 @@ import { CROWDS, type SortOfCrowd, showsAlong, sortOfCrowd } from '../../kit/loo
 import { type Stretch, someOfCrowdAt, type TreeStood } from '../../kit/templates/crowd/packed.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
 import { type Cooked, coarser, cooked } from './cooked.ts';
-import { laidIn } from './laid.ts';
+import { decksOf, laidIn } from './laid.ts';
 import { type RowOnPage, rowsOnPages } from './on-pages.ts';
 
 /* What is on a piece of ground by the many, from its recipe onto the pages, read back as the engine will read it. */
@@ -42,6 +43,7 @@ describe.each(WORLDS)('what is on the ground by the many in world %s', { timeout
   let ground: Ground;
   let rows: RowOnPage[];
   let heightOf: (at: Offset) => number;
+  let decks: readonly Deck[];
 
   beforeAll(async () => {
     whole = await cooked(world);
@@ -50,6 +52,7 @@ describe.each(WORLDS)('what is on the ground by the many in world %s', { timeout
     ground = laid.ground;
     const relief = reliefOf(whole.block, ground);
     heightOf = (at) => (relief ? heightAt(relief, at) : 0);
+    decks = decksOf(laid);
     rows = (await rowsOnPages(whole, laid.middle, laid.radius)).filter(({ isCrowd }) => isCrowd);
   });
 
@@ -103,6 +106,12 @@ describe.each(WORLDS)('what is on the ground by the many in world %s', { timeout
     }
   });
 
+  /** How high a line lies. The cars of world one go over its bridge, and its boats under it. */
+  function footAt({ look }: GroundCrowd, at: Offset): number {
+    const [over] = look === 'car' ? decks.flatMap((deck) => deckOver(deck, at, 0.75) ?? []) : [];
+    return over?.high ?? heightOf(at);
+  }
+
   test('has every line in stretches that join, on its ground, with the same word for all of them', () => {
     const [lines, stretches] = [linesOf(ground), stretchesIn(rows)];
     expect(lines.length).toBeGreaterThan(0);
@@ -135,7 +144,7 @@ describe.each(WORLDS)('what is on the ground by the many in world %s', { timeout
         for (const [at, corner] of corners.entries()) {
           expect(awayFrom(line, corner)).toBeLessThan(0.2);
           const foot = row.height + (some.corners[at] as Stretch['corners'][number]).up;
-          expect(Math.abs(foot - heightOf(corner))).toBeLessThan(0.2);
+          expect(Math.abs(foot - footAt(crowd, corner))).toBeLessThan(0.2);
         }
         gone += some.own;
         before = placeOn(corners, some.lead + some.own);
