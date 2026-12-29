@@ -124,8 +124,8 @@ describe('ground that is made under a picture', { timeout: PATIENCE }, () => {
     whole = await cooked(coarser(worldWithMadeGround(recipe), 4));
   }, PATIENCE);
 
-  /** What is there on the pieces of a picture 3 km wide, and what their pages are named by. */
-  async function hereAt(at: Pair | undefined, year: number) {
+  /** The plan of a picture 3 km wide that lacks nothing, with all that is held for it. */
+  async function planAt(at: Pair | undefined, day: number) {
     const { known, planned } = await openRelease(whole.shelf, whole.world.release.name);
     const { kept: _, away: __, picked: ___, ...still } = whole.world.release.firstView;
     const plan = await planned(
@@ -135,10 +135,16 @@ describe('ground that is made under a picture', { timeout: PATIENCE }, () => {
         pin: { follows: 'body' },
         angles: { stars: still.angles.stars, ground: at as Pair },
         width: 3_000,
-        date: { day: Math.floor((year - 2000) * 365.2425), nanoseconds: 0 },
+        date: { day, nanoseconds: 0 },
       },
       WINDOW,
     );
+    return { known, plan };
+  }
+
+  /** What is there on the pieces of such a picture, and what their pages are named by. */
+  async function hereAt(at: Pair | undefined, year: number) {
+    const { known, plan } = await planAt(at, Math.floor((year - 2000) * 365.2425));
     const names = plan.restsOn.pages.filter((name) => isMade(name) && madeFrom(name).holds === 'here');
     const surfaces = names.flatMap((name) => {
       return known
@@ -168,6 +174,40 @@ describe('ground that is made under a picture', { timeout: PATIENCE }, () => {
     const { names, surfaces } = await hereAt(place, year);
     expect(names.length).toBeGreaterThan(0);
     expect(surfaces).toEqual([is]);
+  });
+
+  /** How white something is, as `kit/shaders/by-date.wgsl` has it for the globe over the ground. */
+  const covers = (by: number) => {
+    const share = Math.min(1, Math.max(0, (by + 0.025) / 0.05));
+    return share * share * (3 - 2 * share);
+  };
+
+  test('has snow and ice on the days on which the globe over it has them', async () => {
+    const met = new Set<string>();
+    for (const [place, number] of [
+      [PLAIN, 0.3],
+      [LAKE, -1],
+      [SHELF, -1],
+    ] as const) {
+      for (const day of [0, 40, 80, 120, 160, 200, 240, 280, 320]) {
+        const { plan } = await planAt(place, day);
+        const { season, evened, ice } = plan.globes[0]?.dated ?? { season: [0, 0], evened: 1, ice: 0 };
+        expect(evened).toBe(0);
+        const north = Math.min(1, Math.max(-1, 12 * toDirection(place as Pair)[2]));
+        const stood = (cos: number, sin: number) => north * (season[0] * cos + season[1] * sin);
+        const [snow, frozen] = [
+          covers(number + 0.25 * ice - stood(0.7660444, 0.6427876)),
+          covers(number + 0.35 * ice - stood(0.258819, 0.9659258)),
+        ];
+        const { winter = { snow: 0, frozen: 0 } } = plan.lands[0] ?? {};
+        // A picture of the globe tells the number of a place in whole steps, and there are 255 of them.
+        expect(Math.abs(winter.snow - snow), `snow on day ${day}`).toBeLessThan(0.3);
+        expect(Math.abs(winter.frozen - frozen), `ice on day ${day}`).toBeLessThan(0.3);
+        if (number > -1) met.add(snow > 0.9 ? 'white' : snow < 0.1 ? 'green' : 'between');
+      }
+    }
+    expect(met).toContain('white');
+    expect(met).toContain('green');
   });
 
   test('names each tile of the picture once, and the finest first', async () => {

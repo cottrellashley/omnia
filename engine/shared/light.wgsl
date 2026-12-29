@@ -179,7 +179,7 @@ fn in_winter(held: Surface, body: Body, point: vec3f) -> Surface {
     let up = up_from(point - body.middle, body.pressed);
     lies *= smoothstep(LIES_ON.x, LIES_ON.y, dot(held.faces, up));
   }
-  seen.colour = mix(held.colour, max(held.colour, SNOW), lies);
+  seen.colour = mix(held.colour, max(held.colour, SNOW_LIES), lies);
   seen.gloss = held.gloss * (1 - lies);
   return seen;
 }
@@ -188,7 +188,7 @@ fn in_patches(share: f32, patchy: f32) -> f32 {
   return smoothstep(0.35, 0.65, share + 3.2 * share * (1 - share) * patchy);
 }
 // The colours that `kit/shaders/by-date.wgsl` and the globe have for them.
-const SNOW = vec3f(0.80, 0.855, 0.91);
+const SNOW_LIES = vec3f(0.80, 0.855, 0.91);
 const ICE_ON_WATER = vec3f(0.74, 0.82, 0.88);
 // The steepest side that any snow holds on, and the first that has all of it, by how far each faces the sky.
 const LIES_ON = vec2f(0.35, 0.72);
