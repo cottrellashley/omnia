@@ -1,4 +1,4 @@
-# D-0258: A typical town is laid out by rule, at any place and date
+# D-0259: A typical town is laid out by rule, at any place and date
 
 - Date: 29 December 2026
 - Status: accepted, for version 0 of the contract. The owner asked the agents to choose, and may still say otherwise
