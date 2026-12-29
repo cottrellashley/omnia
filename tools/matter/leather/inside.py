@@ -53,7 +53,8 @@ def threads():
     """The pieces, and the cut end of a thread."""
     rng = np.random.default_rng(9)
     half = 28.4
-    pieces = [Piece(f"threads {nth + 1}", NM) for nth in range(9)]
+    # The way goes on inside of one of them. A knife opens it as the eye comes near, or it would vanish in one picture.
+    pieces = [Piece(f"threads {nth + 1}", NM, way="is cut") for nth in range(9)]
     steps = np.linspace(0, 1, 8)
     long = 900.0
     for nth, piece in enumerate(pieces):

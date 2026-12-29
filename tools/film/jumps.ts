@@ -22,7 +22,8 @@ const TIMES = 2;
 /**
  * The steps of a film that are uneven, the worst first. A zoom changes a picture all the time, and by more in one place
  * than in another. What an eye takes for a jump is a change that comes at once, between two that are far smaller. A flash
- * is a single picture that is unlike both of its neighbours, so it makes two large steps, one after the other.
+ * is a single picture that is unlike both of its neighbours, so it makes two large steps, one after the other. It is
+ * named only where the film shows what comes before and after it. A film that ends at dusk would seem to end in a flash.
  */
 export function unevenIn(film: readonly Drawn[]): Uneven[] {
   const found: Uneven[] = [];
@@ -35,7 +36,8 @@ export function unevenIn(film: readonly Drawn[]): Uneven[] {
       found.push({ at, from: before.label, to: label, step, beside });
       continue;
     }
-    if (next?.step === undefined || next.step >= TIMES * Math.max(step, further)) continue;
+    if (before.step === undefined || next?.step === undefined || film[at + 2] === undefined) continue;
+    if (next.step >= TIMES * Math.max(step, further)) continue;
     const besideBoth = Math.max(last, further);
     if (Math.min(step, next.step) < TIMES * Math.max(besideBoth, LEAST)) continue;
     const larger = Math.max(step, next.step);

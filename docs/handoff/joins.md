@@ -78,12 +78,11 @@ Nearly every fault so far was one of these.
 
 ## What nobody has looked at yet
 
-- The satellite join while time runs.
+- The satellite join while time runs, at other dates than June 2026 and in other themes than ink and colour.
 - The whole way from the universe to a brick in one film, since all pull requests of 29 December. [handovers.md](../handovers.md) was read in pieces.
 - Time over the whole Earth from 10,000 to 2500 BC, and from 1700 to 2000.
 - The ice ages since pull request 213, which gives the real Earth ice for each of them. Look whether they come and go too quickly, and whether an ice sheet begins as a round spot.
 - Ground that rules make (R64) at other dates than today, by night, and where it meets the real New York. In stills it holds together from 25 km down to 1 m in Brittany, the Sahara, the Amazon and Siberia. [What its maker knows to be missing](the-core-and-made-ground.md).
-- The ways into matter at more than two pictures to a halving, but for the brick, granite, steel, sand, turf, a leaf, cloth and the sea. `npm run way` names what jumps or flashes.
 - Any of it on a slower laptop than the owner's.
 
 ## What was tried and left
