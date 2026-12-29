@@ -21,7 +21,7 @@ All of it goes through one branch, `claude/project-thread-vqwm65`, one pull requ
 ## The next steps, in this order
 
 1. Merge made ground once its checks are green. Then look at it on the public page at five places and dates that nobody has described: the Sahara, the Amazon, Siberia, the open sea, and Europe in 3000 BC.
-2. Join the typical towns and the fields. They are functions that make more covers and houses for a tile, over the natural ones. Two other handoff pages speak of them.
+2. Join the typical towns and the fields. They are functions that make more covers and houses for a tile, over the natural ones. [Adding to made ground](adding-to-made-ground.md) says how.
 3. Extend the proof from "a town" to "a place and a date", so that every kind of made ground is proved like New York.
 4. Made ground beside a described one in one picture. Today a picture that shows any of a described ground has no made one, so New York ends at its rim. `madeGroundsOn` in `engine/brain/made-ground.ts` is the place where that is decided.
 5. A soft change between two levels of the heights of made ground. Covers and trees come in softly already.
@@ -31,7 +31,8 @@ All of it goes through one branch, `claude/project-thread-vqwm65`, one pull requ
 
 - `npm ci`, then `npm run verify`. A share of it is `npm run verify brain`, and so on. The drawing tests need a Linux machine with four cores and take minutes.
 - `npm run cook -- content/cosmos` cooks the real world. It takes about five minutes and three cores.
-- `npm run film -- --cooked cooked/cosmos --link '<the words of a link>' --from 20000 --to 40 --each 1 --software` draws one place at many widths.
+- `npm run look -- cooked/cosmos <a file with places>` draws any place on any day at any width, with the sun at a good height. `tools/prove/look.ts` says how the file with places is written. It needs no graphics chip.
+- `npm run film -- --cooked cooked/cosmos --link '<the words of a link>' --from 20000 --to 40 --each 1 --software` draws a way through the page as a visitor has it.
 - Tests of made ground: `tests/kit/made` (hills, patches, coasts and covers against slow and plain answers), `tests/brain/made-ground.test.ts` (from the view to the pages), `tests/contract/made.test.ts` (the names).
 
 ## What was decided, and what was tried in vain
@@ -39,8 +40,8 @@ All of it goes through one branch, `claude/project-thread-vqwm65`, one pull requ
 - **A made page is named by all that it is made from,** and by nothing else. So the same place at the same date has the same page by every way that leads there, and a page can be kept for as long as its name is asked for. What a map shows on a cell of 39 km is put into words first, and those words are in the name.
 - **Places are counted along the axes of the plate that carries the land.** So hills travel with their continent.
 - **A described ground always comes first.** Where no kind of ground suits a place, no page is made, and the globe shows through.
-- **All covers are told anew at every level of tiles.** One level for all widths was tried: close by it was coarse, and from afar it was too much to draw.
-- **Contour lines run on a net of 64 squares a tile.** A finer net took over 100 ms a page.
+- **All covers are told anew at every level of tiles.** One level for all widths would be coarse from close by, or far too much to draw from afar.
+- **Contour lines run on a net of 64 squares a tile.** Every corner of the net is worked out by itself, so a net twice as fine takes four times as long.
 - **The lowest and the highest place of a whole ground say nothing useful about one picture of it.** The cover of hills went coarse by them. D-0254 has the way that works.
-- **A test of pictures has to be seen to fail on the old code.** Three tests here were green for the wrong reason at first.
+- **A test of pictures has to be seen to fail on the old code.** Otherwise it may be green for some other reason, and nobody notices.
 - **The software chip is slow, and a laptop's chip rounds otherwise.** Say "measured" only of what a laptop has measured.

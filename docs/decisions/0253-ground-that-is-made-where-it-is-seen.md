@@ -28,7 +28,7 @@
 - The ground of the Earth at 27 kinds, in tiles of ten levels and at every date, would be far too much to store. Rules take almost nothing, and the owner asked for rules ("we author the laws once, and the universe emerges from their application", R46).
 - A name that says what a page is made from makes the promise testable: the same place at the same date gives the same ground from 2025, from 1200, and from a fresh start. `tests/brain/made-ground.test.ts` goes many ways to one view and compares the plans.
 - Had the date stood in the name, the ground would have been made anew in every picture while time runs.
-- A single level of covers for all widths was tried. Close by it was coarse, and from afar it was too much to draw.
+- A single level of covers for all widths would be coarse from close by, or far too much to draw from afar.
 
 ## What it gives up
 
