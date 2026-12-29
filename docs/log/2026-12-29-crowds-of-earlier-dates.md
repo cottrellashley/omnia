@@ -8,6 +8,8 @@ They are drawn as today's crowds are: in ink and colour, in the right place at e
 
 A page opens a little sooner than before, because no shape is made until somebody asks for it.
 
-**What is still missing.** No recipe has any of them yet. Where they went in New York, and when, comes next. No laptop has drawn them, so no speed is known.
+**A tool works out who went where, and when.** `tools/gather/ages.py` takes the streets, the houses and the piers of a town with their years, and how many people lived in it. It lays out all of New York since 1624 in 70 seconds. Cooked with every date, the tip of Manhattan takes a third more bytes than with today's crowds alone.
+
+**What is still missing.** New York shows them once it is cooked anew. No laptop has drawn them, so no speed is known.
 
 Decision note: [0139](../decisions/0139-the-crowds-of-earlier-dates.md).
