@@ -2,11 +2,11 @@ import { type Heights, heightAt } from '../../../contract/ground.ts';
 import type { Offset } from '../../../contract/plane.ts';
 import type { View } from '../../../contract/view.ts';
 import type { World } from '../../../contract/world.ts';
-import { GROUNDS, isWild, numberOfGround } from '../../../kit/looks/grounds.ts';
+import { GROUNDS, WILDS as NUMBERS } from '../../../kit/looks/grounds.ts';
 import { materialsOf, worldIn } from '../../worlds/worlds.ts';
 
 /** The sorts of ground that nobody has built on. */
-export const WILDS = GROUNDS.map(({ name }) => name).filter((name) => isWild(numberOfGround(name)));
+export const WILDS = GROUNDS.map(({ name }) => name).filter((_, at) => NUMBERS.has(at));
 export type Wild = (typeof WILDS)[number];
 
 /** Where each of them lies on the ball, in degrees to the east and to the north. */

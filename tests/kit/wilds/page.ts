@@ -2,8 +2,8 @@ import { openChip } from '../../../engine/gpu/chip.ts';
 import { buildShader } from '../../../engine/gpu/shaders.ts';
 import { bakeHills } from '../../../engine/shared/hills.ts';
 import { makePrints } from '../../../engine/shared/prints.ts';
-import { LOOKS_OF_WILDS } from '../../../kit/looks/cover.ts';
-import { numberOfGround } from '../../../kit/looks/grounds.ts';
+import { LOOKS_OF_GROUNDS, looksOfWild } from '../../../kit/looks/cover.ts';
+import { numberOfGround, WILDS } from '../../../kit/looks/grounds.ts';
 import { inNumbers, PAINT_BYTES, PAINTS } from '../../../kit/looks/themes.ts';
 import { DRAWN, LAID, NOISE, STRIPES } from '../../../kit/shaders/pieces.ts';
 import code from './ask.wgsl?raw';
@@ -37,8 +37,6 @@ const { device } = chip;
 device.addEventListener('uncapturederror', ({ error }) => console.error(error.message));
 const bricks = await bakeHills(chip);
 const { prints, plates } = await makePrints(chip);
-const pieces = [LAID, NOISE, STRIPES, DRAWN, LOOKS_OF_WILDS];
-const module = await buildShader(chip, 'tests/kit/wilds/ask.wgsl', code, ...pieces);
 const canvas = document.querySelector('#ground') as HTMLCanvasElement;
 const shown = canvas.getContext('webgpu') as GPUCanvasContext;
 const format = 'rgba8unorm';
@@ -66,11 +64,18 @@ const readsPrinted = device.createBindGroup({
     resource: one.createView({ dimension: '2d-array' }),
   })),
 });
-const pipeline = await device.createRenderPipelineAsync({
-  layout: device.createPipelineLayout({ bindGroupLayouts: [layout, printed] }),
-  vertex: { module },
-  fragment: { module, targets: [{ format: `${format}-srgb` }] },
-});
+/** What draws each ground, by its number. A ground gets its own once it is asked for. */
+const pipelines = new Map<number, Promise<GPURenderPipeline>>();
+async function pipelineFor(look: number): Promise<GPURenderPipeline> {
+  const looks = WILDS.has(look) ? looksOfWild(look) : LOOKS_OF_GROUNDS;
+  const pieces = [LAID, NOISE, STRIPES, DRAWN, looks];
+  const module = await buildShader(chip, 'tests/kit/wilds/ask.wgsl', code, ...pieces);
+  return device.createRenderPipelineAsync({
+    layout: device.createPipelineLayout({ bindGroupLayouts: [layout, printed] }),
+    vertex: { module },
+    fragment: { module, targets: [{ format: `${format}-srgb` }] },
+  });
+}
 const roundAgain = device.createSampler({
   addressModeU: 'repeat',
   addressModeV: 'repeat',
@@ -83,6 +88,10 @@ const roundAgain = device.createSampler({
 globalThis.wilds = {
   async draw({ look, middle, width, leans, lamp, size, isBare = false, theme = 'ink' }) {
     const { COPY_DST, UNIFORM, MAP_READ } = GPUBufferUsage;
+    const number = numberOfGround(look);
+    const building = pipelines.get(number) ?? pipelineFor(number);
+    pipelines.set(number, building);
+    const pipeline = await building;
     [canvas.width, canvas.height] = size;
     shown.configure({ device, format, viewFormats: [`${format}-srgb`], usage: 0x10 | 0x1 });
     const [side, high] = lamp.map((degrees) => (degrees * Math.PI) / 180) as [number, number];
@@ -97,7 +106,7 @@ globalThis.wilds = {
       Math.sin(high),
     ];
     for (const [at, number] of numbers.entries()) given.setFloat32(4 * at, number, true);
-    given.setUint32(28, numberOfGround(look), true);
+    given.setUint32(28, number, true);
     given.setFloat32(32, size[0], true);
     given.setFloat32(36, size[1], true);
     given.setUint32(40, isBare ? 1 : 0, true);

@@ -1,6 +1,6 @@
 import { resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { GROUNDS, isWild, numberOfGround } from '../../kit/looks/grounds.ts';
+import { GROUNDS, WILDS as NUMBERS } from '../../kit/looks/grounds.ts';
 import { type OpenPage, type PinnedBrowser, startBrowser } from '../../tools/browser/browser.ts';
 import type { GroundAsked } from './wilds/page.ts';
 
@@ -10,7 +10,7 @@ import type { GroundAsked } from './wilds/page.ts';
 
 const PATIENCE = 120_000;
 const SIZE = [96, 96] as const;
-const WILDS = GROUNDS.map(({ name }) => name).filter((name) => isWild(numberOfGround(name)));
+const WILDS = GROUNDS.map(({ name }) => name).filter((_, at) => NUMBERS.has(at));
 
 let browser: PinnedBrowser;
 let open: OpenPage;

@@ -1,5 +1,5 @@
-import { LOOKS_OF_GROUNDS, LOOKS_OF_WILDS } from '../../../kit/looks/cover.ts';
-import { isWild, numberOfGround } from '../../../kit/looks/grounds.ts';
+import { LOOKS_OF_GROUNDS, looksOfWild } from '../../../kit/looks/cover.ts';
+import { numberOfGround, WILDS } from '../../../kit/looks/grounds.ts';
 import { DRAWN, LAID, NOISE, STRIPES } from '../../../kit/shaders/pieces.ts';
 
 const code = (look: number, pixel: number) => `
@@ -29,11 +29,11 @@ device.addEventListener('uncapturederror', ({ error }) => console.error(error.me
 Object.assign(globalThis, {
   chipIs: `${adapter.info.vendor} ${adapter.info.architecture} ${adapter.info.device} ${adapter.info.description}`,
   async weigh(look: string, pixel: number) {
-    const looks = isWild(numberOfGround(look)) ? LOOKS_OF_WILDS : LOOKS_OF_GROUNDS;
-    const all = [
-      code(numberOfGround(look), pixel),
-      ...[LAID, NOISE, STRIPES, DRAWN, looks].map((one) => one.code),
-    ].join('\n');
+    const number = numberOfGround(look);
+    const looks = WILDS.has(number) ? looksOfWild(number) : LOOKS_OF_GROUNDS;
+    const all = [code(number, pixel), ...[LAID, NOISE, STRIPES, DRAWN, looks].map((one) => one.code)].join(
+      '\n',
+    );
     const module = device.createShaderModule({ code: all });
     const told = (await module.getCompilationInfo()).messages.map(
       ({ message, lineNum }) => `${lineNum}: ${message}`,

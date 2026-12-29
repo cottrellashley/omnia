@@ -1,8 +1,8 @@
 import { STEPS_ACROSS } from '../../../contract/lives.ts';
 import type { PageName } from '../../../contract/pages.ts';
-import { LOOKS_OF_GROUNDS, LOOKS_OF_WILDS } from '../../../kit/looks/cover.ts';
+import { LOOKS_OF_GROUNDS, looksOfWild } from '../../../kit/looks/cover.ts';
 import { isStreetLamp, sizeOfCrowd } from '../../../kit/looks/crowds.ts';
-import { hasEdge, isWet, isWild } from '../../../kit/looks/grounds.ts';
+import { hasEdge, isWet, WILDS } from '../../../kit/looks/grounds.ts';
 import { EYE, KEPT, LAID, LIVES, NOISE, STRIPES } from '../../../kit/shaders/pieces.ts';
 import { BYTES_A_FACE } from '../../../kit/templates/building/chip.ts';
 import { BYTES_A_ROW, type LayerOnPage } from '../../../kit/templates/cover/chip.ts';
@@ -39,6 +39,9 @@ export interface CoverOnPage {
   /** From the lowest to the highest. */
   readonly layers: readonly LayerOnPage[];
 }
+
+/** The numbers of the looks that `buildWild` brings, each once it is asked for. */
+export const LOOKS_BUILT_LATE = [...WILDS];
 
 /** The patterns that natural ground is made of. */
 export interface Printed {
@@ -78,10 +81,10 @@ export interface CoverStage {
   ): void;
   /** Whether the balls under the cover were worked out with fewer pixels. A view at rest has to be drawn anew then. */
   readonly isCoarse: boolean;
-  /** Whether the last plan shows ground that nobody has built on. Until `wilds` is done, that is one even colour. */
-  readonly asksForWilds: boolean;
-  /** Builds what draws such ground, out of its patterns, once they are printed. */
-  wilds(patterns: Printed): Promise<void>;
+  /** The grounds in the last plan that nobody has built on, by the numbers of their looks, as `LOOKS_BUILT_LATE` has them. */
+  readonly wilds: ReadonlySet<number>;
+  /** Builds what draws one of them, out of its patterns, once they are printed. Until then it is one even colour. */
+  buildWild(look: number, patterns: Printed): Promise<void>;
   /** Makes room for a picture of this size. Whoever reads these pictures has to take them anew after that. */
   makeRoomFor(size: Size): void;
   /** Gives those pictures back to the chip. */
@@ -220,10 +223,12 @@ export async function buildCover(
   let isNeeded = false;
   let isWhole = true;
   let isCoarse = false;
-  let asksForWilds = false;
-  let wild:
-    | { readonly fill: GPURenderPipeline; readonly rims: GPURenderPipeline; readonly reads: GPUBindGroup }
-    | undefined;
+  const flat = { visibility: pixels, texture: { viewDimension: '2d-array' } } as const;
+  const printed = device.createBindGroupLayout({ entries: [0, 1].map((binding) => ({ binding, ...flat })) });
+  const wildsSeen = new Set<number>();
+  /** What draws each ground that nobody has built on, by the number of its look, as far as that is built. */
+  const wilds = new Map<number, Readonly<Record<'fill' | 'fillRims', GPURenderPipeline>>>();
+  let readsPrinted: GPUBindGroup | undefined;
   let read: Parameters<GPURenderPassEncoder['setScissorRect']> = [0, 0, 1, 1];
   let view = viewOnCover([1, 1]);
   let room: Size = { width: 0, height: 0 };
@@ -255,14 +260,11 @@ export async function buildCover(
       { pipeline: edgeRims, ...sides },
       { pipeline: edge, ...ways },
     ];
+    const own = wilds.get(layer.look) ?? { fill, fillRims };
     const fills = [
-      { pipeline: fillRims, ...sides },
-      { pipeline: fill, shelf, many: triangles + stretches, first },
+      { pipeline: own.fillRims, ...sides },
+      { pipeline: own.fill, shelf, many: triangles + stretches, first },
     ];
-    if (wild && isWild(layer.look)) {
-      fills[0] = { pipeline: wild.rims, ...sides };
-      fills[1] = { pipeline: wild.fill, shelf, many: triangles + stretches, first };
-    }
     const isThere = ({ many }: Go) => many > 0;
     return { edges: hasEdge(layer.look) ? edges.filter(isThere) : [], fills: fills.filter(isThere) };
   }
@@ -277,7 +279,7 @@ export async function buildCover(
       const areAskedAtFeet = isAnyRising(plan) || lit > 0;
       read = readIn(coverShown(plan, half, areAskedAtFeet ? tall : undefined), [across, down]);
       view = viewOnCover([across, down]);
-      asksForWilds = false;
+      wildsSeen.clear();
       const layers = new Map<number, Record<'edges' | 'fills', Go[]>>();
       for (const { of, metre, pages } of plan.stays) {
         const ball = plan.things.find(({ thing }) => thing === of);
@@ -293,7 +295,7 @@ export async function buildCover(
           const own = [high - seen.radius, lamps, endOfLowest(faces.first, cover)];
           places.set([...at, ...close, ...far, ...own], ON_PATTERN * row);
           for (const layer of cover.layers) {
-            asksForWilds ||= isWild(layer.look);
+            if (WILDS.has(layer.look)) wildsSeen.add(layer.look);
             const { edges, fills } = goesOf(faces.first, cover, layer);
             const all = layers.get(layer.order) ?? { edges: [], fills: [] };
             all.edges.push(...edges);
@@ -341,30 +343,21 @@ export async function buildCover(
     get isCoarse() {
       return isCoarse;
     },
-    get asksForWilds() {
-      return asksForWilds;
-    },
-    async wilds({ prints, plates }) {
-      const module = await buildShader(chip, file, coverCode, ...pieces, LOOKS_OF_WILDS);
-      const flat = { visibility: pixels, texture: { viewDimension: '2d-array' } } as const;
-      const layout = device.createBindGroupLayout({
-        entries: [
-          { binding: 0, ...flat },
-          { binding: 1, ...flat },
-        ],
-      });
-      const [fill, rims] = await Promise.all([
-        pipelineOf(module, 'lay', false, layout),
-        pipelineOf(module, 'lay_rim', false, layout),
+    wilds: wildsSeen,
+    async buildWild(look, { prints, plates }) {
+      const module = await buildShader(chip, file, coverCode, ...pieces, looksOfWild(look));
+      const [fill, fillRims] = await Promise.all([
+        pipelineOf(module, 'lay', false, printed),
+        pipelineOf(module, 'lay_rim', false, printed),
       ]);
-      const reads = device.createBindGroup({
-        layout,
+      readsPrinted ??= device.createBindGroup({
+        layout: printed,
         entries: [prints, plates].map((one, binding) => ({
           binding,
           resource: one.createView({ dimension: '2d-array' }),
         })),
       });
-      wild = { fill, rims, reads };
+      wilds.set(look, { fill, fillRims });
     },
     get colours() {
       return viewOf(0);
@@ -415,7 +408,7 @@ export async function buildCover(
   function drawCover(pass: GPURenderPassEncoder): void {
     if (goes.length === 0) return;
     const groups = reads();
-    if (wild) pass.setBindGroup(1, wild.reads);
+    if (readsPrinted) pass.setBindGroup(1, readsPrinted);
     let now: Pick<Go, 'pipeline' | 'shelf'> | undefined;
     for (const go of goes) {
       const { pipeline, shelf, many, first } = go;

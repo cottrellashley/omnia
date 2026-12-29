@@ -19,7 +19,7 @@
 
 **A look says more than a colour.** It says how much of a pixel it covers, how it leans in the light, how much it shines, and how much ink lies on it. The pen is told how the hill under it lies. So a ledge of a rock gets its line from its look, and no line is drawn where the look alone leans.
 
-**No picture waits for them.** The shader with these looks is built beside the first pictures. Until it is there, such ground has its mean colour.
+**Each look has a shader of its own, and no picture waits for it.** It is built once such ground comes near, beside the pictures. Until it is there, the ground has its mean colour. So whoever visits a town builds none of them, and one more look costs the others nothing.
 
 ## Why
 
@@ -34,18 +34,21 @@ What a pixel takes was estimated for the chip of the slower measure laptop, by t
 | 1 cm | 2,642 and 1,381 | 1,659 and 1,071 | 1,697 and 832 |
 | 2 mm | 2,616 and 1,514 | 2,075 and 1,233 | 2,036 and 1,000 |
 
+All three in one shader took 28 s to build on the software chip, so each test that draws a picture would have waited for that. Alone each takes a third of it or less.
+
 A brick, as the looks from space use it, holds a pattern through all three axes. Ground is flat. A print needs two axes, and one reading of it reads half as many numbers.
 
 ## What it gives up
 
 - 11 MB on the chip, once such ground has been shown.
+- The first time that somebody comes near such ground, it has one even colour until its shader is built. How long that is on a laptop is not measured.
 - The pattern comes again after 6,144 m. From 5 km across and less nobody sees that in one picture.
 - No crack of a real glacier and no real dune lies where it does in nature. Where a survey tells the ground, its heights stay true, and the look lies over them.
 - What a look shows is flat. A ledge or a crack has its light, its shade and its line, but it throws no shadow on what lies beside it, and hides nothing.
 
 ## What it changes
 
-`kit/shaders/prints.wgsl` works the prints out, and `kit/shaders/printed.wgsl` reads them. `kit/looks/wilds.wgsl` holds the looks, `engine/shared/prints.ts` lays the prints on the chip, and `engine/stages/ground/cover.ts` draws with them. In [look.md](../look.md), "Natural ground".
+`kit/shaders/prints.wgsl` works the prints out, and `kit/shaders/printed.wgsl` reads them. `kit/looks/wilds` holds the looks, each in a file of its own. `engine/shared/prints.ts` lays the prints on the chip, and `engine/stages/ground/cover.ts` draws with them. `engine/draw/behind.ts` leaves a part that few pictures need until one asks for it. In [look.md](../look.md), "Natural ground", and in [design.md](../design.md), "One engine worker", the same.
 
 ## How it is tested
 

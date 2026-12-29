@@ -1,12 +1,15 @@
 import type { Colour } from '../../contract/buildings.ts';
 import { PRINTED } from '../shaders/pieces.ts';
-import { EDGES_OF_GROUNDS, GROUNDS } from './grounds.ts';
+import { EDGES_OF_GROUNDS, GROUNDS, type NameOfGround } from './grounds.ts';
 import groundsCode from './grounds.wgsl?raw';
-import wildsCode from './wilds.wgsl?raw';
+import rockCode from './wilds/bare-rock.wgsl?raw';
+import dunesCode from './wilds/dunes.wgsl?raw';
+import iceCode from './wilds/ice.wgsl?raw';
+import sharedCode from './wilds/shared.wgsl?raw';
 
 /*
  * How the cover of the ground is drawn. `grounds.wgsl` draws the sorts on the list of `grounds.ts` that people made or
- * tend, and `wilds.wgsl` those that nobody has built on.
+ * tend. Each sort that nobody has built on has a file of its own in `wilds`.
  */
 
 /** What else is painted or built on these grounds. */
@@ -49,20 +52,26 @@ export const LOOKS_OF_GROUNDS = {
   ].join('\n'),
 };
 
-/**
- * The same for the sorts that are wild. They take a shader of their own, which is built once such a ground comes near. It
- * needs the two pictures of prints as well, as `PRINTED` has them.
- */
-export const LOOKS_OF_WILDS = {
-  file: 'kit/looks/wilds.wgsl',
-  code: [
-    groundsCode,
-    PRINTED.code,
-    wildsCode,
-    'fn look_at(look: u32, spot: Spot) -> Ground { return wild_at(look, spot); }',
-    LIST,
-  ].join('\n'),
+const WILD_CODES: { readonly [name in NameOfGround]?: string } = {
+  ice: iceCode,
+  'bare rock': rockCode,
+  dunes: dunesCode,
 };
+
+/**
+ * The same for one of the sorts that are wild, by its number. Each takes a shader of its own, so that a picture waits for
+ * no other ground than the one that it shows. It needs the two pictures of prints as well, as `PRINTED` has them.
+ */
+export function looksOfWild(look: number): { readonly file: string; readonly code: string } {
+  const { name = '' } = GROUNDS[look] ?? {};
+  const code = WILD_CODES[name as NameOfGround];
+  if (code === undefined) throw new Error(`The ground "${name}" has no file in kit/looks/wilds.`);
+  const drawn = 'fn look_at(look: u32, spot: Spot) -> Ground { return wild(spot); }';
+  return {
+    file: `kit/looks/wilds/${name.replaceAll(' ', '-')}.wgsl`,
+    code: [groundsCode, PRINTED.code, sharedCode, code, drawn, LIST].join('\n'),
+  };
+}
 
 function listOf(name: string, colours: readonly Colour[]): string {
   return `const ${name} = array<vec3f, ${colours.length}>(${colours.map(thrownBack).join(', ')});`;

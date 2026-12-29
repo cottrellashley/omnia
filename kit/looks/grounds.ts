@@ -15,7 +15,7 @@ export interface SortOfGround {
   readonly edge?: { readonly wide: number; readonly colour: Colour };
   /** Whether the wind draws its strokes there. They move on the beat. */
   readonly isWet?: true;
-  /** Whether nobody has built on it. `wilds.wgsl` draws these, down to the last grain, and brings hills of its own. */
+  /** Whether nobody has built on it. Each of these has a shader of its own, in `wilds`, and shows more the closer one comes. */
   readonly isWild?: true;
 }
 
@@ -84,11 +84,10 @@ export function isWet(look: number): boolean {
   return ground?.isWet === true;
 }
 
-/** Whether nobody has built on a sort, by its number. */
-export function isWild(look: number): boolean {
-  const ground: SortOfGround | undefined = GROUNDS[look];
-  return ground?.isWild === true;
-}
+/** The sorts that nobody has built on, by their numbers. */
+export const WILDS: ReadonlySet<number> = new Set(
+  GROUNDS.flatMap((ground: SortOfGround, at) => (ground.isWild ? [at] : [])),
+);
 
 /** Whether a line goes round each piece of a sort. */
 export function hasEdge(look: number): boolean {
