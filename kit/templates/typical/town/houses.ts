@@ -73,7 +73,9 @@ function besides(house: Days & { readonly of: TypicalHouse }, deep: number, othe
   return other && { height: other.height, deep: other.deep / deep };
 }
 
-interface Shaped extends Omit<HouseThere, 'against'> {
+/** A house with its shape, for whoever does not ask what stands beside it. */
+export interface Shaped extends Omit<HouseThere, 'against'> {
+  /** How far it goes back from the street, in metres. */
   readonly deep: number;
 }
 
@@ -84,7 +86,7 @@ const SLIT = 1.5;
 /** A house that stands free is turned out of its street by up to so many parts of a right angle, where streets wind. */
 const TURNS = 0.09;
 
-function shapeOf(
+export function shapeOf(
   quarter: Quarter,
   plot: Plot,
   house: HouseOnDays,

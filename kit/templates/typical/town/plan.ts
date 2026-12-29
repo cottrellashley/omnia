@@ -190,13 +190,19 @@ const CORNERS_OF_A_SQUARE = [
   [1, 1],
 ] as const;
 
+/** So much is kept of one town. Whoever wanders through a great city would else fill the memory. */
+const MOST_KEPT = 2_000;
+
 /** Works out something for a place of the net once, and then keeps it. */
 function onceEach<Of>(make: (column: number, row: number) => Of): (column: number, row: number) => Of {
   const known = new Map<string, Of>();
   return (column, row) => {
     const word = `${column} ${row}`;
-    if (!known.has(word)) known.set(word, make(column, row));
-    return known.get(word) as Of;
+    if (known.has(word)) return known.get(word) as Of;
+    const made = make(column, row);
+    if (known.size >= MOST_KEPT) known.clear();
+    known.set(word, made);
+    return made;
   };
 }
 

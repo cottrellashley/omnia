@@ -44,26 +44,29 @@ export interface AskedOfStreets {
   readonly day: number;
   /** What is narrower than this, in metres, is left out. */
   readonly least: number;
+  /** Whether a place on the sheet of the town can be built on, and is its own. */
+  readonly isOpen: (place: Offset) => boolean;
 }
 
 /** All that covers the ground of a town in a box, on a day. Of what reaches out of the box, some more is told than lies in it. */
 export function* laidInTown(
   rules: TypicalTowns,
   laid: TownLaid,
-  { box, day, least }: AskedOfStreets,
+  { box, day, least, isOpen }: AskedOfStreets,
 ): Generator<LaidInTown> {
   const { town } = laid;
   const reach = reachOn(town.of, day);
   if (reach <= 0) return;
   const covers = coversOn(town, rules, day);
   const [onYards, onSquares, onPavements, onStreets] = ORDER.map((on) => ({ on, of: covers[on] }));
-  const isHere = (place: Offset) => isInBox(place, box) && town.needs(place) <= reach;
+  const isBuilt = (place: Offset) => town.needs(place) <= reach && isOpen(place);
+  const isHere = (place: Offset) => isInBox(place, box) && isBuilt(place);
   for (const quarter of laid.quartersIn(box)) {
     for (const block of quarter.blocks) {
       const laidOn = block.isSquare ? onSquares : onYards;
       if (!laidOn?.of || !mayReach(quarter, block, box)) continue;
       if ((block.across[1] - block.across[0]) * quarter.wide < NARROWEST_OF_BLOCKS * least) continue;
-      if (!isHere(quarter.placeOf(...middleOfPart(block)))) continue;
+      if (!isBuilt(quarter.placeOf(...middleOfPart(block)))) continue;
       yield { cover: laidOn.of.cover, on: laidOn.on, line: roundBlock(quarter, block) };
     }
     for (const street of quarter.streets) {
