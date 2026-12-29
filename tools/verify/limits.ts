@@ -255,6 +255,10 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
       'fastTime.paceChange',
       { 'A new pace comes in over # s': 'comesInSeconds', 'a pause over # s': 'pauseSeconds' },
     ],
+    'The mark of something that begins or ends, while time runs': [
+      'fastTime.comesAndGoes',
+      { 'Comes out over # s of watching': 'seconds' },
+    ],
     'Something that stands on the ground, while time runs': [
       'fastTime.tooShort',
       { 'lasts at least # s of watching': 'seconds' },

@@ -2,7 +2,7 @@ import { sineAndCosine } from '../../contract/angles.ts';
 import { degreesOf, type Offset } from '../../contract/plane.ts';
 import { byteOf, lengthOf } from '../../kit/templates/building/packed.ts';
 import type { Corner, Face } from '../../kit/templates/building/solid.ts';
-import { type Block, type Look, type Skyline, skylineOf } from './skyline.ts';
+import { type Block, type Look, type Skyline, skylinesOf } from './skyline.ts';
 import { outlasts, type Standing } from './standing.ts';
 
 /*
@@ -48,25 +48,34 @@ export function skyOver(
   seen: readonly Uint8Array[],
   own: readonly number[] = [...all.keys()],
 ): Uint8Array[] {
+  const blocks = all.map(blocksOf);
+  const whose = blocks.flatMap((its, of) => its.map(() => of));
   // What a square of ground has to know ends at `FAR_OFF` from its buildings, and a wall is asked from just beside it.
-  const skyline = skylineOf(all.flatMap(blocksOf), OUTSIDE, FAR_OFF - 2 * OUTSIDE);
-  return own.map((of, place) => {
-    const standing = all[of] as Standing;
-    const known = new Map([[of, true]]);
-    const counts = (other: number) => {
-      const does = known.get(other) ?? outlasts(all[other] as Standing, standing);
-      known.set(other, does);
-      return does;
-    };
-    const bytes = new Uint8Array(standing.faces.length * BYTES_A_SIDE);
-    for (const [at, face] of standing.faces.entries()) {
-      if (seen[place]?.[at] !== 1) continue;
-      const isWall = face.sort === 'wall' || face.sort === 'bare wall';
-      const told = isWall ? onWall(standing, face, skyline, counts) : onRoof(standing, face, skyline, counts);
-      bytes.set(told, at * BYTES_A_SIDE);
+  const skylineOver = skylinesOf(blocks.flat(), OUTSIDE, FAR_OFF - 2 * OUTSIDE);
+  const sky: Uint8Array[] = [];
+  // Those that were there for the same years have the same round them.
+  for (const places of Map.groupBy(own.keys(), (place) => yearsOf(all[own[place] as number])).values()) {
+    const years = all[own[places[0] as number] as number] as Standing;
+    const lasts = all.map((other) => outlasts(other, years));
+    const skyline = skylineOver([...whose.keys()].filter((block) => lasts[whose[block] as number]));
+    for (const place of places) {
+      const standing = all[own[place] as number] as Standing;
+      const bytes = new Uint8Array(standing.faces.length * BYTES_A_SIDE);
+      for (const [at, face] of standing.faces.entries()) {
+        if (seen[place]?.[at] !== 1) continue;
+        const isWall = face.sort === 'wall' || face.sort === 'bare wall';
+        bytes.set((isWall ? onWall : onRoof)(standing, face, skyline), at * BYTES_A_SIDE);
+      }
+      sky[place] = bytes;
     }
-    return bytes;
-  });
+  }
+  return sky;
+}
+
+/** Two that were there from the same moment until the same moment have the same word. */
+function yearsOf(standing: Standing | undefined): string {
+  const { from, to } = standing as Standing;
+  return `${from.day} ${from.nanoseconds} ${to.day} ${to.nanoseconds}`;
 }
 
 /** The share of the sky that a wall sees at a height over its foot, by its two bytes. */
@@ -76,25 +85,17 @@ export function skyAt([rise, gap]: readonly [rise: number, gap: number], height:
 }
 
 /** The bodies of a building as blocks, told from the middle of the ground. */
-function blocksOf({ at, bodies }: Standing, of: number): Block[] {
+function blocksOf({ at, bodies }: Standing): Block[] {
   return bodies.map((body): Block => {
     const plan = body.plan.flatMap(([east, north]) => [at[0] + east, at[1] + north]);
     const tops = body.tops.map(([height, eastward, northward]) => {
       return [at[2] + height - eastward * at[0] - northward * at[1], eastward, northward] as const;
     });
-    return { of, plan, tops };
+    return { plan, tops };
   });
 }
 
-/** Says whether what belongs to one of all that stand takes sky away. */
-type Counts = Look['counts'];
-
-function onWall(
-  { at }: Standing,
-  { corners }: Face,
-  skyline: Skyline,
-  counts: Counts,
-): [rise: number, gap: number] {
+function onWall({ at }: Standing, { corners }: Face, skyline: Skyline): [rise: number, gap: number] {
   const [[fromE, fromN], [toE, toN]] = [corners[0], corners[1]] as readonly [Corner, Corner];
   const [east, north] = [toE - fromE, toN - fromN];
   const long = Math.sqrt(east * east + north * north);
@@ -112,7 +113,7 @@ function onWall(
   const looks = places.map((from) => {
     return AHEAD.map(([sine, cosine]): Look => {
       const way = [cosine * outE - sine * outN, cosine * outN + sine * outE] as const;
-      return { from, way, isAgainst: true, counts };
+      return { from, way, isAgainst: true };
     });
   });
   const atFoot = looks.map((ways) => ways.map((look) => skyline.steepest(look, low)));
@@ -153,12 +154,7 @@ function skyOf(places: readonly (readonly number[])[]): number {
   return free / whole;
 }
 
-function onRoof(
-  { at }: Standing,
-  { corners }: Face,
-  skyline: Skyline,
-  counts: Counts,
-): [sky: number, nothing: number] {
+function onRoof({ at }: Standing, { corners }: Face, skyline: Skyline): [sky: number, nothing: number] {
   const [east, north, up] = [0, 1, 2].map((axis) => {
     return (
       (at[axis] as number) +
@@ -167,7 +163,7 @@ function onRoof(
   }) as [number, number, number];
   let free = 0;
   for (const way of ROUND) {
-    const steep = skyline.steepest({ from: [east, north], way, isAgainst: false, counts }, up);
+    const steep = skyline.steepest({ from: [east, north], way, isAgainst: false }, up);
     // Over a flat place a slice of sky counts by the square of the cosine of the angle at which it begins.
     free += 1 / (1 + steep * steep);
   }

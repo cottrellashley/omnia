@@ -61,9 +61,15 @@ struct Shadow {
 // Whether anything stands on a ground in this picture. For a globe alone all the work for that falls away.
 override IS_BUILT: bool;
 
-// Where no lamp reaches, the ground shows in a dim and cool light that comes from where the eye is, so hills still have a
-// shape at night. That is a convention, and no source gives it.
-const NIGHT = vec3f(0.016, 0.023, 0.036);
+// Where no lamp reaches, the ground shows in a dim and cool light that comes from where the eye is. That is a convention, and
+// no source gives it. A ball in space has a night that is all but black.
+const NIGHT = vec3f(0.0065, 0.0095, 0.015);
+// An eye that has nothing but a night before it gets used to the dark. So hills have a shape at night for whoever comes near,
+// and the way down to a drawn ground, whose night is brighter, has no step in it. It begins where a ball has the first of
+// these radii, in widths, and ends at the second. There the eye sees about ten times as much.
+const NEARS = vec2f(0.7, 3.2);
+// By the time that a lamp has risen so far, as a sine, nothing is left of the dim light. The two together only ever grow.
+const DAWNS = 0.2;
 // A parallel view has no place that the eye stands at. For the air it stands so many widths before what it looks at.
 const STANDS = 1.2;
 
@@ -255,12 +261,15 @@ fn lit(surface: Surface, point: vec3f, toward: vec3f) -> vec3f {
     let is_up = mix(saturate(0.5 + rise / max(2 * size, 0.01)), smoothstep(-0.02, 0.16, rise), gathered(body.air));
     // It takes the angle of the ground that one pixel sees.
     sum += reaches * is_up * thrown_back(surface, way, toward, pixel / body.radius);
-    night -= is_up * max(max(reaches.r, reaches.g), reaches.b);
+    // The dim light goes as that of the lamp comes, and not as the lamp comes up. A lamp that stands low gives almost nothing
+    // yet, so a dark line would run all along between day and night.
+    night -= is_up * smoothstep(0, DAWNS, rise) * max(max(reaches.r, reaches.g), reaches.b);
   }
   // Windows and street lamps are lit as it grows dark.
   sum += surface.gives * select(1, 1 - day, stands);
   let seen = max(dot(surface.faces, toward), 0);
-  return sum + surface.colour * NIGHT * (0.25 + 0.75 * seen * seen) * saturate(night);
+  let used = pow(clamp(body.radius, NEARS.x, NEARS.y) / NEARS.x, 1.5);
+  return sum + surface.colour * used * NIGHT * (0.25 + 0.75 * seen * seen) * saturate(night);
 }
 
 // How much light the sky over a spot gives, for a lamp that stands so high. Before it comes up, the air is lit already.
@@ -292,7 +301,9 @@ fn thrown_back(surface: Surface, way: vec3f, toward: vec3f, pixel: f32) -> vec3f
   let turned = (0.7 * exp(-steep / leans) + 0.3 / 5 * exp(-steep / (5 * leans))) / (leans * pow(square, 4));
   // Two hundredths come back from water that is seen from straight above, and nearly all from water seen along its face.
   let mirror = 0.02 + 0.98 * pow(1 - max(dot(half, toward), 0), 5);
-  let shine = 0.5 * mirror * turned * not_hidden(falls, leans) * not_hidden(sees, leans) / (4 * sees);
+  // What is only just smooth shines a little. Else the shine would go out at once as ice turns to rock, or as land comes out.
+  let begins = min(1, surface.gloss / 0.1);
+  let shine = begins * 0.5 * mirror * turned * not_hidden(falls, leans) * not_hidden(sees, leans) / (4 * sees);
   // A mirror for the lamp would burn a white hole into the picture. So it comes near to a limit, as on a film.
   return even + shine / (1 + 1.1 * shine);
 }

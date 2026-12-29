@@ -120,7 +120,8 @@ export function thingsSeen(
     const tiled = globes.get(outside.id);
     const drawn = tiled ? 'globe' : drawnAs(here);
     // What the picture lies in is all round the eye, so it never stands in the way. Its sign can.
-    const strength = here.out * (drawn === 'contents' ? 1 : here.shown);
+    const shown = drawn === 'contents' ? 1 : here.shown;
+    const strength = here.out * shown * (drawn === 'mark' ? here.alive : 1);
     if (strength === 0) return [];
     const sign = signOf(here, drawn) * (drawn === 'contents' ? here.shown : 1);
     const isSeen =
@@ -224,12 +225,13 @@ export function orbitsSeen(
   { date }: View,
   halves: Halves,
 ): readonly OrbitSeen[] {
-  return things.flatMap(({ outside, fixed, ball, at: spot, share, whirl, widthRound }): OrbitSeen[] => {
+  return things.flatMap((here): OrbitSeen[] => {
+    const { outside, fixed, ball, at: spot, share, whirl, alive, widthRound } = here;
     const { id: of, life, place, track } = outside;
     if (!place || !('orbit' in place)) return [];
     const isAsked = track !== undefined && isThere(date, track.life ?? life);
     const far = farAt(outside, fixed, date);
-    const strength = share * (isAsked ? 1 : whirl) * strengthOfOrbit(far, widthRound, width);
+    const strength = share * alive * (isAsked ? 1 : whirl) * strengthOfOrbit(far, widthRound, width);
     if (strength === 0) return [];
     const on = onItsOrbit(outside, fixed, rounds);
     if (!on) return [];

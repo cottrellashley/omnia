@@ -14,6 +14,7 @@ import {
   pictureRecipe,
 } from '../sheets.ts';
 import { worldIn } from '../worlds/worlds.ts';
+import { lampAt } from './by-hand.ts';
 import { type DrawnWorld, openDrawing } from './drawn.ts';
 import { startBrowser } from './kept.ts';
 
@@ -40,39 +41,48 @@ const striped: MadeUpGround = ([, y]) => {
   return { colour: [tone, tone, tone], shore: 1, river: 1, road: 1, lean: [0, 0] };
 };
 
+/** A land as dark as coal, all round the globe. */
+const COAL: MadeUpGround = () => ({ colour: [40, 40, 40], shore: 1, river: 1, road: 1, lean: [0, 0] });
+
+type Plan = Parameters<DrawnWorld['draw']>[0];
+type Recipe = ReturnType<typeof pictureRecipe>;
 type Colour = readonly [red: number, green: number, blue: number];
 /** The colour of a place in the picture, counted from its middle in metres: to the right, and up. */
 type ColourAt = (right: number, up: number) => Colour;
 
 let browser: PinnedBrowser;
-let [pictured, bare, stripes]: (DrawnWorld | undefined)[] = [];
+let [pictured, bare, stripes, coal]: (DrawnWorld | undefined)[] = [];
 beforeAll(async () => {
   browser = await startBrowser(resolve(import.meta.dirname, '../..'));
   const folder = ownFolder();
   const small = { path: `${folder}/world.yaml`, text: SMALL };
   const map = { of: GLOBE, source: 'block:small/made-up', detail: 1e4 };
   const recipe = pictureRecipe(folder, map, drawSheets(folder, ground, FACES_WHOLE));
-  const inStripes = pictureRecipe(
-    folder,
-    map,
-    drawSheets(`${folder}/stripes`, striped, FACES_WHOLE).map((sheet) => ({
-      ...sheet,
-      colour: `stripes/${sheet.colour}`,
-      ground: `stripes/${sheet.ground}`,
-    })),
-  );
+  const [inStripes, inCoal] = [['stripes', striped] as const, ['coal', COAL] as const].map(([name, made]) => {
+    const sheets = drawSheets(`${folder}/${name}`, made, FACES_WHOLE).map((sheet) => {
+      return { ...sheet, colour: `${name}/${sheet.colour}`, ground: `${name}/${sheet.ground}` };
+    });
+    return pictureRecipe(folder, map, sheets);
+  }) as [Recipe, Recipe];
+  const icy = { ...small, text: SMALL.replace('look: sea', 'look: ice') };
   const window = { width: ACROSS, height: DOWN };
   pictured = await openDrawing(browser, await cooked(worldIn([small, recipe])), window);
   bare = await openDrawing(browser, await cooked(worldIn([small])), window);
   stripes = await openDrawing(browser, await cooked(worldIn([small, inStripes])), window);
+  coal = await openDrawing(browser, await cooked(worldIn([icy, inCoal])), window);
 }, PATIENCE);
 afterAll(() => browser?.close());
 
 /** Draws a place on the equator from straight above. No lamp shines in this world, so from afar it is made brighter. */
-async function drawn(world: DrawnWorld | undefined, width: number, east = 0): Promise<ColourAt> {
+async function drawn(
+  world: DrawnWorld | undefined,
+  width: number,
+  east = 0,
+  changed = (plan: Plan): Plan => plan,
+): Promise<ColourAt> {
   if (!world) throw new Error('The world is not open.');
   const plan = world.planOf({ angles: { stars: [0, 0], ground: [(east * 180) / Math.PI, 0] }, width });
-  await world.draw(plan, { style: { bright: 12 } });
+  await world.draw(changed(plan), { style: { bright: plan === changed(plan) ? 12 : 1 } });
   const { data } = PNG.sync.read(await world.page.screenshot());
   expect(world.faults).toEqual([]);
   return (right, up) => {
@@ -130,6 +140,28 @@ describe('a globe with a picture of its ground', { timeout: PATIENCE }, () => {
     const across = Array.from({ length: 81 }, (_, at) => own((width * (at - 40)) / 160, 0));
     const darkest = Math.min(...across.map((colour) => Math.max(...colour)));
     expect(darkest).toBeLessThan(0.6 * Math.min(Math.max(...land), Math.max(...water)));
+  });
+
+  test('comes out over ice by even steps, and the shine of the ice goes softly', async () => {
+    const width = 2 * RADIUS;
+    const sun = lampAt('sun', [300, 200, 900], 5);
+    const places = Array.from({ length: 81 }, (_, at) => {
+      const [right, up] = [(at % 9) - 4, Math.floor(at / 9) - 4];
+      return [(right / 16) * RADIUS, (up / 16) * RADIUS] as const;
+    });
+    const steps = [27, 28, 29, 30].map((step) => step / 30);
+    const tones: number[] = [];
+    for (const out of steps) {
+      const own = await drawn(coal, width, 0, (plan) => ({
+        ...plan,
+        lamps: [sun],
+        globes: plan.globes.map((globe) => ({ ...globe, pictured: out })),
+      }));
+      tones.push(places.reduce((sum, place) => sum + own(...place)[2], 0) / places.length);
+    }
+    const changes = tones.slice(1).map((tone, at) => Math.abs(tone - (tones[at] ?? 0)));
+    // As long as anything of the ice is left, it shone in full, and then not at all.
+    expect(Math.max(...changes)).toBeLessThan(1.25 * Math.min(...changes) + 1);
   });
 
   test('shows from afar what its pixels come to, so that a small globe does not glitter', async () => {

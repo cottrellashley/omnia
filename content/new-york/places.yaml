@@ -1,6 +1,6 @@
 # The quarters and the landmarks of New York, so that a visitor can find them by name and fly there. Each lies in the
 # smallest place here that holds it. A building lies at its foot, and reaches so far that a flight to it shows all of it. A
-# quarter is a circle by eye, for nobody has drawn its border here.
+# bridge lies midway between its towers. A quarter is a circle by eye, for nobody has drawn its border here.
 
 thing: block:new-york/financial-district
 names: [{ name: The Financial District, language: en }]
@@ -345,6 +345,42 @@ parent: block:new-york/town
 place: { ground: [-73.996900, 40.706100], plate: none }
 reach: 320
 rank: 54
+evidence:
+  - { source: block:new-york/map, sure: worked out }
+  - { source: block:new-york/made-up, sure: made up, facts: [life] }
+
+---
+thing: block:new-york/manhattan-bridge
+names: [{ name: The Manhattan Bridge, language: en }]
+life: { start: 2025 }
+parent: block:new-york/town
+place: { ground: [-73.990417, 40.706979], plate: none }
+reach: 320
+rank: 49
+evidence:
+  - { source: block:new-york/map, sure: worked out }
+  - { source: block:new-york/made-up, sure: made up, facts: [life] }
+
+---
+thing: block:new-york/williamsburg-bridge
+names: [{ name: The Williamsburg Bridge, language: en }]
+life: { start: 2025 }
+parent: block:new-york/town
+place: { ground: [-73.972048, 40.713583], plate: none }
+reach: 330
+rank: 48
+evidence:
+  - { source: block:new-york/map, sure: worked out }
+  - { source: block:new-york/made-up, sure: made up, facts: [life] }
+
+---
+thing: block:new-york/queensboro-bridge
+names: [{ name: The Queensboro Bridge, language: en }]
+life: { start: 2025 }
+parent: block:new-york/town
+place: { ground: [-73.954608, 40.756925], plate: none }
+reach: 480
+rank: 48
 evidence:
   - { source: block:new-york/map, sure: worked out }
   - { source: block:new-york/made-up, sure: made up, facts: [life] }

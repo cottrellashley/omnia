@@ -188,10 +188,15 @@ function gridOver(houses: readonly House[], cell: number) {
         wide[at] = 1;
       }
     }
-    for (const cells of all) for (const at of cells) for (const step of round) wide[at + step] = 1;
+    for (const step of round) for (const cells of all) for (const at of cells) wide[at + step] = 1;
     for (let row = reach; row < down - reach; row += 1) {
       for (let at = row * across + reach; at < (row + 1) * across - reach; at += 1) {
-        if (wide[at] === 1 && built[at] === 0 && round.every((step) => wide[at + step] === 1)) built[at] = 1;
+        if (wide[at] === 0 || built[at] === 1) continue;
+        let isInside = true;
+        for (let one = 0; isInside && one < round.length; one += 1) {
+          isInside = wide[at + (round[one] as number)] === 1;
+        }
+        if (isInside) built[at] = 1;
       }
     }
     return built;

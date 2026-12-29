@@ -9,7 +9,7 @@ Directory, cover block:one/system: one page, 4a46da487ccecb3c
 Directory, cover block:one/town: one page, b511172d6dfed000
 Directory, lives of block:one/home, plate "north", piece 0, level 7: one page, dcd3c59c78505d78
 Directory, lives of block:one/home, plate "north", piece 0, level 8: one page, 7989deed7711ae2c
-Directory, lives of block:one/home, plate "north", piece 0, level 9: 2 pages, 6a35978cf70c3277
+Directory, lives of block:one/home, plate "north", piece 0, level 9: 2 pages, 8ac88c7d5087ae74
 Directory, material "basalt": one page, 831cdb2914605c3d
 Directory, material "brick": one page, 3cc5ea158c98f264
 Directory, material "earth": one page, a310a492d4d19e00
@@ -103,4 +103,4 @@ What lies in block:one/home: one page, 8d7944fd7fadc526
 What lies in block:one/system: one page, fd5f464caa308926
 What stands on block:one/home, plate "north", level 7: one page, 0eb62908e86fbdb5
 What stands on block:one/home, plate "north", level 8: one page, 0bfb918118418f1c
-What stands on block:one/home, plate "north", level 9: 2 pages, cc34c02466249e79
+What stands on block:one/home, plate "north", level 9: 2 pages, 8bbc31fc237443ab

@@ -15,7 +15,7 @@ import { foldersSharedBy } from '../../contract/world.ts';
 import { check } from '../../cook/command/check.ts';
 import { cook } from '../../cook/command/cook.ts';
 import { recipesIn } from '../../cook/command/recipes.ts';
-import { cookWorlds } from '../../tools/build/worlds.ts';
+import { cookWorlds, revisionOf } from '../../tools/build/worlds.ts';
 
 /* The worlds that the site offers: those of the block, and whatever else the build is given. */
 
@@ -79,9 +79,10 @@ test('a world that is not there yet or cannot be cooked does not keep the others
     said.push(words);
   });
   // The first that is there would have opened, and the page has to say so.
-  expect(offered).toEqual({ first: 'wrong', there: ['small'] });
+  const pages = join(site, 'small', 'pages');
+  expect(offered).toEqual({ first: 'wrong', there: new Map([['small', revisionOf(pages)]]) });
   expect(existsSync(join(site, 'small', 'record.json'))).toBe(false);
-  expect(readdirSync(join(site, 'small', 'pages')).length).toBeGreaterThan(5);
+  expect(readdirSync(pages).length).toBeGreaterThan(5);
   // The page names whoever made what it shows, on their terms.
   const sources = JSON.parse(readFileSync(join(site, 'small', 'sources.json'), 'utf8'));
   expect(sources).not.toEqual([]);
@@ -95,4 +96,23 @@ test('a world that is not there yet or cannot be cooked does not keep the others
   await expect(cookWorlds(folder, site, ['missing', 'wrong'], () => {})).rejects.toThrow(
     'There is no world to put on the site.',
   );
+});
+
+test('a world that is cooked anew has another revision, though its directory keeps its names', async () => {
+  const [recipes, site] = [join(folder, 'small'), join(folder, 'again')];
+  cpSync(join(import.meta.dirname, 'small'), recipes, { recursive: true });
+  const cooked = async () => {
+    const { there } = await cookWorlds(folder, site, ['small'], () => {});
+    return { revision: there.get('small'), names: readdirSync(join(site, 'small', 'pages')) };
+  };
+  const first = await cooked();
+  expect(first.revision).toMatch(/^[0-9a-f]{16}$/);
+  expect(await cooked()).toEqual(first);
+
+  // The width of the first view stands in the root of the directory, and nowhere else.
+  const file = join(recipes, 'world.yaml');
+  writeFileSync(file, readFileSync(file, 'utf8').replace('width: 1e7', 'width: 2e7'));
+  const second = await cooked();
+  expect(second.names).toEqual(first.names);
+  expect(second.revision).not.toBe(first.revision);
 });
