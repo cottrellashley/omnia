@@ -17,28 +17,28 @@ The owner wants to stop at any place on the Earth, on any date back to the first
 
 ## Where it stands
 
-| Piece | State | Where |
-|---|---|---|
-| The rule, the climate since 540 million years ago, 27 kinds of ground | In `main` (pull request 203) | [D-0241](../decisions/0241-typical-ground-for-a-whole-globe.md) |
-| **The maker of the pages**, with the brain, the loader and the cook | Works, and is not in `main`. It makes all 27 kinds from 12 km wide down to a few metres | Pull request 221, with a page in this folder on the core and made ground |
-| The climate on a page of its own, on the ground of today | Its checks run | Pull request 220. The climate page is in `contract`, and D-0250 tells of it. A page in this folder on time and the old Earth follows it |
-| The plants of every age: 31 plants with 19 looks | Not in `main` | Branch `claude/project-thread-vxcsu1`, with a page in this folder on plants and crowds |
-| What lay where for 800,000 years, and 8,307 real towns | Not in `main` | Pull request 218 |
-| Fifteen looks of natural ground, from pack ice and dunes to a bog and the floor of a wood | Not in `main` | Pull request 215 |
-| Streets and houses of a typical town | Begun. The files `towns` in `contract` and `town` in the kit | On a branch of the agent that extends the contract. Its page in this folder names it |
-| Fields with hedges, terraces and rice | Begun | On a branch of the agent that made pull request 218. Its page in this folder names it |
-| Ways down into ice, sea-water, sand, bare stone | Being made by the agent of matter | `content/matter`, and its own page here |
+All of it is in `main` since 29 December 2026, and on the public page.
 
-A visitor sees no typical ground until the maker of the pages is in `main`. No number about its speed was measured on a laptop.
+| Piece | Where |
+|---|---|
+| The rule, the climate since 540 million years ago, the kinds of ground | [D-0241](../decisions/0241-typical-ground-for-a-whole-globe.md), `content/cosmos/typical.yaml` |
+| The maker of the pages, with the brain, the loader and the cook | [The core and made ground](the-core-and-made-ground.md) |
+| The climate on a page of its own, on the ground of today | [D-0250](../decisions/0250-the-climate-has-a-page.md) |
+| The plants of every age | [Plants and crowds](plants-and-crowds.md) |
+| What lay where for 800,000 years, and 8,307 real towns | [The past](the-past.md) |
+| The looks of natural ground, from pack ice and dunes to a bog and the floor of a wood | [The ground from close by](near-ground.md) |
+| Streets and houses of a typical town | [Typical towns](typical-towns.md) |
+| Fields, lanes and villages | [Fields by rule](fields-by-rule.md) |
+| Ways down into ice, sea-water, sand and bare stone | [Into matter](into-matter.md) |
+
+No number about its speed was measured on a laptop.
 
 ## What to do next, in this order
 
-1. Bring the maker of the pages into `main`. All else waits for it. The best order is 220, 218, 221, and then the plants.
-2. Bring in 215. It names fifteen looks in `typical.yaml`, and makes the waves of the ground broader, because those looks have shapes of their own.
-3. Zoom in at the places of the table below, look at each picture from 20 km down to the material, and mend what is wrong. Most mistakes are mended in `typical.yaml` alone.
-4. Add the looks that are missing: snow on land, scree, beach, dry shrub, and later lava, salt and coral.
-5. Give each cover and each plant its own way down. After ice, sand and stone come needle, frond, blade, moss and bark. Until then plants lead into the leaf.
-6. Then fields, villages and towns.
+1. Zoom in at the places of the table below, look at each picture from 20 km down to the material, and mend what is wrong. Most mistakes are mended in `typical.yaml` alone.
+2. Add the looks that are missing: snow on land, scree, beach, dry shrub, and later lava, salt and coral.
+3. Give each cover and each plant its own way down. After ice, sand and stone come needle, frond, blade, moss and bark. Until then plants lead into the leaf.
+4. Then what the pages on fields and on towns name as missing.
 
 | Go to | On | You should find |
 |---|---|---|
@@ -76,7 +76,7 @@ To make the climate again, follow [tools/climate/README.md](../../tools/climate/
 
 ## How the maker of the pages works
 
-The agent that built it wrote this for those who add towns and fields, at 05:59 UTC on 29 December 2026. The files lie in `kit/templates/typical/`, and come with pull request 221. Where the code says something else, the code is right.
+The agent that built it wrote this for those who add towns and fields, at 05:59 UTC on 29 December 2026. The files lie in `kit/templates/typical/`. Where the code says something else, the code is right.
 
 ### How a page comes about
 

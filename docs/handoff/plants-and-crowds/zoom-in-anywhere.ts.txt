@@ -1,0 +1,42 @@
+/*
+ * Writes plans for `node tools/film/play.ts <plan.json> --software`, which turns the wheel on the page as a visitor does.
+ * Each plan opens at one place of a body on a day, at the hour with the best light, and goes in on whatever lies in the
+ * middle, down to the atoms.
+ *
+ *     cp docs/handoff/plants-and-crowds/zoom-in-anywhere.ts.txt tools/film/zoom-in-anywhere.ts
+ *     npm run cook -- content/cosmos
+ *     mkdir -p dist/worlds && ln -sfn "$PWD/cooked/cosmos" dist/worlds/cosmos
+ *     node tools/film/zoom-in-anywhere.ts cooked/cosmos docs/handoff/plants-and-crowds/places.json.txt film/plans
+ *     node tools/film/play.ts film/plans/permian.json --software --into film/permian
+ *
+ * The last line takes the software chip some five minutes, and leaves a sheet with all the pictures. Take the copy in
+ * tools/film away again before you commit.
+ */
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { basename, join, resolve } from 'node:path';
+import { linkOf } from '../../contract/link.ts';
+import { shelfIn } from '../../cook/shelf.ts';
+import { byDay } from '../prove/by-day.ts';
+import { openRelease } from '../prove/release.ts';
+
+/** The widths at which a picture is kept, in metres. */
+const WIDTHS = [12, 3, 0.8, 0.2, 0.05, 0.01, 2e-3, 4e-4, 1e-4, 2e-5, 4e-6, 1e-6, 2e-7, 4e-8, 1e-8, 2e-9];
+
+const [world = 'cooked/cosmos', places = '', into = 'film/plans'] = process.argv.slice(2);
+const release = await openRelease(shelfIn(join(world, 'pages')), basename(resolve(world)));
+mkdirSync(into, { recursive: true });
+for (const { name, widths, ...place } of JSON.parse(readFileSync(places, 'utf8'))) {
+  const { view } = await byDay(release, place);
+  const width = Math.max(...widths);
+  const plan = {
+    window: [480, 480],
+    link: `?world=${basename(resolve(world))}#${linkOf({ ...view, width })}`,
+    steps: [
+      { point: [240, 240], shot: 'start' },
+      ...WIDTHS.filter((to) => to < width / 2).map((to) => ({ to, shot: `${to}` })),
+    ],
+  };
+  writeFileSync(join(into, `${name}.json`), JSON.stringify(plan, null, 2));
+  console.log(`${name}: ${plan.link}`);
+}
+process.exit();

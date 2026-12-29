@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { ROOFS } from '../../../contract/buildings.ts';
 import type { Offset } from '../../../contract/plane.ts';
-import { facesOf } from '../../../kit/templates/building/faces.ts';
+import { facesOf, mostFacesOf } from '../../../kit/templates/building/faces.ts';
 import { areaOf, isOn, linesOf, type Plan, planOf } from '../../../kit/templates/building/polygon.ts';
 import type { Corner, Face, Solid } from '../../../kit/templates/building/solid.ts';
 import { mostStandingOn } from '../../../kit/templates/building/standing.ts';
@@ -276,4 +276,31 @@ describe('a roof', () => {
       }
     }
   });
+});
+
+test('how many faces a building has at most is known without making them', () => {
+  const from = randomWholes(31n);
+  let least = 0;
+  for (const { plan: _, ...solid } of randomSolids(37n, 3000)) {
+    // A box that is a little crooked, with a yard or without one.
+    const box = [
+      [0, 0],
+      [1, 0],
+      [1, 1],
+      [0, 1],
+    ].map(([x, y]): Offset => {
+      const [wide, deep] = [from(40, 60) / 10, from(40, 60) / 10];
+      return [(2 * (x as number) - 1) * wide, (2 * (y as number) - 1) * deep];
+    });
+    const yard = box.map(([x, y]): Offset => [0.4 * x, 0.4 * y]);
+    const plan = planOf(box, from(0, 2) === 0 ? [yard] : []) as Plan;
+    const isBare = from(0, 4) > 0;
+    const roof = { ...solid.roof, ...(isBare && { rim: 0, lifts: 0, plant: 0, tanks: 0 }) };
+    const [most, count] = [mostFacesOf({ ...solid, plan, roof }), facesOf({ ...solid, plan, roof }).length];
+    expect(count).toBeLessThanOrEqual(most);
+    expect(most - count).toBeLessThanOrEqual(1);
+    if (most > count) least += 1;
+  }
+  // Only a gabled roof on a crooked box may have one face less.
+  expect(least).toBeLessThan(700);
 });

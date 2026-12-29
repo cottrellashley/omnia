@@ -103,7 +103,11 @@ const SEEDS = 2 ** 24;
 /** A place is told to one part in so many of a degree. That is some tenths of a metre. */
 const OF_A_DEGREE = 1e6;
 
-function asHere({ at, grew, chance, part }: Settled, { climate, dayOf }: ToFindTowns): TownHere {
+/** A town as the rules are told of it: its years as days, and with the climate that it lies in. */
+export function asHere(
+  { at, grew, chance, part }: Settled,
+  { climate, dayOf }: Pick<ToFindTowns, 'climate' | 'dayOf'>,
+): TownHere {
   const told = grew.map(({ year, reach }) => [Math.floor(dayOf(year)), Math.round(reach)] as const);
   // Where it stays as it is from one year to the next and on to the one after, the one between says nothing.
   const needed = told.filter(([, reach], nth) => {

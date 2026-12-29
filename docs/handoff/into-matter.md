@@ -99,6 +99,7 @@ After these come the clouds of the large planets, the hot gas of a star, salt, c
 | Labels (`words`) reach the page of a material, and nobody draws them yet | `apps/omnia` | |
 | The grain of a wall shows past the corner of a house | `engine/stages/specimen/shown.wgsl` | |
 | Copies that make way do so for a visitor from one side only | `kit/templates` and `forms.wgsl` | |
+| Ground in the shade of a hill goes from a cool grey to black on the way in, between 2 m and 1 m. It shows most where there is no air, and under a low Sun | `engine/brain/matter.ts`, `engine/shared/light.wgsl` | The eye could let in more light by what falls on the very spot, and not by how high the lamp stands |
 
 Some sources were written down from memory or from an abstract, and somebody should open them again: the authors of `tracks-not-etched` and `scars-in-zircon`, whose volumes and pages are right, the volumes and pages in `sea-deep.yaml`, the licences of three sources in `brick-within.yaml`, and the numbers for the forces in glass.
 

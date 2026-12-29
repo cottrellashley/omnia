@@ -1,4 +1,4 @@
-# What the towns and the villages of the Earth looked like, by part of the world and by age: 150 sorts of houses, and 47 ways
+# What the towns and the villages of the Earth looked like, by part of the world and by age: 173 sorts of houses, and 57 ways
 # to lay out a town. The rule in `kit/templates/typical/town` lays out any town from this, from where it was, and from how
 # far it reached in each year.
 #
@@ -237,6 +237,12 @@ styles:
     roof: { shape: flat, look: gravel, material: gravel, rim: 0.6, lifts: 0.9 }
     floor: 2.8
     bay: 3.3
+  - name: rough walls of earth under a hipped roof of metal
+    walls: mud
+    material: earth
+    roof: { shape: hipped, look: metal, material: steel, pitch: 20 }
+    floor: 2.7
+    bay: 3.6
   - name: plain walls of leaf under a dome of thatch
     walls: plain
     material: leaf
@@ -252,6 +258,12 @@ styles:
     walls: windowed
     material: earth
     roof: { shape: gabled, look: thatch, material: leaf, pitch: 46 }
+    floor: 2.7
+    bay: 3.2
+  - name: brick with rows of windows under gables of tiles 3
+    walls: windowed
+    material: brick
+    roof: { shape: gabled, look: tiles, material: brick, pitch: 23 }
     floor: 2.7
     bay: 3.2
   - name: stone with rows of windows under a hipped roof of metal
@@ -325,7 +337,7 @@ styles:
     roof: { shape: gabled, look: tiles, material: brick, pitch: 30 }
     floor: 2.6
     bay: 2.4
-  - name: brick with rows of windows under gables of tiles 3
+  - name: brick with rows of windows under gables of tiles 4
     walls: windowed
     material: brick
     roof: { shape: gabled, look: tiles, material: brick, pitch: 30 }
@@ -372,6 +384,11 @@ styles:
     roof: { shape: dome, look: plain, material: earth }
     floor: 2.7
     bay: 3.6
+  - name: plain walls of wood under gables of metal
+    walls: plain
+    material: wood
+    roof: { shape: gabled, look: metal, material: steel, pitch: 20 }
+    floor: 2.4
   - name: stone over shops under gables of tiles
     walls: parade
     material: stone
@@ -597,7 +614,7 @@ houses:
     floors: { least: 1, most: 2 }
     lasts: 170 years
     out: { least: 0.15, most: 0.9 }
-    life: { start: -3000, end: 1960 }
+    life: { start: -3200, end: 1960 }
     regions: [western asia]
   - name: court house of the lands of Islam
     style: plain walls of earth under a flat roof of earth
@@ -640,10 +657,45 @@ houses:
     reach: { least: 250, most: 1000000 }
     out: { least: 0, most: 0.9 }
     life: { start: 1500, end: 1925 }
-    regions: [southern europe, western asia]
-    within: { west: 13, south: 36, east: 42.5, north: 46 }
+    regions: [southern europe, eastern europe]
+    within: { west: 18.3, south: 39, east: 29.9, north: 44.3 }
     coldest: { least: -3, most: 15 }
     rain: { least: 400, most: 3000 }
+    often: 8
+  - name: timber house of the Pontus with a room that juts out
+    style: beams with plaster between them under a hipped roof of tiles
+    colours: ["#dccfb4"]
+    roof colours: ["#a9603f"]
+    stands: wall to wall
+    wide: { least: 8, most: 13 }
+    deep: { least: 8, most: 13 }
+    floors: { least: 2, most: 3 }
+    lasts: 170 years
+    reach: { least: 250, most: 1000000 }
+    out: { least: 0, most: 0.9 }
+    life: { start: 1500, end: 1925 }
+    regions: [western asia]
+    within: { west: 36.8, south: 39, east: 42.5, north: 42.5 }
+    coldest: { least: -3, most: 15 }
+    rain: { least: 400, most: 3000 }
+    often: 8
+  - name: timber house of Anatolia with a room that juts out
+    style: beams with plaster between them under a hipped roof of tiles
+    colours: ["#dccfb4"]
+    roof colours: ["#a9603f"]
+    stands: wall to wall
+    wide: { least: 8, most: 13 }
+    deep: { least: 8, most: 13 }
+    floors: { least: 2, most: 3 }
+    lasts: 170 years
+    reach: { least: 250, most: 1000000 }
+    out: { least: 0, most: 0.9 }
+    life: { start: 1500, end: 1925 }
+    regions: [western asia]
+    within: { west: 26, south: 36.7, east: 36.8, north: 42.5 }
+    coldest: { least: -3, most: 15 }
+    rain: { least: 400, most: 3000 }
+    often: 8
   - name: tower house of Yemen
     style: earth with rows of windows under a flat roof of earth
     colours: ["#b18a60"]
@@ -855,7 +907,7 @@ houses:
     wide: { least: 4, most: 6 }
     deep: { least: 6, most: 14 }
     lasts: 40 years
-    out: { least: 0.15, most: 0.9 }
+    out: { least: 0.6, most: 1 }
     life: { start: 870, end: 1910 }
     regions: [northern europe, northern america]
     within: { west: -56, south: 58, east: -5, north: 67.5 }
@@ -868,7 +920,7 @@ houses:
     wide: { least: 4, most: 7 }
     deep: { least: 6, most: 10 }
     lasts: 25 years
-    out: { least: 0.15, most: 0.9 }
+    out: { least: 0.6, most: 1 }
     life: { start: -3500, end: -500 }
     regions: [western europe, southern europe]
     often: 2
@@ -1006,7 +1058,7 @@ houses:
     wide: { least: 5, most: 7 }
     deep: { least: 9, most: 18 }
     lasts: 25 years
-    out: { least: 0.15, most: 0.9 }
+    out: { least: 0.6, most: 1 }
     life: { start: 1100, end: 1960 }
     regions: [eastern europe]
     within: { west: 16, south: 43, east: 40, north: 52 }
@@ -1206,9 +1258,23 @@ houses:
     lasts: 170 years
     reach: { least: 250, most: 1000000 }
     out: { least: 0, most: 0.9 }
-    life: { start: 1650, end: 1870 }
+    life: { start: 1650, end: 1915 }
     regions: [northern europe, western europe, southern europe, eastern europe]
     often: 2
+  - name: town house with a plastered front overseas
+    style: stone with rows of windows under a hipped roof of tiles
+    colours: ["#dcc79c"]
+    roof colours: ["#9d573e"]
+    stands: wall to wall
+    wide: { least: 9, most: 18 }
+    deep: { least: 11, most: 16 }
+    floors: { least: 2, most: 4 }
+    lasts: 170 years
+    reach: { least: 250, most: 1000000 }
+    out: { least: 0, most: 0.9 }
+    life: { start: 1860, end: 1950 }
+    regions: [caribbean, central america, south america]
+    often: 4
   - name: great block of flats
     style: stone over shops under gables of metal
     colours: ["#cdbfa3"]
@@ -1218,11 +1284,25 @@ houses:
     deep: { least: 12, most: 18 }
     floors: { least: 4, most: 6 }
     lasts: 170 years
-    reach: { least: 250, most: 1000000 }
+    reach: { least: 1200, most: 1000000 }
     out: { least: 0, most: 0.9 }
     life: { start: 1850, end: 1918 }
     regions: [northern europe, western europe, southern europe, eastern europe]
     often: 5
+  - name: great block of flats overseas
+    style: stone over shops under gables of metal
+    colours: ["#cdbfa3"]
+    roof colours: ["#747d85"]
+    stands: wall to wall
+    wide: { least: 15, most: 24 }
+    deep: { least: 12, most: 18 }
+    floors: { least: 4, most: 6 }
+    lasts: 170 years
+    reach: { least: 2500, most: 1000000 }
+    out: { least: 0, most: 0.35 }
+    life: { start: 1890, end: 1940 }
+    regions: [south america]
+    often: 4
   - name: house with a garden
     style: stone with rows of windows under a hipped roof of tiles 2
     colours: ["#d8ccb6"]
@@ -1272,8 +1352,58 @@ houses:
     wide: { least: 3.5, most: 6 }
     lasts: 25 years
     out: { least: 0.15, most: 0.9 }
+    life: { start: -3000, end: 1900 }
+    regions: [western africa, middle africa, eastern africa]
+    often: 3
+  - name: round hut of a village
+    style: rough walls of earth under a pointed roof of thatch
+    colours: ["#a9794f"]
+    roof colours: ["#a38d5c"]
+    outline: round
+    stands: free
+    wide: { least: 3.5, most: 6 }
+    lasts: 25 years
+    reach: { least: 0, most: 300 }
+    life: { start: 1900 }
+    regions: [western africa, middle africa, eastern africa]
+    often: 3
+  - name: round hut of the south of Africa
+    style: rough walls of earth under a pointed roof of thatch
+    colours: ["#a9794f"]
+    roof colours: ["#a38d5c"]
+    outline: round
+    stands: free
+    wide: { least: 3.5, most: 6 }
+    lasts: 25 years
+    reach: { least: 0, most: 300 }
     life: { start: -3000 }
-    regions: [northern africa, western africa, middle africa, eastern africa, southern africa]
+    regions: [southern africa]
+    often: 3
+  - name: round hut of the Sudan
+    style: rough walls of earth under a pointed roof of thatch
+    colours: ["#a9794f"]
+    roof colours: ["#a38d5c"]
+    outline: round
+    stands: free
+    wide: { least: 3.5, most: 6 }
+    lasts: 25 years
+    out: { least: 0.15, most: 0.9 }
+    life: { start: -3000, end: 1900 }
+    regions: [northern africa]
+    within: { west: 21, south: 3, east: 39, north: 16.5 }
+    often: 3
+  - name: round hut of a village in the Sudan
+    style: rough walls of earth under a pointed roof of thatch
+    colours: ["#a9794f"]
+    roof colours: ["#a38d5c"]
+    outline: round
+    stands: free
+    wide: { least: 3.5, most: 6 }
+    lasts: 25 years
+    reach: { least: 0, most: 300 }
+    life: { start: 1900 }
+    regions: [northern africa]
+    within: { west: 21, south: 3, east: 39, north: 16.5 }
     often: 3
   - name: mud house of the Sahel
     style: rough walls of earth under a flat roof of earth
@@ -1298,7 +1428,33 @@ houses:
     wide: { least: 4, most: 6 }
     deep: { least: 7, most: 13 }
     lasts: 25 years
-    life: { start: -1000, end: 1965 }
+    life: { start: -1000, end: 1930 }
+    regions: [western africa, middle africa]
+    coldest: { least: 15, most: 50 }
+    rain: { least: 1000, most: 20000 }
+    often: 3
+  - name: clay house with a sheet roof
+    style: rough walls of earth under a hipped roof of metal
+    colours: ["#a5704a"]
+    roof colours: ["#9a8a78"]
+    stands: free
+    wide: { least: 7, most: 11 }
+    deep: { least: 8, most: 13 }
+    lasts: 45 years
+    life: { start: 1895, end: 1985 }
+    regions: [western africa, middle africa, eastern africa]
+    often: 4
+  - name: house of a village in the forest
+    style: rough walls of earth under gables of thatch
+    colours: ["#a5704a"]
+    roof colours: ["#94834f"]
+    outline: round a yard
+    stands: free
+    wide: { least: 4, most: 6 }
+    deep: { least: 7, most: 13 }
+    lasts: 25 years
+    reach: { least: 0, most: 300 }
+    life: { start: 1930, end: 1965 }
     regions: [western africa, middle africa]
     coldest: { least: 15, most: 50 }
     rain: { least: 1000, most: 20000 }
@@ -1327,7 +1483,20 @@ houses:
     wide: { least: 5, most: 8 }
     lasts: 170 years
     out: { least: 0.15, most: 0.9 }
-    life: { start: -1500 }
+    life: { start: -1500, end: 1900 }
+    regions: [eastern africa]
+    within: { west: 34, south: 5, east: 43.5, north: 18 }
+    often: 3
+  - name: stone hut of a village in the high lands
+    style: plain walls of stone under a pointed roof of thatch
+    colours: ["#9c8a70"]
+    roof colours: ["#97865a"]
+    outline: round
+    stands: free
+    wide: { least: 5, most: 8 }
+    lasts: 170 years
+    reach: { least: 0, most: 300 }
+    life: { start: 1900 }
     regions: [eastern africa]
     within: { west: 34, south: 5, east: 43.5, north: 18 }
     often: 3
@@ -1355,7 +1524,7 @@ houses:
     stands: free
     wide: { least: 4, most: 6 }
     lasts: 18 years
-    out: { least: 0.15, most: 0.9 }
+    reach: { least: 0, most: 300 }
     life: { start: 900, end: 1930 }
     regions: [southern africa]
     within: { west: 24, south: -34, east: 33, north: -22 }
@@ -1393,7 +1562,20 @@ houses:
     deep: { least: 7, most: 9 }
     floors: { least: 2, most: 2 }
     lasts: 25 years
-    life: { start: 1500 }
+    life: { start: 1500, end: 1870 }
+    regions: [eastern africa]
+    within: { west: 43, south: -26, east: 51, north: -11.5 }
+    often: 5
+  - name: brick house of the highlands of Madagascar
+    style: brick with rows of windows under gables of tiles 3
+    colours: ["#b5654a"]
+    roof colours: ["#a55a3c"]
+    stands: free
+    wide: { least: 5, most: 7 }
+    deep: { least: 7, most: 9 }
+    floors: { least: 2, most: 2 }
+    lasts: 140 years
+    life: { start: 1870 }
     regions: [eastern africa]
     within: { west: 43, south: -26, east: 51, north: -11.5 }
     often: 5
@@ -1446,6 +1628,18 @@ houses:
       ]
     coldest: { least: 15, most: 50 }
     often: 4
+  - name: small house of a township
+    style: concrete with rows of windows under gables of metal
+    colours: ["#cbbda3"]
+    roof colours: ["#94887c"]
+    stands: free
+    wide: { least: 6, most: 8 }
+    deep: { least: 7, most: 9 }
+    lasts: 70 years
+    out: { least: 0.6, most: 1 }
+    life: { start: 1945 }
+    regions: [southern africa]
+    often: 4
   - name: hut of a poor quarter
     style: plain walls of wood under a sloping roof of metal
     colours: ["#93816c"]
@@ -1491,7 +1685,20 @@ houses:
     deep: { least: 4, most: 7 }
     lasts: 18 years
     out: { least: 0.15, most: 0.9 }
-    life: { start: -9500, end: 1150 }
+    life: { start: -9500, end: 700 }
+    regions: [eastern asia]
+    within: { west: 129, south: 30.5, east: 146, north: 45.6 }
+    often: 6
+  - name: pit house of a village in Japan
+    style: plain walls of leaf under a hipped roof of thatch
+    colours: ["#8f7d56"]
+    roof colours: ["#8f7d56"]
+    stands: free
+    wide: { least: 4, most: 7 }
+    deep: { least: 4, most: 7 }
+    lasts: 18 years
+    reach: { least: 0, most: 300 }
+    life: { start: 700, end: 1150 }
     regions: [eastern asia]
     within: { west: 129, south: 30.5, east: 146, north: 45.6 }
     often: 6
@@ -1547,7 +1754,7 @@ houses:
     lasts: 140 years
     life: { start: 200, end: 1960 }
     regions: [eastern asia]
-    within: { west: 100, south: 20, east: 123, north: 32 }
+    within: { west: 97, south: 18, east: 123, north: 33 }
     often: 5
   - name: wooden house on posts of the south of China
     style: plain walls of wood under gables of thatch
@@ -1585,7 +1792,7 @@ houses:
     stands: free
     wide: { least: 5, most: 7 }
     lasts: 12 years
-    out: { least: 0.15, most: 1 }
+    out: { least: 0.6, most: 1 }
     life: { start: -1200 }
     regions: [central asia, eastern asia]
     coldest: { least: -60, most: -3 }
@@ -1629,7 +1836,20 @@ houses:
     deep: { least: 9, most: 16 }
     lasts: 25 years
     out: { least: 0.15, most: 0.9 }
-    life: { start: -300, end: 1975 }
+    life: { start: -1000, end: 300 }
+    regions: [eastern asia]
+    within: { west: 124.3, south: 33, east: 130.9, north: 43 }
+    often: 6
+  - name: house of Korea with straw outside a town
+    style: beams with earth between them under a hipped roof of thatch 2
+    colours: ["#c4ac80"]
+    roof colours: ["#a8935f"]
+    stands: free
+    wide: { least: 5, most: 7 }
+    deep: { least: 9, most: 16 }
+    lasts: 25 years
+    out: { least: 0.6, most: 1 }
+    life: { start: 300, end: 1975 }
     regions: [eastern asia]
     within: { west: 124.3, south: 33, east: 130.9, north: 43 }
     often: 6
@@ -1649,7 +1869,7 @@ houses:
     within: { west: 124.3, south: 33, east: 130.9, north: 43 }
     often: 6
   - name: lane house of Shanghai
-    style: brick with rows of windows under gables of tiles 3
+    style: brick with rows of windows under gables of tiles 4
     colours: ["#8f6d5b"]
     roof colours: ["#64605c"]
     stands: wall to wall
@@ -1686,7 +1906,7 @@ houses:
     deep: { least: 24, most: 38 }
     floors: { least: 15, most: 33 }
     lasts: 70 years
-    reach: { least: 250, most: 1000000 }
+    reach: { least: 4500, most: 1000000 }
     life: { start: 1980 }
     regions: [western asia, southern asia, eastern asia, south-eastern asia]
     often: 2
@@ -1742,7 +1962,7 @@ houses:
     wide: { least: 4, most: 7 }
     deep: { least: 6, most: 11 }
     lasts: 25 years
-    out: { least: 0.15, most: 0.9 }
+    out: { least: 0.6, most: 1 }
     life: { start: -4000, end: 1995 }
     regions: [southern asia]
     often: 3
@@ -1881,7 +2101,31 @@ houses:
     wide: { least: 5, most: 8 }
     deep: { least: 7, most: 14 }
     lasts: 70 years
-    life: { start: -3500 }
+    life: { start: -3500, end: 1930 }
+    regions: [south-eastern asia, melanesia]
+    often: 3
+  - name: house on posts with a sheet roof
+    style: plain walls of wood under gables of metal
+    colours: ["#93744c"]
+    roof colours: ["#8f8a84"]
+    stands: free
+    wide: { least: 5, most: 8 }
+    deep: { least: 7, most: 14 }
+    lasts: 70 years
+    out: { least: 0.15, most: 1 }
+    life: { start: 1930, end: 1985 }
+    regions: [south-eastern asia, melanesia]
+    often: 2
+  - name: house on posts of a village
+    style: plain walls of wood under gables of thatch
+    colours: ["#93744c"]
+    roof colours: ["#96824f"]
+    stands: free
+    wide: { least: 5, most: 8 }
+    deep: { least: 7, most: 14 }
+    lasts: 70 years
+    reach: { least: 0, most: 300 }
+    life: { start: 1930 }
     regions: [south-eastern asia, melanesia]
     often: 3
   - name: longhouse of Borneo
@@ -1974,7 +2218,7 @@ houses:
     stands: free
     wide: { least: 4, most: 7 }
     lasts: 70 years
-    out: { least: 0.15, most: 0.9 }
+    reach: { least: 0, most: 300 }
     life: { start: -7000, end: 1750 }
     regions: [northern america]
     within: { west: -97, south: 30, east: -55, north: 53 }
@@ -1987,7 +2231,7 @@ houses:
     wide: { least: 6, most: 8 }
     deep: { least: 18, most: 60 }
     lasts: 70 years
-    out: { least: 0.15, most: 0.9 }
+    reach: { least: 0, most: 300 }
     life: { start: 900, end: 1760 }
     regions: [northern america]
     within: { west: -84, south: 40, east: -71, north: 47 }
@@ -2065,7 +2309,7 @@ houses:
     wide: { least: 5, most: 7 }
     deep: { least: 6, most: 10 }
     lasts: 70 years
-    out: { least: 0.15, most: 0.9 }
+    out: { least: 0.6, most: 1 }
     life: { start: 1610, end: 1900 }
     regions: [northern america]
     often: 2
@@ -2158,7 +2402,19 @@ houses:
     deep: { least: 6, most: 10 }
     lasts: 25 years
     out: { least: 0.15, most: 0.9 }
-    life: { start: -2500, end: 2000 }
+    life: { start: -2500, end: 1550 }
+    regions: [central america]
+    often: 3
+  - name: house of poles and straw in a village
+    style: plain walls of earth under a hipped roof of thatch
+    colours: ["#b1976b"]
+    roof colours: ["#9d8956"]
+    stands: free
+    wide: { least: 4, most: 6 }
+    deep: { least: 6, most: 10 }
+    lasts: 25 years
+    reach: { least: 0, most: 300 }
+    life: { start: 1550, end: 2000 }
     regions: [central america]
     often: 3
   - name: great court house of Teotihuacan
@@ -2198,7 +2454,21 @@ houses:
     wide: { least: 5, most: 8 }
     deep: { least: 8, most: 14 }
     lasts: 25 years
-    life: { start: -2800, end: 1985 }
+    life: { start: -2800, end: 1900 }
+    regions: [south america]
+    coldest: { least: -60, most: -3 }
+    often: 4
+  - name: house of a village in the Andes
+    style: rough walls of earth under gables of thatch
+    colours: ["#a98a67"]
+    roof colours: ["#a08b5d"]
+    outline: round a yard
+    stands: free
+    wide: { least: 5, most: 8 }
+    deep: { least: 8, most: 14 }
+    lasts: 25 years
+    reach: { least: 0, most: 300 }
+    life: { start: 1900, end: 1985 }
     regions: [south america]
     coldest: { least: -60, most: -3 }
     often: 4
@@ -2223,7 +2493,7 @@ houses:
     stands: free
     wide: { least: 14, most: 28 }
     lasts: 18 years
-    out: { least: 0.15, most: 0.9 }
+    reach: { least: 0, most: 300 }
     life: { start: -1500, end: 2010 }
     regions: [south america]
     coldest: { least: 15, most: 50 }
@@ -2237,7 +2507,19 @@ houses:
     deep: { least: 6, most: 10 }
     lasts: 18 years
     out: { least: 0.15, most: 0.9 }
-    life: { start: -1000, end: 1990 }
+    life: { start: -1000, end: 1550 }
+    regions: [caribbean, south america]
+    often: 2
+  - name: house of palm leaves in a village
+    style: plain walls of leaf under gables of thatch
+    colours: ["#a48a5c"]
+    roof colours: ["#9a8652"]
+    stands: free
+    wide: { least: 4, most: 7 }
+    deep: { least: 6, most: 10 }
+    lasts: 18 years
+    reach: { least: 0, most: 300 }
+    life: { start: 1550, end: 1990 }
     regions: [caribbean, south america]
     often: 2
   - name: straw house of the far south
@@ -2248,7 +2530,7 @@ houses:
     wide: { least: 6, most: 9 }
     deep: { least: 9, most: 15 }
     lasts: 18 years
-    out: { least: 0.15, most: 0.9 }
+    reach: { least: 0, most: 300 }
     life: { start: -2000, end: 1920 }
     regions: [south america]
     within: { west: -76, south: -56, east: -62, north: -34 }
@@ -2328,7 +2610,7 @@ houses:
     stands: free
     wide: { least: 3.5, most: 6 }
     lasts: 18 years
-    out: { least: 0.15, most: 0.9 }
+    reach: { least: 0, most: 300 }
     life: { start: -9500, end: 1860 }
     regions: [northern america]
     within: { west: -125, south: 28, east: -103, north: 45 }
@@ -2395,6 +2677,17 @@ houses:
     life: { start: 1830, end: 1945 }
     regions: [australia and new zealand]
     often: 5
+  - name: brick house with a veranda
+    style: stone with rows of windows under a hipped roof of metal
+    colours: ["#cdb99a"]
+    roof colours: ["#9b6653"]
+    stands: free
+    wide: { least: 9, most: 13 }
+    deep: { least: 10, most: 15 }
+    lasts: 170 years
+    life: { start: 1840, end: 1945 }
+    regions: [southern africa]
+    often: 5
   - name: brick house with a garden
     style: brick with rows of windows under a hipped roof of tiles
     colours: ["#a8684d"]
@@ -2405,7 +2698,7 @@ houses:
     lasts: 140 years
     out: { least: 0.15, most: 1 }
     life: { start: 1915 }
-    regions: [australia and new zealand]
+    regions: [southern africa, australia and new zealand]
     often: 6
   - name: shop with an awning
     style: stone over shops under gables of metal 2
@@ -2419,7 +2712,7 @@ houses:
     reach: { least: 250, most: 1000000 }
     out: { least: 0, most: 0.35 }
     life: { start: 1850, end: 1940 }
-    regions: [australia and new zealand]
+    regions: [southern africa, australia and new zealand]
     often: 5
   - name: straw house of the islands
     style: plain walls of leaf under gables of thatch
@@ -2430,7 +2723,19 @@ houses:
     deep: { least: 7, most: 14 }
     lasts: 18 years
     out: { least: 0.15, most: 0.9 }
-    life: { start: -1500 }
+    life: { start: -1500, end: 1900 }
+    regions: [melanesia]
+    often: 3
+  - name: straw house of a village on the islands
+    style: plain walls of leaf under gables of thatch
+    colours: ["#a08655"]
+    roof colours: ["#96824f"]
+    stands: free
+    wide: { least: 5, most: 8 }
+    deep: { least: 7, most: 14 }
+    lasts: 18 years
+    reach: { least: 0, most: 300 }
+    life: { start: 1900 }
     regions: [melanesia]
     often: 3
   - name: round house of the high lands of New Guinea
@@ -2467,7 +2772,19 @@ houses:
     deep: { least: 8, most: 14 }
     lasts: 18 years
     out: { least: 0.15, most: 0.9 }
-    life: { start: -1000 }
+    life: { start: -1000, end: 1900 }
+    regions: [polynesia]
+    often: 3
+  - name: open house of a village with a round roof
+    style: plain walls of leaf under a hipped roof of thatch
+    colours: ["#a48c5b"]
+    roof colours: ["#988552"]
+    stands: free
+    wide: { least: 6, most: 9 }
+    deep: { least: 8, most: 14 }
+    lasts: 18 years
+    reach: { least: 0, most: 300 }
+    life: { start: 1900 }
     regions: [polynesia]
     often: 3
   - name: shop and office of the last century
@@ -2491,7 +2808,7 @@ houses:
     deep: { least: 18, most: 45 }
     floors: { least: 4, most: 10 }
     lasts: 70 years
-    reach: { least: 250, most: 1000000 }
+    reach: { least: 900, most: 1000000 }
     life: { start: 1950 }
     often: 1.5
   - name: office
@@ -2503,7 +2820,7 @@ houses:
     deep: { least: 20, most: 45 }
     floors: { least: 4, most: 12 }
     lasts: 70 years
-    reach: { least: 250, most: 1000000 }
+    reach: { least: 1800, most: 1000000 }
     out: { least: 0, most: 0.9 }
     life: { start: 1955 }
   - name: tower of offices
@@ -2542,7 +2859,7 @@ houses:
     floors: { least: 3, most: 5 }
     lasts: 140 years
     reach: { least: 250, most: 1000000 }
-    out: { least: 0.15, most: 1 }
+    out: { least: 0.6, most: 1 }
     life: { start: 1790, end: 1950 }
     regions:
       [
@@ -2609,6 +2926,45 @@ plans:
     reach: { least: 250, most: 1000000 }
     life: { start: -5000, end: 1935 }
     regions: [northern africa, western asia, central asia]
+  - name: Persian town with blind lanes
+    winds: 0.9
+    blocks: { long: 80, deep: 30 }
+    plots: { least: 9, most: 17 }
+    streets: 2.2
+    main streets: 5
+    square: 30
+    full: { middle: 1, edge: 0.8 }
+    reach: { least: 250, most: 1000000 }
+    life: { start: -5000, end: 1935 }
+    regions: [southern asia]
+    within: { west: 44, south: 25, east: 71, north: 39.8 }
+    often: 4
+  - name: town of the Swahili coast
+    winds: 0.9
+    blocks: { long: 80, deep: 30 }
+    plots: { least: 9, most: 17 }
+    streets: 2.2
+    main streets: 5
+    square: 30
+    full: { middle: 1, edge: 0.8 }
+    reach: { least: 250, most: 1000000 }
+    life: { start: 900, end: 1930 }
+    regions: [eastern africa]
+    within: { west: 38, south: -16.5, east: 46.5, north: 3 }
+    often: 4
+  - name: oasis town of the far west of China
+    winds: 0.9
+    blocks: { long: 80, deep: 30 }
+    plots: { least: 9, most: 17 }
+    streets: 2.2
+    main streets: 5
+    square: 30
+    full: { middle: 1, edge: 0.8 }
+    reach: { least: 250, most: 1000000 }
+    life: { start: -500, end: 1950 }
+    regions: [eastern asia]
+    within: { west: 73, south: 35, east: 100, north: 46 }
+    often: 4
   - name: town of the Sahel
     winds: 0.9
     blocks: { long: 80, deep: 30 }
@@ -2618,7 +2974,7 @@ plans:
     square: 30
     full: { middle: 1, edge: 0.8 }
     reach: { least: 250, most: 1000000 }
-    life: { start: 700, end: 1935 }
+    life: { start: 500, end: 1935 }
     regions: [western africa, middle africa, eastern africa]
     rain: { least: 0, most: 400 }
     often: 4
@@ -2680,7 +3036,7 @@ plans:
     main streets: 9
     square: 60
     full: { middle: 1, edge: 0.65 }
-    reach: { least: 250, most: 1000000 }
+    reach: { least: 150, most: 1000000 }
     life: { start: 1000, end: 1850 }
     regions: [northern europe, western europe, eastern europe]
   - name: crowded town of the Middle Ages
@@ -2840,8 +3196,20 @@ plans:
     reach: { least: 250, most: 1000000 }
     life: { start: 900, end: 1955 }
     regions: [eastern asia]
-    within: { west: 100, south: 21, east: 127, north: 46 }
+    within: { west: 73, south: 18, east: 135, north: 54 }
     often: 4
+  - name: town of Korea
+    winds: 0.9
+    blocks: { long: 72, deep: 40 }
+    plots: { least: 12, most: 22 }
+    streets: 3
+    main streets: 12
+    full: { middle: 1, edge: 0.8 }
+    reach: { least: 250, most: 1000000 }
+    life: { start: -60, end: 1955 }
+    regions: [eastern asia]
+    within: { west: 125.5, south: 33, east: 130, north: 42 }
+    often: 40
   - name: village in rows
     winds: 0.2
     turned: 0
@@ -2863,7 +3231,7 @@ plans:
     main streets: 10
     full: { middle: 1, edge: 0.65 }
     reach: { least: 250, most: 1000000 }
-    life: { start: 700, end: 1900 }
+    life: { start: 390 }
     regions: [eastern asia]
     within: { west: 129, south: 30.5, east: 146, north: 45.6 }
     often: 4
@@ -2901,6 +3269,7 @@ plans:
     reach: { least: 250, most: 1000000 }
     life: { start: 1780, end: 1950 }
     regions: [western africa, eastern africa, southern asia, south-eastern asia]
+    often: 0.15
   - name: compounds round a palace
     winds: 0.9
     blocks: { long: 85, deep: 45 }
@@ -2911,7 +3280,7 @@ plans:
     full: { middle: 1, edge: 0.65 }
     reach: { least: 250, most: 1000000 }
     life: { start: 800 }
-    regions: [western africa, middle africa]
+    regions: [western africa, middle africa, eastern africa]
   - name: ring round the cattle
     winds: 0.8
     blocks: { long: 90, deep: 20 }
@@ -2920,6 +3289,7 @@ plans:
     main streets: 6
     square: 50
     full: { middle: 0.85, edge: 0.4 }
+    reach: { least: 0, most: 300 }
     life: { start: 300, end: 1930 }
     regions: [eastern africa, southern africa]
   - name: forest village along a way
@@ -2968,7 +3338,7 @@ plans:
     reach: { least: 250, most: 1000000 }
     life: { start: -200, end: 1500 }
     regions: [south america]
-    rain: { least: 0, most: 400 }
+    within: { west: -82, south: -18, east: -76.5, north: -3 }
     often: 4
   - name: Inca town
     blocks: { long: 100, deep: 65 }
@@ -2978,7 +3348,7 @@ plans:
     square: 150
     full: { middle: 1, edge: 0.65 }
     reach: { least: 250, most: 1000000 }
-    life: { start: 1200, end: 1540 }
+    life: { start: 1100, end: 1540 }
     regions: [south america]
     within: { west: -80, south: -34, east: -64, north: 2 }
     often: 4
@@ -2990,7 +3360,7 @@ plans:
     square: 100
     full: { middle: 1, edge: 0.65 }
     reach: { least: 250, most: 1000000 }
-    life: { start: 1520 }
+    life: { start: 1492 }
     regions: [caribbean, central america, south america]
   - name: fenced village of longhouses
     winds: 0.4
@@ -2999,7 +3369,8 @@ plans:
     streets: 4
     main streets: 5
     full: { middle: 1, edge: 0.65 }
-    life: { start: 900, end: 1760 }
+    reach: { least: 0, most: 300 }
+    life: { start: 900, end: 1600 }
     regions: [northern america]
     within: { west: -84, south: 40, east: -71, north: 47 }
     often: 4
@@ -3024,6 +3395,20 @@ plans:
     main streets: 10
     square: 90
     full: { middle: 0.85, edge: 0.4 }
+    reach: { least: 0, most: 800 }
+    life: { start: 1610, end: 1800 }
+    regions: [northern america]
+    within: { west: -80, south: 37, east: -52, north: 48 }
+    often: 4
+  - name: old streets of the first colonies
+    winds: 0.9
+    blocks: { long: 100, deep: 52 }
+    plots: { least: 10, most: 14 }
+    streets: 7
+    main streets: 12
+    square: 90
+    full: { middle: 1, edge: 0.8 }
+    reach: { least: 800, most: 1000000 }
     life: { start: 1610, end: 1800 }
     regions: [northern america]
     within: { west: -80, south: 37, east: -52, north: 48 }
@@ -3037,8 +3422,51 @@ plans:
     square: 80
     full: { middle: 1, edge: 0.65 }
     reach: { least: 250, most: 1000000 }
-    life: { start: 1780 }
+    life: { start: 1590 }
     regions: [northern america]
+  - name: streets of shop houses
+    blocks: { long: 120, deep: 50 }
+    plots: { least: 5, most: 7 }
+    streets: 9
+    main streets: 16
+    square: 60
+    full: { middle: 1, edge: 0.8 }
+    reach: { least: 250, most: 1000000 }
+    life: { start: 1780, end: 1980 }
+    regions: [south-eastern asia]
+    often: 3
+  - name: straight streets of a colony
+    blocks: { long: 115, deep: 56 }
+    plots: { least: 11, most: 19 }
+    streets: 13
+    main streets: 22
+    square: 80
+    full: { middle: 1, edge: 0.65 }
+    reach: { least: 250, most: 1000000 }
+    life: { start: 1845, end: 1965 }
+    regions:
+      [
+        western africa,
+        middle africa,
+        eastern africa,
+        central asia,
+        caribbean,
+        melanesia,
+        micronesia,
+        polynesia,
+      ]
+    often: 3
+  - name: straight streets of the south of Africa
+    blocks: { long: 115, deep: 56 }
+    plots: { least: 11, most: 19 }
+    streets: 13
+    main streets: 22
+    square: 80
+    full: { middle: 1, edge: 0.65 }
+    reach: { least: 250, most: 1000000 }
+    life: { start: 1652, end: 1965 }
+    regions: [southern africa]
+    often: 3
   - name: suburb with bent streets
     winds: 0.6
     blocks: { long: 165, deep: 75 }
@@ -3056,7 +3484,7 @@ plans:
     main streets: 30
     square: 100
     full: { middle: 1, edge: 0.65 }
-    life: { start: 1830 }
+    life: { start: 1785 }
     regions: [australia and new zealand]
   - name: quarter that nobody planned
     winds: 0.9
@@ -3086,7 +3514,7 @@ plans:
     main streets: 12
     full: { middle: 1, edge: 0.65 }
     reach: { least: 250, most: 1000000 }
-    life: { start: 1955 }
+    life: { start: 1930 }
     regions:
       [
         northern africa,
@@ -3118,6 +3546,7 @@ plans:
     main streets: 4
     square: 30
     full: { middle: 0.85, edge: 0.4 }
+    reach: { least: 0, most: 300 }
     life: { start: -1500 }
     regions: [caribbean, melanesia, micronesia, polynesia]
   - name: grown town of the old world
@@ -3128,9 +3557,31 @@ plans:
     main streets: 7
     square: 55
     full: { middle: 1, edge: 0.8 }
-    reach: { least: 250, most: 1000000 }
     life: { start: -3000, end: 1000 }
     regions: [northern europe, western europe, southern europe, eastern europe]
+  - name: town of wooden houses among gardens
+    winds: 0.9
+    blocks: { long: 70, deep: 46 }
+    plots: { least: 10, most: 17 }
+    streets: 3
+    main streets: 8
+    square: 70
+    full: { middle: 1, edge: 0.65 }
+    reach: { least: 250, most: 1000000 }
+    life: { start: 300, end: 1900 }
+    regions: [south-eastern asia, melanesia, micronesia, polynesia]
+  - name: town of mounds round a square
+    winds: 0.9
+    blocks: { long: 70, deep: 46 }
+    plots: { least: 9, most: 14 }
+    streets: 3
+    main streets: 8
+    square: 150
+    full: { middle: 1, edge: 0.65 }
+    life: { start: 700, end: 1650 }
+    regions: [northern america]
+    within: { west: -99, south: 29, east: -81, north: 41 }
+    often: 4
 covers:
   - {
       cover: paving,

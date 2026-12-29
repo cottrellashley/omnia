@@ -39,19 +39,19 @@ export async function openScreen(
     if (faults.length > 0) throw new Error(`The page says: ${faults.join('\n')}`);
   };
   return {
-    async compare({ before, after }) {
+    async compare({ before, after, theme }) {
       const compared = await page.evaluate(
-        ([before, after, discs]) => globalThis.proving.compare(before, after, discs),
-        [before, after, discsIn(before, after)] as const,
+        ([before, after, discs, theme]) => globalThis.proving.compare(before, after, discs, theme),
+        [before, after, discsIn(before, after), theme] as const,
       );
       holdsNoFault();
       return compared;
     },
-    async show({ before, after }) {
-      const file = await page.evaluate(([before, after]) => globalThis.proving.show(before, after), [
-        before,
-        after,
-      ] as const);
+    async show({ before, after, theme }) {
+      const file = await page.evaluate(
+        ([before, after, theme]) => globalThis.proving.show(before, after, theme),
+        [before, after, theme] as const,
+      );
       return Buffer.from(file, 'base64');
     },
     async picture(plan) {

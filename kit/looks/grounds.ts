@@ -89,19 +89,19 @@ export const GROUNDS = [
   {
     name: 'forest floor',
     shows: 'old leaves with moss, ferns and twigs, and green crowns from afar',
-    colour: '#485335',
+    colour: '#343e24',
     isWild: true,
   },
   {
     name: 'needle floor',
     shows: 'old needles with moss, cones and twigs, and dark crowns from afar',
-    colour: '#3f4b38',
+    colour: '#2e3829',
     isWild: true,
   },
   {
     name: 'fern floor',
     shows: 'ferns, before there was any leaf that falls, and green crowns from afar',
-    colour: '#4b5839',
+    colour: '#353f26',
     isWild: true,
   },
   { name: 'wild grass', shows: 'tufts of grass, green and gold', colour: '#878462', isWild: true },

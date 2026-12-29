@@ -1,19 +1,27 @@
+import { SQUARES } from '../../contract/heights.ts';
+import { STEPS_ACROSS } from '../../contract/lives.ts';
 import type { Id } from '../../contract/names.ts';
 import type { View } from '../../contract/view.ts';
+import { nearest } from '../../engine/brain/lives.ts';
 import { roundOf } from '../../engine/brain/round.ts';
-import { inShares } from '../../engine/brain/shares.ts';
+import { halvesOf, inShares } from '../../engine/brain/shares.ts';
 import { standOf } from '../../engine/brain/stand.ts';
+import { into, outOf, plain } from '../../engine/brain/vectors.ts';
 import { waysThrough } from '../../engine/brain/ways.ts';
 import type { Known } from '../../engine/plan/known.ts';
+import { boxOf } from '../../engine/plan/land.ts';
 import type {
+  AxesSeen,
   Globe,
   Lamp,
+  LandSeen,
   LayerSeen,
   OrbitSeen,
   Plan,
   PointSeen,
   Shadow,
   Spot,
+  StaysSeen,
   ThingSeen,
 } from '../../engine/plan/plan.ts';
 import type { RingsSeen } from '../../engine/plan/rings.ts';
@@ -75,8 +83,83 @@ export function inPlacesOf(plan: Plan, other: Plan, spots: Spots): Plan {
       const there = scaled<PointSeen>(one, nearer);
       return { ...there, at: spots.get(one.of) ?? there.at };
     }),
+    lands: plan.lands.flatMap((one) => landIn(one, plan, other)),
+    stays: plan.stays.flatMap((one) => staysIn(one, plan, other)),
   };
 }
+
+/** A ball in two plans, and how what is seen in the first one is turned in the second. */
+interface BallInBoth {
+  readonly own: ThingSeen;
+  readonly there: ThingSeen;
+  turned(axes: AxesSeen): AxesSeen;
+}
+
+function ballInBoth(id: Id, plan: Plan, other: Plan): BallInBoth | undefined {
+  const [own, there] = [plan, other].map(({ things }) => things.find(({ thing }) => thing === id));
+  const [from, to] = [own?.ball?.axes, there?.ball?.axes];
+  if (!own || !there || !from || !to) return undefined;
+  const turned = (axis: Spot) => plain(outOf(to, into(from, axis)));
+  return { own, there, turned: ([x, y, z]) => [turned(x), turned(y), turned(z)] };
+}
+
+/**
+ * The ground close by out of the tiles that one plan has, in the places of another. How far it has risen, how much its cover
+ * counts and where it ends all go evenly with the width. So those are told as the other plan has them.
+ */
+function landIn(one: LandSeen, plan: Plan, other: Plan): readonly LandSeen[] {
+  const ball = ballInBoth(one.on, plan, other);
+  if (!ball) return [];
+  const { own, there, turned } = ball;
+  const nearer = plan.width / other.width;
+  const same = other.lands.find(({ of }) => of === one.of);
+  const axes = same?.axes ?? turned(one.axes);
+  const higher = nearer * ((same?.risen ?? one.risen) / one.risen);
+  const { middle, begins, ends } = one.rim;
+  const { risen, covered, rim, under, between, shown } = same ?? {
+    ...one,
+    rim: { middle: longer(middle, nearer), begins: begins * nearer, ends: ends * nearer },
+    under: one.under * higher,
+    between: [one.between[0] * higher, one.between[1] * higher] as const,
+    // Which part of it that picture would show is not known, so it may be anywhere in there.
+    shown: boxOf(halvesOf(other.window)),
+  };
+  const tiles = one.tiles.map(({ tile, heights, radius }) => {
+    const far = there.radius + (radius - own.radius) * higher;
+    return {
+      tile,
+      ...(heights && { heights: { ...heights, step: heights.step * higher } }),
+      radius: far,
+      near: nearest(tile, { ...LEVEL, axes, at: there.at, radius: there.radius }, far, SQUARES),
+    };
+  });
+  return [{ ...one, axes, risen, covered, rim, under, between, shown, tiles }];
+}
+
+/**
+ * All that stands on the ground out of the pages that one plan has, in the places of another. How far a page has sunk, and
+ * how large something is as it comes out, goes evenly with the width as well.
+ */
+function staysIn(one: StaysSeen, plan: Plan, other: Plan): readonly StaysSeen[] {
+  const ball = ballInBoth(one.of, plan, other);
+  if (!ball) return [];
+  const { own, there, turned } = ball;
+  const nearer = plan.width / other.width;
+  const same = other.stays.find(({ of, plate }) => of === one.of && plate === one.plate);
+  const axes = same?.axes ?? turned(one.axes);
+  const { risen, gone } = same ?? one;
+  const pages = one.pages.map((page) => {
+    const { comesOut, sunk } = same?.pages.find((its) => its.page === page.page) ?? page;
+    const radius = there.radius + (page.radius - own.radius) * nearer * (risen / one.risen);
+    const sight = { ...LEVEL, axes, at: there.at, radius: there.radius };
+    const near = nearest(page.tile, sight, radius, STEPS_ACROSS, STEPS_ACROSS - 1);
+    return { ...page, radius, near, comesOut, sunk };
+  });
+  return [{ ...one, axes, risen, gone, metre: one.metre * nearer, pages }];
+}
+
+/** The ground close by is seen without depth. How far the picture reaches counts for nothing here. */
+const LEVEL = { halves: [0, 0], perspective: 0 } as const;
 
 /** A picture without what lies behind it all, such as the stars of a galaxy and its gas. Those have proofs of their own. */
 export function withoutStars(plan: Plan): Plan {
@@ -98,6 +181,8 @@ export function partOf(plan: Plan, other: Plan, which: 'in both' | 'here alone')
     ...(plan.rings && { rings: part(plan.rings, other.rings ?? [], ({ of }) => of) }),
     globes: part(plan.globes, other.globes, ({ of }) => of),
     points: part(plan.points, other.points, ({ of }) => of),
+    lands: part(plan.lands, other.lands, ({ of }) => of),
+    stays: part(plan.stays, other.stays, ({ of, plate }) => `${of} ${plate}`),
   };
 }
 
@@ -113,6 +198,8 @@ export function together(plan: Plan, more: Plan): Plan {
     ...(rings.length > 0 && { rings }),
     globes: [...plan.globes, ...more.globes],
     points: [...plan.points, ...more.points],
+    lands: [...plan.lands, ...more.lands],
+    stays: [...plan.stays, ...more.stays],
   };
 }
 

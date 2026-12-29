@@ -30,6 +30,8 @@ Look at these three after every larger merge.
 | The same with `ground=-74.0023,40.7231&width=300`, and then the wheel | A street of SoHo, one wall, one brick, and what that is made of, down to the protons |
 | The same with `width=8&date=-142628,68400000000000`, and then the wheel | The wood of 1609, one leaf, and its cells |
 
+**Without a graphics chip** the page can be looked at as well, only slowly: a view takes one to four minutes. Cook our universe once (`node cook/cook.ts content/cosmos`, some five minutes), lay it where the page looks for it (`mkdir -p dist && ln -sfn ../cooked dist/worlds`), and run `node tools/film/play.ts <plan> --software --into film/places`. [places.plan.json.txt](tools/places.plan.json.txt) is such a plan, with nine places from the universe down to the inside of sea ice. Each of its steps puts a link into the address and waits until the page has come there. They were looked at on 29 December with everything of that day in, and were right.
+
 In a link the date is the number of days since 1 January 2000, and then the nanoseconds since midnight in Greenwich. `stars` is always needed. A fault that is no fault: the houses of the town stand from 2025 on, until its [large pack](../../CONTRIBUTING.md#a-whole-city-in-a-pack) is online.
 
 ## When `main` is red

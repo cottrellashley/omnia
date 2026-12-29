@@ -1,31 +1,49 @@
-import { describe, expect, test } from 'vitest';
+import { beforeAll, describe, expect, test } from 'vitest';
 import type { Style } from '../../contract/buildings.ts';
-import { STEPS_ACROSS } from '../../contract/lives.ts';
+import { onGrid } from '../../contract/climate-page.ts';
+import type { Climate } from '../../contract/climates.ts';
+import type { KnownGround } from '../../contract/known-ground.ts';
+import { STAYS_A_PAGE, STEPS_ACROSS } from '../../contract/lives.ts';
 import { coverOfLayer, LAYERS_A_LEVEL, LAYERS_FROM, MOST_COVERS } from '../../contract/made.ts';
 import { contentIn, unpacked } from '../../contract/page-file.ts';
 import type { TypicalSet } from '../../contract/pages.ts';
 import type { Pair } from '../../contract/places.ts';
 import type { Offset } from '../../contract/plane.ts';
-import { type Direction, directionIn, type Tile } from '../../contract/tiles.ts';
+import { settledRound } from '../../contract/settled.ts';
+import { type Direction, directionIn, FACES, type Tile } from '../../contract/tiles.ts';
 import type { InTowns, TypicalHouse, TypicalTowns } from '../../contract/towns.ts';
 import type { TypicalGround } from '../../contract/typical.ts';
+import { pageOfKnown } from '../../cook/ground/known.ts';
 import { pageOfRules, rulesTooLarge } from '../../cook/outside/typical.ts';
 import { dressIn } from '../../kit/templates/building/dress.ts';
 import { solidAt } from '../../kit/templates/building/packed.ts';
 import { coverAt, layerIn, STEPS_OF_WAY } from '../../kit/templates/cover/packed.ts';
 import type { SurfaceHere } from '../../kit/templates/typical/here.ts';
 import { staysMade } from '../../kit/templates/typical/page.ts';
+import { placedIn } from '../../kit/templates/typical/placed.ts';
 import { housesOnLevels, timesCoarser } from '../../kit/templates/typical/sets.ts';
 import { onFace } from '../../kit/templates/typical/surfaces.ts';
 import type { GroundToMake } from '../../kit/templates/typical/there.ts';
 import { solidsOnTile } from '../../kit/templates/typical/town/blocks.ts';
 import { townsOnGround } from '../../kit/templates/typical/town/ground.ts';
 import { type HouseThere, housesIn } from '../../kit/templates/typical/town/houses.ts';
+import { asHere } from '../../kit/templates/typical/town/near.ts';
 import { laidOut, type TownLaid } from '../../kit/templates/typical/town/plan.ts';
-import { dressOfHouse, housesOnTile, stylesOf } from '../../kit/templates/typical/town/solids.ts';
+import {
+  boxOf,
+  dressOfHouse,
+  housesOnTile,
+  looksSouth,
+  reachesInto,
+  stylesOf,
+} from '../../kit/templates/typical/town/solids.ts';
 import { onTileOf } from '../../kit/templates/typical/town/stays.ts';
 import {
+  type Days,
+  furthestIn,
   groundOf,
+  HARDLY,
+  isIn,
   oftenOn,
   reachOn,
   type Suited,
@@ -33,9 +51,10 @@ import {
   type Town,
   type TownHere,
   townOf,
+  whenWithin,
 } from '../../kit/templates/typical/town/town.ts';
 import { toldBy } from '../kit/made/told.ts';
-import { cosmos } from './sky.ts';
+import { cosmos, dateOf } from './sky.ts';
 
 /*
  * The towns that the rules lay on the Earth. Nobody can look up a single house of them. But houses do not stand in one
@@ -63,6 +82,8 @@ function tileAt(way: Direction, level: number): Tile {
   const { face, across, up } = onFace(way);
   return { face, level, x: Math.floor(across * 2 ** level), y: Math.floor(up * 2 ** level) };
 }
+
+const calledTile = ({ face, x, y }: Tile) => `${face} ${x} ${y}`;
 
 const TOWNS: Readonly<Record<string, Told>> = {
   Rome: {
@@ -116,6 +137,15 @@ const TOWNS: Readonly<Record<string, Told>> = {
   },
 };
 
+/** A town of shop houses, with more of them on a tile than a page has room for. */
+const SINGAPORE: Told = {
+  at: [103.82, 1.352],
+  region: 'south-eastern asia',
+  climate: [26, 28, 2300],
+  grew: grew([1800, 750], [1900, 3300]),
+  year: 1900,
+};
+
 function hereOf(
   { at, region, climate: [coldest, warmest, rain], grew: steps }: Told,
   seed: number,
@@ -140,6 +170,20 @@ function housesNear(town: TownLaid, day: number, far: number): (HouseThere & { r
     const houses = housesIn(town.town, quarter, block, suited, styles, { from: day, to: day + 1 });
     // A house may make room for the next on this very day. Then one of the two is there.
     return houses.filter(({ from, to }) => from <= day && to > day).map((house) => ({ ...house, block: at }));
+  });
+}
+
+/** All houses of a town whose middle lies in a tile, and which stand there at any time in some days. */
+function housesUnder({ town, quartersIn }: TownLaid, tile: Tile, asked: Days): HouseThere[] {
+  const on = onTileOf(tile, RADIUS);
+  const suited = suitedIn(rules.houses, town.of);
+  return quartersIn(boxOf(town, tile, 0)).flatMap((quarter) => {
+    const blocks = quarter.blocks.filter((one) => !one.isSquare && reachesInto(on, town, quarter, one));
+    return blocks.flatMap((block) => {
+      return housesIn(town, quarter, block, suited, styles, asked).filter(({ middle }) => {
+        return on.inTile(town.wayOf(middle))?.every((share) => share >= 0 && share < 1);
+      });
+    });
   });
 }
 
@@ -273,24 +317,133 @@ describe.for(Object.entries(TOWNS))('%s', ([, told]) => {
         (_, at): Offset => [((at % 21) - 10) * 40, (Math.floor(at / 21) - 10) * 40],
       ).map((place) => {
         const tile = tileAt(wayOf(place), 15);
-        return [`${tile.face} ${tile.x} ${tile.y}`, tile] as const;
+        return [calledTile(tile), tile] as const;
       }),
     );
     const { offsetOf } = town.town;
     const seen: Offset[] = [];
-    for (const tile of tiles.values()) {
-      const on = onTileOf(tile, RADIUS);
-      for (const { across, up } of housesOnTile(rules, town, on, under, { from: day, to: day + 1 })) {
+    // A page that has no room for all houses of its tile leaves some out.
+    const full = new Set<string>();
+    for (const [called, tile] of tiles) {
+      const houses = [
+        ...housesOnTile(rules, town, onTileOf(tile, RADIUS), under, { from: day, to: day + 1 }),
+      ];
+      if (houses.length === STAYS_A_PAGE) full.add(called);
+      for (const { across, up } of houses) {
         seen.push(offsetOf(directionIn(tile, across / STEPS_ACROSS, up / STEPS_ACROSS)));
       }
     }
     expect(all.length).toBeGreaterThan(5);
+    let left = 0;
     for (const { middle } of all) {
       const near = seen.filter(([x, y]) => Math.hypot(x - middle[0], y - middle[1]) < 0.05);
-      expect(near.length).toBe(1);
+      expect(near.length).toBeLessThanOrEqual(1);
+      if (near.length === 1) continue;
+      left += 1;
+      expect(full).toContain(calledTile(tileAt(wayOf(middle), 15)));
     }
+    expect(left).toBeLessThan(0.2 * all.length);
   });
 });
+
+/** What a town tells its pages of a tile over the 25 years that a page serves for, by the date that they begin at. */
+const inPages = (year: number) => ({ from: dayOf(year), to: dayOf(year + 25) });
+
+test('a house has all walls that somebody sees, but for those that another house hides', () => {
+  let hidden = 0;
+  const faults: string[] = [];
+  for (const [name, told] of Object.entries({ ...TOWNS, Singapore: SINGAPORE })) {
+    const laidOutHere = laid(told, 317);
+    const { wayOf, offsetOf } = laidOutHere.town;
+    const { x, y, ...rest } = tileAt(wayOf([0, 0]), 15);
+    // The house that hides a wall may stand in the next tile.
+    const tiles = [-1, 0, 1].flatMap((right) => {
+      return [-1, 0, 1].map((up): Tile => ({ ...rest, x: x + right, y: y + up }));
+    });
+    const made = tiles.flatMap((tile) => {
+      const under = {
+        // To the east lies water, and further north a bank that is too steep for a house.
+        isOpen: (way: Direction) => offsetOf(way)[0] < 40,
+        heightAt: (place: Offset) => Math.min(9, Math.max(0, offsetOf(directionIn(tile, ...place))[1] - 50)),
+      };
+      const houses = housesOnTile(rules, laidOutHere, onTileOf(tile, RADIUS), under, inPages(told.year));
+      return [...houses].map(({ across, up, shape, from, to }) => {
+        const place: Offset = [across / STEPS_ACROSS, up / STEPS_ACROSS];
+        const middle = offsetOf(directionIn(tile, ...place));
+        // The sheet of the town and the one under the house are turned against each other.
+        const [c, s] = placedIn(tile, place, RADIUS).sheet.offsetOf(wayOf([middle[0] + 1, middle[1]]));
+        const { solid, sight } = solidAt(shape, 0);
+        const outline = solid.plan.outline.map(([x, y]): Offset => {
+          return [middle[0] + x * c + y * s, middle[1] - x * s + y * c];
+        });
+        return { from, to, middle, outline, walls: sight.walls };
+      });
+    });
+    for (const { from, to, middle, outline, walls } of made) {
+      // Of the tiles further out nobody has asked, so nobody can say what stands at the edge of these.
+      if (Math.max(...middle.map(Math.abs)) > 120) continue;
+      for (const [at, begins] of outline.entries()) {
+        const ends = outline[(at + 1) % outline.length] as Offset;
+        if (walls[at]?.look !== 'unseen' || !looksSouth(begins, ends)) continue;
+        hidden += 1;
+        const [x, y] = [ends[0] - begins[0], ends[1] - begins[1]];
+        // On a bent street the two walls lie a little apart.
+        const aside = 0.5 / Math.hypot(x, y);
+        const before = [0.05, 0.5, 0.95].map(
+          (share): Offset => [begins[0] + share * x + aside * y, begins[1] + share * y - aside * x],
+        );
+        const hides = made.some((other) => {
+          return other.from <= from && other.to >= to && before.every((at) => isInside(other.outline, at));
+        });
+        if (!hides)
+          faults.push(`${name}: nothing hides a wall that is ${Math.hypot(x, y).toFixed(1)} m long`);
+      }
+    }
+  }
+  expect(faults).toEqual([]);
+  expect(hidden).toBeGreaterThan(80);
+});
+
+test('a page that has no room for all houses keeps those that stand there the longest of its time', () => {
+  const town = laid(SINGAPORE, 317);
+  const { wayOf, offsetOf, of } = town.town;
+  const tile = tileAt(wayOf([0, 0]), 15);
+  const on = onTileOf(tile, RADIUS);
+  const under = { isOpen: () => true, heightAt: () => 0 };
+  const asked = inPages(SINGAPORE.year);
+  const made = [...housesOnTile(rules, town, on, under, asked)];
+  const all = housesUnder(town, tile, asked);
+  expect(all.length).toBeGreaterThan(STAYS_A_PAGE);
+  expect(made.length).toBe(STAYS_A_PAGE);
+  const stood = ({ from, to }: Days) => Math.min(to, asked.to) - Math.max(from, asked.from);
+  const kept = made.map((house) => {
+    const [x, y] = offsetOf(directionIn(tile, house.across / STEPS_ACROSS, house.up / STEPS_ACROSS));
+    return { x, y, from: house.from, stood: stood(house) };
+  });
+  const least = Math.min(...kept.map(({ stood }) => stood));
+  const left = all.filter(({ middle: [toX, toY], from }) => {
+    return !kept.some(({ x, y, from: begins }) => begins === from && Math.hypot(x - toX, y - toY) < 0.05);
+  });
+  expect(left.length).toBe(all.length - made.length);
+  for (const house of left) expect(stood(house)).toBeLessThanOrEqual(least);
+  // Nearly every house of a day in the middle of these years is there.
+  const day = (asked.from + asked.to) / 2;
+  const onDay = ({ from, to }: Days) => from <= day && to > day;
+  expect(made.filter(onDay).length / all.filter(onDay).length).toBeGreaterThan(0.85);
+  expect(reachOn(of, day)).toBeGreaterThan(1_000);
+});
+
+/** Whether a place lies on a piece of ground. */
+function isInside(line: readonly Offset[], [x, y]: Offset): boolean {
+  return (
+    line.filter(([fromX, fromY], at) => {
+      const [toX, toY] = line[(at + 1) % line.length] as Offset;
+      return fromY > y !== toY > y && x < fromX + ((y - fromY) / (toY - fromY)) * (toX - fromX);
+    }).length %
+      2 ===
+    1
+  );
+}
 
 /** The solids that stand for houses from further up, by how many times they were made coarser. */
 const COARSER = [1, 2, 3] as const;
@@ -306,13 +459,12 @@ describe.for(COARSER)('made coarser %i times', (coarser) => {
     const under = { isOpen: () => true, heightAt: () => 0 };
     const asked = { from: day, to: day + 1 };
     const solids = [...solidsOnTile(coarser)(rules, town, on, under, asked)];
-    const houses = [...housesOnTile(rules, town, on, under, asked)];
-    const roofOfAll = (all: readonly { readonly shape: Uint8Array }[]) => {
-      return all.reduce((sum, { shape }) => {
-        const { outline, yards } = solidAt(shape, 0).solid.plan;
-        return sum + roofOf({ outline, yard: yards[0] ?? [] });
-      }, 0);
-    };
+    const houses = housesUnder(town, tile, asked);
+    const roofOfSolids = solids.reduce((sum, { shape }) => {
+      const { outline, yards } = solidAt(shape, 0).solid.plan;
+      return sum + roofOf({ outline, yard: yards[0] ?? [] });
+    }, 0);
+    const roofOfHouses = houses.reduce((sum, house) => sum + roofOf(house), 0);
     expect(solids.length).toBeLessThanOrEqual(houses.length);
     expect(solids.length).toBeLessThanOrEqual(512);
     // A page of the directory says how far they reach, so that none is missing at the edge of a picture.
@@ -324,7 +476,7 @@ describe.for(COARSER)('made coarser %i times', (coarser) => {
     }
     // Only a few houses are looked at for each solid. In a village there are few solids, so there it is less near.
     const within = houses.length > 200 ? 0.15 : 0.3;
-    expect(Math.abs(roofOfAll(solids) / roofOfAll(houses) - 1)).toBeLessThan(within);
+    expect(Math.abs(roofOfSolids / roofOfHouses - 1)).toBeLessThan(within);
   });
 });
 
@@ -555,5 +707,65 @@ describe('no part of the world and no age is without houses', () => {
       }
     }
     expect(without).toEqual([]);
+  });
+});
+
+describe('all the towns of the table', () => {
+  let all: readonly TownHere[] = [];
+
+  beforeAll(async () => {
+    const { name, file } = await pageOfKnown(cosmos.knownGrounds[0] as KnownGround);
+    const { value: page } = await unpacked(file);
+    const { value } = page ? await contentIn(name, page) : {};
+    if (!value || !('known' in value) || !value.known.towns) throw new Error('This page has no towns.');
+    const { towns } = value.known;
+    const known = new Map<number, number>();
+    const given = {
+      climate: onGrid(cosmos.climates[0] as Climate),
+      // Here a day counts, because a plan and a town may begin in the same year.
+      dayOf: (year: number) => {
+        const words = `${year < 0 ? '-' : ''}${String(Math.abs(year)).padStart(4, '0')}-01-01`;
+        const day = known.get(year) ?? dateOf(words).day;
+        known.set(year, day);
+        return day;
+      },
+    };
+    const round = FACES.flatMap((_, face) => settledRound(towns, RADIUS, { face, level: 0, x: 0, y: 0 }));
+    const once = new Map(round.map((town) => [town.at.join(), town]));
+    all = [...once.values()].map((town) => asHere(town, given));
+  });
+
+  test('hardly one has the streets of something else, such as those of a village', () => {
+    expect(all.length).toBeGreaterThan(8_000);
+    const wrong = all.filter((town) => {
+      const [first] = whenWithin(town, 1);
+      if (!first) return false;
+      const plan = laidOut(townOf(town, RADIUS), rules.plans).quarterAt(0, 0)?.plan;
+      const one = suitedIn(rules.plans, town).find(({ of }) => of === plan);
+      if (!plan || !one || one.share < 0.01) return true;
+      return !isIn(plan.reach, furthestIn(town, { from: first.from, to: one.days.to }));
+    });
+    const told = wrong.map(({ at, region }) => `${region} ${at.map((degrees) => degrees.toFixed(1))}`);
+    expect(wrong.length, told.slice(0, 20).join('; ')).toBeLessThan(all.length / 1_000);
+  });
+
+  test.for([1960, 1990, 2020])('nobody builds with straw in the middle of one in %i', (year) => {
+    const day = dayOf(year);
+    const ofStraw = new Set(
+      rules.styles.filter(({ roof }) => roof.look === 'thatch').map(({ name }) => name),
+    );
+    expect(ofStraw.size).toBeGreaterThan(5);
+    const strawy = all.filter((town) => {
+      const reach = reachOn(town, day);
+      if (reach < 700) return false;
+      let [straw, sum] = [0, 0];
+      for (const one of suitedIn(rules.houses, town)) {
+        const often = oftenOn(one, day, reach) * (isIn(one.of.out, 0.2) ? 1 : HARDLY.inPlace);
+        sum += often;
+        if (ofStraw.has(one.of.style)) straw += often;
+      }
+      return straw > sum / 100;
+    });
+    expect(strawy.map(({ at, region }) => `${region} ${at.join()}`)).toEqual([]);
   });
 });

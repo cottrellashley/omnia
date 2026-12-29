@@ -1,3 +1,4 @@
+import type { Theme } from '../../../contract/theme.ts';
 import type { Plan } from '../../../engine/plan/plan.ts';
 import { shownAs } from '../../../engine/shared/picture.ts';
 import { type Disc, type Jump, jumpBetween, lightFrom, type Pixels } from '../compare.ts';
@@ -7,10 +8,13 @@ import { type Drawer, type How, openDrawer } from './drawer.ts';
 export interface ProvingPage {
   /** Opens a chip and builds all that draws. */
   open(how?: How): Promise<void>;
-  /** Draws two plans of one view, and says how far the two pictures are apart. Nothing of it is seen on the page. */
-  compare(one: Plan, other: Plan, discs: readonly Disc[]): Promise<Compared>;
+  /**
+   * Draws two plans of one view, both with their ground in one theme, and says how far the two pictures are apart. Nothing
+   * of it is seen on the page.
+   */
+  compare(one: Plan, other: Plan, discs: readonly Disc[], theme?: Theme): Promise<Compared>;
   /** Both pictures and eight times their difference, side by side, as a file in PNG that is written in base 64. */
-  show(one: Plan, other: Plan): Promise<string>;
+  show(one: Plan, other: Plan, theme?: Theme): Promise<string>;
   /** One picture, as a file in the same form. */
   picture(plan: Plan): Promise<string>;
 }
@@ -34,15 +38,15 @@ globalThis.proving = {
   async open(how) {
     drawer = await openDrawer(canvas, how);
   },
-  async compare(one, other, discs) {
-    const [before, after] = [await pixelsOf(one), await pixelsOf(other)];
+  async compare(one, other, discs, theme) {
+    const [before, after] = [await pixelsOf(one, theme), await pixelsOf(other, theme)];
     return {
       jump: jumpBetween(before, after),
       light: discs.map((disc) => [lightFrom(before, disc), lightFrom(after, disc)] as const),
     };
   },
-  async show(one, other) {
-    const [before, after] = [await pixelsOf(one), await pixelsOf(other)];
+  async show(one, other, theme) {
+    const [before, after] = [await pixelsOf(one, theme), await pixelsOf(other, theme)];
     const apart = before.bytes.map((byte, at) =>
       at % 4 === 3 ? 255 : 8 * Math.abs(byte - (after.bytes[at] ?? 0)),
     );
@@ -66,7 +70,7 @@ function fileOf(pictures: readonly Pixels['bytes'][], { across, down }: Pixels):
 }
 
 /** Draws a plan where nobody sees it, and reads the picture back. */
-async function pixelsOf(plan: Plan): Promise<Pixels> {
+async function pixelsOf(plan: Plan, theme?: Theme): Promise<Pixels> {
   if (!drawer) throw new Error('No chip has been opened yet.');
   const { chip, draw, hold } = drawer;
   const { device } = chip;
@@ -87,7 +91,7 @@ async function pixelsOf(plan: Plan): Promise<Pixels> {
     size: row * down,
     usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
   });
-  await draw(plan, held, () => texture);
+  await draw(plan, held, () => texture, theme);
   const commands = device.createCommandEncoder();
   commands.copyTextureToBuffer({ texture }, { buffer, bytesPerRow: row }, [across, down]);
   device.queue.submit([commands.finish()]);

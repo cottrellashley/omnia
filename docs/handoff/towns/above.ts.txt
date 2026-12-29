@@ -27,7 +27,7 @@ const SIZE = 900;
 for (const [nth, told] of towns.entries()) {
   const [region, climate, grew, year, half, lies] = told.split('|') as [string, string, string, string, string, string];
   const [coldest, warmest, rain] = climate.split(',').map(Number) as [number, number, number];
-  const of = { at: lies.split(',').map(Number), grew: grew.split(',').map((g) => g.split(':').map(Number)).map(([y, r]) => [day(y!), r]), chance: 0.317 + nth * 0.173 % 1, region, climate: { coldest, warmest, rain } } as any;
+  const of = { at: lies.split(',').map(Number), grew: grew.split(',').map((g) => g.split(':').map(Number)).map(([y, r]) => [day(y!), r]), seed: 1 + Number(process.env.SEED ?? 0) + 7919 * nth, region, climate: { coldest, warmest, rain } } as any;
   const far = Number(half);
   const suited = (await import(at('kit/templates/typical/town/town.ts'))).suitedIn(rules.houses, of);
   const t1 = performance.now();

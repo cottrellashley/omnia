@@ -24,19 +24,25 @@ export interface HouseThere extends HouseOnDays {
   readonly height: number;
   /** The way that the ridge of its roof runs along, with the length 1. */
   readonly ridge: Offset;
-  /** How far it is over the street to the houses opposite, from its back to the next ones, and to those at its sides. */
+  /** How far it is over the street to the houses opposite, and from its back to the next ones. */
   readonly street: number;
   readonly behind: number;
-  readonly beside: number;
-  /** The houses to its two sides that it stands against while it is there, at the end of its front and at its start. */
-  readonly against: readonly [atEnd: Neighbour | undefined, atStart: Neighbour | undefined];
+  /** What lies to its two sides, at the end of its front and at its start. */
+  readonly beside: readonly [atEnd: Beside, atStart: Beside];
+}
+
+/** What lies to one side of a house. */
+export interface Beside {
+  /** How far it is to whatever stands next there, in metres. */
+  readonly gap: number;
+  /** The house that it shares its wall with, for as long as it is there itself. */
+  readonly against?: Neighbour;
 }
 
 /** A house that another one stands wall to wall with. */
-export interface Neighbour {
-  readonly height: number;
-  /** How far it goes back from the street, as a share of how far this one does. */
-  readonly deep: number;
+export interface Neighbour extends Pick<HouseThere, 'middle' | 'outline' | 'height'> {
+  /** How far it goes back from the street, as a share of how far that other one does. */
+  readonly goesBack: number;
 }
 
 /** The seeds of the parts of one house. The first two are taken by how it was chosen. */
@@ -58,27 +64,43 @@ export function housesIn(
       });
     });
     return onPlots.flatMap((houses, at) => {
-      return houses.map(({ deep, ...house }): HouseThere => {
-        const beside = (other: number) => besides(house, deep, onPlots[other] ?? []);
-        return { ...house, against: [beside(at + 1), beside(at - 1)] };
+      const next = (other: number) => ({
+        houses: onPlots[other] ?? [],
+        // At the end of a row lies a street.
+        wide: plots[other]?.wide ?? quarter.plan.streets,
+      });
+      return houses.map((house): HouseThere => {
+        const { deep, leaves, ...there } = house;
+        return {
+          ...there,
+          beside: [besides(house, 'end', next(at + 1)), besides(house, 'start', next(at - 1))],
+        };
       });
     });
   });
 }
 
-/** The house beside another that stands there for as long as that one does, where the two share a wall. */
-function besides(house: Days & { readonly of: TypicalHouse }, deep: number, others: readonly Shaped[]) {
-  if (house.of.stands === 'free') return undefined;
-  const other = others.find(({ of, from, to }) => {
-    return of.stands !== 'free' && from <= house.from && to >= house.to;
-  });
-  return other && { height: other.height, deep: other.deep / deep };
+/** What lies at the end of the front of a house, or at its start, where the next plot is so wide and has these houses. */
+function besides(
+  { of, from, to, deep, leaves }: Shaped,
+  side: 'end' | 'start',
+  { houses, wide }: { readonly houses: readonly Shaped[]; readonly wide: number },
+): Beside {
+  // What a house that stands free leaves to its two sides is about as much as lies between it and the next one.
+  if (of.stands === 'free') return { gap: leaves };
+  const next = houses.find((other) => other.of.stands !== 'free' && other.from <= from && other.to >= to);
+  // Any other house begins where its plot does. So what it leaves of that lies at its end.
+  if (!next) return { gap: wide + (side === 'end' ? leaves : 0) };
+  const gap = side === 'end' ? leaves : next.leaves;
+  return gap > 0 ? { gap } : { gap, against: { ...next, goesBack: next.deep / deep } };
 }
 
 /** A house with its shape, for whoever does not ask what stands beside it. */
-export interface Shaped extends Omit<HouseThere, 'against'> {
+export interface Shaped extends Omit<HouseThere, 'beside'> {
   /** How far it goes back from the street, in metres. */
   readonly deep: number;
+  /** How much of the front of its plot it leaves free, in metres. */
+  readonly leaves: number;
 }
 
 /** How high a floor is where the style of a house does not say it, in metres. */
@@ -121,7 +143,7 @@ export function shapeOf(
     ridge: runs ? wayFrom(placeOf(0, 0.5), placeOf(1, 0.5)) : wayFrom(placeOf(0.5, 0), placeOf(0.5, 1)),
     street: placed.front * 2 + (isEdge(plot) ? plan.mainStreets : plan.streets),
     behind: Math.max(1, 2 * (plot.deep - deep - placed.front)),
-    beside: plot.wide - wide,
+    leaves: plot.wide - wide,
   };
 }
 
