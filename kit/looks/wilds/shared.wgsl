@@ -149,6 +149,36 @@ fn block_of(plate: Plate, size: f32, steep: f32, apart: f32, pixel: f32) -> Bloc
   return Block(leans, mix(0.5, plate.own, seen), mix(0.5, dice.z, seen), split, deep, line);
 }
 
+// One cake of a crust that has dried and cracked, such as mud and bare earth.
+struct Cake {
+  // How much of the pixel lies in the crack beside it, how far down that goes there, from 0 to 1, and how the cake leans.
+  crack: f32,
+  deep: f32,
+  leans: vec2f,
+  // How close to its rim the spot lies, from 0 to 1, and numbers by chance.
+  rim: f32,
+  dice: vec3f,
+  line: f32,
+}
+
+// `size`: how many metres a cake is across. `crack`: how wide the crack beside it is at most, in metres. `curls`: how steeply it has
+// curled up along its rim.
+fn cake_on(plate: Plate, size: f32, crack: f32, curls: f32, pixel: f32) -> Cake {
+  let seen = smoothstep(0.35, 0.12, pixel / size);
+  let half = 0.5 * crack * (0.5 + 0.5 * fract(7 * (plate.own + plate.next)));
+  let from_rim = plate.edge - half;
+  let wide = 0.24 * size;
+  let rim = smoothstep(wide, 0, from_rim);
+  return Cake(
+    seen * line_in(plate.edge, half, pixel),
+    saturate(1 - plate.edge / max(half, 1e-4)),
+    seen * curls * rim * plate.way,
+    seen * rim,
+    dice_of(plate.own),
+    seen * band(from_rim, 0, 1.2 * pixel, pixel) * smoothstep(10, 60, size / pixel),
+  );
+}
+
 // What lies on a spot so far: its colour, how it leans, and its ink.
 struct Bed {
   colour: vec3f,
