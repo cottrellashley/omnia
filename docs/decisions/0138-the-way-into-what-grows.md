@@ -67,7 +67,7 @@
 | Step into rubber | How wide it is | What was measured |
 |---|---|---|
 | A worn piece of a tread, with grit in it | 5 mm | |
-| A crumb that the road rubs off it | 0.06 mm | How long and thick such crumbs are, and which grains stick in them |
+| A crumb that the road rubs off it | 0.08 mm | How long and thick such crumbs are, and which grains stick in them |
 | The soot in it | 0.65 µm | How much soot there is, and how large its surface is |
 | Chains of rubber on one grain of soot | 11 nm | How large the sheets of the soot are, how far apart they lie and how many make a stack |
 | Two chains, tied by two atoms of sulphur | 1.1 nm | That such ties form, and that oxygen settles on old rubber |

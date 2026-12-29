@@ -1370,9 +1370,9 @@ evidence:
   - { source: block:matter/source/glass-in-hulls, sure: example }
 
 ---
-# A corner of one bundle, a tenth of a millimetre wide, where the hull was broken. The fibres stand out of the plastic.
-# Some have been pulled out and left a hole. Below them the next bundle runs across. A thread of glass this thin bends
-# without breaking.
+# A corner of one bundle, less than a tenth of a millimetre wide, where the hull was broken. The fibres stand out of the
+# plastic. Some have been pulled out and left a hole. Below them the next bundle runs across. A thread of glass this
+# thin bends without breaking.
 #
 # The fibres are 9.5 thousandths of a millimetre thick. That was measured in fibres made for such use. Where each of
 # them broke is arranged by eye.
