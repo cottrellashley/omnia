@@ -59,7 +59,7 @@ fn ground_at(look: u32, spot: Spot) -> Ground {
     case TURF: { return dry(turf(colour, spot) * blades(here, 0.03)); }
     case MARSH: { return marsh(colour * blades(here, 0.14), spot); }
     case SPORTS_GROUND: { return dry(court(spot) * painted_floor(here)); }
-    case WATER: { return level(colour, 0.9, 1); }
+    case WATER: { return level(open_water(colour, spot), 0.9, 1); }
     case POOL: { return level(pool(colour, spot), 0.3, 1); }
     case PIER: { return dry(planks(colour, spot)); }
     case RAILS: { return dry(rails(colour, spot)); }
@@ -243,6 +243,14 @@ fn court(spot: Spot) -> vec3f {
   let paint = COURTS[min(u32(spot.chance * 4), 3)];
   return paint * (1 + 0.06 * soft(spot, 16, 23)) * (1 + 0.05 * soft(spot, 2, 24));
 }
+
+// Open water. From above it is as dark as a satellite sees it. Close by, whoever looks aslant at its waves sees the sky in
+// them, as in the sea of a ball. So it gets lighter while a pixel becomes as small as a wave, between these two, in metres.
+fn open_water(colour: vec3f, spot: Spot) -> vec3f {
+  return mix(NEAR_WATER, colour, smoothstep(NEAR_WAVES.x, NEAR_WAVES.y, log2(spot.pixel)));
+}
+const NEAR_WATER = vec3f(0.030, 0.061, 0.094);
+const NEAR_WAVES = log2(vec2f(0.017, 0.38));
 
 // Clear water with a net of light on it.
 fn pool(colour: vec3f, spot: Spot) -> vec3f {
