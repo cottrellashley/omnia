@@ -2,6 +2,8 @@
 
 Written on 29 December 2026, for an agent that has nothing but this repository. It covers all that lies beyond the planets, from the Big Bang to today: the whole universe, the web of galaxies, the galaxies and stars that have names, our own galaxy, and the stars, rocks and comets round the Sun. [Change 17](../changes/0017-deep-space.md) is its page among the changes, and [D-0120](../decisions/0120-swarms-and-clouds-by-rule.md) the first of its notes.
 
+The newest piece of it, the real stars of our night sky, lies on the branch `claude/project-thread-c4q3eg`, in [pull request 226](https://github.com/cottrellashley/omnia/pull/226). If that is still open, it is because its checks were not through. All of the work is in it, and its text says what was proved and what was not. Join `main` into it, run `npm run verify`, look at each photograph that has changed, and bring it in.
+
 ## See it
 
 Open `https://omnia-zeta-six.vercel.app/omnia/#release=cosmos&style=ink&follows=body&stars=116,40&` with one of these behind it. The wheel then leads on, up and down.
