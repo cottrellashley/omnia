@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, test } from 'vitest';
 import type { ShareByDate } from '../../contract/amounts.ts';
+import type { Bridge } from '../../contract/bridges.ts';
 import type { File, GroundCrowd, Stood } from '../../contract/ground-crowds.ts';
 import { lengthOfLine } from '../../contract/ground-crowds.ts';
 import type { Offset } from '../../contract/plane.ts';
@@ -32,6 +33,25 @@ const GOES: readonly ShareByDate[] = [
   { date: dated(GOES_TO), share: 0.25 },
 ];
 
+/** From one year on some of the streets lead over a bridge, far over the ground. */
+const [OPENS, HIGH] = [1925, 120];
+const BRIDGE: Bridge = {
+  name: 'high bridge',
+  along: [
+    { at: [-90, 0], height: HIGH },
+    { at: [90, 0], height: HIGH },
+  ],
+  bends: 'sharply',
+  width: 12,
+  deep: 1,
+  heldBy: [],
+  standsOn: 'posts',
+  apart: 25,
+  towers: 'frames',
+  look: 'asphalt',
+  life: { start: dated(OPENS) },
+};
+
 /** How much of a crowd is there in a year, by plain numbers. */
 function shareIn(year: number, keys: readonly ShareByDate[]): number {
   const told = keys.map(({ date, share }) => ({ day: (date as { date: ExactDate }).date.day, share }));
@@ -46,11 +66,12 @@ function shareIn(year: number, keys: readonly ShareByDate[]): number {
   return before.share + ((after.share - before.share) * (day - before.day)) / (after.day - before.day);
 }
 
-/** The town of the first tiny world with these crowds alone. */
+/** The town of the first tiny world with these crowds and the one bridge alone. */
 function withCrowds(crowds: readonly GroundCrowd[]): World {
   const world = coarser(tinyWorld('one'), 16);
   const parts = world.parts.map((part) => {
-    return part.kind === 'ground' ? { ...part, buildings: [], layers: [], crowds } : part;
+    if (part.kind !== 'ground') return part;
+    return { ...part, buildings: [], layers: [], bridges: [BRIDGE], crowds };
   });
   return { ...world, parts };
 }
@@ -165,6 +186,24 @@ describe('a crowd that is there by shares', { timeout: 60_000 }, () => {
       const told = byCrowd * shareIn(year, COMES) + byItself * shareIn(year, GOES);
       expect(Math.abs((counts[at] as number) - told) / (byCrowd + byItself)).toBeLessThan(0.05);
     }
+  });
+
+  test('goes over a bridge from the day on which that opens, as many of it as are there', () => {
+    let [under, over] = [0, 0];
+    for (const year of [...YEARS, OPENS - 1, OPENS + 1]) {
+      // The middle of the bridge, and the streets that run along it there.
+      const near = rowsIn(year, 'car').filter(({ at: [x, y] }) => Math.abs(x) < 60 && Math.abs(y) < 5);
+      for (const { height } of near) {
+        if (year < OPENS) expect(height).toBeLessThan(HIGH - 40);
+        else expect(height).toBeCloseTo(HIGH, 0);
+      }
+      if (year < OPENS) under += near.length;
+      else over += near.length;
+      // Nobody is lifted who goes along no bridge.
+      const beside = rowsIn(year, 'car').filter(({ at: [, y] }) => Math.abs(y) > 10);
+      for (const { height } of beside) expect(height).toBeLessThan(HIGH - 40);
+    }
+    expect(Math.min(under, over)).toBeGreaterThan(20);
   });
 
   test('lasts at speed for as long as the whole of its crowd, and not as one quarter of it does', () => {

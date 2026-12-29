@@ -45,7 +45,7 @@ export function lookAt(strewn: Strewn, looking: Looking, window: Window): SpaceS
   };
   const things = [here as unknown as Here];
   const stand = { eye, width, perspective: PERSPECTIVE, high: 0 } as Stand;
-  return { ...spaceIn({ things, lamps: [] }, [], stand, date, window), width };
+  return { ...spaceIn({ things, lights: [] }, [], stand, date, window), width };
 }
 
 export type SpaceSeen = Pick<Plan, 'strewn' | 'points' | 'exposure' | 'width'>;

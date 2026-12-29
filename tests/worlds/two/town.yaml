@@ -52,6 +52,23 @@ buildings:
       life: { start: 0800, end: 0988-08-02 },
     }
   - { style: บ้าน, outline: [[-28, 14], [-8, 18], [-10, 28], [-30, 24]], height: 6, roof height: 6 }
+# A path of steel over the lowest part of the slope, on posts, with an arch over its middle. It is there for some years.
+bridges:
+  - name: สะพาน
+    along:
+      - { at: [-150, 60], height: 6 }
+      - { at: [-110, 72], height: 9 }
+      - { at: [-80, 81], height: 9.5, arch: 21 }
+      - { at: [-50, 90], height: 9 }
+      - { at: [40, 117], height: 8 }
+    bends: sharply
+    width: 4
+    deep: 0.5
+    held by: [arch]
+    apart: 15
+    colour: "#7d8a80"
+    look: paving
+    life: { start: 0731, end: 1000 }
 crowds:
   - name: ต้นไม้
     look: broadleaf

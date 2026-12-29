@@ -139,9 +139,10 @@ export async function staysNamed(
   { face, level, x, y }: Tile,
   date: ExactDate,
 ): Promise<readonly StaysPage[]> {
-  const piece = notchAt(pieces, date);
-  for (let up = Math.max(0, level - finest); piece >= 0 && level - up >= coarsest; up += 1) {
+  if (notchAt(pieces.starts, date) < 0) return [];
+  for (let up = Math.max(0, level - finest); level - up >= coarsest; up += 1) {
     const tile = { face, level: level - up, x: Math.floor(x / 2 ** up), y: Math.floor(y / 2 ** up) };
+    const piece = pieceAt({ pieces }, tile, date) as number;
     const { value } = await directory.read({ holds: 'lives', of, part: plate, tile, piece });
     if (value) return value.flatMap(({ pages }) => pages.filter(({ dates }) => isDuring(date, dates)));
   }

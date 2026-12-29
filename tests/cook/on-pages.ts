@@ -36,6 +36,8 @@ export interface RowOnPage {
   readonly isCover: boolean;
   /** Whether it is some of what is there by the many, such as trees. */
   readonly isCrowd: boolean;
+  /** Whether it is a stretch of a bridge. */
+  readonly isBridge: boolean;
   /** Its shape begins at this place in all the shapes of its page. */
   readonly shape: { readonly bytes: Uint8Array; readonly begins: number };
 }
@@ -67,7 +69,7 @@ export async function rowsOnPages(
         return (way[axis] as number) + (facing[axis] as number) / radius;
       }) as unknown as Direction;
       const [east, north] = offsetOf(compass, further, radius);
-      const { isCover, isCrowd = false, next } = shapeAt(stays.shapes, begins);
+      const { isCover, isCrowd = false, isBridge = false, next } = shapeAt(stays.shapes, begins);
       rows.push({
         page: name,
         from: stays.dates[start] as ExactDate,
@@ -80,6 +82,7 @@ export async function rowsOnPages(
         own: stays.table.subarray(byte + STAY_BYTES - OWN_BYTES, byte + STAY_BYTES),
         isCover,
         isCrowd,
+        isBridge,
         shape: { bytes: stays.shapes, begins },
       });
       begins = next;

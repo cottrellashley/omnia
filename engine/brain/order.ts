@@ -73,11 +73,11 @@ export function* nextTiles<T>(
   // Then what lies round it, for a drag and for the way out.
   const round = ahead.wider(2);
   yield* missing(round, round.level - 1, 0);
+  yield 'pause';
   for (const times of [4, 8, 16]) {
     const wider = ahead.wider(times);
     yield* missing(wider, wider.level - STILL_TRUE, 0);
   }
-  yield 'pause';
   // Then what lies further on.
   yield* missing(later, Math.min(soon.level, later.level), STEP);
   yield* missing(last, further, 2 * STEP);

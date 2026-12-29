@@ -8,11 +8,12 @@ import { bytesOfStretch, bytesOfTrees, type Stretch } from '../../kit/templates/
 import { joined, type Stands, type Standing as Stay } from '../lives/standing.ts';
 import { calledPart, fieldsIn } from '../pieces.ts';
 import { STRAY } from './cover.ts';
+import { liftedOnDecks } from './decks.ts';
 import { heightsRestOn } from './heights.ts';
 import { cornersOf, lengthOf } from './lines.ts';
 import { groundsOn, type Lying, placeOn, surenessOf } from './lying.ts';
 import { leftOut, QUARTERS, quartersThere, quarterThere } from './quarters.ts';
-import { stretchesAlong } from './ways.ts';
+import { type StretchOfLine, stretchesAlong } from './ways.ts';
 
 /*
  * What is on a piece of ground by the many, as something that is there for some years: its trees, its cars, its boats and
@@ -56,7 +57,7 @@ export const crowdsOn: Stands = (block, of) => {
     },
     from: all.flatMap(({ ground }) => [
       ...heightsRestOn(block, ground),
-      ...fieldsIn<Ground>(calledPart(ground), 'detail', 'crowds', 'evidence'),
+      ...fieldsIn<Ground>(calledPart(ground), 'detail', 'crowds', 'bridges', 'evidence'),
     ]),
   }));
 };
@@ -85,9 +86,11 @@ function crowdsOf(lying: Lying): readonly Stay[] {
         }));
       };
       if ('along' in group) {
-        const { some, chance } = filesOf(lying, crowd, group, look);
-        const lasts = some.length > 0 ? quartersThere(there, life, chance) : [];
-        return lasts.flatMap(({ many, life }) => stays(some, { life, out: leftOut(many) }));
+        const { laid, chance } = filesOf(lying, crowd, group, look, life);
+        return laid.flatMap(({ some, life }) => {
+          const lasts = some.length > 0 ? quartersThere(there, life, chance) : [];
+          return lasts.flatMap(({ many, life }) => stays(some, { life, out: leftOut(many) }));
+        });
       }
       return grovesOf(group.stand, there !== undefined).flatMap(({ trees, chance, before }) => {
         const lives = quarterThere(quartersThere(there, life, chance), before);
@@ -101,6 +104,12 @@ function crowdsOf(lying: Lying): readonly Stay[] {
 }
 
 type Some = Pick<Stay, 'way' | 'facing' | 'height' | 'size' | 'reach' | 'shape'>;
+
+/** Some of them, for as long as they lie where they do. */
+interface Laid {
+  readonly some: readonly Some[];
+  readonly life: Life;
+}
 
 /** For how long some of them are there, and which of every four are not among them, by `leftOut`. */
 interface Lasting {
@@ -165,19 +174,21 @@ function groveOf(lying: Lying, trees: readonly Stood[]): Some {
 }
 
 /**
- * Things along a line, in stretches that are not too long. Files that chance leaves empty are left out. With them comes a
- * number from 0 up to less than 1 that the line has by chance, and that has nothing to do with who is there.
+ * Things along a line, in stretches that are not too long. Files that chance leaves empty are left out. Whoever goes along
+ * a bridge is on its deck, in the years in which that is there. With them comes a number from 0 up to less than 1 that the
+ * line has by chance, and that has nothing to do with who is there.
  */
 function filesOf(
-  lying: Lying,
+  onGround: Lying,
   { name }: GroundCrowd,
   file: File,
   look: number,
-): { readonly some: readonly Some[]; readonly chance: number } {
+  whole: Life,
+): { readonly laid: readonly Laid[]; readonly chance: number } {
   const sort = sortOfCrowd(look);
   if (!sort) return NOBODY;
   const { along, bends, aside, apart, speed = 0 } = file;
-  const line = cornersOf(along, { bends, isClosed: false, most: lying.ground.detail * STRAY });
+  const line = cornersOf(along, { bends, isClosed: false, most: onGround.ground.detail * STRAY });
   const long = lengthOf(line);
   const { early: chance, late } = chanceOf(name, along, speed);
   // Where a line is shorter than the way from one to the next, only some lines have anybody. Chance says which.
@@ -193,33 +204,35 @@ function filesOf(
   const isRound = first[0] === last[0] && first[1] === last[1];
   const rounds = speed > 0 ? roundsADay(long, speed) : 0;
   const longest = Math.min(LONGEST, Math.max(SHORTEST, TIMES_LONG * size));
-  const some = stretchesAlong(lying, line, { longest, shows: showsAlong(sort) }).map(
-    ({ corners, ...stretch }): Some => {
-      const middle = middleOf(corners);
-      const height = lying.heightAt(middle);
-      const told = corners.map((at) => ({ at, up: lying.heightAt(at) - height }));
-      const reach = told.reduce((most, { at, up }) => {
-        const [far, top] = [lengthOf([middle, at]) + wide, Math.abs(up) + high];
-        return Math.max(most, Math.sqrt(far * far + top * top));
-      }, 0);
-      const { way, facing, seen } = placeOn(lying, middle, size, reach + 1);
-      const shape: Stretch = {
-        ...stretch,
-        long,
-        rounds,
-        isRound,
-        chance,
-        files,
-        corners: told.map(({ at, up }) => ({ at: seen(at), up })),
-      };
-      const faces = Math.ceil(rowsOfStretch(shape) / 2);
-      return { way, facing, height, size, reach: reach + 1, shape: { bytes: bytesOfStretch(shape), faces } };
-    },
-  );
-  return { some, chance: late / 256 };
+  const laidOn = (lying: Lying, { corners, ...stretch }: StretchOfLine): Some => {
+    const middle = middleOf(corners);
+    const height = lying.heightAt(middle);
+    const told = corners.map((at) => ({ at, up: lying.heightAt(at) - height }));
+    const reach = told.reduce((most, { at, up }) => {
+      const [far, top] = [lengthOf([middle, at]) + wide, Math.abs(up) + high];
+      return Math.max(most, Math.sqrt(far * far + top * top));
+    }, 0);
+    const { way, facing, seen } = placeOn(lying, middle, size, reach + 1);
+    const shape: Stretch = {
+      ...stretch,
+      long,
+      rounds,
+      isRound,
+      chance,
+      files,
+      corners: told.map(({ at, up }) => ({ at: seen(at), up })),
+    };
+    const faces = Math.ceil(rowsOfStretch(shape) / 2);
+    return { way, facing, height, size, reach: reach + 1, shape: { bytes: bytesOfStretch(shape), faces } };
+  };
+  const laid = liftedOnDecks(onGround, line, whole).map(({ lying, life }): Laid => {
+    const stretches = stretchesAlong(lying, line, { longest, shows: showsAlong(sort) });
+    return { some: stretches.map((stretch) => laidOn(lying, stretch)), life };
+  });
+  return { laid, chance: late / 256 };
 }
 
-const NOBODY = { some: [], chance: 0 };
+const NOBODY = { laid: [], chance: 0 };
 
 /** The middle of the box round some places. */
 function middleOf(places: readonly Offset[]): Offset {

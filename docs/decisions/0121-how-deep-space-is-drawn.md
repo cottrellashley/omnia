@@ -11,15 +11,16 @@
 
 ### How bright a picture is
 
-**There is one brightness for a picture.** A light of so many watts at so many metres has its place on one scale, whether it is a sun, a star, a galaxy or a glowing gas. An eye gets used to what it sees, and the picture does so too: it is as bright as it needs to be to show about 9,000 stars, or 24,000 points of a web.
+**There is one brightness for a picture.** A light of so many watts at so many metres has its place on one scale, whether it is a sun, a star, a galaxy or a glowing gas. An eye gets used to what it sees, and the picture does so too: it is as bright as it needs to be to show about 9,000 stars, or 40,000 points of a web ([D-0125](0125-few-bright-and-very-many-faint.md)).
 
 - It follows from where the eye stands and how wide the picture is, and never from which way it looks. So nothing grows brighter while a picture is turned.
 - All swarms count together. One that is hardly there at a date, hardly drawn at a width, or has all but melted away, has little say. So the brightness never jumps as one of them comes or goes ([D-0124](0124-a-web-goes-out-quietly.md)).
 - Of a few, a third is shown. Points that are brighter than they need be count for more than one each. So a picture is not drawn too bright for the sake of a few more.
-- A thing that fills the picture with its glow holds the brightness back, so its middle never burns out. The web behind it does not go out with that: more of it is shown, and each of its points is fainter.
+- A thing that fills the picture with its glow holds the brightness back, so its middle never burns out. The web behind it does not go out with that, and is drawn brighter than its own light.
 - Where there is no swarm, the lamps of the picture set it.
+- Some of what comes is ten thousand times brighter than all behind it, such as the disc round a young sun, or a galaxy before the web. So little of it would do to turn a picture dark at once. While only a part of it is there, the picture is therefore a mix of the one without it and the one with it. As large a share of the mix has a cloud as is there of it. A galaxy is in all of the mix once a tenth of its stars are there. So both come and go as evenly as their recipes say.
 
-**Nothing comes at once.** A star fades in over a factor of two in its light. In a web nearly all are about as bright as each other, so there it fades in over a quarter.
+**Nothing comes at once.** A star fades in over a factor of two in its light, and so does what lies in a web.
 
 ### What there is room for
 

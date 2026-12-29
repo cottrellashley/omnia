@@ -7,7 +7,7 @@ import { inFull } from '../../engine/brain/widths.ts';
 import type { StaysSeen } from '../../engine/plan/plan.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import type { Told } from '../cook/stays.ts';
-import { type InTown, RADIUS, type Spot, TOWN_RELEASE, townsfolk } from '../cook/town.ts';
+import { type InTown, RADIUS, type Spot, TOWN_RELEASE, townsfolk, wideCity } from '../cook/town.ts';
 import { ballFrom, type Look, readOf, type TownOnBall, townOnBall, wideAtBall } from './town.ts';
 import { chances, WINDOW } from './views.ts';
 
@@ -16,6 +16,9 @@ const COMES_OUT = limits.pictures.standing.fromPixels / limits.pictures.size.hig
 
 /** How far a picture reaches from its middle, in widths. */
 const [ASIDE, ABOVE] = [WINDOW.across, WINDOW.down].map((side) => side / WINDOW.down / 2) as [number, number];
+
+/** The widest picture that shows anything of what stands on the ground, as a power of ten. */
+const WIDEST = Math.log10(limits.pictures.groundRises.fromMetres - 1);
 
 const DAY = 86_400;
 
@@ -27,13 +30,15 @@ function onHills(town: readonly InTown[]): InTown[] {
   });
 }
 
-const GROUNDS: readonly [string, (town: readonly InTown[]) => readonly InTown[]][] = [
-  ['the town', (town) => town],
-  ['the same town on hills', onHills],
+/** What stands on some ground, and how many of it all the pictures of a test show at the least. */
+const GROUNDS: readonly [string, () => readonly InTown[], number][] = [
+  ['the town', townsfolk, 20_000],
+  ['the same town on hills', () => onHills(townsfolk()), 20_000],
+  ['a city that is cut by date where the tiles are wide', wideCity, 1_000],
 ];
 
-describe.each(GROUNDS)('%s', { timeout: 60_000 }, (_, laid) => {
-  const town = laid(townsfolk());
+describe.each(GROUNDS)('%s', { timeout: 60_000 }, (_, standing, many) => {
+  const town = standing();
   const lots = chances(1_800n);
   let on: TownOnBall;
   beforeAll(async () => {
@@ -41,7 +46,7 @@ describe.each(GROUNDS)('%s', { timeout: 60_000 }, (_, laid) => {
   }, 60_000);
 
   /** Where somebody stands, while time stands still or runs. */
-  function randomLook(widest = 4): { look: Look; view: Pick<View, 'date' | 'width'> & { pace: Pace } } {
+  function randomLook(widest = WIDEST): { look: Look; view: Pick<View, 'date' | 'width'> & { pace: Pace } } {
     const { spot, height } = lots.oneOf(town);
     const width = 10 ** lots.between(1, widest);
     const { life } = lots.oneOf(town);
@@ -86,7 +91,7 @@ describe.each(GROUNDS)('%s', { timeout: 60_000 }, (_, laid) => {
       expect(seen, words).toEqual([]);
       shown += numbers.size;
     }
-    expect(shown).toBeGreaterThan(20_000);
+    expect(shown).toBeGreaterThan(many);
   });
 
   test('a picture asks for a few pages of the directory, and for no more pages than it may have', () => {

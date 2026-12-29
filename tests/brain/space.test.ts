@@ -18,15 +18,16 @@ const GALAXY = lights({
   spread: { disc: { radius: 5e20, half: 1.5e20, thick: 8e18 } },
 });
 const BALL = lights({ seed: 8, count: 1e6, spread: { ball: { radius: 1e18, half: 3e17 } } });
+/** Of what lies in a web a few are bright, and very many are faint. */
 const WALLS = {
   ...lights({
     seed: 5,
     count: 1e7,
-    greatest: 20,
+    greatest: 50,
     each: {
       is: 'crowd',
       radius: { least: 4e23, most: 2e24 },
-      light: { watts: { least: 3e40, most: 2e42 }, kelvin: { least: 3900, most: 9500 } },
+      light: { watts: { least: 1.8e39, most: 5e42 }, kelvin: { least: 3900, most: 9500 } },
     },
     spread: { web: { radius: 4.4e26, voids: 2.6e25 } },
   }),
@@ -36,10 +37,10 @@ const WEB = {
   ...lights({
     seed: 21,
     count: 2e10,
-    greatest: 500,
+    greatest: 1e8,
     each: {
       radius: { least: 3e20, most: 1.2e21 },
-      light: { watts: { least: 1.5e37, most: 2.2e38 }, kelvin: { least: 3900, most: 11_000 } },
+      light: { watts: { least: 1.4e37, most: 1.25e38 }, kelvin: { least: 3900, most: 11_000 } },
     },
     spread: { web: { radius: 4.4e26, voids: 1.6e24 } },
   }),
@@ -147,6 +148,64 @@ describe('a web that melts away while the crowds of the next one come', { timeou
   });
 });
 
+describe('what shines far brighter than all behind it', () => {
+  const day = (day: number): ExactDate => ({ day: Math.round(day), nanoseconds: 0 });
+  /** Faint stars all round, with so many metres to the farthest. */
+  const behind = (radius: number) => {
+    return lights({ seed: 3, count: 1e5, spread: { ball: { radius, half: radius / 3 } } });
+  };
+  /** It begins on day 0, and all of it is there on day 1200. */
+  const comes = { there: [0, 1].map((share) => ({ date: { date: day(1200 * share) }, share })) };
+  const PICTURES = 120;
+
+  /** What has to show of it from picture to picture, up to a last day: so much more of it, and so much less of all else. */
+  function comesOver(at: (day: number) => SpaceSeen, shows: (seen: SpaceSeen) => number, last: number) {
+    const [without, whole] = [at(0), at(last)];
+    expect(without.exposure / whole.exposure).toBeGreaterThan(1000);
+    let before = without;
+    for (let picture = 1; picture <= PICTURES; picture += 1) {
+      const seen = at((picture / PICTURES) * last);
+      expect((shows(seen) - shows(before)) / shows(whole)).toBeCloseTo(1 / PICTURES, 3);
+      const darker = Math.log(before.exposure / seen.exposure);
+      expect(darker / Math.log(without.exposure / whole.exposure)).toBeCloseTo(1 / PICTURES, 3);
+      before = seen;
+    }
+  }
+
+  test('comes evenly where it is a cloud', () => {
+    const disc = {
+      name: 'disc',
+      look: 'dust',
+      material: 'dust',
+      seed: 34,
+      light: { watts: 1e26, kelvin: 3000 },
+      spread: { disc: { radius: 7e12, hole: 3e10, half: 1.8e12, thick: 1e11 } },
+      ...comes,
+    } as unknown as CloudOutside;
+    const at = (many: number) => {
+      const looking = { width: 2e13, from: [20, 40], date: day(many) } as const;
+      return lookAt({ swarms: [behind(1e18)], clouds: [disc] }, looking, WINDOW);
+    };
+    const shows = ({ strewn, exposure }: SpaceSeen) => {
+      const [cloud] = strewn.flatMap(({ clouds }) => clouds);
+      return cloud ? cloud.there * cloud.lit * exposure : 0;
+    };
+    comesOver(at, shows, 1200);
+  });
+
+  test('comes evenly where it is a galaxy, over the first tenth of its stars', () => {
+    const galaxy = { ...GALAXY, ...comes } as unknown as SwarmOutside;
+    const at = (many: number) => {
+      return seeing([behind(1e24), galaxy], { width: 1.5e21, from: [-70, 35], date: day(many) });
+    };
+    const shows = ({ strewn, exposure }: SpaceSeen) => {
+      const stars = strewn[0]?.swarms.find(({ part }) => part === 1);
+      return stars ? stars.there * stars.left * exposure : 0;
+    };
+    comesOver(at, shows, 120);
+  });
+});
+
 describe('what glows alone in the dark', () => {
   const at = (day: number): ExactDate => ({ day, nanoseconds: 0 });
   const glow = (kelvin: number, shares: readonly number[]) =>
@@ -197,6 +256,20 @@ describe('what a picture asks for', { timeout: 60_000 }, () => {
     expect(most).toBeGreaterThan(0.95 * ROOM.eighths);
   });
 
+  test('is every swarm, up to as many as a picture has room for, however each of them goes round', () => {
+    const rounds = { way: 'at one speed', period: { days: 8e10, nanoseconds: 0 }, radius: 2.5e20 } as const;
+    const swarms = Array.from(
+      { length: ROOM.swarms },
+      (_, seed): SwarmOutside => ({ ...GALAXY, seed, rounds }),
+    );
+    const { strewn } = seeing(swarms, { width: 2e21, from: [-70, 35] });
+    const shown = strewn.flatMap((thing) => thing.swarms);
+    expect(shown).toHaveLength(ROOM.swarms);
+    const bands = shown.reduce((sum, swarm) => sum + swarm.rounds.length, 0);
+    expect(bands).toBeGreaterThan(ROOM.swarms);
+    expect(bands).toBeLessThanOrEqual(ROOM.bands);
+  });
+
   test('is a sky full of points in a web, a galaxy and among its stars', () => {
     for (const [swarms, looking] of [
       [[WALLS, WEB], { width: 1.1e27, from: [-70, 35] }],
@@ -244,7 +317,7 @@ describe('what a picture asks for', { timeout: 60_000 }, () => {
       shown: 1,
     };
     const stand = { eye: UPRIGHT, width: 1e18, perspective: 0, high: 0 } as unknown as Stand;
-    const seen = spaceIn({ things: [here as never], lamps: [] }, [], stand, DAY_0, WINDOW);
+    const seen = spaceIn({ things: [here as never], lights: [] }, [], stand, DAY_0, WINDOW);
     expect(seen).toEqual({ strewn: [], points: [], exposure: 0 });
   });
 });

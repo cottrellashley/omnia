@@ -905,13 +905,20 @@ evidence:
 part: body
 of: block:cosmos/moon
 phases:
-  # It gathers from what the great impact threw out, and is melted for about a million years.
-  - { radius: 1.7374e6, look: molten, material: rock, state: molten }
+  # It gathers within hours from what the great impact threw out, and is melted for about a million years.
+  - { radius: 2e5, look: molten, material: rock, state: molten }
+  - date: { from: -4530000000, to: -4430000000, best: "-4519000000-06-02 02:00" }
+    takes: 8 hours
+    radius: 1.7374e6
+    look: molten
+    material: rock
+    state: molten
   # Pale crystals float up and become its crust.
   - { date: -4518000000, takes: 20000000 years, radius: 1.7374e6, look: bare rock, material: rock }
 evidence:
   - { source: block:cosmos/jpl-moons, sure: measured, facts: [phases] }
   - { source: block:cosmos/moons-age, sure: disputed, facts: [phases] }
+  - { source: block:cosmos/great-impact-runs, sure: disputed, facts: [phases] }
   - { source: block:cosmos/omnia, sure: worked out }
 
 ---

@@ -6,7 +6,7 @@ import { byBrightest, litShare, pointsIn } from './points.ts';
 import type { Round } from './round.ts';
 import { type Halves, halvesOf } from './shares.ts';
 import type { Stand } from './stand.ts';
-import { type Swarm, shiningIn, strewnIn, strewnRound } from './strewn.ts';
+import { type Cloud, type Swarm, shiningIn, strewnIn, strewnRound } from './strewn.ts';
 import { inFull, softly } from './widths.ts';
 
 /* What a picture shows of deep space, and how bright. */
@@ -22,7 +22,7 @@ export const NO_SPACE: SpaceInPlan = { strewn: [], points: [], exposure: 0 };
 const DAZZLED = 10;
 
 export function spaceIn(
-  seen: Pick<Round, 'things' | 'lamps'>,
+  seen: Pick<Round, 'things' | 'lights'>,
   lamps: readonly Lamp[],
   stand: Stand,
   date: ExactDate,
@@ -36,15 +36,15 @@ export function spaceIn(
   const { across, down } = window.quality;
   const halves = halvesOf(window);
   const all = seen.things.flatMap((one) => strewnRound(one, stand, date));
-  const shining = shiningIn(all, stand);
+  const shining = shiningIn(all, stand, date);
   // It is as bright as it would be in full depth. A flatter picture takes in less of the sky, and shows fewer stars.
   const share = shareTaken(halves, full);
   const taken = { short: Math.min(across, down), perspective: full, share, halves };
   const inTheDark = exposureOf([...shining.values()], taken, byBrightest(seen, stand));
   const dazzled = 1 + DAZZLED * Math.sqrt(litShare(seen, lamps, stand, halves));
   const exposure = (sky * inTheDark.all) / dazzled;
-  const light = (swarm: Swarm) => {
-    const one = shining.get(swarm);
+  const light = (of: Swarm | Cloud) => {
+    const one = shining.get(of);
     if (!one) return { times: 1, held: 1 };
     return { times: inTheDark.times(one), held: inTheDark.held(one) };
   };

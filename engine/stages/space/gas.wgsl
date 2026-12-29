@@ -53,7 +53,7 @@ const STEPS = 20.0;
 // A pixel of the glow is so many pixels of the picture wide.
 const PIXELS = 2.0;
 // A web has no edge: over the last part of the square of its radius it fades away, as `contract/webs.ts` says.
-const RIM = 0.4;
+const RIM = 0.8;
 
 @fragment
 fn followed(seen: Drawn) -> @location(0) vec4f {

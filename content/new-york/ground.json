@@ -5,12 +5,17 @@
 "clusters":{"gaps": 8, "up to": 30, "size": 9},
 "parts":[
 {"name":"pane","material":"glass"},
+{"name":"cloth","material":"cloth"},
+{"name":"sail","material":"cloth"},
 {"name":"rim","material":"stone"},
 {"name":"unit","material":"steel"},
 {"name":"tank","material":"wood"},
 {"name":"bark","material":"wood"},
 {"name":"paint","material":"steel"},
-{"name":"leaf","material":"leaf"}
+{"name":"leaf","material":"leaf"},
+{"name":"roadway","material":"asphalt"},
+{"name":"stonework","material":"granite"},
+{"name":"beam","material":"steel"}
 ],
 "heights":{"apart":15,
 "rows":[
