@@ -51,7 +51,7 @@ export function choose(known: Known, view: View, id: Id): View | undefined {
  * The view once it is about something else, at some width. It shows the picture as that stands, so what the two differ by
  * is left over.
  */
-function aboutElse(
+export function aboutElse(
   known: Known,
   view: View,
   picture: Stand,
@@ -209,7 +209,7 @@ const AS_NEAR = 1e-6;
  * the middle, and the later one where both are as near. Where the earlier one lies in the other, the way to it leads
  * through that, so both stay. What the new choice lies in is in detail anyway.
  */
-function keptAfter(known: Known, view: View, picture: Stand, next: Way): Kept | undefined {
+export function keptAfter(known: Known, view: View, picture: Stand, next: Way): Kept | undefined {
   const { chosen: thing, kept: earlier, width: since, date } = view;
   const [, other] = waysThrough(known, view, picture);
   const { way } = picture.subject;

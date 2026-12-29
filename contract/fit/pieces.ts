@@ -43,6 +43,17 @@ export function* fillTheirLists(records: Records): Faults {
   }
 }
 
+/** No two of its recipes give the same name to a style. */
+export function* nameTheirStylesOnce(records: Records): Faults {
+  for (const held of piecesOfGround(records)) {
+    const names = held.value.styles.map(({ name }) => name);
+    const twice = names.findIndex((name, at) => names.indexOf(name) < at);
+    if (twice < 0) continue;
+    const said = `This ground has a style "${names[twice]}" already, in this recipe or in another one. Use that, or give this one a name of its own.`;
+    yield held.wrong(['styles', twice, 'name'], said);
+  }
+}
+
 function giveIt(field: string): string {
   return `Give it "${field}", here or in a recipe that begins with "more ground", or leave it out.`;
 }
