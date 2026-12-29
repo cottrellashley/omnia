@@ -226,7 +226,7 @@ function mapOutside(block: Block, map: MapInBlock): MapOutside {
 function pictureOutside({ sheets, takes, ...byDate }: MapPicture): PictureOutside {
   return {
     finest: finestOfPicture(sheets),
-    ...(sheets.some((sheet) => sheet.takes) && { goesOver: true }),
+    ...(sheets.some(({ takes, before }) => takes ?? before) && { goesOver: true }),
     ...(takes && { takes }),
     ...byDate,
   };

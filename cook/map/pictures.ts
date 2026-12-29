@@ -4,6 +4,7 @@ import type { MapOnGlobe } from '../../contract/parts.ts';
 import {
   ACROSS_COLOUR,
   ACROSS_GROUND,
+  ALWAYS,
   asFolded,
   BYTES_IN_PICTURE,
   BYTES_IN_SMOOTH_TIMES,
@@ -26,9 +27,9 @@ import { calledPart, calledRelease, calledThing, fieldsIn } from '../pieces.ts';
 import type { Memory } from '../work/record.ts';
 import type { DrawnKey, DrawnTile } from './drawing.ts';
 import { type DrawnLayer, wordOf } from './entries.ts';
-import { foldedFile, tilesInFolded } from './folded.ts';
+import { type FoldedTile, foldedFile, type TilesTold, tilesInFolded } from './folded.ts';
 import { endOf, type Key } from './keys.ts';
-import { type Holder, type Lot, lotsOf } from './lots.ts';
+import { type Before, type Holder, type Lot, lotsOf } from './lots.ts';
 import { type Raster, rasterIn } from './png.ts';
 import type { MapToCut } from './sheets.ts';
 
@@ -37,7 +38,21 @@ import type { MapToCut } from './sheets.ts';
  *
  * A recipe gives it in sheets, and each sheet is some tiles of one level side by side. So the cook only cuts, and makes no
  * pixel of its own. Whoever makes a sheet has seen to it that each level shows the mean of the next.
+ *
+ * Some sheets tell how the ground was before it came to its usual look. Each of their tiles serves the finer tiles under it,
+ * so a visitor who looks at the past loads a quarter more, and not twice as much. A tile goes by the finest of those over it.
+ * It goes by one of its own level only where nothing coarser tells of it. Where such a sheet leaves a tile out, that tile and
+ * all in it has had its usual look on all dates.
  */
+
+/** A tile of the ground before, as a tile of that level or of a finer one goes by it. */
+interface OldTile extends DrawnTile, Before {}
+
+/** Said of a tile whose ground has had its usual look on all dates. */
+const UNCHANGED = 'unchanged';
+
+/** What the sheets of the ground before tell of a tile: the finest of their tiles that it lies in, or that nothing changed. */
+type Told = OldTile | typeof UNCHANGED;
 
 /** The finest level that any tile of a picture has. */
 export function finestOfPicture(sheets: readonly PictureSheet[]): number {
@@ -53,27 +68,47 @@ export async function drawnPicture({ map, lasts }: MapToCut, memory: Memory): Pr
   if (sheets.length === 0) return [];
   // The pages of a sheet are the same, whenever it shows.
   const cut = await Promise.all(
-    sheets.map(({ life: _, takes: __, ...sheet }) => memory.work('cut a picture', { of, part, sheet })),
+    sheets.map(({ life: _, takes: __, before, ...sheet }) => {
+      return memory.work('cut a picture', { of, part, sheet, ...(before && { isBefore: true as const }) });
+    }),
   );
-  /** The lot of each tile of the level before, by the tile in one word. */
-  let over = new Map<string, Lot>();
+  /** The lot of each tile of the level before, by the tile in one word, and what is told there of the ground before. */
+  let [over, toldOver] = [new Map<string, Lot>(), new Map<string, Told>()];
   return Array.from({ length: finestOfPicture(sheets) + 1 }, (_, level): DrawnLayer[] => {
     const holders = new Map<string, Holder>();
-    for (const [at, sheet] of sheets.entries()) {
-      if (sheet.level !== level) continue;
+    const ofLevel = [...sheets.entries()].filter(([, sheet]) => sheet.level === level);
+    const told = new Map<string, Told>();
+    for (const [at, sheet] of ofLevel) {
+      const { before: time } = sheet;
+      if (!time) continue;
+      for (const tile of tilesOf(sheet)) told.set(wordOf(tile), UNCHANGED);
+      for (const drawn of cut[at]?.tiles ?? [])
+        told.set(wordOf(drawn.tile), { ...drawn, sheet: at, coarser: 0, time });
+    }
+    /** What each tile shows of the ground before. */
+    const olds = new Map<string, OldTile>();
+    for (const [at, sheet] of ofLevel) {
+      if (sheet.before) continue;
       for (const tile of tilesOf(sheet)) {
-        const { face, x, y } = tile;
-        const lot = over.get(wordOf({ face, level: level - 1, x: x >> 1, y: y >> 1 }));
-        const { sheets: others = [] } = holders.get(wordOf(tile)) ?? {};
-        holders.set(wordOf(tile), { sheets: [...others, at], ...(lot && { over: lot }) });
+        const [word, { face, x, y }] = [wordOf(tile), tile];
+        const wordOver = wordOf({ face, level: level - 1, x: x >> 1, y: y >> 1 });
+        const [lot, coarser] = [over.get(wordOver), coarserBy1(toldOver.get(wordOver), tile)];
+        const own = told.get(word) ?? coarser;
+        if (own) told.set(word, own);
+        // Where the ground never changed at its own level or at the one over it, a tile needs nothing of the ground before.
+        const before = own === UNCHANGED || coarser === UNCHANGED ? undefined : (coarser ?? own);
+        if (before) olds.set(word, before);
+        const { sheets: others = [] } = holders.get(word) ?? {};
+        holders.set(word, { sheets: [...others, at], ...(before && { before }), ...(lot && { over: lot }) });
       }
     }
     const lots = lotsOf(holders, sheets, lasts);
-    over = new Map(lots.flatMap((lot) => lot.tiles.map((tile) => [tile, lot])));
+    [over, toldOver] = [new Map(lots.flatMap((lot) => lot.tiles.map((tile) => [tile, lot]))), told];
     const changing = lots.filter(({ keys }) => keys.length > 1);
     const changes = new Set(changing.flatMap(({ tiles }) => tiles));
     /** What some tiles show at one of their keys. */
-    const shownBy = ({ tiles, shows }: Lot, at: number): readonly DrawnTile[] => {
+    const shownBy = ({ tiles, keys, shows }: Lot, at: number): readonly DrawnTile[] => {
+      if (keys[at]?.bySpot) return tiles.flatMap((word) => olds.get(word) ?? []);
       const own = new Set(tiles);
       return (cut[shows[at] as number]?.tiles ?? []).filter(({ tile }) => own.has(wordOf(tile)));
     };
@@ -97,6 +132,11 @@ export async function drawnPicture({ map, lasts }: MapToCut, memory: Memory): Pr
   });
 }
 
+/** What is told of the tile over a tile, as it holds for the tile itself. */
+function coarserBy1(over: Told | undefined, tile: Tile): Told | undefined {
+  return over && over !== UNCHANGED ? { ...over, tile, coarser: over.coarser + 1 } : over;
+}
+
 /** The picture as a layer with some keys. It has no outlines, so a key only says when something changes. */
 function toldAt(dates: Lot['keys'], lasts: Stretch): Pick<DrawnLayer, 'layer' | 'keys' | 'end'> {
   const keys = dates.map((key): Key => ({ ...key, given: 0, shows: { from: [], gone: 0 } }));
@@ -115,35 +155,33 @@ export function pictureRestsOn(map: MapOnGlobe): string[] {
 /** A sheet of the picture of a map. */
 export interface SheetToCut extends Pick<PictureHeader, 'of' | 'part'> {
   readonly sheet: PictureSheet;
+  /** Whether it tells how the ground was before. Then it leaves out each tile whose ground was always as it is. */
+  readonly isBefore?: true;
 }
 
 /** Cuts a sheet into its tiles, and gives the files of their pages with them. */
-export async function cutPicture({
-  sheet,
-  ...head
-}: SheetToCut): Promise<{ drawn: DrawnKey; files: readonly PageFile[] }> {
-  const { ground, times } = await partsOf({ sheet, ...head });
+export async function cutPicture(cut: SheetToCut): Promise<{ drawn: DrawnKey; files: readonly PageFile[] }> {
+  const { ground, times } = await partsOf(cut);
   const [tiles, files]: [DrawnTile[], PageFile[]] = [[], []];
-  for (const [at, tile] of tilesOf(sheet).entries()) {
-    const page = await pageOf(
-      headerOf(head, tile),
-      partAt(ground, at),
-      ...(times ? [partAt(times, at)] : []),
-    );
+  for (const [at, tile] of tilesOf(cut.sheet).entries()) {
+    const own = ground[at];
+    if (!own) continue;
+    const page = await pageOf(headerOf(cut, tile), own, ...(times ? [partAt(times, at)] : []));
     tiles.push({ tile, page: page.name, bytes: page.file.length });
     files.push(page);
   }
   return { drawn: { tiles, whole: [] }, files };
 }
 
-/** One part of every tile of a sheet, folded, in the order of `tilesOf`. */
-type PartOfTiles = readonly Uint8Array[];
+/** One part of every tile of a sheet, folded, in the order of `tilesOf`. Only the ground before can leave a tile out. */
+type PartOfTiles = readonly FoldedTile[];
 
 /** The tiles of a sheet, folded: their ground, and what of it changes, where the sheet tells that. */
 async function partsOf(asked: SheetToCut): Promise<{ ground: PartOfTiles; times?: PartOfTiles }> {
-  const { sheet } = asked;
+  const { sheet, isBefore = false } = asked;
   if ('folded' in sheet) {
-    const ground = await foldedIn(sheet, sheet.folded, sheet.foldedHash, BYTES_IN_PICTURE);
+    const told = { bytes: [BYTES_IN_PICTURE], canLack: isBefore };
+    const ground = await foldedIn(sheet, sheet.folded, sheet.foldedHash, told);
     const times = await timesOf(asked, ground);
     return { ground, ...(times && { times }) };
   }
@@ -160,8 +198,8 @@ function pageOf(header: PictureHeader, ...parts: readonly Uint8Array[]): Promise
   return contentPage(header, [], parts);
 }
 
-function headerOf(head: Omit<SheetToCut, 'sheet'>, tile: Tile): PictureHeader {
-  return { contract: VERSION, holds: 'picture', ...head, tile };
+function headerOf({ of, part }: Pick<SheetToCut, 'of' | 'part'>, tile: Tile): PictureHeader {
+  return { contract: VERSION, holds: 'picture', of, part, tile };
 }
 
 /** The tiles of a sheet in rows from the top down, each row from the left to the right. */
@@ -207,7 +245,7 @@ export async function foldSheet(asked: SheetToCut): Promise<{ now: FoldedNow; fi
 
 /** Folds the ground of each tile of a sheet that is drawn, so that its page has room for what lies beside it. */
 async function groundOf(
-  { sheet: _, ...head }: SheetToCut,
+  { isBefore, ...head }: SheetToCut,
   { colour, colourHash, ground, groundHash, ...sheet }: DrawnSheet,
   beside: PartOfTiles | undefined,
 ): Promise<PartOfTiles> {
@@ -218,6 +256,7 @@ async function groundOf(
       colour: squareIn(first, column, row, ACROSS_COLOUR),
       ground: squareIn(second, column, row, ACROSS_GROUND),
     };
+    if (isBefore && neverChanged(picture)) return undefined;
     const parts = beside ? [partAt(beside, at)] : [];
     return lightEnough(
       (least) => asFolded(picture, least),
@@ -233,7 +272,8 @@ async function timesOf(
 ): Promise<PartOfTiles | undefined> {
   const { times, timesHash } = sheet;
   if (times === undefined || timesHash === undefined) return undefined;
-  if (!isDrawn(times)) return foldedIn(sheet, times, timesHash, BYTES_IN_TIMES, BYTES_IN_SMOOTH_TIMES);
+  if (!isDrawn(times))
+    return foldedIn(sheet, times, timesHash, { bytes: [BYTES_IN_TIMES, BYTES_IN_SMOOTH_TIMES] });
   const raster = await rasterOf(times, timesHash, sheet, ACROSS_GROUND);
   return foldEach(sheet, async (tile, column, row, at) => {
     const own = squareIn(raster, column, row, ACROSS_GROUND);
@@ -255,13 +295,19 @@ async function weightOf(header: PictureHeader, ...parts: readonly Uint8Array[]):
 
 async function foldEach(
   sheet: TilesOfSheet,
-  fold: (tile: Tile, column: number, row: number, at: number) => Promise<Uint8Array>,
+  fold: (tile: Tile, column: number, row: number, at: number) => Promise<FoldedTile>,
 ): Promise<PartOfTiles> {
-  const folded: Uint8Array[] = [];
+  const folded: FoldedTile[] = [];
   for (const [at, tile] of tilesOf(sheet).entries()) {
     folded.push(await fold(tile, at % sheet.across, Math.floor(at / sheet.across), at));
   }
   return folded;
+}
+
+/** Whether each spot of a picture of the ground before has had its usual look on all dates. */
+function neverChanged({ ground }: Picture): boolean {
+  for (let at = 3; at < ground.length; at += 4) if ((ground[at] as number) > ALWAYS) return false;
+  return true;
 }
 
 /** One part of the tiles of a sheet, out of a file that was folded before. */
@@ -269,9 +315,9 @@ async function foldedIn(
   { across, up }: TilesOfSheet,
   path: string,
   hash: string,
-  ...bytes: readonly number[]
+  told: TilesTold,
 ): Promise<PartOfTiles> {
-  const { value, fault } = tilesInFolded(await fileOf(path, hash), across * up, ...bytes);
+  const { value, fault } = tilesInFolded(await fileOf(path, hash), across * up, told);
   if (!value) throw new CannotCook(`The file "${path}" cannot be read as a sheet that is folded. ${fault}`);
   return value;
 }

@@ -34,7 +34,9 @@ export function shownAt<Link>(piece: Dated<Link>, date: ExactDate, gridOf: (link
   const then = cut.blends && next ? shownBy(next, gridOf) : now;
   // Two pieces that are covered whole, or two that are empty, have nothing between them.
   if (!next || then === now) return now === 'nothing' ? NOTHING : { now };
-  return { now, next: { grid: then, gone: shareGone(cut.from, next.from, date) } };
+  const { from, bySpot } = cut;
+  const gone = shareGone(bySpot?.since ?? from, next.from, date);
+  return { now, next: { grid: then, gone, ...(bySpot && { bySpot: { coarser: bySpot.coarser ?? 0 } }) } };
 }
 
 function shownBy<Link>(cut: Cut<Link>, gridOf: (link: Link) => Grid): Grid {

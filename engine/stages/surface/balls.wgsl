@@ -87,9 +87,11 @@ struct Tile {
 struct Part {
   // A grid, and in the upper half of the word the grid that it goes over into.
   grids: u32,
-  // By how many levels these two are coarser than the tile.
+  // By how many levels these two are coarser than the tile. In a picture that goes over spot by spot, the upper half of the
+  // word says by how many levels the first of them is coarser than the other.
   coarser: u32,
-  // How far the one has gone over into the other.
+  // How far the one has gone over into the other. Where each spot goes over by itself, it is 1 and more: the number that
+  // the date has reached is told on top of that, as a share of 255 (`contract/pictures.ts`).
   gone: f32,
   counts: f32,
 }

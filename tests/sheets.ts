@@ -8,6 +8,7 @@ import { UNCHANGING } from '../contract/ground-by-date.ts';
 import {
   type DrawnSheet,
   LINE_STEPS_A_PIXEL,
+  numberOfChange,
   numberOfSlope,
   type PictureSheet,
   type TilesOfSheet,
@@ -29,6 +30,13 @@ export interface Seen {
   readonly lean: readonly [right: number, up: number];
   /** What of it changes with the date, in the four numbers that a file tells it in. */
   readonly dated?: readonly [snow: number, leaves: number, deep: number, ice: number];
+  /** For a sheet that tells how the ground was before. It takes the place of the river and of the road. */
+  readonly before?: {
+    /** How much the shore of that time counts, from 0 to 1. */
+    readonly ownShore: number;
+    /** What share of the time is gone when the spot is half changed. Left out where it never changed. */
+    readonly changed?: number | undefined;
+  };
 }
 
 export type MadeUpGround = (way: Direction) => Seen;
@@ -59,17 +67,18 @@ function drawnOn({ across, up, ...first }: OnSheet, ground: MadeUpGround) {
     }
     return new Uint8Array(PNG.sync.write(png));
   };
+  const here = ground(directionIn(first, 0, 0));
   return {
     colour: inPixels(1, ({ colour, shore }) => [...colour, 127.5 + (STEPS_A_PIXEL * shore) / angle]),
-    ground: inPixels(2, ({ lean: [right, up], river, road }) => [
+    ground: inPixels(2, ({ lean: [right, up], river, road, before }) => [
       numberOfSlope(right),
       numberOfSlope(up),
-      (LINE_STEPS_A_PIXEL * river) / angle,
-      (LINE_STEPS_A_PIXEL * road) / angle,
+      ...(before
+        ? [255 * before.ownShore, before.changed === undefined ? 0 : numberOfChange(before.changed)]
+        : [(LINE_STEPS_A_PIXEL * river) / angle, (LINE_STEPS_A_PIXEL * road) / angle]),
     ]),
-    ...(ground(directionIn(first, 0, 0)).dated && {
-      times: inPixels(2, ({ dated = UNCHANGING }) => dated),
-    }),
+    // How the ground was before says nothing of what goes by the date.
+    ...(here.dated && !here.before && { times: inPixels(2, ({ dated = UNCHANGING }) => dated) }),
   };
 }
 
@@ -101,6 +110,8 @@ export function ownFolder(): string {
 export interface InTime {
   readonly life?: { readonly start?: number; readonly end?: number };
   readonly takes?: string;
+  /** For a sheet that tells how the ground was before each spot of it came to its usual look. */
+  readonly before?: { readonly start: number; readonly end: number };
 }
 
 /** What of the ground in a picture goes by date, as a recipe writes it. A date is a year, or a day in words. */

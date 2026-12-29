@@ -80,6 +80,57 @@ export function partsOf({ colour, ground, times }: Picture): readonly Uint8Array
 /** How many bytes a tile of a picture takes at most as the chip reads it. */
 export const BYTES_ON_CHIP = 4 * (ACROSS_COLOUR ** 2 + 2 * ACROSS_GROUND ** 2);
 
+/*
+ * The ground before.
+ *
+ * Fields and towns spread over a land spot by spot, and a lake fills or dries from its shore on. So a sheet may tell how the
+ * ground was before it came to its usual look, and for each spot when that came. One such sheet tells all dates at once.
+ *
+ * It lies over the usual look, and tells only where that was another one. Its numbers have the places of those of any other
+ * picture, and mean these:
+ *
+ * | In the place of | It tells |
+ * |---|---|
+ * | the colour | the colour that the spot had before |
+ * | the shore | how far the shore of that time is |
+ * | a river | how much that shore counts, from 0 to 255. Where it is 0, the shore is that of the usual look |
+ * | a road | when the spot came to its usual look, as `numberOfChange` has it. Up to `ALWAYS`, it always had it |
+ *
+ * How the ground leans, and where its rivers and roads are, only the usual look tells. So one tile of the ground before does
+ * for all the finer tiles under it. A tile goes by the finest of those over it, and by one of its own level only where no
+ * coarser one tells of it.
+ */
+
+/** A spot with a number up to this one has had its usual look on all dates. */
+export const ALWAYS = 8;
+/** The number for the first date on which a spot can begin to change. */
+const FIRST_CHANGE = 16;
+/** The number for the last one. What a picture says over it comes from its folding, and means the same. */
+export const LAST_CHANGE = 247;
+/** A spot changes while so many numbers go by, from its own on. */
+export const NUMBERS_OF_CHANGE = 255 - LAST_CHANGE;
+
+/**
+ * The number that has been reached once a share of the time is gone. The nearer that comes to its end, the less time lies
+ * between two numbers: far more is known of the last hundred years than of the first. Where all of it is 12,000 years, two
+ * numbers lie 200 years apart at first, 50 at the birth of Christ, and 6 in 1900.
+ */
+export function reachedBy(gone: number): number {
+  const left = Math.sqrt(Math.sqrt(1 - Math.min(1, Math.max(0, gone))));
+  return FIRST_CHANGE + (255 - FIRST_CHANGE) * (1 - left);
+}
+
+/** The number of a spot that is half changed once a share of the time is gone. */
+export function numberOfChange(gone: number): number {
+  const begins = Math.round(reachedBy(gone) - NUMBERS_OF_CHANGE / 2);
+  return Math.min(LAST_CHANGE, Math.max(FIRST_CHANGE, begins));
+}
+
+/** How far a spot with such a number has changed once a share of the time is gone, from 0 to 1. */
+export function changedBy(gone: number, number: number): number {
+  return Math.min(1, Math.max(0, (reachedBy(gone) - Math.min(LAST_CHANGE, number)) / NUMBERS_OF_CHANGE));
+}
+
 /** How far the ground rises for each metre, out of a number of a picture. Small slopes are told more finely than large ones. */
 export function slopeOf(number: number): number {
   const root = (number - LEVEL) / 127;
@@ -131,10 +182,18 @@ export interface TilesOfSheet extends Tile {
    * At the end of that life the usual look comes back as slowly. Without this, each comes at once.
    */
   readonly takes?: Span;
+  /**
+   * With this a sheet tells how the ground was before it came to its usual look. Each spot of it came to that on a date of
+   * its own, between these two. "The ground before", further up on this page, says how such a sheet is read.
+   */
+  readonly before?: TimeBefore;
 }
 
 /** Either end can be left out, and not both. */
 export type LifeOfSheet = Partial<Life>;
+
+/** From when to when the spots of the ground came to their usual look. */
+export type TimeBefore = Required<Life>;
 
 /**
  * A sheet as whoever makes it draws it, in two files. Each is a PNG with four numbers of 8 bits for a pixel, laid out as
@@ -196,13 +255,14 @@ const sheet = (dating: Dating): Reader<PictureSheet> => {
     ...tilesOfSheet,
     life: optional(lifeOfSheet(dating)),
     takes: optional(duration(dating)),
+    before: optional(endsLater(record<TimeBefore>({ start: date(dating), end: date(dating) }))),
   };
   const oneOfBoth = oneForm<PictureSheet>({
     colour: record<DrawnSheet>({ ...tiles, colour: file, colourHash: hash, ground: file, groundHash: hash }),
     folded: record<FoldedSheet>({ ...tiles, folded: foldedFile, foldedHash: hash }),
   });
   return andThen(oneOfBoth, (sheet, given) => {
-    const { level, x, y, across, up, times, timesHash, life, takes } = sheet;
+    const { level, x, y, across, up, times, timesHash, life, takes, before } = sheet;
     const side = 2 ** level;
     if (x + across > side || y + up > side) {
       say(given, `At level ${level} a face is ${side} tiles across, and this sheet goes beyond its edge.`);
@@ -210,7 +270,18 @@ const sheet = (dating: Dating): Reader<PictureSheet> => {
     if ((times === undefined) !== (timesHash === undefined)) {
       say(given, 'This sheet has one of "times" and "times hash" without the other. Give both, or neither.');
     }
-    if (takes && !life) {
+    if (before && times !== undefined) {
+      say(
+        inside(given, 'times'),
+        'This sheet tells how the ground was before. Its snow, its water, its lamps and its old ice are told by the sheet with the usual look. Leave "times" out here.',
+      );
+    }
+    if (before && (life || takes)) {
+      say(
+        inside(given, life ? 'life' : 'takes'),
+        'This sheet tells how the ground was before, so it shows for as long as "before" says, and each spot goes on its own date. Leave this out.',
+      );
+    } else if (takes && !life) {
       say(
         inside(given, 'takes'),
         'This sheet shows how the ground usually looks, so it never comes in place of another. Leave "takes" out, or say in "life" from when to when the ground looks like this.',
@@ -250,12 +321,24 @@ export function mapPicture(dating: Dating): Reader<MapPicture> {
  */
 function eachUnderAnother(sheets: readonly PictureSheet[], given: Given): readonly PictureSheet[] {
   const held = new Map<string, number[]>();
+  /** The sheet that tells of a tile how it was before. */
+  const before = new Map<string, number>();
   const clashing = new Set<string>();
   const byLevel = [...sheets.entries()].sort(([, one], [, other]) => one.level - other.level);
-  for (const [at, { face, level, x: left, y: bottom, across, up, life }] of byLevel) {
+  for (const [at, { face, level, x: left, y: bottom, across, up, life, before: time }] of byLevel) {
     for (let y = bottom; y < bottom + up; y += 1) {
       for (let x = left; x < left + across; x += 1) {
         const called = `tile ${x}, ${y} of face ${face} at level ${level}`;
+        if (time) {
+          if (before.has(called)) {
+            say(
+              inside(given, at),
+              `Another sheet tells how ${called} was before as well. Let one of them do it.`,
+            );
+          }
+          before.set(called, at);
+          continue;
+        }
         const own = held.get(called) ?? [];
         if (own.some((other) => shareADate(sheets[other]?.life, life))) {
           const when = life ? ' on some of these dates' : '';
@@ -275,10 +358,33 @@ function eachUnderAnother(sheets: readonly PictureSheet[], given: Given): readon
   }
   // The same sheets often meet on very many tiles, and what is wrong with them is said once.
   const sound = [...held].filter(([called]) => !clashing.has(called));
-  const together = new Map(sound.map(([called, own]) => [own.join(' '), { called, own }]));
-  for (const { called, own } of together.values()) {
+  const together = new Map(
+    sound.map(([called, own]) => {
+      const old = before.get(called);
+      return [[old, ...own].join(' '), { called, own, old }];
+    }),
+  );
+  const isUsual = (at: number | undefined) => at !== undefined && !sheets[at]?.life;
+  for (const [called, at] of before) {
+    if (held.get(called)?.some(isUsual)) continue;
+    say(
+      inside(given, at),
+      `This sheet tells how ${called} was before it came to its usual look, and no sheet says what that is. Give one without a "life" and without "before".`,
+    );
+    break;
+  }
+  for (const { called, own, old } of together.values()) {
     const changes = changesOf(own.map((at) => sheets[at] as PictureSheet));
     const [first = 0] = own;
+    const end = old === undefined ? undefined : sheets[old]?.before?.end.date;
+    const back = changes.findIndex(({ sheet }) => sheet !== undefined && isUsual(own[sheet]));
+    const next = back < 0 ? undefined : changes[back + 1];
+    if (end && next?.from && compareDates(next.from, end) < 0) {
+      say(
+        inside(given, own[next.sheet ?? 0] ?? first),
+        `On ${called} this sheet comes after the ground has had its usual look, and some spots of that have not come to it yet. Let its life begin once "before" has ended, or give it no "start".`,
+      );
+    }
     // Elsewhere the tile over it shows in its place.
     if (sheets[first]?.level === 0 && changes.some(({ sheet }) => sheet === undefined)) {
       say(

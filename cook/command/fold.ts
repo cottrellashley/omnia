@@ -72,7 +72,9 @@ function drawnSheetsOf({ parts }: World): readonly SheetToCut[] {
   return parts.flatMap((part) => {
     if (part.kind !== 'map on a globe') return [];
     const sheets = (part.picture?.sheets ?? []).filter(hasDrawn);
-    return sheets.map((sheet) => ({ of: part.of, part: part.name, sheet }));
+    return sheets.map((sheet) => {
+      return { of: part.of, part: part.name, sheet, ...(sheet.before && { isBefore: true as const }) };
+    });
   });
 }
 

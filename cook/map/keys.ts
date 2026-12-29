@@ -1,4 +1,5 @@
 import { isDeepStrictEqual } from 'node:util';
+import type { BySpot } from '../../contract/outside.ts';
 import type { MapKey } from '../../contract/parts.ts';
 import { type Carrier, NO_PLATE } from '../../contract/places.ts';
 import type { Outline } from '../../contract/shapes.ts';
@@ -23,7 +24,12 @@ export interface Key {
   readonly shows: OnTheWay;
   /** Whether it goes over into the next key. Otherwise it holds until then. */
   readonly blends: boolean;
+  /** Where each spot goes over into the next key on a date of its own. Such a key shows nothing without that next one. */
+  readonly bySpot?: BySpot;
 }
+
+/** When a key shows, and how it goes over into the next one. */
+export type KeyInTime = Pick<Key, 'from' | 'blends' | 'bySpot'>;
 
 const A_NANOSECOND = { days: 0, nanoseconds: 1 };
 
@@ -130,15 +136,22 @@ export interface Kept {
 /**
  * The levels in time, from all the keys down to one. Each keeps half as many as the one before, or one more. Those that
  * are close together go first: always the key whose going leaves the shortest time between its neighbours. The first
- * stays, because nothing would serve its dates.
+ * stays, because nothing would serve its dates. So do two of which the one goes over into the other spot by spot.
  */
-export function levelsInTime(keys: readonly Pick<Key, 'from' | 'blends'>[], end: ExactDate): Kept[][] {
+export function levelsInTime(keys: readonly KeyInTime[], end: ExactDate): Kept[][] {
   const levels = [keys.map(({ blends }, at): Kept => ({ at, blends }))];
-  for (let kept = [...(levels[0] as Kept[])]; kept.length > 1; ) {
+  const stays = (at: number) => at === 0 || Boolean(keys[at]?.bySpot ?? keys[at - 1]?.bySpot);
+  const fewest = Math.max(1, keys.filter((_, at) => stays(at)).length);
+  for (let kept = [...(levels[0] as Kept[])]; kept.length > fewest; ) {
     const dateOf = (place: number) => keys[kept[place]?.at ?? -1]?.from ?? end;
-    for (const half = Math.ceil(kept.length / 2); kept.length > half; ) {
-      const times = kept.slice(1).map((_, at) => toNanoseconds(spanBetween(dateOf(at), dateOf(at + 2))));
-      const shortest = times.reduce((least, time, at) => (time < (times[least] as bigint) ? at : least), 0);
+    for (const half = Math.max(fewest, Math.ceil(kept.length / 2)); kept.length > half; ) {
+      const times = kept.slice(1).map(({ at: own }, at) => {
+        return stays(own) ? undefined : toNanoseconds(spanBetween(dateOf(at), dateOf(at + 2)));
+      });
+      const shortest = times.reduce<number>((least, time, at) => {
+        const best = times[least];
+        return time !== undefined && (best === undefined || time < best) ? at : least;
+      }, 0);
       const [before, gone] = [kept[shortest], kept[shortest + 1]] as [Kept, Kept];
       // One key goes over into another that lies further on only if all between them did so in their turn.
       kept.splice(shortest, 2, { at: before.at, blends: before.blends && gone.blends });

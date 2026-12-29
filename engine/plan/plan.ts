@@ -355,7 +355,15 @@ export interface PartOfTile {
 export interface Shown {
   readonly now: Grid;
   /** What it is on the way to, and the share of the way that is gone: 0 or more, and less than 1. */
-  readonly next?: { readonly grid: Grid; readonly gone: number };
+  readonly next?: {
+    readonly grid: Grid;
+    readonly gone: number;
+    /**
+     * Where each spot goes over on a date of its own, which the first of the two tells. That one is so many levels coarser
+     * than the other.
+     */
+    readonly bySpot?: { readonly coarser: number };
+  };
 }
 
 /** A grid of a page, by its place in that page. Or no grid, where the layer covers the whole piece or none of it. */

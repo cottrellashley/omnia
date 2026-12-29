@@ -255,4 +255,17 @@ export interface CutStart {
    * that the date has gone of the way there.
    */
   readonly blends?: true;
+  /** Where the ground of a picture goes over spot by spot, each on a date of its own. */
+  readonly bySpot?: BySpot;
+}
+
+/**
+ * How a picture goes over spot by spot into its usual look. The cut names the ground before, whose numbers say of each spot
+ * when that one goes over (`contract/pictures.ts`). The next cut names the usual look, and begins once every spot has it.
+ */
+export interface BySpot {
+  /** Since when spots have gone over. That can be long before this cut serves. */
+  readonly since: ExactDate;
+  /** How many levels coarser than its tile the ground before is told. Left out where it is as fine. */
+  readonly coarser?: number;
 }
