@@ -49,6 +49,7 @@ const CLOSE_BY = vec2f(0.003, 0.012);
 const ON_PAPER = 0.24;
 const SNOW_RAGGED = 0.055;
 const ICE_RAGGED = 0.10;
+const OLD_RAGGED = 0.28;
 
 // What breaks up an edge, from -1 to 1: hills of 200 km on a body like a small planet, down to those of a few.
 fn ragged_at(own: vec3f, pixel: f32) -> f32 {
@@ -71,8 +72,9 @@ fn fallen_dry(as_told: FromAbove, told: f32, dated: Dated, own: vec3f, pixel: f3
     let plain = mix(grown, steppe(grown), 0.8 * smoothstep(0.45, 0.7, up) * smoothstep(0, 0.6, dated.ice));
     let all = seen.land + dry;
     seen.colour = mix(seen.colour, plain, dry / all);
-    // Snow comes to land in more places than ice comes to the sea. Further from the equator more of the green goes.
-    let snow = max(2 * seen.dated.x - 1, seen.dated.x - 0.7);
+    // Snow comes to land in more places than ice comes to the sea, but to none beside a sea that is told never to freeze.
+    // Further from the equator more of the green goes.
+    let snow = 2 * seen.dated.x - 1 + max(0, 0.3 - seen.dated.x) * smoothstep(0, 0.07, seen.dated.x);
     let leaves = 0.5 + 0.25 * sign(own.z) * smoothstep(0.4, 0.75, up);
     seen.dated = mix(seen.dated, vec4f(0.5 * snow + 0.5, leaves, seen.dated.zw), dry / all);
   }
@@ -117,8 +119,9 @@ const OLD_ICE = vec3f(0.52, 0.62, 0.72);
 const ICE_LEANS = 0.016;
 
 // How far a place lies within ice that no summer melts: more than 0 where it does. `number`: that of the place, from 0 to 1.
+// One of nearly 0 tells that none ever comes there, however ragged its edge is.
 fn lies_as_old_ice(number: f32, dated: Dated) -> f32 {
-  return select(-1.0, number + dated.ice - 1, dated.ice > 0);
+  return select(-1.0, number + dated.ice - 2 + smoothstep(0, 0.04, number), dated.ice > 0);
 }
 
 // The surface of such ice: how steep it is along each axis, and how high.
@@ -138,8 +141,8 @@ fn water_at_its_date(ground: Skin, seen: FromAbove, dated: Dated, own: vec3f, pi
   let by = lies_by(seen.dated.x, lamp_stood(dated, ICE_LAGS, own.z), ICE_COLDER, dated);
   let old = lies_as_old_ice(seen.dated.w, dated);
   var ragged = 0.0;
-  if is_at_edge(by, ICE_RAGGED) || is_at_edge(old, ICE_RAGGED) { ragged = ragged_at(own.yzx + 3.1, pixel); }
-  let stays = smoothstep(-EDGE, EDGE, old + ICE_RAGGED * ragged);
+  if is_at_edge(by, ICE_RAGGED) || is_at_edge(old, OLD_RAGGED) { ragged = ragged_at(own.yzx + 3.1, pixel); }
+  let stays = smoothstep(-2 * EDGE, 2 * EDGE, old + OLD_RAGGED * ragged);
   let much = max(covers(by, ragged, ICE_RAGGED, dated) * tells, stays);
   if much <= 0 { return water; }
   // Floes lie at its edge, with dark water between them.

@@ -30,7 +30,8 @@ import { type DrawnWorld, openDrawing } from './drawn.ts';
  * lies while the lamp stands on the other side of the equator, and only its northern half has lamps of its own. Beside the
  * equator lies a belt to the north that old ice reaches, and one to the south that is a shallow sea without any snow. Its
  * water is full of mud near the equator, and clear further from it. Far to the south a lake goes round the globe. Round its
- * south pole lies water of which nothing is told. It has the numbers of land with lamps, as a light old look has them.
+ * south pole lies water of which nothing is told. It has the numbers of land with lamps, as a light old look has them. Two
+ * deep seas never freeze now. In an ice age the one in the north lies under ice all year, and the one in the south in winter.
  */
 
 const PATIENCE = 120_000;
@@ -38,6 +39,9 @@ const [ACROSS, DOWN] = [120, 80] as const;
 const sineOf = (degrees: number) => Math.sin((degrees * Math.PI) / 180);
 const [BELT, CLEAR] = [sineOf(18), sineOf(12)];
 const [LAKE_FROM, LAKE_TO, FAR_SOUTH] = [sineOf(-48), sineOf(-56), sineOf(-60)];
+/** The middles of the two deep seas, in degrees north, and how far each goes on either side. */
+const [NORTH_SEA, SOUTH_SEA, HALF] = [31, -33, 4] as const;
+const isIn = (sea: number, north: number) => north > sineOf(sea - HALF) && north < sineOf(sea + HALF);
 const ground: MadeUpGround = ([, , north]) => {
   const [isIced, isSea, isLake, isUntold] = [
     north > 0 && north < BELT,
@@ -45,6 +49,13 @@ const ground: MadeUpGround = ([, , north]) => {
     north < LAKE_FROM && north > LAKE_TO,
     north < FAR_SOUTH,
   ];
+  if (isIn(NORTH_SEA, north) || isIn(SOUTH_SEA, north)) {
+    const staysFrom = isIn(NORTH_SEA, north) ? numberOfOldIce(0.5) : 0;
+    return {
+      ...{ colour: [90, 105, 60], shore: -1, river: 1, road: 1, lean: [0, 0] },
+      dated: [numberOfSnow(-0.55), numberOfFloor(0), numberOfDepth(2000), staysFrom],
+    };
+  }
   const deep = isSea ? numberOfDepth(40) : isLake ? LAKE : numberOfLamps(north > 0 || isUntold ? 0.03 : 0);
   return {
     colour: [90, 105, 60],
@@ -152,6 +163,35 @@ describe('a ground that changes with its date', { timeout: PATIENCE }, () => {
     for (const [part, colour] of after.entries())
       expect(Math.abs(colour - (before[part] ?? 0))).toBeLessThan(8);
   });
+
+  test.each([
+    ['as it looks', NATURAL],
+    ['in ink', IN_INK],
+  ])(
+    'freezes in an ice age where the sea is open now, and stays white where it is told to, %s',
+    async (_, far) => {
+      const [whitest, barest] = [1 / 4, 3 / 4].map((lowest) => YEAR * (lowest + SEASON.ice)) as [
+        number,
+        number,
+      ];
+      const isWhite = ([red, , blue]: readonly [number, number, number]) =>
+        red > 110 && Math.abs(red - blue) < 60;
+      for (const [latitude, winter, summer, stays] of [
+        [NORTH_SEA, whitest, barest, true],
+        [SOUTH_SEA, barest, whitest, false],
+      ] as const) {
+        for (const day of [winter, summer]) {
+          expect(isWhite(await colourAt(day, latitude, 'day', far)), `${latitude} today`).toBe(false);
+        }
+        expect(isWhite(await colourAt(ICE_AGE + winter, latitude, 'day', far)), `${latitude}, winter`).toBe(
+          true,
+        );
+        expect(isWhite(await colourAt(ICE_AGE + summer, latitude, 'day', far)), `${latitude}, summer`).toBe(
+          stays,
+        );
+      }
+    },
+  );
 
   test('shows the floor of a clear sea, and none through mud that is no deeper', async () => {
     const [mud, clear] = [

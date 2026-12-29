@@ -106,6 +106,25 @@ describe('snow and ice', () => {
     expect(sum(await covered(half, 0.7))).toBeGreaterThan(sum(await covered(half)) + 5);
   });
 
+  test('lie in the winters of an ice age where the number tells of a place that is nearly cold enough', async () => {
+    const days = async (stood: number, ice: number) => {
+      const told = await ask(
+        'covered',
+        YEAR.map((year) => [read(numberOfSnow(stood)), stands(year), 0, ice, 0, 0]),
+      );
+      return (365 * told.reduce((sum, [much]) => sum + much, 0)) / told.length;
+    };
+    // No lamp ever stands so low, so none of the three has snow now.
+    for (const stood of [-0.48, -0.55, -0.7]) expect(await days(stood, 0)).toBe(0);
+    const [near, further, far] = [await days(-0.48, 0.7), await days(-0.55, 0.7), await days(-0.7, 0.7)];
+    expect(near).toBeGreaterThan(60);
+    expect(further).toBeGreaterThan(20);
+    expect(further).toBeLessThan(near);
+    expect(far).toBe(0);
+    // It comes by and by, with the ice.
+    expect(await days(-0.48, 0.35)).toBeLessThan(near / 2);
+  });
+
   test('make fields white and leave woods dark, and change nothing of what is white already', async () => {
     const [wood, field, ice] = [
       [0.02, 0.035, 0.015],

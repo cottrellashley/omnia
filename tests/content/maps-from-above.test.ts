@@ -208,7 +208,9 @@ describe('the ice on the sea of the Earth', () => {
     ] as const) {
       expect(daysOfIce(lon, lat, 0), `${lon}, ${lat}`).toBe(0);
     }
-    expect(daysOfIce(150, 57, 0)).toBeGreaterThan(60);
+    // Before the Shantar Islands, where it lies longest in the Sea of Okhotsk, at the head of the Baltic, and in Hudson Bay.
+    expect(daysOfIce(139, 55, 0)).toBeGreaterThan(100);
+    expect(daysOfIce(22, 65, 0)).toBeGreaterThan(40);
     expect(daysOfIce(-86, 60, 0)).toBeGreaterThan(150);
     expect(daysOfIce(0, 88, 0)).toBe(365);
   });

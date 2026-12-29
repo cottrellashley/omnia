@@ -1071,7 +1071,7 @@ picture:
       times: times.png
       times hash: 0123456789abcdef0123456789abcdef
   ice:
-    - { date: 1000, every: 100 years, shares: [0, 0.5, 1] } # says: ?
+    - { date: 1000, every: 100 years, shares: [0, 0.5, 1] } # says: The last of these 3 shares would be the one of 1200-07-02 00:00:00, and the next in the list begins no later than that.
     - { date: 1200, share: 0 }
 evidence: [{ source: block:good/source, sure: made up }]
 
@@ -1096,7 +1096,7 @@ picture:
       times: times.png
       times hash: 0123456789abcdef0123456789abcdef
   sea:
-    - { date: 1000, every: 600 years, heights: [-20, -10, 0] } # says: ?
+    - { date: 1000, every: 600 years, heights: [-20, -10, 0] } # says: The last of these 3 heights would be the one of 2200-07-02 12:00:00, and that is later than the present of the release.
 evidence: [{ source: block:good/source, sure: made up }]
 
 ---
@@ -1120,7 +1120,7 @@ picture:
       times: times.png
       times hash: 0123456789abcdef0123456789abcdef
   sea:
-    - { date: 1000, every: 600 years, heights: [-20] } # says: ?
+    - { date: 1000, every: 600 years, heights: [-20] } # says: "heights" is [-20]. Give a list of 2 or more.
     - { date: 1800, metres: 0 }
 evidence: [{ source: block:good/source, sure: made up }]
 
@@ -1146,7 +1146,7 @@ picture:
       times hash: 0123456789abcdef0123456789abcdef
   ice:
     - { date: 1000, share: 0 }
-    - { date: 1100, every: 100 years, shares: [0, 0, 0] } # says: ?
+    - { date: 1100, every: 100 years, shares: [0, 0, 0] } # says: The share is the same before this and after it. Take this out.
     - { date: 1500, share: 0 }
     - { date: 1600, share: 1 }
 evidence: [{ source: block:good/source, sure: made up }]
