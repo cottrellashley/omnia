@@ -243,6 +243,17 @@ export function measuredAt<Seen extends ExtentOver>(seen: Seen, width: number): 
 }
 
 /**
+ * The same flat picture, with its middle taken along the line of sight to a place that lies so many metres nearer to the eye.
+ * Nothing that is seen goes anywhere by that.
+ */
+export function nearerBy(stand: Stand, metres: number): Stand {
+  const { ground, nearer } = stand;
+  if (!ground) return { ...stand, nearer: nearer + metres };
+  const near = { ...ground.near, at: minus(ground.near.at, [0, 0, metres]) };
+  return { ...stand, nearer: nearer + metres, ground: { ...ground, near } };
+}
+
+/**
  * With the stars in front, the eye looks from the side that the pair names along the axes of the chosen thing. While
  * what the picture is about is only a mark, up is that of what it lies in, and on the way in it turns to its own.
  */

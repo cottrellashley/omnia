@@ -147,7 +147,7 @@ export interface HeightsUnder {
 
 export function heightsUnder(
   known: Known,
-  { outside, ground, place }: GroundOnBall,
+  { outside, ground, place }: Omit<GroundOnBall, 'ball'>,
   date: ExactDate,
 ): HeightsUnder {
   const { finest } = ground.heights ?? FLAT;

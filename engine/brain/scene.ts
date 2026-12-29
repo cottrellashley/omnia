@@ -1,12 +1,14 @@
 import type { View, Window } from '../../contract/view.ts';
 import type { Known } from '../plan/known.ts';
+import type { RestsOn } from '../plan/plan.ts';
 import type { BallSeen } from './globe.ts';
 import { type GroundOnBall, groundsOn } from './land.ts';
 import { type LooksAsked, looksAsked } from './looks.ts';
+import { landThere } from './on-land.ts';
 import { atItsHour } from './racing.ts';
 import { type Here, type PageInside, roundOf } from './round.ts';
 import { halvesOf } from './shares.ts';
-import { type Stand, standOf } from './stand.ts';
+import { nearerBy, type Stand, standOf } from './stand.ts';
 import { type Asked, staysAsked } from './standing.ts';
 import { ballsCloseBy, ballsWithLooks } from './things.ts';
 import { type Under, underMiddle } from './under.ts';
@@ -15,11 +17,14 @@ import { GROUND_JOIN, sizeOf } from './widths.ts';
 
 /** What lies in a picture, before it is said how any of it is drawn. */
 export interface Scene {
+  /** How the picture stands. Where land lies in its middle, everything is counted from there. */
   readonly stand: Stand;
   /** The ways to what the picture is about, and to what was chosen before. */
   readonly ways: readonly [Along, ...Along[]];
   /** The ways to the places on the ground that have the middle of the picture in them. */
   readonly places: readonly Along[];
+  /** What says how high the land lies in the middle of the picture. */
+  readonly restsOn: RestsOn;
   readonly here: readonly Here[];
   /** The balls in space with how far their light has come out. */
   readonly lights: readonly Here[];
@@ -43,9 +48,10 @@ export interface Scene {
 export function sceneOf(known: Known, view: View, window: Window): Scene | undefined {
   const found = standOf(known, view);
   if (!found) return undefined;
-  const stand = atItsHour(found);
-  const ways = waysThrough(known, view, stand);
-  const places = waysUnder(known, ways, view.date);
+  const told = waysIn(known, view, atItsHour(found));
+  const land = landThere(known, [...told.ways, ...told.places], view.date);
+  const isTold = land.nearer === 0;
+  const { stand, ways, places } = isTold ? told : waysIn(known, view, nearerBy(told.stand, land.nearer));
   const { things: here, lights, pages } = roundOf(known, [...ways, ...places], view);
   const closest = ways.map((along) => closestOn(along, here));
   const halves = halvesOf(window);
@@ -54,7 +60,28 @@ export function sceneOf(known: Known, view: View, window: Window): Scene | undef
   const looks = looksAsked(known, ballsWithLooks(here, stand, halves), view);
   const standing = once(() => staysAsked(known, view, window, balls));
   const under = once(() => underMiddle(known, view.date, grounds, standing));
-  return { stand, ways, places, here, lights, pages, closest, balls, grounds, looks, standing, under };
+  const { restsOn } = land;
+  return {
+    stand,
+    ways,
+    places,
+    restsOn,
+    here,
+    lights,
+    pages,
+    closest,
+    balls,
+    grounds,
+    looks,
+    standing,
+    under,
+  };
+}
+
+/** A picture with the ways that it is told along. */
+function waysIn(known: Known, view: View, stand: Stand): Pick<Scene, 'stand' | 'ways' | 'places'> {
+  const ways = waysThrough(known, view, stand);
+  return { stand, ways, places: waysUnder(known, ways, view.date) };
 }
 
 /** Works something out when it is first asked for, and then never again. */
