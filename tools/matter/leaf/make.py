@@ -1,17 +1,20 @@
-"""python leaf.py <out.yaml> <1rwt.cif.gz> <3jcu.cif.gz> [step ...]: the way into a leaf, or some steps of it alone."""
+"""The way into a leaf: python leaf/make.py <out.yaml> [step ...]. It reads the proteins 1rwt and 3jcu."""
+import os
 import sys
 import numpy as np
+sys.path.insert(1, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "shared"))
 import sample as written
 from sample import NM, Sample, UM
-import leaf_blade as outside
-import leaf_layers as cut
-import leaf_grain as inside
-import leaf_harvester as light
-import leaf_molecule as last
-import leaf_told as words
+import blade as outside
+import layers as cut
+import grain as inside
+import harvester as light
+from measured import protein
+import molecule as last
+import words
 
 A = 1e-10
-out, harvesters, trap, *steps = sys.argv[1:]
+out, *steps = sys.argv[1:]
 # A leaf has thousands of solids, and digits that nobody needs would make its pages too heavy.
 written.FINE = 5e-7
 leaf = cut.Leaf()
@@ -21,8 +24,8 @@ cell, grain_at, beside = cut.cell(leaf)
 told = inside.Grain()
 stack, skin_at = inside.stack()
 stack_at = told.stacks[0][0]
-harvester = light.Harvester(harvesters)
-skins, harvester_at = light.skins(harvester, trap)
+harvester = light.Harvester(protein("1rwt"))
+skins, harvester_at = light.skins(harvester, protein("3jcu"))
 harvest, _ = light.harvest(harvester)
 atoms = harvester.pigments("CLA")[(*harvester.before, "CLA")]
 molecule, molecule_at, reach, _, _ = last.molecule(atoms, None)

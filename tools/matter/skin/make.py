@@ -1,18 +1,20 @@
-"""python skin.py <out.yaml> <3tnu.cif.gz>: the way into skin."""
+"""The way into skin: python skin/make.py <out.yaml>. It reads the protein 3tnu."""
+import os
 import sys
 import numpy as np
+sys.path.insert(1, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "shared"))
 from sample import NM, Look, Piece, Sample, UM, MM
-import skin_cell as single
-import skin_threads as inside
+import cell as single
+import threads as inside
 from clouds import clouds, middle_of
 from links import GROUPS, upon
-from measured import atoms_of
+from measured import atoms_of, protein
 from proteins import balls, laid_along, one_link
-from skin_told import ABOUT, told
+from words import ABOUT, told
 from told import recipe
 
 A = 1e-10
-out, chains = sys.argv[1:3]
+out = sys.argv[1]
 SKIN = Look("#c89a7c", rough=0.42, glow=0.012, look="furrowed", wide=1.0e-3)
 WIDE, DEEP, HALF = 2.45, 1.8, 0.6  # How far the piece reaches from its middle, in mm.
 CUT = (125, 60, 85)  # The same for the piece with its layers, in thousandths of that. It lies in the upper front edge of the first.
@@ -21,7 +23,7 @@ WASHES = {("A", "C"): "#e3b583", ("B", "C"): "#c0786a", "N": "#8f7be6", "O": "#5
 
 cell, thread_at = single.cell()
 threads, coil_at = inside.threads()
-atoms = [one for one in atoms_of(chains) if one[2] != "HOH"]
+atoms = [one for one in atoms_of(protein("3tnu")) if one[2] != "HOH"]
 ring = np.mean([at for chain, n, _, name, _, at in atoms if (chain, n) == CHOSEN and name in ("CG", "CZ", "CE1", "CE2")], axis=0)
 atoms = laid_along(atoms, ring)
 reach = max(np.linalg.norm(at) for *_, at in atoms)

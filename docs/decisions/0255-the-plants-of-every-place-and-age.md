@@ -35,7 +35,7 @@
 
 **A needle, a frond, a blade of grass and moss are parts of their own,** so that each can get a way in of its own. Where a ground says nothing of them by name, they count as leaves. So a fir of a town that was described before still leads into a leaf.
 
-**The scripts that made our materials are in the repository,** in `tools/matter`: those of the leaf, cloth, skin, hair, leather, rubber and glass fibre ([D-0138](0138-the-way-into-what-grows.md)). Whoever makes the way into a needle or into bark begins there.
+**The programs that wrote our materials are in the repository,** in `tools/matter`: those of the leaf, cloth, skin, hair, leather, rubber and glass fibre ([D-0138](0138-the-way-into-what-grows.md)). [Their page](../../tools/matter/shared/README.md) says how to run them. Whoever makes the way into a needle or into bark begins there.
 
 ## Why
 

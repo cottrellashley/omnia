@@ -1,24 +1,26 @@
-"""python leather.py <out.yaml> <1cag.cif.gz>: the way into leather."""
+"""The way into leather: python leather/make.py <out.yaml>. It reads the protein 1cag."""
+import os
 import sys
 import numpy as np
+sys.path.insert(1, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "shared"))
 from sample import NM, Look, Piece, Sample, UM, MM
-import leather_inside as inside
+import inside
 from clouds import clouds, middle_of
-from measured import atoms_of
+from measured import atoms_of, protein
 from proteins import balls, laid_along, one_link
 from told import recipe
-from leather_told import ABOUT, told
+from words import ABOUT, told
 from links import GROUPS, upon
 
 A = 1e-10
-out, chains = sys.argv[1:3]
+out = sys.argv[1]
 LEATHER = Look("#6a4530", rough=0.44, look="furrowed", wide=1.0e-3)
 WIDE, DEEP, HALF = 2.5, 1.75, 0.7  # How far the piece reaches from its middle, in mm.
 CHOSEN = ("A", 17)
 WASHES = {("A", "C"): "#e3b583", ("B", "C"): "#c0786a", ("C", "C"): "#9c7a4e", "N": "#8f7be6", "O": "#5b93e8"}
 bundles, thread_at = inside.bundles()
 threads, helix_at = inside.threads()
-atoms = [one for one in atoms_of(chains) if one[2] not in ("HOH", "ACY")]
+atoms = [one for one in atoms_of(protein("1cag")) if one[2] not in ("HOH", "ACY")]
 ring = np.mean([at for chain, n, _, name, _, at in atoms if (chain, n) == CHOSEN and name in ("CB", "CG", "CD")], axis=0)
 atoms = laid_along(atoms, ring)
 reach = max(np.linalg.norm(at) for *_, at in atoms)

@@ -2,7 +2,7 @@
 import math
 import numpy as np
 from sample import Look, Piece, Sample, UM, turn_between
-from leaf_spread import cells_of, drawn_in, relaxed, without_short_sides
+from spread import cells_of, drawn_in, relaxed, without_short_sides
 
 # All in thousandths of a millimetre. The leaf is 298 thick, and the green cells take 215 of that.
 WIDE, DEEP, TOP = 222.0, 146.0, 149.0

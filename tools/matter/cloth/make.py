@@ -1,14 +1,16 @@
-"""python cloth.py <out.yaml>: the way into a piece of cloth."""
+"""The way into a piece of cloth: python cloth/make.py <out.yaml>."""
+import os
 import sys
 import numpy as np
+sys.path.insert(1, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "shared"))
 from sample import NM, Sample, UM, MM
-import cloth_weave as outside
-import cloth_yarn as thread
-import cloth_fibre as single
-import cloth_fibrils as wall
-import cloth_crystal as sheets
+import weave as outside
+import yarn as thread
+import fibre as single
+import fibrils as wall
+import crystal as sheets
 from clouds import clouds, middle_of
-from cloth_told import ABOUT, told
+from words import ABOUT, told
 from told import recipe
 
 A = 1e-10

@@ -1,6 +1,16 @@
 """Reads the atoms of a measured structure."""
 import gzip
+import os
+import sys
 import numpy as np
+
+
+def protein(name):
+    """The file of a protein of the Protein Data Bank, in the folder that the variable PROTEINS names."""
+    path = os.path.join(os.environ.get("PROTEINS", "."), f"{name}.cif.gz")
+    if not os.path.exists(path):
+        sys.exit(f"There is no {path}. Load {name}.cif.gz from the Protein Data Bank, and name its folder in PROTEINS.")
+    return path
 
 
 def atoms_of(path):

@@ -1,9 +1,11 @@
-"""python glass_fibre.py <out.yaml>: the way into the hull of a yacht, as far as its fibres of glass."""
+"""The way into the hull of a yacht, as far as its fibres of glass: python glass-fibre/make.py <out.yaml>."""
 import math
+import os
 import sys
 import numpy as np
-from glass_fibre_told import ABOUT, told
-from rubber_road import stone
+sys.path.insert(1, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "shared"))
+from words import ABOUT, told
+from stone import stone
 from sample import MM, UM, Look, Piece, Sample, about_from, matrix_of, turn_between
 from told import recipe
 

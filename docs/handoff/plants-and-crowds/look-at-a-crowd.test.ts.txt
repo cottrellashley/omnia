@@ -1,0 +1,48 @@
+// Draws plants, or whatever else stands by the many, on the empty ground of the tiny town, and writes each picture as a PNG.
+//
+//   cp docs/handoff/plants-and-crowds/look-at-a-crowd.test.ts.txt tests/draw/look-at-a-crowd.test.ts
+//   CROWDS='[{"name":"all","look":"palm","groups":[{"stand":[[80,90,12,5]]}]}]' \
+//   LOOKS='[["palm-whole",[80,90],18,5],["palm-leaf",[80,90],0.8,11]]' \
+//   npx vitest run tests/draw/look-at-a-crowd.test.ts --testTimeout 160000
+//
+// CROWDS is what `crowds` is in the recipe of a ground. A tree is told by its place to the east and the north, its height and
+// the width of its crown, all in metres. LOOKS is a list of pictures: the name of each, its place, its width in metres, how
+// high its middle lies over the ground, and how many hours after noon it is, if any. DAY counts from the start of the year
+// 2000, and says how far the year has gone. The pictures go to the folder in OUT, or else to /tmp/looks.
+//
+// The software chip takes some 5 to 20 seconds for a picture. Take the copy away again before you commit.
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { expect, test } from 'vitest';
+import type { World } from '../../contract/world.ts';
+import { coarser, cooked } from '../cook/cooked.ts';
+import { tinyWorld } from '../worlds/worlds.ts';
+import { openDrawing } from './drawn.ts';
+import { TownFromAbove } from './from-above.ts';
+import { startBrowser } from './kept.ts';
+import { seenFromAbove } from './straight.ts';
+
+const { CROWDS = '[]', LOOKS = '[]', DAY = '9000', OUT = '/tmp/looks' } = process.env;
+const WINDOW = { width: 900, height: 700 };
+
+test('look', async () => {
+  mkdirSync(OUT, { recursive: true });
+  const browser = await startBrowser(resolve(import.meta.dirname, '../..'));
+  const world = tinyWorld('one');
+  const parts = world.parts.map((part) => {
+    const isTown = part.kind === 'ground' && part.crowds.length > 0;
+    return isTown ? { ...part, buildings: [], bridges: [], crowds: JSON.parse(CROWDS) } : part;
+  });
+  const own = { ...world, parts } as World;
+  const whole = await cooked(seenFromAbove(coarser(own, 16), 90, { from: 45, to: 22.5 }));
+  const drawn = await openDrawing(browser, whole, WINDOW);
+  const town = new TownFromAbove(whole, drawn);
+  for (const [name, place, width, up = 0, hours = 0] of JSON.parse(LOOKS)) {
+    const noon = town.noonOf(Number(DAY), place);
+    const date = { ...noon, nanoseconds: (noon.nanoseconds + hours * 3.6e12) % 86_400e9 };
+    await drawn.draw(town.planAt(place, date, width, up));
+    writeFileSync(resolve(OUT, `${name}.png`), await drawn.page.screenshot());
+  }
+  await browser.close();
+  expect(drawn.faults).toEqual([]);
+});

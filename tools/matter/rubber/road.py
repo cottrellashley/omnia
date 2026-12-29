@@ -2,7 +2,7 @@
 import math
 import numpy as np
 from sample import MM, UM, Look, Piece, about_from
-from scipy.spatial import ConvexHull
+from stone import stone
 from scipy.spatial.transform import Rotation
 
 WASH = "#1d1e20"  # The tyres of the cars in the streets have the same colour.
@@ -12,14 +12,6 @@ CRUMB = [Look(wash, rough=0.66, look="wrinkled", wide=6.0e-6) for wash in ("#232
 FAR_CRUMB = [Look(wash, rough=0.7, look="wrinkled", wide=4.0e-5) for wash in ("#26272a", "#2c2d30")]
 QUARTZ = Look("#cfc8ba", rough=0.2, clear=0.35, look="glassy")
 HEAVY = {"quartz": ("#c9c3b6", 0.24, "glassy"), "feldspar": ("#cbb9a4", 0.4, "milky"), "rock": ("#8b8680", 0.6, "stony"), "brown rock": ("#8f7458", 0.62, "stony")}
-
-
-def stone(rng, long, wide, high, count=13):
-    """The corners of a broken grain."""
-    ways = rng.normal(size=(count, 3))
-    ways /= np.linalg.norm(ways, axis=1)[:, None]
-    corners = ways * np.array([long, wide, high]) * rng.uniform(0.82, 1.1, (count, 1))
-    return corners[ConvexHull(corners).vertices]
 
 
 def grains(rng, scale, wide, digits=None):

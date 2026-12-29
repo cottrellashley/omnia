@@ -2,7 +2,7 @@
 import math
 import numpy as np
 from sample import Look, Piece, NM, about_from, turn_between
-from leaf_spread import relaxed
+from spread import relaxed
 from measured import atoms_of
 
 A = 1e-10  # An angstrom.

@@ -1,12 +1,14 @@
-"""python rubber.py <out.yaml>: the way into rubber."""
+"""The way into rubber: python rubber/make.py <out.yaml>."""
+import os
 import sys
 import numpy as np
-import rubber_chains as inside
-import rubber_road as road
-import rubber_soot as black
+sys.path.insert(1, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "shared"))
+import chains as inside
+import road
+import soot as black
 from clouds import clouds, middle_of
 from links import GROUPS, upon
-from rubber_told import ABOUT, told
+from words import ABOUT, told
 from sample import NM, Sample, UM, MM
 from told import recipe
 

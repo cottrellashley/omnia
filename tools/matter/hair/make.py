@@ -1,10 +1,12 @@
-"""python hair.py <out.yaml>: the way into hair."""
+"""The way into hair: python hair/make.py <out.yaml>."""
+import os
 import sys
 import numpy as np
+sys.path.insert(1, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "shared"))
 from sample import NM, Sample, UM
-import hair_lock as outside
-import hair_inside as inside
-from hair_told import ABOUT, told
+import lock as outside
+import inside
+from words import ABOUT, told
 from told import recipe
 
 out = sys.argv[1]
