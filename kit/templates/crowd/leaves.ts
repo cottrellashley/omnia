@@ -1,3 +1,5 @@
+import type { Outline } from '../../looks/plants.ts';
+import { insideOf } from './outlines.ts';
 import { type Corner, crossed } from './shapes.ts';
 
 /*
@@ -20,8 +22,10 @@ const WOOD = CLUMPS * (1 + TWIGS * (1 + SHOOTS));
 const PIECES = 4;
 /** Half as long and half as wide as a leaf is, as the picture of a crown has it. */
 const LEAF = [0.021, 0.013] as const;
-/** How many pictures of round crowns there are, and of those that run to a point. The pointed ones come last. */
-const [ROUND_ONES, POINTED_ONES] = [10, 2];
+/** The pictures of crowns that run to a point come after so many round ones, and flat crowns after so many in all. */
+const [ROUND_ONES, FLAT_FROM] = [10, 12];
+/** A flat crown is 0.4 times as high as it is wide. So whatever lies ahead takes up more of its picture, and what lies up less. */
+const FLAT = [1.313, 0.525] as const;
 /** The picture of a crown reaches so far to every side of its middle. */
 const REACHES = 1.15;
 /** Leaves so far behind the foremost one still show past its edges. What lies deeper is not drawn. */
@@ -36,42 +40,23 @@ export interface MetInCrown {
   readonly along: readonly [Corner, Corner];
 }
 
-/** Which crown a tree has, whether it is seen in a mirror, and which sort of leaf it has. */
+/** Which of the pictures of crowns a plant has, whether it is seen in a mirror, and what its leaves look like. */
 export interface CrownOfTree {
   readonly crown: number;
   readonly isMirrored: boolean;
-  readonly leaf: 0 | 1 | 2;
+  readonly leaf: Outline;
   /** How many of its leaves have fallen, or are still to come out, from 0 to 1. */
   readonly gone: number;
 }
 
-/**
- * The crown of a tree, out of the number that it has by chance. The year says how many leaves the trees have there, from 0
- * to 1.
- */
-export function crownOf(chance: number, isPointed: boolean, leaves = 1): CrownOfTree {
-  const picture = chance >>> 24;
-  // Whatever runs to a point keeps its needles.
-  const early = (Math.imul(chance, 2_654_435_769) >>> 24) / 255;
-  return {
-    crown: isPointed ? ROUND_ONES + (picture % POINTED_ONES) : picture % ROUND_ONES,
-    isMirrored: chance % 2 === 1,
-    leaf: ((chance >>> 9) % 3) as 0 | 1 | 2,
-    gone: isPointed ? 0 : 1 - Math.min(1, Math.max(0, leaves * (1 + APART) - APART * early)),
-  };
-}
-
-/** One tree is ahead of another in autumn and behind it in spring, by so much of the time that it takes all of them. */
-const APART = 0.7;
-
 /** The first leaf or branch that shows at a place of a crown, or nothing where one sees through it. */
-export function metInCrown(
+export function metInClumps(
   { crown, isMirrored, leaf, gone }: CrownOfTree,
   [right, up]: readonly [number, number],
 ): MetInCrown | undefined {
   if (Math.max(Math.abs(right), Math.abs(up)) > REACHES + 2 * LEAF[0]) return undefined;
   const at = [isMirrored ? -right : right, up] as const;
-  const [long, wide] = SQUARES[leaf];
+  const [long, wide] = squareOf(leaf);
   const front = leavesNear(crown, at, LEAF[0] * Math.hypot(long, wide))
     .flatMap((near) => coverOf(near, at, leaf, isMirrored) ?? [])
     .sort((one, other) => other.toward - one.toward)
@@ -99,8 +84,8 @@ const [SMALLER, DEEPER] = [0.94, 0.22];
 /** A leaf of that picture goes softly, while so many of all the leaves fall. */
 const SOFTLY = 0.03;
 
-const NOTHING = Number.NEGATIVE_INFINITY;
-const ACROSS = [
+export const NOTHING = Number.NEGATIVE_INFINITY;
+export const ACROSS = [
   [1, 0, 0],
   [0, 1, 0],
 ] as const;
@@ -124,7 +109,7 @@ interface LeafNear {
 function coverOf(
   near: LeafNear,
   [right, up]: readonly [number, number],
-  sort: 0 | 1 | 2,
+  sort: Outline,
   isMirrored: boolean,
 ): (Pick<MetInCrown, 'toward' | 'along'> & { readonly near: LeafNear }) | undefined {
   const [x, y, z] = near.faces;
@@ -136,7 +121,7 @@ function coverOf(
   const along = ofLength1([cos - faces[0] * lies, sin - faces[1] * lies, -faces[2] * lies]);
   const aside = crossed(faces, along);
   // How much of both ways it takes to come to the place, in halves of the square that the leaf is cut out of.
-  const [long, wide] = SQUARES[sort].map((side) => side * LEAF[0]) as [number, number];
+  const [long, wide] = squareOf(sort).map((side) => side * LEAF[0]) as [number, number];
   const [ahead, above] = [right - near.middle[0], up - near.middle[1]];
   const area = along[0] * aside[1] - along[1] * aside[0];
   const [far, off] = [
@@ -211,7 +196,7 @@ function woodAt(crown: number, [right, up]: readonly [number, number], many: num
 }
 
 /** The chip draws a piece as two triangles. Both go from the right edge of its first end to its last one. */
-function onPiece(first: Float32Array, last: Float32Array, right: number, up: number): number {
+export function onPiece(first: Float32Array, last: Float32Array, right: number, up: number): number {
   const [rx, ry, lx, ly, begins] = first as unknown as Numbers5;
   const [sx, sy, mx, my, ends] = last as unknown as Numbers5;
   return Math.max(
@@ -271,12 +256,13 @@ function placesOf(crown: number, clump: number): Float32Array {
 function placesIn(crown: number, clump: number): Float32Array {
   const { middle, size } = clumpsOf(crown)[clump] as Clump;
   const places = new Float32Array(3 * LEAVES);
+  const thick = crown < FLAT_FROM ? 0.75 : 0.42;
   for (let at = 0; at < LEAVES; at += 1) {
     const dice = strewn(crown, clump * LEAVES + at + LIMBS, 11);
     const out = around(dice);
     // Most leaves of a clump lie on its outer side.
     const far = Math.sqrt(mix(0.25, 1.12, dice[2])) * size;
-    const [right, ahead, up] = [1.15 * far * out[0], 1.15 * far * out[1], 0.75 * far * out[2]];
+    const [right, ahead, up] = [1.15 * far * out[0], 1.15 * far * out[1], thick * far * out[2]];
     places.set(asSeen([middle[0] + right, middle[1] + ahead, middle[2] + up]), 3 * at);
   }
   return places;
@@ -289,7 +275,8 @@ function lookOf(crown: number, which: number): Pick<LeafNear, 'faces' | 'turned'
   const [dice, more, last] = [strewn(crown, own, 11), strewn(crown, own, 12), strewn(crown, own, 13)];
   const out = around(dice);
   const far = Math.sqrt(mix(0.25, 1.12, dice[2])) * size;
-  const place = [1.15, 1.15, 0.75].map((wide, axis) => {
+  const isFlat = crown >= FLAT_FROM;
+  const place = [1.15, 1.15, isFlat ? 0.42 : 0.75].map((wide, axis) => {
     return (middle[axis] as number) + (out[axis] as number) * far * wide;
   });
   const long = Math.max(Math.hypot(...place), 0.001);
@@ -297,7 +284,7 @@ function lookOf(crown: number, which: number): Pick<LeafNear, 'faces' | 'turned'
     return 0.42 * out[axis] + (0.38 * (place[axis] as number)) / long + 0.4 * (2 * more[axis] - 1);
   };
   return {
-    faces: ofLength1(asSeen([looks(0), looks(1), looks(2) + 0.12])),
+    faces: ofLength1(asSeen([looks(0), looks(1), looks(2) + (isFlat ? 0.5 : 0.12)])),
     turned: ROUND * last[0],
     falls: Math.min(mix(1 - early, last[2], 0.45), 0.999),
   };
@@ -328,6 +315,21 @@ function clumpsIn(crown: number): readonly Clump[] {
   const [lobes, first] = [2 + Math.floor(3 * more[0]), ROUND * more[1]];
   return Array.from({ length: CLUMPS }, (_, clump): Clump => {
     const [dice, more] = [strewn(crown, clump, 21), strewn(crown, clump, 22)];
+    if (crown >= FLAT_FROM) {
+      // Each limb carries a flat pad of clumps, and one sees between the pads.
+      const pad = clump % LIMBS;
+      const own = strewn(crown, pad, 23);
+      const far = 0.74 * Math.sqrt((pad + 0.5) / LIMBS) * mix(0.88, 1.1, own[0]);
+      const turn = 2.399_963_2 * pad + first;
+      const beside = clump < LIMBS ? 0 : 0.21 * Math.sqrt(dice[0]);
+      const up = 0.72 - 0.75 * far * far + 0.45 * (own[1] - 0.5) + 0.16 * (dice[2] - 0.5);
+      const middle = [
+        far * Math.cos(turn) + beside * Math.cos(ROUND * dice[1]),
+        FLAT[0] * (far * Math.sin(turn) + beside * Math.sin(ROUND * dice[1])),
+        FLAT[1] * up,
+      ] as const;
+      return { middle, seen: asSeen(middle), size: mix(0.075, 0.125, more[0]), early: more[2] };
+    }
     if (crown >= ROUND_ONES) {
       // From the top down it gets wider.
       const down = Math.sqrt(dice[2]);
@@ -362,7 +364,7 @@ export interface Strip {
 /** All the wood of a crown, the greatest first. */
 export function stripsIn(crown: number): readonly Strip[] {
   const middles = clumpsOf(crown).map(({ middle }) => middle);
-  const limbs = middles.slice(0, LIMBS).map(limbTo);
+  const limbs = middles.slice(0, LIMBS).map(crown < FLAT_FROM ? limbTo : flatLimbTo);
   const branches = middles.map((middle, clump) => limbs[clump] ?? branchTo(middle, limbs));
   const twigs = Array.from({ length: CLUMPS * TWIGS }, (_, which) => {
     const [clump, nth] = [which % CLUMPS, Math.floor(which / CLUMPS)];
@@ -395,6 +397,13 @@ function limbTo(ends: Corner): Strip {
   const low = mix(-0.95, -0.3, Math.min(1, Math.max(0, 0.75 * ends[2] + 0.4)));
   const bends: Corner = [0.36 * ends[0], 0.36 * ends[1], mix(low, ends[2], 0.58)];
   return { starts: [0, 0, low], bends, ends, wide: [0.027, 0.0085] };
+}
+
+/** All limbs of a flat crown spread from one place far under it. */
+function flatLimbTo(ends: Corner): Strip {
+  const foot = -0.9 * FLAT[1];
+  const bends: Corner = [0.42 * ends[0], 0.42 * ends[1], mix(foot, ends[2], 0.7)];
+  return { starts: [0, 0, foot], bends, ends, wide: [0.024, 0.009] };
 }
 
 /** Any other branch leaves the limb that comes nearest, a little before the place where that is so. */
@@ -532,17 +541,27 @@ function strewn(one: number, other: number, third: number): Corner {
 
 /* The outlines, as `shape_of` in the ground stage has them. */
 
-/** Half as long and half as wide as the square is that a leaf of each sort is cut out of, beside half its length. */
-const SQUARES = [
-  [1.25, 0.8],
-  [1.12, 1.12],
-  [1.5, 0.95],
-] as const;
+/** Half as long and half as wide as the square is that a leaf is cut out of, beside half its length. */
+function squareOf(outline: Outline): readonly [number, number] {
+  switch (outline) {
+    case 'lobes':
+      return [1.12, 1.12];
+    case 'a feather':
+      return [1.5, 0.95];
+    case 'a twig of needles':
+      return [1.9, 1.25];
+    case 'a fan':
+      return [1.35, 1.3];
+    default:
+      return [1.25, 0.8];
+  }
+}
 
 /** Whether a place on that square lies on the leaf: from its stalk at -1 to its tip at 1, and so far across. */
-function isOnLeaf(sort: 0 | 1 | 2, along: number, across: number): boolean {
-  if (sort === 0) return isOnBlade(along, Math.abs(across));
-  return sort === 1 ? isOnLobes(along, across) : isOnFeather(along, Math.abs(across));
+function isOnLeaf(sort: Outline, along: number, across: number): boolean {
+  if (sort === 'a blade') return isOnBlade(along, Math.abs(across));
+  if (sort === 'lobes') return isOnLobes(along, across);
+  return sort === 'a feather' ? isOnFeather(along, Math.abs(across)) : insideOf(sort, [along, across]) >= 0;
 }
 
 function isOnBlade(at: number, across: number): boolean {

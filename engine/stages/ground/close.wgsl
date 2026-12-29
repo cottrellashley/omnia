@@ -39,7 +39,8 @@ fn find(@builtin(workgroup_id) block: vec3u, @builtin(local_invocation_index) ow
   let tree = tree_in(rows[at]);
   let stay = stays[page.first + tree.row];
   if !is_drawn(stay, page) { return; }
-  let grown = grown_of(tree, stay, page);
+  let plant = plant_of(tree.sort);
+  let grown = grown_of(tree, plant, stay, page);
   let half = grown.half * page.metre;
   let out = in_leaves(2 * half / pixel_at(grown.middle.z, eye));
   if out <= 0 { return; }
@@ -50,7 +51,7 @@ fn find(@builtin(workgroup_id) block: vec3u, @builtin(local_invocation_index) ow
   let found = atomicAdd(&draws[0].many, 1);
   atomicAdd(&draws[1].many, 1);
   if found >= arrayLength(&close_ones) { return; }
-  let year = in_year(tree, page);
+  let year = in_year(tree, plant, page);
   var lamps = 0.0;
   if eye.lit > 0 { lamps = lamplight_at(grown.foot - up * over_flat(grown.foot, page), eye); }
   close_ones[found] = CloseTree(
@@ -58,7 +59,7 @@ fn find(@builtin(workgroup_id) block: vec3u, @builtin(local_invocation_index) ow
     half,
     year.colour,
     long,
-    picture_of(tree) | ((tree.chance & 1) << 8),
+    picture_of(tree, plant) | ((tree.chance & 1) << 8) | (PLANT_OF[tree.sort] << 9),
     page.ball,
     tree.chance,
     out,

@@ -51,7 +51,12 @@ export type PartName =
   | 'roadway'
   | 'stonework'
   | 'beam'
-  | 'timber';
+  | 'timber'
+  | 'needle'
+  | 'blade'
+  | 'frond'
+  | 'moss'
+  | 'spine';
 
 /** A piece of what covers the ground. */
 export interface CoverToMeet {

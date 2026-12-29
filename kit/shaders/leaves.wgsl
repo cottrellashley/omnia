@@ -19,24 +19,30 @@ const WOOD = CLUMPS * (1 + TWIGS * (1 + SHOOTS));
 const PIECES = 4u;
 // Half as long and half as wide as a leaf is.
 const LEAF = vec2f(0.021, 0.013);
-// The last of the crowns run to a point, as firs do.
+// The next of the crowns run to a point, as firs do. After them come those that are flat above, as acacias are.
 const ROUND_ONES = 10u;
+const FLAT_FROM = 12u;
+// A flat crown is 0.4 times as high as it is wide. So whatever lies ahead takes up more of its picture, and what lies up less.
+const FLAT = vec2f(1.313, 0.525);
 
 struct Form {
   // How far the crown reaches along each axis: to the right, ahead and up.
   wide: vec3f,
   // Its outline has a few lobes: how many, and where the first of them is.
   lobes: vec2f,
-  // Whether it runs to a point.
+  // Whether it runs to a point, or is flat above.
   is_pointed: bool,
+  is_flat: bool,
 }
 
 fn form_of(crown: u32) -> Form {
   let dice = strewn(vec3u(crown, 1, 1));
   let more = strewn(vec3u(crown, 1, 2));
-  let is_pointed = crown >= ROUND_ONES;
+  let is_flat = crown >= FLAT_FROM;
+  let is_pointed = crown >= ROUND_ONES && !is_flat;
   let wide = mix(vec2f(0.82), vec2f(1.14), dice.xy);
-  return Form(vec3f(wide, select(0.92, 1.0, is_pointed)), vec2f(2 + floor(3 * more.x), 6.2831853 * more.y), is_pointed);
+  let high = select(0.92, 1.0, is_pointed);
+  return Form(vec3f(wide, high), vec2f(2 + floor(3 * more.x), 6.2831853 * more.y), is_pointed, is_flat);
 }
 
 struct Clump {
@@ -57,6 +63,17 @@ fn clump_of(crown: u32, clump: u32, form: Form) -> Clump {
     let turn = 6.2831853 * more.x;
     let far = 0.62 * down * mix(0.55, 1.0, more.y);
     return Clump(vec3f(far * cos(turn), far * sin(turn), 1.0 - 1.75 * down), mix(0.07, 0.17, down), more.z, 0);
+  }
+  if form.is_flat {
+    // Each limb carries a flat pad of clumps, and one sees between the pads.
+    let pad = clump % BRANCHES;
+    let own = strewn(vec3u(crown, pad, 23));
+    let far = 0.74 * sqrt((f32(pad) + 0.5) / f32(BRANCHES)) * mix(0.88, 1.1, own.x);
+    let turn = 2.3999632 * f32(pad) + form.lobes.y;
+    let beside = select(0.21 * sqrt(dice.x), 0.0, clump < BRANCHES) * vec2f(cos(6.2831853 * dice.y), sin(6.2831853 * dice.y));
+    let up = 0.72 - 0.75 * far * far + 0.45 * (own.y - 0.5) + 0.16 * (dice.z - 0.5);
+    let flat = far * vec2f(cos(turn), sin(turn)) + beside;
+    return Clump(vec3f(flat.x, FLAT.x * flat.y, FLAT.y * up), mix(0.075, 0.125, more.x), more.y, more.z);
   }
   // There is little under a crown, and much on top.
   way.z = abs(way.z) * 1.15 - 0.45;
@@ -88,11 +105,13 @@ fn leaf_of(crown: u32, which: u32, form: Form) -> Leaf {
   let out_of_clump = around(dice.xy);
   // Most leaves of a clump lie on its outer side.
   let own_place = out_of_clump * sqrt(mix(0.25, 1.12, dice.z));
-  let place = grown.middle + own_place * grown.size * vec3f(1.15, 1.15, 0.75);
+  let place = grown.middle + own_place * grown.size * vec3f(1.15, 1.15, select(0.75, 0.42, form.is_flat));
   let from_middle = place / form.wide;
-  let deep = length(from_middle);
+  // Over a flat crown there is nothing but the sky.
+  let deep = select(length(from_middle), 1.0, form.is_flat);
   // A leaf looks out of its clump and out of the crown, a little up, and each a little its own way.
-  let faces = 0.42 * out_of_clump + 0.38 * place / max(length(place), 0.001) + 0.4 * (2 * more - 1) + vec3f(0, 0, 0.12);
+  let up = vec3f(0, 0, select(0.12, 0.5, form.is_flat));
+  let faces = 0.42 * out_of_clump + 0.38 * place / max(length(place), 0.001) + 0.4 * (2 * more - 1) + up;
   let open = clamp((deep - 0.3) / 0.62, 0, 1) * clamp(0.62 + 0.38 * own_place.z, 0.2, 1);
   let light = mix(0.74, 1.22, grown.light) * mix(0.66, 1.34, last.y);
   return Leaf(place, faces, last.x * 6.2831853, light, open, mix(1 - grown.early, last.z, 0.45));
@@ -128,13 +147,13 @@ fn strip_of(crown: u32, which: u32, form: Form) -> Strip {
 // The branch that ends in the middle of a clump.
 fn branch_to(crown: u32, clump: u32, form: Form) -> Strip {
   let ends = clump_of(crown, clump, form).middle;
-  if clump < BRANCHES { return limb_to(ends); }
+  if clump < BRANCHES { return limb_to(ends, form); }
   // It leaves the limb that comes nearest, a little before the place where that is so.
-  var parent = limb_to(ends);
+  var parent = limb_to(ends, form);
   var leaves_at = 0.0;
   var nearest = 1000.0;
   for (var limb = 0u; limb < BRANCHES; limb += 1) {
-    let other = limb_to(clump_of(crown, limb, form).middle);
+    let other = limb_to(clump_of(crown, limb, form).middle, form);
     let way = other.ends - other.starts;
     let share = saturate(dot(ends - other.starts, way) / dot(way, way));
     let far = distance(ends, along(other, share));
@@ -149,7 +168,12 @@ fn branch_to(crown: u32, clump: u32, form: Form) -> Strip {
 }
 
 // A limb leaves the stem the higher, the higher it leads. It goes up first, and then out.
-fn limb_to(ends: vec3f) -> Strip {
+fn limb_to(ends: vec3f, form: Form) -> Strip {
+  if form.is_flat {
+    // All limbs of a flat crown spread from one place far under it.
+    let foot = vec3f(0, 0, -0.9 * FLAT.y);
+    return Strip(foot, mix(foot, ends, vec3f(0.42, 0.42, 0.7)), ends, vec2f(0.024, 0.009));
+  }
   let starts = vec3f(0, 0, mix(-0.95, -0.3, saturate(0.75 * ends.z + 0.4)));
   let bends = mix(starts, ends, vec3f(0.36, 0.36, 0.58));
   return Strip(starts, bends, ends, vec2f(0.027, 0.0085));
@@ -201,7 +225,7 @@ fn told_strip(strip: Strip) -> ToldStrip {
       ends.x | (ends.y << 16),
       ends.z,
     ),
-    pack2x16unorm(strip.wide * 16),
+    pack2x16float(strip.wide),
   );
 }
 
@@ -211,7 +235,7 @@ fn strip_told(told: ToldStrip) -> Strip {
     from_steps(vec3u(places[0], places[0] >> 16, places[1])),
     from_steps(vec3u(places[1] >> 16, places[2], places[2] >> 16)),
     from_steps(vec3u(places[3], places[3] >> 16, places[4])),
-    unpack2x16unorm(told.wide) / 16,
+    unpack2x16float(told.wide),
   );
 }
 

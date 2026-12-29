@@ -1,3 +1,4 @@
+import { countsOf, growthIn } from '../../../kit/looks/plants.ts';
 import { CROWNS, DEPTH_FORMAT, LEAVES } from '../../../kit/shaders/pieces.ts';
 import type { Chip } from '../../gpu/chip.ts';
 import { giveBackPicture, makeBakedSheet, makeBufferPool, makeInnerPicture } from '../../gpu/pools.ts';
@@ -39,15 +40,19 @@ export async function paintCrowns(chip: Chip): Promise<Crowns> {
       compute: { module, entryPoint, constants },
     });
   };
-  const [paint, halve, keep, grow, ...paintsWood] = await Promise.all([
-    device.createRenderPipelineAsync({
-      label: 'crowns',
+  const paints = (label: string, vertex: string, fragment: string) => {
+    return device.createRenderPipelineAsync({
+      label,
       layout: 'auto',
-      vertex: { module, entryPoint: 'paint' },
-      fragment: { module, entryPoint: 'lay', targets: [{ format }, { format }] },
+      vertex: { module, entryPoint: vertex },
+      fragment: { module, entryPoint: fragment, targets: [{ format }, { format }] },
       primitive: { topology: 'triangle-strip' },
       depthStencil: { format: DEPTH_FORMAT, depthCompare: 'greater', depthWriteEnabled: true },
-    }),
+    });
+  };
+  const [paintClumps, paintSprays, halve, keep, grow, ...paintsWood] = await Promise.all([
+    paints('crowns', 'paint', 'lay'),
+    paints('crowns of palms, ferns and grass', 'paint_spray', 'lay_spray'),
     work('smaller crowns', 'halve'),
     work('leaves that show', 'keep', { SHOWN: room }),
     work('the wood of crowns', 'grow'),
@@ -104,8 +109,11 @@ export async function paintCrowns(chip: Chip): Promise<Crowns> {
         depthStoreOp: 'discard',
       },
     });
-    pass.setPipeline(paint);
-    pass.draw(4, strips, 0, layer * strips);
+    const growth = growthIn(layer);
+    const { stalks, leaves } = countsOf(growth);
+    const isSpray = growth.lies !== 'in clumps';
+    pass.setPipeline(isSpray ? paintSprays : paintClumps);
+    pass.draw(4, isSpray ? stalks * pieces + leaves : strips, 0, layer * strips);
     pass.end();
   }
   const pass = encoder.beginComputePass({ label: 'smaller crowns' });
@@ -134,6 +142,8 @@ export async function paintCrowns(chip: Chip): Promise<Crowns> {
   // The wood comes last, because the smaller copies are made from the larger ones and would thin it out.
   for (const [copy, [ofBranches, ofTwigs]] of shows.entries()) {
     for (let layer = 0; layer < many; layer += 1) {
+      // All others keep their leaves all the year.
+      if (growthIn(layer).lies !== 'in clumps') continue;
       const view = (sheets[1] as GPUTexture).createView({
         dimension: '2d',
         baseArrayLayer: layer,

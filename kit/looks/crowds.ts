@@ -39,7 +39,10 @@ export interface ThrownLight {
 /** What a car throws ahead of it. */
 const HEADLIGHTS: ThrownLight = { lamp: [0, 2.35, 0.65], beam: 17 };
 
-/** The number of a sort is its place in this list, so add at the end. There is room for 32. */
+/**
+ * The number of a sort is its place in this list, so add at the end. There is room for 64. What each plant looks like stands
+ * in `plants.ts`, by the same name.
+ */
 export const CROWDS = [
   { name: 'broadleaf', shows: 'trees with a round crown', measures: 'its own' },
   { name: 'conifer', shows: 'trees that run to a point', measures: 'its own' },
@@ -174,6 +177,22 @@ export const CROWDS = [
     closeFrom: 260,
     foam: 0.7,
   },
+  { name: 'palm', shows: 'palms, with long feathered leaves on a slender stem', measures: 'its own' },
+  { name: 'tree fern', shows: 'ferns on a stem as high as a tree', measures: 'its own' },
+  { name: 'cycad', shows: 'low thick stems with a crown of stiff feathered leaves', measures: 'its own' },
+  { name: 'fern', shows: 'ferns on the ground', measures: 'its own' },
+  { name: 'tussock', shows: 'tufts of grass', measures: 'its own' },
+  { name: 'scale tree', shows: 'poles with scales, which fork at the top', measures: 'its own' },
+  { name: 'giant horsetail', shows: 'horsetails as high as trees', measures: 'its own' },
+  { name: 'araucaria', shows: 'tall trees with rings of needled branches', measures: 'its own' },
+  { name: 'umbrella tree', shows: 'trees with a flat crown', measures: 'its own' },
+  { name: 'cactus', shows: 'cactuses with arms', measures: 'its own' },
+  { name: 'rain forest tree', shows: 'very high trees with a small crown and broad roots', measures: 'its own' },
+  { name: 'bush', shows: 'bushes that keep their leaves', measures: 'its own' },
+  { name: 'ginkgo', shows: 'ginkgos, with leaves like fans', measures: 'its own' },
+  { name: 'moss cushion', shows: 'cushions of moss', measures: 'its own' },
+  { name: 'forked stalks', shows: 'the first plants with a stalk, which have no leaves', measures: 'its own' },
+  { name: 'giant fungus', shows: 'bare columns, the largest that lived on land in their day', measures: 'its own' },
 ] as const satisfies readonly SortOfCrowd[];
 
 export type NameOfCrowd = (typeof CROWDS)[number]['name'];
