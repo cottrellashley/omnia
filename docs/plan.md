@@ -101,10 +101,11 @@ The repository gets one folder for each part of the design, and a test keeps the
 | `tools/gather` | Turns open map data of a place into recipes: its heights, what covers it, and its buildings. It names no place, and is written in Python | Nothing of ours |
 | `tools/bodies` | Turns the open maps of whole planets and moons into recipes, with their pictures from above in sheets. Written in Python | Nothing of ours |
 | `tools/climate` | Turns a model of past climates and records of today's weather into the climate of the Earth by date. Written in Python | Nothing of ours |
+| `tools/earth` | The scripts that made the Earth as seen from above: its colours, shores and slopes, and its snow, ice, seas and lamps by date. They were written for this one job. Written in Python | Nothing of ours |
 | `tools/merge` | Merges a pull request into `main` when its turn has come, and otherwise says what it waits for | Nothing of ours |
 | `tools/numbers` | Reads a file of numbers from the rig, and says which limits it holds | `apps/rig` |
 | `tools/past` | Works out what stood in a region before today, from the map of today, dated facts and a way of building. It names no place | `contract` |
-| `tools/prove` | Draws both sides of a crossing, and runs the laws that need a picture | `cook`, `engine`, `kit`, `contract`, `limits`, `tools/browser` |
+| `tools/prove` | Draws both sides of a crossing, runs the laws that need a picture, and lays folded sheets out again | `cook`, `engine`, `kit`, `contract`, `limits`, `tools/browser` |
 | `tools/ride` | Takes the page along the whole way in a real browser, and says how it felt | `tools/browser`, `tools/build`, `apps/rig`, `engine` |
 | `tools/verify` | The one command and its checks | `tools/browser` |
 | `tests/` | The oracles, the list of photographed views, the faults, the two tiny worlds, and the gates as a file that tests read | Everything |
