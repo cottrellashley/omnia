@@ -5,6 +5,7 @@ import { FACES } from '../../../contract/tiles.ts';
 import { airRound, hillsOf, isLiving, numberOfLook } from '../../../kit/looks/looks.ts';
 import { steeperAt } from '../../../kit/looks/relief.ts';
 import { skyAt } from '../../../kit/looks/sky.ts';
+import { warmthOf } from '../../../kit/looks/warmth.ts';
 import { LAID } from '../../../kit/shaders/pieces.ts';
 import { type Box, boxRound, type Sight } from '../../plan/eye.ts';
 import { isCoverLate, showsThrough } from '../../plan/land.ts';
@@ -100,7 +101,7 @@ interface Sheet {
 
 /** The numbers of the balls of one picture. Those that the eye is near to come last, and at the very end the covered ones. */
 export class BallNumbers {
-  readonly balls = new Rows(BALLS, 60);
+  readonly balls = new Rows(BALLS, 64);
   readonly layers = new Rows(4096, 2);
   readonly sheets = new Rows(2048, 80);
   readonly carriers = new Rows(1024, 20);
@@ -194,6 +195,7 @@ export class BallNumbers {
       this.balls.broken(row + 44, ...pressedOf(ball));
       this.balls.whole(row + 47, coarse);
       this.balls.broken(row + 48, ...numbersOfDate(globe?.dated));
+      this.balls.broken(row + 60, ball.light ? warmthOf(ball.light.kelvin) : 1);
     }
   }
 
