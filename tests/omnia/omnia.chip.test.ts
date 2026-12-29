@@ -336,6 +336,28 @@ describe('round the picture', { timeout: PATIENCE }, () => {
     });
   });
 
+  test('the wheel zooms over what is written on the picture as well, and a list that goes on keeps it', async () => {
+    const page = await openPage('one');
+    await untilSaid(page, saidOf('one', FIRST));
+    let { width } = FIRST;
+    for (const written of ['#title', '#pause', '#ages', '#ruler', '#wordmark']) {
+      await page.hover(written, { force: true });
+      await page.mouse.wheel(0, 240);
+      width *= Math.exp(0.000477 * 240);
+      await untilLinked(page, isAsWide(width));
+    }
+    await page.keyboard.press('/');
+    const list = page.locator('#found');
+    await until(() => list.evaluate((all) => all.scrollHeight > all.clientHeight)).toBe(true);
+    await list.hover();
+    await page.mouse.wheel(0, 240);
+    await until(() => list.evaluate(({ scrollTop }) => scrollTop)).toBeGreaterThan(0);
+    // Over the field above the list it zooms again, by as much as it would have without the list.
+    await page.hover('#find-words');
+    await page.mouse.wheel(0, 240);
+    await untilLinked(page, isAsWide(width * Math.exp(0.000477 * 240)));
+  });
+
   test('the steps at its head lead out to all that lies round it', async () => {
     const page = await openPage('one');
     await untilSaid(page, saidOf('one', FIRST));
