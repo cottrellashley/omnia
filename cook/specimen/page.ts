@@ -45,10 +45,13 @@ interface FormInRows {
 }
 
 /** All that settles the page of a specimen. Its names, its words and its evidence are told in the directory. */
-export type SampleToLayOut = Pick<Specimen, 'id' | 'shows' | 'reach' | 'next' | 'medium' | 'pieces'>;
+export type SampleToLayOut = Pick<
+  Specimen,
+  'id' | 'shows' | 'reach' | 'surface' | 'next' | 'medium' | 'pieces'
+>;
 
-export function toLayOut({ id, shows, reach, next, medium, pieces }: Specimen): SampleToLayOut {
-  return { id, shows, reach, ...(next && { next }), medium, pieces };
+export function toLayOut({ id, shows, reach, surface, next, medium, pieces }: Specimen): SampleToLayOut {
+  return { id, shows, reach, ...(surface && { surface }), ...(next && { next }), medium, pieces };
 }
 
 /** Makes the page of a specimen. */
@@ -63,7 +66,7 @@ export function onPage(specimen: SampleToLayOut): {
   readonly entry: SpecimenOnPage;
   readonly rows: Rows;
 } {
-  const { id, reach, shows, medium, next } = specimen;
+  const { id, reach, shows, surface: around, medium, next } = specimen;
   const pin: Point = next?.at ?? [0, 0, 0];
   const rows: Rows = { forms: [], sides: [], copies: [], grains: [], near: [] };
   const surfaces: SurfaceOnPage[] = [];
@@ -215,6 +218,7 @@ export function onPage(specimen: SampleToLayOut): {
     };
   });
 
+  const round = around && surfaceOf({ clear: 0, glow: 0, ...around });
   const entry: SpecimenOnPage = {
     shows,
     middle: shares(minus([0, 0, 0], pin)),
@@ -227,6 +231,7 @@ export function onPage(specimen: SampleToLayOut): {
     pieces,
     ...(block && { block }),
     ...(cutOut && { cutOut }),
+    ...(round !== undefined && { round }),
   };
   const head: ContentHeader = {
     contract: VERSION,

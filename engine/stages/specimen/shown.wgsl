@@ -144,8 +144,35 @@ fn taken(@builtin(vertex_index) corner: u32) -> Taken {
   let mean = max(own / seen, vec3f(1e-4));
   around = max(around / f32(READ), vec3f(1e-5));
   let by = exp(mix(vec3f(log(ALONE)), log(around / mean), picture.kept));
-  if (picture.spread >= 0) { return Taken(all, by, mean, around); }
-  return Taken(all, by, thrown(vec3f(0.5), 1, out, vec3f(0, 0, 1), 1, 1), around);
+  if (picture.spread < 0) { return Taken(all, by, thrown(vec3f(0.5), 1, out, vec3f(0, 0, 1), 1, 1), around); }
+  if (picture.spread == 0 || samples[0].round == 0) { return Taken(all, by, mean, around); }
+  return Taken(all, by, mean_of_bed(middle, along), around);
+}
+
+// How far round the sample a bed is read that has a look of its own, in reaches, and for how many places its colour counts.
+const READ_ROUND = 5.0;
+const TOLD_COUNTS = 8.0;
+
+// The mean of the light of such a bed, wherever nothing else stands on it. The places lie closer together near the sample,
+// because in the end no more than that is seen of it.
+fn mean_of_bed(middle: vec3f, along: vec3f) -> vec3f {
+  let out = picture.face.xyz;
+  let across = cross(out, along);
+  var sum = TOLD_COUNTS * thrown(samples[0].taken_on.rgb, 1, out, vec3f(0, 0, 1), 1, 1);
+  var counted = TOLD_COUNTS;
+  for (var nth = 0; nth < READ; nth += 1) {
+    let away = READ_ROUND * samples[0].reach * (f32(nth) + 0.5) / f32(READ);
+    let angle = 2.399963 * f32(nth);
+    let place = middle - picture.sunk * out + away * (cos(angle) * along + sin(angle) * across);
+    let at = floor(drawn_at(place, picture.perspective) * vec2f(1, -1) / picture.pixel + picture.size / 2);
+    if (any(at < vec2f(0)) || any(at >= picture.size)) { continue; }
+    let pixel = vec2i(at);
+    let point = (at + 0.5 - picture.size / 2) * vec2f(1, -1) * picture.pixel;
+    if (!in_the_bed(seen_at(point, textureLoad(depths, pixel, 0)))) { continue; }
+    sum += textureLoad(source, pixel, 0).rgb;
+    counted += 1;
+  }
+  return max(sum / counted, vec3f(1e-4));
 }
 
 // The middle of the side that the sample was cut from, as the eye sees it.
@@ -176,6 +203,10 @@ fn seen_at(point: vec2f, depth: f32) -> Seen {
 // Nearer to the bed than this share of the reach, a place counts as lying in it.
 const IN_THE_BED = 0.002;
 
+fn in_the_bed(seen: Seen) -> bool {
+  return abs(seen.deep - picture.sunk) < IN_THE_BED * samples[0].reach;
+}
+
 @fragment
 fn shown(in: Taken) -> @location(0) vec4f {
   let pixel = vec2i(in.corner.xy);
@@ -198,9 +229,10 @@ fn shown(in: Taken) -> @location(0) vec4f {
   let left = still_lit(point);
   if (depth <= 0) { return vec4f(given, 1) * (1 - left); }
   let seen = seen_at(point, depth);
-  let is_block = picture.spread > 0;
+  let has_look = picture.spread > 0;
+  let is_block = has_look && samples[0].round == 0;
   // How much of the sample shows there. Its look spreads from the middle of the face outward.
-  let shows = picture.shows * (1 - smoothstep(0.35, 1.0, seen.far / select(picture.cut.z, picture.spread, is_block)));
+  let shows = picture.shows * (1 - smoothstep(0.35, 1.0, seen.far / select(picture.cut.z, picture.spread, has_look)));
   if (picture.spread == 0) { return vec4f(given, 1) * max(1 - left, shows); }
 
   // The surface takes on the fine look of the sample, and keeps its own light, its joints and its shadows. What has another
@@ -209,7 +241,7 @@ fn shown(in: Taken) -> @location(0) vec4f {
   let look = light / in.mean;
   let other = distance(normalize(there + 1e-5), normalize(in.around + 1e-5));
   let fine = there * mix(look, vec3f(dot(look, vec3f(0.3, 0.6, 0.1))), smoothstep(0.08, 0.25, other));
-  let is_bed = abs(seen.deep - picture.sunk) < IN_THE_BED * samples[0].reach;
+  let is_bed = in_the_bed(seen);
   if (!is_bed && is_block) { return vec4f(mix(given, fine, picture.stays), 1); }
   which = 0;
   let dusk = behind(point) * ALONE * (1 - 0.32 * alone * smoothstep(0.35, 1.15, length(point)));
