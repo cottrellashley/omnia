@@ -188,6 +188,7 @@ They come in one by one. A page without a link was still in a pull request when 
 |---|---|
 | This page | Where to begin |
 | [joins.md](joins.md) | How each scale and each moment gives way to the next: how to look, where each join is set, what usually is the cause of a fault, what is open |
+| `deep-space`, with 226 | All that lies beyond the planets, from the Big Bang to today: the web, the galaxies and stars with names, our galaxy, and the rocks and comets round the Sun. Where each piece is, and what comes next |
 | `moving-and-time`, right after 210 | Whatever moves the view, flights and time: the way from the Big Bang to now, and from the whole universe down to the satellite view. With a tool that plays on the page like a visitor |
 | `new-york`, with 195 or 208 | New York from the satellite view down to a material: what works, what comes next, and scripts that draw any of its places without a graphics chip |
 | `new-york-pack`, with 214 | The pack with all five boroughs since 1624: how it is made, put up and changed, and where its recipe came from |
@@ -196,5 +197,6 @@ They come in one by one. A page without a link was still in a pull request when 
 | `the-past`, with 224 | The past of the Earth and of New York: how it is made, run and checked, and where its data came from |
 | `fields-by-rule`, with 224 | Fields, lanes and villages by rule. Not finished, with the list of what is missing |
 | `how-little-data`, with 224 | The owner's research question, how little the Earth needs: the answer so far, and what is only estimated |
+| `into-matter`, with 197 | The ways from a surface down to its atoms: how to look at one and check it, how to make a new one, and which come next |
 | `speed`, right after 216 | How fast Omnia is, what is open with the worst first, how it is measured, and what was tried in vain |
 | `details`, with 222 | What is wrong or dull in Omnia, found by going through all of it, and how to look for more |
