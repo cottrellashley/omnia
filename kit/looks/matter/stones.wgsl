@@ -395,10 +395,10 @@ fn paved(speck: Speck, plainly: Looked) -> Looked {
     var cut_rough = rock.rough * 0.86;
     var cut_lean = rock.tilt;
     // The tops have been rubbed pale and smooth, and dust fills what is hollow in them. Some film is left toward their rims.
-    var usual = vec4f(0.095, 0.099, 0.095, 1.75);
-    if (kind == SPECKLED_GRANITE) { usual = vec4f(0.43, 0.40, 0.36, 2.4); }
-    if (kind == PALE_LIME) { usual = vec4f(0.56, 0.52, 0.45, 2.7); }
-    let tone = stuff.wash * usual.w * mix(0.55, 1.35, own.x) * mix(1.0, 0.76, afar);
+    var usual = vec4f(0.095, 0.099, 0.095, 1.45);
+    if (kind == SPECKLED_GRANITE) { usual = vec4f(0.43, 0.40, 0.36, 1.90); }
+    if (kind == PALE_LIME) { usual = vec4f(0.56, 0.52, 0.45, 2.10); }
+    let tone = stuff.wash * usual.w * mix(0.62, 1.28, own.x) * mix(1.0, 0.86, afar);
     var bare = tone * mix(vec3f(1), rock.wash / usual.rgb, 0.62) * (1 + 0.22 * fine.w + 0.10 * broad.w);
     let left = smoothstep(0.75, 0.05, top.inside + 0.40 * fine.w + 0.80 * broad.w + 2.6 * (own.z - 0.34));
     bare = mix(bare, film * (1.6 + 1.2 * fine.w), 0.88 * left);
