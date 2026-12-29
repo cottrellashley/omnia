@@ -12,6 +12,7 @@ import { makeFoot } from './foot.ts';
 import { followHands } from './hand.ts';
 import { makeNames } from './names.ts';
 import { openNewer } from './newer.ts';
+import type { Reader } from './pages/window.ts';
 import { calendarIn, makePanel } from './panel.ts';
 import { makeRuler } from './ruler.ts';
 import { listSources } from './sources.ts';
@@ -91,6 +92,28 @@ const standsOpen = openNewer(() => {
   location.reload();
 });
 
+// The reader only subscribes to pictures. Its code and illustrations wait for an explicit visit.
+let reader: Reader | undefined;
+const pages = byId<HTMLButtonElement>('open-pages');
+pages.addEventListener('click', async () => {
+  if (reader) {
+    reader.toggle();
+    return;
+  }
+  pages.disabled = true;
+  try {
+    const { makeReader } = await import('./pages/window.ts');
+    reader = makeReader();
+    if (last) reader.shown(last);
+    reader.toggle();
+  } catch {
+    byId('said').textContent = 'Pages could not open. Try again.';
+    pages.title = 'Pages could not open. Try again.';
+  } finally {
+    pages.disabled = false;
+  }
+});
+
 const names = makeNames(place, act);
 const [ruler, foot, steps] = [makeRuler(act), makeFoot(place, act), makeSteps(act)];
 const finder = makeFinder(place, act);
@@ -155,6 +178,7 @@ function hear(notice: Notice): void {
     for (const shown of [panel.shown, names.shown, ruler.shown, foot.shown, steps, finder.shown])
       shown(notice);
     if (notice.settled !== 'not here yet') nameOnPicture();
+    reader?.shown(notice);
     atRest(notice);
     standsOpen(notice);
   }

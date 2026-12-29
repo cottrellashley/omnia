@@ -87,6 +87,7 @@
 }
 .omnia #card {
   position: fixed;
+  z-index: 3;
   top: 0;
   left: 0;
   display: flex;
@@ -162,7 +163,7 @@
 .omnia header {
   top: 0;
   display: grid;
-  grid-template-columns: 1fr auto minmax(128px, 1fr);
+  grid-template-columns: minmax(124px, 1fr) minmax(0, auto) minmax(192px, 1fr);
   align-items: center;
   padding-block: var(--top) 44px;
   background: linear-gradient(180deg, #040913e6, #040913b8 45%, #04091352 76%, transparent);
@@ -253,7 +254,7 @@
   justify-self: end;
   width: 32px;
   height: 32px;
-  margin-right: 72px;
+  margin-right: 154px;
   padding: 0;
   background: none;
   transition: color 160ms;
@@ -394,7 +395,7 @@
   position: relative;
   grid-column: 1 / -1;
   width: 100%;
-  height: clamp(220px, 50vh, 500px);
+  height: clamp(220px, 50cqh, 500px);
   margin-bottom: 16px;
   cursor: ns-resize;
   touch-action: none;
@@ -643,7 +644,7 @@
   visibility: hidden;
 }
 /* This one stands first in its row. So nothing moves as it goes, and what goes on at the date has its room. */
-@media (min-width: 961px) {
+@container universe (min-width: 961px) {
   .omnia #time #flow[hidden] {
     display: none;
   }
@@ -851,13 +852,13 @@
 }
 
 /* Here other words stand beside the row. A name that it has room for only in part would run into them. */
-@media (min-width: 1081px) {
+@container universe (min-width: 1081px) {
   .omnia #steps-around button[data-cut="true"] {
     opacity: 0;
     pointer-events: none;
   }
 }
-@media (max-width: 1080px) {
+@container universe (max-width: 1080px) {
   .omnia header {
     grid-template-columns: 1fr auto;
     gap: 6px;
@@ -883,7 +884,7 @@
   }
 }
 /* No room for the date and the pace side by side. */
-@media (max-width: 960px) {
+@container universe (max-width: 960px) {
   .omnia #time {
     flex-wrap: wrap;
   }
@@ -901,15 +902,15 @@
     text-align: left;
   }
 }
-@media (max-width: 760px) {
-  .omnia {
+@container universe (max-width: 760px) {
+  #universe > * {
     --edge: 14px;
   }
   .omnia #side {
     width: 92px;
   }
   .omnia #ruler {
-    height: 34vh;
+    height: 34cqh;
   }
   .omnia #ruler-marks {
     display: none;
@@ -926,7 +927,7 @@
     display: none;
   }
 }
-@media (max-height: 520px) {
+@container universe (max-height: 520px) {
   .omnia footer {
     padding-top: 24px;
   }
@@ -934,19 +935,19 @@
     margin-top: 0;
   }
   .omnia #ruler {
-    height: 38vh;
+    height: 38cqh;
   }
   .omnia #ruler-marks {
     display: none;
   }
 }
 /* A phone on its side: the ruler keeps clear of the steps above it and of the pace below, and the name ends beside it. */
-@media (max-width: 760px) and (max-height: 520px) {
+@container universe (max-width: 760px) and (max-height: 520px) {
   .omnia #side {
     top: 43%;
   }
   .omnia #ruler {
-    height: 34vh;
+    height: 34cqh;
   }
   .omnia #happens {
     right: 88px;
@@ -960,5 +961,88 @@
     transition: none;
     animation: none;
     scroll-behavior: auto;
+  }
+}
+
+/* A docked window shares space with the actual picture and its controls. A floating one covers it. */
+#universe {
+  position: fixed;
+  inset: 0;
+  contain: layout paint;
+  container: universe / size;
+}
+#universe[data-dock="left"] {
+  left: 50%;
+}
+#universe[data-dock="right"] {
+  right: 50%;
+}
+@media (max-width: 699px) {
+  #universe[data-dock="left"] {
+    left: 0;
+    top: 50%;
+  }
+  #universe[data-dock="right"] {
+    right: 0;
+    bottom: 50%;
+  }
+}
+#universe #panel {
+  max-width: calc(100% - 2 * var(--edge));
+  max-height: calc(100% - var(--top) - 12px);
+}
+#open-pages {
+  position: absolute;
+  right: calc(var(--edge) + 67px);
+  top: calc(var(--top) + 4px);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 6px;
+  height: 32px;
+  font: inherit;
+  background: transparent;
+}
+#open-pages:is(:hover, [aria-expanded="true"]) {
+  color: var(--gold);
+}
+@container universe (max-width: 1080px) {
+  #open-pages {
+    top: calc(var(--top) - 4px);
+  }
+}
+@container universe (max-width: 370px) {
+  #open-pages span {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  .omnia #search {
+    margin-right: 103px;
+  }
+}
+@container universe (max-height: 430px) {
+  #universe:is([data-dock="left"], [data-dock="right"]) {
+    & #ruler,
+    & #what,
+    & #happens,
+    & #speed,
+    & #moments {
+      display: none;
+    }
+    & #time {
+      gap: 4px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    & #moment {
+      font-size: 13px;
+    }
+    & #running {
+      margin-top: 0;
+      gap: 8px;
+    }
+    & #side {
+      top: 45%;
+    }
   }
 }

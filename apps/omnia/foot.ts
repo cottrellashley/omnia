@@ -48,9 +48,15 @@ export function makeFoot(place: HTMLElement, act: (action: Action) => void): Foo
   let date: ExactDate | undefined;
   let isHeld = false;
   let size = sizeNow();
-  addEventListener('resize', () => {
-    size = sizeNow();
+  const resized = new ResizeObserver(() => {
+    const next = sizeNow();
+    if (size.across === next.across && size.down === next.down && size.line === next.line) return;
+    size = next;
+    drawn = undefined;
+    if (last) foot.shown(last);
   });
+  resized.observe(place);
+  resized.observe(line);
 
   back.addEventListener('click', () => act({ glide: { pace: 'flow back' } }));
   flow.addEventListener('click', () => act({ glide: { pace: 'flow' } }));

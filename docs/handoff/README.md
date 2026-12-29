@@ -165,6 +165,7 @@ They were gathered into `main` on 29 December 2026, and all the work that they t
 | Page | Topic |
 |---|---|
 | This page | Where to begin |
+| [pages.md](pages.md) | Read alongside the universe, pin an article, or add an interactive lesson |
 | [joins.md](joins.md) | How each scale and each moment gives way to the next: how to look, where each join is set, what usually is the cause of a fault, what is open |
 | [details.md](details.md) | What is wrong or dull in Omnia, found by going through all of it, and how to look for more |
 | [speed.md](speed.md) | How fast Omnia is, what is open with the worst first, how it is measured, and what was tried in vain |

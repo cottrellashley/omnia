@@ -594,7 +594,7 @@ A release names its data, the engine that draws it, and the look. It holds the r
 
 The engine tells the page what it is showing, as plain data, so that anything can be built to react to it. Whatever reacts can answer only with the actions that a person has.
 
-The Spotlight is the first thing built this way. A reading page, a guide, sound, and a spoken account of the picture for somebody who cannot see it can follow.
+The Spotlight and [Pages](handoff/pages.md) use this boundary. A guide, sound and a spoken account of the picture for somebody who cannot see it can follow.
 
 | Notice | Says | Known from |
 |---|---|---|
@@ -648,6 +648,8 @@ Two things that looked as if they sat on top belong to the engine in part.
 - **A journey is a record in the contract.** The engine reads it to load ahead, the rig plays it and a story is built on it. Music and cards stay on top.
 
 ## What sits on top
+
+[Pages](decisions/0273-the-pages-window.md) reads the notices of the picture in a separate window. It can follow the thing in view or stay on an article. Its links and figures have their own history and controls. A dock changes the space available to the engine.
 
 Everything from here to the promises sits on top of the engine and its contents, and is part of neither. The requirement on the engine is only that such things can be built with the notices and the actions, and with nothing else.
 
