@@ -19,7 +19,7 @@ Directory, material "rock": one page, d4fd41640206c488
 Directory, material "steel": one page, f07beceb56e2f0e1
 Directory, material "water": one page, cb71885ecbd8e339
 Directory, names piece 0: one page, 6536cc4dc4702c39
-Directory, root: one page, dabc0f74d8702de9
+Directory, root: one page, 4535aef19e92bc5e
 Directory, thing block:one/all: one page, aff97b7d9d083ad1
 Directory, thing block:one/galaxy: one page, b2c65a571932c621
 Directory, thing block:one/giant: one page, d798e7e153dadc28
