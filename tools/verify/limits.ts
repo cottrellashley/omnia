@@ -426,6 +426,7 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
       {
         'It comes in over # s': 'comesInSeconds',
         'a pause over # s': 'stopsInSeconds',
+        'it takes # s for half of the way round': 'turnsInSeconds',
         'it slows down over # s': 'endsInSeconds',
       },
     ],

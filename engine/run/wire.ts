@@ -8,13 +8,14 @@ import type { HearStays } from '../act/stays.ts';
 import type { Size } from '../act/threads.ts';
 import { AT_REST, nextPages } from '../brain/ahead.ts';
 import { calledAround, calledIn } from '../brain/called.ts';
+import { runToPace } from '../brain/changing.ts';
 import { flightAtPace, flightTo, flownOn } from '../brain/flight.ts';
 import { lineOfTime, paceOf } from '../brain/flow.ts';
 import { turnBy } from '../brain/hand.ts';
 import { choose, stepIn, widened, zoomTo } from '../brain/moves.ts';
 import { planOf } from '../brain/plan.ts';
 import { pagesOfPlates, plateUnder } from '../brain/plate.ts';
-import { runIntoEnd, runToRest } from '../brain/stopping.ts';
+import { runIntoEnd } from '../brain/stopping.ts';
 import { goTo, runTo, withPlate } from '../brain/time.ts';
 import { lastOf, subjectAt } from '../brain/tree.ts';
 import type { CookedPage } from '../load/fetcher/cooked.ts';
@@ -140,7 +141,7 @@ export function wire({
       if (!next) wishForThing(view.chosen);
       return next;
     },
-    stopping: (view, speed, aSecond) => runToRest(known(), view, speed, aSecond),
+    toPace: (view, now, aSecond) => runToPace(known(), view, now, aSecond),
     intoEnd: (view, speed, aSecond) => runIntoEnd(known(), view, speed, aSecond),
     widened(view, from, inFull) {
       const next = widened(known(), view, from, inFull);

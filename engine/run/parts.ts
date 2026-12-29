@@ -8,6 +8,7 @@ import type { View, Window } from '../../contract/view.ts';
 import type { Goal, Hand } from '../act/actions.ts';
 import type { AboutLine, Around, LineOfTime, Named, StateOfChosen } from '../act/notices.ts';
 import type { Size } from '../act/threads.ts';
+import type { PaceNow } from '../brain/changing.ts';
 import type { Run } from '../brain/clock.ts';
 import type { Flight } from '../brain/flight.ts';
 import type { SteppedIn, Widened } from '../brain/moves.ts';
@@ -79,8 +80,8 @@ export interface Moves {
   dated(view: View, date: ExactDate): Moved | undefined;
   /** The view after a run of its date, at its pace. It gives nothing where another date does not. */
   ran(view: View, run: Run): Moved | undefined;
-  /** The run that brings the date to rest from the speed that it has, where the picture at rest looks the same. */
-  stopping(view: View, speed: Pace, aSecond: number): Run;
+  /** The run that brings time to the pace of a view from the one at which it runs until now, so that nothing flickers. */
+  toPace(view: View, now: PaceNow, aSecond: number): Run;
   /** The run that brings it to rest on an end of the release. Nothing, while there is still some way to go to that. */
   intoEnd(view: View, speed: Pace, aSecond: number): Run | undefined;
   /**

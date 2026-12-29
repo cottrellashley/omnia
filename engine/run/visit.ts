@@ -2,12 +2,12 @@ import type { Id } from '../../contract/names.ts';
 import { faultsOnWay, openedIn } from '../../contract/opened.ts';
 import type { Fault, Reading } from '../../contract/reading.ts';
 import type { Release } from '../../contract/release.ts';
-import { type ByFlow, isStill, type Pace, STILL } from '../../contract/time/pace.ts';
+import type { ByFlow, Pace } from '../../contract/time/pace.ts';
 import type { View } from '../../contract/view.ts';
 import type { Action, Glided, Goal } from '../act/actions.ts';
 import type { Refused } from '../act/notices.ts';
 import type { Asked, Size } from '../act/threads.ts';
-import { type Run, runWithChange } from '../brain/clock.ts';
+import { STOPPED } from '../brain/changing.ts';
 import { type Glide, turnOn, zoomOn } from '../brain/glide.ts';
 import { withoutPick } from '../brain/moves.ts';
 import {
@@ -20,7 +20,7 @@ import {
   glided,
   landed,
   movedTo,
-  paceNow,
+  runningNow,
 } from './going.ts';
 import type { PictureTime } from './loop.ts';
 import type { Moves, Parts } from './parts.ts';
@@ -234,14 +234,12 @@ function picked(going: Going, id: Id | 'nothing', known: Known): Reading<Going> 
  */
 function atPace(going: Going, pace: Pace | ByFlow, moves: Moves, aSecond?: number): Going {
   const view = { ...going.view, pace };
-  const speed = going.run ? paceNow(going, moves) : STILL;
-  return byRun({ ...going, view }, aSecond === undefined ? undefined : changing(aSecond), moves);
-
-  function changing(aSecond: number): Run {
-    return isStill(pace)
-      ? moves.stopping(view, speed, aSecond)
-      : runWithChange(view.date, speed, pace, aSecond);
-  }
+  const now = going.run ? runningNow(going, going.run, moves) : STOPPED;
+  return byRun(
+    { ...going, view },
+    aSecond === undefined ? undefined : moves.toPace(view, now, aSecond),
+    moves,
+  );
 }
 
 /** The eye sets off. What was picked has done its work, and whatever still glides ends here. */

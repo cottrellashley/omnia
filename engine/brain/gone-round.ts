@@ -31,6 +31,11 @@ export function onceRoundAt(round: Orbit | Turn, date: ExactDate): number {
   return asked.once;
 }
 
+/** How many times something would go round in each nanosecond if it went on as at a date. */
+export function oftenAt(round: Orbit | Turn, date: ExactDate): number {
+  return 1 / onceRoundAt(round, date);
+}
+
 /** The date at which something has gone round by so many degrees more than at another. That is no more than about a round. */
 export function whenGone(round: Orbit | Turn, from: ExactDate, degrees: number): ExactDate {
   return addSpan(from, spanOf(BigInt(Math.round((degrees / 360) * onceRoundAt(round, from)))));

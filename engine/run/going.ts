@@ -1,7 +1,8 @@
 import { isByFlow, isStill, type Pace } from '../../contract/time/pace.ts';
 import type { View } from '../../contract/view.ts';
 import type { Size } from '../act/threads.ts';
-import { countedFrom, isChanging, type Run, speedOf } from '../brain/clock.ts';
+import type { PaceNow } from '../brain/changing.ts';
+import { countedFrom, isChanging, pacesOf, type Run, speedOf } from '../brain/clock.ts';
 import type { Flight } from '../brain/flight.ts';
 import { countedAnew, type Glide, glideOn } from '../brain/glide.ts';
 import type { SteppedIn } from '../brain/moves.ts';
@@ -197,13 +198,30 @@ export function altered(
     ...rest,
     view,
     ...(isAsWide && inFull !== undefined && { inFull }),
-    ...(run && { run: isOther ? countedFrom(run, view.date, moves.paceOf(view)) : run }),
+    ...(run && { run: isOther ? byFlowOf(view, before, run, moves) : run }),
     ...(glide && { glide: countedAnew(glide, before.width, view.width) }),
   };
+}
+
+/**
+ * A run by the flow, from a view on that is about something else or as wide as another one. Where the flow of another thing
+ * counts from here on, time goes over to the pace of that as it does to any other.
+ */
+function byFlowOf(view: View, before: View, run: Run, moves: Moves): Run {
+  const [last, next] = [before, view].map((view) => moves.timeAt(view)?.of);
+  const isSame = last === next || last === undefined || next === undefined;
+  if (isSame || run.change?.rest) return countedFrom(run, view.date, moves.paceOf(view));
+  return moves.toPace(view, runningNow({ view: before }, run, moves), run.aSecond);
 }
 
 /** How fast time runs in a picture. While another pace comes in, that is not yet the one which was asked for. */
 export function paceNow({ view, run }: Pick<Going, 'view' | 'run'>, moves: Moves): Pace {
   const pace = moves.paceOf(view);
   return run ? speedOf(run, pace) : pace;
+}
+
+/** How time runs in a picture by a run, and by which paces the picture shows whatever goes round. */
+export function runningNow({ view }: Pick<Going, 'view'>, run: Run, moves: Moves): PaceNow {
+  const pace = moves.paceOf(view);
+  return { speed: speedOf(run, pace), roundsBy: pacesOf(run, pace) };
 }

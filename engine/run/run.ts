@@ -3,7 +3,7 @@ import type { Quality, View } from '../../contract/view.ts';
 import type { AboutLine, Notice, Settled } from '../act/notices.ts';
 import type { Asked, Opening, ToEngine } from '../act/threads.ts';
 import { isChanging } from '../brain/clock.ts';
-import { paceNow } from './going.ts';
+import { runningNow } from './going.ts';
 import { everyPicture, type PictureTime } from './loop.ts';
 import type { Held, Parts } from './parts.ts';
 import { nextVisit, type Visit } from './visit.ts';
@@ -97,8 +97,9 @@ function runVisit(
     const drawn = isMoving ? parts.drawnAt(size, true) : best;
     const quality: Quality = { ...drawn, pictures: time.aSecond };
     if (isMoving && time.passed > 1) parts.late?.();
-    // While another pace comes in, the picture is drawn at the speed that time has in it.
-    const drawing = view && run && isChanging(run) ? { ...view, pace: paceNow({ view, run }, moves) } : view;
+    // While another pace comes in, the picture is drawn at the speed that time has in it, and between the two paces.
+    const now = view && run && isChanging(run) && runningNow({ view }, run, moves);
+    const drawing = now ? { ...view, pace: now.speed, roundsBy: now.roundsBy } : view;
     const isAsBefore =
       shown !== undefined &&
       drawing === shown.view &&
