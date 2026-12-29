@@ -22,9 +22,9 @@ import { bendsOf } from './rough.ts';
 /*
  * What the maps of a globe show at a place: land, sea or ice.
  *
- * A map tells how far a place lies inside of what it shows, and so where the line round that runs. Between two of its
- * numbers such a line is straight. Real coasts are not. So close by, a line strays from where the map has it by some tens
- * of metres, and strays of its own upon those.
+ * An outline map leaves room for small bends between its points. A picture already tells the shore and the edge of the
+ * ice at the date. Moving those lines on the ground alone would show two shores where it meets the globe. On fine pictures
+ * even a small bend can put permanent ice in open water.
  */
 
 /** The opened pages of the maps that somebody has at hand. */
@@ -77,17 +77,17 @@ export function surfacesIn(
   const all = sheets.flatMap((sheet): Told[] => {
     if ('picture' in sheet) return pictureTold(sheet, radius, pages);
     const is = under.find(({ layers }) => layers.includes(sheet.layer))?.is;
-    return is ? [{ is: SURFACES.indexOf(is), inside: layerTold(sheet, radius, pages) }] : [];
+    return is ? [{ is: SURFACES.indexOf(is), inside: layerTold(sheet, radius, pages), isOutline: true }] : [];
   });
-  const bends = bendsOf(seed + BENDING, LONGEST_BENDS, apart);
+  const bends = all.some((one) => one.isOutline) && bendsOf(seed + BENDING, LONGEST_BENDS, apart);
   return (place, into) => {
     into.fill(-FAR);
     let left = FAR;
     const [x, y, z] = place.way;
     const by = bends ? BENDS_BY * bends(radius * x, radius * y, radius * z) : 0;
-    for (const { is, inside } of all) {
+    for (const { is, inside, isOutline } of all) {
       const told = inside(place);
-      const far = Math.abs(told) < FAR ? told + by : told;
+      const far = isOutline && Math.abs(told) < FAR ? told + by : told;
       into[is] = Math.max(into[is] as number, Math.min(left, far));
       left = Math.min(left, -far);
       if (left <= -FAR) return;
@@ -107,6 +107,8 @@ const BENDING = 7_919;
 /** One surface that a sheet tells of. */
 export interface Told {
   readonly is: number;
+  /** Only the lines of an outline map take extra bends. */
+  readonly isOutline?: true;
   /** How far inside of it a place lies, in metres. */
   readonly inside: (place: PlaceOnGlobe) => number;
 }

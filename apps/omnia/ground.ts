@@ -1,9 +1,9 @@
 import type { BuildingFace, BuildingForm } from '../../contract/building-form.ts';
 import { cross, dot } from '../../contract/directions.ts';
-import { STAY_BYTES, STEPS_A_METRE, STEPS_ACROSS, STEPS_ROUND } from '../../contract/lives.ts';
+import { STAY_BYTES, STEPS_A_METRE, STEPS_ACROSS, STEPS_KEPT, STEPS_ROUND } from '../../contract/lives.ts';
 import type { Pair } from '../../contract/places.ts';
 import { compassAt, offsetOf } from '../../contract/plane.ts';
-import { type Direction, directionIn, FACES } from '../../contract/tiles.ts';
+import { type Direction, directionIn, FACES, FINEST } from '../../contract/tiles.ts';
 import type { CalendarOfRelease } from '../../contract/time/calendar.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import type { StayEvent, StaysInView } from '../../engine/act/engine.ts';
@@ -56,7 +56,10 @@ type Admission = Extract<StayEvent, { page: string }>;
 export type Point = readonly [number, number, number];
 export interface Building {
   form: BuildingForm;
+  /** A named thing, or a single dated stay. Survives repacking the page. */
   key: string;
+  /** Only this copy of the mesh lives here. Older links used this address. */
+  slot: string;
   position: Point;
   north: [number, number];
   size: number;
@@ -66,6 +69,7 @@ export interface Building {
 }
 export interface Target {
   key: string;
+  slot: string;
   at: Point;
   surface: string;
   seed: number;
@@ -89,16 +93,21 @@ export function appears(
   return b.start <= plan.reached && plan.reached < b.end && b.size >= plan.least;
 }
 /** Read each packed origin and orientation in the same ground frame as the survey. */
-export function placements({ header, stays, page }: Omit<Admission, 'forms'>, route: Journey) {
+export function placements({ header, stays }: Omit<Admission, 'forms'>, route: Journey) {
   if (header.of !== route.body) throw new Error('This page belongs to a different body.');
   const compass = compassAt(route.center);
   const face = FACES[header.tile.face];
   if (!face) throw new Error('The page names a face outside the globe.');
   const bytes = new DataView(stays.table.buffer, stays.table.byteOffset, stays.table.byteLength);
-  return (row: number): Omit<Building, 'form'> => {
+  // The cook can store the same origin under several levels. Count in steps on
+  // the whole cube face as chanceIn does, without projecting or rounding again.
+  const steps = STEPS_KEPT * 2 ** (FINEST - header.tile.level);
+  return (row: number) => {
     const byte = row * STAY_BYTES;
     const three = (i: number) => bytes.getUint32(byte + i, true) & 0xffffff;
-    const way = directionIn(header.tile, three(4) / STEPS_ACROSS, three(8) / STEPS_ACROSS);
+    const across = three(4) / STEPS_ACROSS,
+      upTile = three(8) / STEPS_ACROSS;
+    const way = directionIn(header.tile, across, upTile);
     const [x, y] = offsetOf(compass, way, route.radius);
     const z = header.base + three(24) / STEPS_A_METRE;
     const right = cross(face.up, way);
@@ -112,9 +121,9 @@ export function placements({ header, stays, page }: Omit<Admission, 'forms'>, ro
     const began = stays.dates[start];
     if (!began) throw new Error('The building has no start date in this page.');
     return {
-      key: `${page}.${row}`,
-      position: [x, y, z],
-      north: [Math.sin(angle), Math.cos(angle)],
+      site: [(header.tile.x + across) * steps, (header.tile.y + upTile) * steps],
+      position: [x, y, z] as Point,
+      north: [Math.sin(angle), Math.cos(angle)] as [number, number],
       size: bytes.getUint8(byte + 22),
       start,
       end: bytes.getUint16(byte + 2, true),
@@ -126,7 +135,18 @@ export function placements({ header, stays, page }: Omit<Admission, 'forms'>, ro
 export function placeBuildings(batch: Admission, route: Journey): Building[] {
   if (batch.header.of !== route.body) return [];
   const location = placements(batch, route);
-  return batch.forms.map((form) => ({ ...location(form.row), form }));
+  const { of, plate, tile, things } = batch.header;
+  const ids = new Map(things?.map(({ row, id }) => [row, id]));
+  return batch.forms.map((form) => {
+    const { site, ...placed } = location(form.row);
+    const { day, nanoseconds } = placed.began;
+    // Successive houses can occupy one plot. Parts built together can share
+    // an origin too, as with a tower and its base.
+    const key =
+      ids.get(form.row) ??
+      ['stay', of, plate, tile.face, ...site, placed.position[2], day, nanoseconds, form.height].join('|');
+    return { ...placed, form, key, slot: `${batch.page}.${form.row}` };
+  });
 }
 
 function placed(b: Building, [e, n, h]: Point): Point {
@@ -220,6 +240,7 @@ function surface(b: Building, face: BuildingFace) {
 function target(b: Building, at: Point, face: BuildingFace): Target {
   return {
     key: b.key,
+    slot: b.slot,
     at,
     surface: surface(b, face),
     seed: b.form.seed,

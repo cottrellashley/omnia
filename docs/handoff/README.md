@@ -90,6 +90,7 @@ The contract in `contract/` holds the words that all of these share. A test keep
 | The whole universe, the web of galaxies, our galaxy, the stars near the Sun | Works, at any date from the Big Bang on, with the first light, the dark ages and the first stars. The 5,061 stars that an eye sees from the Earth are the real ones, and all others lie by rule |
 | The Solar System | Works, from the cloud that it came from to today, with true places from 1800 to 2050, 21 moons, and flights during which time runs on |
 | The Earth from space | Works at any date: its birth, the great impact, drifting lands, ice ages, and the satellite picture of today with seasons and lights by night |
+| [How a place changes](earth-change.md) | Let several processes share a subject. Query one field or a playback interval, then choose the detail to draw |
 | [Borders](borders.md) on Earth | Follow reconstructed territories from 3400 BC to 2024. Choose one to read its dates and sources in Pages |
 | The satellite view, where space hands over to the ground | Works by day in all five themes. The light of a camera goes over into the theme between 1,911 and 637 km |
 | Any other place on the Earth | Its ground comes out from 12 km wide on, at any date, with hills, shores, ice and the plants of its age, and with fields, lanes, villages and towns wherever people lived. The visitor's own machine makes it by rule. In winter it is white, and a frozen sea has floes. Rivers and high mountains are still missing |
@@ -142,7 +143,7 @@ These stand until the owner says otherwise. The numbers lead to the owner's word
 
 | Fault | Where it stands |
 |---|---|
-| Before 1900, land in New York that was still water shows as a pale patch between 8 and 4 km. Land and water are mixed half and half there | The cause is known, and no mend is written: [the joins](../handovers.md) |
+| Before 1900 a wash remains on some New York banks near 6 km. The false ice on generated ground is gone at the 1800 pin | [Recheck the joins](joins.md) with the optional town pack |
 | The last cap of ice goes in one picture, 655 million years ago | [The joins](../handovers.md) |
 | The test `tests/draw/cost.chip.test.ts` fails from time to time on a busy machine of GitHub, though nothing got heavier | The globe takes a quarter less work since pull request 235, so the test has room again. If it comes back, look for what got heavier, and raise no mark |
 

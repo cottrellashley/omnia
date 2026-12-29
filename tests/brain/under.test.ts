@@ -6,7 +6,14 @@ import { apartAt } from '../../contract/heights.ts';
 import type { Pair } from '../../contract/places.ts';
 import { type Offset, offsetOf, pairOf, wayTo } from '../../contract/plane.ts';
 import { pixelAt } from '../../contract/tiles.ts';
-import { addSpan, type ExactDate, spanBetween, spanOf, toNanoseconds } from '../../contract/time/dates.ts';
+import {
+  addSpan,
+  type ExactDate,
+  rightBefore,
+  spanBetween,
+  spanOf,
+  toNanoseconds,
+} from '../../contract/time/dates.ts';
 import type { Life } from '../../contract/time/life.ts';
 import type { View } from '../../contract/view.ts';
 import type { World } from '../../contract/world.ts';
@@ -15,6 +22,7 @@ import { landsRead } from '../../engine/brain/land.ts';
 import { planOf } from '../../engine/brain/plan.ts';
 import { type Scene, sceneOf } from '../../engine/brain/scene.ts';
 import { type Stand, seenIn, standOf } from '../../engine/brain/stand.ts';
+import { underMiddle } from '../../engine/brain/under.ts';
 import type { Vector } from '../../engine/brain/vectors.ts';
 import type { Known } from '../../engine/plan/known.ts';
 import { NAMES_OF_PARTS } from '../../kit/looks/parts.ts';
@@ -336,6 +344,24 @@ describe.each<TinyWorld>(['one', 'two'])('over the bridge of world %s', { timeou
       expect(material, `${share}`).toBe('roadway');
       expect(Math.abs(over - high), `${share}`).toBeLessThan(STRAIGHT[name].off);
     }
+  });
+
+  test('a borrowed page of the bridge cannot lead into its road one tick before it opened', () => {
+    const date = addSpan(start, { days: 400, nanoseconds: 0 });
+    const [from, to] = bridge.along.slice(STRAIGHT[name].after) as [DeckPlace, DeckPlace];
+    const place: Offset = [(from.at[0] + to.at[0]) / 2, (from.at[1] + to.at[1]) / 2];
+    const told = groundToMeet(world, ground, ballAt(world, body, date)?.radius ?? 0, date);
+    const view = viewThrough(told, place, (from.height + to.height) / 2, date);
+    const scene = sceneOf(known, view, WINDOW) as Scene;
+    // Keep the same line through the deck and give the reader pages whose slice starts on opening day.
+    const asked = () =>
+      scene.standing().map((one) => ({
+        ...one,
+        pages: one.pages.map((page) => ({ ...page, dates: { from: start, to: date } })),
+      }));
+    const at = (date: ExactDate) => underMiddle(known, date, { ...scene, asked }).met?.material;
+    expect(at(start)).toBe('roadway');
+    expect(at(rightBefore(start))).not.toBe('roadway');
   });
 
   test('before it was built, the wheel leads to what lies under it', () => {

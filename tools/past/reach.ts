@@ -85,16 +85,25 @@ export function builtUp(land: Land, today: number, habits: Habits): Known {
   const { people } = land;
   const most = Math.max(...people.map(([, many]) => many));
   const full = people.find(([, many]) => many >= NEARLY_ALL * most) as Known[number];
-  const measured = land.hectaresBuiltUp ?? [
+  const measured: Known = land.hectaresBuiltUp ?? [
     [Math.min(1800, full[0] - 1), (amountAt(people, 1800) * habits.room) / 1000],
     [full[0], today],
   ];
-  const close = measured.map(([year, much]) => [year, amountAt(people, year) / much] as const);
+  const close = measured.flatMap(([year, area]) => {
+    const count = amountAt(people, year);
+    return count > 0 && area > 0 ? [[year, count / area] as const] : [];
+  });
+  // A zero gives no density to carry to other years. In such a series keep the area observations themselves, even
+  // a fall to zero. Use the remaining densities between observations, or the areas alone if no density is known.
+  const observed = close.length < measured.length ? new Map(measured) : undefined;
   const years = [...new Set([...people, ...measured].map(([year]) => year))].sort((a, b) => a - b);
   let largest = 0;
   return years.map((year) => {
-    // A town that loses people keeps its houses.
-    largest = Math.max(largest * 1.0001, amountAt(people, year) / amountAt(close, year));
+    const area = observed?.get(year);
+    if (area !== undefined) largest = area;
+    else if (close.length === 0) largest = amountAt(measured, year);
+    // In the estimate, a town that loses people keeps its houses.
+    else largest = Math.max(largest * 1.0001, amountAt(people, year) / amountAt(close, year));
     return [year, largest] as const;
   });
 }

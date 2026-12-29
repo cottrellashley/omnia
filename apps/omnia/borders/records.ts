@@ -1,4 +1,5 @@
 import type { Pair } from '../../../contract/places.ts';
+import { activeAt, type Change, type Interval, indexIntervals } from '../../../engine/act/intervals.ts';
 
 /** Astronomical years, as in Omnia's calendar. Year 0 is 1 BC. The year ‘to’ is the first year absent. */
 interface Years {
@@ -30,7 +31,7 @@ export interface Territory {
 }
 
 export interface BorderPeriod extends Period {
-  readonly changes: readonly { readonly from: number; readonly territories: readonly Territory[] }[];
+  readonly changes: readonly Change<Territory>[];
 }
 
 function fields(input: unknown): input is Record<string, unknown> {
@@ -196,8 +197,7 @@ export function readPeriod(input: unknown, period: Period, index: BorderIndex): 
   const { step } = input;
   const readRing = ringReader(input.lines.map((points: unknown, i) => line(points, step, i)));
   const byId = new Map(index.polities.map((p) => [p.id, p]));
-  const dates = new Set([period.from]);
-  const spans: (Years & { territory: Territory })[] = [];
+  const spans: Interval<Territory>[] = [];
   for (const span of input.spans as unknown[]) {
     if (!dated(span) || !text(span.polity) || !Array.isArray(span.rings) || !span.rings.length) {
       throw new Error(`Each span in ${period.file} needs a polity, dates and rings.`);
@@ -210,27 +210,17 @@ export function readPeriod(input: unknown, period: Period, index: BorderIndex): 
     const from = Math.max(period.from, span.from);
     const to = Math.min(period.to, span.to);
     if (from >= to) continue;
-    dates.add(from);
-    if (to < period.to) dates.add(to);
-    spans.push({ from, to, territory: { polity, rings: span.rings.map(readRing) } });
+    spans.push({ from, until: to, value: { polity, rings: span.rings.map(readRing) } });
   }
 
-  // Keep one list of references per change, in source order. Seeking needs no replay or decoding.
-  const changes = [...dates]
-    .sort((a, b) => a - b)
-    .map((from) => {
-      const territories = spans.filter((s) => s.from <= from && from < s.to).map((s) => s.territory);
-      if (new Set(territories.map((t) => t.polity)).size !== territories.length) {
-        throw new Error(`Check overlapping spans for the same polity in ${period.file} in year ${from}.`);
-      }
-      return { from, territories };
-    });
+  const changes = indexIntervals(spans);
+  for (const { at, active } of changes) {
+    if (new Set(active.map((t) => t.polity)).size !== active.length)
+      throw new Error(`Check overlapping spans for the same polity in ${period.file} in year ${at}.`);
+  }
   return { ...period, changes };
 }
 
-const empty: readonly Territory[] = [];
-
 export function bordersAt(data: BorderPeriod, year: number): readonly Territory[] {
-  if (year >= data.to) return empty;
-  return data.changes.findLast((change) => change.from <= year)?.territories ?? empty;
+  return activeAt(data.changes, year);
 }

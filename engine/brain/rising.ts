@@ -1,10 +1,8 @@
 import { type LivesOutside, levelOfStay, type StaysPage, sunkAt } from '../../contract/lives.ts';
-import type { Tile } from '../../contract/tiles.ts';
-import { compareDates, type Stretch } from '../../contract/time/dates.ts';
 import type { Known } from '../plan/known.ts';
 import { COMES_OUT, risenSince } from './coming.ts';
-import { overAt } from './entries.ts';
 import type { Standing } from './standing.ts';
+import { haveMet } from './stay-pages.ts';
 
 /*
  * How far the stays of each page stand out of the ground.
@@ -82,28 +80,10 @@ export function sunkFrom({ standsFor, hasToStay }: MayStandIn, outFrom: number):
 }
 
 /**
- * Whether another page may hold what a page holds, right before it in time or right after it. A page that has room for them
- * holds things of several sizes, so the other may hold larger ones too.
- */
-export function isNextInTime(page: StaysPage, other: StaysPage, { radius }: LivesOutside): boolean {
-  const follows = (first: Stretch, next: Stretch) => compareDates(first.to, next.from) === 0;
-  if (!follows(page.dates, other.dates) && !follows(other.dates, page.dates)) return false;
-  const isLargeEnough = levelOfStay(radius, other.largest) <= levelOfStay(radius, page.largest);
-  return isLargeEnough && page.standsFor === other.standsFor && haveMet(page.tile, other.tile);
-}
-
-/**
  * Whether any stay of a page may be one that the stays of another page stand in for. These may stand in for smaller ones
  * themselves, as a block does for its rows and a row for its houses.
  */
 function standsInFor({ standsFor, tile }: StaysPage, other: StaysPage, { radius }: LivesOutside): boolean {
   if (standsFor === undefined || other.standsFor === standsFor) return false;
   return levelOfStay(radius, other.largest) === levelOfStay(radius, standsFor) && haveMet(tile, other.tile);
-}
-
-/** Whether two tiles have any ground in common. */
-function haveMet(one: Tile, other: Tile): boolean {
-  const level = Math.min(one.level, other.level);
-  const [first, second] = [overAt(one, level), overAt(other, level)];
-  return first.face === second.face && first.x === second.x && first.y === second.y;
 }

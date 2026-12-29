@@ -17,6 +17,8 @@
 
 **How far a place lies from the line round such snow is told in pixels of the picture.** The number of a place hardly ever changes by more than 1 from one pixel to the next. So what is told is never more than the true way to the line, and the page of a piece without any line in it is sure of that.
 
+[D-0278](0278-earth-change.md) keeps the permanent ice limit of a picture independent of any procedural bend. Where the whole piece stays warm, leave the snow parameter out of its identity.
+
 **Nobody builds or farms on such ice.** The recipe says for every kind of ground on which surfaces it lies, and so it does for the ground of a field, a pasture and a town. People use those surfaces and no others. So a village that known ground puts within 50 km of a peak stands beside its glacier, and none stands on it.
 
 ## Why

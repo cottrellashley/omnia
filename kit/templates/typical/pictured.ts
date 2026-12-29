@@ -162,15 +162,9 @@ function smoothly([from, to]: readonly [number, number], at: number): number {
 /**
  * A picture over a piece of a globe, in words that stay the same for as long as nothing changes on that piece. They are a
  * part of the names of its pages. So the ground before is left out once no spot of the piece is as it was, and so is ice
- * that lies far from it. A line strays from where the picture has it by so many metres at most.
+ * that cannot reach it.
  */
-export function inFewWords(
-  sheet: PictureOver,
-  piece: Tile,
-  radius: number,
-  strays: number,
-  pages: PagesOfMaps,
-): PictureOver {
+export function inFewWords(sheet: PictureOver, piece: Tile, pages: PagesOfMaps): PictureOver {
   const picture = sheet.picture.map(({ before, ...usual }): TileOfPicture => {
     if (!before) return usual;
     const { ground } = pages.pictureOf(before.page);
@@ -190,7 +184,7 @@ export function inFewWords(
       const { times } = pages.pictureOf(page);
       if (!times) return false;
       const by = staysThere(numbersOn(times, 0, tile, piece)[1], sheet, 'ice', mostToTheEquator(piece));
-      return pixelOfChange(radius, tile) * by > -strays;
+      return by > 0;
     });
   return { ...rest, picture, ice: isIcy || isWhite ? sheet.ice : 0, ...(isWhite && { snow }) };
 }

@@ -29,6 +29,8 @@ const PLACES: readonly (readonly [string, Pair, Readonly<Record<string, Told>>])
   ['Newark Bay', [-74.128, 40.67], { '-7500': 'dry', '-3000': 'dry', '1600': 'water' }],
   ['Flushing Bay', [-73.855, 40.775], { '-7500': 'dry', '-3000': 'dry', '1600': 'water' }],
   ['Jamaica Bay', [-73.83, 40.612], { '-7500': 'dry', '-1000': 'dry', '1600': 'water' }],
+  // The same point as on the pictures in new-york-from-above.test.ts.
+  ['the site of Battery Park City', [-74.0168, 40.712], { '1609': 'water' }],
   ['the Collect Pond', [-74.0015, 40.7153], { '1600': 'water' }],
   ['the hill of Central Park', [-73.968, 40.779], { '-11000': 'dry', '-3000': 'dry', '1600': 'dry' }],
 ];

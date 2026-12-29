@@ -114,6 +114,30 @@ describe('the looks of the ground before today', () => {
   });
 });
 
+test('the Hudson covers the site of Battery Park City before the land is filled in', () => {
+  // West to east at the same latitude. The middle place alone changes sides of the shore.
+  const places: readonly Place[] = [
+    [-74.023, 40.712],
+    [-74.0168, 40.712],
+    [-74.0085, 40.712],
+  ];
+  // The last level of the older pictures is 11. Its answer must survive the way into the finer ground.
+  const across = (sheets: readonly Sheet[]) =>
+    places.map((place) => ((lookedUp(sheets, ...place)[3] as number) < 128 ? 'water' : 'land'));
+  for (const level of [9, 10, 11]) {
+    for (const year of [1609, 1800]) {
+      expect(across(sheetsOf('earth', level, year)), `level ${level} in ${year}`).toEqual([
+        'water',
+        'water',
+        'land',
+      ]);
+    }
+  }
+  for (const level of [9, 10, 11, 12]) {
+    expect(across(at(level)), `level ${level} today`).toEqual(['water', 'land', 'land']);
+  }
+});
+
 test('every level has land and water where they are', () => {
   const [land, water] = [127.5, 127.5];
   // Places that anybody can look up on a map. The second list is for the levels that are fine enough to tell them.

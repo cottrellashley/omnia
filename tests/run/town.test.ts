@@ -188,7 +188,9 @@ describe('the way into a town over a slow line', { timeout: 60_000 }, () => {
   test('no house stands there all at once, neither while the view goes in nor once it stands', () => {
     const lots = chances(16n);
     const count = { late: 0, 'taken over': 0, rises: 0 };
-    for (let round = 0; round < 24; round += 1) {
+    // Neighbours with no surviving stays or a possible duplicate no longer take over. Keep the original visits and
+    // continue the same seeded sequence so that enough handovers still exercise the test.
+    for (let round = 0; round < 48; round += 1) {
       const host = new Host(pages);
       // The houses are asked for a second ahead, so only an answer that takes longer than that comes late.
       host.lateOf = () => lots.whole(0, 2_000);

@@ -6,7 +6,7 @@ import { type Pace, STILL } from '../../contract/time/pace.ts';
 import type { View } from '../../contract/view.ts';
 import type { StaysRead } from '../../engine/brain/lives.ts';
 import { nextStays, type PictureAhead } from '../../engine/brain/lives-ahead.ts';
-import { servingIn } from '../../engine/brain/standing.ts';
+import { servingIn } from '../../engine/brain/stay-pages.ts';
 import { inFull } from '../../engine/brain/widths.ts';
 import type { StaysSeen } from '../../engine/plan/plan.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };

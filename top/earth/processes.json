@@ -1,0 +1,122 @@
+{
+  "plate.pose": {
+    "input": "dated transform",
+    "model": "rotation reconstruction",
+    "bake": "finite rotations in a common frame with plate membership intervals",
+    "draw": ["plate outlines", "transformed terrain", "plate-relative local frame"]
+  },
+  "crust.deformation": {
+    "input": "measured displacement",
+    "model": "deforming mesh",
+    "bake": "displacement field tied to boundary nodes and valid mesh epochs",
+    "draw": ["regional strain field", "warped relief", "local displacement"]
+  },
+  "ice.extent": {
+    "input": "ice survey",
+    "model": "ice reconstruction",
+    "bake": "dated masks with margin uncertainty and grounded or floating state",
+    "draw": ["sheet coverage", "regional margins", "ice margin uncertainty band"]
+  },
+  "glacier.surface": {
+    "input": "surface survey",
+    "model": "glacier flow reconstruction",
+    "bake": "dated surfaces and terminus constraints tied to bed elevation",
+    "draw": ["glacier cover", "valley profile", "glacier surface within source precision"]
+  },
+  "sea.relativeLevel": {
+    "input": "local level indicator",
+    "model": "relative sea level reconstruction",
+    "bake": "site curves with common datum and land motion accounted for once",
+    "draw": ["regional level field", "relative level curves", "local water elevation"]
+  },
+  "coast.position": {
+    "input": "shoreline survey",
+    "model": "connected inundation reconstruction",
+    "bake": "dated edges from relative sea level, terrain and ocean connectivity",
+    "draw": ["land mask", "connected shoreline", "shared land and water edge"]
+  },
+  "mountain.relief": {
+    "input": "elevation survey",
+    "model": "uplift and incision reconstruction",
+    "bake": "constrained height changes with ridge, drainage and failure boundaries",
+    "draw": ["regional relief", "ridges and valleys", "local slope surface"]
+  },
+  "volcano.collapse": {
+    "input": "collapse survey",
+    "model": "collapse reconstruction",
+    "bake": "event-linked terrain revisions and changed drainage connections",
+    "draw": ["affected area", "deposit and scar", "dated local terrain"]
+  },
+  "river.bend": {
+    "input": "bank survey",
+    "model": "channel migration reconstruction",
+    "bake": "continuous curves for one stable reach clipped at graph changes",
+    "draw": ["major river axis", "channel ribbon", "bank corridor within source precision"]
+  },
+  "river.connection": {
+    "input": "channel connection record",
+    "model": "drainage reconstruction",
+    "bake": "graph versions for avulsion, cutoff or blockage with shared edge IDs",
+    "draw": ["basin connections", "active reaches", "junction geometry"]
+  },
+  "lake.level": {
+    "input": "lake gauge",
+    "model": "lake balance reconstruction",
+    "bake": "stage curves conditioned on outlet regime and basin geometry",
+    "draw": ["lake coverage", "shore contours", "local waterline"]
+  },
+  "territory.claim": {
+    "input": "dated claim polygon",
+    "model": "interpreted claim extent",
+    "bake": "shared arcs by claimant, effective dates and competing claims",
+    "draw": ["claimed territories", "boundary arcs", "boundary portions within source precision"]
+  },
+  "territory.control": {
+    "input": "control survey",
+    "model": "control reconstruction",
+    "bake": "dated control regions with contested and unobserved areas separate",
+    "draw": ["control zones", "local control polygons", "control zones within source precision"]
+  },
+  "forest.cover": {
+    "input": "canopy survey",
+    "model": "stand succession reconstruction",
+    "bake": "stand curves by disturbance regime with stable illustrative planting sites",
+    "draw": ["canopy fractions", "stand clusters", "illustrative tree crowns"]
+  },
+  "fire.footprint": {
+    "input": "burn perimeter",
+    "model": "fire spread reconstruction",
+    "bake": "dated burn masks and disturbance times independent of active flame",
+    "draw": ["burned area", "burn polygons", "local disturbance mask"]
+  },
+  "settlement.extent": {
+    "input": "built area survey",
+    "model": "settlement growth reconstruction",
+    "bake": "built area curves and bounded growth masks anchored by dated surveys",
+    "draw": ["urban footprint", "block coverage", "illustrative infill"]
+  },
+  "street.connection": {
+    "input": "street graph survey",
+    "model": "historical map interpolation",
+    "bake": "matched street graphs with construction and closure intervals",
+    "draw": ["arterial links", "street network", "junctions"]
+  },
+  "building.existence": {
+    "input": "building life record",
+    "model": "parcel reconstruction",
+    "bake": "stable asset and parcel identities with independent life intervals",
+    "draw": ["regional presence index", "block occupants", "individual asset"]
+  },
+  "building.facade": {
+    "input": "facade survey",
+    "model": "architectural grammar",
+    "bake": "dated face revisions linked to owner, orientation and attachments",
+    "draw": ["defer facade", "elevation proxy", "supported or illustrative face details"]
+  },
+  "transport.access": {
+    "input": "service record",
+    "model": "service reconstruction",
+    "bake": "access by service and effective interval, independently of physical completion",
+    "draw": ["regional links", "available routes", "access points"]
+  }
+}

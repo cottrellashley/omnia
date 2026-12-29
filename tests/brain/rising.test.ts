@@ -195,7 +195,6 @@ describe('a town whose pages come late', { timeout: 60_000 }, () => {
       for (const page of askedFor(look, date)) if (lots.isSo(3)) room.comes.set(page, 1);
       const after = outIn(room.read(look, date));
       for (const [number, own] of after) {
-        // One that has ended by this date may stand there still, in a page that stands in the place of a late one.
         if (number < FURTHER || number >= 2 * FURTHER || !before.has(number)) continue;
         expect(own, `${number} in ${JSON.stringify(look)}`).toBeLessThanOrEqual(before.get(number) ?? 0);
         if (own < 1) gone += 1;

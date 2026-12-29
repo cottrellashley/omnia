@@ -1,5 +1,6 @@
 import type { Calendar } from '../../../contract/time/calendar.ts';
 import type { ExactDate } from '../../../contract/time/dates.ts';
+import { lastReached } from '../../../contract/time/notches.ts';
 import type { Territory } from './records.ts';
 import changes from './years.json' with { type: 'json' };
 
@@ -35,8 +36,10 @@ export function mapDate(calendar: Calendar, year: number, longitude: number) {
 
 export function adjacent(year: number) {
   return {
-    previous: changes.findLast((change) => change < year),
-    next: changes.find((change) => change > year) ?? (year < lastYear ? lastYear : undefined),
+    previous: changes[lastReached(changes, (change) => change < year)],
+    next:
+      changes[lastReached(changes, (change) => change <= year) + 1] ??
+      (year < lastYear ? lastYear : undefined),
   };
 }
 

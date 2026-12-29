@@ -504,6 +504,14 @@ Two worlds prove it. From the first cooked page the engine is tested on the tiny
 
 Three cheap tests close what the second world leaves open. Rename every name and id in the first world, and require equal plans. Take out any one top thing, and require the world to run. Take out a happening, and require the tree to hold.
 
+## One place, several kinds of change
+
+A shared subject can take part in several [processes](handoff/earth-change.md). Declare a field by subject, property, frame, footprint and unit. Give it a release and revision. The process names its domain, prepared evidence and characteristic detail lifetime. A change of river course can affect an entire catchment. A change of service on a crossing can leave its structure untouched. Review these dependencies before dividing results into pages.
+
+Answer the field directly at the View's instant. Evidence carries its own spatial support, uncertainty and sources. Disputed, unavailable, absent and inferred answers remain distinguishable. A separate query keeps crossed boundaries in order and reports gaps in coverage. Only the depiction depends on the projection and pace. An approximate representation must honour the selected identity and important connections. The four scales and their current tests are in [D-0278](decisions/0278-earth-change.md).
+
+A page standing in for a missing one uses the requested date for row lifetime, rise and picking. Dated pictures retain their own shoreline and ice. Keep a selected surface's owner and point through a temporary absence.
+
 ## Lives long and short
 
 Everything in the block has a life, with a start and often an end. Far out, a thing appears once and stays. Near the human scale things come and go, and a whole town can vanish. One mechanism serves both, and it rewards what stays without being told what stays.

@@ -12,13 +12,29 @@ export type Notches = readonly ExactDate[];
  * ends at another is there where this is no less than the first of the two, and less than the second.
  */
 export function notchAt(notches: Notches, date: ExactDate): number {
-  let [reached, ahead] = [-1, notches.length];
+  return lastReached(notches, (instant) => compareDates(instant, date) <= 0);
+}
+
+/** Search an ordered list. The predicate is true up to and including the last entry wanted.
+ * The date may be a whole calendar year, a local day or an exact instant. Never convert between them here.
+ */
+export function lastReached<T>(items: readonly T[], reachedBy: (item: T) => boolean): number {
+  let [reached, ahead] = [-1, items.length];
   while (ahead - reached > 1) {
     const middle = Math.floor((reached + ahead) / 2);
-    if (compareDates(notches[middle] as ExactDate, date) <= 0) reached = middle;
+    if (reachedBy(items[middle] as T)) reached = middle;
     else ahead = middle;
   }
   return reached;
+}
+
+/** Changes actually crossed in playback, in travel order. The later endpoint belongs,
+ * the earlier one does not. A seek samples the destination alone with notchAt.
+ */
+export function crossed<T>(ordered: readonly T[], atFrom: number, atTo: number): readonly T[] {
+  if (atFrom === atTo) return [];
+  if (atFrom < atTo) return ordered.slice(atFrom + 1, atTo + 1);
+  return ordered.slice(atTo + 1, atFrom + 1).reverse();
 }
 
 /**
