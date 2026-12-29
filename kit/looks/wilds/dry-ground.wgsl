@@ -46,6 +46,13 @@ fn sand_on(land: Land, broad: vec2f, spot: Spot) -> Bed {
   bed.colour = mix(mix(COARSE_SAND, GRIT, 0.5), bed.colour, 0.2 + 0.8 * deep) * (1 + 0.1 * land.fine.w + 0.08 * land.finer.w);
   bed.colour = mix(bed.colour, WASHED, 0.6 * washed_at(land));
   bed.leans = broad + 1.4 * tongue.xy + 0.35 * streak.xy;
+  if pixel < 0.4 {
+    // Close to the ground the wind sorts it. What is fine and pale lies in thin streaks behind whatever shelters it.
+    let thin = long_ridges(spot.at + 0.8 * land.finer.zw + 0.1 * land.finest.zw, WIDE, vec2f(270, 90), pixel);
+    let pale = thin.z - 0.35 + 0.35 * land.finest.w;
+    bed.colour *= mix(vec3f(1), vec3f(1.2, 1.24, 1.3), pale);
+    bed.leans += 0.13 * thin.xy;
+  }
   // It lies in low waves, 20 m apart, then in waves of a few steps, and in ripples as wide as a hand.
   var open_sand = 1.0;
   if pixel < 7 {
