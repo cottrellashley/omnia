@@ -19,6 +19,7 @@ import type { Solid } from './solid.ts';
  *             height
  *             where its walls begin, or in 1 byte how far they go on into the ground
  *             the height of the roof and, in 2 bytes, the way it runs, if it is not flat
+ *             for a cut roof 1 byte for how wide its top is, and how far that lies to the east and to the north
  *   4 bytes   rim, lifts, plant and tanks, if it has any
  *             the number of yards, if it has any
  *             for each line, the outline first: how many corners, and the corners
@@ -89,6 +90,10 @@ export function bytesOf(solid: Solid, sight: Sight): Uint8Array {
     pushWhole(bytes, steps(roof.height));
     bytes.push(way % 256, Math.floor(way / 256));
   }
+  if (roof.shape === 'cut') {
+    bytes.push(parts(roof.top));
+    for (const far of roof.leans) pushSigned(bytes, steps(far));
+  }
   if (hasMore) bytes.push(steps(roof.rim), parts(roof.lifts), parts(roof.plant), parts(roof.tanks));
   if (plan.yards.length > 0) pushWhole(bytes, plan.yards.length);
   for (const ring of linesOf(plan)) pushRing(bytes, ring);
@@ -119,11 +124,14 @@ function pushRing(bytes: number[], ring: Ring): void {
   let before: Offset = [0, 0];
   for (const corner of ring) {
     for (const axis of [0, 1] as const) {
-      const steps = Math.round((corner[axis] - before[axis]) / STEP);
-      pushWhole(bytes, steps < 0 ? -2 * steps - 1 : 2 * steps);
+      pushSigned(bytes, Math.round((corner[axis] - before[axis]) / STEP));
     }
     before = corner;
   }
+}
+
+function pushSigned(bytes: number[], steps: number): void {
+  pushWhole(bytes, steps < 0 ? -2 * steps - 1 : 2 * steps);
 }
 
 /** The solid that begins at a place in some bytes, and where the next one begins. */
@@ -147,15 +155,15 @@ export function solidAt(
       worth *= 128;
     }
   };
+  const signed = () => {
+    const number = whole();
+    return (number % 2 === 1 ? 0 - (number + 1) / 2 : number / 2) * STEP;
+  };
   const ring = (): Offset[] => {
     let [x, y] = [0, 0];
-    const difference = () => {
-      const number = whole();
-      return (number % 2 === 1 ? 0 - (number + 1) / 2 : number / 2) * STEP;
-    };
     return Array.from({ length: whole() }, (): Offset => {
-      x += difference();
-      y += difference();
+      x += signed();
+      y += signed();
       return [x, y];
     });
   };
@@ -172,6 +180,9 @@ export function solidAt(
   const isFlat = shape === 'flat';
   const roofHeight = isFlat ? 0 : whole() * STEP;
   const along = isFlat ? 0 : ((byte() + 256 * byte()) * 360) / WAYS;
+  const isCut = shape === 'cut';
+  const top = isCut ? byte() / MOST : 0;
+  const leans: Offset = isCut ? [signed(), signed()] : [0, 0];
   const hasMore = has(FLAGS.onRoof);
   const [rim, lifts, plant, tanks] = hasMore
     ? [byte() * STEP, byte() / MOST, byte() / MOST, byte() / MOST]
@@ -179,7 +190,7 @@ export function solidAt(
   const yardCount = has(FLAGS.yards) ? whole() : 0;
   const outline = ring();
   const plan = { outline, yards: Array.from({ length: yardCount }, ring) };
-  const roof = { shape, height: roofHeight, along, rim, lifts, plant, tanks };
+  const roof = { shape, height: roofHeight, along, top, leans, rim, lifts, plant, tanks };
   const edges = linesOf(plan).reduce((sum, { length }) => sum + length, 0);
   const looks: WallSight['look'][] = [];
   for (let left = edges; left > 0; left -= 4) {

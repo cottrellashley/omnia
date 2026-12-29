@@ -121,8 +121,10 @@ export function thinned(ground: Ground, told: readonly Told[]): Told {
   });
   const { at } = highestOn(ground);
   const buildings = told.flatMap(({ buildings }) => listIn(buildings)).filter((_, place) => place === at);
+  const styles = told.flatMap(({ styles }) => listIn(styles));
   const { crowds: _, bridges: __, ...rest } = own;
-  return { ...rest, layers, buildings, evidence: told.flatMap(({ evidence }) => listIn(evidence)) };
+  const evidence = told.flatMap(({ evidence }) => listIn(evidence));
+  return { ...rest, layers, ...(styles.length > 0 && { styles }), buildings, evidence };
 }
 
 function listIn(field: unknown): readonly Told[] {

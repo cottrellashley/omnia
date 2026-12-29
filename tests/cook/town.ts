@@ -130,7 +130,7 @@ export function townsfolk(many = TOWNSFOLK, seed = 18n): readonly InTown[] {
       floor: 3,
       bay: 2.5,
       chance: whole(0, 256),
-      roof: { shape: 'flat', height: 0, along: 0, rim: 0, lifts: 0, plant: 0, tanks: 0 },
+      roof: { shape: 'flat', height: 0, along: 0, top: 0, leans: [0, 0], rim: 0, lifts: 0, plant: 0, tanks: 0 },
     };
     const walls = outline.map(() => ({ look: 'seen', rise: whole(0, 256), gap: whole(0, 256) }) as const);
     return { bytes: bytesOf(solid, { walls, roof: whole(0, 256) }), faces: facesOf(solid).length };

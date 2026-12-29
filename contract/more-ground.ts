@@ -1,11 +1,13 @@
 import { type Bridge, bridge } from './bridges.ts';
-import { type Building, building, withStyles } from './buildings.ts';
+import { type Building, building, type Style, styles, withStyles } from './buildings.ts';
 import { type Evidence, moreEvidenceFor } from './evidence.ts';
 import type { Held } from './fit/records.ts';
+import { type Corners, holdsNothing, isInside, middleOfArea } from './footprints.ts';
 import { type Ground, type GroundLayer, groundShape, inMetres, withinReach } from './ground.ts';
 import { type GroundCrowd, group } from './ground-crowds.ts';
 import { type Id, id } from './names.ts';
 import type { Part } from './parts.ts';
+import { offset } from './plane.ts';
 import {
   andThen,
   eachNamed,
@@ -24,14 +26,19 @@ import type { Terms } from './release.ts';
  * More of a piece of ground, in a recipe of its own.
  *
  * The ground of a whole city is too much for one file. So further recipes may add to it: shapes to the layers that it
- * names, buildings in the styles that it gives, bridges, and groups to its crowds, and say where they are known from. All else
- * is told once, in the recipe of the ground itself. Once the recipes have been read, the ground is whole, and nothing says any
- * more which of them a building came from.
+ * names, buildings in the styles that it gives, bridges, and groups to its crowds, and say where they are known from. One that
+ * tells of a building like no other may bring a style for it, and clear the ground that it stands on: what the others have
+ * there gives way. All else is told once, in the recipe of the ground itself. Once the recipes have been read, the ground is
+ * whole, and nothing says any more which of them a building came from.
  */
 export interface MoreGround {
   /** The thing whose ground this adds to. */
   readonly of: Id;
   readonly layers: readonly MoreOfLayer[];
+  /** Styles that the ground has not, for the buildings of this recipe alone. */
+  readonly styles: readonly Style[];
+  /** Pieces of the ground on which no other recipe builds: a building gives way whose middle lies inside one of them. */
+  readonly clears: readonly Corners[];
   readonly buildings: readonly Building[];
   readonly bridges: readonly Bridge[];
   readonly crowds: readonly MoreOfCrowd[];
@@ -44,11 +51,18 @@ export type MoreOfLayer = Pick<GroundLayer, 'name' | 'shapes'>;
 /** Further groups of a crowd that the ground describes. */
 export type MoreOfCrowd = Pick<GroundCrowd, 'name' | 'groups'>;
 
+const cleared: Reader<Corners> = andThen(list(offset, 3), (line, given) => {
+  if (!holdsNothing(line)) return line;
+  return say(given, 'Nothing lies inside this line, so it would clear nothing. Give its corners in order.');
+});
+
 /** `groundOf` finds the ground of a thing, for only that says which layers and styles there are, and how far it reaches. */
 export function moreGround(terms: Terms, groundOf: (thing: Id) => Ground | undefined): Reader<MoreGround> {
   const fields = record<MoreGround>({
     of: { field: 'more ground', reader: id },
     layers: optional(eachNamed(record<MoreOfLayer>({ name, shapes: list(groundShape(terms)) }), 0), []),
+    styles: optional(styles, []),
+    clears: optional(list(cleared), []),
     buildings: optional(list(building(terms), 0), []),
     bridges: optional(eachNamed(bridge(terms), 0), []),
     crowds: optional(eachNamed(record<MoreOfCrowd>({ name, groups: list(group(terms)) }), 0), []),
@@ -64,7 +78,7 @@ export function moreGround(terms: Terms, groundOf: (thing: Id) => Ground | undef
     }
     areThere(more, ground, 'layers', 'layer', given);
     areThere(more, ground, 'crowds', 'crowd', given);
-    withStyles(more.buildings, ground.styles, given);
+    withStyles(more.buildings, [...ground.styles, ...more.styles], given);
     inMetres(ground.detail, more, given);
     withinReach(ground.across, more, given);
     return more;
@@ -113,11 +127,15 @@ function wholeOf(ground: Held<Ground>, more: readonly Held<MoreGround>[]): Held<
   const crowds = ground.value.crowds.map((crowd) => {
     return { ...crowd, groups: told.flatMap(({ value }) => entriesIn(value.crowds, crowd.name, 'groups')) };
   });
+  const standing = told.map(({ value }) => standingOf(value, more));
   return {
     value: {
       ...ground.value,
       layers,
-      buildings: told.flatMap(({ value }) => value.buildings),
+      styles: told.flatMap(({ value }) => value.styles),
+      buildings: told.flatMap(({ value }, recipe) => {
+        return (standing[recipe] as readonly number[]).map((at) => value.buildings[at] as Building);
+      }),
       bridges: told.flatMap(({ value }) => value.bridges),
       crowds,
       evidence: told.flatMap(({ value }) => value.evidence),
@@ -126,9 +144,14 @@ function wholeOf(ground: Held<Ground>, more: readonly Held<MoreGround>[]): Held<
     // What is wrong is told in the file that says it, and at its place there.
     wrong(path, said) {
       const [field, at, inner, place] = path;
-      if ((field === 'buildings' || field === 'bridges' || field === 'evidence') && typeof at === 'number') {
+      if (isListed(field) && typeof at === 'number') {
         const { held, own } = whose(told, (value) => value[field].length, at);
         return held.wrong([field, own, ...path.slice(2)], said);
+      }
+      if (field === 'buildings' && typeof at === 'number') {
+        const { held, own } = whose(told, (_, recipe) => (standing[recipe] as readonly number[]).length, at);
+        const itsOwn = (standing[told.indexOf(held)] as readonly number[])[own] as number;
+        return held.wrong([field, itsOwn, ...path.slice(2)], said);
       }
       if (typeof at !== 'number' || typeof place !== 'number') return ground.wrong(path, said);
       if (field === 'layers' && inner === 'shapes') {
@@ -146,6 +169,24 @@ function wholeOf(ground: Held<Ground>, more: readonly Held<MoreGround>[]): Held<
   };
 }
 
+/** The buildings of a recipe that no other recipe clears away, as places in its own list. */
+function standingOf(own: Ground | MoreGround, more: readonly Held<MoreGround>[]): readonly number[] {
+  const lines = more.flatMap(({ value }) => (value === own ? [] : value.clears));
+  const all = [...own.buildings.keys()];
+  if (lines.length === 0) return all;
+  return all.filter((at) => {
+    const middle = middleOfArea((own.buildings[at] as Building).outline);
+    return !lines.some((line) => isInside(line, middle));
+  });
+}
+
+/** What every recipe of a ground may tell in a list of its own. The whole ground has all of them, one after the other. */
+const LISTED = ['styles', 'bridges', 'evidence'] as const;
+
+function isListed(field: string | number | undefined): field is (typeof LISTED)[number] {
+  return LISTED.some((listed) => listed === field);
+}
+
 function placeOf(all: readonly { readonly name: string }[], name: string): number {
   return all.findIndex((one) => one.name === name);
 }
@@ -161,12 +202,12 @@ function entriesIn<
 /** Which recipe an entry of a whole list stands in, and at which place there. */
 function whose<Value>(
   told: readonly Held<Value>[],
-  countIn: (value: Value) => number,
+  countIn: (value: Value, recipe: number) => number,
   at: number,
 ): { readonly held: Held<Value>; readonly own: number } {
   let before = 0;
-  for (const held of told) {
-    const count = countIn(held.value);
+  for (const [recipe, held] of told.entries()) {
+    const count = countIn(held.value, recipe);
     if (at < before + count) return { held, own: at - before };
     before += count;
   }
