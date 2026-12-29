@@ -1,4 +1,4 @@
-import type { StaysPage } from '../../contract/lives.ts';
+import { type StaysPage, sizeOfStep, stepOfSize } from '../../contract/lives.ts';
 import type { PageLink } from '../../contract/pages.ts';
 import type { Tile } from '../../contract/tiles.ts';
 import { addSpan, type ExactDate, spanOf, toNanoseconds } from '../../contract/time/dates.ts';
@@ -72,7 +72,7 @@ function entryOf(page: StaysOnPage, start: ExactDate): StaysPage {
     tile,
     heights: heightsOf(stays),
     dates: { from: addSpan(start, spanOf(from)), to: addSpan(start, spanOf(to)) },
-    largest,
+    largest: sizeOfStep(stepOfSize(largest)),
     reach: upToMillimetres(reach),
     ...(stays.every(lastsOf) && { longest: spanOf(longest) }),
     ...(standsFor !== undefined && { standsFor }),

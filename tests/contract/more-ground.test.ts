@@ -16,6 +16,8 @@ const WITHOUT = GOOD.split('\n---\n')
 const EVIDENCE = [{ source: 'block:good/source', sure: 'made up' }];
 const STYLES = [{ name: 'hut', walls: 'planks', roof: { shape: 'gabled', look: 'thatch' } }];
 const GROUND = { part: 'ground', of: 'block:good/town', across: 400, detail: 1, evidence: EVIDENCE };
+/** Where the bridges are known from. */
+const OF_BRIDGES = { source: 'block:good/source', sure: 'measured', facts: ['bridges'] };
 
 const road = (north: number) => ({
   along: [
@@ -35,17 +37,28 @@ const hut = (east: number) => ({
 });
 
 const tree = (north: number) => ({ stand: [[20, north, 9, 6]] });
+const bridge = (north: number) => ({
+  name: `bridge ${north}`,
+  along: [
+    { at: [-40, north], height: 9 },
+    { at: [40, north], height: 9 },
+  ],
+  width: 6,
+  deep: 1,
+});
 
 test('a ground that is told in several recipes is the same as one that is told in one', () => {
   const whole = worldOf(
     fileOf('whole.json', {
       ...GROUND,
+      evidence: [...EVIDENCE, OF_BRIDGES],
       layers: [
         { name: 'paths', look: 'path', shapes: [road(1), road(2)] },
         { name: 'roads', look: 'road', shapes: [road(3), road(4), road(5)] },
       ],
       styles: STYLES,
       buildings: [hut(0), hut(10), hut(20), hut(30)],
+      bridges: [bridge(1), bridge(2), bridge(3)],
       crowds: [
         { name: 'oaks', look: 'broadleaf', groups: [tree(1), tree(2), tree(3)] },
         { name: 'birches', look: 'broadleaf', groups: [tree(4), tree(5)] },
@@ -61,6 +74,7 @@ test('a ground that is told in several recipes is the same as one that is told i
       ],
       styles: STYLES,
       buildings: [hut(0)],
+      bridges: [bridge(1)],
       crowds: [
         { name: 'oaks', look: 'broadleaf', groups: [tree(1)] },
         { name: 'birches', look: 'broadleaf' },
@@ -77,7 +91,9 @@ test('a ground that is told in several recipes is the same as one that is told i
     {
       'more ground': 'block:good/town',
       buildings: [hut(10), hut(20)],
+      bridges: [bridge(2), bridge(3)],
       crowds: [{ name: 'birches', groups: [tree(4), tree(5)] }],
+      evidence: [OF_BRIDGES],
     },
     {
       'more ground': 'block:good/town',
@@ -117,6 +133,7 @@ test('what is wrong with a ground as a whole is told where it stands, in each of
         'more ground': 'block:good/town',
         layers: [{ name: 'roads', shapes: [road(3), road(4), { ...road(5), ...old }] }],
         buildings: [{ ...hut(40), ...old }],
+        bridges: [bridge(1), { ...bridge(2), ...old }],
         crowds: [{ name: 'birches', groups: [tree(3), { ...tree(4), ...old }] }],
       },
     ),
@@ -127,6 +144,7 @@ test('what is wrong with a ground as a whole is told where it stands, in each of
     'north.json: Recipe 1, "buildings", number 2, "life", "start"',
     'south.json: Recipe 2, "layers", number 1, "shapes", number 3, "life", "start"',
     'south.json: Recipe 2, "buildings", number 1, "life", "start"',
+    'south.json: Recipe 2, "bridges", number 2, "life", "start"',
     'south.json: Recipe 2, "crowds", number 1, "groups", number 2, "life", "start"',
   ]);
 });

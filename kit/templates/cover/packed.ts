@@ -5,7 +5,8 @@ import { pushSigned, pushWhole, Wholes, wholeAt } from '../whole.ts';
  * A piece of the cover of a ground as bytes, for a page: a park, a stretch of a street or a pool. It stands among the
  * shapes of the buildings of that page, and begins as they do, with how many bytes follow. The top bit of the next byte
  * tells the two apart: a building never has it. Where the bit after it is set too, it is some of a crowd
- * (`../crowd/packed.ts`).
+ * (`../crowd/packed.ts`). A stretch of a bridge has neither, and is told from a building by its lowest three bits
+ * (`../bridge/packed.ts`).
  *
  *   how many bytes follow
  *   1 byte    128, and 1 for a way, and in three bits from the third on how long a step is: 1/32 m, or that doubled up to
@@ -34,6 +35,8 @@ export interface PieceOfCover {
 const COVER = 128;
 /** The head byte of some of a crowd is this or more. */
 export const CROWD = 192;
+/** The lowest three bits in the head byte of a stretch of a bridge. A building has the shape of its roof there. */
+export const BRIDGE = 7;
 const WAY = 1;
 /** In the head byte, the length of a step stands from this bit on. */
 const STEPS_AT = 4;
@@ -89,11 +92,13 @@ export function partsOfCover({ line, width }: PieceOfCover): number {
   return Math.max(1, width === undefined ? line.length - 2 : line.length - 1);
 }
 
-/** What a shape is, among those of a page, and where the next one begins. One that is neither of the two is a building. */
+/** What a shape is, among those of a page, and where the next one begins. One that is none of the three is a building. */
 export interface ShapeOnPage {
   readonly isCover: boolean;
   /** Whether it is some of a crowd. */
   readonly isCrowd?: true;
+  /** Whether it is a stretch of a bridge. */
+  readonly isBridge?: true;
   readonly next: number;
 }
 
@@ -101,6 +106,7 @@ export function shapeAt(bytes: Uint8Array, at: number): ShapeOnPage {
   const [length, from] = wholeAt(bytes, at);
   const [head, next] = [bytes[from] as number, from + length];
   if (head >= CROWD) return { isCover: false, isCrowd: true, next };
+  if (head < COVER && head % 8 === BRIDGE) return { isCover: false, isBridge: true, next };
   return { isCover: head >= COVER, next };
 }
 

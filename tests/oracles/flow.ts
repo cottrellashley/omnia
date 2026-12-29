@@ -1,7 +1,7 @@
 import type { Id } from '../../contract/names.ts';
 import { radiusOf } from '../../contract/spreads.ts';
 import type { Thing } from '../../contract/things.ts';
-import { type ExactDate, spanOf } from '../../contract/time/dates.ts';
+import type { ExactDate } from '../../contract/time/dates.ts';
 import type { Flow } from '../../contract/time/flow.ts';
 import { isByFlow, type Pace } from '../../contract/time/pace.ts';
 import type { View } from '../../contract/view.ts';
@@ -11,7 +11,7 @@ import { aboutAt } from './about.ts';
 import { isDuring } from './exists.ts';
 import { isStable, placeOnGround, thingIn } from './ground.ts';
 import { furthestOut } from './growth.ts';
-import { dateIn, inOne } from './time.ts';
+import { dateInFinest, inFinest, toldIn } from './time.ts';
 
 /*
  * How a date runs by a flow, worked out the slow way. The pace at a date comes straight from the rule. The date then goes
@@ -20,20 +20,23 @@ import { dateIn, inOne } from './time.ts';
 
 const JOIN = limits.pictures.groundJoin.atRadii;
 
-/** A nanosecond in so many parts, because a slow date takes less than one in a step. */
-const BITS = 80n;
-const PARTS = 1n << BITS;
+/*
+ * Every date and every pace here is a whole number of the finest steps of time. In the slowest flow of any world, a
+ * second of watching has a billion of those and more.
+ */
 
-/** The pace at a date, in parts for each second of watching. Between two steps it changes evenly with the date. */
+/** The pace at a date. Between two steps it changes evenly with the date. */
 function paceBy(flow: Flow, date: bigint): bigint {
-  const steps = flow.map((step) => ({ date: inOne(step.date) * PARTS, pace: inOne(step.pace) * PARTS }));
+  const steps = flow.map((step) => ({ date: inFinest(step.date), pace: inFinest(step.pace) }));
   const [first, last] = [steps[0], steps.at(-1)];
   if (!first || !last) throw new RangeError('A flow has at least one step.');
   if (date <= first.date) return first.pace;
   if (date >= last.date) return last.pace;
   const after = steps.findIndex((step) => step.date > date);
   const [from, to] = [steps[after - 1] ?? first, steps[after] ?? last];
-  return from.pace + ((to.pace - from.pace) * (date - from.date)) / (to.date - from.date);
+  // Both products and what they are divided by are more than 0, so the one division rounds down.
+  const [gone, left] = [date - from.date, to.date - date];
+  return (from.pace * left + to.pace * gone) / (gone + left);
 }
 
 /** How far a pace comes in some seconds of watching. */
@@ -54,13 +57,12 @@ export function walked(
   changes: readonly bigint[] = [],
 ): ExactDate {
   const way = seconds < 0 ? -1n : 1n;
-  let date = inOne(from) * PARTS;
+  let date = inFinest(from);
   const ahead = changes
-    .map((change) => change * PARTS)
     .filter((change) => (change - date) * way > 0n)
     .toSorted((a, b) => ((a - b) * way < 0n ? -1 : 1));
   // What starts at an instant is there on it. On the way back it has not been there yet right before that.
-  const flowNext = () => flowAt(dateIn((way < 0n ? date - 1n : date) >> BITS));
+  const flowNext = () => flowAt(dateInFinest(way < 0n ? date - 1n : date));
   let flow = flowNext();
   for (let left = Math.abs(seconds); left > 0; ) {
     const step = Math.min(left, 1 / inASecond);
@@ -76,19 +78,20 @@ export function walked(
     ahead.shift();
     flow = flowNext();
   }
-  return dateIn(date >> BITS);
+  return dateInFinest(date);
 }
 
-/** The pace of a flow at a date, down to the nanosecond below. */
+/** The pace of a flow at a date, in the finest steps, rounded as the contract rounds a span. */
 export function paceOn(flow: Flow, date: ExactDate): bigint {
-  return paceBy(flow, inOne(date) * PARTS) / PARTS;
+  return toldIn(paceBy(flow, inFinest(date)));
 }
 
 /** How much of the block's time passes in a second of watching, as a view stands. */
 export function paceIn(world: World, view: View): Pace {
   if (!isByFlow(view.pace)) return view.pace;
   const pace = paceOn(flowOver(world, view), view.date);
-  return spanOf(view.pace === 'flow' ? pace : -pace);
+  const { day: days, ...rest } = dateInFinest(view.pace === 'flow' ? pace : -pace);
+  return { days, ...rest };
 }
 
 /** What counts of a view for how fast its date runs. */
@@ -99,10 +102,10 @@ type Seen = Pick<View, 'chosen' | 'date' | 'width'>;
  * further than the release does. `changes` are the instants at which anything in the world starts, ends or changes.
  */
 export function flowed(world: World, view: Seen, seconds: number, changes: readonly bigint[]): ExactDate {
-  const [first, last] = [inOne(world.release.start), inOne(world.release.present)];
+  const { start, present } = world.release;
   const inRelease = (date: ExactDate) => {
-    if (inOne(date) < first) return dateIn(first);
-    return inOne(date) > last ? dateIn(last) : date;
+    if (inFinest(date) < inFinest(start)) return start;
+    return inFinest(date) > inFinest(present) ? present : date;
   };
   const flowAt = (date: ExactDate) => flowOver(world, { ...view, date: inRelease(date) });
   return inRelease(walked(flowAt, view.date, seconds, 600, changes));
@@ -120,7 +123,8 @@ export function flowOver(world: World, { chosen, date, width }: Seen): Flow {
     id = parent;
   }
   const { start, present } = world.release;
-  return [{ date: start, pace: spanOf(inOne(present) - inOne(start), 60n) }];
+  const { day: days, ...rest } = dateInFinest(toldIn(inFinest(present) - inFinest(start), 60n));
+  return [{ date: start, pace: { days, ...rest } }];
 }
 
 /**

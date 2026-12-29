@@ -13,10 +13,9 @@ import { worldIn } from '../worlds/worlds.ts';
 const own = recipesIn(join(resolve(import.meta.dirname, '../..'), 'content/cosmos'));
 const shared = recipesSharedBy(own).files;
 
-/** All of it but the ground of New York. That takes ten seconds to read, and nothing in the sky rests on it. */
-export const cosmos = worldIn(
-  [...own, ...shared].filter(({ path }) => path !== 'content/new-york/ground.json'),
-);
+/** The ground of New York, and what adds to it. That takes ten seconds to read, and nothing in the sky rests on it. */
+const GROUND = ['ground.json', 'bridges.yaml'].map((file) => `content/new-york/${file}`);
+export const cosmos = worldIn([...own, ...shared].filter(({ path }) => !GROUND.includes(path)));
 
 export type Way = readonly [x: number, y: number, z: number];
 

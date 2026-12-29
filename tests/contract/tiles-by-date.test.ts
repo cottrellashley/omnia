@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { type MapPieces, pieceAt, piecesOver, shortestAt } from '../../contract/tiles-by-date.ts';
+import { type MapPieces, pieceAt, pieceBelow, piecesOver, shortestAt } from '../../contract/tiles-by-date.ts';
 import { compareDates, type ExactDate } from '../../contract/time/dates.ts';
 import { randomWholes } from '../random.ts';
 
@@ -42,6 +42,19 @@ test('two dates in the same one of the shortest pieces have the same pages at ev
     }
   }
   expect(alike).toBeGreaterThan(200);
+});
+
+test('where no level has longer pieces than the next finer one, each lies whole in the one below it', () => {
+  for (let round = 0; round < 2_000; round += 1) {
+    const { starts, together } = randomPieces();
+    const pieces = { starts, together: [...together, 64, 64, 64].sort((a, b) => a - b) };
+    const level = whole(0, pieces.together.length - 1);
+    const date = { day: whole(-50, 50), nanoseconds: 0 };
+    const [piece = 0, below] = [level, level + 1].map((level) => {
+      return pieceAt({ pieces }, { face: 0, level, x: 0, y: 0 }, date);
+    });
+    expect(pieceBelow(pieces, piece, level)).toBe(below);
+  }
 });
 
 test('a map that is not cut by date has one page for all dates, and its address names no piece', () => {

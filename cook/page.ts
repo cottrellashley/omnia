@@ -1,7 +1,7 @@
 import { promisify } from 'node:util';
 import { deflateRaw } from 'node:zlib';
 import type { AddressOf, Entries } from '../contract/directory.ts';
-import { layOut, listOf } from '../contract/page-file.ts';
+import { asWritten, layOut, listOf } from '../contract/page-file.ts';
 import {
   type ContentHeader,
   type DirectoryHeader,
@@ -43,13 +43,14 @@ export interface DirectoryFile extends PageFile {
 
 /** A page of the directory. It is named by the hash of its address. */
 export async function directoryPage({ address, entries }: DirectoryPage): Promise<DirectoryFile> {
+  const written = asWritten(address, entries);
   const head: DirectoryHeader = {
     contract: VERSION,
     address,
-    hash: await hashOf(listOf(entries)),
+    hash: await hashOf(listOf(written)),
     entries: entries.length,
   };
-  const page = layOut(head, entries);
+  const page = layOut(head, written);
   return { name: await nameAt(address), file: await packed(page), unpacked: page.length };
 }
 

@@ -258,3 +258,17 @@ export function townCarried(standing: readonly Standing[]): Carried {
     join: joined,
   };
 }
+
+/**
+ * A city of 40 by 40 km, with the lives of the town. Nearly all of it is large, and each thing in it is a copy of a model of
+ * its own. So the pages of the directory for its wide tiles are cut by date, and those for its narrow ones are not.
+ */
+export function wideCity(): readonly InTown[] {
+  const whole = randomWholes(158n);
+  return townsfolk(12_000).map(({ shape: _, ...one }): InTown => {
+    const spot = [whole(-20_000, 20_000), whole(-20_000, 20_000)] as const;
+    const size = one.number % 10 === 0 ? 5 : 80;
+    const model = { page: one.number.toString(16).padStart(32, 'f'), bytes: 100 };
+    return { ...one, spot, way: wayTo(spot), size, reach: 1.25 * size, model };
+  });
+}

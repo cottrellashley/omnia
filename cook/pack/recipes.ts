@@ -23,6 +23,11 @@ export function subjectOf(recipe: Told): string {
   return value === 'ground' ? groundOf(of as Id) : `the part "${name}" of "${of}", which is a ${value}`;
 }
 
+/** A word without which no file tells of the same as a recipe. */
+function wordOf(recipe: Told): string {
+  return `${recipe.part === undefined ? Object.values(recipe)[0] : recipe.of}`;
+}
+
 export function groundOf(of: Id): string {
   return `the ground of "${of}"`;
 }
@@ -38,28 +43,26 @@ export function recipesOf({ path, text }: RecipeFile): Told[] {
  * what only the world tells of it, for the world may have learned to tell more since the others were written.
  */
 export function withOthers(files: readonly RecipeFile[], others: readonly RecipeFile[]): RecipeFile[] {
-  const given = others.flatMap(recipesOf);
-  const subjects = new Set(given.map(subjectOf));
-  const words = new Set(
-    given.map((recipe) => `${recipe.part === undefined ? Object.values(recipe)[0] : recipe.of}`),
-  );
+  // The others may hold a whole city, so no more than its subjects are kept of what was taken apart.
+  const about = others.map((file) => {
+    return recipesOf(file).map((recipe) => ({ subject: subjectOf(recipe), word: wordOf(recipe) }));
+  });
+  const subjects = new Set(about.flat().map(({ subject }) => subject));
+  const words = [...new Set(about.flat().map(({ word }) => word))];
   const things = new Map<string, Told>();
   const kept = files.flatMap((file): RecipeFile[] => {
     // To take apart a file takes time, and most of them never speak of any of these.
-    if (![...words].some((word) => file.text.includes(word))) return [file];
+    if (!words.some((word) => file.text.includes(word))) return [file];
     const recipes = recipesOf(file);
     const left = recipes.filter((recipe) => !subjects.has(subjectOf(recipe)));
     if (left.length === recipes.length) return [file];
     for (const recipe of recipes) if (recipe.thing !== undefined) things.set(subjectOf(recipe), recipe);
     return left.length === 0 ? [] : [fileOf(file.path, left)];
   });
-  const filled = others.map((file) => {
-    const recipes = recipesOf(file);
-    if (!recipes.some((recipe) => things.has(subjectOf(recipe)))) return file;
-    return fileOf(
-      file.path,
-      recipes.map((recipe) => ({ ...things.get(subjectOf(recipe)), ...recipe })),
-    );
+  const filled = others.map((file, at) => {
+    if (!about[at]?.some(({ subject }) => things.has(subject))) return file;
+    const recipes = recipesOf(file).map((recipe) => ({ ...things.get(subjectOf(recipe)), ...recipe }));
+    return fileOf(file.path, recipes);
   });
   return [...kept, ...filled];
 }
@@ -69,7 +72,7 @@ export function withOthers(files: readonly RecipeFile[], others: readonly Recipe
  * So whoever moves the thing need not think of a sample of its ground.
  */
 export function laidUnder(thing: Id, ground: Told, files: readonly RecipeFile[]): Told {
-  const { heights } = ground as { heights?: Heights };
+  const { heights, bridges } = ground as { heights?: Heights; bridges?: unknown };
   const place = files
     .filter(({ text }) => text.includes('thing') && text.includes(thing))
     .flatMap(recipesOf)
@@ -78,7 +81,23 @@ export function laidUnder(thing: Id, ground: Told, files: readonly RecipeFile[])
   if (!place || !Array.isArray(heights?.rows)) return ground;
   const { apart, rows } = heights as Heights;
   const up = (place.height ?? 0) - heightAt({ apart, rows }, [0, 0]);
-  return { ...ground, heights: { apart, rows: rows.map((row) => row.map((high) => high + up)) } };
+  return {
+    ...ground,
+    heights: { apart, rows: rows.map((row) => row.map((high) => high + up)) },
+    // A bridge is told by heights over the ball as well, and has to stay over its ground.
+    ...(Array.isArray(bridges) && { bridges: bridges.map((bridge) => raised(bridge, up)) }),
+  };
+}
+
+function raised(bridge: Told, up: number): Told {
+  const along = listIn(bridge.along).map((place) => {
+    const highs = ['height', 'tower', 'arch'].flatMap((field) => {
+      const high = place[field];
+      return typeof high === 'number' ? [[field, high + up]] : [];
+    });
+    return { ...place, ...Object.fromEntries(highs) };
+  });
+  return { ...bridge, along };
 }
 
 /** Writes recipes into a file. What is JSON can be read as YAML as well. */
@@ -89,7 +108,8 @@ export function fileOf(path: string, recipes: readonly Told[]): RecipeFile {
 
 /**
  * The recipe of a ground, with no more of it than the wide pictures are made from: its heights, the shapes that its map
- * shows, and of all its buildings the highest. `told` are the recipes that it was read from, in their order.
+ * shows, and of all its buildings the highest. It keeps the evidence for all of it, because the pages are made from the same
+ * sources. `told` are the recipes that it was read from, in their order.
  */
 export function thinned(ground: Ground, told: readonly Told[]): Told {
   const [own = {}] = told;
@@ -104,8 +124,8 @@ export function thinned(ground: Ground, told: readonly Told[]): Told {
   });
   const { at } = highestOn(ground);
   const buildings = told.flatMap(({ buildings }) => listIn(buildings)).filter((_, place) => place === at);
-  const { crowds: _, ...rest } = own;
-  return { ...rest, layers, buildings };
+  const { crowds: _, bridges: __, ...rest } = own;
+  return { ...rest, layers, buildings, evidence: told.flatMap(({ evidence }) => listIn(evidence)) };
 }
 
 function listIn(field: unknown): readonly Told[] {

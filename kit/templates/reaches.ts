@@ -1,9 +1,11 @@
 import { NO_MODEL, STAY_BYTES, type Stays } from '../../contract/lives.ts';
 import type { Offset } from '../../contract/plane.ts';
+import { madeOfBridge } from './bridge/faces.ts';
+import { bridgeAt } from './bridge/packed.ts';
 import { solidAt } from './building/packed.ts';
 import { mostStandingOn } from './building/standing.ts';
-import { coverAt, shapeAt } from './cover/packed.ts';
-import { reachOf } from './crowd/models.ts';
+import { coverAt, type ShapeOnPage, shapeAt } from './cover/packed.ts';
+import { reachOf as reachOfSort } from './crowd/models.ts';
 import { someOfCrowdAt } from './crowd/packed.ts';
 
 /*
@@ -34,21 +36,23 @@ export function reachesIn({ table, shapes }: Pick<Stays, 'table' | 'shapes'>): R
   let at = 0;
   for (let row = 0; row < rows; row += 1) {
     if (table[row * STAY_BYTES + 7] !== NO_MODEL) continue;
-    const { isCover, isCrowd, next } = shapeAt(shapes, at);
+    const shape = shapeAt(shapes, at);
     begins[row] = at;
-    const [aside, up] = isCover
-      ? reachOfCover(shapes, at)
-      : isCrowd
-        ? reachOfCrowd(shapes, at, table[row * STAY_BYTES + 27] as number)
-        : reachOfBuilding(shapes, at);
+    const [aside, up] = reachOf(shapes, at, shape, table[row * STAY_BYTES + 27] as number);
     far[row] = ROUNDED * aside;
     high[row] = ROUNDED * up;
-    at = next;
+    at = shape.next;
   }
   return { begins, far, high };
 }
 
 type Reach = readonly [aside: number, up: number];
+
+function reachOf(shapes: Uint8Array, at: number, shape: ShapeOnPage, look: number): Reach {
+  if (shape.isCover) return reachOfCover(shapes, at);
+  if (shape.isCrowd) return reachOfCrowd(shapes, at, look);
+  return shape.isBridge ? reachOfBridge(shapes, at) : reachOfBuilding(shapes, at);
+}
 
 function reachOfBuilding(shapes: Uint8Array, at: number): Reach {
   const { plan, height, roof } = solidAt(shapes, at).solid;
@@ -58,6 +62,14 @@ function reachOfBuilding(shapes: Uint8Array, at: number): Reach {
 function reachOfCover(shapes: Uint8Array, at: number): Reach {
   const { line, width = 0 } = coverAt(shapes, at);
   return [furthest(line) + width / 2, 0];
+}
+
+/** The feet of a bridge may stand lower than its place, and are then met further off from that, as below. */
+function reachOfBridge(shapes: Uint8Array, at: number): Reach {
+  const corners = madeOfBridge(bridgeAt(shapes, at)).faces.flatMap(({ corners }) => corners);
+  const ups = corners.map(([, , up]) => up);
+  const [lowest, highest] = [Math.min(0, ...ups), Math.max(0, ...ups)];
+  return [furthest(corners.map(([right, ahead]) => [right, ahead])) - lowest, highest];
 }
 
 /** So far from its middle the leaves of a crown reach, in halves of its width or of its height, whichever is more. */
@@ -70,7 +82,7 @@ const CROWN = 1.5;
 function reachOfCrowd(shapes: Uint8Array, at: number, look: number): Reach {
   const some = someOfCrowdAt(shapes, at);
   if ('files' in some) {
-    const [wide, high] = reachOf(look);
+    const [wide, high] = reachOfSort(look);
     const aside = Math.max(0, ...some.files.map(({ aside }) => Math.abs(aside)));
     const ups = some.corners.map(({ up }) => up);
     const far = furthest(some.corners.map(({ at }) => at)) + aside + wide;

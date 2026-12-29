@@ -87,7 +87,7 @@ export function shinesInWeb(
 const LIT = { least: 0.15, most: 0.65 } as const;
 
 /** A web has no edge: over the last part of the square of its radius it fades away. */
-const RIM = 0.4;
+const RIM = 0.8;
 
 /** The three directions of a grid, one after another, for its 27 cubes round and with a cube. */
 const NEAR = [-1, 0, 1];

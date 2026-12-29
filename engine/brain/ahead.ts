@@ -98,7 +98,9 @@ function* pagesAhead(
 ): Generator<Need | 'pause', void> {
   const outlook = outlooksOn(known, window);
   const first = viewAfter(known, view, window, going, wait);
-  const after = keptBy((ms: number) => outlook(viewAfter(known, view, window, going, wait + ms)));
+  const after = keptBy((ms: number) => {
+    return outlook(ms === 0 ? first : viewAfter(known, view, window, going, wait + ms));
+  });
   const wider = keptBy((times: number) => outlook(zoomTo(known, first, view.width * times) ?? first));
 
   const soon = [after(0), after(STEP), after(2 * STEP)];

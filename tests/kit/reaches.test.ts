@@ -1,11 +1,14 @@
 import { expect, test } from 'vitest';
 import { NO_MODEL, STAY_BYTES } from '../../contract/lives.ts';
 import type { Offset } from '../../contract/plane.ts';
+import { madeOfBridge } from '../../kit/templates/bridge/faces.ts';
+import { bridgeAt, bytesOfBridge } from '../../kit/templates/bridge/packed.ts';
 import { bytesOf, solidAt } from '../../kit/templates/building/packed.ts';
 import { mostStandingOn } from '../../kit/templates/building/standing.ts';
 import { bytesOfCover, coverAt, rounded } from '../../kit/templates/cover/packed.ts';
 import { NOWHERE, reachesIn } from '../../kit/templates/reaches.ts';
 import { randomWholes } from '../random.ts';
+import { someBridge } from './bridge/some.ts';
 import { randomSight, randomSolids } from './building/forms.ts';
 
 /* Where the shapes of a page begin, and how far each goes. */
@@ -20,8 +23,13 @@ const covers = Array.from({ length: 150 }, () => {
   return bytesOfCover(rounded(random(0, 2) ? { line, width: random(1, 40) } : { line }, 1), 1);
 });
 
-/** The rows of a page in any order: houses, pieces of the cover, and copies of a model, which have no shape of their own. */
-const rows = [...houses, ...covers, ...Array.from({ length: 60 }, () => undefined)]
+const bridges = Array.from({ length: 60 }, () => bytesOfBridge(someBridge(random)));
+
+/**
+ * The rows of a page in any order: houses, pieces of the cover, stretches of bridges, and copies of a model, which have no
+ * shape of their own.
+ */
+const rows = [...houses, ...covers, ...bridges, ...Array.from({ length: 60 }, () => undefined)]
   .map((shape) => ({ shape, place: random(0, 2 ** 24) }))
   .sort((one, other) => one.place - other.place)
   .map(({ shape }) => shape);
@@ -50,6 +58,18 @@ test('nothing of a house lies further from its place, or higher, than it is said
     expect(top).toBeLessThanOrEqual(high[row] as number);
     expect((far[row] as number) / Math.max(...corners)).toBeLessThan(1.0001);
     expect((high[row] as number) / top).toBeLessThan(1.0001);
+  }
+});
+
+test('nothing of a bridge is met further from its place, or higher, than it is said to reach', () => {
+  for (const [row, shape] of rows.entries()) {
+    if (!shape || !bridges.includes(shape)) continue;
+    const { faces } = madeOfBridge(bridgeAt(shapes, begins[row] as number));
+    const corners = faces.flatMap(({ corners }) => corners);
+    // A line of sight leans by 45 degrees. So it is further off at the height of the place than where it meets a foot.
+    const furthest = Math.max(...corners.map(([x, y, up]) => Math.hypot(x, y) + Math.max(0, 0 - up)));
+    expect(furthest).toBeLessThanOrEqual(far[row] as number);
+    expect(Math.max(...corners.map(([, , up]) => up))).toBeLessThanOrEqual(high[row] as number);
   }
 });
 

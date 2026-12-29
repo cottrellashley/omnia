@@ -4,6 +4,7 @@ import { count, type PageLink, pageLink, pageName, type StaysHeader } from './pa
 import { type Carrier, metres } from './places.ts';
 import { andThen, list, number, optional, type Reader, record, refuse } from './reading.ts';
 import { FINEST, pixelAt, type Tile, tile } from './tiles.ts';
+import type { MapPieces } from './tiles-by-date.ts';
 import {
   type ExactDate,
   inSeconds,
@@ -48,14 +49,17 @@ export interface LivesOutside {
   readonly radius: number;
   /** The heights of the ground under all of it. */
   readonly heights: Heights;
-  /** The level of the tiles that the largest of it is kept under, by `levelOfStay`, and that for the smallest. */
+  /**
+   * The level of the tiles that the largest of it is kept under, by `levelOfStay`, and that for the smallest. The directory
+   * begins at the first of the two. No picture asks for a coarser level than that.
+   */
   readonly coarsest: number;
   readonly finest: number;
   /**
-   * From when on each piece of the directory speaks. The first piece begins with the first stay of all, and the last one
-   * goes on for good.
+   * From when on each piece of the directory speaks. The first piece begins with the first stay of all. A tile has no
+   * longer pieces than its quarters have.
    */
-  readonly pieces: readonly ExactDate[];
+  readonly pieces: MapPieces;
 }
 
 /**
@@ -71,7 +75,10 @@ export interface LivesEntry {
   readonly pages: readonly StaysPage[];
   /** The heights of the ground under all that stands in the tile or reaches into it, however small it is. */
   readonly heights: Heights;
-  /** For each quarter of the tile whether it has a page of its own: the lower two from the left, then the upper two. */
+  /**
+   * For each quarter of the tile whether it has a page of its own for these dates: the lower two from the left, then the
+   * upper two. That page may speak of more dates than this one does.
+   */
   readonly below: readonly [boolean, boolean, boolean, boolean];
 }
 
@@ -91,7 +98,10 @@ export interface StaysPage extends PageLink {
   readonly heights: Heights;
   /** The dates that it serves. */
   readonly dates: Stretch;
-  /** The size of the largest of its stays, in metres. In a picture where that is too small to be seen, nobody needs it. */
+  /**
+   * The size of the largest of its stays, in metres. It is that of a step, by `stepOfSize`. In a picture where that is too
+   * small to be seen, nobody needs the page.
+   */
   readonly largest: number;
   /** No part of any of its stays lies further from its own place than this, in metres. */
   readonly reach: number;
@@ -147,7 +157,8 @@ export const livesEntry: Reader<LivesEntry> = record<LivesEntry>({
 /**
  * The level of the tiles that a stay is kept under, by its size in metres: the finest one on which it is no larger than a
  * pixel. So its tile is 256 to 512 times as wide as it is, and each level keeps what is up to twice as large as what the
- * next finer one keeps. What reaches very much further than its size says may be kept under a coarser level than this.
+ * next finer one keeps. What reaches very much further than its size says may be kept under a coarser level than this. And
+ * what is so large that every picture of the ground shows it is kept under the coarsest level that one of them asks for.
  */
 export function levelOfStay(radius: number, size: number): number {
   let level = 0;

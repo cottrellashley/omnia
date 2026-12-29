@@ -9,27 +9,24 @@ import { LAST, RELEASE, sound } from './made-up.ts';
 
 const calendar = sound(calendarOf(RELEASE.calendar));
 
-test('ticks of 10^-43 of a second are placed exactly on whole nanoseconds, and rounded down between them', () => {
+test('ticks of 10^-43 of a second are placed exactly, one by one, and down to a nanosecond once that is close enough', () => {
   const doubt = sound(calendar.years(20_000_000));
   const clock = { name: 'first instants', tick: '1/10^43', zero: { date: RELEASE.first, doubt } };
   const after = (span: Span) => addSpan(RELEASE.first, span);
   const aNanosecond = 10n ** 34n;
+  const exactly = (span: Span) => ({ date: after(span), doubt, exact: true });
 
   expect(dateOfTick(clock, 0n)).toEqual({ date: RELEASE.first, doubt, exact: true });
-  expect(dateOfTick(clock, 1n)).toEqual({ date: RELEASE.first, doubt, exact: false });
-  expect(dateOfTick(clock, aNanosecond - 1n)).toEqual({ date: RELEASE.first, doubt, exact: false });
-  expect(dateOfTick(clock, aNanosecond)).toEqual({
-    date: after({ days: 0, nanoseconds: 1 }),
-    doubt,
-    exact: true,
-  });
-  expect(dateOfTick(clock, -1n)).toEqual({
-    date: after({ days: -1, nanoseconds: LAST }),
-    doubt,
-    exact: false,
-  });
+  expect(dateOfTick(clock, 1n)).toEqual(exactly({ days: 0, nanoseconds: 0, finer: `${'0'.repeat(33)}1` }));
+  expect(dateOfTick(clock, aNanosecond - 1n)).toEqual(
+    exactly({ days: 0, nanoseconds: 0, finer: '9'.repeat(34) }),
+  );
+  expect(dateOfTick(clock, aNanosecond)).toEqual(exactly({ days: 0, nanoseconds: 1 }));
+  expect(dateOfTick(clock, -1n)).toEqual(exactly({ days: -1, nanoseconds: LAST, finer: '9'.repeat(34) }));
   const aDay = 86_400n * 10n ** 43n;
-  expect(dateOfTick(clock, aDay)).toEqual({ date: after({ days: 1, nanoseconds: 0 }), doubt, exact: true });
+  expect(dateOfTick(clock, aDay)).toEqual(exactly({ days: 1, nanoseconds: 0 }));
+  // A tick after a whole day falls inside a nanosecond, and nobody sees where.
+  expect(dateOfTick(clock, aDay + 1n)).toEqual({ ...exactly({ days: 1, nanoseconds: 0 }), exact: false });
 });
 
 test('the hours of a collision are exact, though its year is in doubt by a million', () => {

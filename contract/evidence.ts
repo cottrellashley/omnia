@@ -1,5 +1,5 @@
 import { type Id, id } from './names.ts';
-import { andThen, list, oneOf, optional, type Reader, record, say, text, words } from './reading.ts';
+import { andThen, inside, list, oneOf, optional, type Reader, record, say, text, words } from './reading.ts';
 
 /** Where facts are known from, and on what terms they may be used. */
 export interface Source {
@@ -49,18 +49,29 @@ export interface Evidence {
   readonly facts?: readonly string[];
 }
 
+function lineFor(fields: readonly string[]): Reader<Evidence> {
+  return record<Evidence>({ source: id, sure: sureness, facts: optional(list(oneOf(...fields))) });
+}
+
 /** Reads the evidence for a record that holds these fields. */
 export function evidenceFor(...fields: readonly string[]): Reader<readonly Evidence[]> {
-  const line = record<Evidence>({
-    source: id,
-    sure: sureness,
-    facts: optional(list(oneOf(...fields))),
-  });
-  return andThen(list(line), (lines, given) => {
+  return andThen(list(lineFor(fields)), (lines, given) => {
     if (lines.some(({ facts }) => facts === undefined)) return lines;
     return say(
       given,
       'Every line names its "facts". Leave them out of one line, which then speaks for the rest.',
+    );
+  });
+}
+
+/** Reads what another recipe adds to the evidence for such a record. The record itself has the line that speaks for the rest. */
+export function moreEvidenceFor(...fields: readonly string[]): Reader<readonly Evidence[]> {
+  return andThen(list(lineFor(fields), 0), (lines, given) => {
+    const at = lines.findIndex(({ facts }) => facts === undefined);
+    if (at < 0) return lines;
+    return say(
+      inside(given, at),
+      `Say what this speaks for, as in "facts: [${fields[0]}]". The recipe that this adds to speaks for the rest.`,
     );
   });
 }

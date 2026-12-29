@@ -31,37 +31,48 @@ const SHIFTED = 0.35;
 /** One of them turns as something does that has an axle so far before its middle and one as far behind it, in lengths. */
 const AXLE = 0.3;
 
+/** A file of a stretch, with its number by chance, and who of every four in it is not there. */
+export interface FileThere extends FileOnStretch {
+  readonly file: number;
+  /** Four bits. The lowest of them is for the first of the four, as this file counts them. */
+  readonly out?: number;
+}
+
 /**
- * All of a file that are on a stretch, or past an end of it by no more than `past` metres. The file has a number by chance,
- * each of its things is so many metres `size` long, and so much of the `day` is gone, from 0 to 1.
+ * All of a file that are on a stretch, or past an end of it by no more than `past` metres. Each of its things is so many
+ * metres `size` long, and so much of the `day` is gone, from 0 to 1.
  */
 export function whoIsOn(
   { long, begins, own, lead, rounds, isRound, corners }: Stretch,
-  { aside, many, file }: FileOnStretch & { readonly file: number },
+  { aside, many, file, out = 0 }: FileThere,
   { size, day, past = 0 }: { readonly size: number; readonly day: number; readonly past?: number },
 ): readonly OnStretch[] {
   const line = corners.map(({ at, up }): Way => [...at, up]);
-  return Array.from({ length: many }, (_, one): OnStretch => {
-    const chance = chanceOf(file, one);
-    const share = (one + SHIFTED * ((chance % 256) / 255)) / many + rounds * day;
-    const behind = (share - Math.floor(share)) * long;
-    const along = behind - begins;
-    const axles = [AXLE * size, 0, -AXLE * size].map((axle) => placeOn(line, lead + along + axle));
-    const [front, middle, back] = axles as [Way, Way, Way];
-    const between: Way = [(front[0] + back[0]) / 2, (front[1] + back[1]) / 2, (front[2] + back[2]) / 2];
-    const faces = ofLength1([front[0] - back[0], front[1] - back[1], front[2] - back[2]]);
-    const [right, ahead] = ofLength1([faces[1], -faces[0], 0]);
-    const isOther = rounds === 0 && aside < 0;
-    return {
-      chance,
-      behind,
-      inside: Math.min(along, own - along),
-      at: [between[0] + aside * right, between[1] + aside * ahead, between[2]],
-      faces: isOther ? [-faces[0], -faces[1], -faces[2]] : faces,
-      isTurning: Math.hypot(middle[0] - between[0], middle[1] - between[1]) > 0.02 * AXLE * size,
-      much: rounds === 0 || isRound ? 1 : Math.min(1, Math.min(behind, long - behind) / size),
-    };
-  }).filter(({ inside }) => inside >= -past);
+  const numbers = Array.from({ length: many }, (_, one) => one);
+  const those = numbers.filter((one) => Math.floor(out / 2 ** ((one + file) % 4)) % 2 === 0);
+  return those
+    .map((one): OnStretch => {
+      const chance = chanceOf(file, one);
+      const share = (one + SHIFTED * ((chance % 256) / 255)) / many + rounds * day;
+      const behind = (share - Math.floor(share)) * long;
+      const along = behind - begins;
+      const axles = [AXLE * size, 0, -AXLE * size].map((axle) => placeOn(line, lead + along + axle));
+      const [front, middle, back] = axles as [Way, Way, Way];
+      const between: Way = [(front[0] + back[0]) / 2, (front[1] + back[1]) / 2, (front[2] + back[2]) / 2];
+      const faces = ofLength1([front[0] - back[0], front[1] - back[1], front[2] - back[2]]);
+      const [right, ahead] = ofLength1([faces[1], -faces[0], 0]);
+      const isOther = rounds === 0 && aside < 0;
+      return {
+        chance,
+        behind,
+        inside: Math.min(along, own - along),
+        at: [between[0] + aside * right, between[1] + aside * ahead, between[2]],
+        faces: isOther ? [-faces[0], -faces[1], -faces[2]] : faces,
+        isTurning: Math.hypot(middle[0] - between[0], middle[1] - between[1]) > 0.02 * AXLE * size,
+        much: rounds === 0 || isRound ? 1 : Math.min(1, Math.min(behind, long - behind) / size),
+      };
+    })
+    .filter(({ inside }) => inside >= -past);
 }
 
 /** How far along a line each of its corners lies, as somebody goes on a map. */

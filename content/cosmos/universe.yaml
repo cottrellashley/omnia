@@ -1,8 +1,8 @@
-# Everything that can be seen, from the first billionth of a second to now.
+# Everything that can be seen, from its first instant to now.
 #
-# A person who watches it from the Big Bang sees, in this order: a glow that fills everything and cools from blue to white,
-# orange and red; the dark; gas that gathers in threads; the first points of light; and the web of galaxies, which grows
-# apart to this day.
+# A person who watches it from the Big Bang sees, in this order: a spark that swells to a ball of light; that glow, which
+# fills everything and cools from blue to white, orange and red; the dark; gas that gathers in threads; the first points of
+# light; and the web of galaxies, which grows apart to this day.
 
 thing: block:cosmos/universe
 names:
@@ -10,15 +10,18 @@ names:
 life:
   start: { from: -13807000000, to: -13767000000, best: "-13787000000-01-01 00:00" }
 rank: 100
-# How far away the matter was, on each date, whose light reaches us today. At first light ruled how fast it all grew, then
-# matter. So the size goes by the age, and a few sizes give every other to within 3 in 100.
+# How far away the matter was, on each date, whose light reaches us today. In inflation that doubled again and again, each
+# time in as short a time, and came to 10^26 times its first size. After that it goes by the age, first as light ruled how
+# fast everything grew, and then as matter did. From the first nanosecond on a few sizes give every other to within 3 in 100.
 reach:
   grows: with its age
   sizes:
-    - { date: "-13787000000-01-01 00:00:00.000000001", metres: 2.28e12 }
-    - { date: "-13787000000-01-01 00:00:00.00001", metres: 2.35e14 }
-    - { date: "-13787000000-01-01 00:00:00.00002", metres: 3.7e14 }
-    - { date: "-13787000000-01-01 00:00:01", metres: 8.6e16 }
+    - { metres: 3.4e-28, grows: by doubling }
+    - { after: 10^-32 seconds, metres: 0.034 }
+    - { after: 10^-9 seconds, metres: 2.28e12 }
+    - { after: 0.00001 seconds, metres: 2.35e14 }
+    - { after: 0.00002 seconds, metres: 3.7e14 }
+    - { after: 1 second, metres: 8.6e16 }
     - { date: -13786995000, metres: 3.74e22 }
     - { date: -13786820000, metres: 2.63e23 }
     - { date: -13781500000, metres: 2.15e24 }
@@ -26,11 +29,12 @@ reach:
     - { date: 2000, metres: 4.4e26 }
 # All of it goes by in one minute. Most of that goes to what changes in the picture.
 flow:
-  # Its light swells up out of one point, until it fills the picture.
-  - { pace: 0.000000001 seconds }
-  - { after: 0.00001 seconds, pace: 0.00003 seconds }
+  # Space doubles again and again, and its light swells up out of one point, until it fills the picture.
+  - { after: 8 x 10^-34 seconds, pace: 2 x 10^-34 seconds }
   # Until that light takes on a colour, all that happens is that it grows, and the picture grows along with it. So the time
-  # until then goes by four times as fast.
+  # until then goes by in three seconds, in which the age gets 10^43 times as large.
+  - { after: 10^-32 seconds, pace: 3.5 x 10^-31 seconds }
+  - { after: 1000 years, pace: 35000 years }
   - { after: 5000 years, pace: 60000 years }
   # It cools from blue to white, orange and red.
   - { after: 20000 years, pace: 40000 years }
@@ -56,6 +60,22 @@ rank: 100
 clock: { name: after the Big Bang, tick: 1/10^43 }
 begins: [block:cosmos/universe]
 evidence: [{ source: block:cosmos/planck-2020, sure: measured }]
+
+---
+# It would explain why the sky is as warm on every side, and what is measured in that warmth fits it. Nobody has proved it,
+# and nobody knows how long it took or how small everything was before.
+happening: block:cosmos/inflation
+names:
+  - { name: Inflation, language: en }
+life:
+  start: { from: -13807000000, to: -13767000000, best: "-13787000000-01-01 00:00" }
+  end:
+    from: -13807000000
+    to: -13767000000
+    best: "-13787000000-01-01 00:00:00.00000000000000000000000000000001"
+where: everywhere
+rank: 95
+evidence: [{ source: block:cosmos/baumann-2009, sure: untested }]
 
 ---
 # The glow of the young universe goes through its colours: each of these is one of them, and hands over to the next.
@@ -237,9 +257,10 @@ evidence:
   - { source: block:cosmos/driver-2016, sure: worked out }
 ---
 # The greatest walls of galaxies, and the empty places between them, are all that shows of the universe seen whole. Each
-# member is a crowd of many thousand galaxies. As one comes nearer, it thins out, and the galaxies themselves are seen.
-# Walls so large have been found, and they stand out less than they do here. The first stars were hot and blue. Most of
-# those that shine today are small and golden. So each crowd is there twice, young and old, in the same place.
+# member is a crowd of galaxies, from some hundred to many thousand. As one comes nearer, it thins out, and the galaxies
+# themselves are seen. Walls so large have been found, and they stand out less than they do here. A few crowds are great and
+# very many are small, as has been counted for the groups that galaxies stand in. The first stars were hot and blue. Most
+# of those that shine today are small and golden. So each crowd is there twice, young and old, in the same place.
 part: swarm
 name: young stars of the great walls
 of: block:cosmos/universe
@@ -247,11 +268,11 @@ look: crowds
 material: plasma
 seed: 5
 count: 10000000
-greatest: 20
+greatest: 50
 each:
   is: crowd
   radius: { least: 1.8e23, most: 9e23 }
-  light: { watts: { least: 3e40, most: 2e42 }, kelvin: { least: 7000, most: 30000 } }
+  light: { watts: { least: 1.8e39, most: 5e42 }, kelvin: { least: 7000, most: 30000 } }
 spread: { web: { radius: 4.4e26, voids: 7e25 } }
 there:
   - { date: -13680000000, share: 0 }
@@ -269,11 +290,11 @@ look: crowds
 material: plasma
 seed: 5
 count: 10000000
-greatest: 20
+greatest: 50
 each:
   is: crowd
   radius: { least: 1.8e23, most: 9e23 }
-  light: { watts: { least: 3e40, most: 2e42 }, kelvin: { least: 3900, most: 8000 } }
+  light: { watts: { least: 1.8e39, most: 5e42 }, kelvin: { least: 3900, most: 8000 } }
 spread: { web: { radius: 4.4e26, voids: 7e25 } }
 there:
   - { date: -12800000000, share: 0 }
@@ -282,10 +303,12 @@ there:
 evidence:
   - { source: block:cosmos/tully-2014, sure: worked out }
   - { source: block:cosmos/driver-2016, sure: worked out, facts: [count] }
+  - { source: block:cosmos/driver-2022, sure: example, facts: [each] }
   - { source: block:cosmos/lietzen-2016, sure: example, facts: [spread] }
 
 ---
-# Between the two, what is seen of a picture are the clusters of galaxies, which lie where the threads meet.
+# Between the two, what is seen of a picture are the crowds that galaxies stand in, from groups of a few to the heart of a
+# great cluster.
 part: swarm
 name: young stars of the clusters
 of: block:cosmos/universe
@@ -293,11 +316,11 @@ look: crowds
 material: plasma
 seed: 13
 count: 400000000
-greatest: 100
+greatest: 2000
 each:
   is: crowd
   radius: { least: 2.5e22, most: 1e23 }
-  light: { watts: { least: 3e38, most: 3e40 }, kelvin: { least: 7000, most: 30000 } }
+  light: { watts: { least: 3.6e37, most: 1e41 }, kelvin: { least: 7000, most: 30000 } }
 spread: { web: { radius: 4.4e26, voids: 8.8e24 } }
 there:
   - { date: -13680000000, share: 0 }
@@ -315,11 +338,11 @@ look: crowds
 material: plasma
 seed: 13
 count: 400000000
-greatest: 100
+greatest: 2000
 each:
   is: crowd
   radius: { least: 2.5e22, most: 1e23 }
-  light: { watts: { least: 3e38, most: 3e40 }, kelvin: { least: 3900, most: 8000 } }
+  light: { watts: { least: 3.6e37, most: 1e41 }, kelvin: { least: 3900, most: 8000 } }
 spread: { web: { radius: 4.4e26, voids: 8.8e24 } }
 there:
   - { date: -12800000000, share: 0 }
@@ -327,9 +350,11 @@ there:
   - { date: -5000000000, share: 1 }
 evidence:
   - { source: block:cosmos/pan-2012, sure: example }
+  - { source: block:cosmos/driver-2022, sure: example, facts: [count, each] }
 ---
 # All the galaxies but ours, first the great ones. Nobody tells where any of them lies. That follows from the rule and the
-# seed.
+# seed. How many there are of each brightness is as the surveys have counted them. Some twenty billion are as bright as ours
+# or brighter, and far more of them are faint.
 part: swarm
 name: great galaxies
 of: block:cosmos/universe
@@ -337,10 +362,10 @@ look: galaxies
 material: plasma
 seed: 21
 count: 20000000000
-greatest: 500
+greatest: 100000000
 each:
   radius: { least: 3e20, most: 1.2e21 }
-  light: { watts: { least: 1.5e37, most: 2.2e38 }, kelvin: { least: 3900, most: 11000 } }
+  light: { watts: { least: 1.4e37, most: 1.25e38 }, kelvin: { least: 3900, most: 11000 } }
 spread: { web: { radius: 4.4e26, voids: 2e24 } }
 there:
   - { date: -13504000000, share: 0 }
@@ -348,6 +373,7 @@ there:
   - { date: -9000000000, share: 1 }
 evidence:
   - { source: block:cosmos/driver-2016, sure: worked out }
+  - { source: block:cosmos/blanton-2003, sure: worked out, facts: [count, each] }
   - { source: block:cosmos/pan-2012, sure: worked out, facts: [spread] }
 
 ---
@@ -358,10 +384,10 @@ look: galaxies
 material: plasma
 seed: 21
 count: 2000000000000
-greatest: 40000000000
+greatest: 200000000000
 each:
   radius: { least: 1.5e19, most: 3e20 }
-  light: { watts: { least: 1e33, most: 1.5e37 }, kelvin: { least: 3900, most: 11000 } }
+  light: { watts: { least: 1e33, most: 1.4e37 }, kelvin: { least: 3900, most: 11000 } }
 spread: { web: { radius: 4.4e26, voids: 2e24 } }
 there:
   - { date: -13688000000, share: 0 }
@@ -372,8 +398,17 @@ there:
 evidence:
   - { source: block:cosmos/conselice-2016, sure: worked out, facts: [count] }
   - { source: block:cosmos/driver-2016, sure: worked out, facts: [each] }
+  - { source: block:cosmos/blanton-2003, sure: worked out, facts: [each] }
   - { source: block:cosmos/pan-2012, sure: worked out, facts: [spread] }
   - { source: block:cosmos/klessen-2023, sure: worked out }
+
+---
+source: block:cosmos/baumann-2009
+title: TASI Lectures on Inflation
+by: Daniel Baumann
+link: https://arxiv.org/abs/0907.5424
+licence: Only facts are taken from it
+credit: Baumann 2009, TASI Lectures on Inflation
 
 ---
 source: block:cosmos/planck-2020
@@ -414,6 +449,22 @@ by: S. P. Driver and others
 link: https://arxiv.org/abs/1508.02076
 licence: Only facts are taken from it
 credit: Driver et al. 2016, Monthly Notices of the Royal Astronomical Society 455, 3911
+
+---
+source: block:cosmos/driver-2022
+title: "An empirical measurement of the halo mass function from the combination of GAMA DR4, SDSS DR12, and REFLEX II data"
+by: S. P. Driver and others
+link: https://arxiv.org/abs/2203.08540
+licence: Only facts are taken from it
+credit: Driver et al. 2022, Monthly Notices of the Royal Astronomical Society 515, 2138
+
+---
+source: block:cosmos/blanton-2003
+title: The galaxy luminosity function and luminosity density at redshift z = 0.1
+by: M. R. Blanton and others
+link: https://arxiv.org/abs/astro-ph/0210215
+licence: Only facts are taken from it
+credit: Blanton et al. 2003, The Astrophysical Journal 592, 819
 
 ---
 source: block:cosmos/pan-2012
