@@ -30,6 +30,7 @@ import { type GridPools, type GridsHeld, makeGridPools } from '../stages/surface
 import { buildSurface } from '../stages/surface/surface.ts';
 import { buildSystem } from '../stages/system/system.ts';
 import {
+  asksForAllLooks,
   asksForCrowds,
   asksForGround,
   asksForNear,
@@ -263,6 +264,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
           await Promise.all([light.more.themed(), finish.soft()]);
         },
       },
+      { isIn: asksForAllLooks, build: surface.more.whole },
       { isIn: () => false, build: surface.more.quicker },
     ],
     watch,

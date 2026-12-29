@@ -1,4 +1,4 @@
-import { piecesOfLooks } from '../../../kit/looks/looks.ts';
+import { FIRST_LOOKS, piecesOfLooks } from '../../../kit/looks/looks.ts';
 import { CLOUDS } from '../../../kit/looks/sky.ts';
 import {
   CUBE,
@@ -18,7 +18,7 @@ import type { Chip } from '../../gpu/chip.ts';
 import { makeBufferPool } from '../../gpu/pools.ts';
 import { buildShader } from '../../gpu/shaders.ts';
 import type { Sight } from '../../plan/eye.ts';
-import type { Plan } from '../../plan/plan.ts';
+import type { LayerSeen, Plan } from '../../plan/plan.ts';
 import { BallNumbers } from './balls.ts';
 import ballsCode from './balls.wgsl?raw';
 import fromAboveCode from './from-above.wgsl?raw';
@@ -27,8 +27,9 @@ import type { GridPools, GridsHeld } from './grids.ts';
 /*
  * The Surface stage: balls, and all that lies on their ground. It fills the shared picture in three draws at most: one for the
  * balls that the eye is near to, one for a ball that lies under the ground close by, and one for all others. Each has a shader
- * for balls with a picture of their ground, and one that knows of none, which is quicker. They take a machine that has never seen them a second or more to build, so the first
- * picture waits for one of them alone.
+ * for balls with a picture of their ground, and one that knows of none, which is quicker. A machine that has never seen
+ * them takes a second or more to build one. So the first picture waits for one of them alone, and that one knows only the
+ * looks that come first.
  */
 
 export interface SurfaceStage {
@@ -45,14 +46,14 @@ export interface SurfaceStage {
   lay(pass: GPURenderPassEncoder): void;
   /**
    * More shaders, which are built behind the pictures. The first one that is there draws every ball, but not to the pixel
-   * where the eye is near, and `close` does that. With `under` nothing of a ball is worked out that lies under the ground
+   * where the eye is near, and `close` does that. It shows most looks as the plain one, until `whole` is there. With `under` nothing of a ball is worked out that lies under the ground
    * close by, and with `laid` one can be laid under its cover, where it shows through that. `quicker` is for pictures with
    * no ball that has a picture of its ground.
    */
-  readonly more: Readonly<Record<'close' | 'under' | 'laid' | 'quicker', () => Promise<void>>>;
+  readonly more: Readonly<Record<'whole' | 'close' | 'under' | 'laid' | 'quicker', () => Promise<void>>>;
 }
 
-type Form = 'far' | 'near' | 'under' | 'laid';
+type Form = 'first' | 'far' | 'near' | 'under' | 'laid';
 
 /** The net on which a ball lies under the ground close by, as the shader has it: its rows, and the corners of each. */
 const ROWS = 32;
@@ -91,33 +92,27 @@ export async function buildSurface(
   });
   const file = 'engine/stages/surface/balls.wgsl';
   const fromAbove = { file: 'engine/stages/surface/from-above.wgsl', code: fromAboveCode };
-  const pieces = [
-    fromAbove,
-    EYE,
-    FILLED,
-    PRESSED,
-    LAID,
-    KEPT,
-    CUBE,
-    NEAR,
-    NOISE,
-    MAPPED,
-    LIVING,
-    CLOUDS,
-    ...piecesOfLooks(only),
-  ];
-  const module = await buildShader(chip, file, ballsCode, ...pieces);
-  const all = { dimension: '2d-array' } as const;
+  const pieces = [fromAbove, EYE, FILLED, PRESSED, LAID, KEPT, CUBE, NEAR, NOISE, MAPPED, LIVING, CLOUDS];
+  const withLooks = (looks?: readonly string[]) => {
+    return buildShader(chip, file, ballsCode, ...pieces, ...piecesOfLooks(looks));
+  };
+  let all: Promise<GPUShaderModule> | undefined;
+  /** The shader with every look. Whoever asks a second time gets the same. */
+  const withAll = () => {
+    all ??= withLooks(only);
+    return all;
+  };
+  const layered = { dimension: '2d-array' } as const;
   const resources = [
     sight,
     ...pools.map((pool) => pool.at(0)),
-    tiles.pool.texture.createView(all),
-    looks.pool.texture.createView(all),
+    tiles.pool.texture.createView(layered),
+    looks.pool.texture.createView(layered),
     device.createSampler(),
     device.createSampler({ ...ROUND_AGAIN, ...SMOOTH }),
     ...bricks.map((brick) => brick.createView()),
-    pictures.colour.texture.createView(all),
-    pictures.ground.texture.createView(all),
+    pictures.colour.texture.createView(layered),
+    pictures.ground.texture.createView(layered),
     sky.createView({ dimension: 'cube' }),
   ];
   const across = {
@@ -133,9 +128,11 @@ export async function buildSurface(
     how: Pick<GPURenderPipelineDescriptor, 'primitive' | 'depthStencil'> & {
       readonly targets: readonly GPUColorTargetState[];
       readonly more?: readonly GPUBindingResource[];
+      readonly shader?: Promise<GPUShaderModule>;
     },
   ) => {
-    const { targets, more = [], ...others } = how;
+    const { targets, more = [], shader = withAll(), ...others } = how;
+    const module = await shader;
     const constants = { ...across, NEAR: Number(isNear), PICTURED: Number(isPictured) };
     const pipeline = await device.createRenderPipelineAsync({
       label: `${label}${isPictured ? ', with a picture' : ''}`,
@@ -167,7 +164,13 @@ export async function buildSurface(
     ],
     more: [rims],
   };
+  const firstLooks = FIRST_LOOKS.filter((look) => only?.includes(look) ?? true);
   const build = {
+    first: (isPictured: boolean) =>
+      built('balls in the first looks', { isNear: false, isPictured }, ['box', 'fill'], {
+        ...filling,
+        shader: withLooks(firstLooks),
+      }),
     far: (isPictured: boolean) => built('balls', { isNear: false, isPictured }, ['box', 'fill'], filling),
     near: (isPictured: boolean) =>
       built('balls close by', { isNear: true, isPictured }, ['box', 'fill'], filling),
@@ -178,11 +181,14 @@ export async function buildSurface(
   } as const;
   /** The ways to draw balls that are built: those that know of pictures of a ground, and those that know of none. */
   type Ways = Partial<Record<Form, Awaited<ReturnType<typeof built>>>>;
-  const [pictured, plain]: readonly [Ways, Ways] = [{ far: await build.far(true) }, {}];
+  const [pictured, plain]: readonly [Ways, Ways] = [{ first: await build.first(true) }, {}];
   /** The way for the balls of the last plan. What knows of pictures draws those without one as well. */
   const way = (form: Form) => (numbers.isPictured ? undefined : plain[form]) ?? pictured[form];
   return {
     more: {
+      async whole() {
+        pictured.far = await build.far(true);
+      },
       async close() {
         pictured.near = await build.near(true);
       },
@@ -204,10 +210,11 @@ export async function buildSurface(
     draw(pass) {
       const under = way('under');
       const covered = under ? numbers.covered : 0;
+      const far = way('far') ?? way('first');
       const [others, near] = [numbers.balls.count - numbers.near, numbers.near - covered];
       for (const [how, count, first, corners, rows] of [
-        [way('far'), others, 0, 4, 1],
-        [way('near') ?? way('far'), near, others, 4, 1],
+        [far, others, 0, 4, 1],
+        [way('near') ?? far, near, others, 4, 1],
         [under, covered, others + near, CORNERS_A_ROW, ROWS],
       ] as const) {
         if (!how || count === 0) continue;
@@ -226,4 +233,16 @@ export async function buildSurface(
       }
     },
   };
+}
+
+/** Whether a body in a plan, or a layer on one, has a look that is not among the first. */
+export function hasLaterLook({ things, globes }: Plan): boolean {
+  const isLater = (look?: string) => look !== undefined && !FIRST_LOOKS.includes(look);
+  const isLayerLater = ({ look }: LayerSeen) => isLater(look);
+  return (
+    globes.some(({ layers }) => layers.some(isLayerLater)) ||
+    things.some(({ ball }) => {
+      return ball && (isLater(ball.look) || isLater(ball.from?.look) || ball.layers.some(isLayerLater));
+    })
+  );
 }
