@@ -110,8 +110,10 @@ fn stand(@builtin(vertex_index) at: u32, @builtin(instance_index) face: u32) -> 
   let whole = distance(first, next) / select(1, max(part.y - part.x, 0.004), is_wall);
   drawn.edge = vec3f(whole, vec2f(right.z, up.z) / max(drawn.faces.z, 0.2));
   drawn.before = vec4f(drawn.under.xyz + BEFORE_A_WALL * page.metre * drawn.faces, out);
-  drawn.of_whom = vec3u(face, row, page.ball);
+  drawn.of_whom = vec3u(face, row, page.ball | select(0u, STANDS_IN, page.stands_for > 0));
   drawn.lamp = vec3f(dot(shade.toward, right), dot(shade.toward, up), dot(shade.toward, drawn.faces));
+  let pixel = 2 * eye.reach.y / eye.pixels.y / page.metre;
+  drawn.middle.z = pixel;
   if !CLOSE { return drawn; }
 
   // Between two pixels a chip loses the last digits of a place on a large wall. So each pixel counts its own place, from
@@ -120,7 +122,6 @@ fn stand(@builtin(vertex_index) at: u32, @builtin(instance_index) face: u32) -> 
   let steep = max(faces.z, 0.02);
   let corner_at = standing.foot + page.metre * (standing.axes * first);
   let from_corner = vec3f(0, 0, dot(faces, corner_at) / steep) - corner_at;
-  let pixel = 2 * eye.reach.y / eye.pixels.y / page.metre;
   var begins = vec2f(part.x * drawn.edge.x, first.z);
   if !is_wall { begins = first * axes_on_roof(drawn.turned, solids[row]); }
   drawn.middle = vec3f(begins + vec2f(dot(from_corner, right), dot(from_corner, up)) / page.metre, pixel);
@@ -186,7 +187,9 @@ fn fill(drawn: Drawn) -> Filled {
   let sort = sort_of(face);
   let dress = dress_of(stay.high, stay.own);
   var painted: Painted;
-  if sort == WALL || sort == BARE_WALL {
+  if !CLOSE && (drawn.of_whom.z & STANDS_IN) != 0 {
+    painted = block_there(drawn, solid, dress, mat2x3f(across, down));
+  } else if sort == WALL || sort == BARE_WALL {
     painted = wall_there(drawn, solid, dress, mat2x3f(across, down));
   } else {
     painted = roof_there(drawn, solid, dress, mat2x3f(across, down));
@@ -209,8 +212,12 @@ fn fill(drawn: Drawn) -> Filled {
   }
   // The rim of a roof is narrow. What counts of it is the edge on its outer side, and that at its foot on the inner one.
   let spot = vec2f(sky_and_lamp(open, painted.lamp), told_edge(drawn.edges, sort == RIM));
-  return packed(Surface(drawn.of_whom.z | ON_GROUND, spot, faces, painted.colour, painted.glass, painted.gives, 1));
+  let ball = drawn.of_whom.z & (STANDS_IN - 1);
+  return packed(Surface(ball | ON_GROUND, spot, faces, painted.colour, painted.glass, painted.gives, 1));
 }
+
+// The number of a ball has this besides where the building stands in for others. Those are drawn on it.
+const STANDS_IN = 0x8000u;
 
 // A lamp of a street hangs a few metres before the walls, and throws its light down. So a wall has as much of it at its foot
 // as the ground that lies so far before it, and little is left above the lamp.
@@ -219,6 +226,12 @@ const LIGHTS_A_WALL = 8.5;
 
 fn wall_there(drawn: Drawn, solid: Solid, dress: Dress, moves: mat2x3f) -> Painted {
   let face = drawn.of_whom.x;
+  let on = on_wall(drawn, solid, dress, moves);
+  if sort_of(face) == BARE_WALL { return bare_wall(on); }
+  return wall_with_floors(on, dress.walls, floor_of(solid), bays_of(face));
+}
+
+fn on_wall(drawn: Drawn, solid: Solid, dress: Dress, moves: mat2x3f) -> OnWall {
   let right = vec3f(-drawn.turned.y, drawn.turned.x, 0);
   var on: OnWall;
   on.at = vec2f(drawn.spot.w * drawn.edge.x, drawn.spot.z);
@@ -236,17 +249,43 @@ fn wall_there(drawn: Drawn, solid: Solid, dress: Dress, moves: mat2x3f) -> Paint
   on.area = area_of(solid);
   on.colour = dress.wall;
   on.seed = seed_of(solid);
-  on.side = side_of(face);
+  on.side = side_of(drawn.of_whom.x);
   on.own = strewn(vec3i(on.seed, 1, 1));
   on.walls = vec2f(walls_begin(solid), walls_end(solid));
-  if sort_of(face) == BARE_WALL { return bare_wall(on); }
-  return wall_with_floors(on, dress.walls, floor_of(solid), bays_of(face));
+  return on;
 }
 
-// How wide a line of the pen is there, in metres.
+// How wide a line of the pen is there, in metres. Only somebody who is close sees the lines that are painted on a building.
 fn pen_there(drawn: Drawn) -> f32 {
+  if !CLOSE { return 0; }
   return drawn.middle.z * clamp(min(eye.pixels.x, eye.pixels.y) / PENS, 1, 3.4);
 }
+
+// A spot of a solid that stands in for the houses of a block. They stand along its longest side, and across it.
+fn block_there(drawn: Drawn, solid: Solid, dress: Dress, moves: mat2x3f) -> Painted {
+  let way = way_along(solid);
+  let axes = mat2x2f(way, vec2f(-way.y, way.x));
+  let runs = transpose(mat2x2f(moves[0].xy * axes, moves[1].xy * axes));
+  var rows: Rows;
+  rows.seed = seed_of(solid);
+  rows.high = walls_end(solid);
+  rows.pixel = length(moves[0]);
+  // A block that covers more ground than any in a town has larger buildings on it.
+  rows.large = clamp(sqrt(area_of(solid) / A_BLOCK), 1, 2.4);
+  let pixels = min(eye.pixels.x, eye.pixels.y);
+  rows.pen = clamp(pixels / PENS, 1, 3.4);
+  rows.inked = eye.inked * ink_of_things(drawn.middle.z * pixels);
+  let sort = sort_of(drawn.of_whom.x);
+  if sort == WALL || sort == BARE_WALL {
+    let inside = (drawn.spot.xy - INSIDE * drawn.turned.xy) * axes;
+    return walls_of_block(on_wall(drawn, solid, dress, moves), inside, rows, runs);
+  }
+  return roofs_of_block(on_roof(drawn, solid, dress, moves), rows, runs);
+}
+// In square metres.
+const A_BLOCK = 18000.0;
+// A wall belongs to the house that stands so many metres behind it.
+const INSIDE = 1.0;
 
 // The axes of the pattern on a roof, in those of its building: along it, and up on it. On what is level the longest side of
 // the building says how it lies, and on what slopes its own foot does.
@@ -261,8 +300,7 @@ fn axes_on_roof(faces: vec3f, solid: Solid) -> mat2x3f {
 }
 const LEVEL_ROOF = 0.05;
 
-fn roof_there(drawn: Drawn, solid: Solid, dress: Dress, moves: mat2x3f) -> Painted {
-  let sort = sort_of(drawn.of_whom.x);
+fn on_roof(drawn: Drawn, solid: Solid, dress: Dress, moves: mat2x3f) -> OnRoof {
   let faces = drawn.turned;
   let axes = axes_on_roof(faces, solid);
   var on: OnRoof;
@@ -282,7 +320,13 @@ fn roof_there(drawn: Drawn, solid: Solid, dress: Dress, moves: mat2x3f) -> Paint
   on.walls = dress.wall;
   on.seed = seed_of(solid);
   on.own = strewn(vec3i(on.seed, 1, 1));
-  let is_lid = faces.z > 0.3;
+  return on;
+}
+
+fn roof_there(drawn: Drawn, solid: Solid, dress: Dress, moves: mat2x3f) -> Painted {
+  let sort = sort_of(drawn.of_whom.x);
+  var on = on_roof(drawn, solid, dress, moves);
+  let is_lid = drawn.turned.z > 0.3;
   if sort == BEAM { return beam_of(on); }
   if sort == ROD {
     let pixel = length(vec2f(length(moves[0]), length(moves[1])));
@@ -298,7 +342,7 @@ fn roof_there(drawn: Drawn, solid: Solid, dress: Dress, moves: mat2x3f) -> Paint
   }
   if sort == DECK {
     on.rim = rim_on(drawn.of_whom.x);
-    if on.rim > 0 { on.sides = sides_with_rim(drawn.of_whom.x, axes); }
+    if on.rim > 0 { on.sides = sides_with_rim(drawn.of_whom.x, axes_on_roof(drawn.turned, solid)); }
   }
   if sort == RIM { return rim_of(on); }
   if sort < UNIT { return with_rim(roof_of(dress.roofing, on), on); }

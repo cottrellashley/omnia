@@ -503,6 +503,8 @@ export interface StaysPageSeen {
   readonly now: number;
   /** How far its stays have sunk into the ground, from 0 to 1, where they stand in for others that are out by now. */
   readonly sunk: number;
+  /** How large each of those others counts as, in metres. Without it, every stay stands for itself. */
+  readonly standsFor?: number;
   /**
    * A place in the tile, in whole steps of the page, and where it lies in the picture. It lies as near to the middle of
    * the picture as the tile does. All else in the page is worked out from here, so it is exact where it is seen.
