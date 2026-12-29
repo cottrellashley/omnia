@@ -9,7 +9,8 @@
 {"name":"unit","material":"steel"},
 {"name":"tank","material":"wood"},
 {"name":"bark","material":"wood"},
-{"name":"paint","material":"steel"}
+{"name":"paint","material":"steel"},
+{"name":"leaf","material":"leaf"}
 ],
 "heights":{"apart":15,
 "rows":[
