@@ -50,8 +50,9 @@ export interface Filmed {
 /** What a film is made of. */
 export interface Asked {
   readonly shots: readonly Shot[];
-  /** How many seconds time runs by itself over the last of the shots. */
+  /** How many seconds time runs by itself over the last of the shots, and whether it runs back. */
   readonly runs: number;
+  readonly isBack: boolean;
   /** Where the screen waits for the film: how many pictures a second it shows, and by which line it hears that. */
   readonly held?: { readonly aSecond: number; readonly line: string } | undefined;
   /** How large a picture is kept, in pixels. */
@@ -85,7 +86,7 @@ export function hearInPage(): void {
  * the mean over all cells and colours of how much they differ. Where the zoom moves nothing, as in a sky, the pictures are
  * held against each other as they are, and the smaller of the two counts.
  */
-export function filmInPage({ shots, runs, held, kept: [across, down], patience }: Asked): void {
+export function filmInPage({ shots, runs, isBack, held, kept: [across, down], patience }: Asked): void {
   const CELLS = [40, 30] as const;
   const [WIDE, TALL] = [4 * CELLS[0], 4 * CELLS[1]];
   const filmed: Filmed = { drawn: [], isOver: false };
@@ -113,25 +114,31 @@ export function filmInPage({ shots, runs, held, kept: [across, down], patience }
   const pause = (ms: number) => new Promise((again) => setTimeout(again, ms));
   const heard = () => (globalThis as unknown as { omniaHeard: Heard }).omniaHeard;
   const isFine = () => ['yes', 'time runs'].includes(heard().settled);
-  /** Whether the picture that stands is that of a link. Until its pages have come, the one before it stays. */
-  const isOf = (link: URLSearchParams): boolean => {
+  /**
+   * Whether the picture that stands is that of a link. Until its pages have come, the one before it stays, as wide as that
+   * was. On an early date all there is may be smaller than the view of the link, and then the page shows no wider one.
+   */
+  const isOf = (link: URLSearchParams, before: number): boolean => {
     const { chosen, width, date } = heard().view;
     const wide = Number(link.get('width'));
     return (
-      Math.abs(width - wide) <= 1e-9 * wide &&
+      (Math.abs(width - wide) <= 1e-9 * wide || (width < wide && width !== before)) &&
       [chosen, null].includes(link.get('chosen')) &&
       [`${date.day},${date.nanoseconds}`, null].includes(link.get('date'))
     );
   };
-  /** Waits until the picture of a link has stood for a moment as fine as it gets. Gives back whether it came to that. */
-  const settle = async (link: URLSearchParams, last: number): Promise<boolean> => {
+  /**
+   * Waits until the picture of a link has stood for a moment as fine as it gets, and gives back whether it came to that.
+   * The picture before it is the `last`.
+   */
+  const settle = async (link: URLSearchParams, { picture: last, view }: Heard): Promise<boolean> => {
     const began = performance.now();
     let since: number | undefined;
     for (;;) {
       const now = performance.now();
       // A link that changes nothing brings no new picture.
       const isNew = heard().picture > last || now - began > 1000;
-      since = isNew && isOf(link) && isFine() ? (since ?? now) : undefined;
+      since = isNew && isOf(link, view.width) && isFine() ? (since ?? now) : undefined;
       if (since !== undefined && now - since > 120) return true;
       if (now - began > patience) return false;
       await pause(8);
@@ -173,11 +180,11 @@ export function filmInPage({ shots, runs, held, kept: [across, down], patience }
       const began = performance.now();
       const link = new URLSearchParams(location.hash.slice(1));
       for (const [name, word] of Object.entries(words)) link.set(name, word);
-      const { picture } = heard();
+      const last = heard();
       location.hash = link.toString();
-      const isSettled = await settle(link, picture);
+      const isSettled = await settle(link, last);
       const took = Math.round(performance.now() - began);
-      take({ label, width: Number(link.get('width')), isSettled, took }, true);
+      take({ label, width: heard().view.width, isSettled, took }, true);
     }
   };
   /** Gives a tenth of a second at a time on a screen that waits, and waits itself until its pictures are drawn. */
@@ -198,11 +205,11 @@ export function filmInPage({ shots, runs, held, kept: [across, down], patience }
   };
   /** Lets time run by itself, and looks at the picture ten times a second. */
   const letRun = async () => {
-    const width = Number(new URLSearchParams(location.hash.slice(1)).get('width'));
+    const { width } = heard().view;
     const wordsOf = (id: string) => document.getElementById(id)?.textContent ?? '';
     const aTenth = held && tenths(held);
     await aTenth?.();
-    document.getElementById('pause')?.click();
+    document.getElementById(isBack ? 'back' : 'pause')?.click();
     const began = performance.now();
     for (let looks = 0, second = -1; second < runs; looks++) {
       if (!aTenth) await pause(Math.max(0, began + 100 * looks - performance.now()));

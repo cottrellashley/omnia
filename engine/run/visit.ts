@@ -203,7 +203,7 @@ function after(
     return moved(here, aimed ? aimed.view : moves.zoomed(here.view, width));
   }
   if ('turn' in action) return moved(here, moves.turned(here.view, action.turn, size));
-  const next = moves.dated(here.view, action.date);
+  const next = moves.dated(here.view, action.date, action.doubt);
   if (!next) return undefined;
   // The run counts its pictures from here on.
   const { run: _, ...still } = here;

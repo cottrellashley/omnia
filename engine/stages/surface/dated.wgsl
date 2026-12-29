@@ -37,7 +37,7 @@ fn at_its_date(as_told: FromAbove, dated: Dated, own: vec3f, pixel: f32) -> From
     let steep = smoothstep(0.25, 1.1, length(seen.rises));
     let snow = covers(by, ragged, SNOW_RAGGED, dated) * (1 - 0.55 * steep);
     // On paper snow is what is left of the paper, and it takes shade like any other wash.
-    seen.colour = snowed(seen.colour, snow) * (1 - ON_PAPER * snow * eye.drawn);
+    seen.colour = snowed(seen.colour, snow);
     seen.leans *= 1 - 0.25 * snow;
     seen.buried = snow;
   }
@@ -46,7 +46,6 @@ fn at_its_date(as_told: FromAbove, dated: Dated, own: vec3f, pixel: f32) -> From
 const LASTING = 0.75;
 // Widths of the picture, against the radius of the ball.
 const CLOSE_BY = vec2f(0.003, 0.012);
-const ON_PAPER = 0.24;
 const SNOW_RAGGED = 0.055;
 const ICE_RAGGED = 0.10;
 const OLD_RAGGED = 0.28;
@@ -106,7 +105,7 @@ fn under_old_ice(as_told: FromAbove, dated: Dated, own: vec3f, pixel: f32) -> Fr
     let warm = saturate(0.35 + 2 * lamp_stood(dated, SNOW_LAGS, own.z));
     let bare = warm * (1 - smoothstep(0, 0.07, by + 0.02 * hills.w));
     let ice = mix(OLD_SNOW, OLD_ICE, bare) * (1 + (0.05 + 0.08 * bare) * hills.w);
-    seen.colour = mix(seen.colour, ice * (1 - ON_PAPER * eye.drawn), lies);
+    seen.colour = mix(seen.colour, ice, lies);
     // Its surface is smooth, and the mountains under it are seen through it all the same, as if under a thick cloth.
     seen.leans = mix(seen.leans, 0.4 * seen.leans + ICE_LEANS * hills.xyz, lies);
   }
@@ -164,6 +163,5 @@ fn water_at_its_date(ground: Skin, seen: FromAbove, dated: Dated, own: vec3f, pi
     let hills = hills_of_ice(own, pixel);
     ice = mixed(ice, Skin(OLD_SNOW * (1 + 0.05 * hills.w), 0, ICE_LEANS * hills.xyz, 1, vec3f(0), 0), grown);
   }
-  ice.colour *= 1 - ON_PAPER * eye.drawn;
   return mixed(water, ice, lies);
 }

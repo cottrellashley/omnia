@@ -893,7 +893,7 @@ Here the zoom ends, and only here. At the other end it stops at the width of wha
 
 **The date is exact.** It is a day and the nanoseconds since the start of that day, for all 13.8 billion years. In the first instants it goes on after the point, far below the shortest time that physics knows ([D-0031](decisions/0031-time-finer-than-a-nanosecond.md)). Whether a thing is there is settled at the exact instant, before anything is drawn ([D-0003](decisions/0003-exact-time.md)).
 
-**Any date opens directly.** It can be typed, picked on the line of time, or opened by a link.
+**Any date opens directly.** It can be typed, picked on the line of time, or opened by a link. A date picked by hand is meant only so exactly, and one pixel of the line can hold millions of years. So the view goes to the date near by on which it is afternoon under the eye, and nobody comes to a black ball ([D-0234](decisions/0234-a-picked-date-shows-daylight.md)).
 
 **Time runs forward, backward or not at all.** Its steps go from a second in each second of watching, through an hour, a day, a month and a year, up to a hundred million years. A new pace comes in gently, and every pace works backward as well.
 
