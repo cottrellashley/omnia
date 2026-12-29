@@ -48,12 +48,14 @@ fn corner(@builtin(vertex_index) corner: u32, @builtin(instance_index) one: u32)
     let way = radius * (reaches.x * long_way + reaches.y * round * short_way);
     let wound = f32(point.own & 1023) / 1023;
     let armed = f32((point.own >> 10) & 1023) / 1023;
+    // Its arms trail. So it is wound the other way for whoever sees it from above.
+    let flipped = select(1.0, -1.0, ((point.own >> 20) & 1) == 1);
     // Its light is shared out over all of it.
     var shared_out = light * TURN / (radius * radius * round * 0.36);
     // One that lies right before the eye is no brighter than its paper would be. It keeps its shape, and burns out nowhere.
     shared_out *= min(1, 1.6 / max(shared_out.r, max(shared_out.g, shared_out.b)));
     let is_disc = smoothstep(2.0, 4.0, radius);
-    return Drawn(vec4f(point.at + way * step, 0, 1), reaches, shared_out, vec3f(), vec3f(), vec4f(is_disc, round, wound, armed));
+    return Drawn(vec4f(point.at + way * step, 0, 1), reaches * vec2f(flipped, 1), shared_out, vec3f(), vec3f(), vec4f(is_disc, round, wound, armed));
   }
   // The brighter a point is, the wider its glare: as much wider again for each tenfold of its light.
   let edge = select(radius, 0.0, point.lean > 0);
@@ -72,6 +74,9 @@ fn corner(@builtin(vertex_index) corner: u32, @builtin(instance_index) one: u32)
 
 // The glare has fallen to an eighth of what it is in its middle this far out, in reaches of the core.
 override GLARE: f32;
+// How an arm of a small galaxy winds: how far round it goes while it leads e times further out, and how early it begins.
+override WINDS: f32;
+override BEGINS: f32;
 // However bright a point is, its core and its glare come to no more than this.
 const MOST_CORE = 30.0;
 const MOST_GLARE = 0.9;
@@ -96,7 +101,7 @@ fn disc(at: vec2f, disc: vec4f) -> vec3f {
   // Some chips know no angle for the very middle.
   let round = atan2(at.y, at.x + 1e-9);
   let armed = smoothstep(0.35, 0.6, disc.w);
-  let wave = cos(2 * (round + 2.6 * log(out + 0.04)) + disc.z * TURN);
+  let wave = cos(2 * (round + WINDS * log(out + BEGINS)) + disc.z * TURN);
   let arms = 1 + 0.75 * armed * smoothstep(0.08, 0.3, out) * wave;
   let flat = exp(-4.2 * out) * smoothstep(1.2, 0.75, out) * arms;
   let middle = mix(1.4, 0.5, armed) * exp(-out * out / 0.012);

@@ -109,9 +109,9 @@ test('the land turns green once there are plants on it, and is green once there 
 });
 
 test('the arms of our galaxy and the crust of the Moon are told to form just while the pictures show them form', () => {
-  const young = cosmos.parts.find(
-    (part): part is Swarm => part.kind === 'swarm' && part.name === 'young stars',
-  );
+  const young = cosmos.parts.find((part): part is Swarm => {
+    return part.kind === 'swarm' && part.of === inCosmos('milky-way') && part.name === 'young stars';
+  });
   expect(young?.there?.slice(0, 2).map(({ share }) => share)).toEqual([0, 1]);
   expect(young?.there?.slice(0, 2).map(({ date }) => date?.date)).toEqual(spanOf('arms-form'));
 
