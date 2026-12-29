@@ -326,3 +326,14 @@ test('what a chip gets wrong is found in a shader, on its line, and may be named
   expect(wrongIn('kit/shaders/one.wgsl', shader)).toMatchObject([{ name: 'pack4x8unorm', line: 3 }]);
   expect(wrongIn('kit/shaders/one.wgsl', 'let v = unpack4x8unorm(w) + repack2x16unorm(w);')).toEqual([]);
 });
+
+test('a power of e in a shader is held down, on the same line or on the next', () => {
+  const loose = 'let a = 1;\nlet b = tanh(1.2 * at);\nlet c = cosh (\n  at\n);';
+  expect(wrongIn('kit/shaders/one.wgsl', loose)).toMatchObject([
+    { name: 'tanh', line: 2 },
+    { name: 'cosh', line: 3 },
+  ]);
+  const held =
+    'let b = tanh(clamp(1.2 * at, -10, 10));\nlet c = sinh(\n  clamp(at, -8, 8)\n);\nlet d = atanh(at);';
+  expect(wrongIn('kit/shaders/one.wgsl', held)).toEqual([]);
+});

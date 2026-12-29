@@ -231,6 +231,12 @@ const faults: readonly Fault[] = [
     says: ['kit/shaders/planted.wgsl:2 uses pack2x16unorm.', 'Round and shift by hand'],
   },
   {
+    name: 'a power of e in a shader that nothing holds down',
+    check: 'chips',
+    files: { 'kit/shaders/planted-power.wgsl': 'fn planted(at: f32) -> f32 {\n  return tanh(2 * at);\n}\n' },
+    says: ['kit/shaders/planted-power.wgsl:2 uses tanh.', 'Give it a clamp and nothing else'],
+  },
+  {
     name: 'a limit that differs from the page',
     check: 'limits',
     files: changed('docs/limits.md', /(?<=\| Held on the chip \| )\d+/, '1'),

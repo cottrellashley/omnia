@@ -123,7 +123,7 @@ function focusOn(
 /** The share of its light that is left of what stands for many smaller things, while those come near. */
 function leftOf({ each }: SwarmSeen['rule'], width: number): number {
   if (!each.radius || each.is !== 'crowd') return 1;
-  return 1 / (1 + (Math.sqrt(each.radius.least * each.radius.most) / (HALF_LEFT * width)) ** 4);
+  return 1 / (1 + (Math.sqrt(each.radius.least * each.radius.most) / (HALF_LEFT * width)) ** 8);
 }
 
 /** What has no more than this left of its light is not there for a picture. */
