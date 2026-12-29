@@ -3,6 +3,7 @@ import type { Id } from '../../contract/names.ts';
 import type { PageName } from '../../contract/pages.ts';
 import { compassAt, type Offset, pairOf, wayTo } from '../../contract/plane.ts';
 import type { Thing } from '../../contract/things.ts';
+import type { ExactDate } from '../../contract/time/dates.ts';
 import type { View } from '../../contract/view.ts';
 import type { World } from '../../contract/world.ts';
 import { turnBy } from '../../engine/brain/hand.ts';
@@ -386,6 +387,71 @@ describe('a lump that floats in space', { timeout: 60_000 }, () => {
     expect(planOf(known, turned, WINDOW).samples?.samples[0]?.axes).not.toEqual(
       planOf(known, view, WINDOW).samples?.samples[0]?.axes,
     );
+  });
+});
+
+describe('what fills a thing by date', { timeout: 60_000 }, () => {
+  const onDay = (day: number): ExactDate => ({ day, nanoseconds: 0 });
+  const dayOf = (year: number) => Math.round((year - 1970) * 365.2425);
+  const LUMP: Id = 'block:samples/granite';
+  let world: World;
+  let known: Known;
+  beforeAll(async () => {
+    const plain = worldOfMatter('matter');
+    // It is granite for twenty years, nothing for ten, and water after that.
+    const things = plain.things.map(({ material, ...thing }): Thing => {
+      if (thing.id !== LUMP) return { ...thing, ...(material !== undefined && { material }) };
+      const from = (year: number) => ({ date: onDay(dayOf(year)), doubt: { days: 0, nanoseconds: 0 } });
+      const filledWith = [
+        { material: 'granite' },
+        { date: from(1990), material: 'nothing' },
+        { date: from(2000), material: 'water' },
+      ];
+      return { ...thing, filledWith };
+    });
+    const whole = await cooked({ ...plain, things });
+    [world, known] = [whole.world, await knownFrom(whole)];
+  });
+
+  const planOn = (day: number, width: number) => {
+    return planOf(known, { ...world.release.firstView, chosen: LUMP, date: onDay(day), width }, WINDOW);
+  };
+  /** How much of what lies round the sample is left on a date. */
+  const leftOn = (plan: Plan) => (plan.samples ? (plan.samples.cut?.rest ?? 0) : 1);
+
+  test('leads down into what is there on the date, and nowhere where that is nothing', () => {
+    const { reach } = stepsOf(known, 'granite')[0] as { reach: number };
+    for (const [year, sample] of [
+      [1980, 'granite'],
+      [1995, undefined],
+      [2015, 'water'],
+    ] as const) {
+      const plan = planOn(dayOf(year), reach);
+      const [name] = samplesOf(plan) ?? [];
+      if (sample) expect(name, `${year}`).toMatch(`block:matter/${sample}/`);
+      else expect(plan.samples, `${year}`).toBeUndefined();
+      expect(isSettled(plan)).toBe(true);
+    }
+  });
+
+  test('goes over from one to the next without a jump, and shows neither at that moment', () => {
+    const { reach } = stepsOf(known, 'water')[0] as { reach: number };
+    let last = leftOn(planOn(dayOf(1985), reach));
+    expect(last).toBe(0);
+    let most = 0;
+    for (let day = dayOf(1985); day < dayOf(2006); day += 10) {
+      const plan = planOn(day, reach);
+      const left = leftOn(plan);
+      expect(Math.abs(left - last), `day ${day}`).toBeLessThan(0.05);
+      if (plan.samples) {
+        const [name = ''] = samplesOf(plan) ?? [];
+        expect(name).toMatch(day < dayOf(1995) ? 'granite' : 'water');
+      }
+      last = left;
+      most = Math.max(most, left);
+    }
+    expect(most).toBe(1);
+    expect(last).toBe(0);
   });
 });
 

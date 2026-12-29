@@ -34,7 +34,7 @@
 
 ## What it changes
 
-`kit/looks/matter/`, `engine/stages/specimen/`, `content/matter/`, `content/cosmos/materials.yaml` and `content/new-york/`.
+`kit/looks/matter/`, `engine/stages/specimen/`, `content/matter/` and `content/new-york/`.
 
 ## How it is tested
 
