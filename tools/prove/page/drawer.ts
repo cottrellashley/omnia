@@ -1,3 +1,4 @@
+import { mapsOf } from '../../../contract/climate-page.ts';
 import type { PageName } from '../../../contract/pages.ts';
 import { buildDrawing, type Drawing, type Held, type Pools } from '../../../engine/draw/draw.ts';
 import { type Chip, openChip } from '../../../engine/gpu/chip.ts';
@@ -81,6 +82,7 @@ export async function openDrawer(
         tile: first,
         picture: first,
         look: (page, grid) => here.get(page)?.slots[grid],
+        climate: (page, map) => here.get(page)?.slots[map],
         heights: first,
         stays: first,
         faces: (page) => here.get(page)?.stays,
@@ -110,7 +112,7 @@ export async function openDrawer(
 /** Writes what a page holds into the pools of the chip, and says where it stands there. */
 function written(
   page: CookedPage,
-  { tiles, pictures, looks, heights, stays, faces, solids }: Pools,
+  { tiles, pictures, looks, climates, heights, stays, faces, solids }: Pools,
   room: (from: Slots, many: number) => readonly number[],
 ): OnChip | undefined {
   const into = (from: Slots, many = 1) => ({ from, slots: room(from, many) });
@@ -134,6 +136,12 @@ function written(
   if ('grids' in page) {
     const put = into(looks.pool.slots, page.grids.length);
     for (const [at, grid] of page.grids.entries()) looks.pool.write(put.slots[at] as number, grid);
+    return put;
+  }
+  if ('climate' in page) {
+    const maps = mapsOf(page.climate);
+    const put = into(climates.slots, maps.length);
+    for (const [at, map] of maps.entries()) climates.write(put.slots[at] as number, map);
     return put;
   }
   if (!('buildings' in page)) return undefined;
@@ -183,6 +191,7 @@ function* pagesIn({ globes, things, lands, stays, samples }: Plan): Generator<Pa
   }
   for (const { ball } of things) {
     for (const { faces } of ball?.layers ?? []) yield* faces.flatMap((face) => pages(face));
+    if (ball?.climate) yield ball.climate.page;
   }
   for (const { tiles } of lands) yield* tiles.flatMap(({ heights }) => (heights ? [heights.page] : []));
   for (const stay of stays) yield* stay.pages.map(({ page }) => page);

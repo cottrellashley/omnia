@@ -8,4 +8,4 @@ The way of the climate into the engine, on 29 December 2026.
 
 **What comes next.** The old lands take their colours from it, so that a desert is yellow where it lay. And the ground close by is chosen by the same numbers. So whoever zooms in on yellow land comes into sand.
 
-Decision note: [0242](../decisions/0242-the-climate-has-a-page.md).
+Decision note: [0250](../decisions/0250-the-climate-has-a-page.md).

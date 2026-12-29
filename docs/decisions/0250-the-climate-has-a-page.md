@@ -1,4 +1,4 @@
-# D-0242: The climate of a globe has a page of its own
+# D-0250: The climate of a globe has a page of its own
 
 - Date: 29 December 2026
 - Status: accepted, for version 0 of the contract. The owner asked the agents to choose, and may still say otherwise

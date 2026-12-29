@@ -65,6 +65,11 @@ function partOf(source: Source | undefined, counts: number): readonly PartOfTile
   return source && counts > 0 ? [{ shown: source.shown, of: source.of, counts }] : [];
 }
 
+/** How much of something is out that has been here for so many seconds, where nothing else comes in its place. */
+export function shareOut(held: number): number {
+  return Math.min(1, Math.max(0, (held - BEGINS_AFTER) / COMES_OUT));
+}
+
 /** What a tile is drawn from, and what the one over it is, as one. The first counts for so much, and the other for the rest. */
 export function bothOf(
   own: readonly PartOfTile[],

@@ -1,3 +1,4 @@
+import type { PageName } from '../../contract/pages.ts';
 import type { View, Window } from '../../contract/view.ts';
 import type { Known } from '../plan/known.ts';
 import type { BallSeen } from './globe.ts';
@@ -8,7 +9,7 @@ import { type Here, type PageInside, roundOf } from './round.ts';
 import { halvesOf } from './shares.ts';
 import { type Stand, standOf } from './stand.ts';
 import { type Asked, staysAsked } from './standing.ts';
-import { ballsCloseBy, ballsWithLooks } from './things.ts';
+import { ballsCloseBy, ballsThatShow, ballsWithLooks, climatesAsked } from './things.ts';
 import { type Under, underMiddle } from './under.ts';
 import { type Along, waysThrough, waysUnder } from './ways.ts';
 import { GROUND_JOIN, sizeOf } from './widths.ts';
@@ -33,6 +34,8 @@ export interface Scene {
   readonly grounds: readonly GroundOnBall[];
   /** The pages with coarse looks on dates that the pages with outsides do not tell. */
   readonly looks: LooksAsked;
+  /** The pages with the climates that the land on its balls shows. */
+  readonly climates: readonly PageName[];
   /** What the picture asks for of all that stands on its balls. It is worked out when somebody first asks. */
   readonly standing: () => readonly Asked[];
   /** What lies under the middle of the picture, in the same way. */
@@ -51,10 +54,13 @@ export function sceneOf(known: Known, view: View, window: Window): Scene | undef
   const halves = halvesOf(window);
   const balls = ballsCloseBy(here, stand, view.date, halves);
   const grounds = groundsOn(known, here, balls, stand.rounds);
-  const looks = looksAsked(known, ballsWithLooks(here, stand, halves), view);
+  const showing = ballsThatShow(here, stand, halves);
+  const looks = looksAsked(known, ballsWithLooks(showing), view);
+  const climates = climatesAsked(showing, view);
   const standing = once(() => staysAsked(known, view, window, balls));
   const under = once(() => underMiddle(known, view.date, grounds, standing));
-  return { stand, ways, places, here, lights, pages, closest, balls, grounds, looks, standing, under };
+  const seen = { here, lights, pages, closest, balls, grounds, looks, climates };
+  return { stand, ways, places, ...seen, standing, under };
 }
 
 /** Works something out when it is first asked for, and then never again. */

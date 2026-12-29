@@ -32,20 +32,24 @@ export interface Outlook {
   readonly grounds: readonly GroundOnBall[];
   /** The pages that say what is there, as far as they are not held. */
   readonly needs: readonly Need[];
-  /** Pages with coarse looks that are good to have besides, held or not. */
+  /** Pages with coarse looks and with climates that are good to have besides, held or not. */
   readonly besides: readonly Need[];
 }
 
 export function outlookOf(known: Known, view: View, window: Window): Outlook {
   const scene = sceneOf(known, view, window);
-  const { balls = [], grounds = [], looks: { now, besides } = NO_LOOKS } = scene ?? {};
+  const { balls = [], grounds = [], looks: { now, besides } = NO_LOOKS, climates = [] } = scene ?? {};
   const needs = needsOfThings(pagesOfThings(known, view), scene);
   const matter = scene ? matterRead(known, view, window, { ...scene, lamps: () => [] }) : NO_MATTER;
   return {
     balls,
     grounds,
     needs: [...needs, ...needsOfLooks(known, now), ...matter.needs],
-    besides: [...[...new Set(besides)].map((page) => ({ looks: page })), ...matter.besides],
+    besides: [
+      ...climates.map((climate) => ({ climate })),
+      ...[...new Set(besides)].map((page) => ({ looks: page })),
+      ...matter.besides,
+    ],
   };
 }
 
@@ -73,7 +77,7 @@ function needsOfThings({ missing }: PagesOfThings, scene: Scene | undefined): re
 export function planOf(known: Known, view: View, window: Window): Plan {
   const scene = sceneOf(known, view, window);
   if (!scene) return planOfNothing(known, view, window);
-  const { stand, here, lights, pages, closest, balls, grounds, looks } = scene;
+  const { stand, here, lights, pages, closest, balls, grounds, looks, climates } = scene;
   const { width } = stand;
   const lamps = () => lightIn(here, width, () => false).lamps;
   const matter = matterRead(known, view, window, { ...scene, lamps });
@@ -123,7 +127,7 @@ export function planOf(known: Known, view: View, window: Window): Plan {
         ...new Set([
           ...asked.outsides,
           ...pages.filter(({ isHeld }) => isHeld).map(({ page }) => page),
-          ...things.flatMap(({ ball }) => (ball ? pagesOfLooks(ball) : [])),
+          ...things.flatMap(({ ball }) => (ball ? pagesOfBall(ball) : [])),
           ...read.restsOn.pages,
           ...land.restsOn.pages,
           ...standing.restsOn.pages,
@@ -134,13 +138,19 @@ export function planOf(known: Known, view: View, window: Window): Plan {
     needs: [
       ...needsOfThings(asked, scene),
       ...needsOfLooks(known, looks.now),
+      ...climates.flatMap((climate) => (known.climate(climate) ? [] : [{ climate }])),
       ...read.needs,
       ...land.needs,
       ...standing.needs,
       ...matter.needs,
     ],
-    ...(read.isComingOut && { isComingOut: true }),
+    ...((read.isComingOut || things.some(isClimateComing)) && { isComingOut: true }),
   };
+}
+
+/** Whether the land of a ball is still on its way into the colours of its climate, because that came late. */
+function isClimateComing({ ball }: ThingSeen): boolean {
+  return ball?.climate !== undefined && ball.climate.come < 1;
 }
 
 /** How much is left of all else beside a sample that is laid over it. */
@@ -206,9 +216,10 @@ function planWithin(
   };
 }
 
-/** The pages that the coarse looks of a ball are read from. */
-function pagesOfLooks({ layers }: Ball): readonly PageName[] {
-  return layers.flatMap(({ faces }) => faces.flatMap((shown) => [...pagesOf(shown)]));
+/** The pages that the coarse looks of a ball are read from, and its climate. */
+function pagesOfBall({ layers, climate }: Ball): readonly PageName[] {
+  const ofLooks = layers.flatMap(({ faces }) => faces.flatMap((shown) => [...pagesOf(shown)]));
+  return climate ? [...ofLooks, climate.page] : ofLooks;
 }
 
 /** The plan while it is not known where the chosen thing is, or where the release holds no such thing. */

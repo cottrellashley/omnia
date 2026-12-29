@@ -44,6 +44,12 @@ export function mapsShown(
   });
 }
 
+/** Whether a view shows any layer on a ball that the picture of its ground does not lie over. */
+export function isAnyOpen(outside: Outside, view: View): boolean {
+  const pictured = pictureOn(outside, view.date);
+  return mapsShown(outside, view).some(({ map }) => !pictured || !beganBefore(map, pictured, outside));
+}
+
 /** The layers that a view shows on a ball, from the lowest up. Those that the picture of the ground lies over come first. */
 export function layersShown({ outside, axes }: GroundTurned, view: View): readonly LayerShown[] {
   const { date } = view;

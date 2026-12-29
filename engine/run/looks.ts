@@ -6,7 +6,8 @@ export type Grid = Uint8Array<ArrayBuffer>;
 
 /**
  * The coarse looks that pages hold, each in a slot on the chip. Those of one page go in together and out together. A look
- * that went out is still in the memory of the page, and goes in again when a picture shows it.
+ * that went out is still in the memory of the page, and goes in again when a picture shows it. The maps of climates stand
+ * on the chip in the same way, in slots of their own.
  */
 export class LooksOnChip {
   readonly #pool: TexturePool;

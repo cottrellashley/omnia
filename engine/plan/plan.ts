@@ -1,3 +1,4 @@
+import type { MapsAt } from '../../contract/climate-page.ts';
 import type { Cloud } from '../../contract/clouds.ts';
 import type { Cell, Rule } from '../../contract/members.ts';
 import type { Id } from '../../contract/names.ts';
@@ -222,6 +223,18 @@ export interface Ball {
   readonly areLooksHeld: boolean;
   /** The coarse looks of the layers on its ground, from the lowest up. Where tiles cover all of it, they are left out. */
   readonly layers: readonly LookSeen[];
+  /**
+   * The climate that its land takes its colours from. It is left out while its page is not held, and where no layer of a map
+   * lies open, because a picture of the ground has colours of its own.
+   */
+  readonly climate?: ClimateSeen;
+}
+
+/** The climate of a globe at a date: the page that holds it, and the two maps there that the date lies between. */
+export interface ClimateSeen extends MapsAt {
+  readonly page: PageName;
+  /** How far it has come out, from 0 to 1. That is less than 1 for a moment where its page came late. */
+  readonly come: number;
 }
 
 /** What is seen of a body from so far off that it is no more than a point: the colour of its look, and its light. */
