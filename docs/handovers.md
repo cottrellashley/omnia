@@ -65,7 +65,7 @@ All widths are those of the shorter side of the picture. Unless a line says othe
 |---|---|---|---|
 | Natural light to a theme, 1,911 to 637 km | Even in each of them. With three pictures to a doubling the largest step is 17 in ink, 20 in Sunbeam, 21 in Diorama and 11 in Nocturne | Yes | |
 | Survey, 14 to 3.5 km | Its water went from navy to teal at 8 km, with a step of 14.5. It stays navy now, with 7 at most. Seen on the software chip, two pictures to a doubling | Yes | |
-| One theme changed for another, at any width | Not looked at yet | Not known | The joins |
+| One theme changed for another, at any width | It was a cut, and a palette came some pictures later still. It goes over within half a second now. On the ground no quarter of the way takes more than 0.36 of the change ([D-0233](decisions/0233-one-theme-goes-over-into-another.md)). Seen on the software chip | Yes | |
 
 ## How it is read
 

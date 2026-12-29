@@ -460,6 +460,7 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
       'pictures.closeBy',
       { 'evenly from # times the width that counts as close': 'fromTimes' },
     ],
+    'A change of theme': ['pictures.changeOfTheme', { 'goes over into another in # s': 'seconds' }],
     'Something that stands on the ground': [
       'pictures.standing',
       { 'begins to come out at # pixels': 'fromPixels' },

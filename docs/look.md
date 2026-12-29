@@ -217,6 +217,7 @@ A theme draws the Earth on the way down to the ground, and all that stands on it
 | **Nocturne** | Every hour looks like night. Windows and streets are lit, and lines are gold |
 
 - **A palette moves the hue of a colour, and leaves how light it is.** So whatever can be told apart in one theme can be told apart in all.
+- **One theme goes over into another within half a second,** and nothing else changes meanwhile ([D-0233](decisions/0233-one-theme-goes-over-into-another.md)).
 - **A new theme is a new row of numbers.** [The guide](../CONTRIBUTING.md#choose-a-theme) says how to add one, and what must hold for it.
 
 ## What it costs

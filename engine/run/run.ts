@@ -1,4 +1,3 @@
-import type { Theme } from '../../contract/theme.ts';
 import type { Quality, View } from '../../contract/view.ts';
 import type { Move, Search } from '../act/actions.ts';
 import type { AboutLine, Notice, Settled } from '../act/notices.ts';
@@ -7,6 +6,7 @@ import { isChanging } from '../brain/clock.ts';
 import { phaseFor, runOn } from './beat.ts';
 import { runningNow } from './going.ts';
 import { everyPicture, type PictureTime } from './loop.ts';
+import { type Painting, paintedIn, painting } from './painting.ts';
 import type { Held, Parts } from './parts.ts';
 import { nextVisit, type Visit } from './visit.ts';
 
@@ -124,10 +124,15 @@ function runVisit(
     // While another pace comes in, the picture is drawn at the speed that time has in it, and between the two paces.
     const now = view && run && isChanging(run) && runningNow({ view }, run, moves);
     const drawing = now ? { ...view, pace: now.speed, roundsBy: now.roundsBy } : view;
+    const seconds = time.passed / time.aSecond;
+    const paint =
+      isStill || !shown
+        ? paintedIn(theme)
+        : painting(shown.painting, theme, seconds, parts.canPaint !== false);
     const isAsBefore =
       shown !== undefined &&
       drawing === shown.view &&
-      theme === shown.theme &&
+      paint.painted === shown.painting.painted &&
       isSame(quality, shown.quality);
     const isAsked = !isAsBefore || hasNews || next.done.length > 0;
     // A chip that is too slow for all the pixels rests while the view does, and so does the beat. Later that goes on from there.
@@ -136,9 +141,9 @@ function runVisit(
     const phase = phaseFor(parts.loops, beat);
     let notice: Notice | undefined;
     if (view && drawing && (isAsked || (parts.loops !== undefined && phase !== shown?.phase))) {
-      const held = parts.show(drawing, { ...size, quality, beat: phase }, theme, goesOn);
+      const held = parts.show(drawing, { ...size, quality, beat: phase }, paint.painted, goesOn);
       const settled = settledAs(held, {
-        isOnItsWay: Boolean(glide ?? flight),
+        isOnItsWay: Boolean(glide ?? flight ?? paint.change),
         isRunning: Boolean(run),
         isEased: drawn.across < best.across,
         leansBack: parts.leansBack === true,
@@ -159,7 +164,7 @@ function runVisit(
           done: next.done,
         };
       }
-      shown = { view: drawing, quality, theme, phase, settled };
+      shown = { view: drawing, quality, painting: paint, phase, settled };
     }
     // From here on all of it is done.
     stood = view === visit.view ? stood + time.passed : 0;
@@ -175,7 +180,7 @@ function runVisit(
 interface LastShown {
   readonly view: View;
   readonly quality: Quality;
-  readonly theme: Theme;
+  readonly painting: Painting;
   /** How far the beat had gone in it. */
   readonly phase: number;
   readonly settled: Settled;
