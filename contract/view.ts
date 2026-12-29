@@ -1,6 +1,17 @@
 import { type Id, id } from './names.ts';
 import { heightOverBall, metres, type Pair, pair, three } from './places.ts';
-import { andThen, inAnyOrder, name, number, oneOf, optional, type Reader, record, say } from './reading.ts';
+import {
+  andThen,
+  inAnyOrder,
+  list,
+  name,
+  number,
+  oneOf,
+  optional,
+  type Reader,
+  record,
+  say,
+} from './reading.ts';
 import type { ExactDate } from './time/dates.ts';
 import { exactDate, exactSpan } from './time/exact.ts';
 import { type ByFlow, type Pace, paceOrFlow, STILL } from './time/pace.ts';
@@ -36,10 +47,25 @@ export interface View {
    * until it is set anew. Otherwise the date runs by the flow of what the picture is about, on or back.
    */
   readonly pace: Pace | ByFlow;
+  /**
+   * While another pace comes in: by which paces the picture shows whatever goes round, in the order in which they came in.
+   * All of them together count as 1. Without them, it goes by the pace of the view. Decision note D-0232 says why. The
+   * engine sets them for a picture that is on its way, and a link leaves them out.
+   */
+  readonly roundsBy?: readonly PaceShare[];
   /** The layers that are shown beside those that always are, by name. Each stands here once, in the order of the names. */
   readonly layers: readonly string[];
   /** Each of these stands here once, in the order of their things and then of their styles. */
   readonly marks: readonly Mark[];
+}
+
+/** A pace by which a picture shows whatever goes round, while it goes over from one to another. */
+export interface PaceShare {
+  readonly pace: Pace;
+  /** How much it counts beside the others: more than 0, and up to 1. */
+  readonly counts: number;
+  /** The date on which it began to count. */
+  readonly since: ExactDate;
 }
 
 /** What stays in the middle of the zoom as the date moves. */
@@ -170,6 +196,7 @@ export function viewIn({ release, date, pace }: Writing): Reader<View> {
     width: metres,
     date,
     pace,
+    roundsBy: optional(list(record<PaceShare>({ pace: exactSpan, counts: share, since: date }))),
     layers: optional(
       inAnyOrder(name, (layer) => layer),
       [],
@@ -205,6 +232,8 @@ const angles: Reader<Angles> = andThen(
 const BY = 'three lengths [to the right, upward, toward the eye], in widths of the picture';
 
 const turned = number('degrees, from -180 to 180', (degrees) => degrees >= -180 && degrees <= 180);
+
+const share = number('more than 0, and up to 1', (counts) => counts > 0 && counts <= 1);
 
 const perspective = number(
   'how many widths more the picture takes in for each width that one goes further off, 0 or more',

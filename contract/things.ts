@@ -5,6 +5,7 @@ import { type Id, id } from './names.ts';
 import { type OwnFrame, type OwnFrameInRecipe, ownFrame, type Place, place } from './places.ts';
 import { andThen, list, name, number, optional, type Reader, record, text, under, words } from './reading.ts';
 import type { Terms } from './release.ts';
+import { compareDates, type ExactDate } from './time/dates.ts';
 import { type Flow, flowOf, type StepInRecipe, stepsInRecipe } from './time/flow.ts';
 import type { DateWithDoubt } from './time/given.ts';
 import { date, endsLater, type Life, life } from './time/life.ts';
@@ -109,6 +110,14 @@ export interface NameByDate {
   readonly language: string;
   readonly start?: DateWithDoubt;
   readonly end?: DateWithDoubt;
+}
+
+/** What something is called on a date. Where no name of it holds then, it goes by the first that it has. */
+export function nameOn(date: ExactDate, names: readonly NameByDate[]): string | undefined {
+  const holds = names.find(({ start, end }) => {
+    return (!start || compareDates(start.date, date) <= 0) && (!end || compareDates(date, end.date) < 0);
+  });
+  return (holds ?? names[0])?.name;
 }
 
 export function names(terms: Terms): Reader<readonly NameByDate[]> {

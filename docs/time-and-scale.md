@@ -68,7 +68,7 @@ These paces are choices, and no facts. A recipe gives them in the `flow` of a th
 | | 4,562, the gas is gone | 500,000 years | 32 s |
 | | 4,500, the last great collisions | 5 million years | 16 s |
 | | 4,000 to 100, little happens | 100 million years | 61 s |
-| | The present | 10 days | |
+| | 2026, the present | 10 days | |
 | The Earth, 9 minutes in all | 4,566 million years ago, it gathers | 300,000 years to 3 million | 47 s |
 | | The day of the great impact | 10 minutes for two hours, and up to 6 hours before and after | 39 s |
 | | 1,000 years later | 1,000 years, and then more and more | 28 s |
@@ -89,8 +89,8 @@ These paces are choices, and no facts. A recipe gives them in the `flow` of a th
 | | 20,000 BC, the ice melts | 1,000 years | 19 s |
 | | 6000 BC, fields and towns | 500 years | 39 s |
 | | 1600 | 50 years | 12 s |
-| | 1900 to 2010 | 10 years | 29 s |
-| | The present | 2 hours | |
+| | 1900 to 2020 | 10 years, and then less and less | 18 s |
+| | 2026, the present | 2 hours. From 1 km wide down 15 seconds, and less the closer the picture is | |
 
 ## The first 380,000 years
 
