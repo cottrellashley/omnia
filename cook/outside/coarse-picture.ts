@@ -1,12 +1,13 @@
 import { tangent } from '../../contract/angles.ts';
 import { asCoarse, COARSE_LIGHT, type Shares, type SharesAt } from '../../contract/coarse-pictures.ts';
-import { distanceOf, GUTTER } from '../../contract/grids.ts';
+import { acrossGrid, distanceOf, GUTTER, LOOK_PIXELS, STEPS_A_PIXEL } from '../../contract/grids.ts';
 import type { Id } from '../../contract/names.ts';
 import type { CoarseEntry } from '../../contract/outside.ts';
 import { contentIn, unpacked } from '../../contract/page-file.ts';
 import type { MapOnGlobe } from '../../contract/parts.ts';
 import { ACROSS_COLOUR, type Picture, type PictureSheet } from '../../contract/pictures.ts';
 import { type Direction, directionIn, FACES, TILE_PIXELS } from '../../contract/tiles.ts';
+import type { Shown } from '../map/cuts.ts';
 import { cutPicture } from '../map/pictures.ts';
 import { lightAt } from '../specimen/colours.ts';
 import type { Memory } from '../work/record.ts';
@@ -16,9 +17,14 @@ import type { Memory } from '../work/record.ts';
  * are the mean of all that is finer.
  */
 
-/** A coarse picture on its way to a page, which knows by itself where its grid stands. */
-export interface CoarseToHold extends Omit<CoarseEntry, 'grid'> {
-  readonly grid: Uint8Array;
+/** A coarse picture on its way to a page, which knows by itself where its grids stand. */
+export interface CoarseToHold extends Omit<CoarseEntry, 'grid' | 'land'>, Told<Uint8Array> {}
+
+/** The grids of a coarse picture. */
+interface Told<Grid> {
+  readonly grid: Grid;
+  /** What a coarse look would say of its land on each face. Left out where it has no water. */
+  readonly land?: readonly Shown<{ readonly grid: Grid }>[];
 }
 
 /** The picture of a map, as far as a coarse one follows from it: the sheet of each face of the globe. */
@@ -28,22 +34,32 @@ export interface PictureToTell {
   readonly sheets: readonly PictureSheet[];
 }
 
-/** What a step gives of a coarse picture. The grid is told in letters, so that it can lie in the record of a cook. */
+/** What a step gives of a coarse picture. The grids are told in letters, so that they can lie in the record of a cook. */
 export interface CoarseTold {
-  readonly told?: { readonly grid: string; readonly tone: Shares };
+  readonly told?: Told<string> & Pick<CoarseEntry, 'tone'>;
 }
 
 /**
  * The coarse picture of a map, or nothing where it has none. One picture has to stand for all dates, so none of the sheets
- * may have years of its own. And its body has to be land all over: a coast is told by the layers of a map, and far more
- * finely.
+ * may have years of its own.
  */
 export async function coarseOf(map: MapOnGlobe, memory: Memory): Promise<CoarseToHold | undefined> {
   const { of, name: part, picture } = map;
   const sheets = (picture?.sheets ?? []).filter(({ level }) => level === 0);
   if (sheets.length !== FACES.length || sheets.some(({ life }) => life)) return undefined;
   const { told } = await memory.work('tell a picture coarsely', { of, part, sheets });
-  return told && { map: part, grid: new Uint8Array(Buffer.from(told.grid, 'base64')), tone: told.tone };
+  if (!told) return undefined;
+  const { grid, land, tone } = told;
+  const onFaces = land?.map((face) => ('grid' in face ? { grid: fromLetters(face.grid) } : face));
+  return { map: part, grid: fromLetters(grid), ...(onFaces && { land: onFaces }), ...(tone && { tone }) };
+}
+
+function inLetters(grid: Uint8Array): string {
+  return Buffer.from(grid).toString('base64');
+}
+
+function fromLetters(letters: string): Uint8Array {
+  return new Uint8Array(Buffer.from(letters, 'base64'));
 }
 
 /** Tells a picture coarsely. */
@@ -51,9 +67,12 @@ export async function tellCoarsely({ of, part, sheets }: PictureToTell): Promise
   const colours = new Map<number, Picture['colour']>();
   for (const sheet of sheets) colours.set(sheet.face, await coloursOf({ of, part, sheet }));
   const faces = Array.from(FACES.keys(), (face) => colours.get(face) as Picture['colour']);
-  if (!faces.every(isLand)) return {};
+  const land = Array.from(FACES.keys(), (face) => landOn(face, faces));
+  if (land.every((face) => 'nothing' in face)) return {};
   const sharesAt = meansOf(faces);
-  return { told: { grid: Buffer.from(asCoarse(sharesAt)).toString('base64'), tone: toneOf(sharesAt) } };
+  const grid = inLetters(asCoarse(sharesAt));
+  const isDry = land.every((face) => 'whole' in face);
+  return { told: { grid, ...(isDry ? { tone: toneOf(sharesAt) } : { land }) } };
 }
 
 /** The colours of a sheet with one tile, as whoever opens the page of that finds them. */
@@ -65,40 +84,84 @@ async function coloursOf(sheet: Parameters<typeof cutPicture>[0]): Promise<Pictu
   throw new Error('The page of a tile of a picture cannot be opened.');
 }
 
-/** Where the four numbers of a pixel of a tile stand. */
-function placeOf(column: number, row: number): number {
+/** Where the four numbers of a pixel of a tile stand: its red, green and blue, and how far inside the land it lies. */
+function placeOf({ column, row }: Omit<PixelAt, 'face'>): number {
   return 4 * ((GUTTER + row) * ACROSS_COLOUR + GUTTER + column);
 }
 
-/** Whether no water shows anywhere on a tile. */
-function isLand(colour: Picture['colour']): boolean {
-  for (let row = 0; row < TILE_PIXELS; row += 1) {
-    for (let column = 0; column < TILE_PIXELS; column += 1) {
-      if (distanceOf(colour[placeOf(column, row) + 3] as number) < 0) return false;
+/** So many pixels of a tile lie side by side in one of a coarse look. */
+const IN_LOOK = TILE_PIXELS / LOOK_PIXELS;
+
+/** So far from a shore, in pixels of a coarse look, it is told how far off that is. Nothing asks for more, and it packs well. */
+const FROM_SHORE = 2;
+
+/**
+ * What a coarse look says of the land on a face, with the strip of ground round that. The middle of each of its pixels is a
+ * corner where four pixels of the tile meet, and what those say is taken together.
+ */
+function landOn(face: number, faces: readonly Picture['colour'][]): Shown<{ readonly grid: string }> {
+  const across = acrossGrid(LOOK_PIXELS);
+  const numbers = new Uint8Array(across * across);
+  for (let row = 0; row < across; row += 1) {
+    for (let column = 0; column < across; column += 1) {
+      let sum = 0;
+      for (const [aside, down] of [
+        [-0.5, -0.5],
+        [0.5, -0.5],
+        [-0.5, 0.5],
+        [0.5, 0.5],
+      ] as const) {
+        const right = (IN_LOOK * (column - GUTTER + 0.5) + aside) / TILE_PIXELS;
+        const at = pixelAt(face, right, (IN_LOOK * (row - GUTTER + 0.5) + down) / TILE_PIXELS);
+        sum += distanceOf((faces[at.face] as Picture['colour'])[placeOf(at) + 3] as number);
+      }
+      const far = Math.min(FROM_SHORE, Math.max(-FROM_SHORE, sum / 4 / IN_LOOK));
+      numbers[row * across + column] = Math.floor(128 + STEPS_A_PIXEL * far);
     }
   }
-  return true;
+  if (numbers.every((number) => distanceOf(number) > 0)) return { whole: true };
+  return numbers.every((number) => distanceOf(number) < 0) ? { nothing: true } : { grid: inLetters(numbers) };
 }
 
 /** So many times each way the ground is looked at in a pixel of a coarse picture. */
 const LOOKS = 12;
 
+/** A pixel without land takes after the land that lies so many pixels off at most. */
+const AFTER = 2;
+
 const LIGHT = Array.from({ length: 256 }, (_, number) => lightAt(number / 255));
 
-/** What the ground throws back on the whole in each pixel of a face. */
+/**
+ * What the land throws back on the whole in each pixel of a face. Under water a picture has no colour of its own, and yet a
+ * pixel there is mixed into the coast beside it. So it has the colour of the nearest land. Far out it does not matter, and
+ * there it is what the tiles have.
+ */
 function meansOf(faces: readonly Picture['colour'][]): SharesAt {
   return (face, across, column, row) => {
-    const sum: [number, number, number] = [0, 0, 0];
-    for (let down = 0.5; down < LOOKS; down += 1) {
-      for (let aside = 0.5; aside < LOOKS; aside += 1) {
-        const at = pixelAt(face, (column + aside / LOOKS) / across, (row + down / LOOKS) / across);
-        const colour = faces[at.face] as Picture['colour'];
-        const place = placeOf(at.column, at.row);
-        for (const part of [0, 1, 2] as const) sum[part] += LIGHT[colour[place + part] as number] as number;
+    /** The mean of some pixels each way beside this one, over those places in them that count. */
+    const meanOf = (beside: number, counts: (colour: Picture['colour'], place: number) => boolean) => {
+      const sum: [number, number, number] = [0, 0, 0];
+      let all = 0;
+      const looks = LOOKS * (1 + 2 * beside);
+      for (let down = 0.5; down < looks; down += 1) {
+        for (let aside = 0.5; aside < looks; aside += 1) {
+          const right = (column - beside + aside / LOOKS) / across;
+          const at = pixelAt(face, right, (row - beside + down / LOOKS) / across);
+          const colour = faces[at.face] as Picture['colour'];
+          const place = placeOf(at);
+          if (!counts(colour, place)) continue;
+          for (const part of [0, 1, 2] as const) sum[part] += LIGHT[colour[place + part] as number] as number;
+          all += 1;
+        }
       }
+      const [red, green, blue] = sum;
+      return all > 0 ? ([red / all, green / all, blue / all] as const) : undefined;
+    };
+    for (let beside = 0; beside <= AFTER; beside += 1) {
+      const mean = meanOf(beside, (colour, place) => distanceOf(colour[place + 3] as number) > 0);
+      if (mean) return mean;
     }
-    const [red, green, blue] = sum;
-    return [red / LOOKS ** 2, green / LOOKS ** 2, blue / LOOKS ** 2];
+    return meanOf(0, () => true) as Shares;
   };
 }
 

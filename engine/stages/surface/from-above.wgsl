@@ -49,11 +49,11 @@ fn picture_at(ball: u32, spot: Ground, toward: vec3f, square: f32, pixel: f32) -
     let under = Under(spot.up * axes, on_carrier(sheets[which - 1].carrier, spot), toward * axes, square, pixel);
     let pen = max(1, min(eye.pixels.x, eye.pixels.y) / 720);
     seen = from_above(which - 1, under, balls[ball].pictured, balls[ball].steeper, pen);
+    let coarse = balls[ball].coarse;
+    let come = f32(coarse >> 16) / 65535;
+    if seen.share < 0.999 * come { seen = over_coarse(seen, which - 1, (coarse & 0xffff) - 1, come, under, pen); }
   }
-  let coarse = balls[ball].coarse;
-  let come = f32(coarse >> 16) / 65535;
-  if seen.share >= 0.999 * come { return seen; }
-  return over_coarse(seen, (coarse & 0xffff) - 1, come, on_cube(spot.up * balls[ball].axes));
+  return seen;
 }
 
 // The coarse picture of a globe, as contract/coarse-pictures.ts lays it out in its grid.
@@ -65,28 +65,32 @@ const COARSE_EVEN = 128.0 / 255;
 // left soft. A false crater that large would be seen to go as the true ones come, and a soft place only grows sharp.
 const COARSE_ENDS = QUARTER / 64;
 
-// What tiles tell, over the coarse picture in this slot. All of it is land. That picture has come in so far by the date, and
-// the tiles as far as their share says. They come out over it as evenly as `coming_over` lets them.
-fn over_coarse(tiles: FromAbove, slot: u32, come: f32, on: OnCube) -> FromAbove {
+// What the tiles of a sheet tell, over the coarse picture in this slot. That picture has come in so far by the date, and the
+// tiles as far as their share says. They come out over it as evenly as `coming_over` lets them.
+fn over_coarse(tiles: FromAbove, which: u32, slot: u32, come: f32, under: Under, pen: f32) -> FromAbove {
+  let on = under.on.cube;
   let told = min(1, tiles.share / come);
   let root = mix(sqrt(coarse_at(slot, on)), sqrt(tiles.colour), told);
   let softly = smoothstep(0, 1, told);
+  // Its land is told as a coarse look is, by how far off the shore lies.
+  let shore = in_look(which, on.face, on.share);
+  let off = shore.x / min(under.pixel * aslant(shore.yz, under), TELLS_LAND);
   var both = tiles;
   both.share = come;
   both.colour = root * root;
-  both.land = mix(1, tiles.land, told);
-  both.ink *= told;
-  both.off = mix(TILE_PIXELS, tiles.off, told);
+  both.land = mix(saturate(0.5 + off), tiles.land, told);
+  both.ink = mix(shore_line(off, pen), tiles.ink, told);
+  both.off = mix(off, tiles.off, told);
   both.rises *= softly;
   both.leans *= softly;
   both.lines *= told;
-  both.dated = mix(UNCHANGING, tiles.dated, told);
   both.coarse = 1 - told;
   return both;
 }
 
-// The numbers of ground that is the same at every date, as `contract/ground-by-date.ts` has them.
-const UNCHANGING = vec4f(0, 128, 1, 0) / 255;
+// On either side of a shore a coarse picture tells the distance for half as far as this, in radii of the ball: for two pixels of
+// a coarse look. So a pixel that is wider is taken to be so wide. Else none of a small ball would be all land or all water.
+const TELLS_LAND = 4 * QUARTER / LOOK_PIXELS;
 
 // How much of the light the ground throws back at a place, by a coarse picture.
 fn coarse_at(slot: u32, on: OnCube) -> vec3f {

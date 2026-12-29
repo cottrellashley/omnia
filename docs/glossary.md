@@ -155,7 +155,7 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | A crossing | A change of what draws the centre: in scale, into a thing inside another, or in time, when the date changes what a thing is drawn from |
 | The outside | What a parent holds of a child: its mark, track, size, light and a coarse look |
 | A coarse look | A small grid for each side of the globe of a child, at each of its keys. A parent holds the last ones, and names the pages with those of earlier dates |
-| A coarse picture | The picture of all the ground of a child in one small grid, with its mean colour. It shows wherever no tile of that picture is here |
+| A coarse picture | The picture of all the ground of a child in one small grid, with its shores or its mean colour. It shows wherever no tile of that picture is here |
 | A stand-in | What a view shows while the chosen thing is not there |
 | A mark | The small sign of a thing that is too far away, or passed too fast, to be drawn in full. Also a ring of light round a thing that the page asked to have marked |
 | The look | How every picture is drawn. In space it is the light that a camera has, and on the ground it is ink and colour |
