@@ -85,17 +85,17 @@ export function nextVisit(visit: Visit, between: Between, known: Known): Next {
 
   if (!now) {
     // Of all that was opened before anything is shown, the last that is ready counts.
-    const ready = line.findLastIndex(({ action }) => 'open' in action && opened(action.open, known)?.value);
+    const ready = line.findLastIndex((one) => !tooLate(one) && opened(one, known)?.value);
     for (const one of line.splice(0, Math.max(0, ready))) refuse(one, []);
   }
   for (const [at, one] of line.entries()) {
     const { action, number, answers } = one;
-    if (answers !== undefined && answers < touched) {
+    if (tooLate(one)) {
       refuse(one, TOO_LATE);
       continue;
     }
     if (!now && !('open' in action)) [now, hasJumped] = [{ view: release.firstView }, true];
-    const reading = 'open' in action ? opened(action.open, known) : now && after(now, action, during, known);
+    const reading = 'open' in action ? opened(one, known) : now && after(now, action, during, known);
     if (reading === undefined && (!now || !mayWait(action))) {
       waits = [...waits, ...line.slice(at)];
       break;
@@ -110,6 +110,12 @@ export function nextVisit(visit: Visit, between: Between, known: Known): Next {
       waits = reading ? [] : [one];
     }
     if (!reading) continue;
+    // A view can wait for a page while the person changes the layers of the one in front.
+    if ('layers' in action && waits.length > 0) {
+      waits = waits.map((pending) =>
+        'open' in pending.action ? { ...pending, laterLayers: action.layers } : pending,
+      );
+    }
     now = reading.value;
     done.push(number);
     if (answers === undefined && number > 0) touched = picture;
@@ -118,6 +124,10 @@ export function nextVisit(visit: Visit, between: Between, known: Known): Next {
   if (!now && waits.length === 0) [now, hasJumped] = [{ view: release.firstView }, true];
   const next = now && goneOn(now, during);
   return { visit: { ...next, picture, touched, waits }, done, refused, hasJumped };
+
+  function tooLate({ answers }: Asked<Move>): boolean {
+    return answers !== undefined && answers < touched;
+  }
 
   function refuse({ action, number }: Asked<Move>, why: readonly Fault[]): void {
     refused.push({ refused: action, number, why });
@@ -150,7 +160,12 @@ function riding(going: Going | undefined, moves: Moves): Going | undefined {
 }
 
 /** A view as it opens in the release, or what is wrong with it. Nothing, while the way to its thing is not here yet. */
-function opened(view: View, { release, wayTo, moves }: Known): Reading<Going> | undefined {
+function opened(
+  { action, laterLayers }: Asked<Move>,
+  { release, wayTo, moves }: Known,
+): Reading<Going> | undefined {
+  if (!('open' in action)) return undefined;
+  const view = laterLayers ? { ...action.open, layers: laterLayers } : action.open;
   const reading = openedIn(view, release);
   if (reading.faults) return reading;
   const way = wayTo(view.chosen);
@@ -166,7 +181,7 @@ function opened(view: View, { release, wayTo, moves }: Known): Reading<Going> | 
 /**
  * Where a visit stands after an action, or what is wrong with that. Nothing, while a page that says so is not here yet.
  *
- * A glide goes on whatever else is done. A flight goes on where somebody picks a thing or sets a pace, and all else ends it.
+ * A glide goes on whatever else is done. A flight goes on where somebody picks a thing, sets a pace or changes layers.
  */
 function after(
   visited: Going,
@@ -177,6 +192,16 @@ function after(
   const { moves } = known;
   const { aim, ...going } = visited;
   const { view } = going;
+  if ('layers' in action) {
+    const next = openedIn({ ...view, layers: action.layers }, known.release);
+    if (next.faults) return next;
+    const { flight: underWay } = visited;
+    if (!underWay) return { value: { ...visited, view: next.value } };
+    // The loader looks ahead to the view at the end of the flight.
+    const { flight } = underWay;
+    const end = { ...flight.end, layers: action.layers };
+    return { value: { ...visited, view: next.value, flight: { ...underWay, flight: { ...flight, end } } } };
+  }
   if ('pick' in action) return picked(visited, action.pick, known);
   if ('pace' in action) return { value: atPace(visited, action.pace, moves) };
   if ('fly' in action) return setOff(going, action.fly, known);

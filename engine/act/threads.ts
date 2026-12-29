@@ -1,4 +1,5 @@
 import type { Theme } from '../../contract/theme.ts';
+import type { View } from '../../contract/view.ts';
 import type { Action } from './actions.ts';
 
 /**
@@ -30,6 +31,8 @@ export interface Asked<Of extends Action = Action> {
   readonly number: number;
   /** The picture that the action answers. It counts for nothing once a person has done something since. */
   readonly answers?: number;
+  /** While a view waits to open, a person can already have asked for other layers. */
+  readonly laterLayers?: View['layers'];
 }
 
 /** What the page says first. */

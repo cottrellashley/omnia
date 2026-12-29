@@ -823,7 +823,22 @@
   padding: 0;
   background: none;
 }
+.omnia #panel:not([open]) #layer-status:where(:not(:empty)) {
+  position: fixed;
+  top: calc(var(--top) + 4.25rem);
+  right: var(--edge);
+  margin: 0;
+  padding: 0.25rem 0.55rem;
+  line-height: 1.3;
+  background: #080f1be6;
+  border-inline-end: 2px solid var(--gold);
+  pointer-events: none;
+}
+.omnia #panel[open] #layer-status {
+  float: left;
+}
 .omnia #panel[open] {
+  --quiet: var(--ash);
   padding: 6px 18px 18px;
   border: var(--rule);
   border-top: 1px solid var(--gold);
@@ -831,13 +846,13 @@
   background: #080f1bf7;
   box-shadow: 0 16px 42px #0008;
 }
-.omnia #panel summary {
+.omnia #panel > summary {
   list-style: none;
   line-height: 32px;
   text-align: right;
   text-shadow: 0 1px 5px #020712a6;
 }
-.omnia #panel summary::-webkit-details-marker {
+.omnia #panel > summary::-webkit-details-marker {
   display: none;
 }
 .omnia #panel h1 {

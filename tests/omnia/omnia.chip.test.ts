@@ -608,6 +608,30 @@ describe('the panel', { timeout: PATIENCE }, () => {
     await untilWarned(page);
   });
 
+  test('a map choice survives a date outside the map and a shared link, independent of theme', async () => {
+    const page = await openPage('one');
+    await untilSaid(page, saidOf('one', FIRST));
+    await unfold(page);
+    const box = page.locator('#layers input');
+    expect(await box.isChecked()).toBe(false);
+    await box.check();
+    const withMap = await untilLinked(page, ({ layers }) => layers.includes('borders'));
+    expect(withMap).toEqual({ ...FIRST, layers: ['borders'] });
+    await untilSaid(page, { 'layer-status': 'No map for this date' });
+    await enter(page, 'when', '1600-10-02 06:00');
+    await untilSaid(page, { 'layer-status': '1 map on' });
+    await page.selectOption('#themes', 'Sunbeam');
+    await until(() => new URL(page.url()).hash).toMatch(/&style=sunbeam$/);
+    const again = await openPage('one', new URL(page.url()).hash.slice(1));
+    await untilSaid(again, { 'layer-status': '1 map on' });
+    await unfold(again);
+    expect(await again.locator('#layers input').isChecked()).toBe(true);
+    expect(await themeOf(again)).toBe('sunbeam');
+    await again.locator('#layers input').uncheck();
+    await untilLinked(again, ({ layers }) => layers.length === 0);
+    await untilSaid(again, { 'layer-status': '' });
+  });
+
   test('offers every theme, and remembers the one that somebody chose', async () => {
     const page = await openPage('one');
     await untilSaid(page, saidOf('one', FIRST));

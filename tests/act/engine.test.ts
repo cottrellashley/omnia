@@ -558,6 +558,30 @@ describe('after its chip is lost', () => {
     expect(pictures(heard)).toEqual([8, 9]);
   });
 
+  test('a view still waiting to open keeps the layers chosen since, even after a breakdown', async () => {
+    const page = madeUpPage();
+    const engine = open(page);
+    await settled();
+    page.workers[0]?.tells(shown(7, { width: VIEW.width }));
+    await settled();
+    const pending = { ...VIEW, chosen: 'block:one/town' };
+    const layers = ['borders'];
+    engine.act({ open: pending });
+    engine.act({ layers });
+    await settled();
+    const view = { ...VIEW, layers };
+    page.workers[0]?.tells({ ...shown(8, { done: [2] }), view }, { chip: 'lost', why: 'It is gone.' });
+    await settled();
+    // While the next worker starts, a further choice still has to be made in its turn.
+    engine.act({ layers: [] });
+    await pass(50);
+    expect(page.workers[1]?.opening?.first).toEqual([
+      { number: 0, action: { open: view } },
+      { number: 1, action: { open: pending }, laterLayers: layers },
+      { number: 3, action: { layers: [] } },
+    ]);
+  });
+
   test('a search is asked for again as long as it has no answer', async () => {
     const page = madeUpPage();
     const engine = open(page);

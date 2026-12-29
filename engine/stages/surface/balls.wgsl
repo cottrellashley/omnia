@@ -533,6 +533,15 @@ fn cover_of(which: u32, tiled: f32, under: Under) -> f32 {
   var cover = 0.0;
   for (var turn = 0u; turn < 2; turn += 1) {
     let far = far_inside(which, tiled, on);
+    if sheets[which].look == BOUNDARY_LOOK {
+      // A constant strip of ink on either side of zero. A uniform grid has no edge, even at a very
+      // small scale. As the eye comes too close for a map to say where its edge lies, let it recede.
+      let sample = QUARTER / TILE_PIXELS / f32(1u << sheets[which].level);
+      let known = smoothstep(0.03, 0.08, under.pixel / sample);
+      if known <= 0 || dot(far.yz, far.yz) < 0.01 { return 0; }
+      let across = abs(far.x) / (under.pixel * aslant(far.yz, under));
+      return known * (1 - smoothstep(0.65, 1.65, across));
+    }
     if turn == 1 {
       if far.x > 0 { cover = 1; }
       break;

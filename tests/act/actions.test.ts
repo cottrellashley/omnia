@@ -10,6 +10,8 @@ const PLACE = { on: 'block:one/home', at: [-72.5, 13], width: 4000 } as const;
 
 const SOUND: readonly Action[] = [
   { open: VIEW },
+  { layers: [] },
+  { layers: ['borders', 'paths'] },
   { zoom: 0.5 },
   { zoom: 0.5, at: [0.1, -0.25] },
   { turn: [0.1, -0.25] },
@@ -43,11 +45,32 @@ test.for(SOUND.map((sound) => [Object.keys(sound)[0], sound] as const))(
   },
 );
 
+test('the layers of an action come out in the same order as in a link', () => {
+  expect(read(action, { layers: [' paths ', 'borders'] })).toEqual({
+    value: { layers: ['borders', 'paths'] },
+  });
+});
+
 test.for([
   {
     given: 5,
     path: [],
-    said: 'What was given is 5. Give a record with "open", "zoom", "turn", "pace", "choose", "date", "glide", "pick", "fly" or "find".',
+    said: 'What was given is 5. Give a record with "open", "layers", "zoom", "turn", "pace", "choose", "date", "glide", "pick", "fly" or "find".',
+  },
+  {
+    given: { layers: 'borders' },
+    path: ['layers'],
+    said: '"layers" is "borders". Give a list.',
+  },
+  {
+    given: { layers: ['borders', 'borders'] },
+    path: ['layers', 1],
+    said: '"borders" is given twice here. Keep one of the two.',
+  },
+  {
+    given: { layers: ['block:one/home'] },
+    path: ['layers', 0],
+    said: 'Number 1 of "layers" is "block:one/home". Give a name, in letters, digits, spaces, dots and hyphens.',
   },
   {
     given: { find: 7 },

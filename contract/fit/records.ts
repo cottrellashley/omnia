@@ -8,10 +8,10 @@ import type { Material } from '../materials.ts';
 import type { Id } from '../names.ts';
 import type { Part } from '../parts.ts';
 import type { Path } from '../reading.ts';
-import type { ReleaseInRecipe } from '../release.ts';
+import type { LayerDates, ReleaseInRecipe } from '../release.ts';
 import type { Specimen } from '../specimens.ts';
 import type { ThingInRecipe } from '../things.ts';
-import type { ExactDate } from '../time/dates.ts';
+import { compareDates, type ExactDate } from '../time/dates.ts';
 import type { TypicalTowns } from '../towns.ts';
 import type { TypicalGroundInRecipe } from '../typical.ts';
 import type { View } from '../view.ts';
@@ -67,6 +67,44 @@ export function layersToAsk({ parts }: Pick<Records, 'parts'>): readonly string[
     return value.layers.flatMap(({ name, shown }) => (shown === 'when asked' ? [name] : []));
   });
   return [...new Set(names)].sort();
+}
+
+/**
+ * Keep one pair of dates at most per name, however many maps a release has. An undated ground or
+ * a map we cannot bound makes the page withhold the warning for that name. A map can have holes
+ * in its time as well as in its ground, so the page only says when the date is outside all of them.
+ */
+export function datesOfLayers(records: Records): readonly LayerDates[] {
+  const things = thingsById(records);
+  const ranges = new Map<string, LayerDates>();
+  const unbounded = new Set<string>();
+  for (const { value } of records.parts) {
+    if (value.kind !== 'map on a globe' && value.kind !== 'ground') continue;
+    const life = value.life ?? things.get(value.of)?.life;
+    for (const layer of value.layers) {
+      if (layer.shown !== 'when asked') continue;
+      const { name } = layer;
+      if (!life || !('keys' in layer)) {
+        unbounded.add(name);
+        continue;
+      }
+      const { keys } = layer;
+      const first = keys.findIndex((key) => key.shapes.length > 0);
+      if (first < 0) continue;
+      const last = keys.findLastIndex((key) => key.shapes.length > 0);
+      let from = (layer.change === 'jumps' ? keys[first]?.date?.date : undefined) ?? life.start.date;
+      let until = (layer.change === 'jumps' ? keys[last + 1]?.date?.date : undefined) ?? life.end?.date;
+      const other = ranges.get(name);
+      if (other) {
+        if (compareDates(other.from, from) < 0) from = other.from;
+        if (!other.until || (until && compareDates(other.until, until) > 0)) until = other.until;
+      }
+      ranges.set(name, { name, from, ...(until && { until }) });
+    }
+  }
+  return [...ranges.values()]
+    .filter(({ name }) => !unbounded.has(name))
+    .sort((a, b) => (a.name < b.name ? -1 : 1));
 }
 
 /** Every view that a recipe gives, with the way to it. */

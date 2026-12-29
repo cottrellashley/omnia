@@ -1,6 +1,15 @@
 import { type Id, id } from '../../contract/names.ts';
 import { metres, type Pair, pair } from '../../contract/places.ts';
-import { number, oneForm, optional, type Reader, record, refuse } from '../../contract/reading.ts';
+import {
+  inAnyOrder,
+  name,
+  number,
+  oneForm,
+  optional,
+  type Reader,
+  record,
+  refuse,
+} from '../../contract/reading.ts';
 import type { ExactDate, Span } from '../../contract/time/dates.ts';
 import { exactDate, exactSpan } from '../../contract/time/exact.ts';
 import { type ByFlow, type Pace, paceOrFlow } from '../../contract/time/pace.ts';
@@ -19,6 +28,8 @@ export type Hand = readonly [right: number, up: number];
 export type Action =
   /** Shows a whole view at once, as a link does. */
   | { readonly open: View }
+  /** Shows exactly these layers beside those that always show. Time and the way of the eye go on. */
+  | { readonly layers: View['layers'] }
   /** Makes the picture so many times as wide. Less than 1 goes in, and more than 1 goes out. */
   | Zoom
   /** Turns what is in front, as a hand on the picture does. */
@@ -134,6 +145,7 @@ const typed: Reader<string> = ({ value, ...given }) => {
 /** Reads an action that comes from outside, such as one out of a recorded session. */
 export const action = oneForm<Action>({
   open: record<{ open: View }>({ open: view }),
+  layers: record<{ layers: View['layers'] }>({ layers: inAnyOrder(name, (layer) => layer) }),
   ...glides,
   choose: record<{ choose: Id }>({ choose: id }),
   date: record<ToDate>({ date: exactDate, doubt: optional(exactSpan), over: optional(placeToSee) }),

@@ -264,7 +264,7 @@ The Surface stage is a pyramid of tiles on a sphere, and a settled picture is dr
 - **Time.** Every entry carries the years it stood. Time is kept exact, and whether a thing is there is settled exactly before anything is blended. The chip gets the notch that the date has reached in the page.
 - **Light.** The lamps of a place are data: which bodies light it, and from where, follows from the date and the place. Near buildings, bridges and anything that moves are drawn into a depth picture as the brightest lamp sees them. It lies on the ground and moves in whole pixels, so no shadow trembles ([D-0203](decisions/0203-shadows-ink-and-edges.md)). It covers what the eye sees and nothing more, which the chip finds out by itself, so its pixels are as fine as they can be ([D-0176](decisions/0176-the-lamp-shows-what-the-eye-sees.md)). Far ground uses relief shading prepared with the tile. Both look outside the picture, toward the lamp, for what throws a shadow into it. Below a stated height of the lamp, sharp shadows give way to the soft light alone, because a tower of 50 m throws a shadow of 571 m at 5°. By night each street lamp and each car lays its light flat on the ground, and what stands beside it asks there how much of it falls on it ([D-0178](decisions/0178-each-lamp-lays-its-own-light.md)).
 - **Fast time.** When days go by in a second the Sun is averaged, and only the soft light prepared with the tile is used. Two shadow pictures are never blended, because at a low Sun their edges lie tens of metres apart.
-- **Data.** Sets of data, such as emigration and votes, are layers on the same tiles, shown or hidden by an action. Changing a layer never sends for the ground again.
+- **Data.** Sets of data, such as emigration and votes, are layers on the same tiles, shown or hidden by an action. Changing a layer never sends for the ground again. The action replaces the selected names without changing a flight or the pace. An outline can show its edge alone over the ground ([D-0270](decisions/0270-asking-for-a-map.md)).
 
 Shadows are not prepared for every hour. The path of the Sun differs by place, season and age, so that would multiply what is sent. Working shadows out from the heights themselves would read the heights about 30 million times a picture, at 32 reads for each of 921,600 pixels, and the steps would have to grow with distance. It is kept as a later means, added only if milestone 4 measures a need. Night is drawn by a stated convention: a dimmer, cooler light, and lamps where a recipe gives them (assumed: question 17).
 
@@ -588,7 +588,7 @@ Pixels go into the room through buffers that lie open for writing, and the chip 
 
 ### What a release is
 
-A release names its data, the engine that draws it, and the look. It holds the root of the directory, the instant at which it starts, the present instant, the two ends of the ruler, the clocks, the names of the layers that are shown only when asked, and the first view a visitor sees. Old releases are kept for as long as the owner chooses.
+A release names its data, the engine that draws it, and the look. It holds the root of the directory, the instant at which it starts, the present instant, the two ends of the ruler, the clocks, the names of the layers that are shown only when asked, their outer dates where known, and the first view a visitor sees. Old releases are kept for as long as the owner chooses.
 
 ## What the universe tells
 

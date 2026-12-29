@@ -67,6 +67,8 @@ export function openEngine(
   /** The views of the pictures that this engine told of. Each notice has one of its own. */
   const ours = new WeakSet<View>();
   let last: Shown | undefined;
+  /** The last action that set the layers. A view still waiting from before it takes those layers too. */
+  let layersAt = 0;
   let painted = theme;
   let count = 0;
   let isLost = false;
@@ -113,10 +115,13 @@ export function openEngine(
   /** The view that stood comes first, and then all that nobody has seen done. */
   function opening(): Opening {
     const stood: Asked[] = last ? [{ action: { open: last.view }, number: 0 }] : [];
+    const waiting = [...asked.values()].map((one) =>
+      last && one.number < layersAt && 'open' in one.action ? { ...one, laterLayers: last.view.layers } : one,
+    );
     return {
       release: new URL(release, document.baseURI).href,
       size: picture.size,
-      first: [...stood, ...asked.values()],
+      first: [...stood, ...waiting],
       picture: last?.picture ?? 0,
       theme: painted,
       ...(isStill && { isStill }),
@@ -126,7 +131,11 @@ export function openEngine(
 
   function hear(notice: Notice): void {
     if ('view' in notice) {
-      for (const number of notice.done) asked.delete(number);
+      for (const number of notice.done) {
+        const action = asked.get(number)?.action;
+        if (action && 'layers' in action) layersAt = number;
+        asked.delete(number);
+      }
       ours.add(notice.view);
       last = notice;
     }

@@ -76,3 +76,13 @@ The heights are in the [PaleoDEMs of Scotese and Wright](https://zenodo.org/reco
 ## Where the data comes from
 
 [docs/sources.md](../sources.md) has the address, the terms and the use of each source, and `content/cosmos/earth.yaml` the credits that the page has to show. [`tools/earth/README.md`](../../tools/earth/README.md) says which script fetches which. Raw maps stay out of the repository.
+
+## Optional boundaries and what they explain
+
+Open Details, then Map layers. Select New Jersey state boundary. On the Earth, centre near 74.43° W and 40.12° N at 360 km across on 22 September 2026, in the afternoon there. The gold line traces the state including the waters off its coast. Go to 2024. The line should disappear, the choice should stay, and the wage comparison should change. A link keeps the layer, date and theme. Going back through January 1 at 05:00 UTC changes the rates at midnight in both places. The Census maps use the release calendar, with January 1 at 00:00 as their yearly cutoff.
+
+- [D-0270](../decisions/0270-asking-for-a-map.md) explains why the view keeps moving and which dates are known.
+- [The importer](../../tools/earth/boundary.py) compares all undirected edges of Census polygons from two years before it shares one outline. It keeps both harbour rings and simplifies the mainland in local metres. Its header gives the inputs. Regenerate the recipe with Python 3. The first trial uses New Jersey alone. No claim is made about a boundary before 2025 or after 2026.
+- [The control](../../apps/omnia/layers.ts) takes its names from the opened release. [The notes](../../apps/omnia/knowledge.ts) read a separate file called `notes.json` under `top`, in a folder for the release and one for the layer, when present. The tile and engine code never reads that file. Each topic has dated periods with integer values, scope, source keys and optional explanations. A missing observation stays empty. Annual and monthly estimates are retrospective and retain their release dates.
+- A geographic line can explain a comparison without supplying a per-address answer. The wages apply by workplace. Unemployment statistics count residents of a whole state. Never extend the New York City rate to all of New York. Never use today's map to assign past observations.
+- For expansion, keep the number of subject names small. Select regions under one subject by tile and date. Store shared boundaries once and compare new regions independently of how their buildings are drawn. A separate menu entry for every state would not scale.

@@ -9,6 +9,7 @@ import type { Action } from '../../engine/act/actions.ts';
 import type { AboutChip, AboutLine, Refused, Shown } from '../../engine/act/notices.ts';
 import { byId } from './by-id.ts';
 import { isAtEnd, PLAY_IN_WORDS, timeIn } from './ends.ts';
+import { offerLayers } from './layers.ts';
 import { meant } from './meant.ts';
 import { pacesOf, stepped } from './paces.ts';
 import {
@@ -153,6 +154,7 @@ export function makePanel({ act, stopOrGoOn, going, linkNow, paint }: Asks): Pan
   byId('now').addEventListener('click', () => {
     if (world) ask({ date: world.release.present });
   });
+  let layers: ReturnType<typeof offerLayers> | undefined;
   const themes = byId<HTMLSelectElement>('themes');
   themes.replaceChildren(...THEMES.map((theme) => element('option', THEMES_IN_WORDS[theme])));
   themes.addEventListener('change', () => {
@@ -174,6 +176,7 @@ export function makePanel({ act, stopOrGoOn, going, linkNow, paint }: Asks): Pan
     opened(release) {
       const calendar = calendarIn(release);
       world = { release, calendar };
+      layers = offerLayers(release, calendar, (names) => ask({ layers: names }));
       paces = pacesOf(calendar);
       const words = [
         ...BY_FLOW.map(([, words]) => words),
@@ -185,6 +188,7 @@ export function makePanel({ act, stopOrGoOn, going, linkNow, paint }: Asks): Pan
       if (!world) return;
       const { release, calendar } = world;
       const { view, chosen, pace, settled } = shown;
+      layers?.(view);
       write('chosen', view.chosen);
       write('state', stateInWords(chosen, view.chosen));
       write('width', lengthInWords(view.width));

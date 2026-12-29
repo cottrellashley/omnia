@@ -54,15 +54,15 @@ function globeOf({ globes }: Plan): Globe {
   return only;
 }
 
-/** The same picture with one sheet of one layer alone, drawn as ice on a sea. */
-function withOnly(plan: Plan, sheet: TiledLayer): Plan {
+/** The same picture with one sheet of one layer alone, drawn on a sea. */
+function withOnly(plan: Plan, sheet: TiledLayer, look = 'ice'): Plan {
   const { of, ...rest } = globeOf(plan);
   const things = plan.things.flatMap(({ ball, ...seen }) => {
     if (seen.thing !== of || !ball) return [];
     const { from: _, ...body } = ball;
     return [{ ...seen, ball: { ...body, look: 'sea', layers: [] } }];
   });
-  const layers = [{ ...sheet, look: 'ice' }];
+  const layers = [{ ...sheet, look }];
   const lamps = [lampAt('sun', [0, 0, 1000 * rest.radius], rest.radius)];
   return { ...plan, things, globes: [{ of, ...rest, layers }], lamps, shadows: [], orbits: [], stays: [] };
 }
@@ -207,6 +207,33 @@ test('nothing moves as the eye comes near enough for places to be counted from t
     const [before, after] = [await brightness(planAt(place, far)), await brightness(planAt(place, close))];
     const steps = before.map(([, bright], at) => Math.abs(bright - (after[at]?.[1] ?? 0)));
     expect(Math.max(...steps), `at ${place}`).toBeLessThan(5);
+  }
+  expect(globe.faults).toEqual([]);
+});
+
+test('a boundary marks the edge alone and fades when the map has no finer grid', {
+  timeout: PATIENCE,
+}, async () => {
+  const [place] = await coasts(1);
+  if (!place) throw new Error('No coast found.');
+  for (const radii of [20, 1000]) {
+    const plan = planAt(place, radii);
+    let marked = 0;
+    for (const sheet of sheetsOf(plan)) {
+      const grids = await gridsOf(sheet);
+      const wide = ((radii * Math.PI) / 2 / TILE_PIXELS / 2 ** sheet.level) * WINDOW.height;
+      const line = withOnly(plan, sheet, 'boundary');
+      const sea = await brightness({ ...line, globes: [{ ...globeOf(line), layers: [] }] });
+      const pixels = await brightness(line);
+      for (const [i, [at, bright]] of pixels.entries()) {
+        if (Math.abs(bright - (sea[i]?.[1] ?? 0)) < 2) continue;
+        const off = wide * farInside(sheet, grids, wayUnder(at, globeOf(plan), sheet.axes));
+        expect(Math.abs(off)).toBeLessThan(3);
+        marked++;
+      }
+    }
+    if (radii === 20) expect(marked).toBeGreaterThan(50);
+    else expect(marked).toBe(0);
   }
   expect(globe.faults).toEqual([]);
 });

@@ -14,6 +14,7 @@ import bandedGasCode from './banded-gas.wgsl?raw';
 import bareLandCode from './bare-land.wgsl?raw';
 import bareRockCode from './bare-rock.wgsl?raw';
 import blueGasCode from './blue-gas.wgsl?raw';
+import boundaryCode from './boundary.wgsl?raw';
 import burningSkyCode from './burning-sky.wgsl?raw';
 import coolingCrustCode from './cooling-crust.wgsl?raw';
 import driftIceCode from './drift-ice.wgsl?raw';
@@ -173,6 +174,7 @@ const LOOKS: Readonly<Record<string, Look>> = {
     living: true,
     afar: [1, 0.8, 0.62],
   },
+  boundary: { code: boundaryCode, comesFirst: true, afar: [1, 0.8, 0.38] },
 };
 
 const NAMES = Object.keys(LOOKS);
@@ -243,6 +245,7 @@ export function piecesOfLooks(
     return frayed === undefined ? [] : [`    case ${numberOfLook(name)}: { return ${frayed}; }`];
   });
   const patterns = `
+const BOUNDARY_LOOK = ${numberOfLook('boundary')}u;
 fn frayed_by(look: u32) -> f32 {
   switch look {
 ${coasts.join('\n')}

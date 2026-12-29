@@ -1,0 +1,269 @@
+{
+  "title": "Across the Hudson",
+  "lead": "A commuter can earn wages in Manhattan and count in New Jersey’s labor force.",
+  "topics": [
+    {
+      "question": "What was the minimum wage?",
+      "note": "General rates by workplace, effective at local midnight. Exceptions apply.",
+      "periods": [
+        {
+          "start": "2024-01-01 05:00",
+          "end": "2025-01-01 05:00",
+          "label": "2024 · US dollars per hour",
+          "unit": "money",
+          "values": [
+            {
+              "place": "New York City",
+              "value": 1600,
+              "scope": "General rate for hours worked in New York City, regardless of employer size. Special wage rules can apply.",
+              "why": "New York set a three-year schedule in 2023 to help wages keep up with living costs. The first step set two regional rates.",
+              "sources": ["nyLaw", "nyBudget"]
+            },
+            {
+              "place": "New Jersey",
+              "value": 1513,
+              "scope": "Most employees working in New Jersey. Separate rules cover small employers, seasonal work, farm work, tips and direct care in long-term care facilities.",
+              "why": "New Jersey applied the larger of two increases. The scheduled $1 raise exceeded the inflation adjustment.",
+              "sources": ["nj24"]
+            }
+          ]
+        },
+        {
+          "start": "2025-01-01 05:00",
+          "end": "2026-01-01 05:00",
+          "label": "2025 · US dollars per hour",
+          "unit": "money",
+          "values": [
+            {
+              "place": "New York City",
+              "value": 1650,
+              "scope": "General rate for hours worked in New York City, regardless of employer size. Special wage rules can apply.",
+              "why": "New York’s 2023 budget agreement set a 50-cent increase for January 2025 and another for January 2026.",
+              "sources": ["nyLaw", "nyBudget"]
+            },
+            {
+              "place": "New Jersey",
+              "value": 1549,
+              "scope": "Most employees working in New Jersey. Separate rules cover small employers, seasonal work, farm work, tips and direct care in long-term care facilities.",
+              "why": "New Jersey tied the increase to a national price index. It rose 2.35% from August 2023 to August 2024, adding 36 cents an hour.",
+              "sources": ["nj25", "nj25rule"]
+            }
+          ]
+        },
+        {
+          "start": "2026-01-01 05:00",
+          "end": "2027-01-01 05:00",
+          "label": "2026 · US dollars per hour",
+          "unit": "money",
+          "values": [
+            {
+              "place": "New York City",
+              "value": 1700,
+              "scope": "General rate for hours worked in New York City, regardless of employer size. Special wage rules can apply.",
+              "why": "The 50-cent increase was the last fixed step in New York’s three-year schedule. The state’s inflation formula starts in 2027.",
+              "sources": ["nyLaw", "nyBudget"]
+            },
+            {
+              "place": "New Jersey",
+              "value": 1592,
+              "scope": "Most employees working in New Jersey. Separate rules cover small employers, seasonal work, farm work, tips and direct care in long-term care facilities.",
+              "why": "The national price index New Jersey uses rose 2.808% from August 2024 to August 2025. Applying that change to $15.49 added 43 cents an hour.",
+              "sources": ["nj26", "nj26rule"]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "question": "What was the unemployment rate?",
+      "note": "By state of residence. These estimates were published after the period shown.",
+      "periods": [
+        {
+          "start": "2023-01-01 00:00",
+          "end": "2024-01-01 00:00",
+          "label": "2023 · Annual average",
+          "unit": "percent",
+          "values": [
+            {
+              "place": "New York State",
+              "value": 41,
+              "scope": "Annual average share of the state’s resident labor force that was unemployed.",
+              "sources": ["blsAnnual"]
+            },
+            {
+              "place": "New Jersey",
+              "value": 43,
+              "scope": "Annual average share of the state’s resident labor force that was unemployed.",
+              "sources": ["blsAnnual"]
+            }
+          ]
+        },
+        {
+          "start": "2024-01-01 00:00",
+          "end": "2025-01-01 00:00",
+          "label": "2024 · Annual average",
+          "unit": "percent",
+          "values": [
+            {
+              "place": "New York State",
+              "value": 43,
+              "scope": "Annual average share of the state’s resident labor force that was unemployed. The 90% confidence interval was 3.9% to 4.7%.",
+              "sources": ["blsAnnual"]
+            },
+            {
+              "place": "New Jersey",
+              "value": 45,
+              "scope": "Annual average share of the state’s resident labor force that was unemployed. The 90% confidence interval was 4.0% to 5.0%.",
+              "sources": ["blsAnnual"]
+            }
+          ]
+        },
+        {
+          "start": "2025-09-01 00:00",
+          "end": "2025-10-01 00:00",
+          "label": "September 2025 · Seasonally adjusted",
+          "unit": "percent",
+          "values": [
+            {
+              "place": "New York State",
+              "value": 46,
+              "scope": "State unemployment by residence, seasonally adjusted.",
+              "sources": ["blsMonthly"]
+            },
+            {
+              "place": "New Jersey",
+              "value": 55,
+              "scope": "State unemployment by residence, seasonally adjusted.",
+              "sources": ["blsMonthly"]
+            }
+          ]
+        },
+        {
+          "start": "2026-07-01 00:00",
+          "end": "2026-08-01 00:00",
+          "label": "July 2026 · Seasonally adjusted",
+          "unit": "percent",
+          "values": [
+            {
+              "place": "New York State",
+              "value": 44,
+              "scope": "State unemployment by residence, seasonally adjusted.",
+              "sources": ["blsMonthly"]
+            },
+            {
+              "place": "New Jersey",
+              "value": 44,
+              "scope": "State unemployment by residence, seasonally adjusted.",
+              "sources": ["blsMonthly"]
+            }
+          ]
+        },
+        {
+          "start": "2026-08-01 00:00",
+          "end": "2026-09-01 00:00",
+          "label": "August 2026 · Seasonally adjusted",
+          "unit": "percent",
+          "values": [
+            {
+              "place": "New York State",
+              "value": 43,
+              "scope": "State unemployment by residence, seasonally adjusted.",
+              "sources": ["blsMonthly"]
+            },
+            {
+              "place": "New Jersey",
+              "value": 43,
+              "scope": "State unemployment by residence, seasonally adjusted.",
+              "sources": ["blsMonthly"]
+            }
+          ]
+        },
+        {
+          "start": "2026-09-01 00:00",
+          "end": "2026-10-01 00:00",
+          "label": "September 2026 · Preliminary, seasonally adjusted",
+          "unit": "percent",
+          "values": [
+            {
+              "place": "New York State",
+              "value": 43,
+              "scope": "State unemployment by residence, seasonally adjusted. The preliminary rate was down 0.3 percentage points from 4.6% a year earlier.",
+              "sources": ["blsMonthly"]
+            },
+            {
+              "place": "New Jersey",
+              "value": 42,
+              "scope": "State unemployment by residence, seasonally adjusted. The preliminary rate was down 1.3 percentage points from 5.5% a year earlier.",
+              "sources": ["blsMonthly"]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "sources": {
+    "nyLaw": {
+      "title": "New York Labor Law § 652",
+      "publisher": "New York State Senate",
+      "url": "https://www.nysenate.gov/legislation/laws/LAB/652",
+      "published": "2023-05-12",
+      "locator": "Revision of May 12, 2023. Subdivision 1-a (a)–(c) sets the three schedules. Subdivision 1-b covers 2027 onward."
+    },
+    "nyBudget": {
+      "title": "New York’s three-year minimum wage schedule",
+      "publisher": "Office of the Governor of New York",
+      "url": "https://www.governor.ny.gov/news/governor-hochul-announces-historic-agreement-increase-new-yorks-minimum-wage-and-index",
+      "published": "2023-05-03",
+      "locator": "Opening two paragraphs on the FY 2024 budget agreement."
+    },
+    "nj24": {
+      "title": "New Jersey’s $15.13 minimum wage for 2024",
+      "publisher": "New Jersey Department of Labor and Workforce Development",
+      "url": "https://nj.gov/labor/lwdhome/press/2023/20230926_minwage.shtml",
+      "published": "2023-09-26",
+      "locator": "First paragraph and the comparison of the scheduled wage with the inflation adjustment."
+    },
+    "nj25": {
+      "title": "New Jersey’s $15.49 minimum wage for 2025",
+      "publisher": "New Jersey Department of Labor and Workforce Development",
+      "url": "https://www.nj.gov/labor/lwdhome/press/2024/20241008_minwage.shtml",
+      "published": "2024-10-08",
+      "locator": "Opening paragraphs and separate rates for other groups."
+    },
+    "nj25rule": {
+      "title": "New Jersey’s 2025 minimum wage calculation",
+      "publisher": "New Jersey Department of Labor and Workforce Development",
+      "url": "https://nj.gov/labor/assets/PDFs/Legal%20Notices/Other/Public%20Notice%20Minimum%20Wage%202025_FINAL.pdf",
+      "published": "2024-09-23",
+      "locator": "Filed September 23, 2024. Pages 1–2 give the calculation under N.J.A.C. 12:56-3.1."
+    },
+    "nj26": {
+      "title": "New Jersey’s $15.92 minimum wage for 2026",
+      "publisher": "New Jersey Department of Labor and Workforce Development",
+      "url": "https://www.nj.gov/labor/lwdhome/press/2025/20251001_Minimum_Wage.shtml",
+      "published": "2025-10-01",
+      "locator": "Opening paragraphs and separate rates for other groups."
+    },
+    "nj26rule": {
+      "title": "New Jersey’s 2026 minimum wage calculation",
+      "publisher": "New Jersey Department of Labor and Workforce Development",
+      "url": "https://www.nj.gov/labor/assets/PDFs/Legal%20Notices/Other/Public%20Notice%20Minimum%20Wage_%282026%20FINAL%29.pdf",
+      "published": "2025-09-26",
+      "locator": "Filed September 26, 2025. Pages 1–2 give the calculation. Page 4 explains the missing 2025 update in the code."
+    },
+    "blsAnnual": {
+      "title": "State unemployment, 2024 annual averages",
+      "publisher": "U.S. Bureau of Labor Statistics",
+      "url": "https://www.bls.gov/news.release/archives/srgune_03052025.htm",
+      "published": "2025-03-05",
+      "locator": "USDL-25-0294, table 1. New York and New Jersey rows, 2023 and 2024 rates and 2024 error ranges. See footnote 1."
+    },
+    "blsMonthly": {
+      "title": "State employment and unemployment, September 2026",
+      "publisher": "U.S. Bureau of Labor Statistics",
+      "url": "https://www.bls.gov/news.release/archives/laus_10202026.htm",
+      "published": "2026-10-20",
+      "locator": "USDL-26-1603, table 1. Percent of the labor force by state, seasonally adjusted. Table C covers changes since September 2025."
+    }
+  }
+}

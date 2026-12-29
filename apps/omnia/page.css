@@ -134,6 +134,48 @@ button {
   cursor: pointer;
 }
 
+#map-choices {
+  min-width: 0;
+  margin: 0.85rem 0;
+  padding: 0;
+  border: 0;
+}
+
+#map-choices legend {
+  padding: 0;
+}
+
+#layers label {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 0 0.55rem;
+  padding: 0.4rem 0;
+  cursor: pointer;
+}
+
+#layers input {
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  accent-color: var(--gold, var(--sign));
+}
+
+#layers small {
+  grid-column: 2;
+  color: var(--quiet);
+}
+
+#layers :where([data-missing]) small,
+#layer-status:not(:empty) {
+  color: var(--gold, var(--sign));
+}
+
+#layer-status:not(:empty) {
+  margin-right: 0.75rem;
+  font-size: 0.8rem;
+}
+
 button:disabled {
   opacity: 0.45;
   cursor: default;
@@ -208,4 +250,47 @@ button:disabled {
   height: 1px;
   overflow: hidden;
   clip-path: inset(50%);
+}
+
+#layers .knowledge {
+  margin: 0.6rem 0 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--line);
+}
+
+#layers .knowledge h2 {
+  margin: 0;
+  font: 1.45rem var(--serif, serif);
+}
+
+#layers .knowledge h3 {
+  font-size: 0.96rem;
+  margin: 1rem 0 0;
+}
+
+#layers .knowledge p,
+#layers .knowledge small,
+#layers .knowledge a {
+  display: block;
+  margin-top: 0.45rem;
+  font-size: 0.81rem;
+}
+
+#layers .knowledge dl {
+  grid-template-columns: 1fr auto;
+}
+
+#layers .knowledge dd {
+  font-size: 1.04rem;
+  font-weight: 600;
+}
+
+#layers .knowledge details {
+  margin: 0.5rem 0 0;
+}
+
+#layers .knowledge dd,
+#layers .knowledge a,
+#layers .knowledge summary {
+  color: var(--sign);
 }

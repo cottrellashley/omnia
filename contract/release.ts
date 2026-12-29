@@ -33,14 +33,23 @@ export interface Release {
   readonly account: string;
   /** The layers that no view shows unless it asks for them. Each name stands here once, whichever maps have it. */
   readonly layers: readonly string[];
+  /** The outer dates of optional maps. Inside them there may still be gaps or places with no map. */
+  readonly layerDates?: readonly LayerDates[];
   /** The finer clocks that its happenings carry. */
   readonly clocks: readonly Clock[];
   /** What a visitor sees before doing anything. */
   readonly firstView: View;
 }
 
+export interface LayerDates {
+  readonly name: string;
+  readonly from: ExactDate;
+  /** The first instant no longer covered. */
+  readonly until?: ExactDate;
+}
+
 /** What the recipe of a release says. Its start, its layers and its clocks are written in other recipes. */
-export interface ReleaseInRecipe extends Omit<Release, 'start' | 'layers' | 'clocks'> {
+export interface ReleaseInRecipe extends Omit<Release, 'start' | 'layers' | 'layerDates' | 'clocks'> {
   /** Folders with recipes that it shares with other releases, each by the way to it from the top of the repository. */
   readonly with?: readonly string[];
 }

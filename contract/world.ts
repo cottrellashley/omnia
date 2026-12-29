@@ -5,6 +5,7 @@ import { misfits } from './fit/fit.ts';
 import { againstStars } from './fit/frames.ts';
 import { standingOnGround } from './fit/pieces.ts';
 import {
+  datesOfLayers,
   type FaultInFile,
   type Faults,
   type Held,
@@ -245,11 +246,18 @@ function withTheirTowns({ typicalGrounds, typicalTowns }: Records): TypicalGroun
 function worldOf(records: Records): World {
   const values = <Value>(held: readonly Held<Value>[]) => held.map(({ value }) => value);
   const happenings = values(records.happenings);
+  const layerDates = datesOfLayers(records);
   const clocks = happenings.flatMap(({ clock }) => clock ?? []);
   // Where its recipes lie is nothing that a release says.
   const { with: _, ...release } = records.release.value;
   return {
-    release: { ...release, start: startOf(records), layers: layersToAsk(records), clocks },
+    release: {
+      ...release,
+      start: startOf(records),
+      layers: layersToAsk(records),
+      ...(layerDates.length && { layerDates }),
+      clocks,
+    },
     sources: values(records.sources),
     things: againstStars(records).map(standingOnGround(records)),
     happenings,
