@@ -14,6 +14,7 @@ const SOUND: readonly Action[] = [
   { turn: [0.1, -0.25] },
   { choose: 'block:one/home' },
   { date: { day: -1_000_000, nanoseconds: 5 } },
+  { date: { day: -1_000_000, nanoseconds: 5 }, doubt: { days: 300, nanoseconds: 7 } },
   { pace: { days: 0, nanoseconds: 1_000_000_000 } },
   { pace: { days: -365, nanoseconds: 0 } },
   { pace: 'flow' },

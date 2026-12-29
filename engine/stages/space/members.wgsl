@@ -165,7 +165,8 @@ fn seen(cell: Cell, at: u32) -> Point {
     let up = axis(thrown(cell.seed, throws + 8), thrown(cell.seed, throws + 9));
     let seen_up = vec3f(dot(up, band.right), dot(up, band.up), dot(up, band.toward));
     point.lean = both_packed(vec2f(atan2(seen_up.y, seen_up.x + 1e-9) / TURN + 0.5, abs(seen_up.z)));
-    point.own = seed_in(cell.seed, throws + 10);
+    // One of its bits says whether it is seen from above, as `discs.ts` tells.
+    point.own = insertBits(seed_in(cell.seed, throws + 10), u32(seen_up.z > 0), 20, 1);
   }
   return point;
 }

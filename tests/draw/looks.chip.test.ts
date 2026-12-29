@@ -141,7 +141,30 @@ describe('the face of a star', { timeout: PATIENCE }, () => {
     ];
     expect(greenOf(young) / redOf(young)).toBeLessThan((0.95 * greenOf(grown)) / redOf(grown));
   });
+
+  test('is red where the star is cool, golden where it is as hot as ours, and blue without any spot where it is hot', async () => {
+    const faceOf = (kelvin: number) => roundAbout('star', { watts: 1, kelvin });
+    const [cool, ours, hot] = [await faceOf(3000), await faceOf(5800), await faceOf(10_000)];
+    const [cooler, golden, hotter] = [cool, ours, hot].map((sides) => {
+      const [red = 0, green = 0, blue = 0] = meanOf(sides.flat());
+      return { green: green / red, blue: blue / red };
+    }) as [Tone, Tone, Tone];
+    expect(cooler.green).toBeLessThan(0.7 * golden.green);
+    expect(golden.blue).toBeLessThan(0.6);
+    expect(hotter.blue).toBeGreaterThan(1.2);
+    expect(hotter.green).toBeGreaterThan(1);
+    expect(spotsOn(cool)).toBeGreaterThan(0.0003);
+    expect(spotsOn(hot)).toBe(0);
+    // Whatever is about as hot as ours has the very same face.
+    expect(await faceOf(5600)).toEqual(ours);
+  });
 });
+
+/** The green and the blue of a light, against its red. */
+interface Tone {
+  readonly green: number;
+  readonly blue: number;
+}
 
 test(
   'land without plants has no green on it, and is otherwise like land that has them',

@@ -74,7 +74,10 @@ export async function openDrawer(
         here.delete(page);
         here.set(page, one);
       }
-      await Promise.all([...needed].map((page) => bring(page, needed)));
+      await bring(
+        [...needed].filter((page) => !here.has(page) && !samples.has(page)),
+        needed,
+      );
       await Promise.all(
         [...samples].map(([page, { specimen }]) => {
           return needed.has(page) ? drawing.prepareForSample(page, specimen) : undefined;
@@ -95,20 +98,29 @@ export async function openDrawer(
     },
   };
 
-  async function bring(page: PageName, needed: ReadonlySet<PageName>): Promise<void> {
-    if (here.has(page) || samples.has(page)) return;
-    const answer = await fetch(`/pages/${page}`);
-    const { unpacked } = await cookedForm.content(new Uint8Array(await answer.arrayBuffer()), page);
-    if ('specimen' in unpacked) {
-      samples.set(page, unpacked);
-      return;
+  /**
+   * Fetches pages side by side, and puts them on the chip in the order in which they are named, however they come in. What is
+   * read out of a map is rounded another way at another place on the chip. So else a picture would differ from time to time.
+   */
+  async function bring(pages: readonly PageName[], needed: ReadonlySet<PageName>): Promise<void> {
+    const all = await Promise.all(pages.map(async (page) => ({ page, holds: await fetched(page) })));
+    for (const { page, holds } of all) {
+      if ('specimen' in holds) {
+        samples.set(page, holds);
+        continue;
+      }
+      const put = written(holds, drawing.pools, (from, many) => roomIn(from, here, many, needed));
+      if (put) here.set(page, put);
+      // More is written here at once than the open buffers hold, so each page is handed over by itself.
+      chip.sending.carry();
+      await chip.device.queue.onSubmittedWorkDone();
     }
-    const put = written(unpacked, drawing.pools, (from, many) => roomIn(from, here, many, needed));
-    if (put) here.set(page, put);
-    // More is written here at once than the open buffers hold, so each page is handed over by itself.
-    chip.sending.carry();
-    await chip.device.queue.onSubmittedWorkDone();
   }
+}
+
+async function fetched(page: PageName): Promise<CookedPage> {
+  const answer = await fetch(`/pages/${page}`);
+  return (await cookedForm.content(new Uint8Array(await answer.arrayBuffer()), page)).unpacked;
 }
 
 /** Writes what a page holds into the pools of the chip, and says where it stands there. */

@@ -5,6 +5,7 @@ import { FACES } from '../../../contract/tiles.ts';
 import { airRound, hillsOf, isLiving, numberOfLook } from '../../../kit/looks/looks.ts';
 import { steeperAt } from '../../../kit/looks/relief.ts';
 import { skyAt } from '../../../kit/looks/sky.ts';
+import { warmthOf } from '../../../kit/looks/warmth.ts';
 import { LAID } from '../../../kit/shaders/pieces.ts';
 import { type Box, boxRound, type Sight } from '../../plan/eye.ts';
 import { isCoverLate, showsThrough } from '../../plan/land.ts';
@@ -36,6 +37,8 @@ import type { GridsHeld } from './grids.ts';
 
 /** What stands in the place of a grid where there is none, as in the shader. */
 const [NOTHING, WHOLE, FIRST_SLOT] = [0, 1, 2] as const;
+/** What the share that a piece has gone over begins at where each spot goes by itself, and where only the shores do. */
+const [BY_SPOT, SHORES_ALONE] = [1, 3] as const;
 
 /** The words of 4 bytes that say of a tile how much of it may be drawn, and of how many parts there is room for each. */
 const [PART, PARTS] = [4, 4] as const;
@@ -98,7 +101,7 @@ interface Sheet {
 
 /** The numbers of the balls of one picture. Those that the eye is near to come last, and at the very end the covered ones. */
 export class BallNumbers {
-  readonly balls = new Rows(BALLS, 60);
+  readonly balls = new Rows(BALLS, 64);
   readonly layers = new Rows(4096, 2);
   readonly sheets = new Rows(2048, 80);
   readonly carriers = new Rows(1024, 20);
@@ -192,6 +195,7 @@ export class BallNumbers {
       this.balls.broken(row + 44, ...pressedOf(ball));
       this.balls.whole(row + 47, coarse);
       this.balls.broken(row + 48, ...numbersOfDate(globe?.dated));
+      this.balls.broken(row + 60, ball.light ? warmthOf(ball.light.kelvin) : 1);
     }
   }
 
@@ -335,7 +339,7 @@ export class BallNumbers {
       return [
         {
           grids: now + next * 2 ** 16,
-          gone: bySpot ? 1 + reachedBy(gone) / 255 : gone,
+          gone: bySpot ? (bySpot.shoresAlone ? SHORES_ALONE : BY_SPOT) + reachedBy(gone) / 255 : gone,
           coarser: coarser + (bySpot?.coarser ?? 0) * 2 ** 16,
           counts,
         },

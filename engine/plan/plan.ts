@@ -381,9 +381,9 @@ export interface Shown {
     readonly gone: number;
     /**
      * Where each spot goes over on a date of its own, which the first of the two tells. That one is so many levels coarser
-     * than the other.
+     * than the other. Or only the shores go over so, and the other one tells the colours on all dates.
      */
-    readonly bySpot?: { readonly coarser: number };
+    readonly bySpot?: { readonly coarser: number; readonly shoresAlone?: true };
   };
 }
 
@@ -559,6 +559,8 @@ export interface Lamp extends Light {
    * the body, as when that comes too near to the eye.
    */
   readonly shows: number;
+  /** How much glare there is round it, from 0 to 1, by how much of its light reaches the eye. */
+  readonly glares: number;
 }
 
 /** A body that may stand between a lamp and another body in the picture. */
@@ -586,6 +588,21 @@ export interface PointSeen {
   readonly kelvin: number;
   readonly isLamp: boolean;
   readonly strength: number;
+  /** Of a galaxy that looks too small to show any of its stars: how it lies in the picture, and how its arms are wound. */
+  readonly disc?: SmallDisc;
+}
+
+export interface SmallDisc {
+  /** Its up. It turns round that eastward, and its arms trail. */
+  readonly up: Spot;
+  /** The share of its light that lies in a flat disc. The rest is round, and looks the same from every side. */
+  readonly flat: number;
+  /** How much of its light lies in arms, from 0 up to 1. */
+  readonly armed: number;
+  /** A place in one of the arms, from its middle and in its radii. */
+  readonly arm?: Spot;
+  /** With how much of its light it is drawn, so that it is no brighter than looks well: more than 0, and up to 1. */
+  readonly lit: number;
 }
 
 /** What is strewn round one thing: the swarms and the clouds that are a part of it. */

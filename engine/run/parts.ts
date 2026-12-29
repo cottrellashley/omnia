@@ -2,7 +2,7 @@ import type { NameEntry, TimeEntry } from '../../contract/directory.ts';
 import type { Id } from '../../contract/names.ts';
 import type { Outside } from '../../contract/outside.ts';
 import type { Release } from '../../contract/release.ts';
-import type { ExactDate } from '../../contract/time/dates.ts';
+import type { ExactDate, Span } from '../../contract/time/dates.ts';
 import type { Pace } from '../../contract/time/pace.ts';
 import type { View, Window } from '../../contract/view.ts';
 import type { Goal, Hand } from '../act/actions.ts';
@@ -91,9 +91,10 @@ export interface Moves {
   zoomed(view: View, width: number): View | undefined;
   /**
    * On the way the pin can take up the place under the eye. Which plate carries that is asked apart. It gives nothing
-   * while a page is not here yet that says what the view is about on the way to the date.
+   * while a page is not here yet that says what the view is about on the way to the date. With a doubt it goes to the date
+   * near by on which the light is as at speed.
    */
-  dated(view: View, date: ExactDate): Moved | undefined;
+  dated(view: View, date: ExactDate, doubt?: Span): Moved | undefined;
   /** The view after a run of its date, at its pace. It gives nothing where another date does not. */
   ran(view: View, run: Run): Moved | undefined;
   /** The run that brings time to the pace of a view from the one at which it runs until now, so that nothing flickers. */

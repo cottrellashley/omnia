@@ -194,9 +194,24 @@ describe('a tile that comes to its usual look spot by spot', () => {
     ]);
   });
 
-  test('has nothing of it where it showed another look at first', () => {
-    const sheets = [{}, alive(undefined, 30, 5)];
-    expect(toldBy(lotOf(sheets, undefined, LASTS, old(10, 40)))).toEqual(toldBy(lotOf(sheets)));
+  test('lets only its shores go so where it showed an older look at first', () => {
+    const { keys, shows, isUsual } = lotOf([{}, alive(undefined, 30, 5)], undefined, LASTS, old(-50, 60, 3));
+    // The key after that is the one at which the usual look begins to come in, and it still names the older one.
+    expect(keys).toEqual([
+      { from: day(0), blends: true, bySpot: { since: day(-50), coarser: 3, until: day(60) } },
+      { from: day(30), blends: true },
+      { from: day(35), blends: false },
+    ]);
+    expect(shows).toEqual([9, 1, 0]);
+    // A finer tile that has only its usual look does not show that before.
+    expect(isUsual[0]).toBe(false);
+  });
+
+  test('has nothing of it where that older look is gone at once, or later than the last spot changes', () => {
+    for (const life of [alive(undefined, 30), alive(undefined, 60, 5)]) {
+      const sheets = [{}, life];
+      expect(toldBy(lotOf(sheets, undefined, LASTS, old(-50, 40)))).toEqual(toldBy(lotOf(sheets)));
+    }
   });
 
   test('lies in a lot of its own', () => {

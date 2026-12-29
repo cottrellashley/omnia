@@ -76,7 +76,10 @@ interface Matter {
   readonly there: number;
   readonly spread: SpreadRound;
   readonly law: BallLaw | DiscLaw;
+  /** The light that it is drawn with. */
   readonly watts: number;
+  /** All the light that it gives. */
+  readonly own: number;
   readonly colour: Colour;
   readonly dims: number;
   readonly rags: number;
@@ -95,9 +98,10 @@ interface Matter {
 function ofCloud({ radius, arms, there, lit, rule }: CloudSeen): Matter[] {
   const { spread, light, dims = 0, rags, seed } = rule;
   if ('web' in spread) return [];
-  const [colour, law, watts] = [colourOf(light), lawOf(spread), lit * (light?.watts ?? 0)];
+  const [colour, law, own] = [colourOf(light), lawOf(spread), light?.watts ?? 0];
   const pattern = seed % 2 === 0 ? 0 : 1;
-  return [{ radius, arms, there, spread, law, watts, colour, dims, rags, pattern, ...NO_MEMBERS }];
+  const watts = lit * own;
+  return [{ radius, arms, there, spread, law, watts, own, colour, dims, rags, pattern, ...NO_MEMBERS }];
 }
 
 function colourOf(light: CloudSeen['rule']['light']): Colour {
@@ -127,6 +131,7 @@ function ofSwarm(
     spread,
     law: lawOf(spread),
     watts: left * amountOfAll(fall),
+    own: amountOfAll(fall),
     colour: [mean(0), mean(1), mean(2)],
     dims: 0,
     rags: 0,
@@ -151,6 +156,8 @@ function standBefore(
   // A thin ball of old stars may lie round a galaxy, many times as wide as its disc.
   const counts = discs.length > 0 ? Math.max(...discs) : radius;
   const eye = eyeFrom(axes, at, 1 / width, perspective);
+  // A thing may hold itself back, and then it is drawn no brighter while the rest of the picture is.
+  const sum = (light: 'watts' | 'own') => all.reduce((sum, one) => sum + one.there * one[light], 0);
   return {
     of,
     eye,
@@ -161,7 +168,7 @@ function standBefore(
     isFlat: discs.length > 0,
     leaned: [reach[0] * perspective, reach[1] * perspective],
     pixels,
-    bright: sky * strength,
+    bright: sky * strength * (sum('own') > 0 ? sum('watts') / sum('own') : 1),
   };
 }
 
