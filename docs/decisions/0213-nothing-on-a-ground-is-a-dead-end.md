@@ -26,7 +26,7 @@
 ## What it gives up
 
 - **It counts ways, and does not judge them.** Whether a way is a good one is seen by eye.
-- **What the kit draws and the ground does not name is not told of:** the pane of a window, a tree, a car. Each joins the list of `parts` with the change that lets the line of sight meet it. From then on a ground that names it has to give it a material with a sample.
+- **What the kit draws and the ground does not name is not told of.** In New York these are leaves, tyres, sails, and what people wear. Each joins the `parts` of the town together with its first sample. From then on it has to keep one.
 - The ball round a piece of ground leads nowhere yet, and neither does a body in space. The rule is about grounds alone.
 
 ## What it changes
