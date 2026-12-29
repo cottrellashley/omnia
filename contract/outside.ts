@@ -50,7 +50,7 @@ export interface Outside
    * How far it ever reaches from its middle, in metres. Without a ball, that is the largest size that its recipe gives,
    * and where it gives none, as far as everything in the thing lies at most. On a ground that is as far as what the same
    * plate carries. With a ball, it is as far as all that goes round the ball lies at most, and is left out where nothing
-   * lies further out than the ball itself.
+   * lies further out than the ball itself. The lights of a catalogue never count for it, for they are the sky over a thing.
    */
   readonly reach?: number;
   /** How far it reaches by date, where its recipe gives more sizes than one. */

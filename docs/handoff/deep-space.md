@@ -18,6 +18,8 @@ Open `https://omnia-zeta-six.vercel.app/omnia/#release=cosmos&style=ink&follows=
 | `chosen=block:cosmos/near-stars&width=2e17&date=9761,0` | The nearest stars, each with its name |
 | `chosen=block:cosmos/sirius&width=1e13&date=9761,0` | Two stars that go round each other |
 | `chosen=block:cosmos/solar-system&width=2e16&date=9761,0` | The cloud of comets. At `width=2e13` it is the belts of rocks and ice, and the planets |
+| `chosen=block:cosmos/earth&width=9e8&date=9862,0`, with `stars=167.6,0` in the place of `stars=116,40` | Orion, behind the Earth |
+| The same with `stars=-93.5,-55.9` | The Big Dipper |
 
 `width` is in metres. `date` is in days since 1 January 2000, and the Big Bang is day -5035599077985.
 
@@ -28,6 +30,7 @@ Open `https://omnia-zeta-six.vercel.app/omnia/#release=cosmos&style=ink&follows=
 3. **The brain cuts each crowd into cells of up to 512 members,** by how bright they are and where they lie. For each picture it names the cells that can show, where they lie on that date, and how bright the picture is as a whole. That is some thousand cells, and no more for a galaxy of 10¹¹ stars than for a cluster.
 4. **The chip lays the members out anew for each picture,** by the same rule in its own language. A test holds the two against each other.
 5. **Gas and dust are clouds.** A line of sight goes through them in steps, at half of the size of the picture. The threads of the web are worked out once, into two cubes.
+6. **The real stars of our night sky are a list.** A `catalogue` has a row for each light that somebody has found: its place, its way through space, its light and its colour. Ours has 5,061, on one page of 75 KiB, all that an eye sees from the Earth. The stars by rule that would look as bright from there make way for them.
 
 All of this knows kinds alone. The numbers of our own world stand in `content/cosmos`.
 
@@ -35,12 +38,13 @@ All of this knows kinds alone. The numbers of our own world stand in `content/co
 
 | What | Files |
 |---|---|
+| The lights of a list | `contract/catalogues.ts`, `catalogue-page.ts`, `cook/outside/catalogues.ts`, `engine/brain/catalogues.ts`, `engine/stages/space/listed.ts` |
 | The rule: seeds, shapes, spreads, webs, light, arms | `contract/seeds.ts`, `laws.ts`, `members.ts`, `crowds.ts`, `shapes.ts`, `spreads.ts`, `webs.ts`, `swarms.ts`, `clouds.ts`, `light.ts` |
 | What the cook makes of it | `cook/outside/` |
 | Which cells show, and how bright a picture is | `engine/brain/strewn.ts`, `cells.ts`, `exposure.ts`, `gas.ts`, `specks.ts`, `space.ts` |
 | How much room there is on the chip | `engine/plan/space.ts` and [limits.md](../limits.md#what-a-picture-of-deep-space-holds) |
 | The stage | `engine/stages/space/`. `members.wgsl` lays out, `stars.wgsl` and `seen.wgsl` draw points and small discs, `glow.wgsl` and `arms.wgsl` a galaxy, `gas.wgsl` and `threads.wgsl` the web |
-| The recipes | `content/cosmos/`: `universe`, `milky-way`, `neighbours`, `far-galaxies`, `near-stars`, `nearest-stars`, `small-worlds` |
+| The recipes | `content/cosmos/`: `universe`, `milky-way`, `neighbours`, `far-galaxies`, `near-stars`, `nearest-stars`, `night-sky`, `small-worlds`. [`tools/stars`](../../tools/stars/README.md) writes `night-sky.json` |
 | The slow and obvious way to the same answer | `tests/oracles/strewn.ts`, `webs.ts`, `light.ts`, `growth.ts` |
 
 | Note | What it decides |
@@ -53,20 +57,15 @@ All of this knows kinds alone. The numbers of our own world stand in `content/co
 | [D-0126](../decisions/0126-small-worlds-are-points-that-light-nothing.md) | Rocks and comets: points that light nothing |
 | [D-0127](../decisions/0127-stars-one-can-fly-to.md) | Stars with names, pairs of stars, and for how long names stay |
 | [D-0128](../decisions/0128-a-galaxy-far-off-is-one-small-disc.md) | Galaxies with names, and how one becomes a small disc from far off |
-
-## Nearly done: the real stars of our night sky
-
-It lies on the branch `claude/project-thread-c4q3eg`, in the pull request that came after this page. Look there first. If a recipe in `content/cosmos` has a `catalogue` in it, all of this is in `main`, and this chapter is history.
-
-Until then the sky over the Earth has 80 billion stars by rule, as many and as bright as in truth, and no Orion. The branch adds a new kind of part, the `catalogue`: lights that somebody has found one by one, each with its place, its way through space, its light and its colour. One recipe holds 5,061 of them, all that an eye sees. Where they are, the stars by rule that would look as bright make way. The note on it is D-0256, on the branch. What is left there is to run all checks, to join `main`, and to merge.
+| [D-0256](../decisions/0256-lights-found-one-by-one.md) | Lights that stand in a list, such as the stars that an eye sees, and who makes way for them |
 
 ## Next, in the order in which I would do it
 
 1. **Softer edges on the comets.** The three shells of the cloud of comets come and go in a zoom faster than all around them. A picture of the way from the universe to the Earth changes by some 20 there, and by 2 to 8 elsewhere. `content/cosmos/small-worlds.yaml` holds them, and D-0126 says how a crowd round one thing melts.
-2. **More bright stars that one can fly to:** Betelgeuse, Rigel, Antares, Deneb, Polaris, and the Pleiades as a cluster. A star is a recipe of 25 lines, as in `nearest-stars.yaml`. Take its row out of the catalogue, or it stands there twice.
+2. **More bright stars that one can fly to:** Betelgeuse, Rigel, Antares, Deneb, Polaris, and the Pleiades as a cluster. A star is a recipe of 25 lines, as in `nearest-stars.yaml`. Take its row out of the catalogue, or it stands there twice: add its number to `OF_THEIR_OWN` in `tools/stars/stars.py` and run that again.
 3. **Laying out the stars more cheaply.** It is the dearest part of a picture of space: 1.1 to 2.8 ms were seen on the owner's MacBook Pro, which is no measure. `members.wgsl` works out where each member lies, and only then whether it can show. Let it ask first whether the member lies within the reach of its light. I estimate that this saves half of the work or more.
 4. **Names for the shapes in the sky.** Lines that join the stars of Orion or the Big Dipper, as a layer that can be shown.
-5. **Better distances.** Those of the catalogue are from before the satellites Hipparcos and Gaia. The directions, the brightness and the colours are right all the same.
+5. **Better distances.** Those of the catalogue are from before the satellites Hipparcos and Gaia, and one star in three is off by more than half. The directions, the brightness and the colours are right all the same.
 6. **Planets of other stars.** Nothing goes round any star but the Sun and the pairs.
 7. **What lies beyond.** Outside of the ball of all that can be seen, the page is dark. The design asks for a labelled diagram there, with a ring for each age.
 
@@ -79,9 +78,10 @@ Smaller faults that I know of: young stars are not dimmed by the dust in front o
 | A recipe | `npm run check -- content/cosmos`, then `npm test -- tests/content` |
 | The rule | `npm test -- tests/contract tests/brain/space.test.ts tests/brain/cells.test.ts` and `npm test -- tests/gpu/space.chip.test.ts`, which holds the chip against the oracle. That takes some minutes |
 | The stage | The same chip test, and then the photographs: `npm run verify pictures` |
+| The list of stars | `npm test -- tests/content/night-sky.test.ts`, which holds the sky against 57 of the brightest stars, those of Orion and the Big Dipper among them |
 | Anything here | Look at it. The numbers were right many times while the picture was ugly |
 
-**To look at it without a graphics chip,** the branch above adds `npm run stills`. It draws any links out of a folder of recipes into pictures, in some ten seconds each, without building the page:
+**To look at it without a graphics chip,** take `npm run stills`. It draws any links out of a folder of recipes into pictures, in some ten seconds each, without building the page. A file with many links by name is quicker than many runs:
 
 ```
 npm run stills -- content/cosmos "chosen=block:cosmos/milky-way&width=1.8e21" --size 960x640 --into /tmp/stills
@@ -91,9 +91,9 @@ A cook of `content/cosmos` takes some minutes, and nearly all of it goes to New 
 
 ```
 mkdir -p /tmp/sky
-(cd content/cosmos && cp universe.yaml milky-way.yaml neighbours.yaml far-galaxies.yaml near-stars.yaml nearest-stars.yaml small-worlds.yaml solar-system.yaml birth.yaml saturn-rings.yaml uranus-rings.yaml materials.yaml matter-of-space.yaml /tmp/sky)
+(cd content/cosmos && cp universe.yaml milky-way.yaml neighbours.yaml far-galaxies.yaml near-stars.yaml nearest-stars.yaml small-worlds.yaml solar-system.yaml birth.yaml saturn-rings.yaml uranus-rings.yaml materials.yaml matter-of-space.yaml night-sky.json /tmp/sky)
 sed 's/, content\/new-york//' content/cosmos/release.yaml > /tmp/sky/release.yaml
-npm run check -- /tmp/sky
+npm run stills -- /tmp/sky "chosen=block:cosmos/milky-way&width=1.8e21" --into /tmp/stills
 ```
 
 ## What to know before you touch it

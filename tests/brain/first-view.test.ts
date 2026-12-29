@@ -132,6 +132,7 @@ test('two answers one after the other bring all of it, from nothing but the root
     held = withAll(held, needs);
   }
   // The root of the release, which is always held, speaks of the thing of the first view. So its page is asked for at
-  // once: with what lies in everything on the way, and with what the directory says of the five faces.
-  expect(sorts).toEqual([['directory', 'outsides'], ['tile']]);
+  // once: with what lies in everything on the way, with the lights that stand in the sky one by one, and with what the
+  // directory says of the five faces.
+  expect(sorts).toEqual([['catalogue', 'directory', 'outsides'], ['tile']]);
 });
