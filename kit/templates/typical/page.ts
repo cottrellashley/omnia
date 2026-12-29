@@ -208,7 +208,11 @@ function* coversIn(ground: GroundToMake, tile: Tile): Generator<StayMade> {
       yield* patchOf(outline, net, radius, there, { size, own });
     }
   }
+  let room = STAYS_A_PAGE;
   for (const { cover, over, rows, number, stay, ...piece } of landOnNet(ground, there, net)) {
+    // What counts most comes first, so nothing of the rest would get in.
+    if (room === 0) break;
+    room -= 1;
     const which = rules.covers.findIndex(({ name }) => name === cover);
     const look = numberOfGround(rules.covers[which]?.look ?? '');
     const own = ownOfCover(look, orderOf(tile.level, radius, LAYERS_FROM.fields + over, which), rows, number);

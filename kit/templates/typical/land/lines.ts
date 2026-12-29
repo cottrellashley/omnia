@@ -73,7 +73,10 @@ export function longestWay(line: Line): Offset {
 }
 
 /** What of any closed line lies in a box. Where the line leaves it and comes back, it runs along the edge in between. */
-export function inBox(line: Line, [left, low, right, high]: Box): Line {
+export function inBox(line: Line, box: Box): Line {
+  const [left, low, right, high] = box;
+  // Most of what is asked for lies in it with all of its corners.
+  if (line.every(([x, y]) => x >= left && x <= right && y >= low && y <= high)) return line;
   let rest = line;
   for (const [place, way] of [
     [

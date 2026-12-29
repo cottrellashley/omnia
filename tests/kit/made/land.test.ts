@@ -104,8 +104,9 @@ test('as much land is farmed and grazed as the map says', () => {
   const there = thereOf(even([0.3, 0.3, 0.2, 0.2]));
   const used = Array.from({ length: 6_000 }, () => there.usedAt(anywhereIn(7)));
   const share = (as: UsedAs) => used.filter((one) => one === as).length / used.length;
-  expect(share('field')).toBeCloseTo(0.3, 1);
-  expect(share('pasture')).toBeCloseTo(0.2, 1);
+  // Some 1,500 villages lie there, so chance takes no more than this.
+  expect(Math.abs(share('field') - 0.3)).toBeLessThan(0.03);
+  expect(Math.abs(share('pasture') - 0.2)).toBeLessThan(0.03);
   expect(share('village')).toBeLessThan(0.03);
 });
 

@@ -1,4 +1,4 @@
-# D-0262: Fields, lanes and villages by rule
+# D-0257: Fields, lanes and villages by rule
 
 - Date: 29 December 2026
 - Status: accepted, for version 0 of the contract

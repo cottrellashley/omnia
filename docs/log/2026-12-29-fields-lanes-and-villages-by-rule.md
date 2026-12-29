@@ -4,4 +4,4 @@ Zoom in anywhere on the Earth where people farmed, at any date since 10,000 BC, 
 
 **None of it is a real field.** All is laid out by rule and marked as made up. What is right is how much of a region was farmed and grazed, and how such fields looked in that part of the world and in that age.
 
-It was held against a slow and plain answer for single places: two tiles show the same on both sides of their edge, a finer one shows the same land with more in it, and as much is farmed as the map says. Still missing are houses in the villages, a net by the compass for America, and hedges that are bushes. The decision note is [D-0262](../decisions/0262-fields-by-rule.md).
+It was held against a slow and plain answer for single places: two tiles show the same on both sides of their edge, a finer one shows the same land with more in it, and as much is farmed as the map says. Still missing are houses in the villages, a net by the compass for America, and hedges that are bushes. The decision note is [D-0257](../decisions/0257-fields-by-rule.md).
