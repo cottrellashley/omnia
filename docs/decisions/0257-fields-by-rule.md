@@ -19,6 +19,8 @@
 
 **6. No field lies in water, on bare rock, in a desert, under the ice or in a town.** Nothing wild stands on a field, on a lane or in a village. On a pasture one tree of six is left.
 
+**7. A village is a small town.** It gets its streets, houses, yards and trees by the rules that the real towns go by, in the plans that those have for places that reach less than 300 m. The maps say when it was founded and when it was left. That is worked out for all years at once, so it is the same day on every page, and a house stays as it is whatever the date that somebody comes from. A town keeps the streets that it began with. A village is laid out anew once its part of the world has other plans for villages, up to 120 years after that. Where a town grows round a village, the village stays.
+
 ## Why
 
 - One look for "field" with patches by chance looks like spots and not like land. Lanes, sectors and bounds are what one knows a countryside by.
@@ -30,7 +32,7 @@
 - **No field is a real one.** Each is marked as made up. Where a recipe describes the ground, as it does New York, nothing of this shows.
 - The squares of North America follow the sides of the cube and not the compass. Toward the corners of a side they lean by up to 20 degrees.
 - A lane ends at the water, and no bridge leads on.
-- The villages have ground and no houses yet.
+- The lanes do not lead into the streets of a village. They end where its ground begins.
 
 ## What it changes
 

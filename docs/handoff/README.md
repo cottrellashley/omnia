@@ -177,20 +177,20 @@ They were gathered into `main` in one go, ahead of some of the work that they te
 | [speed.md](speed.md) | How fast Omnia is, what is open with the worst first, how it is measured, and what was tried in vain | No pause above a street: 216 |
 | [lighter-shaders.md](lighter-shaders.md) | Why the houses and the globe take so long to get ready on a chip, how to write each part of a wall only once, and how to shorten the checks | |
 | [main-and-the-site.md](main-and-the-site.md) | How to keep `main` and the public page well: the checks, the merging, Vercel, how to go back to an older version, and what has gone wrong before | |
-| [the-format.md](the-format.md) | The words in which a world is described, which gaps are left in them, and how to close one | What fills a glow, and towns on the globe: 204 |
+| [the-format.md](the-format.md) | The words in which a world is described, which gaps are left in them, and how to close one | |
 | [moving-and-time.md](moving-and-time.md) | Whatever moves the view, flights and time: the way from the Big Bang to now, and from the whole universe down to the satellite view. With a tool that plays on the page like a visitor | |
 | [deep-space.md](deep-space.md) | All that lies beyond the planets: the web of galaxies, galaxies and stars by name, our own galaxy | The stars of our night sky: 226 |
 | [planets.md](planets.md) | How the Sun, the planets and their moons look, from far away and close by | |
 | [time-and-the-old-earth.md](time-and-the-old-earth.md) | The ages of the Earth from its birth on, and what is left to bring over from the owner's earlier repository | The colours of old lands, and the day of the great blow: 220 |
 | [the-real-earth.md](the-real-earth.md) | The Earth as it is seen from space: its map, its seas, its seasons and its ice ages | The depth of the sea, and 3.3 million years of ice: 213 |
 | [the-past.md](the-past.md) | The past of the Earth and of New York: how it is made, run and checked, and where its data came from | |
-| [typical-ground.md](typical-ground.md) | How any place on any date gets its ground, and in which order that work goes on | Most of it: 221, 215, 220 and two branches |
+| [typical-ground.md](typical-ground.md) | How any place on any date gets its ground, and in which order that work goes on | Most of it: 221, 215, 220 and three branches |
 | [the-core-and-made-ground.md](the-core-and-made-ground.md) | The brain and the plan of the engine, the proof of a zoom, and ground that the visitor's own machine makes | That ground: 221 |
 | [adding-to-made-ground.md](adding-to-made-ground.md) | How to put fields, streets, houses and hedges on that ground | 221 |
 | [near-ground.md](near-ground.md) | The looks of natural ground, such as ice and the floor of a wood, and the drawn city | The natural grounds: 215 |
 | [plants-and-crowds.md](plants-and-crowds.md) | Trees and all other plants, cars, boats, street lamps and people | The plants of every age: a branch without a pull request |
 | [fields-by-rule.md](fields-by-rule.md) | Fields, lanes and villages by rule, and the list of what is missing | All of it: a branch without a pull request |
-| [typical-towns.md](typical-towns.md) | The streets and houses of a town at any place and any date | All of it: the branch of 204 |
+| [typical-towns.md](typical-towns.md) | The streets and houses of a town at any place and any date | All of it: a branch without a pull request |
 | [how-little-data.md](how-little-data.md) | The owner's research question, how little the Earth needs: the answer so far, and what is only estimated | |
 | [new-york.md](new-york.md) | New York from the satellite view down to a material: what works, what comes next, and scripts that draw any of its places without a graphics chip | Blades of grass and stones in the tar: 228 |
 | [look-of-new-york.md](look-of-new-york.md) | How the houses, the streets, the light, the themes and the year are drawn | Roofs from a plane, and the year: 195 |
