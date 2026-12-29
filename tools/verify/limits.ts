@@ -449,8 +449,18 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
     ],
     'A change of pace': [
       'pictures.changeOfPace',
-      { 'It comes in over # s': 'comesInSeconds', 'a pause over # s': 'stopsInSeconds' },
+      {
+        'It comes in over # s': 'comesInSeconds',
+        'a pause over # s': 'stopsInSeconds',
+        'it takes # s for half of the way round': 'turnsInSeconds',
+        'it slows down over # s': 'endsInSeconds',
+      },
     ],
+    'Time from close by': [
+      'pictures.closeBy',
+      { 'evenly from # times the width that counts as close': 'fromTimes' },
+    ],
+    'A change of theme': ['pictures.changeOfTheme', { 'goes over into another in # s': 'seconds' }],
     'Something that stands on the ground': [
       'pictures.standing',
       { 'begins to come out at # pixels': 'fromPixels' },

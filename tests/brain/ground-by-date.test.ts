@@ -109,11 +109,36 @@ describe('the season of a globe', () => {
     const between = evenedAt((fromRounds + toRounds) / 2);
     expect(between.evened).toBeGreaterThan(0.1);
     expect(between.evened).toBeLessThan(0.9);
-    for (const rounds of [1.01 * toRounds, 1e3, -1e6]) {
+    // None of them comes to an end of all time within the next seconds.
+    for (const rounds of [1.01 * toRounds, 100, -1e5]) {
       const { evened, season } = evenedAt(rounds);
       expect(evened).toBe(1);
       // How high the lamp can stand is told all the same.
       expect(Math.hypot(...season)).toBeCloseTo(Math.sin((LEAN * Math.PI) / 180), 6);
+    }
+  });
+
+  test('comes back by and by where time slows down into the present', () => {
+    const { present } = plain.known.release;
+    const end = present.day - ZERO + present.nanoseconds / NANOSECONDS_A_SECOND / SECONDS_A_DAY;
+    const { endsInSeconds } = limits.pictures.changeOfPace;
+    /** How it is so many seconds before time comes to rest there. The speed goes down evenly, from fifty years a second. */
+    const before = (seconds: number) => {
+      const aSecond = (50 * YEAR * seconds) / endsInSeconds;
+      const days = Math.floor(aSecond);
+      const nanoseconds = Math.round((aSecond - days) * SECONDS_A_DAY) * NANOSECONDS_A_SECOND;
+      return datedIn(planAt(GLOBE, end - (aSecond * seconds) / 2, { days, nanoseconds }));
+    };
+    const pictures = 60;
+    const all = Array.from({ length: pictures }, (_, at) => before(endsInSeconds * (1 - at / pictures)));
+    const there = datedIn(planAt(GLOBE, end));
+    expect([all[0]?.evened, there.evened]).toEqual([1, 0]);
+    for (const [at, { evened, season }] of all.entries()) {
+      const next = all[at + 1] ?? there;
+      expect(evened - next.evened, `after ${at} pictures`).toBeGreaterThanOrEqual(0);
+      expect(evened - next.evened, `after ${at} pictures`).toBeLessThan(2 / pictures);
+      // By then the lamp comes to where it stands on that day.
+      expect(Math.abs(season[0] - next.season[0]), `after ${at} pictures`).toBeLessThan(2 / pictures);
     }
   });
 });
