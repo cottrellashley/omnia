@@ -1,0 +1,86 @@
+# A kind that the typical ground of the globe does not have
+known ground: block:good/restless
+start: 1000
+mixes: [[{ kind: sant }]] # says: The typical ground of "block:good/restless" has no kind "sant". Did you mean "sand"? Correct the name, or add the kind there.
+under ice: sand
+kinds: { png: maps/kinds.png, png hash: 0123456789abcdef0123456789abcdef }
+ice: [{ date: 1100, share: 0 }, { date: 1200, share: 1 }]
+before: { start: 1000, step: 50 years, ice: 0.5 }
+used: { kinds: [sand], dates: [1500, 1600], png: maps/used.png, png hash: 0123456789abcdef0123456789abcdef }
+climate: { png: maps/climate.png, png hash: 0123456789abcdef0123456789abcdef }
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Shares that are not one whole
+known ground: block:good/restless
+start: 1000
+mixes: [[{ kind: sand, share: 0.5 }]] # says: These shares add up to 0.5. Together they have to be 1.
+under ice: sand
+kinds: { png: maps/kinds.png, png hash: 0123456789abcdef0123456789abcdef }
+ice: [{ date: 1100, share: 0 }, { date: 1200, share: 1 }]
+before: { start: 1000, step: 50 years, ice: 0.5 }
+used: { kinds: [sand], dates: [1500, 1600], png: maps/used.png, png hash: 0123456789abcdef0123456789abcdef }
+climate: { png: maps/climate.png, png hash: 0123456789abcdef0123456789abcdef }
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A mix that names a kind twice
+known ground: block:good/restless
+start: 1000
+mixes:
+  - - { kind: sand, share: 0.5 }
+    - { kind: sand, share: 0.5 } # says: "sand" stands here twice. Name it once.
+under ice: sand
+kinds: { png: maps/kinds.png, png hash: 0123456789abcdef0123456789abcdef }
+ice: [{ date: 1100, share: 0 }, { date: 1200, share: 1 }]
+before: { start: 1000, step: 50 years, ice: 0.5 }
+used: { kinds: [sand], dates: [1500, 1600], png: maps/used.png, png hash: 0123456789abcdef0123456789abcdef }
+climate: { png: maps/climate.png, png hash: 0123456789abcdef0123456789abcdef }
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Dates of the uses that run backwards
+known ground: block:good/restless
+start: 1000
+mixes: [[{ kind: sand }]]
+under ice: sand
+kinds: { png: maps/kinds.png, png hash: 0123456789abcdef0123456789abcdef }
+ice: [{ date: 1100, share: 0 }, { date: 1200, share: 1 }]
+before: { start: 1000, step: 50 years, ice: 0.5 }
+used:
+  kinds: [sand]
+  dates:
+    - 1600
+    - 1500 # says: This is no later than the one before it. Put the list in order of date.
+  png: maps/used.png
+  png hash: 0123456789abcdef0123456789abcdef
+climate: { png: maps/climate.png, png hash: 0123456789abcdef0123456789abcdef }
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A picture that is no PNG file
+known ground: block:good/restless
+start: 1000
+mixes: [[{ kind: sand }]]
+under ice: sand
+kinds:
+  png: maps/kinds.jpg # says: "png" is "maps/kinds.jpg". Give the name of a PNG file that lies beside this recipe, or in a folder there, as in "maps/kinds.png".
+  png hash: 0123456789abcdef0123456789abcdef
+ice: [{ date: 1100, share: 0 }, { date: 1200, share: 1 }]
+before: { start: 1000, step: 50 years, ice: 0.5 }
+used: { kinds: [sand], dates: [1500, 1600], png: maps/used.png, png hash: 0123456789abcdef0123456789abcdef }
+climate: { png: maps/climate.png, png hash: 0123456789abcdef0123456789abcdef }
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Ground of a globe whose kinds nobody describes
+known ground: block:good/ball # says: No recipe tells the typical ground of "block:good/ball", so nobody knows what its kinds are like. Write one, or leave this out.
+start: 1000
+mixes: [[{ kind: sand }]]
+under ice: sand
+kinds: { png: maps/kinds.png, png hash: 0123456789abcdef0123456789abcdef }
+ice: [{ date: 1100, share: 0 }, { date: 1200, share: 1 }]
+before: { start: 1000, step: 50 years, ice: 0.5 }
+used: { kinds: [sand], dates: [1500, 1600], png: maps/used.png, png hash: 0123456789abcdef0123456789abcdef }
+climate: { png: maps/climate.png, png hash: 0123456789abcdef0123456789abcdef }
+evidence: [{ source: block:good/source, sure: made up }]

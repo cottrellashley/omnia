@@ -1,0 +1,83 @@
+import { existsSync, readFileSync } from 'node:fs';
+import {
+  type CellsAcross,
+  type KnownGround,
+  type MapsInFile,
+  type MapsOfKnown,
+  mapsLaidOut,
+  mapsOf,
+  type WordsOfKnown,
+  type WorldMap,
+} from '../../contract/known-ground.ts';
+import { hashOf, VERSION } from '../../contract/pages.ts';
+import limits from '../../limits/limits.json' with { type: 'json' };
+import { CannotCook } from '../cannot.ts';
+import { rasterIn } from '../map/png.ts';
+import { contentPage, type PageFile } from '../page.ts';
+import { inKiB } from '../words.ts';
+
+const MOST_KIB = limits.line.knownGround.atMostKiB;
+
+/** The maps of the kinds that name a mix, counted from 0. */
+const NAMING_MIXES = [0, 1, 3];
+
+/** The page that says which kinds of ground lay where on a globe: what its recipe says, with all of its maps. */
+export async function pageOfKnown(known: KnownGround): Promise<PageFile> {
+  const { of, start, mixes, underIce, ice, before, used } = known;
+  const many = mapsOf(used);
+  const [first, second, third] = [
+    await mapsIn(known, known.kinds, many.kinds),
+    await mapsIn(known, used, many.used),
+    await mapsIn(known, known.climate, many.climate),
+  ];
+  const maps: MapsOfKnown = { kinds: first.maps, used: second.maps, climate: third.maps };
+  onlyMixes(known, maps.kinds);
+  const words: WordsOfKnown = {
+    start,
+    mixes,
+    underIce,
+    ice,
+    before,
+    used: { kinds: used.kinds, notOn: used.notOn, dates: used.dates },
+  };
+  const across: CellsAcross = { kinds: first.across, used: second.across, climate: third.across };
+  const head = { contract: VERSION, holds: 'known ground', of, across } as const;
+  const page = await contentPage(head, [words], mapsLaidOut(used, maps));
+  if (page.file.length <= MOST_KIB * 1024) return page;
+  throw new CannotCook(
+    `The known ground of "${of}" takes ${inKiB(page.file.length)}, and it may take no more than ${MOST_KIB} KiB. Give it maps with fewer cells, or fewer dates.`,
+  );
+}
+
+/** Opens a file with so many maps of a globe below each other. */
+async function mapsIn({ of }: KnownGround, { png, pngHash }: MapsInFile, many: number) {
+  const cannot = (said: string) => new CannotCook(`${said} The known ground of "${of}" needs it.`);
+  const file = existsSync(png) ? new Uint8Array(readFileSync(png)) : undefined;
+  if (!file) throw cannot(`There is no file "${png}".`);
+  const own = await hashOf(file);
+  if (own !== pngHash) {
+    throw cannot(
+      `The file "${png}" has the hash ${own}, and its recipe says ${pngHash}. Put the right one there.`,
+    );
+  }
+  const { value: raster, fault } = rasterIn(file, 1);
+  if (!raster) throw cannot(`The file "${png}" cannot be read as a picture. ${fault}`);
+  const { across, down, numbers } = raster;
+  if (across % 2 !== 0 || 2 * down !== across * many) {
+    const needs = `For ${many} maps below each other, each half as high as it is wide, it has to be ${(across * many) / 2} high.`;
+    throw cannot(`The file "${png}" is ${across} pixels wide and ${down} high. ${needs}`);
+  }
+  const each = numbers.length / many;
+  return { across, maps: Array.from({ length: many }, (_, at) => numbers.slice(at * each, (at + 1) * each)) };
+}
+
+/** Refuses a map that names a mix which the recipe does not have. */
+function onlyMixes({ of, mixes, kinds: { png } }: KnownGround, maps: readonly WorldMap[]): void {
+  for (const at of NAMING_MIXES) {
+    const most = (maps[at] as WorldMap).reduce((most, number) => Math.max(most, number), 0);
+    if (most <= mixes.length) continue;
+    throw new CannotCook(
+      `Map ${at + 1} of the file "${png}" has the number ${most}, and the known ground of "${of}" has only ${mixes.length} mixes. Count them from 1.`,
+    );
+  }
+}
