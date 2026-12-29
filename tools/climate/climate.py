@@ -1,4 +1,4 @@
-"""Writes `content/cosmos/climate.json`: how warm and how wet the lands of the Earth were, from 540 million years ago to now.
+"""Writes how warm and how wet the lands of the Earth were, from 540 million years ago to now, as one recipe.
 
 Two sources go into it.
 
@@ -12,7 +12,7 @@ halves of the globe. For the warmth that is a difference, and for the rain a sha
 The model tells nothing of the sea. A cell of sea takes the climate of the nearest land, because the shores of the model
 are not quite those of the maps.
 
-    python climate.py FOLDER_OF_THE_MODEL FOLDER_OF_ERA5 content/cosmos/climate.json
+    python climate.py FOLDER_OF_THE_MODEL FOLDER_OF_ERA5 THE_FILE_TO_WRITE
 
 `README.md` beside this says where the files come from.
 """
