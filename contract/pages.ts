@@ -43,6 +43,7 @@ export type ContentHeader =
   | OutsidesHeader
   | LooksHeader
   | OutlinesHeader
+  | ClimateHeader
   | StaysHeader
   | SpecimenHeader;
 
@@ -121,6 +122,15 @@ export interface OutlinesHeader {
   readonly entries: number;
 }
 
+/** The head of a page that holds the climate of a globe on all dates. `climate-page.ts` says how. */
+export interface ClimateHeader {
+  readonly contract: typeof VERSION;
+  readonly holds: 'climate';
+  readonly of: Id;
+  /** How many maps there are. */
+  readonly entries: number;
+}
+
 /** The head of a page that holds some of what stands on the ground, each with its years. `lives.ts` says how. */
 export interface StaysHeader {
   readonly contract: typeof VERSION;
@@ -166,7 +176,17 @@ export interface SpecimenHeader {
   readonly cells: number;
 }
 
-const contentSort = oneOf('tile', 'heights', 'picture', 'outsides', 'looks', 'outlines', 'stays', 'specimen');
+const contentSort = oneOf(
+  'tile',
+  'heights',
+  'picture',
+  'outsides',
+  'looks',
+  'outlines',
+  'climate',
+  'stays',
+  'specimen',
+);
 
 const tileHeader = record<TileHeader>({
   contract: version,
@@ -222,6 +242,13 @@ const outlinesHeader = record<OutlinesHeader>({
   entries: count,
 });
 
+const climateHeader = record<ClimateHeader>({
+  contract: version,
+  holds: oneOf('climate'),
+  of: id,
+  entries: count,
+});
+
 const stayOfThing = record<StayOfThing>({ row: count, id });
 
 const staysHeader = record<StaysHeader>({
@@ -258,6 +285,7 @@ const contentHeaders = {
   outsides: outsidesHeader,
   looks: looksHeader,
   outlines: outlinesHeader,
+  climate: climateHeader,
   stays: staysHeader,
   specimen: specimenHeader,
 };

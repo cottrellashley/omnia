@@ -1,3 +1,4 @@
+import type { ClimateHeld } from '../../contract/climate-page.ts';
 import type { NameEntry, Piece, ThingEntry, TileEntry } from '../../contract/directory.ts';
 import type { LivesEntry, Stays } from '../../contract/lives.ts';
 import type { Id } from '../../contract/names.ts';
@@ -58,6 +59,8 @@ export interface Known {
   children(inside: PageName): readonly Child[] | undefined;
   /** The coarse looks of a map on some of its dates, out of a page that its parent names for them. */
   looks(page: PageName): readonly LookEntry[] | undefined;
+  /** How warm and how wet a globe is on all dates, out of the page that its outside names. */
+  climate(page: PageName): ClimateHeld | undefined;
   /**
    * What the directory says of the tiles of a map: all that the page over one tile says, by `tileOver`. Where the map is
    * cut by date, `piece` says which piece of the dates that page speaks of, by `pieceAt`.

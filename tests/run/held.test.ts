@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, test } from 'vitest';
+import { onGrid } from '../../contract/climate-page.ts';
 import { NUMBERS_IN_TILE } from '../../contract/grids.ts';
 import type { PageAddress, PageName } from '../../contract/pages.ts';
 import { planOf } from '../../engine/brain/plan.ts';
@@ -214,6 +215,24 @@ describe('pages of matter', () => {
     expect(held.nothingAt(keyOf({ address: felt }), felt)).toBe(false);
     expect(['clay', 'felt'].map((name) => held.known?.material(name))).toEqual([ways, undefined]);
   });
+});
+
+test('a page with a climate is known by its name, and lies in the room of what a thing holds', () => {
+  const { world, known } = platedWorld(1, 7n, 1);
+  const { name: release, firstView } = world.release;
+  const held = new HeldPages(release, PLACES);
+  const root = { address: { release, holds: 'root' } } as const;
+  const first = known(true).thing(firstView.chosen);
+  const entries = [{ release: world.release, first }];
+  held.letIn(keyOf(root), root, { entries, size: 9 } as unknown as CookedPage);
+  const climate = onGrid({ maps: [{ coldest: [[-3]], warmest: [[21]], rain: [[640]] }] });
+  const header = { contract: 0, holds: 'climate', of: firstView.chosen, entries: 1 } as const;
+  expect(held.known?.climate('warm')).toBeUndefined();
+  // Nothing of it goes to the chip before a picture shows it.
+  expect(held.letIn('warm', { page: 'warm', bytes: 9, holds: 'climate' }, { header, climate })).toBe(0);
+  expect(held.known?.climate('warm')).toBe(climate);
+  expect(held.count.outsides).toBe(1);
+  expect(held.known?.looks('warm')).toBeUndefined();
 });
 
 test('a page of coarse looks finds no place while all that lies in the pool of its sort is in use', () => {

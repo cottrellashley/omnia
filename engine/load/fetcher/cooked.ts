@@ -113,11 +113,15 @@ export function forTheChip(
   return 'grids' in content ? content.grids : [];
 }
 
-/** What else of a page is given over whole. A sample of matter goes to the chip later, with the first picture of it. */
+/**
+ * What else of a page is given over whole. A sample of matter and a climate go to the chip later, with the first picture
+ * of them.
+ */
 function besidesTheChip(
   content: Exclude<CookedPage, { readonly entries: unknown }>,
 ): readonly ArrayBufferView<ArrayBuffer>[] {
   if ('stays' in content) return [content.stays.shapes, ...Object.values(content.reaches)];
+  if ('climate' in content) return [content.climate.cells];
   return 'specimen' in content ? [content.specimen.rows] : [];
 }
 

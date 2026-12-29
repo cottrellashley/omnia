@@ -62,6 +62,8 @@ export interface Outside
   readonly track?: Pick<Track, 'look'> & { readonly life?: Life; readonly fastLook?: string };
   /** The maps on its ground. The cover of a piece of ground is one of them, and goes by the name of that piece. */
   readonly maps: readonly MapOutside[];
+  /** The page with how warm and how wet it is all over its globe, by date. Left out where no recipe says so. */
+  readonly climate?: PageName;
   /** The piece of ground round it that is seen from close by, where it has one. */
   readonly ground?: GroundOutside;
   /** What stands on its ground, for each plate that carries any of it. Left out where nothing does. */

@@ -66,6 +66,9 @@ const NAMED_BYTES = 4_000;
 /** A page with coarse looks is far longer. The cook fills it to about so much, and names it without its length as well. */
 const LOOKS_BYTES = 96 * 1024;
 
+/** So does one with a climate, which holds some thirty maps. */
+const CLIMATE_BYTES = 88 * 1024;
+
 /** From the last byte of a page until it can be drawn, in ms: a picture's time to unpack it, and one to take it in. */
 const UNPACKED_AND_IN = 2 * (1000 / 60);
 
@@ -370,6 +373,7 @@ export function wantedFor(need: Need): Wanted {
   if ('directory' in need) return { address: need.directory };
   if ('outsides' in need) return { page: need.outsides, bytes: NAMED_BYTES, holds: 'outsides' };
   if ('looks' in need) return { page: need.looks, bytes: LOOKS_BYTES, holds: 'looks' };
+  if ('climate' in need) return { page: need.climate, bytes: CLIMATE_BYTES, holds: 'climate' };
   if ('stays' in need) return { page: need.stays, bytes: need.bytes, holds: 'stays' };
   if ('specimen' in need) return { page: need.specimen, bytes: need.bytes, holds: 'specimen' };
   if ('picture' in need) return { page: need.picture, bytes: need.bytes, holds: 'picture' };
