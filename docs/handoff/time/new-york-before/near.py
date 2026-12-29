@@ -64,11 +64,11 @@ rock=(nd.gaussian_filter(steep,2)>.2)&~water24&~marsh24
 meadow=(noise(11,1500,5)+.9*((Y<-6000)&(X>-3000)&(land<14))-.35*(land>40)>1.35)&~water24
 glade=(noise(12,420,4)>2.05)&~water24
 layers=[
- {'name':'woods','look':'forest floor','material':'earth','shapes':whole_circle()},
- {'name':'open land after the ice','look':'tundra','material':'turf','shapes':[{**whole_circle()[0],'life':{'start':-11400,'end':-9900}}]},
- {'name':'woods of spruce','look':'needle floor','material':'earth','shapes':shapes(noise(21,900,5)>.15,{'start':-11400,'end':-9900},'smoothly',tol=16,least=30000,soft=1.5)},
- {'name':'meadows','look':'wild grass','material':'turf','shapes':shapes(meadow|glade,None,'smoothly',tol=12,least=6000,soft=1.5)},
- {'name':'rock','look':'bare rock','material':'rock','shapes':shapes(rock,None,'smoothly',tol=9,least=5000,soft=1)},
+ {'name':'woods','look':'wood','material':'earth','shapes':whole_circle()},
+ {'name':'open land after the ice','look':'scrub','material':'turf','shapes':[{**whole_circle()[0],'life':{'start':-11400,'end':-9900}}]},
+ {'name':'woods of spruce','look':'wood','material':'earth','shapes':shapes(noise(21,900,5)>.15,{'start':-11400,'end':-9900},'smoothly',tol=16,least=30000,soft=1.5)},
+ {'name':'meadows','look':'grass','material':'turf','shapes':shapes(meadow|glade,None,'smoothly',tol=12,least=6000,soft=1.5)},
+ {'name':'rock','look':'rock','material':'rock','shapes':shapes(rock,None,'smoothly',tol=9,least=5000,soft=1)},
  {'name':'marshes','look':'marsh','material':'turf','shapes':mar},
  {'name':'sand','look':'sand','material':'sand','shapes':san},
  {'name':'water','look':'water','material':'water','shapes':wet},

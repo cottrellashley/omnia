@@ -68,7 +68,7 @@ For the city: a view of a town in the rig, and a test on the software chip that 
 
 ## Good to know
 
-- The recipes in `content/new-york/before` were made by the scripts in `docs/handoff/time/new-york-before`. Both name the same looks, so change a look in both.
+- The recipes in `content/new-york/before` are made by `near.py` and `ice.py` in [docs/handoff/time/new-york-before](time/new-york-before). These two still give the ground the looks of a town. Run `natural.py` from the same folder after them: it names the natural grounds.
 - To look at a place in the days of the ice by daylight, try several hours. The clock of the deep past does not keep to ours: at noon in New York by today's clock it was night in 21,000 BC.
 - The tests that draw need the machine for themselves. With anything beside them they run out of time.
 - At a jump of the date a chosen ball may come to be all at once, and then a view a few radii wide jumps by hundreds of pixels ([D-0090](../decisions/0090-space-is-seen-in-perspective.md)). It was found by chance in the tiny worlds and is not mended.
