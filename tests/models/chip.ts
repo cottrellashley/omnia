@@ -168,8 +168,9 @@ function ride(others: readonly Other[], seed: number): Readonly<Record<string, n
     const refreshes = { more: 1, 'as a rule': 2, half: 4 }[ease.often];
     if (refreshes > 1) slow[isOut ? 'out' : 'in'] += REFRESH / 1000;
     since += 1;
-    const waiting = pictures.filter(({ isTold }) => !isTold).length;
-    if (since >= refreshes && !ease.leavesOut({ waiting, refreshes, now, isAtRest: false })) {
+    const inLine = pictures.filter(({ isTold }) => !isTold);
+    const [waiting, waitedFor] = [inLine.length, now - (inLine[0]?.handedOver ?? now)];
+    if (since >= refreshes && !ease.leavesOut({ waiting, waitedFor, refreshes, now, isAtRest: false })) {
       since = 0;
       const pixels = ease.pixelsOf(ALL_PIXELS);
       const [middle, most, fixed] = timesAt(width);

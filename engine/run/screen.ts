@@ -100,10 +100,13 @@ export async function openScreen(chip: Chip, canvas: HTMLCanvasElement | Offscre
     },
     leavesOut(refreshes) {
       const isAtRest = !last.isUnderWay;
+      const now = performance.now();
+      const { waiting } = queue;
       const leavesOut = ease.leavesOut({
-        waiting: queue.waiting,
+        waiting,
+        waitedFor: queue.waitedFor(now),
         refreshes,
-        now: performance.now(),
+        now,
         isAtRest,
       });
       [isLeftOut, wasLeftOut] = [leavesOut, isLeftOut];
@@ -142,7 +145,7 @@ export async function openScreen(chip: Chip, canvas: HTMLCanvasElement | Offscre
       const counts = follows && last.isUnderWay;
       // While nothing moves, a chip slows down to save power. It then takes several times as long for a picture, and also for
       // the first one of a move. That says nothing of how long the next one will take.
-      queue.add();
+      queue.add(performance.now());
       clock.drew(pixels, counts);
       last = { pixels, isUnderWay: follows };
     },
@@ -150,17 +153,23 @@ export async function openScreen(chip: Chip, canvas: HTMLCanvasElement | Offscre
 }
 
 /** The pictures that were handed over to a chip and that it is not done with. */
-function queueOn({ device }: Chip): { readonly waiting: number; add(): void } {
-  let waiting = 0;
+function queueOn({ device }: Chip): {
+  readonly waiting: number;
+  /** For how long the first of them has waited, in milliseconds. */
+  waitedFor(now: number): number;
+  add(now: number): void;
+} {
+  const handedOver: number[] = [];
   const done = () => {
-    waiting -= 1;
+    handedOver.shift();
   };
   return {
     get waiting() {
-      return waiting;
+      return handedOver.length;
     },
-    add() {
-      waiting += 1;
+    waitedFor: (now) => now - (handedOver[0] ?? now),
+    add(now) {
+      handedOver.push(now);
       device.queue.onSubmittedWorkDone().then(done, done);
     },
   };
