@@ -40,6 +40,8 @@ AT_PIERS = (
     ("liners at rest", (1902, 1966), 200, 22, 226, 27),
 )
 FENDER = 1.5
+# A young town has few piers, and those are short. A sloop lies along each, and reaches out past its end.
+SHORT = {"until": 1760, "least": 9, "sloop": 24, "wide": 7}
 
 
 def afloat(town, facts, plane):
@@ -133,6 +135,22 @@ def rounds(crowds, town, lines, plane):
                 crowds[name].append(told)
 
 
+def beside_a_short_one(pier, rim, lengths, wet):
+    """The line that a sloop lies along beside a pier that is shorter than itself, or nothing where it has no water."""
+    for at in np.flatnonzero(lengths > lengths.max() - 0.01):
+        ends = rim[at], rim[(at + 1) % 4]
+        for one, other in (ends, ends[::-1]):
+            way = (other - one) / lengths[at]
+            out = np.array([way[1], -way[0]])
+            if out @ (rim.mean(0) - one) > 0:
+                out = -out
+            begins = other - way * min(lengths[at] - 1, 0.6 * SHORT["sloop"]) + out * (SHORT["wide"] / 2 + FENDER)
+            line = np.array([begins, begins + way * SHORT["sloop"]])
+            if shapely.covers(wet, shapely.LineString(line).buffer(SHORT["wide"] / 2, cap_style="flat").difference(pier)):
+                return line
+    return None
+
+
 def at_piers(crowds, town):
     """The ships that lie along the sides of the piers, each as long as its pier and its own time last."""
     box = shapely.box(*AROUND)
@@ -149,6 +167,13 @@ def at_piers(crowds, town):
         # What fills less of its box is no pier with straight sides.
         if long > 420 or broad > 60 or shape.area < 0.8 * long * broad:
             continue
+        if SHORT["least"] <= long < AT_PIERS[0][2] and start < SHORT["until"] - 5:
+            until = min(end, SHORT["until"])
+            wet = shapely.union_all(shapely.make_valid(near(town.standing("water", (start + until) // 2), shape.buffer(80))))
+            line = beside_a_short_one(shape, rim, lengths, wet)
+            if line is not None:
+                told = {"along": rounded(line), "apart": round(SHORT["sloop"] - 0.05, 1)}
+                crowds["sloops at rest"].append({**told, **lasting(start, until)})
         for name, (begins, stops), least, share, one, wide in AT_PIERS:
             first, last = max(start, begins), min(end, stops)
             if long < least or last - first < 5:
@@ -166,7 +191,8 @@ def at_piers(crowds, town):
                 if out @ (rim.mean(0) - rim[at]) > 0:
                     out = -out
                 who = marks((rim[at] + rim[(at + 1) % 4])[None] / 2)[0]
-                if chance(who, 20 + len(name)) * 100 > share:
+                # A young town has few piers, and all that come lie there.
+                if chance(who, 20 + len(name)) * 100 > (share if middle >= GROWS - 100 else 100):
                     continue
                 line = np.array([rim[at] + way * 1, rim[at] + way * (long - 1)]) + out * (wide / 2 + FENDER)
                 berth = shapely.LineString(line).buffer(wide / 2, cap_style="flat")
