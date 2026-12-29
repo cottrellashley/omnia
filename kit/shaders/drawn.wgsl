@@ -99,8 +99,8 @@ fn in_light(
 // and as light as snow only where a camera saw nothing but white.
 fn like_snow(wash: vec3f) -> f32 {
   let least = min(wash.r, min(wash.g, wash.b));
-  let blue = smoothstep(0.0, 0.07, (wash.b - wash.r) / max(grey_of(wash), 0.0001));
-  return smoothstep(0.4, 0.75, least) * max(blue, smoothstep(0.7, 0.82, least));
+  let blue = smoothstep(-0.06, 0.14, (wash.b - wash.r) / max(grey_of(wash), 0.0001));
+  return smoothstep(0.4, 0.75, least) * max(blue, smoothstep(0.66, 0.86, least));
 }
 // The lightest snow stays under the white of the screen, or nobody would see how it lies.
 fn snow_wash(wash: vec3f) -> vec3f {
