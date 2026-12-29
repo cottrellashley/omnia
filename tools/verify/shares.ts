@@ -16,6 +16,8 @@ const LONGEST: Readonly<Record<string, OfTests>> = {
   pages: { draw: true, folders: ['tests/look/', 'tests/rig/'] },
   visits: { draw: true, folders: ['tests/omnia/'] },
   engine: { draw: true, folders: ['tests/act/', 'tests/load/', 'tests/run/'] },
+  // By the first letters of their names. A file is in the first share that it fits.
+  'draw-a-to-f': { draw: true, folders: [...'abcdef'].map((letter) => `tests/draw/${letter}`) },
   draw: { draw: true, folders: ['tests/draw/'] },
   pictures: { draw: true, folders: ['tests/'] },
 };

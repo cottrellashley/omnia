@@ -13,6 +13,7 @@ import {
   spanOfSteps,
 } from '../../contract/time/dates.ts';
 import type { FlowStep } from '../../contract/time/flow.ts';
+import { dateAfter } from '../../contract/time/flowing.ts';
 import type { LineOfTime } from '../../engine/act/notices.ts';
 import { chances } from '../brain/views.ts';
 
@@ -22,6 +23,8 @@ const { value } = calendarOf({ name: 'gregorian', dayZero: '2000-01-01' });
 const CALENDAR = value as Calendar;
 const [START, PRESENT] = [read('-13787000000-01-01 00:00'), read('2026-12-28 12:00')];
 const DATED = { release: { start: START, present: PRESENT }, calendar: CALENDAR };
+/** The contract tells a moment as a life of so long. */
+const A_MOMENT = { days: 0, nanoseconds: 1 };
 
 /** A flow with a pace from each of some dates on. Between two of them the pace goes over evenly. */
 function line(from: ExactDate, notches: readonly (readonly [years: number, aSecond: number])[]): LineOfTime {
@@ -52,6 +55,12 @@ const OF_A_PLANET = line(addSpan(PRESENT, inYears(-4.567e9)), [
   [4e9, 5e7],
   [4.5669e9, 1000],
 ]);
+/** The same planet, on which time runs by the hour from the beginning of the last year on. */
+const YEAR = read('2026-01-01 00:00');
+const OF_TODAY: LineOfTime = {
+  ...OF_A_PLANET,
+  flow: [...OF_A_PLANET.flow.slice(0, 2), { date: YEAR, pace: { days: 0, nanoseconds: 7200e9 } }],
+};
 const OF_A_TOWN = line(read('1624-07-02 12:00'), [[0, 4]]);
 /** A week goes by in a second at first, and then a year. */
 const OF_A_HOUSE: LineOfTime = {
@@ -66,6 +75,7 @@ const LINES: readonly (readonly [string, LineOfTime])[] = [
   ['from the Bang', FROM_THE_BANG],
   ['from the first instants after the Bang', FROM_THE_FIRST_INSTANTS],
   ['of a planet', OF_A_PLANET],
+  ['of a planet today', OF_TODAY],
 ];
 
 describe.for(LINES)('a line of time %s', ([, given]) => {
@@ -116,6 +126,20 @@ test('the first second after the Bang has a good part of its line', () => {
   expect(ages.shareOf(addSpan(START, inYears(1e9)))).toBeLessThan(0.7);
 });
 
+test('a year that passes by the hour leaves the ages before it their room', () => {
+  const ages = agesOf(OF_TODAY);
+  // To watch it takes more than an hour, and all that came before a few minutes.
+  expect(watched(OF_TODAY, YEAR, PRESENT)).toBeGreaterThan(4000);
+  expect(ages.shareOf(YEAR)).toBeCloseTo(15 / 16, 9);
+  // Within that year each day has the same room again.
+  const [spring, autumn] = [read('2026-03-01 00:00'), read('2026-10-30 00:00')].map(ages.shareOf) as [
+    number,
+    number,
+  ];
+  expect(spring - ages.shareOf(YEAR)).toBeCloseTo((59 / 361.5) * (1 / 16), 6);
+  expect(1 - autumn).toBeCloseTo((59.5 / 361.5) * (1 / 16), 6);
+});
+
 /** A line some 1,160 pixels long. */
 const ON_A_LAPTOP = { apart: 0.11, letter: 0.0047, mark: 0.0086 };
 
@@ -150,7 +174,7 @@ describe('the dates that a line names', () => {
     [
       'of a planet',
       OF_A_PLANET,
-      ['4.57 billion years ago', '1 billion years ago', '1 million years ago', 'Now'],
+      ['4.57 billion years ago', '1 billion years ago', '10 million years ago', 'Now'],
     ],
     [
       'of a town',
@@ -206,7 +230,7 @@ describe('what took place', () => {
   function past(name: string, from: number, given: Partial<TimeEntry> & { years?: number } = {}): TimeEntry {
     const { years, ...rest } = given;
     const start = addSpan(OF_A_PLANET.from, inYears(from));
-    const end = addSpan(start, years === undefined ? { days: 0, nanoseconds: 1 } : inYears(years));
+    const end = addSpan(start, years === undefined ? A_MOMENT : inYears(years));
     const doubt = { days: 0, nanoseconds: 0 };
     return {
       id: `block:made/${name.toLowerCase().replaceAll(' ', '-')}`,
@@ -277,8 +301,8 @@ describe('what took place', () => {
       past('Another age', 1e9, { years: 1e9 }),
     ]);
     const told = (years: number, seconds = 0) => {
-      const share = ages.shareOf(addSpan(OF_A_PLANET.from, inYears(years))) + seconds / ages.seconds;
-      return momentAt(moments, share)?.name;
+      const date = dateAfter(ofThePlanet.flow, addSpan(OF_A_PLANET.from, inYears(years)), seconds);
+      return momentAt(moments, ages.shareOf(date))?.name;
     };
     expect(told(9e8)).toBeUndefined();
     // Two began at once. The longer one goes on to be told of, so that the words do not change halfway.
@@ -290,6 +314,22 @@ describe('what took place', () => {
       'An age',
     ]);
     expect(told(3.01e9)).toBeUndefined();
+  });
+
+  test('is told of for as long on a line that gives today less room', () => {
+    const today: LineOfTime = { ...ofThePlanet, flow: OF_TODAY.flow };
+    const ages = agesOf(today);
+    const day = read('2026-06-21 00:00');
+    const zero = { days: 0, nanoseconds: 0 };
+    const life = { start: { date: day, doubt: zero }, end: { date: addSpan(day, A_MOMENT), doubt: zero } };
+    const moments = momentsOn(today, ages, [past('On a day of the last year', 0, { life })]);
+    // Two hours go by in a second there.
+    const told = (hour: string) => momentAt(moments, ages.shareOf(read(`2026-06-21 ${hour}`)))?.name;
+    expect([told('00:01'), told('05:59'), told('06:01')]).toEqual([
+      'On a day of the last year',
+      'On a day of the last year',
+      undefined,
+    ]);
   });
 
   test('has no name at the end of the line, where time stands still for as long as somebody looks', () => {
@@ -321,7 +361,7 @@ describe('what took place', () => {
       ['The planet forms', true],
       ['The great one', true],
       ['Far from all', true],
-      ['100,000 years ago', false],
+      ['1 million years ago', false],
       ['Now', false],
     ]);
     // Two marks would lie over each other, so only the first of what lies there has one.

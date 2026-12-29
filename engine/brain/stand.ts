@@ -7,6 +7,7 @@ import type { View } from '../../contract/view.ts';
 import type { Known } from '../plan/known.ts';
 import type { BallAt } from './balls.ts';
 import { backUp, type Fixed, fixedAlong, fromParent, groundAxes } from './fixed.ts';
+import { degreesRound } from './gone-round.ts';
 import { leaning, leant, straightUp, tiltingIn, toHeading } from './lean.ts';
 import {
   carriedBy,
@@ -22,7 +23,7 @@ import {
 } from './over.ts';
 import type { Extent } from './perspective.ts';
 import { roundsIn } from './racing.ts';
-import { atRest, type Rounds } from './rounds.ts';
+import { atRest, dateOfTurn, type Rounds } from './rounds.ts';
 import {
   ballUnder,
   bodyUnder,
@@ -148,8 +149,24 @@ export interface GroundSeen extends Ground {
   readonly of?: PlaceOnGround;
   /** While this ground is in front: the place under the eye, as it lies when the plate that carries it has turned by 0. */
   readonly under?: Pair;
-  /** How far the view has come in since this ground came in front, from 0 up to 1. It has at half of that width. */
-  readonly cameIn?: number;
+  /** The hour that this ground has at speed, once that has begun to come out over it. */
+  readonly hour?: HourOver;
+}
+
+/** How a ground shows its hour of speed. */
+export interface HourOver {
+  /** How far that has come out, from 0 up to 1. */
+  readonly out: number;
+  /**
+   * Over which longitude of the ground it counts: that of the place under the eye. While the eye goes along with a change of
+   * the ground, it is that of the place where it will come to stand.
+   */
+  readonly over: number;
+  /**
+   * By how many degrees all that is seen in space is turned eastward over the ground as long as nothing of that hour has come
+   * out. It is so for an eye that keeps still over a ground that comes or goes, and saw the stars before or will see them.
+   */
+  readonly before?: number;
 }
 
 /** What a picture is about at its date, and the way to what is chosen, whether that is there or not. */
@@ -167,11 +184,11 @@ export function standOf(known: Known, view: View): Stand | undefined {
   const chosenWay = wayTo(known, chosen);
   if (!subject || !chosenWay || subject.way.length === 0) return undefined;
   const fixed = fixedAlong(subject.way);
-  const meant = { subject, fixed, rounds: roundsIn(known, view, subject.way, fixed), chosenWay };
   const ground = groundUnder(subject.way, date);
+  const meant = { subject, fixed, rounds: roundsIn(known, view, subject.way, fixed, ground), chosenWay };
   const join = ground ? joinOver(ground, isHeld(meant)) : 0;
   return ground && view.width < join
-    ? overGround(view, meant, ground, join)
+    ? overGround(known, view, meant, ground)
     : amongStars(view, meant, ground);
 }
 
@@ -301,9 +318,29 @@ export function groundSeen(
   rounds: Rounds,
   width: number,
 ): GroundSeen {
-  const axes = eachInto(eye, groundAxes(ground.body, fixed[ground.depth] as Fixed, rounds));
+  const upright = groundAxes(ground.body, fixed[ground.depth] as Fixed, rounds);
   const near = { way: NO_WAY, at: middle, height: 0 };
-  return { ...ground, axes, near, risen: risenAt(width) };
+  const out = hourOut(ground, width);
+  return {
+    ...ground,
+    axes: eachInto(eye, upright),
+    near,
+    risen: risenAt(width),
+    ...(out > 0 && { hour: { out, over: sideFrom(eachInto(upright, eye))[0] } }),
+  };
+}
+
+/**
+ * How far the hour of speed has come out over a ground, from 0 up to 1. It comes in from the width at which the ground comes
+ * in front, and is there in full at half of that. While the body goes from one phase to the next, it goes over from what it
+ * is in the one to what it is in the other. So the light never jumps where a ground comes or goes.
+ */
+function hourOut({ ball: { phase, from = phase, share } }: Ground, width: number): number {
+  const [before, after] = [from, phase].map((phase) => {
+    const join = joinIn(phase);
+    return join > 0 ? softly(goneFrom(join, join / 2, width)) : 0;
+  }) as [number, number];
+  return before + softly(share) * (after - before);
 }
 
 /** The eye on one side of the chosen thing, with the up of that thing at the top. */
@@ -379,21 +416,20 @@ function restOfWay(way: Way, fixed: readonly Fixed[], depth: number, width: numb
 /**
  * With the ground in front, the eye looks down on the place under the middle of the picture: straight down from afar, and
  * leaning back close in. What a click left over of a turn turns the ground under it. So the eye always leans away from
- * the way that is up in the picture, and nothing on the ground ever stands askew. The join is the width at which the ground
- * comes in front.
+ * the way that is up in the picture, and nothing on the ground ever stands askew.
  *
  * A view of its own never has both a lean and perspective: it is flat before the eye begins to lean. Only a click from
  * something in space that is close by leaves perspective over there, for a while. The lean then counts for as much as the
  * picture is flat. So an eye that looked straight down goes on doing so, and what is in the middle of the picture stays.
  */
-function overGround(view: View, meant: Meant, ground: Ground, join: number): Stand {
+function overGround(known: Known, view: View, meant: Meant, ground: Ground): Stand {
   const { width, date } = view;
   const { subject, fixed, rounds } = meant;
   const { body, depth, ball } = ground;
   const { radius } = ball;
   const left = restOfClick(view);
   const axes = groundAxes(body, fixed[depth] as Fixed, rounds);
-  const { over, carried, own } = placeUnder(view, meant, ground);
+  const { over, carried, own, goesTo = over, before } = placeUnder(known, view, meant, ground);
   const looks = onPlate(over.side, carried);
   const heading = toHeading({ ...ground, width, date }, turnedLeft(looks, over.top));
   const fromAbove = turnedLeft(looks, over.top + heading + left.turned);
@@ -430,7 +466,11 @@ function overGround(view: View, meant: Meant, ground: Ground, join: number): Sta
       height: comesTo,
       ...(own && { of: own }),
       under: over.side,
-      cameIn: softly(goneFrom(join, join / 2, width)),
+      hour: {
+        out: hourOut(ground, width),
+        over: carry(goesTo.side, carried)[0],
+        ...(before !== undefined && { before }),
+      },
     },
     from: side,
     turned: carried ? (rightOfTop(lookingFrom(side), fromAbove[1]) ?? 0) : asLongitude(heading + left.turned),
@@ -445,6 +485,10 @@ interface PlaceUnder {
   readonly carried?: Carried;
   /** The place on this ground of what the picture is about, where the eye goes to that. */
   readonly own?: PlaceOnGround;
+  /** While the eye goes along with a change of the ground: where it will stand once that is over. */
+  readonly goesTo?: Over;
+  /** While the ground comes or goes under an eye that keeps still over it: how all in space was turned before, or will be. */
+  readonly before?: number;
 }
 
 /**
@@ -454,9 +498,9 @@ interface PlaceUnder {
  * While the ground comes or goes under such a thing, the eye is on its way between that place and the one that the pair of
  * the stars has under it. The plate under the place carries all of these ways.
  */
-function placeUnder(view: View, meant: Meant, ground: Ground): PlaceUnder {
+function placeUnder(known: Known, view: View, meant: Meant, ground: Ground): PlaceUnder {
   const { chosen, pin, angles, away, date, width } = view;
-  const { subject, fixed, rounds, chosenWay } = meant;
+  const { subject, fixed, chosenWay } = meant;
   const { body, depth } = ground;
   const isItself = subject.way.at(-1)?.id === chosen;
   const own = pin.follows === 'body' || !isItself ? placeOnGround(subject.way) : undefined;
@@ -475,17 +519,27 @@ function placeUnder(view: View, meant: Meant, ground: Ground): PlaceUnder {
     const pair = angles.ground ?? carry(byStars(), onItsPlate, 'back');
     return counted === plate ? overAtRest(pair, carried) : overAt(carry(pair, onItsPlate), carried);
   };
-  let over = own ? overAtRest(own.ground, carried) : named();
-  const coming = isHeld(meant) ? comingOf(ground.ball, width) : undefined;
+  const there = own ? overAtRest(own.ground, carried) : named();
+  let [over, before]: [Over, number?] = [there];
+  const coming = comingOf(ground.ball, width);
   if (coming) {
     const { edge, share } = coming;
-    const axesThen = groundAxes(body, fixed[depth] as Fixed, { ...rounds, date: edge });
-    const side = sideFrom(eachInto(axesThen, fromStars));
-    over = onTheWay(overAt(side, carriedBy(plate, body, edge)), over, 1 - softly(share));
+    // The ground as this view shows it at that instant, whether the date is at rest or races.
+    const then = roundsIn(known, { ...view, date: edge }, subject.way, fixed, ground);
+    if (isHeld(meant)) {
+      const side = sideFrom(eachInto(groundAxes(body, fixed[depth] as Fixed, then), fromStars));
+      over = onTheWay(overAt(side, carriedBy(plate, body, edge)), over, 1 - softly(share));
+    } else before = aheadOf(body, then);
   }
   const left = own ? leftOver(away, width).length : 0;
-  if (left > 0) over = onTheWay(named(), over, left);
-  return { over, ...(carried && { carried }), ...(own && { own }) };
+  const afterClick = (over: Over) => (left > 0 ? onTheWay(named(), over, left) : over);
+  return {
+    over: afterClick(over),
+    ...(carried && { carried }),
+    ...(own && { own }),
+    ...(coming && { goesTo: afterClick(there) }),
+    ...(before !== undefined && { before }),
+  };
 }
 
 /**
@@ -495,6 +549,11 @@ function placeUnder(view: View, meant: Meant, ground: Ground): PlaceUnder {
 export function plateOfPair({ pin }: View, chosenWay: Way, body: Outside): string | undefined {
   if (bodyUnder(chosenWay)?.id !== body.id) return undefined;
   return pin.follows === 'place' ? pin.rides : placeOnGround(chosenWay)?.plate;
+}
+
+/** By how many degrees a ground is told to have turned further than it has at the date. */
+function aheadOf({ id, frame: { turn } }: Outside, rounds: Rounds): number {
+  return turn ? degreesRound(turn, dateOfTurn(rounds, id, turn)) - degreesRound(turn, rounds.date) : 0;
 }
 
 /**
