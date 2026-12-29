@@ -32,7 +32,7 @@ You need Git and Node 22.18 or later. No account and no secret is needed for any
 | Get the tools, once in each copy | `npm ci` |
 | Build all that is published, into `dist/` | `npm run build`. It takes some minutes, because it cooks the worlds as well |
 | See what you have built | `node -e "import(path.resolve('tools/build/site.ts')).then(async ({ serveSite }) => console.log((await serveSite(process.cwd(), 'dist')).address))"`, then open the address that it says, with `omnia/` behind it, in Chrome |
-| Run every check | `npm run verify`. One share alone is quicker: `npm run verify brain`. The shares are cook, brain, pages, visits, engine, draw-a-to-f, draw, pictures and rest |
+| Run every check | `npm run verify`. One share alone is quicker: `npm run verify brain`. The shares are cook, brain, pages, visits, engine, draw-a-to-f, draw-g-to-p, draw, pictures and rest |
 | Run the tests of one folder or file | `npm test -- tests/load` |
 | Mend the layout of the code | `npm run fix` |
 | Check recipes, and cook a world alone into `cooked/` | `npm run check -- content/cosmos`, then `npm run cook -- content/cosmos` |
@@ -146,7 +146,7 @@ These stand until the owner says otherwise. The numbers lead to the owner's word
 ## How the work goes
 
 - One branch and one pull request for each change, with its tests and a page of its own in `docs/log`. Nothing goes straight into `main`.
-- GitHub runs ten checks. Those that a change cannot touch say so and are green at once.
+- GitHub runs eleven checks. Those that a change cannot touch say so and are green at once.
 - A pull request goes in as soon as it is green and joins `main` without a clash: `npm run merge -- 219 --wait`. Where two clash, the larger goes first ([CONTRIBUTING.md](../../CONTRIBUTING.md#merging)).
 - The number of a new decision note has to be free on every branch, and not on `main` alone. Look before you take one: `git fetch && for b in $(git branch -r | grep -v HEAD); do git ls-tree --name-only $b docs/decisions/; done | sort -u | tail`.
 - Never make a test, a gate or a limit weaker to get a green check. If one is wrong, a decision note says what is given up.
