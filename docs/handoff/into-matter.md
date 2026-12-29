@@ -37,7 +37,7 @@ npm run way -- brick --faces=0,-1,0 --from 0.3
 npm test -- tests/kit/looks tests/specimen tests/cook/content-of-matter.test.ts tests/content/made-of.test.ts
 ```
 
-The first three draw a way on the software chip and lay the pictures on a sheet. They cook no world, so a change to a recipe shows within a minute. The tests say whether every page fits, whether a way has a gap, and whether two solids share a face, which would flicker. Whoever changes a word in `content/cosmos` also runs `npm run check -- content/cosmos`.
+The first three draw a way on the software chip and lay the pictures on a sheet. They cook no world, so a change to a recipe shows within a minute. With `--each 6` they also name each place where something comes or goes at once. The tests say whether every page fits, whether a way has a gap, and whether two solids share a face, which would flicker. Whoever changes a word in `content/cosmos` also runs `npm run check -- content/cosmos`.
 
 ## How to make a new way
 
@@ -66,7 +66,7 @@ The leaf is the measure. It does seven things, and each new way does them too.
 - A block that is cut out of the ground says so with `top` and `surface`. The wash of that surface has to be the colour that the ground has in the picture from above.
 - A page holds 16,384 rows, 32 pieces, 16 clouds, 64 surfaces, 8,192 corners and 16,384 triangles, and a solid 32 flat sides. A good pattern on a simple solid costs a page nothing, and is often worth more than a thousand forms.
 - A visitor comes from the side `[-90, 45]`. The best side of everything faces south and up.
-- Dense things need `in the way: makes way` or `is cut`, or a cut face of their own. Otherwise the eye ends up inside a solid.
+- Dense things need `in the way: makes way` or `is cut`, or a cut face of their own. Otherwise the eye ends up inside a solid, and that vanishes in one picture. One solid alone may have a little `clear` instead, such as 0.1. It looks the same from afar, and thins out before the eye. That costs more to draw, so do not give it to a shell of many pieces.
 - Every function in `kit/looks/matter/*.wgsl` has a name that no other file there has. No list that is `const` in a shader is read with a changing number, because two makers of chips get that wrong.
 - The cook may only use sums that every machine rounds alike. `Math.sqrt` is one, and `Math.sin`, `Math.hypot` and `**` with a fraction are not (`tests/cook/same-bits.test.ts`).
 
