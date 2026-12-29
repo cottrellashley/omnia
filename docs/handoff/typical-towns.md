@@ -1,6 +1,6 @@
 # Handing on: a typical town at any place and any date, with its streets and houses
 
-State of 29 December 2026, 09:40 UTC. For an agent or a person who has nothing but this repository. Read [AGENTS.md](../../AGENTS.md) first.
+State of 29 December 2026, 10:20 UTC. For an agent or a person who has nothing but this repository. Read [AGENTS.md](../../AGENTS.md) first.
 
 ## What the owner wants
 
@@ -85,5 +85,7 @@ Copy a script to a file with the ending `ts` outside the repository, and call it
 - **A step that waits for nobody leaves a hole.** A picture asks for no level at all of which it would show more than so many tiles. With one row of solids between 5 km and the houses, a town was bare ground at some widths. So a step now stays for as long as the next one is not asked for (`hasToStay`), and a picture looks for houses in up to 96 tiles.
 - **A solid has to be about as deep as it is long.** Solids of 200 m by 12 m looked like barracks.
 - **From 5 km up a town showed large patches of grass and gravel.** The patches of a cover grow with the net that they are told on. In a town they are left out where the net is too coarse for them.
+- **So from afar a town shows only the first cover of its ground.** That was soil, and a green town looked like one in a desert between 5 km and 2 km wide. Whoever adds a ground for towns puts first what it should look like from afar.
+- **Most small tiles in a street were without it.** They were told of a street only where a corner of its line lay in them, and the corners lie up to 39 m from each other. The streets of the tiles beside them hid that, until a visitor was so near that those were no longer asked for. Now `liesOver` in `streets.ts` asks whether a stretch lies over some of the tile. Whatever is longer than a small tile needs such a question.
 - **Paris had huts in its middle in 1330,** because its first quarter keeps the plan of the time when it was laid out. A plan ends when its age ends, and the sorts of houses say up to which size of town they stand.
 - **Trees behind houses take the most time.** One place with up to 60 crowns is far quicker than a place for each tree.

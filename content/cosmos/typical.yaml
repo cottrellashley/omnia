@@ -769,13 +769,14 @@ kinds:
     waves: [{ across: 1700, high: 20, form: hills }]
     covers: [{ cover: grass }]
     stands: [{ sort: tree, apart: 70 }]
+  # From afar a town shows only the first of its covers. With grass there, it looks as green as it is close by.
   - name: town
     on: [land]
     only known: true
     life: { start: -10000 }
     waves: [{ across: 1700, high: 12, form: hills }]
     covers:
-      [{ cover: soil }, { cover: grass, share: 0.35, across: 25 }, { cover: gravel, share: 0.25, across: 12 }]
+      [{ cover: grass }, { cover: soil, share: 0.45, across: 25 }, { cover: gravel, share: 0.25, across: 12 }]
     stands: [{ sort: tree, apart: 28, on: [grass] }]
   # Where it hardly rains no grass grows between the houses, and trees are few.
   - name: dry town
