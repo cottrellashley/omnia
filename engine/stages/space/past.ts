@@ -56,7 +56,10 @@ export function pastOf(now: Stand, before: Stand): Past | undefined {
   const brighter = now.bright / before.bright;
   if (now.of !== before.of || !(brighter < TOO_BRIGHT && brighter > 1 / TOO_BRIGHT)) return undefined;
   const { eye, right, up, toward, radius, isFlat } = now;
-  const moved = eye.map((part, at) => (part - (before.eye[at] as number)) / radius) as unknown as Spot;
+  // Its own radius measures each picture. So while the thing grows, the same matter is found further in.
+  const moved = eye.map((part, at) => {
+    return part / radius - (before.eye[at] as number) / before.radius;
+  }) as unknown as Spot;
   const back = (way: Spot): Spot => [-way[0], -way[1], -way[2]];
   const row = (way: Spot): Row => [dot(right, way), dot(up, way), -dot(toward, way), dot(moved, way)];
   const out = Math.hypot(...eye) / radius;

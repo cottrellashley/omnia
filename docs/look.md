@@ -97,7 +97,7 @@ The rules stand as code in `kit/shaders/drawn.wgsl`, and their numbers in `kit/l
 |---|---|
 | Where a thing ends before another. The line lies beside the nearer of the two, on what is behind it, so it never covers a chimney that is a few pixels wide ([D-0203](decisions/0203-shadows-ink-and-edges.md)) | 0.7 for a small step, up to 1 where 20 m or more lie behind |
 | Where one side of a thing meets another | 0.72, on one of the two sides only |
-| Round a tree | 0.6 |
+| Round a tree | 0.6 where its crown is 14 pixels wide, down to 0.15 where it is 3 ([D-0189](decisions/0189-woods-by-rule.md)) |
 | Round a bridge, a car or a ship | 0.85, and 0.4 for its folds |
 | Along a coast, a bank or a pier | 0.9 of the ink, at every width. It lies on the land |
 | Round a brick, a pane, or the stones of a street | By the material, which says how far its edge is |

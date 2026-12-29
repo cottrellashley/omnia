@@ -15,7 +15,7 @@ import { wayTo } from './tree.ts';
  * whole is as large in the picture as at the end of the ruler of the release.
  */
 
-const { standsForPartOf, standsForDoublings, goesAlongWithin } = limits.pictures.whole;
+const { standsForPartOf, standsForDoublings, slowsForDoublings, goesAlongWithin } = limits.pictures.whole;
 
 /** Where the ruler ends on a date, in metres. */
 export function widestOn(known: Known, chosen: Id, date: ExactDate): number {
@@ -26,16 +26,22 @@ export function widestOn(known: Known, chosen: Id, date: ExactDate): number {
 
 /**
  * How large the whole is on a date, or how large it is soon. At the start of its growth it swells in a picture that stands
- * still, until it fills as much of that as it ever does. From then on the picture goes along with it.
+ * still, until it fills as much of that as it ever does. From then on the picture goes along with it. It does not begin to
+ * do so all at once, or the whole would stop dead in the picture.
  */
 export function roomFor(whole: Outside, date: ExactDate): number {
   const { growth } = whole;
   if (!growth) return sizeAt(whole, date);
-  const least = Math.min(...growth.sizes.map(({ metres }) => metres));
-  // One that begins far smaller than a pixel would be lost from sight for most of the first part of its growth.
-  const swells = Math.min(2 ** standsForDoublings, (largestOf(growth) / least) ** (1 / standsForPartOf));
-  const stands = least * swells;
-  return Math.max(sizeAt(whole, date), stands);
+  const [size, least] = [sizeAt(whole, date), Math.min(...growth.sizes.map(({ metres }) => metres))];
+  // In doublings. One that begins far smaller than a pixel would be lost from sight for most of the first part of its growth.
+  const swells = Math.min(standsForDoublings, Math.log2(largestOf(growth) / least) / standsForPartOf);
+  const stands = least * 2 ** swells;
+  const slows = Math.min(slowsForDoublings, swells);
+  const past = Math.log2(size / stands);
+  if (past <= -slows) return stands;
+  if (past >= slows) return size;
+  // In between it takes up the growth evenly: none of it at first, half of it in the middle, and all of it at last.
+  return stands * 2 ** ((past + slows) ** 2 / (4 * slows));
 }
 
 function largestOf({ sizes }: NonNullable<Outside['growth']>): number {
