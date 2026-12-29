@@ -115,7 +115,7 @@ const REACHES = 1.25;
 /** Whoever finds a shore in them reads them so many widths of the pen aside. `cover.wgsl` does it. */
 const LOOKS_ASIDE = 7;
 
-/** The three pictures of what covers the ground close by, for whoever lays something into them. */
+/** The three pictures of what covers the ground close by, for whoever lays something into them. It needs `EYE` too. */
 export const LAID = {
   file: 'kit/shaders/laid.wgsl',
   code: `${laidCode}\nconst COVER_REACHES = ${REACHES};\nconst LOOKS_ASIDE = ${LOOKS_ASIDE}.0;\n`,

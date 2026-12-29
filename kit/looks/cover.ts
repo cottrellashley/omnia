@@ -13,9 +13,10 @@ import workedCode from './worked.wgsl?raw';
  * tend. Each sort that nobody has built on has a file of its own in `wilds`.
  */
 
-/** What else is painted or built on these grounds. */
+/** What else shows on these grounds. */
 const PAINTS = {
   DARK_WOOD: '#54483c',
+  DEEP_ICE: '#4d7f9c',
   STEEL: '#9d9a95',
   WHITE_PAINT: '#d9d8d2',
   YELLOW_PAINT: '#c9a53a',

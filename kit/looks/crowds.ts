@@ -14,10 +14,15 @@ export interface SortOfCrowd {
    * it is high.
    */
   readonly counts?: number;
-  /** How strongly it stirs up the water, from 0 to 1. Without this it leaves no foam. */
+  /** How strongly a boat stirs up the water, from 0 to 1. What has none here stands on dry ground. */
   readonly foam?: number;
   /** The light that it throws on the ground by night. */
   readonly light?: ThrownLight;
+  /**
+   * From so many pixels on, along its longest side, it is drawn with the shape that it has close by. Without this it is 48.
+   * What has many thin parts begins later.
+   */
+  readonly closeFrom?: number;
 }
 
 /** A light that falls on the ground. All lengths are in metres. */
@@ -34,7 +39,7 @@ export interface ThrownLight {
 /** What a car throws ahead of it. */
 const HEADLIGHTS: ThrownLight = { lamp: [0, 2.35, 0.65], beam: 17 };
 
-/** The number of a sort is its place in this list, so add at the end. There is room for 16. */
+/** The number of a sort is its place in this list, so add at the end. There is room for 32. */
 export const CROWDS = [
   { name: 'broadleaf', shows: 'trees with a round crown', measures: 'its own' },
   { name: 'conifer', shows: 'trees that run to a point', measures: 'its own' },
@@ -54,6 +59,120 @@ export const CROWDS = [
     shows: 'cars, every sixth of them a yellow cab, with a bus here and there',
     measures: [4.7, 1.85, 1.5],
     light: HEADLIGHTS,
+  },
+  {
+    name: 'cart',
+    shows: 'carts with one horse and wagons with two, each with its load',
+    measures: [6, 1.8, 2.2],
+    closeFrom: 110,
+  },
+  {
+    name: 'coach',
+    shows: 'closed coaches with two horses, and open chaises with one',
+    measures: [5.8, 1.7, 2.6],
+    closeFrom: 110,
+  },
+  { name: 'rider', shows: 'people on horses', measures: [2.5, 0.75, 2.5] },
+  {
+    name: 'omnibus',
+    shows: 'long coaches for many, with two horses',
+    measures: [8.2, 1.95, 3],
+    closeFrom: 150,
+  },
+  {
+    name: 'horse car',
+    shows: 'cars on rails, with two horses',
+    measures: [9.6, 2.1, 2.9],
+    closeFrom: 170,
+  },
+  {
+    name: 'gas lamp',
+    shows: 'street lamps with a flame behind glass',
+    measures: [0.35, 0.4, 3.6],
+    counts: 2,
+    light: { lamp: [0, 0, 3.2] },
+  },
+  {
+    name: 'person in breeches or gown',
+    shows: 'people on foot, the men in breeches and with broad hats, the women in long gowns',
+    measures: [0.65, 0.65, 1.75],
+    counts: 1,
+  },
+  {
+    name: 'person in tall hat or bonnet',
+    shows: 'people on foot, the men with tall hats, round hats and caps, the women in wide skirts',
+    measures: [0.6, 0.7, 1.8],
+    counts: 1,
+  },
+  {
+    name: 'person in soft hat',
+    shows: 'people on foot, nearly all with hats, in coats that come down to the knee',
+    measures: [0.5, 0.6, 1.8],
+    counts: 1,
+  },
+  {
+    name: 'early car',
+    shows: 'high and narrow cars on wheels with spokes, open or closed, and small vans',
+    measures: [3.4, 1.7, 1.95],
+    closeFrom: 80,
+    light: { lamp: [0, 1.5, 1], beam: 11 },
+  },
+  {
+    name: 'streetcar',
+    shows: 'electric cars on rails',
+    measures: [11, 2.5, 3.1],
+    closeFrom: 90,
+    light: { lamp: [0, 5.6, 1.1], beam: 15 },
+  },
+  {
+    name: 'sailing ship',
+    shows: 'ships, brigs and schooners with their sails set',
+    measures: [42, 14, 33],
+    closeFrom: 150,
+    foam: 0.3,
+  },
+  {
+    name: 'ship at rest',
+    shows: 'the same ships with their sails rolled up, for those that lie at a pier',
+    measures: [42, 14, 33],
+    closeFrom: 150,
+    foam: 0,
+  },
+  {
+    name: 'sloop',
+    shows: 'broad boats with one mast and one large sail',
+    measures: [24, 9, 27],
+    closeFrom: 120,
+    foam: 0.35,
+  },
+  {
+    name: 'steamboat',
+    shows: 'long white boats with a wheel on each side',
+    measures: [74, 18.8, 17],
+    closeFrom: 150,
+    foam: 1,
+  },
+  {
+    name: 'steam ferry',
+    shows: 'ferries with a wheel on each side, which go both ways',
+    measures: [50, 17.6, 15],
+    closeFrom: 150,
+    foam: 0.8,
+  },
+  {
+    name: 'canoe',
+    shows: 'boats cut out of one trunk, with three who paddle',
+    measures: [7.4, 1.3, 1.25],
+    counts: 5,
+    closeFrom: 110,
+    foam: 0.12,
+  },
+  {
+    name: 'liner',
+    shows: 'ships that carry people over an ocean, with four funnels',
+    measures: [220, 25, 52],
+    closeFrom: 260,
+    foam: 0.7,
   },
 ] as const satisfies readonly SortOfCrowd[];
 

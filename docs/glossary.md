@@ -55,6 +55,8 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | Reach | How far everything in a thing or a specimen lies from its middle at most |
 | Typical | Laid out by rule from what is known of a place and a date, where no record exists. Always marked |
 | A kind of ground | What typical ground can be at a place, such as a sand desert or a needle wood. It has a climate and years of its own |
+| A made page | A page that nobody cooks. The visitor's own machine makes it from rules, and its name says all that it is made from |
+| What is there | Which surfaces and which kinds of ground lie on a cell of a globe at a date. It is found before any made ground, for 39 km at once |
 | Known ground | Which kinds of ground lay where on a globe, as maps tell. It comes before what the climate would bring there |
 | The reach of a town | How many metres from its middle its last houses stood, or its wall |
 | Nothing here | What a view says of a place where nothing is |

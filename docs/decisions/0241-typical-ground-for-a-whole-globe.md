@@ -32,7 +32,7 @@
 
 ## What it changes
 
-[Design](../design.md), "The middle of the zoom". [Requirements](../requirements.md), R64. [Plan](../plan.md), "The repository". The [glossary](../glossary.md). `contract/`, `kit/`, `cook/block.ts`, `tools/climate` and `content/cosmos`. The engine does not lay this ground yet. That is the next change.
+[Design](../design.md), "The middle of the zoom". [Requirements](../requirements.md), R64. [Plan](../plan.md), "The repository". The [glossary](../glossary.md). `contract/`, `kit/`, `cook/block.ts`, `tools/climate` and `content/cosmos`. [D-0250](0250-ground-that-is-made-where-it-is-seen.md) says how the engine lays this ground.
 
 ## How it is tested
 
