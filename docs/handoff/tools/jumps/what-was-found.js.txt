@@ -1,0 +1,7 @@
+const by = new Map();
+for (const f of ctx.found) {
+  const name = f.name ? f.name.replace(/small-world-\d+/g, 'small-world-N').replace(/block:cosmos\//g, '') : 'NOT A NUMBER ' + f.wrong[0].replace(/\d+/g, 'N');
+  const g = by.get(name) ?? { many: 0, most: 0, at: [], ids: new Set() };
+  g.many += 1; g.ids.add(f.id); if ((f.by ?? 9) > g.most) { g.most = f.by ?? 9; g.worst = f; } g.at.push(f.width); by.set(name, g);
+}
+return [...by].sort((a, b) => b[1].many - a[1].many).slice(0, 60).map(([n, g]) => `${String(g.many).padStart(5)}x ${g.ids.size} things, by ${g.most.toFixed(2)} at ${g.worst?.width.toExponential(2)} (${JSON.stringify(g.worst?.x)} to ${JSON.stringify(g.worst?.y)}), from ${Math.max(...g.at).toExponential(1)} to ${Math.min(...g.at).toExponential(1)}: ${n}`).join('\n');

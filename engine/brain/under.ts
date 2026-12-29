@@ -6,7 +6,7 @@ import type { ExactDate } from '../../contract/time/dates.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import type { Known } from '../plan/known.ts';
 import type { Need, RestsOn, YearSeen } from '../plan/plan.ts';
-import type { PartOfBuilding, ThrownBack, WhenMet } from '../plan/shapes.ts';
+import type { PartName, PartOfBuilding, ThrownBack, WhenMet } from '../plan/shapes.ts';
 import type { BallSeen } from './globe.ts';
 import { type GroundOnBall, heightsUnder } from './land.ts';
 import { axesOfPlate } from './layers.ts';
@@ -231,10 +231,18 @@ function fastestIn(metre: number, shortest: number): number {
   return shortest === 0 ? Number.POSITIVE_INFINITY : 1 / (crossesAtMostOneIn * metre * shortest);
 }
 
+/** What a part counts as where its ground says nothing of it by name. A needle and a blade of grass are leaves as well. */
+const COUNTS_AS: Partial<Record<PartName, PartName>> = {
+  needle: 'leaf',
+  frond: 'leaf',
+  blade: 'leaf',
+  moss: 'leaf',
+};
+
 /** What a part is made of, by what its ground says of its look and its colour, or else of all that look like it. */
 function madeOf(part: PartOfBuilding, { built }: GroundOutside): Substance | undefined {
   if (!built) return undefined;
-  if ('part' in part) return built.parts[part.part];
+  if ('part' in part) return built.parts[part.part] ?? built.parts[COUNTS_AS[part.part] ?? part.part];
   const [isLikeIt, most] =
     'walls' in part
       ? [(one: OfOneColour) => 'walls' in one && one.walls === part.walls, built.walls[part.walls]]

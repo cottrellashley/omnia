@@ -1,0 +1,29 @@
+// Lets time run, picture by picture, as the page does with its button, and looks for uneven steps.
+const { leaves, bad, compare } = ctx.jumps();
+const t0 = Date.now();
+const { chosen, width, from, stars = [116, 20], ground, pace = 'flow', most = 0.12, name, until } = ctx.RUN;
+const start = ctx.world.release.start;
+if (!ctx.run || ctx.run.name !== name) {
+  const life = ctx.known.thing(`block:${chosen}`);
+  const view = { ...ctx.world.release.firstView, chosen: `block:${chosen}`, pin: { follows: ctx.RUN.follows ?? 'body' }, angles: { stars, ...(ground && { ground }) }, width, date: from ?? start, pace: { days: 0, nanoseconds: 0 } };
+  ctx.run = { name, walk: ctx.walk(view), n: 0, found: [], before: undefined, marks: [] };
+  ctx.run.walk.next({ open: view });
+  ctx.run.walk.next({ pace });
+}
+const r = ctx.run;
+let over = false;
+while (Date.now() - t0 < 52000) {
+  const view = r.walk.next(); r.n += 1;
+  const plan = ctx.plan(view);
+  const wrong = bad(plan);
+  if (wrong.length) r.found.push({ id: name, n: r.n, day: view.date.day, width: view.width, name: 'NOT A NUMBER ' + wrong[0], by: 9 });
+  const now = leaves(plan);
+  if (r.before) for (const [what, by, x, y] of compare(r.before, now, most, r.width / view.width)) r.found.push({ id: name, n: r.n, day: view.date.day, width: view.width, name: what, by, x, y });
+  r.before = now; r.width = view.width;
+  if (r.n % 240 === 1) r.marks.push(`${r.n}: ${(view.date.day / 365.2425e6).toFixed(3)} My, ${view.width.toExponential(2)} m, things ${plan.things.length}`);
+  if (r.n > 60 && JSON.stringify(view.pace) === '{"days":0,"nanoseconds":0}') { over = true; break; }
+  if (r.n > 9000) { over = true; break; }
+}
+const by = new Map();
+for (const f of r.found) { const k = f.name.replace(/block:cosmos\//g, ''); const g = by.get(k) ?? { many: 0, most: 0 }; g.many += 1; if (f.by > g.most) { g.most = f.by; g.w = f; } by.set(k, g); }
+return `${name}: ${r.n} pictures${over ? ', over' : ', goes on'}, ${r.found.length} uneven\n${r.marks.slice(-40).join('\n')}\n` + [...by].sort((a, b) => b[1].most - a[1].most).slice(0, 40).map(([k, g]) => `${String(g.many).padStart(5)}x by ${g.most.toFixed(2)} at picture ${g.w.n}, ${(g.w.day / 365.2425e6).toFixed(4)} My, ${g.w.width.toExponential(2)} m (${JSON.stringify(g.w.x)} to ${JSON.stringify(g.w.y)}): ${k}`).join('\n');

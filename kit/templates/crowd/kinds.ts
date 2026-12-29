@@ -1,4 +1,5 @@
 import { CROWDS, type NameOfCrowd } from '../../looks/crowds.ts';
+import type { NameOfPlant } from '../../looks/plants.ts';
 import { barge, boatFromAfar, ferry, greatFerry, sail, tug, yacht } from './boats.ts';
 import {
   bus,
@@ -223,8 +224,8 @@ const alone = (shape: Shape, paint?: Colour): readonly Kind[] => [
   { shape, of64: KINDS, ...(paint && { paint }) },
 ];
 
-/** What each sort looks like. Trees are drawn by themselves. */
-const MODELS: Readonly<Record<Exclude<NameOfCrowd, 'broadleaf' | 'conifer'>, () => readonly Kind[]>> = {
+/** What each sort looks like. Plants are drawn by themselves. */
+const MODELS: Readonly<Record<Exclude<NameOfCrowd, NameOfPlant>, () => readonly Kind[]>> = {
   car: () => [...cars(KINDS - VANS), vans()],
   'car or cab': () => {
     const [close, street, afar] = CAR();
@@ -272,7 +273,7 @@ const MODELS: Readonly<Record<Exclude<NameOfCrowd, 'broadleaf' | 'conifer'>, () 
 };
 
 /**
- * Makes each of the 64 things that one of a sort may be, by the place of the sort in CROWDS. Trees have none. Whoever needs
+ * Makes each of the 64 things that one of a sort may be, by the place of the sort in CROWDS. Plants have none. Whoever needs
  * them again keeps them.
  */
 export function kindsOf(look: number): readonly Kind[] {

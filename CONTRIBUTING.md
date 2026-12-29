@@ -40,6 +40,8 @@ These commands help on the way.
 | `npm run way -- water --state frozen` | Draws the way from a surface down into a material picture by picture on the software chip, and lays the pictures on a sheet in `film/way`. It cooks no world, so it shows a change to a recipe in `content/matter` within a minute. `--from 1e-3 --to 1e-6 --each 2` gives the widths in metres and how many pictures there are for each halving, `--faces=0,-1,0` stands the surface up as a wall that faces south, and `--side=20,60 --beat 3` turn the view and let what moves go on |
 | `npm run numbers -- <file>` | Reads a file of numbers from the rig, and says which limits it holds and which it misses |
 | `npm run merge -- 105 --wait` | Merges pull request 105 into `main` as soon as its turn has come. "Merging" below says when that is. With `--look` in place of `--wait` it only says so, and merges nothing |
+| `node tools/film/play.ts <plan.json>` | Does on the page what a hand does, such as turning the wheel or letting time run, and keeps pictures of what comes. `tools/film/plans` has two plans, and `tools/film/steps.ts` says what one can hold. With `--software` it opens no window, and draws on the software chip |
+| `node tools/verify/quick.ts` | Runs every check of the one command that takes no test and draws nothing, in a quarter of a minute |
 
 A file of tests is named like `tests/oracles/pin.test.ts`, and one that draws like `tests/gpu/ball.chip.test.ts`. Under any other name its tests would never run, so the command refuses it. It also refuses a test that is skipped or still to be written.
 
