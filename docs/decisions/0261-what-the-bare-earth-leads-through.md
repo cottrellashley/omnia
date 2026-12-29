@@ -26,6 +26,8 @@
 
 **The open sea stays light as one comes close.** Seen from above, deep water is nearly black. That is how a satellite sees it, and a camera a few metres over it does not: each small wave shows it some of the sky. So the sea gets that light once a pixel is as small as a wave, and the block that rises from it is as light as the water round it. A solid takes on the colour of the surface as well. What one sees into only gets as light as it, because the things in it have colours of their own.
 
+**The ground keeps its light where the Sun stands low.** A drawn ground is as light at every hour of the day, and one that a camera sees is not. So where the Sun stood nine degrees up, ice went grey between 2 m and 20 cm, and white again in the light of the sample. An eye gets used to a low lamp instead. So as the picture goes over to what a camera sees, it lets in more light, until the ground is as light as under a lamp 44 degrees up. Under seven degrees it lets in no more than at seven, and the night stays dark. In front of a block that rises, this change begins where the block begins to show. It used to be half done by then, and the light jumped a little.
+
 **What is rare is brought together.** In one block of the sea swim krill and a jelly, though a visitor would seldom find both. How large each thing is follows its sources. How many there are and where they lie is arranged by eye, and each step says so in its recipe.
 
 **The numbers that tell a pipeline which looks it knows are as many as the list needs.** The kit has 78 looks for matter now, and two numbers have room for 64.
@@ -46,12 +48,13 @@
 
 ## What it changes
 
-`content/matter`: `ice.yaml`, `ice-deep.yaml`, `sea-water.yaml`, `sea-deep.yaml`, `rock.yaml`, `rock-deep.yaml`, `brick.yaml`, `brick-within.yaml` and `materials.yaml`. `kit/looks/matter`: `ice.wgsl`, `crystal-face.wgsl`, `sea.wgsl`, `shell.wgsl`, `gneiss.wgsl`, `zircon.wgsl`, `kiln.wgsl` and `matter.ts`. In `content/cosmos` the Earth's ball, its old seas and its old lands say what they are made of anew. [Change 0016](../changes/0016-into-matter.md): the tables of the ways.
+`content/matter`: `ice.yaml`, `ice-deep.yaml`, `sea-water.yaml`, `sea-deep.yaml`, `rock.yaml`, `rock-deep.yaml`, `brick.yaml`, `brick-within.yaml` and `materials.yaml`. `kit/looks/matter`: `ice.wgsl`, `crystal-face.wgsl`, `sea.wgsl`, `shell.wgsl`, `gneiss.wgsl`, `zircon.wgsl`, `kiln.wgsl` and `matter.ts`. The light of the ground on the way in is in `engine/brain/matter.ts`, and the eye of the shaders holds how much of it is let in. In `content/cosmos` the Earth's ball, its old seas and its old lands say what they are made of anew. [Change 0016](../changes/0016-into-matter.md): the tables of the ways.
 
 ## How it is tested
 
 - `tests/cook/content-of-matter.test.ts`: every page of the four ways fits into its room, and no width down to the end of the ruler is left without a picture or a labelled diagram.
 - `tests/content/made-of.test.ts`: the sea is sea water today and in the far past, old green land is soil, and old bare land is rock.
 - `tests/kit/looks/matter.test.ts`: each look has a bit of its own among all numbers, and no two files give one name to two things.
+- `tests/brain/matter.test.ts`: under a lamp from 7 to 44 degrees level ground gets the same light, it never falls as the lamp rises, and it changes by small steps alone. `tests/draw/matter.chip.test.ts` holds a drawn ground under a lamp of 25 degrees against the same under 50.
 - Each whole way was drawn at 47 widths, from 3 metres to a fifth of a millionth of a millimetre, and looked at beside the leaf.
 - They belong to gates 1 and 3.

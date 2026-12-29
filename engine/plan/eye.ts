@@ -17,6 +17,8 @@ export interface Sight {
   readonly inked: number;
   /** How many of the windows and lamps are lit: 0 by day, and 1 by night. Without this, none is. */
   readonly lit?: number;
+  /** How many times as much light the eye lets in, where it has got used to a lamp that stands low. Without this, once. */
+  readonly used?: number;
   /** Where the pictures of what covers the ground lie. Without this they lie round the middle of the picture. */
   readonly cover?: CoverSeen;
 }
@@ -38,7 +40,8 @@ export function sightOf(plan: Plan, pixels: Sight['pixels']): Sight {
   const short = 2 * Math.min(across, down);
   const { perspective = 0 } = plan.eye ?? {};
   const drawn = drawnAt(plan);
-  return { reach: [across / short, down / short], pixels, perspective, drawn, inked: drawn };
+  const used = plan.samples?.used ?? 1;
+  return { reach: [across / short, down / short], pixels, perspective, drawn, inked: drawn, used };
 }
 
 /** A globe goes over into ink and colour between these two widths, in radii of it. */
@@ -90,12 +93,14 @@ export function nearestOver({ centre, things }: Plan, { reach }: Sight, high: nu
 
 /** The numbers of a sight as the chip reads them. Something in the picture lies so far before its middle. */
 export function numbersOf(
-  { reach, pixels, perspective, drawn, inked, lit = 0, cover = IN_THE_MIDDLE }: Sight,
+  { reach, pixels, perspective, drawn, inked, lit = 0, used = 1, cover = IN_THE_MIDDLE }: Sight,
   nearest = 0,
 ): Float32Array<ArrayBuffer> {
   const depths = depthsFor(perspective, nearest);
   const { up, fine } = cover;
-  return new Float32Array([...reach, ...pixels, ...depths, perspective, drawn, inked, lit, up, fine]);
+  const numbers = new Float32Array(SIGHT_BYTES / Float32Array.BYTES_PER_ELEMENT);
+  numbers.set([...reach, ...pixels, ...depths, perspective, drawn, inked, lit, up, fine, used]);
+  return numbers;
 }
 
 const IN_THE_MIDDLE: CoverSeen = { up: 0, fine: 1 };
@@ -116,7 +121,7 @@ export function depthOf(toward: number, { perspective }: Sight): number {
 }
 
 /** The size of those numbers in bytes. */
-export const SIGHT_BYTES = 48;
+export const SIGHT_BYTES = 64;
 
 /** A box in the picture: from its left and its bottom to its right and its top, in widths from the middle. */
 export type Box = readonly [left: number, bottom: number, right: number, top: number];

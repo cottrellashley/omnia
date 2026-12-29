@@ -119,6 +119,7 @@ fn light(@builtin(position) pixel: vec4f) -> @location(0) vec4f {
       if next == with_air[0] { break; }
     }
   }
+  sum *= eye.used;
   // The last number is for the ink, which says there how an edge cuts the pixel.
   if !IS_DRAWN || eye.drawn <= 0 { return vec4f(sum, 0); }
   if eye.drawn >= 1 { return vec4f(wash, 0); }
