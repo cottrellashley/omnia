@@ -1,15 +1,17 @@
 import type { Building, Style } from '../../../../contract/buildings.ts';
-import { stepOfSize } from '../../../../contract/lives.ts';
+import { FACES_A_PAGE, STAYS_A_PAGE, stepOfSize } from '../../../../contract/lives.ts';
 import { degreesOf, type Offset } from '../../../../contract/plane.ts';
 import { thrown } from '../../../../contract/seeds.ts';
 import { type Direction, directionIn, type Tile } from '../../../../contract/tiles.ts';
 import type { TypicalHouse, TypicalTowns } from '../../../../contract/towns.ts';
 import { dressOf } from '../../building/dress.ts';
+import { mostFacesOf } from '../../building/faces.ts';
 import { solidOn } from '../../building/from-recipe.ts';
 import { byteOf, bytesOf, UNSEEN, type WallSight } from '../../building/packed.ts';
 import { areaOf, planOf, type Ring } from '../../building/polygon.ts';
+import type { Solid } from '../../building/solid.ts';
 import { placedIn, type StayMade } from '../placed.ts';
-import { type HouseThere, housesIn } from './houses.ts';
+import { type HouseThere, housesIn, type Neighbour } from './houses.ts';
 import { type Block, type Box, middleOf, type Quarter, type TownLaid } from './plan.ts';
 import { inShades, shadesOf } from './shades.ts';
 import { type Days, suitedIn, type Town } from './town.ts';
@@ -43,18 +45,56 @@ export function* housesOnTile(
   const { town } = laid;
   const suited = suitedIn(rules.houses, town.of);
   const styles = stylesOf(rules);
+  const built: Built[] = [];
   for (const quarter of laid.quartersIn(boxOf(town, on.tile, 0))) {
     for (const block of quarter.blocks) {
       if (block.isSquare || !reachesInto(on, town, quarter, block)) continue;
       for (const house of housesOnce(town, quarter, block, suited, styles, asked)) {
-        const way = town.wayOf(house.middle);
-        const at = on.inTile(way);
-        if (!at || at[0] < 0 || at[1] < 0 || at[0] >= 1 || at[1] >= 1 || !under.isOpen(way, at)) continue;
-        const made = houseAsMade(house, styles.get(house.of.style) as Style, at, { town, on, under });
-        if (made) yield made;
+        const one = builtOn(house, town, on, under);
+        if (one) built.push(one);
       }
     }
   }
+  const all = withRoom(built, asked, (one) => {
+    return asSolid(one, styles.get(one.house.of.style) as Style, town, on);
+  });
+  // A house in the next tile may have found no room there, so nobody relies on it.
+  const there = new Set(all.map(({ house }) => house.middle));
+  for (const one of all) yield asMade(one, ({ middle }) => there.has(middle));
+}
+
+/**
+ * As many houses as a page has room for. Those come first that stand there for the longest of its days, so that on any one
+ * day few plots are empty for want of room.
+ */
+function withRoom(
+  built: readonly Built[],
+  { from, to }: Days,
+  solidOf: (one: Built) => HouseAsSolid | undefined,
+): readonly HouseAsSolid[] {
+  const counts = new Map(
+    built.map((one) => {
+      const { house } = one;
+      return [
+        one,
+        [Math.min(house.to, to) - Math.max(house.from, from), thrown(house.seed, LEFT_OUT)],
+      ] as const;
+    }),
+  );
+  const all: HouseAsSolid[] = [];
+  let faces = 0;
+  const inOrder = built.toSorted((one, other) => {
+    const [[long, chance], [asLong, itsChance]] = [counts.get(one), counts.get(other)] as [Offset, Offset];
+    return asLong - long || itsChance - chance;
+  });
+  for (const one of inOrder) {
+    if (all.length === STAYS_A_PAGE) break;
+    const made = solidOf(one);
+    if (!made || faces + made.faces > FACES_A_PAGE) continue;
+    faces += made.faces;
+    all.push(made);
+  }
+  return all;
 }
 
 /** A tile, and where a way from the middle of the globe comes through it, by its shares from the left and the bottom. */
@@ -140,13 +180,45 @@ export const STEEPEST = 0.4;
 /** The seeds of the looks of one house. */
 const [WALLS, ROOF, OWN, LEFT_OUT] = [21, 22, 23, 24] as const;
 
-function houseAsMade(
-  house: HouseThere,
-  style: Style,
-  at: Offset,
-  { town, on, under }: { readonly town: Town; readonly on: OnTile; readonly under: UnderHouses },
-): HouseMade | undefined {
+/** A house that gets built on a tile. */
+interface Built {
+  readonly house: HouseThere;
+  /** Where its middle lies in the tile, and how high the ground is there. */
+  readonly at: Offset;
+  readonly height: number;
+  /** How far the ground falls away from there under the rest of it. */
+  readonly falls: number;
+}
+
+/** Nobody builds in water, on ground that another town has, or on a cliff. */
+function builtOn(house: HouseThere, town: Town, on: OnTile, under: UnderHouses): Built | undefined {
+  const way = town.wayOf(house.middle);
+  const at = on.inTile(way);
+  if (!at || at[0] < 0 || at[1] < 0 || at[0] >= 1 || at[1] >= 1 || !under.isOpen(way, at)) return undefined;
   const height = under.heightAt(at);
+  const lowest = house.outline.reduce((least, corner) => {
+    const place = on.inTile(town.wayOf(corner));
+    return place ? Math.min(least, under.heightAt(place)) : least;
+  }, height);
+  const falls = height - lowest;
+  const wide = Math.sqrt(Math.abs(areaOf(house.outline)));
+  return falls > STEEPEST * wide ? undefined : { house, at, height, falls };
+}
+
+/** A house with all that its page tells of it, but for what stands before its walls. */
+interface HouseAsSolid extends Built {
+  readonly place: Pick<StayMade, 'across' | 'up'>;
+  readonly style: Style;
+  readonly solid: Solid;
+  readonly faces: number;
+  /** Its walls, in the order in which the solid has them. */
+  readonly sides: readonly Side[];
+  readonly yard: Ring | undefined;
+}
+
+function asSolid(built: Built, style: Style, town: Town, on: OnTile): HouseAsSolid | undefined {
+  const { house, at, falls } = built;
+  const { of, seed, middle, ridge, height } = house;
   const { sheet, ...place } = placedIn(on.tile, at, on.radius);
   const onSheet = (corner: Offset) => sheet.offsetOf(town.wayOf(corner));
   const sides = sidesOf(house);
@@ -154,19 +226,16 @@ function houseAsMade(
   const [outline, yards] = [sides.map(({ from }) => onSheet(from)), yard ? [yard.map(onSheet)] : []];
   const plan = planOf(outline, yards);
   if (!plan) return undefined;
-  const lowest = outline.reduce((least, [x, y]) => {
-    return Math.min(least, under.heightAt([at[0] + x / on.metres[0], at[1] + y / on.metres[1]]));
-  }, height);
-  // Nobody builds on a cliff.
-  if (height - lowest > STEEPEST * Math.sqrt(Math.abs(areaOf(plan.outline)))) return undefined;
-  const { of, seed, middle, ridge } = house;
-  const told = { style: of.style, outline, yards, height: house.height };
-  const solid = solidOn(plan, { ...told, along: wayOnSheet(onSheet, middle, ridge) }, style, {
-    falls: height - lowest,
-    chance: Math.floor(256 * thrown(seed, OWN)),
-  });
+  const told = { style: of.style, outline, yards, height, along: wayOnSheet(onSheet, middle, ridge) };
+  const solid = solidOn(plan, told, style, { falls, chance: Math.floor(256 * thrown(seed, OWN)) });
+  return { ...built, place, style, solid, faces: mostFacesOf(solid), sides, yard };
+}
+
+function asMade(one: HouseAsSolid, isThere: (next: Neighbour) => boolean): HouseMade {
+  const { house, place, height, style, solid, faces, sides, yard } = one;
+  const { plan } = solid;
   const many = plan.outline.length + (plan.yards[0]?.length ?? 0);
-  const walls = [...wallsRound(house, sides), ...(yard ? wallsOfYard(yard, house.height) : [])];
+  const walls = [...wallsRound(house, sides, isThere), ...(yard ? wallsOfYard(yard, house.height) : [])];
   return {
     ...place,
     height,
@@ -177,10 +246,10 @@ function houseAsMade(
       walls: walls.length === many ? walls : Array.from({ length: many }, () => OPEN),
       roof: OVER_ROOFS,
     }),
-    faces: many + FACES_OF_ROOF * plan.outline.length,
+    faces,
     from: house.from,
     to: house.to,
-    chance: thrown(seed, LEFT_OUT),
+    chance: thrown(house.seed, LEFT_OUT),
   };
 }
 
@@ -219,23 +288,26 @@ function turnedRight(ring: Ring): Ring {
 const OPEN: WallSight = { look: 'seen', rise: 0, gap: 0 };
 /** How much of the sky a roof sees in a town, from 0 to 255. Whatever is higher takes some of it. */
 export const OVER_ROOFS = 242;
-/** So many faces at most lie on a roof for each corner of the house. */
-export const FACES_OF_ROOF = 4;
 /** A wall is as high as the one beside it, and goes back as far, if it is so within these shares. */
 const AS_GOOD_AS = 0.98;
 
-function wallsRound(house: HouseThere, sides: readonly Side[]): WallSight[] {
-  const { height, street, behind, beside, against } = house;
+function wallsRound(
+  { height, street, behind, beside: [atEnd, atStart] }: HouseThere,
+  sides: readonly Side[],
+  isThere: (next: Neighbour) => boolean,
+): WallSight[] {
   return sides.map(({ from, is }, at): WallSight => {
     const to = (sides[(at + 1) % sides.length] as Side).from;
     if (!looksSouth(from, to)) return UNSEEN;
     if (is === 'front') return inShade(height, street);
     if (is === 'back') return inShade(height, behind);
-    const neighbour = is === 'end' ? against[0] : is === 'start' ? against[1] : undefined;
-    if (!neighbour) return inShade(height, beside);
-    if (neighbour.height >= AS_GOOD_AS * height && neighbour.deep >= AS_GOOD_AS) return UNSEEN;
+    const { gap, against } = is === 'start' ? atStart : atEnd;
+    if (!against) return inShade(height, gap);
+    // The wall between two houses has no windows, whether the other one is there or not.
+    if (!isThere(against)) return { ...inShade(height, street), look: 'bare' };
+    if (against.height >= AS_GOOD_AS * height && against.goesBack >= AS_GOOD_AS) return UNSEEN;
     // What shows of it is what rises over the neighbour, and nothing takes any sky from that.
-    return { look: 'bare', rise: byteOf(neighbour.height), gap: 1 };
+    return { look: 'bare', rise: byteOf(against.height), gap: 1 };
   });
 }
 

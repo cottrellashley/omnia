@@ -31,6 +31,8 @@
 
 **12. The plan of a quarter is taken 1,000 days after the town came there.** A town of the table begins on the first day of a year. A plan of that year begins in the middle of it, because that is the day that a year alone stands for. So a town of the year 1000 can have a plan that began in 1000.
 
+**13. A page that is full leaves out the houses that stand there the shortest.** A page holds 512 things, and the middle of a dense town has up to 1,300 houses on one tile in 25 years. Many of them follow each other on one plot. So those come first that stand there for the longest of these years, and then it goes by chance. A house that shares a wall with its neighbour shows that wall, without windows, unless the neighbour hides it, is on the same page, and stands for as long.
+
 ## Why
 
 - Nobody knows the houses of most towns that ever stood. A picture without any would say that nothing was there.
@@ -44,6 +46,7 @@
 - Where the net of streets leans, houses take up to a quarter of a street's width from each side.
 - The houses of one plot are alike in width, because the plot keeps its lines for as long as the town is there.
 - Streets and yards change in steps of 25 years, because the name of a page holds for so long. Each house still comes and goes on a day of its own.
+- In a few dense towns some plots are empty that have a house by the rules. In 134 towns of the year 2000, looked at in their middle, 94 of 100 houses of a day are there. In the towns of 1300 it is nearly all of them.
 - The numbers are examples. Nobody measured how wide the plots of a style were.
 
 ## What it changes
@@ -52,4 +55,4 @@
 
 ## How it is tested
 
-`tests/kit/walls.chip.test.ts` asks the chip what a front has between two windows. One sort of wall alone has iron stairs, and a house of another age has one door and no shop. `tests/content/typical-towns.test.ts` lays out seven towns, from Uruk in 2500 BC to Beijing in 1750. No two houses stand in one another, every street stays at least half free, all houses lie within the reach of the town, and no two towns are alike. The blocks of Beijing lie by the compass, and those of Tenochtitlan 12 degrees from it. The tiles share them out, each once. A plot has one house at a time. At each of the three steps a town has as much roof as its houses, within 15 in 100. `tests/brain/stand-ins.test.ts` holds that a step waits for the next one, and that no width leaves a gap between two of them, on a desk, on a phone and in a very wide window. Each of the 22 regions has houses and plans in every age. All 8,307 towns of the table are gone through as well: fewer than one in a thousand has the streets of something else, and since 1950 nobody builds with straw in the middle of one. It belongs to gate 3.
+`tests/kit/walls.chip.test.ts` asks the chip what a front has between two windows. One sort of wall alone has iron stairs, and a house of another age has one door and no shop. `tests/content/typical-towns.test.ts` lays out seven towns, from Uruk in 2500 BC to Beijing in 1750. No two houses stand in one another, every street stays at least half free, all houses lie within the reach of the town, and no two towns are alike. The blocks of Beijing lie by the compass, and those of Tenochtitlan 12 degrees from it. The tiles share them out, each once. A plot has one house at a time. At each of the three steps a town has as much roof as its houses, within 15 in 100. `tests/brain/stand-ins.test.ts` holds that a step waits for the next one, and that no width leaves a gap between two of them, on a desk, on a phone and in a very wide window. In eight towns of all ages no wall is missing that somebody could see. The page of a full tile in Singapore keeps the houses that stand there the longest, and at least 85 in 100 of those of a day. Each of the 22 regions has houses and plans in every age. All 8,307 towns of the table are gone through as well: fewer than one in a thousand has the streets of something else, and since 1950 nobody builds with straw in the middle of one. It belongs to gate 3.
