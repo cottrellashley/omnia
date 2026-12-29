@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import type { WorkedLand } from '../../../contract/land.ts';
-import { LAYERS_FROM, MOST_COVERS } from '../../../contract/made.ts';
+import { LAYERS_A_LEVEL, LAYERS_FROM, MOST_COVERS } from '../../../contract/made.ts';
 import { type Offset, pairOf } from '../../../contract/plane.ts';
 import { type Direction, directionIn, type Tile } from '../../../contract/tiles.ts';
 import type { KindOfGround } from '../../../contract/typical.ts';
@@ -237,7 +237,7 @@ describe('a page', () => {
   };
   const layersOf = (of: GroundToMake, tile: Tile) => {
     return toldBy(page(of, 'covers', tile)).map(({ own }) => {
-      const layer = layerIn(own) % (MOST_COVERS * 12);
+      const layer = layerIn(own) % LAYERS_A_LEVEL;
       return { over: Math.floor(layer / MOST_COVERS), rows: own[3], number: own[4] };
     });
   };

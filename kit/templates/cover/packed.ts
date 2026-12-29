@@ -64,6 +64,9 @@ export function partOfWay(nth: number, many: number, after = 0): PartOfWay {
  */
 export const MADE_BY_PEOPLE: PartOfWay = { from: 0, to: 4 };
 
+/** What lies along a shore lies over all that grew there too, and comes in the same part of the way. */
+export const ALONG_SHORES: PartOfWay = MADE_BY_PEOPLE;
+
 /**
  * What the table of a page says of a piece of cover: its look, by its place in GROUNDS, its layer, and in which part of the
  * way it comes out, if not over all of it.

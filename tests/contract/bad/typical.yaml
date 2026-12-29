@@ -21,6 +21,28 @@ kinds:
 evidence: [{ source: block:good/source, sure: made up }]
 
 ---
+# A strip along a shore that nobody describes
+typical ground: block:good/ball
+otherwise: sea
+covers: [{ name: sand, look: sand, material: rock }]
+shores: [{ name: beach, strips: [{ cover: sant, wide: 40 }] }] # says: There is no cover "sant" here. Did you mean "sand"?
+kinds: [{ name: desert, on: [land], covers: [{ cover: sand }], shore: beach }]
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A shore that nobody describes
+typical ground: block:good/ball
+otherwise: sea
+covers: [{ name: sand, look: sand, material: rock }]
+shores: [{ name: beach, strips: [{ cover: sand, wide: 40 }] }]
+kinds:
+  - name: desert
+    on: [land]
+    covers: [{ cover: sand }]
+    shore: beech # says: There is no shore "beech" here. Did you mean "beach"?
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
 # Trees that nobody describes
 typical ground: block:good/ball
 otherwise: sea

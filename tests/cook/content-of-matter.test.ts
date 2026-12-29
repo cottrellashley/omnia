@@ -32,6 +32,7 @@ test.each([
   'water',
   'ice',
   'sea',
+  'early-sea',
   'leaf',
   'cloth',
   'skin',

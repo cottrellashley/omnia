@@ -10,6 +10,7 @@ import { groundUnder, laidAs, landOf, onFace } from './land/laid.ts';
 import type { Piece } from './land/shared.ts';
 import { placedIn, type StayMade } from './placed.ts';
 import { levelOfCrowd, MEMBERS_ACROSS, sizeOfCrowd, widthOf } from './sets.ts';
+import { barenessOf, reachOf, shoreOf, WIDEST_STRIP } from './shores.ts';
 import { placeIn } from './surfaces.ts';
 import type { GroundThere, GroundToMake, KindThere } from './there.ts';
 import { treesOfTowns } from './town/stays.ts';
@@ -92,7 +93,7 @@ function* crowdIn(
     Math.round(widthOf(radius, tile.level) / stands.apart / GROVES) * GROVES,
   );
   const inGrove = Math.ceil(across / GROVES);
-  const standsOn = coverAt(ground, { which, of }, stands);
+  const standsOn = coverAt(ground, there, { at, which, of }, stands);
   const size = stepOfSize(sizeOfCrowd(rules, stands));
   for (let grove = 0; grove < GROVES * GROVES; grove += 1) {
     const [column, row] = [grove % GROVES, Math.floor(grove / GROVES)];
@@ -146,16 +147,26 @@ function* crowdIn(
   }
 }
 
-/** Whether something may stand at a place, by the cover that lies highest there. */
+/** Whether something may stand at the place where `there` is, by the cover that lies highest at it. */
 function coverAt(
   { rules, radius }: GroundToMake,
-  kind: { readonly which: number; readonly of: KindOfGround },
+  there: GroundThere,
+  kind: { readonly at: number; readonly which: number; readonly of: KindOfGround },
   { on }: StandsHere,
 ): (x: number, y: number, z: number) => boolean {
-  if (!on) return () => true;
   const { covers } = kind.of;
+  const { strips = [] } = shoreOf(rules, kind.of) ?? {};
+  const widest = WIDEST_STRIP * Math.max(0, ...strips.map(({ wide }) => wide));
+  const bareness = strips.length > 0 ? barenessOf(rules, 0) : undefined;
   const patches = covers.map((_, nth) => (nth === 0 ? undefined : patchAt(rules, radius, kind, nth, 0)));
   return (x, y, z) => {
+    const far = bareness ? there.fromShore(kind.at) : widest;
+    if (bareness && far < widest) {
+      const bare = bareness(x, y, z);
+      const strip = strips.findLast((strip) => reachOf(strip, bare) > far);
+      if (strip) return on?.includes(strip.cover) ?? false;
+    }
+    if (!on) return true;
     let top = 0;
     for (const [nth, patch] of patches.entries()) if (patch && patch(x, y, z) > 0) top = nth;
     return on.includes(covers[top]?.cover ?? '');
