@@ -1,4 +1,4 @@
-import type { Source } from '../../contract/evidence.ts';
+import type { Rules, Source } from '../../contract/evidence.ts';
 
 /* Where the pictures of a world come from. Most of those who have made a map ask to be named wherever it is shown. */
 
@@ -24,7 +24,7 @@ export function listSources(list: HTMLDetailsElement, corner: HTMLElement, relea
     const found = await sources();
     isListed = found !== undefined;
     const within = found
-      ? element('ul', ...found.map(inWords))
+      ? element('ul', ...found.map((source) => inWords(source, found)))
       : element('p', 'The list did not come. Close it and open it to ask again.');
     place.replaceChildren(within);
   });
@@ -57,11 +57,18 @@ async function sourcesOf(release: string): Promise<readonly Source[] | undefined
 }
 
 /** The credit comes first, because that is what is owed. */
-function inWords({ title, by, link, licence, credit }: Source): HTMLElement {
+function inWords({ title, by, link, licence, credit, rules }: Source, all: readonly Source[]): HTMLElement {
   const name = element(link === undefined ? 'span' : 'a', title);
   if (link !== undefined) name.setAttribute('href', link);
   const maker = by === undefined ? '' : `, by ${by}`;
-  return element('li', credit, element('small', name, `${maker}. ${licence}.`));
+  const ruled = rules ? ` ${rulesInWords(rules, all)}` : '';
+  return element('li', credit, element('small', name, `${maker}. ${licence}.${ruled}`));
+}
+
+/** What rules worked something out, and what they worked with, by its title. */
+export function rulesInWords({ name, version, from }: Rules, all: readonly Source[]): string {
+  const titles = from.map((id) => all.find((source) => source.id === id)?.title ?? id);
+  return `Nobody saw this. Rules worked it out, "${name}", version ${version}. They worked with ${titles.join('; ')}.`;
 }
 
 function element(name: string, ...within: readonly (string | Node)[]): HTMLElement {

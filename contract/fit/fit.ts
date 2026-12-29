@@ -19,6 +19,7 @@ import {
 } from './pieces.ts';
 import type { FaultInFile, Faults, Records } from './records.ts';
 import { ballsGiveNone, sharesOfReach, withinSizes } from './sizes.ts';
+import { rulesBeginWithFacts, rulesMeasureNothing } from './sources.ts';
 import { inSpace, roundTheirBalls } from './space.ts';
 import { oneTree, withinReach } from './tree.ts';
 import { inView } from './views.ts';
@@ -42,6 +43,8 @@ const ROUNDS: readonly (readonly Check[])[] = [
     roundsCount,
     sizesCount,
     ballsGiveNone,
+    rulesBeginWithFacts,
+    rulesMeasureNothing,
   ],
   [
     withoutCircles,

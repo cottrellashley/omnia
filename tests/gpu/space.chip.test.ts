@@ -50,7 +50,9 @@ const ARMS = {
   turn: { period: { days: 9 * YEAR, nanoseconds: 0 }, zero: { day: 40, nanoseconds: 0 } },
 };
 
-const SWARMS: readonly (readonly [string, SwarmOutside, readonly Looking[]])[] = [
+type Row<S = SwarmOutside> = readonly [name: string, swarm: S, views: readonly Looking[]];
+
+const SWARMS: readonly Row<SwarmOutside | SwarmOutside[]>[] = [
   [
     'a ball',
     lights({ seed: 1, count: 1e9, spread: { ball: { radius: 1e20, half: 2e19 } } }),
@@ -114,19 +116,44 @@ const SWARMS: readonly (readonly [string, SwarmOutside, readonly Looking[]])[] =
       { width: 2e25, from: [120, -10], at: [3e25, 0, 1e25] },
     ],
   ],
+  [
+    'a disc of crowds round one thing, which stay points until all of them melt away together,',
+    [
+      lights({
+        look: 'ice',
+        seed: 6,
+        count: 4e5,
+        greatest: 2500,
+        each: {
+          is: 'crowd',
+          radius: { least: 1.8e12, most: 4e12 },
+          light: { watts: { least: 5.6e19, most: 2.5e22 }, kelvin: { least: 8500, most: 16_000 } },
+        },
+        spread: { disc: { radius: 1.5e15, hole: 1.2e14, half: 5.5e14, thick: 6e13, arms: ARMS } },
+        rounds: { way: 'as planets do', period: { days: 7 * YEAR, nanoseconds: 0 }, radius: 5.5e14 },
+      }),
+      // They have no say in how bright a picture is. The stars behind them say it.
+      lights({ seed: 7, count: 1e7, spread: { ball: { radius: 1.5e18 } } }),
+    ],
+    [
+      { width: 1.6e15, from: [30, 40], date: { day: 5000, nanoseconds: 0 } },
+      { width: 6e14, from: [-70, 50], at: [3e14, 1e14, 0] },
+    ],
+  ],
 ];
 
 describe('the members of', { timeout: 60_000 }, () => {
-  test.each(SWARMS)('%s are laid out as the rule says', async (_, swarm, views) => {
+  test.each(SWARMS)('%s are laid out as the rule says', async (_, strewn, views) => {
+    const swarms = [strewn].flat();
     for (const looking of views) {
       // The same, and a picture later that has moved by some pixels.
       const { width, at = [0, 0, 0] } = looking;
       const moved = { ...looking, at: [at[0] + 0.004 * width, at[1], at[2] + 0.002 * width] as const };
-      const [first, next] = [await laidOut(swarm, looking), await laidOut(swarm, moved)];
+      const [first, next] = [await laidOut(swarms, looking), await laidOut(swarms, moved)];
       for (const { all, missing, strange } of [first, next]) {
         expect(all).toBeGreaterThan(50);
         // Where two empty places of a web are as near as each other, a last digit says to which a galaxy belongs.
-        const few = 'web' in swarm.spread ? Math.max(2, all / 1000) : 0;
+        const few = swarms.some(({ spread }) => 'web' in spread) ? Math.max(2, all / 1000) : 0;
         expect(missing).toBeLessThanOrEqual(few);
         expect(strange).toBeLessThanOrEqual(few);
       }
@@ -161,10 +188,10 @@ interface Compared {
 /** About so many cells of a swarm are held against the rule, thrown out of all that a picture shows. */
 const HELD = 400;
 
-/** Has the chip lay out a swarm, and holds the points of it against the rule. */
-async function laidOut(swarm: SwarmOutside, looking: Looking): Promise<Compared> {
+/** Has the chip lay out some swarms, and holds the points of them against the rule. */
+async function laidOut(swarms: readonly SwarmOutside[], looking: Looking): Promise<Compared> {
   const sight = sightIn(WINDOW);
-  const seen = lookAt({ swarms: [swarm] }, looking, WINDOW);
+  const seen = lookAt({ swarms }, looking, WINDOW);
   const told = await shown.page.evaluate(([seen, sight]) => space.layOut(seen, sight), [
     seen,
     sight,
@@ -423,7 +450,7 @@ describe('the gas of a web', { timeout: 60_000 }, () => {
   });
 
   test('lies along the threads that the galaxies of the same seed lie in, and of no other', async () => {
-    const [, galaxies] = SWARMS[2] as (typeof SWARMS)[number];
+    const [, galaxies] = SWARMS[2] as Row;
     const { seed, spread } = galaxies;
     const { voids } = (spread as { web: { voids: number } }).web;
     const looking = { width: 5 * voids, from: [30, 30] } as const;
@@ -689,7 +716,7 @@ describe('the picture of space', { timeout: 60_000 }, () => {
   });
 
   test('is the same for the same plan, to the last bit', async () => {
-    const [, swarm, [looking]] = SWARMS[0] as (typeof SWARMS)[number];
+    const [, swarm, [looking]] = SWARMS[0] as Row;
     const seen = lookAt({ swarms: [swarm] }, looking as Looking, SMALL);
     const once = await drawn(seen);
     expect(once.all).toBeGreaterThan(0);
