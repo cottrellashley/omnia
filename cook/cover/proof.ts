@@ -1,6 +1,6 @@
 import type { CoverEntry, ThingEntry } from '../../contract/directory.ts';
 import type { Id } from '../../contract/names.ts';
-import type { Outside } from '../../contract/outside.ts';
+import type { CatalogueOutside, Outside } from '../../contract/outside.ts';
 import { NO_PLATE } from '../../contract/places.ts';
 import type { MapPieces } from '../../contract/tiles-by-date.ts';
 import { compareDates, type ExactDate } from '../../contract/time/dates.ts';
@@ -8,6 +8,7 @@ import type { Block } from '../block.ts';
 import type { Directory } from '../directory/reader.ts';
 import { thingEntry } from '../directory/things.ts';
 import { type MapToCut, mapsToCut } from '../map/sheets.ts';
+import { catalogueOutside } from '../outside/catalogues.ts';
 import { areInOrder } from '../outside/children.ts';
 import { outlinesIn } from '../outside/outlines.ts';
 import { naming, outsideOf, type PagesNamed } from '../outside/outside.ts';
@@ -95,6 +96,8 @@ interface Due {
   readonly hasKnown: boolean;
   /** How the lists of the tiles of its maps are cut by date. Its own page says so, and every other has to say the same. */
   readonly pieces: ReadonlyMap<string, MapPieces>;
+  /** What is due of its catalogue, but for the page. */
+  readonly catalogue?: Omit<CatalogueOutside, 'page'> | undefined;
 }
 
 /** How the page of a thing says that the lists of the tiles of its maps are cut by date, by the names of the maps. */
@@ -109,6 +112,7 @@ function dueOf(block: Block, id: Id, pieces: Due['pieces']): Due {
     const pages = outlinesIn(block, map);
     return pages.length === 0 ? [] : [[map.name, pages.map(({ from }) => from)] as const];
   });
+  const catalogue = block.catalogue(id);
   return {
     outside: outsideOf(block, id),
     hasInside: block.children(id).length > 0,
@@ -117,6 +121,7 @@ function dueOf(block: Block, id: Id, pieces: Due['pieces']): Due {
     outlines: new Map(outlines),
     hasKnown: block.known(id) !== undefined,
     pieces,
+    catalogue: catalogue && catalogueOutside(catalogue),
   };
 }
 
@@ -126,13 +131,14 @@ function dueOf(block: Block, id: Id, pieces: Due['pieces']): Due {
  * told apart.
  */
 function pagesNamedIn(
-  { outlines, pieces, hasClimate, hasRules }: Due,
+  { outlines, pieces, hasClimate, hasRules, catalogue }: Due,
   held: Outside | undefined,
 ): PagesNamed {
   const named = [...outlines].flatMap(([map, starts]) => {
     const pages = held?.maps.find(({ name }) => name === map)?.outlines;
     return pages ? [[map, starts.map((from, at) => ({ from, page: pages[at]?.page ?? '' }))] as const] : [];
   });
+  const page = held?.catalogue?.page;
   return {
     inside: held?.inside,
     outlines: new Map(named),
@@ -141,14 +147,16 @@ function pagesNamedIn(
     typical: hasRules ? held?.typical : undefined,
     known: held?.known,
     lives: held?.lives,
+    catalogue: catalogue && page !== undefined ? { ...catalogue, page } : undefined,
   };
 }
 
 /** What a thing has, and what its outside names no page for. Nobody could ever ask for that. */
 function notNamedIn(
-  { hasInside, hasClimate, hasRules, hasKnown, outlines }: Due,
-  { id, inside, climate, typical, known, maps }: Outside,
+  { hasInside, hasClimate, hasRules, outlines, hasKnown, catalogue }: Due,
+  held: Outside,
 ): string[] {
+  const { id, inside, climate, typical, known, maps } = held;
   const without = [...outlines.keys()].filter((map) => {
     return !maps.some(({ name, outlines }) => name === map && outlines !== undefined);
   });
@@ -158,6 +166,7 @@ function notNamedIn(
     ...(typical === undefined && hasRules ? [`the rules for the ground of "${id}"`] : []),
     ...without.map((name) => `the outlines of the map "${name}" of "${id}"`),
     ...(known === undefined && hasKnown ? [`the known ground of "${id}"`] : []),
+    ...(catalogue && !held.catalogue ? [`the lights in the catalogue of "${id}"`] : []),
   ];
 }
 

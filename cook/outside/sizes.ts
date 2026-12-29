@@ -75,5 +75,6 @@ export function reachOf(block: Block, id: Id): number {
     return distance === undefined ? 0 : distance + reachOf(block, child);
   });
   const strewn = block.matter(id).map(({ spread }) => radiusOf(spread));
+  // The lights of a catalogue are the sky over a thing. They lie as far off as they do, and it reaches no further for them.
   return Math.max(ball ? largestRadius(ball) : 0, ...inside, ...strewn);
 }

@@ -256,3 +256,24 @@ place: { point: [0.15, 0, 0] }
 material: glass-fibre
 rank: 56
 evidence: [{ source: block:samples/made-up, sure: made up }]
+
+---
+thing: block:samples/sea
+names: [{ name: Block of the sea, language: en }]
+life: { start: 1970-01-01 }
+parent: block:samples/table
+place: { point: [-0.15, 0, 0] }
+material: sea-water
+rank: 55
+evidence: [{ source: block:samples/made-up, sure: made up }]
+
+---
+thing: block:samples/ice
+names: [{ name: Lump of ice, language: en }]
+life: { start: 1970-01-01 }
+parent: block:samples/table
+place: { point: [-0.15, 0.1, 0] }
+material: water
+state: frozen
+rank: 54
+evidence: [{ source: block:samples/made-up, sure: made up }]

@@ -1,36 +1,45 @@
 import { fallOf } from '../../../contract/crowds.ts';
 import { cutOf, greaterThan, IN_CELL } from '../../../contract/members.ts';
 import { radiusOf } from '../../../contract/spreads.ts';
-import { areCrowdsRound } from '../../plan/crowds.ts';
-import type { Strewn, SwarmSeen } from '../../plan/plan.ts';
+import { areCrowdsRound, makesWay } from '../../plan/crowds.ts';
+import type { CatalogueSeen, Strewn, SwarmSeen } from '../../plan/plan.ts';
 import { DISCS, eyeFrom, ROOM, TOGETHER } from '../../plan/space.ts';
 import { colourOfHeat } from './colours.ts';
 import type { Lens } from './lens.ts';
 import { type Room, roomFor } from './room.ts';
-import { armsOf, crossingOf, SORTS, windingOf } from './spreads.ts';
+import { armsOf, crossingOf, LISTED, SORTS, windingOf } from './spreads.ts';
 
 /** So many bytes each of them takes. `members.wgsl` says what stands where. */
-const BYTES = { swarm: 160, band: 80, cell: 48, eighth: 4 } as const;
+const BYTES = { swarm: 192, band: 80, cell: 48, eighth: 4 } as const;
+
+/** What a picture lays out at most. A catalogue goes in as one more swarm that is one band, and has room of its own. */
+export const LAID = {
+  swarms: ROOM.swarms + 1,
+  bands: ROOM.bands + 1,
+  cells: ROOM.cells + ROOM.listed / IN_CELL,
+  eighths: ROOM.eighths + ROOM.listed / TOGETHER,
+} as const;
 
 /** Places are counted in steps of a grid that is so many times finer than the radius of a spread. */
 const GRID = 2 ** 29;
 
 /** What the chip needs to lay out the members that a picture shows. The brain names no more than there is room for. */
 export class Laying {
-  readonly swarms = roomFor(ROOM.swarms * BYTES.swarm);
-  readonly bands = roomFor(ROOM.bands * BYTES.band);
-  readonly cells = roomFor(ROOM.cells * BYTES.cell);
+  readonly swarms = roomFor(LAID.swarms * BYTES.swarm);
+  readonly bands = roomFor(LAID.bands * BYTES.band);
+  readonly cells = roomFor(LAID.cells * BYTES.cell);
   /** Which members are laid out, 64 at a time: the cell, times 8, and which eighth of it. */
-  readonly eighths = roomFor(ROOM.eighths * BYTES.eighth);
+  readonly eighths = roomFor(LAID.eighths * BYTES.eighth);
   /** How many of each are written, and how many bytes they take. */
   count = { swarms: 0, bands: 0, cells: 0, eighths: 0 };
 
   /** Writes the swarms, their bands and their cells in the place of the last ones. `width` is that of the view in metres. */
-  take(things: readonly Strewn[], width: number, lens: Lens): void {
+  take(things: readonly Strewn[], width: number, lens: Lens, catalogue?: CatalogueSeen): void {
     let [swarms, bands, cells, eighths] = [0, 0, 0, 0];
     for (const thing of things) {
       for (const swarm of thing.swarms) {
         writeSwarm(this.swarms, swarms, swarm, thing.strength, width, lens);
+        if (catalogue && makesWay(swarm.rule)) writeWay(this.swarms, swarms, swarm, catalogue, lens);
         for (const [one, degrees] of swarm.rounds.entries()) {
           writeBand(this.bands, bands + one, thing, swarm, degrees, lens);
         }
@@ -45,6 +54,20 @@ export class Laying {
         bands += swarm.rounds.length;
         cells += swarm.cells.length;
       }
+    }
+    if (catalogue) {
+      const { count, radius } = catalogue;
+      writeListed(this.swarms, swarms, catalogue, width, lens);
+      writeBand(this.bands, bands, catalogue, { radius, arms: 0 }, 0, lens);
+      for (let first = 0; first < count; first += TOGETHER) {
+        if (first % IN_CELL === 0) writeRow(this.cells, cells + first / IN_CELL, first, swarms, bands);
+        this.eighths.whole[eighths] =
+          (cells + Math.floor(first / IN_CELL)) * 8 + (first % IN_CELL) / TOGETHER;
+        eighths += 1;
+      }
+      swarms += 1;
+      bands += 1;
+      cells += Math.ceil(count / IN_CELL);
     }
     this.count = { swarms, bands, cells, eighths };
   }
@@ -112,6 +135,42 @@ function writeSwarm(
   );
   into.whole[start + 38] = size && swarm.rule.look !== DISCS ? 1 : 0;
   into.real[start + 39] = (wide / lens.perspective) * lens.reaches;
+  into.real.set(NO_WAY, start + 40);
+}
+
+/** What says that nobody makes way for a catalogue, and that no time has gone by. */
+const NO_WAY = [0, 0, 0, 0, 0, 0, 0, 0];
+
+/** Says how much the members of a swarm make way for the lights of a catalogue, and from where those are counted. */
+function writeWay(
+  into: Room,
+  at: number,
+  { radius, left }: SwarmSeen,
+  { at: [right, up, toward], least, strength }: CatalogueSeen,
+  { exposure, perspective }: Lens,
+): void {
+  const start = (at * BYTES.swarm) / 4;
+  const middle = [right, up, toward - 1 / perspective].map((along) => along / radius);
+  into.real.set([...middle, exposure * left * least, strength], start + 40);
+}
+
+/** Writes a catalogue as a swarm. What a rule would say of its members stays 0, because each of them has a row. */
+function writeListed(
+  into: Room,
+  at: number,
+  { count, watts, left, faintest, radius, strength, since }: CatalogueSeen,
+  width: number,
+  { exposure }: Lens,
+): void {
+  const start = (at * BYTES.swarm) / 4;
+  into.whole.fill(0, start, start + BYTES.swarm / 4);
+  into.whole[start] = LISTED;
+  into.real[start + 2] = count;
+  into.real[start + 8] = (exposure * left * watts) / (4 * Math.PI * (radius * width) ** 2);
+  into.real[start + 14] = strength;
+  into.real[start + 33] = faintest;
+  into.real[start + 36] = radius;
+  into.real[start + 45] = since;
 }
 
 /** The colours of a swarm from its coolest member to its hottest, in even steps of 1 / kelvin. */
@@ -123,8 +182,8 @@ export function coloursOf({ each }: SwarmSeen['rule']) {
 function writeBand(
   into: Room,
   at: number,
-  thing: Strewn,
-  swarm: SwarmSeen,
+  thing: Pick<Strewn, 'at' | 'axes'>,
+  swarm: Pick<SwarmSeen, 'radius' | 'arms'>,
   degrees: number,
   lens: Lens,
 ): void {
@@ -175,5 +234,14 @@ function writeCell(
   );
   into.whole[start + 7] = firstBand + band;
   into.real.set([first, (greaterThan(bands, level + 1) - first) / IN_CELL], start + 8);
+  into.whole[start + 10] = ofSwarm;
+}
+
+/** The lights of a catalogue from one of them on, as many as a cell holds. Each has a row, so nothing is thrown for them. */
+function writeRow(into: Room, at: number, first: number, ofSwarm: number, band: number): void {
+  const start = (at * BYTES.cell) / 4;
+  into.whole.fill(0, start, start + BYTES.cell / 4);
+  into.whole[start + 7] = band;
+  into.real.set([first, 1], start + 8);
   into.whole[start + 10] = ofSwarm;
 }

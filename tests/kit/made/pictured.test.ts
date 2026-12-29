@@ -158,7 +158,8 @@ describe('what is said of a piece', () => {
     const sheets = [sheetOf({ ice, sea: 0 }, reached)];
     const when = { day: 0, nanoseconds: 0 };
     const pages = { pictureOf, gridOf: nobody };
-    return hereMade({ tile: PIECE, when, sheets }, { rules: RULES, radius: RADIUS, pages }).texts;
+    return hereMade({ tile: PIECE, when, sheets }, { rules: RULES, radius: RADIUS, yearZero: 0, pages })
+      .texts;
   };
 
   test('changes with the date only while its shores change', () => {

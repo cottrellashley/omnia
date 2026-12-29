@@ -11,8 +11,8 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | A thing | Something that can be in the block: a galaxy, a planet, a town, a building. It has an id, a life, a place and a rank |
 | A happening | Something that took place: a moment or a span, with a rank and sources. It may have a picture, or none |
 | A moment | A happening that is over within one nanosecond |
-| A part | One piece of how a thing or a happening is drawn. It is of one of the ten kinds |
-| A kind | One of the ten ways the engine draws: a map on a globe, ground, a prop, a body, a swarm, a cloud, lines, a clip, a specimen, a set of data |
+| A part | One piece of how a thing or a happening is drawn. It is of one of the eleven kinds |
+| A kind | One of the eleven ways the engine draws: a map on a globe, ground, a prop, a body, a swarm, a cloud, a catalogue, lines, a clip, a specimen, a set of data |
 | A recipe | The description of one thing, one happening, one part or another record, in plain data. A file holds one or many |
 | A source | A record of where facts are known from: a title, a licence and the credit that is owed |
 | A template | What turns an author's knowledge of one sort of subject, such as a river, into parts |
@@ -59,6 +59,8 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | What is there | Which surfaces and which kinds of ground lie on a cell of a globe at a date. It is found before any made ground, for 39 km at once |
 | Known ground | Which kinds of ground lay where on a globe, as maps tell. It comes before what the climate would bring there |
 | The reach of a town | How many metres from its middle its last houses stood, or its wall |
+| A typical town | The streets and houses that a rule lays out where a town stood, for any date. Nobody knows what really stood there |
+| A quarter | A piece of a typical town that was laid out at one time, with one plan of streets |
 | Nothing here | What a view says of a place where nothing is |
 | Not made yet | What a view says where something is, and nobody has prepared the picture of it. The cook counts each one as a debt |
 

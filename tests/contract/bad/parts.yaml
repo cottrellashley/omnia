@@ -1,17 +1,17 @@
 # A part of no kind at all
-part: sculpture # says: "part" is "sculpture". Give one of the ten kinds: map on a globe, ground, prop, body, swarm, cloud, lines, clip, specimen, set of data.
+part: sculpture # says: "part" is "sculpture". Give one of the eleven kinds: map on a globe, ground, prop, body, swarm, cloud, catalogue, lines, clip, specimen, set of data.
 of: block:good/ball
 evidence: [{ source: block:good/source, sure: made up }]
 
 ---
 # A prop, before its time
-part: prop # says: The kind "prop" cannot be used yet. These can: map on a globe, ground, body, swarm, cloud, lines.
+part: prop # says: The kind "prop" cannot be used yet. These can: map on a globe, ground, body, swarm, cloud, catalogue, lines.
 of: block:good/ball
 evidence: [{ source: block:good/source, sure: made up }]
 
 ---
 # A clip, before its time
-part: clip # says: The kind "clip" cannot be used yet. These can: map on a globe, ground, body, swarm, cloud, lines.
+part: clip # says: The kind "clip" cannot be used yet. These can: map on a globe, ground, body, swarm, cloud, catalogue, lines.
 of: block:good/ball
 evidence: [{ source: block:good/source, sure: made up }]
 
@@ -23,7 +23,7 @@ evidence: [{ source: block:good/source, sure: made up }]
 
 ---
 # A set of data, before its time
-part: set of data # says: The kind "set of data" cannot be used yet. These can: map on a globe, ground, body, swarm, cloud, lines.
+part: set of data # says: The kind "set of data" cannot be used yet. These can: map on a globe, ground, body, swarm, cloud, catalogue, lines.
 of: block:good/ball
 evidence: [{ source: block:good/source, sure: made up }]
 
@@ -287,7 +287,17 @@ name: second map
 of: block:good/ball
 detail: 1000
 layers:
-  - { name: sea, look: sea, shown: sometimes, change: jumps, keys: [{ shapes: [] }] } # says: "shown" is "sometimes". Give one of these: always, when asked.
+  - { name: sea, look: sea, shown: sometimes, change: jumps, keys: [{ shapes: [] }] } # says: "shown" is "sometimes". Give one of these: always, when asked, never.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A layer that nobody ever sees, and that says nothing of the ground either
+part: map on a globe
+name: map of nothing
+of: block:good/ball
+detail: 1000
+layers:
+  - { name: soil, look: land, shown: never, change: jumps, keys: [{ shapes: [] }] } # says: A layer that is never shown only says what the ground is made of. Give its "material", or leave "shown" out.
 evidence: [{ source: block:good/source, sure: made up }]
 
 ---

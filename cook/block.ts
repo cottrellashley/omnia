@@ -1,3 +1,4 @@
+import type { Catalogue } from '../contract/catalogues.ts';
 import type { Climate } from '../contract/climates.ts';
 import type { Cloud } from '../contract/clouds.ts';
 import type { Origin } from '../contract/descent.ts';
@@ -32,6 +33,8 @@ export interface Block {
   ball(of: Id): Body | undefined;
   /** The swarms and the clouds that lie round the middle of a thing, in the order of their names. */
   matter(of: Id): readonly (Swarm | Cloud)[];
+  /** The lights round the middle of a thing that somebody has found one by one. */
+  catalogue(of: Id): Catalogue | undefined;
   /** The maps on the ground of a thing, in the order of their names. What covers a piece of ground is one as well. */
   maps(of: Id): readonly MapInBlock[];
   /** The piece of ground that lies round a thing, as it is seen from close by. */
@@ -54,7 +57,10 @@ export interface Block {
 
 /** A map, with what carries anything in each of its layers. */
 export interface MapInBlock extends MapOnGlobe {
+  /** Those that any view shows. The others have no tiles. */
   readonly layers: readonly LayerInBlock[];
+  /** Those that are never shown, and say what the ground is made of. */
+  readonly told?: readonly MapLayer[];
 }
 
 export interface LayerInBlock extends MapLayer {
@@ -86,11 +92,18 @@ function laidOut(world: World): Block {
   const byId = new Map(things.toSorted(byTheirIds).map((thing) => [thing.id, thing]));
   const children = Map.groupBy(byId.values(), ({ parent }) => parent);
   const balls = new Map(parts.flatMap((part) => (part.kind === 'body' ? [[part.of, part]] : [])));
+  const catalogues = new Map(parts.flatMap((part) => (part.kind === 'catalogue' ? [[part.of, part]] : [])));
   const grounds = new Map(parts.flatMap((part) => (part.kind === 'ground' ? [[part.of, part]] : [])));
   const maps = parts
     .filter((part) => part.kind === 'map on a globe')
     .toSorted((a, b) => inOrder(a.name, b.name))
-    .map((map): MapInBlock => ({ ...map, layers: map.layers.map(withCarriers) }));
+    .map((map): MapInBlock => {
+      const [told, layers] = [
+        map.layers.filter(isNeverShown),
+        map.layers.filter((layer) => !isNeverShown(layer)),
+      ];
+      return { ...map, layers: layers.map(withCarriers), ...(told.length > 0 && { told }) };
+    });
   const mapsOf = Map.groupBy(maps, ({ of }) => of);
   const matter = parts
     .filter((part) => part.kind === 'swarm' || part.kind === 'cloud')
@@ -122,6 +135,7 @@ function laidOut(world: World): Block {
     children: (of) => (children.get(of) ?? []).map(({ id }) => id),
     ball: (of) => balls.get(of),
     matter: (of) => matterOf.get(of) ?? [],
+    catalogue: (of) => catalogues.get(of),
     maps(of) {
       const [ground, known] = [grounds.get(of), covers.get(of)];
       if (!ground || known) return known ?? mapsOf.get(of) ?? [];
@@ -142,6 +156,10 @@ function laidOut(world: World): Block {
     specimen: (id) => describedIn(specimens, id),
   };
   return block;
+}
+
+function isNeverShown({ shown }: MapLayer): boolean {
+  return shown === 'never';
 }
 
 /** The map of what covers each piece of ground. It takes long to make for a city, and is asked for again and again. */

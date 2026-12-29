@@ -17,6 +17,11 @@ export interface SortOfGround {
   readonly isWet?: true;
   /** Whether nobody has built on it. Each of these has a shader of its own, in `wilds`, and shows more the closer one comes. */
   readonly isWild?: true;
+  /**
+   * Whether people work it, or it lies between what they work. A piece of it says which way its rows run. All of these share
+   * one shader, `worked.wgsl`.
+   */
+  readonly isWorked?: true;
 }
 
 const KERB = { wide: 0.24, colour: '#c4bfb4' } as const;
@@ -115,6 +120,64 @@ export const GROUNDS = [
   },
   { name: 'pack ice', shows: 'floes of ice, close beside each other', colour: '#a4aeb6', isWild: true },
   { name: 'ice floes', shows: 'floes of ice that drift in open water', colour: '#8d969e', isWild: true },
+  { name: 'green corn', shows: 'corn that is still green', colour: '#5b6a46', isWorked: true },
+  { name: 'ripe corn', shows: 'corn that is ripe', colour: '#a3906a', isWorked: true },
+  {
+    name: 'green corn with tracks',
+    shows: 'the same, with the tracks of a tractor',
+    colour: '#5b6a46',
+    isWorked: true,
+  },
+  {
+    name: 'ripe corn with tracks',
+    shows: 'the same, with the tracks of a tractor',
+    colour: '#a3906a',
+    isWorked: true,
+  },
+  { name: 'rape', shows: 'rape in flower', colour: '#a39448', isWorked: true },
+  { name: 'ploughed', shows: 'turned earth in its furrows', colour: '#6f5c4a', isWorked: true },
+  { name: 'hay', shows: 'mown grass, raked into heaps', colour: '#858360', isWorked: true },
+  { name: 'stubble', shows: 'what is left of corn, with its straw', colour: '#9d9072', isWorked: true },
+  { name: 'meadow', shows: 'grass that cattle graze, with flowers', colour: '#5d6948', isWorked: true },
+  { name: 'fallow', shows: 'land at rest, with weeds and young bushes', colour: '#777056', isWorked: true },
+  {
+    name: 'winter strips',
+    shows: 'strips of corn that was sown before the winter',
+    colour: '#9b8d6a',
+    isWorked: true,
+  },
+  {
+    name: 'spring strips',
+    shows: 'strips of corn and beans that were sown in spring',
+    colour: '#666f4c',
+    isWorked: true,
+  },
+  {
+    name: 'fallow strips',
+    shows: 'strips at rest, some of them ploughed',
+    colour: '#736750',
+    isWorked: true,
+  },
+  {
+    name: 'narrow green',
+    shows: 'long narrow fields, most of them green',
+    colour: '#717350',
+    isWorked: true,
+  },
+  { name: 'narrow ripe', shows: 'long narrow fields, most of them ripe', colour: '#938865', isWorked: true },
+  { name: 'narrow soil', shows: 'long narrow fields, most of them bare', colour: '#6d654c', isWorked: true },
+  { name: 'garden', shows: 'beds of vegetables, with paths between them', colour: '#536141', isWorked: true },
+  { name: 'bare plot', shows: 'a plot in a clearing, hoed into mounds', colour: '#7d614a', isWorked: true },
+  { name: 'paddy', shows: 'rice in its small wet fields', colour: '#626f4b', isWorked: true },
+  {
+    name: 'wet paddy',
+    shows: 'the same, just planted, with the water open',
+    colour: '#506054',
+    isWorked: true,
+  },
+  { name: 'vines', shows: 'rows of vines with earth between them', colour: '#7c7159', isWorked: true },
+  { name: 'hedge', shows: 'bushes in a line between two fields', colour: '#3b4731', isWorked: true },
+  { name: 'track', shows: 'a way for carts, with two ruts', colour: '#98866a', isWorked: true },
 ] as const satisfies readonly SortOfGround[];
 
 export type NameOfGround = (typeof GROUNDS)[number]['name'];
@@ -140,6 +203,20 @@ export function isWet(look: number): boolean {
 export const WILDS: ReadonlySet<number> = new Set(
   GROUNDS.flatMap((ground: SortOfGround, at) => (ground.isWild ? [at] : [])),
 );
+
+/** The sorts that people work, by their numbers. */
+export const WORKED: ReadonlySet<number> = new Set(
+  GROUNDS.flatMap((ground: SortOfGround, at) => (ground.isWorked ? [at] : [])),
+);
+const [FIRST_WORKED] = WORKED;
+
+/**
+ * The sort whose shader draws this one as well, by its number: itself for each of those that nobody has built on, and the
+ * first of all that people work for any of those. There is none for a sort that the shader of the cover draws itself.
+ */
+export function drawnLikeLate(look: number): number | undefined {
+  return WILDS.has(look) ? look : WORKED.has(look) ? FIRST_WORKED : undefined;
+}
 
 /** Whether a line goes round each piece of a sort. */
 export function hasEdge(look: number): boolean {

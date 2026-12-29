@@ -1,0 +1,45 @@
+// Says how long one page of the houses and of the solids of a town takes to make, at each level of tiles.
+// Copy it to a .ts file and run: node --disable-warning=ExperimentalWarning <it> <the root of the repository>
+import { readFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+const root = process.argv[2]!;
+const at = (path: string) => pathToFileURL(`${root}/${path}`).href;
+const { parse } = (await import(at('node_modules/yaml/dist/index.js')) as any).default;
+const { terms } = await import(at('contract/release.ts'));
+const { read } = await import(at('contract/reading.ts'));
+const { typicalTowns } = await import(at('contract/towns.ts'));
+const { townOf } = await import(at('kit/templates/typical/town/town.ts'));
+const { laidOut } = await import(at('kit/templates/typical/town/plan.ts'));
+const { solidsOnTile } = await import(at('kit/templates/typical/town/blocks.ts'));
+const { housesOnTile } = await import(at('kit/templates/typical/town/solids.ts'));
+const { onFace } = await import(at('kit/templates/typical/surfaces.ts'));
+const { onTileOf } = await import(at('kit/templates/typical/town/stays.ts'));
+const release = parse(readFileSync(`${root}/content/cosmos/release.yaml`, 'utf8').split('\n---')[0]);
+const said = read(terms, release);
+const ruled = read(typicalTowns(said.value), readFileSync(`${root}/content/cosmos/typical-towns.yaml`, 'utf8').split('\n---\n').map((one: string) => parse(one)).find((one: any) => 'typical towns' in one));
+if (ruled.faults) { console.log(JSON.stringify(ruled.faults, null, 1)); process.exit(1); }
+const rules = ruled.value;
+const RADIUS = 6_371_000;
+const dayOf = (year: number) => Math.round((year - 2000) * 365.2425);
+const TOWNS = [
+  ['Rome', [12.48, 41.89], 'southern europe', [7, 25, 800], [[-752, 120], [-500, 900], [-200, 1400], [100, 2300]], 117],
+  ['Beijing', [116.4, 39.9], 'eastern asia', [-4, 26, 570], [[1000, 1500], [1400, 3500], [1700, 4300]], 1750],
+  ['Paris', [2.35, 48.85], 'western europe', [3, 19, 620], [[1000, 200], [1200, 700], [1300, 1100]], 1330],
+] as any[];
+for (const round of [0, 1, 2]) {
+  for (const [name, lies, region, climate, grew, year] of TOWNS) {
+    const town = laidOut(townOf({ at: lies, region, climate: { coldest: climate[0], warmest: climate[1], rain: climate[2] }, grew: grew.map(([y, r]: number[]) => [dayOf(y!), r]), seed: 10 + round } as any, RADIUS), rules.plans);
+    const { face, across, up } = onFace(town.town.wayOf([0, 0]));
+    for (const [level, make] of [[12, solidsOnTile(3)], [13, solidsOnTile(2)], [14, solidsOnTile(1)], [15, housesOnTile]] as any[]) {
+      const n = 2 ** level;
+      const times: string[] = [];
+      for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [-1, 0]]) {
+        const tile = { face, level, x: Math.floor(across * n) + dx!, y: Math.floor(up * n) + dy! };
+        const t = performance.now();
+        const all = [...make(rules, town, onTileOf(tile as any, RADIUS), { isOpen: () => true, heightAt: () => 0 }, { from: dayOf(year), to: dayOf(year) + 1 })];
+        times.push(`${all.length} in ${(performance.now() - t).toFixed(0)} ms`);
+      }
+      if (round > 0) console.log(`${name} round ${round} level ${level}: ${times.join(', ')}`);
+    }
+  }
+}

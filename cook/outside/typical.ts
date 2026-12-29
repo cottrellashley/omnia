@@ -1,18 +1,22 @@
+import type { Style } from '../../contract/buildings.ts';
 import { hasGround, largestGround } from '../../contract/fit/ground.ts';
 import { SQUARES } from '../../contract/heights.ts';
 import { CELL, MOST_COVERS, MOST_OF_A_KIND } from '../../contract/made.ts';
 import type { Id } from '../../contract/names.ts';
 import type { HeightsLevels, Substance } from '../../contract/outside.ts';
-import { type PartOnPage, type TypicalHeader, VERSION } from '../../contract/pages.ts';
+import { type BuiltOnPage, type PartOnPage, type TypicalHeader, VERSION } from '../../contract/pages.ts';
 import { FINEST, levelFor, TILE_PIXELS } from '../../contract/tiles.ts';
+import { calendarOf } from '../../contract/time/calendar.ts';
 import { compareDates, type ExactDate } from '../../contract/time/dates.ts';
+import type { TypicalTowns } from '../../contract/towns.ts';
 import type { TypicalGround } from '../../contract/typical.ts';
 import { boundsOf, finestStepOf } from '../../kit/templates/typical/hills.ts';
-import { coversOn, crowdsOn } from '../../kit/templates/typical/sets.ts';
+import { coversOn, crowdsOn, housesOnLevels } from '../../kit/templates/typical/sets.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import type { Block } from '../block.ts';
 import { contentPage, type PageFile } from '../page.ts';
 import { inKiB } from '../words.ts';
+import { builtOn } from './outside.ts';
 
 /*
  * The page with the rules for the ground of a globe wherever no recipe tells of any. The visitor's machine makes that ground
@@ -25,21 +29,32 @@ export interface RulesOfGlobe {
   readonly radius: number;
   /** When the globe began, so that all of its ground comes after that. */
   readonly since: ExactDate;
+  /** The day on which the year 0 of the release begins. */
+  readonly yearZero: number;
 }
 
 /** The rules for the ground of a thing. Nothing, where no recipe gives any, or where it never has a ground. */
-export function rulesOf(block: Pick<Block, 'typical' | 'ball' | 'thing'>, id: Id): RulesOfGlobe | undefined {
+export function rulesOf(
+  block: Pick<Block, 'release' | 'typical' | 'ball' | 'thing'>,
+  id: Id,
+): RulesOfGlobe | undefined {
   const [rules, ball] = [block.typical(id), block.ball(id)];
   if (!rules || !ball || !hasGround(ball.phases)) return undefined;
-  return { rules, radius: largestGround(ball.phases), since: block.thing(id).life.start.date };
+  const yearZero = calendarOf(block.release.calendar).value?.read('0').value?.from.day ?? 0;
+  return {
+    rules,
+    radius: largestGround(ball.phases),
+    since: block.thing(id).life.start.date,
+    yearZero,
+  };
 }
 
 export function pageOfRules(of: RulesOfGlobe): Promise<PageFile> {
   return contentPage(headOf(of), [of.rules], []);
 }
 
-function headOf({ rules, radius, since }: RulesOfGlobe): TypicalHeader {
-  const { of, under, covers, parts, kinds, things } = rules;
+function headOf({ rules, radius, since, yearZero }: RulesOfGlobe): TypicalHeader {
+  const { of, under, covers, parts, kinds, things, towns } = rules;
   const lives = [...kinds, ...things].flatMap(({ life }) => life ?? []);
   const dates = lives.flatMap(({ start, end }) => [start.date, ...(end ? [end.date] : [])]);
   const inOrder = dates.sort(compareDates);
@@ -51,11 +66,43 @@ function headOf({ rules, radius, since }: RulesOfGlobe): TypicalHeader {
     since,
     steps: inOrder.filter((date, at) => at === 0 || compareDates(date, inOrder[at - 1] as ExactDate) !== 0),
     layers: under.flatMap(({ layers }) => layers),
+    zero: yearZero,
     heights: heightsOf(rules, radius),
-    levels: { covers: coversOn(radius), crowds: crowdsOn(rules, radius) },
+    levels: {
+      covers: coversOn(radius),
+      crowds: crowdsOn(rules, radius),
+      houses: housesOnLevels(rules, radius),
+    },
     covers: covers.map(substanceOf),
     parts: parts.map((part): PartOnPage => ({ name: part.name, ...substanceOf(part) })),
+    ...(towns && builtIn(towns)),
   };
+}
+
+/** What the walls and roofs of all houses are made of that a town may have, as it is told of the buildings on a ground. */
+function builtIn({ styles, houses }: TypicalTowns): { readonly built?: BuiltOnPage } {
+  const painted = houses.flatMap(({ name, style, often, colours = [], roofColours = [] }) => {
+    const own = styles.find((one) => one.name === style);
+    if (!own) return [];
+    const many = Math.max(1, colours.length, roofColours.length);
+    return Array.from({ length: many }, (_, at): Style => {
+      const [walls, roof] = [colours[at % colours.length], roofColours[at % roofColours.length]];
+      return {
+        ...own,
+        name: `${name} ${at}`,
+        many: often / many,
+        ...(walls !== undefined && { colour: walls }),
+        roof: { ...own.roof, ...(roof !== undefined && { colour: roof }) },
+      };
+    });
+  });
+  const { built } = builtOn({ styles: painted, buildings: [], parts: [] });
+  if (!built) return {};
+  const byLook = (all: Readonly<Record<string, Substance>>): PartOnPage[] => {
+    return Object.entries(all).map(([name, of]) => ({ name, ...substanceOf(of) }));
+  };
+  const { walls, roofs, byColour = [] } = built;
+  return { built: { walls: byLook(walls), roofs: byLook(roofs), dyed: byColour } };
 }
 
 function substanceOf({ material, state }: Substance): Substance {

@@ -38,6 +38,7 @@ const NARROW: Places = {
   heights: 8,
   stays: 6,
   specimens: 3,
+  catalogues: 1,
   directory: 2 * 2 ** 20,
 };
 

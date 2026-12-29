@@ -3,6 +3,8 @@ import type { Arms, Spread } from '../../../contract/spreads.ts';
 
 /** The number by which the shaders know each sort of spread. */
 export const SORTS = { ball: 0, disc: 1, web: 2 } as const satisfies Record<Law['sort'], number>;
+/** And the one by which they know the lights of a catalogue, which follow from no spread. */
+export const LISTED = 3;
 
 export function armsOf(spread: Spread): Arms | undefined {
   return 'disc' in spread ? spread.disc.arms : undefined;

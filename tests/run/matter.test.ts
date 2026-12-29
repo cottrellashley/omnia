@@ -73,7 +73,8 @@ describe('on the way into a piece of brick', { timeout: 60_000 }, () => {
 
   test('a link right into it shows it after two answers in a row', () => {
     const host = new Host(pages);
-    const visitor = new Visitor(host, release, { first: { ...firstView, width: 0.02 } });
+    // So wide the first sample shows, and the one that lies in it does not yet.
+    const visitor = new Visitor(host, release, { first: { ...firstView, width: 0.1 } });
     expect(visitor.untilSettled()).toBeLessThan(500);
     const { view, parts, window } = visitor;
     expect(parts.plan?.samples?.samples).toHaveLength(1);

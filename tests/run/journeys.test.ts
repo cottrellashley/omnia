@@ -45,6 +45,7 @@ describe.each(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
       heights: 0,
       stays: 0,
       specimens: 0,
+      catalogues: 1,
       directory: 0,
     };
     const host = new Host(pages);

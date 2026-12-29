@@ -85,6 +85,7 @@ export async function requestsTo(
       if (outside.inside !== undefined) await reachInside(outside.inside);
       if (outside.known !== undefined) reach(outside.known, 1);
       if (!stood.has(outside.id)) await reachLives(outside);
+      if (outside.catalogue) reach(outside.catalogue.page, 1);
       for (const { outlines = [] } of outside.maps) for (const { page } of outlines) reach(page, 1);
       if (outside.climate !== undefined) reach(outside.climate, 1);
       if (outside.typical !== undefined) reach(outside.typical, 1);

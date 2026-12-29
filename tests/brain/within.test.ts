@@ -140,7 +140,7 @@ describe('a place in a ground', { timeout: 60_000 }, () => {
         expect(after.angles.sample).toEqual(sample);
         expect(widthTo(known, after, 5 * width).angles.sample).toBeUndefined();
       }
-      // Nothing leads down any more once half of that has worn off, and it goes little by little.
+      // It goes little by little, and is gone once half of that has worn off.
       const clicked = made(choose(known, before, BALL));
       const shows = widthsFrom(width, 5 * width).map((width) => {
         const { samples } = planOf(known, widthTo(known, clicked, width), WINDOW);
@@ -149,7 +149,15 @@ describe('a place in a ground', { timeout: 60_000 }, () => {
       for (const [at, share] of shows.entries()) {
         expect(Math.abs(share - (shows[at - 1] ?? share))).toBeLessThan(0.21);
       }
-      expect(shows.at(-1)).toBe(0);
+      // From then on the ball leads down itself, as it does for whoever has not come from here.
+      const back = view(width, { chosen: BALL });
+      for (const times of [5, 20]) {
+        const share = widthTo(known, clicked, times * width);
+        const [now, alone] = [share, { ...back, width: share.width }].map((view) => {
+          return samplesOf(planOf(known, view, WINDOW));
+        });
+        expect(now).toEqual(alone);
+      }
     }
   });
 
@@ -286,15 +294,26 @@ describe('whatever lies under the middle of the picture', { timeout: 60_000 }, (
     expect(cutFrom([0, -30], 20)).toEqual({ wash: expect.any(String) });
   });
 
-  test.each<[string, Offset, number]>([
-    ['a path of which nobody says it', [-50, -60], 20],
-    ['tin, out of which nobody has cut a sample', [-95, 40], 23.5],
-  ])('leads nowhere where nobody says what it is made of: %s', (_, place, height) => {
+  test('leads nowhere into tin, out of which nobody has cut a sample', () => {
     for (const width of [10, 0.5, 0.01, 1e-6]) {
-      const plan = planOf(known, over(place, height, width), WINDOW);
+      const plan = planOf(known, over([-95, 40], 23.5, width), WINDOW);
       expect(plan.samples).toBeUndefined();
       expect(isSettled(plan)).toBe(true);
     }
+  });
+
+  test.each<[string, Offset, number]>([
+    ['on a path of which nobody says it', [-50, -60], 20],
+    ['far from any piece of ground', [4e5, -3e5], 0],
+  ])('leads into what the ball is made of where nothing else says it: %s', (_, place, height) => {
+    const names = new Set<Id>();
+    for (const width of widthsFrom(25, 1e-3)) {
+      const plan = planOf(known, over(place, height, width), WINDOW);
+      expect(isSettled(plan), `${width} m`).toBe(true);
+      for (const name of samplesOf(plan) ?? []) names.add(name);
+    }
+    expect([...names][0]).toBe(GRANITE);
+    expect(planOf(known, over(place, height, 1e-3), WINDOW).samples?.cut).toBeUndefined();
   });
 
   test('nobody asks for any of it from far off', () => {

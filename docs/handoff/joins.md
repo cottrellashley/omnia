@@ -21,8 +21,8 @@ The join at the satellite view matters most, because there the two halves of the
 |---|---|
 | The satellite join | `npm run film -- --from 2.2e7 --to 1e4` |
 | The rise of the city | `npm run film -- --from 12700 --to 1000` |
-| The same by night, in another theme | Add `--link "date=9668,14400000000000&style=nocturne"`, which is 21 June 2026 at 4 o'clock in London |
-| Time that runs over the whole Earth | `npm run film -- --from 2.2e7 --runs 20 --link "date=-239234567985,0"`, which is 655 million years ago |
+| The same by night, in another theme | Add `--date "2026-06-21 04:00" --link "style=nocturne"` |
+| Time that runs over the whole Earth | `npm run film -- --from 2.2e7 --runs 20 --date=-655000000` |
 | The public page in place of your copy | Add `--at` and the address of the page |
 
 - On a machine without a graphics chip add `--software` and `--each 2`. Each picture takes some seconds there. Films that run side by side slow each other down.
@@ -69,16 +69,15 @@ Nearly every fault so far was one of these.
 2. **The way into matter is too quick at two places:** at 1 mm, and from 1.6 to 1 nm. Pull request 197 makes every material anew, so look again once it is in.
 3. **The pace of time in New York, once its pack is up.** The recipe of the pack gives the town a flow of its own since 1624. The first version of that pack ended it with 3 years a second in 2020 and an hour in 2027, so in September 2026 about 45 days went by in a second: day and night flash, and no car can be seen. Its last two steps have to be those of the Earth in `content/cosmos/solar-system.yaml`, with `close`. The agent of the pack was told. Look at it on the public page when the pack is up: choose New York, press play today, and again in 1700. It cannot stand in `content/new-york/town.yaml`, because the town begins in 2025 there.
 4. **The last cap of ice goes in one picture,** 655 million years ago. The maps of the ice need one more date there.
-5. **The way from a cloud of comets to the planets is quick,** between 4 light-years and 240 times the way from the Sun to the Earth.
+5. **The light of the young universe goes out within one doubling,** between 3.2 and 1.6 cm, 400,000 years after the Big Bang. It goes evenly, but a bright picture is a dark one a moment later. The glow makes way for its first sample as that opens: `FLOATS_FREE`, `FLOATS_WIDE` and `FLOATS_FIRST` in `engine/brain/matter.ts`, between the widths `opensAtReaches` and `hidesAtReaches` in [limits.md](../limits.md). *A way to mend it, not tried:* let the whole glow grow dimmer from ten times the reach of the sample on, over three or four doublings, as an eye gets used to the dark. `tests/draw/glow.chip.test.ts` says what has to go on holding: nothing is dark against the light. To see it: `npm run film -- --from 0.1 --to 0.008 --date=-13786600000 --link "chosen=block:cosmos/universe"`.
 
 ## What nobody has looked at yet
 
 - The satellite join while time runs.
 - The whole way from the universe to a brick in one film, since all pull requests of 29 December. [handovers.md](../handovers.md) was read in pieces.
 - Time over the whole Earth from 10,000 to 2500 BC, and from 1700 to 2000.
-- The ice ages with pull request 213, which gives the real Earth ice for each of them. Look whether they come and go too quickly, and whether an ice sheet begins as a round spot.
-- The young universe with 204, where its glow leads into what it is made of.
-- Ground that rules make, beside New York and under the globe (R64). Everything about its joins is new.
+- The ice ages since pull request 213, which gives the real Earth ice for each of them. Look whether they come and go too quickly, and whether an ice sheet begins as a round spot.
+- Ground that rules make, beside New York and under the globe (R64), in `main` since 08:48 UTC on 29 December. Everything about its joins is new. [What its maker knows to be missing](the-core-and-made-ground.md).
 - Any of it on a slower laptop than the owner's.
 
 ## What was tried and left

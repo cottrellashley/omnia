@@ -52,10 +52,24 @@ export interface Round {
   readonly away: number;
 }
 
+/** Where the middle of a thing lies in a picture, and along which axes whatever is strewn round it does. */
+export function liesAt(
+  { at, fixed }: Here,
+  { eye, width, perspective }: Stand,
+): Pick<Strewn, 'at' | 'axes'> & {
+  /** How far the eye is from there. */
+  readonly away: number;
+} {
+  const [x, y, z] = eachInto(eye, fixed.axes).map(plain) as [Vector, Vector, Vector];
+  const seenAt = inShares(at, width);
+  const away = lengthOf([seenAt[0], seenAt[1], seenAt[2] - 1 / perspective]);
+  return { at: seenAt, axes: [x, y, z], away };
+}
+
 /** What is strewn round a thing in a picture with some perspective, wherever the picture looks. So much of it is drawn. */
 export function strewnRound(here: Here, stand: Stand, date: ExactDate, share = 1): Round[] {
-  const { eye, width, perspective } = stand;
-  const { outside, fixed, out, shown, alive, along } = here;
+  const { width } = stand;
+  const { outside, out, shown, alive, along } = here;
   const { swarms = [], clouds = [] } = outside;
   if (swarms.length + clouds.length === 0) return [];
   // What the picture lies in is all round the eye, so it never stands in the way.
@@ -89,10 +103,8 @@ export function strewnRound(here: Here, stand: Stand, date: ExactDate, share = 1
   };
   const radius = Math.max(0, ...[...there.swarms, ...there.clouds].map(({ radius }) => radius));
   if (strength === 0 || radius === 0) return [];
-  const [x, y, z] = eachInto(eye, fixed.axes).map(plain) as [Vector, Vector, Vector];
-  const at = inShares(here.at, width);
-  const away = lengthOf([at[0], at[1], at[2] - 1 / perspective]);
-  return [{ thing: { of: outside.id, at, axes: [x, y, z], strength }, ...there, radius, away }];
+  const { away, ...lies } = liesAt(here, stand);
+  return [{ thing: { of: outside.id, ...lies, strength }, ...there, radius, away }];
 }
 
 /** While the gas of one web hands over to that of the next, both together are no brighter than one. */
@@ -127,9 +139,11 @@ function focusOn(
 }
 
 /** The share of its light that is left of what stands for many smaller things, while those come near. */
-function leftOf({ each }: SwarmSeen['rule'], width: number): number {
-  if (!each.radius || each.is !== 'crowd') return 1;
-  return 1 / (1 + (Math.sqrt(each.radius.least * each.radius.most) / (HALF_LEFT * width)) ** 8);
+function leftOf(rule: SwarmSeen['rule'], width: number): number {
+  const { is, radius } = rule.each;
+  if (!radius || is !== 'crowd') return 1;
+  const power = areCrowdsRound(rule) ? MELTS.roundOne : MELTS.inWeb;
+  return 1 / (1 + (Math.sqrt(radius.least * radius.most) / (HALF_LEFT * width)) ** power);
 }
 
 /** What has no more than this left of its light is not there for a picture. */
@@ -137,6 +151,13 @@ const GONE = 1e-6;
 
 /** Half of it is left when one of them has a radius of this share of the width. */
 const HALF_LEFT = 1 / 300;
+
+/**
+ * How fast it melts: by which power of the width its light goes down. In a web it is gone within one doubling, before the
+ * crowds of the next web fill the picture. Round one thing it goes as slowly as it came. There a crowd gets four times as
+ * bright while the picture gets half as wide, and with this power then four times as faint.
+ */
+const MELTS = { inWeb: 8, roundOne: 4 } as const;
 
 /** So deep a picture looks into a web: so many empty places, and so many widths besides. */
 const DEEP = { voids: 0.6, widths: 0.012 } as const;

@@ -1,6 +1,6 @@
 # The core of the engine, and ground that is made by rule
 
-State of 29 December 2026, 08:10 UTC. For whoever goes on with this work and has nothing but the repository. It covers the brain (`engine/brain`), the plan (`engine/plan`), the proof of a zoom (`tools/prove`), orbits and marks (`engine/stages/system`), and the newest piece: ground for every place on Earth at every date, which the visitor's own machine makes.
+State of 29 December 2026, 09:00 UTC. For whoever goes on with this work and has nothing but the repository. It covers the brain (`engine/brain`), the plan (`engine/plan`), the proof of a zoom (`tools/prove`), orbits and marks (`engine/stages/system`), and the newest piece: ground for every place on Earth at every date, which the visitor's own machine makes.
 
 ## What works, in `main`
 
@@ -14,13 +14,13 @@ State of 29 December 2026, 08:10 UTC. For whoever goes on with this work and has
 
 All of it goes through one branch, `claude/project-thread-vqwm65`, one pull request after the other.
 
-1. **Made ground. This page came into `main` with it.** The engine lays the ground that `typical.yaml` describes wherever no recipe tells of any, from 12 km wide down to a few metres. It works in the kit (`kit/templates/typical/`), the brain (`engine/brain/made-ground.ts`, `made-here.ts`), the loader (`engine/load/fetcher/making.ts`), the room (`engine/run/held.ts`) and the cook (`cook/outside/typical.ts`). Its names and its two sorts of pages are in `contract/made.ts`. [D-0253](../decisions/0253-ground-that-is-made-where-it-is-seen.md) says how it works and what it gives up. With it came a mend for every hill: its cover is there in all of the picture ([D-0254](../decisions/0254-the-cover-lies-where-the-shown-ground-is.md)).
+1. **Made ground is in `main` since 08:47 UTC.** The engine lays the ground that `typical.yaml` describes wherever no recipe tells of any, from 12 km wide down to a few metres. It works in the kit (`kit/templates/typical/`), the brain (`engine/brain/made-ground.ts`, `made-here.ts`), the loader (`engine/load/fetcher/making.ts`), the room (`engine/run/held.ts`) and the cook (`cook/outside/typical.ts`). Its names and its two sorts of pages are in `contract/made.ts`. [D-0253](../decisions/0253-ground-that-is-made-where-it-is-seen.md) says how it works and what it gives up. With it came a mend for every hill: its cover is there in all of the picture ([D-0254](../decisions/0254-the-cover-lies-where-the-shown-ground-is.md)). Right after it came a mend for every picture less than some 10 m wide: at half of all places nothing covered the ground there.
 2. **The jumps on the way down to a wall.** `npm run prove -- content/cosmos <id of a town>` draws every width from 1,400 km down to 50 m and compares each picture with the next. Over the New York of early that morning it found that what fills a place moved by up to 1.34 pixel where the ground rises, between 12.8 km and 3.2 km wide, and gate 4 allows 0.25. [The log](../log/2026-12-29-the-way-down-is-proved.md) has the worst widths. The cause of those is found: a picture shows at most 192 pages of what stands there (`staysAsked` in `engine/brain/standing.ts`), and the size from which a house comes out went down by up to a third from one picture to the next. With the pack of New York that came later on that day it goes down evenly, by 7% at most in the middle of the picture. Nobody has drawn the proof again with that pack. It takes an hour or more.
 3. **Change 13** ([its page](../changes/0013-system-and-first-crossings.md)) still lacks bodies that go clear when the eye would fly into them, the third step of what gives way on a slow laptop, a journey for the rig through both crossings, and the owner's test in three steps.
 
 ## The next steps, in this order
 
-1. Merge made ground once its checks are green. Then look at it on the public page at five places and dates that nobody has described: the Sahara, the Amazon, Siberia, the open sea, and Europe in 3000 BC.
+1. Look at made ground on the public page at five places and dates that nobody has described: the Sahara, the Amazon, Siberia, the open sea, and Europe in 3000 BC. Pull request 197 leads each of them on down to its atoms. The two were drawn together here, from 250 m to a few atoms, at the great ice of 20,000 BC, in the Sahara and on the open sea, and they fit.
 2. Join the typical towns and the fields. They are functions that make more covers and houses for a tile, over the natural ones. [Adding to made ground](adding-to-made-ground.md) says how.
 3. Extend the proof from "a town" to "a place and a date", so that every kind of made ground is proved like New York.
 4. Made ground beside a described one in one picture. Today a picture that shows any of a described ground has no made one, so New York ends at its rim. `madeGroundsOn` in `engine/brain/made-ground.ts` is the place where that is decided.
@@ -46,6 +46,6 @@ All of it goes through one branch, `claude/project-thread-vqwm65`, one pull requ
 - **A described ground always comes first.** Where no kind of ground suits a place, no page is made, and the globe shows through.
 - **All covers are told anew at every level of tiles.** One level for all widths would be coarse from close by, or far too much to draw from afar.
 - **Contour lines run on a net of 64 squares a tile.** Every corner of the net is worked out by itself, so a net twice as fine takes four times as long.
-- **The lowest and the highest place of a whole ground say nothing useful about one picture of it.** The cover of hills went coarse by them. D-0254 has the way that works.
+- **The lowest and the highest place of a whole ground say nothing useful about one picture of it.** The cover of hills went coarse by them, and close by there was none at all, because more tiles could lie between those two heights than a picture may ask for. D-0254 has the way that works for the pictures of the cover, and `heightsShown` in `engine/brain/land.ts` tells between which heights the land in a picture lies.
 - **A test of pictures has to be seen to fail on the old code.** Otherwise it may be green for some other reason, and nobody notices.
 - **The software chip is slow, and a laptop's chip rounds otherwise.** Say "measured" only of what a laptop has measured.

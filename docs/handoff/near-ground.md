@@ -29,7 +29,7 @@ No laptop has timed any of it.
 | Lava | Ropes and slabs, black with red in the splits while it is young, with lichen when it is old |
 | Dry shrub | Low bushes in rows along dry beds. The cover `scrub` waits for it |
 
-3. **Boulders and blocks of ice that stand there.** They belong into `CROWDS` in `kit/looks/crowds.ts`, and their faces into `kit/templates/crowd`. That list is full at 32. The branch of the plants, `claude/project-thread-vxcsu1`, makes room for 64, so join that first. In `typical.yaml` they are things of the sort `stone` or `ice block`.
+3. **Boulders and blocks of ice that stand there.** They belong into `CROWDS` in `kit/looks/crowds.ts`, and their faces into `kit/templates/crowd`. That list has room for 64, and 51 are taken. In `typical.yaml` they are things of the sort `stone` or `ice block`.
 4. **The cost of the floors of a wood.** They are the heaviest looks, by the estimate in D-0228. A reading of plates that no pixel sees could be left out.
 
 For the city: a view of a town in the rig, and a test on the software chip that reads ground, shadows and lines back, are still owed to change 0020. Seen and not mended: at the Brooklyn end of Brooklyn Bridge the map's own ramps of stone are flat white shapes. Small bridges and viaducts have no deck of their own yet. Some houses have a loud red or blue from the map. `tools/gather/calm.py` softens such colours in finished files, and no step calls it.

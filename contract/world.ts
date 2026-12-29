@@ -27,6 +27,7 @@ import { type Recipe, readRecipes } from './recipes.ts';
 import { type Release, release, sharedFolders, terms } from './release.ts';
 import { type Specimen, specimen } from './specimens.ts';
 import { type Thing, thing } from './things.ts';
+import { typicalTowns } from './towns.ts';
 import { type TypicalGround, typicalGround } from './typical.ts';
 
 /** Everything that the recipes of one release describe. */
@@ -64,6 +65,7 @@ const SORTS = [
   'descent',
   'journey',
   'typical ground',
+  'typical towns',
   'climate',
   'known ground',
 ] as const;
@@ -179,6 +181,7 @@ function worldIn(files: readonly RecipeFile[], ownCheck: OwnCheck): WorldReading
     descents: all('descent', descent(settled.value)),
     journeys: all('journey', journey(settled.value)),
     typicalGrounds: all('typical ground', typicalGround(settled.value)),
+    typicalTowns: all('typical towns', typicalTowns(settled.value)),
     climates: all('climate', climate(settled.value)),
     knownGrounds: all('known ground', knownGround(settled.value)).map(withItsMaps),
   };
@@ -231,6 +234,14 @@ function heldIn(path: string, { given, lineOf, tellOf = (_, said) => said }: Rec
   };
 }
 
+/** Typical ground carries the towns that stand on it, so whoever has the one has the other. */
+function withTheirTowns({ typicalGrounds, typicalTowns }: Records): TypicalGround[] {
+  return typicalGrounds.map(({ value }) => {
+    const towns = typicalTowns.find((held) => held.value.of === value.of)?.value;
+    return towns ? { ...value, towns } : value;
+  });
+}
+
 function worldOf(records: Records): World {
   const values = <Value>(held: readonly Held<Value>[]) => held.map(({ value }) => value);
   const happenings = values(records.happenings);
@@ -247,7 +258,7 @@ function worldOf(records: Records): World {
     specimens: values(records.specimens),
     descents: values(records.descents),
     journeys: values(records.journeys),
-    typicalGrounds: values(records.typicalGrounds),
+    typicalGrounds: withTheirTowns(records),
     climates: values(records.climates),
     knownGrounds: values(records.knownGrounds),
   };

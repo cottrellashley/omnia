@@ -1,7 +1,7 @@
 # D-0150: The outlines of a map are cut by dates
 
 - Date: 28 December 2026
-- Status: accepted, for version 0 of the contract. It replaces what [D-0023](0023-pages-and-grids-of-distances.md) says of one page for all the outlines of a map
+- Status: accepted, for version 0 of the contract. Since [D-0260](0260-a-ball-leads-down-everywhere.md) a page also holds the layers that say what the ground is made of. It replaces what [D-0023](0023-pages-and-grids-of-distances.md) says of one page for all the outlines of a map
 - Decided by: the agent that mended the cook
 - Raised by: a review of change 0008. The page of outlines held every key of every layer that moves, and nobody weighed it
 

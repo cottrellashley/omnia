@@ -126,6 +126,13 @@ export function paceOf(known: Known, view: View): Pace {
 /** While time runs, whatever takes a moment to make is made anew no more than once in so many seconds of watching. */
 const MADE_ANEW_AFTER = 2n;
 
+/** How long one of the steps lasts in which such things are made anew, in nanoseconds of the block's time. At rest it is 0. */
+export function stepToMakeFor(known: Known, view: View): bigint {
+  const pace = toNanoseconds(paceOf(known, view));
+  const lasts = MADE_ANEW_AFTER * (pace < 0n ? -pace : pace);
+  return lasts === 0n ? 0n : 2n ** BigInt((lasts - 1n).toString(2).length);
+}
+
 /**
  * The date that such a thing is made for. At rest it is that of the view. While time runs it goes on in even steps, and it
  * lies in the middle of each. They are counted back from the present and are a power of two long, so views of about one pace
@@ -133,10 +140,8 @@ const MADE_ANEW_AFTER = 2n;
  */
 export function dateToMakeFor(known: Known, view: View): ExactDate {
   const { present } = known.release;
-  const pace = toNanoseconds(paceOf(known, view));
-  const lasts = MADE_ANEW_AFTER * (pace < 0n ? -pace : pace);
-  if (lasts === 0n) return view.date;
-  const step = 2n ** BigInt((lasts - 1n).toString(2).length);
+  const step = stepToMakeFor(known, view);
+  if (step === 0n) return view.date;
   const back = toNanoseconds(spanBetween(view.date, present));
   return addSpan(present, spanOf(-(step * (back / step) + step / 2n)));
 }

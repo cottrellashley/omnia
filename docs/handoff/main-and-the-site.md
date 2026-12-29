@@ -44,13 +44,15 @@ In a link the date is the number of days since 1 January 2000, and then the nano
 | The names of the cooked pages differ, or a page is over its limit | Two changes that were green alone met on `main`. A page over its limit takes the whole universe off the site: see below |
 | `planted-faults`, "No fault was planted", with a fault of the types in `<folder>/built.js` | `.gitignore` names a new folder, and `exclude` in `tsconfig.json` does not. Better keep such files in `film/` or `cooked/`, which are left out already. A change of `tsconfig.json` makes all checks run in full |
 | `tests/cook/commands.test.ts`, the words about a look that the kit does not have | A new look has a name that is near to "open sea", so `check` offers it as well. Mend the words in the test |
+| A share ends as "cancelled" after 20 minutes, and no test failed | Look at the times of its steps: `gh api repos/cottrellashley/omnia/actions/jobs/<job>`. On 29 December two of 221 shares took 16 minutes to fetch the repository, because the connection stood still, and both were on `main`. Git gives up after a minute now, and the step tries again. If the tests themselves took so long, cut the share in two in `tools/verify/shares.ts` |
 | `planted-faults`, on your own machine alone | The test copies the repository. It fails in a worktree whose `node_modules` is a link |
 
 ## When many pull requests wait at once
 
 GitHub runs 20 jobs at a time for the whole repository, and each pull request has eleven. So on a busy night a push waits for half an hour and more, and every push begins anew.
 
-- **Let one branch hold the others.** If several finished pull requests clash with each other, join all of them into one, solve the clashes there, and push once. When that one goes in, GitHub closes the others as merged. Until then merge none of the others by itself.
+- **Let them go in as a chain.** Each joins the branch of the one before as soon as that is pushed, and does not wait for its checks. So nobody solves a clash twice, all checks run side by side, and whoever is green goes in. The last four of 29 December went in like that.
+- **Or let one branch hold the others.** If several finished pull requests clash with each other, join all of them into one, solve the clashes there, and push once. When that one goes in, GitHub closes the others as merged. Until then merge none of the others by itself.
 - The reason for that last line: GitHub calls a pull request unmergeable, though Git joins it without a clash, as soon as the two have two last commits in common (`git merge-base --all origin/main <branch>` names both). That happens when a branch was joined into it and goes into `main` by itself as well. Then join `main` once, and push.
 - **A push whose last commit says `[skip ci]` has no checks at all,** and GitHub shows such a pull request as "clean". That is not green.
 - Try a join before you push it: `git merge-tree --write-tree --name-only origin/main origin/<branch>` names each file that clashes, and changes nothing.
@@ -99,6 +101,7 @@ Seen on the public page on 29 December 2026, unless another place is named.
 | Behind the Earth, 20,000 years, 250 million and 4.46 billion years ago | The band of our galaxy looks like straight, upright rays |
 | 250 million years ago, 15° E and 6 to 10° N | A straight edge in the sea, where one piece of crust ends. The coasts of that age have corners |
 | Liberty Island in 1870 | A bare meadow. Fort Wood stood there since 1811 |
+| New York from 21,700 BC on, for some thousand years | From 20 km up the ice still lies on it, and from 2 km it is gone and its lake is there. Close by the date follows a paper on New York. From above the ice of the whole world goes by one number for each date, and that falls later. Before 21,700 BC both show the ice |
 | New York before its time, once the large pack is online | The pools of the memorial of 2011 show from 1850 on, the piers of the bridges from 1700 on, and Battery Park City as a pale ghost from 1925 on |
 | A link with `follows=place` and a thing in matter | The picture is empty. With `follows=body` it is right |
 | A link that somebody types | `1e+23` is refused and `1e23` is not. `style=natural` turns into `style=ink` |

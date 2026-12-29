@@ -1,0 +1,54 @@
+source: block:matter/source/thesaurus-gneiss
+title: Gneiss
+by: U.S. Geological Survey
+link: https://apps.usgs.gov/thesaurus/term-simple.php?thcode=4&code=5.7
+licence: A work of the government of the United States. Free to use
+credit: U.S. Geological Survey
+
+---
+source: block:matter/source/rocks-of-central-park
+title: Field Guide for the Geology of Central Park and New York City
+by: S. J. Jaret and others
+link: https://www.amnh.org/content/download/399072/5846346/file/teachers-guide.pdf
+licence: None stated. Facts only
+credit: Jaret and others 2022, American Museum of Natural History
+
+---
+source: block:matter/source/gem-stones
+title: Gem Stones of the United States
+by: D. M. Schlegel
+link: https://pubs.usgs.gov/bul/1042g/report.pdf
+licence: A report of the government of the United States. Free to use
+credit: Schlegel 1957, U.S. Geological Survey, Bulletin 1042-G
+
+---
+source: block:matter/source/forms-of-quartz
+title: Quartz
+by: J. W. Anthony, R. A. Bideaux, K. W. Bladh and M. C. Nichols
+link: https://www.handbookofmineralogy.org/pdfs/quartz.pdf
+licence: "© Mineral Data Publishing. Facts only"
+credit: Handbook of Mineralogy, Mineralogical Society of America
+
+---
+source: block:matter/source/forms-of-garnet
+title: Almandine
+by: J. W. Anthony, R. A. Bideaux, K. W. Bladh and M. C. Nichols
+link: https://www.handbookofmineralogy.org/pdfs/almandine.pdf
+licence: "© Mineral Data Publishing. Facts only"
+credit: Handbook of Mineralogy, Mineralogical Society of America
+
+---
+source: block:matter/source/forms-of-pyrite
+title: Pyrite
+by: J. W. Anthony, R. A. Bideaux, K. W. Bladh and M. C. Nichols
+link: https://www.handbookofmineralogy.org/pdfs/pyrite.pdf
+licence: "© Mineral Data Publishing. Facts only"
+credit: Handbook of Mineralogy, Mineralogical Society of America
+
+---
+source: block:matter/source/zircon-in-garnet
+title: "Zircon micro-inclusions as an obstacle for in situ garnet U-Pb geochronology: An example from the As Sifah eclogite locality, Oman"
+by: J. B. Walters and others
+link: https://doi.org/10.5194/egusphere-2025-366
+licence: CC BY 4.0
+credit: Walters and others 2025, EGUsphere

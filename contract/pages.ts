@@ -1,7 +1,19 @@
 import type { CellsAcross } from './known-ground.ts';
 import { type Id, id } from './names.ts';
-import type { HeightsLevels, Substance } from './outside.ts';
-import { list, name, number, oneOf, optional, type Reader, record, refuse, under, words } from './reading.ts';
+import type { HeightsLevels, OfOneColour, Substance } from './outside.ts';
+import {
+  andThen,
+  list,
+  name,
+  number,
+  oneOf,
+  optional,
+  type Reader,
+  record,
+  refuse,
+  under,
+  words,
+} from './reading.ts';
 import { type Tile, tile } from './tiles.ts';
 import type { ExactDate } from './time/dates.ts';
 import { exactDate } from './time/exact.ts';
@@ -51,6 +63,7 @@ export type ContentHeader =
   | KnownGroundHeader
   | StaysHeader
   | SpecimenHeader
+  | CatalogueHeader
   | TypicalHeader;
 
 /**
@@ -191,6 +204,16 @@ export interface SpecimenHeader {
   readonly cells: number;
 }
 
+/** The head of a page that holds the lights of a catalogue. `catalogue-page.ts` says how. */
+export interface CatalogueHeader {
+  readonly contract: typeof VERSION;
+  readonly holds: 'catalogue';
+  /** The thing that they lie round. */
+  readonly of: Id;
+  /** How many lights there are. */
+  readonly entries: number;
+}
+
 /**
  * The head of a page with the rules for all ground of a globe that nobody has described. It says all that has to be known to
  * ask for the pages that are made from them (`made.ts`).
@@ -207,13 +230,25 @@ export interface TypicalHeader {
   readonly steps: readonly ExactDate[];
   /** The layers of its maps that say what is there, by their names. */
   readonly layers: readonly string[];
+  /** The day on which the year 0 begins, as exact dates count them. Its towns and its fields are told in years. */
+  readonly zero: number;
   readonly heights: HeightsLevels;
   /** Under which levels its covers are told, and what stands on it is kept, each from the coarsest on. */
-  readonly levels: Readonly<Record<'covers' | 'crowds', readonly TypicalSet[]>>;
+  readonly levels: Readonly<Record<'covers' | 'crowds' | 'houses', readonly TypicalSet[]>>;
   /** What each of its covers is made of, in the order of the rules. `coverOfLayer` finds the one that a layer shows. */
   readonly covers: readonly Substance[];
   /** What the parts of all that stands on it are made of, such as the leaves of a tree. */
   readonly parts: readonly PartOnPage[];
+  /** What the houses of its towns are made of. Left out where it has none. */
+  readonly built?: BuiltOnPage;
+}
+
+/** What walls and roofs are made of, as `BuiltOutside` says it, each by the name that the kit has for its look. */
+export interface BuiltOnPage {
+  readonly walls: readonly PartOnPage[];
+  readonly roofs: readonly PartOnPage[];
+  /** Those that a dye gives away, as `byColour` there. */
+  readonly dyed: readonly OfOneColour[];
 }
 
 export interface PartOnPage extends Substance {
@@ -234,6 +269,8 @@ export interface TypicalSet {
   /** The size in metres of the largest of it, and how far any of it reaches out of its tile. */
   readonly largest: number;
   readonly reach: number;
+  /** Said of what stands in for others that are kept as so many metres large, as a page of the directory says it. */
+  readonly for?: number;
 }
 
 const contentSort = oneOf(
@@ -247,6 +284,7 @@ const contentSort = oneOf(
   'known ground',
   'stays',
   'specimen',
+  'catalogue',
   'typical',
 );
 
@@ -347,11 +385,37 @@ const specimenHeader = record<SpecimenHeader>({
   cells: count,
 });
 
+const catalogueHeader = record<CatalogueHeader>({
+  contract: version,
+  holds: oneOf('catalogue'),
+  of: id,
+  entries: count,
+});
+
+// The head of a page is written as it stands, so a name of two words has no space there.
 const typicalSet = record<TypicalSet>({
   level: count,
   largest: number('metres, more than 0', (length) => length > 0),
   reach: number('metres, 0 or more', (length) => length >= 0),
+  for: optional(number('metres, more than 0', (length) => length > 0)),
 });
+
+const partOnPage = record<PartOnPage>({ name, material: name, state: optional(name) });
+
+const ofOneColour: Reader<OfOneColour> = andThen(
+  record<Substance & { readonly walls?: string; readonly roof?: string; readonly dye: number }>({
+    walls: optional(name),
+    roof: optional(name),
+    dye: count,
+    material: name,
+    state: optional(name),
+  }),
+  ({ walls, roof, ...of }, given) => {
+    if (walls !== undefined && roof === undefined) return { walls, ...of };
+    if (roof !== undefined && walls === undefined) return { roof, ...of };
+    return refuse(given, 'Give the look of a wall in "walls", or that of a roof in "roof".');
+  },
+);
 
 const typicalHeader = record<TypicalHeader>({
   contract: version,
@@ -361,15 +425,27 @@ const typicalHeader = record<TypicalHeader>({
   since: exactDate,
   steps: list(exactDate, 0),
   layers: list(name, 0),
+  zero: number('a whole day', Number.isSafeInteger),
   heights: record<HeightsLevels>({
     coarsest: count,
     finest: count,
     lowest: number('metres', Number.isFinite),
     highest: number('metres', Number.isFinite),
   }),
-  levels: record<TypicalHeader['levels']>({ covers: list(typicalSet, 0), crowds: list(typicalSet, 0) }),
+  levels: record<TypicalHeader['levels']>({
+    covers: list(typicalSet, 0),
+    crowds: list(typicalSet, 0),
+    houses: list(typicalSet, 0),
+  }),
   covers: list(record<Substance>({ material: name, state: optional(name) }), 0),
-  parts: list(record<PartOnPage>({ name, material: name, state: optional(name) }), 0),
+  parts: list(partOnPage, 0),
+  built: optional(
+    record<BuiltOnPage>({
+      walls: list(partOnPage, 0),
+      roofs: list(partOnPage, 0),
+      dyed: list(ofOneColour, 0),
+    }),
+  ),
 });
 
 const contentHeaders = {
@@ -383,6 +459,7 @@ const contentHeaders = {
   'known ground': knownGroundHeader,
   stays: staysHeader,
   specimen: specimenHeader,
+  catalogue: catalogueHeader,
   typical: typicalHeader,
 };
 

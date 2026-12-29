@@ -1,6 +1,7 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { PNG } from 'pngjs';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import type { Id } from '../../contract/names.ts';
 import { calendarOf } from '../../contract/time/calendar.ts';
@@ -98,6 +99,22 @@ test('the two sides of a crossing pass, and each fault that is planted in one of
     globes: plan.globes.map((globe) => ({ ...globe, layers: globe.layers.slice(1) })),
   }));
   expect(bare.join()).toContain('Something jumps by');
+});
+
+test('a still is the picture of one plan, as large as the screen', { timeout: PATIENCE }, async () => {
+  const view = await viewOf('block:two/सूखा', 16);
+  const step = sidesAt(await release.planned(view, WINDOW), view) as Step;
+  const [still, sheet] = [
+    await screen.picture(step.before),
+    await screen.show({ ...step, after: step.before }),
+  ].map((file) => PNG.sync.read(Buffer.from(file)));
+  expect([still?.width, still?.height]).toEqual([WINDOW.across, WINDOW.down]);
+  expect(sheet?.width).toBe(3 * WINDOW.across);
+  // The sheet begins with the same picture. Its middle has a ball in it.
+  const row = 4 * WINDOW.across * (WINDOW.down / 2);
+  const inMiddle = still?.data.subarray(row, row + 4 * WINDOW.across);
+  expect(inMiddle?.some((byte, at) => at % 4 < 3 && byte > 40)).toBe(true);
+  expect(sheet?.data.subarray(3 * row, 3 * row + 4 * WINDOW.across)).toEqual(inMiddle);
 });
 
 test('a shadow goes over the edge of a small moon without a jump', { timeout: PATIENCE }, async () => {

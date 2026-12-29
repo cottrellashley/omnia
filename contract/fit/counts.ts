@@ -73,7 +73,7 @@ export function* partsCount({ things, happenings, parts }: Records, terms: Terms
         yield* everyOne(held, ['layers', at, 'keys'], layer.keys, keysCount(layer), lived, terms);
       }
     }
-    if (part.kind === 'swarm' || part.kind === 'cloud') {
+    if (part.kind === 'swarm' || part.kind === 'cloud' || part.kind === 'catalogue') {
       const { there = [] } = part;
       yield* everyOne(held, ['there'], there, onTheWay(there), lived, terms);
     }

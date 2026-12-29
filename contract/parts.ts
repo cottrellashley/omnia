@@ -1,5 +1,6 @@
 import { kelvin, watts } from './amounts.ts';
 import { type OfAnyKind, ofAnyKind, substance } from './any-part.ts';
+import { type Catalogue, catalogue } from './catalogues.ts';
 import type { Change } from './change.ts';
 import { type Cloud, cloud } from './clouds.ts';
 import { type Ground, ground } from './ground.ts';
@@ -35,7 +36,7 @@ import type { DateWithDoubt } from './time/given.ts';
 import { date, duration, inOrder } from './time/life.ts';
 
 /** One piece of how a thing or a happening is drawn. */
-export type Part = MapOnGlobe | Body | Ground | Swarm | Cloud | Lines;
+export type Part = MapOnGlobe | Body | Ground | Swarm | Cloud | Catalogue | Lines;
 
 /** A ball, and what it goes through. A thing has no more than one, which its ground lies on. */
 export interface Body extends OfAnyKind<'body'> {
@@ -123,8 +124,12 @@ export interface PlateTurn {
 export interface MapLayer {
   readonly name: string;
   readonly look: string;
-  /** Whether every view shows it, or only a view that names it among its layers. */
-  readonly shown: 'always' | 'when asked';
+  /**
+   * Whether every view shows it, or only a view that names it among its layers. One that is never shown lies under all the
+   * others. It says what the ground is made of where the picture of the map covers it, so that whoever comes close enough
+   * can go on into that.
+   */
+  readonly shown: 'always' | 'when asked' | 'never';
   /** What it is made of. A border is made of nothing, and there the ground under it counts. */
   readonly material?: string;
   /** Which of its states that is in, wherever a key does not say otherwise. */
@@ -169,7 +174,7 @@ export interface Course {
   readonly plate?: Carrier;
 }
 
-/** The ten kinds. One without a reader is known, and cannot be used yet. One with words is told in another way. */
+/** The eleven kinds. One without a reader is known, and cannot be used yet. One with words is told in another way. */
 const KINDS: Readonly<Record<string, ((terms: Terms) => Reader<Part>) | string | undefined>> = {
   'map on a globe': mapOnGlobe,
   ground,
@@ -177,6 +182,7 @@ const KINDS: Readonly<Record<string, ((terms: Terms) => Reader<Part>) | string |
   body,
   swarm,
   cloud,
+  catalogue,
   lines,
   clip: undefined,
   specimen:
@@ -191,7 +197,7 @@ export function part(terms: Terms): Reader<Part> {
     if (known === undefined)
       return refuse(
         kind,
-        `Give one of the ten kinds: ${Object.keys(KINDS).join(', ')}.${perhaps(kind.value, Object.keys(KINDS))}`,
+        `Give one of the eleven kinds: ${Object.keys(KINDS).join(', ')}.${perhaps(kind.value, Object.keys(KINDS))}`,
       );
     const reader = KINDS[known];
     if (typeof reader === 'string') return say(kind, reader);
@@ -359,7 +365,7 @@ function layer(terms: Terms): Reader<MapLayer> {
       return refuse(given, 'The picture of a map goes by that word. Give another name.');
     }),
     look: name,
-    shown: optional(oneOf('always', 'when asked'), 'always'),
+    shown: optional(oneOf('always', 'when asked', 'never'), 'always'),
     material: optional(substance('Where a layer is made of nothing, as a border is, leave "material" out.')),
     state: optional(name),
     change: oneOf<Change>('moves', 'grows', 'jumps', 'blends'),
@@ -372,6 +378,12 @@ function layer(terms: Terms): Reader<MapLayer> {
     ),
   });
   return andThen(fields, (layer, given) => {
+    if (layer.shown === 'never' && layer.material === undefined) {
+      say(
+        inside(given, 'shown'),
+        'A layer that is never shown only says what the ground is made of. Give its "material", or leave "shown" out.',
+      );
+    }
     for (const {
       plate = NO_PLATE,
       path: [, ...path],
