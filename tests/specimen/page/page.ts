@@ -11,6 +11,7 @@ import { buildFinish, NATURAL } from '../../../engine/shared/finish.ts';
 import { bakeHills } from '../../../engine/shared/hills.ts';
 import { LIGHT_FORMAT, makeSharedPicture, shownAs } from '../../../engine/shared/picture.ts';
 import { buildSpecimenStage, type SpecimenStage } from '../../../engine/stages/specimen/stage.ts';
+import { facesOf } from '../../../kit/templates/solid/faces.ts';
 import wallCode from './wall.wgsl?raw';
 
 /** What a test can do with the page, from outside the browser. */
@@ -19,6 +20,8 @@ export interface SpecimenPage {
   hold(page: PageName, packed: string): Promise<void>;
   /** Draws samples on the whole page, over a wall where one is given, and tells how long that took. */
   draw(seen: SamplesSeen | undefined, beat: number, wall?: Wall): Promise<Drawn>;
+  /** Goes on for so many pictures without a sample. Gives how many MiB the pictures of the stage take on the chip then. */
+  goOnWithout(pictures: number): Promise<number>;
 }
 
 /** A wall that stands in for what the other stages draw. */
@@ -44,6 +47,9 @@ export interface Drawn {
 declare global {
   var specimens: SpecimenPage;
 }
+
+/** Some of the pictures that the stage draws on: those of the eye, and that of the lamp. */
+const PICTURES_OF_THE_STAGE = ['nearest', 'depths', 'light', 'whole', 'what the lamp sees'];
 
 const canvas = document.querySelector('canvas') as HTMLCanvasElement;
 canvas.width = innerWidth;
@@ -146,8 +152,9 @@ globalThis.specimens = {
     const { value, fault: wrong } = await contentIn(page, whole);
     if (!value) throw new Error(wrong);
     if (!('specimen' in value)) throw new Error('This page holds no specimen.');
-    if (!stage.letIn(page, value.header, value.specimen, new Set()))
-      throw new Error('There is no room left.');
+    await stage.prepare(page, value.specimen);
+    const solids = facesOf(value.header, value.specimen);
+    if (!stage.letIn(page, { ...value, solids }, new Set())) throw new Error('There is no room left.');
   },
   async draw(seen, beat, wall) {
     opened ??= open();
@@ -158,5 +165,12 @@ globalThis.specimens = {
     const took = performance.now() - start;
     await new Promise(requestAnimationFrame);
     return { took, ...(times && { passes: times }) };
+  },
+  async goOnWithout(pictures) {
+    opened ??= open();
+    const { chip, stage } = await opened;
+    for (let picture = 0; picture < pictures; picture += 1) stage.show(undefined, 0, canvas);
+    const own = PICTURES_OF_THE_STAGE.map((name) => chip.held.get(`specimen: ${name}`) ?? 0);
+    return own.reduce((sum, bytes) => sum + bytes, 0) / 2 ** 20;
   },
 };

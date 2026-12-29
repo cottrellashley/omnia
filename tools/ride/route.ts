@@ -7,6 +7,8 @@ export interface Route {
   /** The widest and the narrowest view that the wheel is turned to, in metres. */
   readonly widest: number;
   readonly narrowest: number;
+  /** From there the wheel goes on into what a thing is made of, down to this width, and back. */
+  readonly innermost?: number;
   /** At each of these widths time runs in each of these ways, for some seconds. */
   readonly running: readonly {
     readonly width: number;
@@ -23,10 +25,11 @@ export interface Route {
   readonly widths: readonly number[];
 }
 
-/** The whole way, from the largest view of all to a wall, and through all of time. */
+/** The whole way, from the largest view of all to a wall and on to its atoms, and through all of time. */
 export const WHOLE: Route = {
   widest: 8.8e26,
   narrowest: 1,
+  innermost: 1e-10,
   running: [
     {
       width: 2.2e7,
@@ -44,7 +47,7 @@ export const WHOLE: Route = {
   secondsOfRunning: 3,
   runningFrom: '2020-06-01',
   dates: ['1900', '-20000', '-66000000', '-250000000', '-4000000000', '-13000000000', '2026-12-30'],
-  widths: [5e3, 1e21, 50, 3e6, 3e11, 100, 8.8e26, 2.2e7],
+  widths: [5e3, 1e21, 50, 3e6, 3e11, 1e-6, 100, 8.8e26, 2.2e7],
 };
 
 /** A few seconds of it, to see that the ride itself works. */

@@ -1,11 +1,13 @@
 import type { Dots, Form, Grains, Surface } from '../../contract/forms.ts';
-import { type ContentHeader, VERSION } from '../../contract/pages.ts';
+import type { Id } from '../../contract/names.ts';
+import { type SpecimenHeader, VERSION } from '../../contract/pages.ts';
 import type { Point } from '../../contract/places.ts';
 import {
   type BlockOnPage,
   BYTES_A_ROW,
   type DotsOnPage,
   FORMS,
+  MOST_OF,
   MOST_ROWS,
   type PieceOnPage,
   ROWS,
@@ -14,6 +16,7 @@ import {
   type SurfaceOnPage,
 } from '../../contract/specimen-page.ts';
 import type { Moves, Piece, Specimen } from '../../contract/specimens.ts';
+import { facesOf, MOST_FACES, type SolidFaces } from '../../kit/templates/solid/faces.ts';
 import { CannotCook } from '../cannot.ts';
 import { contentPage, type PageFile } from '../page.ts';
 import { type Copy, type Laid, laidOut, oneByOne } from './arrange.ts';
@@ -45,25 +48,30 @@ interface FormInRows {
 }
 
 /** All that settles the page of a specimen. Its names, its words and its evidence are told in the directory. */
-export type SampleToLayOut = Pick<Specimen, 'id' | 'shows' | 'reach' | 'next' | 'medium' | 'pieces'>;
+export type SampleToLayOut = Pick<
+  Specimen,
+  'id' | 'shows' | 'reach' | 'surface' | 'next' | 'medium' | 'pieces'
+>;
 
-export function toLayOut({ id, shows, reach, next, medium, pieces }: Specimen): SampleToLayOut {
-  return { id, shows, reach, ...(next && { next }), medium, pieces };
+export function toLayOut({ id, shows, reach, surface, next, medium, pieces }: Specimen): SampleToLayOut {
+  return { id, shows, reach, ...(surface && { surface }), ...(next && { next }), medium, pieces };
 }
 
 /** Makes the page of a specimen. */
 export function pageOfSpecimen(specimen: SampleToLayOut): Promise<PageFile> {
   const { entry, rows, head } = onPage(specimen);
-  return contentPage(head, [entry], [written(rows)]);
+  const bytes = written(rows);
+  checkFaces(facesOf(head, { entry, rows: bytes }), specimen.id);
+  return contentPage(head, [entry], [bytes]);
 }
 
 /** What the page of a specimen says, in the shares and from the place that it counts in. */
 export function onPage(specimen: SampleToLayOut): {
-  readonly head: ContentHeader;
+  readonly head: SpecimenHeader;
   readonly entry: SpecimenOnPage;
   readonly rows: Rows;
 } {
-  const { id, reach, shows, medium, next } = specimen;
+  const { id, reach, shows, surface: around, medium, next } = specimen;
   const pin: Point = next?.at ?? [0, 0, 0];
   const rows: Rows = { forms: [], sides: [], copies: [], grains: [], near: [] };
   const surfaces: SurfaceOnPage[] = [];
@@ -217,6 +225,7 @@ export function onPage(specimen: SampleToLayOut): {
     };
   });
 
+  const round = around && surfaceOf({ clear: 0, glow: 0, ...around });
   const entry: SpecimenOnPage = {
     shows,
     middle: shares(minus([0, 0, 0], pin)),
@@ -229,8 +238,9 @@ export function onPage(specimen: SampleToLayOut): {
     pieces,
     ...(block && { block }),
     ...(cutOut && { cutOut }),
+    ...(round !== undefined && { round }),
   };
-  const head: ContentHeader = {
+  const head: SpecimenHeader = {
     contract: VERSION,
     holds: 'specimen',
     of: id,
@@ -245,7 +255,44 @@ export function onPage(specimen: SampleToLayOut): {
     const said = `"${id}" takes ${count} rows, and a page of a specimen holds ${MOST_ROWS} at most. Three rows go to each form and two to each copy. Lay out fewer copies, or build a piece from fewer forms.`;
     throw new CannotCook(said);
   }
+  checkRoom(entry, id);
   return { head, entry, rows };
+}
+
+/** The chip keeps so much room for each specimen, and no more. */
+function checkRoom({ pieces, surfaces, block }: SpecimenOnPage, id: Id): void {
+  const clouds = pieces.reduce((sum, { dots }) => sum + dots.length, 0);
+  const own: readonly [has: number, what: keyof typeof MOST_OF, said: string, todo: string][] = [
+    [
+      pieces.length,
+      'pieces',
+      'pieces',
+      'Build two of them as one. A piece can have many forms, and many copies.',
+    ],
+    [clouds, 'clouds', 'clouds of dots', 'Leave some out, or give one cloud more dots.'],
+    [
+      surfaces.length,
+      'surfaces',
+      'surfaces that differ',
+      'Give more of its forms the same wash, look and roughness.',
+    ],
+    [block?.sorts.length ?? 0, 'sorts', 'sorts of grain', 'Build its block from fewer sorts.'],
+  ];
+  for (const [has, what, said, todo] of own) {
+    if (has <= MOST_OF[what]) continue;
+    throw new CannotCook(
+      `"${id}" has ${has} ${said}, and a page of a specimen holds ${MOST_OF[what]} at most. ${todo}`,
+    );
+  }
+}
+
+/** A visitor's machine makes the solids into triangles, and has room for so many of them. */
+function checkFaces({ corners, triangles }: SolidFaces, id: Id): void {
+  const own = { corners: corners.length / 4, triangles: triangles.length / 3 };
+  if (own.corners <= MOST_FACES.corners && own.triangles <= MOST_FACES.triangles) return;
+  throw new CannotCook(
+    `The solids of "${id}" have ${own.corners} corners and ${own.triangles} triangles, and a page holds ${MOST_FACES.corners} and ${MOST_FACES.triangles} at most. Build a piece from fewer solids, or from ones with fewer sides. More copies of a piece cost nothing here.`,
+  );
 }
 
 /** Whether any form of a piece is clear, and whether any is not. */
@@ -275,7 +322,7 @@ function rowsIn({ forms, sides, copies, grains, near }: Rows): number {
 }
 
 /** Writes the rows as the chip reads them, with the lowest byte of each number first. */
-function written(rows: Rows): Uint8Array {
+function written(rows: Rows): Uint8Array<ArrayBuffer> {
   const { forms, sides, copies, grains, near } = rows;
   const bytes = new Uint8Array(rowsIn(rows) * BYTES_A_ROW);
   const view = new DataView(bytes.buffer);

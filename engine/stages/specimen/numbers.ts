@@ -3,6 +3,7 @@ import type { Colour } from '../../../contract/forms.ts';
 import type { Point } from '../../../contract/places.ts';
 import {
   type DotsOnPage,
+  MOST_OF,
   MOST_ROWS,
   type PieceOnPage,
   ROWS,
@@ -53,13 +54,10 @@ const NOWHERE = [0, 0, 0] as const;
 
 /** The bytes of each struct. */
 export const BYTES = { picture: 192, sample: 208, stuff: 32, piece: 144, dots: 64 } as const;
-/** How many stuffs a specimen has at most, how many sorts of grain, and how many of these stand in one row. */
-export const STUFFS = 64;
-export const SORTS = 64;
+/** How many pieces, clouds of dots, stuffs and sorts of grain a specimen has at most. */
+export const { pieces: PIECES, clouds: CLOUDS, surfaces: STUFFS, sorts: SORTS } = MOST_OF;
+/** How many sorts of grain stand in one row. */
 const SORTS_A_ROW = 4;
-/** The most pieces of one specimen, and the most clouds of dots. */
-export const PIECES = 32;
-export const CLOUDS = 16;
 
 /** Amounts of red, green and blue light, from a colour as a screen shows it. */
 export function lightOf(colour: Colour): [number, number, number] {
@@ -78,8 +76,8 @@ export interface PictureNumbers {
   readonly lamp: Point;
   readonly opening?: Opening | undefined;
   readonly cut?: Cut | undefined;
-  /** What the surface looks like that goes on round the first sample: as the block that was cut out of it, or plain. */
-  readonly bed?: 'as the block' | 'plain' | undefined;
+  /** Whether the surface that goes on round the first sample has a look: that of the block, or one of its own. */
+  readonly bed?: 'with a look' | 'plain' | undefined;
 }
 
 /** The picture as the eye sees it. */
@@ -87,7 +85,9 @@ export function pictureNumbers(numbers: PictureNumbers) {
   const { width, height, perspective, beat, lamp, opening, cut, bed } = numbers;
   const short = Math.min(width, height);
   const [middle, out] = [cut?.middle ?? NOWHERE, cut?.out ?? NOWHERE];
-  const spread = bed === 'as the block' ? (cut?.spread ?? 0) : bed ? -1 : 0;
+  const looksLikeIt = bed === 'with a look';
+  const spread = looksLikeIt ? (cut?.spread ?? 0) : bed ? -1 : 0;
+  const sunk = (cut?.sunk ?? 0) - (looksLikeIt ? (cut?.lifted ?? 0) : 0);
   return new Written(BYTES.picture)
     .numbers(width, height, width / short / 2, height / short / 2)
     .numbers(perspective, 1 / short, 1 / 720, beat)
@@ -98,7 +98,7 @@ export function pictureNumbers(numbers: PictureNumbers) {
     .numbers(middle[0], middle[1], cut?.radius ?? 0, cut?.shows ?? 0)
     .numbers(...out, dot(middle, out))
     .numbers(...lightOf(cut?.wash ?? '#000000'), cut?.rough ?? 1)
-    .numbers(cut?.sunk ?? 0, cut?.stays ?? 0, spread, cut?.dusk ?? 0).view;
+    .numbers(sunk, cut?.stays ?? 0, spread, cut?.dusk ?? 0).view;
 }
 
 /** How far to each side of the middle the lamp sees, in widths. */
@@ -195,7 +195,7 @@ export function sampleNumbers(
 ) {
   // Without a surface nothing has the colour that is told, because a colour is never less than 0.
   const [told, takenOn] = cutFrom ? [lightOf(cutFrom.wash), colourOf(cutFrom)] : [NOTHING_HAS, NOTHING_HAS];
-  const { middle, block } = entry;
+  const { middle, block, round } = entry;
   const [x, y, z] = axes;
   const first = slot * MOST_ROWS;
   return new Written(BYTES.sample)
@@ -205,7 +205,8 @@ export function sampleNumbers(
     .numbers(...light, block?.each ?? 1)
     .whole(first + sides, first + copies, first + grains, first + cells)
     .whole(slot * PIECES, slot * STUFFS, (slot * SORTS) / SORTS_A_ROW, slot * CLOUDS)
-    .numbers(...middle, 0)
+    .numbers(...middle)
+    .whole(round === undefined ? 0 : round + 1)
     .numbers(...(block?.box ?? [1, 1, 1]), 0)
     .whole(...(block?.cells ?? [1, 1, 1]), first)
     .numbers(...told, 0, ...takenOn, 0).view;

@@ -28,30 +28,43 @@ test('they are sound, and every page of them fits into its room', async () => {
 });
 
 test.each([
-  ['granite', 'block:samples/granite'],
-  ['water', 'block:samples/water'],
-  ['brick', 'block:samples/brick'],
-  ['leaf', 'block:samples/leaf'],
-  ['cloth', 'block:samples/cloth'],
-  ['skin', 'block:samples/skin'],
-  ['hair', 'block:samples/hair'],
-  ['leather', 'block:samples/leather'],
-  ['rubber', 'block:samples/rubber'],
-] as const)(
-  '%s has a picture or a labelled diagram at every width down to the end of the ruler',
-  (_, id: Id) => {
-    const { block } = matter;
-    const shown = samplesFor(block, id).toSorted((a, b) => b.widths.from - a.widths.from);
-    const [first] = shown;
-    expect(first?.shows).toBe('picture');
-    // Each stretch begins where the one above it ends, and the last one goes on past the end of the ruler.
-    for (const [at, { widths }] of shown.entries()) {
-      const above = shown[at - 1];
-      if (above) expect(widths.to).toBe(above.widths.from);
-    }
-    expect(shown.at(-1)?.widths.from).toBeLessThanOrEqual(block.release.ruler.smallest);
-  },
-);
+  'granite',
+  'water',
+  'leaf',
+  'cloth',
+  'skin',
+  'hair',
+  'leather',
+  'brick',
+  'stone',
+  'rock',
+  'concrete',
+  'asphalt',
+  'bitumen',
+  'gravel',
+  'sand',
+  'steel',
+  'copper',
+  'glass',
+  'wood',
+  'earth',
+  'turf',
+  'rubber',
+  'glass-fibre',
+])('%s has a picture or a labelled diagram at every width down to the end of the ruler', (name) => {
+  const { block } = matter;
+  const shown = samplesFor(block, `block:samples/${name}` as Id).toSorted(
+    (a, b) => b.widths.from - a.widths.from,
+  );
+  const [first] = shown;
+  expect(first?.shows).toBe('picture');
+  // Each stretch begins where the one above it ends, and the last one goes on past the end of the ruler.
+  for (const [at, { widths }] of shown.entries()) {
+    const above = shown[at - 1];
+    if (above) expect(widths.to).toBe(above.widths.from);
+  }
+  expect(shown.at(-1)?.widths.from).toBeLessThanOrEqual(block.release.ruler.smallest);
+});
 
 test('a block of brick shows from 22 cm down, and a pond from half a metre', () => {
   const widest = (id: Id) => Math.max(...samplesFor(matter.block, id).map(({ widths }) => widths.to ?? 0));

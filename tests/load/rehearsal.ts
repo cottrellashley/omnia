@@ -1,6 +1,7 @@
 import type { Errand, Fetchers, Told, Wanted } from '../../engine/load/fetching.ts';
 import { keyOf } from '../../engine/load/fetching.ts';
 import { Loader } from '../../engine/load/loader.ts';
+import type { Stop } from '../../engine/plan/plan.ts';
 import { HomeLine } from '../home-line.ts';
 
 /** What becomes of an errand: a page that is as it has to be, or one of the ways in which it can fail. */
@@ -27,6 +28,8 @@ export class Rehearsal {
   names: ReadonlyMap<string, Wanted> = new Map();
   /** The order pauses after so many pages of that, each time that it is gone through. */
   pauses: ReadonlySet<number> = new Set();
+  /** How long the order looks for each page of that, in ms. It takes a breath before each. */
+  looking = 0;
   /** How often the order was begun. */
   orders = 0;
   isMoving = false;
@@ -53,8 +56,10 @@ export class Rehearsal {
   readonly #errands = new Map<number, string>();
   readonly #news: { readonly at: number; readonly told: Told<string> }[] = [];
   #hasJumped = true;
-  /** How long this picture has spent on sending so far, in ms. */
+  /** How long this picture has spent on sending and on looking so far, in ms. */
   #spent = 0;
+  /** The longest that looking has taken of one picture, in ms. */
+  longest = 0;
 
   constructor([megabits, roundTrip] = [30, 60], places = Number.POSITIVE_INFINITY) {
     this.line = new HomeLine(megabits, roundTrip);
@@ -84,12 +89,19 @@ export class Rehearsal {
     });
   }
 
-  *#inOrder(): Generator<Wanted | 'pause', void> {
+  *#inOrder(): Generator<Wanted | Stop, void> {
     this.orders += 1;
     for (const [at, wanted] of this.#allWanted.entries()) {
       if (this.pauses.has(at)) yield 'pause';
+      yield 'breath';
+      this.#spend(this.looking);
       yield wanted;
     }
+  }
+
+  #spend(ms: number): void {
+    this.#spent += ms;
+    this.longest = Math.max(this.longest, this.#spent);
   }
 
   get #allWanted(): readonly Wanted[] {

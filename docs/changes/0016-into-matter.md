@@ -13,8 +13,8 @@ Going far down into matter is what Omnia has and others do not. A person who zoo
 
 1. What a specimen holds, and its page. Built.
 2. From a wall of New York into its brick, in the engine, with no jump that anybody can see. Built ([D-0114](../decisions/0114-which-thing-leads-down.md), [D-0117](../decisions/0117-a-surface-gives-way-to-its-sample.md)).
-3. The same for whatever else New York shows. Built for thirteen materials ([D-0116](../decisions/0116-a-sample-for-every-material-of-a-town.md)). Concrete, asphalt, cut stone and bitumen still have plain blocks.
-4. The steps below a material, down to the end of the ruler. Pond water, granite and a leaf are whole. Brick, concrete, asphalt, bitumen, cut stone, sand and gravel join granite at its grain of quartz. Steel, copper, glass, wood, earth and turf still end at their first sample.
+3. The same for whatever else New York shows. Built for thirteen materials ([D-0116](../decisions/0116-a-sample-for-every-material-of-a-town.md)). Bitumen still has a plain block.
+4. The steps below a material, down to the end of the ruler. Built for all of them. Pond water, granite, a leaf, steel, copper, glass and wood have ways of their own. Brick, concrete, asphalt, bitumen, cut stone, sand and gravel join granite at its grain of quartz. Earth joins the pond at its bacterium, and turf joins the leaf at its cell.
 
 ## The way down
 
@@ -29,7 +29,28 @@ Each step is one specimen. Its reach is half of what it is across.
 | A crowd of water molecules | 2.5 nm | | The frame of the crystal, atom by atom | 2.5 nm |
 | One molecule, and where its electrons are | 0.3 nm | | One oxygen between two silicons | 0.35 nm |
 
-Frozen water has a way of its own: a block of ice with its bubbles, the six-sided figures that melt inside it, and the frame of its molecules. It meets the way of water at the one molecule. All three ways end on the same steps:
+Frozen water has a way of its own: a block of ice with its bubbles, the six-sided figures that melt inside it, and the frame of its molecules. It meets the way of water at the one molecule. All ways end on the same steps:
+
+| Steel | Reach | | Copper | Reach |
+|---|---|---|---|---|
+| A block with its paint, and the rust under it | 8.6 mm | | A block with its green crust | 8.6 mm |
+| The rust: scales and needles | 20 µm | | The green crust, and red crystals under it | 15 µm |
+| A bundle of plates, one of its needles | 0.25 µm | | The corner of a red crystal | 0.3 µm |
+| The atoms of rust, with water on them | 3 nm | | Its atoms: two nets that never touch | 4.1 nm |
+| One oxygen between irons | 0.35 nm | | One oxygen between four coppers | 0.35 nm |
+
+| Wood | Reach | | Glass | Reach |
+|---|---|---|---|---|
+| A block of weathered pine | 16.2 mm | | A piece of a pane, with a scratch | 9.6 mm |
+| Its cells, cut across | 0.15 mm | | The scratch, with shells of glass and pollen | 60 µm |
+| The wall of one cell, in layers | 4 µm | | The tip of a crack, with water in it and soot beside it | 0.3 µm |
+| The threads in that wall | 25 nm | | The atoms of glass, in no order | 3 nm |
+| Long chains side by side | 2.6 nm | | One oxygen between two silicons, as in granite | 0.35 nm |
+| One ring of a chain | 0.32 nm | | | |
+
+![Six rows of pictures, each a way down: rust, the green crust of copper, wood, glass, earth and grass. Each begins at the material and ends at its atoms or at something alive](../pictures/six-ways-down.jpg)
+
+*Steel, copper, wood, glass, earth and grass, from the first sample down. Drawn on the software chip.*
 
 | Shared by all matter | Reach |
 |---|---|

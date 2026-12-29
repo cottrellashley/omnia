@@ -1,7 +1,7 @@
 import { SHADE_FORMAT } from '../../kit/shaders/pieces.ts';
 import type { Chip } from '../gpu/chip.ts';
 import type { DrawPass } from '../gpu/passes.ts';
-import { giveBackPicture, makeBufferPool, makeInnerPicture } from '../gpu/pools.ts';
+import { clearPicture, giveBackPicture, makeBufferPool, makeInnerPicture } from '../gpu/pools.ts';
 import { keptWhileNeeded } from '../gpu/spare.ts';
 import type { Sight } from '../plan/eye.ts';
 import type { Plan, Spot } from '../plan/plan.ts';
@@ -31,6 +31,15 @@ const [LEAST, MOST, STEP] = [1024, 4096, 256] as const;
 export function sideFor([across, down]: Sight['pixels']): number {
   const side = Math.ceil((FINER * Math.max(across, down)) / STEP) * STEP;
   return Math.min(MOST, Math.max(LEAST, side));
+}
+
+/**
+ * How large the picture stays that is there. Pixels give way and come back many times on the way in to a town. A chip would
+ * have to find up to 64 MiB anew each time, just where it has no time. So one that is larger than it has to be stays, as long
+ * as it is not twice as large.
+ */
+export function keptFor(asked: number, side: number): number {
+  return side >= asked && side ** 2 <= 2 * asked ** 2 ? side : asked;
 }
 
 /** A lamp that stands lower than this, as the sine of its height over the ground, throws no shadow that can be told. */
@@ -214,8 +223,8 @@ export interface ShadePass {
    * nothing throws a shadow.
    */
   readonly picture: GPUTextureView;
-  /** Gives whether there is another picture of the lamp now. */
-  take(plan: Plan, sight: Sight): boolean;
+  /** Gives whether there is another picture of the lamp now. With `isNear` one is made though nothing throws a shadow yet. */
+  take(plan: Plan, sight: Sight, isNear?: boolean): boolean;
 }
 
 /** Makes the pass that draws whatever throws a shadow, as the lamp sees it. */
@@ -245,22 +254,23 @@ export function buildShade(chip: Chip, casts: readonly Casts[]): ShadePass {
     get picture() {
       return picture;
     },
-    take(plan, sight) {
+    take(plan, sight, isNear = false) {
       const spans = casts.flatMap(({ between }) => (between ? [between] : []));
       const between = [
         Math.min(...spans.map(([low]) => low)),
         Math.max(...spans.map(([, high]) => high)),
       ] as const;
-      const large = sideFor(sight.pixels);
+      const large = keptFor(sideFor(sight.pixels), side);
       const view = spans.length > 0 ? viewOfLamp(plan, sight, between, large) : undefined;
       isNeeded = view !== undefined;
-      const wanted = isKept(isNeeded) ? large : 1;
+      const wanted = isKept(isNeeded || isNear) ? large : 1;
       const isAnother = wanted !== side;
       if (isAnother) {
         giveBackPicture(chip, texture);
         side = wanted;
         texture = make(side);
         picture = texture.createView();
+        if (!isNeeded) clearPicture(chip, texture);
       }
       numbers.write(0, numbersOfShade(view, side));
       if (view) grids.write(0, numbersOfGrids(view));
