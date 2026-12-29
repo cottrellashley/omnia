@@ -20,7 +20,7 @@ The owner's goal, in their words: "I want all of new york so I can zoom in ALL t
 |---|---|---|
 | **All five boroughs since 1624** | The pack is cooked and proved. It was seen in twenty places between 1700 and today, in all five boroughs. Without it the public page shows bare brown ground between 1664 and today outside the 13 km, and little of the past within them | The owner uploads two files as a release on GitHub. Agents may not make a release. After that each build takes the pack by itself. [CONTRIBUTING.md](../../CONTRIBUTING.md#a-whole-city-in-a-pack) says how a pack is made |
 | **The past from afar** | Pull request 214 | The pack needs it. Merge it before the pack goes up |
-| **Runways and beaches** | The rule is in `tools/gather/ground.py`. The pack that was given to the owner on 29 December, whose sha256 begins with 780a62ff, was made before it. So Kennedy and LaGuardia have no runways there, and Coney Island has no sand | Whoever makes a pack from the recipe of that day copies [`airports.json.txt`](new-york/airports.json.txt) into its folder `ground`, under the name `airports.json`. Whoever gathers New York anew has them by itself |
+| **Runways and beaches** | The rule is in `tools/gather/ground.py`. The pack that was given to the owner on 29 December, whose sha256 begins with 780a62ff, was made before it. So Kennedy and LaGuardia have no runways there, and Coney Island has no sand | Whoever makes a pack from the recipe of that day copies [`airports.json.txt`](new-york/airports.json.txt) into its folder `ground`, and drops the `.txt` at the end of its name. Whoever gathers New York anew has them by itself |
 
 ## What comes next, in this order
 
