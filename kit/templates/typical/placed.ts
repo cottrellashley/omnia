@@ -14,6 +14,11 @@ export interface StayMade extends Pick<Stay, 'across' | 'up' | 'size' | 'own'> {
   readonly shape: Uint8Array;
   /** How many faces it takes on the chip. */
   readonly faces: number;
+  /** The days on which it begins and ends, as exact dates count them. Without them it is there for as long as its page is. */
+  readonly from?: number;
+  readonly to?: number;
+  /** Where a page has no room for all, those with the least of this are left out. From 0 to 1. */
+  readonly chance?: number;
 }
 
 /** A sheet that touches a globe in one place of a tile, and lies there as a stay does that is not turned. */

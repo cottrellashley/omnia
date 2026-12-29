@@ -48,6 +48,21 @@ export const WALLS = [
     colour: '#d9d4c9',
   },
   { name: 'mud', shows: 'clay or mud with rounded edges, and small dark openings', colour: '#b98f63' },
+  {
+    name: 'windowed',
+    shows: 'a solid wall with a window in every bay and a door of wood, and nothing of a later age on it',
+    colour: '#cbbb9c',
+  },
+  {
+    name: 'timber',
+    shows: 'posts, beams and braces of dark wood with plaster between them, and a window in every bay',
+    colour: '#d6c6a4',
+  },
+  {
+    name: 'parade',
+    shows: 'a solid wall with a window in every bay, over a row of shops with wide panes',
+    colour: '#cdbfa3',
+  },
 ] as const satisfies readonly { name: string; shows: string; colour: Colour }[];
 
 export type NameOfWalls = (typeof WALLS)[number]['name'];

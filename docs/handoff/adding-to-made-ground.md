@@ -44,7 +44,7 @@ On the Earth a tile of level 10 is 9.8 km wide, one of level 13 is 1.2 km, of le
 
 **The layers.** Each level has 12 places for covers over one another (`LAYERS_FROM` in `contract/made.ts`): four for the kinds of ground, four for fields and four for towns. A globe may have 64 covers, and a kind four of them.
 
-**On the way in the highest layer is first.** While a finer level comes in, each of its layers has a part of that way for itself (`partOfWay` in `kit/templates/cover/packed.ts`), and the lowest is last. So nothing shines through what lies over it. Today the kinds of ground share out the whole way. Whoever adds fields and towns has to share it out anew, the same on all tiles of a globe: first the towns, then the fields, then the kinds.
+**On the way in the highest layer is first.** While a finer level comes in, each of its layers has a part of that way for itself (`partOfWay` in `kit/templates/cover/packed.ts`), and the lowest is last. So nothing shines through what lies over it. What people made comes out in the first third of the way (`MADE_BY_PEOPLE` there), and the kinds of ground under it share out the rest, on every tile of a globe where anybody ever lives.
 
 **What hides the ground from afar.** Trees come out from some 1.4 to 2 km wide on, and houses not before 4 km. Until then only the look of the ground can tell of them. The look of the floor of a wood shows its crowns while a pixel is wide, and they fade away as the eye comes closer (`crowns_over` in `kit/looks/wilds/forest-floor.wgsl`). A town whose houses are not out yet needs the same in the colours of its roofs.
 

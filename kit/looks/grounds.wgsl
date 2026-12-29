@@ -29,6 +29,8 @@ struct Spot {
   // What the year does there: how many leaves the trees have, how far those have turned, how far they are still young, and
   // how far grass has withered. Each goes from 0 to 1.
   year: vec4f,
+  // Which way the rows of a field run on that pattern. Its length is 1.
+  rows: vec2f,
 }
 
 struct Ground {
@@ -162,13 +164,13 @@ fn earth(colour: vec3f, spot: Spot) -> vec3f {
 // a field that lies open. All of them were dug over before the spring, and stand as stubble in the winter.
 const GOLDEN_CORN = vec3f(0.330, 0.245, 0.095);
 const CROP = vec3f(0.105, 0.150, 0.056);
-const HAY = vec3f(0.215, 0.220, 0.092);
+const GREEN_HAY = vec3f(0.215, 0.220, 0.092);
 
 fn field(colour: vec3f, spot: Spot) -> vec3f {
   let here = close_up(spot);
   let open = earth(GROUND_COLOURS[SOIL], spot) * crumbs(here);
   let sort = u32(spot.chance * 4);
-  let ripe = select(select(CROP, HAY, sort == 2), GOLDEN_CORN, sort == 0);
+  let ripe = select(select(CROP, GREEN_HAY, sort == 2), GOLDEN_CORN, sort == 0);
   let grown = mix(ripe, NEW_GREEN * CROP, saturate(1.6 * spot.year.z));
   // How much of the ground it hides.
   var hides = mix(1, 0.35, saturate(spot.year.w + spot.year.z));

@@ -19,6 +19,7 @@ but(houses, 'mud house of the oases', parts='central asia')
 also(houses, 'shop house', name='shop house of southern China', parts='eastern asia', box='100 18 123 26')
 but(houses, 'shop house', parts='south-eastern asia')
 but(houses, 'stone house of the high Himalaya', climate='cool summers')
+but(houses, 'chalet', made_of='boards')
 but(houses, 'Greek court house', box='12.7 33 42 46')
 but(houses, 'Roman block of flats', where='centre|town', much='5')
 but(houses, 'town cottage with straw', where='edge', much='1')
@@ -26,6 +27,10 @@ but(houses, 'mud house of the Sahel', much='9')
 but(houses, 'house with a middle hall', wide_from='6.5', deep_from='7')
 but(plans, 'blind lanes and courts', **{'from': '-5000'})
 also(plans, 'blind lanes and courts', name='town of the Sahel', parts='western africa|middle africa|eastern africa', climate='dry', **{'from': '700'})
+but(plans, 'heap of houses', until='400')
+for name in ('new grid of plots', 'great blocks with towers'):
+    row = next(row for row in plans if row['name'] == name)
+    row['parts'] += '|central asia'
 but(plans, 'city round pyramids', plot_wide_from='12', plot_wide_to='20', plot_deep_from='14', plot_deep_to='24', main_street_wide='12')
 also(plans, 'town round a market', name='crowded town of the Middle Ages', where='centre|town', plot_deep_from='11', plot_deep_to='19', plot_wide_from='6', plot_wide_to='10',
     block_from='45', block_to='95', share_built='0.85', main_street_wide='7', lane_wide='3.5')
@@ -71,9 +76,21 @@ def pitch_of(row, parts):
     if parts <= EUROPE_NORTH and int(row['from']) >= 1000: return 48
     if 'saddle' in row['name']: return 50
     return 30 if parts & {'eastern asia'} else 23
+# The table knows nine sorts of wall. In the kit `punched` has iron stairs and shops, as in New York, and `house` has boards.
+# So the houses of other ages and places get a sort that was made for them.
+OF_NEW_YORK = {'brick row house of the east coast', 'shop of the main street'}
+OVER_SHOPS = {'great block of flats', 'shop house', 'shop house of southern China', 'thin high house of Vietnam', 'shop with an awning'}
+FRAMED = {'timber house with a room that juts out', 'timber-framed town house', 'timber-framed farmhouse', 'town cottage with straw',
+    'Roman house with its end to the street', 'farmhouse of Japan', 'house of Korea with straw', 'house of Korea with tiles', 'house of Java'}
 FLOOR = {'mud': (2.7, 3.6), 'plain': (2.4, 0), 'house': (2.7, 3.2), 'punched': (3.1, 2.7), 'slab': (2.8, 3.3), 'piers': (3.7, 3.4), 'ribbon': (3.7, 3), 'glass': (3.9, 1.6), 'works': (5, 5)}
+def of_boards(row): return row['name'] == 'chalet' or any(word in row['made of'] for word in ('boards', 'planks', 'logs'))
+for row in houses:
+    row['floor'], row['bay'] = FLOOR[row['walls']]
+    if row['name'] in FRAMED: row['walls'], row['floor'], row['bay'] = 'timber', 2.6, 2.4
+    elif row['name'] in OVER_SHOPS: row['walls'] = 'parade'
+    elif row['walls'] == 'punched' and row['name'] not in OF_NEW_YORK or row['walls'] == 'house' and not of_boards(row): row['walls'] = 'windowed'
 def floor_of(row):
-    floor, bay = FLOOR[row['walls']]
+    floor, bay = row['floor'], row['bay']
     if row['roof'] in ('pyramid', 'dome') and row['floors to'] == '1': floor = 1.2 if row['roof'] == 'dome' else 1.8
     if row['cover of roof'] == 'plain' and row['roof'] == 'pyramid': floor = 0.4
     if row['cover of roof'] == 'thatch' and row['roof'] in ('gabled', 'hipped') and row['floors to'] == '1': floor = 2.1
@@ -81,8 +98,8 @@ def floor_of(row):
     return floor, bay
 def rim_of(row):
     if row['roof'] != 'flat': return None
-    return {'mud': 0.35, 'plain': 0.45, 'house': 0.4, 'punched': 0.7, 'slab': 0.6, 'piers': 1, 'ribbon': 0.9, 'glass': 1.2, 'works': 0.4}[row['walls']]
-WALL_WORDS = {'mud': 'rough walls of {}', 'plain': 'plain walls of {}', 'house': '{} with a few windows', 'punched': '{} with rows of windows', 'slab': 'flats of {}', 'piers': 'pillars of {}', 'ribbon': '{} with bands of glass', 'glass': 'glass and {}', 'works': 'ribbed sheets of {}'}
+    return {'mud': 0.35, 'plain': 0.45, 'house': 0.4, 'punched': 0.7, 'windowed': 0.7 if row['floor'] > 3 else 0.4, 'parade': 0.7, 'timber': 0.4, 'slab': 0.6, 'piers': 1, 'ribbon': 0.9, 'glass': 1.2, 'works': 0.4}[row['walls']]
+WALL_WORDS = {'mud': 'rough walls of {}', 'plain': 'plain walls of {}', 'house': '{} with a few windows', 'punched': '{} with iron stairs', 'windowed': '{} with rows of windows', 'parade': '{} over shops', 'timber': 'beams with {} between them', 'slab': 'flats of {}', 'piers': 'pillars of {}', 'ribbon': '{} with bands of glass', 'glass': 'glass and {}', 'works': 'ribbed sheets of {}'}
 ROOF_WORDS = {'flat': 'flat roof', 'gabled': 'gables', 'hipped': 'hipped roof', 'pyramid': 'pointed roof', 'dome': 'dome', 'shed': 'sloping roof'}
 def plain(name): return re.sub(r"[^A-Za-z0-9 .\-]", '', name.replace(',', ''))
 styles, by_name = {}, {}
@@ -93,7 +110,7 @@ def style_of(row, parts):
     plant = row['roof'] == 'flat' and row['cover of roof'] == 'gravel'
     key = (row['walls'], material, floor, bay, row['roof'], row['cover of roof'], over, pitch_of(row, parts), rim_of(row), plant and (tall >= 6, tall >= 15))
     if key not in styles:
-        name = f"{WALL_WORDS[row['walls']].format(material)} under a {ROOF_WORDS[row['roof']]} of {row['cover of roof'] if row['cover of roof'] != 'plain' else over}".replace('under a gables', 'under gables')
+        name = f"{WALL_WORDS[row['walls']].format('plaster' if row['walls'] == 'timber' and material == 'stone' else material)} under a {ROOF_WORDS[row['roof']]} of {row['cover of roof'] if row['cover of roof'] != 'plain' else over}".replace('under a gables', 'under gables')
         same = by_name.setdefault(name, []); same.append(key)
         styles[key] = name if len(same) == 1 else f'{name} {len(same)}'
     return styles[key]
@@ -155,6 +172,9 @@ def winds_of(pattern):
         ('blocks set apart', 0.1), ('apart', 1), ('side by side', 0.4), ('steps', 0.3), ('courts', 0.1), ('walled blocks', 0), ('along the shore', 0.9), ('straight roads', 0.1), ('blocks of towers', 0.05), ('great straight way', 0.1), ('great walled courts', 0.4), ('side by side', 0.4), ('steps round', 0.2), ('ways meet', 0.9), ('none', 0.6)]:
         if word in pattern: return winds
     raise SystemExit(pattern)
+# How far the streets of a plan are turned from north to the east, in degrees, where its builders kept to the compass
+TURNED = {'town of the Indus': 0, "workers' town": 0, 'Chinese city in wards': 0, 'Chinese city with lanes': 0, 'village in rows': 0,
+    'Japanese city': 0, 'city round pyramids': 12, 'American grid': 0, 'great blocks with towers': 0}
 def plan_lines(row):
     parts = set(row['parts'].split('|'))
     winds = winds_of(row['pattern'])
@@ -168,6 +188,7 @@ def plan_lines(row):
     loose = share < 0.3
     full = (0.85, 0.4) if loose else (1, 0.65) if share < 0.7 else (1, 0.8)
     out = [f"name: {plain(row['name'])}"] + ([f'winds: {winds}'] if winds else [])
+    if row['name'] in TURNED: out.append(f"turned: {TURNED[row['name']]}")
     out.append(f'blocks: {{ long: {round(long)}, deep: {round(deep)} }}')
     out.append('plots: ' + span(low, high))
     out.append(f'streets: {num(max(1.2, lane))}')
@@ -192,7 +213,7 @@ for (walls, material, floor, bay, roof, look, over, pitch, rim, plant), name in 
     lines = [f'name: {name}', f'walls: {walls}', f'material: {material}', 'roof: { ' + ', '.join(told) + ' }']
     lines += [f'floor: {floor}'] + ([f'bay: {bay}'] if bay else ['bay: 0']) if bay else [f'floor: {floor}']
     style_lines.append(lines)
-head = '''# What the towns and the villages of the Earth looked like, by part of the world and by age: 148 sorts of houses, and 44 ways
+head = '''# What the towns and the villages of the Earth looked like, by part of the world and by age: 150 sorts of houses, and 47 ways
 # to lay out a town. The rule in `kit/templates/typical/town` lays out any town from this, from where it was, and from how
 # far it reached in each year.
 #
@@ -208,6 +229,7 @@ credit: Omnia
 ---
 typical towns: block:cosmos/earth
 ground: town
+grounds: [{ ground: dry town, rain: { least: 0, most: 300 }, warmest: { least: 22, most: 60 } }]
 regions:
 '''
 covers = '''covers:

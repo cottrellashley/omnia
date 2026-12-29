@@ -18,6 +18,39 @@ export function* onGlobes({ parts, typicalGrounds, climates, knownGrounds }: Rec
   }
 }
 
+/** Typical towns stand on a kind of typical ground, and their streets are covered with what that ground has. */
+export function* onTypicalGround({ typicalGrounds, typicalTowns }: Records): Faults {
+  for (const held of typicalTowns) {
+    const { of, ground, grounds, covers } = held.value;
+    const under = typicalGrounds.find(({ value }) => value.of === of)?.value;
+    if (!under) {
+      const said = `"${of}" has no typical ground, and a town needs some to stand on. Describe that first.`;
+      yield held.wrong(['typical towns'], said);
+      continue;
+    }
+    const kinds = under.kinds.map(({ name }) => name);
+    const named = [
+      { name: ground, path: ['ground'] },
+      ...grounds.map((other, at) => ({ name: other.ground, path: ['grounds', at, 'ground'] })),
+    ];
+    for (const { name, path } of named) {
+      const kind = under.kinds.find((kind) => kind.name === name);
+      if (!kind) {
+        const said = `"${of}" has no kind of ground "${name}".${perhaps(name, kinds)}`;
+        yield held.wrong(path, said);
+      } else if (!kind.on.includes('land')) {
+        yield held.wrong(path, 'A town stands on land. Name a kind of ground that lies there.');
+      }
+    }
+    const laid = under.covers.map(({ name }) => name);
+    for (const [at, { cover }] of covers.entries()) {
+      if (laid.includes(cover)) continue;
+      const said = `The ground of "${of}" has no cover "${cover}".${perhaps(cover, laid)}`;
+      yield held.wrong(['covers', at, 'cover'], said);
+    }
+  }
+}
+
 /** Typical ground goes by the layers of the maps on its own globe. One that is not there would never say anything. */
 export function* underItsMaps({ parts, typicalGrounds }: Records): Faults {
   for (const held of typicalGrounds) {
@@ -61,6 +94,36 @@ export function* knownKinds({ typicalGrounds, knownGrounds }: Records): Faults {
       if (kinds.includes(kind)) continue;
       const said = `The typical ground of "${of}" has no kind "${kind}".${perhaps(kind, kinds)} Correct the name, or add the kind there.`;
       yield held.wrong(at, said);
+    }
+  }
+}
+
+/** The land that people work is laid out by what known ground tells: its uses, and the parts of the world. */
+export function* landAsKnown({ typicalGrounds, knownGrounds }: Records): Faults {
+  for (const held of typicalGrounds) {
+    const { of, land } = held.value;
+    if (!land) continue;
+    const known = knownGrounds.find(({ value }) => value.of === of)?.value;
+    if (!known) {
+      const said = `Nobody tells how much of the land of "${of}" people worked. Write its known ground, or leave this out.`;
+      yield held.wrong(['land'], said);
+      continue;
+    }
+    const uses = known.used.kinds;
+    for (const field of ['farmed', 'grazed'] as const) {
+      if (uses.includes(land[field])) continue;
+      const said = `The known ground of "${of}" has no use "${land[field]}".${perhaps(land[field], uses)}`;
+      yield held.wrong(['land', field], said);
+    }
+    const all = known.towns?.parts ?? [];
+    for (const which of ['villages', 'uses'] as const) {
+      for (const [nth, { parts }] of land[which].entries()) {
+        for (const [at, part] of parts.entries()) {
+          if (all.includes(part)) continue;
+          const said = `The known ground of "${of}" has no part of the world "${part}".${perhaps(part, all)}`;
+          yield held.wrong(['land', which, nth, 'parts', at], said);
+        }
+      }
     }
   }
 }

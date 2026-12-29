@@ -27,7 +27,15 @@ import {
   type WordsOfTowns,
   yearsInOrder,
 } from './settled.ts';
-import { compareDates, type ExactDate, inSeconds, type Span } from './time/dates.ts';
+import {
+  addSpan,
+  compareDates,
+  type ExactDate,
+  inSeconds,
+  type Span,
+  spanOf,
+  toNanoseconds,
+} from './time/dates.ts';
 import type { DateWithDoubt } from './time/given.ts';
 import { date, duration } from './time/life.ts';
 import { shareGone } from './time/notches.ts';
@@ -304,6 +312,8 @@ function byteOf(map: WorldMap, cell: number): number {
 export interface KnownHere {
   /** The kinds that lay there, from the one with the largest share down. The shares add up to 1. */
   readonly kinds: readonly ShareOfKind[];
+  /** The same as it would be if nobody put any of the ground to a use. */
+  readonly unused: readonly ShareOfKind[];
   readonly climate?: ClimateHere;
 }
 
@@ -333,6 +343,7 @@ export function knownAt(known: KnownOnPage, on: ExactDate, place: Pair): KnownHe
   const all = sum(shares.values());
   if (all === 0) return undefined;
   const { kinds: used, notOn } = known.used;
+  const unused = inOrder([...shares].map(([kind, share]) => ({ kind, share: share / all })));
   const uses = used.map((_, kind) => usedAt(known, now, kind, place));
   // Where the numbers of several uses come to more than the whole ground, each gives way by as much.
   const most = Math.max(1, sum(uses));
@@ -340,9 +351,71 @@ export function knownAt(known: KnownOnPage, on: ExactDate, place: Pair): KnownHe
   const good = sum(open.map(([, share]) => share)) / all;
   for (const [kind, share] of shares) shares.set(kind, (share / all) * (notOn.includes(kind) ? 1 : left));
   for (const [at, kind] of used.entries()) add(kind, (good * (uses[at] as number)) / most);
-  const kinds = [...shares].map(([kind, share]) => ({ kind, share })).filter(({ share }) => share > 0);
+  const kinds = inOrder([...shares].map(([kind, share]) => ({ kind, share })));
   const climate = climateIn(known, now, place);
-  return { kinds: kinds.sort((a, b) => b.share - a.share), ...(climate && { climate }) };
+  return { kinds, unused, ...(climate && { climate }) };
+}
+
+function inOrder(kinds: readonly ShareOfKind[]): readonly ShareOfKind[] {
+  return kinds.filter(({ share }) => share > 0).sort((a, b) => b.share - a.share);
+}
+
+/** How much of the ground was put to each use in a stretch between two dates that the maps of the uses tell of. */
+export interface UsedBetween {
+  readonly from: ExactDate;
+  /** After the last of the dates all stays as it was on that. Then this is the same date. */
+  readonly to: ExactDate;
+  /** So many cells of such a map lie across it. */
+  readonly across: number;
+  /**
+   * The share of the ground in a cell that was put to a use at the start of the stretch, and at its end. What is barren does
+   * not count for ground here. The columns go round the globe, so one may be told a round further on.
+   */
+  shareIn(kind: string, column: number, row: number): readonly [atStart: number, atEnd: number];
+}
+
+/** The stretch between two dates of the uses that a date lies in. Before the first of them nobody used any. */
+export function usedBetween(
+  { used: { kinds, dates }, maps }: KnownOnPage,
+  on: ExactDate,
+): UsedBetween | undefined {
+  const last = dates.findLastIndex(({ date }) => compareDates(date, on) <= 0);
+  const [from, to] = [dates[last], dates[last + 1] ?? dates[last]];
+  if (!from || !to) return undefined;
+  const across = acrossOf(maps.used);
+  const mapsAt = [last, Math.min(last + 1, dates.length - 1)];
+  return {
+    from: from.date,
+    to: to.date,
+    across,
+    shareIn(kind, column, row) {
+      const cell = row * across + (((column % across) + across) % across);
+      const which = kinds.indexOf(kind);
+      const shares = mapsAt.map((at) => {
+        const map = which < 0 ? undefined : maps.used[which * dates.length + at];
+        return map ? shareUsed(byteOf(map, cell)) : 0;
+      });
+      return shares as unknown as readonly [number, number];
+    },
+  };
+}
+
+function acrossOf([map]: readonly WorldMap[]): number {
+  return Math.sqrt(2 * (map?.length ?? 0));
+}
+
+/** While ground goes over from what lay there before, a date is told after so many steps of that. */
+const STEPS_TOGETHER = 20;
+
+/** The dates between which it is told how the ground goes over from one state to the next, in order. */
+export function datesOfKnown({ start, ice, before, used, maps }: KnownOnPage): readonly ExactDate[] {
+  const last = (maps.kinds[2] as WorldMap).reduce((most, until) => Math.max(most, until), 0);
+  const steps: ExactDate[] = [];
+  for (let step = 0; step < last + OVER_IN_STEPS + STEPS_TOGETHER; step += STEPS_TOGETHER) {
+    steps.push(addSpan(before.start.date, spanOf(toNanoseconds(before.step) * BigInt(step))));
+  }
+  const all = [start, ...ice.flatMap(({ date }) => date ?? []), ...used.dates].map(({ date }) => date);
+  return [...all, ...steps].sort(compareDates);
 }
 
 /** What a date says all over the globe. */
@@ -451,8 +524,8 @@ function cellsRound(
   [map]: readonly WorldMap[],
   [longitude, latitude]: Pair,
 ): [cell: number, share: number][] {
-  const down = Math.sqrt((map?.length ?? 0) / 2);
-  const across = 2 * down;
+  const across = acrossOf(map ? [map] : []);
+  const down = across / 2;
   const column = ((longitude + 180) / 360) * across - 0.5;
   const row = Math.min(down - 1, Math.max(0, ((90 - latitude) / 180) * down - 0.5));
   const [left, top] = [Math.floor(column), Math.min(down - 2, Math.floor(row))];

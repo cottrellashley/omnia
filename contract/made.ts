@@ -32,6 +32,8 @@ export interface HereToMake {
   readonly known?: PageName;
   /** The date that stands for all dates in the same part of a step, by `whenAt`. */
   readonly when: ExactDate;
+  /** The days that its towns are told for. Left out where no town ever came near, so no date gives such a piece another name. */
+  readonly towns?: DaysOfTowns;
   /** What the maps show there, from the highest down. The first that covers a place says what it is. */
   readonly sheets: readonly Sheet[];
   /** A piece of the globe at the level `CELL`, cut along the axes of what carries the ground. */
@@ -40,8 +42,8 @@ export interface HereToMake {
 
 /** What is asked of a page with a part of the ground itself. */
 export interface GroundToMake {
-  /** Its heights, what covers it, or what stands on it. */
-  readonly holds: 'heights' | 'covers' | 'crowds';
+  /** Its heights, what covers it, what stands on it by the many, or the houses of its towns. */
+  readonly holds: 'heights' | 'covers' | 'crowds' | 'houses';
   readonly of: Id;
   readonly rules: PageName;
   /** The plate that its places are counted along, or `none`. */
@@ -49,6 +51,10 @@ export interface GroundToMake {
   readonly tile: Tile;
   /** What is there, as a page of what is there says it. */
   readonly here: string;
+  /** What people made of the land there, as that page says it. Left out where nobody works any, and for the heights. */
+  readonly land?: string;
+  /** The towns that reach there, in the same way. No town changes how high the ground lies, so its heights never say any. */
+  readonly towns?: string;
 }
 
 /** The level of the pieces that a page of what is there is made for. On a body like the Earth one is some 40 km wide. */
@@ -62,6 +68,54 @@ export interface HereMade {
   readonly parts: Uint8Array<ArrayBuffer>;
   /** The first goes for all of the piece at once. Each of the others goes for parts that have one surface alone. */
   readonly texts: readonly string[];
+  /** Left out where nobody works any of the land there. */
+  readonly land?: LandMade;
+  /** The towns that reach into the piece, where any does. */
+  readonly towns?: TownsMade;
+}
+
+/** How much of the land of a piece people work, and what goes for it. */
+export interface LandMade {
+  /** The texts that tell of dry land, by their places. Whatever lies on another surface goes without all of this. */
+  readonly on: readonly number[];
+  /**
+   * For all the years between two dates of the map of uses, for the page of what covers the ground. Each field says itself
+   * from when to when it is there. So one page serves for all of those years.
+   */
+  readonly inYears: string;
+  /** For the one date that stands for its part of a step, for the page of what stands on the ground: no tree is on a field. */
+  readonly onDate: string;
+}
+
+/** What such a page says of towns. */
+export interface TownsMade {
+  /** For each part, in the same order, which of the texts tells of the towns that reach there, or 0 where none does. */
+  readonly parts: Uint16Array<ArrayBuffer>;
+  /**
+   * The first tells of the towns of all of the piece. After it come those of the parts: first so many as `withTowns` says, in
+   * which a town is, and then those in which only villages are. A village is told in no more than its parts.
+   */
+  readonly texts: readonly string[];
+  readonly withTowns: number;
+}
+
+/** From one day up to another one and without it, as exact dates count them. Where both are the same, it is that day. */
+export interface DaysOfTowns {
+  readonly from: number;
+  readonly to: number;
+}
+
+/** Towns are told for so many days at once, which is some 25 years. Whatever comes or goes in that time says when. */
+const DAYS_AT_ONCE = 9_131;
+
+/**
+ * The days that towns are told for on a date, by how many days go by until they are told anew. Where that is longer, houses
+ * come and go too fast for anybody to see. So then a town is told as it stands on one day.
+ */
+export function daysOfTowns({ day }: ExactDate, untilNext: number): DaysOfTowns {
+  if (untilNext > DAYS_AT_ONCE) return { from: day, to: day };
+  const from = DAYS_AT_ONCE * Math.floor(day / DAYS_AT_ONCE);
+  return { from, to: from + DAYS_AT_ONCE };
 }
 
 /** One layer of a map, or the picture under all of them, over a piece of a globe. */

@@ -1,8 +1,9 @@
 import type { ClimateHeld } from '../../contract/climate-page.ts';
 import { dot } from '../../contract/directions.ts';
-import type { KnownOnPage } from '../../contract/known-ground.ts';
+import { datesOfKnown, type KnownOnPage } from '../../contract/known-ground.ts';
 import {
   CELL,
+  daysOfTowns,
   type GridOver,
   type HereMade,
   type HereToMake,
@@ -21,6 +22,7 @@ import { reachedBy } from '../../contract/pictures.ts';
 import type { Carrier } from '../../contract/places.ts';
 import { type Direction, directionIn, type Tile } from '../../contract/tiles.ts';
 import { compareDates, type ExactDate } from '../../contract/time/dates.ts';
+import { dateOfYear } from '../../contract/time/years.ts';
 import type { Known } from '../plan/known.ts';
 import type { Grid, Need, RestsOn, Shown } from '../plan/plan.ts';
 import { heightAt, shareThere } from './by-date.ts';
@@ -55,6 +57,8 @@ export interface GoesBy {
   readonly plate: Carrier;
   /** The date that its pages are made for. While time runs fast that is not quite the date of the picture. */
   readonly date: ExactDate;
+  /** How many days go by until they are made anew. */
+  readonly untilNext: number;
 }
 
 /** The pieces that a picture shows, with what is known of them. */
@@ -70,13 +74,15 @@ const MOST_PIECES = 16;
 
 /** The sight has to take in all the ground that anything in the picture stands on. */
 export function piecesHere(known: Known, by: GoesBy, sight: Sight): PiecesHere {
-  const { ball, rules, climate, pages, date } = by;
+  const { ball, pages, date, untilNext } = by;
   const pieces = tilesUpTo(sight, CELL, { shareOf: () => 'all', most: MOST_PIECES }) ?? [];
   const { over, directories } = sheetsOver(known, by);
-  const when = whenAt(stepsOf(rules, climate), date);
+  const when = whenAt(stepsOf(by), date);
+  const towns = isSettledBy(by) && { towns: daysOfTowns(date, untilNext) };
   const asked = pieces.map((tile) => {
     const sheets = over(tile);
-    const page = sheets && nameOfMade({ holds: 'here', of: ball.outside.id, ...pages, when, sheets, tile });
+    const page =
+      sheets && nameOfMade({ holds: 'here', of: ball.outside.id, ...pages, when, ...towns, sheets, tile });
     return { tile, page, made: page === undefined ? undefined : known.here(page) };
   });
   const read = directories();
@@ -96,19 +102,33 @@ export function piecesHere(known: Known, by: GoesBy, sight: Sight): PiecesHere {
   };
 }
 
-const STEPS = new WeakMap<
-  TypicalHeader,
-  { readonly climate: ClimateHeld | undefined; readonly steps: readonly ExactDate[] }
->();
+/** Whether anybody may live anywhere on the date: from the first map of what people used on, and from the first year of a town. */
+function isSettledBy({ rules, knownGround, date }: GoesBy): boolean {
+  if (!knownGround || rules.levels.houses.length === 0) return false;
+  const [first] = knownGround.used.dates;
+  if (first && compareDates(first.date, date) <= 0) return true;
+  const [year] = knownGround.towns?.years ?? [];
+  return year !== undefined && dateOfYear(year, rules.zero).day <= date.day;
+}
 
-/** The dates on which the rules or the climate change, in order. */
-function stepsOf(rules: TypicalHeader, climate: ClimateHeld | undefined): readonly ExactDate[] {
+type Steps = Pick<GoesBy, 'rules' | 'climate' | 'knownGround'>;
+
+const STEPS = new WeakMap<TypicalHeader, { readonly by: Steps; readonly steps: readonly ExactDate[] }>();
+
+/** The dates on which the rules, the climate or the known ground change, in order. */
+function stepsOf(by: Steps): readonly ExactDate[] {
+  const { rules, climate, knownGround } = by;
   const known = STEPS.get(rules);
-  if (known && known.climate === climate) return known.steps;
+  if (known && known.by.climate === climate && known.by.knownGround === knownGround) return known.steps;
   // The first map of a climate may have no date. It goes for all that comes before the second.
-  const all = [...rules.steps, ...(climate?.dates ?? [])].flatMap((date) => date ?? []).sort(compareDates);
+  const dates = [
+    ...rules.steps,
+    ...(climate?.dates ?? []),
+    ...(knownGround ? datesOfKnown(knownGround) : []),
+  ];
+  const all = dates.flatMap((date) => date ?? []).sort(compareDates);
   const steps = all.filter((date, at) => at === 0 || compareDates(date, all[at - 1] as ExactDate) !== 0);
-  STEPS.set(rules, { climate, steps });
+  STEPS.set(rules, { by: { rules, climate, knownGround }, steps });
   return steps;
 }
 

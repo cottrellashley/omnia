@@ -7,7 +7,7 @@ import {
   USUAL_TOP,
 } from '../../../contract/buildings.ts';
 import { degreesOf, type Offset } from '../../../contract/plane.ts';
-import { boxOn, boxRound, planOf, type Ring, STEP, toStep } from './polygon.ts';
+import { boxOn, boxRound, type Plan, planOf, type Ring, STEP, toStep } from './polygon.ts';
 import type { Solid } from './solid.ts';
 
 /** A solid, and where it stands on its piece of ground. */
@@ -51,14 +51,33 @@ export function solidOf(
   style: ShapedStyle,
   groundAt: (place: Offset) => number,
 ): Placed | undefined {
-  const { outline, yards = [], from = 0 } = building;
+  const { outline, yards = [] } = building;
   const place = middleOf(outline);
   const toldFrom = (ring: Ring) => ring.map(([x, y]): Offset => [x - place[0], y - place[1]]);
   const plan = planOf(toldFrom(outline), yards.map(toldFrom));
   if (!plan) return undefined;
   const ground = groundAt(place);
-  const lowest = Math.min(...outline.map(groundAt));
-  const foot = Math.ceil((Math.max(0, ground - lowest) + FOOT) / FOOT_STEP) * FOOT_STEP;
+  const falls = ground - Math.min(...outline.map(groundAt));
+  return { place, ground, solid: solidOn(plan, building, style, { falls, chance: chanceAt(place) }) };
+}
+
+/** What a solid takes from the place that it stands at. */
+export interface Standing {
+  /** How far the ground falls away from there under the lowest of its corners, in metres. */
+  readonly falls: number;
+  /** From 0 to 255. */
+  readonly chance: number;
+}
+
+/** The solid of a building over a plan that is told from its place already. */
+export function solidOn(
+  plan: Plan,
+  building: Shaped,
+  style: ShapedStyle,
+  { falls, chance }: Standing,
+): Solid {
+  const { from = 0 } = building;
+  const foot = Math.ceil((Math.max(0, falls) + FOOT) / FOOT_STEP) * FOOT_STEP;
   const { roof } = style;
   const { height, along } = lineOfRoof(building, roof);
   const share = (likely = 0) => Math.round(likely * MOST) / MOST;
@@ -68,29 +87,25 @@ export function solidOf(
   const isCut = roof.shape === 'cut';
   const { roofTop = USUAL_TOP, leans = [0, 0] } = building;
   return {
-    place,
-    ground,
-    solid: {
-      plan,
-      from: begins,
-      foot: begins > 0 ? 0 : Math.min(DEEPEST, foot),
-      height: Math.max(begins + STEP, toStep(building.height)),
-      roof: {
-        shape: roof.shape,
-        height: roof.shape === 'flat' ? 0 : atLeastAStep(height),
-        along: roof.shape === 'flat' ? 0 : ((Math.round((along / 360) * WAYS) % WAYS) * 360) / WAYS,
-        // A page tells neither all of the plan nor nothing of it as the top of a roof that is cut.
-        top: isCut ? Math.min(MOST - 1, Math.max(1, Math.round(roofTop * MOST))) / MOST : 0,
-        leans: isCut ? [toStep(leans[0]), toStep(leans[1])] : [0, 0],
-        rim: upToAByte(roof.rim),
-        lifts: share(roof.lifts),
-        plant: share(roof.plant),
-        tanks: share(roof.tanks),
-      },
-      floor: upToAByte(style.floor),
-      bay: upToAByte(style.bay),
-      chance: chanceAt(place),
+    plan,
+    from: begins,
+    foot: begins > 0 ? 0 : Math.min(DEEPEST, foot),
+    height: Math.max(begins + STEP, toStep(building.height)),
+    roof: {
+      shape: roof.shape,
+      height: roof.shape === 'flat' ? 0 : atLeastAStep(height),
+      along: roof.shape === 'flat' ? 0 : ((Math.round((along / 360) * WAYS) % WAYS) * 360) / WAYS,
+      // A page tells neither all of the plan nor nothing of it as the top of a roof that is cut.
+      top: isCut ? Math.min(MOST - 1, Math.max(1, Math.round(roofTop * MOST))) / MOST : 0,
+      leans: isCut ? [toStep(leans[0]), toStep(leans[1])] : [0, 0],
+      rim: upToAByte(roof.rim),
+      lifts: share(roof.lifts),
+      plant: share(roof.plant),
+      tanks: share(roof.tanks),
     },
+    floor: upToAByte(style.floor),
+    bay: upToAByte(style.bay),
+    chance,
   };
 }
 
