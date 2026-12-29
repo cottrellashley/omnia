@@ -48,12 +48,15 @@ export interface Who {
   take(blocks: readonly BlocksDrawn[], date: ExactDate, metre: number): readonly SortDrawn[];
 }
 
-/** From so many pixels on one of them is drawn as close by, and as in a street. A smaller one has its simplest shape. */
+/**
+ * From so many pixels on one of them is drawn as close by, unless its sort says otherwise, and as in a street. A smaller one
+ * has its simplest shape.
+ */
 const [CLOSE_BY, IN_A_STREET] = [48, 9];
 /** There is room for so many blocks in a picture. Where a place has more, the smallest things are left out. */
 const MOST_BLOCKS = 8192;
 /** The shader can tell of so many sorts where each begins. */
-const MOST_SORTS = 16;
+const MOST_SORTS = 32;
 /** One group of the shader looks at so many places in blocks. */
 const GROUP = 64;
 /** What the shader keeps of one who is there, and what it is told of each sort that it draws and of each shelf, in bytes. */
@@ -75,7 +78,8 @@ export async function buildWho(
   const pool = (name: string, bytes: number, usage: GPUBufferUsageFlags) => {
     return makeBufferPool(chip, name, { slots: 1, bytes, usage });
   };
-  const { rows, most } = modelsForChip();
+  // Pictures go on while all of these are made.
+  const { rows, most } = await modelsForChip(() => new Promise((go) => setTimeout(go)));
   const models = pool('shapes of boats, cars and people', rows.length, STORAGE);
   models.write(0, rows);
   const moment = pool('the moment of the day', 16 + 4 * MOST_SORTS, UNIFORM);
@@ -148,8 +152,11 @@ export async function buildWho(
       turns = turnsOf(drawn);
       reads();
       if (count === 0) return [];
-      const together = far.reduce<number>((sum, far, sort) => sum + far * 4 ** sort, 0);
-      moment.write(0, Uint32Array.of(shareOfDay(date), together, 0, 0, ...begins));
+      // Two bits for each sort, and those of 16 sorts in one number.
+      const together = [far.slice(0, 16), far.slice(16)].map((some) => {
+        return some.reduce<number>((sum, far, sort) => sum + far * 4 ** sort, 0);
+      });
+      moment.write(0, Uint32Array.of(shareOfDay(date), 0, ...together, ...begins));
       blocks.write(0, firstRows.subarray(0, count));
       draws.write(0, told);
       return sorts.map(([sort, own]) => {
@@ -187,8 +194,8 @@ function size(sort: number): number {
 }
 
 /** Which of its three shapes a sort is drawn with, from close by to afar. */
-function howFar({ measures }: SortOfCrowd, metre: number): 0 | 1 | 2 {
+function howFar({ measures, closeFrom = CLOSE_BY }: SortOfCrowd, metre: number): 0 | 1 | 2 {
   const pixels = measures === 'its own' ? 0 : Math.max(...measures) * metre;
-  if (pixels >= CLOSE_BY) return 0;
+  if (pixels >= closeFrom) return 0;
   return pixels >= IN_A_STREET ? 1 : 2;
 }

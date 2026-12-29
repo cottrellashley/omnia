@@ -59,6 +59,7 @@ PARTS = {
     "unit": "steel",
     "tank": "wood",
     "bark": "wood",
+    "timber": "wood",
     "paint": "steel",
     "leaf": "leaf",
     "roadway": "asphalt",
