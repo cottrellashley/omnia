@@ -197,6 +197,20 @@ describe('what a picture asks for', { timeout: 60_000 }, () => {
     expect(most).toBeGreaterThan(0.95 * ROOM.eighths);
   });
 
+  test('is every swarm, up to as many as a picture has room for, however each of them goes round', () => {
+    const rounds = { way: 'at one speed', period: { days: 8e10, nanoseconds: 0 }, radius: 2.5e20 } as const;
+    const swarms = Array.from(
+      { length: ROOM.swarms },
+      (_, seed): SwarmOutside => ({ ...GALAXY, seed, rounds }),
+    );
+    const { strewn } = seeing(swarms, { width: 2e21, from: [-70, 35] });
+    const shown = strewn.flatMap((thing) => thing.swarms);
+    expect(shown).toHaveLength(ROOM.swarms);
+    const bands = shown.reduce((sum, swarm) => sum + swarm.rounds.length, 0);
+    expect(bands).toBeGreaterThan(ROOM.swarms);
+    expect(bands).toBeLessThanOrEqual(ROOM.bands);
+  });
+
   test('is a sky full of points in a web, a galaxy and among its stars', () => {
     for (const [swarms, looking] of [
       [[WALLS, WEB], { width: 1.1e27, from: [-70, 35] }],

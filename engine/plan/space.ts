@@ -5,13 +5,16 @@ import type { AxesSeen, Spot } from './plan.ts';
  * how much there is room for on the chip.
  */
 
-/** So much of each has room on the chip in one picture. Members are laid out 64 at a time, which is one eighth of a cell. */
+/**
+ * So much of each has room on the chip in one picture. Members are laid out 64 at a time, which is one eighth of a cell.
+ * There are as many bands as so many swarms can have, so that no swarm is ever left out for want of them.
+ */
 export const ROOM = {
   things: 8,
   matters: 48,
   gases: 8,
   swarms: 32,
-  bands: 256,
+  bands: 1024,
   cells: 4096,
   eighths: 8192,
   bodies: 1024,
