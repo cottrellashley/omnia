@@ -363,3 +363,35 @@ words:
   - { names: [{ name: Here, language: en }] } # says: "at" is missing. Give three distances [x, y, z], in metres from the middle.
   - { names: [{ name: There, language: en }], at: [0, 0, 0], widest: 0 } # says: "widest" is 0. Give metres, more than 0.
 evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# One that says how the surface looks round it, and not where that lies
+specimen: block:bad/x
+names: [{ name: X, language: en }]
+reach: 0.01
+surface: { wash: "#808080" } # says: Say how far above the middle this surface lies, in "top".
+medium: { dark: "#101418", light: "#90989c" }
+pieces: [{ made of: [{ ball: { radius: 0.01 }, wash: "#808080" }] }]
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A block that was cut out of a surface which is told once more
+specimen: block:bad/x
+names: [{ name: X, language: en }]
+reach: 0.01
+top: 0.005
+surface: { wash: "#808080" } # says: A surface looks as the block does that is cut out of it. Leave this out.
+medium: { dark: "#101418", light: "#90989c" }
+pieces: [{ made of: [{ block: { box: [0.005, 0.005, 0.005], worn: 0.0001 }, wash: "#808080" }] }]
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A surface that one could look through
+specimen: block:bad/x
+names: [{ name: X, language: en }]
+reach: 0.01
+top: 0.005
+surface: { wash: "#808080", clear: 0.5 } # says: There is no "clear" here. The fields are "wash", "rough", "look" and "wide".
+medium: { dark: "#101418", light: "#90989c" }
+pieces: [{ made of: [{ ball: { radius: 0.01 }, wash: "#808080" }] }]
+evidence: [{ source: block:good/source, sure: made up }]

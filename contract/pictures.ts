@@ -465,7 +465,7 @@ const PICTURED = {
 const TIMED = {
   snow: { across: ACROSS_GROUND, step: 10 },
   leaves: { across: ACROSS_GROUND, step: 24 },
-  deep: { across: ACROSS_GROUND, step: 12 },
+  deep: { across: ACROSS_GROUND, step: 8 },
   ice: { across: ACROSS_GROUND, step: 8 },
 } as const satisfies Record<string, Plane>;
 

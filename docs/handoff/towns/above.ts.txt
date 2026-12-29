@@ -1,0 +1,78 @@
+// above.ts <root> <rules.yaml> <into.png> "<region>|<coldest,warmest,rain>|<year:reach,year:reach...>|<year>|<half width in m>|<lon,lat>" ...
+import { readFileSync, writeFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+import { createRequire } from 'node:module';
+const [root, file, into, ...towns] = process.argv.slice(2) as [string, string, string, ...string[]];
+const at = (path: string) => pathToFileURL(`${root}/${path}`).href;
+const { parse } = (await import(pathToFileURL(`${root}/node_modules/yaml/dist/index.js`).href) as any).default;
+const { terms } = await import(at('contract/release.ts'));
+const { read } = await import(at('contract/reading.ts'));
+const { typicalTowns } = await import(at('contract/towns.ts'));
+const { townOf } = await import(at('kit/templates/typical/town/town.ts'));
+const { laidOut } = await import(at('kit/templates/typical/town/plan.ts'));
+const { housesIn } = await import(at('kit/templates/typical/town/houses.ts'));
+const release = parse(readFileSync(`${root}/content/cosmos/release.yaml`, 'utf8').split('\n---')[0]);
+const said = read(terms, release);
+if (said.faults) { console.log(said.faults); process.exit(1); }
+const t0 = performance.now();
+const ruled = read(typicalTowns(said.value), readFileSync(file, 'utf8').split('\n---\n').map((one: string) => parse(one)).find((one: any) => 'typical towns' in one));
+if (ruled.faults) { console.log(JSON.stringify(ruled.faults, null, 1)); process.exit(1); }
+const rules = ruled.value;
+console.log('rules read in', Math.round(performance.now() - t0), 'ms');
+const styles = new Map(rules.styles.map((s: any) => [s.name, s]));
+const day = (year: number) => (year - 2000) * 365.2425;
+const RADIUS = 6371000;
+const cells: string[] = [];
+const SIZE = 900;
+for (const [nth, told] of towns.entries()) {
+  const [region, climate, grew, year, half, lies] = told.split('|') as [string, string, string, string, string, string];
+  const [coldest, warmest, rain] = climate.split(',').map(Number) as [number, number, number];
+  const of = { at: lies.split(',').map(Number), grew: grew.split(',').map((g) => g.split(':').map(Number)).map(([y, r]) => [day(y!), r]), chance: 0.317 + nth * 0.173 % 1, region, climate: { coldest, warmest, rain } } as any;
+  const far = Number(half);
+  const suited = (await import(at('kit/templates/typical/town/town.ts'))).suitedIn(rules.houses, of);
+  const t1 = performance.now();
+  const laid = laidOut(townOf(of, RADIUS), rules.plans);
+  const when = { from: day(Number(year)), to: day(Number(year)) + 1 };
+  const reach = (await import(at('kit/templates/typical/town/town.ts'))).reachOn(of, when.from);
+  const quarters = laid.quartersIn({ left: -far, right: far, low: -far, high: far });
+  const shapes: string[] = [];
+  const xy = ([x, y]: [number, number]) => `${((x + far) / (2 * far) * SIZE).toFixed(2)},${((far - y) / (2 * far) * SIZE).toFixed(2)}`;
+  const count = new Map<string, number>();
+  const plans = new Set<string>();
+  let many = 0;
+  const lines: string[] = [];
+  for (const quarter of quarters) {
+    plans.add(quarter.plan.name);
+    for (const street of quarter.streets) {
+      const places = [];
+      for (let i = 0; i <= 12; i++) places.push(quarter.placeOf(street.along[0] + (street.along[1] - street.along[0]) * i / 12, street.across[0] + (street.across[1] - street.across[0]) * i / 12));
+      const mid = places[6];
+      if (laid.town.needs(mid) > reach * 1.02) continue;
+      lines.push(`<polyline points="${places.map(xy).join(' ')}" fill="none" stroke="${street.isMain ? '#efe6d2' : '#e6dcc6'}" stroke-width="${street.width / (2 * far) * SIZE}"/>`);
+    }
+    for (const block of quarter.blocks) {
+      if (block.isSquare) continue;
+      for (const house of housesIn(laid.town, quarter, block, suited, styles, when)) {
+        many++;
+        count.set(house.of.name, (count.get(house.of.name) ?? 0) + 1);
+        const style = styles.get(house.of.style) as any;
+        const colour = house.of.roofColours?.[0] ?? style.roof.colour ?? '#888';
+        shapes.push(`<path fill-rule="evenodd" d="M${house.outline.map(xy).join('L')}Z${house.yard ? `M${house.yard.map(xy).join('L')}Z` : ''}" fill="${colour}" stroke="#3a322a" stroke-width="0.5"/>`);
+        if (style.roof.shape === 'gabled' || style.roof.shape === 'hipped') {
+          const [mx, my] = house.middle; const [rx, ry] = house.ridge;
+          shapes.push(`<polyline points="${xy([mx - rx * 2.5, my - ry * 2.5])} ${xy([mx + rx * 2.5, my + ry * 2.5])}" stroke="#2a221a" stroke-width="0.6"/>`);
+        }
+      }
+    }
+  }
+  const ms = performance.now() - t1;
+  console.log(told, '\n  reach', Math.round(reach), 'houses', many, 'in', Math.round(ms), 'ms =', (ms / Math.max(1, many) * 1000).toFixed(0), 'us each; plans', [...plans].join(', '), JSON.stringify([...count]));
+  cells.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${SIZE}" height="${SIZE}" style="background:#b8ab88">${lines.join('')}${shapes.join('')}<text x="10" y="24" font-size="18" font-family="sans-serif">${told.replaceAll('&', 'and')} · ${2 * far} m wide</text></svg>`);
+}
+const require = createRequire(`${root}/package.json`);
+const { chromium } = require('playwright');
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: SIZE * Math.min(2, cells.length) + 8, height: SIZE * Math.ceil(cells.length / 2) + 8 } });
+await page.setContent(`<body style="margin:0;display:flex;flex-wrap:wrap;gap:4px">${cells.join('')}</body>`);
+await page.screenshot({ path: into });
+await browser.close();

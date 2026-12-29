@@ -1,0 +1,18 @@
+// read.ts <root> <rules.yaml>: reads the towns' record by the contract and prints its faults.
+import { readFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+const [root, file] = process.argv.slice(2) as [string, string];
+const at = (path: string) => pathToFileURL(`${root}/${path}`).href;
+const { parse } = (await import(pathToFileURL(`${root}/node_modules/yaml/dist/index.js`).href) as any).default;
+const { terms } = await import(at('contract/release.ts'));
+const { read } = await import(at('contract/reading.ts'));
+const { typicalTowns } = await import(at('contract/towns.ts'));
+const release = parse(readFileSync(`${root}/content/cosmos/release.yaml`, 'utf8').split('\n---')[0]);
+const said = read(terms, release);
+if (said.faults) { console.log(said.faults); process.exit(1); }
+const parts = readFileSync(file, 'utf8').split('\n---\n').map((one) => parse(one)).filter((one) => 'typical towns' in one);
+for (const one of parts) {
+  const ruled = read(typicalTowns(said.value), one);
+  for (const fault of (ruled.faults ?? []).slice(0, 30)) console.log(fault.at?.join?.(' ') ?? JSON.stringify(fault), '|', fault.says ?? '');
+  if (!ruled.faults) console.log('fine:', ruled.value.houses.length, 'houses', ruled.value.styles.length, 'styles', ruled.value.plans.length, 'plans');
+}

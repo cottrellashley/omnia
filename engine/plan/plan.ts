@@ -762,3 +762,9 @@ export type Need =
   | { readonly heights: PageName; readonly bytes: number }
   | { readonly stays: PageName; readonly bytes: number }
   | { readonly specimen: PageName; readonly bytes: number };
+
+/**
+ * Where the order of what to ask for may stop until the next picture. At a `pause` it does so in any case. A `breath` comes
+ * before each longer look at a picture that lies ahead, and there it stops where this picture has no more time for it.
+ */
+export type Stop = 'pause' | 'breath';

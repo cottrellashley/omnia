@@ -11,7 +11,7 @@
 
 **Then the surface sinks back round the sample.** Up to 7 reaches it lies a hair over the face, so no edge can be seen. From there to 2.7 reaches it goes down by one reach. So the block comes out of the wall, throws a shadow on it, and is darker where the two meet.
 
-**A heap comes out of plain ground.** Sand, gravel, earth and turf have no flat face that all of a ground could look like. Their grains come in at the middle, from 45 reaches on. The ground round them keeps the look that it had, shows their shadows, and sinks in the same way.
+**A heap comes out of its ground in the same way.** Sand, gravel and turf have no flat face that all of a ground could look like. So their recipes say how the ground looks round them, from 45 reaches on ([D-0118](0118-the-ground-round-a-heap.md)). Where a recipe says nothing, the ground keeps the look that it had, shows the shadows of what comes out of it, and sinks.
 
 **Behind it lies the dusk of that surface, and never the dark.** The light on the surface closes to a soft pool round the sample. Outside that the picture goes over to the colour of the surface, half of it grey, and dim.
 
@@ -47,7 +47,6 @@
 
 - Between 18 and 2.6 reaches the look of the sample is worked out for every pixel of the picture. On the software chip such a picture takes as long as one that the block fills.
 - The surface counts as a flat one that goes on for ever. Near the corner of a house the grain shows on whatever lies past the corner too, until that has gone into the dusk.
-- The ground round a heap shows no grains of its own.
 - Only what has just the colour of the outside is coloured anew. The grains of sand in a yellow brick are those of the red one.
 
 ## What it changes

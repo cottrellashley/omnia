@@ -172,6 +172,30 @@ describe.each([
     }
   });
 
+  test('spreads that look from the middle outward, and never takes it back', () => {
+    const spreads = cuts().map(({ reaches, cut: { spread = 0 } }) => spread * reaches);
+    for (const [nth, reached] of spreads.entries())
+      expect(reached).toBeGreaterThanOrEqual((spreads[nth - 1] ?? 0) - 1e-9);
+    // It begins small in the middle, and has come to the corners by the time that it shows in full.
+    expect(spreads[0]).toBeCloseTo(8, 2);
+    const inFull = cuts().find(({ cut: { shows } }) => shows === 1);
+    expect(inFull?.cut.spread).toBeGreaterThan(2 * Math.hypot(8 / 9, 0.5));
+  });
+
+  test('says how far a ground that looks like its heap still covers it: all of it at first, and none before it sinks', () => {
+    for (const { reaches, cut } of cuts()) {
+      const { lifted, sunk = 0 } = cut;
+      if (kind === 'block') {
+        expect(lifted).toBeUndefined();
+        continue;
+      }
+      const high = (lifted ?? Number.NaN) * reaches;
+      if (reaches >= 16) expect(high).toBeCloseTo(0.3, 12);
+      else expect(high).toBeLessThan(0.3);
+      if (sunk > 0) expect(high).toBe(0);
+    }
+  });
+
   test('leaves the first sample the colour of the surface, and none further down', () => {
     const { outside } = way;
     for (let reaches = 0.99 * opens; reaches > 1; reaches /= 1.2) {
@@ -267,6 +291,42 @@ test('nothing jumps on the way down', () => {
         expect(0.25 * (one.opening?.radius ?? 0)).toBeGreaterThan(0.99 * Math.hypot(8 / 9, 0.5));
       }
     }
+  }
+});
+
+test('what floats in space opens out of its middle, and to the corners at the end', () => {
+  const corner = Math.hypot(8 / 9, 0.5);
+  /** How much of what lies round a sample is gone, so far from its middle. */
+  const goneAt = (cut: Cut | undefined, away: number) => {
+    if (!cut) return 1;
+    const thin = Math.min(1, Math.max(0, (away / cut.radius - 0.25) / 0.75));
+    return (1 - cut.rest) * (1 - thin * thin * (3 - 2 * thin));
+  };
+  for (let round = 0; round < 8; round += 1) {
+    const { outside: _, ...way } = wayOf(random(1, 4));
+    const { reach } = first(way);
+    const side: Pair = [between(-180, 180), between(-60, 90)];
+    let last = { middle: 0, corner: 0, shows: 0 };
+    for (const width of widthsOf(way, 100)) {
+      const seen = samplesIn(way, { width, side }, WINDOW);
+      if (!seen) {
+        expect(width).toBeGreaterThan(OPENS * reach);
+        continue;
+      }
+      const { cut } = seen;
+      const now = { middle: goneAt(cut, 0), corner: goneAt(cut, corner), shows: cut?.shows ?? 1 };
+      // Nothing comes back, and nothing jumps.
+      for (const what of ['middle', 'corner', 'shows'] as const) {
+        expect(now[what], `${what} at ${width / reach} reaches`).toBeGreaterThanOrEqual(last[what] - 1e-9);
+        expect(now[what] - last[what], `${what} at ${width / reach} reaches`).toBeLessThan(0.05);
+      }
+      // Its lights shine before it opens. Once it is dark in the middle, half is gone where the sample ends, or more.
+      expect(now.shows).toBeGreaterThanOrEqual(now.middle);
+      if (now.middle > 0.99) expect(goneAt(cut, reach / width)).toBeGreaterThan(0.45);
+      if (width > 7 * reach) expect(now.corner).toBeLessThan(0.01);
+      last = now;
+    }
+    expect(last).toEqual({ middle: 1, corner: 1, shows: 1 });
   }
 });
 

@@ -5,7 +5,7 @@ import type { Browser } from 'playwright-core';
 import { openOwnChrome } from '../browser/own.ts';
 import { buildSite, commitOf, serveSite } from '../build/site.ts';
 import { WORLDS } from '../build/worlds.ts';
-import type { Line } from './listen.ts';
+import { type Line, serveOverLine } from './line.ts';
 import { rideAlong } from './rider.ts';
 import { SHORT, WHOLE } from './route.ts';
 import {
@@ -55,10 +55,12 @@ const { values: asked } = parseArgs({
 const repository = resolve(import.meta.dirname, '../..');
 const world = asked.cooked ? basename(resolve(asked.cooked)) : asked.world;
 const served = asked.at ? undefined : await serveHere();
-const site = asked.at ?? served?.address ?? '';
+const near = asked.at ?? served?.address ?? '';
+const slowed = asked.line ? await serveOverLine(near, lineOf(asked.line)) : undefined;
+const site = slowed?.address ?? near;
 let browser: Browser | undefined;
 try {
-  browser = await openOwnChrome(asked.software);
+  browser = await openOwnChrome(asked.software, slowed?.flags);
   const address = new URL(
     `/omnia/${world ? `?world=${world}` : ''}${asked.link ? `#${asked.link}` : ''}`,
     site,
@@ -67,7 +69,6 @@ try {
   const way = {
     route: asked.short ? SHORT : WHOLE,
     isFirst: asked.first,
-    ...(asked.line && { line: lineOf(asked.line) }),
     // A software chip takes a second or more for a large picture.
     ...(asked.software && { window: { width: 480, height: 270 } }),
     ...(asked.trace && { trace: { into: resolve(asked.trace), during: asked.during } }),
@@ -105,6 +106,7 @@ try {
   }
 } finally {
   await browser?.close();
+  await slowed?.close();
   await served?.close();
 }
 

@@ -11,6 +11,8 @@
 
 **Copies of a piece are laid out by rule**: at given places, round a ring, in a row, in a frame that repeats without end, anyhow in a crowd, or evenly over a ball. The cook works the places out, and whatever looks like chance follows from a seed.
 
+**A cloud of dots hangs on each copy of its piece.** It strays with it, and it is there on each copy of a crowd or a frame that repeats. The cook lays all of those out one by one, so such a piece says how far it goes on.
+
 **All motion follows from the beat.** A copy may stray, rock, spin and swell, and a wave may run along a thread. Each path ends a beat as it began it. So nothing has to be worked out while a person watches, and nothing depends on the date. A beat lasts 12 seconds, which is a proposal. Where the true time of a motion is known, the specimen says how much of it one beat stands for.
 
 **A specimen may say where the surface lies that it is cut from**, in the field `top`. A wall can open there, because that side of the sample looks as the outside of its material does.

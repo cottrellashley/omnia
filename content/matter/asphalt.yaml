@@ -1,4 +1,10 @@
-# A piece of a road, 40 mm long and 34 mm deep: broken stones that black bitumen holds together. All of it was arranged by eye.
+# A piece of a road, 40 mm long and 34 mm deep: broken stones and sand, each in a film of black bitumen, with a little air
+# between them. The stones are of dark trap and of granite, and up to 12 mm wide. Wheels have worn the film off those that
+# lie on top, so these are pale. Its other sides have been sawn, and there the stones are cut through.
+#
+# Stones and sand make up about 95% of its weight, and bitumen the rest. Roads are laid with stones of up to 12.5 mm on top.
+# Which rocks there are and how the stones lie was arranged by eye. So this is one piece of many, and no road that anybody
+# has walked on.
 #
 # The way on leads into a grain of sand in its face. That is quartz, as in granite.
 specimen: block:matter/asphalt/block
@@ -14,8 +20,8 @@ pieces:
       - block: { box: [2.02e-2, 1.72e-2, 1.4e-2], worn: 9e-4, broken: 2.6e-3, seed: 23 }
         wash: "#454442"
         rough: 0.86
-        look: fired
-        wide: 4.2e-3
+        look: paved
+        wide: 1.0e-3
   - name: grain of quartz
     made of:
       - {
@@ -50,4 +56,21 @@ pieces:
         }
     copies: [{ places: [{ at: [-0.0018, 0.0015, 0.01371] }] }]
 evidence:
-  - { source: block:matter/source/by-eye, sure: example }
+  - { source: block:matter/source/making-of-asphalt, sure: example }
+  - { source: block:matter/source/stones-of-asphalt, sure: example, facts: [pieces] }
+
+---
+source: block:matter/source/making-of-asphalt
+title: "User Guidelines for Waste and Byproduct Materials in Pavement Construction. Asphalt Concrete"
+by: Federal Highway Administration
+link: https://www.fhwa.dot.gov/publications/research/infrastructure/pavements/97148/071.cfm
+licence: Written for the government of the United States, so nobody owns it
+credit: Federal Highway Administration, FHWA-RD-97-148
+
+---
+source: block:matter/source/stones-of-asphalt
+title: HMA Pavement Mix Type Selection Guide
+by: Jose Garcia and Kent Hansen
+link: https://www.fhwa.dot.gov/publications/research/infrastructure/pavements/asphalt/HMA.pdf
+licence: Facts only
+credit: National Asphalt Pavement Association and Federal Highway Administration 2001, Information Series 128

@@ -15,7 +15,12 @@ export interface Zoom {
   readonly aPixel: number;
 }
 
-/** Turns the wheel steadily, a little at each refresh, until the view is that wide. Gives back when it began. */
+/**
+ * Turns the wheel steadily, a little at each refresh, until the view is that wide. Gives back when it began.
+ *
+ * The page zooms at what the pointer is on. A browser gives a wheel its place in whole pixels, and the middle of a picture may
+ * lie between two. From far out that would end many kilometres beside it, so the ride says its place as it is.
+ */
 export async function zoomInPage({ to, aSecond, aPixel }: Zoom): Promise<number> {
   const { ridden } = globalThis as unknown as { ridden: Ridden };
   const place = document.getElementById('place');
@@ -34,13 +39,20 @@ export async function zoomInPage({ to, aSecond, aPixel }: Zoom): Promise<number>
       if (left <= 0 || now - began > longest) return done();
       const deltaY = (way * aSecond * Math.min(100, now - last) * Math.LN2) / 1000 / aPixel;
       last = now;
-      place.dispatchEvent(new WheelEvent('wheel', { deltaY, ...middle, bubbles: true, cancelable: true }));
+      const wheel = new WheelEvent('wheel', { deltaY, bubbles: true, cancelable: true });
+      for (const [name, value] of Object.entries(middle)) Object.defineProperty(wheel, name, { value });
+      place.dispatchEvent(wheel);
       requestAnimationFrame(turn);
       return undefined;
     };
     requestAnimationFrame(turn);
   });
   return began;
+}
+
+/** How far the view lies beside what it is about, in the words of its link. It is empty where the two are the same. */
+export function besideInPage(): string {
+  return new URLSearchParams(location.hash.slice(1)).get('away') ?? '';
 }
 
 /** Waits until the picture has been settled for a moment. Gives back whether it came to that in time. */

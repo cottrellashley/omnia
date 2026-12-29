@@ -36,6 +36,12 @@ fn seen_as(size: f32, here: CloseUp) -> f32 {
   return 1 - smoothstep(0.25, 0.9, here.pixel / size);
 }
 
+// Another chance out of the one that a cell has, from 0 to 1. It goes up and down and never jumps. For a pixel that lies on
+// two cells has a number between theirs, and that changes with the least move of the eye.
+fn by_turns(at: f32) -> f32 {
+  return abs(2 * fract(at) - 1);
+}
+
 // Blades that lie over each other every way, light where they catch the light, and dark between them. `long` is how long
 // one is, in metres.
 fn blades(here: CloseUp, long: f32) -> vec3f {
@@ -90,8 +96,8 @@ fn loose_stones(here: CloseUp, size: f32) -> vec3f {
 
 // One stone, warm or cool by chance, brighter on top and dark all round.
 fn stone(one: vec4f, light: f32) -> vec3f {
-  let tone = 0.75 + 0.55 * fract(5.3 * one.z);
-  let warm = mix(vec3f(0.95, 1, 1.07), vec3f(1.09, 1, 0.88), fract(11.7 * one.z));
+  let tone = 0.75 + 0.55 * by_turns(5.3 * one.z);
+  let warm = mix(vec3f(0.95, 1, 1.07), vec3f(1.09, 1, 0.88), by_turns(11.7 * one.z));
   // At its very edge the pattern goes over from one stone to the next, and so would the tone. It is dark there.
   return light * mix(vec3f(0.42), warm * tone * (1.12 - 0.35 * one.y), smoothstep(0.045, 0.19, one.x));
 }
@@ -102,7 +108,7 @@ fn stones_in_tar(here: CloseUp) -> vec3f {
   if near == 0 { return vec3f(1); }
   let one = mud(among(here, vec2f(0.013), 52), here.pixel / 0.013);
   let grain = hills(among(here, vec2f(0.003), 53), here.pixel / 0.003).w;
-  let deep = 0.3 * fract(5.3 * one.z);
+  let deep = 0.3 * by_turns(5.3 * one.z);
   let shows = smoothstep(0.0, 0.1, one.x - deep + 0.05 * grain);
   let pale = smoothstep(0.8, 0.84, one.z);
   let tone = mix(vec3f(1.12, 1.1, 1.08), vec3f(1.95, 1.9, 1.78), pale) * (0.85 + 0.3 * one.z);
@@ -205,6 +211,6 @@ fn leaves(here: CloseUp, size: f32) -> vec3f {
 }
 
 fn leaf(one: vec4f, light: f32) -> vec3f {
-  let tone = mix(vec3f(0.8, 0.9, 0.9), vec3f(1.24, 1.16, 0.95), fract(6.1 * one.z));
+  let tone = mix(vec3f(0.8, 0.9, 0.9), vec3f(1.24, 1.16, 0.95), by_turns(6.1 * one.z));
   return light * mix(vec3f(0.5), tone * (1.12 - 0.1 * smoothstep(0.3, 0.42, one.x)), smoothstep(0.045, 0.2, one.x));
 }

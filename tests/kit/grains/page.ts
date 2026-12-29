@@ -9,7 +9,7 @@ import code from './ask.wgsl?raw';
 export interface GrainsPage {
   /**
    * How the ground of a body with a look goes on below the pixels of a map that are so large, in a picture whose pixels are
-   * so large, both in radii. Each spot has four numbers: how the ground leans, and how much brighter it is than the map says.
+   * so large, both in radii. Where `mapped` is 0 it is asked for the capes of a ragged coast instead. Each spot has four numbers: how the ground leans, and how much brighter it is than the map says.
    */
   ask(look: string, mapped: number, pixel: number): Promise<number[]>;
 }

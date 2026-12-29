@@ -18,12 +18,18 @@ export interface How extends Built {
   readonly theme?: Painted;
   /** Whether it is one of many, as while something moves. Without it, a view stands. */
   readonly follows?: boolean;
+  /** Whether the engine expects a ground close by soon. */
+  readonly isGroundNear?: boolean;
+  /** Whether a drawing of its own shows it, on the same chip. That one has shown nothing but such pictures. */
+  readonly byAnother?: boolean;
 }
 
 export interface Drawn {
   /** Between handing the work over and the chip being done with it, in milliseconds. */
   readonly took: number;
   readonly passes?: PictureTimes;
+  /** What the drawing holds on the chip after it, by name, in bytes. */
+  readonly held: Readonly<Record<string, number>>;
 }
 
 declare global {
@@ -37,12 +43,13 @@ let plain: ReturnType<typeof buildPlain> | undefined;
 let times: PictureTimes | undefined;
 
 globalThis.drawing = {
-  async draw(plan, { theme, follows, style, ...how } = {}) {
+  async draw(plan, { theme, follows, style, isGroundNear, byAnother, ...how } = {}) {
     fitToWindow();
-    const { chip, drawing, hold, style: own } = await drawerFor(how);
+    const { chip, drawing, hold, style: own } = await drawerFor(how, byAnother);
     Object.assign(own, NATURAL, style);
     const held = await hold(plan);
     const context = canvas.getContext('webgpu') as GPUCanvasContext;
+    if (isGroundNear) drawing.prepareForGround();
     const start = performance.now();
     drawing.draw(plan, held, context.getCurrentTexture(), theme, follows);
     // What few pictures ask for is built once one does, and is told by what was drawn.
@@ -53,7 +60,7 @@ globalThis.drawing = {
     await chip.device.queue.onSubmittedWorkDone();
     const took = performance.now() - start;
     await new Promise(requestAnimationFrame);
-    return { took, ...(times && { passes: times }) };
+    return { took, ...(times && { passes: times }), held: Object.fromEntries(chip.held) };
   },
   async plain() {
     const [any] = drawers.values();
@@ -64,8 +71,8 @@ globalThis.drawing = {
 };
 
 /** What draws the pictures. It is built where none has been built in this way yet. */
-async function drawerFor(how: Built): Promise<Drawer> {
-  const asked = JSON.stringify(how);
+async function drawerFor(how: Built, byAnother = false): Promise<Drawer> {
+  const asked = JSON.stringify({ ...how, byAnother });
   const [any] = drawers.values();
   const tell = (told: PictureTimes) => {
     times = told;

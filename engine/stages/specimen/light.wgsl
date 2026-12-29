@@ -29,7 +29,10 @@ fn lit(place: vec3f, facing: vec3f, layer: f32) -> f32 {
   let moved = place + facing * 0.006;
   let by_lamp = vec3f(dot(lamps.right.xyz, moved), dot(lamps.up.xyz, moved), dot(lamps.toward.xyz, moved));
   if (any(abs(by_lamp.xy) > lamps.half * 0.98)) { return 1; }
-  let own = nearness(by_lamp.z + 0.004);
+  // It looks up to 6 and a half pixels aside. On a side that leans away from the lamp, so much difference in depth is no shadow.
+  let level = saturate(dot(facing, lamps.toward.xyz));
+  let leans = min(sqrt(1 - level * level) / max(level, 0.05), 8.0);
+  let own = nearness(by_lamp.z + max(0.004, 6.5 * lamps.pixel * leans));
   let at = (by_lamp.xy / lamps.half * vec2f(0.5, -0.5) + 0.5) * lamps.size;
   var open = 0.0;
   for (var nth = 0; nth < 12; nth += 1) {
