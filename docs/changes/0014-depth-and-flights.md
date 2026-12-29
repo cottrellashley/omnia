@@ -4,7 +4,7 @@
 - Needs: change 9 for the depth, and change 11 for the actions
 - Needs the owner: no. It is the first to build on one assumed answer: what goes clear in front of the eye ([open-questions.md](../open-questions.md), question 32)
 - Gates it moves: 1, 2, 4 and 10
-- Built so far: all that stands under "Depth" below, and of "Moving" the glide, the pick, flights with time running, the change of pace, and the page with its names, its ruler and its line of time. The straight way of a flight comes next
+- Built so far: all that stands under "Depth" and under "Moving" below. Of the tests, the distances of the paper of 2017 are yet to be flown
 
 ## Why
 
@@ -25,7 +25,7 @@ The owner wants moving about in Omnia to feel as it does in Cosmoscope, from the
 
 - The glide of a zoom and of a drag.
 - What is picked: a field of the view, an action beside `choose`, and the first step in that goes to it.
-- A flight to a thing, and one to a width, with time running on the way.
+- A flight to a thing, straight through space or out and in again, and one to a width, with time running on the way.
 - How one pace goes over into the next.
 - The ruler with named steps, a card for the picked thing with "Fly here", and the ring round it. [D-0096](../decisions/0096-what-stands-round-the-picture.md) says what else stands round the picture.
 

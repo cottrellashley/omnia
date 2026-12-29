@@ -28,7 +28,8 @@ const LAND = 0x20000u;
 // It is made of many small parts, such as the leaves of a tree. No two of its pixels lie on one plane, so the ink goes by
 // how deep they lie alone.
 const ROUGH = 0x40000u;
-// The ground has this along its rim, where it goes over into its ball. So no line of ink runs between the two.
+// The ground has this where it looks like its ball: along its rim, where it goes over into it, and wherever its cover has yet
+// to come in. So no line of ink runs between the two.
 const GOES_OVER = 0x80000u;
 
 // The thing that something is, or that it stands on, by its number in the plan.

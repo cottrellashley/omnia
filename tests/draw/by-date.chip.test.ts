@@ -10,7 +10,7 @@ import {
 } from '../../contract/ground-by-date.ts';
 import { NANOSECONDS_A_SECOND, SECONDS_A_DAY } from '../../contract/time/dates.ts';
 import type { Plan } from '../../engine/plan/plan.ts';
-import { type PinnedBrowser, startBrowser } from '../../tools/browser/browser.ts';
+import type { PinnedBrowser } from '../../tools/browser/browser.ts';
 import { cooked } from '../cook/cooked.ts';
 import {
   drawSheets,
@@ -22,6 +22,7 @@ import {
 } from '../sheets.ts';
 import { GLOBE, RADIUS, SOURCE, worldOfYear, YEAR, ZERO } from '../worlds/year.ts';
 import { type DrawnWorld, openDrawing } from './drawn.ts';
+import { startBrowser } from './kept.ts';
 
 /*
  * A ground that changes with its date (D-0076), drawn out of a cooked world with one lamp. Its globe is land on which snow

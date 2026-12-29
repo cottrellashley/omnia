@@ -36,7 +36,12 @@ Every number in a limit or in a pass mark has a name in code. A row or a number 
 
 **GitHub runs it in shares.** Each share is some of the checks, on a machine of its own, and all of them run at once. The last share holds whatever no other names, so a new check or a new file of tests cannot be left out. A test holds the shares against the list of checks, and against the file that tells GitHub what to run. On `main` one run goes to its end, and the next one takes the newest commit there. So many merges in a row do not hold up the checks of the pull requests, and the last of them is always checked.
 
-**A pull request leaves two shares to `main`** where it touches nothing of theirs. They are the pages as a person gets them, and the cook on another sort of processor. `tools/verify/left-to-main.ts` names the files that bring each of them back. The two took 27 of every 100 minutes. In 46 runs on pull requests, on the evening of 28 December 2026, neither found a fault that no other share found. GitHub gives 20 machines at a time, and with fourteen agents at work a pull request waited for them longer than its checks took.
+**A pull request leaves shares to `main`** where it has nothing to do with them, by two rules in `tools/verify/left-to-main.ts`.
+
+- The pages as a person gets them, and the cook on another sort of processor, run only where one of the files changes that the list there names. In 46 runs on pull requests, on the evening of 28 December 2026, neither found a fault that no other share found. On the other processor only those tests run that hold the names of pages, and those of the contract, because all of the cook's run on the first one as well.
+- The shares of the cook, of the brain and of what is drawn run only where something changes that their tests rest on. That is read from the files themselves: what a test names, what that names, and so on. A test holds this against every import in them.
+
+GitHub gives 20 machines at a time, and with fourteen agents at work a pull request waited for them longer than its checks took. The second rule, and the fewer tests on the other processor, would have saved 13 of every 100 minutes in the last 30 merges before 29 December.
 
 ## Why
 
@@ -50,7 +55,7 @@ Every number in a limit or in a pass mark has a name in code. A row or a number 
 - The first words of each limit are also written in `tools/verify/limits.ts`. Whoever rewords a row changes both.
 - The scan for numbers knows a list. It misses a number of our world that is not on it, or that is put together from parts with names. It also refuses a plain 365 or 366, whatever that stands for.
 - Biome would also lay out the pages again, and is kept away from them. No tool checks the layout of a page.
-- A fault that only one of the two shares can find, made by a change that touches none of its files, comes into `main` before anybody sees it. It shows there in the next run.
+- A fault that only such a share can find, made by a change that touches none of its files, comes into `main` before anybody sees it. It shows there in the next run.
 
 ## What it changes
 
