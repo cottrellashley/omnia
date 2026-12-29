@@ -15,7 +15,7 @@
 
 **4. Water that freezes gets the ground of pack ice** ([D-0228](0228-natural-ground-is-laid-out-of-prints.md)): floes of three sizes, dark cracks, blue ponds and broken blocks along the edges. It is laid over the same pieces that the water has. Until the shader of that ground is built, the water is plain white ice.
 
-**5. White ground leads into ice.** Whoever goes on zooming comes to what lies under the middle of the picture ([D-0211](0211-a-wall-leads-into-its-brick.md)). On a day with snow that is the cover that the rules of the globe have for ice on land, and on frozen water the one for ice on the sea. Both lead into the block of old ice, which has packed snow on top.
+**5. White ground leads into ice.** Whoever goes on zooming comes to what lies under the middle of the picture ([D-0211](0211-what-lies-under-the-middle.md)). On a day with snow that is the cover that the rules of the globe have for ice on land, and on frozen water the one for ice on the sea. Both lead into the block of old ice, which has packed snow on top.
 
 **6. Where no summer melts the snow, the winter adds none.** The ground there is one of ice already, and a rock that stands bare in it stays bare.
 
@@ -29,7 +29,7 @@
 
 - Described ground, such as New York, has no winter yet. Its globe is white in January, and the city is not. No page tells the number there, because made ground gives way wherever a described one is in the picture. A page of what is there for the cell in the middle would be enough.
 - Snow has no depth. It takes the colour and the shine of the ground, and leaves its shape and its heights as they are. A fence and a path vanish under it.
-- Snow lies on a tree in leaf as it does on a bare one. Where the globe is white the leaves have fallen by the rule of D-0129, except on trees that keep theirs.
+- Leaves fall by the light of a day ([D-0248](0248-trees-and-lawns-follow-the-year.md)), and snow comes where the picture of the globe has it. So in a cold land snow can lie on trees that still have their leaves.
 - A lake freezes over with the floes of a sea.
 - Ponds of melt water lie on the floes in the middle of winter as well.
 - There is no sample of snow by itself. The crystals of a flake would be the way to go on from it.
