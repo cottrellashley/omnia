@@ -133,8 +133,9 @@
   },
   "givesWay": {
     "morePictures": {
-      "words": "The pictures above 60 a second.",
-      "picturesPerSecond": 60
+      "words": "The pictures above 60 a second, once 2 steps of pixels are not enough for them.",
+      "picturesPerSecond": 60,
+      "stepsFewer": 2
     },
     "fullSize": {
       "words": "In space, the size at which colour and light are worked, from that of the screen down to 1280 x 720.",

@@ -45,10 +45,11 @@ export interface SurfaceStage {
   lay(pass: GPURenderPassEncoder): void;
   /**
    * More shaders, which are built behind the pictures. The first one that is there draws every ball, but not to the pixel
-   * where the eye is near, and `close` does that. With `laid` a ball can be laid under its cover, and nothing of it is worked
-   * out that lies under the ground close by. `quicker` is for pictures with no ball that has a picture of its ground.
+   * where the eye is near, and `close` does that. With `under` nothing of a ball is worked out that lies under the ground
+   * close by, and with `laid` one can be laid under its cover, where it shows through that. `quicker` is for pictures with
+   * no ball that has a picture of its ground.
    */
-  readonly more: Readonly<Record<'close' | 'laid' | 'quicker', () => Promise<void>>>;
+  readonly more: Readonly<Record<'close' | 'under' | 'laid' | 'quicker', () => Promise<void>>>;
 }
 
 type Form = 'far' | 'near' | 'under' | 'laid';
@@ -185,8 +186,11 @@ export async function buildSurface(
       async close() {
         pictured.near = await build.near(true);
       },
+      async under() {
+        pictured.under = await build.under(true);
+      },
       async laid() {
-        [pictured.laid, pictured.under] = await Promise.all([build.laid(true), build.under(true)]);
+        pictured.laid = await build.laid(true);
       },
       async quicker() {
         for (const form of ['far', 'near', 'under', 'laid'] as const) plain[form] = await build[form](false);

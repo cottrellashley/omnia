@@ -166,16 +166,19 @@ test.for([
   // One family of chips counts in steps of 83.33 nanoseconds and another in steps of 52.08, and they are easily mixed up.
   { what: 'is taken for a faster one', timerSays: (ms: number) => ms * (52.08 / 83.33) },
   { what: 'is taken for a slower one', timerSays: (ms: number) => ms * (83.33 / 52.08) },
-  { what: 'stands still', timerSays: () => 0 },
 ])('a timer that $what gives no number', async ({ timerSays }) => {
   await expect(timed({ works: () => 2, timerSays })).rejects.toThrow(
     /^The timer of the chip says .* One of the two is wrong, so no number is given\.$/,
   );
 });
 
-test('a timer that runs backwards gives no number', async () => {
-  await expect(timed({ works: () => 2, timerSays: (ms) => 1e6 - ms })).rejects.toThrow(
-    /^The timer of the chip told a time for 0 of \d+ loads only\.$/,
+// An instant that was there already in the last picture is taken for one that nobody wrote down.
+test.each([
+  { what: 'runs backwards', timerSays: (ms: number) => 1e6 - ms },
+  { what: 'stands still', timerSays: () => 0 },
+])('a timer that $what tells too few times to give a number', async ({ timerSays }) => {
+  await expect(timed({ works: () => 2, timerSays })).rejects.toThrow(
+    /^The timer of the chip told a time for \d of \d+ loads only\.$/,
   );
 });
 
