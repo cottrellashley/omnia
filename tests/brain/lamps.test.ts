@@ -4,7 +4,7 @@ import type { ExactDate } from '../../contract/time/dates.ts';
 import { readGivenDate } from '../../contract/time/given.ts';
 import { planOf } from '../../engine/brain/plan.ts';
 import type { StaysSeen } from '../../engine/plan/plan.ts';
-import { type Cooked, cooked } from '../cook/cooked.ts';
+import { type Cooked, coarser, cooked } from '../cook/cooked.ts';
 import { laidIn } from '../cook/laid.ts';
 import { carried } from '../oracles/plates.ts';
 import { inDegrees, side } from '../oracles/sides.ts';
@@ -42,7 +42,7 @@ beforeAll(async () => {
       return planOf(known, { ...firstView, angles, width: 300, date }, WINDOW).stays;
     };
   };
-  const bare = await cooked(worldIn(filesOf('one')));
+  const bare = await cooked(coarser(worldIn(filesOf('one')), 4));
   const [laid] = laidIn(bare.block);
   const ball = laid?.block.thing(laid.ground.of)?.parent;
   if (!ball) throw new Error('This world has no town.');
@@ -54,7 +54,8 @@ beforeAll(async () => {
   );
   const map = { of: ball, source: 'block:one/made-up', detail: 1e5 };
   const picture = pictureRecipe(folder, map, sheets, { life: { start: 1000 }, lamps: LAMPS });
-  const lit = await town(await cooked(worldIn([...filesOf('one'), picture])));
+  // Only the picture is new, so the cook goes on from the world without it.
+  const lit = await town(await cooked(coarser(worldIn([...filesOf('one'), picture]), 4), undefined, bare));
   const unlisted = await town(bare);
   const { value: calendar } = calendarOf(bare.world.release.calendar);
   staysIn = (year, list) => {
