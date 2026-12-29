@@ -44,6 +44,7 @@ The tests are `tests/contract/land.test.ts`, `tests/kit/made/land.test.ts`, `tes
 - **The real page does not come to rest over Iowa at a width of 7 km** on the software chip, within 5 minutes. It is the same in the year 800, when there were no fields. `npm run look` draws the same picture in seconds. So look for the cause in the page and in the ground underneath, and not in the fields.
 - A page of the levels 10 and 11 takes 20 to 30 ms to make, on the machine that it was written on, and one of the levels 12 to 15 takes 11 to 19 ms. The mark is 20 ms.
 - Lanes are told only from about 2 km down. `TOLD_FROM` and `THINNEST` in `land.ts` decide it.
+- **Small fields show through each other at some widths,** as on the Nile at 1,200 m. A picture lies between two levels there, and the coarser one tells what is smaller than 3.2 of its squares as one field. A look with small plots in it, like those of the strips, would hide the change.
 
 ## What to do next, by what shows most
 
