@@ -52,7 +52,7 @@ A plot is built on once the town has come there. Then one house follows another.
    - The rows have as much roof as the houses that they stand for.
    - `daysOfTowns`, `isSettled` in `made-ground.ts`, and the names of the pages.
    - One bad example for each refusal, and a good one at the end of `tests/contract/good.yaml`.
-4. Write the decision note. D-0260 was kept for it. Look first that it is free.
+4. Write the decision note, with the next number that is free on every branch.
 5. Then: make each house a little lighter or darker than its neighbour (`dressOfHouse`), town walls, villages along one street, and the 60 large buildings in `landmarks.csv`.
 
 **Known faults.** Covers get another name every 25 years where a town is, and all natural covers of that tile with them. If that is too slow while time runs, give the covers of towns pages of their own. Yards have grass only in villages and in modern towns of four regions.
