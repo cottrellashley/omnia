@@ -1,0 +1,20 @@
+// Works out the circle of Theia: it comes to the place of the Earth at the end of the impact, 2,500 km further out. After planets/tools/theia.ts, for any month.
+const REPO = process.env.REPO ?? '/home/user/wt/young';
+process.chdir(REPO);
+const { dateOf, seen } = await import(`${REPO}/tests/content/sky.ts`);
+const END = dateOf('-4519000000-06-01 12:00');
+const { out, distance } = seen('sun', 'earth', END);
+const longitude = (Math.atan2(out[1], out[0]) * 180) / Math.PI;
+const period = 366.7173925;
+const gone = (((longitude + 360) % 360) / 360) * period;
+const endDay = END.day + END.nanoseconds / 8.64e13;
+const zeroDay = endDay - gone;
+for (const year of ['-4519000001', '-4519000000']) for (let month = 1; month <= 12; month += 1) for (let day = 1; day <= 31; day += 1) {
+  const words = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')} 00:00`;
+  let found; try { found = dateOf(words); } catch { continue; }
+  if (found.day === Math.floor(zeroDay)) {
+    const seconds = Math.round((zeroDay - Math.floor(zeroDay)) * 86400);
+    const clock = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60].map((n) => String(n).padStart(2, '0')).join(':');
+    console.log(`    radius: ${Math.round((distance + 2.5e6) / 1e5) * 1e5}\n    period: ${period} days\n    zero: "${words.slice(0, -6)} ${clock}"\n    lean: { by: 8, toward: ${(longitude + 90).toFixed(6)} }`);
+  }
+}

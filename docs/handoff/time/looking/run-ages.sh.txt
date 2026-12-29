@@ -1,0 +1,5 @@
+#!/bin/bash
+# run-ages.sh <repo> <cooked> <tag> <globe|contents|ball> 'thing,width,lon,lat,date,seconds[,years a second];…'
+cp /home/user/scratch/zz-ages.test.ts $1/tests/run/zz-$3.test.ts; cd $1; export COOKED=$2
+OUT=/tmp/ages-$3.txt WANT=$4 RUNS="$5" timeout ${LIMIT:-280} npx vitest run --testTimeout=1800000 tests/run/zz-$3.test.ts > /tmp/ages-$3.log 2>&1
+rm -f tests/run/zz-$3.test.ts
