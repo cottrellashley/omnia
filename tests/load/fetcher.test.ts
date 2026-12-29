@@ -201,32 +201,6 @@ describe('files under one address', () => {
     ]);
   });
 
-  test('that a page is missing counts only from the host itself, however long a browser keeps the word', async () => {
-    let status = 404;
-    const kept = new Map<string, Response>();
-    let cameOverLine = 0;
-    vi.stubGlobal('fetch', async (address: string, { cache }: RequestInit) => {
-      const had = cache === 'reload' ? undefined : kept.get(address);
-      if (had) return had.clone();
-      cameOverLine += 1;
-      const answer = new Response(status === 200 ? content.bytes : 'nothing here', { status });
-      kept.set(address, answer.clone());
-      return answer;
-    });
-    const { run } = fetching(filesUnder('https://pages.test/release/'));
-    expect(failures(await run({ page: content.name }))).toEqual(['not there']);
-    // A host that is only busy is not believed for good either.
-    status = 503;
-    expect(failures(await run({ page: content.name }))).toEqual(['no answer']);
-    status = 200;
-    expect(words(await run({ page: content.name }))).toEqual(['a coast']);
-    // What the host has said by now, the browser keeps in place of the old word.
-    cameOverLine = 0;
-    const later = fetching(filesUnder('https://pages.test/release/'));
-    expect(words(await later.run({ page: content.name }))).toEqual(['a coast']);
-    expect(cameOverLine).toBe(0);
-  });
-
   test('a browser that has been here before never takes the directory of an older world for this one', async () => {
     const now = await directoryPage(COAST, 'the coast lies in another page');
     expect(now.name).toBe(directory.name);

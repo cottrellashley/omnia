@@ -30,7 +30,6 @@
 | No answer comes, or the host is busy | It takes the line for dead until a page comes over it. Meanwhile it asks the fetchers for what they have kept, and tries the line with one page at a time: after 0.25 s, after 0.5 s, and then once a second. It tries at once where the view starts, stops or jumps |
 | Nothing lies at an address of the directory, and no page that is held says that there is one | That is an answer. It tells the room, and does not ask again ([D-0043](0043-an-opened-link-fits-its-release.md)). If a page comes later that says so after all, the room lets go of the answer, and the page is asked for again at once |
 | A page of content is not at the host, or one of the directory of which a page that is held says that it is there | It asks again after 0.5 s, then after twice as long each time, up to 30 s. No other page is held up |
-| The browser has kept the word of the host that a page is not there | It asks the host itself before it believes that, because the host may have the page by now |
 | A page is not what its name or address says, or cannot be read | It asks again at once, and has the browser pass over its own copy, which may be the wrong one. After that it waits as above |
 | Nothing has come after 10 s | It gives the page up, and takes that for no answer. The next time it waits twice as long |
 | A page comes after it was given up | Nobody looks at it |

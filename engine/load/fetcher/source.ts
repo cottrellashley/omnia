@@ -58,29 +58,21 @@ export function filesUnder(base: string): Source {
   return {
     async get(name, { isAnew, isOfDirectory, signal }) {
       const address = new URL(isOfDirectory ? `${name}${revision}` : name, base).href;
-      const ask = async (cache: RequestCache) => {
-        const answer = await fetch(address, { cache, signal });
+      try {
+        // A page never changes while its address stays, so whatever the browser still has is right.
+        const answer = await fetch(address, { cache: isAnew ? 'reload' : 'force-cache', signal });
+        if (!answer.ok) {
+          const failure = NOT_THERE.includes(answer.status) ? 'not there' : 'no answer';
+          throw new PageFailed(failure, `The host answered ${answer.status} to ${address}.`);
+        }
         const bytes = new Uint8Array(await answer.arrayBuffer());
         const record = recordOf(address);
         return {
-          answer,
           bytes,
           here: performance.timeOrigin + (record?.responseEnd || performance.now()),
           // Without a record of its size nobody can tell, as with another host that does not allow it.
           cameOverLine: (record?.transferSize ?? 0) > 0,
         };
-      };
-      try {
-        // A page never changes while its address stays, so whatever page the browser still has is right.
-        let { answer, ...fetched } = await ask(isAnew ? 'reload' : 'force-cache');
-        // It also keeps the word that there is no page, for as long as it may keep one. The host may have the page by
-        // now, so that word counts only when it comes from the host itself.
-        if (!answer.ok && !fetched.cameOverLine && !isAnew) ({ answer, ...fetched } = await ask('reload'));
-        if (!answer.ok) {
-          const failure = NOT_THERE.includes(answer.status) ? 'not there' : 'no answer';
-          throw new PageFailed(failure, `The host answered ${answer.status} to ${address}.`);
-        }
-        return fetched;
       } catch (error) {
         recordOf(address);
         if (error instanceof PageFailed) throw error;
