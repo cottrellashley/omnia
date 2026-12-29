@@ -78,7 +78,7 @@ each: { light: { watts: { least: 4e27, most: 4e30 }, kelvin: { least: 3900, most
 spread: { disc: { radius: 5.25e20, half: 1.54e20, thick: 9.3e18 } }
 rounds: { way: at one speed, period: 212000000 years, radius: 2.53e20 }
 there:
-  - { date: -13400000000, share: 0 }
+  - { date: -13300000000, share: 0 }
   - { date: -11200000000, share: 0.12 }
   - { date: -9500000000, share: 0.44 }
   - { date: -7900000000, share: 0.67 }
@@ -102,7 +102,7 @@ each: { light: { watts: { least: 1e24, most: 4e28 }, kelvin: { least: 3200, most
 spread: { disc: { radius: 5.25e20, half: 1.54e20, thick: 9.3e18 } }
 rounds: { way: at one speed, period: 212000000 years, radius: 2.53e20 }
 there:
-  - { date: -13400000000, share: 0 }
+  - { date: -13300000000, share: 0 }
   - { date: -11200000000, share: 0.12 }
   - { date: -9500000000, share: 0.44 }
   - { date: -7900000000, share: 0.67 }
@@ -125,7 +125,7 @@ greatest: 1000
 each: { light: { watts: { least: 4e27, most: 2e30 }, kelvin: { least: 3700, most: 5400 } } }
 spread: { ball: { radius: 1.85e20, half: 3.7e19 } }
 there:
-  - { date: -13400000000, share: 0 }
+  - { date: -13300000000, share: 0 }
   - { date: -11000000000, share: 0.5 }
   - { date: -8000000000, share: 1 }
 evidence:
@@ -146,7 +146,7 @@ each: { light: { watts: { least: 2e27, most: 2e32 }, kelvin: { least: 7000, most
 spread: { disc: { radius: 5e20, half: 2e20, thick: 3e19 } }
 rounds: { way: at one speed, period: 212000000 years, radius: 2.53e20 }
 there:
-  - { date: -13500000000, share: 0 }
+  - { date: -13300000000, share: 0 }
   - { date: -13200000000, share: 0.2 }
   - { date: -11000000000, share: 1 }
   - { date: -9500000000, share: 0.6 }
@@ -264,7 +264,7 @@ light:
     - { wave: 4.861e-7, share: 0.4 }
 spread: { disc: { radius: 5.1e20, half: 2.4e20, thick: 4.6e19 } }
 there:
-  - { date: -13550000000, share: 0 }
+  - { date: -13300000000, share: 0 }
   - { date: -13000000000, share: 0.5 }
   - { date: -11000000000, share: 1 }
   - { date: -8000000000, share: 0 }
@@ -333,6 +333,6 @@ each:
   light: { watts: { least: 1e30, most: 3e34 }, kelvin: { least: 4600, most: 9000 } }
 spread: { ball: { radius: 8e21, half: 3.5e21 } }
 there:
-  - { date: -13400000000, share: 0 }
+  - { date: -13300000000, share: 0 }
   - { date: -12000000000, share: 1 }
 evidence: [{ source: block:cosmos/bland-hawthorn-2016, sure: example }]

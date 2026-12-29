@@ -140,7 +140,7 @@ each: { light: { watts: { least: 4e27, most: 4e30 }, kelvin: { least: 3800, most
 spread: { disc: { radius: 8.4e20, half: 2.6e20, thick: 1.1e19 } }
 rounds: { way: at one speed, period: 250000000 years, radius: 3.4e20 }
 there:
-  - { date: -13400000000, share: 0 }
+  - { date: -13100000000, share: 0 }
   - { date: -11000000000, share: 0.25 }
   - { date: -8000000000, share: 0.75 }
   - { date: 2000, share: 1 }
@@ -161,7 +161,7 @@ greatest: 1000
 each: { light: { watts: { least: 4e27, most: 2e30 }, kelvin: { least: 3700, most: 5200 } } }
 spread: { ball: { radius: 2.5e20, half: 4.1e19 } }
 there:
-  - { date: -13400000000, share: 0 }
+  - { date: -13100000000, share: 0 }
   - { date: -11000000000, share: 0.5 }
   - { date: -8000000000, share: 1 }
 evidence:
@@ -298,7 +298,7 @@ each: { light: { watts: { least: 4e27, most: 4e30 }, kelvin: { least: 3900, most
 spread: { disc: { radius: 2.8e20, half: 8.3e19, thick: 6e18 } }
 rounds: { way: at one speed, period: 300000000 years, radius: 1.9e20 }
 there:
-  - { date: -13000000000, share: 0 }
+  - { date: -12750000000, share: 0 }
   - { date: -8000000000, share: 0.5 }
   - { date: 2000, share: 1 }
 evidence: [{ source: block:cosmos/kam-2017, sure: worked out }]
@@ -399,7 +399,7 @@ each: { light: { watts: { least: 4e27, most: 4e30 }, kelvin: { least: 3900, most
 spread: { disc: { radius: 2.3e20, half: 7.8e19, thick: 9e18 } }
 rounds: { way: at one speed, period: 370000000 years, radius: 1.2e20 }
 there:
-  - { date: -13000000000, share: 0 }
+  - { date: -12750000000, share: 0 }
   - { date: -5000000000, share: 0.6 }
   - { date: 2000, share: 1 }
 evidence: [{ source: block:cosmos/van-der-marel-2002, sure: worked out }]
@@ -500,7 +500,7 @@ greatest: 50
 each: { light: { watts: { least: 3e27, most: 4e31 }, kelvin: { least: 4200, most: 18000 } } }
 spread: { ball: { radius: 1.5e20, half: 4.7e19 } }
 there:
-  - { date: -13000000000, share: 0 }
+  - { date: -12750000000, share: 0 }
   - { date: -5000000000, share: 0.6 }
   - { date: 2000, share: 1 }
 evidence: [{ source: block:cosmos/skibba-2012, sure: worked out }]
