@@ -93,8 +93,11 @@ export const BYTES_ON_CHIP = 4 * (ACROSS_COLOUR ** 2 + 2 * ACROSS_GROUND ** 2);
  * |---|---|
  * | the colour | the colour that the spot had before |
  * | the shore | how far the shore of that time is |
- * | a river | how much that shore counts, from 0 to 255. Where it is 0, the shore is that of the usual look |
- * | a road | when the spot came to its usual look, as `numberOfChange` has it. Up to `ALWAYS`, it always had it |
+ * | a river | when its shore came to where it is in the usual look, as `numberOfChange` has it |
+ * | a road | when its colours came to those of the usual look, in the same way |
+ *
+ * Up to `ALWAYS` such a number says that the spot has always been so. The two are apart, because the sea came to where it is
+ * long before the fields behind the shore did.
  *
  * How the ground leans, and where its rivers and roads are, only the usual look tells. So one tile of the ground before does
  * for all the finer tiles under it. A tile goes by the finest of those over it, and by one of its own level only where no
@@ -111,13 +114,14 @@ export const LAST_CHANGE = 247;
 export const NUMBERS_OF_CHANGE = 255 - LAST_CHANGE;
 
 /**
- * The number that has been reached once a share of the time is gone. The nearer that comes to its end, the less time lies
- * between two numbers: far more is known of the last hundred years than of the first. Where all of it is 12,000 years, two
- * numbers lie 200 years apart at first, 50 at the birth of Christ, and 6 in 1900.
+ * The number that has been reached once a share of the time is gone. Dates are told most finely toward the end, because far
+ * more is known of the last hundred years than of those before. A quarter of the numbers is for the beginning. Where all of
+ * it runs from 10,000 BC to 2020, two numbers lie 54 years apart at first, 102 in 3000 BC, 68 in AD 1 and 8 in 1900.
  */
 export function reachedBy(gone: number): number {
-  const left = Math.sqrt(Math.sqrt(1 - Math.min(1, Math.max(0, gone))));
-  return FIRST_CHANGE + (255 - FIRST_CHANGE) * (1 - left);
+  const left = 1 - Math.min(1, Math.max(0, gone));
+  const share = (1 - left ** 2 * left) / 4 + (3 * (1 - Math.sqrt(Math.sqrt(left)))) / 4;
+  return FIRST_CHANGE + (255 - FIRST_CHANGE) * share;
 }
 
 /** The number of a spot that is half changed once a share of the time is gone. */

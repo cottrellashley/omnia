@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import type { SheetInTime } from '../../contract/pictures-by-date.ts';
 import type { ExactDate, Span } from '../../contract/time/dates.ts';
-import { type Before, type Lot, lotsOf, NONE } from '../../cook/map/lots.ts';
+import { type Before, type Lot, lotsOf, NONE, type SheetOfLot } from '../../cook/map/lots.ts';
 import { chances } from '../brain/views.ts';
 
 /* What the tiles of a picture show through the years, from the sheets that hold them. */
@@ -20,7 +20,7 @@ const alive = (start?: number, end?: number, takes?: number): SheetInTime => ({
 const LASTS = { from: day(0), to: day(100) };
 
 /** The lot of one tile that all these sheets hold. `before` tells how its ground was before, if anything does. */
-function lotOf(sheets: readonly SheetInTime[], over?: Lot, lasts = LASTS, before?: Before): Lot {
+function lotOf(sheets: readonly SheetOfLot[], over?: Lot, lasts = LASTS, before?: Before): Lot {
   const holder = { sheets: sheets.map((_, at) => at), ...(before && { before }), ...(over && { over }) };
   const [lot] = lotsOf(new Map([['tile', holder]]), sheets, lasts);
   if (!lot) throw new Error('One tile makes one lot.');
@@ -194,9 +194,35 @@ describe('a tile that comes to its usual look spot by spot', () => {
     ]);
   });
 
-  test('has nothing of it where it showed another look at first', () => {
-    const sheets = [{}, alive(undefined, 30, 5)];
-    expect(toldBy(lotOf(sheets, undefined, LASTS, old(10, 40)))).toEqual(toldBy(lotOf(sheets)));
+  test('lets only its shores go so where it showed an older look at first', () => {
+    const { keys, shows, isUsual } = lotOf([{}, alive(undefined, 30, 5)], undefined, LASTS, old(-50, 60, 3));
+    // The key after that is the one at which the usual look begins to come in, and it still names the older one.
+    expect(keys).toEqual([
+      { from: day(0), blends: true, bySpot: { since: day(-50), coarser: 3, until: day(60) } },
+      { from: day(30), blends: true },
+      { from: day(35), blends: false },
+    ]);
+    expect(shows).toEqual([9, 1, 0]);
+    // A finer tile that has only its usual look does not show that before.
+    expect(isUsual[0]).toBe(false);
+  });
+
+  test('has nothing of it where that older look tells by itself how deep its water is', () => {
+    const sheets = [{}, { ...alive(undefined, 30, 5), times: 'first-times.folded' }];
+    expect(toldBy(lotOf(sheets, undefined, LASTS, old(-50, 60, 3)))).toEqual(toldBy(lotOf(sheets)));
+    // The usual look has such a file as well, and goes over spot by spot all the same.
+    const usual = { times: 'times.folded' };
+    expect(toldBy(lotOf([usual], undefined, LASTS, old(-50, 60)))).toEqual([
+      [0, 9, 'goes over'],
+      [60, 0],
+    ]);
+  });
+
+  test('has nothing of it where that older look is gone at once, or later than the last spot changes', () => {
+    for (const life of [alive(undefined, 30), alive(undefined, 60, 5)]) {
+      const sheets = [{}, life];
+      expect(toldBy(lotOf(sheets, undefined, LASTS, old(-50, 40)))).toEqual(toldBy(lotOf(sheets)));
+    }
   });
 
   test('lies in a lot of its own', () => {

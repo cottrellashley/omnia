@@ -31,12 +31,13 @@ export interface Seen {
   /** What of it changes with the date, in the four numbers that a file tells it in. */
   readonly dated?: readonly [snow: number, leaves: number, deep: number, ice: number];
   /** For a sheet that tells how the ground was before. It takes the place of the river and of the road. */
-  readonly before?: {
-    /** How much the shore of that time counts, from 0 to 1. */
-    readonly ownShore: number;
-    /** What share of the time is gone when the spot is half changed. Left out where it never changed. */
-    readonly changed?: number | undefined;
-  };
+  readonly before?: SeenBefore;
+}
+
+/** What share of the time is gone when the shore of a spot, and its colours, are half changed. Left out where they never do. */
+export interface SeenBefore {
+  readonly shoreCame?: number | undefined;
+  readonly coloursCame?: number | undefined;
 }
 
 export type MadeUpGround = (way: Direction) => Seen;
@@ -74,7 +75,9 @@ function drawnOn({ across, up, ...first }: OnSheet, ground: MadeUpGround) {
       numberOfSlope(right),
       numberOfSlope(up),
       ...(before
-        ? [255 * before.ownShore, before.changed === undefined ? 0 : numberOfChange(before.changed)]
+        ? [before.shoreCame, before.coloursCame].map((gone) =>
+            gone === undefined ? 0 : numberOfChange(gone),
+          )
         : [(LINE_STEPS_A_PIXEL * river) / angle, (LINE_STEPS_A_PIXEL * road) / angle]),
     ]),
     // How the ground was before says nothing of what goes by the date.

@@ -72,11 +72,7 @@ fn fallen_dry(as_told: FromAbove, told: f32, dated: Dated, own: vec3f, pixel: f3
     let plain = mix(grown, steppe(grown), 0.8 * smoothstep(0.45, 0.7, up) * smoothstep(0, 0.6, dated.ice));
     let all = seen.land + dry;
     seen.colour = mix(seen.colour, plain, dry / all);
-    // Snow comes to land in more places than ice comes to the sea, but to none beside a sea that is told never to freeze.
-    // Further from the equator more of the green goes.
-    let snow = 2 * seen.dated.x - 1 + max(0, 0.3 - seen.dated.x) * smoothstep(0, 0.07, seen.dated.x);
-    let leaves = 0.5 + 0.25 * sign(own.z) * smoothstep(0.4, 0.75, up);
-    seen.dated = mix(seen.dated, vec4f(0.5 * snow + 0.5, leaves, seen.dated.zw), dry / all);
+    seen.dated = mix(seen.dated, as_on_land(seen.dated, own.z), dry / all);
   }
   // The ink runs along the new shore. That of the present lies inland, and stays as a thin line, as an atlas draws it.
   seen.land += dry;
@@ -84,6 +80,13 @@ fn fallen_dry(as_told: FromAbove, told: f32, dated: Dated, own: vec3f, pixel: f3
   return seen;
 }
 // In metres: how far around the height of the sea its shore goes from land to water, and how far a bay moves that.
+// What the four numbers of a place in the sea come to where that is land. Snow comes to land in more places than ice comes to
+// the sea, but to none beside a sea that is told never to freeze. Further from the equator more of the green goes in winter.
+fn as_on_land(told: vec4f, north: f32) -> vec4f {
+  let snow = told.x + 0.5 * max(0, 0.3 - told.x) * smoothstep(0, 0.07, told.x);
+  let leaves = 0.5 + 0.25 * sign(north) * smoothstep(0.4, 0.75, abs(north));
+  return vec4f(snow, leaves, told.zw);
+}
 const SHORE_SOFT = 2.5;
 const SHORE_RAGGED = 5.0;
 

@@ -2,20 +2,13 @@ import { expect, test } from 'vitest';
 import type { Pair } from '../../contract/places.ts';
 import { toDirection } from '../oracles/distances.ts';
 import { randomWholes } from '../random.ts';
-import { covers, layersOn, underIce } from './covered.ts';
+import { covers, fellDry, layersOn, underIce } from './covered.ts';
 import { dateOf } from './sky.ts';
 
 /*
  * The ice of the Earth through its ages, held against what anybody can look up: how far it came, what it left bare, and
- * where the sea fell dry.
+ * where the sea fell dry. In the last 2.6 million years the picture from above tells it, and drawn maps before that.
  */
-
-/** Whether the sea has left a place dry in a year that lies under it today. */
-function fellDry(place: Pair, year: number): boolean {
-  const date = dateOf(`${year}`);
-  const layers = layersOn(date, (_, { name }) => name === 'land that the sea gave up');
-  return covers(layers, toDirection(place), date);
-}
 
 const PLACES = {
   'New York': [-74, 40.72],
@@ -71,7 +64,7 @@ test('the ice of Antarctica comes 34 million years ago, and since 14 million yea
   ];
   expect(underIce(pole, -40_000_000)).toBe(false);
   expect(underIce(pole, -33_000_000)).toBe(true);
-  for (const year of [-14_000_000, -3_000_000, -100_000, -6500]) {
+  for (const year of [-14_000_000, -3_000_000, -100_000, -10_500]) {
     expect(underIce(pole, year), `${year}`).toBe(true);
     expect(underIce(west, year), `${year}`).toBe(true);
   }
