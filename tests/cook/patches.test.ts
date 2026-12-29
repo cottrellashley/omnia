@@ -5,7 +5,8 @@ import type { PageName } from '../../contract/pages.ts';
 import type { Offset } from '../../contract/plane.ts';
 import { compareDates } from '../../contract/time/dates.ts';
 import { deckOver } from '../../cook/ground/decks.ts';
-import { stretchesOf } from '../../cook/ground/patches.ts';
+import { cornersOf } from '../../cook/ground/lines.ts';
+import { lineRound, mayStray, stretchesOf } from '../../cook/ground/patches.ts';
 import { standsOn } from '../../cook/lives/stands.ts';
 import { firstTiles, livesPagesOf } from '../../cook/lives/walk.ts';
 import { numberOfGround } from '../../kit/looks/grounds.ts';
@@ -181,3 +182,39 @@ test('a way is cut into stretches of one length that follow one another without 
     expect(stretches.at(-1)?.at(-1)).toEqual(line.at(-1));
   }
 });
+
+test('a round wood has only as many corners as its size calls for', () => {
+  const random = randomWholes(204n);
+  let large = 0;
+  for (let round = 0; round < 200; round += 1) {
+    const broad = 2 ** (random(20, 100) / 10);
+    const points = random(5, 13);
+    const outline = Array.from({ length: points }, (_, at): Offset => {
+      const [turn, out] = [(2 * Math.PI * at) / points, (broad * random(80, 121)) / 200];
+      return [Math.cos(turn) * out, Math.sin(turn) * out];
+    });
+    const shape = { outline, bends: 'smoothly' } as const;
+    const line = lineRound(shape, 1);
+    const most = mayStray(1.8 * broad, 1);
+    expect(most).toBeGreaterThanOrEqual(1 / 8);
+    expect(most).toBeLessThanOrEqual(1);
+    for (const at of cornersOf(outline, { bends: 'smoothly', isClosed: true, most: 1 / 1000 })) {
+      const far = Math.min(...line.map((to, corner) => farFrom(line.at(corner - 1) as Offset, to, at)));
+      // How broad it is follows from its own line, which is not a circle.
+      expect(far).toBeLessThan(1.3 * most);
+    }
+    if (broad < 250) continue;
+    large += 1;
+    const fine = cornersOf(outline, { bends: 'smoothly', isClosed: true, most: 1 / 8 });
+    expect(line.length).toBeLessThan(0.55 * fine.length);
+  }
+  expect(large).toBeGreaterThan(30);
+});
+
+/** How far a place is from a straight line between two others. */
+function farFrom(from: Offset, to: Offset, [x, y]: Offset): number {
+  const [right, ahead] = [to[0] - from[0], to[1] - from[1]];
+  const along = ((x - from[0]) * right + (y - from[1]) * ahead) / (right * right + ahead * ahead);
+  const share = Math.min(1, Math.max(0, along));
+  return Math.hypot(x - from[0] - share * right, y - from[1] - share * ahead);
+}

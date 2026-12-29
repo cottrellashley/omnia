@@ -255,6 +255,10 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
       'fastTime.hour',
       { '# degrees past noon': 'degreesPastNoon' },
     ],
+    'The sky behind a globe': [
+      'fastTime.evenSky',
+      { 'up to a day in # s of watching': 'fromSeconds', 'from a day in # s on': 'bySeconds' },
+    ],
     'A mark for a passed happening': [
       'fastTime.passedMark',
       { 'within # second of watching': 'withinSeconds' },

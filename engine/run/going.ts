@@ -54,9 +54,11 @@ export function glided(going: Going, { aSecond, passed, size, moves }: During): 
   const { view } = going;
   if (!glide) return going;
   const now = glideOn(glide, view.width, passed / aSecond);
-  const at = glide.at && aimAt(glide.at, before);
-  const isWider = now.width !== undefined && now.width !== view.width;
-  const aimed = at && isWider ? moves.zoomedAt(view, now.width, at, size) : undefined;
+  const isZoom = now.width !== undefined && now.width !== view.width;
+  const isIn = isZoom && now.width < view.width;
+  const spot = glide.at && aimAt(glide.at, before);
+  const at = spot && isIn ? moves.aimedFrom(view, spot) : spot;
+  const aimed = at && !at.rests && isZoom ? moves.zoomedAt(view, now.width, at, size) : undefined;
   const zoomed = aimed ? { view: aimed.view, times: 1 } : zoomedTo(now.width);
   if (!zoomed) return going;
   const next = now.turn ? moves.turned(zoomed.view, now.turn, size) : zoomed.view;

@@ -234,7 +234,10 @@ export interface Ball {
    * where its parent holds none, and as long as nothing of that picture has come in.
    */
   readonly coarse?: CoarseSeen;
-  /** What all of that ground throws back on the whole, and how far it has come in by the date. */
+  /**
+   * What all of that ground throws back on the whole, and how far it has come in by the date. Left out where there is water
+   * in it.
+   */
   readonly tone?: { readonly shares: Shares; readonly come: number };
   /**
    * The climate that its land takes its colours from. It is left out while its page is not held, and where no layer of a map
@@ -247,6 +250,8 @@ export interface Ball {
 export interface CoarseSeen {
   readonly page: PageName;
   readonly grid: number;
+  /** Where the land in it lies on each face of the globe, as a coarse look has it. Left out where all of it is land. */
+  readonly land?: readonly Grid[];
   /** How far the picture of the ground has come in by the date: more than 0, and up to 1. */
   readonly come: number;
 }
