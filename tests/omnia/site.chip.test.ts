@@ -10,7 +10,7 @@ import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
 /* The plain page as it is published, on the worlds that were cooked beside it. */
 
 const REPOSITORY = resolve(import.meta.dirname, '../..');
-const WINDOW = { width: 1280, height: 720 };
+const WINDOW = { width: 640, height: 400 };
 const PATIENCE = 60_000;
 
 let site: Site;
@@ -40,7 +40,7 @@ async function opened(path: string) {
 }
 
 /** The middle of the picture, where nothing of the page lies over it. */
-const MIDDLE = { x: 440, y: 160, width: 400, height: 300 };
+const MIDDLE = { x: 220, y: 100, width: 200, height: 160 };
 
 /**
  * What the middle of the picture shows, as a person sees it: how much of it is light enough to be seen, and how many

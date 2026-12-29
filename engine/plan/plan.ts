@@ -377,6 +377,8 @@ export interface LandSeen {
   readonly covered: number;
   /** How far under the ball its lowest places lie. It is 0 where none lies lower. */
   readonly under: number;
+  /** How high its lowest and its highest places lie over the ball. */
+  readonly between: readonly [low: number, high: number];
   /** Where it ends. */
   readonly rim: RimSeen;
   /** All of one level, from the middle of the picture outward. */

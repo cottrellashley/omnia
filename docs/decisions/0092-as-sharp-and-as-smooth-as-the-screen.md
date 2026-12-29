@@ -13,13 +13,13 @@
 
 **On a screen that can show 120 pictures a second, Omnia draws 120 while something moves and the laptop has room.** It has room while the chip needs no more than half of its limit for one picture, 6.75 ms. At 60 a second everything stays as [D-0064](0064-when-a-picture-is-drawn.md) has it.
 
-**It begins with 60, and tries 120 once the chip has shown its room for 2 s.** That is when the middle one of the last forty pictures is well under those 6.75 ms, and no more than four of them are over. A chip with little to do runs slower to save power, so a few slow ones say nothing against it. It goes back when the middle one of the last five pictures needs more than those 6.75 ms, or when more than four of the last forty do or come late. So a laptop whose chip has room and whose other threads have none gets 60 as well. A try that fails within 5 s doubles the wait, up to 64 s. Once the middle picture takes a quarter less than it did before that try, the wait is 2 s again. So a hard stretch of the way does not keep an easy one at 60.
+**It begins with 60, and tries 120 once the chip has shown its room for 2 s.** That is when the middle one of the last forty pictures is well under those 6.75 ms, and no more than four of them are over. A chip with little to do runs slower to save power, so a few slow ones say nothing against it. It goes back when the middle one of the last five pictures needs more than those 6.75 ms with two steps fewer pixels, or when more than four of the last forty do, or come late. So a laptop whose chip has room and whose other threads have none gets 60 as well. A try that fails within 5 s doubles the wait, up to 64 s. Once the middle picture takes a quarter less than it did before that try, the wait is 2 s again. So a hard stretch of the way does not keep an easy one at 60. And where 120 have held for a second or more, and the middle picture then takes over half as long again as before that try, the way has become harder and the try was right. Then the next one comes after 0.5 s.
 
 **What a picture is made of stays the same at 60 and at 120.** A layer that runs with time is read at the level in time that 60 pictures a second ask for ([D-0004](0004-fast-time.md)). So a chip that gets more pictures, or loses them, loads nothing new, and nothing in the picture changes but how often it comes.
 
 **Two things give way before all others,** in this order:
 
-1. The pictures above 60 a second.
+1. The pictures above 60 a second. Since [D-0215](0215-a-few-pixels-before-the-pictures.md) up to two steps of pixels go before them.
 2. The size at which space is worked, down to 1280 x 720.
 
 After them comes the order that stood already.
