@@ -302,6 +302,27 @@ test.for(Object.entries(TOWNS))('from further up, %s has as much roof as from cl
   expect(Math.abs(roof / own - 1)).toBeLessThan(within);
 });
 
+test.for([
+  ['Beijing', 0],
+  ['Tenochtitlan', 12],
+] as const)('%s lies by the compass, %i degrees from north to the east', ([name, turned]) => {
+  const bearings = [317, 71, 5].map((seed) => {
+    const town = laid(TOWNS[name] as Told, seed);
+    const quarters = town.quartersIn({ left: -400, right: 400, low: -400, high: 400 });
+    return quarters.flatMap(({ blocks, placeOf }) =>
+      blocks.map(({ along, across: [low] }) => {
+        const [from, to] = along.map((share) => placeOf(share, low)) as [Offset, Offset];
+        return 90 - (Math.atan2(to[1] - from[1], to[0] - from[0]) * 180) / Math.PI;
+      }),
+    );
+  });
+  // The long side of a block lies across the way to the north.
+  for (const bearing of bearings.flat()) expect(Math.abs(bearing - turned - 90)).toBeLessThan(4.001);
+  // No two of them lie quite alike.
+  const own = bearings.map(([first]) => (first as number).toFixed(2));
+  expect(new Set(own).size).toBe(bearings.length);
+});
+
 test('ground that two towns reach belongs to the one that came there first, on every date', () => {
   const paris = TOWNS.Paris as Told;
   // A village that is older than the city, and stands where the city comes to only later.

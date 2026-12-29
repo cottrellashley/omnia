@@ -74,6 +74,8 @@ export interface StreetHere extends PartOfQuarter {
 /** The seeds of what belongs to the town as a whole. */
 const [TURN, CORNERS, BENDS, QUARTERS] = [11, 12, 13, 14] as const;
 
+/** A town that lies by the compass strays from it by so many degrees at most. */
+const ASTRAY = 4;
 /** A corner of the net strays by so much of a quarter at most, where the streets wind as much as they can. */
 const CORNERS_STRAY = 0.17;
 /** Streets are bent so far, in metres, and so many metres lie from one bend to the next. */
@@ -87,7 +89,6 @@ export function laidOut(town: Town, plans: readonly TownPlan[]): TownLaid {
     of: { seed: ofTown },
   } = town;
   const suited = suitedIn(plans, of);
-  const [sine, cosine] = sineAndCosine(360 * thrown(ofTown, TURN));
   const bends = [seedIn(seedIn(ofTown, BENDS), 0), seedIn(seedIn(ofTown, BENDS), 1)] as const;
 
   /** A part of a town has the plan of the day on which the town first came there. */
@@ -97,6 +98,13 @@ export function laidOut(town: Town, plans: readonly TownPlan[]): TownLaid {
     const [first] = whenWithin(of, Math.max(1, nearest));
     return first && takenBy(of, suited, first.from);
   });
+
+  // The middle is the oldest part of a town, and all the rest is built on along its streets.
+  const turned = planAt(0, 0)?.turned;
+  const byChance = thrown(ofTown, TURN);
+  const [sine, cosine] = sineAndCosine(
+    turned === undefined ? 360 * byChance : ASTRAY * (2 * byChance - 1) - turned,
+  );
 
   const cornerAt = onceEach((column, row): Corner => {
     // Streets wind no more at a corner than in any of the quarters that meet there.
@@ -220,8 +228,9 @@ function quarterOf(
   onSheet: PlaceIn,
   [toTheLeft, below]: readonly [TownPlan | undefined, TownPlan | undefined],
 ): Quarter {
-  // Blocks lie along one side of the quarter or along the other. Where all streets are straight, all lie the same way.
-  const isTurned = plan.winds > 0 && thrown(seed, ALONG) < 0.5;
+  // Blocks lie along one side of the quarter or along the other. Where all streets are straight, all lie the same way, and
+  // so they do in a town that lies by the compass.
+  const isTurned = plan.winds > 0 && plan.turned === undefined && thrown(seed, ALONG) < 0.5;
   const placeOf: PlaceIn = isTurned ? (along, across) => onSheet(across, along) : onSheet;
   const long = (lengthOf(placeOf, [0, 0], [1, 0]) + lengthOf(placeOf, [0, 1], [1, 1])) / 2;
   const wide = (lengthOf(placeOf, [0, 0], [0, 1]) + lengthOf(placeOf, [1, 0], [1, 1])) / 2;

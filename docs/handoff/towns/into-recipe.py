@@ -159,6 +159,9 @@ def winds_of(pattern):
         ('blocks set apart', 0.1), ('apart', 1), ('side by side', 0.4), ('steps', 0.3), ('courts', 0.1), ('walled blocks', 0), ('along the shore', 0.9), ('straight roads', 0.1), ('blocks of towers', 0.05), ('great straight way', 0.1), ('great walled courts', 0.4), ('side by side', 0.4), ('steps round', 0.2), ('ways meet', 0.9), ('none', 0.6)]:
         if word in pattern: return winds
     raise SystemExit(pattern)
+# How far the streets of a plan are turned from north to the east, in degrees, where its builders kept to the compass
+TURNED = {'town of the Indus': 0, "workers' town": 0, 'Chinese city in wards': 0, 'Chinese city with lanes': 0, 'village in rows': 0,
+    'Japanese city': 0, 'city round pyramids': 12, 'American grid': 0, 'great blocks with towers': 0}
 def plan_lines(row):
     parts = set(row['parts'].split('|'))
     winds = winds_of(row['pattern'])
@@ -172,6 +175,7 @@ def plan_lines(row):
     loose = share < 0.3
     full = (0.85, 0.4) if loose else (1, 0.65) if share < 0.7 else (1, 0.8)
     out = [f"name: {plain(row['name'])}"] + ([f'winds: {winds}'] if winds else [])
+    if row['name'] in TURNED: out.append(f"turned: {TURNED[row['name']]}")
     out.append(f'blocks: {{ long: {round(long)}, deep: {round(deep)} }}')
     out.append('plots: ' + span(low, high))
     out.append(f'streets: {num(max(1.2, lane))}')
