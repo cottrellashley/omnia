@@ -8,6 +8,8 @@ The engine is a core part of how we make this possible. It draws a world from fa
 
 **A guided tour is a script using the public controls of the Block Universe.** The website, an agent and a test harness are peers. The script can come from outside the site or be generated as it runs. Keep it usable with Pages absent. Any explanation or audio is optional.
 
+**Choose the smallest contribution that expresses the claim.** Read [how to contribute](docs/handoff/contributions.md). A person can bring a life as a local file. Shared physical changes such as the Moon-forming impact call for review. Do not put executable behaviour into a data module.
+
 ## Start here, every session
 
 1. Start with [the purpose](docs/why-omnia.md), then [the handoff](docs/handoff/README.md) and [current work](docs/status.md). The owner's latest direction takes priority over the backlog. For an assigned task, stay with it.

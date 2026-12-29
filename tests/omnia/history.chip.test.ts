@@ -228,3 +228,170 @@ test('a visit from before an event establishes its date before asking for a plac
     { fly: { place: { on: earth, at: farm } } },
   ]);
 });
+
+test('a region changes on the chosen day, rewinds exactly and leaves the globe outside its range', async () => {
+  const { page } = opened;
+  const frame: Pair = [-77.054, 38.875];
+  const canvas = page.locator('#historical-places canvas');
+  const ink = () => canvas.evaluate((c: HTMLCanvasElement) => c.toDataURL());
+  const shape = async (date: string) => {
+    await show(date, frame, 46_000);
+    return ink();
+  };
+  await show('1847-03-12', frame, 46_000);
+  await page.evaluate(() => visit.view.restore('district'));
+  const before = await ink();
+  expect(await page.isVisible('[data-portal="district/square"]')).toBe(true);
+  const after = await shape('1847-03-13');
+  expect(before === after).toBe(false);
+  expect(await page.locator('[data-portal]:visible').count()).toBe(2);
+  expect(await page.isVisible('[data-portal="district/square"]')).toBe(false);
+  expect((await shape('1847-03-12')) === before).toBe(true);
+  expect((await shape('1847-03-13')) === after).toBe(true);
+  await show('1847-03-13', frame, 5000);
+  expect(await canvas.isVisible()).toBe(false);
+  await show('1847-03-13', [100, -38], 46_000);
+  expect(await page.locator('[data-portal]:visible').count()).toBe(0);
+  const blank = await ink();
+  expect((await shape('1848-01-01')) === blank).toBe(true);
+  expect(await actions()).toEqual([]);
+});
+
+test('two groups approach, the line expires, and the coincident event opens its own article', async () => {
+  const { page } = opened;
+  const frame: Pair = [6.03, 46.16];
+  await show('1710-05-03', frame, 190_000);
+  await page.evaluate(() => visit.view.restore('crossing'));
+  const marker = page.locator('[data-portal="crossing/west"]');
+  const x = () => marker.evaluate((el) => el.getBoundingClientRect().x);
+  const previous = await x();
+  await show('1710-05-04', frame, 190_000);
+  expect(await x()).toBeGreaterThan(previous);
+  expect(await page.isVisible('[data-portal="crossing/defence"]')).toBe(true);
+  await page.getByRole('button', { name: 'Next date in history' }).click();
+  expect((await actions())[2]).toMatchObject({ date: { day: day('1710-05-06') } });
+  await show('1710-05-06', frame, 190_000);
+  expect(await page.isVisible('[data-portal="crossing/defence"]')).toBe(false);
+  await page.click('[data-portal="crossing/ford"]');
+  expect(await page.evaluate(() => visit.reads)).toEqual(['crossing/ford']);
+  await show('1710-05-03', frame, 190_000);
+  expect(await x()).toBe(previous);
+});
+
+test('a local file cannot replace a catalogue page or execute markup, and an invalid file changes nothing', async () => {
+  const { page } = opened;
+  await show('2000-01-01');
+  await page.click('#history');
+  const file = page.locator('#history-list input[type=file]');
+  const load = (data: unknown) =>
+    file.setInputFiles({
+      name: 'test.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(data)),
+    });
+  const input = {
+    version: 1,
+    id: 'district',
+    title: 'Local name',
+    description: 'From a file',
+    features: [
+      {
+        kind: 'point',
+        id: 'river',
+        title: '<img src=x onerror="alert(1)">',
+        from: '2000-01-01',
+        at: philadelphia,
+        text: 'Local text',
+      },
+    ],
+  };
+  await load({ ...input, script: 'invalid' });
+  await page.locator('.history-files [role=alert]').waitFor({ state: 'visible' });
+  expect(await page.inputValue('#history-collection')).toBe('on');
+  await load(input);
+  const row = page.locator('[data-event="local/river"]');
+  await row.waitFor();
+  expect(await page.locator('#history-list img').count()).toBe(0);
+  expect(await actions()).toEqual([]);
+  await row.click();
+  await show('2000-01-01', philadelphia, 720_000);
+  await page.click('[data-portal="local/river"]');
+  expect(await page.evaluate(() => visit.reads)).toEqual(['local/river']);
+  expect(new URL(page.url()).searchParams.has('history')).toBe(false);
+  await page.getByRole('button', { name: 'Hide History' }).click();
+  await page.click('#history');
+  await page.getByRole('button', { name: 'Remove', exact: true }).click();
+  expect(await page.locator('[data-portal^="local/"]').count()).toBe(0);
+  expect(await page.textContent('#history-bar')).not.toContain('Local name');
+  await page.evaluate(() => visit.view.visit('district/river'));
+  expect((await actions()).at(-2)).toMatchObject({ date: { day: day('1847-03-13') } });
+});
+
+test('an author can centre the Earth, keep a draft, visit the first memory and reopen it for editing', async () => {
+  const { page } = opened;
+  await show('1990-05-12');
+  await page.click('#history');
+  await page.getByRole('button', { name: 'Map a life' }).click();
+  await page.fill('#life-title', 'My travels');
+  await page.fill('#life-editor [name=title]', 'First train');
+  await page.click('#life-editor .here');
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => visit.view.visit('district/river'));
+  await actions();
+  await show('2001-01-01', farm);
+  await page.click('#history');
+  expect(await page.inputValue('#life-title')).toBe('My travels');
+  await page.click('#life-editor .add');
+  await page.locator('#life-editor [name=title]').last().fill('Arrival');
+  await page.locator('#life-editor .here').last().click();
+  expect(await page.isChecked('#life-connect')).toBe(false);
+  await page.check('#life-connect');
+  expect(await actions()).toEqual([]);
+  await page.getByRole('button', { name: 'Show on globe' }).click();
+  const commands = await actions();
+  expect(commands[2]).toMatchObject({ date: { day: day('1990-05-12') } });
+  expect(commands[3]).toMatchObject({ fly: { place: { at: philadelphia } } });
+  await show('1990-05-12', philadelphia, 720_000);
+  await page.click('[data-portal="local/memory-1"]');
+  expect(await page.evaluate(() => visit.reads)).toEqual(['local/memory-1']);
+  await page.click('#history');
+  await page.getByRole('button', { name: 'Edit life' }).click();
+  expect(await page.isChecked('#life-connect')).toBe(true);
+  expect(await page.locator('#life-editor [name=date]').allTextContents()).toHaveLength(2);
+  expect(await page.locator('#life-editor [name=date]').last().inputValue()).toBe('2001-01-01');
+});
+
+test('a long imported track has bounded date controls and each visit hits the actual stop', async () => {
+  const { page } = opened;
+  await show('2001-01-01');
+  await page.click('#history');
+  const stops = Array.from({ length: 125 }, (_, i) => ({
+    date: new Date(Date.UTC(2000, 0, i + 1)).toISOString().slice(0, 10),
+    at: [i % 2 ? 120 : 0, 0],
+  }));
+  const input = {
+    version: 1,
+    id: 'long',
+    title: 'Route',
+    description: 'Many dated positions',
+    features: [{ id: 'ship', title: 'An express', text: 'Illustrative route', kind: 'track', stops }],
+  };
+  await page.locator('#history-list input[type=file]').setInputFiles({
+    name: 'trip.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(input)),
+  });
+  const rows = page.locator('[data-event="local/ship"]');
+  await rows.first().waitFor();
+  expect(await rows.count()).toBe(40);
+  await page.getByRole('button', { name: 'Later dates' }).click();
+  await rows.first().click();
+  expect((await actions()).slice(-2)).toEqual([
+    { date: { day: 40, nanoseconds: 0 } },
+    { fly: { place: { at: [0, 0], on: earth, width: 6_400_000 } } },
+  ]);
+  await show('2000-04-30', [0, 0]);
+  await page.click('#history');
+  expect(await rows.count()).toBe(5);
+  expect(await rows.first().getAttribute('aria-current')).toBe('date');
+});

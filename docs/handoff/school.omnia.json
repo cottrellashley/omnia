@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "id": "school",
+  "title": "A year away",
+  "description": "Two fictional memories. The journey in between is unknown.",
+  "features": [
+    {
+      "id": "start",
+      "kind": "point",
+      "title": "First day",
+      "from": "2002-09-03",
+      "at": [-1.55, 53.8],
+      "text": "I took the wrong bus."
+    },
+    {
+      "id": "finish",
+      "kind": "point",
+      "title": "Back home",
+      "from": "2003-06-12",
+      "at": [2.35, 48.85],
+      "text": "I could finally read the station signs."
+    }
+  ]
+}

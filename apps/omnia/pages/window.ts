@@ -39,6 +39,7 @@ function named(button: HTMLButtonElement, label: string) {
 export interface Reader {
   toggle(): void;
   read(id: string): void;
+  forgetLocal(): void;
   shown(notice: Shown): void;
 }
 
@@ -117,7 +118,10 @@ export function makeReader(release: string, travel: (id: string) => void): Reade
   });
   const controls = () => {
     const id = trail[at]?.subject.id;
-    setReadingKey('page', !host.hidden && !follows && id && entryFor(id) ? id : undefined);
+    setReadingKey(
+      'page',
+      !host.hidden && !follows && id && !id.startsWith('local/') && entryFor(id) ? id : undefined,
+    );
     back.disabled = at <= 0;
     ahead.disabled = at >= trail.length - 1;
     follow.setAttribute('aria-pressed', String(follows));
@@ -221,6 +225,25 @@ export function makeReader(release: string, travel: (id: string) => void): Reade
     toggle() {
       if (host.hidden) show();
       else hide();
+    },
+    forgetLocal() {
+      // No previous or next reading may resolve against a different file.
+      const local = (r: Reading) => r.subject.id.startsWith('local/');
+      showIndex(false, true);
+      if (!trail.some(local)) return;
+      const prior = trail.slice(0, at + 1).filter((r) => !local(r));
+      const rest = trail.slice(at + 1).filter((r) => !local(r));
+      trail.splice(0, trail.length, ...prior, ...rest);
+      at = Math.max(0, prior.length - 1);
+      if (trail.length) paint();
+      else {
+        at = -1;
+        follows = true;
+        body.replaceChildren();
+        delete host.dataset.subject;
+        if (latest) readWorld(latest, subjectOf(latest));
+        controls();
+      }
     },
     read(id) {
       const subject = entryFor(id);

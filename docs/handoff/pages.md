@@ -2,6 +2,8 @@
 
 This guide describes the current reader. [The purpose](../why-omnia.md) and [the knowledge handoff](knowledge.md) explain how an article can be independent of geography, how [History](history.md) can link to it and when a Story may guide the world.
 
+[Dated geography](geography.md) adds accounts from a file to Library while it is open. The local readings stay out of share links. Removing the file clears its readings. Published Franklin and Saratoga articles offer downloads of the dated places.
+
 Open **Pages** beside History. **Library** searches subjects, events and places. Press Escape inside the Library to return to the article. The book opens only when asked. The other side of the window is still the live universe. Use **Following** to pin the page, move through space or time and press **Pinned** to follow again. Following a link inside a lesson pins the new article. Back and Forward belong to the reader. They restore its scroll position and the angle in the seasons figure.
 
 | Control | Effect |

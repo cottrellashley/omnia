@@ -10,6 +10,8 @@ Last updated: 29 December 2026.
 
 ## Now
 
+[Map a life](handoff/geography.md) in History or open a local file. Try **The changing District** and **Battle at the ford · Fiction**. [Contribution routes](handoff/contributions.md) distinguish a file in one tab, a reviewed publication and a change to physical behaviour. There is no public upload service.
+
 [Pages](handoff/pages.md) opens beside the universe. It can follow the view or keep an article open. Taking the book full screen preserves the size of the view behind it. Four science lessons, Franklin, Saratoga and Alliances share a searchable library. Try the seasons figure or the two seals of the 1778 treaty. From a brick, a History visit pulls back to the map before changing the date.
 
 | | |

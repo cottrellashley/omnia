@@ -4,6 +4,10 @@
 
 Or begin in [Alliances](https://omnia-zeta-six.vercel.app/omnia/?page=alliances), without History. Follow Benjamin Franklin to his letter from Auray. Use **Visit Auray** if you want to go there. In Pages, **Library** searches the authors’ titles, questions, places, dates and prose. The magnifying glass in the world still looks for things and moments in the release.
 
+## Bring your own geography
+
+Open **History → Map a life** or **Open file**. [The file guide](geography.md) covers dated regions, moving groups, editing and downloads. [How to contribute](contributions.md) explains which changes need review. The account below describes the original collection. Its independent points use the same globe and date operations as local files.
+
 ## What a mark promises
 
 The first collection covers seven documented days. The hour is chosen for daylight. Geography provides context. It is not evidence of the weather, buildings or troop positions that day. Coordinates place labels over settlements and battlefield areas. Substantial claims and the place each point represents belong with the episode. The question of the French alliance has many causes. See the [campaign chronology](https://www.nps.gov/sara/learn/historyculture/campaign-timeline.htm) and the [account of the negotiations](https://history.state.gov/milestones/1776-1783/french-alliance).
@@ -18,14 +22,14 @@ The first collection covers seven documented days. The hour is chosen for daylig
 
 A street or brick can disappear on the date of an earlier event. For a visit back in time from below the map range on Earth, [the visit plan](../../apps/omnia/history/chronicle.ts) pauses the clock and flies at the departure date. Only a later settled picture of the requested body, angles and width can trigger the date change. The caller supplies that picture with the action. A manual world move, a replacement visit, Return or Hide discards the pending date. A map that never settles cannot confirm arrival. Return restores the original view directly.
 
-## Give the next author a small job
+## Extending the original book
 
 1. In [the records](../../apps/omnia/history/records.ts), give the subject an id, kind, title, lead, question, account, named sources and related subject ids. The [types](../../apps/omnia/history/types.ts) are the checklist. An idea can stop here.
 2. Add one episode per attested stop or battle stage. Use an independent id, the subject id, a Gregorian date, a representative place, its latitude and longitude, the extent that the source supports, an account and citations. The scope here is one collection with distinct dates. Keep the location distinct from any claim about a person's precise whereabouts.
 3. [The chronology](../../apps/omnia/history/chronicle.ts) sorts across subjects and translates dates using the release calendar. [The View](../../apps/omnia/history/view.ts) handles the date list, overlaps and marks. [The book](../../apps/omnia/pages/history.ts) groups episodes by subject. A custom figure like [the two seals](../../apps/omnia/pages/alliance.ts) is optional.
 4. Run `npm test -- tests/omnia/chronicle.test.ts tests/omnia/project.test.ts tests/omnia/history.chip.test.ts tests/omnia/omnia.chip.test.ts --maxWorkers=1`. Also try a cold link, a direct jump, a rewind, a docked window and the same idea without the View.
 
-This is a small local collection. Before adding thousands of lives, split a compact place and time index from article bodies, select by geographic extent, scale and interval, support simultaneous events and let shared events refer to multiple participants and accounts. A campaign may need dated lines, forces and changing territory with separate sources for each claim. A disputed movement needs alternative accounts. Never infer one from two points. Neither the article nor the View owns a tour. A caller can use public actions independently.
+The original book is small. Before adding thousands of lives, split a compact place and time index from article bodies, select by geographic extent, scale and interval, support simultaneous events and let shared events refer to multiple participants and accounts. A campaign can now use dated lines, tracks and changing territory with separate source text for each claim. A disputed movement needs alternative accounts. Never infer one from two points. Neither the article nor the View owns a tour. A caller can use public actions independently.
 
 The [lives](https://github.com/cottrellashley/context-space/blob/e2c43e8e76ecd4be0e3b11f198183a5263db0f63/apps/universe/src/lives/index.ts) and [finds](https://github.com/cottrellashley/context-space/blob/e2c43e8e76ecd4be0e3b11f198183a5263db0f63/apps/universe/src/finds/index.ts) in Context Space were interaction references. No code was imported.
 

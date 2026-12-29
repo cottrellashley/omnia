@@ -1,0 +1,3 @@
+# Dated geography and contributions
+
+Visitors can map memories, choose whether to estimate travel, download a life and reopen it in History. [D-0276](../decisions/0276-dated-geography.md) gives the engine reusable date and globe operations. A change in jurisdiction and a fictional encounter use the same format. Tests cover direct visits, rewinds, the horizon, simultaneous events and a local id that also exists in the book. [How to contribute](../handoff/contributions.md) distinguishes a local file from a change to the shared world. Publication, larger indexes, artist review and the two laptop runs remain open.

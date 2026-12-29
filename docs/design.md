@@ -654,6 +654,8 @@ Two things that looked as if they sat on top belong to the engine in part.
 
 ## What sits on top
 
+[Small dated contributions](decisions/0276-dated-geography.md) use points, lines, regions and optional tracks. A View asks the public engine helpers to sample a file at the shown date and project it onto the shown surface. A file has no executable behaviour. [A change to the physical world](handoff/contributions.md) goes through a reviewed recipe or implementation, keeping the specialised work of a collision out of the path of an ordinary life.
+
 [Pages](decisions/0273-the-pages-window.md) reads public notices in a separate window. Its links, history and figures stay independent. A dock changes the space the engine draws into. Opening a mark in [History](handoff/history.md) pins a reading. An explicit visit calls the same control API available to a harness ([D-0274](decisions/0274-one-universe-and-pages.md)).
 
 **A View** expresses a subject through layers and dated features. A feature can lead to several articles. A subject in **Pages** has meaning independently of any camera state. An explicit visit or Story can lead from the subject to a place and date. Simply following a citation, reading or touching a diagram leaves the world alone. Keep the engine's camera record `View` and the reader's notion of a subject separate. See [the glossary](glossary.md#omnia-and-the-engine).

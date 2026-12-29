@@ -28,6 +28,8 @@ Given on 29 December 2026. These refine R1, R3, R21 to R26 and R67 to R70. The e
 | R76 | Make this purpose and the way it can grow clear to every contributor. Controls and access to world state make many experiences possible. Graphics and efficiency can keep improving as the contents grow |
 | R77 | A guided tour is scripted control of the Block Universe through its public API. The website can start it. An agent or a harness can do the same. The tour needs no article, website storage or website player. Given on 29 December 2026 |
 | R78 | Bring history into Omnia. A battle or a stop on a person’s journey in a physical View can open the related subject in Pages and lead into the world of ideas. Context Space is a reference for these patterns. Given on 29 December 2026 |
+| R79 | Build the geography of history once in the engine. Encode changing regions, the path of a life, battles and other dated events as reusable data. Someone should be able to bring their own life as a data module. Given on 29 December 2026 |
+| R80 | Give different contributions different routes. Make a life easy to install as a small data module. Review changes to a shared experience such as the Moon-forming collision by pull request. Preserve one world without making its engine interpret everything. Given on 29 December 2026 |
 
 ## The core
 
@@ -184,6 +186,7 @@ The owner said plainly that these sit "ON TOP of the underlying engine and the c
 | R73, R77 | [Scripted control](design.md#on-top-stories) and [the same tour from two callers](handoff/knowledge.md#what-would-prove-the-design) |
 | R74, R75 | [How an experience grows](why-omnia.md#how-one-place-gets-richer) and [the tests for replacement](handoff/knowledge.md) |
 | R78 | [History](handoff/history.md), [the globe notice](decisions/0275-showing-a-surface.md) and the [dated places and subjects](../apps/omnia/history/records.ts) |
+| R79, R80 | [Contributing to Omnia](handoff/contributions.md), [dated geography](handoff/geography.md) and [D-0276](decisions/0276-dated-geography.md) |
 | R76 | [Agent instructions](../AGENTS.md), [the build plan](plan.md) and [the handoff](handoff/README.md) |
 | R30 | [sources.md](sources.md), [review/](review/README.md) and [decisions/](decisions/README.md) |
 | R32 | [open-questions.md](open-questions.md) |

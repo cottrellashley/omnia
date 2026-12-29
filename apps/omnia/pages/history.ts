@@ -1,4 +1,6 @@
 import { dated, events, sequence, subjects } from '../history/chronicle.ts';
+import { articleFor, citations, pageKey, personal, startOf, storyPlaces } from '../history/collections.ts';
+import { download } from '../history/download.ts';
 import { collection } from '../history/records.ts';
 import type { Episode } from '../history/types.ts';
 import { alliance } from './alliance.ts';
@@ -33,6 +35,52 @@ export function historyArticle(
   travel: (id: string) => void,
 ) {
   const { id } = reading.subject;
+  const note = articleFor(id);
+  if (note) {
+    const { module, feature } = note;
+    const article = part('article', '', 'account');
+    const title = part('h1', feature.title);
+    title.id = 'page-title';
+    const field = module === personal ? 'Local file' : 'History';
+    const dates = feature.kind === 'track' ? feature.stops.map((s) => s.date) : [feature.from];
+    const scene = part('section', '', 'account-scene');
+    const until = feature.until ? ` · Ends before ${feature.until}` : '';
+    scene.append(
+      part('div', `${feature.group ?? module.title} · ${startOf(feature)}${until}`, 'page-field'),
+      part('p', feature.text),
+    );
+    if (feature.kind === 'track')
+      scene.append(part('small', `Estimated between ${dates.length} dated stops through ${dates.at(-1)}.`));
+    if (reading.release === 'cosmos') {
+      const go = part('button', 'Visit in Omnia  ↗', 'account-visit');
+      go.type = 'button';
+      go.dataset.visit = id;
+      go.onclick = () => travel(id);
+      scene.append(go);
+    }
+    if (feature.source) scene.append(part('small', feature.source));
+    const links = citations.get(module);
+    if (links) references(scene, links);
+    article.append(
+      part('div', `${field} · ${module.title}`, 'page-field'),
+      title,
+      part('p', module.description),
+      scene,
+    );
+    for (const other of module.features.toSorted((a, b) =>
+      String(startOf(a)).localeCompare(String(startOf(b))),
+    )) {
+      if (other === feature) continue;
+      const link = part('button', `${startOf(other)}  ·  ${other.title}`, 'page-link');
+      link.type = 'button';
+      link.onclick = () => {
+        const subject = entryFor(pageKey(module, other));
+        if (subject) open(subject);
+      };
+      article.append(link);
+    }
+    return article;
+  }
   const specific = events.get(id);
   const story = subjects.get(specific?.story ?? id);
   if (!story) return;
@@ -94,6 +142,16 @@ export function historyArticle(
   }
   article.append(part('h2', story.question), part('p', story.text));
   references(article, story.sources);
+  if (steps.length) {
+    const save = part('button', 'Download these places as an Omnia file', 'page-link');
+    save.type = 'button';
+    save.dataset.download = story.id;
+    save.onclick = () => {
+      const module = storyPlaces(story.id);
+      if (module) download(module);
+    };
+    article.append(save);
+  }
   article.append(part('div', 'Follow the connection', 'page-field'));
   for (const id of story.related) {
     const subject = entryFor(id);
