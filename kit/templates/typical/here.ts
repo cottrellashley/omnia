@@ -15,6 +15,7 @@ import {
   PARTS_ACROSS,
   type Sheet,
   type TownsMade,
+  type WinterMade,
 } from '../../../contract/made.ts';
 import { pairOf } from '../../../contract/plane.ts';
 import { settledRound } from '../../../contract/settled.ts';
@@ -103,7 +104,7 @@ export function hereMade(
     const [column, row] = [at % CORNERS_ACROSS, Math.floor(at / CORNERS_ACROSS)];
     return placeIn(tile, column / PARTS_ACROSS, row / PARTS_ACROSS);
   });
-  const snow = snowOver(sheets, between, radius, pages);
+  const numbers = snowOver(sheets, between, radius, pages);
   return {
     parts: Uint8Array.from(found.parts, (is) =>
       is < 0 ? 0 : alone.findIndex(([other]) => other === is) + 1,
@@ -114,8 +115,18 @@ export function hereMade(
     ],
     ...(land && { land: { ...land, on: [0, alone.findIndex(([is]) => is === DRY) + 1] } satisfies LandMade }),
     ...(settled && { towns: settled }),
-    ...(snow && { snow }),
+    ...(numbers && { winter: { numbers, ...coversOfWinter(rules) } }),
   };
+}
+
+/** What the rules have for whatever never melts, and which of their covers are water. */
+function coversOfWinter({ kinds, covers }: TypicalGround): Omit<WinterMade, 'numbers'> {
+  const lowestOn = (surface: Surface) => {
+    const names = kinds.flatMap((kind) => (kind.on.includes(surface) ? (kind.covers[0]?.cover ?? []) : []));
+    return [...new Set(names)].map((cover) => covers.findIndex(({ name }) => name === cover));
+  };
+  const [[snow], [ice]] = [lowestOn('ice on land'), lowestOn('ice on the sea')];
+  return { ...(snow !== undefined && { snow }), ...(ice !== undefined && { ice }), water: lowestOn('sea') };
 }
 
 /** What is known of a corner of the piece. */

@@ -4,7 +4,8 @@ import { type HereToMake, isMade, madeFrom, type PictureOver } from '../../contr
 import type { DrawnSheet } from '../../contract/pictures.ts';
 import type { Pair } from '../../contract/places.ts';
 import type { Direction, Tile } from '../../contract/tiles.ts';
-import type { Window } from '../../contract/view.ts';
+import type { View, Window } from '../../contract/view.ts';
+import { sceneOf } from '../../engine/brain/scene.ts';
 import { placeIn, tileUnder } from '../../engine/brain/tiles.ts';
 import { SNOW_ACROSS } from '../../engine/plan/plan.ts';
 import type { Here } from '../../kit/templates/typical/here.ts';
@@ -28,6 +29,7 @@ import { worldWithMadeGround } from '../worlds/worlds.ts';
 
 const PATIENCE = 120_000;
 const HOME = 'block:one/home';
+const WATER = 'water';
 const WINDOW: Window = {
   across: 640,
   down: 480,
@@ -125,22 +127,19 @@ describe('ground that is made under a picture', { timeout: PATIENCE }, () => {
     whole = await cooked(coarser(worldWithMadeGround(recipe), 4));
   }, PATIENCE);
 
-  /** The plan of a picture 3 km wide that lacks nothing, with all that is held for it. */
-  async function planAt(at: Pair | undefined, day: number) {
+  /** The plan of a picture that lacks nothing, with its view and all that is held for it. */
+  async function planAt(at: Pair | undefined, day: number, width = 3_000) {
     const { known, planned } = await openRelease(whole.shelf, whole.world.release.name);
     const { kept: _, away: __, picked: ___, ...still } = whole.world.release.firstView;
-    const plan = await planned(
-      {
-        ...still,
-        chosen: HOME,
-        pin: { follows: 'body' },
-        angles: { stars: still.angles.stars, ground: at as Pair },
-        width: 3_000,
-        date: { day, nanoseconds: 0 },
-      },
-      WINDOW,
-    );
-    return { known, plan };
+    const view: View = {
+      ...still,
+      chosen: HOME,
+      pin: { follows: 'body' },
+      angles: { stars: still.angles.stars, ground: at as Pair },
+      width,
+      date: { day, nanoseconds: 0 },
+    };
+    return { known, view, plan: await planned(view, WINDOW) };
   }
 
   /** What is there on the pieces of such a picture, and what their pages are named by. */
@@ -197,6 +196,20 @@ describe('ground that is made under a picture', { timeout: PATIENCE }, () => {
     for (const place of [LAKE, SHELF]) {
       expect((await planAt(place, 0)).plan.lands[0]).not.toHaveProperty('snow');
     }
+  });
+
+  test('leads into ice where snow lies, and into the ground itself once that has melted', async () => {
+    const underOn = async (at: Pair | undefined, day: number) => {
+      const { known, view } = await planAt(at, day, 40);
+      const { material, state } = sceneOf(known, view, WINDOW)?.under().met ?? {};
+      return [material, state];
+    };
+    expect(await underOn(PLAIN, 0)).toEqual([WATER, 'frozen']);
+    expect(await underOn(PLAIN, 180)).not.toContain(WATER);
+    // On the mountain no summer melts it, and there the ground itself is one of ice.
+    expect(await underOn(PEAK, 180)).toEqual([WATER, 'frozen']);
+    // These rules know of no ice on water, so nothing takes its place.
+    expect(await underOn(POLE, 0)).toEqual([WATER, undefined]);
   });
 
   test('names each tile of the picture once, and the finest first', async () => {

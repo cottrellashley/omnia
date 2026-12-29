@@ -163,7 +163,7 @@ fn with_snow_on_top(held: Surface, point: vec3f) -> Surface {
   let up = normalize(point - winter.middle);
   let holds = smoothstep(HOLDS.x, HOLDS.y, dot(held.faces, up));
   if holds <= 0 { return held; }
-  let much = holds * snow_lies(point, pixel_at(point.z, eye));
+  let much = MOST_HELD * holds * snow_lies(point, pixel_at(point.z, eye));
   if much <= 0 { return held; }
   var surface = held;
   surface.colour = mix(held.colour, max(held.colour, WHITE_SNOW), much);
@@ -172,6 +172,8 @@ fn with_snow_on_top(held: Surface, point: vec3f) -> Surface {
 }
 // Nothing holds any snow that faces the sky less than this, and from the second on it holds all of it. Both are sines.
 const HOLDS = vec2f(0.45, 0.8);
+// Some of its own colour always shows, or nobody would find a house in a white land, and no wood would be dark.
+const MOST_HELD = 0.7;
 
 // What a pixel holds, if it holds anything: at which place of the picture, and how far off.
 struct Held {

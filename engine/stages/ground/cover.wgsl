@@ -48,6 +48,8 @@ override ROWS_A_PIECE: u32;
 // Whether this draws the line round each piece, on its outer side. All of a layer have theirs before any of them is
 // filled. So where two streets meet, no kerb runs across.
 override IS_EDGE: bool;
+// Whether this lays ice over water that is frozen at the date. Its pieces are those of the water.
+override IS_FROZEN: bool;
 
 struct Piece {
   @builtin(position) at: vec4f,
@@ -279,14 +281,25 @@ fn paint(piece: Piece) -> Cover {
   // By day nobody asks for the light of the lamps.
   var lamps = 0.0;
   if eye.lit > 0 { lamps = piece.told.y * lamps_over(piece.look, spot, piece.told.x); }
+  if IS_FROZEN {
+    let point = in_the_winter(piece);
+    much *= frozen(spot, point, pixel_at(point.z, eye));
+    if much <= 0.002 { discard; }
+    return painted(look_at(piece.look, spot), piece, lamps, much);
+  }
   return painted(in_its_winter(look_at(piece.look, spot), spot, piece), piece, lamps, much);
 }
 
 // The same ground with the snow or the ice that lies there at the date.
 fn in_its_winter(ground: Ground, spot: Spot, piece: Piece) -> Ground {
-  if winter.ball == 0 { return ground; }
-  let point = on_level_ground(held_at(piece.at.xy, eye), winter.middle);
+  if winter.ball == 0 || is_ice(piece.look) { return ground; }
+  let point = in_the_winter(piece);
   return in_winter(ground, spot, point, pixel_at(point.z, eye));
+}
+
+// Where a spot lies, as `winter.wgsl` asks for it.
+fn in_the_winter(piece: Piece) -> vec3f {
+  return on_level_ground(held_at(piece.at.xy, eye), winter.middle);
 }
 
 fn painted(ground: Ground, piece: Piece, lamps: f32, much: f32) -> Cover {

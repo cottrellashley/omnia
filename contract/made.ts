@@ -73,10 +73,21 @@ export interface HereMade {
   /** The towns that reach into the piece, where any does. */
   readonly towns?: TownsMade;
   /**
-   * The number of snow, as `ground-by-date.ts` has it, for each corner between its parts, by rows from the bottom up. It is
-   * no part of any name, so snow and ice come and go with the season without a new page. Left out where none ever does.
+   * What says where snow lies there, and ice on water. It is no part of any name, so they come and go with the season
+   * without a new page. Left out where none ever does.
    */
-  readonly snow?: Uint8Array<ArrayBuffer>;
+  readonly winter?: WinterMade;
+}
+
+/** What a page of what is there says of the winter. */
+export interface WinterMade {
+  /** The number of snow, as `ground-by-date.ts` has it, for each corner between its parts, by rows from the bottom up. */
+  readonly numbers: Uint8Array<ArrayBuffer>;
+  /** The covers that the rules have for what never melts: on land, and on water. Whatever comes for a winter is the same. */
+  readonly snow?: number;
+  readonly ice?: number;
+  /** The covers that are water. */
+  readonly water: readonly number[];
 }
 
 /** So many corners lie between the parts of a piece each way, with those along its edges. */

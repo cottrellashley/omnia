@@ -18,6 +18,8 @@ struct Winter {
   // left and the bottom of the face, and how many squares a face has each way.
   first: vec2f,
   squares: f32,
+  // The sine of the highest that the lamp ever stands over the equator.
+  highest: f32,
   // SNOW_ACROSS numbers each way, by rows from the bottom up, from 0 to 1.
   numbers: array<vec4f, 7>,
 }
@@ -25,10 +27,15 @@ const SNOW_ACROSS = 5u;
 
 // How much snow lies at a point of the picture, from 0 to 1, and how much of open water there is ice. `pixel`: how wide a
 // pixel is there, in widths of the picture.
+//
+// Where no summer melts the snow, the ground is told as one of ice. What is bare there stays bare in winter as well.
 fn snow_lies(point: vec3f, pixel: f32) -> f32 {
   let out = point - winter.middle;
   let radius = length(out);
-  return snow_on_land(number_of_snow(out), out / radius * winter.axes, pixel / radius, winter.dated);
+  let own = out / radius * winter.axes;
+  let number = number_of_snow(out);
+  let stays = 2 * number - 1 + SNOW_COLDER * winter.dated.ice - winter.highest * min(1, 12 * abs(own.z));
+  return (1 - smoothstep(0, 0.04, stays)) * snow_on_land(number, own, pixel / radius, winter.dated);
 }
 
 fn ice_lies(point: vec3f, pixel: f32) -> f32 {

@@ -454,6 +454,11 @@ export interface SnowSeen {
   readonly first: readonly [x: number, y: number];
   /** So many corners as `SNOW_ACROSS` says each way, by rows from the bottom up. */
   readonly numbers: readonly number[];
+  /**
+   * The sine of the highest that the lamp ever stands over the equator. Where even that melts no snow, the ground itself is
+   * told as one of ice and bare rock. Left out for a globe that goes round no lamp.
+   */
+  readonly highest?: number;
 }
 export const SNOW_ACROSS = 5;
 

@@ -197,6 +197,9 @@ export function numberOfGround(name: string): number {
   );
 }
 
+/** The sort that water is once it has frozen, by its number. */
+export const FROZEN = numberOfGround('pack ice');
+
 /** The lines round the pieces of each sort, by its number. */
 export const EDGES_OF_GROUNDS = GROUNDS.map((ground: SortOfGround) => ground.edge);
 
@@ -205,6 +208,12 @@ export function isWet(look: number): boolean {
   const ground: SortOfGround | undefined = GROUNDS[look];
   return ground?.isWet === true;
 }
+
+/** Whether a sort is open water, by its number. That freezes over in winter. */
+export function isOpenWater(look: number): boolean {
+  return OPEN_WATER.has(look);
+}
+const OPEN_WATER = new Set(['water', 'open sea'].map(numberOfGround));
 
 /** The sorts that nobody has built on, by their numbers. */
 export const WILDS: ReadonlySet<number> = new Set(

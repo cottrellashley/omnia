@@ -1,9 +1,10 @@
 import { dot } from '../../contract/directions.ts';
-import type { GroundByDate } from '../../contract/ground-by-date.ts';
+import type { ColdAtDate, GroundByDate } from '../../contract/ground-by-date.ts';
 import type { Id } from '../../contract/names.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import type { Globe, GroundAtDate, Lamp, Spot } from '../plan/plan.ts';
 import { heightAt, shareThere } from './by-date.ts';
+import { lightIn } from './light.ts';
 import type { Here } from './round.ts';
 import { seasonOver } from './season.ts';
 import type { Stand } from './stand.ts';
@@ -30,6 +31,19 @@ export function atItsDate(
       evened,
       ...grownBy(told, stand.rounds.date),
     },
+  };
+}
+
+/** Says of a globe how cold it is at the date. Without a lamp nothing is said. */
+export function coldIn(here: readonly Here[], stand: Stand): (of: Id) => ColdAtDate | undefined {
+  const things = new Map(here.map((one) => [one.outside.id, one]));
+  const { lamps } = lightIn(here, stand.width, () => false);
+  return (of) => {
+    const globe = things.get(of);
+    if (!globe || lamps.length === 0) return undefined;
+    const { season, evened } = seasonOver(globe, lamps, things, stand);
+    const told = globe.outside.maps.find(({ picture }) => picture)?.picture ?? {};
+    return { season, evened, ice: grownBy(told, stand.rounds.date).ice };
   };
 }
 

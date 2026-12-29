@@ -53,7 +53,7 @@ function onGround(world: World, changes: object): World {
 
 /** What lies under a pixel of a picture, so many widths to the right of its middle and so many up. */
 function under(
-  { grounds, standing, yearOn }: Scene,
+  { grounds, standing, yearOn, coldOn }: Scene,
   date: ExactDate,
   [right, up]: Offset,
 ): MetUnder | undefined {
@@ -62,7 +62,8 @@ function under(
   const [x, y, z] = on.ball.at;
   const ball = { ...on.ball, at: [x - right, y - up, z] as const };
   const asked = () => standing().map((some) => ({ ...some, ball, sight: { ...some.sight, at: ball.at } }));
-  return underMiddle(known, date, { balls: [ball], grounds: [{ ...on, ball }], asked, yearOn }).met;
+  const over = { balls: [ball], grounds: [{ ...on, ball }], asked, yearOn, coldOn };
+  return underMiddle(known, date, over).met;
 }
 
 /** What somebody is made of who stands or goes by the many. A house and a bridge have other parts. */

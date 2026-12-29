@@ -1,5 +1,6 @@
 // What a winter lays over the grounds of `grounds.wgsl`: snow over all that is land, and ice over all that is water. From far
-// off both look as they do in the picture of the globe. Closer by snow lies in drifts, and ice is made of plates.
+// off both look as they do in the picture of the globe. Closer by snow lies in drifts, and ice is made of plates. Over that
+// plain ice whoever draws the ground lays `FROZEN`, the ground of the kit that has floes and open cracks, once it is built.
 
 // A ground in its winter. `point`: where the spot lies in the picture, as `winter.wgsl` in the kit asks for it, and `pixel`:
 // how wide a pixel is there, in widths of the picture.
@@ -16,6 +17,16 @@ fn in_winter(ground: Ground, spot: Spot, point: vec3f, pixel: f32) -> Ground {
     if much > 0 { seen = under_ice(seen, much, spot); }
   }
   return seen;
+}
+
+// Whether a sort is one of ice, at every time of the year. No winter has to lay any over it.
+fn is_ice(look: u32) -> bool {
+  return look == ICE || look == PACK_ICE || look == ICE_FLOES;
+}
+
+// How much of a spot of water that ground of ice covers.
+fn frozen(spot: Spot, point: vec3f, pixel: f32) -> f32 {
+  return in_patches(ice_lies(point, pixel), spot);
 }
 
 // How much of a spot is white where so much of the ground round it is. Snow comes and melts in patches. Where years pass too
