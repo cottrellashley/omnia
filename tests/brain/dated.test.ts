@@ -209,7 +209,7 @@ describe('a face that comes to its usual look spot by spot, from 1400 to 1600', 
     const finer = { face: NEAR, level: 1, x: 0, y: 0, across: 2, up: 2 };
     const usual = drawSheets(folder, plain(USUAL), [...FACES_WHOLE, finer]);
     const then: MadeUpGround = (way) => {
-      return { ...plain(OLD)(way), before: { ownShore: 0, changed: 0.5 + way[1] / 2 } };
+      return { ...plain(OLD)(way), before: { coloursCame: 0.5 + way[1] / 2 } };
     };
     const [was] = drawSheets(`${folder}/old`, then, FACES_WHOLE.slice(NEAR, NEAR + 1));
     if (!was) throw new Error('One sheet is drawn for it.');
