@@ -11,3 +11,5 @@
 **The water of Survey stays as dark as a satellite sees it.** It turned from navy to teal at 8 km, where the pictures from above end and the drawn ground begins. The largest step there was 14.5, and it is 7.
 
 **What is still missing.** Six lines of the table do not hold yet, two nearly do, and five have to be seen, or seen again. The film has not been made in a real Chrome by this command yet, only on the software chip.
+
+The test of the brain's speed also got a yardstick. It held 2 ms on whatever machine the cloud gave, and those differ by a factor of three by the hour. It now times a fixed piece of work beside the brain, and lets a slower machine take as many times as long. What this gives up: on a slow machine, a brain that has become slower by less than the machine is slow goes unseen. The limit itself is as it was.
