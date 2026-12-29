@@ -20,7 +20,11 @@ struct Question {
 fn ask(@builtin(global_invocation_id) at: vec3u) {
   if at.x >= arrayLength(&questions) { return; }
   let asked = questions[at.x];
-  let on = asked.street.yz;
-  let spot = Spot(on, on, vec2f(asked.street.w), asked.street.x, asked.more.y, asked.street.w, 0, vec4f(1, 0, 0, 0));
+  var spot: Spot;
+  spot.own = asked.street.yz;
+  spot.fine = vec2f(asked.street.w);
+  spot.wide = asked.street.x;
+  spot.long = asked.more.y;
+  spot.pixel = asked.street.w;
   answers[at.x] = lamps_over(ASPHALT, spot, asked.more.x);
 }

@@ -13,13 +13,14 @@ import { buildInk, type InkPass } from '../shared/ink.ts';
 import { buildLight } from '../shared/light.ts';
 import { holdPaint } from '../shared/paint.ts';
 import { LIGHT_FORMAT, makeSharedPicture, type Size, shownAs } from '../shared/picture.ts';
+import { makePrints, type Prints } from '../shared/prints.ts';
 import { buildRings, type RingsDrawn } from '../shared/rings.ts';
 import { buildShade, type Casts } from '../shared/shade.ts';
 import { buildFit, type FitPass } from '../shared/shade-fit.ts';
 import { SkyMap } from '../shared/sky.ts';
 import { holdTheme, type Painted, seenIn } from '../shared/theme.ts';
 import { buildGround, type GroundStage } from '../stages/ground/buildings.ts';
-import { buildCover, type CoverHeld, type CoverStage } from '../stages/ground/cover.ts';
+import { buildCover, type CoverHeld, type CoverStage, LOOKS_BUILT_LATE } from '../stages/ground/cover.ts';
 import { buildCrowds, type CrowdsHeld, type CrowdsStage } from '../stages/ground/crowds.ts';
 import { type BuildingPools, type FacesHeld, makeBuildingPools } from '../stages/ground/faces.ts';
 import { buildLand, type LandStage, makeHeightsPool } from '../stages/ground/land.ts';
@@ -40,7 +41,7 @@ import {
   asksForThrough,
   asksForWalls,
 } from './asks.ts';
-import { Behind } from './behind.ts';
+import { Behind, type Part } from './behind.ts';
 import { type Loops, loopsIn } from './loops.ts';
 
 /* A plan goes in, and a picture comes out. */
@@ -70,7 +71,8 @@ export interface Drawing {
   /** Whether the same plan would make another picture by now, because more of that is here. */
   readonly hasMore: boolean;
   /**
-   * Waits until all is built but what draws samples, and for all that the last picture lacked. The next one has it at once.
+   * Waits until all is built but what draws samples or is rare, and for all that the last picture lacked. The next one has it
+   * at once.
    */
   whole(): Promise<void>;
 }
@@ -223,6 +225,8 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
     casts.push(ground);
     close = { cover, land, ground, fit, ink };
   }
+  /** What natural ground is made of. It is laid down once the first such ground comes near. */
+  let patterns: Promise<Prints> | undefined;
   const behind = new Behind(
     [
       { isIn: asksForNear, build: surface.more.close },
@@ -280,6 +284,17 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
         isRare: true,
         build: async () => crowds?.paintAll(),
       },
+      ...LOOKS_BUILT_LATE.map((look): Part => {
+        return {
+          // Only the pages say what lies on a ground, and not the plan. So the stage tells it of what it was last given.
+          isIn: () => close?.cover.wilds.has(look) === true,
+          isRare: true,
+          async build() {
+            patterns ??= makePrints(chip);
+            await close?.cover.buildWild(look, await patterns);
+          },
+        };
+      }),
       { isIn: asksForAllLooks, build: surface.more.whole },
       { isIn: () => false, build: light.more.quicker },
       { isIn: () => false, build: surface.more.quicker },

@@ -21,7 +21,7 @@ override CLOSE: bool;
 // How many lines of the pen go into the short side of the picture.
 override PENS: f32;
 
-// What patterns are made of. Only `brick` is read here.
+// What patterns are made of.
 @group(0) @binding(6) var round_again: sampler;
 @group(0) @binding(7) var brick: texture_3d<f32>;
 // Where the brightest lamp stands.
@@ -31,8 +31,9 @@ override PENS: f32;
 @group(0) @binding(10) var cover_rest: texture_2d<f32>;
 @group(0) @binding(11) var cover_between: sampler;
 @group(0) @binding(12) var cover_lamps: texture_2d<f32>;
-// The noise names these two as well. Nothing here reads them, so nothing is bound to them.
+// The noise names this as well. Nothing here reads it, so nothing is bound to it.
 @group(0) @binding(13) var ranges: texture_3d<f32>;
+// What the stones of a flat roof are made of.
 @group(0) @binding(14) var cells: texture_3d<f32>;
 
 struct Drawn {
@@ -189,7 +190,7 @@ fn fill(drawn: Drawn) -> Filled {
   let sort = sort_of(face);
   let dress = dress_of(stay.high, stay.own);
   var painted: Painted;
-  if !CLOSE && (drawn.of_whom.z & STANDS_IN) != 0 && houses_show(drawn.middle.z, area_of(solid)) {
+  if !CLOSE && (drawn.of_whom.z & STANDS_IN) != 0 && houses_show(drawn.middle.z, row_deep(solid)) {
     painted = block_there(drawn, solid, dress, mat2x3f(across, down));
   } else if sort == WALL || sort == BARE_WALL {
     painted = wall_there(drawn, solid, dress, mat2x3f(across, down));
@@ -277,20 +278,25 @@ fn block_there(drawn: Drawn, solid: Solid, dress: Dress, moves: mat2x3f) -> Pain
   let way = way_along(solid);
   let axes = mat2x2f(way, vec2f(-way.y, way.x));
   let runs = transpose(mat2x2f(moves[0].xy * axes, moves[1].xy * axes));
+  let middle = vec2f(0, middle_of_rows(solid));
   var rows: Rows;
   rows.seed = seed_of(solid);
   rows.high = walls_end(solid);
   rows.pixel = length(moves[0]);
-  rows.large = large_by(area_of(solid));
+  rows.deep = row_deep(solid);
+  rows.is_odd = rows_are_odd(solid);
+  rows.slopes = roofs_slope(solid);
   let pixels = min(eye.pixels.x, eye.pixels.y);
   rows.pen = clamp(pixels / PENS, 1, 3.4);
   rows.inked = eye.inked * ink_of_things(drawn.middle.z * pixels);
   let sort = sort_of(drawn.of_whom.x);
   if sort == WALL || sort == BARE_WALL {
-    let inside = (drawn.spot.xy - INSIDE * drawn.turned.xy) * axes;
+    let inside = (drawn.spot.xy - INSIDE * drawn.turned.xy) * axes - middle;
     return walls_of_block(on_wall(drawn, solid, dress, moves), inside, rows, runs);
   }
-  return roofs_of_block(on_roof(drawn, solid, dress, moves), rows, runs);
+  var on = on_roof(drawn, solid, dress, moves);
+  on.at -= middle;
+  return roofs_of_block(on, rows, runs);
 }
 // A wall belongs to the house that stands so many metres behind it.
 const INSIDE = 1.0;

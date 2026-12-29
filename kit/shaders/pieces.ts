@@ -23,6 +23,8 @@ import outlinesCode from './outlines.wgsl?raw';
 import paintCode from './paint.wgsl?raw';
 import { GROWTHS_FOR_CHIP, PLANTS_FOR_CHIP } from './plants.ts';
 import pressedCode from './pressed.wgsl?raw';
+import printedCode from './printed.wgsl?raw';
+import printsCode from './prints.wgsl?raw';
 import shadeCode from './shade.wgsl?raw';
 import spraysCode from './sprays.wgsl?raw';
 import stripesCode from './stripes.wgsl?raw';
@@ -174,3 +176,19 @@ export const HILLS = {
     { name: 'cells', bake: 'bake_cells', side: 96, copies: 5 },
   ],
 } as const;
+
+/**
+ * A shader by itself, which works out the flat patterns that natural ground is made of. Each is a function in the shader
+ * that fills one print. All prints are so many pixels wide, and those of the first sort have so many smaller copies.
+ */
+export const PRINTS = {
+  file: 'kit/shaders/prints.wgsl',
+  code: [hillsCode, printsCode].join('\n'),
+  side: 512,
+  copies: 8,
+  prints: ['print_few_hills', 'print_many_hills', 'print_ridges', 'print_few_waves', 'print_many_waves'],
+  plates: ['print_plates', 'print_middles'],
+} as const;
+
+/** Reads those patterns. A shader that uses it is given the prints as well, and binds them by name. */
+export const PRINTED = { file: 'kit/shaders/printed.wgsl', code: printedCode };

@@ -26,7 +26,7 @@ import shapely
 from bare import bare_ground
 from buildings import LESS, Luck, buildings_of, walls_of, with_ids
 from crowds import Town, covered, lasting
-from ground import LAYERS, without_holes
+from ground import LAYERS, airfields_of, without_holes
 from habits import REGIONS
 from parts import FLOORS, Parts
 from plane import Plane
@@ -125,7 +125,18 @@ def lay_town(folder):
             {"class": "river", "shape": box(-400, -400, -300, -300), "level": -1.0},
         ],
     )
-    lay(folder, "infrastructure", [{"class": "pier", "shape": box(-1, 200, 60, 220)}])
+    lay(
+        folder,
+        "infrastructure",
+        [
+            {"class": "pier", "shape": box(-1, 200, 60, 220)},
+            {"class": "runway", "shape": shapely.LineString([(-380, 60), (-250, 60)])},
+            {"class": "runway", "shape": shapely.LineString([(-250, 60), (-120, 60)])},
+            {"class": "runway", "shape": shapely.LineString([(60, -400), (60, -300)])},
+            {"class": "taxiway", "shape": shapely.LineString([(-300, 60), (-300, 85)])},
+            {"class": "apron", "shape": box(-150, 75, -110, 95)},
+        ],
+    )
     lay(
         folder,
         "land",
@@ -138,6 +149,7 @@ def lay_town(folder):
             {"class": "park", "shape": box(-300, -200, -200, -100)},
             {"class": "park", "shape": box(250, -200, 350, -100)},
             {"class": "pitch", "shape": box(-280, -180, -260, -160)},
+            {"class": "beach_resort", "shape": box(-20, -240, 0, -205)},
         ],
     )
     street = shapely.LineString([(-400, 0), (400, 0)])
@@ -516,6 +528,27 @@ class Gathered(unittest.TestCase):
         self.assertFalse(bridge.intersects(box(-100, -310, 300, -290)))
         self.assertFalse(self.covered("carriageways").intersects(box(-100, -310, 290, -290)))
 
+    def test_aircraft_have_runways_on_land_alone(self):
+        asphalt = self.covered("carriageways")
+        self.assertTrue(asphalt.contains(box(-379, 49, -121, 71)))
+        self.assertFalse(asphalt.intersects(box(-379, 72, -320, 95)))
+        self.assertTrue(asphalt.contains(box(-311, 60, -289, 84)))
+        self.assertTrue(self.covered("pavements").contains(box(-149, 76, -111, 94)))
+        # A seaplane comes down on the river.
+        self.assertFalse(asphalt.intersects(box(50, -399, 70, -301)))
+
+    def test_a_long_runway_is_wide_and_so_are_those_beside_it(self):
+        for long, wide in ((400, 23), (1300, 46), (2600, 61)):
+            lines = [shapely.LineString([(-200, 0), (long - 200, 0)]), shapely.LineString([(0, 0), (0, 300)])]
+            with tempfile.TemporaryDirectory() as folder:
+                lay(Path(folder), "infrastructure", [{"class": "runway", "shape": line} for line in lines])
+                place = {"lon": LON, "lat": LAT, "w": -4000, "e": 4000, "s": -4000, "n": 4000}
+                raw = Raw(Path(folder), {**place, "summer": "", "kit": ""}, 8000, Path(folder), 1000)
+                raw.open("infrastructure")
+                asphalt = airfields_of(raw)["carriageways"]
+            across = asphalt.intersection(shapely.LineString([(-300, 200), (300, 200)]))
+            self.assertAlmostEqual(across.length, wide, delta=0.1)
+
     def test_a_width_that_is_given_counts(self):
         widths = [shape["width"] for shape in self.layers["carriageways"] if shape.get("along", [[0]])[0][0] == 300]
         self.assertEqual(widths, [7.0])
@@ -525,6 +558,7 @@ class Gathered(unittest.TestCase):
         self.assertTrue(grass.contains(box(-299, -199, -201, -101)))
         self.assertFalse(grass.intersects(box(250, -200, 350, -100)))
         self.assertTrue(self.covered("sand").contains(box(-19, -199, -1, -101)))
+        self.assertTrue(self.covered("sand").contains(box(-19, -239, -1, -206)))
 
     def test_parts_stand_for_a_building_that_they_cover(self):
         [low] = self.building_at(-180, 130)

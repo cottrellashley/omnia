@@ -151,6 +151,8 @@ The stage that draws the ground keeps to these, and the memory on the chip is la
 - A crown has up to 2,800 pieces of wood, which take 806 kB on the chip for those twelve crowns ([D-0248](decisions/0248-trees-and-lawns-follow-the-year.md)). A picture draws only those that anybody sees between the leaves: up to 22,400 triangles for a bare tree close by, and 112 for a tree with all of its leaves.
 - The pictures of those twelve crowns take 8.4 MB on the chip. Once any other plant comes near, all 40 crowns are painted, and the first ones are given back. With their leaves and their wood the 40 take 36 MB ([D-0255](decisions/0255-the-plants-of-every-place-and-age.md)).
 
+The flat patterns of [natural ground](look.md#natural-ground) take 11 MB more on the chip ([D-0228](decisions/0228-natural-ground-is-laid-out-of-prints.md)).
+
 ## The trials
 
 Milestone 0 runs eleven trials on plain shapes, before the engine is built round them. Each has one number, written down before any laptop ran it. Where a measure laptop goes beyond it, with the chip driven from a worker, the design changes in the way that the row says. [D-0019](decisions/0019-the-rig.md) says where each number comes from, how it is read, and what it cannot tell. [D-0062](decisions/0062-ground-as-heavy-as-real-ground.md) says why the ground weighs what it does.
