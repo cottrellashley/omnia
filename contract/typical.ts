@@ -2,6 +2,7 @@ import { type Range, range, share } from './amounts.ts';
 import { substance } from './any-part.ts';
 import { type Evidence, evidenceFor } from './evidence.ts';
 import { type PartMadeOf, partMadeOf } from './ground.ts';
+import { coversOfLand, type WorkedLand, workedLand } from './land.ts';
 import { type Id, id } from './names.ts';
 import { perhaps } from './nearest.ts';
 import { metres } from './places.ts';
@@ -22,6 +23,7 @@ import {
   say,
 } from './reading.ts';
 import type { Terms } from './release.ts';
+import { type Suits, suits } from './suits.ts';
 import { type Life, lifeOnGround } from './time/life.ts';
 
 /*
@@ -51,6 +53,8 @@ export interface TypicalGround {
   /** What the parts of those things are made of, such as the leaves of any tree, as a piece of ground says it. */
   readonly parts: readonly PartMadeOf[];
   readonly kinds: readonly KindOfGround[];
+  /** How people work the land, where known ground says that they did. Without it their fields are kinds as all others are. */
+  readonly land?: WorkedLand;
   readonly evidence: readonly Evidence[];
 }
 
@@ -74,15 +78,6 @@ export interface TypicalCover {
   readonly material: string;
   /** Which of its states that is in. Without this, it is in the first one of its record. */
   readonly state?: string;
-}
-
-/** The climates that something can live in. A range that is left out asks for nothing. */
-export interface Suits {
-  /** The mean of the coldest month and that of the warmest one, in degrees Celsius. */
-  readonly coldest?: Range;
-  readonly warmest?: Range;
-  /** The rain and the snow of a year, in millimetres of water. */
-  readonly rain?: Range;
 }
 
 /** A plant, a stone or anything else that stands on typical ground by the many. */
@@ -152,13 +147,6 @@ const yes: Reader<boolean> = (given) => {
   return refuse(given, 'Give true or false.');
 };
 
-const degrees = range(number('degrees Celsius', Number.isFinite));
-const suits = {
-  coldest: optional(degrees),
-  warmest: optional(degrees),
-  rain: optional(range(number('millimetres a year, 0 or more', (rain) => rain >= 0))),
-};
-
 export function typicalGround(terms: Terms): Reader<TypicalGround> {
   const thing = record<TypicalThing>({
     name,
@@ -219,7 +207,8 @@ export function typicalGround(terms: Terms): Reader<TypicalGround> {
     things: optional(eachNamed(thing, 0), []),
     parts: optional(eachNamed(partMadeOf, 0), []),
     kinds: eachNamed(kind),
-    evidence: evidenceFor('covers', 'things', 'kinds'),
+    land: optional(workedLand),
+    evidence: evidenceFor('covers', 'things', 'kinds', 'land'),
   });
   return andThen(fields, itsOwnNames);
 }
@@ -250,6 +239,10 @@ function itsOwnNames(ground: TypicalGround, given: Given): TypicalGround {
       if (strange < 0) continue;
       say(at('stands', s, 'on', strange), `The cover "${on[strange]}" does not lie on this kind of ground.`);
     }
+  }
+  for (const { cover, path } of ground.land ? coversOfLand(ground.land) : []) {
+    if (covers.includes(cover)) continue;
+    say(inside(given, 'land', ...path), `There is no cover "${cover}" here.${perhaps(cover, covers)}`);
   }
   return ground;
 }

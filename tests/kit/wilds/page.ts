@@ -2,8 +2,8 @@ import { openChip } from '../../../engine/gpu/chip.ts';
 import { buildShader } from '../../../engine/gpu/shaders.ts';
 import { bakeHills } from '../../../engine/shared/hills.ts';
 import { makePrints } from '../../../engine/shared/prints.ts';
-import { LOOKS_OF_GROUNDS, looksOfWild } from '../../../kit/looks/cover.ts';
-import { numberOfGround, WILDS } from '../../../kit/looks/grounds.ts';
+import { LOOKS_OF_GROUNDS, looksBuiltLate } from '../../../kit/looks/cover.ts';
+import { drawnLikeLate, numberOfGround } from '../../../kit/looks/grounds.ts';
 import { inNumbers, PAINT_BYTES, PAINTS } from '../../../kit/looks/themes.ts';
 import { DRAWN, LAID, NOISE, STRIPES } from '../../../kit/shaders/pieces.ts';
 import code from './ask.wgsl?raw';
@@ -67,7 +67,7 @@ const readsPrinted = device.createBindGroup({
 /** What draws each ground, by its number. A ground gets its own once it is asked for. */
 const pipelines = new Map<number, Promise<GPURenderPipeline>>();
 async function pipelineFor(look: number): Promise<GPURenderPipeline> {
-  const looks = WILDS.has(look) ? looksOfWild(look) : LOOKS_OF_GROUNDS;
+  const looks = drawnLikeLate(look) !== undefined ? looksBuiltLate(look) : LOOKS_OF_GROUNDS;
   const pieces = [LAID, NOISE, STRIPES, DRAWN, looks];
   const module = await buildShader(chip, 'tests/kit/wilds/ask.wgsl', code, ...pieces);
   return device.createRenderPipelineAsync({

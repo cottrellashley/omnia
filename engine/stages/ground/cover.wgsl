@@ -72,6 +72,8 @@ struct Piece {
   // How fast a place moves along each of the two ways of the pattern, for a step on the ground as the eye sees it.
   @location(12) @interpolate(flat) right: vec3f,
   @location(13) @interpolate(flat) up: vec3f,
+  // Which way the rows of a field run on the pattern of the ground.
+  @location(14) @interpolate(flat) rows: vec2f,
 }
 
 // How far round a line the soft edge of a pixel may reach, in pixels. The ground is seen aslant, so it is more than one.
@@ -150,7 +152,12 @@ fn piece_of(at: u32, stay: Stay, which: u32) -> Piece {
   let page = pages[which];
   var piece: Piece;
   piece.look = min(stay.high >> 24, GROUND_SORTS - 1);
-  piece.chance = chance_of(stay);
+  // A field says itself which way its rows run, in steps of half a round, and which number it has by chance. So it looks
+  // the same on every page that holds a part of it.
+  let along = f32((stay.own >> 16) & 0xff) * (3.1415927 / 256);
+  let own = stay.own >> 24;
+  piece.rows = vec2f(cos(along), sin(along));
+  piece.chance = select(chance_of(stay), f32(own) / 256, own > 0);
   piece.strength = large_enough(stay, page) * come_in(page.sunk, f32(at) < patterns[which].lowest_ends);
   piece.pixel = pixel_at(0, eye) / page.metre;
   let turned = f32((rows[at].w >> 16) & 0xff) * (1.5707964 / 256);
@@ -228,7 +235,7 @@ fn paint(piece: Piece) -> Cover {
 
   let far = piece.on_ground + piece.further.xy;
   let own = turn * piece.place;
-  var spot = Spot(piece.on_ground, piece.close, far, own, fine, 0, 0, piece.pixel, piece.chance, piece.further.zw);
+  var spot = Spot(piece.on_ground, piece.close, far, own, fine, 0, 0, piece.pixel, piece.chance, piece.further.zw, piece.rows);
   if is_way {
     spot.own = piece.own + vec2f(piece.stretch.z, 0);
     spot.fine = abs(right) + abs(down);

@@ -21,6 +21,6 @@ fn ask(@builtin(global_invocation_id) at: vec3u) {
   if at.x >= arrayLength(&questions) { return; }
   let asked = questions[at.x];
   let on = asked.street.yz;
-  let spot = Spot(on, on, on, on, vec2f(asked.street.w), asked.street.x, asked.more.y, asked.street.w, 0, vec2f(0));
+  let spot = Spot(on, on, on, on, vec2f(asked.street.w), asked.street.x, asked.more.y, asked.street.w, 0, vec2f(0), vec2f(1, 0));
   answers[at.x] = lamps_over(ASPHALT, spot, asked.more.x);
 }

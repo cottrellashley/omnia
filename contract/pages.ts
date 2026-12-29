@@ -203,6 +203,8 @@ export interface TypicalHeader {
   readonly radius: number;
   /** A date that lies before all such ground. */
   readonly since: ExactDate;
+  /** The day on which the year 0 begins. The rules for land that people work count in years (`time/years.ts`). */
+  readonly yearZero: number;
   /** The dates on which the rules change, in order: something that they tell of begins or ends there. */
   readonly steps: readonly ExactDate[];
   /** The layers of its maps that say what is there, by their names. */
@@ -359,6 +361,7 @@ const typicalHeader = record<TypicalHeader>({
   of: id,
   radius: number('metres, more than 0', (length) => length > 0),
   since: exactDate,
+  yearZero: number('a whole number of days', Number.isSafeInteger),
   steps: list(exactDate, 0),
   layers: list(name, 0),
   heights: record<HeightsLevels>({

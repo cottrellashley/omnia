@@ -1,9 +1,9 @@
 import { STEPS_ACROSS } from '../../../contract/lives.ts';
 import { LAYERS_A_LEVEL } from '../../../contract/made.ts';
 import type { PageName } from '../../../contract/pages.ts';
-import { LOOKS_OF_GROUNDS, looksOfWild } from '../../../kit/looks/cover.ts';
+import { LOOKS_OF_GROUNDS, looksBuiltLate } from '../../../kit/looks/cover.ts';
 import { isStreetLamp, sizeOfCrowd } from '../../../kit/looks/crowds.ts';
-import { hasEdge, isWet, WILDS } from '../../../kit/looks/grounds.ts';
+import { drawnLikeLate, GROUNDS, hasEdge, isWet } from '../../../kit/looks/grounds.ts';
 import { EYE, KEPT, LAID, LIVES, NOISE, STRIPES } from '../../../kit/shaders/pieces.ts';
 import { BYTES_A_FACE } from '../../../kit/templates/building/chip.ts';
 import { BYTES_A_ROW, type LayerOnPage } from '../../../kit/templates/cover/chip.ts';
@@ -41,8 +41,10 @@ export interface CoverOnPage {
   readonly layers: readonly LayerOnPage[];
 }
 
-/** The numbers of the looks that `buildWild` brings, each once it is asked for. */
-export const LOOKS_BUILT_LATE = [...WILDS];
+/** The numbers of the looks that `buildLate` brings, each once it is asked for. One of them may stand for several. */
+export const LOOKS_BUILT_LATE: readonly number[] = [
+  ...new Set(GROUNDS.flatMap((_, look) => drawnLikeLate(look) ?? [])),
+];
 
 /** The patterns that natural ground is made of. */
 export interface Printed {
@@ -81,10 +83,10 @@ export interface CoverStage {
   ): void;
   /** Whether the balls under the cover were worked out with fewer pixels. A view at rest has to be drawn anew then. */
   readonly isCoarse: boolean;
-  /** The grounds in the last plan that nobody has built on, by the numbers of their looks, as `LOOKS_BUILT_LATE` has them. */
-  readonly wilds: ReadonlySet<number>;
+  /** Those of `LOOKS_BUILT_LATE` that the last plan shows something of. */
+  readonly lateLooks: ReadonlySet<number>;
   /** Builds what draws one of them, out of its patterns, once they are printed. Until then it is one even colour. */
-  buildWild(look: number, patterns: Printed): Promise<void>;
+  buildLate(look: number, patterns: Printed): Promise<void>;
   /** Makes room for a picture of this size. Whoever reads these pictures has to take them anew after that. */
   makeRoomFor(size: Size): void;
   /** Gives those pictures back to the chip. */
@@ -225,9 +227,9 @@ export async function buildCover(
   let isCoarse = false;
   const flat = { visibility: pixels, texture: { viewDimension: '2d-array' } } as const;
   const printed = device.createBindGroupLayout({ entries: [0, 1].map((binding) => ({ binding, ...flat })) });
-  const wildsSeen = new Set<number>();
-  /** What draws each ground that nobody has built on, by the number of its look, as far as that is built. */
-  const wilds = new Map<number, Readonly<Record<'fill' | 'fillRims', GPURenderPipeline>>>();
+  const lateSeen = new Set<number>();
+  /** What draws each of `LOOKS_BUILT_LATE`, as far as that is built. */
+  const late = new Map<number, Readonly<Record<'fill' | 'fillRims', GPURenderPipeline>>>();
   let readsPrinted: GPUBindGroup | undefined;
   let read: Parameters<GPURenderPassEncoder['setScissorRect']> = [0, 0, 1, 1];
   let view = viewOnCover([1, 1]);
@@ -260,7 +262,7 @@ export async function buildCover(
       { pipeline: edgeRims, ...sides },
       { pipeline: edge, ...ways },
     ];
-    const own = wilds.get(layer.look) ?? { fill, fillRims };
+    const own = late.get(drawnLikeLate(layer.look) ?? -1) ?? { fill, fillRims };
     const fills = [
       { pipeline: own.fillRims, ...sides },
       { pipeline: own.fill, shelf, many: triangles + stretches, first },
@@ -278,7 +280,7 @@ export async function buildCover(
       const areAskedAtFeet = isAnyRising(plan) || lit > 0;
       read = readIn(coverShown(plan, reach, areAskedAtFeet ? tall : undefined), sight);
       view = viewOnCover(pixels);
-      wildsSeen.clear();
+      lateSeen.clear();
       const layers = new Map<number, Record<'edges' | 'fills', Go[]>>();
       for (const { of, metre, pages } of plan.stays) {
         const ball = plan.things.find(({ thing }) => thing === of);
@@ -294,7 +296,8 @@ export async function buildCover(
           const own = [high - seen.radius, lamps, endOfLowest(faces.first, cover)];
           places.set([...at, ...close, ...far, ...own], ON_PATTERN * row);
           for (const layer of cover.layers) {
-            if (WILDS.has(layer.look)) wildsSeen.add(layer.look);
+            const builtLate = drawnLikeLate(layer.look);
+            if (builtLate !== undefined) lateSeen.add(builtLate);
             const { edges, fills } = goesOf(faces.first, cover, layer);
             const order = seen.isBeneath ? beneath(layer.order) : layer.order;
             const all = layers.get(order) ?? { edges: [], fills: [] };
@@ -343,9 +346,9 @@ export async function buildCover(
     get isCoarse() {
       return isCoarse;
     },
-    wilds: wildsSeen,
-    async buildWild(look, { prints, plates }) {
-      const module = await buildShader(chip, file, coverCode, ...pieces, looksOfWild(look));
+    lateLooks: lateSeen,
+    async buildLate(look, { prints, plates }) {
+      const module = await buildShader(chip, file, coverCode, ...pieces, looksBuiltLate(look));
       const [fill, fillRims] = await Promise.all([
         pipelineOf(module, 'lay', false, printed),
         pipelineOf(module, 'lay_rim', false, printed),
@@ -357,7 +360,7 @@ export async function buildCover(
           resource: one.createView({ dimension: '2d-array' }),
         })),
       });
-      wilds.set(look, { fill, fillRims });
+      late.set(look, { fill, fillRims });
     },
     get colours() {
       return viewOf(0);

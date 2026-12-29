@@ -1,11 +1,12 @@
 import type { Colour } from '../../contract/buildings.ts';
 import { PRINTED } from '../shaders/pieces.ts';
-import { EDGES_OF_GROUNDS, GROUNDS, type NameOfGround } from './grounds.ts';
+import { EDGES_OF_GROUNDS, GROUNDS, type NameOfGround, WORKED } from './grounds.ts';
 import groundsCode from './grounds.wgsl?raw';
 import rockCode from './wilds/bare-rock.wgsl?raw';
 import dunesCode from './wilds/dunes.wgsl?raw';
 import iceCode from './wilds/ice.wgsl?raw';
 import sharedCode from './wilds/shared.wgsl?raw';
+import workedCode from './worked.wgsl?raw';
 
 /*
  * How the cover of the ground is drawn. `grounds.wgsl` draws the sorts on the list of `grounds.ts` that people made or
@@ -18,6 +19,30 @@ const PAINTS = {
   STEEL: '#9d9a95',
   WHITE_PAINT: '#d9d8d2',
   YELLOW_PAINT: '#c9a53a',
+} as const satisfies Record<string, Colour>;
+
+/** What grows on ground that people work, and the earth there. `worked.wgsl` makes its looks of these. */
+const CROPS = {
+  GREEN_CROP: '#5b6a46',
+  RIPE_CROP: '#a3906a',
+  RAPE_CROP: '#a39448',
+  HAY_CROP: '#858360',
+  STUBBLE_CROP: '#9d9072',
+  GARDEN_CROP: '#536141',
+  MEADOW_GRASS: '#5d6948',
+  FALLOW_GRASS: '#777056',
+  VINE_LEAF: '#48573a',
+  HEDGE_LEAF: '#3b4731',
+  RICE: '#576542',
+  YOUNG_RICE: '#6c7852',
+  PADDY_WATER: '#40545a',
+  EARTH_TURNED: '#6f5c4a',
+  EARTH_DRY: '#8e7c64',
+  EARTH_RED: '#7d614a',
+  ASH: '#6d6760',
+  PATH: '#98866a',
+  WHITE_FLOWER: '#cfcdbf',
+  YELLOW_FLOWER: '#b99f45',
 } as const satisfies Record<string, Colour>;
 
 const COURTS = ['#6d7f77', '#7d6a5c', '#5a6f63', '#8a6f62'] as const satisfies readonly Colour[];
@@ -58,11 +83,25 @@ const WILD_CODES: { readonly [name in NameOfGround]?: string } = {
   dunes: dunesCode,
 };
 
+/** The same for all sorts that people work, in one shader. */
+const LOOKS_OF_WORKED = {
+  file: 'kit/looks/worked.wgsl',
+  code: [
+    groundsCode,
+    PRINTED.code,
+    workedCode,
+    'fn look_at(look: u32, spot: Spot) -> Ground { return worked(look, spot); }',
+    ...Object.entries(CROPS).map(([name, colour]) => `const ${name} = ${thrownBack(colour)};`),
+    LIST,
+  ].join('\n'),
+};
+
 /**
- * The same for one of the sorts that are wild, by its number. Each takes a shader of its own, so that a picture waits for
- * no other ground than the one that it shows. It needs the two pictures of prints as well, as `PRINTED` has them.
+ * The same for one of the sorts that people work or that nobody has built on, by its number. Each wild one takes a shader of
+ * its own, so that a picture waits for no other ground than the one that it shows. It needs the two pictures of prints as well, as `PRINTED` has them.
  */
-export function looksOfWild(look: number): { readonly file: string; readonly code: string } {
+export function looksBuiltLate(look: number): { readonly file: string; readonly code: string } {
+  if (WORKED.has(look)) return LOOKS_OF_WORKED;
   const { name = '' } = GROUNDS[look] ?? {};
   const code = WILD_CODES[name as NameOfGround];
   if (code === undefined) throw new Error(`The ground "${name}" has no file in kit/looks/wilds.`);

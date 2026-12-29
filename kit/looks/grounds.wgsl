@@ -26,6 +26,8 @@ struct Spot {
   // How much further off the line of sight meets the ground for each metre that the ground lies lower, along the pattern of
   // the ground. It is 0 for an eye that looks straight down.
   further: vec2f,
+  // Which way the rows of a field run on that pattern. Its length is 1.
+  rows: vec2f,
 }
 
 struct Ground {

@@ -49,6 +49,8 @@ export interface GroundToMake {
   readonly tile: Tile;
   /** What is there, as a page of what is there says it. */
   readonly here: string;
+  /** What people made of the land there, as that page says it. Left out where nobody works any, and for the heights. */
+  readonly land?: string;
 }
 
 /** The level of the pieces that a page of what is there is made for. On a body like the Earth one is some 40 km wide. */
@@ -62,6 +64,19 @@ export interface HereMade {
   readonly parts: Uint8Array<ArrayBuffer>;
   /** The first goes for all of the piece at once. Each of the others goes for parts that have one surface alone. */
   readonly texts: readonly string[];
+  /** Left out where nobody works any of the land there. */
+  readonly land?: LandMade;
+}
+
+/** How much of the land of a piece people work, and what goes for it. */
+export interface LandMade {
+  /**
+   * For all the years between two dates of the map of uses, for the page of what covers the ground. Each field says itself
+   * from when to when it is there. So one page serves for all of those years.
+   */
+  readonly inYears: string;
+  /** For the one date that stands for its part of a step, for the page of what stands on the ground: no tree is on a field. */
+  readonly onDate: string;
 }
 
 /** One layer of a map, or the picture under all of them, over a piece of a globe. */
