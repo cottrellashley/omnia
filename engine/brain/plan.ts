@@ -208,9 +208,10 @@ function planWithin(
   };
 }
 
-/** The pages that the coarse looks of a ball are read from. */
-function pagesOfLooks({ layers }: Ball): readonly PageName[] {
-  return layers.flatMap(({ faces }) => faces.flatMap((shown) => [...pagesOf(shown)]));
+/** The pages that the coarse looks of a ball are read from, and its coarse picture. */
+function pagesOfLooks({ layers, coarse }: Ball): readonly PageName[] {
+  const pages = layers.flatMap(({ faces }) => faces.flatMap((shown) => [...pagesOf(shown)]));
+  return coarse ? [...pages, coarse.page] : pages;
 }
 
 /** The plan while it is not known where the chosen thing is, or where the release holds no such thing. */

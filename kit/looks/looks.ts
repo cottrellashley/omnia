@@ -14,6 +14,7 @@ import bareLandCode from './bare-land.wgsl?raw';
 import bareRockCode from './bare-rock.wgsl?raw';
 import blueGasCode from './blue-gas.wgsl?raw';
 import coolingCrustCode from './cooling-crust.wgsl?raw';
+import driftIceCode from './drift-ice.wgsl?raw';
 import dustCode from './dust.wgsl?raw';
 import glowingCloudCode from './glowing-cloud.wgsl?raw';
 import grainsCode from './grains.wgsl?raw';
@@ -109,6 +110,7 @@ const LOOKS: Readonly<Record<string, Look>> = {
   'shallow sea': { code: shallowSeaCode, on: 'sea', air: CLEAR_AIR, afar: [0.3, 0.86, 1] },
   'grey ice': { code: greyIceCode, on: 'bare rock', hills: BARE, grain: 'struck', afar: [1, 0.97, 0.94] },
   'mild land': { code: mildLandCode, on: 'land', air: CLEAR_AIR, living: true, afar: [1, 0.86, 0.52] },
+  'drift ice': { code: driftIceCode, hills: BARE, grain: 'cracked', afar: [0.84, 0.94, 1] },
   'glowing cloud': {
     code: glowingCloudCode,
     on: 'molten',
