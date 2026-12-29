@@ -26,6 +26,10 @@ struct Thing {
   start: f32,
   // The greatest radius of its matters, in widths of the view.
   radius: f32,
+  // What the billows of its gas in arms are measured by, which is how far out such an arm crosses longitude 0. Then what those
+  // of all its other gas are measured by, which is the radius of that. Each is 0 where there is no such gas.
+  crossing: f32,
+  even: f32,
 }
 
 struct Matter {
@@ -158,10 +162,17 @@ fn meets(thing: Thing, way: vec3f, near: f32, far: f32) -> vec4f {
   let away = select(middle, most_lies(thing, way, near, far), thing.thin > 0);
   let place = thing.eye + away * way;
   let out = 0.5 * log(max(dot(place.xy, place.xy), 1e-10));
-  let round = atan2(place.y, place.x) / TURN;
+  // Some chips know no angle for the very middle.
+  let round = atan2(place.y, place.x + 1e-9) / TURN;
   var long = (far - near);
   if (thing.thin > 0) { long = min(long, 2 * thing.thin / max(abs(way.z), 1e-6)); }
-  let pattern = billowing(thing, place, out, round, away, long);
+  var wound = Pattern();
+  if (thing.crossing > 0) { wound = along_arms(thing, place, out, round, away, long); }
+  var even = Pattern();
+  if (thing.even > 0) {
+    let tiles = EVEN / thing.even;
+    even = billowing(place * tiles + thing.start, 1 / tiles, away, long);
+  }
   var sum = vec4f();
   for (var one = thing.first; one < thing.last; one += 1) {
     let matter = matters[one];
@@ -186,7 +197,9 @@ fn meets(thing: Thing, way: vec3f, near: f32, far: f32) -> vec4f {
     }
     // The more it is torn, the more its thick places outweigh the thin ones. The last term keeps the sum of all as it is.
     if (matter.torn > 0) {
-      much *= exp(matter.torn * dot(matter.pattern, pattern.each) - 0.5 * matter.torn * matter.torn * pattern.stray);
+      var by = even;
+      if (matter.arms > 0) { by = wound; }
+      much *= exp(matter.torn * dot(matter.pattern, by.each) - 0.5 * matter.torn * matter.torn * by.stray);
     }
     sum += much * vec4f(matter.glow, matter.thick);
   }
@@ -260,21 +273,20 @@ struct Pattern {
   stray: f32,
 }
 
-// The billows at a place. `long` is how far a line of sight goes through the matter there.
-fn billowing(thing: Thing, place: vec3f, out: f32, round: f32, away: f32, long: f32) -> Pattern {
-  let tiles = select(IN_DISC, IN_BALL, thing.thin == 0);
-  var at = place * tiles;
-  var tile = 1 / tiles;
-  if (thing.winding > 0) {
-    // They lie along the arms, and are drawn out along them to twice their width. They go round in whole tiles, and are
-    // the larger the further out they are.
-    let on = round - thing.ahead;
-    let across = ACROSS * (on + thing.winding * out);
-    let along = ALONG * (on - out / (TURN * TURN * thing.winding));
-    at = vec3f(across, along, FLAT * place.z / exp(out));
-    tile = exp(out) / FLAT;
-  }
-  at += thing.start;
+// The billows along the arms are drawn out along them to twice their width. They go round in whole tiles, and are the larger
+// the further out they are.
+fn along_arms(thing: Thing, place: vec3f, out: f32, round: f32, away: f32, long: f32) -> Pattern {
+  let on = round - thing.ahead;
+  let steps = out - log(thing.crossing);
+  let across = ACROSS * (on + thing.winding * steps);
+  let along = ALONG * (on - steps / (TURN * TURN * thing.winding));
+  let flat = FLAT / exp(out);
+  return billowing(vec3f(across, along, flat * place.z) + thing.start, 1 / flat, away, long);
+}
+
+// The billows at a place in their cube, which is laid out so large there. `long` is how far a line of sight goes through the
+// matter.
+fn billowing(at: vec3f, tile: f32, away: f32, long: f32) -> Pattern {
   // How many pixels of the cube one pixel of the picture covers, and how many billows lie behind each other.
   let covered = log2(max(away * PIXELS * eye.perspective / min(eye.pixels.x, eye.pixels.y) / tile * SIDE, 1e-6)) + SHARPER;
   let deep = long / tile * 8;
@@ -293,10 +305,9 @@ fn billowing(thing: Thing, place: vec3f, out: f32, round: f32, away: f32, long: 
 
 // A pixel of the glow is so many pixels of the picture wide.
 const PIXELS = 2.0;
-// So many times the cube of billows is laid along the radius of a thing without arms. A line of sight goes through all of
-// a ball, and small billows behind each other would come to an even fuzz. So those of a ball are great.
-const IN_DISC = 3.0;
-const IN_BALL = 0.8;
+// So many times the cube of billows is laid along the radius of gas without arms. That is a ball or a thick disc. A line of
+// sight goes through all of it, and small billows behind each other would come to an even fuzz. So these are great.
+const EVEN = 0.8;
 const ACROSS = 2.0;
 const ALONG = 3.0;
 const FLAT = 1.2;

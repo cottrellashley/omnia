@@ -1,14 +1,15 @@
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { describe, expect, test } from 'vitest';
+import { beforeAll, describe, expect, test } from 'vitest';
 import { type Fault, read } from '../../contract/reading.ts';
 import type { Building, Region } from '../../tools/past/facts.ts';
 import * as facts from '../../tools/past/facts.ts';
 import type { Habits } from '../../tools/past/habits.ts';
 import * as ways from '../../tools/past/habits.ts';
-import { Past } from '../../tools/past/past.ts';
+import { Past, RULES } from '../../tools/past/past.ts';
 import * as madeUp from './made-up.ts';
 
 const TOOL = resolve(import.meta.dirname, '../../tools/past/work-out.ts');
@@ -90,8 +91,24 @@ describe('what somebody writes', () => {
 });
 
 describe('the tool on files', () => {
+  let answer = '';
+  beforeAll(() => {
+    answer = workedOut();
+  });
+
+  // Where this fails, every town gets another past. Where that is meant, give RULES in `tools/past/past.ts` the next
+  // version, and write down here what that one gives.
+  test('one version of the rules gives the same past for ever', () => {
+    const told = createHash('sha256');
+    const files = readdirSync(answer, { recursive: true })
+      .map(String)
+      .filter((name) => name.includes('.'));
+    for (const file of files.sort()) told.update(file).update(readFileSync(`${answer}/${file}`));
+    expect([RULES.version, told.digest('hex').slice(0, 16)]).toEqual([1, '0359bf0664c1c82c']);
+    expect(JSON.parse(readFileSync(`${answer}/region.json`, 'utf8')).rules).toEqual(RULES);
+  });
+
   test('it writes for every square what the rules say, however many squares are worked out side by side', () => {
-    const answer = workedOut();
     const past = new Past(madeUp.region, madeUp.habits, madeUp.ways, (cells) => {
       const isTown = new Uint8Array(cells.count);
       for (const { ring } of madeUp.square.buildings) {

@@ -93,7 +93,8 @@ fn glare(out: f32) -> f32 {
 // A small galaxy: old and golden in the middle, and young and blue in its arms.
 fn disc(at: vec2f, disc: vec4f) -> vec3f {
   let out = length(at);
-  let round = atan2(at.y, at.x);
+  // Some chips know no angle for the very middle.
+  let round = atan2(at.y, at.x + 1e-9);
   let armed = smoothstep(0.35, 0.6, disc.w);
   let wave = cos(2 * (round + 2.6 * log(out + 0.04)) + disc.z * TURN);
   let arms = 1 + 0.75 * armed * smoothstep(0.08, 0.3, out) * wave;
