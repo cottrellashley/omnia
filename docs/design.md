@@ -353,7 +353,7 @@ Six more rules keep a crossing cheap and whole.
 | 7 | Surface into Specimen | The first sample lies in the surface from the start. The surface takes on its grain and sinks back round it into the dusk, and then the angles come free ([D-0117](decisions/0117-a-surface-gives-way-to-its-sample.md)) |
 | 8 | Specimen into Specimen | Five or six rungs. The inner one opens inside the outer one, from its middle outward ([D-0112](decisions/0112-the-way-into-a-specimen.md)) |
 | 9 | Specimen into the diagrams at the bottom | |
-| 10 | Deep space or System straight into a Specimen | Where nothing is chosen and the zoom enters gas |
+| 10 | Deep space or System straight into a Specimen | Where nothing is chosen and the zoom enters gas or a glow. What shines in it comes out of the glow first, and then the glow opens from its middle outward ([D-0241](decisions/0241-what-fills-a-thing-by-date.md)) |
 
 ### Five sorts of crossing in time
 
@@ -391,14 +391,15 @@ Under a town the tree forks by what a thing is. A living thing and a material ha
 | Ice and snow | Crystals | Water molecules held in a six-sided frame |
 | A wall of granite, a roof of slate | Grains of several minerals | The crystal of each mineral |
 | Air | Dust and droplets | Molecules far apart |
+| Empty space, in each age | A few hundred of what is in it, as far apart as they were: quarks, protons and neutrons, nuclei, or atoms | The light between them, one grain beside the other |
 
-Below these rungs everything shares the same ones: molecules, atoms, the nucleus, and then the labelled diagrams down to the Planck length. Gas and plasma have no grains, so they lead straight to those shared rungs.
+Below these rungs everything shares the same ones: molecules, atoms, the nucleus, and then the labelled diagrams down to the Planck length. Gas and plasma have no grains of rock or cells, so the light between two of their particles leads straight to those shared rungs.
 
 Two questions choose the specimen. What kind of thing is it, and what state is it in at this place and date: solid, liquid, gas or plasma, and for life, living or no longer alive. The states are names in recipes, and the engine holds no list of them. Wherever a recipe writes `material: water`, it may write `state: frozen` beside it, and the record of the material names the first specimen of each state ([D-0110](decisions/0110-what-a-thing-is-made-of.md), [D-0059](decisions/0059-a-state-beside-every-material.md)). The same lake is water in one age and ice in another, and the thatch of a roof is plant tissue whose cells are empty walls.
 
 Each part of a prop, a body or a stretch of ground names what it is made of, and that name leads to its specimens. The recipe for an oak says wood and leaf, and the block holds the way down. On a ground that is a rule: `check` refuses a layer, a wall, a roof or a named part without a material, and a material without a sample, as soon as the world has any sample at all ([D-0213](decisions/0213-nothing-on-a-ground-is-a-dead-end.md)).
 
-The same holds in empty space. Every part of a node says what fills it at each date: thin gas, plasma, dust, air, water or rock. Before the first stars there is no Sun to find, and zooming in still leads somewhere, into the gas of that age and down to its atoms. Before atoms could hold together, about 380,000 years after the Bang, it leads into plasma. Where there is nothing, the answer is nothing: the ruler goes on, and no sample is made up.
+The same holds in empty space. A thing says by `filled with` what is in it at each date, wherever nothing else is: thin gas, plasma, dust, air, water or rock ([D-0241](decisions/0241-what-fills-a-thing-by-date.md)). Where one hands over to the next, neither shows for a moment, and only the glow or the dark that both lie in is left. Before the first stars there is no Sun to find, and zooming in still leads somewhere, into the gas of that age and down to its atoms. Before atoms could hold together, about 380,000 years after the Bang, it leads into plasma. Where there is nothing, the answer is nothing: the ruler goes on, and no sample is made up.
 
 **"Always" is a check that the cook runs.** It follows every kind of pixel, in every stretch of time, down the tree to the bottom and up to the root. A path that ends early stops the build. Where it ends only because nobody has made the next piece yet, the view says "not made yet" in plain words, and the build goes on. The cook counts each of these as a debt and lists them. The tiny worlds have none left at the end of milestone 1, and the block has none left at the end of milestone 5 (assumed: question 31). "Nothing here" is only for a place where nothing is.
 

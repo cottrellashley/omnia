@@ -1,13 +1,13 @@
 import { sineAndCosine } from '../../contract/angles.ts';
 import { directionOf, dot } from '../../contract/directions.ts';
 import type { Id } from '../../contract/names.ts';
-import type { Outside, Substance } from '../../contract/outside.ts';
+import type { FilledFrom, Outside, Substance } from '../../contract/outside.ts';
 import type { PageAddress } from '../../contract/pages.ts';
 import type { Pair } from '../../contract/places.ts';
 import { compassAt } from '../../contract/plane.ts';
 import { NOTHING } from '../../contract/things.ts';
 import { TILT } from '../../contract/tilt.ts';
-import type { ExactDate } from '../../contract/time/dates.ts';
+import { compareDates, type ExactDate, inNanoseconds, spanBetween } from '../../contract/time/dates.ts';
 import { isThere } from '../../contract/time/life.ts';
 import type { View, Window } from '../../contract/view.ts';
 import type { StepDown, WayDown } from '../../contract/way-down.ts';
@@ -171,7 +171,7 @@ function readFrom(
 ): MatterRead {
   const lead = leadIn(stand, view.date, under);
   if (!lead) return NOT_READ;
-  const { of, isClose, restsOn, needs } = lead;
+  const { of, isClose, restsOn, needs, shows = 1 } = lead;
   if (!of) return { ...NOT_READ, restsOn, needs };
   const address: PageAddress = { release: known.release.name, holds: 'material', part: of.material };
   const ways = known.material(of.material);
@@ -181,7 +181,7 @@ function readFrom(
   const nothingYet: MatterRead = { ...NOT_READ, restsOn: { ...restsOn, directory }, needs };
   const way = wayFrom(of, ways);
   const lies = way && lead.lies();
-  const seen = lies && seenFrom(stand, lies, view, window, share, lamps);
+  const seen = lies && seenFrom(stand, lies, view, window, share * shows, lamps);
   if (!way || !seen) return nothingYet;
   const { steps } = way;
   const { from, to } = stepsAt(steps, seen.width) ?? { from: 0, to: -1 };
@@ -209,6 +209,8 @@ interface Lead {
   readonly of?: Substance | undefined;
   /** How large the first sample is stands on the page of the material. From afar nobody needs that page. */
   readonly isClose: boolean;
+  /** How much of it shows at the date. Without this, all of it does. */
+  readonly shows?: number;
   /** Where it lies in the picture. A thing may lie nowhere at the date. */
   lies(): Lies | undefined;
   /** What it was found by, and what is not held of that. */
@@ -240,9 +242,10 @@ function leadIn(stand: Stand, date: ExactDate, under: PictureOver['under']): Lea
       if (!middle || !place || !ground) return middle && { middle };
       return { middle, compass: compassSeen(ground, place, date), out: wayOutAt(place) };
     };
-    // A sample is no larger than the thing that it is of.
-    const isClose = width < OPENS * (sizeOf(thing) || Number.POSITIVE_INFINITY);
-    return { of, isClose, lies, restsOn: NOT_READ.restsOn, needs: [] };
+    // A sample is no larger than the thing that it is of. That says nothing where all of space is filled.
+    const isClose =
+      width < (thing.filledWith ? ASKED_FROM : OPENS * (sizeOf(thing) || Number.POSITIVE_INFINITY));
+    return { of, isClose, shows: shareOfFill(thing, date), lies, restsOn: NOT_READ.restsOn, needs: [] };
   }
   if (width >= ASKED_FROM || !ground) return undefined;
   const { met, restsOn, needs } = under() ?? NOT_READ_UNDER;
@@ -270,11 +273,33 @@ function needOf({ page, bytes }: StepDown): Need {
  * something else at every place. So what leads down over those is what lies under the middle of the picture.
  */
 function madeOf(thing: Outside, date: ExactDate): Substance | undefined {
-  const { material, state, life, ground } = thing;
-  if (material === undefined || material === NOTHING || !isThere(date, life)) return undefined;
-  if (ground || ballAt(thing, date)) return undefined;
+  const { life, ground } = thing;
+  if (ground || !isThere(date, life) || ballAt(thing, date)) return undefined;
+  const { material, state } = thing.filledWith ? filledAt(thing.filledWith, date) : thing;
+  if (material === undefined || material === NOTHING) return undefined;
   return { material, ...(state !== undefined && { state }) };
 }
+
+function filledAt(filled: readonly FilledFrom[], date: ExactDate): Partial<Substance> {
+  return filled.findLast(({ from }) => !from || compareDates(from, date) <= 0) ?? {};
+}
+
+/**
+ * How much shows of what fills a thing at a date. Where one fill hands over to the next, neither shows for a moment, but
+ * only what they both lie in. So nothing jumps, however fast time runs and wherever it stands still. That moment is a share
+ * of the age that the thing has by then, because the first fills of a thing may last for less than a second.
+ */
+function shareOfFill({ filledWith = [], life: { start } }: Outside, date: ExactDate): number {
+  const ageOn = (date: ExactDate) => inNanoseconds(spanBetween(start.date, date));
+  const now = ageOn(date);
+  return filledWith.reduce((share, { from }) => {
+    const age = from ? ageOn(from) : 0;
+    return age > 0 ? Math.min(share, softly(Math.min(1, Math.abs(now - age) / (HANDS_OVER * age)))) : share;
+  }, 1);
+}
+
+/** A fill has come in once the thing has grown older by this share than it was when that began, and goes out as fast. */
+const HANDS_OVER = 0.1;
 
 /** The way down from the state that something is in. Where nobody says which that is, it is the first one. */
 function wayFrom({ state }: Substance, ways: readonly WayDown[]): WayDown | undefined {

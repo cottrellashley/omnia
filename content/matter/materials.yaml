@@ -101,6 +101,30 @@ states: [{ state: set, sample: block:matter/bitumen/block }]
 evidence: [{ source: block:matter/source/by-eye, sure: example }]
 
 ---
+# What is thin fills space, and lies in no surface. The first state is for whatever nobody goes down into, such as the gas of a
+# galaxy from outside. The others say of which age they are.
+material: gas
+names: [{ name: Gas, language: en }]
+states:
+  - { state: thin }
+  - { state: first atoms, sample: block:matter/space/first-atoms }
+  - { state: in the dark ages, sample: block:matter/space/dark-ages }
+evidence: [{ source: block:matter/source/how-much-matter, sure: worked out }]
+
+---
+# Gas that is so hot, or so thin, that it has come apart into charged pieces.
+material: plasma
+names: [{ name: Plasma, language: en }]
+states:
+  - { state: hot }
+  - { state: quarks, sample: block:matter/space/quarks }
+  - { state: protons and neutrons, sample: block:matter/space/nucleons }
+  - { state: first nuclei, sample: block:matter/space/first-nuclei }
+  - { state: nuclei, sample: block:matter/space/nuclei }
+  - { state: between galaxies, sample: block:matter/space/between-galaxies }
+evidence: [{ source: block:matter/source/how-much-matter, sure: worked out }]
+
+---
 source: block:matter/source/by-eye
 title: What has been arranged by eye, because no source says how it lies
 licence: None has been chosen yet. It is part of Omnia, and falls under whatever its owner chooses.

@@ -883,9 +883,9 @@ All ways meet here. A wall, a leaf, a lake and the Sun end in the same few steps
 | | |
 |---|---|
 | They can | Turn it, and go back out the same way to the very wall that they came from |
-| Time | The same at every date but the first. Before atoms could hold together, about 380,000 years after the Bang, zooming in leads into plasma |
+| Time | A brick is made of the same at every date. What fills space changes: a soup of quarks for the first 20 microseconds, then protons and neutrons, then the first nuclei, and atoms from about 380,000 years after the Bang on ([D-0241](decisions/0241-what-fills-a-thing-by-date.md)) |
 | Stored | Five or six samples and a few diagrams, each with its sources |
-| How far it is | Built: pond water and granite go on to the end of the ruler, in small worlds of their own. Below the first piece of a brick nothing is told yet |
+| How far it is | Built: brick, stone, water and most materials of New York lead to the end of the ruler, and so does what fills space at every date. A few materials show only their first piece yet |
 
 Here the zoom ends, and only here. At the other end it stops at the width of what can be seen today.
 

@@ -40,6 +40,10 @@ import { largestRadius, reachOf } from './sizes.ts';
 export function outsideOf(block: Block, id: Id): Outside {
   const thing = block.thing(id);
   const { names, life, parent, place, reach: growth, frame, material, state, becomes, rank, flow } = thing;
+  const filledWith = thing.filledWith?.map(({ date, ...of }) => ({
+    ...(date && { from: date.date }),
+    ...of,
+  }));
   const [ball, orbit, cameFrom] = [block.ball(id), block.orbit(id), block.origins(id)];
   const ground = block.ground(id);
   const headings = ball && hasGround(ball.phases) ? headingsOn(block, id) : [];
@@ -55,6 +59,7 @@ export function outsideOf(block: Block, id: Id): Outside {
     frame,
     ...(material !== undefined && { material }),
     ...(state !== undefined && { state }),
+    ...(filledWith && { filledWith }),
     ...(becomes !== undefined && { becomes }),
     rank,
     ...(flow && { flow }),

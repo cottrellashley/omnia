@@ -56,6 +56,45 @@ test('a part that has no material with a sample is told as well', () => {
   expect(others).toEqual([]);
 });
 
+test('what fills a thing leads somewhere on each date, or nothing is there', () => {
+  const filled = (...fills: readonly string[]) => {
+    const list = fills.map((fill) => `\n  - { ${fill} }`).join('');
+    return wrongIn((text) => mended(text).replace('reach: 1e11\n', `reach: 1e11\nfilled with:${list}\n`));
+  };
+  const water = 'after: 2 years, material: water';
+  expect(filled('material: brick', 'after: 1 years, material: nothing', water)).toEqual([]);
+  const [fault, ...others] = filled('material: brick', 'after: 1 years, material: tin', water);
+  expect(fault).toBe(
+    'release.yaml: The material "tin" leads nowhere when it is "solid", so whoever zooms into what fills "block:street/space" comes to an end. Give this state a "sample". A plain block is enough to begin with.',
+  );
+  expect(others).toEqual([]);
+});
+
+test('what fills a thing has a first sample that is small enough to be asked for in time', () => {
+  const large = `
+specimen: block:street/large
+names: [{ name: A large block, language: en }]
+reach: 0.5
+medium: { dark: "#101418", light: "#90989c" }
+pieces: [{ made of: [{ ball: { radius: 0.4 }, wash: "#808080" }] }]
+evidence: [{ source: block:street/made-up, sure: made up }]
+---
+material: jelly
+names: [{ name: Jelly, language: en }]
+states: [{ state: soft, sample: block:street/large }]
+evidence: [{ source: block:street/made-up, sure: made up }]
+`;
+  const files = [...street, { path: 'large.yaml', text: large }];
+  const [fault, ...others] = wrongIn((text) => {
+    const list = '\n  - { material: brick }\n  - { after: 1 years, material: jelly }';
+    return mended(text).replace('reach: 1e11\n', `reach: 1e11\nfilled with:${list}\n`);
+  }, files);
+  expect(fault).toMatch(
+    /^release\.yaml: The first sample of the material "jelly" reaches 0\.5 m when it is "soft"/,
+  );
+  expect(others).toEqual([]);
+});
+
 test.each(WORLDS)('tiny world %s has no sample at all, and is let be', (name) => {
   expect(readWorld(filesOf(name), noDeadEnds).faults).toBeUndefined();
 });

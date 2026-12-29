@@ -178,6 +178,35 @@ describe('what lies in space', () => {
     ]);
   });
 
+  test('leads into what fills it at each date, and into nothing where a recipe says that nothing does', () => {
+    const world = matterWorld();
+    const { value: calendar } = calendarOf(world.release.calendar);
+    const at = (year: number) => {
+      const date = calendar?.read(`${year}-07-02 12:00`).value?.from;
+      if (!date) throw new Error('This is a date, and the calendar is there.');
+      return { date, doubt: { days: 0, nanoseconds: 0 } };
+    };
+    const { material: _, ...glow } = { ...globe, id: 'block:matter/glow' as Id };
+    const filledWith = [
+      { material: 'water' },
+      { date: at(1300), material: 'rock' },
+      { date: at(1700), material: 'nothing' },
+    ];
+    const said = saidOf({ ...world, things: [space, { ...glow, filledWith }], parts: [] }, glow.id);
+    const [first, second, third, ...more] = Object.entries(said);
+    expect(more).toEqual([]);
+    expect(first?.[0]).toBe(`from ${BORN} until 1300-07-02 12:00:00`);
+    // Water has a sample that reaches further than that of rock, and a gap below it.
+    expect(first?.[1].slice(2, 4)).toEqual([
+      'not made yet from 0.000045 m to 0.0004444 m wide',
+      'picture from 0.0004444 m to 0.9 m wide',
+    ]);
+    expect(second?.[0]).toBe('from 1300-07-02 12:00:00 until 1700-07-02 12:00:00');
+    expect(second?.[1].slice(0, 2)).toEqual(INTO_ROCK.slice(0, 2));
+    expect(third?.[0]).toBe(`from 1700-07-02 12:00:00 until ${NOW}`);
+    expect(third?.[1][0]).toMatch(/^nothing from 5e-9 m/);
+  });
+
   test('shows no sample where a recipe says that nothing is there', () => {
     const said = Object.values(saidOf(matterWorld(), space.id)).flat();
     expect(said.filter((words) => words.startsWith('diagram'))).toEqual([]);

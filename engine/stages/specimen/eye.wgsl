@@ -119,6 +119,12 @@ fn chances(seed: u32) -> vec3f {
   return vec3f(chance(seed * 3), chance(seed * 3 + 1), chance(seed * 3 + 2));
 }
 
+// How far a copy is from its place at this moment, as shares of how far it strays. Its path comes back to its start after one
+// beat. All that hangs on one copy goes along.
+fn astray(own: vec3f, more: vec3f) -> vec3f {
+  return 0.72 * sin(TURN * (picture.beat + own)) + 0.28 * sin(TURN * (2 * picture.beat + more));
+}
+
 // How much of the inner sample shows at a point of the picture. What it is made of comes first, and hides what the outer one
 // shows there. What fills it spreads out from its middle later.
 fn opened_at(point: vec2f, is_thing: bool) -> f32 {
