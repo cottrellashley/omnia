@@ -10,4 +10,4 @@
 
 **What was proved.** The film of tiles that come late was made for the Earth. The largest jump was 0.28 of a pixel and is 0.23 now, where a quarter is allowed. The light changed by 0.83 parts in 100, and now by 0.15.
 
-**What is still missing.** Until its first tile is here the Earth has no snow, no ice and no lights by night, and at the end of the last ice age it has the coasts of today. No laptop has timed it. The page that holds all planets grew by 13 KiB, to 97 of the 128 that are allowed.
+**What is still missing.** Until its first tile is here the Earth has no snow, no ice and no lights by night. On an earlier date since 10,000 BC it has the coasts and the fields of today until then. No laptop has timed it. The page that holds all planets grew by 13 KiB, to 97 of the 128 that are allowed.

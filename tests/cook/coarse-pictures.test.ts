@@ -268,6 +268,33 @@ describe('a globe whose picture has water in it', () => {
   });
 });
 
+test('a globe is told coarsely as it usually looks, though its picture also says how each spot was before', async () => {
+  const [folder, land, wild] = [ownFolder(), 'land', 'wild'];
+  const drawnIn = (name: string, ground: MadeUpGround) => {
+    return drawSheets(`${folder}/${name}`, ground, FACES_WHOLE).map((sheet) => {
+      return { ...sheet, colour: `${name}/${sheet.colour}`, ground: `${name}/${sheet.ground}` };
+    });
+  };
+  const before: MadeUpGround = (way) => {
+    return {
+      ...coloured(way),
+      colour: [20, 60, 20],
+      shore: -1,
+      before: { shoreCame: 0.5, coloursCame: 0.5 },
+    };
+  };
+  const sheets = [...drawnIn(land, coloured), ...drawnIn(wild, before)];
+  const gone = { before: { start: 1000, end: 1500 } };
+  const inTime = Object.fromEntries(FACES_WHOLE.map((_, at) => [FACES_WHOLE.length + at, gone]));
+  const map = { of: GLOBE, source: 'block:small/made-up', detail: 1e4 };
+  const recipe = pictureRecipe(folder, map, sheets, { sheets: inTime });
+  const world = await cooked(worldIn([{ path: `${folder}/world.yaml`, text: SMALL }, recipe]));
+  const [told, ...others] = await coarseIn(world);
+  expect(others).toEqual([]);
+  const [usual] = await coarseIn(await worldWith(coloured));
+  expect(told?.numbers).toEqual(usual?.numbers);
+}, 60_000);
+
 describe('a globe is not told coarsely', () => {
   test('where its picture shows nothing but water', async () => {
     expect(await coarseIn(await worldWith((way) => ({ ...coloured(way), shore: -1 })))).toEqual([]);

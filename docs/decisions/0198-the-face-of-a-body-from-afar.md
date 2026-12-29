@@ -61,7 +61,7 @@ What a late picture changed at once, before and after, on the software chip. Gat
 
 - The page that holds all planets grew by 25 KiB, to 97, where 128 are allowed. The shores of the Earth are 13 of that. It is one of the first pages that a visitor loads.
 - While tiles come out, and on a sharp screen between two levels of a map, a chip works two patterns at each place in place of one. No laptop has timed it.
-- Until its first tiles are here, the Earth has no snow, no ice on its seas and no lights by night. In the last ice age it has no great ice until then, and the coasts of today.
+- Until its first tiles are here, the Earth has no snow, no ice on its seas and no lights by night. On an earlier date since 10,000 BC it has the coasts and the fields of today until then, and no great ice.
 
 ## What it changes
 

@@ -41,11 +41,11 @@ export interface CoarseTold {
 
 /**
  * The coarse picture of a map, or nothing where it has none. One picture has to stand for all dates, so none of the sheets
- * may have years of its own.
+ * may have years of its own. It shows the ground as it usually looks. How each spot was before that is told by tiles alone.
  */
 export async function coarseOf(map: MapOnGlobe, memory: Memory): Promise<CoarseToHold | undefined> {
   const { of, name: part, picture } = map;
-  const sheets = (picture?.sheets ?? []).filter(({ level }) => level === 0);
+  const sheets = (picture?.sheets ?? []).filter(({ level, before }) => level === 0 && !before);
   if (sheets.length !== FACES.length || sheets.some(({ life }) => life)) return undefined;
   const { told } = await memory.work('tell a picture coarsely', { of, part, sheets });
   if (!told) return undefined;
