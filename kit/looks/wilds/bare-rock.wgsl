@@ -12,7 +12,7 @@ const ORANGE_LICHEN = vec3f(0.42, 0.225, 0.08);
 // split into blocks, those into slabs, and lichen grows on what has lain there for long.
 fn wild(spot: Spot) -> Ground {
   let pixel = spot.pixel;
-  let vast = few_hills(spot.at, WIDE, vec2f(1, 0), pixel);
+  let vast = vast_hills(spot, vec2f(0));
   let wide = many_hills(spot.at, WIDE, vec2f(1, 0), pixel);
   let fine = many_hills(spot.at, WIDE, vec2f(4, 1), pixel);
   let finer = many_hills(spot.at, WIDE, vec2f(16, -3), pixel);
@@ -20,7 +20,7 @@ fn wild(spot: Spot) -> Ground {
   // From far off only the great shapes count.
   let near = smoothstep(9, 3, pixel);
   // Water has cut ravines into it, with side ravines of their own.
-  let ravine = few_ridges(spot.at + 60 * wide.zw, WIDE, vec2f(1, 1), pixel);
+  let ravine = vast_ridges(spot, 60 * wide.zw);
   // The land in rough: how high it is in metres, and how steep.
   let steep = 90 * vast.xy + 26 * wide.xy - 150 * ravine.xy + near * (7 * fine.xy + 0.7 * finer.xy);
   var high = 90 * vast.z + 26 * wide.z - 150 * ravine.z + near * (7 * fine.z + 0.7 * finer.z);

@@ -22,10 +22,19 @@ struct Floe {
 }
 const NO_FLOE = Floe(-1e3, vec2f(1, 0), 1, 0.5);
 
-// `half`: how far its rim lies from the edge of its plate. `share`: on how many plates one floats, from 0 to 1.
+// The largest are 370 m wide.
+fn vast_floe(spot: Spot, aside: vec2f, half: f32, share: f32) -> Floe {
+  let turn = vec2f(16, 5);
+  let place = far_on_print(spot, aside, turn) * PRINT_WIDE;
+  return floe_of(plate_of(plate_on(place), FAR, turn), middle_from(place, FAR, turn), half, share);
+}
+
 fn floe_on(at: vec2f, turn: vec2f, half: f32, share: f32) -> Floe {
-  let plate = plate_at(at, WIDE, turn);
-  let middle = middle_at(at, WIDE, turn);
+  return floe_of(plate_at(at, WIDE, turn), middle_at(at, WIDE, turn), half, share);
+}
+
+// `half`: how far its rim lies from the edge of its plate. `share`: on how many plates one floats, from 0 to 1.
+fn floe_of(plate: Plate, middle: vec4f, half: f32, share: f32) -> Floe {
   // The one that is about to be left out gets smaller first, so none is cut in two.
   let short = saturate(6 * (fract(17.3 * plate.own + 0.13) - share) + 1);
   if short > 0.97 { return NO_FLOE; }
@@ -66,19 +75,20 @@ fn pieces_on(under: Bed, at: vec2f, round: f32, turn: vec2f, floe: Floe, belt: f
 
 fn wild(spot: Spot) -> Ground {
   let pixel = spot.pixel;
-  let vast = few_hills(spot.at, WIDE, vec2f(1, 0), pixel);
+  let vast = vast_hills(spot, vec2f(0));
   let wide = many_hills(spot.at, WIDE, vec2f(1, 0), pixel);
   let fine = many_hills(spot.at, WIDE, vec2f(6, 1), pixel);
   let finer = many_hills(spot.at, WIDE, vec2f(40, -9), pixel);
   let finest = many_hills(spot.close, NEAR, vec2f(5, 1), pixel);
-  let rough = spot.at + 42 * wide.zw + 8 * fine.zw + 1.3 * finer.zw + 0.12 * finest.zw;
+  let bent = 42 * wide.zw + 8 * fine.zw + 1.3 * finer.zw + 0.12 * finest.zw;
+  let rough = spot.at + bent;
 
   // The ice has torn along a few long lines, and there it lies wide open. In open water it drifts in long bands.
   let tears = min(abs(vast.w + 0.22 * wide.z), abs(vast.z - 0.25 + 0.2 * wide.w));
   let torn = smoothstep(0.075, 0.02, tears) * smoothstep(-0.35, 0.2, wide.w);
   let open_here = mix(torn, smoothstep(-0.25, 0.4, vast.w + 0.5 * wide.z), LOOSE);
   // Floes of three sizes. What one size leaves open, the next one fills in part.
-  let great = floe_on(rough, vec2f(1, 0), mix(3 + 42 * open_here, 26 + 40 * open_here, LOOSE), mix(1 - 0.75 * open_here, 0.62 - 0.4 * open_here, LOOSE));
+  let great = vast_floe(spot, bent, mix(3 + 42 * open_here, 26 + 40 * open_here, LOOSE), mix(1 - 0.75 * open_here, 0.62 - 0.4 * open_here, LOOSE));
   let middling = floe_on(rough + 5 * fine.wz, vec2f(4, -1), 2 + 9 * open_here, mix(0.95 - 0.35 * open_here, 0.8 - 0.4 * open_here, LOOSE));
   var floe = great;
   if fract(3.7 * great.own) > mix(0.7, 0.55, LOOSE) && great.from_rim > -8 {
@@ -145,17 +155,24 @@ fn wild(spot: Spot) -> Ground {
     sea = laid_on(sea, tone, 0.8 * one.way * raised, cake, 0, 0);
     gloss *= 1 - cake;
   }
-  // What the waves have ground small drifts in patches, from the size of a table down to a fist.
-  let drifts = smoothstep(-0.15, 0.6, finer.w + 0.5 * finest.z) * mix(0.35, 0.5, LOOSE);
-  if pixel < 0.35 && drifts > 0 && ice < 1 {
+  // What the waves have ground small drifts in patches, from the size of a table down to a fist. From afar it only makes the
+  // water paler.
+  let patch_here = mix(0.3, smoothstep(-0.15, 0.6, finer.w + 0.5 * finest.z), smoothstep(4, 1, pixel));
+  let drifts = patch_here * mix(0.35, 0.5, LOOSE);
+  if pixel >= 0.35 {
+    sea.colour = mix(sea.colour, mix(SEA_SNOW, GREY_ICE, 0.5), 0.75 * drifts);
+    gloss *= 1 - 0.75 * drifts;
+  } else if drifts > 0 && ice < 1 {
     let at = spot.close + 0.05 * finest.zw;
     for (var nth = 0; nth < 3; nth++) {
       let turn = array(vec2f(9, 4), vec2f(-31, 18), vec2f(107, 46))[nth];
       let size = 6 / length(turn);
-      let one = lump_on(plate_at(at, NEAR, turn), size, drifts * (1 - 0.3 * f32(nth)), 0.7, 0.3, pixel);
+      let share = drifts * (1 - 0.3 * f32(nth));
+      let one = lump_on(plate_at(at, NEAR, turn), size, share, 0.7, 0.3, pixel);
       let shows = smoothstep(0.6, 0.3, pixel / size);
-      sea = laid_on(sea, mix(SEA_SNOW, GREY_ICE, one.dice.y), one.leans, shows * one.much, 0, 0.6 * shows * one.line);
-      gloss *= 1 - shows * one.much;
+      let much = mix(0.4 * share, one.much, shows);
+      sea = laid_on(sea, mix(SEA_SNOW, GREY_ICE, mix(0.5, one.dice.y, shows)), one.leans, much, 0, 0.6 * shows * one.line);
+      gloss *= 1 - much;
     }
   }
   // The foot of a floe reaches out below the water, and there the sea is green.

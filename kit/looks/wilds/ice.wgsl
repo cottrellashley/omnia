@@ -59,7 +59,7 @@ const ICE_DUST = vec3f(0.045, 0.04, 0.035);
 fn wild(spot: Spot) -> Ground {
   let pixel = spot.pixel;
   // Hills 1,024 m across, and of 324, 256, 16 and 2.6 m.
-  let vast = few_hills(spot.at, WIDE, vec2f(1, 0), pixel);
+  let vast = vast_hills(spot, vec2f(0));
   let wide = few_hills(spot.at, WIDE, vec2f(3, 1), pixel);
   let brook = many_hills(spot.at, WIDE, vec2f(1, 0), pixel);
   let some = many_hills(spot.at, WIDE, vec2f(15, 4), pixel);

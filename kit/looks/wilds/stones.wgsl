@@ -43,13 +43,13 @@ fn stones_on(under: Bed, at: vec2f, round: f32, turn: vec2f, share: f32, skin: f
 fn wild(spot: Spot) -> Ground {
   let pixel = spot.pixel;
   // Hills 1,024 m across, and of 256, 42, 6 and 0.8 m.
-  let vast = few_hills(spot.at, WIDE, vec2f(1, 0), pixel);
+  let vast = vast_hills(spot, vec2f(0));
   let wide = many_hills(spot.at, WIDE, vec2f(1, 0), pixel);
   let fine = many_hills(spot.at, WIDE, vec2f(6, 1), pixel);
   let finer = many_hills(spot.at, WIDE, vec2f(40, -9), pixel);
   let finest = many_hills(spot.close, NEAR, vec2f(5, 1), pixel);
   // Once in many years water runs here. It has washed its beds pale, and they part and meet again on their way down.
-  let bed = few_ridges(spot.at + 70 * wide.zw + 9 * fine.zw, WIDE, vec2f(1, -1), pixel);
+  let bed = vast_ridges(spot, 70 * wide.zw + 9 * fine.zw);
   let strand = long_ridges(spot.at + 9 * fine.wz, WIDE, vec2f(16, -16), pixel);
   let washed = smoothstep(0.56, 0.7, bed.z + 0.35 * vast.w - 0.12 + 0.1 * fine.z);
   let bar = washed * smoothstep(0.3, 0.5, strand.z);

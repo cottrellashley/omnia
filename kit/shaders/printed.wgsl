@@ -48,14 +48,21 @@ fn many_hills(at: vec2f, round: f32, turn: vec2f, pixel: f32) -> vec4f {
 }
 
 fn hills_at(which: i32, many: f32, at: vec2f, round: f32, turn: vec2f, pixel: f32) -> vec4f {
-  let one = print_at(which, turned_to(at, turn) / round, log2(pixel * (PRINT_WIDE / round * length(turn))));
+  return hills_of(print_at(which, turned_to(at, turn) / round, log2(pixel * (PRINT_WIDE / round * length(turn)))), many, round, turn);
+}
+
+// The hills that such a place of the print holds.
+fn hills_of(one: vec4f, many: f32, round: f32, turn: vec2f) -> vec4f {
   return vec4f(turned_back(one.xy, turn) * (4 * many / round), one.zw);
 }
 
 // Ridges that branch and run every way, 12 to a print. Steep, how high they are, from 0 to about 1, and how high other hills
 // are there. Turned upside down they are ravines.
 fn few_ridges(at: vec2f, round: f32, turn: vec2f, pixel: f32) -> vec4f {
-  let one = print_at(RIDGES, turned_to(at, turn) / round, log2(pixel * (PRINT_WIDE / round * length(turn))));
+  return ridges_of(print_at(RIDGES, turned_to(at, turn) / round, log2(pixel * (PRINT_WIDE / round * length(turn)))), round, turn);
+}
+
+fn ridges_of(one: vec4f, round: f32, turn: vec2f) -> vec4f {
   return vec4f(turned_back(one.xy, turn) * (8 * 12 / round), 0.5 + 0.5 * one.z, one.w);
 }
 
@@ -88,7 +95,11 @@ fn many_waves(at: vec2f, round: f32, turn: vec2f, pixel: f32) -> Crests {
 }
 
 fn waves_at(which: i32, many: f32, at: vec2f, round: f32, turn: vec2f, pixel: f32) -> Crests {
-  let one = print_at(which, turned_to(at, turn) / round, log2(pixel * (PRINT_WIDE / round * length(turn))));
+  return waves_of(print_at(which, turned_to(at, turn) / round, log2(pixel * (PRINT_WIDE / round * length(turn)))), many, round, turn);
+}
+
+// The wave that such a place of the print holds.
+fn waves_of(one: vec4f, many: f32, round: f32, turn: vec2f) -> Crests {
   let way = turned_back(one.zw, turn);
   let long = max(length(way), 1e-4);
   return Crests(atan2(one.y, one.x) * 0.15915494 + 0.5, 1.84 * length(one.xy), way / long, 2 * many / round * long);
@@ -106,7 +117,11 @@ struct Plate {
 
 // A pixel of the print holds the line of its closest edge. So the edge is sharp and straight however near the eye is.
 fn plate_at(at: vec2f, round: f32, turn: vec2f) -> Plate {
-  let one = plate_on(turned_to(at, turn) * (PRINT_WIDE / round));
+  return plate_of(plate_on(turned_to(at, turn) * (PRINT_WIDE / round)), round, turn);
+}
+
+// A plate of the print as it lies on the ground.
+fn plate_of(one: Plate, round: f32, turn: vec2f) -> Plate {
   return Plate(one.edge * (round / (16 * length(turn))), turned_back(one.way, turn) / length(turn), one.own, one.next);
 }
 
@@ -151,7 +166,7 @@ fn whole_plate_at(at: vec2f, round: f32, turn: vec2f, pixel: f32) -> Plate {
       }
     }
   }
-  return Plate(one.edge * (round / (16 * length(turn))), turned_back(one.way, turn) / length(turn), one.own, one.next);
+  return plate_of(one, round, turn);
 }
 
 // Small plates, such as grains, of which the eye sees many prints at once. `many` says how often the print fits into 96 m
@@ -170,7 +185,11 @@ fn grain_at(at: vec2f, many: f32) -> Plate {
 // Which way the middle of a plate lies from here and how far, in metres. Then the number of the plate, and how much room there
 // is round its middle, in metres. Whatever reaches no further than that from the middle is never cut by the next plate.
 fn middle_at(at: vec2f, round: f32, turn: vec2f) -> vec4f {
-  let place = turned_to(at, turn) * (PRINT_WIDE / round);
+  return middle_from(turned_to(at, turn) * (PRINT_WIDE / round), round, turn);
+}
+
+// The same for a place that is told in pixels of the print.
+fn middle_from(place: vec2f, round: f32, turn: vec2f) -> vec4f {
   let pixel = floor(place);
   let one = textureLoad(plates, vec2i(pixel) & vec2i(511), 1, 0);
   let way = one.xy - (place - pixel - 0.5) * (16 / PRINT_WIDE);
