@@ -21,15 +21,17 @@ export interface Ease {
   late(now: number): void;
 }
 
-/** One picture may take the chip so long, in milliseconds. */
+/**
+ * One picture may take the chip so long, in milliseconds. Above 60 a second that is as long as it stands. A chip with room to
+ * spare slows down to save power, until a picture takes it nearly so long. So a shorter limit would tell it from a slow one
+ * no better, and would take pixels from it that it has the time for.
+ */
 const MOST = limits.time.chip.atMostMs;
 const MOST_OF = {
   half: limits.slowerMode.chip.atMostMs,
   'as a rule': MOST,
   more: limits.pictures.fastScreen.chipAtMostMs,
 } as const satisfies Record<Often, number>;
-/** One that takes longer than this is a slow one. Above 60 a second that is as long as a picture stands. */
-const SLOW_OF = { ...MOST_OF, more: 1000 / limits.pictures.fastScreen.upTo } as const;
 /** No picture has fewer pixels than this, whatever it costs. */
 const FEWEST = limits.givesWay.fewerPixels.widthPixels * limits.givesWay.fewerPixels.heightPixels;
 
@@ -81,7 +83,7 @@ export function makeEase(): Ease {
   /** Whether the last step up was wrong, and how long a picture with all its pixels takes there, once that is known. */
   let wasWrong = false;
   let tookThere: number | undefined;
-  let wait = FIRST_WAIT;
+  let wait = SOON;
 
   const pixelsAt = (step: number) => Math.max(Math.min(best, FEWEST), Math.round(best * STEP ** step));
 
@@ -116,14 +118,16 @@ export function makeEase(): Ease {
       const middle = middleOf(times.slice(-FEW));
       if (times.length >= FEW && middle > MOST_OF[often]) {
         down(stepsTo((pixels * ROOM_DOWN * MOST_OF[often]) / middle), now);
-      } else if (countAbove(SLOW_OF[often]) > TOO_MANY) down(steps + 1, now);
+      } else if (countAbove(MOST_OF[often]) > TOO_MANY) down(steps + 1, now);
       else if (times.length >= FEW && now - since > wait) up(now);
     },
     late(now) {
       if (often !== 'more') return;
       times = [...times, Number.POSITIVE_INFINITY].slice(-MANY);
-      // The chip had the time, so fewer pixels would not help.
-      if (times.length - told().length > TOO_MANY) goBackToRule(now);
+      if (times.length - told().length <= TOO_MANY) return;
+      // Where the chip has the time, fewer pixels would not help.
+      if (middleOf(told()) > ROOM_UP * MOST_OF.more) down(steps + 1, now);
+      else goBackToRule(now);
     },
   };
 
@@ -153,10 +157,12 @@ export function makeEase(): Ease {
   function stepsForMore(): number | undefined {
     const [middle, most] = [middleOf(times), MOST_OF.more];
     // A chip with little to do runs slower to save power, and then a few pictures take it longer than they would at speed.
-    // So there has to be room in the middle one, and no more slow ones than it goes down for.
+    // So there has to be room in the middle one, and no more slow ones than it goes down for. At 120 a second such a chip has
+    // some that take nearly as long as they stand, whatever their size. There the middle one alone says whether to try.
     for (let step = 0; step <= Math.min(FOR_MORE, lowest); step += 1) {
       const share = STEP ** (step - steps);
-      if (share * middle <= ROOM_UP * most && countAbove(SLOW_OF.more, share) <= TOO_MANY) return step;
+      const isEven = often === 'more' || countAbove(most, share) <= TOO_MANY;
+      if (share * middle <= ROOM_UP * most && isEven) return step;
     }
     return undefined;
   }
