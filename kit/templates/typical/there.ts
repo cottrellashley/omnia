@@ -52,6 +52,11 @@ export interface GroundThere {
   kind(): number;
   /** Whether people can farm or build there: so many metres at least inside of a surface that a ground of theirs lies on. */
   isToUse(from: number): boolean;
+  /**
+   * How far the place is from the nearest line between land and water, in metres, for a kind of ground on either side of it. It
+   * is less than 0 on the other side, and a very large number where no such line is near.
+   */
+  fromShore(kind: number): number;
   /** How high the ground lies there, in metres over the globe. */
   height(): number;
   /** Which of the things that a kind of ground asks for stands there, for a number that is thrown. */
@@ -89,6 +94,8 @@ export function groundThere(
   const all = new Float64Array(SURFACES.length);
   const which = surfaces.map(({ is }) => SURFACES.indexOf(is));
   const isFlat = surfaces.map(({ is }) => FLAT.includes(is));
+  const water = FLAT.map((is) => SURFACES.indexOf(is));
+  const notWater = [...SURFACES.keys()].filter((is) => !water.includes(is));
   const areToUse = surfacesToUse(rules, here);
   const shares = surfaces.map(({ kinds }) => sharesIn(kinds));
   const areMany = surfaces.some(({ kinds }) => kinds.length > 1);
@@ -145,6 +152,14 @@ export function groundThere(
     },
     isToUse(from) {
       return ofSurface.some((far, surface) => far > from && areToUse[surface]);
+    },
+    fromShore(kind) {
+      if (!insideOf) return FAR;
+      let nearest = -FAR;
+      for (const is of isFlat[(kinds[kind] as KindThere).on] ? notWater : water) {
+        nearest = Math.max(nearest, all[is] as number);
+      }
+      return -nearest;
     },
     height() {
       let [height, weights, wet] = [0, 0, -FAR];

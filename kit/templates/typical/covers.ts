@@ -1,12 +1,14 @@
+import { LAYERS_FROM } from '../../../contract/made.ts';
 import { seedIn, thrown } from '../../../contract/seeds.ts';
 import type { Tile } from '../../../contract/tiles.ts';
 import { groundsOfTowns } from '../../../contract/towns.ts';
-import type { CoverHere, KindOfGround, TypicalGround } from '../../../contract/typical.ts';
-import { MADE_BY_PEOPLE, type PartOfWay, partOfWay } from '../cover/packed.ts';
+import type { CoverHere, KindOfGround, Strip, TypicalGround } from '../../../contract/typical.ts';
+import { ALONG_SHORES, MADE_BY_PEOPLE, type PartOfWay, partOfWay } from '../cover/packed.ts';
 import { hillsOf } from './hills.ts';
 import { FAR } from './pixels.ts';
 import { markOf, metresIn, type NumberAt, patchesOf as noiseOf } from './rough.ts';
 import { orderOf } from './sets.ts';
+import { barenessOf, reachOf, shoreOf, WIDEST_STRIP } from './shores.ts';
 import { placeIn } from './surfaces.ts';
 import type { GroundThere, KindThere } from './there.ts';
 
@@ -75,6 +77,9 @@ export function coversThere(
     patchesOf(rules, radius, kind, net).map((patch) => ({ ...patch, at })),
   );
   const numbers = patches.map(() => new Float64Array(across * across));
+  const strips = stripsOf(rules, kinds, net);
+  const alongShores = strips.map(() => new Float64Array(across * across));
+  const bareness = strips.length > 0 ? barenessOf(rules, net.square) : undefined;
   for (let row = 0, corner = 0; row < across; row += 1) {
     for (let column = 0; column < across; column += 1, corner += 1) {
       const there = placeIn(net.tile, onTile(net, column), onTile(net, row));
@@ -93,12 +98,24 @@ export function coversThere(
         // Where another kind lies there is nothing to work out. What is left out is far outside for the lines too.
         (numbers[nth] as Float64Array)[corner] = far < -2 * net.square ? far : Math.min(far, liesAt(x, y, z));
       }
+      let bare: number | undefined;
+      for (const [nth, { strip, of }] of strips.entries()) {
+        let within = -FAR;
+        for (const at of of) within = Math.max(within, inside[at] as number);
+        const far = ground.fromShore(of[0] as number);
+        const widest = WIDEST_STRIP * strip.wide;
+        if (within > -2 * net.square && far < widest) bare ??= bareness?.(x, y, z) ?? 0;
+        const left = (bare === undefined ? widest : reachOf(strip, bare)) - far;
+        // The line along the water is that of the ground under the strip, so that no sliver of that ground shows beside it.
+        (alongShores[nth] as Float64Array)[corner] =
+          left > 0 && far < SHORE_TOLD * net.square ? within : Math.min(within, left);
+      }
     }
   }
   const { level } = net.tile;
   // What grew by itself waits for what people made of it, whether any lies on this tile or not. Else tiles side by side
   // would come out at different times.
-  const after = rules.land || rules.towns ? MADE_BY_PEOPLE.to : 0;
+  const after = rules.land || rules.towns || rules.shores.length > 0 ? MADE_BY_PEOPLE.to : 0;
   const first = [...byCover].map(([cover, numbers]): CoverThere => {
     const comesOut = partOfWay(0, mostOver(rules, cover), after);
     return { cover, order: orderOf(level, radius, 0, cover), comesOut, numbers, isAllOver: isWhole(numbers) };
@@ -113,7 +130,50 @@ export function coversThere(
       isAllOver: false,
     };
   });
-  return [...first, ...others].sort((one, other) => one.order - other.order);
+  const along = strips.map(({ strip, nth }, at): CoverThere => {
+    const cover = place(strip.cover);
+    return {
+      cover,
+      order: orderOf(level, radius, LAYERS_FROM.shores + nth, cover),
+      comesOut: ALONG_SHORES,
+      numbers: alongShores[at] as Float64Array,
+      isAllOver: false,
+    };
+  });
+  return [...first, ...others, ...along].sort((one, other) => one.order - other.order);
+}
+
+/** So many squares from the water, the line of a strip is only that along the water. */
+const SHORE_TOLD = 1.5;
+/** A strip is told by a net that has so many squares across it, or more. On a coarser one it would fall into pearls. */
+const SQUARES_A_STRIP = 2.5;
+
+/** A strip along a shore, with all kinds of ground there that have it on the same side of the water. */
+interface StripThere {
+  readonly strip: Strip;
+  /** Its place among those that lie over each other. */
+  readonly nth: number;
+  /** The kinds, by their places among those that are there. */
+  readonly of: readonly number[];
+}
+
+function stripsOf(
+  rules: TypicalGround,
+  kinds: readonly KindThere[],
+  { square }: Pick<NetOfTile, 'square'>,
+): StripThere[] {
+  const having = new Map<string, number[]>();
+  for (const [at, { of, on }] of kinds.entries()) {
+    if (of.shore === undefined) continue;
+    const word = `${on} ${of.shore}`;
+    having.set(word, [...(having.get(word) ?? []), at]);
+  }
+  return [...having.values()].flatMap((of) => {
+    const { strips = [] } = shoreOf(rules, (kinds[of[0] as number] as KindThere).of) ?? {};
+    return strips.flatMap((strip, nth) =>
+      strip.wide < SQUARES_A_STRIP * square ? [] : [{ strip, nth, of }],
+    );
+  });
 }
 
 /**

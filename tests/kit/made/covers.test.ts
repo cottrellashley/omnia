@@ -1,19 +1,14 @@
 import { describe, expect, test } from 'vitest';
-import { coverOfLayer } from '../../../contract/made.ts';
 import type { Offset } from '../../../contract/plane.ts';
-import type { Direction, Tile } from '../../../contract/tiles.ts';
+import type { Tile } from '../../../contract/tiles.ts';
 import { placeIn as sharesOf } from '../../../engine/brain/tiles.ts';
-import { coverAt, layerIn } from '../../../kit/templates/cover/packed.ts';
 import { patchAt } from '../../../kit/templates/typical/covers.ts';
-import type { SurfaceHere } from '../../../kit/templates/typical/here.ts';
-import { staysMade } from '../../../kit/templates/typical/page.ts';
-import { placedIn, type Sheet } from '../../../kit/templates/typical/placed.ts';
 import { SQUARES_OF_NET, widthOf } from '../../../kit/templates/typical/sets.ts';
 import { placeIn } from '../../../kit/templates/typical/surfaces.ts';
 import { type GroundToMake, groundThere } from '../../../kit/templates/typical/there.ts';
 import { randomWholes } from '../../random.ts';
-import { ground, ICE, LAND, PLATE, RADIUS, RULES, SEA } from './rules.ts';
-import { toldBy } from './told.ts';
+import { ground, ICE, LAND, RADIUS, RULES, SEA } from './rules.ts';
+import { coversOf, shownAt, wayFrom } from './shown.ts';
 
 /*
  * What covers made ground, held against a slow and plain answer: the kind that a place has, and the highest of the covers
@@ -22,56 +17,6 @@ import { toldBy } from './told.ts';
 
 const wholes = randomWholes(23n);
 const random = (from: number, to: number) => from + ((to - from) * wholes(0, 1e9)) / 1e9;
-
-const FROM = { day: -4e9, nanoseconds: 0 };
-
-/** The covers of a tile, as whoever draws the page reads them, each with its line in metres round a place of its own. */
-function coversOf(on: readonly SurfaceHere[], tile: Tile) {
-  const made = ground({ surfaces: on });
-  const page = staysMade(made, { holds: 'covers', of: RULES.of, plate: PLATE, tile, from: FROM });
-  const pieces = toldBy(page).map(({ place, own, shape }) => {
-    const { line, cuts = [] } = coverAt(page.stays.shapes, shape);
-    return { sheet: placedIn(tile, place, RADIUS).sheet, line, cuts, layer: layerIn(own) };
-  });
-  return { made, pieces };
-}
-
-/** The way from the middle of the globe to a place on a sheet that touches it. */
-function wayFrom({ way, offsetOf }: Sheet, [right, ahead]: Offset): Direction {
-  const [x, y] = [right / RADIUS, ahead / RADIUS];
-  const out = Math.sqrt(1 - x * x - y * y);
-  const along = (axis: Direction, own: number) => {
-    const [ofRight, ofAhead] = offsetOf(axis);
-    return (x * ofRight + y * ofAhead) / RADIUS + out * own;
-  };
-  return [along([1, 0, 0], way[0]), along([0, 1, 0], way[1]), along([0, 0, 1], way[2])];
-}
-
-/** Which cover lies highest at a place of the tile, as the page has it. */
-function shownAt(
-  { pieces }: ReturnType<typeof coversOf>,
-  tile: Tile,
-  [across, up]: Offset,
-): number | undefined {
-  const { way } = placeIn(tile, across, up);
-  let highest = -1;
-  for (const { sheet, line, layer } of pieces) {
-    if (layer > highest && goesRound(line, sheet.offsetOf(way))) highest = layer;
-  }
-  return highest < 0 ? undefined : coverOfLayer(highest);
-}
-
-function goesRound(line: readonly Offset[], [x, y]: Offset): boolean {
-  let times = 0;
-  let [fromX, fromY] = line.at(-1) as Offset;
-  for (const [toX, toY] of line) {
-    const side = (toX - fromX) * (y - fromY) - (x - fromX) * (toY - fromY);
-    if (fromY <= y && toY > y && side > 0) times += 1;
-    if (fromY > y && toY <= y && side < 0) times -= 1;
-    [fromX, fromY] = [toX, toY];
-  }
-  return times !== 0;
-}
 
 /** The kind that a place has by the rules, and the highest of its covers there, as far as a net of this tile can tell. */
 function trueAt(made: GroundToMake, tile: Tile, [across, up]: Offset) {
@@ -105,7 +50,7 @@ const tileOn = (level: number): Tile => ({
 
 describe.for(LEVELS)('on level %i', (level) => {
   const tile = tileOn(level);
-  const page = coversOf([LAND], tile);
+  const page = coversOf(ground({ surfaces: [LAND] }), tile);
 
   test('every place has a cover, to the edge of the tile and a hair over it', () => {
     const over = 0.005 / SQUARES_OF_NET;
@@ -159,7 +104,7 @@ describe.for(LEVELS)('on level %i', (level) => {
 
   test('two tiles side by side have the same cover along the edge between them', () => {
     const right = { ...tile, x: tile.x + 1 };
-    const next = coversOf([LAND], right);
+    const next = coversOf(ground({ surfaces: [LAND] }), right);
     let other = 0;
     for (let many = 0; many < 400; many += 1) {
       const up = random(0, 1);
@@ -175,7 +120,7 @@ test('no crack lies between two tiles, however fine they are', () => {
     for (const level of [14, 16, 18, 20]) {
       for (let many = 0; many < 12; many += 1) {
         const tile: Tile = { face: wholes(0, 6), level, x: wholes(0, 2 ** level), y: wholes(0, 2 ** level) };
-        const page = coversOf([on], tile);
+        const page = coversOf(ground({ surfaces: [on] }), tile);
         for (const edge of [0, 1]) {
           for (const place of [[edge, random(0, 1)] as const, [random(0, 1), edge] as const]) {
             expect(shownAt(page, tile, place), `on level ${level}, at ${place}`).toBeDefined();
@@ -218,7 +163,7 @@ test('each kind has as much of the ground as its share says, and each of its cov
 test('ground of one cover alone is a few squares', () => {
   for (const on of [SEA, ICE]) {
     for (const level of LEVELS) {
-      const { pieces } = coversOf([on], tileOn(level));
+      const { pieces } = coversOf(ground({ surfaces: [on] }), tileOn(level));
       // A globe falls away, so none of them is wider than 1.5 km.
       expect(pieces.length).toBe(Math.ceil(widthOf(RADIUS, level) / 1_500) ** 2);
       for (const { line } of pieces) expect(line).toHaveLength(4);
