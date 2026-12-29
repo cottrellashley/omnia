@@ -13,23 +13,35 @@ export interface Ease {
   pixelsOf(best: number): number;
   /** More pictures where the chip has time for them, and half as many where the fewest pixels were still too many. */
   readonly often: Often;
-  /** The same for pictures of so many pixels. A view at rest has all of them, and that may be too many for more pictures. */
-  oftenFor(pixels: number): Often;
+  /**
+   * The same for a view that rests. It has all its pixels, and that may be too many for more pictures. While it becomes
+   * whole its pictures may also pile up, and nobody sees whether they come at 120 a second or at 60.
+   */
+  readonly oftenAtRest: Often;
   /** Told how long the chip took for a picture of so many pixels, and when that was, all in milliseconds. */
   took(lasted: number, pixels: number, now: number): void;
   /** Told of a picture that came late while something moved. More pictures may be too much for more than the chip. */
   late(now: number): void;
+  /**
+   * Told how many pictures the chip still had to work out when one more was handed over to it. Each of them is seen later by
+   * all that lies before it.
+   */
+  queued(waiting: number, now: number): void;
+  /** The same of a picture of a view that rests. No pixels give way there. */
+  queuedAtRest(waiting: number): void;
 }
 
-/** One picture may take the chip so long, in milliseconds. */
+/**
+ * One picture may take the chip so long, in milliseconds. Above 60 a second that is as long as it stands. A chip with room to
+ * spare slows down to save power, until a picture takes it nearly so long. So a shorter limit would tell it from a slow one
+ * no better, and would take pixels from it that it has the time for.
+ */
 const MOST = limits.time.chip.atMostMs;
 const MOST_OF = {
   half: limits.slowerMode.chip.atMostMs,
   'as a rule': MOST,
   more: limits.pictures.fastScreen.chipAtMostMs,
 } as const satisfies Record<Often, number>;
-/** One that takes longer than this is a slow one. Above 60 a second that is as long as a picture stands. */
-const SLOW_OF = { ...MOST_OF, more: 1000 / limits.pictures.fastScreen.upTo } as const;
 /** No picture has fewer pixels than this, whatever it costs. */
 const FEWEST = limits.givesWay.fewerPixels.widthPixels * limits.givesWay.fewerPixels.heightPixels;
 
@@ -45,6 +57,11 @@ const SAME = 0.05;
 const FEW = 5;
 const MANY = 40;
 const TOO_MANY = 4;
+/**
+ * So many pictures that wait are a queue, and so many in a row that find one say that it stays. After a step down the queue
+ * is given the time of so many pictures to go.
+ */
+const [A_QUEUE, IT_STAYS, IT_GOES] = [2, 3, 16];
 /** Going up waits so long, in milliseconds. A step up that was wrong doubles the wait, and one that held ends that. */
 const [FIRST_WAIT, LONGEST_WAIT] = [2_000, 64_000];
 const [WRONG_WITHIN, RIGHT_AFTER] = [5_000, 10_000];
@@ -81,7 +98,11 @@ export function makeEase(): Ease {
   /** Whether the last step up was wrong, and how long a picture with all its pixels takes there, once that is known. */
   let wasWrong = false;
   let tookThere: number | undefined;
-  let wait = FIRST_WAIT;
+  let wait = SOON;
+  /** So many pictures in a row found a queue. It is less than 0 for as long as a queue is given to go. */
+  let inQueue = 0;
+  /** The pictures have piled up since the view last came to rest. */
+  let pilesUp = false;
 
   const pixelsAt = (step: number) => Math.max(Math.min(best, FEWEST), Math.round(best * STEP ** step));
 
@@ -100,8 +121,9 @@ export function makeEase(): Ease {
     get often() {
       return often;
     },
-    oftenFor(pixels) {
-      return often === 'more' && pixels * (1 - SAME) > pixelsAt(steps) ? 'as a rule' : often;
+    get oftenAtRest() {
+      const isTooMuch = pilesUp || pixelsAt(steps) < best * (1 - SAME);
+      return often === 'more' && isTooMuch ? 'as a rule' : often;
     },
     took(lasted, pixels, now) {
       // A picture at rest has all its pixels, and one from before the last step says nothing of this one.
@@ -116,14 +138,27 @@ export function makeEase(): Ease {
       const middle = middleOf(times.slice(-FEW));
       if (times.length >= FEW && middle > MOST_OF[often]) {
         down(stepsTo((pixels * ROOM_DOWN * MOST_OF[often]) / middle), now);
-      } else if (countAbove(SLOW_OF[often]) > TOO_MANY) down(steps + 1, now);
+      } else if (countAbove(MOST_OF[often]) > TOO_MANY) down(steps + 1, now);
       else if (times.length >= FEW && now - since > wait) up(now);
     },
     late(now) {
       if (often !== 'more') return;
       times = [...times, Number.POSITIVE_INFINITY].slice(-MANY);
-      // The chip had the time, so fewer pixels would not help.
-      if (times.length - told().length > TOO_MANY) goBackToRule(now);
+      if (times.length - told().length <= TOO_MANY) return;
+      // Where the chip has the time, fewer pixels would not help.
+      if (middleOf(told()) > ROOM_UP * MOST_OF.more) down(steps + 1, now);
+      else goBackToRule(now);
+    },
+    queued(waiting, now) {
+      pilesUp = false;
+      if (waiting < A_QUEUE) inQueue = 0;
+      else inQueue += 1;
+      if (often !== 'more' || inQueue < IT_STAYS) return;
+      down(steps + 1, now);
+      inQueue = -IT_GOES;
+    },
+    queuedAtRest(waiting) {
+      pilesUp ||= waiting >= A_QUEUE;
     },
   };
 
@@ -153,10 +188,12 @@ export function makeEase(): Ease {
   function stepsForMore(): number | undefined {
     const [middle, most] = [middleOf(times), MOST_OF.more];
     // A chip with little to do runs slower to save power, and then a few pictures take it longer than they would at speed.
-    // So there has to be room in the middle one, and no more slow ones than it goes down for.
+    // So there has to be room in the middle one, and no more slow ones than it goes down for. At 120 a second such a chip has
+    // some that take nearly as long as they stand, whatever their size. There the middle one alone says whether to try.
     for (let step = 0; step <= Math.min(FOR_MORE, lowest); step += 1) {
       const share = STEP ** (step - steps);
-      if (share * middle <= ROOM_UP * most && countAbove(SLOW_OF.more, share) <= TOO_MANY) return step;
+      const isEven = often === 'more' || countAbove(most, share) <= TOO_MANY;
+      if (share * middle <= ROOM_UP * most && isEven) return step;
     }
     return undefined;
   }

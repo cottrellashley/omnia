@@ -54,14 +54,20 @@ describe('a site on this machine', () => {
     expect((await asked(path, {})).status).toBe(404);
   });
 
-  test('lets a browser keep the pages of a world, and nothing else', async () => {
+  test('lets a browser keep the pages of a world and the code of a visitor, and nothing else', async () => {
     const settings = JSON.parse(readFileSync(resolve(import.meta.dirname, '../../vercel.json'), 'utf8'));
     const page = 'worlds/one/pages/0f0e0d0c0b0a09080706050403020100';
     mkdirSync(join(folder, 'dist/worlds/one/pages'), { recursive: true });
     writeFileSync(join(folder, 'dist', page), 'a page');
     writeFileSync(join(folder, 'dist/worlds/one/sources.json'), '[]');
+    for (const assets of ['assets', 'rig/assets']) {
+      mkdirSync(join(folder, 'dist', assets), { recursive: true });
+      writeFileSync(join(folder, 'dist', assets, 'page-AvOMb8FV.js'), 'code');
+    }
     const keeps = async (path: string) => (await asked(path, settings)).headers.get('cache-control');
     expect(await keeps(`/${page}`)).toBe('public, max-age=31536000, immutable');
+    expect(await keeps('/assets/page-AvOMb8FV.js')).toBe('public, max-age=31536000, immutable');
+    expect(await keeps('/rig/assets/page-AvOMb8FV.js')).toBe('no-store');
     expect(await keeps('/worlds/one/sources.json')).toBe('no-store');
     expect(await keeps('/rig/')).toBe('no-store');
   });

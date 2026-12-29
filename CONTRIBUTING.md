@@ -104,7 +104,7 @@ python tools/bodies/bodies.py /path/to/raw content/cosmos mars --look /path/for/
 npm run fold -- content/cosmos
 ```
 
-The second command folds every drawn sheet of a world into one file that is about a tenth as heavy, and writes its name into the recipe. Commit those. The drawn PNG files stay on your machine, and git leaves them out. Each map stays in the history of the repository for good, so look at it from near and far before you commit it. `python tools/bodies/test_bodies.py` tests the tool, and the one command does not.
+The second command folds every drawn sheet of a world into one file that is about a tenth as heavy, and writes its name into the recipe. A sheet may have `times` as well, a third PNG that says [how the ground changes with the date](docs/decisions/0076-the-ground-follows-the-date.md). It is folded into a file of its own, so a sheet that lies there folded can be given one without being drawn again. Commit those. The drawn PNG files stay on your machine, and git leaves them out. Each map stays in the history of the repository for good, so look at it from near and far before you commit it. `python tools/bodies/test_bodies.py` tests the tool, and the one command does not.
 
 ## A real place out of open map data
 
