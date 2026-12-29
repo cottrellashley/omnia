@@ -79,6 +79,8 @@ const SUNNY: Spot = [0.87, 0.85, 0.83];
 const SHADY: Spot = [0.1, 0.12, 0.16];
 /** What a flat roof with gravel on it gives back of white light. */
 const GREY: Spot = [0.13, 0.125, 0.115];
+/** What dry grass gives back of white light. */
+const STRAW: Spot = [0.36, 0.29, 0.17];
 /** What a wall of pale yellow bricks gives back of white light. */
 const YELLOW: Spot = [0.55, 0.44, 0.24];
 
@@ -92,6 +94,8 @@ interface Drawn {
   readonly inked?: number;
   /** What the wall gives back of white light. Without this it is of red bricks, and nobody says so to the sample. */
   readonly colour?: Spot;
+  /** The same for a ground whose colour nobody tells to the sample. */
+  readonly untold?: Spot;
   /** Without the sample, or without the wall. */
   readonly without?: 'sample' | 'wall';
 }
@@ -104,6 +108,7 @@ async function drawn({
   light = SUNNY,
   inked = 0,
   colour,
+  untold,
   without,
 }: Drawn): Promise<Uint8Array> {
   const metres = width * (into.steps[0] as StepDown).reach;
@@ -113,13 +118,8 @@ async function drawn({
     { width: metres, side, lies: LIES, outside },
     { ...SIZE, beat: 0, quality: { ...SIZE, pictures: 60 } },
   );
-  const wall: Wall = {
-    axes: eachInto(LIES, EYE),
-    width: metres,
-    light,
-    inked,
-    ...(colour && { plain: colour }),
-  };
+  const plain = colour ?? untold;
+  const wall: Wall = { axes: eachInto(LIES, EYE), width: metres, light, inked, ...(plain && { plain }) };
   await open.page.evaluate(
     ([seen, wall]) => globalThis.specimens.draw(seen ?? undefined, 0, wall ?? undefined),
     [without === 'sample' ? null : (seen ?? null), without === 'wall' ? null : wall] as readonly [
@@ -290,6 +290,23 @@ test('the dusk round a block of stone stays as it is until the block stands alon
     const now = await round(width);
     expect(apart(now, before), `${width} reaches wide`).toBeLessThan(6);
     before = now;
+  }
+});
+
+test('dry grass does not turn magenta where a green sod comes out of it', { timeout: PATIENCE }, async () => {
+  const turf = await wayInto('turf');
+  /** How much of a picture is of a colour that neither grass nor earth has: with less green than red and blue. */
+  const magentaIn = (picture: Uint8Array) => {
+    let count = 0;
+    for (let at = 0; at < picture.length; at += 4) {
+      const [red = 0, green = 0, blue = 0] = picture.subarray(at, at + 3);
+      if (red > green + 12 && blue > green + 4) count += 1;
+    }
+    return count / (picture.length / 4);
+  };
+  for (const width of [28, 18, 9, 5, 3.5]) {
+    const picture = await drawn({ width, into: turf, untold: STRAW });
+    expect(magentaIn(picture), `${width} reaches wide`).toBeLessThan(0.002);
   }
 });
 

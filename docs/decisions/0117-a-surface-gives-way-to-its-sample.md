@@ -17,6 +17,8 @@
 
 **The first sample keeps the colour of the very surface that it is cut from.** Whatever of it has the colour that its material shows outside takes on the one that this wall has. So a yellow brick opens into a yellow brick, and what lies inside a painted board is still wood. The brain reads that colour out of the page of the building, for a wall and for a roof. Of a street, a lawn or the rim of a roof nobody tells it yet, and there the sample has the colour of its recipe.
 
+**What nobody tells it, the picture does, as long as that is a matter of light.** The sample gets as much red, green and blue as the surface round it has on the mean. That is right for a wall in the shade or in a low sun, whose light is more blue or more orange. It is wrong for a green sod in dry grass. Dry grass gives far more red and blue for its green, and dyed like that the brown earth of the sod was magenta, and so was the ground round it. So where the green alone falls behind, the sample gets as light as the surface and keeps its own colours, and the surface takes on only what is light and dark in it. That begins where the green is 1.3 times too little for the red and the blue, and is whole at 1.8 times. Both are judged by eye.
+
 ![Nine pictures on the way from a brick wall 23 cm across into one brick. The wall takes on the grain of the brick, sinks back round a small block and goes into a warm dusk, and the block is left standing alone](../pictures/from-a-wall-into-its-brick.jpg)
 
 *From a wall into its brick, at widths of 23 cm down to 1.25 cm. A plain wall stands in for the real one, and in the last two pictures a visitor has turned the block. Drawn on the software chip.*
@@ -56,6 +58,6 @@
 ## How it is tested
 
 - `tests/brain/matter.test.ts`: nothing of a surface that has gone comes back, the grain covers the picture before the surface sinks, the colour stays with the first sample and goes no further down, and no number jumps.
-- `tests/specimen/wall.chip.test.ts` draws it on the software chip, for a wall and for a heap. All of the wall takes on the grain and keeps its light, the brick keeps the colour of its wall, the dusk has that colour too, and small steps of the zoom change little.
+- `tests/specimen/wall.chip.test.ts` draws it on the software chip, for a wall and for a heap. All of the wall takes on the grain and keeps its light, the brick keeps the colour of its wall, the dusk has that colour too, small steps of the zoom change little, and dry grass does not turn magenta round a green sod.
 - `tests/brain/under.test.ts` holds the colour of a wall and of a roof against an oracle that reads the recipes.
 - They belong to gates 3 and 4.
