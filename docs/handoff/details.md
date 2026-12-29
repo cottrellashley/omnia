@@ -16,6 +16,7 @@ The owner asked for somebody who goes over Omnia the way a devoted fan goes over
 | Giant planets have clouds close by | Pull request 211. `cloudy_grain` in `kit/looks/grains.wgsl` |
 | The disc goes round the young Sun | Pull request 211. `round_the_middle` in `engine/stages/space/glow.wgsl` |
 | Old coasts have bays and capes | [Its page in the log](../log/2026-12-29-old-coasts-have-bays-and-capes.md) |
+| No square of another tint lies on a cape of today | [Its page in the log](../log/2026-12-29-no-square-on-a-cape.md) |
 
 ## How to look
 
@@ -45,11 +46,9 @@ Seen on the public page on a real chip unless it says otherwise. Whoever takes o
 | Greenland at 72° N | A straight seam in the data of the ice | Pull request 211 hides it close by in the ink theme. The data still has it |
 | Ice in the ice ages, between land and sea | Look for a thin blue line between the ice on land and that at sea | Pull request 213 is merged and joins the two. Not looked at since |
 | Old lands of 90 million years ago | Dry and brown in nearly every place, where forests are known | Not begun. `mild_land` in `kit/looks` picks the colour by latitude |
-| The south-western cape of Portugal, 37.0° N and 8.95° W, today, from 20 km down to 9 km | A square of another tint lies on the land, some 1.4 km wide, with sharp edges to the left and above | Seen by the agent who draws the ground close by, and not mended. It is about one pixel of the finest picture of the Earth. A guess that nobody has checked: land beyond the last land pixel takes its colour from the land pixels beside it, and which those are changes at once from one pixel to the next. The picture is below |
+| Coasts of today, from 20 km down | They run straight from corner to corner, and each side is some 1 km long | The picture of the Earth is no finer there. Old coasts get capes by rule (`past_the_outline` in `engine/stages/surface/balls.wgsl`), and those of today do not yet |
 | The impact that made the Moon | Not looked at yet | `content/cosmos/birth.yaml` |
 | The Moon before 3.8 billion years ago | It has the face of today: look whether its dark plains show before they flowed | Not looked at from the near side |
-
-![The cape from 20 km and from 9 km](../pictures/cape-with-a-square.jpg)
 
 A round body runs out of digits at some 100 to 300 m across on the Earth, and 5 km on Jupiter. Finer things have to come from ground that is drawn by itself, and no longer from the looks of the ball.
 

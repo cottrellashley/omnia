@@ -6,10 +6,20 @@
 
 // Where a pixel reads what changes with the date. Beside a shore the pixels of that are mixed out of land and water, and
 // would show a rim of shallows round every coast. So each side of it reads a little further out, where its own pixels are.
-// `shore`: how far inside the land it lies, in pixels, and how fast that grows to the right and up.
-fn past_shore(pixel: vec2f, shore: vec3f) -> vec2f {
-  let further = max(0, PAST_SHORE - abs(shore.x)) * select(-1.0, 1.0, shore.x > 0);
-  return pixel + further * shore.yz * vec2f(1, -1);
+// `shore`: how far inside the land it lies, in pixels. `size`: how many pixels the texture has from side to side.
+fn past_shore(pixel: vec2f, shore: f32, size: f32, layer: u32) -> vec2f {
+  let further = PAST_SHORE - abs(shore);
+  if further <= 0 { return pixel; }
+  // Which way the shore lies turns at once from one square between four pixels to the next. On a cape such a square would
+  // show in a colour of its own. So the way is told from a pixel on each side of the place, and then it turns evenly.
+  let right = shore_told(pixel + vec2f(1, 0), size, layer) - shore_told(pixel - vec2f(1, 0), size, layer);
+  let down = shore_told(pixel + vec2f(0, 1), size, layer) - shore_told(pixel - vec2f(0, 1), size, layer);
+  return pixel + further * select(-0.5, 0.5, shore > 0) * vec2f(right, down);
+}
+
+// How far inside the land a place in the tiles lies, in pixels, and always the same number more than that.
+fn shore_told(at: vec2f, size: f32, layer: u32) -> f32 {
+  return textureSampleLevel(pictures, round_again, at / size, layer, 0).a * 255 / STEPS_A_PIXEL;
 }
 const PAST_SHORE = 2.8;
 
