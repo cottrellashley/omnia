@@ -5,6 +5,8 @@ import groundsCode from './grounds.wgsl?raw';
 import closeCode from './grounds-close.wgsl?raw';
 import rockCode from './wilds/bare-rock.wgsl?raw';
 import bogCode from './wilds/bog.wgsl?raw';
+import dryGroundCode from './wilds/dry-ground.wgsl?raw';
+import dryLandCode from './wilds/dry-land.wgsl?raw';
 import dunesCode from './wilds/dunes.wgsl?raw';
 import floorCode from './wilds/forest-floor.wgsl?raw';
 import iceCode from './wilds/ice.wgsl?raw';
@@ -98,7 +100,7 @@ const WILD_CODES: { readonly [name in NameOfGround]?: readonly string[] } = {
   ice: [iceCode],
   'bare rock': [rockCode],
   dunes: [dunesCode],
-  stones: [stonesCode],
+  stones: [dryLandCode, stonesCode],
   // Some share a file, and a line before it says how they differ.
   tundra: ['const HAS_SHRUBS = true;', tundraCode],
   moss: ['const HAS_SHRUBS = false;', tundraCode],
@@ -112,6 +114,9 @@ const WILD_CODES: { readonly [name in NameOfGround]?: readonly string[] } = {
   'pack ice': ['const LOOSE = 0.0;', packIceCode],
   'ice floes': ['const LOOSE = 1.0;', packIceCode],
   'open sea': [seaCode],
+  'blown sand': ['const IS_SAND = true; const HAS_BUSHES = false;', dryLandCode, dryGroundCode],
+  'dry earth': ['const IS_SAND = false; const HAS_BUSHES = false;', dryLandCode, dryGroundCode],
+  'low bushes': ['const IS_SAND = false; const HAS_BUSHES = true;', dryLandCode, dryGroundCode],
 };
 
 /** The same for all sorts that people work, in one shader. */

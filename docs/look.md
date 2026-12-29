@@ -154,6 +154,9 @@ Most of the world is known by outlines alone. Heights, roofs, colours and window
 | Dunes | Long dunes with a lit back and a steep side in the shade | Smaller dunes on the backs of the great ones. Sand that slides down in tongues | Waves of a few steps, and ripples as wide as a hand | Single grains: most amber, some clear, a few black |
 | Bare rock | Ravines, and beds of rock in bands of colour, with a ledge at the edge of each | Blocks, each with its own tone, and rubble under the ledges | Slabs with open splits, layers in the walls, and round crusts of lichen | Crystals: rose, white, grey and black |
 | Stones | Pale beds where water ran long ago. Dark ground that nothing has moved | Great blocks in crowds, where a cliff came down | Stones over smaller stones, some in thin beds, some with a vein of quartz | Pebbles, then grit |
+| Blown sand | Long pale tongues along the wind, and dry beds that run on from the stones beside it | Low waves of sand, and blocks that stick out of them | Waves of a few steps, and ripples as wide as a hand, with stones between them | Grains, and the steps of something small that has passed |
+| Dry earth | Rills that branch, and dark skins of what lives on the earth | Paler places where the last rain ran. Round places that ants keep clear, with paths to them | A crust in cakes as wide as a step, each with smaller cakes in it | Crumbs, clods, dry stalks and pebbles |
+| Low bushes | Green and grey, thickest along the dry beds | Single bushes in two sizes, some of them dead | Domes of leaves in clumps, over a cracked crust | Twigs that fork, and small leaves in three layers |
 | Mud | Creeks that wind, and wet mud beside them | Great cakes of dry mud with cracks between them | Smaller cakes within those, with rims that curl up. Ripples with water between them, where it is wet | The skin of a cake, with cracks and small holes. On wet mud the steps of birds, and coils that worms have thrown up |
 | Tundra | Ponds, and moss, lichen and red leaves in patches | A net of ditches that the frost has opened | Cushions of moss, three sizes on each other | Small red leaves, flowers, and stars of moss |
 | Moss | The same without ditches and without any plant that is higher | Patches of green, gold and rust | Cushions | Stars of moss, and lichen like coral |
@@ -162,7 +165,13 @@ Most of the world is known by outlines alone. Heights, roofs, colours and window
 | Wild grass | Waves of green and gold | Tussocks | Tufts, with bare earth between them | Blades, old and new, and flowers |
 | Open sea | The strokes of the wind go over into long waves. White crests in the gusts, and smooth lanes between those | Waves on the backs of waves. Foam before a crest and in streaks along the wind | Foam in cells with round holes. Ripples, and thin green water under a crest | Threads and drops of foam, a net of light in the water, and bubbles |
 
-**A wood is green from afar, and brown on its floor.** Trees that are too small to be drawn one by one leave the ground to its look, so that look shows their crowns first. They fade over seven halvings of the view, and no step of a zoom shows it.
+**A wood is green from afar, and brown on its floor.** Trees that are too small to be drawn one by one leave the ground to its look, so that look shows their crowns first. They fade over seven halvings of the view, and no step of a zoom shows it. Low bushes do the same for the tall ones that stand between them.
+
+![A desert in South Africa and a shrubland in Australia, each at four widths: patches of sand between stones, then the same stones in both, and bushes that open into leaves](look/dry-land.jpg)
+
+*The Karoo at 22 degrees east and 31.5 degrees south, and central Australia at 133.5 degrees east and 24.5 degrees south, drawn by the engine. Where a stone or a bush lies is made up, by rule.*
+
+**Dry land is one land in patches.** Stones, sand, earth and bushes lie beside each other. They share their hills, their dry beds and their tones, and the same stones lie at the same places in all of them. So where one ends and the next begins no line shows.
 
 ![One place at eight widths: rivers round a green island, woods, single trees, ferns under them, and fallen leaves](look/new-york-in-1500.jpg)
 
@@ -306,7 +315,7 @@ None of this is a time. The reads are counted, and the bytes come from real plac
 - **Other walls close by** than brick: stone, glass in a frame of steel, concrete, wood, plaster and metal. Grounds are drawn.
 - **Other parts close by** than a brick front with its shops and iron stairs, and a level roof: tiled roofs and glass towers. Trees, cars and people are drawn ([D-0137](decisions/0137-what-is-there-by-the-many-close-by.md)).
 - High mountains. Rain, fog and wind.
-- **Other natural ground:** a beach, surf on a shore, a sheet of sand without dunes, and lava.
+- **Other natural ground:** a beach, surf on a shore, scree and lava.
 - A thing of uneven shape that a person turns freely, such as a sample.
 - Any script but Latin capitals.
 

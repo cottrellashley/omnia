@@ -5,7 +5,7 @@ import type { Climate } from '../../contract/climates.ts';
 import { isInside } from '../../contract/footprints.ts';
 import type { KnownGround } from '../../contract/known-ground.ts';
 import { STAYS_A_PAGE, STEPS_ACROSS } from '../../contract/lives.ts';
-import { LAYERS_A_LEVEL, LAYERS_FROM, MOST_COVERS } from '../../contract/made.ts';
+import { daysOfTowns, LAYERS_A_LEVEL, LAYERS_FROM, MOST_COVERS } from '../../contract/made.ts';
 import { contentIn, unpacked } from '../../contract/page-file.ts';
 import type { TypicalSet } from '../../contract/pages.ts';
 import type { Pair } from '../../contract/places.ts';
@@ -525,6 +525,83 @@ test('ground that two towns reach belongs to the one that came there first, on e
   expect(Math.min(...count)).toBeGreaterThan(20);
 });
 
+describe('a town that comes to a village between the fields', () => {
+  /** It grows for 400 years, stays as large as it is for 100 more, and then it is left. */
+  const town = hereOf(
+    { ...(TOWNS.Paris as Told), grew: grew([1000, 200], [1200, 700], [1400, 2000], [1499, 2000], [1500, 0]) },
+    317,
+  );
+  const village: TownHere = {
+    ...hereOf({ ...(TOWNS.Paris as Told), at: [2.361, 48.853], grew: grew([700, 180]) }, 6),
+    isVillage: true,
+  };
+  const both = [town, village];
+  const [ofTown, ofVillage] = both.map((of) => townOf(of, RADIUS)) as [Town, Town];
+  const groundIn = (days: Days) => townsOnGround(rules, { ...days, all: both }, RADIUS);
+
+  test('takes its ground place by place, and leaves it to the village once it is gone', () => {
+    const met = { both: 0, village: 0, town: 0 };
+    for (const year of [900, 1150, 1210, 1230, 1250, 1270, 1290, 1420, 1510]) {
+      const day = dayOf(year);
+      const ground = groundIn({ from: day, to: day });
+      const count = { village: 0, town: 0 };
+      for (let at = 0; at < 400; at += 1) {
+        const place: Offset = [((at % 20) - 9.5) * 18, (Math.floor(at / 20) - 9.5) * 18];
+        const way = ofVillage.wayOf(place);
+        const isTownThere = reachOn(town, day) >= ofTown.needs(ofTown.offsetOf(way));
+        expect(ground.isOf(1, way), `${place} in ${year}`).toBe(!isTownThere);
+        if (isTownThere) expect(ground.isOf(0, way), `${place} in ${year}`).toBe(true);
+        count[isTownThere ? 'town' : 'village'] += 1;
+      }
+      met[count.town === 0 ? 'village' : count.village === 0 ? 'town' : 'both'] += 1;
+    }
+    // Before and after the town, on its way over the village, and while it is all round.
+    expect(met.village).toBeGreaterThanOrEqual(3);
+    expect(met.both).toBeGreaterThanOrEqual(3);
+    expect(met.town).toBeGreaterThanOrEqual(1);
+  });
+
+  test('takes each house on the day on which it comes there, and no wall is missing until then', () => {
+    const asked = { from: dayOf(1200), to: dayOf(1300) };
+    const ground = groundIn(asked);
+    const laidOutHere = ground.all[1] as TownLaid;
+    const count = { stays: 0, goes: 0, gone: 0 };
+    const tiles = new Map(
+      Array.from({ length: 49 }, (_, at): Tile => {
+        return tileAt(ofVillage.wayOf([((at % 7) - 3) * 100, (Math.floor(at / 7) - 3) * 100]), 15);
+      }).map((tile) => [calledTile(tile), tile]),
+    );
+    for (const tile of tiles.values()) {
+      const on = onTileOf(tile, RADIUS);
+      const under = { isOpen: () => true, heightAt: () => 0 };
+      const alone = [...housesOnTile(rules, laidOutHere, on, under, asked)];
+      const goesOn = (way: Direction) => ground.goesOn(1, way);
+      const left = [...housesOnTile(rules, laidOutHere, on, { ...under, goesOn }, asked)];
+      const called = ({ across, up, from }: { across: number; up: number; from: number }) => {
+        return `${across} ${up} ${from}`;
+      };
+      const still = new Map(left.map((house) => [called(house), house]));
+      expect(still.size).toBe(left.length);
+      for (const house of alone) {
+        const way = directionIn(tile, house.across / STEPS_ACROSS, house.up / STEPS_ACROSS);
+        const [came] = whenWithin(town, ofTown.needs(ofTown.offsetOf(way)));
+        const comes = came?.from ?? Number.POSITIVE_INFINITY;
+        const there = still.get(called(house));
+        still.delete(called(house));
+        // A place on a page is good to some millimetres. The edge of the town takes no two days for that.
+        if (comes <= Math.max(house.from, asked.from) - 2) expect(there).toBeUndefined();
+        if (comes <= Math.max(house.from, asked.from)) count.gone += 1;
+        else {
+          expect(Math.abs((there?.to ?? 0) - Math.min(house.to, comes)) < 2).toBe(true);
+          count[comes < house.to ? 'goes' : 'stays'] += 1;
+        }
+      }
+      expect([...still.keys()]).toEqual([]);
+    }
+    expect(Math.min(count.stays, count.goes)).toBeGreaterThan(5);
+  });
+});
+
 /** The covers of any tile of a town that lies among fields or on something else, in the year of which it is told. */
 function coveredTown(
   told: Told,
@@ -798,7 +875,7 @@ describe('no street in any part of the world and any age is a lawn', () => {
       for (const reach of [100, 500, 1500]) {
         const met = streets.filter((one) => isMetOn(one, dayOf(year), reach));
         const shareOf = (all: typeof met) => all.reduce((sum, { share }) => sum + share, 0);
-        const paved = shareOf(met.filter(({ of }) => of.cover !== 'soil'));
+        const paved = shareOf(met.filter(({ of }) => of.cover !== 'trodden earth'));
         const isGreen = met.some(({ of }) => of.cover.includes('grass'));
         // Where people paved their streets, hardly a town is without. Everywhere else a street is trodden earth.
         const isBare = shareOf(met) - paved > (paved > 0 ? paved / 100 : 1);
@@ -806,6 +883,44 @@ describe('no street in any part of the world and any age is a lawn', () => {
       }
     }
     expect(wrong).toEqual([]);
+  });
+});
+
+describe('a town that came to a sudden end has its streets for as long as it has houses', () => {
+  /** A town that was buried in the year 79, a few years after its pages begin, and one that burned down late in theirs. */
+  const ENDS = [79, 97] as const;
+  test.for(ENDS)('in the year %i', (end) => {
+    const told: Told = {
+      ...(TOWNS.Rome as Told),
+      at: [14.487, 40.75],
+      grew: grew([-599, 40], [-200, 400], [end, 440], [end + 1, 0]),
+      year: 70,
+    };
+    const here = hereOf(told, 11);
+    const middle = townOf(here, RADIUS).wayOf([60, 40]);
+    for (let year = 60; year < 130; year += 1) {
+      const { from, to } = daysOfTowns({ day: dayOf(year), nanoseconds: 0 }, 1);
+      const ground = townsOnGround(rules, { from, to, all: [here] }, RADIUS);
+      const isLivedIn = reachOn(here, dayOf(year)) > 0;
+      if (isLivedIn) expect(ground.isInTown(middle), `${year}`).toBe(true);
+      // The streets are left for the rest of the days of one page, and no longer.
+      if (from > dayOf(end + 1)) expect(ground.isInTown(middle), `${year}`).toBe(false);
+    }
+  });
+
+  test('and a village that gives way to the next one has the streets of the next one', () => {
+    const { from, to } = daysOfTowns({ day: dayOf(1500), nanoseconds: 0 }, 1);
+    const turns = Math.round(from + (to - from) / 5);
+    const village = { ...hereOf(TOWNS.Rome as Told, 11), isVillage: true } as const;
+    const before = {
+      ...village,
+      grew: [[from - 30_000, 90] as const, [turns - 1, 90] as const, [turns, 0] as const],
+    };
+    const after = { ...village, seed: 12, grew: [[turns, 90] as const] };
+    const ground = townsOnGround(rules, { from, to, all: [before, after] }, RADIUS);
+    expect(ground.day).toBe((from + to) / 2);
+    expect(reachOn(before, ground.day)).toBe(0);
+    expect(reachOn(after, ground.day)).toBe(90);
   });
 });
 

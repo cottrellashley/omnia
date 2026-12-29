@@ -1,4 +1,4 @@
-# What the towns and the villages of the Earth looked like, by part of the world and by age: 175 sorts of houses, and 57 ways
+# What the towns and the villages of the Earth looked like, by part of the world and by age: 177 sorts of houses, and 59 ways
 # to lay out a town. The rule in `kit/templates/typical/town` lays out any town from this, from where it was, and from how
 # far it reached in each year.
 #
@@ -440,6 +440,12 @@ styles:
     material: earth
     roof: { shape: hipped, look: thatch, material: leaf, pitch: 46 }
     floor: 2.1
+  - name: rough walls of stone under gables of thatch
+    walls: mud
+    material: stone
+    roof: { shape: gabled, look: thatch, material: leaf, pitch: 46 }
+    floor: 2.1
+    bay: 3.6
   - name: plain walls of leaf under a pointed roof of thatch
     walls: plain
     material: leaf
@@ -2438,6 +2444,19 @@ houses:
     regions: [central america]
     within: { west: -104, south: 17, east: -96, north: 22 }
     often: 5
+  - name: stone house of the Maya
+    style: plain walls of stone under a flat roof of earth
+    colours: ["#ece2cd"]
+    roof colours: ["#ded2bb"]
+    stands: free
+    wide: { least: 9, most: 20 }
+    deep: { least: 5, most: 7 }
+    lasts: 170 years
+    reach: { least: 250, most: 1000000 }
+    out: { least: 0, most: 0.9 }
+    life: { start: -300, end: 1500 }
+    regions: [central america]
+    within: { west: -96.5, south: 13.5, east: -86.5, north: 22 }
   - name: adobe house of Mexico
     style: rough walls of earth under a flat roof of earth
     colours: ["#c09a70"]
@@ -2462,8 +2481,21 @@ houses:
     lasts: 25 years
     life: { start: -2800, end: 1900 }
     regions: [south america]
-    coldest: { least: -60, most: -3 }
-    often: 4
+    warmest: { least: -40, most: 19 }
+    often: 12
+  - name: stone house of the Incas
+    style: rough walls of stone under gables of thatch
+    colours: ["#a59a88"]
+    roof colours: ["#a08b5d"]
+    outline: round a yard
+    stands: wall to wall
+    wide: { least: 20, most: 36 }
+    deep: { least: 20, most: 32 }
+    lasts: 170 years
+    life: { start: 1100, end: 1540 }
+    regions: [south america]
+    within: { west: -80, south: -34, east: -64, north: 2 }
+    often: 30
   - name: house of a village in the Andes
     style: rough walls of earth under gables of thatch
     colours: ["#a98a67"]
@@ -2476,8 +2508,8 @@ houses:
     reach: { least: 0, most: 300 }
     life: { start: 1900, end: 1985 }
     regions: [south america]
-    coldest: { least: -60, most: -3 }
-    often: 4
+    warmest: { least: -40, most: 19 }
+    often: 12
   - name: adobe house of the dry coast
     style: rough walls of earth under a flat roof of earth
     colours: ["#cba97c"]
@@ -2515,6 +2547,7 @@ houses:
     out: { least: 0.15, most: 0.9 }
     life: { start: -1000, end: 1550 }
     regions: [caribbean, south america]
+    warmest: { least: 19, most: 60 }
     often: 2
   - name: house of palm leaves in a village
     style: plain walls of leaf under gables of thatch
@@ -2527,6 +2560,7 @@ houses:
     reach: { least: 0, most: 300 }
     life: { start: 1550, end: 1990 }
     regions: [caribbean, south america]
+    warmest: { least: 19, most: 60 }
     often: 2
   - name: straw house of the far south
     style: plain walls of leaf under a hipped roof of thatch
@@ -3350,6 +3384,8 @@ plans:
     reach: { least: 250, most: 1000000 }
     life: { start: -600, end: 1530 }
     regions: [central america]
+    within: { west: -106, south: 14, east: -96.5, north: 24 }
+    often: 4
   - name: scattered courts
     winds: 1
     blocks: { long: 100, deep: 48 }
@@ -3361,6 +3397,19 @@ plans:
     reach: { least: 0, most: 300 }
     life: { start: -2000, end: 1950 }
     regions: [central america, south america]
+  - name: courts among trees
+    winds: 1
+    blocks: { long: 120, deep: 68 }
+    plots: { least: 26, most: 42 }
+    streets: 2.5
+    main streets: 7
+    square: 110
+    full: { middle: 0.85, edge: 0.4 }
+    reach: { least: 250, most: 1000000 }
+    life: { start: -2000, end: 1530 }
+    regions: [central america]
+    within: { west: -96.5, south: 7, east: -77, north: 22 }
+    often: 4
   - name: walled quarters of the dry coast
     winds: 0.1
     blocks: { long: 238, deep: 26 }
@@ -3373,7 +3422,7 @@ plans:
     life: { start: -200, end: 1500 }
     regions: [south america]
     within: { west: -82, south: -18, east: -76.5, north: -3 }
-    often: 4
+    often: 100
   - name: Inca town
     blocks: { long: 100, deep: 65 }
     plots: { least: 25, most: 40 }
@@ -3381,11 +3430,23 @@ plans:
     main streets: 5
     square: 150
     full: { middle: 1, edge: 0.65 }
-    reach: { least: 250, most: 1000000 }
+    reach: { least: 120, most: 1000000 }
     life: { start: 1100, end: 1540 }
     regions: [south america]
     within: { west: -80, south: -34, east: -64, north: 2 }
-    often: 4
+    often: 20
+  - name: walled courts of the Andes
+    blocks: { long: 65, deep: 26 }
+    plots: { least: 6, most: 9 }
+    streets: 3
+    main streets: 5
+    square: 110
+    full: { middle: 1, edge: 0.65 }
+    reach: { least: 250, most: 1000000 }
+    life: { start: -900, end: 1100 }
+    regions: [south america]
+    within: { west: -76.5, south: -34, east: -64, north: 2 }
+    often: 20
   - name: Spanish grid
     blocks: { long: 105, deep: 90 }
     plots: { least: 10, most: 22 }
@@ -3618,7 +3679,7 @@ plans:
     often: 4
 covers:
   # Whatever nobody paved is trodden earth. It is met so seldom beside the others that they win wherever one of them suits.
-  - { cover: soil, on: streets, often: 0.001 }
+  - { cover: trodden earth, on: streets, often: 0.001 }
   - {
       cover: paving,
       on: streets,
@@ -3637,7 +3698,22 @@ covers:
       cover: paving,
       on: streets,
       life: { start: 300, end: 1925 },
-      regions: [eastern asia, central america, south america],
+      regions: [eastern asia, south america],
+      reach: { least: 1200, most: 1000000 },
+    }
+  - {
+      cover: paving,
+      on: streets,
+      life: { start: 1530, end: 1925 },
+      regions: [central america],
+      reach: { least: 1200, most: 1000000 },
+    }
+  - {
+      cover: paving,
+      on: streets,
+      life: { start: 300, end: 1530 },
+      regions: [central america],
+      within: { west: -106, south: 14, east: -96.5, north: 24 },
       reach: { least: 1200, most: 1000000 },
     }
   - {
@@ -3650,7 +3726,7 @@ covers:
   - { cover: paving, on: pavements, wide: 2.5, life: { start: 1870 }, reach: { least: 900, most: 1000000 } }
   # The yards of a dense town from Egypt to Japan are bare ground, and no lawns.
   - {
-      cover: soil,
+      cover: trodden earth,
       on: yards,
       life: { start: -12000, end: 1950 },
       regions: [northern africa, western asia, central asia, southern asia, eastern asia],

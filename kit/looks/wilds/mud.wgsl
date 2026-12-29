@@ -6,34 +6,6 @@ const WET_MUD = vec3f(0.12, 0.097, 0.078);
 const CREEK = vec3f(0.03, 0.044, 0.046);
 const IN_CRACK = vec3f(0.03, 0.023, 0.019);
 
-struct Cake {
-  // How much of the pixel lies in the crack beside it, how far down that goes there, from 0 to 1, and how the cake leans.
-  crack: f32,
-  deep: f32,
-  leans: vec2f,
-  // How close to its rim the spot lies, from 0 to 1, and numbers by chance.
-  rim: f32,
-  dice: vec3f,
-  line: f32,
-}
-
-// One cake of dry mud, so many metres across, with a crack of so many metres beside it. It has curled up along its rim.
-fn cake_on(plate: Plate, size: f32, crack: f32, curls: f32, pixel: f32) -> Cake {
-  let seen = smoothstep(0.35, 0.12, pixel / size);
-  let half = 0.5 * crack * (0.5 + 0.5 * fract(7 * (plate.own + plate.next)));
-  let from_rim = plate.edge - half;
-  let wide = 0.24 * size;
-  let rim = smoothstep(wide, 0, from_rim);
-  return Cake(
-    seen * line_in(plate.edge, half, pixel),
-    saturate(1 - plate.edge / max(half, 1e-4)),
-    seen * curls * rim * plate.way,
-    seen * rim,
-    dice_of(plate.own),
-    seen * band(from_rim, 0, 1.2 * pixel, pixel) * smoothstep(10, 60, size / pixel),
-  );
-}
-
 // Where it is wet: the ripples that the last water left, what stands between them, and who has been there since.
 fn wet_on(under: Bed, at: vec2f, hills: vec4f, wet: f32, pixel: f32) -> Bed {
   var bed = under;

@@ -100,8 +100,8 @@ for i in idx:
     r=R[:,i]; e10=10.**np.maximum(0,np.floor(np.log10(np.maximum(r,1)))-1); r=(np.round(r/e10)*e10).astype(int); r[(r>0)&(r<40)]=40; nz=np.nonzero(r)[0]
     if not len(nz): continue
     a,b=nz[0],nz[-1]; v=list(r[a:b+1])+([0] if b<len(Y)-1 else []); top=max(top,r.max())
-    rows.append(f'{re.sub(r"\s*\(.*?\)|`'?|[\u200e\u200f,\"]","",str(name[i])).strip()},{lon[i]:.3f},{lat[i]:.3f},{began[i]+(began[i]<0) if began[i]>-99999 else ""},{Y[a]},{" ".join(map(str,v))}')
-open(out+'/towns.csv','w').write('name,longitude,latitude,first year,from,reach in metres in that year and in each of the years that follow\n'+'\n'.join(rows)+'\n')
+    rows.append(f'{re.sub(r"\s*\(.*?\)|`'?|[\u200e\u200f,\"]","",str(name[i])).strip()},{lon[i]:.3f},{lat[i]:.3f},{began[i]+(began[i]<0) if began[i]>-99999 else ""},,{Y[a]},{" ".join(map(str,v))}')
+open(out+'/towns.csv','w').write('name,longitude,latitude,first year,last year,from,reach in metres in that year and in each of the years that follow\n'+'\n'.join(rows)+'\n')
 print(len(rows),'rows; the widest',top,'m;',round(sum(map(len,rows))/1e3),'KB'); np.savez('kept.npz',i=idx,R=R[:,idx],N=N[:,idx],lon=lon[idx],lat=lat[idx],began=began[idx],name=np.array(name,dtype=str)[idx])
 # The parts of the world
 W_,H=360,180; S=4; r=shapefile.Reader('/home/user/lab/data/places/ne_10m_admin_0_countries.zip'); fn=[x[0] for x in r.fields[1:]]

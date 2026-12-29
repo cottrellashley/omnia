@@ -19,7 +19,7 @@ The reasons and the numbers stand in [D-0182](../decisions/0182-what-stood-here-
 | The ground from above by date | Each spot of a picture may hold an older colour and the year in which it changed | [D-0186](../decisions/0186-the-ground-from-above-by-date.md), [D-0221](../decisions/0221-the-ground-changes-spot-by-spot.md) |
 | The past is told more coarsely | The older picture has half as many pixels each way | [D-0212](../decisions/0212-the-past-may-be-told-more-coarsely.md) |
 | The whole Earth since 10,000 BC: the sea comes back, woods give way to fields, cities light up | Pictures from above, folded from sheets that the scripts in `lab/known` draw | [the log](../log/2026-12-29-the-earth-since-10000-bc.md) |
-| What lay where for 800,000 years: 24 kinds of ground, fields and pastures on 14 dates, the climate of cold and warm times. Beside it 8,176 real towns with their reach since 9,500 BC | Maps of one degree and a table of towns. `lab/known` and `lab/towns` made them. A page of our world carries them | [D-0246](../decisions/0246-known-ground-comes-before-the-climate.md), [D-0247](../decisions/0247-towns-by-place-and-reach.md) |
+| What lay where for 800,000 years: 24 kinds of ground, fields and pastures on 14 dates, the climate of cold and warm times. Beside it 8,347 real towns with their reach since 9,500 BC | Maps of one degree and a table of towns. `lab/known` and `lab/towns` made them. A page of our world carries them | [D-0246](../decisions/0246-known-ground-comes-before-the-climate.md), [D-0247](../decisions/0247-towns-by-place-and-reach.md) |
 
 **Known ground is drawn since 29 December 2026.** The ground that the engine makes by rule goes by it first ([D-0257](../decisions/0257-fields-by-rule.md)). [Fields by rule](fields-by-rule.md) tells how, and what is missing.
 
@@ -62,7 +62,7 @@ The order of the steps, with the scripts in `lab/known` and `lab/towns`:
 1. `hyde.py`, `eco.py`, `krapp_look.py` and `icedates.py` read the downloads and write arrays.
 2. `natural2.py`, `dates.py`, `before.py` (one run for each side of the globe) and `sheets_before.py` draw the sheets of the Earth before today. `fold_before.ts.txt` folds them.
 3. `grown.py` and `known.py` make the maps of the known ground. `known_recipe.py` puts them into the recipe. **It writes the whole file,** so save the part about the towns first.
-4. `master.py`, `people.py`, `reach.py` and `towns.py` make the table of the towns. `true_places.py` then puts each town where it stood. It needs only the table and one file of the package geonamescache, so it can be run on the table of today as well. A town that stands wrong gets a line in `misplaced.csv` or `old-middles.csv` beside it. Then write the new hash into `content/cosmos/known-ground.yaml`: the cook says which it is.
+4. `master.py`, `people.py`, `reach.py` and `towns.py` make the table of the towns. `true_places.py` then puts each town where it stood. It needs only the table and one file of the package geonamescache, so it can be run on the table of today as well. A town that stands wrong gets a line in `misplaced.csv` or `old-middles.csv` beside it. An old town that is missing, or that has wrong years, gets a line in `famous.csv`, with its years and its reach. Then write the new hash into `content/cosmos/known-ground.yaml`: the cook says which it is.
 
 These scripts are kept as they were run. They hold paths of the machine that they ran on, and read some of their lines out of each other. Take them as a record of the method, and not as tools.
 
