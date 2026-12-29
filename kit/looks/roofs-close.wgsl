@@ -21,9 +21,10 @@ const PLACE = vec2f(3.7, 3.2);
 const OFTEN_ON_ROOFS = 0.62;
 
 fn with_things(roof: Painted, on: OnRoof) -> Painted {
-  if !on.is_level { return roof; }
+  if !CLOSE || !on.is_level { return roof; }
   let flat = on_its_back(on);
-  let close = close_to(flat);
+  // These things are wide and stand on an empty roof, so they come out more slowly than the depth of a wall.
+  let close = 1 - smoothstep(0.02, 0.07, max(on.pixel.x, on.pixel.y));
   if close == 0 { return roof; }
   var result = with_grains(roof, on);
   let place = vec2i(floor(on.at / PLACE));
@@ -95,7 +96,7 @@ fn with_cooler(roof: Painted, at: vec2f, chance: vec3f, on: OnWall) -> Painted {
   let many = select(1.0, 2.0, chance.z > 0.55);
   let half = vec2f(0.44 * many + 0.05, 0.46);
   let high = 0.62;
-  let metal = mix(vec3f(0.33, 0.335, 0.325), vec3f(0.46, 0.45, 0.42), chance.y);
+  let metal = mix(vec3f(0.29, 0.295, 0.29), vec3f(0.41, 0.4, 0.375), chance.y);
   let slits = stripe(at.y / 0.07, 0, 0.42, on.pixel.y / 0.07) * (1 - lost(on.pixel.y / 0.07));
   var result = with_standing(roof, at, half, high, metal * (1 - 0.3 * slits), on);
   let top = at + high * on.behind;

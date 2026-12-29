@@ -8,7 +8,7 @@ import { DRAWN, FILLED, NOISE, STRIPES } from '../../../kit/shaders/pieces.ts';
 import code from './ask.wgsl?raw';
 
 /** What the chip can be asked. The comments of `ask.wgsl` say what each of them answers. */
-export type Asked = 'wall' | 'roof' | 'block' | 'opening' | 'bricks' | 'told';
+export type Asked = 'wall' | 'roof' | 'block' | 'opening' | 'blind' | 'bricks' | 'told';
 
 type Pair = readonly [number, number];
 type Three = readonly [number, number, number];

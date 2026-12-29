@@ -25,6 +25,9 @@ fn shop_at(along: f32, on: OnWall) -> Shop {
   return Shop(wide, along - (which + 0.5) * wide, strewn(vec3i(i32(which), on.seed, 100 + on.side)), number);
 }
 
+// How much of the sky a pane shows with goods behind it.
+const GLASS_OF_SHOP = 0.55;
+
 // How high the panes begin, in metres, and where they end, as a share of the height that the shops take. Then where the
 // sign begins and ends, and half of how much of its shop a pane and a sign are wide.
 const SILL = 0.45;
@@ -54,12 +57,14 @@ fn with_flat_shops(wall: Painted, on: OnWall, shop: Shop) -> Painted {
 
   let foot = band(on.at.y, on.walls.x - 1, high - 0.5, on.pixel.y);
   let front = covered_by(wall, front_of(on), foot);
-  var colour = mix(front.colour, vec3f(0.025, 0.027, 0.03), pane);
+  // What is shown behind the panes makes them lighter than a window, and hides some of the sky in them.
+  var colour = mix(front.colour, vec3f(0.105, 0.095, 0.085), pane);
   colour = mix(colour, front.colour, bars);
   colour = mix(colour, mix(vec3f(0.14, 0.13, 0.13), sign_of(shop.chance.x), known), 0.9 * sign);
   let clear = pane * (1 - bars);
   let gives = light_of(shop) * (clear + 0.3 * sign * step_of(shop.chance.x, 0.5, known)) * mix(0.75, step(0.25, shop.chance.z), known);
-  return Painted(colour, max(front.glass, 0.95 * clear), front.gives + gives, front.open, front.lamp);
+  let open = front.open * (1 - 0.35 * clear);
+  return Painted(colour, max(front.glass, GLASS_OF_SHOP * clear), front.gives + gives, open, front.lamp * (1 - 0.3 * clear));
 }
 
 // What the pillars of a shop are made of, and the wall under its panes.
@@ -163,7 +168,7 @@ fn with_panes(wall: Painted, off: vec2f, half: vec2f, is_lit: f32, on: OnWall, s
     + lamp_on_side(vec2f(0, 1), on) * reaches * sides.floor + reaches * (sides.through - lights) + seen.lamp * lights;
   result.glass = wall.glass * (1 - hole) + seen.glass * lights;
   result.gives = wall.gives * (1 - hole) + seen.gives * lights;
-  result.open = wall.open * (1 - 0.35 * hole);
+  result.open = mix(wall.open, 0.65, hole);
   let rims = in_box(at_pane, half - 0.05 + on.pen, on.pixel) - in_box(at_pane, half - 0.05, on.pixel);
   let line = (round - hole) * line_at_an_edge(0.4, on.pen) + 0.7 * min(rims, sides.through) * line_at_an_edge(0.06, on.pen);
   return covered_by(result, vec3f(0), line * on.inked);
@@ -193,8 +198,11 @@ fn on_show(off: vec2f, half: vec2f, is_lit: f32, on: OnWall, shop: Shop) -> Pain
   let reaches = in_box(off + depth * (way - on.behind), half, on.pixel + 0.03 * depth);
   let colour = mix(mix(back, ground, floors), goods.rgb, goods.a);
   // Little of the sky comes in to them by day. At night the lamp of the shop hangs over them.
-  let gives = light_of(shop) * is_lit * (0.35 + 1.9 * colour) * mix(1, 0.75, goods.a);
-  return Painted(colour * mix(0.4, 0.75, reaches), 0.45, gives, 1, reaches);
+  let gives = light_of(shop) * is_lit * (0.55 + 2.8 * colour) * mix(1, 0.75, goods.a);
+  // The pane before them shows some of the sky, and more of it in two streaks.
+  let streak = sky_in_pane(off - PANE * into, 3.1, shop.chance.x, on.pixel.x);
+  let shown = colour * mix(0.34, 0.64, reaches);
+  return Painted(mix(shown, BRIGHT_SKY, 0.5 * streak), GLASS_OF_SHOP, gives, 1, reaches);
 }
 
 // The goods in a shop window: chests, vases and figures that wear clothes, each on a place of its own. `at` counts from the
@@ -254,15 +262,16 @@ fn with_door(wall: Painted, off: vec2f, half: vec2f, is_lit: f32, on: OnWall, sh
   let on_floor = in_box(off + to_floor * (way - on.behind), half + vec2f(0, 0.05), on.pixel + 0.02);
   let shines = light_of(shop) * is_lit;
   let ends = vec3f(0.05, 0.053, 0.058);
+  let glass = mix(vec3f(0.03, 0.032, 0.035), BRIGHT_SKY, 0.7 * sky_in_pane(at, 2.6, shop.chance.y, on.pixel.x));
   var result = wall;
   result.colour = wall.colour * (1 - hole) + vec3f(0.2, 0.19, 0.18) * sides.floor + ends * sides.side
-    + mix(frame, vec3f(0.5, 0.36, 0.14), handle) * (sides.through - lights) + vec3f(0.03, 0.032, 0.035) * lights;
+    + mix(frame, vec3f(0.5, 0.36, 0.14), handle) * (sides.through - lights) + glass * lights;
   result.colour = mix(result.colour, vec3f(0.5, 0.36, 0.14), handle * lights / max(hole, 0.001));
   result.lamp = wall.lamp * (1 - hole) + lamp_on_side(vec2f(0, 1), on) * on_floor * sides.floor
     + lamp_on_side(vec2f(sign(on.behind.x), 0), on) * sides.side + reaches * sides.through;
   result.glass = wall.glass * (1 - hole) + 0.8 * lights + 0.6 * sides.side;
   result.gives = wall.gives * (1 - hole) + shines * (0.7 * lights + 0.5 * sides.side + 0.1 * sides.floor);
-  result.open = wall.open * (1 - 0.5 * hole);
+  result.open = mix(wall.open, 0.5, hole);
   let rims = max(in_box(at, half + on.pen, on.pixel) - in_box(at, half, on.pixel), 0) * hole;
   let line = (round - hole) * line_at_an_edge(DOOR_BACK, on.pen) + 0.6 * rims * line_at_an_edge(0.3, on.pen);
   return covered_by(result, vec3f(0), line * on.inked);

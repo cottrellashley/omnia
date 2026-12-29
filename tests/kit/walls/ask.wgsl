@@ -102,6 +102,17 @@ fn opening(@builtin(global_invocation_id) at: vec3u) {
   write(at, Painted(vec3f(seen.through, seen.floor, seen.side), 0, vec3f(0), 1, 1));
 }
 
+// What the eye meets of the blinds before the shops of a front: how much of a pixel lies on the slope of one, how much on
+// its flap, and how far out that is. Then the share by chance that says whether that shop has a blind.
+@compute @workgroup_size(8, 8)
+fn blind(@builtin(global_invocation_id) at: vec3u) {
+  var on = there(at.xy);
+  on.floors = vec2f(ends_of(asked.sort, on.walls.x, on.walls.y).shops, on.walls.y);
+  on.cell = vec2f(on.edge / asked.bays, asked.floor_high);
+  let met = met_cloth(on.behind, on.pixel, on);
+  write(at, Painted(vec3f(met.slope, met.flap, met.far), met.shop.chance.y, vec3f(0), 1, 1));
+}
+
 // The brick that lies there, and how much of the pixel is on it.
 @compute @workgroup_size(8, 8)
 fn bricks(@builtin(global_invocation_id) at: vec3u) {

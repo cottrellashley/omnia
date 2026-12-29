@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { type OpenPage, type PinnedBrowser, startBrowser } from '../../tools/browser/browser.ts';
 import { chances } from '../brain/views.ts';
 import { isShadedBy, metInOpening, metOfBlock, type ThingOnWall } from '../oracles/blocks.ts';
+import { type Blind, metOfBlind } from '../oracles/cloth.ts';
 import type { Asked, Stretch } from './walls/page.ts';
 
 /*
@@ -152,6 +153,34 @@ describe('what stands out of a wall and what lies back in it', () => {
     }
   });
 
+  test('a blind of cloth hangs before a shop where a line to the eye meets it', async () => {
+    // One shop takes this front, and its panes and its sign take 4.4 m of it.
+    const blind: Blind = { top: 0.675 * 4.4, half: 0.455 * 9, out: 1.15, falls: 0.85, flap: 0.24 };
+    const pixel = 0.05;
+    let have = 0;
+    for (let seed = 1; seed <= 16; seed += 1) {
+      const behind = [lots.between(-1, 1), lots.between(0.5, 1.5)] as const;
+      const begins = [4.5 - (SIDE / 2) * pixel, 1.6 - (SIDE / 2) * pixel] as const;
+      const told = await ask('blind', { seed, behind, begins, pixel: [pixel, pixel] }, [SIDE, SIDE]);
+      const chance = told[SIDE / 2]?.glass ?? 0;
+      if (chance < 0.72) {
+        expect(told.every(({ colour: [slope, flap] }) => slope + flap === 0)).toBe(true);
+        continue;
+      }
+      have += 1;
+      const slow = inPixels(pixel, ([along, up]) => {
+        const met = metOfBlind(blind, [along, up + 1.6], behind);
+        return [met === 'slope' ? 1 : 0, met === 'flap' ? 1 : 0];
+      });
+      expectAlike(
+        told.map(({ colour: [slope, flap] }) => [slope, flap]),
+        slow,
+        { seed, behind },
+      );
+    }
+    expect(have).toBeGreaterThan(1);
+  });
+
   test('the shared picture keeps how much of the sky and of the lamp is left, each to 1/255', async () => {
     const told = await ask('told', {}, [256, 256]);
     for (const [nth, { colour }] of told.entries()) {
@@ -222,16 +251,19 @@ describe('a wall of brick', () => {
 });
 
 describe('on the way to a wall', () => {
-  const sorts = [
-    { sort: 'punched', seed: 5 },
-    { sort: 'punched', seed: 11 },
-    { sort: 'house', seed: 3 },
-    { sort: 'piers', seed: 8 },
+  const places: { what: string; asked?: Asked; sort: string; seed: number; middle: Pair }[] = [
+    { what: 'a window with stone round it', sort: 'punched', seed: 5, middle: [1.5, 9.4] },
+    { what: 'a window without', sort: 'punched', seed: 11, middle: [1.5, 9.4] },
+    { what: 'the boards of a small house', sort: 'house', seed: 3, middle: [1.5, 9.4] },
+    { what: 'pillars', sort: 'piers', seed: 8, middle: [1.5, 9.4] },
+    { what: 'iron stairs', sort: 'punched', seed: 5, middle: [4.5, 9.4] },
+    { what: 'the panes of a shop', sort: 'punched', seed: 5, middle: [3.5, 1.7] },
+    { what: 'the door of a shop and its sign', sort: 'glass', seed: 5, middle: [7.8, 2.9] },
+    { what: 'what stands on a level roof', asked: 'roof', sort: 'gravel', seed: 7, middle: [8.6, 14] },
   ];
 
-  test.each(sorts)('nothing jumps before a $sort wall of house $seed', async ({ sort, seed }) => {
+  test.each(places)('nothing jumps before $what', async ({ asked = 'wall', sort, seed, middle }) => {
     // Six steps go to each halving. At every one of them, the same square of the wall has nearly the same colour.
-    const middle = [1.5, 9.4] as const;
     const many = 48;
     let before: Three | undefined;
     for (let step = 0; step <= 36; step += 1) {
@@ -241,11 +273,10 @@ describe('on the way to a wall', () => {
         const count = 8 * Math.ceil((many * shown) / pixel / 8);
         const begins = [middle[0] - (count / 2) * pixel, middle[1] - (count / 2) * pixel] as const;
         const isClose = pixel < 0.07;
-        const all = await ask(
-          'wall',
-          { sort, seed, begins, pixel: [pixel, pixel], isClose, pen: 3 * pixel },
-          [count, count],
-        );
+        const all = await ask(asked, { sort, seed, begins, pixel: [pixel, pixel], isClose, pen: 3 * pixel }, [
+          count,
+          count,
+        ]);
         const half = (many * shown) / 2;
         return mean(
           all,
@@ -261,10 +292,15 @@ describe('on the way to a wall', () => {
     }
   });
 
-  test('both ways to draw a wall give the same where the one takes over from the other', async () => {
-    const stretch = { pixel: [0.07, 0.07], begins: [0.4, 5] } as const;
-    const far = await ask('wall', { ...stretch, isClose: false }, [96, 96]);
-    const close = await ask('wall', { ...stretch, isClose: true }, [96, 96]);
+  test.each([
+    { what: 'a wall', asked: 'wall', sort: 'punched', begins: [0.4, 5] },
+    { what: 'a row of shops', asked: 'wall', sort: 'punched', begins: [0.4, -1] },
+    { what: 'a roof', asked: 'roof', sort: 'gravel', begins: [0.4, 5] },
+  ] as const)('both ways to draw $what give the same where the one takes over', async (one) => {
+    const { asked, sort, begins } = one;
+    const stretch = { pixel: [0.07, 0.07], begins, sort } as const;
+    const far = await ask(asked, { ...stretch, isClose: false }, [96, 96]);
+    const close = await ask(asked, { ...stretch, isClose: true }, [96, 96]);
     for (const [nth, one] of close.entries()) {
       for (const [part, each] of one.colour.entries())
         expect(each).toBeCloseTo(far[nth]?.colour[part] ?? 0, 5);
