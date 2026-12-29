@@ -5,9 +5,9 @@ import type { ExactDate } from './time/dates.ts';
 import { notchAt } from './time/notches.ts';
 
 /**
- * The outlines of one layer of a map, whole. Whoever has to know which plate lies under a place asks for them, because no
- * tile can tell. A tile shows one plate, and only as finely as its level. Where two outlines lie over each other, the
- * first of them counts.
+ * The outlines of one layer of a map, whole. Whoever has to know which plate lies under a place, or what the ground is made
+ * of there, asks for them, because no tile can tell. A tile shows one plate, and only as finely as its level. Where two
+ * outlines lie over each other, the first of them counts.
  */
 export interface LayerOutlines {
   readonly layer: string;
@@ -29,8 +29,10 @@ export interface OutlinesLink {
 }
 
 /**
- * The page that tells which plate lies under a place at a date. It holds what each layer shows from its own date on, and
- * every later key up to the next page. A map without a layer that moves and is always shown has none.
+ * The page that tells which plate lies under a place at a date, and what the ground is made of there. It holds what each
+ * layer shows from its own date on, and every later key up to the next page. Where the keys of a layer go over into each
+ * other, it holds the one after that as well. A layer that is shown only when asked is not on it. Of the others it holds
+ * those that move, and those that say what they are made of. A map without any of these has none.
  */
 export function pageOfOutlinesAt(
   { outlines = [] }: Pick<MapOutside, 'outlines'>,

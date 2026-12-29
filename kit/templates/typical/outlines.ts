@@ -34,7 +34,7 @@ export function outlinesIn(net: Net): Outline[] {
     else if (area < 0) holes.push(line);
   }
   const last = net.across - 1;
-  const outlines = round.map((line): Outline => ({ line, cuts: cutsAlong(line, last) }));
+  const outlines = round.map((line): Outline => ({ line, cuts: cutsAlong(line, 0, last) }));
   if (holes.length === 0) return outlines;
   const areas = outlines.map((outline) => ({
     outline,
@@ -51,11 +51,11 @@ export function outlinesIn(net: Net): Outline[] {
   return areas.map(({ outline, holes }) => openedTo(outline, holes));
 }
 
-/** Which ways of a line run along the rim of a net. */
-function cutsAlong(line: readonly Offset[], last: number): boolean[] {
+/** Which ways of a line run along the rim of a net, whose sides lie at these two places both ways. */
+export function cutsAlong(line: readonly Offset[], first: number, last: number): boolean[] {
   return line.map(([x, y], at) => {
     const [toX, toY] = line[(at + 1) % line.length] as Offset;
-    return (x === toX && (x === 0 || x === last)) || (y === toY && (y === 0 || y === last));
+    return (x === toX && (x === first || x === last)) || (y === toY && (y === first || y === last));
   });
 }
 

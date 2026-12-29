@@ -1,5 +1,5 @@
-import { LOOKS_OF_GROUNDS, looksOfWild } from '../../../../kit/looks/cover.ts';
-import { numberOfGround, WILDS } from '../../../../kit/looks/grounds.ts';
+import { LOOKS_OF_GROUNDS, looksBuiltLate } from '../../../../kit/looks/cover.ts';
+import { drawnLikeLate, numberOfGround } from '../../../../kit/looks/grounds.ts';
 import { DRAWN, EYE, LAID, NOISE, STRIPES } from '../../../../kit/shaders/pieces.ts';
 
 const code = (look: number, pixel: number) => `
@@ -18,7 +18,7 @@ const PIXEL = ${pixel};
 fn weigh(@builtin(global_invocation_id) id: vec3u) {
   let from_middle = vec2f(id.xy) * PIXEL;
   let place = asked.middle + from_middle;
-  let ground = look_at(${look}u, Spot(place, asked.close + from_middle, place, place, vec2f(PIXEL), 0, 0, PIXEL, asked.chance.x, asked.further, vec4f(1, 0, 0, 0)));
+  let ground = look_at(${look}u, Spot(place, asked.close + from_middle, place, place, vec2f(PIXEL), 0, 0, PIXEL, asked.chance.x, asked.further, vec4f(1, 0, 0, 0), vec2f(0.8, 0.6)));
   textureStore(onto, id.xy, vec4f(ground.colour, ground.ink));
   textureStore(second, id.xy, vec4f(ground.leans, ground.gloss, ground.much));
 }
@@ -34,7 +34,7 @@ device.addEventListener('uncapturederror', ({ error }) => console.error(error.me
 
 globalThis.weigh = async (look, pixel) => {
   const number = numberOfGround(look);
-  const looks = WILDS.has(number) ? looksOfWild(number) : LOOKS_OF_GROUNDS;
+  const looks = drawnLikeLate(number) !== undefined ? looksBuiltLate(number) : LOOKS_OF_GROUNDS;
   const pieces = [EYE, LAID, NOISE, STRIPES, DRAWN, looks].map((one) => one.code);
   const module = device.createShaderModule({ code: [code(number, pixel), ...pieces].join('\n') });
   const { messages } = await module.getCompilationInfo();

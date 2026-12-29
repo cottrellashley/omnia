@@ -20,12 +20,14 @@ let shown: OpenPage;
 let host: Server;
 let base: string;
 let content: MadeUpPage[];
+/** What the host has. */
+let held: Map<string, MadeUpPage>;
 /** How often the host was asked for each page. */
 const asked = new Map<string, number>();
 
 beforeAll(async () => {
   content = await Promise.all(Array.from({ length: PAGES }, (_, at) => contentPage(`page ${at}`)));
-  const held = new Map(
+  held = new Map(
     [...content, await directoryPage(ADDRESS, 'all the names')].map((page) => [page.name, page]),
   );
   host = createServer(({ url = '' }, answer) => {
@@ -117,6 +119,21 @@ test('faults are switched on and off while the workers run', async () => {
   expect((await coming).outcomes.map(({ words }) => words)).toEqual(
     content.slice(10, 20).map((_, at) => `page ${10 + at}`),
   );
+});
+
+test('a page that the host lacked before comes as soon as it has it, though the browser kept the word', async () => {
+  const late = await contentPage('a page that comes with the next world');
+  expect((await run([late])).outcomes).toMatchObject([{ failed: 'not there' }]);
+  // The host itself has said so, and is asked no more than once.
+  expect(times()).toBe(1);
+  held.set(late.name, late);
+  await shown.page.evaluate((base) => globalThis.fetching.start(base, 1), base);
+  const words = 'a page that comes with the next world';
+  expect((await run([late])).outcomes).toMatchObject([{ words, cameOverLine: true }]);
+  // From then on the browser has the page, and not the old word.
+  await shown.page.evaluate((base) => globalThis.fetching.start(base, 1), base);
+  expect((await run([late])).outcomes).toMatchObject([{ words, cameOverLine: false }]);
+  expect(times()).toBe(2);
 });
 
 test('a page that the host lacks is not there, and a host that is gone gives no answer', async () => {

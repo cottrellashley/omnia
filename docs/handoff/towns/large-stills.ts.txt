@@ -1,0 +1,39 @@
+// The same as `npm run look`, in pictures of any size: <root> <cooked world> <a file with places> <folder> <across>x<down>
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { basename, join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+const [root, world, list, into, size] = process.argv.slice(2) as [string, string, string, string, string];
+const at = (path: string) => pathToFileURL(`${root}/${path}`).href;
+const { WINDOW } = await import(at('tools/prove/steps.ts'));
+const [across, down] = size.split('x').map(Number) as [number, number];
+Object.assign(WINDOW, { across, down });
+Object.assign(WINDOW.quality, { across, down });
+const { shelfIn } = await import(at('cook/shelf.ts'));
+const { byDay } = await import(at('tools/prove/by-day.ts'));
+const { openRelease } = await import(at('tools/prove/release.ts'));
+const { openScreen } = await import(at('tools/prove/screen.ts'));
+const places = JSON.parse(readFileSync(list, 'utf8'));
+const shelf = shelfIn(join(world, 'pages'));
+const release = await openRelease(shelf, basename(resolve(world)));
+const screen = await openScreen(root, shelf);
+mkdirSync(into, { recursive: true });
+try {
+  for (const { name, widths, ...place } of places) {
+    try {
+      const { view, high = 0 } = await byDay(release, place);
+      console.log(`${name}, with the sun ${Math.round(high)} degrees high`);
+      for (const width of widths) {
+        const start = performance.now();
+        const plan = await release.planned({ ...view, width }, WINDOW);
+        const took = Math.round(performance.now() - start);
+        const path = join(into, `${name}-${width}.png`);
+        writeFileSync(path, await screen.picture(plan));
+        console.log(`  ${path}. Its pages and its plan took ${took} ms.`);
+      }
+    } catch (fault) {
+      console.log(`  FAULT over ${name}: ${(fault as Error).stack?.split('\n').slice(0, 6).join('\n')}`);
+    }
+  }
+} finally {
+  await screen.close();
+}

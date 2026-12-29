@@ -120,6 +120,51 @@ describe('where the samples lie', () => {
   });
 });
 
+describe('the light that an eye lets in over level ground', () => {
+  const way = wayOf(4, 'block');
+  const used = (height: number, reaches: number, side = GROUND) => {
+    const outside = { ...OUTSIDE, lamp: lampSeen(GROUND, [40, height]) };
+    const view = { width: reaches * first(way).reach, side, lies: liesIn([0, 0, 1]), outside };
+    return samplesIn(way, view, WINDOW)?.used ?? 1;
+  };
+  /** How much of the light of a lamp at that height, in degrees, comes to level ground. */
+  const comes = (height: number) => Math.max(0, Math.sin((height * Math.PI) / 180));
+
+  test('makes the ground as light under a low lamp as under a high one, where a camera sees it', () => {
+    for (let height = 7; height < 44.4; height += 0.3) {
+      expect(comes(height) * used(height, 5), `${height} degrees`).toBeCloseTo(0.7, 9);
+    }
+  });
+
+  test('leaves a high lamp as it is, and the night dark', () => {
+    for (const height of [-90, -30, -5, 0, 45, 60, 90]) expect(used(height, 5), `${height} degrees`).toBe(1);
+  });
+
+  test('only ever grows as a lamp comes up, and by small steps', () => {
+    for (let [height, before] = [0, 0]; height < 90; height += 0.1) {
+      const light = comes(height) * used(height, 5);
+      expect(light - before, `${height} degrees`).toBeGreaterThan(-1e-9);
+      expect(light - before, `${height} degrees`).toBeLessThan(0.03);
+      before = light;
+    }
+  });
+
+  test('is the same however a hand turns the sample', () => {
+    for (const reaches of [9, 2.9, 2.4, 1]) expect(used(10, reaches, [130, -70])).toBe(used(10, reaches));
+  });
+
+  test('comes on the way in, by small steps, as the picture goes over to what a camera sees', () => {
+    expect(used(10, 40)).toBe(1);
+    for (let [reaches, before] = [40, 1]; reaches > 1; reaches /= 1.01) {
+      const now = used(10, reaches);
+      expect(now / before, `${reaches} reaches`).toBeGreaterThan(1 - 1e-9);
+      expect(now / before, `${reaches} reaches`).toBeLessThan(1.03);
+      before = now;
+    }
+    expect(used(10, 1)).toBeCloseTo(0.7 / comes(10), 9);
+  });
+});
+
 describe.each([
   ['a heap', 'heap', OPENS],
   ['a block', 'block', BLOCK],
@@ -262,6 +307,24 @@ function numbersOf(seen: SamplesSeen): Map<string, number> {
   note('seen', { ...seen, samples: undefined });
   return all;
 }
+
+test.each(['heap', 'block'] as const)(
+  'the ground goes over to what a camera sees from where %s begins',
+  (kind) => {
+    const way = wayOf(3, kind);
+    const natural = (reaches: number) => {
+      const view = { width: reaches * first(way).reach, side: GROUND, lies: LIES, outside: OUTSIDE };
+      return samplesIn(way, view, WINDOW)?.natural ?? 0;
+    };
+    for (let [reaches, before] = [60, 0]; reaches > 1; reaches /= 1.01) {
+      const now = natural(reaches);
+      expect(now - before, `${reaches} reaches`).toBeGreaterThanOrEqual(0);
+      expect(now - before, `${reaches} reaches`).toBeLessThan(0.03);
+      before = now;
+    }
+    expect(natural(8)).toBe(1);
+  },
+);
 
 test('nothing jumps on the way down', () => {
   const window: Window = WINDOW;

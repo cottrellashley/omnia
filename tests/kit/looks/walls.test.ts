@@ -13,6 +13,9 @@ test('every sort of wall has a name and a number of its own, and pages that are 
     'works',
     'house',
     'mud',
+    'windowed',
+    'timber',
+    'parade',
   ]);
   for (const [number, { name }] of WALLS.entries()) expect(numberOfWalls(name)).toBe(number);
 });

@@ -105,19 +105,45 @@ function betweenIn(
   return [(header.lowest + least - more) * header.step, (header.lowest + most + more) * header.step];
 }
 
-/**
- * What a picture shows of a tile. `highAt` gives how far a part of it lies from the middle of the ball at least and at most.
- * Of a tile that lies wholly beside the picture it shows nothing.
- */
-export function shownOf(
+/** What a picture shows of a tile. Of one that lies wholly beside the picture it shows nothing. */
+export function shownOf(sight: Sight, tile: Tile, highAt: HighAt): Box | undefined {
+  const box: [number, number, number, number] = [...NOTHING];
+  eachShown(sight, tile, highAt, (own) => {
+    for (const axis of [0, 1] as const) {
+      box[axis] = Math.min(box[axis], own[axis]);
+      box[axis + 2] = Math.max(box[axis + 2] as number, own[axis + 2] as number);
+    }
+  });
+  return box[0] <= box[2] ? box : undefined;
+}
+
+/** How far from the middle of the ball the lowest and the highest place lies that a picture may show of a tile. */
+export function reachesShown(
   sight: Sight,
   tile: Tile,
-  highAt: (part: number) => readonly [low: number, high: number],
-): Box | undefined {
+  highAt: HighAt,
+): readonly [low: number, high: number] | undefined {
+  let [least, most] = [Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY];
+  eachShown(sight, tile, highAt, (_, part) => {
+    const [low, high] = highAt(part);
+    [least, most] = [Math.min(least, low), Math.max(most, high)];
+  });
+  return least <= most ? [least, most] : undefined;
+}
+
+/** How far a part of a tile lies from the middle of the ball at least and at most. */
+type HighAt = (part: number) => readonly [low: number, high: number];
+
+/** Goes through the parts of a tile that a picture may show, with what it shows of each. */
+function eachShown(
+  sight: Sight,
+  tile: Tile,
+  highAt: HighAt,
+  see: (own: readonly [number, number, number, number], part: number) => void,
+): void {
   const { at, halves } = sight;
   const radius = Math.hypot(...at);
   const corners = cornersOfTile({ ...sight, radius }, tile);
-  const box: [number, number, number, number] = [...NOTHING];
   for (let part = 0; part < PARTS * PARTS; part += 1) {
     const [column, row] = [part % PARTS, Math.floor(part / PARTS)];
     const [low, high] = highAt(part);
@@ -142,13 +168,8 @@ export function shownOf(
       own[axis] = Math.max(Math.min(...ends), -halves[axis] - Math.max(one, other, third, last));
       own[axis + 2] = Math.min(Math.max(...ends), halves[axis] - Math.min(one, other, third, last));
     }
-    if (own[0] > own[2] || own[1] > own[3]) continue;
-    for (const axis of [0, 1] as const) {
-      box[axis] = Math.min(box[axis], own[axis]);
-      box[axis + 2] = Math.max(box[axis + 2] as number, own[axis + 2] as number);
-    }
+    if (own[0] <= own[2] && own[1] <= own[3]) see(own, part);
   }
-  return box[0] <= box[2] ? box : undefined;
 }
 
 const NOTHING: Box = [

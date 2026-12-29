@@ -80,7 +80,7 @@ export function sceneOf(known: Known, view: View, window: Window): Scene | undef
   const standing = once(() => staysAsked(known, view, window, balls, grounds));
   const years = once(() => yearsIn(here, stand));
   const yearOn = (ball: Id) => years()(ball);
-  const under = once(() => underMiddle(known, view.date, grounds, standing, yearOn));
+  const under = once(() => underMiddle(known, view.date, { balls, grounds, asked: standing, yearOn }));
   return {
     stand,
     ways,

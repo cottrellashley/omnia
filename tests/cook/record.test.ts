@@ -233,13 +233,13 @@ describe('the record names the pages that a change can reach, and few others', (
       ofMaps((map) => ({ ...map, layers: map.layers.map((layer) => ({ ...layer, look: 'sand' })) })),
     ],
     [
-      'a layer that no longer grows has other tiles, and the same cover',
-      ['outsides', 'root', 'thing', 'tile', 'tiles'],
+      'a layer that no longer grows has other tiles and other outlines, and the same cover',
+      ['outlines', 'outsides', 'root', 'thing', 'tile', 'tiles'],
       ofMaps((map) => ({ ...map, layers: map.layers.map((layer) => ({ ...layer, change: 'jumps' })) })),
     ],
     [
-      'a globe that begins later has tiles from then on, and its name is found from then on',
-      ['cover', 'names', 'outsides', 'root', 'thing', 'tile', 'tiles'],
+      'a globe that begins later has tiles and outlines from then on, and its name is found from then on',
+      ['cover', 'names', 'outlines', 'outsides', 'root', 'thing', 'tile', 'tiles'],
       ofThings((thing) => ({ ...thing, life: { ...thing.life, start: aDayLater(thing.life.start) } })),
     ],
     [

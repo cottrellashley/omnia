@@ -169,13 +169,15 @@ export function samplesIn(way: WayDown, view: ViewWithin, window: Window): Sampl
   });
   const opening = from < to ? openingOf(steps, depth, view, window, axes, flat) : undefined;
   const cut = alone < 1 ? cutOf(way, view, axes, alone) : laidOver(way, depth, view, window);
+  const natural = naturalIn(steps, view);
   return {
     samples: shown,
     ...(opening && { opening }),
     ...(cut && { cut }),
     perspective: flat,
     lamp: lampFor(view, axes, alone),
-    natural: naturalIn(steps, view),
+    natural,
+    used: usedTo(view, natural),
   };
 }
 
@@ -183,8 +185,23 @@ export function samplesIn(way: WayDown, view: ViewWithin, window: Window): Sampl
 function naturalIn(steps: readonly StepDown[], { width, share = 1 }: ViewWithin): number {
   const { reach } = steps[0] as StepDown;
   const [from, to] = TURNS_NATURAL;
-  return share * softly(goneFrom(from * reach, to * reach, width));
+  return share * softly(goneFrom(Math.min(from * reach, opensAt(steps, 0)), to * reach, width));
 }
+
+/**
+ * How many times as much light the eye lets in. A drawn ground is as light at every hour of the day, and one that a camera sees
+ * is not. So where the lamp stands low, snow would go grey as the one goes over into the other, and white again by the lamp of
+ * the sample. An eye gets used to a low lamp instead. It does not turn night into day.
+ */
+function usedTo({ outside, lies }: ViewWithin, natural: number): number {
+  if (!outside?.lamp) return 1;
+  // No hand turns the surface, so this looks at it as it lies there.
+  const rise = dot(outside.lamp, seen(axesSeenFrom(outside.side, outside.turned, lies), [0, 0, 1]));
+  const times = Math.max(1, USED_TO / Math.max(rise, LOWEST));
+  return 1 + natural * softly(partOf(rise, 0, LOWEST)) * (times - 1);
+}
+/** How high a lamp stands whose light an eye takes as it is, and the lowest one that it gets used to in full. Both are sines. */
+const [USED_TO, LOWEST] = [0.7, 0.12] as const;
 
 /** How much perspective the picture has. A sample that lies in a flat view of the ground is as flat, until it stands alone. */
 function perspectiveOf(steps: readonly StepDown[], view: ViewWithin): number {
@@ -387,7 +404,11 @@ function axesFor(steps: readonly StepDown[], view: ViewWithin): Axes {
   const { outside, turned = 0, lies } = view;
   const free = turnsFreely(steps, view);
   const left = outside ? (1 - free) * (outside.turned ?? 0) + free * turned : turned;
-  const eye = turnedLeft(lookingFrom(sideSeen(steps, view)), left);
+  return axesSeenFrom(sideSeen(steps, view), left, lies);
+}
+
+function axesSeenFrom(side: Pair, turned = 0, lies?: Axes): Axes {
+  const eye = turnedLeft(lookingFrom(side), turned);
   return lies ? eachInto(lies, eye) : eye;
 }
 

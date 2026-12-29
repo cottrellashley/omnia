@@ -2,8 +2,8 @@ import { openChip } from '../../../engine/gpu/chip.ts';
 import { buildShader } from '../../../engine/gpu/shaders.ts';
 import { bakeHills } from '../../../engine/shared/hills.ts';
 import { makePrints } from '../../../engine/shared/prints.ts';
-import { LOOKS_OF_GROUNDS, looksOfWild } from '../../../kit/looks/cover.ts';
-import { numberOfGround, WILDS } from '../../../kit/looks/grounds.ts';
+import { LOOKS_OF_GROUNDS, looksBuiltLate } from '../../../kit/looks/cover.ts';
+import { drawnLikeLate, numberOfGround } from '../../../kit/looks/grounds.ts';
 import { inNumbers, PAINT_BYTES, PAINTS } from '../../../kit/looks/themes.ts';
 import { DRAWN, EYE, LAID, NOISE, STRIPES } from '../../../kit/shaders/pieces.ts';
 import code from './ask.wgsl?raw';
@@ -22,6 +22,8 @@ export interface GroundAsked {
   readonly lamp: readonly [side: number, high: number];
   readonly size: readonly [across: number, down: number];
   readonly isBare?: boolean;
+  /** How many leaves are out, and how far they have turned, are young and are withered. In summer all are out and none is. */
+  readonly year?: readonly [out: number, turned: number, young: number, withered: number];
   readonly theme?: keyof typeof PAINTS;
 }
 
@@ -69,7 +71,7 @@ const readsPrinted = device.createBindGroup({
 /** What draws each ground, by its number. A ground gets its own once it is asked for. */
 const pipelines = new Map<number, Promise<GPURenderPipeline>>();
 async function pipelineFor(look: number): Promise<GPURenderPipeline> {
-  const looks = WILDS.has(look) ? looksOfWild(look) : LOOKS_OF_GROUNDS;
+  const looks = drawnLikeLate(look) !== undefined ? looksBuiltLate(look) : LOOKS_OF_GROUNDS;
   const pieces = [EYE, LAID, NOISE, STRIPES, DRAWN, looks];
   const module = await buildShader(chip, 'tests/kit/wilds/ask.wgsl', code, ...pieces);
   return device.createRenderPipelineAsync({
@@ -88,18 +90,30 @@ const roundAgain = device.createSampler({
 });
 
 globalThis.wilds = {
-  async draw({ look, middle, from, width, leans, lamp, size, isBare = false, theme = 'ink' }) {
+  async draw({
+    look,
+    middle,
+    from,
+    width,
+    leans,
+    lamp,
+    size,
+    isBare = false,
+    year = [1, 0, 0, 0],
+    theme = 'ink',
+  }) {
     const squares = from ?? middle.map((place) => Math.floor(place / 6144));
     const { COPY_DST, UNIFORM, MAP_READ } = GPUBufferUsage;
     const number = numberOfGround(look);
-    const building = pipelines.get(number) ?? pipelineFor(number);
-    pipelines.set(number, building);
+    const shares = drawnLikeLate(number) ?? number;
+    const building = pipelines.get(shares) ?? pipelineFor(number);
+    pipelines.set(shares, building);
     const pipeline = await building;
     [canvas.width, canvas.height] = size;
     shown.configure({ device, format, viewFormats: [`${format}-srgb`], usage: 0x10 | 0x1 });
     const [side, high] = lamp.map((degrees) => (degrees * Math.PI) / 180) as [number, number];
-    const asked = device.createBuffer({ size: 64, usage: UNIFORM | COPY_DST });
-    const given = new DataView(new ArrayBuffer(64));
+    const asked = device.createBuffer({ size: 80, usage: UNIFORM | COPY_DST });
+    const given = new DataView(new ArrayBuffer(80));
     const numbers = [
       ...middle.map((place, way) => place - 6144 * (squares[way] as number)),
       width,
@@ -117,6 +131,7 @@ globalThis.wilds = {
     given.setFloat32(52, middle[1] % 96, true);
     given.setFloat32(56, squares[0] as number, true);
     given.setFloat32(60, squares[1] as number, true);
+    for (const [at, share] of year.entries()) given.setFloat32(64 + 4 * at, share, true);
     device.queue.writeBuffer(asked, 0, given);
     const paints = device.createBuffer({ size: PAINT_BYTES, usage: UNIFORM | COPY_DST });
     device.queue.writeBuffer(paints, 0, inNumbers(PAINTS[theme]));

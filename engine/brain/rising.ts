@@ -28,22 +28,28 @@ export interface Rising {
   readonly isMoving: boolean;
 }
 
+/** A page whose stays may stand in for others. */
+export interface MayStandIn extends StaysPage {
+  /** Said where the picture does not ask for those others, because it shows too many tiles of them. So nothing goes. */
+  readonly hasToStay?: true;
+}
+
 /** Says it of any page that a picture asks for on one plate, where whatever is `outFrom` large begins to come out. */
 export function risingIn(
   known: Known,
   { lives, seenFrom }: Standing,
   pages: readonly StaysPage[],
   outFrom: number,
-): (page: StaysPage) => Rising {
+): (page: MayStandIn) => Rising {
   const isHere = ({ page }: StaysPage) => known.stays(page) !== undefined;
   /** For how many seconds something has stood where a page stands, or `Infinity` where it was there all along. */
   const thereFor = (page: StaysPage) => {
     return isHere(page) ? (known.late?.get(page.page) ?? Number.POSITIVE_INFINITY) : 0;
   };
-  const late = pages.filter((page) => page.standsFor === undefined && thereFor(page) < 2 * COMES_OUT);
+  const late = pages.filter((page) => thereFor(page) < 2 * COMES_OUT);
 
   /** How far a page has gone that stands in for others, and whether it goes on by itself. */
-  function goneOf(page: StaysPage): { readonly gone: number; readonly goesOn?: boolean } {
+  function goneOf(page: MayStandIn): { readonly gone: number; readonly goesOn?: boolean } {
     const gone = sunkFrom(page, outFrom);
     // The directory of a picture half as wide does not name it any more. So it has to be gone by then.
     const atLeast = Math.max(sunkFrom(page, 2 * seenFrom), known.gone?.get(page.page) ?? gone);
@@ -71,8 +77,8 @@ export function risingIn(
  * How far the stays of a page have sunk into the ground, from 0 to 1, where whatever is `outFrom` large begins to come out.
  * Only what stands in for others does so, and it is gone at 1.
  */
-export function sunkFrom({ standsFor }: StaysPage, outFrom: number): number {
-  return standsFor === undefined ? 0 : sunkAt(standsFor, outFrom);
+export function sunkFrom({ standsFor, hasToStay }: MayStandIn, outFrom: number): number {
+  return standsFor === undefined || hasToStay ? 0 : sunkAt(standsFor, outFrom);
 }
 
 /**
@@ -86,9 +92,12 @@ export function isNextInTime(page: StaysPage, other: StaysPage, { radius }: Live
   return isLargeEnough && page.standsFor === other.standsFor && haveMet(page.tile, other.tile);
 }
 
-/** Whether any stay of a page may be one that the stays of another page stand in for. */
+/**
+ * Whether any stay of a page may be one that the stays of another page stand in for. These may stand in for smaller ones
+ * themselves, as a block does for its rows and a row for its houses.
+ */
 function standsInFor({ standsFor, tile }: StaysPage, other: StaysPage, { radius }: LivesOutside): boolean {
-  if (standsFor === undefined) return false;
+  if (standsFor === undefined || other.standsFor === standsFor) return false;
   return levelOfStay(radius, other.largest) === levelOfStay(radius, standsFor) && haveMet(tile, other.tile);
 }
 

@@ -204,6 +204,27 @@ describe('what shines far brighter than all behind it', () => {
     };
     comesOver(at, shows, 120);
   });
+
+  test('comes evenly too where it would burn out, and is held back in the picture', () => {
+    const young = lights({
+      seed: 7,
+      count: 1.2e11,
+      greatest: 100,
+      each: { light: { watts: { least: 2e27, most: 2e32 }, kelvin: { least: 7000, most: 28_000 } } },
+      spread: { disc: { radius: 5e20, half: 2e20, thick: 3e19 } },
+    });
+    const galaxy = { ...young, ...comes } as unknown as SwarmOutside;
+    const drawn = (many: number) => {
+      const { strewn, exposure } = seeing([WEB, galaxy], { width: 1e22, from: [-70, 35], date: day(many) });
+      const stars = strewn[0]?.swarms.find(({ part }) => part === 1);
+      return { left: stars?.left ?? 0, light: stars ? stars.there * stars.left * exposure : 0 };
+    };
+    const tenth = drawn(120);
+    expect(tenth.left).toBeLessThan(0.2);
+    for (const many of [1, 5, 20, 40, 60, 80, 100, 119]) {
+      expect(drawn(many).light / tenth.light, `on day ${many}`).toBeCloseTo(many / 120, 2);
+    }
+  });
 });
 
 describe('what glows alone in the dark', () => {

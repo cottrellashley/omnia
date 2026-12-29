@@ -5,14 +5,15 @@
 # How large the holes are and how much room they take follows what was measured in old bricks, and so do the kinds of
 # grain. Where each of them lies follows from a rule, so this is one piece of many, and no brick that anybody has held.
 #
-# The way on leads into a clear grain of sand in its face. That is quartz, as in granite, and the fire has left it whole.
+# The way on leads into a clear grain of sand in its face, and the red ground that holds it. That is quartz, which the fire has
+# cracked and not melted.
 specimen: block:matter/brick/block
 names: [{ name: Fired clay, language: en }]
 shows: picture
 reach: 1.25e-2
 top: 5.9e-3
-next: { specimen: block:matter/granite/quartz, at: [2.053e-3, 8.47e-4, 5.86e-3] }
-medium: { dark: "#0a0908", light: "#595350" }
+next: { specimen: block:matter/brick/grain, at: [2.053e-3, 8.47e-4, 5.86e-3] }
+medium: { dark: "#100b09", light: "#66503f" }
 pieces:
   - name: block
     made of:
