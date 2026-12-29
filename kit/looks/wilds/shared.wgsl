@@ -214,7 +214,8 @@ struct Lump {
 fn lump_on(plate: Plate, size: f32, share: f32, steep: f32, soft: f32, pixel: f32) -> Lump {
   let seen = smoothstep(0.42, 0.16, pixel / size);
   let dice = dice_of(plate.own);
-  // The share may change within one plate. So what is about to be left out gets smaller first, and is never cut in two.
+  // The share may change a little within one plate. So what is about to be left out gets smaller first, and is never cut in two. A
+  // share that changes much from one end of a plate to the other would leave thin points of it. Then tell that of the middle.
   let short = saturate(10 * (fract(plate.own * 17.3 + 0.13) - share) + 1);
   let is_there = step(short, 0.98);
   let from_rim = plate.edge - size * (0.03 + 0.17 * dice.x + 0.45 * short);

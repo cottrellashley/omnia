@@ -2,40 +2,29 @@
 
 fn wild(spot: Spot) -> Ground {
   let pixel = spot.pixel;
-  // Hills 1,024 m across, and of 256, 42, 6 and 0.8 m.
-  let vast = vast_hills(spot, vec2f(0));
-  let wide = many_hills(spot.at, WIDE, vec2f(1, 0), pixel);
-  let fine = many_hills(spot.at, WIDE, vec2f(6, 1), pixel);
-  let finer = many_hills(spot.at, WIDE, vec2f(40, -9), pixel);
-  let finest = many_hills(spot.close, NEAR, vec2f(5, 1), pixel);
-  // Once in many years water runs here. It has washed its beds pale, and left bars of stones in them.
-  let bed = washed_at(spot, vast, wide, fine);
-  let strand = long_ridges(spot.at + 9 * fine.wz, WIDE, vec2f(16, -16), pixel);
-  let washed = bed.z;
+  let land = land_at(spot);
+  // Water has washed its beds pale, and left bars of stones in them.
+  let washed = washed_at(land);
+  let strand = long_ridges(spot.at + 9 * land.fine.wz, WIDE, vec2f(16, -16), pixel);
   let bar = washed * smoothstep(0.3, 0.5, strand.z);
   // Where nothing has moved for a long time, the sun has given the stones a dark skin.
-  let old = (1 - washed) * smoothstep(-0.35, 0.3, wide.w + 0.6 * vast.w + 0.3 * fine.z);
-  // Great stones lie in crowds, where a cliff has come down.
-  let crowd = (1 - 0.8 * washed) * smoothstep(-0.25, 0.55, fine.w + 0.6 * wide.z + 0.25 * finer.z);
+  let old = (1 - washed) * smoothstep(-0.35, 0.3, land.wide.w + 0.6 * land.vast.w + 0.3 * land.fine.z);
+  let crowd = crowd_at(land, vec2f(0), land.fine.w);
 
   var under: Bed;
-  under.colour = mix(GRIT, WASHED, washed * (1 - 0.55 * bar)) * (1 + 0.16 * fine.z + 0.14 * finer.z + 0.1 * finest.z);
+  under.colour = mix(GRIT, WASHED, washed * (1 - 0.55 * bar)) * (1 + 0.16 * land.fine.z + 0.14 * land.finer.z + 0.1 * land.finest.z);
   under.colour = mix(under.colour, 1.15 * DARK_SKIN, (0.5 * old + 0.12 * crowd) * smoothstep(0.02, 1.2, pixel));
-  under.leans = 15 * vast.xy + 6 * wide.xy + 1.6 * fine.xy + 0.2 * finer.xy + 0.012 * finest.xy - 3 * washed * bed.xy;
+  under.leans = 15 * land.vast.xy + 6 * land.wide.xy + 1.6 * land.fine.xy + 0.2 * land.finer.xy + 0.012 * land.finest.xy - 3 * washed * land.bed.xy;
   // The stones throw shade on what lies between them, and the more of them one sees, the more shade there is.
   under.colour *= 1 + 0.12 * smoothstep(0.045, 0.02, pixel);
   let left = 1 - 0.75 * washed * (1 - bar);
-  // From the smallest to the largest, each over what lies there.
   if pixel < 0.0028 {
     let grain = grain_at(spot.close, 1024);
     under.colour = mix(under.colour, stone_of(dice_of(grain.own)), 0.7 * smoothstep(0.0028, 0.001, pixel));
     under.leans -= 0.5 * smoothstep(0.0028, 0.001, pixel) * smoothstep(0.0012, 0.0, grain.edge) * grain.way;
   }
-  if pixel < 0.011 { under = stones_on(under, spot.close, NEAR, vec2f(230, 60), 0.72 * left, 0.4 * old, spot); }
-  if pixel < 0.05 { under = stones_on(under, spot.close, NEAR, vec2f(52, -19), 0.66 * left, 0.7 * old, spot); }
-  if pixel < 0.22 { under = stones_on(under, spot.close + 0.05 * finest.zw, NEAR, vec2f(11, 5), (0.4 + 0.4 * crowd) * left, 0.8 * old, spot); }
-  if pixel < 1 { under = stones_on(under, spot.at + 0.2 * finer.zw, WIDE, vec2f(160, 40), (0.16 + 0.5 * crowd) * left, 0.8 * old, spot); }
-  if pixel < 4 { under = stones_on(under, spot.at + 0.7 * finer.zw, WIDE, vec2f(37, -14), 0.42 * crowd - 0.04, 0.7 * old, spot); }
+  under = small_stones_on(under, vec3f(0.72, 0.66, 0.4 + 0.4 * crowd) * left, old, land, spot);
+  under = blocks_on(under, vec2f(0.12, -0.04), vec2f(0.54, 0.42), old, land, spot);
   // Each stone is rough, and close by one sees what it is made of.
   if pixel < 0.02 {
     let rough = smoothstep(0.02, 0.005, pixel);
