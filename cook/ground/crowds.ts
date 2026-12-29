@@ -13,6 +13,7 @@ import { cornersOf, lengthOf } from './lines.ts';
 import { groundsOn, type Lying, placeOn, surenessOf } from './lying.ts';
 import { leftOut, QUARTERS, quartersThere, quarterThere } from './quarters.ts';
 import { stretchesAlong } from './ways.ts';
+import { treesIn } from './woods.ts';
 
 /*
  * What is on a piece of ground by the many, as something that is there for some years: its trees, its cars, its boats and
@@ -89,7 +90,8 @@ function crowdsOf(lying: Lying): readonly Stay[] {
         const lasts = some.length > 0 ? quartersThere(there, life, chance) : [];
         return lasts.flatMap(({ many, life }) => stays(some, { life, out: leftOut(many) }));
       }
-      return grovesOf(group.stand, there !== undefined).flatMap(({ trees, chance, before }) => {
+      const trees = 'within' in group ? treesIn(crowd.name, group) : group.stand;
+      return grovesOf(trees, there !== undefined).flatMap(({ trees, chance, before }) => {
         const lives = quarterThere(quartersThere(there, life, chance), before);
         const grove = lives.length > 0 ? [groveOf(lying, trees.toSorted(byStrip))] : [];
         return lives.flatMap((life) => stays(grove, { life, out: 0 }));

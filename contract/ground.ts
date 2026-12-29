@@ -2,8 +2,9 @@ import { type OfAnyKind, ofAnyKind, substance } from './any-part.ts';
 import { type Building, building, type Style, styles, withStyles } from './buildings.ts';
 import { withCommas } from './checked.ts';
 import { type Sureness, sureness } from './evidence.ts';
-import { holdsNothing, lengthOf } from './footprints.ts';
+import { lengthOf } from './footprints.ts';
 import { type GroundCrowd, groundCrowd } from './ground-crowds.ts';
+import { patch } from './patch.ts';
 import { metres } from './places.ts';
 import { type Offset, offset } from './plane.ts';
 import {
@@ -130,13 +131,6 @@ export interface Way extends Lasting {
 
 /** No layer goes by these, because the pages of a ground call something else so. */
 const TAKEN = ['heights', 'sky'];
-
-const patch = andThen(list(offset, 3), (outline, given) => {
-  if (!holdsNothing(outline)) return outline;
-  const said =
-    'Nothing lies inside this line. Give the corners in order. Something long and thin is given as "along", with a "width".';
-  return say(given, said);
-});
 
 export function groundShape(terms: Terms): Reader<GroundShape> {
   const lasting = {
@@ -354,6 +348,10 @@ function* placesIn({
       const path = ['crowds', c, 'groups', g];
       if ('along' in group) {
         for (const [p, at] of group.along.entries()) yield { at, path: [...path, 'along', p] };
+        continue;
+      }
+      if ('within' in group) {
+        for (const [p, at] of group.within.entries()) yield { at, path: [...path, 'within', p] };
         continue;
       }
       for (const [p, [east, north]] of group.stand.entries()) {

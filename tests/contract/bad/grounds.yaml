@@ -353,6 +353,36 @@ crowds:
 evidence: [{ source: block:good/source, sure: made up }]
 
 ---
+# Woods without a size, of trees that are higher at the least than at the most, and of too many
+part: ground
+of: block:good/house
+across: 9000
+detail: 1
+crowds:
+  - name: trees
+    look: broadleaf
+    groups:
+      - { within: [[0, 0], [90, 0], [0, 90]], apart: 9, high: [4, 20] } # says: "wide" is missing. Give [from, to] in metres: the least of them, more than 0, and then the most.
+      - { within: [[0, 0], [90, 0], [0, 90]], apart: 9, high: [20, 4], wide: [3, 9] } # says: "high" is [20,4]. Give [from, to] in metres: the least of them, more than 0, and then the most.
+      - { within: [[0, 0], [90, 0], [0, 90]], apart: 9, high: [4, 20], wide: 9 } # says: "wide" is 9. Give [from, to] in metres: the least of them, more than 0, and then the most.
+      - { within: [[0, 0], [2000, 0], [2000, 2000], [0, 2000]], apart: 2, high: [4, 20], wide: [3, 9] } # says: So close together, some 1,000,000 would stand in this patch, and there is room for 500,000. Let them stand further apart, or give smaller patches.
+      - { within: [[0, 0], [30, 30], [60, 60]], apart: 9, high: [4, 20], wide: [3, 9] } # says: Nothing lies inside this line. Give the corners in order. Something long and thin is given as "along", with a "width".
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A wood that goes on beyond the edge of its ground
+part: ground
+of: block:good/house
+across: 100
+detail: 1
+crowds:
+  - name: trees
+    look: broadleaf
+    groups:
+      - { within: [[0, 0], [70, 0], [0, 30]], apart: 9, high: [4, 20], wide: [3, 9] } # says: This place lies 70 m from the middle, and the ground reaches 50 m. Move it, or give a wider ground.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
 # A tree beyond the edge of its ground
 part: ground
 of: block:good/house
