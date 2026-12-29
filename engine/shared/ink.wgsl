@@ -79,10 +79,13 @@ fn piece_at(at: vec2f, wide: f32) -> Piece {
   let pixel = vec2u(clamp(at, vec2f(0), eye.pixels - 1));
   let surface = unpacked(textureLoad(things, pixel, 0).r, textureLoad(rest, pixel, 0));
   let toward = toward_at(textureLoad(depths, pixel, 0), eye) / wide;
-  let runs = vec2f(-surface.faces.x, surface.faces.y) / max(surface.faces.z, 0.04);
-  // The ground has no faces, so it tells of no edge.
-  let edge = edge_in(select(surface.spot.y, NO_EDGE_TOLD, (surface.thing & LAND) != 0));
-  return Piece(surface.thing, surface.faces, toward, select(runs, vec2f(0), (surface.thing & ROUGH) != 0), edge);
+  // The ground has no faces, so it tells of no edge. What is drawn on it may lean, and it goes on evenly under that.
+  let is_land = (surface.thing & LAND) != 0;
+  var faces = surface.faces;
+  if is_land { faces = hill_under(surface); }
+  let runs = vec2f(-faces.x, faces.y) / max(faces.z, 0.04);
+  let edge = edge_in(select(surface.spot.y, NO_EDGE_TOLD, is_land));
+  return Piece(surface.thing, faces, toward, select(runs, vec2f(0), (surface.thing & ROUGH) != 0), edge);
 }
 
 fn is_rough(piece: Piece) -> bool {
@@ -105,6 +108,7 @@ fn round_the_nearer(here: Piece, at: vec2f, wide: f32, depth: f32) -> Found {
       let there = piece_at(place, wide);
       if there.thing < ON_GROUND { continue; }
       if here.thing < ON_GROUND && (there.thing & GOES_OVER) != 0 { continue; }
+      if (there.thing & THIN_AS_INK) != 0 { continue; }
       if step == 1 {
         let cut = cut_beside(there.edge, side);
         if cut.much > found.cut.much { found.cut = cut; }

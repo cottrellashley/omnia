@@ -1,0 +1,65 @@
+import { D, days, PRESENT, J2000, eclToSystem, eqToEcl, eqToSystem, fromRaDec, longitudeOf, latitudeOf, wrap, mod, leanTo, leaned, into, outOf, UPRIGHT, cross, dot, times, plus, minus, type Vector, type Axes } from './sky.ts';
+import { MOONS, PLANETS, SPINS } from './bodies.ts';
+
+export const kepler = (m: number, e: number): number => {
+  const M = wrap(m) * D;
+  let E = M + e * Math.sin(M);
+  for (let n = 0; n < 50; n += 1) E -= (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
+  return (2 * Math.atan2(Math.sqrt(1 + e) * Math.sin(E / 2), Math.sqrt(1 - e) * Math.cos(E / 2))) / D;
+};
+
+/** The true way from the Sun, along the ecliptic of 2000, in shares of the mean distance. */
+export function planetAt(id: string, at: number): { way: Vector; pole: Vector; distance: number } {
+  const T = days(at) / 36525;
+  const [a, e, i, L, peri, node] = (PLANETS[id] ?? []).map(([v, d]) => v + d * T) as [number, number, number, number, number, number];
+  const nu = kepler(L - peri, e);
+  const u = peri - node + nu;
+  const pole: Vector = [Math.sin(i * D) * Math.sin(node * D), -Math.sin(i * D) * Math.cos(node * D), Math.cos(i * D)];
+  const n: Vector = [Math.cos(node * D), Math.sin(node * D), 0];
+  const way = plus(times(Math.cos(u * D), n), times(Math.sin(u * D), cross(pole, n) as Vector));
+  return { way, pole, distance: a * (1 - e * Math.cos(2 * Math.atan(Math.tan((nu * D) / 2) * Math.sqrt((1 - e) / (1 + e))))) };
+}
+
+/** The way from a planet to a moon, along the equator of 2000, by JPL's mean elements and NSSDC's period. */
+export function moonAt(id: string, at: number, nodeDrift = 0): { way: Vector; pole: Vector } {
+  const { e, near, m, i, node: first, pole: [ra, dec], days: period } = MOONS[id]!;
+  const node = first + nodeDrift * days(at) / 36525;
+  const P = fromRaDec(ra, dec), N0 = fromRaDec(ra + 90, 0), E0 = cross(P, N0) as Vector;
+  const n = plus(times(Math.cos(node * D), N0), times(Math.sin(node * D), E0));
+  const pole = minus(times(Math.cos(i * D), P), times(Math.sin(i * D), cross(P, n) as Vector));
+  const M = m + (360 * days(at)) / period;
+  const u = near + kepler(M, e);
+  return { way: plus(times(Math.cos(u * D), n), times(Math.sin(u * D), cross(pole, n) as Vector)), pole };
+}
+
+/** The way that longitude 0 of the ground points, along the equator of 2000, by W. */
+export function meridian(ra: number, dec: number, w: number): Vector {
+  const P = fromRaDec(ra, dec), Q = fromRaDec(ra + 90, 0);
+  return plus(times(Math.cos(w * D), Q), times(Math.sin(w * D), cross(P, Q) as Vector));
+}
+
+export const angle = (a: Vector, b: Vector) => Math.acos(Math.max(-1, Math.min(1, dot(a, b)))) / D;
+
+if (import.meta.main) {
+  for (const [id, moon] of Object.entries(MOONS)) {
+    const say: string[] = [];
+    for (const at of [J2000, PRESENT]) {
+      const { way, pole } = moonAt(id, at, id === 'triton' ? 52.316 : 0);
+      const [w0, rate] = moon.w!, [ra, dec] = moon.axis!;
+      const T = days(at) / 36525;
+      let axis: [number, number] = [ra, dec];
+      if (id === 'triton') { const N = (177.85 + 52.316 * T) * D; axis = [299.36 - 32.35 * Math.sin(N) - 6.28 * Math.sin(2 * N) - 2.08 * Math.sin(3 * N) - 0.74 * Math.sin(4 * N), 41.17 + 22.55 * Math.cos(N) + 2.1 * Math.cos(2 * N) + 0.55 * Math.cos(3 * N) + 0.16 * Math.cos(4 * N)]; }
+      let w = w0 + rate * days(at);
+      if (id === 'triton') { const N = (177.85 + 52.316 * T) * D; w += 22.25 * Math.sin(N) + 6.73 * Math.sin(2 * N) + 2.05 * Math.sin(3 * N) + 0.74 * Math.sin(4 * N); }
+      const facing = meridian(axis[0], axis[1], w);
+      say.push(`${angle(times(-1, way), facing).toFixed(1)} (pole ${angle(pole, times(Math.sign(rate), fromRaDec(axis[0], axis[1]))).toFixed(1)})`);
+    }
+    console.log(id.padEnd(10), 'off by', say.join('  now '));
+  }
+  // Against the frames of context-space
+  for (const id of Object.keys(PLANETS)) {
+    const { way, distance } = planetAt(id, PRESENT);
+    console.log(id.padEnd(8), 'ecliptic longitude', longitudeOf(way).toFixed(2), 'latitude', latitudeOf(way).toFixed(2), 'au', distance.toFixed(3));
+  }
+  console.log('pole of Mars on the ecliptic', eqToEcl(fromRaDec(SPINS.mars![0], SPINS.mars![1])));
+}

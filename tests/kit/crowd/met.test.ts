@@ -237,4 +237,34 @@ describe('a tree', () => {
     expect(nothing).toBeLessThan(80);
     expect(metOf([tree], about, glanceAt([3 + 5.2, -2, 8.6], 0))).toBeUndefined();
   });
+
+  /** Of so many lines through its crown, how many meet a leaf and how many meet wood. */
+  function through(leaves: number, look = 0): { readonly leaves: number; readonly wood: number } {
+    const met = Array.from({ length: 30 * 30 }, (_, at) => {
+      const place = [3 + (at % 30) / 5 - 2.9, -2, 8.6 + Math.floor(at / 30) / 5 - 2.9] as const;
+      return metOf([tree], { ...about, look, year: { leaves } }, glanceAt(place, 0))?.part;
+    });
+    return {
+      leaves: met.filter((part) => part === 'leaf').length,
+      wood: met.filter((part) => part === 'bark').length,
+    };
+  }
+
+  test('loses one leaf after the other in autumn, until one meets nothing but wood', () => {
+    const autumn = [1, 0.8, 0.6, 0.4, 0.2, 0].map((leaves) => through(leaves));
+    const counts = autumn.map(({ leaves }) => leaves);
+    expect(counts).toEqual(counts.toSorted((one, other) => other - one));
+    expect(counts[0]).toBeGreaterThan(600);
+    expect(counts.at(-1)).toBe(0);
+    // A bare crown has its limbs, its branches and its twigs, and one sees through between them.
+    const bare = autumn.at(-1)?.wood as number;
+    expect(bare).toBeGreaterThan(2 * (autumn[0]?.wood as number));
+    expect(bare).toBeGreaterThan(90);
+    expect(bare).toBeLessThan(450);
+  });
+
+  test('keeps its needles if it runs to a point', () => {
+    const pointed = numberOfCrowd('conifer') as number;
+    expect(through(0, pointed)).toEqual(through(1, pointed));
+  });
 });

@@ -66,6 +66,11 @@ function partOf(source: Source | undefined, counts: number): readonly PartOfTile
   return source && counts > 0 ? [{ shown: source.shown, of: source.of, counts }] : [];
 }
 
+/** How much of something is out that has been here for so many seconds, where nothing else comes in its place. */
+export function shareOut(held: number): number {
+  return Math.min(1, Math.max(0, (held - BEGINS_AFTER) / COMES_OUT));
+}
+
 /**
  * How far what stands on the ground has risen out of it, so many seconds after its page has come: from 0 up to 1. Nothing
  * gives way to it, so it begins at once.

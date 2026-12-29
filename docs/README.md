@@ -4,12 +4,13 @@ Everything a builder needs is in this folder. [status.md](status.md) says what h
 
 ## Read in this order
 
-1. [vision.md](vision.md): the whole of Omnia in one page, scale by scale.
-2. [requirements.md](requirements.md): what the owner requires.
-3. [design.md](design.md): how the engine works.
-4. [plan.md](plan.md): the order of work, the milestones and the folders.
-5. [status.md](status.md): where the build stands and what is next.
-6. The page of the next change, in [changes/](changes/README.md).
+1. [handoff/](handoff/README.md): how to run Omnia, what works, and what is unfinished.
+2. [vision.md](vision.md): the whole of Omnia in one page, scale by scale.
+3. [requirements.md](requirements.md): what the owner requires.
+4. [design.md](design.md): how the engine works.
+5. [plan.md](plan.md): the order of work, the milestones and the folders.
+6. [status.md](status.md): where the build stands and what is next.
+7. The page of the next change, in [changes/](changes/README.md).
 
 ## What outranks what
 
@@ -28,6 +29,7 @@ Where two pages disagree, the higher one in this list wins, and the lower one is
 
 | Page | Holds | Changes when |
 |---|---|---|
+| [handoff/](handoff/README.md) | All that an agent needs to take over: a front page, and a page for each topic | Something in it is no longer true, or an agent learns what the next one should know |
 | [vision.md](vision.md) | The whole of Omnia in one page: every scale, the way from each to the next, and what is decided, assumed and open | Something that it tells is no longer true |
 | [requirements.md](requirements.md) | What the owner requires, each with a number | The owner says something new |
 | [design.md](design.md) | The design of the engine, and its twenty-three promises | A decision note changes it |

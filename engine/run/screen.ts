@@ -1,3 +1,5 @@
+import type { PageName } from '../../contract/pages.ts';
+import type { OpenSpecimen } from '../../contract/specimen-page.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import type { Size } from '../act/threads.ts';
 import { buildDrawing, type Held, type Pools } from '../draw/draw.ts';
@@ -22,6 +24,11 @@ export interface Screen {
   readonly often: Often;
   /** Told of a picture that came late while something moved. */
   late(): void;
+  /**
+   * Asked when a picture is due that is to stand for so many refreshes: whether it is left out, because the chip has too many
+   * others to work out still.
+   */
+  leavesOut(refreshes: number): boolean;
   /** Draws a plan in a theme. The page shows it at the end of this turn. `follows` is for one of many, as time or a view moves. */
   draw(plan: Plan, held: Held, painted: Painted, follows?: boolean): void;
   /** Whether the last picture took something over from the one before. At rest it has to be drawn anew. */
@@ -32,8 +39,10 @@ export interface Screen {
   canDraw(plan: Plan): boolean;
   /** Whether all is built that the themes of the last picture ask for. Without a word on it, all is. */
   readonly canPaint?: boolean;
-  /** Told that a picture may soon come to a sample of matter. What draws those is built only then. */
-  prepareForSamples(): void;
+  /** Told of each sample of matter that a picture may soon come to. What draws it is built only then, and once. */
+  prepareForSample(page: PageName, specimen: OpenSpecimen): void;
+  /** Told that a ground close by may soon be seen. */
+  prepareForGround(): void;
   /** Whether the last picture had all that its looks are made of, such as clouds. */
   readonly isWhole: boolean;
   /** Whether the same plan would make another picture by now, because more of that is here. */
@@ -60,6 +69,8 @@ export async function openScreen(chip: Chip, canvas: HTMLCanvasElement | Offscre
     return isMoving ? within(ease.pixelsOf(best.across * best.down), best) : best;
   };
   const queue = queueOn(chip);
+  /** Whether the picture that is due is left out, and whether the one before it was. After that one no picture is late. */
+  let [isLeftOut, wasLeftOut] = [false, false];
   const clock = clockFor(chip, (lasted, pixels) => ease.took(lasted, pixels, performance.now()));
   const first = drawnAt({ across: canvas.width, down: canvas.height });
   const drawing = await buildDrawing(chip, {
@@ -67,6 +78,8 @@ export async function openScreen(chip: Chip, canvas: HTMLCanvasElement | Offscre
       tiles: PLACES.tiles,
       looks: LOOKS,
       pictures: PLACES.pictures,
+      // There is room for all the maps that one page holds.
+      climates: limits.line.climate.atMostMaps,
       heights: PLACES.heights,
       stays: PLACES.stays,
     },
@@ -75,22 +88,37 @@ export async function openScreen(chip: Chip, canvas: HTMLCanvasElement | Offscre
     tell: clock.tell,
     watch: (work) => void unlessLost(chip, work),
   });
-  let isPreparing = false;
+  const prepared = new Set<PageName>();
   return {
     pools: drawing.pools,
     drawnAt,
     get often() {
       return last.isUnderWay ? ease.often : ease.oftenAtRest;
     },
-    late: () => ease.late(performance.now()),
+    late: () => {
+      if (!wasLeftOut) ease.late(performance.now());
+    },
+    leavesOut(refreshes) {
+      const isAtRest = !last.isUnderWay;
+      const leavesOut = ease.leavesOut({
+        waiting: queue.waiting,
+        refreshes,
+        now: performance.now(),
+        isAtRest,
+      });
+      [isLeftOut, wasLeftOut] = [leavesOut, isLeftOut];
+      return leavesOut;
+    },
     canDraw: drawing.canDraw,
     get canPaint() {
       return drawing.canPaint;
     },
-    prepareForSamples() {
-      if (!isPreparing) void unlessLost(chip, drawing.prepareForSamples());
-      isPreparing = true;
+    prepareForSample(page, specimen) {
+      if (prepared.has(page)) return;
+      prepared.add(page);
+      void unlessLost(chip, drawing.prepareForSample(page, specimen));
     },
+    prepareForGround: drawing.prepareForGround,
     get loops() {
       return drawing.loops;
     },
@@ -114,8 +142,6 @@ export async function openScreen(chip: Chip, canvas: HTMLCanvasElement | Offscre
       const counts = follows && last.isUnderWay;
       // While nothing moves, a chip slows down to save power. It then takes several times as long for a picture, and also for
       // the first one of a move. That says nothing of how long the next one will take.
-      if (counts) ease.queued(queue.waiting, performance.now());
-      else if (!follows) ease.queuedAtRest(queue.waiting);
       queue.add();
       clock.drew(pixels, counts);
       last = { pixels, isUnderWay: follows };

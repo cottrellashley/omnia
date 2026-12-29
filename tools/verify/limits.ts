@@ -131,6 +131,10 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
       'line.catalogue',
       { '# KiB or less': 'atMostKiB', '# lights or fewer': 'atMostLights' },
     ],
+    'The page with the climate of a globe': [
+      'line.climate',
+      { '# KiB or less, and # maps or fewer': ['atMostKiB', 'atMostMaps'] },
+    ],
     'The page with the known ground of a globe': [
       'line.knownGround',
       { '# KiB or less, for all of its places and dates': 'atMostKiB' },

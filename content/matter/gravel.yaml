@@ -9,12 +9,16 @@
 # rule: they fell into a box and came to rest on each other, and the sand fell on them and rolled into the gaps. So this is
 # one piece of many, and no roof that anybody has stood on.
 #
+# Round it the roof goes on, full of stones of the same sizes and rocks. Its colour is the mean of all of them, and gives way
+# to that of the very roof.
+#
 # The way on leads into a crystal of quartz in the stone in the middle.
 specimen: block:matter/gravel/block
 names: [{ name: Gravel, language: en }]
 shows: picture
 reach: 0.046
 top: 0.009
+surface: { wash: "#77705f", rough: 0.9, look: gravelly, wide: 1.0e-3 }
 next: { specimen: block:matter/granite/quartz, at: [0, 0, 0.007297] }
 medium: { dark: "#0a0908", light: "#595350" }
 pieces:

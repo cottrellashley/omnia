@@ -88,6 +88,7 @@ interface Due {
   /** Its outside, without the pages that it names. */
   readonly outside: Outside;
   readonly hasInside: boolean;
+  readonly hasClimate: boolean;
   /** The dates on which the pages with the outlines of each of its maps begin, for the maps that have any. */
   readonly outlines: ReadonlyMap<string, readonly ExactDate[]>;
   readonly hasKnown: boolean;
@@ -113,6 +114,7 @@ function dueOf(block: Block, id: Id, pieces: Due['pieces']): Due {
   return {
     outside: outsideOf(block, id),
     hasInside: block.children(id).length > 0,
+    hasClimate: block.climate(id) !== undefined,
     outlines: new Map(outlines),
     hasKnown: block.known(id) !== undefined,
     pieces,
@@ -125,7 +127,10 @@ function dueOf(block: Block, id: Id, pieces: Due['pieces']): Due {
  * is asked elsewhere, and so is whether all that stands on the ground is told of. Where it names none at all, that is
  * told apart.
  */
-function pagesNamedIn({ outlines, pieces, catalogue }: Due, held: Outside | undefined): PagesNamed {
+function pagesNamedIn(
+  { outlines, pieces, hasClimate, catalogue }: Due,
+  held: Outside | undefined,
+): PagesNamed {
   const named = [...outlines].flatMap(([map, starts]) => {
     const pages = held?.maps.find(({ name }) => name === map)?.outlines;
     return pages ? [[map, starts.map((from, at) => ({ from, page: pages[at]?.page ?? '' }))] as const] : [];
@@ -134,21 +139,23 @@ function pagesNamedIn({ outlines, pieces, catalogue }: Due, held: Outside | unde
   return {
     inside: held?.inside,
     outlines: new Map(named),
-    known: held?.known,
     pieces,
+    climate: hasClimate ? held?.climate : undefined,
+    known: held?.known,
     lives: held?.lives,
     catalogue: catalogue && page !== undefined ? { ...catalogue, page } : undefined,
   };
 }
 
 /** What a thing has, and what its outside names no page for. Nobody could ever ask for that. */
-function notNamedIn({ hasInside, outlines, hasKnown, catalogue }: Due, held: Outside): string[] {
-  const { id, inside, known, maps } = held;
+function notNamedIn({ hasInside, hasClimate, outlines, hasKnown, catalogue }: Due, held: Outside): string[] {
+  const { id, inside, climate, known, maps } = held;
   const without = [...outlines.keys()].filter((map) => {
     return !maps.some(({ name, outlines }) => name === map && outlines !== undefined);
   });
   return [
     ...(inside === undefined && hasInside ? [`what lies in "${id}"`] : []),
+    ...(climate === undefined && hasClimate ? [`the climate of "${id}"`] : []),
     ...without.map((name) => `the outlines of the map "${name}" of "${id}"`),
     ...(known === undefined && hasKnown ? [`the known ground of "${id}"`] : []),
     ...(catalogue && !held.catalogue ? [`the lights in the catalogue of "${id}"`] : []),

@@ -1,3 +1,4 @@
+import { mapsOf } from '../../contract/climate-page.ts';
 import type {
   Entries,
   NameEntry,
@@ -23,7 +24,13 @@ import type { HearStays } from '../act/stays.ts';
 import { COMES_OUT } from '../brain/coming.ts';
 import { isNamed } from '../brain/named.ts';
 import type { Held, Pools } from '../draw/draw.ts';
-import { type CookedDirectory, type CookedPage, forTheChip, type StaysPage } from '../load/fetcher/cooked.ts';
+import {
+  type CookedDirectory,
+  type CookedPage,
+  forTheChip,
+  type SpecimenPage,
+  type StaysPage,
+} from '../load/fetcher/cooked.ts';
 import { keyOf, type Wanted } from '../load/fetching.ts';
 import type { Room } from '../load/loader.ts';
 import type { HeightsHeld, Known, PageOfThings, StaysHeld } from '../plan/known.ts';
@@ -44,9 +51,9 @@ export interface Places {
   /** Tiles of the pictures that lie under the layers of maps. */
   readonly pictures: number;
   /**
-   * Pages with all that lies in a thing, or with the coarse look or the outlines of a map. A picture rests on one of the
-   * first sort for each thing on its two ways at most, and on one of the second for each map with a long history. The third
-   * is asked for only until it is known which plate lies under a place.
+   * Pages with all that lies in a thing, with the coarse look or the outlines of a map, or with a climate. A picture rests
+   * on one of the first sort for each thing on its two ways at most, on one of the second for each map with a long
+   * history, and on one of the last. The third is asked for only until it is known which plate lies under a place.
    */
   readonly outsides: number;
   /** Pages with the heights of the ground. */
@@ -69,8 +76,9 @@ export interface Places {
  * coarser ones over them (D-0172). Of the heights and of what stands on the ground there is room for two pictures, so that
  * the next one can come while this one stands. The pages of the others lie in the memory of the page, and share what the
  * limits give the directory. The 32 with things or outlines take 6 MB in the two tiny worlds, at most (D-0054), and have
- * 8 MiB of it. One with looks takes 256 KiB at most (D-0155). So does one of the 16 with samples of matter, which have
- * 4 MiB, and one of the two with the lights of a catalogue. All the rest is for the directory (D-0163).
+ * 8 MiB of it. One with looks takes 256 KiB at most (D-0155), and one with a climate 486 KiB (D-0250). One of the 8 with
+ * samples of matter takes 480 KiB at most with the triangles of its solids (D-0119), and they have 4 MiB. One of the two
+ * with the lights of a catalogue takes 256 KiB. All the rest is for the directory (D-0163).
  */
 export const PLACES: Places = {
   tiles: 1024,
@@ -78,7 +86,7 @@ export const PLACES: Places = {
   outsides: 32,
   heights: 2 * MOST_LANDS,
   stays: 2 * limits.line.stays.atMostPages,
-  specimens: 16,
+  specimens: 8,
   catalogues: 2,
   directory: (limits.memory.page.indexesMiB - 12.5) * 2 ** 20,
 };
@@ -124,6 +132,9 @@ type PageOf<Holds extends Content['header']['holds']> = Extract<
   { readonly header: { readonly holds: Holds } }
 >;
 
+/** What some pages hold for the chip, by page. */
+type GridsOfPages = ReadonlyMap<PageName, readonly Grid[]>;
+
 /** A tile that is held. Its grid stands on the chip, in the slot of the tile. It is kept here until there is a chip. */
 interface HeldTile {
   readonly waits: Grid | undefined;
@@ -166,11 +177,11 @@ export class HeldPages implements Room<CookedPage>, Held {
   /** The slots of pictures on the chip where nothing changes. Nothing has to be sent there for one more such tile. */
   readonly #unchanging = new Set<number>();
   readonly #outsides: Pool<
-    PageOf<'outsides'> | PageOf<'looks'> | PageOf<'outlines'> | PageOf<'known ground'>
+    PageOf<'outsides'> | PageOf<'looks'> | PageOf<'outlines'> | PageOf<'climate'> | PageOf<'known ground'>
   >;
   #heights: Pool<HeldHeights>;
   #stays: PiecedPool<HeldStays>;
-  readonly #specimens: Pool<PageOf<'specimen'>>;
+  readonly #specimens: Pool<SpecimenPage>;
   readonly #catalogues: Pool<PageOf<'catalogue'>>;
   readonly #onStays: HearStays | undefined;
   readonly #deferForms: boolean;
@@ -185,6 +196,7 @@ export class HeldPages implements Room<CookedPage>, Held {
   /** The pools of the chip, while one is open. */
   #onChip: Pools | undefined;
   #looks: LooksOnChip | undefined;
+  #climates: LooksOnChip | undefined;
   /** How many bytes wait for one. */
   #waiting = 0;
   #known: Known | undefined;
@@ -232,6 +244,7 @@ export class HeldPages implements Room<CookedPage>, Held {
     if (pools === this.#onChip) return;
     this.#onChip = pools;
     this.#looks = pools && new LooksOnChip(pools.looks.pool);
+    this.#climates = pools && new LooksOnChip(pools.climates);
     this.#waiting = 0;
     const [tiles, pictures] = [this.#tiles.all, this.#pictures.all];
     const [heights, stays] = [this.#heights.all, this.#stays.all];
@@ -291,8 +304,13 @@ export class HeldPages implements Room<CookedPage>, Held {
     return this.#looks?.slotOf(page, grid);
   }
 
+  /** The slot of a map of a climate, in the same way. */
+  climate(page: PageName, map: number): number | undefined {
+    return this.#climates?.slotOf(page, map);
+  }
+
   /** What a sample of matter is built from. It stays here, because the chip has room for only a few. */
-  specimen(page: PageName): PageOf<'specimen'> | undefined {
+  specimen(page: PageName): SpecimenPage | undefined {
     return this.#specimens.get(page);
   }
 
@@ -301,9 +319,9 @@ export class HeldPages implements Room<CookedPage>, Held {
     return this.#catalogues.get(page)?.lights;
   }
 
-  /** Whether any sample of matter is held, so that a picture may come to one. */
-  get hasSpecimens(): boolean {
-    return this.#specimens.size > 0;
+  /** The samples of matter that are held, so that a picture may come to them. */
+  get specimens(): readonly { readonly key: PageName; readonly page: SpecimenPage }[] {
+    return this.#specimens.all;
   }
 
   /** What the brain may ask. There is nothing to ask before the root of the release is here. */
@@ -403,17 +421,20 @@ export class HeldPages implements Room<CookedPage>, Held {
     this.#directory.start(directory.map((address) => keyOf({ address })));
     const onGround = [this.#heights, this.#stays, this.#tiles, this.#pictures];
     for (const pool of [this.#outsides, this.#specimens, this.#catalogues, ...onGround]) pool.start(pages);
-    this.#looks?.show(this.#looksIn(pages));
+    const [looks, climates] = this.#gridsIn(pages);
+    this.#looks?.show(looks);
+    this.#climates?.show(climates);
   }
 
-  /** The coarse looks in each of these pages that has any. */
-  #looksIn(pages: readonly PageName[]): ReadonlyMap<PageName, readonly Grid[]> {
-    const looks = new Map<PageName, readonly Grid[]>();
+  /** The coarse looks in each of these pages that has any, and in the same way the maps of climates. */
+  #gridsIn(pages: readonly PageName[]): readonly [looks: GridsOfPages, climates: GridsOfPages] {
+    const [looks, climates] = [new Map<PageName, readonly Grid[]>(), new Map<PageName, readonly Grid[]>()];
     for (const page of pages) {
       const held = this.#outsides.get(page);
       if (held && 'grids' in held) looks.set(page, held.grids);
+      if (held && 'climate' in held) climates.set(page, mapsOf(held.climate));
     }
-    return looks;
+    return [looks, climates];
   }
 
   /** Says of a page that a picture which lies ahead wants it. */
@@ -430,7 +451,13 @@ export class HeldPages implements Room<CookedPage>, Held {
   hasPlaceFor(key: string, wanted: Wanted): boolean {
     if ('address' in wanted) return key === this.#root || this.#directory.hasPlaceFor(key);
     const { holds = 'tile' } = wanted;
-    if (holds === 'outsides' || holds === 'looks' || holds === 'outlines' || holds === 'known ground')
+    if (
+      holds === 'outsides' ||
+      holds === 'looks' ||
+      holds === 'outlines' ||
+      holds === 'climate' ||
+      holds === 'known ground'
+    )
       return this.#outsides.hasPlaceFor(key);
     if (holds === 'specimen') return this.#specimens.hasPlaceFor(key);
     if (holds === 'catalogue') return this.#catalogues.hasPlaceFor(key);
@@ -459,7 +486,7 @@ export class HeldPages implements Room<CookedPage>, Held {
       this.#specimens.letIn(key, page);
       return 0;
     }
-    if ('grid' in page || 'picture' in page || 'stays' in page || 'lights' in page) this.#comesNow(key);
+    if (['grid', 'picture', 'stays', 'climate', 'lights'].some((sort) => sort in page)) this.#comesNow(key);
     // So do these. But they come out over what a picture showed in their place, as a tile does.
     if ('lights' in page) {
       this.#catalogues.letIn(key, page);
@@ -651,6 +678,10 @@ export class HeldPages implements Room<CookedPage>, Held {
       looks: (name) => {
         const page = this.#outsides.get(name);
         return page && 'looks' in page ? page.looks : undefined;
+      },
+      climate: (name) => {
+        const page = this.#outsides.get(name);
+        return page && 'climate' in page ? page.climate : undefined;
       },
       tiles: (of, part, tile, piece) => {
         const page = said({ holds: 'tiles', of, part, tile, ...(piece !== undefined && { piece }) });

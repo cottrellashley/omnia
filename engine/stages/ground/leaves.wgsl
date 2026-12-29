@@ -5,6 +5,8 @@
 @group(0) @binding(1) var<storage, read> close_ones: array<CloseTree>;
 // The leaves of each crown that show from outside. `crowns.wgsl` has laid them down.
 @group(0) @binding(2) var<storage, read> shown: array<vec4u>;
+// All the wood of each crown, for whoever draws the branches.
+@group(0) @binding(2) var<storage, read> grown: array<ToldStrip>;
 
 // The kit names these for the light of the lamps. How much of it falls on a tree has been read before, so nothing is bound
 // to them.
@@ -15,6 +17,12 @@
 
 // There is room for so many leaves of each crown.
 override SHOWN: u32;
+
+// How much of its wood a bare crown shows where it goes over from its picture into single twigs, how many pixels wide it is
+// there, and how wide where it shows all.
+override PAINTED_WOOD: f32;
+override CLOSE_FROM: f32;
+override ALL_WOOD_FROM: f32;
 
 struct Seen {
   @builtin(position) at: vec4f,
@@ -36,8 +44,9 @@ fn leaf(@builtin(vertex_index) corner: u32, @builtin(instance_index) which: u32)
   let tree = close_ones[which];
   let told = shown[(tree.which & 0xff) * SHOWN + corner / 6];
   var seen: Seen;
-  // The leaves come one after the other.
+  // The leaves come one after the other, and in autumn they go one after the other.
   if told.w == 0 || f32((told.w >> 8) & 0xff) >= 256 * tree.out { return seen; }
+  if f32(told.w >> 24) < 256 * tree.gone { return seen; }
   let mirrored = select(1.0, -1.0, (tree.which >> 8) == 1);
   let place = vec3f(vec3i(i32(told.x << 16), i32(told.x), i32(told.y << 16)) >> vec3u(16)) / 16384;
   let faces = (vec3f((vec3u(told.z) >> vec3u(0, 10, 20)) & vec3u(1023)) - 512) / 511;
@@ -108,36 +117,58 @@ struct Wood {
   @location(1) @interpolate(flat) right: vec3f,
   @location(2) @interpolate(flat) thing: u32,
   @location(3) wide: f32,
+  @location(4) @interpolate(flat) colour: vec3f,
+  // How much of the light of the lamps reaches it.
+  @location(5) @interpolate(flat) lamps: f32,
+  // How far along it this lies, and how wide it is there to each side, in halves of the crown. Then a number by chance.
+  @location(6) on_bark: vec3f,
 }
 
-// A branch: a strip that gets thinner from the stem to its end, and is lit as if it were round.
+// A piece of its wood: a strip that gets thinner from the stem outward, and is lit as if it were round. While a tree has all
+// its leaves only its limbs are drawn, because nobody sees more. The rest comes out as the leaves go, the greatest first,
+// and the finest twigs once there is room for them.
 @vertex
 fn branch(@builtin(vertex_index) corner: u32, @builtin(instance_index) which: u32) -> Wood {
   let tree = close_ones[which];
-  let crown = tree.which & 0xff;
+  var seen: Wood;
+  let own = corner / (6 * PIECES);
+  let pixels = 2 * tree.half / pixel_at(tree.middle.z, eye);
+  let out = min(mix(PAINTED_WOOD, 1, smoothstep(CLOSE_FROM, ALL_WOOD_FROM, pixels)), 8 * tree.gone);
+  if own >= BRANCHES && f32(own) >= out * f32(WOOD) { return seen; }
   let mirrored = select(1.0, -1.0, (tree.which >> 8) == 1);
-  let starts = as_seen(FORK);
-  let ends = as_seen(clump_of(crown, corner / 6, form_of(crown)).middle);
-  let ahead = normalize(ends.xy - starts.xy + vec2f(0.0001, 0));
+  let strip = strip_told(grown[(tree.which & 0xff) * WOOD + own]);
   let corners = array<vec2f, 6>(vec2f(0, -1), vec2f(1, -1), vec2f(1, 1), vec2f(0, -1), vec2f(1, 1), vec2f(0, 1));
   let side = corners[corner % 6];
-  let wide = mix(0.03, 0.006, side.x);
-  let place = mix(starts, ends, side.x) + vec3f(side.y * wide * vec2f(-ahead.y, ahead.x), 0);
-  var seen: Wood;
+  let share = (f32(corner / 6 % PIECES) + side.x) / f32(PIECES);
+  let ahead = normalize(heads(strip, share).xy + vec2f(0.0001, 0));
+  // A twig is nowhere thinner than a line of the pen.
+  let wide = max(mix(strip.wide.x, strip.wide.y, share), 1.1 / pixels);
+  let place = along(strip, share) + vec3f(side.y * wide * vec2f(-ahead.y, ahead.x), 0);
   seen.at = in_picture(tree.middle + tree.half * vec3f(mirrored, tree.long, 1) * place, eye);
   seen.across = side.y;
   seen.right = vec3f(mirrored * -ahead.y, ahead.x, 0);
   seen.thing = tree.thing;
-  seen.wide = wide * tree.half / pixel_at(tree.middle.z, eye);
+  seen.wide = wide * pixels / 2;
+  seen.colour = mix(TWIG, BARK, smoothstep(0.003, 0.014, strip.wide.x));
+  seen.lamps = tree.lamps * from_below(place.y);
+  seen.on_bark = vec3f(share * distance(strip.starts, strip.ends), wide, f32(own));
   return seen;
 }
+
+// Half as wide as a crown of middling size is, in metres. Bark is told in metres, and a crown in halves of itself.
+const A_CROWN = 4.0;
 
 @fragment
 fn bark(seen: Wood) -> Filled {
   let faces = normalize(seen.across * seen.right + vec3f(0, 0, sqrt(max(1 - seen.across * seen.across, 0.02))));
   let far = vec2f(1 + seen.across, 1 - seen.across) * seen.wide;
   let edge = told_edge(vec4f(far.x, 1000, far.y, 1000), false);
-  return packed(Surface(seen.thing | ON_GROUND, vec2f(sky_and_lamp(0.35, 1), edge), faces, BARK, 0, vec3f(0), 1));
+  // A limb has furrows as the stem has. On a twig they are finer than a pixel, and leave its colour as it is.
+  let round = asin(clamp(seen.across, -1, 1)) * seen.on_bark.y;
+  let colour = seen.colour * furrows(A_CROWN * round, A_CROWN * seen.on_bark.x, seen.on_bark.z) / 1.1;
+  let gives = in_lamplight(colour, seen.lamps);
+  let is = seen.thing | ON_GROUND | select(0, THIN_AS_INK, seen.wide < 1.6);
+  return packed(Surface(is, vec2f(sky_and_lamp(0.35, 1), edge), faces, colour, 0, gives, 1));
 }
 
 // What a leaf is made like, at a place on it.
@@ -150,15 +181,6 @@ struct Shape {
   leans: f32,
   // How far along its rib the place lies, and how far beside it, in half the length of a leaf.
   on_rib: vec2f,
-}
-
-// Leaves with one blade that runs to a point, leaves with lobes, and leaves made of many small ones along a stalk.
-const PLAIN = 0u;
-const LOBED = 1u;
-const FEATHERED = 2u;
-
-fn sort_of_leaf(chance: u32) -> u32 {
-  return (chance >> 9) % 3;
 }
 
 // How wide the square is that a leaf is cut out of, beside half its length: along, and across. A leaf that is cut out

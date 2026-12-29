@@ -24,12 +24,14 @@ class MadeUpScreen implements Screen {
   readonly pools = {
     tiles: { pool: { write() {} }, across: 1 },
     looks: { pool: { slots: new Slots(64), write() {} }, across: 1 },
+    climates: { slots: new Slots(64), write() {} },
     stays: { write() {} },
   } as unknown as Pools;
   readonly drawnAt = (size: { across: number; down: number }) => size;
   readonly often = 'as a rule';
   leansBack = false;
   late() {}
+  leavesOut = () => false;
   readonly canDraw = () => true;
   drawn = 0;
   isHere = false;
@@ -45,7 +47,8 @@ class MadeUpScreen implements Screen {
     return this.isHere && this.#shown < ALL;
   }
 
-  prepareForSamples(): void {}
+  prepareForSample(): void {}
+  prepareForGround(): void {}
 
   draw(_: Plan, __: Held, ___: Painted, follows = false): void {
     this.drawn += 1;

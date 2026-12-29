@@ -1,6 +1,7 @@
-import { andThen, inside, number, optional, type Reader, record, say } from './reading.ts';
+import { andThen, inside, list, number, oneForm, optional, type Reader, record, say } from './reading.ts';
+import { addSpan, compareDates, type ExactDate, type Span, spanOf, toNanoseconds } from './time/dates.ts';
 import type { DateWithDoubt } from './time/given.ts';
-import { type Dating, date, inOrder } from './time/life.ts';
+import { type Dating, date, duration, inOrder } from './time/life.ts';
 
 export const watts = number('a number of watts, more than 0', isMoreThanNothing);
 export const kelvin = number('a number of kelvin, more than 0', isMoreThanNothing);
@@ -41,28 +42,102 @@ export interface HeightByDate {
   readonly metres: number;
 }
 
-export function heightsByDate(dating: Dating): Reader<readonly HeightByDate[]> {
-  const metres = number('a height in metres, from -1000 to 1000', (metres) => Math.abs(metres) <= 1000);
-  const keys = inOrder(record<HeightByDate>({ date: optional(date(dating)), metres }));
-  return changing('height', keys, ({ metres }) => metres);
+const metres = number('a height in metres, from -1000 to 1000', (metres) => Math.abs(metres) <= 1000);
+
+/**
+ * Many numbers in even steps of time. The first is the one at the date, and each of the others is the one so much later than
+ * the one before it. The climate of a million years is known in this way, and a date for each number would take most of the
+ * room.
+ */
+export interface InSteps {
+  readonly date: DateWithDoubt;
+  readonly every: Span;
 }
 
-/** Refuses a list by date that never changes, and an entry in it that says nothing new. */
+/** A share by date. Many of them may stand together in even steps. */
+export type SharesOverTime = readonly (ShareByDate | (InSteps & { readonly shares: readonly number[] }))[];
+
+export function sharesOverTime(dating: Dating): Reader<SharesOverTime> {
+  const one = record<ShareByDate>({ date: optional(date(dating)), share });
+  const many = record({ date: date(dating), every: duration(dating), shares: list(share, 2) });
+  const keys = inOrder(oneForm<SharesOverTime[number]>({ every: many, share: one }));
+  return overTime('share', keys, sharesIn, dating);
+}
+
+export function sharesIn(key: SharesOverTime[number]): readonly number[] {
+  return 'shares' in key ? key.shares : [key.share];
+}
+
+/** How high something stands by date. Many heights may stand together in even steps. */
+export type HeightsOverTime = readonly (HeightByDate | (InSteps & { readonly heights: readonly number[] }))[];
+
+export function heightsOverTime(dating: Dating): Reader<HeightsOverTime> {
+  const one = record<HeightByDate>({ date: optional(date(dating)), metres });
+  const many = record({ date: date(dating), every: duration(dating), heights: list(metres, 2) });
+  const keys = inOrder(oneForm<HeightsOverTime[number]>({ every: many, metres: one }));
+  return overTime('height', keys, heightsIn, dating);
+}
+
+export function heightsIn(key: HeightsOverTime[number]): readonly number[] {
+  return 'heights' in key ? key.heights : [key.metres];
+}
+
+/** The date of the last of so many numbers that stand in even steps. */
+export function endOfSteps({ date, every }: InSteps, count: number): ExactDate {
+  return addSpan(date.date, spanOf(toNanoseconds(every) * BigInt(count - 1)));
+}
+
+/** Refuses a list that never changes, and numbers in even steps that go on for longer than they may. */
+function overTime<Key extends { readonly date?: DateWithDoubt } | InSteps>(
+  what: string,
+  keys: Reader<readonly Key[]>,
+  numbersIn: (key: Key) => readonly number[],
+  { calendar, present }: Dating,
+): Reader<readonly Key[]> {
+  return andThen(changingIn(what, keys, numbersIn), (keys, given) => {
+    for (const [at, key] of keys.entries()) {
+      if (!('every' in key)) continue;
+      const count = numbersIn(key).length;
+      const last = endOfSteps(key, count);
+      const until = `The last of these ${count} ${what}s would be the one of ${calendar.inWords(last)}`;
+      const next = keys[at + 1]?.date;
+      if (next && compareDates(last, next.date) >= 0) {
+        say(inside(given, at), `${until}, and the next in the list begins no later than that.`);
+      }
+      if (present && compareDates(last, present) > 0) {
+        say(inside(given, at), `${until}, and that is later than the present of the release.`);
+      }
+    }
+    return keys;
+  });
+}
+
 function changing<Key>(
   what: string,
   keys: Reader<readonly Key[]>,
   toldIn: (key: Key) => number,
 ): Reader<readonly Key[]> {
+  return changingIn(what, keys, (key) => [toldIn(key)]);
+}
+
+/** Refuses a list by date that never changes, and an entry in it that says nothing new. */
+function changingIn<Key>(
+  what: string,
+  keys: Reader<readonly Key[]>,
+  numbersIn: (key: Key) => readonly number[],
+): Reader<readonly Key[]> {
   return andThen(keys, (keys, given) => {
-    if (keys.length < 2) {
+    const values = keys.map(numbersIn);
+    if (values.flat().length < 2) {
       return say(
         given,
         `One ${what} alone never changes. Give two or more, each with its date, or leave this out.`,
       );
     }
-    const values = keys.map(toldIn);
-    const idle = values.findIndex((value, at) => {
-      return values[at - 1] === value && (values[at + 1] ?? value) === value;
+    const idle = values.findIndex((own, at) => {
+      const value = own[0] as number;
+      if (own.some((other) => other !== value)) return false;
+      return values[at - 1]?.at(-1) === value && (values[at + 1]?.[0] ?? value) === value;
     });
     if (idle < 0) return keys;
     return say(inside(given, idle), `The ${what} is the same before this and after it. Take this out.`);

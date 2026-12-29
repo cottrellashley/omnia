@@ -181,6 +181,10 @@ test.each(CASES)(
       expect(await saidWith(alone)).toEqual(
         inside === undefined ? [] : [`Its page names no page with what lies in "${id}".`],
       );
+      const { climate, ...dull } = own;
+      expect(await saidWith(dull)).toEqual(
+        climate === undefined ? [] : [`Its page names no page with the climate of "${id}".`],
+      );
       const bare = own.maps.map(({ outlines: _, ...map }) => map);
       const named = own.maps.filter(({ outlines }) => outlines !== undefined);
       maps += named.length;

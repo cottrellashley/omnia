@@ -415,7 +415,7 @@ Above a globe almost nothing goes over the line. The recipe of a galaxy weighs a
 | Stored | Each of these is a layer with its own dates, its own sources and its own pace. An outline is kept as a grid of distances to the nearest edge. So a coast is sharp at any size, and it truly moves. Two pictures of a coast, blended, would show two faint coasts. For today there are pictures from satellites |
 | Made by rule | Where land lies between two dates that are known, carried on its plate. Day and night, air and shadow |
 | Loaded | The tiles that lie in the picture, as fine as the screen can show and no finer. While somebody zooms steadily there is room for about 24 KB for each |
-| How far it is | Built: the globe with light, air, clouds and night, the whole true Earth of today from pictures by satellites ([D-0074](decisions/0074-the-real-earth-from-above.md)), and its ages before that: molten rock, the first sea, lands that drift for 1.8 billion years, and the ice of all ages. Being built: true coasts for the last 540 million years. Designed: animals, peoples and borders (milestone 2) |
+| How far it is | Built: the globe with light, air, clouds and night, the whole true Earth of today from pictures by satellites ([D-0074](decisions/0074-the-real-earth-from-above.md)), and its ages before that: molten rock, the first sea, lands that drift for 1.8 billion years, and the ice of all ages. From 9500 BC on, 50 towns stand on it by name, each for as long as it stood. Being built: true coasts for the last 540 million years. Designed: animals, peoples and borders (milestone 2) |
 
 The Moon, the other planets and their moons go the same way, with maps of their own. A gas giant and a star have no ground. Below their last map their recipe is to say what fills the picture, down to a first sample of gas.
 
@@ -883,9 +883,9 @@ All ways meet here. A wall, a leaf, a lake and the Sun end in the same few steps
 | | |
 |---|---|
 | They can | Turn it, and go back out the same way to the very wall that they came from |
-| Time | The same at every date but the first. Before atoms could hold together, about 380,000 years after the Bang, zooming in leads into plasma |
+| Time | A brick is made of the same at every date. What fills space changes: a soup of quarks for the first 20 microseconds, then protons and neutrons, then the first nuclei, and atoms from about 380,000 years after the Bang on ([D-0242](decisions/0242-what-fills-a-thing-by-date.md)) |
 | Stored | Five or six samples and a few diagrams, each with its sources |
-| How far it is | Built: pond water and granite go on to the end of the ruler, in small worlds of their own. Below the first piece of a brick nothing is told yet |
+| How far it is | Built: brick, stone, water and most materials of New York lead to the end of the ruler, and so does what fills space at every date. A few materials show only their first piece yet |
 
 Here the zoom ends, and only here. At the other end it stops at the width of what can be seen today.
 

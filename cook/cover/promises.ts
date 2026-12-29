@@ -3,7 +3,6 @@ import { tangent } from '../../contract/angles.ts';
 import { largestGround } from '../../contract/fit/ground.ts';
 import type { Id } from '../../contract/names.ts';
 import type { Body, MapOnGlobe } from '../../contract/parts.ts';
-import { NOTHING } from '../../contract/things.ts';
 import { pixelAt } from '../../contract/tiles.ts';
 import { addSpan, type Stretch } from '../../contract/time/dates.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
@@ -11,8 +10,9 @@ import { type Block, ballUnder } from '../block.ts';
 import { stretchOf } from '../map/keys.ts';
 import { finestLevel } from '../map/sheets.ts';
 import { distanceTo, largestRadius, reachOf } from '../outside/sizes.ts';
-import { type Area, topOf, widthsBetween, within } from './areas.ts';
+import { type Area, holesIn, topOf, widthsBetween, within } from './areas.ts';
 import { type Beside, besideTheMiddleOf, roundOf } from './beside.ts';
+import { emptyIn } from './fills.ts';
 import { samplesFor } from './matter.ts';
 import { bodyShownFor, datesOf, inTheMiddleOf, stretchOfBall } from './there.ts';
 
@@ -89,9 +89,11 @@ export function promisedFor(block: Block, id: Id): Promised[] {
 export function filledFor(block: Block, id: Id): Area[] {
   const shown = bodyShownFor(block, id);
   const filled = filledIn(block, shown);
-  if (block.thing(shown).material === NOTHING) {
+  const empty = emptyIn(block, shown);
+  if (empty.length > 0) {
     const beside = [...besideTheMiddleOf(block, shown), ...roundOf(block, shown)];
-    filled.push(...beside.map((other) => reachedFrom(block, other)));
+    const reached = beside.map((other) => reachedFrom(block, other));
+    filled.push(...empty.flatMap((dates) => within({ dates, widths: { from: 0 } }, reached)));
   }
   return within(wholeOf(block, id), filled);
 }
@@ -107,12 +109,14 @@ function reachedFrom(block: Block, { id, isRound, nearest }: Beside): Area {
 /** When there is something in the middle of a thing, which is where the zoom leads. */
 function filledIn(block: Block, id: Id): Area[] {
   const whole = wholeOf(block, id);
-  if (block.thing(id).material !== NOTHING) return [whole];
+  const empty = emptyIn(block, id).map((dates) => ({ ...whole, dates }));
+  if (empty.length === 0) return [whole];
   const ball = block.ball(id);
-  return [
-    ...(ball ? within(whole, [{ ...whole, dates: stretchOfBall(block, id, ball) }]) : []),
+  const inIt = [
+    ...(ball ? [{ ...whole, dates: stretchOfBall(block, id, ball) }] : []),
     ...inTheMiddleOf(block, id).flatMap((child) => filledIn(block, child)),
   ];
+  return [...holesIn(whole, empty), ...empty.flatMap((area) => within(area, inIt))];
 }
 
 /**

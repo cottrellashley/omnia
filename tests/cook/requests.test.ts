@@ -63,6 +63,7 @@ async function turnsTo(world: Cooked, chosen: Id): Promise<Map<PageName, number>
     }
     for (const { page } of outside.maps.flatMap(({ outlines = [] }) => outlines)) turns.set(page, 1);
     if (outside.catalogue) turns.set(outside.catalogue.page, 1);
+    if (outside.climate !== undefined) turns.set(outside.climate, 1);
     for (const on of outside.lives ?? []) {
       // The address of what stands in a tile follows from the outside. A loader asks for the tiles in view.
       let tiles = await standingIn(world)(outside.id, on);

@@ -1,0 +1,50 @@
+// SITE=... node globe.ts <root> <cooked> <content> <into> <WxH> "<id>@<width>@<date words>@<lon>,<lat>;..." [--keep-site] [--first=ms] [--next=ms]
+// Stills of the real page over a place on a globe, on dates in the words of a recipe. One page for all.
+import { existsSync, mkdirSync, readFileSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
+import { basename, join, resolve } from 'node:path';
+const [root = '', cooked = '', content = '', into = '', size = '960x600', views = ''] = process.argv.slice(2);
+const told = (name: string, otherwise: number) => Number(process.argv.find((one) => one.startsWith(`--${name}=`))?.split('=')[1] ?? otherwise);
+const of = (path: string) => import(join(root, path));
+const { buildSite, serveSite } = await of('tools/build/site.ts');
+const { startBrowser } = await of('tools/browser/browser.ts');
+const { worldAsked } = await of('cook/command/recipes.ts');
+const { linkOf } = await of('contract/link.ts');
+const { calendarOf } = await of('contract/time/calendar.ts');
+const { readGivenDate } = await of('contract/time/given.ts');
+const { world } = worldAsked('cook', [resolve(content)]);
+const { release } = world;
+const calendar = calendarOf(release.calendar).value;
+const site = process.env.SITE ?? '/tmp/omnia-site';
+if (!process.argv.includes('--keep-site') || !existsSync(site)) await buildSite(root, site, []);
+mkdirSync(join(site, 'worlds'), { recursive: true });
+const name = basename(resolve(cooked));
+if (existsSync(join(site, 'worlds', name))) unlinkSync(join(site, 'worlds', name));
+symlinkSync(resolve(cooked), join(site, 'worlds', name));
+const page = join(site, 'omnia/index.html');
+const html = readFileSync(page, 'utf8');
+if (!html.includes('name="worlds"')) writeFileSync(page, html.replace('<head>', `<head><meta name="world" content="${name}"><meta name="worlds" content="${name}">`));
+mkdirSync(into, { recursive: true });
+const served = await serveSite(root, site);
+const browser = await startBrowser(served.address);
+const [w = 960, h = 600] = size.split('x').map(Number);
+let open: any;
+try {
+  for (const [nth, view] of views.split(';').entries()) {
+    const [id = '', width = '', words = '', ground = ''] = view.split('@');
+    const given = /^-?\d+$/.test(words) ? Number(words) : words;
+    const date = words === 'now' ? release.present : readGivenDate(given, calendar).value?.date;
+    if (!date) throw new Error(`No date: ${words}`);
+    const angles = { stars: release.firstView.angles.stars, ground: ground.split(',').map(Number) };
+    const link = linkOf({ ...release.firstView, chosen: id, pin: { follows: 'body' }, width: Number(width), date, layers: [], marks: [], angles });
+    if (!open) open = await browser.open(`/omnia/#${link}`, { width: w, height: h });
+    else await open.page.evaluate((hash: string) => { location.hash = hash; }, link);
+    await open.page.waitForTimeout(nth === 0 ? told('first', 25000) : told('next', 5000));
+    const file = join(into, `${String(nth).padStart(2, '0')}.png`);
+    await open.page.screenshot({ path: file, timeout: 180000 });
+    const faults = open.faults.splice(0).filter((one: string) => !one.includes('404'));
+    console.log(file, view, faults.join(' | ').slice(0, 300));
+  }
+} finally {
+  await browser.close();
+  await served.close();
+}

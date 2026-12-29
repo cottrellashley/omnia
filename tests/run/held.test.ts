@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, test } from 'vitest';
+import { onGrid } from '../../contract/climate-page.ts';
 import { NUMBERS_IN_TILE } from '../../contract/grids.ts';
 import type { PageAddress, PageName } from '../../contract/pages.ts';
 import { planOf } from '../../engine/brain/plan.ts';
@@ -222,10 +223,10 @@ describe('pages of matter', () => {
   test('stay in the memory of the page, and the one that was in use the longest time ago goes first', () => {
     const held = new HeldPages('matter', PLACES);
     held.onto(madeUpPools().pools);
-    expect(held.hasSpecimens).toBe(false);
+    expect(held.specimens).toEqual([]);
     // Nothing of them is sent to the chip before a picture shows them.
     for (const page of NAMES.slice(0, PLACES.specimens)) expect(letIn(held, page)).toBe(0);
-    expect(held.hasSpecimens).toBe(true);
+    expect(held.specimens.map(({ key }) => key)).toEqual(NAMES.slice(0, PLACES.specimens));
     expect(held.count.specimens).toBe(PLACES.specimens);
     held.start({ directory: [], pages: ['one'] });
     letIn(held, 'five');
@@ -288,6 +289,24 @@ describe('pages with the lights of a catalogue', () => {
     held.start({ directory: [], pages: [] });
     expect(held.hasPlaceFor('two', next)).toBe(true);
   });
+});
+
+test('a page with a climate is known by its name, and lies in the room of what a thing holds', () => {
+  const { world, known } = platedWorld(1, 7n, 1);
+  const { name: release, firstView } = world.release;
+  const held = new HeldPages(release, PLACES);
+  const root = { address: { release, holds: 'root' } } as const;
+  const first = known(true).thing(firstView.chosen);
+  const entries = [{ release: world.release, first }];
+  held.letIn(keyOf(root), root, { entries, size: 9 } as unknown as CookedPage);
+  const climate = onGrid({ maps: [{ coldest: [[-3]], warmest: [[21]], rain: [[640]] }] });
+  const header = { contract: 0, holds: 'climate', of: firstView.chosen, entries: 1 } as const;
+  expect(held.known?.climate('warm')).toBeUndefined();
+  // Nothing of it goes to the chip before a picture shows it.
+  expect(held.letIn('warm', { page: 'warm', bytes: 9, holds: 'climate' }, { header, climate })).toBe(0);
+  expect(held.known?.climate('warm')).toBe(climate);
+  expect(held.count.outsides).toBe(1);
+  expect(held.known?.looks('warm')).toBeUndefined();
 });
 
 test('the known ground of a globe is there once its page is, and is no page of anything else', () => {

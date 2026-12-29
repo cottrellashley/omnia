@@ -1,5 +1,5 @@
 import type { Id } from '../../contract/names.ts';
-import type { PageAddress } from '../../contract/pages.ts';
+import type { PageAddress, PageName } from '../../contract/pages.ts';
 import { compareDates, type ExactDate } from '../../contract/time/dates.ts';
 import type { View, Window } from '../../contract/view.ts';
 import type { StateOfChosen } from '../act/notices.ts';
@@ -24,7 +24,7 @@ import type { CookedPage } from '../load/fetcher/cooked.ts';
 import { type Fetchers, keyOf, type Told, type Wanted } from '../load/fetching.ts';
 import { Loader } from '../load/loader.ts';
 import type { Known } from '../plan/known.ts';
-import { isSettled, type Need, type Plan } from '../plan/plan.ts';
+import { isSettled, type Need, type Plan, type Stop } from '../plan/plan.ts';
 import type { Painted } from '../shared/theme.ts';
 import { HeldPages, type Places } from './held.ts';
 import type { Moves, Parts } from './parts.ts';
@@ -66,6 +66,9 @@ const NAMED_BYTES = 4_000;
 
 /** A page with coarse looks is far longer. The cook fills it to about so much, and names it without its length as well. */
 const LOOKS_BYTES = 96 * 1024;
+
+/** So does one with a climate, which holds some thirty maps. */
+const CLIMATE_BYTES = 88 * 1024;
 
 /** From the last byte of a page until it can be drawn, in ms: a picture's time to unpack it, and one to take it in. */
 const UNPACKED_AND_IN = 2 * (1000 / 60);
@@ -230,7 +233,7 @@ export function wire({
         loader.wantsElse();
       }
       loader.takeIn();
-      if (held.hasSpecimens) on?.prepareForSamples();
+      for (const { key, page } of held.specimens) on?.prepareForSample(key as PageName, page.specimen);
       if (held.hasNoRoot && !isToldOfNone) {
         isToldOfNone = true;
         throw new Error(`No release "${release}" lies at the address that was given.`);
@@ -264,6 +267,7 @@ export function wire({
       return on?.often ?? 'as a rule';
     },
     late: () => on?.late(),
+    leavesOut: (refreshes) => on?.leavesOut(refreshes) === true,
     get leansBack() {
       return on?.leansBack === true;
     },
@@ -312,7 +316,7 @@ export function wire({
   };
 
   /** What is wanted now, first things first. */
-  function* wantedNow(): Generator<Wanted | 'pause', void> {
+  function* wantedNow(): Generator<Wanted | Stop, void> {
     if (!held.known) {
       yield { address: { release, holds: 'root' } };
       for (const of of thingsIn(link)) yield { address: { release, holds: 'thing', of } };
@@ -344,11 +348,13 @@ export function wire({
         if (about[role].size >= held.places[role]) return true;
         about[role].add(key);
       }
+      // They are asked for a second ahead, whether they are here or not.
+      if (role === 'stays' || role === 'heights') on?.prepareForGround();
       held.use(key);
       return loader.isComing(wanted);
     };
     for (const need of nextPages(held.known, shown.view, shown.window, { going, wait, end }, isComing)) {
-      yield need === 'pause' ? need : wantedFor(need);
+      yield typeof need === 'string' ? need : wantedFor(need);
     }
     yield theTimes;
   }
@@ -374,6 +380,7 @@ export function wantedFor(need: Need): Wanted {
   if ('directory' in need) return { address: need.directory };
   if ('outsides' in need) return { page: need.outsides, bytes: NAMED_BYTES, holds: 'outsides' };
   if ('looks' in need) return { page: need.looks, bytes: LOOKS_BYTES, holds: 'looks' };
+  if ('climate' in need) return { page: need.climate, bytes: CLIMATE_BYTES, holds: 'climate' };
   if ('stays' in need) return { page: need.stays, bytes: need.bytes, holds: 'stays' };
   if ('specimen' in need) return { page: need.specimen, bytes: need.bytes, holds: 'specimen' };
   if ('catalogue' in need) return { page: need.catalogue, bytes: need.bytes, holds: 'catalogue' };

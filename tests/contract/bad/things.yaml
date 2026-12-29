@@ -330,7 +330,7 @@ parent: block:good/all
 rank: 1
 evidence:
   - { source: block:good/source, sure: certain } # says: "sure" is "certain". Give one of these: measured, worked out, disputed, untested, example, made up.
-  - { source: block:good/source, sure: measured, facts: [life, weight] } # says: Number 2 of "facts" is "weight". Give one of these: names, life, parent, place, reach, frame, material, state, becomes, effects.
+  - { source: block:good/source, sure: measured, facts: [life, weight] } # says: Number 2 of "facts" is "weight". Give one of these: names, life, parent, place, reach, frame, material, state, filled with, becomes, effects.
 
 ---
 # Evidence that leaves some facts without a word
@@ -587,7 +587,7 @@ names: [{ name: X, language: en }]
 life: { start: 1200 }
 parent: block:good/all
 rank: 1
-State: solid # says: There is no "State" here. The fields are "thing", "names", "life", "parent", "place", "reach", "frame", "material", "state", "becomes", "rank", "flow", "effects", "evidence" and "account". Did you mean "state"?
+State: solid # says: There is no "State" here. The fields are "thing", "names", "life", "parent", "place", "reach", "frame", "material", "state", "filled with", "becomes", "rank", "flow", "effects", "evidence" and "account". Did you mean "state"?
 evidence: [{ source: block:good/source, sure: made up }]
 
 ---

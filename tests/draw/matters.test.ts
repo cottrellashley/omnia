@@ -84,6 +84,20 @@ test('gas without arms has billows of its own, as wide as itself, and gas in arm
   }
 });
 
+test('of several gases without arms the widest gives the measure, whichever comes first', () => {
+  const small = gas('small', 11, {
+    light: { watts: 1e35, kelvin: 6000 },
+    spread: { ball: { radius: 3e19, half: 1e19 } },
+  });
+  const alone = billowsOf([], [ROUND], 'round');
+  for (const clouds of [
+    [small, ROUND],
+    [ROUND, small],
+  ]) {
+    expect(billowsOf([], clouds, 'round').even).toBeCloseTo(alone.even, 5);
+  }
+});
+
 test('what stands for many small things round something leaves no glow', () => {
   const crowds = {
     ...lights({ seed: 4, count: 1e5, spread: { ball: { radius: 1e20, half: 2e19 } } }),

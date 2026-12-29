@@ -26,7 +26,7 @@
 
 **Old water counts as deep.** The usual look says how deep water is where water lies today ([D-0076](0076-the-ground-follows-the-date.md)). Of a lake that is gone it says nothing. So no sea that falls lays such a lake dry. It freezes where snow lies on the land of today.
 
-**A tile that has an older look of its own at first keeps the colours of that.** Only its shores go by spot then ([D-0186](0186-the-ground-from-above-by-date.md)). So the woods round New York in 1625 are as sharp in 9000 BC, and the land that the sea took lies before them. That holds until the next look begins to come in, if it comes in slowly. A tile that shows its usual look first and then another one, before each spot has changed, shows the tile over it until then. `check` refuses a dated sheet that begins before the last spot has changed, two sheets that tell of one tile how it was before, and one that no usual look follows.
+**A tile that has an older look of its own at first keeps the colours of that.** Only its shores go by spot then ([D-0186](0186-the-ground-from-above-by-date.md)). So the woods round New York in 1625 are as sharp in 9000 BC, and the land that the sea took lies before them. A look that tells by itself how deep its water is needs no other sheet for that. Its shores follow from the height of the sea, at its own sharpness ([D-0078](0078-the-real-earth-goes-through-the-ice-ages.md)). That holds until the next look begins to come in, if it comes in slowly. A tile that shows its usual look first and then another one, before each spot has changed, shows the tile over it until then. `check` refuses a dated sheet that begins before the last spot has changed, two sheets that tell of one tile how it was before, and one that no usual look follows.
 
 ## Why
 

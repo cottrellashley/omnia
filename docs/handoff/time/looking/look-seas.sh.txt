@@ -1,0 +1,9 @@
+#!/bin/bash
+# look-seas.sh <sheet.png> name=thing,width,lon,lat,date … : draws views of the light block with the old seas
+out=$1; shift
+export COOKED=${COOKED:-/home/user/scratch/light-seas} RECIPES=${RECIPES:-/home/user/wt/seas/cooked/light-recipes/cosmos} REPO=${REPO:-/home/user/wt/seas}
+L=/tmp/look-$(basename $out .png).txt
+cd $REPO && timeout 170 node /home/user/scratch/solar/shoot.ts $RECIPES /home/user/scratch/shots ${W:-540} ${W:-540} "$@" > $L 2>&1
+grep -iE "fault|error" $L | head -5
+names=(); for v in "$@"; do names+=("${v%%=*}"); done
+cd /home/user/scratch/shots && COLS=${COLS:-3} CELL=${CELL:-520x520} python3 -I /home/user/scratch/solar/sheet.py $out "${names[@]}"

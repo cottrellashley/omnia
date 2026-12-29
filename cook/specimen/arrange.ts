@@ -67,6 +67,23 @@ export function laidOut(arrangements: readonly Arrangement[], called: string): L
   return { copies: all, ...(repeat && { repeat }) };
 }
 
+/** The same copies, with each one that repeats laid out by itself, as far as they go on. */
+export function oneByOne({ copies, repeat }: Laid, called: string): readonly Copy[] {
+  if (!repeat) return copies;
+  const { steps, counts, within } = repeat;
+  const [first, second, third] = steps.map((step, nth) => {
+    const count = counts[nth] as number;
+    return Array.from({ length: 2 * count + 1 }, (_, at) => times(step, at - count));
+  }) as [Point[], Point[], Point[]];
+  const shifts = first.flatMap((a) => second.flatMap((b) => third.map((c) => plus(plus(a, b), c))));
+  const all = shifts
+    .flatMap((shift) => copies.map((copy) => ({ ...copy, at: plus(copy.at, shift) })))
+    .filter(({ at }) => lengthOf(at) <= within);
+  if (all.length <= MOST_COPIES) return all;
+  const said = `${called} has dots and goes on for ${all.length} copies, and a specimen holds ${MOST_COPIES} at most. Lay out fewer, or let "within" end closer to the middle.`;
+  throw new CannotCook(said);
+}
+
 function together(outer: Copy, inner: Copy): Copy {
   return {
     at: plus(outer.at, turnedPoint(outer.turn, times(inner.at, outer.size))),

@@ -143,7 +143,7 @@ describe('on a globe of 15 plates', { timeout: 60_000 }, () => {
   /** What the loader would ask for, in the order that it asks for it. */
   const askedFor = (known: Known, view: View) => {
     const next = nextPages(known, view, WINDOW, { going: GOING, wait: WAIT }, () => false);
-    return [...next].filter((need) => need !== 'pause');
+    return [...next].filter((need) => typeof need !== 'string');
   };
 
   test('a whole picture needs no more pages of the directory than the limit', () => {

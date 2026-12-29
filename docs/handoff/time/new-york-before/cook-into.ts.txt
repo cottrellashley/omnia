@@ -1,0 +1,5 @@
+// cook-into.ts <repo> <recipes> <into>
+const [REPO = '', recipes = '', into = ''] = process.argv.slice(2);
+const { cook } = await import(`${REPO}/cook/command/cook.ts`);
+const isFine = await cook([recipes], into, (line: string) => console.log(line));
+console.log(isFine ? 'fine' : 'NOT fine');
