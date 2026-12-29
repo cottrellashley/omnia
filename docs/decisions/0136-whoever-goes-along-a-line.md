@@ -49,5 +49,5 @@ It builds on [D-0135](0135-what-is-there-by-the-many.md), and changes the bytes 
 
 - `tests/draw/who.chip.test.ts` runs the pass on the software chip, for lines by chance, at the first and at the last nanosecond of a day and between. Everybody whom it finds is where the oracle in `tests/oracles/goers.ts` has them. Nobody who is in the picture is missing, and nobody far outside it is listed. As time runs faster the street empties one by one.
 - `tests/draw/traffic.chip.test.ts` looks straight down on a street and on a river. The carts cover the places that the oracle names, their shadows lie beside them, the same moment gives the same picture to the last byte, and foam lies where the ferry has just been.
-- `tests/kit/crowd/models.test.ts` reads the shapes back: every face is flat, none is an underside, and each shape has the size that its sort is told with.
+- `tests/kit/crowd/models.test.ts` reads the shapes back: the corners of every face lie on one plane, none is an underside, and each shape has the size that its sort is told with.
 - `tests/cook/crowds.test.ts` follows every line of the tiny worlds from stretch to stretch, without a gap or an overlap, and with its corners past both ends.
