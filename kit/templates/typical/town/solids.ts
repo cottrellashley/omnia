@@ -11,6 +11,7 @@ import { areaOf, planOf, type Ring } from '../../building/polygon.ts';
 import { placedIn, type StayMade } from '../placed.ts';
 import { type HouseThere, housesIn } from './houses.ts';
 import { type Block, type Box, middleOf, type Quarter, type TownLaid } from './plan.ts';
+import { inShades, shadesOf } from './shades.ts';
 import { type Days, suitedIn, type Town } from './town.ts';
 
 /*
@@ -256,7 +257,7 @@ export function inShade(height: number, gap: number): WallSight {
   return { look: 'seen', rise: Math.max(1, byteOf(height)), gap: Math.max(1, byteOf(gap)) };
 }
 
-const DRESSES = new WeakMap<TypicalHouse, Map<number, Uint8Array>>();
+const DRESSES = new WeakMap<TypicalHouse, Map<string, Uint8Array>>();
 
 export function dressOfHouse({ of, seed }: Pick<HouseThere, 'of' | 'seed'>, style: Style): Uint8Array {
   const { colours = [], roofColours = [] } = of;
@@ -264,12 +265,16 @@ export function dressOfHouse({ of, seed }: Pick<HouseThere, 'of' | 'seed'>, styl
     Math.floor(colours.length * thrown(seed, WALLS)),
     Math.floor(roofColours.length * thrown(seed, ROOF)),
   ];
-  const known = DRESSES.get(of) ?? new Map<number, Uint8Array>();
+  const known = DRESSES.get(of) ?? new Map<string, Uint8Array>();
   DRESSES.set(of, known);
-  const which = ofWalls * (roofColours.length + 1) + ofRoof;
+  const shades = shadesOf(seed);
+  const which = `${ofWalls} ${ofRoof} ${shades}`;
   const dress =
     known.get(which) ??
-    dressOf({ wallColour: colours[ofWalls], roofColour: roofColours[ofRoof] } as Building, style);
+    inShades(
+      dressOf({ wallColour: colours[ofWalls], roofColour: roofColours[ofRoof] } as Building, style),
+      shades,
+    );
   known.set(which, dress);
   return dress;
 }

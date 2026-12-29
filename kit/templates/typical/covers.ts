@@ -119,8 +119,11 @@ function patchesOf(
   kind: Pick<KindThere, 'which' | 'of'>,
   { square }: Pick<NetOfTile, 'square'>,
 ): Patches[] {
+  const isTown = kind.of.name === rules.towns?.ground;
   return kind.of.covers.flatMap((cover, nth): Patches[] => {
-    const liesAt = nth === 0 ? undefined : patchAt(rules, radius, kind, nth, square);
+    // A meadow falls into a few large patches from afar. In a town those would look like quarters that are not there.
+    const isHidden = isTown && cover.across < square;
+    const liesAt = nth === 0 || isHidden ? undefined : patchAt(rules, radius, kind, nth, square);
     return liesAt ? [{ cover, nth, liesAt }] : [];
   });
 }

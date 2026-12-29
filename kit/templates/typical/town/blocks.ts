@@ -31,8 +31,8 @@ import { type Days, type Suited, suitedIn, type Town, whenWithin } from './town.
  * is too small to be seen.
  *
  * Nobody works out all houses of a city for that. A few plots of each row say what stands in it: how much of the row has a
- * roof, how deep and how high its houses are, and in which colours. The solid has as much roof as all of them together. So
- * from further up a town is as dense and as light as from close by.
+ * roof, how deep and how high its houses are, and in which colours. The solids of a row have as much roof as all of its houses
+ * together, and each has the colours of one of them. So from further up a town is as dense and as light as from close by.
  */
 
 /**
@@ -40,14 +40,14 @@ import { type Days, type Suited, suitedIn, type Town, whenWithin } from './town.
  * kilometres large, and its page has room for 512. So a town that never grew large has smaller ones: as many as this for all
  * the ground that it ever reached, down to the least.
  */
-const EACH_FOR = { most: 4_000, least: 700, inTown: 300 } as const;
+const EACH_FOR = { most: 2_800, least: 700, inTown: 300 } as const;
 /** Two rows whose backs lie nearer to each other than this, in metres, are one solid. */
 const YARD = 6;
 /** A row is looked at in so many places, and one with only a few plots at each of them. */
 const [LOOKS, FEW] = [3, 8] as const;
 
-/** The seed of the order in which the rows of a strip are left out, where a page has no room for all. */
-const LEFT_OUT = 41;
+/** The seeds of the order in which the rows of a strip are left out, where a page has no room for all, and of their colours. */
+const [LEFT_OUT, COLOURS] = [41, 42] as const;
 
 /** The rows of houses of a town whose middle lies in a tile, and which stand there at any time in some days. */
 export function* rowsOnTile(
@@ -215,7 +215,7 @@ interface Together extends PartOfQuarter {
 /** Cuts a strip into the parts that have a solid each, by what stands in its rows. */
 function partsOf(
   { long, wide }: Quarter,
-  { along: [left, right], across: [low, high] }: Strip,
+  { seed, along: [left, right], across: [low, high] }: Strip,
   looked: readonly (LookedAt | undefined)[],
   each: number,
 ): Together[] {
@@ -230,18 +230,16 @@ function partsOf(
     const houses = rows.reduce((sum, row) => sum + row.houses, 0);
     const many = Math.max(1, Math.round(Math.min(houses, (length * onPlots) / each)));
     const half = Math.min(length, roof / deep) / many / 2 / long;
-    const dress = dressOfAll(
-      rows.flatMap(({ dresses }) => dresses),
-      rows.flatMap(({ dresses, roof }) => dresses.map(() => roof)),
-    );
+    const dresses = rows.flatMap(({ dresses }) => dresses);
     for (let part = 0; part < many; part += 1) {
       const middle = left + ((part + 0.5) / many) * (right - left);
+      const which = Math.floor(thrown(seedIn(seed, COLOURS), parts.length) * dresses.length);
       parts.push({
         along: [middle - half, middle + half],
         across: [low + from / wide, low + (from + deep) / wide],
         height: mean(({ height }) => height),
         street: mean(({ street }) => street),
-        dress,
+        dress: dressOfAll([dresses[which] as Uint8Array], [1]),
       });
     }
   };
