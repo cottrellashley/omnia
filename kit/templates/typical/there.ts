@@ -2,7 +2,7 @@ import { SURFACES, type KindOfGround, type Surface, type TypicalGround } from '.
 import { seedIn } from '../../../contract/seeds.ts';
 import { hillsOf } from './hills.ts';
 import type { AtCorners, Here } from './here.ts';
-import { markOf, metresIn, type NumberAt, roughOf } from './rough.ts';
+import { markOf, metresIn, type NumberAt, patchesOf } from './rough.ts';
 import { FAR, type PagesOfMaps, type PlaceOnGlobe, surfacesIn } from './surfaces.ts';
 
 /*
@@ -67,7 +67,7 @@ export function groundThere({ rules, radius, here, pages }: GroundToMake, apart:
   const isFlat = surfaces.map(({ is }) => FLAT.includes(is));
   const shares = surfaces.map(({ kinds }) => sharesIn(kinds));
   const areMany = surfaces.some(({ kinds }) => kinds.length > 1);
-  const dealt = areMany ? roughOf(seedIn(rules.seed, KINDS), PATCHES_OF_KINDS, apart) : undefined;
+  const dealt = areMany ? patchesOf(seedIn(rules.seed, KINDS), PATCHES_OF_KINDS, apart) : undefined;
   const hills = kinds.map(({ which }): NumberAt => hillsOf(rules, which, apart));
   const inside = new Float64Array(kinds.length);
   const ofSurface = new Float64Array(surfaces.length);

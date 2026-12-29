@@ -1,27 +1,28 @@
 import type { TypicalSet } from '../../../contract/pages.ts';
 import { FINEST, pixelAt, TILE_PIXELS } from '../../../contract/tiles.ts';
-import type { CoverHere, KindOfGround, StandsHere, TypicalGround } from '../../../contract/typical.ts';
+import type { KindOfGround, StandsHere, TypicalGround } from '../../../contract/typical.ts';
 
 /*
- * Under which tiles all that lies on made ground is kept.
+ * Under which tiles all that lies on made ground is kept, and from how high up it shows.
  *
- * A patch comes out of the ground when it is a few pixels across, and then a picture has a few tiles of its sort in it. So
- * whatever is of one size shares its pages, and a picture asks for no more of them close by than from high above.
+ * All that covers the ground is told anew at every level, by a net that is twice as fine each time. A level comes out where
+ * its squares are a few pixels across. By the time that they are twice as many, the next finer one begins to come out over
+ * it. So a picture asks for a few tiles of two levels, however close the eye is.
+ *
+ * What stands on the ground is kept under one level, by how close together it stands.
  */
 
-/** A tile is so many times as wide as the patches in it, or up to twice as many times. */
-const PATCHES_ACROSS = 17;
-/** And so many of a crowd stand along it, or up to twice as many. */
-export const MEMBERS_ACROSS = 40;
+/** The net that the covers of a tile are drawn on has so many squares across it. */
+export const SQUARES_OF_NET = 64;
 
-/** A patch begins to come out once this share of its width is as large as what stands on a ground has to be. */
-const COUNTS = 1 / 4;
-
-/**
- * What covers all of a kind is there in every picture of the ground. So it counts as so many metres large, and its tiles are
- * at least so many metres wide. A picture of the ground is no wider than two and a half of those.
- */
-export const ALL_OVER = { counts: 1_024, tile: 5_000 } as const;
+/** The widest tiles that covers are told on are at least so wide, in metres. No picture of the ground close by is wider. */
+const WIDEST_TILE = 5_000;
+/** What is told on those is there in every picture of the ground. So it counts as so many metres large. */
+const COUNTS_ALWAYS = 1_024;
+/** The squares of the finest net are no more than so many metres wide. From closer by, the eye sees what the ground is made of. */
+const FINEST_SQUARE = 0.2;
+/** A level begins to come out where so many of its squares go to what is just large enough to be drawn. */
+const COUNTS = 0.6;
 
 /** How wide a tile is, in metres. Toward the edges of a face it is less. */
 export function widthOf(radius: number, level: number): number {
@@ -35,57 +36,74 @@ function levelOfWidth(radius: number, metres: number): number {
   return level;
 }
 
-export function levelOfCover(radius: number, { covers }: KindOfGround, cover: CoverHere): number {
-  const widest = levelOfWidth(radius, ALL_OVER.tile);
-  if (cover === covers[0]) return widest;
-  return Math.max(widest, levelOfWidth(radius, PATCHES_ACROSS * cover.across));
+/** The levels at which all that covers the ground is told, from the coarsest on. */
+export function coversOn(radius: number): readonly TypicalSet[] {
+  const first = levelOfWidth(radius, WIDEST_TILE);
+  const all: TypicalSet[] = [];
+  for (let level = first; level <= FINEST; level += 1) {
+    const square = widthOf(radius, level) / SQUARES_OF_NET;
+    all.push({ level, largest: level === first ? COUNTS_ALWAYS : COUNTS * square, reach: square });
+    if (square <= FINEST_SQUARE) break;
+  }
+  return all;
 }
 
-export function sizeOfPatch({ across }: CoverHere): number {
-  return across * COUNTS;
+/** How large the covers on a tile count, in metres. */
+export function sizeOfCovers(radius: number, level: number): number {
+  return coversOn(radius).find((set) => set.level === level)?.largest ?? 0;
 }
 
-export function levelOfCrowd(radius: number, { apart }: StandsHere): number {
-  return Math.max(levelOfWidth(radius, ALL_OVER.tile), levelOfWidth(radius, MEMBERS_ACROSS * apart));
+/** So many covers a globe may have, and so many of them one kind of ground. So the number of a layer says which it is. */
+export const MOST_COVERS = 32;
+export const MOST_OF_A_KIND = 4;
+const LAYERS_A_LEVEL = MOST_COVERS * MOST_OF_A_KIND;
+
+/**
+ * The layer that a cover lies in, counted from the lowest. A finer level lies over a coarser one, and among the covers of
+ * a kind each lies over those before it.
+ */
+export function orderOf(level: number, radius: number, nth: number, cover: number): number {
+  return LAYERS_A_LEVEL * (level - levelOfWidth(radius, WIDEST_TILE)) + MOST_COVERS * nth + cover;
+}
+
+/** The cover that lies in a layer, by its place in the rules. */
+export function coverIn(order: number): number {
+  return order % MOST_COVERS;
+}
+
+/** Along a tile stand so many of a crowd, or up to twice as many. */
+export const MEMBERS_ACROSS = 40;
+
+export function levelOfCrowd(radius: number, { apart }: Pick<StandsHere, 'apart'>): number {
+  return Math.max(levelOfWidth(radius, WIDEST_TILE), levelOfWidth(radius, MEMBERS_ACROSS * apart));
 }
 
 /**
  * How large a crowd counts, in metres. Where they stand close together a wide picture would have too many of them, so they
  * count for less than they are.
  */
-export function sizeOfCrowd({ things }: Pick<TypicalGround, 'things'>, stands: StandsHere): number {
-  return Math.min(CLOSE * stands.apart, largestOf({ things }, stands));
+export function sizeOfCrowd(rules: Pick<TypicalGround, 'things'>, stands: StandsHere): number {
+  return Math.min(CLOSE * stands.apart, largestOf(rules, stands));
 }
 
 const CLOSE = 0.8;
 
-/** How large the largest is of all that a kind of ground may have standing there. */
+/** How large the largest is of all that may stand there, in metres. */
 export function largestOf({ things }: Pick<TypicalGround, 'things'>, { sort }: StandsHere): number {
   const ofSort = things.filter((thing) => thing.sort === sort);
   return Math.max(0, ...ofSort.map(({ high, wide }) => Math.max(high.most, wide.most)));
 }
 
-/** The net that the patches of a tile are drawn on has so many squares, and one more on every side. */
-export const SQUARES_OF_NET = 96;
-
-/** All levels that anything is kept under, from the coarsest on. */
-export function setsOf(rules: Pick<TypicalGround, 'kinds' | 'things'>, radius: number): readonly TypicalSet[] {
+/** The levels that what stands on the ground is kept under, from the coarsest on. */
+export function crowdsOn(rules: Pick<TypicalGround, 'kinds' | 'things'>, radius: number): readonly TypicalSet[] {
   const byLevel = new Map<number, TypicalSet>();
-  const add = (level: number, largest: number, reach: number) => {
+  for (const stands of rules.kinds.flatMap(({ stands }: KindOfGround) => stands)) {
+    const reach = largestOf(rules, stands);
+    if (reach === 0) continue;
+    const level = levelOfCrowd(radius, stands);
     const other = byLevel.get(level) ?? { level, largest: 0, reach: 0 };
-    const all = { level, largest: Math.max(other.largest, largest), reach: Math.max(other.reach, reach) };
-    byLevel.set(level, all);
-  };
-  for (const kind of rules.kinds) {
-    for (const cover of kind.covers) {
-      const level = levelOfCover(radius, kind, cover);
-      const size = cover === kind.covers[0] ? ALL_OVER.counts : sizeOfPatch(cover);
-      add(level, size, widthOf(radius, level) / SQUARES_OF_NET);
-    }
-    for (const stands of kind.stands) {
-      if (largestOf(rules, stands) === 0) continue;
-      add(levelOfCrowd(radius, stands), sizeOfCrowd(rules, stands), largestOf(rules, stands));
-    }
+    const largest = Math.max(other.largest, sizeOfCrowd(rules, stands));
+    byLevel.set(level, { level, largest, reach: Math.max(other.reach, reach) });
   }
   return [...byLevel.values()].sort((one, other) => one.level - other.level);
 }

@@ -46,7 +46,8 @@ export interface HereToMake {
 
 /** What is asked of a page with a part of the ground itself. */
 export interface GroundToMake {
-  readonly holds: 'heights' | 'stays';
+  /** Its heights, what covers it, or what stands on it. */
+  readonly holds: 'heights' | 'covers' | 'crowds';
   readonly of: Id;
   readonly rules: PageName;
   /** The plate that its places are counted along, or `none`. */

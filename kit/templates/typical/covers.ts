@@ -2,8 +2,8 @@ import { seedIn, thrown } from '../../../contract/seeds.ts';
 import type { Tile } from '../../../contract/tiles.ts';
 import type { CoverHere, KindOfGround, TypicalGround } from '../../../contract/typical.ts';
 import { hillsOf } from './hills.ts';
-import { markOf, metresIn, type NumberAt, roughOf, SPREAD } from './rough.ts';
-import { levelsOfCover, orderOf, patchIsTold } from './sets.ts';
+import { markOf, metresIn, type NumberAt, patchesOf as noiseOf } from './rough.ts';
+import { orderOf } from './sets.ts';
 import { FAR, placeIn } from './surfaces.ts';
 import type { GroundThere, KindThere } from './there.ts';
 
@@ -103,69 +103,81 @@ interface Patches {
   readonly liesAt: NumberAt;
 }
 
-function patchesOf(rules: TypicalGround, radius: number, { which, of }: KindThere, { square }: NetOfTile): Patches[] {
-  return of.covers.flatMap((cover, nth): Patches[] => {
-    if (nth === 0 || !patchIsTold(cover, square)) return [];
-    return [{ cover, nth, liesAt: patchAt(rules, radius, { which, of }, nth, square) }];
+function patchesOf(
+  rules: TypicalGround,
+  radius: number,
+  kind: Pick<KindThere, 'which' | 'of'>,
+  { square }: Pick<NetOfTile, 'square'>,
+): Patches[] {
+  return kind.of.covers.flatMap((cover, nth): Patches[] => {
+    const liesAt = nth === 0 ? undefined : patchAt(rules, radius, kind, nth, square);
+    return liesAt ? [{ cover, nth, liesAt }] : [];
   });
 }
 
 /** The seeds of the patches of a kind lie apart from those of its hills. */
 const PATCHES = 1_000;
 
-/** Whether a patch of a cover lies at a place, for whoever looks at places that lie so far apart: more than 0 where it does. */
+/** The patches of a kind that were worked out before, by the kind, by which of its covers it is and by how far apart places lie. */
+const PATCHES_MET = new WeakMap<KindOfGround, Map<string, NumberAt | undefined>>();
+
+/**
+ * How far inside of a patch of a cover a place lies, in metres, for whoever looks at places that lie so far apart. There is
+ * nothing where the patches are too small to be told by those.
+ */
 export function patchAt(
   rules: TypicalGround,
   radius: number,
   { which, of }: Pick<KindThere, 'which' | 'of'>,
   nth: number,
   apart: number,
-): NumberAt {
+): NumberAt | undefined {
+  const met = PATCHES_MET.get(of) ?? new Map<string, NumberAt | undefined>();
+  PATCHES_MET.set(of, met);
+  const word = `${nth} ${apart}`;
+  if (met.has(word)) return met.get(word);
   const { across, share, where } = of.covers[nth] as CoverHere;
-  const noise = roughOf(seedIn(seedIn(seedIn(rules.seed, which), PATCHES), nth), across, apart);
-  if (where === 'anywhere') {
-    const mark = markOf(share);
-    return (x, y, z) => (mark - noise(x, y, z)) * metresIn(across);
-  }
-  const { mean, spread, lies } = lieOf(rules, radius, { which, of }, where);
-  const by = (x: number, y: number, z: number) => {
-    return (BY_CHANCE * noise(x, y, z)) / SPREAD + (BY_LIE * (lies(x, y, z) - mean)) / spread;
-  };
-  const mark = markFor(rules, radius, which, nth, by, share);
-  return (x, y, z) => ((mark - by(x, y, z)) * SPREAD * metresIn(across)) / BY_CHANCE;
+  const by = goesBy(rules, radius, which, nth, where, apart);
+  // Where the lie of the ground has its say, a thousand places tell below which number that share of all lies.
+  const mark = where === 'anywhere' ? markOf(share) : by && shareOf(samples(radius).map((at) => by(...at)), share);
+  const patch: NumberAt | undefined =
+    by && ((x, y, z) => ((mark as number) - by(x, y, z)) * metresIn(across));
+  met.set(word, patch);
+  return patch;
+}
+
+/** The number that says where the patches of a cover lie first: the lower, the sooner. */
+function goesBy(
+  rules: TypicalGround,
+  radius: number,
+  which: number,
+  nth: number,
+  where: CoverHere['where'],
+  apart: number,
+): NumberAt | undefined {
+  const { across } = (rules.kinds[which] as KindOfGround).covers[nth] as CoverHere;
+  const noise = noiseOf(seedIn(seedIn(seedIn(rules.seed, which), PATCHES), nth), across, apart);
+  if (!noise || where === 'anywhere') return noise;
+  const high = hillsOf(rules, which, apart);
+  const over = Math.max(STEEP_OVER, apart);
+  const lies = where === 'low' ? high : where === 'high' ? less(high) : less(steepOf(high, over));
+  const all = samples(radius).map((place) => lies(...place));
+  const mean = all.reduce((sum, one) => sum + one, 0) / all.length;
+  const strays = Math.sqrt(all.reduce((sum, one) => sum + (one - mean) * (one - mean), 0) / all.length);
+  // Where a kind is flat, chance alone says where its patches lie.
+  if (strays < FLAT) return noise;
+  return (x, y, z) => BY_CHANCE * noise(x, y, z) + (BY_LIE * (lies(x, y, z) - mean)) / strays;
 }
 
 /** A patch that asks for a place of a certain lie goes by that so much, and so much by chance. */
 const [BY_LIE, BY_CHANCE] = [0.8, 0.6] as const;
+/** Ground whose heights stray by less than this from their mean, in metres, is flat. */
+const FLAT = 1e-3;
 
-/** How the ground lies for a patch: the lower the number, the better. With its mean over the globe, and how far it strays from that. */
-interface Lie {
-  readonly mean: number;
-  readonly spread: number;
-  readonly lies: NumberAt;
-}
-
-const LIES = new WeakMap<KindOfGround, Map<CoverHere['where'], Lie>>();
-
-function lieOf(
-  rules: TypicalGround,
-  radius: number,
-  { which, of }: Pick<KindThere, 'which' | 'of'>,
-  where: CoverHere['where'],
-): Lie {
-  const known = LIES.get(of) ?? new Map<CoverHere['where'], Lie>();
-  LIES.set(of, known);
-  const found = known.get(where);
-  if (found) return found;
-  const high = hillsOf(rules, which);
-  const lies = where === 'low' ? high : where === 'high' ? less(high) : less(steepOf(high, STEEP_OVER));
-  const all = samples(radius).map((place) => lies(...place));
-  const mean = all.reduce((sum, one) => sum + one, 0) / all.length;
-  const strays = all.reduce((sum, one) => sum + (one - mean) * (one - mean), 0) / all.length;
-  // Where a kind is flat, chance alone says where its patches lie.
-  const lie = { mean, spread: Math.max(1e-6, Math.sqrt(strays)), lies };
-  known.set(where, lie);
-  return lie;
+/** The number that a share of some numbers lies below. */
+function shareOf(all: readonly number[], share: number): number {
+  const inOrder = [...all].sort((one, other) => one - other);
+  return inOrder[Math.min(inOrder.length - 1, Math.round(share * inOrder.length))] as number;
 }
 
 function less(number: NumberAt): NumberAt {
@@ -183,37 +195,19 @@ function steepOf(high: NumberAt, over: number): NumberAt {
   };
 }
 
-const MARKS = new WeakMap<TypicalGround, Map<string, number>>();
-
-/** The number that a share of all places lies below, out of a thousand places. It is the same at every level of the tiles. */
-function markFor(
-  rules: TypicalGround,
-  radius: number,
-  which: number,
-  nth: number,
-  by: NumberAt,
-  share: number,
-): number {
-  const known = MARKS.get(rules) ?? new Map<string, number>();
-  MARKS.set(rules, known);
-  const word = `${which} ${nth}`;
-  const found = known.get(word);
-  if (found !== undefined) return found;
-  const all = samples(radius)
-    .map((place) => by(...place))
-    .sort((one, other) => one - other);
-  const mark = all[Math.min(all.length - 1, Math.round(share * all.length))] as number;
-  known.set(word, mark);
-  return mark;
-}
-
 const SAMPLES = 1_024;
+const SAMPLED = new Map<number, readonly (readonly [x: number, y: number, z: number])[]>();
 
 /** Places all over a globe, in metres from its middle. */
 function samples(radius: number): readonly (readonly [x: number, y: number, z: number])[] {
-  return Array.from({ length: SAMPLES }, (_, at) => {
-    const [x, y, z] = [0, 1, 2].map((axis) => 2 * thrown(seedIn(SAMPLES, at), axis) - 1) as [number, number, number];
+  const known = SAMPLED.get(radius);
+  if (known) return known;
+  const all = Array.from({ length: SAMPLES }, (_, at) => {
+    const own = seedIn(SAMPLES, at);
+    const [x, y, z] = [2 * thrown(own, 0) - 1, 2 * thrown(own, 1) - 1, 2 * thrown(own, 2) - 1];
     const length = Math.sqrt(x * x + y * y + z * z);
-    return [(radius * x) / length, (radius * y) / length, (radius * z) / length];
+    return [(radius * x) / length, (radius * y) / length, (radius * z) / length] as const;
   });
+  SAMPLED.set(radius, all);
+  return all;
 }

@@ -16,7 +16,7 @@ import {
   type Tile,
 } from '../../../contract/tiles.ts';
 import { SURFACES, type Surface, type TypicalGround } from '../../../contract/typical.ts';
-import { type NumberAt, roughOf } from './rough.ts';
+import { bendsOf } from './rough.ts';
 
 /*
  * What the maps of a globe show at a place: land, sea or ice.
@@ -87,13 +87,12 @@ export function surfacesIn(
     const is = under.find(({ layers }) => layers.includes(sheet.layer))?.is;
     return is ? [{ is: SURFACES.indexOf(is), inside: layerTold(sheet, radius, pages) }] : [];
   });
-  // Only a line that a map draws can stray.
-  const strays: NumberAt | undefined = all.length > 0 ? roughOf(seed + STRAYING, BENDS, apart) : undefined;
+  const bends = bendsOf(seed + BENDING, LONGEST_BENDS, apart);
   return (place, into) => {
     into.fill(-FAR);
     let left = FAR;
     const [x, y, z] = place.way;
-    const by = strays ? BENDS_BY * strays(radius * x, radius * y, radius * z) : 0;
+    const by = bends ? BENDS_BY * bends(radius * x, radius * y, radius * z) : 0;
     for (const { is, inside } of all) {
       const told = inside(place);
       const far = Math.abs(told) < FAR ? told + by : told;
@@ -105,13 +104,13 @@ export function surfacesIn(
   };
 }
 
-/** The longest bends of such a line take in so many metres, and it strays so far for each 1 of their noise. */
-const BENDS = 700;
-const BENDS_BY = 130;
-/** So it is never further from where its map has it than this, in metres. */
-export const STRAYS = 1.35 * BENDS_BY;
+/** The longest bends of such a line take in so many metres, and in the mean they carry it so far from where its map has it. */
+const LONGEST_BENDS = 900;
+const BENDS_BY = 45;
+/** It never strays further than this, in metres. */
+export const STRAYS = 4 * BENDS_BY;
 /** The seed of those bends lies apart from all others. */
-const STRAYING = 7_919;
+const BENDING = 7_919;
 
 /** One surface that a sheet tells of. */
 interface Told {

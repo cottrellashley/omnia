@@ -1,4 +1,3 @@
-import { tangent } from '../../../contract/angles.ts';
 import {
   ACROSS_HEIGHTS,
   apartAt,
@@ -11,81 +10,58 @@ import {
 import {
   asColumns,
   FACES_A_PAGE,
+  SHAPES_A_PAGE,
   STAYS_A_PAGE,
   STEPS_A_METRE,
-  STEPS_ACROSS,
   type Stay,
   type Stays,
   staysIn,
   stepOfSize,
 } from '../../../contract/lives.ts';
+import type { GroundToMake as GroundAsked } from '../../../contract/made.ts';
 import { type StaysHeader, VERSION } from '../../../contract/pages.ts';
 import type { Offset } from '../../../contract/plane.ts';
-import { seedIn, thrown } from '../../../contract/seeds.ts';
-import { type Direction, directionIn, FACES, type Face, type Tile } from '../../../contract/tiles.ts';
+import { directionIn, type Tile } from '../../../contract/tiles.ts';
 import type { ExactDate } from '../../../contract/time/dates.ts';
-import type { TypicalCrowd } from '../../../contract/typical.ts';
-import { numberOfCrowd } from '../../looks/crowds.ts';
+import { numberOfGround } from '../../looks/grounds.ts';
 import { bytesOfCover, MOST_DOUBLED, partsOfCover, rounded, stepOf } from '../cover/packed.ts';
-import { bytesOfTrees, type TreeStood } from '../crowd/packed.ts';
-import { type GroundToMake, heightsOn, type Sheet, sheetAt } from './lie.ts';
+import { type CoverThere, cornersAcross, coversThere, type NetOfTile, onTile } from './covers.ts';
+import { crowdsIn } from './crowds.ts';
 import { areaOf, outlinesIn } from './outlines.ts';
-import { type CoverToMake, coversOf } from './patches.ts';
-import {
-  ALL_OVER,
-  levelOfCover,
-  levelOfCrowd,
-  MEMBERS_ACROSS,
-  SQUARES_OF_NET,
-  sizeOfCrowd,
-  sizeOfPatch,
-  VARIES,
-  widthOf,
-} from './sets.ts';
+import { placedIn, type StayMade } from './placed.ts';
+import { SQUARES_OF_NET, sizeOfCovers, widthOf } from './sets.ts';
+import { placeIn } from './surfaces.ts';
+import { type GroundThere, type GroundToMake, groundThere } from './there.ts';
 
 /*
- * The pages of a ground that nobody has described: its heights, and what lies and stands on it.
+ * The pages of a ground that nobody has described: its heights, what covers it, and what stands on it.
  *
  * They have the form of the pages that the cook writes, so whoever draws them cannot tell them apart. All of a page follows
- * from the rules, from how much each kind has of its places, and from its tile. So what two tiles share they tell alike,
- * and what a machine makes today it makes tomorrow, and so does any other.
+ * from the rules, from what is there, and from its tile. So what two tiles share they tell alike, and what a machine makes
+ * today it makes tomorrow, and so does any other.
  */
 
 /** The heights of a tile, as `contract/heights.ts` has them. */
 export function heightsMade(ground: GroundToMake, tile: Tile): HeightsOfTile {
   const { radius } = ground;
   const step = stepUp(radius, tile.level);
-  const heightAt = heightsOn(ground, apartAt(radius, tile.level));
-  const { middle, right, up } = FACES[tile.face] as Face;
-  const tangents = (at: number) => {
-    return Array.from({ length: ACROSS_HEIGHTS }, (_, place) => {
-      return tangent(((at + (place - ROUND_IT) / SQUARES) / 2 ** tile.level - 0.5) * 90);
-    });
-  };
-  const [columns, rows] = [tangents(tile.x), tangents(tile.y).reverse()];
+  const there = groundThere(ground, apartAt(radius, tile.level));
   const steps = new Int32Array(NUMBERS_IN_HEIGHTS);
   let lowest = Number.POSITIVE_INFINITY;
-  let at = 0;
-  for (const v of rows) {
-    for (const u of columns) {
-      const x = middle[0] + u * right[0] + v * up[0];
-      const y = middle[1] + u * right[1] + v * up[1];
-      const z = middle[2] + u * right[2] + v * up[2];
-      const length = Math.sqrt(x * x + y * y + z * z);
-      const count = Math.round(heightAt([x / length, y / length, z / length]) / step);
-      steps[at] = count;
-      lowest = Math.min(lowest, count);
-      at += 1;
-    }
+  for (let at = 0; at < NUMBERS_IN_HEIGHTS; at += 1) {
+    // The rows run from the top down.
+    const [column, row] = [at % ACROSS_HEIGHTS, ACROSS_HEIGHTS - 1 - Math.floor(at / ACROSS_HEIGHTS)];
+    there.goTo(placeIn(tile, (column - ROUND_IT) / SQUARES, (row - ROUND_IT) / SQUARES));
+    const count = Math.round(there.height() / step);
+    steps[at] = count;
+    lowest = Math.min(lowest, count);
   }
   return { step, lowest: lowest + 0, numbers: Uint16Array.from(steps, (count) => count - lowest) };
 }
 
 /** What a page of stays is made for, beside its ground. */
-export interface StaysToMake {
-  readonly of: StaysHeader['of'];
-  readonly plate: StaysHeader['plate'];
-  readonly tile: Tile;
+export interface StaysToMake extends Pick<GroundAsked, 'of' | 'plate' | 'tile'> {
+  readonly holds: 'covers' | 'crowds';
   /** All of it is there from this date on, for as long as anybody asks for the page. */
   readonly from: ExactDate;
 }
@@ -95,32 +71,16 @@ export interface StaysMade {
   readonly stays: Stays;
 }
 
-/** One stay with its shape, before the heights of the page are counted from its lowest. */
-interface Made extends Pick<Stay, 'across' | 'up' | 'size' | 'own'> {
-  readonly height: number;
-  readonly shape: Uint8Array;
-  readonly faces: number;
-}
-
-/** All that is kept under a tile, by the levels of `sets.ts`. */
-export function staysMade(ground: GroundToMake, { of, plate, tile, from }: StaysToMake): StaysMade {
-  const heightAt = heightsOn(ground);
-  const covers = coversOf(ground);
-  const own = covers.filter(({ kind, cover }) => levelOfCover(ground.radius, kind, cover) === tile.level);
-  const made: Made[] = [];
-  let faces = 0;
-  const add = (stay: Made) => {
-    if (made.length >= STAYS_A_PAGE || faces + stay.faces > FACES_A_PAGE) return;
+/** What covers the ground under a tile, or what stands on it. */
+export function staysMade(ground: GroundToMake, { holds, of, plate, tile, from }: StaysToMake): StaysMade {
+  const made: StayMade[] = [];
+  let [faces, bytes] = [0, 0];
+  for (const stay of holds === 'covers' ? coversIn(ground, tile) : crowdsOf(ground, tile)) {
+    if (made.length >= STAYS_A_PAGE) break;
+    if (faces + stay.faces > FACES_A_PAGE || bytes + stay.shape.length > SHAPES_A_PAGE) continue;
     made.push(stay);
     faces += stay.faces;
-  };
-  for (const cover of own) for (const patch of patchesOf(ground, cover, tile, heightAt)) add(patch);
-  for (const [which, { crowds }] of ground.rules.kinds.entries()) {
-    for (const [at, crowd] of crowds.entries()) {
-      if (levelOfCrowd(ground.radius, crowd) !== tile.level) continue;
-      const seed = seedIn(seedIn(seedIn(ground.rules.seed, which), CROWDS), at);
-      for (const some of crowdOf(ground, covers, which, crowd, seed, tile, heightAt)) add(some);
-    }
+    bytes += stay.shape.length;
   }
   const base = Math.floor(made.reduce((least, { height }) => Math.min(least, height), 0));
   const stays = made.map(({ height, shape: _, faces: __, ...stay }): Stay => {
@@ -147,61 +107,67 @@ export function staysMade(ground: GroundToMake, { of, plate, tile, from }: Stays
   return { header, stays: value };
 }
 
-/** The seeds of what stands on a kind lie apart from those of its hills and its patches. */
-const CROWDS = 2_000;
+function crowdsOf(ground: GroundToMake, tile: Tile): Iterable<StayMade> {
+  // Whatever stands there is held against lines as fine as the finest that are ever drawn.
+  return crowdsIn(ground, groundThere(ground, 0), tile);
+}
 
 /** A patch with fewer squares than this in it is too small to draw. */
-const LEAST_SQUARES = 0.5;
+const LEAST_SQUARES = 0.4;
 
-/** Straight sides of a patch that covers everything are no longer than this, in metres, because a ball falls away. */
-const LONGEST_SIDE = 1_500;
-
-/** The patches of a cover in a tile. They reach over its edge by one square of the net, where the next tile has the same. */
-function* patchesOf(
-  { radius }: GroundToMake,
-  { cover, look, liesAt, isAllOver }: CoverToMake,
-  tile: Tile,
-  heightAt: (way: Direction) => number,
-): Generator<Made> {
-  const across = SQUARES_OF_NET + 3;
-  const numbers = new Float64Array(across * across);
-  const placeOf = (square: number) => (square - 1) / SQUARES_OF_NET;
-  let isWhole = true;
-  for (let row = 0, at = 0; row < across; row += 1) {
-    for (let column = 0; column < across; column += 1, at += 1) {
-      const number = liesAt(directionIn(tile, placeOf(column), placeOf(row)));
-      numbers[at] = number;
-      isWhole &&= number > 0;
-    }
-  }
-  const lines = isWhole ? squaresOver(tile, radius) : outlinesIn({ numbers, across });
-  const largest = isAllOver ? ALL_OVER.counts : sizeOfPatch(cover);
+/** The covers of a tile, from the lowest on. They reach over its edge by one square, where the next tile has the same. */
+function* coversIn(ground: GroundToMake, tile: Tile): Generator<StayMade> {
+  const { rules, radius } = ground;
   const square = widthOf(radius, tile.level) / SQUARES_OF_NET;
-  for (const line of lines) {
-    const area = areaOf(line);
-    if (area < LEAST_SQUARES) continue;
-    const size = isAllOver ? largest : Math.min(largest, (Math.sqrt(area) * square * largest) / cover.across);
-    const { sheet, ...place } = placedIn(tile, middleOf(line).map(placeOf) as unknown as Offset, radius);
-    const corners = line.map(([x, y]) => sheet.offsetOf(directionIn(tile, placeOf(x), placeOf(y))));
-    const doubled = doubledFor(corners);
-    const piece = rounded({ line: corners }, doubled);
-    if (piece.line.length < 3) continue;
-    yield {
-      ...place,
-      height: heightAt(sheet.way),
-      size: stepOfSize(size),
-      own: Uint8Array.of(look, cover.layer, 0, 0, 0),
-      shape: bytesOfCover(piece, doubled),
-      faces: partsOfCover(piece),
-    };
+  const net: NetOfTile = { tile, squares: SQUARES_OF_NET, square };
+  const there = groundThere(ground, square);
+  const size = stepOfSize(sizeOfCovers(radius, tile.level));
+  for (const cover of coversThere(rules, radius, there, net)) {
+    const look = numberOfGround(rules.covers[cover.cover]?.look ?? '');
+    const own = Uint8Array.of(look, cover.order % 256, Math.floor(cover.order / 256), 0, 0);
+    for (const line of linesOf(cover, net, radius)) {
+      if (areaOf(line) < LEAST_SQUARES) continue;
+      yield* patchOf(line, net, radius, there, { size, own });
+    }
   }
 }
 
-/** Squares that cover a tile and a little more, small enough for a ball to be flat under each of them. */
-function squaresOver(tile: Tile, radius: number): Offset[][] {
+function linesOf({ isAllOver, numbers }: CoverThere, net: NetOfTile, radius: number): readonly Offset[][] {
+  return isAllOver ? squaresOver(net, radius) : outlinesIn({ numbers, across: cornersAcross(net) });
+}
+
+function* patchOf(
+  line: readonly Offset[],
+  net: NetOfTile,
+  radius: number,
+  there: GroundThere,
+  stay: Pick<StayMade, 'size' | 'own'>,
+): Generator<StayMade> {
+  const { tile } = net;
+  const middle = middleOf(line).map((at) => onTile(net, at)) as unknown as Offset;
+  const { sheet, ...place } = placedIn(tile, middle, radius);
+  const corners = line.map(([x, y]) => sheet.offsetOf(directionIn(tile, onTile(net, x), onTile(net, y))));
+  const doubled = doubledFor(corners);
+  const piece = rounded({ line: corners }, doubled);
+  if (piece.line.length < 3) return;
+  there.goTo(placeIn(tile, ...middle));
+  yield {
+    ...place,
+    ...stay,
+    height: there.height(),
+    shape: bytesOfCover(piece, doubled),
+    faces: partsOfCover(piece),
+  };
+}
+
+/** Straight sides of a patch that covers everything are no longer than this, in metres, because a globe falls away. */
+const LONGEST_SIDE = 1_500;
+
+/** Squares that cover a tile and a little more, small enough for a globe to be flat under each of them. */
+function squaresOver({ tile, squares }: NetOfTile, radius: number): Offset[][] {
   const many = Math.ceil(widthOf(radius, tile.level) / LONGEST_SIDE);
-  const last = SQUARES_OF_NET + 2;
-  const edge = (at: number) => (at === 0 ? 0 : at === many ? last : 1 + (at / many) * SQUARES_OF_NET);
+  const last = squares + 2;
+  const edge = (at: number) => (at === 0 ? 0 : at === many ? last : 1 + (at / many) * squares);
   return Array.from({ length: many * many }, (_, at): Offset[] => {
     const [x, y] = [at % many, Math.floor(at / many)];
     const [left, right, low, high] = [edge(x), edge(x + 1), edge(y), edge(y + 1)];
@@ -215,20 +181,12 @@ function squaresOver(tile: Tile, radius: number): Offset[][] {
 }
 
 function middleOf(line: readonly Offset[]): Offset {
-  const [xs, ys] = [line.map(([x]) => x), line.map(([, y]) => y)];
-  return [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
-}
-
-/** A place in a tile as a page can hold it, and the sheet that touches the ball there. */
-function placedIn(
-  tile: Tile,
-  [right, high]: Offset,
-  radius: number,
-): { readonly across: number; readonly up: number; readonly sheet: Sheet } {
-  const [across, up] = [right, high].map((share) => {
-    return Math.min(STEPS_ACROSS - 1, Math.max(0, Math.round(share * STEPS_ACROSS)));
-  }) as [number, number];
-  return { across, up, sheet: sheetAt(tile, across / STEPS_ACROSS, up / STEPS_ACROSS, radius) };
+  let [left, right, low, high] = [Infinity, -Infinity, Infinity, -Infinity];
+  for (const [x, y] of line) {
+    [left, right] = [Math.min(left, x), Math.max(right, x)];
+    [low, high] = [Math.min(low, y), Math.max(high, y)];
+  }
+  return [(left + right) / 2, (low + high) / 2];
 }
 
 /** How often the shortest step is doubled, so that no corner lies further off than a page can tell. */
@@ -240,66 +198,6 @@ function doubledFor(corners: readonly Offset[]): number {
 }
 
 const FURTHEST = 32_767;
-
-/** Those that stand close together are one stay. A tile has so many times as many of them, both ways. */
-const GROVES = 8;
-
-/** How far one strays from the middle of its square at most, as a share of half the width of that. */
-const STRAYS = 0.86;
-
-/** All of a crowd that stand in a tile. Each has a square of a net to itself, and a place in it by chance. */
-function* crowdOf(
-  { rules, radius, sharesAt }: GroundToMake,
-  covers: readonly CoverToMake[],
-  which: number,
-  crowd: TypicalCrowd,
-  seed: number,
-  tile: Tile,
-  heightAt: (way: Direction) => number,
-): Generator<Made> {
-  const look = numberOfCrowd(crowd.look);
-  if (look === undefined) return;
-  const across = Math.max(
-    MEMBERS_ACROSS,
-    Math.round(widthOf(radius, tile.level) / crowd.apart / GROVES) * GROVES,
-  );
-  const inGrove = Math.ceil(across / GROVES);
-  const kind = rules.kinds[which];
-  for (let grove = 0; grove < GROVES * GROVES; grove += 1) {
-    const [column, row] = [grove % GROVES, Math.floor(grove / GROVES)];
-    const { sheet, ...place } = placedIn(tile, [(column + 0.5) / GROVES, (row + 0.5) / GROVES], radius);
-    const height = heightAt(sheet.way);
-    const trees: TreeStood[] = [];
-    for (let at = 0; at < inGrove * inGrove; at += 1) {
-      const [x, y] = [column * inGrove + (at % inGrove), row * inGrove + Math.floor(at / inGrove)];
-      const own = seedIn(seedIn(seed, tile.x * across + x + tile.face * 7), tile.y * across + y);
-      const inSquare = (part: number) => 0.5 + STRAYS * (thrown(own, part) - 0.5);
-      const way = directionIn(tile, (x + inSquare(0)) / across, (y + inSquare(1)) / across);
-      if (thrown(own, 4) >= (sharesAt(way)[which] ?? 0)) continue;
-      const top = covers.findLast(({ liesAt }) => liesAt(way) > 0);
-      if (top?.kind !== kind || (crowd.on && !crowd.on.includes(top?.cover.layer ?? -1))) continue;
-      const [tall, broad] = [2, 3].map((part) => 1 + VARIES * (2 * thrown(own, part) - 1)) as [
-        number,
-        number,
-      ];
-      trees.push({
-        at: sheet.offsetOf(way),
-        up: heightAt(way) - height,
-        high: crowd.high * tall,
-        wide: crowd.wide * (0.7 * tall + 0.3 * broad),
-      });
-    }
-    if (trees.length === 0) continue;
-    yield {
-      ...place,
-      height,
-      size: stepOfSize(sizeOfCrowd(crowd)),
-      own: Uint8Array.of(look, 0, 0, 0, 0),
-      shape: bytesOfTrees(trees),
-      faces: Math.ceil(trees.length / 2),
-    };
-  }
-}
 
 function joined(pieces: readonly Uint8Array[]): Uint8Array<ArrayBuffer> {
   const all = new Uint8Array(pieces.reduce((sum, { length }) => sum + length, 0));

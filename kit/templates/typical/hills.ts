@@ -1,7 +1,7 @@
 import { seedIn } from '../../../contract/seeds.ts';
 import type { KindOfGround, TypicalGround, Wave } from '../../../contract/typical.ts';
 import { noiseAt } from './noise.ts';
-import { FEWEST_STEPS, type NumberAt, toldAt } from './rough.ts';
+import { type NumberAt, tellsAll, toldAt } from './rough.ts';
 
 /*
  * How high the ground lies where nobody has described it: the waves of a kind of ground, one over the other.
@@ -61,7 +61,7 @@ export function hillsOf({ seed, kinds }: Pick<TypicalGround, 'seed' | 'kinds'>, 
 }
 
 /** How high a wave of each form lies in the mean, in shares of how high it is. Measured over a million places. */
-const MEAN: Record<Wave["form"], number> = { hills: 0.5, ridges: 0.626, dunes: 0.626, steps: 0.5 };
+const MEAN: Record<Wave['form'], number> = { hills: 0.5, ridges: 0.626, dunes: 0.626, steps: 0.5 };
 
 function waveOf({ form }: Wave, cube: number, seed: number, high: number): NumberAt {
   const formed = FORMS[form];
@@ -95,7 +95,7 @@ export function boundsOf({ kinds }: Pick<TypicalGround, 'kinds'>): readonly [low
 /** How far apart the places of the finest heights have to be at most, so that they tell every wave of these rules in full. */
 export function finestStepOf({ kinds }: Pick<TypicalGround, 'kinds'>): number {
   const waves = kinds.flatMap(({ waves }) => waves.map(({ across }) => across));
-  return Math.min(...waves, LONGEST) / CUBES_A_WAVE / (2 * FEWEST_STEPS);
+  return tellsAll(Math.min(...waves, LONGEST) / CUBES_A_WAVE);
 }
 
 /** Rules without any wave have heights all the same, because the ground goes down to the sea. */
