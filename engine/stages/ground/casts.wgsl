@@ -21,7 +21,7 @@ fn throw_shadow(@builtin(vertex_index) at: u32, @builtin(instance_index) face: u
   if !is_drawn(stay, page) || sort_of(face) == ROD { return vec4f(0); }
   let standing = placed(stay, page);
   // The corners go round the face, and a strip of two triangles takes the last two the other way about.
-  let which = select(at, 5 - at, at > 1);
-  let corner = corner_come_out(face, which, come_out_by_size(SIZE_ON_ROOFS, page)) * vec3f(1, 1, come_out(stay, page));
+  let from_roof = corner_come_out(face, select(at, 5 - at, at > 1), come_out_by_size(SIZE_ON_ROOFS, page));
+  let corner = grown_from_ground(from_roof, come_out(stay, page));
   return drawn_for_lamp(standing.foot + page.metre * (standing.axes * corner), shade);
 }
