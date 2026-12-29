@@ -90,7 +90,7 @@ export function* laidInTown(
 const ORDER = (['yards', 'squares', 'pavements', 'streets'] as const).map((on) => LAID_ON.indexOf(on));
 
 /** Main streets are few, and show how a town lies. So they are told where they are so many times narrower than all else. */
-const MAIN_SHOWS = 6;
+const MAIN_SHOWS = 10;
 
 /** A block is told where it is so many times as deep as the narrowest thing that is. */
 const NARROWEST_OF_BLOCKS = 3;

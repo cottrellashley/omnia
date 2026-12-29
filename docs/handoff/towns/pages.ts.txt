@@ -1,0 +1,153 @@
+// pages.ts <root> <towns.yaml> <into.png> "<region>|<coldest,warmest,rain>|<year:reach,...>|<year>|<half width m>|<lon,lat>[|<level of covers>]" ...
+// Makes the real pages of made ground (covers, houses, trees) round each town, times them, and draws them from above.
+import { readFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+import { createRequire } from 'node:module';
+const [root, file, into, ...towns] = process.argv.slice(2) as [string, string, string, ...string[]];
+const at = (path: string) => pathToFileURL(`${root}/${path}`).href;
+const { parse } = (await import(pathToFileURL(`${root}/node_modules/yaml/dist/index.js`).href) as any).default;
+const load = async (path: string) => (await import(at(path))) as any;
+const { terms } = await load('contract/release.ts');
+const { read } = await load('contract/reading.ts');
+const { typicalTowns } = await load('contract/towns.ts');
+const { typicalGround, SURFACES } = await load('contract/typical.ts');
+const { townsInParts } = await load('kit/templates/typical/town/near.ts');
+const { staysMade, heightsMade } = await load('kit/templates/typical/page.ts');
+const { shapeAt, coverAt } = await load('kit/templates/cover/packed.ts');
+const { someOfCrowdAt } = await load('kit/templates/crowd/packed.ts');
+const { solidAt } = await load('kit/templates/building/packed.ts');
+const { dressIn } = await load('kit/templates/building/dress.ts');
+const { housesOnLevel, crowdsOn, coversOn, widthOf } = await load('kit/templates/typical/sets.ts');
+const { onFace } = await load('kit/templates/typical/surfaces.ts');
+const { placedIn } = await load('kit/templates/typical/placed.ts');
+const { directionOf } = await load('contract/directions.ts');
+const { compassAt, wayTo, offsetOf } = await load('contract/plane.ts');
+const { GROUNDS } = await load('kit/looks/grounds.ts');
+const { STEPS_ACROSS, STAY_BYTES } = await load('contract/lives.ts');
+const { kindsAt, standingOn } = await load('kit/typical.ts');
+const { CELL, PARTS_ACROSS } = await load('contract/made.ts');
+const release = parse(readFileSync(`${root}/content/cosmos/release.yaml`, 'utf8').split('\n---')[0]);
+const said = read(terms, release).value;
+const docs = (path: string) => readFileSync(path, 'utf8').split('\n---\n').map((one) => parse(one));
+const typed = docs(`${root}/content/cosmos/typical.yaml`).find((one: any) => 'typical ground' in one);
+if (!typed.covers.some((one: any) => one.name === 'paving')) typed.covers.push({ name: 'paving', look: 'paving', material: 'stone' }, { name: 'asphalt', look: 'asphalt', material: 'asphalt' });
+if (!typed.kinds.some((one: any) => one.name === 'town')) typed.kinds.push({ name: 'town', on: ['land'], 'only known': true, waves: [{ across: 1700, high: 12, form: 'hills' }], covers: [{ cover: 'soil' }, { cover: 'grass', share: 0.35, across: 25 }, { cover: 'gravel', share: 0.25, across: 12 }], stands: [{ sort: 'tree', apart: 28, on: ['grass'] }] });
+const ground = read(typicalGround(said), typed);
+const town = read(typicalTowns(said), docs(file).find((one: any) => 'typical towns' in one));
+for (const one of [ground, town]) if (one.faults) { console.log(JSON.stringify(one.faults, null, 1)); process.exit(1); }
+const rules = { ...ground.value, towns: town.value };
+const day = (year: number) => (year - 2000) * 365.2425;
+const RADIUS = 6371000;
+const SIZE = 1000;
+const cells: string[] = [];
+const styles = new Map(rules.towns.styles.map((s: any) => [s.name, s]));
+for (const [nth, told] of towns.entries()) {
+  const [region, climate, grew, year, half, lies, forced] = told.split('|') as string[];
+  const [coldest, warmest, rain] = climate!.split(',').map(Number) as [number, number, number];
+  const place = lies!.split(',').map(Number) as [number, number];
+  const settled = [{ at: place, grew: grew!.split(',').map((g) => g.split(':').map(Number)).map(([y, r]) => ({ year: y, reach: r })), chance: (0.317 + nth * 0.173) % 1, part: region }];
+  const far = Number(half);
+  const way = directionOf(place);
+  const on = onFace(way);
+  const cellTile = { face: on.face, level: CELL, x: Math.floor(on.across * 2 ** CELL), y: Math.floor(on.up * 2 ** CELL) };
+  const climateHeld = undefined;
+  const t0 = performance.now();
+  const from = Math.floor(Number(year) / 25) * 25;
+  const parts = townsInParts(cellTile, { from: Math.floor(day(from)), to: Math.floor(day(from + 25)) }, { settled, radius: RADIUS, climate: climateHeld, dayOf: day });
+  const t1 = performance.now();
+  const many = 2 ** CELL;
+  const partAt = (across: number, up: number) => {
+    const [x, y] = [across * many - cellTile.x, up * many - cellTile.y];
+    return Math.floor(y * PARTS_ACROSS) * PARTS_ACROSS + Math.floor(x * PARTS_ACROSS);
+  };
+  const text = parts && parts.texts[parts.parts[partAt(on.across, on.up)]! - 1];
+  const reaching = text && JSON.parse(text, (key, value) => (key === 'climate' ? { coldest, warmest, rain } : value));
+  const date = { day: day(Number(year)), nanoseconds: 0 };
+  const kinds = kindsAt(rules, { surface: 'land', climate: { coldest, warmest, rain }, date }).map(({ of, share }: any) => [rules.kinds.indexOf(of), ...Array(4).fill(Math.round(255 * share))]).filter((k: any) => k[1] > 0);
+  const things = standingOn(rules, { sort: 'tree' }, { climate: { coldest, warmest, rain }, date }).map(({ of, share }: any) => [rules.things.indexOf(of), ...Array(4).fill(Math.round(255 * share))]);
+  const here = { surfaces: [{ is: 'land', kinds, things }] };
+  const compass = compassAt(place);
+  const made = { rules, radius: RADIUS, here, towns: reaching, pages: undefined };
+  console.log(`${told}\n  ${parts?.texts.length} texts of ${text?.length} letters in ${(t1 - t0).toFixed(1)} ms; kinds ${kinds.map(([k]: any) => rules.kinds[k].name)}`);
+  const shapes: string[] = [];
+  const xy = ([x, y]: [number, number]) => `${((x + far) / (2 * far) * SIZE).toFixed(1)},${((far - y) / (2 * far) * SIZE).toFixed(1)}`;
+  const tilesOf = (level: number) => {
+    const all = new Map<string, any>();
+    for (let i = 0; i <= 40; i++) for (let j = 0; j <= 40; j++) {
+      const w = wayTo(compass, [(i / 20 - 1) * far, (j / 20 - 1) * far], RADIUS);
+      const o = onFace(w);
+      const t = { face: o.face, level, x: Math.floor(o.across * 2 ** level), y: Math.floor(o.up * 2 ** level) };
+      all.set(`${t.face} ${t.x} ${t.y}`, t);
+    }
+    return [...all.values()];
+  };
+  const wide = 2 * far;
+  const coverLevels = coversOn(RADIUS).map((s: any) => s.level);
+  // The level whose squares are about 3 pixels of a picture 1000 wide.
+  const level = forced ? Number(forced) : coverLevels.reduce((best: number, l: number) => Math.abs(Math.log((widthOf(RADIUS, l) / 64) / (wide / 330))) < Math.abs(Math.log((widthOf(RADIUS, best) / 64) / (wide / 330))) ? l : best, coverLevels[0]);
+  const drawn: { order: number; svg: string }[] = [];
+  const tops: string[] = [];
+  const crowdLevels = crowdsOn(rules, RADIUS).map((s: any) => s.level);
+  const only = process.env.ONLY;
+  for (const [holds, levels] of ([['covers', [level]], ['houses', far < 1500 ? [housesOnLevel(rules, RADIUS).level] : []], ['crowds', far < 700 ? crowdLevels : []]] as const).filter(([h]) => !only || only === h)) {
+    for (const lvl of levels) {
+      let [ms, stays, faces, bytes, most, worst] = [0, 0, 0, 0, 0, 0];
+      const tiles = tilesOf(lvl);
+      for (const tile of tiles) {
+        const t = performance.now();
+        const page = staysMade(made, { holds, of: 'block:cosmos/earth', plate: 'none', tile, from: { day: Math.floor(day(from)), nanoseconds: 0 } });
+        const took = performance.now() - t;
+        ms += took; worst = Math.max(worst, took);
+        const { table, shapes: bytesOfShapes, dates } = page.stays;
+        const view = new DataView(table.buffer, table.byteOffset, table.byteLength);
+        stays += page.header.entries; bytes += bytesOfShapes.length; most = Math.max(most, page.header.entries);
+        let begins = 0;
+        for (let row = 0; row < page.header.entries; row++) {
+          const r = row * STAY_BYTES;
+          const [start, end] = [view.getUint16(r, true), view.getUint16(r + 2, true)];
+          const across = view.getUint32(r + 4, true) & 0xffffff; const up = view.getUint32(r + 8, true) & 0xffffff;
+          const own = table.subarray(r + 27, r + 32);
+          const { isCover, isCrowd, next } = shapeAt(bytesOfShapes, begins);
+          const where = begins; begins = next;
+          const now = day(Number(year));
+          if (dates[start].day > now || (end !== 0xffff && dates[end].day <= now)) continue;
+          const { sheet } = placedIn(tile, [across / STEPS_ACROSS, up / STEPS_ACROSS], RADIUS);
+          // From the sheet of the stay to that of the picture. Both touch the globe close to each other.
+          const middle = offsetOf(compass, sheet.way, RADIUS);
+          const a = sheet.offsetOf(wayTo(compass, [middle[0] + 10, middle[1]], RADIUS)), b = sheet.offsetOf(wayTo(compass, [middle[0], middle[1] + 10], RADIUS));
+          const det = a[0] * b[1] - a[1] * b[0];
+          const put = ([x, y]: [number, number]): [number, number] => [middle[0] + 10 * (x * b[1] - y * b[0]) / det, middle[1] + 10 * (y * a[0] - x * a[1]) / det];
+          if (isCover) {
+            const piece = coverAt(bytesOfShapes, where);
+            const colour = GROUNDS[own[0]!].colour;
+            const line = piece.line.map(put).map(xy).join(' ');
+            faces += piece.line.length;
+            drawn.push({ order: own[1]! + 256 * own[2]!, svg: piece.width === undefined ? `<polygon points="${line}" fill="${colour}"/>` : `<polyline points="${line}" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="${colour}" stroke-width="${piece.width / wide * SIZE}"/>` });
+          } else if (isCrowd) {
+            for (const tree of someOfCrowdAt(bytesOfShapes, where)) {
+              const p = xy(put(tree.at)).split(',');
+              tops.push(`<circle cx="${p[0]}" cy="${p[1]}" r="${(tree.wide / 2 / wide * SIZE).toFixed(1)}" fill="#3f5a33" fill-opacity="0.85"/>`);
+            }
+          } else {
+            const solid = solidAt(bytesOfShapes, where);
+            const { outline, yards } = (solid.solid.plan ?? solid.solid);
+            const dress = dressIn(own);
+            const rgb = dress.roofColour as number[];
+            const css = `rgb(${rgb.map(Math.round).join(",")})`;
+            tops.push(`<path fill-rule="evenodd" d="M${outline.map(put).map(xy).join('L')}Z${(yards ?? []).map((y: any) => `M${y.map(put).map(xy).join('L')}Z`).join('')}" fill="${css}" stroke="#2f2820" stroke-width="0.6"/>`);
+          }
+        }
+      }
+      console.log(`  ${holds} at ${lvl}: ${tiles.length} pages, ${stays} stays (most ${most}), ${(bytes / tiles.length / 1024).toFixed(1)} KB a page, ${(ms / tiles.length).toFixed(1)} ms a page, ${worst.toFixed(1)} at most`);
+    }
+  }
+  drawn.sort((p, q) => p.order - q.order);
+  cells.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${SIZE}" height="${SIZE}" style="background:#f0f"><g>${drawn.map((d) => d.svg).join('')}</g>${tops.join('')}<text x="10" y="24" font-size="18" fill="#fff" stroke="#000" stroke-width="3" paint-order="stroke" font-family="sans-serif">${region} ${year}, ${wide} m wide</text></svg>`);
+}
+const require = createRequire(`${root}/package.json`);
+const { chromium } = require('playwright');
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: SIZE * Math.min(2, cells.length) + 8, height: SIZE * Math.ceil(cells.length / 2) + 8 } });
+await page.setContent(`<body style="margin:0;display:flex;flex-wrap:wrap;gap:4px">${cells.join('')}</body>`);
+await page.screenshot({ path: into });
+await browser.close();

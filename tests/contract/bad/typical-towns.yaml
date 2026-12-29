@@ -216,3 +216,19 @@ plans:
     main streets: 6
     within: { west: 0, south: 50, east: 10, north: 40 } # says: "within" is {"west":0,"south":50,"east":10,"north":40}. Give a "north" that lies further north than the "south".
 evidence: [{ source: block:good/source, sure: example }]
+
+---
+# Streets that are turned by more than a quarter of a turn
+typical towns: block:good/restless
+ground: sand
+regions: [north, south]
+styles: [{ name: stone, walls: plain, material: rock, roof: { shape: flat, look: plain, material: rock } }]
+houses: [{ name: hut, style: stone, stands: free, wide: { least: 4, most: 6 }, deep: { least: 5, most: 8 }, lasts: 40 years }]
+plans:
+  - name: lanes
+    turned: 180 # says: "turned" is 180. Give degrees from north to the east, from -90 to 90.
+    blocks: { long: 60, deep: 30 }
+    plots: { least: 5, most: 9 }
+    streets: 3
+    main streets: 6
+evidence: [{ source: block:good/source, sure: example }]

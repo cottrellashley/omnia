@@ -1,4 +1,4 @@
-# D-0258: A typical town is laid out by rule, at any place and date
+# D-0259: A typical town is laid out by rule, at any place and date
 
 - Date: 29 December 2026
 - Status: accepted, for version 0 of the contract. The owner asked the agents to choose, and may still say otherwise
@@ -15,11 +15,13 @@
 
 **4. A town grows as real ones do.** It is made of quarters. Each has a plan of the time in which the town came there, so an old middle winds and the newer edge is straight. A plot is built on once the town reaches it. From then on one house follows another, each for as long as its sort lasts.
 
-**5. The visitor's own machine makes the pages.** The name of a page carries all that is known of the towns that reach it, for 25 years at a time ([D-0250](0250-ground-that-is-made-where-it-is-seen.md)). At a level of tiles 1.2 km wide a row of houses is one solid. From 305 m on each house stands by itself.
+**5. A plan may say how its streets lie to the compass.** Cities in China and Japan and on the Indus lay by it, and so do most grids of North America. The great cities of central America lay some 12 degrees to the east of it. Each town strays from that by up to 4 degrees. Every other town lies any way, by chance.
 
-**6. All of it is typical.** Its evidence says so, and so do its lines in the picture. The recipe comes from general knowledge of the history of building. No source was looked up for a single line of it.
+**6. The visitor's own machine makes the pages.** The name of a page carries all that is known of the towns that reach it, for 25 years at a time ([D-0253](0253-ground-that-is-made-where-it-is-seen.md)). At a level of tiles 1.2 km wide a row of houses is one solid. From 305 m on each house stands by itself.
 
-**7. The Earth has 150 sorts of houses in 75 styles, and 47 plans.** They cover the 22 regions of the United Nations from 9500 BC to today.
+**7. All of it is typical.** Its evidence says so, and so do its lines in the picture. The recipe comes from general knowledge of the history of building. No source was looked up for a single line of it.
+
+**8. The Earth has 150 sorts of houses in 75 styles, and 47 plans.** They cover the 22 regions of the United Nations from 9500 BC to today.
 
 ## Why
 
@@ -42,4 +44,4 @@
 
 ## How it is tested
 
-`tests/content/typical-towns.test.ts` lays out seven towns, from Uruk in 2500 BC to Beijing in 1750. No two houses stand in one another, every street stays at least half free, all houses lie within the reach of the town, and no two towns are alike. The tiles share them out, each once. A plot has one house at a time. From further up a town has as much roof as from close by. Each of the 22 regions has houses and plans in every age. It belongs to gate 3.
+`tests/content/typical-towns.test.ts` lays out seven towns, from Uruk in 2500 BC to Beijing in 1750. No two houses stand in one another, every street stays at least half free, all houses lie within the reach of the town, and no two towns are alike. The blocks of Beijing lie by the compass, and those of Tenochtitlan 12 degrees from it. The tiles share them out, each once. A plot has one house at a time. From further up a town has as much roof as from close by. Each of the 22 regions has houses and plans in every age. It belongs to gate 3.

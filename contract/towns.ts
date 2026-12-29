@@ -110,6 +110,11 @@ export interface TownPlan extends InTowns {
   readonly name: string;
   /** How much its streets wind: 0 is straight, and 1 is as much as they can. */
   readonly winds: number;
+  /**
+   * How far its streets are turned from north to the east, in degrees: 0 for a town that lies by the compass. Each town
+   * strays from that a little. Without this a town lies any way, by chance.
+   */
+  readonly turned?: number;
   /** How long a block is between two streets, and how deep, in metres. */
   readonly blocks: { readonly long: number; readonly deep: number };
   /** How wide its plots are along the street, in metres. */
@@ -146,6 +151,9 @@ export const VILLAGE = 250;
 const above = number('a number, more than 0', (value) => value > 0);
 const longitude = number('degrees, from -180 to 180', (angle) => angle >= -180 && angle <= 180);
 const latitude = number('degrees, from -90 to 90', (angle) => angle >= -90 && angle <= 90);
+const fromNorth = number('degrees from north to the east, from -90 to 90', (angle) => {
+  return angle >= -90 && angle <= 90;
+});
 const within: Reader<Within> = andThen(
   record<Within>({ west: longitude, south: latitude, east: longitude, north: latitude }),
   (piece, given) => {
@@ -189,6 +197,7 @@ export function typicalTowns(terms: Terms): Reader<TypicalTowns> {
     record<TownPlan>({
       name,
       winds: optional(share, 0),
+      turned: optional(fromNorth),
       blocks: record<TownPlan['blocks']>({ long: metres, deep: metres }),
       plots: range(metres),
       streets: metres,

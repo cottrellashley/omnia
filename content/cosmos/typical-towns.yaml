@@ -2592,6 +2592,7 @@ plans:
     rain: { least: 0, most: 400 }
     often: 4
   - name: town of the Indus
+    turned: 0
     blocks: { long: 140, deep: 32 }
     plots: { least: 10, most: 16 }
     streets: 2.5
@@ -2604,6 +2605,7 @@ plans:
     often: 4
   - name: workers town
     winds: 0.15
+    turned: 0
     blocks: { long: 60, deep: 29 }
     plots: { least: 5, most: 7 }
     streets: 2
@@ -2784,6 +2786,7 @@ plans:
       ]
     often: 0.1
   - name: Chinese city in wards
+    turned: 0
     blocks: { long: 238, deep: 55 }
     plots: { least: 14, most: 24 }
     streets: 6
@@ -2796,6 +2799,7 @@ plans:
     within: { west: 100, south: 21, east: 127, north: 46 }
     often: 4
   - name: Chinese city with lanes
+    turned: 0
     blocks: { long: 120, deep: 52 }
     plots: { least: 12, most: 22 }
     streets: 6
@@ -2809,6 +2813,7 @@ plans:
     often: 4
   - name: village in rows
     winds: 0.2
+    turned: 0
     blocks: { long: 45, deep: 34 }
     plots: { least: 10, most: 16 }
     streets: 3
@@ -2820,6 +2825,7 @@ plans:
     within: { west: 100, south: 27, east: 127, north: 46 }
     often: 4
   - name: Japanese city
+    turned: 0
     blocks: { long: 90, deep: 58 }
     plots: { least: 5, most: 8 }
     streets: 5
@@ -2899,6 +2905,7 @@ plans:
     rain: { least: 1000, most: 20000 }
     often: 4
   - name: city round pyramids
+    turned: 12
     blocks: { long: 60, deep: 38 }
     plots: { least: 12, most: 20 }
     streets: 4
@@ -2991,6 +2998,7 @@ plans:
     within: { west: -80, south: 37, east: -52, north: 48 }
     often: 4
   - name: American grid
+    turned: 0
     blocks: { long: 130, deep: 72 }
     plots: { least: 7.5, most: 15 }
     streets: 18
@@ -3062,6 +3070,7 @@ plans:
         south america,
       ]
   - name: great blocks with towers
+    turned: 0
     blocks: { long: 118, deep: 118 }
     plots: { least: 28, most: 42 }
     streets: 12
