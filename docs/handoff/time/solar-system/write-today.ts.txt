@@ -1,0 +1,320 @@
+import { writeFileSync } from 'node:fs';
+import { D, days, PRESENT, eclToSystem, eqToSystem, longitudeOf, mod, leanTo, leaned, into, outOf, UPRIGHT, type Vector, type Axes } from './sky.ts';
+import { MOONS, PLANETS, RADII, SPINS } from './bodies.ts';
+import { leanWords, moon, moonOrbit, planetOrbit, spinOf, words, zeroOf } from './gen.ts';
+
+const AU = 149_597_870_700;
+type Lean = { by: number; toward: number };
+const lean = ({ by, toward }: Lean) => `{ by: ${by}, toward: ${toward} }`;
+const sci = (v: number, digits = 5) => { const [m, e] = v.toExponential(digits - 1).split('e'); return `${Number(m)}e${Number(e)}`; };
+const hours = (d: number) => `${Number((d * 24).toPrecision(11))} hours`;
+const inDays = (d: number, digits = 9) => `${Number(d.toPrecision(digits))} days`;
+const when = (longitude: number, period: number) => words(zeroOf(longitude, period), period < 40 ? 'second' : 'minute');
+const quote = (date: string) => date;
+
+interface Told { id: string; name: string; life: string; rank: number; look: string; material: string; state?: string; pace: string; story?: string; radius: string; note?: string; light?: string; own?: string }
+
+const sources = (own = '') => `evidence:
+  - { source: block:cosmos/jpl-planets, sure: worked out }
+  - { source: block:cosmos/iau-spins, sure: measured, facts: [frame] }
+${own}`.trimEnd();
+
+/** Slow at the birth, fast through the ages, and slow again toward the present, until one can see the thing turn. */
+const flow = (pace: string) => `flow:
+  - { pace: 1000000 years }
+  - { after: 60000000 years, pace: 30000000 years }
+  - { date: -30000000, pace: 30000000 years }
+  - { date: 1900, pace: 10 years }
+  - { date: "2027-01-01 00:00", pace: ${pace} }`;
+
+function body(t: Told): string {
+  return `---
+part: body
+of: block:cosmos/${t.id}
+phases:
+  - { radius: ${t.radius}, look: ${t.look}, material: ${t.material}${t.state ? `, state: ${t.state}` : ''}${t.light ? `, light: ${t.light}` : ''} }
+evidence:
+  - { source: block:cosmos/omnia, sure: worked out }
+  - { source: ${t.own ?? 'block:cosmos/jpl-planets'}, sure: measured, facts: [phases] }
+`;
+}
+
+const planets: Told[] = [
+  { id: 'mercury', name: 'Mercury', life: '{ year: -4540000000, doubt: 25000000 }', rank: 74, look: 'bare rock', material: 'rock', pace: '3 days', radius: '2.4394e6' },
+  { id: 'venus', name: 'Venus', life: '{ year: -4540000000, doubt: 25000000 }', rank: 78, look: 'thick cloud', material: 'gas', pace: '10 days', radius: '6.0518e6', note: '# It turns the other way round than the others. Here every ground goes round eastward, so its axis is told as one that has\n# tipped over: what a map of Venus calls south is up, and its longitudes count the other way.' },
+  { id: 'earth', name: 'The Earth', life: '{ year: -4540000000, doubt: 25000000 }', rank: 100, look: 'sea', material: 'water', pace: '2 hours', radius: '6.371008e6' },
+  { id: 'mars', name: 'Mars', life: '{ year: -4565000000, doubt: 2000000 }', rank: 82, look: 'red dust', material: 'rock', pace: '2 hours', radius: '3.3895e6' },
+  { id: 'jupiter', name: 'Jupiter', life: '{ year: -4567000000, doubt: 1000000 }', rank: 84, look: 'banded gas', material: 'gas', pace: '1 hour', radius: '6.9911e7' },
+  { id: 'saturn', name: 'Saturn', life: '{ year: -4566000000, doubt: 2000000 }', rank: 83, look: 'pale gas', material: 'gas', pace: '1 hour', radius: '5.8232e7' },
+  { id: 'uranus', name: 'Uranus', life: '{ year: -4564000000, doubt: 2000000 }', rank: 72, look: 'hazy gas', material: 'gas', pace: '1.5 hours', radius: '2.5362e7', note: '# It lies on its side. The pole round which it turns eastward is the one that maps call south.' },
+  { id: 'neptune', name: 'Neptune', life: '{ year: -4564000000, doubt: 2000000 }', rank: 73, look: 'blue gas', material: 'gas', pace: '1.5 hours', radius: '2.4622e7' },
+  { id: 'pluto', name: 'Pluto', life: '{ year: -4560000000, doubt: 5000000 }', rank: 68, look: 'ice', material: 'water', state: 'frozen', pace: '12 hours', radius: '1.1883e6' },
+];
+
+let out = `# The Solar System of today: the Sun, its planets and their large moons, each with its true size, distance, lean and turning.
+#
+# The axes are those of the nearest stars. Up is the north pole of the ecliptic of 2000, and longitude -96.407 is the spring
+# equinox of 2000. So a longitude on the ecliptic, less 96.407, is one in this file.
+#
+# A way round is a circle, because the contract knows no ellipse yet. Each planet stands on its circle in its true direction
+# from the Sun at the present, the first of January 2027. On another date it can stand to the side of that: Venus, the
+# Earth and Neptune by up to 2 degrees, the others by 10 to 16, and Mercury by up to 34. The moons stand where they do at
+# the present as well. tests/content/solar-system.test.ts holds this file
+# against the elements of the Jet Propulsion Laboratory.
+
+source: block:cosmos/omnia
+title: Choices made for Omnia
+by: Omnia
+licence: None has been chosen yet. It is part of Omnia, and falls under whatever its owner chooses.
+credit: Omnia
+
+---
+source: block:cosmos/jpl-planets
+title: Planetary physical parameters, and approximate positions of the planets
+by: E. M. Standish and others, Jet Propulsion Laboratory
+link: https://ssd.jpl.nasa.gov/planets/approx_pos.html
+licence: Facts. Only the numbers are used.
+credit: NASA/JPL, Solar System Dynamics
+
+---
+source: block:cosmos/jpl-moons
+title: Planetary satellite physical parameters and mean elements
+by: Jet Propulsion Laboratory
+link: https://ssd.jpl.nasa.gov/sats/elem/
+licence: Facts. Only the numbers are used.
+credit: NASA/JPL, Solar System Dynamics
+
+---
+source: block:cosmos/iau-spins
+title: "Report of the IAU Working Group on Cartographic Coordinates and Rotational Elements: 2015, as the file pck00011 of NAIF gives it"
+by: B. A. Archinal and others
+link: https://doi.org/10.1007/s10569-017-9805-5
+licence: Facts. Only the numbers are used.
+credit: Archinal and others, 2018, and NASA/JPL, NAIF
+
+---
+source: block:cosmos/first-solids
+title: The absolute chronology and thermal processing of solids in the solar protoplanetary disk
+by: J. N. Connelly and others, in Science 338
+link: https://doi.org/10.1126/science.1226919
+licence: Facts. Only the numbers are used.
+credit: Connelly and others, 2012
+
+---
+source: block:cosmos/suns-birthplace
+title: "The Sun's birth environment: context for meteoritics"
+by: S. Desch and others, in Space Science Reviews
+link: https://doi.org/10.1007/s11214-024-01113-x
+licence: Facts. Only the numbers are used.
+credit: Desch and others, 2024
+
+---
+source: block:cosmos/planets-birth
+title: "The Solar System: structural overview, origins and evolution"
+by: S. N. Raymond
+link: https://arxiv.org/abs/2404.14982
+licence: Facts. Only the numbers are used.
+credit: Raymond, 2024
+
+---
+source: block:cosmos/moons-age
+title: Tidally driven remelting around 4.35 billion years ago indicates the Moon is old
+by: F. Nimmo, T. Kleine and A. Morbidelli, in Nature 636
+link: https://doi.org/10.1038/s41586-024-08231-0
+licence: CC BY 4.0
+credit: Nimmo, Kleine and Morbidelli, 2024
+
+---
+thing: block:cosmos/solar-system
+names:
+  - { name: The Solar System, language: en }
+life: { start: { year: -4590000000, doubt: 10000000 } }
+parent: block:cosmos/near-stars
+rank: 98
+# The planets gather slowly. Toward the present the pace comes down until one can see them go round.
+${flow('10 days')}
+evidence:
+  - { source: block:cosmos/suns-birthplace, sure: disputed }
+
+---
+part: lines
+name: orbits
+of: block:cosmos/solar-system
+lines:
+${planets.map(({ id }) => `  - { track: block:cosmos/${id}, look: orbit }`).join('\n')}
+evidence: [{ source: block:cosmos/jpl-planets, sure: worked out }]
+
+---
+`;
+const sun = spinOf(...SPINS.sun!);
+out += `thing: block:cosmos/sun
+names:
+  - { name: The Sun, language: en }
+life: { start: { year: -4567900000, doubt: 1000000 } }
+parent: block:cosmos/solar-system
+frame:
+  lean: ${lean(sun.lean)}
+  turn: { period: ${inDays(sun.periodDays, 8)}, zero: ${when(sun.longitude, sun.periodDays)} }
+rank: 96
+${flow('2 days')}
+evidence:
+  - { source: block:cosmos/iau-spins, sure: measured }
+  - { source: block:cosmos/first-solids, sure: worked out, facts: [life] }
+
+${body({ id: 'sun', name: '', life: '', rank: 0, look: 'star', material: 'plasma', pace: '', radius: '6.957e8', light: '{ watts: 3.828e26, kelvin: 5772 }' })}`;
+
+const system = UPRIGHT;
+const axesOf: Record<string, Axes> = {};
+for (const t of planets) {
+  const orbit = planetOrbit(t.id);
+  // The Earth turns by its rotation angle, which goes by the same clock as the dates here.
+  const spin = t.id === 'earth' ? spinOf(0, 90, 190.46061837, 360.98564736629) : spinOf(...SPINS[t.id]!);
+  if (t.id === 'earth') { orbit.lean = { by: 0, toward: 0 }; orbit.longitude = mod(orbit.longitude + 0); }
+  const [a] = PLANETS[t.id]!;
+  const period = 36525 * 360 / (PLANETS[t.id]![3]![1] - 0);
+  axesOf[t.id] = leaned(system, spin.lean);
+  // Against the stars: the change of the mean longitude is counted from the equinox of 2000, which holds still.
+  out += `
+---
+${t.note ? `${t.note}\n` : ''}thing: block:cosmos/${t.id}
+names:
+  - { name: ${t.name}, language: en }
+life: { start: ${t.life} }
+parent: block:cosmos/solar-system
+place:
+  orbit:
+    radius: ${sci(a![0] * AU)}
+    period: ${inDays(period)}
+    zero: ${when(orbit.longitude, period)}${orbit.lean.by === 0 ? '' : `
+    lean: ${lean(orbit.lean)}`}
+frame:
+  lean: ${lean(spin.lean)}
+  turn: { period: ${spin.periodDays < 3 ? hours(spin.periodDays) : inDays(spin.periodDays)}, zero: ${when(spin.longitude, spin.periodDays)} }
+rank: ${t.rank}
+${flow(t.pace)}
+evidence:
+  - { source: block:cosmos/jpl-planets, sure: worked out }
+  - { source: block:cosmos/iau-spins, sure: measured, facts: [frame] }
+  - { source: block:cosmos/planets-birth, sure: worked out, facts: [life] }
+
+${body(t).replace(/^/, '')}`;
+}
+
+interface Small { id: string; name: string; of: string; rank: number; look: string; material: string; state?: string; pace: string; life: string; sure?: string; radius: string }
+const EARLY = '{ year: -4562000000, doubt: 3000000 }';
+const moons: Small[] = [
+  { id: 'phobos', name: 'Phobos', of: 'mars', rank: 44, look: 'bare rock', material: 'rock', pace: '', life: '{ year: -4300000000, doubt: 260000000 }', radius: '11080' },
+  { id: 'deimos', name: 'Deimos', of: 'mars', rank: 42, look: 'bare rock', material: 'rock', pace: '', life: '{ year: -4300000000, doubt: 260000000 }', radius: '6200' },
+  { id: 'io', name: 'Io', of: 'jupiter', rank: 60, look: 'sulphur', material: 'rock', pace: '', life: EARLY, radius: '1.82149e6' },
+  { id: 'europa', name: 'Europa', of: 'jupiter', rank: 62, look: 'ice', material: 'water', state: 'frozen', pace: '6 hours', life: EARLY, radius: '1.5608e6' },
+  { id: 'ganymede', name: 'Ganymede', of: 'jupiter', rank: 61, look: 'bare rock', material: 'water', state: 'frozen', pace: '12 hours', life: EARLY, radius: '2.6312e6' },
+  { id: 'callisto', name: 'Callisto', of: 'jupiter', rank: 58, look: 'bare rock', material: 'water', state: 'frozen', pace: '1 day', life: EARLY, radius: '2.4103e6' },
+  { id: 'mimas', name: 'Mimas', of: 'saturn', rank: 45, look: 'ice', material: 'water', state: 'frozen', pace: '', life: '{ year: -4500000000, doubt: 60000000 }', sure: 'disputed', radius: '198200' },
+  { id: 'enceladus', name: 'Enceladus', of: 'saturn', rank: 57, look: 'ice', material: 'water', state: 'frozen', pace: '', life: '{ year: -4500000000, doubt: 60000000 }', sure: 'disputed', radius: '252100' },
+  { id: 'tethys', name: 'Tethys', of: 'saturn', rank: 46, look: 'ice', material: 'water', state: 'frozen', pace: '', life: '{ year: -4500000000, doubt: 60000000 }', sure: 'disputed', radius: '531100' },
+  { id: 'dione', name: 'Dione', of: 'saturn', rank: 47, look: 'ice', material: 'water', state: 'frozen', pace: '', life: '{ year: -4500000000, doubt: 60000000 }', sure: 'disputed', radius: '561400' },
+  { id: 'rhea', name: 'Rhea', of: 'saturn', rank: 48, look: 'ice', material: 'water', state: 'frozen', pace: '6 hours', life: '{ year: -4500000000, doubt: 60000000 }', sure: 'disputed', radius: '763500' },
+  { id: 'titan', name: 'Titan', of: 'saturn', rank: 63, look: 'orange haze', material: 'water', state: 'frozen', pace: '1 day', life: EARLY, radius: '2.57476e6' },
+  { id: 'iapetus', name: 'Iapetus', of: 'saturn', rank: 49, look: 'ice', material: 'water', state: 'frozen', pace: '4 days', life: EARLY, radius: '734300' },
+  { id: 'miranda', name: 'Miranda', of: 'uranus', rank: 43, look: 'ice', material: 'water', state: 'frozen', pace: '', life: '{ year: -4550000000, doubt: 15000000 }', radius: '235800' },
+  { id: 'ariel', name: 'Ariel', of: 'uranus', rank: 44, look: 'ice', material: 'water', state: 'frozen', pace: '', life: '{ year: -4550000000, doubt: 15000000 }', radius: '578900' },
+  { id: 'umbriel', name: 'Umbriel', of: 'uranus', rank: 41, look: 'ice', material: 'water', state: 'frozen', pace: '', life: '{ year: -4550000000, doubt: 15000000 }', radius: '584700' },
+  { id: 'titania', name: 'Titania', of: 'uranus', rank: 45, look: 'ice', material: 'water', state: 'frozen', pace: '12 hours', life: '{ year: -4550000000, doubt: 15000000 }', radius: '788900' },
+  { id: 'oberon', name: 'Oberon', of: 'uranus', rank: 43, look: 'ice', material: 'water', state: 'frozen', pace: '18 hours', life: '{ year: -4550000000, doubt: 15000000 }', radius: '761400' },
+  { id: 'triton', name: 'Triton', of: 'neptune', rank: 59, look: 'ice', material: 'water', state: 'frozen', pace: '8 hours', life: '{ year: -4500000000, doubt: 60000000 }', sure: 'disputed', radius: '1.3526e6' },
+  { id: 'charon', name: 'Charon', of: 'pluto', rank: 50, look: 'ice', material: 'water', state: 'frozen', pace: '', life: '{ year: -4500000000, doubt: 60000000 }', sure: 'disputed', radius: '606000' },
+];
+
+const lines = (of: string, ids: readonly string[]) => `
+---
+part: lines
+name: orbits
+of: block:cosmos/${of}
+lines:
+${ids.map((id) => `  - { track: block:cosmos/${id}, look: orbit }`).join('\n')}
+evidence: [{ source: block:cosmos/jpl-moons, sure: worked out }]
+`;
+
+// The Moon
+{
+  const m = moon();
+  const inEarth = (v: Vector) => into(axesOf.earth!, eclToSystem(v));
+  const l = leanWords(inEarth(m.pole));
+  const way: Vector = [0, 0, 0];
+  const n: Vector = [Math.cos(m.node * D), Math.sin(m.node * D), 0];
+  // Its true longitude is counted on the ecliptic, so the place on the circle right above or below it is meant.
+  const u = Math.atan2(Math.sin((m.longitude - m.node) * D) / Math.cos(5.145396 * D), Math.cos((m.longitude - m.node) * D));
+  const c: Vector = [m.pole[1] * n[2] - m.pole[2] * n[1], m.pole[2] * n[0] - m.pole[0] * n[2], m.pole[0] * n[1] - m.pole[1] * n[0]];
+  const w = [0, 1, 2].map((k) => Math.cos(u) * n[k]! + Math.sin(u) * c[k]!) as unknown as Vector;
+  const at = mod(longitudeOf(into(leaned(UPRIGHT, l), inEarth(w))));
+  const period = 27.321661547;
+  // Its axis stands 1.543 degrees off that of the ecliptic, on the other side than that of its way round.
+  const I = 1.543 * D, N = (m.node + 180) * D;
+  const spin = leanWords(inEarth([Math.sin(I) * Math.sin(N), -Math.sin(I) * Math.cos(N), Math.cos(I)]));
+  const faces = mod(longitudeOf(into(leaned(UPRIGHT, spin), inEarth(w))) + 180);
+  out += lines('earth', ['moon']) + `
+---
+# It keeps one face to the Earth. The way round leans by 5.1 degrees against the ecliptic, and that lean goes round once in
+# 18.6 years. It is told here as it lies at the present.
+thing: block:cosmos/moon
+names:
+  - { name: The Moon, language: en }
+life: { start: { from: -4530000000, to: -4430000000, best: -4519000000 } }
+parent: block:cosmos/earth
+place:
+  orbit:
+    radius: 3.844e8
+    period: ${inDays(period, 11)}
+    zero: ${when(at, period)}
+    lean: ${lean(l)}
+frame:
+  lean: ${lean(spin)}
+  turn: { period: ${inDays(period, 11)}, zero: ${when(faces, period)} }
+rank: 90
+${flow('12 hours')}
+evidence:
+  - { source: block:cosmos/jpl-moons, sure: worked out }
+  - { source: block:cosmos/iau-spins, sure: measured, facts: [frame] }
+  - { source: block:cosmos/moons-age, sure: disputed, facts: [life] }
+
+${body({ id: 'moon', name: '', life: '', rank: 0, look: 'bare rock', material: 'rock', pace: '', radius: '1.7374e6', own: 'block:cosmos/jpl-moons' })}`;
+}
+
+let last = 'earth';
+for (const t of moons) {
+  if (t.of !== last) out += lines(t.of, moons.filter(({ of }) => of === t.of).map(({ id }) => id));
+  last = t.of;
+  const { lean: inSystem, periodDays, longitude, stands } = moonOrbit(t.id);
+  // Its axis, along those of its planet.
+  const own = leaned(UPRIGHT, inSystem);
+  const parent = axesOf[t.of]!;
+  const l = leanWords(into(parent, own[2]));
+  const circle = leaned(UPRIGHT, l);
+  const wayOut = outOf(own, [Math.cos(stands * D), Math.sin(stands * D), 0]);
+  const at = mod(longitudeOf(into(circle, into(parent, wayOut))));
+  const period = periodDays;
+  out += `
+---
+thing: block:cosmos/${t.id}
+names:
+  - { name: ${t.name}, language: en }
+life: { start: ${t.life} }
+parent: block:cosmos/${t.of}
+place:
+  orbit:
+    radius: ${sci(MOONS[t.id]!.a * 1000, 6)}
+    period: ${period < 3 ? hours(period) : inDays(period)}
+    zero: ${when(at, period)}
+    lean: ${lean(l)}
+frame:
+  lean: ${lean(l)}
+  turn: { period: ${period < 3 ? hours(period) : inDays(period)}, zero: ${when(mod(at + 180), period)} }
+rank: ${t.rank}
+${t.pace ? `${flow(t.pace)}\n` : ''}evidence:
+  - { source: block:cosmos/iau-spins, sure: worked out }
+  - { source: block:cosmos/planets-birth, sure: ${t.sure ?? 'worked out'}, facts: [life] }
+
+${body({ ...t, own: 'block:cosmos/jpl-moons' })}`;
+}
+writeFileSync('/home/user/omnia/content/cosmos/solar-system.yaml', out);
+console.log(out.length, 'characters');

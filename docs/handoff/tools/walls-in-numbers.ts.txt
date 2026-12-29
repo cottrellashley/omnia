@@ -1,0 +1,84 @@
+import { appendFileSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { test } from 'vitest';
+import { startBrowser } from '../../tools/browser/browser.ts';
+import type { Stretch } from './walls/page.ts';
+
+/*
+ * Asks for every sort of wall and roof at many places, and keeps the numbers. Copy it to tests/kit/zz-walls.chip.test.ts, and run
+ *   OUT=/tmp/before npx vitest run tests/kit/zz-walls.chip.test.ts --testTimeout=900000 --hookTimeout=120000 --no-file-parallelism
+ * before a change, and with OUT=/tmp/after behind it. Then: python3 walls-compare.py /tmp/before /tmp/after
+ * OUT is the name of the files, without an ending.
+ */
+const FRONT: Stretch = {
+  begins: [0, 6], pixel: [0.01, 0.01], behind: [0.64, 1.19], walls: [0, 18], lamp: [-0.21, 0.61, 0.764], edge: 9,
+  colour: [0.42, 0.17, 0.1], floorHigh: 3.4, thing: { middle: [0, 0], half: [1, 1], deep: 0.1 }, bays: 3, pen: 0.01,
+  inked: 0, seed: 5, sort: 'punched', isClose: true,
+};
+const WALLS = ['plain', 'punched', 'piers', 'glass', 'ribbon', 'fins', 'slab', 'works', 'house', 'mud'];
+const ROOFS = ['plain', 'gravel', 'tiles', 'shingles', 'metal', 'grass', 'thatch', 'glass'];
+const OUT = process.env.OUT as string;
+
+test('walls', { timeout: 900_000 }, async () => {
+  const browser = await startBrowser(resolve(import.meta.dirname, '../..'));
+  const shown = await browser.open('tests/kit/walls/index.html', { width: 64, height: 64 });
+  await shown.page.waitForFunction(() => 'walls' in globalThis);
+  const list: { name: string; begins: number; numbers: number }[] = [];
+  const parts: Buffer[] = [];
+  let at = 0;
+  const times: Record<string, number> = {};
+  const ask = async (asked: 'wall' | 'roof', name: string, stretch: Partial<Stretch>, size: [number, number]) => {
+    const start = performance.now();
+    const text = await shown.page.evaluate(
+      ({ asked, stretch, size }) => globalThis.walls.ask(asked, stretch, size),
+      { asked, stretch: { ...FRONT, ...stretch }, size },
+    );
+    const key = `${asked} ${stretch.isClose === false ? 'afar' : 'close'}`;
+    times[key] = (times[key] ?? 0) + performance.now() - start;
+    if (shown.faults.length > 0) throw new Error(shown.faults.join('\n'));
+    const all = Buffer.from(text, 'base64');
+    parts.push(all);
+    list.push({ name: `${asked} ${name}`, begins: at, numbers: all.length / 4 });
+    at += all.length / 4;
+  };
+  // Built first, so that the times after it are those of drawing alone.
+  for (const isClose of [true, false]) for (const asked of ['wall', 'roof'] as const) {
+    const start = performance.now();
+    await shown.page.evaluate(({ asked, stretch, size }) => globalThis.walls.ask(asked, stretch, size),
+      { asked, stretch: { ...FRONT, sort: 'plain', isClose }, size: [8, 8] as [number, number] });
+    appendFileSync(`${OUT}.txt`, `build ${asked} ${isClose ? 'close' : 'afar'}: ${Math.round(performance.now() - start)} ms\n`);
+  }
+  for (const [nth, sort] of WALLS.entries()) {
+    for (const seed of [5, 8, 21, 34]) {
+      const dark = seed === 21 ? ([0.5, 0.46, 0.4] as const) : FRONT.colour;
+      const common = { sort, seed: seed + nth, colour: dark, inked: seed % 2, lamp: seed === 34 ? ([0, 0, 0] as const) : FRONT.lamp } as const;
+      const pen = (pixel: number) => ({ pixel: [pixel, pixel] as const, pen: 1.4 * pixel });
+      await ask('wall', `${sort} ${seed} street 1 cm`, { ...common, ...pen(0.012), begins: [0.3, 0] }, [160, 200]);
+      await ask('wall', `${sort} ${seed} windows 1 cm`, { ...common, ...pen(0.012), begins: [2.4, 6.2], behind: [-0.5, 0.7] }, [160, 160]);
+      await ask('wall', `${sort} ${seed} top 1 cm`, { ...common, ...pen(0.012), begins: [6.4, 15.8] }, [160, 160]);
+      await ask('wall', `${sort} ${seed} windows 2 mm`, { ...common, ...pen(0.002), begins: [1.2, 7.4] }, [128, 128]);
+      await ask('wall', `${sort} ${seed} street 3 mm`, { ...common, ...pen(0.003), begins: [2, 1.5] }, [128, 128]);
+      await ask('wall', `${sort} ${seed} all 5 cm`, { ...common, ...pen(0.05), begins: [0, 0] }, [180, 360]);
+      await ask('wall', `${sort} ${seed} all 12 cm close`, { ...common, ...pen(0.12), begins: [0, 0], edge: 22, bays: 8, walls: [0, 24] }, [184, 200]);
+      await ask('wall', `${sort} ${seed} all 5 cm afar`, { ...common, ...pen(0.05), begins: [0, 0], isClose: false }, [180, 360]);
+      await ask('wall', `${sort} ${seed} tower afar`, { ...common, ...pen(0.5), begins: [0, 0], edge: 44, bays: 14, walls: [0, 130], isClose: false }, [88, 264]);
+      await ask('wall', `${sort} ${seed} tower 8 cm at 100 m`, { ...common, ...pen(0.06), begins: [0, 118], edge: 44, bays: 14, walls: [0, 130] }, [200, 200]);
+      await ask('wall', `${sort} ${seed} low`, { ...common, ...pen(0.02), begins: [0, 0], walls: [0, 2] }, [160, 100]);
+      await ask('wall', `${sort} ${seed} upper part`, { ...common, ...pen(0.04), begins: [0, 20], walls: [20, 31] }, [160, 280]);
+    }
+  }
+  for (const [nth, sort] of ROOFS.entries()) {
+    for (const seed of [5, 8, 21, 34]) {
+      const common = { sort, seed: seed + nth, inked: seed % 2, edge: 14, walls: [0, 12] as const, rim: seed === 8 ? 0 : 0.6 };
+      const pen = (pixel: number) => ({ pixel: [pixel, pixel] as const, pen: 1.4 * pixel });
+      await ask('roof', `${sort} ${seed} 4 mm`, { ...common, ...pen(0.004), begins: [5, 4] }, [200, 200]);
+      await ask('roof', `${sort} ${seed} 15 mm`, { ...common, ...pen(0.015), begins: [1, 1] }, [320, 320]);
+      await ask('roof', `${sort} ${seed} 5 cm`, { ...common, ...pen(0.05), begins: [-1, -1] }, [320, 280]);
+      await ask('roof', `${sort} ${seed} afar`, { ...common, ...pen(0.1), begins: [-1, -1], isClose: false }, [160, 140]);
+    }
+  }
+  writeFileSync(`${OUT}.bin`, Buffer.concat(parts));
+  writeFileSync(`${OUT}.json`, JSON.stringify(list));
+  appendFileSync(`${OUT}.txt`, `${JSON.stringify(times)}\n`);
+  await browser.close();
+});

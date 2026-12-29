@@ -1,0 +1,41 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+const repo = process.argv[2] ?? '/home/user/wt/climate';
+const { pageOfClimate } = await import(join(repo, 'cook/outside/climate.ts'));
+const { onGrid, climateHeldAt, climateBetween, mapsAt } = await import(join(repo, 'contract/climate-page.ts'));
+const { recipesOf } = await import(join(repo, 'cook/command/recipes.ts')).catch(() => ({ recipesOf: undefined }));
+const raw = JSON.parse(readFileSync(process.argv[3] ?? join(repo, 'content/cosmos/climate.json'), 'utf8'));
+const record = (Array.isArray(raw) ? raw : [raw]).find((r) => 'climate' in r);
+// The dates are years here. A year of 365.2425 days is near enough to weigh the page and to time a question.
+const maps = record.maps.map((m: any) => ({ ...m, date: { date: { day: Math.round(m.date * 365.2425), nanoseconds: 0 } } }));
+let t = performance.now();
+const page = await pageOfClimate('block:cosmos/earth', maps);
+console.log('page', (page.file.length / 1024).toFixed(1), 'KiB in', (performance.now() - t).toFixed(0), 'ms');
+const held = onGrid({ maps });
+const date = { day: -250_500_000 * 365, nanoseconds: 0 };
+let sum = 0;
+for (let r = 0; r < 3; r += 1) {
+  t = performance.now();
+  const at = mapsAt(held, date);
+  for (let i = 0; i < 100_000; i += 1) sum += climateBetween(held, at, [(i * 7.3) % 360 - 180, (i * 3.1) % 180 - 90]).rain;
+  console.log('a question', ((performance.now() - t) / 100_000 * 1e6).toFixed(0), 'ns');
+}
+t = performance.now();
+for (let i = 0; i < 1000; i += 1) sum += mapsAt(held, date).gone;
+console.log('finding the maps', ((performance.now() - t)).toFixed(1), 'us', sum > 0);
+for (const [name, place, ages] of [
+  ['Pennsylvania', [-78, 41], [0, 60, 200, 310, 320, 400]],
+  ['India', [78, 22], [0, 70, 120, 300]],
+  ['Antarctica (Amundsen Sea)', [-107, -74], [0, 90, 250]],
+  ['Sahara', [10, 24], [0, 100, 250, 300]],
+  ['Texas', [-100, 33], [0, 100, 260, 280]],
+  ['Germany', [10, 51], [0, 50, 250, 310]],
+  ['Siberia', [100, 62], [0, 90, 250, 300]],
+  ['Amazon', [-62, -5], [0, 60, 250]],
+  ['Australia', [134, -25], [0, 100, 290]],
+] as const) {
+  console.log(name.padEnd(26), ages.map((age) => {
+    const c = climateHeldAt(held, { day: Math.round(-age * 365.2425e6), nanoseconds: 0 }, place as never);
+    return `${age}: ${c.coldest.toFixed(0)}..${c.warmest.toFixed(0)} C ${c.rain.toFixed(0)} mm`;
+  }).join('  |  '));
+}

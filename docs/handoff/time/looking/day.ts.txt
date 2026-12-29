@@ -1,0 +1,16 @@
+// day.ts <repo> lon,date … : a time on that day when the Sun stands over that longitude (within a degree), as a recipe writes it.
+const [REPO = '/home/user/wt/seas', ...asked] = process.argv.slice(2);
+const { placeUnder, dateOf } = await import(`${REPO}/tests/content/sky.ts`);
+const { addSpan, spanOf } = await import(`${REPO}/contract/time/dates.ts`);
+const { dateInWords } = await import(`${REPO}/contract/time/words.ts`).catch(() => ({ dateInWords: undefined }));
+for (const one of asked) {
+  const [lon, date] = one.split(/,(.+)/);
+  let best = { off: 999, words: '' };
+  for (let minute = 0; minute < 1440; minute += 5) {
+    const words = `${date} ${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`;
+    const [at] = placeUnder('earth', 'sun', dateOf(words));
+    const off = Math.abs(((at - Number(lon) + 540) % 360) - 180);
+    if (off < best.off) best = { off, words };
+  }
+  console.log(best.words);
+}
