@@ -7,7 +7,7 @@ import {
 } from '../../contract/lives.ts';
 import { FINEST, pixelAt, type Tile } from '../../contract/tiles.ts';
 import { type MapPieces, pieceWith } from '../../contract/tiles-by-date.ts';
-import { addSpan, compareDates, spanOf } from '../../contract/time/dates.ts';
+import { compareDates, rightBefore } from '../../contract/time/dates.ts';
 import { notchAt } from '../../contract/time/notches.ts';
 import { inOrder } from '../block.ts';
 import type { DirectoryPage } from '../page.ts';
@@ -208,11 +208,9 @@ function entriesOf(
   });
 }
 
-const ONE_BACK = spanOf(-1n);
-
 /** The pieces of the dates of a level that share a date with a stretch. */
 function piecesWith(pieces: MapPieces, { from, to }: StaysPage['dates'], level: number): number[] {
-  const [first, last] = [from, addSpan(to, ONE_BACK)].map((date) => {
+  const [first, last] = [from, rightBefore(to)].map((date) => {
     return pieceWith(pieces, notchAt(pieces.starts, date), level);
   }) as [number, number];
   return Array.from({ length: last - first + 1 }, (_, at) => first + at);

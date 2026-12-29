@@ -48,7 +48,7 @@ import {
 import { carried, plateUnder } from './plates.ts';
 import { type Precise, toNumber } from './precise.ts';
 import { inDegrees, isPole, type Side, shorterWay, side } from './sides.ts';
-import { dateIn, inOne } from './time.ts';
+import { dateInFinest, inFinest, wentOn } from './time.ts';
 import { type Axes, along, dot, subtract, type Vector } from './vectors.ts';
 
 /*
@@ -268,7 +268,7 @@ export function grownTo(world: World, view: View, width: number): View {
  */
 export function dated(world: World, view: View, to: ExactDate): View {
   const { start, present } = world.release;
-  const [first, last] = [inOne(view.date), within(inOne(start), inOne(to), inOne(present))];
+  const [first, last] = [inFinest(view.date), within(inFinest(start), inFinest(to), inFinest(present))];
   if (last === first) return view;
   const isLater = last > first;
   const instants = instantsOf(world)
@@ -276,14 +276,14 @@ export function dated(world: World, view: View, to: ExactDate): View {
     .toSorted((a, b) => (a < b === isLater ? -1 : 1));
   let now = takenUp(world, withGroundPair(world, view));
   for (const instant of instants) {
-    // The two sides of an instant lie one nanosecond apart.
+    // The two sides of an instant lie the finest step of time apart.
     const [before, after] = isLater ? [instant - 1n, instant] : [instant, instant - 1n];
     now = takenUp(
       world,
-      overInstant(world, { ...now, date: dateIn(before) }, { ...now, date: dateIn(after) }),
+      overInstant(world, { ...now, date: dateInFinest(before) }, { ...now, date: dateInFinest(after) }),
     );
   }
-  return { ...now, date: dateIn(last) };
+  return { ...now, date: dateInFinest(last) };
 }
 
 function within(least: bigint, wanted: bigint, most: bigint): bigint {
@@ -298,8 +298,8 @@ function within(least: bigint, wanted: bigint, most: bigint): bigint {
 export function ran(world: World, view: View, picturesASecond: number, pictures: number): View {
   const { date, pace } = view;
   if (!isByFlow(pace)) {
-    const covered = inOne(timeCovered(pace, picturesASecond, pictures));
-    return ranTo(world, view, dateIn(inOne(date) + covered), Number(inOne(pace)));
+    const covered = inFinest(timeCovered(pace, picturesASecond, pictures));
+    return ranTo(world, view, dateInFinest(wentOn(inFinest(date), covered)), Number(inFinest(pace)));
   }
   const seconds = (pace === 'flow' ? pictures : -pictures) / picturesASecond;
   return ranTo(world, view, flowed(world, view, seconds, instantsOf(world)), pace === 'flow' ? 1 : -1);
@@ -310,15 +310,18 @@ function ranTo(world: World, view: View, date: ExactDate, way: number): View {
   const { start, present } = world.release;
   const next = dated(world, view, date);
   const end = way < 0 ? start : present;
-  return way !== 0 && inOne(next.date) === inOne(end) ? { ...next, pace: STILL } : next;
+  return way !== 0 && inFinest(next.date) === inFinest(end) ? { ...next, pace: STILL } : next;
 }
 
-/** Every instant at which a thing or a ball starts or ends, or a ball begins or ends a change, each of them once. */
+/**
+ * Every instant at which a thing or a ball starts or ends, or a ball begins or ends a change, each of them once. They are
+ * counted in the finest steps of time.
+ */
 export function instantsOf({ things, parts }: World): bigint[] {
   const lives = [...things, ...parts].flatMap(({ life }) => [life?.start.date, life?.end?.date]);
   const phases = parts.flatMap((part) => (part.kind === 'body' ? part.phases : []));
   const changes = phases.flatMap((phase) => [phase.date?.date, comeTo(phase)]);
-  return [...new Set([...lives, ...changes].flatMap((date) => (date ? [inOne(date)] : [])))];
+  return [...new Set([...lives, ...changes].flatMap((date) => (date ? [inFinest(date)] : [])))];
 }
 
 /**

@@ -15,7 +15,7 @@ import { dated, instantsOf } from './moves.ts';
 import { pictureOf, seenAt, widthBeside } from './picture.ts';
 import { frameOf, joinOf, middleOf } from './pin.ts';
 import { toNumber } from './precise.ts';
-import { dateIn, inOne } from './time.ts';
+import { dateInFinest, FINEST, inFinest } from './time.ts';
 import { viewAfter, wayBetween } from './travel.ts';
 import { expectSame, randomViews } from './walks.ts';
 
@@ -162,7 +162,7 @@ type Way = (done: number) => View;
 
 /** So small a share of a leg that hardly anything moves in it. */
 const STEP = 2 ** -40;
-const CENTURY = 36_525n * 86_400_000_000_000n;
+const CENTURY = 36_525n * 86_400_000_000_000n * FINEST;
 
 /** The legs of the journeys that a world holds. */
 function legsOf({ journeys }: World): [View, View][] {
@@ -176,7 +176,7 @@ function randomLegs(world: World, count: number): [View, View][] {
   const whole = randomWholes(104n);
   const pick = <T>(list: readonly T[]) => list[whole(0, list.length)] as T;
   const views = randomViews(world);
-  const [start, present] = [inOne(world.release.start), inOne(world.release.present)];
+  const [start, present] = [inFinest(world.release.start), inFinest(world.release.present)];
   const instants = instantsOf(world).filter((instant) => {
     return start + CENTURY < instant && instant < present - CENTURY;
   });
@@ -184,8 +184,8 @@ function randomLegs(world: World, count: number): [View, View][] {
   return Array.from({ length: count }, () => {
     const instant = pick(instants);
     const [before, after] = [
-      { ...pick(views), date: dateIn(instant - years()) },
-      { ...pick(views), date: dateIn(instant + years()) },
+      { ...pick(views), date: dateInFinest(instant - years()) },
+      { ...pick(views), date: dateInFinest(instant + years()) },
     ];
     return whole(0, 2) === 0 ? [before, after] : [after, before];
   });
@@ -193,7 +193,7 @@ function randomLegs(world: World, count: number): [View, View][] {
 
 /** The shares of a leg at which something in the world begins, ends or changes. */
 function instantsOn(world: World, from: View, to: View): number[] {
-  const [first, last] = [inOne(from.date), inOne(to.date)];
+  const [first, last] = [inFinest(from.date), inFinest(to.date)];
   return instantsOf(world)
     .map((instant) => Number(instant - first) / Number(last - first))
     .filter((share) => 0 < share && share < 1)

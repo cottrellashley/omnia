@@ -116,7 +116,9 @@ function somePage(): readonly OnPage[] {
   return Array.from({ length: random(8, 24) }, () => {
     const { corners, ...stretch } = someStretch(random);
     const some = { ...stretch, corners: corners.map(({ at, up }) => ({ at, up: Math.round(up) / 16 })) };
-    return { look: LINES[random(0, LINES.length)] as number, ground: 0, some };
+    // Of some, a few of every four are not there yet.
+    const out = random(0, 3) ? 0 : random(1, 15);
+    return { look: LINES[random(0, LINES.length)] as number, ground: 0, some, out };
   });
 }
 
@@ -136,7 +138,7 @@ function everybodyOn({ all }: Held, nanoseconds: number, past: number): Map<stri
     return stretch.files.flatMap((told, at) => {
       const file = numberOfFile(stretch.chance, at, told.many);
       const how = { size: measures[0] as number, day: nanoseconds / DAY, past };
-      return whoIsOn(stretch, { ...told, file }, how).map((one) => {
+      return whoIsOn(stretch, { ...told, file, ...(of.out && { out: of.out }) }, how).map((one) => {
         return [`${row} ${file} ${one.chance}`, { ...one, of, aside: told.aside }] as const;
       });
     });
@@ -200,6 +202,28 @@ describe('whoever goes along a line', { timeout: PATIENCE }, () => {
     }
     expect(seen).toBeGreaterThan(5000);
     expect(turning).toBeLessThan(seen / 2);
+  });
+
+  test('stays in its place while others come between', async () => {
+    const page = somePage().map((on): OnPage => ({ ...on, ground: 0 }));
+    const look = { width: 4000 };
+    const inPlace = new Map<string, Found>();
+    let before = 0;
+    // One of every four, then two, three and all of them, in the order in which the cook has them come.
+    for (const out of [0b1110, 0b1010, 0b1000, 0]) {
+      const held = await hold(page.map((on) => ({ ...on, out })));
+      const found = await held.find(DAY / 3, look);
+      for (const one of found) {
+        const key = `${one.block} ${one.chance}`;
+        const same = inPlace.get(key);
+        if (same) expect(farFrom(one.foot, same.foot)).toBe(0);
+        inPlace.set(key, one);
+      }
+      expect(inPlace.size).toBe(found.length);
+      expect(found.length).toBeGreaterThan(before);
+      before = found.length;
+    }
+    expect(before).toBeGreaterThan(50);
   });
 
   test('makes no jump at midnight', async () => {

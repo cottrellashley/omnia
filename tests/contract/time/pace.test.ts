@@ -24,6 +24,14 @@ test('a still covers nothing, however many pictures it is drawn in', () => {
   expect(timeCovered(STILL, 60, 1_000_000)).toEqual({ days: 0, nanoseconds: 0 });
 });
 
+test('a pace far below a nanosecond a second is shared out over the pictures as well', () => {
+  const pace = { days: 0, nanoseconds: 0, finer: `${'0'.repeat(26)}6` };
+  expect(timeCovered(pace, 60)).toEqual({ ...pace, finer: `${'0'.repeat(27)}1` });
+  expect(timeCovered(pace, 60, 60)).toEqual(pace);
+  const third = timeCovered(pace, 36);
+  expect(third).toEqual({ ...pace, finer: `${'0'.repeat(27)}1${'6'.repeat(17)}` });
+});
+
 test('a pace can run back', () => {
   const back = { days: -1, nanoseconds: LAST + 1 - A_SECOND.nanoseconds };
   expect(timeCovered(back, 60)).toEqual({ days: -1, nanoseconds: LAST + 1 - 16_666_667 });

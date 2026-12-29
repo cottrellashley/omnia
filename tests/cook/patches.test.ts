@@ -4,6 +4,7 @@ import { stepOfSize } from '../../contract/lives.ts';
 import type { PageName } from '../../contract/pages.ts';
 import type { Offset } from '../../contract/plane.ts';
 import { compareDates } from '../../contract/time/dates.ts';
+import { deckOver } from '../../cook/ground/decks.ts';
 import { stretchesOf } from '../../cook/ground/patches.ts';
 import { standsOn } from '../../cook/lives/stands.ts';
 import { firstTiles, livesPagesOf } from '../../cook/lives/walk.ts';
@@ -14,7 +15,7 @@ import { coveringOf } from '../oracles/sheet.ts';
 import { randomWholes } from '../random.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
 import { type Cooked, coarser, cooked, entriesAt, noMemory } from './cooked.ts';
-import { type Laid, laidIn, randomOffset } from './laid.ts';
+import { decksOf, type Laid, laidIn, randomOffset } from './laid.ts';
 import { type RowOnPage, rowsOnPages } from './on-pages.ts';
 
 /*
@@ -98,6 +99,7 @@ describe.each(WORLDS)('what covers the ground of the town in world %s', { timeou
         return compareDates(from, date) <= 0 && (!to || compareDates(date, to) < 0);
       });
       const isThere = isDuring(town, date);
+      const bridges = decksOf(laid).filter(({ life }) => isDuring(life, date));
       for (const [order, layer] of ground.layers.entries()) {
         if (layer.shown !== 'always') continue;
         const covering = coveringOf(ground, layer.name, date);
@@ -108,6 +110,8 @@ describe.each(WORLDS)('what covers the ground of the town in world %s', { timeou
           const depth = covering.depth(at);
           // A line on a page may stray from that of the recipe by a part of the finest detail that the recipe asks for.
           if (Math.abs(depth) < ground.detail / 2) continue;
+          // A bridge carries whatever goes along it. What is left under it is asked of the decks themselves.
+          if (bridges.some((deck) => deckOver(deck, at, 12))) continue;
           const isCovered = own.some((one) => isUnder(one, at));
           expect(isCovered, `${layer.name} at ${at.join(' ')}`).toBe(isThere && depth > 0);
           if (depth > 0) inside += 1;

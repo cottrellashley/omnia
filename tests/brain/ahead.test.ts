@@ -3,7 +3,7 @@ import type { Id } from '../../contract/names.ts';
 import type { Outside } from '../../contract/outside.ts';
 import { type PageName, tileOver } from '../../contract/pages.ts';
 import type { Tile } from '../../contract/tiles.ts';
-import { addSpan, compareDates, spanOf, toNanoseconds } from '../../contract/time/dates.ts';
+import { addSpan, compareDates, inSteps, spanOfSteps } from '../../contract/time/dates.ts';
 import { STILL } from '../../contract/time/pace.ts';
 import type { View } from '../../contract/view.ts';
 import type { World } from '../../contract/world.ts';
@@ -104,7 +104,7 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
       const wide = Math.min(widest, Math.max(ruler.smallest, view.width * 10 ** (0.4 * zoom)));
       expect(width / wide).toBeCloseTo(1, 12);
       const pace = { days: lots.whole(-90, 90), nanoseconds: lots.whole(0, 1000) };
-      const later = addSpan(view.date, spanOf(toNanoseconds(pace) * 400n, 1000n));
+      const later = addSpan(view.date, spanOfSteps(inSteps(pace) * 400n, 1000n));
       const after = viewAfter(known, { ...view, pace }, WINDOW, AT_REST, 400);
       if (compareDates(later, present) < 0 && compareDates(later, world.release.start) > 0) {
         expect(after.date).toEqual(later);

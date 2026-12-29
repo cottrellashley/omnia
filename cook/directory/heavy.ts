@@ -45,7 +45,7 @@ function crowdIn(
   const pages = entries.flatMap(({ pages }) => pages);
   const named = together(pages.map(weightOf));
   // The most stands there when something has just come.
-  const starts = new Map(pages.map(({ dates: { from } }) => [`${from.day} ${from.nanoseconds}`, from]));
+  const starts = new Map(pages.map(({ dates: { from } }) => [JSON.stringify(from), from]));
   const crowds = [...starts.values()].map((from) => {
     return { from, bytes: total(named.map(({ dates, bytes }) => (isDuring(from, dates) ? bytes : 0))) };
   });

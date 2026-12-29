@@ -2,6 +2,7 @@ import { type Descent, descent } from './descent.ts';
 import { type Source, source } from './evidence.ts';
 import { misfits } from './fit/fit.ts';
 import { againstStars } from './fit/frames.ts';
+import { standingOnGround } from './fit/pieces.ts';
 import {
   type FaultInFile,
   type Faults,
@@ -211,7 +212,7 @@ function worldOf(records: Records): World {
   return {
     release: { ...release, start: startOf(records), layers: layersToAsk(records), clocks },
     sources: values(records.sources),
-    things: againstStars(records),
+    things: againstStars(records).map(standingOnGround(records)),
     happenings,
     parts: values(records.parts),
     materials: values(records.materials),

@@ -135,7 +135,7 @@ evidence: [{ source: block:small/made-up, sure: made up }]
     `  There is no look "lnad", so this would show as plain grey ground. Did you mean "land"? ${ALL_LOOKS}`,
     '',
     `${own}/world.yaml:100`,
-    '  There is no part "lether", so nobody would ever come to it. Did you mean "leather"? The kit draws these: "pane", "rim", "unit", "tank", "leaf", "bark", "paint", "tyre", "hull", "sail", "cloth", "skin", "hair" and "leather".',
+    '  There is no part "lether", so nobody would ever come to it. Did you mean "leather"? The kit draws these: "pane", "rim", "unit", "tank", "leaf", "bark", "paint", "tyre", "hull", "sail", "cloth", "skin", "hair", "leather", "roadway", "stonework" and "beam".',
   ];
   const checked = await checkOnly([own]);
   expect(checked.isFine).toBe(false);
@@ -148,7 +148,7 @@ evidence: [{ source: block:small/made-up, sure: made up }]
   const cooked = await cookOnly([own]);
   expect(cooked.isFine).toBe(true);
   const lines = cooked.text.split('\n');
-  const at = lines.indexOf('They name 3 things that the kit does not have. They are cooked all the same.');
+  const at = lines.indexOf('3 things in them are not right yet. They are cooked all the same.');
   expect(lines.slice(at + 2, at + 2 + strange.length)).toEqual(strange);
 });
 

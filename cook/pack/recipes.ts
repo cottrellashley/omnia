@@ -72,7 +72,7 @@ export function withOthers(files: readonly RecipeFile[], others: readonly Recipe
  * So whoever moves the thing need not think of a sample of its ground.
  */
 export function laidUnder(thing: Id, ground: Told, files: readonly RecipeFile[]): Told {
-  const { heights } = ground as { heights?: Heights };
+  const { heights, bridges } = ground as { heights?: Heights; bridges?: unknown };
   const place = files
     .filter(({ text }) => text.includes('thing') && text.includes(thing))
     .flatMap(recipesOf)
@@ -81,7 +81,23 @@ export function laidUnder(thing: Id, ground: Told, files: readonly RecipeFile[])
   if (!place || !Array.isArray(heights?.rows)) return ground;
   const { apart, rows } = heights as Heights;
   const up = (place.height ?? 0) - heightAt({ apart, rows }, [0, 0]);
-  return { ...ground, heights: { apart, rows: rows.map((row) => row.map((high) => high + up)) } };
+  return {
+    ...ground,
+    heights: { apart, rows: rows.map((row) => row.map((high) => high + up)) },
+    // A bridge is told by heights over the ball as well, and has to stay over its ground.
+    ...(Array.isArray(bridges) && { bridges: bridges.map((bridge) => raised(bridge, up)) }),
+  };
+}
+
+function raised(bridge: Told, up: number): Told {
+  const along = listIn(bridge.along).map((place) => {
+    const highs = ['height', 'tower', 'arch'].flatMap((field) => {
+      const high = place[field];
+      return typeof high === 'number' ? [[field, high + up]] : [];
+    });
+    return { ...place, ...Object.fromEntries(highs) };
+  });
+  return { ...bridge, along };
 }
 
 /** Writes recipes into a file. What is JSON can be read as YAML as well. */
@@ -92,7 +108,8 @@ export function fileOf(path: string, recipes: readonly Told[]): RecipeFile {
 
 /**
  * The recipe of a ground, with no more of it than the wide pictures are made from: its heights, the shapes that its map
- * shows, and of all its buildings the highest. `told` are the recipes that it was read from, in their order.
+ * shows, and of all its buildings the highest. It keeps the evidence for all of it, because the pages are made from the same
+ * sources. `told` are the recipes that it was read from, in their order.
  */
 export function thinned(ground: Ground, told: readonly Told[]): Told {
   const [own = {}] = told;
@@ -107,8 +124,8 @@ export function thinned(ground: Ground, told: readonly Told[]): Told {
   });
   const { at } = highestOn(ground);
   const buildings = told.flatMap(({ buildings }) => listIn(buildings)).filter((_, place) => place === at);
-  const { crowds: _, ...rest } = own;
-  return { ...rest, layers, buildings };
+  const { crowds: _, bridges: __, ...rest } = own;
+  return { ...rest, layers, buildings, evidence: told.flatMap(({ evidence }) => listIn(evidence)) };
 }
 
 function listIn(field: unknown): readonly Told[] {

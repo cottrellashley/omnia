@@ -53,6 +53,17 @@ frame: { lean: { by: 90, toward: 0 } }
 reach: { grows: evenly, sizes: [{ metres: 100 }, { date: 2000-01-11 00:00, metres: 300 }] }`,
       ),
       thing(
+        'doubling',
+        `parent: block:hand/all
+reach:
+  grows: evenly
+  sizes:
+    - { metres: 10, grows: by doubling }
+    - { date: 2000-01-05 00:00, metres: 160, grows: by doubling }
+    - { date: 2000-01-07 00:00, metres: 10 }
+    - { date: 2000-01-17 00:00, metres: 60 }`,
+      ),
+      thing(
         'stepping',
         `parent: block:hand/all
 reach: { grows: in steps, sizes: [{ metres: 5 }, { date: 2000-01-11 00:00, metres: 8 }] }`,
@@ -90,6 +101,13 @@ test('what grows with its age goes on by the same number each time that its age 
   expect(sizesOf('shrinking', ['01', '03', '05', '09', '31'])).toEqual(close([160, 160, 40, 10, 10]));
   // An age of three days is between one doubling and two.
   expect(sizesOf('old', ['04'])).toEqual(close([30]));
+});
+
+test('what grows by doubling takes a day for each, and goes on evenly from the size that says no more of that', () => {
+  const close = (sizes: number[]) => sizes.map((metres) => expect.closeTo(metres, 12));
+  expect(sizesOf('doubling', ['01', '02', '03', '04', '05'])).toEqual(close([10, 20, 40, 80, 160]));
+  // Two doublings a day on the way back.
+  expect(sizesOf('doubling', ['06', '07', '09', '17', '31'])).toEqual(close([40, 10, 20, 60, 60]));
 });
 
 test('a place that is a share goes outward with what it lies in, along the axes of that', () => {

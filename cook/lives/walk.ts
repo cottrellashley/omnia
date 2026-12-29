@@ -2,7 +2,7 @@ import type { LivesEntry, LivesOutside } from '../../contract/lives.ts';
 import type { Id } from '../../contract/names.ts';
 import type { Tile } from '../../contract/tiles.ts';
 import { pieceAt, pieceBelow } from '../../contract/tiles-by-date.ts';
-import { addSpan, type Stretch, spanOf } from '../../contract/time/dates.ts';
+import { rightBefore, type Stretch } from '../../contract/time/dates.ts';
 import type { Block } from '../block.ts';
 import type { Directory } from '../directory/reader.ts';
 import { wordOf } from '../map/entries.ts';
@@ -39,7 +39,7 @@ export async function firstTiles(
   const found = new Map<string, TileInPiece>();
   const find = (tiles: readonly Tile[], { from, to }: Stretch) => {
     for (const tile of tiles) {
-      const [first, last] = [from, addSpan(to, spanOf(-1n))].map((date) => pieceAt(lives, tile, date)) as [
+      const [first, last] = [from, rightBefore(to)].map((date) => pieceAt(lives, tile, date)) as [
         number,
         number,
       ];

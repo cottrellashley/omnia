@@ -28,7 +28,7 @@ import {
 } from './pin.ts';
 import { exactly, precise, toNumber } from './precise.ts';
 import { inDegrees, shorterWay, side } from './sides.ts';
-import { dateIn, inOne } from './time.ts';
+import { dateInFinest, inFinest, toldIn } from './time.ts';
 import { type Axes, along, dot, subtract } from './vectors.ts';
 
 /*
@@ -76,10 +76,10 @@ interface WayOut {
 }
 
 function wayOut(world: World, close: View, wide: View): WayOut {
-  const [first, last] = [inOne(close.date), inOne(wide.date)];
+  const [first, last] = [inFinest(close.date), inFinest(wide.date)];
   const widthAt = (share: number) => close.width * (wide.width / close.width) ** share;
   const dateAt = (share: number) => {
-    return dateIn(first + ((last - first) * BigInt(Math.round(share * 2 ** 52))) / 2n ** 52n);
+    return dateInFinest(first + toldIn((last - first) * BigInt(Math.round(share * 2 ** 52)), 2n ** 52n));
   };
   const goOn = (view: View, share: number, date: ExactDate) => {
     return dated(world, zoomed(world, view, widthAt(share)), date);
@@ -102,12 +102,12 @@ function wayOut(world: World, close: View, wide: View): WayOut {
     .filter((instant) => instant > first !== instant > last)
     .toSorted((a, b) => (a < b === isLater ? -1 : 1));
   for (const instant of instants) {
-    // The two sides of an instant lie one nanosecond apart.
+    // The two sides of an instant lie the finest step of time apart.
     const [before, after] = isLater ? [instant - 1n, instant] : [instant, instant - 1n];
     const share = Number(instant - first) / Number(last - first);
-    goTo(share, dateIn(before));
+    goTo(share, dateInFinest(before));
     const inside = view;
-    view = dated(world, inside, dateIn(after));
+    view = dated(world, inside, dateInFinest(after));
     steps.push({ share, inside, outside: view });
   }
   goTo(1, wide.date);
