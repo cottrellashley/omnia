@@ -116,6 +116,7 @@ These stand until the owner says otherwise. The numbers lead to the owner's word
 - **Do not ask the owner, choose** (R62). Take the best way, write down in a line what you chose, and go on. Only what stands under "Needed from the owner" in [open-questions.md](../open-questions.md) needs the owner.
 - **Merge your own work into `main` once its checks are green** (R34).
 - **Work with Git, GitHub and Vercel alone,** and keep every page in the repository. What another agent needs to go on is written here (R65).
+- **Open no window on the owner's computer.** If you can reach it, work there unseen in the background, or ask the owner to run what has to be seen.
 - **No licence file.** The owner has not chosen one. The repository is public, so nothing private goes into it.
 
 ## What is unfinished, in order of importance
@@ -125,7 +126,7 @@ These stand until the owner says otherwise. The numbers lead to the owner's word
 3. **Pieces that come late over a real line.** On the way into New York about a third of the pictures lack a piece for a moment ([slowest.md](../slowest.md)). This is what a visitor notices most.
 4. **The joins that do not hold yet.** [handovers.md](../handovers.md) has one line for each place where one scale or moment gives way to the next. Those that say "No" or "Nearly" are open.
 5. **A run on the two measure laptops.** Only the owner can do it ([open-questions.md](../open-questions.md), N1 and N2). Until then nobody knows how Omnia feels on a slower machine.
-6. **Any place on any date** (R64). Far from New York a zoom ends on the picture from space. Natural grounds, plants by place and age, and what lay where in the last 800,000 years are made or on their way. They still have to be joined into ground that can be entered anywhere.
+6. **Any place on any date** (R64). Far from New York a zoom ends on the picture from space. The ground that rules make for every place and date is written (pull request 221). Its natural grounds, its plants by age, its fields and its towns still have to be joined with it.
 7. **Life and people on the globe** (R18, R55): animals and their ways, peoples, towns that grow, and borders with their sources. Towns by name are on their way. The rest is not begun.
 8. **More to enter in space** (R11): a black hole and a neutron star.
 9. **What sits on top** (R21 to R24): the tile that says what one looks at, layers over the globe, and stories with music. The actions and notices that they need are built. None of them is begun.
@@ -161,26 +162,40 @@ These stand until the owner says otherwise. The numbers lead to the owner's word
 
 ## What was on its way
 
-The pull requests that were open at 06:00 UTC on 29 December 2026. [GitHub has them as they are now.](https://github.com/cottrellashley/omnia/pulls)
+The pull requests that were open at 06:10 UTC on 29 December 2026, and all of them were waiting for their checks. [GitHub has them as they are now.](https://github.com/cottrellashley/omnia/pulls) One that is still open when you read this was not finished by its agent. Join it with `main`, run its checks, and bring it in.
 
-| Number | What it brings | What it waited for |
+| Number | What it brings | What to know |
 |---|---|---|
-| 212 | Shorter checks, a lighter globe on the software chip, a quicker cook | Its checks. It goes first, because it helps all others |
-| 214 | The past of New York seen from afar | Its checks. The pack rests on it |
-| 195 | Roofs from a plane, seasons in the city, streets that go dark with the past. It holds 208 | Its checks, after a join with `main` |
-| 202, then 197, then 216 | The nearest stars and great galaxies by name. Every material down to its atoms. No pause above a street. Each holds the one before it | Their checks |
-| 204 | The glow of the young universe leads down into what it is made of. The first towns by name | Its checks |
-| 210 | A zoom in from the whole leads to New York | Its checks |
-| 213 | The real Earth through all the ice ages, and a sea that tells its depth | Its checks |
-| 215 | Fifteen natural grounds with something new at every zoom | 212, for the test of what a globe costs |
-| 217 | The Earth has its lands from the first picture on | Its checks |
-| 218 | What lay where on the Earth for 800,000 years, and 8,307 real towns | Its checks |
+| 212 | Shorter checks, a lighter globe on the software chip, a quicker cook | It goes first, because it helps all others |
+| 214 | The past of New York seen from afar | The pack of New York rests on it |
+| 195 | Roofs from a plane, seasons in the city, streets that go dark with the past | It holds 208 |
+| 202, then 197, then 216 | The nearest stars and great galaxies by name. Every material down to its atoms. No pause above a street | Each holds the one before it |
+| 204 | The glow of the young universe leads down into what it is made of. The first towns by name | |
+| 210 | A zoom in from the whole leads to New York | |
+| 213 | The real Earth through all the ice ages, and a sea that tells its depth | |
+| 217 | The Earth has its lands from the first picture on | |
+| 220 | Old lands have the colours of their climate | It goes in before 221 |
+| 221 | Ground for every place on Earth at every date, made on the visitor's own machine | 218 is in `main` already, and it needs that |
+| 215 | Fifteen natural grounds with something new at every zoom | They become the looks of the ground that 221 makes |
+| 222, 223, 224 | Pages for whoever goes on, and old coasts with bays and capes | |
 
 ## The pages beside this one
 
-They come in one by one. Whoever writes one adds its line here.
+They come in one by one. A page without a link was still in a pull request when this table was last mended, so look into this folder too. Whoever writes a page adds its line here.
 
 | Page | Topic |
 |---|---|
 | This page | Where to begin |
 | [joins.md](joins.md) | How each scale and each moment gives way to the next: how to look, where each join is set, what usually is the cause of a fault, what is open |
+| `deep-space`, with 226 | All that lies beyond the planets, from the Big Bang to today: the web, the galaxies and stars with names, our galaxy, and the rocks and comets round the Sun. Where each piece is, and what comes next |
+| `moving-and-time`, right after 210 | Whatever moves the view, flights and time: the way from the Big Bang to now, and from the whole universe down to the satellite view. With a tool that plays on the page like a visitor |
+| `new-york`, with 195 or 208 | New York from the satellite view down to a material: what works, what comes next, and scripts that draw any of its places without a graphics chip |
+| `new-york-pack`, with 214 | The pack with all five boroughs since 1624: how it is made, put up and changed, and where its recipe came from |
+| `the-core-and-made-ground`, with 221 | The brain and the plan of the engine, the proof of a zoom, and ground that the visitor's own machine makes |
+| `typical-ground`, with 223 | How any place on any date gets its ground, and in which order that work goes on |
+| `the-past`, with 224 | The past of the Earth and of New York: how it is made, run and checked, and where its data came from |
+| `fields-by-rule`, with 224 | Fields, lanes and villages by rule. Not finished, with the list of what is missing |
+| `how-little-data`, with 224 | The owner's research question, how little the Earth needs: the answer so far, and what is only estimated |
+| `into-matter`, with 197 | The ways from a surface down to its atoms: how to look at one and check it, how to make a new one, and which come next |
+| `speed`, right after 216 | How fast Omnia is, what is open with the worst first, how it is measured, and what was tried in vain |
+| `details`, with 222 | What is wrong or dull in Omnia, found by going through all of it, and how to look for more |

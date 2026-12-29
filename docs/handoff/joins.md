@@ -67,20 +67,7 @@ Nearly every fault so far was one of these.
 
 1. **Pale water in New York before 1900, 8 to 4 km wide.** The floor of the town counts for about a third at 6 km, over a picture from above that shows the land of today. So a place that is water in 1700 and land today is a third water. It is neither, and today's shore is drawn round it in ink. *A way to mend it, not tried:* let one give way to the other at the half, and not by shares, wherever one of them is water and the other is not. That is `fill` in `engine/stages/ground/land.wgsl`, `shore_round` and `wet_at` in `kit/shaders/cover.wgsl`, and the pieces that are water in `engine/stages/ground/cover.wgsl`. Leave `cook/ground` alone, or the pack of New York no longer fits.
 2. **The way into matter is too quick at two places:** at 1 mm, and from 1.6 to 1 nm. Pull request 197 makes every material anew, so look again once it is in.
-3. **New York has no flow of time of its own** once its life begins in 1624. At its pace of today four centuries take hours. *A proposal, not tried:* these years of the town in one second of the clock.
-
-   | Years | Years a second |
-   |---|---|
-   | 1624 to 1660 | 12 |
-   | 1670 to 1790 | 35 |
-   | 1800 to 1885 | 15 |
-   | 1893 to 1932 | 6.5 |
-   | 1940 to 1955 | 10 |
-   | 1960 to 1975 | 5 |
-   | 1980 to 2020 | 10 |
-   | Today | 2 hours a second, and 15 seconds a second from 1 km wide on |
-
-   It goes into `content/new-york/town.yaml` as a `flow`, like that of the Earth in `content/cosmos/earth.yaml`. It is only seen with the pack of New York.
+3. **The pace of time in New York, once its pack is up.** The recipe of the pack gives the town a flow of its own since 1624. The first version of that pack ended it with 3 years a second in 2020 and an hour in 2027, so in September 2026 about 45 days went by in a second: day and night flash, and no car can be seen. Its last two steps have to be those of the Earth in `content/cosmos/solar-system.yaml`, with `close`. The agent of the pack was told. Look at it on the public page when the pack is up: choose New York, press play today, and again in 1700. It cannot stand in `content/new-york/town.yaml`, because the town begins in 2025 there.
 4. **The last cap of ice goes in one picture,** 655 million years ago. The maps of the ice need one more date there.
 5. **The way from a cloud of comets to the planets is quick,** between 4 light-years and 240 times the way from the Sun to the Earth.
 
