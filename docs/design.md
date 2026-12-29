@@ -137,7 +137,7 @@ In space the eye stands at a place, and sees in perspective. A far moon is small
 
 ### When the date stands still
 
-At a still date the picture is a still, except for what moves on the beat: specimens in their prepared loops, and gentle loops of water and of people, each marked as a loop (assumed: question 10). Where nothing moves on the beat, nothing is drawn, and the picture that stands stays. A photograph in a test is taken at phase zero of the beat.
+At a still date the picture is a still, except for what moves on the beat: specimens in their prepared loops, and gentle loops of water and of people, each marked as a loop (assumed: question 10). The engine draws a picture that stands anew for as long as something in it moves on the beat: 12 times a second for water, and with every picture for specimens. Where nothing does, nothing is drawn, and the picture that stands stays. The beat waits for a visitor whose system asks for less motion, and at rest on a chip that has no time for all the pixels ([D-0177](decisions/0177-water-moves-on-the-beat.md)). A photograph in a test is taken at phase zero of the beat.
 
 ## Exact time and the line of time
 

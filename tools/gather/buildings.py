@@ -361,8 +361,37 @@ def pick(colours, luck):
     return light[np.minimum((luck * len(light)).astype(int), len(light) - 1)]
 
 
+# A map often has no more than a word for a colour, such as "blue", and that comes as the blue of a screen. No wall is as full
+# as that, so each of these stands for a paint, a brick or a glass that people call by the same word.
+PAINTS = {
+    "#0000ff": "#6a7f9a",
+    "#00008b": "#4a5873",
+    "#000080": "#4a5873",
+    "#00ffff": "#8fb0b2",
+    "#008080": "#5f807d",
+    "#20b2aa": "#74968f",
+    "#40e0d0": "#8fb5aa",
+    "#008000": "#6d7f5c",
+    "#00ff00": "#8ea072",
+    "#808000": "#7f7b52",
+    "#ffff00": "#dcc27a",
+    "#ffd700": "#d4b465",
+    "#ffa500": "#cc9258",
+    "#ff8c00": "#c4824c",
+    "#ff4500": "#b4674a",
+    "#ff0000": "#a04a3c",
+    "#dc143c": "#9c4545",
+    "#800000": "#70403a",
+    "#a52a2a": "#80503f",
+    "#800080": "#7c667c",
+    "#ff00ff": "#b98ba6",
+    "#ffc0cb": "#d8b3aa",
+}
+
+
 def light_of(colours):
     """Colours in six digits as shares of red, green and blue light, and whether each is one."""
+    colours = [PAINTS.get(colour.lower(), colour) if colour else colour for colour in colours]
     is_one = np.array(
         [bool(colour) and len(colour) == 7 and set(colour[1:]) <= set("0123456789abcdefABCDEF") for colour in colours]
     )

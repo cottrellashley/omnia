@@ -52,7 +52,7 @@ The rules stand as code in `kit/shaders/drawn.wgsl`, and their numbers in `kit/l
 
 **What takes over looks like what was there, only sharper.** It has the same average colour, the same edges and the same shade. So nothing jumps when one form gives its place to the next ([D-0170](decisions/0170-who-draws-what-on-the-way-down.md)).
 
-**At the other end the drawing goes back into nature.** A sample of a material is seen in natural light. So `drawn` goes back from 1 to 0 on the last way into the wall, between 80 and 18 cm. Along the shorter side that is 45 to 10 cm ([D-0173](decisions/0173-a-wall-close-by.md)).
+**At the other end the drawing goes back into nature.** A sample of a material is seen in natural light. So `drawn` goes back from 1 to 0 on the last way into the wall, between 80 and 18 cm. Along the shorter side that is 45 to 10 cm ([D-0173](decisions/0173-a-wall-close-by.md)). An eye so close looks through hardly any air, so the brick keeps its own colour.
 
 ## Washes
 
@@ -70,7 +70,7 @@ The rules stand as code in `kit/shaders/drawn.wgsl`, and their numbers in `kit/l
 - **Glass is a dark blue wash** with two slanted lights across it.
 - **From afar woods and towns get back their own colour.** A satellite sees them through the air, and sees leaves, roofs and streets through each other, so both come out grey. `kit/shaders/living.wgsl` says how much they get back, from space and in ink ([D-0075](decisions/0075-the-ground-round-new-york.md)).
 
-**Water is laid in long strokes in the way of the wind.** Broad ones are about 0.6 of the picture long and fine ones 0.08, at every width. They go between #446E82 and #5F8D9C. Along a shore the water is paler, up to #6796A2, for about ten pixels. A ship draws a white wake.
+**Water is laid in long strokes in the way of the wind.** Broad ones are about 0.6 of the picture long and fine ones 0.08, at every width. They go between #446E82 and #5F8D9C. Along a shore the water is paler, up to #6796A2, for about ten pixels. The strokes move on the beat, in 12 drawings a second as in a film that is drawn by hand: they grow, shrink and give way to others in the place where they lie ([D-0177](decisions/0177-water-moves-on-the-beat.md)). A ship draws a white wake.
 
 ## Shade and the hours
 
@@ -114,7 +114,7 @@ The rules stand as code in `kit/shaders/drawn.wgsl`, and their numbers in `kit/l
 
 *The middle of Cusco in Peru, 700 m across, by the same rules as New York. Of the 75,178 buildings on the map there, 39 have a known height. © OpenStreetMap contributors, Overture Maps Foundation.*
 
-Most of the world is known by outlines alone. Heights, roofs, colours and windows then come from the way of building of that place and that time, and from one number for chance that belongs to the building ([D-0171](decisions/0171-what-todays-earth-is-made-from.md)). A town looks right as a town. A single house in it is a guess.
+Most of the world is known by outlines alone. Heights, roofs, colours and windows then come from the way of building of that place and that time, and from one number for chance that belongs to the building ([D-0171](decisions/0171-what-todays-earth-is-made-from.md)). Where a map has no more than a word for a colour, such as blue, the wall gets a paint, a brick or a glass that people call by that word. A town looks right as a town. A single house in it is a guess.
 
 ## A part has three looks
 

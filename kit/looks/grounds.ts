@@ -13,6 +13,8 @@ export interface SortOfGround {
   readonly colour: Colour;
   /** The line round each piece of it, on its outer side: how wide it is, in metres, and its colour. */
   readonly edge?: { readonly wide: number; readonly colour: Colour };
+  /** Whether the wind draws its strokes there. They move on the beat. */
+  readonly isWet?: true;
 }
 
 const KERB = { wide: 0.24, colour: '#c4bfb4' } as const;
@@ -31,13 +33,14 @@ export const GROUNDS = [
   { name: 'wood', shows: 'the floor of a wood, under its trees', colour: '#465238' },
   { name: 'turf', shows: 'a pitch that is mown in stripes', colour: '#5f7f47' },
   { name: 'field', shows: 'a field with its rows', colour: '#9a9458' },
-  { name: 'marsh', shows: 'wet ground, with water between the reeds', colour: '#6a7050' },
+  { name: 'marsh', shows: 'wet ground, with water between the reeds', colour: '#6a7050', isWet: true },
   { name: 'sports ground', shows: 'a hard court, green or red', colour: '#6d7f77' },
   {
     name: 'water',
     shows: 'open water with the strokes of the wind',
     colour: '#3f6a70',
     edge: { wide: 0.6, colour: '#8b8579' },
+    isWet: true,
   },
   { name: 'pool', shows: 'a pool of clear water', colour: '#4f9fae', edge: { ...KERB, wide: 0.5 } },
   { name: 'pier', shows: 'planks over water', colour: '#9a8f80', edge: { wide: 0.35, colour: '#54483c' } },
@@ -59,6 +62,12 @@ export function numberOfGround(name: string): number {
 
 /** The lines round the pieces of each sort, by its number. */
 export const EDGES_OF_GROUNDS = GROUNDS.map((ground: SortOfGround) => ground.edge);
+
+/** Whether the strokes of the wind lie on a sort, by its number. */
+export function isWet(look: number): boolean {
+  const ground: SortOfGround | undefined = GROUNDS[look];
+  return ground?.isWet === true;
+}
 
 /** Whether a line goes round each piece of a sort. */
 export function hasEdge(look: number): boolean {

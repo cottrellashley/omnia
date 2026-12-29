@@ -317,9 +317,9 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
         'more than a #th of the picture': 'crossesAtMostOneIn',
       },
     ],
-    'The loop that samples of matter move on': [
+    'The loop that samples of matter and strokes on water move on': [
       'pictures.beat',
-      { '# s from one beat to the next': 'seconds' },
+      { '# s from one beat to the next': 'seconds', 'takes # steps in each second': 'drawingsASecond' },
     ],
     'What stands in front of the chosen thing': [
       'pictures.inFront',
