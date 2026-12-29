@@ -50,6 +50,8 @@
 
 In the code: `contract/amounts.ts`, `contract/ground-by-date.ts`, `cook/map/lots.ts`, `engine/brain/by-date.ts`, `kit/shaders/by-date.wgsl`, and `dated.wgsl`, `from-above.wgsl` and `balls.wgsl` in `engine/stages/surface`. In `content/cosmos`: `earth.yaml` and its `times` files, and the older maps in `drift.json`, `ice.json`, `old-ice.json`, `frozen-sea.json` and `old-seas.json`, which end earlier. In the pages: [D-0074](0074-the-real-earth-from-above.md), [D-0076](0076-the-ground-follows-the-date.md), [D-0221](0221-the-ground-changes-spot-by-spot.md), [time-and-scale.md](../time-and-scale.md) and [sources.md](../sources.md).
 
+The repository has one folder more, `tools/earth`, for the scripts in Python that make the maps from what others have published. It may use `content` alone, because it changes the sheets that lie there. Nothing of ours uses it.
+
 ## How it is tested
 
 - `tests/content/maps-from-above.test.ts`: where the sea is open today and frozen in the coldest winters, and where it stayed frozen all summer, at 30 places.

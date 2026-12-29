@@ -1,4 +1,4 @@
-"""Writes the sheets of the whole globe, levels 0 to 4, as `contract/pictures.ts` lays them out."""
+"""Writes the sheets of the whole globe, levels 0 to 4, as the contract lays out its pictures."""
 import os as _os
 WORK = _os.environ['EARTH_WORK'].rstrip('/') + '/'
 import sys, time, os, numpy as np, cv2, json, hashlib
