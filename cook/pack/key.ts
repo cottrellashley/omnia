@@ -16,7 +16,20 @@ export interface PagesOfGround extends Pick<Carried, 'of' | 'plate' | 'radius'> 
   readonly list: ListedLives;
 }
 
-export async function pagesOfGround(world: World, ground: Id, memory: Memory): Promise<PagesOfGround> {
+/**
+ * Makes the pages of a piece of ground. The recipes of a city take gigabytes of memory, and so do its pages. So nothing in
+ * here holds the world once all that stands on the ground is laid out, and whoever calls this should not either.
+ */
+export function pagesOfGround(world: World, ground: Id, memory: Memory): Promise<PagesOfGround> {
+  const { release } = blockOf(world);
+  return carriedBy(world, ground, memory).then((carried) => {
+    const { of, plate, radius } = carried;
+    return pagesOfStays(carried, release).then((pages) => ({ of, plate, radius, ...pages }));
+  });
+}
+
+/** All that stands on one piece of ground, and on no other. */
+async function carriedBy(world: World, ground: Id, memory: Memory): Promise<Carried> {
   const whole = blockOf(world);
   const block: Block = { ...whole, ground: (id) => (id === ground ? whole.ground(id) : undefined) };
   const ball = ballUnder(whole, ground)?.of;
@@ -24,8 +37,7 @@ export async function pagesOfGround(world: World, ground: Id, memory: Memory): P
   if (!stands || more.length > 0 || stands.value.standing.length === 0) {
     throw new Error(`Nothing stands on the ground of "${ground}", so there is no page to make.`);
   }
-  const { of, plate, radius } = stands.value;
-  return { of, plate, radius, ...(await pagesOfStays(stands.value, block.release)) };
+  return stands.value;
 }
 
 /**

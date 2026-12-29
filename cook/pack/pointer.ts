@@ -3,6 +3,7 @@ import {
   andThen,
   type Given,
   inside,
+  optional,
   type Reader,
   read,
   record,
@@ -25,6 +26,8 @@ export interface Pointer {
   readonly of: Id;
   /** The address of the folder that the packs lie in. */
   readonly address: string;
+  /** The key of the pack that was made last. Without it, nobody has made one yet. */
+  readonly made: string | undefined;
   /** The terms on which anybody may take and use a pack. */
   readonly licence: string;
   /** The recipe of that small piece of ground. */
@@ -42,6 +45,10 @@ const pointer: Reader<Pointer> = andThen(
     address: {
       field: 'lie at',
       reader: words('a web address that ends in "/", as in https://example.org/packs/', /^https:\/\/\S+\/$/),
+    },
+    made: {
+      field: 'the one made last',
+      reader: optional(words('the key of a pack, as in 0123456789abcdef', /^[\da-f]{16}$/)),
     },
     licence: text,
     sample: recipe,

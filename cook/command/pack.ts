@@ -1,22 +1,22 @@
 import { existsSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { foldersSharedBy, type World } from '../../contract/world.ts';
+import { foldersSharedBy } from '../../contract/world.ts';
 import { CannotCook } from '../cannot.ts';
 import { keyOf } from '../pack/key.ts';
-import { lightRecipes, packOf, readmeOf } from '../pack/make.ts';
+import { lightRecipes, type Packed, packOf, readmeOf } from '../pack/make.ts';
 import { openPack, writePack } from '../pack/pack.ts';
 import { type Pointer, pointerIn } from '../pack/pointer.ts';
-import { fileOf, groundOf, laidUnder, recipesOf, subjectOf, type Told } from '../pack/recipes.ts';
+import { fileOf, groundOf, laidUnder, recipesOf, subjectOf } from '../pack/recipes.ts';
 import { shelfInMemory } from '../shelf.ts';
 import { bytesInWords } from '../words.ts';
-import { gatherCrew } from '../work/crew.ts';
+import { type Crew, gatherCrew } from '../work/crew.ts';
 import { keptIn } from '../work/kept.ts';
 import { rememberedBy } from '../work/record.ts';
 import { cook, type Say } from './cook.ts';
 import { filesIn, recipesIn, TOP, worldAsked } from './recipes.ts';
 
 /** A pack that fits a world: what it is of, its key, and the address of the folder that it lies in if anybody made it. */
-export interface PackAsked extends Pick<Pointer, 'of' | 'address' | 'licence'> {
+export interface PackAsked extends Pick<Pointer, 'of' | 'address' | 'made' | 'licence'> {
   readonly key: string;
 }
 
@@ -32,13 +32,13 @@ export async function packsAsked(folder: string): Promise<(PackAsked | { readonl
     pointers.map(async (file) => {
       const pointer = pointerIn(file);
       if ('fault' in pointer) return pointer;
-      const { of, address, licence, sample } = pointer;
+      const { of, address, made, licence, sample } = pointer;
       const laid = laidUnder(of, sample, folders.flatMap(recipesIn));
       const others = [fileOf(`the sample in ${file.path}.json`, [laid])];
       const asked = worldAsked('pack', [folder], { others });
       if ('fault' in asked) return asked;
       const memory = rememberedBy(gatherCrew(1), shelfInMemory(), undefined);
-      return { of, address, licence, key: await keyOf(asked.world, of, memory) };
+      return { of, address, made, licence, key: await keyOf(asked.world, of, memory) };
     }),
   );
 }
@@ -80,32 +80,39 @@ export async function pack(given: readonly string[], cooked: string, say: Say): 
     return false;
   }
   const { world } = read;
-  return packed(folder, { world, recipes: lightRecipes(world, asked.of, brought) }, asked, cooked, say);
-}
-
-/** The world with the whole of the ground in it, and the light recipes that go into the pack. */
-interface Whole {
-  readonly world: World;
-  readonly recipes: readonly Told[];
-}
-
-/** The whole recipe is let go of by now. That of a city takes more memory than all that is made from it. */
-async function packed(
-  folder: string,
-  { world, recipes }: Whole,
-  asked: PackAsked,
-  cooked: string,
-  say: Say,
-): Promise<boolean> {
-  const { of, address, licence, key } = asked;
+  const { of, key } = asked;
   say(`The pack of ${groundOf(of)} that fits has the key ${key}.`);
   const into = join(cooked, 'packs', key);
   rmSync(into, { recursive: true, force: true });
   const crew = gatherCrew();
-  try {
-    const memory = keptIn(join(cooked, 'steps'), crew, rememberedBy(crew, shelfInMemory(), undefined));
-    const made = await packOf(world, of, recipes, memory);
+  const memory = keptIn(join(cooked, 'steps'), crew, rememberedBy(crew, shelfInMemory(), undefined));
+  const making = packOf(world, of, lightRecipes(world, of, brought), memory).then((made) => {
     memory.tidy();
+    return made;
+  });
+  return finished(making, { folder, into, crew }, asked, cooked, say);
+}
+
+/** Where a pack goes, and who works on it. */
+interface Making {
+  readonly folder: string;
+  readonly into: string;
+  readonly crew: Crew;
+}
+
+/**
+ * Writes a pack once it is made, and proves the world with it. The recipes of a city take more memory than all that is
+ * made from them. So this function has neither them nor their world, and the cook can let go of both while it works.
+ */
+async function finished(
+  making: Promise<Packed>,
+  { folder, into, crew }: Making,
+  { of, address, licence, key }: PackAsked,
+  cooked: string,
+  say: Say,
+): Promise<boolean> {
+  try {
+    const made = await making;
     writePack(into, { ...made, key }, made.files, readmeOf(made, licence));
     const bytes = made.files.reduce((sum, { file }) => sum + file.length, 0);
     say(`It holds ${made.files.length} pages, which take ${bytesInWords(bytes)}.\n`);
@@ -123,6 +130,6 @@ async function packed(
   }
   say('Now the world is cooked and proved with it.\n');
   if (!(await cook([folder], cooked, say, [opened]))) return false;
-  say(`\nThe pack lies in ${into}. A build looks for it at ${address}${key}.tar`);
+  say(`\nThe pack lies in ${into}. A build looks for it at ${address}${key}.tar.gz`);
   return true;
 }

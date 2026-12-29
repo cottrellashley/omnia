@@ -15,6 +15,10 @@
 
 **A file that ends in `.pack` points to the packs of a ground.** It lies beside the recipes of that ground. It gives the address of the folder with the packs, the terms on which anybody may use them, and the sample.
 
+**The pack of a city is one compressed file,** `<key>.tar.gz`. That of New York takes 472 MB so, and 538 MB without. Some browsers unpack such a file by themselves when somebody fetches it. So a build looks for `<key>.tar` as well.
+
+**The key of the pack that was made last stands in that file too,** as `the one made last`. A test works out which key a build would ask for. It fails where that is another one, so a change that takes a city off the page is seen before it goes in.
+
 **No page ever goes dark for want of a pack.** The world keeps the ground that its own recipes tell of. The build shows that ground, and says so in a line that begins with `NO PACK.`, where
 
 - no pack has the key, or the host does not answer,
@@ -29,10 +33,11 @@
 - A number for the form of a page would do in place of the key, for as long as nobody forgets to raise it. The sample cannot be forgotten.
 - On both tiny worlds a pack gives byte for byte the pages that the whole recipe gives.
 - All five boroughs, as they stand today and without their trees and cars, were tried on the machine that runs the agents, with four hands. To make their pack takes 9 minutes and 8 GB of memory. It holds 9,762 pages in 72 MB. To cook our whole universe with it, as the host does, takes 53 seconds and 2.3 GB.
+- With everything from 1624 to today, down to the people and the carts, the pack of all five boroughs holds 42,851 pages in 462 MB. To make it takes 13 minutes, where the shapes of the houses are kept from an earlier cook, and up to 13 GB of memory. The recipe alone takes 3.9 GB of that. So the cook lets go of it once all of the city is laid out, and before it writes any page.
 
 ## What it gives up
 
-- **A change to how a town is cooked takes the wide city off the page** until somebody cooks a new pack. The page then shows the 13 km that lie in the repository.
+- **A change to how a town is cooked takes the wide city off the page** until somebody cooks a new pack. The page then shows the 13 km that lie in the repository. So such a change waits, and several of them go in together with one new pack.
 - The sample has to grow with the kit. A sort of roof that is not in it does not change the key. The page would then show the roofs as they were when the pack was made, until the next pack comes.
 - A build needs the network for the wide city, and never for anything else.
 - What stands in a pack cannot be changed one house at a time. Whoever wants to do that needs the whole recipe, which lies with whoever made the pack. Their machine keeps what its last cook worked out, and raises only the houses near a change.
@@ -44,6 +49,7 @@
 
 ## How it is tested
 
+- `tests/cook/packs-memory.test.ts`: nothing holds the recipes of a world any more while the pages of its ground are written.
 - `tests/cook/packs.test.ts`: both tiny worlds give the same pages out of a pack as out of their whole recipes, and the proof finds a page that is missing from a pack. A small world takes a pack in as a build does. It keeps its own ground where the pack is not there, came in part or was changed. Its credits come along. The key changes with the place and the size of the body, and not with a title.
 - `tests/cook/lives.test.ts`: a town whose pages were made at three times is found again in every tile and on every date.
-- `tests/content/packs.test.ts`: the file that points to the packs of New York is sound.
+- `tests/content/packs.test.ts`: the file that points to the packs of New York is sound, and the pack that was made last still fits.
