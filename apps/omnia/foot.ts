@@ -5,6 +5,7 @@ import type { Action } from '../../engine/act/actions.ts';
 import type { LineOfTime, Shown } from '../../engine/act/notices.ts';
 import { type Ages, agesOf, type Dated, ticksOn } from './ages.ts';
 import { byId, fitted, write } from './by-id.ts';
+import { isAtEnd } from './ends.ts';
 import { stepAt } from './ruler.ts';
 import { lengthInWords, roundLength, speedInWords, whenInWords } from './words.ts';
 
@@ -97,6 +98,7 @@ export function makeFoot(place: HTMLElement, act: (action: Action) => void): Foo
       flow.setAttribute('aria-pressed', String(view.pace === 'flow'));
       back.setAttribute('aria-pressed', String(view.pace === 'flow back'));
       flow.hidden = isStill(view.pace) || isByItself;
+      back.disabled = isAtEnd(view.date, 'flow back', release);
       byId('now').hidden = compareDates(view.date, release.present) === 0;
       if (!time) return;
       if (!drawn || !isSameLine(drawn.given, time) || drawn.across !== size.line) draw(time, dated);

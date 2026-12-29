@@ -1,10 +1,11 @@
 import type { Theme } from '../../contract/theme.ts';
-import { type ByFlow, isStill, type Pace, STILL } from '../../contract/time/pace.ts';
+import { type ByFlow, isStill, type Pace } from '../../contract/time/pace.ts';
 import type { Action } from '../../engine/act/actions.ts';
 import { openEngine } from '../../engine/act/engine.ts';
 import type { Notice, Shown } from '../../engine/act/notices.ts';
 import { addressOf, askedFor, keepAddress } from './address.ts';
 import { byId } from './by-id.ts';
+import { type Ends, stopOrGoOnFrom } from './ends.ts';
 import { makeFoot } from './foot.ts';
 import { followHands } from './hand.ts';
 import { makeNames } from './names.ts';
@@ -23,17 +24,19 @@ import { worldFor } from './world.ts';
 
 const asked = askedFor();
 const linked = asked.view?.value;
-const { wanted, world } = worldFor(new URLSearchParams(location.search).get('world'), linked?.release);
+const { wanted, world, at } = worldFor(new URLSearchParams(location.search).get('world'), linked?.release);
 
 /** The last picture that was told of. */
 let last: Shown | undefined;
+/** Where time ends, as the release says. */
+let ends: Ends | undefined;
 /** How time runs once it is let go on. Until somebody sets a pace, it runs by the flow of what is shown. */
 let going: Pace | ByFlow = 'flow';
 /** The theme of every picture. A link that names one shows it, and leaves alone what somebody has chosen here. */
 let theme = asked.theme ?? keptTheme();
 
 // The build cooks the worlds into the site, each into a folder under the name of its release.
-const release = new URL(`/worlds/${world}/`, location.href).href;
+const release = new URL(at, location.href).href;
 const place = byId('place');
 byId('unstarted').remove();
 const engine = openEngine(place, { release, theme, ...(linked && { view: linked }) });
@@ -45,7 +48,8 @@ const paint = (chosen: Theme) => {
 };
 
 const stopOrGoOn = () => {
-  act({ glide: { pace: last === undefined || isStill(last.view.pace) ? going : STILL } });
+  const actions = last && ends ? stopOrGoOnFrom(last, going, ends) : [{ glide: { pace: going } }];
+  for (const action of actions) act(action);
 };
 
 const panel = makePanel({
@@ -105,6 +109,7 @@ followHands(place, {
 function hear(notice: Notice): void {
   if ('opened' in notice) {
     const { opened } = notice;
+    ends = opened;
     panel.opened(opened);
     ruler.opened(opened.ruler);
     foot.opened({ release: opened, calendar: calendarIn(opened) });

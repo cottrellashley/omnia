@@ -16,7 +16,7 @@ npm run verify
 
 It runs every check and prints one line for each. A line that says `FAIL` is followed by what is wrong, where, and what to do. A change is ready when every line says `ok` on a clean copy.
 
-GitHub runs the same command on every pull request, and on `main`. There it is split into seven shares, each on a machine of its own, so its answer comes after the longest of them. `npm run verify brain` runs one share alone, and `tools/verify/shares.ts` says what is in each.
+GitHub runs the same command on every pull request, and on `main`. There it is split into eight shares, each on a machine of its own, so its answer comes after the longest of them. `npm run verify brain` runs one share alone, and `tools/verify/shares.ts` says what is in each. A pull request that touches nothing of the pages a person gets, or of the cook, leaves the shares for those to `main`. Their machines then say so and are green ([D-0014](docs/decisions/0014-the-one-command.md)).
 
 These commands help on the way.
 
@@ -35,6 +35,7 @@ These commands help on the way.
 | `npm run pages` | Serves the pages of the repository to your own browser, on your own graphics chip. The lit ball is then at `http://127.0.0.1:5173/tests/gpu/ball/index.html`, and the rig at `http://127.0.0.1:5173/apps/rig/index.html` |
 | `npm run build` | Builds the pages that are published into `dist/`, and cooks the worlds beside them, as the host does at every merge into `main`: our own universe out of `content/cosmos`, as soon as it is there, and both tiny worlds. If one of them cannot be cooked, the build says why and goes on with the others |
 | `npm run ride` | Takes Omnia from the whole universe to a wall in your own Chrome, and says where it is slow. [slowest.md](docs/slowest.md) tells how to read it |
+| `npm run film -- --from 2.2e7 --to 1` | Draws the way between two widths picture by picture in your own Chrome, and names each place where one picture does not go over evenly into the next. [handovers.md](docs/handovers.md) tells how to read it |
 | `npm run numbers -- <file>` | Reads a file of numbers from the rig, and says which limits it holds and which it misses |
 | `npm run merge -- 105 --wait` | Merges pull request 105 into `main` as soon as its turn has come. "Merging" below says when that is. With `--look` in place of `--wait` it only says so, and merges nothing |
 

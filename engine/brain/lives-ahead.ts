@@ -91,7 +91,8 @@ function besideInTime(known: Known, window: Window, view: View, standing: Asked)
     if (isDuring(date, page.dates) || sunkFrom(page, standing.seenFrom) === 1) return false;
     return gapTo(page, date) <= lengthOf(page);
   };
-  const pages = pagesOn(standing, isNear).toSorted((a, b) => gapTo(a, date) - gapTo(b, date));
+  const near = pagesOn(standing, isNear).map(({ page }) => page);
+  const pages = near.toSorted((a, b) => gapTo(a, date) - gapTo(b, date));
   const [here, next] = [lives.pieces[piece], lives.pieces[piece + 1]];
   const dates = [...(here && piece > 0 ? [addSpan(here, ONE_BACK)] : []), ...(next ? [next] : [])];
   const beside = dates.flatMap((date) => {

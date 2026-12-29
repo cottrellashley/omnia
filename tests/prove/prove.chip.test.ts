@@ -105,18 +105,18 @@ test('tiles that come late come out in small steps, where coming at once would b
   const plan = await release.planned(view, WINDOW);
   const steps = [...lateSteps(release.known, plan, view)];
   expect(steps.length).toBeGreaterThan(3);
-  const [first, last] = [steps[0], steps.at(-1)] as [Step, Step];
-  expect(last.after).toEqual(plan);
-
-  // Each step is drawn once, and one after the other. A software chip takes seconds for each.
-  const softly: number[] = [];
+  // To draw a globe takes a software chip a second or two, so each step is drawn once.
+  let softly = 0;
   for (const step of steps) {
     const compared = await screen.compare(step);
     expect(saidOf(step, compared)).toEqual([]);
-    softly.push(compared.jump.pixels);
+    softly = Math.max(softly, compared.jump.pixels);
   }
+
+  const [first, last] = [steps[0], steps.at(-1)] as [Step, Step];
+  expect(last.after).toEqual(plan);
   const atOnce = await screen.compare({ ...first, after: plan });
-  expect(atOnce.jump.pixels).toBeGreaterThan(3 * Math.max(...softly));
+  expect(atOnce.jump.pixels).toBeGreaterThan(3 * softly);
 });
 
 test('what was drawn once is not drawn again, not even by the next proof', {

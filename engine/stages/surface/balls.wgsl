@@ -277,11 +277,16 @@ fn all_round(@builtin(vertex_index) corner: u32, @builtin(instance_index) ball: 
 // rises out of the picture from above. So that begins without a step.
 @fragment
 fn lay_under(seen: Seen) -> Cover {
+  // While something moves, only every second pixel each way is worked out. Then one is as wide as two of the picture.
+  let wide = round(dpdx(seen.place.x) * eye.pixels.x / (2 * eye.reach.x));
+  // The ground of a ball takes long to work out. So that is done only where the ground close by lets it through.
+  let short = min(eye.pixels.x, eye.pixels.y);
+  if !is_ball_in(seen.place, (LOOKS_ASIDE * max(1, short / 720) + 2) / short) { discard; }
   let met = meet(seen.place, seen.ball);
   if met.cover <= 0 || here_at(seen.ball, met.ground) < 1 { discard; }
   let toward = -normalize(way_at(seen.place, eye));
   let up = straight_up(met.ground, balls[seen.ball].pressed);
-  let pixel = pixel_at(met.near, eye) / balls[seen.ball].radius;
+  let pixel = wide * pixel_at(met.near, eye) / balls[seen.ball].radius;
   let skin = ground_at(seen.ball, met.ground, toward, max(dot(up, toward), 0), pixel);
   var laid = covering(skin.colour, skin.gloss, along_ground(skin.leans, up).xy, vec2f(0, skin.ink), 1);
   // Nothing in the third picture says how much of a pixel is covered. So its ink says itself how far it counts.
@@ -376,16 +381,21 @@ fn ground_at(ball: u32, spot: Ground, toward: vec3f, square: f32, pixel: f32) ->
       ground.colour *= max(1 + changed * grain.w, 0.2);
     }
   }
-  if !is_mapped { return added(skin, ground, axes, left); }
-  var over = with_picture(ground, grained(seen, grain), balls[ball].living);
+  if !is_mapped && beneath == 0 { return added(skin, ground, axes, left); }
+  var over = ground;
+  if is_mapped { over = with_picture(ground, grained(seen, grain), balls[ball].living); }
   if seen.share > 0.999 { return added(skin, over, axes, left); }
   // All that lies under the picture, laid together first: the layers that began before it, and the body itself.
   var under = Skin(vec3f(0), 0, vec3f(0), 1, vec3f(0), 0);
   var rest = 1.0;
   add_layers(&under, &rest, ball, vec2u(0, beneath), spot, toward, bare, pixel);
   under = added(under, ground, axes, rest);
-  over.leans = axes * over.leans;
-  return added(skin, coming_over(under, over, seen.share), AS_SEEN, left);
+  // Where no tile of the picture is here yet, that is all there is to see.
+  if is_mapped {
+    over.leans = axes * over.leans;
+    under = coming_over(under, over, seen.share);
+  }
+  return added(skin, under, AS_SEEN, left);
 }
 
 // The axes of the picture itself, along which a skin tells how it leans once it is laid on others.

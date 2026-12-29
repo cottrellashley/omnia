@@ -4,14 +4,25 @@
 const TINY = ['one', 'two'];
 
 /**
- * The world that is asked for, and the one that is opened. It is the one that `?world=` names. Without that it is the one
- * that the link behind the address was made in, and without a link the first of the site. A world that does not lie on
- * the site cannot be opened, and another one takes its place.
+ * The world that is asked for, the one that is opened, and where that lies. It is the one that `?world=` names. Without
+ * that it is the one that the link behind the address was made in, and without a link the first of the site. A world that
+ * does not lie on the site cannot be opened, and another one takes its place.
+ *
+ * The build writes a revision beside the name of each world. It goes along in the address, so that nobody who was here
+ * before gets the directory of an older one.
  */
 export function worldFor(named: string | null, linked: string | undefined) {
-  const there = told('worlds')?.split(' ') ?? TINY;
-  const wanted = named ?? linked ?? told('world') ?? (there[0] as string);
-  return { wanted, world: there.includes(wanted) ? wanted : (there[0] as string) };
+  const revisions = new Map<string, string>();
+  for (const [name = '', revision = ''] of (told('worlds')?.split(' ') ?? TINY).map((one) =>
+    one.split('='),
+  )) {
+    revisions.set(name, revision);
+  }
+  const [first = ''] = revisions.keys();
+  const wanted = named ?? linked ?? told('world') ?? first;
+  const world = revisions.has(wanted) ? wanted : first;
+  const revision = revisions.get(world);
+  return { wanted, world, at: `/worlds/${world}/${revision ? `?revision=${revision}` : ''}` };
 }
 
 function told(name: string): string | undefined {

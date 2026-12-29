@@ -103,6 +103,50 @@ describe('the brightness of space', { timeout: 60_000 }, () => {
   });
 });
 
+describe('a web that melts away while the crowds of the next one come', { timeout: 60_000 }, () => {
+  const crowds = (one: Partial<SwarmOutside> & Pick<SwarmOutside, 'seed' | 'count' | 'spread'>) => {
+    return { ...lights(one), look: 'crowds' };
+  };
+  const greater = crowds({
+    seed: 5,
+    count: 1e7,
+    greatest: 20,
+    each: {
+      is: 'crowd',
+      radius: { least: 1.8e23, most: 9e23 },
+      light: { watts: { least: 3e40, most: 2e42 }, kelvin: { least: 3900, most: 8000 } },
+    },
+    spread: { web: { radius: 4.4e26, voids: 7e25 } },
+  });
+  const next = crowds({
+    seed: 13,
+    count: 4e8,
+    greatest: 100,
+    each: {
+      is: 'crowd',
+      radius: { least: 2.5e22, most: 1e23 },
+      light: { watts: { least: 3e38, most: 3e40 }, kelvin: { least: 3900, most: 8000 } },
+    },
+    spread: { web: { radius: 4.4e26, voids: 8.8e24 } },
+  });
+  /** The same, of things that never melt. */
+  const lasting = { ...greater, each: { ...greater.each, is: undefined } } as unknown as SwarmOutside;
+
+  test('goes out evenly, and is never drawn brighter than it would be by itself', () => {
+    let before = 1;
+    for (let width = 3e26; width > 5e25; width *= 0.95) {
+      const looking: Looking = { width, from: [30, 30] };
+      const { exposure, strewn } = seeing([greater, next], looking);
+      const byItself = seeing([lasting], looking).exposure;
+      const left = strewn[0]?.swarms.find(({ part }) => part === 0)?.left ?? 0;
+      const share = (exposure * left) / byItself;
+      expect(share).toBeLessThan(1.01 * before);
+      before = share;
+    }
+    expect(before).toBeLessThan(0.01);
+  });
+});
+
 describe('what glows alone in the dark', () => {
   const at = (day: number): ExactDate => ({ day, nanoseconds: 0 });
   const glow = (kelvin: number, shares: readonly number[]) =>

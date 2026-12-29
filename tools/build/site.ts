@@ -30,7 +30,8 @@ export async function buildSite(
   const told: Record<string, string> = { engine: commitOf(repository) };
   if (worlds.length > 0) {
     const { first, there } = await cookWorlds(repository, join(into, 'worlds'), worlds, say, fetching);
-    Object.assign(told, { world: first, worlds: there.join(' ') });
+    const beside = [...there].map(([name, revision]) => `${name}=${revision}`);
+    Object.assign(told, { world: first, worlds: beside.join(' ') });
   }
   const apps = join(repository, 'apps');
   await build({
@@ -48,7 +49,10 @@ export async function buildSite(
   });
 }
 
-/** Writes into each page which engine it was built from, for the file of numbers, and which worlds lie beside it. */
+/**
+ * Writes into each page which engine it was built from, for the file of numbers, and which worlds lie beside it, each with
+ * its revision.
+ */
 function tellPages(told: Readonly<Record<string, string>>): Plugin {
   return {
     name: 'what the build knows',

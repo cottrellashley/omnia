@@ -251,4 +251,20 @@ describe('over the line of the limits, with tiles as heavy as they may be', () =
     // This is no limit. It holds the loader to what D-0165 says of it. Before that note it was so in 9 of 100 pictures.
     expect(percent(pictures, (behind) => behind <= 1)).toBeGreaterThanOrEqual(90);
   });
+
+  test('over a quick line, a zoom in has the finer tiles by the time that the picture needs them', () => {
+    const pictures = places.flatMap((look) => {
+      const line = new HomeLine<number>(100, 40);
+      // What leaves the picture within 150 ms is not asked for, so it does not count.
+      const counted = (width: number) => {
+        const [now, soon] = [look(width), look(width * 10 ** -0.15)];
+        const stays = coarse(soon, (soon[0]?.level ?? 0) - (now[0]?.level ?? 0));
+        return now.filter((tile) => stays.has(nameOf(tile)));
+      };
+      const legs = [{ ms: 5400, speed: -1 }];
+      return ride({ look, from: WIDEST, legs, settled: true, line, tileBytes: 15_000, counted });
+    });
+    // This is no limit. It holds the order to what D-0066 says of it. Before that asked further on, it was so in 78 of 100.
+    expect(percent(pictures, (behind) => behind <= 0)).toBeGreaterThanOrEqual(85);
+  });
 });

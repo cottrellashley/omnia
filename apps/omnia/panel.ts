@@ -8,6 +8,7 @@ import { type ByFlow, isByFlow, isStill, type Pace } from '../../contract/time/p
 import type { Action } from '../../engine/act/actions.ts';
 import type { AboutChip, AboutLine, Refused, Shown } from '../../engine/act/notices.ts';
 import { byId } from './by-id.ts';
+import { isAtEnd, PLAY_IN_WORDS, timeIn } from './ends.ts';
 import { pacesOf, stepped } from './paces.ts';
 import {
   BROKEN,
@@ -50,7 +51,7 @@ export interface Panel {
 /** What the panel can ask for. */
 export interface Asks {
   act(action: Action): void;
-  /** Lets time stand still, or run on as it ran before. */
+  /** Lets time stand still, or run on as it ran before. At its end it begins again. */
   stopOrGoOn(): void;
   /** How time runs, or how it ran before it stood still. */
   going(): Pace | ByFlow;
@@ -132,8 +133,10 @@ export function makePanel({ act, stopOrGoOn, going, linkNow, paint }: Asks): Pan
     const button = byId<HTMLButtonElement>(to);
     const next = () => {
       if (!last || !world) return undefined;
-      const since = spanBetween(world.release.start, last.view.date);
-      return stepped(paces, last.pace, to, { last: going(), since });
+      const { release } = world;
+      const { date } = last.view;
+      const pace = stepped(paces, last.pace, to, { last: going(), since: spanBetween(release.start, date) });
+      return pace && isAtEnd(date, pace, release) ? undefined : pace;
     };
     button.addEventListener('click', () => {
       const pace = next();
@@ -141,7 +144,8 @@ export function makePanel({ act, stopOrGoOn, going, linkNow, paint }: Asks): Pan
     });
     return { button, next };
   });
-  byId('pause').addEventListener('click', () => {
+  const pause = byId('pause');
+  pause.addEventListener('click', () => {
     forget();
     stopOrGoOn();
   });
@@ -192,8 +196,12 @@ export function makePanel({ act, stopOrGoOn, going, linkNow, paint }: Asks): Pan
         // While time runs nothing more is read aloud.
         if (last && !isStill(view.pace)) write('said', `Time: ${words}`);
         choice.selectedIndex = offered().findIndex((pace) => isSamePace(pace, view.pace));
-        write('pause', isStill(view.pace) ? 'Go on' : 'Pause');
-        byId('pause').dataset.time = isStill(view.pace) ? 'still' : 'runs';
+      }
+      const time = timeIn(shown, going(), release);
+      if (pause.dataset.time !== time) {
+        pause.dataset.time = time;
+        pause.title = PLAY_IN_WORDS[time];
+        write('pause', PLAY_IN_WORDS[time]);
       }
       byId('shown').hidden = false;
       last = shown;
