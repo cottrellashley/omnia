@@ -9,6 +9,7 @@ import { type Ends, stopOrGoOnFrom } from './ends.ts';
 import { makeFoot } from './foot.ts';
 import { followHands } from './hand.ts';
 import { makeNames } from './names.ts';
+import { openNewer } from './newer.ts';
 import { calendarIn, makePanel } from './panel.ts';
 import { makeRuler } from './ruler.ts';
 import { listSources } from './sources.ts';
@@ -82,6 +83,12 @@ const atRest = onceStill(({ view }) => {
   panel.sayAloud();
 });
 
+const standsOpen = openNewer(() => {
+  // A picture that is still coarse has not left its link in the address yet.
+  if (last) address.write(last.view, theme);
+  location.reload();
+});
+
 const names = makeNames(place, act);
 const [ruler, foot, steps] = [makeRuler(act), makeFoot(place, act), makeSteps(act)];
 for (const [id, zoom] of [
@@ -131,5 +138,6 @@ function hear(notice: Notice): void {
     for (const shown of [panel.shown, names.shown, ruler.shown, foot.shown, steps]) shown(notice);
     if (notice.settled !== 'not here yet') nameOnPicture();
     atRest(notice);
+    standsOpen(notice);
   }
 }
