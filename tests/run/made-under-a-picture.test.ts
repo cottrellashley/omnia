@@ -75,10 +75,10 @@ const today: MadeUpGround = (way) => {
   return { ...PLAIN_LOOK, shore: land, dated: [snowOn(way), 128, deep, isIcy ? ICY : 0] };
 };
 
-/** On the peak and round the pole no summer melts any, and on the plain it goes before the longest day. */
+/** On the peak and round the pole no summer melts any, and on the plain and in the north it goes before the longest day. */
 function snowOn(way: Direction): number {
   if (Math.max(inside(PEAK, way), inside(POLE, way)) > 0) return numberOfSnow(0.6);
-  return numberOfSnow(inside(PLAIN, way) > 0 ? 0.3 : -1);
+  return numberOfSnow(Math.max(inside(PLAIN, way), inside(NORTH, way)) > 0 ? 0.3 : -1);
 }
 
 /** Half of the time went by until the lake was gone and the sea had come into the bay. The other shores are older. */
@@ -209,7 +209,7 @@ describe('ground that is made under a picture', { timeout: PATIENCE }, () => {
     // On the mountain no summer melts it, and there the ground itself is one of ice.
     expect(await underOn(PEAK, 180)).toEqual([WATER, 'frozen']);
     // These rules know of no ice on water, so nothing takes its place.
-    expect(await underOn(POLE, 0)).toEqual([WATER, undefined]);
+    expect(await underOn(NORTH, 0)).toEqual([WATER, undefined]);
   });
 
   test('names each tile of the picture once, and the finest first', async () => {
