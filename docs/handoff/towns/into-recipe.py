@@ -317,7 +317,7 @@ covers = '''covers:
   - { cover: paving, on: streets, life: { start: -300, end: 1925 }, regions: [southern europe, western europe, northern africa, western asia], reach: { least: 600, most: 1000000 } }
   - { cover: paving, on: streets, life: { start: 1250, end: 1925 }, regions: [northern europe, eastern europe], reach: { least: 600, most: 1000000 } }
   - { cover: paving, on: streets, life: { start: 300, end: 1925 }, regions: [eastern asia, central america, south america], reach: { least: 1200, most: 1000000 } }
-  - { cover: gravel, on: streets, life: { start: 1780, end: 1925 }, reach: { least: 250, most: 600 } }
+  - { cover: gravelled street, on: streets, life: { start: 1780, end: 1925 }, reach: { least: 250, most: 600 } }
   - { cover: asphalt, on: streets, life: { start: 1925 } }
   - { cover: paving, on: pavements, wide: 2.5, life: { start: 1870 }, reach: { least: 900, most: 1000000 } }
   - { cover: bank of grass, on: yards, rain: { least: 480, most: 20000 }, reach: { least: 0, most: 300 } }

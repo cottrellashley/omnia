@@ -150,6 +150,7 @@ covers:
   - { name: road, look: asphalt, material: gravel }
   - { name: ground of a village, look: grass, material: earth }
   - { name: paving, look: paving, material: stone }
+  - { name: gravelled street, look: gravel, material: gravel }
   - { name: asphalt, look: asphalt, material: asphalt }
 
 parts:

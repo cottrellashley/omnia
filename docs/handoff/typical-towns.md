@@ -1,6 +1,6 @@
 # Handing on: a typical town at any place and any date, with its streets and houses
 
-State of 29 December 2026, 09:40 UTC. For an agent or a person who has nothing but this repository. Read [AGENTS.md](../../AGENTS.md) first.
+State of 29 December 2026, 10:40 UTC. For an agent or a person who has nothing but this repository. Read [AGENTS.md](../../AGENTS.md) first.
 
 ## What the owner wants
 
@@ -54,6 +54,8 @@ A plot is built on once the town has come there. Then one house follows another.
 - The main streets of a town with a grid stick out a little over its edge.
 - Where the net of streets leans, houses take up to a quarter of the width of a street from each side.
 - Yards have grass only in villages and in modern towns of four regions.
+- The middle of a town in Australia in 1900 has small free houses on very wide streets. The tables have no terraces and no shops for that region and time yet.
+- A house whose yard has another number of corners than its outline still has one roof with a hole in it.
 
 ## How to run it
 
@@ -75,6 +77,8 @@ Copy a script to a file with the ending `ts` outside the repository, and call it
 - **A plan never names its houses.** It gives the width of its plots, and each plot takes a house that fits the plot, the year, the region and the climate. So 57 plans and 173 houses give thousands of towns.
 - **The eye always sees made ground from the south.** So a house has only the walls that look south, and none where it leans against another. That halves the faces.
 - **A page that thinks it is full leaves out houses, and says nothing.** Each house counted as 20 faces and has 8, so one house in four was missing from the middle of dense towns. The house beside each gap showed no wall there. It looked like roofs in the air. `housesOnTile` in `solids.ts` now takes the houses that a page has room for first, and tells their walls after that. The worst tile of the year 2000 still shows only half of its houses, because a page holds no more than 512. Finer tiles for such towns would mend that.
+- **A roof over a house with a yard was one tent with a hole in it,** so the ridge of a house in Beijing hung over its yard. `goesRound` in `solid.ts` of `kit/templates/building` lets it go round over the wings. Only the towns by rule say so. The first try did it for every building, and gave the pack of New York another key.
+- **The covers `grass` and `gravel` are for wild land.** Their looks have tufts and blocks of rock. A town takes `bank of grass` and `gravelled street`.
 - **A plan may say how its streets lie to the compass,** as `turned: 0`. Cities in China, Japan and on the Indus do. A town goes by the plan of its middle, and strays from that by up to 4 degrees. All others lie any way, by chance.
 - **Everything is worked out on the flat sheet of the town, in metres.** On the frame of a tile, north is turned, and walls came out on the wrong side.
 - **One pattern of streets for all towns looked wrong.** A town has quarters, each with a plan of the time when the town came there. So an old middle winds and the newer edge is straight.
