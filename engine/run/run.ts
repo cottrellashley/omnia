@@ -92,7 +92,8 @@ function runVisit(
     const next = nextVisit(visit, { asked, size, ...time }, known);
     const { view, run, glide, flight } = next.visit;
     // A jump is seen as a still, and so is what stands. Only what moves is drawn with fewer pixels on a slow chip.
-    const isMoving = !next.hasJumped && (view !== visit.view || stood < AT_REST * time.aSecond);
+    const goesOn = !next.hasJumped && view !== visit.view;
+    const isMoving = goesOn || (!next.hasJumped && stood < AT_REST * time.aSecond);
     const best = parts.drawnAt(size);
     const drawn = isMoving ? parts.drawnAt(size, true) : best;
     const quality: Quality = { ...drawn, pictures: time.aSecond };
@@ -107,7 +108,7 @@ function runVisit(
     let notice: Notice | undefined;
     if (view && drawing && (!isAsBefore || hasNews || next.done.length > 0)) {
       // Nothing moves on the beat yet.
-      const held = parts.show(drawing, { ...size, quality, beat: 0 }, theme);
+      const held = parts.show(drawing, { ...size, quality, beat: 0 }, theme, goesOn);
       const settled = settledAs(held, {
         isOnItsWay: Boolean(glide ?? flight),
         isRunning: Boolean(run),
