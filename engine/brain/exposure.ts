@@ -71,7 +71,7 @@ export interface Exposure {
   readonly held: (one: Shining) => number;
   /**
    * How many times its own light something is drawn with. That is more than once for a web behind a bright galaxy. It is
-   * less than once for what is only there in part, and for a gas that the eye stands within.
+   * less than once for what is only there in part, and for a gas that the eye stands within among stars.
    */
   readonly times: (one: Shining) => number;
 }
@@ -85,8 +85,7 @@ export function exposureOf(all: readonly Shining[], taken: Taken, byLamps: numbe
   const crowds = all.flatMap((one) => crowdIn(one, taken) ?? []);
   const parts = all.map((one): InMix => {
     const crowd = crowds.find(({ of }) => of === one);
-    const { full, outside } = glareOf(one, taken);
-    return { ...one, ...partOf(one), glare: full * outside, crowd };
+    return { ...one, ...partOf(one), ...glareOf(one, taken), crowd };
   });
   const { exposure, lit } = mixedOf(parts, (has) => {
     const some = parts.filter((_, at) => has[at]);
@@ -102,6 +101,7 @@ export function exposureOf(all: readonly Shining[], taken: Taken, byLamps: numbe
   };
   const shown = (crowd: Crowd) => crowd.of.strength * crowd.of.there * crowd.seenAt(seenBy(crowd));
   const shownOfAll = crowds.reduce((sum, crowd) => sum + shown(crowd), 0);
+  const starless = starlessIn(crowds.map(({ of }) => of));
   return {
     all: exposure,
     held: (one) => {
@@ -114,17 +114,18 @@ export function exposureOf(all: readonly Shining[], taken: Taken, byLamps: numbe
     },
     times: (one) => {
       const times = (one.focus ? inWebs : 1) * (melts.get(one) ?? 1) * litOf(one);
-      return one.members ? times : times * inFog(glareOf(one, taken), exposure * times);
+      return one.members ? times : times * inFog(glareOf(one, taken), starless, exposure * times);
     },
   };
 }
 
 /**
  * The share of its light that a gas is drawn with at an exposure. From outside that is all of it. An eye within it would see
- * nothing but a fog, far brighter than all the stars, so there it is drawn as a faint one.
+ * nothing but a fog, far brighter than all the stars, so there it is drawn as a faint one. Where no stars are, the fog is all
+ * there is to see: the young universe glows on every side of an eye within it.
  */
-function inFog({ full, outside }: Glare, exposure: number): number {
-  const most = outside + (1 - outside) * FOG;
+function inFog({ full, outside }: Glare, starless: number, exposure: number): number {
+  const most = outside + (1 - outside) * FOG ** (1 - starless);
   return (1 + ((exposure * full) / most) ** 4) ** (-1 / 4);
 }
 
@@ -132,10 +133,8 @@ function inFog({ full, outside }: Glare, exposure: number): number {
 const FOG = 0.02;
 
 /** Something that shines, as those parts of the mix see it that have it. So much of it as they have is there for them. */
-interface InMix extends Shining, Partly {
+interface InMix extends Shining, Partly, Glare {
   readonly goes: boolean;
-  /** How bright it is where it fills the picture, for each unit of exposure and against how bright it may be. */
-  readonly glare: number;
   readonly crowd: Crowd | undefined;
 }
 
@@ -156,6 +155,9 @@ const A_TENTH = 0.1;
  * All swarms of a picture together show as many members as look well, and what glows is no brighter than looks well. Of
  * what is hardly there, or hardly drawn, little counts. So nothing changes the light of all at once as it comes. Where
  * there is none of them, the picture goes by its lamps. Those have an exposure too, or 0 where there are none.
+ *
+ * An eye within a gas goes by the stars that it sees there, and by the gas itself where there are none. While stars come, the
+ * picture goes over from the one to the other by even steps of how many times brighter it is.
  */
 function exposureWith(all: readonly InMix[], byLamps: number): number {
   const byMembers = byCount(
@@ -163,18 +165,41 @@ function exposureWith(all: readonly InMix[], byLamps: number): number {
       return crowd ? [{ ...crowd, says: strength * there * left }] : [];
     }),
   );
-  const sum = (of: (one: InMix) => number) => all.reduce((sum, one) => sum + of(one), 0);
-  const counted = sum(({ there, strength, left }) => strength * Math.min(1, there * left * SOUGHT));
-  const shines = sum(({ there, strength, glare }) => (glare > 0 ? there * strength : 0));
-  const brightest = Math.max(
+  const starless = starlessIn(all.filter(({ crowd }) => crowd));
+  const amid = starless < 1 ? exposureBy(all, byMembers, byLamps, ({ full, outside }) => full * outside) : 0;
+  const alone = starless > 0 ? exposureBy(all, byMembers, byLamps, ({ full }) => full) : 0;
+  if (amid === 0 || alone === 0) return amid || alone;
+  return Math.exp((1 - starless) * Math.log(amid) + starless * Math.log(alone));
+}
+
+/** The share of a picture that has no crowds of stars to show. Of a crowd that is hardly there, little counts. */
+function starlessIn(crowds: readonly Shining[]): number {
+  return Math.max(0, 1 - counted(crowds));
+}
+
+/** How much of a picture has something of all this to show. */
+function counted(all: readonly Shining[]): number {
+  return all.reduce(
+    (sum, { there, strength, left }) => sum + strength * Math.min(1, there * left * SOUGHT),
     0,
-    ...all.map(({ there, strength, glare }) => (there * strength > 0 ? glare : 0)),
   );
+}
+
+/** The exposure by how many members of swarms look well, by the lamps, and by how bright each gas is. */
+function exposureBy(
+  all: readonly InMix[],
+  byMembers: number,
+  byLamps: number,
+  glareOf: (one: InMix) => number,
+): number {
+  const glows = all.map((one) => ({ much: one.there * one.strength, glare: glareOf(one) }));
+  const shines = glows.reduce((sum, { much, glare }) => sum + (glare > 0 ? much : 0), 0);
+  const brightest = Math.max(0, ...glows.map(({ much, glare }) => (much > 0 ? glare : 0)));
   const dims =
     (byMembers > 0 ? 1 / byMembers : 0) +
-    sum(({ there, strength, glare }) => there * strength * glare) +
+    glows.reduce((sum, { much, glare }) => sum + much * glare, 0) +
     // What glows alone in the dark goes out as it goes, and is not made up for by a brighter picture.
-    (byLamps > 0 ? Math.max(0, 1 - counted) / byLamps : Math.max(0, 1 - shines) * brightest);
+    (byLamps > 0 ? Math.max(0, 1 - counted(all)) / byLamps : Math.max(0, 1 - shines) * brightest);
   return dims > 0 ? 1 / dims : 0;
 }
 
