@@ -252,3 +252,117 @@ fn withered(speck: Speck, plainly: Looked) -> Looked {
   }
   return Looked(max(wash, vec3f(0.002)), clamp(rough, 0.2, 1.0), normalize(facing - (lean - facing * dot(lean, facing))), 0, 0);
 }
+
+// How thick the blade of a living leaf is, and how deep each of its layers reaches under its upper side: the upper skin, the two
+// rows of upright cells, and the loose cells. What is left is the lower skin.
+const BLADE = 0.298;
+const DEEP = vec3f(0.042, 0.162, 0.258);
+
+// Where the veins of a leaf run round a place on its blade: how far away the nearest one of each of four sizes is.
+fn veins_at(at: vec2f, pixel: f32) -> vec4f {
+  let away = at.x - 0.10 * at.y - 0.09 * sin(1.3 * at.y);
+  let side = select(-1.0, 1.0, away > 0);
+  // The second ones leave the first on both sides, as the rungs of a ladder do.
+  let rung = (at.y - side * 0.34 * away + 0.10 * sin(2.1 * away + 1.7 * side)) / 1.75 + select(0.0, 0.42, side > 0);
+  let off = abs(rung - round(rung)) * 1.66;
+  let third = mud(vec3f(at, 3.7) / 0.80 * TURNED, pixel / 0.80).x * 0.80;
+  let fourth = mud(vec3f(at, 8.3) / 0.29 * TURNED, pixel / 0.29).x * 0.29;
+  return vec4f(abs(away), off, third, fourth);
+}
+
+// Half as wide as the veins of each size are, in a blade that one looks through, and how deep the furrow is that each lies in.
+const VEINS = vec4f(0.125, 0.044, 0.021, 0.0105);
+const FURROWS = vec4f(0.110, 0.045, 0.022, 0.0075);
+
+// How high the upper side of a leaf lies there. It bulges between the veins.
+fn blade_height(veins: vec4f) -> f32 {
+  let near = veins / (1.7 * VEINS);
+  let deep = FURROWS * exp(-near * near);
+  return -max(max(deep.x, deep.y), max(deep.z, deep.w));
+}
+
+// A living leaf that has been cut out of its blade. Its upper side is waxy, and bulges between a net of pale veins. Its lower
+// side is dull and has the pores, and there the veins stand out. Where it is cut, its layers show. Its middle lies half way
+// between both sides, and one of the larger veins runs along y.
+fn veined(speck: Speck, plainly: Looked) -> Looked {
+  let stuff = speck.stuff;
+  let pixel = speck.pixel / speck.each;
+  let at = speck.place / speck.each;
+  let facing = speck.facing;
+  let fine = crumbling(at / 0.11, pixel / 0.11, 2);
+  let veins = veins_at(at.xy, pixel);
+  let wide = max(VEINS, vec4f(0.6 * pixel));
+  let lines = (1 - smoothstep(wide * 0.72, wide * 1.28, veins)) * min(vec4f(1), VEINS / wide);
+  let pale = max(max(0.90 * lines.x, 0.74 * lines.y), max(0.56 * lines.z, 0.40 * lines.w));
+  let of_vein = stuff.wash * vec3f(2.30, 1.72, 2.05) + vec3f(0.035, 0.040, 0.010);
+  if (abs(facing.z) > 0.55) {
+    let above = facing.z > 0;
+    let step = max(0.008, pixel);
+    let here = blade_height(veins);
+    let steep = vec2f(blade_height(veins_at(at.xy + vec2f(step, 0), pixel)), blade_height(veins_at(at.xy + vec2f(0, step), pixel))) - here;
+    var lean = vec3f(clamp(steep / step, vec2f(-1.6), vec2f(1.6)), 0) * select(-0.8, 0.75, above);
+    // The cells of its skin, each a little dome.
+    let cells = smoothstep(2.0, 6.0, 0.036 / pixel);
+    let cell = nearest_ball(at / 0.036);
+    var wash = stuff.wash * (1 + 0.20 * fine.w + 0.10 * cells * (0.5 - cell.w));
+    wash = mix(wash, of_vein, pale);
+    wash *= 1 + 0.9 * clamp(here + 0.02, -0.12, 0.03);
+    var rough = stuff.rough + 0.12 * pale + 0.05 * fine.w;
+    lean -= 0.22 * cells * vec3f(cell.xy, 0) + 0.05 * vec3f(fine.xy, 0);
+    if (!above) {
+      wash = mix(wash, vec3f(0.30, 0.36, 0.20), 0.45);
+      rough = min(rough + 0.28, 1);
+      let pore = lying_at(vec3f(at.xy, 0) / 0.060, 0.8, 0.09, 0.13);
+      let shows = smoothstep(1.2, 4.0, 0.012 / pixel) * (1 - pale) * smoothstep(0.0, 0.3, pore.inside);
+      wash = mix(wash, stuff.wash * (0.35 + 1.1 * smoothstep(0.75, 0.35, pore.inside)), 0.85 * shows);
+    }
+    // What falls on it goes in, and comes out again greener.
+    return Looked(max(wash, vec3f(0.002)), clamp(rough, 0.15, 1.0), normalize(facing - (lean - facing * dot(lean, facing))), 0.012, 0);
+  }
+
+  // The cut. `along` runs along it, and `deep` leads down from the upper side.
+  let along = select(at.x, at.y, abs(facing.x) > abs(facing.y));
+  let deep = BLADE / 2 - at.z;
+  let blurs = pixel / 0.0135;
+  var wash = stuff.wash;
+  var lean = 0.12 * fine.xyz;
+  if (deep < DEEP.x || (deep > DEEP.z && deep < BLADE)) {
+    // Clear cells, side by side.
+    let cell = fract(along / 0.036 + select(0.0, 0.37, deep > DEEP.x)) - 0.5;
+    let wall = smoothstep(0.34, 0.47, abs(cell)) * smoothstep(3.0, 0.8, pixel / 0.012);
+    wash = stuff.wash * vec3f(2.2, 1.55, 2.2) * (1 - 0.38 * wall) + vec3f(0.03);
+  } else if (deep < DEEP.y) {
+    // Two rows of upright cells.
+    let row = select(0.0, 1.0, deep > (DEEP.x + DEEP.y) / 2);
+    let cell = fract(along / 0.0135 + 0.35 * row + 0.04 * fine.x) - 0.5;
+    let shows = smoothstep(0.55, 0.20, blurs);
+    let end = abs(fract((deep - DEEP.x) / (DEEP.y - DEEP.x) * 2) - 0.5);
+    wash = stuff.wash * vec3f(0.86, 1.12, 0.62) * (1 + shows * (0.34 - 0.95 * smoothstep(0.22, 0.50, abs(cell)))) * (1 - 0.45 * smoothstep(0.40, 0.50, end));
+    lean += shows * 0.7 * cell * select(vec3f(1, 0, 0), vec3f(0, 1, 0), abs(facing.x) > abs(facing.y));
+  } else if (deep < BLADE) {
+    // Loose cells with air between.
+    let cell = mud(TURNED * at / 0.021, pixel / 0.021);
+    wash = stuff.wash * vec3f(1.25, 1.22, 1.05) * mix(1.0, 0.42 + 0.95 * smoothstep(0.02, 0.24, cell.x), smoothstep(0.5, 0.2, pixel / 0.021));
+  } else {
+    wash = of_vein * 0.9;
+  }
+  // The veins that the cut goes through: a sheath, wood in its upper half, and below that the tubes for sugar.
+  let thick = vec4f(0.135, 0.052, 0.027, 0.016);
+  let middle = vec4f(0.205, 0.168, 0.162, 0.162);
+  let from_vein = sqrt(veins * veins + (vec4f(deep) - middle) * (vec4f(deep) - middle)) / thick;
+  var size = 0u;
+  for (var nth = 1u; nth < 4; nth += 1) { if (from_vein[nth] < from_vein[size]) { size = nth; } }
+  let near = from_vein[size];
+  let inside = smoothstep(1.0 + pixel / thick[size], 1.0 - pixel / thick[size], near);
+  if (inside > 0) {
+    let up = (middle[size] - deep) / thick[size];
+    let tube = mud(TURNED * at / (0.16 * thick[size]), pixel / (0.16 * thick[size]));
+    let shows = smoothstep(0.7, 0.25, pixel / (0.16 * thick[size]));
+    var tissue = mix(of_vein, vec3f(0.52, 0.40, 0.20), smoothstep(0.0, 0.15, up) * smoothstep(0.78, 0.66, near));
+    tissue *= mix(0.85, mix(1.12, 0.30, smoothstep(0.10, 0.30, tube.x) * smoothstep(0.78, 0.66, near) * smoothstep(-0.1, 0.1, up)), shows);
+    tissue *= 1 - 0.25 * smoothstep(0.10, 0.0, abs(near - 0.72)) * shows;
+    wash = mix(wash, tissue, inside);
+  }
+  wash *= 1 + 0.10 * fine.w;
+  return Looked(max(wash, vec3f(0.002)), 0.62, normalize(facing - (lean - facing * dot(lean, facing))), 0, 0);
+}

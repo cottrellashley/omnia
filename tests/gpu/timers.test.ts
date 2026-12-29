@@ -1,5 +1,5 @@
 import { afterEach, expect, onTestFinished, test, vi } from 'vitest';
-import { makeTimers, timesFrom } from '../../engine/gpu/timers.ts';
+import { makeTimers, type PictureTimes, timesFrom } from '../../engine/gpu/timers.ts';
 import { randomWholes } from '../random.ts';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -78,12 +78,12 @@ test('a pass that a picture did without takes no time, wherever it stands', () =
 });
 
 /** A chip that is made up. Each picture that it draws writes down the instants that are next in the list. */
-function madeUp(...pictures: readonly BigInt64Array[]) {
+function madeUp({ passes = ['gas'], pictures }: { passes?: string[]; pictures: readonly BigInt64Array[] }) {
   vi.stubGlobal('GPUMapMode', { READ: 1 });
   vi.stubGlobal('GPUBufferUsage', { QUERY_RESOLVE: 0, COPY_SRC: 0, COPY_DST: 0, MAP_READ: 0 });
   const next = [...pictures];
   const createBuffer = () => {
-    const holds = new BigInt64Array(2);
+    const holds = new BigInt64Array(2 * passes.length);
     return { holds, async mapAsync() {}, getMappedRange: () => holds.buffer, unmap() {} };
   };
   const writeBuffer = ({ holds }: ReturnType<typeof createBuffer>, at: number, bytes: Uint8Array) => {
@@ -96,16 +96,17 @@ function madeUp(...pictures: readonly BigInt64Array[]) {
       holds.set(next.shift() ?? []);
     },
   };
-  const tell = vi.fn();
-  const timers = makeTimers(device as unknown as GPUDevice, ['gas'], tell);
+  const tell = vi.fn<(times: PictureTimes) => void>();
+  const timers = makeTimers(device as unknown as GPUDevice, passes, tell);
   return {
     timers,
+    times: () => tell.mock.calls.map(([times]) => times),
     told: () => tell.mock.calls.map(([{ picture }]) => picture),
     /** Draws one picture. The chip refuses it whole where `isRefused`, and then nothing in it is done. */
     async draw(picture: number, isRefused = false) {
       const refusing = { resolveQuerySet() {}, copyBufferToBuffer() {} };
       const own = timers.timersFor(picture);
-      own?.writesOf(0);
+      for (const pass of passes.keys()) own?.writesOf(pass);
       own?.gather((isRefused ? refusing : encoder) as unknown as GPUCommandEncoder)();
       await new Promise((settled) => setImmediate(settled));
     },
@@ -113,7 +114,7 @@ function madeUp(...pictures: readonly BigInt64Array[]) {
 }
 
 test('a picture that the chip refuses is not told with the times of an older one', async () => {
-  const { draw, told } = madeUp(at(0, 1), at(2, 3), at(4, 5));
+  const { draw, told } = madeUp({ pictures: [at(0, 1), at(2, 3), at(4, 5)] });
   await draw(1);
   await draw(2, true);
   await draw(3);
@@ -139,8 +140,24 @@ test('a pass that a picture does without is not told with the times of an older 
   expect(tell).toHaveBeenCalledWith(expect.objectContaining({ whole: 1, passes: { surfaces: 1, gas: 0 } }));
 });
 
+test('a pass that ran without work is not told with the times of an older picture', async () => {
+  const written = [
+    at(0, 1_000_000, 1_000_000, 5_000_000),
+    // From here on nothing is written down for the second pass. The chip is quick, and the old instants still stand.
+    ...[1, 2, 3].map((later) => {
+      const now = later * 16_000_000;
+      return at(now, now + 1_000_000, 1_000_000, 5_000_000);
+    }),
+    at(64_000_000, 65_000_000, 65_000_000, 67_000_000),
+  ];
+  const { draw, times } = madeUp({ passes: ['surfaces', 'gas'], pictures: written });
+  for (const [picture] of written.entries()) await draw(picture + 1);
+  expect(times().map(({ whole }) => whole)).toEqual([5, 1, 1, 1, 3]);
+  expect(times().map(({ passes }) => passes.gas)).toEqual([4, 0, 0, 0, 2]);
+});
+
 test('pictures that break before they are sent take no timers from the later ones', async () => {
-  const { timers, draw, told } = madeUp(at(0, 1));
+  const { timers, draw, told } = madeUp({ pictures: [at(0, 1)] });
   for (let picture = 1; picture < 10; picture += 1) expect(timers.timersFor(picture)).toBeDefined();
   await draw(10);
   expect(told()).toEqual([10]);

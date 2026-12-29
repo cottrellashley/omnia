@@ -17,7 +17,7 @@ export interface Screen {
   readonly pools: Pools;
   /** While something moves, a chip that is too slow gets fewer pixels. */
   drawnAt(size: Size, isMoving?: boolean): Size;
-  /** How often pictures are to come, by the time that the chip has. */
+  /** How often pictures are to come, by the time that the chip has for as many pixels as the last one had. */
   readonly often: Often;
   /** Told of a picture that came late while something moved. */
   late(): void;
@@ -49,6 +49,7 @@ export async function openScreen(chip: Chip, canvas: HTMLCanvasElement | Offscre
   const format = navigator.gpu.getPreferredCanvasFormat();
   context.configure({ device: chip.device, format, viewFormats: [shownAs(format)], alphaMode: 'opaque' });
   const ease = makeEase();
+  let last = 0;
   const drawnAt = (size: Size, isMoving = false) => {
     const best = within(MOST_PIXELS, size);
     return isMoving ? within(ease.pixelsOf(best.across * best.down), best) : best;
@@ -73,7 +74,7 @@ export async function openScreen(chip: Chip, canvas: HTMLCanvasElement | Offscre
     pools: drawing.pools,
     drawnAt,
     get often() {
-      return ease.often;
+      return ease.oftenFor(last);
     },
     late: () => ease.late(performance.now()),
     canDraw: drawing.canDraw,
@@ -97,7 +98,8 @@ export async function openScreen(chip: Chip, canvas: HTMLCanvasElement | Offscre
       if (canvas.height !== down) canvas.height = down;
       drawing.draw(plan, held, context.getCurrentTexture(), theme, follows);
       const { quality } = plan.window;
-      clock.drew(quality.across * quality.down);
+      last = quality.across * quality.down;
+      clock.drew(last);
     },
   };
 }

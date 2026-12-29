@@ -16,7 +16,7 @@ import { directionIn, FACES, type Face, pixelAt, TILE_PIXELS, type Tile } from '
 import type { ExactDate } from '../../contract/time/dates.ts';
 import { notchAt } from '../../contract/time/notches.ts';
 import type { StaysHeld } from '../plan/known.ts';
-import type { BuildingToMeet, CoverToMeet, PartOfBuilding } from '../plan/shapes.ts';
+import type { BuildingToMeet, CoverToMeet, CrowdToMeet, PartName, PartOfBuilding } from '../plan/shapes.ts';
 import { onLine, outOfBall, type SightLine } from './sight-line.ts';
 import type { Asked } from './standing.ts';
 import { placeIn } from './tiles.ts';
@@ -231,6 +231,22 @@ function isInFace(corners: BuildingFace['corners'], way: Vector, place: Vector):
 
 /** So near to an edge something still counts as on the face, in metres. Else the line could slip between two of them. */
 const ON_THE_EDGE = 1e-4;
+
+/**
+ * The first thing that the line meets of a crowd at a date: a leaf of a tree, or a part of whoever stands or goes there.
+ * Nobody is met who goes faster than so many metres a second.
+ */
+export function crowdMet(
+  crowd: CrowdToMeet,
+  { foot, axes }: Pick<StayNear, 'foot' | 'axes'>,
+  line: SightLine,
+  { date, fastest }: { readonly date: ExactDate; readonly fastest: number },
+): (MetThere & { readonly part: { readonly part: PartName } }) | undefined {
+  const [at, toEye] = [into(axes, minus(line.at, foot)), into(axes, line.toEye)];
+  const right = into(axes, line.right);
+  const met = crowd.metBy({ at, toEye, right }, { date, radius: lengthOf(foot), fastest });
+  return met && { nearer: met.nearer, out: outOf(axes, met.out), part: { part: met.part } };
+}
 
 /** Whether a piece of the cover lies at a place of the ground, which is told from the middle of the ball. */
 export function liesAt(

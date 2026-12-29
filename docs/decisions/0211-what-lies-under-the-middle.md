@@ -9,7 +9,7 @@
 
 **On a ground, whatever lies under the middle of the picture leads down.** Somebody who only turns the wheel goes toward a wall, a roof, a street or a lawn, and on into what that is made of. Nothing has to be chosen for it. Where the chosen thing itself says what it is made of, that still leads down, as [D-0114](0114-which-thing-leads-down.md) has it. A town and a ball say nothing about that, because they are something else at every place.
 
-**It is found with one line of sight.** From a width of 20 m on, the brain follows the line from the eye through the middle of the picture. It looks at the heights of the ground, at the faces of the buildings, and at the pieces of the cover, out of the pages that are held for the picture anyway. What the line comes to first is what counts. The chip draws the same out of the same pages, and is never asked. As the picture is flat by then, the line is the same at every width. So nothing slips on the way in.
+**It is found with one line of sight.** From a width of 20 m on, the brain follows the line from the eye through the middle of the picture. It looks at the heights of the ground, at the faces of the buildings, at trees, cars, boats and people ([D-0137](0137-what-is-there-by-the-many-close-by.md)), and at the pieces of the cover, out of the pages that are held for the picture anyway. What the line comes to first is what counts. The chip draws the same out of the same pages, and is never asked. As the picture is flat by then, the line is the same at every width. So nothing slips on the way in.
 
 **The sample lies right there,** in the plane of the wall or of the roof, and takes the colour and the light of that. It opens, turns and goes on as every other one does ([D-0112](0112-the-way-into-a-specimen.md)). Its reach may be 0.44 m at most, so that it opens within those 20 m.
 
@@ -29,7 +29,6 @@
 
 - **Two buildings that look alike are made of the same.** Where walls with one look are made of two things, the look says what most of them are made of.
 - **A window is not found yet.** Where its pane lies is known only to the shader. So a line that goes through a window finds the wall round it, and opens that. The name `pane` is there for when it is found.
-- **Trees, cars, boats and people are not met.** The line goes past them to what lies behind. A change that is being built adds them.
 - Where the line runs right along an edge, a hair to one side decides between two surfaces. The brain and the chip may then say two things.
 - The pages that are held keep the shapes of what stands on them for this. That is some 40 KB each, and 14 MB when all 384 are full. The heights that are held take 4 MB more. Both are counted, and not measured in a browser.
 

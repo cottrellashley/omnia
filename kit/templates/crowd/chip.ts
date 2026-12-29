@@ -160,12 +160,13 @@ class Rows {
     return this.#bytes.slice(0, this.count * BYTES_A_ROW);
   }
 
-  addTree({ row, look, some: { at, up, high, wide } }: OnPage<TreeStood>): void {
+  addTree({ row, look, some: tree }: OnPage<TreeStood>): void {
+    const { at, up, high, wide } = tree;
     this.#add(
       pair(at[0] / PLACE, at[1] / PLACE),
       row + look * 2 ** 9 + half(up / PLACE) * 2 ** 16,
       pair(high / SIZE, wide / SIZE),
-      mixed(row, at[0] / PLACE, at[1] / PLACE),
+      chanceOfTree(row, tree),
     );
   }
 
@@ -206,6 +207,11 @@ class Rows {
     }
     this.count += 1;
   }
+}
+
+/** A number of 32 bits that a tree has by chance. It goes by the row of its stay on the page, and by where it stands. */
+export function chanceOfTree(row: number, { at }: Pick<TreeStood, 'at'>): number {
+  return mixed(row, at[0] / PLACE, at[1] / PLACE);
 }
 
 /** A number of 16 bits that a file of a line has by chance. Whoever goes in it has a number of its own from that one. */

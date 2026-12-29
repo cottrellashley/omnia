@@ -117,6 +117,26 @@ describe.each(WORLDS)('the ground of world %s in a pack', { timeout: 60_000 }, (
   });
 });
 
+test('a thing of a pack keeps what only the world tells of it, and nothing of the ground stays', () => {
+  const own = [
+    { thing: 'block:small/tower', rank: 60, reach: 9200 },
+    { part: 'ground', of: 'block:small/tower', across: 700, crowds: [] },
+    { thing: 'block:small/hut', rank: 10 },
+  ];
+  const brought = [
+    { thing: 'block:small/tower', rank: 50, material: 'brick' },
+    { part: 'ground', of: 'block:small/tower', across: 900 },
+    { thing: 'block:small/gate', rank: 20 },
+  ];
+  const files = withOthers([fileOf('world.yaml', own)], [fileOf('pack.json', brought)]);
+  expect(files.flatMap(recipesOf)).toEqual([
+    own[2],
+    { thing: 'block:small/tower', rank: 50, reach: 9200, material: 'brick' },
+    brought[1],
+    brought[2],
+  ]);
+});
+
 describe('a world that takes a pack in', { timeout: 60_000 }, () => {
   /** The small world with a hut round its tower, and beside it the file that points to the packs of that ground. */
   let world: string;

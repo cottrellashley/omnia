@@ -7,7 +7,10 @@
 {"name":"pane","material":"glass"},
 {"name":"rim","material":"stone"},
 {"name":"unit","material":"steel"},
-{"name":"tank","material":"wood"}
+{"name":"tank","material":"wood"},
+{"name":"bark","material":"wood"},
+{"name":"paint","material":"steel"},
+{"name":"leaf","material":"leaf"}
 ],
 "heights":{"apart":15,
 "rows":[

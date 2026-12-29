@@ -1,7 +1,7 @@
 # D-0096: What stands round the picture
 
 - Date: 28 December 2026
-- Status: accepted. The numbers are proposals, and the look is the owner's to judge
+- Status: accepted. The numbers are proposals, and the look is the owner's to judge. When a name stands on the left of its mark is decided by [D-0099](0099-a-name-goes-to-the-left.md)
 - Decided by: the agent that builds the way from the universe to the satellite view, for change 14
 - Raised by: the owner, who wants moving about to feel as in Cosmoscope from the planets up (R37), and each thing to have its own scale and its own flow of time (R41). The plain page could only zoom, turn, and choose a thing by its id
 
@@ -15,7 +15,7 @@
 | What lies round the thing that the picture is about, from the root of the tree down to that thing, as far as it is there at the date. Each with the width that shows it whole | The steps at the head of the page, the gold notches on the ruler, and the title |
 | How time runs for what is in front, and from when to when that lives ([D-0027](0027-each-thing-has-a-flow-of-time.md)) | The line of time |
 
-**Names.** A name stands to the right of its mark. While a disc grows it goes round, and stands over a large one. The names come by their rank. One that would lie on another, on something of the page, or over the edge is left out. One that stood stays until another comes over it. What fills the picture wears no name in it, because the title says it.
+**Names.** A name stands to the right of its mark, and on the left where something else lies on the right and nothing is near on the left. While a disc grows it goes round, and stands over a large one. The names come by their rank. One that would lie on another, on something of the page, or over the edge is left out. One that stood stays until another comes over it. What fills the picture wears no name in it, because the title says it.
 
 **A click** hits a name first, and then the smallest disc or mark under the hand, with 16 pixels round it at the least. It picks that thing, which gets a gold ring and a card with "Fly here". A click on nothing, the cross or Escape lets go of it. Two clicks, or Enter, fly there at once. A disc that fills the picture is hit by nobody, so a hand on it only turns it.
 
@@ -35,13 +35,13 @@
 
 - **One line of time for each thing.** On a single line for everything the whole history of people is a thousandth of a pixel wide. The other way is an overview with a window that a person widens and narrows. Here the picture is that window: whoever zooms to the Earth has the ages of the Earth.
 - **The steps fly to a width, and choose nothing.** Flying to the Solar System as a thing would leave the Earth behind, and whoever zooms in again would come to the Sun.
-- **Names on the right only.** To the left of its mark a name often came to stand beside the mark of another thing, and then it named the wrong one.
+- **Names on the right first.** To the left of its mark a name often came to stand beside the mark of another thing, and then it named the wrong one.
 - **Play at the present tells a life again.** A button that does nothing seems to be broken. And a pace that somebody has set, such as an hour a second, would never come to the end of a life. Dates beyond the present are no way out, because nothing in the block says what is there then.
 - **The page measures the letters itself.** How wide a name is depends on the letters of the page, which the engine does not have.
 
 ## What it gives up
 
-- A name in a crowd may be missing, although there would be room for it on another side.
+- A name in a crowd may be missing, although there would be room for it over its mark or under it.
 - What fills the picture cannot be picked by a click on it.
 - The window of a line cannot be set by itself. Whoever wants the last century to fill the line has to zoom to something that lives as long, or types the date.
 - On a line that is long in watching, a pixel can be a million years. An exact date is typed under "Details".
