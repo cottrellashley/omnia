@@ -31,7 +31,7 @@
 
 **One rule for the picture and for the leaves.** Two shapes made apart would have to be held together by hand, and every crown would jump as the one takes over from the other.
 
-**No bytes.** Leaves, people and cars are made by the visitor's machine out of rules. All shapes of all sorts together take 255 KB on the chip.
+**No bytes.** Leaves, people and cars are made by the visitor's machine out of rules. All shapes of all sorts together take 2.8 MB on the chip. They are made a sort at a time, and pictures go on meanwhile ([D-0139](0139-the-crowds-of-earlier-dates.md)).
 
 **The list of leaves is made once.** Which leaves show does not follow from the view, because the eye close to the ground always leans by the same 45 degrees.
 

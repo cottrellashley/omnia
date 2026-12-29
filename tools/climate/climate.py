@@ -1,4 +1,4 @@
-"""Writes `content/cosmos/climate.json`: how warm and how wet the lands of the Earth were, from 540 million years ago to now.
+"""Writes how warm and how wet the lands of the Earth were, from 540 million years ago to now, as one recipe.
 
 Three sources go into it.
 
@@ -15,7 +15,7 @@ come, and a cell is told as every place on a plate is told in Omnia: by the grou
 
 The model tells nothing of the sea. A cell where no land was takes the climate of the land that lies nearest today.
 
-    python climate.py FOLDER_OF_THE_MODEL FOLDER_OF_ERA5 FOLDER_OF_THE_PLATES content/cosmos/climate.json
+    python climate.py FOLDER_OF_THE_MODEL FOLDER_OF_ERA5 FOLDER_OF_THE_PLATES THE_FILE_TO_WRITE
 
 `README.md` beside this says where the files come from.
 """
