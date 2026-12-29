@@ -1,8 +1,9 @@
 import { describe, expect, test } from 'vitest';
 import { acrossGrid } from '../../../contract/grids.ts';
 import { CELL, type HereMade, PARTS_ACROSS, type Sheet } from '../../../contract/made.ts';
-import { pixelAt, TILE_PIXELS, type Tile } from '../../../contract/tiles.ts';
-import { SURFACES } from '../../../contract/typical.ts';
+import { pairOf } from '../../../contract/plane.ts';
+import { directionIn, pixelAt, TILE_PIXELS, type Tile } from '../../../contract/tiles.ts';
+import { type PartOfGlobe, SURFACES, type TypicalThing } from '../../../contract/typical.ts';
 import { type Here, hereMade } from '../../../kit/templates/typical/here.ts';
 import { FAR, placeIn, STRAYS, surfacesIn } from '../../../kit/templates/typical/surfaces.ts';
 import { randomWholes } from '../../random.ts';
@@ -159,4 +160,24 @@ test('the shares of the kinds in each corner of a piece are the whole of it', ()
       }
     }
   }
+});
+
+test('what grows only in some part of the globe stands on the pieces that lie there', () => {
+  const [oak, fir] = RULES.things as [TypicalThing, TypicalThing];
+  const [east, north] = pairOf(directionIn(PIECE, 0.5, 0.5)) as [number, number];
+  const round = (far: number) => ({
+    east: { least: east + far - 5, most: east + far + 5 },
+    north: { least: north - 5, most: north + 5 },
+  });
+  const thingsWith = (onlyIn: readonly PartOfGlobe[]) => {
+    const rules = { ...RULES, things: [oak, { ...fir, onlyIn }] };
+    const sheets: readonly Sheet[] = [{ layer: 'land', tiles: [{ tile: MAP, now: 'whole' }] }];
+    const by = { rules, radius: RADIUS, yearZero: 0, pages: pagesOf({}) };
+    const { texts } = hereMade({ tile: PIECE, when: DATE, sheets }, by);
+    return (JSON.parse(texts[0] as string) as Here).surfaces.flatMap(({ things }) =>
+      things.map(([which]) => which),
+    );
+  };
+  expect(thingsWith([round(0)])).toEqual([0, 1]);
+  expect(thingsWith([round(30)])).toEqual([0]);
 });

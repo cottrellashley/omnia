@@ -1,0 +1,55 @@
+# weight-of-code.py <build.json> <label of a pipeline>: how large a shader gets once every call is written out in its place
+import json,re,sys,collections
+sys.setrecursionlimit(10000)
+d=json.load(open(sys.argv[1]))
+def functions(code):
+    code=re.sub(r'//[^\n]*','',code); code=re.sub(r'/\*.*?\*/','',code,flags=re.S)
+    out={}
+    for m in re.finditer(r'\bfn\s+(\w+)\s*\(',code):
+        i=code.index('{',m.end()-1)
+        # the return type may hold no brace
+        depth=0; j=i
+        while True:
+            c=code[j]
+            if c=='{': depth+=1
+            elif c=='}':
+                depth-=1
+                if depth==0: break
+            j+=1
+        out[m.group(1)]=code[i:j+1]
+    return out
+def weigh(fs):
+    names=set(fs); own={}; calls={}
+    for n,b in fs.items():
+        toks=re.findall(r'\w+|[^\s\w]',b); own[n]=len(toks)
+        c=collections.Counter(m.group(1) for m in re.finditer(r'\b(\w+)\s*\(',b)); calls[n]={k:v for k,v in c.items() if k in names}
+    memo={}
+    def w(n):
+        if n not in memo: memo[n]=own[n]+sum(w(k)*v for k,v in calls[n].items())
+        return memo[n]
+    for n in fs: w(n)
+    return own,calls,memo
+if __name__=='__main__':
+    for label in sys.argv[2:]:
+        for one in d['all']:
+            if one[0]!=label: continue
+            print('==',one[0],one[1],'ms')
+            for stage,part in zip(('vertex','fragment','compute'),one[2:]):
+                if not part: continue
+                fs=functions(d['modules'][part['module']]['code'])
+                own,calls,total=weigh(fs)
+                entry=part.get('entry')
+                if not entry:
+                    code=d['modules'][part['module']]['code']
+                    entry=re.search(r'@%s\s+(?:@[^\n]*?\s+)?fn\s+(\w+)'%stage,code)
+                    entry=entry.group(1) if entry else None
+                if not entry: print(stage,'?'); continue
+                copies=collections.Counter()
+                def go(n,times):
+                    copies[n]+=times
+                    for k,v in calls[n].items(): go(k,times*v)
+                go(entry,1)
+                print(stage,entry,'total',total[entry],'own code once',sum(own[n] for n in copies))
+                rows=sorted(((copies[n]*own[n],n,copies[n],own[n],total[n]) for n in copies),reverse=True)[:28]
+                for r in rows: print('   %7d  %-22s x%-4d own %5d  with all it calls %6d'%r)
+            break

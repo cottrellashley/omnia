@@ -83,6 +83,13 @@ export interface TypicalCover {
   readonly state?: string;
 }
 
+/** A part of a globe, told as the globe lies when none of its plates has turned. So the land carries it along. */
+export interface PartOfGlobe {
+  /** Between which longitudes and between which latitudes it lies, in degrees. Without one of the two, all of them count. */
+  readonly east?: Range;
+  readonly north?: Range;
+}
+
 /** A plant, a stone or anything else that stands on typical ground by the many. */
 export interface TypicalThing extends Suits {
   readonly name: string;
@@ -93,6 +100,8 @@ export interface TypicalThing extends Suits {
   readonly sort: string;
   /** When there are any. Without this, always. */
   readonly life?: Life;
+  /** The parts of the globe that have any. Without this, the climate alone says where they are. */
+  readonly onlyIn?: readonly PartOfGlobe[];
   /** From the lowest to the highest, and from the narrowest to the widest, in metres. */
   readonly high: Range;
   readonly wide: Range;
@@ -153,6 +162,21 @@ const yes: Reader<boolean> = (given) => {
 /** Typical ground as its own recipe tells of it. */
 export type TypicalGroundInRecipe = Omit<TypicalGround, 'towns'>;
 
+/** Longitudes or latitudes, up to so many degrees to either side. */
+const upTo = (most: number) => {
+  return optional(range(number(`degrees, from -${most} to ${most}`, (angle) => Math.abs(angle) <= most)));
+};
+const partOfGlobe = andThen(
+  record<PartOfGlobe>({ east: upTo(180), north: upTo(90) }),
+  (part, given): PartOfGlobe => {
+    if (part.east || part.north) return part;
+    return say(
+      given,
+      'This is the whole globe. Give its longitudes, its latitudes or both, or leave it out.',
+    );
+  },
+);
+
 export function typicalGround(terms: Terms): Reader<TypicalGroundInRecipe> {
   const thing = record<TypicalThing>({
     name,
@@ -160,6 +184,7 @@ export function typicalGround(terms: Terms): Reader<TypicalGroundInRecipe> {
     material: substance('Say what it is made of.'),
     sort: name,
     life: optional(lifeOnGround(terms)),
+    onlyIn: { field: 'only in', reader: optional(list(partOfGlobe)) },
     high: range(metres),
     wide: range(metres),
     often: optional(

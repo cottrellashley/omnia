@@ -1,0 +1,38 @@
+# What GitHub knows of the open pull requests and of a run. Take what you need: `source` this file, then call one of these.
+# It needs `gh`, signed in, and Python 3.
+REPO=repos/cottrellashley/omnia
+
+# jobs <run>: how long each share of a run waited, and how long it ran, in seconds.
+jobs() { gh api "$REPO/actions/runs/$1/jobs?per_page=50" --jq '.jobs[]|[.name,.status,(.conclusion//"-"),.created_at,(.started_at//"-"),(.completed_at//"-")]|@tsv' | python3 -c "
+import sys,datetime as d
+f=lambda s:d.datetime.fromisoformat(s.replace('Z','+00:00'))
+for l in sys.stdin:
+  n,s,c,a,b,e=l.rstrip('\n').split('\t')
+  w=(f(b)-f(a)).seconds if b!='-' and s!='queued' else None
+  t=(f(e)-f(b)).seconds if e!='-' and b!='-' and s=='completed' else None
+  print(f'{n:22s}{s:12s}{c:10s} waited {w}  ran {t}')
+"; }
+
+# why <run>: what failed in it.
+why() { for id in $(gh api "$REPO/actions/runs/$1/jobs?per_page=30" --jq '.jobs[] | select(.conclusion=="failure") | .id'); do
+  gh api "$REPO/actions/jobs/$id" --jq '.name'
+  gh api "$REPO/actions/jobs/$id/logs" | sed 's/\x1b\[[0-9;]*m//g' | cut -c30- | grep -E "×|FAIL|AssertionError|Error:|expected|✗" | cut -c1-400 | head -30
+done; }
+
+# state: each open pull request, its newest commit, and how its checks stand.
+state() {
+  gh api "$REPO/actions/runs?per_page=80" --jq '.workflow_runs[] | select(.name=="verify") | [.head_sha,.id,.status,.conclusion] | @tsv' > /tmp/runs.txt
+  gh api "$REPO/pulls?per_page=50" --jq '.[] | [.number,.head.ref,.head.sha] | @tsv' | tee /tmp/prs.txt | while IFS=$'\t' read -r n r s; do
+    line=$(grep -m1 "^$s" /tmp/runs.txt); id=$(echo "$line" | cut -f2)
+    echo "$n ${r: -6} ${s:0:7} $(echo "$line" | cut -f2-4 | tr '\t' ' ') | $([ -n "$id" ] && gh api "$REPO/actions/runs/$id/jobs?per_page=30" --jq '[.jobs[] | .name + "=" + (.conclusion // .status)] | join(" ")')"
+  done; }
+
+# clashes: which open pull requests clash with main, and which with each other, by the number of files. Call `state` first,
+# and fetch: git fetch origin
+clashes() {
+  mapfile -t L < /tmp/prs.txt
+  for a in "main	main	origin/main" "${L[@]}"; do printf "%s clashes with:" "${a%%$'\t'*}"
+    for b in "${L[@]}"; do [ "$a" = "$b" ] && continue
+      git merge-tree --write-tree --name-only "${a##*$'\t'}" "${b##*$'\t'}" > /tmp/mt.txt 2>/dev/null || printf " %s(%s)" "${b%%$'\t'*}" "$(sed -n '2,/^$/p' /tmp/mt.txt | grep -c .)"
+    done; echo
+  done; }

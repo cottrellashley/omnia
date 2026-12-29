@@ -291,6 +291,12 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
           canPaintAll = true;
         },
       },
+      {
+        // Only the pages say which plants stand on a ground, and not the plan. So the stage tells it of what it was last given.
+        isIn: () => crowds?.lacksCrowns === true,
+        isRare: true,
+        build: async () => crowds?.paintAll(),
+      },
       ...LOOKS_BUILT_LATE.map((look): Part => {
         return {
           // Only the pages say what lies on a ground, and not the plan. So the stage tells it of what it was last given.

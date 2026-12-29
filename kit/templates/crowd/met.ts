@@ -1,9 +1,10 @@
 import type { ExactDate } from '../../../contract/time/dates.ts';
 import { sortOfCrowd } from '../../looks/crowds.ts';
 import type { NameOfPart } from '../../looks/parts.ts';
-import { chanceOfTree } from './chip.ts';
+import { PLANTS, type Plant } from '../../looks/plants.ts';
+import { chanceOfTree, PLACE } from './chip.ts';
+import { crownOf, metInCrown } from './crowns.ts';
 import { type GoerThere, type Ground, goersOn, shareOfDay } from './goers.ts';
-import { crownOf, metInCrown } from './leaves.ts';
 import { type CloseShape, closeShapeOf, reachOf } from './models.ts';
 import type { Stretch, TreeStood } from './packed.ts';
 import { type Corner, crossed, type Face, from, type Limb, outOf } from './shapes.ts';
@@ -58,8 +59,11 @@ export function metOf(
   return met.toSorted((one, other) => other.nearer - one.nearer)[0];
 }
 
-/** The conifers, by their place in CROWDS. */
-const POINTED = 1;
+/** What a look is, if it is a plant. */
+function plantOf(look: number): Plant | undefined {
+  const name = sortOfCrowd(look)?.name;
+  return PLANTS.find((plant) => plant.name === name);
+}
 
 /** How a tree stands is told by `grown_of` in `kit/shaders/trees.wgsl`. */
 function treesMet(
@@ -67,37 +71,54 @@ function treesMet(
   { look, row, radius, year }: About,
   { at, toEye, right }: Glance,
 ): readonly MetInCrowd[] {
+  const plant = plantOf(look);
+  if (!plant) return [];
   const top = crossed(toEye, right);
   const seen = (way: Corner): Corner => [dot(way, right), dot(way, top), dot(way, toEye)];
+  const { crown: shares, middle: lies, stem } = plant.stands;
   return trees.flatMap((tree): MetInCrowd[] => {
-    const { at: place, up, high, wide } = tree;
+    const { high, wide } = tree;
+    const [place, up] = [[onStep(tree.at[0]), onStep(tree.at[1])] as const, onStep(tree.up)];
     const half = wide / 2;
-    const halfHigh = Math.min(2 * half, Math.max(0.85 * half, high / 3));
-    const crownAt = Math.max(high - halfHigh, 0.72 * half);
+    const halfHigh = Math.min(shares[2] * half, Math.max(shares[1] * half, shares[0] * high));
+    const crownAt = Math.max(high - lies[0] * halfHigh, lies[1] * half);
     const foot: Corner = [place[0] - at[0], place[1] - at[1], up - fallen(place, radius) - at[2]];
-    const [begins, middle] = [seen(foot), seen([foot[0], foot[1], foot[2] + crownAt])];
-    const met = stemMet(begins, middle, half, toEye);
+    const over = (up: number): Corner => seen([foot[0], foot[1], foot[2] + up]);
+    const middle = over(crownAt);
+    const met = stemMet([over(0), over(crownAt + stem * halfHigh)], half, plant, toEye);
     // A crown is longer than wide to whoever sees it aslant.
     const long = Math.hypot((halfHigh / half) * Math.hypot(toEye[0], toEye[1]), toEye[2]);
-    const own = crownOf(chanceOfTree(row, tree), look === POINTED, year?.leaves);
-    const crown = metInCrown(own, [-middle[0] / half, -middle[1] / (half * long)]);
+    const own = crownOf(chanceOfTree(row, tree), plant, year?.leaves);
+    const crown = metInCrown(own, [-middle[0] / half, -middle[1] / half], long);
     if (!crown) return met;
-    const [one, other] = crown.along.map(([x, y, z]): Corner => [x, y * long, z]) as [Corner, Corner];
-    const out = outOfAxes([right, top, toEye], ofLength1(crossed(one, other)));
-    return [...met, { nearer: middle[2] + half * crown.toward, part: crown.part, out }];
+    const out = outOfAxes([right, top, toEye], ofLength1(crossed(...crown.along)));
+    const part = crown.part === 'leaf' ? plant.part : plant.wood;
+    return [...met, { nearer: middle[2] + half * crown.toward, part, out }];
   });
+}
+
+/** The chip has the places of plants in steps, and low ones stand between those. */
+function onStep(length: number): number {
+  return Math.round(length / PLACE) * PLACE;
 }
 
 /**
  * The stem is a round pole that gets thinner from its roots up into the crown, by `stem` of the ground stage. Its two ends
  * are told as the eye sees them, from the place on the line.
  */
-function stemMet(begins: Corner, ends: Corner, half: number, toEye: Corner): MetInCrowd[] {
+function stemMet(
+  [begins, ends]: readonly [Corner, Corner],
+  half: number,
+  { stands: { thick, foot, top } }: Plant,
+  toEye: Corner,
+): MetInCrowd[] {
+  if (thick === 0) return [];
   const place = -begins[1] / (ends[1] - begins[1]);
   if (!(place <= 1)) return [];
   const share = Math.max(place, 0);
-  const thick = share < 0.07 ? 1.6 - (0.5 * share) / 0.07 : 1.1 - (0.75 * (share - 0.07)) / 0.93;
-  const wide = 0.05 * half * thick;
+  const more =
+    share < 0.07 ? foot + ((1.1 - foot) * share) / 0.07 : 1.1 + ((top - 1.1) * (share - 0.07)) / 0.93;
+  const wide = thick * half * more;
   const across = -begins[0] / wide;
   if (Math.abs(across) > 1) return [];
   const deep = Math.sqrt(1 - across * across);

@@ -83,6 +83,7 @@ export function hereMade(
     return {
       climate: there?.climate ?? (climate ? climateHeldAt(climate, when, place) : NO_CLIMATE),
       date: when,
+      place,
       ...(known && there && { known: kindsUnderRules(rules, known, there) }),
     };
   });
