@@ -1,0 +1,20 @@
+{
+  "floor of 1891 in 100 m and distance to streets": {
+    "bits": 0.6335108552693102,
+    "saved": 0.1236998227209617,
+    "overlap": 0.5099546417915055
+  },
+  "and all of todays map": {
+    "bits": 0.5821277834137899,
+    "saved": 0.1947751556874231,
+    "overlap": 0.5472800380246919
+  },
+  "and which of todays houses stood": {
+    "bits": 0.5271761967084165,
+    "saved": 0.27078661590338493,
+    "overlap": 0.5835458787315274
+  },
+  "floor only": {
+    "bits": 0.7229381799697876
+  }
+}
