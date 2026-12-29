@@ -32,24 +32,30 @@ fn throw_shadow(@builtin(vertex_index) corner: u32, @builtin(instance_index) at:
   let stay = stays[page.first + tree.row];
   var thrown: Cast;
   if !is_drawn(stay, page) { return thrown; }
-  let grown = grown_of(tree, stay, page);
+  let plant = plant_of(tree.sort);
+  let grown = grown_of(tree, plant, stay, page);
   let half = grown.half * page.metre;
   let side = vec2f(vec2u(corner, corner >> 1) & vec2u(1)) * 2 - 1;
   // A little behind the middle of the crown, so that the side of it which faces the lamp is lit. A crown that runs to a
   // point has its tip nearer to a high lamp than its lowest branches, by as much as the lamp is high.
   let down = dot(placed(stay, page).axes[2], shade.toward);
   let long = stretched(grown, down);
-  let leans = select(0.0, min(down / sqrt(max(1 - down * down, 0.01)), 1.5), picture_of(tree) >= ROUND_PICTURES);
+  // No part of it lies nearer to the lamp than its tip, and none further than its foot.
+  let level = sqrt(max(1 - down * down, 0.01));
+  let highest = down * grown.half_high / max(grown.half, 0.001);
+  let leans = plant.leans * min(down / level, (highest + 0.5) / long);
   let place = side * vec2f(1, long) * REACHES;
-  let behind = place.y * leans - 0.25;
+  // What is solid throws its shadow with its back, so that all of its front is lit.
+  let behind = place.y * leans - select(0.25, min(1 / level, highest + level), plant.solid * plant.leans > 0);
   thrown.at = drawn_for_lamp(grown.middle + half * mat3x3f(shade.right, shade.up, shade.toward) * vec3f(place, behind), shade);
   // The picture has its first row at the top of the crown. In a mirror the eye sees it as well.
   thrown.on_crown = vec2f(select(1.0, -1.0, (tree.chance & 1) == 1) * side.x, -side.y) * 0.5 + 0.5;
-  thrown.which = picture_of(tree);
+  thrown.which = picture_of(tree, plant);
   let cell = A_FLECK * page.metre;
   thrown.in_cells = side * vec2f(1, long) * half * REACHES / cell;
-  thrown.own = vec2f(cell * shade.per.x * shade.side, f32(tree.chance & 0xfff));
-  thrown.year = vec2f(in_year(tree, page).gone, leaves_in_a_pixel(2 * half * shade.per.x * shade.side));
+  // Flecks of no size are none. No light comes through a cactus.
+  thrown.own = vec2f(select(cell * shade.per.x * shade.side, 0, plant.solid > 0), f32(tree.chance & 0xfff));
+  thrown.year = vec2f(in_year(tree, plant, page).gone, leaves_in_a_pixel(2 * half * shade.per.x * shade.side));
   return thrown;
 }
 
@@ -60,10 +66,12 @@ fn throw_stem(@builtin(vertex_index) corner: u32, @builtin(instance_index) at: u
   let tree = tree_in(rows[at]);
   let stay = stays[page.first + tree.row];
   if !is_drawn(stay, page) { return vec4f(0); }
-  let grown = grown_of(tree, stay, page);
+  let plant = plant_of(tree.sort);
+  if plant.thick == 0 { return vec4f(0); }
+  let grown = grown_of(tree, plant, stay, page);
   let aside = cross(placed(stay, page).axes[2], shade.toward);
-  let half = 0.05 * grown.half * page.metre * select(1.2, 0.35, corner > 1);
-  let middle = select(grown.foot, grown.middle, corner > 1);
+  let half = plant.thick * grown.half * page.metre * select(1.2, plant.top, corner > 1);
+  let middle = select(grown.foot, grown.top, corner > 1);
   let side = select(-1.0, 1.0, (corner & 1) == 1);
   return drawn_for_lamp(middle + side * half * aside / max(length(aside), 0.01), shade);
 }

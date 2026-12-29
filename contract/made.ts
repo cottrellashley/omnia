@@ -129,11 +129,30 @@ export const STEPS_GONE = 16;
 
 /** The picture of the ground, by its shore and by what of it changes with the date. */
 export interface PictureOver {
-  readonly picture: readonly { readonly tile: Tile; readonly page: PageName }[];
+  /** From the finest level up. The first tile that a place lies on tells of it. */
+  readonly picture: readonly TileOfPicture[];
   /** How much of the most ice there ever was lies there, in parts of 255. */
   readonly ice: number;
   /** How high the sea stands over where the picture has it, in metres. */
   readonly sea: number;
+}
+
+/** What a tile of a picture shows at the date. */
+export interface TileOfPicture {
+  readonly tile: Tile;
+  /** Its usual look. That tells how deep its waters are and where old ice lies, on every date. */
+  readonly page: PageName;
+  /** How the ground was before it came to that, as long as some spot of it still is so. */
+  readonly before?: BeforeOnTile;
+}
+
+/** The ground before, as `pictures.ts` has it. */
+export interface BeforeOnTile {
+  readonly page: PageName;
+  /** Its page is that of a tile so many levels coarser, which lies over this one. */
+  readonly coarser: number;
+  /** The number that has been reached at the date. Each spot begins to change when that comes to its own number. */
+  readonly reached: number;
 }
 
 /** So many covers a globe may have, and so many of them one kind of ground. So the number of a layer says which it is. */

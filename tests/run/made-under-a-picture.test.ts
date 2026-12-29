@@ -1,0 +1,176 @@
+import { beforeAll, describe, expect, test } from 'vitest';
+import { numberOfDepth, numberOfOldIce } from '../../contract/ground-by-date.ts';
+import { type HereToMake, isMade, madeFrom, type PictureOver } from '../../contract/made.ts';
+import type { DrawnSheet } from '../../contract/pictures.ts';
+import type { Pair } from '../../contract/places.ts';
+import type { Direction, Tile } from '../../contract/tiles.ts';
+import type { Window } from '../../contract/view.ts';
+import { tileUnder } from '../../engine/brain/tiles.ts';
+import type { Here } from '../../kit/templates/typical/here.ts';
+import { openRelease } from '../../tools/prove/release.ts';
+import { type Cooked, coarser, cooked } from '../cook/cooked.ts';
+import {
+  drawSheets,
+  FACES_WHOLE,
+  type MadeUpGround,
+  ownFolder,
+  pictureRecipe,
+  type Seen,
+} from '../sheets.ts';
+import { worldWithMadeGround } from '../worlds/worlds.ts';
+
+/*
+ * What the ground that is made by rules has under a picture of its globe. The picture tells the shores of today, the shores
+ * of a time before, how deep the sea is, and where ice lay. The made ground goes by all of them, as the globe itself does.
+ */
+
+const PATIENCE = 120_000;
+const HOME = 'block:one/home';
+const WINDOW: Window = {
+  across: 640,
+  down: 480,
+  quality: { across: 640, down: 480, pictures: 60 },
+  beat: 0,
+};
+
+/**
+ * The middles of some places that are all 10 degrees in radius. Round them lies a deep sea. The plain shares a face with the
+ * lake, and the shelf with the bay, so their pages tell of a time before as well.
+ */
+const [PLAIN, LAKE, SHELF, NORTH, BAY]: readonly Pair[] = [
+  [-20, 25],
+  [20, -5],
+  [-110, 0],
+  [150, 50],
+  [-60, 0],
+] as const;
+const REACH = 10;
+
+function toDirection([longitude, latitude]: Pair): Direction {
+  const [east, north] = [longitude, latitude].map((degrees) => (degrees * Math.PI) / 180) as [number, number];
+  return [Math.cos(north) * Math.cos(east), Math.cos(north) * Math.sin(east), Math.sin(north)];
+}
+
+/** How far inside of a place something lies, as an angle in radians. */
+function inside(place: Pair | undefined, way: Direction): number {
+  const middle = toDirection(place as Pair);
+  const along = way[0] * middle[0] + way[1] * middle[1] + way[2] * middle[2];
+  return (REACH * Math.PI) / 180 - Math.acos(Math.min(1, along));
+}
+
+const PLAIN_LOOK: Omit<Seen, 'shore'> = { colour: [90, 110, 60], river: 1, road: 1, lean: [0, 0] };
+/** Ice lies here once a fifth of the most ice is on the world. */
+const ICY = numberOfOldIce(0.2);
+
+const today: MadeUpGround = (way) => {
+  const land = Math.max(inside(PLAIN, way), inside(LAKE, way));
+  const [isShelf, isIcy] = [inside(SHELF, way) > 0, Math.max(inside(PLAIN, way), inside(NORTH, way)) > 0];
+  const deep = land > 0 ? 128 : numberOfDepth(isShelf ? 50 : 4_000);
+  return { ...PLAIN_LOOK, shore: land, dated: [0, 128, deep, isIcy ? ICY : 0] };
+};
+
+/** Half of the time went by until the lake was gone and the sea had come into the bay. The other shores are older. */
+const before: MadeUpGround = (way) => {
+  const shore = Math.max(inside(PLAIN, way), inside(BAY, way));
+  const isOther = Math.max(inside(LAKE, way), inside(BAY, way)) > 0;
+  return { ...PLAIN_LOOK, shore, before: { shoreCame: isOther ? 0.5 : undefined } };
+};
+
+/** So fine is one small part of the picture that a piece of the ground lies under many tiles of that level. */
+const FINEST = 10;
+const FINE_AT: Pair = [23, -4];
+
+function sheetsIn(folder: string): readonly DrawnSheet[] {
+  const chain = Array.from({ length: FINEST }, (_, at): Tile => tileUnder(at + 1, toDirection(FINE_AT)));
+  const usual = [...FACES_WHOLE, ...chain.map((tile) => ({ ...tile, across: 1, up: 1 }))];
+  const old = drawSheets(`${folder}/old`, before, FACES_WHOLE).map((sheet) => {
+    return { ...sheet, colour: `old/${sheet.colour}`, ground: `old/${sheet.ground}` };
+  });
+  return [...drawSheets(folder, today, usual), ...old];
+}
+
+describe('ground that is made under a picture', { timeout: PATIENCE }, () => {
+  let whole: Cooked;
+  beforeAll(async () => {
+    const folder = ownFolder();
+    const sheets = sheetsIn(folder);
+    const recipe = pictureRecipe(folder, { of: HOME, source: 'block:one/made-up', detail: 20_000 }, sheets, {
+      life: { start: -60_000 },
+      sheets: Object.fromEntries(
+        sheets.flatMap(({ colour }, at) => {
+          return colour.startsWith('old/') ? [[at, { before: { start: -8_000, end: 2_000 } }]] : [];
+        }),
+      ),
+      ice: [
+        { date: -60_000, share: 0.9 },
+        { date: -12_000, share: 0.9 },
+        { date: -9_000, share: 0.1 },
+      ],
+      sea: [
+        { date: -60_000, metres: -120 },
+        { date: -12_000, metres: -120 },
+        { date: -9_000, metres: 0 },
+      ],
+    });
+    whole = await cooked(coarser(worldWithMadeGround(recipe), 4));
+  }, PATIENCE);
+
+  /** What is there on the pieces of a picture 3 km wide, and what their pages are named by. */
+  async function hereAt(at: Pair | undefined, year: number) {
+    const { known, planned } = await openRelease(whole.shelf, whole.world.release.name);
+    const { kept: _, away: __, picked: ___, ...still } = whole.world.release.firstView;
+    const plan = await planned(
+      {
+        ...still,
+        chosen: HOME,
+        pin: { follows: 'body' },
+        angles: { stars: still.angles.stars, ground: at as Pair },
+        width: 3_000,
+        date: { day: Math.floor((year - 2000) * 365.2425), nanoseconds: 0 },
+      },
+      WINDOW,
+    );
+    const names = plan.restsOn.pages.filter((name) => isMade(name) && madeFrom(name).holds === 'here');
+    const surfaces = names.flatMap((name) => {
+      return known
+        .here(name)
+        ?.texts.flatMap((text) => (JSON.parse(text) as Here).surfaces.map(({ is }) => is));
+    });
+    return { names, surfaces: [...new Set(surfaces)] };
+  }
+
+  test.for([
+    ['a plain in the middle of the great ice', PLAIN, -20_000, 'ice on land'],
+    ['the same plain between two ice ages', PLAIN, -8_500, 'land'],
+    ['the same plain today', PLAIN, 1_990, 'land'],
+    ['a shelf that the sea had left', SHELF, -20_000, 'land'],
+    ['the same shelf once the sea was back', SHELF, -8_500, 'sea'],
+    ['the same shelf today', SHELF, 1_990, 'sea'],
+    ['a deep sea in the north, frozen all year', NORTH, -20_000, 'ice on the sea'],
+    ['the same sea today', NORTH, 1_990, 'sea'],
+    ['a lake that is land now, before it dried up', LAKE, -3_500, 'sea'],
+    ['the same lake once it was gone', LAKE, -2_500, 'land'],
+    ['the same place in an ice age, which is dry', LAKE, -20_000, 'land'],
+    ['a bay before the sea came', BAY, -3_500, 'land'],
+    ['the same bay after that', BAY, -2_500, 'sea'],
+  ] as const)('%s, %s in %i: %s', async ([, place, year, is]) => {
+    const { names, surfaces } = await hereAt(place, year);
+    expect(names.length).toBeGreaterThan(0);
+    expect(surfaces).toEqual([is]);
+  });
+
+  test('names each tile of the picture once, and the finest first', async () => {
+    const picturesAt = async (at: Pair) => {
+      const { names } = await hereAt(at, -3_500);
+      return names.map((name) => (madeFrom(name) as HereToMake).sheets.find((one) => 'picture' in one));
+    };
+    const levels = (sheet: PictureOver | undefined) => sheet?.picture.map(({ tile }) => tile.level);
+    for (const sheet of await picturesAt(BAY as Pair)) expect(levels(sheet)).toEqual([0]);
+    const [sheet] = await picturesAt(FINE_AT);
+    expect(levels(sheet)).toEqual([10, 9, 8]);
+    for (const { tile, page, before } of sheet?.picture ?? []) {
+      expect(before).toMatchObject({ coarser: tile.level });
+      expect(before?.page).not.toBe(page);
+    }
+  });
+});

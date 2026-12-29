@@ -1,0 +1,30 @@
+// The way in from the whole universe to every thing: zoom by steps of a hand, 1.5% a picture, and look for uneven steps.
+const { leaves, bad, compare } = ctx.jumps();
+const t0 = Date.now();
+const all = ["small-world-1","earth","moon","sun","jupiter","io","saturn","mars","milky-way","andromeda","near-stars","solar-system","universe","pluto","mercury","venus","neptune"].map((n) => `block:cosmos/${n}`).concat("block:new-york/town", "block:new-york/brick");
+const from = ctx.S1 ?? ctx.FROM ?? 0;
+const out = [];
+let plans = 0;
+if (from === 0) ctx.found = [];
+for (let at = from; at < all.length; at += 1) {
+  if (Date.now() - t0 > 52000) { ctx.S1 = at; out.push(`stopped before ${at} of ${all.length}: ${all[at]}`); break; }
+  ctx.S1 = at + 1;
+  const id = all[at];
+  let view = { ...ctx.world.release.firstView, chosen: id, pin: { follows: 'body' }, angles: { stars: [116, 20] } };
+  let before; let jumps = 0; let n = 0;
+  let width = 1e27; const low = ctx.LOW ?? 1e-2;
+  view = { ...view, width };
+  while (width > low) {
+    let plan;
+    try { view = ctx.moves.zoomed(view, width) ?? view; plan = ctx.plan(view); } catch (e) { out.push(`${id} at ${width.toExponential(3)} THROWS ${e.message}`); break; }
+    plans += 1; n += 1;
+    const wrong = bad(plan);
+    if (wrong.length) { ctx.found.push({ id, width, wrong }); if (jumps < 2) out.push(`${id} at ${width.toExponential(3)} NOT A NUMBER ${wrong[0]}`); }
+    const now = leaves(plan);
+    if (before) for (const [name, by, x, y] of compare(before, now, 0.12, 1.03)) { ctx.found.push({ id, width, name, by, x, y }); jumps += 1; }
+    before = now;
+    width /= 1.03;
+  }
+  out.push(`${id} ${n} plans, ${jumps} uneven`);
+}
+return `${plans} plans in ${((Date.now() - t0) / 1000).toFixed(0)} s\n` + out.join('\n');

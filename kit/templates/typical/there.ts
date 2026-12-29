@@ -2,8 +2,9 @@ import { seedIn } from '../../../contract/seeds.ts';
 import { type KindOfGround, SURFACES, type Surface, type TypicalGround } from '../../../contract/typical.ts';
 import type { AtCorners, Here } from './here.ts';
 import { hillsOf } from './hills.ts';
+import { FAR } from './pixels.ts';
 import { markOf, metresIn, type NumberAt, patchesOf } from './rough.ts';
-import { FAR, type PagesOfMaps, type PlaceOnGlobe, surfacesIn } from './surfaces.ts';
+import { type PagesOfMaps, type PlaceOnGlobe, surfacesIn } from './surfaces.ts';
 import { type TownsOnGround, townsOnGround } from './town/ground.ts';
 import type { TownsHere } from './town/near.ts';
 

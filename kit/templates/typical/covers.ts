@@ -4,9 +4,10 @@ import { groundsOfTowns, LAID_ON } from '../../../contract/towns.ts';
 import type { CoverHere, KindOfGround, TypicalGround } from '../../../contract/typical.ts';
 import { type PartOfWay, partOfWay } from '../cover/packed.ts';
 import { hillsOf } from './hills.ts';
+import { FAR } from './pixels.ts';
 import { markOf, metresIn, type NumberAt, patchesOf as noiseOf } from './rough.ts';
 import { orderOf } from './sets.ts';
-import { FAR, placeIn } from './surfaces.ts';
+import { placeIn } from './surfaces.ts';
 import type { GroundThere, KindThere } from './there.ts';
 
 /*

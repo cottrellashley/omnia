@@ -1,25 +1,28 @@
-// How a tree stands, for whoever draws it or its shadow. It needs `LIVES` and `CROWDS`.
+// How a tree stands, and any other plant, for whoever draws it or its shadow. It needs `LIVES` and `CROWDS`. What each of
+// them looks like stands in `PLANTS`.
 
 struct Grown {
-  // Where its stem comes out of the ground, and where the middle of its crown is, in widths from the middle of the picture.
+  // Where its stem comes out of the ground, where the middle of its crown is, and where its stem ends, in widths from the
+  // middle of the picture.
   foot: vec3f,
   middle: vec3f,
+  top: vec3f,
   // Half as wide as its crown is, and half as high, in metres.
   half: f32,
   half_high: f32,
 }
 
 // A tree comes out of the ground as large things do, and grows to its size as the view goes nearer.
-fn grown_of(tree: Tree, stay: Stay, page: StaysPage) -> Grown {
+fn grown_of(tree: Tree, plant: Plant, stay: Stay, page: StaysPage) -> Grown {
   let standing = placed(stay, page);
   let much = max(0, come_out(stay, page));
   let half = much * tree.wide / 2;
   let high = much * tree.high;
-  // A crown takes up two thirds of a tree. One that is high and slender has a long crown, and no ball on a pole.
-  let half_high = clamp(high / 3, 0.85 * half, 2 * half);
-  let up = max(high - half_high, 0.72 * half);
+  let half_high = clamp(plant.crown.x * high, plant.crown.y * half, plant.crown.z * half);
+  let up = max(high - plant.middle.x * half_high, plant.middle.y * half);
   let foot = from_stay(standing, tree.at, page);
-  return Grown(foot, foot + standing.axes[2] * (up * page.metre), half, half_high);
+  let middle = foot + standing.axes[2] * (up * page.metre);
+  return Grown(foot, middle, middle + standing.axes[2] * (plant.stem * half_high * page.metre), half, half_high);
 }
 
 // How much longer than wide a crown is, to whoever sees it aslant. `down` is how much of the way goes down, from 0 to 1.
@@ -34,7 +37,7 @@ struct CloseTree {
   half: f32,
   colour: vec3f,
   long: f32,
-  // Which of the pictures of crowns it is, and in the ninth bit whether that is seen from behind.
+  // Which of the pictures of crowns it is, in the ninth bit whether that is seen from behind, and after that which plant.
   which: u32,
   // The thing that it stands on, and its number by chance.
   thing: u32,
@@ -54,36 +57,35 @@ fn from_below(high: f32) -> f32 {
 }
 
 // How many of the leaves of a crown are drawn by themselves, from 0 to 1, where it is so many pixels wide. The picture of a
-// crown has 256 of them. So its leaves come out as it would begin to blur.
-fn in_leaves(pixels: f32) -> f32 {
-  return saturate((pixels - 280) / 140);
+// crown has 256 of them. So its leaves come out as it would begin to blur. Leaves along a stalk are few and thin, and come
+// out before that.
+fn in_leaves(pixels: f32, plant: Plant) -> f32 {
+  let begins = select(280.0, 170.0, is_spray(plant));
+  return saturate((pixels - begins) / (begins / 2));
 }
 
 // The picture of a crown reaches further than the crown, to every side. `crowns.wgsl` has the same number.
 const REACHES = 1.15;
-// How many pictures there are of round crowns, and of those that run to a point. `leaves.wgsl` says what is in them.
-const ROUND_PICTURES = 10u;
-const POINTED_PICTURES = 2u;
 
 // Which of the pictures shows a tree.
-fn picture_of(tree: Tree) -> u32 {
-  let chance = tree.chance >> 24;
-  return select(chance % ROUND_PICTURES, ROUND_PICTURES + chance % POINTED_PICTURES, tree.sort == 1);
+fn picture_of(tree: Tree, plant: Plant) -> u32 {
+  return plant.pictures.x + (tree.chance >> 24) % plant.pictures.y;
+}
+
+// Whether its leaves lie along stalks and not in clumps. `sprays.wgsl` says where they are then.
+fn is_spray(plant: Plant) -> bool {
+  return plant.lies != IN_CLUMPS;
 }
 
 const BARK = vec3f(0.085, 0.068, 0.052);
 // Thin twigs are a little greyer than the bark of a stem.
 const TWIG = vec3f(0.084, 0.072, 0.061);
-const LEAF_GREEN = vec3f(0.072, 0.102, 0.034);
-// Needles are darker than leaves.
-const NEEDLE_GREEN = vec3f(0.035, 0.062, 0.036);
-// New leaves are thin, and the light comes through them.
-const YOUNG_GREEN = vec3f(0.128, 0.168, 0.036);
 // What a leaf turns to in autumn.
 const YELLOW = vec3f(0.34, 0.235, 0.038);
 const ORANGE = vec3f(0.29, 0.125, 0.024);
 const RED = vec3f(0.19, 0.046, 0.026);
 const BROWN = vec3f(0.155, 0.092, 0.042);
+const STRAW = vec3f(0.33, 0.265, 0.125);
 
 // What a tree is like at the date of the picture.
 struct InYear {
@@ -96,24 +98,29 @@ struct InYear {
 // One tree is ahead of another in autumn and behind it in spring, by so much of the time that it takes all of them.
 const APART = 0.7;
 
-fn in_year(tree: Tree, page: StaysPage) -> InYear {
+fn in_year(tree: Tree, plant: Plant, page: StaysPage) -> InYear {
   // One tree is lighter than another, and one is a little warmer.
   let warm = 0.22 * (share_of(tree.chance, 2) - 0.5);
   let own = mix(0.8, 1.25, share_of(tree.chance, 1)) * vec3f(1 + warm, 1, 1 - 0.6 * warm);
-  // Whatever runs to a point keeps its needles.
-  if tree.sort == 1 { return InYear(0, NEEDLE_GREEN * own); }
+  if plant.autumn == AUTUMN_STRAW {
+    // Grass keeps its blades, and they dry.
+    let dry = saturate(1.4 * page.year.w - 0.4 * share_of(tree.chance, 0));
+    return InYear(0, mix(mix(plant.green, plant.young, 0.5 * page.year.z), STRAW, dry) * own);
+  }
   let early = f32((tree.chance * 2654435769u) >> 24) / 255;
-  let gone = 1 - saturate(page.year.x * (1 + APART) - APART * early);
-  let turned = saturate(page.year.y * (1 + APART) - APART * (1 - early));
-  let green = mix(LEAF_GREEN, YOUNG_GREEN, page.year.z);
-  return InYear(gone, mix(green, autumn_of(tree), turned) * own);
+  // Needles and the leaves of palms and ferns stay for years.
+  let gone = plant.sheds * (1 - saturate(page.year.x * (1 + APART) - APART * early));
+  let turned = plant.sheds * saturate(page.year.y * (1 + APART) - APART * (1 - early));
+  let green = mix(plant.green, plant.young, page.year.z);
+  let last = select(autumn_of(tree, plant), YELLOW, plant.autumn == AUTUMN_YELLOW);
+  return InYear(gone, mix(green, last, turned) * own);
 }
 
 // Ashes and locusts turn yellow. Maples and planes glow in all the colours, and oaks and elms are brown more often.
-fn autumn_of(tree: Tree) -> vec3f {
+fn autumn_of(tree: Tree, plant: Plant) -> vec3f {
   let dice = f32((tree.chance * 1540483477u) >> 24) / 255;
   let sort = sort_of_leaf(tree.chance);
-  if sort == FEATHERED { return mix(YELLOW, 0.8 * YELLOW + 0.2 * YOUNG_GREEN, dice); }
+  if sort == FEATHERED { return mix(YELLOW, 0.8 * YELLOW + 0.2 * plant.young, dice); }
   let brown = select(0.25, 0.6, sort == PLAIN);
   if dice < brown { return mix(BROWN, ORANGE, 0.5 * dice / brown); }
   let rest = (dice - brown) / (1 - brown);
@@ -127,6 +134,11 @@ const FEATHERED = 2u;
 
 fn sort_of_leaf(chance: u32) -> u32 {
   return (chance >> 9) % 3;
+}
+
+// Which of its outlines the leaves of a plant have.
+fn outline_for(plant: Plant, chance: u32) -> u32 {
+  return plant.outlines[(chance >> 9) % plant.outlines.w];
 }
 
 // How much of a pixel leaves cover that are still there. `covers` is how much they do in summer, and `falls` which share of
@@ -151,6 +163,42 @@ fn furrows(around: f32, high: f32, own: f32) -> f32 {
   let broken = wave(place.y + 7 * floor(place.x + own)) * 0.5 + 0.5;
   let light = mix(0.55, 1.5, smoothstep(0.15, 0.7, ridge) * mix(0.7, 1, broken));
   return mix(light, 1.1, smoothstep(0.25, 0.7, fine));
+}
+
+// How light the bark of a plant is there, beside its middle colour, and how far the surface leans to the right there.
+fn bark_of(bark: u32, around: f32, high: f32, own: f32) -> vec2f {
+  let ridges = furrows(around, high, own);
+  let pixel = max(length(vec2f(dpdx(around), dpdy(around))), length(vec2f(dpdx(high), dpdy(high))));
+  switch bark {
+    case BARK_RINGS: {
+      // Each ring is where a leaf has been. Its upper edge is dark.
+      let ring = high / 0.11 + 0.12 * wave(around * 5 + own);
+      let edge = smoothstep(0.0, 0.22, fract(ring)) * mix(1.15, 0.85, fract(ring));
+      return vec2f(mix(mix(0.55, 1.2, edge), 1, smoothstep(0.02, 0.06, pixel)), 0);
+    }
+    case BARK_SCALES: {
+      // The scars of leaves, higher than wide, in rows that slant both ways.
+      let place = vec2f(around / 0.075, high / 0.13);
+      let slants = fract(vec2f(place.x + place.y, place.y - place.x)) - 0.5;
+      let far = max(abs(slants.x), abs(slants.y)) * 2;
+      let scar = 1 - smoothstep(0.1, 0.22, length(slants - vec2f(0.12)));
+      let light = mix(1.2, 0.45, smoothstep(0.72, 0.96, far)) - 0.35 * scar;
+      let gone = smoothstep(0.012, 0.04, pixel);
+      return vec2f(mix(light, 0.95, gone), 0.9 * (slants.x - slants.y) * (1 - gone));
+    }
+    case BARK_RIBS: {
+      // Ribs from top to bottom, with a knot where the branches leave.
+      let turn = 6.2831853 * around / 0.05;
+      let knot = smoothstep(0.03, 0.0, abs(fract(high / 0.42) - 0.5) * 0.42);
+      let gone = smoothstep(0.012, 0.035, pixel);
+      return vec2f(mix(1 + 0.32 * cos(turn) - 0.4 * knot, 0.95, gone), 0.6 * sin(turn) * (1 - gone));
+    }
+    case BARK_FELT: {
+      let hair = wave(around / 0.018 + 0.6 * wave(high * 4 + own)) * wave(high / 0.09 + around * 31);
+      return vec2f(mix(1 + 0.45 * hair, 0.97, smoothstep(0.006, 0.02, pixel)), 0);
+    }
+    default: { return vec2f(ridges, 0); }
+  }
 }
 
 // A line that goes up and down between -1 and 1 without ever doing the same again soon.

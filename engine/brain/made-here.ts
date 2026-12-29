@@ -12,11 +12,13 @@ import {
   type PictureOver,
   type Sheet,
   STEPS_GONE,
+  type TileOfPicture,
   type TileOver,
   type Turned,
   whenAt,
 } from '../../contract/made.ts';
-import type { TypicalHeader } from '../../contract/pages.ts';
+import type { PageName, TypicalHeader } from '../../contract/pages.ts';
+import { reachedBy } from '../../contract/pictures.ts';
 import type { Carrier } from '../../contract/places.ts';
 import { settledRound, type TownsOnPage } from '../../contract/settled.ts';
 import { type Direction, directionIn, type Tile } from '../../contract/tiles.ts';
@@ -193,8 +195,8 @@ function sheetsOver(known: Known, { ball, rules, plate, date }: GoesBy): SheetsO
           said: says.ask(tile),
         }));
         if (said.some(({ said: { missing } }) => missing.length > 0)) isAll = false;
-        const tiles = said.map(({ tile, said }): TileOver => {
-          return { tile: said.from ?? tile, ...toldOf(shownIn(said, 0, date) ?? NOTHING) };
+        const tiles = said.map(({ tile, said }): TileAt => {
+          return { tile: said.from ?? tile, shows: shownIn(said, 0, date) ?? NOTHING };
         });
         const sheet = isPicture(shown) ? pictureSheet(shown, tiles, date) : layerSheet(shown, tiles, turned);
         if (!sheet) continue;
@@ -208,6 +210,12 @@ function sheetsOver(known: Known, { ball, rules, plate, date }: GoesBy): SheetsO
 
 /** How far from its middle a piece reaches, with a little of what lies beside it, in degrees. */
 const BESIDE_DEGREES = 0.4;
+
+/** A tile of a map, with what it shows at the date. */
+interface TileAt {
+  readonly tile: Tile;
+  readonly shows: Shown;
+}
 
 /** What a tile shows, in the words of `contract/made.ts`. */
 function toldOf({ now, next }: Shown): Omit<TileOver, 'tile'> {
@@ -228,9 +236,10 @@ function isWhole({ now, next }: TileOver): boolean {
 /** What a layer shows over a piece, or nothing where that is nothing. What no tile speaks of is empty. */
 function layerSheet(
   { layer: { name: layer } }: LayerShown,
-  tiles: readonly TileOver[],
+  shown: readonly TileAt[],
   turned: Turned | undefined,
 ): LayerOver | undefined {
+  const tiles = shown.map(({ tile, shows }): TileOver => ({ tile, ...toldOf(shows) }));
   const [first] = tiles;
   // One that covers all of the piece does so however it lies.
   if (first && tiles.every(isWhole)) return { layer, tiles: [first] };
@@ -241,20 +250,43 @@ function layerSheet(
 /** The same of a picture. Where it has no page at a date, whatever lies under it shows. */
 function pictureSheet(
   { map }: LayerShown,
-  tiles: readonly TileOver[],
+  shown: readonly TileAt[],
   date: ExactDate,
 ): PictureOver | undefined {
-  const picture = tiles.flatMap(({ tile, now, next, gone = 0 }) => {
-    const page = next !== undefined && gone > STEPS_GONE / 2 ? next : now;
-    return page === 'whole' || page === 'nothing' ? [] : [{ tile, page }];
+  // A coarse tile that stands for many finer ones is named once.
+  const each = new Map(shown.map((one) => [Object.values(one.tile).join(), one]));
+  const picture = [...each.values()].flatMap(({ tile, shows }): TileOfPicture[] => {
+    const pages = pagesOfPicture(shows);
+    return pages ? [{ tile, ...pages }] : [];
   });
   if (picture.length === 0) return undefined;
+  picture.sort((one, other) => other.tile.level - one.tile.level);
   const { ice, sea } = map.picture ?? {};
   return {
     picture,
     ice: ice ? Math.round(255 * shareThere(ice, date)) : 0,
     sea: Math.round(heightAt(sea, date)) + 0,
   };
+}
+
+/** The pages that tell what a tile of a picture shows, or nothing where it shows none. */
+function pagesOfPicture({ now, next }: Shown): Omit<TileOfPicture, 'tile'> | undefined {
+  const [first, second] = [pageOf(now), next && pageOf(next.grid)];
+  const { gone = 0, bySpot } = next ?? {};
+  if (bySpot && gone < 1 && first !== undefined && second !== undefined) {
+    // The usual look alone tells of the ice and of the depth of the sea. The other one says which spots had another shore.
+    return {
+      page: second,
+      before: { page: first, coarser: bySpot.coarser, reached: Math.round(reachedBy(gone)) },
+    };
+  }
+  // What goes over all at once counts as what it shows more of.
+  const page = gone > 0.5 ? second : first;
+  return page === undefined ? undefined : { page };
+}
+
+function pageOf(grid: Grid): PageName | undefined {
+  return typeof grid === 'object' ? grid.page : undefined;
 }
 
 /** How the ground on one plate lies on another. Nothing, where neither has turned. */

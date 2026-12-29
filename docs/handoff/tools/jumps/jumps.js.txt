@@ -1,0 +1,91 @@
+// Finds where a plan does not go over evenly into the next one along a way. Every number of a plan stands under a name of its own.
+const isId = (o) => o && typeof o === 'object';
+function leaves(plan, out = new Map()) {
+  const put = (name, value, kind) => { if (typeof value === 'number') out.set(name, { value, kind }); };
+  const spot = (name, s) => { if (s) s.forEach((v, i) => put(`${name}[${i}]`, v, 'spot')); };
+  if (plan.eye) { put('eye.tilt', plan.eye.tilt / 45, 'share'); put('eye.perspective', plan.eye.perspective, 'share'); put('eye.turned', plan.eye.turned, 'angle'); plan.eye.from.forEach((v, i) => put(`eye.from[${i}]`, v, 'angle')); }
+  if (plan.exposure > 0) put('exposure', Math.log(plan.exposure), 'log');
+  for (const t of plan.things) {
+    const n = `thing ${t.thing}`;
+    put(`${n} strength`, t.strength, 'share'); put(`${n} sign`, t.sign * t.strength, 'share'); put(`${n} clear`, (t.clear ?? 1) * t.strength, 'share');
+    spot(`${n} at`, t.at); put(`${n} radius`, t.radius, 'spot');
+    out.set(`${n} drawn as`, { value: t.drawn, kind: 'word' });
+    if (t.ball) for (const l of t.ball.layers) out.set(`${n} layer ${l.map} ${l.layer} ${l.plate ?? ''}`, { value: 1, kind: 'there' });
+  }
+  for (const o of plan.orbits) { const n = `orbit ${o.of}`; put(`${n} strength`, o.strength, 'share'); put(`${n} even`, o.even ?? 0, 'share'); }
+  for (const l of plan.lamps) { const n = `lamp ${l.thing}`; put(`${n} watts`, Math.log(l.watts || 1e-300), 'log'); put(`${n} shows`, l.shows, 'share'); }
+  for (const s of plan.shadows) put(`shadow ${s.of} on ${s.on} by ${s.lamp}`, s.strength, 'share');
+  for (const g of plan.globes) {
+    const n = `globe ${g.of}`; put(`${n} gone`, g.gone, 'share'); put(`${n} pictured`, g.picture ? (g.pictured ?? 1) * (g.picture.come ?? 1) : 0, 'share');
+    if (g.picture) put(`${n} picture detail`, g.picture.level + g.picture.counts, 'level');
+    for (const l of g.layers) { const m = `${n} layer ${l.map} ${l.layer} ${l.plate ?? ''}`; put(`${m} detail`, l.level + l.counts, 'level'); }
+  }
+  for (const s of plan.strewn) {
+    const n = `strewn ${s.of}`; put(`${n} strength`, s.strength, 'share');
+    for (const c of s.clouds) { const m = `${n} cloud ${c.part}`; put(`${m} there`, c.there * s.strength, 'share'); if (c.web) put(`${m} glows`, c.web.glows * s.strength, 'share'); }
+  }
+  for (const p of plan.points) { put(`point ${p.of} watts`, Math.log(p.watts || 1e-300), 'log'); for (const [k, v] of Object.entries(p)) if (false) put(`point ${p.of} ${k}`, v, 'share'); }
+  for (const l of plan.lands) { const n = `land ${l.of}`; put(`${n} risen`, l.risen, 'share'); put(`${n} covered`, l.covered, 'share'); }
+  for (const s of plan.stays) { const n = `stays ${s.of} ${s.plate ?? ''}`; put(`${n} gone`, s.gone, 'share'); put(`${n} risen`, s.risen, 'share'); put(`${n} shortest`, s.shortest, 'other'); }
+  if (plan.samples) for (const [k, v] of Object.entries(plan.samples)) if (typeof v === 'number') put(`samples ${k}`, v, 'share');
+  return out;
+}
+function bad(plan) {
+  const wrong = [];
+  const walk = (o, at) => {
+    if (typeof o === 'number') { if (!Number.isFinite(o)) wrong.push(`${at}=${o}`); return; }
+    if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) { if (wrong.length > 4) return; walk(v, `${at}.${k}`); }
+  };
+  walk(plan, 'plan');
+  return wrong;
+}
+const HALF = [0.8, 0.5];
+/** Whether a ball fills all of the picture. */
+function ctxGround(list) {
+  for (const [k, v] of list) { if (!k.endsWith(' drawn as') || (v.value !== 'globe' && v.value !== 'ball')) continue; if ((list.get(k.replace(' drawn as', ' radius'))?.value ?? 0) > 1.2) return true; }
+  return false;
+}
+/** Whether a thing that is told of in one of two pictures lies at the border of it, so it may well have gone out or come in. */
+function atBorder(list, id) {
+  const x = list.get(`thing ${id} at[0]`)?.value; if (x === undefined) return undefined;
+  const [y, z, r] = [list.get(`thing ${id} at[1]`).value, list.get(`thing ${id} at[2]`).value, list.get(`thing ${id} radius`).value];
+  const by = 1 - (list.get('eye.perspective')?.value ?? 0) * z;
+  if (by < 0.05) return true;
+  return Math.abs(x / by) + Math.min(r / by, 1) > HALF[0] - 0.08 || Math.abs(y / by) + Math.min(r / by, 1) > HALF[1] - 0.08;
+}
+/** What differs between two pictures that follow one another by more than an even way would let it. */
+function compare(a, b, most = 0.12, times = 1) {
+  const found = [];
+  for (const n of new Set([...a.keys(), ...b.keys()])) {
+    const [x, y] = [a.get(n), b.get(n)];
+    const kind = (x ?? y).kind;
+    if (kind === 'share') {
+      const d = Math.abs((x?.value ?? 0) - (y?.value ?? 0));
+      if (d <= most) continue;
+      if (!x || !y) {
+        const id = /^(?:thing|point|orbit|lamp|shadow|strewn) (\S+)/.exec(n)?.[1];
+        if (id) { const at = atBorder(x ? a : b, id); if (at === true) continue; if (at === undefined && !n.startsWith('thing')) { const known = atBorder(x ? b : a, id); if (known !== false) continue; } }
+      }
+      // The sky goes once the ground of a ball hides all of it.
+      if (!y && n.startsWith('strewn') && [...b.keys()].some((k) => k.startsWith('globe ') || k.startsWith('eye.tilt')) && ctxGround(b)) continue;
+      found.push([n, d, x?.value, y?.value]);
+    }
+    else if (kind === 'level') { if (x && y && Math.abs(x.value - y.value) > 0.5) found.push([n, Math.abs(x.value - y.value), x.value, y.value]); }
+    else if (kind === 'log') { if (x && y && Math.abs(x.value - y.value) > 0.35) found.push([n, Math.abs(x.value - y.value), x.value, y.value]); }
+    else if (kind === 'angle' && !n.startsWith('eye.from') ) { if (x && y) { const d = Math.abs(((x.value - y.value + 540) % 360) - 180); if (d > 2) found.push([n, d, x.value, y.value]); } }
+  }
+  // Whatever shows keeps its place, but for the zoom.
+  for (const [n, x] of a) {
+    if (!n.endsWith(' at[0]') || !n.startsWith('thing ')) continue;
+    const base = n.slice(0, -6); const strong = Math.min(a.get(`${base} strength`)?.value ?? 0, b.get(`${base} strength`)?.value ?? 0);
+    if (strong < 0.05 || !b.has(n)) continue;
+    const was = [0, 1].map((i) => a.get(`${base} at[${i}]`).value * times); const is = [0, 1].map((i) => b.get(`${base} at[${i}]`).value);
+    if (Math.hypot(...was) > 1.2 && Math.hypot(...is) > 1.2) continue;
+    const d = Math.hypot(is[0] - was[0], is[1] - was[1]);
+    if (d > 0.06) found.push([`${base} moves`, d, was.map((v) => +v.toFixed(3)), is.map((v) => +v.toFixed(3))]);
+    const [r, q] = [a.get(`${base} radius`).value * times, b.get(`${base} radius`).value];
+    if (Math.max(r, q) > 0.004 && Math.abs(Math.log((q || 1e-9) / (r || 1e-9))) > 0.08) found.push([`${base} size`, Math.abs(Math.log((q || 1e-9) / (r || 1e-9))), r, q]);
+  }
+  return found;
+}
+return { leaves, bad, compare };

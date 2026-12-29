@@ -176,6 +176,28 @@ describe('trees', { timeout: PATIENCE }, () => {
     }
   });
 
+  test('darken nothing but what lies in their shadow, however deep the land is beside them', async () => {
+    const middle: Offset = [52, 0];
+    const lonely = await TownFromAbove.open(browser, (world) => {
+      const parts = world.parts.map((part) => {
+        if (part.kind !== 'ground') return part;
+        const tree = { stand: [[52, 0, 5, 4]] as const };
+        return {
+          ...part,
+          buildings: [],
+          bridges: [],
+          crowds: [{ name: 'tree', look: 'broadleaf', groups: [tree] }],
+        };
+      });
+      return { ...world, parts } as typeof world;
+    });
+    const plan = lonely.planAt(middle, lonely.noonOf(9000, middle), 24, 2);
+    const [grown, bare] = [await lonely.pictureOf(plan), await lonely.pictureOf({ ...plan, stays: [] })];
+    const places = changed(grown, bare, middle);
+    expect(places.length).toBeGreaterThan(1000);
+    expect(places.length).toBeLessThan(0.08 * placesIn(middle).length);
+  });
+
   test.each([
     ['their leaves', SUMMER, 32],
     // Bare wood is much darker than the lawn that is seen between it, so a twig more counts for more.

@@ -1,0 +1,17 @@
+// Runs all checks of `npm run verify` that are no tests: types, form, folders, links, limits and so on. It takes some seconds.
+//
+//   cp docs/handoff/plants-and-crowds/static-checks.ts.txt tools/verify/static-checks.ts
+//   node tools/verify/static-checks.ts
+import { resolve } from 'node:path';
+import { openRepository } from './repository.ts';
+import { checksOf } from './shares.ts';
+
+const repository = openRepository(resolve(import.meta.dirname, '../..'));
+const checks = checksOf('rest').filter(({ name }) => name !== 'tests');
+await Promise.all(
+  checks.map(async (check) => {
+    const { said, faults } = await check.run(repository);
+    console.log(faults.length ? 'FAILS' : 'ok', check.name, said, ...faults.map((fault) => `\n    ${fault}`));
+    if (faults.length) process.exitCode = 1;
+  }),
+);

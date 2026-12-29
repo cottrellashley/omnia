@@ -132,7 +132,12 @@ export function numberOfChange(gone: number): number {
 
 /** How far a spot with such a number has changed once a share of the time is gone, from 0 to 1. */
 export function changedBy(gone: number, number: number): number {
-  return Math.min(1, Math.max(0, (reachedBy(gone) - Math.min(LAST_CHANGE, number)) / NUMBERS_OF_CHANGE));
+  return changedAt(reachedBy(gone), number);
+}
+
+/** The same, once the number `reached` has been reached. */
+export function changedAt(reached: number, number: number): number {
+  return Math.min(1, Math.max(0, (reached - Math.min(LAST_CHANGE, number)) / NUMBERS_OF_CHANGE));
 }
 
 /** How far the ground rises for each metre, out of a number of a picture. Small slopes are told more finely than large ones. */

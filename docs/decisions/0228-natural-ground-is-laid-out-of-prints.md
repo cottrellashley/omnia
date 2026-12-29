@@ -47,10 +47,10 @@ The same estimate for all fifteen as they are now, in beats:
 | Dunes | 436 | 724 | 1,071 | 1,258 |
 | Bare rock | 437 | 685 | 1,199 | 1,456 |
 | Stones | 140 | 762 | 1,843 | 2,220 |
-| Mud | 187 | 516 | 711 | 902 |
+| Mud | 187 | 516 | 1,147 | 1,341 |
 | Tundra, and moss | 279 and 175 | 421 and 318 | 1,161 and 640 | 1,254 and 737 |
 | Bog, and old bog | 155 | 288 | 1,031 and 793 | 1,158 and 924 |
-| Floor of leaves, of needles and of ferns | 125 | 483 | 2,278, 1,728 and 1,662 | 2,760, 2,991 and 2,118 |
+| Floor of leaves, of needles and of ferns | 236 | 647 | 2,278, 1,728 and 1,662 | 2,760, 2,991 and 2,118 |
 | Wild grass | 120 | 420 | 1,316 | 1,397 |
 
 A thousand beats are about 4.4 ms for a whole picture of 5.8 million pixels on that chip. So a floor of needles from right above it would take some 13 ms, and is too heavy for the best quality there. `tests/kit/wilds/m1/weigh.ts` makes this estimate for any look.

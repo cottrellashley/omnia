@@ -30,9 +30,9 @@ export function tinyWorld(name: TinyWorld): World {
 }
 
 /** The first of them, with rules for the ground of its planet wherever nobody has described any. */
-export function worldWithMadeGround(): World {
+export function worldWithMadeGround(...more: readonly RecipeFile[]): World {
   const text = readFileSync(new URL('./made/typical.yaml', import.meta.url), 'utf8');
-  return worldIn([...filesOf('one'), { path: 'typical.yaml', text }]);
+  return worldIn([...filesOf('one'), { path: 'typical.yaml', text }, ...more]);
 }
 
 export function worldOfMatter(name: WorldOfMatter): World {

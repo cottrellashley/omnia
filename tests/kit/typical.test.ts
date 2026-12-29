@@ -74,10 +74,6 @@ test('no rain at all suits what asks for none, and not what asks for some', () =
 });
 
 test('of the things of a sort those stand that suit the place and the date, each as often as it is met', () => {
-  const thing = (name: string, more: Partial<TypicalThing>) => {
-    const size = { least: 1, most: 2 };
-    return { name, look: name, material: 'wood', sort: 'tree', high: size, wide: size, often: 1, ...more };
-  };
   const things = [
     thing('oak', { often: 3 }),
     thing('birch', {}),
@@ -87,6 +83,24 @@ test('of the things of a sort those stand that suit the place and the date, each
   ];
   expect(names(standingOn({ things }, { sort: 'tree' }, facts(-5)))).toEqual({ oak: 0.75, birch: 0.25 });
 });
+
+test('what there is only in some parts of a globe thins out at their borders, and is not there where nobody says the place', () => {
+  const west = { east: { least: -180, most: -30 }, north: { least: -60, most: 50 } };
+  const things = [thing('cactus', { onlyIn: [west, { north: { least: 80, most: 90 } }] }), thing('oak', {})];
+  const cactusAt = (...place: [east: number, north: number]) => {
+    return names(standingOn({ things }, { sort: 'tree' }, facts(0, 500, { place }))).cactus ?? 0;
+  };
+  expect([cactusAt(-110, 32), cactusAt(-180, 0), cactusAt(20, 90)]).toEqual([0.5, 0.5, 0.5]);
+  expect([cactusAt(20, 32), cactusAt(-110, 70)]).toEqual([0, 0]);
+  // At the border it is there half as often as the other one.
+  expect(cactusAt(-30, 0)).toBeCloseTo(1 / 3);
+  expect(names(standingOn({ things }, { sort: 'tree' }, facts(0)))).toEqual({ oak: 1 });
+});
+
+function thing(name: string, more: Partial<TypicalThing>): TypicalThing {
+  const size = { least: 1, most: 2 };
+  return { name, look: name, material: 'wood', sort: 'tree', high: size, wide: size, often: 1, ...more };
+}
 
 function names(all: readonly { readonly of: { readonly name: string }; readonly share: number }[]) {
   return Object.fromEntries(all.map(({ of, share }) => [of.name, share]));

@@ -171,7 +171,8 @@ describe('what lies under the middle of a picture', { timeout: PATIENCE }, () =>
     ['the leaves of a tree', SUMMER, [72.4, 84.1], 4, 7.5, 'leaf', 200],
     // Here its crown is more than 900 pixels wide, so that its finest twigs are out as well.
     ['the branches of a bare tree', WINTER, [72.4, 84.1], 3.6, 7.5, 'bark', 40],
-    ['a fir', WINTER, [216.4, 71.3], 4, 13, 'leaf', 100],
+    // From further away there is nothing but ink between two of its needles.
+    ['a fir', WINTER, [216.4, 71.3], 1.6, 13, 'needle', 100],
   ] as const)('is what the chip draws there: %s', async (_, day, place, width, up, part, many) => {
     const date = town.noonOf(day, place);
     const found = await heldAgainstPicture({ place, date, width, up });

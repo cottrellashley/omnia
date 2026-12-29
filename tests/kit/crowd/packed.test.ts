@@ -2,14 +2,14 @@ import { describe, expect, test } from 'vitest';
 import { shapeAt } from '../../../kit/templates/cover/packed.ts';
 import { bytesOfStretch, bytesOfTrees, someOfCrowdAt } from '../../../kit/templates/crowd/packed.ts';
 import { randomWholes } from '../../random.ts';
-import { someStretch, someTrees } from './some.ts';
+import { someLow, someStretch, someTrees } from './some.ts';
 
 /* What is on the ground by the many, as it lies on a page. */
 
 const random = randomWholes(18n);
 const packed = Array.from({ length: 1000 }, (_, at) => {
   if (at % 2 === 0) {
-    const some = someTrees(random);
+    const some = at % 8 === 0 ? someLow(random) : someTrees(random);
     return { some, bytes: bytesOfTrees(some) };
   }
   const some = someStretch(random);
