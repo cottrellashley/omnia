@@ -66,8 +66,8 @@ export interface Outside
   readonly ground?: GroundOutside;
   /** What stands on its ground, for each plate that carries any of it. Left out where nothing does. */
   readonly lives?: readonly LivesOutside[];
-  /** What its ground is like wherever nobody has described it. Left out where nobody says. */
-  readonly typical?: TypicalOutside;
+  /** The page with the rules of its ground wherever nobody has described it. Left out where nobody gives any. */
+  readonly typical?: PageLink;
   /**
    * The swarms and the clouds that are parts of it. All of them follows from these few words and the date, so nothing
    * more is ever asked for. Left out where it has none.
@@ -125,27 +125,6 @@ export interface HeightsLevels {
   /** No part of that ground lies lower than this, or higher than that, in metres above the ball. The ball lies between. */
   readonly lowest: number;
   readonly highest: number;
-}
-
-/** What has to be known of the rules for all other ground of a body to ask for the pages that are made from them (`made.ts`). */
-export interface TypicalOutside {
-  /** The page that holds the rules. */
-  readonly rules: PageLink;
-  /** Since when there is any such ground, and until when. */
-  readonly life: Life;
-  readonly heights: HeightsLevels;
-  /** Under which levels all that lies and stands on it is kept, from the coarsest on. */
-  readonly sets: readonly TypicalSet[];
-  /** All that covers any of it, from the lowest layer to the highest, and what that is made of. */
-  readonly layers: readonly (Substance | null)[];
-}
-
-/** What of a made ground is kept under the tiles of one level. */
-export interface TypicalSet {
-  readonly level: number;
-  /** The size in metres of the largest of it, and how far any of it reaches out of its tile. */
-  readonly largest: number;
-  readonly reach: number;
 }
 
 /** Where on a body a piece of ground lies, and which way on it is up in the picture. */

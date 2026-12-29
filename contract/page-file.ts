@@ -4,6 +4,7 @@ import { gridsIn, LOOK_PIXELS } from './grids.ts';
 import { fromGuesses, NUMBERS_IN_HEIGHTS } from './heights.ts';
 import { type Stays, staysIn } from './lives.ts';
 import { asRows, fromRows } from './lives-rows.ts';
+import type { HereMade } from './made.ts';
 import type { LayerOutlines } from './outlines.ts';
 import type { Child, LookEntry } from './outside.ts';
 import { rootAsRows, rootFromRows, thingAsRows, thingFromRows } from './outside-rows.ts';
@@ -12,6 +13,7 @@ import {
   contentHeader,
   directoryHeader,
   type HeightsHeader,
+  type HereHeader,
   hashOf,
   type LooksHeader,
   nameAt,
@@ -29,7 +31,7 @@ import { fromFolded, type Picture } from './pictures.ts';
 import { type Reader, read } from './reading.ts';
 import { type OpenSpecimen, type SpecimenOnPage, specimenIn } from './specimen-page.ts';
 import { TILE_PIXELS } from './tiles.ts';
-import type { Typical } from './typical.ts';
+import type { TypicalGround } from './typical.ts';
 
 /*
  * A page in its file.
@@ -66,7 +68,8 @@ export type Content =
   | { readonly header: OutlinesHeader; readonly layers: readonly LayerOutlines[] }
   | { readonly header: StaysHeader; readonly stays: Stays }
   | { readonly header: SpecimenHeader; readonly specimen: OpenSpecimen }
-  | { readonly header: TypicalHeader; readonly typical: Typical };
+  | { readonly header: TypicalHeader; readonly typical: TypicalGround }
+  | { readonly header: HereHeader; readonly here: HereMade };
 
 /** Lays out a page. Grids are written as `asDifferences` gives them, stays as `asColumns` does, and a picture as `asFolded` and `timesAsFolded`. */
 export function layOut(
@@ -161,7 +164,7 @@ export async function contentIn(name: PageName, page: Uint8Array<ArrayBuffer>): 
   // The hash says that these are the bytes that the cook wrote, and the cook writes no other form in this version.
   const entries: unknown = JSON.parse(textOf(list));
   if (header.holds === 'typical') {
-    const [typical] = entries as readonly [Typical];
+    const [typical] = entries as readonly [TypicalGround];
     return { value: { header, typical } };
   }
   if (header.holds === 'outlines') return { value: { header, layers: entries as readonly LayerOutlines[] } };

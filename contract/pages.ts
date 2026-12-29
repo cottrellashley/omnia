@@ -1,4 +1,5 @@
 import { type Id, id } from './names.ts';
+import type { HeightsLevels, Substance } from './outside.ts';
 import { list, name, number, oneOf, optional, type Reader, record, refuse, under, words } from './reading.ts';
 import { type Tile, tile } from './tiles.ts';
 import type { ExactDate } from './time/dates.ts';
@@ -169,15 +170,43 @@ export interface SpecimenHeader {
   readonly cells: number;
 }
 
-/** The head of a page with the rules for all ground of a body that nobody has described. */
+/**
+ * The head of a page with the rules for all ground of a globe that nobody has described. It says all that has to be known to
+ * ask for the pages that are made from them (`made.ts`).
+ */
 export interface TypicalHeader {
   readonly contract: typeof VERSION;
   readonly holds: 'typical';
   readonly of: Id;
-  /** The radius of the body in metres. */
+  /** The radius of the globe in metres. */
   readonly radius: number;
-  /** The first date on which there is any such ground. */
+  /** A date that lies before all such ground. */
   readonly since: ExactDate;
+  /** The dates on which the rules or the climate change, in order. */
+  readonly steps: readonly ExactDate[];
+  /** The layers of its maps that say what is there, by their names. */
+  readonly layers: readonly string[];
+  readonly heights: HeightsLevels;
+  /** Under which levels all that lies and stands on it is kept, from the coarsest on. */
+  readonly sets: readonly TypicalSet[];
+  /** What each of its covers is made of, in the order of the rules. */
+  readonly covers: readonly Substance[];
+}
+
+/** The head of a page that says what is there on a piece of a globe (`made.ts`). It is made by the visitor's machine alone. */
+export interface HereHeader {
+  readonly contract: typeof VERSION;
+  readonly holds: 'here';
+  readonly of: Id;
+  readonly tile: Tile;
+}
+
+/** What of such a ground is kept under the tiles of one level. */
+export interface TypicalSet {
+  readonly level: number;
+  /** The size in metres of the largest of it, and how far any of it reaches out of its tile. */
+  readonly largest: number;
+  readonly reach: number;
 }
 
 const contentSort = oneOf(
@@ -281,6 +310,26 @@ const typicalHeader = record<TypicalHeader>({
   of: id,
   radius: number('metres, more than 0', (length) => length > 0),
   since: exactDate,
+  steps: list(exactDate, 0),
+  layers: list(name, 0),
+  heights: record<HeightsLevels>({
+    coarsest: count,
+    finest: count,
+    lowest: number('metres', Number.isFinite),
+    highest: number('metres', Number.isFinite),
+  }),
+  sets: list(
+    record<TypicalSet>({
+      level: count,
+      largest: number('metres, more than 0', (length) => length > 0),
+      reach: number('metres, 0 or more', (length) => length >= 0),
+    }),
+    0,
+  ),
+  covers: list(
+    record<Substance>({ material: name, state: optional(name) }),
+    0,
+  ),
 });
 
 const contentHeaders = {

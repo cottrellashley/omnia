@@ -2,34 +2,116 @@ import type { Id } from './names.ts';
 import type { PageName } from './pages.ts';
 import type { Carrier } from './places.ts';
 import type { Tile } from './tiles.ts';
+import {
+  addSpan,
+  type ExactDate,
+  rightBefore,
+  spanBetween,
+  spanOf,
+  toNanoseconds,
+} from './time/dates.ts';
+import { notchAt, shareGone } from './time/notches.ts';
 
 /*
  * Pages that nobody cooks.
  *
  * Where no recipe tells of the ground, the visitor's own machine makes it: its heights, what covers it and what stands on
- * it. It goes by the rules of the body (`typical.ts`) and by what is known of the place at the date. Such a page has the
- * form of a cooked one, so whoever draws it cannot tell the two apart.
+ * it. It goes by the rules of the globe (`typical.ts`), by its climate and by what its maps show at the date. Such a page
+ * has the form of a cooked one, so whoever draws it cannot tell the two apart.
  *
  * Its name says all that it is made from. So one name is one page, on every machine and whichever way a visitor came, and
  * nobody has to look anything up to ask for it. The name of a cooked page is a hash, and never looks like that.
+ *
+ * It takes two steps. First comes a page of what is there, for a piece of the globe some tens of kilometres wide: which
+ * surface its maps show in each part of it, and which kinds of ground the climate brings there. It is asked for again
+ * whenever the date has gone a little further. What it says is a text, and that text is a part of the name of every page of
+ * the ground itself. So as long as nothing changes at a place, no date gives its ground another name.
  */
-export interface Made {
+export type Made = HereToMake | GroundToMake;
+
+/** What is asked of a page that says what is there. */
+export interface HereToMake {
+  readonly holds: 'here';
+  readonly of: Id;
+  /** The page with the rules of the globe, and the one with its climate, where it has one. */
+  readonly rules: PageName;
+  readonly climate?: PageName;
+  /** Which part of the dates it is, by `partAt`. */
+  readonly when: number;
+  /** What the maps show there, from the highest down. The first that covers a place says what it is. */
+  readonly sheets: readonly Sheet[];
+  /** A piece of the globe at the level `CELL`, cut along the axes of what carries the ground. */
+  readonly tile: Tile;
+}
+
+/** What is asked of a page with a part of the ground itself. */
+export interface GroundToMake {
   readonly holds: 'heights' | 'stays';
   readonly of: Id;
-  /** The page with the rules of the body. */
   readonly rules: PageName;
   /** The plate that its places are counted along, or `none`. */
   readonly plate: Carrier;
   readonly tile: Tile;
-  /** Which of the stretches of dates of the rules it is made for, counted from 0. */
-  readonly piece: number;
+  /** What is there, as a page of what is there says it. */
+  readonly here: string;
+}
+
+/** The level of the pieces that a page of what is there is made for. On a body like the Earth one is some 40 km wide. */
+export const CELL = 8;
+/** It tells what is there for so many parts of its piece each way. */
+export const PARTS_ACROSS = 16;
+
+/** What such a page says. */
+export interface HereMade {
+  /** For each part, by rows from the bottom up, which of the texts tells what is there. */
+  readonly parts: Uint8Array<ArrayBuffer>;
+  /** The first goes for all of the piece at once. Each of the others goes for parts that have one surface alone. */
+  readonly texts: readonly string[];
+}
+
+/** One layer of a map, or the picture under all of them, over a piece of a globe. */
+export type Sheet = LayerOver | PictureOver;
+
+export interface LayerOver {
+  readonly layer: string;
+  /** How the places of the ground lie on the tiles of the layer, where the two are cut along other axes. */
+  readonly turned?: Turned;
+  readonly tiles: readonly TileOver[];
+}
+
+/** Three axes of the ground, each told along the axes of the layer. */
+export type Turned = readonly [
+  ...(readonly [number, number, number]),
+  ...(readonly [number, number, number]),
+  ...(readonly [number, number, number]),
+];
+
+/** What a tile of a layer shows: the grid of a page, or that all of it is covered, or nothing of it. */
+export type GridOver = PageName | 'whole' | 'nothing';
+
+export interface TileOver {
+  readonly tile: Tile;
+  readonly now: GridOver;
+  /** What that goes over into, and how far it has gone, in parts of `STEPS_GONE`. */
+  readonly next?: GridOver;
+  readonly gone?: number;
+}
+
+export const STEPS_GONE = 16;
+
+/** The picture of the ground, by its shore and by what of it changes with the date. */
+export interface PictureOver {
+  readonly picture: readonly { readonly tile: Tile; readonly page: PageName }[];
+  /** How much of the most ice there ever was lies there, in parts of 255. */
+  readonly ice: number;
+  /** How high the sea stands over where the picture has it, in metres. */
+  readonly sea: number;
 }
 
 const MADE = 'made';
 
-export function nameOfMade({ holds, of, rules, plate, tile, piece }: Made): PageName {
-  const { face, level, x, y } = tile;
-  return `${MADE} ${JSON.stringify([holds, of, rules, plate, face, level, x, y, piece])}`;
+export function nameOfMade(made: Made): PageName {
+  return `${MADE} ${JSON.stringify(made)}`;
 }
 
 export function isMade(name: PageName): boolean {
@@ -38,6 +120,26 @@ export function isMade(name: PageName): boolean {
 
 /** What a page is made from, by its name. */
 export function madeFrom(name: PageName): Made {
-  const [holds, of, rules, plate, face, level, x, y, piece] = JSON.parse(name.slice(MADE.length + 1));
-  return { holds, of, rules, plate, tile: { face, level, x, y }, piece };
+  return JSON.parse(name.slice(MADE.length + 1));
+}
+
+/** The dates between two steps are cut into so many parts, and what is there is told anew for each. */
+export const PARTS_OF_A_STEP = 4;
+
+/** Which part of the dates a date lies in. What comes before the first of the steps, and after the last, is one part each. */
+export function partAt(steps: readonly ExactDate[], date: ExactDate): number {
+  const step = notchAt(steps, date);
+  const [from, to] = [steps[step], steps[step + 1]];
+  const part = from && to ? Math.floor(PARTS_OF_A_STEP * shareGone(from, to, date)) : 0;
+  return PARTS_OF_A_STEP * (step + 1) + Math.min(PARTS_OF_A_STEP - 1, part);
+}
+
+/** The date that stands for a part: its middle. */
+export function dateOfPart(steps: readonly ExactDate[], when: number): ExactDate {
+  const step = Math.floor(when / PARTS_OF_A_STEP) - 1;
+  const [from, to] = [steps[step], steps[step + 1]];
+  if (!from) return to ? rightBefore(to) : { day: 0, nanoseconds: 0 };
+  if (!to) return from;
+  const halves = BigInt(2 * (when % PARTS_OF_A_STEP) + 1);
+  return addSpan(from, spanOf(toNanoseconds(spanBetween(from, to)) * halves, BigInt(2 * PARTS_OF_A_STEP)));
 }

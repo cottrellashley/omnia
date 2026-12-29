@@ -1,0 +1,141 @@
+import { type Climate, type ClimateHere, climateAt } from '../../../contract/climates.ts';
+import { dateOfPart, type HereMade, type HereToMake, PARTS_ACROSS, type Sheet } from '../../../contract/made.ts';
+import type { TypicalHeader } from '../../../contract/pages.ts';
+import { pairOf } from '../../../contract/plane.ts';
+import { directionIn, pixelAt, TILE_PIXELS, type Tile } from '../../../contract/tiles.ts';
+import type { ExactDate } from '../../../contract/time/dates.ts';
+import { SURFACES, type Surface, type TypicalGround } from '../../../contract/typical.ts';
+import { kindsAt, standingOn } from '../../typical.ts';
+import { type PagesOfMaps, placeIn, STRAYS, surfacesIn } from './surfaces.ts';
+
+/*
+ * What is there on a piece of a globe at a date: which surface the maps show in each part of it, and which kinds of ground
+ * the climate brings to each surface. `contract/made.ts` says what this is for.
+ */
+
+/** What is there, as the name of a page of the ground carries it. */
+export interface Here {
+  readonly surfaces: readonly SurfaceHere[];
+  /** What tells the surfaces apart, where there is more than one. */
+  readonly sheets?: readonly Sheet[];
+}
+
+/** One surface, with the kinds of ground that it has there and with what stands on them. */
+export interface SurfaceHere {
+  readonly is: Surface;
+  readonly kinds: readonly AtCorners[];
+  readonly things: readonly AtCorners[];
+}
+
+/**
+ * How much of a place something has, in parts of 255, in the corners of a piece at the level `CELL`: in the two at the
+ * bottom from the left to the right, and then in the two at the top. The first number is its place in the rules.
+ */
+export type AtCorners = readonly [which: number, number, number, number, number];
+
+/** A climate for a globe of which nobody knows any. Whatever asks for nothing suits it. */
+const NO_CLIMATE: ClimateHere = { coldest: 0, warmest: 0, rain: 0 };
+
+/** A part lies all in one surface where no line comes so near to it, in metres: what is there reaches a little over it. */
+const NEAR = 500 + 2 * STRAYS;
+
+export interface ToSayWhatIsHere {
+  readonly rules: TypicalGround;
+  readonly climate?: Climate;
+  readonly pages: PagesOfMaps;
+}
+
+export function hereMade(
+  { tile, when, sheets }: Pick<HereToMake, 'tile' | 'when' | 'sheets'>,
+  { radius, steps }: Pick<TypicalHeader, 'radius' | 'steps'>,
+  { rules, climate, pages }: ToSayWhatIsHere,
+): HereMade {
+  const found = surfacesOn(tile, sheets, rules, radius, pages);
+  const date = dateOfPart(steps, when);
+  const climates = CORNERS.map(([x, y]) => {
+    return climate ? climateAt(climate, date, pairOf(directionIn(tile, x, y))) : NO_CLIMATE;
+  });
+  const told = new Map([...found.all].map((is) => [is, surfaceHere(SURFACES[is] as Surface, rules, climates, date)]));
+  const surfaces = [...told.values()];
+  const alone = [...told.entries()];
+  return {
+    parts: Uint8Array.from(found.parts, (is) => (is < 0 ? 0 : alone.findIndex(([other]) => other === is) + 1)),
+    texts: [
+      JSON.stringify({ surfaces, ...(surfaces.length > 1 && { sheets }) } satisfies Here),
+      ...surfaces.map((one) => JSON.stringify({ surfaces: [one] } satisfies Here)),
+    ],
+  };
+}
+
+const CORNERS = [
+  [0, 0],
+  [1, 0],
+  [0, 1],
+  [1, 1],
+] as const;
+
+function surfaceHere(
+  is: Surface,
+  rules: TypicalGround,
+  climates: readonly ClimateHere[],
+  date: ExactDate,
+): SurfaceHere {
+  const kinds = atCorners(rules.kinds, climates, (climate) => kindsAt(rules, { surface: is, climate, date }));
+  const sorts = new Set(kinds.flatMap(([which]) => rules.kinds[which]?.stands.map(({ sort }) => sort) ?? []));
+  const things = [...sorts].flatMap((sort) => {
+    return atCorners(rules.things, climates, (climate) => standingOn(rules, { sort }, { climate, date }));
+  });
+  return { is, kinds, things };
+}
+
+/** How much each of a list has in every corner. What has nothing in any of them is left out. */
+function atCorners<Of>(
+  all: readonly Of[],
+  climates: readonly ClimateHere[],
+  shared: (climate: ClimateHere) => readonly { readonly of: Of; readonly share: number }[],
+): readonly AtCorners[] {
+  const corners = climates.map(shared);
+  return all.flatMap((of, which): AtCorners[] => {
+    const shares = corners.map((there) => Math.round(255 * (there.find((one) => one.of === of)?.share ?? 0)));
+    return shares.some((share) => share > 0) ? [[which, ...shares] as unknown as AtCorners] : [];
+  });
+}
+
+/** Which surface each part has, or -1 where a line runs through it or near it, and all that there are. */
+function surfacesOn(
+  tile: Tile,
+  sheets: readonly Sheet[],
+  rules: TypicalGround,
+  radius: number,
+  pages: PagesOfMaps,
+): { readonly parts: readonly number[]; readonly all: ReadonlySet<number> } {
+  const across = 2 * PARTS_ACROSS + 1;
+  const apart = (pixelAt(radius, tile.level) * TILE_PIXELS) / (across - 1);
+  const insideOf = surfacesIn(sheets, rules, { radius, pages, apart });
+  const inside = new Float64Array(SURFACES.length);
+  // No place of a part is further than this from the nearest one that is asked about.
+  const between = apart / Math.SQRT2;
+  const all = new Set<number>();
+  const places = Array.from({ length: across * across }, (_, at) => {
+    const [x, y] = [(at % across) / (across - 1), Math.floor(at / across) / (across - 1)];
+    insideOf(placeIn(tile, x, y), inside);
+    let is = 0;
+    for (let other = 1; other < inside.length; other += 1) {
+      if ((inside[other] as number) > (inside[is] as number)) is = other;
+    }
+    all.add(is);
+    return (inside[is] as number) > NEAR + between ? is : -1 - is;
+  });
+  const parts = Array.from({ length: PARTS_ACROSS * PARTS_ACROSS }, (_, part) => {
+    const [x, y] = [2 * (part % PARTS_ACROSS), 2 * Math.floor(part / PARTS_ACROSS)];
+    const first = places[y * across + x] as number;
+    for (let up = 0; up < 3; up += 1) {
+      for (let right = 0; right < 3; right += 1) {
+        if (places[(y + up) * across + x + right] !== first) return -1;
+      }
+    }
+    return Math.max(-1, first);
+  });
+  return { parts, all };
+}
+
