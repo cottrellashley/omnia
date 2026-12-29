@@ -225,6 +225,7 @@ function leavesNear(crown: number, [right, up]: readonly [number, number], reach
     if ((right - seen[0]) ** 2 + (up - seen[1]) ** 2 > (1.22 * size + reach) ** 2) continue;
     const places = placesOf(crown, clump);
     for (let at = 0; at < LEAVES; at += 1) {
+      if (!isLeaf(crown, at)) continue;
       const x = places[3 * at] as number;
       const y = places[3 * at + 1] as number;
       if ((right - x) * (right - x) + (up - y) * (up - y) > reach * reach) continue;
@@ -233,6 +234,11 @@ function leavesNear(crown: number, [right, up]: readonly [number, number], reach
     }
   }
   return near;
+}
+
+/** A flat crown has two leaves of every five. Its pads are thin, so most of its leaves show from outside. */
+function isLeaf(crown: number, which: number): boolean {
+  return crown < ROUND_ONES || which % 5 < 2;
 }
 
 /** The places of all leaves of the clumps that somebody asked for last, by the number of the clump among all crowns. */

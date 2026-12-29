@@ -154,7 +154,6 @@ fn leaf_on_spray(crown: u32, which: u32, growth: Growth) -> SprayLeaf {
   }
   let more = strewn(vec3u(crown, which, 62));
   let goes = strip.ends - strip.starts;
-  let aside = normalize(vec3f(goes.y, -goes.x, 0.0001));
   let is_pair = growth.lies == LIE_IN_PAIRS;
   let together = select(max(growth.rings, 1), 2, is_pair);
   let rows = growth.leaves / together;
@@ -162,6 +161,7 @@ fn leaf_on_spray(crown: u32, which: u32, growth: Growth) -> SprayLeaf {
   let share = (f32(row) + 0.5 + select(0.4, 0.0, growth.rings > 0) * (dice.x - 0.5)) / f32(rows);
   let at = mix(growth.bare, 1, share);
   let ahead = normalize(heads(strip, at));
+  let aside = at_right_angles(normalize(vec3f(goes.y, -goes.x, 0.0001)), ahead);
   let over = cross(aside, ahead);
   let leans = mix(growth.leans.x, growth.leans.y, share) + 0.12 * (dice.y - 0.5);
   let round = select(GOLDEN * f32(own), TURN * f32(own % together) / f32(together) + 0.7 * f32(row), growth.rings > 0);
@@ -195,7 +195,7 @@ fn piece_of_blade(strip: Strip, own: u32, growth: Growth, dice: vec3f) -> SprayL
   let long = distance(begins, ends);
   let points = (ends - begins) / long;
   let all = strip.ends - strip.starts;
-  let over = cross(normalize(vec3f(all.y, -all.x, 0.0001)), points);
+  let over = normalize(cross(vec3f(all.y, -all.x, 0.0001), points));
   let place = 0.5 * (begins + ends);
   let half = vec2f(0.53 * long, growth.leaf.y * mix(0.75, 1.2, dice.x) * pow(NARROWER, f32(own)));
   let light = mix(0.72, 1.28, dice.z) * mix(0.8, 1.14, f32(own) / f32(growth.leaves));

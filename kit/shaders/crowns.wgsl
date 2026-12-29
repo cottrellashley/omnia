@@ -27,8 +27,9 @@ fn paint(@builtin(vertex_index) corner: u32, @builtin(instance_index) which: u32
   let side = vec2f(vec2u(corner, corner >> 1) & vec2u(1)) * 2 - 1;
   if own < OF_LIMBS { return limb(strip_of(crown, own / PIECES, form), own % PIECES, side); }
 
-  let leaf = leaf_of(crown, own - OF_LIMBS, form);
   var painted: Painted;
+  if !is_leaf(own - OF_LIMBS, form) { return painted; }
+  let leaf = leaf_of(crown, own - OF_LIMBS, form);
   let seen = as_seen(leaf.place);
   painted.at = vec4f((seen.xy + corner_of(leaf, side)) / REACHES, 0.5 + 0.4 * seen.z / REACHES, 1);
   painted.faces = as_seen(normalize(leaf.faces)).xy;
@@ -213,6 +214,7 @@ fn keep(@builtin(global_invocation_id) at: vec3u) {
   let form = form_of(crown);
   var many = 0u;
   for (var which = 0u; which < CLUMPS * LEAVES && many < SHOWN; which += 1) {
+    if !is_leaf(which, form) { continue; }
     let leaf = leaf_of(crown, which, form);
     let seen = as_seen(leaf.place);
     var shows = false;

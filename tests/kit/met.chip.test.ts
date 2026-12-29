@@ -1,11 +1,14 @@
 import { resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { numberOfCrowd } from '../../kit/looks/crowds.ts';
+import { growthIn, longOf, OUTLINES, PICTURES } from '../../kit/looks/plants.ts';
 import { CROWNS } from '../../kit/shaders/pieces.ts';
 import { KINDS } from '../../kit/templates/crowd/kinds.ts';
 import { frontAt, stripsIn } from '../../kit/templates/crowd/leaves.ts';
 import { posed } from '../../kit/templates/crowd/met.ts';
 import { ABOUT_A_SORT, closeShapeOf, modelsForChip } from '../../kit/templates/crowd/models.ts';
+import { insideOf } from '../../kit/templates/crowd/outlines.ts';
+import { leavesOf, stalksOf } from '../../kit/templates/crowd/sprays.ts';
 import { type OpenPage, type PinnedBrowser, startBrowser } from '../../tools/browser/browser.ts';
 import { randomWholes } from '../random.ts';
 
@@ -27,10 +30,21 @@ beforeAll(async () => {
 }, PATIENCE);
 afterAll(() => browser?.close());
 
+/** A number of 16 bits, as the chip packs it. */
+function fromHalf(bits: number): number {
+  const [power, rest] = [Math.floor(bits / 2 ** 10) % 2 ** 5, bits % 2 ** 10];
+  return power === 0 ? rest / 2 ** 24 : (1 + rest / 2 ** 10) * 2 ** (power - 15);
+}
+
 /** To the right, up in the picture and toward the eye, which looks down at 45 degrees. */
 function asSeen([right, ahead, up]: readonly [number, number, number]): readonly number[] {
   return [right, (ahead + up) / Math.SQRT2, (up - ahead) / Math.SQRT2];
 }
+
+/** The crowns whose leaves lie along stalks. All others have theirs in clumps. */
+const onStalks = Array.from({ length: PICTURES }, (_, picture) => picture).filter((picture) => {
+  return growthIn(picture).lies !== 'in clumps';
+});
 
 /** The picture of a crown reaches so far to every side, in halves of the crown's width. */
 const REACHES = 1.15;
@@ -75,13 +89,79 @@ describe('the rules that stand in the kit twice', { timeout: PATIENCE }, () => {
         return Math.abs((step < 2 ** 15 ? step : step - 2 ** 16) / 16384 - part);
       });
       const widths = wide.map((part, nth) => {
-        return Math.abs(half(own[5] as number, nth as 0 | 1) / 65535 / 16 - part);
+        return Math.abs(fromHalf(half(own[5] as number, nth as 0 | 1)) - part);
       });
       return Math.max(...apart, ...widths);
     });
     // A crown is some 10 m wide, so this is about 2 mm.
     expect(Math.max(...furthest)).toBeLessThan(0.0005);
   });
+
+  test.each(onStalks)('the leaves and the stalks of crown %i grow where the chip has them', async (crown) => {
+    const [leaves, stalks] = await shown.page.evaluate(
+      (which) => Promise.all([globalThis.met.spray(which, 'leaves'), globalThis.met.spray(which, 'stalks')]),
+      crown,
+    );
+    expect(shown.faults).toEqual([]);
+    const long = longOf(growthIn(crown).tall);
+    const flat = (seen: readonly number[]) => seen.map((part, axis) => (axis === 0 ? part : part / long));
+    const isThere = (told: readonly number[]) => (told[11] as number) > 0;
+    const apart = (one: readonly number[], other: readonly number[]) => {
+      return Math.hypot(...one.map((part, at) => part - (other[at] as number)));
+    };
+
+    const onChip = (leaves as number[][]).filter(isThere);
+    const own = [...leavesOf(crown)];
+    expect(onChip.length).toBe(own.length);
+    let [offPlace, offWay, offLook, offSize] = [0, 0, 0, 0];
+    for (const [at, { place, points, faces, half }] of own.entries()) {
+      const told = onChip[at] as number[];
+      const looks = asSeen(faces);
+      // Leaves have two sides alike, and the chip keeps the one that the eye sees.
+      const side = (looks[2] as number) < 0 ? -1 : 1;
+      offPlace = Math.max(offPlace, apart(told.slice(0, 3), flat(asSeen(place))));
+      offWay = Math.max(offWay, apart(told.slice(3, 6), asSeen(points)));
+      // Of one that is seen from its edge either side may be the one.
+      if (Math.abs(looks[2] as number) > 0.02)
+        offLook = Math.max(
+          offLook,
+          apart(
+            told.slice(6, 9),
+            looks.map((part) => side * part),
+          ),
+        );
+      offSize = Math.max(offSize, ...half.map((part, nth) => Math.abs((told[9 + nth] as number) / part - 1)));
+    }
+    // The chip counts with fewer digits. That tells most for the thousands of leaves of a cushion of moss, which is some 10 cm
+    // wide.
+    expect(offPlace).toBeLessThan(0.002);
+    expect(offWay).toBeLessThan(0.03);
+    expect(offLook).toBeLessThan(0.05);
+    expect(offSize).toBeLessThan(0.06);
+
+    const strips = stalksOf(crown);
+    expect((stalks as number[][]).filter(isThere).length).toBe(strips.length);
+    for (const [at, { starts, bends, ends, wide, isRound }] of strips.entries()) {
+      const told = (stalks as number[][])[at] as number[];
+      const places = [starts, bends, ends].flatMap((place) => flat(asSeen(place)));
+      expect(apart(told.slice(0, 11), [...places, ...wide])).toBeLessThan(0.0015);
+      expect(told[11]).toBe(isRound ? 2 : 1);
+    }
+  });
+
+  test.each(OUTLINES.map((name, which) => [name, which] as const).slice(3))(
+    'the outline of %s runs where the chip has it',
+    async (name, which) => {
+      const onChip = await shown.page.evaluate((which) => globalThis.met.outline(which), which);
+      expect(shown.faults).toEqual([]);
+      const side = Math.sqrt(onChip.length);
+      const furthest = onChip.map((inside, at) => {
+        const place = [at % side, Math.floor(at / side)].map((own) => ((own + 0.5) / side) * 2 - 1);
+        return Math.abs(inside - insideOf(name, place as [number, number]));
+      });
+      expect(Math.max(...furthest)).toBeLessThan(0.002);
+    },
+  );
 
   test('the limbs of whoever walks swing as the chip has them, and those of a horse', async () => {
     const { rows } = await modelsForChip(async () => {});

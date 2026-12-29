@@ -141,7 +141,7 @@ export const GROWTHS = [
     starts: [0.26, 0.14],
     spread: 0.035,
     rises: [1.4, -0.32],
-    long: [0.78, 0.98],
+    long: [0.76, 0.95],
     sags: [0.22, 0.46],
     bare: 0.14,
     stalk: [0.017, 0.004],

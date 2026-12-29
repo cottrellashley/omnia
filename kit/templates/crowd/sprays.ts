@@ -185,8 +185,6 @@ function leafOfSpray(crown: number, which: number, growth: Growth): LeafOfSpray 
   const ofStalk = strewn(crown, of, 63);
   if (growth.lies === 'on ribs') return onRib(strip, own, growth, dice);
   if (growth.lies === 'as blades') return ofBlade(strip, own, growth, ofStalk);
-  const goes = way(strip.starts, strip.ends);
-  const aside = ofLength1([goes[1], -goes[0], 0.0001]);
   if (growth.lies === 'at ends') {
     const points = ofLength1(heads(strip, 1));
     const half = [growth.leaf[0] * mix(0.8, 1.1, dice[0]), growth.leaf[1] * mix(0.8, 1.1, dice[0])] as const;
@@ -201,6 +199,8 @@ function leafOfSpray(crown: number, which: number, growth: Growth): LeafOfSpray 
   const share = (row + 0.5 + (growth.rings > 0 ? 0 : 0.4) * (dice[0] - 0.5)) / rows;
   const at = mix(growth.bare, 1, share);
   const ahead = ofLength1(heads(strip, at));
+  const goes = way(strip.starts, strip.ends);
+  const aside = atRightAngles(ofLength1([goes[1], -goes[0], 0.0001]), ahead);
   const over = crossed(aside, ahead);
   const leans = mix(growth.leans[0], growth.leans[1], share) + 0.12 * (dice[1] - 0.5);
   const round = growth.rings > 0 ? ROUND * ((own % together) / together) + 0.7 * row : GOLDEN * own;
@@ -230,7 +230,7 @@ function ofBlade(strip: Strip, own: number, growth: Growth, dice: Corner): LeafO
   const long = Math.hypot(...goes);
   const points = ofLength1(goes);
   const all = way(strip.starts, strip.ends);
-  const over = crossed(ofLength1([all[1], -all[0], 0.0001]), points);
+  const over = ofLength1(crossed([all[1], -all[0], 0.0001], points));
   const place: Corner = each((axis) => 0.5 * (begins[axis] + ends[axis]));
   const half = [0.53 * long, growth.leaf[1] * mix(0.75, 1.2, dice[0]) * NARROWER ** own] as const;
   return {

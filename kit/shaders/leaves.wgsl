@@ -82,6 +82,11 @@ struct Leaf {
   falls: f32,
 }
 
+// A flat crown has two leaves of every five. Its pads are thin, so most of its leaves show from outside.
+fn is_leaf(which: u32, form: Form) -> bool {
+  return !form.is_flat || which % 5 < 2;
+}
+
 // One of the leaves of a crown. The first LEAVES of them are in the first clump, and so on.
 fn leaf_of(crown: u32, which: u32, form: Form) -> Leaf {
   let grown = clump_of(crown, which / LEAVES, form);
