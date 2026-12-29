@@ -59,6 +59,13 @@ test('what is known counts before the climate, unless none of it can be there', 
   expect(names(kindsAt({ kinds }, facts(30, 500, { known: never })))).toEqual({ warm: 1 });
 });
 
+test('an ice sheet that is known lies on what a map shows as land', () => {
+  const kinds = [WARM, kind('ice', { on: ['ice on land'] })];
+  const known = [{ kind: 'ice', share: 1 }];
+  expect(names(kindsAt({ kinds }, facts(30, 500, { known })))).toEqual({ ice: 1 });
+  expect(names(kindsAt({ kinds }, facts(30)))).toEqual({ warm: 1 });
+});
+
 test('no rain at all suits what asks for none, and not what asks for some', () => {
   const dry: Suits = { rain: { least: 0, most: 100 } };
   expect(suitedTo(dry, { coldest: 0, warmest: 0, rain: 0 })).toBe(1);

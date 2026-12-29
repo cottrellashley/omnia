@@ -23,7 +23,10 @@ export interface Facts {
   readonly surface: Surface;
   readonly climate: ClimateHere;
   readonly date: ExactDate;
-  /** The kinds that somebody knows to have been there, with their shares. Then the climate has no say in it. */
+  /**
+   * The kinds that somebody knows to have been there, with their shares. Then the climate has no say in it. A map may show
+   * an ice sheet as land, so what is known can lay ice on land too.
+   */
   readonly known?: readonly { readonly kind: string; readonly share: number }[];
 }
 
@@ -36,11 +39,15 @@ export interface Shared<Of> {
 /** The kinds of ground at a place, from the one with the largest share down. There are none where no kind suits it. */
 export function kindsAt({ kinds }: Pick<TypicalGround, 'kinds'>, facts: Facts): Shared<KindOfGround>[] {
   const { surface, climate, date, known } = facts;
-  const there = kinds.filter(({ on, life }) => on.includes(surface) && (!life || isThere(date, life)));
-  const named = there.map((of) => ({ of, share: known?.find(({ kind }) => kind === of.name)?.share ?? 0 }));
+  const inTime = kinds.filter(({ life }) => !life || isThere(date, life));
+  const named = inTime.filter(
+    ({ on }) => on.includes(surface) || (surface === 'land' && on.includes('ice on land')),
+  );
+  const shares = named.map((of) => ({ of, share: known?.find(({ kind }) => kind === of.name)?.share ?? 0 }));
   // What is known may name kinds that this globe has not, or none that can lie on such a surface.
-  if (named.some(({ share }) => share > 0)) return sharedOut(named);
-  return sharedOut(there.map((of) => ({ of, share: of.onlyKnown ? 0 : suitedTo(of, climate) })));
+  if (shares.some(({ share }) => share > 0)) return sharedOut(shares);
+  const there = inTime.filter(({ on, onlyKnown }) => !onlyKnown && on.includes(surface));
+  return sharedOut(there.map((of) => ({ of, share: suitedTo(of, climate) })));
 }
 
 /** The things of the sort that a kind of ground asks for, by how often each of them is met there. */

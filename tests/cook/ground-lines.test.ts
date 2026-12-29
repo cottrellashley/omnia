@@ -3,7 +3,7 @@ import type { Ground } from '../../contract/ground.ts';
 import type { Offset } from '../../contract/plane.ts';
 import { blockOf } from '../../cook/block.ts';
 import { bordersOf } from '../../cook/ground/borders.ts';
-import { cornersOf, stripAlong } from '../../cook/ground/lines.ts';
+import { breadthOf, cornersOf, lengthOf as lengthOfLine, stripAlong } from '../../cook/ground/lines.ts';
 import { type DrawnKey, drawKey } from '../../cook/map/drawing.ts';
 import { keysOf } from '../../cook/map/keys.ts';
 import { mapsToCut } from '../../cook/map/sheets.ts';
@@ -23,6 +23,28 @@ const SQUARE: Offset[] = [
 const moved = (shape: readonly Offset[], by: Offset): Offset[] => {
   return shape.map(([east, north]) => [east + by[0], north + by[1]]);
 };
+
+test('a line is as long as the ways between its corners', () => {
+  expect(lengthOfLine([])).toBe(0);
+  expect(lengthOfLine([[3, 4]])).toBe(0);
+  expect(lengthOfLine(SQUARE)).toBe(30);
+});
+
+test('a square is as broad as its side, and a long strip as two of its widths', () => {
+  expect(breadthOf(SQUARE)).toBe(10);
+  expect(breadthOf(SQUARE.toReversed())).toBe(10);
+  const strip = SQUARE.map(([east, north]): Offset => [east * 1_000, north]);
+  expect(breadthOf(strip)).toBeCloseTo(20, 1);
+  // What has no inside is as broad as nothing.
+  for (const none of [
+    [],
+    SQUARE.slice(0, 1),
+    SQUARE.slice(0, 2),
+    [SQUARE[0], SQUARE[0], SQUARE[0]] as Offset[],
+  ]) {
+    expect(Math.abs(breadthOf(none))).toBe(0);
+  }
+});
 
 test('a shape by itself ends at each of its edges', () => {
   const borders = bordersOf([SQUARE, moved(SQUARE, [30, 0])]);
