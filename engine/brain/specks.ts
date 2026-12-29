@@ -4,13 +4,14 @@ import type { Arms, Spread } from '../../contract/spreads.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import { areCrowdsRound } from '../plan/crowds.ts';
 import type { PointSeen, SmallDisc } from '../plan/plan.ts';
+import { shareThere } from './by-date.ts';
 import type { Shining } from './exposure.ts';
 import { degreesRound } from './gone-round.ts';
 import type { Extent } from './perspective.ts';
 import type { Here } from './round.ts';
 import { countsFrom, type Halves, inShares } from './shares.ts';
 import type { Stand } from './stand.ts';
-import { grownTo, lightIn, onceForEach, shareThere } from './strewn.ts';
+import { grownTo, lightIn, onceForEach } from './strewn.ts';
 import { eachInto, lengthOf, plain, plus, times, type Vector } from './vectors.ts';
 import { goneFrom, softly } from './widths.ts';
 
@@ -26,7 +27,7 @@ import { goneFrom, softly } from './widths.ts';
 export interface Speck {
   /** More than 0, and up to 1. So much of its light is drawn here, and the rest where all that lies round it is. */
   readonly share: number;
-  readonly point: PointSeen;
+  readonly point: PointSeen & { readonly disc: SmallDisc };
 }
 
 /** As it looks smaller than the first of these it goes over, and is a small disc from the second on. In widths of the picture. */
@@ -43,7 +44,7 @@ const EVERY_DISC = lawOf({ disc: { radius: 1, half: 1 / ENDS, thick: 0.03 } });
  * stars shows, so a picture that has nothing else goes by it as by a lamp.
  */
 export function shiningOf(
-  { at, radius, watts, strength }: PointSeen,
+  { of, at, radius, watts, strength }: PointSeen,
   { width, perspective }: Extent,
   halves: Halves,
 ): Shining {
@@ -51,6 +52,8 @@ export function shiningOf(
   const from: Vector = [0, 0, away / radius];
   const counts = strength * countsFrom(at, radius, halves, perspective);
   return {
+    // It takes the place of all that is strewn round the thing, and is held back by itself.
+    of: `the disc of ${of}`,
     law: EVERY_DISC,
     radius: radius * width,
     eye: from,
@@ -135,7 +138,7 @@ export function speckOf(
     kelvin,
     isLamp: true,
     strength: out * shown * alive * share,
-    disc: { up: plain(z), flat, ...armsIn() },
+    disc: { up: plain(z), flat, ...armsIn(), lit: 1 },
   };
   return { share, point };
 

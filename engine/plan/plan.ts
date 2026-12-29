@@ -572,6 +572,8 @@ export interface SmallDisc {
   readonly armed: number;
   /** A place in one of the arms, from its middle and in its radii. */
   readonly arm?: Spot;
+  /** With how much of its light it is drawn, so that it is no brighter than looks well: more than 0, and up to 1. */
+  readonly lit: number;
 }
 
 /** What is strewn round one thing: the swarms and the clouds that are a part of it. */
@@ -635,8 +637,9 @@ export interface CellSeen {
 export interface CloudSeen extends Part {
   readonly rule: Pick<Cloud, 'seed' | 'spread' | 'rags' | 'light' | 'dims'>;
   /**
-   * With how much of its light it is drawn: more than 0, and up to 1. It is less than 1 only while a part of it is there
-   * before what is far darker, so that it comes and goes as evenly as its share does.
+   * With how much of its light it is drawn: more than 0, and up to 1. It is less than 1 while a part of it is there before
+   * what is far darker, so that it comes and goes as evenly as its share does. And it is for an eye that stands within a
+   * bright gas, which would see nothing but that.
    */
   readonly lit: number;
   /** Of the gas of a web only: what of it shows. */

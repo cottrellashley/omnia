@@ -22,7 +22,7 @@ export class Bodies {
       const away = 1 - perspective * toward;
       const far = Math.hypot(right, up, 1 / perspective - toward) * width;
       const light = (exposure * watts) / (4 * Math.PI * far * far);
-      const shown = strength * (isLamp ? light : Math.min(light, NO_LAMP));
+      const shown = strength * (disc?.lit ?? 1) * (isLamp ? light : Math.min(light, NO_LAMP));
       const start = (one * POINT_BYTES) / 4;
       this.#room.real.set([right / away / reach[0], up / away / reach[1]], start);
       // It counts from a little before its ball, which never hides it.

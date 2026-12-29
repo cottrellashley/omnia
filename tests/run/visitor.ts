@@ -2,7 +2,7 @@ import { vi } from 'vitest';
 import type { TimeEntry } from '../../contract/directory.ts';
 import type { View, Window } from '../../contract/view.ts';
 import type { Action } from '../../engine/act/actions.ts';
-import type { AboutLine, Notice, Refused, Shown } from '../../engine/act/notices.ts';
+import type { AboutLine, Found, Notice, Refused, Shown } from '../../engine/act/notices.ts';
 import type { Asked, Size, ToEngine } from '../../engine/act/threads.ts';
 import type { Places } from '../../engine/run/held.ts';
 import { runEngine } from '../../engine/run/run.ts';
@@ -32,6 +32,8 @@ export interface Arrival {
 export class Visitor {
   readonly parts: Wired;
   readonly refused: Refused[] = [];
+  /** What came of each search. */
+  readonly found: Found[] = [];
   /** All that was told of the line. */
   readonly lines: AboutLine[] = [];
   /** What was told of all that took place, each time that it was. */
@@ -149,6 +151,9 @@ export class Visitor {
       this.shown = notice;
       for (const number of notice.done) this.#waits.delete(number);
       this.#sees?.(notice, this.parts);
+    } else if ('found' in notice) {
+      this.found.push(notice);
+      this.#waits.delete(notice.number);
     } else if ('line' in notice) this.lines.push(notice);
     else if ('happened' in notice) this.happened.push(notice.happened);
   }

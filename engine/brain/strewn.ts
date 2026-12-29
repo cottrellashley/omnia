@@ -4,6 +4,7 @@ import { amountOfAll, crowdOf, fallOf } from '../../contract/crowds.ts';
 import { dot } from '../../contract/directions.ts';
 import { lawOf } from '../../contract/laws.ts';
 import { periodsOf, type Rule } from '../../contract/members.ts';
+import type { Id } from '../../contract/names.ts';
 import type { CloudOutside, Outside, SwarmOutside } from '../../contract/outside.ts';
 import { radiusOf, type Spread } from '../../contract/spreads.ts';
 import { compareDates, type ExactDate, spanBetween, toNanoseconds } from '../../contract/time/dates.ts';
@@ -199,6 +200,7 @@ export function shiningIn(
   const shining = all.flatMap(({ thing, swarms, clouds, radius }) => {
     const strength = thing.strength * countsFrom(thing.at, radius, halves, perspective);
     const lies = ({ rule, radius, there }: Swarm | Cloud) => ({
+      of: thing.of,
       law: lawIn(rule.spread),
       radius: radius * width,
       eye: eyeFrom(thing.axes, thing.at, radius, perspective),
@@ -295,19 +297,21 @@ export function strewnIn(
    * With how many times its own light something is drawn, and how many times brighter than elsewhere the members of a swarm
    * have to be to be looked for.
    */
-  light: (one: Swarm | Cloud) => { readonly times: number; readonly held: number },
+  light: (one: Swarm | Cloud, of: Id) => { readonly times: number; readonly held: number },
 ): readonly Strewn[] {
   const { perspective } = extent;
   const inPicture = all.filter(({ thing, radius }) => isInSight(eyeOn(thing, radius, halves, perspective)));
   const kept = withinRoom(inPicture).sort((a, b) => b.away - a.away);
   const sought = kept.map((round) => {
     const swarms = round.swarms.map((swarm) => {
-      const { times, held } = light(swarm);
+      const { times, held } = light(swarm, round.thing.of);
       return { ...swarm, left: swarm.left * times, faintest: swarm.faintest * held };
     });
     return { ...round, swarms };
   });
-  const clouds = kept.map((round) => round.clouds.map((cloud) => ({ ...cloud, lit: light(cloud).times })));
+  const clouds = kept.map(({ thing, clouds }) => {
+    return clouds.map((cloud) => ({ ...cloud, lit: light(cloud, thing.of).times }));
+  });
   return withCells(sought, extent, exposure, halves).map((thing, at) => {
     return { ...thing, clouds: clouds[at] ?? [] };
   });

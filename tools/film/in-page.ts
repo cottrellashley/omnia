@@ -52,6 +52,8 @@ export interface Asked {
   readonly shots: readonly Shot[];
   /** How many seconds time runs by itself over the last of the shots. */
   readonly runs: number;
+  /** Where the screen waits for the film: how many pictures a second it shows, and by which line it hears that. */
+  readonly held?: { readonly aSecond: number; readonly line: string } | undefined;
   /** How large a picture is kept, in pixels. */
   readonly kept: readonly [across: number, down: number];
   /** How long to wait for one picture, in milliseconds. */
@@ -83,7 +85,7 @@ export function hearInPage(): void {
  * the mean over all cells and colours of how much they differ. Where the zoom moves nothing, as in a sky, the pictures are
  * held against each other as they are, and the smaller of the two counts.
  */
-export function filmInPage({ shots, runs, kept: [across, down], patience }: Asked): void {
+export function filmInPage({ shots, runs, held, kept: [across, down], patience }: Asked): void {
   const CELLS = [40, 30] as const;
   const [WIDE, TALL] = [4 * CELLS[0], 4 * CELLS[1]];
   const filmed: Filmed = { drawn: [], isOver: false };
@@ -178,15 +180,34 @@ export function filmInPage({ shots, runs, kept: [across, down], patience }: Aske
       take({ label, width: Number(link.get('width')), isSettled, took }, true);
     }
   };
+  /** Gives a tenth of a second at a time on a screen that waits, and waits itself until its pictures are drawn. */
+  const tenths = ({ aSecond, line }: NonNullable<Asked['held']>) => {
+    const screen = new BroadcastChannel(line);
+    const pictures = Math.max(1, Math.round(aSecond / 10));
+    return async () => {
+      for (let one = 0; one < pictures; one++) {
+        const isDrawn = new Promise((drawn) => screen.addEventListener('message', drawn, { once: true }));
+        screen.postMessage(100 / pictures);
+        await isDrawn;
+        // What the engine has asked for meanwhile comes in. That takes no time of the film.
+        await pause(20);
+      }
+      // The page shows a picture of its worker at its own next one.
+      for (const _ of [1, 2]) await new Promise(requestAnimationFrame);
+    };
+  };
   /** Lets time run by itself, and looks at the picture ten times a second. */
   const letRun = async () => {
     const width = Number(new URLSearchParams(location.hash.slice(1)).get('width'));
     const wordsOf = (id: string) => document.getElementById(id)?.textContent ?? '';
+    const aTenth = held && tenths(held);
+    await aTenth?.();
     document.getElementById('pause')?.click();
     const began = performance.now();
     for (let looks = 0, second = -1; second < runs; looks++) {
-      await pause(Math.max(0, began + 100 * looks - performance.now()));
-      const at = (performance.now() - began) / 1000;
+      if (!aTenth) await pause(Math.max(0, began + 100 * looks - performance.now()));
+      else if (looks > 0) await aTenth();
+      const at = aTenth ? looks / 10 : (performance.now() - began) / 1000;
       const label = `${wordsOf('moment')}, ${wordsOf('speed')}`;
       take({ label, width, at, isSettled: isFine(), took: 0 }, Math.floor(at) > second);
       second = Math.floor(at);

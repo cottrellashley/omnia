@@ -1,3 +1,4 @@
+import type { Id } from '../../contract/names.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import type { Window } from '../../contract/view.ts';
 import type { Lamp, Plan } from '../plan/plan.ts';
@@ -43,23 +44,26 @@ export function spaceIn(
     const left = 1 - (gone.get(one.outside.id) ?? 0);
     return left > 0 ? strewnRound(one, stand, date, left) : [];
   });
-  const discs = specks.map(({ point }) => point);
+  const discs = new Map(specks.map(({ point }) => [point, shiningOf(point, stand, halves)]));
   const shining = shiningIn(all, stand, halves, date);
   // It is as bright as it would be in full depth. A flatter picture takes in less of the sky, and shows fewer stars.
   const share = shareTaken(halves, full);
   const taken = { short: Math.min(across, down), perspective: full, share, halves };
-  const shines = [...shining.values(), ...discs.map((disc) => shiningOf(disc, stand, halves))];
-  const inTheDark = exposureOf(shines, taken, byBrightest(seen, discs, stand));
+  const shines = [...shining.values(), ...discs.values()];
+  const inTheDark = exposureOf(shines, taken, byBrightest(seen, [...discs.keys()], stand));
   const dazzled = 1 + DAZZLED * Math.sqrt(litShare(seen, lamps, stand, halves));
   const exposure = (sky * inTheDark.all) / dazzled;
-  const light = (of: Swarm | Cloud) => {
-    const one = shining.get(of);
-    if (!one) return { times: 1, held: 1 };
+  const light = (part: Swarm | Cloud, of: Id) => {
+    const one = shining.get(part);
+    if (!one) return { times: inTheDark.timesIn(of), held: 1 };
     return { times: inTheDark.times(one), held: inTheDark.held(one) };
   };
+  const small = [...discs].map(([point, one]) => {
+    return { ...point, disc: { ...point.disc, lit: inTheDark.times(one) } };
+  });
   return {
     strewn: strewnIn(all, stand, exposure, halves, light),
-    points: [...pointsIn(seen, lamps, stand, exposure, halves), ...discsIn(discs, stand, halves)],
+    points: [...pointsIn(seen, lamps, stand, exposure, halves), ...discsIn(small, stand, halves)],
     exposure,
   };
 }

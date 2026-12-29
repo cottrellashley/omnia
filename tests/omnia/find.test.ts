@@ -1,0 +1,68 @@
+import { describe, expect, test } from 'vitest';
+import { dateFor, wayTo } from '../../apps/omnia/find.ts';
+import type { ExactDate } from '../../contract/time/dates.ts';
+
+/* Where the page takes whoever picks a name out of the list. */
+
+const day = (day: number): ExactDate => ({ day, nanoseconds: 0 });
+const PRESENT = day(1000);
+const THING = { of: { thing: 'block:one/town' } };
+const MOMENT = { of: { happening: 'block:one/flood', from: day(-50) } };
+
+describe('the date on which something is to be seen', () => {
+  test.for([
+    ['stays as it is while the thing is there', { ...THING, from: day(0), until: day(500) }, 100, 100],
+    ['stays as it is at the very instant at which the thing comes', { ...THING, from: day(100) }, 100, 100],
+    ['is the present for a thing that is not there yet', { ...THING, from: day(200) }, 100, 1000],
+    [
+      'is the middle of its time for a thing that is long gone',
+      { ...THING, from: day(0), until: day(50) },
+      100,
+      25,
+    ],
+    [
+      'is that too for one that ends at this very instant',
+      { ...THING, from: day(0), until: day(100) },
+      100,
+      50,
+    ],
+    [
+      'is that too where it is still to come and gone by now',
+      { ...THING, from: day(200), until: day(300) },
+      100,
+      250,
+    ],
+    [
+      'is that too where it lasts until the present',
+      { ...THING, from: day(200), until: day(1000) },
+      100,
+      600,
+    ],
+    ['is the beginning of a moment', { ...MOMENT, from: day(-50), until: day(150) }, 100, -50],
+    [
+      'is the beginning of a moment that is long over',
+      { ...MOMENT, from: day(-50), until: day(-40) },
+      100,
+      -50,
+    ],
+  ] as const)('%s', ([, entry, now, then]) => {
+    expect(dateFor(entry, day(now), PRESENT)).toEqual(day(then));
+  });
+});
+
+describe('the way to it', () => {
+  const entry = { name: 'The town', language: 'en', typed: 'the town', at: 'block:one/town', rank: 5 };
+
+  test('is a flight alone where the thing is there already', () => {
+    expect(wayTo({ ...entry, ...THING, from: day(0) }, day(100), { present: PRESENT })).toEqual([
+      { fly: { to: 'block:one/town' } },
+    ]);
+  });
+
+  test('goes to the date first, because nothing flies to what is not there', () => {
+    expect(wayTo({ ...entry, ...MOMENT, from: day(-50) }, day(100), { present: PRESENT })).toEqual([
+      { date: day(-50) },
+      { fly: { to: 'block:one/town' } },
+    ]);
+  });
+});

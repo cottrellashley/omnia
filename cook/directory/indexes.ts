@@ -1,7 +1,7 @@
 import { withCommas } from '../../contract/checked.ts';
 import { asTyped, type NameEntry, type Piece, type TimeEntry } from '../../contract/directory.ts';
 import type { Id } from '../../contract/names.ts';
-import type { NameByDate } from '../../contract/things.ts';
+import { nameOn, type Thing } from '../../contract/things.ts';
 import { compareDates, type ExactDate } from '../../contract/time/dates.ts';
 import { type Block, inOrder } from '../block.ts';
 import { CannotCook } from '../cannot.ts';
@@ -29,19 +29,64 @@ function wayTo(block: Block, id: Id): readonly Id[] {
 
 /** Every name that anything in a block has had, by the letters that a person would type. */
 export function namesIn(block: Block): Piece<NameEntry, string>[] {
-  const called = (names: readonly NameByDate[], rest: Pick<NameEntry, 'of' | 'rank'>) => {
-    return names.map((name): NameEntry => ({ ...name, typed: asTyped(name.name), ...rest }));
-  };
   const entries = [
     ...block.things.flatMap((id) => {
-      const { names, rank } = block.thing(id);
-      return called(names, { of: { thing: id }, rank });
+      const { parent, ...thing } = block.thing(id);
+      return called(block, { ...thing, of: { thing: id }, at: id, around: parent });
     }),
-    ...block.happenings.flatMap(({ id, names, life, rank }) => {
-      return called(names, { of: { happening: id, from: life.start.date }, rank });
+    ...block.happenings.flatMap(({ id, where, ...happening }) => {
+      const at = where === 'everywhere' ? block.root : where.thing;
+      return called(block, {
+        ...happening,
+        of: { happening: id, from: happening.life.start.date },
+        at,
+        around: at,
+      });
     }),
   ];
   return inPieces(entries, ({ typed }) => typed, inOrder);
+}
+
+/** The entries of something, one for each name that it has had. */
+function called(
+  block: Block,
+  {
+    names,
+    life,
+    around,
+    of,
+    at,
+    rank,
+  }: Pick<Thing, 'names' | 'life' | 'rank'> &
+    Pick<NameEntry, 'of' | 'at'> & { readonly around: Id | undefined },
+): NameEntry[] {
+  return names.map(({ name, language, start, end }) => {
+    const from = [life.start, ...(start ? [start] : [])].map(({ date }) => date).reduce(later);
+    const until = [life.end, end].flatMap((end) => (end ? [end.date] : [])).toSorted(compareDates)[0];
+    const within = nameRound(block, around, from);
+    return {
+      name,
+      language,
+      typed: asTyped(name),
+      of,
+      at,
+      from,
+      ...(until && { until }),
+      ...(within !== undefined && { within }),
+      rank,
+    };
+  });
+}
+
+/** What the nearest thing is called that has a name on a date, from some thing on outward. */
+function nameRound(block: Block, id: Id | undefined, date: ExactDate): string | undefined {
+  if (id === undefined) return undefined;
+  const { names, parent } = block.thing(id);
+  return nameOn(date, names) ?? nameRound(block, parent, date);
+}
+
+function later(one: ExactDate, other: ExactDate): ExactDate {
+  return compareDates(one, other) < 0 ? other : one;
 }
 
 /** Cuts an index into pieces. Of two entries with one key or one rank, the one that is given first comes first. */

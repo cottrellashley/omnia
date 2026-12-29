@@ -256,7 +256,8 @@ function inSpace(world: World, id: Id): Id {
 
 /**
  * The middle of something in space, or a place between it and the middle of what lies round it. That one is on its way
- * from what lies round it in turn, and is never behind: as much of its way is done, at least. What goes outward with the
+ * from what lies round it in turn, and is never behind: as much of its way is done, at least. It goes by the width itself,
+ * so one place in the picture seems to stand still on the way. What goes outward with the
  * thing that it lies in counts as far out as it ever is, so nothing slides because that thing grows.
  */
 function middleOnTheWay(world: World, id: Id, date: ExactDate, width: number, atLeast = 0): Vector {
@@ -266,7 +267,8 @@ function middleOnTheWay(world: World, id: Id, date: ExactDate, width: number, at
   const away = subtract(middle, middleOf(world, parent, date));
   const { fromTimes, toTimes } = limits.pictures.wayIn;
   const far = Math.max(toNumber(lengthOf(away)), furthestOut(world, id));
-  const share = Math.max(atLeast, gone(width, fromTimes * far, toTimes * far));
+  const slid = (fromTimes * far - width) / (fromTimes * far - toTimes * far || 1);
+  const share = Math.max(atLeast, gently(slid));
   return add(middleOnTheWay(world, parent, date, width, share), scaled(away, precise(exactly(share))));
 }
 
