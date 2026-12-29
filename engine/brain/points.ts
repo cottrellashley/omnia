@@ -96,13 +96,35 @@ function thrownBack(
   return all.reduce<Light | undefined>((a, b) => (a && a.watts > b.watts ? a : b), undefined);
 }
 
-/** The exposure at which the brightest lamp of a picture without any swarm looks like a bright star, or 0 without one. */
-export function byBrightest({ lights }: Seen, { width, perspective }: Extent): number {
-  const eye: Vector = [0, 0, width / perspective];
-  const brightest = ballsIn(lights).reduce((most, { ball, at }) => {
-    const light = lightOf(ball);
-    return light ? Math.max(most, light.watts / (4 * Math.PI * lengthOf(minus(eye, at)) ** 2)) : most;
-  }, 0);
+/** Those of the small discs that the picture shows any part of, or of the glare round them. */
+export function discsIn(
+  discs: readonly PointSeen[],
+  { perspective }: Extent,
+  halves: Halves,
+): readonly PointSeen[] {
+  return discs.filter(({ at, radius, strength }) => {
+    const away = 1 - perspective * at[2];
+    return strength > 0 && away > 0 && isInPicture(at, radius + SHINES * away, halves, perspective);
+  });
+}
+
+/**
+ * The exposure at which the brightest lamp of a picture without any swarm looks like a bright star, or 0 without one. A
+ * galaxy that is no more than a small disc is one of those lamps.
+ */
+export function byBrightest(
+  { lights }: Seen,
+  discs: readonly PointSeen[],
+  { width, perspective }: Extent,
+): number {
+  const eye: Vector = [0, 0, 1 / perspective];
+  const arrives = (watts: number, at: Vector) => {
+    return watts / (4 * Math.PI * (width * lengthOf(minus(eye, at))) ** 2);
+  };
+  const lamps = ballsIn(lights).map(({ ball, at }) => {
+    return arrives(lightOf(ball)?.watts ?? 0, inShares(at, width));
+  });
+  const brightest = Math.max(0, ...lamps, ...discs.map(({ watts, at }) => arrives(watts, at)));
   return brightest === 0 ? 0 : 1 / brightest;
 }
 

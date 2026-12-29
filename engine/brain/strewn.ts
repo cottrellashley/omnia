@@ -51,15 +51,15 @@ export interface Round {
   readonly away: number;
 }
 
-/** What is strewn round a thing in a picture with some perspective, wherever the picture looks. */
-export function strewnRound(here: Here, stand: Stand, date: ExactDate): Round[] {
+/** What is strewn round a thing in a picture with some perspective, wherever the picture looks. So much of it is drawn. */
+export function strewnRound(here: Here, stand: Stand, date: ExactDate, share = 1): Round[] {
   const { eye, width, perspective } = stand;
   const { outside, fixed, out, shown, along } = here;
   const { swarms = [], clouds = [] } = outside;
   if (swarms.length + clouds.length === 0) return [];
   // What the picture lies in is all round the eye, so it never stands in the way.
   const isInside = along !== undefined && here.width < GROUND_JOIN * sizeOf(outside);
-  const strength = out * (isInside ? 1 : shown);
+  const strength = out * (isInside ? 1 : shown) * share;
   const grown = grownTo(outside, date);
   const part = (part: SwarmOutside | CloudOutside, at: number) => ({
     part: at,
@@ -104,7 +104,7 @@ function noBrighterThanOne(clouds: readonly Cloud[]): readonly Cloud[] {
 }
 
 /** How large a thing is at a date, against how large it is once it has come to the last of its sizes. */
-function grownTo(thing: Outside, date: ExactDate): number {
+export function grownTo(thing: Outside, date: ExactDate): number {
   const last = thing.growth?.sizes.at(-1);
   return last ? sizeAt(thing, date) / last.metres : 1;
 }
@@ -176,7 +176,7 @@ function roundsAt(rule: Rule, date: ExactDate): readonly number[] {
 }
 
 /** What follows from a rule alone is worked out once, and kept for as long as the page that holds the rule. */
-function onceForEach<From extends object, To>(work: (from: From) => To): (from: From) => To {
+export function onceForEach<From extends object, To>(work: (from: From) => To): (from: From) => To {
   const known = new WeakMap<From, { readonly is: To }>();
   return (from) => {
     const found = known.get(from) ?? { is: work(from) };
@@ -189,7 +189,7 @@ const periodsIn = onceForEach(periodsOf);
 const lawIn = onceForEach((spread: Spread) => lawOf(spread));
 
 /** What the members of a swarm give, and what all of them give together. */
-const lightIn = onceForEach((rule: Rule) => {
+export const lightIn = onceForEach((rule: Rule) => {
   const { light } = rule.each;
   if (!light) return undefined;
   const members = fallOf(light.watts, crowdOf(rule));

@@ -2,9 +2,10 @@ import type { ExactDate } from '../../contract/time/dates.ts';
 import type { Window } from '../../contract/view.ts';
 import type { Lamp, Plan } from '../plan/plan.ts';
 import { exposureOf } from './exposure.ts';
-import { byBrightest, litShare, pointsIn } from './points.ts';
+import { byBrightest, discsIn, litShare, pointsIn } from './points.ts';
 import type { Round } from './round.ts';
 import { type Halves, halvesOf } from './shares.ts';
+import { shiningOf, speckOf } from './specks.ts';
 import type { Stand } from './stand.ts';
 import { type Cloud, type Swarm, shiningIn, strewnIn, strewnRound } from './strewn.ts';
 import { inFull, softly } from './widths.ts';
@@ -30,17 +31,25 @@ export function spaceIn(
 ): SpaceInPlan {
   // Where a picture goes flat, the ground fills all of it, and no sky shows over that.
   const full = inFull();
-  const gone = (FIRST_SKY - stand.perspective / full) / (FIRST_SKY - LAST_SKY);
-  const sky = 1 - softly(Math.min(1, Math.max(0, gone)));
+  const flattened = (FIRST_SKY - stand.perspective / full) / (FIRST_SKY - LAST_SKY);
+  const sky = 1 - softly(Math.min(1, Math.max(0, flattened)));
   if (sky === 0) return NO_SPACE;
   const { across, down } = window.quality;
   const halves = halvesOf(window);
-  const all = seen.things.flatMap((one) => strewnRound(one, stand, date));
+  const specks = seen.things.flatMap((one) => speckOf(one, stand, date) ?? []);
+  const gone = new Map(specks.map(({ point, share }) => [point.of, share]));
+  // What has gone over into a small disc takes no room among what is drawn in full, and no time.
+  const all = seen.things.flatMap((one) => {
+    const left = 1 - (gone.get(one.outside.id) ?? 0);
+    return left > 0 ? strewnRound(one, stand, date, left) : [];
+  });
+  const discs = specks.map(({ point }) => point);
   const shining = shiningIn(all, stand, date);
   // It is as bright as it would be in full depth. A flatter picture takes in less of the sky, and shows fewer stars.
   const share = shareTaken(halves, full);
   const taken = { short: Math.min(across, down), perspective: full, share, halves };
-  const inTheDark = exposureOf([...shining.values()], taken, byBrightest(seen, stand));
+  const shines = [...shining.values(), ...discs.map((disc) => shiningOf(disc, stand))];
+  const inTheDark = exposureOf(shines, taken, byBrightest(seen, discs, stand));
   const dazzled = 1 + DAZZLED * Math.sqrt(litShare(seen, lamps, stand, halves));
   const exposure = (sky * inTheDark.all) / dazzled;
   const light = (of: Swarm | Cloud) => {
@@ -50,7 +59,7 @@ export function spaceIn(
   };
   return {
     strewn: strewnIn(all, stand, exposure, halves, light),
-    points: pointsIn(seen, lamps, stand, exposure, halves),
+    points: [...pointsIn(seen, lamps, stand, exposure, halves), ...discsIn(discs, stand, halves)],
     exposure,
   };
 }
