@@ -100,6 +100,57 @@ test('without a name the plain page opens the first world of the site', {
   await page.close();
 });
 
+test('the page names all the code that it opens with, and whoever comes back fetches none of it', {
+  timeout: 2 * PATIENCE,
+}, async () => {
+  const { page } = await opened('omnia/?world=one');
+  /** The code that this visit has used, and how many bytes of it came over the line. */
+  const code = async () => {
+    const files = await page.evaluate(() => {
+      const all = performance.getEntriesByType('resource') as PerformanceResourceTiming[];
+      return all.map(({ name, transferSize }) => ({ name, transferSize }));
+    });
+    return files.filter(({ name }) => name.endsWith('.js'));
+  };
+  const used = await code();
+  // The page and its two workers.
+  expect(used.filter(({ name }) => name.includes('/worker')).length).toBeGreaterThanOrEqual(2);
+  const words = await (await fetch(new URL('omnia/', site.address))).text();
+  for (const { name } of used) expect(words).toContain(`"${new URL(name).pathname}"`);
+
+  await page.goto(new URL('omnia/?world=two', site.address).href);
+  await page.waitForFunction(() => document.querySelector('#settled')?.textContent === 'It is settled.');
+  const again = await code();
+  expect(again.length).toBeGreaterThan(0);
+  for (const { name, transferSize } of again) expect(transferSize, name).toBe(0);
+  await page.close();
+});
+
+test('the page itself asks for what its world opens with, and for nothing where a link leads elsewhere', {
+  timeout: 2 * PATIENCE,
+}, async () => {
+  /** The pages of worlds that the page asked for itself. What its workers ask for does not count here. */
+  const askedBy = (page: Page) => {
+    return page.evaluate(() => {
+      const names = performance.getEntriesByType('resource').map(({ name }) => new URL(name));
+      return names
+        .filter(({ pathname }) => pathname.includes('/pages/'))
+        .map(({ pathname, search }) => pathname + search);
+    });
+  };
+  const first = await opened('omnia/');
+  const asked = await askedBy(first.page);
+  expect(asked.length).toBeGreaterThan(5);
+  for (const page of asked) expect(page).toMatch(new RegExp(`^/worlds/${site.worlds[0]}/pages/`));
+  for (const page of asked) expect((await fetch(new URL(page, site.address))).status, page).toBe(200);
+  expect(first.faults).toEqual([]);
+  await first.page.close();
+
+  const linked = await opened(`omnia/#${linkOf({ ...tinyWorld('two').release.firstView, release: 'two' })}`);
+  expect(await askedBy(linked.page)).toEqual([]);
+  await linked.page.close();
+});
+
 test('the picture itself names whoever asks for that, and leads to all the others', {
   timeout: 2 * PATIENCE,
 }, async () => {

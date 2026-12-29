@@ -330,7 +330,7 @@ describe('the site', () => {
   test('keeps its pages apart from others, and nobody keeps an old copy of one', async () => {
     const { address } = site;
     const page = await fetch(new URL('rig/', address));
-    const code = /src="(\/assets\/[^"]+)"/.exec(await page.text())?.[1] ?? '';
+    const code = /src="(\/rig\/assets\/[^"]+)"/.exec(await page.text())?.[1] ?? '';
     for (const { headers, status, url } of [page, await fetch(new URL(code, address))]) {
       expect(status, url).toBe(200);
       expect(headers.get('cross-origin-opener-policy'), url).toBe('same-origin');

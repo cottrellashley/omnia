@@ -27,6 +27,7 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | A piece of ground | A round piece of the surface of a body, told in metres round the place of a thing such as a town: its heights, what covers it, and what is built on it |
 | A footprint | The line round the foot of a building |
 | A style | What many buildings of one place share: the look of walls and roof, how high a floor is, and how far one window lies from the next |
+| The ground before | How each spot of the ground from above looked before it came to its usual look, and when that was. One sheet tells it for all dates |
 | Risen | How far the ground close by has come out of the picture from above, from 0 to 1. Its cover, its hills and its buildings all go by it |
 | Relief | How high a piece of ground lies at every place, as its tiles show it. Whatever is built there takes its height from it |
 | A solid | A building between its recipe and its picture: its plan, its heights and its roof in a few dozen bytes. One program makes the faces out of it, in the cook and on the visitor's machine |
@@ -42,6 +43,7 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | Rank | How much a thing or a happening matters. It is data, and decides what shows at a width |
 | An account | One telling of the past. Rival accounts can later be held side by side |
 | Evidence | Where a fact is known from, under what rights, and how sure it is |
+| Rules | What works facts out from other facts, such as the houses of 1850 from the map of today. They have a name and a version, and one version gives the same from the same for ever |
 | A material | What something is made of, such as water or brick. Recipes call it by a name, and its record leads into it |
 | A state | What a material is in at a date, such as liquid or frozen. Each material lists its own |
 | A specimen, a sample | A piece of matter that is held up and can be turned: a cube of rock, a drop, a molecule. It is made once, and stands for many of its kind. A labelled diagram is one too |

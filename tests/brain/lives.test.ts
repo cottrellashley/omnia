@@ -1,8 +1,10 @@
 import { beforeAll, describe, expect, test } from 'vitest';
+import type { PageName } from '../../contract/pages.ts';
 import { addSpan, compareDates, type ExactDate, isDuring, spanOf } from '../../contract/time/dates.ts';
 import { type Pace, STILL } from '../../contract/time/pace.ts';
 import type { View } from '../../contract/view.ts';
 import type { StaysRead } from '../../engine/brain/lives.ts';
+import { nextStays, type PictureAhead } from '../../engine/brain/lives-ahead.ts';
 import { inFull } from '../../engine/brain/widths.ts';
 import type { StaysSeen } from '../../engine/plan/plan.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
@@ -101,6 +103,41 @@ describe.each(GROUNDS)('%s', { timeout: 60_000 }, (_, standing, many) => {
       expect(restsOn.directory.length).toBeLessThanOrEqual(limits.line.directoryOfLives.atMostPages);
       expect(restsOn.pages.length).toBeLessThanOrEqual(limits.line.stays.atMostPages);
     }
+  });
+
+  test('on the way in, the pages of a picture that lies a second ahead are asked for with those that come next', () => {
+    let early = 0;
+    for (let round = 0; round < 60; round += 1) {
+      const { look, view } = randomLook();
+      // A zoom of one power of ten in a second, as `ahead.ts` would tell of it.
+      const [known, met] = [on.known(), new Map<number, PictureAhead>()];
+      const wide = (times: number): PictureAhead => {
+        const ahead = met.get(times) ?? {
+          view: { ...view, width: look.width * times } as View,
+          balls: [ballFrom(on.ball, { ...look, width: look.width * times })],
+          grounds: [],
+        };
+        met.set(times, ahead);
+        return ahead;
+      };
+      const zoom = { after: (ms: number) => wide(10 ** (-ms / 1000)), wider: wide };
+      const wantedIn = (ahead: PictureAhead) => readOf(known, ahead.view, ahead.balls).restsOn.pages;
+      const given: PageName[] = [];
+      for (const need of nextStays(known, WINDOW, zoom, () => false)) {
+        if (need === 'pause') break;
+        if ('stays' in need) given.push(need.stays);
+      }
+      const [now, soon, later] = [0, 150, 1_200].map((ms) => wantedIn(zoom.after(ms))) as [
+        readonly PageName[],
+        readonly PageName[],
+        readonly PageName[],
+      ];
+      expect(new Set(given), JSON.stringify({ look, view })).toEqual(new Set([...now, ...soon, ...later]));
+      // Whatever the picture of now lacks comes before all that can wait.
+      expect(new Set(given.slice(0, now.length))).toEqual(new Set(now));
+      early += later.filter((page) => !now.includes(page) && !soon.includes(page)).length;
+    }
+    expect(early).toBeGreaterThan(5);
   });
 
   /** All that a plan shows, as the chip will find it out. */

@@ -677,10 +677,10 @@
     },
     "fastScreen": {
       "limit": "A screen that can show more than 60 pictures a second",
-      "proposed": "It gets up to 120 while something moves and the chip needs no more than 6.75 ms for one picture",
+      "proposed": "It gets up to 120 while something moves and the chip needs no more than 8.33 ms for one picture",
       "moreThan": 60,
       "upTo": 120,
-      "chipAtMostMs": 6.75
+      "chipAtMostMs": 8.33
     },
     "leftOver": {
       "limit": "What a click leaves over",

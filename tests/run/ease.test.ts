@@ -101,11 +101,11 @@ test('no picture has fewer pixels than the limits say, and then every second pic
 test('a chip with room gets more pictures after a while, and one without never does', () => {
   const quick = drawn(makeEase(), steady(0.5, 1.6, 5n), 20);
   const first = quick.find(({ often }) => often === 'more');
-  expect(first?.now).toBeGreaterThan(1000);
-  expect(first?.now).toBeLessThan(3000);
+  expect(first?.now).toBeGreaterThan(400);
+  expect(first?.now).toBeLessThan(700);
   expect(quick.at(-1)).toMatchObject({ often: 'more', pixels: FULL });
-  // It is under the limit of 13.5 ms, and far over the half of it.
-  const middling = drawn(makeEase(), steady(1, 3, 6n), 20);
+  // It is under the limit of 13.5 ms, and far over that of 120 pictures a second.
+  const middling = drawn(makeEase(), steady(4, 2.8, 6n), 20);
   expect(new Set(middling.map(({ often }) => often))).toEqual(new Set(['as a rule']));
   expect(new Set(middling.map(({ pixels }) => pixels))).toEqual(new Set([FULL]));
 });
@@ -121,8 +121,106 @@ test('a chip that runs slower now and then, to save power, gets more pictures as
   expect(changesOf(pictures)).toBe(1);
 });
 
+/**
+ * A chip that saves power, as the owner's MacBook Pro does: it goes a little slower after each picture, until one takes nearly
+ * as long as it stands. Then it is at full speed again. With all pixels at full speed a picture takes it so many ms.
+ */
+function saver(needs: number): MadeUpChip {
+  let speed = 1;
+  return (pixels) => {
+    const lasted = with30Fixed(needs, pixels) / speed;
+    speed = lasted > 7.5 ? 1 : 0.93 * speed;
+    return lasted;
+  };
+}
+
+test('a chip that slows down because it has little to do keeps all its pixels at 120 a second', () => {
+  for (const needs of [1.5, 2.5, 3.5, 4.5, 6]) {
+    const pictures = drawn(makeEase(), saver(needs), 60);
+    expect(pictures.find(({ often }) => often === 'more')?.now, `at ${needs} ms`).toBeLessThan(1000);
+    expect(changesOf(pictures), `at ${needs} ms`).toBe(1);
+    expect(new Set(pictures.map(({ pixels }) => pixels)), `at ${needs} ms`).toEqual(new Set([FULL]));
+  }
+  // After a hard stretch they come back, though it takes as long for a picture with fewer pixels as for one with all.
+  const ease = makeEase();
+  drawn(ease, (pixels) => with30Fixed(10, pixels), 5);
+  expect(ease.pixelsOf(FULL)).toBeLessThan(FULL);
+  const after = drawn(ease, saver(2.5), 10, 5000);
+  expect(after.find(({ pixels }) => pixels === FULL)?.now).toBeLessThan(10_000);
+  expect(new Set(after.map(({ often }) => often))).toEqual(new Set(['more']));
+});
+
+test('what the clock of that chip said on the way costs neither a picture nor a pixel', () => {
+  // The last twelve pictures before four falls to 60 a second, in a ride on 29 December 2026.
+  const told = [
+    [6.2, 4.7, 5.4, 4.7, 5.3, 4.8, 5.4, 6.5, 7.1, 7.7, 8.8, 5.4],
+    [4.2, 5.1, 4.1, 5.1, 4.1, 4.8, 4.8, 6.0, 6.9, 7.0, 8.0, 4.1],
+    [6.9, 7.7, 5.2, 4.2, 4.4, 4.5, 4.8, 6.3, 6.9, 7.3, 8.3, 5.2],
+    [3.4, 3.4, 3.7, 3.9, 4.4, 4.5, 4.5, 5.4, 7.1, 7.9, 9.3, 4.5],
+  ].flat();
+  let at = 0;
+  const chip = () => {
+    at += 1;
+    return told[at % told.length] ?? 0;
+  };
+  const pictures = drawn(makeEase(), chip, 30);
+  expect(changesOf(pictures)).toBe(1);
+  expect(pictures.at(-1)).toMatchObject({ often: 'more', pixels: FULL });
+});
+
+test('pictures that come late on a chip that is nearly full cost pixels, and not the pictures', () => {
+  const ease = makeEase();
+  for (let now = 0; now < 10_000; now += STANDS[ease.often]) {
+    const lasted = with30Fixed(7.8, ease.pixelsOf(FULL));
+    ease.took(lasted, ease.pixelsOf(FULL), now);
+    if (ease.often === 'more' && lasted > 7.2 && Math.round(now) % 3 === 0) ease.late(now);
+  }
+  expect(ease.often).toBe('more');
+  expect(ease.pixelsOf(FULL)).toBeLessThan(FULL);
+});
+
+/** Draws in time with the screen on a chip that works out one picture after the other. Gives when each was done, too. */
+function inLine(ease: Ease, chip: MadeUpChip, seconds: number, from = 0) {
+  const pictures: { now: number; pixels: number; lasted: number; often: Often; done: number }[] = [];
+  let told = 0;
+  for (let now = from; now < from + 1000 * seconds; now += STANDS[ease.often]) {
+    for (; (pictures[told]?.done ?? Number.POSITIVE_INFINITY) <= now; told += 1) {
+      const { lasted, pixels, done } = pictures[told] as (typeof pictures)[number];
+      ease.took(lasted, pixels, done);
+    }
+    const pixels = ease.pixelsOf(FULL);
+    ease.queued(pictures.length - told, now);
+    const lasted = chip(pixels, now);
+    const done = Math.max(now, pictures.at(-1)?.done ?? 0) + lasted;
+    pictures.push({ now, pixels, lasted, often: ease.often, done });
+  }
+  return pictures;
+}
+
+test('pictures that pile up on the chip cost a few pixels, so that none is seen long after its time', () => {
+  const random = randomWholes(11n);
+  // A ride on the owner's Mac, at 5 km over a town: the middle picture just fits, and many do not.
+  const town: MadeUpChip = (pixels) => (with30Fixed(8.25, pixels) * random(800, 1230)) / 1000;
+  const waited = ({ done, now }: { done: number; now: number }) => done - now;
+  const without = inLine({ ...makeEase(), pixelsOf: () => FULL, often: 'more' }, town, 20);
+  expect(Math.max(...without.map(waited))).toBeGreaterThan(40);
+  const pictures = inLine(makeEase(), town, 20);
+  expect(Math.max(...pictures.map(waited))).toBeLessThan(35);
+  expect(pictures.filter((one) => waited(one) > 20).length).toBeLessThan(0.02 * pictures.length);
+  expect(new Set(pictures.slice(60).map(({ often }) => often))).toEqual(new Set(['more']));
+  expect(Math.min(...pictures.map(({ pixels }) => pixels))).toBeGreaterThanOrEqual(Math.round(0.64 * FULL));
+});
+
+test('a chip that takes nearly as long as a picture stands, to save power, has no queue and keeps its pixels', () => {
+  for (const needs of [2.5, 4.5, 6]) {
+    const pictures = inLine(makeEase(), saver(needs), 30);
+    expect(new Set(pictures.map(({ pixels }) => pixels)), `at ${needs} ms`).toEqual(new Set([FULL]));
+    expect(changesOf(pictures), `at ${needs} ms`).toBe(1);
+  }
+});
+
 test('120 pictures a second are held with a few pixels fewer, and with no fewer than two steps', () => {
-  for (const lasted of [6, 7, 8, 8.5]) {
+  for (const lasted of [6, 7, 8, 9, 10, 10.5]) {
     const ease = makeEase();
     expect(drawn(ease, steady(0.5, 1.6), 10).at(-1)?.often).toBe('more');
     const harder = drawn(ease, (pixels) => with30Fixed(lasted, pixels), 60, 10_000);
@@ -138,7 +236,7 @@ test('120 pictures a second are held with a few pixels fewer, and with no fewer 
 test('where two steps are not enough for 120 pictures a second, all pixels come back at 60', () => {
   const ease = makeEase();
   expect(drawn(ease, steady(0.5, 1.6), 10).at(-1)?.often).toBe('more');
-  const slower = drawn(ease, (pixels) => with30Fixed(11, pixels), 60, 10_000);
+  const slower = drawn(ease, (pixels) => with30Fixed(13.5, pixels), 60, 10_000);
   expect(slower.findIndex(({ often }) => often === 'as a rule')).toBeLessThan(15);
   expect(new Set(slower.slice(15).map(({ often }) => often))).toEqual(new Set(['as a rule']));
   expect(new Set(slower.slice(15).map(({ pixels }) => pixels))).toEqual(new Set([FULL]));
@@ -153,13 +251,13 @@ test('a chip that suddenly gets far too slow loses both at once', () => {
 });
 
 test('neither a chip at the edge of its room nor a laptop that comes too late goes to and fro', () => {
-  for (const lasted of [4.6, 5, 5.4, 5.7, 6, 6.4, 6.7, 7, 8, 9.5, 10]) {
+  for (const lasted of [4.6, 5.4, 6, 6.4, 6.7, 7, 7.5, 8, 8.3, 9, 9.5, 10, 12, 13]) {
     const chip = steady(0.3 * lasted, (0.7 * lasted * 1e6) / FULL, BigInt(Math.round(10 * lasted)));
     expect(changesOf(drawn(makeEase(), chip, 120)), `at ${lasted} ms`).toBeLessThanOrEqual(1);
   }
   // Fewer pixels hardly help the first of these two chips, and the second not at all. Each try takes a few pictures, and the
   // next one waits for twice as long.
-  for (const chip of [steady(4.2, 1.5, 8n), steady(7, 0, 9n)]) {
+  for (const chip of [steady(6.5, 1.5, 8n), steady(9, 0, 9n)]) {
     const pictures = drawn(makeEase(), chip, 120);
     expect(changesOf(pictures)).toBeLessThanOrEqual(12);
     expect(pictures.filter(({ often }) => often === 'more').length).toBeLessThan(80);
@@ -181,10 +279,10 @@ test('a hard stretch of the way does not keep the next one, which is easy, at 60
   const ease = makeEase();
   const EASY = 35_000;
   // Out among the stars the chip has just no room: each try fails, and the next one waits for twice as long.
-  const chip = (now: number) => (ease.often === 'more' ? 7.2 : 5.4) * (now > EASY ? 0.4 : 1);
+  const chip = (now: number) => (ease.often === 'more' ? 9 : 6.6) * (now > EASY ? 0.4 : 1);
   const pictures = drawn(ease, (_, now) => chip(now), 50);
   const tries = pictures.filter(({ often }, at) => often === 'more' && pictures[at - 1]?.often !== 'more');
-  expect(tries.filter(({ now }) => now < EASY).length).toBeLessThanOrEqual(4);
+  expect(tries.filter(({ now }) => now < EASY).length).toBeLessThanOrEqual(5);
   const back = tries.find(({ now }) => now > EASY);
   expect(back?.now).toBeLessThan(EASY + 3500);
   expect(pictures.at(-1)?.often).toBe('more');
@@ -195,7 +293,7 @@ test('once the way is easier again, more pictures are tried anew half a second l
   // A ride on the owner's Mac, back out of a town. The chip gets quicker by a little more than it takes for one more try,
   // and three tries went wrong before.
   const TOWN = 30_000;
-  const chip = (now: number) => (ease.often === 'more' ? 1.6 : 1) * (now < TOWN ? 5.4 : 3.6);
+  const chip = (now: number) => (ease.often === 'more' ? 1.6 : 1) * (now < TOWN ? 6.6 : 4.4);
   const pictures = drawn(ease, (_, now) => chip(now), 40);
   const back = pictures.find(({ now, often }) => now > TOWN && often === 'more');
   expect(back?.now).toBeLessThan(TOWN + 1200);
@@ -203,21 +301,41 @@ test('once the way is easier again, more pictures are tried anew half a second l
 
 test('a picture at rest has all its pixels, and does not come more often than the chip can draw those', () => {
   const ease = makeEase();
-  const town = drawn(ease, (pixels) => with30Fixed(8.5, pixels), 10).at(-1);
+  const town = drawn(ease, (pixels) => with30Fixed(10.5, pixels), 10).at(-1);
   expect(town?.often).toBe('more');
   expect(town?.pixels).toBeLessThan(FULL);
-  expect(ease.oftenFor(town?.pixels ?? 0)).toBe('more');
-  expect(ease.oftenFor(FULL)).toBe('as a rule');
+  expect(ease.often).toBe('more');
+  expect(ease.oftenAtRest).toBe('as a rule');
   // With room for all of them it does.
   const quick = makeEase();
   drawn(quick, steady(0.5, 1.6), 10);
-  expect(quick.oftenFor(FULL)).toBe('more');
+  expect(quick.oftenAtRest).toBe('more');
+});
+
+test('where pictures pile up at rest they come at 60 a second, until something moves again', () => {
+  const ease = makeEase();
+  drawn(ease, steady(0.5, 1.6), 10);
+  // A ride on the owner's Mac, right after a jump: new land comes in softly, and a chip that has just rested takes 11 ms.
+  const done: number[] = [];
+  const waits: number[] = [];
+  for (let now = 0; now < 1000; now += STANDS[ease.oftenAtRest]) {
+    ease.queuedAtRest(done.filter((at) => at > now).length);
+    done.push(Math.max(now, done.at(-1) ?? 0) + 11);
+    waits.push((done.at(-1) ?? 0) - now);
+  }
+  expect(Math.max(...waits)).toBeLessThan(30);
+  expect(waits.slice(10).every((waited) => waited === 11)).toBe(true);
+  // What moves has its 120 at once, and what rests after that has them too.
+  expect(ease.often).toBe('more');
+  expect(ease.pixelsOf(FULL)).toBe(FULL);
+  ease.queued(0, 1000);
+  expect(ease.oftenAtRest).toBe('more');
 });
 
 test('a short hard stretch on the way in costs a few pixels alone, and all of them are back soon', () => {
-  // A ride on the owner's Mac: a globe at 2 ms, a town that comes out of it at 8 ms, and then its streets at 4.5 ms.
+  // A ride on the owner's Mac: a globe at 2 ms, a town that comes out of it, here at 10 ms, and then its streets at 4.5 ms.
   const [TOWN, STREETS] = [4000, 4400];
-  const chip = (now: number) => (now < TOWN ? 2 : now < STREETS ? 8 : 4.5);
+  const chip = (now: number) => (now < TOWN ? 2 : now < STREETS ? 10 : 4.5);
   const pictures = drawn(makeEase(), (pixels, now) => with30Fixed(chip(now), pixels), 10);
   expect(new Set(pictures.flatMap(({ now, often }) => (now > TOWN ? often : [])))).toEqual(new Set(['more']));
   const fewer = pictures.filter(({ now, pixels }) => now > TOWN && pixels < FULL);
@@ -227,7 +345,7 @@ test('a short hard stretch on the way in costs a few pixels alone, and all of th
 
 test('a short stretch that is too hard even for that costs little more than itself at 120 a second', () => {
   const [TOWN, STREETS] = [4000, 4400];
-  const chip = (now: number) => (now < TOWN ? 2 : now < STREETS ? 12 : 4.5);
+  const chip = (now: number) => (now < TOWN ? 2 : now < STREETS ? 13 : 4.5);
   const pictures = drawn(makeEase(), (pixels, now) => with30Fixed(chip(now), pixels), 8);
   const fewer = pictures.filter(({ now, often }) => now > TOWN && often !== 'more');
   expect(fewer[0]?.now).toBeLessThan(TOWN + 100);
@@ -237,7 +355,7 @@ test('a short stretch that is too hard even for that costs little more than itse
 
 test('hard and easy pictures in quick turns do not take it to and fro with them', () => {
   for (const turn of [150, 300, 600, 900]) {
-    const chip = (now: number) => (Math.floor(now / turn) % 2 === 0 ? 3 : 8);
+    const chip = (now: number) => (Math.floor(now / turn) % 2 === 0 ? 3 : 10);
     const pictures = drawn(makeEase(), (pixels, now) => with30Fixed(chip(now), pixels), 60);
     expect(changesOf(pictures), `with turns of ${turn} ms`).toBeLessThanOrEqual(1);
     const sizes = pictures.filter(({ pixels }, at) => at > 0 && pixels !== pictures[at - 1]?.pixels);

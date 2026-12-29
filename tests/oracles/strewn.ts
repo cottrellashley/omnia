@@ -78,7 +78,9 @@ function ofSwarm(
   const { watts } = rule.each.light ?? { watts: { least: 0, most: 0 } };
   const cut = cutOf(rule);
   const fall = fallOf(watts, cut);
-  const wide = rule.each.radius && fallOf(rule.each.radius, cut);
+  // What stands for many small things round something is a point of light until all of them melt away together.
+  const isPoint = rule.each.is === 'crowd' && !('web' in rule.spread);
+  const wide = !isPoint && rule.each.radius && fallOf(rule.each.radius, cut);
   return swarm.cells.flatMap(({ cell, members }) => {
     return numbered(rule, cut, cell).flatMap((member): PointShown[] => {
       if (member.number >= members) return [];

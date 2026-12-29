@@ -50,8 +50,11 @@ export interface Parts {
   late?(): void;
   /** Whether the last picture took something over from the one before. It comes once more when nothing moves. */
   readonly leansBack?: boolean;
-  /** Works out one picture and draws it in a theme, and says how much of what it shows is here. */
-  show(view: View, window: Window, theme: Theme): Held;
+  /**
+   * Works out one picture and draws it in a theme, and says how much of what it shows is here. `goesOn` is for a view that
+   * has moved on from that of the picture before, and has not jumped away from it.
+   */
+  show(view: View, window: Window, theme: Theme, goesOn?: boolean): Held;
   /** How the picture that was shown last goes on moving on the beat, or nothing where all of it stands still. */
   readonly loops?: Loops | undefined;
   /** What has a name in the picture that was shown last. */

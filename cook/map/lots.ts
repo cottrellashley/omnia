@@ -1,6 +1,7 @@
+import type { TimeBefore } from '../../contract/pictures.ts';
 import { type Change, changesOf } from '../../contract/pictures-by-date.ts';
 import { addSpan, compareDates, type ExactDate, type Stretch } from '../../contract/time/dates.ts';
-import type { Key } from './keys.ts';
+import type { KeyInTime } from './keys.ts';
 
 /*
  * What the tiles of a picture show through the years.
@@ -11,13 +12,16 @@ import type { Key } from './keys.ts';
  * On a date on which a tile shows nothing, the tile over it shows in its place. That is so where none of its own sheets
  * has a life then. It is so as well where it has only its usual look, and the tile over it does not show that. An old look
  * may be told more coarsely than the usual one, and who comes closer would else see the ground of today.
+ *
+ * Where a sheet tells how the ground was before, a tile that has its usual look at first goes over into that spot by spot.
+ * That lasts until each spot has come to it. A tile with no such sheet of its own goes by the one of the tile over it.
  */
 
 /** Some tiles, and what they show from each key on. */
 export interface Lot {
   /** Each in one word. */
   readonly tiles: readonly string[];
-  readonly keys: readonly Pick<Key, 'from' | 'blends'>[];
+  readonly keys: readonly KeyInTime[];
   /** The sheet that they show at each key, by its place in the list of those of the picture, or `NONE`. */
   readonly shows: readonly number[];
   /** Whether the ground has its usual look there from each key on, on these tiles or on those over them. */
@@ -27,9 +31,20 @@ export interface Lot {
 /** What a lot shows where the tiles over it show in its place. */
 export const NONE = -1;
 
+/** The sheet that tells how a tile was before, by its place in the list of those of the picture. */
+export interface Before {
+  readonly sheet: number;
+  /** How many levels coarser than the tile it is. */
+  readonly coarser: number;
+  /** When the spots of the ground come to their usual look. */
+  readonly time: TimeBefore;
+}
+
 /** Which sheets hold a tile, by their places in the list of those of the picture, and the lot of the tile over it. */
 export interface Holder {
   readonly sheets: readonly number[];
+  /** Left out where the tile has its usual look on all dates on which no sheet with a life shows. */
+  readonly before?: Before;
   readonly over?: Lot;
 }
 
@@ -43,7 +58,7 @@ export function lotsOf(
   for (const [tile, holder] of holders) {
     const beside = lots.get(holder.over) ?? new Map<string, [Holder, string[]]>();
     lots.set(holder.over, beside);
-    const alike = holder.sheets.join(' ');
+    const alike = [holder.before?.sheet, ...holder.sheets].join(' ');
     const [, tiles] = beside.get(alike) ?? [holder, []];
     beside.set(alike, [holder, [...tiles, tile]]);
   }
@@ -53,7 +68,7 @@ export function lotsOf(
 }
 
 function shownBy(
-  { sheets: own, over }: Holder,
+  { sheets: own, before, over }: Holder,
   sheets: Parameters<typeof changesOf>[0],
   lasts: Stretch,
 ): Omit<Lot, 'tiles'> {
@@ -64,20 +79,33 @@ function shownBy(
     const isUsual = !blends && (at === NONE || !sheets[at]?.life);
     return { from, sheet: at, blends, isUsual };
   });
-  const seen = over ? underOther(stretches, over) : stretches;
+  const usually = over ? underOther(stretches, over) : stretches;
+  const seen = before ? spotBySpot(usually, before, lasts) : usually;
   return {
-    keys: seen.map(({ from, blends }) => ({ from, blends })),
+    keys: seen.map(({ from, blends, bySpot }) => ({ from, blends, ...(bySpot && { bySpot }) })),
     shows: seen.map(({ sheet }) => sheet),
     isUsual: seen.map(({ isUsual }) => isUsual),
   };
 }
 
 /** What a tile shows from a date on. */
-interface Shows {
-  readonly from: ExactDate;
+interface Shows extends KeyInTime {
   readonly sheet: number;
-  readonly blends: boolean;
   readonly isUsual: boolean;
+}
+
+/**
+ * Lets a tile that has its usual look at first come to it spot by spot. If it shows another look before every spot has, the
+ * tile over it shows until then.
+ */
+function spotBySpot(stretches: readonly Shows[], { sheet, coarser, time }: Before, lasts: Stretch): Shows[] {
+  const [first, ...later] = stretches;
+  const [since, until] = [time.start.date, time.end.date];
+  if (!first?.isUsual || first.sheet === NONE || compareDates(until, lasts.from) <= 0) return [...stretches];
+  const next = later[0]?.from;
+  if (next && compareDates(next, until) <= 0) return [{ ...first, sheet: NONE }, ...later];
+  const bySpot = { since, ...(coarser > 0 && { coarser }) };
+  return [{ ...first, sheet, blends: true, bySpot }, { ...first, from: until }, ...later];
 }
 
 /** Leaves the usual look of a tile out for as long as the tile over it shows another. */
@@ -100,7 +128,7 @@ function underOther(stretches: readonly Shows[], over: Lot): Shows[] {
   });
 }
 
-interface Step extends Pick<Key, 'blends'> {
+interface Step extends Pick<KeyInTime, 'blends'> {
   readonly from?: ExactDate;
   /** The place of the sheet in the list of those that hold the tile. */
   readonly sheet: number;
