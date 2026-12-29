@@ -1,0 +1,562 @@
+# Towns by name, so that the globe says on every date where people lived together by then. Each has its mark for as long as it
+# stood. None says how far it reached. So a flight to one ends 160 km wide, and the land round it is in the picture.
+
+source: block:cosmos/towns-of-near-east
+title: "Wikipedia, on the first towns of the Near East: Göbekli Tepe, Jericho, Çatalhöyük, Byblos, Eridu, Ur, Uruk, Troy, Damascus, Babylon, Hattusa, Nineveh, Baghdad"
+by: Wikipedia contributors
+link: https://en.wikipedia.org/wiki/G%C3%B6bekli_Tepe
+licence: Facts. Only the numbers are used.
+credit: "Where and when towns stood: Wikipedia contributors"
+
+---
+source: block:cosmos/towns-of-africa
+title: "Wikipedia, on old towns of Africa: Memphis, Thebes, Kerma, Carthage, Alexandria, Djenné-Djenno, Aksum, Cairo, Great Zimbabwe, Timbuktu"
+by: Wikipedia contributors
+link: https://en.wikipedia.org/wiki/Memphis,_Egypt
+licence: Facts. Only the numbers are used.
+credit: "Where and when towns stood: Wikipedia contributors"
+
+---
+source: block:cosmos/towns-of-south-asia
+title: "Wikipedia, on old towns of South and Central Asia: Mehrgarh, Harappa, Mohenjo-daro, Samarkand, Anuradhapura"
+by: Wikipedia contributors
+link: https://en.wikipedia.org/wiki/Mehrgarh
+licence: Facts. Only the numbers are used.
+credit: "Where and when towns stood: Wikipedia contributors"
+
+---
+source: block:cosmos/towns-of-east-asia
+title: "Wikipedia, on old towns of East Asia: Shimao, Erlitou, Yinxu, Chang'an, Kyoto, Angkor, Beijing"
+by: Wikipedia contributors
+link: https://en.wikipedia.org/wiki/Shimao
+licence: Facts. Only the numbers are used.
+credit: "Where and when towns stood: Wikipedia contributors"
+
+---
+source: block:cosmos/towns-of-americas
+title: "Wikipedia, on old towns of the Americas: Caral, Monte Albán, Teotihuacan, Tiwanaku, Tikal, Cahokia, Cusco, Tenochtitlan"
+by: Wikipedia contributors
+link: https://en.wikipedia.org/wiki/Caral
+licence: Facts. Only the numbers are used.
+credit: "Where and when towns stood: Wikipedia contributors"
+
+---
+source: block:cosmos/towns-of-europe
+title: "Wikipedia, on old towns of Europe: Knossos, Athens, Rome, Constantinople, Paris, London, Moscow"
+by: Wikipedia contributors
+link: https://en.wikipedia.org/wiki/Knossos
+licence: Facts. Only the numbers are used.
+credit: "Where and when towns stood: Wikipedia contributors"
+
+---
+# Rings of carved stone pillars, raised by people who still hunted. It is no town, but the first great building that we know.
+thing: block:cosmos/town/gobekli-tepe
+names: [{ name: Göbekli Tepe, language: en }]
+life: { start: { year: -9500, doubt: 200 }, end: { year: -8000, doubt: 200 } }
+parent: block:cosmos/earth
+place: { ground: [38.9217, 37.2236], plate: none }
+rank: 55
+evidence: [{ source: block:cosmos/towns-of-near-east, sure: measured }]
+
+---
+# The first village that stayed. Around 8000 BC it had a wall and a tower of stone.
+thing: block:cosmos/town/jericho
+names: [{ name: Jericho, language: en }]
+life: { start: { year: -9500, doubt: 500 } }
+parent: block:cosmos/earth
+place: { ground: [35.4439, 31.8711], plate: none }
+rank: 56
+evidence: [{ source: block:cosmos/towns-of-near-east, sure: measured }]
+
+---
+# Houses built wall to wall, with the way in through the roof. A few hundred to some thousand people.
+thing: block:cosmos/town/catalhoyuk
+names: [{ name: Çatalhöyük, language: en }]
+life: { start: { year: -7100, doubt: 100 }, end: { year: -5600, doubt: 100 } }
+parent: block:cosmos/earth
+place: { ground: [32.8281, 37.6667], plate: none }
+rank: 57
+evidence: [{ source: block:cosmos/towns-of-near-east, sure: measured }]
+
+---
+# A fishing village that became a port in the third millennium BC, and is a town to this day.
+thing: block:cosmos/town/byblos
+names: [{ name: Byblos, language: en }]
+life: { start: { year: -7900, doubt: 900 } }
+parent: block:cosmos/earth
+place: { ground: [35.6519, 34.1236], plate: none }
+rank: 40
+evidence: [{ source: block:cosmos/towns-of-near-east, sure: measured }]
+
+---
+# The Sumerians held it to be the first city of all.
+thing: block:cosmos/town/eridu
+names: [{ name: Eridu, language: en }]
+life: { start: { year: -5400, doubt: 100 }, end: { year: -600, doubt: 50 } }
+parent: block:cosmos/earth
+place: { ground: [45.9961, 30.8158], plate: none }
+rank: 46
+evidence: [{ source: block:cosmos/towns-of-near-east, sure: measured }]
+
+---
+# A port and a capital of Sumer, with a great stepped temple.
+thing: block:cosmos/town/ur
+names: [{ name: Ur, language: en }]
+life: { start: { year: -3800, doubt: 100 }, end: { year: -500, doubt: 50 } }
+parent: block:cosmos/earth
+place: { ground: [46.1051, 30.9617], plate: none }
+rank: 45
+evidence: [{ source: block:cosmos/towns-of-near-east, sure: measured }]
+
+---
+# The largest city of its age, with up to 50,000 people around 3100 BC.
+thing: block:cosmos/town/uruk
+names: [{ name: Uruk, language: en }]
+life: { start: { year: -3600, doubt: 400 }, end: { year: 700, doubt: 50 } }
+parent: block:cosmos/earth
+place: { ground: [45.6372, 31.3242], plate: none }
+rank: 58
+evidence: [{ source: block:cosmos/towns-of-near-east, sure: measured }]
+
+---
+# A fortress at the way into the Black Sea. The Troy that may have been Homer's ended about 1300 BC or later.
+thing: block:cosmos/town/troy
+names: [{ name: Troy, language: en }]
+life: { start: { year: -3600, doubt: 100 }, end: { year: 500, doubt: 50 } }
+parent: block:cosmos/earth
+place: { ground: [26.2389, 39.9575], plate: none }
+rank: 44
+evidence: [{ source: block:cosmos/towns-of-near-east, sure: measured }]
+
+---
+# Among the oldest towns that people still live in.
+thing: block:cosmos/town/damascus
+names: [{ name: Damascus, language: en }]
+life: { start: { year: -3000, doubt: 500 } }
+parent: block:cosmos/earth
+place: { ground: [36.3094, 33.5131], plate: none }
+rank: 42
+evidence: [{ source: block:cosmos/towns-of-near-east, sure: measured }]
+
+---
+# The largest city of the world around 1700 BC, and again around 600 BC.
+thing: block:cosmos/town/babylon
+names: [{ name: Babylon, language: en }]
+life: { start: { year: -2200, doubt: 50 }, end: { year: 1000, doubt: 50 } }
+parent: block:cosmos/earth
+place: { ground: [44.4211, 32.5425], plate: none }
+rank: 57
+evidence: [{ source: block:cosmos/towns-of-near-east, sure: measured }]
+
+---
+# Capital of the Hittites, with some 10,000 people.
+thing: block:cosmos/town/hattusa
+names: [{ name: Hattusa, language: en }]
+life: { start: { year: -1650, doubt: 50 }, end: { year: -1180, doubt: 10 } }
+parent: block:cosmos/earth
+place: { ground: [34.6153, 40.0197], plate: none }
+rank: 47
+evidence: [{ source: block:cosmos/towns-of-near-east, sure: measured }]
+
+---
+# Capital of Assyria, and the largest city of the world for some fifty years.
+thing: block:cosmos/town/nineveh
+names: [{ name: Nineveh, language: en }]
+life: { start: { year: -6000, doubt: 500 }, end: -611 }
+parent: block:cosmos/earth
+place: { ground: [43.1528, 36.3594], plate: none }
+rank: 48
+evidence: [{ source: block:cosmos/towns-of-near-east, sure: measured }]
+
+---
+# More than a million people by the 10th century.
+thing: block:cosmos/town/baghdad
+names: [{ name: Baghdad, language: en }]
+life: { start: 762 }
+parent: block:cosmos/earth
+place: { ground: [44.3661, 33.3153], plate: none }
+rank: 56
+evidence: [{ source: block:cosmos/towns-of-near-east, sure: measured }]
+
+---
+# The first capital of all Egypt.
+thing: block:cosmos/town/memphis
+names: [{ name: Memphis, language: en }]
+life: { start: { year: -3100, doubt: 100 }, end: 641 }
+parent: block:cosmos/earth
+place: { ground: [31.255, 29.8494], plate: none }
+rank: 57
+evidence: [{ source: block:cosmos/towns-of-africa, sure: measured }]
+
+---
+# Capital of Egypt from about 2060 BC, with some 75,000 people by 1500 BC.
+thing: block:cosmos/town/thebes
+names: [{ name: Thebes, language: en }]
+life: { start: { year: -3200, doubt: 100 }, end: { year: -84, doubt: 5 } }
+parent: block:cosmos/earth
+place: { ground: [32.6103, 25.7206], plate: none }
+rank: 50
+evidence: [{ source: block:cosmos/towns-of-africa, sure: measured }]
+
+---
+# The first capital of Nubia, with at least 10,000 people by 1700 BC.
+thing: block:cosmos/town/kerma
+names: [{ name: Kerma, language: en }]
+life: { start: { year: -2000, doubt: 100 }, end: { year: -1503, doubt: 5 } }
+parent: block:cosmos/earth
+place: { ground: [30.4097, 19.6008], plate: none }
+rank: 48
+evidence: [{ source: block:cosmos/towns-of-africa, sure: measured }]
+
+---
+# A port of the Phoenicians that ruled the west of the Mediterranean.
+thing: block:cosmos/town/carthage
+names: [{ name: Carthage, language: en }]
+life: { start: -813, end: -145 }
+parent: block:cosmos/earth
+place: { ground: [10.3233, 36.8528], plate: none }
+rank: 50
+evidence:
+  - { source: block:cosmos/towns-of-africa, sure: measured }
+  - { source: block:cosmos/towns-of-africa, sure: disputed, facts: [life] }
+
+---
+# Founded by Alexander. Some 500,000 people under Rome.
+thing: block:cosmos/town/alexandria
+names: [{ name: Alexandria, language: en }]
+life: { start: -330 }
+parent: block:cosmos/earth
+place: { ground: [29.8925, 31.1975], plate: none }
+rank: 50
+evidence: [{ source: block:cosmos/towns-of-africa, sure: measured }]
+
+---
+# The first large town known south of the Sahara, on the inner delta of the Niger.
+thing: block:cosmos/town/djenne-djenno
+names: [{ name: Djenné-Djenno, language: en }]
+life: { start: { year: -250, doubt: 50 }, end: { year: 1400, doubt: 50 } }
+parent: block:cosmos/earth
+place: { ground: [-4.5403, 13.8906], plate: none }
+rank: 50
+evidence: [{ source: block:cosmos/towns-of-africa, sure: measured }]
+
+---
+# Capital of a kingdom on the way from Rome to India, with pillars of stone more than 20 m high.
+thing: block:cosmos/town/aksum
+names: [{ name: Aksum, language: en }]
+life: { start: { year: 100, doubt: 50 } }
+parent: block:cosmos/earth
+place: { ground: [38.7278, 14.1208], plate: none }
+rank: 47
+evidence: [{ source: block:cosmos/towns-of-africa, sure: measured }]
+
+---
+# The largest city west of China in 1340, with close to 500,000 people.
+thing: block:cosmos/town/cairo
+names: [{ name: Cairo, language: en }]
+life: { start: 969 }
+parent: block:cosmos/earth
+place: { ground: [31.2358, 30.0444], plate: none }
+rank: 53
+evidence: [{ source: block:cosmos/towns-of-africa, sure: measured }]
+
+---
+# Walls of granite without mortar, and up to 10,000 people.
+thing: block:cosmos/town/great-zimbabwe
+names: [{ name: Great Zimbabwe, language: en }]
+life: { start: { year: 1050, doubt: 50 }, end: { year: 1600, doubt: 100 } }
+parent: block:cosmos/earth
+place: { ground: [30.933, -20.267], plate: none }
+rank: 52
+evidence: [{ source: block:cosmos/towns-of-africa, sure: measured }]
+
+---
+# Where the caravans met the Niger. A place of learning in the 15th and 16th centuries.
+thing: block:cosmos/town/timbuktu
+names: [{ name: Timbuktu, language: en }]
+life: { start: { year: 1100, doubt: 50 } }
+parent: block:cosmos/earth
+place: { ground: [-3.0094, 16.7758], plate: none }
+rank: 49
+evidence: [{ source: block:cosmos/towns-of-africa, sure: measured }]
+
+---
+# Among the first farmers and herders of South Asia.
+thing: block:cosmos/town/mehrgarh
+names: [{ name: Mehrgarh, language: en }]
+life: { start: { year: -5200, doubt: 500 }, end: { year: -2600, doubt: 100 } }
+parent: block:cosmos/earth
+place: { ground: [67.617, 29.383], plate: none }
+rank: 50
+evidence:
+  - { source: block:cosmos/towns-of-south-asia, sure: measured }
+  - { source: block:cosmos/towns-of-south-asia, sure: disputed, facts: [life] }
+
+---
+# A planned city of brick on a river of the Punjab.
+thing: block:cosmos/town/harappa
+names: [{ name: Harappa, language: en }]
+life: { start: { year: -3300, doubt: 100 }, end: { year: -1900, doubt: 100 } }
+parent: block:cosmos/earth
+place: { ground: [72.8639, 30.6289], plate: none }
+rank: 44
+evidence: [{ source: block:cosmos/towns-of-south-asia, sure: measured }]
+
+---
+# The largest city on the Indus, with drains under its streets and some 40,000 people.
+thing: block:cosmos/town/mohenjo-daro
+names: [{ name: Mohenjo-daro, language: en }]
+life: { start: { year: -2500, doubt: 100 }, end: { year: -1700, doubt: 100 } }
+parent: block:cosmos/earth
+place: { ground: [68.1389, 27.3292], plate: none }
+rank: 56
+evidence: [{ source: block:cosmos/towns-of-south-asia, sure: measured }]
+
+---
+# A town on the road between China and the West.
+thing: block:cosmos/town/samarkand
+names: [{ name: Samarkand, language: en }]
+life: { start: { year: -700, doubt: 100 } }
+parent: block:cosmos/earth
+place: { ground: [66.9758, 39.6547], plate: none }
+rank: 46
+evidence: [{ source: block:cosmos/towns-of-south-asia, sure: measured }]
+
+---
+# Capital of Ceylon for well over a thousand years, fed by lakes that people had dug.
+thing: block:cosmos/town/anuradhapura
+names: [{ name: Anuradhapura, language: en }]
+life: { start: -376, end: 1017 }
+parent: block:cosmos/earth
+place: { ground: [80.4108, 8.335], plate: none }
+rank: 46
+evidence:
+  - { source: block:cosmos/towns-of-south-asia, sure: measured }
+  - { source: block:cosmos/towns-of-south-asia, sure: disputed, facts: [life] }
+
+---
+# A city with walls of stone on the loess of the north of China, of 400 hectares.
+thing: block:cosmos/town/shimao
+names: [{ name: Shimao, language: en }]
+life: { start: { year: -2300, doubt: 50 }, end: { year: -1800, doubt: 50 } }
+parent: block:cosmos/earth
+place: { ground: [110.3252, 38.5657], plate: none }
+rank: 46
+evidence: [{ source: block:cosmos/towns-of-east-asia, sure: measured }]
+
+---
+# The first city with palaces and bronze in China, with some 24,000 people.
+thing: block:cosmos/town/erlitou
+names: [{ name: Erlitou, language: en }]
+life: { start: { year: -1870, doubt: 50 }, end: { year: -1300, doubt: 100 } }
+parent: block:cosmos/earth
+place: { ground: [112.69, 34.6925], plate: none }
+rank: 53
+evidence: [{ source: block:cosmos/towns-of-east-asia, sure: measured }]
+
+---
+# The last capital of the Shang, where the first Chinese writing was found.
+thing: block:cosmos/town/yinxu
+names: [{ name: Yinxu, language: en }]
+life: { start: { year: -1250, doubt: 50 }, end: { year: -1045, doubt: 10 } }
+parent: block:cosmos/earth
+place: { ground: [114.3186, 36.1225], plate: none }
+rank: 50
+evidence: [{ source: block:cosmos/towns-of-east-asia, sure: measured }]
+
+---
+# Capital of the Han and of the Tang, with up to a million people around AD 750. Its end is from memory.
+thing: block:cosmos/town/changan
+names: [{ name: "Chang'an", language: en }]
+life: { start: -201, end: 904 }
+parent: block:cosmos/earth
+place: { ground: [108.8583, 34.3083], plate: none }
+rank: 56
+evidence: [{ source: block:cosmos/towns-of-east-asia, sure: measured }]
+
+---
+# Capital of Japan, laid out as a chessboard.
+thing: block:cosmos/town/kyoto
+names: [{ name: Kyoto, language: en }]
+life: { start: 794 }
+parent: block:cosmos/earth
+place: { ground: [135.7681, 35.0116], plate: none }
+rank: 48
+evidence: [{ source: block:cosmos/towns-of-east-asia, sure: measured }]
+
+---
+# The widest city before the age of machines, with canals and lakes that people had dug.
+thing: block:cosmos/town/angkor
+names: [{ name: Angkor, language: en }]
+life: { start: 802, end: 1431 }
+parent: block:cosmos/earth
+place: { ground: [103.8667, 13.4125], plate: none }
+rank: 54
+evidence: [{ source: block:cosmos/towns-of-east-asia, sure: measured }]
+
+---
+# Capital of the Yuan, and from 1420 of the Ming.
+thing: block:cosmos/town/beijing
+names: [{ name: Beijing, language: en }]
+life: { start: 1264 }
+parent: block:cosmos/earth
+place: { ground: [116.3975, 39.9067], plate: none }
+rank: 55
+evidence: [{ source: block:cosmos/towns-of-east-asia, sure: measured }]
+
+---
+# One of the first cities of the Americas, with pyramids of stone, on a dry river in Peru.
+thing: block:cosmos/town/caral
+names: [{ name: Caral, language: en }]
+life: { start: { year: -2600, doubt: 100 }, end: { year: -2000, doubt: 100 } }
+parent: block:cosmos/earth
+place: { ground: [-77.5203, -10.8936], plate: none }
+rank: 56
+evidence: [{ source: block:cosmos/towns-of-americas, sure: measured }]
+
+---
+# A city on a mountain that people had made flat, in Oaxaca.
+thing: block:cosmos/town/monte-alban
+names: [{ name: Monte Albán, language: en }]
+life: { start: { year: -500, doubt: 50 }, end: { year: 900, doubt: 50 } }
+parent: block:cosmos/earth
+place: { ground: [-96.7678, 17.0439], plate: none }
+rank: 44
+evidence: [{ source: block:cosmos/towns-of-americas, sure: measured }]
+
+---
+# The largest city of the old Americas, with some 100,000 people around AD 450.
+thing: block:cosmos/town/teotihuacan
+names: [{ name: Teotihuacan, language: en }]
+life: { start: { year: -100, doubt: 50 }, end: { year: 750, doubt: 50 } }
+parent: block:cosmos/earth
+place: { ground: [-98.8439, 19.6925], plate: none }
+rank: 56
+evidence: [{ source: block:cosmos/towns-of-americas, sure: measured }]
+
+---
+# A city at nearly 4,000 m beside Lake Titicaca, with more than 10,000 people.
+thing: block:cosmos/town/tiwanaku
+names: [{ name: Tiwanaku, language: en }]
+life: { start: { year: 110, doubt: 50 }, end: { year: 1050, doubt: 50 } }
+parent: block:cosmos/earth
+place: { ground: [-68.6733, -16.5547], plate: none }
+rank: 48
+evidence: [{ source: block:cosmos/towns-of-americas, sure: measured }]
+
+---
+# A city of the Maya in the forest, with 10,000 to 90,000 people.
+thing: block:cosmos/town/tikal
+names: [{ name: Tikal, language: en }]
+life: { start: { year: 200, doubt: 50 }, end: { year: 900, doubt: 50 } }
+parent: block:cosmos/earth
+place: { ground: [-89.6236, 17.2219], plate: none }
+rank: 45
+evidence: [{ source: block:cosmos/towns-of-americas, sure: measured }]
+
+---
+# The largest town north of Mexico before 1492, with mounds of earth and some 15,000 people.
+thing: block:cosmos/town/cahokia
+names: [{ name: Cahokia, language: en }]
+life: { start: { year: 1050, doubt: 20 }, end: { year: 1350, doubt: 30 } }
+parent: block:cosmos/earth
+place: { ground: [-90.0644, 38.6539], plate: none }
+rank: 52
+evidence: [{ source: block:cosmos/towns-of-americas, sure: measured }]
+
+---
+# Capital of the Inca until 1532.
+thing: block:cosmos/town/cusco
+names: [{ name: Cusco, language: en }]
+life: { start: { year: 1200, doubt: 50 } }
+parent: block:cosmos/earth
+place: { ground: [-71.9786, -13.5169], plate: none }
+rank: 54
+evidence: [{ source: block:cosmos/towns-of-americas, sure: measured }]
+
+---
+# Capital of the Aztecs on an island in a lake, with some 200,000 people.
+thing: block:cosmos/town/tenochtitlan
+names: [{ name: Tenochtitlan, language: en }]
+life: { start: 1325, end: 1521 }
+parent: block:cosmos/earth
+place: { ground: [-99.133, 19.433], plate: none }
+rank: 57
+evidence:
+  - { source: block:cosmos/towns-of-americas, sure: measured }
+  - { source: block:cosmos/towns-of-americas, sure: disputed, facts: [life] }
+
+---
+# First farmers on Crete. Its first palace was built around 1900 BC.
+thing: block:cosmos/town/knossos
+names: [{ name: Knossos, language: en }]
+life: { start: { year: -7000, doubt: 200 }, end: { year: 700, doubt: 100 } }
+parent: block:cosmos/earth
+place: { ground: [25.1631, 35.2981], plate: none }
+rank: 47
+evidence: [{ source: block:cosmos/towns-of-europe, sure: measured }]
+
+---
+# Some 250,000 people with its land in the 5th century BC.
+thing: block:cosmos/town/athens
+names: [{ name: Athens, language: en }]
+life: { start: { year: -3000, doubt: 200 } }
+parent: block:cosmos/earth
+place: { ground: [23.7281, 37.9842], plate: none }
+rank: 55
+evidence: [{ source: block:cosmos/towns-of-europe, sure: measured }]
+
+---
+# More than a million people around AD 200.
+thing: block:cosmos/town/rome
+names: [{ name: Rome, language: en }]
+life: { start: -752 }
+parent: block:cosmos/earth
+place: { ground: [12.4828, 41.8933], plate: none }
+rank: 58
+evidence:
+  - { source: block:cosmos/towns-of-europe, sure: measured }
+  - { source: block:cosmos/towns-of-europe, sure: disputed, facts: [life] }
+
+---
+# 500,000 to 800,000 people in the 9th and 10th centuries.
+thing: block:cosmos/town/constantinople
+names:
+  - { name: Byzantium, language: en, end: 330 }
+  - { name: Constantinople, language: en, start: 330, end: 1930 }
+  - { name: Istanbul, language: en, start: 1930 }
+life: { start: { year: -656, doubt: 10 } }
+parent: block:cosmos/earth
+place: { ground: [28.98, 41.0125], plate: none }
+rank: 56
+evidence: [{ source: block:cosmos/towns-of-europe, sure: measured }]
+
+---
+# The largest city of Europe in 1328, with 200,000 people.
+thing: block:cosmos/town/paris
+names: [{ name: Paris, language: en }]
+life: { start: { year: -50, doubt: 5 } }
+parent: block:cosmos/earth
+place: { ground: [2.3522, 48.8567], plate: none }
+rank: 50
+evidence: [{ source: block:cosmos/towns-of-europe, sure: measured }]
+
+---
+# Founded by the Romans. The largest city of the world from about 1831 to 1925.
+thing: block:cosmos/town/london
+names: [{ name: London, language: en }]
+life: { start: 47 }
+parent: block:cosmos/earth
+place: { ground: [-0.1275, 51.5072], plate: none }
+rank: 56
+evidence: [{ source: block:cosmos/towns-of-europe, sure: measured }]
+
+---
+# A wooden fort on a hill over a river.
+thing: block:cosmos/town/moscow
+names: [{ name: Moscow, language: en }]
+life: { start: 1147 }
+parent: block:cosmos/earth
+place: { ground: [37.6178, 55.7558], plate: none }
+rank: 48
+evidence: [{ source: block:cosmos/towns-of-europe, sure: measured }]
