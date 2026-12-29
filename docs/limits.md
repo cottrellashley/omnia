@@ -176,6 +176,7 @@ Milestone 0 runs eleven trials on plain shapes, before the engine is built round
 | What a picture is about, and the light over the ground under the eye | Goes round as it does up to 1 round a second, and has come to a stand by 1.5 |
 | Whatever else goes round | Becomes an even ring between 3 and 9 rounds a second |
 | The hour under the eye, over a ground that stands still | The brightest lamp is 40 degrees past noon |
+| The sky behind a globe | Is as bright as the hour lets it be up to a day in 60 s of watching, and as a whole day does from a day in 30 s on |
 | A mark for a passed happening | Shown while the date is within half a second of watching of it |
 | A change of the pace | A new pace comes in over 1 s, and a pause over 0.5 s |
 | The mark of something that begins or ends, while time runs | Comes out over 0.5 s of watching with its line and its light, and goes over as long |
