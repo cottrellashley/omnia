@@ -124,3 +124,15 @@ material: leather
 names: [{ name: Leather, language: en }]
 states: [{ state: tanned }]
 evidence: [{ source: block:<SLUG>/made-up, sure: made up }]
+
+---
+material: rubber
+names: [{ name: Rubber, language: en }]
+states: [{ state: worn }]
+evidence: [{ source: block:<SLUG>/made-up, sure: made up }]
+
+---
+material: glass-fibre
+names: [{ name: Glass fibre, language: en }]
+states: [{ state: hard }]
+evidence: [{ source: block:<SLUG>/made-up, sure: made up }]
