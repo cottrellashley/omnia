@@ -56,8 +56,61 @@ export interface Gathered {
   readonly said: readonly string[];
 }
 
+/** A line that is slower than the one that the pages really come over. */
+export interface Line {
+  readonly megabitsASecond: number;
+  /** From a question to the first of its answer, in milliseconds. */
+  readonly roundTrip: number;
+}
+
 /** The name of the channel on which the workers tell the page what they saw. */
 export const CHANNEL = 'ride';
+
+/**
+ * Runs in each worker, before anything of ours does, and before `listenInWorker`. What the worker asks for comes as if over
+ * such a line: a round trip after it was asked for, and one answer after the other, whichever worker asked. What the
+ * browser still has comes at once.
+ */
+export function slowInWorker({ megabitsASecond, roundTrip }: Line): void {
+  const plainFetch = fetch;
+  const read = performance.getEntriesByType.bind(performance);
+  const until = (time: number) => new Promise((then) => setTimeout(then, time - performance.now()));
+  /** When each answer had all come, by its address. The engine learns from that how fast the line is. */
+  const ended = new Map<string, number>();
+  globalThis.fetch = async (asked, how) => {
+    const at = performance.now();
+    const answer = await plainFetch(asked, how);
+    const bytes = await answer.arrayBuffer();
+    const record = read('resource').findLast(({ name }) => name === answer.url) as
+      | PerformanceResourceTiming
+      | undefined;
+    if (record?.transferSize !== 0) {
+      await until(at + roundTrip);
+      // The line is shared by all workers, and only one of them holds this lock at a time.
+      await navigator.locks.request('the line', async () => {
+        const size = record?.transferSize ?? bytes.byteLength;
+        const end = performance.now() + (8 * size) / (1000 * megabitsASecond);
+        await until(end - 2);
+        // A timer comes a millisecond or two late, which is as long as a small page takes.
+        while (performance.now() < end);
+      });
+    }
+    how?.signal?.throwIfAborted();
+    ended.set(answer.url, performance.now());
+    const { status, statusText, headers } = answer;
+    const slowed = new Response(status === 204 ? null : bytes, { status, statusText, headers });
+    Object.defineProperty(slowed, 'url', { value: answer.url });
+    return slowed;
+  };
+  performance.getEntriesByType = (kind) => {
+    return read(kind).map((record) => {
+      const responseEnd = ended.get(record.name);
+      if (kind !== 'resource' || responseEnd === undefined) return record;
+      const { name, transferSize } = record as PerformanceResourceTiming;
+      return { name, responseEnd, transferSize } as PerformanceResourceTiming;
+    });
+  };
+}
 
 /**
  * Runs in each worker, before anything of ours does. A machine keeps the shaders that it has built, so only the first visit
@@ -106,12 +159,21 @@ export function listenInWorker(name: string, salt?: number): void {
     note(asked);
     return beginComputePass.call(this, asked);
   };
+  // Some chips write nothing down for a pass that has no work. Then the instant of an older picture still stands there, and
+  // it counts as 0, as it does for the engine.
+  const lastAt = new Map<number, bigint>();
+  const newOnly = (instant: bigint, place: number) => {
+    const isOld = lastAt.get(place) === instant;
+    if (instant > 0n) lastAt.set(place, instant);
+    return isOld ? 0n : instant;
+  };
   const { getMappedRange } = GPUBuffer.prototype;
   GPUBuffer.prototype.getMappedRange = function (...part) {
     const range = getMappedRange.apply(this, part);
     const place = /^timers, on their way (\d+)$/.exec(this.label)?.[1];
     if (place === undefined) return range;
-    const read = [...new BigInt64Array(range)];
+    const stood = [...new BigInt64Array(range)];
+    const read = stood.map((instant, at) => newOnly(instant, Number(place) * stood.length + at));
     const first = read.find((instant) => instant > 0n) ?? 0n;
     // Two instants for each pass that has ever run. Both are 0 where this picture went without it.
     const own = read.flatMap((from, at) => {

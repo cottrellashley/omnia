@@ -179,6 +179,46 @@ test('pictures that come late on a chip that is nearly full cost pixels, and not
   expect(ease.pixelsOf(FULL)).toBeLessThan(FULL);
 });
 
+/** Draws in time with the screen on a chip that works out one picture after the other. Gives when each was done, too. */
+function inLine(ease: Ease, chip: MadeUpChip, seconds: number, from = 0) {
+  const pictures: { now: number; pixels: number; lasted: number; often: Often; done: number }[] = [];
+  let told = 0;
+  for (let now = from; now < from + 1000 * seconds; now += STANDS[ease.often]) {
+    for (; (pictures[told]?.done ?? Number.POSITIVE_INFINITY) <= now; told += 1) {
+      const { lasted, pixels, done } = pictures[told] as (typeof pictures)[number];
+      ease.took(lasted, pixels, done);
+    }
+    const pixels = ease.pixelsOf(FULL);
+    ease.queued(pictures.length - told, now);
+    const lasted = chip(pixels, now);
+    const done = Math.max(now, pictures.at(-1)?.done ?? 0) + lasted;
+    pictures.push({ now, pixels, lasted, often: ease.often, done });
+  }
+  return pictures;
+}
+
+test('pictures that pile up on the chip cost a few pixels, so that none is seen long after its time', () => {
+  const random = randomWholes(11n);
+  // A ride on the owner's Mac, at 5 km over a town: the middle picture just fits, and many do not.
+  const town: MadeUpChip = (pixels) => (with30Fixed(8.25, pixels) * random(800, 1230)) / 1000;
+  const waited = ({ done, now }: { done: number; now: number }) => done - now;
+  const without = inLine({ ...makeEase(), pixelsOf: () => FULL, often: 'more' }, town, 20);
+  expect(Math.max(...without.map(waited))).toBeGreaterThan(40);
+  const pictures = inLine(makeEase(), town, 20);
+  expect(Math.max(...pictures.map(waited))).toBeLessThan(35);
+  expect(pictures.filter((one) => waited(one) > 20).length).toBeLessThan(0.02 * pictures.length);
+  expect(new Set(pictures.slice(60).map(({ often }) => often))).toEqual(new Set(['more']));
+  expect(Math.min(...pictures.map(({ pixels }) => pixels))).toBeGreaterThanOrEqual(Math.round(0.64 * FULL));
+});
+
+test('a chip that takes nearly as long as a picture stands, to save power, has no queue and keeps its pixels', () => {
+  for (const needs of [2.5, 4.5, 6]) {
+    const pictures = inLine(makeEase(), saver(needs), 30);
+    expect(new Set(pictures.map(({ pixels }) => pixels)), `at ${needs} ms`).toEqual(new Set([FULL]));
+    expect(changesOf(pictures), `at ${needs} ms`).toBe(1);
+  }
+});
+
 test('120 pictures a second are held with a few pixels fewer, and with no fewer than two steps', () => {
   for (const lasted of [6, 7, 8, 9, 10, 10.5]) {
     const ease = makeEase();

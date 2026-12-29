@@ -54,6 +54,7 @@ export async function openScreen(chip: Chip, canvas: HTMLCanvasElement | Offscre
     const best = within(MOST_PIXELS, size);
     return isMoving ? within(ease.pixelsOf(best.across * best.down), best) : best;
   };
+  const queue = queueOn(chip);
   const clock = clockFor(chip, (lasted, pixels) => ease.took(lasted, pixels, performance.now()));
   const first = drawnAt({ across: canvas.width, down: canvas.height });
   const drawing = await buildDrawing(chip, {
@@ -99,10 +100,30 @@ export async function openScreen(chip: Chip, canvas: HTMLCanvasElement | Offscre
       drawing.draw(plan, held, context.getCurrentTexture(), theme, follows);
       const { quality } = plan.window;
       const pixels = quality.across * quality.down;
+      const counts = follows && last.isUnderWay;
       // While nothing moves, a chip slows down to save power. It then takes several times as long for a picture, and also for
       // the first one of a move. That says nothing of how long the next one will take.
-      clock.drew(pixels, follows && last.isUnderWay);
+      if (counts) ease.queued(queue.waiting, performance.now());
+      queue.add();
+      clock.drew(pixels, counts);
       last = { pixels, isUnderWay: follows };
+    },
+  };
+}
+
+/** The pictures that were handed over to a chip and that it is not done with. */
+function queueOn({ device }: Chip): { readonly waiting: number; add(): void } {
+  let waiting = 0;
+  const done = () => {
+    waiting -= 1;
+  };
+  return {
+    get waiting() {
+      return waiting;
+    },
+    add() {
+      waiting += 1;
+      device.queue.onSubmittedWorkDone().then(done, done);
     },
   };
 }

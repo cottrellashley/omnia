@@ -6,6 +6,7 @@ import { FLAGS } from '../browser/browser.ts';
 import { pinnedChrome } from '../browser/chrome.ts';
 import { buildSite, commitOf, serveSite } from '../build/site.ts';
 import { WORLDS } from '../build/worlds.ts';
+import type { Line } from './listen.ts';
 import { rideAlong } from './rider.ts';
 import { SHORT, WHOLE } from './route.ts';
 import {
@@ -36,6 +37,8 @@ const { values: asked } = parseArgs({
     short: { type: 'boolean', default: false },
     /** Has every shader built anew, as on the first visit of all. */
     first: { type: 'boolean', default: false },
+    /** A slower line than the real one, as its megabits a second and its round trip in milliseconds: "30, 60". */
+    line: { type: 'string' },
     /** Where the numbers go, as a file. */
     into: { type: 'string' },
     /** A view to begin with, as the words behind the # of a link. */
@@ -62,6 +65,7 @@ try {
   const way = {
     route: asked.short ? SHORT : WHOLE,
     isFirst: asked.first,
+    ...(asked.line && { line: lineOf(asked.line) }),
     // A software chip takes a second or more for a large picture.
     ...(asked.software && { window: { width: 480, height: 270 } }),
     ...(asked.trace && { trace: { into: resolve(asked.trace), during: asked.during } }),
@@ -115,6 +119,14 @@ async function serveHere() {
     writeFileSync(page, told.replace(/(name="worlds" content=")/, `$1${world} `));
   }
   return serveSite(repository, into);
+}
+
+function lineOf(told: string): Line {
+  const [megabitsASecond = 0, roundTrip = Number.NaN] = told.split(',').map(Number);
+  if (megabitsASecond > 0 && roundTrip >= 0) return { megabitsASecond, roundTrip };
+  throw new Error(
+    `"${told}" is no line. Write its megabits a second and its round trip, as in --line "30, 60".`,
+  );
 }
 
 /** The Chrome of this machine in a window of its own, with a clean profile, or the pinned one on its software chip. */

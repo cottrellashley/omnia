@@ -19,6 +19,8 @@
 
 **Pictures that come late cost pixels first, where the chip is nearly full.** That is so where the middle one takes 0.85 of the limit or more. Where the chip has room, late pictures have another reason, and 60 a second come at once.
 
+**Pictures that pile up on the chip cost pixels as well.** Each picture that is handed over finds out how many the chip is not done with yet. Once three in a row have found two or more, a step of pixels goes. Such a pile is not seen as a gap, but everything is seen later than it was meant to be.
+
 **The pictures at rest say nothing of the pace, and neither does the first one of a move.** The chip has slowed down by then, and takes two to three times as long for them.
 
 **A try that failed says nothing once the way is easier.** The engine keeps in mind what a picture took right after the 120 went. Once nearly all of the last 40 take 0.85 times that or less, it tries anew after 0.5 s, and no longer after 2, 4 or 8.
@@ -31,6 +33,7 @@
 
 - The ground of New York takes 8 to 9 ms of the chip between 11 and 5 km, and 4 to 6 below that. At 6.75 ms the 120 end. The way from 12 km to a wall takes 4 s at the pace of the wheel, and the wait for the next try takes 2, 4 or 8 of them.
 - At first the limit stayed at 6.75 ms. The way in to 1 m had 120 for 90 in 100 pictures then, and the way back out for 86. Nearly every fall that was left came where nothing in the picture had become dearer. The chip took 4.8, 5.4, 6.5, 7.1 and 7.7 ms for pictures that were nearly alike, and then 5.4 again. An Apple chip does so when it has little to do.
+- With 8.33 ms and none of the rules for pictures at rest and for a pile, a whole ride had 120 pictures a second for 96 to 100% of each leg, with all pixels and no gap over 17.8 ms. But near 5 km, where a picture takes the chip just as long as it stands, up to five pictures piled up. The last of them was done 44 ms after it was handed over, and it was 13 before.
 - In 11 falls from 120 to 60, four to six of the last forty pictures were over the limit, and most of them by less than 1 ms. A few pixels are enough for that.
 - The rule was ridden once without the two last parts of this note. Of the way out through space 87 pictures in 100 came at 120 a second, and it was 30 before. Of the way back it was 95 and 52, and of the way in to 1 m 65 and 4. But of the way back out of New York it was 21 and 8. Three tries had failed close to the ground, and the wait after them lasted until space, though a picture took only 2.6 to 6.4 ms from 20 km on. Right after a jump the chip drew all pixels 120 times a second. Each took 7.9 to 9.4 ms, so they piled up for 0.65 s.
 - Going from 120 to 60 and back is seen as well, because all that moves begins to stutter. And what moves by a fifth of its size in each tenth of a second hides a step of pixels.
@@ -48,4 +51,4 @@
 
 ## How it is tested
 
-`tests/run/ease.test.ts` plays made-up chips. Those that need 6 to 10.5 ms for a whole picture hold 120 a second with no fewer than 64 in 100 of the pixels, and go nowhere else in a minute. One that needs 13.5 ms draws all its pixels at 60. One that slows down to save power, and then takes up to 8 ms for each picture, keeps its 120 and all its pixels. So does one that takes just the times that the owner's Mac took in a ride. A hard stretch of 0.4 s on the way in costs some pixels for two seconds, and no picture. Hard and easy stretches in quick turns change nothing but the size, and that at most 12 times in a minute. After three tries that failed, a way that gets easier has its 120 within 1.2 s. It belongs to gate 16, on the two measure laptops.
+`tests/run/ease.test.ts` plays made-up chips. Those that need 6 to 10.5 ms for a whole picture hold 120 a second with no fewer than 64 in 100 of the pixels, and go nowhere else in a minute. One that needs 13.5 ms draws all its pixels at 60. One that slows down to save power, and then takes up to 8 ms for each picture, keeps its 120 and all its pixels. So does one that takes just the times that the owner's Mac took in a ride. Where the middle picture just fits and many do not, no more than 2 in 100 pictures are done later than 20 ms after they were handed over. A hard stretch of 0.4 s on the way in costs some pixels for two seconds, and no picture. Hard and easy stretches in quick turns change nothing but the size, and that at most 12 times in a minute. After three tries that failed, a way that gets easier has its 120 within 1.2 s. It belongs to gate 16, on the two measure laptops.

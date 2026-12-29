@@ -29,8 +29,8 @@ These are rides on the owner's MacBook Pro (M4 Pro, Chrome 159), from pages on t
 
 | | Before | Now |
 |---|---|---|
-| The first picture, a first visit | 5.9 s | 1.6 s and 1.7 s |
-| Everything in it is sharp | 6.7 s | 2.4 s and 2.5 s |
+| The first picture, a first visit | 5.9 s | 1.2 s. It was 1.6 s and 1.7 s with every look in the first ball |
+| Everything in it is sharp | 6.7 s | 2.0 s |
 | The first picture, a later visit | 0.26 s | 0.15 s to 0.17 s |
 
 The first picture was timed once more on that machine, in the Claude app's own browser, which is Chrome as well:
@@ -51,7 +51,7 @@ The last shader was built 7.5 s after the page was opened. In all that time no p
 
 - Somebody who dives from the first second on may come to a ground whose shaders are not there yet. Then the ball is drawn there for up to some seconds.
 - The stars come in about 0.3 s after the globe.
-- The first picture still waits for one large shader, the ball with its map in the first looks. Alone it takes 0.55 s.
+- The first picture still waits for one large shader, the ball with its map in the first looks. Alone it takes 0.55 s, and beside the others 1.0 s.
 - On a first visit by a link to another planet, that planet is plain for about a second.
 - In the first seconds of a first visit, a picture in ink and colour may be lit as a camera sees it.
 
