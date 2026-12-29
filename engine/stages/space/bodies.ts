@@ -1,15 +1,9 @@
 import { depthOf, type Sight } from '../../plan/eye.ts';
 import type { PointSeen } from '../../plan/plan.ts';
-import { ROOM } from '../../plan/space.ts';
+import { NO_LAMP, ROOM } from '../../plan/space.ts';
 import { colourOfHeat } from './colours.ts';
 import { lightPacked, POINT_BYTES } from './points.ts';
 import { roomFor } from './room.ts';
-
-/**
- * However near a body is that only throws light back, its point is no brighter than this. By then its ball has a size, and
- * shows it as an eye would that has got used to its light.
- */
-const NO_LAMP = 4;
 
 /** The bodies of a picture as points of light among the stars. */
 export class Bodies {
