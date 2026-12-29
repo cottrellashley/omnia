@@ -38,6 +38,7 @@ Where two pages disagree, the higher one in this list wins, and the lower one is
 | [open-questions.md](open-questions.md) | What is needed from the owner, and the answers taken as assumed | The owner answers, or a builder finds a new choice that is the owner's |
 | [status.md](status.md) | Where the build stands, what is next, and what waits on the owner | What it says is no longer true |
 | [slowest.md](slowest.md) | The slowest places on the way from the universe to a wall, and how they are read | A place gets better or worse |
+| [handovers.md](handovers.md) | Each place where one scale or one moment gives way to the next, and whether it holds | A join is seen again, or a new one comes |
 | [log/](log/README.md) | One page for each change that came into `main` | Every change |
 | [time-and-scale.md](time-and-scale.md) | What there is to see at each scale in each age, how fast it is best watched, and the first 380,000 years in numbers | A recipe of our own block fills a place in it, or a date turns out wrong |
 | [contract-gaps.md](contract-gaps.md) | What the contract still lacks, and by when each gap must be closed | A gap is found, or closed |

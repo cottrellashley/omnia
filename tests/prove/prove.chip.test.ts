@@ -10,6 +10,7 @@ import { choose, zoomTo } from '../../engine/brain/moves.ts';
 import type { Plan } from '../../engine/plan/plan.ts';
 import { faultsOf } from '../../tools/prove/crossings.ts';
 import { remembering } from '../../tools/prove/memory.ts';
+import type { Compared } from '../../tools/prove/page/page.ts';
 import { type OpenRelease, openRelease } from '../../tools/prove/release.ts';
 import { openScreen, type Screen } from '../../tools/prove/screen.ts';
 import { dateSteps, lateSteps, type Step, sidesAt, WINDOW } from '../../tools/prove/steps.ts';
@@ -44,9 +45,11 @@ async function viewOf(id: Id, radii: number, date?: ExactDate): Promise<View> {
 
 /** What the proof says of a step. */
 async function said(step: Step): Promise<string[]> {
-  return faultsOf({ what: '', steps: [{ step, compared: await screen.compare(step) }] }).map(
-    ({ said }) => said,
-  );
+  return saidOf(step, await screen.compare(step));
+}
+
+function saidOf(step: Step, compared: Compared): string[] {
+  return faultsOf({ what: '', steps: [{ step, compared }] }).map(({ said }) => said);
 }
 
 test('the two sides of a crossing pass, and each fault that is planted in one of them is found', {
@@ -102,13 +105,18 @@ test('tiles that come late come out in small steps, where coming at once would b
   const plan = await release.planned(view, WINDOW);
   const steps = [...lateSteps(release.known, plan, view)];
   expect(steps.length).toBeGreaterThan(3);
-  for (const step of steps) expect(await said(step)).toEqual([]);
+  // To draw a globe takes a software chip a second or two, so each step is drawn once.
+  let softly = 0;
+  for (const step of steps) {
+    const compared = await screen.compare(step);
+    expect(saidOf(step, compared)).toEqual([]);
+    softly = Math.max(softly, compared.jump.pixels);
+  }
 
   const [first, last] = [steps[0], steps.at(-1)] as [Step, Step];
   expect(last.after).toEqual(plan);
-  const jumpIn = async (step: Step) => (await screen.compare(step)).jump.pixels;
-  const softly = await Promise.all(steps.map(jumpIn));
-  expect(await jumpIn({ ...first, after: plan })).toBeGreaterThan(3 * Math.max(...softly));
+  const atOnce = await screen.compare({ ...first, after: plan });
+  expect(atOnce.jump.pixels).toBeGreaterThan(3 * softly);
 });
 
 test('what was drawn once is not drawn again, not even by the next proof', {
