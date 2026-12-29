@@ -142,7 +142,7 @@ describe('what lies under the middle of a picture', { timeout: PATIENCE }, () =>
   });
 
   test.each([
-    ['a cart', [-160, 10], 6, 0.7, 'paint', 30],
+    ['a cart', [119.7, -46.5], 6, 0.7, 'paint', 30],
     ['somebody on foot', [6.73, -100], 2.4, 1.1, 'cloth', 15],
   ] as const)('is what the chip draws there: %s', async (_, place, width, up, part, many) => {
     const noon = town.noonOf(9000, place);
