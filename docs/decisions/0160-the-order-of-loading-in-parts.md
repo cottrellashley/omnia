@@ -12,8 +12,8 @@
 **The order comes in three parts, one for each picture.** The loader makes it anew for every third picture while the view moves, so there are three pictures to spread it over.
 
 1. What makes every place true, and the picture itself with the tiles right over it.
-2. What lies round it.
-3. What lies further on.
+2. What lies close round it, in a picture twice as wide.
+3. What lies further round it, and what lies further on.
 
 On the way in, the finer tiles of the next two pictures come first of all that, at the end of the first part and at the beginning of the second ([D-0066](0066-the-order-of-loading.md)).
 
@@ -40,13 +40,15 @@ The brain has 2 ms for one picture ([limits.md](../limits.md)), and its plan is 
 | A plan and the whole order as it was | 3.2 to 4.5 | 8.3 to 12.5 |
 | A plan and the longest part of the order now | 0.9 to 1.1 | 1.9 to 2.2 |
 
+On 29 December a plan told of much more than on the day before: of stars and gas, of rings, and of what stands on the ground. The same journeys then took 1.4 to 1.5 ms in the middle case and 2.3 to 2.5 for 95%. Of that the plan alone took 0.6 and 1.0 to 1.2.
+
 **The same pages are asked for.** Over every fourth picture of such a journey the old order and the new were gone through to the end, with no tile held. The new one asked for every page that the old one had asked for, and for about 1% more: 5,960 in place of 5,913 in the first world, and 9,197 in place of 9,095 in the second.
 
 **One level in time is nearly always the right one.** Within half a second, and as far as the view gets 16 times as wide, a layer is read at the same level in 97 of 100 cases.
 
 ## What it gives up
 
-- **What lies round the picture is asked for one picture later, and what lies further on two pictures later.** That is 17 and 33 ms at 60 pictures a second. The rides over the imitated line still keep to all the marks of D-0066.
+- **What lies close round the picture is asked for one picture later, and all that lies further off two pictures later.** That is 17 and 33 ms at 60 pictures a second. The rides over the imitated line still keep to all the marks of D-0066.
 - **In about 3 of 100 cases a layer of a picture further on is loaded at another level in time than it will be read at.** The right one is asked for once that picture is near. Until then the tile over it stands in.
 - **About 1% more pages are asked for.**
 - **`moved` of the loader has to be called at every turn of the loop**, also while nothing is drawn. Otherwise the order stays at its pause. The loop does so.
