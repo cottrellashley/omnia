@@ -86,9 +86,11 @@ fn briny(speck: Speck, plainly: Looked) -> Looked {
     let rough = hills(vec3f(at.xy / 9.0, 5.3), pixel / 9.0);
     var sea = swell_at(bent, 6);
     sea = mix(sea, vec3f(0.5 * rough.w, 0.10 * rough.xy), 0.55 * far);
-    let foam = 0.45 * foam_on(at.xy, sea.x, pixel);
-    let facing = normalize(vec3f(-sea.yz, 1));
-    let wash = mix(stuff.wash * (0.80 + 0.45 * smoothstep(-0.4, 0.6, sea.x)), vec3f(0.50, 0.80, 0.86), foam);
+    // It lies calm once the block shows, so that nothing of it is seen through the water.
+    let calm = shows_in_the_sea();
+    let foam = 0.45 * foam_on(at.xy, sea.x, pixel) * (1 - calm);
+    let facing = normalize(vec3f(-sea.yz * (1 - calm), 1));
+    let wash = mix(stuff.wash * mix(0.80 + 0.45 * smoothstep(-0.4, 0.6, sea.x), 1.0, calm), vec3f(0.50, 0.80, 0.86), foam);
     return Looked(wash, mix(0.16, 0.7, foam), facing, 0.05, 0);
   }
 
@@ -112,7 +114,8 @@ fn briny(speck: Speck, plainly: Looked) -> Looked {
       }
       last = over;
     }
-    if (is_above) { return film_of(0.12 * far_behind(speck), 0.0, speck); }
+    // There is only air between the waves and the upper side of the block.
+    if (is_above) { return Looked(vec3f(0), 1, speck.eye, -1, 0); }
   }
   let hit = at + way * gone;
   // A line of sight that leads up ends at the waves.
@@ -175,9 +178,14 @@ fn briny(speck: Speck, plainly: Looked) -> Looked {
     light += vec3f(0.62, 0.86, 0.84) * brim + near_top * 0.8 * exp(-along / 0.35) + vec3f(0.42, 0.62, 0.66) * edge;
     covers = max(covers, max(brim, edge));
   }
-  // As long as the sea lies behind the block, nothing that is clear shows before it. The water comes in once that has gone.
-  let comes = smoothstep(0.385, 0.445, samples[which].reach);
+  let comes = shows_in_the_sea();
   return film_of(light * comes, covers * comes, speck);
+}
+
+// How far a block of water has come out of the sea that it lies in. It does so while the picture goes from 11 to 6 of its
+// reaches.
+fn shows_in_the_sea() -> f32 {
+  return smoothstep(0.09, 0.17, samples[which].reach);
 }
 
 // Whether a place on the outside of a block lies close to one of its edges, from 0 to 1.

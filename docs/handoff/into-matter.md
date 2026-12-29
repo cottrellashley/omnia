@@ -90,7 +90,6 @@ After these come the clouds of the large planets, the hot gas of a star, salt, c
 
 | What | Where | What would mend it |
 |---|---|---|
-| Between 1 m and 0.6 m the open sea goes dark with red streaks, before the water shows | The first step of `sea-water` | `engine/stages/specimen/shown.wgsl` drops clear light where the sunk bed lies behind it |
 | Ice from 0.6 to 0.2 mm is the emptiest step | `ice/ash` | A thing between the bubble and the shard |
 | Rock between 3 µm and 0.3 µm shows bands and little else. The step is 148 times | `rock/track` to `rock/scar` | One step between them |
 | The core of the uranium atom is a haze near 1 pm | `rock/uranium-core` | |
@@ -101,7 +100,7 @@ After these come the clouds of the large planets, the hot gas of a star, salt, c
 | The grain of a wall shows past the corner of a house | `engine/stages/specimen/shown.wgsl` | |
 | Copies that make way do so for a visitor from one side only | `kit/templates` and `forms.wgsl` | |
 
-Some sources were written down from memory or from an abstract, and somebody should open them again: the lists of authors of `tracks-not-etched` and `scars-in-zircon`, the numbers of volumes and pages in `sea-deep.yaml`, the licences of three sources in `brick-within.yaml`, and the numbers for the forces in glass.
+Some sources were written down from memory or from an abstract, and somebody should open them again: the authors of `tracks-not-etched` and `scars-in-zircon`, whose volumes and pages are right, the volumes and pages in `sea-deep.yaml`, the licences of three sources in `brick-within.yaml`, and the numbers for the forces in glass.
 
 ## Speed
 

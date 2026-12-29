@@ -36,6 +36,8 @@ const { values: asked, positionals } = parseArgs({
     each: { type: 'string', default: '1' },
     /** Which way the surface faces: so far east, north and up. A wall that faces south is `0,-1,0`. */
     faces: { type: 'string', default: '0,0,1' },
+    /** What the surface gives back of red, green and blue light. Without this, as much as the recipe says. */
+    colour: { type: 'string' },
     /** Where a visitor has turned to, in degrees round and up. */
     side: { type: 'string', default: '-90,45' },
     /** How many beats have gone by, for what moves. */
@@ -66,6 +68,9 @@ const sun = [-142, 36] as const;
 const [x, y, z] = directionOf(sun);
 const falls = Math.max(0, x * east + y * north + z * up);
 const light: Spot = [falls + 0.1, 0.95 * falls + 0.12, 0.88 * falls + 0.16];
+
+const [red, green, blue] = asked.colour ? numbers(asked.colour) : lightOf(way.outside?.wash ?? '#808080');
+const colour: Spot = [red ?? 1, green ?? 1, blue ?? 1];
 
 const [from, to] = [Number(asked.from), asked.to === undefined ? 1.2 * last.reach : Number(asked.to)];
 const count = Math.max(1, Math.round(Math.log2(from / to) * Number(asked.each)));
@@ -108,7 +113,8 @@ try {
 
 /** One picture so many metres wide, with what is seen in it. */
 async function drawn(page: Page, wide: number) {
-  const outside = { side: [round, high] as const, lamp: lampSeen([round, high], sun) };
+  const told = asked.colour ? { colour } : {};
+  const outside = { side: [round, high] as const, lamp: lampSeen([round, high], sun), ...told };
   const quality = { across: width, down: height, pictures: 60 };
   const view = { width: wide, side: [round, high] as const, lies, outside };
   const seen = samplesIn(way, view, { across: width, down: height, beat: Number(asked.beat), quality });
@@ -124,7 +130,7 @@ async function drawn(page: Page, wide: number) {
     width: wide,
     light,
     inked: 0,
-    plain: lightOf(way.outside?.wash ?? '#808080'),
+    plain: colour,
   };
   const { took } = await page.evaluate(
     ([seen, beat, wall]) => globalThis.specimens.draw(seen ?? undefined, beat, wall),

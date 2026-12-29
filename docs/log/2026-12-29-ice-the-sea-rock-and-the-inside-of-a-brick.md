@@ -21,4 +21,4 @@ A piece of [change 0016](../changes/0016-into-matter.md), on 29 December 2026.
 
 **What was proved.** No width from the surface to the end of the ruler is left without a picture or a labelled diagram, for each of the four. Every page fits into its room. Each whole way was drawn at 47 widths and looked at beside the way into a leaf.
 
-**What is still missing.** No laptop has timed the new steps. Between 60 and 40 cm the animals of the sea show before its water does. The Moon and Mars lead through the rock of the Earth. Lava, gas, sand of a desert, snow, mud, salt and coral come next.
+**What is still missing.** No laptop has timed the new steps. The Moon and Mars lead through the rock of the Earth. Lava, gas, sand of a desert, snow, mud, salt and coral come next.

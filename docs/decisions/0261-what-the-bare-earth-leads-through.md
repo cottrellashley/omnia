@@ -22,6 +22,8 @@
 
 **Old land that was green is soil,** and what was bare is rock. The maps of the old Earth called all of it rock.
 
+**A block of water comes out of the sea whole.** What is clear used to wait until the sea behind it was gone, so between 1 m and 40 cm a visitor saw animals in a dark hole. Now the sea lies calm from 1.9 m on, a square of it lights up, and as the sea sinks, one sees into the block. It is as clear as it will be from then on. The fine look that a surface takes on keeps its own colours now, where white foam on a dark sea used to turn red.
+
 **What is rare is brought together.** In one block of the sea swim krill and a jelly, though a visitor would seldom find both. How large each thing is follows its sources. How many there are and where they lie is arranged by eye, and each step says so in its recipe.
 
 **The numbers that tell a pipeline which looks it knows are as many as the list needs.** The kit has 78 looks for matter now, and two numbers have room for 64.

@@ -200,6 +200,13 @@ fn seen_at(point: vec2f, depth: f32) -> Seen {
   return Seen(picture.face.w - dot(place, picture.face.xyz), distance(place, middle_of_face()));
 }
 
+// How much red, green and blue light count for how bright a thing looks.
+const EYES = vec3f(0.3, 0.6, 0.1);
+
+// What is clear and lets less of the light through than this shows in full before the bed, once that has sunk so far, in reaches.
+const HARDLY_CLEAR = 0.93;
+const SEEN_INTO = 0.3;
+
 // Nearer to the bed than this share of the reach, a place counts as lying in it.
 const IN_THE_BED = 0.002;
 
@@ -235,18 +242,23 @@ fn shown(in: Taken) -> @location(0) vec4f {
   let shows = picture.shows * (1 - smoothstep(0.35, 1.0, seen.far / select(picture.cut.z, picture.spread, has_look)));
   if (picture.spread == 0) { return vec4f(given, 1) * max(1 - left, shows); }
 
-  // The surface takes on the fine look of the sample, and keeps its own light, its joints and its shadows. What has another
-  // colour than the face, such as a joint, takes on only what is light and dark in it.
+  // The surface takes on the fine look of the sample, each part of it in its own colour, and keeps its own light, its joints
+  // and its shadows. What has another colour than the face, such as a joint, takes on only what is light and dark in it.
   let there = textureLoad(surface, pixel, 0).rgb;
-  let look = light / in.mean;
+  let look = dot(light / in.mean, EYES);
+  let own_parts = there + (light - in.mean) * dot(there, EYES) / dot(in.mean, EYES);
   let other = distance(normalize(there + 1e-5), normalize(in.around + 1e-5));
-  let fine = there * mix(look, vec3f(dot(look, vec3f(0.3, 0.6, 0.1))), smoothstep(0.08, 0.25, other));
+  let fine = mix(max(own_parts, 0.1 * there), there * look, smoothstep(0.08, 0.25, other));
   let is_bed = in_the_bed(seen);
   if (!is_bed && is_block) { return vec4f(mix(given, fine, picture.stays), 1); }
   which = 0;
   let dusk = behind(point) * ALONE * (1 - 0.32 * alone * smoothstep(0.35, 1.15, length(point)));
-  // What stands on the bed comes in over it. The bed itself goes into the dusk.
-  let colour = select(given, mix(dusk, fine, left), is_bed);
+  // What stands on the bed comes in over it, and the bed itself goes into the dusk. As it sinks, one sees through what is clear
+  // no longer the bed, but what fills the room.
+  let through = textureLoad(source, pixel, 0).a;
+  let clear = max(light + through * (behind(point) - in.mean), 0.3 * light) * in.by;
+  let into = smoothstep(0.0, SEEN_INTO, picture.sunk / samples[0].reach) * smoothstep(1.0, HARDLY_CLEAR, through);
+  let colour = select(given, mix(mix(dusk, fine, left), clear, into), is_bed);
   return vec4f(colour * shows + dusk * (1 - left) * (1 - shows), 1 - left * (1 - shows));
 }
 
