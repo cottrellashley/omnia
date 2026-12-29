@@ -1,0 +1,48 @@
+# The young universe in small: a glow, and what fills it from age to age. Each of these leads down to the end of the ruler. The
+# samples are the real ones, which the block uses too. All else is made up, and goes by in years.
+
+release: young
+calendar: { name: gregorian, day zero: 1970-01-01 }
+present: 2026-01-01
+ruler: { smallest: 1.6e-35, largest: 1e10 }
+account: measured
+with: [content/matter]
+first view:
+  chosen: block:young/universe
+  angles: { stars: [20, 30] }
+  date: 1000-01-01
+  width: 1e8
+
+---
+source: block:young/made-up
+title: A glow that fills everything
+licence: None has been chosen yet. It is part of Omnia, and falls under whatever its owner chooses.
+credit: Omnia
+
+---
+thing: block:young/universe
+names: [{ name: Young universe, language: en }]
+life: { start: 0900-01-01 }
+reach: 1e9
+rank: 100
+filled with:
+  - { material: plasma, state: quarks }
+  - { after: 10 years, material: plasma, state: protons and neutrons }
+  - { after: 20 years, material: plasma, state: first nuclei }
+  - { after: 40 years, material: plasma, state: nuclei }
+  - { after: 80 years, material: gas, state: first atoms }
+  - { after: 160 years, material: gas, state: in the dark ages }
+  - { after: 320 years, material: plasma, state: between galaxies }
+evidence: [{ source: block:young/made-up, sure: made up }]
+
+---
+part: cloud
+name: glow
+of: block:young/universe
+look: gas
+material: gas
+seed: 1
+rags: 1
+light: { watts: 5e19, kelvin: 4000 }
+spread: { ball: { radius: 1e9, half: 3e8 } }
+evidence: [{ source: block:young/made-up, sure: made up }]

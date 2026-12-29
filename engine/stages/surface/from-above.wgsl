@@ -46,7 +46,8 @@ fn picture_at(ball: u32, spot: Ground, toward: vec3f, square: f32, pixel: f32) -
   var seen = FromAbove();
   for (var which = balls[ball].picture; which > 0; which = 0) {
     let axes = balls[ball].axes;
-    let under = Under(spot.up * axes, on_carrier(sheets[which - 1].carrier, spot), toward * axes, square, pixel);
+    let on = on_carrier(sheets[which - 1].carrier, spot);
+    let under = Under(spot.up * axes, on, toward * axes, square, pixel, balls[ball].dated.ice);
     let pen = max(1, min(eye.pixels.x, eye.pixels.y) / 720);
     seen = from_above(which - 1, under, balls[ball].pictured, balls[ball].steeper, pen);
     let coarse = balls[ball].coarse;
@@ -347,8 +348,9 @@ fn add_spot(
   let dry_or_wet = select(past_shore(pixel, shore), pixel, looks > 1);
   var dated = textureSampleLevel(by_date, round_again, dry_or_wet / size, layer, 0);
   // Where water stood on what is land by now, nothing says how deep it was. So it counts as deep, and no sea that falls
-  // lays it dry.
+  // lays it dry. Where land was that the sea has taken since, it has the seasons of land.
   if left.x > 0 && off < 0 && shore.x > 0 { dated.z = 0; }
+  if left.x > 0 && off > 0 && shore.x <= 0 { dated = as_on_land(dated, under.own.z); }
   (*sum).dated += counts * dated;
   // Small rises are told more finely than great ones.
   let roots = (textureSampleLevel(grounds, round_again, pixel / size, layer, 0).xy * 255 - 128) / 127;
@@ -448,14 +450,22 @@ fn add_before(
   var left = 1 - saturate((before.reached * 255 - came) / NUMBERS_OF_CHANGE);
   // The look that it lies over has no colours for the floor of its own waters.
   if before.shores_alone { left.y = select(0.0, left.x, is_wet); }
+  let place = OnTile(vec2i(0), vec2i(floor(there)), fract(there));
+  var shore = vec3f(0);
+  if left.x > 0 { shore = shore_on(slot, place); }
+  // An ice age is dry as well. What is a desert now was one then, whatever grew there between two of them, and no lake lay
+  // on what is land now.
+  if under.ice > 0 && !is_wet {
+    let is_dry = select(is_desert((*spot).colour), 1, shore.x < 0);
+    left *= 1 - is_dry * smoothstep(0.35, 0.6, under.ice);
+  }
   if left.y > 0 {
     let colour = textureSampleLevel(pictures, round_again, at, layer, 0).rgb;
     (*spot).colour = mix((*spot).colour, colour, left.y);
   }
   if left.x > 0 {
-    let place = OnTile(vec2i(0), vec2i(floor(there)), fract(there));
     let own = (*spot).off;
-    let old = off_shore(shore_on(slot, place), wide, under);
+    let old = off_shore(shore, wide, under);
     (*spot).off = mix(own, old, left.x);
     // Where the sea comes over flat land, the two distances go over into each other within a few pixels of its edge. As they
     // stand they would make the line of that shore far too thin.
@@ -464,6 +474,11 @@ fn add_before(
     }
   }
   return left;
+}
+
+// How surely a colour is that of sand and bare rock under a dry sky: bright, and far redder than it is green.
+fn is_desert(colour: vec3f) -> f32 {
+  return smoothstep(1.1, 1.35, colour.r / max(colour.g, 0.01)) * smoothstep(0.1, 0.16, greyness(colour));
 }
 
 // How many steps of the second texture the largest distance to a line is that it can tell.

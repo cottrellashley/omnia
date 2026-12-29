@@ -1,0 +1,96 @@
+# What fills something for good, told as if it changed
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/all
+rank: 1
+filled with: [{ material: gas, state: thin }] # says: With one entry nothing changes. Give its "material" and its "state" by themselves, and leave this out.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# One thing that is made of two
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/all
+rank: 1
+material: rock
+filled with: # says: This has a "material" and a "filled with". The first says what a thing is made of for as long as it is there, and the second goes by the date. Keep one of the two.
+  - { material: gas }
+  - { date: 1300, material: rock }
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A fill that comes before the one that it follows
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/all
+rank: 1
+filled with:
+  - { material: gas }
+  - { date: 1300, material: rock }
+  - { date: 1250, material: gas } # says: This is no later than the one before it. Put the list in order of date.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# The same fill twice
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/all
+rank: 1
+filled with:
+  - { material: gas, state: thin }
+  - { date: 1300, material: rock }
+  - { date: 1400, material: rock } # says: It is filled with the same before this. Take this out, or correct it.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A fill that nobody has described, and one that is in a state that nobody knows
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/all
+rank: 1
+filled with:
+  - { material: clay } # says: No recipe here describes the material "clay". These have one: bronze, gas, rock. Correct the name, or add a recipe that begins with "material: clay".
+  - { date: 1300, material: gas, state: hot } # says: The recipe for "gas" knows no state "hot". It has these: thin. Correct the word, or add the state there.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A fill that nobody had yet
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 800, end: 1500 }
+parent: block:good/all
+rank: 1
+filled with:
+  - { material: gas }
+  - { date: 900, material: bronze } # says: This starts before the material "bronze", which starts on 1000-07-02 12:00:00. Correct one of the two dates.
+  - { date: 1200, material: rock }
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A fill that says in two ways when it comes
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/all
+rank: 1
+filled with:
+  - { material: gas }
+  - { date: 1300, after: 100 years, material: rock } # says: This has a "date" and an "after". Keep one of the two.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A later fill that does not say when it comes
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/all
+rank: 1
+filled with:
+  - { material: gas }
+  - { material: rock } # says: This has no "date" and no "after". Only the first of a list can leave out both.
+evidence: [{ source: block:good/source, sure: made up }]

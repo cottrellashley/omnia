@@ -134,7 +134,11 @@ describe.for(WORLDS)('over a journey through tiny world %s', { timeout: 60_000 }
         asked += 1;
         return true;
       });
-      const parts = [0, 1, 2].map(() => inMs(() => next.next()));
+      // Without stopping at any breath, a part takes the longest that it can.
+      const untilPause = () => {
+        while (next.next().value === 'breath');
+      };
+      const parts = [0, 1, 2].map(() => inMs(untilPause));
       return [inMs(() => planOf(known, view, WINDOW)), ...parts];
     };
     const overGround = journey.filter((step, at) => {

@@ -31,7 +31,7 @@
 ## What it gives up
 
 - Only New York has this ground. Anywhere else the picture ends at 2.4 km a pixel.
-- It is the New York of 2021 to 2025, at every date from 6000 BC on. The city through time is not told by it.
+- It is the New York of 2021 to 2025. Looks of its own tell the ground before that ([D-0186](0186-the-ground-from-above-by-date.md)), and the first of them has its own ice and its own sea ([D-0078](0078-the-real-earth-goes-through-the-ice-ages.md)).
 - From level 4 to level 5 the colour steps by up to 3 of 255 on average, because the globe was made from another summer. It goes away when the globe is made anew from the same mosaics.
 - The scripts that drew the sheets are not in the repository yet.
 - The colours of land in ink cost the chip a few more sums for each pixel of land. That is not measured.

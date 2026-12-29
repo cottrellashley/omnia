@@ -46,8 +46,12 @@ export function* madeOfWhatIsThere(records: Records, terms: Terms): Faults {
   const lives = new Map(records.materials.map(({ value: { name, life } }) => [name, life]));
   const byId = thingsById(records);
   for (const held of records.things) {
-    const { material = '', life } = held.value;
+    const { material = '', filledWith = [], life } = held.value;
     yield* keepsWithin(lives.get(material), inWords(material), held, ['life'], life, terms);
+    for (const [at, { material, date }] of filledWith.entries()) {
+      const lasts = between(date, filledWith[at + 1]?.date, life);
+      yield* keepsWithin(lives.get(material), inWords(material), held, ['filled with', at], lasts, terms);
+    }
   }
   for (const held of records.parts) {
     const life = held.value.life ?? byId.get(held.value.of)?.life;

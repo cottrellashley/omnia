@@ -17,7 +17,7 @@
 **The loader takes from that order while the line has room.**
 
 - It has a third more bytes under way than the line brings in one round trip. On a line of 30 Mbit/s with a round trip of 60 ms that is 285 kB.
-- It makes the order anew for every third picture. It does so at once when the view starts, stops or jumps, and when a page of the directory has come.
+- It makes the order anew for every third picture, and less often where nothing was missing ([D-0160](0160-the-order-of-loading-in-parts.md)). It does so at once when the view starts, stops or jumps, and when a page of the directory has come.
 - With each tile it asks for the page of the directory that names the quarters of that tile.
 - On a flight it takes from two such orders in turn, one page from each: that of the view at which the flight ends, as if the eye were there at rest, and that of the pictures on the way ([D-0091](0091-how-moving-feels.md)).
 - It never takes back what it has asked for.

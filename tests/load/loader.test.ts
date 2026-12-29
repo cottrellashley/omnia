@@ -37,6 +37,27 @@ describe('what is asked for', () => {
     expect(named).toBeLessThan(80);
   });
 
+  test('while the view moves no more than one order begins for each picture, whatever comes in between', () => {
+    // The directory of a town: dozens of its pages come one by one, and each may name others.
+    const directories = Array.from({ length: 80 }, (_, piece) => directory(piece));
+    for (const isMoving of [true, false]) {
+      const one = new Rehearsal([10, 40]);
+      one.isMoving = isMoving;
+      one.wanted = directories;
+      let [most, before, pictures] = [0, 0, 0];
+      one.goOn(1_000, () => {
+        if (one.pictures.length === pictures) return;
+        most = Math.max(most, one.orders - before);
+        [before, pictures] = [one.orders, one.pictures.length];
+      });
+      expect(one.held.size).toBe(80);
+      // The first of the two may begin right before a picture, and the second with it.
+      if (isMoving) expect(most).toBeLessThanOrEqual(2);
+      else expect(most).toBeGreaterThan(4);
+      expect(one.orders <= one.pictures.length + 1).toBe(isMoving);
+    }
+  });
+
   test('while the view moves, 8 MB come as fast as the line brings them, and no 20 s bring more than 48 MB', () => {
     const one = new Rehearsal([1_000, 5]);
     one.isMoving = true;
@@ -96,6 +117,52 @@ describe('what is asked for', () => {
       }
     },
   );
+
+  test('while the view moves the order is made anew all the time, and half as often where nothing is missing', () => {
+    const one = new Rehearsal();
+    one.isMoving = true;
+    // So much is missing that it takes far longer than a second to come.
+    one.wanted = pages(0, 400);
+    one.goOn(1_000);
+    expect(one.orders).toBeGreaterThanOrEqual(18);
+    one.wanted = pages(0, 3);
+    one.untilHeld();
+    one.goOn(500);
+    const { orders } = one;
+    one.goOn(1_000);
+    expect(one.orders - orders).toBeLessThanOrEqual(10);
+    // What the view comes to next is asked for within a tenth of a second all the same.
+    const { now } = one;
+    one.wanted = pages(500, 1);
+    one.goOn(110);
+    expect(one.sent.at(-1)).toMatchObject({ key: 'page 500' });
+    expect((one.sent.at(-1)?.at ?? 0) - now).toBeLessThanOrEqual(101);
+  });
+
+  // On a slow machine over a town, one look at what lies ahead takes longer than a picture has.
+  test('an order that takes long is spread over the pictures while the view moves, and comes to its end all the same', () => {
+    for (const isMoving of [true, false]) {
+      const one = new Rehearsal([1_000, 5]);
+      one.isMoving = isMoving;
+      one.looking = 2;
+      // Each page of the directory that comes in would begin the order anew.
+      const directory = Array.from({ length: 6 }, (_, at): Wanted => {
+        return { address: { release: 'a release', holds: 'thing', of: `thing ${at}` } };
+      });
+      one.wanted = [...directory, ...pages(0, 6)];
+      one.goOn(400);
+      expect(one.sent.map(({ key }) => key)).toEqual(one.wanted.map(keyOf));
+      expect(one.held.size).toBe(12);
+      // One look after the picture, and one more where pages come before the next picture.
+      if (isMoving) expect(one.longest).toBeLessThanOrEqual(4);
+      // What comes in meanwhile leads to one more order, and that is not put off for ever.
+      else expect(one.longest).toBeGreaterThan(12);
+      const { now } = one;
+      one.wanted = pages(20, 1);
+      one.goOn(110);
+      expect((one.sent.at(-1)?.at ?? 0) - now).toBeLessThanOrEqual(101);
+    }
+  });
 
   test('a page that finds no place is not asked for', () => {
     const one = new Rehearsal([30, 60], 10);

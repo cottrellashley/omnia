@@ -30,6 +30,9 @@ const EVERYTHING = sampleOf(
     in the way: is cut
   - name: crowd
     made of: [{ dots: { count: 5, within: 0.01 }, wash: "#ffffff" }]
+    copies: [{ crowd: { count: 40, box: [1, 1, 1], apart: 0.1, within: 1 } }]
+  - name: balls
+    made of: [{ ball: { at: [0, 0, 0], radius: 0.05 }, wash: "#00aa00" }]
     copies: [{ crowd: { count: 40, box: [1, 1, 1], apart: 0.1, within: 1 } }]`,
   'next: { specimen: block:samples/y, at: [0, 0, 0.5] }\nreach: 2',
 );
@@ -91,7 +94,7 @@ test('every length on a page is a share of the reach, and every place is counted
     expect(Math.hypot(at[0], at[1])).toBeCloseTo(0.2, 6);
     expect(at[2]).toBeCloseTo(-0.25, 6);
   }
-  const [forms, block, crowd] = entry.pieces;
+  const [forms, block, crowd, balls] = entry.pieces;
   expect(forms?.copies).toEqual([0, 5]);
   expect(forms?.moves).toEqual({
     stray: 0.01,
@@ -117,7 +120,9 @@ test('every length on a page is a share of the reach, and every place is counted
   ]);
   // Only its dots are drawn of this one, and they are none of the two.
   expect([crowd?.hasClear, crowd?.hasSolid, crowd?.forms[1]]).toEqual([false, false, 0]);
-  expect(crowd?.repeat?.steps[0]).toEqual([0.5, 0, 0]);
+  // They hang on copies that are there one by one. The chip repeats what has no dots.
+  expect(crowd?.repeat).toBeUndefined();
+  expect(balls?.repeat?.steps[0]).toEqual([0.5, 0, 0]);
   expect(entry.block?.box).toEqual([0.15, 0.15, 0.15]);
 });
 
@@ -157,6 +162,38 @@ describe('what no page can hold is refused, and the message says what to do', ()
     ]);
     const [dust, piece] = said.slice(2, 4).map((line) => Number.parseFloat(line));
     expect(dust).toBeGreaterThan(piece as number);
+  });
+
+  test('a page whose solids have too many corners says how many there are, and what costs nothing', async () => {
+    const box = Array.from({ length: 1025 }, (_, nth) => {
+      const [x, y, z] = [nth % 16, Math.floor(nth / 16) % 16, Math.floor(nth / 256)].map((at) => at / 20);
+      const corners = [0, 1, 2, 3, 4, 5, 6, 7].map((corner) => {
+        return `[${(x as number) + 0.03 * (corner % 2)}, ${(y as number) + 0.03 * (Math.floor(corner / 2) % 2)}, ${(z as number) + 0.03 * Math.floor(corner / 4)}]`;
+      });
+      return `      - { solid: { corners: [${corners.join(', ')}] }, wash: "#808080" }`;
+    });
+    const [said] = await faultOf(`\n  - made of:\n${box.join('\n')}`);
+    // Eight corners for each of 1,025 boxes, and two triangles for each of their six sides.
+    expect(said).toBe(
+      'The solids of "block:samples/x" have 8200 corners and 12300 triangles, and a page holds 8192 and 16384 at most. Build a piece from fewer solids, or from ones with fewer sides. More copies of a piece cost nothing here.',
+    );
+  });
+
+  test('a page with too many pieces, clouds of dots or surfaces says how many there are, and what to do', async () => {
+    const ball = (wash: string) => `\n      - { ball: { radius: 0.1 }, wash: "${wash}" }`;
+    const cloud =
+      '\n      - { dots: { count: 10, shell: { radius: 0.1, number: 1 }, seed: 1 }, wash: "#808080" }';
+    const pieces = Array.from({ length: 33 }, () => `\n  - made of:${ball('#808080')}`).join('');
+    const washes = Array.from({ length: 65 }, (_, nth) => ball(`#8080${(16 + nth).toString(16)}`)).join('');
+    expect(await faultOf(pieces)).toEqual([
+      '"block:samples/x" has 33 pieces, and a page of a specimen holds 32 at most. Build two of them as one. A piece can have many forms, and many copies.',
+    ]);
+    expect(await faultOf(`\n  - made of:${cloud.repeat(17)}`)).toEqual([
+      '"block:samples/x" has 17 clouds of dots, and a page of a specimen holds 16 at most. Leave some out, or give one cloud more dots.',
+    ]);
+    expect(await faultOf(`\n  - made of:${washes}`)).toEqual([
+      '"block:samples/x" has 65 surfaces that differ, and a page of a specimen holds 64 at most. Give more of its forms the same wash, look and roughness.',
+    ]);
   });
 
   test('a page with too many rows says how many there are, and what takes them', async () => {

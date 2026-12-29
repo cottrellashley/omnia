@@ -39,7 +39,7 @@ describe.for(WORLDS)('tiny world %s, cut by date', { timeout: 60_000 }, (name) =
       let now = held;
       const isComing = (page: Need) => isIn(now, page);
       for (const page of nextPages(knownIn(cut, held), view, WINDOW, { going, wait: WAIT }, isComing)) {
-        if (page === 'pause') continue;
+        if (typeof page === 'string') continue;
         asked.push(page);
         now = withAll(now, [page]);
       }

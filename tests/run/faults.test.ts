@@ -297,7 +297,7 @@ describe.each(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
     const found = new Set<string>();
     for (const need of nextPages(whole, view, WINDOW, { going: AT_REST, wait: 0 }, () => false)) {
       if (need === 'pause') break;
-      if ('tile' in need) found.add(need.tile);
+      if (need !== 'breath' && 'tile' in need) found.add(need.tile);
     }
     return found;
   }
