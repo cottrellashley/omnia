@@ -1,0 +1,127 @@
+// Draws stills of a cooked world, each picture once, with every page that it needs at hand. Far quicker on a software chip
+// than a page that draws again and again while its pages come.
+// REPO=<tree> node still.ts <pages folder> <release> <out> <wide> <high> < lines "name lon,lat width day[,nanoseconds] [theme]"
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const REPO = process.env['REPO'] ?? '/home/user/trees/exp';
+const [folder = '', release = 'cosmos', out = '/tmp/still', across = '960', down = '600'] = process.argv.slice(2);
+const { shelfIn } = await import(`${REPO}/cook/shelf.ts`);
+const { directoryOn } = await import(`${REPO}/cook/directory/reader.ts`);
+const { opened } = await import(`${REPO}/tests/cook/loader.ts`);
+const { heldHeights, heldStays } = await import(`${REPO}/tests/brain/cooked.ts`);
+const { planOf } = await import(`${REPO}/engine/brain/plan.ts`);
+const { readLink } = await import(`${REPO}/contract/link.ts`);
+const { startBrowser } = await import(`${REPO}/tools/browser/browser.ts`);
+
+mkdirSync(out, { recursive: true });
+const shelf = shelfIn(folder);
+const directory = directoryOn(shelf, release);
+
+/** What has come so far, by a word for what was asked. `undefined` in a plan says that it is not here yet. */
+const here = new Map<string, unknown>();
+let asked = new Map<string, () => Promise<unknown>>();
+function held(word: string, bring: () => Promise<unknown>): any {
+  if (here.has(word)) return here.get(word);
+  asked.set(word, bring);
+  return undefined;
+}
+const outsides = new Map<string, any>();
+const froms = new Map<string, any>();
+const entries = async (address: object) => (await directory.read(address as never)).value as any[] | undefined;
+
+async function bringThing(id: string) {
+  const [entry] = (await entries({ holds: 'thing', of: id })) ?? [];
+  for (const outside of [...(entry?.way ?? []), ...(entry?.standIns ?? [])]) {
+    outsides.set(outside.id, outside);
+    if (!froms.has(outside.id)) froms.set(outside.id, { directory: { release, holds: 'thing', of: id } });
+  }
+  return entry ?? 'none';
+}
+
+const [root] = (await entries({ holds: 'root' })) ?? [];
+if (!root) throw new Error(`There is no root of "${release}" in ${folder}.`);
+const known: any = {
+  release: root.release,
+  thing: (id: string) => held(`thing ${id}`, () => bringThing(id)),
+  outside: (id: string) => outsides.get(id),
+  outsideFrom: (id: string) => froms.get(id),
+  children: (page: string) => held(`children ${page}`, async () => {
+    const content = await opened(shelf, page);
+    for (const child of content.children) if (!outsides.has(child.id)) { outsides.set(child.id, child); froms.set(child.id, { outsides: page }); }
+    return content.children;
+  }),
+  looks: (page: string) => held(`looks ${page}`, async () => (await opened(shelf, page)).looks),
+  tiles: (of: string, part: string, tile: any, piece?: number) => held(`tiles ${of} ${part} ${JSON.stringify(tile)} ${piece}`, async () => {
+    return (await entries({ holds: 'tiles', of, part, tile, ...(piece !== undefined && { piece }) })) ?? [];
+  }),
+  lives: (of: string, part: any, tile: any, piece: number) => held(`lives ${of} ${JSON.stringify(part)} ${JSON.stringify(tile)} ${piece}`, async () => {
+    return (await entries({ holds: 'lives', of, part, tile, piece }))?.[0] ?? 'none';
+  }),
+  stays: (page: string) => held(`stays ${page}`, async () => heldStays(await opened(shelf, page))),
+  heights: (page: string) => held(`heights ${page}`, async () => heldHeights(await opened(shelf, page))),
+  material: (part: string) => held(`material ${part}`, () => entries({ holds: 'material', part })),
+  names: (piece: number) => held(`names ${piece}`, async () => (await entries({ holds: 'names', piece }))?.[0]),
+  isHeld: () => true,
+};
+
+const size = { across: Number(across), down: Number(down) };
+const window = { ...size, quality: { ...size, pictures: 60 }, beat: 0 };
+async function wholePlan(view: any) {
+  for (let round = 1; ; round += 1) {
+    asked = new Map();
+    const plan = planOf(known, view, window);
+    if (asked.size === 0) return { plan, rounds: round };
+    if (round > 200) throw new Error(`Still asks for ${[...asked.keys()].slice(0, 4).join('; ')}`);
+    await Promise.all([...asked].map(async ([word, bring]) => { here.set(word, await bring()); }));
+  }
+}
+
+const began = Date.now();
+const say = (...words: unknown[]) => console.log(((Date.now() - began) / 1000).toFixed(1).padStart(6), ...words);
+const lines = readFileSync(0, 'utf8').split('\n').map((line) => line.trim()).filter((line) => line !== '' && !line.startsWith('#'));
+if (process.env['PLAN']) {
+  for (const line of lines) {
+    const [name = '', at = '', width = '', date = ''] = line.split(/\s+/);
+    const [day, nanoseconds = '68400000000000'] = date.split(',');
+    const { value: view } = readLink(`release=${release}&chosen=block:cosmos/earth&follows=body&stars=116.237,40.719&ground=${at}&width=${width}&date=${day},${nanoseconds}`);
+    const { plan, rounds } = await wholePlan(view);
+    say(name, 'rounds', rounds, 'keys', Object.keys(plan).join(' '));
+    const { things, stays, lands, globes, samples, ...others } = plan;
+    say('things', JSON.stringify(things.map((thing: any) => { const { ball, ...rest } = thing; return rest; })).slice(0, 3000));
+    say('others', JSON.stringify(others).slice(0, 2500));
+  }
+  process.exit(0);
+}
+const browser = await startBrowser(REPO);
+try {
+  const { page, faults } = await browser.open('tests/draw/page/index.html', { width: size.across, height: size.down });
+  await page.route('**/pages/*', async (route: any) => {
+    const name = route.request().url().split('/').at(-1) ?? '';
+    const file = shelf.read(name);
+    if (!file) { say('MISSING PAGE', name); return route.fulfill({ status: 404 }); }
+    await route.fulfill({ body: Buffer.from(file) });
+  });
+  for (const line of lines) {
+    const [name = '', at = '', width = '', date = '', theme = 'ink', height = ''] = line.split(/\s+/);
+    const [day, nanoseconds = '68400000000000'] = date.split(',');
+    const link = `release=${release}&chosen=block:cosmos/earth&follows=body&stars=116.237,40.719&ground=${at}${height ? `&height=${height}` : ''}&width=${width}&date=${day},${nanoseconds}`;
+    const { value: view, fault } = readLink(link);
+    if (!view) { say(name, 'NO VIEW', fault); continue; }
+    const started = Date.now();
+    const { plan, rounds } = await wholePlan(view);
+    const planned = Date.now();
+    try {
+      const { took, passes } = await page.evaluate(({ plan, how }: any) => (globalThis as any).drawing.draw(plan, how), { plan, how: { theme } });
+      writeFileSync(join(out, `${name}.png`), await page.screenshot({ type: 'png', timeout: 120000 }));
+      const pages = plan.stays.reduce((sum: number, stay: any) => sum + stay.pages.length, 0);
+      say(name, `| ${width} m, ${date}, ${rounds} rounds in ${planned - started} ms, drawn in ${Math.round(took)} ms, all ${((Date.now() - started) / 1000).toFixed(1)} s | houses' pages ${pages}, land tiles ${plan.lands.flatMap((land: any) => land.tiles).length}, needs ${plan.needs.length}, samples ${plan.samples?.samples.length ?? 0}`);
+      if (process.env['PASSES']) say('  passes', JSON.stringify(passes));
+    } catch (error) {
+      say(name, 'NOT DRAWN', String(error).slice(0, 400));
+    }
+  }
+  for (const fault of new Set(faults.map((one: unknown) => String(one).slice(0, 300)))) say('FAULT', fault);
+} finally {
+  await browser.close();
+}

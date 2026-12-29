@@ -140,8 +140,10 @@ function hear(notice: Notice): void {
     const dated = { release: opened, calendar: calendarIn(opened) };
     foot.opened(dated);
     finder.opened(dated);
-  } else if ('happened' in notice) foot.happened(notice.happened);
-  else if ('found' in notice) finder.found(notice);
+  } else if ('happened' in notice) {
+    foot.happened(notice.happened);
+    finder.happened(notice.happened);
+  } else if ('found' in notice) finder.found(notice);
   else if ('refused' in notice) panel.refused(notice);
   else if ('chip' in notice) panel.chip(notice);
   else if ('line' in notice) panel.line(notice);

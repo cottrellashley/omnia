@@ -34,7 +34,7 @@ fn at_its_date(as_told: FromAbove, dated: Dated, own: vec3f, pixel: f32) -> From
     let steep = smoothstep(0.25, 1.1, length(seen.rises));
     let snow = covers(by, ragged, SNOW_RAGGED, dated) * (1 - 0.55 * steep);
     // On paper snow is what is left of the paper, and it takes shade like any other wash.
-    seen.colour = snowed(seen.colour, snow) * (1 - ON_PAPER * snow * eye.drawn);
+    seen.colour = snowed(seen.colour, snow);
     seen.leans *= 1 - 0.25 * snow;
     seen.buried = snow;
   }
@@ -45,7 +45,6 @@ fn at_its_date(as_told: FromAbove, dated: Dated, own: vec3f, pixel: f32) -> From
 const LASTING = 0.75;
 // Widths of the picture, against the radius of the ball.
 const CLOSE_BY = vec2f(0.003, 0.012);
-const ON_PAPER = 0.24;
 const SNOW_RAGGED = 0.055;
 const ICE_RAGGED = 0.10;
 
@@ -73,7 +72,7 @@ fn under_old_ice(as_told: FromAbove, dated: Dated, own: vec3f, pixel: f32) -> Fr
   if by <= 0 { return seen; }
   let lies = smoothstep(0.004, 0.022, by);
   let soft = hills_on_hills(60 * own + 7.7, 60 * pixel, 2, 0.4);
-  seen.colour = mix(seen.colour, vec3f(0.78, 0.845, 0.905) * (1 + 0.05 * soft.w) * (1 - ON_PAPER * eye.drawn), lies);
+  seen.colour = mix(seen.colour, vec3f(0.78, 0.845, 0.905) * (1 + 0.05 * soft.w), lies);
   seen.leans = mix(seen.leans, 0.012 * soft.xyz, lies);
   seen.buried = max(seen.buried, lies);
   seen.land = max(seen.land, lies);
@@ -103,6 +102,6 @@ fn water_at_its_date(ground: Skin, seen: FromAbove, dated: Dated, own: vec3f, pi
   let apart = smoothstep(gap - 0.03, gap + 0.05, floe.x) * smoothstep(-0.12, 0.12, 1.25 * much - floe.z);
   lies = mix(much, apart, 0.85 * smoothstep(0.30, 0.10, 140 * pixel) * (1 - smoothstep(0.8, 1, much)));
   pale = 0.93 + 0.14 * floe.z;
-  let ice = vec3f(0.70, 0.785, 0.85) * pale * (1 - ON_PAPER * eye.drawn);
+  let ice = vec3f(0.70, 0.785, 0.85) * pale;
   return mixed(water, Skin(ice, 0.12, vec3f(0), 1, vec3f(0), 0), lies);
 }
