@@ -138,9 +138,9 @@ export async function buildTrees(
   };
   return {
     finds: leaves.finds,
-    take(trees, widest) {
+    take(trees, widest, least) {
       drawn = trees;
-      leaves.take(trees, widest);
+      leaves.take(trees, widest, least);
       for (const groups of Object.values(reads)) groups();
     },
     over({ colours, lamps }) {

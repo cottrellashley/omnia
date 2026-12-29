@@ -33,13 +33,21 @@ export interface LeavesStage {
   readonly finds: WorkPass;
   /** Reads what light of lamps falls on the ground from these pictures from now on. */
   lit(cover: Pick<CoverPictures, 'colours' | 'lamps'>): void;
-  /** Takes the trees of each page. The widest crown that may be among them is so many pixels wide. */
-  take(trees: readonly Drawn[], widest: number): void;
+  /**
+   * Takes the trees of each page. The widest crown that may be among them is so many pixels wide, and the barest has no less
+   * than so many of its leaves, from 0 to 1.
+   */
+  take(trees: readonly Drawn[], widest: number, leaves: number): void;
   draw(pass: GPURenderPassEncoder): void;
 }
 
 /** A crown of fewer pixels is drawn as one picture. `in_leaves` in the kit has the same number. */
 const CLOSE_FROM = 280;
+/**
+ * So much of its wood the picture of a bare crown shows, from which it goes over into its single twigs. A crown shows all of
+ * it once it is so many pixels wide.
+ */
+const [PAINTED_WOOD, ALL_WOOD_FROM] = [0.143, 900];
 /** There is room for so many trees that are close. They would cover the picture several times over. */
 const MOST_TREES = 1024;
 /** One group of the shader looks at so many trees, and there is room for so many groups on each shelf. */
@@ -102,7 +110,7 @@ export async function buildLeaves(
       compute: { module: finding, constants },
     }),
     drawnBy('leaves', 'leaf', 'blade', { SHOWN: CROWNS.shown }),
-    drawnBy('branches', 'branch', 'bark'),
+    drawnBy('branches', 'branch', 'bark', { PAINTED_WOOD, CLOSE_FROM, ALL_WOOD_FROM }),
   ]);
   const reading = (from: GPUComputePipeline | GPURenderPipeline, ...all: readonly GPUBindingResource[]) => {
     const entries = all.map((resource, binding) => ({ binding, resource }));
@@ -138,14 +146,15 @@ export async function buildLeaves(
         return reading(finds, sight, ...lists, ...own, lamps, between, colours);
       });
     },
-    take(trees, widest) {
+    take(trees, widest, leaves) {
       const own = widest < CLOSE_FROM ? [] : trees;
       turns = [...Map.groupBy(own, ({ shelf }) => shelf)].map(([shelf, trees]) => {
         return { shelf, groups: tell(shelf, trees) };
       });
       readsOnShelves?.();
       if (turns.length === 0) return;
-      draws.write(0, Uint32Array.of(CORNERS * CROWNS.shown, 0, 0, 0, CORNERS * CROWNS.pieces * CROWNS.wood, 0, 0, 0));
+      const wood = CORNERS * CROWNS.pieces * piecesOfWood(widest, leaves);
+      draws.write(0, Uint32Array.of(CORNERS * CROWNS.shown, 0, 0, 0, wood, 0, 0, 0));
     },
     draw(pass) {
       if (turns.length === 0) return;
@@ -173,4 +182,13 @@ export async function buildLeaves(
     blocks.write(shelf, told.subarray(0, 2 * count));
     return count;
   }
+}
+
+/** How many pieces of wood any crown shows, where the widest and the barest are like this. The shader leaves out no others. */
+function piecesOfWood(widest: number, leaves: number): number {
+  if (leaves >= 1) return CROWNS.limbs;
+  const near = Math.min(1, Math.max(0, (widest - CLOSE_FROM) / (ALL_WOOD_FROM - CLOSE_FROM)));
+  const share = PAINTED_WOOD + (1 - PAINTED_WOOD) * near * near * (3 - 2 * near);
+  // One more, because the shader counts with fewer digits.
+  return Math.min(CROWNS.wood, Math.ceil(share * CROWNS.wood) + 1);
 }

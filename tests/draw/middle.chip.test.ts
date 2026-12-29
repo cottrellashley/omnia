@@ -21,6 +21,8 @@ import { startBrowser } from './kept.ts';
 
 const PATIENCE = 90_000;
 const random = randomWholes(1803n);
+/** A day on which the trees of the town have all their leaves, and one on which they have none. */
+const [SUMMER, WINTER] = [9000, 9130];
 
 let browser: PinnedBrowser;
 let town: TownFromAbove;
@@ -132,11 +134,12 @@ async function heldAgainstPicture(looked: Looked): Promise<ReadonlyMap<string, n
 
 describe('what lies under the middle of a picture', { timeout: PATIENCE }, () => {
   test.each([
-    ['the stem of a tree', [148.3, 118.8], 2.4, 1, 'bark', 30],
-    ['the leaves of a tree', [72.4, 84.1], 4, 7.5, 'leaf', 200],
-    ['a fir', [216.4, 71.3], 4, 13, 'leaf', 100],
-  ] as const)('is what the chip draws there: %s', async (_, place, width, up, part, many) => {
-    const date = town.noonOf(9000, place);
+    ['the stem of a tree', SUMMER, [148.3, 118.8], 2.4, 1, 'bark', 30],
+    ['the leaves of a tree', SUMMER, [72.4, 84.1], 4, 7.5, 'leaf', 200],
+    ['the branches of a bare tree', WINTER, [72.4, 84.1], 4, 7.5, 'bark', 40],
+    ['a fir', WINTER, [216.4, 71.3], 4, 13, 'leaf', 100],
+  ] as const)('is what the chip draws there: %s', async (_, day, place, width, up, part, many) => {
+    const date = town.noonOf(day, place);
     const found = await heldAgainstPicture({ place, date, width, up });
     expect(found.get(part)).toBeGreaterThan(many);
   });
@@ -145,7 +148,7 @@ describe('what lies under the middle of a picture', { timeout: PATIENCE }, () =>
     ['a cart', [119.7, -46.5], 6, 0.7, 'paint', 30],
     ['somebody on foot', [6.73, -100], 2.4, 1.1, 'cloth', 15],
   ] as const)('is what the chip draws there: %s', async (_, place, width, up, part, many) => {
-    const noon = town.noonOf(9000, place);
+    const noon = town.noonOf(SUMMER, place);
     // The brain says when somebody passes there, and so the picture has to show them.
     const passes = Array.from({ length: 120 }, (_, second): Looked => {
       return { place, width, up, date: { ...noon, nanoseconds: noon.nanoseconds + second * 1e9 } };

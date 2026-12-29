@@ -31,8 +31,8 @@ const FALL = [0.68, 0.5] as const;
 const WITHER = [0.95, 0.5] as const;
 /** By how much the best day of a year has to beat the poorest one, for anything to follow the year. */
 const HAS_SEASONS = [0.1, 0.3] as const;
-/** So much more light than on the poorest day, and what was left of the last year is gone. */
-const NEW_YEAR = 0.06;
+/** So much more light than on the poorest day, or so much less than on the best one, and what was before is over. */
+const SOON = 0.06;
 
 const LAGS = 2 * Math.PI * SEASON.leaves;
 
@@ -68,14 +68,23 @@ export function yearAt(
   const hasSeasons = between(HAS_SEASONS, most - least);
   /** How many of its leaves a tree has lost by the poorest day. */
   const loses = hasSeasons * between(FALL, least);
-  const isNew = between([least, least + NEW_YEAR], light);
+  const isNew = between([least, least + SOON], light);
+  /** By the best day every leaf is grown up, and none has turned. */
+  const isBest = between([most - SOON, most], light);
+  /** How many leaves a tree has once its days have grown to so much light. */
+  const inSpring = (light: number) => 1 - loses * (1 - between(COME_OUT, light));
   const year = wasRising
     ? {
-        leaves: 1 - loses * (1 - between(COME_OUT, light)),
+        leaves: inSpring(light),
         turned: loses * (1 - isNew),
-        young: loses * isNew * (1 - between(GROW_UP, light)),
+        young: loses * isNew * (1 - between(GROW_UP, light)) * (1 - isBest),
       }
-    : { leaves: 1 - hasSeasons * between(FALL, light), turned: loses * between(TURN, light), young: 0 };
+    : {
+        // Where even the best day is a poor one, a tree has never had them all.
+        leaves: Math.min(inSpring(most), 1 - hasSeasons * between(FALL, light)),
+        turned: loses * between(TURN, light) * (1 - isBest),
+        young: 0,
+      };
   // Where the years go by too fast to be followed, a tree stands as it does at its best, and grass as it is in the mean.
   const mean = between(WITHER, (least + most) / 2);
   return {

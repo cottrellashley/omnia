@@ -73,8 +73,9 @@ fn keep(thrown: Cast) {
   let covers = textureSample(leaves, smoothly, thrown.on_crown, thrown.which).a;
   let skin = textureSample(skins, smoothly, thrown.on_crown, thrown.which);
   let gone = thrown.year.x;
-  // The wood of a bare crown throws a net of thin shadows.
-  if skin.w * saturate(8 * gone) >= 0.5 { return; }
+  // The wood of a bare crown throws a net of thin shadows. From afar its picture shows every twig too wide, so there only the
+  // middle of each one counts.
+  if skin.w * saturate(8 * gone) >= 0.5 + 0.4 * thrown.year.y { return; }
   let leafy = still_there(covers, skin.z / max(covers, 0.001), gone, thrown.year.y);
   if leafy < 0.5 || is_fleck(thrown) { discard; }
 }

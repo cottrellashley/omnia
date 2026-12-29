@@ -18,6 +18,12 @@
 // There is room for so many leaves of each crown.
 override SHOWN: u32;
 
+// How much of its wood a bare crown shows where it goes over from its picture into single twigs, how many pixels wide it is
+// there, and how wide where it shows all.
+override PAINTED_WOOD: f32;
+override CLOSE_FROM: f32;
+override ALL_WOOD_FROM: f32;
+
 struct Seen {
   @builtin(position) at: vec4f,
   // From the stalk to the tip, and across, each from -1 to 1.
@@ -114,6 +120,8 @@ struct Wood {
   @location(4) @interpolate(flat) colour: vec3f,
   // How much of the light of the lamps reaches it.
   @location(5) @interpolate(flat) lamps: f32,
+  // How far along it this lies, and how wide it is there to each side, in halves of the crown. Then a number by chance.
+  @location(6) on_bark: vec3f,
 }
 
 // A piece of its wood: a strip that gets thinner from the stem outward, and is lit as if it were round. While a tree has all
@@ -125,7 +133,7 @@ fn branch(@builtin(vertex_index) corner: u32, @builtin(instance_index) which: u3
   var seen: Wood;
   let own = corner / (6 * PIECES);
   let pixels = 2 * tree.half / pixel_at(tree.middle.z, eye);
-  let out = min(mix(PAINTED_WOOD, 1, smoothstep(280.0, 900.0, pixels)), 8 * tree.gone);
+  let out = min(mix(PAINTED_WOOD, 1, smoothstep(CLOSE_FROM, ALL_WOOD_FROM, pixels)), 8 * tree.gone);
   if own >= BRANCHES && f32(own) >= out * f32(WOOD) { return seen; }
   let mirrored = select(1.0, -1.0, (tree.which >> 8) == 1);
   let strip = strip_told(grown[(tree.which & 0xff) * WOOD + own]);
@@ -143,20 +151,24 @@ fn branch(@builtin(vertex_index) corner: u32, @builtin(instance_index) which: u3
   seen.wide = wide * pixels / 2;
   seen.colour = mix(TWIG, BARK, smoothstep(0.003, 0.014, strip.wide.x));
   seen.lamps = tree.lamps * from_below(place.y);
+  seen.on_bark = vec3f(share * distance(strip.starts, strip.ends), wide, f32(own));
   return seen;
 }
 
-// So much of its wood the picture of a crown shows, from which it goes over into its single twigs.
-const PAINTED_WOOD = 0.143;
+// Half as wide as a crown of middling size is, in metres. Bark is told in metres, and a crown in halves of itself.
+const A_CROWN = 4.0;
 
 @fragment
 fn bark(seen: Wood) -> Filled {
   let faces = normalize(seen.across * seen.right + vec3f(0, 0, sqrt(max(1 - seen.across * seen.across, 0.02))));
   let far = vec2f(1 + seen.across, 1 - seen.across) * seen.wide;
   let edge = told_edge(vec4f(far.x, 1000, far.y, 1000), false);
-  let gives = in_lamplight(seen.colour, seen.lamps);
+  // A limb has furrows as the stem has. On a twig they are finer than a pixel, and leave its colour as it is.
+  let round = asin(clamp(seen.across, -1, 1)) * seen.on_bark.y;
+  let colour = seen.colour * furrows(A_CROWN * round, A_CROWN * seen.on_bark.x, seen.on_bark.z) / 1.1;
+  let gives = in_lamplight(colour, seen.lamps);
   let is = seen.thing | ON_GROUND | select(0, THIN_AS_INK, seen.wide < 1.6);
-  return packed(Surface(is, vec2f(sky_and_lamp(0.35, 1), edge), faces, seen.colour, 0, gives, 1));
+  return packed(Surface(is, vec2f(sky_and_lamp(0.35, 1), edge), faces, colour, 0, gives, 1));
 }
 
 // What a leaf is made like, at a place on it.

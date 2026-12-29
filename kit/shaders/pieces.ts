@@ -107,7 +107,8 @@ export const CROWNS = {
   strips: 14 * 4 + 112 * 240,
   wood: 112 * (1 + 6 * (1 + 3)),
   pieces: 4,
-  /** Before so many strips of the wood come the limbs and the branches, and the twigs after them. */
+  /** The first of the wood are the limbs. Before so many strips come these and the branches, and the twigs after them. */
+  limbs: 14,
   branches: 112,
   /**
    * How many branches and how many twigs show in the picture itself, and then in each of its smaller copies. From afar a bare

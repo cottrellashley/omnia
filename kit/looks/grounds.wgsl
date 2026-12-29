@@ -171,7 +171,7 @@ fn bushes(colour: vec3f, spot: Spot) -> vec3f {
 // Whoever mows a pitch in stripes waters it as well.
 fn turf(colour: vec3f, spot: Spot) -> vec3f {
   let mown = stripe(spot.own.x / 11, 0, 0.5, spot.fine.x / 11);
-  let grown = mix(colour, STRAW, 0.3 * spot.year.w);
+  let grown = mix(colour, STRAW, 0.5 * spot.year.w);
   return grown * (0.93 + 0.14 * mown) * (1 + 0.08 * soft(spot, 16, 19)) * (1 + 0.07 * soft(spot, 2, 20));
 }
 

@@ -177,19 +177,3 @@ fn bark(seen: Stem) -> Filled {
   let colour = BARK * furrows(asin(clamp(across, -1, 1)) * seen.own.x, seen.high, seen.own.y);
   return packed(Surface(seen.thing, vec2f(sky_and_lamp(0.6, 1), edge), faces, colour, 0, vec3f(0), 1));
 }
-
-// How light bark is beside its middle colour: long ridges with dark furrows between them. `around` and `high` are metres.
-// It fades where a ridge is hardly wider than a pixel.
-fn furrows(around: f32, high: f32, own: f32) -> f32 {
-  let place = vec2f(around / 0.045 + 0.9 * wave(high * 2.3 + own), high / 0.22);
-  let fine = max(length(vec2f(dpdx(place.x), dpdy(place.x))), length(vec2f(dpdx(place.y), dpdy(place.y))));
-  let ridge = wave(place.x + own) * 0.5 + 0.5;
-  let broken = wave(place.y + 7 * floor(place.x + own)) * 0.5 + 0.5;
-  let light = mix(0.55, 1.5, smoothstep(0.15, 0.7, ridge) * mix(0.7, 1, broken));
-  return mix(light, 1.1, smoothstep(0.25, 0.7, fine));
-}
-
-// A line that goes up and down between -1 and 1 without ever doing the same again soon.
-fn wave(at: f32) -> f32 {
-  return 0.6 * sin(at * 6.2831853) + 0.4 * sin(at * 2.6 + 1.3);
-}

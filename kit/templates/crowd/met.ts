@@ -96,7 +96,7 @@ function stemMet(begins: Corner, ends: Corner, half: number, toEye: Corner): Met
   const place = -begins[1] / (ends[1] - begins[1]);
   if (!(place <= 1)) return [];
   const share = Math.max(place, 0);
-  const thick = share < 0.07 ? 1.6 - (0.5 * share) / 0.07 : 1.1 - (0.4 * (share - 0.07)) / 0.93;
+  const thick = share < 0.07 ? 1.6 - (0.5 * share) / 0.07 : 1.1 - (0.75 * (share - 0.07)) / 0.93;
   const wide = 0.05 * half * thick;
   const across = -begins[0] / wide;
   if (Math.abs(across) > 1) return [];
