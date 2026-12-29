@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { CROWDS, isStreetLamp, type SortOfCrowd } from '../../../kit/looks/crowds.ts';
-import { ABOUT_A_SORT, KINDS, modelsForChip } from '../../../kit/templates/crowd/models.ts';
+import { KINDS } from '../../../kit/templates/crowd/kinds.ts';
+import { ABOUT_A_SORT, modelsForChip } from '../../../kit/templates/crowd/models.ts';
 
 /*
  * The shapes that the chip gets for all that goes along a line. They are read back here straight from the words above the
@@ -9,7 +10,7 @@ import { ABOUT_A_SORT, KINDS, modelsForChip } from '../../../kit/templates/crowd
 
 const BYTES_A_ROW = 16;
 const ROWS_A_FACE = 3;
-const { rows, most } = modelsForChip();
+const { rows, most } = await modelsForChip(async () => {});
 const view = new DataView(rows.buffer, rows.byteOffset, rows.byteLength);
 const word = (row: number, at: number) => view.getUint32(row * BYTES_A_ROW + 4 * at, true);
 const length = (row: number, at: number) => view.getFloat32(row * BYTES_A_ROW + 4 * at, true);
@@ -65,7 +66,7 @@ function shapesOf(first: number): { far: 0 | 1 | 2; high: number; faces: readonl
 }
 
 test('there is room for every sort, and trees have no shape here', () => {
-  expect(sorts.length).toBeLessThanOrEqual(16);
+  expect(sorts.length).toBeLessThanOrEqual(32);
   for (const { look, measures } of sorts) {
     expect(most[look]?.every((many) => many === 0)).toBe(measures === 'its own');
   }
@@ -73,16 +74,19 @@ test('there is room for every sort, and trees have no shape here', () => {
 
 test('nobody leaves foam and throws light, because the chip counts one of the two for each', () => {
   expect(sorts.filter(({ foam, light }) => foam && light)).toEqual([]);
-  expect(sorts.filter(({ look }) => isStreetLamp(look)).map(({ name }) => name)).toEqual(['lamp']);
+  expect(sorts.filter(({ look }) => isStreetLamp(look)).map(({ name }) => name)).toEqual([
+    'lamp',
+    'gas lamp',
+  ]);
 });
 
-describe.each(goers)('$name', ({ look, first, measures, foam = 0, light }) => {
+describe.each(goers)('$name', ({ look, first, measures, foam, light }) => {
   const shapes = shapesOf(first);
   const [long, wide, high] = measures as readonly [number, number, number];
 
   test('is told with its measures, and with how strongly it stirs up the water', () => {
     const told = [0, 1, 2, 3].map((at) => length(first, at));
-    for (const [at, one] of [long, wide, high, foam].entries()) expect(told[at]).toBeCloseTo(one, 5);
+    for (const [at, one] of [long, wide, high, foam ?? 0].entries()) expect(told[at]).toBeCloseTo(one, 5);
   });
 
   test('is told with the light that it throws, from where its lamp is', () => {
@@ -153,7 +157,7 @@ describe.each(goers)('$name', ({ look, first, measures, foam = 0, light }) => {
         return [Math.min(...along), Math.max(...along)];
       };
       const [across, ahead, up] = [reach(0), reach(1), reach(2)];
-      expect(up[0]).toBeGreaterThan(foam > 0 ? -1 : -0.1);
+      expect(up[0]).toBeGreaterThan(foam === undefined ? -0.1 : -1);
       expect(up[0]).toBeLessThan(0.35);
       const measured = [
         [ahead[1] - ahead[0], long],

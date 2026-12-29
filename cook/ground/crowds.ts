@@ -41,6 +41,8 @@ const COUNTS = 1.6;
  * it does not call for a page in pictures in which they are too small to be seen.
  */
 const [TIMES_LONG, SHORTEST, LONGEST] = [20, 60, 400];
+/** It has room for so many of them in a file, or a quiet street would take as many stays as it has people. */
+const FEW = 4;
 
 /**
  * The crowds of all pieces of ground on a ball, by the plates that carry them. A ground without any says so too, because
@@ -216,7 +218,7 @@ function filesOf(
   const [first, last] = [line[0] as Offset, line.at(-1) as Offset];
   const isRound = first[0] === last[0] && first[1] === last[1];
   const rounds = speed > 0 ? roundsADay(long, speed) : 0;
-  const longest = Math.min(LONGEST, Math.max(SHORTEST, TIMES_LONG * size));
+  const longest = Math.min(LONGEST, Math.max(SHORTEST, TIMES_LONG * size, FEW * file.apart));
   const laidOn = (lying: Lying, { corners, ...stretch }: StretchOfLine): Some => {
     const middle = middleOf(corners);
     const height = lying.heightAt(middle);
