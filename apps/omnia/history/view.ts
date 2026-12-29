@@ -2,10 +2,11 @@
 import type { Calendar } from '../../../contract/time/calendar.ts';
 import type { View } from '../../../contract/view.ts';
 import type { Action } from '../../../engine/act/actions.ts';
+import type { Engine } from '../../../engine/act/engine.ts';
 import type { Shown } from '../../../engine/act/notices.ts';
 import { setReadingKey } from '../address.ts';
 import { byId, write } from '../by-id.ts';
-import { dated, type Entry, earth, inCalendar, subjects, through, visitActions } from './chronicle.ts';
+import { dated, type Entry, earth, inCalendar, mapWidth, subjects, through, visitFrom } from './chronicle.ts';
 import { project } from './project.ts';
 import { collection } from './records.ts';
 import './view.css';
@@ -24,7 +25,7 @@ function words(tag: 'small' | 'span' | 'b' | 'i', text: string) {
   return node;
 }
 
-export function historyView(calendar: Calendar, act: (a: Action) => void, read: (id: string) => void) {
+export function historyView(calendar: Calendar, act: Engine['act'], read: (id: string) => void) {
   const entries = inCalendar(calendar);
   const world = byId('universe');
   const trigger = byId('history');
@@ -133,7 +134,12 @@ export function historyView(calendar: Calendar, act: (a: Action) => void, read: 
     returnTo.hidden = !origin;
     if (enabled) draw();
   }
+  let after: ((shown: Shown) => Action | undefined) | undefined;
+  function interrupt() {
+    after = undefined;
+  }
   function leave() {
+    interrupt();
     origin = undefined;
     toggleList(false);
     show(false);
@@ -144,7 +150,10 @@ export function historyView(calendar: Calendar, act: (a: Action) => void, read: 
     origin ??= last.view;
     toggleList(false);
     show(true);
-    for (const a of visitActions(entry)) act(a);
+    interrupt();
+    const plan = visitFrom(last, entry);
+    for (const command of plan.first) act(command);
+    after = plan.after;
     choose.focus({ preventScroll: true });
   }
   let day: number | undefined;
@@ -178,7 +187,7 @@ export function historyView(calendar: Calendar, act: (a: Action) => void, read: 
       const mark = marks.get(entry);
       if (!mark) continue;
       const at =
-        width <= 30_000_000 && width >= 12_000 && visible.includes(entry)
+        width <= 30_000_000 && width >= mapWidth && visible.includes(entry)
           ? project(last, earth, [event.lon, event.lat], w, h)
           : undefined;
       if (
@@ -199,6 +208,7 @@ export function historyView(calendar: Calendar, act: (a: Action) => void, read: 
   }
   new ResizeObserver(draw).observe(world);
   return {
+    interrupt,
     menu() {
       toggleList(Boolean(menu.hidden));
     },
@@ -210,6 +220,11 @@ export function historyView(calendar: Calendar, act: (a: Action) => void, read: 
     },
     shown(shown: Shown) {
       last = shown;
+      const command = after?.(shown);
+      if (command) {
+        interrupt();
+        act(command, shown);
+      }
       draw();
     },
   };

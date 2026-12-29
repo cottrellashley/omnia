@@ -53,7 +53,10 @@ const engine = openEngine(place, {
 });
 let moves = 0;
 const act = (action: Action) => {
-  if (!('find' in action)) moves++;
+  if (!('find' in action)) {
+    moves++;
+    chronicles?.interrupt();
+  }
   return engine.act(action);
 };
 const paint = (chosen: Theme) => {
@@ -131,7 +134,7 @@ async function openHistory(stop?: string) {
     if (!chronicles) {
       const { historyView } = await import('./history/view.ts');
       if (!chronicles) {
-        chronicles = historyView(calendar, act, (id) => void openPages(id));
+        chronicles = historyView(calendar, engine.act, (id) => void openPages(id));
         chronicles.shown(last);
       }
     }
