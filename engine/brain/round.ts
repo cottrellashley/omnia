@@ -1,22 +1,33 @@
 import type { Id } from '../../contract/names.ts';
 import type { Outside } from '../../contract/outside.ts';
 import type { PageName } from '../../contract/pages.ts';
-import type { ExactDate } from '../../contract/time/dates.ts';
-import { isThere } from '../../contract/time/life.ts';
+import { type ExactDate, inSeconds, spanBetween } from '../../contract/time/dates.ts';
+import { isThere, type Life } from '../../contract/time/life.ts';
 import type { View } from '../../contract/view.ts';
+import limits from '../../limits/limits.json' with { type: 'json' };
 import type { Known } from '../plan/known.ts';
-import { type BallAt, ballAt, lightOf } from './balls.ts';
+import { type BallAt, ballAt } from './balls.ts';
 import { type Fixed, farAt, fixedIn, fromParent } from './fixed.ts';
 import type { HeldBall } from './looks.ts';
 import { placeOnGround } from './over.ts';
 import { eyeOverPlace, inTheWay, widthAt } from './perspective.ts';
 import { spotOn } from './places.ts';
-import { goneIntoRing } from './rounds.ts';
+import { goneIntoRing, type Rounds } from './rounds.ts';
 import { type GroundSeen, groundSeen, type Stand, seenIn } from './stand.ts';
 import { groundUnder } from './tree.ts';
 import { into, NO_WAY, plus, type Vector } from './vectors.ts';
 import { type Along, staysInSight } from './ways.ts';
-import { cameOut, crossedInto, flatWith, fromAbove, picturedOn, shownInFront } from './widths.ts';
+import {
+  apartFrom,
+  cameOut,
+  crossedInto,
+  flatWith,
+  fromAbove,
+  lightComesOut,
+  picturedOn,
+  shownInFront,
+  softly,
+} from './widths.ts';
 
 /* What is there in a picture: everything on the ways that it is planned along, and everything beside them. */
 
@@ -46,6 +57,12 @@ export interface Here {
   readonly shown: number;
   /** How far it has become its ring, because it goes round too fast: from 0 up to 1. */
   readonly whirl: number;
+  /**
+   * How much there is of its mark, its line and its light where it begins or ends while time runs, from 0 up to 1. As far as
+   * it lies on the way to what a view is about, it is there in full from its first tick to its last. So is any ball that
+   * shows its size.
+   */
+  readonly alive: number;
   /** The way that it lies on. Of a thing beside the ways, nobody knows what lies in it. */
   readonly along?: Along;
   /** How much shows of all that lies in it, where it lies on a way: more than 0, and up to 1. */
@@ -67,10 +84,10 @@ export interface Round {
   /** From the top of the tree down, along one way after the other. */
   readonly things: readonly Here[];
   /**
-   * Those in space that give light, also while they have not come out of the mark of what they lie in. A sun is a star
-   * among the stars, from much further away than any of its planets is seen.
+   * The balls in space with how far their light has come out, also while their marks have not. A sun is a star among the
+   * stars, from much further away than any of its planets is seen. A moon is a faint point close to its planet.
    */
-  readonly lamps: readonly Here[];
+  readonly lights: readonly Here[];
   /** The pages that the picture asks for. What lies in a thing is not asked for while the thing itself is not seen yet. */
   readonly pages: readonly PageInside[];
 }
@@ -80,9 +97,8 @@ export function roundOf(known: Known, ways: readonly [Along, ...Along[]], view: 
   const [{ stand: picture }] = ways;
   const { rounds } = picture;
   const things: Here[] = [];
-  const lamps: Here[] = [];
+  const lights: Here[] = [];
   const pages: PageInside[] = [];
-  const lit = (here: Here): Here[] => (here.ball && lightOf(here.ball) ? [{ ...here, out: here.share }] : []);
   /** What lies on a way is read as it stands there, also where another page speaks of it as well. */
   const onWayOf = thingsOn(ways);
   const onWays = [...onWayOf.values()];
@@ -107,9 +123,9 @@ export function roundOf(known: Known, ways: readonly [Along, ...Along[]], view: 
     const seen = inSpace(root, at, ball);
     const along = { along: ways[0], opened: 1 };
     const lies = { outside: root, fixed: fixed[0] as Fixed, at, widthRound: seen.width, ...along };
-    const here = { ...lies, ...seen, share: 1, out: 1, whirl: 0, ...(ball && { ball }) };
+    const here = { ...lies, ...seen, share: 1, out: 1, whirl: 0, alive: 1, ...(ball && { ball }) };
     things.push(here);
-    lamps.push(...lit(here));
+    if (ball) lights.push(here);
     seenOf.set(root.id, seen);
   }
   for (const along of ways) {
@@ -132,8 +148,10 @@ export function roundOf(known: Known, ways: readonly [Along, ...Along[]], view: 
         if (!isThere(date, outside.life)) continue;
         const lies = fixedIn(stand.fixed[depth], outside, parent);
         const far = farAt(outside, lies, date);
-        const out = share * cameOut(parent, outside, far, round.width, meantBy(further));
-        if (out === 0 && !givesLight(outside)) continue;
+        const meant = meantBy(further);
+        const out = share * cameOut(parent, outside, far, round.width, meant);
+        const lit = share * litOf(outside, apartFrom(parent, outside, far), round.width);
+        if (out === 0 && lit === 0) continue;
         const spotted = spot(outside, lies, further === along);
         const ball = ballAt(outside, date);
         const own = spotted && spotted.high === undefined ? inSpace(outside, spotted.at, ball) : round;
@@ -152,6 +170,7 @@ export function roundOf(known: Known, ways: readonly [Along, ...Along[]], view: 
           ...seen,
           shown: seen.shown * (1 - whirl),
           whirl,
+          alive: 1 - (1 - meant) * (1 - aliveAt(outside.life, rounds)),
           widthRound: round.width,
           ...(ball && { ball }),
           share,
@@ -160,11 +179,11 @@ export function roundOf(known: Known, ways: readonly [Along, ...Along[]], view: 
           ...held,
         };
         if (out > 0) things.push(here);
-        if (high === undefined) lamps.push(...lit(here));
+        if (ball && high === undefined && lit > 0) lights.push({ ...here, out: lit });
       }
     }
   }
-  return { things, lamps, pages };
+  return { things, lights, pages };
 }
 
 /** Something that lies on a way, the first way that leads to it, and how much shows of what lies in it. */
@@ -194,9 +213,26 @@ function meantBy(along: Along | undefined): number {
   return !along || along.isUnder ? 0 : along.share;
 }
 
-/** Whether a thing gives light at any date. */
-function givesLight({ body }: Outside): boolean {
-  return body?.phases.some(({ light }) => light) ?? false;
+/**
+ * How much there is of a thing that begins or ends while time runs, from 0 up to 1. It comes over the first half a second of
+ * watching, and goes over the last. So many things that begin or end one after another do not flicker, and one that is
+ * over in a moment leaves next to no trace. At rest it is there in full, from its first tick to its last.
+ */
+function aliveAt({ start, end }: Life, { date, pace }: Rounds): number {
+  const aSecond = Math.abs(inSeconds(pace));
+  if (aSecond === 0) return 1;
+  const since = inSeconds(spanBetween(start.date, date));
+  const left = end ? inSeconds(spanBetween(date, end.date)) : Number.POSITIVE_INFINITY;
+  return softly(Math.min(1, Math.min(since, left) / aSecond / COMES_AND_GOES));
+}
+
+/** So many seconds of watching the mark of a thing takes to come, and to go. */
+const COMES_AND_GOES = limits.fastTime.comesAndGoes.seconds;
+
+/** How far the light of a thing has come out, from 0 up to 1. What gives light at any date is seen from anywhere. */
+function litOf({ body }: Outside, apart: number, width: number): number {
+  if (!body) return 0;
+  return body.phases.some(({ light }) => light) ? 1 : lightComesOut(apart, width);
 }
 
 /** What a picture shows of a thing: how wide the view is at it, and how much of it still shows where it stands. */

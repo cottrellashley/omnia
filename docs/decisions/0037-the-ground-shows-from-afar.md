@@ -17,6 +17,10 @@
 
 **A body that only throws light back goes over from its point of light into its ball while the view narrows from 720 to 240 of its radii.** The ball has a radius of 1 pixel there, and then of 3. A star keeps its point as long as before.
 
+**The point of such a body comes out before its mark does,** while the view narrows from 180 to 45 times as wide as the way to what it goes round. So a moon is a faint point close to its planet at first, as in a small telescope, and then a bright one beside it. Its mark begins to come out there.
+
+**A point comes and goes by even steps of its tone, and not of its light.** An eye tells dark tones apart more finely than bright ones, and a screen gives light by about its root. A bright point whose light grows evenly is there in full after a few pictures.
+
 ## Why
 
 | On the way in | Until now | Now |
@@ -24,6 +28,7 @@
 | The Earth, 260,600 km across: what an outline moves as the ball gives way to the globe | 0.98 pixel | Nothing |
 | The same place: how much the light of the disc changes | 9.1% | Not at all |
 | Europa, 370,700 km across: what the picture jumps by as the point goes out | 1.75 pixels | 0.08 pixel |
+| Jupiter, 28.95 million km across: what the picture jumps by as the points of its moons come out | 0.71 pixel | 0.07 pixel |
 
 Gate 4 allows 0.25 pixel, and 2% of the light.
 
@@ -39,11 +44,11 @@ Gate 4 allows 0.25 pixel, and 2% of the light.
 
 ## What it changes
 
-`picturedOn` in `engine/brain/widths.ts`, and `ballsCloseBy`, `sheetsShown` and `globesRead`, which follow it. `Globe.pictured` in `engine/plan`. `engine/brain/points.ts`. The word `pictured` of a ball and `add_tile` in the Surface stage. [design.md](../design.md): "One surface, from orbit to a street". `tools/prove` compares points of light and the picture of the ground as well.
+`picturedOn` and `lightComesOut` in `engine/brain/widths.ts`, and `ballsCloseBy`, `sheetsShown` and `globesRead`, which follow it. `Globe.pictured` in `engine/plan`. `engine/brain/points.ts`. The word `pictured` of a ball and `add_tile` in the Surface stage. [design.md](../design.md): "One surface, from orbit to a street". `tools/prove` compares points of light and the picture of the ground as well.
 
 ## How it is tested
 
 - `tests/brain/pictured.test.ts`: over a steady zoom the picture comes out without a step, and is all there before the crossing begins. Nothing else is asked for that far away.
-- `tests/brain/points.test.ts`: in both tiny worlds every body goes over from its point into its ball without a step.
+- `tests/brain/points.test.ts`: in both tiny worlds every body comes out as a point, and goes over from its point into its ball, without a step.
 - `tests/draw/from-above.chip.test.ts`, on the software chip: a small globe shows the mean of stripes that are finer than its pixels.
 - `npm run prove -- content/cosmos`, for gate 4.
