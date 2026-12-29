@@ -54,7 +54,7 @@ A plot is built on once the town has come there. Then one house follows another.
 
 - Covers get another name every 25 years where a town is, and all natural covers of that tile with them. If that is too slow while time runs, give the covers of towns pages of their own.
 - Rows of houses in an old town run one way in one quarter and the other way in the next. From 2 km up that looks a little like woven straw.
-- From more than 10 km up a town is not to be seen, because the ground under it has the colour of a field. The design asks for a wash there, with the main roads on it. A cover of its own in the record of the towns, laid over all of a town where the net is too coarse for streets, would be the way.
+- From more than 10 km up a town is not to be seen. The design asks for a wash there, with the main roads on it. A cover cannot do that, because covers come out between 8 and 4 km only. It is a piece of work for the stage that draws a globe (`engine/stages/surface`), which knows nothing of towns yet: where each lay and how far it reached stands on the page of the known ground. Whatever is added there makes every picture of a globe dearer, and `tests/draw/cost.chip.test.ts` holds its weight.
 - The main streets of a town with a grid stick out a little over its edge.
 - Where the net of streets leans, houses take up to a quarter of the width of a street from each side.
 - Yards have grass only in villages and in modern towns of four regions.
