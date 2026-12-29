@@ -51,12 +51,18 @@ export interface PartOfWay {
 /**
  * The part of the way in which the nth of so many covers comes out that lie over one another, counted from the lowest. The
  * highest is first, and each waits for the one over it. If all came out together, the lower ones would shine through the
- * higher ones until they are there: open water would turn the ice over it grey.
+ * higher ones until they are there: open water would turn the ice over it grey. `after` says which step the first begins at.
  */
-export function partOfWay(nth: number, many: number): PartOfWay {
-  const step = (over: number) => Math.round((STEPS_OF_WAY * over) / many);
+export function partOfWay(nth: number, many: number, after = 0): PartOfWay {
+  const step = (over: number) => after + Math.round(((STEPS_OF_WAY - after) * over) / many);
   return { from: step(many - 1 - nth), to: step(many - nth) };
 }
+
+/**
+ * What people made of the ground lies over all that grew there. So it is the first to come out, in this part of the way. Its
+ * pieces lie beside each other, and come together.
+ */
+export const MADE_BY_PEOPLE: PartOfWay = { from: 0, to: 4 };
 
 /**
  * What the table of a page says of a piece of cover: its look, by its place in GROUNDS, its layer, and in which part of the
@@ -68,6 +74,18 @@ export function ownOfCover(
   { from, to }: PartOfWay = { from: 0, to: STEPS_OF_WAY },
 ): Uint8Array<ArrayBuffer> {
   return Uint8Array.of(look, layer % 256, Math.floor(layer / 256), from + 16 * (STEPS_OF_WAY - to), 0);
+}
+
+/**
+ * The same of a field: its look, its layer, which way its rows run, in parts of 256 of half a round, and a number of its own
+ * from 1 to 255. By that number the shader knows that it is one, and comes out with all that people made.
+ */
+export function ownOfField(
+  look: number,
+  layer: number,
+  { rows, number }: { readonly rows: number; readonly number: number },
+): Uint8Array<ArrayBuffer> {
+  return Uint8Array.of(look, layer % 256, Math.floor(layer / 256), rows, number);
 }
 
 /** Which layer of its ground a piece of cover belongs to, out of its five bytes. They may begin further on. */

@@ -1,13 +1,13 @@
 import type { Range } from '../contract/amounts.ts';
 import type { ClimateHere } from '../contract/climates.ts';
 import type { Pair } from '../contract/places.ts';
+import type { Suits } from '../contract/suits.ts';
 import type { ExactDate } from '../contract/time/dates.ts';
 import { isThere } from '../contract/time/life.ts';
 import type {
   KindOfGround,
   PartOfGlobe,
   StandsHere,
-  Suits,
   Surface,
   TypicalGround,
   TypicalThing,

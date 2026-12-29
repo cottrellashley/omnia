@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import {
   coverOfLayer,
+  daysOfTowns,
   isMade,
   LAYERS_A_LEVEL,
   type Made,
@@ -80,6 +81,23 @@ test('one date stands for all in a quarter of a step, and lies in that quarter',
     expect(compareDates(first, stands)).toBeLessThanOrEqual(0);
     expect(compareDates(stands, last)).toBeLessThanOrEqual(0);
   }
+});
+
+test('towns are told for some 25 years at once, and every day lies in the time that is told for it', () => {
+  for (let day = -4_000_000; day < 10_000; day += 997) {
+    const days = daysOfTowns(at(day), 1);
+    const { from, to } = days;
+    expect(from <= day && day < to).toBe(true);
+    expect((to - from) / 365.2425).toBeCloseTo(25, 2);
+    // Whoever asks on the first day of it or on the last gets the same name of the page, and the next time begins where it ends.
+    expect(daysOfTowns(at(from), 1)).toEqual(days);
+    expect(daysOfTowns(at(to - 1, 5), 1)).toEqual(days);
+    expect(daysOfTowns(at(to), 1).from).toBe(to);
+  }
+});
+
+test('where many years go by from one picture of a town to the next, it is told as it stands on one day', () => {
+  expect(daysOfTowns(at(-700_000), 40_000)).toEqual({ from: -700_000, to: -700_000 });
 });
 
 test('before the first step and after the last one nothing changes any more', () => {

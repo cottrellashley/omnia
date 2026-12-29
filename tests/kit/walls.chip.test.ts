@@ -360,3 +360,80 @@ function likeness(one: readonly number[], other: readonly number[]): number {
   const both = first.reduce((sum, each, nth) => sum + each * (second[nth] ?? 0), 0);
   return both / Math.hypot(...first) / Math.hypot(...second);
 }
+
+/** The fronts of so many houses, each 9 metres long with three bays, and tall enough for iron stairs. */
+const HOUSES = Array.from({ length: 12 }, (_, seed) => seed + 1);
+const [LONG, TALL, EACH] = [9, 14, 0.1] as const;
+
+/** What a front is like at a spot so many metres along it and up, against the wall itself. */
+type FrontAt = (along: number, up: number) => { readonly glass: number; readonly bright: number };
+
+async function frontOf(sort: string, seed: number, isClose: boolean): Promise<FrontAt> {
+  const size = [Math.round(LONG / EACH), Math.round(TALL / EACH)] as const;
+  const stretch = {
+    begins: [0, 0],
+    pixel: [EACH, EACH],
+    walls: [0, TALL],
+    edge: LONG,
+    sort,
+    seed,
+    isClose,
+  } as const;
+  const pixels = await ask('wall', stretch, size);
+  return (along, up) => {
+    const { colour, glass } = pixels[Math.round(up / EACH) * size[0] + Math.round(along / EACH)] as Painted;
+    return { glass, bright: sum(colour) / sum(FRONT.colour) };
+  };
+}
+
+function sum(numbers: readonly number[]): number {
+  return numbers.reduce((all, one) => all + one, 0);
+}
+
+/** The spots between so many metres, a pixel apart. */
+function spots(from: number, to: number): number[] {
+  return Array.from({ length: Math.round((to - from) / EACH) }, (_, nth) => from + nth * EACH);
+}
+
+/** Past the last window of a bay and before the first one of the next. */
+const BETWEEN = [2.8, 3.2, 5.8, 6.2] as const;
+
+describe.for([true, false])('what each sort of wall has on it, where close is %s', (isClose) => {
+  /** How many of the fronts have something between two windows that is no wall: at their foot, and further up. */
+  const shownBy = async (sort: string) => {
+    const fronts = await Promise.all(HOUSES.map((seed) => frontOf(sort, seed, isClose)));
+    const many = (from: number, to: number) => {
+      const isOther = (at: FrontAt) => (up: number) => {
+        return BETWEEN.map((along) => at(along, up)).some(({ glass, bright }) => {
+          return glass > 0.1 || bright < 0.5 || bright > 1.6;
+        });
+      };
+      return fronts.filter((at) => spots(from, to).some(isOther(at))).length;
+    };
+    // A shop is 4.4 metres high.
+    return { shops: many(0.6, 3.9), irons: many(5.5, 11.5) };
+  };
+
+  test('one sort alone has iron stairs, and a house of another age has no shop with panes', async () => {
+    const punched = await shownBy('punched');
+    expect(punched.shops).toBe(HOUSES.length);
+    expect(punched.irons).toBeGreaterThan(1);
+    expect(await shownBy('parade')).toEqual({ shops: HOUSES.length, irons: 0 });
+    expect(await shownBy('windowed')).toEqual({ shops: 0, irons: 0 });
+  });
+
+  test('a house of another age has one door, and beams stand between the bays of a house of timber', async () => {
+    for (const seed of HOUSES) {
+      const [windowed, timber] = [
+        await frontOf('windowed', seed, isClose),
+        await frontOf('timber', seed, isClose),
+      ];
+      const doors = [1.5, 4.5, 7.5].filter((along) => windowed(along, 0.6).bright < 0.6);
+      expect(doors, `house ${seed}`).toHaveLength(1);
+      for (const up of [4.2, 7.7, 11.2]) {
+        expect(timber(3, up).bright, `house ${seed}`).toBeLessThan(0.55);
+        expect(windowed(3, up).bright, `house ${seed}`).toBeGreaterThan(0.6);
+      }
+    }
+  });
+});

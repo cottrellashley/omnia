@@ -66,7 +66,8 @@ struct Piece {
   // East and north of the place of the piece, in metres.
   @location(8) place: vec2f,
   // How far the lamps have come out that throw a light of their own there, and how much light the others give in that year.
-  @location(9) @interpolate(flat) lamps: vec2f,
+  // Then which way the rows of a field run on the pattern of the ground. A chip hands on 16 of these at most, so they share one.
+  @location(9) @interpolate(flat) told: vec4f,
   // What the year does to whatever grows there, as `StaysPage` has it.
   @location(10) @interpolate(flat) year: vec4f,
   // On the pattern that comes again after 96 m. Then what leads from the first pattern to the one that does so after
@@ -159,9 +160,14 @@ fn piece_of(at: u32, stay: Stay, which: u32) -> Piece {
   let page = pages[which];
   var piece: Piece;
   piece.look = min(stay.high >> 24, GROUND_SORTS - 1);
-  piece.chance = chance_of(stay);
   let way = large_enough(stay, page) * come_in(page.sunk, f32(at) < patterns[which].lowest_ends);
   piece.strength = out_in_its_part(way, stay);
+  // A field says itself which way its rows run, in steps of half a round, and which number it has by chance. So it looks
+  // the same on every page that holds a part of it.
+  let along = f32((stay.own >> 16) & 0xff) * (3.1415927 / 256);
+  let own = stay.own >> 24;
+  piece.told = vec4f(0, 0, select(vec2f(1, 0), vec2f(cos(along), sin(along)), own > 0));
+  piece.chance = select(chance_of(stay), f32(own) / 256, own > 0);
   piece.pixel = pixel_at(0, eye) / page.metre;
   let turned = f32((rows[at].w >> 16) & 0xff) * (1.5707964 / 256);
   piece.longest = vec2f(cos(turned), sin(turned));
@@ -179,12 +185,16 @@ fn come_in(sunk: f32, is_lowest: bool) -> f32 {
 
 // How far a piece is out that comes out in a part of the way alone. `packed.ts` beside the shapes of the kit says why.
 fn out_in_its_part(way: f32, stay: Stay) -> f32 {
+  // A field has other things to say in these bits. It comes out with all that people made.
+  if (stay.own >> 24) > 0 { return saturate(way * STEPS_OF_WAY / OF_PEOPLE); }
   let begins = f32((stay.own >> 16) & 0xf);
   let left = f32((stay.own >> 20) & 0xf);
   return saturate((way * STEPS_OF_WAY - begins) / (STEPS_OF_WAY - begins - left));
 }
 
 const STEPS_OF_WAY = 12.0;
+// What people made of the ground comes out in so many of them, before all that lies under it.
+const OF_PEOPLE = 4.0;
 
 // Puts a place of a piece where the eye sees it on the ground.
 fn put(piece: Piece, place: vec2f, stay: Stay, which: u32) -> Piece {
@@ -198,7 +208,7 @@ fn put(piece: Piece, place: vec2f, stay: Stay, which: u32) -> Piece {
   let point = standing.foot + standing.axes * vec3f(far, high - dot(far, far) / (2 * page.radius));
   var put = piece;
   put.place = place;
-  put.lamps = vec2f(pattern.lamps, lamps_give(pattern.lit));
+  put.told = vec4f(pattern.lamps, lamps_give(pattern.lit), piece.told.zw);
   let along = along_the_cube(point - page.near, page) / page.metre;
   put.on_ground = pattern.near + along;
   put.close = pattern.close + along;
@@ -257,6 +267,7 @@ fn paint(piece: Piece) -> Cover {
   spot.chance = piece.chance;
   spot.further = piece.further.zw;
   spot.year = piece.year;
+  spot.rows = piece.told.zw;
   if is_way {
     spot.own = piece.own + vec2f(piece.stretch.z, 0);
     spot.fine = abs(right) + abs(down);
@@ -265,7 +276,7 @@ fn paint(piece: Piece) -> Cover {
   }
   // By day nobody asks for the light of the lamps.
   var lamps = 0.0;
-  if eye.lit > 0 { lamps = piece.lamps.y * lamps_over(piece.look, spot, piece.lamps.x); }
+  if eye.lit > 0 { lamps = piece.told.y * lamps_over(piece.look, spot, piece.told.x); }
   return painted(look_at(piece.look, spot), piece, lamps, much);
 }
 

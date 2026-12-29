@@ -1,7 +1,8 @@
 import { seedIn, thrown } from '../../../contract/seeds.ts';
 import type { Tile } from '../../../contract/tiles.ts';
+import { groundsOfTowns } from '../../../contract/towns.ts';
 import type { CoverHere, KindOfGround, TypicalGround } from '../../../contract/typical.ts';
-import { type PartOfWay, partOfWay } from '../cover/packed.ts';
+import { MADE_BY_PEOPLE, type PartOfWay, partOfWay } from '../cover/packed.ts';
 import { hillsOf } from './hills.ts';
 import { FAR } from './pixels.ts';
 import { markOf, metresIn, type NumberAt, patchesOf as noiseOf } from './rough.ts';
@@ -95,8 +96,11 @@ export function coversThere(
     }
   }
   const { level } = net.tile;
+  // What grew by itself waits for what people made of it, whether any lies on this tile or not. Else tiles side by side
+  // would come out at different times.
+  const after = rules.land || rules.towns ? MADE_BY_PEOPLE.to : 0;
   const first = [...byCover].map(([cover, numbers]): CoverThere => {
-    const comesOut = partOfWay(0, mostOver(rules, cover));
+    const comesOut = partOfWay(0, mostOver(rules, cover), after);
     return { cover, order: orderOf(level, radius, 0, cover), comesOut, numbers, isAllOver: isWhole(numbers) };
   });
   const others = patches.map(({ cover, nth, many }, at): CoverThere => {
@@ -104,7 +108,7 @@ export function coversThere(
     return {
       cover: place(cover.cover),
       order,
-      comesOut: partOfWay(nth, many),
+      comesOut: partOfWay(nth, many, after),
       numbers: numbers[at] as Float64Array,
       isAllOver: false,
     };
@@ -122,6 +126,11 @@ function mostOver({ kinds, covers }: TypicalGround, lowest: number): number {
     1,
     ...kinds.filter((kind) => kind.covers[0]?.cover === name).map(({ covers }) => covers.length),
   );
+}
+
+/** Whether a kind of ground lies under the towns of some climate. */
+function liesUnderTowns({ towns }: TypicalGround, { name }: KindOfGround): boolean {
+  return towns !== undefined && groundsOfTowns(towns).includes(name);
 }
 
 function isWhole(numbers: Float64Array): boolean {
@@ -144,8 +153,11 @@ function patchesOf(
   kind: Pick<KindThere, 'which' | 'of'>,
   { square }: Pick<NetOfTile, 'square'>,
 ): Patches[] {
+  const isTown = liesUnderTowns(rules, kind.of);
   return kind.of.covers.flatMap((cover, nth): Patches[] => {
-    const liesAt = nth === 0 ? undefined : patchAt(rules, radius, kind, nth, square);
+    // A meadow falls into a few large patches from afar. In a town those would look like quarters that are not there.
+    const isHidden = isTown && cover.across < square;
+    const liesAt = nth === 0 || isHidden ? undefined : patchAt(rules, radius, kind, nth, square);
     return liesAt ? [{ cover, nth, many: kind.of.covers.length, liesAt }] : [];
   });
 }

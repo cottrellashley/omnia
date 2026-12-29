@@ -1,0 +1,12 @@
+[
+  { "name": "arizona", "on": "block:cosmos/earth", "at": [-111.8, 32.2], "day": "2026-06-21", "widths": [60, 8] },
+  { "name": "amazon", "on": "block:cosmos/earth", "at": [-62, -5], "day": "2026-06-21", "widths": [40] },
+  { "name": "east-africa", "on": "block:cosmos/earth", "at": [34.8, -2.4], "day": "2026-06-21", "widths": [60, 9] },
+  { "name": "steppe", "on": "block:cosmos/earth", "at": [65, 50], "day": "2026-05-21", "widths": [12] },
+  { "name": "tundra", "on": "block:cosmos/earth", "at": [100, 73], "day": "2026-07-21", "widths": [5] },
+  { "name": "eocene", "on": "block:cosmos/earth", "at": [-82, 47], "day": "-50000000-06-21", "widths": [90, 20] },
+  { "name": "jurassic", "on": "block:cosmos/earth", "at": [-28, -46], "day": "-150000000-12-21", "widths": [90] },
+  { "name": "triassic", "on": "block:cosmos/earth", "at": [-38, 15], "day": "-210000000-06-21", "widths": [14] },
+  { "name": "permian", "on": "block:cosmos/earth", "at": [51, -56], "day": "-280000000-12-21", "widths": [90] },
+  { "name": "coal-swamp", "on": "block:cosmos/earth", "at": [12, 48], "day": "-310000000-06-21", "widths": [90, 14] }
+]

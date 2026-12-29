@@ -39,6 +39,22 @@ licence: Facts alone are taken from it
 credit: The first savannas after research at the University of Washington and others (2023)
 
 ---
+source: block:cosmos/old-fields
+title: Celtic field, Open-field system, and Field system
+by: The authors of Wikipedia
+link: https://en.wikipedia.org/wiki/Open_field_system
+licence: CC BY-SA 4.0
+credit: The order of the fields of Europe after Wikipedia, Celtic field and Open-field system. CC BY-SA 4.0
+
+---
+source: block:cosmos/field-sizes
+title: Estimating the global distribution of field size using crowdsourcing
+by: M. Lesiv and others, in Global Change Biology, 2019
+link: https://pmc.ncbi.nlm.nih.gov/articles/PMC7379266/
+licence: Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/)
+credit: How large the fields of today are, after M. Lesiv and others (2019). CC BY 4.0
+
+---
 typical ground: block:cosmos/earth
 seed: 1
 otherwise: sea
@@ -106,6 +122,35 @@ covers:
   - { name: marsh, look: bog, material: turf }
   - { name: old marsh, look: old bog, material: turf }
   - { name: field, look: field, material: earth }
+  # What people made of the land. The looks bear the same names.
+  - { name: green corn, look: green corn, material: turf }
+  - { name: ripe corn, look: ripe corn, material: turf }
+  - { name: green corn with tracks, look: green corn with tracks, material: turf }
+  - { name: ripe corn with tracks, look: ripe corn with tracks, material: turf }
+  - { name: rape, look: rape, material: turf }
+  - { name: ploughed, look: ploughed, material: earth }
+  - { name: hay, look: hay, material: turf }
+  - { name: stubble, look: stubble, material: earth }
+  - { name: meadow, look: meadow, material: turf }
+  - { name: fallow, look: fallow, material: turf }
+  - { name: winter strips, look: winter strips, material: turf }
+  - { name: spring strips, look: spring strips, material: turf }
+  - { name: fallow strips, look: fallow strips, material: earth }
+  - { name: narrow green, look: narrow green, material: turf }
+  - { name: narrow ripe, look: narrow ripe, material: turf }
+  - { name: narrow soil, look: narrow soil, material: earth }
+  - { name: garden, look: garden, material: earth }
+  - { name: bare plot, look: bare plot, material: earth }
+  - { name: paddy, look: paddy, material: earth }
+  - { name: wet paddy, look: wet paddy, material: earth }
+  - { name: vines, look: vines, material: earth }
+  - { name: hedge, look: hedge, material: leaf }
+  - { name: bank of grass, look: grass, material: turf }
+  - { name: cart track, look: track, material: earth }
+  - { name: road, look: asphalt, material: gravel }
+  - { name: ground of a village, look: grass, material: earth }
+  - { name: paving, look: paving, material: stone }
+  - { name: asphalt, look: asphalt, material: asphalt }
 
 parts:
   - { name: bark, material: wood }
@@ -410,7 +455,7 @@ things:
     sort: tussock
     life: { start: -66000000 }
     high: { least: 0.3, most: 1.1 }
-    wide: { least: 0.3, most: 0.9 }
+    wide: { least: 0.4, most: 1.3 }
     warmest: { least: 9, most: 60 }
     rain: { least: 40, most: 12000 }
   - name: cotton grass
@@ -732,6 +777,15 @@ kinds:
     covers:
       [{ cover: soil }, { cover: grass, share: 0.35, across: 25 }, { cover: gravel, share: 0.25, across: 12 }]
     stands: [{ sort: tree, apart: 28, on: [grass] }]
+  # Where it hardly rains no grass grows between the houses, and trees are few.
+  - name: dry town
+    on: [land]
+    only known: true
+    life: { start: -10000 }
+    waves: [{ across: 1700, high: 12, form: hills }]
+    covers:
+      [{ cover: soil }, { cover: sand, share: 0.4, across: 45 }, { cover: gravel, share: 0.2, across: 12 }]
+    stands: [{ sort: tree, apart: 70 }]
   # High mountains, where little but stone holds. Snow lies in their hollows.
   - name: bare rock
     on: [land]
@@ -778,6 +832,271 @@ kinds:
     covers: [{ cover: floor of a wood }, { cover: moss, share: 0.4, across: 30 }]
     stands: [{ sort: tree, apart: 8 }, { sort: cushion, apart: 2.5, on: [moss] }, { sort: bush, apart: 9 }]
 
+# How people worked the land, on top of whatever else lies there. `known-ground.yaml` says how much of it they farmed and
+# grazed. Nobody can say which spot was a field, so `kit/templates/typical/land` lays them out by what stands here.
+#
+# The small square fields of Europe, the strips in two or three great fields and the hedges after them follow the first
+# source below, with their years. How large the fields of today are follows the second one, by the five classes that it
+# counts in. All else is an example, and no source stands behind the single numbers: how far apart villages lie, what grows
+# on how many of the fields, and the fields of other lands before today.
+land:
+  farmed: field
+  grazed: pasture
+
+  villages:
+    # Land that was surveyed into square miles before anybody farmed it
+    - parts: [northern america, australia and new zealand]
+      apart: 1609
+      strays: 0
+      bends: 0
+      reach: { least: 60, most: 160 }
+      ground: ground of a village
+    - parts: [eastern asia, south-eastern asia]
+      apart: 1500
+      reach: { least: 70, most: 170 }
+      ground: ground of a village
+    - parts:
+        - northern europe
+        - western europe
+        - southern europe
+        - eastern europe
+        - northern africa
+        - western africa
+        - middle africa
+        - eastern africa
+        - southern africa
+        - western asia
+        - central asia
+        - southern asia
+        - caribbean
+        - central america
+        - south america
+        - melanesia
+        - micronesia
+        - polynesia
+      apart: 2443
+      reach: { least: 100, most: 220 }
+      ground: ground of a village
+
+  uses:
+    - name: first plots
+      parts:
+        - northern europe
+        - western europe
+        - southern europe
+        - eastern europe
+        - northern africa
+        - western asia
+        - central asia
+        - southern asia
+        - eastern asia
+        - south-eastern asia
+      until: -1500
+      field: { least: 1500, most: 9000 }
+      strays: 0.24
+      crops:
+        - { cover: garden, share: 0.364 }
+        - { cover: bare plot, share: 0.182 }
+        - { cover: green corn, share: 0.091 }
+        - { cover: fallow, share: 0.364 }
+      grazed: fallow
+      lane: { cover: cart track, wide: 2.5 }
+    - name: clearings that move on
+      parts:
+        - western africa
+        - middle africa
+        - eastern africa
+        - southern africa
+        - caribbean
+        - central america
+        - south america
+        - melanesia
+        - micronesia
+        - polynesia
+      field: { least: 1500, most: 9000 }
+      strays: 0.24
+      crops:
+        - { cover: garden, share: 0.333 }
+        - { cover: bare plot, share: 0.25 }
+        - { cover: green corn, share: 0.083 }
+        - { cover: fallow, share: 0.333 }
+      grazed: fallow
+      lane: { cover: cart track, wide: 2.5 }
+    # Three sisters on mounds, before the land was surveyed
+    - name: mounds of maize
+      parts: [northern america, australia and new zealand]
+      until: 1840
+      field: { least: 2000, most: 9000 }
+      strays: 0.24
+      crops:
+        - { cover: bare plot, share: 0.444 }
+        - { cover: garden, share: 0.222 }
+        - { cover: fallow, share: 0.333 }
+      grazed: fallow
+      lane: { cover: cart track, wide: 2.5 }
+    - name: small square fields
+      parts: [northern europe, western europe, eastern europe]
+      from: -1800
+      until: 850
+      field: { least: 1200, most: 2500 }
+      strays: 0.1
+      crops:
+        - { cover: ripe corn, share: 0.25 }
+        - { cover: green corn, share: 0.25 }
+        - { cover: ploughed, share: 0.125 }
+        - { cover: fallow, share: 0.375 }
+      grazed: meadow
+      between: [{ cover: bank of grass, wide: 4 }]
+      lane: { cover: cart track, wide: 3 }
+    - name: strips in three great fields
+      parts: [northern europe, western europe]
+      from: 850
+      until: 1760
+      field: { least: 22000, most: 60000 }
+      strays: 0.14
+      crops:
+        [
+          { cover: winter strips, share: 0.333 },
+          { cover: spring strips, share: 0.333 },
+          { cover: fallow strips, share: 0.333 },
+        ]
+      crops by: sector
+      grazed: meadow
+      between: [{ cover: bank of grass, wide: 5, share: 0.8 }]
+      lane: { cover: cart track, wide: 5 }
+    - name: strips of the east
+      parts: [eastern europe]
+      from: 850
+      until: 1930
+      field: { least: 22000, most: 80000 }
+      strays: 0.14
+      crops:
+        [
+          { cover: winter strips, share: 0.333 },
+          { cover: spring strips, share: 0.333 },
+          { cover: fallow strips, share: 0.333 },
+        ]
+      crops by: sector
+      grazed: meadow
+      between: [{ cover: bank of grass, wide: 4, share: 0.6 }]
+      lane: { cover: cart track, wide: 5 }
+    - name: fields within hedges
+      parts: [northern europe, western europe]
+      from: 1760
+      until: 1960
+      field: { least: 9000, most: 42000 }
+      strays: 0.2
+      crops:
+        - { cover: meadow, share: 0.435 }
+        - { cover: green corn, share: 0.174 }
+        - { cover: ripe corn, share: 0.174 }
+        - { cover: ploughed, share: 0.087 }
+        - { cover: hay, share: 0.13 }
+      grazed: meadow
+      between: [{ cover: hedge, wide: 4, share: 0.92 }]
+      lane: { cover: cart track, wide: 4 }
+    - name: wide fields for machines
+      parts: [northern europe, western europe, southern europe]
+      from: 1960
+      field: { least: 30000, most: 400000 }
+      strays: 0.16
+      crops:
+        - { cover: ripe corn with tracks, share: 0.342 }
+        - { cover: green corn with tracks, share: 0.256 }
+        - { cover: ploughed, share: 0.128 }
+        - { cover: stubble, share: 0.128 }
+        - { cover: rape, share: 0.06 }
+        - { cover: meadow, share: 0.085 }
+      grazed: meadow
+      between: [{ cover: hedge, wide: 4, share: 0.25 }, { cover: bank of grass, wide: 3, share: 0.4 }]
+      lane: { cover: road, wide: 6 }
+    - name: fields of a whole village
+      parts: [eastern europe, central asia]
+      from: 1930
+      often: 3
+      field: { least: 400000, most: 2000000 }
+      strays: 0.12
+      crops:
+        - { cover: ripe corn with tracks, share: 0.4 }
+        - { cover: green corn with tracks, share: 0.2 }
+        - { cover: ploughed, share: 0.2 }
+        - { cover: stubble, share: 0.15 }
+        - { cover: rape, share: 0.05 }
+      grazed: meadow
+      between: [{ cover: hedge, wide: 9, share: 0.3 }, { cover: bank of grass, wide: 4, share: 0.3 }]
+      lane: { cover: cart track, wide: 6 }
+    - name: estates of the south
+      parts: [south america, caribbean, central america]
+      from: 1880
+      often: 2
+      field: { least: 160000, most: 900000 }
+      strays: 0.16
+      crops:
+        - { cover: green corn with tracks, share: 0.455 }
+        - { cover: ripe corn with tracks, share: 0.273 }
+        - { cover: ploughed, share: 0.091 }
+        - { cover: meadow, share: 0.182 }
+      grazed: meadow
+      between: [{ cover: hedge, wide: 9, share: 0.15 }, { cover: bank of grass, wide: 4, share: 0.5 }]
+      lane: { cover: cart track, wide: 6 }
+    # Where the summer is dry: corn one year and rest the next, with vines between
+    - name: dry fields and vines
+      parts: [southern europe, northern africa, western asia, central asia]
+      from: -1500
+      often: 0.6
+      field: { least: 3000, most: 16000 }
+      strays: 0.2
+      crops:
+        - { cover: ripe corn, share: 0.333 }
+        - { cover: fallow, share: 0.333 }
+        - { cover: vines, share: 0.167 }
+        - { cover: ploughed, share: 0.111 }
+        - { cover: garden, share: 0.056 }
+      grazed: fallow
+      between: [{ cover: bank of grass, wide: 2.5, share: 0.5 }]
+      lane: { cover: cart track, wide: 3 }
+    - name: quarters of a square mile
+      parts: [northern america, australia and new zealand]
+      from: 1800
+      often: 3
+      field: { least: 160000, most: 700000 }
+      cuts: by the compass
+      strays: 0
+      crops:
+        - { cover: green corn with tracks, share: 0.4 }
+        - { cover: ripe corn with tracks, share: 0.3 }
+        - { cover: stubble, share: 0.1 }
+        - { cover: hay, share: 0.1 }
+        - { cover: ploughed, share: 0.1 }
+      grazed: meadow
+      between: [{ cover: bank of grass, wide: 5, share: 0.6 }, { cover: hedge, wide: 9, share: 0.08 }]
+      lane: { cover: road, wide: 7 }
+    - name: rice in wet fields
+      parts: [eastern asia, south-eastern asia, southern asia]
+      from: -1500
+      often: 8
+      coldest: { least: -4, most: 60 }
+      rain: { least: 850, most: 12000 }
+      field: { least: 12000, most: 40000 }
+      strays: 0.18
+      crops: [{ cover: paddy, share: 0.6 }, { cover: wet paddy, share: 0.3 }, { cover: garden, share: 0.1 }]
+      grazed: meadow
+      between: [{ cover: bank of grass, wide: 2.5, share: 0.6 }]
+      lane: { cover: cart track, wide: 3.5 }
+    - name: long narrow fields
+      parts: [eastern asia, south-eastern asia, southern asia]
+      from: -1500
+      field: { least: 16000, most: 50000 }
+      cuts: by the compass
+      strays: 0.12
+      crops:
+        - { cover: narrow green, share: 0.471 }
+        - { cover: narrow ripe, share: 0.353 }
+        - { cover: narrow soil, share: 0.176 }
+      grazed: fallow
+      between: [{ cover: bank of grass, wide: 3, share: 0.6 }, { cover: hedge, wide: 4, share: 0.25 }]
+      lane: { cover: cart track, wide: 5 }
+
 evidence:
   - { source: block:cosmos/biomes, sure: example }
   - { source: block:cosmos/first-plants, sure: example, facts: [things, kinds] }
@@ -810,3 +1129,5 @@ evidence:
   - { source: block:cosmos/young-cacti, sure: example, facts: [things] }
   - { source: block:cosmos/saguaro, sure: example, facts: [things] }
   - { source: block:cosmos/saguaro-and-frost, sure: example, facts: [things] }
+  - { source: block:cosmos/old-fields, sure: example, facts: [land] }
+  - { source: block:cosmos/field-sizes, sure: example, facts: [land] }

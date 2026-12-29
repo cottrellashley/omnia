@@ -124,13 +124,12 @@ These stand until the owner says otherwise. The numbers lead to the owner's word
 
 1. **What is on its way in.** At 08:55 UTC on 29 December these were left, and nearly all of it is finished. Bring it in before you begin anything new. [Change 0022](../changes/0022-bring-in-what-is-open.md) tells more of each.
    - 197: every place down to its atoms, with ways of their own for ice, sea, rock and brick.
-   - 236: fields, lanes and villages wherever people farmed, and with them the streets and houses of any town (231).
    - 226: the real stars of the night sky.
 2. **All of New York since 1624 on the public page.** The five boroughs are cooked as a pack of 472 MB. It has to be put at a release of this repository with the tag `new-york`, which only the owner can do. Until then no visitor sees more than the middle of the city, or any of its years between 1624 and today. [CONTRIBUTING.md](../../CONTRIBUTING.md#a-whole-city-in-a-pack) says how a pack is made anew. A change to `cook/ground`, `cook/lives` or `content/new-york/town.pack` gives the pack another name, and then it has to be cooked and put there again.
 3. **Pieces that come late over a real line.** On the way into New York about a third of the pictures lack a piece for a moment ([slowest.md](../slowest.md)). This is what a visitor notices most.
 4. **The joins that do not hold yet.** [handovers.md](../handovers.md) has one line for each place where one scale or moment gives way to the next. Those that say "No" or "Nearly" are open.
 5. **A run on the two measure laptops.** Only the owner can do it ([open-questions.md](../open-questions.md), N1 and N2). Until then nobody knows how Omnia feels on a slower machine.
-6. **Any place on any date** (R64). The ground of the whole Earth is made by rule since pull request 221, and wild nature stands on it. Towns and fields come with 236. Rivers, snow in winter and high mountains are missing there, and in dry lands its colours are not those of the globe above it ([the list](the-core-and-made-ground.md)).
+6. **Any place on any date** (R64). The ground of the whole Earth is made by rule since pull request 221, and wild nature stands on it, with fields, lanes, villages and towns wherever people lived. Rivers, snow in winter and high mountains are missing there, and in dry lands its colours are not those of the globe above it ([the list](the-core-and-made-ground.md)).
 7. **Life and people on the globe** (R18, R55): animals and their ways, peoples, towns that grow, and borders with their sources. The first towns of the world stand there by name. The rest is not begun.
 8. **More to enter in space** (R11): a black hole and a neutron star.
 9. **What sits on top** (R21 to R24): the tile that says what one looks at, layers over the globe, and stories with music. The actions and notices that they need are built. None of them is begun.
@@ -187,13 +186,13 @@ They were gathered into `main` in one go, ahead of some of the work that they te
 | [time-and-the-old-earth.md](time-and-the-old-earth.md) | The ages of the Earth from its birth on, and what is left to bring over from the owner's earlier repository | |
 | [the-real-earth.md](the-real-earth.md) | The Earth as it is seen from space: its map, its seas, its seasons and its ice ages | Mountains for the lands of deep time, and the speed on a real chip: not begun |
 | [the-past.md](the-past.md) | The past of the Earth and of New York: how it is made, run and checked, and where its data came from | |
-| [typical-ground.md](typical-ground.md) | How any place on any date gets its ground, and in which order that work goes on | Towns and fields: 236 |
+| [typical-ground.md](typical-ground.md) | How any place on any date gets its ground, and in which order that work goes on | |
 | [the-core-and-made-ground.md](the-core-and-made-ground.md) | The brain and the plan of the engine, the proof of a zoom, and ground that the visitor's own machine makes | |
 | [adding-to-made-ground.md](adding-to-made-ground.md) | How to put fields, streets, houses and hedges on that ground | |
 | [near-ground.md](near-ground.md) | The looks of natural ground, such as ice and the floor of a wood, and the drawn city | |
 | [plants-and-crowds.md](plants-and-crowds.md) | Trees and all other plants, cars, boats, street lamps and people | |
-| [fields-by-rule.md](fields-by-rule.md) | Fields, lanes and villages by rule, and the list of what is missing | All of it: 236 |
-| [typical-towns.md](typical-towns.md) | The streets and houses of a town at any place and any date | All of it: 236 |
+| [fields-by-rule.md](fields-by-rule.md) | Fields, lanes and villages by rule, and the list of what is missing | |
+| [typical-towns.md](typical-towns.md) | The streets and houses of a town at any place and any date | |
 | [how-little-data.md](how-little-data.md) | The owner's research question, how little the Earth needs: the answer so far, and what is only estimated | |
 | [new-york.md](new-york.md) | New York from the satellite view down to a material: what works, what comes next, and scripts that draw any of its places without a graphics chip | |
 | [look-of-new-york.md](look-of-new-york.md) | How the houses, the streets, the light, the themes and the year are drawn | |

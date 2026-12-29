@@ -34,8 +34,8 @@ struct Seen {
   @location(4) @interpolate(flat) lamps: f32,
   // How many of its leaves are gone, from 0 to 1, and how many a pixel holds, as `still_there` counts them.
   @location(5) @interpolate(flat) year: vec2f,
-  // The colour of its limbs or of its stalks. Then whether the picture stays behind the leaves that are drawn one by one, or
-  // gives way to them.
+  // The colour of its limbs or of its stalks. Then how much of a pixel its leaves have to cover before it shows. That is told
+  // as less than 0 where the picture gives way to the leaves that are drawn one by one, and does not stay behind them.
   @location(6) @interpolate(flat) wood: vec4f,
 }
 
@@ -64,14 +64,14 @@ fn crown(@builtin(vertex_index) corner: u32, @builtin(instance_index) at: u32) -
   let reach = half * REACHES * (1 - select(0.0, 0.06, stays_behind) * out);
   seen.at = in_picture(grown.middle + vec3f(side * vec2f(1, long) * reach, 0), eye);
   seen.on_crown = side;
-  // From close by a tuft of grass is many thin lines, and no other line is drawn round those.
-  let is_thin = plant.lies == AS_BLADES && pixels > 60;
+  // A tuft of grass is many thin lines, and no other line is drawn round those.
+  let is_thin = plant.lies == AS_BLADES;
   seen.which = vec3u(picture_of(tree, plant), tree.chance & 1, page.ball | select(0, THIN_AS_INK, is_thin));
   let year = in_year(tree, plant, page);
   seen.colour = year.colour;
   seen.year = vec2f(year.gone, leaves_in_a_pixel(pixels));
   seen.deep = vec4f(grown.middle.z, half, out, select(1.0, long, is_spray(plant)));
-  seen.wood = vec4f(plant.stalk_colour, select(0.0, 1.0, stays_behind));
+  seen.wood = vec4f(plant.stalk_colour, select(-1.0, 1.0, stays_behind) * least_of(plant));
   if eye.lit > 0 { seen.lamps = lamplight_at(grown.foot - up * over_flat(grown.foot, page), eye); }
   return seen;
 }
@@ -97,7 +97,7 @@ fn leaf(seen: Seen) -> Drawn {
   let steep = length(vec2f(dpdx(covers), dpdy(covers)));
   let stays_behind = seen.wood.w > 0;
   // Where it gives way to its leaves it does that once most of them are out.
-  let least = select(0.5 + 0.52 * saturate(2 * out - 1), 0.5, stays_behind);
+  let least = select(mix(-seen.wood.w, 1.02, saturate(2 * out - 1)), seen.wood.w, stays_behind);
   let edge = told_edge(vec4f((covers - least) / max(steep, 0.0001), vec3f(1000)), true);
   if covers < least { discard; }
   // A branch is round, so about half of it lies on the side away from the lamp. From afar a line covers more than its twig

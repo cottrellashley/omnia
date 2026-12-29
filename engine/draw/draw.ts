@@ -300,11 +300,11 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       ...LOOKS_BUILT_LATE.map((look): Part => {
         return {
           // Only the pages say what lies on a ground, and not the plan. So the stage tells it of what it was last given.
-          isIn: () => close?.cover.wilds.has(look) === true,
+          isIn: () => close?.cover.lateLooks.has(look) === true,
           isRare: true,
           async build() {
             patterns ??= makePrints(chip);
-            await close?.cover.buildWild(look, await patterns);
+            await close?.cover.buildLate(look, await patterns);
           },
         };
       }),
