@@ -45,7 +45,9 @@ function farMoons(): World {
   }) as [Thing, Thing];
   const placed = (thing: Thing, id: Id, parent: Id, radius: number, days: number): Thing => {
     if (!thing.place || !('orbit' in thing.place)) throw new Error(`"${thing.id}" goes round something.`);
-    const orbit = { ...thing.place.orbit, radius, period: { days, nanoseconds: 0 } };
+    // The moon of this world draws away from its planet by date. These keep where they are.
+    const { keys: _, ...lies } = { keys: [], ...thing.place.orbit };
+    const orbit = { ...lies, radius, period: { days, nanoseconds: 0 } };
     return { ...thing, id, parent, place: { orbit } };
   };
   const { parent = '' } = giant;

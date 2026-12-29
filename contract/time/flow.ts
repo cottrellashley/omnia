@@ -1,4 +1,5 @@
-import { andThen, type Given, list, type Reader, record } from '../reading.ts';
+import { metres } from '../places.ts';
+import { andThen, type Given, list, optional, type Reader, record } from '../reading.ts';
 import { compareDates, type ExactDate, inSteps, spanBetween, spanOfSteps } from './dates.ts';
 import type { DateWithDoubt } from './given.ts';
 import { type Dating, duration } from './life.ts';
@@ -18,6 +19,19 @@ export type Flow = readonly FlowStep[];
 /** The pace at one date. It is always more than nothing. */
 export interface FlowStep {
   readonly date: ExactDate;
+  readonly pace: Pace;
+  /** How slowly time runs for whoever is close. Without this, it runs as fast from close by as from afar. */
+  readonly close?: CloseBy;
+}
+
+/**
+ * How time runs in a picture that has come close, by decision note D-0231. From afar a day may pass in some seconds. In a
+ * street whoever goes by would be gone before anybody saw it. So the closer a picture is, the slower time runs in it.
+ */
+export interface CloseBy {
+  /** The widest picture that is close, in metres. */
+  readonly within: number;
+  /** The pace in a picture as wide as that. In a narrower one time runs as many times slower as that is narrower. */
   readonly pace: Pace;
 }
 
@@ -53,17 +67,19 @@ export function onlyStep(before: FlowStep | undefined, after: FlowStep | undefin
 }
 
 /** A step as a recipe gives it: at a date, or so long after the start of the thing. Only the first may leave out both. */
-export interface StepInRecipe extends When {
-  readonly pace: Pace;
-}
+export interface StepInRecipe extends When, Omit<FlowStep, 'date'> {}
 
 export function stepsInRecipe(dating: Dating): Reader<readonly StepInRecipe[]> {
-  const step = record<StepInRecipe>({ ...whenIn(dating), pace: duration(dating) });
+  const pace = duration(dating);
+  const close = optional(record<CloseBy>({ within: metres, pace }));
+  const step = record<StepInRecipe>({ ...whenIn(dating), pace, close });
   return andThen(list(step), eachSaysWhen);
 }
 
 /** The flow of a thing with this start, from its steps as its recipe gives them. */
 export function flowOf(start: DateWithDoubt, steps: readonly StepInRecipe[], given: Given): Flow {
-  const dated = steps.map(({ pace, ...when }) => ({ date: dateOf(when, start) ?? start, pace }));
-  return eachIsLater(dated, start, given).map(({ date, pace }) => ({ date: date.date, pace }));
+  const dated = steps.map(({ pace, close, ...when }) => {
+    return { date: dateOf(when, start) ?? start, pace, ...(close && { close }) };
+  });
+  return eachIsLater(dated, start, given).map(({ date, ...step }) => ({ date: date.date, ...step }));
 }

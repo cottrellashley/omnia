@@ -22,10 +22,16 @@ import { expectSame, expectSameEye, randomClicks, randomViews } from './walks.ts
 const DEGREE = Math.PI / 180;
 
 /**
- * How much of its turn the top has done at a width, on its way from 400 m to 3.125 m. That takes seven doublings. After
- * one of them 3/49 - 2/343 of the turn is done, after two 12/49 - 16/343, and so on.
+ * How much of its turn the top has done at a width, on its way from 800 m to 3.125 m. That takes eight doublings. After
+ * one of them 3/64 - 2/512 of the turn is done, after two 12/64 - 16/512, and so on.
  */
-const TURNED = { 200: 19 / 343, 100: 68 / 343, 50: 135 / 343, 25: 208 / 343 } as const;
+const TURNED = { 400: 11 / 256, 200: 5 / 32, 100: 81 / 256, 50: 1 / 2, 25: 175 / 256 } as const;
+
+/**
+ * How far the middle has come at a width, on its way from 800 m to 100 m. That goes by the width itself, so four of its
+ * seven parts are over at 400 m, and six at 200 m. After four of them 48/49 - 128/343 of the way are done.
+ */
+const SLID = { 400: 208 / 343, 200: 324 / 343 } as const;
 
 /** Where a place lies in a picture that is turned to the left. */
 function leftBy(degrees: number, across: number): Pair {
@@ -34,29 +40,30 @@ function leftBy(degrees: number, across: number): Pair {
 
 test('on the way in, the middle goes from what lies round a thing to the thing, and the top to its own up', () => {
   const at = (width: number) => pictureOf(HAND, viewOf('planet', width));
-  expectSeen(at(400), { star: [0, 0], planet: [0.25, 0] });
-  // The middle is halfway there, 50 m from both. The picture has begun to turn, by a quarter turn in all.
-  const [half, close] = [90 * TURNED[200], 90 * TURNED[100]];
-  expectSeen(at(200), { star: leftBy(half, -0.25), planet: leftBy(half, 0.25) });
+  expectSeen(at(800), { star: [0, 0], planet: [0.125, 0] });
+  // The middle is on its way, 100 m from the one to the other. The picture has begun to turn, by a quarter turn in all.
+  const [far, close] = [90 * TURNED[400], 90 * TURNED[100]];
+  const [gone, toGo] = [SLID[400] / 4, (1 - SLID[400]) / 4];
+  expectSeen(at(400), { star: leftBy(far, -gone), planet: leftBy(far, toGo) });
   expectSeen(at(100), { star: leftBy(close, -1), planet: [0, 0] });
   // At a 32nd of the distance the planet's up is at the top. It points away from the star.
   expectSeen(at(3.125), { star: [0, -32], planet: [0, 0] });
   // Far out it is the middle of all.
-  expectSeen(at(4_000), { all: [0, 0], star: [0.25, 0] });
+  expectSeen(at(8_000), { all: [0, 0], star: [0.125, 0] });
 });
 
 test('the top comes to the up of a thing before its ground comes in front, however large its ball is', () => {
   // The young grows to 0.4 m, so its ground can come in front at 18 m. That is more than a 32nd of the 100 m to its star.
   const frame = { lean: { by: 90, toward: 0 } };
   const things = HAND.things.map((thing) => (thing.id === 'block:hand/young' ? { ...thing, frame } : thing));
-  // It takes seven doublings as well, from 128 times that width on.
+  // It takes eight doublings as well, from 256 times that width on.
   for (const [doublings, turned] of [
     [0, 0],
-    [1, TURNED[200]],
-    [2, TURNED[100]],
-    [7, 1],
+    [1, TURNED[400]],
+    [2, TURNED[200]],
+    [8, 1],
   ] as const) {
-    const { eye } = pictureOf({ ...HAND, things }, viewOf('young', 18 * 2 ** (7 - doublings)));
+    const { eye } = pictureOf({ ...HAND, things }, viewOf('young', 18 * 2 ** (8 - doublings)));
     const top = 90 * turned * DEGREE;
     expect(eye[1].map(toNumber)).toEqual(near([Math.sin(top), 0, Math.cos(top)]));
   }
@@ -89,28 +96,28 @@ test('an up that points right at the eye turns nothing, however the last digits 
 
 test('what lies round a thing is never behind it on the way in', () => {
   const at = (name: string, width: number) => pictureOf(HAND, viewOf(name, width));
-  expectSeen(at('outer', 4_000), { all: [0, 0] });
-  // Halfway in to the outer, the near is halfway in as well, though its own way begins at 1,200 m.
-  expectSeen(at('outer', 2_000), { outer: [0.075, 0.25], near: [0.075, -0.25] });
+  expectSeen(at('outer', 8_000), { all: [0, 0] });
+  // Halfway in to the outer, the near is halfway in as well, though its own way begins at 2,400 m.
+  expectSeen(at('outer', 4_500), { outer: [1 / 30, 1 / 9], near: [1 / 30, -1 / 9] });
   expectSeen(at('outer', 1_000), { outer: [0, 0] });
   // The core has no way in of its own, and its up comes to the top together with that of the globe.
   const top = (width: number) => at('globe', width).eye[1].map(toNumber);
   const toTheRight = (degrees: number) => near([Math.sin(degrees * DEGREE), 0, Math.cos(degrees * DEGREE)]);
-  expect(top(400)).toEqual(toTheRight(0));
-  expect(top(200)).toEqual(toTheRight(60 * TURNED[200]));
+  expect(top(800)).toEqual(toTheRight(0));
+  expect(top(400)).toEqual(toTheRight(60 * TURNED[400]));
   expect(top(100)).toEqual(toTheRight(60 * TURNED[100]));
   for (const width of [3.125, 2.25, 2.2, 1]) expect(top(width)).toEqual(toTheRight(60));
 });
 
 test('the top turns without a jump where two ways in overlap', () => {
   // Seen from the up of the rolled, that of the tilted lies 190 degrees to the right, and that of all 170.
-  const tops = Array.from({ length: 513 }, (_, step) => {
-    return pictureOf(HAND, viewOf('rolled', 1_600 * 2 ** (-step / 64)));
+  const tops = Array.from({ length: 577 }, (_, step) => {
+    return pictureOf(HAND, viewOf('rolled', 3_200 * 2 ** (-step / 64)));
   });
   const turns = tops.slice(1).map((picture, at) => turnBetween(tops[at] ?? picture, picture));
   expect(turns.reduce((sum, turn) => sum + turn)).toBeCloseTo(190, 9);
   // In the middle of a way it goes one and a half times as fast as it would without a gentle start and stop.
-  expect(Math.max(...turns.map(Math.abs))).toBeLessThan((1.51 * 190) / 7 / 64);
+  expect(Math.max(...turns.map(Math.abs))).toBeLessThan((1.51 * 190) / 8 / 64);
 });
 
 test(
@@ -118,19 +125,22 @@ test(
   inFlat(() => {
     const view = clicked(HAND, viewOf('star', 200), 'block:hand/planet');
     expectSeen(pictureOf(HAND, view), { star: [0, 0], planet: [0.5, 0] });
-    // The view is on its way to a middle halfway between the two, in a picture that has begun to turn.
-    const turned = -90 * TURNED[200];
-    expect(view).toEqual(near({ ...viewOf('planet', 200), away: { since: 200, by: [0.25, 0, 0], turned } }));
+    // The view is on its way to a middle between the two, in a picture that has begun to turn.
+    const [across, turned] = [SLID[200] / 2, -90 * TURNED[200]];
+    expect(view).toEqual(
+      near({ ...viewOf('planet', 200), away: { since: 200, by: [across, 0, 0], turned } }),
+    );
 
     // One doubling is a quarter of the four that it takes. By then 5 parts of 32 are gone.
     const left = 27 / 32;
     const further = pictureOf(HAND, zoomed(HAND, view, 100));
-    expectSeen(further, { planet: [0.25 * left, 0] });
+    expectSeen(further, { planet: [across * left, 0] });
     // The top has gone from the star's up toward the planet's, which lies a quarter turn to the right of it.
     const top = (90 * TURNED[100] + left * turned) * DEGREE;
     expect(further.eye[1].map(toNumber)).toEqual(near([Math.sin(top), 0, Math.cos(top)]));
-    // On the way out, what is left stays as long as it is, so in the picture it shrinks by half as well.
-    expectSeen(pictureOf(HAND, zoomed(HAND, view, 400)), { star: [0.125 * left, 0] });
+    // After two doublings half of it is gone. On the way out, what is left stays as long as it is, so in the picture it
+    // shrinks to a quarter as well. The star is in the middle there.
+    expectSeen(pictureOf(HAND, zoomed(HAND, view, 800)), { star: [across / 2 / 4, 0] });
 
     // At a 16th and at 16 times the view is what it would be if it had been opened there, and it has forgotten the click.
     for (const width of [200 / 16, 200 * 16]) {
@@ -199,7 +209,7 @@ test(
     // The eye stands on the far side of the planet, on the line from the star through it. At the last width the ground of
     // the planet is in front, and the place on it under the eye is what comes to the middle.
     for (const [width, nearer] of [
-      [400, 0],
+      [800, 0],
       [100, 1],
       [1, 100.05],
     ] as const) {

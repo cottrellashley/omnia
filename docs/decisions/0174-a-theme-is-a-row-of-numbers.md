@@ -11,7 +11,7 @@
 
 **A theme is one row of numbers.** They say what its ink, its paper, its washes, its shade, its night, its lamps, its water and its glass are like. `kit/looks/themes.ts` holds a row for each, and the one program in `kit/shaders/drawn.wgsl` reads it. A new theme is a new row, and no new shader.
 
-**A change of theme shows in the next picture.** It writes 256 bytes to the chip. No page is fetched, no shape is made and no shader is built for it.
+**A change of theme takes half a second** ([D-0233](0233-one-theme-goes-over-into-another.md)). For each picture it writes 256 bytes to the chip. No page is fetched and no shape is made for it.
 
 **A theme says how things look, and never what is there.** The place, the date, what is chosen, every shape and every shadow stay the same.
 
@@ -23,7 +23,7 @@
 
 **The theme is no part of a view.** Two people who share a view may each see it in a theme of their own. The page writes the theme behind the link of the view, as the word `style`. A link that names one opens in it, and leaves alone what the visitor has chosen before. The browser keeps that choice under the name that the local journey uses, so it counts in both.
 
-**Whatever has no palette is spared the work for one.** The pass of light has a pipeline with that work and one without, and the last pass has one for pictures that are partly out of focus. All of them are built before the first picture, so no change of theme waits.
+**Whatever has no palette is spared the work for one.** The pass of light has a pipeline with that work and one without, and the last pass has one for pictures that are partly out of focus. Those with a palette or with soft edges are built when a picture asks for them for the first time, and the old theme stays until they are there.
 
 **At night every street has lamps, by rule.** No source says where they stand. So they stand 24 m apart on both sides in turn, 6 m high. From afar a street is one even band of light. The theme says what colour the light has.
 
@@ -31,7 +31,7 @@
 
 - **The engine knows what each pixel is.** The themes of the local journey ([D-0108](0108-one-view-several-looks.md)) work on a finished picture, and guess from its colours what is water and what is a street. Here every stage says it.
 - **Five programs would drift apart.** Whoever mends the light of a wall would have to mend it five times.
-- **Nothing on the path of a picture may wait,** and a shader that is built on the way is a wait.
+- **Nothing on the path of a picture may wait,** and one shader for each theme would be a wait at every change.
 
 ## What it gives up
 

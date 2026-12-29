@@ -15,6 +15,8 @@
 
 **A picture counts once the engine has said that it is whole,** and has said so for the very view that was asked for. The page knows nothing of being filmed.
 
+**On the software chip the screen waits for the film while time runs.** That chip may take a second for a picture, and by the clock on the wall most of the way would go by unseen. So the engine is shown a screen that brings its next picture only when the film asks for it, 20 of them for each second of the film. No tenth of a second is left out then, however slow the machine is. In a real Chrome time runs by the clock, as it does for a visitor.
+
 **What is found stands in [handovers.md](../handovers.md),** one line for each place where one scale or one moment gives way to the next.
 
 ## Why
@@ -35,4 +37,4 @@
 
 ## How it is tested
 
-`tests/film/jumps.test.ts` has films with jumps at known places, and even ones. `tests/film/film.chip.test.ts` films a tiny world on the software chip. Each view of the way has its own picture, a nearer one is brighter, and time that runs leaves one picture a second.
+`tests/film/jumps.test.ts` has films with jumps at known places, and even ones. `tests/film/film.chip.test.ts` films a tiny world on the software chip. Each view of the way has its own picture, a nearer one is brighter, and time that runs leaves one picture a second. On a screen that waits, a film of time has a look at each tenth of a second.
