@@ -1,5 +1,6 @@
 import type { ClimateHeld } from '../../contract/climate-page.ts';
 import type { NameEntry, Piece, ThingEntry, TileEntry } from '../../contract/directory.ts';
+import type { KnownOnPage } from '../../contract/known-ground.ts';
 import type { LivesEntry, Stays } from '../../contract/lives.ts';
 import type { HereMade } from '../../contract/made.ts';
 import type { Id } from '../../contract/names.ts';
@@ -69,6 +70,8 @@ export interface Known {
   looks(page: PageName): readonly LookEntry[] | undefined;
   /** How warm and how wet a globe is on all dates, out of the page that its outside names. */
   climate(page: PageName): ClimateHeld | undefined;
+  /** Which kinds of ground lay where on a globe, and its towns, out of the page that its outside names. */
+  knownGround(page: PageName): KnownOnPage | undefined;
   /** The outlines of a map, whole, from the lowest layer up, out of a page that it names. */
   outlines(page: PageName): readonly LayerOutlines[] | undefined;
   /** What has to be known of the rules for all ground of a globe that nobody has described, out of the page with them. */

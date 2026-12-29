@@ -50,6 +50,7 @@ export function partlyOf(world: World, whole: Known): Partly {
     children: (inside) => (has(inside) ? whole.children(inside) : undefined),
     looks: (page) => (has(page) ? whole.looks(page) : undefined),
     climate: (page) => (has(page) ? whole.climate(page) : undefined),
+    knownGround: (page) => (has(page) ? whole.knownGround(page) : undefined),
     outlines: (page) => (has(page) ? whole.outlines(page) : undefined),
     typical: (page) => (has(page) ? whole.typical(page) : undefined),
     here: (page) => (has(page) ? whole.here(page) : undefined),

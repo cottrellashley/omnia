@@ -104,6 +104,7 @@ export async function knownFrom(
     outlines: () => undefined,
     // The ground that is made by rules has tests of its own.
     typical: () => undefined,
+    knownGround: () => undefined,
     here: () => undefined,
     tiles(of, map, over, piece) {
       if (!maps.has(JSON.stringify([of, map]))) return undefined;

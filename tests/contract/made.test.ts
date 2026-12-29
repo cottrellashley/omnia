@@ -40,9 +40,9 @@ test('two pages that are made from anything different have different names', () 
 });
 
 test('the layers of one level lie over those of the one before, and each says which cover it is', () => {
-  for (const layer of [0, 5, 31, 32, 127]) {
+  for (const layer of [0, 5, 63, 64, 767]) {
     expect(coverOfLayer(layer + LAYERS_A_LEVEL)).toBe(coverOfLayer(layer));
-    expect(coverOfLayer(layer)).toBe(layer % 32);
+    expect(coverOfLayer(layer)).toBe(layer % 64);
   }
 });
 

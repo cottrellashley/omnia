@@ -70,6 +70,9 @@ const LOOKS_BYTES = 96 * 1024;
 /** So does one with a climate, which holds some thirty maps. */
 const CLIMATE_BYTES = 88 * 1024;
 
+/** And so does the one with the known ground of a globe, with all of its towns. */
+const KNOWN_BYTES = 330 * 1024;
+
 /** From the last byte of a page until it can be drawn, in ms: a picture's time to unpack it, and one to take it in. */
 const UNPACKED_AND_IN = 2 * (1000 / 60);
 
@@ -375,6 +378,9 @@ export function wantedFor(need: Need): Wanted {
   if ('outsides' in need) return { page: need.outsides, bytes: NAMED_BYTES, holds: 'outsides' };
   if ('looks' in need) return { page: need.looks, bytes: LOOKS_BYTES, holds: 'looks' };
   if ('climate' in need) return { page: need.climate, bytes: CLIMATE_BYTES, holds: 'climate' };
+  if ('knownGround' in need) {
+    return { page: need.knownGround, bytes: KNOWN_BYTES, holds: 'known ground' };
+  }
   if ('outlines' in need) return { page: need.outlines, bytes: NAMED_BYTES, holds: 'outlines' };
   if ('typical' in need) return { page: need.typical, bytes: NAMED_BYTES, holds: 'typical' };
   // Nothing of it comes over the line.
