@@ -8,6 +8,7 @@ import { check } from '../../cook/command/check.ts';
 import { cook } from '../../cook/command/cook.ts';
 import { notMadeYet } from '../../cook/command/summary.ts';
 import { NAMES_OF_LOOKS } from '../../kit/looks/names.ts';
+import { NAMES_OF_PARTS } from '../../kit/looks/parts.ts';
 import { randomWholes } from '../random.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
 
@@ -15,8 +16,13 @@ import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
 
 const ROOT = resolve(import.meta.dirname, '../..');
 const SMALL = join(import.meta.dirname, 'small');
-const NAMED = NAMES_OF_LOOKS.map((name) => `"${name}"`);
-const ALL_LOOKS = `The kit has these: ${NAMED.slice(0, -1).join(', ')} and ${NAMED.at(-1)}.`;
+/** Names as a message tells them one after the other. */
+function told(names: readonly string[]): string {
+  const quoted = names.map((name) => `"${name}"`);
+  return `${quoted.slice(0, -1).join(', ')} and ${quoted.at(-1)}.`;
+}
+const ALL_LOOKS = `The kit has these: ${told(NAMES_OF_LOOKS)}`;
+const ALL_PARTS = `The kit draws these: ${told(NAMES_OF_PARTS)}`;
 
 let folder: string;
 beforeAll(() => {
@@ -129,13 +135,13 @@ evidence: [{ source: block:small/made-up, sure: made up }]
   });
   const strange = [
     `${own}/world.yaml:39`,
-    `  There is no look "open sea", so this would show as plain grey ground. Did you mean "sea" or "shallow sea"? ${ALL_LOOKS}`,
+    `  There is no look "open sea", so this would show as plain grey ground. Did you mean "sea", "shallow sea" or "green sea"? ${ALL_LOOKS}`,
     '',
     `${own}/world.yaml:49`,
     `  There is no look "lnad", so this would show as plain grey ground. Did you mean "land"? ${ALL_LOOKS}`,
     '',
     `${own}/world.yaml:100`,
-    '  There is no part "lether", so nobody would ever come to it. Did you mean "leather"? The kit draws these: "pane", "rim", "unit", "tank", "leaf", "bark", "paint", "tyre", "hull", "sail", "cloth", "skin", "hair", "leather", "roadway", "stonework" and "beam".',
+    `  There is no part "lether", so nobody would ever come to it. Did you mean "leather"? ${ALL_PARTS}`,
   ];
   const checked = await checkOnly([own]);
   expect(checked.isFine).toBe(false);

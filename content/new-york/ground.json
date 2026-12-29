@@ -16,6 +16,7 @@
 {"name":"unit","material":"steel"},
 {"name":"tank","material":"wood"},
 {"name":"bark","material":"wood"},
+{"name":"timber","material":"wood"},
 {"name":"paint","material":"steel"},
 {"name":"leaf","material":"leaf"},
 {"name":"roadway","material":"asphalt"},

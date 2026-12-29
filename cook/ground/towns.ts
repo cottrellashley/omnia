@@ -1,0 +1,63 @@
+import type { Checked } from '../../contract/checked.ts';
+import type { TownInTable, WordsOfTowns } from '../../contract/settled.ts';
+
+/** What the first line of a table of towns has to say. */
+const HEAD =
+  'name,longitude,latitude,first year,from,reach in metres in that year and in each of the years that follow';
+const COLUMNS = HEAD.split(',').length;
+
+/** The furthest that a town can reach, in metres. Whatever says more has a digit too many. */
+const FURTHEST = 200_000;
+
+/** Reads the towns out of a table, whose form `TownsInFiles` gives. */
+export function townsIn(table: string, { years }: WordsOfTowns): Checked<readonly TownInTable[]> {
+  const [head, ...rows] = table.trimEnd().split(/\r?\n/);
+  if (head?.replace(/^\uFEFF/, '') !== HEAD) return { fault: `Its first line has to be "${HEAD}".` };
+  if (rows.length === 0) return { fault: 'It has no towns. Give it one row for each.' };
+  const towns: TownInTable[] = [];
+  for (const [at, row] of rows.entries()) {
+    const { value: town, fault } = townIn(row.split(','), years);
+    // The head is line 1.
+    if (!town) return { fault: `In line ${at + 2} ${fault} The line is "${row.slice(0, 80)}".` };
+    towns.push(town);
+  }
+  return { value: towns };
+}
+
+function townIn(cells: readonly string[], years: readonly number[]): Checked<TownInTable> {
+  if (cells.length !== COLUMNS)
+    return { fault: `are ${cells.length} columns, and there have to be ${COLUMNS}.` };
+  const [, longitude, latitude, began, from, told] = cells as [
+    string,
+    string,
+    string,
+    string,
+    string,
+    string,
+  ];
+  const at = [numberIn(longitude), numberIn(latitude)] as const;
+  if (!(Math.abs(at[0]) <= 180)) return { fault: `the longitude is no number from -180 to 180.` };
+  if (!(Math.abs(at[1]) <= 90)) return { fault: `the latitude is no number from -90 to 90.` };
+  const first = years.indexOf(numberIn(from));
+  if (first < 0) return { fault: `the year "${from}" is none of the years in the recipe.` };
+  const reaches = told.trim().split(/\s+/).map(numberIn);
+  if (reaches.length > years.length - first) {
+    return {
+      fault: `are ${reaches.length} reaches, and only ${years.length - first} years from ${from} on.`,
+    };
+  }
+  if (!reaches.every((reach) => reach >= 0 && reach <= FURTHEST)) {
+    return { fault: `one of the reaches is no number of metres from 0 to ${FURTHEST}.` };
+  }
+  const year = began.trim() === '' ? undefined : numberIn(began);
+  if (year !== undefined && !Number.isSafeInteger(year)) return { fault: `the first year is no whole year.` };
+  // After the last reach of a row a town stays as it is, and one that was left has a 0 there.
+  const last = reaches.at(-1) as number;
+  const all = years.map((_, at) => (at < first ? 0 : (reaches[at - first] ?? last)));
+  return { value: { at, reaches: all, ...(year !== undefined && { began: year }) } };
+}
+
+/** The number that some words are, or none at all: a name, or nothing, is not taken for 0. */
+function numberIn(words: string): number {
+  return words.trim() === '' ? Number.NaN : Number(words);
+}

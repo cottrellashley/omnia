@@ -17,13 +17,13 @@ The owner wants to go back to any age, stop at any place, and zoom in as in New 
 
 ## How it works
 
-Five steps, and each needs only what the step before gave.
+Five steps, and each needs only what the step before gave. The files that are named without a folder lie in the folder `town` of the typical templates of the kit, on that branch.
 
 1. **Where a town was.** 8,307 real towns, each with its middle, how far it reached in which year, its region, and a number by chance (`contract/settled.ts`, in `main`). A village is one more entry with a small reach.
-2. **What a town looks like.** The record `typical towns` in `content/cosmos/typical-towns.yaml`: 22 regions, 75 styles, 150 sorts of houses and 47 ways to lay out a town. Each house and each plan says in which years, regions, climates and sizes of town it suits (`contract/towns.ts`, `contract/suits.ts`).
-3. **Which towns reach a piece of ground.** `townsInParts` in `kit/templates/typical/town/near.ts` writes them into the text about a cell of 39 km. That text is part of the name of each page. It holds for 25 years at a time (`daysOfTowns` in `contract/made.ts`), so the pages are not made anew each day.
+2. **What a town looks like.** The record `typical towns`, in the recipe `typical-towns` beside `content/cosmos/typical.yaml`: 22 regions, 75 styles, 150 sorts of houses and 47 ways to lay out a town. Each house and each plan says in which years, regions, climates and sizes of town it suits. Its form is in the files `towns` and `suits` of the contract.
+3. **Which towns reach a piece of ground.** `townsInParts` in `near.ts` writes them into the text about a cell of 39 km. That text is part of the name of each page. It holds for 25 years at a time (`daysOfTowns` in `made.ts` of the contract), so the pages are not made anew each day.
 4. **The town itself**, worked out from numbers alone. `town.ts` says how far it reached by date. `plan.ts` lays out quarters and blocks. `plots.ts` cuts a block into plots and says which house stands on each, by date. `houses.ts` gives each its outline, yard, height and ridge. `solids.ts` makes the walls and the roof.
-5. **The pages.** Level 13 (tiles of 1.2 km) has one solid for each row of houses (`blocks.ts`). Level 15 (305 m) has every house. Streets, pavements, yards and the square are covers (`streets.ts`), told anew at each level. `engine/brain/made-ground.ts` asks for all of these by itself.
+5. **The pages.** Level 13 (tiles of 1.2 km) has one solid for each row of houses (`blocks.ts`). Level 15 (305 m) has every house. Streets, pavements, yards and the square are covers (`streets.ts`), told anew at each level. The brain asks for all of these by itself, in its file `made-ground.ts`.
 
 A plot is built on once the town has come there. Then one house follows another. The days on which a house can make room for the next are fixed for each plot, so a date is looked up by going back a few of those days.
 
@@ -63,9 +63,9 @@ A plot is built on once the town has come there. Then one house follows another.
 - [pages.ts.txt](towns/pages.ts.txt) makes the real pages of a town, times them, reads them back and draws them. It was written before the net of the covers changed its border, so mend it first.
 - [town3d.ts.txt](towns/town3d.ts.txt) puts one town into a small world of its own for the real engine.
 - [read.ts.txt](towns/read.ts.txt) reads the recipe by the contract alone, and says what is wrong with it.
-- [into-recipe.py](towns/into-recipe.py) writes `content/cosmos/typical-towns.yaml` from two tables, `houses.csv` and `plans.csv`. They come with the handoff pages about the research, in `docs/handoff/lab/houses`. The changes that a look at the towns asked for stand at the top of the script. Once nobody uses the tables any more, change the recipe by hand and drop the script.
+- [into-recipe.py](towns/into-recipe.py) writes the recipe `typical-towns` from two tables, `houses.csv` and `plans.csv`. They come with the handoff pages about the research, in `docs/handoff/lab/houses`. The changes that a look at the towns asked for stand at the top of the script. Once nobody uses the tables any more, change the recipe by hand and drop the script.
 
-Copy a `.ts.txt` to a `.ts` file outside the repository, and call it as its first line says, with `node --disable-warning=ExperimentalWarning`.
+Copy a script to a file with the ending `ts` outside the repository, and call it as its first line says, with `node --disable-warning=ExperimentalWarning`.
 
 ## What was decided, and what did not work
 

@@ -17,13 +17,16 @@ The owner cut the list of gaps short on 28 December: only what serves one whole 
 | What a recipe can say now | Where |
 |---|---|
 | A thing grows by date, and what lies in it goes outward with it | [D-0143](../decisions/0143-how-a-thing-grows.md) |
-| Orbits that are not circles, days that do not last the same, a lean of an axis | D-0141, D-0142 |
-| How fast time goes in each age of a thing, down to far less than a nanosecond | [D-0031](../decisions/0031-time-finer-than-a-nanosecond.md), D-0027 |
-| Rules with a name and a version, and the facts of a region that they act on | D-0147, D-0148, D-0149 |
-| Which source or rule says a thing, and how sure it is | D-0220, D-0181 |
-| Happenings in each age, and an index of them by date | D-0240 |
-| What fills a gas or a glow, and so a way down into what it is made of | [D-0242](../decisions/0242-what-fills-a-gas.md), with pull request 204 |
-| Towns that have no ground of their own as names on the globe | [D-0097](../decisions/0097-signs-on-a-globe.md), with pull request 204 |
+| It may double again and again, as the universe did in its first instant | [D-0142](../decisions/0142-growth-by-doubling.md) |
+| Days that get longer, where day zero lies, and how an axis leans | [D-0141](../decisions/0141-days-zeros-and-leans.md) |
+| Orbits that are stretched, and rounds that change by date | [D-0147](../decisions/0147-what-goes-round-by-keys.md), [D-0148](../decisions/0148-an-orbit-may-be-stretched.md) |
+| How much of a crowd is there, by date | [D-0149](../decisions/0149-how-much-of-a-crowd-is-there.md) |
+| How fast time goes in each age of a thing, down to far less than a nanosecond | [D-0031](../decisions/0031-time-finer-than-a-nanosecond.md), [D-0027](../decisions/0027-each-thing-has-a-flow-of-time.md) |
+| Rules with a name and a version, and the facts of a region that they act on | [D-0240](../decisions/0240-rules-have-a-name-and-a-version.md) |
+| How sure one building is, beside its whole ground | [D-0181](../decisions/0181-how-sure-one-building-is.md) |
+| What took place, on the line of time | [D-0220](../decisions/0220-what-took-place-stands-on-the-line-of-time.md) |
+| What fills a gas or a glow, and so a way down into what it is made of | [D-0242](../decisions/0242-what-fills-a-thing-by-date.md), with pull request 204 |
+| Towns that have no ground of their own as names on the globe | [D-0097](../decisions/0097-when-a-ring-makes-room.md), with pull request 204 |
 
 ## What is unfinished
 
@@ -32,9 +35,9 @@ Two pieces are built and tested, and never went in, because the slice did not ne
 1. **[What a stay says of itself](format/what-a-stay-says.patch.txt)** (D-0145). A building, a tree or a boat says why it is there and how sure its dates are. A date that is known only as a span is drawn out of that span, so a street does not rise on one day. Nobody sees this until a click on a building opens a card. Before it goes in, change its form, so that no page of New York changes and the pack needs no new cook:
    - The sureness of the dates goes into the next three bits of the byte `sure`, and 0 there means "as sure as the thing".
    - The reasons are an optional field in the head of a page, and the column `why` is there only with it.
-   - Keep what `main` has by now: `sure` of D-0181, and `whole`. Refuse a recipe that gives both `sure` and `evidence`.
-   - Build on D-0158, which came later and touches the same tables.
-2. **[The order of maps, and outlines that come and go](format/maps-and-outlines.patch.txt)** (D-0140, which has to become D-0146, and D-0144). A map names the map that it lies over. A layer may cover a whole globe with `shapes: everywhere`. An outline may begin and end at a key, has a name, and names the thing whose shape it is, such as a nation. Outlines that hold nothing, cross themselves or turn inside out are refused. Whoever draws borders (R57) needs this first.
+   - Keep what `main` has by now: `sure` of [D-0181](../decisions/0181-how-sure-one-building-is.md), and `whole`. Refuse a recipe that gives both `sure` and `evidence`.
+   - Build on [D-0158](../decisions/0158-the-lists-of-what-stands-are-cut-level-by-level.md), which came later and touches the same tables.
+2. **[The order of maps, and outlines that come and go](format/maps-and-outlines.patch.txt)** (D-0144, and a note with the number 0140 that has to become D-0146, because 0140 was taken meanwhile). A map names the map that it lies over. A layer may cover a whole globe with `shapes: everywhere`. An outline may begin and end at a key, has a name, and names the thing whose shape it is, such as a nation. Outlines that hold nothing, cross themselves or turn inside out are refused. Whoever draws borders (R57) needs this first.
 
 The numbers D-0145, D-0146 and D-0144 are free for these two. Look before you take them.
 
@@ -75,7 +78,7 @@ Pull request 204 lets a zoom go on inside the first light, the plasma before it 
 
 - **Years have a year 0.** 753 BC is written `-752`. A date later than the present of the release is refused, so what goes on has no `end`.
 - **A name has only letters, digits, spaces, dots and hyphens.** A range is `{ least: 4, most: 8 }`.
-- **Two modules of the contract must not need each other at run time.** What both need goes into a small third one, such as `contract/suits.ts`.
+- **Two modules of the contract must not need each other at run time.** What both need goes into a small third one.
 - **Whatever is added to the Earth itself is carried by every thing on it.** The facts of one thing may take 256 KiB, and the Moon had 170 on this day. A town of its own costs nothing of that.
 - **The authority for a limit is `docs/limits.md`.** `npm run tables` writes `limits.json` from it.
 - **Never let Biome write over all of `kit/templates`.** Files of others change with it. Name your own files.

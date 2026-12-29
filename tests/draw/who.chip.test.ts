@@ -125,7 +125,9 @@ function seenAt({ width, shortest = 0 }: Look, many: number): StaysSeen {
   };
 }
 
-const LINES = ['car', 'lamp', 'ferry', 'person'].map((name) => numberOfCrowd(name) as number);
+const LINES = ['car', 'lamp', 'ferry', 'person', 'cart', 'liner'].map(
+  (name) => numberOfCrowd(name) as number,
+);
 
 /** A page of stretches by chance, on ground that is as steep as a street may be. */
 function somePage(): readonly OnPage[] {

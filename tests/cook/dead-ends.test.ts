@@ -38,12 +38,17 @@ test('a street where everything leads somewhere is sound', () => {
 });
 
 test('each state of a material needs a sample of its own, and no fault is told where nothing is in that state', () => {
-  // Water has a sample as long as it is liquid.
+  // Tin has a sample here as long as it is solid.
+  const withTin = (text: string) => {
+    const sample = 'states: [{ state: solid, sample: block:matter/copper/block }, { state: molten }]';
+    return mended(text).replace('states: [{ state: solid }]', sample);
+  };
+  expect(wrongIn(withTin)).toEqual([]);
   const [fault, ...others] = wrongIn((text) => {
-    return mended(text).replace('material: water\n', 'material: water\n    state: frozen\n');
+    return withTin(text).replace('name: tank, material: copper', 'name: tank, material: tin, state: molten');
   });
   expect(fault).toMatch(
-    /materials\.yaml: The material "water" leads nowhere when it is "frozen", .* the layer "pond"/,
+    /release\.yaml: The material "tin" leads nowhere when it is "molten", .* the part "tank"/,
   );
   expect(others).toEqual([]);
 });
