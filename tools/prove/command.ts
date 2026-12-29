@@ -4,14 +4,15 @@ import { calendarOf } from '../../contract/time/calendar.ts';
 import { cook, type Say } from '../../cook/command/cook.ts';
 import { worldAsked } from '../../cook/command/recipes.ts';
 import { shelfIn } from '../../cook/shelf.ts';
-import { bodiesIn, faultsOf, type Proved, provedCrossings } from './crossings.ts';
+import { crossedIn, faultsOf, type Proved, provedCrossings } from './crossings.ts';
 import { remembering } from './memory.ts';
 import { openRelease } from './release.ts';
-import { openScreen } from './screen.ts';
+import { openScreen, type Screen } from './screen.ts';
 
 /**
- * Cooks a world, and proves every crossing in it on the software chip: that of each body with a ground, or of one that is
- * named. A picture that was drawn before is not drawn again. It answers whether everything keeps to its pass mark.
+ * Cooks a world, and proves every crossing in it on the software chip: that of each body with a ground, and of each piece of
+ * ground that is seen from close by, or of one of them that is named. A picture that was drawn before is not drawn again. It
+ * answers whether everything keeps to its pass mark.
  */
 export async function prove(given: readonly string[], repository: string, say: Say): Promise<boolean> {
   const [folder, only, ...more] = given;
@@ -36,15 +37,15 @@ export async function prove(given: readonly string[], repository: string, say: S
 
   const start = performance.now();
   const drawn = await openScreen(repository, shelf);
-  const { screen, keep, forget, count } = remembering(drawn, join(own, 'compared.json'), repository);
-  let [bodies, faults] = [0, 0];
+  const { screen, forget, count } = remembering(drawn, join(own, 'compared.json'), repository);
+  const telling = tellingWhere(screen, say);
+  let [crossed, faults] = [0, 0];
   try {
-    for await (const body of bodiesIn(release)) {
-      if (only !== undefined && body.id !== only) continue;
-      bodies += 1;
-      say(`\n${body.id}`);
-      for await (const proved of provedCrossings(release, screen, body, (date) => calendar.inWords(date))) {
-        keep();
+    for await (const thing of crossedIn(release)) {
+      if (only !== undefined && thing.id !== only) continue;
+      crossed += 1;
+      say(`\n${thing.id}`);
+      for await (const proved of provedCrossings(release, telling, thing, (date) => calendar.inWords(date))) {
         say(`  ${inWords(proved)}`);
         for (const { step, said } of faultsOf(proved)) {
           faults += 1;
@@ -59,8 +60,12 @@ export async function prove(given: readonly string[], repository: string, say: S
   } finally {
     await screen.close();
   }
-  if (bodies === 0) {
-    say(only ? `This world holds no body "${only}" with a ground.` : 'No body in this world has a ground.');
+  if (crossed === 0) {
+    say(
+      only
+        ? `Nothing in this world with a ground is named "${only}".`
+        : 'Nothing in this world has a ground.',
+    );
     return false;
   }
   const seconds = Math.round((performance.now() - start) / 1000);
@@ -75,6 +80,21 @@ export async function prove(given: readonly string[], repository: string, say: S
     say('before it, after it, and eight times the difference.');
   }
   return faults === 0;
+}
+
+/** The way down to a city takes an hour. So once a minute the proof says where it is. */
+function tellingWhere(screen: Screen, say: Say): Screen {
+  let told = performance.now();
+  return {
+    ...screen,
+    compare(step) {
+      if (performance.now() - told > 60_000) {
+        told = performance.now();
+        say(`    … ${step.where}`);
+      }
+      return screen.compare(step);
+    },
+  };
 }
 
 function inWords({ what, steps }: Proved): string {

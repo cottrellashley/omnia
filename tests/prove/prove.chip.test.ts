@@ -14,8 +14,9 @@ import { remembering } from '../../tools/prove/memory.ts';
 import type { Compared } from '../../tools/prove/page/page.ts';
 import { type OpenRelease, openRelease } from '../../tools/prove/release.ts';
 import { openScreen, type Screen } from '../../tools/prove/screen.ts';
-import { dateSteps, lateSteps, type Step, sidesAt, WINDOW } from '../../tools/prove/steps.ts';
+import { dateSteps, lateSteps, type Step, sidesAt, WINDOW, zoomSteps } from '../../tools/prove/steps.ts';
 import { cooked } from '../cook/cooked.ts';
+import { giants } from '../draw/giants/giants.ts';
 import { tinyWorld } from '../worlds/worlds.ts';
 
 /* The proof of the crossings finds what is planted, and lets through what is right. It draws on the software chip. */
@@ -25,10 +26,18 @@ const REPOSITORY = resolve(import.meta.dirname, '../..');
 const PATIENCE = 120_000;
 
 let release: OpenRelease;
+/** A town whose ground rises out of the picture from above. */
+let town: OpenRelease;
 let screen: Screen;
 beforeAll(async () => {
-  const { shelf } = await cooked(tinyWorld('two'));
-  [release, screen] = await Promise.all([openRelease(shelf, 'two'), openScreen(REPOSITORY, shelf)]);
+  const [{ shelf }, { shelf: more }] = await Promise.all([cooked(tinyWorld('two')), cooked(giants())]);
+  // Both are drawn on one screen. No two pages have one name.
+  const both = { ...shelf, read: (name: string) => shelf.read(name) ?? more.read(name) };
+  [release, town, screen] = await Promise.all([
+    openRelease(shelf, 'two'),
+    openRelease(more, 'giants'),
+    openScreen(REPOSITORY, both),
+  ]);
 }, PATIENCE);
 afterAll(() => screen?.close());
 
@@ -144,6 +153,26 @@ test('tiles that come late come out in small steps, where coming at once would b
   expect(atOnce.jump.pixels).toBeGreaterThan(3 * softly);
 });
 
+test('the way down to a ground passes, and houses that are there at once are found', {
+  timeout: 2 * PATIENCE,
+}, async () => {
+  const { known } = town;
+  const start = zoomTo(known, { ...known.release.firstView, release: 'giants' }, 3000) as View;
+  const steps: Step[] = [];
+  for await (const step of zoomSteps(town, start, 2600)) steps.push(step);
+  // What fills a place is drawn without ink, and held against a finer mark.
+  expect(steps.map(({ theme, mayJump }) => [theme, mayJump])).toEqual([
+    ['survey', 0.25],
+    [undefined, 1],
+  ]);
+  for (const step of steps) expect(await said(step)).toEqual([]);
+
+  const [step] = steps as [Step];
+  const stays = step.before.stays.map((stays) => ({ ...stays, pages: stays.pages.slice(1) }));
+  const atOnce = await said({ ...step, before: { ...step.before, stays } });
+  expect(atOnce.join()).toContain('Something jumps by');
+});
+
 test('what was drawn once is not drawn again, not even by the next proof', {
   timeout: PATIENCE,
 }, async () => {
@@ -156,7 +185,6 @@ test('what was drawn once is not drawn again, not even by the next proof', {
     const compared = await first.screen.compare(step);
     expect(await first.screen.compare(step)).toEqual(compared);
     expect(first.count).toEqual({ drawn: 1, known: 1 });
-    first.keep();
 
     const next = remembering(screen, path, REPOSITORY);
     expect(await next.screen.compare(step)).toEqual(compared);
