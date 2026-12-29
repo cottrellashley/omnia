@@ -14,7 +14,7 @@ export const WORLDS: readonly string[] = ['content/cosmos', 'tests/worlds/one', 
 
 /** What the page is told of the worlds beside it. */
 export interface Offered {
-  /** The name of the world that opens where nobody names one. */
+  /** The name of the world that opens where nobody names one. It is always there. */
   readonly first: string;
   /** All those that lie on the site, by their names, and the revision of each. */
   readonly there: ReadonlyMap<string, string>;
@@ -24,6 +24,9 @@ export interface Offered {
  * Cooks worlds into a folder of the site, each into a folder under its own name. A world whose recipes are not there yet,
  * or cannot be cooked, does not keep the others from the site. It is said what is missing, and why. With `fetching` it
  * looks for the packs that a world can take, and uses those that it finds.
+ *
+ * Without the world that opens first, a visitor would find nothing. So where that one cannot be cooked there is no site at
+ * all, and the host goes on with the last one that was whole.
  */
 export async function cookWorlds(
   repository: string,
@@ -43,6 +46,11 @@ export async function cookWorlds(
     } else say(`The world in ${world} is not on the site.\n\n${isFine ? anotherName(name) : said}\n`);
   }
   if (first === undefined || there.size === 0) throw new Error('There is no world to put on the site.');
+  if (!there.has(basename(first))) {
+    throw new Error(
+      `The world in ${first} is the one that opens first, and it is not on the site. What is wrong with it stands above. Mend that and build again. Until then no site is built, and the one that is online stays as it is.`,
+    );
+  }
   // What the cook remembers for the next time is of no use to a page.
   for (const world of readdirSync(into)) rmSync(join(into, world, 'record.json'), { force: true });
   return { first: basename(first), there };

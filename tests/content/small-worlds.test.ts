@@ -76,7 +76,7 @@ test('each goes round the Sun as fast as its distance says', () => {
   }
 });
 
-/** How our own block is drawn, and how it would be drawn without them. No picture here is of a material or a ground. */
+/** How our own block is drawn, and how it would be drawn without them. No picture here is of a material. */
 const all = cosmos.parts.filter(({ kind }) => kind !== 'ground');
 const others = all.filter((part) => !swarms.some((swarm) => swarm === part));
 const [withThem, without] = [all, others].map((parts) => {
