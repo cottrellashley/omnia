@@ -12,7 +12,7 @@ The engine exists so that everyone after it can forget the mechanics and think o
 
 | Goal | What it asks of the engine | The test |
 |---|---|---|
-| It just works for whoever makes an asset | They describe a subject they know, through a template, or fill in a part of one of ten kinds. Levels, tiles, loading, light, the look and the crossings are not theirs to think about | A stranger adds one subject from each template and one bare part of each kind. Nothing under `engine/` changes |
+| It just works for whoever makes an asset | They describe a subject they know, through a template, or fill in a part of one of eleven kinds. Levels, tiles, loading, light, the look and the crossings are not theirs to think about | A stranger adds one subject from each template and one bare part of each kind. Nothing under `engine/` changes |
 | Time and scale are always smooth | Input never waits. There is always something true to draw. Detail gives way, and smoothness does not. When time races, a thing shows a look made for speed, and nothing flashes | Journeys with faults switched on show no empty, frozen or cut picture, inside the limits on the measure laptops |
 | Any scale, at any date | Every width is open at every date, from the smallest up to the whole as it was then, and any date opens directly. Where nothing is known, typical ground is shown and marked | The cook's check of date and scale passes. 10,000 random views agree with the oracle |
 | One universe | One date, one look, and crossings that match in scale and in time | Equal plans by three routes to one view. Both sides of every sort of crossing are compared |

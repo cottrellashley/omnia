@@ -226,6 +226,7 @@ A kind can be drawn in more than one stage, and some stages share one path on th
 | Prop | | | | yes | | 1 |
 | Body | as a mark | yes | | | | 1 |
 | Swarm | yes | yes | | yes | | 3 |
+| Catalogue | yes | | | | | the path of a swarm in Deep space |
 | Cloud | yes | yes | yes | | | 3 |
 | Lines | yes | yes | yes | yes | | 3, one for Deep space and System together |
 | Clip | | through its parts | through its parts | | | 0 |
@@ -278,7 +279,7 @@ Between the maps from orbit and the first specimen lie scales that almost no dat
 - **A body or a cloud without tiles says what fills the widths** between its last prepared picture and its first sample. The molten Earth, the Sun, a gas giant and a cloud of gas are of this sort.
 - **A stretched tile is not a true picture.** In a settled picture a tile counts toward promise 3 up to four times its own size. Beyond that the view must show typical ground, a labelled diagram, a plain "nothing here", or a plain "not made yet". A live picture may stretch what it holds further, until finer tiles come, and the notice "Settled" says that it is still coarse ([D-0046](decisions/0046-marks-and-when-gates-fall-due.md)).
 
-Typical ground is no eleventh kind. It is a rule of the Ground kind, and its things are props and swarms placed by rule.
+Typical ground is no kind of its own. It is a rule of the Ground kind, and its things are props and swarms placed by rule.
 
 The content also needs limits of its own, which the cook enforces. At one power of ten a second, 3.3 levels pass each second. About 30 tiles of a level are still in view when the next one comes, and the line brings 2.4 MB a second. That leaves about 24 KB for each tile, all layers together. One may take more where those in view beside it take less ([D-0184](decisions/0184-a-tile-is-weighed-with-those-beside-it.md)). A steady zoom will therefore be coarser at its edges and sharpen when it stops, so the look must hold on coarse data.
 
@@ -404,9 +405,9 @@ The same holds in empty space. Every part of a node says what fills it at each d
 
 From the Planck length, 1.6 × 10⁻³⁵ m, to the width of the observable universe, about 8.8 × 10²⁶ m, is 62 powers of ten. At one power of ten a second the whole zoom takes about a minute. Early on, our part of the universe was far smaller, and a picture as wide as today's would show nothing of it. So on each date the ruler ends where that part is as large in the picture as it is today. A view of most of it goes along as it grows. Every other view keeps its width in metres, so there the date and the width never pull on each other ([D-0192](decisions/0192-the-ruler-ends-where-the-whole-does.md)). What lies round our part of the universe in the widest picture is a labelled diagram and not empty space.
 
-## The ten kinds of asset
+## The kinds of asset
 
-The engine starts with ten kinds. A kind is how the engine draws, and it is what a part can be. Each has one path through the cook, made as good as it can be. A new kind is engine work, and it arrives with its own tests.
+The engine has eleven kinds. A kind is how the engine draws, and it is what a part can be. Each has one path through the cook, made as good as it can be. A new kind is engine work, and it arrives with its own tests.
 
 | Kind | What is handed in | What the engine does |
 |---|---|---|
@@ -415,6 +416,7 @@ The engine starts with ten kinds. A kind is how the engine draws, and it is what
 | Prop | A model of one kind of thing, and what may vary in it | Prepares it for the fixed angle, places it, grows it in, lights it and inks it |
 | Body | A ball, or another solid shape, and its phases: rock, gas, a star, a black hole. How flat it is between its poles ([D-0196](decisions/0196-a-ball-may-be-flat.md)). How long it takes to come to each phase, and whether its surface is then stable | Turns it, lights it, gives it air, and draws its mark when it is far away |
 | Swarm | How many there are, what the greatest and the least are like, the shape that they fill, and how they go round: stars, galaxies, rubble, people. They are laid out by rule, from a seed and the date ([D-0120](decisions/0120-swarms-and-clouds-by-rule.md)) | Makes those that are near or bright enough to show, however far in a person goes, and draws them all as one |
+| Catalogue | Lights in space that somebody has found one by one, such as the stars that an eye sees at night: where each stands, how it goes, how bright it is, and its colour ([D-0250](decisions/0250-lights-found-one-by-one.md)) | Draws them in the place of the brightest members of the swarms round them, and moves each on with the date |
 | Cloud | Gas, dust, plasma or air: the light that it gives, the light that it takes, and the shape that it fills. By rule at first, and later as bricks with dates | Walks rays through it with a cap on the steps, and joins it with what is solid |
 | Lines | Orbits, borders, routes, with dates along their length where they grow. A line on the ground names its plate, and a ribbon gives its width in metres | Keeps a line's width on the screen, and a ribbon's width on the ground |
 | Clip | A prepared happening: swarms, clouds and bodies with keys close together in time | Reads the keys round the date, at the level in time that suits the pace, and blends them. It adds no path of its own on the chip |
@@ -427,13 +429,13 @@ Kinds are not what an author thinks in. A river uses four of them: from far away
 
 ## Things, happenings and templates
 
-An author thinks in subjects: a river, a building, an impact. Five records and a layer of templates stand between an author and the ten kinds. Decision note [D-0005](decisions/0005-authors-layer.md) gives the reasons.
+An author thinks in subjects: a river, a building, an impact. Five records and a layer of templates stand between an author and the kinds. Decision note [D-0005](decisions/0005-authors-layer.md) gives the reasons.
 
 | Record | Holds |
 |---|---|
 | A thing | Its id, its names by date, its life, its place and the frame that carries it, its parent, how far it reaches by date where it is no ball, what it came from and what it became, what it is made of, its sources, its rights, how sure each fact is, its rank |
 | A happening | Its id, a moment or a span, where it was (a thing, a place, or everywhere), its rank, its sources and rights, what shows it, what it changes, what it begins and what it ends |
-| A part | One of the ten kinds, with its data |
+| A part | One of the eleven kinds, with its data |
 | A material | Its name, its names by date, from when to when it is there, its states, and the first specimen under each state |
 | A specimen | Its id, its names, how far it reaches, whether it is a true picture or a labelled diagram, which specimen lies where inside it, what it is built from and how that moves on the beat, what fills the space between, and its words ([D-0113](decisions/0113-what-a-specimen-holds.md)) |
 
@@ -481,7 +483,7 @@ The ripple stops early. A page is named by what it holds, so a page that comes o
 | Which things can be chosen, and when each begins and ends | Records of the things themselves. The cook reads them into the tree |
 | Which happenings matter most | A rank in each record. It decides which marks, names and ticks on the line of time show at a width |
 | Where the zoom has something to show | An index that the cook works out from what the block holds |
-| How one happening looks | Its parts, in the ten kinds |
+| How one happening looks | Its parts, each of one of the kinds |
 | What is said about it | Cues, lenses and stories, on top |
 | The numbers of our own world: the radius of the Earth, the length of its day, the ends of the ruler, the first view a visitor sees | The release and the recipes. The engine reads them |
 

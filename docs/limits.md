@@ -136,6 +136,7 @@ The brain keeps to these, and the memory on the chip is laid out for them ([D-01
 
 - A picture names up to 4,096 cells of swarms, and lays out up to 524,288 of their members, 64 at a time. They take 17 MB on the chip.
 - Up to 8 things in a picture have something strewn round them, with up to 32 swarms, and 48 swarms and clouds together.
+- A picture shows one catalogue, with up to 8,192 lights. They take 256 KiB on the chip, and no room from the swarms ([D-0250](decisions/0250-lights-found-one-by-one.md)).
 - Up to 8 webs in a picture show their gas. A line of sight goes through each of them in 20 steps, at half of the size of the picture, and reads three cubes at each step. The two cubes that hold the threads take 16.8 MB, from the first plan on that has such gas in it. They are worked out in 128 pieces, one in each picture of a run ([D-0123](decisions/0123-the-gas-of-a-web-is-one-cloud.md)).
 - Up to 8 balls in a picture have rings, with up to 24 rings and 4 lamps for each ([D-0180](decisions/0180-how-rings-are-drawn.md)). What is narrower than 1/720 of the short side of the picture is left out.
 - A line of sight goes through a cloud in 64 steps at most, at half of the size of the picture.

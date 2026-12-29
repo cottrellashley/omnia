@@ -11,8 +11,8 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | A thing | Something that can be in the block: a galaxy, a planet, a town, a building. It has an id, a life, a place and a rank |
 | A happening | Something that took place: a moment or a span, with a rank and sources. It may have a picture, or none |
 | A moment | A happening that is over within one nanosecond |
-| A part | One piece of how a thing or a happening is drawn. It is of one of the ten kinds |
-| A kind | One of the ten ways the engine draws: a map on a globe, ground, a prop, a body, a swarm, a cloud, lines, a clip, a specimen, a set of data |
+| A part | One piece of how a thing or a happening is drawn. It is of one of the eleven kinds |
+| A kind | One of the eleven ways the engine draws: a map on a globe, ground, a prop, a body, a swarm, a cloud, a catalogue, lines, a clip, a specimen, a set of data |
 | A recipe | The description of one thing, one happening, one part or another record, in plain data. A file holds one or many |
 | A source | A record of where facts are known from: a title, a licence and the credit that is owed |
 | A template | What turns an author's knowledge of one sort of subject, such as a river, into parts |

@@ -41,8 +41,8 @@ In this order. Each piece comes into `main` by itself once it is green. The firs
 - Do not build the view, the flights or the glide. They are change 14.
 - Do not send a star over the line. What a rule can make is made where it is needed.
 - Do not put a number of our own galaxy into the engine. It stands in a recipe.
-- Do not hold any list of true stars yet. OpenSpace's own lists are not free to use.
+- Do not take the lists of stars that OpenSpace holds. They are not free to use. The true stars of the night sky come from another catalogue ([D-0250](../decisions/0250-lights-found-one-by-one.md)).
 
 ## Read first
 
-[design.md](../design.md): "Four stages draw everything", "Crossings", "The ten kinds of asset". Decision notes [D-0120](../decisions/0120-swarms-and-clouds-by-rule.md), [D-0004](../decisions/0004-fast-time.md), [D-0024](../decisions/0024-what-shows-on-the-way-in.md) and [D-0080](../decisions/0080-how-a-place-is-added-up.md). [plan.md](../plan.md): "Part 1c".
+[design.md](../design.md): "Four stages draw everything", "Crossings", "The kinds of asset". Decision notes [D-0120](../decisions/0120-swarms-and-clouds-by-rule.md), [D-0004](../decisions/0004-fast-time.md), [D-0024](../decisions/0024-what-shows-on-the-way-in.md) and [D-0080](../decisions/0080-how-a-place-is-added-up.md). [plan.md](../plan.md): "Part 1c".

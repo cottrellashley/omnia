@@ -212,7 +212,7 @@ Three things follow for whoever builds.
 | Before a thing is there, its place shows what it came from | In part. The Sun has its cloud and its disc. Where no recipe tells of anything before, the view says "not there yet" |
 | Each thing says by itself how far off it still counts, and for how long a stretch of time | Built for what stands on the ground ([D-0130](decisions/0130-what-stands-on-the-ground.md), [D-0131](decisions/0131-who-is-drawn-and-when.md)) |
 | For each sort of star there is a true one to go to: a giant, a dwarf, a pulsar, a black hole | Planned |
-| Whatever anybody knows fits in, once it says where, when, how sure and from whom | Built for what the ten kinds can draw. Designed for sets of data that strangers bring |
+| Whatever anybody knows fits in, once it says where, when, how sure and from whom | Built for what the eleven kinds can draw. Designed for sets of data that strangers bring |
 
 ## The whole zoom in one table
 
@@ -265,7 +265,7 @@ Round the picture the page draws a ruler for the width, a line of time with its 
 
 Planets, moons, stars, black holes and galaxies, wherever somebody has written a recipe for one. A recipe is a short text that says what a thing is, where and when it was, how sure that is, and where it is known from.
 
-Everything else out there is a crowd laid out by rule: the other stars of a galaxy, and the other galaxies of the universe. They are there to fly past, and all of them together weigh almost nothing. None of them has a name, and none can be picked. A star that matters gets a recipe, and stands among the others at its true place.
+Everything else out there is a crowd laid out by rule: the other stars of a galaxy, and the other galaxies of the universe. They are there to fly past, and all of them together weigh almost nothing. None of them has a name, and none can be picked. The 5,061 stars that an eye sees from the Earth are the true ones: each stands in a list with its place and its way, so Orion and the Big Dipper are there ([D-0250](decisions/0250-lights-found-one-by-one.md)). A star that matters gets a recipe, and stands among the others at its true place.
 
 Here Omnia differs from Cosmoscope on purpose (R38). Fewer things can be entered, and each of them goes much further down.
 
@@ -330,7 +330,7 @@ Which lamps light a place is data, and never assumed. A world with two suns work
 
 ### What is stored, and what is loaded
 
-Above a globe almost nothing goes over the line. The recipe of a galaxy weighs about 200 bytes, because it says what its stars are like and not where each one is ([D-0120](decisions/0120-swarms-and-clouds-by-rule.md)). The visitor's own machine makes the stars that can be seen from where the eye stands, and forgets them again. The first real load on the way in is the map of a globe.
+Above a globe almost nothing goes over the line. The recipe of a galaxy weighs about 200 bytes, because it says what its stars are like and not where each one is ([D-0120](decisions/0120-swarms-and-clouds-by-rule.md)). The visitor's own machine makes the stars that can be seen from where the eye stands, and forgets them again. Only the true stars of the night sky come over the line, 75 KiB for all of them. The first real load on the way in is the map of a globe.
 
 ## The scales above, one by one
 
@@ -374,14 +374,14 @@ Above a globe almost nothing goes over the line. The recipe of a galaxy weighs a
 
 | | |
 |---|---|
-| A person sees | Suns on every side, with depth. The nearest true stars, and the brightest of them, stand at their true places, each with its name. The rest are typical. From close by, a star is a burning ball with a surface of its own. A black hole is a dark disc that bends the light of whatever lies behind it |
+| A person sees | Suns on every side, with depth. The nearest true stars, and the brightest of them, stand at their true places, each with its name. So do the other stars that an eye sees from the Earth, without a name. The rest are typical. From close by, a star is a burning ball with a surface of its own. A black hole is a dark disc that bends the light of whatever lies behind it |
 | They can | Pick a star that has a name, fly to it, go round it, and see what goes round it |
 | It looks like | Blue for the hottest, then white, gold, and red for the coolest. Far off there is a glare, and from close by the face of the star |
 | Time | A star comes out of a cloud, burns, swells and ends. Each of these is a phase with a date, a size and a light. A birth or an end happens at one exact instant, however far off the eye is |
-| Stored | For a star with a recipe: its place, its size, its light, and its phases with their dates and sources |
+| Stored | For a star with a recipe: its place, its size, its light, and its phases with their dates and sources. For each other star of the night sky: its place, its way, its light and its colour |
 | Made by rule | All the other stars, and the face of a star that nobody has mapped |
-| Loaded | One page for the star that is chosen, 128 KiB at most |
-| How far it is | Built: the stars of the galaxy, each at a place that follows from a rule, and the Sun as a burning ball with its glare. 21 true stars within 140 light years, such as Proxima, Sirius and Arcturus, each with its own colour ([D-0127](decisions/0127-stars-one-can-fly-to.md)). The Sun is born with a thousand others out of a dark cloud. Designed: the whole sky of true stars, and the black hole ([plan](plan.md#milestones-2-to-6-one-stage-made-rich-at-a-time), milestone 3) |
+| Loaded | One page for the star that is chosen, 128 KiB at most, and one with the stars of the night sky |
+| How far it is | Built: the stars of the galaxy, each at a place that follows from a rule, and the Sun as a burning ball with its glare. 21 true stars within 140 light years, such as Proxima, Sirius and Arcturus, each with its own colour ([D-0127](decisions/0127-stars-one-can-fly-to.md)). The whole night sky of the Earth, whose constellations change their shape over 100,000 years. The Sun is born with a thousand others out of a dark cloud. Designed: the black hole ([plan](plan.md#milestones-2-to-6-one-stage-made-rich-at-a-time), milestone 3) |
 
 **On into a system.** The star is still a point with a glare when its planets begin to show. At true size they would be invisible, so each has a mark, which is a point in a thin ring that keeps its size on the screen. The mark rides on the trail of its orbit. The trails grow until they fill the picture.
 
@@ -1015,7 +1015,7 @@ All six are done anew for each picture. Nothing in them waits for the line.
 
 ### What an author hands in
 
-Everything that is drawn is of one of **ten kinds**: a map on a globe, ground, a prop, a body, a swarm, a cloud, lines, a prepared happening, a sample of matter, or a set of data. An author hardly meets them. They describe a river or a house, and a template turns that into kinds ([design](design.md#the-ten-kinds-of-asset)).
+Everything that is drawn is of one of **eleven kinds**: a map on a globe, ground, a prop, a body, a swarm, a cloud, a catalogue of lights, lines, a prepared happening, a sample of matter, or a set of data. An author hardly meets them. They describe a river or a house, and a template turns that into kinds ([design](design.md#the-kinds-of-asset)).
 
 **Why this makes it cheap.** One fixed angle, one level of detail for a picture, at most two things in detail at once, and everything else is a mark. Rules in place of lists. Each asset and each sample made once. And a picture that would come out like the last one is not drawn again.
 
@@ -1089,7 +1089,7 @@ As of 28 December 2026. [status.md](status.md) is always newer.
 | Part | Built | Tried | Being built, or only designed |
 |---|---|---|---|
 | Moving, time and the tree | The view, exact time down to the first instants, the four controls, the flow of time, how things grow, depth, the glide and flights | | |
-| Deep space | The web with its gas through all its ages, our galaxy with its four neighbours and 16 true galaxies beyond them, crowds of stars by rule, and 21 true stars by name | | Designed: the whole sky of true stars, the black hole, the diagram at the top |
+| Deep space | The web with its gas through all its ages, our galaxy with its four neighbours and 16 true galaxies beyond them, crowds of stars by rule, 21 true stars by name, and the true night sky of the Earth | | Designed: the black hole, the diagram at the top |
 | Systems and planets | The true Solar System from its cloud to today, the Earth through its ages with its drifting lands and its ice | | Being built: true coasts of the past. Designed: life, peoples and borders on the globe |
 | The bridge | The way from a camera's light to ink, the lean of the eye, the city that rises out of its picture | | Designed: the proof on two laptops |
 | The near ground | The middle of New York with every building, its trees, boats, cars and people, blocks for wide views, walls down to single bricks, five themes | One neighbourhood of New York through its years | Being built: all five boroughs, in a pack of their own |
