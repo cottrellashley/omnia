@@ -4,12 +4,18 @@ import { hashOf, type PictureHeader } from '../../contract/pages.ts';
 import {
   ACROSS_COLOUR,
   ACROSS_GROUND,
+  ALWAYS,
   asFolded,
   BYTES_IN_PICTURE,
+  BYTES_IN_SMOOTH_TIMES,
+  BYTES_IN_TIMES,
+  changedBy,
   fromFolded,
+  numberOfChange,
   numberOfSlope,
   type Picture,
   slopeOf,
+  timesAsFolded,
 } from '../../contract/pictures.ts';
 import { contentPage } from '../../cook/page.ts';
 import { randomWholes } from '../random.ts';
@@ -105,8 +111,64 @@ test('a page with a picture comes back as it was written', async () => {
   expect(content).toEqual({ header: HEADER, picture: readBack(picture) });
 });
 
+/** What of a ground changes with the date, as smooth as it really is. */
+function dated(seed: bigint): Uint8Array<ArrayBuffer> {
+  return smooth(seed).ground;
+}
+
+test('what changes with the date is read nearly as it was written, beside the picture', () => {
+  for (const seed of [86n, 87n]) {
+    const [picture, times] = [smooth(seed), dated(seed + 10n)];
+    const { value: read } = fromFolded(together([asFolded(picture), timesAsFolded(times)]));
+    expect({ ...read, times: undefined }).toEqual({ ...readBack(picture), times: undefined });
+    const { mean, most } = apart(times, read?.times as Uint8Array);
+    expect(mean).toBeLessThan(3);
+    // The largest step that any plane is written in.
+    expect(most).toBeLessThanOrEqual(24);
+  }
+});
+
+test('what changes with the date and has no sharp edge takes far fewer bytes, and is read as well', async () => {
+  const picture = smooth(89n);
+  // Snow that thins out over a plain, and the light of a town that fades into the land.
+  const plain = pixels(ACROSS_GROUND, (column, row) => {
+    return [90 + column / 4, 128, 150 + 40 * Math.exp(-((column - 60) ** 2 + (row - 70) ** 2) / 3000), 0];
+  });
+  const [ground, short] = [asFolded(picture), timesAsFolded(plain)];
+  expect(short.length).toBe(BYTES_IN_SMOOTH_TIMES);
+  const { value: read } = fromFolded(together([ground, short]));
+  const { mean, most } = apart(plain, read?.times as Uint8Array);
+  expect(mean).toBeLessThan(1);
+  expect(most).toBeLessThanOrEqual(6);
+  const [without, beside] = [
+    await contentPage(HEADER, [], [ground]),
+    await contentPage(HEADER, [], [ground, short]),
+  ];
+  expect(beside.file.length).toBeLessThan(without.file.length + 250);
+  // One sharp edge, and all of it is written.
+  const edge = plain.slice();
+  for (let at = 0; at < edge.length / 2; at += 4) edge[at] = 0;
+  expect(timesAsFolded(edge).length).toBe(BYTES_IN_TIMES);
+});
+
+test('a page with what changes with the date comes back as it was written, and one without tells nothing of it', async () => {
+  const [picture, times] = [smooth(88n), dated(98n)];
+  const parts = [asFolded(picture), timesAsFolded(times)];
+  const { name, file } = await contentPage(HEADER, [], parts);
+  const { value: page } = await unpacked(file);
+  const { value: content } = await contentIn(name, page as Uint8Array<ArrayBuffer>);
+  expect(content).toEqual({ header: HEADER, picture: fromFolded(together(parts)).value });
+  expect(readBack(picture).times).toBeUndefined();
+});
+
+/** Some bytes, one behind the other. */
+function together(parts: readonly Uint8Array[]): Uint8Array<ArrayBuffer> {
+  return Uint8Array.from(parts.flatMap((part) => [...part]));
+}
+
 test('a page that holds more or less than a picture is refused', async () => {
-  for (const length of [0, BYTES_IN_PICTURE - 1, BYTES_IN_PICTURE + 1]) {
+  const [short, both] = [BYTES_IN_PICTURE + BYTES_IN_SMOOTH_TIMES, BYTES_IN_PICTURE + BYTES_IN_TIMES];
+  for (const length of [0, ...[BYTES_IN_PICTURE, short, both].flatMap((right) => [right - 1, right + 1])]) {
     const page = layOut(HEADER, [], [new Uint8Array(length)]);
     const { value, fault } = await contentIn(await hashOf(page), page);
     expect(value).toBeUndefined();
@@ -125,4 +187,30 @@ test('a slope is told finely where it is small, and level ground is told exactly
   }
   expect(numberOfSlope(5)).toBe(numberOfSlope(1));
   expect(numberOfSlope(-5)).toBe(1);
+});
+
+test('a spot is half changed at its own date, whatever share of the time that is', () => {
+  for (let at = 1; at < 1000; at += 1) {
+    const gone = at / 1000;
+    const number = numberOfChange(gone);
+    expect(number).toBeGreaterThan(ALWAYS);
+    expect(Number.isInteger(number)).toBe(true);
+    // The first spots begin once the time does, and so they are half changed a little later.
+    if (gone > 0.07) expect(Math.abs(changedBy(gone, number) - 0.5)).toBeLessThanOrEqual(1 / 16 + 1e-9);
+    for (const [share, changed] of [
+      [0, 0],
+      [1, 1],
+    ] as const) {
+      expect(changedBy(share, number)).toBe(changed);
+    }
+  }
+});
+
+test('the numbers of the last hundred years of twelve thousand lie seven years apart at most', () => {
+  const [years, dates] = [12_000, Array.from({ length: 101 }, (_, at) => at)];
+  const numbers = dates.map((ago) => numberOfChange(1 - ago / years));
+  expect(numbers).toEqual(numbers.toSorted((one, other) => other - one));
+  expect(new Set(numbers.slice(5)).size).toBeGreaterThanOrEqual(Math.floor(95 / 7));
+  // What folding a picture makes of the last number is over with the time as well.
+  expect(changedBy(1, 255)).toBe(1);
 });

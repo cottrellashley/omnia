@@ -31,6 +31,7 @@ export interface CalledAround {
   readonly name: string;
   readonly width: number;
   readonly isElsewhere?: true;
+  readonly isOnGround?: true;
 }
 
 const { atMost } = limits.pictures.names;
@@ -90,14 +91,15 @@ export function calledAround(known: Known, view: View): readonly CalledAround[] 
       name,
       width: Math.min(largest, Math.max(smallest, width)),
       ...(isElsewhere && others.includes(way) && { isElsewhere }),
+      ...(isOnGround(way) && { isOnGround: true }),
     };
-    return [{ called, isOnGround: isOnGround(way) }];
+    return [called];
   });
   const onGround = all.filter(({ isOnGround }) => isOnGround);
   return [
     ...all.filter(({ isOnGround }) => !isOnGround),
-    ...onGround.sort((one, other) => other.called.width - one.called.width),
-  ].map(({ called }) => called);
+    ...onGround.sort((one, other) => other.width - one.width),
+  ];
 }
 
 /** What something is called on a date. Where no name of it holds then, it goes by the first that it has. */
