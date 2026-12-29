@@ -443,6 +443,29 @@ flow:
 evidence: [{ source: block:good/source, sure: made up }]
 
 ---
+# A step of a flow by which time runs as fast from close by as from afar
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/all
+rank: 1
+flow:
+  - { pace: 1 day, close: { within: 1000, pace: 1 day } } # says: From close by, time runs slower than from afar. Give less than the pace of this step, or take "close" out.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A step of a flow whose pace from close by has no width, and one with a width of nothing
+thing: block:bad/x
+names: [{ name: X, language: en }]
+life: { start: 1200 }
+parent: block:good/all
+rank: 1
+flow:
+  - { pace: 1 day, close: { pace: 1 hour } } # says: "within" is missing. Give metres, more than 0.
+  - { after: 10 years, pace: 2 days, close: { within: 0, pace: 1 hour } } # says: "within" is 0. Give metres, more than 0.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
 # A year before the calendar has a number for it, as books count it
 thing: block:bad/x
 names: [{ name: X, language: en }]

@@ -7,13 +7,13 @@
 
 ## Decision
 
-Everything here goes by doublings of the width, and the date enters none of it. A body counts with the largest ground that it ever has, so nothing slides, turns or fades because a body grew.
+Everything here goes by doublings of the width, and the date enters none of it. The middle of the picture alone goes by the width itself ([D-0223](0223-the-middle-glides-over.md)). A body counts with the largest ground that it ever has, so nothing slides, turns or fades because a body grew.
 
 **What lies in a thing comes out of its mark.** It begins to show where the picture is 45 times as wide as the way between the two. It shows whole at half that width. The line of its orbit comes with it, and fades between a tenth and a twentieth of the radius of the orbit, where it would only cross the picture from edge to edge.
 
 **The crossing into a thing begins at 45 of its sizes, and is over when the picture is 8 times narrower.** For a body that is the join between the stars and the ground. Its disc grows from 32 to 256 pixels in a picture 720 pixels high. For what is no body, the size is how far everything in it reaches.
 
-**The top of the picture turns over seven doublings.** It starts to where the middle starts to slide, at 4 times the distance to what lies round the thing. It is done at a 32nd of that distance. Where 45 radii of the thing's ground are more than that, it is done there, and starts at 128 times that width.
+**The top of the picture turns over eight doublings.** It starts to where the middle starts to slide, at 8 times the distance to what lies round the thing. It is done at a 32nd of that distance. Where 45 radii of the thing's ground are more than that, it is done there, and starts at 256 times that width.
 
 **The middle of the picture rises to the surface of a ball.** From far out it is the middle of the ball. Between 45 radii and half of that it rises to the ground that faces the eye. How near a thing is counts from there.
 
@@ -32,14 +32,14 @@ Everything here goes by doublings of the width, and the date enters none of it. 
 
 ## Why
 
-- **The top turned too fast.** Between 4 times and 1 times the distance lie two doublings. Half a turn then goes by at up to 135 degrees for each doubling. A zoom of one power of ten a second makes that 450 degrees in a second. Over seven doublings it is 39 for each, and less than 130 in a second. It is still done before the ground comes in front, so north is at the top before a map can be read.
+- **The top turned too fast.** It turned between 4 times and 1 times the distance, which are two doublings. Half a turn then goes by at up to 135 degrees for each doubling. A zoom of one power of ten a second makes that 450 degrees in a second. Over eight doublings it is 34 for each, and less than 115 in a second. It is still done before the ground comes in front, so north is at the top before a map can be read.
 - **One number for all that opens.** The join lies at 45 radii already. A thing that comes out of a mark at the same count of its own distance is 16 pixels from the middle of that mark then. So it leaves the sign as it shows.
 - **The height must not jump.** At the middle of a ball a town lies a whole radius nearer to the eye than the middle of the picture. On its ground it lies beside it. With no rise between the two, the town went clear for a moment on the way in.
 - **Counting from the chosen thing changed the picture at a click.** Whatever stood before the new choice went clear at once, and a click may change nothing that is seen.
 
 ## What it gives up
 
-- From 128 times the join down to it, the picture turns while the middle has already come to rest. Somebody who stops half way sees a planet that leans half as far as it does.
+- From 256 times the join down to it, the picture may still turn while the middle has already come to rest. Somebody who stops half way sees a planet that leans half as far as it does.
 - A third body that the view is close to stays a ball with its coarse look. In the two tiny worlds that never happens.
 - With the size of a body at its largest, a body that was once larger opens a little early. In a picture 45 radii wide of the largest, a smaller one is a smaller disc.
 

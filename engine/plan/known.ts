@@ -1,4 +1,4 @@
-import type { ThingEntry, TileEntry } from '../../contract/directory.ts';
+import type { NameEntry, Piece, ThingEntry, TileEntry } from '../../contract/directory.ts';
 import type { LivesEntry, Stays } from '../../contract/lives.ts';
 import type { Id } from '../../contract/names.ts';
 import type { Child, LookEntry, Outside } from '../../contract/outside.ts';
@@ -76,6 +76,8 @@ export interface Known {
    * What the directory says of a material that some thing is made of: the way down from each of its states, in their order.
    */
   material(name: string): readonly WayDown[] | undefined;
+  /** A piece of the index of names, counted from 0. */
+  names(piece: number): Piece<NameEntry, string> | undefined;
   /** Whether the page of a tile, or that of a sample of matter, is held, so that the chip can read it in this picture. */
   isHeld(page: PageName): boolean;
   /**
