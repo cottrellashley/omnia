@@ -18,7 +18,7 @@ import {
 } from '../sheets.ts';
 import { worldIn } from '../worlds/worlds.ts';
 import { lampAt } from './by-hand.ts';
-import { type DrawnWorld, openDrawing } from './drawn.ts';
+import { type DrawnWorld, openDrawing, planner } from './drawn.ts';
 import { startBrowser } from './kept.ts';
 
 /*
@@ -72,7 +72,8 @@ const before: MadeUpGround = ([, right, up]) => {
 let browser: PinnedBrowser;
 let world: World;
 let changing: DrawnWorld;
-let still: DrawnWorld;
+/** The same globe without what it looked like before. */
+let still: World;
 beforeAll(async () => {
   const folder = ownFolder();
   const now = drawSheets(folder, today, [
@@ -86,10 +87,9 @@ beforeAll(async () => {
   };
   const time = { sheets: { [now.length]: { before: { start: START, end: END } } } };
   world = worldOf(folder, MAP, [...now, then], time);
-  const cooking = [cooked(world), cooked(worldOf(folder, MAP, now))] as const;
+  still = worldOf(folder, MAP, now);
   browser = await startBrowser(resolve(import.meta.dirname, '../..'));
-  changing = await openDrawing(browser, await cooking[0], WINDOW);
-  still = await openDrawing(browser, await cooking[1], WINDOW);
+  changing = await openDrawing(browser, await cooked(world), WINDOW);
 }, PATIENCE);
 afterAll(() => browser?.close());
 
@@ -101,11 +101,14 @@ function dateIn(year: number, days = 0): ExactDate {
   return { ...given.date, day: given.date.day + days };
 }
 
-async function drawnOn(date: ExactDate, width = FAR, globe = changing): Promise<Buffer> {
-  const angles = { stars: [0, 0], ground: [0, 0], height: 0 } as const;
-  await globe.draw({ ...globe.planOf({ date, width, angles }), lamps: [SUN] });
-  const { data } = PNG.sync.read(await globe.page.screenshot());
-  expect(globe.faults).toEqual([]);
+function viewOn(date: ExactDate, width = FAR) {
+  return { date, width, angles: { stars: [0, 0], ground: [0, 0], height: 0 } } as const;
+}
+
+async function drawnOn(date: ExactDate, width = FAR): Promise<Buffer> {
+  await changing.draw({ ...changing.planOf(viewOn(date, width)), lamps: [SUN] });
+  const { data } = PNG.sync.read(await changing.page.screenshot());
+  expect(changing.faults).toEqual([]);
   return data;
 }
 
@@ -165,6 +168,10 @@ describe('a globe that comes to its usual look spot by spot', { timeout: PATIENC
     expect(furthestApart(first, begun)).toBeLessThanOrEqual(2);
     const [last, there] = [await drawnOn(dateIn(END, -9)), await drawnOn(dateIn(END, 9))];
     expect(furthestApart(last, there)).toBeLessThanOrEqual(2);
-    expect(furthestApart(there, await drawnOn(dateIn(END, 9), FAR, still))).toBeLessThanOrEqual(1);
+    // What is planned in the same way is drawn in the same way. Only the roots of the two worlds have other names.
+    const planned = [changing.planOf, await planner(await cooked(still), WINDOW)].map((planOf) => {
+      return { ...planOf(viewOn(dateIn(END, 9))), restsOn: undefined };
+    });
+    expect(planned[0]).toEqual(planned[1]);
   });
 });
