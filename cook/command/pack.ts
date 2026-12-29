@@ -16,7 +16,7 @@ import { cook, type Say } from './cook.ts';
 import { filesIn, recipesIn, TOP, worldAsked } from './recipes.ts';
 
 /** A pack that fits a world: what it is of, its key, and the address of the folder that it lies in if anybody made it. */
-export interface PackAsked extends Pick<Pointer, 'of' | 'address' | 'licence'> {
+export interface PackAsked extends Pick<Pointer, 'of' | 'address' | 'made' | 'licence'> {
   readonly key: string;
 }
 
@@ -32,13 +32,13 @@ export async function packsAsked(folder: string): Promise<(PackAsked | { readonl
     pointers.map(async (file) => {
       const pointer = pointerIn(file);
       if ('fault' in pointer) return pointer;
-      const { of, address, licence, sample } = pointer;
+      const { of, address, made, licence, sample } = pointer;
       const laid = laidUnder(of, sample, folders.flatMap(recipesIn));
       const others = [fileOf(`the sample in ${file.path}.json`, [laid])];
       const asked = worldAsked('pack', [folder], { others });
       if ('fault' in asked) return asked;
       const memory = rememberedBy(gatherCrew(1), shelfInMemory(), undefined);
-      return { of, address, licence, key: await keyOf(asked.world, of, memory) };
+      return { of, address, made, licence, key: await keyOf(asked.world, of, memory) };
     }),
   );
 }
@@ -130,6 +130,6 @@ async function finished(
   }
   say('Now the world is cooked and proved with it.\n');
   if (!(await cook([folder], cooked, say, [opened]))) return false;
-  say(`\nThe pack lies in ${into}. A build looks for it at ${address}${key}.tar`);
+  say(`\nThe pack lies in ${into}. A build looks for it at ${address}${key}.tar.gz`);
   return true;
 }

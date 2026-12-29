@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { inflateRawSync } from 'node:zlib';
+import { gunzipSync, gzipSync, inflateRawSync } from 'node:zlib';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import type { Source } from '../../contract/evidence.ts';
 import type { Ground } from '../../contract/ground.ts';
@@ -300,9 +300,9 @@ describe('a world that takes a pack in', { timeout: 60_000 }, () => {
     const lines: string[] = [];
     made = { isFine: await pack([world, whole], into, (line) => lines.push(line)), said: lines.join('\n') };
     const [key = ''] = readdirSync(join(into, 'packs'));
-    packedAs(join(folder, 'made.tar'), join(into, 'packs', key));
-    file = new Uint8Array(readFileSync(join(folder, 'made.tar')));
-    address = `https://example.org/packs/${key}.tar`;
+    packedAs(join(folder, 'made.tar.gz'), join(into, 'packs', key));
+    file = new Uint8Array(readFileSync(join(folder, 'made.tar.gz')));
+    address = `https://example.org/packs/${key}.tar.gz`;
   });
 
   /** Builds the world for a site, and gives all its pages by their names, with what was said. */
@@ -321,7 +321,7 @@ describe('a world that takes a pack in', { timeout: 60_000 }, () => {
   });
 
   test('has the terms and the credits in a file for whoever finds it', () => {
-    const readme = execFileSync('tar', ['-xOf', join(folder, 'made.tar'), './README.txt']).toString();
+    const readme = execFileSync('tar', ['-xzOf', join(folder, 'made.tar.gz'), './README.txt']).toString();
     expect(readme).toContain('Anybody may take and use this whole pack on these terms: Free for anybody');
     expect(readme).toContain('To be named as: Whoever drew the old map');
   });
@@ -339,9 +339,16 @@ describe('a world that takes a pack in', { timeout: 60_000 }, () => {
     expect(credits).toEqual([...without.credits, 'Whoever drew the old map']);
   });
 
+  test('takes one that a browser has unpacked as well', async () => {
+    const { said } = await built(async (asked) => {
+      return asked === address ? { fault: `There is none at ${asked}` } : new Uint8Array(gunzipSync(file));
+    });
+    expect(said).toContain('comes out of the pack');
+  });
+
   test.each<[string, string, () => Uint8Array | { fault: string }]>([
     ['is not there', 'There is none at', () => ({ fault: `There is none at ${address}` })],
-    ['has come only in part', 'It cannot be opened', () => file.slice(0, lastOf(file) - 8)],
+    ['has come only in part', 'It cannot be opened', () => file.slice(0, file.length - 100)],
     ['has a page that was changed', 'is damaged', () => changed(file)],
     ['holds words that nobody can read', 'It cannot be opened', () => withWords('pack.json', '{')],
     [
@@ -360,8 +367,8 @@ describe('a world that takes a pack in', { timeout: 60_000 }, () => {
 
   /** The pack with other words in one of its files. */
   function withWords(name: string, words: string): Uint8Array {
-    const [other, path] = [mkdtempSync(join(folder, 'other-')), join(folder, 'other.tar')];
-    execFileSync('tar', ['-xf', join(folder, 'made.tar'), '-C', other]);
+    const [other, path] = [mkdtempSync(join(folder, 'other-')), join(folder, 'other.tar.gz')];
+    execFileSync('tar', ['-xzf', join(folder, 'made.tar.gz'), '-C', other]);
     writeFileSync(join(other, name), words);
     packedAs(path, other);
     return new Uint8Array(readFileSync(path));
@@ -422,19 +429,14 @@ function holds(file: Uint8Array): string | undefined {
 /** Makes one file of a pack, with its pages at the end. The machine alone would choose the order of what is in it. */
 function packedAs(path: string, pack: string) {
   const names = readdirSync(pack).filter((name) => name !== 'pages');
-  execFileSync('tar', ['-cf', path, '-C', pack, ...[...names.sort(), 'pages'].map((name) => `./${name}`)]);
+  execFileSync('tar', ['-czf', path, '-C', pack, ...[...names.sort(), 'pages'].map((name) => `./${name}`)]);
 }
 
-/** Where the last page in the file of a pack ends. After it come only the empty blocks at the end of an archive. */
-function lastOf(file: Uint8Array): number {
-  let at = file.length;
-  while (file[at - 1] === 0) at -= 1;
-  return at;
-}
-
-/** The file of a pack with another byte in its last page. */
+/** The file of a pack with another byte in its last page. After that come only the empty blocks at the end of an archive. */
 function changed(file: Uint8Array): Uint8Array {
-  const [other, at] = [file.slice(), lastOf(file) - 9];
-  other[at] = 255 - (other[at] as number);
-  return other;
+  const inside = gunzipSync(file);
+  let end = inside.length;
+  while (inside[end - 1] === 0) end -= 1;
+  inside[end - 9] = 255 - (inside[end - 9] as number);
+  return gzipSync(inside);
 }
