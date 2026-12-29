@@ -122,18 +122,15 @@ These stand until the owner says otherwise. The numbers lead to the owner's word
 
 ## What is unfinished, in order of importance
 
-1. **What is on its way in.** At 08:55 UTC on 29 December these were left, and nearly all of it is finished. Bring it in before you begin anything new. [Change 0022](../changes/0022-bring-in-what-is-open.md) tells more of each.
-   - 197: every place down to its atoms, with ways of their own for ice, sea, rock and brick.
-   - 226: the real stars of the night sky.
-2. **All of New York since 1624 on the public page.** The five boroughs are cooked as a pack of 472 MB. It has to be put at a release of this repository with the tag `new-york`, which only the owner can do. Until then no visitor sees more than the middle of the city, or any of its years between 1624 and today. [CONTRIBUTING.md](../../CONTRIBUTING.md#a-whole-city-in-a-pack) says how a pack is made anew. A change to `cook/ground`, `cook/lives` or `content/new-york/town.pack` gives the pack another name, and then it has to be cooked and put there again.
-3. **Pieces that come late over a real line.** On the way into New York about a third of the pictures lack a piece for a moment ([slowest.md](../slowest.md)). This is what a visitor notices most.
-4. **The joins that do not hold yet.** [handovers.md](../handovers.md) has one line for each place where one scale or moment gives way to the next. Those that say "No" or "Nearly" are open.
-5. **A run on the two measure laptops.** Only the owner can do it ([open-questions.md](../open-questions.md), N1 and N2). Until then nobody knows how Omnia feels on a slower machine.
-6. **Any place on any date** (R64). The ground of the whole Earth is made by rule since pull request 221, and wild nature stands on it, with fields, lanes, villages and towns wherever people lived. Rivers, snow in winter and high mountains are missing there, and in dry lands its colours are not those of the globe above it ([the list](the-core-and-made-ground.md)).
-7. **Life and people on the globe** (R18, R55): animals and their ways, peoples, towns that grow, and borders with their sources. The first towns of the world stand there by name. The rest is not begun.
-8. **More to enter in space** (R11): a black hole and a neutron star.
-9. **What sits on top** (R21 to R24): the tile that says what one looks at, layers over the globe, and stories with music. The actions and notices that they need are built. None of them is begun.
-10. **The contract at version 1,** and a try by a stranger who adds an asset without help ([plan.md](../plan.md), milestones 1 and 6).
+1. **All of New York since 1624 on the public page.** The five boroughs are cooked as a pack of 472 MB. It has to be put at a release of this repository with the tag `new-york`, which only the owner can do. Until then no visitor sees more than the middle of the city, or any of its years between 1624 and today. [CONTRIBUTING.md](../../CONTRIBUTING.md#a-whole-city-in-a-pack) says how a pack is made anew. A change to `cook/ground`, `cook/lives` or `content/new-york/town.pack` gives the pack another name, and then it has to be cooked and put there again.
+2. **Pieces that come late over a real line.** On the way into New York about a third of the pictures lack a piece for a moment ([slowest.md](../slowest.md)). This is what a visitor notices most.
+3. **The joins that do not hold yet.** [handovers.md](../handovers.md) has one line for each place where one scale or moment gives way to the next. Those that say "No" or "Nearly" are open.
+4. **A run on the two measure laptops.** Only the owner can do it ([open-questions.md](../open-questions.md), N1 and N2). Until then nobody knows how Omnia feels on a slower machine.
+5. **Any place on any date** (R64). The ground of the whole Earth is made by rule since pull request 221, and wild nature stands on it, with fields, lanes, villages and towns wherever people lived. Rivers, snow in winter and high mountains are missing there, and in dry lands its colours are not those of the globe above it ([the list](the-core-and-made-ground.md)).
+6. **Life and people on the globe** (R18, R55): animals and their ways, peoples, towns that grow, and borders with their sources. The first towns of the world stand there by name. The rest is not begun.
+7. **More to enter in space** (R11): a black hole and a neutron star.
+8. **What sits on top** (R21 to R24): the tile that says what one looks at, layers over the globe, and stories with music. The actions and notices that they need are built. None of them is begun.
+9. **The contract at version 1,** and a try by a stranger who adds an asset without help ([plan.md](../plan.md), milestones 1 and 6).
 
 ## Known faults
 
@@ -162,38 +159,34 @@ These stand until the owner says otherwise. The numbers lead to the owner's word
 | The earlier attempt of the owner, [context-space](https://github.com/cottrellashley/context-space) | Public on GitHub | Nothing. Its spirit is required (R60), and none of its code is used |
 | Drafts, films and pictures of the agents | In the shared files of the owner's project | Nothing |
 
-## What was on its way
-
-[Change 0022](../changes/0022-bring-in-what-is-open.md) has a line for each pull request and each branch that was open at 07:00 UTC on 29 December 2026: what it brings, on which branch it lies, which page here tells of it, and what goes in before what. [GitHub has them as they are now.](https://github.com/cottrellashley/omnia/pulls) One that is still open when you read this was not finished by its agent. Join it with `main`, run its checks, and bring it in.
-
 ## The pages beside this one
 
-They were gathered into `main` in one go, ahead of some of the work that they tell of. The last column says what of it was not in `main` yet at 08:55 UTC on 29 December 2026, and on which pull request it lies. Whoever writes a new page adds its line here.
+They were gathered into `main` on 29 December 2026, and all the work that they tell of is there as well. What is not begun stands in the page itself. Whoever writes a new page adds its line here.
 
-| Page | Topic | Not in `main` yet |
-|---|---|---|
-| This page | Where to begin | |
-| [joins.md](joins.md) | How each scale and each moment gives way to the next: how to look, where each join is set, what usually is the cause of a fault, what is open | |
-| [details.md](details.md) | What is wrong or dull in Omnia, found by going through all of it, and how to look for more | |
-| [speed.md](speed.md) | How fast Omnia is, what is open with the worst first, how it is measured, and what was tried in vain | |
-| [lighter-shaders.md](lighter-shaders.md) | Why the houses and the globe take so long to get ready on a chip, how to write each part of a wall only once, and how to shorten the checks | |
-| [main-and-the-site.md](main-and-the-site.md) | How to keep `main` and the public page well: the checks, the merging, Vercel, how to go back to an older version, and what has gone wrong before | |
-| [the-format.md](the-format.md) | The words in which a world is described, which gaps are left in them, and how to close one | |
-| [moving-and-time.md](moving-and-time.md) | Whatever moves the view, flights and time: the way from the Big Bang to now, and from the whole universe down to the satellite view. With a tool that plays on the page like a visitor | |
-| [deep-space.md](deep-space.md) | All that lies beyond the planets: the web of galaxies, galaxies and stars by name, our own galaxy | The stars of our night sky: 226 |
-| [planets.md](planets.md) | How the Sun, the planets and their moons look, from far away and close by | |
-| [time-and-the-old-earth.md](time-and-the-old-earth.md) | The ages of the Earth from its birth on, and what is left to bring over from the owner's earlier repository | |
-| [the-real-earth.md](the-real-earth.md) | The Earth as it is seen from space: its map, its seas, its seasons and its ice ages | Mountains for the lands of deep time, and the speed on a real chip: not begun |
-| [the-past.md](the-past.md) | The past of the Earth and of New York: how it is made, run and checked, and where its data came from | |
-| [typical-ground.md](typical-ground.md) | How any place on any date gets its ground, and in which order that work goes on | |
-| [the-core-and-made-ground.md](the-core-and-made-ground.md) | The brain and the plan of the engine, the proof of a zoom, and ground that the visitor's own machine makes | |
-| [adding-to-made-ground.md](adding-to-made-ground.md) | How to put fields, streets, houses and hedges on that ground | |
-| [near-ground.md](near-ground.md) | The looks of natural ground, such as ice and the floor of a wood, and the drawn city | |
-| [plants-and-crowds.md](plants-and-crowds.md) | Trees and all other plants, cars, boats, street lamps and people | |
-| [fields-by-rule.md](fields-by-rule.md) | Fields, lanes and villages by rule, and the list of what is missing | |
-| [typical-towns.md](typical-towns.md) | The streets and houses of a town at any place and any date | |
-| [how-little-data.md](how-little-data.md) | The owner's research question, how little the Earth needs: the answer so far, and what is only estimated | |
-| [new-york.md](new-york.md) | New York from the satellite view down to a material: what works, what comes next, and scripts that draw any of its places without a graphics chip | |
-| [look-of-new-york.md](look-of-new-york.md) | How the houses, the streets, the light, the themes and the year are drawn | |
-| [new-york-pack.md](new-york-pack.md) | The pack with all five boroughs since 1624: how it is made, put up and changed, and where its recipe came from | |
-| [into-matter.md](into-matter.md) | The ways from a surface down to its atoms, for each material | Ways of their own for ice, sea, rock and brick: 197 |
+| Page | Topic |
+|---|---|
+| This page | Where to begin |
+| [joins.md](joins.md) | How each scale and each moment gives way to the next: how to look, where each join is set, what usually is the cause of a fault, what is open |
+| [details.md](details.md) | What is wrong or dull in Omnia, found by going through all of it, and how to look for more |
+| [speed.md](speed.md) | How fast Omnia is, what is open with the worst first, how it is measured, and what was tried in vain |
+| [lighter-shaders.md](lighter-shaders.md) | Why the houses and the globe take so long to get ready on a chip, how to write each part of a wall only once, and how to shorten the checks |
+| [main-and-the-site.md](main-and-the-site.md) | How to keep `main` and the public page well: the checks, the merging, Vercel, how to go back to an older version, and what has gone wrong before |
+| [the-format.md](the-format.md) | The words in which a world is described, which gaps are left in them, and how to close one |
+| [moving-and-time.md](moving-and-time.md) | Whatever moves the view, flights and time: the way from the Big Bang to now, and from the whole universe down to the satellite view. With a tool that plays on the page like a visitor |
+| [deep-space.md](deep-space.md) | All that lies beyond the planets: the web of galaxies, galaxies and stars by name, our own galaxy |
+| [planets.md](planets.md) | How the Sun, the planets and their moons look, from far away and close by |
+| [time-and-the-old-earth.md](time-and-the-old-earth.md) | The ages of the Earth from its birth on, and what is left to bring over from the owner's earlier repository |
+| [the-real-earth.md](the-real-earth.md) | The Earth as it is seen from space: its map, its seas, its seasons and its ice ages |
+| [the-past.md](the-past.md) | The past of the Earth and of New York: how it is made, run and checked, and where its data came from |
+| [typical-ground.md](typical-ground.md) | How any place on any date gets its ground, and in which order that work goes on |
+| [the-core-and-made-ground.md](the-core-and-made-ground.md) | The brain and the plan of the engine, the proof of a zoom, and ground that the visitor's own machine makes |
+| [adding-to-made-ground.md](adding-to-made-ground.md) | How to put fields, streets, houses and hedges on that ground |
+| [near-ground.md](near-ground.md) | The looks of natural ground, such as ice and the floor of a wood, and the drawn city |
+| [plants-and-crowds.md](plants-and-crowds.md) | Trees and all other plants, cars, boats, street lamps and people |
+| [fields-by-rule.md](fields-by-rule.md) | Fields, lanes and villages by rule, and the list of what is missing |
+| [typical-towns.md](typical-towns.md) | The streets and houses of a town at any place and any date |
+| [how-little-data.md](how-little-data.md) | The owner's research question, how little the Earth needs: the answer so far, and what is only estimated |
+| [new-york.md](new-york.md) | New York from the satellite view down to a material: what works, what comes next, and scripts that draw any of its places without a graphics chip |
+| [look-of-new-york.md](look-of-new-york.md) | How the houses, the streets, the light, the themes and the year are drawn |
+| [new-york-pack.md](new-york-pack.md) | The pack with all five boroughs since 1624: how it is made, put up and changed, and where its recipe came from |
+| [into-matter.md](into-matter.md) | The ways from a surface down to its atoms, for each material |
