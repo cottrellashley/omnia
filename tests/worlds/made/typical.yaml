@@ -1,0 +1,49 @@
+# Rules for the ground of the planet of the first tiny world, wherever nobody has described it: a desert that goes over into
+# a park with trees, ice, and the sea. All of it is made up.
+
+typical ground: block:one/home
+seed: 5
+under:
+  - { is: ice on land, layers: [ice] }
+  - { is: land, layers: [land] }
+otherwise: sea
+
+covers:
+  - { name: sea, look: water, material: water }
+  - { name: sand, look: sand, material: rock }
+  - { name: grass, look: grass, material: earth }
+  - { name: stone, look: rock, material: rock }
+  - { name: ice, look: ice, material: water, state: frozen }
+
+things:
+  - name: oak
+    look: broadleaf
+    material: earth
+    sort: tree
+    high: { least: 6, most: 20 }
+    wide: { least: 3, most: 8 }
+
+kinds:
+  - name: sea
+    on: [sea]
+    covers: [{ cover: sea }]
+  - name: desert
+    on: [land]
+    rain: { least: 0, most: 145 }
+    waves: [{ across: 1500, high: 40, form: dunes }, { across: 120, high: 4, form: hills }]
+    covers: [{ cover: sand }, { cover: stone, share: 0.2, across: 90, where: low }]
+  - name: park
+    on: [land]
+    rain: { least: 165, most: 20000 }
+    waves: [{ across: 800, high: 25, form: hills }]
+    covers:
+      - { cover: grass }
+      - { cover: sand, share: 0.15, across: 200, where: high }
+      - { cover: stone, share: 0.1, across: 60, where: steep }
+    stands: [{ sort: tree, apart: 14, on: [grass] }]
+  - name: ice sheet
+    on: [ice on land]
+    waves: [{ across: 300, high: 6, form: steps }]
+    covers: [{ cover: ice }]
+
+evidence: [{ source: block:one/made-up, sure: made up }]
