@@ -1,9 +1,8 @@
 import { createHash } from 'node:crypto';
-import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { cook, type Say } from '../../cook/command/cook.ts';
-import { worldAsked } from '../../cook/command/recipes.ts';
-import { type Pack, recipesOfPacks } from '../../cook/pack/pack.ts';
+import type { Pack } from '../../cook/pack/pack.ts';
 import { type Fetching, withPacks } from './packs.ts';
 
 /**
@@ -39,11 +38,9 @@ export async function cookWorlds(
   const there = new Map<string, string>();
   for (const world of worlds) {
     const [name, recipes] = [basename(world), join(repository, world)];
-    const { isFine, said, packs } = await cookedAnyway(recipes, into, say, fetching);
-    if (isFine && existsSync(join(into, name))) {
-      there.set(name, revisionOf(join(into, name, 'pages')));
-      nameSources(recipes, packs, join(into, name));
-    } else say(`The world in ${world} is not on the site.\n\n${isFine ? anotherName(name) : said}\n`);
+    const { isFine, said } = await cookedAnyway(recipes, into, say, fetching);
+    if (isFine && existsSync(join(into, name))) there.set(name, revisionOf(join(into, name, 'pages')));
+    else say(`The world in ${world} is not on the site.\n\n${isFine ? anotherName(name) : said}\n`);
   }
   if (first === undefined || there.size === 0) throw new Error('There is no world to put on the site.');
   if (!there.has(basename(first))) {
@@ -64,13 +61,13 @@ async function cookedAnyway(recipes: string, into: string, say: Say, fetching?: 
   const cookedWith = async (packs: readonly Pack[]) => {
     const said: string[] = [];
     const isFine = await cook([recipes], into, (line) => said.push(line), packs);
-    return { isFine, said: said.join('\n'), packs };
+    return { isFine, said: said.join('\n') };
   };
   if (!fetching || !existsSync(recipes)) return cookedWith([]);
   return withPacks(recipes, fetching, say, async (packs) => {
     const cooking = cookedWith(packs);
     if (packs.length === 0) return cooking;
-    const first = await cooking.catch((error) => ({ isFine: false, said: `${error}`, packs }));
+    const first = await cooking.catch((error) => ({ isFine: false, said: `${error}` }));
     if (first.isFine) return first;
     const which = packs.map(({ of }) => `"${of}"`).join(' and ');
     say(
@@ -88,12 +85,6 @@ export function revisionOf(pages: string): string {
   const hash = createHash('sha256');
   for (const name of readdirSync(pages).sort()) hash.update(name).update(readFileSync(join(pages, name)));
   return hash.digest('hex').slice(0, 16);
-}
-
-/** Writes the sources of a world into a file beside its pages, for the page to name them. Most of them ask for that. */
-function nameSources(recipes: string, packs: readonly Pack[], folder: string): void {
-  const asked = worldAsked('cook', [recipes], { others: recipesOfPacks(packs) });
-  if ('world' in asked) writeFileSync(join(folder, 'sources.json'), JSON.stringify(asked.world.sources));
 }
 
 function anotherName(name: string): string {

@@ -10,7 +10,7 @@ import type { World } from '../../contract/world.ts';
 import { blockOf } from '../../cook/block.ts';
 import { withKeys } from '../../cook/map/draw.ts';
 import { mapsToCut } from '../../cook/map/sheets.ts';
-import { looksOf } from '../../cook/outside/looks.ts';
+import { fromAfar, looksOf } from '../../cook/outside/looks.ts';
 import { naming, outsideOf } from '../../cook/outside/outside.ts';
 import { pageOfChildren, tooLarge } from '../../cook/outside/page.ts';
 import { distanceTo, reachOf } from '../../cook/outside/sizes.ts';
@@ -271,7 +271,7 @@ async function pageIn(world: World) {
   const maps = await Promise.all(mapsToCut(block).map((map) => withKeys(map, memory)));
   const children = block.children('block:small/space').map((id) => ({
     outside: outsideOf(block, id),
-    looks: maps.filter(({ map }) => map.of === id).map((map) => looksOf(map).inside),
+    looks: maps.filter(({ map }) => map.of === id).map((map) => looksOf(fromAfar(map)).inside),
     earlier: [],
   }));
   return { children, page: await pageOfChildren('block:small/space', children) };

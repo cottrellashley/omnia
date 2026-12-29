@@ -5,6 +5,7 @@ import { drawHeights, type HeightsToDraw } from '../ground/heights.ts';
 import { type BuildingsToRaise, type Raised, raise } from '../ground/raise.ts';
 import { drawKey } from '../map/drawing.ts';
 import { cutPicture, type FoldedNow, foldSheet, type SheetToCut } from '../map/pictures.ts';
+import { type FromAfar, type LooksMade, makeLooks } from '../outside/looks.ts';
 import type { PageFile } from '../page.ts';
 import { type LaidOutSample, layOut } from '../specimen/lay-out.ts';
 import type { SampleToLayOut } from '../specimen/page.ts';
@@ -40,6 +41,10 @@ export const STEPS = {
   'fold a sheet': async (sheet: SheetToCut): Promise<Done<FoldedNow>> => {
     const { now, files } = await foldSheet(sheet);
     return { gave: now, files };
+  },
+  'look from afar': async (map: FromAfar): Promise<Done<LooksMade>> => {
+    const { made, files } = await makeLooks(map);
+    return { gave: made, files };
   },
   'gather clusters': async (houses: HousesToGather): Promise<Done<readonly Cluster[]>> => {
     return { gave: gather(houses), files: [] };

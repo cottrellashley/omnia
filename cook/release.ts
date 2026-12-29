@@ -21,7 +21,7 @@ import { drawn, type MapWithKeys, withKeys } from './map/draw.ts';
 import type { DrawnLayer, TilePage } from './map/entries.ts';
 import { drawnPicture, pictureRestsOn } from './map/pictures.ts';
 import { type MapToCut, mapsToCut, restsOf } from './map/sheets.ts';
-import { type Looks, looksOf, looksTooLarge, pageOfLooks } from './outside/looks.ts';
+import { fromAfar, insideOf, looksTooLarge } from './outside/looks.ts';
 import { outlinesIn, outlinesTooLarge, pageOfOutlines } from './outside/outlines.ts';
 import { naming, outsideOf } from './outside/outside.ts';
 import { type ChildToHold, pageOfChildren, tooLarge } from './outside/page.ts';
@@ -101,7 +101,7 @@ export async function cookWorld(world: World, kitchen: Kitchen): Promise<CookRec
     return writeLives(block, stands, memory, { write, keep, directory });
   });
   const outsides = await stage('Make the outside of every thing', () => {
-    return makeOutsides(block, maps, tiles, lives, write);
+    return makeOutsides(block, maps, tiles, lives, { memory, write, keep });
   });
   await stage('Write the directory', async () => {
     for (const [at, map] of maps.entries()) {
@@ -207,7 +207,7 @@ async function makeOutsides(
   maps: readonly MapWithKeys[],
   tiles: readonly Made<PagesByDate>[],
   lives: LivesByThing,
-  write: Write,
+  { memory, write, keep }: { memory: Memory; write: Write; keep: Keep },
 ) {
   const outsides = new Map<Id, Made<Outside>>();
   const wrong: string[] = [];
@@ -241,30 +241,30 @@ async function makeOutsides(
     outsides.set(id, { value, from: rests });
     return { outside: value, ...(await looksOn(id)) };
   }
-  /** The coarse looks of the maps on a ball, as its parent holds them. It writes the pages with those of earlier dates. */
+  /** The coarse looks of the maps on a ball, as its parent holds them. Pages of their own hold those of earlier dates. */
   async function looksOn(id: Id): Promise<Pick<ChildToHold, 'looks' | 'earlier'>> {
     // Nothing holds the root of the tree. A piece of ground is far smaller than a pixel of the coarse look of a globe.
     if (id === block.root || !block.ball(id)) return { looks: [], earlier: [] };
-    const looks: Looks[] = [];
-    const pages: EarlierLooks[] = [];
-    for (const map of maps.filter(({ map }) => map.of === id)) {
-      const { inside, earlier } = looksOf(map);
-      looks.push(inside);
-      if (!earlier) continue;
-      const levels: LooksLink[][] = [];
-      for (const ofLevel of earlier.levels) {
-        const links: LooksLink[] = [];
-        for (const onPage of ofLevel) {
-          const page = await pageOfLooks(map.map, onPage);
-          const fault = looksTooLarge(map.map, onPage.from, page, calendar);
+    const all = await Promise.all(
+      maps.flatMap((map) => {
+        const work = async () => ({ map: map.map, made: await memory.work('look from afar', fromAfar(map)) });
+        return map.map.of === id ? [work()] : [];
+      }),
+    );
+    const earlier = all.flatMap(({ map, made: { earlier } }): EarlierLooks[] => {
+      if (!earlier) return [];
+      const rests = sourcesOfLooks(map);
+      const levels = earlier.levels.map((pages) => {
+        return pages.map(({ from, page, bytes }): LooksLink => {
+          const fault = looksTooLarge(map, from, bytes, calendar);
           if (fault !== undefined) wrong.push(fault);
-          links.push({ from: onPage.from, page: write('looks', page, sourcesOfLooks(map.map)) });
-        }
-        levels.push(links);
-      }
-      pages.push({ map: map.map.name, until: earlier.until, levels });
-    }
-    return { looks, earlier: pages };
+          keep('looks', [page], rests);
+          return { from, page };
+        });
+      });
+      return [{ map: map.name, until: earlier.until, levels }];
+    });
+    return { looks: all.map(({ made }) => insideOf(made)), earlier };
   }
   function sourcesOfLooks(map: MapOnGlobe): string[] {
     return map.layers.flatMap((layer) => restsOf(block, map, layer));
