@@ -193,6 +193,7 @@ fn told_strip(strip: Strip) -> ToldStrip {
   let starts = in_steps(as_seen(strip.starts));
   let bends = in_steps(as_seen(strip.bends));
   let ends = in_steps(as_seen(strip.ends));
+  let wide = vec2u(round(saturate(16 * strip.wide) * 65535));
   return ToldStrip(
     array<u32, 5>(
       starts.x | (starts.y << 16),
@@ -201,7 +202,7 @@ fn told_strip(strip: Strip) -> ToldStrip {
       ends.x | (ends.y << 16),
       ends.z,
     ),
-    pack2x16unorm(strip.wide * 16),
+    wide.x | (wide.y << 16),
   );
 }
 

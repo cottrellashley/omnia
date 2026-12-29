@@ -3,7 +3,7 @@
 - Date: 29 December 2026
 - Status: accepted. The look is the owner's, who chose ink and colour on 28 December 2026. The numbers of light are ours, and may change. No laptop has measured what it takes
 - Decided by: the agent that makes New York look real
-- Raised by: the ground from above, which follows its date since [D-0076](0076-the-ground-follows-the-date.md). A first visit opens on 1 January, so a brown park became a green one on the way down, between 8 and 4 km across
+- Raised by: the ground from above, which follows its date since [D-0076](0076-the-ground-follows-the-date.md). The present of our own block is 1 January, so whoever went there with "Now" saw a brown park become a green one on the way down, between 8 and 4 km across
 
 ## Decision
 

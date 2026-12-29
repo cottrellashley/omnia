@@ -88,9 +88,9 @@ The rules stand as code in `kit/shaders/drawn.wgsl`, and their numbers in `kit/l
 
 ## The year
 
-![The same trees and lawns beside Central Park in January, May, July and October: bare on straw, in fresh green, in full green, and in yellow, orange and red](look/year.jpg)
+![The same trees and lawns beside Central Park on four days: bare on lawns of straw, with their first leaves, in a fresh green, and in yellow, orange and red](look/year.jpg)
 
-*Grand Army Plaza in New York on 1 January, 6 May, 21 June and 24 October. © OpenStreetMap contributors, Overture Maps Foundation. Heights of the ground: U.S. Geological Survey. Full credits stand in [sources.md](sources.md).*
+*Grand Army Plaza in New York on 1 January, 20 April, 6 May and 8 November. © OpenStreetMap contributors, Overture Maps Foundation. Heights of the ground: U.S. Geological Survey. Full credits stand in [sources.md](sources.md).*
 
 - **Trees and lawns are as they are at that place on that date.** The light of a day says how far the year has come, from the latitude and from how far the body leans. So no recipe holds a calendar ([D-0246](decisions/0246-trees-and-lawns-follow-the-year.md)).
 - **Each tree has its own days, and its own colour in autumn:** yellow, orange, red or brown. Its leaves fall one after the other. Whatever runs to a point keeps its needles.
