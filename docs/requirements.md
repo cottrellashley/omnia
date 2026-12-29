@@ -2,7 +2,7 @@
 
 This page records what the owner of Omnia has asked for. It outranks every other page in the repository. Where the design disagrees with it, the design is wrong.
 
-The requirements were given on 27 and 28 December 2026. Words in quotation marks are the owner's own. Later words refine earlier ones, and where two disagree the later one wins. A new requirement from the owner is added here first, with its date, before anything else changes.
+The requirements were given from 27 to 29 December 2026. Words in quotation marks are the owner's own. Later words refine earlier ones, and where two disagree the later one wins. A new requirement from the owner is added here first, with its date, before anything else changes.
 
 ## The goal
 
@@ -13,6 +13,20 @@ The requirements were given on 27 and 28 December 2026. Words in quotation marks
 | R3 | The engine is a framework that takes away the need for the people who make assets to know how their work is used inside it. An artist brings "creativity and domain knowledge (how a river should flow and look and behave)" and does not need to understand the engine's optimisations and inner workings. "It just works" |
 | R4 | The purpose is to "forget about the mechanics and focus ENTIRELY ON THE DATA, the ASSETS and the rest", so that the world can be made rich and packed full of information |
 | R5 | The result should be "EFFICIENT, SMOOTH, CHEAP" and amazing to look at: a "very visually amazing yet pleasing model of the universe" |
+
+## How the parts serve the goal
+
+Given on 29 December 2026. These refine R1, R3, R21 to R26 and R67 to R70. The examples describe what the system must allow. They do not set an order for writing particular articles or making particular assets.
+
+| No. | Requirement |
+|---|---|
+| R71 | The owner wrote “Omnia is the VISION”. Its engine is a core part of the implementation. Omnia has two parts for the visitor. The Block Universe carries Views over what can be seen at a place, scale and date. Pages is an independent website inside Omnia. Together they must be able to hold all human knowledge |
+| R72 | Views can show physical processes, people, journeys, battles, societies and the reach of laws through time. A place or event can be a doorway into the world of ideas, the Mind. Pages can connect whole subjects through words, sources, pictures, diagrams, simulations and stories. An idea can be explored on its own |
+| R73 | A visitor can search in Pages and explicitly start a guided tour through time, scale, focus and the permitted angles. Pages can explain what is happening. A lesson on the seasons is an example. Sound and music can come later |
+| R74 | A node for a place, range of scales and time can gain or replace an experience independently. A better Earth and Moon impact can take the place of an early version. A choice of grass, brick, glass, a plant or an animal leads to the detail of that particular thing and can gain deeper detail over time |
+| R75 | Start with what is known and use rules to fill gaps. As evidence of the past arrives, let it replace the reconstruction for the part and time it covers. Keep compact facts separate from the shared assets, rules and animations, so a whole city can change by date without a stored film |
+| R76 | Make this purpose and the way it can grow clear to every contributor. Controls and access to world state make many experiences possible. Graphics and efficiency can keep improving as the contents grow |
+| R77 | A guided tour is scripted control of the Block Universe through its public API. The website can start it. An agent or a harness can do the same. The tour needs no article, website storage or website player. Given on 29 December 2026 |
 
 ## The core
 
@@ -164,7 +178,11 @@ The owner said plainly that these sit "ON TOP of the underlying engine and the c
 | R64 | Design: "The middle of the zoom". [D-0241](decisions/0241-typical-ground-for-a-whole-globe.md): one record for a globe, its climate by date, and the function that chooses. [D-0246](decisions/0246-known-ground-comes-before-the-climate.md): the maps of what did lie where, which come first. [D-0247](decisions/0247-towns-by-place-and-reach.md): where the towns lay. [D-0259](decisions/0259-a-typical-town-is-laid-out-by-rule.md): their streets and houses |
 | R67 | Design, “Lives long and short”. [D-0272](decisions/0272-buildings-by-date.md) |
 | R68 | [D-0272](decisions/0272-buildings-by-date.md) and the [building stage](../engine/stages/ground/buildings.ts). The chip works with the corners at the current date. |
-| R69 | A separate Pages module remains open. The building stage has no part in it. |
+| R69 | [Pages](handoff/pages.md) has its own module. The building stage has no part in it. |
+| R71, R72 | [What Omnia is for](why-omnia.md), [D-0274](decisions/0274-one-universe-and-pages.md) and [the design](design.md#what-sits-on-top) |
+| R73, R77 | [Scripted control](design.md#on-top-stories) and [the same tour from two callers](handoff/knowledge.md#what-would-prove-the-design) |
+| R74, R75 | [How an experience grows](why-omnia.md#how-one-place-gets-richer) and [the tests for replacement](handoff/knowledge.md) |
+| R76 | [Agent instructions](../AGENTS.md), [the build plan](plan.md) and [the handoff](handoff/README.md) |
 | R30 | [sources.md](sources.md), [review/](review/README.md) and [decisions/](decisions/README.md) |
 | R32 | [open-questions.md](open-questions.md) |
 

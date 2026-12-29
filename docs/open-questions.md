@@ -1,10 +1,10 @@
 # Questions for the owner
 
-Seven things are needed from the owner and cannot be assumed. Thirty more choices have an answer that the design has taken as assumed. Any of them can be changed by a word from the owner.
+Seven things are needed from the owner and cannot be assumed. Twenty-nine more choices have an answer that the design has taken as assumed. Any of them can be changed by a word from the owner.
 
 An agent reads this page before it starts. The column "Ask before" names the change or the part that first builds on an answer. The agent that builds it asks the owner about that answer, in plain words. The owner said that the build does not stop (R34), so while it waits the agent goes on with the answer taken here ([D-0052](decisions/0052-the-build-goes-on.md)). Before that change is built, another answer alters a few pages. After it, what stands under "If the owner answers differently" is built again.
 
-Last updated: 28 December 2026.
+Last updated: 29 December 2026.
 
 ## Needed from the owner
 
@@ -24,7 +24,7 @@ Until N1 to N3 are done, an agent can still build and test everything that needs
 
 Questions 1 to 8 shape the blocking fixes of the review, and each was shown to the owner with this answer on 27 December 2026. Questions 10 to 20 came from the reviews as well. Questions 21 to 24 are recommendations of the first design that the owner has not yet confirmed. Question 25 came from change 0002, question 26 from change 0003, questions 28 and 31 from a search for faults, question 32 from two papers on OpenSpace, questions 34 and 35 from the page that tells the [whole of Omnia](vision.md), and question 36 from the trial of today's Earth.
 
-Seven numbers are missing, because the owner's words of 28 December 2026 answer them (R37, R41, R44). They were 3, 5, 9, 27, 29, 30 and 33. [D-0090](decisions/0090-space-is-seen-in-perspective.md), [D-0091](decisions/0091-how-moving-feels.md) and [D-0092](decisions/0092-as-sharp-and-as-smooth-as-the-screen.md) hold the answers to the first six. The last was whether a globe is inked when it is seen from space. It is not.
+The owner answered earlier questions in [R37, R41 and R44](requirements.md). See [D-0090](decisions/0090-space-is-seen-in-perspective.md), [D-0091](decisions/0091-how-moving-feels.md) and [D-0092](decisions/0092-as-sharp-and-as-smooth-as-the-screen.md). Question 19 on the place of the Mind was resolved on 29 December by [R71 to R73](requirements.md#how-the-parts-serve-the-goal) and [D-0274](decisions/0274-one-universe-and-pages.md). The site owns meaning and uses the public engine controls.
 
 | No. | Question | Answer taken | Where it lands | If the owner answers differently | Ask before |
 |---|---|---|---|---|---|
@@ -43,7 +43,6 @@ Seven numbers are missing, because the owner's words of 28 December 2026 answer 
 | 16 | Which town and which material come first? | A town whose buildings have records with years, and a stone | Plan, milestones 1 and 4 | The plan names the owner's choice | The stone: part 1b. The town: milestone 4 |
 | 17 | Is a town dark at night? | It is lit by a stated convention: a dimmer, cooler light, and lamps where a recipe gives them | Design, "One surface, from orbit to a street" | Night is dark, with the Moon and lamps only | Change 12 |
 | 18 | The young galaxy stands in for the first star that becomes our black hole. Is that right? | Yes. Such a star can be shown as a marked example | Design, "The picture, with six refinements" | A first star is made a thing that can be chosen, marked as an example | Milestone 3 |
-| 19 | Is the world of the mind wholly on top? | Yes, through notices and actions. [Pages](decisions/0273-the-pages-window.md) already sits on top | Design, "What sits on top" | The engine gains a part for them, by a decision note | Milestone 2 |
 | 20 | May the rig send its numbers home from a visitor's machine? | No. Only the owner's laptops write files of numbers | Plan, "How the work is done" | The rig gains a way to send numbers, with the visitor's consent | Change 5, which is built |
 | 21 | What is the view near the ground? | Parallel, at 45°. Judged on the moving town, which is [here](https://omnia-zeta-six.vercel.app/look/) | Design, "One surface, from orbit to a street" | The tilt is data in a recipe already. Another fixed angle changes what the cook prepares for every prop | Change 6 |
 | 22 | Where is the top of the ruler? | On each date it ends where our part of the universe did then, seen as large as today's ([D-0192](decisions/0192-the-ruler-ends-where-the-whole-does.md)) | Design, "Into matter, and why the zoom never ends" | It ends at the width of today's universe on every date, and the first 72 of 126 seconds of history are black there | Change 9, which is built |

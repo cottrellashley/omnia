@@ -1,10 +1,12 @@
 # Omnia
 
-Omnia lets a person explore all of human knowledge at any scale and at any point in time. They zoom from the Planck length to the observable universe, and move the date from the Big Bang to now, in a browser.
+**One place to explore all human knowledge.** Follow a beam of light from the Sun into a leaf. Follow a journey across a map into the life of a person, then follow an idea from a letter into philosophy. Keep the thread of the question even when it takes you somewhere a map cannot go.
 
-This repository is its engine: a purpose-built engine for space, scale and time, drawn with WebGPU. It draws a block universe. Everything is prepared beforehand, nothing is simulated while a person watches, and the person only moves the view. The people who fill it with rivers, buildings, planets and data never have to learn how it works.
+[The vision](docs/why-omnia.md) brings two experiences together. Explore the **Block Universe** at any scale and date, with **Views** that reveal patterns, events and lives. Open **Pages** beside it to read, experiment and follow ideas. A guided tour uses the same public controls whether a website, agent or harness starts it. The purpose-built browser engine is one part of making that possible.
 
-**New here? Read [docs/handoff/README.md](docs/handoff/README.md) first.** It says how to run Omnia, how its parts fit together, what works and what is unfinished. Then [docs/vision.md](docs/vision.md) tells the whole of Omnia in one page: every scale in order, from the observable universe down to what a brick is made of, and what is decided, assumed and still open.
+**[Try Omnia](https://omnia-zeta-six.vercel.app/omnia/).** Open Pages by Search. Move the Earth’s seasons diagram to December. Read about the Moon and return. The article stays pinned while you travel to New York. [What works and what remains](docs/handoff/knowledge.md) separates this visit from the longer ambition.
+
+**Building Omnia?** Read [the purpose](docs/why-omnia.md), [the handoff](docs/handoff/README.md) and [the tour at every scale](docs/vision.md).
 
 ## Where it stands
 
@@ -31,14 +33,15 @@ An agent has no graphics chip, so a few things only the owner can do. [docs/open
 3. **Judge the look in motion.** You have chosen the look of the ground from stills, and [docs/look.md](docs/look.md) shows it. Left are [the cloud of the Sun](https://omnia-zeta-six.vercel.app/look/?show=cloud), and the way down to a brick once the engine draws it.
 4. **Choose the licences** before any outside data is added.
 
-Thirty more choices have an answer that the design has taken as assumed, so that work can begin. Read them in [docs/open-questions.md](docs/open-questions.md), and change any of them with a word.
+[Open questions](docs/open-questions.md) records which answers the design still assumes.
 
 ## The pages
 
 | Page | Holds |
 |---|---|
-| [docs/handoff/](docs/handoff/README.md) | All that an agent needs to take over. To be read first |
-| [docs/vision.md](docs/vision.md) | The whole of Omnia, scale by scale |
+| [docs/why-omnia.md](docs/why-omnia.md) | The reason to build Omnia. Start here |
+| [docs/handoff/](docs/handoff/README.md) | How to take over the work |
+| [docs/vision.md](docs/vision.md) | The Block Universe at each scale and its connection to Pages |
 | [docs/requirements.md](docs/requirements.md) | What the owner requires. It outranks everything else |
 | [docs/design.md](docs/design.md) | How the engine works |
 | [docs/look.md](docs/look.md) | How everything is drawn: ink and colour on the ground, with pictures |

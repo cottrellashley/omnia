@@ -1,5 +1,7 @@
 # Pages inside Omnia
 
+This guide describes the current reader. [The purpose](../why-omnia.md) and [the knowledge handoff](knowledge.md) explain how a future article can be independent of geography, how a View can link to it and when a Story may guide the world.
+
 Open **Pages** beside Search. The book opens only when asked. The other side of the window is still the live universe. Use **Following** to pin the page, move through space or time and press **Pinned** to follow again. Following a link inside a lesson pins the new article. Back and Forward belong to the reader. They restore its scroll position and the angle in the seasons figure.
 
 | Control | Effect |
@@ -23,7 +25,7 @@ Open the Earth. Drag the month control from June to December. Watch the light cr
 
 ## Add a lesson
 
-Use the stable thing id from a notice as the key in the chapter list. Give it a name, field, opening paragraph, question, explanation, sources and the ids of related lessons. An optional local function returns an element. It receives the saved number for this visit to the article and a function to save a new one. Keep drawing and controls inside that element. Stop work when the figure leaves the screen. The [seasons example](../../apps/omnia/pages/seasons.ts) has its own time, supports reduced motion and saves only an angle.
+For another lesson tied to a single existing thing, the first reader uses the stable thing id from a notice as its key. This shortcut is limited to those examples. Give abstract subjects their own identities as the library grows. Give it a name, field, opening paragraph, question, explanation, sources and the ids of related lessons. An optional local function returns an element. It receives the saved number for this visit to the article and a function to save a new one. Keep drawing and controls inside that element. Stop work when the figure leaves the screen. The [seasons example](../../apps/omnia/pages/seasons.ts) has its own time, supports reduced motion and saves only an angle.
 
 The four short science lessons are the Earth, Moon, Sun and Solar System. The Earth figure uses a circular orbit and enlarged bodies. Its months mark stages of the orbit. It illustrates the tilt and sunlight, without predicting positions for the date on the globe. Subjects without text show the names and links available from the view. A material can only have its own article once the view identifies it. The first four lessons load together. For a large library, split the index from lesson bodies and fetch the requested chapter.
 

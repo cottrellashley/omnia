@@ -1,20 +1,22 @@
 # Instructions for an agent working on Omnia
 
-Omnia is a browser engine that lets a person zoom from the Planck length to the observable universe, at any date from the Big Bang to now. It draws a block universe: everything is prepared beforehand, nothing is simulated while a person watches, and the person only moves the view.
+**Omnia is the vision.** One place to explore all human knowledge. A visitor travels through the **Block Universe with Views** and explores ideas in **Pages**, a website in its own window. A View can lead to a subject, and a subject can offer a visit. Either part is useful on its own. Read [what Omnia is for](docs/why-omnia.md) first.
 
-**The engine is being built.** The plan is complete, and your job is to build it one change at a time.
+The engine is a core part of how we make this possible. It draws a world from facts, rules and reusable assets at the requested date and scale. The world must give the same answer whether someone arrives directly or by travelling. Keep subjects and explanations in content and the site. Keep the engine able to serve the next author.
 
-**If you have never seen Omnia, begin with [docs/handoff/README.md](docs/handoff/README.md).** It says how to run and publish it, how its parts fit together, what works, what is unfinished in order of importance, and what the owner has decided. Beside it lies a page for each topic, by the agent that worked on it.
+**Working on Omnia** means following the owner's current priority. Explain what a visitor can discover or what another author can now add or replace. A beautiful example should show how the next example works. Check [what exists and what is missing](docs/handoff/knowledge.md) before treating an example in the vision as a feature, a task or a promise already met.
+
+**A guided tour is a script using the public controls of the Block Universe.** The website, an agent and a test harness are peers. The script can come from outside the site or be generated as it runs. Keep it usable with Pages absent. Any explanation or audio is optional.
 
 ## Start here, every session
 
-1. Read [docs/status.md](docs/status.md). It says where the build stands, which change is next, and what waits on the owner.
+1. Start with [the purpose](docs/why-omnia.md), then [the handoff](docs/handoff/README.md) and [current work](docs/status.md). The owner's latest direction takes priority over the backlog. For an assigned task, stay with it.
 2. Read the page of that change in [docs/changes/](docs/changes/README.md), and the sections of the design it names.
 3. Read [docs/open-questions.md](docs/open-questions.md). If the change rests on an answer marked "ask before" that change, ask the owner first.
 4. Do the change. Then add its page to `docs/log`, and update `docs/status.md` where it is no longer true, before you stop.
 5. Leave behind what the next agent needs. If you know something about a topic that stands nowhere yet, write it into the page of that topic in [docs/handoff/](docs/handoff/README.md) (R65).
 
-On your first session, read [docs/vision.md](docs/vision.md) before all of these. It tells the whole of Omnia in one page, scale by scale, for somebody who knows nothing about it. Then also read [docs/requirements.md](docs/requirements.md) in full, the lead of [docs/design.md](docs/design.md), and [docs/plan.md](docs/plan.md) as far as "Milestone 1".
+On your first session also read [the owner's requirements](docs/requirements.md), [the tour at every scale](docs/vision.md), the lead of [the engine design](docs/design.md) and [the plan](docs/plan.md) as far as “Milestone 1”.
 
 ## What outranks what
 
@@ -27,11 +29,11 @@ On your first session, read [docs/vision.md](docs/vision.md) before all of these
 
 If two pages disagree, the higher one wins. Fix the lower one in the same change, and say so.
 
-`docs/vision.md` tells what these pages say, and decides nothing. Where it differs from one of them, mend it.
+`docs/why-omnia.md` explains the purpose. `docs/vision.md` describes the experience at each scale. Both summarise the owner’s requirements. Where either differs from the requirements, mend it.
 
 ## Rules that are never broken
 
-- **The three fixed constraints.** A person only zooms, turns two angles and moves the date. The ground is always seen at one fixed tilt. Only certain things can be chosen. Do not add a free camera, a second tilt, or any other way to move.
+- **The three fixed constraints on travel in the Block Universe.** A person only zooms, turns two angles and moves the date. The ground is always seen at one fixed tilt. Only certain things can be chosen. Do not add a free camera, a second tilt, or any other way to move the world. Stories use the same controls. Figures and simulations inside Pages can have their own controls and clocks.
 - **No number is called measured unless a file in `docs/measurements` holds it.** Every limit is a proposal until a laptop has measured it. You have no graphics chip, so you cannot measure speed. Say "proposed", "estimated" or "not measured".
 - **The engine knows kinds, and never things.** No id from the block, and no number of our own world, goes into `engine/`, `cook/`, `contract/` or `kit/`. If you are about to write code for the Earth, a river or one happening, stop: it belongs in a recipe.
 - **The folder lines hold.** The table in `docs/plan.md`, "The repository", says what each folder may use.
@@ -105,7 +107,9 @@ Do not quietly build something else.
 | You want | Read |
 |---|---|
 | Where to begin, and what is unfinished | `docs/handoff/README.md` |
-| The whole of Omnia, from the observable universe to a material | `docs/vision.md` |
+| The purpose of Omnia | `docs/why-omnia.md` |
+| How the universe, Views and Pages fit together | `docs/handoff/knowledge.md` |
+| The Block Universe at every scale | `docs/vision.md` |
 | What the owner asked for | `docs/requirements.md` |
 | How the engine works | `docs/design.md` |
 | How everything is drawn: washes, shade, lines and marks | `docs/look.md` |

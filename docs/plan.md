@@ -1,5 +1,7 @@
 # Omnia engine: the build plan
 
+[Omnia is the vision](why-omnia.md). This plan orders work on its engine. The [knowledge handoff](handoff/knowledge.md) covers the website, Views, the Mind and Stories. Their needs inform the public controls from the start. A milestone for an engine capability is separate from a decision on which city, subject or lesson should come next.
+
 Revised on 28 December 2026, after three independent reviews. Every limit in it is a proposal until a laptop has measured it. It sets an order and the test that ends each step, and gives no dates.
 
 Build one thin thread through the whole engine first, then make one stage rich at a time. From the first day, every asset enters through the recipes that a stranger will later use, and every decision is tested without a graphics chip. Speed is claimed only from real laptops, and the look is tried in motion before any limit is set.
@@ -7,6 +9,8 @@ Build one thin thread through the whole engine first, then make one stage rich a
 This plan follows [design.md](design.md). The pass marks are in [gates.md](gates.md), the limits in [limits.md](limits.md), the next pieces of work in [changes/](changes/README.md), and where the build stands in [status.md](status.md).
 
 ## What the engine is for
+
+A guided tour is a script using the same public controls as any caller. The site, a harness and an agent can each initiate it. The authored data described later is one option for accompanying a tour. No tour storage in the website is required ([R77](requirements.md#how-the-parts-serve-the-goal)).
 
 The engine exists so that everyone after it can forget the mechanics and think only about data and assets. Seven goals say what that means, and each has a test that decides whether it is met.
 
@@ -17,7 +21,7 @@ The engine exists so that everyone after it can forget the mechanics and think o
 | Any scale, at any date | Every width is open at every date, from the smallest up to the whole as it was then, and any date opens directly. Where nothing is known, typical ground is shown and marked | The cook's check of date and scale passes. 10,000 random views agree with the oracle |
 | One universe | One date, one look, and crossings that match in scale and in time | Equal plans by three routes to one view. Both sides of every sort of crossing are compared |
 | All of human knowledge can join | Data from strangers meets by place and time, each with its source and its rights | Two unrelated sets, added by recipe, appear together and keep their sources |
-| Things can be built on top | The engine tells what it shows, and takes every command as an action. A Spotlight, lenses and stories need nothing else, and are not part of the engine | One of each is built in the site, and nothing in the engine changes |
+| Things can be built on top | Pages, Views and Stories can use the public state and controls. The engine remains independent of the subject | Once the common controls exist, add a cue in Pages, a View and a Story without changing the engine |
 | Nothing is special to the engine | The engine knows kinds and never particular things. Any thing or happening can be added, changed or taken out as content | No id from the block and no number of our world is in the code. A second, made-up world runs unchanged. Adding a happening rebuilds exactly the pages that the cook predicts |
 
 Three constraints are fixed and the plan relies on them. A person only zooms, turns two angles and moves the date. The ground is always seen at one fixed tilt. Only certain things can be chosen.
@@ -38,7 +42,7 @@ Milestone 0 builds what will tell us whether the engine is right, fast and beaut
 | 1a. One join | A mark in a system that grows into a globe, at two dates, in two tiny worlds | Equal plans by three routes. The parent stands alone. One crossing in scale and one in time pass their marks |
 | 1b. Down | The turn to the fixed tilt, one inked tile of a town, typical ground, water, one stone to the last diagram | Every doubling from a system down has a picture, going in and coming out. The strokes hold still |
 | 1c. Time, and the rest | Lives that come and go, the looks for speed, Deep space and the top of the ruler, the notices and actions in full, the bench | Every doubling of the ruler has a picture. The five exits listed under milestone 1, and the contract frozen at version 1 |
-| 2. The Earth from orbit | The far levels of the Surface stage, the line of time, lenses, and one of each thing on top | Any date since the birth of the Earth opens directly and runs smoothly |
+| 2. The Earth from orbit | The far levels of the Surface stage, the line of time and examples of Pages, Views and Stories | Any date since the birth of the Earth opens directly and runs smoothly |
 | 3. Up and out | The System and Deep space stages, and two happenings made to the full standard | A person goes out to the whole ruler and back, at any date, and no crossing fails its mark |
 | 4. Down to a street | The near levels, and one town through its years | The town is watched as it grows, within the room, on both laptops |
 | 5. Everywhere | The library of specimens, and typical ground for every kind of cover | The check of "always" passes for the whole block, and nothing in it is "not made yet" |
@@ -71,6 +75,8 @@ The first trial opens **the whole Earth at satellite scale** and goes down to bu
 4. **The shared words are few, and change by a written decision.** The contract is at version 0 while the thread is built, and changes by a short note. Version 1 is frozen at the end of milestone 1. From then on a change arrives with its reason, its tests, and what it does to recipes that already exist.
 
 ## The repository
+
+The table includes planned folders. The first reader and lessons live in [`apps/omnia/pages`](handoff/pages.md). The `top/` entry describes the intended home for authored data.
 
 The repository gets one folder for each part of the design, and a test keeps the lines between them. Decision notes [D-0007](decisions/0007-folders-and-threads.md), [D-0014](decisions/0014-the-one-command.md), [D-0018](decisions/0018-the-chip-layer.md), [D-0019](decisions/0019-the-rig.md), [D-0020](decisions/0020-where-the-pages-are-published.md), [D-0045](decisions/0045-what-the-one-command-lets-through.md), [D-0053](decisions/0053-one-door.md) and [D-0054](decisions/0054-the-engine-is-joined.md) give the reasons.
 
@@ -235,7 +241,7 @@ The things named in these milestones are first contents, chosen to prove a stage
 
 | Milestone | Made rich | Recipes opened | It ends when |
 |---|---|---|---|
-| 2. The Earth from orbit | The far levels of the Surface stage. Histories laid over each other: land carried on its plates, ice that grows, borders that jump. Where animals lived, dinosaurs among them, and the first civilisations. The line of time in full. Names, by the system that a note has chosen. As proof of the core, built on top: a first Spotlight, the evolution lens, and one story with music | A map on a globe. A set of data. The templates for a coast and a route | Any date since the birth of the Earth opens directly and runs inside the limits, with the site on top. Two unrelated sets show together, each with its source and its rights. The Spotlight, the lens and the story needed no change in the engine |
+| 2. The Earth from orbit | The far levels of the Surface stage. Histories laid over each other: land carried on its plates, ice that grows, borders that jump. Where animals lived, dinosaurs among them, and the first civilisations. The line of time in full. Names, by the system that a note has chosen. Prove the core with a Spotlight cue in Pages, a View of evolution and a Story. Audio can follow | A map on a globe. A set of data. The templates for a coast and a route | Any date since the birth of the Earth opens directly and runs inside the limits, with the site on top. Two unrelated sets show together, each with its source and its rights. The Spotlight cue, the lens and the Story needed no change in the engine |
 | 3. Up and out | The System and Deep space stages. Two happenings made to the full standard: the cloud of the Sun, and the birth of the Moon. The labelled diagrams at the top of the ruler. The look at speed for bodies, swarms, clouds and prepared happenings. A black hole, with its bending of light | A body, a swarm, a cloud, lines, a clip. The template for an impact | A person goes out to the whole ruler and back at any date, and no crossing fails its pass mark. The owner calls both happenings stunning, at rest and at speed |
 | 4. Down to a street | The near levels: heights, cover, props, bands drawn as a map-maker draws them, and shadows. One town through its years, with buildings that come and go, and a neighbouring town that vanishes | Ground. A prop. The templates for a river, a road and a building | The town is watched as it grows, within the room, on both laptops. Dragging the date through its busiest century fetches only the short bands. Inked lines hold still through a change of band. The owner finds that each band of the town reads well at its own width |
 | 5. Everywhere | The library of specimens, for living kinds and for materials, down to the rungs they share. Typical ground for every kind of cover and age. A change of state at the scale of a specimen: ice that melts | A specimen | The check of "always" passes for the whole block, and nothing in it is "not made yet" |
@@ -254,7 +260,7 @@ The engine is finished when the people who fill it never have to learn it. Five 
 | Somebody with data | Rows with a time and a source, a place where there is one, the rights, and a recipe for the set | Tiles, the index, how it is drawn |
 | Somebody who knows a subject | What they know of a river, a building or an impact, through its template: where and when, how sure, the sources and the rights | Which kinds it becomes |
 | Somebody who makes an asset | A model, the numbers that vary, phases with their dates, what each part is made of, and a recipe | The tilt, levels, loading, light, shadows, the look, crossings |
-| Somebody who builds on top | A cue, a lens or a story: words and pictures, a journey of stops, and music with the right to use it | How the engine knows what is on the screen, moves the view or loads ahead |
+| Somebody who builds on top | A subject and its links, a sourced View or a Story with stops, explanations and optional audio with the rights to use it | How the engine knows what is on screen, moves the view or loads ahead |
 | The builders of the engine | A new kind, a new template or a new look, with its tests | Nothing is hidden from them |
 
 A look is written by the builders. A stranger brings numbers and patterns for a look that exists, and no shader code, until looks are opened through review (assumed: question 13).

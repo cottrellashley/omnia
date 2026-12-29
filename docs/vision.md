@@ -1,8 +1,8 @@
-# The whole of Omnia
+# The Block Universe at every scale
 
-Omnia is one universe in a browser. A person can zoom in it from everything that can be seen down to what a brick is made of, and on to the smallest length that physics can speak of. They can do so at any date from the Big Bang to now.
+**[Omnia is the vision](why-omnia.md).** One place to explore all human knowledge. A visitor can travel through the Block Universe with Views and follow ideas in Pages. Together they connect a question with the world it concerns. The engine makes the journey possible.
 
-This page tells all of it in one place, for somebody who knows nothing about it yet. **Read it first.** It goes through every scale in order, from the observable universe down to a material and below. At each one it says what a person sees and can do, how it looks, how time behaves, what is stored, what is made by rule, what is loaded, and how one scale hands over to the next.
+This is the detailed tour of the Block Universe. It goes through every scale in order, from the observable universe down to a material and below. It says how time behaves, what is stored or made by rule, and how one scale hands over to the next. [How the world and knowledge fit together](handoff/knowledge.md) describes the other direction, from an idea into the world.
 
 **It decides nothing.** The owner's words are in [requirements.md](requirements.md), and [design.md](design.md) says how the engine works. Where this page differs from either, that page is right, and this one has to be mended.
 
@@ -47,6 +47,8 @@ What is said here of the state of the work is that of 28 December 2026. [status.
 
 ## Omnia in two minutes
 
+**A way in through an idea.** A visitor can start with a letter or a theorem. A View might show a writer’s journeys. Pages might follow an argument into logic without moving the map at all. A guided tour can bring the visitor back into the world. A script can also drive the same tour without the reader. The paragraphs below describe the intended experience. [The handoff](handoff/knowledge.md#what-works-today) separates it from what works today.
+
 **A way in.** It begins with everything that can be seen: a web of galaxies that turns under the hand. The wheel goes in, and one galaxy grows out of the web, golden in the middle and blue along its arms. Its stars come apart and pass by on all sides. One of them is the Sun, with planets on faint trails of light. One blue point becomes a globe, with clouds, a thin rim of air and a dark side. Over New York the globe lays itself flat and turns into a drawing. The harbour comes up, then the streets, then the towers with their shadows. One house fills the picture, then one wall, then one brick. The brick opens, and the way goes on through its grains, its crystals and its molecules to one atom, and past it.
 
 **A way through time.** The same person stays where they are and moves the date. Over New York the towers go, and lower brick houses stand in their place. Then there are a few timber houses, then woods and marsh. Over the whole Earth ice comes and goes, and the lands drift together. Among the planets the Earth is first a molten ball, then dust in a disc, then part of a cloud. At the scale of the universe everything draws together, back to the first instant.
@@ -55,8 +57,8 @@ What is said here of the state of the work is that of 28 December 2026. [status.
 
 **Four things make this possible.**
 
-- **Nothing runs while a person watches.** Omnia is a block universe: all of space and all of time are there already, prepared beforehand. The person only moves the view through it.
-- **A person can do four things:** zoom, turn, pick a thing, and move time. So the engine has to be very good at four things, and at nothing else.
+- **A date can be opened directly.** The engine evaluates the prepared facts and rules for that date. It can build geometry, move shadows and draw change without simulating every earlier moment. An experiment in Pages can run on its own clock.
+- **Travel has four controls.** Zoom, turn, pick a thing and move time. A Story uses those same controls. An article or a diagram has its own interactions.
 - **Near the ground everything is seen from one fixed angle.** So only what that angle sees has to be made, loaded and drawn.
 - **Few facts are stored, and rules make the rest out of them.**
 
@@ -131,9 +133,9 @@ These are the owner's own examples (R55). They hold the lower half to more than 
 
 These twelve rules hold from the whole universe down to the last diagram. Whoever builds a scale keeps all of them.
 
-1. **There are four controls, and no others.** The wheel zooms. A drag turns what is at the centre by two angles, or slides the ground. A click picks a thing. The line of time moves the date. All four work alike everywhere ([design](design.md#how-a-person-moves)).
+1. **Travel in the universe has four controls.** The wheel zooms. A drag turns what is at the centre by two angles, or slides the ground. A click picks a thing. The line of time moves the date. All four work alike everywhere ([design](design.md#how-a-person-moves)).
 2. **The width and the date do not pull on each other.** Moving the date never changes what is chosen, and zooming changes no date. Only the widest picture follows the date: it is as wide as the universe was then, so a view of all of it grows along ([D-0192](decisions/0192-the-ruler-ends-where-the-whole-does.md)).
-3. **Everything sits in one tree, and the tree grows.** The universe holds galaxies, a galaxy holds stars, a star holds planets, a planet holds towns, and a town holds buildings. All of them are made of materials, which hold crystals, molecules and atoms. A thing is in the tree from its birth to its end, so at the Bang there is only the whole. A new thing can go between any two others (R45), such as an arm between a galaxy and its stars, and only the recipes of those two have to be touched ([D-0028](decisions/0028-a-thing-between-two-others.md)).
+3. **The physical tree changes with time.** The universe holds galaxies, a galaxy holds stars, a star holds planets. What can be chosen depends on the date. An author should be able to put an arm between a galaxy and its stars (R45). [Light and visibility across that insertion](contract-gaps.md) remain open. The [world of ideas](why-omnia.md) can have connections in many directions.
 4. **Each thing has a scale and a flow of time of its own** (R41). It counts places from its own middle, so the numbers stay exact at any size. It may say how fast time is best watched there.
 5. **The same place at the same date gives the same picture,** whether a person came there from a later date, from an earlier one or by a link (R47).
 6. **There is always a way in, and always a way out** (R7). No zoom ends at a wall. Where nobody has made the next piece yet, the view says "not made yet". Where nothing is, it says "nothing here".
@@ -450,7 +452,7 @@ Here is the heart of the lower half. It answers one question: what stands at thi
 
 ### One function
 
-The owner's words for it are "function ( state ) -> output". The state is always the Earth as it was measured today. The function holds a set of rules that lead back from there. Give it a place and a date, and it gives a list of what stands there: which asset, where, and how large. The engine then draws that list, and always properly.
+The owner’s words for it are “function ( state ) -> output”. Today’s survey is a starting point. Evidence for the place, period and particular fact takes precedence over a reconstruction (R75). The function holds a set of rules that lead back from there. Give it a place and a date, and it gives a list of what stands there: which asset, where, and how large. The engine then draws that list, and always properly.
 
 ```
 what stands there  =  rules( facts of today, dated records, ways of building, place, date )
@@ -831,7 +833,7 @@ People and traffic need no data of their own. A rule places them by the date, th
 | Stored | One record for each material: its names, its states, its outside at several sizes, and where the way down begins ([D-0110](decisions/0110-what-a-thing-is-made-of.md)) |
 | Made by rule | The pattern of pores, chips and grains |
 | Loaded | One small page, shared by everything on the Earth that is made of it |
-| How far it is | Built: the records of materials and states, and one brick in a real wall of SoHo that opens and can be turned. Being built: that any wall, roof or street leads down for whoever only turns the wheel. Tried: seven materials on the very face that was clicked, in the local journey. They are patterns on the wall and do not open |
+| How far it is | Built: the records of materials and states, and one brick in a real wall of SoHo that opens and can be turned. Built: [a descent from the surface under the centre](handoff/into-matter.md), sometimes by inference. Tried: seven materials on the very face that was clicked, in the local journey. They are patterns on the wall and do not open |
 
 **How it opens.** Between about 45 and 6 cm the block takes over the wall from its middle outward. Every pixel shows either the wall or the block, and never a blend. The first picture of the block is the last picture of the wall. Only when the block has the whole picture do the two angles come free.
 
@@ -1023,17 +1025,17 @@ Everything that is drawn is of one of **eleven kinds**: a map on a globe, ground
 
 ## What comes on top
 
-These are what all of it is for in the end, and none of them is part of the engine. They hear what is shown, and they act by the same actions as a person ([design](design.md#what-sits-on-top)). The owner wants solid ground first, so they come later.
+**Views and Pages are central to Omnia.** They use the notices and actions at the [public boundary](design.md#what-sits-on-top). The first reader works. The table describes the intended whole. [What is live](handoff/knowledge.md#what-works-today) should guide an implementation.
 
 | What | What it does |
 |---|---|
-| The Spotlight | One panel beside the picture that shows what is most worth noticing in it: words, a picture, a small live diagram, always with a source. It can offer a place, a date or a way down, and the person decides |
-| Lenses | Named ways of looking: the paths of animals over the globe while the tree of life grows beside it, how people moved, who voted for what, borders |
-| Stories | A path through scale and time, with music and words. Anyone can make one. Any touch stops it, and the view is the person's again. The first is to lead from the galaxy to the Solar System, the Earth and the Moon, then through life and the drifting lands to the first farmers and the map of history |
+| Pages | The independent website inside Omnia. A visitor follows the world or pins an article, explores ideas and sources, runs a model or starts a guided journey. The proposed Spotlight chooses a relevant cue inside Pages |
+| Views | A life, a battle, animal migration, the reach of a law or a changing border, shown where place, date and scale support it. A lens selects the layers. A feature can lead to its sources and subjects |
+| Guided tours and Stories | A script drives the public controls. A website, an agent or a harness can start it. A Story can accompany it, with or without sound. The visitor can take over |
 | A small map | A chart in a corner, by scale and by how complex things are. Whoever points at a sort of thing on it finds its kinds, and goes there with one click |
 | Sets of data | Anything with a place, a time and a source, laid over the ground. Two sets by strangers meet by place and date alone |
 | Guides and agents | They use the same actions as everybody else, so an agent can show somebody round |
-| Reading pages, and a world of ideas | Asked for in an earlier plan. They sit on top as well (assumed). Ask the owner before building them |
+| The Mind | The subjects and links explored through Pages. An idea can be reached from several places and dates or explored without any physical location |
 
 ## Decided, assumed and open
 
@@ -1094,8 +1096,8 @@ As of 28 December 2026. [status.md](status.md) is always newer.
 | The bridge | The way from a camera's light to ink, the lean of the eye, the city that rises out of its picture | | Designed: the proof on two laptops |
 | The near ground | The middle of New York with every building, its trees, boats, cars and people, blocks for wide views, walls down to single bricks, five themes | One neighbourhood of New York through its years | Being built: all five boroughs, in a pack of their own |
 | Facts, records and rules | Years for single buildings. The function itself, in `tools/past`, for all five boroughs at any date since the first town | The growth of the whole city, with its shores, bridges and harbour, from a few maps and the year. Two rules, held against the true past of London and of 18 other towns | Being built: the past of the city on the public page. Designed: a library that chooses by place and date. Not found out yet: how a wood and a river change by rule |
-| Matter | Records of materials, states and samples, the drawing of samples, one brick that opens in a real wall, pond water and granite to the end of the ruler | Seven materials on the face that was clicked | Being built: a way into matter below any wall, roof or street, and the steps below a brick |
-| On top | The actions and the notices, and a page with names, a ruler, a line of time and settings | | Designed: the Spotlight, lenses, stories |
+| Matter | [Samples and descent](handoff/into-matter.md) from a chosen material or the surface under the centre, including a SoHo brick | Seven materials on a clicked face in the separate trial | Identifying each exact sample for the reader remains open |
+| On top | Public actions and notices, search for world things, settings and [the Pages reader](handoff/pages.md) | | Open work includes subject search, knowledge Views and visitor-controlled Stories |
 
 **Measured: nothing.** The measuring page is built, and no measure laptop has run it. The owner tried the first globe on a MacBook Pro, which is no measure laptop, and called it "very nice and smooth". A test holds it to the work that it took on that day ([D-0071](decisions/0071-the-speed-that-was-liked.md)).
 

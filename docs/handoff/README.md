@@ -1,15 +1,15 @@
 # Taking over Omnia
 
-This page is for an agent or a person who has never seen Omnia and has nothing but this repository. It says what Omnia is, how to run it and publish it, how its parts fit together, what works, what is unfinished and in which order to go on.
+**[Omnia is the vision](../why-omnia.md).** Read that first. Then use this guide to run Omnia, find the work already done and decide how your assignment helps someone explore the world or an idea.
 
 It was written on 29 December 2026, when some 20 agents built side by side and any of them might have to stop. Each topic gets [a page of its own beside this one](#the-pages-beside-this-one), by the agent that worked on it. Where this page and the code differ, the code is right. Mend the page.
 
 ## Read this first
 
-1. This page.
-2. **Look at it.** Open [Omnia](https://omnia-zeta-six.vercel.app/omnia/) in Chrome on a laptop. Turn the wheel down over New York until you are inside a brick, and then all the way out to the whole universe. Press play, and pick dates on the line of time.
+1. [What Omnia is for](../why-omnia.md) and [what works today](knowledge.md#what-works-today).
+2. **Try the two parts together.** Open [Omnia](https://omnia-zeta-six.vercel.app/omnia/). Pin the Earth lesson in Pages. Travel into New York and resume following. Go down into a brick, back out to the universe and move the date at several scales. Notice when the reader knows the subject and when it has only a name.
 3. [AGENTS.md](../../AGENTS.md): the rules that every change keeps. They are short.
-4. [The whole of Omnia](../vision.md): every scale from the universe to an atom, and what is decided, assumed and open.
+4. [The Block Universe at every scale](../vision.md) describes what is decided, assumed and open.
 5. [What the owner requires](../requirements.md). The owner's words outrank every other page.
 6. The page of the topic that you take over, below.
 
@@ -17,11 +17,11 @@ It was written on 29 December 2026, when some 20 agents built side by side and a
 
 ## What Omnia is
 
-One model of the universe in a browser, at any scale and at any date. A visitor zooms from the observable universe down to the atoms of a brick, and moves time from the Big Bang to now. It is a **block universe**: all of it is prepared beforehand, nothing is simulated while somebody watches, and a visitor only moves the view. So any place on any date looks the same whichever way one came.
+The Block Universe carries Views that show what matters at a place, scale and date. Pages is the independent website in which a visitor can follow ideas, read and experiment. The [knowledge handoff](knowledge.md) separates the working reader from the intended Views, subject search and guided Stories.
 
-It is an engine of its own, written in TypeScript and WebGPU. It knows kinds of things and never a certain thing. All that is true of our own world stands in recipes, which are plain text.
+Omnia uses a purpose-built TypeScript and WebGPU engine. It knows kinds of things. A particular planet, city or historical account belongs in content. A story about a person should be possible without writing an engine for biographies.
 
-**What the owner wants next** is one whole piece that works from end to end (R63): from the Big Bang down to the satellite view of the Earth, moving as [Cosmoscope](https://www.cosmoscope.space) does, and from there into all of New York, down to what its walls are made of.
+**The existing route through the engine** runs from the Big Bang to the satellite view of Earth and through New York to materials (R63). It tests whether the whole thing holds together. The point of the city is that another city, date or surface can follow using the same machinery (R56, R64, R67).
 
 ## Run it
 
@@ -122,6 +122,12 @@ These stand until the owner says otherwise. The numbers lead to the owner's word
 
 ## What is unfinished, in order of importance
 
+**Start with the owner's current task.** Use [the purpose](../why-omnia.md) to judge how it helps a visitor or an author. The following list orders engineering work within the existing route. A blocked data import does not hold up work on the rest of Omnia.
+
+**The connection between knowledge and the world** is a shared concern throughout. Pages can already follow a named subject. Independent subject links and search, dated Views with sources, and initiating a guided tour from the reader are still ahead. The same controls are available to scripts independently of Pages. [What would prove the design](knowledge.md#what-would-prove-the-design) gives concrete examples. The availability of an example does not set the next assignment.
+
+**Engineering work on the existing route**
+
 1. **All of New York since 1624 on the public page.** The five boroughs are cooked as a pack of 472 MB. It has to be put at a release of this repository with the tag `new-york`, which only the owner can do. Until then no visitor sees more than the middle of the city, or any of its years between 1624 and today. [CONTRIBUTING.md](../../CONTRIBUTING.md#a-whole-city-in-a-pack) says how a pack is made anew. A change to `cook/ground`, `cook/lives` or `content/new-york/town.pack` gives the pack another name, and then it has to be cooked and put there again.
 2. **Pieces that come late over a real line.** On the way into New York about a third of the pictures lack a piece for a moment ([slowest.md](../slowest.md)). This is what a visitor notices most.
 3. **The joins that do not hold yet.** [handovers.md](../handovers.md) has one line for each place where one scale or moment gives way to the next. Those that say "No" or "Nearly" are open.
@@ -129,8 +135,7 @@ These stand until the owner says otherwise. The numbers lead to the owner's word
 5. **Any place on any date** (R64). The ground of the whole Earth is made by rule since pull request 221, and wild nature stands on it, with fields, lanes, villages and towns wherever people lived. Rivers and high mountains are missing there, and in dry lands its colours are not those of the globe above it ([the list](the-core-and-made-ground.md)).
 6. **Life and people on the globe** (R18, R55): animals and their ways, peoples, towns that grow, and borders with their sources. The first towns of the world stand there by name. The rest is not begun.
 7. **More to enter in space** (R11): a black hole and a neutron star.
-8. **What sits on top** (R21 to R24): the tile that says what one looks at, layers over the globe, and stories with music. The actions and notices that they need are built. None of them is begun.
-9. **The contract at version 1,** and a try by a stranger who adds an asset without help ([plan.md](../plan.md), milestones 1 and 6).
+8. **The contract at version 1,** and a try by a stranger who adds an asset without help ([plan.md](../plan.md), milestones 1 and 6).
 
 ## Known faults
 
@@ -165,6 +170,7 @@ They were gathered into `main` on 29 December 2026, and all the work that they t
 | Page | Topic |
 |---|---|
 | This page | Where to begin |
+| [knowledge.md](knowledge.md) | How physical things, dated Views, the Mind, Pages and guided Stories fit together. What works and the missing parts |
 | [pages.md](pages.md) | Read alongside the universe, pin an article, or add an interactive lesson |
 | [joins.md](joins.md) | How each scale and each moment gives way to the next: how to look, where each join is set, what usually is the cause of a fault, what is open |
 | [details.md](details.md) | What is wrong or dull in Omnia, found by going through all of it, and how to look for more |

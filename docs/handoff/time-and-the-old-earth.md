@@ -65,7 +65,7 @@ The dates come from the [geology of the New York region](https://www.usgs.gov/ge
 
 ## Still to come over from context-space
 
-Its pages, lessons, guide and mind stay there by R24. What is left of its content, all on the branch `claude/project-thread-wdtdrm` in `content/`:
+The previous project's code stays there. [Omnia has its own reader](pages.md), and [the world of ideas](knowledge.md) belongs in its scope. The potential source material below is on the branch `claude/project-thread-wdtdrm` in `content/`.
 
 - **People, by date and place**: battles, books, countries with their borders, earthquakes, the plague, ship passages, musicians, and people from Italy in America (`content/data`). Omnia has the great moments and, from pull request 218 on, some 8,300 towns. None of the rest is there. It would come as happenings and as thin maps, once there is a scale at which it can be seen.
 - **The Moon's heights and lava plains at 15 dates** (`content/fields`), from 4,350 to 3,050 million years ago. Omnia tells its history by looks and by four named moments.
