@@ -84,6 +84,7 @@ fn through_air(air: Air, start: vec3f, way: vec3f, first: f32, last: f32, lamp: 
     taken += half;
     comes += exp(-taken - stops * lies.x - air.haze * lies.y) * (clear_on * here.x + haze_there * onward * here.y);
     taken += half;
+    if at + 1 == many { break; }
   }
   return Way(comes, exp(-taken));
 }
