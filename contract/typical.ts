@@ -24,7 +24,7 @@ import {
 import type { Terms } from './release.ts';
 import { type Suits, suits } from './suits.ts';
 import { type Life, lifeOnGround } from './time/life.ts';
-import { type TypicalTowns, typicalTowns } from './towns.ts';
+import type { TypicalTowns } from './towns.ts';
 
 /*
  * The ground of a whole globe where nobody has told of any: typical ground.
@@ -53,7 +53,7 @@ export interface TypicalGround {
   /** What the parts of those things are made of, such as the leaves of any tree, as a piece of ground says it. */
   readonly parts: readonly PartMadeOf[];
   readonly kinds: readonly KindOfGround[];
-  /** What the towns on it are like, if there are any. */
+  /** What the towns on it are like. A recipe of their own says it. */
   readonly towns?: TypicalTowns;
   readonly evidence: readonly Evidence[];
 }
@@ -147,7 +147,13 @@ const yes: Reader<boolean> = (given) => {
   return refuse(given, 'Give true or false.');
 };
 
-export function typicalGround(terms: Terms): Reader<TypicalGround> {
+/** Typical ground as its own recipe tells of it. */
+export type TypicalGroundInRecipe = Omit<TypicalGround, 'towns'>;
+
+/** So many covers a globe can have, and so many of them one kind of ground. Each of them is a layer of its own. */
+export const [MOST_COVERS, MOST_OF_A_KIND] = [32, 4] as const;
+
+export function typicalGround(terms: Terms): Reader<TypicalGroundInRecipe> {
   const thing = record<TypicalThing>({
     name,
     look: name,
@@ -188,7 +194,7 @@ export function typicalGround(terms: Terms): Reader<TypicalGround> {
     ),
     ...suits,
   });
-  const fields = record<TypicalGround>({
+  const fields = record<TypicalGroundInRecipe>({
     of: { field: 'typical ground', reader: id },
     seed: optional(
       number('a whole number from 0', (seed) => Number.isSafeInteger(seed) && seed >= 0),
@@ -207,15 +213,18 @@ export function typicalGround(terms: Terms): Reader<TypicalGround> {
     things: optional(eachNamed(thing, 0), []),
     parts: optional(eachNamed(partMadeOf, 0), []),
     kinds: eachNamed(kind),
-    towns: optional(typicalTowns(terms)),
-    evidence: evidenceFor('covers', 'things', 'kinds', 'towns'),
+    evidence: evidenceFor('covers', 'things', 'kinds'),
   });
   return andThen(fields, itsOwnNames);
 }
 
 /** Refuses a kind that asks for what the record does not have, and a layer that is named twice. */
-function itsOwnNames(ground: TypicalGround, given: Given): TypicalGround {
+function itsOwnNames(ground: TypicalGroundInRecipe, given: Given): TypicalGroundInRecipe {
   const covers = ground.covers.map(({ name }) => name);
+  if (covers.length > MOST_COVERS) {
+    const said = `Here are ${covers.length} covers, and a globe has ${MOST_COVERS} at most. Leave some out, or let two kinds of ground share one.`;
+    say(inside(given, 'covers', MOST_COVERS), said);
+  }
   const sorts = [...new Set(ground.things.map(({ sort }) => sort))];
   const layers = ground.under.flatMap(({ layers }) => layers);
   const twice = repeatIn(layers);
@@ -223,6 +232,10 @@ function itsOwnNames(ground: TypicalGround, given: Given): TypicalGround {
     say(inside(given, 'under'), `The layer "${layers[twice]}" stands here twice. Name it once.`);
   for (const [k, { covers: laid, stands }] of ground.kinds.entries()) {
     const at = (...path: (string | number)[]) => inside(given, 'kinds', k, ...path);
+    if (laid.length > MOST_OF_A_KIND) {
+      const said = `One kind of ground has ${MOST_OF_A_KIND} covers at most, and this has ${laid.length}. Leave some out.`;
+      say(at('covers', MOST_OF_A_KIND), said);
+    }
     for (const [c, { cover, share }] of laid.entries()) {
       if (!covers.includes(cover)) {
         say(at('covers', c, 'cover'), `There is no cover "${cover}" here.${perhaps(cover, covers)}`);
@@ -240,23 +253,5 @@ function itsOwnNames(ground: TypicalGround, given: Given): TypicalGround {
       say(at('stands', s, 'on', strange), `The cover "${on[strange]}" does not lie on this kind of ground.`);
     }
   }
-  if (ground.towns) onThisGround(ground, ground.towns, inside(given, 'towns'));
   return ground;
-}
-
-/** Refuses towns that ask for a kind of ground or for a cover that this ground does not have. */
-function onThisGround({ kinds, covers }: TypicalGround, towns: TypicalTowns, given: Given): void {
-  const under = kinds.find(({ name }) => name === towns.ground);
-  if (!under) {
-    const named = kinds.map(({ name }) => name);
-    const said = `There is no kind of ground "${towns.ground}" here.${perhaps(towns.ground, named)}`;
-    say(inside(given, 'ground'), said);
-  } else if (!under.on.includes('land')) {
-    say(inside(given, 'ground'), 'A town stands on land. Name a kind that lies on it.');
-  }
-  const laid = covers.map(({ name }) => name);
-  for (const [at, { cover }] of towns.covers.entries()) {
-    if (laid.includes(cover)) continue;
-    say(inside(given, 'covers', at, 'cover'), `There is no cover "${cover}" here.${perhaps(cover, laid)}`);
-  }
 }

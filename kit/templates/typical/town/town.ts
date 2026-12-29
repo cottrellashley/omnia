@@ -5,7 +5,7 @@ import { type Compass, compassAt, type Offset, offsetOf, wayTo } from '../../../
 import { seedIn, thrown } from '../../../../contract/seeds.ts';
 import type { Direction } from '../../../../contract/tiles.ts';
 import type { Life } from '../../../../contract/time/life.ts';
-import type { InTowns } from '../../../../contract/towns.ts';
+import type { InTowns, Within } from '../../../../contract/towns.ts';
 import { suitedTo } from '../../../typical.ts';
 import { noiseAt } from '../noise.ts';
 
@@ -110,21 +110,37 @@ export function whenWithin({ grew }: Pick<TownHere, 'grew'>, needs: number): Day
 /** What of a list belongs to a town at all, whatever the date and the size, with how often it is met there. */
 export interface Suited<Of> {
   readonly of: Of;
-  /** Its place in the list. */
-  readonly which: number;
   readonly share: number;
   readonly days: Days;
 }
 
 export function suitedIn<Of extends InTowns>(
   all: readonly Of[],
-  { region, climate }: TownHere,
+  { at, region, climate }: TownHere,
 ): Suited<Of>[] {
-  return all.flatMap((of, which) => {
+  return all.flatMap((of) => {
     if (of.regions && !of.regions.includes(region)) return [];
-    const share = of.often * suitedTo(of, climate);
-    return share > 0 ? [{ of, which, share, days: daysOf(of.life) }] : [];
+    if (of.within && !isWithin(of.within, at)) return [];
+    return [{ of, share: of.often * suitedTo(of, climate), days: daysOf(of.life) }];
   });
+}
+
+/**
+ * What does not fit a town in one way is taken so much less often than what does. So it is met only where nothing fits, and
+ * no town is without houses. The climate counts for most, then how large the town is, and then the place in it.
+ */
+export const HARDLY = { inClimate: 1e-9, inSize: 1e-6, inPlace: 1e-4 } as const;
+
+/** How often something is taken on a day, in a town that reaches so far. What nobody built then is never taken. */
+export function oftenOn({ of, share, days }: Suited<InTowns>, day: number, reach: number): number {
+  if (day < days.from || day >= days.to) return 0;
+  return Math.max(share, HARDLY.inClimate) * (isIn(of.reach, reach) ? 1 : HARDLY.inSize);
+}
+
+function isWithin({ west, south, east, north }: Within, [longitude, latitude]: Pair): boolean {
+  if (latitude < south || latitude > north) return false;
+  // A piece may go on over the line where the longitudes begin again.
+  return west <= east ? longitude >= west && longitude <= east : longitude >= west || longitude <= east;
 }
 
 function daysOf(life: Life | undefined): Days {
@@ -134,9 +150,9 @@ function daysOf(life: Life | undefined): Days {
   };
 }
 
-/** Whether something is built or laid out on a day, in a town that reaches so far. */
-export function isMetOn({ of, days }: Suited<InTowns>, day: number, reach: number): boolean {
-  return day >= days.from && day < days.to && isIn(of.reach, reach);
+/** Whether something fits a town of that size on a day in every way. */
+export function isMetOn({ of, share, days }: Suited<InTowns>, day: number, reach: number): boolean {
+  return share > 0 && day >= days.from && day < days.to && isIn(of.reach, reach);
 }
 
 export function isIn(range: Range | undefined, amount: number): boolean {
@@ -155,13 +171,17 @@ export function oneOf<Of>(all: readonly Of[], weightOf: (one: Of) => number, cha
   return undefined;
 }
 
-/** What a town as a whole takes out of a list on a day, such as a plan for a new quarter. */
+/**
+ * What a town as a whole takes out of a list for a part of it that it comes to on a day, such as the plan of a quarter. It
+ * goes by how large the town was yet to become in the time of each. So a village that grew into a town was laid out as one.
+ */
 export function takenBy<Of extends InTowns>(
   town: Pick<TownHere, 'grew' | 'chance'>,
   all: readonly Suited<Of>[],
   day: number,
 ): Of | undefined {
-  const reach = reachOn(town, day);
-  const met = all.filter((one) => isMetOn(one, day, reach));
-  return oneOf(met, ({ share }) => share, thrown(town.chance, CHOICE))?.of;
+  const weightOf = (one: Suited<Of>) => {
+    return oftenOn(one, day, furthestIn(town, { from: day, to: one.days.to }));
+  };
+  return oneOf(all, weightOf, thrown(town.chance, CHOICE))?.of;
 }

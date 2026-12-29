@@ -1,5 +1,7 @@
 import { type Range, range, share } from './amounts.ts';
 import { type Colour, colour, type RoofShape, type Style, styles } from './buildings.ts';
+import { type Evidence, evidenceFor } from './evidence.ts';
+import { type Id, id } from './names.ts';
 import { perhaps } from './nearest.ts';
 import { metres } from './places.ts';
 import {
@@ -15,6 +17,7 @@ import {
   optional,
   type Reader,
   record,
+  refuse,
   repeatIn,
   say,
 } from './reading.ts';
@@ -36,7 +39,9 @@ import { duration, type Life, lifeOnGround } from './time/life.ts';
  * built by what suits the later year.
  */
 export interface TypicalTowns {
-  /** The kind of ground that lies under every town, by its name. */
+  /** The globe that they stand on. It has typical ground. */
+  readonly of: Id;
+  /** The kind of typical ground that lies under every town, by its name. */
   readonly ground: string;
   /** The parts of the globe where people build in ways of their own. A town lies in one of them. */
   readonly regions: readonly string[];
@@ -45,6 +50,7 @@ export interface TypicalTowns {
   readonly houses: readonly TypicalHouse[];
   readonly plans: readonly TownPlan[];
   readonly covers: readonly TownCover[];
+  readonly evidence: readonly Evidence[];
 }
 
 /** Which towns something belongs to. What is left out asks for nothing. */
@@ -52,10 +58,20 @@ export interface InTowns extends Suits {
   /** In which years it was built or laid out. */
   readonly life?: Life;
   readonly regions?: readonly string[];
+  /** A piece of the globe that keeps apart what one region holds side by side. */
+  readonly within?: Within;
   /** How far such a town reaches from its middle, in metres. */
   readonly reach?: Range;
   /** How often it is met beside others that suit a town as well. Without this, as often as they are. */
   readonly often: number;
+}
+
+/** A piece of a globe between two longitudes, from the west to the east, and two latitudes. All four in degrees. */
+export interface Within {
+  readonly west: number;
+  readonly south: number;
+  readonly east: number;
+  readonly north: number;
 }
 
 /** A sort of house. */
@@ -76,7 +92,10 @@ export interface TypicalHouse extends InTowns {
   readonly lasts: Span;
   /** Which way the ridge of its roof runs. Without this it runs along the longer side. */
   readonly ridge?: 'along the street' | 'away from the street';
-  /** Where in a town it stands, as a share of the way from the middle to the edge. Without this, anywhere. */
+  /**
+   * Where in a town it stands, as a share of the way from the middle to the edge. Without this, anywhere. In a place that
+   * reaches less than `VILLAGE` it says nothing, because nobody lives far from the edge there.
+   */
   readonly out?: Range;
 }
 
@@ -104,8 +123,11 @@ export interface TownPlan extends InTowns {
   readonly full: { readonly middle: number; readonly edge: number };
 }
 
-/** What the ground of a town is covered with, beside its houses. */
-export const LAID_ON = ['streets', 'pavements', 'yards', 'squares'] as const;
+/**
+ * What the ground of a town is covered with, beside its houses: the yards of its blocks, the pavements along its streets,
+ * the streets, and the square in the middle. Each lies over those before it.
+ */
+export const LAID_ON = ['yards', 'pavements', 'streets', 'squares'] as const;
 
 export interface TownCover extends InTowns {
   /** The name of one of the covers of the typical ground. */
@@ -118,7 +140,19 @@ export interface TownCover extends InTowns {
 /** A town is parted into quarters by its main streets. One is so wide, in metres. No block is longer than that. */
 export const QUARTER = 240;
 
+/** What reaches less than this from its middle, in metres, is a village. */
+export const VILLAGE = 250;
+
 const above = number('a number, more than 0', (value) => value > 0);
+const longitude = number('degrees, from -180 to 180', (angle) => angle >= -180 && angle <= 180);
+const latitude = number('degrees, from -90 to 90', (angle) => angle >= -90 && angle <= 90);
+const within: Reader<Within> = andThen(
+  record<Within>({ west: longitude, south: latitude, east: longitude, north: latitude }),
+  (piece, given) => {
+    if (piece.south < piece.north) return piece;
+    return refuse(given, 'Give a "north" that lies further north than the "south".');
+  },
+);
 const floors = number('a whole number of floors, 1 or more', (many) => Number.isInteger(many) && many >= 1);
 
 function inTowns(terms: Terms): Fields<InTowns> {
@@ -126,6 +160,7 @@ function inTowns(terms: Terms): Fields<InTowns> {
     ...suits,
     life: optional(lifeOnGround(terms)),
     regions: optional(list(name)),
+    within: optional(within),
     reach: optional(range(number('metres, 0 or more', (length) => length >= 0))),
     often: optional(above, 1),
   };
@@ -178,12 +213,14 @@ export function typicalTowns(terms: Terms): Reader<TypicalTowns> {
     },
   );
   const fields = record<TypicalTowns>({
+    of: { field: 'typical towns', reader: id },
     ground: name,
     regions: optional(list(name), []),
     styles,
     houses: eachNamed(house),
     plans: eachNamed(plan),
     covers: optional(list(cover, 0), []),
+    evidence: evidenceFor('houses', 'plans', 'covers'),
   });
   return andThen(fields, itsOwnNames);
 }
@@ -207,7 +244,11 @@ function itsShape(house: TypicalHouse, given: Given): TypicalHouse {
 }
 
 function itsBlocks(plan: TownPlan, given: Given): TownPlan {
-  const { blocks, plots } = plan;
+  const { blocks, plots, full } = plan;
+  if (full.edge > full.middle) {
+    const said = 'A town is never fuller at its edge than in its middle. Give "edge" no more than "middle".';
+    say(inside(given, 'full'), said);
+  }
   for (const side of ['long', 'deep'] as const) {
     if (blocks[side] <= QUARTER) continue;
     const said = `A block is no longer than ${QUARTER} m, because main streets lie that far apart. Give less.`;

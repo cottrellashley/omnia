@@ -22,11 +22,12 @@ export interface HouseThere extends HouseOnDays {
   readonly yard?: readonly Offset[];
   /** How high its walls reach. */
   readonly height: number;
-  /** A way that its ridge runs along, where its roof has one. */
-  readonly ridge?: Offset;
-  /** How far it is over the street to the houses opposite, and from its back to the next ones, in metres. */
+  /** The way that the ridge of its roof runs along, with the length 1. */
+  readonly ridge: Offset;
+  /** How far it is over the street to the houses opposite, from its back to the next ones, and to those at its sides. */
   readonly street: number;
   readonly behind: number;
+  readonly beside: number;
   /** The houses to its two sides that it stands against while it is there, at the end of its front and at its start. */
   readonly against: readonly [atEnd: Neighbour | undefined, atStart: Neighbour | undefined];
 }
@@ -120,6 +121,7 @@ function shapeOf(
     ridge: runs ? wayFrom(placeOf(0, 0.5), placeOf(1, 0.5)) : wayFrom(placeOf(0.5, 0), placeOf(0.5, 1)),
     street: placed.front * 2 + (isEdge(plot) ? plan.mainStreets : plan.streets),
     behind: Math.max(1, 2 * (plot.deep - deep - placed.front)),
+    beside: plot.wide - wide,
   };
 }
 

@@ -11,7 +11,8 @@ import type { ReleaseInRecipe } from '../release.ts';
 import type { Specimen } from '../specimens.ts';
 import type { ThingInRecipe } from '../things.ts';
 import type { ExactDate } from '../time/dates.ts';
-import type { TypicalGround } from '../typical.ts';
+import type { TypicalTowns } from '../towns.ts';
+import type { TypicalGroundInRecipe } from '../typical.ts';
 import type { View } from '../view.ts';
 
 /** What is wrong in a file of recipes, in plain words, and on which line. */
@@ -42,7 +43,8 @@ export interface Records {
   readonly specimens: readonly Held<Specimen>[];
   readonly descents: readonly Held<Descent>[];
   readonly journeys: readonly Held<Journey>[];
-  readonly typicalGrounds: readonly Held<TypicalGround>[];
+  readonly typicalGrounds: readonly Held<TypicalGroundInRecipe>[];
+  readonly typicalTowns: readonly Held<TypicalTowns>[];
   readonly climates: readonly Held<Climate>[];
 }
 

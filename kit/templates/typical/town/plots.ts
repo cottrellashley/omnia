@@ -1,9 +1,19 @@
 import type { Offset } from '../../../../contract/plane.ts';
 import { seedIn, thrown } from '../../../../contract/seeds.ts';
 import { inSeconds, SECONDS_A_DAY } from '../../../../contract/time/dates.ts';
-import type { TypicalHouse } from '../../../../contract/towns.ts';
+import { type TypicalHouse, VILLAGE } from '../../../../contract/towns.ts';
 import type { Block, PartOfQuarter, Quarter } from './plan.ts';
-import { type Days, isIn, isMetOn, oneOf, reachOn, type Suited, type Town, whenWithin } from './town.ts';
+import {
+  type Days,
+  HARDLY,
+  isIn,
+  oftenOn,
+  oneOf,
+  reachOn,
+  type Suited,
+  type Town,
+  whenWithin,
+} from './town.ts';
 
 /*
  * The plots of a block, and which house stands on each of them on which days.
@@ -156,7 +166,7 @@ function inDays(house: TypicalHouse): number {
 }
 
 /** A house that does not fit its plot is taken so much less often than one that does. */
-const HARDLY = 0.01;
+const HARDLY_ON_PLOT = 0.01;
 
 /** The sort of house that is built on a plot on a day, or nothing where none suits it. */
 function houseFor(
@@ -166,9 +176,12 @@ function houseFor(
   reach: number,
   chance: number,
 ): TypicalHouse | undefined {
-  const out = Math.min(1, plot.far / reach);
+  const out = reach < VILLAGE ? undefined : Math.min(1, plot.far / reach);
   const weightOf = (one: Suited<TypicalHouse>) => {
-    return isMetOn(one, day, reach) && isIn(one.of.out, out) ? one.share * fitOn(plot, one.of) : 0;
+    const often = oftenOn(one, day, reach);
+    if (often === 0) return 0;
+    const isInPlace = out === undefined || isIn(one.of.out, out);
+    return often * (isInPlace ? 1 : HARDLY.inPlace) * fitOn(plot, one.of);
   };
   return oneOf(suited, weightOf, chance)?.of;
 }
@@ -179,8 +192,8 @@ export const ROOM = 0.8;
 /** How well a house fits a plot: 1 where it does, and nothing where it has no room at all. */
 function fitOn({ wide, deep }: Plot, { stands, wide: along, deep: back = along }: TypicalHouse): number {
   if (stands === 'free') return along.least + 2 * ROOM <= wide && back.least + ROOM <= deep ? 1 : 0;
-  if (back.least > 1.3 * deep) return HARDLY;
-  return wide >= 0.75 * along.least && wide <= 1.35 * along.most ? 1 : HARDLY;
+  if (back.least > 1.3 * deep) return HARDLY_ON_PLOT;
+  return wide >= 0.75 * along.least && wide <= 1.35 * along.most ? 1 : HARDLY_ON_PLOT;
 }
 
 /** Where the middle of a plot lies on the sheet of its town. */
