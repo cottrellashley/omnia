@@ -3,7 +3,7 @@ import type { Sureness } from '../../contract/evidence.ts';
 import type { Clusters, Ground } from '../../contract/ground.ts';
 import { type Offset, wayTo } from '../../contract/plane.ts';
 import { TILT } from '../../contract/tilt.ts';
-import { compareDates, type Stretch } from '../../contract/time/dates.ts';
+import { compareDates } from '../../contract/time/dates.ts';
 import type { DateWithDoubt } from '../../contract/time/given.ts';
 import type { Life } from '../../contract/time/life.ts';
 import { dressOf, dressOfAll } from '../../kit/templates/building/dress.ts';
@@ -158,13 +158,21 @@ async function raised(
   });
   function givenFor(near: readonly number[], own: readonly number[]): BuildingsToRaise {
     const its = near.map((of) => all[of] as ToRaise);
-    const lasts = oneOfEach(its.map(({ life }) => stretchOf(life, present)));
+    const lasts = oneOfEach(
+      its.map(({ life }) => stretchOf(life, present)),
+      ({ from, to }) => `${from.day} ${from.nanoseconds} ${to.day} ${to.nanoseconds}`,
+    );
+    // The styles of the square alone, so that a new one elsewhere changes nothing here.
+    const styled = oneOfEach(
+      its.map(({ styled }) => styles[styled] as ShapedStyle),
+      (style) => JSON.stringify(style),
+    );
     const box = near.map((of) => (plots[of] as Plot).onGround).reduce(both);
     return {
       facing,
       near: its.map(({ building }) => building),
-      styled: its.map(({ styled }) => styled),
-      styles,
+      styled: styled.places,
+      styles: styled.each,
       lasting: lasts.places,
       stretches: lasts.each,
       own,
@@ -300,13 +308,12 @@ function shapedOf(building: Building): Shaped {
   return shaped;
 }
 
-/** Each stretch once, and for every one that was given its place among them. */
-function oneOfEach(stretches: readonly Stretch[]): { each: Stretch[]; places: number[] } {
-  const [each, known]: [Stretch[], Map<string, number>] = [[], new Map()];
-  const places = stretches.map((stretch) => {
-    const { from, to } = stretch;
-    const word = `${from.day} ${from.nanoseconds} ${to.day} ${to.nanoseconds}`;
-    const place = known.get(word) ?? each.push(stretch) - 1;
+/** Each thing once, by the word for it, and for every one that was given its place among them. */
+function oneOfEach<Thing>(things: readonly Thing[], wordOf: (thing: Thing) => string) {
+  const [each, known]: [Thing[], Map<string, number>] = [[], new Map()];
+  const places = things.map((thing) => {
+    const word = wordOf(thing);
+    const place = known.get(word) ?? each.push(thing) - 1;
     known.set(word, place);
     return place;
   });

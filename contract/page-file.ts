@@ -2,10 +2,11 @@ import { type Checked, shown } from './checked.ts';
 import type { AddressOf, Entries } from './directory.ts';
 import { gridsIn, LOOK_PIXELS } from './grids.ts';
 import { fromGuesses, NUMBERS_IN_HEIGHTS } from './heights.ts';
-import { type LivesEntry, type Stays, staysIn } from './lives.ts';
-import { asRows, fromRows, type LivesInRows } from './lives-rows.ts';
+import { type Stays, staysIn } from './lives.ts';
+import { asRows, fromRows } from './lives-rows.ts';
 import type { LayerOutlines } from './outlines.ts';
 import type { Child, LookEntry } from './outside.ts';
+import { rootAsRows, rootFromRows, thingAsRows, thingFromRows } from './outside-rows.ts';
 import {
   type ContentHeader,
   contentHeader,
@@ -36,7 +37,7 @@ import { TILE_PIXELS } from './tiles.ts';
  * | 4 bytes | How many bytes the head takes, the lowest byte first |
  * | the head | What the page is, in JSON |
  * | 4 bytes | How many bytes the list takes |
- * | the list | The entries, as a list in JSON. A tile has none, and nor have heights, a picture and a page of stays. What stands in a tile is written as `asRows` gives it |
+ * | the list | The entries, as a list in JSON. A tile has none, and nor have heights, a picture and a page of stays. What the directory says of a tile that something stands in, of a thing, and of the whole release is written as `asWritten` gives it |
  * | the rest | The grids of distances of a tile, of outsides and of coarse looks, one after another. Or the heights of a tile, or its picture. Or the stays with their dates. Or the rows of a specimen |
  *
  * The first two never change, in any version of the contract, because the head is where a page says which version it is.
@@ -75,7 +76,24 @@ export function layOut(
 
 /** The entries of a page of the directory as its file holds them. `directoryIn` reads them back. */
 export function asWritten({ holds }: PageAddress, entries: readonly unknown[]): readonly unknown[] {
-  return holds === 'lives' ? (entries as readonly LivesEntry[]).map(asRows) : entries;
+  const write = ROWS[holds]?.write;
+  return write ? entries.map(write) : entries;
+}
+
+/** What turns the entries of a page of the directory into rows and back, for each sort that is written in rows. */
+const ROWS: { readonly [Sort in PageAddress['holds']]?: InRows } = {
+  root: inRows(rootAsRows, rootFromRows),
+  thing: inRows(thingAsRows, thingFromRows),
+  lives: inRows(asRows, fromRows),
+};
+
+interface InRows {
+  readonly write: (entry: unknown) => unknown;
+  readonly read: (rows: unknown) => unknown;
+}
+
+function inRows<Entry, Rows>(write: (entry: Entry) => Rows, read: (rows: Rows) => Entry): InRows {
+  return { write: (entry) => write(entry as Entry), read: (rows) => read(rows as Rows) };
 }
 
 /** The list of a page with the grids after it, which is what the hash in the head of a directory page is made from. */
@@ -165,9 +183,9 @@ export async function directoryIn<Sort extends keyof Entries>(
     return { fault: `The page of the directory for ${shown(address)} was cut short, or changed. Ask again.` };
   }
   // The hash says that this is the list that the cook wrote, and the cook writes no other form in this version.
-  const entries: unknown = JSON.parse(textOf(list));
-  const read = address.holds === 'lives' ? (entries as readonly LivesInRows[]).map(fromRows) : entries;
-  return { value: read as readonly Entries[Sort][] };
+  const entries: readonly unknown[] = JSON.parse(textOf(list));
+  const read = ROWS[address.holds]?.read;
+  return { value: (read ? entries.map(read) : entries) as readonly Entries[Sort][] };
 }
 
 interface Opened<Header> {
