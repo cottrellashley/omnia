@@ -381,9 +381,9 @@ export interface Shown {
     readonly gone: number;
     /**
      * Where each spot goes over on a date of its own, which the first of the two tells. That one is so many levels coarser
-     * than the other.
+     * than the other. Or only the shores go over so, and the other one tells the colours on all dates.
      */
-    readonly bySpot?: { readonly coarser: number };
+    readonly bySpot?: { readonly coarser: number; readonly shoresAlone?: true };
   };
 }
 
@@ -481,6 +481,8 @@ export interface StaysSeen {
   readonly shortest: number;
   /** What the year does there to all that grows. Without it, everything stands as it does at its best. */
   readonly year?: YearSeen;
+  /** How many of the lamps on the ground of that ball are lit by night at the date, as a share. Without it all are. */
+  readonly lit?: number;
   /** The pages that are held, each once. */
   readonly pages: readonly StaysPageSeen[];
 }
@@ -522,6 +524,8 @@ export interface StaysPageSeen {
    * the page has only just come. Then they rise from there. By as much they look like the ground that they stand on.
    */
   readonly sunk: number;
+  /** How large each of those others counts as, in metres. Without it, every stay stands for itself. */
+  readonly standsFor?: number;
   /**
    * Of what stands in for others, how far it has gone because those are out, from 0 to 1. The next picture goes on from
    * there, so nothing comes back for another one that is late. Left out for what stands for itself.

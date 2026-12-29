@@ -98,18 +98,43 @@ test('the lamps of a street light the houses beside it, most at their feet', {
   expect(more.at(-1)).toBeLessThan(0.5 * (more[0] as number));
 });
 
+// The first lamps of all stand in the towns. So a street has its whole light once there are a few of all lamps on the globe.
+test('a street gives as much light as there are lamps in its year', { timeout: PATIENCE }, async () => {
+  const plan = town.planAt(MIDDLE, town.midnightOf(comes.start.date.day + 200, MIDDLE), NARROW, HIGH);
+  /** The mean light of the bare wall a little over the street, while such a share of all lamps is lit. */
+  const lightWith = async (lit: number | undefined) => {
+    const stays = plan.stays.map((one) => ({ ...one, ...(lit !== undefined && { lit }) }));
+    const along = (await lightOn({ ...plan, stays }))(4.5);
+    return along.reduce((sum, light) => sum + light, 0) / along.length;
+  };
+  const [none, first, some, all] = [
+    await lightWith(0),
+    await lightWith(0.03),
+    await lightWith(0.06),
+    await lightWith(undefined),
+  ];
+  expect(some).toBe(all);
+  expect(all - none).toBeGreaterThan(30);
+  expect((first - none) / (all - none)).toBeGreaterThan(0.3);
+  expect((first - none) / (all - none)).toBeLessThan(0.7);
+});
+
 // The street reaches a little under the house. A house that has only just come out of the ground looks like that ground, and
 // lamps light it. What is sunk in full lies under the ground by a tenth of its height.
 test('a house that rises by night begins with the light of its ground', { timeout: PATIENCE }, async () => {
   const plan = town.planAt(MIDDLE, town.midnightOf(comes.start.date.day + 200, MIDDLE), NARROW, HIGH);
   const pages = plan.stays.flatMap(({ pages }) => pages);
+  // The house stands in the middle of the picture, and its page comes nearest to that. How many more pages there are
+  // depends on how full each of them may be.
+  const aside = ({ near }: (typeof pages)[number]) => Math.hypot(near.at[0], near.at[1]);
+  const [house] = pages.toSorted((a, b) => aside(a) - aside(b));
+  expect(house).toBeDefined();
   const withHouse = (sunk: number): Plan => ({
     ...plan,
     stays: plan.stays.map((stays) => {
-      return { ...stays, pages: stays.pages.map((page) => (page === pages[0] ? { ...page, sunk } : page)) };
+      return { ...stays, pages: stays.pages.map((page) => (page === house ? { ...page, sunk } : page)) };
     }),
   });
-  expect(pages.length).toBe(2);
   const [under, begun, risen] = [
     await town.pictureOf(withHouse(0.92)),
     await town.pictureOf(withHouse(0.908)),

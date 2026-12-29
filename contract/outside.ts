@@ -291,4 +291,9 @@ export interface BySpot {
   readonly since: ExactDate;
   /** How many levels coarser than its tile the ground before is told. Left out where it is as fine. */
   readonly coarser?: number;
+  /**
+   * Given where the tile has an older look of its own at first. That look tells the colours, and only the shores go over
+   * spot by spot. The next cut names that look, and this is when every spot has come to the usual one, long after it.
+   */
+  readonly until?: ExactDate;
 }

@@ -11,6 +11,8 @@ struct OnPattern {
   lamps: f32,
   // Before which row of its shelf the lowest layer of its ground ends.
   lowest_ends: f32,
+  // How many of the lamps on that ground are lit in that year, as a share.
+  lit: f32,
 }
 
 @group(0) @binding(0) var<uniform> eye: Eye;
@@ -57,8 +59,8 @@ struct Piece {
   @location(7) @interpolate(flat) pixel: f32,
   // East and north of the place of the piece, in metres.
   @location(8) place: vec2f,
-  // How far the lamps have come out that throw a light of their own there.
-  @location(9) @interpolate(flat) lamps: f32,
+  // How far the lamps have come out that throw a light of their own there, and how much light the others give in that year.
+  @location(9) @interpolate(flat) lamps: vec2f,
   // What the year does to whatever grows there, as `StaysPage` has it.
   @location(10) @interpolate(flat) year: vec4f,
 }
@@ -172,7 +174,7 @@ fn put(piece: Piece, place: vec2f, stay: Stay, which: u32) -> Piece {
   let point = standing.foot + standing.axes * vec3f(far, high - dot(far, far) / (2 * page.radius));
   var put = piece;
   put.place = place;
-  put.lamps = patterns[which].lamps;
+  put.lamps = vec2f(patterns[which].lamps, lamps_give(patterns[which].lit));
   put.on_ground = patterns[which].near + along_the_cube(point - page.near, page) / page.metre;
   let lands = in_picture(point, eye);
   put.at = vec4f(lands.xy / COVER_REACHES, 0.5 * lands.w, lands.w);
@@ -222,7 +224,7 @@ fn paint(piece: Piece) -> Cover {
   }
   // By day nobody asks for the light of the lamps.
   var lamps = 0.0;
-  if eye.lit > 0 { lamps = lamps_over(piece.look, spot, piece.lamps); }
+  if eye.lit > 0 { lamps = piece.lamps.y * lamps_over(piece.look, spot, piece.lamps.x); }
   return painted(ground_at(piece.look, spot), lamps, much);
 }
 

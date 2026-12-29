@@ -206,11 +206,18 @@ test('a spot is half changed at its own date, whatever share of the time that is
   }
 });
 
-test('the numbers of the last hundred years of twelve thousand lie seven years apart at most', () => {
-  const [years, dates] = [12_000, Array.from({ length: 101 }, (_, at) => at)];
-  const numbers = dates.map((ago) => numberOfChange(1 - ago / years));
-  expect(numbers).toEqual(numbers.toSorted((one, other) => other - one));
-  expect(new Set(numbers.slice(5)).size).toBeGreaterThanOrEqual(Math.floor(95 / 7));
+test('of twelve thousand years the first are told to 60 years, and the last hundred to nine and finer', () => {
+  const years = 12_020;
+  const apart = (from: number, to: number) => {
+    const dates = Array.from({ length: to - from + 1 }, (_, at) => from + at);
+    const numbers = dates.map((date) => numberOfChange((date + 10_000) / years));
+    expect(numbers).toEqual(numbers.toSorted((one, other) => one - other));
+    return (to - from) / (new Set(numbers).size - 1);
+  };
+  expect(apart(-9_500, -8_500)).toBeLessThan(65);
+  expect(apart(-3_500, -2_500)).toBeLessThan(120);
+  expect(apart(1_900, 1_940)).toBeLessThan(10);
+  expect(apart(1_960, 2_010)).toBeLessThan(4);
   // What folding a picture makes of the last number is over with the time as well.
   expect(changedBy(1, 255)).toBe(1);
 });

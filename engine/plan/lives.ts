@@ -20,7 +20,7 @@ export interface TablesHeld {
 }
 
 /** How many words of 4 bytes such a row takes. */
-const WORDS = 36;
+const WORDS = 40;
 
 /** Every tree has its leaves, they are green, and so is the grass. */
 const AT_ITS_BEST: YearSeen = { leaves: 1, turned: 0, young: 0, withered: 0 };
@@ -58,7 +58,7 @@ export class StaysNumbers {
     const { rows } = this;
     const [count, at] = [rows.count, rows.add()];
     if (at === undefined) return;
-    const { page, many, tile, radius, comesOut, least, reached, now, sunk, near } = seen;
+    const { page, many, tile, radius, comesOut, least, reached, now, sunk, standsFor = 0, near } = seen;
     this.#rowOf.set(page, count);
     const { right, up, middle } = FACES[tile.face] as Face;
     const across = 2 ** tile.level;
@@ -77,6 +77,7 @@ export class StaysNumbers {
     rows.broken(at + 30, stays.risen, sunk);
     const { leaves, turned, young, withered } = stays.year ?? AT_ITS_BEST;
     rows.broken(at + 32, leaves, turned, young, withered);
+    rows.broken(at + 36, standsFor);
   }
 }
 

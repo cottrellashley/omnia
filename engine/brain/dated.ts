@@ -33,6 +33,12 @@ export function atItsDate(
   };
 }
 
+/** How many of the lamps on the ground of a ball are lit by night at a date, as a share. Without a list all are. */
+export function lampsOn(ball: Here | undefined, date: ExactDate): number {
+  const lamps = ball?.outside.maps.flatMap(({ picture }) => (picture?.lamps ? [picture.lamps] : []));
+  return shareThere(lamps?.[0], date);
+}
+
 /** How much of what comes and goes over many years is there at a date. */
 function grownBy(
   { lamps, ice, sea }: GroundByDate,

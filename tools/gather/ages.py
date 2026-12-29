@@ -465,6 +465,11 @@ LOOKS = {
     "old trees": ("broadleaf", "wood"),
     "old firs": ("conifer", "wood"),
 }
+# The trees of the woods that stood there before the town: how high they are and how wide, and how much further apart than the
+# others those stand that keep their needles.
+OAKS = {"high": [8, 30], "wide": [6, 14]}
+FIRS = {"high": [12, 36], "wide": [6, 9]}
+FEWER = 3
 # Everybody who works on a part of the lines has these.
 SHARED = {}
 
@@ -481,6 +486,28 @@ def _work(task):
     if name == "cars":
         return dict(vehicles(streets, lines, facts))
     return dict({"people": people, "parked cars": left_cars, "lamps": lamps}[name](streets, lines))
+
+
+def old_woods(town, lands, told):
+    """
+    The trees of the woods that were there before the town, each wood for as long as it stood. `told` says how far apart they
+    stand in each land and so far round it. The first that fits a wood holds.
+    """
+    crowds = defaultdict(list)
+    patches = town.patches["old woods"]
+    shapes = np.array([shape for shape, *_ in patches])
+    left = np.ones(len(patches), bool)
+    for wood in told:
+        land = shapely.buffer(lands[wood["land"]], wood["round it"])
+        shapely.prepare(land)
+        for at in np.flatnonzero(left & shapely.intersects(land, shapes)):
+            shape, first, last = patches[at]
+            line = {"within": rounded(shapely.get_coordinates(shape)[:-1])}
+            for name, apart, size in (("old trees", wood["apart"], OAKS), ("old firs", FEWER * wood["apart"], FIRS)):
+                if shape.area > apart * apart:
+                    crowds[name].append({**line, "apart": apart, **size, **lasting(first, last)})
+            left[at] = False
+    return crowds
 
 
 def tasks_of(today, some=12000):
@@ -513,6 +540,8 @@ def main():
         for part in pool.map(_work, tasks_of(SHARED["today"])):
             for name, groups in part.items():
                 crowds[name] += groups
+    for name, groups in old_woods(town, lands, facts["woods"]).items():
+        crowds[name] += groups
     for name, groups in crowds.items():
         print(f"{len(groups):8,} groups of {name}")
     asked.out.mkdir(parents=True, exist_ok=True)

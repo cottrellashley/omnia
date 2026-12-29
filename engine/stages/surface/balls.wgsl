@@ -92,8 +92,9 @@ struct Part {
   // By how many levels these two are coarser than the tile. In a picture that goes over spot by spot, the upper half of the
   // word says by how many levels the first of them is coarser than the other.
   coarser: u32,
-  // How far the one has gone over into the other. Where each spot goes over by itself, it is 1 and more: the number that
-  // the date has reached is told on top of that, as a share of 255 (`contract/pictures.ts`).
+  // How far the one has gone over into the other. Where each spot goes over by itself, it is BY_SPOT and more, and where
+  // only the shores do, SHORES_ALONE and more: the number that the date has reached is told on top of that, as a share of
+  // 255 (`contract/pictures.ts`).
   gone: f32,
   counts: f32,
 }
@@ -182,6 +183,11 @@ struct Met {
 }
 
 fn meet(place: vec2f, which: u32) -> Met {
+  return meet_so_large(place, which, balls[which].beyond);
+}
+
+// The same for a ball round the same middle that may be larger or smaller. `beyond` says how large it is, as in Ball.
+fn meet_so_large(place: vec2f, which: u32, beyond: f32) -> Met {
   let ball = balls[which];
   // It follows from a square with these three numbers.
   let way = way_at(place, eye);
@@ -191,7 +197,7 @@ fn meet(place: vec2f, which: u32) -> Met {
   let high = dot(start, ball.pressed);
   let a = dot(way, way) + along * along;
   let b = dot(start, way) + high * along;
-  let c = dot(place, place - 2 * ball.middle.xy) + ball.beyond + high * high;
+  let c = dot(place, place - 2 * ball.middle.xy) + beyond + high * high;
   let inside = b * b - a * c;
   // How fast that falls toward the edge of the ball, so that the edge is as smooth as the pixels allow.
   let sees = eye.perspective;
@@ -281,6 +287,10 @@ fn all_round(@builtin(vertex_index) corner: u32, @builtin(instance_index) ball: 
 
 // Lays the ground of a ball flat under what covers it, just as `fill` shows it. There it lies while the ground close by
 // rises out of the picture from above. So that begins without a step.
+//
+// What covers the ground is laid as if all of it lay as high as the middle of the picture (`cover.wgsl`), and so is this.
+// Each place shows the spot of the ball that lies right under it. On high land that is another one than the eye would see
+// there if it looked past the land at the bare ball.
 @fragment
 fn lay_under(seen: Seen) -> Cover {
   // While something moves, only every second pixel each way is worked out. Then one is as wide as two of the picture.
@@ -288,7 +298,7 @@ fn lay_under(seen: Seen) -> Cover {
   // The ground of a ball takes long to work out. So that is done only where the ground close by lets it through.
   let short = min(eye.pixels.x, eye.pixels.y);
   if !is_ball_in(seen.place, (LOOKS_ASIDE * max(1, short / 720) + 2) / short) { discard; }
-  let met = meet(seen.place, seen.ball);
+  let met = meet_so_large(seen.place, seen.ball, THROUGH_THE_MIDDLE);
   if met.cover <= 0 || here_at(seen.ball, met.ground) < 1 { discard; }
   let toward = -normalize(way_at(seen.place, eye));
   let up = straight_up(met.ground, balls[seen.ball].pressed);
@@ -302,6 +312,9 @@ fn lay_under(seen: Seen) -> Cover {
   laid.lamps.a = 1 - kept_at(seen.place);
   return laid;
 }
+
+// The `beyond` of a ball whose ground goes through the middle of the picture.
+const THROUGH_THE_MIDDLE = 0.0;
 
 // How much is known of what lies at a spot of a ball.
 fn here_at(ball: u32, spot: Ground) -> f32 {
