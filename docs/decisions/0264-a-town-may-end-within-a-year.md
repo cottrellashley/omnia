@@ -10,9 +10,9 @@
 
 **2. A town that came and went between two years of the table is told in the later one.** Its reach stands under that year, and a 0 after it. So Akhetaten has streets for 20 years, though the table knows only 1500 BC and 1000 BC.
 
-**3. The Earth has 203 towns that are written down whole, by hand.** `docs/handoff/lab/towns/famous.csv` holds them: where each lay, its first and last year, and how far it reached in some years. They are capitals, harbours and holy towns that the lists of people lack, or have in a wrong place or a wrong age. For 7 more the list only takes away years in which another town stood there.
+**3. The Earth has 206 towns that are written down whole, by hand.** `docs/handoff/lab/towns/famous.csv` holds them: where each lay, its first and last year, and how far it reached in some years. They are capitals, harbours and holy towns that the lists of people lack, or have in a wrong place or a wrong age. For 8 more the list only takes away years in which another town stood there.
 
-**4. The script puts them into the table.** `true_places.py` takes the list as one more file. A town of the list takes the place of the row that had its name.
+**4. The script puts them into the table.** `true_places.py` takes the list as one more file. A town of the list takes the place of the row that had its name. `bare.py` beside it asks the table for the 418 towns of `well-known.csv`, and prints those that are bare.
 
 ## Why
 
@@ -22,13 +22,13 @@
 
 ## What it gives up
 
-- The years and the reach of the 203 towns come from general knowledge, as a visitor would find them in any book about the town. No source was read for a single row. The record says "worked out" of the whole table.
+- The years and the reach of the 206 towns come from general knowledge, as a visitor would find them in any book about the town. No source was read for a single row. The record says "worked out" of the whole table.
 - A circle is no shape of a town on a ridge, such as Machu Picchu.
 - What such a town looked like still follows from the rules of its region and age. Nothing in Petra is cut out of the rock.
-- 29 of the 418 are still bare where the check asked. Most of these towns are there, and the place that was asked for lies a little outside their reach. Three are no towns: Lascaux, Masada and Mesa Verde.
+- 22 of the 418 are still bare where the check asked. Most of these towns are there, and the place that was asked for lies a little outside their reach. Three are no towns: Lascaux, Masada and Mesa Verde.
 
 ## What it changes
 
 `contract/settled.ts`, `contract/known-ground.ts` and its page, `cook/ground/towns.ts`, and `content/cosmos/known-ground.yaml` with `known/towns.csv`. [D-0247](0247-towns-by-place-and-reach.md), points 1, 5 and 6. [Typical towns](../handoff/typical-towns.md).
 
-`tests/contract/settled.test.ts` buries a town and asks for its reach on the days around that. `tests/cook/known-ground.test.ts` has each fault that a last year can have. `tests/content/towns.test.ts` asks 20 well-known towns for their houses at their height, and Pompeii before and after it was buried.
+`tests/contract/settled.test.ts` buries a town and asks for its reach on the days around that. `tests/cook/known-ground.test.ts` has each fault that a last year can have. `tests/content/towns.test.ts` asks 22 well-known towns for their houses at their height, and Pompeii before and after it was buried.
