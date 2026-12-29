@@ -47,6 +47,14 @@ export function calledMaterial(name: string): string {
   return `material "${name}"`;
 }
 
+export function calledTypical(of: Id): string {
+  return `the typical ground of ${of}`;
+}
+
+export function calledClimate(of: Id): string {
+  return `the climate of ${of}`;
+}
+
 export function calledSpecimen(id: Id): string {
   return `specimen ${id}`;
 }
@@ -55,7 +63,10 @@ export function ofOrbit(of: Id): string {
   return `how the orbit of ${of} is drawn`;
 }
 
-export function ofWhat(of: Id, what: 'children' | 'ball' | 'matter' | 'maps' | 'ground'): string {
+export function ofWhat(
+  of: Id,
+  what: 'children' | 'ball' | 'matter' | 'maps' | 'ground' | 'typical ground' | 'climate',
+): string {
   return `which ${what} ${of} has`;
 }
 
@@ -114,6 +125,8 @@ export function piecesOf(world: World): Readonly<Record<string, string>> {
     ...world.specimens.flatMap((specimen) => fieldsOf(calledSpecimen(specimen.id), specimen)),
     ...world.descents.flatMap((descent) => fieldsOf(calledDescent(descent.of), descent)),
     ...world.journeys.flatMap((journey) => fieldsOf(`journey "${journey.name}"`, journey)),
+    ...world.typicalGrounds.flatMap((ground) => fieldsOf(calledTypical(ground.of), ground)),
+    ...world.climates.flatMap((climate) => fieldsOf(calledClimate(climate.of), climate)),
     ...world.sources.flatMap((source) => fieldsOf(`source ${source.id}`, source)),
   ]);
 }
@@ -129,6 +142,8 @@ function ofThing(block: Block, id: Id): Named[] {
     [ofWhat(id, 'maps'), hashOf(block.maps(id).map(({ name }) => name))],
     [ofWhat(id, 'ground'), hashOf(block.ground(id)?.name ?? '')],
     [ofWhat(id, 'matter'), hashOf(block.matter(id).map(({ name }) => name))],
+    [ofWhat(id, 'typical ground'), hashOf(block.typical(id)?.of ?? '')],
+    [ofWhat(id, 'climate'), hashOf(block.climate(id)?.of ?? '')],
     ...(orbit ? [[ofOrbit(id), hashOf(orbit)] as const] : []),
     ...block.maps(id).flatMap(ofMap),
   ];

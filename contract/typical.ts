@@ -1,64 +1,255 @@
-import type { Sureness } from './evidence.ts';
+import { type Range, range, share } from './amounts.ts';
+import { substance } from './any-part.ts';
+import { type Evidence, evidenceFor } from './evidence.ts';
+import { type PartMadeOf, partMadeOf } from './ground.ts';
+import { type Id, id } from './names.ts';
+import { perhaps } from './nearest.ts';
+import { metres } from './places.ts';
+import {
+  andThen,
+  eachNamed,
+  type Given,
+  inside,
+  list,
+  name,
+  number,
+  oneOf,
+  optional,
+  type Reader,
+  record,
+  refuse,
+  repeatIn,
+  say,
+} from './reading.ts';
+import type { Terms } from './release.ts';
+import { type Life, lifeOnGround } from './time/life.ts';
 
 /*
- * What the ground is like where nobody has described it.
+ * The ground of a whole globe where nobody has told of any: typical ground.
  *
- * Nobody can describe all ground of a body at all of its dates. So one page of rules says which kinds of ground there are,
- * and how each of them lies: its hills, what covers it, and what stands on it by the many. The visitor's own machine makes
- * the ground of a place from that (`made.ts`).
+ * No recipe can tell of every dune and every tree. So one record for a globe says which kinds of ground it can have, what
+ * each of them is like, and what can stand on it. A rule (`kit/typical.ts`) then says which kinds lie at a place on a
+ * date. It goes by what the maps of the globe show there and by the climate, and by nothing else, so the same place on
+ * the same date always has the same ground. Where a recipe tells of a ground, that one counts.
+ *
+ * Few pieces give many grounds. A kind asks for a tree, and not for an oak. Which trees are meant follows from the date
+ * and from the climate. So a wood is made of tree ferns long before there is any oak.
  */
-
-/** The rules of one body. */
-export interface Typical {
-  /** Whatever is thrown on this body goes back to this number. */
+export interface TypicalGround {
+  /** The thing whose globe it covers. */
+  readonly of: Id;
+  /** What the rule starts from. Another seed lays out other ground, of the same kinds. */
   readonly seed: number;
-  /** Everything that covers any of it, from the lowest to the highest. A cover names its layer by its place in here. */
-  readonly layers: readonly TypicalLayer[];
+  /** What the layers of the maps on this globe mean for the ground. Of those at a place, the one that lies highest counts. */
+  readonly under: readonly UnderLayers[];
+  /** What a place is where none of those layers lies. */
+  readonly otherwise: Surface;
+  /** Everything that can cover the ground. */
+  readonly covers: readonly TypicalCover[];
+  /** Everything that can stand on it. */
+  readonly things: readonly TypicalThing[];
+  /** What the parts of those things are made of, such as the leaves of any tree, as a piece of ground says it. */
+  readonly parts: readonly PartMadeOf[];
   readonly kinds: readonly KindOfGround[];
+  readonly evidence: readonly Evidence[];
 }
 
-export interface TypicalLayer {
+/** What a map of a globe can show at a place. */
+export const SURFACES = ['land', 'sea', 'ice on land', 'ice on the sea', 'loose ice on the sea'] as const;
+export type Surface = (typeof SURFACES)[number];
+
+/**
+ * What some layers of the maps mean. The picture of a map (`pictures.ts`) needs none of this: it tells land from water by
+ * itself.
+ */
+export interface UnderLayers {
+  /** Layers of the maps on the globe, by their names. */
+  readonly layers: readonly string[];
+  readonly is: Surface;
+}
+
+export interface TypicalCover {
   readonly name: string;
-  /** By the name that the kit has for it. */
   readonly look: string;
-  readonly material?: string;
+  readonly material: string;
+  /** Which of its states that is in. Without this, it is in the first one of its record. */
   readonly state?: string;
 }
 
-export interface KindOfGround {
+/** The climates that something can live in. A range that is left out asks for nothing. */
+export interface Suits {
+  /** The mean of the coldest month and that of the warmest one, in degrees Celsius. */
+  readonly coldest?: Range;
+  readonly warmest?: Range;
+  /** The rain and the snow of a year, in millimetres of water. */
+  readonly rain?: Range;
+}
+
+/** A plant, a stone or anything else that stands on typical ground by the many. */
+export interface TypicalThing extends Suits {
   readonly name: string;
-  readonly heights: readonly Wave[];
-  /** The first one covers all of it. */
-  readonly covers: readonly TypicalCover[];
-  readonly crowds: readonly TypicalCrowd[];
-  readonly sure?: Sureness;
-}
-
-/** One sort of hill: how far it is from one to the next, and how much higher the one is than what lies between them. */
-export interface Wave {
-  readonly across: number;
-  readonly high: number;
-  readonly form: FormOfWave;
-}
-
-/** Round hills, sharp ridges with round valleys, or dunes that lie across the wind. */
-export type FormOfWave = 'rolling' | 'ridged' | 'dunes';
-
-/** What covers a share of a kind of ground, in patches that are about so many metres across. */
-export interface TypicalCover {
-  readonly layer: number;
-  readonly share: number;
-  readonly across: number;
-}
-
-/** What stands on a kind of ground by the many. */
-export interface TypicalCrowd {
-  /** By the name that the kit has for it. */
+  /** What it is, by the name of a crowd that the kit knows. */
   readonly look: string;
-  /** How far one stands from the next, on average, and how high and how wide they are. All in metres. */
-  readonly apart: number;
+  readonly material: string;
+  /** What a kind of ground asks for, such as a `tree` or a `stone`. */
+  readonly sort: string;
+  /** When there are any. Without this, always. */
+  readonly life?: Life;
+  /** From the lowest to the highest, and from the narrowest to the widest, in metres. */
+  readonly high: Range;
+  readonly wide: Range;
+  /** How often it is there beside others of its sort that suit a place as well. Without this, as often as they are. */
+  readonly often: number;
+}
+
+export interface KindOfGround extends Suits {
+  readonly name: string;
+  readonly on: readonly Surface[];
+  /** Whether it lies only where somebody knows of it, as a field does. The climate alone never brings it. */
+  readonly onlyKnown: boolean;
+  /** When there is such ground. Without this, always. */
+  readonly life?: Life;
+  /** How it rises and falls. Without any it is flat. All of them add up. */
+  readonly waves: readonly Wave[];
+  /** What covers it. The first lies everywhere, and each of the others over those before it. */
+  readonly covers: readonly CoverHere[];
+  readonly stands: readonly StandsHere[];
+}
+
+export interface Wave {
+  /** How far it is from one top to the next, in metres. That is the mean. */
+  readonly across: number;
+  /** How high a top lies over the lowest places beside it, in metres. */
   readonly high: number;
-  readonly wide: number;
-  /** The layers that it stands on. Without them it stands on any. */
-  readonly on?: readonly number[];
+  /**
+   * `hills` are round. `ridges` run to an edge on top, as mountains do. `dunes` rise gently on one side and fall steeply
+   * on the other, and lie in rows. `steps` are flat with steep edges between them, as broken ice and layered rock are.
+   */
+  readonly form: 'hills' | 'ridges' | 'dunes' | 'steps';
+}
+
+export interface CoverHere {
+  /** The name of one of the covers. */
+  readonly cover: string;
+  /** How much of the ground it lies on, from 0 to 1. The first lies on all of it. */
+  readonly share: number;
+  /** How wide a patch of it is, in metres. That is the mean. */
+  readonly across: number;
+  /** Where its patches lie first: in the hollows, on the tops, on the steep places, or anywhere. */
+  readonly where: 'anywhere' | 'low' | 'high' | 'steep';
+}
+
+export interface StandsHere {
+  readonly sort: string;
+  /** How far one is from the next, in metres. That is the mean. */
+  readonly apart: number;
+  /** The covers that they stand on, by name. Without this they stand on all of them. */
+  readonly on?: readonly string[];
+}
+
+const yes: Reader<boolean> = (given) => {
+  if (typeof given.value === 'boolean') return given.value;
+  return refuse(given, 'Give true or false.');
+};
+
+const degrees = range(number('degrees Celsius', Number.isFinite));
+const suits = {
+  coldest: optional(degrees),
+  warmest: optional(degrees),
+  rain: optional(range(number('millimetres a year, 0 or more', (rain) => rain >= 0))),
+};
+
+export function typicalGround(terms: Terms): Reader<TypicalGround> {
+  const thing = record<TypicalThing>({
+    name,
+    look: name,
+    material: substance('Say what it is made of.'),
+    sort: name,
+    life: optional(lifeOnGround(terms)),
+    high: range(metres),
+    wide: range(metres),
+    often: optional(
+      number('a number, more than 0', (often) => often > 0),
+      1,
+    ),
+    ...suits,
+  });
+  const kind = record<KindOfGround>({
+    name,
+    on: list(oneOf(...SURFACES)),
+    onlyKnown: { field: 'only known', reader: optional(yes, false) },
+    life: optional(lifeOnGround(terms)),
+    waves: optional(
+      list(
+        record<Wave>({ across: metres, high: metres, form: oneOf('hills', 'ridges', 'dunes', 'steps') }),
+        0,
+      ),
+      [],
+    ),
+    covers: list(
+      record<CoverHere>({
+        cover: name,
+        share: optional(share, 1),
+        across: optional(metres, 30),
+        where: optional(oneOf('anywhere', 'low', 'high', 'steep'), 'anywhere'),
+      }),
+    ),
+    stands: optional(
+      list(record<StandsHere>({ sort: name, apart: metres, on: optional(list(name)) }), 0),
+      [],
+    ),
+    ...suits,
+  });
+  const fields = record<TypicalGround>({
+    of: { field: 'typical ground', reader: id },
+    seed: optional(
+      number('a whole number from 0', (seed) => Number.isSafeInteger(seed) && seed >= 0),
+      0,
+    ),
+    under: optional(list(record<UnderLayers>({ layers: list(name), is: oneOf(...SURFACES) }), 0), []),
+    otherwise: oneOf(...SURFACES),
+    covers: eachNamed(
+      record<TypicalCover>({
+        name,
+        look: name,
+        material: substance('Say what it is made of.'),
+        state: optional(name),
+      }),
+    ),
+    things: optional(eachNamed(thing, 0), []),
+    parts: optional(eachNamed(partMadeOf, 0), []),
+    kinds: eachNamed(kind),
+    evidence: evidenceFor('covers', 'things', 'kinds'),
+  });
+  return andThen(fields, itsOwnNames);
+}
+
+/** Refuses a kind that asks for what the record does not have, and a layer that is named twice. */
+function itsOwnNames(ground: TypicalGround, given: Given): TypicalGround {
+  const covers = ground.covers.map(({ name }) => name);
+  const sorts = [...new Set(ground.things.map(({ sort }) => sort))];
+  const layers = ground.under.flatMap(({ layers }) => layers);
+  const twice = repeatIn(layers);
+  if (twice >= 0)
+    say(inside(given, 'under'), `The layer "${layers[twice]}" stands here twice. Name it once.`);
+  for (const [k, { covers: laid, stands }] of ground.kinds.entries()) {
+    const at = (...path: (string | number)[]) => inside(given, 'kinds', k, ...path);
+    for (const [c, { cover, share }] of laid.entries()) {
+      if (!covers.includes(cover)) {
+        say(at('covers', c, 'cover'), `There is no cover "${cover}" here.${perhaps(cover, covers)}`);
+      }
+      if (c === 0 && share < 1)
+        say(at('covers', c, 'share'), 'The first cover lies everywhere. Leave this out.');
+    }
+    const here = laid.map(({ cover }) => cover);
+    for (const [s, { sort, on = [] }] of stands.entries()) {
+      if (!sorts.includes(sort)) {
+        say(at('stands', s, 'sort'), `Nothing here is of the sort "${sort}".${perhaps(sort, sorts)}`);
+      }
+      const strange = on.findIndex((cover) => !here.includes(cover));
+      if (strange < 0) continue;
+      say(at('stands', s, 'on', strange), `The cover "${on[strange]}" does not lie on this kind of ground.`);
+    }
+  }
+  return ground;
 }
