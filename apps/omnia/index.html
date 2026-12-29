@@ -11,160 +11,169 @@
     <script type="module" src="./start.ts"></script>
   </head>
   <body class="omnia">
-    <div id="place" role="application" aria-label="The picture" aria-describedby="hands"></div>
-    <div id="names" aria-hidden="true"></div>
-    <i id="ring" hidden></i>
-    <section id="card" aria-label="Picked" hidden>
-      <strong id="card-name"></strong>
-      <button id="fly" type="button">Fly here</button>
-      <button id="let-go" type="button" aria-label="Let go"></button>
-    </section>
+    <div id="universe">
+      <div id="place" role="application" aria-label="The picture" aria-describedby="hands"></div>
+      <div id="names" aria-hidden="true"></div>
+      <i id="ring" hidden></i>
+      <section id="card" aria-label="Picked" hidden>
+        <strong id="card-name"></strong>
+        <button id="fly" type="button">Fly here</button>
+        <button id="let-go" type="button" aria-label="Let go"></button>
+      </section>
 
-    <header>
-      <p id="wordmark" data-over-picture><i></i>Omnia</p>
-      <nav id="steps-around" aria-label="What lies round it" data-over-picture></nav>
-      <button
-        id="search"
-        type="button"
-        popovertarget="find"
-        aria-label="Find a place or a moment"
-        title="Find a place or a moment ( / )"
-        data-over-picture
-      ></button>
-    </header>
-    <section id="find" popover aria-label="Find a place or a moment">
-      <input
-        id="find-words"
-        type="text"
-        role="combobox"
-        placeholder="Where to?"
-        aria-label="The name of a place or a moment"
-        aria-autocomplete="list"
-        aria-controls="found"
-        aria-expanded="true"
-        maxlength="200"
-        autocomplete="off"
-        autocapitalize="off"
-        spellcheck="false"
-        autofocus
-      />
-      <div id="found" role="listbox" aria-label="What goes by that name"></div>
-      <p id="none-found" role="status" hidden>Nothing here goes by that name.</p>
-    </section>
+      <header>
+        <p id="wordmark" data-over-picture><i></i>Omnia</p>
+        <nav id="steps-around" aria-label="What lies round it" data-over-picture></nav>
+        <button id="open-pages" type="button" data-over-picture aria-controls="pages" aria-expanded="false" title="Open Pages">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/>
+          </svg>
+          <span>Pages</span>
+        </button>
+        <button
+          id="search"
+          type="button"
+          popovertarget="find"
+          aria-label="Find a place or a moment"
+          title="Find a place or a moment ( / )"
+          data-over-picture
+        ></button>
+      </header>
+      <section id="find" popover aria-label="Find a place or a moment">
+        <input
+          id="find-words"
+          type="text"
+          role="combobox"
+          placeholder="Where to?"
+          aria-label="The name of a place or a moment"
+          aria-autocomplete="list"
+          aria-controls="found"
+          aria-expanded="true"
+          maxlength="200"
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+          autofocus
+        />
+        <div id="found" role="listbox" aria-label="What goes by that name"></div>
+        <p id="none-found" role="status" hidden>Nothing here goes by that name.</p>
+      </section>
 
-    <aside id="side" data-over-picture>
-      <div
-        id="ruler"
-        role="slider"
-        tabindex="0"
-        aria-label="How wide the picture is"
-        aria-orientation="vertical"
-        aria-valuemin="-35"
-        aria-valuemax="27"
-        aria-valuenow="0"
-      >
-        <div id="ruler-marks"></div>
-        <div id="ruler-steps"></div>
-        <i id="width-here"><span id="width-now"></span></i>
-      </div>
-      <button id="closer" type="button" aria-label="Closer">+</button>
-      <button id="further" type="button" aria-label="Further away">−</button>
-    </aside>
-
-    <footer>
-      <div id="what" data-over-picture>
-        <p id="title"></p>
-        <p id="scale"><i id="scale-bar"></i><span id="scale-words"></span></p>
-      </div>
-      <div id="time" data-over-picture>
-        <p id="moment"></p>
-        <button id="now" type="button">Now</button>
-        <p id="happens"></p>
-        <div id="running">
-          <button id="flow" type="button" hidden>By itself</button>
-          <button id="back" type="button" aria-label="Run back by itself" title="Run back"></button>
-          <button id="pause" type="button" data-time="still">Go on</button>
-          <button id="slower" type="button" title="Slower">Slower</button>
-          <span id="speed"></span>
-          <button id="faster" type="button" title="Faster">Faster</button>
+      <aside id="side" data-over-picture>
+        <div
+          id="ruler"
+          role="slider"
+          tabindex="0"
+          aria-label="How wide the picture is"
+          aria-orientation="vertical"
+          aria-valuemin="-35"
+          aria-valuemax="27"
+          aria-valuenow="0"
+        >
+          <div id="ruler-marks"></div>
+          <div id="ruler-steps"></div>
+          <i id="width-here"><span id="width-now"></span></i>
         </div>
-      </div>
-      <div
-        id="ages"
-        data-over-picture
-        role="slider"
-        tabindex="0"
-        aria-label="The line of time"
-        aria-valuemin="0"
-        aria-valuemax="100"
-        aria-valuenow="0"
-      >
-        <i id="date-here"></i>
-        <div id="ticks"></div>
-      </div>
-      <nav id="moments" data-over-picture aria-label="What took place"></nav>
-      <p id="owed" hidden></p>
-    </footer>
+        <button id="closer" type="button" aria-label="Closer">+</button>
+        <button id="further" type="button" aria-label="Further away">−</button>
+      </aside>
 
-    <div id="told">
-      <p id="opening" role="status">The world is being opened.</p>
-      <noscript>Omnia needs JavaScript, and this browser has it switched off.</noscript>
-      <p id="unstarted" class="wrong">
-        This page has not started. It needs the newest Chrome or Edge on a computer. If that is what you have, load the page
-        again.
-      </p>
-      <p id="chip" class="wrong" role="alert"></p>
-      <p id="line" class="wrong" role="alert"></p>
-      <div id="wrong" class="wrong" role="alert"></div>
-    </div>
+      <footer>
+        <div id="what" data-over-picture>
+          <p id="title"></p>
+          <p id="scale"><i id="scale-bar"></i><span id="scale-words"></span></p>
+        </div>
+        <div id="time" data-over-picture>
+          <p id="moment"></p>
+          <button id="now" type="button">Now</button>
+          <p id="happens"></p>
+          <div id="running">
+            <button id="flow" type="button" hidden>By itself</button>
+            <button id="back" type="button" aria-label="Run back by itself" title="Run back"></button>
+            <button id="pause" type="button" data-time="still">Go on</button>
+            <button id="slower" type="button" title="Slower">Slower</button>
+            <span id="speed"></span>
+            <button id="faster" type="button" title="Faster">Faster</button>
+          </div>
+        </div>
+        <div
+          id="ages"
+          data-over-picture
+          role="slider"
+          tabindex="0"
+          aria-label="The line of time"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-valuenow="0"
+        >
+          <i id="date-here"></i>
+          <div id="ticks"></div>
+        </div>
+        <nav id="moments" data-over-picture aria-label="What took place"></nav>
+        <p id="owed" hidden></p>
+      </footer>
 
-    <details id="panel">
-      <summary><h1>Details</h1></summary>
-      <div id="shown" hidden>
-        <dl id="account">
-          <dt>Chosen</dt>
-          <dd id="chosen"></dd>
-          <dd id="state"></dd>
-          <dt>Width</dt>
-          <dd id="width"></dd>
-          <dt>Date</dt>
-          <dd id="date"></dd>
-          <dd id="end"></dd>
-          <dt>Time</dt>
-          <dd id="pace"></dd>
-          <dt>Picture</dt>
-          <dd id="settled"></dd>
-        </dl>
-        <form>
-          <label for="thing">Choose a thing by its id</label>
-          <input id="thing" required autocomplete="off" autocapitalize="off" spellcheck="false" />
-          <button type="submit">Choose</button>
-        </form>
-        <form>
-          <label for="when">Go to a date</label>
-          <input id="when" required autocomplete="off" spellcheck="false" />
-          <button type="submit">Go</button>
-        </form>
-        <form>
-          <label for="paces">How time runs</label>
-          <select id="paces"></select>
-        </form>
-        <form>
-          <label for="themes">Theme</label>
-          <select id="themes"></select>
-        </form>
-        <button id="copy" type="button">Copy the link</button>
+      <div id="told">
+        <p id="opening" role="status">The world is being opened.</p>
+        <noscript>Omnia needs JavaScript, and this browser has it switched off.</noscript>
+        <p id="unstarted" class="wrong">
+          This page has not started. It needs the newest Chrome or Edge on a computer. If that is what you have, load the page
+          again.
+        </p>
+        <p id="chip" class="wrong" role="alert"></p>
+        <p id="line" class="wrong" role="alert"></p>
+        <div id="wrong" class="wrong" role="alert"></div>
       </div>
-      <p id="hands">
-        Drag to turn. Zoom with the wheel or two fingers. Over a globe that leads to where you point. Click a thing to
-        pick it, and click it twice to fly there. In a town, click a wall, a roof or a street to fly to it. Two clicks
-        beside all things come closer. The arrows turn as well, plus and minus zoom into the middle, Enter flies to what is
-        picked, and the space bar stops and starts time. A slash opens the search for a place or a moment.
-      </p>
-      <details id="sources">
-        <summary>Sources and credits</summary>
+
+      <details id="panel">
+        <summary><h1>Details</h1></summary>
+        <div id="shown" hidden>
+          <dl id="account">
+            <dt>Chosen</dt>
+            <dd id="chosen"></dd>
+            <dd id="state"></dd>
+            <dt>Width</dt>
+            <dd id="width"></dd>
+            <dt>Date</dt>
+            <dd id="date"></dd>
+            <dd id="end"></dd>
+            <dt>Time</dt>
+            <dd id="pace"></dd>
+            <dt>Picture</dt>
+            <dd id="settled"></dd>
+          </dl>
+          <form>
+            <label for="thing">Choose a thing by its id</label>
+            <input id="thing" required autocomplete="off" autocapitalize="off" spellcheck="false" />
+            <button type="submit">Choose</button>
+          </form>
+          <form>
+            <label for="when">Go to a date</label>
+            <input id="when" required autocomplete="off" spellcheck="false" />
+            <button type="submit">Go</button>
+          </form>
+          <form>
+            <label for="paces">How time runs</label>
+            <select id="paces"></select>
+          </form>
+          <form>
+            <label for="themes">Theme</label>
+            <select id="themes"></select>
+          </form>
+          <button id="copy" type="button">Copy the link</button>
+        </div>
+        <p id="hands">
+          Drag to turn. Zoom with the wheel or two fingers. Over a globe that leads to where you point. Click a thing to
+          pick it, and click it twice to fly there. In a town, click a wall, a roof or a street to fly to it. Two clicks
+          beside all things come closer. The arrows turn as well, plus and minus zoom into the middle, Enter flies to what is
+          picked, and the space bar stops and starts time. A slash opens the search for a place or a moment.
+        </p>
+        <details id="sources">
+          <summary>Sources and credits</summary>
+        </details>
       </details>
-    </details>
-    <p id="said" class="unseen" role="status"></p>
+      <p id="said" class="unseen" role="status"></p>
+    </div>
+    <section id="pages" aria-label="Pages" hidden></section>
   </body>
 </html>

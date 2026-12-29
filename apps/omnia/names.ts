@@ -64,6 +64,12 @@ export function makeNames(place: HTMLElement, act: (action: Action) => void): Na
     place.focus();
   });
 
+  // A dock on the left or top moves the picture even when its size stays the same.
+  function local(x: number, y: number): [number, number] {
+    const { left, top } = place.getBoundingClientRect();
+    return [x - left, y - top];
+  }
+
   return {
     shown({ names, view, pace }) {
       picked = view.picked;
@@ -90,10 +96,10 @@ export function makeNames(place: HTMLElement, act: (action: Action) => void): Na
       }
       isBehind = waits;
     },
-    hitAt: (x, y) => hitIn(spots, room, x, y)?.thing,
-    spotAt: (x, y) => spotIn(room, x, y),
+    hitAt: (x, y) => hitIn(spots, room, ...local(x, y))?.thing,
+    spotAt: (x, y) => spotIn(room, ...local(x, y)),
     pointAt(x, y) {
-      const thing = hitIn(spots, room, x, y)?.thing;
+      const thing = hitIn(spots, room, ...local(x, y))?.thing;
       place.classList.toggle('over', thing !== undefined);
       for (const [id, label] of labels) label.classList.toggle('hit', id === thing);
     },
@@ -175,9 +181,10 @@ function allOver(): readonly Element[] {
 
 /** How much room the picture has, and what lies over it. */
 function roomIn(place: HTMLElement): Room {
+  const rect = place.getBoundingClientRect();
   const taken = allOver().map((over): Box => {
     const { left, top, width, height } = over.getBoundingClientRect();
-    return { left, top, across: width, down: height };
+    return { left: left - rect.left, top: top - rect.top, across: width, down: height };
   });
   return { across: place.clientWidth, down: place.clientHeight, taken };
 }

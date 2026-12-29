@@ -8,6 +8,8 @@ Last updated: 29 December 2026.
 
 ## Now
 
+[Pages](handoff/pages.md) opens beside the universe. It can follow the view or keep an article open. Four short science lessons include one interactive figure on seasons.
+
 | | |
 |---|---|
 | Milestone | 1, in two halves. Milestone 0 is built, and ends once the owner has seen the look in motion and both laptops have run the rig |

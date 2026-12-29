@@ -500,6 +500,116 @@ describe('round the picture', { timeout: PATIENCE }, () => {
   });
 });
 
+describe('Pages beside the world', { timeout: PATIENCE }, () => {
+  async function opened() {
+    const page = await openPage('one', linkOf(FIRST));
+    await untilSaid(page, { ...saidOf('one', FIRST), settled: 'It is settled.' });
+    await page.click('#open-pages');
+    await until(() => page.isVisible('#pages')).toBe(true);
+    return page;
+  }
+
+  test('docking gives the other half to the world, including its clock on a phone', async () => {
+    const page = await opened();
+    const scene = () => page.locator('#place').boundingBox();
+    const mode = () => page.getAttribute('#pages', 'data-mode');
+    expect(await mode()).toBe('right');
+    expect(await scene()).toEqual({ x: 0, y: 0, width: 400, height: 600 });
+    expect(await overlapping(page, ['#place', '#pages'])).toEqual([]);
+    await page.click('[data-layout=left]');
+    expect(await mode()).toBe('left');
+    expect(await scene()).toEqual({ x: 400, y: 0, width: 400, height: 600 });
+    await page.setViewportSize({ width: 390, height: 800 });
+    await until(scene).toEqual({ x: 0, y: 400, width: 390, height: 400 });
+    expect(await overlapping(page, ['#pages', '#pause'])).toEqual([]);
+    await page.click('[data-layout=right]');
+    expect(await scene()).toEqual({ x: 0, y: 0, width: 390, height: 400 });
+    await untilSaid(page, saidOf('one', FIRST));
+  });
+
+  test('a floating page keeps its position and size through full screen and reopening', async () => {
+    const page = await opened();
+    const box = async (selector = '#pages') => (await page.locator(selector).boundingBox()) as Box;
+    const drag = async (selector: string, dx: number, dy: number) => {
+      const { x, y, width, height } = await box(selector);
+      const [from, top] = [x + width / 2, y + height / 2];
+      await page.mouse.move(from, top);
+      await page.mouse.down();
+      await page.mouse.move(from + dx, top + dy, { steps: 3 });
+      await page.mouse.up();
+    };
+    await page.click('[data-layout=free]');
+    expect(await box('#place')).toEqual({ x: 0, y: 0, ...WINDOW });
+    const start = await box();
+    await drag('#page-handle', -42, 28);
+    await drag('.page-resize[data-edge=se]', 40, -32);
+    const moved = { x: start.x - 42, y: start.y + 28, width: start.width + 40, height: start.height - 32 };
+    expect(await box()).toEqual(moved);
+    await page.dblclick('#page-handle');
+    expect(await page.getAttribute('#pages', 'data-mode')).toBe('full');
+    expect(await box()).toEqual({ x: 0, y: 0, ...WINDOW });
+    await page.dblclick('#page-handle');
+    expect(await box()).toEqual(moved);
+    await page.click('#page-close');
+    expect(await page.isVisible('#pages')).toBe(false);
+    await page.click('#open-pages');
+    expect(await page.getAttribute('#pages', 'data-mode')).toBe('free');
+    expect(await box()).toEqual(moved);
+    await untilSaid(page, saidOf('one', FIRST));
+  });
+
+  test('links, the wheel and arrows in a reading page leave the world to its own wheel', async () => {
+    const page = await opened();
+    const scroll = page.locator('#page-scroll');
+    const next = scroll.locator('.page-link').first();
+    const name = await next.innerText();
+    await next.click();
+    await untilSaid(page, { 'page-title': name });
+    await page.click('#page-back');
+    await untilSaid(page, { 'page-title': 'Home' });
+    await page.click('#page-ahead');
+    await untilSaid(page, { 'page-title': name });
+    await scroll.focus();
+    expect(await scroll.evaluate((part) => document.activeElement === part)).toBe(true);
+    await page.keyboard.press('ArrowRight');
+    await scroll.hover();
+    await page.mouse.wheel(0, -240);
+    // Zoom over the centre of the world. A leaked wheel changes the width and a leaked arrow turns it.
+    await page.hover('#place');
+    await page.mouse.wheel(0, 180);
+    const zoomed = await untilLinked(page, isAsWide(FIRST.width * Math.exp(0.000477 * 180)));
+    expect(zoomed.angles).toEqual(FIRST.angles);
+    expect(zoomed.chosen).toBe(FIRST.chosen);
+    await untilSaid(page, { 'page-title': name });
+    await scroll.press('Escape');
+    expect(await page.isVisible('#pages')).toBe(false);
+    expect(await page.locator('#place').boundingBox()).toEqual({ x: 0, y: 0, ...WINDOW });
+  });
+
+  test('a pinned page waits while a mark is picked on the other side, then catches up', async () => {
+    const page = await opened();
+    const follows = () => page.getAttribute('#page-follow', 'aria-pressed');
+    const subject = () => page.getAttribute('#pages', 'data-subject');
+    expect(await follows()).toBe('true');
+    await until(subject).toBe(FIRST.chosen);
+    await untilSaid(page, { 'page-title': 'Home' });
+    await page.click('[data-layout=left]');
+    await page.click('#page-follow');
+    expect(await follows()).toBe('false');
+    // The same mark as MARK, now in the right half of the window.
+    await page.mouse.click(600 - 0.2 * 400, 300 + 0.1 * 400);
+    await untilSaid(page, { chosen: FIRST.chosen, 'card-name': 'A mark' });
+    expect(await subject()).toBe(FIRST.chosen);
+    await page.click('#page-follow');
+    expect(await follows()).toBe('true');
+    await until(subject).toBe('block:one/moon');
+    await untilSaid(page, { 'page-title': 'A mark' });
+    await page.click('#let-go');
+    await until(subject).toBe(FIRST.chosen);
+    await untilSaid(page, { ...saidOf('one', FIRST), 'page-title': 'Home' });
+  });
+});
+
 describe('the panel', { timeout: PATIENCE }, () => {
   test('says what is wrong with a date or an id, and leaves it to be put right', async () => {
     const page = await openPage('one');
