@@ -1,0 +1,73 @@
+import { writeFileSync } from 'node:fs';
+import { D, days, PRESENT, J2000, eclToSystem, eqToEcl, eqToSystem, fromRaDec, longitudeOf, wrap, mod, leanTo, leaned, into, UPRIGHT, times, type Vector } from './sky.ts';
+import { MOONS, RADII, SPINS } from './bodies.ts';
+import { angle, meridian, planetAt } from './work.ts';
+
+const DAY = 86_400_000;
+const round = (v: number, n = 3) => { const r = Number(v.toFixed(n)); return Object.is(r, -0) ? 0 : r; };
+const two = (n: number) => String(n).padStart(2, '0');
+/** A date in the words of a recipe. */
+export const words = (ms: number, to: 'minute' | 'second') => {
+  const unit = to === 'minute' ? 60_000 : 1000;
+  const d = new Date(Math.round(ms / unit) * unit);
+  const clock = `${two(d.getUTCHours())}:${two(d.getUTCMinutes())}`;
+  return `${d.getUTCFullYear()}-${two(d.getUTCMonth() + 1)}-${two(d.getUTCDate())} ${clock}${to === 'second' ? `:${two(d.getUTCSeconds())}` : ''}`;
+};
+const precise = (periodDays: number) => (periodDays < 40 ? 'second' : 'minute') as 'minute' | 'second';
+
+export function leanWords(pole: Vector) {
+  const { by, toward } = leanTo(pole);
+  return { by: round(by), toward: round(wrap(toward)) };
+}
+/** The longitude of a way on the circle that a lean, as it is written, gives. */
+const along = (lean: { by: number; toward: number }, way: Vector) => {
+  const w = into(leaned(UPRIGHT, lean), way);
+  return mod(longitudeOf(w));
+};
+/** The last date before the present on which something stood at longitude 0. */
+export const zeroOf = (longitude: number, periodDays: number) => PRESENT - (longitude / 360) * periodDays * DAY;
+
+export function planetOrbit(id: string) {
+  const { way, pole } = planetAt(id, PRESENT);
+  const lean = leanWords(eclToSystem(pole));
+  return { lean, longitude: along(lean, eclToSystem(way)) };
+}
+/** Spin: the axis round which it turns eastward, and when longitude 0 of its ground lies toward x. */
+export function spinOf(ra: number, dec: number, w0: number, rate: number) {
+  const at = days(PRESENT);
+  const facing = meridian(ra, dec, mod(w0 + rate * at));
+  const axis = times(Math.sign(rate), fromRaDec(ra, dec));
+  const lean = leanWords(eqToSystem(axis));
+  return { lean, periodDays: 360 / Math.abs(rate), longitude: along(lean, eqToSystem(facing)) };
+}
+export function moonOrbit(id: string) {
+  const { w, axis } = MOONS[id]!;
+  let [ra, dec] = axis!, [w0, rate] = w!;
+  if (id === 'triton') {
+    const N = (177.85 + 52.316 * days(PRESENT) / 36525) * D;
+    ra = 299.36 - 32.35 * Math.sin(N) - 6.28 * Math.sin(2 * N) - 2.08 * Math.sin(3 * N) - 0.74 * Math.sin(4 * N);
+    dec = 41.17 + 22.55 * Math.cos(N) + 2.1 * Math.cos(2 * N) + 0.55 * Math.cos(3 * N) + 0.16 * Math.cos(4 * N);
+    w0 += 22.25 * Math.sin(N) + 6.73 * Math.sin(2 * N) + 2.05 * Math.sin(3 * N) + 0.74 * Math.sin(4 * N);
+  }
+  const spin = spinOf(ra, dec, w0, rate);
+  // Its longitude 0 faces its planet, so it stands on the other side.
+  return { ...spin, stands: mod(spin.longitude + 180) };
+}
+/** The Moon, by its mean elements and the greatest terms of its true longitude (Meeus, Astronomical Algorithms, chapter 47). */
+export function moon() {
+  const T = days(PRESENT) / 36525, s = (x: number) => Math.sin(x * D);
+  const L = 218.3164477 + 481267.88123421 * T, l = 134.9633964 + 477198.8675055 * T, M = 357.5291092 + 35999.0502909 * T, F = 93.272095 + 483202.0175233 * T, DD = 297.8501921 + 445267.1114034 * T, node = 125.0445479 - 1934.1362891 * T;
+  const lon = L + 6.288774 * s(l) + 1.274027 * s(2 * DD - l) + 0.658314 * s(2 * DD) + 0.213618 * s(2 * l) - 0.185116 * s(M) - 0.114332 * s(2 * F) + 0.058793 * s(2 * DD - 2 * l) + 0.057066 * s(2 * DD - M - l) + 0.053322 * s(2 * DD + l) + 0.045758 * s(2 * DD - M) - 0.040923 * s(M - l) - 0.03472 * s(DD) - 0.030383 * s(M + l);
+  // From the equinox of the date to that of 2000.
+  const since = 1.396971 * T;
+  const [i, o] = [5.145396, node - since];
+  const pole: Vector = [Math.sin(i * D) * Math.sin(o * D), -Math.sin(i * D) * Math.cos(o * D), Math.cos(i * D)];
+  return { longitude: mod(lon - since), node: mod(o), pole, mean: mod(L - since), degrees: { L: mod(L), l: mod(l), DD: mod(DD) } };
+}
+if (import.meta.main) {
+  console.log(moon());
+  for (const id of ['mercury', 'venus', 'earth', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune']) {
+    const o = planetOrbit(id), s = SPINS[id]!, r = spinOf(...s);
+    console.log(id, o, words(zeroOf(o.longitude, 100), 'minute'), r);
+  }
+}

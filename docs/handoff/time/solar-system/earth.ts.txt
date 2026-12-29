@@ -1,0 +1,94 @@
+import { readFileSync, writeFileSync } from 'node:fs';
+const all = JSON.parse(readFileSync('/home/user/omnia/apps/look/globe/earth.json', 'utf8')) as Record<string, number[][]>;
+const outlineOf = (flat: number[]): [number, number][] => {
+  const points: [number, number][] = [];
+  for (let at = 0; at < flat.length; at += 2) {
+    const [x, y] = [flat[at]! / 100, flat[at + 1]! / 100];
+    const next: [number, number] = [x === 180 ? -180 : x, y];
+    const before = points.at(-1);
+    if (before && before[0] === next[0] && before[1] === next[1]) continue;
+    points.push(next);
+  }
+  const [first, last] = [points[0]!, points.at(-1)!];
+  if (points.length > 1 && first[0] === last[0] && first[1] === last[1]) points.pop();
+  return points;
+};
+const area = (o: readonly (readonly [number, number])[]) => {
+  let sum = 0;
+  o.forEach(([x, y], i) => { const [a, b] = o[(i + 1) % o.length]!; let d = a - x; if (d > 180) d -= 360; if (d < -180) d += 360; sum += d * (Math.sin((y * Math.PI) / 180) + Math.sin((b * Math.PI) / 180)) / 2; });
+  return Math.abs(sum) * (Math.PI / 180) * 6371 * 6371;
+};
+const wrapped = (points: readonly (readonly [number, number])[], indent: string) => {
+  const lines: string[] = []; let line = '';
+  for (const [x, y] of points) {
+    const one = `[${x}, ${y}]`;
+    if (line && indent.length + line.length + one.length + 2 > 118) { lines.push(`${line},`); line = one; } else line = line ? `${line}, ${one}` : one;
+  }
+  lines.push(line);
+  return lines.map((l) => `${indent}${l}`).join('\n');
+};
+const shapes = (outlines: readonly [number, number][][]) => outlines.map((o) => `          - outline: [\n${wrapped(o, '              ')}]`).join('\n');
+type P = [number, number];
+const D = Math.PI / 180;
+const xyz = ([x, y]: P) => [Math.cos(y * D) * Math.cos(x * D), Math.cos(y * D) * Math.sin(x * D), Math.sin(y * D)] as const;
+const off = (p: P, a: P, b: P) => {
+  const [P0, A, B] = [xyz(p), xyz(a), xyz(b)];
+  const ab = B.map((v, i) => v - A[i]!), ap = P0.map((v, i) => v - A[i]!);
+  const l = ab.reduce((t, v) => t + v * v, 0);
+  const u = l === 0 ? 0 : Math.max(0, Math.min(1, ab.reduce((t, v, i) => t + v * ap[i]!, 0) / l));
+  return Math.hypot(...ap.map((v, i) => v - u * ab[i]!)) / D;
+};
+const line = (points: P[], by: number): P[] => {
+  if (points.length < 3) return points;
+  let [most, at] = [0, 0];
+  for (let i = 1; i < points.length - 1; i += 1) { const d = off(points[i]!, points[0]!, points.at(-1)!); if (d > most) [most, at] = [d, i]; }
+  if (most <= by) return [points[0]!, points.at(-1)!];
+  return [...line(points.slice(0, at + 1), by).slice(0, -1), ...line(points.slice(at), by)];
+};
+const simpler = (o: P[], by: number): P[] => {
+  let far = 0, at = 0;
+  o.forEach((p, i) => { const d = off(p, o[0]!, o[0]!); if (d > far) [far, at] = [d, i]; });
+  if (at === 0) return o;
+  return [...line(o.slice(0, at + 1), by).slice(0, -1), ...line([...o.slice(at), o[0]!], by).slice(0, -1)];
+};
+const least = Number(process.argv[2] ?? 300), by = Number(process.argv[4] ?? 0.2);
+const coasts = all.coasts!.map(outlineOf).filter((o) => o.length > 2 && area(o) > least).map((o) => simpler(o, by)).filter((o) => o.length > 2);
+const lakes = all.lakes!.map(outlineOf).filter((o) => o.length > 2 && area(o) > Number(process.argv[5] ?? 15000)).map((o) => simpler(o, by)).filter((o) => o.length > 2);
+const ice = all.ice!.map(outlineOf).filter((o) => o.length > 2 && area(o) > 60000).map((o) => simpler(o, 0.7)).filter((o) => o.length > 2);
+console.log('coasts', coasts.length, coasts.flat().length, 'lakes', lakes.length, lakes.flat().length, 'ice', ice.length, ice.flat().length);
+const text = `# The Earth as it is today, by its coasts and its ice. A picture of the ground takes its place wherever one
+# has been made.
+
+source: block:cosmos/natural-earth
+title: Natural Earth, version 5.1.2
+by: N. V. Kelso, T. Patterson and others
+link: https://www.naturalearthdata.com/
+licence: In the public domain
+credit: Made with Natural Earth
+
+---
+part: map on a globe
+name: today
+of: block:cosmos/earth
+detail: ${process.argv[3] ?? 20000}
+life: { start: -6000 }
+layers:
+  - name: land
+    look: land
+    material: rock
+    change: jumps
+    keys:
+      - shapes:
+${shapes(coasts)}
+  - name: ice
+    look: ice
+    material: water
+    state: frozen
+    change: jumps
+    keys:
+      - shapes:
+${shapes(ice)}
+evidence: [{ source: block:cosmos/natural-earth, sure: measured }]
+`;
+writeFileSync('/home/user/omnia/content/cosmos/earth.yaml', text);
+console.log(text.length);

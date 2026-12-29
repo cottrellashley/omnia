@@ -1,0 +1,61 @@
+// Finds a way round the Sun on which a rock comes down in Yucatan from the northeast on an evening of spring.
+const REPO = process.env.REPO ?? '/home/user/wt/climate';
+process.chdir(REPO);
+const { cosmos, dateOf, inCosmos } = await import(`${REPO}/tests/content/sky.ts`);
+const { middleOf, groundAxes, starAxes } = await import(`${REPO}/tests/oracles/pin.ts`);
+const { carriedAlong } = await import(`${REPO}/tests/oracles/plates.ts`);
+const { side, wayTo } = await import(`${REPO}/tests/oracles/sides.ts`);
+const { dot, subtract } = await import(`${REPO}/tests/oracles/vectors.ts`);
+const { toNumber } = await import(`${REPO}/tests/oracles/precise.ts`);
+type V = [number, number, number];
+const EARTH = inCosmos('earth'); const SUN = inCosmos('sun');
+const sys = starAxes(cosmos, inCosmos('solar-system'));
+const along = (axes: any, way: any): V => axes.map((axis: any) => toNumber(dot(axis, way))) as V;
+const at = (date: any): V => along(sys, subtract(middleOf(cosmos, EARTH, date), middleOf(cosmos, SUN, date)));
+const later = (date: any, seconds: number) => { const n = date.nanoseconds + seconds * 1e9; const days = Math.floor(n / 8.64e13); return { day: date.day + days, nanoseconds: Math.round(n - days * 8.64e13) }; };
+const add = (a: V, b: V, k = 1): V => [a[0] + k * b[0], a[1] + k * b[1], a[2] + k * b[2]];
+const mul = (a: V, k: number): V => [a[0] * k, a[1] * k, a[2] * k];
+const dott = (a: V, b: V) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const crs = (a: V, b: V): V => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const len = (a: V) => Math.sqrt(dott(a, a)); const unit = (a: V) => mul(a, 1 / len(a));
+const D = 180 / Math.PI;
+const AU = 1.496e11; const YEAR = 365.256367 * 86400; const GM = (4 * Math.PI ** 2 * AU ** 3) / YEAR ** 2;
+const R = 6.371e6;
+export function siteAt(date: any) {
+  const own = carriedAlong(cosmos, EARTH, wayTo(side([-89.5, 21.3])), 'north america', date);
+  const flat = own.map(toNumber) as V;                       // along the axes of the ground
+  const axes = groundAxes(cosmos, EARTH, date).map((axis: any) => along(sys, axis)) as [V, V, V]; // the axes of the ground, told in those of the Solar System
+  const up = unit(add(add(mul(axes[0], flat[0]), axes[1], flat[1]), axes[2], flat[2]));
+  const east = unit(crs(axes[2], up)); const north = crs(up, east);
+  return { up, east, north, lon: Math.atan2(flat[1], flat[0]) * D, lat: Math.asin(flat[2]) * D, pole: axes[2] };
+}
+export function orbitFor(date: any, { high, from, fast }: { high: number; from: number; fast: number }) {
+  const { up, east, north, lon, lat } = siteAt(date);
+  const earth = at(date); const moves = mul(add(at(later(date, 60)), at(later(date, -60)), -1), 1 / 120);
+  // The rock falls against `up`, and comes from this side of the sky. `from` is counted from the north toward the east.
+  const level = add(mul(north, Math.cos(from / D)), east, Math.sin(from / D));
+  const comes = add(mul(up, Math.sin(high / D)), level, Math.cos(high / D)); // where it stands in the sky
+  const r = add(earth, up, R); const v = add(moves, comes, -fast);
+  const h = crs(r, v); const energy = dott(v, v) / 2 - GM / len(r); const a = -GM / (2 * energy);
+  const eVec = add(mul(crs(v, h), 1 / GM), unit(r), -1); const e = len(eVec);
+  const n = unit(h); const by = Math.acos(n[2]) * D; const toward = Math.atan2(n[1], n[0]) * D;
+  // The axes of the way: leaned over toward `toward` by `by`.
+  const t = toward / D; const b = by / D; const axis: V = [-Math.sin(t), Math.cos(t), 0];
+  const turn = (w: V): V => add(add(mul(w, Math.cos(b)), crs(axis, w), Math.sin(b)), axis, dott(axis, w) * (1 - Math.cos(b)));
+  const [x, y] = [turn([1, 0, 0]), turn([0, 1, 0])];
+  const nearest = Math.atan2(dott(eVec, y), dott(eVec, x)) * D;
+  const period = 2 * Math.PI * Math.sqrt(a ** 3 / GM);
+  const cosE = (1 - len(r) / a) / e; const sinE = dott(r, v) / (e * Math.sqrt(GM * a)); const E = Math.atan2(sinE, cosE);
+  const M = E - e * Math.sin(E); // since the nearest place, less than 0 on the way in
+  const sun = unit(mul(earth, -1));
+  return { a, e, by, toward, nearest, period, since: (M / (2 * Math.PI)) * period, lon, lat, sunHigh: Math.asin(dott(up, sun)) * D, sunEast: dott(east, sun), near: (a * (1 - e)) / AU, far: (a * (1 + e)) / AU, r, v };
+}
+if (import.meta.main ?? process.argv[1]?.endsWith('orbit.ts')) {
+  const rows: string[] = [];
+  for (const day of ['04-20', '05-05', '05-20', '06-05']) for (let hour = 0; hour < 24; hour += 1) for (const high of [48, 54, 60]) for (const from of [30, 45, 60]) for (const fast of [15]) {
+    const o = orbitFor(dateOf(`-66052000-${day} ${String(hour).padStart(2, '0')}:00`), { high, from, fast: fast * 1000 });
+    if (!(o.a > 0) || o.far < 2.6 || o.far > 4.4 || o.near < 0.3) continue;
+    rows.push(`${day} ${String(hour).padStart(2, '0')} h high ${high} from ${from} | a ${(o.a / AU).toFixed(2)} e ${o.e.toFixed(3)} near ${o.near.toFixed(2)} far ${o.far.toFixed(2)} lean ${o.by.toFixed(1)} | Sun ${o.sunHigh.toFixed(0)}° high, ${o.sunEast > 0 ? 'in the east' : 'in the west'} | site ${o.lon.toFixed(2)}, ${o.lat.toFixed(2)}`);
+  }
+  console.log(rows.length); console.log(rows.join('\n'));
+}

@@ -1,0 +1,14 @@
+// serve.ts <folder> <port> : serves the built pages with the headers that vercel.json gives
+import { createServer } from 'node:http';
+import { createReadStream, existsSync, statSync } from 'node:fs';
+import { extname, join, normalize } from 'node:path';
+const [folder, port] = process.argv.slice(2);
+const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm', '.woff2': 'font/woff2', '.svg': 'image/svg+xml' };
+createServer((ask, answer) => {
+  let path = normalize(decodeURIComponent(new URL(ask.url ?? '/', 'http://x').pathname));
+  if (path.endsWith('/')) path += 'index.html';
+  const file = join(folder as string, path);
+  if (!file.startsWith(folder as string) || !existsSync(file) || !statSync(file).isFile()) { answer.writeHead(404).end(); return; }
+  answer.writeHead(200, { 'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream', 'Content-Length': statSync(file).size, 'Cross-Origin-Opener-Policy': 'same-origin', 'Cross-Origin-Embedder-Policy': 'require-corp', 'Cache-Control': 'no-store' });
+  createReadStream(file).pipe(answer);
+}).listen(Number(port), '127.0.0.1', () => console.log('served'));

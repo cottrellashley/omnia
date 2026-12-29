@@ -1,0 +1,15 @@
+#!/bin/bash
+# small-world.sh <recipe json …> : cooks a sun, a plain Earth and the given grounds alone, into ny/cooked
+REPO=${REPO:-/home/user/wt/before}; T=$REPO/cooked/ny-world/cosmos
+rm -rf $T; mkdir -p $T
+sed 's/block:new-york/block:cosmos/g; s/^release: new-york/release: cosmos/; s#chosen: block:cosmos/town#chosen: block:cosmos/earth#' /home/user/scratch/ny1624/all/new-york/release.yaml > $T/release.yaml
+python3 -I - $T <<'P'
+import re,sys
+s=open('/home/user/scratch/ny1624/all/new-york/world.yaml').read().replace('block:new-york','block:cosmos')
+parts=[p for p in s.split('\n---\n') if 'thing: block:cosmos/town' not in p]
+s='\n---\n'.join(parts).replace('look: sea, material: water','look: land, material: rock')
+open(sys.argv[1]+'/world.yaml','w').write(s+"\n---\nsource: block:cosmos/new-york-floor\ntitle: Floor\nby: NOAA\nlicence: Public domain\ncredit: NOAA\n")
+P
+sed 's/block:new-york/block:cosmos/g' /home/user/scratch/ny1624/all/new-york/materials.yaml > $T/materials.yaml
+for f in "$@"; do cp $f $T/; done
+cd $REPO && node /home/user/scratch/ny/cook-into.ts $REPO $T /home/user/scratch/ny/cooked 2>&1 | tail -${LINES_OUT:-12}
