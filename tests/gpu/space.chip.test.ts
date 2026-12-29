@@ -11,7 +11,7 @@ import { coreOf, TOGETHER } from '../../engine/plan/space.ts';
 import { POINT_BYTES } from '../../engine/stages/space/points.ts';
 import { THREADS } from '../../engine/stages/space/threads.ts';
 import { type OpenPage, type PinnedBrowser, startBrowser } from '../../tools/browser/browser.ts';
-import { type Looking, lights, lookAt, PERSPECTIVE, type SpaceSeen } from '../brain/strewn.ts';
+import { type Looking, lights, lookAt, PERSPECTIVE, type SpaceSeen, type Strewn } from '../brain/strewn.ts';
 import { type PointShown, pointsNamed } from '../oracles/strewn.ts';
 import { meetingNear } from '../oracles/webs.ts';
 import { randomWholes } from '../random.ts';
@@ -295,8 +295,17 @@ async function drawn(seen: SpaceSeen, wall?: number): Promise<{ all: number; glo
   return { all: sumOf(lights), glow: sumOf(lights.map(unstretched)), text };
 }
 
+/** The red, the green and the blue of each pixel, one after another. */
+function coloursIn(text: string): readonly number[] {
+  return [...numbersIn(text)].filter((_, at) => at % 4 !== 3);
+}
+
+function numbersIn(text: string): Float32Array {
+  return new Float32Array(Uint8Array.from(Buffer.from(text, 'base64')).buffer);
+}
+
 function lightsIn(text: string): readonly number[] {
-  const numbers = new Float32Array(Uint8Array.from(Buffer.from(text, 'base64')).buffer);
+  const numbers = numbersIn(text);
   return Array.from({ length: numbers.length / 4 }, (_, pixel) => {
     const [red, green, blue] = numbers.subarray(4 * pixel, 4 * pixel + 3) as unknown as [
       number,
@@ -311,6 +320,23 @@ function lightsIn(text: string): readonly number[] {
 function glowing(name: string, share: number, spread: CloudOutside['spread']): CloudOutside {
   const light = { watts: share * 1e36, kelvin: 6500 };
   return { name, look: 'gas', material: 'gas', seed: 4, rags: 0.05, light, spread } as CloudOutside;
+}
+
+/**
+ * A ball of glowing fog. It is so many times as large as at first and gives as much light from each side as then, and this
+ * share of it is still hot and blue.
+ */
+function fog(times: number, blue = 1): Strewn {
+  const spread = { ball: { radius: 5e20 * times, half: 1.6e20 * times } };
+  const parts = [
+    { share: blue, kelvin: 20_000 },
+    { share: 1 - blue, kelvin: 3400 },
+  ];
+  const clouds = parts.map(({ share, kelvin }) => {
+    const light = { watts: 3e35 * share * times ** 2, kelvin };
+    return { ...glowing(`fog of ${kelvin} K`, share, spread), rags: 1, light } as CloudOutside;
+  });
+  return { clouds };
 }
 
 function sumOf(lights: readonly number[]): number {
@@ -636,6 +662,31 @@ describe('the picture of space', { timeout: 60_000 }, () => {
       }
     },
   );
+
+  test.each([60, 120])('changes in all its pixels at once, at %i pictures a second', async (pictures) => {
+    const from = [30, 50] as const;
+    /** From one tenth of a second to the next, and how much of its light may be off. */
+    const changes: Readonly<
+      Record<string, readonly [most: number, (time: number) => readonly [Strewn, Looking]]>
+    > = {
+      'as it swells': [0.05, (time) => [fog(1.1 ** time), { width: 2e21, from }]],
+      'as the picture goes along with it': [
+        1e-3,
+        (time) => [fog(1.13 ** time), { width: 1.4e21 * 1.13 ** time, from }],
+      ],
+      'as it cools': [0.02, (time) => [fog(1, 0.7 - 0.2 * time), { width: 1.4e21, from }]],
+    };
+    const [sight, many] = [sightIn(SMALL), pictures / 10];
+    for (const [name, [most, at]] of Object.entries(changes)) {
+      const seen = (step: number) => ({ ...lookAt(...at(step / many), SMALL), exposure: 3e10 });
+      const before = Array.from({ length: many }, (_, step) => ({ seen: seen(step), sight }));
+      const whole = coloursIn(await textOf(seen(many)));
+      const joined = coloursIn(await textOf(seen(many), { before, aSecond: pictures }));
+      expect(Math.max(...whole), name).toBeGreaterThan(0.2);
+      const off = whole.map((light, one) => Math.abs(light - (joined[one] as number)));
+      expect(sumOf(off) / sumOf(whole), name).toBeLessThan(most);
+    }
+  });
 
   test('is the same for the same plan, to the last bit', async () => {
     const [, swarm, [looking]] = SWARMS[0] as (typeof SWARMS)[number];

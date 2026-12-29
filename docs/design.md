@@ -161,7 +161,7 @@ Scale has a fixed ruler with both ends defined. Time needs the same care, becaus
 - **It gives each second of watching the same room.** With the same room for each year, the first second after the Bang has none. By the flow of a thing, every stretch of its life gets as much room as it takes to watch ([D-0027](decisions/0027-each-thing-has-a-flow-of-time.md)).
 - **An exact date can be typed.**
 - **The pace runs from a still, through one second a second, to a proposed top** that crosses the whole line in about a minute: about 230 million years a second.
-- **Ticks on the line are round dates for now.** Later they are happenings, by rank. The index of time that they come from is designed in full before milestone 2.
+- **It names what took place, by rank,** and round dates where there is room left. What took place in the thing itself goes before what took place round it. What has no room for its name is a mark, and shows it while a hand is on it. A click on either goes there, and time stands still. Beside the date the page says what goes on, or has just passed ([D-0220](decisions/0220-what-took-place-stands-on-the-line-of-time.md)).
 
 ## When time runs too fast to show
 
@@ -549,7 +549,7 @@ The brain ends in one plan for each picture. The chip side carries the plan out 
 - What stands on the ground has pages of its own in the directory. Each speaks of one tile and one piece of the dates, and names all that a picture about as wide as the tile can show there. The outside of the body says between which levels there are any, where each piece begins, and how many of them a page for a narrower tile takes together. In its file such a page is a table of plain numbers, because the middle of a large city needs thousands of names ([D-0130](decisions/0130-what-stands-on-the-ground.md), [D-0158](decisions/0158-the-lists-of-what-stands-are-cut-level-by-level.md)).
 - Each material has a page as well. For each of its states it names every step of the way down at once, and says how the material looks from outside. So a zoom into matter asks for one page of the directory, and then only for the samples themselves ([D-0113](decisions/0113-what-a-specimen-holds.md)).
 - What a parent holds of a child names the child's first page. It also names the pages with the coarse look of a long history. They tell it at several levels in time, and in the last of these one page tells all of it ([D-0155](decisions/0155-the-coarse-look-on-earlier-dates.md)).
-- Three more indexes are pages under the same root: the index of time (happenings by date and rank), the list of names, and the map of where the zoom has something to show. A long index lies in pieces. The first holds what ranks highest, and says where every other piece begins.
+- Three more indexes are pages under the same root: the index of time (happenings by date and rank, each with the way through the tree to where it took place), the list of names, and the map of where the zoom has something to show. A long index lies in pieces. The first holds what ranks highest, and says where every other piece begins.
 
 Decision note [D-0032](decisions/0032-the-directory-cover-and-the-record.md) says what each page holds, how requests are counted, and what real worlds will need besides.
 

@@ -105,7 +105,7 @@ Directory, tiles block:two/เมือง "ground" {"face":4,"level":9,"x":255,
 Directory, tiles block:two/เมือง "ground" {"face":4,"level":9,"x":256,"y":255}: one page, ede24311e06f00c1
 Directory, tiles block:two/เมือง "ground" {"face":4,"level":9,"x":256,"y":256}: one page, 4ddc59deedd0f33a
 Directory, tiles block:two/เมือง "ground" {"face":5,"level":0,"x":0,"y":0}: one page, ef971891d9714250
-Directory, times piece 0: one page, 0d12a05ab59717ed
+Directory, times piece 0: one page, 242b0654a6ae64f9
 Outlines of block:two/सूखा, map "ground", whole: one page, a82def065f269278
 Tiles of block:two/सूखा, map "ground", layer "dust" on plate "крыша", level 0: 6 pages, 86da1056e245d5bd
 Tiles of block:two/सूखा, map "ground", layer "dust" on plate "крыша", level 1: 33 pages, 3d92b84b6f1c8da4
