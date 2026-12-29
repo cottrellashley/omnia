@@ -20,8 +20,9 @@ None of these numbers is a measure in the sense of [limits.md](limits.md), becau
 
 | Where | What is slow | Why | Who mends it |
 |---|---|---|---|
-| New York from 10 to 2 km, while the city comes out of the picture from above | Pictures piled up on the chip, and the last of them was done 44 ms after it was handed over. No gap was seen, but all that a person does is answered later | A picture takes the chip about 8 ms there, as long as it stands at 120 a second. The streets and the globe under them are both worked out, because each shows in part ([D-0208](decisions/0208-the-streets-come-out-after-the-houses.md)) | Since then a pile costs a few pixels ([D-0215](decisions/0215-a-few-pixels-before-the-pictures.md)). That has not been ridden yet |
-| Right after a jump | Pictures were done up to 54 ms after they were handed over, now and then | The same. A view at rest has all its pixels | The same |
+| The public page over a real line | The first picture comes after 2.5 s and is sharp after 3.5. On the way in to New York 36% of the pictures lack a piece, and on the way back out 22% | The world comes in small files, 1,352 of them on the way in. The host takes 130 ms for one in the middle, 303 for 95 of 100 and 631 at most. The loader takes a file that is late for a sign that the line is full, and asks for fewer at a time. In a model of the way in, over a line of 100 Mbit/s with such a host, it used 3% of the line, and 74% of the ground was at least half a level too coarse | The thread that keeps this page |
+| As if over a line of 30 Mbit/s with a round trip of 60 ms | 62% of the pictures lack a piece on the way in, and 55% on the way back out. With a million years a second it is 96%. A jump in time is sharp after 1.0 to 2.3 s, and 1 s is the bar | The same is suspected. On the way in a seventh of the line was used | The same |
+| Right after a jump | Pictures are done up to 60 ms after they were handed over, for about half a second | A view at rest has all its pixels at 120 pictures a second while new land comes in softly, and a pile costs it none | The same |
 | A first visit | One gap of 62 ms, right after the first picture | The browser unpacks the picture of the sky then | The thread that keeps this page |
 | At 22,000 km, where a million years a second go by | The engine's own thread takes 3.4 ms in the middle, and 2 is the bar. Everywhere else it takes 1.5 to 2.0, and up to 3.6 for 95 of 100 pictures | A third of it goes to what to load next, because at that pace each picture needs other tiles | The thread that keeps this page |
 | New York from 6 km to 500 m | 5 to 7 ms of the chip (28 December) | The looks of the streets take 1.2 ms of it, because each pixel of them is painted two to three times over. The light and the ink take 1.6 | The thread that keeps this page |
@@ -33,6 +34,8 @@ None of these numbers is a measure in the sense of [limits.md](limits.md), becau
 |---|---|---|---|
 | The way in to New York on a screen of 120 | 4 in 100 pictures came at 120 a second, and 8 in 100 on the way back out | 99 in 100 both ways, with all their pixels | [D-0215](decisions/0215-a-few-pixels-before-the-pictures.md) |
 | Everywhere, once somebody had been down in New York and out again | 30 pictures a second with a sixth of the pixels, for as long as the page was open | Never | No time is believed that an older picture left behind ([the log](log/2026-12-28-smoother-on-the-way-in.md)) |
+| New York from 10 to 2 km, while the city comes out of the picture from above | Pictures piled up on the chip, and the last of them was done 44 ms after it was handed over | 18.5 ms at most, with 80% of the pixels for a while | [D-0215](decisions/0215-a-few-pixels-before-the-pictures.md) |
+| A second visit | All the code of the page was fetched again, one piece after the other: 11 files | None of it. Only the page itself is fetched | [D-0020](decisions/0020-where-the-pages-are-published.md) |
 | A first visit | 5.9 s until the first picture | 1.2 s | [D-0166](decisions/0166-the-first-picture-waits-for-a-globe-alone.md) |
 | Right after a jump of 20,000 years or more into the past | One gap of 28 to 31 ms | 15 ms at most until the first picture | A view at rest gets 60 pictures a second where it cannot have more ([D-0215](decisions/0215-a-few-pixels-before-the-pictures.md)) |
 | The plan of a town, in the engine's own thread | 4.7 ms at 10 km, on a machine in the cloud | 2.0 ms | The place of each page is worked out once, and it was up to four times |
@@ -42,11 +45,11 @@ None of these numbers is a measure in the sense of [limits.md](limits.md), becau
 | New York, from 9 km to 100 m | 5.0 to 8.6 ms of the chip, always at full speed | 4.2 to 7.3 ms | [D-0169](decisions/0169-the-ball-under-the-ground.md) |
 | Out from the ground of the real Earth | 42% of the pictures lacked a tile | 2% | [D-0165](decisions/0165-a-zoom-out-that-stays-sharp.md), and tiles that unpack faster |
 
-**Under the bar everywhere else.** One whole ride, with the commit `fcb21c3c`:
+**Under the bar everywhere else.** One whole ride, with the commit `89918d32`, from the machine itself:
 
 | What a person feels | The number |
 |---|---|
-| From one picture to the next | 8.3 ms in the middle, and 9 to 10 ms for 95 of 100, on every leg. The longest gap was 17.8 ms, from the whole universe down to 1 m and back and with time running, and 12 pictures were left out in all |
+| From one picture to the next | 8.3 ms in the middle, and 9 to 10 ms for 95 of 100. It was 120 pictures a second for 97 to 100% of every leg. The longest gap was 18.1 ms, from the whole universe down to 1 m and back and with time running |
 | The first picture of the page, on a later visit | 0.2 s, and sharp after 0.98 s, within 1.1 MB |
 | After a jump, in place or in time | 16 ms or less to a picture. It was sharp at once, or 0.6 to 0.8 s later where new land comes in softly |
 | The chip, for one picture | 2 to 5 ms in the middle by its own clock, and 5 to 7 ms for 95 of 100 |
@@ -65,7 +68,7 @@ None of these numbers is a measure in the sense of [limits.md](limits.md), becau
 | `-- --into <file>` | Keeps the numbers as a file |
 | `-- --trace <file>` | Chrome writes down what each of its threads did on the way down. The ride then tells the longest pieces of work, and which functions keep the engine's own thread busy. That leg is slower for it |
 | `-- --trace <file> --during "10 years back"` | The same for another leg, by some words of its name |
-| `-- --line "30, 60"` | Everything comes as if over a line of 30 Mbit/s with a round trip of 60 ms. These are the lines that [limits.md](limits.md) asks for: "15, 60" for the first picture, and "30, 60" for a jump. Nobody has ridden them yet |
+| `-- --line "30, 60"` | Everything comes as if over a line of 30 Mbit/s with a round trip of 60 ms. These are the lines that [limits.md](limits.md) asks for: "15, 60" for the first picture, and "30, 60" for a jump |
 | `-- --first` | Every shader is built anew, as on somebody's first visit. A machine keeps the shaders that it has built, so without this only its first ride with an engine shows that wait |
 | `-- --short` | A few seconds of the way |
 | `-- --software` | On the software chip, for a machine without a graphics chip. Only bytes and counts mean something there |

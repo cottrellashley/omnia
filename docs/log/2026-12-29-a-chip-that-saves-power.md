@@ -10,11 +10,13 @@ The owner's MacBook Pro lost its 120 pictures a second now and then where nothin
 
 **The first picture of a move takes the glow over from the one that stood.** It was worked out whole before, which took the chip about 16 ms instead of 5 ([D-0167](../decisions/0167-a-glow-in-parts.md)).
 
-**Pictures that pile up on the chip cost a few pixels.** Without this, the last of a pile at 5 km over New York was seen 44 ms after it was drawn.
+**Pictures that pile up on the chip cost a few pixels.** Without this, the last of a pile at 5 km over New York was seen 44 ms after it was drawn. Now it is 18.5.
 
-A whole ride on that Mac had 120 pictures a second for 96 to 100% of every leg, with all pixels, and no gap over 17.8 ms. It was 90% on the way in to New York and 86% on the way back out. That ride did not have the rule for a pile yet.
+A whole ride on that Mac had 120 pictures a second for 97 to 100% of every leg, and no gap over 18.1 ms. It was 90% on the way in to New York and 86% on the way back out. The pictures had all their pixels, but for a stretch from 4 km to 50 m on the way in and from 10 to 1,000 km on the way out, where they had 80%.
 
 **The first picture of a first visit comes after 1.2 s on that Mac, and it was 1.7.** The ball in it knows only the looks of sea, land, ice and a star, and the plain one. A chip builds that in half the time. The others follow behind the pictures ([D-0166](../decisions/0166-the-first-picture-waits-for-a-globe-alone.md)).
+
+**The code of the page is asked for in one go, and kept** ([D-0020](../decisions/0020-where-the-pages-are-published.md)). A browser heard of the 11 files one after the other, and fetched all of them again at every visit. In a trial on a machine in the cloud, over a line of 15 Mbit/s with a round trip of 60 ms, the workers of the engine were there after 0.4 s in place of 0.75, and a second visit fetched only the page itself. What the rig measures with is still fetched anew each time.
 
 **The ride can do two things more** ([slowest.md](../slowest.md)). It goes over a slow line where it is asked to, and it says which functions keep the engine's own thread busy, on whichever leg is asked for. And its table of passes no longer believes a time that an older picture left behind.
 
