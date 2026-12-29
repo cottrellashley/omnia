@@ -1,3 +1,4 @@
+import type { Window } from '../../contract/view.ts';
 import type { Shelf } from '../../cook/shelf.ts';
 import { boxRound, sightOf } from '../../engine/plan/eye.ts';
 import type { Plan } from '../../engine/plan/plan.ts';
@@ -18,10 +19,14 @@ export interface Screen {
   close(): Promise<void>;
 }
 
-/** Opens a screen that draws from the pages on a shelf. */
-export async function openScreen(repository: string, shelf: Shelf, how: How = {}): Promise<Screen> {
+/** Opens a screen that draws from the pages on a shelf. It is as large as the window that its plans are made for. */
+export async function openScreen(
+  repository: string,
+  shelf: Shelf,
+  how: How = {},
+  { across: width, down: height }: Pick<Window, 'across' | 'down'> = WINDOW,
+): Promise<Screen> {
   const browser = await startBrowser(repository);
-  const { across: width, down: height } = WINDOW;
   const { page, faults } = await browser.open('tools/prove/page/index.html', { width, height });
   await page.route('**/pages/*', async (route) => {
     const name = new URL(route.request().url()).pathname.split('/').at(-1) ?? '';
@@ -30,13 +35,16 @@ export async function openScreen(repository: string, shelf: Shelf, how: How = {}
   });
   await page.waitForFunction(() => 'proving' in globalThis);
   await page.evaluate((how) => globalThis.proving.open(how), how);
+  const holdsNoFault = () => {
+    if (faults.length > 0) throw new Error(`The page says: ${faults.join('\n')}`);
+  };
   return {
     async compare({ before, after }) {
       const compared = await page.evaluate(
         ([before, after, discs]) => globalThis.proving.compare(before, after, discs),
         [before, after, discsIn(before, after)] as const,
       );
-      if (faults.length > 0) throw new Error(`The page says: ${faults.join('\n')}`);
+      holdsNoFault();
       return compared;
     },
     async show({ before, after }) {
@@ -48,7 +56,7 @@ export async function openScreen(repository: string, shelf: Shelf, how: How = {}
     },
     async picture(plan) {
       const file = await page.evaluate((plan) => globalThis.proving.picture(plan), plan);
-      if (faults.length > 0) throw new Error(`The page says: ${faults.join('\n')}`);
+      holdsNoFault();
       return Buffer.from(file, 'base64');
     },
     close: () => browser.close(),

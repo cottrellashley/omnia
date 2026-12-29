@@ -9,6 +9,8 @@
 
 **A crowd that lies round one thing stays a point of light until all of its swarm melts away together.** It stands for a great many small worlds with dark space between them. Such a swarm has `each.is: crowd` and lies in a `disc` or a `ball`, as the rocks between Mars and Jupiter do. A crowd in a web keeps its soft glow, because the galaxies that it stands for give one.
 
+**It goes as slowly as it came.** While a picture gets half as wide, a crowd in the middle gets four times as bright, because it is twice as near. Once half of its light is left it gets four times as faint instead. So the outer comets are still there while the inner ones come. Crowds in a web go 16 times as fast ([D-0124](0124-a-web-goes-out-quietly.md)). The comets did so too at first. Each of their three swarms filled the picture and was gone within half a doubling.
+
 **It leaves no glow.** What is too faint to be seen star by star is drawn as the glow of a galaxy. Between two rocks there is none.
 
 **It has no say in how bright a picture is.** An eye gets used to the stars. So the sky behind stays as it is while a belt comes and goes.
@@ -41,6 +43,6 @@
 
 For gates 3, 4 and 9.
 
-- `tests/content/small-worlds.test.ts`: the belts lie where the surveys found them, and all go round as Kepler says. At every width from 2 light-years down to three times the way from the Earth to the Sun a picture shows between 100 and 25,000 of them, most of them faint. Further out and further in there are none. The stars behind and the brightness of the picture are the same with and without them.
+- `tests/content/small-worlds.test.ts`: the belts lie where the surveys found them, and all go round as Kepler says. At every width from 2 light-years down to three times the way from the Earth to the Sun a picture shows between 100 and 25,000 of them, most of them faint. Further out and further in there are none. None gets more than four times as bright or as faint from one width to half of it. The stars behind and the brightness of the picture are the same with and without them.
 - `tests/gpu/space.chip.test.ts`: the chip lays out such a disc as the slow oracle says.
 - `tests/draw/matters.test.ts`: they leave no glow, and a cloud keeps its billows whatever comes and goes beside it.

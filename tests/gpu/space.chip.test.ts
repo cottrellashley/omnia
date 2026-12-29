@@ -1,17 +1,29 @@
 import { resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import { asPlanes, lightsIn as listedIn } from '../../contract/catalogue-page.ts';
+import type { Catalogue, ListedLight } from '../../contract/catalogues.ts';
 import { type BallLaw, lawOf } from '../../contract/laws.ts';
 import type { CloudOutside, SwarmOutside } from '../../contract/outside.ts';
+import { VERSION } from '../../contract/pages.ts';
 import type { Point as Place } from '../../contract/places.ts';
 import type { Window } from '../../contract/view.ts';
 import { AGAIN } from '../../contract/webs.ts';
+import { catalogueOutside } from '../../cook/outside/catalogues.ts';
 import { depthOf, type Sight, sightOf } from '../../engine/plan/eye.ts';
 import type { AxesSeen, Plan, PointSeen } from '../../engine/plan/plan.ts';
 import { coreOf, TOGETHER } from '../../engine/plan/space.ts';
 import { POINT_BYTES } from '../../engine/stages/space/points.ts';
 import { THREADS } from '../../engine/stages/space/threads.ts';
 import { type OpenPage, type PinnedBrowser, startBrowser } from '../../tools/browser/browser.ts';
-import { type Looking, lights, lookAt, PERSPECTIVE, type SpaceSeen, type Strewn } from '../brain/strewn.ts';
+import {
+  type Looking,
+  lights,
+  lookAt,
+  lookAtAll,
+  PERSPECTIVE,
+  type SpaceSeen,
+  type Strewn,
+} from '../brain/strewn.ts';
 import { type PointShown, pointsNamed } from '../oracles/strewn.ts';
 import { meetingNear } from '../oracles/webs.ts';
 import { randomWholes } from '../random.ts';
@@ -144,10 +156,11 @@ describe('the members of', { timeout: 60_000 }, () => {
   test.each(SWARMS)('%s are laid out as the rule says', async (_, strewn, views) => {
     const swarms = [strewn].flat();
     for (const looking of views) {
-      // The same, and a picture later that has moved by some pixels.
-      const { width, at = [0, 0, 0] } = looking;
-      const moved = { ...looking, at: [at[0] + 0.004 * width, at[1], at[2] + 0.002 * width] as const };
-      const [first, next] = [await laidOut(swarms, looking), await laidOut(swarms, moved)];
+      const moved = aPictureLater(looking);
+      const [first, next] = [
+        await laidOut(lookAt({ swarms }, looking, WINDOW)),
+        await laidOut(lookAt({ swarms }, moved, WINDOW)),
+      ];
       for (const { all, missing, strange } of [first, next]) {
         expect(all).toBeGreaterThan(50);
         // Where two empty places of a web are as near as each other, a last digit says to which a galaxy belongs.
@@ -155,21 +168,123 @@ describe('the members of', { timeout: 60_000 }, () => {
         expect(missing).toBeLessThanOrEqual(few);
         expect(strange).toBeLessThanOrEqual(few);
       }
-      // However far off the rule each star is drawn, by less than the chip can count: it keeps that place, and never trembles.
-      let trembles = 0;
-      let both = 0;
-      for (const [name, [right, up, away]] of next.off) {
-        const before = first.off.get(name);
-        if (!before) continue;
-        both += 1;
-        // What lies off its place moves with that place, as anything does that is as far away.
-        const nearer = before[2] / away;
-        const moved = Math.hypot(right - nearer * before[0], up - nearer * before[1]);
-        const slant = (0.02 / away) * Math.hypot(right, up);
-        trembles = Math.max(trembles, HIGH * (moved - slant));
+      expectStill(first, next);
+    }
+  });
+});
+
+/** The same view with everything in it some pixels further on. */
+function aPictureLater(looking: Looking): Looking {
+  const { width, at = [0, 0, 0] } = looking;
+  return { ...looking, at: [at[0] + 0.004 * width, at[1], at[2] + 0.002 * width] };
+}
+
+/** However far off the rule each star is drawn, by less than the chip can count: it keeps that place, and never trembles. */
+function expectStill(first: Compared, next: Compared): void {
+  let trembles = 0;
+  let both = 0;
+  for (const [name, [right, up, away]] of next.off) {
+    const before = first.off.get(name);
+    if (!before) continue;
+    both += 1;
+    // What lies off its place moves with that place, as anything does that is as far away.
+    const nearer = before[2] / away;
+    const moved = Math.hypot(right - nearer * before[0], up - nearer * before[1]);
+    const slant = (0.02 / away) * Math.hypot(right, up);
+    trembles = Math.max(trembles, HIGH * (moved - slant));
+  }
+  expect(both).toBeGreaterThan(50);
+  expect(trembles).toBeLessThan(0.05);
+}
+
+describe('the lights of a catalogue', { timeout: 60_000 }, () => {
+  const STARS = lights({ seed: 1, count: 1e9, spread: { ball: { radius: 1e20, half: 2e19 } } });
+  /** Where the thing with the catalogue lies among those stars, in metres. */
+  const AT = [2e19, 1e19, -5e18] as const;
+  /** The furthest of its lights stands so far from there, in metres. */
+  const FAR = 6e18;
+  const thrown = randomWholes(7n);
+  const share = () => thrown(0, 1e9) / 1e9;
+  const listed = Array.from({ length: 700 }, (): ListedLight => {
+    const way = () => [2 * share() - 1, 2 * share() - 1, 2 * share() - 1] as const;
+    const [[x, y, z], [alongX, alongY, alongZ]] = [way(), way()];
+    // Many stand near to the middle, and most are faint.
+    const [out, fast] = [(FAR * share() ** 2) / Math.hypot(x, y, z), 2e5];
+    const watts = 1e27 * 10 ** (4 * share() ** 3);
+    return [
+      x * out,
+      y * out,
+      z * out,
+      alongX * fast,
+      alongY * fast,
+      alongZ * fast,
+      watts,
+      3000 + 9000 * share(),
+    ];
+  });
+  const outside = {
+    ...catalogueOutside({
+      look: 'stars',
+      zero: { day: 0, nanoseconds: 0 },
+      lights: listed,
+    } as unknown as Catalogue),
+    page: 'a page of lights',
+  };
+  const planes = asPlanes(listed, outside);
+  const { value: onPage = new Float32Array() } = listedIn(
+    { contract: VERSION, holds: 'catalogue', of: 'block:found', entries: listed.length },
+    planes,
+  );
+  /** Each light as its page tells of it, in metres and in watts again. */
+  const asTold = listed.map((_, one): ListedLight => {
+    const told = [...onPage.subarray(8 * one, 8 * one + 8)];
+    const wholes = [...Array(6).fill(outside.radius), outside.watts, 1];
+    return told.map((number, which) => number * wholes[which]) as unknown as ListedLight;
+  });
+  const seenAt = (looking: Looking, catalogue = outside) => {
+    const all = [
+      { id: 'block:stars', at: [0, 0, 0], strewn: { swarms: [STARS] } },
+      { id: 'block:found', at: AT, strewn: { catalogue } },
+    ] as const;
+    return lookAtAll(all, looking, WINDOW);
+  };
+  const VIEWS: readonly Looking[] = [
+    { width: 1.2e19, from: [30, 20], at: AT },
+    { width: 4e17, from: [200, -40], at: AT },
+    // Long before and long after they stood where they were found.
+    { width: 1.2e19, from: [30, 20], at: AT, date: { day: -40_000_000, nanoseconds: 0 } },
+    { width: 3e18, from: [-70, 60], at: [2.2e19, 1e19, -5e18], date: { day: 40_000_000, nanoseconds: 0 } },
+  ];
+
+  test('stand where they were found and go straight on, and the stars that they stand for make way', async () => {
+    for (const looking of VIEWS) {
+      const seen = seenAt(looking);
+      const [first, next] = [
+        await laidOut(seen, [...onPage], asTold),
+        await laidOut(seenAt(aPictureLater(looking)), [...onPage], asTold),
+      ];
+      for (const { all, missing, strange } of [first, next]) {
+        expect(all).toBeGreaterThan(50);
+        expect([missing, strange]).toEqual([0, 0]);
       }
-      expect(both).toBeGreaterThan(50);
-      expect(trembles).toBeLessThan(0.05);
+      expectStill(first, next);
+      const lit = (points: readonly PointShown[]) => points.filter(({ light }) => light > 0.05).length;
+      const { catalogue, ...bare } = seen;
+      const [beside, alone] = [pointsNamed(seen, PERSPECTIVE), pointsNamed(bare, PERSPECTIVE)].map(lit);
+      expect(catalogue?.count).toBe(listed.length);
+      expect(beside).toBeLessThan((alone as number) - 5);
+    }
+  });
+
+  test('come out evenly, while as much of the stars goes that they stand for', async () => {
+    const [looking] = VIEWS as [Looking];
+    const { catalogue, ...bare } = seenAt(looking);
+    if (!catalogue) throw new Error('This view shows its catalogue.');
+    const some = [0.25, 0.5].map((strength) => ({ ...bare, catalogue: { ...catalogue, strength } }));
+    for (const seen of some) {
+      const { all, missing, strange } = await laidOut(seen, [...onPage], asTold);
+      expect(all).toBeGreaterThan(50);
+      expect([missing, strange]).toEqual([0, 0]);
     }
   });
 });
@@ -186,19 +301,26 @@ interface Compared {
 /** About so many cells of a swarm are held against the rule, thrown out of all that a picture shows. */
 const HELD = 400;
 
-/** Has the chip lay out some swarms, and holds the points of them against the rule. */
-async function laidOut(swarms: readonly SwarmOutside[], looking: Looking): Promise<Compared> {
+/**
+ * Has the chip lay out the swarms of a plan, and the lights of its catalogue as its page tells of them. It holds the points
+ * of all those against the rule, and against the list.
+ */
+async function laidOut(
+  seen: SpaceSeen,
+  onPage: readonly number[] = [],
+  listed: readonly ListedLight[] = [],
+): Promise<Compared> {
   const sight = sightIn(WINDOW);
-  const seen = lookAt({ swarms }, looking, WINDOW);
-  const told = await shown.page.evaluate(([seen, sight]) => space.layOut(seen, sight), [
+  const told = await shown.page.evaluate(([seen, sight, onPage]) => space.layOut(seen, sight, onPage), [
     seen,
     sight,
+    onPage,
   ] as const);
   expect(shown.faults).toEqual([]);
-  const eighths = byEighths(seen, told.eighths);
+  const eighths = byEighths(seen, told.eighths, listed);
   const off = new Map<string, readonly [number, number, number]>();
   let [all, missing, strange] = [0, 0, 0];
-  const { radius = 0 } = seen.strewn[0]?.swarms[0] ?? {};
+  const radius = Math.max(seen.strewn[0]?.swarms[0]?.radius ?? 0, seen.catalogue?.radius ?? 0);
   const isSeen = ({ on: [right, up], light }: PointShown) => {
     return light > 0.002 && Math.abs(right) < 1.09 * sight.reach[0] && Math.abs(up) < 1.09 * sight.reach[1];
   };
@@ -232,8 +354,12 @@ async function laidOut(swarms: readonly SwarmOutside[], looking: Looking): Promi
   return { all, missing, strange, off };
 }
 
-/** The members that a plan names of some cells, by the eighth of a cell that each is laid out in. */
-function byEighths(seen: SpaceSeen, many: number): ReadonlyMap<number, PointShown[]> {
+/** The members that a plan names of some cells, and all of its lights, by the eighth of a cell that each is laid out in. */
+function byEighths(
+  seen: SpaceSeen,
+  many: number,
+  listed: readonly ListedLight[],
+): ReadonlyMap<number, PointShown[]> {
   const firstOf = new Map<string, number>();
   const all = new Map<number, PointShown[]>();
   const cells = seen.strewn.reduce(
@@ -257,8 +383,15 @@ function byEighths(seen: SpaceSeen, many: number): ReadonlyMap<number, PointShow
     });
     return { ...thing, swarms };
   });
+  if (seen.catalogue) {
+    firstOf.set(`${seen.catalogue.of} listed`, eighths);
+    for (let first = 0; first < listed.length; first += TOGETHER) {
+      all.set(eighths, []);
+      eighths += 1;
+    }
+  }
   expect(many).toBe(eighths);
-  for (const point of pointsNamed({ ...seen, strewn }, PERSPECTIVE)) {
+  for (const point of pointsNamed({ ...seen, strewn }, PERSPECTIVE, listed)) {
     const end = point.name.lastIndexOf(' ');
     const first = firstOf.get(point.name.slice(0, end)) as number;
     all.get(first + Math.floor(Number(point.name.slice(end)) / TOGETHER))?.push(point);

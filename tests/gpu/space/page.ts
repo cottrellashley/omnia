@@ -7,18 +7,19 @@ import type { Plan } from '../../../engine/plan/plan.ts';
 import { TOGETHER } from '../../../engine/plan/space.ts';
 import { BILLOWS, makeBillows } from '../../../engine/stages/space/billows.ts';
 import { lensOf } from '../../../engine/stages/space/lens.ts';
+import type { CataloguesHeld } from '../../../engine/stages/space/listed.ts';
 import { buildMembers } from '../../../engine/stages/space/members.ts';
 import { POINT_BYTES } from '../../../engine/stages/space/points.ts';
 import { buildSpace } from '../../../engine/stages/space/space.ts';
 import { buildThreads, THREADS } from '../../../engine/stages/space/threads.ts';
-import type { LaidOut, Pixel, SpaceSeen, Strays } from './told.ts';
+import type { LaidOut, Listed, Pixel, SpaceSeen, Strays } from './told.ts';
 import valuesCode from './values.wgsl?raw';
 import wallCode from './wall.wgsl?raw';
 
 /** What a test can do with the page, from outside the browser. Bytes come out as text in base 64. */
 export interface SpacePage {
-  /** Has the chip lay out and count the members that a plan names. */
-  layOut(seen: SpaceSeen, sight: Sight): Promise<LaidOut>;
+  /** Has the chip lay out and count the members that a plan names, and the lights of its catalogue. */
+  layOut(seen: SpaceSeen, sight: Sight, listed?: Listed): Promise<LaidOut>;
   /**
    * Has the stage draw into the dark, and gives the light of each pixel, row by row from the top left: red, green, blue,
    * and a fourth number, in 4 bytes each.
@@ -40,6 +41,7 @@ export interface SpacePage {
 export interface How {
   /** How deep a wall lies that stands over the left half of the picture. */
   readonly wall?: number;
+  readonly listed?: Listed;
   /** Pictures that come before it. Then it follows them, with so many `aSecond`. */
   readonly before?: readonly Before[];
   readonly aSecond?: number;
@@ -102,11 +104,11 @@ const drawing = drawingAnew();
 const billowing = onOneChip(makeBillows);
 
 globalThis.space = {
-  async layOut({ strewn, width, exposure }, sight) {
+  async layOut(seen, sight, listed) {
     const { chip, sights, built } = await laying();
     const { lens, members } = built;
     sights.write(0, numbersOf(sight));
-    members.take(strewn, width, lensOf(sight, exposure));
+    members.take(seen, holding(listed), lensOf(sight, seen.exposure));
     const { eighths, points, before, squares } = members;
     lens.write(0, new Uint32Array([0, 0, eighths, 0]));
     const work = chip.device.createCommandEncoder();
@@ -125,7 +127,7 @@ globalThis.space = {
   async draw(
     seen,
     sight,
-    { wall: deep, before = [], aSecond = 60, leansBack = before.length > 0, anew } = {},
+    { wall: deep, listed, before = [], aSecond = 60, leansBack = before.length > 0, anew } = {},
   ) {
     const { chip, sights, built } = await (anew ? drawingAnew() : drawing)();
     const { stage, wall } = built;
@@ -139,7 +141,7 @@ globalThis.space = {
     const all = [...before, { seen, sight, wall: deep }];
     for (const [at, one] of all.entries()) {
       sights.write(0, numbersOf(one.sight));
-      stage.take(one.seen as Plan, one.sight, at > 0 ? aSecond : undefined);
+      stage.take(one.seen as Plan, holding(listed), one.sight, at > 0 ? aSecond : undefined);
       const behind = await walled(chip, wall, picture, one.sight, one.wall);
       const glow = { name: 'glow', passes: () => stage.passes };
       fixPasses(chip, [behind, glow, stage.pass], () => {})(light);
@@ -184,6 +186,11 @@ globalThis.space = {
     });
   },
 };
+
+/** Holds the lights of one catalogue, under whatever name it goes. */
+function holding(listed: Listed = []): CataloguesHeld {
+  return { catalogue: () => new Float32Array(listed) };
+}
 
 /** Begins a dark picture, with a wall over its left half where there is to be one. */
 async function walled(

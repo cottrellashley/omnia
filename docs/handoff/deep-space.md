@@ -2,15 +2,13 @@
 
 Written on 29 December 2026, for an agent that has nothing but this repository. It covers all that lies beyond the planets, from the Big Bang to today: the whole universe, the web of galaxies, the galaxies and stars that have names, our own galaxy, and the stars, rocks and comets round the Sun. [Change 17](../changes/0017-deep-space.md) is its page among the changes, and [D-0120](../decisions/0120-swarms-and-clouds-by-rule.md) the first of its notes.
 
-The newest piece of it, the real stars of our night sky, lies on the branch `claude/project-thread-c4q3eg`, in [pull request 226](https://github.com/cottrellashley/omnia/pull/226). If that is still open, it is because its checks were not through. All of the work is in it, and its text says what was proved and what was not. Join `main` into it, run `npm run verify`, look at each photograph that has changed, and bring it in.
-
 ## See it
 
 Open `https://omnia-zeta-six.vercel.app/omnia/#release=cosmos&style=ink&follows=body&stars=116,40&` with one of these behind it. The wheel then leads on, up and down.
 
 | Behind it | You should find |
 |---|---|
-| `chosen=block:cosmos/universe&width=1.6e27&date=9761,0` | All that can be seen, as one ball of galaxies |
+| `chosen=block:cosmos/universe&width=1.1e27&date=9761,0` | All that can be seen, as one ball of galaxies |
 | `chosen=block:cosmos/universe&width=1e25&date=9761,0` | The web: threads of blue gas, warm knots, dark empty places |
 | `chosen=block:cosmos/universe&width=5e23&date=-5035562553735,0` | The glow, 100,000 years after the Big Bang |
 | `chosen=block:cosmos/universe&width=3e24&date=-4962550577985,0` | The first stars, 200 million years after it, in threads of orange gas |
@@ -63,13 +61,12 @@ All of this knows kinds alone. The numbers of our own world stand in `content/co
 
 ## Next, in the order in which I would do it
 
-1. **Softer edges on the comets.** The three shells of the cloud of comets come and go in a zoom faster than all around them. A picture of the way from the universe to the Earth changes by some 20 there, and by 2 to 8 elsewhere. `content/cosmos/small-worlds.yaml` holds them, and D-0126 says how a crowd round one thing melts.
-2. **More bright stars that one can fly to:** Betelgeuse, Rigel, Antares, Deneb, Polaris, and the Pleiades as a cluster. A star is a recipe of 25 lines, as in `nearest-stars.yaml`. Take its row out of the catalogue, or it stands there twice: add its number to `OF_THEIR_OWN` in `tools/stars/stars.py` and run that again.
-3. **Laying out the stars more cheaply.** It is the dearest part of a picture of space: 1.1 to 2.8 ms were seen on the owner's MacBook Pro, which is no measure. `members.wgsl` works out where each member lies, and only then whether it can show. Let it ask first whether the member lies within the reach of its light. I estimate that this saves half of the work or more.
-4. **Names for the shapes in the sky.** Lines that join the stars of Orion or the Big Dipper, as a layer that can be shown.
-5. **Better distances.** Those of the catalogue are from before the satellites Hipparcos and Gaia, and one star in three is off by more than half. The directions, the brightness and the colours are right all the same.
-6. **Planets of other stars.** Nothing goes round any star but the Sun and the pairs.
-7. **What lies beyond.** Outside of the ball of all that can be seen, the page is dark. The design asks for a labelled diagram there, with a ring for each age.
+1. **More bright stars that one can fly to:** Betelgeuse, Rigel, Antares, Deneb, Polaris, and the Pleiades as a cluster. A star is a recipe of 25 lines, as in `nearest-stars.yaml`. Take its row out of the catalogue, or it stands there twice: add its number to `OF_THEIR_OWN` in `tools/stars/stars.py` and run that again.
+2. **Laying out the stars more cheaply.** It is the dearest part of a picture of space: 1.1 to 2.8 ms were seen on the owner's MacBook Pro, which is no measure. `members.wgsl` works out where each member lies, and only then whether it can show. Let it ask first whether the member lies within the reach of its light. I estimate that this saves half of the work or more.
+3. **Names for the shapes in the sky.** Lines that join the stars of Orion or the Big Dipper, as a layer that can be shown.
+4. **Better distances.** Those of the catalogue are from before the satellites Hipparcos and Gaia, and one star in three is off by more than half. The directions, the brightness and the colours are right all the same.
+5. **Planets of other stars.** Nothing goes round any star but the Sun and the pairs.
+6. **What lies beyond.** Outside of the ball of all that can be seen, the page is dark. The design asks for a labelled diagram there, with a ring for each age.
 
 Smaller faults that I know of: young stars are not dimmed by the dust in front of them. A thing that shows as a point is a small white square on the first dates after the Big Bang, and at 116 billion light-years across. The Sombrero lacks the inner rim of its dust. M87 lacks its jet. A recipe cannot say that a galaxy has a bar across its middle, though most have one ([contract-gaps.md](../contract-gaps.md)).
 

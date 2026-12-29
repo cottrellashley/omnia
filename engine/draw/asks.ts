@@ -27,8 +27,8 @@ export function asksForWalls({ stays, window: { quality } }: Plan): boolean {
 }
 
 /** Stars, galaxies and all else that is strewn about in space. */
-export function asksForSpace({ strewn, points }: Plan): boolean {
-  return strewn.length + points.length > 0;
+export function asksForSpace({ strewn, points, catalogue }: Plan): boolean {
+  return strewn.length + points.length > 0 || catalogue !== undefined;
 }
 
 /** Rings round a planet. */

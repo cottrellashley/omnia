@@ -98,12 +98,16 @@ export interface Known {
   material(name: string): readonly WayDown[] | undefined;
   /** A piece of the index of names, counted from 0. */
   names(piece: number): Piece<NameEntry, string> | undefined;
-  /** Whether the page of a tile, or that of a sample of matter, is held, so that the chip can read it in this picture. */
+  /**
+   * Whether the page of a tile, that of a sample of matter, or that of a catalogue is held, so that the chip can read it in
+   * this picture.
+   */
   isHeld(page: PageName): boolean;
   /**
-   * The pages of tiles, and those of what stands on the ground, that a picture has had to do without and that have only
-   * just come, each with the seconds that have gone by since then. Such a tile comes out over what was drawn in its place,
-   * and such a house rises out of the ground. All others were there all along.
+   * The pages of tiles, those of what stands on the ground, and those of catalogues that a picture has had to do without
+   * and that have only just come, each with the seconds that have gone by since then. Such a tile comes out over what was
+   * drawn in its place, as do the lights of such a catalogue, and such a house rises out of the ground. All others were
+   * there all along.
    */
   readonly late?: ReadonlyMap<PageName, number>;
   /** How far whatever stands in for others had gone in the picture before, by the page that it lies in. */

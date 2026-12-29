@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, test } from 'vitest';
 import type { CoverEntry, Entries, TileEntry } from '../../contract/directory.ts';
-import type { Outside } from '../../contract/outside.ts';
+import type { CatalogueOutside, Outside } from '../../contract/outside.ts';
 import { nameAt, tileOver, tilesUnder } from '../../contract/pages.ts';
 import type { MapLayer } from '../../contract/parts.ts';
 import type { Pair } from '../../contract/places.ts';
@@ -648,6 +648,29 @@ test('a page that only a stand-in names, and that is not there, is found', async
   expect(await faultsIn(world.world, other.shelf)).toEqual([
     `The directory leads to page ${inside}, and there is none.`,
   ]);
+});
+
+test('a thing whose page leads to no lights of its catalogue, or tells of others, is found', async () => {
+  const world = await cooked(coarser(tinyWorld('one'), 8));
+  const of = 'block:one/system';
+  const told = async (change: (outside: Outside, catalogue: CatalogueOutside) => Outside) => {
+    const other = await planted(world, { holds: 'thing', of }, (entries) => {
+      return entries.map((entry) => ({
+        ...entry,
+        way: entry.way.map((one) => (one.catalogue ? change(one, one.catalogue) : one)),
+      }));
+    });
+    return (await holesOf(other)).map(({ thing, said }) => `${thing}: ${said}`);
+  };
+  expect(await told((outside) => outside)).toEqual([]);
+  expect(await told(({ catalogue, ...outside }) => outside)).toContain(
+    `${of}: Its page names no page with the lights in the catalogue of "${of}".`,
+  );
+  // One light less would be missing from every picture, and nobody would know.
+  const less = await told((outside, catalogue) => {
+    return { ...outside, catalogue: { ...catalogue, count: catalogue.count - 1 } };
+  });
+  expect(less).toEqual([`${of}: Its page does not hold "${of}" as the recipe of that has it.`]);
 });
 
 test('tiles that are too heavy for a steady zoom are found, with their date', async () => {

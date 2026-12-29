@@ -6,7 +6,7 @@ The contract is at version 0 until milestone 1 ends, and is then frozen. This pa
 - **Whoever closes a gap** writes a decision note, puts the case into a tiny world or among the bad examples, and takes the line out of this page.
 - **[Change 0019](changes/0019-what-a-recipe-could-not-say.md)** closes them one by one, those of part 1a first. It says what each new form is to look like, and which gaps come with another change.
 
-Three of the ten kinds cannot be used yet: a prop, a clip and a set of data. A swarm and a cloud can lie only in space so far. Each gets its form in the part that builds it, and is no gap.
+Three of the eleven kinds cannot be used yet: a prop, a clip and a set of data. A swarm, a cloud and a catalogue can lie only in space so far. Each gets its form in the part that builds it, and is no gap.
 
 ## To be closed in part 1a
 
