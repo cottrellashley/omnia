@@ -164,6 +164,11 @@ function written(
   // Here each page has as many pieces as the fullest one needs. There are no more of these slots than there are blocks.
   const first = (put.slots[0] as number) * ROOM_FOR_FACES.inBlock;
   const pieces = piecesFor(buildings.faces);
+  if (pieces > ROOM_FOR_FACES.inBlock) {
+    throw new Error(
+      `A page of what stands on the ground needs ${pieces} pieces of room for its faces, and has ${ROOM_FOR_FACES.inBlock}. It was cooked by a kit that makes fewer faces of the same things. Cook it again.`,
+    );
+  }
   faces.write(first, buildings.faces);
   solids.write(put.slots[0] as number, buildings.solids);
   const cover = { behind: all, layers };

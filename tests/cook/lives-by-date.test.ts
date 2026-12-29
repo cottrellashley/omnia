@@ -90,6 +90,46 @@ describe('the directory of what stands on the ground', () => {
     expect(both).toBeGreaterThan(10);
   });
 
+  test('never names on one page what stands before and after a date at which nearly everything gives way', () => {
+    let apart = 0;
+    for (let round = 0; round < 100; round += 1) {
+      // A forest, and the town that takes its place. In every third round some old trees stay on.
+      const [changes, stays] = [whole(100, 300), round % 3 === 0];
+      const tiles = Array.from({ length: whole(2, 8) }, (_, at): NamedFor => {
+        const [forest, town] = [
+          [0, changes],
+          [changes, DAYS],
+        ].map(([first = 0, last = 0]) => {
+          return Array.from({ length: whole(60, 120) }, (): Named => {
+            const from = whole(first, last);
+            const to = whole(from + 1, last + 1);
+            return { bytes: whole(1_000, 3_000), dates: { from: on(from), to: on(to) } };
+          });
+        }) as [Named[], Named[]];
+        const old = { bytes: 1_000, dates: { from: on(changes - 9), to: on(changes + 9) } };
+        return { level: at % (FINEST + 1), named: [...forest, ...town, ...(stays ? [old] : [])] };
+      });
+      const all = tiles.flatMap(({ named }) => named);
+      const pieces = cutByDate(tiles, startsOf(all), FINEST, all);
+      if (pieces.starts.length === 1) continue;
+      apart += 1;
+      const first = startsOf(all).find((date) => date.day >= changes) as ExactDate;
+      for (let level = 0; level <= FINEST; level += 1) {
+        const over = piecesOver({ pieces }, { ...ANY, level });
+        const begins = over.map(({ from }) => from?.day ?? 0);
+        // Where some trees stay on, the page may as well change on another day close by.
+        const nearest = Math.min(...begins.map((day) => Math.abs(day - first.day)));
+        expect(nearest).toBeLessThanOrEqual(stays ? 40 : 0);
+      }
+      for (const tile of tiles) {
+        for (const { from = on(0), to = on(DAYS + 1) } of piecesOver({ pieces }, { ...ANY, ...tile })) {
+          expect(takenIn(tile, from, to)).toBeLessThanOrEqual(ROOM);
+        }
+      }
+    }
+    expect(apart).toBeGreaterThan(40);
+  });
+
   test('is not cut into pieces that serve nobody where one date alone has no room', () => {
     const always = { bytes: 2 * ROOM, dates: { from: on(0), to: on(DAYS) } };
     const comes = Array.from({ length: DAYS }, (_, day) => ({

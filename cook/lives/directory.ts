@@ -128,19 +128,20 @@ function goneFrom(radius: number, standsFor: number): number {
 /** From when on each piece of the directory speaks, at each level of the tiles. */
 function piecesOf(named: readonly Named[], tree: Tree, finest: number): MapPieces {
   const inTile = new Map<number, Weight[]>();
-  for (const page of named) {
+  const all = named.map((page) => {
     const weight = weightOf(page.entry);
-    for (const number of page.reached.keys()) {
-      if (!isNamedFor(page, tree.tile(number))) continue;
+    const tiles = [...page.reached.keys()].filter((number) => isNamedFor(page, tree.tile(number)));
+    for (const number of tiles) {
       const there = inTile.get(number);
       if (there) there.push(weight);
       else inTile.set(number, [weight]);
     }
-  }
+    return { dates: weight.dates, bytes: weight.row * tiles.length };
+  });
   const tiles = [...inTile]
     .filter(([, weights]) => atMost(weights) > HEAVY)
     .map(([number, weights]) => ({ level: tree.tile(number).level, named: together(weights) }));
-  return cutByDate(tiles, startsOf(named.map(({ entry }) => entry)), finest);
+  return cutByDate(tiles, startsOf(named.map(({ entry }) => entry)), finest, all);
 }
 
 /** What a page of the directory says, and of which tile in which piece of the dates. */
