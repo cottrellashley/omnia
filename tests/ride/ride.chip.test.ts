@@ -39,7 +39,8 @@ afterAll(async () => {
 });
 
 test('the ride hears of pictures, of the chip, of its room and of what comes over the line', async () => {
-  const window = { width: 160, height: 90 };
+  // The middle of an odd height lies between two pixels.
+  const window = { width: 160, height: 91 };
   const address = new URL('/omnia/?world=one', slowed.address).href;
   const { opening, built, legs, jumps, isSoftware, faults } = await rideAlong(
     browser,

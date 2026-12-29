@@ -3,7 +3,7 @@ import type { Chip } from '../../engine/gpu/chip.ts';
 import { buildShader } from '../../engine/gpu/shaders.ts';
 
 /** A chip that takes its time to read a shader. Each is read once `read` says so, with the faults that it then has. */
-function slowChip() {
+function slowChip(isSoftware = false) {
   const given: string[] = [];
   const reads: ((faults: readonly Partial<GPUCompilationMessage>[]) => void)[] = [];
   const device = {
@@ -19,7 +19,7 @@ function slowChip() {
     reads.shift()?.(faults);
     await new Promise((then) => setTimeout(then, 0));
   };
-  return { chip: { device } as unknown as Chip, given, read };
+  return { chip: { device, about: { isSoftware } } as unknown as Chip, given, read };
 }
 
 test('a browser is never given a shader before it has read the last one', async () => {
@@ -36,6 +36,10 @@ test('a browser is never given a shader before it has read the last one', async 
   const other = slowChip();
   void buildShader(other.chip, 'four', '');
   expect(other.given).toEqual(['four']);
+  const software = slowChip(true);
+  void buildShader(software.chip, 'five', '');
+  void buildShader(software.chip, 'six', '');
+  expect(software.given).toEqual(['five', 'six']);
 });
 
 test('one that is wrong names its file and its line, and holds none of the others up', async () => {

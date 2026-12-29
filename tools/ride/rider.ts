@@ -1,6 +1,6 @@
 import type { Browser, Page } from 'playwright-core';
 import type { Window } from '../browser/browser.ts';
-import { linkInPage, paceInPage, restInPage, writeInPage, zoomInPage } from './drive.ts';
+import { besideInPage, linkInPage, paceInPage, restInPage, writeInPage, zoomInPage } from './drive.ts';
 import { type Built, CHANNEL, type Gathered, listenInPage, listenInWorker } from './listen.ts';
 import { type Route, ZOOM } from './route.ts';
 import { type Jump, jumpOf, type Told, toldOf, widthInWords } from './told.ts';
@@ -114,7 +114,15 @@ export async function rideAlong(
     const start = first.heard.at(-1)?.width ?? 2.2e7;
     await ride(`Out to ${widthInWords(route.widest)}`, () => zoom(route.widest));
     await ride(`Back in to ${widthInWords(start)}`, () => zoom(start));
+    const beside = await page.evaluate(besideInPage);
     await ride(`In to ${widthInWords(route.narrowest)}`, () => zoom(route.narrowest));
+    await rest();
+    const ended = await page.evaluate(besideInPage);
+    if (ended !== beside) {
+      faults.push(
+        `The way in went beside what the view is about, so its numbers tell of another place: ${ended}.`,
+      );
+    }
     const { innermost } = route;
     if (innermost !== undefined) {
       await ride(`On in to ${widthInWords(innermost)}`, () => zoom(innermost));
