@@ -4,9 +4,10 @@ import groundsCode from './grounds.wgsl?raw';
 
 /* How the cover of the ground is drawn. `grounds.wgsl` draws each sort that stands in the list of `grounds.ts`. */
 
-/** What else is painted or built on these grounds. */
+/** What else shows on these grounds. */
 const PAINTS = {
   DARK_WOOD: '#54483c',
+  DEEP_ICE: '#4d7f9c',
   STEEL: '#9d9a95',
   WHITE_PAINT: '#d9d8d2',
   YELLOW_PAINT: '#c9a53a',

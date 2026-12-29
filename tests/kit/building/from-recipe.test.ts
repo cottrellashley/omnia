@@ -59,6 +59,22 @@ describe('a solid out of a recipe', () => {
     expect(solid({ along: 45 }).solid.roof.along).toBe(45);
   });
 
+  test('with a cut roof has a level top, as wide as the recipe says and as far to a side', () => {
+    const cut = (more?: Partial<Building>) => solid(more, { shape: 'cut', pitch: 45 }).solid.roof;
+    // Half as wide as its foot where nobody says it. So its slopes go up half as far as those of a pyramid.
+    expect(cut()).toMatchObject({ shape: 'cut', leans: [0, 0] });
+    expect(cut().top).toBeCloseTo(0.5, 2);
+    expect(cut().height).toBeCloseTo(2, 1);
+    expect(cut({ roofTop: 0.75 }).height).toBeCloseTo(1, 1);
+    expect(cut({ roofTop: 0.75 }).top).toBeCloseTo(0.75, 2);
+    expect(cut({ roofTop: 0.8, leans: [0.5, -0.31] }).leans).toEqual([0.5, -0.3125]);
+    // A top is never the whole of its foot, and never nothing.
+    expect(cut({ roofTop: 0.9999 }).top).toBeLessThan(1);
+    expect(cut({ roofTop: 0.0001 }).top).toBeGreaterThan(0);
+    // No other roof has a level top or leans.
+    expect(solid().solid.roof).toMatchObject({ top: 0, leans: [0, 0] });
+  });
+
   test('has no walls that end under its foot, however low the recipe makes them', () => {
     const { from, height } = solid({ from: 3, height: 3.001 }).solid;
     expect(height).toBeGreaterThan(from);

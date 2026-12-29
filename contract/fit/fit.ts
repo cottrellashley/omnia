@@ -13,6 +13,7 @@ import {
   inOneStateEach,
   lastWithTheirGround,
   leanCloseBy,
+  nameTheirStylesOnce,
   standOnPieces,
   standOnTheirGround,
 } from './pieces.ts';
@@ -28,7 +29,7 @@ type Check = (records: Records, terms: Terms) => Faults;
 
 /** Each round rests on the one before it, so the first with a fault is the last. */
 const ROUNDS: readonly (readonly Check[])[] = [
-  [oneOfEach, described, materialsDescribed, fillTheirLists, inOneStateEach],
+  [oneOfEach, described, materialsDescribed, fillTheirLists, nameTheirStylesOnce, inOneStateEach],
   [oneTree, waysLeadDown],
   [
     withParents,
