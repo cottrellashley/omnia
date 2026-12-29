@@ -24,11 +24,24 @@
 | A light harvester in its skin | 18 nm | Every atom of it |
 | One molecule of chlorophyll | 2 nm | Every atom |
 
+**Cloth is cotton in a twill,** as jeans and many coats are. It serves the clothes of people, and sails:
+
+| Step | How wide it is | What was measured |
+|---|---|---|
+| A swatch, with the ends of its threads | 5 mm | How far apart the threads lie, and how thick they are |
+| One thread, cut across | 0.26 mm | The same, and how thick a fibre is |
+| One fibre of cotton, with its layers peeled off | 22 µm | How thick its first wall is, and how its threads slant in the second one |
+| The second wall from close by | 0.45 µm | How thick its threads are |
+| One of them, a crystal of 44 chains | 4 nm | The cell of the crystal, and how many chains go through it |
+| One link of a chain of cellulose | 1 nm | How far it reaches along the chain |
+
 **Measured molecules come from the protein data bank,** which is open to all under CC0. Its files say where each atom lies. So the harvester and the molecule are no drawings of ours.
 
 **What nobody sees is not laid.** The ground is always seen from above, and so is a sample. Of a skin that lies below only the rim is there, and a dark core fills the middle of a block of cells.
 
-**One look tells a whole blade.** `veined` draws the net of veins, the cells of the skin and the layers on a cut side, with the numbers of the recipe. So the first step takes one form for all of that.
+**Where no file says where each atom lies, that is worked out from what was measured.** The crystal of cellulose has a cell of a known size, and a chain turns by half a round and goes on by half a cell with each link. Together with the usual lengths and angles of the bonds, that leaves one way to lay the atoms. It gives the turns between two links to within two degrees of the measured ones, and nobody had put those in.
+
+**One look tells a whole blade, and one all of the weave.** `veined` draws the net of veins, the cells of the skin and the layers on a cut side, with the numbers of the recipe. `woven` draws the threads, the fibres in them and the loose ones that lie over them. So the first step takes one form for all of that. `woven` takes all of its colours from the coat, so that one sample serves for every coat. `spun` is a thread by itself, and `stranded` is whatever is built from strands that lie side by side.
 
 **A sample of nothing but dots has no outside.** The pass that works out how each form faces the light is left out for it. The software chip then takes 1 second for a molecule, where it took 16.
 
@@ -40,18 +53,19 @@
 
 ## What it gives up
 
-- A fir and a honeylocust lead into the leaf of a plane tree.
+- A fir and a honeylocust lead into the leaf of a plane tree. All clothes are of cotton, and so are sails, which are of plastic today.
+- Only the first step of cloth has the colour of the coat. A single fibre shows its own.
 - No plant has been measured in every step. The layers are those of plane trees, the green grains those of an aspen, and the discs and proteins those of spinach.
 - The recipe of the leaf is the largest of all, with 780 KB of text. A program writes it. What a visitor loads for the eight steps is 162 KB, and only as far as somebody goes in.
 - No laptop has drawn it, so its speed is not known.
 
 ## What it changes
 
-`content/matter/leaf.yaml`, `kit/looks/matter/leaf.wgsl`, `engine/stages/specimen/stage.ts`, and the parts that `content/new-york/ground.json` and `tools/gather/gather.py` name.
+`content/matter/leaf.yaml` and `cloth.yaml`, `kit/looks/matter/leaf.wgsl`, `cloth.wgsl` and `strands.wgsl`, `engine/stages/specimen/stage.ts`, and the parts that `content/new-york/ground.json` and `tools/gather/gather.py` name.
 
 ## How it is tested
 
-- `tests/cook/content-of-matter.test.ts` holds the leaf to the same rule as granite and water: there is a picture or a labelled diagram at every width, down to the end of the ruler. It also holds every page to the size that a page may have.
+- `tests/cook/content-of-matter.test.ts` holds the leaf and the cloth to the same rule as granite and water: there is a picture or a labelled diagram at every width, down to the end of the ruler. It also holds every page to the size that a page may have.
 - `tests/specimen/wall.chip.test.ts` draws the molecule, which is of dots alone.
-- With the hydrogen added, the molecule has 137 atoms: 55 of carbon, 72 of hydrogen, 5 of oxygen, 4 of nitrogen and 1 of magnesium. That is the make-up which the data bank gives for chlorophyll a.
+- With the hydrogen added, the molecule has 137 atoms: 55 of carbon, 72 of hydrogen, 5 of oxygen, 4 of nitrogen and 1 of magnesium. That is the make-up which the data bank gives for chlorophyll a. A link of cellulose has 42: 12 of carbon, 20 of hydrogen and 10 of oxygen.
 - Every step was looked at, from the whole of it down to where the next one opens.
