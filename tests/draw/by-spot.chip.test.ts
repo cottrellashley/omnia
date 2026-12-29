@@ -6,7 +6,7 @@ import { type Calendar, calendarOf } from '../../contract/time/calendar.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import { readGivenDate } from '../../contract/time/given.ts';
 import type { World } from '../../contract/world.ts';
-import { type PinnedBrowser, startBrowser } from '../../tools/browser/browser.ts';
+import type { PinnedBrowser } from '../../tools/browser/browser.ts';
 import { cooked } from '../cook/cooked.ts';
 import {
   drawSheets,
@@ -19,6 +19,7 @@ import {
 import { worldIn } from '../worlds/worlds.ts';
 import { lampAt } from './by-hand.ts';
 import { type DrawnWorld, openDrawing } from './drawn.ts';
+import { startBrowser } from './kept.ts';
 
 /*
  * A picture from above that comes to its usual look spot by spot, on the software chip. A globe is all green today. The
