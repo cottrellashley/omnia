@@ -12,8 +12,12 @@ struct Rows {
   // How high it is, and how large a pixel is there, in metres.
   high: f32,
   pixel: f32,
-  // How much larger its houses are than those of a town.
-  large: f32,
+  // How deep a row of houses is, in metres. The rows lie round the middle of the block, and where there is an odd number of
+  // them, one lies on the middle.
+  deep: f32,
+  is_odd: bool,
+  // How many of its roofs slope, as a share.
+  slopes: f32,
   // How wide a line of the pen is, in pixels, and how much of the picture is ink and colour, from 0 to 1.
   pen: f32,
   inked: f32,
@@ -21,12 +25,14 @@ struct Rows {
 
 // The lot of one house, or the yard behind it.
 struct Lot {
-  // Where it begins and ends, along the block and across it, in metres from the middle of the block.
+  // Where it begins and ends, along the block and across it, in metres from the middle of all rows.
   begins: vec2f,
   ends: vec2f,
-  // How far its roof lies under the top of the block, in metres.
+  // How far its roof lies under the top of the block, in metres. Of a roof that slopes, that is its foot.
   deep: f32,
   is_yard: bool,
+  // The way across the ridge of its roof, or 0 where that is level.
+  leans: vec2f,
   // Three shares by chance that the whole front has, and three of its own. Then how much of what is told by its own can be
   // seen, and how much of what is told by those of the front.
   front: vec3f,
@@ -34,67 +40,92 @@ struct Lot {
   seen: vec2f,
 }
 
-// A front of up to four houses is so wide, and so far it is from the street to the middle of the block, in metres.
-const FRONT = vec2f(24, 34);
+// A front of up to four houses is so wide, in metres, on a row that is up to so many metres deep. On one that is deeper all
+// is as much larger.
+const FRONT = 24.0;
+const USUAL_ROW = 34.0;
 const MOST_HOUSES = 4.0;
 // One house is a floor or two higher than the next.
 const STOREY = 3.1;
-// Houses that are lower than this differ less in height.
+// Houses that are lower than this differ less in height. Those on a row that is less deep than usual do as well, and have
+// smaller yards, so that no block gets darker by its houses than another.
 const HIGH_ENOUGH = 14.0;
-// A block that covers more square metres than any in a town has larger buildings on it, up to so many times.
-const TOWN_BLOCK = 18000.0;
-const LARGEST = 2.4;
+// A house is as deep as this at least, in metres, and one with a sloping roof has a yard that leaves it no more than so much
+// deeper. The yard lies on the side of the middle of the block, and takes up to so much of the row.
+const LEAST_HOUSE = 10.0;
+const DEEPER = 4.0;
+const MOST_YARD = 0.3;
+// A ridge runs along the street, or across it. Over a house that is deeper than this it never runs along.
+const DEEP_HOUSE = 16.0;
+// The sine and the cosine of how steep a roof is that slopes. It is as steep as the usual roof of the houses themselves.
+const STEEP = vec2f(0.5, 0.866);
 
-// How much larger the houses of a block are than those of a town, by how much ground it covers.
-fn large_by(area: f32) -> f32 {
-  return clamp(sqrt(area / TOWN_BLOCK), 1, LARGEST);
+// How wide a front is on a row that is so many metres deep.
+fn front_on(deep: f32) -> f32 {
+  return FRONT * max(deep / USUAL_ROW, 1);
 }
 
-// A house begins to show where a pixel is so much of its width, and shows in full where it is as little as the second. Then
-// the same for a front.
-const HOUSE_SHOWS = vec2f(0.45, 0.22);
-const FRONT_SHOWS = vec2f(0.65, 0.3);
+// A house begins to show where a pixel is so much of its width, or of its depth where that is less, and shows in full where
+// it is as little as the second. Then the same for a front, against twice its depth.
+const HOUSE_SHOWS = vec2f(0.55, 0.2);
+const FRONT_SHOWS = vec2f(0.75, 0.3);
 
-// Whether anything of its houses can be seen at all where a pixel is so large, in metres, on a block of so many square metres.
-fn houses_show(pixel: f32, area: f32) -> bool {
-  return pixel < FRONT_SHOWS.x * FRONT.x * large_by(area);
+// Whether anything of the houses can be seen at all where a pixel is so large, on rows that are so deep, both in metres.
+// Where the rows have no depth, there are none.
+fn houses_show(pixel: f32, deep: f32) -> bool {
+  return deep > 0 && pixel < FRONT_SHOWS.x * front_on(deep);
 }
 
 // Which house stands at a spot. Where a house is too small to be told from the next one, it is as all of its front are, and
 // where that is too small as well, the block is as even as the solid.
 fn lot_at(at: vec2f, rows: Rows) -> Lot {
-  let lies = FRONT * rows.large;
-  let row = floor(at.y / lies.y);
+  let lies = vec2f(front_on(rows.deep), rows.deep);
+  let half = select(0.0, 0.5, rows.is_odd);
+  let row = floor(at.y / lies.y + half);
   // The houses of one row do not begin where those behind them do.
   let moved = fract(0.618034 * row + 0.377 * f32(rows.seed & 0xff));
   let along = at.x / lies.x + moved;
   let front = floor(along);
   let of_front = strewn(vec3i(vec2i(vec2f(front, row)), rows.seed + 29));
-  let many = floor(1 + (MOST_HOUSES - 0.01) * of_front.x);
+  // The houses of one front were built together, so their roofs are alike.
+  let by_front = fract(of_front.zy * vec2f(31.3, 53.9));
+  let is_sloped = by_front.x < rows.slopes;
+  let least = select(1.0, 2.0, is_sloped);
+  let many = floor(least + (MOST_HOUSES + 0.99 - least) * of_front.x);
   let which = floor((along - front) * many);
   let own = fract(of_front.yzx * vec3f(61.7, 97.3, 139.1) * (which + 1));
   let wide = lies.x / many;
-  let fine = rows.pixel / vec2f(wide, lies.x);
+  let fine = rows.pixel / min(vec2f(wide, lies.x), vec2f(1, 2) * lies.y);
   let seen = 1 - smoothstep(vec2f(HOUSE_SHOWS.y, FRONT_SHOWS.y), vec2f(HOUSE_SHOWS.x, FRONT_SHOWS.x), fine);
 
   var lot: Lot;
-  lot.begins = vec2f((front + which / many - moved) * lies.x, row * lies.y);
+  lot.begins = vec2f((front + which / many - moved) * lies.x, (row - half) * lies.y);
   lot.ends = lot.begins + vec2f(wide, lies.y);
   lot.front = of_front;
   lot.own = own;
   lot.seen = seen;
-  let low = min(rows.high / HIGH_ENOUGH, 1) * seen.y;
+  let thin = min(lies.y / USUAL_ROW, 1);
+  let low = min(rows.high / HIGH_ENOUGH, 1) * thin * seen.y;
   lot.deep = STOREY * low * mix(storeys_of(of_front), storeys_of(own), seen.x);
 
-  // Two rows stand back to back, so the yards of both lie along the middle of the block.
+  // Every second house with a level roof has a yard, and each one with a sloping roof that has room for it. A row on the
+  // middle of the block has a street or other houses on both sides.
   let more = fract(own.zxy * vec3f(23.3, 41.9, 67.1));
-  let yard = step(0.5, more.x) * (4 + 7 * more.y) * seen.x;
-  let is_behind = fract(row / 2) == 0;
+  let side = sign(lot.begins.y + lot.ends.y);
+  let room = max(lies.y - LEAST_HOUSE, 0) * abs(side);
+  let behind_level = step(0.5, more.x) * min((4 + 7 * more.y) * thin, room);
+  let behind_sloped = clamp(room - DEEPER * more.y, 0, MOST_YARD * lies.y);
+  let yard = select(behind_level, behind_sloped, is_sloped) * seen.x;
+  let is_behind = side > 0;
   let from_middle = select(lot.ends.y - at.y, at.y - lot.begins.y, is_behind);
   lot.is_yard = from_middle < yard;
   if lot.is_yard { lot.deep = mix(lot.deep, 0.8 * rows.high, seen.x * seen.y); }
   let border = select(lot.ends.y - yard, lot.begins.y + yard, is_behind);
   if lot.is_yard == is_behind { lot.ends.y = border; } else { lot.begins.y = border; }
+  if is_sloped && !lot.is_yard {
+    let is_along = by_front.y < 0.5 && lies.y - yard < DEEP_HOUSE;
+    lot.leans = select(vec2f(1, 0), vec2f(0, 1), is_along);
+  }
   return lot;
 }
 
@@ -105,14 +136,30 @@ fn storeys_of(own: vec3f) -> f32 {
 
 // How light the roof of a house is beside the others, how light its walls are, and how much redder.
 fn tones_there(lot: Lot) -> vec3f {
-  return mix(vec3f(1, 1, 0), mix(tones_of(lot.front), tones_of(lot.own), lot.seen.x), lot.seen.y);
+  let is_level = all(lot.leans == vec2f(0));
+  return mix(vec3f(1, 1, 0), mix(tones_of(lot.front, is_level), tones_of(lot.own, is_level), lot.seen.x), lot.seen.y);
 }
 
-// The same by its shares. One roof of nine is painted white.
-fn tones_of(own: vec3f) -> vec3f {
+// The same by its shares. One level roof of nine is painted white.
+fn tones_of(own: vec3f, is_level: bool) -> vec3f {
   let more = fract(own * vec3f(17.3, 29.9, 43.7));
-  return vec3f(select(0.64 + 0.56 * more.x, 1.8, own.y > 0.89), 0.66 + 0.68 * more.y, 2 * more.z - 1);
+  return vec3f(select(0.64 + 0.56 * more.x, 1.8, is_level && own.y > 0.89), 0.66 + 0.68 * more.y, 2 * more.z - 1);
 }
+
+// How much more of the lamp a roof has there than a level one, as a mean over a pixel. `at` lies on the foot of the roof. The
+// ridge stands so high over that that the eye meets it before what lies right under it.
+fn slant_there(lot: Lot, at: vec2f, way: vec2f, light: vec2f, scale: vec2f) -> f32 {
+  if all(lot.leans == vec2f(0)) { return 1; }
+  let half = dot(lot.ends - lot.begins, lot.leans) / 2;
+  let from_ridge = dot(clamp(at, lot.begins, lot.ends) - (lot.begins + lot.ends) / 2, lot.leans);
+  let ridge = STEEP.x / STEEP.y * half * dot(way, lot.leans);
+  let beyond = saturate(0.5 + (from_ridge - ridge) * dot(scale, lot.leans));
+  let more = STEEP.x * dot(light, lot.leans);
+  let lit = mix(max(STEEP.y - more, 0), max(STEEP.y + more, 0), beyond);
+  return mix(1, min(lit, MOST_LIT), lot.seen.x);
+}
+// Under a low lamp a slope has many times as much light as level ground, and that has hardly any.
+const MOST_LIT = 2.5;
 
 // What the eye meets on its way down over the roofs of a block.
 struct OnRow {
@@ -233,10 +280,16 @@ fn roofs_of_block(on: OnRoof, rows: Rows, runs: mat2x2f) -> Painted {
   let head = head_on(met, way, light, rows);
   let roof = bare_roof(on).colour * (1 + 0.5 * head.x);
   lit.x *= 1 - head.y;
+  // A slope that has more light than level ground gets it by its colour, and as much less of the sky's.
+  let slants = vec2f(slant_there(lot, met.at, way, light, scale), slant_there(beside, met.at, way, light, scale));
+  let over = max(slants, vec2f(1));
+  lit = vec3f(lit.xy * slants / over, lit.z);
   let tones = mat2x3f(tones_there(lot), tones_there(beside));
   let walled = select(tones[1], tones[0], lot.deep <= beside.deep);
-  let colour = much.x * roof_of_lot(roof, lot, tones[0].x) + much.y * roof_of_lot(roof, beside, tones[1].x) + much.z * walls_of_lot(on.walls, walled);
-  let open = (much.x + much.y) * (1 - 0.35 * saturate(lot.deep / 12)) + 0.75 * much.z;
+  let bright = much.xy * over;
+  let colour = bright.x * roof_of_lot(roof, lot, tones[0].x) + bright.y * roof_of_lot(roof, beside, tones[1].x) + much.z * walls_of_lot(on.walls, walled);
+  let roofs = much.xy / over;
+  let open = (roofs.x + roofs.y) * (1 - 0.35 * saturate(lot.deep / 12)) + 0.75 * much.z;
   return with_line(Painted(colour, 0, vec3f(0), open, lit.x + lit.y + lit.z), far, lot, scale, rows);
 }
 
@@ -244,7 +297,7 @@ fn roofs_of_block(on: OnRoof, rows: Rows, runs: mat2x2f) -> Painted {
 fn head_on(met: OnRow, way: vec2f, light: vec2f, rows: Rows) -> vec2f {
   let lot = met.lot;
   let seen = lot.seen.x * (1 - smoothstep(0.55, 1.1, rows.pixel / HEAD.y));
-  if seen <= 0 || lot.is_yard || any(met.faces != vec2f(0)) { return vec2f(0); }
+  if seen <= 0 || lot.is_yard || any(lot.leans + abs(met.faces) != vec2f(0)) { return vec2f(0); }
   let from_it = met.at - mix(lot.begins, lot.ends, 0.28 + 0.44 * fract(lot.own.y * vec2f(23.9, 71.3)));
   let half = HEAD.xy / 2;
   let top = box_there(from_it - way * HEAD.z, -half, half, rows.pixel);
@@ -279,7 +332,7 @@ fn walls_of_block(known: OnWall, at: vec2f, rows: Rows, runs: mat2x2f) -> Painte
   let lot = lot_at(at, rows);
   var on = known;
   on.colour = walls_of_lot(known.colour, tones_there(lot));
-  on.seed = known.seed + i32(lot.begins.x) * 131 + i32(floor(at.y / FRONT.y)) * 17;
+  on.seed = known.seed + i32(lot.begins.x) * 131 + i32(floor(at.y / rows.deep)) * 17;
   on.own = strewn(vec3i(on.seed, 1, 1));
   let low = (at - lot.begins) * scale;
   let high = (lot.ends - at) * scale;
