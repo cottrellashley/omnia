@@ -10,4 +10,6 @@
 
 **What was proved.** The film of tiles that come late was made for the Earth. The largest jump was 0.28 of a pixel and is 0.23 now, where a quarter is allowed. The light changed by 0.83 parts in 100, and now by 0.15.
 
-**What is still missing.** Until its first tile is here the Earth has no snow, no ice and no lights by night. On an earlier date since 10,000 BC it has the coasts and the fields of today until then. No laptop has timed it. The page that holds all planets grew by 13 KiB, to 97 of the 128 that are allowed.
+**Whoever goes on has it all here.** `npm run faces -- mars pluto` draws bodies as they are before any tile is here, and with all of them. A test holds that no map loses its coarse picture unseen. [The page that hands the planets over](../handoff/planets.md) says what works, what is missing and what failed.
+
+**What is still missing.** Until its first tile is here the Earth has no snow, no ice and no lights by night. On an earlier date since 10,000 BC it has the coasts and the fields of today until then. No laptop has timed it. The page that holds all planets grew by 13 KiB, and has 99 of the 128 that are allowed.
