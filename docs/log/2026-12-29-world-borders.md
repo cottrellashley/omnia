@@ -1,0 +1,3 @@
+# Follow borders back to the first civilisations
+
+Choose [Borders](../handoff/borders.md) and then **3400 BC** to see the Sumerian City-States. **Find → First civilisations** shows a wider area at 3000 BC. Pick a territory to read its sources in Pages. [D-0277](../decisions/0277-world-borders.md) keeps the published atlas separate from a life file and shares the globe's projection. Tests compare every year from 3400 BC to 2024 with the source records in both directions. A browser check follows a selection on a long flight and another delays an old map while time advances. Coverage is incomplete. The atlas shows one reconstruction and carries its last outlines through 2024. Later records, alternative interpretations and measurements on the two laptops remain open.

@@ -10,6 +10,8 @@ Last updated: 29 December 2026.
 
 ## Now
 
+Choose [Borders](handoff/borders.md) and **3400 BC** to start in Sumer. In **Find**, choose **First civilisations** for a wider map at 3000 BC. The slider follows the world clock. Arrows jump between recorded changes. Pick a territory and choose **Read in Pages** for sources and limits. [D-0277](decisions/0277-world-borders.md) covers the 1,551 mapped names and the 2024 cutoff.
+
 [Map a life](handoff/geography.md) in History or open a local file. Try **The changing District** and **Battle at the ford · Fiction**. [Contribution routes](handoff/contributions.md) distinguish a file in one tab, a reviewed publication and a change to physical behaviour. There is no public upload service.
 
 [Pages](handoff/pages.md) opens beside the universe. It can follow the view or keep an article open. Taking the book full screen preserves the size of the view behind it. Four science lessons, Franklin, Saratoga and Alliances share a searchable library. Try the seasons figure or the two seals of the 1778 treaty. From a brick, a History visit pulls back to the map before changing the date.

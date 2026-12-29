@@ -1051,6 +1051,7 @@
   }
 }
 
+#borders,
 #history {
   position: absolute;
   right: calc(var(--edge) + 149px);
@@ -1061,36 +1062,49 @@
   background: transparent;
   font: inherit;
 }
+#borders {
+  right: calc(var(--edge) + 237px);
+}
+#borders:not([hidden]),
 #history:not([hidden]) {
   display: flex;
   align-items: center;
 }
+#borders:is(:hover, [aria-pressed="true"]),
 #history:is(:hover, [aria-expanded="true"], [aria-pressed="true"]) {
   color: var(--gold);
 }
 .omnia header:has(#history:not([hidden])) #search {
-  margin-right: 238px;
+  margin-right: 332px;
 }
 @container universe (min-width: 1081px) {
   .omnia header:has(#history:not([hidden])) {
-    grid-template-columns: minmax(124px, 1fr) minmax(0, auto) minmax(272px, 1fr);
+    grid-template-columns: minmax(124px, 1fr) minmax(0, auto) minmax(365px, 1fr);
   }
 }
 @container universe (max-width: 1080px) {
+  #borders,
   #history {
     top: calc(var(--top) - 4px);
   }
 }
-@container universe (max-width: 462px) {
+@container universe (max-width: 535px) {
+  #borders {
+    right: calc(var(--edge) + 184px);
+  }
+  #borders span,
   #history span {
     position: absolute;
     clip-path: inset(50%);
   }
   .omnia header:has(#history:not([hidden])) #search {
-    margin-right: 184px;
+    margin-right: 220px;
   }
 }
-@container universe (max-width: 385px) {
+@container universe (max-width: 420px) {
+  #borders {
+    right: calc(var(--edge) + 138px);
+  }
   #history {
     right: calc(var(--edge) + 103px);
   }
@@ -1099,6 +1113,12 @@
     clip-path: inset(50%);
   }
   .omnia header:has(#history:not([hidden])) #search {
-    margin-right: 134px;
+    margin-right: 174px;
+  }
+}
+@container universe (max-width: 365px) {
+  .omnia header:has(#borders:not([hidden])) #wordmark {
+    font-size: 0;
+    gap: 0;
   }
 }

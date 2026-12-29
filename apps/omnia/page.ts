@@ -4,6 +4,7 @@ import type { Action } from '../../engine/act/actions.ts';
 import { openEngine } from '../../engine/act/engine.ts';
 import type { Notice, Shown } from '../../engine/act/notices.ts';
 import { addressOf, askedFor, keepAddress } from './address.ts';
+import type { borderView } from './borders/view.ts';
 import { byId } from './by-id.ts';
 import { goalOfClick, goalOfTwoClicks } from './clicks.ts';
 import { type Ends, stopOrGoOnFrom } from './ends.ts';
@@ -56,6 +57,7 @@ const act = (action: Action) => {
   if (!('find' in action)) {
     moves++;
     chronicles?.interrupt();
+    borders?.interrupt();
   }
   return engine.act(action);
 };
@@ -103,15 +105,20 @@ const standsOpen = openNewer(() => {
 // Each surface loads on demand. Only a deliberate visit commands the engine.
 let reader: Reader | undefined;
 let chronicles: ReturnType<typeof historyView> | undefined;
+let borders: ReturnType<typeof borderView> | undefined;
+const borderButton = byId<HTMLButtonElement>('borders');
 const pages = byId<HTMLButtonElement>('open-pages');
 const historyButton = byId<HTMLButtonElement>('history');
 const requested = new URLSearchParams(location.search);
 async function openPages(id?: string) {
   try {
+    if (id?.startsWith('border/')) await borderCatalogue();
     if (!reader) {
       const { makeReader } = await import('./pages/window.ts');
       if (!reader) {
-        reader = makeReader(world, (stop) => void openHistory(stop));
+        reader = makeReader(world, (stop) =>
+          stop.startsWith('border/') ? void openBorders(stop.slice(7)) : void openHistory(stop),
+        );
         if (last) reader.shown(last);
       }
     }
@@ -124,8 +131,50 @@ async function openPages(id?: string) {
 }
 pages.onclick = () => void openPages();
 historyButton.onclick = () => void openHistory();
+borderButton.onclick = () => void openBorders();
 
 let calendar: ReturnType<typeof calendarIn> | undefined;
+async function borderCatalogue() {
+  const [{ catalogue }, { registerBorders }] = await Promise.all([
+    import('./borders/load.ts'),
+    import('./borders/book.ts'),
+  ]);
+  const index = await catalogue();
+  registerBorders(index);
+  return index;
+}
+async function openBorders(id?: string, restore?: string) {
+  if (!calendar || world !== 'cosmos' || !last) return;
+  const before = moves;
+  try {
+    if (!borders) {
+      borderButton.disabled = true;
+      const [{ borderView }, index] = await Promise.all([import('./borders/view.ts'), borderCatalogue()]);
+      if (!borders) {
+        borders = borderView(
+          calendar,
+          index,
+          (command, answer) => {
+            chronicles?.interrupt();
+            return engine.act(command, answer);
+          },
+          (id) => void openPages(id),
+        );
+        borders.shown(last);
+      }
+    }
+    if (restore) borders.restore(restore);
+    else if (id) {
+      if (moves === before) void borders.visit(id);
+    } else borders.toggle();
+    borderButton.title = 'Explore historical borders';
+  } catch {
+    byId('said').textContent = 'Borders could not open. Try again.';
+    borderButton.title = 'Borders could not open. Try again.';
+  } finally {
+    borderButton.disabled = false;
+  }
+}
 async function openHistory(stop?: string, restore = false) {
   if (!calendar || world !== 'cosmos' || !last) return;
   // A hand on the world takes priority while the optional module is on its way.
@@ -136,7 +185,10 @@ async function openHistory(stop?: string, restore = false) {
       if (!chronicles) {
         chronicles = historyView(
           calendar,
-          engine.act,
+          (command, answer) => {
+            borders?.interrupt();
+            return engine.act(command, answer);
+          },
           (id) => void openPages(id),
           ends?.present,
           () => reader?.forgetLocal(),
@@ -172,6 +224,7 @@ followHands(place, {
   stopOrGoOn,
   pointAt: names.pointAt,
   click(x, y) {
+    if (borders?.click(x, y)) return true;
     const thing = names.hitAt(x, y);
     const pick = thing ?? 'nothing';
     if (pick !== (last?.view.picked ?? 'nothing')) act({ pick });
@@ -216,12 +269,16 @@ function hear(notice: Notice): void {
     const first = !last;
     last = notice;
     if (first) {
+      borderButton.hidden = world !== 'cosmos';
+      const borderKey = requested.get('borders');
+      if (borderKey) void openBorders(undefined, borderKey);
       historyButton.hidden = world !== 'cosmos';
       const historyKey = requested.get('history');
       if (historyKey) void openHistory(historyKey, true);
       const page = requested.get('page');
       if (page) void openPages(page);
     }
+    borders?.shown(notice);
     chronicles?.shown(notice);
     if (!isStill(notice.view.pace)) going = notice.view.pace;
     document.body.dataset.shown = notice.settled;

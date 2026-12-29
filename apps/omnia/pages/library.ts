@@ -1,3 +1,4 @@
+import { borderEntries, borderEntry } from '../borders/book.ts';
 import { dated, events, sequence, subjects } from '../history/chronicle.ts';
 import { articleFor, collections, pageKey, revolution, startOf } from '../history/collections.ts';
 import { chapters } from './chapters.ts';
@@ -5,6 +6,8 @@ import type { Subject } from './subject.ts';
 
 /** The key of a reading can name a chapter, an idea or a particular episode in a story. */
 export function entryFor(id: string): Subject | undefined {
+  const border = borderEntry(id);
+  if (border) return { id, name: border.title, kind: 'thing' };
   const note = articleFor(id);
   if (note) return { id, name: note.feature.title, kind: 'thing' };
   const event = events.get(id);
@@ -44,6 +47,7 @@ export function findPages(query: string) {
       field: `${e.place} · ${dated(e)}`,
       words: [subjects.get(e.story)?.title, e.text],
     })),
+    ...(query.trim() ? borderEntries() : []),
   ];
   return results.filter((item) => {
     const text = [item.title, item.field, ...item.words].join(' ').toLowerCase();
