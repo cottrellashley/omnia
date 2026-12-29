@@ -1,7 +1,7 @@
 // What the looks of natural ground share. Each of them has a file of its own beside this one, with a function `wild` that says
 // what a spot of that ground looks like. Each has a size of its own in every picture, from 5 km across down to a hand. As a
 // size grows too small for the pixels it goes over into its mean, and the next one is there by then. All of it follows from
-// the place alone, and comes again after 6,144 m like all patterns here.
+// the place alone. Small things come again after 6,144 m like all patterns here, and the widest after 98,304 m.
 //
 // They are made of the prints that `printed.wgsl` in the kit reads. One reading of a print costs little, and working the
 // same pattern out for each pixel costs a hundred times as much.
@@ -9,6 +9,7 @@
 // After so many metres a spot is told again by its place on the ground, and by the finer one.
 const WIDE = 6144.0;
 const NEAR = 96.0;
+const FAR = 98304.0;
 
 // The wind, and whatever flows, goes one way. These are the two axes along that way and across it. They are not as long as
 // a metre, but the root of 5 times as short. So their numbers are whole, and a pattern told along them still comes again.
@@ -16,6 +17,37 @@ fn along_wind(at: vec2f) -> vec2f {
   return vec2f(2 * at.x + at.y, 2 * at.y - at.x);
 }
 const WIND_STEP = 2.2360680;
+
+// Hills a kilometre across, for whatever is wide enough to be known again: where water stands, where sand lies deep, and
+// where a wood is dense. If they came again after 6,144 m, a picture from high up would show the same pond twice.
+fn vast_hills(spot: Spot, aside: vec2f) -> vec4f {
+  let turn = vec2f(15, 6);
+  return hills_of(far_print(FEW_HILLS, spot, aside, turn), 6, FAR, turn);
+}
+
+// Ridges of 360 m that branch and run every way.
+fn vast_ridges(spot: Spot, aside: vec2f) -> vec4f {
+  let turn = vec2f(20, 11);
+  return ridges_of(far_print(RIDGES, spot, aside, turn), FAR, turn);
+}
+
+// Waves of 340 m that go with the wind, or a little across it.
+fn vast_waves(spot: Spot, aside: vec2f) -> Crests {
+  let turn = vec2f(16, -3);
+  return waves_of(far_print(FEW_WAVES, spot, aside, turn), 18, FAR, turn);
+}
+
+fn far_print(which: i32, spot: Spot, aside: vec2f, turn: vec2f) -> vec4f {
+  return print_at(which, far_on_print(spot, aside, turn), log2(spot.pixel * (PRINT_WIDE / FAR * length(turn))));
+}
+
+// Where to read a print for a place that lies so many metres aside of the spot. `turn` says how often the print fits into
+// 98,304 m, and the ground has 16 squares of 6,144 m along that. The numbers of the chip hold so far a place to a centimetre
+// only. So the place within the square and the square are told apart, and a sixteenth is a number that the chip holds as it is.
+fn far_on_print(spot: Spot, aside: vec2f, turn: vec2f) -> vec2f {
+  let square = round((spot.far - spot.at) / WIDE);
+  return turned_to(spot.at + aside, turn) / FAR + fract(turned_to(square, turn) / 16);
+}
 
 // How much of a pixel lies on a line that runs at a distance of 0, so many metres wide on each side.
 fn line_in(far: f32, half: f32, pixel: f32) -> f32 {

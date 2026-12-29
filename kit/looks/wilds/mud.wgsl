@@ -92,13 +92,13 @@ fn wet_on(under: Bed, at: vec2f, hills: vec4f, wet: f32, pixel: f32) -> Bed {
 
 fn wild(spot: Spot) -> Ground {
   let pixel = spot.pixel;
-  let vast = few_hills(spot.at, WIDE, vec2f(1, 0), pixel);
+  let vast = vast_hills(spot, vec2f(0));
   let wide = many_hills(spot.at, WIDE, vec2f(1, 0), pixel);
   let fine = many_hills(spot.at, WIDE, vec2f(6, 1), pixel);
   let finer = many_hills(spot.at, WIDE, vec2f(40, -9), pixel);
   let finest = many_hills(spot.close, NEAR, vec2f(5, 1), pixel);
   // Water runs off in creeks. Small ones wind into large ones.
-  let great = creek_at(few_hills(spot.at + 26 * wide.zw + 5 * fine.zw, WIDE, vec2f(1, 0), pixel).xyz, 11, pixel);
+  let great = creek_at(vast_hills(spot, 26 * wide.zw + 5 * fine.zw).xyz, 11, pixel);
   let middle = creek_at(vec3f(wide.xy, wide.z + 0.05 * fine.z), 3.4, pixel);
   let small = creek_at(vec3f(fine.xy, fine.z + 0.05 * finer.z), 0.9, pixel);
   let by_great = smoothstep(150, 20, great.x);

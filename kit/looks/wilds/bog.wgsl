@@ -11,14 +11,14 @@ const PAD = vec3f(0.098, 0.14, 0.058);
 
 fn wild(spot: Spot) -> Ground {
   let pixel = spot.pixel;
-  let vast = few_hills(spot.at, WIDE, vec2f(1, 0), pixel);
+  let vast = vast_hills(spot, vec2f(0));
   let wide = many_hills(spot.at, WIDE, vec2f(1, 0), pixel);
   let fine = many_hills(spot.at, WIDE, vec2f(6, 1), pixel);
   let finer = many_hills(spot.at, WIDE, vec2f(40, -9), pixel);
   let finest = many_hills(spot.close, NEAR, vec2f(5, 1), pixel);
-  // The rows lie across the way that the water seeps.
+  // The rows lie across the way that the water seeps. In some parts of a bog there is a pool in each row, and in others none.
   let row = long_ridges(spot.at + 14 * wide.zw + 4 * fine.zw, WIDE, vec2f(12, 8), pixel);
-  let lie = 0.9 * (row.z - 0.42) + 0.3 * wide.z + 0.12 * fine.w + 0.05 * finer.z + 0.014 * finest.z;
+  let lie = 0.9 * (row.z - 0.42) + 0.35 * vast.z + 0.3 * wide.z + 0.12 * fine.w + 0.05 * finer.z + 0.014 * finest.z;
   let steep = max(length(0.9 * row.xy + 0.3 * wide.xy), 0.004);
   let from_bank = (-lie - 0.12) / steep;
   let water = saturate(0.5 + from_bank / pixel);

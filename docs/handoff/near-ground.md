@@ -17,7 +17,7 @@ No laptop has timed any of it.
 
 ## What comes next, the most important first
 
-1. **Natural ground on the globe.** The pages come from pull request 221, the maker of the ground. Once it is in `main`, go to places and dates that nobody has described and look at each width. The colours on the list in `kit/looks/grounds.ts` are what shows until a shader is built, so a seam there means that a colour is wrong.
+1. **Natural ground on the globe.** The engine makes its pages for every place and date, by [the core and made ground](the-core-and-made-ground.md). So go to places and dates that nobody has described, and look at each width. The colours on the list in `kit/looks/grounds.ts` are what shows until a shader is built, so a seam there means that a colour is wrong.
 2. **The looks that are missing.** Ideas that were thought through, and not built:
 
 | Look | From afar to close by |
@@ -52,6 +52,7 @@ For the city: a view of a town in the rig, and a test on the software chip that 
 - **Snow is what is light and a little blue**, such as 0.80, 0.855, 0.91 as shown on the screen. The pass of light gives that a soft shade of its own (`like_snow` in `kit/shaders/drawn.wgsl`).
 - **Plants need dull colours.** The light makes a colour about twice as strong. Keep the smallest of the three numbers at about half of the largest.
 - **`at` begins again after 6,144 m, and `close` after 96 m.** What is finer than a metre reads `close`, or the numbers of the chip run out.
+- **Whatever is wider than about 300 m reads `vast_hills`, `vast_ridges`, `vast_waves` or `far_on_print`** in `shared.wgsl`. These begin again only after 98,304 m. With `at` alone the same pond stands twice in a picture from 5 km up.
 - **A thing that stands on a plate is whole only within `room`,** the last number of `middle_at`.
 - **All pieces of a shader share their names.** A look and `kit/shaders/drawn.wgsl` may not both have a `SNOW`. The engine builds the two apart and says nothing, and the test in the kit fails.
 - WGSL keeps the words `of`, `from` and `shared` for itself.
