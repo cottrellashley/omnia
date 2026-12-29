@@ -95,6 +95,16 @@ const standIns = tilesOver(COARSEST + FINER - 1).map((tile, at) => {
   return { ...other, page: { ...page, standsFor: pixelAt(RADIUS, STOOD_FOR) } };
 });
 
+/** The floor under all of it. It is so large that its page lies on a whole side of the ball. */
+const FLOOR = 'the floor' as PageName;
+pages.push(...pages.slice(0, 1).map(({ page }) => floorOn(page)));
+
+function floorOn({ tile: { face }, ...page }: StaysPage): PageOfCity {
+  const tile = { face, level: 0, x: 0, y: 0 };
+  const floor = { ...page, page: FLOOR, tile, largest: 2 * REACHES, reach: 0 };
+  return { kept: COARSEST, at: [0, 0], half: REACHES, page: floor };
+}
+
 function pageOn(tile: Tile, kept: number, name: string): PageOfCity {
   const largest = pixelAt(RADIUS, kept) * lot.between(0.9, 1);
   const page = name as PageName;
@@ -268,6 +278,15 @@ describe('where a picture needs more pages than it may have', { timeout: 60_000 
       }
     }
     for (const many of Object.values(met)) expect(many).toBeGreaterThan(30);
+  });
+
+  test('the floor under all of it stays, wherever the view goes', () => {
+    for (let round = 0; round < 60; round += 1) {
+      const look = randomLook();
+      if (risenAt(look.width) === 0) continue;
+      const floor = askedIn(look).flatMap(({ pages }) => pages.filter(({ page }) => page === FLOOR));
+      expect(floor.length, JSON.stringify(look)).toBe(1);
+    }
   });
 
   test('its largest things are left out last', () => {

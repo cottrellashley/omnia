@@ -10,8 +10,6 @@ import type { Top } from './standing.ts';
 
 /** Something with upright sides. Its plan and its tops are told from the middle of the ground. */
 export interface Block {
-  /** Whose block it is: a place in the list of all that stands. */
-  readonly of: number;
   /** The corners of its plan, leftward, and turning nowhere inward: east and north of one after another. */
   readonly plan: readonly number[];
   /** It ends under the lowest of them. */
@@ -24,8 +22,6 @@ export interface Look {
   readonly way: Offset;
   /** Whether something counts that stands on the place itself. */
   readonly isAgainst: boolean;
-  /** Whether what belongs to one of all that stand counts. It is only asked of what the way meets. */
-  readonly counts: (of: number) => boolean;
 }
 
 export interface Skyline {
@@ -44,12 +40,18 @@ const SQUARE = 20;
 /** The last bits of a number may put a block into the next square. This much more room round it lets none be missed. */
 const ROOM = 1e-6;
 
-/** Lays out some blocks. A way meets nothing that is nearer than `nearest` or further off than `furthest`, in metres. */
-export function skylineOf(blocks: readonly Block[], nearest: number, furthest: number): Skyline {
+/**
+ * Measures some blocks once, and then lays out any lot of them, told by their places in the list. In a town with many years
+ * each date has a lot of its own. A way meets nothing that is nearer than `nearest` or further off than `furthest`, in
+ * metres.
+ */
+export function skylinesOf(
+  blocks: readonly Block[],
+  nearest: number,
+  furthest: number,
+): (lot: readonly number[]) => Skyline {
   const boxes = blocks.map(({ plan }) => boxOf(plan));
   const tallest = blocks.map(({ tops }, at) => highestOver(tops, boxes[at] as Box));
-  const grid = gridOf(boxes, tallest);
-  const all = tallest.reduce((most, height) => Math.max(most, height), Number.NEGATIVE_INFINITY);
   /** The look that has met each block last, because a block may lie in many squares. */
   const metBy = new Uint32Array(blocks.length);
   let looks = 0;
@@ -76,17 +78,18 @@ export function skylineOf(blocks: readonly Block[], nearest: number, furthest: n
   }
 
   /**
-   * Walks along a way. `canCount` says whether something could still count that is so high and no nearer than that, and
-   * `see` is given each height that a block may count with, and how far off it is.
+   * Walks along a way over the squares. `canCount` says whether something could still count that is so high and no nearer
+   * than that, and `see` is given each height that a block may count with, and how far off it is.
    */
   function walk(
+    grid: Grid,
     look: Look,
     canCount: (height: number, far: number) => boolean,
     see: (height: number, far: number) => void,
   ): void {
     looks += 1;
-    const { from, way, counts } = look;
-    const { starts, held, highest, across, down } = grid;
+    const { from, way } = look;
+    const { starts, held, highest, highestOfAll, across, down } = grid;
     let [column, row] = [grid.column(from[0]), grid.row(from[1])];
     const [stepE, stepN] = [Math.sign(way[0]), Math.sign(way[1])];
     let [nextE, nextN] = [
@@ -103,7 +106,7 @@ export function skylineOf(blocks: readonly Block[], nearest: number, furthest: n
       if (stepE < 0 ? column < 0 : column >= across && stepE >= 0) return;
       if (stepN < 0 ? row < 0 : row >= down && stepN >= 0) return;
       const near = Math.max(nearest, far - ROOM);
-      if (!canCount(all, near)) return;
+      if (!canCount(highestOfAll, near)) return;
       const isOnSquare = column >= 0 && column < across && row >= 0 && row < down;
       const square = row * across + column;
       if (isOnSquare && canCount(highest[square] as number, near)) {
@@ -112,8 +115,8 @@ export function skylineOf(blocks: readonly Block[], nearest: number, furthest: n
           if (metBy[at] === looks) continue;
           metBy[at] = looks;
           if (!canCount(tallest[at] as number, near)) continue;
-          const { plan, tops, of } = blocks[at] as Block;
-          if (meets(plan, look) && counts(of)) seeTops(tops, look, enters, leaves, see);
+          const { plan, tops } = blocks[at] as Block;
+          if (meets(plan, look)) seeTops(tops, look, enters, leaves, see);
         }
       }
       if (nextE < nextN) [far, nextE, column] = [nextE, nextE + eachE, column + stepE];
@@ -121,29 +124,34 @@ export function skylineOf(blocks: readonly Block[], nearest: number, furthest: n
     }
   }
 
-  return {
-    steepest(look, height) {
-      let steepest = 0;
-      walk(
-        look,
-        (high, far) => ((high - height) / far) * LAST_BITS > steepest,
-        (high, far) => {
-          steepest = Math.max(steepest, (high - height) / far);
-        },
-      );
-      return steepest;
-    },
-    highest(look, least) {
-      let highest = least;
-      walk(
-        look,
-        (high) => high + ROOM > highest,
-        (high) => {
-          highest = Math.max(highest, high);
-        },
-      );
-      return highest;
-    },
+  return (lot) => {
+    const grid = gridOf(lot, boxes, tallest);
+    return {
+      steepest(look, height) {
+        let steepest = 0;
+        walk(
+          grid,
+          look,
+          (high, far) => ((high - height) / far) * LAST_BITS > steepest,
+          (high, far) => {
+            steepest = Math.max(steepest, (high - height) / far);
+          },
+        );
+        return steepest;
+      },
+      highest(look, least) {
+        let highest = least;
+        walk(
+          grid,
+          look,
+          (high) => high + ROOM > highest,
+          (high) => {
+            highest = Math.max(highest, high);
+          },
+        );
+        return highest;
+      },
+    };
   };
 }
 
@@ -232,21 +240,26 @@ interface Grid {
   readonly held: Uint32Array;
   /** How high the highest rises that reaches into a square. */
   readonly highest: Float64Array;
+  readonly highestOfAll: number;
   column(east: number): number;
   row(north: number): number;
 }
 
-function gridOf(boxes: readonly Box[], tallest: readonly number[]): Grid {
-  const edge = (side: 0 | 1 | 2 | 3) => {
-    const [first, ...others] = boxes.map((box) => box[side]);
-    const further = side % 2 === 0 ? Math.min : Math.max;
-    return others.reduce((edge, at) => further(edge, at), first ?? 0);
-  };
+/** Lays out those blocks of all whose places are in the lot. */
+function gridOf(lot: readonly number[], boxes: readonly Box[], tallest: readonly number[]): Grid {
+  let [left, right, low, high] = lot.length > 0 ? (boxes[lot[0] as number] as Box) : [0, 0, 0, 0];
+  let highestOfAll = Number.NEGATIVE_INFINITY;
+  for (const at of lot) {
+    const [west, east, south, north] = boxes[at] as Box;
+    [left, right] = [Math.min(left, west), Math.max(right, east)];
+    [low, high] = [Math.min(low, south), Math.max(high, north)];
+    highestOfAll = Math.max(highestOfAll, tallest[at] as number);
+  }
   // One square more on each side, so that the room round the outermost block lies on the grid as well.
-  const [west, south] = [edge(0) - SQUARE, edge(2) - SQUARE];
+  const [west, south] = [left - SQUARE, low - SQUARE];
   const column = (east: number) => Math.floor((east - west) / SQUARE);
   const row = (north: number) => Math.floor((north - south) / SQUARE);
-  const [across, down] = [column(edge(1)) + 2, row(edge(3)) + 2];
+  const [across, down] = [column(right) + 2, row(high) + 2];
   const eachSquare = ([left, right, low, high]: Box, work: (square: number) => void) => {
     const lastRow = row(high + ROOM);
     const lastColumn = column(right + ROOM);
@@ -256,8 +269,8 @@ function gridOf(boxes: readonly Box[], tallest: readonly number[]): Grid {
   };
   const starts = new Uint32Array(across * down + 1);
   const highest = new Float64Array(across * down).fill(Number.NEGATIVE_INFINITY);
-  for (const [at, box] of boxes.entries()) {
-    eachSquare(box, (square) => {
+  for (const at of lot) {
+    eachSquare(boxes[at] as Box, (square) => {
       starts[square + 1] = (starts[square + 1] as number) + 1;
       highest[square] = Math.max(highest[square] as number, tallest[at] as number);
     });
@@ -267,11 +280,11 @@ function gridOf(boxes: readonly Box[], tallest: readonly number[]): Grid {
   }
   const filled = starts.slice(0, -1);
   const held = new Uint32Array(starts[across * down] as number);
-  for (const [at, box] of boxes.entries()) {
-    eachSquare(box, (square) => {
+  for (const at of lot) {
+    eachSquare(boxes[at] as Box, (square) => {
       held[filled[square] as number] = at;
       filled[square] = (filled[square] as number) + 1;
     });
   }
-  return { west, south, across, down, starts, held, highest, column, row };
+  return { west, south, across, down, starts, held, highest, highestOfAll, column, row };
 }
