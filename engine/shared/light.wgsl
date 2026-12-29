@@ -351,7 +351,7 @@ fn behind_air(sum: vec3f, which: u32, thing: u32, cover: f32, place: vec2f, way:
   if apart - 0.5 * pixel >= top { return sum; }
   let aside = closest / max(apart, 1e-9);
   let picture = body.middle.z * step / body.radius + dot(beside, onward);
-  let stands = picture - (max(body.middle.z + body.radius, 0) + STANDS) * step / body.radius;
+  let stands = picture - (comes_out(body) + STANDS) * step / body.radius;
   let ends = picture + far * step / body.radius;
 
   // Seen from afar the air is a bright thread along the edge of the body, far thinner than a pixel. A pixel with one way
@@ -411,6 +411,14 @@ fn behind_air(sum: vec3f, which: u32, thing: u32, cover: f32, place: vec2f, way:
     }
   }
   return result - sum + sum * left;
+}
+
+// How far the ground of a body comes out of the plane of the picture toward the eye, as far as the picture shows it. A ball
+// whose ground is seen aslant from close by comes out much further past the edge of the picture, and nobody stands so far
+// off.
+fn comes_out(body: Body) -> f32 {
+  let aside = max(length(body.middle.xy) - length(eye.reach), 0);
+  return max(body.middle.z + sqrt(max(body.radius * body.radius - aside * aside, 0)), 0);
 }
 
 // So many ways through each side of an edge give its light to within 3% of what 1,000 of them would give.

@@ -78,6 +78,90 @@ rank: 95
 evidence: [{ source: block:cosmos/baumann-2009, sure: untested }]
 
 ---
+# Space was as hot as the inside of a star. In a few minutes protons and neutrons came together, and a quarter of all of it
+# was helium from then on.
+happening: block:cosmos/first-nuclei
+names:
+  - { name: First nuclei, language: en }
+moment: { from: -13807000000, to: -13767000000, best: "-13787000000-01-01 00:03" }
+where: everywhere
+rank: 86
+evidence: [{ source: block:cosmos/cyburt-2016, sure: worked out }]
+
+---
+# Electrons came to the nuclei. Until then light went from one to the next, and from then on it goes free.
+happening: block:cosmos/first-atoms
+names:
+  - { name: First atoms, language: en }
+moment: { from: -13806629000, to: -13766629000, best: -13786629000 }
+where: everywhere
+rank: 94
+evidence: [{ source: block:cosmos/planck-2020, sure: worked out }]
+
+---
+# The glow of the hot start had gone out, and nothing shone yet.
+happening: block:cosmos/dark-ages
+names:
+  - { name: Dark ages, language: en }
+life:
+  start: { from: -13806000000, to: -13764000000, best: -13785000000 }
+  end: { from: -13707000000, to: -13607000000, best: -13687000000 }
+where: everywhere
+rank: 83
+evidence: [{ source: block:cosmos/klessen-2023, sure: worked out }]
+
+---
+# They came where gas had fallen together most, and were large, hot and blue.
+happening: block:cosmos/first-stars
+names:
+  - { name: First stars, language: en }
+moment: { from: -13707000000, to: -13607000000, best: -13687000000 }
+where: everywhere
+rank: 96
+evidence: [{ source: block:cosmos/klessen-2023, sure: worked out }]
+
+---
+# Nobody has seen the very first. The oldest whose distance is certain shone 300 million years after the start.
+happening: block:cosmos/first-galaxies
+names:
+  - { name: First galaxies, language: en }
+moment: { from: -13687000000, to: -13487000000, best: -13487000000 }
+where: everywhere
+rank: 89
+evidence: [{ source: block:cosmos/carniani-2024, sure: worked out }]
+
+---
+# The light of young stars had split the atoms between the galaxies once more. This was when the last of them were split.
+happening: block:cosmos/last-fog
+names:
+  - { name: The last fog lifts, language: en }
+moment: { from: -12787000000, to: -12587000000, best: -12687000000 }
+where: everywhere
+rank: 81
+evidence: [{ source: block:cosmos/bosman-2022, sure: worked out }]
+
+---
+# At no other time have so many stars been born in a year.
+happening: block:cosmos/most-star-births
+names:
+  - { name: Stars are born fastest, language: en }
+moment: { from: -10787000000, to: -9787000000, best: -10287000000 }
+where: everywhere
+rank: 85
+evidence: [{ source: block:cosmos/madau-2014, sure: worked out }]
+
+---
+# Until then matter had held back how fast space grows. By then it had thinned out so far that the push of empty space
+# itself won.
+happening: block:cosmos/space-speeds-up
+names:
+  - { name: Space speeds up, language: en }
+moment: { year: -6100000000, doubt: 300000000 }
+where: everywhere
+rank: 87
+evidence: [{ source: block:cosmos/planck-2020, sure: worked out }]
+
+---
 # The glow of the young universe goes through its colours: each of these is one of them, and hands over to the next.
 part: cloud
 name: glow of the hot start
@@ -427,12 +511,44 @@ licence: Only facts are taken from it
 credit: Fixsen 2009, The Astrophysical Journal 707, 916
 
 ---
+source: block:cosmos/cyburt-2016
+title: "Big bang nucleosynthesis: Present status"
+by: R. H. Cyburt, B. D. Fields, K. A. Olive and T.-H. Yeh
+link: https://arxiv.org/abs/1505.01076
+licence: Only facts are taken from it
+credit: Cyburt et al. 2016, Reviews of Modern Physics 88, 015004
+
+---
 source: block:cosmos/klessen-2023
 title: "The first stars: formation, properties, and impact"
 by: R. S. Klessen and S. C. O. Glover
 link: https://arxiv.org/abs/2303.12500
 licence: Only facts are taken from it
 credit: Klessen & Glover 2023, Annual Review of Astronomy and Astrophysics 61
+
+---
+source: block:cosmos/carniani-2024
+title: Spectroscopic confirmation of two luminous galaxies at a redshift of 14
+by: S. Carniani and others
+link: https://arxiv.org/abs/2405.18485
+licence: Only facts are taken from it
+credit: Carniani et al. 2024, Nature 633, 318
+
+---
+source: block:cosmos/bosman-2022
+title: "Hydrogen reionisation ends by z = 5.3: Lyman-α optical depth measured by the XQR-30 sample"
+by: S. E. I. Bosman and others
+link: https://arxiv.org/abs/2108.03699
+licence: Only facts are taken from it
+credit: Bosman et al. 2022, Monthly Notices of the Royal Astronomical Society 514, 55
+
+---
+source: block:cosmos/madau-2014
+title: Cosmic Star-Formation History
+by: P. Madau and M. Dickinson
+link: https://arxiv.org/abs/1403.0007
+licence: Only facts are taken from it
+credit: Madau & Dickinson 2014, Annual Review of Astronomy and Astrophysics 52, 415
 
 ---
 source: block:cosmos/conselice-2016

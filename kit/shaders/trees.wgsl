@@ -41,6 +41,14 @@ struct CloseTree {
   chance: u32,
   // How many of its leaves have come out, from 0 to 1.
   out: f32,
+  // How much of the light of the lamps falls on the ground round its stem.
+  lamps: f32,
+}
+
+// How much of that light reaches a leaf, which lies so high in its crown, from -1 to 1. The lamps of a street hang lower than
+// most crowns reach, so those are lit from below and from the side.
+fn from_below(high: f32) -> f32 {
+  return mix(0.12, 0.95, smoothstep(0.55, -0.75, high));
 }
 
 // How many of the leaves of a crown are drawn by themselves, from 0 to 1, where it is so many pixels wide. The picture of a
@@ -63,9 +71,11 @@ fn picture_of(tree: Tree) -> u32 {
 
 const BARK = vec3f(0.085, 0.068, 0.052);
 const LEAF_GREEN = vec3f(0.072, 0.102, 0.034);
+const NEEDLE_GREEN = vec3f(0.035, 0.062, 0.036);
 
-// One tree is lighter than another, and one is a little warmer.
+// One tree is lighter than another, and one is a little warmer. Needles are darker than leaves.
 fn colour_of(tree: Tree) -> vec3f {
   let warm = 0.22 * (share_of(tree.chance, 2) - 0.5);
-  return LEAF_GREEN * mix(0.8, 1.25, share_of(tree.chance, 1)) * vec3f(1 + warm, 1, 1 - 0.6 * warm);
+  let green = select(LEAF_GREEN, NEEDLE_GREEN, tree.sort == 1);
+  return green * mix(0.8, 1.25, share_of(tree.chance, 1)) * vec3f(1 + warm, 1, 1 - 0.6 * warm);
 }

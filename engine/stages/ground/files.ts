@@ -1,6 +1,7 @@
 import type { ExactDate } from '../../../contract/time/dates.ts';
 import { TRAILS } from '../../../kit/looks/crowds.ts';
 import {
+  COVER,
   CROWDS,
   DEPTH_FORMAT,
   EDGES,
@@ -8,27 +9,39 @@ import {
   FILES,
   FILLED,
   FILLED_FORMATS,
+  LAID,
   LIVES,
   SHADE,
   SHADE_FORMAT,
   WAYS,
 } from '../../../kit/shaders/pieces.ts';
 import type { Chip } from '../../gpu/chip.ts';
-import type { WorkPass } from '../../gpu/passes.ts';
+import type { Pass } from '../../gpu/passes.ts';
 import { buildShader, type ShaderPiece } from '../../gpu/shaders.ts';
 import type { CrowdLists, DrawCrowds } from './crowds.ts';
 import fileShadeCode from './file-shade.wgsl?raw';
 import filesCode from './files.wgsl?raw';
 import foamCode from './foam.wgsl?raw';
+import { buildLamplight } from './lamplight.ts';
+import type { CoverPictures } from './land.ts';
 import { type BlocksDrawn, buildWho, type SortDrawn } from './who.ts';
 
 /* Boats, cars, lamps and people: whoever stands or goes along a line. All of a sort in the picture take one draw. */
 
 export interface FilesStage extends DrawCrowds {
-  /** Finds who is in the picture. It runs before anything of theirs is drawn. */
-  readonly who: WorkPass;
-  /** Takes the blocks of each page. A metre of theirs is so many pixels long in the picture. */
-  take(blocks: readonly BlocksDrawn[], date: ExactDate, metre: number): void;
+  /**
+   * Finds who is in the picture, and lays the light of their lamps on the cover. All of it runs after the cover is drawn, and
+   * before anything that stands on it.
+   */
+  readonly before: readonly Pass[];
+  /** Takes the blocks of each page, for a picture of so many pixels. A metre of theirs is so many pixels long there. */
+  take(
+    blocks: readonly BlocksDrawn[],
+    date: ExactDate,
+    picture: { readonly metre: number; readonly lit: number; readonly pixels: readonly [number, number] },
+  ): void;
+  /** Reads what covers the ground from these pictures from now on. */
+  over(cover: CoverPictures): void;
 }
 
 /** The sheet of foam behind a boat bends in so many pieces. */
@@ -46,7 +59,7 @@ export async function buildFiles(
   };
   const [who, files, casting, stirring] = await Promise.all([
     buildWho(chip, sight, lists, PIECES),
-    build('files.wgsl', filesCode, EYE, FILLED, EDGES),
+    build('files.wgsl', filesCode, EYE, FILLED, EDGES, LAID, COVER),
     build('file-shade.wgsl', fileShadeCode, SHADE),
     build('foam.wgsl', foamCode, EYE, FILLED, EDGES, WAYS),
   ]);
@@ -77,12 +90,13 @@ export async function buildFiles(
       depthStencil: drawing,
     }),
   ]);
+  const lamplight = await buildLamplight(chip, sight, who);
   const reading = (from: GPURenderPipeline, ...resources: readonly GPUBindingResource[]) => {
     const entries = resources.map((resource, binding) => ({ binding, resource }));
     return device.createBindGroup({ layout: from.getBindGroupLayout(0), entries });
   };
-  const reads = {
-    shown: reading(shown, sight, ...who.found),
+  const between = device.createSampler({ magFilter: 'linear', minFilter: 'linear' });
+  const reads: { shown?: GPUBindGroup; readonly casts: GPUBindGroup } = {
     casts: reading(casts, shade, ...who.found),
   };
   const readsOfFoam = lists.onShelves((onShelf, shelf) => {
@@ -93,32 +107,37 @@ export async function buildFiles(
   const drawShapes = (
     pass: GPURenderPassEncoder,
     by: GPURenderPipeline,
-    group: GPUBindGroup,
+    group: GPUBindGroup | undefined,
     sorts: readonly SortDrawn[],
   ) => {
-    if (sorts.length === 0) return;
+    if (sorts.length === 0 || !group) return;
     pass.setPipeline(by);
     pass.setBindGroup(0, group);
     for (const { sort } of sorts) pass.drawIndirect(who.draws, who.placeOf(sort, 'shape'));
   };
   /** The way of a boat stands on the shelf of its page. So each shelf draws the foam of those whose way it has. */
   const drawFoam = (pass: GPURenderPassEncoder) => {
-    const stirring = drawn.filter(({ hasFoam }) => hasFoam);
+    const stirring = drawn.filter(({ lays }) => lays === 'foam');
     if (stirring.length === 0) return;
     pass.setPipeline(foam);
     const groups = readsOfFoam();
     for (const shelf of new Set(stirring.flatMap(({ shelves }) => shelves))) {
       pass.setBindGroup(0, groups[shelf] as GPUBindGroup);
       for (const { sort, shelves } of stirring) {
-        if (shelves.includes(shelf)) pass.drawIndirect(who.draws, who.placeOf(sort, 'foam'));
+        if (shelves.includes(shelf)) pass.drawIndirect(who.draws, who.placeOf(sort, 'laid'));
       }
     }
   };
   return {
-    who: who.pass,
-    take(blocks, date, metre) {
+    before: [who.pass, lamplight.pass],
+    take(blocks, date, { metre, lit, pixels }) {
       drawn = who.take(blocks, date, metre);
+      lamplight.take(drawn, lit, pixels);
       readsOfFoam();
+    },
+    over({ colours, lamps }) {
+      lamplight.onto(lamps);
+      reads.shown = reading(shown, sight, ...who.found, lamps, between, colours);
     },
     draw(pass) {
       drawShapes(pass, shown, reads.shown, drawn);

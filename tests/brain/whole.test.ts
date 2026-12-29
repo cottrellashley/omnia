@@ -18,7 +18,7 @@ import { lotsOf } from './views.ts';
 
 /* Where the ruler ends on a date, and what a whole that grows makes of the width of a view, by decision note D-0192. */
 
-const { standsForPartOf, standsForDoublings, goesAlongWithin } = limits.pictures.whole;
+const { standsForPartOf, standsForDoublings, slowsForDoublings, goesAlongWithin } = limits.pictures.whole;
 
 /** The first tiny world, with a whole that doubles 87 times in its first instants, as ours did in inflation. */
 const INFLATED = 'one, inflated';
@@ -61,13 +61,41 @@ describe.for([...WORLDS, INFLATED] as const)('in tiny world %s', { timeout: 60_0
       expect(widest / slowly(world, root, date)).toBeCloseTo(1, 11);
       const large = (size(date) / widest) * (ruler.largest / most);
       expect(large).toBeGreaterThan(last * (1 - 1e-9));
-      const isSwelling = Math.log2(size(date) / least) < swells;
+      const isSwelling = Math.log2(size(date) / least) < swells + Math.min(swells, slowsForDoublings);
       if (!isSwelling) expect(large).toBeCloseTo(1, 9);
       count[isSwelling ? 'swells' : 'stays'] += 1;
       last = large;
     }
     expect(widestOn(known, root, present)).toBe(ruler.largest);
     expect(Math.min(count.swells, count.stays)).toBeGreaterThan(5);
+  });
+
+  test('the whole slows down in the widest picture, and never stops dead', () => {
+    const [least, most] = [size(start), largestSize(world, root)];
+    const swells = Math.min(Math.log2(most / least) / standsForPartOf, standsForDoublings);
+    /** How large it is on many dates in a row, and how large in the picture. In doublings since its start. */
+    const seen = Array.from({ length: 4000 }, (_, at) => {
+      const date = atAge(grows + (1 - grows) * (at / 4000) ** 2);
+      return [size(date) / least, size(date) / widestOn(known, root, date)].map(Math.log2) as [
+        number,
+        number,
+      ];
+    }).filter(([grown], at, all) => grown < 3 * swells && grown > (all[at - 1]?.[0] ?? -1));
+    const rates = seen.slice(1).map(([grown, large], at) => {
+      const [grownBefore, largeBefore] = seen[at] as [number, number];
+      return { step: grown - grownBefore, rate: (large - largeBefore) / (grown - grownBefore) };
+    });
+    expect(rates.length).toBeGreaterThan(20);
+    expect(rates[0]?.rate).toBeCloseTo(1, 6);
+    expect(rates.at(-1)?.rate).toBeCloseTo(0, 6);
+    for (const [at, { step, rate }] of rates.entries()) {
+      const before = rates[at - 1];
+      if (!before) continue;
+      expect(rate).toBeLessThan(before.rate + 1e-6);
+      // It takes as many doublings on both sides of the date as it says, and loses its speed evenly over them.
+      const most = (step + before.step) / 2 / (2 * Math.min(swells, slowsForDoublings));
+      expect(before.rate - rate).toBeLessThan(most + 1e-6);
+    }
   });
 
   test('a view that shows most of the whole goes along with it, any other stays as wide, and both come back', () => {

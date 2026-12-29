@@ -108,7 +108,7 @@ fn fill(drawn: Drawn) -> Filled {
   // The look of the ball may lie on it still, and that says by itself how the ground leans.
   let faces = leaning(normalize(drawn.faces), cover.leans);
   let laid = textureSampleLevel(cover_lamps, cover_between, cover.at, 0).rg;
-  let gives = STREET_LAMP * sqrt(cover.colour) * laid.r;
+  let gives = in_lamplight(cover.colour, laid.r);
   var ink = laid.g;
   var gloss = cover.gloss;
   if eye.drawn > 0 {
@@ -122,8 +122,6 @@ fn fill(drawn: Drawn) -> Filled {
 }
 // How strong the ink of a shore is.
 const SHORE_INK = 0.9;
-// The light of the lamps in a street.
-const STREET_LAMP = vec3f(0.95, 0.6, 0.28);
 
 // What is left of a way once it is laid on ground that goes out this way.
 fn along_ground(way: vec3f, out: vec3f) -> vec3f {
