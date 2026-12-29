@@ -14,6 +14,8 @@ export interface ThemeOnChip {
   readonly numbers: GPUBufferBinding;
   /** Whether it draws things to colours of its own. Each pass has a pipeline without that work. */
   readonly hasPalette: boolean;
+  /** Whether it asks for more than the first shaders know of: a palette, or edges that are out of focus. */
+  readonly asksForMore: boolean;
   /** Draws in this theme from now on. Gives back what it says to the passes that take no more than a number of it. */
   take(theme: Theme): Paints;
 }
@@ -21,10 +23,14 @@ export interface ThemeOnChip {
 export function holdTheme(chip: Chip): ThemeOnChip {
   const pool = makeBufferPool(chip, 'theme', { slots: 1, bytes: PAINT_BYTES, usage: GPUBufferUsage.UNIFORM });
   let held: Paints | undefined;
+  const isPainted = () => held !== undefined && hasPalette(held);
   return {
     numbers: pool.at(0),
     get hasPalette() {
-      return held !== undefined && hasPalette(held);
+      return isPainted();
+    },
+    get asksForMore() {
+      return isPainted() || (held?.focus ?? 0) > 0;
     },
     take(theme) {
       const paints = paintsOf(theme);

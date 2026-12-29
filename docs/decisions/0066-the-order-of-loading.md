@@ -12,7 +12,7 @@
 1. What makes every place true: the pictures 150 and 300 ms after that moment, two levels coarser than they need.
 2. The picture itself, nearest to its middle first. What is out of the picture 150 ms later is left out.
 3. What lies round it: a picture twice as wide, one level coarser than it needs, and then pictures 4, 8 and 16 times as wide, two levels coarser.
-4. What lies further on: the pictures 150 and 300 ms later.
+4. What lies further on: the pictures 150 and 300 ms later. Where they need finer tiles than the picture itself, as on the way in, they come before what lies round it.
 
 **The loader takes from that order while the line has room.**
 
@@ -47,6 +47,7 @@ With 12 KB for each tile a stop is sharp after 0.37 s and a jump after 0.75 s, s
 - Without the first, 95% of jumps are true after 1.05 s, and 62% of the pictures of a zoom out by one power of ten a second have a place that is not true.
 - Without what lies round the picture, 9% of the pictures of that zoom out have an empty place.
 - Without what lies further on, 19% of the pictures of a zoom in by two powers of ten a second have a place that is not true.
+- On the way in a picture needs a whole level of finer tiles at once. With those asked for last, a zoom in by one power of ten a second over a line of 100 Mbit/s and 40 ms, with 15 KB for each tile, had all of them in time in 78 of 100 pictures. With those asked for right after the picture it is 90. What leaves the picture within 150 ms does not count there, because nobody asks for it.
 
 **What was left out.** A longer rule put the places first that lie furthest behind. It brought almost nothing, so the plain list stands. Going by the mean speed of the last 0.6 s was no better than going by the speed of now. An order that is made anew for every sixth picture was worse.
 

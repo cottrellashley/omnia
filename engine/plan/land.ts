@@ -2,6 +2,7 @@ import { SQUARES } from '../../contract/heights.ts';
 import type { Id } from '../../contract/names.ts';
 import type { PageName } from '../../contract/pages.ts';
 import { FACES, type Face } from '../../contract/tiles.ts';
+import type { Box } from './eye.ts';
 import { seenBy } from './lives.ts';
 import type { LandSeen, LandTile, Plan, RimSeen, Spot } from './plan.ts';
 import { Rows } from './rows.ts';
@@ -53,6 +54,35 @@ export function showsThrough(
 
 /** Half of a picture, to the right and up, in widths. */
 export type Reach = readonly [aside: number, up: number];
+
+/**
+ * Which part of the cover a picture shows that reaches so far, as a box in widths from its middle. The cover is drawn as if
+ * all ground lay as high as that middle. High land is seen further up than that, so what covers it lies further down, past
+ * the edge of the picture. `tall` is how far the lowest and the highest of what else asks for the cover under it lie over
+ * the middle.
+ */
+export function coverShown(
+  { lands, things }: Pick<Plan, 'lands' | 'things'>,
+  [aside, up]: Reach,
+  tall: readonly [low: number, high: number] = [0, 0],
+): Box {
+  const box = [-aside, -up, aside, up] as [number, number, number, number];
+  for (const { on, between } of lands) {
+    const ball = things.find(({ thing }) => thing === on);
+    if (!ball) continue;
+    const far = Math.hypot(...ball.at);
+    const heights = [...between.map((high) => ball.radius + high - far), ...tall];
+    for (const axis of [0, 1] as const) {
+      const half = [aside, up][axis] as number;
+      // The way straight up leans by so much in the middle of the picture, and by a little more or less at its edges.
+      const [leans, round] = [-ball.at[axis] / far, half / ball.radius];
+      const moves = heights.flatMap((high) => [high * (leans - round), high * (leans + round)]);
+      box[axis] = Math.min(box[axis], -half - Math.max(...moves));
+      box[axis + 2] = Math.max(box[axis + 2] as number, half - Math.min(...moves));
+    }
+  }
+  return box;
+}
 
 /** A ground is round, and a picture has four corners. So where none of those lies past its rim, nothing between them does. */
 function isRimIn({ middle, begins }: RimSeen, ball: Spot, [aside, up]: Reach): boolean {

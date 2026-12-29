@@ -26,12 +26,20 @@ jobs:
         share: [cook, brain, pages, visits, engine, draw, pictures, rest]
     steps:
       - uses: actions/checkout@v7
+        with:
+          # The commit that joins a pull request with main, and the two that it joins.
+          fetch-depth: 2
       - uses: actions/setup-node@v7
         with:
           node-version: 26
           cache: npm
-      - run: npm ci
-      - run: npm run verify ${{ matrix.share }}
+      # tools/verify/left-to-main.ts says what a pull request leaves to main.
+      - id: share
+        run: node tools/verify/touched.ts ${{ matrix.share }} >> "$GITHUB_OUTPUT"
+      - if: steps.share.outputs.left == 'no'
+        run: npm ci
+      - if: steps.share.outputs.left == 'no'
+        run: npm run verify ${{ matrix.share }}
       # Keeps each photograph that differs from its last picture, with the two side by side, on the page of the run.
       - if: failure() && matrix.share == 'pictures'
         uses: actions/upload-artifact@v7
@@ -47,9 +55,15 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
       - uses: actions/setup-node@v7
         with:
           node-version: 26
           cache: npm
-      - run: npm ci
-      - run: npm test -- tests/contract tests/cook
+      - id: share
+        run: node tools/verify/touched.ts cook-elsewhere >> "$GITHUB_OUTPUT"
+      - if: steps.share.outputs.left == 'no'
+        run: npm ci
+      - if: steps.share.outputs.left == 'no'
+        run: npm test -- tests/contract tests/cook

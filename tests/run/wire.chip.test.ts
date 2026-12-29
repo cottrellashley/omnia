@@ -19,7 +19,7 @@ import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
  */
 
 const REPOSITORY = resolve(import.meta.dirname, '../..');
-const WINDOW = { width: 800, height: 600 };
+const WINDOW = { width: 400, height: 300 };
 /** What the oracles take the window for. */
 const SIZE = { across: WINDOW.width, down: WINDOW.height };
 const PICTURE = { ...SIZE, quality: { ...SIZE, pictures: 60 }, beat: 0 };
@@ -88,7 +88,7 @@ describe.each(WORLDS)('tiny world %s', { timeout: 3 * PATIENCE_AT_FIRST }, (name
 
   /** Turns the wheel over the first view, and waits until the picture has glided the whole of that way. */
   async function wheeled(page: Page, pixels: number): Promise<View> {
-    await page.mouse.move(500, 300);
+    await page.mouse.move(250, 150);
     await page.mouse.wheel(0, pixels);
     const turn = { deltaY: pixels, deltaMode: 0, ctrlKey: false };
     const there = firstView.width * 2 ** doublingsOf(turn, WINDOW.height);
@@ -118,7 +118,7 @@ describe.each(WORLDS)('tiny world %s', { timeout: 3 * PATIENCE_AT_FIRST }, (name
     expectSame(closer, zoomed(world, view, closer.width));
 
     await page.mouse.down();
-    await page.mouse.move(560, 270);
+    await page.mouse.move(280, 135);
     await page.mouse.up();
     const turned = await settled(page, ({ angles }) => angles.ground?.[0] !== closer.angles.ground?.[0]);
     // It glides there by some turns, which come to nearly the same as a single one. How many, the machine decides.

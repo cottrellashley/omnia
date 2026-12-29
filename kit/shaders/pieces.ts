@@ -106,12 +106,15 @@ export const CROWNS = {
 
 /** The pictures of the cover reach so many times as far as the picture itself, to every side. */
 const REACHES = 1.25;
+/** Whoever finds a shore in them reads them so many widths of the pen aside. `cover.wgsl` does it. */
+const LOOKS_ASIDE = 7;
 
 /** The three pictures of what covers the ground close by, for whoever lays something into them. */
 export const LAID = {
   file: 'kit/shaders/laid.wgsl',
-  code: `${laidCode}\nconst COVER_REACHES = ${REACHES};\n`,
+  code: `${laidCode}\nconst COVER_REACHES = ${REACHES};\nconst LOOKS_ASIDE = ${LOOKS_ASIDE}.0;\n`,
   reaches: REACHES,
+  looksAside: LOOKS_ASIDE,
   formats: ['rgba8unorm', 'rgba8unorm', 'rg8unorm'],
 } as const;
 

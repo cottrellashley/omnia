@@ -14,7 +14,7 @@ import type { BallSeen } from '../../engine/brain/globe.ts';
 import { type GroundOnBall, landsRead, pagesOfLand } from '../../engine/brain/land.ts';
 import { axesOfPlate } from '../../engine/brain/layers.ts';
 import type { Known } from '../../engine/plan/known.ts';
-import { MOST_LANDS, showsThrough } from '../../engine/plan/land.ts';
+import { coverShown, MOST_LANDS, showsThrough } from '../../engine/plan/land.ts';
 import type { AxesSeen, LandTile, Need, Spot, ThingSeen } from '../../engine/plan/plan.ts';
 import { type Cooked, coarser, cooked } from '../cook/cooked.ts';
 import { heightsOn, type Laid, laidIn, randomOffset } from '../cook/laid.ts';
@@ -268,6 +268,48 @@ describe.each(WORLDS)('the land of the town in world %s', { timeout: 60_000 }, (
       count[isPast ? 'through' : 'whole'] += 1;
     }
     expect(Math.min(count.through, count.whole)).toBeGreaterThan(30);
+  });
+
+  test('whatever covers a place that a picture shows lies in the part of the cover that is drawn', () => {
+    const [lots, random] = [chances(310n), randomWholes(311n)];
+    const count = { checked: 0, pastTheEdge: 0 };
+    for (let round = 0; round < 300; round += 1) {
+      const look = randomLook(lots, random);
+      const { view, on } = asked(look);
+      const { lands } = landsRead(known, view, WINDOW, [on]);
+      const [land] = lands;
+      if (!land) continue;
+      const plan = {
+        lands,
+        things: [{ thing: land.on, at: on.ball.at, radius: on.ball.radius } as ThingSeen],
+      };
+      const { far } = middleOf(look);
+      const heightAt = (at: Offset) => heightOf(laid.ground as Ground, laid.flat, at);
+      // A tower stands on the ground here and there, and shows its foot in the cover.
+      const tower = lots.isSo() ? lots.between(0, look.width / 4) : 0;
+      const tall = laid.radius + (outside.ground.heights?.highest ?? 0) + tower - far;
+      const shown = tower > 0 ? ([0, tall / look.width] as const) : undefined;
+      const [left, bottom, right, top] = coverShown(plan, [ASIDE, ABOVE], shown);
+      for (let place = 0; place < 40; place += 1) {
+        const at = placeNear(look, random);
+        if (Math.hypot(...at) > laid.ground.across / 2) continue;
+        const [x, y] = raisedTo(look, at, laid.radius + heightAt(at) + random(0, 2) * tower);
+        if (Math.abs(x) > ASIDE || Math.abs(y) > ABOVE) continue;
+        const [across, up] = raisedTo(look, at, far);
+        // What is this much shorter than a hundredth of a pixel is a rounding.
+        const least = 1e-5;
+        expect(
+          Math.min(across - left, right - across, up - bottom, top - up),
+          JSON.stringify(look),
+        ).toBeGreaterThan(-least);
+        count.checked += 1;
+        if (Math.abs(across) > ASIDE || Math.abs(up) > ABOVE) count.pastTheEdge += 1;
+      }
+      // Who looks straight down sees every place where its cover lies.
+      if (look.tilt === 0) expect(Math.max(top - ABOVE, right - ASIDE)).toBeLessThan(0.001);
+    }
+    expect(count.checked).toBeGreaterThan(1500);
+    expect(count.pastTheEdge).toBeGreaterThan(20);
   });
 
   test('the finest heights that are held stand in for those that are missing, and only those are asked for', async () => {
