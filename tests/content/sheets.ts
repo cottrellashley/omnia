@@ -4,7 +4,7 @@ import { parseAllDocuments } from 'yaml';
 import { GUTTER } from '../../contract/grids.ts';
 import { ACROSS_COLOUR, fromFolded } from '../../contract/pictures.ts';
 import { type Direction, FACES, TILE_PIXELS } from '../../contract/tiles.ts';
-import { tilesInFolded } from '../../cook/map/folded.ts';
+import { type FoldedTile, tilesInFolded } from '../../cook/map/folded.ts';
 
 /* The folded sheets of the pictures from above, read as the cook reads them. Places are told in degrees. */
 
@@ -36,9 +36,10 @@ export function sheetsOf(body: string, wanted: number, year?: number): readonly 
     .filter(({ level, life }) => level === wanted && (year === undefined ? !life : isWithin(year, life)))
     .map((told) => {
       const file = new Uint8Array(readFileSync(resolve(FOLDER, told.folded)));
-      const { value = [], fault } = tilesInFolded(file, told.across * told.up);
+      const { value = [], fault } = tilesInFolded(file, told.across * told.up, false);
       if (fault) throw new Error(`${told.folded}: ${fault}`);
-      return { ...told, tiles: value.map((tile) => fromFolded(tile).value?.colour ?? new Uint8Array()) };
+      const coloursOf = (tile: FoldedTile) => (tile && fromFolded(tile).value?.colour) ?? new Uint8Array();
+      return { ...told, tiles: value.map(coloursOf) };
     });
 }
 

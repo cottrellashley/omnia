@@ -1,4 +1,5 @@
 import type { PageName } from '../../../contract/pages.ts';
+import { reachedBy } from '../../../contract/pictures.ts';
 import { NO_PLATE } from '../../../contract/places.ts';
 import { FACES } from '../../../contract/tiles.ts';
 import { airRound, hillsOf, isLiving, numberOfLook } from '../../../kit/looks/looks.ts';
@@ -315,7 +316,15 @@ export class BallNumbers {
       const next = shown.next ? numberOfGrid(shown.next.grid, slotOf) : NOTHING;
       // Half of a blend would show the ground of another date.
       if (now === undefined || next === undefined) return [];
-      return [{ grids: now + next * 2 ** 16, gone: shown.next?.gone ?? 0, coarser, counts }];
+      const { gone = 0, bySpot } = shown.next ?? {};
+      return [
+        {
+          grids: now + next * 2 ** 16,
+          gone: bySpot ? 1 + reachedBy(gone) / 255 : gone,
+          coarser: coarser + (bySpot?.coarser ?? 0) * 2 ** 16,
+          counts,
+        },
+      ];
     });
     const [all, here] = [sumOf(parts), sumOf(held)];
     this.tiles.broken(row, hasLooks ? 1 : here > 0 ? all : 0);

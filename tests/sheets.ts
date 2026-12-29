@@ -7,6 +7,7 @@ import { GUTTER, STEPS_A_PIXEL } from '../contract/grids.ts';
 import {
   type DrawnSheet,
   LINE_STEPS_A_PIXEL,
+  numberOfChange,
   numberOfSlope,
   type PictureSheet,
   type TilesOfSheet,
@@ -26,6 +27,13 @@ export interface Seen {
   readonly road: number;
   /** How many metres the ground rises for each metre to the right on its face, and for each metre up. */
   readonly lean: readonly [right: number, up: number];
+  /** For a sheet that tells how the ground was before. It takes the place of the river and of the road. */
+  readonly before?: {
+    /** How much the shore of that time counts, from 0 to 1. */
+    readonly ownShore: number;
+    /** What share of the time is gone when the spot is half changed. Left out where it never changed. */
+    readonly changed?: number | undefined;
+  };
 }
 
 export type MadeUpGround = (way: Direction) => Seen;
@@ -58,11 +66,12 @@ function drawnOn({ across, up, ...first }: OnSheet, ground: MadeUpGround) {
   };
   return {
     colour: inPixels(1, ({ colour, shore }) => [...colour, 127.5 + (STEPS_A_PIXEL * shore) / angle]),
-    ground: inPixels(2, ({ lean: [right, up], river, road }) => [
+    ground: inPixels(2, ({ lean: [right, up], river, road, before }) => [
       numberOfSlope(right),
       numberOfSlope(up),
-      (LINE_STEPS_A_PIXEL * river) / angle,
-      (LINE_STEPS_A_PIXEL * road) / angle,
+      ...(before
+        ? [255 * before.ownShore, before.changed === undefined ? 0 : numberOfChange(before.changed)]
+        : [(LINE_STEPS_A_PIXEL * river) / angle, (LINE_STEPS_A_PIXEL * road) / angle]),
     ]),
   };
 }
@@ -92,6 +101,8 @@ export function ownFolder(): string {
 export interface InTime {
   readonly life?: { readonly start?: number; readonly end?: number };
   readonly takes?: string;
+  /** For a sheet that tells how the ground was before each spot of it came to its usual look. */
+  readonly before?: { readonly start: number; readonly end: number };
 }
 
 /** What a recipe says of the dates of a picture. */

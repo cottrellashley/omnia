@@ -157,6 +157,29 @@ test('each level in time keeps half of the keys before it, and the first', () =>
   }
 });
 
+test('two keys of which the one goes over into the other spot by spot stay at every level in time', () => {
+  const bySpot = { since: day(0) };
+  const keys = [0, 10, 11, 12, 50, 51, 90].map((date) => ({
+    from: day(date),
+    blends: date === 12 || date === 50,
+    ...(date === 50 && { bySpot }),
+  }));
+  const levels = levelsInTime(keys, day(100)).map((kept) => kept.map(({ at }) => keys[at]?.from.day));
+  expect(levels).toEqual([
+    [0, 10, 11, 12, 50, 51, 90],
+    [0, 12, 50, 51],
+    [0, 50, 51],
+  ]);
+  const last = levelsInTime(keys, day(100)).at(-1) as Kept[];
+  expect(last.map(({ blends }) => blends)).toEqual([false, true, false]);
+  const shown = keys.map((_, at) => ({ page: `page ${at}`, bytes: at }));
+  expect(cutsOf(keys, last, shown)).toEqual([
+    { from: day(0), page: 'page 0', bytes: 0 },
+    { from: day(50), blends: true, bySpot, page: 'page 4', bytes: 4 },
+    { from: day(51), page: 'page 5', bytes: 5 },
+  ]);
+});
+
 test('a cut is made only where a piece begins to look otherwise', () => {
   const keys = [0, 1, 2, 3, 4, 5].map((date) => ({ from: day(date) }));
   const [land, shore, sea] = [{ whole: true }, { page: 'a shore', bytes: 5 }, { nothing: true }] as const;

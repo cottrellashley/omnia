@@ -64,7 +64,8 @@ function drawnSheetsOf({ parts }: World): readonly SheetToFold[] {
   return parts.flatMap((part) => {
     if (part.kind !== 'map on a globe') return [];
     return (part.picture?.sheets ?? []).flatMap((sheet) => {
-      return 'folded' in sheet ? [] : [{ of: part.of, part: part.name, sheet }];
+      if ('folded' in sheet) return [];
+      return [{ of: part.of, part: part.name, sheet, ...(sheet.before && { isBefore: true as const }) }];
     });
   });
 }

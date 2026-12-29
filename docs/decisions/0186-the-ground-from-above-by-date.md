@@ -32,7 +32,7 @@
 ## What it gives up
 
 - While one picture goes over into another, a shore that has moved shows twice, each time faintly. A coast that has to be seen on its way belongs in a layer that grows ([D-0023](0023-pages-and-grids-of-distances.md)).
-- During a change a tile needs two pictures. A whole globe has up to 200 tiles of one level, and the room holds 256. So a change of a whole globe should be short, or come face by face.
+- During a change a tile needs two pictures. A whole globe has up to 200 tiles of one level, and the room holds 256. So a change of a whole globe should be short, or come face by face, or spot by spot out of one sheet ([D-0221](0221-the-ground-changes-spot-by-spot.md)).
 - Two maps with a picture do not go over into each other. Whoever needs that puts both into one map, as sheets.
 - Each date of the past weighs as much as that much ground weighs today: about 11 KB for a tile.
 

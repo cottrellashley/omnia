@@ -4,9 +4,12 @@ import { hashOf, type PictureHeader } from '../../contract/pages.ts';
 import {
   ACROSS_COLOUR,
   ACROSS_GROUND,
+  ALWAYS,
   asFolded,
   BYTES_IN_PICTURE,
+  changedBy,
   fromFolded,
+  numberOfChange,
   numberOfSlope,
   type Picture,
   slopeOf,
@@ -125,4 +128,30 @@ test('a slope is told finely where it is small, and level ground is told exactly
   }
   expect(numberOfSlope(5)).toBe(numberOfSlope(1));
   expect(numberOfSlope(-5)).toBe(1);
+});
+
+test('a spot is half changed at its own date, whatever share of the time that is', () => {
+  for (let at = 1; at < 1000; at += 1) {
+    const gone = at / 1000;
+    const number = numberOfChange(gone);
+    expect(number).toBeGreaterThan(ALWAYS);
+    expect(Number.isInteger(number)).toBe(true);
+    // The first spots begin once the time does, and so they are half changed a little later.
+    if (gone > 0.07) expect(Math.abs(changedBy(gone, number) - 0.5)).toBeLessThanOrEqual(1 / 16 + 1e-9);
+    for (const [share, changed] of [
+      [0, 0],
+      [1, 1],
+    ] as const) {
+      expect(changedBy(share, number)).toBe(changed);
+    }
+  }
+});
+
+test('the numbers of the last hundred years of twelve thousand lie seven years apart at most', () => {
+  const [years, dates] = [12_000, Array.from({ length: 101 }, (_, at) => at)];
+  const numbers = dates.map((ago) => numberOfChange(1 - ago / years));
+  expect(numbers).toEqual(numbers.toSorted((one, other) => other - one));
+  expect(new Set(numbers.slice(5)).size).toBeGreaterThanOrEqual(Math.floor(95 / 7));
+  // What folding a picture makes of the last number is over with the time as well.
+  expect(changedBy(1, 255)).toBe(1);
 });
