@@ -95,6 +95,30 @@ test('a body with air grows out of a point without a flicker, and is blue from t
   }
 });
 
+test('no dark line runs between the night and the day of a ball', { timeout: PATIENCE }, async () => {
+  const lamps = [lampAt('sun', [900, 0, 0], 5)];
+  for (const look of ['bare rock', 'sea']) {
+    const at = await drawn(planByHand({ things: [ballWith(ballAt('it', [0, 0, 0], 0.4), { look })], lamps }));
+    // Day begins on a line up and down through the middle, so all of these rows show the same.
+    const rows = Array.from({ length: 41 }, (_, row) => row - 20);
+    const lightOf = (right: number) => {
+      const lights = rows.map((up) => at(right, up).reduce((sum, part) => sum + part, 0));
+      return lights.reduce((sum, light) => sum + light, 0) / rows.length;
+    };
+    // The dim light of the night comes from the eye, so it falls off toward the edge of the ball. Here it does so by less than
+    // a twentieth, and at the last of these the lamp stands high enough to give all the light.
+    const reach = Math.round(0.1 * SIDE);
+    const night = lightOf(-reach);
+    expect(night, look).toBeGreaterThan(0);
+    expect(lightOf(reach), look).toBeGreaterThan(2 * night);
+    // Each of the three colours is cut to a whole number, and at night those are small.
+    const least = 0.8 * night - 3;
+    for (let right = -reach; right <= reach; right++) {
+      expect(lightOf(right), `${look}, ${right} pixels from where day begins`).toBeGreaterThan(least);
+    }
+  }
+});
+
 test('air gives no light where something else stands before the lamp', { timeout: PATIENCE }, async () => {
   // The edge of this ball runs through the middle of the picture, and its air is 20 pixels high.
   const it = ballWith(ballAt('it', [0, -3, 0], 3), { look: 'sea' });
