@@ -27,7 +27,9 @@ A view holds the paces that it is shown by while they change, with the share of 
 
 **Why the date waits.** At any speed between the two the light would go round many times on its way, and flicker.
 
-**What it did.** In a test, a person sets three paces one after the other over a ground, each at any moment. In both tiny worlds together these were some 53,000 pictures, at 60 a second. The light never goes more than 16 degrees in one picture, where it goes up to 6 by itself. Each picture by its own speed gave up to 172.
+**What it did.** A film was made of the Earth 722 million years ago, as time starts at three million years a second, with a look every tenth of a second. Before, the light of the whole picture went over within one tenth, by a step of 30 of 255. Now it swings over in four, by 13, 16, 13 and 5.
+
+In a test, a person sets three paces one after the other over a ground, each at any moment. In both tiny worlds together these were some 53,000 pictures, at 60 a second. The light never goes more than 16 degrees in one picture, where it goes up to 6 by itself. Each picture by its own speed gave up to 172.
 
 ## What it gives up
 

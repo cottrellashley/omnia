@@ -70,6 +70,6 @@ All widths are those of the shorter side of the picture. Unless a line says othe
 | `--each 10` | So many pictures to a doubling of the width. Without it there are 5 |
 | `--runs 20` | Has time run for 20 seconds at the width of `--from`, in place of a zoom |
 | `--at https://…` | Films pages that are served already, in place of those of this copy |
-| `--software` | Draws on the software chip, for a machine without another one. It is slow |
+| `--software` | Draws on the software chip, for a machine without another one. It is slow. While time runs, the screen waits for it, so nothing on the way is left out |
 
 Then look at the pictures. A number says where to look, and never whether it is beautiful.
