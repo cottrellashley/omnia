@@ -6,7 +6,7 @@ import type { ExactDate, Span } from '../../contract/time/dates.ts';
 import type { Pace } from '../../contract/time/pace.ts';
 import type { View, Window } from '../../contract/view.ts';
 import type { Goal, Hand, PlaceToSee } from '../act/actions.ts';
-import type { AboutLine, Around, LineOfTime, Named, StateOfChosen } from '../act/notices.ts';
+import type { AboutLine, Around, LineOfTime, Named, StateOfChosen, Surface } from '../act/notices.ts';
 import type { Size } from '../act/threads.ts';
 import type { PaceNow } from '../brain/changing.ts';
 import type { Run } from '../brain/clock.ts';
@@ -64,6 +64,8 @@ export interface Parts {
   readonly loops?: Loops | undefined;
   /** What has a name in the picture that was shown last. */
   readonly names?: readonly Named[];
+  /** Where the mapped globe lies in that same picture, while places on it still lie on a sphere. */
+  readonly surface?: Surface | undefined;
   /** What goes by a name, the best first. Nothing, while a piece of the index is not here yet that may hold some of it. */
   found(typed: string): readonly NameEntry[] | undefined;
   /**

@@ -10,6 +10,7 @@ import { type Ends, stopOrGoOnFrom } from './ends.ts';
 import { makeFinder } from './find.ts';
 import { makeFoot } from './foot.ts';
 import { followHands } from './hand.ts';
+import type { historyView } from './history/view.ts';
 import { makeNames } from './names.ts';
 import { openNewer } from './newer.ts';
 import type { Reader } from './pages/window.ts';
@@ -50,7 +51,11 @@ const engine = openEngine(place, {
   isStill: wantsLessMotion,
   ...(linked && { view: linked }),
 });
-const act = (action: Action) => engine.act(action);
+let moves = 0;
+const act = (action: Action) => {
+  if (!('find' in action)) moves++;
+  return engine.act(action);
+};
 const paint = (chosen: Theme) => {
   theme = chosen;
   engine.paint(chosen);
@@ -92,27 +97,53 @@ const standsOpen = openNewer(() => {
   location.reload();
 });
 
-// The reader only subscribes to pictures. Its code and illustrations wait for an explicit visit.
+// Each surface loads on demand. Only a deliberate visit commands the engine.
 let reader: Reader | undefined;
+let chronicles: ReturnType<typeof historyView> | undefined;
 const pages = byId<HTMLButtonElement>('open-pages');
-pages.addEventListener('click', async () => {
-  if (reader) {
-    reader.toggle();
-    return;
-  }
-  pages.disabled = true;
+const historyButton = byId<HTMLButtonElement>('history');
+const requested = new URLSearchParams(location.search);
+async function openPages(id?: string) {
   try {
-    const { makeReader } = await import('./pages/window.ts');
-    reader = makeReader();
-    if (last) reader.shown(last);
-    reader.toggle();
+    if (!reader) {
+      const { makeReader } = await import('./pages/window.ts');
+      if (!reader) {
+        reader = makeReader(world, (stop) => void openHistory(stop));
+        if (last) reader.shown(last);
+      }
+    }
+    if (id) reader.read(id);
+    else reader.toggle();
   } catch {
     byId('said').textContent = 'Pages could not open. Try again.';
     pages.title = 'Pages could not open. Try again.';
-  } finally {
-    pages.disabled = false;
   }
-});
+}
+pages.onclick = () => void openPages();
+historyButton.onclick = () => void openHistory();
+
+let calendar: ReturnType<typeof calendarIn> | undefined;
+async function openHistory(stop?: string) {
+  if (!calendar || world !== 'cosmos' || !last) return;
+  // A hand on the world takes priority while the optional module is on its way.
+  const before = moves;
+  try {
+    if (!chronicles) {
+      const { historyView } = await import('./history/view.ts');
+      if (!chronicles) {
+        chronicles = historyView(calendar, act, (id) => void openPages(id));
+        chronicles.shown(last);
+      }
+    }
+    if (stop === 'on') chronicles.restore();
+    else if (stop) {
+      if (moves === before) chronicles.visit(stop);
+    } else chronicles.menu();
+  } catch {
+    byId('said').textContent = 'History could not open. Try again.';
+    historyButton.title = 'History could not open. Try again.';
+  }
+}
 
 const names = makeNames(place, act);
 const [ruler, foot, steps] = [makeRuler(act), makeFoot(place, act), makeSteps(act)];
@@ -161,6 +192,7 @@ function hear(notice: Notice): void {
     panel.opened(opened);
     ruler.opened(opened.ruler);
     const dated = { release: opened, calendar: calendarIn(opened) };
+    calendar = dated.calendar;
     foot.opened(dated);
     finder.opened(dated);
   } else if ('happened' in notice) {
@@ -172,7 +204,15 @@ function hear(notice: Notice): void {
   else if ('line' in notice) panel.line(notice);
   else if ('broken' in notice) panel.broken(notice.broken);
   else {
+    const first = !last;
     last = notice;
+    if (first) {
+      historyButton.hidden = world !== 'cosmos';
+      if (requested.get('history') === 'on') void openHistory('on');
+      const page = requested.get('page');
+      if (page) void openPages(page);
+    }
+    chronicles?.shown(notice);
     if (!isStill(notice.view.pace)) going = notice.view.pace;
     document.body.dataset.shown = notice.settled;
     for (const shown of [panel.shown, names.shown, ruler.shown, foot.shown, steps, finder.shown])

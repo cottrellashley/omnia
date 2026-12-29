@@ -604,6 +604,7 @@ The Spotlight and [Pages](handoff/pages.md) use this boundary. A guide, sound an
 |---|---|---|
 | The view | What is chosen, the pin, the width, the date, the pace, the stage and the layers | The plan of the picture |
 | In the picture | The named things on the screen, with the kind and the size of each | The plan of the picture |
+| Mapped globe | While available, the [surface geometry](decisions/0275-showing-a-surface.md) for placing dated marks using the current projection | The plan of the picture |
 | Pointed at | The thing under the pointer, what it is made of, and its source | The picture of identities, read back a moment later |
 | Picked | The thing that a person clicked or chose | The same picture |
 | Crossed | A stage, a thing or a level was entered or left | The brain |
@@ -653,7 +654,7 @@ Two things that looked as if they sat on top belong to the engine in part.
 
 ## What sits on top
 
-[Pages](decisions/0273-the-pages-window.md) reads public notices in a separate window. Its links, history and figures stay independent. A dock changes the space the engine draws into. Today the reader follows the world. It can become a caller of the same control API available to a harness ([D-0274](decisions/0274-one-universe-and-pages.md)).
+[Pages](decisions/0273-the-pages-window.md) reads public notices in a separate window. Its links, history and figures stay independent. A dock changes the space the engine draws into. Opening a mark in [History](handoff/history.md) pins a reading. An explicit visit calls the same control API available to a harness ([D-0274](decisions/0274-one-universe-and-pages.md)).
 
 **A View** expresses a subject through layers and dated features. A feature can lead to several articles. A subject in **Pages** has meaning independently of any camera state. An explicit visit or Story can lead from the subject to a place and date. Simply following a citation, reading or touching a diagram leaves the world alone. Keep the engine's camera record `View` and the reader's notion of a subject separate. See [the glossary](glossary.md#omnia-and-the-engine).
 

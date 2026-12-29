@@ -604,6 +604,48 @@ describe('Pages beside the world', { timeout: PATIENCE }, () => {
     expect(await page.locator('#place').boundingBox()).toEqual({ x: 0, y: 0, ...WINDOW });
   });
 
+  test('the library reaches a battle and an idea without any Earth in the release', async () => {
+    const page = await opened();
+    const article = () => new URL(page.url()).searchParams.get('page');
+    const find = page.getByRole('searchbox', { name: 'Search Pages' });
+    await page.click('#page-library-button');
+    await find.fill('nonsense words');
+    expect(await page.locator('#page-library').innerText()).toContain('No matching pages.');
+    await find.press('Escape');
+    expect(await page.isVisible('#pages')).toBe(true);
+    await page.click('#page-library-button');
+    await find.fill('saratoga');
+    await page.click('[data-entry="saratoga-surrender"]');
+    await untilSaid(page, { 'page-title': 'The Battles of Saratoga' });
+    expect(await page.innerText('.account-scene h2')).toBe('Burgoyne surrenders');
+    expect(await page.locator('.account-visit').count()).toBe(0);
+    expect(article()).toBe('saratoga-surrender');
+    await page.click('[data-stop="bemis-heights"]');
+    expect(article()).toBe('bemis-heights');
+    await page.locator('.page-link').filter({ hasText: 'Alliances' }).click();
+    expect(article()).toBe('alliances');
+    expect(await page.getAttribute('#page-follow', 'aria-pressed')).toBe('false');
+    const words = () => page.innerText('.alliance figcaption');
+    expect(await words()).toContain('Neither ally may');
+    await page.click('.alliance-independence');
+    expect(await words()).toContain('The allies have met');
+    await page.click('.alliance-consent');
+    expect(await words()).toContain('France still needs');
+    await page.click('#page-back');
+    expect(article()).toBe('bemis-heights');
+    await page.click('#page-ahead');
+    expect(await words()).toContain('France still needs');
+    expect(await words()).toContain('The allies have met');
+    const before = await untilLinked(page, (v) => v.width === FIRST.width);
+    expect(before).toEqual(FIRST);
+    await page.reload();
+    await untilSaid(page, { 'page-title': 'Alliances' });
+    expect(await page.getAttribute('#page-follow', 'aria-pressed')).toBe('false');
+    await page.click('#page-close');
+    expect(article()).toBe(null);
+    expect(readLink(new URL(page.url()).hash.slice(1)).value).toEqual(FIRST);
+  });
+
   test('a pinned page waits while a mark is picked on the other side, then catches up', async () => {
     const page = await opened();
     const follows = () => page.getAttribute('#page-follow', 'aria-pressed');

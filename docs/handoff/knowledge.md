@@ -1,6 +1,6 @@
 # How the world and knowledge fit together
 
-[What Omnia is for](../why-omnia.md) gives the destination. This page helps a contributor tell what can be made today, what still needs a common capability and what should stay content. [R71 to R77](../requirements.md#how-the-parts-serve-the-goal) record the owner's direction. [D-0274](../decisions/0274-one-universe-and-pages.md) explains the boundary.
+[What Omnia is for](../why-omnia.md) gives the destination. This page helps a contributor tell what can be made today, what still needs a common capability and what should stay content. [R71 to R78](../requirements.md#how-the-parts-serve-the-goal) record the owner's direction. [D-0274](../decisions/0274-one-universe-and-pages.md) explains the boundary.
 
 ## The two ways in
 
@@ -14,7 +14,7 @@ The physical tree answers **what can I enter here and now?** Links among subject
 
 ## What works today
 
-Checked against the combined site at `4476c731`. The first reader can follow the universe. It has no command to guide the universe back. The rest of this table distinguishes working parts from proposed connections.
+[History](history.md) is the first connection in both directions. A visit is one explicit action by the visitor. Guided playback and larger collections remain open.
 
 | Part | Working evidence | Boundary still to cross |
 |---|---|---|
@@ -22,8 +22,8 @@ Checked against the combined site at `4476c731`. The first reader can follow the
 | Cities | [Small records](../../contract/buildings.ts) can share assets. [Tests](../../tests/act/preload.test.ts) exercise a plan from the air and detailed faces on demand. [Dated buildings](../decisions/0272-buildings-by-date.md) rise and fall reversibly | Cooked pages also carry derived lighting and appearance. Ordinary building rows lack individual ids and sources. The first timing convention is illustrative. Today's survey alone cannot tell a building's history |
 | Evidence | [An exclusion test](../../tests/past/past.test.ts) keeps invented houses off a known footprint during 1720–1850 | Excluding guesses does not supply a replacement. [Typical ground](../../engine/brain/made-ground.ts) can be suppressed for a whole body when described ground appears. Arbitrary local replacement still needs proof |
 | Going deeper | [The descent](../../engine/brain/within.ts) can use an authored material or [the surface under the centre](../../engine/brain/under.ts). [The matter handoff](into-matter.md) describes the samples | A fallback can infer material from appearance. The reader lacks a public specimen identity. A named building is insufficient to distinguish a particular pane from its frame |
-| Pages | [The reader](pages.md) follows a named pick or step, pins, restores its own history and runs an independent seasons model. [Four articles](../../apps/omnia/pages/chapters.ts) use world ids | A library needs its own subject identities, links and search, including ideas with no coordinates. [The site address](../../apps/omnia/address.ts) currently writes the world and theme. An article address needs to survive those writes |
-| Views | [World layers](../../engine/brain/layers.ts) support dated maps. The current theme changes how they look | A visitor still needs to choose a knowledge View, see its sources, inspect a dated feature and reach its subject. A theme choice alone gives none of these |
+| Pages | [The reader](pages.md) follows a named pick or step, pins, restores its own history and runs independent exercises. [Library](../../apps/omnia/pages/library.ts) can open a subject with no coordinates. A pinned article can be shared with a view | The local catalogue is small. An index separate from full articles will be necessary at scale |
+| Views | [History](history.md) opens seven dated marks on Earth, the sources for the accounts and a question about alliances. The theme remains independent | One collection. No simultaneous conflicting accounts, moving fronts or dated jurisdictions yet |
 | Control | The public [engine API](../../engine/act/engine.ts) accepts [actions](../../engine/act/actions.ts) and reports [notices](../../engine/act/notices.ts). A script can set a date, turn, zoom, pick or fly. [Journeys](../../contract/journeys.ts) describe timed paths | Pages does not yet initiate a tour. There is no public command to follow a whole timed path or switch arbitrary knowledge layers. Individual scripted commands are already possible. [The rig](../../apps/rig/journeys/ride.ts) and [the survey trial](../../apps/omnia/journey.ts) have other jobs |
 
 ## Where a change belongs
@@ -45,7 +45,7 @@ For instance, send a date, await the corresponding picture, fly towards the subj
 These examples are proposed checks for future work. The existing gates remain in force.
 
 1. **One tour, two callers.** Have a harness drive a seasons script with no Pages module. Have a website initiate the same script. For the same release, initial view and inputs, compare the world state at June and December, including date, target, angles and scale. Start in the middle. Interrupt a flight and verify that no late command pulls the camera back. Attach a different explanation, then remove it entirely. The world path stays the same. The existing seasons diagram remains an independent experiment.
-2. **A life, a law and an idea.** Start at a documented stop in Franklin's life. Read a source. Visit another attested stop from the same article. Separately, compare accounts of English common law and Germanic legal traditions. Open a View of legal history and check one jurisdiction before, during and after a sourced interval. Never infer the law from present-day country borders. Follow a related argument into philosophy and logic. Search directly for the same idea with no world location. Check that removing the overlay leaves the article usable.
+2. **A life, a law and an idea.** The [first example](history.md) connects Franklin and the concept of alliances. Start at a documented stop in Franklin's life. Read a source. Visit another attested stop from the same article. Separately, compare accounts of English common law and Germanic legal traditions. Open a View of legal history and check one jurisdiction before, during and after a sourced interval. Never infer the law from present-day country borders. Follow a related argument into philosophy and logic. Search directly for the same idea with no world location. Check that removing the overlay leaves the article usable.
 3. **One plot changes, the rest of the city survives.** Start with a reconstruction. Add evidence concerning just one footprint for an interval. Test before, at and after both ends by direct entry and rewind. Check for doubled buildings, gaps, stale shadows and lost neighbours at both aerial and street scales. Include a case where only the footprint is known. A surveyed outline cannot silently certify the inferred height or date.
 4. **Replace a scene, then go deeper.** Change the Moon-forming event without breaking entry, exit, time or links to the lesson. Add a level between two existing scales. Check the light and visibility from neighbouring paths. Pick the glass and the frame of one window, or the leaf and the soil beneath it. Verify that each leads to its own sample and explanation. Try a different city with the same assets.
 

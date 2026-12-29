@@ -27,6 +27,7 @@ Given on 29 December 2026. These refine R1, R3, R21 to R26 and R67 to R70. The e
 | R75 | Start with what is known and use rules to fill gaps. As evidence of the past arrives, let it replace the reconstruction for the part and time it covers. Keep compact facts separate from the shared assets, rules and animations, so a whole city can change by date without a stored film |
 | R76 | Make this purpose and the way it can grow clear to every contributor. Controls and access to world state make many experiences possible. Graphics and efficiency can keep improving as the contents grow |
 | R77 | A guided tour is scripted control of the Block Universe through its public API. The website can start it. An agent or a harness can do the same. The tour needs no article, website storage or website player. Given on 29 December 2026 |
+| R78 | Bring history into Omnia. A battle or a stop on a person’s journey in a physical View can open the related subject in Pages and lead into the world of ideas. Context Space is a reference for these patterns. Given on 29 December 2026 |
 
 ## The core
 
@@ -182,6 +183,7 @@ The owner said plainly that these sit "ON TOP of the underlying engine and the c
 | R71, R72 | [What Omnia is for](why-omnia.md), [D-0274](decisions/0274-one-universe-and-pages.md) and [the design](design.md#what-sits-on-top) |
 | R73, R77 | [Scripted control](design.md#on-top-stories) and [the same tour from two callers](handoff/knowledge.md#what-would-prove-the-design) |
 | R74, R75 | [How an experience grows](why-omnia.md#how-one-place-gets-richer) and [the tests for replacement](handoff/knowledge.md) |
+| R78 | [History](handoff/history.md), [the globe notice](decisions/0275-showing-a-surface.md) and the [dated places and subjects](../apps/omnia/history/records.ts) |
 | R76 | [Agent instructions](../AGENTS.md), [the build plan](plan.md) and [the handoff](handoff/README.md) |
 | R30 | [sources.md](sources.md), [review/](review/README.md) and [decisions/](decisions/README.md) |
 | R32 | [open-questions.md](open-questions.md) |

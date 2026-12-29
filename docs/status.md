@@ -4,13 +4,13 @@ Last updated: 29 December 2026.
 
 **[Omnia is the vision](why-omnia.md).** The Block Universe with Views and the independent Pages website together make knowledge explorable. [Where the two meet](handoff/knowledge.md) records what works, what is proposed and what to test. The owner's current assignment leads. [The engineering backlog](handoff/README.md#what-is-unfinished-in-order-of-importance) lists work within the existing route.
 
-**What a visitor can do now.** [Open Omnia](https://omnia-zeta-six.vercel.app/omnia/). Travel between the universe and a brick in New York. Move the date. Read alongside the world or pin a lesson. The reader follows world notices. Independent subject search, selecting knowledge Views and launching a guided tour from Pages are open. Scripts can use the public controls without the website.
+**What a visitor can do now.** [Open Omnia](https://omnia-zeta-six.vercel.app/omnia/). Travel between the universe and a brick in New York. Choose [History](handoff/history.md) and visit a dated place. Open its account or look up an idea in Pages. Launching a guided tour is still open. Scripts can use the public controls without the website.
 
 **What the engine is proving.** One continuous route joins the two halves at satellite scale ([plan](plan.md)). The full New York pack needs the owner. Late pieces, transitions and testing what another author can replace can proceed independently. The two measure laptops have yet to run the rig. No performance limit is certified.
 
 ## Now
 
-[Pages](handoff/pages.md) opens beside the universe. It can follow the view or keep an article open. Taking the book full screen preserves the size of the view behind it. Four short science lessons include one interactive figure on seasons.
+[Pages](handoff/pages.md) opens beside the universe. It can follow the view or keep an article open. Taking the book full screen preserves the size of the view behind it. Four science lessons, Franklin, Saratoga and Alliances share a searchable library. Try the seasons figure or the two seals of the 1778 treaty.
 
 | | |
 |---|---|

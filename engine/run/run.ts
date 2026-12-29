@@ -152,6 +152,7 @@ function runVisit(
       // Where only the beat has gone on, the page has heard all of it.
       if (isAsked || settled !== shown?.settled) {
         const lineOfTime = moves.timeAt(view);
+        const surface = held !== 'not here yet' && parts.surface;
         notice = {
           picture: next.visit.picture,
           view,
@@ -160,6 +161,7 @@ function runVisit(
           pace: moves.paceOf(view),
           settled,
           names: parts.names ?? [],
+          ...(surface && { surface }),
           around: moves.aroundAt(view),
           ...(lineOfTime && { time: lineOfTime }),
           done: next.done,
