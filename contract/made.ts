@@ -1,0 +1,176 @@
+import type { Id } from './names.ts';
+import type { PageName } from './pages.ts';
+import type { Carrier } from './places.ts';
+import type { Tile } from './tiles.ts';
+import { addSpan, type ExactDate, rightBefore, spanBetween, spanOf, toNanoseconds } from './time/dates.ts';
+import { notchAt, shareGone } from './time/notches.ts';
+
+/*
+ * Pages that nobody cooks.
+ *
+ * Where no recipe tells of the ground, the visitor's own machine makes it: its heights, what covers it and what stands on
+ * it. It goes by the rules of the globe (`typical.ts`), by its climate and by what its maps show at the date. Such a page
+ * has the form of a cooked one, so whoever draws it cannot tell the two apart.
+ *
+ * Its name says all that it is made from. So one name is one page, on every machine and whichever way a visitor came, and
+ * nobody has to look anything up to ask for it. The name of a cooked page is a hash, and never looks like that.
+ *
+ * It takes two steps. First comes a page of what is there, for a piece of the globe some tens of kilometres wide: which
+ * surface its maps show in each part of it, and which kinds of ground the climate brings there. It is asked for again
+ * whenever the date has gone a little further. What it says is a text, and that text is a part of the name of every page of
+ * the ground itself. So as long as nothing changes at a place, no date gives its ground another name.
+ */
+export type Made = HereToMake | GroundToMake;
+
+/** What is asked of a page that says what is there. */
+export interface HereToMake {
+  readonly holds: 'here';
+  readonly of: Id;
+  /** The page with the rules of the globe, the one with its climate, and the one with its known ground, where it has them. */
+  readonly rules: PageName;
+  readonly climate?: PageName;
+  readonly known?: PageName;
+  /** The date that stands for all dates in the same part of a step, by `whenAt`. */
+  readonly when: ExactDate;
+  /** What the maps show there, from the highest down. The first that covers a place says what it is. */
+  readonly sheets: readonly Sheet[];
+  /** A piece of the globe at the level `CELL`, cut along the axes of what carries the ground. */
+  readonly tile: Tile;
+}
+
+/** What is asked of a page with a part of the ground itself. */
+export interface GroundToMake {
+  /** Its heights, what covers it, or what stands on it. */
+  readonly holds: 'heights' | 'covers' | 'crowds';
+  readonly of: Id;
+  readonly rules: PageName;
+  /** The plate that its places are counted along, or `none`. */
+  readonly plate: Carrier;
+  readonly tile: Tile;
+  /** What is there, as a page of what is there says it. */
+  readonly here: string;
+}
+
+/** The level of the pieces that a page of what is there is made for. On a body like the Earth one is some 40 km wide. */
+export const CELL = 8;
+/** It tells what is there for so many parts of its piece each way. */
+export const PARTS_ACROSS = 16;
+
+/** What such a page says. */
+export interface HereMade {
+  /** For each part, by rows from the bottom up, which of the texts tells what is there. */
+  readonly parts: Uint8Array<ArrayBuffer>;
+  /** The first goes for all of the piece at once. Each of the others goes for parts that have one surface alone. */
+  readonly texts: readonly string[];
+}
+
+/** One layer of a map, or the picture under all of them, over a piece of a globe. */
+export type Sheet = LayerOver | PictureOver;
+
+export interface LayerOver {
+  readonly layer: string;
+  /** How the places of the ground lie on the tiles of the layer, where the two are cut along other axes. */
+  readonly turned?: Turned;
+  readonly tiles: readonly TileOver[];
+}
+
+/** Three axes of the ground, each told along the axes of the layer. */
+export type Turned = readonly [
+  ...(readonly [number, number, number]),
+  ...(readonly [number, number, number]),
+  ...(readonly [number, number, number]),
+];
+
+/** What a tile of a layer shows: the grid of a page, or that all of it is covered, or nothing of it. */
+export type GridOver = PageName | 'whole' | 'nothing';
+
+export interface TileOver {
+  readonly tile: Tile;
+  readonly now: GridOver;
+  /** What that goes over into, and how far it has gone, in parts of `STEPS_GONE`. */
+  readonly next?: GridOver;
+  readonly gone?: number;
+}
+
+export const STEPS_GONE = 16;
+
+/** The picture of the ground, by its shore and by what of it changes with the date. */
+export interface PictureOver {
+  /** From the finest level up. The first tile that a place lies on tells of it. */
+  readonly picture: readonly TileOfPicture[];
+  /** How much of the most ice there ever was lies there, in parts of 255. */
+  readonly ice: number;
+  /** How high the sea stands over where the picture has it, in metres. */
+  readonly sea: number;
+}
+
+/** What a tile of a picture shows at the date. */
+export interface TileOfPicture {
+  readonly tile: Tile;
+  /** Its usual look. That tells how deep its waters are and where old ice lies, on every date. */
+  readonly page: PageName;
+  /** How the ground was before it came to that, as long as some spot of it still is so. */
+  readonly before?: BeforeOnTile;
+}
+
+/** The ground before, as `pictures.ts` has it. */
+export interface BeforeOnTile {
+  readonly page: PageName;
+  /** Its page is that of a tile so many levels coarser, which lies over this one. */
+  readonly coarser: number;
+  /** The number that has been reached at the date. Each spot begins to change when that comes to its own number. */
+  readonly reached: number;
+}
+
+/** So many covers a globe may have, and so many of them one kind of ground. So the number of a layer says which it is. */
+export const MOST_COVERS = 64;
+export const MOST_OF_A_KIND = 4;
+
+/**
+ * What lies over what: the covers of the kinds of ground lowest, over them the fields, and over those whatever covers the
+ * ground of a town. Each of the three has room for so many covers over each other, from this place on.
+ */
+export const LAYERS_FROM = { kinds: 0, fields: MOST_OF_A_KIND, towns: 2 * MOST_OF_A_KIND } as const;
+
+/**
+ * All that covers such a ground is told anew on every level of tiles. The layers of a finer level lie over those of a
+ * coarser one, and each level has so many.
+ */
+export const LAYERS_A_LEVEL = MOST_COVERS * 3 * MOST_OF_A_KIND;
+
+/** The cover that lies in a layer, by its place in the rules. */
+export function coverOfLayer(layer: number): number {
+  return layer % MOST_COVERS;
+}
+
+const MADE = 'made';
+
+export function nameOfMade(made: Made): PageName {
+  return `${MADE} ${JSON.stringify(made)}`;
+}
+
+export function isMade(name: PageName): boolean {
+  return name.startsWith(MADE);
+}
+
+/** What a page is made from, by its name. */
+export function madeFrom(name: PageName): Made {
+  return JSON.parse(name.slice(MADE.length + 1));
+}
+
+/** The dates between two steps are cut into so many parts, and what is there is told anew for each. */
+export const PARTS_OF_A_STEP = 4;
+
+/**
+ * The date that stands for all dates in one part of a step: its middle. The steps are the dates on which the climate or the
+ * rules change, in order. All that comes before the first of them is one part, and so is all that comes after the last.
+ */
+export function whenAt(steps: readonly ExactDate[], date: ExactDate): ExactDate {
+  const step = notchAt(steps, date);
+  const [from, to] = [steps[step], steps[step + 1]];
+  if (!from) return to ? rightBefore(to) : date;
+  if (!to) return from;
+  const part = Math.min(PARTS_OF_A_STEP - 1, Math.floor(PARTS_OF_A_STEP * shareGone(from, to, date)));
+  const halves = BigInt(2 * part + 1);
+  return addSpan(from, spanOf(toNanoseconds(spanBetween(from, to)) * halves, BigInt(2 * PARTS_OF_A_STEP)));
+}

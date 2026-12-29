@@ -1,0 +1,124 @@
+import { stepOfSize } from '../../../contract/lives.ts';
+import { seedIn, thrown } from '../../../contract/seeds.ts';
+import type { Tile } from '../../../contract/tiles.ts';
+import type { KindOfGround, StandsHere, TypicalThing } from '../../../contract/typical.ts';
+import { numberOfCrowd } from '../../looks/crowds.ts';
+import { bytesOfTrees, type TreeStood } from '../crowd/packed.ts';
+import { patchAt } from './covers.ts';
+import { placedIn, type StayMade } from './placed.ts';
+import { levelOfCrowd, MEMBERS_ACROSS, sizeOfCrowd, widthOf } from './sets.ts';
+import { placeIn } from './surfaces.ts';
+import type { GroundThere, GroundToMake, KindThere } from './there.ts';
+
+/*
+ * What stands on made ground by the many.
+ *
+ * Each has a square of an even net to itself, and stands somewhere in that by chance. So they never stand in each other, and
+ * no row shows. It is there where its kind of ground lies, on a cover that it stands on. Which plant or which stone it is
+ * goes by the climate, and by chance among those that suit it.
+ */
+
+/** Those that stand close together are one stay. A tile has so many times as many of them, both ways. */
+const GROVES = 8;
+
+/** How far one strays from the middle of its square at most, as a share of half the width of that. */
+const STRAYS = 0.86;
+
+/** The seeds of what stands on a kind lie apart from those of its hills and its patches. */
+const CROWDS = 2_000;
+
+/** All that stands in a tile and is kept there. */
+export function* crowdsIn(ground: GroundToMake, there: GroundThere, tile: Tile): Generator<StayMade> {
+  const { rules, radius } = ground;
+  for (const [at, { which, of }] of there.kinds.entries()) {
+    for (const [nth, stands] of of.stands.entries()) {
+      if (levelOfCrowd(radius, stands) !== tile.level) continue;
+      const seed = seedIn(seedIn(seedIn(rules.seed, which), CROWDS), nth);
+      yield* crowdIn(ground, there, { at, which, of, stands, seed }, tile);
+    }
+  }
+}
+
+interface Crowd extends Pick<KindThere, 'which' | 'of'> {
+  /** The place of the kind among those that are there. */
+  readonly at: number;
+  readonly stands: StandsHere;
+  readonly seed: number;
+}
+
+function* crowdIn(
+  ground: GroundToMake,
+  there: GroundThere,
+  { at, which, of, stands, seed }: Crowd,
+  tile: Tile,
+): Generator<StayMade> {
+  const { rules, radius } = ground;
+  const across = Math.max(
+    MEMBERS_ACROSS,
+    Math.round(widthOf(radius, tile.level) / stands.apart / GROVES) * GROVES,
+  );
+  const inGrove = Math.ceil(across / GROVES);
+  const standsOn = coverAt(ground, { which, of }, stands);
+  const size = stepOfSize(sizeOfCrowd(rules, stands));
+  for (let grove = 0; grove < GROVES * GROVES; grove += 1) {
+    const [column, row] = [grove % GROVES, Math.floor(grove / GROVES)];
+    const [right, up] = [(column + 0.5) / GROVES, (row + 0.5) / GROVES];
+    const { sheet, ...place } = placedIn(tile, [right, up], radius);
+    there.goTo(placeIn(tile, right, up));
+    const height = there.height();
+    /** Those of one look are one stay. */
+    const byLook = new Map<number, TreeStood[]>();
+    for (let member = 0; member < inGrove * inGrove; member += 1) {
+      const [x, y] = [column * inGrove + (member % inGrove), row * inGrove + Math.floor(member / inGrove)];
+      const own = seedIn(seedIn(seed, tile.x * across + x + tile.face * 7), tile.y * across + y);
+      const inSquare = (part: number) => 0.5 + STRAYS * (thrown(own, part) - 0.5);
+      const stood = placeIn(tile, (x + inSquare(0)) / across, (y + inSquare(1)) / across);
+      there.goTo(stood);
+      if (there.kind() !== at) continue;
+      const [east, north, out] = stood.way;
+      if (!standsOn(radius * east, radius * north, radius * out)) continue;
+      const thing = there.thing(at, stands.sort, thrown(own, 5));
+      const one = thing === undefined ? undefined : (rules.things[thing] as TypicalThing);
+      const look = one && numberOfCrowd(one.look);
+      if (!one || look === undefined) continue;
+      const [tall, broad] = [thrown(own, 2), thrown(own, 3)];
+      const wide = one.wide.least + (one.wide.most - one.wide.least) * (0.7 * tall + 0.3 * broad);
+      // Its crown stays over its own kind of ground. So none hangs over the water of a shore.
+      if ((there.inside[at] as number) < wide / 3) continue;
+      const others = byLook.get(look) ?? [];
+      byLook.set(look, others);
+      others.push({
+        at: sheet.offsetOf(stood.way),
+        up: there.height() - height,
+        high: one.high.least + (one.high.most - one.high.least) * tall,
+        wide,
+      });
+    }
+    for (const [look, trees] of byLook) {
+      yield {
+        ...place,
+        height,
+        size,
+        own: Uint8Array.of(look, 0, 0, 0, 0),
+        shape: bytesOfTrees(trees),
+        faces: Math.ceil(trees.length / 2),
+      };
+    }
+  }
+}
+
+/** Whether something may stand at a place, by the cover that lies highest there. */
+function coverAt(
+  { rules, radius }: GroundToMake,
+  kind: { readonly which: number; readonly of: KindOfGround },
+  { on }: StandsHere,
+): (x: number, y: number, z: number) => boolean {
+  if (!on) return () => true;
+  const { covers } = kind.of;
+  const patches = covers.map((_, nth) => (nth === 0 ? undefined : patchAt(rules, radius, kind, nth, 0)));
+  return (x, y, z) => {
+    let top = 0;
+    for (const [nth, patch] of patches.entries()) if (patch && patch(x, y, z) > 0) top = nth;
+    return on.includes(covers[top]?.cover ?? '');
+  };
+}

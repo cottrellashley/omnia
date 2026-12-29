@@ -40,6 +40,20 @@ export function carriedBy(plate: Carrier | undefined, body: Outside, date: Exact
   return carried;
 }
 
+/**
+ * The same in even steps of so many degrees at most. So it stays what it is for a while as the date moves, and whatever is
+ * worked out from it has to be worked out anew only now and then.
+ */
+export function carriedInSteps(
+  plate: Carrier | undefined,
+  body: Outside,
+  date: ExactDate,
+  within: number,
+): Carried | undefined {
+  if (plate === undefined || plate === NO_PLATE) return undefined;
+  return turnedBy(plateOf(body, plate), date, within);
+}
+
 /** What each plate had done by the date that was last asked for. Many views that lie ahead are of one date. */
 const LAST = new WeakMap<PlateOutside, { readonly date: ExactDate; readonly carried: Carried | undefined }>();
 

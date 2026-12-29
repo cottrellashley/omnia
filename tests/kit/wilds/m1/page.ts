@@ -1,6 +1,6 @@
 import { LOOKS_OF_GROUNDS, looksOfWild } from '../../../../kit/looks/cover.ts';
 import { numberOfGround, WILDS } from '../../../../kit/looks/grounds.ts';
-import { DRAWN, LAID, NOISE, STRIPES } from '../../../../kit/shaders/pieces.ts';
+import { DRAWN, EYE, LAID, NOISE, STRIPES } from '../../../../kit/shaders/pieces.ts';
 
 const code = (look: number, pixel: number) => `
 @group(0) @binding(0) var onto: texture_storage_2d<rgba16float, write>;
@@ -35,7 +35,7 @@ device.addEventListener('uncapturederror', ({ error }) => console.error(error.me
 globalThis.weigh = async (look, pixel) => {
   const number = numberOfGround(look);
   const looks = WILDS.has(number) ? looksOfWild(number) : LOOKS_OF_GROUNDS;
-  const pieces = [LAID, NOISE, STRIPES, DRAWN, looks].map((one) => one.code);
+  const pieces = [EYE, LAID, NOISE, STRIPES, DRAWN, looks].map((one) => one.code);
   const module = device.createShaderModule({ code: [code(number, pixel), ...pieces].join('\n') });
   const { messages } = await module.getCompilationInfo();
   if (messages.length > 0) return messages.map(({ message, lineNum }) => `${lineNum}: ${message}`).join('\n');

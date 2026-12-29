@@ -5,7 +5,8 @@
 // `cover_between`, a sampler that reads between the pixels.
 
 // The pictures of the cover reach COVER_REACHES times as far as the picture itself, to every side. High land is seen
-// further up in the picture than its place on the flat ground is, so some of what it shows lies past the edge.
+// further up in the picture than its place on the flat ground is, so some of what it shows lies past the edge. `laid.wgsl`
+// says where they lie so that they hold all of it.
 
 struct Covered {
   // How much of the ground is covered here, from 0 to 1. All else is true only where this is more than 0.
@@ -44,7 +45,7 @@ fn cover_at(point: vec3f, eye: Eye) -> Covered {
 // Which pixel of the pictures of the cover such a point lies on. They may end before that.
 fn pixel_on_cover(point: vec3f, eye: Eye) -> vec2f {
   let lands = in_picture(point, eye);
-  return (lands.xy / lands.w * vec2f(0.5, -0.5) + 0.5) * eye.pixels + cover_begins(eye);
+  return (in_cover(lands.xy / lands.w, eye) * vec2f(0.5, -0.5) + 0.5) * eye.pixels + cover_begins(eye);
 }
 
 // Where to read those pictures for a pixel. There may be room for more pixels than are drawn, and none past the last that is
@@ -64,8 +65,9 @@ fn leaning(faces: vec3f, leans: vec2f) -> vec3f {
   return normalize(faces - vec3f(leans, -dot(leans, faces.xy) / max(faces.z, 0.05)));
 }
 
-// Where the first pixel of the picture lies in the pictures of the cover. It is a whole number of pixels from their corner.
-// So where the ground is flat, each pixel of the one is one of the others, and nothing is blurred.
+// Where the first pixel of the picture lies in the pictures of the cover, as long as both have the same middle. It is a whole
+// number of pixels from their corner. So where the ground is flat, each pixel of the one is one of the others, and nothing is
+// blurred.
 fn cover_begins(eye: Eye) -> vec2f {
   return ceil((COVER_REACHES - 1) / 2 * eye.pixels);
 }

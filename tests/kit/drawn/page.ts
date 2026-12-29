@@ -29,7 +29,7 @@ declare global {
 const chip = await openChip();
 const { device } = chip;
 device.addEventListener('uncapturederror', ({ error }) => console.error(error.message));
-const module = await buildShader(chip, 'tests/kit/drawn/ask.wgsl', code, DRAWN, LIVING, LAID, BY_DATE, EYE);
+const module = await buildShader(chip, 'tests/kit/drawn/ask.wgsl', code, EYE, DRAWN, LIVING, LAID, BY_DATE);
 
 globalThis.look = {
   async ask(asked, questions, theme) {

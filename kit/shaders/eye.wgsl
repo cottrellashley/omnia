@@ -20,6 +20,10 @@ struct Eye {
   lit: f32,
   // How many of them a theme has lit by day as well.
   lit_by_day: f32,
+  // Where the pictures of the cover of the ground lie, for `laid.wgsl`: how far over the middle of this one theirs is, and how
+  // fine they are up and down against it.
+  cover_up: f32,
+  cover_fine: f32,
 }
 
 // Where a point lands. What is nearer to the eye is larger, and has the greater depth. The depth runs evenly over

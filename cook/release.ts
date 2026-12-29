@@ -28,6 +28,7 @@ import { fromAfar, insideOf, looksTooLarge } from './outside/looks.ts';
 import { outlinesIn, outlinesTooLarge, pageOfOutlines } from './outside/outlines.ts';
 import { naming, outsideOf } from './outside/outside.ts';
 import { type ChildToHold, pageOfChildren, tooLarge } from './outside/page.ts';
+import { pageOfRules, rulesOf, rulesTooLarge } from './outside/typical.ts';
 import { type Pack, piecesOfPacks, standsWith } from './pack/pack.ts';
 import { type DirectoryPage, directoryPage, type PageFile } from './page.ts';
 import { calledRelease, fieldsIn, ofWhat, piecesOf } from './pieces.ts';
@@ -234,26 +235,21 @@ async function makeOutsides(
       inside = write('outsides', page, [...new Set(from)]);
     }
     const outlines = await writeOutlines(id);
-    const climate = await writeClimate(id);
-    const known = await writeKnown(id);
+    const [climate, typical, known] = [await writeClimate(id), await writeRules(id), await writeKnown(id)];
     const standing = lives.get(id);
     const { pieces, from: ofPieces } = cutOf(id);
     const { value, from } = madeFrom(block, (block) => {
-      return naming(outsideOf(block, id), {
-        inside,
-        outlines,
-        known,
-        pieces,
-        climate,
-        lives: standing?.value,
-      });
+      const named = { inside, outlines, known, pieces, climate, typical, lives: standing?.value };
+      return naming(outsideOf(block, id), named);
     });
-    // Where nothing lies in it, its outside would come out otherwise if something did. So it is with its climate.
+    // Where nothing lies in it, its outside would come out otherwise if something did. So it is with its climate and with
+    // the rules for its ground.
     const named = [...outlines.values()].flatMap((pages) => pages.map(({ page }) => page));
     const rests = [
       ...from,
       inside ?? ofWhat(id, 'children'),
       climate ?? ofWhat(id, 'climate'),
+      typical ?? ofWhat(id, 'typical ground'),
       ...named,
       known ?? ofWhat(id, 'known ground'),
       ...ofPieces,
@@ -319,7 +315,15 @@ async function makeOutsides(
     if (fault !== undefined) wrong.push(fault);
     return write('climate', page, from);
   }
-
+  /** Writes the rules for the ground of a globe wherever no recipe tells of any, where there are such rules. */
+  async function writeRules(id: Id): Promise<PageName | undefined> {
+    const { value, from } = madeFrom(block, (block) => ({ of: rulesOf(block, id) }));
+    if (!value.of) return undefined;
+    const page = await pageOfRules(value.of);
+    const fault = rulesTooLarge(value.of.rules, page);
+    if (fault !== undefined) wrong.push(fault);
+    return write('typical', page, from);
+  }
   async function writeKnown(id: Id): Promise<PageName | undefined> {
     const { value, from } = madeFrom(block, (block) => block.known(id) ?? null);
     return value ? write('known ground', await pageOfKnown(value), from) : undefined;

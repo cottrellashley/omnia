@@ -157,6 +157,32 @@ function isInFront({ axes, at, radius, perspective }: Sight, tile: Tile): boolea
 /** So far before the horizon, in radii, no part of a tile that counts as flat lies behind it. */
 const WELL_BEFORE = 0.2;
 
+/** A place in the picture, in widths from its middle. */
+type InPicture = readonly [right: number, up: number];
+
+/**
+ * Where the corners of a tile lie in a picture without depth, in widths from its middle: those on the left and the right of
+ * its bottom, and then those of its top.
+ */
+export function cornersOfTile(
+  { axes, at, radius }: Pick<Sight, 'axes' | 'at' | 'radius'>,
+  { face, level, x, y }: Tile,
+): readonly [InPicture, InPicture, InPicture, InPicture] {
+  const { middle, right, up } = bareSideOf(axes, face);
+  const [left, last, bottom, top] = [x, x + 1, y, y + 1].map((line) => lineAt(line / 2 ** level)) as [
+    number,
+    number,
+    number,
+    number,
+  ];
+  const corner = (across: number, over: number): InPicture => {
+    const away = radius / Math.sqrt(1 + across * across + over * over);
+    const along = (axis: 0 | 1) => at[axis] + away * (middle[axis] + across * right[axis] + over * up[axis]);
+    return [along(0), along(1)];
+  };
+  return [corner(left, bottom), corner(last, bottom), corner(left, top), corner(last, top)];
+}
+
 /**
  * How far out in a picture a tile begins: 0 where the middle of the picture lies on it, and 1 where an edge of the picture
  * only just touches it. So a picture that many times as large would only just touch it too. It changes evenly as the view
