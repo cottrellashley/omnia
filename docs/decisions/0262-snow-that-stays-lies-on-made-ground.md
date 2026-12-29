@@ -17,6 +17,8 @@
 
 **How far a place lies from the line round such snow is told in pixels of the picture.** The number of a place hardly ever changes by more than 1 from one pixel to the next. So what is told is never more than the true way to the line, and the page of a piece without any line in it is sure of that.
 
+**Nobody builds or farms on such ice.** The recipe says for every kind of ground on which surfaces it lies, and so it does for the ground of a field, a pasture and a town. People use those surfaces and no others. So a village that known ground puts within 50 km of a peak stands beside its glacier, and none stands on it.
+
 ## Why
 
 - The climate and the known ground say one thing for 50 km at once, and a peak and its valley both lie in there. The picture of the globe has a pixel for each 5 km, and it was worked out with the height of the land.
@@ -33,6 +35,7 @@
 
 - `contract/ground-by-date.ts` has the two numbers by which a cold world gets white sooner, and the rule for places close to the equator. The shader of the globe has the same ones. `contract/made.ts`: the picture over a piece of ground may say `snow`.
 - `kit/templates/typical/pictured.ts` reads it. `engine/brain/season.ts` says how high a lamp ever stands, and `made-here.ts` puts it into the name.
+- `kit/templates/typical/there.ts` says where people can use the ground. Until now that was wherever no water lay, and ice counted as dry land.
 - [D-0253](0253-ground-that-is-made-where-it-is-seen.md), under "Decision" and "What it gives up".
 
 ## How it is tested
@@ -40,3 +43,4 @@
 - `tests/kit/made/pictured.test.ts`: such snow lies where the number says so and nowhere else, on land and on water of every depth, in a cold age and close to the equator. A page says nothing of it where none is near. The numbers are those of the shader.
 - `tests/brain/ground-by-date.test.ts`: the highest place of the lamp is the lean of the globe, for a planet and for its moon.
 - `tests/run/made-under-a-picture.test.ts` goes from the view to the page: a mountain and a sea round a pole.
+- `tests/content/typical-towns.test.ts` puts a town on a field, on a glacier, on pack ice and on a lake. It builds on the field alone.

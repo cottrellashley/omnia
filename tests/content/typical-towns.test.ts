@@ -13,7 +13,7 @@ import type { Offset } from '../../contract/plane.ts';
 import { settledRound } from '../../contract/settled.ts';
 import { type Direction, directionIn, FACES, type Tile } from '../../contract/tiles.ts';
 import { type InTowns, LAID_ON, type TypicalHouse, type TypicalTowns } from '../../contract/towns.ts';
-import type { TypicalGround } from '../../contract/typical.ts';
+import type { Surface, TypicalGround } from '../../contract/typical.ts';
 import { pageOfKnown } from '../../cook/ground/known.ts';
 import { pageOfRules, rulesTooLarge } from '../../cook/outside/typical.ts';
 import { dressIn } from '../../kit/templates/building/dress.ts';
@@ -524,15 +524,18 @@ test('ground that two towns reach belongs to the one that came there first, on e
   expect(Math.min(...count)).toBeGreaterThan(20);
 });
 
-/** The covers of any tile of a town that lies among fields, in the year of which it is told. */
-function coveredTown(told: Told): {
+/** The covers of any tile of a town that lies among fields or on something else, in the year of which it is told. */
+function coveredTown(
+  told: Told,
+  { is, kind }: { readonly is: Surface; readonly kind: string } = { is: 'land', kind: 'field' },
+): {
   readonly town: Town;
   readonly day: number;
-  readonly pageOn: (tile: Tile) => StaysMade;
+  readonly pageOn: (tile: Tile, holds?: 'covers' | 'houses') => StaysMade;
 } {
   const typical = cosmos.typicalGrounds[0] as TypicalGround;
-  const [field] = typical.kinds.flatMap(({ name }, which) => (name === 'field' ? [which] : []));
-  const land: SurfaceHere = { is: 'land', kinds: [[field as number, 255, 255, 255, 255]], things: [] };
+  const [which] = typical.kinds.flatMap(({ name }, at) => (name === kind ? [at] : []));
+  const land: SurfaceHere = { is, kinds: [[which as number, 255, 255, 255, 255]], things: [] };
   const from = { day: dayOf(told.year), nanoseconds: 0 };
   const all = [hereOf(told, 317)];
   const none = () => {
@@ -548,7 +551,7 @@ function coveredTown(told: Told): {
   return {
     town: townOf(all[0] as TownHere, RADIUS),
     day: from.day,
-    pageOn: (tile) => staysMade(ground, { holds: 'covers', of: rules.of, plate: 'none', tile, from }),
+    pageOn: (tile, holds = 'covers') => staysMade(ground, { holds, of: rules.of, plate: 'none', tile, from }),
   };
 }
 
@@ -606,6 +609,22 @@ test.for(Object.entries(PAVED))(
     expect(met.get('streets')).toBeGreaterThan(5);
   },
 );
+
+test.for([
+  ['a field', { is: 'land', kind: 'field' }, true],
+  ['a glacier', { is: 'ice on land', kind: 'ice sheet' }, false],
+  ['ice on the sea', { is: 'ice on the sea', kind: 'sea ice' }, false],
+  ['a lake', { is: 'sea', kind: 'sea' }, false],
+] as const)('where all the ground is %s, a town builds there or not', ([, on, builds]) => {
+  const { town, pageOn } = coveredTown(TOWNS.Paris as Told, on);
+  const tile = tileAt(town.wayOf([0, 0]), 15);
+  const laid = toldBy(pageOn(tile)).filter(({ own }) => {
+    return layerIn(own) % LAYERS_A_LEVEL >= LAYERS_FROM.towns * MOST_COVERS;
+  });
+  expect(laid.length > 0, `${laid.length} streets and yards`).toBe(builds);
+  const { entries } = pageOn(tile, 'houses').header;
+  expect(entries > 0, `${entries} houses`).toBe(builds);
+});
 
 test.for(Object.entries(TOWNS))('all that covers the ground of %s can be told on any tile', ([, told]) => {
   const { town, day, pageOn } = coveredTown(told);

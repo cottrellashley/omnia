@@ -190,7 +190,7 @@ interface Built {
   readonly falls: number;
 }
 
-/** Nobody builds in water, on ground that another town has, or on a cliff. */
+/** Nobody builds in water, on ice, on ground that another town has, or on a cliff. */
 function builtOn(house: HouseThere, town: Town, on: OnTile, under: UnderHouses): Built | undefined {
   const way = town.wayOf(house.middle);
   const at = on.inTile(way);

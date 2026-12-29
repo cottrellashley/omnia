@@ -1,4 +1,5 @@
 import { seedIn } from '../../../contract/seeds.ts';
+import { groundsOfTowns } from '../../../contract/towns.ts';
 import { type KindOfGround, SURFACES, type Surface, type TypicalGround } from '../../../contract/typical.ts';
 import type { AtCorners, Here } from './here.ts';
 import { hillsOf } from './hills.ts';
@@ -49,8 +50,8 @@ export interface GroundThere {
   readonly inside: Float64Array;
   /** The kind that the place has, by its place among those that are there, or -1 where no kind suits it. */
   kind(): number;
-  /** Whether the place lies on dry land, so many metres from water at least and from what floats on it. */
-  isDry(from: number): boolean;
+  /** Whether people can farm or build there: so many metres at least inside of a surface that a ground of theirs lies on. */
+  isToUse(from: number): boolean;
   /** How high the ground lies there, in metres over the globe. */
   height(): number;
   /** Which of the things that a kind of ground asks for stands there, for a number that is thrown. */
@@ -88,6 +89,7 @@ export function groundThere(
   const all = new Float64Array(SURFACES.length);
   const which = surfaces.map(({ is }) => SURFACES.indexOf(is));
   const isFlat = surfaces.map(({ is }) => FLAT.includes(is));
+  const areToUse = surfacesToUse(rules, here);
   const shares = surfaces.map(({ kinds }) => sharesIn(kinds));
   const areMany = surfaces.some(({ kinds }) => kinds.length > 1);
   const dealt = areMany ? patchesOf(seedIn(rules.seed, KINDS), PATCHES_OF_KINDS, apart) : undefined;
@@ -141,8 +143,8 @@ export function groundThere(
       for (const [at, far] of inside.entries()) if (far > most) [most, best] = [far, at];
       return best;
     },
-    isDry(from) {
-      return ofSurface.some((far, surface) => far > from && !isFlat[surface]);
+    isToUse(from) {
+      return ofSurface.some((far, surface) => far > from && areToUse[surface]);
     },
     height() {
       let [height, weights, wet] = [0, 0, -FAR];
@@ -193,6 +195,16 @@ function groundUnder(
   const of = kinds[which];
   if (!of) return [];
   return surfaces.flatMap(({ is }, on) => (of.on.includes(is) ? [{ which, of, on, own }] : []));
+}
+
+/**
+ * The surfaces there that people can use. The rules say on which ones the ground of a field, a pasture or a town can lie. So
+ * nobody ploughs a lake or builds on a glacier, though a town has no other way to know that there is one.
+ */
+function surfacesToUse({ kinds, land, towns }: TypicalGround, { surfaces }: Here): boolean[] {
+  const theirs = [land?.farmed, land?.grazed, ...(towns ? groundsOfTowns(towns) : [])];
+  const used = kinds.filter(({ name }) => theirs.includes(name)).flatMap(({ on }) => on);
+  return surfaces.map(({ is }) => used.includes(is));
 }
 
 /** The seed of the noise that is dealt out among the kinds lies apart from those of their hills. */
