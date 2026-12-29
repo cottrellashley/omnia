@@ -1,5 +1,13 @@
 import { distanceOf, GUTTER } from '../../../contract/grids.ts';
-import { depthOf, ICE_FLOATS_FROM, LAKES_DRY_UP, tellsDepth } from '../../../contract/ground-by-date.ts';
+import {
+  COLDER,
+  depthOf,
+  highestAt,
+  ICE_FLOATS_FROM,
+  LAKES_DRY_UP,
+  snowOf,
+  tellsDepth,
+} from '../../../contract/ground-by-date.ts';
 import type { PictureOver, TileOfPicture } from '../../../contract/made.ts';
 import {
   ACROSS_COLOUR,
@@ -8,16 +16,17 @@ import {
   type Picture,
   reachedBy,
 } from '../../../contract/pictures.ts';
-import { pixelAt, type Tile } from '../../../contract/tiles.ts';
+import { directionIn, pixelAt, type Tile } from '../../../contract/tiles.ts';
 import { SURFACES, type Surface } from '../../../contract/typical.ts';
 import { FAR, liesOn, type OnFace, pixelIn, readIn } from './pixels.ts';
-import type { PagesOfMaps, Told } from './surfaces.ts';
+import type { PagesOfMaps, PlaceOnGlobe, Told } from './surfaces.ts';
 
 /*
  * What the picture of the ground tells of a place: land, sea or ice.
  *
  * The globe is drawn from the same numbers (`engine/stages/surface/from-above.wgsl` and `dated.wgsl`), and this goes by the
- * same rules. So the ground that comes out over the globe has the shores of the globe, and lies under the same ice.
+ * same rules. So the ground that comes out over the globe has the shores of the globe, and lies under the same ice. What
+ * comes and goes with the season is left out. So no season gives a page of the ground another name.
  */
 
 /** So many metres along the ground go to one metre of depth, where the floor of a sea comes up to its shore. */
@@ -31,8 +40,8 @@ const NEVER_UNDER_ICE = [0, 0.04] as const;
 export function pictureTold(sheet: PictureOver, radius: number, pages: PagesOfMaps): Told[] {
   const tiles = sheet.picture.map((one) => ({ tile: one.tile, read: readerOf(one, sheet, radius, pages) }));
   // Each of them is asked about the same place, one after the other.
-  let last: { readonly place: OnFace; readonly said: Said } | undefined;
-  const at = (place: OnFace): Said => {
+  let last: { readonly place: PlaceOnGlobe; readonly said: Said } | undefined;
+  const at = (place: PlaceOnGlobe): Said => {
     if (last?.place !== place) {
       last = { place, said: tiles.find(({ tile }) => liesOn(tile, place))?.read(place) ?? NOWHERE };
     }
@@ -40,10 +49,13 @@ export function pictureTold(sheet: PictureOver, radius: number, pages: PagesOfMa
   };
   const told = (is: Surface, inside: Told['inside']): Told => ({ is: SURFACES.indexOf(is), inside });
   const land = told('land', (place) => at(place).land);
-  if (sheet.ice === 0) return [land];
+  if (sheet.ice === 0 && sheet.snow === undefined) return [land];
   return [
-    told('ice on land', (place) => Math.min(at(place).ice, -at(place).deep)),
-    told('ice on the sea', (place) => at(place).ice),
+    told('ice on land', (place) => {
+      const { land, ice, deep, white } = at(place);
+      return Math.max(Math.min(ice, -deep), Math.min(white, land));
+    }),
+    told('ice on the sea', (place) => Math.max(at(place).ice, at(place).white)),
     land,
   ];
 }
@@ -55,16 +67,19 @@ interface Said {
   readonly ice: number;
   /** Water so deep that such ice floats on it. */
   readonly deep: number;
+  /** The snow of every year, and the ice on water, where that lies the whole year round. */
+  readonly white: number;
 }
 
-const NOWHERE: Said = { land: -FAR, ice: -FAR, deep: -FAR };
+const NOWHERE: Said = { land: -FAR, ice: -FAR, deep: -FAR, white: -FAR };
 
 function readerOf(
   { tile, page, before }: TileOfPicture,
-  { ice, sea }: Pick<PictureOver, 'ice' | 'sea'>,
+  sheet: Omit<PictureOver, 'picture'>,
   radius: number,
   pages: PagesOfMaps,
-): (place: OnFace) => Said {
+): (place: PlaceOnGlobe) => Said {
+  const { ice, sea, snow } = sheet;
   const usual = readFrom(pages.pictureOf(page), tile, radius);
   const old = before && readFrom(pages.pictureOf(before.page), over(tile, before.coarser), radius);
   const dry = smoothly(LAKES_DRY_UP, ice / 255);
@@ -81,12 +96,36 @@ function readerOf(
     const depth = deep !== undefined && tellsDepth(deep) ? depthOf(deep) : undefined;
     // Where the sea stands lower, what was its floor is land.
     if (sea < 0 && depth !== undefined) land = Math.max(land, SHELF * (-sea - depth));
+    const snowy = snow === undefined ? undefined : usual.number('times', 0, place);
     return {
       land,
       ice: icy === undefined ? -FAR : SHEET * ((icy + ice) / 255 - 2 + smoothly(NEVER_UNDER_ICE, icy / 255)),
       deep: depth === undefined ? -FAR : Math.min(-shore, SHELF * (depth - ICE_FLOATS_FROM)),
+      white:
+        snowy === undefined
+          ? -FAR
+          : pixelOfChange(radius, tile) *
+            staysBy(snowy, sheet, land > 0 ? COLDER.snow : COLDER.ice, place.way[2]),
     };
   };
+}
+
+/** How wide a pixel is of what changes with the date, in metres. Such a pixel is told for every second one each way. */
+function pixelOfChange(radius: number, { level }: Tile): number {
+  return 2 * pixelAt(radius, level);
+}
+
+/**
+ * How far the snow of a place is from lying there all year: more than 0 where it does. The number of a place hardly ever
+ * goes up or down by more than 1 from one pixel to the next. So told in pixels it says no more than the way to the line.
+ */
+function staysBy(
+  number: number,
+  { ice, snow }: Omit<PictureOver, 'picture'>,
+  colder: number,
+  north: number,
+): number {
+  return snowOf(number) + (colder * ice) / 255 - highestAt(north, snowOf(snow as number));
 }
 
 /** A page of a picture, as somebody reads it who asks about places. */
@@ -125,9 +164,15 @@ function smoothly([from, to]: readonly [number, number], at: number): number {
 /**
  * A picture over a piece of a globe, in words that stay the same for as long as nothing changes on that piece. They are a
  * part of the names of its pages. So the ground before is left out once no spot of the piece is as it was, and so is ice
- * that lies far from it.
+ * that lies far from it. A line strays from where the picture has it by so many metres at most.
  */
-export function inFewWords(sheet: PictureOver, piece: Tile, pages: PagesOfMaps): PictureOver {
+export function inFewWords(
+  sheet: PictureOver,
+  piece: Tile,
+  radius: number,
+  strays: number,
+  pages: PagesOfMaps,
+): PictureOver {
   const picture = sheet.picture.map(({ before, ...usual }): TileOfPicture => {
     if (!before) return usual;
     const { ground } = pages.pictureOf(before.page);
@@ -140,7 +185,23 @@ export function inFewWords(sheet: PictureOver, piece: Tile, pages: PagesOfMaps):
     const { times } = pages.pictureOf(page);
     return before || (times && numbersOn(times, 3, tile, piece)[1] + sheet.ice >= 255);
   });
-  return { ...sheet, picture, ice: isIcy ? sheet.ice : 0 };
+  const { snow, ...rest } = sheet;
+  const isWhite =
+    snow !== undefined &&
+    picture.some(({ tile, page }) => {
+      const { times } = pages.pictureOf(page);
+      if (!times) return false;
+      const by = staysBy(numbersOn(times, 0, tile, piece)[1], sheet, COLDER.ice, mostToTheEquator(piece));
+      return pixelOfChange(radius, tile) * by > -strays;
+    });
+  return { ...rest, picture, ice: isIcy || isWhite ? sheet.ice : 0, ...(isWhite && { snow }) };
+}
+
+/** The sine of the latitude that comes nearest to the equator on a piece. */
+function mostToTheEquator(piece: Tile): number {
+  const north = [0, 1, 2, 3].map((corner) => directionIn(piece, corner & 1, corner >> 1)[2]);
+  const [least, most] = [Math.min(...north), Math.max(...north)];
+  return least < 0 && most > 0 ? 0 : Math.min(Math.abs(least), Math.abs(most));
 }
 
 /** The least and the most of one of the four numbers, over all that a piece can read of a tile. */

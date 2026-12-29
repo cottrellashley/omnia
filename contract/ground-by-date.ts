@@ -42,6 +42,21 @@ export function snowOf(number: number): number {
 }
 
 /**
+ * A world with old ice on it is colder. So snow comes sooner there and goes later, and a sea freezes that never does so now.
+ * With the most ice on that world, this much is added to the number of a place, for snow on land and for ice on water.
+ */
+export const COLDER = { snow: 0.25, ice: 0.35 } as const;
+
+/**
+ * How high the lamp stands at most toward the pole on the side of a place, by the highest that it ever stands over the
+ * equator. Close to the equator the one side goes over into the other. `north`: the sine of the latitude of the place.
+ */
+export function highestAt(north: number, highest: number): number {
+  return highest * Math.min(1, SIDES * Math.abs(north));
+}
+const SIDES = 12;
+
+/**
  * The number of how much green a place loses in its other half of the year, from 0 to 1. It is more than 0 where the ground
  * is green while the lamp stands in the north, and less where that is so while it stands in the south.
  */

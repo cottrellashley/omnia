@@ -2,11 +2,14 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { STEPS_A_PIXEL } from '../../../contract/grids.ts';
 import {
+  COLDER,
+  highestAt,
   ICE_FLOATS_FROM,
   LAKE,
   LAKES_DRY_UP,
   numberOfDepth,
   numberOfOldIce,
+  numberOfSnow,
 } from '../../../contract/ground-by-date.ts';
 import { CELL, type PictureOver } from '../../../contract/made.ts';
 import { ACROSS_COLOUR, ACROSS_GROUND, NUMBERS_OF_CHANGE, type Picture } from '../../../contract/pictures.ts';
@@ -29,11 +32,12 @@ interface Alike {
   readonly shore: number;
   readonly deep?: number;
   readonly ice?: number;
+  readonly snow?: number;
   /** When its shore came to where it is. */
   readonly came?: number;
 }
 
-function pageOf({ shore, deep = LAKE, ice = 0, came }: Alike): Picture {
+function pageOf({ shore, deep = LAKE, ice = 0, snow = 0, came }: Alike): Picture {
   const colour = [90, 110, 60, 127.5 + STEPS_A_PIXEL * shore];
   const evenly = (across: number, four: readonly number[]) => {
     return Uint8Array.from({ length: 4 * across ** 2 }, (_, at) => four[at % 4] as number);
@@ -41,32 +45,36 @@ function pageOf({ shore, deep = LAKE, ice = 0, came }: Alike): Picture {
   return {
     colour: evenly(ACROSS_COLOUR, colour),
     ground: evenly(ACROSS_GROUND, [128, 128, came ?? 255, came ?? 255]),
-    ...(came === undefined && { times: evenly(ACROSS_GROUND, [0, 128, deep, ice]) }),
+    ...(came === undefined && { times: evenly(ACROSS_GROUND, [snow, 128, deep, ice]) }),
   };
 }
 
-/** What a place in the middle of the piece has, in metres, by its surface. */
+/** What a place in the middle of a piece has, in metres, by its surface. */
 function toldBy(
   pages: { readonly now: Alike; readonly before?: Alike },
-  {
-    ice = 0,
-    sea = 0,
-    reached = 16,
-  }: { readonly ice?: number; readonly sea?: number; readonly reached?: number },
+  { reached = 16, ...date }: Partial<Omit<PictureOver, 'picture'>> & { readonly reached?: number },
+  piece = PIECE,
 ) {
-  const sheet = sheetOf({ ice, sea }, pages.before && reached);
+  const sheet = sheetOf(date, pages.before && reached, piece);
   const opened = { now: pageOf(pages.now), before: pages.before && pageOf(pages.before) };
   const pictureOf = (page: string) => opened[page as 'now' | 'before'] as Picture;
-  const place = placeIn(PIECE, 0.5, 0.5);
+  const place = placeIn(piece, 0.5, 0.5);
   const told = pictureTold(sheet, RADIUS, { pictureOf, gridOf: nobody });
   return Object.fromEntries(told.map(({ is, inside }) => [SURFACES[is], inside(place)])) as Partial<
     Record<Surface, number>
   >;
 }
 
-function sheetOf({ ice, sea }: Pick<PictureOver, 'ice' | 'sea'>, reached: number | undefined): PictureOver {
+function sheetOf(
+  { ice = 0, sea = 0, snow }: Partial<Omit<PictureOver, 'picture'>>,
+  reached: number | undefined,
+  { face, x, y }: Tile = PIECE,
+): PictureOver {
   const before = reached === undefined ? {} : { before: { page: 'before', coarser: COARSER, reached } };
-  return { picture: [{ tile: TILE, page: 'now', ...before }], ice, sea };
+  const wider = 2 ** (CELL - TILE.level);
+  const tile = { face, level: TILE.level, x: Math.floor(x / wider), y: Math.floor(y / wider) };
+  const picture = [{ tile, page: 'now', ...before }];
+  return { picture, ice, sea, ...(snow !== undefined && { snow }) };
 }
 
 function nobody(): never {
@@ -143,11 +151,65 @@ describe('ice that no summer melts', () => {
   });
 });
 
+describe('snow that no summer melts', () => {
+  /** The lamp stands no higher than this over the equator of the globe. */
+  const HIGHEST = 0.4;
+  const snow = numberOfSnow(HIGHEST);
+  const [always, nearly] = [numberOfSnow(HIGHEST + 0.05), numberOfSnow(HIGHEST - 0.05)];
+  const isAt = (now: Alike, date: Partial<PictureOver> = { snow }, piece = PIECE) => {
+    const told = Object.entries(toldBy({ now }, date, piece));
+    return told.find(([, inside]) => inside > 0)?.[0] ?? 'sea';
+  };
+
+  test('lies where the lamp never stands high enough for the place, and nowhere else', () => {
+    expect(isAt({ shore: 3, snow: always })).toBe('ice on land');
+    expect(isAt({ shore: 3, snow: nearly })).toBe('land');
+    // Nobody can say it of a globe that goes round no lamp.
+    expect(isAt({ shore: 3, snow: always }, {})).toBe('land');
+  });
+
+  test('floats on water as ice, however deep that is', () => {
+    for (const deep of [LAKE, numberOfDepth(20), numberOfDepth(4_000)]) {
+      expect(isAt({ shore: -3, deep, snow: always })).toBe('ice on the sea');
+      expect(isAt({ shore: -3, deep, snow: nearly })).toBe('sea');
+    }
+  });
+
+  test('comes to more places while old ice lies on the world, and to water sooner than to land', () => {
+    const ice = 0.5 * 255;
+    const [onLand, onWater] = [HIGHEST - COLDER.snow / 2, HIGHEST - COLDER.ice / 2];
+    for (const [is, shore, from] of [
+      ['ice on land', 3, onLand],
+      ['ice on the sea', -3, onWater],
+    ] as const) {
+      expect(isAt({ shore, snow: numberOfSnow(from + 0.02) }, { snow, ice })).toBe(is);
+      expect(isAt({ shore, snow: numberOfSnow(from - 0.02) }, { snow, ice })).not.toBe(is);
+      expect(isAt({ shore, snow: numberOfSnow(from + 0.02) })).not.toBe(is);
+    }
+  });
+
+  test('needs less close to the equator, where the lamp is as low on the one side as on the other', () => {
+    // Its lower edge lies on the equator.
+    const near: Tile = { face: 1, level: CELL, x: 40, y: 128 };
+    expect(highestAt(0.01, HIGHEST)).toBeCloseTo(0.12 * HIGHEST, 9);
+    expect(highestAt(-0.5, HIGHEST)).toBe(HIGHEST);
+    expect(isAt({ shore: 3, snow: numberOfSnow(0.1) }, { snow }, near)).toBe('ice on land');
+    expect(isAt({ shore: 3, snow: numberOfSnow(0.1) })).toBe('land');
+  });
+
+  test('reaches as far as its numbers say, and never further than that in metres', () => {
+    // No number goes up or down by more than 1 on the way from one pixel to the next, which is two pixels of the picture wide.
+    const { 'ice on land': inside } = toldBy({ now: { shore: 1_000, snow: 255 } }, { snow });
+    expect(inside).toBeGreaterThan(0);
+    expect(inside).toBeLessThan(2 * FINE);
+  });
+});
+
 describe('what is said of a piece', () => {
   /** A coast that runs over the piece, with land on its right. The shore came there once `came` was reached. */
   const middle = ((PIECE.x + 0.5) / 2 ** (CELL - TILE.level) - TILE.x) * 256;
-  const textsAt = (came: number, { reached = 16, ice = 0, icy = 0 }) => {
-    const now = pageOf({ shore: 0, deep: numberOfDepth(4_000), ice: icy });
+  const textsAt = (came: number, { reached = 16, ice = 0, icy = 0, snow = 0 }) => {
+    const now = pageOf({ shore: 0, deep: numberOfDepth(4_000), ice: icy, snow });
     const beside = (ACROSS_COLOUR - 256) / 2;
     for (const at of now.colour.keys()) {
       const right = ((at >> 2) % ACROSS_COLOUR) - beside + 0.5;
@@ -155,7 +217,7 @@ describe('what is said of a piece', () => {
     }
     const old = pageOf({ shore: 5, came });
     const pictureOf = (page: string) => (page === 'now' ? now : old);
-    const sheets = [sheetOf({ ice, sea: 0 }, reached)];
+    const sheets = [sheetOf({ ice, sea: 0, snow: numberOfSnow(0.4) }, reached)];
     const when = { day: 0, nanoseconds: 0 };
     const pages = { pictureOf, gridOf: nobody };
     return hereMade({ tile: PIECE, when, sheets }, { rules: RULES, radius: RADIUS, yearZero: 0, pages })
@@ -178,6 +240,16 @@ describe('what is said of a piece', () => {
     expect(at(164, 90)).toEqual(at(0, 90));
     expect(at(166, 90)).not.toEqual(at(0, 90));
   });
+
+  test('says how high the lamp stands only where some snow may lie all year', () => {
+    const at = (sine: number, ice = 0) => textsAt(100, { reached: 250, ice, snow: numberOfSnow(sine) });
+    expect(at(0.3)).toEqual(at(-1));
+    expect(at(0.3)[0]).not.toContain('snow');
+    expect(at(0.45)[0]).toContain('"snow":');
+    // In a cold age it comes to such a place too, and then the page says how much ice there is.
+    expect(at(0.3, 100)[0]).toContain('"ice":100');
+    expect(at(0.1, 100)[0]).toContain('"ice":0');
+  });
 });
 
 test('the globe is drawn by the same numbers', () => {
@@ -189,4 +261,10 @@ test('the globe is drawn by the same numbers', () => {
   const [, shallow, deep] = /let deep = smoothstep\((\d+), (\d+), told\)/.exec(dated) ?? [];
   expect((Number(shallow) + Number(deep)) / 2).toBe(ICE_FLOATS_FROM);
   expect(dated).toContain('number + dated.ice - 2 + smoothstep(0, 0.04, number)');
+  const byDate = readFileSync(new URL('../../../kit/shaders/by-date.wgsl', import.meta.url), 'utf8');
+  expect(byDate).toContain('return 2 * number - 1 + colder * dated.ice - stood;');
+  expect(byDate).toContain(`const SNOW_COLDER = ${COLDER.snow};`);
+  expect(byDate).toContain(`const ICE_COLDER = ${COLDER.ice};`);
+  expect(byDate).toContain('* clamp(12 * north, -1, 1);');
+  expect(highestAt(1 / 24, 1)).toBeCloseTo(0.5, 12);
 });

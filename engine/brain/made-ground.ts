@@ -38,6 +38,7 @@ import { type PiecesHere, piecesHere } from './made-here.ts';
 import { pagesOfPlates, plateNear } from './plate.ts';
 import { reachedBy } from './reach.ts';
 import type { MayStandIn } from './rising.ts';
+import { highestOver } from './season.ts';
 import { halvesOf } from './shares.ts';
 import { plateOfPair } from './stand.ts';
 import type { Sight } from './tiles.ts';
@@ -134,6 +135,7 @@ export function madeGroundsOn(
       plate,
       date: dateToMakeFor(known, view),
       untilNext: Number(stepToMakeFor(known, view)) / A_DAY,
+      highest: highestOver(wayTo(known, outside.id) ?? [], view.date),
     };
     const pieces = piecesHere(known, by, sightOf(ball, rules, plate, halves, view.date));
     asked.also(pieces);
