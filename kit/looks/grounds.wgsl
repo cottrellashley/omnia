@@ -51,6 +51,7 @@ fn ground_at(look: u32, spot: Spot) -> Ground {
     case PIER: { return dry(planks(colour, spot)); }
     case RAILS: { return dry(rails(colour, spot)); }
     case BRIDGE: { return dry(deck(colour, spot)); }
+    case ICE: { return dry(snow_on_ice(colour, spot)); }
     case ZEBRA: { return Ground(colour, 0, stripe(spot.own.x / 1.17, 0.26, 0.74, spot.fine.x / 1.17)); }
     default: { return dry(colour * (1 + 0.08 * soft(spot, 16, 0))); }
   }
@@ -180,6 +181,19 @@ fn marsh(colour: vec3f, spot: Spot) -> Ground {
   let wet = smoothstep(0.05, 0.22, soft(spot, 32, 21) + 0.4 * soft(spot, 8, 22));
   let grown = mix(colour * mix(vec3f(1), NEW_GREEN, 0.5 * spot.year.z), STRAW, 0.85 * spot.year.w);
   return Ground(grown * grain_of_grass(spot), 0.8 * wet, 1);
+}
+
+// Snow on old ice. The wind combs it into drifts and lays bare blue ice here and there. Where the ice below slides, it
+// tears open in long cracks.
+fn snow_on_ice(colour: vec3f, spot: Spot) -> vec3f {
+  let drifts = hills(vec3f(spot.at / vec2f(64, 16), 4.7), spot.pixel / 16).w;
+  let combed = hills(vec3f(spot.at / vec2f(4, 1), 6.1), spot.pixel).w;
+  let swept = smoothstep(0.05, 0.6, soft(spot, 256, 29) + 0.45 * soft(spot, 32, 30));
+  let cracks = mud(vec3f(spot.at / vec2f(256, 64), 0.9), spot.pixel / 64);
+  let torn = smoothstep(0.1, 0.5, soft(spot, 512, 31)) * smoothstep(0.3, 0.06, spot.pixel / 64);
+  let snow = colour * mix(vec3f(1), vec3f(0.62, 0.8, 0.93), 0.85 * swept);
+  let drifted = snow * (1 + 0.12 * drifts) * (1 + 0.07 * combed);
+  return mix(drifted, DEEP_ICE, 0.75 * torn * smoothstep(0.05, 0.015, cracks.x));
 }
 
 // A hard court is painted green, red or blue.

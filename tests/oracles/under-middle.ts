@@ -113,31 +113,59 @@ export function lineOfSight(world: World, view: View, { of }: Ground): LineOfSig
  */
 const STEP = 0.05;
 /** It begins so far before the middle, and is followed so far behind it. */
-const [BEFORE, BEHIND] = [600, 200];
+const [BEFORE, BEHIND] = [600, 600];
 
-export function metUnder(told: GroundToMeet, { at, toEye, right, up }: LineOfSight): UnderMiddle | undefined {
-  const { compass, radius, ground, flat, faces, layers } = told;
-  const spotAt = (nearer: number): Spot => {
-    return [at[0] + nearer * toEye[0], at[1] + nearer * toEye[1], at[2] + nearer * toEye[2]];
+/**
+ * How far before the middle of the picture the line comes to the land, toward the eye, in metres. All of the land may have
+ * risen no more than a part of the way to its own height.
+ */
+export function landUnder(
+  { ground, compass, radius, flat }: Pick<GroundToMeet, 'ground' | 'compass' | 'radius' | 'flat'>,
+  line: LineOfSight,
+  risen = 1,
+): number | undefined {
+  const highOver = (nearer: number) => {
+    const spot = spotOn(line, nearer);
+    return Math.hypot(...spot) - radius - risen * heightOf(ground, flat, offsetOf(compass, spot, radius));
   };
+  let [above, below] = [BEFORE, BEFORE];
+  for (let high = highOver(below); high > 0; high = highOver(below)) {
+    [above, below] = [below, below - Math.max(STEP, high / 10)];
+    if (below < -BEHIND) return undefined;
+  }
+  for (let half = 0; half < 30; half += 1) {
+    const middle = (above + below) / 2;
+    if (highOver(middle) > 0) above = middle;
+    else below = middle;
+  }
+  return below;
+}
+
+/** The place on a line of sight that lies so far before the middle of the picture, toward the eye. */
+export function spotOn({ at, toEye }: Pick<LineOfSight, 'at' | 'toEye'>, nearer: number): Spot {
+  return [at[0] + nearer * toEye[0], at[1] + nearer * toEye[1], at[2] + nearer * toEye[2]];
+}
+
+/** Where a line of sight is so high over a ball: the nearer one of the two places, which is the one that the eye meets. */
+export function spotAsHigh(line: LineOfSight, radius: number, high: number): Spot {
+  const along = line.at.reduce((sum, axis, nth) => sum + axis * (line.toEye[nth] as number), 0);
+  const inside = (radius + high) ** 2 - Math.hypot(...line.at) ** 2;
+  return spotOn(line, Math.sqrt(along ** 2 + inside) - along);
+}
+
+export function metUnder(told: GroundToMeet, line: LineOfSight): UnderMiddle | undefined {
+  const { compass, radius, ground, faces, layers } = told;
+  const { toEye, right, up } = line;
+  const spotAt = (nearer: number): Spot => spotOn(line, nearer);
   const offsetAt = (spot: Spot): Offset => offsetOf(compass, spot, radius);
-  const highOver = (spot: Spot) => Math.hypot(...spot) - radius - heightOf(ground, flat, offsetAt(spot));
   const seen = (way: Spot): Spot => {
     const [across, high, toward] = [right, up, toEye].map((axis) => {
       return (way[0] * axis[0] + way[1] * axis[1] + way[2] * axis[2]) / Math.hypot(...way);
     }) as unknown as Spot;
     return [across, high, toward];
   };
-  let [above, below] = [BEFORE, BEFORE];
-  for (let high = highOver(spotAt(below)); high > 0; high = highOver(spotAt(below))) {
-    [above, below] = [below, below - Math.max(STEP, high / 10)];
-    if (below < -BEHIND) return undefined;
-  }
-  for (let half = 0; half < 30; half += 1) {
-    const middle = (above + below) / 2;
-    if (highOver(spotAt(middle)) > 0) above = middle;
-    else below = middle;
-  }
+  const below = landUnder(told, line);
+  if (below === undefined) return undefined;
   const met = firstMet(faces, spotAt(BEFORE), toEye.map((axis) => 0 - axis) as unknown as Spot);
   if (met && BEFORE - met.far > below) {
     const { sort, of, building, corners } = met.face;

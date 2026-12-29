@@ -1,21 +1,7 @@
 // The three pictures of what covers the ground, pixel by pixel. Everything that lies there is laid flat into them, one thing
 // over the other. `cover.wgsl` reads them, and says how far they reach.
 //
-// It is laid as if all ground lay as high as the middle of the picture. In a picture of a roof the ground lies far below
-// that, and what covers it is laid much further up than it is seen. So these pictures go along with it, and their middle
-// lies where the ground is laid that the eye sees in the middle of its own.
-//
 // All of it is kept times how much of the pixel the thing covers.
-
-// Where something lies in these pictures, for whoever lays it there. `seen`: where the eye sees it.
-fn on_the_cover(seen: vec4f, eye: Eye) -> vec4f {
-  return vec4f((seen.xy - eye.cover_from / eye.reach * seen.w) / COVER_REACHES, 0.5 * seen.w, seen.w);
-}
-
-// The place in widths from the middle of the picture that lies there in these pictures. Their corners have -1 and 1.
-fn seen_on_cover(corner: vec2f, eye: Eye) -> vec2f {
-  return corner * COVER_REACHES * eye.reach + eye.cover_from;
-}
 
 struct Cover {
   // The root of its colour, as in filled.wgsl. Then how much of the pixel it covers.

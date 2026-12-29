@@ -392,11 +392,6 @@ export interface LandSeen {
   readonly under: number;
   /** How high its lowest and its highest places lie over the ball. */
   readonly between: readonly [low: number, high: number];
-  /**
-   * How high it lies over the middle of the picture where the eye sees it there: 0 in a picture of a place on the ground, and
-   * less than that in one of a roof. There is none where that middle shows nothing of this ground.
-   */
-  readonly overMiddle?: number;
   /** Where it ends. */
   readonly rim: RimSeen;
   /** All of one level, from the middle of the picture outward. */

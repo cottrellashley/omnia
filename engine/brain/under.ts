@@ -1,4 +1,3 @@
-import { directionOf } from '../../contract/directions.ts';
 import type { Id } from '../../contract/names.ts';
 import type { GroundOutside, LayerOutside, Substance } from '../../contract/outside.ts';
 import { NO_PLATE } from '../../contract/places.ts';
@@ -19,10 +18,11 @@ import {
   type StayNear,
   staysNear,
 } from './meets.ts';
+import { isOnIt, toTheGround } from './on-land.ts';
 import type { PlaceOnGround } from './over.ts';
-import { lineIn, onLine, outOfBall, type SightLine } from './sight-line.ts';
+import { lineIn, onLine, type SightLine } from './sight-line.ts';
 import type { Asked } from './standing.ts';
-import { lengthOf, minus, outOf, times, type Vector } from './vectors.ts';
+import { lengthOf, outOf, times, type Vector } from './vectors.ts';
 import { risenAt } from './widths.ts';
 
 /*
@@ -93,7 +93,7 @@ function underOn(
   const line = lineIn({ axes, at: ball.at }, ball.metre);
   const radius = ball.radius / ball.metre;
   const heights = heightsUnder(known, on, date);
-  const nearer = toTheGround(line, radius, on, heights.over);
+  const nearer = toTheGround(line, radius, ground, heights.over, on.there);
   const read = heights.read();
   if (nearer === undefined || !isOnIt(onLine(line, nearer), radius, on)) return undefined;
   const onGround = onLine(line, nearer);
@@ -195,50 +195,4 @@ function coverOf(
   if (material === undefined) return undefined;
   const state = states.findLast(({ from }) => !from || compareDates(from, date) <= 0)?.state;
   return { material, ...(state !== undefined && { state }) };
-}
-
-/** How many steps the line is followed in at most, from over the highest ground down to where it comes to it. */
-const STEPS = 48;
-/** How often the last of them is halved. What is left is less than any sample is large. */
-const HALVED = 24;
-
-/** How far before the middle of the picture the line comes to the ground, or nothing where it never does. */
-function toTheGround(
-  line: SightLine,
-  radius: number,
-  { ground }: GroundOnBall,
-  over: (place: Vector) => number | undefined,
-): number | undefined {
-  if (!ground.heights) return outOfBall(line, radius);
-  const { lowest, highest } = ground.heights;
-  const [from, to] = [outOfBall(line, radius + highest), outOfBall(line, radius + lowest)];
-  if (from === undefined || to === undefined) return undefined;
-  /** How high the line is over the ground. Where nothing is held yet, the ground is drawn as the ball itself. */
-  const high = (nearer: number) => {
-    const place = onLine(line, nearer);
-    return lengthOf(place) - radius - (over(place) ?? 0);
-  };
-  const step = (from - to) / STEPS;
-  let above = from;
-  let below = to;
-  for (let at = 1; at < STEPS; at += 1) {
-    const here = from - at * step;
-    if (high(here) <= 0) {
-      below = here;
-      break;
-    }
-    above = here;
-  }
-  for (let time = 0; time < HALVED; time += 1) {
-    const middle = (above + below) / 2;
-    if (high(middle) > 0) above = middle;
-    else below = middle;
-  }
-  return below;
-}
-
-/** Whether a place lies on a piece of ground, which is round. */
-function isOnIt(place: Vector, radius: number, { ground, place: { ground: middle } }: GroundOnBall): boolean {
-  const way = times(1 / lengthOf(place), place);
-  return lengthOf(minus(way, directionOf(middle))) * radius <= ground.across / 2;
 }

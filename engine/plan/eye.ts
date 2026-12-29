@@ -1,4 +1,3 @@
-import { coverFrom, type Reach } from './land.ts';
 import type { Plan, Spot } from './plan.ts';
 
 /**
@@ -18,8 +17,6 @@ export interface Sight {
   readonly inked: number;
   /** How many of the windows and lamps are lit: 0 by day, and 1 by night. Without this, none is. */
   readonly lit?: number;
-  /** Where the middle of the pictures of the cover lies, as `coverFrom` finds it. Without this, it is that of the picture. */
-  readonly cover?: Reach;
 }
 
 /** The sight of a plan, drawn in so many pixels. */
@@ -28,8 +25,7 @@ export function sightOf(plan: Plan, pixels: Sight['pixels']): Sight {
   const short = 2 * Math.min(across, down);
   const { perspective = 0 } = plan.eye ?? {};
   const drawn = drawnAt(plan);
-  const cover = coverFrom(plan, pixels);
-  return { reach: [across / short, down / short], pixels, perspective, drawn, inked: drawn, cover };
+  return { reach: [across / short, down / short], pixels, perspective, drawn, inked: drawn };
 }
 
 /** A globe goes over into ink and colour between these two widths, in radii of it. */
@@ -81,11 +77,11 @@ export function nearestOver({ centre, things }: Plan, { reach }: Sight, high: nu
 
 /** The numbers of a sight as the chip reads them. Something in the picture lies so far before its middle. */
 export function numbersOf(
-  { reach, pixels, perspective, drawn, inked, lit = 0, cover = [0, 0] }: Sight,
+  { reach, pixels, perspective, drawn, inked, lit = 0 }: Sight,
   nearest = 0,
 ): Float32Array<ArrayBuffer> {
   const depths = depthsFor(perspective, nearest);
-  return new Float32Array([...reach, ...pixels, ...depths, perspective, drawn, inked, lit, ...cover]);
+  return new Float32Array([...reach, ...pixels, ...depths, perspective, drawn, inked, lit, 0, 0]);
 }
 
 /** How deep the picture holds its own middle, and how fast that grows toward the eye. */

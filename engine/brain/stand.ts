@@ -108,8 +108,8 @@ export interface Stand extends Extent {
    */
   readonly high: number;
   /**
-   * How much nearer to the eye than that the width is told. Only a picture that a click left in perspective is told at
-   * another place than its own middle.
+   * How much nearer to the eye than that the width is told. A picture that a click left in perspective is told at another
+   * place than its own middle. So is one from close over high land, which is told where its line of sight comes to that.
    */
   readonly nearer: number;
   /** The ground that the subject lies on or has. */
@@ -293,6 +293,16 @@ function amongStars(view: View, meant: Meant, ground: Ground | undefined): Stand
     top,
     left,
   };
+}
+
+/**
+ * The same picture with its middle taken along the line of sight, so many metres toward the eye. Where a picture has no
+ * depth, all that is seen stays where it is.
+ */
+export function toldNearer(stand: Stand, by: number): Stand {
+  const { ground, nearer } = stand;
+  const near = ground && { ...ground.near, at: minus(ground.near.at, [0, 0, by]) };
+  return { ...stand, nearer: nearer + by, ...(near && { ground: { ...ground, near } }) };
 }
 
 /** Where something in space on the way is seen, from the middle of the picture. */
