@@ -26,6 +26,8 @@ struct Spot {
   square: f32,
   // The maps that say how warm and how wet it is there.
   climate: ClimateMaps,
+  // Of a body that gives light, how many times as hot it is as one whose light is white.
+  warmth: f32,
 }
 
 fn matt(colour: vec3f) -> Skin {

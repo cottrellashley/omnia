@@ -3,10 +3,12 @@
 #
 # The sample is a made-up corner of a town that holds one of nearly everything a town can have. The cook makes its pages,
 # and what comes of that is the key of the pack that fits. It is raised or lowered until its middle lies as high as town.yaml
-# places the town. README.md says how a pack is made.
+# places the town. CONTRIBUTING.md, "A whole city in a pack", says how a pack is made. "the one made last" is the key
+# of the pack that lies there now, or is on its way there. A test fails where a build would ask for another one.
 
 packs of: block:new-york/town
 lie at: https://github.com/cottrellashley/omnia/releases/download/new-york/
+the one made last: 86cef1ff9fcc6638
 licence: "Open Database License (ODbL) 1.0, https://opendatacommons.org/licenses/odbl/1-0/"
 sample:
   part: ground

@@ -1,0 +1,2289 @@
+# The great galaxies by name beyond our neighbours, out to 320 million light-years, and two clusters of galaxies.
+#
+# Where each of them lies, how large it is, how it leans and which way it turns is measured. Nobody tells where any of its
+# stars lies, and how its young stars and its dust are spread is an example of its kind. Places are given along the axes of
+# the Milky Way, which lies in the middle of the universe that we see. Each of them is drawn where it is today, at every
+# date. Up is the pole about which it turns eastward.
+#
+# How far a disc reaches is told by the edge that surveys measure. Half of its light lies within half of that.
+
+source: block:cosmos/walter-2008
+title: "THINGS: The HI Nearby Galaxy Survey"
+by: F. Walter and others, in The Astronomical Journal 136, 2563
+link: https://arxiv.org/abs/0810.2125
+licence: Facts. Only the numbers are used.
+credit: Walter and others, 2008
+
+---
+source: block:cosmos/sakhibov-2025
+title: On the nature of spiral arms in the interacting galaxy M51
+by: F. K. Sakhibov and others
+link: https://arxiv.org/abs/2504.08283
+licence: Facts. Only the numbers are used.
+credit: Sakhibov and others, 2025
+
+---
+source: block:cosmos/li-2022
+title: CAHA/PPAK Integral-field Spectroscopic Observations of M81 - I. Circumnuclear ionized gas
+by: Z. Li and others, in The Astrophysical Journal
+link: https://arxiv.org/abs/2111.06683
+licence: Facts. Only the numbers are used.
+credit: Li and others, 2022
+
+---
+source: block:cosmos/iye-2024
+title: Spin Parity of Spiral Galaxies IV - Differential Reddening of Globular Cluster Systems of Nearby Spiral Galaxies
+by: M. Iye and M. Yagi
+link: https://arxiv.org/abs/2407.05737
+licence: Facts. Only the numbers are used.
+credit: Iye and Yagi, 2024
+
+---
+source: block:cosmos/eibensteiner-2023
+title: Kinematic analysis of the super-extended HI disk of the nearby spiral galaxy M83
+by: C. Eibensteiner and others, in Astronomy and Astrophysics
+link: https://arxiv.org/abs/2304.02037
+licence: Facts. Only the numbers are used.
+credit: Eibensteiner and others, 2023
+
+---
+source: block:cosmos/gadotti-2012
+title: "Surprises in Image Decomposition of Edge-on Galaxies: does Sombrero have a (classical) bulge?"
+by: D. A. Gadotti and another, in Monthly Notices of the Royal Astronomical Society
+link: https://arxiv.org/abs/1101.2900
+licence: Facts. Only the numbers are used.
+credit: Gadotti and another, 2012
+
+---
+source: block:cosmos/krause-2006
+title: Radio polarization and sub-mm observations of the Sombrero galaxy (NGC 4594)
+by: M. Krause, R. Wielebinski and M. Dumke, in Astronomy and Astrophysics
+link: https://arxiv.org/abs/astro-ph/0510796
+licence: Facts. Only the numbers are used.
+credit: Krause, Wielebinski and Dumke, 2006
+
+---
+source: block:cosmos/quillen-2010
+title: The Warped Disk of Centaurus A from a radius of 2 to 6500 pc
+by: A. C. Quillen and others, in Publications of the Astronomical Society of Australia
+link: https://arxiv.org/abs/0912.0632
+licence: Facts. Only the numbers are used.
+credit: Quillen and others, 2010
+
+---
+source: block:cosmos/lang-2020
+title: "PHANGS CO kinematics: disk orientations and rotation curves at 150 pc resolution"
+by: P. Lang and others, in The Astrophysical Journal
+link: https://arxiv.org/abs/2005.11709
+licence: Facts. Only the numbers are used.
+credit: Lang and others, 2020
+
+---
+source: block:cosmos/blakeslee-2009
+title: The ACS Fornax Cluster Survey. V. Measurement and Recalibration of Surface Brightness Fluctuations and a Precise Value of the Fornax-Virgo Relative Distance
+by: J. P. Blakeslee and others, in The Astrophysical Journal 694, 556
+link: https://arxiv.org/abs/0901.1138
+licence: Facts. Only the numbers are used.
+credit: Blakeslee and others, 2009
+
+---
+source: block:cosmos/tamura-2006
+title: A Subaru/Suprime-Cam wide-field survey of globular cluster populations around M87 - I. Observation, data analysis, and luminosity function
+by: N. Tamura and others, in Monthly Notices of the Royal Astronomical Society
+link: https://arxiv.org/abs/astro-ph/0609067
+licence: Facts. Only the numbers are used.
+credit: Tamura and others, 2006
+
+---
+source: block:cosmos/known-galaxies
+title: "The great galaxies near to us: what is measured of each"
+by: Wikipedia, the pages on each of these galaxies and clusters, read on 29 December 2026
+link: https://en.wikipedia.org/wiki/List_of_galaxies
+licence: Facts. Only the numbers are used.
+credit: Wikipedia, after the papers that each page names
+
+---
+# The great spiral next to ours but one group on, 12 million light-years away. Two fine arms wind out of a large old middle.
+thing: block:cosmos/m81
+names:
+  - { name: "Bode's galaxy, M81", language: en }
+life: { start: { from: -13500000000, to: -12000000000 } }
+parent: block:cosmos/universe
+place: { point: [6.65e22, 5.159e22, -7.273e22] }
+frame: { lean: { by: 86.3, toward: 166.7 } }
+rank: 63
+reach:
+  grows: evenly
+  sizes:
+    - { date: -13200000000, metres: 5.04e19 }
+    - { date: -10500000000, metres: 2.52e20 }
+    - { date: -6000000000, metres: 5.4e20 }
+    - { date: 2000, metres: 7.2e20 }
+flow: [{ pace: 60000000 years }]
+evidence:
+  - { source: block:cosmos/walter-2008, sure: measured }
+  - { source: block:cosmos/li-2022, sure: measured, facts: [frame] }
+  - { source: block:cosmos/walter-2008, sure: worked out, facts: [reach] }
+  - { source: block:cosmos/van-dokkum-2013, sure: example, facts: [life, reach] }
+
+---
+part: swarm
+name: old giants
+of: block:cosmos/m81
+look: stars
+material: plasma
+seed: 201
+count: 670000000
+greatest: 1000
+each: { light: { watts: { least: 4e27, most: 4e30 }, kelvin: { least: 3800, most: 6200 } } }
+spread: { disc: { radius: 5.07e20, half: 1.8e20, thick: 7e18 } }
+rounds: { way: at one speed, period: 260000000 years, radius: 3e20 }
+there:
+  - { date: -13100000000, share: 0 }
+  - { date: -11000000000, share: 0.3 }
+  - { date: -8000000000, share: 0.8 }
+  - { date: 2000, share: 1 }
+evidence: [{ source: block:cosmos/walter-2008, sure: worked out }]
+
+---
+part: swarm
+name: stars of the middle
+of: block:cosmos/m81
+look: stars
+material: plasma
+seed: 202
+count: 570000000
+greatest: 1000
+each: { light: { watts: { least: 4e27, most: 4e30 }, kelvin: { least: 3700, most: 5200 } } }
+spread: { ball: { radius: 2e20, half: 3.4e19 } }
+there:
+  - { date: -13200000000, share: 0 }
+  - { date: -11500000000, share: 0.6 }
+  - { date: -9000000000, share: 1 }
+evidence: [{ source: block:cosmos/walter-2008, sure: worked out }]
+
+---
+part: swarm
+name: young stars
+of: block:cosmos/m81
+look: stars
+material: plasma
+seed: 203
+count: 130000000
+greatest: 50
+each: { light: { watts: { least: 2e27, most: 2e32 }, kelvin: { least: 5800, most: 22000 } } }
+spread:
+  disc:
+    radius: 4.29e20
+    hole: 3.9e19
+    half: 2.07e20
+    thick: 3.5e18
+    arms: { number: 2, pitch: 15, strength: 0.9, turn: { period: 230000000 years, zero: 2000-01-01 00:00 } }
+rounds: { way: at one speed, period: 260000000 years, radius: 3e20 }
+there:
+  - { date: -9500000000, share: 0 }
+  - { date: -7000000000, share: 1 }
+evidence: [{ source: block:cosmos/walter-2008, sure: example }]
+
+---
+part: swarm
+name: young clusters
+of: block:cosmos/m81
+look: crowds
+material: plasma
+seed: 204
+count: 2200
+greatest: 12
+each:
+  {
+    is: crowd,
+    radius: { least: 1e17, most: 1.2e18 },
+    light: { watts: { least: 3e31, most: 2.5e34 }, kelvin: { least: 6800, most: 22000 } },
+  }
+spread:
+  disc:
+    radius: 4.29e20
+    hole: 3.9e19
+    half: 2.157e20
+    thick: 2.8e18
+    arms: { number: 2, pitch: 15, strength: 0.95, turn: { period: 230000000 years, zero: 2000-01-01 00:00 } }
+rounds: { way: at one speed, period: 260000000 years, radius: 3e20 }
+there:
+  - { date: -9500000000, share: 0 }
+  - { date: -7000000000, share: 1 }
+evidence: [{ source: block:cosmos/walter-2008, sure: example }]
+
+---
+part: cloud
+name: blue light of the young stars
+of: block:cosmos/m81
+look: gas
+material: gas
+seed: 205
+rags: 0.6
+light: { watts: 1.774e36, kelvin: 24000 }
+spread:
+  disc:
+    radius: 4.29e20
+    hole: 3.9e19
+    half: 2.07e20
+    thick: 2.45e18
+    arms: { number: 2, pitch: 15, strength: 0.93, turn: { period: 230000000 years, zero: 2000-01-01 00:00 } }
+there:
+  - { date: -9500000000, share: 0 }
+  - { date: -7000000000, share: 1 }
+evidence: [{ source: block:cosmos/walter-2008, sure: example }]
+
+---
+part: cloud
+name: glowing hydrogen
+of: block:cosmos/m81
+look: gas
+material: gas
+seed: 206
+rags: 0.95
+light:
+  watts: 1.848e35
+  lines:
+    - { wave: 6.563e-7, share: 0.8 }
+    - { wave: 4.861e-7, share: 0.2 }
+spread:
+  disc:
+    radius: 3.705e20
+    hole: 5.46e19
+    half: 1.892e20
+    thick: 1.75e18
+    arms: { number: 2, pitch: 15, strength: 0.97, turn: { period: 230000000 years, zero: 2000-01-01 00:00 } }
+there:
+  - { date: -9500000000, share: 0 }
+  - { date: -7000000000, share: 1 }
+evidence: [{ source: block:cosmos/walter-2008, sure: example }]
+
+---
+part: cloud
+name: dust
+of: block:cosmos/m81
+look: dust
+material: dust
+seed: 207
+rags: 0.75
+dims: 0.5
+spread:
+  disc:
+    radius: 3.7e20
+    half: 1.842e20
+    thick: 2.4e18
+    arms: { number: 2, pitch: 15, strength: 0.85, turn: { period: 230000000 years, zero: 11500000 } }
+there:
+  - { date: -12600000000, share: 0 }
+  - { date: -9000000000, share: 1 }
+evidence: [{ source: block:cosmos/walter-2008, sure: example }]
+
+---
+# A small galaxy, seen from its edge, that M81 has shaken up. Stars are born in its heart so fast that their wind blows glowing
+# gas far out above and below it.
+thing: block:cosmos/m82
+names:
+  - { name: "The Cigar galaxy, M82", language: en }
+life: { start: { from: -13500000000, to: -12000000000 } }
+parent: block:cosmos/universe
+place: { point: [6.438e22, 5.117e22, -7.024e22] }
+frame: { lean: { by: 139.9, toward: -92.9 } }
+rank: 61
+reach:
+  grows: evenly
+  sizes:
+    - { date: -13200000000, metres: 1.54e19 }
+    - { date: -10500000000, metres: 7.7e19 }
+    - { date: -6000000000, metres: 1.65e20 }
+    - { date: 2000, metres: 2.2e20 }
+flow: [{ pace: 60000000 years }]
+evidence:
+  - { source: block:cosmos/known-galaxies, sure: measured }
+  - { source: block:cosmos/van-dokkum-2013, sure: example, facts: [life, reach] }
+
+---
+part: swarm
+name: old giants
+of: block:cosmos/m82
+look: stars
+material: plasma
+seed: 208
+count: 200000000
+greatest: 1000
+each: { light: { watts: { least: 4e27, most: 4e30 }, kelvin: { least: 3800, most: 6200 } } }
+spread: { disc: { radius: 2.47e20, half: 5.5e19, thick: 9e18 } }
+rounds: { way: at one speed, period: 90000000 years, radius: 6e19 }
+there:
+  - { date: -13100000000, share: 0 }
+  - { date: -11000000000, share: 0.3 }
+  - { date: -8000000000, share: 0.8 }
+  - { date: 2000, share: 1 }
+evidence: [{ source: block:cosmos/known-galaxies, sure: worked out }]
+
+---
+part: swarm
+name: young stars
+of: block:cosmos/m82
+look: stars
+material: plasma
+seed: 209
+count: 65000000
+greatest: 50
+each: { light: { watts: { least: 2e27, most: 2e32 }, kelvin: { least: 5800, most: 22000 } } }
+spread: { disc: { radius: 2.09e20, hole: 1.375e19, half: 6.325e19, thick: 4.5e18 } }
+rounds: { way: at one speed, period: 90000000 years, radius: 6e19 }
+there:
+  - { date: -9500000000, share: 0 }
+  - { date: -7000000000, share: 1 }
+evidence: [{ source: block:cosmos/known-galaxies, sure: example }]
+
+---
+part: swarm
+name: young clusters
+of: block:cosmos/m82
+look: crowds
+material: plasma
+seed: 210
+count: 830
+greatest: 12
+each:
+  {
+    is: crowd,
+    radius: { least: 1e17, most: 1.2e18 },
+    light: { watts: { least: 3e31, most: 2.5e34 }, kelvin: { least: 6800, most: 22000 } },
+  }
+spread: { disc: { radius: 2.09e20, hole: 1.375e19, half: 6.6e19, thick: 3.6e18 } }
+rounds: { way: at one speed, period: 90000000 years, radius: 6e19 }
+there:
+  - { date: -9500000000, share: 0 }
+  - { date: -7000000000, share: 1 }
+evidence: [{ source: block:cosmos/known-galaxies, sure: example }]
+
+---
+part: cloud
+name: blue light of the young stars
+of: block:cosmos/m82
+look: gas
+material: gas
+seed: 211
+rags: 0.6
+light: { watts: 1.056e36, kelvin: 24000 }
+spread: { disc: { radius: 2.09e20, hole: 1.375e19, half: 6.325e19, thick: 3.15e18 } }
+there:
+  - { date: -9500000000, share: 0 }
+  - { date: -7000000000, share: 1 }
+evidence: [{ source: block:cosmos/known-galaxies, sure: example }]
+
+---
+part: cloud
+name: glowing hydrogen
+of: block:cosmos/m82
+look: gas
+material: gas
+seed: 212
+rags: 0.95
+light:
+  watts: 6.6e34
+  lines:
+    - { wave: 6.563e-7, share: 0.8 }
+    - { wave: 4.861e-7, share: 0.2 }
+spread: { disc: { radius: 1.805e20, hole: 1.925e19, half: 6.325e19, thick: 2.25e18 } }
+there:
+  - { date: -9500000000, share: 0 }
+  - { date: -7000000000, share: 1 }
+evidence: [{ source: block:cosmos/known-galaxies, sure: example }]
+
+---
+part: cloud
+name: dust
+of: block:cosmos/m82
+look: dust
+material: dust
+seed: 213
+rags: 0.95
+dims: 0.85
+spread: { disc: { radius: 1.5e20, half: 5e19, thick: 4e18 } }
+there:
+  - { date: -12600000000, share: 0 }
+  - { date: -9000000000, share: 1 }
+evidence: [{ source: block:cosmos/known-galaxies, sure: example }]
+
+---
+# Its light goes over the two sides as two torn red plumes.
+part: cloud
+name: wind of the young stars
+of: block:cosmos/m82
+look: gas
+material: gas
+seed: 214
+rags: 0.95
+light:
+  watts: 1.6e35
+  lines:
+    - { wave: 6.563e-7, share: 0.92 }
+    - { wave: 4.861e-7, share: 0.08 }
+spread: { disc: { radius: 7e19, half: 2.6e19, thick: 3.4e19 } }
+there:
+  - { date: -200000000, share: 0 }
+  - { date: -30000000, share: 1 }
+evidence: [{ source: block:cosmos/known-galaxies, sure: worked out }]
+
+---
+# A great ball of old stars that has swallowed a spiral. What is left of that lies round it as a torn band of dust, in which new
+# stars are born.
+thing: block:cosmos/centaurus-a
+names:
+  - { name: Centaurus A, language: en }
+life: { start: { from: -13600000000, to: -12800000000 } }
+parent: block:cosmos/universe
+place: { point: [-7.011e22, -8.531e22, -3.898e22] }
+frame: { lean: { by: 30.6, toward: -87.4 } }
+rank: 62
+reach:
+  grows: evenly
+  sizes:
+    - { date: -13200000000, metres: 5.54e19 }
+    - { date: -11000000000, metres: 1.73e20 }
+    - { date: -8000000000, metres: 3.81e20 }
+    - { date: 2000, metres: 6.92e20 }
+flow: [{ pace: 60000000 years }]
+evidence:
+  - { source: block:cosmos/known-galaxies, sure: measured }
+  - { source: block:cosmos/quillen-2010, sure: measured, facts: [frame] }
+  - { source: block:cosmos/van-dokkum-2013, sure: example, facts: [life, reach] }
+
+---
+part: swarm
+name: old giants
+of: block:cosmos/centaurus-a
+look: stars
+material: plasma
+seed: 215
+count: 33000000
+greatest: 1000
+each: { light: { watts: { least: 4e27, most: 4e30 }, kelvin: { least: 3800, most: 6200 } } }
+spread: { disc: { radius: 2.73e20, half: 1.25e20, thick: 6e18 } }
+rounds: { way: at one speed, period: 130000000 years, radius: 1.5e20 }
+there:
+  - { date: -13100000000, share: 0 }
+  - { date: -11000000000, share: 0.3 }
+  - { date: -8000000000, share: 0.8 }
+  - { date: 2000, share: 1 }
+evidence: [{ source: block:cosmos/quillen-2010, sure: worked out }]
+
+---
+part: swarm
+name: stars of the heart
+of: block:cosmos/centaurus-a
+look: stars
+material: plasma
+seed: 216
+count: 970000000
+greatest: 1000
+each: { light: { watts: { least: 4e27, most: 4e30 }, kelvin: { least: 3700, most: 5400 } } }
+spread: { ball: { radius: 5.19e20, half: 6.228e19 } }
+there:
+  - { date: -13200000000, share: 0 }
+  - { date: -11500000000, share: 0.6 }
+  - { date: -9000000000, share: 1 }
+evidence: [{ source: block:cosmos/quillen-2010, sure: worked out }]
+
+---
+part: swarm
+name: stars of the halo
+of: block:cosmos/centaurus-a
+look: stars
+material: plasma
+seed: 217
+count: 1400000000
+greatest: 1000
+each: { light: { watts: { least: 4e27, most: 4e30 }, kelvin: { least: 3700, most: 5400 } } }
+spread: { ball: { radius: 9e20, half: 3.633e20 } }
+there:
+  - { date: -13100000000, share: 0 }
+  - { date: -11000000000, share: 0.3 }
+  - { date: -8000000000, share: 0.8 }
+  - { date: 2000, share: 1 }
+evidence: [{ source: block:cosmos/quillen-2010, sure: worked out }]
+
+---
+part: swarm
+name: young stars
+of: block:cosmos/centaurus-a
+look: stars
+material: plasma
+seed: 218
+count: 63000000
+greatest: 50
+each: { light: { watts: { least: 2e27, most: 2e32 }, kelvin: { least: 5800, most: 22000 } } }
+spread: { disc: { radius: 2.31e20, hole: 2.1e19, half: 1.162e20, thick: 3e18 } }
+rounds: { way: at one speed, period: 130000000 years, radius: 1.5e20 }
+there:
+  - { date: -9500000000, share: 0 }
+  - { date: -7000000000, share: 1 }
+evidence: [{ source: block:cosmos/quillen-2010, sure: example }]
+
+---
+part: swarm
+name: young clusters
+of: block:cosmos/centaurus-a
+look: crowds
+material: plasma
+seed: 219
+count: 790
+greatest: 12
+each:
+  {
+    is: crowd,
+    radius: { least: 1e17, most: 1.2e18 },
+    light: { watts: { least: 3e31, most: 2.5e34 }, kelvin: { least: 6800, most: 22000 } },
+  }
+spread: { disc: { radius: 2.31e20, hole: 2.1e19, half: 1.162e20, thick: 2.4e18 } }
+rounds: { way: at one speed, period: 130000000 years, radius: 1.5e20 }
+there:
+  - { date: -9500000000, share: 0 }
+  - { date: -7000000000, share: 1 }
+evidence: [{ source: block:cosmos/quillen-2010, sure: example }]
+
+---
+part: cloud
+name: blue light of the young stars
+of: block:cosmos/centaurus-a
+look: gas
+material: gas
+seed: 220
+rags: 0.6
+light: { watts: 1.028e36, kelvin: 24000 }
+spread: { disc: { radius: 2.31e20, hole: 2.1e19, half: 1.162e20, thick: 2.1e18 } }
+there:
+  - { date: -9500000000, share: 0 }
+  - { date: -7000000000, share: 1 }
+evidence: [{ source: block:cosmos/quillen-2010, sure: example }]
+
+---
+part: cloud
+name: glowing hydrogen
+of: block:cosmos/centaurus-a
+look: gas
+material: gas
+seed: 221
+rags: 0.95
+light:
+  watts: 1.285e35
+  lines:
+    - { wave: 6.563e-7, share: 0.8 }
+    - { wave: 4.861e-7, share: 0.2 }
+spread: { disc: { radius: 1.995e20, hole: 2.94e19, half: 1.019e20, thick: 1.5e18 } }
+there:
+  - { date: -9500000000, share: 0 }
+  - { date: -7000000000, share: 1 }
+evidence: [{ source: block:cosmos/quillen-2010, sure: example }]
+
+---
+part: cloud
+name: dust
+of: block:cosmos/centaurus-a
+look: dust
+material: dust
+seed: 222
+rags: 0.75
+dims: 0.95
+spread: { disc: { radius: 2.9e20, half: 1.444e20, thick: 1.1e19 } }
+there:
+  - { date: -12600000000, share: 0 }
+  - { date: -9000000000, share: 1 }
+evidence: [{ source: block:cosmos/quillen-2010, sure: example }]
+
+---
+part: swarm
+name: old clusters
+of: block:cosmos/centaurus-a
+look: stars
+material: plasma
+seed: 223
+count: 1300
+greatest: 26
+each:
+  {
+    radius: { least: 5e16, most: 6e17 },
+    light: { watts: { least: 1e30, most: 8e32 }, kelvin: { least: 4500, most: 6400 } },
+  }
+spread: { ball: { radius: 1.6e21, half: 2.6e20 } }
+there:
+  - { date: -13200000000, share: 0 }
+  - { date: -11500000000, share: 0.6 }
+  - { date: -9000000000, share: 1 }
+evidence: [{ source: block:cosmos/quillen-2010, sure: worked out }]
+
+---
+# A dusty spiral, seen nearly from its edge, in which stars are born faster than in ours.
+thing: block:cosmos/sculptor-galaxy
+names:
+  - { name: The Sculptor galaxy, language: en }
+life: { start: { from: -13500000000, to: -12000000000 } }
+parent: block:cosmos/universe
+place: { point: [7.449e20, 3.805e21, 1.079e23] }
+frame: { lean: { by: 80.0, toward: 95.4 } }
+rank: 60
+reach:
+  grows: evenly
+  sizes:
+    - { date: -13200000000, metres: 5.32e19 }
+    - { date: -10500000000, metres: 2.66e20 }
+    - { date: -6000000000, metres: 5.7e20 }
+    - { date: 2000, metres: 7.6e20 }
+flow: [{ pace: 60000000 years }]
+evidence:
+  - { source: block:cosmos/known-galaxies, sure: measured }
+  - { source: block:cosmos/iye-2024, sure: measured, facts: [frame] }
+  - { source: block:cosmos/van-dokkum-2013, sure: example, facts: [life, reach] }
+
+---
+part: swarm
+name: old giants
+of: block:cosmos/sculptor-galaxy
+look: stars
+material: plasma
+seed: 224
+count: 710000000
+greatest: 1000
+each: { light: { watts: { least: 4e27, most: 4e30 }, kelvin: { least: 3800, most: 6200 } } }
+spread: { disc: { radius: 5.46e20, half: 1.9e20, thick: 7e18 } }
+rounds: { way: at one speed, period: 230000000 years, radius: 2.8e20 }
+there:
+  - { date: -13100000000, share: 0 }
+  - { date: -11000000000, share: 0.3 }
+  - { date: -8000000000, share: 0.8 }
+  - { date: 2000, share: 1 }
+evidence: [{ source: block:cosmos/known-galaxies, sure: worked out }]
+
+---
+part: swarm
+name: stars of the middle
+of: block:cosmos/sculptor-galaxy
+look: stars
+material: plasma
+seed: 225
+count: 140000000
+greatest: 1000
+each: { light: { watts: { least: 4e27, most: 4e30 }, kelvin: { least: 3700, most: 5200 } } }
+spread: { ball: { radius: 1.2e20, half: 1.6e19 } }
+there:
+  - { date: -13200000000, share: 0 }
+  - { date: -11500000000, share: 0.6 }
+  - { date: -9000000000, share: 1 }
+evidence: [{ source: block:cosmos/known-galaxies, sure: worked out }]
+
+---
+part: swarm
+name: young stars
+of: block:cosmos/sculptor-galaxy
+look: stars
+material: plasma
+seed: 226
+count: 220000000
+greatest: 50
+each: { light: { watts: { least: 2e27, most: 2e32 }, kelvin: { least: 5800, most: 22000 } } }
+spread:
+  disc:
+    radius: 4.62e20
+    hole: 4.2e19
+    half: 2.185e20
+    thick: 3.5e18
+    arms: { number: 2, pitch: 18, strength: 0.75, turn: { period: 220000000 years, zero: 2000-01-01 00:00 } }
+rounds: { way: at one speed, period: 230000000 years, radius: 2.8e20 }
+there:
+  - { date: -9500000000, share: 0 }
+  - { date: -7000000000, share: 1 }
+evidence: [{ source: block:cosmos/known-galaxies, sure: example }]
+
+---
+part: swarm
+name: young clusters
+of: block:cosmos/sculptor-galaxy
+look: crowds
+material: plasma
+seed: 227
+count: 4800
+greatest: 12
+each:
+  {
+    is: crowd,
+    radius: { least: 1e17, most: 1.2e18 },
+    light: { watts: { least: 3e31, most: 2.5e34 }, kelvin: { least: 6800, most: 22000 } },
+  }
+spread:
+  disc:
+    radius: 4.62e20
+    hole: 4.2e19
+    half: 2.28e20
+    thick: 2.8e18
+    arms: { number: 2, pitch: 18, strength: 0.8, turn: { period: 220000000 years, zero: 2000-01-01 00:00 } }
+rounds: { way: at one speed, period: 230000000 years, radius: 2.8e20 }
+there:
+  - { date: -9500000000, share: 0 }
+  - { date: -7000000000, share: 1 }
+evidence: [{ source: block:cosmos/known-galaxies, sure: example }]
+
+---
+part: cloud
+name: blue light of the young stars
+of: block:cosmos/sculptor-galaxy
+look: gas
+material: gas
+seed: 228
+rags: 0.6
+light: { watts: 2.808e36, kelvin: 24000 }
+spread:
+  disc:
+    radius: 4.62e20
+    hole: 4.2e19
+    half: 2.185e20
+    thick: 2.45e18
+    arms: { number: 2, pitch: 18, strength: 0.78, turn: { period: 220000000 years, zero: 2000-01-01 00:00 } }
+there:
+  - { date: -9500000000, share: 0 }
+  - { date: -7000000000, share: 1 }
+evidence: [{ source: block:cosmos/known-galaxies, sure: example }]
+
+---
+part: cloud
+name: glowing hydrogen
+of: block:cosmos/sculptor-galaxy
+look: gas
+material: gas
+seed: 229
+rags: 0.95
+light:
+  watts: 3.51e35
+  lines:
+    - { wave: 6.563e-7, share: 0.8 }
+    - { wave: 4.861e-7, share: 0.2 }
+spread:
+  disc:
+    radius: 3.99e20
+    hole: 5.88e19
+    half: 2.038e20
+    thick: 1.75e18
+    arms: { number: 2, pitch: 18, strength: 0.83, turn: { period: 220000000 years, zero: 2000-01-01 00:00 } }
+there:
+  - { date: -9500000000, share: 0 }
+  - { date: -7000000000, share: 1 }
+evidence: [{ source: block:cosmos/known-galaxies, sure: example }]
+
+---
+part: cloud
+name: dust
+of: block:cosmos/sculptor-galaxy
+look: dust
+material: dust
+seed: 230
+rags: 0.9
+dims: 0.7
+spread:
+  disc:
+    radius: 4e20
+    half: 1.8e20
+    thick: 3.4e18
+    arms: { number: 2, pitch: 18, strength: 0.7, turn: { period: 220000000 years, zero: 11000000 } }
+there:
+  - { date: -12600000000, share: 0 }
+  - { date: -9000000000, share: 1 }
+evidence: [{ source: block:cosmos/known-galaxies, sure: example }]
+
+---
+# A spiral with a bar, seen from above. Its arms are full of red clouds in which stars are born.
+thing: block:cosmos/m83
+names:
+  - { name: "The Southern Pinwheel, M83", language: en }
+life: { start: { from: -13500000000, to: -12000000000 } }
+parent: block:cosmos/universe
+place: { point: [-8.243e22, -8.389e22, -7.353e22] }
+frame: { lean: { by: 140.6, toward: -114.1 } }
+rank: 60
+reach:
+  grows: evenly
+  sizes:
+    - { date: -13200000000, metres: 4.48e19 }
+    - { date: -10500000000, metres: 2.24e20 }
+    - { date: -6000000000, metres: 4.8e20 }
+    - { date: 2000, metres: 6.4e20 }
+flow: [{ pace: 60000000 years }]
+evidence:
+  - { source: block:cosmos/walter-2008, sure: measured }
+  - { source: block:cosmos/eibensteiner-2023, sure: measured, facts: [frame] }
+  - { source: block:cosmos/walter-2008, sure: worked out, facts: [reach] }
+  - { source: block:cosmos/van-dokkum-2013, sure: example, facts: [life, reach] }
+
+---
+part: swarm
+name: old giants
+of: block:cosmos/m83
+look: stars
+material: plasma
+seed: 231
+count: 570000000
+greatest: 1000
+each: { light: { watts: { least: 4e27, most: 4e30 }, kelvin: { least: 3800, most: 6200 } } }
+spread: { disc: { radius: 4.29e20, half: 1.6e20, thick: 6e18 } }
+rounds: { way: at one speed, period: 210000000 years, radius: 2.2e20 }
+there:
+  - { date: -13100000000, share: 0 }
+  - { date: -11000000000, share: 0.3 }
+  - { date: -8000000000, share: 0.8 }
+  - { date: 2000, share: 1 }
+evidence: [{ source: block:cosmos/walter-2008, sure: worked out }]
+
+---
+part: swarm
+name: stars of the middle
+of: block:cosmos/m83
+look: stars
+material: plasma
+seed: 232
+count: 150000000
+greatest: 1000
+each: { light: { watts: { least: 4e27, most: 4e30 }, kelvin: { least: 3700, most: 5200 } } }
+spread: { ball: { radius: 1e20, half: 1.4e19 } }
+there:
+  - { date: -13200000000, share: 0 }
+  - { date: -11500000000, share: 0.6 }
+  - { date: -9000000000, share: 1 }
+evidence: [{ source: block:cosmos/walter-2008, sure: worked out }]
+
+---
+part: swarm
+name: young stars
+of: block:cosmos/m83
+look: stars
+material: plasma
+seed: 233
+count: 220000000
+greatest: 50
+each: { light: { watts: { least: 2e27, most: 2e32 }, kelvin: { least: 5800, most: 22000 } } }
+spread:
+  disc:
+    radius: 3.63e20
+    hole: 3.3e19
+    half: 1.825e20
+    thick: 3e18
+    arms: { number: 2, pitch: 16, strength: 0.93, turn: { period: 200000000 years, zero: 2000-01-01 00:00 } }
+rounds: { way: at one speed, period: 210000000 years, radius: 2.2e20 }
+there:
+  - { date: -9500000000, share: 0 }
+  - { date: -7000000000, share: 1 }
+evidence: [{ source: block:cosmos/walter-2008, sure: example }]
+
+---
+part: swarm
+name: young clusters
+of: block:cosmos/m83
+look: crowds
+material: plasma
+seed: 234
+count: 4700
+greatest: 12
+each:
+  {
+    is: crowd,
+    radius: { least: 1e17, most: 1.2e18 },
+    light: { watts: { least: 3e31, most: 2.5e34 }, kelvin: { least: 6800, most: 22000 } },
+  }
+spread:
+  disc:
+    radius: 3.63e20
+    hole: 3.3e19
+    half: 1.825e20
+    thick: 2.4e18
+    arms: { number: 2, pitch: 16, strength: 0.97, turn: { period: 200000000 years, zero: 2000-01-01 00:00 } }
+rounds: { way: at one speed, period: 210000000 years, radius: 2.2e20 }
+there:
+  - { date: -9500000000, share: 0 }
+  - { date: -7000000000, share: 1 }
+evidence: [{ source: block:cosmos/walter-2008, sure: example }]
+
+---
+part: cloud
+name: blue light of the young stars
+of: block:cosmos/m83
+look: gas
+material: gas
+seed: 235
+rags: 0.6
+light: { watts: 2.788e36, kelvin: 24000 }
+spread:
+  disc:
+    radius: 3.63e20
+    hole: 3.3e19
+    half: 1.825e20
+    thick: 2.1e18
+    arms: { number: 2, pitch: 16, strength: 0.96, turn: { period: 200000000 years, zero: 2000-01-01 00:00 } }
+there:
+  - { date: -9500000000, share: 0 }
+  - { date: -7000000000, share: 1 }
+evidence: [{ source: block:cosmos/walter-2008, sure: example }]
+
+---
+part: cloud
+name: glowing hydrogen
+of: block:cosmos/m83
+look: gas
+material: gas
+seed: 236
+rags: 0.95
+light:
+  watts: 5.227e35
+  lines:
+    - { wave: 6.563e-7, share: 0.8 }
+    - { wave: 4.861e-7, share: 0.2 }
+spread:
+  disc:
+    radius: 3.135e20
+    hole: 4.62e19
+    half: 1.601e20
+    thick: 1.5e18
+    arms: { number: 2, pitch: 16, strength: 0.97, turn: { period: 200000000 years, zero: 2000-01-01 00:00 } }
+there:
+  - { date: -9500000000, share: 0 }
+  - { date: -7000000000, share: 1 }
+evidence: [{ source: block:cosmos/walter-2008, sure: example }]
+
+---
+part: cloud
+name: dust
+of: block:cosmos/m83
+look: dust
+material: dust
+seed: 237
+rags: 0.85
+dims: 0.6
+spread:
+  disc:
+    radius: 3.2e20
+    half: 1.593e20
+    thick: 2.4e18
+    arms: { number: 2, pitch: 16, strength: 0.88, turn: { period: 200000000 years, zero: 10000000 } }
+there:
+  - { date: -12600000000, share: 0 }
+  - { date: -9000000000, share: 1 }
+evidence: [{ source: block:cosmos/walter-2008, sure: example }]
+
+---
+# A spiral far wider than ours, seen from right above. Its thin arms are dotted with the largest clouds of newborn stars that are
+# known near to us.
+thing: block:cosmos/pinwheel
+names:
+  - { name: "The Pinwheel galaxy, M101", language: en }
+life: { start: { from: -13500000000, to: -12000000000 } }
+parent: block:cosmos/universe
+place: { point: [2.423e22, 1.124e23, -1.973e23] }
+frame: { lean: { by: 36.3, toward: -133.3 } }
+rank: 64
+reach:
+  grows: evenly
+  sizes:
+    - { date: -13200000000, metres: 8.68e19 }
+    - { date: -10500000000, metres: 4.34e20 }
+    - { date: -6000000000, metres: 9.3e20 }
+    - { date: 2000, metres: 1.24e21 }
+flow: [{ pace: 60000000 years }]
+evidence:
+  - { source: block:cosmos/walter-2008, sure: measured }
+  - { source: block:cosmos/walter-2008, sure: worked out, facts: [frame, reach] }
+  - { source: block:cosmos/van-dokkum-2013, sure: example, facts: [life, reach] }
+
+---
+part: swarm
+name: old giants
+of: block:cosmos/pinwheel
+look: stars
+material: plasma
+seed: 238
+count: 1200000000
+greatest: 1000
+each: { light: { watts: { least: 4e27, most: 4e30 }, kelvin: { least: 3800, most: 6200 } } }
+spread: { disc: { radius: 9.62e20, half: 3.1e20, thick: 7e18 } }
+rounds: { way: at one speed, period: 400000000 years, radius: 5e20 }
+there:
+  - { date: -13100000000, share: 0 }
+  - { date: -11000000000, share: 0.3 }
+  - { date: -8000000000, share: 0.8 }
+  - { date: 2000, share: 1 }
+evidence: [{ source: block:cosmos/walter-2008, sure: worked out }]
+
+---
+part: swarm
+name: stars of the middle
+of: block:cosmos/pinwheel
+look: stars
+material: plasma
+seed: 239
+count: 140000000
+greatest: 1000
+each: { light: { watts: { least: 4e27, most: 4e30 }, kelvin: { least: 3700, most: 5200 } } }
+spread: { ball: { radius: 1.2e20, half: 1.6e19 } }
+there:
+  - { date: -13200000000, share: 0 }
+  - { date: -11500000000, share: 0.6 }
+  - { date: -9000000000, share: 1 }
+evidence: [{ source: block:cosmos/walter-2008, sure: worked out }]
+
+---
+part: swarm
+name: young stars
+of: block:cosmos/pinwheel
+look: stars
+material: plasma
+seed: 240
+count: 690000000
+greatest: 50
+each: { light: { watts: { least: 2e27, most: 2e32 }, kelvin: { least: 5800, most: 22000 } } }
+spread:
+  disc:
+    radius: 8.14e20
+    hole: 7.4e19
+    half: 3.565e20
+    thick: 3.5e18
+    arms: { number: 3, pitch: 22, strength: 0.88, turn: { period: 330000000 years, zero: 2000-01-01 00:00 } }
+rounds: { way: at one speed, period: 400000000 years, radius: 5e20 }
+there:
+  - { date: -9500000000, share: 0 }
+  - { date: -7000000000, share: 1 }
+evidence: [{ source: block:cosmos/walter-2008, sure: example }]
+
+---
+part: swarm
+name: young clusters
+of: block:cosmos/pinwheel
+look: crowds
+material: plasma
+seed: 241
+count: 21000
+greatest: 12
+each:
+  {
+    is: crowd,
+    radius: { least: 1e17, most: 1.2e18 },
+    light: { watts: { least: 3e31, most: 2.5e34 }, kelvin: { least: 6800, most: 22000 } },
+  }
+spread:
+  disc:
+    radius: 8.14e20
+    hole: 7.4e19
+    half: 3.72e20
+    thick: 2.8e18
+    arms: { number: 3, pitch: 22, strength: 0.93, turn: { period: 330000000 years, zero: 2000-01-01 00:00 } }
+rounds: { way: at one speed, period: 400000000 years, radius: 5e20 }
+there:
+  - { date: -9500000000, share: 0 }
+  - { date: -7000000000, share: 1 }
+evidence: [{ source: block:cosmos/walter-2008, sure: example }]
+
+---
+part: cloud
+name: blue light of the young stars
+of: block:cosmos/pinwheel
+look: gas
+material: gas
+seed: 242
+rags: 0.6
+light: { watts: 7.351e36, kelvin: 24000 }
+spread:
+  disc:
+    radius: 8.14e20
+    hole: 7.4e19
+    half: 3.565e20
+    thick: 2.45e18
+    arms: { number: 3, pitch: 22, strength: 0.91, turn: { period: 330000000 years, zero: 2000-01-01 00:00 } }
+there:
+  - { date: -9500000000, share: 0 }
+  - { date: -7000000000, share: 1 }
+evidence: [{ source: block:cosmos/walter-2008, sure: example }]
+
+---
+part: cloud
+name: glowing hydrogen
+of: block:cosmos/pinwheel
+look: gas
+material: gas
+seed: 243
+rags: 0.95
+light:
+  watts: 1.378e36
+  lines:
+    - { wave: 6.563e-7, share: 0.8 }
+    - { wave: 4.861e-7, share: 0.2 }
+spread:
+  disc:
+    radius: 7.03e20
+    hole: 1.036e20
+    half: 3.565e20
+    thick: 1.75e18
+    arms: { number: 3, pitch: 22, strength: 0.96, turn: { period: 330000000 years, zero: 2000-01-01 00:00 } }
+there:
+  - { date: -9500000000, share: 0 }
+  - { date: -7000000000, share: 1 }
+evidence: [{ source: block:cosmos/walter-2008, sure: example }]
+
+---
+part: cloud
+name: dust
+of: block:cosmos/pinwheel
+look: dust
+material: dust
+seed: 244
+rags: 0.85
+dims: 0.4
+spread:
+  disc:
+    radius: 6.5e20
+    half: 2.8e20
+    thick: 2.6e18
+    arms: { number: 3, pitch: 22, strength: 0.83, turn: { period: 330000000 years, zero: 11000000 } }
+there:
+  - { date: -12600000000, share: 0 }
+  - { date: -9000000000, share: 1 }
+evidence: [{ source: block:cosmos/walter-2008, sure: example }]
+
+---
+# The first spiral that anybody saw as one, in 1845. A small galaxy goes by at the end of one of its arms, and its pull has drawn
+# the two arms as clear as they are.
+thing: block:cosmos/whirlpool
+names:
+  - { name: "The Whirlpool galaxy, M51", language: en }
+life: { start: { from: -13500000000, to: -12000000000 } }
+parent: block:cosmos/universe
+place: { point: [2.303e22, 8.591e22, -2.263e23] }
+frame: { lean: { by: 39.9, toward: -73.1 } }
+rank: 66
+reach:
+  grows: evenly
+  sizes:
+    - { date: -13200000000, metres: 4.9e19 }
+    - { date: -10500000000, metres: 2.45e20 }
+    - { date: -6000000000, metres: 5.25e20 }
+    - { date: 2000, metres: 7e20 }
+flow: [{ pace: 60000000 years }]
+evidence:
+  - { source: block:cosmos/sakhibov-2025, sure: measured }
+  - { source: block:cosmos/walter-2008, sure: worked out, facts: [reach] }
+  - { source: block:cosmos/van-dokkum-2013, sure: example, facts: [life, reach] }
+
+---
+part: swarm
+name: old giants
+of: block:cosmos/whirlpool
+look: stars
+material: plasma
+seed: 245
+count: 850000000
+greatest: 1000
+each: { light: { watts: { least: 4e27, most: 4e30 }, kelvin: { least: 3800, most: 6200 } } }
+spread: { disc: { radius: 5.07e20, half: 1.75e20, thick: 6e18 } }
+rounds: { way: at one speed, period: 190000000 years, radius: 2.4e20 }
+there:
+  - { date: -13100000000, share: 0 }
+  - { date: -11000000000, share: 0.3 }
+  - { date: -8000000000, share: 0.8 }
+  - { date: 2000, share: 1 }
+evidence: [{ source: block:cosmos/sakhibov-2025, sure: worked out }]
+
+---
+part: swarm
+name: stars of the middle
+of: block:cosmos/whirlpool
+look: stars
+material: plasma
+seed: 246
+count: 210000000
+greatest: 1000
+each: { light: { watts: { least: 4e27, most: 4e30 }, kelvin: { least: 3700, most: 5200 } } }
+spread: { ball: { radius: 1.1e20, half: 1.6e19 } }
+there:
+  - { date: -13200000000, share: 0 }
+  - { date: -11500000000, share: 0.6 }
+  - { date: -9000000000, share: 1 }
+evidence: [{ source: block:cosmos/sakhibov-2025, sure: worked out }]
+
+---
+part: swarm
+name: young stars
+of: block:cosmos/whirlpool
+look: stars
+material: plasma
+seed: 247
+count: 440000000
+greatest: 50
+each: { light: { watts: { least: 2e27, most: 2e32 }, kelvin: { least: 5800, most: 22000 } } }
+spread:
+  disc:
+    radius: 4.29e20
+    hole: 3.9e19
+    half: 2.013e20
+    thick: 3e18
+    arms: { number: 2, pitch: 20, strength: 0.97, turn: { period: 180000000 years, zero: 2000-01-01 00:00 } }
+rounds: { way: at one speed, period: 190000000 years, radius: 2.4e20 }
+there:
+  - { date: -9500000000, share: 0 }
+  - { date: -7000000000, share: 1 }
+evidence: [{ source: block:cosmos/sakhibov-2025, sure: example }]
+
+---
+part: swarm
+name: young clusters
+of: block:cosmos/whirlpool
+look: crowds
+material: plasma
+seed: 248
+count: 12000
+greatest: 12
+each:
+  {
+    is: crowd,
+    radius: { least: 1e17, most: 1.2e18 },
+    light: { watts: { least: 3e31, most: 2.5e34 }, kelvin: { least: 6800, most: 22000 } },
+  }
+spread:
+  disc:
+    radius: 4.29e20
+    hole: 3.9e19
+    half: 2.1e20
+    thick: 2.4e18
+    arms: { number: 2, pitch: 20, strength: 0.97, turn: { period: 180000000 years, zero: 2000-01-01 00:00 } }
+rounds: { way: at one speed, period: 190000000 years, radius: 2.4e20 }
+there:
+  - { date: -9500000000, share: 0 }
+  - { date: -7000000000, share: 1 }
+evidence: [{ source: block:cosmos/sakhibov-2025, sure: example }]
+
+---
+part: cloud
+name: blue light of the young stars
+of: block:cosmos/whirlpool
+look: gas
+material: gas
+seed: 249
+rags: 0.6
+light: { watts: 4.925e36, kelvin: 24000 }
+spread:
+  disc:
+    radius: 4.29e20
+    hole: 3.9e19
+    half: 2.013e20
+    thick: 2.1e18
+    arms: { number: 2, pitch: 20, strength: 0.97, turn: { period: 180000000 years, zero: 2000-01-01 00:00 } }
+there:
+  - { date: -9500000000, share: 0 }
+  - { date: -7000000000, share: 1 }
+evidence: [{ source: block:cosmos/sakhibov-2025, sure: example }]
+
+---
+part: cloud
+name: glowing hydrogen
+of: block:cosmos/whirlpool
+look: gas
+material: gas
+seed: 250
+rags: 0.95
+light:
+  watts: 1.026e36
+  lines:
+    - { wave: 6.563e-7, share: 0.8 }
+    - { wave: 4.861e-7, share: 0.2 }
+spread:
+  disc:
+    radius: 3.705e20
+    hole: 5.46e19
+    half: 1.892e20
+    thick: 1.5e18
+    arms: { number: 2, pitch: 20, strength: 0.97, turn: { period: 180000000 years, zero: 2000-01-01 00:00 } }
+there:
+  - { date: -9500000000, share: 0 }
+  - { date: -7000000000, share: 1 }
+evidence: [{ source: block:cosmos/sakhibov-2025, sure: example }]
+
+---
+part: cloud
+name: dust
+of: block:cosmos/whirlpool
+look: dust
+material: dust
+seed: 251
+rags: 0.8
+dims: 0.66
+spread:
+  disc:
+    radius: 3.7e20
+    half: 1.7e20
+    thick: 2.4e18
+    arms: { number: 2, pitch: 20, strength: 0.92, turn: { period: 180000000 years, zero: 9000000 } }
+there:
+  - { date: -12600000000, share: 0 }
+  - { date: -9000000000, share: 1 }
+evidence: [{ source: block:cosmos/sakhibov-2025, sure: example }]
+
+---
+# The small galaxy that goes by the Whirlpool. It lies a little behind that.
+thing: block:cosmos/ngc-5195
+names:
+  - { name: NGC 5195, language: en }
+life: { start: { from: -13600000000, to: -12800000000 } }
+parent: block:cosmos/universe
+place: { point: [2.32e22, 8.634e22, -2.266e23] }
+rank: 46
+reach:
+  grows: evenly
+  sizes:
+    - { date: -13200000000, metres: 1.47e19 }
+    - { date: -11000000000, metres: 4.6e19 }
+    - { date: -8000000000, metres: 1.01e20 }
+    - { date: 2000, metres: 1.84e20 }
+flow: [{ pace: 60000000 years }]
+evidence:
+  - { source: block:cosmos/known-galaxies, sure: measured, facts: [place] }
+  - { source: block:cosmos/known-galaxies, sure: worked out }
+  - { source: block:cosmos/van-dokkum-2013, sure: example, facts: [life, reach] }
+
+---
+part: swarm
+name: stars of the heart
+of: block:cosmos/ngc-5195
+look: stars
+material: plasma
+seed: 252
+count: 270000000
+greatest: 1000
+each: { light: { watts: { least: 4e27, most: 4e30 }, kelvin: { least: 3800, most: 5400 } } }
+spread: { ball: { radius: 1.38e20, half: 1.656e19 } }
+there:
+  - { date: -13200000000, share: 0 }
+  - { date: -11500000000, share: 0.6 }
+  - { date: -9000000000, share: 1 }
+evidence: [{ source: block:cosmos/known-galaxies, sure: worked out }]
+
+---
+part: swarm
+name: stars of the halo
+of: block:cosmos/ngc-5195
+look: stars
+material: plasma
+seed: 253
+count: 390000000
+greatest: 1000
+each: { light: { watts: { least: 4e27, most: 4e30 }, kelvin: { least: 3800, most: 5400 } } }
+spread: { ball: { radius: 2.4e20, half: 9.66e19 } }
+there:
+  - { date: -13100000000, share: 0 }
+  - { date: -11000000000, share: 0.3 }
+  - { date: -8000000000, share: 0.8 }
+  - { date: 2000, share: 1 }
+evidence: [{ source: block:cosmos/known-galaxies, sure: worked out }]
+
+---
+# A bright ball of old stars in a flat disc, seen nearly from its edge. A dark ring of dust lies round it like the brim of a hat.
+# How it leans is measured. Which way it turns is a guess.
+thing: block:cosmos/sombrero
+names:
+  - { name: "The Sombrero galaxy, M104", language: en }
+life: { start: { from: -13600000000, to: -12800000000 } }
+parent: block:cosmos/universe
+place: { point: [-8.784e22, -1.625e23, -2.295e23] }
+frame: { lean: { by: 57.3, toward: -123.3 } }
+rank: 65
+reach:
+  grows: evenly
+  sizes:
+    - { date: -13200000000, metres: 3.07e19 }
+    - { date: -11000000000, metres: 9.6e19 }
+    - { date: -8000000000, metres: 2.11e20 }
+    - { date: 2000, metres: 3.84e20 }
+flow: [{ pace: 60000000 years }]
+evidence:
+  - { source: block:cosmos/known-galaxies, sure: measured }
+  - { source: block:cosmos/krause-2006, sure: example, facts: [frame] }
+  - { source: block:cosmos/gadotti-2012, sure: worked out, facts: [reach] }
+  - { source: block:cosmos/van-dokkum-2013, sure: example, facts: [life, reach] }
+
+---
+part: swarm
+name: old giants
+of: block:cosmos/sombrero
+look: stars
+material: plasma
+seed: 254
+count: 1200000000
+greatest: 1000
+each: { light: { watts: { least: 4e27, most: 4e30 }, kelvin: { least: 3800, most: 6200 } } }
+spread: { disc: { radius: 5.72e20, half: 1.75e20, thick: 4.5e18 } }
+rounds: { way: at one speed, period: 130000000 years, radius: 2.4e20 }
+there:
+  - { date: -13100000000, share: 0 }
+  - { date: -11000000000, share: 0.3 }
+  - { date: -8000000000, share: 0.8 }
+  - { date: 2000, share: 1 }
+evidence: [{ source: block:cosmos/gadotti-2012, sure: worked out }]
+
+---
+part: swarm
+name: stars of the heart
+of: block:cosmos/sombrero
+look: stars
+material: plasma
+seed: 255
+count: 1400000000
+greatest: 1000
+each: { light: { watts: { least: 4e27, most: 4e30 }, kelvin: { least: 3700, most: 5600 } } }
+spread: { ball: { radius: 2.88e20, half: 3.456e19 } }
+there:
+  - { date: -13200000000, share: 0 }
+  - { date: -11500000000, share: 0.6 }
+  - { date: -9000000000, share: 1 }
+evidence: [{ source: block:cosmos/gadotti-2012, sure: worked out }]
+
+---
+part: swarm
+name: stars of the halo
+of: block:cosmos/sombrero
+look: stars
+material: plasma
+seed: 256
+count: 2000000000
+greatest: 1000
+each: { light: { watts: { least: 4e27, most: 4e30 }, kelvin: { least: 3700, most: 5600 } } }
+spread: { ball: { radius: 7e20, half: 2.016e20 } }
+there:
+  - { date: -13100000000, share: 0 }
+  - { date: -11000000000, share: 0.3 }
+  - { date: -8000000000, share: 0.8 }
+  - { date: 2000, share: 1 }
+evidence: [{ source: block:cosmos/gadotti-2012, sure: worked out }]
+
+---
+part: swarm
+name: young stars
+of: block:cosmos/sombrero
+look: stars
+material: plasma
+seed: 257
+count: 10000000
+greatest: 50
+each: { light: { watts: { least: 2e27, most: 2e32 }, kelvin: { least: 5800, most: 22000 } } }
+spread: { disc: { radius: 4.84e20, hole: 4.375e19, half: 2.013e20, thick: 2.25e18 } }
+rounds: { way: at one speed, period: 130000000 years, radius: 2.4e20 }
+there:
+  - { date: -9500000000, share: 0 }
+  - { date: -7000000000, share: 1 }
+evidence: [{ source: block:cosmos/gadotti-2012, sure: example }]
+
+---
+part: swarm
+name: young clusters
+of: block:cosmos/sombrero
+look: crowds
+material: plasma
+seed: 258
+count: 72
+greatest: 12
+each:
+  {
+    is: crowd,
+    radius: { least: 1e17, most: 1.2e18 },
+    light: { watts: { least: 3e31, most: 2.5e34 }, kelvin: { least: 6800, most: 22000 } },
+  }
+spread: { disc: { radius: 4.84e20, hole: 4.375e19, half: 2.1e20, thick: 1.8e18 } }
+rounds: { way: at one speed, period: 130000000 years, radius: 2.4e20 }
+there:
+  - { date: -9500000000, share: 0 }
+  - { date: -7000000000, share: 1 }
+evidence: [{ source: block:cosmos/gadotti-2012, sure: example }]
+
+---
+part: cloud
+name: blue light of the young stars
+of: block:cosmos/sombrero
+look: gas
+material: gas
+seed: 259
+rags: 0.6
+light: { watts: 2.903e35, kelvin: 24000 }
+spread: { disc: { radius: 4.84e20, hole: 4.375e19, half: 2.013e20, thick: 1.575e18 } }
+there:
+  - { date: -9500000000, share: 0 }
+  - { date: -7000000000, share: 1 }
+evidence: [{ source: block:cosmos/gadotti-2012, sure: example }]
+
+---
+part: cloud
+name: glowing hydrogen
+of: block:cosmos/sombrero
+look: gas
+material: gas
+seed: 260
+rags: 0.95
+light:
+  watts: 2.722e34
+  lines:
+    - { wave: 6.563e-7, share: 0.8 }
+    - { wave: 4.861e-7, share: 0.2 }
+spread: { disc: { radius: 4.18e20, hole: 6.125e19, half: 2.013e20, thick: 1.125e18 } }
+there:
+  - { date: -9500000000, share: 0 }
+  - { date: -7000000000, share: 1 }
+evidence: [{ source: block:cosmos/gadotti-2012, sure: example }]
+
+---
+part: cloud
+name: dust
+of: block:cosmos/sombrero
+look: dust
+material: dust
+seed: 261
+rags: 0.62
+dims: 0.9
+spread: { disc: { radius: 3.6e20, hole: 1.5e20, half: 2.135e20, thick: 3.6e18 } }
+there:
+  - { date: -12600000000, share: 0 }
+  - { date: -9000000000, share: 1 }
+evidence: [{ source: block:cosmos/gadotti-2012, sure: example }]
+
+---
+part: swarm
+name: old clusters
+of: block:cosmos/sombrero
+look: stars
+material: plasma
+seed: 262
+count: 1900
+greatest: 38
+each:
+  {
+    radius: { least: 5e16, most: 6e17 },
+    light: { watts: { least: 1e30, most: 8e32 }, kelvin: { least: 4500, most: 6400 } },
+  }
+spread: { ball: { radius: 1.6e21, half: 3.2e20 } }
+there:
+  - { date: -13200000000, share: 0 }
+  - { date: -11500000000, share: 0.6 }
+  - { date: -9000000000, share: 1 }
+evidence: [{ source: block:cosmos/gadotti-2012, sure: worked out }]
+
+---
+# The heart of the crowd of galaxies that ours lies at the edge of: some 1,500 of them, held together by their own weight. Its
+# greatest are balls of old stars that have swallowed many others.
+thing: block:cosmos/virgo-cluster
+names:
+  - { name: The Virgo cluster, language: en }
+life: { start: { from: -13650000000, to: -12800000000 } }
+parent: block:cosmos/universe
+place: { point: [-2.357e22, -1.34e23, -4.906e23] }
+rank: 74
+reach: 6.8e22
+flow: [{ pace: 60000000 years }]
+evidence:
+  - { source: block:cosmos/known-galaxies, sure: measured }
+  - { source: block:cosmos/van-dokkum-2013, sure: example, facts: [life] }
+
+---
+# Most of them are small, and old. They come in one by one from all sides, along the threads of the web.
+part: swarm
+name: galaxies of the cluster
+of: block:cosmos/virgo-cluster
+look: galaxies
+material: plasma
+seed: 263
+count: 1500
+greatest: 40
+each:
+  radius: { least: 3e19, most: 6.5e20 }
+  light: { watts: { least: 3e33, most: 1.4e37 }, kelvin: { least: 3900, most: 7000 } }
+spread: { ball: { radius: 6.8e22, half: 2.6e22 } }
+there:
+  - { date: -13300000000, share: 0 }
+  - { date: -10000000000, share: 0.25 }
+  - { date: -5000000000, share: 0.7 }
+  - { date: 2000, share: 1 }
+evidence: [{ source: block:cosmos/known-galaxies, sure: worked out }]
+
+---
+# The great galaxy in the middle of the Virgo cluster. Some 12,000 old crowds of stars swarm round it, and in its heart sits the
+# black hole of which the first picture was taken, in 2019.
+thing: block:cosmos/m87
+names:
+  - { name: M87, language: en }
+life: { start: { from: -13600000000, to: -12800000000 } }
+parent: block:cosmos/virgo-cluster
+place: { point: [-8.99e21, 1.893e20, -5.94e21] }
+rank: 71
+reach:
+  grows: evenly
+  sizes:
+    - { date: -13200000000, metres: 9.92e19 }
+    - { date: -11000000000, metres: 3.1e20 }
+    - { date: -8000000000, metres: 6.82e20 }
+    - { date: 2000, metres: 1.24e21 }
+flow: [{ pace: 60000000 years }]
+evidence:
+  - { source: block:cosmos/blakeslee-2009, sure: measured }
+  - { source: block:cosmos/known-galaxies, sure: worked out, facts: [reach] }
+  - { source: block:cosmos/van-dokkum-2013, sure: example, facts: [life, reach] }
+
+---
+part: swarm
+name: stars of the heart
+of: block:cosmos/m87
+look: stars
+material: plasma
+seed: 264
+count: 3500000000
+greatest: 1000
+each: { light: { watts: { least: 4e27, most: 4e30 }, kelvin: { least: 3700, most: 5300 } } }
+spread: { ball: { radius: 9.3e20, half: 1.116e20 } }
+there:
+  - { date: -13200000000, share: 0 }
+  - { date: -11500000000, share: 0.6 }
+  - { date: -9000000000, share: 1 }
+evidence: [{ source: block:cosmos/tamura-2006, sure: worked out }]
+
+---
+part: swarm
+name: stars of the halo
+of: block:cosmos/m87
+look: stars
+material: plasma
+seed: 265
+count: 4900000000
+greatest: 1000
+each: { light: { watts: { least: 4e27, most: 4e30 }, kelvin: { least: 3700, most: 5300 } } }
+spread: { ball: { radius: 2.2e21, half: 6.51e20 } }
+there:
+  - { date: -13100000000, share: 0 }
+  - { date: -11000000000, share: 0.3 }
+  - { date: -8000000000, share: 0.8 }
+  - { date: 2000, share: 1 }
+evidence: [{ source: block:cosmos/tamura-2006, sure: worked out }]
+
+---
+part: swarm
+name: old clusters
+of: block:cosmos/m87
+look: stars
+material: plasma
+seed: 266
+count: 12000
+greatest: 240
+each:
+  {
+    radius: { least: 5e16, most: 6e17 },
+    light: { watts: { least: 1e30, most: 8e32 }, kelvin: { least: 4500, most: 6400 } },
+  }
+spread: { ball: { radius: 3.08e21, half: 8.06e20 } }
+there:
+  - { date: -13200000000, share: 0 }
+  - { date: -11500000000, share: 0.6 }
+  - { date: -9000000000, share: 1 }
+evidence: [{ source: block:cosmos/tamura-2006, sure: worked out }]
+
+---
+# The brightest galaxy of the cluster, in a small crowd of its own at its southern edge.
+thing: block:cosmos/m49
+names:
+  - { name: M49, language: en }
+life: { start: { from: -13600000000, to: -12800000000 } }
+parent: block:cosmos/virgo-cluster
+place: { point: [-2.699e22, -3.302e22, 5.774e21] }
+rank: 55
+reach:
+  grows: evenly
+  sizes:
+    - { date: -13200000000, metres: 9.6e19 }
+    - { date: -11000000000, metres: 3e20 }
+    - { date: -8000000000, metres: 6.6e20 }
+    - { date: 2000, metres: 1.2e21 }
+flow: [{ pace: 60000000 years }]
+evidence:
+  - { source: block:cosmos/blakeslee-2009, sure: measured }
+  - { source: block:cosmos/known-galaxies, sure: worked out, facts: [reach] }
+  - { source: block:cosmos/van-dokkum-2013, sure: example, facts: [life, reach] }
+
+---
+part: swarm
+name: stars of the heart
+of: block:cosmos/m49
+look: stars
+material: plasma
+seed: 267
+count: 4300000000
+greatest: 1000
+each: { light: { watts: { least: 4e27, most: 4e30 }, kelvin: { least: 3700, most: 5300 } } }
+spread: { ball: { radius: 9e20, half: 1.08e20 } }
+there:
+  - { date: -13200000000, share: 0 }
+  - { date: -11500000000, share: 0.6 }
+  - { date: -9000000000, share: 1 }
+evidence: [{ source: block:cosmos/known-galaxies, sure: worked out }]
+
+---
+part: swarm
+name: stars of the halo
+of: block:cosmos/m49
+look: stars
+material: plasma
+seed: 268
+count: 6100000000
+greatest: 1000
+each: { light: { watts: { least: 4e27, most: 4e30 }, kelvin: { least: 3700, most: 5300 } } }
+spread: { ball: { radius: 1.9e21, half: 6.3e20 } }
+there:
+  - { date: -13100000000, share: 0 }
+  - { date: -11000000000, share: 0.3 }
+  - { date: -8000000000, share: 0.8 }
+  - { date: 2000, share: 1 }
+evidence: [{ source: block:cosmos/known-galaxies, sure: worked out }]
+
+---
+part: swarm
+name: old clusters
+of: block:cosmos/m49
+look: stars
+material: plasma
+seed: 269
+count: 5900
+greatest: 118
+each:
+  {
+    radius: { least: 5e16, most: 6e17 },
+    light: { watts: { least: 1e30, most: 8e32 }, kelvin: { least: 4500, most: 6400 } },
+  }
+spread: { ball: { radius: 2.66e21, half: 7.8e20 } }
+there:
+  - { date: -13200000000, share: 0 }
+  - { date: -11500000000, share: 0.6 }
+  - { date: -9000000000, share: 1 }
+evidence: [{ source: block:cosmos/known-galaxies, sure: worked out }]
+
+---
+# It falls through the cluster toward us, faster than any other of the great ones.
+thing: block:cosmos/m86
+names:
+  - { name: M86, language: en }
+life: { start: { from: -13600000000, to: -12800000000 } }
+parent: block:cosmos/virgo-cluster
+place: { point: [7.275e20, -1.049e22, -4.199e22] }
+rank: 54
+reach:
+  grows: evenly
+  sizes:
+    - { date: -13200000000, metres: 8.96e19 }
+    - { date: -11000000000, metres: 2.8e20 }
+    - { date: -8000000000, metres: 6.16e20 }
+    - { date: 2000, metres: 1.12e21 }
+flow: [{ pace: 60000000 years }]
+evidence:
+  - { source: block:cosmos/blakeslee-2009, sure: measured }
+  - { source: block:cosmos/known-galaxies, sure: worked out, facts: [reach] }
+  - { source: block:cosmos/van-dokkum-2013, sure: example, facts: [life, reach] }
+
+---
+part: swarm
+name: stars of the heart
+of: block:cosmos/m86
+look: stars
+material: plasma
+seed: 270
+count: 3000000000
+greatest: 1000
+each: { light: { watts: { least: 4e27, most: 4e30 }, kelvin: { least: 3700, most: 5300 } } }
+spread: { ball: { radius: 8.4e20, half: 1.008e20 } }
+there:
+  - { date: -13200000000, share: 0 }
+  - { date: -11500000000, share: 0.6 }
+  - { date: -9000000000, share: 1 }
+evidence: [{ source: block:cosmos/known-galaxies, sure: worked out }]
+
+---
+part: swarm
+name: stars of the halo
+of: block:cosmos/m86
+look: stars
+material: plasma
+seed: 271
+count: 4300000000
+greatest: 1000
+each: { light: { watts: { least: 4e27, most: 4e30 }, kelvin: { least: 3700, most: 5300 } } }
+spread: { ball: { radius: 1.7e21, half: 5.88e20 } }
+there:
+  - { date: -13100000000, share: 0 }
+  - { date: -11000000000, share: 0.3 }
+  - { date: -8000000000, share: 0.8 }
+  - { date: 2000, share: 1 }
+evidence: [{ source: block:cosmos/known-galaxies, sure: worked out }]
+
+---
+part: swarm
+name: old clusters
+of: block:cosmos/m86
+look: stars
+material: plasma
+seed: 272
+count: 2900
+greatest: 58
+each:
+  {
+    radius: { least: 5e16, most: 6e17 },
+    light: { watts: { least: 1e30, most: 8e32 }, kelvin: { least: 4500, most: 6400 } },
+  }
+spread: { ball: { radius: 2.38e21, half: 7.28e20 } }
+there:
+  - { date: -13200000000, share: 0 }
+  - { date: -11500000000, share: 0.6 }
+  - { date: -9000000000, share: 1 }
+evidence: [{ source: block:cosmos/known-galaxies, sure: worked out }]
+
+---
+# It has a small spiral close at its side.
+thing: block:cosmos/m60
+names:
+  - { name: M60, language: en }
+life: { start: { from: -13600000000, to: -12800000000 } }
+parent: block:cosmos/virgo-cluster
+place: { point: [-3.623e22, 1.019e22, 4.21e20] }
+rank: 53
+reach:
+  grows: evenly
+  sizes:
+    - { date: -13200000000, metres: 7.04e19 }
+    - { date: -11000000000, metres: 2.2e20 }
+    - { date: -8000000000, metres: 4.84e20 }
+    - { date: 2000, metres: 8.8e20 }
+flow: [{ pace: 60000000 years }]
+evidence:
+  - { source: block:cosmos/blakeslee-2009, sure: measured }
+  - { source: block:cosmos/known-galaxies, sure: worked out, facts: [reach] }
+  - { source: block:cosmos/van-dokkum-2013, sure: example, facts: [life, reach] }
+
+---
+part: swarm
+name: stars of the heart
+of: block:cosmos/m60
+look: stars
+material: plasma
+seed: 273
+count: 2700000000
+greatest: 1000
+each: { light: { watts: { least: 4e27, most: 4e30 }, kelvin: { least: 3700, most: 5300 } } }
+spread: { ball: { radius: 6.6e20, half: 7.92e19 } }
+there:
+  - { date: -13200000000, share: 0 }
+  - { date: -11500000000, share: 0.6 }
+  - { date: -9000000000, share: 1 }
+evidence: [{ source: block:cosmos/known-galaxies, sure: worked out }]
+
+---
+part: swarm
+name: stars of the halo
+of: block:cosmos/m60
+look: stars
+material: plasma
+seed: 274
+count: 3900000000
+greatest: 1000
+each: { light: { watts: { least: 4e27, most: 4e30 }, kelvin: { least: 3700, most: 5300 } } }
+spread: { ball: { radius: 1.5e21, half: 4.62e20 } }
+there:
+  - { date: -13100000000, share: 0 }
+  - { date: -11000000000, share: 0.3 }
+  - { date: -8000000000, share: 0.8 }
+  - { date: 2000, share: 1 }
+evidence: [{ source: block:cosmos/known-galaxies, sure: worked out }]
+
+---
+part: swarm
+name: old clusters
+of: block:cosmos/m60
+look: stars
+material: plasma
+seed: 275
+count: 4700
+greatest: 94
+each:
+  {
+    radius: { least: 5e16, most: 6e17 },
+    light: { watts: { least: 1e30, most: 8e32 }, kelvin: { least: 4500, most: 6400 } },
+  }
+spread: { ball: { radius: 2.1e21, half: 5.72e20 } }
+there:
+  - { date: -13200000000, share: 0 }
+  - { date: -11500000000, share: 0.6 }
+  - { date: -9000000000, share: 1 }
+evidence: [{ source: block:cosmos/known-galaxies, sure: worked out }]
+
+---
+# The fairest spiral of the cluster, seen from above. How it leans is measured. Which way it turns is a guess.
+thing: block:cosmos/m100
+names:
+  - { name: M100, language: en }
+life: { start: { from: -13500000000, to: -12000000000 } }
+parent: block:cosmos/virgo-cluster
+place: { point: [2.172e22, 2.772e22, 3.379e22] }
+frame: { lean: { by: 29.0, toward: -40.4 } }
+rank: 56
+reach:
+  grows: evenly
+  sizes:
+    - { date: -13200000000, metres: 6.67e19 }
+    - { date: -10500000000, metres: 3.33e20 }
+    - { date: -6000000000, metres: 7.14e20 }
+    - { date: 2000, metres: 9.52e20 }
+flow: [{ pace: 60000000 years }]
+evidence:
+  - { source: block:cosmos/lang-2020, sure: measured }
+  - { source: block:cosmos/lang-2020, sure: example, facts: [frame] }
+  - { source: block:cosmos/known-galaxies, sure: worked out, facts: [reach] }
+  - { source: block:cosmos/van-dokkum-2013, sure: example, facts: [life, reach] }
+
+---
+part: swarm
+name: old giants
+of: block:cosmos/m100
+look: stars
+material: plasma
+seed: 276
+count: 1500000000
+greatest: 1000
+each: { light: { watts: { least: 4e27, most: 4e30 }, kelvin: { least: 3800, most: 6200 } } }
+spread: { disc: { radius: 6.5e20, half: 2.381e20, thick: 7e18 } }
+rounds: { way: at one speed, period: 260000000 years, radius: 3.25e20 }
+there:
+  - { date: -13100000000, share: 0 }
+  - { date: -11000000000, share: 0.3 }
+  - { date: -8000000000, share: 0.8 }
+  - { date: 2000, share: 1 }
+evidence: [{ source: block:cosmos/lang-2020, sure: worked out }]
+
+---
+part: swarm
+name: stars of the middle
+of: block:cosmos/m100
+look: stars
+material: plasma
+seed: 277
+count: 390000000
+greatest: 1000
+each: { light: { watts: { least: 4e27, most: 4e30 }, kelvin: { least: 3700, most: 5200 } } }
+spread: { ball: { radius: 1.429e20, half: 3.125e19 } }
+there:
+  - { date: -13200000000, share: 0 }
+  - { date: -11500000000, share: 0.6 }
+  - { date: -9000000000, share: 1 }
+evidence: [{ source: block:cosmos/lang-2020, sure: worked out }]
+
+---
+part: swarm
+name: young stars
+of: block:cosmos/m100
+look: stars
+material: plasma
+seed: 278
+count: 560000000
+greatest: 50
+each: { light: { watts: { least: 2e27, most: 2e32 }, kelvin: { least: 5800, most: 22000 } } }
+spread:
+  disc:
+    radius: 5.5e20
+    hole: 5e19
+    half: 2.738e20
+    thick: 3.5e18
+    arms: { number: 2, pitch: 17, strength: 0.93, turn: { period: 260000000 years, zero: 2000-01-01 00:00 } }
+rounds: { way: at one speed, period: 260000000 years, radius: 3.25e20 }
+there:
+  - { date: -9500000000, share: 0 }
+  - { date: -7000000000, share: 1 }
+evidence: [{ source: block:cosmos/lang-2020, sure: example }]
+
+---
+part: swarm
+name: young clusters
+of: block:cosmos/m100
+look: crowds
+material: plasma
+seed: 279
+count: 16000
+greatest: 12
+each:
+  {
+    is: crowd,
+    radius: { least: 1e17, most: 1.2e18 },
+    light: { watts: { least: 3e31, most: 2.5e34 }, kelvin: { least: 6800, most: 22000 } },
+  }
+spread:
+  disc:
+    radius: 5.5e20
+    hole: 5e19
+    half: 2.766e20
+    thick: 2.8e18
+    arms: { number: 2, pitch: 17, strength: 0.97, turn: { period: 260000000 years, zero: 2000-01-01 00:00 } }
+rounds: { way: at one speed, period: 260000000 years, radius: 3.25e20 }
+there:
+  - { date: -9500000000, share: 0 }
+  - { date: -7000000000, share: 1 }
+evidence: [{ source: block:cosmos/lang-2020, sure: example }]
+
+---
+part: cloud
+name: blue light of the young stars
+of: block:cosmos/m100
+look: gas
+material: gas
+seed: 280
+rags: 0.6
+light: { watts: 6.15e36, kelvin: 24000 }
+spread:
+  disc:
+    radius: 5.5e20
+    hole: 5e19
+    half: 2.738e20
+    thick: 2.45e18
+    arms: { number: 2, pitch: 17, strength: 0.96, turn: { period: 260000000 years, zero: 2000-01-01 00:00 } }
+there:
+  - { date: -9500000000, share: 0 }
+  - { date: -7000000000, share: 1 }
+evidence: [{ source: block:cosmos/lang-2020, sure: example }]
+
+---
+part: cloud
+name: glowing hydrogen
+of: block:cosmos/m100
+look: gas
+material: gas
+seed: 281
+rags: 0.95
+light:
+  watts: 8.969e35
+  lines:
+    - { wave: 6.563e-7, share: 0.8 }
+    - { wave: 4.861e-7, share: 0.2 }
+spread:
+  disc:
+    radius: 4.75e20
+    hole: 7e19
+    half: 2.426e20
+    thick: 1.75e18
+    arms: { number: 2, pitch: 17, strength: 0.97, turn: { period: 260000000 years, zero: 2000-01-01 00:00 } }
+there:
+  - { date: -9500000000, share: 0 }
+  - { date: -7000000000, share: 1 }
+evidence: [{ source: block:cosmos/lang-2020, sure: example }]
+
+---
+part: cloud
+name: dust
+of: block:cosmos/m100
+look: dust
+material: dust
+seed: 282
+rags: 0.8
+dims: 0.55
+spread:
+  disc:
+    radius: 4.75e20
+    half: 2.273e20
+    thick: 2.6e18
+    arms: { number: 2, pitch: 17, strength: 0.88, turn: { period: 260000000 years, zero: 13000000 } }
+there:
+  - { date: -12600000000, share: 0 }
+  - { date: -9000000000, share: 1 }
+evidence: [{ source: block:cosmos/lang-2020, sure: example }]
+
+---
+# One of the greatest crowds of galaxies near to us, 320 million light-years away. Here somebody first saw, in 1933, that what
+# shines is far too little to hold all of it together.
+thing: block:cosmos/coma-cluster
+names:
+  - { name: The Coma cluster, language: en }
+life: { start: { from: -13650000000, to: -12800000000 } }
+parent: block:cosmos/universe
+place: { point: [-5.731e22, 9.24e22, -3.053e24] }
+rank: 73
+reach: 9e22
+flow: [{ pace: 60000000 years }]
+evidence:
+  - { source: block:cosmos/known-galaxies, sure: measured }
+  - { source: block:cosmos/van-dokkum-2013, sure: example, facts: [life] }
+
+---
+# Most of them are small, and old. They come in one by one from all sides, along the threads of the web.
+part: swarm
+name: galaxies of the cluster
+of: block:cosmos/coma-cluster
+look: galaxies
+material: plasma
+seed: 283
+count: 3000
+greatest: 100
+each:
+  radius: { least: 3e19, most: 6.5e20 }
+  light: { watts: { least: 3e33, most: 2.4e37 }, kelvin: { least: 3900, most: 7000 } }
+spread: { ball: { radius: 9e22, half: 3.2e22 } }
+there:
+  - { date: -13300000000, share: 0 }
+  - { date: -10000000000, share: 0.25 }
+  - { date: -5000000000, share: 0.7 }
+  - { date: 2000, share: 1 }
+evidence: [{ source: block:cosmos/known-galaxies, sure: worked out }]
+
+---
+# The brightest galaxy of the cluster, several times as heavy as ours.
+thing: block:cosmos/ngc-4889
+names:
+  - { name: NGC 4889, language: en }
+life: { start: { from: -13600000000, to: -12800000000 } }
+parent: block:cosmos/coma-cluster
+place: { point: [-3.265e21, 1.962e21, 1.233e20] }
+rank: 52
+reach:
+  grows: evenly
+  sizes:
+    - { date: -13200000000, metres: 1.92e20 }
+    - { date: -11000000000, metres: 6e20 }
+    - { date: -8000000000, metres: 1.32e21 }
+    - { date: 2000, metres: 2.4e21 }
+flow: [{ pace: 60000000 years }]
+evidence:
+  - { source: block:cosmos/known-galaxies, sure: measured }
+  - { source: block:cosmos/known-galaxies, sure: worked out, facts: [reach] }
+  - { source: block:cosmos/van-dokkum-2013, sure: example, facts: [life, reach] }
+
+---
+part: swarm
+name: stars of the heart
+of: block:cosmos/ngc-4889
+look: stars
+material: plasma
+seed: 284
+count: 9600000000
+greatest: 1000
+each: { light: { watts: { least: 4e27, most: 4e30 }, kelvin: { least: 3700, most: 5300 } } }
+spread: { ball: { radius: 1.8e21, half: 2.16e20 } }
+there:
+  - { date: -13200000000, share: 0 }
+  - { date: -11500000000, share: 0.6 }
+  - { date: -9000000000, share: 1 }
+evidence: [{ source: block:cosmos/known-galaxies, sure: worked out }]
+
+---
+part: swarm
+name: stars of the halo
+of: block:cosmos/ngc-4889
+look: stars
+material: plasma
+seed: 285
+count: 13000000000
+greatest: 1000
+each: { light: { watts: { least: 4e27, most: 4e30 }, kelvin: { least: 3700, most: 5300 } } }
+spread: { ball: { radius: 3.4e21, half: 1.26e21 } }
+there:
+  - { date: -13100000000, share: 0 }
+  - { date: -11000000000, share: 0.3 }
+  - { date: -8000000000, share: 0.8 }
+  - { date: 2000, share: 1 }
+evidence: [{ source: block:cosmos/known-galaxies, sure: worked out }]
+
+---
+part: swarm
+name: old clusters
+of: block:cosmos/ngc-4889
+look: stars
+material: plasma
+seed: 286
+count: 15800
+greatest: 316
+each:
+  {
+    radius: { least: 5e16, most: 6e17 },
+    light: { watts: { least: 1e30, most: 8e32 }, kelvin: { least: 4500, most: 6400 } },
+  }
+spread: { ball: { radius: 4.76e21, half: 1.56e21 } }
+there:
+  - { date: -13200000000, share: 0 }
+  - { date: -11500000000, share: 0.6 }
+  - { date: -9000000000, share: 1 }
+evidence: [{ source: block:cosmos/known-galaxies, sure: worked out }]
+
+---
+# The other of the two giants in its middle, with the widest halo of stars and old crowds of them.
+thing: block:cosmos/ngc-4874
+names:
+  - { name: NGC 4874, language: en }
+life: { start: { from: -13600000000, to: -12800000000 } }
+parent: block:cosmos/coma-cluster
+place: { point: [1.489e21, -2.355e21, -9.808e19] }
+rank: 51
+reach:
+  grows: evenly
+  sizes:
+    - { date: -13200000000, metres: 2.56e20 }
+    - { date: -11000000000, metres: 8e20 }
+    - { date: -8000000000, metres: 1.76e21 }
+    - { date: 2000, metres: 3.2e21 }
+flow: [{ pace: 60000000 years }]
+evidence:
+  - { source: block:cosmos/known-galaxies, sure: measured }
+  - { source: block:cosmos/known-galaxies, sure: worked out, facts: [reach] }
+  - { source: block:cosmos/van-dokkum-2013, sure: example, facts: [life, reach] }
+
+---
+part: swarm
+name: stars of the heart
+of: block:cosmos/ngc-4874
+look: stars
+material: plasma
+seed: 287
+count: 7700000000
+greatest: 1000
+each: { light: { watts: { least: 4e27, most: 4e30 }, kelvin: { least: 3700, most: 5300 } } }
+spread: { ball: { radius: 2.4e21, half: 2.88e20 } }
+there:
+  - { date: -13200000000, share: 0 }
+  - { date: -11500000000, share: 0.6 }
+  - { date: -9000000000, share: 1 }
+evidence: [{ source: block:cosmos/known-galaxies, sure: worked out }]
+
+---
+part: swarm
+name: stars of the halo
+of: block:cosmos/ngc-4874
+look: stars
+material: plasma
+seed: 288
+count: 11000000000
+greatest: 1000
+each: { light: { watts: { least: 4e27, most: 4e30 }, kelvin: { least: 3700, most: 5300 } } }
+spread: { ball: { radius: 4.4e21, half: 1.68e21 } }
+there:
+  - { date: -13100000000, share: 0 }
+  - { date: -11000000000, share: 0.3 }
+  - { date: -8000000000, share: 0.8 }
+  - { date: 2000, share: 1 }
+evidence: [{ source: block:cosmos/known-galaxies, sure: worked out }]
+
+---
+part: swarm
+name: old clusters
+of: block:cosmos/ngc-4874
+look: stars
+material: plasma
+seed: 289
+count: 30000
+greatest: 600
+each:
+  {
+    radius: { least: 5e16, most: 6e17 },
+    light: { watts: { least: 1e30, most: 8e32 }, kelvin: { least: 4500, most: 6400 } },
+  }
+spread: { ball: { radius: 6.16e21, half: 2.08e21 } }
+there:
+  - { date: -13200000000, share: 0 }
+  - { date: -11500000000, share: 0.6 }
+  - { date: -9000000000, share: 1 }
+evidence: [{ source: block:cosmos/known-galaxies, sure: worked out }]

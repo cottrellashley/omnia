@@ -1,0 +1,24 @@
+const REPO = '/home/user/wt/nyice';
+const { cosmos, dateOf } = await import(`${REPO}/tests/content/sky.ts`);
+const { compassAt, offsetOf } = await import(`${REPO}/contract/plane.ts`);
+const { directionOf } = await import(`${REPO}/contract/directions.ts`);
+const { inOne } = await import(`${REPO}/tests/oracles/time.ts`);
+const { heightOf } = await import(`${REPO}/tests/oracles/heights.ts`);
+const grounds = cosmos.parts.filter((p: any) => p.kind === 'ground' && /the-ice|the-lake/.test(p.of));
+const things = new Map(cosmos.things.map((t: any) => [t.id, t]));
+const lasts = (life: any, d: any) => !life || (inOne(life.start.date) <= inOne(d) && (!life.end || inOne(d) < inOne(life.end.date)));
+const isIn = (o: any, [e, n]: any) => o.reduce((is: boolean, [x, y]: any, at: number) => { const [tx, ty] = o[(at + 1) % o.length]; return (y > n) !== (ty > n) && e < x + ((n - y) / (ty - y)) * (tx - x) ? !is : is; }, false);
+const PLACES: any = {
+  'Central Park': [-73.9654, 40.7829], 'the Bronx': [-73.88, 40.85], 'LaGuardia': [-73.874, 40.777], 'Battery': [-74.017, 40.703], 'Upper Bay': [-74.05, 40.683], 'Narrows': [-74.046, 40.606],
+  'Hackensack meadows': [-74.07, 40.80], 'Newark Bay': [-74.128, 40.67], 'Flushing': [-73.84, 40.75], 'Prospect Park': [-73.969, 40.660], 'Green-Wood': [-73.99, 40.652], 'Forest Park': [-73.845, 40.70], 'Flatbush': [-73.955, 40.64], 'Coney Island': [-73.98, 40.577], 'New Dorp': [-74.105, 40.565], 'Todt Hill': [-74.111, 40.601], 'Jamaica Bay': [-73.83, 40.612], 'Palisades': [-73.99, 40.80], 'Washington Heights': [-73.94, 40.845], 'ten km north': [-73.95, 40.86],
+};
+for (const [years, name] of [[[-23000], ''], [[-22000], ''], [[-21920], ''], [[-21830], ''], [[-21745], ''], [[-21600, -20000, -18000, -15000, -12000], '']] as any) {
+  for (const year of years) {
+    const date = dateOf(`${year}-07-01`);
+    const ground = grounds.find((g: any) => lasts(things.get(g.of).life, date));
+    if (!ground) { console.log(year, 'no ground'); continue; }
+    const middle = (things.get(ground.of) as any).place.ground;
+    console.log(year, ground.of, ground.layers.map((l: any) => l.name).join(' < '));
+    console.log('   ', Object.entries(PLACES).map(([n, p]: any) => { const at = offsetOf(compassAt(middle), directionOf(p), 6.371e6); const top = ground.layers.findLast((l: any) => l.shapes.some((s: any) => 'outline' in s && lasts(s.life, date) && isIn(s.outline, at))); return `${n}: ${top?.name} ${heightOf(ground, 0, at).toFixed(0)}`; }).join(' | '));
+  }
+}

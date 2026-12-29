@@ -5,6 +5,7 @@ import { type BallAt, lightOf } from './balls.ts';
 import type { Here } from './round.ts';
 import { inShares } from './shares.ts';
 import { lengthOf, minus, type Vector } from './vectors.ts';
+import { inFull, softly } from './widths.ts';
 
 /* Which bodies light a picture, and which of them stand in each other's light. Nothing here assumes one lamp. */
 
@@ -49,7 +50,8 @@ export function lightIn(
   const inPicture = balls.filter(({ thing }) => isDrawn(thing));
   return {
     lamps: lamps.map(({ thing, light, at, radius, out, shown }) => {
-      return { thing, ...light, at: inShares(at, width), radius: radius / width, shows: out * shown };
+      const glares = dazzles(light, at, width);
+      return { thing, ...light, at: inShares(at, width), radius: radius / width, shows: out * shown, glares };
     }),
     shadows: lamps.flatMap((lamp) => {
       return inPicture.flatMap((on) => {
@@ -69,6 +71,24 @@ export function lightIn(
     }),
   };
 }
+
+/**
+ * How much glare a lamp has, from 0 to 1. A glare comes about in an eye that so much light falls into. So the sun of a
+ * planet is a burning point, and from as far away as the next stars it is a point among others, which has the small glare
+ * that every bright star has.
+ */
+function dazzles({ watts }: Light, at: Vector, width: number): number {
+  const eye: Vector = [0, 0, width / inFull()];
+  const arrives = watts / (4 * Math.PI * lengthOf(minus(eye, at)) ** 2);
+  const { none, whole } = DAZZLES;
+  return softly(Math.min(1, Math.max(0, Math.log(arrives / none) / Math.log(whole / none))));
+}
+
+/**
+ * The light that an eye takes in without any glare, and that from which on there is all of it, in watts on each square
+ * metre. The first is that of the brightest stars of a night sky. The other is a hundred times that of a bright planet.
+ */
+const DAZZLES = { none: 1e-7, whole: 1e-4 } as const;
 
 /** How much of its light reaches the middle of the picture. Inside the lamp it counts as on its ground. */
 function brightAtMiddle({ light, at, radius }: LampHere): number {

@@ -1,5 +1,6 @@
 import type { PictureTimes } from '../../../engine/gpu/timers.ts';
 import type { Plan } from '../../../engine/plan/plan.ts';
+import { NATURAL } from '../../../engine/shared/finish.ts';
 import type { Painted } from '../../../engine/shared/theme.ts';
 import { type How as Built, type Drawer, openDrawer } from '../../../tools/prove/page/drawer.ts';
 import { buildPlain } from './plain.ts';
@@ -30,19 +31,25 @@ declare global {
 }
 
 const canvas = document.querySelector('canvas') as HTMLCanvasElement;
-/** What draws, by how it was built. All of it is on one chip, which builds no shader twice. */
+/** What draws, by how it was built. Each builds all of its shaders, and that takes most of the time of a test. */
 const drawers = new Map<string, Drawer>();
 let plain: ReturnType<typeof buildPlain> | undefined;
 let times: PictureTimes | undefined;
 
 globalThis.drawing = {
-  async draw(plan, { theme, follows, ...how } = {}) {
+  async draw(plan, { theme, follows, style, ...how } = {}) {
     fitToWindow();
-    const { chip, drawing, hold } = await drawerFor(how);
+    const { chip, drawing, hold, style: own } = await drawerFor(how);
+    Object.assign(own, NATURAL, style);
     const held = await hold(plan);
     const context = canvas.getContext('webgpu') as GPUCanvasContext;
     const start = performance.now();
     drawing.draw(plan, held, context.getCurrentTexture(), theme, follows);
+    // What few pictures ask for is built once one does, and is told by what was drawn.
+    if (!drawing.canDraw(plan)) {
+      await drawing.whole();
+      drawing.draw(plan, held, context.getCurrentTexture(), theme, follows);
+    }
     await chip.device.queue.onSubmittedWorkDone();
     const took = performance.now() - start;
     await new Promise(requestAnimationFrame);

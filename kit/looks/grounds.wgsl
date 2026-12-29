@@ -7,6 +7,10 @@ struct Spot {
   // Where it lies on the pattern of the ground, in metres. The same spot has the same place in every piece of cover, so two
   // that lie over each other show one pattern. It comes again after 6,144 m.
   at: vec2f,
+  // The same place told 64 times as finely, for what is smaller than a hand. It comes again after 96 m.
+  close: vec2f,
+  // The same place for what is wider than a few miles. It comes again after 98,304 m.
+  far: vec2f,
   // Where it lies in its own piece, in metres. In a way: how far along it from its start, and how far to the left of its
   // middle. In a patch: along its longest side, and across that.
   own: vec2f,
@@ -19,6 +23,12 @@ struct Spot {
   pixel: f32,
   // A number from 0 to 1 that the piece has by chance.
   chance: f32,
+  // How much further off the line of sight meets the ground for each metre that the ground lies lower, along the pattern of
+  // the ground. It is 0 for an eye that looks straight down.
+  further: vec2f,
+  // What the year does there: how many leaves the trees have, how far those have turned, how far they are still young, and
+  // how far grass has withered. Each goes from 0 to 1.
+  year: vec4f,
 }
 
 struct Ground {
@@ -27,34 +37,50 @@ struct Ground {
   gloss: f32,
   // How much of the spot it covers. What lies under it shows through the rest.
   much: f32,
+  // How steep it is along the two axes of the pattern of the ground, against the ground under it.
+  leans: vec2f,
+  // How strong the ink is that lies on it, from 0 to 1.
+  ink: f32,
 }
 
 fn ground_at(look: u32, spot: Spot) -> Ground {
   let colour = GROUND_COLOURS[look];
+  let here = close_up(spot);
   switch look {
     case PAVING: { return dry(paving(colour, spot)); }
     case ASPHALT: { return dry(asphalt(colour, spot)); }
-    case SOIL, FIELD, GRAVEL: { return dry(earth(colour, spot)); }
-    case SAND: { return dry(sand(colour, spot)); }
-    case ROCK: { return dry(rock(colour, spot)); }
-    case GRASS: { return dry(grass(colour, spot)); }
-    case SCRUB, WOOD: { return dry(bushes(colour, spot)); }
-    case TURF: { return dry(turf(colour, spot)); }
-    case MARSH: { return marsh(colour, spot); }
-    case SPORTS_GROUND: { return dry(court(spot)); }
-    case WATER: { return Ground(colour, 0.9, 1); }
-    case POOL: { return Ground(pool(colour, spot), 0.3, 1); }
+    case SOIL: { return dry(earth(colour, spot) * crumbs(here)); }
+    case GRAVEL: { return dry(earth(colour, spot) * loose_stones(here, 0.03)); }
+    case FIELD: { return dry(field(colour, spot)); }
+    case SAND: { return dry(sand(colour, spot) * grains(here)); }
+    case ROCK: { return dry(rock(colour, spot) * layers_of_rock(here)); }
+    case GRASS: { return dry(grass(colour, spot) * blades(here, 0.07)); }
+    case SCRUB, WOOD: { return dry(bushes(colour, spot) * leaves(here, 0.05)); }
+    case TURF: { return dry(turf(colour, spot) * blades(here, 0.03)); }
+    case MARSH: { return marsh(colour * blades(here, 0.14), spot); }
+    case SPORTS_GROUND: { return dry(court(spot) * painted_floor(here)); }
+    case WATER: { return level(colour, 0.9, 1); }
+    case POOL: { return level(pool(colour, spot), 0.3, 1); }
     case PIER: { return dry(planks(colour, spot)); }
     case RAILS: { return dry(rails(colour, spot)); }
     case BRIDGE: { return dry(deck(colour, spot)); }
-    case ICE: { return dry(snow_on_ice(colour, spot)); }
-    case ZEBRA: { return Ground(colour, 0, stripe(spot.own.x / 1.17, 0.26, 0.74, spot.fine.x / 1.17)); }
+    case ZEBRA: { return level(colour, 0, stripe(spot.own.x / 1.17, 0.26, 0.74, spot.fine.x / 1.17)); }
     default: { return dry(colour * (1 + 0.08 * soft(spot, 16, 0))); }
   }
 }
 
+// The spot for what is as small as a grain of sand. The place that comes again after 96 m is told finely enough for that. The
+// other one says in which of these stretches it lies.
+fn close_up(spot: Spot) -> CloseUp {
+  return CloseUp(96 * round((spot.at - spot.close) / 96), spot.close, spot.pixel);
+}
+
 fn dry(colour: vec3f) -> Ground {
-  return Ground(colour, 0, 1);
+  return level(colour, 0, 1);
+}
+
+fn level(colour: vec3f, gloss: f32, much: f32) -> Ground {
+  return Ground(colour, gloss, much, vec2f(0), 0);
 }
 
 // Soft hills of so many metres, from about -1 to 1. A size is a power of 2 up to 1,024, so that they close where the
@@ -68,17 +94,22 @@ fn by_cell(cell: vec2f, sort: i32, pixel: f32) -> f32 {
   return mix(strewn(vec3i(vec2i(floor(cell)), sort)).x, 0.5, smoothstep(0.35, 1, pixel));
 }
 
+// How wide a slab is, in metres, and which share of that is its joint.
 const SLAB = 1.55;
+const JOINT = 0.035;
 
 fn paving(colour: vec3f, spot: Spot) -> vec3f {
+  let here = close_up(spot);
   let on = spot.own / SLAB;
   let fine = spot.fine / SLAB;
-  let joints = max(stripe(on.x, 0, 0.035, fine.x), stripe(on.y, 0, 0.035, fine.y));
+  let joints = max(stripe(on.x, 0, JOINT, fine.x), stripe(on.y, 0, JOINT, fine.y));
+  let from_joint = SLAB * abs(fract(on + 0.5 - 0.5 * JOINT) - 0.5);
   let tone = by_cell(on, 7, max(fine.x, fine.y));
   var worn = (1 + 0.11 * soft(spot, 16, 1)) * (1 + 0.07 * soft(spot, 4, 2));
   // Here and there somebody has spilt something, or a new stretch was laid.
   worn *= 1 - 0.16 * smoothstep(0.35, 0.6, soft(spot, 32, 3));
-  return colour * worn * (0.88 + 0.24 * tone) * (1 - 0.33 * joints);
+  return colour * worn * (0.88 + 0.24 * tone) * (1 - 0.33 * joints) * worn_stone(here)
+    * groove(here, min(from_joint.x, from_joint.y), JOINT * SLAB);
 }
 
 fn asphalt(colour: vec3f, spot: Spot) -> vec3f {
@@ -87,12 +118,13 @@ fn asphalt(colour: vec3f, spot: Spot) -> vec3f {
   tone *= (1 + 0.07 * soft(spot, 16, 4)) * (1 + 0.05 * soft(spot, 2, 5));
   // Where it was opened, it was closed again with new.
   tone *= 1 - 0.17 * smoothstep(0.42, 0.5, soft(spot, 8, 6)) * smoothstep(1.2, 0.5, spot.pixel);
-  if spot.wide == 0 { return colour * tone; }
+  let stones = stones_in_tar(close_up(spot));
+  if spot.wide == 0 { return colour * tone * stones; }
   let across = abs(spot.own.y);
   let half_way = spot.wide / 2;
   // The gutter along the kerb is dark.
   tone *= 1 - 0.18 * smoothstep(half_way - 0.75, half_way - 0.25, across);
-  let street = colour * tone;
+  let street = colour * tone * stones;
   if spot.wide < 7.5 { return street; }
 
   // Cars wear two tracks into every lane, and what is painted between the lanes follows from how many there are.
@@ -126,6 +158,33 @@ fn earth(colour: vec3f, spot: Spot) -> vec3f {
   return colour * grain * mix(vec3f(1), vec3f(0.86, 0.9, 0.96), smoothstep(0.2, 0.7, soft(spot, 64, 10)));
 }
 
+// What a farmer sows in rows. Which of four it is goes by chance: corn that ripens to gold, a crop that stays green, hay, and
+// a field that lies open. All of them were dug over before the spring, and stand as stubble in the winter.
+const GOLDEN_CORN = vec3f(0.330, 0.245, 0.095);
+const CROP = vec3f(0.105, 0.150, 0.056);
+const HAY = vec3f(0.215, 0.220, 0.092);
+
+fn field(colour: vec3f, spot: Spot) -> vec3f {
+  let here = close_up(spot);
+  let open = earth(GROUND_COLOURS[SOIL], spot) * crumbs(here);
+  let sort = u32(spot.chance * 4);
+  let ripe = select(select(CROP, HAY, sort == 2), GOLDEN_CORN, sort == 0);
+  let grown = mix(ripe, NEW_GREEN * CROP, saturate(1.6 * spot.year.z));
+  // How much of the ground it hides.
+  var hides = mix(1, 0.35, saturate(spot.year.w + spot.year.z));
+  if sort == 3 { hides *= 0.12; }
+  let apart = select(0.75, 0.25, sort == 0);
+  let row = abs(fract(spot.own.y / apart) - 0.5) * 2;
+  // A pixel that is larger than a row has the mean of it.
+  let is_large = smoothstep(0.3, 0.8, spot.fine.y / apart);
+  // Each row is a strip of plants, and hay grows everywhere. The plough throws the earth up in ridges.
+  var plants = mix(1 - smoothstep(0.55, 0.85, row + 0.3 * soft(spot, 0.5, 29)), 0.68, is_large);
+  if sort == 2 { plants = 1; }
+  let ridges = 1 + 0.16 * mix(1 - 2 * smoothstep(0.15, 0.85, row), 0, is_large);
+  let light = (1 + 0.1 * soft(spot, 16, 7)) * (1 + 0.08 * soft(spot, 4, 8)) * blades(here, 0.09);
+  return mix(open * ridges * mix(1, 0.8, hides), grown * light, plants * hides);
+}
+
 fn sand(colour: vec3f, spot: Spot) -> vec3f {
   let ripples = hills(vec3f(spot.at * vec2f(0.5, 2), 3.1), 2 * spot.pixel).w;
   return colour * (1 + 0.05 * soft(spot, 32, 11)) * (1 + 0.05 * soft(spot, 4, 12)) * (1 + 0.05 * ripples);
@@ -137,40 +196,46 @@ fn rock(colour: vec3f, spot: Spot) -> vec3f {
   return colour * light * mix(0.62, 1, smoothstep(0.02, 0.09, cracks.x + 0.5 * smoothstep(0.1, 0.5, spot.pixel)));
 }
 
+// Grass that has withered, new grass and new leaves, the leaves of autumn as a wood has them, and what lies under bare trees.
+const DRY_STALKS = vec3f(0.275, 0.222, 0.115);
+const NEW_GREEN = vec3f(1.14, 1.2, 0.8);
+const AUTUMN = vec3f(0.235, 0.132, 0.036);
+const FALLEN = vec3f(0.150, 0.108, 0.070);
+
 fn grass(colour: vec3f, spot: Spot) -> vec3f {
-  let grain = (1 + 0.12 * soft(spot, 16, 15)) * (1 + 0.1 * soft(spot, 4, 16)) * (1 + 0.08 * soft(spot, 1, 17));
-  // Where many walk it is worn and yellow.
-  return colour * grain * mix(vec3f(1), vec3f(1.24, 1.08, 0.88), 0.5 * smoothstep(0.1, 0.65, soft(spot, 64, 18)));
+  // Where many walk it is worn and yellow, and withers most. A lawn keeps some green all winter.
+  let worn = smoothstep(0.1, 0.65, soft(spot, 64, 18));
+  let fresh = colour * mix(vec3f(1), NEW_GREEN, 0.5 * spot.year.z);
+  let grown = mix(fresh, DRY_STALKS, spot.year.w * mix(0.48, 0.7, worn));
+  return grown * grain_of_grass(spot) * mix(vec3f(1), vec3f(1.24, 1.08, 0.88), 0.5 * worn);
 }
 
-// Round heads, dark between them.
+fn grain_of_grass(spot: Spot) -> f32 {
+  return (1 + 0.12 * soft(spot, 16, 15)) * (1 + 0.1 * soft(spot, 4, 16)) * (1 + 0.08 * soft(spot, 1, 17));
+}
+
+// Round heads, dark between them. Once their leaves are down one sees what lies under them.
 fn bushes(colour: vec3f, spot: Spot) -> vec3f {
   let heads = mud(vec3f(spot.at / 4, 5.3), spot.pixel / 4);
   let round_heads = mix(1.12 - 0.62 * smoothstep(0.25, 0.75, heads.y), 0.86, smoothstep(0.15, 0.45, spot.pixel / 4));
-  return grass(colour, spot) * round_heads * (0.85 + 0.3 * heads.z);
+  let green = colour * mix(vec3f(1), NEW_GREEN, 0.7 * spot.year.z);
+  let leaves = mix(green, AUTUMN, 0.85 * spot.year.y);
+  let light = mix(0.94, round_heads, 0.35 + 0.65 * spot.year.x) * (0.85 + 0.3 * heads.z);
+  return mix(FALLEN, leaves, spot.year.x) * grain_of_grass(spot) * light;
 }
 
+// Whoever mows a pitch in stripes waters it as well.
 fn turf(colour: vec3f, spot: Spot) -> vec3f {
   let mown = stripe(spot.own.x / 11, 0, 0.5, spot.fine.x / 11);
-  return colour * (0.93 + 0.14 * mown) * (1 + 0.08 * soft(spot, 16, 19)) * (1 + 0.07 * soft(spot, 2, 20));
+  let grown = mix(colour, DRY_STALKS, 0.5 * spot.year.w);
+  return grown * (0.93 + 0.14 * mown) * (1 + 0.08 * soft(spot, 16, 19)) * (1 + 0.07 * soft(spot, 2, 20));
 }
 
+// Reeds stand all winter, as dry as straw.
 fn marsh(colour: vec3f, spot: Spot) -> Ground {
   let wet = smoothstep(0.05, 0.22, soft(spot, 32, 21) + 0.4 * soft(spot, 8, 22));
-  return Ground(grass(colour, spot), 0.8 * wet, 1);
-}
-
-// Snow on old ice. The wind combs it into drifts and lays bare blue ice here and there. Where the ice below slides, it
-// tears open in long cracks.
-fn snow_on_ice(colour: vec3f, spot: Spot) -> vec3f {
-  let drifts = hills(vec3f(spot.at / vec2f(64, 16), 4.7), spot.pixel / 16).w;
-  let combed = hills(vec3f(spot.at / vec2f(4, 1), 6.1), spot.pixel).w;
-  let swept = smoothstep(0.05, 0.6, soft(spot, 256, 29) + 0.45 * soft(spot, 32, 30));
-  let cracks = mud(vec3f(spot.at / vec2f(256, 64), 0.9), spot.pixel / 64);
-  let torn = smoothstep(0.1, 0.5, soft(spot, 512, 31)) * smoothstep(0.3, 0.06, spot.pixel / 64);
-  let snow = colour * mix(vec3f(1), vec3f(0.62, 0.8, 0.93), 0.85 * swept);
-  let drifted = snow * (1 + 0.12 * drifts) * (1 + 0.07 * combed);
-  return mix(drifted, DEEP_ICE, 0.75 * torn * smoothstep(0.05, 0.015, cracks.x));
+  let grown = mix(colour * mix(vec3f(1), NEW_GREEN, 0.5 * spot.year.z), DRY_STALKS, 0.85 * spot.year.w);
+  return level(grown * grain_of_grass(spot), 0.8 * wet, 1);
 }
 
 // A hard court is painted green, red or blue.
@@ -190,17 +255,27 @@ fn planks(colour: vec3f, spot: Spot) -> vec3f {
   let on = vec2f(spot.own.x / 0.3, spot.own.y / 4);
   let fine = spot.fine / vec2f(0.3, 4);
   let joints = max(stripe(on.x, 0, 0.09, fine.x), stripe(on.y, 0, 0.012, fine.y));
+  let from_joint = abs(fract(on + 0.5 - vec2f(0.045, 0.006)) - 0.5) * vec2f(0.3, 4);
+  let here = close_up(spot);
+  let gaps = groove(here, from_joint.x, 0.027) * groove(here, from_joint.y, 0.048);
   let tone = by_cell(on, 9, fine.x);
-  return colour * (0.86 + 0.28 * tone) * (1 - 0.45 * joints) * (1 + 0.1 * soft(spot, 16, 25)) * (1 + 0.07 * soft(spot, 4, 26));
+  return colour * (0.86 + 0.28 * tone) * (1 - 0.45 * joints) * gaps * (1 + 0.1 * soft(spot, 16, 25)) * (1 + 0.07 * soft(spot, 4, 26))
+    * grain_of_wood(here, spot.own, 0.3);
 }
 
 fn rails(colour: vec3f, spot: Spot) -> vec3f {
-  let stones = colour * (1 + 0.12 * soft(spot, 4, 27)) * (1 + 0.12 * soft(spot, 0.5, 28));
+  let here = close_up(spot);
+  let stones = colour * (1 + 0.12 * soft(spot, 4, 27)) * (1 + 0.12 * soft(spot, 0.5, 28)) * loose_stones(here, 0.05);
   let across = abs(spot.own.y);
   let sleepers = stripe(spot.own.x / 0.6, 0, 0.42, spot.fine.x / 0.6) * band(across, -1.3, 1.3, spot.fine.y);
   let steel = max(0.1, 0.6 * spot.fine.y);
   let two = band(across, 0.72 - steel / 2, 0.72 + steel / 2, spot.fine.y);
-  return mix(mix(stones, DARK_WOOD, 0.6 * sleepers), STEEL, 0.75 * two * min(1, 0.16 / steel));
+  // From close by the stones lie between the sleepers, and no longer on them. The wheels polish the top of a rail.
+  let near = seen_as(0.05, here);
+  let wood = DARK_WOOD * mix(vec3f(1), 1.25 * grain_of_wood(here, spot.own, 0.6), near);
+  let polished = STEEL * mix(1, 0.6 + 0.75 * band(across, 0.69, 0.75, spot.fine.y), near);
+  let bed = mix(stones, wood, mix(0.6, 1, near) * sleepers);
+  return mix(bed, polished, mix(0.75, 1, near) * two * min(1, 0.16 / steel));
 }
 
 // The deck of a bridge: a street between two pavements, or a pavement by itself.

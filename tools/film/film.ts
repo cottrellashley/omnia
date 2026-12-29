@@ -44,6 +44,8 @@ const { values: asked } = parseArgs({
     back: { type: 'boolean', default: false },
     /** The pinned Chrome on its software chip, for a machine without another one. It is slow. */
     software: { type: 'boolean', default: false },
+    /** How large the window is and each picture of it, in pixels, such as 1280x720. For a look at single pictures. */
+    size: { type: 'string' },
     /** The folder that the pictures go into. A film that lies there already is taken away. */
     into: { type: 'string', default: 'film' },
   },
@@ -55,6 +57,13 @@ const into = resolve(asked.into);
 if (existsSync(into) && readdirSync(into).length > 0 && !existsSync(join(into, 'film.json'))) {
   console.error(
     `${into} holds something that is not a film, and it would be lost. Name another folder after --into.`,
+  );
+  process.exit(1);
+}
+const [width = 0, height = 0] = asked.size?.split('x').map(Number) ?? [];
+if (asked.size && !(width > 0 && height > 0)) {
+  console.error(
+    `--size takes how wide and how high a picture is, such as 1280x720, and not "${asked.size}".`,
   );
   process.exit(1);
 }
@@ -80,7 +89,13 @@ try {
   const { drawn, faults } = await filmOf(
     browser,
     address,
-    { shots, runs, isBack: asked.back, ...slowly },
+    {
+      shots,
+      runs,
+      isBack: asked.back,
+      ...slowly,
+      ...(asked.size && { window: { width, height }, isWhole: true }),
+    },
     (line) => console.log(line),
   );
 

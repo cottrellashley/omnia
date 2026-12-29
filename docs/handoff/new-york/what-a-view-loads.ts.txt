@@ -1,0 +1,33 @@
+// node view.ts <pages folder> <release> <lon> <lat> <width>...: what the engine loads for a view, from nothing.
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+const repo = process.env.REPO ?? '/home/user/wt/city';
+const { wire } = await import(`${repo}/engine/run/wire.ts`);
+const { PLACES } = await import(`${repo}/engine/run/held.ts`);
+const { makeFetcher } = await import(`${repo}/engine/load/fetcher/fetcher.ts`);
+const { cookedForm } = await import(`${repo}/engine/load/fetcher/cooked.ts`);
+const { Kept } = await import(`${repo}/engine/load/fetcher/kept.ts`);
+const { PageFailed } = await import(`${repo}/engine/load/fetcher/source.ts`);
+const { unpacked } = await import(`${repo}/contract/page-file.ts`);
+const [folder, release, lon, lat, ...widths] = process.argv.slice(2) as string[];
+const [across, down] = [Number(process.env.ACROSS ?? 1440), Number(process.env.DOWN ?? 900)];
+console.log('width'.padStart(8), 'settled'.padStart(10), 'pages'.padStart(6), 'KB'.padStart(7), ' by sort (pages, KB)');
+for (const width of widths) {
+  const got = new Map<string, Uint8Array>(); const told: any[] = []; let hear: (n: any[]) => void = () => {}; let failed = 0;
+  const source = { async get(name: string) { try { const bytes = new Uint8Array(await readFile(join(folder, name))); got.set(name, bytes); return { bytes, here: Date.now(), cameOverLine: false }; } catch (e) { failed += 1; if (process.env.MISSING) console.log("missing", name); throw new PageFailed('not there', name); } } };
+  const parts = wire({ release, places: { tiles: 4000, pictures: 4000, specimens: 64, outsides: 64, heights: 2000, stays: 4000, outlines: 64, looks: 64, directory: PLACES.directory > 1e5 ? 2 ** 28 : 6000 },
+    fetchersFor: (h: any) => { hear = h; return makeFetcher({ source: source as any, form: cookedForm, kept: new Kept(1 << 28), tell: (t: any) => told.push(t) }); }, now: () => performance.timeOrigin + performance.now() } as any);
+  const window = { across, down, quality: { across, down, pictures: 60 }, beat: 0 };
+  let settled = 'not here'; let lastGot = -1; let calm = Date.now(); let view: any; let shows = 0; const start = Date.now();
+  while (Date.now() - start < 20000) {
+    if (told.length) hear(told.splice(0)); parts.takeIn();
+    if (parts.release) { const first = (parts.release as any).firstView; view ??= { ...first, width: Number(width), angles: { ...first.angles, ground: [Number(lon), Number(lat)] }, pin: { follows: 'place' }, ...(process.env.DATE && { date: JSON.parse(process.env.DATE) }) }; settled = parts.show(view, window as any); shows += 1; }
+    parts.moved(false, shows === 1); if (settled !== 'all' || got.size !== lastGot) { lastGot = got.size; calm = Date.now(); } else if (Date.now() - calm > 400) break; await new Promise((done) => setTimeout(done, 1));
+  }
+  if (process.env.PLANS) { const { writeFileSync } = await import('node:fs'); writeFileSync(`${process.env.PLANS}/${width}.json`, JSON.stringify(parts.plan, (_, v) => (typeof v === 'bigint' ? Number(v) : v))); }
+  const by = new Map<string, [number, number]>(); let all = 0;
+  for (const [, file] of got) { const { value } = await unpacked(file); const text = new TextDecoder().decode((value as Uint8Array).slice(0, 400)); const sort = /"holds":"([a-z ]+)"/.exec(text)?.[1] ?? 'other'; const [n, b] = by.get(sort) ?? [0, 0]; by.set(sort, [n + 1, b + file.length]); all += file.length; }
+  const plan: any = parts.plan; const sunk = [...new Set((plan?.stays ?? []).flatMap((s: any) => s.pages.map((p: any) => p.sunk?.toFixed(2))))].join(); const things = (plan?.stays ?? []).reduce((sum: number, s: any) => sum + s.pages.length, 0);
+  console.log(width.padStart(8), settled.padStart(10), String(got.size).padStart(6), (all / 1024).toFixed(0).padStart(7), ' ', [...by].map(([s, [n, b]]) => `${s} ${n}, ${(b / 1024).toFixed(0)}`).join('; '), `| ${things} pages of stays drawn, sunk ${sunk}, ${(plan?.stays ?? []).flatMap((s: any) => s.pages).reduce((a: number, p: any) => a + p.many, 0)} stays, things ${plan?.things?.length} globes ${plan?.globes?.length}, ${failed} failed`);
+}
+process.exit(0);

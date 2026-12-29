@@ -48,6 +48,8 @@ struct Ball {
   @align(16) dated: Dated,
   // The maps of the climate that its land shows.
   @align(16) climate: ClimateMaps,
+  // Of one that gives light, how many times as hot it is as one whose light is white.
+  warmth: f32,
 }
 
 // The sheets of one layer: the first in the list, and how many.
@@ -187,6 +189,11 @@ struct Met {
 }
 
 fn meet(place: vec2f, which: u32) -> Met {
+  return meet_so_large(place, which, balls[which].beyond);
+}
+
+// The same for a ball round the same middle that may be larger or smaller. `beyond` says how large it is, as in Ball.
+fn meet_so_large(place: vec2f, which: u32, beyond: f32) -> Met {
   let ball = balls[which];
   // It follows from a square with these three numbers.
   let way = way_at(place, eye);
@@ -196,7 +203,7 @@ fn meet(place: vec2f, which: u32) -> Met {
   let high = dot(start, ball.pressed);
   let a = dot(way, way) + along * along;
   let b = dot(start, way) + high * along;
-  let c = dot(place, place - 2 * ball.middle.xy) + ball.beyond + high * high;
+  let c = dot(place, place - 2 * ball.middle.xy) + beyond + high * high;
   let inside = b * b - a * c;
   // How fast that falls toward the edge of the ball, so that the edge is as smooth as the pixels allow.
   let sees = eye.perspective;
@@ -281,11 +288,15 @@ fn along_ground(way: vec3f, up: vec3f) -> vec3f {
 @vertex
 fn all_round(@builtin(vertex_index) corner: u32, @builtin(instance_index) ball: u32) -> Seen {
   let at = vec2f(vec2u(corner << 1, corner) & vec2u(2)) * 2 - 1;
-  return Seen(vec4f(at, 0, 1), held_by_cover(at, eye), ball);
+  return Seen(vec4f(at, 0, 1), at * COVER_REACHES * eye.reach, ball);
 }
 
 // Lays the ground of a ball flat under what covers it, just as `fill` shows it. There it lies while the ground close by
 // rises out of the picture from above. So that begins without a step.
+//
+// What covers the ground is laid as if all of it lay as high as the middle of the picture (`cover.wgsl`), and so is this.
+// Each place shows the spot of the ball that lies right under it. On high land that is another one than the eye would see
+// there if it looked past the land at the bare ball.
 @fragment
 fn lay_under(seen: Seen) -> Cover {
   // While something moves, only every second pixel each way is worked out. Then one is as wide as two of the picture.
@@ -293,7 +304,7 @@ fn lay_under(seen: Seen) -> Cover {
   // The ground of a ball takes long to work out. So that is done only where the ground close by lets it through.
   let short = min(eye.pixels.x, eye.pixels.y);
   if !is_ball_in(seen.place, (LOOKS_ASIDE * max(1, short / 720) + 2) / short) { discard; }
-  let met = meet(seen.place, seen.ball);
+  let met = meet_so_large(seen.place, seen.ball, THROUGH_THE_MIDDLE);
   if met.cover <= 0 || here_at(seen.ball, met.ground) < 1 { discard; }
   let toward = -normalize(way_at(seen.place, eye));
   let up = straight_up(met.ground, balls[seen.ball].pressed);
@@ -307,6 +318,9 @@ fn lay_under(seen: Seen) -> Cover {
   laid.lamps.a = 1 - kept_at(seen.place);
   return laid;
 }
+
+// The `beyond` of a ball whose ground goes through the middle of the picture.
+const THROUGH_THE_MIDDLE = 0.0;
 
 // How much is known of what lies at a spot of a ball.
 fn here_at(ball: u32, spot: Ground) -> f32 {
@@ -364,7 +378,8 @@ fn told_by(which: u32, spot: Ground) -> f32 {
 fn ground_at(ball: u32, spot: Ground, toward: vec3f, square: f32, pixel: f32) -> Skin {
   let up = spot.up;
   let axes = balls[ball].axes;
-  let bare = Spot(up * axes, dot(up, axes[2]), pixel / max(pow(square, 0.75), 0.1), square, balls[ball].climate);
+  let covers = pixel / max(pow(square, 0.75), 0.1);
+  let bare = Spot(up * axes, dot(up, axes[2]), covers, square, balls[ball].climate, balls[ball].warmth);
   var skin = Skin(vec3f(0), 0, vec3f(0), 1, vec3f(0), 0);
   var left = 1.0;
   if balls[ball].sky.share > 0 {
@@ -387,12 +402,12 @@ fn ground_at(ball: u32, spot: Ground, toward: vec3f, square: f32, pixel: f32) ->
   // over the other, so does its pattern. If one size became the other, all of the pattern would slide over the ground.
   let rung = select(LOOKS_END, WHOLE_FACE, is_mapped);
   var grain = vec4f(0);
-  for (var turn = 0u; turn < 2; turn += 1) {
+  for (var turn = select(0u, 1u, seen.coarse >= 1); turn < 2; turn += 1) {
     let share = select(seen.coarse, 1 - seen.coarse, turn == 0);
-    if share <= 0 { continue; }
     let ends = select(COARSE_ENDS, select(LOOKS_END, seen.mapped, is_mapped), turn == 0);
     // Slopes come and go softly, as in `coming_over`.
     grain += vec4f(vec3f(smoothstep(0, 1, share)), share) * grain_of(look, bare, ends, rung);
+    if turn == 1 || seen.coarse <= 0 { break; }
   }
   // Land in a picture hides the body, so nobody works out how that one looks there.
   if !hides_body(seen) {
@@ -400,6 +415,7 @@ fn ground_at(ball: u32, spot: Ground, toward: vec3f, square: f32, pixel: f32) ->
     for (var turn = select(1u, 0u, changed < 1); turn < 2; turn += 1) {
       let one = skin_of(select(look, balls[ball].look_before, turn == 0), bare);
       ground = mixed(ground, one, select(changed, 1.0, turn == 0));
+      if turn == 1 { break; }
     }
     if !is_mapped {
       ground.leans += changed * grain.xyz;
@@ -466,7 +482,8 @@ fn add_layers(
     }
     if covers <= 0 { continue; }
     let turned = carriers[sheets[by].carrier].axes;
-    let one = skin_of(sheets[by].look, Spot(up * turned, bare.north, bare.pixel, bare.square, bare.climate));
+    let here = Spot(up * turned, bare.north, bare.pixel, bare.square, bare.climate, bare.warmth);
+    let one = skin_of(sheets[by].look, here);
     let share = *left * covers * one.hides;
     *skin = added(*skin, one, turned, share);
     *left -= share;

@@ -1,0 +1,41 @@
+// try.ts <out.png> look … : each look as a ball, by day and by night, and from close by. Prints the colour from afar.
+import { writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+const REPO = process.env.REPO ?? '/home/user/wt/young';
+const { PNG } = createRequire(`${REPO}/package.json`)('pngjs');
+const { startBrowser } = await import(`${REPO}/tools/browser/browser.ts`);
+const { ballAt, ballWith, lampAt, planByHand, SIDE } = await import(`${REPO}/tests/draw/by-hand.ts`);
+const [out = '', ...looks] = process.argv.slice(2);
+const browser = await startBrowser(REPO);
+const open = await browser.open('tests/draw/page/index.html', { width: SIDE, height: SIDE });
+await open.page.waitForFunction(() => 'drawing' in globalThis, undefined, { timeout: 120000 });
+const AXES = [[0.8, 0, -0.6], [0.6, 0, 0.8], [0, 1, 0]];
+const sheet = new PNG({ width: SIDE * 4, height: SIDE * looks.length });
+const lin = (s: number) => (s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4);
+for (const [row, look] of looks.entries()) {
+  const kinds: [string, any, any][] = [
+    ['day', ballWith(ballAt(look, [0, 0, 0], 0.45), { look, axes: AXES }), [lampAt('lamp', [-50, 30, 80], 0.1)]],
+    ['aside', ballWith(ballAt(look, [0, 0, 0], 0.45), { look, axes: AXES }), [lampAt('lamp', [-80, 20, -15], 0.1)]],
+    ['near', ballWith(ballAt(look, [0, 0, -1.6], 1.6), { look, axes: AXES }), [lampAt('lamp', [-60, 40, 70], 0.3)]],
+    ['close', ballWith(ballAt(look, [0, 0, -12], 12), { look, axes: AXES }), [lampAt('lamp', [-600, 400, 700], 3)]],
+  ];
+  for (const [column, [kind, body, lamps]] of kinds.entries()) {
+    const start = Date.now();
+    await open.page.evaluate(({ plan, how }: any) => (globalThis as any).drawing.draw(plan, how), { plan: planByHand({ things: [body], lamps }), how: { style: { bright: 1 } } });
+    const png = PNG.sync.read(await open.page.screenshot());
+    PNG.bitblt(png, sheet, 0, 0, SIDE, SIDE, SIDE * column, SIDE * row);
+    if (kind === 'day') {
+      const sum = [0, 0, 0]; let many = 0;
+      for (let at = 0; at < SIDE * SIDE; at += 1) {
+        const [x, y] = [((at % SIDE) + 0.5) / SIDE - 0.5, (Math.floor(at / SIDE) + 0.5) / SIDE - 0.5];
+        if (Math.hypot(x, y) > 0.98 * 0.45) continue;
+        many += 1; for (const c of [0, 1, 2]) sum[c] += lin(png.data[4 * at + c] / 255);
+      }
+      const mean = sum.map((s) => s / many); const most = Math.max(...mean);
+      console.log(look, 'mean', mean.map((m) => m.toFixed(3)).join(' '), 'afar', mean.map((m) => (m / most).toFixed(2)).join(' '), `${Date.now() - start} ms`);
+    }
+  }
+}
+if (open.faults.length) console.log('FAULTS', [...new Set(open.faults)].slice(0, 4).join('\n').slice(0, 2500));
+writeFileSync(out, PNG.sync.write(sheet));
+await browser.close();

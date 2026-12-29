@@ -150,6 +150,9 @@ The stage that draws the ground keeps to these, and the memory on the chip is la
 - A crowd can be one of 32 sorts.
 - From 48 pixels on a thing has its shape for close by, and below 9 pixels its simplest one.
 - From 280 pixels on a crown shows its leaves one by one, and at 420 all of them ([D-0137](decisions/0137-what-is-there-by-the-many-close-by.md)). There is room for 1,024 trees that are so close. A crown keeps up to 8,192 leaves, which take 1.5 MB on the chip for all twelve crowns.
+- A crown has up to 2,800 pieces of wood, which take 806 kB on the chip for all twelve crowns ([D-0248](decisions/0248-trees-and-lawns-follow-the-year.md)). A picture draws only those that anybody sees between the leaves: up to 22,400 triangles for a bare tree close by, and 112 for a tree with all of its leaves.
+
+The flat patterns of [natural ground](look.md#natural-ground) take 11 MB more on the chip ([D-0228](decisions/0228-natural-ground-is-laid-out-of-prints.md)).
 
 ## The trials
 
@@ -179,6 +182,7 @@ Milestone 0 runs eleven trials on plain shapes, before the engine is built round
 | What a picture is about, and the light over the ground under the eye | Goes round as it does up to 1 round a second, and has come to a stand by 1.5 |
 | Whatever else goes round | Becomes an even ring between 3 and 9 rounds a second |
 | The hour under the eye, over a ground that stands still | The brightest lamp is 40 degrees past noon |
+| The sky behind a globe | Is as bright as the hour lets it be up to a day in 60 s of watching, and as a whole day does from a day in 30 s on |
 | A mark for a passed happening | Shown while the date is within half a second of watching of it |
 | A change of the pace | A new pace comes in over 1 s, and a pause over 0.5 s |
 | The mark of something that begins or ends, while time runs | Comes out over 0.5 s of watching with its line and its light, and goes over as long |

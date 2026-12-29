@@ -2,10 +2,13 @@ import type { Action, Goal } from '../../engine/act/actions.ts';
 import type { Around, Shown } from '../../engine/act/notices.ts';
 import { byId, fitted, write } from './by-id.ts';
 import { stepAt } from './ruler.ts';
+import { withoutArticle } from './words.ts';
 
 /*
  * The steps at the head of the page: everything that lies round the thing in the picture, from the whole universe down to
  * that thing itself, and on into what a zoom in leads to. A click on one flies out or in until it fills the picture.
+ *
+ * They stand side by side in one row, so their names go without an article.
  */
 
 /** Where a click on a step flies. What lies elsewhere on the globe is not under the middle, so the eye has to go there. */
@@ -30,10 +33,24 @@ export function makeSteps(act: (action: Action) => void): (shown: Shown) => void
     const { offsetLeft, offsetWidth } = current;
     row.scrollTo({ left: offsetLeft + offsetWidth / 2 - row.clientWidth / 2 });
   };
-  new ResizeObserver(toCurrent).observe(row);
+  /** Marks each name that is not wholly in the row. In a wide window no piece of a word stands beside other words then. */
+  const markCut = () => {
+    const fades = Number.parseFloat(getComputedStyle(row).paddingLeft);
+    const [from, to] = [row.scrollLeft + fades, row.scrollLeft + row.clientWidth - fades];
+    for (const { offsetLeft, offsetWidth, dataset } of row.children as Iterable<HTMLElement>) {
+      const isCut = offsetLeft < from - 1 || offsetLeft + offsetWidth > to + 1;
+      dataset.cut = String(isCut);
+    }
+  };
+  row.addEventListener('scroll', markCut, { passive: true });
+  const settle = () => {
+    toCurrent();
+    markCut();
+  };
+  new ResizeObserver(settle).observe(row);
 
   return (shown) => {
-    const count = around.length;
+    const before = around;
     ({ around } = shown);
     const here = stepAt(around, shown.view.width);
     const buttons = fitted(row, around.length, () => {
@@ -42,13 +59,15 @@ export function makeSteps(act: (action: Action) => void): (shown: Shown) => void
       return made;
     });
     for (const [at, button] of buttons.entries()) {
-      write(button, around[at]?.name ?? '');
+      write(button, withoutArticle(around[at]?.name ?? ''));
       const isHere = String(around[at] === here);
       if (button.getAttribute('aria-pressed') !== isHere) button.setAttribute('aria-pressed', isHere);
     }
     const next = here && buttons[around.indexOf(here)];
-    if (next === current && count === around.length) return;
+    const isAsBefore =
+      before.length === around.length && before.every(({ name }, at) => name === around[at]?.name);
+    if (next === current && isAsBefore) return;
     current = next;
-    toCurrent();
+    settle();
   };
 }

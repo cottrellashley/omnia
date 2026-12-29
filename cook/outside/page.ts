@@ -22,8 +22,10 @@ export interface ChildToHold {
 export function pageOfChildren(of: Id, children: readonly ChildToHold[]): Promise<PageFile> {
   const grids = emptyGrids();
   const entries = children.map(({ outside, looks, pictures, earlier }): Child => {
-    const told = pictures.map(({ map, grid, tone }): CoarseEntry => {
-      return { map, grid: grids.add(asDifferences(grid, acrossGrid(LOOK_PIXELS))), tone };
+    const placeOf = (grid: Uint8Array) => grids.add(asDifferences(grid, acrossGrid(LOOK_PIXELS)));
+    const told = pictures.map(({ map, grid, land, tone }): CoarseEntry => {
+      const onFaces = land?.map((face) => ('grid' in face ? { grid: placeOf(face.grid) } : face));
+      return { map, grid: placeOf(grid), ...(onFaces && { land: onFaces }), ...(tone && { tone }) };
     });
     return {
       outside,

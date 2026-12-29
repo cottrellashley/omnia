@@ -1,0 +1,64 @@
+// Draws views of a cooked world on the software chip.
+// node shoot.ts <recipes> <out> <across> <down> name=thing,width[,lon,lat][,date words]
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+const REPO = process.env.REPO ?? '/home/user/omnia';
+const { worldAsked } = await import(`${REPO}/cook/command/recipes.ts`);
+const { shelfIn } = await import(`${REPO}/cook/shelf.ts`);
+const { directoryOn } = await import(`${REPO}/cook/directory/reader.ts`);
+const { blockOf } = await import(`${REPO}/cook/block.ts`);
+const { readOnce } = await import(`${REPO}/tests/cook/cooked.ts`);
+const { openDrawing } = await import(`${REPO}/tests/draw/drawn.ts`);
+const { startBrowser } = await import(`${REPO}/tools/browser/browser.ts`);
+const { readGivenDate } = await import(`${REPO}/contract/time/given.ts`);
+const { gregorian } = await import(`${REPO}/contract/time/gregorian.ts`);
+const [recipes = '', out = '', across = '1280', down = '720', ...views] = process.argv.slice(2);
+mkdirSync(out, { recursive: true });
+const asked = worldAsked('cook', [recipes]);
+if ('fault' in asked) throw new Error(asked.fault);
+const { world } = asked;
+const shelf = shelfIn(join(process.env.COOKED ?? join(REPO, 'cooked'), world.release.name, 'pages'));
+const directory = readOnce(directoryOn(shelf, world.release.name));
+const whole = { world, block: blockOf(world), shelf, directory, record: undefined };
+const browser = await startBrowser(REPO);
+let open: any;
+try {
+  open = await openDrawing(browser, whole, { width: Number(across), height: Number(down) });
+  for (const one of views) {
+    const [name = '', rest = ''] = one.split('=');
+    const [thing, width, lon = '30', lat = '20', date] = rest.split(',');
+    const side = [Number(lon), Number(lat)];
+    const changes: any = { chosen: `block:${world.release.name}/${thing}`, width: Number(width), angles: { stars: side, ground: side, ...(process.env.HIGH ? { height: Number(process.env.HIGH) } : {}) }, pin: { follows: 'body' } };
+    if (date) { const { value, fault } = readGivenDate(/^-?\d+$/.test(date) ? Number(date) : date, gregorian("2000-01-01").value); if (fault) throw new Error(fault); changes.date = value.date; }
+    let plan = open.planOf(changes); let took = 0;
+    if (process.env.COUNT) {
+      const n = new Map<string, Set<string>>();
+      for (const { layers, picture } of plan.globes) for (const l of [...layers, ...(picture ? [picture] : [])]) for (const t of l.tiles) for (const g of [t.shown?.now, t.shown?.next?.grid]) if (g && typeof g === 'object') { const k = `${l.map}`; n.set(k, (n.get(k) ?? new Set()).add(g.page)); }
+      console.log(name, 'tiles', [...n.values()].reduce((a, b) => a + b.size, 0), [...n].map(([k, v]) => `${k} ${v.size}`).join(', '), 'levels', JSON.stringify([...new Set(plan.globes.flatMap((g: any) => g.layers.flatMap((l: any) => l.tiles.map((t: any) => `${l.map}:${t.tile.level}`))))]));
+      const looks = new Set<string>(); const grids = new Set<string>();
+      for (const { ball } of plan.things as any[]) for (const l of ball?.layers ?? []) for (const f of l.faces) for (const g of [f.now, f.next?.grid]) if (g && typeof g === 'object') { looks.add(g.page); grids.add(`${g.page} ${g.grid}`); }
+      console.log(name, 'pages of looks', looks.size, 'grids of them that are drawn', grids.size);
+      if (process.env.COUNT === 'only') continue;
+    }
+    if (date && process.env.DAY) {
+      // The hour at which most of the picture lies in the light: that picture packs to the largest file.
+      let best = { size: 0, png: Buffer.alloc(0) };
+      const at = changes.date;
+      for (let hour = 0; hour < 24; hour += 4) {
+        const then = { ...changes, date: { day: at.day, nanoseconds: hour * 3.6e12 } };
+        plan = open.planOf(then); took += (await open.draw(plan)).took;
+        const png = await open.page.screenshot({ type: 'png' });
+        if (png.length > best.size) best = { size: png.length, png };
+      }
+      writeFileSync(join(out, `${name}.png`), best.png);
+    } else {
+      ({ took } = await open.draw(plan));
+      writeFileSync(join(out, `${name}.png`), await open.page.screenshot({ type: 'png' }));
+    }
+    console.log(name, `${width} m`, plan.things.map((t: any) => `${t.thing.split('/')[1]} ${t.drawn}`).join(', ').slice(0, 300), 'needs', plan.needs.length, `${Math.round(took)} ms`);
+  }
+  if (open.faults.length) console.log('FAULTS', [...new Set(open.faults)].slice(0, 6).join('\n'));
+} catch (error) {
+  console.log('FAULTS', [...new Set(open?.faults ?? [])].slice(0, 12).join('\n'));
+  throw error;
+} finally { await browser.close(); }

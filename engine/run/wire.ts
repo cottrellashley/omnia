@@ -16,7 +16,7 @@ import { choose, stepIn, widened, zoomTo } from '../brain/moves.ts';
 import { goNear } from '../brain/near.ts';
 import { planOf } from '../brain/plan.ts';
 import { pagesOfPlates, plateUnder } from '../brain/plate.ts';
-import { zoomedAt } from '../brain/pointer.ts';
+import { aimedFrom, zoomedAt } from '../brain/pointer.ts';
 import { runIntoEnd } from '../brain/stopping.ts';
 import { goTo, runTo, withPlate } from '../brain/time.ts';
 import { lastOf, subjectAt } from '../brain/tree.ts';
@@ -183,6 +183,7 @@ export function wire({
       const zoomed = moves.zoomed(view, width);
       return zoomed && { view: zoomed, times: 1 };
     },
+    aimedFrom: (view, aim) => aimedFrom(known(), view, aim),
     zoomedAt(view, width, aim, size) {
       const next = zoomedAt(known(), view, width, windowOf(size), aim);
       if (!next) return undefined;

@@ -40,7 +40,12 @@ fn bake_ranges(@builtin(global_invocation_id) pixel: vec3u) {
   let c = vec3f(-1, 1, -1);
   let d = vec3f(1, 1, 1);
   let near = 0.03;
-  let heights = vec4f(ridges(at + near * a), ridges(at + near * b), ridges(at + near * c), ridges(at + near * d));
+  let heights = vec4f(
+    ridges(at + near * a, RANGES_ROUND),
+    ridges(at + near * b, RANGES_ROUND),
+    ridges(at + near * c, RANGES_ROUND),
+    ridges(at + near * d, RANGES_ROUND),
+  );
   let steep = (a * heights.x + b * heights.y + c * heights.z + d * heights.w) / (4 * near);
   textureStore(brick, pixel, vec4f(steep / 8, dot(heights, vec4f(0.25)) * 2 - 1));
 }
@@ -48,8 +53,8 @@ fn bake_ranges(@builtin(global_invocation_id) pixel: vec3u) {
 // Ridges stand where hills go over into hollows. The finer ones grow on the higher ground alone, so the valleys stay
 // smooth. This is the ridged multifractal of Musgrave ("Texturing and Modeling", 1994). It goes from 0 to about 1.
 // Before that the ground is bent by soft hills, because a ridge left to itself runs in smooth loops, which no mountain has.
-fn ridges(place: vec3f) -> f32 {
-  let at = place + 0.2 * hills(place + 0.37, RANGES_ROUND).xyz + 0.055 * hills(3 * place + 0.11, 3 * RANGES_ROUND).yzx;
+fn ridges(place: vec3f, round: u32) -> f32 {
+  let at = place + 0.2 * hills(place + 0.37, round).xyz + 0.055 * hills(3 * place + 0.11, 3 * round).yzx;
   var sum = 0.0;
   var share = 1.0;
   var strength = 0.62;
@@ -57,7 +62,7 @@ fn ridges(place: vec3f) -> f32 {
     let often = f32(1u << octave);
     // Each octave takes the axes in another order, so that its grid does not lie on that of the last one.
     let turned = array<vec3f, 3>(at, at.yzx, at.zxy)[octave];
-    let one = hills(often * turned + vec3f(0.43, 0.19, 0.71) * f32(octave), RANGES_ROUND << octave).w;
+    let one = hills(often * turned + vec3f(0.43, 0.19, 0.71) * f32(octave), round << octave).w;
     // No ridge is sharper than the pixels of the brick can hold. The next reading brings finer ones.
     let blunt = 0.04 * often;
     let ridge = 1 - min(1, 1.9 * (sqrt(one * one + blunt * blunt) - 0.6 * blunt));

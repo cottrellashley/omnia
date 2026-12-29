@@ -44,6 +44,8 @@ On the Earth a tile of level 10 is 9.8 km wide, one of level 13 is 1.2 km, of le
 
 **The layers.** Each level has 12 places for covers over one another (`LAYERS_FROM` in `contract/made.ts`): four for the kinds of ground, four for fields and four for towns. A globe may have 64 covers, and a kind four of them.
 
+**On the way in the highest layer is first.** While a finer level comes in, each of its layers has a part of that way for itself (`partOfWay` in `kit/templates/cover/packed.ts`), and the lowest is last. So nothing shines through what lies over it. Today the kinds of ground share out the whole way. Whoever adds fields and towns has to share it out anew, the same on all tiles of a globe: first the towns, then the fields, then the kinds.
+
 **Houses get pages of their own,** on tiles of level 15. Then 512 of them fill a dense town. A house counts as large as 0.8 times the way to the next one, and never as larger than it is. It begins to come out in a picture 267 times as wide as that. One solid that stands for a row or a block goes on tiles of level 13.
 
 ## Where a town is

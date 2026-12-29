@@ -1,6 +1,7 @@
 import type { BuildingFace } from '../../contract/building-form.ts';
 import type { Offset } from '../../contract/plane.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
+import type { YearSeen } from './plan.ts';
 
 /*
  * What stands on the ground, for whoever asks what a line meets there. The chip draws the same out of the same bytes.
@@ -89,6 +90,8 @@ export interface WhenMet {
   readonly radius: number;
   /** Whoever goes faster than this, in metres a second, is gone before anybody has come near, and is not met. */
   readonly fastest: number;
+  /** What the year does there to all that grows. Without it, everything stands as it does at its best. */
+  readonly year?: YearSeen | undefined;
 }
 
 export interface MetOfCrowd {

@@ -1,0 +1,34 @@
+// Runs the date by the flow over the cooked Earth and says what each second of watching asks of the line.
+// REPO=… node run-by-flow.ts <from year> <to year> <width> [lon,lat] [factor]
+import { join } from 'node:path';
+import { statSync } from 'node:fs';
+const REPO = process.env.REPO ?? '/home/user/omnia';
+const [from = '-3600000', to = '-6000', width = '1.4e7', at = '-74,40', factor = '1'] = process.argv.slice(2);
+const { worldAsked } = await import(`${REPO}/cook/command/recipes.ts`);
+const { shelfIn } = await import(`${REPO}/cook/shelf.ts`);
+const { directoryOn } = await import(`${REPO}/cook/directory/reader.ts`);
+const { blockOf } = await import(`${REPO}/cook/block.ts`);
+const { readOnce } = await import(`${REPO}/tests/cook/cooked.ts`);
+const { knownFrom } = await import(`${REPO}/tests/brain/cooked.ts`);
+const { WINDOW } = await import(`${REPO}/tests/brain/views.ts`);
+const { planOf } = await import(`${REPO}/engine/brain/plan.ts`);
+const { choose } = await import(`${REPO}/engine/brain/moves.ts`);
+const { paceOf } = await import(`${REPO}/engine/brain/flow.ts`);
+const { dateOf } = await import(`${REPO}/tests/content/sky.ts`);
+const { addSpan, toNanoseconds, spanOf } = await import(`${REPO}/contract/time/dates.ts`);
+const asked = worldAsked('cook', [process.env.RECIPES ?? join(REPO, 'content/cosmos')]); if ('fault' in asked) throw new Error(asked.fault);
+const { world } = asked; const pages = join(process.env.COOKED ?? join(REPO, 'cooked'), world.release.name, 'pages'); const shelf = shelfIn(pages);
+const known = await knownFrom({ world, block: blockOf(world), shelf, directory: readOnce(directoryOn(shelf, world.release.name)), record: undefined });
+let view = choose(known, world.release.firstView, 'block:cosmos/earth') ?? world.release.firstView;
+const side = at.split(',').map(Number);
+view = { ...view, date: dateOf(from), width: Number(width), pace: 'flow', angles: { stars: side, ground: side } };
+const end = dateOf(to); const year = (d: any) => Math.round(d.day / 365.2425 + 2000);
+let held = new Set<string>(); let count = 0; let bytes = 0; let slowest = 0; let seconds = 0; const size = (p: string) => { try { return statSync(join(pages, p)).size; } catch { return 0; } };
+const STEP = 1 / 60;
+for (let picture = 0; view.date.day < end.day && picture < 60 * 150; picture += 1) {
+  const pace = paceOf(known, view); const ns = BigInt(Math.round(Number(toNanoseconds(pace)) * Number(factor) * STEP));
+  const t = performance.now(); const plan = planOf(known, { ...view, pace: { days: pace.days * Number(factor), nanoseconds: 0 } }, WINDOW); slowest = Math.max(slowest, performance.now() - t);
+  const now = new Set<string>(plan.restsOn.pages); for (const page of now) if (!held.has(page)) { count += 1; bytes += size(page); } held = now;
+  view = { ...view, date: addSpan(view.date, spanOf(ns)) };
+  if (picture % 120 === 119) { seconds += 2; console.log(`${String(seconds).padStart(4)} s  year ${year(view.date).toLocaleString('en')}  pace ${Math.round(pace.days / 365.2425 * Number(factor)).toLocaleString('en')} y/s  new pages a second ${(count / 2).toFixed(0)}  ${(bytes / 2e6).toFixed(2)} MB/s  slowest plan ${slowest.toFixed(1)} ms`); count = 0; bytes = 0; slowest = 0; }
+}

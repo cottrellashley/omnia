@@ -1,0 +1,15 @@
+// Cooks our block with New York's place before the town and without the town. node light-before.ts <repo> <into> [only the Earth: quick]
+import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+const [REPO = '/home/user/wt/before', into = '/home/user/scratch/light-before'] = process.argv.slice(2);
+const from = join(REPO, 'content/cosmos'); const to = join(REPO, 'cooked/light-recipes/cosmos');
+rmSync(join(REPO, 'cooked/light-recipes'), { recursive: true, force: true }); mkdirSync(to, { recursive: true });
+for (const name of readdirSync(from)) if (name !== 'release.yaml') symlinkSync(join(from, name), join(to, name));
+const before = join(REPO, 'cooked/light-recipes/before'); mkdirSync(before);
+for (const name of readdirSync(join(REPO, 'content/new-york/before'))) symlinkSync(join(REPO, 'content/new-york/before', name), join(before, name));
+const sources = readFileSync(join(REPO, 'content/new-york/sources.yaml'), 'utf8').split('\n---\n').filter((s) => /source: block:new-york\/(map|made-up)/.test(s)).join('\n---\n');
+writeFileSync(join(before, 'map.yaml'), sources);
+writeFileSync(join(to, 'release.yaml'), readFileSync(join(from, 'release.yaml'), 'utf8').replace('with: [content/matter, content/new-york]', 'with: [content/matter, cooked/light-recipes/before]'));
+const { cook } = await import(`${REPO}/cook/command/cook.ts`);
+const isFine = await cook([to], into, (line: string) => console.log(line));
+console.log(isFine ? 'fine' : 'NOT fine');
