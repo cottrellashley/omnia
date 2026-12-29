@@ -32,6 +32,8 @@ A plot is built on once the town has come there. Then one house follows another.
 
 The dates of the house are the knowledge. The 250 days at each end, at most a quarter of the life each, are how the drawing shows the work. Keep `built_by` in the shader and `builtBy` in the brain together. [The tower test](../../tests/draw/building-time.chip.test.ts) checks its upper part, shadow and return journey. [The line of sight](../../tests/brain/under.test.ts) checks the materials against the recipe. There is no change to streets here.
 
+Keep the bit with the house when deciding [which faces to leave out](../../cook/ground/hidden.ts). A house still going up can uncover even a fixed neighbour. The bit adds no bytes, but a newly kept wall takes two bytes for its light and a roof one. The sky is worked out at full height. Send both slopes of a changing roof to the eye as well as to the shadow. The chip turns away the far slope only when it faces away at the height drawn.
+
 ## What was checked, and what was not
 
 | Piece | State |

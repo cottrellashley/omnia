@@ -11,7 +11,7 @@ import {
 import { facesOf } from '../../../kit/templates/building/faces.ts';
 import { type Placed, solidOf } from '../../../kit/templates/building/from-recipe.ts';
 import { bytesOf, type Sight, solidAt } from '../../../kit/templates/building/packed.ts';
-import type { Corner } from '../../../kit/templates/building/solid.ts';
+import type { Corner, Solid } from '../../../kit/templates/building/solid.ts';
 import { SORTS_OF_FACE } from '../../../kit/templates/building/solid.ts';
 import { randomBuildings, randomSight } from './forms.ts';
 
@@ -61,6 +61,35 @@ function drawn(town: readonly Entry[]) {
   });
   return { ...faces, rows };
 }
+
+test('a steep roof keeps both slopes for the eye while it rises, without taking another face', () => {
+  const outline = [
+    [0, 0],
+    [16, 0],
+    [16, 10],
+    [0, 10],
+  ] as const;
+  const style = { roof: { shape: 'gabled', pitch: 60 } } as const;
+  const solid = solidOf({ outline, height: 10, roofHeight: 10, along: 90 }, style, () => 0)?.solid as Solid;
+  const open = { look: 'seen', rise: 0, gap: 0 } as const;
+  const building = {
+    solid,
+    sight: { walls: outline.map(() => open), roof: 255 },
+    row: 0,
+    place: [0, 0, 0],
+  } as const;
+  const look = { heading: 0, tilt: TILT };
+  const fixed = facesForChip([building], look);
+  const moving = facesForChip([{ ...building, changesHeight: true }], look);
+  const slopes = ({ bytes, seen }: typeof fixed) => {
+    const kinds = Array.from({ length: seen }, (_, at) => bytes[at * BYTES_A_FACE + 26]);
+    return kinds.filter((kind) => kind === SORTS_OF_FACE.indexOf('slope')).length;
+  };
+  expect(slopes(fixed)).toBe(1);
+  expect(slopes(moving)).toBe(2);
+  expect(moving.bytes.length).toBe(fixed.bytes.length);
+  expect(moving.seen + moving.onlyShadows).toBe(manyForChip(facesOf(solid), building.sight, look));
+});
 
 const town = townOf(8n, 300);
 const all = drawn(town);

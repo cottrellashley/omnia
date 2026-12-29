@@ -6,7 +6,7 @@ import { TILT } from '../../contract/tilt.ts';
 import { compareDates } from '../../contract/time/dates.ts';
 import type { DateWithDoubt } from '../../contract/time/given.ts';
 import type { Life } from '../../contract/time/life.ts';
-import { dressOf, dressOfAll } from '../../kit/templates/building/dress.ts';
+import { dressOf, dressOfAll, hasOwnDates } from '../../kit/templates/building/dress.ts';
 import { middleOf, type Shaped, type ShapedStyle } from '../../kit/templates/building/from-recipe.ts';
 import { joined, type Stands, type Standing as Stay } from '../lives/standing.ts';
 import { stretchOf } from '../map/keys.ts';
@@ -180,6 +180,7 @@ async function raised(
     return {
       facing,
       near: its.map(({ building }) => building),
+      changing: its.flatMap(({ own }, at) => (hasOwnDates(own) ? [at] : [])),
       styled: styled.places,
       styles: styled.each,
       lasting: lasts.places,

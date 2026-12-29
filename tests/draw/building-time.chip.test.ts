@@ -9,7 +9,10 @@ import { giants } from './giants/giants.ts';
 import { overTown } from './giants/over.ts';
 import { startBrowser } from './kept.ts';
 
-const date = (day: number) => ({ day: day - 1000, nanoseconds: 0 });
+const date = (day: number) => ({
+  day: Math.floor(day) - 1000,
+  nanoseconds: (day - Math.floor(day)) * 86_400e9,
+});
 const given = (day: number) => ({ date: date(day), doubt: { days: 0, nanoseconds: 0 } });
 
 /** A square tower with a smaller hall standing on it. The sun stays put, so the shadow tells the height too. */
@@ -95,6 +98,59 @@ test('a tower, its upper hall and their shadow are the same going up or down, an
     expect(half.top - tall.top).toBeLessThan(31);
     expect(half.shadow).toBeGreaterThan(500);
     expect(tall.shadow).toBeGreaterThan(2 * half.shadow);
+  } finally {
+    await browser.close();
+  }
+});
+
+/** The ridge is twice as high as either slope is deep. At a quarter of the height both sides show. */
+function steep(fixed?: number): World {
+  const world = giants({ hills: 0 });
+  const building: Building = {
+    style: 'hall',
+    outline: [
+      [400, 750],
+      [1000, 750],
+      [1000, 1050],
+      [400, 1050],
+    ],
+    along: 90,
+    height: 300 * (fixed ?? 1),
+    roofHeight: 300 * (fixed ?? 1),
+    ...(fixed === undefined && { life: { start: given(0), end: given(1000) } }),
+  };
+  return {
+    ...world,
+    parts: world.parts.map((part) => (part.kind === 'ground' ? { ...part, buildings: [building] } : part)),
+  };
+}
+
+test('a rising gable shows exactly the sides that a fixed roof at that height would show', {
+  timeout: 120_000,
+}, async () => {
+  const browser = await startBrowser(resolve(import.meta.dirname, '../..'));
+  try {
+    const size = { width: 240, height: 180 };
+    const picture = async (day: number, fixed?: number) => {
+      const world = steep(fixed);
+      const town = await openDrawing(browser, await cooked(world), size);
+      const view = overTown(world).told([700, 900], 1350, 250);
+      const plan = town.planOf({ ...view, date: date(day) });
+      await town.draw(plan);
+      const pixels = PNG.sync.read(await town.page.screenshot()).data;
+      expect(town.faults).toEqual([]);
+      return Array.from({ length: size.width * size.height }, (_, at) => {
+        const red = pixels[4 * at] as number;
+        return red > (pixels[4 * at + 1] as number) + 40 && red > (pixels[4 * at + 2] as number) + 60;
+      });
+    };
+    for (const fraction of [0.25, 1]) {
+      const day = fraction * 250;
+      const fixed = await picture(day, fraction);
+      const moving = await picture(day);
+      expect(fixed.filter(Boolean).length).toBeGreaterThan(800);
+      expect(moving.filter((seen, at) => seen !== fixed[at]).length).toBeLessThan(20);
+    }
   } finally {
     await browser.close();
   }

@@ -15,6 +15,8 @@ import { inMetres, minus, type Sum } from './sheets.ts';
 
 /** Something built, where it stands, and when. Its faces and its bodies are told from its place. */
 export interface Standing extends Stretch {
+  /** A house still going up cannot be relied on to hide another one. */
+  readonly changesHeight?: boolean;
   /** To the east and to the north of the middle of the ground, and how high the ground lies there. */
   readonly at: Corner;
   readonly faces: readonly Face[];
@@ -46,6 +48,7 @@ export function standingOf(
   faces: readonly Face[],
   at: Corner,
   there: Stretch,
+  changesHeight = false,
 ): Standing {
   const slopes = new Map<string, Top>();
   let deck = height;
@@ -57,7 +60,7 @@ export function standingOf(
   }
   const tops: readonly Top[] = slopes.size > 0 ? [...slopes.values()] : [[height, 0, 0]];
   const bodies = piecesOf(plan).map((plan): Upright => ({ plan, from, tops }));
-  return { from: there.from, to: there.to, at, faces, bodies, rim: height - deck };
+  return { from: there.from, to: there.to, at, faces, bodies, rim: height - deck, changesHeight };
 }
 
 /** The plane on which a face lies that is no wall, from the largest triangle at its first corner. */

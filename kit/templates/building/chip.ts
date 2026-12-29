@@ -45,6 +45,8 @@ interface PlacedOnPage {
 export interface BuildingOnPage extends PlacedOnPage {
   readonly solid: Solid;
   readonly sight: Sight;
+  /** Whether it goes up and comes down by date. */
+  readonly changesHeight?: boolean;
 }
 
 export interface BridgeOnPage extends PlacedOnPage {
@@ -85,10 +87,17 @@ export function facesForChip(all: Iterable<OnPage>, facing: Facing): ChipFaces {
   return rows.sorted();
 }
 
-function addBuilding(rows: Rows, { solid, sight, row, place }: BuildingOnPage, toward: Corner): void {
+function addBuilding(
+  rows: Rows,
+  { solid, sight, row, place, changesHeight }: BuildingOnPage,
+  toward: Corner,
+): void {
   const lengths = lengthsOf(solid);
   for (const face of facesOf(solid)) {
-    const isSeen = isInSight(face, sight) && facesTheEye(face, toward);
+    // A steep roof can show both slopes on its way up. Both were already kept for shadows.
+    // The chip culls the far side after it has raised the corners.
+    const isSeen =
+      isInSight(face, sight) && ((changesHeight && face.sort === 'slope') || facesTheEye(face, toward));
     if (!isSeen && !throwsShade(face)) continue;
     const dress = dressOfFace(face, sight, solid, lengths);
     rows.add(face.corners, dress, row, nearness(face.corners, place, toward), turnOf(face.sort, isSeen));

@@ -6,7 +6,7 @@ import { bridgeAt } from '../bridge/packed.ts';
 import type { StretchOfBridge } from '../bridge/stretch.ts';
 import { shapeAt } from '../cover/packed.ts';
 import { BYTES_A_FACE, facesForChip, type OnPage } from './chip.ts';
-import { type Dress, dressIn, isMeadow, slopingIn } from './dress.ts';
+import { type Dress, dressIn, hasOwnDates, isMeadow, slopingIn } from './dress.ts';
 import { solidAt } from './packed.ts';
 import { STEP } from './polygon.ts';
 import { areaOfPlan, rowsOn } from './rows.ts';
@@ -95,7 +95,7 @@ function* builtOn(table: Uint8Array<ArrayBuffer>, shapes: Uint8Array): Generator
       continue;
     }
     const { solid, sight } = solidAt(shapes, from);
-    yield { solid, sight, row, place };
+    yield { solid, sight, row, place, changesHeight: hasOwnDates(ownOf(table, row)) };
   }
 }
 
