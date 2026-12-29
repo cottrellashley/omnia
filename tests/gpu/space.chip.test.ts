@@ -620,6 +620,37 @@ describe('the picture of space', { timeout: 60_000 }, () => {
     expect(band / sky).toBeGreaterThan(9);
   });
 
+  test('draws the rags of a thin disc without arms out along the way round', async () => {
+    const [radius, width] = [7e12, 1.2e13];
+    const spread = { disc: { radius, hole: 3e10, half: 1.8e12, thick: 1e11 } };
+    const cloud = { ...glowing('disc', 1, spread), rags: 0.6 } as CloudOutside;
+    const look = (from: Looking['from'], wide: number) => {
+      return lightsOf({ ...lookAt({ clouds: [cloud] }, { width: wide, from }, SMALL), exposure: 3e-4 });
+    };
+    const { across, down } = SMALL;
+    const above = await look([0, 90], width);
+    const at = (right: number, up: number) => {
+      return above[Math.round(down / 2 - up - 0.5) * across + Math.round(across / 2 + right - 0.5)] ?? 0;
+    };
+    let [round, outward] = [0, 0];
+    for (let turn = 0; turn < 90; turn += 1) {
+      const angle = (turn / 90) * 2 * Math.PI;
+      const way = [Math.cos(angle), Math.sin(angle)] as const;
+      const [right, up] = way.map((share) => 0.32 * down * share) as [number, number];
+      // Straight outward it gets darker anyway, so the slope of the law is taken off by the point on the other side.
+      const steps = [
+        [-4 * way[1], 4 * way[0]],
+        [4 * way[0], 4 * way[1]],
+      ] as const;
+      const [aside, out] = steps.map(([x, y]) => {
+        return Math.abs(2 * at(right, up) - at(right + x, up + y) - at(right - x, up - y));
+      });
+      round += aside ?? 0;
+      outward += out ?? 0;
+    }
+    expect(outward).toBeGreaterThan(1.3 * round);
+  });
+
   test('thins out toward the edge of a ball as its law says, however evenly that is', async () => {
     const [radius, width] = [1e20, 2.4e20];
     const lights: number[] = [];

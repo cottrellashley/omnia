@@ -33,6 +33,16 @@ test('a file is read as it was drawn, whichever filters its rows went through', 
   }
 });
 
+test('a file with one number for each pixel is read as it was drawn as well', () => {
+  const grey = numbers().filter((_, place) => place % 4 === 0);
+  const png = new PNG({ width: ACROSS, height: DOWN, colorType: 0 });
+  for (const [pixel, number] of grey.entries()) png.data.set([number, number, number, 255], 4 * pixel);
+  const file = new Uint8Array(PNG.sync.write(png, { colorType: 0, inputColorType: 6 }));
+  expect(rasterIn(file, 1).value).toEqual({ across: ACROSS, down: DOWN, numbers: grey });
+  expect(rasterIn(file).fault).toMatch(/Write it with red, green, blue and alpha/);
+  expect(rasterIn(written({ filterType: 0 as never }), 1).fault).toMatch(/Write it with shades of grey/);
+});
+
 test('a file of another sort, or of other numbers, is refused in words', () => {
   expect(rasterIn(new TextEncoder().encode('GIF89a')).fault).toContain('no PNG');
   expect(rasterIn(new Uint8Array(0)).fault).toContain('no PNG');

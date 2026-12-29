@@ -127,6 +127,10 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
     'The first page of a thing just chosen': ['line.firstPage', { '# KiB or less': 'atMostKiB' }],
     'A page with the coarse look of a map on earlier dates': ['line.looks', { '# KiB or less': 'atMostKiB' }],
     'A page with the outlines of a map': ['line.outlines', { '# KiB or less': 'atMostKiB' }],
+    'The page with the known ground of a globe': [
+      'line.knownGround',
+      { '# KiB or less, for all of its places and dates': 'atMostKiB' },
+    ],
     'A page of the directory, once it is unpacked': [
       'line.pageOfDirectory',
       { '# KiB or less': 'atMostKiB' },
