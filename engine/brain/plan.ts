@@ -137,7 +137,7 @@ export function planOf(known: Known, view: View, window: Window): Plan {
       ...standing.needs,
       ...matter.needs,
     ],
-    ...(read.isComingOut && { isComingOut: true }),
+    ...((read.isComingOut || standing.isComingOut) && { isComingOut: true }),
   };
 }
 

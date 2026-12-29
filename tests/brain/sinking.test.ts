@@ -4,7 +4,7 @@ import { STILL } from '../../contract/time/pace.ts';
 import type { View } from '../../contract/view.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import { cookedLives, type Told } from '../cook/stays.ts';
-import { BUSIEST, dateOf, type InTown, TOWNSFOLK, townsfolk } from '../cook/town.ts';
+import { BUSIEST, dateOf, FURTHER, HOUSE, townsfolk, withStandIns } from '../cook/town.ts';
 import { ballFrom, type Look, readOf, type TownOnBall, townOnBall, wideAtBall } from './town.ts';
 import { chances } from './views.ts';
 
@@ -12,26 +12,6 @@ import { chances } from './views.ts';
 
 /** How large something has to be to come out, in widths. */
 const COMES_OUT = limits.pictures.standing.fromPixels / limits.pictures.size.highPixels;
-
-/** How large all houses count as, and how large what stands in for them is, in metres. By each house lies a stone. */
-const HOUSE = 9;
-const STAND_IN = 64;
-const STONE = 0.25;
-
-/** What stands in for a house has the number of the house and so much more, and its stone twice as much more. */
-const FURTHER = TOWNSFOLK;
-
-function withStandIns(town: readonly InTown[]): InTown[] {
-  return town.flatMap((one) => {
-    if (!one.shape) return [];
-    const under = (number: number) => ({ number, own: one.own.map((_, byte) => number / 256 ** byte) });
-    return [
-      { ...one, size: HOUSE },
-      { ...one, ...under(one.number + FURTHER), size: STAND_IN, reach: STAND_IN, standsFor: HOUSE },
-      { ...one, ...under(one.number + 2 * FURTHER), size: STONE, reach: STONE },
-    ];
-  });
-}
 
 describe('a town in which clusters stand in for the houses', { timeout: 60_000 }, () => {
   const town = withStandIns(townsfolk());

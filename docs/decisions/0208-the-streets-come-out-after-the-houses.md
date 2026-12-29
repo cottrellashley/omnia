@@ -24,7 +24,7 @@
 ## What it gives up
 
 - Between 8 and 4 km a street shows twice, each time in part, wherever the picture from above does not agree with the map. In the stills of New York no street does.
-- Between 6 and 4 km the ground of the ball is now worked out once more under the cover. That costs time on the chip, and nobody has measured how much.
+- Between 6 and 4 km the ground of the ball is now worked out once more under the cover, and closer by for as long as a page of it is late ([D-0039](0039-what-comes-late-rises-from-the-ground.md)). That costs time on the chip, and nobody has measured how much.
 - From 12 to 8 km a picture loads and draws streets that nobody sees. They lie on the pages of the houses, and would have to have pages of their own.
 - A ground whose ball has only a coarse picture from above looks coarse for longer.
 

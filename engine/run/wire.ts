@@ -249,7 +249,7 @@ export function wire({
     },
     show(view, window, theme) {
       plan = planOf(known(), view, window);
-      held.start(plan.restsOn, plan.isComingOut);
+      held.start(plan.restsOn, plan.isComingOut, plan.stays);
       if (shown && !isSameWindow(shown.window, window)) loader.wantsElse();
       const isAsBefore =
         view === shown?.view &&

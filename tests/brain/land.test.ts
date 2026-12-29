@@ -14,8 +14,17 @@ import type { BallSeen } from '../../engine/brain/globe.ts';
 import { type GroundOnBall, landsRead, pagesOfLand } from '../../engine/brain/land.ts';
 import { axesOfPlate } from '../../engine/brain/layers.ts';
 import type { Known } from '../../engine/plan/known.ts';
-import { coverShown, MOST_LANDS, showsThrough } from '../../engine/plan/land.ts';
-import type { AxesSeen, LandTile, Need, Spot, ThingSeen } from '../../engine/plan/plan.ts';
+import { coverShown, isAnyRising, isCoverLate, MOST_LANDS, showsThrough } from '../../engine/plan/land.ts';
+import type {
+  AxesSeen,
+  LandTile,
+  Need,
+  Plan,
+  Spot,
+  StaysPageSeen,
+  StaysSeen,
+  ThingSeen,
+} from '../../engine/plan/plan.ts';
 import { type Cooked, coarser, cooked } from '../cook/cooked.ts';
 import { heightsOn, type Laid, laidIn, randomOffset } from '../cook/laid.ts';
 import { spotUnder } from '../cook/shapes.ts';
@@ -268,6 +277,41 @@ describe.each(WORLDS)('the land of the town in world %s', { timeout: 60_000 }, (
       count[isPast ? 'through' : 'whole'] += 1;
     }
     expect(Math.min(count.through, count.whole)).toBeGreaterThan(30);
+  });
+
+  // The cover of a ground lies on the pages of what stands there.
+  test('its cover is late while such a page is missing, and for as long as one that has only just come rises', () => {
+    const lands = [{ on: 'block:one/world', risen: 1, covered: 1 }] as unknown as Plan['lands'];
+    const holding = (...pages: readonly Partial<StaysPageSeen>[]) => {
+      return {
+        lands,
+        needs: [],
+        stays: [{ of: 'block:one/world', risen: 1, pages } as unknown as StaysSeen],
+      };
+    };
+    expect(isCoverLate({ lands, stays: [], needs: [] })).toBe(false);
+    expect(isCoverLate({ lands, stays: [], needs: [{ stays: 'a page', bytes: 1 }] })).toBe(true);
+    // Heights and other pages say nothing of what covers the ground.
+    expect(isCoverLate({ lands, stays: [], needs: [{ heights: 'a page', bytes: 1 }] })).toBe(false);
+    expect(isCoverLate(holding({ sunk: 0 }, { sunk: 0 }))).toBe(false);
+    expect(isCoverLate(holding({ sunk: 0 }, { sunk: 0.4 }))).toBe(true);
+    // What stands in for others goes back into the ground because those are out, and not because it is late.
+    expect(isCoverLate(holding({ sunk: 0.4, gone: 0.4 }))).toBe(false);
+    expect(isCoverLate(holding({ sunk: 0.5, gone: 0.4 }))).toBe(true);
+    // Without a ground close by there is nothing to cover.
+    expect(isCoverLate({ ...holding({ sunk: 0.4 }), lands: [] })).toBe(false);
+  });
+
+  test('whatever is not out of it in full asks how it looks there', () => {
+    const lands = [{ on: 'block:one/world', risen: 1, covered: 0.4 }] as unknown as Plan['lands'];
+    const standing = (risen: number, ...sunk: readonly number[]) => {
+      return [
+        { of: 'block:one/world', risen, pages: sunk.map((sunk) => ({ sunk, gone: sunk })) },
+      ] as unknown as readonly StaysSeen[];
+    };
+    expect(isAnyRising({ lands, stays: standing(1, 0, 0) })).toBe(false);
+    expect(isAnyRising({ lands, stays: standing(1, 0, 0.1) })).toBe(true);
+    expect(isAnyRising({ lands, stays: standing(0.9, 0, 0) })).toBe(true);
   });
 
   test('whatever covers a place that a picture shows lies in the part of the cover that is drawn', () => {

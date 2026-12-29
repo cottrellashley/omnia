@@ -6,6 +6,8 @@ import type { DateWithDoubt } from '../../contract/time/given.ts';
 import { STILL } from '../../contract/time/pace.ts';
 import type { View } from '../../contract/view.ts';
 import type { Stands } from '../../cook/lives/standing.ts';
+import { COMES_OUT } from '../../engine/brain/coming.ts';
+import { isSettled, type Plan, type StaysPageSeen } from '../../engine/plan/plan.ts';
 import { PLACES } from '../../engine/run/held.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import { chances } from '../brain/views.ts';
@@ -20,6 +22,7 @@ import {
   TOWN_RELEASE,
   townCarried,
   townsfolk,
+  withStandIns,
 } from '../cook/town.ts';
 import { Host, pagesOn } from './host.ts';
 import { type Arrival, Visitor } from './visitor.ts';
@@ -66,13 +69,13 @@ describe('a town of 100,000 lives', { timeout: 60_000 }, () => {
     return { host, visitor, took: visitor.untilSettled() };
   }
 
-  /** Drags the date by hand from one year to another, and says which share of the pictures on the way was whole. */
+  /** Drags the date by hand from one year to another, and says in which share of the pictures nothing was missing. */
   function drag({ host, visitor }: Visit, from: number, to: number, seconds = 20): number {
     const begin = host.now;
     let [whole, all] = [0, 0];
     visitor.goOn(1000 * seconds, () => {
       all += 1;
-      if (visitor.shown?.settled === 'yes') whole += 1;
+      if (visitor.parts.plan?.needs.length === 0) whole += 1;
       const gone = Math.min(1, (host.now - begin) / (1000 * seconds));
       visitor.act({ date: dateIn(from + (to - from) * gone) });
     });
@@ -174,6 +177,64 @@ describe('a town of 100,000 lives', { timeout: 60_000 }, () => {
     expect(visit.visitor.untilSettled()).toBeLessThan(1_000);
   });
 });
+
+describe('the way into a town over a slow line', { timeout: 60_000 }, () => {
+  let pages: Awaited<ReturnType<typeof pagesOn>>;
+  beforeAll(async () => {
+    const town = townIn(withStandIns(townsfolk(40_000)));
+    pages = await pagesOn((await cooked(WORLD, undefined, undefined, town)).shelf);
+  }, 60_000);
+
+  test('no house stands there all at once, neither while the view goes in nor once it stands', () => {
+    const lots = chances(16n);
+    const count = { late: 0, 'taken over': 0, rises: 0 };
+    for (let round = 0; round < 12; round += 1) {
+      const host = new Host(pages);
+      host.lateOf = () => lots.whole(0, 700);
+      let last: { readonly plan: Plan; readonly now: number } | undefined;
+      const visitor: Visitor = new Visitor(host, NAME, {
+        first: viewIn(20_000, lots.whole(BUSIEST.from, BUSIEST.to)),
+        sees(_, { plan }) {
+          if (!plan) throw new Error('A picture was shown without a plan.');
+          if (last) expectNoLeap(last.plan, plan, (host.now - last.now) / 1000);
+          last = { plan, now: host.now };
+        },
+      });
+      visitor.untilSettled();
+      const zoom = 2 ** (-limits.content.growing.doublingsPerSecond / 60);
+      visitor.goOn(1_800, () => visitor.act({ zoom }));
+      expect(visitor.untilSettled()).toBeLessThan(5_000);
+      expect(last && isSettled(last.plan)).toBe(true);
+    }
+    expect(count.late).toBeGreaterThan(50);
+    expect(count['taken over']).toBeGreaterThan(5);
+    expect(count.rises).toBeGreaterThan(1_000);
+
+    function expectNoLeap(before: Plan, after: Plan, seconds: number): void {
+      const old = pagesOf(before);
+      const missed = new Set(before.needs.flatMap((need) => ('stays' in need ? [need.stays] : [])));
+      for (const { page, sunk, gone } of pagesOf(after)) {
+        const was = old.find((one) => one.page === page);
+        // One that came in time stands there by its size alone, as soon as it comes into the picture.
+        if (!was && !missed.has(page)) continue;
+        // Until a late one was here, the page of other dates right beside its own may have stood in its place.
+        const others = old.filter(({ instead }) => instead?.includes(page)).map(({ sunk }) => sunk);
+        const from = was?.sunk ?? (others.length > 0 ? Math.max(...others) : 1);
+        // What stands in for others goes by the width as well, as `sunkAt` says.
+        const goes = gone === undefined ? 0 : 0.12;
+        const step = Math.abs(sunk - from);
+        expect(step, page).toBeLessThan((1.5 * seconds) / COMES_OUT + goes + 1e-6);
+        if (!was) count['taken over'] += others.length > 0 ? 1 : 0;
+        if (!was) count.late += 1;
+        if (step > 0) count.rises += 1;
+      }
+    }
+  });
+});
+
+function pagesOf({ stays }: Plan): readonly StaysPageSeen[] {
+  return stays.flatMap(({ pages }) => pages);
+}
 
 const TOWN_YEARS = 2_000;
 

@@ -57,7 +57,7 @@ struct Drawn {
   // The way to the lamp: along the wall, up it, and out of it.
   @location(8) @interpolate(flat) lamp: vec3f,
   // The place on the ground right under this one, as the cover is drawn: as if all ground lay as high as the middle of the
-  // picture. Then how far the ground has risen out of the picture from above.
+  // picture. Then how much the building looks like itself, and no longer like that ground.
   @location(9) under: vec4f,
   // The same for a place on the street, a few metres before the foot of a wall. Then how far something that stands on a roof
   // has come out.
@@ -75,19 +75,20 @@ fn stand(@builtin(vertex_index) at: u32, @builtin(instance_index) face: u32) -> 
   let standing = placed(stay, page);
   // The corners go round the face, and a strip of two triangles takes the last two the other way about.
   let which = select(at, 5 - at, at > 1);
+  let out = come_out(stay, page);
   if sort_of(face) == ROD { return drawn_rod(face, which, row, page, standing); }
-  let grown = vec3f(1, 1, come_out(stay, page));
-  let out = come_out_by_size(SIZE_ON_ROOFS, page);
-  let corner = corner_come_out(face, which, out);
+  let out_of_roof = come_out_by_size(SIZE_ON_ROOFS, page);
+  let corner = corner_come_out(face, which, out_of_roof);
   var corners: array<vec2f, 4>;
   for (var next = 0u; next < 4; next += 1) {
-    let landed = in_picture(standing.foot + page.metre * (standing.axes * (corner_come_out(face, next, out) * grown)), eye);
+    let grown = grown_from_ground(corner_come_out(face, next, out_of_roof), out);
+    let landed = in_picture(standing.foot + page.metre * (standing.axes * grown), eye);
     corners[next] = in_pixels(landed, eye.pixels);
     if next == which { drawn.at = landed; }
   }
   drawn.edges = from_edges(corners, which);
   let foot = standing.foot + page.metre * (standing.axes * vec3f(corner.xy, 0));
-  drawn.under = vec4f(foot - standing.axes[2] * over_flat(foot, page), page.risen);
+  drawn.under = vec4f(foot - standing.axes[2] * over_flat(foot, page), like_itself(stay, page));
 
   let part = edge_of(face);
   let sort = sort_of(face);
@@ -96,7 +97,7 @@ fn stand(@builtin(vertex_index) at: u32, @builtin(instance_index) face: u32) -> 
   let next = corner_of(face, 1);
   drawn.turned = normalize(cross(corner_of(face, 2) - first, corner_of(face, 3) - next));
   // A roof that has not come out all the way lies flatter. A wall stands upright all the same.
-  let lies = vec3f(drawn.turned.xy * grown.z, drawn.turned.z);
+  let lies = vec3f(drawn.turned.xy * out, drawn.turned.z);
   drawn.faces = standing.axes * select(drawn.turned, normalize(lies), drawn.turned.z > 0.01);
   // The axes of the pattern on it. Whoever stands outside a wall and looks at it has the first on the right.
   let is_wall = sort == WALL || sort == BARE_WALL;
@@ -109,7 +110,7 @@ fn stand(@builtin(vertex_index) at: u32, @builtin(instance_index) face: u32) -> 
   }
   let whole = distance(first, next) / select(1, max(part.y - part.x, 0.004), is_wall);
   drawn.edge = vec3f(whole, vec2f(right.z, up.z) / max(drawn.faces.z, 0.2));
-  drawn.before = vec4f(drawn.under.xyz + BEFORE_A_WALL * page.metre * drawn.faces, out);
+  drawn.before = vec4f(drawn.under.xyz + BEFORE_A_WALL * page.metre * drawn.faces, out_of_roof);
   drawn.of_whom = vec3u(face, row, page.ball);
   drawn.lamp = vec3f(dot(shade.toward, right), dot(shade.toward, up), dot(shade.toward, drawn.faces));
   if !CLOSE { return drawn; }
@@ -140,9 +141,10 @@ fn drawn_rod(face: u32, which: u32, row: u32, page: StaysPage, standing: Placed)
   let rod = rod_of(face);
   let grows = saturate(rod.counts * page.metre / page.comes_out - 1);
   if grows == 0 { return drawn; }
-  let grown = vec3f(1, 1, come_out(stays[row], page));
-  let begins = corner_of(face, 0) * grown;
-  let ends = mix(begins, corner_of(face, 1) * grown, grows);
+  let stay = stays[row];
+  let out = come_out(stay, page);
+  let begins = grown_from_ground(corner_of(face, 0), out);
+  let ends = mix(begins, grown_from_ground(corner_of(face, 1), out), grows);
   let near_end = standing.foot + page.metre * (standing.axes * begins);
   let far_end = standing.foot + page.metre * (standing.axes * ends);
   // The way from the one to the other, as the picture shows it.
@@ -166,7 +168,7 @@ fn drawn_rod(face: u32, which: u32, row: u32, page: StaysPage, standing: Placed)
   let spot = select(begins, ends, is_end);
   drawn.spot = vec4f(spot, select(0.0, 1.0, is_end));
   let foot = standing.foot + page.metre * (standing.axes * vec3f(spot.xy, 0));
-  drawn.under = vec4f(foot - standing.axes[2] * over_flat(foot, page), page.risen);
+  drawn.under = vec4f(foot - standing.axes[2] * over_flat(foot, page), like_itself(stay, page));
   // Light falls on its upper side, as far as the eye sees that.
   drawn.turned = vec3f(0, 0, 1);
   drawn.faces = normalize(standing.axes[2] + vec3f(0, 0, 1));
@@ -193,19 +195,28 @@ fn fill(drawn: Drawn) -> Filled {
   }
   var open = sky_over(face, drawn.spot.z) * painted.open;
   var faces = drawn.faces;
-  // On the way in it comes up with its ground. So it begins as what lies there already, and turns into what it is.
+  // On the way in it comes up with its ground, and one that comes late rises by itself. So it begins as what lies there
+  // already, and turns into what it is.
   let risen = drawn.under.w;
-  if !CLOSE && risen < 1 {
+  if risen < 1 {
     let ground = cover_at(drawn.under.xyz, eye);
-    let root = mix(sqrt(ground.colour), sqrt(painted.colour), risen);
+    // Where nothing covers the ground, it keeps its own colour.
+    let under = mix(sqrt(painted.colour), sqrt(ground.colour), ground.much);
+    let root = mix(under, sqrt(painted.colour), risen);
     let lamp = mix(1, painted.lamp, risen);
     painted = Painted(root * root, risen * painted.glass, risen * painted.gives, 1, lamp);
     open = mix(1, open, risen);
     if sort != WALL && sort != BARE_WALL { faces = leaning(faces, (1 - risen) * ground.leans); }
+    // By night the lamps of the streets light that ground, and so they do what still looks like it.
+    if eye.lit > 0 {
+      let lamps = lamplight_at(drawn.under.xyz, eye);
+      painted.gives += in_lamplight(ground.colour, (1 - risen) * ground.much * lamps);
+    }
   }
   if eye.lit > 0 && (sort == WALL || sort == BARE_WALL) {
     let falls = exp(-pow(max(drawn.spot.z, 0) / LIGHTS_A_WALL, 2));
-    painted.gives += in_lamplight(painted.colour, falls * lamplight_at(drawn.before.xyz, eye) * (1 - painted.glass));
+    let much = risen * falls * (1 - painted.glass) * lamplight_at(drawn.before.xyz, eye);
+    painted.gives += in_lamplight(painted.colour, much);
   }
   // The rim of a roof is narrow. What counts of it is the edge on its outer side, and that at its foot on the inner one.
   let spot = vec2f(sky_and_lamp(open, painted.lamp), told_edge(drawn.edges, sort == RIM));
