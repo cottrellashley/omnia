@@ -1,5 +1,4 @@
 import { SKY } from '../../kit/looks/sky.ts';
-import limits from '../../limits/limits.json' with { type: 'json' };
 import type { Chip } from '../gpu/chip.ts';
 import { makeCubeMap } from '../gpu/pools.ts';
 
@@ -9,9 +8,9 @@ const [TRIES, WAIT] = [8, 1000] as const;
 const COMES_IN = 700;
 /**
  * So many bytes of the file go to the chip for one picture. A browser hands over four for each pixel. All 36 MiB of them at
- * once would hold up the pictures for as long as several of them take.
+ * once would hold up the pictures for as long as several of them take. It is as much as docs/limits.md allows.
  */
-const FOR_A_PICTURE = limits.trials.sending.sentMiB * 2 ** 20;
+const FOR_A_PICTURE = 2 ** 20;
 
 /** The file, once it is here. A chip that is lost takes the map along, and the next one gets it from this. */
 let file: Blob | undefined;
