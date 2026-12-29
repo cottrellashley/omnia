@@ -1,10 +1,12 @@
 import { describe, expect, test } from 'vitest';
 import type { Id } from '../../contract/names.ts';
+import { comeTo } from '../../contract/parts.ts';
 import type { Orbit, Turn } from '../../contract/places.ts';
 import {
   addSpan,
   compareDates,
   type ExactDate,
+  rightBefore,
   type Span,
   spanBetween,
   spanOf,
@@ -19,7 +21,7 @@ import { goTo, runTo } from '../../engine/brain/time.ts';
 import { isSettled, type OrbitSeen, type Plan, type Spot, type ThingSeen } from '../../engine/plan/plan.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import { aboutAt } from '../oracles/about.ts';
-import { groundUnder, placeOnGround, radiiOf, thingIn } from '../oracles/ground.ts';
+import { bodyUnder, groundUnder, placeOnGround, radiiOf, thingIn } from '../oracles/ground.ts';
 import { joinOf } from '../oracles/pin.ts';
 import { shorterWay } from '../oracles/sides.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
@@ -333,6 +335,42 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
       count += 1;
     }
     expect(count).toBeGreaterThan(60);
+  });
+
+  test('nor where it comes or goes by the date, whether time stands, creeps or races', () => {
+    const lots = lotsOf(world, 221n);
+    const onGrounds = world.things.filter(({ id }) => placeOnGround(world, id));
+    const count = { standing: 0, creeping: 0, racing: 0, 'over a thing': 0, 'over the body': 0 };
+    for (let at = 0; at < 1200; at += 1) {
+      const thing = lots.oneOf(onGrounds).id;
+      const body = bodyUnder(world, thing) as Id;
+      const phases = world.parts.flatMap((part) =>
+        part.kind === 'body' && part.of === body ? part.phases : [],
+      );
+      const phase = lots.oneOf(phases);
+      const edge = lots.isSo() ? phase.date?.date : comeTo(phase);
+      if (!edge || compareDates(edge, start) <= 0 || compareDates(edge, present) >= 0) continue;
+      const over = lots.oneOf(['over a thing', 'over the body'] as const);
+      const { away: _, kept: __, ...any } = lots.viewOf(over === 'over a thing' ? thing : body);
+      const kind = lots.oneOf(['standing', 'creeping', 'racing'] as const);
+      const nanoseconds = { standing: 0, creeping: lots.between(1, 1e9), racing: 10 ** lots.between(16, 24) };
+      const pace = spanOf(BigInt(Math.floor(nanoseconds[kind])) * lots.oneOf([1n, -1n]));
+      const joins = [rightBefore(edge), edge].map((date) => joinOf(world, { ...any, date }));
+      const [least, join] = [Math.min(...joins), Math.max(...joins)];
+      if (join === 0) continue;
+      // Right over a pole, the plate that carries it says which way is up.
+      if (Math.abs(any.angles.stars[1]) === 90) continue;
+      // From half of the join on, the hour has come out as far as the ground is there.
+      const width = lots.between(Math.max(least, 1e-3 * join), join / 2);
+      const last: View = { ...any, date: rightBefore(edge), width, pace };
+      const first = goTo(known, last, edge)?.view as View;
+      const [then, now] = [last, first].map((view) => planOf(known, view, WINDOW)) as [Plan, Plan];
+      if (then.eye?.frame === now.eye?.frame) continue;
+      expectSamePicture(then, now, JSON.stringify([last, first]));
+      count[kind] += 1;
+      count[over] += 1;
+    }
+    for (const [kind, times] of Object.entries(count)) expect(times, kind).toBeGreaterThan(5);
   });
 
   test('whatever goes round too fast beside the way is its ring at every date, and nothing of itself', () => {

@@ -17,6 +17,8 @@ By [D-0190](0190-one-hour-and-one-day-at-speed.md) a picture at speed keeps one 
 
 **4. The flow of another thing comes in the same way.** A zoom may lead from the flow of one thing into that of another. The pace then goes over within a second, as if somebody had set it. Close to an end of time it takes less: no longer than time would take to that end at the pace before. So a slower flow never comes too late.
 
+**5. The hour of speed comes and goes with its ground.** A body may go through a change that leaves it without a stable surface, or gives it one, as the Earth does at the great impact ([D-0048](0048-how-a-ball-changes-with-time.md)). Over that change the light goes over from where the stars have it to that hour, or back. So it does between two phases of different size, which have their grounds in front from different widths on.
+
 A pause still ends on a date that looks the same (D-0190), so there nothing has to swing. Where time has only just begun to run, that date may lie too far off for its speed. Then time stops where it is within half a second, and the light swings back.
 
 A view holds the paces that it is shown by while they change, with the share of each and the date on which it came in. So a picture still follows from its view and its window alone. A link leaves them out.
@@ -26,6 +28,8 @@ A view holds the paces that it is shown by while they change, with the share of 
 **Why not by the speed of each picture.** It was so, and that was the fault. Time that starts goes from nothing to a million years a second within a second. It passes the few paces at which the light comes to a stand within the first picture. A slower start does not help, because the paces that people watch are a million million times apart.
 
 **Why the date waits.** At any speed between the two the light would go round many times on its way, and flicker.
+
+**Why the hour has to follow the ground.** It counted from the width alone. So whoever watched the young Earth from afar while time raced saw its light go round by up to half a turn in one picture, a thousand years after the great impact.
 
 **What it did.** A film was made of the Earth 722 million years ago, as time starts at three million years a second, with a look every tenth of a second. Before, the light of the whole picture went over within one tenth, by a step of 30 of 255. Now it swings over in four, by 13, 16, 13 and 5.
 
@@ -45,6 +49,7 @@ In a test, a person sets three paces one after the other over a ground, each at 
 ## How it is tested
 
 - `tests/brain/changing.test.ts`, on both tiny worlds: the light never flips, however often and however quickly somebody sets another pace. The same holds for a body on its orbit and for a ring. Time keeps the slower pace meanwhile.
+- `tests/brain/racing.test.ts`: nothing jumps where a ground comes or goes by the date, over the body itself and over a thing on it, whether time stands, creeps or races.
 - `tests/brain/clock.test.ts` holds the date of every picture against sums that are made half a picture at a time.
 - `tests/run/going.test.ts`: on a long zoom out, no picture covers much more or less time than the one before it, and time never runs into its end.
 - Gate 12 and gate 18.

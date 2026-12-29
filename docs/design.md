@@ -186,7 +186,7 @@ Six rules govern it.
 
 **What a view is about stands still at speed, and what goes round beside it becomes a ring** ([D-0190](decisions/0190-one-hour-and-one-day-at-speed.md)). So a picture at speed is like one of a time-lapse that is taken at the same hour of every day.
 
-- Day and night go over the ground under the eye up to one round a second. By 1.5 rounds the lamp has come to a stand, and it is one afternoon there at any speed.
+- Day and night go over the ground under the eye up to one round a second. By 1.5 rounds the lamp has come to a stand, and it is one afternoon there at any speed. That hour comes and goes with the ground, by the width and by the date.
 - By the same two numbers, the body and all that it lies in come to a stand on their ways round. The light then stands over the equator, so no pole is dark.
 - Whatever goes round beside it becomes an even ring between 3 and 9 rounds a second. The ring gives as much light in all as the trail did.
 - Nothing jumps on the way there. When a person stops time, the date goes on to the nearest one at which a picture at rest looks the same.

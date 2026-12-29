@@ -34,7 +34,7 @@ import {
   toldOver,
 } from './rounds.ts';
 import { type Stand, standOf } from './stand.ts';
-import { groundUnder, subjectAt, type Way } from './tree.ts';
+import { type Ground, groundUnder, subjectAt, type Way } from './tree.ts';
 import {
   type Axes,
   asLongitude,
@@ -68,9 +68,16 @@ const { endsInSeconds } = limits.pictures.changeOfPace;
 
 /**
  * How a view tells everything that goes round, from the way to what it is about. A ground stands still at speed as at noon
- * of its longitude 0. `atItsHour` says what hour the picture shows.
+ * of its longitude 0. `atItsHour` says what hour the picture shows. The ground is the one on that way, which may only just
+ * be on its way in or out at the date.
  */
-export function roundsIn(known: Known, view: View, way: Way, fixed: readonly Fixed[]): Rounds {
+export function roundsIn(
+  known: Known,
+  view: View,
+  way: Way,
+  fixed: readonly Fixed[],
+  ground: Pick<Ground, 'body' | 'depth'> | undefined = groundUnder(way, view.date),
+): Rounds {
   const rest = atRest(view.date);
   const pace = isStill(view.pace) ? STILL : paceOf(known, view);
   const paces = view.roundsBy ?? byOne(pace, view.date);
@@ -81,8 +88,8 @@ export function roundsIn(known: Known, view: View, way: Way, fixed: readonly Fix
   const ending = endingOf(known, view.date, pace);
   const stands = standsIn(known, view, way);
   const running = { ...rest, by, ...(ending && { ending }), stands };
-  const { body, depth } = groundUnder(way, view.date) ?? {};
-  if (!body || depth === undefined) return running;
+  if (!ground) return running;
+  const { body, depth } = ground;
   const lies = fixed[depth] as Fixed;
   const grounds = groundFacing(body, lies, running);
   const rounds: Rounds = { ...running, grounds };
@@ -272,17 +279,18 @@ function roundOn({ place }: Outside, { circle }: Fixed): LampOver['round'] {
  * Where the ground has just come in front, the hour is still the one that the stars gave it. So nothing jumps there.
  */
 export function atItsHour(stand: Stand): Stand {
-  const { ground, top, places, eye, above, rounds } = stand;
+  const { ground, fixed, places, eye, above, rounds } = stand;
   const by = toItsHour(stand);
   const middle = ground && places[ground.depth];
   if (!middle || by === 0) return stand;
   const up = ground.axes[2];
+  const [, , pole] = (fixed[ground.depth] as Fixed).axes;
   // What a ground always shows the same side to stays over the same place on it.
   const first = showsOneSide(ground.body, rounds.date) ? ground.depth - 1 : ground.depth;
   return {
     ...stand,
-    eye: eachTurned(eye, top.axes[2], -by),
-    above: eachTurned(above, top.axes[2], -by),
+    eye: eachTurned(eye, pole, -by),
+    above: eachTurned(above, pole, -by),
     places: places.map((place, at) => {
       return at >= first ? place : plus(middle, turned(minus(place, middle), up, by));
     }),
@@ -304,11 +312,15 @@ export function hourSeen(known: Known, view: View, stand: Stand): number | undef
 }
 
 /** By how many degrees all that is seen in space is turned eastward over a ground, so that its lamp stands at that hour. */
-function toItsHour({ rounds, ground, top, from }: Stand): number {
+function toItsHour({ rounds, ground, fixed }: Stand): number {
   const { hour } = rounds;
-  if (!hour || !ground?.cameIn) return 0;
-  const stands = toldOver(noonOver(asLongitude(from[0] - PAST_NOON), rounds), hour, rounds);
-  return ground.cameIn * asLongitude(stands - longitudeOf(top.axes, hour.lamp));
+  if (!ground?.hour) return 0;
+  const { body, depth } = ground;
+  const { out, over, before = 0 } = ground.hour;
+  if (!hour || out === 0) return (1 - out) * before;
+  const stands = toldOver(noonOver(asLongitude(over - PAST_NOON), rounds), hour, rounds);
+  const axes = groundAxes(body, fixed[depth] as Fixed, rounds);
+  return before + out * asLongitude(stands - longitudeOf(axes, hour.lamp) - before);
 }
 
 /**

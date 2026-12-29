@@ -8,6 +8,8 @@
 
 **Seen in a film of a globe of ice.** A step of 30 of 255 within one tenth of a second is now four steps of 16 at most. In a test, some 53,000 pictures of two tiny worlds in which somebody sets one pace after another never turn the light by more than 16 degrees at once.
 
+**The light comes over by and by as well where a body gets a ground, or loses it.** While time raced past the great impact, the light of the young Earth went round by up to half a turn in one picture.
+
 **A film of time leaves nothing out on a slow machine any more.** On the software chip the screen waits until each picture is drawn ([D-0194](../decisions/0194-a-way-is-filmed-on-the-page.md)). Before, a film of 20 seconds saw a dozen pictures there.
 
 **What is still missing.** Nobody has seen it on a real chip yet. At a pace that stays between 1 and 1.5 days a second the light still hurries through the night once a day.
