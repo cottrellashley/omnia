@@ -1,12 +1,11 @@
 import { resolve } from 'node:path';
 import { PNG } from 'pngjs';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { idOf } from '../../contract/ids.ts';
 import type { PinnedBrowser } from '../../tools/browser/browser.ts';
 import { cooked } from '../cook/cooked.ts';
 import { type DrawnWorld, openDrawing } from './drawn.ts';
 import { startBrowser } from './kept.ts';
-import { placeOfWild, WILDS, wilds } from './wilds/wilds.ts';
+import { placeOnWild, WILDS, type Wild, wilds } from './wilds/wilds.ts';
 
 /*
  * Ground that nobody has built on, such as ice, dunes and bare rock, in the whole drawing on the software chip.
@@ -14,7 +13,6 @@ import { placeOfWild, WILDS, wilds } from './wilds/wilds.ts';
 
 const PATIENCE = 180_000;
 const WINDOW = { width: 320, height: 200 };
-const METRE = 180 / Math.PI / 6.371e6;
 
 let browser: PinnedBrowser;
 let world: DrawnWorld;
@@ -26,13 +24,8 @@ beforeAll(async () => {
 afterAll(() => browser?.close());
 
 /** Draws one of these grounds, so many metres to the east of its middle, and gives how light each pixel is, to 255. */
-async function lightOn(name: string, width: number, east = 0): Promise<readonly number[]> {
-  const [x, y] = placeOfWild(name);
-  const plan = world.planOf({
-    chosen: idOf(`block:wilds/${name.replaceAll(' ', '-')}`),
-    angles: { stars: [0, 0], ground: [x + (east * METRE) / Math.cos((y * Math.PI) / 180), y] },
-    width,
-  });
+async function lightOn(name: Wild, width: number, east = 0): Promise<readonly number[]> {
+  const plan = world.planOf({ ...placeOnWild(name, [east, 0]), width });
   expect(plan.stays[0]?.pages.length).toBeGreaterThan(0);
   await world.draw(plan);
   const { data } = PNG.sync.read(await world.page.screenshot());

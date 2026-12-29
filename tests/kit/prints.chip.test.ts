@@ -52,31 +52,30 @@ const long = ([across, up]: Pair) => Math.hypot(across, up);
 
 describe('a print of natural ground', { timeout: PATIENCE }, () => {
   test.each(TURNS)('is as steep as its heights say, turned by %d and %d', async (...turn) => {
-    // The step is a small part of a hill, and no smaller than what the chip can tell apart.
-    const step = ROUND / 512 / long(turn);
-    const pixel = step / 2;
     const at = Array.from({ length: 300 }, somewhere);
-    const beside: readonly Pair[] = [
-      [0, 0],
-      [step, 0],
-      [-step, 0],
-      [0, step],
-      [0, -step],
-    ];
-    const places = at.flatMap((one) => {
-      return beside.map((way) => ({ at: moved(one, way), round: ROUND, pixel, turn }));
-    });
-    const told = await ask(places);
-    for (const name of ['fewHills', 'manyHills', 'longRidges'] as const) {
+    // The ridges are asked for four times as narrow as the hills.
+    for (const [name, finer] of [
+      ['fewHills', 1],
+      ['manyHills', 1],
+      ['longRidges', 4],
+    ] as const) {
+      // The step is a pixel of the print, which is a small part of a hill.
+      const step = ROUND / 512 / long(turn) / finer;
+      const beside: readonly Pair[] = [
+        [0, 0],
+        [step, 0],
+        [-step, 0],
+        [0, step],
+        [0, -step],
+      ];
+      const places = at.flatMap((one) => {
+        return beside.map((way) => ({ at: moved(one, way), round: ROUND, pixel: step / 2, turn }));
+      });
+      const told = await ask(places);
       const [differs, steep] = [[] as number[], [] as number[]];
       for (const nth of at.keys()) {
-        const [here, right, left, up, down] = told.slice(5 * nth, 5 * nth + 5).map((one) => one[name]) as [
-          Four,
-          Four,
-          Four,
-          Four,
-          Four,
-        ];
+        const five = told.slice(5 * nth, 5 * nth + 5).map((one) => one[name]);
+        const [here, right, left, up, down] = five as [Four, Four, Four, Four, Four];
         const found: Pair = [(right[2] - left[2]) / (2 * step), (up[2] - down[2]) / (2 * step)];
         differs.push(long([found[0] - here[0], found[1] - here[1]]));
         steep.push(long(found));
@@ -118,34 +117,40 @@ describe('a print of natural ground', { timeout: PATIENCE }, () => {
     }
   });
 
-  test.each(TURNS)('tells each plate as if it were worked out by itself, turned by %d and %d', async (...turn) => {
-    const at = Array.from({ length: 1500 }, somewhere);
-    const told = await ask(at.map((one) => ({ at: one, round: ROUND, pixel: 0.01, turn })));
-    const size = ROUND / (16 * long(turn));
-    let compared = 0;
-    for (const [nth, [x, y]] of at.entries()) {
-      const grid: Pair = [(turn[0] * x - turn[1] * y) / (ROUND / 16), (turn[1] * x + turn[0] * y) / (ROUND / 16)];
-      const { edge, way, middle, own, next, spare } = plateAt(grid);
-      const { plate, plateNext, middle: there } = told[nth] as Told;
-      // A pixel of the print holds one edge. Where two are as close, it may hold the other.
-      if (spare < 0.05) continue;
-      compared += 1;
-      const back = ([across, up]: Pair): Pair => [
-        (turn[0] * across + turn[1] * up) / long(turn),
-        (turn[0] * up - turn[1] * across) / long(turn),
-      ];
-      expect(plate[0] / size).toBeCloseTo(edge, 2);
-      expect(plate[1]).toBeCloseTo(back(way)[0], 1);
-      expect(plate[2]).toBeCloseTo(back(way)[1], 1);
-      expect(plate[3]).toBeCloseTo(own, 2);
-      expect(plateNext[0]).toBeCloseTo(next, 2);
-      // Within a pixel of the edge the middle may be told from the other side.
-      if (edge < 1 / 32) continue;
-      expect(there[0] / size).toBeCloseTo(back(middle)[0], 2);
-      expect(there[1] / size).toBeCloseTo(back(middle)[1], 2);
-    }
-    expect(compared).toBeGreaterThan(1000);
-  });
+  test.each(TURNS)(
+    'tells each plate as if it were worked out by itself, turned by %d and %d',
+    async (...turn) => {
+      const at = Array.from({ length: 1500 }, somewhere);
+      const told = await ask(at.map((one) => ({ at: one, round: ROUND, pixel: 0.01, turn })));
+      const size = ROUND / (16 * long(turn));
+      let compared = 0;
+      for (const [nth, [x, y]] of at.entries()) {
+        const grid: Pair = [
+          (turn[0] * x - turn[1] * y) / (ROUND / 16),
+          (turn[1] * x + turn[0] * y) / (ROUND / 16),
+        ];
+        const { edge, way, middle, own, next, spare } = plateAt(grid);
+        const { plate, plateNext, middle: there } = told[nth] as Told;
+        // A pixel of the print holds one edge. Where two are as close, it may hold the other.
+        if (spare < 0.05) continue;
+        compared += 1;
+        const back = ([across, up]: Pair): Pair => [
+          (turn[0] * across + turn[1] * up) / long(turn),
+          (turn[0] * up - turn[1] * across) / long(turn),
+        ];
+        expect(plate[0] / size).toBeCloseTo(edge, 2);
+        expect(plate[1]).toBeCloseTo(back(way)[0], 1);
+        expect(plate[2]).toBeCloseTo(back(way)[1], 1);
+        expect(plate[3]).toBeCloseTo(own, 2);
+        expect(plateNext[0]).toBeCloseTo(next, 2);
+        // Within a pixel of the edge the middle may be told from the other side.
+        if (edge < 1 / 32) continue;
+        expect(there[0] / size).toBeCloseTo(back(middle)[0], 2);
+        expect(there[1] / size).toBeCloseTo(back(middle)[1], 2);
+      }
+      expect(compared).toBeGreaterThan(1000);
+    },
+  );
 
   test('begins again where the ground does, however it lies there', async () => {
     const at = Array.from({ length: 200 }, somewhere);
@@ -166,7 +171,10 @@ describe('a print of natural ground', { timeout: PATIENCE }, () => {
           for (const other of others) {
             for (const [which, number] of here[name].entries()) {
               const differs = Math.abs(number - (other[name][which] as number));
-              expect(Math.min(differs, name.endsWith('Waves') && which === 0 ? 1 - differs : 1), name).toBeLessThan(0.02);
+              expect(
+                Math.min(differs, name.endsWith('Waves') && which === 0 ? 1 - differs : 1),
+                name,
+              ).toBeLessThan(0.02);
             }
           }
         }
@@ -176,7 +184,9 @@ describe('a print of natural ground', { timeout: PATIENCE }, () => {
 
   test('goes over into its mean where a pixel is wider than all of it', async () => {
     const at = Array.from({ length: 100 }, somewhere);
-    const told = await ask(at.map((one) => ({ at: one, round: ROUND, pixel: 60_000, turn: [15, -4] as const })));
+    const told = await ask(
+      at.map((one) => ({ at: one, round: ROUND, pixel: 60_000, turn: [15, -4] as const })),
+    );
     for (const { fewHills, manyHills, longRidges, fewWaves, manyWaves } of told) {
       for (const [, , high, other] of [fewHills, manyHills]) {
         expect(Math.abs(high)).toBeLessThan(0.15);

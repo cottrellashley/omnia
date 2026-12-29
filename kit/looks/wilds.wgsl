@@ -184,13 +184,13 @@ fn glacier(spot: Spot) -> Ground {
   leans = mix(leans, great.leans, great.much);
   ink = max(ink, max(great.rim, 0.8 * middle.rim));
 
-  // Water from the thaw stands in the hollows, and brooks run between them.
+  // Water from the thaw stands in the hollows, and brooks run between them. A brook that comes to a crack falls into it.
   let lake = 0.05 * fringe - lie - 0.3;
   let from_shore = lake / max(length(0.6 * vast.xy + 0.55 * wide.xy), 0.0004);
   let wet = saturate(0.5 + from_shore / pixel);
-  let to_brook = (brook.z + 0.1 * fringe) / max(length(brook.xy), 0.0015);
+  let to_brook = (brook.z + 0.06 * fringe) / max(length(brook.xy), 0.0015);
   let flows = 2.4 * smoothstep(0.1, -0.12, lie);
-  let runs = band(to_brook, -flows, flows, pixel) * (1 - lost(pixel / 40));
+  let runs = band(to_brook, -flows, flows, pixel) * (1 - lost(pixel / 40)) * (1 - max(great.much, middle.much));
   let water = max(wet, runs);
   let depth = max(smoothstep(0, 90, from_shore), 0.2 * runs);
   colour = mix(colour, mix(MELT, DEEP_MELT, depth), water);

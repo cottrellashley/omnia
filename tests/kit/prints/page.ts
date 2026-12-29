@@ -29,7 +29,7 @@ const WORDS_TOLD = 40;
 const chip = await openChip();
 const { device } = chip;
 device.addEventListener('uncapturederror', ({ error }) => console.error(error.message));
-const { prints, plates } = await makePrints(chip);
+const made = await makePrints(chip);
 const module = await buildShader(chip, 'tests/kit/prints/ask.wgsl', code, PRINTED);
 const pipeline = await device.createComputePipelineAsync({ layout: 'auto', compute: { module } });
 const roundAgain = device.createSampler({
@@ -55,7 +55,7 @@ globalThis.prints = {
     const commands = device.createCommandEncoder();
     const pass = commands.beginComputePass();
     pass.setPipeline(pipeline);
-    const views = [prints, plates].map((one) => one.createView({ dimension: '2d-array' }));
+    const views = [made.prints, made.plates].map((one) => one.createView({ dimension: '2d-array' }));
     const reads = [roundAgain, ...views, { buffer: from }, { buffer: to }];
     const entries = reads.map((resource, binding) => ({ binding, resource }));
     pass.setBindGroup(0, device.createBindGroup({ layout: pipeline.getBindGroupLayout(0), entries }));

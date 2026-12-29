@@ -30,11 +30,19 @@ Object.assign(globalThis, {
   chipIs: `${adapter.info.vendor} ${adapter.info.architecture} ${adapter.info.device} ${adapter.info.description}`,
   async weigh(look: string, pixel: number) {
     const looks = isWild(numberOfGround(look)) ? LOOKS_OF_WILDS : LOOKS_OF_GROUNDS;
-    const all = [code(numberOfGround(look), pixel), ...[LAID, NOISE, STRIPES, DRAWN, looks].map((one) => one.code)].join('\n');
+    const all = [
+      code(numberOfGround(look), pixel),
+      ...[LAID, NOISE, STRIPES, DRAWN, looks].map((one) => one.code),
+    ].join('\n');
     const module = device.createShaderModule({ code: all });
-    const told = (await module.getCompilationInfo()).messages.map(({ message, lineNum }) => `${lineNum}: ${message}`);
+    const told = (await module.getCompilationInfo()).messages.map(
+      ({ message, lineNum }) => `${lineNum}: ${message}`,
+    );
     if (told.length > 0) return told.join('\n');
-    const pipeline = await device.createComputePipelineAsync({ layout: 'auto', compute: { module, entryPoint: 'weigh' } });
+    const pipeline = await device.createComputePipelineAsync({
+      layout: 'auto',
+      compute: { module, entryPoint: 'weigh' },
+    });
     return pipeline.label;
   },
 });

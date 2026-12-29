@@ -1,14 +1,44 @@
+import { type Heights, heightAt } from '../../../contract/ground.ts';
+import type { Offset } from '../../../contract/plane.ts';
+import type { View } from '../../../contract/view.ts';
 import type { World } from '../../../contract/world.ts';
 import { GROUNDS, isWild, numberOfGround } from '../../../kit/looks/grounds.ts';
 import { materialsOf, worldIn } from '../../worlds/worlds.ts';
 
 /** The sorts of ground that nobody has built on. */
 export const WILDS = GROUNDS.map(({ name }) => name).filter((name) => isWild(numberOfGround(name)));
+export type Wild = (typeof WILDS)[number];
 
 /** Where each of them lies on the ball, in degrees to the east and to the north. */
-export function placeOfWild(name: string): readonly [east: number, north: number] {
-  const at = WILDS.findIndex((wild) => wild === name);
+export function placeOfWild(name: Wild): readonly [east: number, north: number] {
+  const at = WILDS.indexOf(name);
   return [-36 + 12 * at, 8 + 4 * (at % 3)];
+}
+
+const idOfWild = (name: Wild): string => name.replaceAll(' ', '-');
+
+const RADIUS = 6.371e6;
+const HEIGHTS: Heights = {
+  apart: 4000,
+  rows: [
+    [40, 60, 90, 70, 40],
+    [50, 90, 130, 90, 50],
+    [40, 70, 60, 60, 40],
+    [30, 40, 40, 80, 60],
+    [30, 30, 50, 70, 50],
+  ],
+};
+
+/** What a view needs so that this place of such a ground lies in its middle, told in metres from the middle of the ground. */
+export function placeOnWild(name: Wild, at: Offset): Pick<View, 'angles' | 'chosen' | 'pin'> {
+  const [east, north] = placeOfWild(name);
+  const degree = (Math.PI / 180) * RADIUS;
+  const ground = [east + at[0] / degree / Math.cos((north * Math.PI) / 180), north + at[1] / degree] as const;
+  return {
+    chosen: `block:wilds/${idOfWild(name)}`,
+    pin: { follows: 'place' },
+    angles: { stars: [0, 0], ground, height: heightAt(HEIGHTS, at) },
+  };
 }
 
 /** A rounded outline of so many metres across. */
@@ -32,22 +62,18 @@ ${rest}
 ${evidence}
 `;
   const lands = WILDS.flatMap((name) => {
-    const id = name.replaceAll(' ', '-');
+    const id = idOfWild(name);
     return [
-      thing(id, `parent: block:wilds/ball\nplace: { ground: [${placeOfWild(name).join(', ')}], height: 60 }\nrank: 40`),
+      thing(
+        id,
+        `parent: block:wilds/ball\nplace: { ground: [${placeOfWild(name).join(', ')}], height: 60 }\nrank: 40`,
+      ),
       `
 part: ground
 of: block:wilds/${id}
 across: 16000
 detail: 40
-heights:
-  apart: 4000
-  rows:
-    - [40, 60, 90, 70, 40]
-    - [50, 90, 130, 90, 50]
-    - [40, 70, 60, 60, 40]
-    - [30, 40, 40, 80, 60]
-    - [30, 30, 50, 70, 50]
+heights: ${JSON.stringify(HEIGHTS)}
 layers:
   - { name: all of it, look: ${name}, material: rock, shapes: [{ outline: ${JSON.stringify(outline)} }] }
 ${evidence}
@@ -62,8 +88,8 @@ present: 2000-12-31
 ruler: { smallest: 1e-10, largest: 1e13 }
 account: made up
 first view:
-  chosen: block:wilds/${(WILDS[0] ?? '').replaceAll(' ', '-')}
-  angles: { stars: [0, 0], ground: [${placeOfWild(WILDS[0] ?? '').join(', ')}] }
+  chosen: block:wilds/${idOfWild('ice')}
+  angles: { stars: [0, 0], ground: [${placeOfWild('ice').join(', ')}] }
   width: 1000
 `,
     `
@@ -84,7 +110,7 @@ ${evidence}
     `
 part: body
 of: block:wilds/ball
-phases: [{ radius: 6.371e6, look: bare rock, material: rock }]
+phases: [{ radius: ${RADIUS}, look: bare rock, material: rock }]
 ${evidence}
 `,
     ...lands,
