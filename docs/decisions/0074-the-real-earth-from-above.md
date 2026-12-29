@@ -19,7 +19,7 @@
 
 **Where the satellite saw nothing, a rule fills in.** The mosaic ends at 72 degrees north and leaves out Antarctica. Bare ground there has the colour of the nearest ground that was seen. Ice is white, a little bluer where it lies low. Within 9 degrees of the South Pole the ice is even, because the surveys run together there.
 
-**It stands for the time from 6000 BC on.** Coasts of then lie within a pixel or two of today's at most places. Fields and towns are those of 2020, also for a date in the Bronze Age. That is wrong, and it stays until the land has a cover by date.
+**It stands for the time from 2.6 million years ago on.** No land has moved by 200 km since. Ice and shores go by their date ([D-0078](0078-the-real-earth-goes-through-the-ice-ages.md)). Fields and towns are those of 2020, also for a date in the Bronze Age. That is wrong, and it stays until the land has a cover by date.
 
 **The page says whose maps these are.** Under "Sources and credits" it lists each source of the world with its credit, its licence and a link. The build writes the list out of the recipes, so a source that is added shows up by itself.
 

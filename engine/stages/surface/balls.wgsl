@@ -472,7 +472,7 @@ fn add_layers(
       if dot(up, sheets[which].round.xyz) < sheets[which].round.w { continue; }
       let turned = carriers[sheets[which].carrier].axes;
       let on = on_carrier(sheets[which].carrier, spot);
-      let cover = cover_of(which, balls[ball].tiled, Under(up * turned, on, toward * turned, bare.square, pixel));
+      let cover = cover_of(which, balls[ball].tiled, Under(up * turned, on, toward * turned, bare.square, pixel, 0));
       if cover > most {
         most = cover;
         by = which;
@@ -503,13 +503,15 @@ fn added(skin: Skin, one: Skin, axes: mat3x3f, share: f32) -> Skin {
 }
 
 // The spot under a pixel as one carrier has it: its direction from the middle of the ball, its place on the cube, and the
-// way to the eye. Then how squarely the eye sees it, and how large a pixel is there, in radii.
+// way to the eye. Then how squarely the eye sees it, and how large a pixel is there, in radii. Last, how much ice lies on
+// the ball, which only a picture asks for.
 struct Under {
   own: vec3f,
   on: Near,
   toward: vec3f,
   square: f32,
   pixel: f32,
+  ice: f32,
 }
 
 // How much of a pixel a sheet covers.

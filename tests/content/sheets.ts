@@ -2,11 +2,15 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parseAllDocuments } from 'yaml';
 import { GUTTER } from '../../contract/grids.ts';
+import { snowOf } from '../../contract/ground-by-date.ts';
 import {
   ACROSS_COLOUR,
   ACROSS_GROUND,
   ALWAYS,
+  asFolded,
   BYTES_IN_PICTURE,
+  BYTES_IN_SMOOTH_TIMES,
+  BYTES_IN_TIMES,
   changedBy,
   fromFolded,
   type Picture,
@@ -27,6 +31,7 @@ interface SheetTold {
   readonly across: number;
   readonly up: number;
   readonly folded: string;
+  readonly times?: string;
   /** From which year to which it is seen. The usual look has none. */
   readonly life?: { readonly start?: number; readonly end?: number };
   /** From which year to which each of its spots comes to its usual look. Only a sheet of the ground before says so. */
@@ -34,7 +39,7 @@ interface SheetTold {
 }
 
 export interface Sheet extends SheetTold {
-  /** The colours of its tiles, in rows from the top down. */
+  /** What its tiles tell, four numbers for a pixel, in rows from the top down. */
   readonly tiles: readonly Uint8Array[];
 }
 
@@ -47,19 +52,75 @@ export function sheetsOf(body: string, wanted: number, year?: number): readonly 
     .map((told) => ({ ...told, tiles: tilesOf(told).map((tile) => tile?.colour ?? new Uint8Array()) }));
 }
 
+/** What changes with the date in the sheets of the usual look of a body at one level. */
+export function changesOf(body: string, wanted: number): readonly Sheet[] {
+  // It follows after the ground of its tile, so it is read behind one that says nothing.
+  const [colour, ground] = [ACROSS_COLOUR, ACROSS_GROUND].map((across) => new Uint8Array(4 * across ** 2));
+  const nothing = asFolded({
+    colour: colour as Uint8Array<ArrayBuffer>,
+    ground: ground as Uint8Array<ArrayBuffer>,
+  });
+  return toldOf(body)
+    .filter(({ level, life, before }) => level === wanted && !life && !before)
+    .map((told) => {
+      const bytes = [BYTES_IN_TIMES, BYTES_IN_SMOOTH_TIMES];
+      return {
+        ...told,
+        tiles: tilesIn(told, told.times ?? '', { bytes }).map((tile = new Uint8Array()) => {
+          const both = new Uint8Array(nothing.length + tile.length);
+          both.set(nothing);
+          both.set(tile, nothing.length);
+          return fromFolded(both).value?.times ?? new Uint8Array();
+        }),
+      };
+    });
+}
+
 function toldOf(body: string): readonly SheetTold[] {
   const recipe = parseAllDocuments(readFileSync(resolve(FOLDER, `${body}.yaml`), 'utf8'));
   return recipe.map((one) => one.toJS()?.picture).find((one) => one)?.sheets ?? [];
 }
 
 /** The tiles of a sheet, in rows from the top down. A sheet of the ground before leaves out those that never changed. */
-function tilesOf({ folded, across, up, before }: SheetTold): readonly (Picture | undefined)[] {
-  const file = new Uint8Array(readFileSync(resolve(FOLDER, folded)));
-  const told = { bytes: [BYTES_IN_PICTURE], canLack: before !== undefined };
-  const { value = [], fault } = tilesInFolded(file, across * up, told);
-  if (fault) throw new Error(`${folded}: ${fault}`);
-  return value.map((tile: FoldedTile) => tile && fromFolded(tile).value);
+function tilesOf(told: SheetTold): readonly (Picture | undefined)[] {
+  const tiles = tilesIn(told, told.folded, { bytes: [BYTES_IN_PICTURE], canLack: told.before !== undefined });
+  return tiles.map((tile) => tile && fromFolded(tile).value);
 }
+
+function tilesIn(
+  { across, up }: SheetTold,
+  path: string,
+  told: Parameters<typeof tilesInFolded>[2],
+): readonly FoldedTile[] {
+  const file = new Uint8Array(readFileSync(resolve(FOLDER, path)));
+  const { value = [], fault } = tilesInFolded(file, across * up, told);
+  if (fault) throw new Error(`${path}: ${fault}`);
+  return value;
+}
+
+/** What the picture of the Earth tells of what changes with the date, at the finest level that holds all of it. */
+export function changesOfEarth(): readonly Sheet[] {
+  ofEarth ??= changesOf('earth', 4);
+  return ofEarth;
+}
+/** It is read once it is asked for. */
+let ofEarth: readonly Sheet[] | undefined;
+
+/** By how much a sea freezes more easily with the most ice on the world. The shader says it. */
+const COLDER = Number(
+  /const ICE_COLDER = ([\d.]+);/.exec(
+    readFileSync(resolve(import.meta.dirname, '../../kit/shaders/by-date.wgsl'), 'utf8'),
+  )?.[1],
+);
+
+/** On how many days of a year ice lies on the sea of the Earth at a place, with this share of the most ice on the world. */
+export function daysOfIce(lon: number, lat: number, share: number): number {
+  const [number = 0, , , old = 0] = lookedUp(changesOfEarth(), lon, lat, 1);
+  if (old / 255 + share > 1.005) return 365;
+  const under = Math.min(1, Math.max(-1, (snowOf(number) + COLDER * share) / Math.sin(LEAN)));
+  return (365 * Math.acos(-under)) / Math.PI;
+}
+const LEAN = (23.44 * Math.PI) / 180;
 
 /** How a spot was before it came to its usual look. */
 export interface SpotBefore {
@@ -118,7 +179,7 @@ function placeOn(lon: number, lat: number) {
   return { face: FACES.indexOf(nearest), right: share(nearest.right), down: 1 - share(nearest.up) };
 }
 
-/** Red, green, blue and the shore of a level at a place, from 0 to 255: the mean over so many pixels each way round it. */
+/** The four numbers of a level at a place, from 0 to 255: the mean over so many pixels each way round it. */
 export function lookedUp(sheets: readonly Sheet[], lon: number, lat: number, wide = 0): readonly number[] {
   const { face, right, down } = placeOn(lon, lat);
   for (const sheet of sheets) {
@@ -132,13 +193,16 @@ export function lookedUp(sheets: readonly Sheet[], lon: number, lat: number, wid
     if (sheet.face !== face || inSheet[0] < 0 || inSheet[0] >= sheet.across) continue;
     if (inSheet[1] < 0 || inSheet[1] >= sheet.up) continue;
     const tile = sheet.tiles[inSheet[1] * sheet.across + inSheet[0]] as Uint8Array;
+    // What changes with the date has half as many pixels each way as the colours have.
+    const wider = ACROSS_COLOUR / Math.sqrt(tile.length / 4);
     const pixel = (within: number, off: number) => {
-      return Math.min(ACROSS_COLOUR - 1, Math.max(0, GUTTER + Math.floor(within * TILE_PIXELS) + off));
+      const here = Math.floor((GUTTER + within * TILE_PIXELS) / wider) + off;
+      return Math.min(ACROSS_COLOUR / wider - 1, Math.max(0, here));
     };
     const sum = [0, 0, 0, 0];
     for (let y = -wide; y <= wide; y += 1) {
       for (let x = -wide; x <= wide; x += 1) {
-        const at = pixel(down * side - row, y) * ACROSS_COLOUR + pixel(right * side - column, x);
+        const at = (pixel(down * side - row, y) * ACROSS_COLOUR) / wider + pixel(right * side - column, x);
         for (const part of [0, 1, 2, 3]) sum[part] = (sum[part] as number) + (tile[4 * at + part] as number);
       }
     }
