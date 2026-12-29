@@ -24,7 +24,7 @@ import {
   type SpaceSeen,
   type Strewn,
 } from '../brain/strewn.ts';
-import { type PointShown, pointsNamed } from '../oracles/strewn.ts';
+import { everyMember, type PointShown, pointsNamed } from '../oracles/strewn.ts';
 import { meetingNear } from '../oracles/webs.ts';
 import { randomWholes } from '../random.ts';
 import type { How } from './space/page.ts';
@@ -171,6 +171,27 @@ describe('the members of', { timeout: 60_000 }, () => {
       expectStill(first, next);
     }
   });
+});
+
+test('a star gives a sixteenth of its light halfway through coming on, in either direction', async () => {
+  const rule = lights({ seed: 1, count: 2, spread: { ball: { radius: 1e20 } } });
+  const full = lookAt({ swarms: [rule] }, { width: 4e20, from: [10, 20] }, WINDOW);
+  const [first] = everyMember(rule);
+  const [bright] = pointsNamed(full, PERSPECTIVE);
+  if (!first || !bright) throw new Error('The brightest star must be in view.');
+  // Only the first star is bright enough. Hold exposure still while it comes on over a hundredth of the share.
+  for (const step of [-0.5, 0.5, 1.5, 0.5, -0.5]) {
+    const there = (first.comes + step / 100) / 1.01;
+    const strewn = full.strewn.map((thing) => ({
+      ...thing,
+      swarms: thing.swarms.map((swarm) => ({ ...swarm, there })),
+    }));
+    const seen = { ...full, strewn };
+    const expected = step < 0 ? 0 : step < 1 ? bright.light / 16 : bright.light;
+    expect(pointsNamed(seen, PERSPECTIVE)[0]?.light).toBeCloseTo(expected, 8);
+    const { all, missing, strange } = await laidOut(seen);
+    expect([all, missing, strange]).toEqual([step < 0 ? 0 : 1, 0, 0]);
+  }
 });
 
 /** The same view with everything in it some pixels further on. */
@@ -938,7 +959,9 @@ describe('the picture of space', { timeout: 60_000 }, () => {
       const before = Array.from({ length: many }, (_, step) => ({ seen: seen(step), sight }));
       const whole = coloursIn(await textOf(seen(many)));
       const joined = coloursIn(await textOf(seen(many), { before, aSecond: pictures }));
-      expect(Math.max(...whole), name).toBeGreaterThan(0.2);
+      // A full colour image can hold more channels than the engine allows arguments in a call.
+      const brightest = whole.reduce((most, light) => Math.max(most, light), -Infinity);
+      expect(brightest, name).toBeGreaterThan(0.2);
       const off = whole.map((light, one) => Math.abs(light - (joined[one] as number)));
       expect(sumOf(off) / sumOf(whole), name).toBeLessThan(most);
     }

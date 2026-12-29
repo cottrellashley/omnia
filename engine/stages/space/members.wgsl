@@ -127,6 +127,9 @@ fn seen(cell: Cell, at: u32) -> Point {
   let throws = THROWS * (at + 1);
   let rank = cell.first + f32(at) * cell.strip + floor(thrown(cell.seed, throws + 3) * cell.strip);
   if (rank >= swarm.count) { return HIDDEN; }
+  // A member that gives no light yet needs no place, even in a gathering web. Its draw depends only on the seed and index.
+  let has_come = saturate((swarm.share * 1.01 - thrown(cell.seed, throws + 5)) * 100);
+  if (has_come == 0) { return HIDDEN; }
   // How many times the greatest come before it.
   let below = 1 + rank / swarm.greatest;
   let gives = swarm.brightest * pow(below, swarm.falls);
@@ -157,7 +160,6 @@ fn seen(cell: Cell, at: u32) -> Point {
   light *= exp(-off * off);
   // Each comes at a share of its own, and grows bright over the next hundredth of all. That goes slowly at first, because
   // a tenth of a bright star looks nearly as bright as all of it.
-  let has_come = saturate((swarm.share * 1.01 - thrown(cell.seed, throws + 5)) * 100);
   light *= has_come * has_come * has_come * has_come;
   // What is fainter than this belongs to the glow, and nothing comes at once.
   light *= smoothstep(1, FULL, light / swarm.faintest);
