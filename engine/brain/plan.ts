@@ -5,6 +5,7 @@ import type { View, Window } from '../../contract/view.ts';
 import type { Known } from '../plan/known.ts';
 import type { Ball, Centre, Chosen, Crossing, Eye, Need, OrbitSeen, Plan, ThingSeen } from '../plan/plan.ts';
 import { pagesOf } from './cuts.ts';
+import { atItsDate } from './dated.ts';
 import { paceOf } from './flow.ts';
 import { type BallSeen, type GlobesRead, globesRead } from './globe.ts';
 import { type GroundOnBall, landsRead } from './land.ts';
@@ -90,6 +91,7 @@ export function planOf(known: Known, view: View, window: Window): Plan {
   const drawnAsBall = new Set(things.flatMap(({ thing, ball }) => (ball ? [thing] : [])));
   const asked = pagesOfThings(known, view);
   const light = lightIn(here, width, (thing) => drawnAsBall.has(thing));
+  const named = new Map(here.map((one) => [one.outside.id, one]));
   return {
     release: view.release,
     window,
@@ -105,7 +107,7 @@ export function planOf(known: Known, view: View, window: Window): Plan {
     ...light,
     ...(rings.length > 0 && { rings }),
     ...spaceIn({ things: here, lights }, light.lamps, stand, view.date, window),
-    globes: [...read.globes.values()].map(({ globe }) => globe),
+    globes: [...read.globes.values()].map(({ globe }) => atItsDate(globe, light.lamps, named, stand)),
     lands: land.lands,
     stays: standing.stays,
     ...(matter.shown && { samples: matter.shown.samples }),

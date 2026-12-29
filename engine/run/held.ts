@@ -13,7 +13,7 @@ import type { LayerOutlines } from '../../contract/outlines.ts';
 import type { Child, Outside } from '../../contract/outside.ts';
 import type { Content } from '../../contract/page-file.ts';
 import type { PageAddress, PageName } from '../../contract/pages.ts';
-import { BYTES_ON_CHIP, type Picture } from '../../contract/pictures.ts';
+import { BYTES_ON_CHIP, type Picture, partsOf } from '../../contract/pictures.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import type { WayDown } from '../../contract/way-down.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
@@ -32,6 +32,7 @@ import type { CrowdsInSlot } from '../stages/ground/crowds.ts';
 import { type FacesOfPage, MOST_BYTES_OF_FACES, piecesFor, ROOM_FOR_FACES } from '../stages/ground/faces.ts';
 import { formsOf } from '../stages/ground/forms.ts';
 import { shapesOf } from '../stages/ground/shapes.ts';
+import { NOTHING_CHANGES } from '../stages/surface/grids.ts';
 import { type Grid, LooksOnChip } from './looks.ts';
 import { PiecedPool, Pool, WeighedPool } from './pool.ts';
 
@@ -153,6 +154,8 @@ export class HeldPages implements Room<CookedPage>, Held {
   #happened: readonly TimeEntry[] | undefined;
   #tiles: Pool<HeldTile>;
   #pictures: Pool<HeldPicture>;
+  /** The slots of pictures on the chip where nothing changes. Nothing has to be sent there for one more such tile. */
+  readonly #unchanging = new Set<number>();
   readonly #outsides: Pool<PageOf<'outsides'> | PageOf<'looks'> | PageOf<'outlines'>>;
   #heights: Pool<HeldHeights>;
   #stays: PiecedPool<HeldStays>;
@@ -221,6 +224,7 @@ export class HeldPages implements Room<CookedPage>, Held {
     const [heights, stays] = [this.#heights.all, this.#stays.all];
     this.#tiles = new Pool(this.places.tiles);
     this.#pictures = new Pool(this.places.pictures);
+    this.#unchanging.clear();
     this.#heights = new Pool(this.places.heights);
     this.#stays = roomForStays(this.places);
     for (const { key, page } of tiles) if (page.waits) this.#letInTile(key, page.waits);
@@ -461,11 +465,16 @@ export class HeldPages implements Room<CookedPage>, Held {
   #letInPicture(page: PageName, picture: Picture): void {
     const waits = this.#usesChip && !this.#onChip ? picture : undefined;
     const out = this.#pictures.letIn(page, { waits })?.waits;
-    this.#changedPlaces(waits ? [waits.colour, waits.ground] : [], out ? [out.colour, out.ground] : []);
+    this.#changedPlaces(waits ? partsOf(waits) : [], out ? partsOf(out) : []);
     const slot = this.#pictures.slotOf(page);
-    if (slot === undefined) return;
-    this.#onChip?.pictures.colour.write(slot, picture.colour);
-    this.#onChip?.pictures.ground.write(slot, picture.ground);
+    const pools = this.#onChip?.pictures;
+    if (slot === undefined || !pools) return;
+    pools.colour.write(slot, picture.colour);
+    pools.ground.write(slot, picture.ground);
+    if (picture.times || !this.#unchanging.has(slot))
+      pools.times.write(slot, picture.times ?? NOTHING_CHANGES);
+    if (picture.times) this.#unchanging.delete(slot);
+    else this.#unchanging.add(slot);
   }
 
   /** They stay here as well, because the brain asks how high the ground lies under the middle of a picture. */

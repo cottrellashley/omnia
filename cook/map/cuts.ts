@@ -1,5 +1,5 @@
 import type { Cut } from '../../contract/outside.ts';
-import type { Kept, Key } from './keys.ts';
+import type { Kept, KeyInTime } from './keys.ts';
 
 /** What a piece of a layer shows at a key: a grid, or a word for a piece that is all alike. */
 export type Shown<Grid> = Grid | { readonly whole: true } | { readonly nothing: true };
@@ -9,7 +9,7 @@ export type Shown<Grid> = Grid | { readonly whole: true } | { readonly nothing: 
  * that shows what the one before it shows is left out, save where the piece begins to go over into something else.
  */
 export function cutsOf<Grid>(
-  keys: readonly Pick<Key, 'from'>[],
+  keys: readonly Omit<KeyInTime, 'blends'>[],
   kept: readonly Kept[],
   shown: readonly Shown<Grid>[],
 ): Cut<Grid>[] {
@@ -19,7 +19,8 @@ export function cutsOf<Grid>(
     const isNew = wordAt(place - 1) !== wordAt(place);
     const setsOut = blends && wordAt(place + 1) !== wordAt(place);
     if (!isNew && !setsOut) return [];
-    const { from } = keys[at] as Pick<Key, 'from'>;
-    return [{ from, ...(setsOut && { blends: true }), ...(shown[at] as Shown<Grid>) }];
+    const { from, bySpot } = keys[at] as Omit<KeyInTime, 'blends'>;
+    const goesOver = setsOut && { blends: true as const, ...(bySpot && { bySpot }) };
+    return [{ from, ...goesOver, ...(shown[at] as Shown<Grid>) }];
   });
 }

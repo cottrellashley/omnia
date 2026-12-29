@@ -28,6 +28,13 @@ test('a tile weighs what all its layers take on one date, and one that goes over
   expect(heaviestOf(entries)).toEqual({ tile: TILE, date: day(10), bytes: 360, most });
 });
 
+test('a page that is told more coarsely than its tile counts to each tile under it with a share', () => {
+  const bySpot = { since: day(0), coarser: 2 };
+  const entries = [said('picture', 0, [{ ...goesOver(0, 1600), bySpot }, holds(20, 500)])];
+  const most = { layer: 'picture', bytes: 600 };
+  expect(heaviestOf(entries)).toEqual({ tile: TILE, date: day(0), bytes: 600, most });
+});
+
 test('the heaviest layer of a tile counts with all that its plates carry there', () => {
   const entries = [
     said('land', 0, [holds(0, 100)]),

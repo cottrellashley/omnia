@@ -14,8 +14,8 @@ import { type Asked, pagesOn, standingOn, staysAsked } from './standing.ts';
 /*
  * What to ask for next of all that stands on the ground, first things first.
  *
- * The pictures that come next are asked about before all else, whichever way the view goes. Then come the pages for a
- * drag, for the way out and for the way in. The last are those that lie beside the date. The pages of long lives serve
+ * The pictures that come next are asked about before all else, whichever way the view goes, and with them one that lies a
+ * second further on. Then come the pages for a drag, for the way out and for the way in. The last are those that lie beside the date. The pages of long lives serve
  * for long. So once those before and after them are here too, whoever moves the date asks for those of short lives alone.
  */
 
@@ -32,6 +32,14 @@ export interface PicturesAhead {
   wider(times: number): PictureAhead;
 }
 
+/**
+ * How far ahead the pages of a zoom are asked for, in ms. On the way in all that stands on a ground comes out within one
+ * second, and it lies in many small pages. So they are asked for while the eye is still high above it, in turn with the
+ * tiles. The tiles of each picture then come a little later, and one that is late has a coarser one to stand in for it.
+ * Nothing stands in for a house.
+ */
+const LONG_BEFORE = 8 * STEP;
+
 /** While time runs, pages are asked for so many ms ahead as well. A new page of the directory leads on to others. */
 const FURTHER_ON = [1_000, 2_000];
 
@@ -46,6 +54,7 @@ export function* nextStays(
   const now = after(0);
   yield* missingFor(now);
   yield* missingFor(after(STEP));
+  yield* missingFor(after(LONG_BEFORE));
   yield 'pause';
   yield* missingFor(after(2 * STEP));
   yield* missingFor(wider(2));

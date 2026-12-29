@@ -111,7 +111,7 @@ describe.each(WORLDS)('the land of the town in world %s', { timeout: 60_000 }, (
       gone: 1,
     } as BallSeen;
     const view = { width: look.width, date: life.start.date } as View;
-    return { view, on: { ball, outside, ground: outside.ground, place } };
+    return { view, on: { ball, outside, ground: outside.ground, place, there: 1 } };
   }
 
   /** The axes of the ball at that date, on which a plate has gone with the town to where the eye looks at it. */
