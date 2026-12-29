@@ -5,7 +5,7 @@ export interface Step {
   /** Moves the pointer there without pressing it, in pixels from the upper left corner. */
   readonly point?: readonly [x: number, y: number];
   readonly click?: readonly [x: number, y: number];
-  /** Clicks what this selector finds, such as `#flow`. */
+  /** Clicks what this selector finds, such as `#pause`, which lets time go on. */
   readonly tap?: string;
   readonly type?: string;
   /** Presses a key by its name, such as `Enter`. */

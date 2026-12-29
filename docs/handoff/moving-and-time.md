@@ -44,6 +44,7 @@ Nothing here has a clock or a memory. A glide, a run of time and a flight are pl
    - The Sun from close by is a plain blur.
    - During a flight the title names what is being left until the flight goes over to the other thing.
    - Fog lies round the young Earth between 100 and 10 million km (`engine/brain/exposure.ts`).
+   - In a low window words lie on each other. At 640 by 400 pixels the width beside the ruler covers the scale, and the name of a moment covers the buttons of the zoom.
 3. Nothing here has been timed on the two measure laptops, so every number is a proposal.
 
 ## The next piece: a planet that turns under the eye
@@ -74,7 +75,7 @@ Nothing here has a clock or a memory. A glide, a run of time and a flight are pl
 | `node tools/verify/quick.ts` | Run every check that takes no test and draws nothing, in a quarter of a minute |
 | `npm test -- tests/brain/straight.test.ts` | Run one file of tests. Nothing is said until its end when the output goes into a file |
 | `npm run verify brain`, and `npm run verify` | Run one share, or everything. GitHub does all of it for a pull request |
-| `node tools/film/play.ts tools/film/plans/home.json --software` | Do on the page what a hand does, and keep pictures: here, turn the wheel in from the whole universe to New York. `tools/film/steps.ts` says what a plan can hold. It draws the code as it is written, so nothing has to be built |
+| `node tools/film/play.ts tools/film/plans/home.json --software` | Do on the page what a hand does, and keep pictures: here, turn the wheel in from the whole universe to New York. `from-the-bang.json` beside it lets time run from the Big Bang to now, which takes a minute. `tools/film/steps.ts` says what a plan can hold. It draws the code as it is written, so nothing has to be built |
 | `npm run film -- --software --from 2.2e7 --to 1` | Open each view of a zoom by its link, and hear where two pictures do not go over evenly. With `--runs 10` time runs instead |
 
 **On a real chip** leave `--software` away. Chrome then opens a window in front of all others. So never do that on the owner's Mac unless the owner has just asked for it: "stop interupting my full screen, kepp it in backgroud" (29 December 2026). The public page is https://omnia-zeta-six.vercel.app/omnia/. It follows `main` by some five minutes, and `<meta name="engine">` in it holds the commit. A page in a hidden tab does not go on.

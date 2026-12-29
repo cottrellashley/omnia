@@ -51,7 +51,7 @@ try {
   for (const { point, click, tap, type, press, to, wait, ask, shot } of plan.steps) {
     if (point) await page.mouse.move(...point);
     if (click) await page.mouse.click(...click);
-    if (tap) await page.click(tap);
+    if (tap) await tapOn(page, tap);
     if (type) await page.keyboard.type(type);
     if (press) await page.keyboard.press(press);
     if (to) await wheelTo(page, to);
@@ -71,6 +71,13 @@ try {
 } finally {
   await browser.close();
   await served?.close();
+}
+
+/** Clicks what a selector finds. A button that the page hides at that moment is out of reach of a hand. */
+async function tapOn(page: Page, selector: string): Promise<void> {
+  if (!(await page.isVisible(selector)))
+    throw new Error(`The page does not show "${selector}" at that moment, so nobody can tap it.`);
+  await page.click(selector);
 }
 
 /** Turns the wheel as a hand does, until the view that the link tells is so wide. The glide after that takes a second. */
