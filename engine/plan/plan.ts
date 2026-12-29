@@ -182,6 +182,11 @@ export interface ThingSeen {
    * that counts for more. The name goes with it, and the point stays. Left out where nothing is in its way.
    */
   readonly clear?: number;
+  /**
+   * How far before its own place that sign is drawn, in widths of the picture. What lies on a ground close by has its sign
+   * over all that stands there, as its name is, so no house cuts the ring. Left out in space, and far from any ground.
+   */
+  readonly over?: number;
   readonly rank: number;
   readonly ball?: Ball;
   /** While only the mark of a body is drawn: what is seen of the body itself. A thing that is no body has none. */

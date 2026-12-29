@@ -109,13 +109,14 @@ export class SystemNumbers {
   }
 
   #mark(thing: ThingSeen, sight: Sight): void {
-    const { at, strength, sign, ball, afar, radius } = thing;
+    const { at, strength, sign, over = 0, ball, afar, radius } = thing;
     if (strength * sign === 0) return;
     // A ball takes the place of its point while it grows out of it.
     const dot = toTheEye(
       strength * sign * (ball ? 1 - smooth(POINT, 3 * POINT, asDrawn(radius, at, sight)) : 1),
     );
-    this.marks.add(...at, ringOf(thing, sight), ...colourFromAfar(ball ?? afar), dot);
+    const [right, up, toward] = at;
+    this.marks.add(right, up, toward + over, ringOf(thing, sight), ...colourFromAfar(ball ?? afar), dot);
   }
 
   #glare({ at, radius, kelvin, shows, glares }: Lamp, ball: Ball | undefined, sight: Sight): void {

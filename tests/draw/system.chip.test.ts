@@ -214,6 +214,29 @@ describe('what is thin in space', { timeout: PATIENCE }, () => {
     expect(round(with_, [0, -0.1 + SIGN])).toBeGreaterThan(round(without, [0, -0.1 + SIGN]) + 20);
   });
 
+  test('the ring of a place on the ground is whole over the house before it, and goes behind a moon', async () => {
+    const at: Spot = [0.05, 0.02, -0.15];
+    const ring = SIGN - PIXEL;
+    const house = ballAt('house', [0, 0, 0], 0.2);
+    const moon = ballAt('moon', [0, 0, 3], 0.2);
+    /** How much light the ring adds, all the way round. */
+    const ringOver = async (over: number, before = house) => {
+      const [with_, without] = [
+        await drawn(planByHand({ things: [before, markAt('place', at, { over })] })),
+        await drawn(planByHand({ things: [before] })),
+      ];
+      return Array.from({ length: 12 }, (_, turn) => {
+        const way = (turn * Math.PI) / 6;
+        const place = [at[0] + ring * Math.cos(way), at[1] + ring * Math.sin(way)] as const;
+        return round(with_, place) - round(without, place);
+      });
+    };
+    // Close to a ground a mark may lie so far over it that the picture tells no such depth.
+    for (const over of [0.5, 400]) expect(Math.min(...(await ringOver(over))), `${over}`).toBeGreaterThan(60);
+    expect(await ringOver(0)).toEqual(Array(12).fill(0));
+    expect(await ringOver(0.5, moon)).toEqual(Array(12).fill(0));
+  });
+
   test('the glare of a lamp goes as much as something hides the lamp', async () => {
     const lamp = lampAt('lamp', [0, 0, -5], 0.05);
     // A body that has gone so far over the lamp from the right.
