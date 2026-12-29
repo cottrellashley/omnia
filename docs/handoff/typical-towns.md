@@ -1,6 +1,6 @@
 # Handing on: a typical town at any place and any date, with its streets and houses
 
-State of 29 December 2026, 08:30 UTC. For an agent or a person who has nothing but this repository. Read [AGENTS.md](../../AGENTS.md) first.
+State of 29 December 2026, 09:40 UTC. For an agent or a person who has nothing but this repository. Read [AGENTS.md](../../AGENTS.md) first.
 
 ## What the owner wants
 
@@ -8,16 +8,16 @@ The owner wants to go back to any age, stop at any place, and zoom in as in New 
 
 ## Where it lies
 
-Pull request 236 brings it into `main`, joined with the [fields and the villages](fields-by-rule.md) between the towns.
+It is in `main`, joined with the [fields and the villages](fields-by-rule.md) between the towns.
 
-**The pack of all New York may not get another key before it is at its release.** The towns split one function in `kit/templates/building/from-recipe.ts`, and all of that folder counts for the key. The key was the right one, 86cef1ff9fcc6638, when it was last worked out, at 08:28. A test of the packs, in `main` since pull request 214, says whether it still is.
+**The pack of all New York may not get another key before it is at its release.** The towns split one function in `kit/templates/building/from-recipe.ts`, and all of that folder counts for the key. The key has to stay 86cef1ff9fcc6638 until then. `tests/content/packs.test.ts` says whether it does.
 
 ## How it works
 
 Five steps, and each needs only what the step before gave. The files that are named without a folder lie in the folder `town` of the typical templates of the kit.
 
 1. **Where a town was.** 8,307 real towns, each with its middle, how far it reached in which year, its region, and a number by chance (`contract/settled.ts`, in `main`). A village is one more entry with a small reach.
-2. **What a town looks like.** The record `typical towns`, in the recipe `typical-towns` beside `content/cosmos/typical.yaml`: 22 regions, 80 styles, 150 sorts of houses and 47 ways to lay out a town. The `walls` of a style name one of the sorts in `kit/looks/walls.ts`: `timber`, `windowed` and `parade` were made for the houses of other ages, and `punched` is a house of New York with iron stairs. Each house and each plan says in which years, regions, climates and sizes of town it suits. Its form is in the files `towns` and `suits` of the contract.
+2. **What a town looks like.** The record `typical towns`, in the recipe `typical-towns` beside `content/cosmos/typical.yaml`: 22 regions, 83 styles, 173 sorts of houses and 57 ways to lay out a town. The `walls` of a style name one of the sorts in `kit/looks/walls.ts`: `timber`, `windowed` and `parade` were made for the houses of other ages, and `punched` is a house of New York with iron stairs. Each house and each plan says in which years, regions, climates and sizes of town it suits. Its form is in the files `towns` and `suits` of the contract.
 3. **Which towns reach a piece of ground.** `townsInParts` in `near.ts` writes them into the text about a cell of 39 km. That text is part of the name of each page. It holds for 25 years at a time (`daysOfTowns` in `made.ts` of the contract), so the pages are not made anew each day.
 4. **The town itself**, worked out from numbers alone. `town.ts` says how far it reached by date. `plan.ts` lays out quarters and blocks. `plots.ts` cuts a block into plots and says which house stands on each, by date. `houses.ts` gives each its outline, yard, height and ridge. `shades.ts` lets sun and rain change its colours. `solids.ts` makes the walls and the roof.
 5. **The pages.** Level 15 (tiles of 305 m) has every house. Over it lie three levels of solids that stand for houses (`blocks.ts`): level 14 for some in a row, level 13 for some blocks, and level 12 (2.4 km) for four times as many. `housesOnLevels` in `sets.ts` says how large each counts, and so from which width of the picture it is there: the first blocks from 13 km, and the houses from 1.6 km. Each step stays until the next one is out, which `engine/brain/rising.ts` sees to. Streets, pavements, yards and the square are covers (`streets.ts`), told anew at each level. The brain asks for all of these by itself, in its file `made-ground.ts`.
@@ -57,7 +57,8 @@ A plot is built on once the town has come there. Then one house follows another.
 
 ## How to run it
 
-- [above.ts.txt](towns/above.ts.txt) draws towns from above as plans, in a second or two each. This is the quickest way to see what a change of the recipe does. [eight-towns.txt](towns/eight-towns.txt) has the words for eight of them.
+- [above.ts.txt](towns/above.ts.txt) draws towns from above as plans, in a second or two each. `SEED=7` before it gives other towns of the same sort. This is the quickest way to see what a change of the recipe does. [eight-towns.txt](towns/eight-towns.txt) has the words for eight of them.
+- [fits.ts.txt](towns/fits.ts.txt) goes through all 8,307 real towns in half a minute. It says which of them have a plan that was made for something else, which plans each region gets in which time, and which houses are built near the middle of its towns in any year. **Run it after each change of the recipe.** Ten pictures of towns looked right while 443 towns were wrong.
 - `npm run look` draws the finished pictures, as above.
 - [pages.ts.txt](towns/pages.ts.txt) makes the real pages of a town, times them, reads them back and draws them. It was written before the net of the covers changed its border, so mend it first.
 - [town3d.ts.txt](towns/town3d.ts.txt) puts one town into a small world of its own for the real engine.
@@ -71,12 +72,14 @@ Copy a script to a file with the ending `ts` outside the repository, and call it
 ## What was decided, and what did not work
 
 - **All of it is typical, and says so.** It comes from general knowledge of the history of building. No source was read for a single row, so nothing of it is true of any one house.
-- **A plan never names its houses.** It gives the width of its plots, and each plot takes a house that fits the plot, the year, the region and the climate. So 47 plans and 150 houses give thousands of towns.
+- **A plan never names its houses.** It gives the width of its plots, and each plot takes a house that fits the plot, the year, the region and the climate. So 57 plans and 173 houses give thousands of towns.
 - **The eye always sees made ground from the south.** So a house has only the walls that look south, and none where it leans against another. That halves the faces.
 - **A plan may say how its streets lie to the compass,** as `turned: 0`. Cities in China, Japan and on the Indus do. A town goes by the plan of its middle, and strays from that by up to 4 degrees. All others lie any way, by chance.
 - **Everything is worked out on the flat sheet of the town, in metres.** On the frame of a tile, north is turned, and walls came out on the wrong side.
 - **One pattern of streets for all towns looked wrong.** A town has quarters, each with a plan of the time when the town came there. So an old middle winds and the newer edge is straight.
 - **Free houses on crooked plots overlapped.** They stand square to their street now, by what the plot has room for.
+- **A rule that suits a region may still be wrong for most of it.** Northern Africa reaches from Tunis to Darfur, so Cairo had round huts of straw. Whatever belongs to one corner of a region needs its corner in `within`, and whatever belongs to villages needs a `reach` or an `out`.
+- **A town with no plan of its own takes the least wrong one, and nobody sees that by looking at the recipe.** Singapore, Bangkok and Sydney were laid out like villages, and towns that began in 1950 in dry lands had no street at all. A test now goes through all towns.
 - **A seed is a whole number.** `seedIn` and `thrown` cut off what comes after the point. The first towns had a seed between 0 and 1, so all 8,307 of them were laid out alike, and every test passed. One test now asks that 40 towns differ.
 - **A field in the head of a page has one word.** The head is read like a recipe, where two words stand apart. A head with `yearZero` was refused in the browser, and the globe stayed bare without a message on the page. A test now opens the page of the rules as the engine does.
 - **A step that waits for nobody leaves a hole.** A picture asks for no level at all of which it would show more than so many tiles. With one row of solids between 5 km and the houses, a town was bare ground at some widths. So a step now stays for as long as the next one is not asked for (`hasToStay`), and a picture looks for houses in up to 96 tiles.
