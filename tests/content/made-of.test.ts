@@ -157,7 +157,9 @@ test.each<[name: string, year: string, place: Pair, madeOf: string]>([
   ['land that nothing had ever grown on', '-600000000', [80, -40], 'rock'],
   ['a land that had become green', '-250000000', [0, 0], 'earth'],
   ['a shallow sea over a land', '-100000000', [-40, 0], 'sea-water'],
-  ['the open sea, long before there were plants', '-3000000000', [-150, 10], 'sea-water'],
+  ['the open sea, once animals swam in it', '-510000000', [-150, 10], 'sea-water'],
+  ['the open sea, before there were animals', '-530000000', [-150, 10], 'early sea-water'],
+  ['the open sea, long before there were plants', '-3000000000', [-150, 10], 'early sea-water'],
 ])('%s is told apart', (_, year, place, known) => {
   expect(madeOf(EARTH, place, dateOf(year))).toBe(known);
 });
@@ -179,7 +181,7 @@ test('at any place and date it is what the slow way finds in the recipes', () =>
       met.add(found);
     }
   }
-  expect([...met].sort()).toEqual(['earth', 'frozen water', 'rock', 'sand', 'sea-water']);
+  expect([...met].sort()).toEqual(['early sea-water', 'earth', 'frozen water', 'rock', 'sand', 'sea-water']);
 });
 
 test.each([

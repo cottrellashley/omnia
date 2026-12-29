@@ -6,7 +6,10 @@ def material():
 # that each is seen by itself. In the open sea they are further apart.
 material: sea-water
 names: [{ name: Sea water, language: en }]
-states: [{ state: liquid, sample: block:matter/sea/block }]
+states:
+  - { state: liquid, sample: block:matter/sea/block }
+  # Before there were animals. `sea-before-animals.yaml` tells that way.
+  - { state: early, sample: block:matter/sea/early-block }
 evidence: [{ source: block:matter/source/red-is-lost-first, sure: example }]
 """
 def one_source(name, title, by, link, licence, credit):
