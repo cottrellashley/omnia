@@ -111,7 +111,9 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
       ];
       const end = days < 0 ? start : present;
       const seconds = lots.between(0.05, 2 * endsInSeconds);
-      const date = addSpan(end, spanOf(BigInt(Math.round((-days * 864e11 * seconds) / 2))));
+      const whole = addSpan(end, spanOf(BigInt(Math.round((-days * 864e11 * seconds) / 2))));
+      // A date may be finer than a nanosecond, and a span as long as this one is not. It comes right onto the end all the same.
+      const date = lots.isSo() ? { ...whole, finer: '5259649353' } : whole;
       const view: View = { ...lots.view(), date, pace };
       const run = runIntoEnd(known, view, pace, 60);
       const words = JSON.stringify([view, seconds]);

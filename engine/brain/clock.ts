@@ -200,7 +200,7 @@ export function dateOf(
   { start, present }: Pick<Release, 'start' | 'present'>,
 ): ExactDate {
   const { from, change } = run;
-  // Time comes to rest right on its date, however fine the one is from which it slows down.
+  // Right there it is that very date. A sum could miss it by what is finer than a span as long as this one can say.
   if (change?.rest && partsOf(run).sped >= change.halves) return change.rest;
   const [gone, by] = covered(run, pace);
   // Held against the ends before it is a date, because a date far beyond them may not be exact any more.
