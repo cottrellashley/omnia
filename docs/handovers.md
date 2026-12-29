@@ -14,15 +14,17 @@ All widths are those of the shorter side of the picture. Unless a line says othe
 
 ## In space
 
+All of it was seen on 29 December 2026 on the software chip, in one film of 197 pictures, three to a doubling. No picture in it stands out.
+
 | Where | What gives way to what | What was seen | Holds | Who has it |
 |---|---|---|---|---|
-| 98 billion to 160 million light-years | The whole universe to one web, and that to finer ones | One look of fine threads all the way, with steps of 4 to 16. Seen on the software chip, three pictures to a doubling. Small faults: a knot swells into a pale blur between 10 and 4 billion, and some galaxies stand in short curved strings | Yes | Stars and galaxies, for the small faults |
-| 160 million to 1 million light-years | The web with its gas to single galaxies, and to ours | The gas thins out into its galaxies and those go by, with steps that sink evenly from 15 to nearly nothing. Seen the same way | Yes | |
-| 200,000 to 26,000 light-years | Our galaxy to the place of the Sun in it | The spiral turns into stars evenly. The middle swung aside between 92,000 and 26,000 light-years, by a step of up to 20. It now goes over from twice as far out, and evenly ([D-0223](decisions/0223-the-middle-glides-over.md)). On the software chip, four pictures to a doubling, the largest step fell from 14.8 to 8.4 | To be seen again | The joins |
-| 26,000 to 1.4 light-years | The stars of the galaxy to those round the Sun | Even, with steps of 2 to 7 | Yes | |
-| 1.4 light-years to 460 times the way from the Sun to the Earth | The stars to the planets | Nothing changes for about two seconds of a quick zoom | Yes, but it is empty | Stars and galaxies |
-| From there to the Earth | The Sun and the orbits to one planet | Steps of 3 at most among the planets, and of up to 7.5 as the middle goes over from the Sun to the Earth | Yes | |
-| 5.6 million to 22,000 km | The Earth and the Moon to the globe | Steps under 4 | Yes | |
+| 98 billion to 160 million light-years | The whole universe to one web, and that to finer ones | One look of fine threads all the way, with steps of 2 to 16. The largest is at 245 million, where the gas thins out into its galaxies | Yes | |
+| 160 million to 1 million light-years | The web to single galaxies, and to ours | They go by, with steps that sink evenly from 7 to nearly nothing | Yes | |
+| 200,000 to 26,000 light-years | Our galaxy to the place of the Sun in it | The spiral turns into stars evenly. The middle goes over from the galaxy to the Sun on the way, with steps of 10 at most ([D-0223](decisions/0223-the-middle-glides-over.md)). It swung aside by 20 before | Yes | |
+| 26,000 to 4 light-years | The stars of the galaxy to those round the Sun | Even, with steps that sink from 5 to nearly nothing | Yes | |
+| 4 light-years to 240 times the way from the Sun to the Earth | The stars to the comets, and those to the planets | It was empty here. Now the cloud of comets comes, then the two arms in its middle, then the comets that the planets have scattered. Each fills the picture and gives way to the next. It goes within two thirds of a doubling, with steps of up to 20, 23 and 14, which is quick | Yes | Stars and galaxies, if they want it slower |
+| From there to the Earth | The Sun, the orbits and the two belts to one planet | The middle goes over from the Sun to the Earth between 6 and 1.5 times the way between them, with steps of 12 at most | Yes | |
+| 5.6 million to 22,000 km | The Earth and the Moon to the globe | Steps under 2 | Yes | |
 
 ## On the way down
 
@@ -33,12 +35,12 @@ All widths are those of the shorter side of the picture. Unless a line says othe
 | 637 to 25 km | Seen from straight above to the fixed tilt | The steps grow evenly from 3.4 to 8.3. This is the bridge of the two halves | Yes | |
 | 25 to 12 km | The picture from above to one with streets | 6.4 to 7.2 | Yes | |
 | 12 to 6 km | The picture from above to a town that rises out of it | 7.1 to 7.6 | Yes | |
-| 6 to 3 km | Blocks of houses to single houses | All blocks came at once at 5.6 km, with a step of 14.8. They come out from the middle since [D-0191](decisions/0191-houses-come-out-from-the-middle.md) | To be seen again | The joins |
+| 6 to 3 km | Blocks of houses to single houses | All blocks came at once at 5.6 km, with a step of 14.8. They come out from the middle since [D-0191](decisions/0191-houses-come-out-from-the-middle.md), and nothing stands out any more | Yes | |
 | 3 km to 10 m | A town to one wall | 10 to 12 down to 1.1 km, and less and less from there on | Yes | |
-| 5 m, with the brick chosen, and 414 km, with New York chosen | What the picture is about goes over from the Earth to what stands on it | The picture is black from there on. Neither has a ball, and the light and the depth asked for one | No | The faults. A mend is on its way |
+| 5 m, with the brick chosen, and 414 km, with New York chosen | What the picture is about goes over from the Earth to what stands on it | The picture was black from there on. Neither has a ball, and the light and the depth asked for one. Both ways are whole now. Seen on 29 December: 61 pictures from 22,000 km to 20 m, and 135 from 3 km to an atom | Yes | |
 | 2.4 m to 10 cm | A theme back to natural light | On the software chip, three pictures to a doubling: 2 at most in ink, 3 in Sunbeam and 9 in Nocturne ([D-0193](decisions/0193-a-theme-ends-slowly-before-a-wall.md)) | Yes | |
-| 7 to 3 cm | A wall to the sample of its brick | 5, 17, 29, 20, 16, 15 and 8. A bright wall becomes a nearly black room, and the light falls from 142 to 53 | No | Matter |
-| 1 mm to 0.1 nm | One sample to the next, down to atoms | Dark from 1 µm on, where the middle falls into a hole of the brick. Nothing at all from 300 nm on. The picture flashes at 0.1 nm | No | Matter |
+| 7 to 3 cm | A wall to the sample of its brick | The wall sinks back, and a piece of its brick stands out of it in the same light, with steps of 14 to 26. A bright wall became a nearly black room before | Yes | |
+| 1 mm to 0.1 nm | One sample to the next, down to atoms | It was dark from 1 µm on, and empty from 300 nm on. There is something in each picture now. Two places are too quick. At 1 mm the red of the brick turns into the blue-grey inside of one grain of sand within a doubling, by steps of 12 and 16. From 1.6 to 1 nm the frame of the crystal goes, and the light falls from 84 to 35 | Nearly | Matter |
 
 ## In time
 
@@ -48,16 +50,20 @@ All widths are those of the shorter side of the picture. Unless a line says othe
 | Any date, by any way | One moment to another | The same picture whichever way one came. Gate 1 holds it with every build | Yes | |
 | Wherever time starts, stops or changes its pace | How a picture is lit at rest to how it is lit at speed | The light flipped from night to afternoon in one picture, with a step of 30. It swings over in half a second now, with steps of 16 at most ([D-0232](decisions/0232-another-pace-comes-in-by-and-by.md)). Seen on the software chip over a globe of ice | Yes | |
 | The first view, once somebody lets time run | September 2026 to the days after it | Seasons raced by, and day and night flashed with steps of up to 49. The Earth turns once in 12 seconds now, with steps of 8 at most ([D-0230](decisions/0230-today-runs-at-its-own-pace.md)). Seen on the software chip | Yes | |
-| The Big Bang and today | Time that runs to its end | It stopped with a jump. It slows down over two seconds now, and comes to rest softly | To be seen again | The joins |
-| All of time at its own pace, in one minute | The first glow to the dark, to the first stars, to the web | Every picture of it seen on the software chip. It is even, but for the first ball of light, which stops growing at once after 4.8 seconds, and for four single steps of 2 to 4 | Yes | The first instants, for the ball |
+| The Big Bang and today | Time that runs to its end | It stopped with a jump. It slows down over two seconds now, and comes to rest softly at either end. Seen on the software chip, over the Earth and over Saturn into today, and over the whole universe back into the Bang | Yes | |
+| All of time at its own pace, in one minute | The first glow to the dark, to the first stars, to the web | Every picture of it seen on the software chip. Its clouds took on another shape whenever one glow more came or went, by steps of 2 to 4. They keep their shape now. The first ball of light grew by a quarter within a tenth of a second at its end, by a step of 13, because time sped up too soon. It comes to its full size softly now | Yes | |
 | Our galaxy, 13 to 12 billion years ago | A cloud to a disc with arms | Even. Seen on the software chip | Yes | |
 | The birth of the Sun, from 63 light-years off | A cloud that draws together to a star among others | Even. Seen on the software chip | Yes | |
-| The birth of the Sun, from 107 times the way to the Earth | The glow of the cloud to the disc round the young Sun | The red glow and nearly all stars go in one picture, and the disc stands there, with a step of 46 beside 1. Seen on the software chip | No | The faults. A mend is on its way |
+| The birth of the Sun, from 107 times the way to the Earth | The other young stars to the disc round the Sun | The disc comes within two seconds as the stars fade, with steps of 3.4 at most. It stood there from one picture to the next before, with a step of 46. Seen on the software chip | Yes | |
+| The great impact, 4,520 million years ago | A young Earth to a ball of melt with a ring round it, and on to the Moon | Even over 22 seconds, with steps of 7 at most. Seen on the software chip, from 22,000 km | Yes | |
+| The first ice, 2,465 to 2,420 million years ago | Open sea to ice over the whole Earth, and back | It closed within a tenth of a second, by a step of 11 beside 2, because 10 million years went by in a second there. Time slows down to 1.5 million now, so it takes nearly three seconds to close and two to open | To be seen again | The joins |
 | The Earth of ice, 722 to 655 million years ago | Open sea to ice, and back | The ice closes evenly, but for two steps in the tropics. Its last cap goes in one picture. Seen on the software chip | Nearly | The block through time |
+| The end of the last ice age, from 11,000 to 5,500 BC | Ice over the north and a low sea to the coasts of today | Even over 14 seconds, but for a step of 6 as time starts and the light swings over. Seen on the software chip | Yes | |
 | The ice ages, from 800,000 years ago on | Ice that comes and goes over the north | Even, with steps of 2 at most. It comes and goes every 2.5 to 4 seconds. Seen on the software chip | Yes | |
-| The birth of the Earth to today | A young ball to drifting lands, to the picture of today | 640 seconds without a pop. For 125 of them nothing changed, between a million years ago and 1750. The paces are mended since | To be seen again | The joins |
-| The sky, 2.47 and 1.09 billion years ago | The Sun goes round the galaxy | The sky lights up for half a second, each time | No | Stars and galaxies |
-| 2 km and below, while time runs | The hours of the whole city to the seconds of a street | At two hours a second a car is gone before anybody sees it. The pace goes evenly down to 15 seconds a second at 1 km now, and to the clock on the wall from 67 m on ([D-0231](decisions/0231-the-closer-the-slower.md)) | To be seen again | The joins |
+| The birth of the Earth to today | A young ball to drifting lands, to the picture of today | 172 dates along it, three seconds apart, each came to rest without a fault. Not filmed as it runs since its paces were mended | Nearly | The joins |
+| From one date to another, picked on the line of time | Any age to any other | Each date had a random hour, so in 65 of 172 it was night under the eye. A picked date is lit now as time at speed is, by an afternoon ([D-0234](decisions/0234-a-picked-date-shows-daylight.md)). Seen on the software chip | Yes | |
+| The sky, 2.47 and 1.09 billion years ago | The Sun goes round the galaxy | The sky lit up for half a second, each time. It no longer does. Seen on the software chip | Yes | |
+| 2 km and below, while time runs | The hours of the whole city to the seconds of a street | At two hours a second a car is gone before anybody sees it. The pace goes evenly down to 15 seconds a second at 1 km now, and to the clock on the wall from 67 m on ([D-0231](decisions/0231-the-closer-the-slower.md)). Over streets 1 km and 200 m wide each picture goes over evenly into the next. Seen on the software chip | Yes | |
 
 ## The themes
 
@@ -76,6 +82,7 @@ All widths are those of the shorter side of the picture. Unless a line says othe
 | `--link "date=1850&style=survey"` | Any words of a link: what is chosen, the date, the direction, the theme |
 | `--each 10` | So many pictures to a doubling of the width. Without it there are 5 |
 | `--runs 20` | Has time run for 20 seconds at the width of `--from`, in place of a zoom |
+| `--back` | Has that time run back |
 | `--at https://…` | Films pages that are served already, in place of those of this copy |
 | `--software` | Draws on the software chip, for a machine without another one. It is slow. While time runs, the screen waits for it, so nothing on the way is left out |
 
