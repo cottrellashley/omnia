@@ -129,6 +129,7 @@ fn taken(@builtin(vertex_index) corner: u32) -> Taken {
   var around = vec3f(0);
   // What the recipe says that the sample looks like counts a little. It is all there is where nothing of the face is seen.
   var own = thrown(picture.wash.rgb, picture.wash.a, out, vec3f(0, 0, 1), 1, 1);
+  var through = 1.0;
   var seen = 1.0;
   for (var nth = 0; nth < READ; nth += 1) {
     let away = 0.4 * samples[0].reach * sqrt((f32(nth) + 0.5) / f32(READ));
@@ -138,12 +139,17 @@ fn taken(@builtin(vertex_index) corner: u32) -> Taken {
     let pixel = clamp(vec2i(at), vec2i(0), vec2i(picture.size) - 1);
     around += textureLoad(surface, pixel, 0).rgb;
     if (textureLoad(depths, pixel, 0) <= 0) { continue; }
-    own += textureLoad(source, pixel, 0).rgb;
+    let one = textureLoad(source, pixel, 0);
+    own += one.rgb;
+    through += one.a;
     seen += 1;
   }
   let mean = max(own / seen, vec3f(1e-4));
   around = max(around / f32(READ), vec3f(1e-5));
-  let by = exp(mix(vec3f(log(ALONE)), log(around / mean), picture.kept));
+  // What one sees into has things of many colours in it. So it gets as light as the surface is, and keeps its own colours.
+  let is_clear = smoothstep(0.02, 0.1, 1 - through / seen);
+  let taken_on = mix(around / mean, vec3f(dot(around, EYES) / dot(mean, EYES)), is_clear);
+  let by = exp(mix(vec3f(log(ALONE)), log(taken_on), picture.kept));
   if (picture.spread < 0) { return Taken(all, by, thrown(vec3f(0.5), 1, out, vec3f(0, 0, 1), 1, 1), around); }
   if (picture.spread == 0 || samples[0].round == 0) { return Taken(all, by, mean, around); }
   return Taken(all, by, mean_of_bed(middle, along), around);
