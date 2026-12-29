@@ -36,6 +36,8 @@ export interface About {
   readonly date: ExactDate;
   /** Whoever goes faster than this, in metres a second, is gone before anybody has come near, and is not met. */
   readonly fastest: number;
+  /** How many leaves the trees have there at that time of the year, from 0 to 1. Without it they have all of them. */
+  readonly year?: { readonly leaves: number } | undefined;
 }
 
 export interface MetInCrowd {
@@ -62,7 +64,7 @@ const POINTED = 1;
 /** How a tree stands is told by `grown_of` in `kit/shaders/trees.wgsl`. */
 function treesMet(
   trees: readonly TreeStood[],
-  { look, row, radius }: About,
+  { look, row, radius, year }: About,
   { at, toEye, right }: Glance,
 ): readonly MetInCrowd[] {
   const top = crossed(toEye, right);
@@ -77,10 +79,8 @@ function treesMet(
     const met = stemMet(begins, middle, half, toEye);
     // A crown is longer than wide to whoever sees it aslant.
     const long = Math.hypot((halfHigh / half) * Math.hypot(toEye[0], toEye[1]), toEye[2]);
-    const crown = metInCrown(crownOf(chanceOfTree(row, tree), look === POINTED), [
-      -middle[0] / half,
-      -middle[1] / (half * long),
-    ]);
+    const own = crownOf(chanceOfTree(row, tree), look === POINTED, year?.leaves);
+    const crown = metInCrown(own, [-middle[0] / half, -middle[1] / (half * long)]);
     if (!crown) return met;
     const [one, other] = crown.along.map(([x, y, z]): Corner => [x, y * long, z]) as [Corner, Corner];
     const out = outOfAxes([right, top, toEye], ofLength1(crossed(one, other)));

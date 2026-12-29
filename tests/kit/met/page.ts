@@ -19,6 +19,8 @@ export interface Walks {
 export interface MetPage {
   /** The largest picture of a crown, as text in base 64: four bytes for each pixel, from the top left on. */
   crown(which: number): Promise<string>;
+  /** All pieces of its wood, the greatest first, six words for each, as `told_strip` in `leaves.wgsl` lays them down. */
+  wood(which: number): Promise<readonly number[]>;
   /** Where the corners of its faces lie, one after the other, in metres. */
   pose(walks: Walks): Promise<readonly (readonly number[])[]>;
 }
@@ -27,19 +29,21 @@ declare global {
   var met: MetPage;
 }
 
+const WORDS_A_STRIP = 6;
+
 const chip = await openChip();
 const { device } = chip;
 device.addEventListener('uncapturederror', ({ error }) => console.error(error.message));
 const { STORAGE, UNIFORM, COPY_SRC, COPY_DST, MAP_READ } = GPUBufferUsage;
 const module = await buildShader(chip, 'tests/kit/met/ask.wgsl', code, FILES, CROWDS, LIVES);
-const { leaves } = await paintCrowns(chip);
+const { leaves, wood } = await paintCrowns(chip);
 const { rows } = modelsForChip();
 const models = device.createBuffer({ size: rows.byteLength, usage: STORAGE | COPY_DST });
 device.queue.writeBuffer(models, 0, rows);
 
 /** Has a shader fill so many bytes, and gives them. The list that it fills is the second thing that it is given. */
 async function filled(
-  entryPoint: 'crown' | 'pose',
+  entryPoint: 'crown' | 'wood' | 'pose',
   bytes: number,
   given: readonly [first: GPUBindingResource, ...others: GPUBindingResource[]],
   { groups, constants = {} }: { groups: readonly [number, number]; constants?: Record<string, number> },
@@ -77,6 +81,12 @@ globalThis.met = {
     let text = '';
     for (const byte of bytes) text += String.fromCharCode(byte);
     return btoa(text);
+  },
+  async wood(which) {
+    const words = WORDS_A_STRIP * CROWNS.wood;
+    const groups = [Math.ceil(words / 64), 1] as const;
+    const told = await filled('wood', 4 * words, [wood], { groups, constants: { FIRST: which * words } });
+    return [...new Uint32Array(told)];
   },
   async pose({ behind, speed, high, first, many }) {
     const walks = device.createBuffer({ size: 16, usage: UNIFORM | COPY_DST });

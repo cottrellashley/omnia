@@ -2,7 +2,7 @@ import { resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { numberOfCrowd } from '../../kit/looks/crowds.ts';
 import { CROWNS } from '../../kit/shaders/pieces.ts';
-import { frontAt } from '../../kit/templates/crowd/leaves.ts';
+import { frontAt, stripsIn } from '../../kit/templates/crowd/leaves.ts';
 import { posed } from '../../kit/templates/crowd/met.ts';
 import { ABOUT_A_SORT, closeShapeOf, KINDS, modelsForChip } from '../../kit/templates/crowd/models.ts';
 import { type OpenPage, type PinnedBrowser, startBrowser } from '../../tools/browser/browser.ts';
@@ -25,6 +25,11 @@ beforeAll(async () => {
   await shown.page.waitForFunction(() => 'met' in globalThis);
 }, PATIENCE);
 afterAll(() => browser?.close());
+
+/** To the right, up in the picture and toward the eye, which looks down at 45 degrees. */
+function asSeen([right, ahead, up]: readonly [number, number, number]): readonly number[] {
+  return [right, (ahead + up) / Math.SQRT2, (up - ahead) / Math.SQRT2];
+}
 
 /** The picture of a crown reaches so far to every side, in halves of the crown's width. */
 const REACHES = 1.15;
@@ -52,6 +57,29 @@ describe('the rules that stand in the kit twice', { timeout: PATIENCE }, () => {
     }
     // Right at the edge of a leaf the two may see another one.
     expect(same / asked).toBeGreaterThan(0.985);
+  });
+
+  test.each([0, 3, 9, 11])('the wood of crown %i grows where the chip has it', async (crown) => {
+    const words = await shown.page.evaluate((which) => globalThis.met.wood(which), crown);
+    expect(shown.faults).toEqual([]);
+    const strips = stripsIn(crown);
+    expect(words.length).toBe(6 * strips.length);
+    const half = (word: number, nth: 0 | 1) => (nth === 0 ? word % 2 ** 16 : Math.floor(word / 2 ** 16));
+    const furthest = strips.map(({ starts, bends, ends, wide }, at) => {
+      const own = words.slice(6 * at, 6 * at + 6);
+      const steps = own.slice(0, 5).flatMap((word) => [half(word, 0), half(word, 1)]);
+      const places = [starts, bends, ends].flatMap(asSeen);
+      const apart = places.map((part, nth) => {
+        const step = steps[nth] as number;
+        return Math.abs((step < 2 ** 15 ? step : step - 2 ** 16) / 16384 - part);
+      });
+      const widths = wide.map((part, nth) => {
+        return Math.abs(half(own[5] as number, nth as 0 | 1) / 65535 / 16 - part);
+      });
+      return Math.max(...apart, ...widths);
+    });
+    // A crown is some 10 m wide, so this is about 2 mm.
+    expect(Math.max(...furthest)).toBeLessThan(0.0005);
   });
 
   test('the limbs of whoever walks swing as the chip has them', async () => {
