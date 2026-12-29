@@ -7,7 +7,7 @@ import { steeperAt } from '../../../kit/looks/relief.ts';
 import { skyAt } from '../../../kit/looks/sky.ts';
 import { LAID } from '../../../kit/shaders/pieces.ts';
 import { type Box, boxRound, type Sight } from '../../plan/eye.ts';
-import { isCoverLate, showsThrough } from '../../plan/land.ts';
+import { heldByCover, isCoverLate, showsThrough } from '../../plan/land.ts';
 import { fillsPicture, isNear, type MiddleOn, middleOn, onTiles } from '../../plan/near.ts';
 import type {
   AxesSeen,
@@ -136,8 +136,7 @@ export class BallNumbers {
     this.near = near.length;
     this.covered = covered.length;
     this.isPictured = false;
-    // As far as the pictures reach that hold what covers the ground.
-    const around = [sight.reach[0] * LAID.reaches, sight.reach[1] * LAID.reaches] as const;
+    const around = heldByCover(sight, LAID.reaches);
     const others = drawn.filter((one) => !near.includes(one));
     const inOrder = [...others, ...near.filter((one) => !covered.includes(one)), ...covered];
     for (const { at, seen, ball, box } of inOrder) {

@@ -14,6 +14,26 @@ struct Cover {
   @location(2) lamps: vec4f,
 }
 
+// The pictures of the cover hold the ground as if all of it were level, and as high as the middle of the picture. High ground
+// is seen further up than its place there. So those pictures lie over what is shown, which may be further down than the
+// picture itself, and by a whole number of its pixels. On steep ground a pixel of theirs may be taller than one of the picture.
+
+// Where a place of level ground lies in the pictures of the cover. In both, a place is told in shares of the way from the
+// middle of the picture itself to its edges.
+fn in_cover(seen: vec2f, eye: Eye) -> vec2f {
+  return vec2f(seen.x, (seen.y - eye.cover_up / eye.reach.y) * eye.cover_fine);
+}
+
+// Where to draw such a place in them.
+fn onto_cover(lands: vec4f, eye: Eye) -> vec4f {
+  return vec4f(in_cover(lands.xy / lands.w, eye) / COVER_REACHES, 0.5, 1);
+}
+
+// The way back: which place of level ground they hold there, in widths from the middle of the picture.
+fn held_by_cover(at: vec2f, eye: Eye) -> vec2f {
+  return at * COVER_REACHES * eye.reach / vec2f(1, eye.cover_fine) + vec2f(0, eye.cover_up);
+}
+
 // Something that covers so much of a pixel. `leans` is how fast it rises to the right and up, against ground that lies
 // level. `lamps`: how much of the light of the street lamps falls on it at night, and how strong the ink is that lies on it,
 // each from 0 to 1.

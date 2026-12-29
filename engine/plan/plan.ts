@@ -9,6 +9,7 @@ import type { Swarm } from '../../contract/swarms.ts';
 import type { Tile } from '../../contract/tiles.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import type { Frame, Window } from '../../contract/view.ts';
+import type { Box } from './eye.ts';
 import type { RingsSeen } from './rings.ts';
 import type { SamplesSeen } from './samples.ts';
 
@@ -408,6 +409,11 @@ export interface LandSeen {
   readonly under: number;
   /** How high its lowest and its highest places lie over the ball. */
   readonly between: readonly [low: number, high: number];
+  /**
+   * Where all of it that the picture shows would lie on level ground that is as high as the middle of the picture. High
+   * ground is seen further up than that, and low ground further down.
+   */
+  readonly shown: Box;
   /** Where it ends. */
   readonly rim: RimSeen;
   /** All of one level, from the middle of the picture outward. */

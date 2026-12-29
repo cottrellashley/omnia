@@ -53,6 +53,10 @@ under:
       - old ice on the equator 2
       - southern ice 1
       - southern ice 2
+  - is: ice on the sea
+    layers: [north ice of every season, south ice of every season]
+  - is: loose ice on the sea
+    layers: [north ice of the winter, south ice of the winter]
   - is: land
     layers:
       - land without life
@@ -79,10 +83,6 @@ under:
       - edges where land has gone and bare
   - is: sea
     layers: [edges of the lands, new seas over the lands, new seas where land has gone]
-  - is: ice on the sea
-    layers: [north ice of every season, south ice of every season]
-  - is: loose ice on the sea
-    layers: [north ice of the winter, south ice of the winter]
 
 covers:
   - { name: ice, look: ice, material: water, state: frozen }
