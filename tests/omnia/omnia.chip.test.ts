@@ -363,7 +363,8 @@ describe('round the picture', { timeout: PATIENCE }, () => {
     await untilSaid(page, saidOf('one', FIRST));
     const steps = page.locator('#steps-around button');
     const names = await steps.allTextContents();
-    expect(names.length).toBeGreaterThan(2);
+    // The world calls two of them "The galaxy" and "The system".
+    expect(names).toEqual(['Our part of the universe', 'galaxy', 'system', 'Home']);
     await untilSaid(page, { title: names.at(-1) ?? '' });
     await steps.first().click();
     await untilSaid(page, { title: names[0] ?? '', settled: 'It is settled.', chosen: FIRST.chosen });

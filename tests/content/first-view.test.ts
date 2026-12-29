@@ -1,12 +1,13 @@
 import { expect, test } from 'vitest';
+import { agesOf } from '../../apps/omnia/ages.ts';
 import type { Pair } from '../../contract/places.ts';
-import { inSeconds } from '../../contract/time/dates.ts';
+import { compareDates, inSeconds } from '../../contract/time/dates.ts';
 import { paceAt } from '../../contract/time/flow.ts';
 import { paceIn } from '../oracles/flow.ts';
 import { groundAxes, starAxes } from '../oracles/pin.ts';
 import { toNumber } from '../oracles/precise.ts';
 import type { Axes } from '../oracles/vectors.ts';
-import { axesOf, between, cosmos, inCosmos, placeUnder, type Way } from './sky.ts';
+import { axesOf, between, cosmos, dateOf, inCosmos, placeUnder, type Way } from './sky.ts';
 
 /* The first picture that anybody sees of our own block, and what they come to when they only zoom. */
 
@@ -57,6 +58,20 @@ test('whoever lets time run from the first view sees each thing at its own pace 
     expect((now as number) / (last as number), id).toBeCloseTo(1, 4);
   }
   expect(flowing.length).toBeGreaterThan(20);
+});
+
+test('the line of time of each thing leaves the ages before 2026 their room', () => {
+  const { present } = cosmos.release;
+  const year = dateOf('2026-01-01 00:00');
+  const lasting = cosmos.things.flatMap(({ id, life, flow }) => {
+    return flow && compareDates(life.end?.date ?? present, present) >= 0
+      ? [{ id, from: life.start.date, flow }]
+      : [];
+  });
+  for (const { id, from, flow } of lasting) {
+    expect(agesOf({ of: id, within: [], from, to: present, flow }).shareOf(year), id).toBeGreaterThan(0.9);
+  }
+  expect(lasting.length).toBeGreaterThan(20);
 });
 
 test('on the way down to New York time slows down, until a car can be seen crossing the street', () => {

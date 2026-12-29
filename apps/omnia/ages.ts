@@ -82,7 +82,7 @@ interface Stretch {
 }
 
 /**
- * A flow that slows down to its last step comes to today there, and runs as slowly from then on. To watch a year hour by
+ * A flow that slows down to its last pace comes to today there, and runs as slowly from then on. To watch a year hour by
  * hour takes far longer than all the ages before it, and those would lose their room. So today has no more than so much of
  * the line.
  */
@@ -90,15 +90,22 @@ const TODAY = 1 / 16;
 
 function stretchesOf(flow: Flow, from: ExactDate, to: ExactDate): readonly Stretch[] {
   const all = secondsBetween(flow, from, to);
-  const [before, last] = flow.slice(-2);
-  const isSlower = before && last && compareSpans(last.pace, before.pace) < 0;
-  const isOnIt = isSlower && compareDates(last.date, from) > 0 && compareDates(last.date, to) < 0;
-  const today = isOnIt ? secondsBetween(flow, last.date, to) : 0;
-  if (!last || today <= TODAY * all) return [{ from, to, seconds: all, begins: 0, room: 1 }];
+  const slow = slowedDownAt(flow);
+  const isOnIt = slow && compareDates(slow, from) > 0 && compareDates(slow, to) < 0;
+  const today = isOnIt ? secondsBetween(flow, slow, to) : 0;
+  if (!slow || today <= TODAY * all) return [{ from, to, seconds: all, begins: 0, room: 1 }];
   return [
-    { from, to: last.date, seconds: all - today, begins: 0, room: 1 - TODAY },
-    { from: last.date, to, seconds: today, begins: 1 - TODAY, room: TODAY },
+    { from, to: slow, seconds: all - today, begins: 0, room: 1 - TODAY },
+    { from: slow, to, seconds: today, begins: 1 - TODAY, room: TODAY },
   ];
+}
+
+/** Where a flow has slowed down to its last pace. Steps that follow with the same pace say how time runs from close by. */
+function slowedDownAt(flow: Flow): ExactDate | undefined {
+  const last = flow.at(-1)?.pace;
+  const at = flow.findLastIndex(({ pace }) => last && compareSpans(pace, last) !== 0);
+  const [before, first] = [flow[at], flow[at + 1]];
+  return before && first && compareSpans(first.pace, before.pace) < 0 ? first.date : undefined;
 }
 
 /** Something that took place in the life that a line goes over. */
