@@ -106,7 +106,10 @@ describe('the pattern of a ground', () => {
     // The others have slabs, boards or stripes, which begin at a side of their own piece.
     for (const look of ['soil', 'gravel', 'sand', 'rock', 'grass', 'scrub', 'marsh', 'asphalt'] as const) {
       const one = await ask({ look, corner: [1152, 2976], begins: [55.31, 32.47], pixel: 0.002 }, [80, 80]);
-      const other = await ask({ look, corner: [1056, 2880], begins: [151.31, 128.47], pixel: 0.002 }, [80, 80]);
+      const other = await ask(
+        { look, corner: [1056, 2880], begins: [151.31, 128.47], pixel: 0.002 },
+        [80, 80],
+      );
       const off = one.map(
         ([, green = 0], at) => Math.abs(green - (other[at]?.[1] ?? 0)) / Math.max(green, 0.02),
       );
