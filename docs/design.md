@@ -1,10 +1,10 @@
 # Omnia engine: the design
 
-Revised on 28 December 2026, after three independent reviews. Nothing in it has been built or measured, and every number is arithmetic or a proposal.
+[Omnia is the vision](why-omnia.md). This document describes the engine that supports it. It includes both working mechanisms and design targets. Check [what works today](handoff/knowledge.md#what-works-today) and [status](status.md) before assuming an interface exists. Speed limits remain proposals until the measure laptops have run.
 
 Omnia needs a map engine for space, scale and time, and not a general 3D engine. A person only zooms, turns two angles and moves the date, and only certain things can be at the centre. Under those two facts the whole block can be drawn by four stages that share one loader, one clock and one look. At most two things are drawn in detail at once, and a person can still zoom from the Planck length to the whole universe at any date and at any pace.
 
-The engine knows kinds of thing and never particular things, so anything can be added, changed or taken out as content. It tells the page what it is showing, and takes every command as an action. A Spotlight, lenses and stories can then be built on top of it, and none of them is part of it.
+The engine knows kinds of things and keeps individual subjects in content. It tells the site what is in view and accepts actions. The site connects the universe to knowledge Views, the reader and Stories. A visitor can explore an abstract idea without opening a particular world view.
 
 Its main reference is [OpenSpace](https://github.com/OpenSpace/OpenSpace), which takes a person from the ground of a planet to the edge of the known universe on a desktop (R42). Omnia takes over its strongest parts and is still an engine of its own, because a browser cannot run OpenSpace, and because it has neither the ages since the Bang nor anything below the ground. Decision note [D-0094](decisions/0094-openspace-is-the-main-reference.md) holds the ways against each other, and names the file of OpenSpace for each part.
 
@@ -623,12 +623,12 @@ Most of this is expected to cost little, because the plan for a picture is alrea
 
 ### What a Spotlight, a lens and a story also need
 
-Building one of each on paper, with only the notices and actions above, shows that more is needed. These are added to the contract during milestone 1, each by a short note.
+These are design targets. Opening a view and several other actions already exist. The live [action list](../engine/act/actions.ts) and [notices](../engine/act/notices.ts) define today's interface. The remaining controls need a general design and tests, including a way to stop and resume a Story.
 
-| Action to add | Needed by |
+| Intended control | Needed by |
 |---|---|
 | Open a whole view at once | A link |
-| Follow a journey: stops with times, against a clock given from outside. Hold, and go on | A story, whose clock the music keeps |
+| Follow a journey: stops with times, against a clock given from outside. Hold, and go on | A Story, with or without audio |
 | Load ahead for a journey | A path that is known ahead |
 | Show layers: a set, a filter, a look | A lens that shows only some animals |
 | Mark many things, by ids or by a filter, in a named style. Clear marks | Picking a branch of the tree of life marks its animals on the globe |
@@ -653,7 +653,9 @@ Two things that looked as if they sat on top belong to the engine in part.
 
 ## What sits on top
 
-[Pages](decisions/0273-the-pages-window.md) reads the notices of the picture in a separate window. It can follow the thing in view or stay on an article. Its links and figures have their own history and controls. A dock changes the space available to the engine.
+[Pages](decisions/0273-the-pages-window.md) reads public notices in a separate window. Its links, history and figures stay independent. A dock changes the space the engine draws into. Today the reader follows the world. The controls for the opposite direction are a design target ([D-0274](decisions/0274-one-universe-and-pages.md)).
+
+**A View** expresses a subject through layers and dated features. A feature can lead to several articles. A subject in **Pages** has meaning independently of any camera state. An explicit visit or Story can lead from the subject to a place and date. Simply following a citation, reading or touching a diagram leaves the world alone. Keep the engine's camera record `View` and the reader's notion of a subject separate. See [the glossary](glossary.md#omnia-and-the-engine).
 
 Everything from here to the promises sits on top of the engine and its contents, and is part of neither. The requirement on the engine is only that such things can be built with the notices and the actions, and with nothing else.
 
@@ -671,7 +673,7 @@ Three things that the first design placed on top are engine work, and are named 
 
 ## On top: the Spotlight and lenses
 
-The Spotlight is one panel on the page that shows what we most want a visitor to notice in what they are looking at. It belongs to the site and not to the engine, and it is built only on the notices and the actions.
+The Spotlight is a proposed way for Pages to choose a cue about the current picture. It belongs in the reader. The reader can also start with a question that has no place on a map.
 
 - **It listens.** From the view, what is in the picture, and what is pointed at or picked, it gathers every cue that applies.
 - **It chooses one.** The closest match in place, width and date wins, then what its author ranked higher, then what has not been shown lately.
@@ -680,29 +682,29 @@ The Spotlight is one panel on the page that shows what we most want a visitor to
 
 A cue is written by recipe, like a row in a set of data: where, at what widths and at what dates it applies, what to show, and its source. Cues are kept beside the block and not in it, because the block holds what is known and a cue holds what we choose to point out. A cue may name a small program for the panel, and a program can read notices and send actions and nothing else. A program written by a stranger runs in a sealed frame, which is designed before milestone 6.
 
-A lens is a named way of looking, kept on top. It names some layers for the engine to show, and the program that runs in the Spotlight. The engine knows layers, and never lenses.
+A lens describes the layers and behaviour behind a knowledge View. The engine supplies common drawing and controls. The site interprets the subject, the connection to Pages and the evidence behind each feature.
 
-Evolution is the first worked lens. At the scale of the Earth it lays the paths of chosen animals over the globe, as lines with dates and with how sure each one is. The Spotlight runs the tree of life, and as the date moves forward the paths lengthen and the tree grows branches, both from the one date. Picking a branch marks its animals on the globe, and picking an animal lights its branch.
+Consider a proposed View of evolution. At the scale of the Earth it lays the paths of chosen animals over the globe, as lines with dates and with how sure each one is. The Spotlight runs the tree of life, and as the date moves forward the paths lengthen and the tree grows branches, both from the one date. Picking a branch marks its animals on the globe, and picking an animal lights its branch.
 
 The engine draws the universe, and the page draws about it. A tree of descent, a chart or a line of time is drawn by the page, from the same block and the same date.
 
 ## On top: stories
 
-A story takes a person along a path through the universe, with music, while the Spotlight shows the words and pictures for each part. Anyone can make one, about anything the block holds: a battle, the tree of life, the workings of the Solar System.
+A Story lets a visitor choose a guided path through the universe while Pages shows an explanation. A journey might follow a battle, an animal lineage or the making of the Moon. This is the intended design. The first local seasons animation has no authority over the world.
 
-A story is three tracks on one clock: a path, music and the Spotlight. The stops line up the three tracks. An example is the making of the Moon, told in five stops: the galaxy, the Sun forms, the young Earth, the collision, the Moon today.
+The path and explanation share a Story clock. Sound can join later. The making of the Moon might have five stops, moving from the galaxy through the birth of the Sun, the young Earth and the collision to the Moon today.
 
 | Part | What the author gives | What plays it |
 |---|---|---|
 | The path | A journey: stops, each a whole view, with the time of each leg and how it eases | The engine, asked through the action that follows a journey |
-| The music | A track, the points in it that the stops fall on, and the right to use it | The page |
-| The Spotlight | Words, pictures or a small program for each stop, with sources. What to mark in the picture, and which lens to wear | The Spotlight |
+| Optional audio | Narration or music, timing and rights | The site |
+| Pages | Explanations, figures and sources for each stop. Which View applies and what to mark | The site |
 
 Five rules make stories safe to open to everybody.
 
 - **A story is data, and uses only actions.** It can do nothing that a person could not do by hand, and it cannot change the block. Its path is a journey, which is a record in the contract, because the engine loads ahead along it.
 - **The person can take over at any moment.** Any input stops the story at once, and the view is theirs. One press returns to where the story was.
-- **A story has a clock of its own, and the music keeps it.** The date of the block is set by the path, at each stop and on each leg, and never by how long the telling has run. The page tells the engine where on the journey its clock is, so that one late picture does not shift everything after it.
+- **The Story clock is separate from the date of the block.** The path sets the date at each stop and along each leg. A late frame must not shift the rest of the telling. The same stops work in silence.
 - **The path is known ahead, so it is loaded ahead.** Loading ahead is the work of the engine. A journey made while the site runs can never be checked beforehand, so the engine takes any journey and lets detail give way. The stories that the site ships are checked when the site is released: a leg that asks for more bytes or tiles than the limits allow is refused, with its name.
 - **A story is recorded by travelling.** The author goes to a view, adds a stop and writes its words. The recorder is one more listener to the notices, so an agent can draft a story in the same way.
 

@@ -2,6 +2,16 @@
 
 Omnia uses plain words on purpose, and each has one meaning. Use these words, with these meanings, in every page, message and name.
 
+## Omnia and the engine
+
+| Word | Means |
+|---|---|
+| Omnia | [The vision](why-omnia.md) of making all knowledge explorable. The engine draws the Block Universe and exposes its state and controls. The site lets people work with the world and explore ideas |
+| A View | A way of seeing a subject laid over the universe where place, time and scale matter. The design calls its choice of layers and behaviour a lens. A camera view, written `View` in the contract, means where the visitor is |
+| Pages | The independent website in a window inside Omnia. It holds articles and interactive explanations. A page in the loader is a unit of prepared data |
+| The Mind | The connected world of ideas, arguments and accounts explored in Pages. A subject may have many links to the physical world or none |
+| A portal | A connection between a subject and a meaningful place, object or event in the world. A visitor can enter a subject from a View or choose to visit the world from Pages |
+
 ## The universe and its contents
 
 | Word | Means |
@@ -193,10 +203,10 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | An answer | An action that names the picture it answers. It counts for nothing once a person has done something since that picture |
 | A layer | One of the things laid over a globe: land, ice, borders, a set of data, or a filter on one. It has dates of its own. It is always shown, or shown only when a view asks for it |
 | On top | Built in the site with notices and actions alone, and no part of the engine |
-| The Spotlight | One panel on the page that shows what we most want a visitor to notice. It is on top |
+| The Spotlight | The proposed choice of what to point out in the current view. It belongs in Pages |
 | A cue | What the Spotlight can show, and where and when it applies |
-| A lens | A named way of looking: some layers, and a program for the Spotlight. It is on top |
-| A story | A journey with music, and words and pictures in the Spotlight. It is on top |
+| A lens | The design term for the layers and site behaviour of a View |
+| A story | A guided journey with an explanation in Pages, started by the visitor. A Story may also include sound |
 
 ## The work
 

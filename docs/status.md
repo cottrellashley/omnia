@@ -2,9 +2,11 @@
 
 Last updated: 29 December 2026.
 
-**One can go from the whole universe into a brick of New York, on any date, and it is not finished.** [What is unfinished](handoff/README.md#what-is-unfinished-in-order-of-importance) stands in order of importance on the front page of the handover, with the known faults. The one command, the contract at version 0, the oracles, two tiny worlds, the chip layer, the rig, the photographs, the cook, the brain and the loader are built and joined. Our own universe with the real Earth and the middle of New York can be moved about in at a public link, and so can two small made-up worlds. From here on the engine is made in two halves, the upper one from the universe down to the satellite view of the Earth, and the lower one from there through New York to materials ([plan.md](plan.md), "Two halves and the join"). The rig is the page that measures speed, and neither measure laptop has run it yet, so no limit has been measured.
+**[Omnia is the vision](why-omnia.md).** The Block Universe with Views and the independent Pages website together make knowledge explorable. [Where the two meet](handoff/knowledge.md) records what works, what is proposed and what to test. The owner's current assignment leads. [The engineering backlog](handoff/README.md#what-is-unfinished-in-order-of-importance) lists work within the existing route.
 
-**The next thing to do** stands at the top of that list. The pack of New York needs the owner. The pieces that come late over a real line need nobody. No finished work waits on a branch any more.
+**What a visitor can do now.** [Open Omnia](https://omnia-zeta-six.vercel.app/omnia/). Travel between the universe and a brick in New York. Move the date. Read alongside the world or pin a lesson. The reader follows world notices. Independent subject search, selecting knowledge Views and playing a Story from Pages are open.
+
+**What the engine is proving.** One continuous route joins the two halves at satellite scale ([plan](plan.md)). The full New York pack needs the owner. Late pieces, transitions and testing what another author can replace can proceed independently. The two measure laptops have yet to run the rig. No performance limit is certified.
 
 ## Now
 

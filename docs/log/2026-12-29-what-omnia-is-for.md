@@ -1,0 +1,3 @@
+# What Omnia is for
+
+[The purpose](../why-omnia.md) and [D-0274](../decisions/0274-one-universe-and-pages.md) record the owner's distinction between Omnia and its engine. Contributors now start with the two parts a visitor uses and see how a View can lead to a subject and a Story can bring the visitor back. [The knowledge handoff](../handoff/knowledge.md) checks the claims against the public interface and gives examples for testing a new article, node, source or asset. The reader exists. The reverse connection, subject search, knowledge Views and guided Stories still need work. The runtime and the gates are unchanged.

@@ -1,0 +1,52 @@
+# How the world and knowledge fit together
+
+[What Omnia is for](../why-omnia.md) gives the destination. This page helps a contributor tell what can be made today, what still needs a common capability and what should stay content. [R71 to R76](../requirements.md#how-the-parts-serve-the-goal) record the owner's direction. [D-0274](../decisions/0274-one-universe-and-pages.md) explains the boundary.
+
+## The two ways in
+
+These visits describe the intended experience.
+
+**From the world.** Travel to a place and date. Turn on a View. Follow a route, pick a stop and open its evidence in Pages. Follow an idea away from the map. The world stays where you left it.
+
+**From a question.** Search Pages for seasons, a logical proof, a legal tradition or the life of a person. A proof may need no world action at all. A place with evidence can offer a visit. A lesson can offer a Story that takes the controls when asked. Grabbing the world gives control back to the visitor.
+
+The physical tree answers **what can I enter here and now?** Links among subjects answer **what else does this connect to?** Keep both. Many articles can discuss the same event. One article can bring together many places, times and interpretations. A coordinate alone never identifies an idea, a jurisdiction or a person.
+
+## What works today
+
+Checked against the combined site at `4476c731`. The first reader can follow the universe. It has no command to guide the universe back. The rest of this table distinguishes working parts from proposed connections.
+
+| Part | Working evidence | Boundary still to cross |
+|---|---|---|
+| Space and time | [Things](../../contract/things.ts) have identities, parents and lives. A [world view](../../contract/view.ts) and its [link](../../contract/link.ts) describe a visit. The engine can evaluate a date directly | A new node can affect what a neighbour sees and how it is lit. [Inserting an intermediate node](../decisions/0028-a-thing-between-two-others.md) still has [open cases](../contract-gaps.md) |
+| Cities | [Small records](../../contract/buildings.ts) can share assets. [Tests](../../tests/act/preload.test.ts) exercise a plan from the air and detailed faces on demand. [Dated buildings](../decisions/0272-buildings-by-date.md) rise and fall reversibly | Cooked pages also carry derived lighting and appearance. Ordinary building rows lack individual ids and sources. The first timing convention is illustrative. Today's survey alone cannot tell a building's history |
+| Evidence | [An exclusion test](../../tests/past/past.test.ts) keeps invented houses off a known footprint during 1720–1850 | Excluding guesses does not supply a replacement. [Typical ground](../../engine/brain/made-ground.ts) can be suppressed for a whole body when described ground appears. Arbitrary local replacement still needs proof |
+| Going deeper | [The descent](../../engine/brain/within.ts) can use an authored material or [the surface under the centre](../../engine/brain/under.ts). [The matter handoff](into-matter.md) describes the samples | A fallback can infer material from appearance. The reader lacks a public specimen identity. A named building is insufficient to distinguish a particular pane from its frame |
+| Pages | [The reader](pages.md) follows a named pick or step, pins, restores its own history and runs an independent seasons model. [Four articles](../../apps/omnia/pages/chapters.ts) use world ids | A library needs its own subject identities, links and search, including ideas with no coordinates. [The site address](../../apps/omnia/address.ts) currently writes the world and theme. An article address needs to survive those writes |
+| Views | [World layers](../../engine/brain/layers.ts) support dated maps. The current theme changes how they look | A visitor still needs to choose a knowledge View, see its sources, inspect a dated feature and reach its subject. A theme choice alone gives none of these |
+| Control | [The public door](../../engine/act/engine.ts) exposes [actions](../../engine/act/actions.ts) and [notices](../../engine/act/notices.ts). The site can search for things, set a date, turn, zoom, pick and fly. [Journeys](../../contract/journeys.ts) describe timed paths | There is no public action for playing a whole Story or switching arbitrary knowledge layers. [The rig](../../apps/rig/journeys/ride.ts) and [the survey trial](../../apps/omnia/journey.ts) have different jobs. Neither is the visitor's Story player |
+
+## Where a change belongs
+
+- **A new observation or better account of a place** belongs with evidence. Record its source, time, extent, what it says and how sure it is. Keep the five distinctions in R57. Political boundaries need dated evidence. Document disagreement and gaps. An uncertain route can show attested stops without drawing an invented journey between them.
+- **A better model of a familiar thing** belongs with a reusable asset, a rule or an authored happening. The engine resolves visible geometry, depth, shadows, levels of detail and loading at the current state. It should never need the names of the two objects in an overlap. A genuinely new kind may require a general capability with tests.
+- **A new question to ask of the world** belongs in a View. Name the evidence, the applicable places, dates and scales, the marks to show and where each leads. Keep a boundary's legal meaning distinct from its shape. Different kinds of authority may overlap. A View can end at a date even when an article about it remains readable.
+- **An explanation** belongs in Pages. A lesson can link to evidence, alternative interpretations, diagrams, stories and other subjects. A diagram's private time and the date of the universe are separate. The first four lessons are examples. They leave the long-term authoring format open.
+- **An explicit visit or Story** belongs to the site using the engine's public controls. Use the same camera limits, fixed ground angle and clock as a visitor. Wait for the relevant notice before claiming a destination was reached. The engine continues drawing while a Story waits. A new user action must win over late responses. Keep the pinned article and the reading trail distinct from the path.
+
+## What would prove the design
+
+These examples are proposed checks for future work. The existing gates remain in force.
+
+1. **Seasons, in both directions.** Find the lesson without being on Earth. Try its local model without moving the world. Choose Play in Omnia. Follow June and December from the orbit down to a place in each hemisphere. At the same Story stop, jumping, playing and returning should agree on date, view and explanation. Interrupt a flight and confirm that no late cue pulls the camera back. Reuse the same controls for a second lesson.
+2. **A life, a law and an idea.** Start at a documented stop in Franklin's life. Read a source. Visit another attested stop from the same article. Separately, compare accounts of English common law and Germanic legal traditions. Open a View of legal history and check one jurisdiction before, during and after a sourced interval. Never infer the law from present-day country borders. Follow a related argument into philosophy and logic. Search directly for the same idea with no world location. Check that removing the overlay leaves the article usable.
+3. **One plot changes, the rest of the city survives.** Start with a reconstruction. Add evidence concerning just one footprint for an interval. Test before, at and after both ends by direct entry and rewind. Check for doubled buildings, gaps, stale shadows and lost neighbours at both aerial and street scales. Include a case where only the footprint is known. A surveyed outline cannot silently certify the inferred height or date.
+4. **Replace a scene, then go deeper.** Change the Moon-forming event without breaking entry, exit, time or links to the lesson. Add a level between two existing scales. Check the light and visibility from neighbouring paths. Pick the glass and the frame of one window, or the leaf and the soil beneath it. Verify that each leads to its own sample and explanation. Try a different city with the same assets.
+
+## Choosing work without drifting
+
+The owner's current assignment takes precedence. For an unassigned next step, compare work by what a visitor could discover, which assumption it would test and what the next author could reuse. Name a counterexample. For instance, a lesson attached to the Earth alone cannot establish that a visitor can search for logic.
+
+A useful next demonstration would be the **seasons journey** paired with **one idea with no coordinates**. It would exercise the missing direction from Pages into the world and keep abstract knowledge independent. It does not require a new camera or another city. The engine work on reaching every scale, the satellite crossing, fast loading and extensible evidence continues to matter. The [implementation backlog](README.md#what-is-unfinished-in-order-of-importance) tracks that work separately.
+
+[Pages controls and authoring](pages.md) · [Engine design](../design.md#what-sits-on-top) · [What stands at each scale](../vision.md)
