@@ -23,7 +23,7 @@ Look at these three after every larger merge.
 | Open `https://omnia-zeta-six.vercel.app/omnia/#release=cosmos&style=ink&` with this behind it | You should find |
 |---|---|
 | Nothing at all: the plain address | The Earth with New York under the eye. The names beside the rings come in last, after ten seconds or so |
-| `chosen=block:cosmos/universe&follows=body&stars=116,40&width=1.6e27&date=9761,0` | The web of galaxies. Press play from the first date, and the whole of time runs in a few minutes, with no black stretch |
+| `chosen=block:cosmos/universe&follows=body&stars=116,40&width=1.1e27&date=9761,0` | The web of galaxies. Press play from the first date, and the whole of time runs in a few minutes, with no black stretch |
 | `chosen=block:cosmos/earth&follows=body&stars=116.241,40.7226&ground=-74.004,40.7226&width=200000&date=9761,68400000000000` | The coast round New York by day. With 14400000000000 it is midnight, and the lamps shine |
 | `chosen=block:new-york/town&follows=place&stars=116.241,40.7226&ground=-74.0125,40.7085&width=1500&date=9761,68400000000000` | The towers of the Financial District |
 | The same with `ground=-74.0445,40.6892&width=260&height=40` | The Statue of Liberty |
@@ -38,7 +38,7 @@ In a link the date is the number of days since 1 January 2000, and then the nano
 
 | What you see | What it was |
 |---|---|
-| `tests/draw/cost.chip.test.ts` | The globe got too heavy. The marks in `tests/draw/marks.json` come from the day on which the owner liked the speed, so nobody raises them. Look first for a `select` with a dear side: WGSL works out both of its sides at every pixel, so what stands there is paid for everywhere. Write an `if`. That is how the noise of a ragged coast came to be worked out on all of the land (pull request 222). Else leave work out with an `override`, or let a loop end at its last turn. The test stops at its first reading that is light enough, so its number cannot tell two versions apart. `docs/handoff/tools/weight-of-the-globe.test.ts.txt` takes nine readings and can |
+| `tests/draw/cost.chip.test.ts` | The globe got too heavy. The marks in `tests/draw/marks.json` come from the day on which the owner liked the speed, so nobody raises them. Some of GitHub's machines read a fifth more than others for the same code, so it may turn red on one run and not on the next. That is no luck to wait for: the globe is too near its limit. [Lighter shaders](lighter-shaders.md) says where its time goes and how to find out. The test stops at its first reading that is light enough, so its number cannot tell two versions apart |
 | `tests/draw/by-spot.chip.test.ts`, 2 against 1 | A pixel came out one step darker, because a map lay at another place on the chip. Look at the picture before you call it that |
 | A photograph differs | The page of the run keeps the old one and the new one. If the change was meant, `npm run approve` |
 | The names of the cooked pages differ, or a page is over its limit | Two changes that were green alone met on `main`. A page over its limit takes the whole universe off the site: see below |
