@@ -1,0 +1,20 @@
+// time.ts <level> <use> [least]: how long tiles of land take, one after the other, once the machine has warmed up.
+import { landThere, sideOf } from '/home/user/trees/land/kit/templates/typical/land/land.ts';
+import type { LandHere } from '/home/user/trees/land/kit/templates/typical/land/uses.ts';
+import { tileUnder } from '/home/user/trees/land/engine/brain/tiles.ts';
+import { directionOf } from '/home/user/trees/land/contract/directions.ts';
+import { RULES } from './rules.ts';
+const radius = 6_371_000, side = sideOf(radius);
+const cells = (use: string): LandHere => { const cell = [0.6 * 255, 0.65 * 255, 0.2 * 255, 0.2 * 255, RULES.uses.findIndex((u) => u.name === use)] as unknown as LandHere['cells'][number]; return { years: [1250, 1350], villages: use === 'rice' || use === 'long' ? 1 : use === 'squares' ? 0 : 2, map: [360, 178, 40, 5], cells: Array.from({ length: 25 }, () => cell) }; };
+for (const use of (process.argv[3] ?? 'strips,hedged,wide,rice,long,first plots').split(',')) {
+  let line = use.padEnd(12);
+  for (const level of (process.argv[2] ?? '10,11,12,13,14,15,17,20').split(',').map(Number)) {
+    const here = cells(use); const u = RULES.uses.find((one) => one.name === use)!; const year = Math.max(u.from ?? -3000, -3000) + 100; const at = { ...here, years: [year, year + 100] as const };
+    const wide = side / 2 ** level, square = wide / 64, start = tileUnder(level, directionOf([2, 47.5]));
+    const times: number[] = []; let [most, sum, corners] = [0, 0, 0];
+    for (let n = 0; n < 40; n++) { const tile = { ...start, x: start.x + (n % 8), y: start.y + Math.floor(n / 8) }; const t = performance.now(); const laid = landThere({ rules: RULES, seed: 77, radius, here: at, towns: [] }, tile.face).laidOn(tile); times.push(performance.now() - t); most = Math.max(most, laid.length); sum += laid.length; corners += laid.reduce((s, l) => s + l.line.length, 0); }
+    const late = times.slice(10).sort((a, b) => a - b);
+    line += ` | L${level} ${late[15]!.toFixed(1)}/${late.at(-2)!.toFixed(1)} ms ${Math.round(sum / 40)}/${most} stays ${Math.round(corners / 40)}c`;
+  }
+  console.log(line);
+}

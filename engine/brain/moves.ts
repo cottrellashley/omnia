@@ -7,10 +7,11 @@ import limits from '../../limits/limits.json' with { type: 'json' };
 import type { Known } from '../plan/known.ts';
 import { ballAt } from './balls.ts';
 import { fromMiddle, widthAt } from './perspective.ts';
+import { placesAhead } from './places.ts';
 import { middleOfSubject } from './round.ts';
-import { HAIR, isLeft, isSameEye, released, sidesFor, withLeft, withSides } from './showing.ts';
+import { HAIR, isLeft, isSameEye, isSamePair, released, sidesFor, withLeft, withSides } from './showing.ts';
 import { joinOf, type Stand, seenIn, standOf } from './stand.ts';
-import { ballUnder, isOnGround, lastOf, type Subject, subjectAt, type Way } from './tree.ts';
+import { ballUnder, isOnGround, lastOf, type Subject, subjectAt, type Way, wayTo } from './tree.ts';
 import { NO_WAY } from './vectors.ts';
 import { inCommon, standAlong, waysThrough } from './ways.ts';
 import { wideOn, widestOn } from './whole.ts';
@@ -20,7 +21,7 @@ import { withOwnSample } from './within.ts';
 /*
  * What a click and a zoom make of a view. A drag is in `hand.ts`, and another date in `time.ts`. Each of them is a plain
  * function from one view to the next, and holds the rules of decision notes D-0025, D-0040, D-0041, D-0044, D-0047,
- * D-0048, D-0090 and D-0101.
+ * D-0048, D-0090, D-0101 and D-0245.
  *
  * None changes what another one sets. The width is changed by a zoom, and the date by another date or a run of it. What is
  * chosen is changed by a click, and by a drag that takes a thing on the ground out of the picture. In perspective a click
@@ -102,19 +103,19 @@ export interface SteppedIn {
  * A step in, to another width as the view counts it now. It goes to the thing that a click has picked, where that lies near
  * enough. That is the chosen one from then on, so the picture closes in on it.
  *
- * Where nothing was picked and the chosen thing is no ball, a zoom would go into its middle for ever. So a ball that lies
- * there is chosen as its ground comes in front. In the middle of a system that is the star.
+ * Where nothing was picked and the chosen thing is no ball, a zoom would go into its middle for ever. So it goes to what
+ * `inside` says.
  *
  * While a page is not here that says where the other thing lies, the view stays about what it is about.
  */
 export function stepIn(known: Known, view: View, width: number): SteppedIn | undefined {
   const picked = view.picked === view.chosen ? undefined : view.picked;
-  const middle = picked === undefined ? joinInMiddle(known, view) : undefined;
-  const isOver = middle !== undefined && width < middle.width;
-  // It takes that ball right where its ground comes in front, so that the number of steps on the way changes nothing.
-  const from = isOver ? zoomTo(known, view, Math.min(view.width, middle.width)) : view;
+  const inner = picked === undefined ? inside(known, view) : undefined;
+  const isOver = inner !== undefined && width < inner.width;
+  // It takes a ball right where its ground comes in front, so that the number of steps on the way changes nothing.
+  const from = isOver ? zoomTo(known, view, Math.min(view.width, inner.width)) : view;
   if (!from) return undefined;
-  const to = isOver ? middle.ball : picked !== undefined && isNear(known, view, picked) ? picked : undefined;
+  const to = isOver ? inner.thing : picked !== undefined && isNear(known, view, picked) ? picked : undefined;
   const next = to === undefined ? undefined : choose(known, from, to);
   const times = next ? next.width / from.width : 1;
   const stepped = zoomTo(known, next ? withoutPick(next) : from, width * times);
@@ -145,26 +146,79 @@ function isNear(known: Known, view: View, id: Id): boolean {
   );
 }
 
-/** The ball in the middle of a chosen thing that is none, and the width at which its ground comes in front. */
-function joinInMiddle(
-  known: Known,
-  { chosen, date }: View,
-): { readonly ball: Id; readonly width: number } | undefined {
+/** What a zoom in goes to, and the width below which the view is about that. */
+interface Inside {
+  readonly thing: Id;
+  readonly width: number;
+}
+
+/**
+ * What a zoom into the chosen thing goes to, where that is no ball. It is the ball in its middle, as the ground of that
+ * comes in front. In the middle of a system that is the star.
+ *
+ * In the middle of a galaxy, and of the whole, lies none. There a zoom leads home, from the first step in on, as long as
+ * that lies in the chosen thing and near enough. So whoever watches the whole from its first instant on and then zooms in
+ * comes to where the story goes on, and not into empty space. It may not be there yet at the date. The picture is about what
+ * stands in for it then. What a click left over makes no difference to how near it is, so that it does not matter either in
+ * how many steps somebody comes there.
+ *
+ * Whoever comes back from far away to the ball of the first view is led home as well. Only where the eye comes over the same
+ * place on it as the view names already, that place stays.
+ */
+export function inside(known: Known, { away: _, ...view }: View): Inside | undefined {
+  const { chosen, date } = view;
   const { way = [] } = subjectAt(known, chosen, date) ?? {};
   const thing = way.at(-1);
-  if (thing?.id !== chosen || isOnGround(way) || ballAt(thing, date)) return undefined;
-  return joinIn(thing);
+  if (!thing || isOnGround(way)) return undefined;
+  if (ballAt(thing, date)) {
+    const isBack = chosen !== known.release.firstView.chosen || isCloseBy() || comesBack(known, view);
+    const home = isBack ? chosen : homeAt(known, date);
+    return home === chosen ? undefined : { thing: home, width: Number.POSITIVE_INFINITY };
+  }
+  const ball = thing.id === chosen ? joinIn(thing) : undefined;
+  if (ball) return ball;
+  const home = homeAt(known, date);
+  const [own, other] = [wayTo(known, chosen), wayTo(known, home)];
+  const isIn = own && other && home !== chosen && leadsThrough(other, own);
+  return isIn && isNear(known, view, home) ? { thing: home, width: Number.POSITIVE_INFINITY } : undefined;
 
-  function joinIn(thing: Outside): { ball: Id; width: number } | undefined {
+  /** Whether the ground is in front already, or nobody knows. */
+  function isCloseBy(): boolean {
+    return view.width < (joinOf(known, view) ?? Number.POSITIVE_INFINITY);
+  }
+
+  function joinIn(thing: Outside): Inside | undefined {
     const children: readonly Child[] = (thing.inside && known.children(thing.inside)) || [];
     for (const { outside } of children) {
       if (!isInMiddle(outside) || !isThere(date, outside.life)) continue;
       const ball = ballAt(outside, date);
-      const found = ball ? { ball: outside.id, width: GROUND_JOIN * ball.radius } : joinIn(outside);
+      const found = ball ? { thing: outside.id, width: GROUND_JOIN * ball.radius } : joinIn(outside);
       if (found) return found;
     }
     return undefined;
   }
+}
+
+/**
+ * Where the story of a release goes on: at the place on the ground that its first view leads into. While that is not there
+ * at a date, or no page here says so, it is what the first view is about.
+ */
+function homeAt(known: Known, date: ExactDate): Id {
+  const { firstView } = known.release;
+  const own = wayTo(known, firstView.chosen);
+  if (!own || isOnGround(own)) return firstView.chosen;
+  const onIt = placesAhead(known, firstView).ways.filter((way) => way.length === own.length + 1);
+  const [place] = onIt.map(lastOf).sort((one, other) => other.rank - one.rank);
+  return place && isThere(date, place.life) ? place.id : firstView.chosen;
+}
+
+/** Whether an eye that comes in from the stars has the same place under it as the view names already. */
+function comesBack(known: Known, view: View): boolean {
+  const { ground } = view.angles;
+  const join = joinOf(known, view);
+  if (!ground || join === undefined) return false;
+  const there = zoomTo(known, view, join * (1 - 2 ** -53))?.angles.ground;
+  return there !== undefined && isSamePair(ground, there);
 }
 
 /** Whether something lies in the middle of what it is in. */

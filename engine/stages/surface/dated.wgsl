@@ -14,8 +14,28 @@ fn past_shore(pixel: vec2f, shore: vec3f) -> vec2f {
 const PAST_SHORE = 2.8;
 
 // Land at its date. `own`: the place on a ball of radius 1, and `pixel`: how large a pixel is there. `look`: how many times
-// as bright as they are its lamps look.
+// as bright as they are its lamps look. Only tiles say what the date does. So all of that comes in as they come out over the
+// coarse picture, and an eye sees it come evenly. Were it their numbers that came in, the edge of the snow would sweep over
+// the ground.
 fn at_its_date(as_told: FromAbove, dated: Dated, own: vec3f, pixel: f32, look: f32) -> FromAbove {
+  let told = 1 - as_told.coarse;
+  if told <= 0 { return as_told; }
+  var seen = with_its_date(as_told, dated, own, pixel, look);
+  if told >= 1 { return seen; }
+  let root = mix(sqrt(as_told.colour), sqrt(seen.colour), told);
+  seen.colour = root * root;
+  seen.land = mix(as_told.land, seen.land, told);
+  seen.ink = mix(as_told.ink, seen.ink, told);
+  seen.lines = mix(as_told.lines, seen.lines, told);
+  seen.leans = mix(as_told.leans, seen.leans, told);
+  // Lamps come up out of the dark, where the root of a light is what an eye tells apart.
+  seen.gives *= told * told;
+  seen.shoal *= told;
+  seen.buried *= told;
+  return seen;
+}
+
+fn with_its_date(as_told: FromAbove, dated: Dated, own: vec3f, pixel: f32, look: f32) -> FromAbove {
   var seen = as_told;
   let numbers = seen.dated;
   // Lamps stand on land, closest along its main roads, and over water only where such a road crosses it. None stand where
@@ -83,10 +103,17 @@ fn under_old_ice(as_told: FromAbove, dated: Dated, own: vec3f, pixel: f32) -> Fr
   return seen;
 }
 
-// Water at its date, out of what the body looks like by itself. What does not shine like water is left as it is. Where the
-// number of a place tells of lamps, nothing is said of its water: it is deep, and never freezes.
+// Water at its date, out of what the body looks like by itself. What does not shine like water is left as it is.
 fn water_at_its_date(ground: Skin, seen: FromAbove, dated: Dated, own: vec3f, pixel: f32) -> Skin {
-  if ground.gloss <= 0.5 { return ground; }
+  let told = 1 - seen.coarse;
+  if ground.gloss <= 0.5 || told <= 0 { return ground; }
+  let water = water_with_its_date(ground, seen, dated, own, pixel);
+  if told >= 1 { return water; }
+  return coming_over(ground, water, told);
+}
+
+// Where the number of a place tells of lamps, nothing is said of its water: it is deep, and never freezes.
+fn water_with_its_date(ground: Skin, seen: FromAbove, dated: Dated, own: vec3f, pixel: f32) -> Skin {
   var water = ground;
   let depth = depth_of_water(seen.dated.z);
   if depth < 80 { water.colour += floor_shows(depth); }

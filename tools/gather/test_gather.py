@@ -13,6 +13,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -23,7 +24,7 @@ import pyarrow.parquet as parquet
 import shapely
 
 from bare import bare_ground
-from buildings import Luck, buildings_of, walls_of, with_ids
+from buildings import LESS, Luck, buildings_of, walls_of, with_ids
 from crowds import Town, covered, lasting
 from ground import LAYERS, without_holes
 from habits import REGIONS
@@ -311,6 +312,59 @@ class DatedBuildings(unittest.TestCase):
         self.assertEqual(before["buildings"], standing)
         self.assertEqual(before["layers"], after["layers"])
 
+    def test_a_tower_has_the_walls_of_the_year_in_which_it_was_built(self):
+        lay(self.raw, "building_part", [])
+        towers = [
+            {"id": str(at), "shape": box(20 * at - 300, 100, 20 * at - 285, 115), "height": 60} for at in range(30)
+        ]
+        lay(self.raw, "building", towers)
+        modern = {"glass", "fins", "ribbon", "slab"}
+        found = {}
+        for year in (1930, 1970):
+            self.date([{"id": one["id"], "start": year} for one in towers])
+            # The town may begin later than its houses.
+            self.assertEqual(self.sorts(1800), self.sorts(2000))
+            found[year] = self.sorts(1800)
+        self.date([])
+        self.assertEqual(found[1970], self.sorts(1800))
+        self.assertFalse(modern & {*found[1930]})
+        self.assertTrue(modern & {*found[1970]})
+        for old, young in zip(found[1930], found[1970], strict=True):
+            self.assertTrue(old == young or young in modern)
+
+    def sorts(self, since):
+        return [one["style"].split()[0] for one in self.buildings(since)]
+
+    def test_a_roof_has_what_there_was_in_its_time_and_nothing_under_another_part(self):
+        names = ("early", "later", "today", "podium")
+        plots = {name: box(60 * at - 300, 100, 60 * at - 270, 130) for at, name in enumerate(names)}
+        lay(self.raw, "building", [{"id": name, "shape": shape, "height": 30} for name, shape in plots.items()])
+        tower = {"building_id": "podium", "shape": box(-110, 110, -100, 120), "min_height": 30, "height": 90}
+        lay(self.raw, "building_part", [{"building_id": "podium", "shape": plots["podium"], "height": 30}, tower])
+        self.date(
+            [
+                {"id": "early", "start": 1820, "end": 1880},
+                {"id": "later", "start": 1880, "end": 1930},
+                {"id": "today", "start": 1930},
+                {"id": "podium", "start": 1930},
+            ]
+        )
+        found = {}
+        for one in self.buildings():
+            where = shapely.Polygon(one["outline"]).centroid
+            [name] = [name for name, plot in plots.items() if shapely.contains(plot, where)]
+            found[name, one["height"] > 40] = max((form for form in LESS if one["style"].endswith(form)), key=len)
+        self.assertEqual(
+            found,
+            {
+                ("early", False): " rim alone",
+                ("later", False): " no machines",
+                ("today", False): "",
+                ("podium", False): " rim alone",
+                ("podium", True): "",
+            },
+        )
+
     def test_nothing_left_at_the_first_date(self):
         lay(self.raw, "building_part", [])
         lay(self.raw, "building", [{"id": "gone", "shape": box(-300, 100, -280, 120)}])
@@ -510,13 +564,19 @@ class Gathered(unittest.TestCase):
         region = REGIONS["north-american-city"]
         self.assertLessEqual(set(region.on_roofs), set(region.walls))
         kept = {"shape", "look", "material"}
-        styles = [(style["walls"], style["roof"]) for style in self.ground["styles"]]
-        level = [(sort, roof) for sort, roof in styles if roof["look"] == "gravel" and roof["shape"] == "flat"]
-        for sort, roof in level:
-            self.assertEqual({name: told for name, told in roof.items() if name not in kept}, region.on_roofs[sort])
-        for one in styles:
-            self.assertTrue(one in level or set(one[1]) == kept)
-        self.assertTrue(0 < len(level) < len(styles))
+        found = Counter()
+        for style in self.ground["styles"]:
+            roof, sort = style["roof"], style["walls"]
+            has = {name: told for name, told in roof.items() if name not in kept}
+            if roof["look"] != "gravel" or roof["shape"] != "flat":
+                self.assertEqual(has, {})
+                found["other roofs"] += 1
+                continue
+            form = "".join(form for form in LESS if form and style["name"].endswith(form))
+            self.assertEqual(has, {name: told for name, told in region.on_roofs[sort].items() if name not in LESS[form]})
+            found[form] += 1
+        # Two of its houses have a part that stands on another one.
+        self.assertEqual(set(found), {"", " rim alone", "other roofs"})
 
     def test_each_style_is_told_once(self):
         names = [style["name"] for style in self.ground["styles"]]
@@ -822,18 +882,27 @@ class ToldInParts(unittest.TestCase):
 
 
 class Walls(unittest.TestCase):
-    def walls(self, wide, high, made_of=""):
+    def walls(self, wide, high, made_of="", kind="", is_old=False):
         many = 400
-        solids = {name: np.full(many, "") for name in ("class", "subtype")}
+        solids = {"class": np.full(many, kind), "subtype": np.full(many, "")}
         solids |= {"facade_material": np.full(many, made_of), "whose": np.arange(many)}
         area, tops = np.full(many, 14.0 * wide), np.full(many, high)
-        return set(walls_of(solids, area, np.full(many, wide), tops, np.zeros(many), Luck(np.arange(many))))
+        return set(walls_of(solids, area, np.full(many, wide), tops, np.zeros(many), Luck(np.arange(many)), is_old))
 
     def test_a_low_house_with_a_narrow_front_is_of_brick(self):
         self.assertEqual(self.walls(6.0, 17.7), {"punched"})
         self.assertEqual(self.walls(6.0, 17.7, "glass"), {"glass"})
         self.assertEqual(self.walls(18.0, 17.7), {"punched", "ribbon", "glass"})
         self.assertIn("glass", self.walls(6.0, 60.0))
+
+    def test_an_old_house_has_walls_of_stone_or_brick_only(self):
+        for high in (18.0, 60.0, 200.0):
+            for kind in ("", "office", "apartments"):
+                with self.subTest(high=high, kind=kind):
+                    self.assertTrue({"glass", "ribbon"} & self.walls(30.0, high, kind=kind))
+                    self.assertEqual(self.walls(30.0, high, kind=kind, is_old=True), {"punched", "piers"})
+        self.assertEqual(self.walls(30.0, 60.0, "glass", is_old=True), {"glass"})
+        self.assertEqual(self.walls(30.0, 8.0, kind="warehouse", is_old=True), {"works"})
 
 
 class Squares(unittest.TestCase):

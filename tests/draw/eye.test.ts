@@ -117,7 +117,7 @@ describe('the change to ink and colour', () => {
     ];
     const seen = { window: { across: 1280, down: 720 }, width: metres };
     const samples = natural === undefined ? undefined : { natural };
-    const plan = { ...seen, centre: { thing: centre, stage: 'surface' }, things, samples };
+    const plan = { ...seen, centre: { thing: centre, stage: 'surface' }, things, lands: [], samples };
     return sightOf(plan as unknown as Plan, [1280, 720]).drawn;
   }
 

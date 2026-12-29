@@ -19,7 +19,7 @@
 
 **From then on the view is about the body under it,** as after a click on a wall ([D-0216](0216-a-click-on-a-wall-flies-there.md)). What was chosen may lie far from there. A place that opens by itself goes on doing so.
 
-**After a click that leads somewhere the wheel goes on into the middle,** because what was clicked comes there. It does so until the pointer goes elsewhere. The keys, the buttons and the ruler always go into the middle.
+**After a click that leads somewhere the wheel goes on into the middle,** because what was clicked comes there. It does so until the pointer goes elsewhere. The same holds after a way in from further off than 8 radii, because nobody can point at a place from there ([D-0245](0245-a-zoom-in-from-the-whole-leads-home.md)). The keys, the buttons and the ruler always go into the middle.
 
 ## Why
 
@@ -31,7 +31,7 @@
 ## What it gives up
 
 - Whoever goes in from the globe at a spot, and out again, sees the globe from over the place that they went to, and not from where they began.
-- A hand that rests anywhere on the globe no longer comes to New York by the wheel alone. New York has its ring and its name there from the first picture on, so that everybody sees where to point.
+- A hand that rests anywhere on the globe no longer comes to New York by the wheel alone. New York has its ring and its name there from the first picture on, so that everybody sees where to point. Whoever comes in from far off without moving the pointer still does ([D-0245](0245-a-zoom-in-from-the-whole-leads-home.md)).
 - What was chosen is let go with the first step at a spot of the ground. Its ring and its card stay for as long as it is picked.
 - Where a click from space has left depth over, the wheel goes into the middle until that has worn off. That is where the clicked thing comes to.
 - Right at a pole, where a town says which way is up, not every place can be held. No place of the Earth is so.
