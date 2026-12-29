@@ -1,6 +1,6 @@
 import type { ClimateHeld } from '../../contract/climate-page.ts';
 import { dot } from '../../contract/directions.ts';
-import type { KnownOnPage } from '../../contract/known-ground.ts';
+import { datesOfKnown, type KnownOnPage } from '../../contract/known-ground.ts';
 import {
   CELL,
   type GridOver,
@@ -68,10 +68,10 @@ const MOST_PIECES = 16;
 
 /** The sight has to take in all the ground that anything in the picture stands on. */
 export function piecesHere(known: Known, by: GoesBy, sight: Sight): PiecesHere {
-  const { ball, rules, climate, pages, date } = by;
+  const { ball, pages, date } = by;
   const pieces = tilesUpTo(sight, CELL, { shareOf: () => 'all', most: MOST_PIECES }) ?? [];
   const { over, directories } = sheetsOver(known, by);
-  const when = whenAt(stepsOf(rules, climate), date);
+  const when = whenAt(stepsOf(by), date);
   const asked = pieces.map((tile) => {
     const sheets = over(tile);
     const page = sheets && nameOfMade({ holds: 'here', of: ball.outside.id, ...pages, when, sheets, tile });
@@ -94,19 +94,24 @@ export function piecesHere(known: Known, by: GoesBy, sight: Sight): PiecesHere {
   };
 }
 
-const STEPS = new WeakMap<
-  TypicalHeader,
-  { readonly climate: ClimateHeld | undefined; readonly steps: readonly ExactDate[] }
->();
+type Steps = Pick<GoesBy, 'rules' | 'climate' | 'knownGround'>;
 
-/** The dates on which the rules or the climate change, in order. */
-function stepsOf(rules: TypicalHeader, climate: ClimateHeld | undefined): readonly ExactDate[] {
+const STEPS = new WeakMap<TypicalHeader, { readonly by: Steps; readonly steps: readonly ExactDate[] }>();
+
+/** The dates on which the rules, the climate or the known ground change, in order. */
+function stepsOf(by: Steps): readonly ExactDate[] {
+  const { rules, climate, knownGround } = by;
   const known = STEPS.get(rules);
-  if (known && known.climate === climate) return known.steps;
+  if (known && known.by.climate === climate && known.by.knownGround === knownGround) return known.steps;
   // The first map of a climate may have no date. It goes for all that comes before the second.
-  const all = [...rules.steps, ...(climate?.dates ?? [])].flatMap((date) => date ?? []).sort(compareDates);
+  const dates = [
+    ...rules.steps,
+    ...(climate?.dates ?? []),
+    ...(knownGround ? datesOfKnown(knownGround) : []),
+  ];
+  const all = dates.flatMap((date) => date ?? []).sort(compareDates);
   const steps = all.filter((date, at) => at === 0 || compareDates(date, all[at - 1] as ExactDate) !== 0);
-  STEPS.set(rules, { climate, steps });
+  STEPS.set(rules, { by: { rules, climate, knownGround }, steps });
   return steps;
 }
 

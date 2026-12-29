@@ -2,7 +2,14 @@ import { directionOf } from '../../contract/directions.ts';
 import type { TileEntry } from '../../contract/directory.ts';
 import { HEIGHTS } from '../../contract/heights.ts';
 import { firstStepFrom, type Heights, type StaysPage, sizeOfStep, stepOfSize } from '../../contract/lives.ts';
-import { CELL, type GroundToMake, type HereMade, nameOfMade, PARTS_ACROSS } from '../../contract/made.ts';
+import {
+  CELL,
+  type GroundToMake,
+  type HereMade,
+  type LandMade,
+  nameOfMade,
+  PARTS_ACROSS,
+} from '../../contract/made.ts';
 import type { GroundOutside, LayerOutside, Outside } from '../../contract/outside.ts';
 import type { PageName, TypicalHeader, TypicalSet } from '../../contract/pages.ts';
 import { type Carrier, NO_PLATE, type Pair } from '../../contract/places.ts';
@@ -255,13 +262,26 @@ function namedOn(here: HereMade, made: Omit<GroundToMake, 'here'>): PageName {
   const names = NAMES.get(here) ?? new Map<string, PageName>();
   NAMES.set(here, names);
   const key = `${holds} ${plate} ${tile.level} ${tile.x} ${tile.y}`;
-  const name = names.get(key) ?? nameOfMade({ ...made, here: textFor(here, tile) });
+  const known = names.get(key);
+  if (known !== undefined) return known;
+  const text = textFor(here, tile);
+  const land = here.land?.on.includes(text) ? landFor(here.land, holds) : undefined;
+  const name = nameOfMade({
+    ...made,
+    here: here.texts[text] ?? '',
+    ...(land !== undefined && { land }),
+  });
   names.set(key, name);
   return name;
 }
 
-/** What is there on one tile: what goes for all of its parts alike, or else what goes for the whole piece. */
-function textFor({ parts, texts }: HereMade, { level, x, y }: Tile): string {
+/** What people made of the land, for whatever has to know of it. No field changes how high the ground lies. */
+function landFor({ inYears, onDate }: LandMade, holds: SortOfMade): string | undefined {
+  return holds === 'covers' ? inYears : holds === 'crowds' ? onDate : undefined;
+}
+
+/** Which text tells what is there on one tile: that of all its parts alike, or else the one for the whole piece. */
+function textFor({ parts }: HereMade, { level, x, y }: Tile): number {
   // How many parts of its piece a tile has each way. A small one lies in one part, or in a share of that.
   const many = 2 ** (level - CELL);
   const across = PARTS_ACROSS / many;
@@ -269,10 +289,10 @@ function textFor({ parts, texts }: HereMade, { level, x, y }: Tile): string {
   const first = parts[bottom * PARTS_ACROSS + left] ?? 0;
   for (let up = 0; up < Math.max(1, across); up += 1) {
     for (let right = 0; right < Math.max(1, across); right += 1) {
-      if (parts[(bottom + up) * PARTS_ACROSS + left + right] !== first) return texts[0] ?? '';
+      if (parts[(bottom + up) * PARTS_ACROSS + left + right] !== first) return 0;
     }
   }
-  return texts[first] ?? '';
+  return first;
 }
 
 const AS_GROUNDS = new WeakMap<TypicalHeader, Pick<GroundOnBall, 'outside' | 'ground'>>();

@@ -56,7 +56,7 @@ function headOf({ rules, radius, since, yearZero }: RulesOfGlobe): TypicalHeader
     of,
     radius,
     since,
-    yearZero,
+    zero: yearZero,
     steps: inOrder.filter((date, at) => at === 0 || compareDates(date, inOrder[at - 1] as ExactDate) !== 0),
     layers: under.flatMap(({ layers }) => layers),
     heights: heightsOf(rules, radius),

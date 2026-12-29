@@ -18,7 +18,7 @@ import {
   staysIn,
   stepOfSize,
 } from '../../../contract/lives.ts';
-import type { GroundToMake as GroundAsked } from '../../../contract/made.ts';
+import { type GroundToMake as GroundAsked, LAYERS_FROM } from '../../../contract/made.ts';
 import { type StaysHeader, VERSION } from '../../../contract/pages.ts';
 import type { Offset } from '../../../contract/plane.ts';
 import { directionIn, type Tile } from '../../../contract/tiles.ts';
@@ -35,6 +35,7 @@ import {
 } from '../cover/packed.ts';
 import { type CoverThere, cornersAcross, coversThere, type NetOfTile, onTile } from './covers.ts';
 import { crowdsIn } from './crowds.ts';
+import { landOnNet } from './land/laid.ts';
 import { areaOf, cutsAlong, type Outline, outlinesIn } from './outlines.ts';
 import { placedIn, type StayMade } from './placed.ts';
 import { orderOf, overKinds, SQUARES_OF_NET, sizeOfCovers, widthOf } from './sets.ts';
@@ -92,14 +93,14 @@ export function staysMade(ground: GroundToMake, { holds, of, plate, tile, from }
         ? crowdsOf(ground, tile)
         : housesIn(ground, tile);
   const made = withRoomIn(all);
-  const days = [...new Set(made.flatMap((stay) => [firstDay(stay, from), ...(lastDay(stay) ?? [])]))].sort(
-    (a, b) => a - b,
-  );
+  const days = [
+    ...new Set(made.flatMap((stay) => [firstDay(stay, from), ...(lastDay(stay, from) ?? [])])),
+  ].sort((a, b) => a - b);
   const notches = new Map(days.map((day, at) => [day, at]));
   const base = Math.floor(made.reduce((least, { height }) => Math.min(least, height), 0));
   const stays = made
     .map(({ height, shape, faces: _, from: __, to: ___, chance: ____, ...stay }, at) => {
-      const [start, end] = [firstDay(made[at] as StayMade, from), lastDay(made[at] as StayMade)];
+      const [start, end] = [firstDay(made[at] as StayMade, from), lastDay(made[at] as StayMade, from)];
       const told: Stay = {
         ...stay,
         start: notches.get(start) as number,
@@ -162,14 +163,17 @@ function withRoomIn(all: Iterable<StayMade>): readonly StayMade[] {
 }
 
 /** The day on which a stay begins. What says none is there when its page is. */
-function firstDay({ from }: Pick<StayMade, 'from'>, page: ExactDate): number {
+function firstDay({ from }: { readonly from?: number | undefined }, page: ExactDate): number {
   return from === undefined ? page.day : Math.floor(from);
 }
 
 /** The day on which it ends, or nothing where it is there still. */
-function lastDay({ from, to }: Pick<StayMade, 'from' | 'to'>): readonly [day: number] | undefined {
-  if (from === undefined || to === undefined || !Number.isFinite(to)) return undefined;
-  return [Math.max(Math.floor(to), Math.floor(from) + 1)];
+function lastDay(
+  { from, to }: Pick<StayMade, 'from' | 'to'>,
+  page: ExactDate,
+): readonly [day: number] | undefined {
+  if (to === undefined || !Number.isFinite(to)) return undefined;
+  return [Math.max(Math.floor(to), firstDay({ from }, page) + 1)];
 }
 
 function housesIn(ground: GroundToMake, tile: Tile): Iterable<StayMade> {
@@ -184,6 +188,11 @@ function crowdsOf(ground: GroundToMake, tile: Tile): Iterable<StayMade> {
 /** A patch with fewer squares than this in it is too small to draw. Of one that is cut off nobody knows how large it is. */
 const LEAST_SQUARES = 0.4;
 
+/** Whether nobody would see a patch, or nothing of it is left on its tile. */
+function isTooSmall({ line, cuts }: Outline): boolean {
+  return line.length < 3 || (areaOf(line) < LEAST_SQUARES && !cuts.includes(true));
+}
+
 /** The covers of a tile, from the lowest on. They are cut off at its edge, where those of the next tile go on. */
 function* coversIn(ground: GroundToMake, tile: Tile): Generator<StayMade> {
   const { rules, radius } = ground;
@@ -195,9 +204,17 @@ function* coversIn(ground: GroundToMake, tile: Tile): Generator<StayMade> {
     const look = numberOfGround(rules.covers[cover.cover]?.look ?? '');
     const own = ownOfCover(look, cover.order);
     for (const outline of outlinesOf(cover, net, radius)) {
-      if (areaOf(outline.line) < LEAST_SQUARES && !outline.cuts.includes(true)) continue;
+      if (isTooSmall(outline)) continue;
       yield* patchOf(outline, net, radius, there, { size, own });
     }
+  }
+  for (const { cover, over, rows, number, stay, ...piece } of landOnNet(ground, there, net)) {
+    const which = rules.covers.findIndex(({ name }) => name === cover);
+    const look = numberOfGround(rules.covers[which]?.look ?? '');
+    const own = ownOfCover(look, orderOf(tile.level, radius, LAYERS_FROM.fields + over, which), rows, number);
+    const told: PieceOfCover = piece.width === undefined ? cutTo(piece.line, SQUARES_OF_NET) : piece;
+    if (told.cuts && isTooSmall(told as Outline)) continue;
+    yield* patchOf(told, net, radius, there, { size, own, ...stay });
   }
   for (const { cover, on, ...piece } of coversOfTowns(there, net, radius)) {
     const which = rules.covers.findIndex(({ name }) => name === cover);
@@ -240,7 +257,7 @@ function* coversOfTowns(
       if (piece.width !== undefined) yield { ...piece, line: corners };
       else {
         const cut = cutTo(corners, squares);
-        if (areaOf(cut.line) >= LEAST_SQUARES || cut.cuts.includes(true)) yield { ...piece, ...cut };
+        if (!isTooSmall(cut)) yield { ...piece, ...cut };
       }
     }
   }
@@ -292,7 +309,7 @@ function* patchOf(
   net: NetOfTile,
   radius: number,
   there: GroundThere,
-  stay: Pick<StayMade, 'size' | 'own'>,
+  stay: Pick<StayMade, 'size' | 'own' | 'from' | 'to' | 'chance'>,
 ): Generator<StayMade> {
   const { tile } = net;
   const middle = middleOf(line).map((at) => onTile(net, at)) as unknown as Offset;

@@ -70,6 +70,8 @@ export interface HereMade {
 
 /** How much of the land of a piece people work, and what goes for it. */
 export interface LandMade {
+  /** The texts that tell of dry land, by their places. Whatever lies on another surface goes without all of this. */
+  readonly on: readonly number[];
   /**
    * For all the years between two dates of the map of uses, for the page of what covers the ground. Each field says itself
    * from when to when it is there. So one page serves for all of those years.

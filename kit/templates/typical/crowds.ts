@@ -5,6 +5,7 @@ import type { KindOfGround, StandsHere, TypicalThing } from '../../../contract/t
 import { numberOfCrowd } from '../../looks/crowds.ts';
 import { bytesOfTrees, type TreeStood } from '../crowd/packed.ts';
 import { patchAt } from './covers.ts';
+import { landOf, onFace } from './land/laid.ts';
 import { placedIn, type StayMade } from './placed.ts';
 import { levelOfCrowd, MEMBERS_ACROSS, sizeOfCrowd, widthOf } from './sets.ts';
 import { placeIn } from './surfaces.ts';
@@ -25,19 +26,23 @@ const GROVES = 8;
 /** How far one strays from the middle of its square at most, as a share of half the width of that. */
 const STRAYS = 0.86;
 
+/** Of all that stood on a pasture before, so much was left. */
+const LEFT_ON_PASTURE = 1 / 6;
+
 /** The seeds of what stands on a kind lie apart from those of its hills and its patches. */
 const CROWDS = 2_000;
 
 /** All that stands in a tile and is kept there. */
 export function* crowdsIn(ground: GroundToMake, there: GroundThere, tile: Tile): Generator<StayMade> {
   const { rules, radius } = ground;
+  const isLeft = leftBy(ground, tile);
   for (const [at, { which, of }] of there.kinds.entries()) {
     // In a town the trees make room for houses and streets, so it has them by a rule of its own.
     if (there.towns && of.name === there.towns.rules.ground) continue;
     for (const [nth, stands] of of.stands.entries()) {
       if (levelOfCrowd(radius, stands) !== tile.level) continue;
       const seed = seedIn(seedIn(seedIn(rules.seed, which), CROWDS), nth);
-      yield* crowdIn(ground, there, { at, which, of, stands, seed }, tile);
+      yield* crowdIn(ground, there, { at, which, of, stands, seed, isLeft }, tile);
     }
   }
   yield* treesOfTowns(ground, there, tile);
@@ -48,12 +53,25 @@ interface Crowd extends Pick<KindThere, 'which' | 'of'> {
   readonly at: number;
   readonly stands: StandsHere;
   readonly seed: number;
+  /** Whether people left it there, for a place in shares of the tile and a number by chance. */
+  readonly isLeft: ((right: number, up: number, chance: number) => boolean) | undefined;
+}
+
+/** Nothing wild stands on a field, on a lane or in a village. On a pasture there is still a tree here and there. */
+function leftBy(ground: GroundToMake, tile: Tile): Crowd['isLeft'] {
+  const land = landOf(ground, tile.face);
+  if (!land) return undefined;
+  const { left, low, wide } = onFace(tile, ground.radius);
+  return (right, up, chance) => {
+    const used = land.usedAt([left + right * wide, low + up * wide]);
+    return used === undefined || (used === 'pasture' && chance < LEFT_ON_PASTURE);
+  };
 }
 
 function* crowdIn(
   ground: GroundToMake,
   there: GroundThere,
-  { at, which, of, stands, seed }: Crowd,
+  { at, which, of, stands, seed, isLeft }: Crowd,
   tile: Tile,
 ): Generator<StayMade> {
   const { rules, radius } = ground;
@@ -76,9 +94,10 @@ function* crowdIn(
       const [x, y] = [column * inGrove + (member % inGrove), row * inGrove + Math.floor(member / inGrove)];
       const own = seedIn(seedIn(seed, tile.x * across + x + tile.face * 7), tile.y * across + y);
       const inSquare = (part: number) => 0.5 + STRAYS * (thrown(own, part) - 0.5);
-      const stood = placeIn(tile, (x + inSquare(0)) / across, (y + inSquare(1)) / across);
+      const [right, up] = [(x + inSquare(0)) / across, (y + inSquare(1)) / across];
+      const stood = placeIn(tile, right, up);
       there.goTo(stood);
-      if (there.kind() !== at) continue;
+      if (there.kind() !== at || (isLeft && !isLeft(right, up, thrown(own, 6)))) continue;
       const [east, north, out] = stood.way;
       if (!standsOn(radius * east, radius * north, radius * out)) continue;
       const thing = there.thing(at, stands.sort, thrown(own, 5));

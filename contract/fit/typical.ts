@@ -91,3 +91,33 @@ export function* knownKinds({ typicalGrounds, knownGrounds }: Records): Faults {
     }
   }
 }
+
+/** The land that people work is laid out by what known ground tells: its uses, and the parts of the world. */
+export function* landAsKnown({ typicalGrounds, knownGrounds }: Records): Faults {
+  for (const held of typicalGrounds) {
+    const { of, land } = held.value;
+    if (!land) continue;
+    const known = knownGrounds.find(({ value }) => value.of === of)?.value;
+    if (!known) {
+      const said = `Nobody tells how much of the land of "${of}" people worked. Write its known ground, or leave this out.`;
+      yield held.wrong(['land'], said);
+      continue;
+    }
+    const uses = known.used.kinds;
+    for (const field of ['farmed', 'grazed'] as const) {
+      if (uses.includes(land[field])) continue;
+      const said = `The known ground of "${of}" has no use "${land[field]}".${perhaps(land[field], uses)}`;
+      yield held.wrong(['land', field], said);
+    }
+    const all = known.towns?.parts ?? [];
+    for (const which of ['villages', 'uses'] as const) {
+      for (const [nth, { parts }] of land[which].entries()) {
+        for (const [at, part] of parts.entries()) {
+          if (all.includes(part)) continue;
+          const said = `The known ground of "${of}" has no part of the world "${part}".${perhaps(part, all)}`;
+          yield held.wrong(['land', which, nth, 'parts', at], said);
+        }
+      }
+    }
+  }
+}

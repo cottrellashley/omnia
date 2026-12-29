@@ -22,7 +22,7 @@ import { ballsGiveNone, sharesOfReach, withinSizes } from './sizes.ts';
 import { rulesBeginWithFacts, rulesMeasureNothing } from './sources.ts';
 import { inSpace, roundTheirBalls } from './space.ts';
 import { oneTree, withinReach } from './tree.ts';
-import { knownKinds, onGlobes, onTypicalGround, underItsMaps } from './typical.ts';
+import { knownKinds, landAsKnown, onGlobes, onTypicalGround, underItsMaps } from './typical.ts';
 import { inView } from './views.ts';
 
 type Check = (records: Records, terms: Terms) => Faults;
@@ -60,6 +60,7 @@ const ROUNDS: readonly (readonly Check[])[] = [
     onTypicalGround,
     underItsMaps,
     knownKinds,
+    landAsKnown,
     onPlates,
     onOrbits,
     inView,

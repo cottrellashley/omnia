@@ -38,9 +38,12 @@ export interface PieceOfCover {
   readonly cuts?: readonly boolean[];
 }
 
-/** What the table of a page says of a piece of cover: its look, by its place in GROUNDS, and its layer. */
-export function ownOfCover(look: number, layer: number): Uint8Array<ArrayBuffer> {
-  return Uint8Array.of(look, layer % 256, Math.floor(layer / 256), 0, 0);
+/**
+ * What the table of a page says of a piece of cover: its look, by its place in GROUNDS, and its layer. A field says as well
+ * which way its rows run, in parts of 256 of half a round, and a number of its own from 1 to 255.
+ */
+export function ownOfCover(look: number, layer: number, rows = 0, number = 0): Uint8Array<ArrayBuffer> {
+  return Uint8Array.of(look, layer % 256, Math.floor(layer / 256), rows, number);
 }
 
 /** Which layer of its ground a piece of cover belongs to, out of its five bytes. They may begin further on. */

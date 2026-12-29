@@ -45,7 +45,7 @@ const SUITS_FROM = 0.5;
 const PARTS_OF_A_YEAR = 100;
 
 /** The land of a piece of the level `CELL` at a date, or nothing where nobody works any of it in all the years round that. */
-export function landMadeOn(tile: Tile, when: ExactDate, by: ToFindLand): LandMade | undefined {
+export function landMadeOn(tile: Tile, when: ExactDate, by: ToFindLand): Omit<LandMade, 'on'> | undefined {
   const { rules, known, yearZero } = by;
   const { land, kinds } = rules;
   const used = usedBetween(known, when);

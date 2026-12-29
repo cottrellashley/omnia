@@ -2,6 +2,7 @@ import { seedIn } from '../../../contract/seeds.ts';
 import { type KindOfGround, SURFACES, type Surface, type TypicalGround } from '../../../contract/typical.ts';
 import type { AtCorners, Here } from './here.ts';
 import { hillsOf } from './hills.ts';
+import type { LandHere } from './land/uses.ts';
 import { markOf, metresIn, type NumberAt, patchesOf } from './rough.ts';
 import { FAR, type PagesOfMaps, type PlaceOnGlobe, surfacesIn } from './surfaces.ts';
 import { type TownsOnGround, townsOnGround } from './town/ground.ts';
@@ -23,6 +24,8 @@ export interface GroundToMake {
   readonly here: Here;
   /** The towns that reach there. The heights go without them, because no town changes any. */
   readonly towns?: TownsHere | undefined;
+  /** What people made of the land there, with the day on which the year 0 begins. No field changes any height either. */
+  readonly land?: { readonly here: LandHere; readonly yearZero: number } | undefined;
   readonly pages: PagesOfMaps;
 }
 
