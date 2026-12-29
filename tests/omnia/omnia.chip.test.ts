@@ -306,32 +306,33 @@ describe('round the picture', { timeout: PATIENCE }, () => {
       return apartOnBall(start, view) / apartOnBall(start, wanted);
     }
 
-    test('a click on a wall flies there, and two clicks come closer', async () => {
+    /** So many times as wide does the picture get by the wheel in these tests. */
+    const times = Math.exp(-0.000477 * 1000);
+
+    test('a click on a wall flies there, the wheel goes on into it, and two clicks come closer', async () => {
       const page = await openPage('one', linkOf(over));
       await untilSaid(page, saidOf('one', over));
       await page.mouse.click(...at);
       const there = await untilLinked(page, isAsWide(28));
       expect(there.chosen).toBe('block:one/home');
       expect(goneTo(there)).toBeCloseTo(1, 3);
+      // What was clicked is in the middle now, and the pointer still stands beside that.
+      await page.mouse.wheel(0, -1000);
+      const inside = await untilLinked(page, isAsWide(28 * times));
+      expect(apartOnBall(there, inside)).toBeLessThan(1e-9);
       await page.mouse.dblclick(...at);
-      await untilLinked(page, isAsWide(0.36 * 28));
+      await untilLinked(page, isAsWide(0.36 * 28 * times));
     });
 
-    test('the wheel goes where the pointer is, and after a click it goes on into the middle', async () => {
+    test('the wheel goes where the pointer is', async () => {
       const page = await openPage('one', linkOf(over));
       await untilSaid(page, saidOf('one', over));
-      const times = Math.exp(-0.000477 * 1000);
       await page.mouse.move(...at);
       await page.mouse.wheel(0, -1000);
       const closer = await untilLinked(page, isAsWide(over.width * times));
       expect(closer.chosen).toBe('block:one/home');
       // What lies at the spot stays there. So the middle comes nearer to it by as much as the picture gets narrower.
       expect(goneTo(closer)).toBeCloseTo(1 - times, 3);
-      await page.mouse.click(...at);
-      const there = await untilLinked(page, isAsWide(28));
-      await page.mouse.wheel(0, -1000);
-      const inside = await untilLinked(page, isAsWide(28 * times));
-      expect(apartOnBall(there, inside)).toBeLessThan(1e-9);
     });
   });
 
