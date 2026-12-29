@@ -522,6 +522,8 @@ export interface StaysPageSeen {
    * the page has only just come. Then they rise from there. By as much they look like the ground that they stand on.
    */
   readonly sunk: number;
+  /** How large each of those others counts as, in metres. Without it, every stay stands for itself. */
+  readonly standsFor?: number;
   /**
    * Of what stands in for others, how far it has gone because those are out, from 0 to 1. The next picture goes on from
    * there, so nothing comes back for another one that is late. Left out for what stands for itself.

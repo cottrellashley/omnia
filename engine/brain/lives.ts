@@ -62,7 +62,7 @@ function staysSeen(known: Known, date: ExactDate, asked: Asked): readonly StaysS
 
 /** How a page lies in the picture, and which of its dates have passed. */
 function pageSeen(
-  { page, tile, dates: serves, seenFrom, sunk, gone, instead }: PageAsked,
+  { page, tile, dates: serves, seenFrom, sunk, standsFor, gone, instead }: PageAsked,
   { header, stays: { dates } }: StaysHeld,
   { sight, metre, risen }: Asked,
   date: ExactDate,
@@ -80,6 +80,7 @@ function pageSeen(
     reached: notchAt(dates, shown),
     now: secondsBetween(middleOf(dates), shown),
     sunk,
+    ...(standsFor !== undefined && { standsFor }),
     ...(gone !== undefined && { gone }),
     ...(instead && { instead }),
     near: nearest(tile, sight, radius, STEPS_ACROSS, STEPS_ACROSS - 1),
