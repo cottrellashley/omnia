@@ -11,6 +11,7 @@ import { buildFinish, NATURAL } from '../../../engine/shared/finish.ts';
 import { bakeHills } from '../../../engine/shared/hills.ts';
 import { LIGHT_FORMAT, makeSharedPicture, shownAs } from '../../../engine/shared/picture.ts';
 import { buildSpecimenStage, type SpecimenStage } from '../../../engine/stages/specimen/stage.ts';
+import { facesOf } from '../../../kit/templates/solid/faces.ts';
 import wallCode from './wall.wgsl?raw';
 
 /** What a test can do with the page, from outside the browser. */
@@ -147,8 +148,8 @@ globalThis.specimens = {
     if (!value) throw new Error(wrong);
     if (!('specimen' in value)) throw new Error('This page holds no specimen.');
     await stage.prepare(page, value.specimen);
-    if (!stage.letIn(page, value.header, value.specimen, new Set()))
-      throw new Error('There is no room left.');
+    const solids = facesOf(value.header, value.specimen);
+    if (!stage.letIn(page, { ...value, solids }, new Set())) throw new Error('There is no room left.');
   },
   async draw(seen, beat, wall) {
     opened ??= open();

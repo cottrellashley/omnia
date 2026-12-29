@@ -1,5 +1,6 @@
 import type { Dots, Form, Grains, Surface } from '../../contract/forms.ts';
-import { type ContentHeader, VERSION } from '../../contract/pages.ts';
+import type { Id } from '../../contract/names.ts';
+import { type SpecimenHeader, VERSION } from '../../contract/pages.ts';
 import type { Point } from '../../contract/places.ts';
 import {
   type BlockOnPage,
@@ -14,6 +15,7 @@ import {
   type SurfaceOnPage,
 } from '../../contract/specimen-page.ts';
 import type { Moves, Piece, Specimen } from '../../contract/specimens.ts';
+import { facesOf, MOST_FACES, type SolidFaces } from '../../kit/templates/solid/faces.ts';
 import { CannotCook } from '../cannot.ts';
 import { contentPage, type PageFile } from '../page.ts';
 import { type Copy, laidOut } from './arrange.ts';
@@ -57,12 +59,14 @@ export function toLayOut({ id, shows, reach, surface, next, medium, pieces }: Sp
 /** Makes the page of a specimen. */
 export function pageOfSpecimen(specimen: SampleToLayOut): Promise<PageFile> {
   const { entry, rows, head } = onPage(specimen);
-  return contentPage(head, [entry], [written(rows)]);
+  const bytes = written(rows);
+  checkFaces(facesOf(head, { entry, rows: bytes }), specimen.id);
+  return contentPage(head, [entry], [bytes]);
 }
 
 /** What the page of a specimen says, in the shares and from the place that it counts in. */
 export function onPage(specimen: SampleToLayOut): {
-  readonly head: ContentHeader;
+  readonly head: SpecimenHeader;
   readonly entry: SpecimenOnPage;
   readonly rows: Rows;
 } {
@@ -233,7 +237,7 @@ export function onPage(specimen: SampleToLayOut): {
     ...(cutOut && { cutOut }),
     ...(round !== undefined && { round }),
   };
-  const head: ContentHeader = {
+  const head: SpecimenHeader = {
     contract: VERSION,
     holds: 'specimen',
     of: id,
@@ -249,6 +253,15 @@ export function onPage(specimen: SampleToLayOut): {
     throw new CannotCook(said);
   }
   return { head, entry, rows };
+}
+
+/** A visitor's machine makes the solids into triangles, and has room for so many of them. */
+function checkFaces({ corners, triangles }: SolidFaces, id: Id): void {
+  const own = { corners: corners.length / 4, triangles: triangles.length / 3 };
+  if (own.corners <= MOST_FACES.corners && own.triangles <= MOST_FACES.triangles) return;
+  throw new CannotCook(
+    `The solids of "${id}" have ${own.corners} corners and ${own.triangles} triangles, and a page holds ${MOST_FACES.corners} and ${MOST_FACES.triangles} at most. Build a piece from fewer solids, or from ones with fewer sides. More copies of a piece cost nothing here.`,
+  );
 }
 
 /** Whether any form of a piece is clear, and whether any is not. */
@@ -278,7 +291,7 @@ function rowsIn({ forms, sides, copies, grains, near }: Rows): number {
 }
 
 /** Writes the rows as the chip reads them, with the lowest byte of each number first. */
-function written(rows: Rows): Uint8Array {
+function written(rows: Rows): Uint8Array<ArrayBuffer> {
   const { forms, sides, copies, grains, near } = rows;
   const bytes = new Uint8Array(rowsIn(rows) * BYTES_A_ROW);
   const view = new DataView(bytes.buffer);

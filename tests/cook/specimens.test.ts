@@ -159,6 +159,21 @@ describe('what no page can hold is refused, and the message says what to do', ()
     expect(dust).toBeGreaterThan(piece as number);
   });
 
+  test('a page whose solids have too many corners says how many there are, and what costs nothing', async () => {
+    const box = Array.from({ length: 1025 }, (_, nth) => {
+      const [x, y, z] = [nth % 16, Math.floor(nth / 16) % 16, Math.floor(nth / 256)].map((at) => at / 20);
+      const corners = [0, 1, 2, 3, 4, 5, 6, 7].map((corner) => {
+        return `[${(x as number) + 0.03 * (corner % 2)}, ${(y as number) + 0.03 * (Math.floor(corner / 2) % 2)}, ${(z as number) + 0.03 * Math.floor(corner / 4)}]`;
+      });
+      return `      - { solid: { corners: [${corners.join(', ')}] }, wash: "#808080" }`;
+    });
+    const [said] = await faultOf(`\n  - made of:\n${box.join('\n')}`);
+    // Eight corners for each of 1,025 boxes, and two triangles for each of their six sides.
+    expect(said).toBe(
+      'The solids of "block:samples/x" have 8200 corners and 12300 triangles, and a page holds 8192 and 16384 at most. Build a piece from fewer solids, or from ones with fewer sides. More copies of a piece cost nothing here.',
+    );
+  });
+
   test('a page with too many rows says how many there are, and what takes them', async () => {
     const [said] = await faultOf(`\n  - ${crowd}\n  - ${crowd}`);
     // Two rows for each of 8,192 copies, three for each of the two balls.

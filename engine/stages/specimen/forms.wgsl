@@ -162,6 +162,33 @@ fn reached(end: vec4f, least: ptr<function, vec2f>, most: ptr<function, vec2f>) 
   *most = max(*most, max((end.xy + end.w) / near, (end.xy + end.w) / far));
 }
 
+// What a length is divided by at the nearest point of a ball. Past the eye it is less than nothing.
+fn nearest_of(end: vec4f) -> f32 {
+  return 1 - picture.perspective * (end.z + end.w);
+}
+
+// With an end closer to the eye than this, a rod is held by a flat piece that stands upright, as all other forms are.
+const CLOSE = 0.2;
+
+// A corner of a flat piece of the picture that holds a rod and runs along it. A rod is long and thin, so where it leans, an
+// upright piece would be nearly empty.
+fn beside_rod(one: vec4f, two: vec4f, share: vec2f) -> vec2f {
+  let from_here = disc_of(one);
+  let to_there = disc_of(two);
+  let along = to_there.xy - from_here.xy;
+  let long = length(along);
+  let way = select(vec2f(1, 0), along / max(long, 1e-9), long > 1e-6);
+  let wide = max(from_here.z, to_there.z);
+  let far = mix(-from_here.z, long + to_there.z, share.x);
+  return from_here.xy + way * far + vec2f(-way.y, way.x) * wide * (2 * share.y - 1);
+}
+
+// A disc in the picture that holds all of a ball, with a pixel to spare: its middle and its radius.
+fn disc_of(end: vec4f) -> vec3f {
+  let middle = end.xy / (1 - picture.perspective * end.z);
+  return vec3f(middle, end.w * (1 + picture.perspective * length(middle)) / nearest_of(end) + picture.pixel);
+}
+
 // Where a form stands at this moment, as whoever looks at the picture sees it. What does not show has no size.
 fn placed(who: u32) -> Form {
   let nth = who & NTH;
@@ -248,13 +275,14 @@ fn placed(who: u32) -> Form {
   return Form(one, two, vec4u(sort, stuff, last.w, seed + form), turn, vec4f(place, size), line);
 }
 
+// A solid that nobody looks through and that no knife cuts is drawn as triangles, and left out here.
 @vertex
 fn put(@builtin(vertex_index) corner: u32, @builtin(instance_index) who: u32) -> Put {
   var out: Put;
   out.corner = vec4f(0, 0, 0, 1);
   take_up(who);
   let form = placed(who);
-  if (form.home.w <= 0) { return out; }
+  if (form.home.w <= 0 || (form.what.x == SOLID && !draws_clear && pieces[part].way != IS_CUT)) { return out; }
 
   let one = form.from_end;
   let two = form.to_end;
@@ -279,7 +307,9 @@ fn put(@builtin(vertex_index) corner: u32, @builtin(instance_index) who: u32) ->
   most = min(most + picture.pixel, picture.half);
   if (any(least >= most)) { return out; }
 
-  let point = mix(least, most, vec2f(vec2u(corner & 1, corner >> 1)));
+  let share = vec2f(vec2u(corner & 1, corner >> 1));
+  var point = mix(least, most, share);
+  if (sort == ROD && nearest_of(one) > CLOSE && nearest_of(two) > CLOSE) { point = beside_rod(one, two, share); }
   out.corner = vec4f(point / picture.half, 0, 1);
   out.from_end = one;
   out.to_end = two;

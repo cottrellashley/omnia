@@ -8,6 +8,12 @@ import {
 } from '../../../contract/specimen-page.ts';
 import { knowsOnly, piecesOfMatter } from '../../../kit/looks/matter/matter.ts';
 import { NOISE } from '../../../kit/shaders/pieces.ts';
+import {
+  BYTES_OF_FACES,
+  MOST_FACES,
+  type PieceFaces,
+  type SolidFaces,
+} from '../../../kit/templates/solid/faces.ts';
 import type { Chip } from '../../gpu/chip.ts';
 import type { DrawPass, Pass } from '../../gpu/passes.ts';
 import { makeBufferPool, makeInnerPicture } from '../../gpu/pools.ts';
@@ -45,6 +51,7 @@ import {
 } from './numbers.ts';
 import { FEWER, type InnerPictures, makePictures, type Size, type Views } from './pictures.ts';
 import shownCode from './shown.wgsl?raw';
+import solidsCode from './solids.wgsl?raw';
 
 /*
  * The Specimen stage. It draws one sample of matter, or one that has begun to open inside another.
@@ -78,6 +85,14 @@ const [SAMPLE_AT, PIECE_AT] = [31, 26];
 
 interface Held extends SampleRows {
   readonly clouds: readonly Cloud[];
+  /** What of each piece is drawn as triangles. */
+  readonly solids: readonly PieceFaces[];
+}
+
+/** What keeps how near a sample is at each pixel, for one who sees it: its solids, and all else that nobody looks through. */
+interface Nearest {
+  readonly solids: GPURenderPipeline;
+  readonly others: GPURenderPipeline;
 }
 
 /** What asks each form of a specimen how it looks: one pipeline for what is solid, and one for what is clear. */
@@ -93,9 +108,16 @@ interface Shown {
   readonly seen: SampleSeen;
 }
 
+/** A page of a specimen, with its solids as triangles. */
+export interface SpecimenHeld {
+  readonly header: SpecimenHeader;
+  readonly specimen: OpenSpecimen;
+  readonly solids: SolidFaces;
+}
+
 /** Whoever holds the pages of samples. The chip has room for a few of them only, so each goes there with its first picture. */
 export interface SpecimensHeld {
-  specimen(page: PageName): { readonly header: SpecimenHeader; readonly specimen: OpenSpecimen } | undefined;
+  specimen(page: PageName): SpecimenHeld | undefined;
 }
 
 export interface SpecimenStage {
@@ -109,7 +131,7 @@ export interface SpecimenStage {
   /** Gets ready to draw what a plan shows of matter from within, with as many pixels as are drawn. */
   take(plan: Pick<Plan, 'samples' | 'window'>, held: SpecimensHeld, drawn: Size): void;
   /** Puts a specimen on the chip. Says no where every place is taken by one that `keep` names. */
-  letIn(page: PageName, header: SpecimenHeader, specimen: OpenSpecimen, keep: ReadonlySet<PageName>): boolean;
+  letIn(page: PageName, held: SpecimenHeld, keep: ReadonlySet<PageName>): boolean;
   has(page: PageName): boolean;
   /** Lays the samples over this picture of light from now on. No picture may be on its way while it does. */
   over(picture: Below): void;
@@ -137,7 +159,7 @@ export async function buildSpecimenStage(
   format: GPUTextureFormat,
 ): Promise<SpecimenStage> {
   const { device } = chip;
-  const { UNIFORM, STORAGE } = GPUBufferUsage;
+  const { UNIFORM, STORAGE, VERTEX: CORNERS, INDEX } = GPUBufferUsage;
   const pool = (name: string, slots: number, bytes: number, usage: number) => {
     return makeBufferPool(chip, `specimen: ${name}`, { slots, bytes, usage });
   };
@@ -148,6 +170,8 @@ export async function buildSpecimenStage(
   const sorts = pool('sorts of grain', HELD, 4 * SORTS, UNIFORM);
   const pieces = pool('pieces', HELD, PIECES * BYTES.piece, UNIFORM);
   const clouds = pool('clouds of dots', HELD, CLOUDS * BYTES.dots, UNIFORM);
+  const corners = pool('corners of solids', HELD, MOST_FACES.corners * BYTES_OF_FACES.corner, CORNERS);
+  const triangles = pool('triangles of solids', HELD, MOST_FACES.triangles * BYTES_OF_FACES.triangle, INDEX);
 
   const shades = makeInnerPicture(chip, 'specimen: what the lamp sees', {
     width: TWO * SHADE_PIXELS,
@@ -160,7 +184,7 @@ export async function buildSpecimenStage(
   };
   const matter = [own('bricks', bricksCode), NOISE, ...piecesOfMatter()];
   const [formShader, clearShader, darkShader, lightShader, dotShader, shownShader] = await Promise.all([
-    shaderOf(FORMS, EVERYWHERE, LAMP, ...matter),
+    shaderOf(FORMS, own('solids', solidsCode), EVERYWHERE, LAMP, ...matter),
     shaderOf(own('clear', clearCode), FORMS, EVERYWHERE, LAMP, ...matter),
     shaderOf(own('dark', darkCode), EVERYWHERE),
     shaderOf(own('light', lightCode), EVERYWHERE, LAMP),
@@ -202,6 +226,36 @@ export async function buildSpecimenStage(
     depthCompare: 'greater',
   } as const satisfies GPUDepthStencilState;
   const strip = { topology: 'triangle-strip' } as const;
+  /** Keeps which form is nearest at each pixel, or with no picture to write to only how near it is. */
+  const nearestOf = async (
+    label: string,
+    [ofSolids, ofOthers]: readonly [solids: string, others: string],
+    targets: readonly GPUColorTargetState[],
+  ): Promise<Nearest> => {
+    const shared = { layout: layoutOf(pictureLayout, matterLayout), depthStencil };
+    const corner = { shaderLocation: 0, offset: 0, format: 'float32x4' } as const;
+    const [solids, others] = await Promise.all([
+      device.createRenderPipelineAsync({
+        ...shared,
+        label: `specimen: ${label}, for solids`,
+        vertex: {
+          module: formShader,
+          entryPoint: 'put_solid',
+          buffers: [{ arrayStride: BYTES_OF_FACES.corner, attributes: [corner] }],
+        },
+        fragment: { module: formShader, entryPoint: ofSolids, targets: [...targets] },
+        primitive: { topology: 'triangle-list', cullMode: 'back' },
+      }),
+      device.createRenderPipelineAsync({
+        ...shared,
+        label: `specimen: ${label}`,
+        vertex: { module: formShader, entryPoint: 'put' },
+        fragment: { module: formShader, entryPoint: ofOthers, targets: [...targets] },
+        primitive: strip,
+      }),
+    ]);
+    return { solids, others };
+  };
   const everywhere = (
     label: string,
     shader: GPUShaderModule,
@@ -251,8 +305,8 @@ export async function buildSpecimenStage(
     });
   };
   const [
-    foundPipeline,
-    shadePipeline,
+    found,
+    shade,
     dotPipeline,
     darkPipeline,
     evenPipeline,
@@ -266,22 +320,8 @@ export async function buildSpecimenStage(
     shownPipeline,
     laidPipeline,
   ] = await Promise.all([
-    device.createRenderPipelineAsync({
-      label: 'specimen: nearest',
-      layout: layoutOf(pictureLayout, matterLayout),
-      vertex: { module: formShader, entryPoint: 'put' },
-      fragment: { module: formShader, entryPoint: 'found', targets: [{ format: 'r32uint' }] },
-      primitive: strip,
-      depthStencil,
-    }),
-    device.createRenderPipelineAsync({
-      label: 'specimen: shade',
-      layout: layoutOf(pictureLayout, matterLayout),
-      vertex: { module: formShader, entryPoint: 'put' },
-      fragment: { module: formShader, entryPoint: 'shade', targets: [] },
-      primitive: strip,
-      depthStencil,
-    }),
+    nearestOf('nearest', ['found_solid', 'found'], [{ format: 'r32uint' }]),
+    nearestOf('shade', ['shade_solid', 'shade'], []),
     device.createRenderPipelineAsync({
       label: 'specimen: dots',
       layout: layoutOf(pictureLayout, matterLayout),
@@ -451,11 +491,25 @@ export async function buildSpecimenStage(
   function drawPieces(
     pass: GPURenderPassEncoder,
     place: number,
-    which: (piece: PieceOnPage) => boolean,
+    which: (piece: PieceOnPage, nth: number) => boolean,
   ): void {
     for (const [nth, piece] of (shown[place]?.held.entry.pieces ?? []).entries()) {
-      if (which(piece)) pass.draw(4, piece.forms[1] * copiesOf(piece), 0, firstOf(place, nth));
+      if (which(piece, nth)) pass.draw(4, piece.forms[1] * copiesOf(piece), 0, firstOf(place, nth));
     }
+  }
+  /** Draws whatever hides what lies behind it: the solids as triangles, and then all else. */
+  function drawNearest(pass: GPURenderPassEncoder, place: number, by: Nearest): void {
+    const { entry, slot, solids } = (shown[place] as Shown).held;
+    pass.setPipeline(by.solids);
+    pass.setVertexBuffer(0, corners.buffer, corners.at(slot).offset);
+    pass.setIndexBuffer(triangles.buffer, 'uint16', triangles.at(slot).offset);
+    for (const [nth, { own }] of solids.entries()) {
+      const [first, count] = own;
+      if (count === 0) continue;
+      pass.drawIndexed(count, copiesOf(entry.pieces[nth] as PieceOnPage), first, 0, firstOf(place, nth));
+    }
+    pass.setPipeline(by.others);
+    drawPieces(pass, place, (piece, nth) => isSolid(piece) && !solids[nth]?.isAll);
   }
   /** Draws one of the samples: the first one over the whole picture, and the second one where it has opened. */
   function passesFor(place: 0 | 1): Pass[] {
@@ -478,10 +532,9 @@ export async function buildSpecimenStage(
         }),
         draw(pass) {
           keepTo(pass);
-          pass.setPipeline(foundPipeline);
           pass.setBindGroup(0, eye);
           pass.setBindGroup(1, matterGroup);
-          drawPieces(pass, place, isSolid);
+          drawNearest(pass, place, found);
           if (isInner || !bed) return;
           const [piece, form] = bed.like ?? [0, 0];
           pass.setPipeline(bedPipeline);
@@ -555,12 +608,11 @@ export async function buildSpecimenStage(
         },
       }),
       draw(pass) {
-        pass.setPipeline(shadePipeline);
         pass.setBindGroup(0, lamp);
         pass.setBindGroup(1, matterGroup);
         for (const place of shown.keys()) {
           pass.setViewport(place * SHADE_PIXELS, 0, SHADE_PIXELS, SHADE_PIXELS, 0, 1);
-          drawPieces(pass, place, isSolid);
+          drawNearest(pass, place, shade);
         }
       },
     },
@@ -599,12 +651,12 @@ export async function buildSpecimenStage(
       const keep = new Set(seen?.samples.map(({ page }) => page));
       for (const page of keep) {
         const known = stage.has(page) ? undefined : pages.specimen(page);
-        if (known) stage.letIn(page, known.header, known.specimen, keep);
+        if (known) stage.letIn(page, known, keep);
       }
       stage.show(seen, window.beat, drawn);
     },
     has: (page) => held.has(page),
-    letIn(page, header, { entry, rows: written }, keep) {
+    letIn(page, { header, specimen: { entry, rows: written }, solids }, keep) {
       if (held.has(page)) return true;
       let slot = rows.slots.take();
       if (slot === undefined) {
@@ -619,7 +671,9 @@ export async function buildSpecimenStage(
       sorts.write(slot, sortNumbers(entry.block?.sorts ?? []));
       pieces.write(slot, piecesNumbers(entry.pieces));
       clouds.write(slot, cloudNumbers(own, entry.surfaces));
-      held.set(page, { slot, entry, rows: rowsOf(header), clouds: own });
+      corners.write(slot, solids.corners);
+      triangles.write(slot, solids.triangles);
+      held.set(page, { slot, entry, rows: rowsOf(header), clouds: own, solids: solids.pieces });
       return true;
     },
     over(picture) {
