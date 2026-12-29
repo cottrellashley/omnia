@@ -24,6 +24,8 @@
 
 **A block of water comes out of the sea whole.** What is clear used to wait until the sea behind it was gone, so between 1 m and 40 cm a visitor saw animals in a dark hole. Now the sea lies calm from 1.9 m on, a square of it lights up, and as the sea sinks, one sees into the block. It is as clear as it will be from then on. The fine look that a surface takes on keeps its own colours now, where white foam on a dark sea used to turn red.
 
+**The open sea stays light as one comes close.** Seen from above, deep water is nearly black. That is how a satellite sees it, and a camera a few metres over it does not: each small wave shows it some of the sky. So the sea gets that light once a pixel is as small as a wave, and the block that rises from it is as light as the water round it. A solid takes on the colour of the surface as well. What one sees into only gets as light as it, because the things in it have colours of their own.
+
 **What is rare is brought together.** In one block of the sea swim krill and a jelly, though a visitor would seldom find both. How large each thing is follows its sources. How many there are and where they lie is arranged by eye, and each step says so in its recipe.
 
 **The numbers that tell a pipeline which looks it knows are as many as the list needs.** The kit has 78 looks for matter now, and two numbers have room for 64.
