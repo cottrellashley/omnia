@@ -6,11 +6,11 @@ import { directionOf } from '../../contract/directions.ts';
 import { type Heights, heightAt } from '../../contract/ground.ts';
 import type { Place } from '../../contract/places.ts';
 import { compassAt, degreesOf, type Offset, offsetOf } from '../../contract/plane.ts';
+import { readWorld } from '../../contract/world.ts';
+import { recipesIn, recipesSharedBy } from '../../cook/command/recipes.ts';
+import { noDeadEnds } from '../../cook/dead-ends.ts';
 
-/*
- * The way down into New York ends at one brick. That brick is a thing of its own, and the wall works out its bricks by
- * rule. So only this test holds the one against the other.
- */
+/* The way down into New York. */
 
 const FOLDER = resolve(import.meta.dirname, '../../content/new-york');
 const RADIUS = 6.371e6;
@@ -24,11 +24,30 @@ interface Building {
 }
 
 interface Told {
+  readonly layers: readonly { readonly shapes: readonly unknown[] }[];
+  readonly crowds: readonly { readonly groups: readonly unknown[] }[];
   readonly heights: Heights;
   readonly styles: readonly { readonly name: string; readonly material: string }[];
   readonly buildings: readonly Building[];
 }
 
+test('nothing in New York is a dead end', () => {
+  const own = recipesIn(resolve(FOLDER, '../cosmos'));
+  const files = [...own, ...recipesSharedBy(own).files].map(({ path, text }) => {
+    return { path, text: path === 'content/new-york/ground.json' ? oneOfEach(text) : text };
+  });
+  expect(readWorld(files, noDeadEnds).faults).toBeUndefined();
+});
+
+/** The ground with one shape of each layer and one building, which says as much of what things are made of as the whole. */
+function oneOfEach(text: string): string {
+  const [ground] = JSON.parse(text) as [Told];
+  const layers = ground.layers.map((layer) => ({ ...layer, shapes: layer.shapes.slice(0, 1) }));
+  const crowds = ground.crowds.map((crowd) => ({ ...crowd, groups: crowd.groups.slice(0, 1) }));
+  return JSON.stringify([{ ...ground, layers, crowds, buildings: ground.buildings.slice(0, 1) }]);
+}
+
+/* That brick is a thing of its own, and the wall works out its bricks by rule. So only this holds one against the other. */
 test('the brick at the end of the way lies in a wall of brick, and faces as the wall does', () => {
   const [ground] = JSON.parse(readFileSync(resolve(FOLDER, 'ground.json'), 'utf8')) as [Told];
   const things = parseAllDocuments(readFileSync(resolve(FOLDER, 'town.yaml'), 'utf8'));

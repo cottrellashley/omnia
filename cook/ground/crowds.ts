@@ -1,6 +1,7 @@
 import type { Ground } from '../../contract/ground.ts';
 import { type File, type GroundCrowd, roundsADay, type Stood } from '../../contract/ground-crowds.ts';
 import type { Offset } from '../../contract/plane.ts';
+import type { Life } from '../../contract/time/life.ts';
 import { numberOfCrowd, showsAlong, sizeOfSort, sortOfCrowd } from '../../kit/looks/crowds.ts';
 import { rowsOfStretch } from '../../kit/templates/crowd/chip.ts';
 import { bytesOfStretch, bytesOfTrees, type Stretch } from '../../kit/templates/crowd/packed.ts';
@@ -10,6 +11,7 @@ import { STRAY } from './cover.ts';
 import { heightsRestOn } from './heights.ts';
 import { cornersOf, lengthOf } from './lines.ts';
 import { groundsOn, type Lying, placeOn, surenessOf } from './lying.ts';
+import { leftOut, QUARTERS, quartersThere, quarterThere } from './quarters.ts';
 import { stretchesAlong } from './ways.ts';
 
 /*
@@ -70,11 +72,28 @@ function crowdsOf(lying: Lying): readonly Stay[] {
     const look = numberOfCrowd(crowd.look);
     // The kit has no such thing, so there is nothing to draw.
     if (look === undefined) return [];
-    const own = Uint8Array.of(look, 0, 0, 0, 0);
     return crowd.groups.flatMap((group) => {
-      const life = group.life ?? crowd.life ?? lying.life;
-      const some = 'stand' in group ? grovesOf(lying, group.stand) : filesOf(lying, crowd, group, look);
-      return some.map((one): Stay => ({ ...one, life, sure, own }));
+      const [life, there] = [group.life ?? crowd.life ?? lying.life, group.there ?? crowd.there];
+      const stays = (some: readonly Some[], { life: own, out }: Lasting): Stay[] => {
+        const whole = own === life ? {} : { whole: life };
+        return some.map((one) => ({
+          ...one,
+          life: own,
+          ...whole,
+          sure,
+          own: Uint8Array.of(look, out, 0, 0, 0),
+        }));
+      };
+      if ('along' in group) {
+        const { some, chance } = filesOf(lying, crowd, group, look);
+        const lasts = some.length > 0 ? quartersThere(there, life, chance) : [];
+        return lasts.flatMap(({ many, life }) => stays(some, { life, out: leftOut(many) }));
+      }
+      return grovesOf(group.stand, there !== undefined).flatMap(({ trees, chance, before }) => {
+        const lives = quarterThere(quartersThere(there, life, chance), before);
+        const grove = lives.length > 0 ? [groveOf(lying, trees.toSorted(byStrip))] : [];
+        return lives.flatMap((life) => stays(grove, { life, out: 0 }));
+      });
     });
   });
   CROWDS.set(lying, stays);
@@ -83,21 +102,40 @@ function crowdsOf(lying: Lying): readonly Stay[] {
 
 type Some = Pick<Stay, 'way' | 'facing' | 'height' | 'size' | 'reach' | 'shape'>;
 
-/** Trees, those of about one height in each square of the ground together. */
-function grovesOf(lying: Lying, trees: readonly Stood[]): Some[] {
-  const squares = new Map<string, Stood[]>();
+/** For how long some of them are there, and which of every four are not among them, by `leftOut`. */
+interface Lasting {
+  readonly life: Life;
+  readonly out: number;
+}
+
+interface Grove {
+  readonly trees: readonly Stood[];
+  /** A number from 0 up to less than 1 that its square has by chance. */
+  readonly chance: number;
+  /** How many of the four quarters of the trees there come before this one. */
+  readonly before: number;
+}
+
+/**
+ * Trees, those of about one height in each square of the ground together. Where they come by shares, those of each quarter
+ * are a grove of their own. Which quarter a tree belongs to follows from its place.
+ */
+function grovesOf(trees: readonly Stood[], isByShares: boolean): readonly Grove[] {
+  const groves = new Map<string, Grove & { readonly trees: Stood[] }>();
   for (const tree of trees) {
     const [east, north, high] = tree;
     const square = [
       Math.floor(east / SQUARE),
       Math.floor(north / SQUARE),
       HIGHER.filter((height) => high >= height).length,
-    ].join();
-    const others = squares.get(square);
-    if (others) others.push(tree);
-    else squares.set(square, [tree]);
+    ];
+    const before = isByShares ? Math.floor((QUARTERS * mixed(tree, 1).late) / 256) : 0;
+    const key = [...square, before].join();
+    const others = groves.get(key);
+    if (others) others.trees.push(tree);
+    else groves.set(key, { trees: [tree], chance: mixed(square, 1).late / 256, before });
   }
-  return [...squares.values()].map((trees) => groveOf(lying, trees.toSorted(byStrip)));
+  return [...groves.values()];
 }
 
 /** From strip to strip, there along one and back along the next. */
@@ -126,20 +164,28 @@ function groveOf(lying: Lying, trees: readonly Stood[]): Some {
   return { way, facing, height, size, reach: reach + 1, shape: { bytes, faces: Math.ceil(told.length / 2) } };
 }
 
-/** Things along a line, in stretches that are not too long. Files that chance leaves empty are left out. */
-function filesOf(lying: Lying, { name }: GroundCrowd, file: File, look: number): Some[] {
+/**
+ * Things along a line, in stretches that are not too long. Files that chance leaves empty are left out. With them comes a
+ * number from 0 up to less than 1 that the line has by chance, and that has nothing to do with who is there.
+ */
+function filesOf(
+  lying: Lying,
+  { name }: GroundCrowd,
+  file: File,
+  look: number,
+): { readonly some: readonly Some[]; readonly chance: number } {
   const sort = sortOfCrowd(look);
-  if (!sort) return [];
+  if (!sort) return NOBODY;
   const { along, bends, aside, apart, speed = 0 } = file;
   const line = cornersOf(along, { bends, isClosed: false, most: lying.ground.detail * STRAY });
   const long = lengthOf(line);
-  const chance = chanceOf(name, along, speed);
+  const { early: chance, late } = chanceOf(name, along, speed);
   // Where a line is shorter than the way from one to the next, only some lines have anybody. Chance says which.
   const files = aside.flatMap((aside, at) => {
     const many = Math.floor(long / apart + ((chance + at * 97) % 256) / 256);
     return many > 0 ? [{ aside, many }] : [];
   });
-  if (files.length === 0) return [];
+  if (files.length === 0) return NOBODY;
   const size = sizeOfSort(sort);
   const high = sort.measures === 'its own' ? 0 : sort.measures[2];
   const wide = Math.max(...aside.map(Math.abs)) + size;
@@ -147,7 +193,7 @@ function filesOf(lying: Lying, { name }: GroundCrowd, file: File, look: number):
   const isRound = first[0] === last[0] && first[1] === last[1];
   const rounds = speed > 0 ? roundsADay(long, speed) : 0;
   const longest = Math.min(LONGEST, Math.max(SHORTEST, TIMES_LONG * size));
-  return stretchesAlong(lying, line, { longest, shows: showsAlong(sort) }).map(
+  const some = stretchesAlong(lying, line, { longest, shows: showsAlong(sort) }).map(
     ({ corners, ...stretch }): Some => {
       const middle = middleOf(corners);
       const height = lying.heightAt(middle);
@@ -170,7 +216,10 @@ function filesOf(lying: Lying, { name }: GroundCrowd, file: File, look: number):
       return { way, facing, height, size, reach: reach + 1, shape: { bytes: bytesOfStretch(shape), faces } };
     },
   );
+  return { some, chance: late / 256 };
 }
+
+const NOBODY = { some: [], chance: 0 };
 
 /** The middle of the box round some places. */
 function middleOf(places: readonly Offset[]): Offset {
@@ -187,16 +236,26 @@ function middleOf(places: readonly Offset[]): Offset {
 /** Any whole number under this one times the other is still told to the last digit. */
 const [PRIME, TIMES] = [2_147_483_647, 48_271];
 
+/** Two numbers from 0 to 255 that something has by chance. Neither follows from the other. */
+interface Chances {
+  readonly early: number;
+  readonly late: number;
+}
+
 /**
- * A number from 0 to 255 that a line has by chance. It goes by the line itself and by the name of its crowd, so it does not
- * change when another line is taken out of the recipe.
+ * What a line has by chance. It goes by the line itself and by the name of its crowd, so it does not change when another
+ * line is taken out of the recipe.
  */
-function chanceOf(name: string, along: readonly Offset[], speed: number): number {
+function chanceOf(name: string, along: readonly Offset[], speed: number): Chances {
   const letters = Array.from(name, (letter) => letter.codePointAt(0) as number);
   const [first, last] = [along[0] as Offset, along.at(-1) as Offset];
-  let mixed = 1 + along.length;
-  for (const number of [...letters, ...first, ...last, speed].map((number) => Math.round(number * 10))) {
+  return mixed([...letters, ...first, ...last, speed], 1 + along.length);
+}
+
+function mixed(numbers: readonly number[], first: number): Chances {
+  let mixed = first;
+  for (const number of numbers.map((number) => Math.round(number * 10))) {
     mixed = ((((mixed + number) % PRIME) + PRIME) * TIMES) % PRIME;
   }
-  return Math.floor(mixed / 4096) % 256;
+  return { early: Math.floor(mixed / 2 ** 12) % 256, late: Math.floor(mixed / 2 ** 20) % 256 };
 }

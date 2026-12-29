@@ -1,5 +1,5 @@
 import { type StaysPage, secondsBetween } from '../../contract/lives.ts';
-import { addSpan, compareDates, type ExactDate, isDuring, spanOf } from '../../contract/time/dates.ts';
+import { compareDates, type ExactDate, isDuring, rightBefore } from '../../contract/time/dates.ts';
 import { isStill } from '../../contract/time/pace.ts';
 import type { View, Window } from '../../contract/view.ts';
 import type { Known } from '../plan/known.ts';
@@ -94,15 +94,13 @@ function besideInTime(known: Known, window: Window, view: View, standing: Asked)
   const near = pagesOn(standing, isNear).map(({ page }) => page);
   const pages = near.toSorted((a, b) => gapTo(a, date) - gapTo(b, date));
   const [here, next] = [lives.pieces[piece], lives.pieces[piece + 1]];
-  const dates = [...(here && piece > 0 ? [addSpan(here, ONE_BACK)] : []), ...(next ? [next] : [])];
+  const dates = [...(here && piece > 0 ? [rightBefore(here)] : []), ...(next ? [next] : [])];
   const beside = dates.flatMap((date) => {
     const all = standingOn(known, { ...view, date }, window, [ball]);
     return all.filter((one) => one.lives === lives);
   });
   return [...pages.map(needOf), ...directoryOf(beside)];
 }
-
-const ONE_BACK = spanOf(-1n);
 
 /** How many seconds lie between a date and the dates that a page serves. */
 function gapTo({ dates: { from, to } }: StaysPage, date: ExactDate): number {

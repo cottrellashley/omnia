@@ -7,7 +7,7 @@ import type { ExactDate } from '../../contract/time/dates.ts';
 import type { World } from '../../contract/world.ts';
 import { isDuring } from './exists.ts';
 import { divide, exactly, type Fraction, minus, plus, precise, times, toNumber } from './precise.ts';
-import { dateIn, inOne } from './time.ts';
+import { dateInFinest, inFinest, isBefore } from './time.ts';
 
 /* Whose ground it is that something lies on, and what that body is at a date. */
 
@@ -113,7 +113,7 @@ export function ballAt(world: World, body: Id, date: ExactDate): Ball | undefine
     const isThere = part.of === body && (!part.life || isDuring(part.life, date));
     return isThere && part.kind === 'body' ? part.phases : [];
   });
-  const at = phases.findLastIndex((phase) => !phase.date || inOne(phase.date.date) <= inOne(date));
+  const at = phases.findLastIndex((phase) => !phase.date || !isBefore(date, phase.date.date));
   const [phase, from] = [phases[at], phases[at - 1]];
   if (!phase) return undefined;
   const share = shareOf(phase, date);
@@ -171,10 +171,10 @@ function lightOf({ light }: Phase): Pick<Ball, 'light'> {
 /** How much of the way to a phase is done at a date. Where that takes no time, all of it is. */
 function shareOf({ date: start, takes }: Phase, date: ExactDate): Fraction {
   if (!start || !takes) return { over: 1n, under: 1n };
-  return { over: inOne(date) - inOne(start.date), under: inOne(takes) };
+  return { over: inFinest(date) - inFinest(start.date), under: inFinest(takes) };
 }
 
 /** The instant at which a body has come to a phase. */
 export function comeTo({ date, takes }: Phase): ExactDate | undefined {
-  return date && dateIn(inOne(date.date) + (takes ? inOne(takes) : 0n));
+  return date && dateInFinest(inFinest(date.date) + (takes ? inFinest(takes) : 0n));
 }

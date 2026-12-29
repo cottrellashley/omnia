@@ -36,6 +36,7 @@ export function randomViews(seed: bigint, count: number): View[] {
   const date = (): ExactDate => ({
     day: whole(-5_100_000_000_000, 1_000_000),
     nanoseconds: whole(0, 86_400_000_000_000),
+    ...(isSo() && { finer: `${'0'.repeat(whole(0, 40))}${whole(1, 10_000) * 10 + whole(1, 10)}` }),
   });
   return Array.from({ length: count }, () => {
     const isPlace = isSo();

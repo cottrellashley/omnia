@@ -1,11 +1,11 @@
 """Buildings out of outlines and a few numbers. Whatever a map does not say follows from what is usual in the region."""
 
 import hashlib
-from collections import defaultdict
 
 import numpy as np
 import shapely
 
+from parts import Parts
 from plane import chance
 from raw import corners, numbers, polygons, words
 
@@ -43,9 +43,6 @@ COVERS = "bridge_structure roof carport".split()
 SMALL = "garage shed garages shelter roof".split()
 TALL = "church cathedral mosque temple".split()
 
-# A building is told by its parts where these cover more than this share of it.
-TOLD_BY_PARTS = 0.6
-
 # A house in a row has a front of fewer metres than this.
 NARROW = 12
 
@@ -53,7 +50,7 @@ NARROW = 12
 def buildings_of(square, heights, habits, years=None):
     """The buildings of a square as records of a recipe, the styles that they use, and a few counts of what was found."""
     raw = square.raw
-    solids, counts = solids_of(square, years)
+    solids, counts = solids_of(square, habits, years)
     whose, area = solids["whose"], shapely.area(solids["shape"])
     if not len(area):
         return {}, [], counts
@@ -136,7 +133,7 @@ def dated_in(square, years):
     return years.intervals.keys() & {*whole["id"], *parts["building_id"]}
 
 
-def solids_of(square, years=None):
+def solids_of(square, habits, years=None):
     """Each building, or the parts that stand for it: the shape, what a map says of it, and whose it is."""
     raw = square.raw
     whole, held = square.own("building", "id", "class", "subtype", *COLUMNS)
@@ -144,18 +141,16 @@ def solids_of(square, years=None):
     number = {name: at for at, name in enumerate(held["id"])}
     owner = np.array([number.get(name, -1) for name in of_parts["building_id"]], int)
     whole, parts = shapely.make_valid(whole), shapely.make_valid(parts)
-
-    low = ~(numbers(of_parts["min_height"]) >= 8) & ~(numbers(of_parts["min_floor"]) > 2)
-    by_owner = defaultdict(list)
-    for at in np.flatnonzero((owner >= 0) & low):
-        by_owner[owner[at]].append(at)
-    share = np.zeros(len(whole))
-    for at, its in by_owner.items():
-        share[at] = shapely.area(shapely.union_all(parts[its])) / max(shapely.area(whole[at]), 1)
-
-    is_told = share < TOLD_BY_PARTS
     above = [~np.asarray(table["is_underground"], dtype=bool) for table in (held, of_parts)]
-    keep, keep_parts = np.flatnonzero(is_told & above[0]), np.flatnonzero(above[1])
+
+    begins, ends = stands_of(of_parts, habits)
+    _, high = stands_of(held, habits)
+    near = lambda part: beside(raw, parts[part], of_parts["building_id"][part], habits)
+    fitted = Parts(whole, high, parts, begins, ends, np.where(above[1], owner, -1), habits.floor, near)
+    whole, is_podium, moved = fitted.outlines, fitted.is_podium, fitted.begins != begins
+    held["height"][is_podium], held["roof_shape"][is_podium] = fitted.high[is_podium], "flat"
+    of_parts["min_height"][moved] = fitted.begins[moved]
+    keep, keep_parts = np.flatnonzero(~fitted.is_told & above[0]), np.flatnonzero(~fitted.is_inside & above[1])
     # A part whose building nobody has drawn is one of its own.
     own = np.where(owner[keep_parts] < 0, len(whole) + keep_parts, owner[keep_parts])
     whose = np.concatenate([keep, own])
@@ -199,11 +194,33 @@ def solids_of(square, years=None):
     solids["in_summer"] = in_summer[place]
     counts = {
         "buildings in the data": len(whole),
-        "buildings told by their parts": int((~is_told).sum()),
+        "buildings told by their parts": int(fitted.is_told.sum()),
+        "buildings that are the podium of their parts": int(is_podium.sum()),
+        "buildings that make room for a lower part": int(fitted.is_cut.sum()),
+        "parts that lie inside of their building": int(fitted.is_inside.sum()),
         "solids": len(shape),
         "of these parts": int((place >= len(keep)).sum()),
     }
     return {"shape": shape, "whose": whose, **solids}, counts
+
+
+def stands_of(table, habits):
+    """At which height each shape of a table begins, and at which it ends. NaN is an end that nobody has told."""
+    foot, top, below, floors = (numbers(table[name]) for name in ("min_height", "height", "min_floor", "num_floors"))
+    begins = np.nan_to_num(np.where(np.isnan(foot), below * habits.floor, foot))
+    return begins, np.where(np.isnan(top), floors * habits.floor + 1, top)
+
+
+def beside(raw, shape, own, habits):
+    """What stands close to a part and belongs to other buildings: the shapes, and where each begins and ends."""
+    west, south, east, north = shapely.bounds(shape)
+    found = []
+    for name, whose in (("building", "id"), ("building_part", "building_id")):
+        shapes, held = raw.near(name, (west - 1, south - 1, east + 1, north + 1), whose, *COLUMNS)
+        is_other = (held[whose] != own) & ~np.asarray(held["is_underground"], dtype=bool)
+        begins, ends = stands_of(held, habits)
+        found.append((shapely.make_valid(shapes)[is_other], begins[is_other], ends[is_other]))
+    return [np.concatenate(columns) for columns in zip(*found)]
 
 
 def tops_of(solids, area, habits, luck):
@@ -312,7 +329,7 @@ def roof_looks(solids, shape, sort):
 
 def style_of(name, sort, look, shape, step, habits):
     wall = habits.walls[sort]
-    material = {"gravel": "gravel", "grass": "earth", "metal": "steel", "shingles": "bitumen"}[look]
+    material = {"gravel": "gravel", "grass": "turf", "metal": "steel", "shingles": "bitumen"}[look]
     style = {
         "name": name,
         "walls": sort,

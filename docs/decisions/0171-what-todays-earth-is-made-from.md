@@ -25,6 +25,15 @@
 
 **A fact beats a rule, always.** Each fact that is added later makes a place truer, and nothing else has to be changed.
 
+### A building that is told in parts
+
+A map gives one height for a building, and most often that is the height of its highest part. Of some it tells the parts as well, each with an outline and a height of its own, and with the height at which it begins. Drawn as they come, the Empire State Building vanishes in a slab 381 m high and as wide as its plot, and the top of a tower hangs in the air. So `tools/gather/parts.py` fits the two to each other.
+
+- **Parts that cover most of an outline stand for it.** Six tenths of it are enough.
+- **Otherwise the outline gives way** wherever a part says that the building is lower there. What a part says that the outline says too is left out.
+- **Over 100 m, the parts are the towers.** Where they reach nearly as high as the building does, all the rest of the plot is what they stand on. It is as high as its lowest part says, or five floors.
+- **What hangs is set on something.** A part goes down to what lies under it, or to the ground. An ornament, a thin plate, and a bridge between two towers stay where they are.
+
 ### A way of building
 
 What differs from one part of the world to another is told by a way of building. It is a list of numbers and names, and no code. [D-0029](0029-the-laws-are-authored-once.md) says how one is chosen for a place. The trial showed what each has to hold:
@@ -75,7 +84,7 @@ No outside data goes into this repository until the owner has answered. *[D-0210
 ## What it gives up
 
 - A place looks like its kind, and not like itself, wherever nobody has mapped more than outlines.
-- Famous buildings come out as plain ones. Each needs a model of its own, or its parts on the map. In a square of 41 km round lower Manhattan the map holds 21,784 such parts for 1.85 million buildings. Round Cusco it holds 6 for 75,178.
+- Famous buildings come out as plain ones where the map has no parts of them. Each of those needs a model of its own. In a square of 41 km round lower Manhattan the map holds 21,784 such parts for 1.85 million buildings. Round Cusco it holds 6 for 75,178.
 - **Under a dense city without a survey the ground comes out too high.** In the trial the rule that was to take the roofs away left the Financial District of New York up to 80 m too high. On the survey it stands right. In Cusco, a town of low houses, nothing of it shows in the picture.
 - Whoever writes a way of building decides how a part of the world looks. That needs somebody who knows it.
 - The sources have dates of their own. A house that was built last month is missing.
@@ -89,3 +98,4 @@ No outside data goes into this repository until the owner has answered. *[D-0210
 - One recipe with another way of building gives another town, and no line of code differs.
 - The average colour of a square kilometre that is made by rule is held against the satellite's.
 - A place that was not used for the trial is cooked without a change of the rules, and is looked at.
+- `tools/gather/test_gather.py` builds a tower, a slab, a bridge and a roof on posts out of parts, and asks what stands where. On the map of New York the rules change 370 buildings. Midtown, Wall Street and Queens were looked at in pictures.
