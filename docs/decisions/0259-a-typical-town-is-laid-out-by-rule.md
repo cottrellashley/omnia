@@ -23,7 +23,7 @@
 
 **8. All of it is typical.** Its evidence says so, and so do its lines in the picture. The recipe comes from general knowledge of the history of building. No source was looked up for a single line of it.
 
-**9. The Earth has 173 sorts of houses in 83 styles, and 57 plans.** They cover the 22 regions of the United Nations from 9500 BC to today.
+**9. The Earth has 175 sorts of houses in 84 styles, and 57 plans.** They cover the 22 regions of the United Nations from 9500 BC to today.
 
 **10. A house has the wall of its own age and place.** The kit drew the walls of New York, and those have shops, iron stairs and boxes that cool the air. So it has three more sorts (`kit/looks/walls.ts`). One is a frame of dark timber with plaster between its beams. One is a plain wall with a window in every bay and a door of wood. The third stands over shops, and has neither iron nor boxes. Iron stairs are left to the brick houses of North America, and boards to houses of wood.
 

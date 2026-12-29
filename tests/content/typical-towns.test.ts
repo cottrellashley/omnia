@@ -787,6 +787,34 @@ describe('no part of the world and no age is without houses', () => {
   });
 });
 
+describe('an old house stays until another one takes its place', () => {
+  test.for(rules.regions)('%s', (region) => {
+    const [at, coldest, warmest, rain] = PLACES[region] as readonly [Pair, number, number, number];
+    const town = laid(
+      {
+        at,
+        region,
+        climate: [coldest, warmest, rain],
+        grew: grew([1000, 200], [1500, 1300], [1850, 4000], [1900, 9000], [2020, 25_000]),
+        year: 2020,
+      },
+      23,
+    );
+    // The part that was built between 1300 and 1500, whose narrow plots have no room for most houses of today.
+    const suited = suitedIn(rules.houses, town.town.of);
+    const quarters = town.quartersIn({ left: 900, right: 1150, low: -125, high: 125 });
+    const manyIn = (year: number) => {
+      const asked = { from: dayOf(year), to: dayOf(year) + 1 };
+      return quarters.flatMap((quarter) => {
+        const blocks = quarter.blocks.filter(({ isSquare }) => !isSquare);
+        return blocks.flatMap((block) => housesIn(town.town, quarter, block, suited, styles, asked));
+      }).length;
+    };
+    const [then, now] = [manyIn(1900), manyIn(2020)];
+    expect(now).toBeGreaterThan(0.9 * then);
+  });
+});
+
 describe('all the towns of the table', () => {
   let all: readonly TownHere[] = [];
 

@@ -59,6 +59,11 @@ but(houses, 'town house with a plastered front', until='1915')
 also(houses, 'town house with a plastered front', name='town house with a plastered front overseas', parts='south america|central america|caribbean', until='1950', much='4', **{'from': '1860'})
 also(houses, 'great block of flats', name='great block of flats overseas', parts='south america', until='1940', where='centre', much='4', **{'from': '1890'})
 REACH |= {'great block of flats': (1200, 1000000), 'great block of flats overseas': (2500, 1000000)}
+# Every house of today in Europe stood free, and none of them has room on a narrow plot of an old town. So nothing followed
+# there on what grew old.
+also(houses, 'shop and office of the last century', name='town house of today in Europe', parts='northern europe|western europe|southern europe', where='centre|town', walls='punched', made_of='brick and plaster', colour_of_walls='#d9cdb8',
+    roof='gabled', cover_of_roof='tiles', colour_of_roof='#8a5745', wide_from='6', wide_to='14', deep_from='9', deep_to='15', floors_from='3', floors_to='6', much='2', until='2100', **{'from': '1948'})
+also(houses, 'town house of today in Europe', name='town house of today in the east of Europe', parts='eastern europe', made_of='concrete and plaster', colour_of_walls='#cfc3ad', roof='flat', cover_of_roof='gravel', colour_of_roof='#8f8b84', floors_to='7', **{'from': '1930'})
 # Houses of timber with rooms that jut out: the Balkans, then the west and the north-east of Anatolia. None in the south of Italy.
 but(houses, 'timber house with a room that juts out', parts='southern europe|eastern europe', box='18.3 39 29.9 44.3', much='8')
 also(houses, 'timber house with a room that juts out', name='timber house of Anatolia with a room that juts out', parts='western asia', box='26 36.7 36.8 42.5')
