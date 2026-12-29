@@ -43,6 +43,7 @@ describe('a town in which clusters stand in for the houses', { timeout: 60_000 }
 
   interface Shown extends Told {
     readonly sunk: number;
+    readonly standsFor: number | undefined;
   }
 
   /** What a picture shows, by number, and from which size on things come out in it. */
@@ -50,10 +51,10 @@ describe('a town in which clusters stand in for the houses', { timeout: 60_000 }
     const { stays } = readOf(on.known(), viewOf(look, year), [ballFrom(on.ball, look)]);
     const shown = new Map<number, Shown>();
     for (const { pages } of stays) {
-      for (const { page, reached, sunk, least } of pages) {
+      for (const { page, reached, sunk, standsFor, least } of pages) {
         for (const told of on.pages.get(page)?.told ?? []) {
           if (told.start <= reached && reached < told.end && told.size >= least) {
-            shown.set(told.number, { ...told, sunk });
+            shown.set(told.number, { ...told, sunk, standsFor });
           }
         }
       }
@@ -72,7 +73,9 @@ describe('a town in which clusters stand in for the houses', { timeout: 60_000 }
       const look = lookFrom(10 ** lots.between(2, 4.3));
       const { shown, comesOut } = shownIn(look, lots.whole(BUSIEST.from, BUSIEST.to));
       const isFull = HOUSE >= 2 * comesOut;
-      for (const [number, { sunk }] of shown) {
+      for (const [number, { sunk, standsFor }] of shown) {
+        // A page says whether its stays stand in for others, because those are drawn on them.
+        expect(standsFor).toBe(isStandIn(number) ? HOUSE : undefined);
         if (number >= 2 * FURTHER) continue;
         const isHouse = number < FURTHER;
         const other = shown.get(isHouse ? number + FURTHER : number - FURTHER);

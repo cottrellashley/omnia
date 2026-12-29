@@ -187,7 +187,7 @@ fn fill(drawn: Drawn) -> Filled {
   let sort = sort_of(face);
   let dress = dress_of(stay.high, stay.own);
   var painted: Painted;
-  if !CLOSE && (drawn.of_whom.z & STANDS_IN) != 0 {
+  if !CLOSE && (drawn.of_whom.z & STANDS_IN) != 0 && houses_show(drawn.middle.z, area_of(solid)) {
     painted = block_there(drawn, solid, dress, mat2x3f(across, down));
   } else if sort == WALL || sort == BARE_WALL {
     painted = wall_there(drawn, solid, dress, mat2x3f(across, down));
@@ -270,8 +270,7 @@ fn block_there(drawn: Drawn, solid: Solid, dress: Dress, moves: mat2x3f) -> Pain
   rows.seed = seed_of(solid);
   rows.high = walls_end(solid);
   rows.pixel = length(moves[0]);
-  // A block that covers more ground than any in a town has larger buildings on it.
-  rows.large = clamp(sqrt(area_of(solid) / A_BLOCK), 1, 2.4);
+  rows.large = large_by(area_of(solid));
   let pixels = min(eye.pixels.x, eye.pixels.y);
   rows.pen = clamp(pixels / PENS, 1, 3.4);
   rows.inked = eye.inked * ink_of_things(drawn.middle.z * pixels);
@@ -282,8 +281,6 @@ fn block_there(drawn: Drawn, solid: Solid, dress: Dress, moves: mat2x3f) -> Pain
   }
   return roofs_of_block(on_roof(drawn, solid, dress, moves), rows, runs);
 }
-// In square metres.
-const A_BLOCK = 18000.0;
 // A wall belongs to the house that stands so many metres behind it.
 const INSIDE = 1.0;
 

@@ -39,7 +39,7 @@ The rules stand as code in `kit/shaders/drawn.wgsl`, and their numbers in `kit/l
 | More than 1,900 km | A globe as a camera sees it, with its air and the shine on its seas |
 | 1,900 to 640 km | The globe lays itself flat and becomes a drawing, in one movement |
 | 640 to 40 km, from a satellite | Coasts, rivers, main roads, hills, woods, and towns as a wash. The eye leans back |
-| 40 to 5 km, from a plane | Streets and bridges. Towers first, then every building, as plain blocks |
+| 40 to 5 km, from a plane | Streets and bridges. Towers first, then the houses, as whole blocks that show their roofs and yards ([D-0247](decisions/0247-a-block-shows-the-roofs-of-its-houses.md)) |
 | 5 km to 150 m, as an eagle | Whole buildings with their windows, what stands on their roofs, trees and cars |
 | 150 to 10 m | One building with its frames, sills, stairs and bricks |
 | 10 m to 80 cm | The wall itself, one brick beside the other. From 4.3 m on the drawing goes back into natural light |
@@ -256,6 +256,7 @@ None of this is a time. The reads are counted, and the bytes come from real plac
 ## How the rules are tested
 
 - `tests/kit/walls.chip.test.ts` holds a wall close by against a slow way, and proves that nothing jumps on the way to it.
+- `tests/kit/rows.chip.test.ts` holds the roofs on a block seen from afar against a walk in small steps, and against a picture with sixteen times as many pixels.
 - `tests/kit/drawn.chip.test.ts` asks the functions of `kit/shaders/drawn.wgsl` on the software chip. A wash keeps its hue, shade is never black and never grey, night is darker than day, and a line comes with the step in depth and never goes with a greater one.
 - **Whether lines hold still** is for gate 20 ([gates](gates.md)). The view is parallel, so the picture of one moment can be laid exactly over the picture of the next. What is left over is what the lines have moved.
 - **Whether it is beautiful** no test can say. That is for the owner's eye ([gates](gates.md), "The owner's gates").
