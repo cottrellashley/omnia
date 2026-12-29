@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { misnamed } from '../../tools/verify/test-files.ts';
-import { holding } from './repositories.ts';
+import { here, holding } from './repositories.ts';
 
 const TEST = "import { expect, test } from 'vitest';\n\ntest('one is one', () => expect(1).toBe(1));\n";
 const DRAWS = "import { startBrowser } from '../../tools/browser/browser.ts';\n";
@@ -37,4 +37,12 @@ test('a sound name is let through, and so is a file that only helps', () => {
     'docs/page.md': TEST,
   };
   expect(misnamed(holding(files))).toEqual([]);
+});
+
+test('the files that draw with one and the same page go on with the one that is open', () => {
+  const draw = here.files.filter((path) => /^tests\/draw\/.*\.chip\.test\.ts$/.test(path));
+  const onThatPage = draw.filter((path) => here.text(path).includes("from './drawn.ts'"));
+  expect(onThatPage.length).toBeGreaterThan(1);
+  // The software chip takes about 20 s to build all that draws, for each page anew.
+  expect(onThatPage.filter((path) => !here.text(path).includes("from './kept.ts'"))).toEqual([]);
 });
