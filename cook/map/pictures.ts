@@ -281,8 +281,11 @@ async function timesOf(
       (least) => timesAsFolded(own, least),
       async (folded) => {
         const header = headerOf(head, tile);
-        if ((await weightOf(header, folded)) > MOST_OF_TIMES) return false;
-        return !beside || (await weightOf(header, partAt(beside, at), folded)) <= MOST_BESIDE;
+        const isLittle = (await weightOf(header, folded)) <= MOST_OF_TIMES;
+        if (!beside) return isLittle;
+        // What the ground leaves over may all go to what changes in it.
+        const both = await weightOf(header, partAt(beside, at), folded);
+        return both <= (isLittle ? MOST_BESIDE : MOST_BYTES);
       },
     );
   });
@@ -324,7 +327,7 @@ async function foldedIn(
 
 /** A page with a picture may take so many bytes over the line, so that there is still some room for the layers over it. */
 const MOST_BYTES = 0.9 * limits.content.tile.aboutKB * 1000;
-/** What changes in a tile may take so many of them. */
+/** What changes in a tile may take so many of them, and more where the ground leaves some over. */
 const MOST_OF_TIMES = 0.2 * limits.content.tile.aboutKB * 1000;
 /** And so many a page may take where its ground was folded before, and cannot be made any lighter. */
 const MOST_BESIDE = 0.98 * limits.content.tile.aboutKB * 1000;

@@ -1,5 +1,6 @@
-import { expect, test } from 'vitest';
-import { light, lookedUp, sheetsOf } from './sheets.ts';
+import { describe, expect, test } from 'vitest';
+import { depthOf, floorOf, mudOf } from '../../contract/ground-by-date.ts';
+import { changesOf, light, lookedUp, sheetsOf } from './sheets.ts';
 
 /*
  * The maps of the planets and moons lie the right way round. One that is turned, mirrored or stood on its head looks as
@@ -114,6 +115,67 @@ test('the Earth has its land and its sea where they are', () => {
   for (const [name, [lon = 0, lat = 0]] of Object.entries({ ...sea, ...also })) {
     expect(isLand(lon, lat), name).toBe(false);
   }
+});
+
+describe('the sea of the Earth', () => {
+  const sheets = changesOf('earth', 4);
+  const depth = (lon: number, lat: number) => depthOf(Math.round(lookedUp(sheets, lon, lat, 2)[2] as number));
+
+  test('is as deep over its shelves as the charts say, however muddy it is', () => {
+    const charted = {
+      'East China Sea': [124, 30, 61],
+      'Yellow Sea': [123.5, 34, 71],
+      'the north of the Yellow Sea': [122.5, 38, 48],
+      'Irish Sea': [-5, 54, 60],
+      'English Channel': [-1.5, 50.2, 57],
+      'Dogger Bank': [2.5, 54.7, 21],
+      'Bering Strait': [-170, 65, 48],
+      'the shelf of the Sunda islands': [107, 2, 64],
+      'the shelf before New York': [-73, 40, 49],
+      'the edge of that shelf': [-72.5, 39.5, 111],
+    };
+    for (const [name, [lon = 0, lat = 0, metres = 0]] of Object.entries(charted)) {
+      expect(Math.abs(depth(lon, lat) - metres), name).toBeLessThan(5 + 0.1 * metres);
+    }
+  });
+
+  test('leaves no lake and no basin below its own pass dry when it falls', () => {
+    const own = {
+      'Lake Victoria': [33, -1.2],
+      'Lake Superior': [-87.5, 47.6],
+      Baikal: [107.5, 53],
+      'the north of the Caspian': [50.5, 45.5],
+      'Black Sea': [34, 43.3],
+      'the middle of the Baltic': [19.8, 57.5],
+    };
+    for (const [name, [lon = 0, lat = 0]] of Object.entries(own)) {
+      expect(depth(lon, lat), name).toBeGreaterThan(150);
+    }
+  });
+
+  test('shows its floor over the banks of the Bahamas, and is brown where great rivers bring mud', () => {
+    const number = (lon: number, lat: number) => lookedUp(sheets, lon, lat, 2)[1] as number;
+    const [banks, rivers] = [
+      { 'the Great Bank': [-78.2, 24.2], 'the Little Bank': [-78.3, 27.1] },
+      { Yangtze: [122.3, 31.3], Amazon: [-49.5, 1.5], Ganges: [90, 21.6], 'La Plata': [-57, -35] },
+    ];
+    for (const [name, [lon = 0, lat = 0]] of Object.entries(banks)) {
+      expect(floorOf(number(lon, lat)), name).toBeGreaterThan(0.1);
+      expect(mudOf(number(lon, lat)), name).toBeLessThan(0.01);
+    }
+    for (const [name, [lon = 0, lat = 0]] of Object.entries(rivers)) {
+      expect(mudOf(number(lon, lat)), name).toBeGreaterThan(0.2);
+      expect(floorOf(number(lon, lat)), name).toBeLessThan(0.01);
+    }
+    // The open sea is as dark as deep water is.
+    for (const [lon, lat] of [
+      [-60, 25],
+      [124, 34],
+      [150, 10],
+    ] as const) {
+      expect(Math.abs(number(lon, lat) - 128)).toBeLessThan(12);
+    }
+  });
 });
 
 test('Io has the red ring of Pele round a paler middle, and the dark lake of Loki', () => {

@@ -2,7 +2,15 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parseAllDocuments } from 'yaml';
 import { GUTTER } from '../../contract/grids.ts';
-import { ACROSS_COLOUR, BYTES_IN_PICTURE, fromFolded } from '../../contract/pictures.ts';
+import {
+  ACROSS_COLOUR,
+  ACROSS_GROUND,
+  asFolded,
+  BYTES_IN_PICTURE,
+  BYTES_IN_SMOOTH_TIMES,
+  BYTES_IN_TIMES,
+  fromFolded,
+} from '../../contract/pictures.ts';
 import { type Direction, FACES, TILE_PIXELS } from '../../contract/tiles.ts';
 import { type FoldedTile, tilesInFolded } from '../../cook/map/folded.ts';
 
@@ -19,28 +27,62 @@ interface SheetTold {
   readonly across: number;
   readonly up: number;
   readonly folded: string;
+  readonly times?: string;
   /** From which year to which it is seen. The usual look has none. */
   readonly life?: { readonly start?: number; readonly end?: number };
 }
 
 export interface Sheet extends SheetTold {
-  /** The colours of its tiles, in rows from the top down. */
+  /** What its tiles tell, four numbers for a pixel, in rows from the top down. */
   readonly tiles: readonly Uint8Array[];
 }
 
 /** The sheets of a body at one level: those of its usual look, or those that belong to a year alone. */
 export function sheetsOf(body: string, wanted: number, year?: number): readonly Sheet[] {
+  return toldOf(body, wanted, year).map((told) => {
+    const tiles = tilesIn(told, told.folded, [BYTES_IN_PICTURE]);
+    return {
+      ...told,
+      tiles: tiles.map((tile) => (tile && fromFolded(tile).value?.colour) ?? new Uint8Array()),
+    };
+  });
+}
+
+/** What changes with the date in the sheets of the usual look of a body at one level. */
+export function changesOf(body: string, wanted: number): readonly Sheet[] {
+  // It follows after the ground of its tile, so it is read behind one that says nothing.
+  const [colour, ground] = [ACROSS_COLOUR, ACROSS_GROUND].map((across) => new Uint8Array(4 * across ** 2));
+  const before = asFolded({
+    colour: colour as Uint8Array<ArrayBuffer>,
+    ground: ground as Uint8Array<ArrayBuffer>,
+  });
+  return toldOf(body, wanted).map((told) => {
+    const tiles = tilesIn(told, told.times ?? '', [BYTES_IN_TIMES, BYTES_IN_SMOOTH_TIMES]);
+    return {
+      ...told,
+      tiles: tiles.map((tile = new Uint8Array()) => {
+        const both = new Uint8Array(before.length + tile.length);
+        both.set(before);
+        both.set(tile, before.length);
+        return fromFolded(both).value?.times ?? new Uint8Array();
+      }),
+    };
+  });
+}
+
+function toldOf(body: string, wanted: number, year?: number): readonly SheetTold[] {
   const recipe = parseAllDocuments(readFileSync(resolve(FOLDER, `${body}.yaml`), 'utf8'));
   const { sheets = [] } = recipe.map((one) => one.toJS()?.picture).find((one) => one) ?? {};
-  return (sheets as readonly SheetTold[])
-    .filter(({ level, life }) => level === wanted && (year === undefined ? !life : isWithin(year, life)))
-    .map((told) => {
-      const file = new Uint8Array(readFileSync(resolve(FOLDER, told.folded)));
-      const { value = [], fault } = tilesInFolded(file, told.across * told.up, { bytes: [BYTES_IN_PICTURE] });
-      if (fault) throw new Error(`${told.folded}: ${fault}`);
-      const coloursOf = (tile: FoldedTile) => (tile && fromFolded(tile).value?.colour) ?? new Uint8Array();
-      return { ...told, tiles: value.map(coloursOf) };
-    });
+  return (sheets as readonly SheetTold[]).filter(
+    ({ level, life }) => level === wanted && (year === undefined ? !life : isWithin(year, life)),
+  );
+}
+
+function tilesIn({ across, up }: SheetTold, path: string, bytes: readonly number[]): readonly FoldedTile[] {
+  const file = new Uint8Array(readFileSync(resolve(FOLDER, path)));
+  const { value = [], fault } = tilesInFolded(file, across * up, { bytes });
+  if (fault) throw new Error(`${path}: ${fault}`);
+  return value;
 }
 
 function isWithin(year: number, life: SheetTold['life']): boolean {
@@ -57,7 +99,7 @@ function placeOn(lon: number, lat: number) {
   return { face: FACES.indexOf(nearest), right: share(nearest.right), down: 1 - share(nearest.up) };
 }
 
-/** Red, green, blue and the shore of a level at a place, from 0 to 255: the mean over so many pixels each way round it. */
+/** The four numbers of a level at a place, from 0 to 255: the mean over so many pixels each way round it. */
 export function lookedUp(sheets: readonly Sheet[], lon: number, lat: number, wide = 0): readonly number[] {
   const { face, right, down } = placeOn(lon, lat);
   for (const sheet of sheets) {
@@ -71,13 +113,16 @@ export function lookedUp(sheets: readonly Sheet[], lon: number, lat: number, wid
     if (sheet.face !== face || inSheet[0] < 0 || inSheet[0] >= sheet.across) continue;
     if (inSheet[1] < 0 || inSheet[1] >= sheet.up) continue;
     const tile = sheet.tiles[inSheet[1] * sheet.across + inSheet[0]] as Uint8Array;
+    // What changes with the date has half as many pixels each way as the colours have.
+    const wider = ACROSS_COLOUR / Math.sqrt(tile.length / 4);
     const pixel = (within: number, off: number) => {
-      return Math.min(ACROSS_COLOUR - 1, Math.max(0, GUTTER + Math.floor(within * TILE_PIXELS) + off));
+      const here = Math.floor((GUTTER + within * TILE_PIXELS) / wider) + off;
+      return Math.min(ACROSS_COLOUR / wider - 1, Math.max(0, here));
     };
     const sum = [0, 0, 0, 0];
     for (let y = -wide; y <= wide; y += 1) {
       for (let x = -wide; x <= wide; x += 1) {
-        const at = pixel(down * side - row, y) * ACROSS_COLOUR + pixel(right * side - column, x);
+        const at = (pixel(down * side - row, y) * ACROSS_COLOUR) / wider + pixel(right * side - column, x);
         for (const part of [0, 1, 2, 3]) sum[part] = (sum[part] as number) + (tile[4 * at + part] as number);
       }
     }

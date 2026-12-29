@@ -69,19 +69,56 @@ fn snowed(colour: vec3f, much: f32) -> vec3f {
   return mix(colour, mix(snow, colour, smoothstep(0.5, 0.75, grey)), 0.95 * much);
 }
 
-// How deep water is, in metres, out of the number of a place, from 0 to 1. A place that tells of lamps does not say how deep
-// it is, and then this is as deep as water is told.
+// How deep the sea is where the picture has it, in metres, out of the number of a place, from 0 to 1. A lake, a river and a
+// place that tells of lamps do not say how deep they are, and count as the deepest.
 fn depth_of_water(number: f32) -> f32 {
-  let root = (128 - 255 * number) / 127;
-  if root < 0 { return DEEPEST; }
-  return DEEPEST * root * root * root;
+  if !tells_depth(number) { return DEEPEST; }
+  return DEEPEST * saturate(((128 - 255 * number) / 127 - FOOT) / (1 - FOOT));
 }
-const DEEPEST = 600.0;
+fn tells_depth(number: f32) -> bool {
+  return 128 - 255 * number > 0.11 * 127;
+}
+const DEEPEST = 160.0;
+const FOOT = 0.16;
 
-// The light that the floor of shallow water throws back through it, for red, green and blue. Light goes down through the
-// water and up again, and loses the red first. Water that is full of mud is told as deep, because no floor is seen in it.
-fn floor_shows(depth: f32) -> vec3f {
-  return vec3f(0.30, 0.30, 0.24) * exp(-2 * vec3f(0.35, 0.07, 0.045) * depth);
+// Whether the numbers of a place say what its water is like, from 0 to 1. Those of a light old look do not: they tell of
+// lamps everywhere, and of no shore.
+fn tells_water(number: f32) -> f32 {
+  return 1 - smoothstep(0.5045, 0.5205, number);
+}
+
+// How deep it is at the date. What is told as the deepest does not fall with the sea: a lake, or a basin below its own pass.
+fn depth_at_date(told: f32, dated: Dated) -> f32 {
+  return select(max(0, told + min(dated.sea, 0)), told, told > STAYS);
+}
+const STAYS = 150.0;
+
+// How much of its floor is seen through water, as a share of what white sand throws back where no water lies on it. `number`:
+// that of the place, from 0 to 1, and `told`: how deep it is where the picture has the sea. Where the sea has fallen, there is
+// less water over the floor, and it is as clear as before. A floor that was not seen lay under 70 m at least, or under mud.
+fn floor_seen(number: f32, told: f32, dated: Dated) -> f32 {
+  let root = max(0, (255 * number - 128) / 127);
+  let now = root * root;
+  if dated.sea >= 0 || told > STAYS || told <= 0 { return now; }
+  return pow(max(now, exp(-CLEAR * max(told, 70))), depth_at_date(told, dated) / told);
+}
+// Of the light that comes back from a floor this much is lost for each metre of the clearest water.
+const CLEAR = 0.14;
+
+// The light that such a floor throws back through the water, for red, green and blue. On its way down and up again it loses
+// the red first.
+fn floor_shows(share: f32) -> vec3f {
+  if share < 0.0005 { return vec3f(0); }
+  return vec3f(0.30, 0.30, 0.24) * pow(vec3f(share), vec3f(5, 1, 0.643));
+}
+
+// Water with mud in it, out of the same number of a place. A little of it makes water green, and where it is thick the water
+// has the colour of earth and nothing of its own blue is left.
+fn muddied(water: vec3f, number: f32) -> vec3f {
+  let root = saturate((128 - 255 * number) / 127);
+  if root < 0.03 { return water; }
+  let share = root * root;
+  return water * (1 - share) + vec3f(0.128, 0.100, 0.055) * pow(vec3f(share), vec3f(1.7, 1, 1.2));
 }
 
 // How pale a wash of water is over a shallow floor, from 0 to 1. A map tells a shelf of the sea apart from the deep, so this
