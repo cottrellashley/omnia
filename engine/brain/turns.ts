@@ -14,8 +14,11 @@ export interface Carried {
   readonly degrees: number;
 }
 
-/** What a plate has done by a date. Between two dates it turns at one speed, and elsewhere it rests. */
-export function turnedBy({ turns }: PlateOutside, date: ExactDate): Carried | undefined {
+/**
+ * What a plate has done by a date. Between two dates it turns at one speed, and elsewhere it rests. Where that is to stay the
+ * same for a while, it is told in even steps of so many degrees at most, and each step holds up to the next date.
+ */
+export function turnedBy({ turns }: PlateOutside, date: ExactDate, within = 0): Carried | undefined {
   const next = turns.findIndex((turn) => compareDates(turn.date, date) > 0);
   const [from, to] = [turns[next < 0 ? turns.length - 1 : next - 1], turns[next]];
   if (!from || !to) {
@@ -23,8 +26,16 @@ export function turnedBy({ turns }: PlateOutside, date: ExactDate): Carried | un
     return rests && about(rests, rests.by);
   }
   const share = shareGone(from.date, to.date, date);
-  if (sharePole(from, to)) return about(from, from.by + (to.by - from.by) * share);
-  return shortestWay(quaternionOf(from), quaternionOf(to), share);
+  if (sharePole(from, to))
+    return about(from, from.by + (to.by - from.by) * inSteps(share, to.by - from.by, within));
+  return shortestWay(quaternionOf(from), quaternionOf(to), share, within);
+}
+
+/** A share of a turn by so many degrees, rounded up to an even step of it. */
+function inSteps(share: number, degrees: number, within: number): number {
+  if (within === 0) return share;
+  const steps = 2 ** Math.ceil(Math.log2(Math.max(1, Math.abs(degrees) / within)));
+  return Math.ceil(share * steps) / steps;
 }
 
 function about({ pole }: PlateLies, degrees: number): Carried | undefined {
@@ -32,11 +43,11 @@ function about({ pole }: PlateLies, degrees: number): Carried | undefined {
 }
 
 /** How a plate lies after some share of the shortest way from one lie to another. */
-function shortestWay(from: Quaternion, to: Quaternion, share: number): Carried | undefined {
+function shortestWay(from: Quaternion, to: Quaternion, share: number, within: number): Carried | undefined {
   const [x, y, z, w] = turnBetween(from, to);
   const way = axisOf([x, y, z, w]);
   if (!way) return axisOf(from);
-  const [sine, cosine] = sineAndCosine((way.degrees * share) / 2);
+  const [sine, cosine] = sineAndCosine((way.degrees * inSteps(share, way.degrees, within)) / 2);
   const [toX, toY, toZ] = way.pole;
   return axisOf(after([sine * toX, sine * toY, sine * toZ, cosine], from));
 }

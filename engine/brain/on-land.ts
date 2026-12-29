@@ -8,6 +8,7 @@ import type { RestsOn } from '../plan/plan.ts';
 import type { BallSeen } from './globe.ts';
 import { heightsDrawn, type PieceOfGround, pieceOf } from './land.ts';
 import { axesOfPlate, seenAxes } from './layers.ts';
+import { madeGroundsOn } from './made-ground.ts';
 import type { Rounds } from './rounds.ts';
 import { inShares } from './shares.ts';
 import { lineIn, onLine, outOfBall, type SightLine } from './sight-line.ts';
@@ -72,13 +73,15 @@ export function landThere(
     gone: 1,
     pictured: 0,
   };
-  const found = piecesOn(known, front.body, ways, rounds).flatMap((piece) => {
+  const described = piecesOn(known, front.body, ways, rounds).map((piece) => ({ ball, ...piece }));
+  const made = madeGroundsOn(known, view, window, [ball], described);
+  const found = [...described, ...made.grounds].flatMap((piece) => {
     const axes = axesOfPlate(piece.place.plate ?? NO_PLATE, front.body, ball.axes, view.date);
     const line = lineIn({ axes, at }, 1);
     const [from, to] = reachOf(line, radius, piece.ground, risen * piece.there);
     // From so far off nothing that this ground has would move the middle.
     if (from === undefined || to === undefined || isWide(width, from, to)) return [];
-    const heights = heightsDrawn(known, view, window, { ball, ...piece });
+    const heights = heightsDrawn(known, view, window, piece);
     if (!heights) return [];
     const nearer = toTheGround(line, radius, piece.ground, heights.over, risen * piece.there);
     if (nearer === undefined) return [];

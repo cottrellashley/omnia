@@ -45,18 +45,13 @@ let times: PictureTimes | undefined;
 globalThis.drawing = {
   async draw(plan, { theme, follows, style, isGroundNear, byAnother, ...how } = {}) {
     fitToWindow();
-    const { chip, drawing, hold, style: own } = await drawerFor(how, byAnother);
+    const { chip, drawing, draw, hold, style: own } = await drawerFor(how, byAnother);
     Object.assign(own, NATURAL, style);
     const held = await hold(plan);
     const context = canvas.getContext('webgpu') as GPUCanvasContext;
     if (isGroundNear) drawing.prepareForGround();
     const start = performance.now();
-    drawing.draw(plan, held, context.getCurrentTexture(), theme, follows);
-    // What few pictures ask for is built once one does, and is told by what was drawn.
-    if (!drawing.canDraw(plan)) {
-      await drawing.whole();
-      drawing.draw(plan, held, context.getCurrentTexture(), theme, follows);
-    }
+    await draw(plan, held, () => context.getCurrentTexture(), theme, follows);
     await chip.device.queue.onSubmittedWorkDone();
     const took = performance.now() - start;
     await new Promise(requestAnimationFrame);

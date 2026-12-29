@@ -3,7 +3,7 @@
 - Date: 29 December 2026
 - Status: accepted
 - Decided by: the agent that builds change 0013
-- Raised by: [D-0200](0200-the-cover-as-lines.md), under "What it gives up", and pictures of made-up hills. Close by, the lower part of a hill had no cover
+- Raised by: [D-0200](0200-the-cover-as-lines.md), under "What it gives up", and pictures of made-up hills. The lower part of a hill that stands before low land had no cover
 
 ## Decision
 
@@ -17,7 +17,7 @@ The cover of a ground is drawn beforehand, as if all ground were level, and as h
 
 ## Why
 
-A view that comes in from afar does not know how high the land is at its place ([D-0205](0205-a-view-keeps-how-high-its-place-lies.md)). Its middle lies on the ball, under all hills. In a picture 50 m wide, land that is 16 m high, as in Lower Manhattan, then showed no cover in the lowest tenth of the picture. On a hill of 1,020 m, half of a picture 400 m wide stood bare.
+From close by, the middle of a picture is where the line of sight comes to the ground ([D-0227](0227-a-picture-is-told-from-its-ground.md)). So what lies there has its cover. But a hill that stands before it is higher, and a slope behind it lies lower. Over the low land behind a made-up hill of 2,500 m, a fifth of a picture 1 km wide stood bare. That was the hill.
 
 The first form took the lowest and the highest place of a whole ground. For a small picture on a hill that made the box many times too large, and the cover as many times too coarse. Over the two tiny worlds the box is now less than 1.2 times as high as the ground that is shown, in the mean.
 
@@ -37,4 +37,4 @@ Two other ways were left aside. Larger pictures would cost the chip more in ever
 
 ## How it is tested
 
-`tests/draw/hills.chip.test.ts` draws one hill twice: once with its height known, and once with the middle of the picture on the ball. At widths of 3 km, 1 km and 400 m, at most one pixel in a hundred may differ by more than 24 of 255 steps. Before, 13 in a hundred did at 1 km, and 48 at 400 m. `tests/brain/land.test.ts` asks at 600 random views of both tiny worlds whether all the ground that a picture shows lies in the pictures of the cover, and how much too large the box is.
+`tests/draw/hills.chip.test.ts` draws low land behind a hill, at four widths from 7.5 km down to 1 km. Each picture has to be the same as one for which all of the cover is drawn. If the picture is told that the land is level, a tenth of it or more has to stand bare. The same file draws one hill twice, once with its height known, and once with the middle of the picture on the ball. `tests/brain/land.test.ts` asks at 600 random views of both tiny worlds whether all the ground that a picture shows lies in the pictures of the cover, and how much too large the box is.
