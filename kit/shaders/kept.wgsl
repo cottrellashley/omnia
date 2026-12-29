@@ -16,6 +16,8 @@ struct PieceOfGround {
   rim_ends: f32,
   // How much its cover counts over the look of the ball, from 0 to 1.
   covered: f32,
+  // 1 where some of that cover may not be here yet, and 0 where all of it is.
+  is_late: f32,
 }
 
 // On the way in the cover of a ground counts more and more over the look of its ball, and along its rim less and less of it
@@ -30,14 +32,14 @@ fn kept_at(place: vec2f) -> f32 {
   return most;
 }
 
-// Whether the ball shows through at a place: where the cover of a ground does not count in full yet, and along its rim. Past
-// the rim there is no ground to look at. Whoever reads the cover may look at places so far beside its own.
+// Whether the ball shows through at a place: where the cover of a ground does not count in full yet or is late, and along its
+// rim. Past the rim there is no ground to look at. Whoever reads the cover may look at places so far beside its own.
 fn is_ball_in(place: vec2f, beside: f32) -> bool {
   var is_in = false;
   for (var next = 0u; next < rims.many; next += 1) {
     let one = rims.each[next];
     let out = distance(on_level_ground(place, one.ball), one.middle);
-    if one.covered >= 1 && out <= one.rim_begins { return false; }
+    if one.covered >= 1 && one.is_late == 0 && out <= one.rim_begins { return false; }
     if out < one.rim_ends + beside { is_in = true; }
   }
   return is_in;
