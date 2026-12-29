@@ -1,0 +1,43 @@
+import { readFileSync } from 'node:fs';
+import { type Axes, type Vector, UPRIGHT, leaned, into, outOf, lengthOf, times, plus, minus } from '/home/user/omnia/engine/brain/vectors.ts';
+import { cross, dot } from '/home/user/omnia/contract/directions.ts';
+
+export const D = Math.PI / 180;
+export const J2000 = Date.UTC(2000, 0, 1, 12); // as UT, a minute of TT aside
+export const PRESENT = Date.UTC(2027, 0, 1);
+export const days = (ms: number) => (ms - J2000) / 86_400_000;
+export const mod = (a: number, b = 360) => ((a % b) + b) % b;
+export const unit = (v: Vector): Vector => times(1 / lengthOf(v), v);
+
+/** Ecliptic of J2000 to equator of J2000, and to the galaxy. */
+const OBL = 23.4392911 * D;
+export const eclToEq = ([x, y, z]: Vector): Vector => [x, y * Math.cos(OBL) - z * Math.sin(OBL), y * Math.sin(OBL) + z * Math.cos(OBL)];
+export const eqToEcl = ([x, y, z]: Vector): Vector => [x, y * Math.cos(OBL) + z * Math.sin(OBL), -y * Math.sin(OBL) + z * Math.cos(OBL)];
+export const fromRaDec = (ra: number, dec: number): Vector => [Math.cos(dec * D) * Math.cos(ra * D), Math.cos(dec * D) * Math.sin(ra * D), Math.sin(dec * D)];
+// The IAU pole of the galaxy (12h51m26.282s, +27 07 42.01) and its centre (17h45m37.224s, -28 56 10.23), J2000.
+const NGP = fromRaDec(192.8594813, 27.1282511), GC = fromRaDec(266.4051, -28.936175);
+
+/** Axes of the galaxy as the stars recipes have them: up is the south galactic pole, x leads from the centre to the Sun. */
+const up = times(-1, NGP), x = unit(minus(times(-1, GC), times(dot(times(-1, GC), up), up)));
+const galaxy: Axes = [x, cross(up, x) as Vector, up];
+
+/** The axes of the Solar System's recipe, along those of the galaxy. */
+export const SYSTEM_LEAN = { by: 119.811, toward: 83.616 };
+const system = leaned(UPRIGHT, SYSTEM_LEAN);
+
+/** A direction in the ecliptic of J2000, along the axes of the Solar System's recipe. */
+export const eclToSystem = (v: Vector): Vector => into(system, into(galaxy, eclToEq(v)));
+export const eqToSystem = (v: Vector): Vector => into(system, into(galaxy, v));
+
+export const longitudeOf = (v: Vector) => Math.atan2(v[1], v[0]) / D;
+export const latitudeOf = (v: Vector) => Math.asin(v[2] / lengthOf(v)) / D;
+export const wrap = (d: number) => { const m = mod(d); return m >= 180 ? m - 360 : m; };
+
+/** The lean of an axis, along some axes. */
+export function leanTo(pole: Vector) {
+  const p = unit(pole);
+  return { by: Math.acos(Math.min(1, Math.max(-1, p[2]))) / D, toward: longitudeOf(p) };
+}
+export { leaned, into, outOf, UPRIGHT, cross, dot, lengthOf, times, plus, minus };
+export type { Axes, Vector };
+export const readFrame = (id: string) => JSON.parse(readFileSync(`/home/user/ref/1xpiu2/content/frames/${id}.json`, 'utf8'));

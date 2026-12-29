@@ -1,0 +1,8 @@
+const { orbitFor } = await import('./orbit.ts');
+const { dateOf } = await import(`${process.env.REPO}/tests/content/sky.ts`);
+for (const day of ['04-24', '05-05']) for (let q = 40; q < 56; q += 1) for (const high of [46, 50, 55]) for (const from of [30, 45, 60]) for (const fast of [14000, 15000, 16000]) {
+  const [h, m] = [Math.floor(q / 4), (q % 4) * 15];
+  const o = orbitFor(dateOf(`-66052000-${day} ${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`), { high, from, fast });
+  if (!(o.a > 0) || o.far / 1 > 4.2 || o.far < 2.4 || o.by > 20.5 || o.sunHigh < -24 || o.sunHigh > -5) continue;
+  console.log(day, h, m, 'high', high, 'from', from, fast, '| a', (o.a / 1.496e11).toFixed(2), 'e', o.e.toFixed(3), 'near', o.near.toFixed(2), 'far', o.far.toFixed(2), 'lean', o.by.toFixed(1), '| Sun', o.sunHigh.toFixed(0));
+}

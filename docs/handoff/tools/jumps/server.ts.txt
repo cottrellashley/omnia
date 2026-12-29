@@ -1,0 +1,106 @@
+// Holds a cooked world open, and answers with plans of any view at once. Nothing is drawn, so 4,000 plans take a minute.
+//
+// 1. Copy this folder out of the repository, and take `.txt` off each name.
+// 2. In the repository: npm run cook -- content/cosmos
+// 3. REPO=<the repository> node --max-old-space-size=6000 server.ts content/cosmos 480 360
+// 4. curl -s --data-binary @every-way-in.js http://127.0.0.1:7070/     again and again, until it has been through all things
+//    curl -s --data-binary @what-was-found.js http://127.0.0.1:7070/   sums up what is uneven
+//    curl -s --data-binary @a-run.js http://127.0.0.1:7070/            says what the next run through time is about
+//    curl -s --data-binary @let-time-run.js http://127.0.0.1:7070/     again and again, until it says that the run is over
+//
+// Each file is the body of a function that is given `ctx`. `ctx.plan(view)` gives the plan of a view, `ctx.viewOf(link)` the
+// view of a link, `ctx.walk(view)` a visit that goes from picture to picture, and `ctx.shoot(plan, file)` a picture of it.
+import { createServer } from 'node:http';
+import { writeFileSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+const REPO = process.env['REPO'] ?? '';
+const t0 = Date.now();
+const say = (...a) => console.log(((Date.now() - t0) / 1000).toFixed(1), ...a);
+const { worldAsked } = await import(`${REPO}/cook/command/recipes.ts`);
+const { shelfIn } = await import(`${REPO}/cook/shelf.ts`);
+const { directoryOn } = await import(`${REPO}/cook/directory/reader.ts`);
+const { blockOf } = await import(`${REPO}/cook/block.ts`);
+const { readOnce, fileOf } = await import(`${REPO}/tests/cook/cooked.ts`);
+const { knownFrom } = await import(`${REPO}/tests/brain/cooked.ts`);
+const { planOf } = await import(`${REPO}/engine/brain/plan.ts`);
+const { readLink } = await import(`${REPO}/contract/link.ts`);
+const { choose, stepIn, widened, zoomTo } = await import(`${REPO}/engine/brain/moves.ts`);
+const { goTo, runTo } = await import(`${REPO}/engine/brain/time.ts`);
+const { runToRest } = await import(`${REPO}/engine/brain/stopping.ts`);
+const { flightAtPace, flightTo, flownOn } = await import(`${REPO}/engine/brain/flight.ts`);
+const { paceOf, lineOfTime } = await import(`${REPO}/engine/brain/flow.ts`);
+const { turnBy } = await import(`${REPO}/engine/brain/hand.ts`);
+const { nextVisit } = await import(`${REPO}/engine/run/visit.ts`);
+const { runToPace } = await import(`${REPO}/engine/brain/changing.ts`);
+const { runIntoEnd } = await import(`${REPO}/engine/brain/stopping.ts`);
+const { zoomedAt } = await import(`${REPO}/engine/brain/pointer.ts`);
+const [recipes = '', across = '480', down = '360'] = process.argv.slice(2);
+const asked = worldAsked('cook', [recipes]);
+if ('fault' in asked) throw new Error(asked.fault);
+const { world } = asked;
+say('world read');
+const shelf = shelfIn(join(process.env['COOKED'] ?? join(REPO, 'cooked'), world.release.name, 'pages'));
+const directory = readOnce(directoryOn(shelf, world.release.name));
+const block = blockOf(world);
+const whole = { world, block, shelf, directory, record: undefined };
+const known = await knownFrom(whole);
+say('known', `${Math.round(process.memoryUsage().rss / 1e6)} MB`);
+const size = { across: Number(across), down: Number(down) };
+const ctx: any = { REPO, whole, known, readLink, writeFileSync, readFileSync, join, shelf, directory, world, block, planOf, size, say };
+ctx.viewOf = (link: string) => { const { value, faults } = readLink(link); if (!value) throw new Error(JSON.stringify(faults)); return value; };
+ctx.plan = (view: any, w = size) => planOf(known, { ...world.release.firstView, ...view }, { ...w, quality: { ...w, pictures: 60 }, beat: 0 });
+ctx.moves = {
+  aboutAt: () => 'there', aroundAt: () => [], paceOf: (v: any) => paceOf(known, v), timeAt: (v: any) => lineOfTime(known, v),
+  chosen: (v: any, id: any) => choose(known, v, id), turned: (v: any, hand: any, s: any) => turnBy(known, v, { ...s, quality: { ...s, pictures: 60 }, beat: 0 }, hand),
+  zoomed: (v: any, w: number) => zoomTo(known, v, w), dated: (v: any, d: any) => goTo(known, v, d), ran: (v: any, r: any) => runTo(known, v, r),
+  stopping: (v: any, speed: any, a: number) => runToRest(known, v, speed, a), widened: (v: any, from: any, f?: number) => widened(known, v, from, f),
+  riding: (v: any) => v, steppedIn: (v: any, w: number) => stepIn(known, v, w), flightTo: (v: any, g: any, r?: any) => flightTo(known, v, g, r),
+  toPace: (v: any, now: any, a: number) => runToPace(known, v, now, a), intoEnd: (v: any, s: any, a: number) => runIntoEnd(known, v, s, a),
+  zoomedAt: (v: any, w: number, aim: any, s: any) => zoomedAt(known, v, w, aim, { ...s, quality: { ...s, pictures: 60 }, beat: 0 }),
+  flownOn: (f: any, v: any, b: number, n: number) => flownOn(known, f, v, b, n), flightAtPace: (f: any, v: any, g: number, r?: any) => flightAtPace(known, f, v, g, r),
+};
+/** A visit that goes from picture to picture, as the engine does, with every page at hand. */
+ctx.walk = (view: any) => {
+  let now: any = { picture: 0, touched: 0, waits: [], view };
+  let number = 0;
+  const knows = { release: world.release, moves: ctx.moves, wayTo: (id: any) => known.thing(id) === 'none' ? [] : known.thing(id).way };
+  return {
+    get now() { return now; }, get view() { return now.view; },
+    next(...actions: any[]) {
+      const next = nextVisit(now, { asked: actions.map((action) => ({ action, number: ++number })), size, aSecond: 60, passed: 1 }, knows);
+      if (next.refused.length) throw new Error('refused ' + JSON.stringify(next.refused));
+      now = next.visit; return now.view;
+    },
+  };
+};
+ctx.jumps = () => new Function(readFileSync(join(import.meta.dirname, 'jumps.js'), 'utf8'))();
+ctx.browse = async () => {
+  if (ctx.page) return ctx.page;
+  const { startBrowser } = await import(`${REPO}/tools/browser/browser.ts`);
+  ctx.browser = await startBrowser(REPO);
+  const { page, faults } = await ctx.browser.open('tests/draw/page/index.html', { width: size.across, height: size.down });
+  await page.route('**/pages/*', async (route: any) => route.fulfill({ body: Buffer.from(fileOf(shelf, route.request().url().split('/').at(-1) ?? '')) }));
+  Object.assign(ctx, { page, faults });
+  return page;
+};
+ctx.draw = async (plan: any, how = {}) => {
+  const page = await ctx.browse();
+  return page.evaluate(({ plan, how }: any) => (globalThis as any).drawing.draw(plan, how), { plan, how });
+};
+ctx.shoot = async (plan: any, name: string) => {
+  const { took } = await ctx.draw(plan);
+  const png = await ctx.page.screenshot({ type: 'png' });
+  if (name) writeFileSync(name, png);
+  return { took, png };
+};
+createServer((req, res) => {
+  let body = '';
+  req.on('data', (d) => { body += d; });
+  req.on('end', async () => {
+    try {
+      const f = new (Object.getPrototypeOf(async () => {}).constructor)('ctx', body);
+      const out = await f(ctx);
+      res.end(typeof out === 'string' ? out : JSON.stringify(out, null, 1) ?? 'undefined');
+    } catch (e) { res.end('ERROR ' + ((e as Error).stack ?? e)); }
+  });
+}).listen(Number(process.env['PORT'] ?? 7070), '127.0.0.1', () => say('listening'));

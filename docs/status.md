@@ -4,6 +4,8 @@ Last updated: 29 December 2026.
 
 **One can go from the whole universe into a brick of New York, on any date, and it is not finished.** [What is unfinished](handoff/README.md#what-is-unfinished-in-order-of-importance) stands in order of importance on the front page of the handover, with the known faults. The one command, the contract at version 0, the oracles, two tiny worlds, the chip layer, the rig, the photographs, the cook, the brain and the loader are built and joined. Our own universe with the real Earth and the middle of New York can be moved about in at a public link, and so can two small made-up worlds. From here on the engine is made in two halves, the upper one from the universe down to the satellite view of the Earth, and the lower one from there through New York to materials ([plan.md](plan.md), "Two halves and the join"). The rig is the page that measures speed, and neither measure laptop has run it yet, so no limit has been measured.
 
+**The next thing to do** is [change 0022](changes/0022-bring-in-what-is-open.md): bring in what still lay on branches on 29 December 2026.
+
 ## Now
 
 | | |
