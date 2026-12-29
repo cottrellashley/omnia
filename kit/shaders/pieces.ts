@@ -45,7 +45,7 @@ export const MAPPED = { file: 'kit/shaders/mapped.wgsl', code: mappedCode };
 /** The colours of land that plants grow on, from space and in ink, out of those that a satellite saw. */
 export const LIVING = { file: 'kit/shaders/living.wgsl', code: livingCode };
 
-/** What the date does to the ground of a picture: snow, straw, ice on water and lamps. It needs `LIVING` as well. */
+/** What the date does to the ground of a picture: snow, straw, ice on water and lamps. It needs `LIVING` and `EYE` too. */
 export const BY_DATE = { file: 'kit/shaders/by-date.wgsl', code: byDateCode };
 
 /** Where the edges of flat faces run in the picture, for the ink and for smooth edges. */

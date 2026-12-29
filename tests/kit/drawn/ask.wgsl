@@ -129,14 +129,22 @@ fn floor_of_water(@builtin(global_invocation_id) at: vec3u) {
   answers[at.x] = vec4f(floor_shows(depth), depth);
 }
 
-// The number of a place, how high the lamp of the sky stands there, how many of the lamps are lit, and how large a pixel is.
+// The number of a place, how high the lamp of the sky stands there, how many of the lamps are lit, how many of those by day
+// as well, and how many times as bright as they are they look.
 @compute @workgroup_size(64)
 fn town_lamps(@builtin(global_invocation_id) at: vec3u) {
   if at.x >= arrayLength(&questions) { return; }
   let asked = questions[at.x].first;
   var date = dated(vec2f(0), 0, 0);
   date.lit = asked.z;
-  answers[at.x] = vec4f(lamps_by_night(asked.x, asked.y, asked.w, date), 1);
+  answers[at.x] = vec4f(lamps_by_night(asked.x, asked.y, asked.w, questions[at.x].second.x, date), 1);
+}
+
+// The radius of a ground, in widths of the picture. The answer is how many times as bright as they are its lamps look.
+@compute @workgroup_size(64)
+fn look_of_lamps(@builtin(global_invocation_id) at: vec3u) {
+  if at.x >= arrayLength(&questions) { return; }
+  answers[at.x] = vec4f(lamps_look(questions[at.x].first.x), 0, 0, 1);
 }
 
 // Living land as a satellite saw it. The answers are its colour from space, and the one that it has in ink.

@@ -91,19 +91,20 @@ fn shoal(depth: f32) -> f32 {
 }
 
 // The light of the lamps of a place by night. `number`: that of the place, from 0 to 1. It tells the fourth root of the light.
-// `rise`: the sine of how high the brightest lamp in the sky stands there. `pixel`: how large a pixel is on a body of radius 1.
+// `rise`: the sine of how high the brightest lamp in the sky stands there. `by_day`: how many of them are lit by day as well.
+// `look`: how many times as bright as they are lamps look, as `lamps_look` in `eye.wgsl` says it.
 // While only few are lit, those are in the largest towns.
-fn lamps_by_night(number: f32, rise: f32, pixel: f32, dated: Dated) -> vec3f {
-  let night = 1 - smoothstep(-0.12, 0.03, rise);
+fn lamps_by_night(number: f32, rise: f32, by_day: f32, look: f32, dated: Dated) -> vec3f {
+  let night = max(1 - smoothstep(-0.12, 0.03, rise), by_day);
   let few = 0.75 * (1 - dated.lit);
   let told = (255 * number - 128) / 127;
   // A tile comes back a little uneven once it was folded, so the faintest numbers tell of no lamp.
   let half_way = smoothstep(0.04, 0.12, told) * saturate((told - few) / (1 - few));
   let root = half_way * half_way;
-  // An eye that is used to the dark sees faint lamps much better than their light would say, so a globe shows its villages.
-  // Close to a town it is less used to it, and streets stay apart from what lies between them.
-  let used = clamp(pow(pixel / FROM_AFAR, 0.23), 0.2, 1);
-  let light = 3.6 * used * pow(root, mix(2.2, 1.1, used));
-  return night * smoothstep(0, 0.06, dated.lit) * light * mix(vec3f(1, 0.47, 0.17), vec3f(1, 0.80, 0.55), root);
+  // From afar the light of a town runs over, and is nearly white. Close to it only its streets shine, in their own colour,
+  // and they stay apart from what lies between them.
+  let afar = look / MOST_OF_LAMPS;
+  let light = 0.36 * look * pow(root, 1.1 + 2.7 * (1 - afar) * (1 - afar));
+  let white = root * smoothstep(0.2, 0.55, afar);
+  return night * smoothstep(0, 0.06, dated.lit) * light * mix(vec3f(1, 0.50, 0.18), vec3f(1, 0.80, 0.55), white);
 }
-const FROM_AFAR = 7.7e-4;

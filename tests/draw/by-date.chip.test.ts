@@ -10,6 +10,7 @@ import {
 } from '../../contract/ground-by-date.ts';
 import { NANOSECONDS_A_SECOND, SECONDS_A_DAY } from '../../contract/time/dates.ts';
 import type { Plan } from '../../engine/plan/plan.ts';
+import type { Painted } from '../../engine/shared/theme.ts';
 import type { PinnedBrowser } from '../../tools/browser/browser.ts';
 import { cooked } from '../cook/cooked.ts';
 import {
@@ -89,7 +90,13 @@ const [NORTH_WHITE, SOUTH_WHITE] = [1 / 4, 3 / 4].map((lowest) => YEAR * (lowest
 const [NATURAL, IN_INK] = [0.5, 0.05];
 
 /** The colour of the ground at a latitude, either where the lamp stands highest or on the other side of the globe. */
-async function colourAt(days: number, latitude: number, side: 'day' | 'night', far: number) {
+async function colourAt(
+  days: number,
+  latitude: number,
+  side: 'day' | 'night',
+  far: number,
+  theme: Painted = 'ink',
+) {
   const whole = Math.floor(days);
   const nanoseconds = Math.round((days - whole) * SECONDS_A_DAY) * NANOSECONDS_A_SECOND;
   const from = (longitude: number): Plan => {
@@ -98,7 +105,7 @@ async function colourAt(days: number, latitude: number, side: 'day' | 'night', f
   };
   const [x = 0, y = 0] = from(0).globes.find(({ of }) => of === GLOBE)?.dated?.lamp ?? [];
   const under = (Math.atan2(y, x) * 180) / Math.PI;
-  await world.draw(from(side === 'day' ? under : under > 0 ? under - 180 : under + 180));
+  await world.draw(from(side === 'day' ? under : under > 0 ? under - 180 : under + 180), { theme });
   const { data } = PNG.sync.read(await world.page.screenshot());
   expect(world.faults).toEqual([]);
   const at = 4 * ((DOWN / 2) * ACROSS + ACROSS / 2);
@@ -153,14 +160,30 @@ describe('a ground that changes with its date', { timeout: PATIENCE }, () => {
   });
 
   test('shines by night where it has lamps, and is dark where it has none', async () => {
-    for (const far of [NATURAL, IN_INK]) {
+    // The closer the eye is, the less of the glow of a town is left (D-0235).
+    for (const [far, brighter] of [
+      [NATURAL, 60],
+      [IN_INK, 40],
+    ] as const) {
       const [lit, dark] = [
         await colourAt(SOUTH_WHITE, 25, 'night', far),
         await colourAt(NORTH_WHITE, -25, 'night', far),
       ];
-      expect(lit[0]).toBeGreaterThan(dark[0] + 60);
+      expect(lit[0]).toBeGreaterThan(dark[0] + brighter);
       // Their light is warm.
       expect(lit[0]).toBeGreaterThan(lit[2] + 30);
     }
+  });
+
+  test('shines by day as well in a theme where it is always night, and in no other', async () => {
+    // Each half has its summer, so that no snow lies on it.
+    const byDay = async (theme: Painted) => [
+      await colourAt(SOUTH_WHITE, 25, 'day', IN_INK, theme),
+      await colourAt(NORTH_WHITE, -25, 'day', IN_INK, theme),
+    ];
+    const [town = [], land = []] = await byDay('nocturne');
+    expect(town[0]).toBeGreaterThan((land[0] ?? 0) + 40);
+    const [asEver = [], bare = []] = await byDay('ink');
+    for (const [part, light] of bare.entries()) expect(Math.abs((asEver[part] ?? 0) - light)).toBeLessThan(3);
   });
 });

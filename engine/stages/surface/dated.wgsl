@@ -13,14 +13,15 @@ fn past_shore(pixel: vec2f, shore: vec3f) -> vec2f {
 }
 const PAST_SHORE = 2.8;
 
-// Land at its date. `own`: the place on a ball of radius 1, and `pixel`: how large a pixel is there.
-fn at_its_date(as_told: FromAbove, dated: Dated, own: vec3f, pixel: f32) -> FromAbove {
+// Land at its date. `own`: the place on a ball of radius 1, and `pixel`: how large a pixel is there. `look`: how many times
+// as bright as they are its lamps look.
+fn at_its_date(as_told: FromAbove, dated: Dated, own: vec3f, pixel: f32, look: f32) -> FromAbove {
   var seen = as_told;
   let numbers = seen.dated;
   // Lamps stand on land, closest along its main roads, and over water only where such a road crosses it. None stand where
   // ice lies in every summer.
-  let lamps = lamps_by_night(numbers.z, dot(own, dated.lamp), pixel, dated);
-  let stand = max(seen.land, seen.lines.y) * (1 + 0.8 * seen.lines.y);
+  let lamps = lamps_by_night(numbers.z, dot(own, dated.lamp), eye.lit_by_day, look, dated);
+  let stand = max(seen.land, seen.lines.y) * (1 + mix(2.5, 0.8, look / MOST_OF_LAMPS) * seen.lines.y);
   seen.gives = select(lamps * stand, vec3f(0), numbers.x > LASTING);
   let depth = depth_of_water(numbers.z);
   // Close by only the shore itself makes water paler, as it does where the ground is drawn by itself.

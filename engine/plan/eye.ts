@@ -17,6 +17,8 @@ export interface Sight {
   readonly inked: number;
   /** How many of the windows and lamps are lit: 0 by day, and 1 by night. Without this, none is. */
   readonly lit?: number;
+  /** How many of them a theme has lit by day as well, as far as it is drawn. Without this, none is. */
+  readonly litByDay?: number;
 }
 
 /** The sight of a plan, drawn in so many pixels. */
@@ -77,11 +79,11 @@ export function nearestOver({ centre, things }: Plan, { reach }: Sight, high: nu
 
 /** The numbers of a sight as the chip reads them. Something in the picture lies so far before its middle. */
 export function numbersOf(
-  { reach, pixels, perspective, drawn, inked, lit = 0 }: Sight,
+  { reach, pixels, perspective, drawn, inked, lit = 0, litByDay = 0 }: Sight,
   nearest = 0,
 ): Float32Array<ArrayBuffer> {
   const depths = depthsFor(perspective, nearest);
-  return new Float32Array([...reach, ...pixels, ...depths, perspective, drawn, inked, lit, 0, 0]);
+  return new Float32Array([...reach, ...pixels, ...depths, perspective, drawn, inked, lit, litByDay, 0]);
 }
 
 /** How deep the picture holds its own middle, and how fast that grows toward the eye. */
