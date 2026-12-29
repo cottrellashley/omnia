@@ -11,7 +11,7 @@ import type { DrawPass } from '../../gpu/passes.ts';
 import { type BufferPool, giveBackPicture, makeBufferPool, makeInnerPicture } from '../../gpu/pools.ts';
 import { buildShader } from '../../gpu/shaders.ts';
 import type { Box } from '../../plan/eye.ts';
-import { comeOutIn, coverFrom, coverShown, type Reach, showsThrough } from '../../plan/land.ts';
+import { comeOutIn, coverShown, type Reach, showsThrough } from '../../plan/land.ts';
 import type { Plan, StaysPageSeen } from '../../plan/plan.ts';
 import coverCode from './cover.wgsl?raw';
 import type { CrowdsHeld } from './crowds.ts';
@@ -253,8 +253,7 @@ export async function buildCover(
       isWhole = !showsThrough(plan, reachOfCover(half));
       isCoarse = isMoving && isNeeded && !isWhole;
       const areAskedAtFeet = comeOutIn(plan).risen < 1 || lit > 0;
-      const shown = coverShown(plan, half, areAskedAtFeet ? tall : undefined);
-      read = readIn(shown, coverFrom(plan, [across, down]), [across, down]);
+      read = readIn(coverShown(plan, half, areAskedAtFeet ? tall : undefined), [across, down]);
       view = viewOnCover([across, down]);
       const layers = new Map<number, Record<'edges' | 'fills', Go[]>>();
       for (const { of, metre, pages } of plan.stays) {
@@ -412,11 +411,10 @@ function beginsAt(across: number): number {
 
 /**
  * Which pixels of the pictures of the cover anybody reads, for a picture that shows such a part of the cover: from the left
- * and the top, and how many across and down. No others are drawn. The middle of those pictures lies `from` that of the picture.
+ * and the top, and how many across and down. No others are drawn.
  */
 function readIn(
   [left, bottom, right, top]: Box,
-  from: Reach,
   [across, down]: readonly [number, number],
 ): [x: number, y: number, width: number, height: number] {
   const short = Math.min(across, down);
@@ -424,13 +422,11 @@ function readIn(
   const beside = LAID.looksAside * Math.max(1, short / 720) + 2;
   const along = (pixels: number, from: number, to: number) => {
     const middle = Math.ceil(((LAID.reaches - 1) / 2) * pixels) + pixels / 2;
-    const inside = (pixel: number) => Math.min(Math.ceil(LAID.reaches * pixels), Math.max(0, pixel));
-    const first = inside(Math.floor(middle + from * short - beside));
-    return [first, inside(Math.ceil(middle + to * short + beside)) - first] as const;
+    const first = Math.max(0, Math.floor(middle + from * short - beside));
+    const last = Math.min(Math.ceil(LAID.reaches * pixels), Math.ceil(middle + to * short + beside));
+    return [first, last - first] as const;
   };
-  const [aside, over] = from;
-  const [x, width] = along(across, left - aside, right - aside);
-  const [y, height] = along(down, over - top, over - bottom);
+  const [[x, width], [y, height]] = [along(across, left, right), along(down, -top, -bottom)];
   return [x, y, width, height];
 }
 

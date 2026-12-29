@@ -1,7 +1,7 @@
 import { openChip } from '../../../engine/gpu/chip.ts';
 import { buildShader } from '../../../engine/gpu/shaders.ts';
 import { LOOKS_OF_GROUNDS } from '../../../kit/looks/cover.ts';
-import { EYE, LAID, NOISE, STRIPES } from '../../../kit/shaders/pieces.ts';
+import { LAID, NOISE, STRIPES } from '../../../kit/shaders/pieces.ts';
 import code from './ask.wgsl?raw';
 
 /** A spot of a street: all lengths are in metres. */
@@ -29,7 +29,7 @@ declare global {
 const chip = await openChip();
 const { device } = chip;
 device.addEventListener('uncapturederror', ({ error }) => console.error(error.message));
-const pieces = [EYE, LAID, NOISE, STRIPES, LOOKS_OF_GROUNDS];
+const pieces = [LAID, NOISE, STRIPES, LOOKS_OF_GROUNDS];
 const module = await buildShader(chip, 'tests/kit/lamps/ask.wgsl', code, ...pieces);
 const pipeline = await device.createComputePipelineAsync({ layout: 'auto', compute: { module } });
 

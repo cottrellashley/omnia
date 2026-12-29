@@ -18,8 +18,6 @@ struct Eye {
   inked: f32,
   // How many of the windows and lamps in the middle of the picture are lit: 0 by day, and 1 by night.
   lit: f32,
-  // Where the middle of the pictures of the cover lies, to the right and up from the middle of this one. See laid.wgsl.
-  cover_from: vec2f,
 }
 
 // Where a point lands. What is nearer to the eye is larger, and has the greater depth. The depth runs evenly over

@@ -152,7 +152,8 @@ fn put(piece: Piece, place: vec2f, stay: Stay, which: u32) -> Piece {
   put.place = place;
   put.lamps = patterns[which].w;
   put.on_ground = patterns[which].xy + along_the_cube(point - page.near, page) / page.metre;
-  put.at = on_the_cover(in_picture(point, eye), eye);
+  let lands = in_picture(point, eye);
+  put.at = vec4f(lands.xy / COVER_REACHES, 0.5 * lands.w, lands.w);
   return put;
 }
 
@@ -217,7 +218,7 @@ struct Kept {
 @vertex
 fn whole(@builtin(vertex_index) corner: u32) -> Kept {
   let at = vec2f(vec2u(corner << 1, corner) & vec2u(2)) * 2 - 1;
-  return Kept(vec4f(at, 0, 1), seen_on_cover(at, eye));
+  return Kept(vec4f(at, 0, 1), at * COVER_REACHES * eye.reach);
 }
 
 @fragment

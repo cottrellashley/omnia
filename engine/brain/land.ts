@@ -23,7 +23,7 @@ import { halvesOf } from './shares.ts';
 import { pixelOn } from './sharpness.ts';
 import { between } from './standing.ts';
 import { isTileSeen, placeIn, type Sight, tilesUpTo, tileUnder } from './tiles.ts';
-import { into, lengthOf, outOf, plain, plus, times, type Vector } from './vectors.ts';
+import { lengthOf, outOf, plain, plus, times, type Vector } from './vectors.ts';
 import { coveredAt, risenAt } from './widths.ts';
 
 /*
@@ -183,7 +183,8 @@ export function heightsUnder(
     over(place) {
       if (!ground.heights) return 0;
       const raised = raisedIn(tileUnder(finest, place));
-      return raised && heightAt(raised, place);
+      const at = raised && placeIn(raised.over, place);
+      return raised && at && heightNear({ ...raised.heights.header, numbers: raised.heights.numbers }, ...at);
     },
     read() {
       const pages = [...met.values()].flatMap((raised) => raised?.page ?? []);
@@ -306,7 +307,6 @@ function landSeen(known: Known, asked: Asked, held: Set<string>): readonly LandS
   const more = CURVES_OVER * (highest - lowest);
   const tiles = asked.tiles.flatMap((one) => tileSeen(known, asked, one, held) ?? []);
   if (tiles.length === 0) return [];
-  const overMiddle = overMiddleOf(known, asked);
   return [
     {
       of: on.outside.id,
@@ -316,38 +316,10 @@ function landSeen(known: Known, asked: Asked, held: Set<string>): readonly LandS
       covered,
       under: Math.max(0, -lowest) * metre,
       between: [(lowest - more) * metre, (highest + more) * metre],
-      ...(overMiddle !== undefined && { overMiddle }),
       rim: rimOf(on, sight),
       tiles,
     },
   ];
-}
-
-/**
- * How high the ground lies over the middle of the picture where the eye sees it there, or nothing where that is no part of
- * the ground. The line of sight through that middle is followed down to the highest that any of the ground lies, and from
- * there to the height of one place after the other, each time that of the place which it came to last. A ground is flatter
- * than that line, so each is nearer to the right one.
- */
-function overMiddleOf(known: Known, asked: Asked): number | undefined {
-  const { sight, metre, tiles } = asked;
-  const [right, up] = sight.at;
-  let high = flatAt(asked);
-  let isThere = false;
-  for (let round = 0; round < 4; round += 1) {
-    const square = high * high - right * right - up * up;
-    if (square < 0) break;
-    // From the middle of the ball to that place, along the axes of its tiles.
-    const way = into(sight.axes, [-right, -up, Math.sqrt(square)]);
-    const { face, x, y } = tileUnder(tiles[0]?.tile.level ?? 0, way);
-    const under = tiles.find(({ tile }) => tile.face === face && tile.x === x && tile.y === y);
-    if (!under) break;
-    isThere = true;
-    const raised = heldUnder(known, asked, under.own);
-    if (!raised) break;
-    high = sight.radius + metre * (heightAt(raised, way) ?? 0);
-  }
-  return isThere ? high - lengthOf(sight.at) : undefined;
 }
 
 /** Where a piece of ground ends in the picture. */
@@ -398,12 +370,6 @@ interface Raised {
   readonly over: Tile;
   readonly page: string;
   readonly heights: HeightsHeld;
-}
-
-/** How far over its ball the ground lies at a place in such a tile, in metres. */
-function heightAt({ over, heights: { header, numbers } }: Raised, place: Vector): number | undefined {
-  const at = placeIn(over, place);
-  return at && heightNear({ ...header, numbers }, ...at);
 }
 
 /** The heights of a tile, or else those of the finest tile over it that are held. */
