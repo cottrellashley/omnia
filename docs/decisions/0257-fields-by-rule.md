@@ -17,7 +17,7 @@
 
 **5. The Earth has fourteen ways to farm,** from the first plots to fields for machines. The order of the fields of Europe and the sizes of today's fields follow sources. All other sizes, years and shares are examples, and the recipe says so.
 
-**6. No field lies in water, on bare rock, in a desert, under the ice or in a town.** Nothing wild stands on a field, on a lane or in a village. On a pasture one tree of six is left.
+**6. No field lies in water, on bare rock, in a desert, under the ice or in a town.** Nothing wild stands on a field, on a lane or in a village. On a pasture one tree of six is left. The last pieces before a town are its green, with the ground of a village, up to the first houses and a little way in between them. A piece that would reach into water or onto one of the other grounds is left to nature, with its trees.
 
 **7. A village is a small town.** It gets its streets, houses, yards and trees by the rules that the real towns go by, in the plans that those have for places that reach less than 300 m. The maps say when it was founded and when it was left. That is worked out for all years at once, so it is the same day on every page, and a house stays as it is whatever the date that somebody comes from. A town keeps the streets that it began with. A village is laid out anew once its part of the world has other plans for villages, up to 120 years after that. Where a town grows over a village, the village gives way ([D-0265](0265-a-town-grows-over-its-villages.md)).
 

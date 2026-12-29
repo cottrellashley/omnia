@@ -42,7 +42,10 @@ then(houses, 'house of the forest', 1930, 'house of a village in the forest', wh
 then(houses, 'tall house of the highlands of Madagascar', 1870, 'brick house of the highlands of Madagascar', made_of='brick', cover_of_roof='tiles', colour_of_roof='#a55a3c', colour_of_walls='#b5654a')
 then(houses, 'house on posts', 1930, 'house on posts of a village', where='village')
 then(houses, 'house of poles and straw', 1550, 'house of poles and straw in a village', where='village')
+but(houses, 'house of palm leaves', climate='warm summers')
 then(houses, 'house of palm leaves', 1550, 'house of palm leaves in a village', where='village')
+# In the Andes no month is cold, and none is warm.
+but(houses, 'house of the Andes', climate='cool summers', much='12')
 then(houses, 'house of the Andes', 1900, 'house of a village in the Andes', where='village')
 then(houses, 'open house with a round roof', 1900, 'open house of a village with a round roof', where='village')
 then(houses, 'straw house of the islands', 1900, 'straw house of a village on the islands', where='village')
@@ -100,6 +103,10 @@ but(plans, 'Japanese city', until='2100', **{'from': '390'})
 also(plans, 'blind lanes and courts', name='oasis town of the far west of China', parts='eastern asia', box='73 35 100 46', **{'from': '-500', 'until': '1950'})
 but(plans, 'town of the Sahel', **{'from': '500'})
 but(plans, 'Inca town', **{'from': '1100'})
+also(houses, 'house of the Andes', name='stone house of the Incas', made_of='stone', colour_of_walls='#a59a88', climate='', box='-80 -34 -64 2', much='30', wide_from='20', wide_to='36', deep_from='20',
+    deep_to='32', **{'from': '1100', 'until': '1540'})
+also(houses, 'great court house of Teotihuacan', name='stone house of the Maya', stands='free', where='town|centre', box='-96.5 13.5 -86.5 22', wide_from='9', wide_to='20', deep_from='5', deep_to='7', floors_from='1', floors_to='1',
+    colour_of_walls='#ece2cd', colour_of_roof='#ded2bb', much='1', **{'from': '-300', 'until': '1500'})
 but(plans, 'fenced village of longhouses', where='village', until='1600')
 # Towns of a later time had taken the plan of a village that stood there before them, such as Johannesburg and San Juan.
 for name in ('ring round the cattle', 'loose village by the shore'): but(plans, name, where='village')
@@ -118,11 +125,17 @@ but(plans, 'town with wide streets', **{'from': '1785'})
 but(plans, 'Spanish grid', **{'from': '1492'})
 but(plans, 'new grid of plots', **{'from': '1930'})
 but(plans, 'walled quarters of the dry coast', climate='', box='-82 -18 -76.5 -3')
+# A straight net of streets belongs to the highlands of Mexico. In the woods of the Maya and by the Gulf, houses stood in groups round small courts.
+also(plans, 'Inca town', name='walled courts of the Andes', box='-76.5 -34 -64 2', square_wide='110', block_from='50', block_to='80', plot_wide_from='6', plot_wide_to='9', plot_deep_from='10',
+    plot_deep_to='16', **{'from': '-900', 'until': '1100'})
+but(plans, 'city round pyramids', box='-106 14 -96.5 24')
+also(plans, 'scattered courts', name='courts among trees', parts='central america', where='town|centre', box='-96.5 7 -77 22', until='1530', main_street_wide='7', lane_wide='2.5', block_from='90', block_to='150', plot_wide_from='26',
+    plot_wide_to='42', plot_deep_from='26', plot_deep_to='42', square_wide='110')
 also(plans, 'town of the first colonies', name='old streets of the first colonies', where='town|centre', main_street_wide='12', lane_wide='7', block_from='70', block_to='130', plot_wide_from='10', plot_wide_to='14', plot_deep_from='20', plot_deep_to='32', share_built='0.75')
 plans.append({**next(row for row in plans if row['name'] == 'grown town of the old world'), 'name': 'town of mounds round a square', 'from': '700', 'until': '1650', 'parts': 'northern america', 'where': 'village|town|centre',
     'main street wide': '8', 'lane wide': '3', 'plot wide from': '9', 'plot wide to': '14', 'share built': '0.6', 'square wide': '150', 'box': '-99 29 -81 41'})
-REACH |= {'town of the first colonies': (0, 800), 'old streets of the first colonies': (800, 1000000), 'town round a market': (150, 1000000)}
-OFTEN |= {'town of Korea': 40, 'cantonment': 0.15, 'straight streets of a colony': 3, 'straight streets of the south of Africa': 3, 'streets of shop houses': 3}
+REACH |= {'Inca town': (120, 1000000), 'town of the first colonies': (0, 800), 'old streets of the first colonies': (800, 1000000), 'town round a market': (150, 1000000)}
+OFTEN |= {'Inca town': 20, 'walled courts of the Andes': 20, 'walled quarters of the dry coast': 100, 'town of Korea': 40, 'cantonment': 0.15, 'straight streets of a colony': 3, 'straight streets of the south of Africa': 3, 'streets of shop houses': 3}
 REGIONS = ['northern europe','western europe','southern europe','eastern europe','northern africa','western africa','middle africa','eastern africa','southern africa','western asia','central asia','southern asia','eastern asia','south-eastern asia','northern america','caribbean','central america','south america','australia and new zealand','melanesia','micronesia','polynesia']
 EUROPE_NORTH = {'northern europe','western europe','eastern europe'}
 def num(text):
@@ -201,7 +214,7 @@ def style_of(row, parts):
         styles[key] = name if len(same) == 1 else f'{name} {len(same)}'
     return styles[key]
 CLIMATES = {
-    'cool summers': 'warmest: { least: -40, most: 19 }',
+    'cool summers': 'warmest: { least: -40, most: 19 }', 'warm summers': 'warmest: { least: 19, most: 60 }',
     'cold': 'coldest: { least: -60, most: -3 }', 'very cold': 'warmest: { least: -40, most: 11 }',
     'cold and dry': 'coldest: { least: -60, most: -3 }\n    rain: { least: 0, most: 450 }', 'dry': 'rain: { least: 0, most: 400 }',
     'hot': 'coldest: { least: 15, most: 50 }', 'hot and wet': 'coldest: { least: 15, most: 50 }\n    rain: { least: 1000, most: 20000 }',
@@ -323,7 +336,9 @@ covers = '''covers:
   - { cover: soil, on: streets, often: 0.001 }
   - { cover: paving, on: streets, life: { start: -300, end: 1925 }, regions: [southern europe, western europe, northern africa, western asia], reach: { least: 600, most: 1000000 } }
   - { cover: paving, on: streets, life: { start: 1250, end: 1925 }, regions: [northern europe, eastern europe], reach: { least: 600, most: 1000000 } }
-  - { cover: paving, on: streets, life: { start: 300, end: 1925 }, regions: [eastern asia, central america, south america], reach: { least: 1200, most: 1000000 } }
+  - { cover: paving, on: streets, life: { start: 300, end: 1925 }, regions: [eastern asia, south america], reach: { least: 1200, most: 1000000 } }
+  - { cover: paving, on: streets, life: { start: 1530, end: 1925 }, regions: [central america], reach: { least: 1200, most: 1000000 } }
+  - { cover: paving, on: streets, life: { start: 300, end: 1530 }, regions: [central america], within: { west: -106, south: 14, east: -96.5, north: 24 }, reach: { least: 1200, most: 1000000 } }
   - { cover: gravelled street, on: streets, life: { start: 1780, end: 1925 }, reach: { least: 250, most: 600 } }
   - { cover: asphalt, on: streets, life: { start: 1925 } }
   - { cover: paving, on: pavements, wide: 2.5, life: { start: 1870 }, reach: { least: 900, most: 1000000 } }
