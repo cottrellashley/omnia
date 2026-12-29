@@ -1,5 +1,6 @@
 import { kelvin, watts } from './amounts.ts';
 import { type OfAnyKind, ofAnyKind, substance } from './any-part.ts';
+import { type Catalogue, catalogue } from './catalogues.ts';
 import type { Change } from './change.ts';
 import { type Cloud, cloud } from './clouds.ts';
 import { type Ground, ground } from './ground.ts';
@@ -35,7 +36,7 @@ import type { DateWithDoubt } from './time/given.ts';
 import { date, duration, inOrder } from './time/life.ts';
 
 /** One piece of how a thing or a happening is drawn. */
-export type Part = MapOnGlobe | Body | Ground | Swarm | Cloud | Lines;
+export type Part = MapOnGlobe | Body | Ground | Swarm | Cloud | Catalogue | Lines;
 
 /** A ball, and what it goes through. A thing has no more than one, which its ground lies on. */
 export interface Body extends OfAnyKind<'body'> {
@@ -169,7 +170,7 @@ export interface Course {
   readonly plate?: Carrier;
 }
 
-/** The ten kinds. One without a reader is known, and cannot be used yet. One with words is told in another way. */
+/** The eleven kinds. One without a reader is known, and cannot be used yet. One with words is told in another way. */
 const KINDS: Readonly<Record<string, ((terms: Terms) => Reader<Part>) | string | undefined>> = {
   'map on a globe': mapOnGlobe,
   ground,
@@ -177,6 +178,7 @@ const KINDS: Readonly<Record<string, ((terms: Terms) => Reader<Part>) | string |
   body,
   swarm,
   cloud,
+  catalogue,
   lines,
   clip: undefined,
   specimen:
@@ -191,7 +193,7 @@ export function part(terms: Terms): Reader<Part> {
     if (known === undefined)
       return refuse(
         kind,
-        `Give one of the ten kinds: ${Object.keys(KINDS).join(', ')}.${perhaps(kind.value, Object.keys(KINDS))}`,
+        `Give one of the eleven kinds: ${Object.keys(KINDS).join(', ')}.${perhaps(kind.value, Object.keys(KINDS))}`,
       );
     const reader = KINDS[known];
     if (typeof reader === 'string') return say(kind, reader);

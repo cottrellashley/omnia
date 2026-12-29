@@ -1,3 +1,4 @@
+import { lightsIn } from './catalogue-page.ts';
 import { type Checked, shown } from './checked.ts';
 import type { AddressOf, Entries } from './directory.ts';
 import { gridsIn, LOOK_PIXELS } from './grids.ts';
@@ -8,6 +9,7 @@ import type { LayerOutlines } from './outlines.ts';
 import type { Child, LookEntry } from './outside.ts';
 import { rootAsRows, rootFromRows, thingAsRows, thingFromRows } from './outside-rows.ts';
 import {
+  type CatalogueHeader,
   type ContentHeader,
   contentHeader,
   directoryHeader,
@@ -37,8 +39,8 @@ import { TILE_PIXELS } from './tiles.ts';
  * | 4 bytes | How many bytes the head takes, the lowest byte first |
  * | the head | What the page is, in JSON |
  * | 4 bytes | How many bytes the list takes |
- * | the list | The entries, as a list in JSON. A tile has none, and nor have heights, a picture and a page of stays. What the directory says of a tile that something stands in, of a thing, and of the whole release is written as `asWritten` gives it |
- * | the rest | The grids of distances of a tile, of outsides and of coarse looks, one after another. Or the heights of a tile, or its picture with what changes in it. Or the stays with their dates. Or the rows of a specimen |
+ * | the list | The entries, as a list in JSON. A tile has none, and nor have heights, a picture, a page of stays and a catalogue. What the directory says of a tile that something stands in, of a thing, and of the whole release is written as `asWritten` gives it |
+ * | the rest | The grids of distances of a tile, of outsides and of coarse looks, one after another. Or the heights of a tile, or its picture with what changes in it. Or the stays with their dates. Or the rows of a specimen, or the lights of a catalogue |
  *
  * The first two never change, in any version of the contract, because the head is where a page says which version it is.
  *
@@ -63,9 +65,10 @@ export type Content =
     }
   | { readonly header: OutlinesHeader; readonly layers: readonly LayerOutlines[] }
   | { readonly header: StaysHeader; readonly stays: Stays }
-  | { readonly header: SpecimenHeader; readonly specimen: OpenSpecimen };
+  | { readonly header: SpecimenHeader; readonly specimen: OpenSpecimen }
+  | { readonly header: CatalogueHeader; readonly lights: Float32Array<ArrayBuffer> };
 
-/** Lays out a page. Grids are written as `asDifferences` gives them, stays as `asColumns` does, and a picture as `asFolded` and `timesAsFolded`. */
+/** Lays out a page. Grids are written as `asDifferences` gives them, stays as `asColumns` does, the lights of a catalogue as `asPlanes` does, and a picture as `asFolded` and `timesAsFolded`. */
 export function layOut(
   head: object,
   entries: readonly unknown[],
@@ -154,6 +157,10 @@ export async function contentIn(name: PageName, page: Uint8Array<ArrayBuffer>): 
   if (header.holds === 'picture') {
     const { value: picture, fault } = fromFolded(rest);
     return picture ? { value: { header, picture } } : { fault };
+  }
+  if (header.holds === 'catalogue') {
+    const { value: lights, fault } = lightsIn(header, rest);
+    return lights ? { value: { header, lights } } : { fault };
   }
   // The hash says that these are the bytes that the cook wrote, and the cook writes no other form in this version.
   const entries: unknown = JSON.parse(textOf(list));

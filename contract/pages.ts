@@ -44,7 +44,8 @@ export type ContentHeader =
   | LooksHeader
   | OutlinesHeader
   | StaysHeader
-  | SpecimenHeader;
+  | SpecimenHeader
+  | CatalogueHeader;
 
 /**
  * The head of a page that holds one tile of one layer, as it is at one date. The page does not say when that is. The
@@ -166,7 +167,27 @@ export interface SpecimenHeader {
   readonly cells: number;
 }
 
-const contentSort = oneOf('tile', 'heights', 'picture', 'outsides', 'looks', 'outlines', 'stays', 'specimen');
+/** The head of a page that holds the lights of a catalogue. `catalogue-page.ts` says how. */
+export interface CatalogueHeader {
+  readonly contract: typeof VERSION;
+  readonly holds: 'catalogue';
+  /** The thing that they lie round. */
+  readonly of: Id;
+  /** How many lights there are. */
+  readonly entries: number;
+}
+
+const contentSort = oneOf(
+  'tile',
+  'heights',
+  'picture',
+  'outsides',
+  'looks',
+  'outlines',
+  'stays',
+  'specimen',
+  'catalogue',
+);
 
 const tileHeader = record<TileHeader>({
   contract: version,
@@ -251,6 +272,13 @@ const specimenHeader = record<SpecimenHeader>({
   cells: count,
 });
 
+const catalogueHeader = record<CatalogueHeader>({
+  contract: version,
+  holds: oneOf('catalogue'),
+  of: id,
+  entries: count,
+});
+
 const contentHeaders = {
   tile: tileHeader,
   heights: heightsHeader,
@@ -260,6 +288,7 @@ const contentHeaders = {
   outlines: outlinesHeader,
   stays: staysHeader,
   specimen: specimenHeader,
+  catalogue: catalogueHeader,
 };
 
 export const contentHeader: Reader<ContentHeader> = inThisVersion((given) => {

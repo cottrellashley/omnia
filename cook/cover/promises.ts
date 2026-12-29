@@ -126,16 +126,20 @@ function ownPictures(block: Block, id: Id, away?: 0): Promised[] {
 }
 
 /**
- * What shines of all that is strewn round a thing. Whoever stands in the middle sees it at every width, for its stars lie
- * all round. Only round the middle of a ring there is nothing.
+ * What shines of all that is strewn or listed round a thing. Whoever stands in the middle sees it at every width, for its
+ * stars lie all round. Only round the middle of a ring there is nothing.
  */
 function ofStrewn(block: Block, id: Id): Promised[] {
   const { present } = block.release;
   const shining = block.matter(id).filter((part) => (part.kind === 'swarm' ? part.each.light : part.light));
-  return shining.flatMap(({ kind, name, life, spread, there }) => {
-    const lasts = stretchOf(life ?? block.thing(id).life, present);
+  const catalogue = block.catalogue(id);
+  const listed = catalogue ? [{ ...catalogue, hole: 0, by: `the catalogue of "${id}"` }] : [];
+  const strewn = shining.map(({ kind, name, life, spread, there }) => {
     const { hole = 0 } = 'disc' in spread ? spread.disc : {};
-    const by = `the ${kind} "${name}" of "${id}"`;
+    return { life, there, hole, by: `the ${kind} "${name}" of "${id}"` };
+  });
+  return [...strewn, ...listed].flatMap(({ life, there, hole, by }) => {
+    const lasts = stretchOf(life ?? block.thing(id).life, present);
     return whileThere(there, lasts).map((dates) => ({
       dates,
       widths: { from: 2 * hole },

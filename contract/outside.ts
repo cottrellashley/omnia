@@ -1,3 +1,4 @@
+import type { Catalogue } from './catalogues.ts';
 import type { Cloud } from './clouds.ts';
 import type { Shares } from './coarse-pictures.ts';
 import type { Origin } from './descent.ts';
@@ -73,6 +74,8 @@ export interface Outside
    */
   readonly swarms?: readonly SwarmOutside[];
   readonly clouds?: readonly CloudOutside[];
+  /** The lights round it that somebody has found one by one, where it has any. */
+  readonly catalogue?: CatalogueOutside;
   /**
    * The page with the outsides of all that lies directly in it, where anything does. Its size is not given, because an
    * outside is itself in a page that is named by what it holds, and two machines may pack one page to two sizes. It is
@@ -83,6 +86,20 @@ export interface Outside
 
 export type SwarmOutside = Omit<Swarm, OfAnyPart>;
 export type CloudOutside = Omit<Cloud, OfAnyPart>;
+
+/** What has to be known of a catalogue before its lights are here, and the page that holds those. */
+export interface CatalogueOutside extends Omit<Catalogue, OfAnyPart | 'lights'> {
+  /** How many lights it has. */
+  readonly count: number;
+  /** How far from the middle the furthest of them stood, in metres. The page tells each length as a share of this. */
+  readonly radius: number;
+  /** How much the brightest of them gives out, in watts. The page tells what each gives out as a share of this. */
+  readonly watts: number;
+  /** How much light of the one that looks the faintest from the middle comes to there, in watts on each square metre. */
+  readonly least: number;
+  readonly page: PageName;
+}
+
 /** What a part says of itself that no picture needs. */
 type OfAnyPart = 'kind' | 'of' | 'evidence' | 'account';
 

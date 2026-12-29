@@ -70,7 +70,7 @@ interface Use {
 
 /** What the pieces of a part are made of, and from when to when. */
 function* usesIn(part: Part, life: Life): Generator<Use> {
-  if (part.kind === 'swarm' || part.kind === 'cloud') {
+  if (part.kind === 'swarm' || part.kind === 'cloud' || part.kind === 'catalogue') {
     yield { material: part.material, path: ['material'], lasts: life };
   }
   if (part.kind === 'body') {

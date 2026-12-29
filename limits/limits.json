@@ -290,6 +290,13 @@
       "howItIsMeasured": "The cook refuses a larger one (D-0150)",
       "atMostKiB": 128
     },
+    "catalogue": {
+      "limit": "A page with the lights of a catalogue",
+      "proposed": "128 KiB or less, and 8,192 lights or fewer",
+      "howItIsMeasured": "The cook refuses a larger one (D-0250)",
+      "atMostKiB": 128,
+      "atMostLights": 8192
+    },
     "pageOfDirectory": {
       "limit": "A page of the directory, once it is unpacked",
       "proposed": "256 KiB or less. A long history of a map is cut by date into several pages",

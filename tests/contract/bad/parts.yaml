@@ -1,17 +1,17 @@
 # A part of no kind at all
-part: sculpture # says: "part" is "sculpture". Give one of the ten kinds: map on a globe, ground, prop, body, swarm, cloud, lines, clip, specimen, set of data.
+part: sculpture # says: "part" is "sculpture". Give one of the eleven kinds: map on a globe, ground, prop, body, swarm, cloud, catalogue, lines, clip, specimen, set of data.
 of: block:good/ball
 evidence: [{ source: block:good/source, sure: made up }]
 
 ---
 # A prop, before its time
-part: prop # says: The kind "prop" cannot be used yet. These can: map on a globe, ground, body, swarm, cloud, lines.
+part: prop # says: The kind "prop" cannot be used yet. These can: map on a globe, ground, body, swarm, cloud, catalogue, lines.
 of: block:good/ball
 evidence: [{ source: block:good/source, sure: made up }]
 
 ---
 # A clip, before its time
-part: clip # says: The kind "clip" cannot be used yet. These can: map on a globe, ground, body, swarm, cloud, lines.
+part: clip # says: The kind "clip" cannot be used yet. These can: map on a globe, ground, body, swarm, cloud, catalogue, lines.
 of: block:good/ball
 evidence: [{ source: block:good/source, sure: made up }]
 
@@ -23,7 +23,7 @@ evidence: [{ source: block:good/source, sure: made up }]
 
 ---
 # A set of data, before its time
-part: set of data # says: The kind "set of data" cannot be used yet. These can: map on a globe, ground, body, swarm, cloud, lines.
+part: set of data # says: The kind "set of data" cannot be used yet. These can: map on a globe, ground, body, swarm, cloud, catalogue, lines.
 of: block:good/ball
 evidence: [{ source: block:good/source, sure: made up }]
 

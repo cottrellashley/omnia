@@ -6,13 +6,13 @@ import { groundsIn } from './ground.ts';
 import { type Faults, type Records, thingsById } from './records.ts';
 import { toldApart } from './sizes.ts';
 
-/** A swarm and a cloud lie round the middle of a thing, in space. */
+/** A swarm, a cloud and a catalogue lie round the middle of a thing, in space. */
 export function* inSpace(records: Records): Faults {
   const byId = thingsById(records);
   const { isOnGround } = groundsIn(records);
   for (const held of records.parts) {
     const { kind, of } = held.value;
-    if (kind !== 'swarm' && kind !== 'cloud') continue;
+    if (kind !== 'swarm' && kind !== 'cloud' && kind !== 'catalogue') continue;
     if (!byId.has(of)) {
       const said = `"${of}" is a happening, and has no middle that a ${kind} could lie round. Name a thing in space.`;
       yield held.wrong(['of'], said);
