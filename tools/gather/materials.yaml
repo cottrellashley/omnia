@@ -88,3 +88,9 @@ material: wood
 names: [{ name: Wood, language: en }]
 states: [{ state: dry }]
 evidence: [{ source: block:<SLUG>/made-up, sure: made up }]
+
+---
+material: leaf
+names: [{ name: Leaf, language: en }]
+states: [{ state: fresh }]
+evidence: [{ source: block:<SLUG>/made-up, sure: made up }]

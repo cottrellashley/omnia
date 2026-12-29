@@ -42,7 +42,7 @@
 - There are twelve crowns, and each may be mirrored. So two trees of a street may be the same.
 - No leaf moves in the wind, and none turns yellow or falls.
 - Nobody stands still, sits down or looks about.
-- Closer than about 1.5 m a leaf and a coat are plain colours. Their way down into a material comes next.
+- Closer than about 1.5 m a coat is a plain colour. What a leaf leads into is in [D-0138](0138-the-way-into-what-grows.md).
 - Somebody who walks goes on while a visitor goes in, unless time stands still. Then something else lies in the middle.
 - Right at the rim of a crown the brain and the chip may say two things. There are leaves there so thin that they are nearly all ink.
 

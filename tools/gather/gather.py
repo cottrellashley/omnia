@@ -47,7 +47,7 @@ HERE = Path(__file__).resolve().parent
 # In a wide picture, houses with no wider a gap between them than a yard are one solid. A street is wider than that.
 CLUSTERS = {"gaps": 8, "up to": 30, "size": 9}
 # What the parts are made of that Omnia draws on everything with them, such as the panes of all windows and the stems of all
-# trees. Its kit has the list of their names. A leaf, a tyre and the clothes of people have no material yet.
+# trees. Its kit has the list of their names. A tyre and the clothes of people have no material yet.
 PARTS = {
     "pane": "glass",
     "rim": "stone",
@@ -55,6 +55,7 @@ PARTS = {
     "tank": "wood",
     "bark": "wood",
     "paint": "steel",
+    "leaf": "leaf",
     "roadway": "asphalt",
     "stonework": "granite",
     "beam": "steel",
