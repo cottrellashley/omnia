@@ -1,4 +1,4 @@
-// Which plan and which houses the 8,307 real towns get. It finds what is wrong all over the world in half a minute.
+// Which plan and which houses the real towns get. It finds what is wrong all over the world in half a minute.
 // <root> plans                 the towns whose middle has a plan that was made for something else
 // <root> regions               which plans the towns of each region get, by the time when they began
 // <root> houses <year> ...     which houses are built near the middle of the larger towns of each region, in 100

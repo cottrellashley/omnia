@@ -60,6 +60,14 @@ licence: Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/
 credit: The oldest towns and their people, after T. Hotham (2026) and M. Reba and others (2016), changed. CC BY 4.0
 
 ---
+source: block:cosmos/geonames
+title: GeoNames, the places of the Earth with 1,000 people or more
+by: GeoNames, in the form of the package geonamescache 3.0.2
+link: https://www.geonames.org/
+licence: Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/)
+credit: Where most towns lie, after GeoNames, changed. CC BY 4.0
+
+---
 known ground: block:cosmos/earth
 start: -800000
 
@@ -244,9 +252,13 @@ climate: { png: known/climate.png, png hash: df152265163dc3652c787ca2b6e257f6 }
 # Most lists begin in 700, or much later. So three more rules say what went before. A town grew out of a village in the 400
 # years before its first count. In the lands of Rome it had stood since Roman times, where it was counted by 1000. And in
 # China, India and Persia it is about as old as towns are there, by chance. All of that is worked out, and nobody saw it.
+#
+# The lists that count people put many a town some kilometres from where it stood, and a few into another land. So each town
+# lies where GeoNames has a place of its name. The old middles of 310 towns are written down by hand, and 128 towns that stood
+# far off or twice were looked at one by one. `docs/handoff/lab/towns/true_places.py` does all of it.
 towns:
   table: known/towns.csv
-  table hash: "3f3ccbc7d1ac966bdfa1a28a54874aa6"
+  table hash: "cf4867dfb8b5f4d08d442fe2dee0f870"
   years:
     [
       -9500,
@@ -321,4 +333,5 @@ evidence:
   - { source: block:cosmos/krapp-2021, sure: worked out, facts: [climate] }
   - { source: block:cosmos/stadester, sure: worked out, facts: [towns] }
   - { source: block:cosmos/hotham-2026, sure: worked out, facts: [towns] }
+  - { source: block:cosmos/geonames, sure: worked out, facts: [towns] }
   - { source: block:cosmos/natural-earth, sure: measured, facts: [towns] }

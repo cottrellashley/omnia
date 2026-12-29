@@ -29,7 +29,7 @@ def then(all_rows, of, year, name, **changes):
     """From a year on something like it has another name, and some of it is changed."""
     also(all_rows, of, name=name, **{'from': str(year)}, **changes)
     but(all_rows, of, until=str(year))
-# What going through all 8,307 towns asked for. Straw and leaves stood in the middle of Cairo and of Johannesburg in 1960. Now
+# What going through all the towns asked for. Straw and leaves stood in the middle of Cairo and of Johannesburg in 1960. Now
 # they make way in a town once other houses are built there, and stay in the country.
 SOUTH_OF_THE_SAHARA = 'western africa|middle africa|eastern africa'
 but(houses, 'round hut with a cone of straw', parts=SOUTH_OF_THE_SAHARA)
