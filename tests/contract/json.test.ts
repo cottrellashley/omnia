@@ -138,6 +138,9 @@ test('a slip in every building of a large town is told for each of them', () => 
     line: buildings.length + 1,
     said: 'Recipe 1, "buildings", number 130000: "height" is missing. Give metres, more than 0.',
   });
+  expect(ofBuildings.at(-2)?.said).toBe(
+    'Recipe 1, "buildings", number 130000, "outline": Nothing says where this building stands. Give the corners of its foot in "outline", or its middle and its width in "foot".',
+  );
 });
 
 function isJson(text: string): boolean {

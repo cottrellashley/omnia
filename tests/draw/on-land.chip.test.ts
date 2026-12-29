@@ -9,6 +9,7 @@ import type { Plan } from '../../engine/plan/plan.ts';
 import type { PinnedBrowser } from '../../tools/browser/browser.ts';
 import { cooked } from '../cook/cooked.ts';
 import { type Laid, laidIn } from '../cook/laid.ts';
+import { heightOf } from '../oracles/heights.ts';
 import { lineOfSight, spotAsHigh } from '../oracles/under-middle.ts';
 import { worldOfMatter } from '../worlds/worlds.ts';
 import { type DrawnWorld, openDrawing } from './drawn.ts';
@@ -80,24 +81,33 @@ function apart(one: Buffer, other: Buffer, steps: number): number {
   return differ.length / pixels.length;
 }
 
-// The land there lies 20 m over the ball, and the flat roof of the tower 45 m over that.
-const PAVEMENT: Spot = { place: [-28, -14], high: 20 };
-const EDGE_OF_A_ROOF: Spot = { place: [28, 7], high: 65 };
+// The land there lies some 20 m over the ball, and the flat roof of the tower 45 m over that.
+const PAVEMENT = { place: [-28, -14], over: 0 } as const;
+const EDGE_OF_A_ROOF = { place: [28, 7], over: 45 } as const;
+
+function spotOf({ place, over }: { readonly place: Offset; readonly over: number }): Spot {
+  return { place, high: heightOf(laid.ground as Ground, 0, place) + over };
+}
 
 describe('a view that does not know how high the land is', { timeout: PATIENCE }, () => {
   test.each([
     ['the pavement', PAVEMENT],
     ['the edge of a roof', EDGE_OF_A_ROOF],
-  ])('shows %s as one that knows it does', async (_, spot) => {
-    for (const width of [25, 1.5]) {
+  ])('shows %s as one that knows it does', async (_, told) => {
+    const spot = spotOf(told);
+    // In the widest of them the middle is on its way to the land.
+    for (const width of [600, 25, 1.5]) {
       const picture = await drawn(planThrough(spot, width, spot.high));
-      expect(apart(picture, await drawn(planThrough(spot, width, -30)), 8), `${width} m`).toBeLessThan(0.005);
+      for (const height of [0, -30]) {
+        const other = await drawn(planThrough(spot, width, height));
+        expect(apart(picture, other, 8), `${width} m, told ${height} m`).toBeLessThan(0.005);
+      }
     }
   });
 
   test('draws the land there, and not the bare ball under it', async () => {
     for (const width of [25, 1.5]) {
-      const plan = planThrough(PAVEMENT, width, 0);
+      const plan = planThrough(spotOf(PAVEMENT), width, 0);
       const picture = await drawn(plan);
       expect(apart(picture, await drawn({ ...plan, lands: [] }), 8), `${width} m`).toBeGreaterThan(0.2);
     }

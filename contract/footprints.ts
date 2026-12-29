@@ -22,6 +22,31 @@ export function areaOf(outline: Corners): number {
   return sum / 2;
 }
 
+/** The point on which a sheet of the form of a line of corners would balance. */
+export function middleOfArea(outline: Corners): Offset {
+  const [first] = outline as [Offset];
+  let [x, y, all] = [0, 0, 0];
+  for (let at = 1; at + 1 < outline.length; at += 1) {
+    const [b, c] = [outline[at] as Offset, outline[at + 1] as Offset];
+    const area = (b[0] - first[0]) * (c[1] - first[1]) - (c[0] - first[0]) * (b[1] - first[1]);
+    x += area * (b[0] - first[0] + (c[0] - first[0]));
+    y += area * (b[1] - first[1] + (c[1] - first[1]));
+    all += area;
+  }
+  return all === 0 ? first : [first[0] + x / all / 3, first[1] + y / all / 3];
+}
+
+/** Whether a place lies inside a line of corners. */
+export function isInside(outline: Corners, [east, north]: Offset): boolean {
+  let isIn = false;
+  let [x, y] = outline.at(-1) as Offset;
+  for (const [nextX, nextY] of outline) {
+    if (y > north !== nextY > north && east < x + ((north - y) / (nextY - y)) * (nextX - x)) isIn = !isIn;
+    [x, y] = [nextX, nextY];
+  }
+  return isIn;
+}
+
 /** How far a line goes to the east and to the north, whichever is more, in metres. */
 export function lengthOf(line: Corners): number {
   let [west, east, south, north] = [Infinity, -Infinity, Infinity, -Infinity];

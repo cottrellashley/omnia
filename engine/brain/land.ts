@@ -160,6 +160,36 @@ export interface HeightsUnder {
   read(): Pick<LandsRead, 'restsOn' | 'needs'>;
 }
 
+/** The same by the heights that a picture is drawn with, which may be coarser. The picture asks for those by itself. */
+export type HeightsDrawn = Pick<HeightsUnder, 'over'> & { read(): RestsOn };
+
+/** How high the land lies in a picture. Where the picture shows none of a piece of ground, there is nothing. */
+export function heightsDrawn(
+  known: Known,
+  view: View,
+  window: Window,
+  on: GroundOnBall,
+): HeightsDrawn | undefined {
+  const asked = landAsked(known, view, window, on);
+  const [first] = asked?.tiles ?? [];
+  if (!asked || !first) return undefined;
+  const owns = new Map(asked.tiles.map(({ tile, own }) => [wordOf(tile), own]));
+  const met = new Map<string, Raised | undefined>();
+  return {
+    over(place) {
+      if (!on.ground.heights) return 0;
+      const word = wordOf(tileUnder(first.tile.level, place));
+      const own = owns.get(word);
+      if (own && !met.has(word)) met.set(word, heldUnder(known, asked, own));
+      return highAt(met.get(word), place);
+    },
+    read() {
+      const pages = [...met.values()].flatMap((raised) => raised?.page ?? []);
+      return { directory: asked.directory.asked(true), pages: [...new Set(pages)] };
+    },
+  };
+}
+
 export function heightsUnder(
   known: Known,
   { outside, ground, place }: PieceOfGround,
@@ -171,7 +201,7 @@ export function heightsUnder(
   const met = new Map<string, Raised | undefined>();
   const missing: PageLink[] = [];
   const raisedIn = (own: Tile): Raised | undefined => {
-    const word = `${own.face} ${own.x} ${own.y}`;
+    const word = wordOf(own);
     if (met.has(word)) return met.get(word);
     const link = says && linkIn(says.ask(own), date);
     if (link && !known.heights(link.page)) missing.push(link);
@@ -181,10 +211,7 @@ export function heightsUnder(
   };
   return {
     over(place) {
-      if (!ground.heights) return 0;
-      const raised = raisedIn(tileUnder(finest, place));
-      const at = raised && placeIn(raised.over, place);
-      return raised && at && heightNear({ ...raised.heights.header, numbers: raised.heights.numbers }, ...at);
+      return ground.heights ? highAt(raisedIn(tileUnder(finest, place)), place) : 0;
     },
     read() {
       const pages = [...met.values()].flatMap((raised) => raised?.page ?? []);
@@ -197,6 +224,17 @@ export function heightsUnder(
       };
     },
   };
+}
+
+/** What tells the tiles of one level apart. */
+function wordOf({ face, x, y }: Tile): string {
+  return `${face} ${x} ${y}`;
+}
+
+/** How high the land lies at a place by the heights of a tile, as far as the place is on that. */
+function highAt(raised: Raised | undefined, place: Vector): number | undefined {
+  const at = raised && placeIn(raised.over, place);
+  return raised && at && heightNear({ ...raised.heights.header, numbers: raised.heights.numbers }, ...at);
 }
 
 /** The map that lists the heights of a ground with the tiles of its cover. It has the name of the ground. */

@@ -95,6 +95,12 @@ export function sideFrom([, up, toEye]: Axes): Pair {
   return [asLongitude(Math.atan2(away * up[1], away * up[0]) * DEGREES), latitude];
 }
 
+/** The side of some axes that a direction leads to. */
+export function sideOf(axes: Axes, way: Vector): Pair {
+  const [x, y, z] = into(axes, way);
+  return [asLongitude(Math.atan2(y, x) * DEGREES), Math.atan2(z, Math.hypot(x, y)) * DEGREES];
+}
+
 /** The latitude of a direction, along some axes. */
 export function latitudeIn(axes: Axes, way: Vector): number {
   const [x, y, z] = into(axes, way);

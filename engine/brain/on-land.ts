@@ -2,25 +2,35 @@ import { directionOf } from '../../contract/directions.ts';
 import type { Id } from '../../contract/names.ts';
 import type { GroundOutside, Outside } from '../../contract/outside.ts';
 import { NO_PLATE } from '../../contract/places.ts';
+import type { View, Window } from '../../contract/view.ts';
 import type { Known } from '../plan/known.ts';
 import type { RestsOn } from '../plan/plan.ts';
-import { heightsUnder, type PieceOfGround, pieceOf } from './land.ts';
+import type { BallSeen } from './globe.ts';
+import { heightsDrawn, type PieceOfGround, pieceOf } from './land.ts';
 import { axesOfPlate, seenAxes } from './layers.ts';
 import type { Rounds } from './rounds.ts';
+import { inShares } from './shares.ts';
 import { lineIn, onLine, outOfBall, type SightLine } from './sight-line.ts';
 import { seenIn } from './stand.ts';
 import { lengthOf, minus, times, type Vector } from './vectors.ts';
 import type { Along } from './ways.ts';
-import { risenAt } from './widths.ts';
+import { goneFrom, risenAt, softly } from './widths.ts';
 
 /*
  * Where the middle of a picture lies on the land, by decision note D-0227.
  *
  * A flat picture is the same wherever on the line of sight its middle lies. A view tells one of those places. It may lie
  * under the land, because nobody tells a view how high that is where somebody comes in from afar. After a click on the top
- * of a house it lies high over the land. So a plan takes the place where the line comes to the land. What covers the
- * ground, the shadows and the depths are counted from there, and whatever stands on the ground stands before it.
+ * of a house it lies high over the land. So close by a plan takes the place where the line comes to the land. What covers
+ * the ground, the shadows and the depths are counted from there, and whatever stands on the ground stands before it.
  */
+
+/**
+ * The middle leaves its place for the land in a picture that is 32 times as wide as the two lie apart, and it has come there
+ * at 16 times. In a wider one all of the land lies near enough to the middle wherever that is. What covers the ground and
+ * the ball under it are laid pixel for pixel there, and would be blurred by a part of a pixel if the middle went up.
+ */
+const LEAVES = { fromTimes: 32, toTimes: 16 };
 
 /** How far before the middle of a picture the land lies, and what says so. */
 export interface LandThere {
@@ -33,34 +43,70 @@ const AS_TOLD: LandThere = { nearer: 0, restsOn: { directory: [], pages: [] } };
 
 /**
  * Finds the land in the middle of a picture along the ways that it is told on. Nothing moves where the picture has depth,
- * where no ground has risen in the middle of it, and while nobody knows how high that lies.
+ * where no ground has risen in the middle of it, while nobody knows how high that lies, and in a picture that is much wider
+ * than the way to it is long.
+ *
+ * It is the land as this very picture draws it. So the middle lies on what is seen, and rests on no page that the picture
+ * does not ask for anyway.
  */
-export function landThere(known: Known, ways: readonly [Along, ...Along[]]): LandThere {
+export function landThere(
+  known: Known,
+  view: View,
+  window: Window,
+  ways: readonly [Along, ...Along[]],
+): LandThere {
   const [{ stand }] = ways;
   const { frame, ground: front, perspective, rounds, width } = stand;
   const risen = risenAt(width);
   const at = front && seenIn(stand, front.depth);
   if (frame !== 'ground' || !front || !at || perspective > 0 || risen === 0) return AS_TOLD;
-  const { body, ball, axes } = front;
-  const { date } = rounds;
-  const found = piecesOn(known, body, ways, rounds).map((piece) => {
-    const turned = axesOfPlate(piece.place.plate ?? NO_PLATE, body, seenAxes(axes), date);
-    const line = lineIn({ axes: turned, at }, 1);
-    const heights = heightsUnder(known, piece, date);
-    const nearer = toTheGround(line, ball.radius, piece.ground, heights.over, piece.there * risen);
-    const place = nearer === undefined ? undefined : onLine(line, nearer);
-    const isKnown = place && isOnIt(place, ball.radius, piece) && heights.over(place) !== undefined;
-    return { nearer: isKnown ? nearer : undefined, ...heights.read() };
+  const radius = front.ball.radius;
+  const ball: BallSeen = {
+    outside: front.body,
+    axes: seenAxes(front.axes),
+    at: inShares(at, width),
+    radius: radius / width,
+    perspective,
+    wide: 1,
+    metre: 1 / width,
+    gone: 1,
+    pictured: 0,
+  };
+  const found = piecesOn(known, front.body, ways, rounds).flatMap((piece) => {
+    const axes = axesOfPlate(piece.place.plate ?? NO_PLATE, front.body, ball.axes, view.date);
+    const line = lineIn({ axes, at }, 1);
+    const [from, to] = reachOf(line, radius, piece.ground, risen * piece.there);
+    // From so far off nothing that this ground has would move the middle.
+    if (from === undefined || to === undefined || isWide(width, from, to)) return [];
+    const heights = heightsDrawn(known, view, window, { ball, ...piece });
+    if (!heights) return [];
+    const nearer = toTheGround(line, radius, piece.ground, heights.over, risen * piece.there);
+    if (nearer === undefined) return [];
+    const place = onLine(line, nearer);
+    const isKnown = isOnIt(place, radius, piece) && heights.over(place) !== undefined;
+    return isKnown ? [{ nearer, restsOn: heights.read() }] : [];
   });
-  const those = found.flatMap(({ nearer }) => (nearer === undefined ? [] : [nearer]));
+  if (found.length === 0) return AS_TOLD;
+  // Where two pieces lie there, one hides the other.
+  const nearest = Math.max(...found.map(({ nearer }) => nearer));
   return {
-    // Where two pieces lie there, one hides the other.
-    nearer: those.length === 0 ? 0 : Math.max(...those),
+    nearer: nearest * goneOver(Math.abs(nearest), width),
     restsOn: {
       directory: found.flatMap(({ restsOn }) => restsOn.directory),
       pages: [...new Set(found.flatMap(({ restsOn }) => restsOn.pages))],
     },
   };
+}
+
+/** Whether a picture is so wide that its middle stays, wherever between two places on the line of sight the land lies. */
+function isWide(width: number, from: number, to: number): boolean {
+  return width >= LEAVES.fromTimes * Math.max(Math.abs(from), Math.abs(to));
+}
+
+/** How much of the way to the land the middle of a picture has gone, where the two lie so many metres apart. */
+function goneOver(apart: number, width: number): number {
+  if (apart === 0) return 0;
+  return softly(goneFrom(LEAVES.fromTimes * apart, LEAVES.toTimes * apart, width));
 }
 
 /** The pieces of ground on a body, as far as they lie on some ways or right beside them. */
@@ -95,14 +141,13 @@ const HALVED = 24;
 export function toTheGround(
   line: SightLine,
   radius: number,
-  { heights }: GroundOutside,
+  ground: GroundOutside,
   over: (place: Vector) => number | undefined,
   risen = 1,
 ): number | undefined {
-  if (!heights) return outOfBall(line, radius);
-  const [lowest, highest] = [risen * heights.lowest, risen * heights.highest];
-  const [from, to] = [outOfBall(line, radius + highest), outOfBall(line, radius + lowest)];
+  const [from, to] = reachOf(line, radius, ground, risen);
   if (from === undefined || to === undefined) return undefined;
+  if (!ground.heights) return from;
   /** How high the line is over the ground. Where nothing is held yet, the ground is drawn as the ball itself. */
   const high = (nearer: number) => {
     const place = onLine(line, nearer);
@@ -125,6 +170,17 @@ export function toTheGround(
     else below = middle;
   }
   return below;
+}
+
+/** Between which places a line goes from over the highest land of a ground to under the lowest, before the middle. */
+function reachOf(
+  line: SightLine,
+  radius: number,
+  { heights }: GroundOutside,
+  risen: number,
+): readonly [number | undefined, number | undefined] {
+  const { lowest, highest } = heights ?? { lowest: 0, highest: 0 };
+  return [outOfBall(line, radius + risen * highest), outOfBall(line, radius + risen * lowest)];
 }
 
 /** Whether a place lies on a piece of ground, which is round. */

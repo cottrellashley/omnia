@@ -86,8 +86,12 @@ function isOnRoof({ sort }: { readonly sort: string | undefined }): boolean {
   return sort === 'unit' || sort === 'tank';
 }
 
-/** How far a face looks toward the eye, and less than 0 where it looks away from it. */
-function looksThere(corners: readonly Corner[]): number {
+/**
+ * How far a face looks toward the eye, times twice its size, and less than 0 where it looks away from it. A page rounds each
+ * corner to a step of 1/32 m. So a face that the eye sees from its edge may look either way there, and the more so the larger
+ * it is.
+ */
+function looksThere(corners: readonly Corner[]): { readonly there: number; readonly off: number } {
   const [a, b, c, d = c] = corners as [Corner, Corner, Corner, Corner?];
   const [u, v] = [
     c.map((far, axis) => far - (a[axis] as number)),
@@ -95,7 +99,8 @@ function looksThere(corners: readonly Corner[]): number {
   ];
   const [uX, uY, uZ, vX, vY, vZ] = [...u, ...v] as [number, number, number, number, number, number];
   const normal = [uY * vZ - uZ * vY, uZ * vX - uX * vZ, uX * vY - uY * vX];
-  return normal.reduce((sum, far, axis) => sum + far * (toward[axis] as number), 0);
+  const there = normal.reduce((sum, far, axis) => sum + far * (toward[axis] as number), 0);
+  return { there, off: (Math.sqrt(3) / 32) * (Math.hypot(...u) + Math.hypot(...v)) };
 }
 
 describe('the faces of a page for the chip', () => {
@@ -113,8 +118,10 @@ describe('the faces of a page for the chip', () => {
 
   test('that are seen look toward the eye', () => {
     const [onRoofs = [], others = []] = partsOf(all);
-    // The corners are rounded to steps, so a face that the eye sees from its edge may look either way.
-    for (const { corners } of [...onRoofs, ...others]) expect(looksThere(corners)).toBeGreaterThan(-1);
+    for (const { corners } of [...onRoofs, ...others]) {
+      const { there, off } = looksThere(corners);
+      expect(there).toBeGreaterThanOrEqual(-off);
+    }
   });
 
   test('tell how high the walls end under what stands on a roof', () => {
@@ -148,7 +155,7 @@ describe('the faces of a page for the chip', () => {
       const isWall = (face: { readonly sort: string | undefined }) => !isRoof(face) && !isOnRoof(face);
       expect(own.filter(isWall).length).toBe(faces.filter(isWall).length);
       const isSeen = sight.roof !== undefined;
-      const small = faces.filter((face) => isSeen && isOnRoof(face) && looksThere(face.corners) > 0);
+      const small = faces.filter((face) => isSeen && isOnRoof(face) && looksThere(face.corners).there > 0);
       expect(own.filter(isOnRoof).length).toBe(small.length);
       const [roofs, kept] = [faces.filter(isRoof), own.filter(isRoof)];
       if (isSeen) expect(kept.length).toBeGreaterThan(roofs.length === 0 ? -1 : 0);
