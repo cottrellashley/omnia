@@ -27,3 +27,9 @@ The [design](../design.md), [look](../look.md), [change module](../handoff/earth
 ## How it is tested
 
 For gates 1, 2 and 4, [dated settlements](../../tests/brain/settlements.test.ts), [changing fields](../../tests/contract/known-ground.test.ts), [pictures](../../tests/draw/from-above.chip.test.ts), [generated streets](../../tests/content/typical-towns.test.ts) and [independent histories](../../tests/act/participation.test.ts) exercise seeks, rewind, close approaches, masks and overflow. Gates for speed, visual quality and all crossings remain separate. No limit or approved photograph changes here.
+
+## Several tiles can need the same unfinished input
+
+A harbour visit exposed repeated unpacking of the same map. More source maps can be needed at once than there are places in the cache. An unfinished request used to be evicted to make room for the next request. A second caller could then start another copy of the first one. This is especially expensive while drawing many ground pages together.
+
+[The worker](../../engine/load/fetcher/shared.ts) now shares an outstanding read by page name until it resolves or fails. Only completed results take one of the 24 retained places. The caller that started a cancelled read sees its failure. Other callers can retry with their own requests, sharing again. This leaves the network and memory limits, timeouts and fallback pictures unchanged. Live work still uses memory until it completes. [Tests](../../tests/load/shared.test.ts) check more simultaneous inputs than retained places, reuse, eviction and recovery.
