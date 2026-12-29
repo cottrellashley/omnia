@@ -3,7 +3,7 @@
 - Date: 29 December 2026
 - Status: accepted, for version 0 of the contract. The owner asked the agents to choose, and may still say otherwise
 - Decided by: the agent that builds change 0019
-- Raised by: the owner, who wants to stop at any place on any date and zoom in as in New York (R64), out of few pieces with many combinations (R61). [D-0247](0247-towns-by-place-and-reach.md) says where 8,307 towns lay and how far each reached. Nothing said what stood in them
+- Raised by: the owner, who wants to stop at any place on any date and zoom in as in New York (R64), out of few pieces with many combinations (R61). [D-0247](0247-towns-by-place-and-reach.md) says where 8,176 towns lay and how far each reached. Nothing said what stood in them
 
 ## Decision
 

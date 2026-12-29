@@ -23,15 +23,22 @@ beforeAll(async () => {
   towns = value.known.towns;
 });
 
+/** How many metres lie between two places that are near each other. */
+function between([longitude, latitude]: Pair, other: Pair): number {
+  const across = (other[0] - longitude) * Math.cos((latitude * Math.PI) / 180);
+  return Math.hypot(across, other[1] - latitude) * 111_195;
+}
+
 /** The town whose middle lies at a place, or within so many metres of it. */
-function townAt([longitude, latitude]: Pair, within = 5_000): Settled {
-  const [town] = settledNear(towns, RADIUS, [longitude, latitude], 0).filter(({ at }) => {
-    const across = (at[0] - longitude) * Math.cos((latitude * Math.PI) / 180);
-    return Math.hypot(across, at[1] - latitude) * 111_195 < within;
-  });
-  if (!town) throw new Error(`No town lies at ${longitude}, ${latitude}.`);
+function townAt(place: Pair, within = 5_000): Settled {
+  const [town] = settledNear(towns, RADIUS, place, 0).filter(({ at }) => between(place, at) < within);
+  if (!town) throw new Error(`No town lies at ${place.join(', ')}.`);
   return town;
 }
+
+/** Whether houses stood at a place in a year: a town had grown as far as there. */
+const hasHouses = (place: Pair, year: number) =>
+  settledNear(towns, RADIUS, place, 0).some((town) => between(place, town.at) < reachIn(town, year));
 
 const PLACES = {
   Rome: [12.48, 41.9],
@@ -84,6 +91,67 @@ describe('a town of the Earth', () => {
       Sydney: 'australia and new zealand',
     });
   });
+});
+
+describe('whoever stops in the old middle of a town stands between its houses', () => {
+  /** A square, a temple or a gate that lay well within the walls, and two years in which the town stood. */
+  const MIDDLES: readonly (readonly [string, Pair, number, number])[] = [
+    ['London', [-0.09, 51.513], 1300, 1700],
+    ['Paris', [2.3488, 48.8534], 1300, 1700],
+    ['Venice', [12.339, 45.434], 1400, 1750],
+    ['Granada', [-3.599, 37.176], 1400, 1600],
+    ['Amsterdam', [4.898, 52.373], 1600, 1700],
+    ['Prague', [14.421, 50.087], 1400, 1700],
+    ['Moscow', [37.618, 55.752], 1500, 1750],
+    ['Novgorod', [31.275, 58.521], 1200, 1400],
+    ['Istanbul', [28.9784, 41.0082], 500, 1700],
+    ['Jerusalem', [35.2332, 31.7767], 1, 1500],
+    ['Damascus', [36.3064, 33.511], 1, 1500],
+    ['Baghdad', [44.393, 33.34], 1200, 1800],
+    ['Isfahan', [51.677, 32.657], 1650, 1800],
+    ['Samarkand', [66.975, 39.655], 1400, 1700],
+    ['Cairo', [31.2612, 30.0478], 1300, 1800],
+    ['Fez', [-4.978, 34.065], 1300, 1800],
+    ['Timbuktu', [-3.007, 16.774], 1500, 1700],
+    ['Kano', [8.517, 12], 1500, 1850],
+    ['Lagos', [3.393, 6.454], 1850, 1900],
+    ['Cape Town', [18.421, -33.923], 1800, 1850],
+    ['Delhi', [77.23, 28.656], 1660, 1800],
+    ['Varanasi', [83.0104, 25.3109], 1500, 1800],
+    ['Angkor', [103.867, 13.4125], 1100, 1200],
+    ['Bangkok', [100.493, 13.752], 1800, 1900],
+    ['Singapore', [103.85, 1.285], 1850, 1900],
+    ['Jakarta', [106.8133, -6.1352], 1700, 1850],
+    ['Manila', [120.974, 14.59], 1700, 1850],
+    ['Beijing', [116.3913, 39.9163], 1500, 1750],
+    ['Nanjing', [118.79, 32.045], 1400, 1800],
+    ['Seoul', [126.978, 37.57], 1500, 1800],
+    ['Kyoto', [135.7681, 35.0116], 1000, 1700],
+    ['Tokyo', [139.757, 35.685], 1700, 1850],
+    ['Sydney', [151.208, -33.862], 1850, 1900],
+    ['Mexico', [-99.1332, 19.4326], 1500, 1800],
+    ['Cusco', [-71.9787, -13.5167], 1500, 1700],
+    ['Lima', [-77.03, -12.046], 1700, 1850],
+    ['Rio de Janeiro', [-43.18, -22.904], 1750, 1850],
+    ['Havana', [-82.35, 23.14], 1700, 1850],
+    ['Boston', [-71.057, 42.358], 1750, 1850],
+    ['Chicago', [-87.63, 41.882], 1860, 1900],
+  ];
+
+  test.for(MIDDLES)('%s', ([, middle, first, last]) => {
+    expect([hasHouses(middle, first), hasHouses(middle, last)]).toEqual([true, true]);
+  });
+});
+
+test('a town that a list had put into another land stands where it is', () => {
+  const lost = {
+    Tashkent: [69.24, 41.326],
+    Minsk: [27.556, 53.904],
+    Minneapolis: [-93.267, 44.98],
+    Kathmandu: [85.307, 27.704],
+    Fuji: [138.676, 35.161],
+  } as const satisfies Record<string, Pair>;
+  expect(Object.entries(lost).filter(([, place]) => !hasHouses(place, 1990))).toEqual([]);
 });
 
 test('there is no town in the middle of the Sahara, of Greenland or of the Amazon', () => {
