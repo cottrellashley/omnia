@@ -3618,7 +3618,7 @@ plans:
     often: 4
 covers:
   # Whatever nobody paved is trodden earth. It is met so seldom beside the others that they win wherever one of them suits.
-  - { cover: soil, on: streets, often: 0.001 }
+  - { cover: trodden earth, on: streets, often: 0.001 }
   - {
       cover: paving,
       on: streets,
@@ -3650,7 +3650,7 @@ covers:
   - { cover: paving, on: pavements, wide: 2.5, life: { start: 1870 }, reach: { least: 900, most: 1000000 } }
   # The yards of a dense town from Egypt to Japan are bare ground, and no lawns.
   - {
-      cover: soil,
+      cover: trodden earth,
       on: yards,
       life: { start: -12000, end: 1950 },
       regions: [northern africa, western asia, central asia, southern asia, eastern asia],

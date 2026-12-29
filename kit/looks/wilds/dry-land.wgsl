@@ -101,6 +101,8 @@ fn blocks_on(under: Bed, few: vec2f, many: vec2f, skin: f32, land: Land, spot: S
 
 fn blocks_of_size_on(under: Bed, at: vec2f, turn: vec2f, few: f32, many: f32, skin: f32, land: Land, spot: Spot) -> Bed {
   let plate = whole_plate_at(at, WIDE, turn, spot.pixel);
-  let lies = many_hills(spot.at + plate.middle, WIDE, vec2f(6, 1), spot.pixel).w;
-  return stone_on(under, plate, at, WIDE / (16 * length(turn)), few + many * crowd_at(land, plate.middle, lies), skin, spot.pixel);
+  // Every spot of the block finds the same middle.
+  let middle = at + plate.middle;
+  let lies = many_hills(middle, WIDE, vec2f(6, 1), spot.pixel).w;
+  return stone_on(under, plate, at, WIDE / (16 * length(turn)), few + many * crowd_at(land, middle - spot.at, lies), skin, spot.pixel);
 }

@@ -84,8 +84,8 @@ fn sand_on(land: Land, broad: vec2f, spot: Spot) -> Bed {
     let grain = grain_at(spot.close, 1024);
     bed.colour = mix(bed.colour, stone_of(dice_of(grain.own)), 0.6 * bare * smoothstep(0.0028, 0.001, pixel) * step(0.35, dice_of(grain.own).x));
   }
-  bed = small_stones_on(bed, vec3f(0.6, 0.36, 0.1 + 0.25 * crowd_at(land, vec2f(0), land.fine.w)) * bare, 0.4, land, spot);
-  return blocks_on(bed, vec2f(0.05, -0.05), vec2f(0.36, 0.34), 0.4, land, spot);
+  bed = small_stones_on(bed, vec3f(0.4, 0.3, 0.1 + 0.25 * crowd_at(land, vec2f(0), land.fine.w)) * bare, 0.4, land, spot);
+  return blocks_on(bed, vec2f(0.02, -0.05), vec2f(0.38, 0.34), 0.4, land, spot);
 }
 
 // Bare earth: a crust that has cracked as it dried, with rills that the last rain has cut and dark skins of what lives on it.
@@ -350,7 +350,7 @@ fn wild(spot: Spot) -> Ground {
   // Nobody sees what lies under the middle of a bush.
   if !hides_all(bush, pixel) {
     bed = earth_on(land, broad, spot);
-    bed = blocks_on(bed, vec2f(0.03, -0.05), vec2f(0.2, 0.2), 0.4, land, spot);
+    bed = blocks_on(bed, vec2f(0.01, -0.05), vec2f(0.2, 0.2), 0.4, land, spot);
   }
   if HAS_BUSHES {
     // From afar one sees no single one, but how much of the ground they cover all together.

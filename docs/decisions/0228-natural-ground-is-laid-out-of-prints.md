@@ -7,7 +7,7 @@
 
 ## Decision
 
-**A natural ground has a look of its own at every width, from 5 km across down to a hand.** There are sixteen of them: ice, pack ice and ice floes, dunes, bare rock, stones, mud, tundra, moss, two bogs, three floors of a wood, wild grass, and the open sea. [look.md](../look.md), "Natural ground", says what each shows. As a size grows too small for the pixels it goes over into its mean, and the next one is there by then.
+**A natural ground has a look of its own at every width, from 5 km across down to a hand.** There are nineteen of them: ice, pack ice and ice floes, dunes, bare rock, stones, blown sand, dry earth, low bushes, mud, tundra, moss, two bogs, three floors of a wood, wild grass, and the open sea. [look.md](../look.md), "Natural ground", says what each shows. As a size grows too small for the pixels it goes over into its mean, and the next one is there by then.
 
 **All of it follows from the place alone.** No recipe tells where a crack lies, and no page holds one. A recipe says only which ground lies where, by the name of its look. So each of them can lie on any world and at any date.
 
@@ -18,6 +18,8 @@
 - A thing that reaches no further from the middle of its plate than there is room is never cut by the next one. So a fern, a leaf on the water or a broken piece of ice is there with all of it, or not at all.
 - Grains are so small that the eye sees many prints at once. So each lay of a print gives its grains other numbers, and nobody sees the print come again.
 - They take 11 MB on the chip: 7 for the five prints with their smaller copies, and 4 for the two tables.
+
+**Dry land is one land in patches.** Stones, blown sand, dry earth and low bushes read the same hills, the same dry beds and the same places of their stones (`dry-land.wgsl`). A sort says only how many of the stones it leaves. So a stone on the line between two sorts is whole, a bed runs on, and nobody sees a line. A block asks at its own middle how dense the crowd of blocks is there. Told from each pixel instead, the edge of a crowd would cut a block down to thin points.
 
 **A look says more than a colour.** It says how much of a pixel it covers, how it leans in the light, how much it shines, and how much ink lies on it. The pen is told how the hill under it lies. So a ledge of a rock gets its line from its look, and no line is drawn where the look alone leans.
 
@@ -46,7 +48,10 @@ The same estimate for all of them as they are now, in beats:
 | Pack ice, and ice floes | 459 and 449 | 1,265 and 1,223 | 1,616 and 1,575 | 1,671 and 1,618 |
 | Dunes | 448 | 736 | 1,086 | 1,269 |
 | Bare rock | 448 | 715 | 1,229 | 1,485 |
-| Stones | 150 | 792 | 1,873 | 2,250 |
+| Stones | 150 | 832 | 1,964 | 2,329 |
+| Blown sand | 295 | 1,106 | 2,648 | 3,032 |
+| Dry earth | 193 | 1,159 | 2,784 | 3,111 |
+| Low bushes, beside a bush and under one | 249 | 1,510 and 583 | 3,054 and 671 | 3,381 and 1,376 |
 | Mud | 199 | 551 | 1,184 | 1,378 |
 | Tundra, and moss | 287 and 182 | 447 and 344 | 1,187 and 665 | 1,280 and 762 |
 | Bog, and old bog | 162 | 320 | 1,062 and 821 | 1,189 and 952 |
@@ -54,7 +59,7 @@ The same estimate for all of them as they are now, in beats:
 | Wild grass | 129 | 445 | 1,342 | 1,423 |
 | Open sea | 547 | 1,130 | 1,899 | 2,371 |
 
-A thousand beats are about 4.4 ms for a whole picture of 5.8 million pixels on that chip. So a floor of needles from right above it would take some 13 ms, and is too heavy for the best quality there. `tests/kit/wilds/m1/weigh.ts` makes this estimate for any look.
+A thousand beats are about 4.4 ms for a whole picture of 5.8 million pixels on that chip. So a floor of needles or dry earth from right above it would take some 13 ms, and is too heavy for the best quality there. `tests/kit/wilds/m1/weigh.ts` makes this estimate for any look.
 
 The first three in one shader took 28 s to build on the software chip, so each test that draws a picture would have waited for that. Alone each takes about 2 s there.
 
