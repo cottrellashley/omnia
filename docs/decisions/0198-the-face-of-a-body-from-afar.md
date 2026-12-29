@@ -17,7 +17,7 @@
 
 **A ground with any water in its picture has no coarse one.** Water is the body itself there, seen beyond a shore, and a shore is told as a distance and not as a colour. So the Earth shows the land of its older maps until its tiles are here, as before.
 
-**A pattern stays where it is.** Below the pixels of a map a rule goes on with ever finer ground ([D-0195](0195-what-has-no-ground-has-no-ink.md)). Where one level of a map goes over into the next, or a coarse picture into tiles, the pattern of the one goes out as that of the other comes in. The sizes at which a pattern may begin stand on a ladder, each half of the one before. The pattern of a coarse picture begins at a third of its pixels, and what lies between is left soft.
+**A pattern stays where it is.** Below the pixels of a map a rule goes on with ever finer ground ([D-0195](0195-what-has-no-ground-has-no-ink.md)). Where one level of a map goes over into the next, or a coarse picture into tiles, the pattern of the one goes out as that of the other comes in. The sizes at which a pattern may begin stand on a ladder, each half of the one before. A body without a map has one size for all widths, and stays as it was. The pattern of a coarse picture begins at a third of its pixels, and what lies between is left soft.
 
 ## Why
 

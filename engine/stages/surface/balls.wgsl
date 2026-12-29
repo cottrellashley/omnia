@@ -380,13 +380,14 @@ fn ground_at(ball: u32, spot: Ground, toward: vec3f, square: f32, pixel: f32) ->
   let is_mapped = PICTURED && seen.share > 0;
   // Tiles and the coarse picture end at sizes of their own, and so each has a pattern of its own. While the one comes out
   // over the other, so does its pattern. If one size became the other, all of the pattern would slide over the ground.
+  let rung = select(LOOKS_END, WHOLE_FACE, is_mapped);
   var grain = vec4f(0);
   for (var turn = 0u; turn < 2; turn += 1) {
     let share = select(seen.coarse, 1 - seen.coarse, turn == 0);
     if share <= 0 { continue; }
     let ends = select(COARSE_ENDS, select(LOOKS_END, seen.mapped, is_mapped), turn == 0);
     // Slopes come and go softly, as in `coming_over`.
-    grain += vec4f(vec3f(smoothstep(0, 1, share)), share) * grain_of(look, bare, ends);
+    grain += vec4f(vec3f(smoothstep(0, 1, share)), share) * grain_of(look, bare, ends, rung);
   }
   // Land in a picture hides the body, so nobody works out how that one looks there.
   if !hides_body(seen) {
