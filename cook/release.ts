@@ -21,6 +21,7 @@ import { drawn, type MapWithKeys, withKeys } from './map/draw.ts';
 import type { DrawnLayer, TilePage } from './map/entries.ts';
 import { drawnPicture, pictureRestsOn } from './map/pictures.ts';
 import { type MapToCut, mapsToCut, restsOf } from './map/sheets.ts';
+import { type CoarseToHold, coarseOf } from './outside/coarse-picture.ts';
 import { fromAfar, insideOf, looksTooLarge } from './outside/looks.ts';
 import { outlinesIn, outlinesTooLarge, pageOfOutlines } from './outside/outlines.ts';
 import { naming, outsideOf } from './outside/outside.ts';
@@ -100,8 +101,9 @@ export async function cookWorld(world: World, kitchen: Kitchen): Promise<CookRec
   const lives = await stage('Share out what stands on the ground', () => {
     return writeLives(block, stands, memory, { write, keep, directory });
   });
-  const outsides = await stage('Make the outside of every thing', () => {
-    return makeOutsides(block, maps, tiles, lives, { memory, write, keep });
+  const outsides = await stage('Make the outside of every thing', async () => {
+    const coarse = await Promise.all(maps.map(({ map }) => coarseOf(map, memory)));
+    return makeOutsides(block, maps, { tiles, coarse, lives }, { memory, write, keep });
   });
   await stage('Write the directory', async () => {
     for (const [at, map] of maps.entries()) {
@@ -201,12 +203,18 @@ async function writeLives(
   return lives;
 }
 
+/** What is known of the maps by the time that the outsides are made: of each in their order, and of what stands on them. */
+interface ToldOfMaps {
+  readonly tiles: readonly Made<PagesByDate>[];
+  readonly coarse: readonly (CoarseToHold | undefined)[];
+  readonly lives: LivesByThing;
+}
+
 /** Makes the outside of everything, from the leaves of the tree up, because each names the page of what lies in it. */
 async function makeOutsides(
   block: Block,
   maps: readonly MapWithKeys[],
-  tiles: readonly Made<PagesByDate>[],
-  lives: LivesByThing,
+  { tiles, coarse, lives }: ToldOfMaps,
   { memory, write, keep }: { memory: Memory; write: Write; keep: Keep },
 ) {
   const outsides = new Map<Id, Made<Outside>>();
@@ -241,10 +249,14 @@ async function makeOutsides(
     outsides.set(id, { value, from: rests });
     return { outside: value, ...(await looksOn(id)) };
   }
-  /** The coarse looks of the maps on a ball, as its parent holds them. Pages of their own hold those of earlier dates. */
-  async function looksOn(id: Id): Promise<Pick<ChildToHold, 'looks' | 'earlier'>> {
+  /**
+   * The coarse looks and the coarse pictures of the maps on a ball, as its parent holds them. Pages of their own hold the
+   * looks of earlier dates.
+   */
+  async function looksOn(id: Id): Promise<Omit<ChildToHold, 'outside'>> {
     // Nothing holds the root of the tree. A piece of ground is far smaller than a pixel of the coarse look of a globe.
-    if (id === block.root || !block.ball(id)) return { looks: [], earlier: [] };
+    if (id === block.root || !block.ball(id)) return { looks: [], pictures: [], earlier: [] };
+    const pictures = maps.flatMap(({ map }, at) => (map.of === id ? (coarse[at] ?? []) : []));
     const all = await Promise.all(
       maps.flatMap((map) => {
         const work = async () => ({ map: map.map, made: await memory.work('look from afar', fromAfar(map)) });
@@ -264,7 +276,7 @@ async function makeOutsides(
       });
       return [{ map: map.name, until: earlier.until, levels }];
     });
-    return { looks: all.map(({ made }) => insideOf(made)), earlier };
+    return { looks: all.map(({ made }) => insideOf(made)), pictures, earlier };
   }
   function sourcesOfLooks(map: MapOnGlobe): string[] {
     return map.layers.flatMap((layer) => restsOf(block, map, layer));

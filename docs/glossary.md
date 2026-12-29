@@ -52,6 +52,7 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | A form | What a specimen is made of: a ball, an egg, a rod, a solid with flat sides, a block that was cut out of something, a thread, a cloud of dots, or a block of grains. A few forms that move together are a piece |
 | Reach | How far everything in a thing or a specimen lies from its middle at most |
 | Typical | Laid out by rule from what is known of a place and a date, where no record exists. Always marked |
+| A kind of ground | What typical ground can be at a place, such as a sand desert or a needle wood. It has a climate and years of its own |
 | Nothing here | What a view says of a place where nothing is |
 | Not made yet | What a view says where something is, and nobody has prepared the picture of it. The cook counts each one as a debt |
 
@@ -155,6 +156,7 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | A crossing | A change of what draws the centre: in scale, into a thing inside another, or in time, when the date changes what a thing is drawn from |
 | The outside | What a parent holds of a child: its mark, track, size, light and a coarse look |
 | A coarse look | A small grid for each side of the globe of a child, at each of its keys. A parent holds the last ones, and names the pages with those of earlier dates |
+| A coarse picture | The picture of all the ground of a child in one small grid, with its mean colour. It shows wherever no tile of that picture is here |
 | A stand-in | What a view shows while the chosen thing is not there |
 | A mark | The small sign of a thing that is too far away, or passed too fast, to be drawn in full. Also a ring of light round a thing that the page asked to have marked |
 | The look | How every picture is drawn. In space it is the light that a camera has, and on the ground it is ink and colour |

@@ -10,7 +10,7 @@ import type { AboutLine, Around, LineOfTime, Named, StateOfChosen } from '../act
 import type { Size } from '../act/threads.ts';
 import type { PaceNow } from '../brain/changing.ts';
 import type { Run } from '../brain/clock.ts';
-import type { Flight } from '../brain/flight.ts';
+import type { Flight, OnFlight } from '../brain/flight.ts';
 import type { SteppedIn, Widened } from '../brain/moves.ts';
 import type { Aim, Aimed } from '../brain/pointer.ts';
 import type { Moved, PlaceTakenUp } from '../brain/time.ts';
@@ -122,6 +122,9 @@ export interface Moves {
    * while a page is not here yet that says where a thing lies.
    */
   flownOn(flight: Flight, view: View, before: number, now: number): View | undefined;
-  /** The same flight at the pace of the view and by another run of the date, once a share of its time is over. */
-  flightAtPace(flight: Flight, view: View, gone: number, run?: Run): Flight | undefined;
+  /**
+   * The same flight at the pace of the view and by another run of the date, once a share of its time is over. It may be
+   * another one that begins there, so it says as well which share of its time is over.
+   */
+  flightAtPace(flight: Flight, view: View, gone: number, run?: Run): OnFlight | undefined;
 }

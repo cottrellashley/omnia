@@ -1,0 +1,89 @@
+import { expect, test } from 'vitest';
+import { type Climate, climateAt } from '../../contract/climates.ts';
+import type { Pair } from '../../contract/places.ts';
+import type { TypicalGround } from '../../contract/typical.ts';
+import { kindsAt, standingOn } from '../../kit/typical.ts';
+import { randomWholes } from '../random.ts';
+import { cosmos, dateOf } from './sky.ts';
+
+/*
+ * The ground that the rule lays on the Earth, held against what anybody can look up: what grows at a place today, and what
+ * geologists tell of the land at a latitude long ago.
+ */
+
+const typical = cosmos.typicalGrounds[0] as TypicalGround;
+const climate = cosmos.climates[0] as Climate;
+
+function kindsOnLand(place: Pair, year: number) {
+  const date = dateOf(`${year}`);
+  return kindsAt(typical, { surface: 'land', climate: climateAt(climate, date, place), date });
+}
+
+const TODAY: readonly (readonly [string, Pair, readonly string[]])[] = [
+  ['the Sahara', [10, 24], ['sand desert']],
+  ['the Amazon', [-62, -5], ['rain forest']],
+  ['the Congo', [22, 0], ['rain forest']],
+  ['New York', [-74, 41], ['broadleaf wood']],
+  ['Siberia', [100, 60], ['needle wood']],
+  ['the inner lands of Greenland', [-40, 72], ['snow field']],
+  ['Antarctica', [60, -80], ['snow field']],
+  ['the Serengeti', [35, -3], ['savanna', 'dry tropical wood']],
+  ['the Gobi', [103, 43], ['stony desert']],
+  ['Kazakhstan', [68, 50], ['grassland', 'dry shrub']],
+  ['the north of Siberia', [100, 73], ['tundra']],
+];
+
+test.for(TODAY)('%s has the ground that it has today', ([, place, kinds]) => {
+  expect(kinds).toContain(kindsOnLand(place, 2000)[0]?.of.name);
+});
+
+test('no kind of ground is there before the plants that make it', () => {
+  const seen = (year: number) => {
+    const names = everywhere().flatMap((place) => kindsOnLand(place, year).map(({ of }) => of.name));
+    return [...new Set(names)].sort();
+  };
+  expect(seen(-1_000_000_000)).toEqual(['bare ground', 'sand desert', 'stony desert']);
+  expect(seen(-430_000_000)).toContain('moss ground');
+  expect(seen(-430_000_000)).not.toContain('first wood');
+  expect(seen(-310_000_001)).toContain('fern swamp');
+  expect(seen(-310_000_001)).not.toContain('conifer wood');
+  for (const late of ['grassland', 'savanna', 'rain forest', 'broadleaf wood']) {
+    expect(seen(-250_000_000)).not.toContain(late);
+    expect(seen(2000)).toContain(late);
+  }
+});
+
+test('every piece of land has a kind of ground on every date, and the shares are the whole of it', () => {
+  const random = randomWholes(5n);
+  const years = Array.from({ length: 40 }, () => -random(10_000, random(0, 2) ? 540_000_000 : 4_000_000_000));
+  for (const year of [...years, -10_000, 2000]) {
+    for (const place of everywhere()) {
+      const kinds = kindsOnLand(place, year);
+      expect(kinds.length, `at ${place} in ${year}`).toBeGreaterThan(0);
+      expect(kinds.reduce((sum, { share }) => sum + share, 0)).toBeCloseTo(1, 9);
+    }
+  }
+});
+
+test('a kind of ground that asks for trees has some of its age, wherever it lies', () => {
+  for (const year of [-300_000_000, -200_000_000, -80_000_000, 2000]) {
+    const date = dateOf(`${year}`);
+    for (const place of everywhere()) {
+      const here = climateAt(climate, date, place);
+      for (const { of, share } of kindsOnLand(place, year)) {
+        if (share < 0.5) continue;
+        for (const stands of of.stands) {
+          const things = standingOn(typical, stands, { climate: here, date });
+          expect(things.length, `${of.name} at ${place} in ${year}`).toBeGreaterThan(0);
+        }
+      }
+    }
+  }
+});
+
+function everywhere(): Pair[] {
+  const latitudes = Array.from({ length: 17 }, (_, at) => -80 + 10 * at);
+  return latitudes.flatMap((latitude) => {
+    return Array.from({ length: 24 }, (_, at): Pair => [-180 + 15 * at, latitude]);
+  });
+}

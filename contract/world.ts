@@ -1,3 +1,4 @@
+import { type Climate, climate } from './climates.ts';
 import { type Descent, descent } from './descent.ts';
 import { type Source, source } from './evidence.ts';
 import { misfits } from './fit/fit.ts';
@@ -25,6 +26,7 @@ import { type Recipe, readRecipes } from './recipes.ts';
 import { type Release, release, sharedFolders, terms } from './release.ts';
 import { type Specimen, specimen } from './specimens.ts';
 import { type Thing, thing } from './things.ts';
+import { type TypicalGround, typicalGround } from './typical.ts';
 
 /** Everything that the recipes of one release describe. */
 export interface World {
@@ -37,6 +39,8 @@ export interface World {
   readonly specimens: readonly Specimen[];
   readonly descents: readonly Descent[];
   readonly journeys: readonly Journey[];
+  readonly typicalGrounds: readonly TypicalGround[];
+  readonly climates: readonly Climate[];
 }
 
 /** A file of recipes: where it lies, and what it holds. One that ends in ".json" is JSON, and any other is YAML. */
@@ -57,6 +61,8 @@ const SORTS = [
   'specimen',
   'descent',
   'journey',
+  'typical ground',
+  'climate',
 ] as const;
 
 /** A folder of recipes that a world shares with others, as the recipe of its release names it. */
@@ -169,6 +175,8 @@ function worldIn(files: readonly RecipeFile[], ownCheck: OwnCheck): WorldReading
     specimens: all('specimen', specimen(settled.value)),
     descents: all('descent', descent(settled.value)),
     journeys: all('journey', journey(settled.value)),
+    typicalGrounds: all('typical ground', typicalGround(settled.value)),
+    climates: all('climate', climate(settled.value)),
   };
   if (!released || faults.length > 0) return { faults };
   const whole = { release: released, ...records };
@@ -220,5 +228,7 @@ function worldOf(records: Records): World {
     specimens: values(records.specimens),
     descents: values(records.descents),
     journeys: values(records.journeys),
+    typicalGrounds: values(records.typicalGrounds),
+    climates: values(records.climates),
   };
 }

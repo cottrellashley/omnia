@@ -422,6 +422,14 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
         'up to # s': 'atMostSeconds',
       },
     ],
+    'A straight flight to something in space': [
+      'pictures.straight',
+      {
+        'Half of the way round takes # s': 'turnsInSeconds',
+        'once #% of that time is over': 'setsOffAtPercent',
+        'by # degrees each time that its distance doubles or halves': 'degreesADoubling',
+      },
+    ],
     'Where a flight arrives': [
       'pictures.arrival',
       {

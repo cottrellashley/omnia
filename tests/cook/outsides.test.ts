@@ -272,6 +272,7 @@ async function pageIn(world: World) {
   const children = block.children('block:small/space').map((id) => ({
     outside: outsideOf(block, id),
     looks: maps.filter(({ map }) => map.of === id).map((map) => looksOf(fromAfar(map)).inside),
+    pictures: [],
     earlier: [],
   }));
   return { children, page: await pageOfChildren('block:small/space', children) };
