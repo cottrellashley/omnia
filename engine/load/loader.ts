@@ -1,5 +1,6 @@
 import type { PageAddress } from '../../contract/pages.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
+import type { Stop } from '../plan/plan.ts';
 import {
   type Errand,
   type Failure,
@@ -49,6 +50,16 @@ const [AT_ONCE, COMES_BACK] = [atOnceMB * 1e6, ((burstMB - atOnceMB) * 1e6) / (b
 const DIRECTORY_BYTES = 2_100;
 /** While the view moves, the order is made anew for every so many pictures. */
 const ANEW = 3;
+/**
+ * How long an order may take of one picture while the view moves, in ms. The time is only asked for between two looks at
+ * what lies ahead, so the last of them goes over it. While the view rests nothing can stutter, and it goes on.
+ */
+const OF_A_PICTURE = limits.time.brain.atMostMs;
+/**
+ * Where nothing was missing in all of an order, the next one has more time, in ms. An order looks at what the view shows for
+ * the next third of a second at least, so nothing comes too late for that. And most of the way nothing is missing.
+ */
+const AT_PEACE = 70;
 /** What has not come after so many ms is given up. */
 const OVERDUE = 10_000;
 /** The waits before a page is asked for again, in ms. Each is twice the one before, up to the longest. */
@@ -78,9 +89,10 @@ export interface LoaderParts<Unpacked> {
   readonly room: Room<Unpacked>;
   /**
    * The pages that are wanted now, first things first. The loader takes from it as long as the line has room. At a `pause`
-   * it stops, and goes on after the next picture, because the order may take longer than one picture has time for.
+   * it stops, and goes on after the next picture, because the order may take longer than one picture has time for. At a
+   * `breath` it stops as well where that time is over.
    */
-  readonly order: () => Iterator<Wanted | 'pause', void>;
+  readonly order: () => Iterator<Wanted | Stop, void>;
   /** The instant in ms since 1970. */
   readonly now: () => number;
 }
@@ -141,12 +153,19 @@ export class Loader<Unpacked> {
   #underWay = 0;
   #readyBytes = 0;
   #errands = 0;
-  #order: Iterator<Wanted | 'pause', void> | undefined;
+  #order: Iterator<Wanted | Stop, void> | undefined;
   /** Whether the order goes on only after the next picture. */
   #isPaused = false;
+  /** Whether the picture had no more time for it, and whether another one has to begin once this part is over. */
+  #isCutShort = false;
+  #isOutdated = false;
   /** Whether the order has come to its end, and whether pages have come in since it began. */
   #hasEnded = false;
   #hasTakenIn = false;
+  /** Whether an order has begun since the last picture. */
+  #hasBegun = false;
+  /** When it was begun. */
+  #orderedAt = 0;
   #pictures = 0;
   #isMoving = false;
   /** How many bytes may be asked for while the view moves, and since when that has been counted. */
@@ -238,13 +257,18 @@ export class Loader<Unpacked> {
       if (this.#dead) this.#dead = { ...this.#dead, until: now };
     }
     if (hasJumped) this.#failed.clear();
-    this.#pictures += 1;
-    const isDue = (isMoving && this.#pictures % ANEW === 1) || now >= this.#nextTry;
+    // A part that was cut short goes on first. Otherwise those after it would never have their turn on a slow machine.
+    const goesOn = this.#isCutShort && !isAnother;
+    if (!goesOn) this.#pictures += 1;
+    const isAtPeace = this.#hasEnded && !this.#isMissingSome && now < this.#orderedAt + AT_PEACE;
+    const isTurn = isMoving && this.#pictures % ANEW === 1 && !goesOn;
+    const isDue = (isTurn && !isAtPeace) || now >= this.#nextTry;
     // A page can say what else is wanted once it is held, as a house says what it is made of. An order that began before
     // that may have passed it over. So whoever has come to its end looks once more.
     const mayWantMore = this.#hasEnded && this.#hasTakenIn;
     if (isAnother || isDue || mayWantMore) this.#order = undefined;
-    this.#isPaused = false;
+    [this.#isPaused, this.#isCutShort] = [false, false];
+    this.#hasBegun = false;
     this.#askForMore(now);
   }
 
@@ -264,7 +288,9 @@ export class Loader<Unpacked> {
     }
     // A page that came without the line, or that nobody has kept, leaves the next try to the first that is missing.
     if (this.#isTryDue(now)) this.#order = undefined;
-    this.#askForMore(now);
+    // While the view moves the pages of the directory come one by one, and each could begin an order anew. To look at all
+    // that lies ahead takes about as long as a whole picture may. So that is done once for each picture, and the next is soon.
+    if (this.#order || !this.#isMoving || !this.#hasBegun) this.#askForMore(now);
   }
 
   #arrive(coming: Coming, at: number, cameOverLine: boolean): void {
@@ -303,7 +329,8 @@ export class Loader<Unpacked> {
     // Nothing of the directory goes to the chip, and it names what to ask for next. So it is taken in at once.
     this.#keys.delete(key);
     this.#parts.room.letIn(key, wanted, unpacked);
-    this.#order = undefined;
+    if (this.#isCutShort) this.#isOutdated = true;
+    else this.#order = undefined;
   }
 
   #fail({ key, wanted, asked, since }: Coming, failure: Failure, why: string, now: number): void {
@@ -356,21 +383,32 @@ export class Loader<Unpacked> {
       if (this.#order && this.#isPaused) return;
       this.#order ??= this.#newOrder(now);
       const { value } = this.#order.next();
+      if (value === 'breath') {
+        this.#isCutShort = this.#isMoving && this.#parts.now() - now >= OF_A_PICTURE;
+        this.#isPaused = this.#isCutShort;
+        continue;
+      }
       this.#isPaused = value === 'pause';
       this.#hasEnded = !value;
       if (!value && !this.#isMissingSome && !this.#hasTakenIn) this.#lineIsFine();
-      if (!value || value === 'pause') return;
-      this.#ask(value, now);
+      if (value && value !== 'pause') {
+        this.#ask(value, now);
+        continue;
+      }
+      if (this.#isOutdated) this.#order = undefined;
+      return;
     }
   }
 
-  #newOrder(now: number): Iterator<Wanted | 'pause', void> {
+  #newOrder(now: number): Iterator<Wanted | Stop, void> {
     // Whatever failed and is still wanted sets this again as the order comes to it. A dead line that is due is tried
     // right now, if anything is missing.
     const { until = now } = this.#dead ?? {};
     this.#nextTry = now < until ? until : Number.POSITIVE_INFINITY;
     this.#isMissingSome = false;
-    [this.#hasEnded, this.#hasTakenIn] = [false, false];
+    this.#isOutdated = false;
+    this.#hasBegun = true;
+    [this.#hasEnded, this.#hasTakenIn, this.#orderedAt] = [false, false, now];
     return this.#parts.order();
   }
 

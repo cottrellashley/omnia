@@ -6,7 +6,7 @@ import type { ExactDate } from '../../contract/time/dates.ts';
 import { isStill } from '../../contract/time/pace.ts';
 import type { View, Window } from '../../contract/view.ts';
 import type { Known } from '../plan/known.ts';
-import type { Need } from '../plan/plan.ts';
+import type { Need, Stop } from '../plan/plan.ts';
 import { nearTo } from './circles.ts';
 import { linksAt } from './cuts.ts';
 import { type Directory, directoryOf, type Said, type Says, saysOfPicture } from './entries.ts';
@@ -79,7 +79,7 @@ export function viewAfter(
 
 /**
  * The pages to ask for next. Whoever loads takes as many as the line has room for, and starts anew as the view moves on
- * or as a page of the directory comes. At a `pause` it may stop, and go on from there after the next picture.
+ * or as a page of the directory comes. At a `pause` or a `breath` it may stop, and go on from there after the next picture.
  *
  * `isComing` says whether a page is here or on its way. It is asked about every page that is wanted, in the order in which
  * they matter. So whoever answers can count a page that is here as used, and can stop once the pages asked about fill the
@@ -94,7 +94,7 @@ export function* nextPages(
   window: Window,
   { going, wait, end }: Ahead,
   isComing: (page: Need) => boolean,
-): Generator<Need | 'pause', void> {
+): Generator<Need | Stop, void> {
   const onTheWay = pagesAhead(known, view, window, { going, wait }, isComing);
   if (!end) return yield* onTheWay;
   yield* inTurn([pagesAhead(known, end, window, { going: AT_REST, wait: 0 }, isComing), onTheWay]);
@@ -106,7 +106,7 @@ function* pagesAhead(
   window: Window,
   { going, wait }: Ahead,
   isComing: (page: Need) => boolean,
-): Generator<Need | 'pause', void> {
+): Generator<Need | Stop, void> {
   const outlook = outlooksOn(known, window);
   const first = viewAfter(known, view, window, going, wait);
   const after = keptBy((ms: number) => {
@@ -114,7 +114,11 @@ function* pagesAhead(
   });
   const wider = keptBy((times: number) => outlook(zoomTo(known, first, view.width * times) ?? first));
 
-  const soon = [after(0), after(STEP), after(2 * STEP)];
+  const soon: Outlook[] = [];
+  for (const ms of [0, STEP, 2 * STEP]) {
+    soon.push(after(ms));
+    yield 'breath';
+  }
   // Until it is known what is there, nobody can say which tiles are wanted.
   yield* missingOf(
     soon.flatMap(({ needs }) => needs),
@@ -135,10 +139,7 @@ function* pagesAhead(
 }
 
 /** Of some pages, those that are neither here nor on their way. */
-function* missingOf(
-  pages: readonly Need[],
-  isComing: (page: Need) => boolean,
-): Generator<Need | 'pause', void> {
+function* missingOf(pages: readonly Need[], isComing: (page: Need) => boolean): Generator<Need | Stop, void> {
   for (const page of pages) if (!isComing(page)) yield page;
 }
 
@@ -320,7 +321,7 @@ function* nextOn(
   map: MapRead,
   { after, wider }: Outlooks,
   isComing: (page: Need) => boolean,
-): Generator<Need | 'pause', void> {
+): Generator<Need | Stop, void> {
   const pictureOf = keptBy(({ sheets }: Outlook) => {
     return pictureOn(sheets.filter(({ layer }) => layer.map === map));
   });
@@ -329,7 +330,7 @@ function* nextOn(
     wider: (times: number) => pictureOf(wider(times)),
   };
   for (const wanted of nextTiles(ahead, (piece) => pagesOf(piece).every(isComing))) {
-    if (wanted === 'pause') yield wanted;
+    if (typeof wanted === 'string') yield wanted;
     else for (const page of pagesOf(wanted.tile)) if (!isComing(page)) yield page;
   }
 }
@@ -375,13 +376,18 @@ function pagesOf({ tile, sheet }: Piece): readonly Need[] {
 }
 
 /** Takes one from each of them in turn, until none has any more. Where one of them pauses, it waits for all the others. */
-function* inTurn<One>(all: readonly Iterator<One | 'pause', void>[]): Generator<One | 'pause', void> {
-  const paused = new Set<Iterator<One | 'pause', void>>();
+function* inTurn<One>(all: readonly Iterator<One | Stop, void>[]): Generator<One | Stop, void> {
+  const paused = new Set<Iterator<One | Stop, void>>();
   let left = all;
   while (left.length > 0) {
-    const still: Iterator<One | 'pause', void>[] = [];
+    const still: Iterator<One | Stop, void>[] = [];
     for (const one of left) {
-      const next = one.next();
+      let next = one.next();
+      // Whoever takes a breath does not lose its turn.
+      while (next.value === 'breath') {
+        yield next.value;
+        next = one.next();
+      }
       if (next.done) continue;
       if (next.value === 'pause') paused.add(one);
       else {

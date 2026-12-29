@@ -92,7 +92,7 @@ describe.for(WORLDS)('tiny world %s, with a long history', { timeout: 60_000 }, 
         { going: AT_REST, wait: WAIT },
         isComing,
       )) {
-        if (page === 'pause') continue;
+        if (typeof page === 'string') continue;
         asked.push(page);
         now = withAll(now, [page]);
       }
