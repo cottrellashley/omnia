@@ -96,15 +96,38 @@ licence: "Creative Commons Attribution 4.0 (https://creativecommons.org/licenses
 credit: "The ice of the mountains after GLACIMONTIS by A. C. Lima and others (2026), changed, and after the 200 studies that it is made of, which are named at https://github.com/cottrellashley/omnia/blob/main/docs/mountain-ice.md"
 
 ---
+source: block:cosmos/hyde
+title: HYDE 3.3, how much land people farmed, grazed and built on since 10,000 BC
+by: K. Klein Goldewijk, A. Beusen, J. Doelman and E. Stehfest, Utrecht University and PBL
+link: https://doi.org/10.24416/UU01-94FNH0
+licence: Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/)
+credit: When fields, pastures and towns came, after HYDE 3.3 by K. Klein Goldewijk and others, changed. CC BY 4.0
+
+---
+source: block:cosmos/ecoregions
+title: Ecoregions 2017, the natural regions of the land
+by: E. Dinerstein and others, for RESOLVE
+link: https://ecoregions.appspot.com/
+licence: Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/)
+credit: Natural regions after Ecoregions 2017 © Resolve. CC BY 4.0
+
+---
+source: block:cosmos/earth-before
+title: How the Earth looked from 10,000 BC to today, worked out by rule
+by: Omnia, out of today's picture, natural regions, heights and depths, old shores, and how much land people have used since then
+licence: Those of the sources that it is made of
+credit: The looks of the Earth before today are worked out, and nobody saw them from above. They show about how far coasts, lakes, woods and fields reached
+
+---
 part: map on a globe
 name: today
 of: block:cosmos/earth
 detail: 2600
-# It comes in over the land of the ice ages while the last of the ice melts and the sea fills up, and is all there by
-# 6000 BC.
-life: { start: -10000 }
+# It comes in over the drawn land of the ice ages, and is all there by 10,000 BC. From then on the ice melts, the sea fills
+# up, and each spot of the ground comes to its look of today on a date of its own.
+life: { start: -12000 }
 picture:
-  takes: 4000 years
+  takes: 2000 years
   sheets:
     - {
         face: 0,
@@ -1260,6 +1283,272 @@ picture:
         times: earth/new-york/11-times.folded,
         times hash: d442ec05588d1f48cb710a4df53aa28d,
       }
+    # How the ground was before, spot by spot: `before` in contract/pictures.ts says how that is told. It holds the land that
+    # the sea took, lakes that are gone or were not there yet, the green Sahara, and the woods and grass under the fields.
+    - {
+        face: 0,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        before: { start: -10000, end: 2020 },
+        folded: earth/before/0-0.folded,
+        folded hash: 0ef7432babb97f1cfdd80bcdad8d0e12,
+      }
+    - {
+        face: 1,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        before: { start: -10000, end: 2020 },
+        folded: earth/before/0-1.folded,
+        folded hash: 34aa3b40831e32fbeaad1e67b6df1900,
+      }
+    - {
+        face: 2,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        before: { start: -10000, end: 2020 },
+        folded: earth/before/0-2.folded,
+        folded hash: a80de7ae2b12c19b6e3a7d1b24b12d88,
+      }
+    - {
+        face: 3,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        before: { start: -10000, end: 2020 },
+        folded: earth/before/0-3.folded,
+        folded hash: f7ba9ce3c5c9beb2c38ecfdf5616f120,
+      }
+    - {
+        face: 4,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        before: { start: -10000, end: 2020 },
+        folded: earth/before/0-4.folded,
+        folded hash: 227c5e3362fe0dcb7dd27b24d8cd6ca2,
+      }
+    - {
+        face: 5,
+        level: 0,
+        x: 0,
+        y: 0,
+        across: 1,
+        up: 1,
+        before: { start: -10000, end: 2020 },
+        folded: earth/before/0-5.folded,
+        folded hash: ad70536e050efae094b0d63b2ba42702,
+      }
+    - {
+        face: 0,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        before: { start: -10000, end: 2020 },
+        folded: earth/before/1-0.folded,
+        folded hash: d9d5020a7c2a0ad64892ebe7fe6553a7,
+      }
+    - {
+        face: 1,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        before: { start: -10000, end: 2020 },
+        folded: earth/before/1-1.folded,
+        folded hash: 30932a5285cb19176e02f814cd20e259,
+      }
+    - {
+        face: 2,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        before: { start: -10000, end: 2020 },
+        folded: earth/before/1-2.folded,
+        folded hash: 3fb697aafecd1b04cbd0c61381b44f08,
+      }
+    - {
+        face: 3,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        before: { start: -10000, end: 2020 },
+        folded: earth/before/1-3.folded,
+        folded hash: 2fd484ea09240a6a82a9c435df544460,
+      }
+    - {
+        face: 4,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        before: { start: -10000, end: 2020 },
+        folded: earth/before/1-4.folded,
+        folded hash: a4ae7876ef37a160453c940f8c87b650,
+      }
+    - {
+        face: 5,
+        level: 1,
+        x: 0,
+        y: 0,
+        across: 2,
+        up: 2,
+        before: { start: -10000, end: 2020 },
+        folded: earth/before/1-5.folded,
+        folded hash: 569098234121fa363c12119a51ae5e2f,
+      }
+    - {
+        face: 0,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        before: { start: -10000, end: 2020 },
+        folded: earth/before/2-0.folded,
+        folded hash: 7e2340973515ef6ec264a7792a0d9630,
+      }
+    - {
+        face: 1,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        before: { start: -10000, end: 2020 },
+        folded: earth/before/2-1.folded,
+        folded hash: ca5d8fae74ed2a92db524cc380fda195,
+      }
+    - {
+        face: 2,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        before: { start: -10000, end: 2020 },
+        folded: earth/before/2-2.folded,
+        folded hash: 535810df97df7a8fe279537eb684051d,
+      }
+    - {
+        face: 3,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        before: { start: -10000, end: 2020 },
+        folded: earth/before/2-3.folded,
+        folded hash: d5533c1cc877fa771c09c79f4f20e2f7,
+      }
+    - {
+        face: 4,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        before: { start: -10000, end: 2020 },
+        folded: earth/before/2-4.folded,
+        folded hash: 5a0cb8ba9bfe169c6e5e974a4ab991bc,
+      }
+    - {
+        face: 5,
+        level: 2,
+        x: 0,
+        y: 0,
+        across: 4,
+        up: 4,
+        before: { start: -10000, end: 2020 },
+        folded: earth/before/2-5.folded,
+        folded hash: 9d04a8282c621ed7e6fa36c31b8deb63,
+      }
+    - {
+        face: 0,
+        level: 3,
+        x: 0,
+        y: 0,
+        across: 8,
+        up: 8,
+        before: { start: -10000, end: 2020 },
+        folded: earth/before/3-0.folded,
+        folded hash: 7fcf2b4a67306bef1768453cd584958b,
+      }
+    - {
+        face: 1,
+        level: 3,
+        x: 0,
+        y: 0,
+        across: 8,
+        up: 8,
+        before: { start: -10000, end: 2020 },
+        folded: earth/before/3-1.folded,
+        folded hash: 519e6732eee88f0b80c79d190735d932,
+      }
+    - {
+        face: 2,
+        level: 3,
+        x: 0,
+        y: 0,
+        across: 8,
+        up: 8,
+        before: { start: -10000, end: 2020 },
+        folded: earth/before/3-2.folded,
+        folded hash: cce2cba2aaadb06d36aacc7f925c8b25,
+      }
+    - {
+        face: 3,
+        level: 3,
+        x: 0,
+        y: 0,
+        across: 8,
+        up: 8,
+        before: { start: -10000, end: 2020 },
+        folded: earth/before/3-3.folded,
+        folded hash: 54bcd3a68f62a18c5b3e9f5b5587d324,
+      }
+    - {
+        face: 4,
+        level: 3,
+        x: 0,
+        y: 0,
+        across: 8,
+        up: 8,
+        before: { start: -10000, end: 2020 },
+        folded: earth/before/3-4.folded,
+        folded hash: 5974527cad9c4b2130ac4486274a6018,
+      }
+    - {
+        face: 5,
+        level: 3,
+        x: 0,
+        y: 0,
+        across: 8,
+        up: 8,
+        before: { start: -10000, end: 2020 },
+        folded: earth/before/3-5.folded,
+        folded hash: 154e370e7faf89f35fa1ff2e96cfa896,
+      }
   # Gas light came to the largest cities first, and electric light went out from them to every village.
   lamps:
     - { date: 1750, share: 0 }
@@ -1273,16 +1562,11 @@ picture:
     - { date: 2015, share: 1 }
   # How much of the northern ice of its furthest reach was there, over what lies there today.
   ice:
-    - { date: -10000, share: 0.332 }
+    - { date: -12000, share: 0.457 }
+    - { date: -11550, share: 0.424 }
     - { date: -8050, share: 0.217 }
     - { date: -5550, share: 0.03 }
     - { date: -2050, share: 0.0 }
-  sea:
-    - { date: -10000, metres: -52.3 }
-    - { date: -9550, metres: -49.0 }
-    - { date: -9050, metres: -38.0 }
-    - { date: -6050, metres: -5.0 }
-    - { date: -4550, metres: -0.0 }
 evidence:
   - { source: block:cosmos/sentinel-mosaic, sure: measured }
   - { source: block:cosmos/natural-earth, sure: measured }
@@ -1292,6 +1576,9 @@ evidence:
   - { source: block:cosmos/radar-heights, sure: measured }
   - { source: block:cosmos/roads, sure: measured }
   - { source: block:cosmos/new-york-before, sure: example, facts: [picture] }
+  - { source: block:cosmos/earth-before, sure: example, facts: [picture] }
+  - { source: block:cosmos/hyde, sure: worked out, facts: [picture] }
+  - { source: block:cosmos/ecoregions, sure: worked out, facts: [picture] }
   - { source: block:cosmos/era5, sure: worked out }
   - { source: block:cosmos/black-marble, sure: worked out }
   - { source: block:cosmos/batchelor-2019, sure: worked out }
