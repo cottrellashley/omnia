@@ -16,3 +16,5 @@ The upper one found jumps:
 **The cause of the worst ones is found.** A picture shows at most 192 pages of what stands on the ground. To keep to that, the size from which a house comes out went down by up to a third between two pictures. So hundreds of houses stood a third taller all at once. Finer heights come in at 6,833 m and at 3,416 m, and there nothing moved by more than 0.61 pixel.
 
 With the pack of New York that came later on that day the size goes down evenly, by 7% at most in the middle of a picture. That is worked out from the plans. Nobody has drawn the way again with that pack, which takes an hour or more, and nobody has drawn it between 2.5 km and 1.4 km.
+
+`npm run look` helps with ground that the engine makes. With each picture it says now what ground was made there, whether nothing covers it, and the link that opens the same view in the page. With `--words` it draws nothing, and a hundred views take a minute.

@@ -35,7 +35,7 @@ All of it goes through one branch, `claude/project-thread-vqwm65`, one pull requ
 
 - `npm ci`, then `npm run verify`. A share of it is `npm run verify brain`, and so on. The drawing tests need a Linux machine with four cores and take minutes.
 - `npm run cook -- content/cosmos` cooks the real world. It takes about five minutes and three cores.
-- `npm run look -- cooked/cosmos <a file with places>` draws any place on any day at any width, with the sun at a good height. `tools/prove/look.ts` says how the file with places is written. It needs no graphics chip.
+- `npm run look -- cooked/cosmos <a file with places>` draws any place on any day at any width, with the sun at a good height. With each picture it says what ground the engine made there, whether nothing covers it, and the link that opens the same view in the page. With `--words` it draws nothing, so a hundred views take a minute. `tools/prove/look.ts` says how the file with places is written. It needs no graphics chip.
 - `npm run film -- --cooked cooked/cosmos --link '<the words of a link>' --from 20000 --to 40 --each 1 --software` draws a way through the page as a visitor has it.
 - Tests of made ground: `tests/kit/made` (hills, patches, coasts and covers against slow and plain answers), `tests/run/made-ground.test.ts` (from the view to the pages), `tests/run/made-under-a-picture.test.ts` (shores and ice as the globe has them), `tests/contract/made.test.ts` (the names).
 
