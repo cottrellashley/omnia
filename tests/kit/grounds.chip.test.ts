@@ -61,6 +61,20 @@ const LOOKS = [
   ...['asphalt', 'paving', 'sports ground', 'pier'],
 ] as const;
 
+test('open water is dark from above, and shows more and more of the sky as somebody comes close', async () => {
+  const light = async (pixel: number) => toldOf(await ask({ look: 'water', pixel }, [8, 8])).mean;
+  const far = await light(1);
+  expect(await light(50)).toBeCloseTo(far, 6);
+  let before = far;
+  for (let pixel = 1; pixel > 0.004; pixel /= Math.SQRT2) {
+    const now = await light(pixel);
+    expect(now, `a pixel of ${pixel} m`).toBeGreaterThan(before - 1e-6);
+    expect(now / before, `a pixel of ${pixel} m`).toBeLessThan(1.2);
+    before = now;
+  }
+  expect(before / far).toBeGreaterThan(1.5);
+});
+
 describe.each(LOOKS)('%s from close by', (look) => {
   test('is as bright as from afar, however close somebody comes', async () => {
     for (const pixel of [0.02, 0.01, 0.005, 0.0025, 0.00125]) {
