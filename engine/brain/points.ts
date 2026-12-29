@@ -96,6 +96,18 @@ function thrownBack(
   return all.reduce<Light | undefined>((a, b) => (a && a.watts > b.watts ? a : b), undefined);
 }
 
+/** Those of the small discs that the picture shows any part of, or of the glare round them. */
+export function discsIn(
+  discs: readonly PointSeen[],
+  { perspective }: Extent,
+  halves: Halves,
+): readonly PointSeen[] {
+  return discs.filter(({ at, radius, strength }) => {
+    const away = 1 - perspective * at[2];
+    return strength > 0 && away > 0 && isInPicture(at, radius + SHINES * away, halves, perspective);
+  });
+}
+
 /** The exposure at which the brightest lamp of a picture without any swarm looks like a bright star, or 0 without one. */
 export function byBrightest({ lights }: Seen, { width, perspective }: Extent): number {
   const eye: Vector = [0, 0, width / perspective];
