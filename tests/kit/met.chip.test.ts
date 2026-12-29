@@ -2,9 +2,10 @@ import { resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { numberOfCrowd } from '../../kit/looks/crowds.ts';
 import { CROWNS } from '../../kit/shaders/pieces.ts';
+import { KINDS } from '../../kit/templates/crowd/kinds.ts';
 import { frontAt } from '../../kit/templates/crowd/leaves.ts';
 import { posed } from '../../kit/templates/crowd/met.ts';
-import { ABOUT_A_SORT, closeShapeOf, KINDS, modelsForChip } from '../../kit/templates/crowd/models.ts';
+import { ABOUT_A_SORT, closeShapeOf, modelsForChip } from '../../kit/templates/crowd/models.ts';
 import { type OpenPage, type PinnedBrowser, startBrowser } from '../../tools/browser/browser.ts';
 import { randomWholes } from '../random.ts';
 
@@ -54,11 +55,18 @@ describe('the rules that stand in the kit twice', { timeout: PATIENCE }, () => {
     expect(same / asked).toBeGreaterThan(0.985);
   });
 
-  test('the limbs of whoever walks swing as the chip has them', async () => {
-    const look = numberOfCrowd('person') as number;
-    const { rows } = modelsForChip();
+  test('the limbs of whoever walks swing as the chip has them, and those of a horse', async () => {
+    const { rows } = await modelsForChip(async () => {});
     const word = new DataView(rows.buffer, rows.byteOffset);
-    for (const chance of [0, 1, 4, 12]) {
+    for (const [name, chance] of [
+      ['person', 0] as const,
+      ['person', 1] as const,
+      ['person', 4] as const,
+      ['person', 12] as const,
+      ['rider', 3] as const,
+      ['cart', 1] as const,
+    ]) {
+      const look = numberOfCrowd(name) as number;
       const shape = closeShapeOf(look, chance);
       if (!shape) throw new Error('Nobody looks like that.');
       const told = word.getUint32(16 * (look * (ABOUT_A_SORT + KINDS) + ABOUT_A_SORT + chance), true);

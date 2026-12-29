@@ -13,6 +13,7 @@ import { CannotCook } from './cannot.ts';
 import { pageTooLarge } from './directory/heavy.ts';
 import { pageOfTiles, pagesOfBlock, sourcesOfTiles } from './directory/pages.ts';
 import { drawnHeights, heightsRestOn } from './ground/heights.ts';
+import { pageOfKnown } from './ground/known.ts';
 import { livesOn } from './lives/lives.ts';
 import type { Stands } from './lives/standing.ts';
 import { type Made, madeFrom } from './made.ts';
@@ -231,11 +232,11 @@ async function makeOutsides(
       const from = [ofWhat(id, 'children'), ...held.flatMap((child) => sourcesOfChild(child))];
       inside = write('outsides', page, [...new Set(from)]);
     }
-    const outlines = await writeOutlines(id);
+    const [outlines, known] = [await writeOutlines(id), await writeKnown(id)];
     const standing = lives.get(id);
     const { pieces, from: ofPieces } = cutOf(id);
     const { value, from } = madeFrom(block, (block) => {
-      return naming(outsideOf(block, id), { inside, outlines, pieces, lives: standing?.value });
+      return naming(outsideOf(block, id), { inside, outlines, known, pieces, lives: standing?.value });
     });
     // Where nothing lies in it, its outside would come out otherwise if something did.
     const named = [...outlines.values()].flatMap((pages) => pages.map(({ page }) => page));
@@ -243,6 +244,7 @@ async function makeOutsides(
       ...from,
       inside ?? ofWhat(id, 'children'),
       ...named,
+      known ?? ofWhat(id, 'known ground'),
       ...ofPieces,
       ...(standing?.from ?? []),
     ];
@@ -296,6 +298,10 @@ async function makeOutsides(
       if (links.length > 0) written.set(map.name, links);
     }
     return written;
+  }
+  async function writeKnown(id: Id): Promise<PageName | undefined> {
+    const { value, from } = madeFrom(block, (block) => block.known(id) ?? null);
+    return value ? write('known ground', await pageOfKnown(value), from) : undefined;
   }
   /** How the lists of the tiles of a thing are cut by date, by the name of the map, and what that rests on. */
   function cutOf(id: Id) {

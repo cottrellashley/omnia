@@ -103,13 +103,17 @@ test('the lamps of a street light the houses beside it, most at their feet', {
 test('a house that rises by night begins with the light of its ground', { timeout: PATIENCE }, async () => {
   const plan = town.planAt(MIDDLE, town.midnightOf(comes.start.date.day + 200, MIDDLE), NARROW, HIGH);
   const pages = plan.stays.flatMap(({ pages }) => pages);
+  // The house stands in the middle of the picture, and its page comes nearest to that. How many more pages there are
+  // depends on how full each of them may be.
+  const aside = ({ near }: (typeof pages)[number]) => Math.hypot(near.at[0], near.at[1]);
+  const [house] = pages.toSorted((a, b) => aside(a) - aside(b));
+  expect(house).toBeDefined();
   const withHouse = (sunk: number): Plan => ({
     ...plan,
     stays: plan.stays.map((stays) => {
-      return { ...stays, pages: stays.pages.map((page) => (page === pages[0] ? { ...page, sunk } : page)) };
+      return { ...stays, pages: stays.pages.map((page) => (page === house ? { ...page, sunk } : page)) };
     }),
   });
-  expect(pages.length).toBe(2);
   const [under, begun, risen] = [
     await town.pictureOf(withHouse(0.92)),
     await town.pictureOf(withHouse(0.908)),

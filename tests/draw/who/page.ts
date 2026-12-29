@@ -85,7 +85,8 @@ const finder = await buildWho(chip, sight.at(0), listsOfCrowds({ stays }, standi
 const lamplight = await buildLamplight(chip, sight.at(0), finder);
 
 /** The shader that tells gives rows of 16 bytes: those of the moment, those of what is drawn, and five for each one. */
-const [MOMENT_ROWS, DRAW_ROWS, ROWS_OF_ONE] = [5, 32, 5];
+const MOST_SORTS = 32;
+const [MOMENT_ROWS, DRAW_ROWS, ROWS_OF_ONE] = [1 + MOST_SORTS / 4, 2 * MOST_SORTS, 5];
 const HEAD = MOMENT_ROWS + DRAW_ROWS;
 const MOST = HEAD + ((pieces * ROWS_A_PIECE) / 2) * A_BLOCK * ROWS_OF_ONE;
 const told = pool('told', MOST * 16, STORAGE | COPY_SRC);
@@ -127,7 +128,10 @@ globalThis.who = {
     const spot = (row: number): Spot => [small(row, 0), small(row, 1), small(row, 2)];
     return sorts.flatMap(({ sort, lays }) => {
       const begins = whole(1 + Math.floor(sort / 4), sort % 4);
-      const [many, laid] = [sort, 16 + sort].map((draw) => whole(MOMENT_ROWS + draw, 1)) as [number, number];
+      const [many, laid] = [sort, MOST_SORTS + sort].map((draw) => whole(MOMENT_ROWS + draw, 1)) as [
+        number,
+        number,
+      ];
       if (laid !== (lays ? many : 0)) throw new Error('Not every one has its foam or its light.');
       return Array.from({ length: many }, (_, at): Found => {
         const row = HEAD + (begins + at) * ROWS_OF_ONE;
