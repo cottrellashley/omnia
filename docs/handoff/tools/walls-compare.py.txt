@@ -1,0 +1,29 @@
+# walls-compare.py <before> <after>: where two runs of zz-walls differ
+import json,sys,array,collections
+a,b=sys.argv[1:3]
+la,lb=json.load(open(a+'.json')),json.load(open(b+'.json'))
+da,db=array.array('f'),array.array('f')
+da.frombytes(open(a+'.bin','rb').read()); db.frombytes(open(b+'.bin','rb').read())
+names=['red','green','blue','glass','gives r','gives g','gives b','open','lamp']
+assert [x['name'] for x in la]==[x['name'] for x in lb]
+worst=[]; total=0; off=0
+for x in la:
+    s,n=x['begins'],x['numbers']
+    pa,pb=da[s:s+n],db[s:s+n]
+    if pa==pb: total+=n//12*9; continue
+    big=0; where=None; count=0; tiny=0
+    for i in range(n):
+        if i%12>8: continue
+        total+=1
+        p,q=pa[i],pb[i]
+        if p==q or (p!=p and q!=q): continue
+        d=abs(p-q)
+        if d!=d: d=9e9
+        if d>1e-6: count+=1
+        else: tiny+=1
+        if d>big: big=d; where=(names[i%12],i//12,p,q)
+    off+=count
+    worst.append((big,x['name'],count,tiny,where))
+worst.sort(reverse=True,key=lambda w:w[0])
+print(total,'numbers;',off,'differ by more than 1e-6;',len(worst),'of',len(la),'asks are not alike to the last bit')
+for w in worst[:int(sys.argv[3]) if len(sys.argv)>3 else 25]: print('%.3g %s: %d numbers, %d tiny, worst %s'%(w[0],w[1],w[2],w[3],w[4]))

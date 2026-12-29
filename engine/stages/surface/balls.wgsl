@@ -520,7 +520,10 @@ fn cover_of(which: u32, tiled: f32, under: Under) -> f32 {
   // However aslant the eye sees the ground, no outline is so close that this pixel could show it.
   let square = max(under.square, 0.05);
   if abs(far.x) * square >= 0.5 * under.pixel {
-    return select(past_the_outline(which, far, under), 1.0, far.x > 0);
+    // Nearly all of the ground lies well inside an outline. This is no `select`, because that works out both of its sides, and
+    // so the ragged edge of a coast would be worked out for all of the land behind it.
+    if far.x > 0 { return 1; }
+    return past_the_outline(which, far, under);
   }
 
   // Along the way to the outline a pixel is as long as the ground lies aslant there.

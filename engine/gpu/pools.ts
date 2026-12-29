@@ -205,6 +205,13 @@ export function makeInnerPicture(
   });
 }
 
+/** Gives a row of slots back that nobody needs any more. */
+export function giveBackPool({ held }: Chip, { buffer }: BufferPool): void {
+  held.delete(buffer.label);
+  // What was sent off already and reads it still reads it.
+  buffer.destroy();
+}
+
 /**
  * Clears a picture that was just made. A chip looks for the room of a picture only once it draws on it, and for a large one
  * that takes milliseconds. So whoever makes several ahead of time clears each of them in a turn of its own.

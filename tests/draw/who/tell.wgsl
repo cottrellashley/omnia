@@ -5,8 +5,8 @@
 @group(0) @binding(2) var<storage, read> goers: array<vec4u>;
 @group(0) @binding(3) var<storage, read_write> told: array<vec4u>;
 
-const MOMENT_ROWS = 9u;
-const DRAW_ROWS = 64u;
+const MOMENT_ROWS = 18u;
+const DRAW_ROWS = 128u;
 
 @compute @workgroup_size(64)
 fn tell(@builtin(global_invocation_id) at: vec3u) {
