@@ -59,7 +59,7 @@ export function underMiddle(
   date: ExactDate,
   grounds: readonly GroundOnBall[],
   asked: () => readonly Asked[],
-  yearOn: (ball: Id) => YearSeen | undefined = () => undefined,
+  yearOn: (ball: Id) => YearSeen | undefined,
 ): Under {
   const found = grounds.flatMap((on) => underOn(known, date, on, asked(), yearOn) ?? []);
   // Where a piece of ground lies in another one, the smaller one says more of the place.
