@@ -60,6 +60,8 @@ struct Shadow {
 
 // Whether anything stands on a ground in this picture. For a globe alone all the work for that falls away.
 override IS_BUILT: bool;
+// Whether any of this picture is in ink and colour. What a camera sees is spared all the work for that.
+override IS_DRAWN: bool;
 
 // Where no lamp reaches, the ground shows in a dim and cool light that comes from where the eye is. That is a convention, and
 // no source gives it. A ball in space has a night that is all but black.
@@ -109,10 +111,11 @@ fn light(@builtin(position) pixel: vec4f) -> @location(0) vec4f {
     let ground_of = thing & (ON_GROUND - 1);
     for (var next = 1u; next <= with_air[0]; next += 1) {
       sum = behind_air(sum, with_air[next], ground_of, cover, place, way, far);
+      if next == with_air[0] { break; }
     }
   }
   // The last number is for the ink, which says there how an edge cuts the pixel.
-  if eye.drawn <= 0 { return vec4f(sum, 0); }
+  if !IS_DRAWN || eye.drawn <= 0 { return vec4f(sum, 0); }
   if eye.drawn >= 1 { return vec4f(wash, 0); }
   // One goes over into the other by the roots of their light, because a screen and an eye tell light by about its root. By
   // the light itself the brighter of the two would take the picture over at once.
@@ -138,7 +141,7 @@ fn given_by(surface: Surface, place: vec2f, far: f32) -> Given {
   let point = vec3f(place, 0) + far * way;
   var given = Given(vec3f(0), vec3f(0));
   if eye.drawn < 1 { given.seen = surface.cover * lit(surface, point, -normalize(way)); }
-  if eye.drawn > 0 { given.drawn = surface.cover * washed(surface, point); }
+  if IS_DRAWN && eye.drawn > 0 { given.drawn = surface.cover * washed(surface, point); }
   return given;
 }
 
@@ -265,6 +268,7 @@ fn lit(surface: Surface, point: vec3f, toward: vec3f) -> vec3f {
     // The dim light goes as that of the lamp comes, and not as the lamp comes up. A lamp that stands low gives almost nothing
     // yet, so a dark line would run all along between day and night.
     night -= is_up * smoothstep(0, DAWNS, rise) * max(max(reaches.r, reaches.g), reaches.b);
+    if next + 1 == body.lamps.y { break; }
   }
   // Windows and street lamps are lit as it grows dark.
   sum += surface.gives * select(1, (1 - day) * lamps_look(body.radius), stands);
@@ -397,6 +401,7 @@ fn behind_air(sum: vec3f, which: u32, thing: u32, cover: f32, place: vec2f, way:
         let one = through_air(body.air, from_middle * aside, onward, enters, max(ground, enters), to_lamp, many, bent);
         comes += near.y * vec4f(one.comes, 1);
         goes_on += near.y * one.left;
+        if at + 1 == ways { break; }
       }
       left = goes_on / comes.w;
       let ground = min(apart, 1) * aside + max(ends, stands) * onward;
@@ -411,10 +416,12 @@ fn behind_air(sum: vec3f, which: u32, thing: u32, cover: f32, place: vec2f, way:
         let half = sqrt(max(top * top - from_middle * from_middle, 0));
         let one = through_air(body.air, from_middle * aside, onward, max(-half, stands), half, to_lamp, 12, 1);
         comes += near.y * vec4f(one.comes, 1);
+        if at + 1 == ways { break; }
       }
       let reaches = left_of_shadows(body, next, body.middle + body.radius * max(apart, 1) * aside, lamp);
       result += open * reaches * comes.rgb / comes.w * lamp.gives;
     }
+    if next + 1 == body.lamps.y { break; }
   }
   return result - sum + sum * left;
 }

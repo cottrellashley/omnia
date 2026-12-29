@@ -21,5 +21,5 @@ override SIDE: u32;
 fn ask(@builtin(global_invocation_id) which: vec3u) {
   let aside = 3 * asked.pixel * vec2f(which.xy);
   let at = normalize(vec3f(1, 0.3 + aside.x, 0.2 + aside.y));
-  answers[which.y * SIDE + which.x] = grain_of(asked.look, Spot(at, at.z, asked.pixel, 1), asked.mapped, WHOLE_FACE);
+  answers[which.y * SIDE + which.x] = grain_of(asked.look, Spot(at, at.z, asked.pixel, 1, 1), asked.mapped, WHOLE_FACE);
 }

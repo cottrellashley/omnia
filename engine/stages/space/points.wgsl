@@ -11,7 +11,7 @@ struct Point {
   radius: f32,
   // Which way a galaxy leans, and how round that makes it look.
   lean: u32,
-  // Thrown for whoever draws a galaxy. It is `SOFT` for a soft glow.
+  // How a galaxy is wound, how much of it lies in arms, and whether it is seen from above. It is `SOFT` for a soft glow.
   own: u32,
 }
 const SOFT = 1u;
