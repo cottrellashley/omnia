@@ -1,7 +1,7 @@
 import { firstStepFrom, middleOf, STEPS_ACROSS, secondsBetween } from '../../contract/lives.ts';
 import { NO_PLATE } from '../../contract/places.ts';
 import { directionIn, type Tile } from '../../contract/tiles.ts';
-import type { ExactDate } from '../../contract/time/dates.ts';
+import { addSpan, compareDates, type ExactDate, type Stretch, spanOf } from '../../contract/time/dates.ts';
 import { notchAt } from '../../contract/time/notches.ts';
 import type { Known, StaysHeld } from '../plan/known.ts';
 import type { Near, Need, RestsOn, Spot, StaysPageSeen, StaysSeen } from '../plan/plan.ts';
@@ -17,6 +17,8 @@ export interface StaysRead {
   readonly restsOn: RestsOn;
   /** What is not held of all that the picture asks for. */
   readonly needs: readonly Need[];
+  /** Whether anything of it is still rising out of the ground because it came late, or sinking for such a one. */
+  readonly isComingOut: boolean;
 }
 
 /** `asked` is what the picture asks for of all that stands on its balls. */
@@ -32,6 +34,7 @@ export function staysRead(known: Known, date: ExactDate, asked: readonly Asked[]
       ...asked.flatMap(({ missing }) => missing.map((directory) => ({ directory }))),
       ...pages.filter(({ page }) => !known.stays(page)).map(({ page, bytes }) => ({ stays: page, bytes })),
     ],
+    isComingOut: pages.some(({ isMoving }) => isMoving),
   };
 }
 
@@ -59,12 +62,14 @@ function staysSeen(known: Known, date: ExactDate, asked: Asked): readonly StaysS
 
 /** How a page lies in the picture, and which of its dates have passed. */
 function pageSeen(
-  { page, tile, seenFrom, sunk }: PageAsked,
+  { page, tile, dates: serves, seenFrom, sunk, gone, instead }: PageAsked,
   { header, stays: { dates } }: StaysHeld,
   { sight, metre, risen }: Asked,
   date: ExactDate,
 ): StaysPageSeen {
   const radius = sight.radius + header.base * metre * risen;
+  // One that stands in the place of another shows how it was at the nearest instant that it serves.
+  const shown = nearestIn(serves, date);
   return {
     page,
     many: header.entries,
@@ -72,11 +77,21 @@ function pageSeen(
     radius,
     comesOut: seenFrom * metre,
     least: firstStepFrom(seenFrom),
-    reached: notchAt(dates, date),
-    now: secondsBetween(middleOf(dates), date),
+    reached: notchAt(dates, shown),
+    now: secondsBetween(middleOf(dates), shown),
     sunk,
+    ...(gone !== undefined && { gone }),
+    ...(instead && { instead }),
     near: nearest(tile, sight, radius, STEPS_ACROSS, STEPS_ACROSS - 1),
   };
+}
+
+const ONE_BACK = spanOf(-1n);
+
+/** The date itself where it lies in a stretch, and else the first or the last instant of that. */
+export function nearestIn({ from, to }: Stretch, date: ExactDate): ExactDate {
+  if (compareDates(date, from) < 0) return from;
+  return compareDates(date, to) < 0 ? date : addSpan(to, ONE_BACK);
 }
 
 /**

@@ -130,7 +130,17 @@ export function townsfolk(many = TOWNSFOLK, seed = 18n): readonly InTown[] {
       floor: 3,
       bay: 2.5,
       chance: whole(0, 256),
-      roof: { shape: 'flat', height: 0, along: 0, rim: 0, lifts: 0, plant: 0, tanks: 0 },
+      roof: {
+        shape: 'flat',
+        height: 0,
+        along: 0,
+        top: 0,
+        leans: [0, 0],
+        rim: 0,
+        lifts: 0,
+        plant: 0,
+        tanks: 0,
+      },
     };
     const walls = outline.map(() => ({ look: 'seen', rise: whole(0, 256), gap: whole(0, 256) }) as const);
     return { bytes: bytesOf(solid, { walls, roof: whole(0, 256) }), faces: facesOf(solid).length };
@@ -246,6 +256,27 @@ function inSteps(length: number): number {
 function modelOf(kind: Kind, at: number): PageLink {
   const place = Object.keys(KINDS).indexOf(kind) * 16 + at;
   return { page: place.toString(16).padStart(32, 'f'), bytes: 1_000 + place };
+}
+
+/** How large all houses count as in the town below, and how large what stands in for one is, in metres. */
+export const HOUSE = 9;
+const STAND_IN = 64;
+const STONE = 0.25;
+
+/** What stands in for a house has the number of the house and so much more, and its stone twice as much more. */
+export const FURTHER = TOWNSFOLK;
+
+/** The houses of a town, with a solid that stands in for each until that is out itself. By each house lies a stone. */
+export function withStandIns(town: readonly InTown[]): readonly InTown[] {
+  return town.flatMap((one) => {
+    if (!one.shape) return [];
+    const under = (number: number) => ({ number, own: one.own.map((_, byte) => number / 256 ** byte) });
+    return [
+      { ...one, size: HOUSE },
+      { ...one, ...under(one.number + FURTHER), size: STAND_IN, reach: STAND_IN, standsFor: HOUSE },
+      { ...one, ...under(one.number + 2 * FURTHER), size: STONE, reach: STONE },
+    ];
+  });
 }
 
 /** The town as the cook is given it. */

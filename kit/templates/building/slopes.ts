@@ -1,4 +1,5 @@
 import { sineAndCosine } from '../../../contract/angles.ts';
+import { middleOfArea } from '../../../contract/footprints.ts';
 import type { Offset } from '../../../contract/plane.ts';
 import { boxOn, cutBy, isConvex, type Plan, piecesOf, type Ring, turn } from './polygon.ts';
 import type { Corner, Solid } from './solid.ts';
@@ -8,7 +9,7 @@ import type { Corner, Solid } from './solid.ts';
  *
  * A roof is the lowest of a few planes over the plan of its building. So a gabled roof is two planes, whatever the plan
  * looks like, and each wall ends where the roof over it begins. A pyramid and a dome are rings instead, which draw
- * together over the middle.
+ * together over the middle. One that is cut ends in a level ring before that.
  */
 
 /** A piece of a roof, leftward as it is seen from above. How high it lies is told over the walls. */
@@ -27,9 +28,10 @@ interface Plane {
  */
 export function slopesOver({ plan, roof }: Solid): RoofPiece[][] | undefined {
   if (roof.shape === 'flat' || roof.height <= 0) return undefined;
-  if (roof.shape === 'dome' || roof.shape === 'pyramid') {
+  if (roof.shape === 'dome' || roof.shape === 'pyramid' || roof.shape === 'cut') {
     const middle = middleOf(plan);
-    if (middle) {
+    if (middle && roof.shape === 'cut') return cutOff(plan.outline, middle, roof);
+    if (middle && roof.shape !== 'cut') {
       const pieces = drawnTogether(plan.outline, middle, roof.height, PROFILES[roof.shape]);
       return pieces.map((piece) => [piece]);
     }
@@ -60,18 +62,26 @@ function middleOf({ outline, yards }: Plan): Offset | undefined {
   return isSeen ? middle : undefined;
 }
 
-/** The point on which a sheet of the form of a ring would balance. */
-export function middleOfArea(ring: Ring): Offset {
-  const [first] = ring as [Offset];
-  let [x, y, all] = [0, 0, 0];
-  for (let at = 1; at + 1 < ring.length; at += 1) {
-    const [b, c] = [ring[at] as Offset, ring[at + 1] as Offset];
-    const area = turn(first, b, c);
-    x += area * (b[0] - first[0] + (c[0] - first[0]));
-    y += area * (b[1] - first[1] + (c[1] - first[1]));
-    all += area;
-  }
-  return all === 0 ? first : [first[0] + x / all / 3, first[1] + y / all / 3];
+/** From each edge of an outline a flat slope up to the same edge of its top, and that top. */
+function cutOff(outline: Ring, [x, y]: Offset, { height, top, leans }: Solid['roof']): RoofPiece[][] {
+  const ring = outline.map(([east, north]): Offset => {
+    return [x + top * (east - x) + leans[0], y + top * (north - y) + leans[1]];
+  });
+  const slopes = outline.map((a, at): RoofPiece => {
+    const next = (at + 1) % outline.length;
+    const [b, highA, highB] = [outline[next], ring[at], ring[next]] as [Offset, Offset, Offset];
+    return [
+      [...a, 0],
+      [...b, 0],
+      [...highB, height],
+      [...highA, height],
+    ];
+  });
+  const level = piecesOf({ outline: ring, yards: [] });
+  return [
+    ...slopes.map((slope) => [slope]),
+    level.map((piece) => piece.map((at): Corner => [...at, height])),
+  ];
 }
 
 function drawnTogether(
@@ -96,7 +106,7 @@ function drawnTogether(
   });
 }
 
-function planesOver(plan: Plan, { shape, height, along }: Solid['roof']): Plane[] | undefined {
+function planesOver(plan: Plan, { shape, height, along, top }: Solid['roof']): Plane[] | undefined {
   const [ahead, north] = sineAndCosine(along);
   const { middle, long, wide } = boxOn(plan.outline, [ahead, north]);
   if (long < NARROW || wide < NARROW) return undefined;
@@ -110,16 +120,19 @@ function planesOver(plan: Plan, { shape, height, along }: Solid['roof']): Plane[
     [ahead, north],
     [0 - ahead, 0 - north],
   ];
-  const by = height / wide;
+  // Where no ring can draw together over a plan, a cut roof rises as a hipped one does, and ends at its height.
+  const by = height / (shape === 'cut' ? wide * (1 - top) : wide);
+  const level = shape === 'cut' ? [{ x: 0, y: 0, rest: height }] : [];
   if (shape === 'shed') return [falling(right, by / 2, height / 2)];
   if (shape === 'gabled') return [falling(left, by, height), falling(right, by, height)];
-  if (isConvex(plan.outline) && plan.yards.length === 0) return risingFrom(plan.outline, by);
-  const atEnds = by * long;
+  if (isConvex(plan.outline) && plan.yards.length === 0) return [...risingFrom(plan.outline, by), ...level];
+  const [atSides, atEnds] = [shape === 'cut' ? by * wide : height, by * long];
   return [
-    falling(left, by, height),
-    falling(right, by, height),
+    falling(left, by, atSides),
+    falling(right, by, atSides),
     falling(front, by, atEnds),
     falling(back, by, atEnds),
+    ...level,
   ];
 }
 

@@ -86,6 +86,12 @@ export interface PartMadeOf {
   readonly state?: string;
 }
 
+export const partMadeOf = record<PartMadeOf>({
+  name,
+  material: substance('Where nobody knows what a part is made of, leave the part out.'),
+  state: optional(name),
+});
+
 /** Heights at even steps both ways, in metres above the ball of the body. Between them the ground goes over smoothly. */
 export interface Heights {
   /** How far one lies from the next, in metres. */
@@ -177,17 +183,7 @@ export function ground(terms: Terms): Reader<Ground> {
     layers: optional(eachNamed(andThen(layer, inOneState), 0), []),
     styles: optional(styles, []),
     buildings: optional(list(building(terms), 0), []),
-    parts: optional(
-      eachNamed(
-        record<PartMadeOf>({
-          name,
-          material: substance('Where nobody knows what a part is made of, leave the part out.'),
-          state: optional(name),
-        }),
-        0,
-      ),
-      [],
-    ),
+    parts: optional(eachNamed(partMadeOf, 0), []),
     clusters: optional(record<Clusters>({ gaps: metres, upTo: metres, size: metres })),
     bridges: optional(eachNamed(bridge(terms), 0), []),
     crowds: optional(eachNamed(groundCrowd(terms), 0), []),

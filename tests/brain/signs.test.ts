@@ -2,8 +2,8 @@ import { describe, expect, test } from 'vitest';
 import type { Id } from '../../contract/names.ts';
 import type { View } from '../../contract/view.ts';
 import type { World } from '../../contract/world.ts';
+import { widthOfArrival } from '../../engine/brain/arrival.ts';
 import { calledIn } from '../../engine/brain/called.ts';
-import { widthOfArrival } from '../../engine/brain/flight.ts';
 import { choose, zoomTo } from '../../engine/brain/moves.ts';
 import { planOf } from '../../engine/brain/plan.ts';
 import { withClearRings } from '../../engine/brain/signs.ts';
@@ -228,6 +228,22 @@ evidence: [{ source: block:${name}/made-up, sure: made up }]
         expect(signs[at], `${id} in a view ${width} m wide`).toBeCloseTo(sign, 9);
       }
     }
+  });
+
+  test('have their signs over all that stands on the ground, and nothing in space has', () => {
+    let seen = 0;
+    for (let width = 1e9; width > 1; width /= 3) {
+      const { eye, things } = planOf(known, over(TOWN.id, width), WINDOW);
+      const radius = things.find(({ thing }) => thing === globe)?.radius ?? 0;
+      for (const { thing, over = 0 } of things) {
+        const isOnGround = thing === TOWN.id || inIt.some(({ id }) => id === thing);
+        // Nothing is built higher than a thousandth of the radius of its ball.
+        const high = isOnGround && eye?.perspective === 0 ? radius / 1000 : 0;
+        expect(over, `${thing} in a view ${width} m wide`).toBeCloseTo(high, 9);
+        if (high > 0) seen += 1;
+      }
+    }
+    expect(seen).toBeGreaterThan(20);
   });
 
   test('stay after a click on something else, and go gently', () => {

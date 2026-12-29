@@ -15,6 +15,7 @@ of: block:cosmos/triton
 detail: 2071
 life: { start: { year: -10000000, doubt: 5000000 } }
 picture:
+  takes: 5000000 years
   sheets:
     - {
         face: 0,

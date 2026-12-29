@@ -75,10 +75,10 @@ const PART_OF_BRIDGE = {
 
 function buildingAt(shapes: Uint8Array, at: number, own: Uint8Array): BuildingToMeet {
   const { solid, sight } = solidAt(shapes, at);
-  const { walls, wallColour, roofing, roofColour } = dressIn(own);
+  const { walls, wallColour, wallDye, roofing, roofColour, roofDye } = dressIn(own);
   const [wall, roof] = [
-    { walls: WALLS[walls]?.name ?? 'plain', colour: thrownBack(wallColour) },
-    { roof: ROOFINGS[roofing]?.name ?? 'plain', colour: thrownBack(roofColour) },
+    { walls: WALLS[walls]?.name ?? 'plain', colour: thrownBack(wallColour), dye: wallDye },
+    { roof: ROOFINGS[roofing]?.name ?? 'plain', colour: thrownBack(roofColour), dye: roofDye },
   ];
   const faces = facesOf(solid).map((face): BuildingFace => {
     const isBare = face.edge !== undefined && sight.walls[face.edge]?.look === 'bare';

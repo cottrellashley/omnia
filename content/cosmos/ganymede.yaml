@@ -15,6 +15,7 @@ of: block:cosmos/ganymede
 detail: 4038
 life: { start: { year: -2000000000, doubt: 1000000000 } }
 picture:
+  takes: 1000000000 years
   sheets:
     - {
         face: 0,

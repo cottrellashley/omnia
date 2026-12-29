@@ -1,11 +1,33 @@
 import type { Faults, Held, Records } from '../contract/fit/records.ts';
 import { inList, type Path } from '../contract/reading.ts';
+import { CROWDS } from '../kit/looks/crowds.ts';
+import { GROUNDS } from '../kit/looks/grounds.ts';
 import { NAMES_OF_LOOKS } from '../kit/looks/names.ts';
 import { NAMES_OF_PARTS } from '../kit/looks/parts.ts';
 
 /** Every look and every part that a recipe names is one that the kit has. */
-export function namesInTheKit(records: Pick<Records, 'parts'>): Faults {
-  return [...looksInTheKit(records), ...partsInTheKit(records)];
+export function namesInTheKit(records: Pick<Records, 'parts' | 'typicalGrounds'>): Faults {
+  return [...looksInTheKit(records), ...partsInTheKit(records), ...typicalInTheKit(records)];
+}
+
+const COVERS: readonly string[] = GROUNDS.map(({ name }) => name);
+const THINGS: readonly string[] = CROWDS.map(({ name }) => name);
+
+/** Every cover and every thing of typical ground is one that the kit draws. */
+function typicalInTheKit({ typicalGrounds }: Pick<Records, 'typicalGrounds'>): Faults {
+  return typicalGrounds.flatMap((held) => {
+    const { covers, things } = held.value;
+    const wrong = (field: string, drawn: readonly string[], all: readonly { readonly look: string }[]) => {
+      return all.flatMap(({ look }, at) => {
+        if (drawn.includes(look)) return [];
+        const near = nearTo(look, drawn);
+        const maybe = near.length > 0 ? ` Did you mean ${inList(near, 'or')}?` : '';
+        const said = `There is no look "${look}" for this.${maybe} The kit has these: ${inList(drawn, 'and')}.`;
+        return [held.wrong([field, at, 'look'], said)];
+      });
+    };
+    return [...wrong('covers', COVERS, covers), ...wrong('things', THINGS, things)];
+  });
 }
 
 /**

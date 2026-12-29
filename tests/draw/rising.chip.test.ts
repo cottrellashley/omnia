@@ -1,6 +1,7 @@
 import { resolve } from 'node:path';
 import { PNG } from 'pngjs';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import { sizeOfStep, stepOfSize } from '../../contract/lives.ts';
 import type { Plan } from '../../engine/plan/plan.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import type { PinnedBrowser } from '../../tools/browser/browser.ts';
@@ -20,18 +21,20 @@ const { groundRises, coverShows } = limits.pictures;
 
 let browser: PinnedBrowser;
 let town: DrawnWorld;
+let withoutFields: DrawnWorld;
 beforeAll(async () => {
-  const cooking = cooked(giants());
+  const cooking = [giants(), giants({ hasFields: false })].map((world) => cooked(world));
   browser = await startBrowser(resolve(import.meta.dirname, '../..'));
-  town = await openDrawing(browser, await cooking, WINDOW);
+  const opening = cooking.map(async (world) => openDrawing(browser, await world, WINDOW));
+  [town, withoutFields] = (await Promise.all(opening)) as [DrawnWorld, DrawnWorld];
 }, PATIENCE);
 afterAll(() => browser?.close());
 
 /** Draws a plan as a view that stands has it, or as one that `follows` others while something moves. */
-async function drawn(plan: Plan, follows = false): Promise<Buffer> {
-  await town.draw(plan, { follows });
-  const { data } = PNG.sync.read(await town.page.screenshot());
-  expect(town.faults).toEqual([]);
+async function drawn(plan: Plan, follows = false, on = town): Promise<Buffer> {
+  await on.draw(plan, { follows });
+  const { data } = PNG.sync.read(await on.page.screenshot());
+  expect(on.faults).toEqual([]);
   return data;
 }
 
@@ -57,6 +60,22 @@ const risenTo = (plan: Plan, risen: number): Plan => ({
   ...plan,
   lands: plan.lands.map((land) => ({ ...land, risen })),
   stays: plan.stays.map((stays) => ({ ...stays, risen })),
+});
+
+/** The same picture before any page with what stands and lies on its ground is here. */
+const withoutPages = (plan: Plan): Plan => ({
+  ...plan,
+  stays: [],
+  needs: plan.stays.flatMap(({ pages }) => pages.map(({ page }) => ({ stays: page, bytes: 1 }))),
+});
+
+/** The same picture as if those pages had only just come, and what stands there had risen so far. */
+const houseRisenTo = (plan: Plan, risen: number): Plan => ({
+  ...plan,
+  stays: plan.stays.map((stays) => ({
+    ...stays,
+    pages: stays.pages.map((page) => ({ ...page, sunk: 1 - (1 - page.sunk) * risen })),
+  })),
 });
 
 const coveredTo = (plan: Plan, covered: number): Plan => ({
@@ -127,6 +146,62 @@ describe('the ground close by', { timeout: PATIENCE }, () => {
     expect(mean(after)).toBeGreaterThan(8);
   });
 
+  // At 60 m the walls show what stands out of them, and that is drawn in a way of its own.
+  test.each([3000, 600, 60])('has houses that come late rise without a step, %s m wide', async (width) => {
+    const plan = town.planOf({ width });
+    expect(plan.lands[0]).toMatchObject({ risen: 1, covered: 1 });
+    const [bare, begun, almost, risen] = [
+      await drawn(withoutPages(plan)),
+      await drawn(houseRisenTo(plan, 1e-5)),
+      await drawn(houseRisenTo(plan, 0.999_99)),
+      await drawn(plan),
+    ];
+    expect(apart(bare, risen, 8)).toBeGreaterThan(0.05);
+    expect(apart(bare, begun, 3)).toBeLessThan(0.002);
+    expect(apart(almost, risen, 3)).toBeLessThan(0.002);
+  });
+
+  // The hall has a roof of red tiles, is 1430 m long and gone by 1700. Day 0 is the first of the year 2000. All of this town
+  // is so large that it has long been out by the time that the ground rises. So the picture is told that only what is as
+  // large as the hall comes out. The river does that too, so only the upper half of the picture counts, where the hall is.
+  test('has a house that comes out by its size begin in the colours of its ground', async () => {
+    const plan = town.planOf({ width: 5000, date: { day: -350 * 365, nanoseconds: 0 } });
+    const hall = stepOfSize(1430);
+    const comeOut = async (out: number, least = hall) => {
+      const stays = plan.stays.map((stays) => {
+        const comesOut = (sizeOfStep(hall) * stays.metre) / (1 + out);
+        return { ...stays, pages: stays.pages.map((page) => ({ ...page, least, comesOut })) };
+      });
+      const whole = await drawn({ ...plan, stays });
+      return whole.subarray(0, whole.length / 2);
+    };
+    const [without, begun, out] = [await comeOut(1, hall + 1), await comeOut(1e-4), await comeOut(1)];
+    expect(apart(without, out, 30)).toBeGreaterThan(0.05);
+    // What little there is lies along its wall at the lower end, where the ground falls away under it. In the colour of its
+    // roof it would be five times as much.
+    expect(apart(without, begun, 12)).toBeLessThan(0.01);
+  });
+
+  // The fields are the lowest layer of the ground, and lie under the river too.
+  test('has a river that comes late and shows nothing of the fields under it on the way', async () => {
+    const ground = [0, (-2400 / 6e6) * (180 / Math.PI)] as const;
+    const look = { chosen: 'block:giants/ball', width: 400, angles: { stars: [0, 0], ground } } as const;
+    const [river, alone] = [town.planOf(look), withoutFields.planOf(look)];
+    const whole = await drawn(river);
+    const water = Array.from({ length: whole.length / 4 }, (_, pixel) => pixel).filter((pixel) => {
+      return (whole[4 * pixel + 2] ?? 0) > (whole[4 * pixel] ?? 0) + 30;
+    });
+    expect(water.length).toBeGreaterThan(0.4 * WINDOW.width * WINDOW.height);
+    for (const risen of [0.3, 0.6]) {
+      const steps = stepsBetween(
+        await drawn(houseRisenTo(river, risen)),
+        await drawn(houseRisenTo(alone, risen), false, withoutFields),
+      );
+      const shining = water.filter((pixel) => (steps[pixel] ?? 0) > 2);
+      expect(shining.length / water.length, `${risen} of the way out`).toBeLessThan(0.01);
+    }
+  });
+
   // The ball that shows through the cover has a quarter of the pixels then. That takes some of its finest detail.
   test('looks the same while the view moves, but for a little detail between its houses', async () => {
     for (const width of [9000, coverShows.fromMetres]) {
@@ -160,6 +235,21 @@ describe('the ground close by', { timeout: PATIENCE }, () => {
       if (width === 400) expect(apart(shown, await drawn(reaching(plan, [-9, -9])), 3)).toBeGreaterThan(0.01);
     },
   );
+
+  // Such a house looks by as much like the ground under it as it still has to rise. This is the roof of the tower, whose
+  // front stands on ground past the lower edge of the picture.
+  test('shows the cover that a late house asks for past the edge of the picture', async () => {
+    const angles = { stars: [0, 0], ground: [0.0067, 0.0137] } as const;
+    const plan = town.planOf({ chosen: 'block:giants/ball', width: 1000, angles });
+    const late = houseRisenTo(plan, 0.7);
+    // Told that all of the land is low, the stage learns only from the tower that more of the cover is asked for.
+    const steps = stepsBetween(await drawn(reaching(late, [-9, 9])), await drawn(reaching(late, [-9, -9])));
+    const onRoof = steps.filter((_, pixel) => {
+      const [column, row] = [pixel % WINDOW.width, Math.floor(pixel / WINDOW.width)];
+      return column > 105 && column < 213 && row > 48 && row < 120;
+    });
+    expect(Math.max(...onRoof)).toBe(0);
+  });
 
   // The ball is 6,000 km from its middle to its ground, and the town reaches 6 km from its own. The eye leans by 45 degrees.
   test.each([3000, 600])('goes over into its ball along its rim, %s m wide', async (width) => {

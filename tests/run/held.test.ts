@@ -6,7 +6,7 @@ import type { CookedPage } from '../../engine/load/fetcher/cooked.ts';
 import { keyOf } from '../../engine/load/fetching.ts';
 import type { Known } from '../../engine/plan/known.ts';
 import { StaysNumbers } from '../../engine/plan/lives.ts';
-import type { Plan } from '../../engine/plan/plan.ts';
+import type { Plan, StaysPageSeen, StaysSeen } from '../../engine/plan/plan.ts';
 import { HeldPages, PLACES as REAL_PLACES } from '../../engine/run/held.ts';
 import { NOTHING_CHANGES } from '../../engine/stages/surface/grids.ts';
 import { reachesIn } from '../../kit/templates/reaches.ts';
@@ -32,14 +32,16 @@ const PLACES = {
 /** What a fetcher adds to such a page: the faces of its buildings, and what those of one building share. */
 const BUILT = { faces: new Uint8Array(10 * 32), solids: new Uint8Array(3 * 16), seen: 8, many: 10, high: 12 };
 
+type PageAndName = readonly [PageName, PageOfTown];
+
 describe('pages with what stands on the ground', () => {
-  let pages: readonly (readonly [PageName, PageOfTown])[];
+  let pages: readonly PageAndName[];
   beforeAll(async () => {
     pages = [...(await townOnBall(townsfolk(8_000))).pages];
     expect(pages.length).toBeGreaterThan(PLACES.stays + 1);
   });
 
-  function letIn(held: HeldPages, [page, content]: readonly [PageName, PageOfTown]): number {
+  function letIn(held: HeldPages, [page, content]: PageAndName): number {
     const wanted = { page, bytes: content.bytes, holds: 'stays' as const };
     const reaches = reachesIn(content.stays);
     const cooked = { ...content, reaches, buildings: BUILT, cover: [] };
@@ -115,6 +117,40 @@ describe('pages with what stands on the ground', () => {
     expect(held.count.tiles).toBe(PLACES.tiles);
     for (const page of pages.slice(0, PLACES.stays)) letIn(held, page);
     expect(held.count.stays).toBe(PLACES.stays);
+  });
+
+  test('go on in time from whatever stood in their place, and are told how far what stands in for them had gone', () => {
+    const { world, known } = platedWorld(1, 7n, 1);
+    const held = new HeldPages(world.release.name, PLACES);
+    const root: PageAddress = { release: world.release.name, holds: 'root' };
+    const first = known(true).thing(world.release.firstView.chosen);
+    const entries = [{ release: world.release, first }];
+    held.letIn(keyOf({ address: root }), { address: root }, { entries, size: 9 } as unknown as CookedPage);
+    const [before, after, late, another] = pages as [PageAndName, PageAndName, PageAndName, PageAndName];
+    /** Shows a picture with one page in it, while something is still coming out. */
+    const show = (page: PageName, says: Partial<StaysPageSeen>) => {
+      const stays = [{ pages: [{ page, ...says }] }] as unknown as readonly StaysSeen[];
+      held.start({ directory: [], pages: [before[0], page] }, true, stays);
+    };
+    held.begin(1000);
+    letIn(held, before);
+    show(before[0], { instead: [after[0]] });
+    held.begin(1300);
+    letIn(held, after);
+    letIn(held, late);
+    // The first one came 0.3 s ago, and the page of the next date takes its place. Nothing stood in that of the other.
+    expect([before, after, late].map(([page]) => held.known?.late?.get(page))).toEqual([0.3, 0.3, 0]);
+    show(late[0], { gone: 0.4 });
+    expect([late, another].map(([page]) => held.known?.gone?.get(page))).toEqual([0.4, undefined]);
+
+    // Once nothing is coming out any more, all of it was there all along, and so is whatever takes its place.
+    held.start({ directory: [], pages: [late[0]] });
+    expect([held.known?.gone?.size, held.known?.late?.size]).toEqual([0, 0]);
+    show(late[0], { instead: [another[0]], gone: 0.4 });
+    letIn(held, another);
+    expect(held.known?.late?.get(another[0])).toBeUndefined();
+    // Where both stand in for others, the second has gone as far as the first had.
+    expect(held.known?.gone?.get(another[0])).toBe(0.4);
   });
 
   test('have a row for a shader where they are on the chip, and none where they are not', () => {

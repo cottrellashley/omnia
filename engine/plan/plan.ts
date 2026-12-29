@@ -1,4 +1,5 @@
 import type { Cloud } from '../../contract/clouds.ts';
+import type { Shares } from '../../contract/coarse-pictures.ts';
 import type { Cell, Rule } from '../../contract/members.ts';
 import type { Id } from '../../contract/names.ts';
 import type { PageAddress, PageName } from '../../contract/pages.ts';
@@ -182,6 +183,11 @@ export interface ThingSeen {
    * that counts for more. The name goes with it, and the point stays. Left out where nothing is in its way.
    */
   readonly clear?: number;
+  /**
+   * How far before its own place that sign is drawn, in widths of the picture. What lies on a ground close by has its sign
+   * over all that stands there, as its name is, so no house cuts the ring. Left out in space, and far from any ground.
+   */
+  readonly over?: number;
   readonly rank: number;
   readonly ball?: Ball;
   /** While only the mark of a body is drawn: what is seen of the body itself. A thing that is no body has none. */
@@ -222,10 +228,25 @@ export interface Ball {
   readonly areLooksHeld: boolean;
   /** The coarse looks of the layers on its ground, from the lowest up. Where tiles cover all of it, they are left out. */
   readonly layers: readonly LookSeen[];
+  /**
+   * The coarse picture of its ground. It shows in place of every tile that the picture of the ground has not here. Left out
+   * where its parent holds none, and as long as nothing of that picture has come in.
+   */
+  readonly coarse?: CoarseSeen;
+  /** What all of that ground throws back on the whole, and how far it has come in by the date. */
+  readonly tone?: { readonly shares: Shares; readonly come: number };
 }
 
-/** What is seen of a body from so far off that it is no more than a point: the colour of its look, and its light. */
-export type Afar = Pick<Ball, 'look' | 'from' | 'light'>;
+/** The coarse picture of the ground of a ball, by its place in the page of the parent. */
+export interface CoarseSeen {
+  readonly page: PageName;
+  readonly grid: number;
+  /** How far the picture of the ground has come in by the date: more than 0, and up to 1. */
+  readonly come: number;
+}
+
+/** What is seen of a body from so far off that it is no more than a point: the colour of its ground, and its light. */
+export type Afar = Pick<Ball, 'look' | 'from' | 'light' | 'tone'>;
 
 /** One layer on a ball, or what one plate carries in it, cut from the six faces of its globe. */
 export interface LookSeen extends LayerSeen {
@@ -482,8 +503,21 @@ export interface StaysPageSeen {
   readonly reached: number;
   /** The date in seconds from the middle of the notches. It tells how far something is built, never whether it is there. */
   readonly now: number;
-  /** How far its stays have sunk into the ground, from 0 to 1, where they stand in for others that are out by now. */
+  /**
+   * How far its stays are sunk into the ground, from 0 to 1: where they stand in for others that are out by now, and where
+   * the page has only just come. Then they rise from there. By as much they look like the ground that they stand on.
+   */
   readonly sunk: number;
+  /**
+   * Of what stands in for others, how far it has gone because those are out, from 0 to 1. The next picture goes on from
+   * there, so nothing comes back for another one that is late. Left out for what stands for itself.
+   */
+  readonly gone?: number;
+  /**
+   * The pages in whose place it stands until they are here, where it serves dates right before them or right after them. It
+   * shows its last instant or its first.
+   */
+  readonly instead?: readonly PageName[];
   /**
    * A place in the tile, in whole steps of the page, and where it lies in the picture. It lies as near to the middle of
    * the picture as the tile does. All else in the page is worked out from here, so it is exact where it is seen.

@@ -27,8 +27,10 @@ struct FromAbove {
   leans: vec3f,
   // How strong the line of a river is there, and that of a road.
   lines: vec2f,
-  // How large its own pixels are there, in radii of the ball.
+  // How large the pixels of its tiles are there, in radii of the ball.
   mapped: f32,
+  // How much of what shows only the coarse picture tells, because no tile does yet.
+  coarse: f32,
   // What of it changes with the date, in the four numbers that `contract/ground-by-date.ts` explains, each from 0 to 1. Then
   // what follows from them: the light that its lamps give, how pale its water is over a floor that shines through, and how
   // much of the ground lies under snow or ice.
@@ -38,7 +40,8 @@ struct FromAbove {
   buried: f32,
 }
 
-// What the picture of a ball says of a spot. A ball without one has no sheet for it, and then nothing shows.
+// What the picture of a ball says of a spot, and its coarse picture for as much as no tile tells of it. A ball without either
+// has nothing that shows.
 fn picture_at(ball: u32, spot: Ground, toward: vec3f, square: f32, pixel: f32) -> FromAbove {
   var seen = FromAbove();
   for (var which = balls[ball].picture; which > 0; which = 0) {
@@ -47,7 +50,79 @@ fn picture_at(ball: u32, spot: Ground, toward: vec3f, square: f32, pixel: f32) -
     let pen = max(1, min(eye.pixels.x, eye.pixels.y) / 720);
     seen = from_above(which - 1, under, balls[ball].pictured, balls[ball].steeper, pen);
   }
-  return seen;
+  let coarse = balls[ball].coarse;
+  let come = f32(coarse >> 16) / 65535;
+  if seen.share >= 0.999 * come { return seen; }
+  return over_coarse(seen, (coarse & 0xffff) - 1, come, on_cube(spot.up * balls[ball].axes));
+}
+
+// The coarse picture of a globe, as contract/coarse-pictures.ts lays it out in its grid.
+const COARSE_LIGHT = 22.0;
+const COARSE_HUE = 10.0;
+const COARSE_GUTTER = 1.0;
+const COARSE_EVEN = 128.0 / 255;
+// The pattern on it begins at this size, in radii of the ball, which is a third of its pixels. What lies between the two is
+// left soft. A false crater that large would be seen to go as the true ones come, and a soft place only grows sharp.
+const COARSE_ENDS = QUARTER / 64;
+
+// What tiles tell, over the coarse picture in this slot. All of it is land. That picture has come in so far by the date, and
+// the tiles as far as their share says. They come out over it as evenly as `coming_over` lets them.
+fn over_coarse(tiles: FromAbove, slot: u32, come: f32, on: OnCube) -> FromAbove {
+  let told = min(1, tiles.share / come);
+  let root = mix(sqrt(coarse_at(slot, on)), sqrt(tiles.colour), told);
+  let softly = smoothstep(0, 1, told);
+  var both = tiles;
+  both.share = come;
+  both.colour = root * root;
+  both.land = mix(1, tiles.land, told);
+  both.ink *= told;
+  both.off = mix(TILE_PIXELS, tiles.off, told);
+  both.rises *= softly;
+  both.leans *= softly;
+  both.lines *= told;
+  both.dated = mix(UNCHANGING, tiles.dated, told);
+  both.coarse = 1 - told;
+  return both;
+}
+
+// The numbers of ground that is the same at every date, as `contract/ground-by-date.ts` has them.
+const UNCHANGING = vec4f(0, 128, 1, 0) / 255;
+
+// How much of the light the ground throws back at a place, by a coarse picture.
+fn coarse_at(slot: u32, on: OnCube) -> vec3f {
+  const WIDE = COARSE_LIGHT + 2 * COARSE_GUTTER;
+  const NARROW = COARSE_HUE + 2 * COARSE_GUTTER;
+  let layer = slot / (LOOKS_ACROSS * LOOKS_ACROSS);
+  let in_layer = slot % (LOOKS_ACROSS * LOOKS_ACROSS);
+  let corner = vec2f(vec2u(in_layer % LOOKS_ACROSS, in_layer / LOOKS_ACROSS)) * (LOOK_PIXELS + 2 * GUTTER) + COARSE_GUTTER;
+  // The rows run from the top down.
+  let place = vec2f(on.share.x, 1 - on.share.y);
+  let light = smoothly(corner + WIDE * vec2f(vec2u(on.face % 3, on.face / 3)) + COARSE_LIGHT * place, layer);
+  let hue = corner + vec2f(NARROW * f32(on.face), 2 * WIDE) + COARSE_HUE * place;
+  let orange = evenly(hue, layer) - COARSE_EVEN;
+  let green = evenly(hue + vec2f(0, NARROW), layer) - COARSE_EVEN;
+  let roots = max(light - green + vec3f(orange, 2 * green, -orange), vec3f(0));
+  return roots * roots;
+}
+
+// The number at a place in one layer of the coarse looks, between the four pixels round it.
+fn evenly(place: vec2f, layer: u32) -> f32 {
+  return textureSampleLevel(looks, round_again, place / ((LOOK_PIXELS + 2 * GUTTER) * f32(LOOKS_ACROSS)), layer, 0).r;
+}
+
+// The same between the nine pixels round it, so that the edges of pixels do not show however large they are drawn. The
+// chip mixes four at a time, so half of the middle one is read with those before it, and half with those after it.
+fn smoothly(place: vec2f, layer: u32) -> f32 {
+  let middle = floor(place) + 0.5;
+  let off = place - middle;
+  let before = 0.5 * (0.5 - off) * (0.5 - off);
+  let after = 0.5 * (0.5 + off) * (0.5 + off);
+  let half = 0.5 * (1 - before - after);
+  let first = middle - before / (before + half);
+  let last = middle + after / (after + half);
+  let above = mix(evenly(first, layer), evenly(vec2f(last.x, first.y), layer), after.x + half.x);
+  let below = mix(evenly(vec2f(first.x, last.y), layer), evenly(last, layer), after.x + half.x);
+  return mix(above, below, after.y + half.y);
 }
 
 // The same with what is finer than its own pixels. Snow and ice bury that as well.

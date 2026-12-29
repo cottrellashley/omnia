@@ -1,15 +1,25 @@
 // The cover of the ground: every patch, and every stretch of a way, drawn flat into the picture of the cover, as the eye
 // sees the ground before its heights are added. `chip.ts` beside the shapes of the kit says what stands in a row.
 
+// What the cover asks of a page besides its own numbers.
+struct OnPattern {
+  // Where its near place lies on the pattern of the ground, in metres.
+  near: vec2f,
+  // How much higher the flat ground is than the height that the page counts from, in widths.
+  higher: f32,
+  // How far its street lamps have come out, from 0 to 1.
+  lamps: f32,
+  // Before which row of its shelf the lowest layer of its ground ends.
+  lowest_ends: f32,
+}
+
 @group(0) @binding(0) var<uniform> eye: Eye;
 @group(0) @binding(1) var<storage, read> stays: array<Stay>;
 // One shelf of faces. The rows of the cover on a page stand there behind its faces.
 @group(0) @binding(2) var<storage, read> rows: array<vec4u>;
 @group(0) @binding(3) var<storage, read> pages: array<StaysPage>;
 @group(0) @binding(4) var<storage, read> page_of_piece: array<u32>;
-// Where the near place of each page lies on the pattern of the ground, in metres. Then how much higher the flat ground is
-// than the height that the page counts from, in widths, and how far its street lamps have come out.
-@group(0) @binding(5) var<storage, read> patterns: array<vec4f>;
+@group(0) @binding(5) var<storage, read> patterns: array<OnPattern>;
 // What the looks are made of.
 @group(0) @binding(6) var round_again: sampler;
 @group(0) @binding(7) var brick: texture_3d<f32>;
@@ -63,7 +73,7 @@ fn lay(@builtin(vertex_index) corner: u32, @builtin(instance_index) at: u32) -> 
   let stay = stay_of(row, page);
   var piece: Piece;
   if !is_drawn(stay, page) { return piece; }
-  piece = piece_of(row, stay, page);
+  piece = piece_of(at, stay, which);
   if !is_stretch(row) {
     return put(piece, corner_of(row, min(corner, 2)), stay, which);
   }
@@ -90,7 +100,7 @@ fn lay_rim(@builtin(vertex_index) corner: u32, @builtin(instance_index) of_side:
   let stay = stay_of(row, page);
   var piece: Piece;
   if ((row.w >> (13 + side)) & 1) == 0 || !is_drawn(stay, page) { return piece; }
-  piece = piece_of(row, stay, page);
+  piece = piece_of(at, stay, which);
   let starts = corner_of(row, side);
   let ends = corner_of(row, (side + 1) % 3);
   let long = length(ends - starts);
@@ -123,15 +133,24 @@ fn outside_of(look: u32) -> f32 {
   return select(0, EDGES_WIDE[look], IS_EDGE);
 }
 
-fn piece_of(row: vec4u, stay: Stay, page: StaysPage) -> Piece {
+fn piece_of(at: u32, stay: Stay, which: u32) -> Piece {
+  let page = pages[which];
   var piece: Piece;
   piece.look = min(stay.high >> 24, GROUND_SORTS - 1);
   piece.chance = chance_of(stay);
-  piece.strength = large_enough(stay, page);
+  piece.strength = large_enough(stay, page) * come_in(page.sunk, f32(at) < patterns[which].lowest_ends);
   piece.pixel = pixel_at(0, eye) / page.metre;
-  let turned = f32((row.w >> 16) & 0xff) * (1.5707964 / 256);
+  let turned = f32((rows[at].w >> 16) & 0xff) * (1.5707964 / 256);
   piece.longest = vec2f(cos(turned), sin(turned));
   return piece;
+}
+
+// How far the cover of a page has come in that came late. The lowest layer of a ground lies under all others, and it shows
+// only where nothing else does. So it comes last. Else it would shine through them on the way, and open water would turn
+// pale. It never shows by more than a hundredth through what came together with it.
+fn come_in(sunk: f32, is_lowest: bool) -> f32 {
+  let left = 1 - sunk;
+  return select(1 - sunk * sunk * sunk, left * left * left * left, is_lowest);
 }
 
 // Puts a place of a piece where the eye sees it on the ground.
@@ -139,13 +158,13 @@ fn put(piece: Piece, place: vec2f, stay: Stay, which: u32) -> Piece {
   let page = pages[which];
   let standing = placed(stay, page);
   // The stay stands on its ground. Here it is laid on the flat one, which falls away to every side as the ball does.
-  let high = patterns[which].z - height_of(stay, page);
+  let high = patterns[which].higher - height_of(stay, page);
   let far = place * page.metre;
   let point = standing.foot + standing.axes * vec3f(far, high - dot(far, far) / (2 * page.radius));
   var put = piece;
   put.place = place;
-  put.lamps = patterns[which].w;
-  put.on_ground = patterns[which].xy + along_the_cube(point - page.near, page) / page.metre;
+  put.lamps = patterns[which].lamps;
+  put.on_ground = patterns[which].near + along_the_cube(point - page.near, page) / page.metre;
   let lands = in_picture(point, eye);
   put.at = vec4f(lands.xy / COVER_REACHES, 0.5 * lands.w, lands.w);
   return put;
