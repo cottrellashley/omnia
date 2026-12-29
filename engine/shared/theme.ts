@@ -99,7 +99,13 @@ export function seenIn(
 ): Sight {
   const drawn = drawnIn(painted) * sight.drawn * groundIn(plan);
   const paints = paintsOf(painted);
-  return { ...sight, drawn, inked: drawn * paints.ink[3], lit: lampsLit(riseInTheMiddle(plan), paints) };
+  return {
+    ...sight,
+    drawn,
+    inked: drawn * paints.ink[3],
+    lit: lampsLit(riseInTheMiddle(plan), paints),
+    litByDay: drawn * paints.lamps[3],
+  };
 }
 
 /** How much of a ground the body in the middle of the picture has: 0 for a star, and 1 for a moon. It may change with time. */

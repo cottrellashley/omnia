@@ -226,8 +226,10 @@ fn washed(surface: Surface, point: vec3f) -> vec3f {
     wash = mix(wash, pane_wash(toward, theme), 0.74 * surface.gloss);
   }
   // Windows and lamps are lit as it grows dark. What the ground of a body gives by itself is not a lamp.
-  let is_close = IS_BUILT && surface.thing >= ON_GROUND;
-  let gives = surface.gives * select(vec3f(1), theme.lamps.rgb * lamps_lit(hour, theme), is_close);
+  var gives = surface.gives;
+  if IS_BUILT && surface.thing >= ON_GROUND {
+    gives *= theme.lamps.rgb * lamps_lit(hour, theme) * lamps_look(body.radius);
+  }
   let lit = in_light(wash, falls, seen, sky_seen(surface), level, hour, glow, theme);
   let grain = grain_of(point);
   if stands { return grain * lit + gives; }
@@ -290,7 +292,9 @@ fn lit(surface: Surface, point: vec3f, toward: vec3f) -> vec3f {
     if next + 1 == body.lamps.y { break; }
   }
   // Windows and street lamps are lit as it grows dark.
-  sum += surface.gives * select(1, 1 - day, stands);
+  var burns = 1.0;
+  if stands { burns = (1 - day) * lamps_look(body.radius); }
+  sum += surface.gives * burns;
   let seen = max(dot(surface.faces, toward), 0);
   let used = pow(clamp(body.radius, NEARS.x, NEARS.y) / NEARS.x, 1.5);
   return sum + surface.colour * used * NIGHT * (0.25 + 0.75 * seen * seen) * saturate(night);

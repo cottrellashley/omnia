@@ -1,3 +1,6 @@
+import { calendarOf } from '../../contract/time/calendar.ts';
+import { nanosecondsInDigits } from '../../contract/time/dates.ts';
+import { readGivenDate } from '../../contract/time/given.ts';
 import type { Shot } from './in-page.ts';
 
 /* The views of a way, one after the other, as words of the link of a view. */
@@ -9,6 +12,23 @@ export function zoomOf(from: number, to: number, each: number): Shot[] {
     const width = at === many ? to : from * (to / from) ** (at / many);
     return { label: lengthInWords(width), words: { width: `${width}` } };
   });
+}
+
+/**
+ * A date as somebody writes it, such as 1850, -655000000 or 2026-06-21 04:00, as the word of a link. It goes by the
+ * calendar of our own universe, in which day 0 is the one that content/cosmos/release.yaml names.
+ */
+export function dateInLink(written: string): string {
+  const { value: calendar, fault } = calendarOf({ name: 'gregorian', dayZero: '2000-01-01' });
+  if (!calendar) throw new Error(fault);
+  const read = readGivenDate(
+    /^-?\d+$/.test(written) ? Number(written) : written,
+    calendar,
+    'What follows --date',
+  );
+  if (!read.value) throw new Error(read.fault);
+  const { date } = read.value;
+  return `${date.day},${nanosecondsInDigits(date)}`;
 }
 
 /** Units of length, from the largest down, in metres. */
