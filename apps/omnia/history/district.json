@@ -1,0 +1,87 @@
+{
+  "version": 1,
+  "id": "district",
+  "title": "The changing District",
+  "description": "Why is Washington shaped like a diamond with one side missing? These sketches compare the reach of two governments, using Virginia’s acceptance as the change of jurisdiction. The dates bound this example. The shore and the corners are approximate.",
+  "features": [
+    {
+      "id": "square",
+      "kind": "area",
+      "title": "A square across the Potomac",
+      "from": "1846-07-09",
+      "until": "1847-03-13",
+      "points": [[-77.041, 38.996], [-76.909, 38.892], [-77.041, 38.791], [-77.172, 38.893]],
+      "group": "District of Columbia",
+      "text": "Congress had put the federal capital on both banks. On this day it passed an act allowing the Virginia side to go back, subject to a local vote. The act, the vote and the transfer of jurisdiction were separate steps.",
+      "source": "City of Alexandria · African American Heritage Trail, North Waterfront, Stop 4. The original ten-mile square is sketched from the four corners."
+    },
+    {
+      "id": "vote",
+      "kind": "point",
+      "title": "A vote in Alexandria",
+      "from": "1846-09-01",
+      "until": "1846-09-03",
+      "at": [-77.046, 38.805],
+      "group": "Alexandria",
+      "text": "The polls opened for two days. Only some residents could vote. Black Alexandrians had particular reason to fear the loss of access to education and the right to assemble under Virginia law. The dot stands for the town.",
+      "source": "City of Alexandria · African American Heritage Trail, Retrocession. James K. Polk · Proclamation 48."
+    },
+    {
+      "id": "proclamation",
+      "kind": "point",
+      "title": "The result is proclaimed",
+      "from": "1846-09-07",
+      "until": "1846-09-08",
+      "at": [-77.037, 38.897],
+      "group": "District of Columbia",
+      "text": "President Polk announced the counts. Of the votes recorded, 763 favoured the transfer and 222 opposed it. A federal decision and the day Virginia assumed jurisdiction give different answers to the question of when the border changed. The mark represents Washington.",
+      "source": "James K. Polk · Proclamation 48, September 7, 1846. The American Presidency Project."
+    },
+    {
+      "id": "river",
+      "kind": "area",
+      "title": "One bank leaves the District",
+      "from": "1847-03-13",
+      "until": "1848-01-01",
+      "points": [
+        [-77.041, 38.996],
+        [-76.909, 38.892],
+        [-77.039, 38.793],
+        [-77.041, 38.82],
+        [-77.034, 38.842],
+        [-77.044, 38.861],
+        [-77.05, 38.872],
+        [-77.066, 38.889],
+        [-77.071, 38.901],
+        [-77.092, 38.912],
+        [-77.119, 38.934]
+      ],
+      "group": "District of Columbia",
+      "text": "Virginia accepted Alexandria back under its jurisdiction. The district no longer extended across the river to the old western corner. The line follows a sketch of the river. A survey of the nineteenth-century waterline would be needed to resolve any individual property.",
+      "source": "City of Alexandria · African American Heritage Trail, North Waterfront, Stop 4. Generalised outline."
+    },
+    {
+      "id": "county",
+      "kind": "area",
+      "title": "The part that changed hands",
+      "from": "1847-03-13",
+      "until": "1848-01-01",
+      "points": [
+        [-77.119, 38.934],
+        [-77.092, 38.912],
+        [-77.071, 38.901],
+        [-77.066, 38.889],
+        [-77.05, 38.872],
+        [-77.044, 38.861],
+        [-77.034, 38.842],
+        [-77.041, 38.82],
+        [-77.039, 38.793],
+        [-77.041, 38.791],
+        [-77.172, 38.893]
+      ],
+      "group": "Virginia",
+      "text": "Only the part of the old square transferred to Virginia is shaded here. People stayed in place while the laws governing them changed. Who was able to influence that decision?",
+      "source": "City of Alexandria · African American Heritage Trail, Retrocession. Generalised outline."
+    }
+  ]
+}

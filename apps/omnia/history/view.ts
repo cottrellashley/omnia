@@ -1,15 +1,28 @@
 /// <reference types="vite/client" />
 import type { Calendar } from '../../../contract/time/calendar.ts';
+import type { ExactDate } from '../../../contract/time/dates.ts';
 import type { View } from '../../../contract/view.ts';
 import type { Action } from '../../../engine/act/actions.ts';
 import type { Engine } from '../../../engine/act/engine.ts';
 import type { Shown } from '../../../engine/act/notices.ts';
 import { setReadingKey } from '../address.ts';
 import { byId, write } from '../by-id.ts';
-import { dated, type Entry, earth, inCalendar, mapWidth, subjects, through, visitFrom } from './chronicle.ts';
-import { project } from './project.ts';
-import { collection } from './records.ts';
+import { dated, earth, visitFrom } from './chronicle.ts';
+import {
+  type Atlas,
+  articleFor,
+  collections,
+  keyOf,
+  makeAtlas,
+  personal,
+  published,
+  revolution,
+  type Stop,
+} from './collections.ts';
+import { fileTools } from './files.ts';
+import { historyMap } from './map.ts';
 import './view.css';
+import './collections.css';
 
 function button(label: string, run: () => void) {
   const b = document.createElement('button');
@@ -25,8 +38,13 @@ function words(tag: 'small' | 'span' | 'b' | 'i', text: string) {
   return node;
 }
 
-export function historyView(calendar: Calendar, act: Engine['act'], read: (id: string) => void) {
-  const entries = inCalendar(calendar);
+export function historyView(
+  calendar: Calendar,
+  act: Engine['act'],
+  read: (id: string) => void,
+  present?: ExactDate,
+  forget: () => void = () => {},
+) {
   const world = byId('universe');
   const trigger = byId('history');
   const layer = document.createElement('div');
@@ -40,26 +58,31 @@ export function historyView(calendar: Calendar, act: Engine['act'], read: (id: s
   menu.hidden = true;
   bar.hidden = true;
   layer.hidden = true;
-  const span = [entries[0], entries.at(-1)].map((entry) => entry?.event.date.slice(0, 4)).join(' – ');
-  menu.append(words('small', `${span}   /   ${collection.name}`), words('b', collection.question));
   let last: Shown | undefined;
   let origin: View | undefined;
   let active = false;
-  let position = -1;
-  let previous = -1;
+  let atlas: Atlas;
+  let drawMap: ReturnType<typeof historyMap>;
+  let selected: Stop | undefined, previous: Stop | undefined, nextStop: Stop | undefined;
+  let day: number | undefined;
+  let current: Stop | undefined;
+  const rows = new Map<Stop, HTMLButtonElement>();
+  let revealPage: () => void = () => {};
   function toggleList(show: boolean) {
     menu.hidden = !show;
     trigger.setAttribute('aria-expanded', String(show));
     choose.setAttribute('aria-expanded', String(show));
     if (show) {
+      if (!menu.querySelector('#life-editor')) revealPage();
       const which =
-        menu.querySelector<HTMLButtonElement>('button[aria-current]') ?? menu.querySelector('button');
+        menu.querySelector<HTMLElement>('#life-editor input,button[aria-current]') ??
+        menu.querySelector('select');
       which?.focus({ preventScroll: true });
       which?.scrollIntoView({ block: 'nearest' });
     }
   }
-  const prev = button('Previous date in history', () => go(entries[previous]));
-  const next = button('Next date in history', () => go(entries[position + 1]));
+  const prev = button('Previous date in history', () => go(previous));
+  const next = button('Next date in history', () => go(nextStop));
   prev.textContent = '‹';
   next.textContent = '›';
   const choose = button('Choose a date in history', () => toggleList(Boolean(menu.hidden)));
@@ -74,36 +97,121 @@ export function historyView(calendar: Calendar, act: Engine['act'], read: (id: s
   const close = button('Hide History', leave);
   close.textContent = '×';
   bar.append(prev, choose, next, returnTo, close);
-  const rows = new Map<Entry, HTMLButtonElement>();
-  const marks = new Map<Entry, HTMLButtonElement>();
-  for (const entry of entries) {
-    const { event } = entry;
-    const battle = subjects.get(event.story)?.kind === 'Battle';
-    const label = `${event.place}, ${dated(event)}`;
-    const row = button(`Visit ${label}`, () => go(entry));
-    row.dataset.event = event.id;
-    row.dataset.kind = battle ? 'battle' : 'journey';
-    const heading = words('span', event.place);
-    heading.append(words('small', event.title));
-    row.append(words('i', battle ? '×' : '•'), heading, words('small', dated(event)));
-    rows.set(entry, row);
-    menu.append(row);
-    const mark = button(`Read about ${label}`, () => read(event.id));
-    mark.dataset.portal = event.id;
-    mark.dataset.kind = row.dataset.kind;
-    const name = words('span', event.place);
-    name.append(words('small', `${dated(event)}  ·  Read ↗`));
-    mark.append(words('i', battle ? '×' : ''), name);
-    layer.append(mark);
-    marks.set(entry, mark);
-  }
-  const hint = words(
-    'span',
-    'Select a place, then open its mark to read. Dots mark stops and crosses mark battles. The hour gives daylight for viewing.',
-  );
-  hint.className = 'history-key';
-  menu.append(hint);
   world.append(layer, bar, menu);
+
+  function here() {
+    const at = last?.view.angles.ground;
+    if (!last || last.view.chosen !== earth || !at) return;
+    return { at, date: calendar.inWords(last.view.date).split(' ')[0] ?? '' };
+  }
+  function use(next: Atlas, visitFirst = false) {
+    interrupt();
+    atlas = next;
+    day = undefined;
+    selected = undefined;
+    previous = undefined;
+    current = undefined;
+    nextStop = undefined;
+    write(choose, '');
+    rows.clear();
+    const { module, stops, span } = atlas;
+    const pick = document.createElement('select');
+    pick.id = 'history-collection';
+    pick.setAttribute('aria-label', 'History collection');
+    const options = collections();
+    for (const m of options)
+      pick.append(new Option(m === personal ? `Local · ${m.title}` : m.title, keyOf(m), false, m === module));
+    pick.onchange = () => {
+      const m = options[pick.selectedIndex];
+      if (m) use(makeAtlas(m, calendar));
+    };
+    const tools = fileTools(
+      menu,
+      atlas,
+      calendar,
+      present,
+      here,
+      (next, first) => use(next ?? atlas, first),
+      forget,
+    );
+    const original = module === revolution;
+    menu.replaceChildren(
+      pick,
+      tools,
+      words('small', span),
+      words(original ? 'b' : 'span', module.description),
+    );
+    const list = document.createElement('div');
+    menu.append(list);
+    // A single track can have thousands of dates. Create only one page of controls.
+    const pageSize = 40;
+    let first = -1;
+    function fill(index: number) {
+      if (index === first) return;
+      first = index;
+      rows.clear();
+      list.replaceChildren();
+      if (stops.length > pageSize) {
+        const pages = document.createElement('div');
+        pages.className = 'history-files';
+        const back = button('Earlier dates', () => fill(first - pageSize));
+        const ahead = button('Later dates', () => fill(first + pageSize));
+        back.textContent = '‹ Earlier';
+        ahead.textContent = 'Later ›';
+        back.disabled = first === 0;
+        ahead.disabled = first + pageSize >= stops.length;
+        pages.append(
+          back,
+          words('span', `${first + 1}–${Math.min(first + pageSize, stops.length)} of ${stops.length}`),
+          ahead,
+        );
+        list.append(pages);
+      }
+      for (const stop of stops.slice(first, first + pageSize)) {
+        const { feature: f, battle } = stop;
+        const row = button(`Visit ${f.title}, ${dated(stop)}`, () => go(stop));
+        row.dataset.event = stop.key;
+        row.dataset.kind = battle ? 'battle' : f.kind;
+        const heading = words('span', f.title);
+        heading.append(words('small', stop.subtitle));
+        const icon = words('i', battle ? '×' : { point: '•', track: '↗', line: '∿', area: '◇' }[f.kind]);
+        icon.style.color = stop.color;
+        row.append(icon, heading, words('small', dated(stop)));
+        rows.set(stop, row);
+        if (stop === current) row.setAttribute('aria-current', 'date');
+        if (original) list.append(row);
+        else {
+          const line = document.createElement('div');
+          line.className = 'history-row';
+          const open = button(`Read ${f.title}`, () => {
+            toggleList(false);
+            read(stop.key);
+          });
+          open.textContent = '↗';
+          line.append(row, open);
+          list.append(line);
+        }
+      }
+    }
+    revealPage = () => {
+      const near = current ?? previous ?? nextStop;
+      if (near) fill(Math.floor(stops.indexOf(near) / pageSize) * pageSize);
+    };
+    fill(0);
+    const hint = words(
+      'span',
+      original
+        ? 'Select a place, then open its mark to read. Dots mark stops and crosses mark battles. The hour gives daylight for viewing.'
+        : 'Choose a date to visit. Open ↗ to read without moving the globe.',
+    );
+    hint.className = 'history-key';
+    menu.append(hint);
+    menu.scrollTop = 0;
+    drawMap = historyMap(layer, atlas, read);
+    if (!menu.hidden) pick.focus({ preventScroll: true });
+    if (visitFirst) go(stops[0]);
+    else if (active) show(true);
+  }
   document.addEventListener('pointerdown', (e) => {
     const element = e.target;
     if (
@@ -124,13 +232,14 @@ export function historyView(calendar: Calendar, act: Engine['act'], read: (id: s
     },
     true,
   );
+  menu.addEventListener('keydown', (e) => e.stopPropagation());
   menu.addEventListener('wheel', (e) => e.stopPropagation(), { passive: true });
   function show(enabled: boolean) {
     active = enabled;
     bar.hidden = !enabled;
     layer.hidden = !enabled;
     trigger.setAttribute('aria-pressed', String(enabled));
-    setReadingKey('history', enabled ? 'on' : undefined);
+    setReadingKey('history', enabled && atlas.module !== personal ? keyOf(atlas.module) : undefined);
     returnTo.hidden = !origin;
     if (enabled) draw();
   }
@@ -145,67 +254,39 @@ export function historyView(calendar: Calendar, act: Engine['act'], read: (id: s
     show(false);
     trigger.focus({ preventScroll: true });
   }
-  function go(entry: Entry | undefined) {
-    if (!entry || !last) return;
+  function go(stop: Stop | undefined) {
+    if (!stop || !last) return;
     origin ??= last.view;
+    selected = stop;
+    day = undefined;
     toggleList(false);
     show(true);
     interrupt();
-    const plan = visitFrom(last, entry);
+    const plan = visitFrom(last, stop, present);
     for (const command of plan.first) act(command);
     after = plan.after;
     choose.focus({ preventScroll: true });
   }
-  let day: number | undefined;
-  let visible: readonly Entry[] = [];
   function draw() {
     if (!active || !last) return;
-    const { date, width } = last.view;
+    const { date } = last.view;
     if (day !== date.day) {
       day = date.day;
-      visible = through(entries, day);
-      position = entries.findLastIndex((e) => e.day <= date.day);
-      const current = entries[position];
-      const exact = current?.day === day;
-      previous = exact ? position - 1 : position;
-      prev.disabled = previous < 0;
-      next.disabled = position >= entries.length - 1;
-      write(choose, exact ? `${current.event.place}  ·  ${dated(current.event)}` : `Explore ${span}`);
-      for (const [entry, row] of rows) {
-        if (entry.day === day) row.setAttribute('aria-current', 'date');
-        else row.removeAttribute('aria-current');
-      }
+      const { stops, span, module } = atlas;
+      const earlier = stops.findLast((e) => e.day < date.day);
+      previous = earlier && stops.find((e) => e.day === earlier.day);
+      nextStop = stops.find((e) => e.day > date.day);
+      if (current) rows.get(current)?.removeAttribute('aria-current');
+      current = selected?.day === day ? selected : stops.find((e) => e.day === day);
+      prev.disabled = !previous;
+      next.disabled = !nextStop;
+      const label = current ? `${current.feature.title}  ·  ${dated(current)}` : `Explore ${span}`;
+      write(choose, module === revolution ? label : `${module.title}  /  ${label}`);
+      if (current) rows.get(current)?.setAttribute('aria-current', 'date');
     }
-    const w = world.clientWidth,
-      h = world.clientHeight;
-    const taken: { x: number; y: number }[] = [];
-    // Keep the newest visible mark at a crowded place. All remain reachable in the date list.
-    for (let i = entries.length - 1; i >= 0; i--) {
-      const entry = entries[i];
-      if (!entry) continue;
-      const { event } = entry;
-      const mark = marks.get(entry);
-      if (!mark) continue;
-      const at =
-        width <= 30_000_000 && width >= mapWidth && visible.includes(entry)
-          ? project(last, earth, [event.lon, event.lat], w, h)
-          : undefined;
-      if (
-        !at ||
-        (h <= 530 && (at.y > h - 139 || at.y < 130)) ||
-        taken.some((p) => Math.hypot(p.x - at.x, p.y - at.y) < 39)
-      ) {
-        mark.hidden = true;
-        continue;
-      }
-      taken.push(at);
-      mark.hidden = false;
-      mark.dataset.today = String(day === entry.day);
-      mark.dataset.left = String(at.x >= w / 2);
-      mark.style.transform = `translate(${at.x}px,${at.y}px)`;
-      mark.style.setProperty('--shift', `${Math.max(87 - at.x, Math.min(0, w - 87 - at.x))}px`);
-    }
+    drawMap(last, world.clientWidth, world.clientHeight, current);
   }
+  use(makeAtlas(revolution, calendar));
   new ResizeObserver(draw).observe(world);
   return {
     interrupt,
@@ -213,9 +294,19 @@ export function historyView(calendar: Calendar, act: Engine['act'], read: (id: s
       toggleList(Boolean(menu.hidden));
     },
     visit(id: string) {
-      go(entries.find((e) => e.event.id === id));
+      const module = articleFor(id)?.module ?? revolution;
+      if (module !== atlas.module) {
+        // Visiting from a Page can change the map while a draft is waiting off screen.
+        const draft = menu.querySelector('#life-editor');
+        use(makeAtlas(module, calendar));
+        if (draft) menu.replaceChildren(draft);
+      }
+      go(atlas.stops.find((e) => e.key === id));
     },
-    restore() {
+    restore(key = 'on') {
+      const module = published.find((m) => m.id === key);
+      if (!module) return;
+      if (module !== atlas.module) use(makeAtlas(module, calendar));
       show(true);
     },
     shown(shown: Shown) {

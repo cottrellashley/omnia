@@ -126,7 +126,7 @@ pages.onclick = () => void openPages();
 historyButton.onclick = () => void openHistory();
 
 let calendar: ReturnType<typeof calendarIn> | undefined;
-async function openHistory(stop?: string) {
+async function openHistory(stop?: string, restore = false) {
   if (!calendar || world !== 'cosmos' || !last) return;
   // A hand on the world takes priority while the optional module is on its way.
   const before = moves;
@@ -134,11 +134,17 @@ async function openHistory(stop?: string) {
     if (!chronicles) {
       const { historyView } = await import('./history/view.ts');
       if (!chronicles) {
-        chronicles = historyView(calendar, engine.act, (id) => void openPages(id));
+        chronicles = historyView(
+          calendar,
+          engine.act,
+          (id) => void openPages(id),
+          ends?.present,
+          () => reader?.forgetLocal(),
+        );
         chronicles.shown(last);
       }
     }
-    if (stop === 'on') chronicles.restore();
+    if (restore) chronicles.restore(stop);
     else if (stop) {
       if (moves === before) chronicles.visit(stop);
     } else chronicles.menu();
@@ -211,7 +217,8 @@ function hear(notice: Notice): void {
     last = notice;
     if (first) {
       historyButton.hidden = world !== 'cosmos';
-      if (requested.get('history') === 'on') void openHistory('on');
+      const historyKey = requested.get('history');
+      if (historyKey) void openHistory(historyKey, true);
       const page = requested.get('page');
       if (page) void openPages(page);
     }

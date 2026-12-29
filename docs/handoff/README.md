@@ -133,7 +133,7 @@ These stand until the owner says otherwise. The numbers lead to the owner's word
 3. **The joins that do not hold yet.** [handovers.md](../handovers.md) has one line for each place where one scale or moment gives way to the next. Those that say "No" or "Nearly" are open.
 4. **A run on the two measure laptops.** Only the owner can do it ([open-questions.md](../open-questions.md), N1 and N2). Until then nobody knows how Omnia feels on a slower machine.
 5. **Any place on any date** (R64). The ground of the whole Earth is made by rule since pull request 221, and wild nature stands on it, with fields, lanes, villages and towns wherever people lived. Rivers and high mountains are missing there, and in dry lands its colours are not those of the globe above it ([the list](the-core-and-made-ground.md)).
-6. **Life and people on the globe** (R18, R55): animals and their ways, peoples, towns that grow, and borders with their sources. The first towns of the world stand there by name. The rest is not begun.
+6. **Life and people on the globe** (R18, R55): animals and their ways, peoples, towns that grow, and borders with their sources. The first towns of the world stand there by name. [Dated geography](geography.md) can draw changing regions. A global collection with sources remains open.
 7. **More to enter in space** (R11): a black hole and a neutron star.
 8. **The contract at version 1,** and a try by a stranger who adds an asset without help ([plan.md](../plan.md), milestones 1 and 6).
 
@@ -171,6 +171,9 @@ They were gathered into `main` on 29 December 2026, and all the work that they t
 |---|---|
 | This page | Where to begin |
 | [knowledge.md](knowledge.md) | How physical things, dated Views, the Mind, Pages and guided Stories fit together. What works and the missing parts |
+| [contributions.md](contributions.md) | Which changes need a file, a publication review, a recipe or engine work |
+| [history.md](history.md) | From an event in the world to an idea in Pages |
+| [geography.md](geography.md) | Map a life and add a route, line or changing area as data |
 | [pages.md](pages.md) | Read alongside the universe, pin an article, or add an interactive lesson |
 | [joins.md](joins.md) | How each scale and each moment gives way to the next: how to look, where each join is set, what usually is the cause of a fault, what is open |
 | [details.md](details.md) | What is wrong or dull in Omnia, found by going through all of it, and how to look for more |

@@ -1,9 +1,12 @@
 import { dated, events, sequence, subjects } from '../history/chronicle.ts';
+import { articleFor, collections, pageKey, revolution, startOf } from '../history/collections.ts';
 import { chapters } from './chapters.ts';
 import type { Subject } from './subject.ts';
 
 /** The key of a reading can name a chapter, an idea or a particular episode in a story. */
 export function entryFor(id: string): Subject | undefined {
+  const note = articleFor(id);
+  if (note) return { id, name: note.feature.title, kind: 'thing' };
   const event = events.get(id);
   const story = subjects.get(event?.story ?? id);
   const name = story?.title ?? (Object.hasOwn(chapters, id) ? chapters[id]?.name : undefined);
@@ -25,6 +28,16 @@ export function findPages(query: string) {
       field: c.field,
       words: [c.lead, c.question, c.text],
     })),
+    ...collections()
+      .filter((m) => m !== revolution)
+      .flatMap((m) =>
+        m.features.map((f) => ({
+          id: pageKey(m, f),
+          title: f.title,
+          field: `${m.title} · ${startOf(f)}`,
+          words: [f.group, f.text, f.source],
+        })),
+      ),
     ...sequence.map((e) => ({
       id: e.id,
       title: e.title,
@@ -110,5 +123,9 @@ export function library(
       button.focus();
     }
   };
-  return (show = false) => toggle(show);
+  return (show = false, reset = false) => {
+    if (reset) input.value = '';
+    toggle(show);
+    if (!show) list.replaceChildren();
+  };
 }
