@@ -44,7 +44,7 @@ A plot is built on once the town has come there. Then one house follows another.
 ## What to do next, in this order
 
 1. Cook our world with `npm run cook -- content/cosmos`, and look at other towns. `npm run look -- cooked/cosmos <a file with places>` draws any place on any day, as `tools/prove/look.ts` says. [eight-towns.txt](towns/eight-towns.txt) has eight good ones with their years. Mend what is wrong. Most of it is mended in the recipe.
-2. Let the search on the page find the towns. Whoever types "Pompeii" finds nothing today, because the index of names holds things and happenings only. The names, places and years of the 8,347 towns lie on the page of the known ground. The index is made in `cook/directory/indexes.ts`, its form is `NameEntry` in `contract/directory.ts`, and `engine/brain/find.ts` and `apps/omnia/find.ts` search it. A click has to fly to a place on the globe, on a date on which the town stood.
+2. Say which town it is. The search leads to every town ([D-0266](../decisions/0266-towns-can-be-looked-for.md)), and then the page still says "The Earth", and no name stands in the picture. The engine knows where each town of a table lay and how far it reached, once the page of the known ground is there, but it has no names of them. Those stand in the index of names, by their letters and not by their place.
 3. Make the pages of solids quicker. `lookedAt` in `blocks.ts` works out whole houses only to know how wide and how high they are.
 4. Then: town walls, villages along one street, and the 60 large buildings in the table `landmarks`, which lies in `docs/handoff/lab/houses`, such as temples, churches and mosques. A town without its large buildings is the biggest thing that is still missing.
 
@@ -58,6 +58,8 @@ A plot is built on once the town has come there. Then one house follows another.
 - The yards of dense towns have no gardens. From Egypt to Japan they are bare ground until 1950. Elsewhere they show the ground of the town, which is mostly short grass, and people paved many of them.
 - The middle of a town in Australia in 1900 has small free houses on very wide streets. The tables have no terraces and no shops for that region and time yet.
 - A house whose yard has another number of corners than its outline still has one roof with a hole in it.
+- 67 towns cannot be found by the search, because a larger one of the same name stands in the same part of the world, as with Columbus and Portland. The table does not say in which country a town lies.
+- Some towns of the table end where the list of people ends, and not where people left. Petra is gone by the year 1, and stood at its height a hundred years later. The list of towns that are written down by hand is the place to mend one ([famous.csv](lab/towns/famous.csv)).
 
 ## How to run it
 

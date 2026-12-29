@@ -98,7 +98,7 @@ describe('the way to it', () => {
       { fly: { place: PLACE } },
     ]);
     expect(wayTo({ ...town, until: day(50) }, day(100), { present: PRESENT })).toEqual([
-      { date: day(30), doubt: { days: 365, nanoseconds: 0 }, over: PLACE },
+      { date: day(30), doubt: aDay, over: PLACE },
       { fly: { place: PLACE } },
     ]);
     // Where the town has a thing of its own, the view is about that.

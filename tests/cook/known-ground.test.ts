@@ -216,20 +216,20 @@ evidence: [{ source: block:small/made-up, sure: made up }]
       return [[name, within, place, yearIn(from), yearIn(until), width, yearIn(largest)]];
     });
     expect(told).toEqual([
-      ['Another name', 'The globe', [-50, 10], 1220, 1300, 1200, 1299],
+      ['Another name', 'The globe', [-50, 10], 1220, 1300, 1200, 1300],
       ['Left', 'The East', [-100.5, -30], 1200, 1300, 225, 1200],
       ['Named', 'The globe', [-50, 10], 1300, 1400, 1200, 1300],
       ['Newtown by the Sea', 'The East', [-10, 40], 1500, undefined, 1200, 1500],
       ['Oldtown', 'The East', [10, 20], 1210, undefined, 1200, 1500],
       ['Sunk', 'The East', [50, 10], 1210, 1305, 750, 1304],
-      ['The fort', 'The globe', [50, 10], 1250, 1290, 526, 1269],
-      ['Twin', 'The East', [70, 10], 1300, undefined, 250, 1300],
-      ['Twin', 'The East', [71, 10], 1300, undefined, 500, 1300],
+      ['The fort', 'The globe', [50, 10], 1250, 1290, 533, 1270],
+      ['Twin', 'The East', [70, 10], 1300, undefined, 250, 1500],
+      ['Twin', 'The East', [71, 10], 1300, undefined, 500, 1500],
     ]);
     // Whatever is a thing comes before every town, and a larger town before a smaller one.
     const ranks = entries.toSorted((a, b) => b.rank - a.rank).map(({ name }) => name);
     expect(ranks.slice(0, 2)).toEqual(['Space', 'The globe']);
-    expect(ranks.slice(-7)).toEqual(['Newtown by the Sea', 'Oldtown', 'Sunk', 'Twin', 'Twin', 'Left']);
+    expect(ranks.slice(-6)).toEqual(['Newtown by the Sea', 'Oldtown', 'Sunk', 'Twin', 'Twin', 'Left']);
   });
 
   test.for([

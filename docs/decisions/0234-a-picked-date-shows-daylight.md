@@ -16,11 +16,12 @@
 | By the name of an age | Half of its length |
 | By the name of a thing that is gone today | Half of the time in which it was there |
 | By typing a year or a day | Half of that year or day |
+| By the name of a town in the search ([D-0266](0266-towns-can-be-looked-for.md)) | A day |
 | By an end of the line, the present, a link, or typing an hour | Not at all |
 
 No doubt counts for more than a thousand years, because the page tells the date in words and those should stay.
 
-**2. The view goes to the date near by that looks as time at speed does.** By [D-0190](0190-one-hour-and-one-day-at-speed.md) that is an afternoon under the eye, on the same day of the year at each date. Only what goes round within twice the doubt is moved. So the view comes hardly further from the date than the doubt. Where somebody can pick an hour, that hour is shown.
+**2. The view goes to the date near by that looks as time at speed does.** By [D-0190](0190-one-hour-and-one-day-at-speed.md) that is an afternoon under the eye, or at the place that the eye is about to fly to, on the same day of the year at each date. Only what goes round within twice the doubt is moved. So the view comes hardly further from the date than the doubt. Where somebody can pick an hour, that hour is shown.
 
 ## Why
 

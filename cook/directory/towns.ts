@@ -30,7 +30,8 @@ const HALFWAY = 100_000;
 /** A thing and a town of one name are the same where they lie no further from each other, in radii of their globe. */
 const NEAR = 0.005;
 
-const A_FEW_DAYS = 0.01;
+/** The years of a calendar begin some days apart from the years of a table, which are all equally long. */
+const SOME_DAYS = 0.1;
 
 /** What the index of names says of the towns in a block. */
 export interface TownsInIndex {
@@ -123,9 +124,9 @@ function seenBetween(
   until: ExactDate | undefined,
 ): TownNamed | undefined {
   const [first, last] = [grew[0]?.year ?? 0, grew.at(-1)?.year ?? 0];
-  // A year begins within a day of where the mean year has it.
-  const start = Math.max(first, Math.ceil(yearOf(from, yearZero) - A_FEW_DAYS));
-  const isOver = until ? Math.floor(yearOf(until, yearZero) + A_FEW_DAYS) : Number.POSITIVE_INFINITY;
+  // A year counts where its middle lies in that time.
+  const start = Math.max(first, Math.ceil(yearOf(from, yearZero) - 0.5 - SOME_DAYS));
+  const isOver = until ? Math.ceil(yearOf(until, yearZero) - 0.5) : Number.POSITIVE_INFINITY;
   const end = Math.min(gone, isOver) - 1;
   const told = [
     ...grew.map(({ year }) => year),
@@ -138,7 +139,9 @@ function seenBetween(
     .toSorted((a, b) => b.reach - a.reach || b.year - a.year);
   if (!best || best.reach === 0) return undefined;
   const width = Math.round(Math.min(WIDEST, TIMES_ITS_REACH * best.reach));
-  return { on, at, width, largest: dateOfYear(best.year + 0.5, yearZero) };
+  // The hour may change by up to half a day for whoever comes to see it, and the town has to be there then too.
+  const day = Math.max(dateOfYear(best.year + 0.5, yearZero).day, from.day + 1);
+  return { on, at, width, largest: { day, nanoseconds: 0 } };
 }
 
 interface NamedOnGround {

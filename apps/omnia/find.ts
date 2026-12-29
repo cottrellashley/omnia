@@ -55,13 +55,10 @@ export function dateFor(
 /** How far off the date of a moment may lie, by the name that the block has for it. */
 export type Doubts = ReadonlyMap<Id, Span>;
 
+/** Nothing but the hour changes for a town, so that nobody comes there by night. */
 const A_DAY: Span = { days: 1, nanoseconds: 0 };
-const A_YEAR: Span = { days: 365, nanoseconds: 0 };
 
-/**
- * What the page does for whoever takes a name: first the date, so that the thing is there, and then the way to it. Nobody
- * comes to a town by night.
- */
+/** What the page does for whoever takes a name: first the date, so that the thing is there, and then the way to it. */
 export function wayTo(
   entry: NameEntry,
   now: ExactDate,
@@ -71,11 +68,9 @@ export function wayTo(
   const { of, from } = entry;
   const date = dateFor(entry, now, present);
   if ('town' in of && of.town) {
-    const { largest, ...place } = of.town;
-    const isGone = compareDates(date, largest) === 0;
-    // It is hours away at the most, and for a town that was left some other day of about that year.
-    const byDay: Action = { ...meant(date, isGone ? A_YEAR : A_DAY), over: place };
-    return [byDay, { fly: 'thing' in of ? { to: of.thing, width: place.width } : { place } }];
+    const { largest: _, ...place } = of.town;
+    const flight: Action = { fly: 'thing' in of ? { to: of.thing, width: place.width } : { place } };
+    return [{ ...meant(date, A_DAY), over: place }, flight];
   }
   const flight: Action = { fly: { to: entry.at } };
   if (compareDates(date, now) === 0) return [flight];
