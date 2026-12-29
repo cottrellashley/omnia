@@ -7,20 +7,23 @@
 
 ## Decision
 
-**A natural ground has a look of its own at every width, from 5 km across down to a hand.** Ice, dunes and bare rock are the first three. [look.md](../look.md), "Natural ground", says what each shows. As a size grows too small for the pixels it goes over into its mean, and the next one is there by then.
+**A natural ground has a look of its own at every width, from 5 km across down to a hand.** There are fifteen of them: ice, pack ice and ice floes, dunes, bare rock, stones, mud, tundra, moss, two bogs, three floors of a wood, and wild grass. [look.md](../look.md), "Natural ground", says what each shows. As a size grows too small for the pixels it goes over into its mean, and the next one is there by then.
 
-**All of it follows from the place alone.** No recipe tells where a crack lies, and no page holds one. A recipe says only which ground lies where, by the name of its look. So these three can lie on any world and at any date.
+**All of it follows from the place alone.** No recipe tells where a crack lies, and no page holds one. A recipe says only which ground lies where, by the name of its look. So each of them can lie on any world and at any date.
 
-**The looks read prints.** A print is a flat pattern that the chip works out once, before the first picture that shows such ground. There are five of them: soft hills, few and many to a print, ridges, and waves, few and many. Two more tables tell of plates: where the edge of each lies, and where its middle. A look lays one print down several times, each time in another size and turned another way, and adds up what they say.
+**The looks read prints.** A print is a flat pattern that the chip works out once, before the first picture that shows such ground. There are five of them: soft hills, few and many to a print, ridges, and waves, few and many. Two more tables tell of plates: where the edge of each lies, and where its middle, and how much room there is round that. A look lays one print down several times, each time in another size and turned another way, and adds up what they say.
 
 - A print closes, so it can be laid beside itself without end. Each lies so that the whole ground begins again after 6,144 m, as the pages of a cover do.
 - A pixel of the plates holds the line of its closest edge, and not how far that is. So an edge is sharp and straight however near the eye comes.
+- A thing that reaches no further from the middle of its plate than there is room is never cut by the next one. So a fern, a leaf on the water or a broken piece of ice is there with all of it, or not at all.
 - Grains are so small that the eye sees many prints at once. So each lay of a print gives its grains other numbers, and nobody sees the print come again.
 - They take 11 MB on the chip: 7 for the five prints with their smaller copies, and 4 for the two tables.
 
 **A look says more than a colour.** It says how much of a pixel it covers, how it leans in the light, how much it shines, and how much ink lies on it. The pen is told how the hill under it lies. So a ledge of a rock gets its line from its look, and no line is drawn where the look alone leans.
 
-**Each look has a shader of its own, and no picture waits for it.** It is built once such ground comes near, beside the pictures. Until it is there, the ground has its mean colour. So whoever visits a town builds none of them, and one more look costs the others nothing.
+**Each look has a shader of its own, and no picture waits for it.** It is built once such ground comes near, beside the pictures. Until it is there, the ground has its mean colour. So whoever visits a town builds none of them, and one more look costs the others nothing. Looks that differ in a few things, such as a bog with flowers and one before there were any, share a file, and a line before it says which of them it is.
+
+**A look that has water in it says whether the ink paints that water.** What is as smooth as the sea gets the strokes of the sea: the water between floes, and the ponds of the tundra. The black pools of a bog and the creeks in mud keep their own colours.
 
 ## Why
 
@@ -35,7 +38,7 @@ What a pixel takes was estimated for the chip of the slower measure laptop, by t
 | 1 cm | 2,642 and 1,416 | 1,659 and 1,071 | 1,697 and 1,199 |
 | 2 mm | 2,616 and 1,570 | 2,075 and 1,258 | 2,036 and 1,456 |
 
-All three in one shader took 28 s to build on the software chip, so each test that draws a picture would have waited for that. Alone each takes about 2 s there.
+The first three in one shader took 28 s to build on the software chip, so each test that draws a picture would have waited for that. Alone each takes about 2 s there.
 
 A brick, as the looks from space use it, holds a pattern through all three axes. Ground is flat. A print needs two axes, and one reading of it reads half as many numbers.
 
@@ -54,5 +57,5 @@ A brick, as the looks from space use it, holds a pattern through all three axes.
 ## How it is tested
 
 - `tests/kit/prints.chip.test.ts` asks the chip for numbers. A print is as steep as its heights say, its waves go where it says, it closes, and it goes over into its mean. Each plate is what a slow and simple program finds for the same place (`tests/oracles/split.ts`).
-- `tests/kit/wilds.chip.test.ts` holds each look to two rules. It begins again after 6,144 m, and it keeps its colour while somebody zooms.
-- `tests/draw/wilds.chip.test.ts` draws each on a made-up ball with the whole engine. It has something to show at every width, and stays where it is while the view moves over it.
+- `tests/kit/wilds.chip.test.ts` holds each look to four rules. It begins again after 6,144 m, it has something to show at every width, it keeps its colour while somebody zooms, and from afar it has the colour that stands on the list.
+- `tests/draw/wilds.chip.test.ts` draws each on a made-up ball with the whole engine. It stays where it is while the view moves over it.

@@ -1,6 +1,6 @@
 import { resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { GROUNDS, WILDS as NUMBERS } from '../../kit/looks/grounds.ts';
+import { GROUNDS, type NameOfGround, WILDS as NUMBERS } from '../../kit/looks/grounds.ts';
 import { type OpenPage, type PinnedBrowser, startBrowser } from '../../tools/browser/browser.ts';
 import type { GroundAsked } from './wilds/page.ts';
 
@@ -23,7 +23,7 @@ afterAll(() => browser?.close());
 
 type Picture = readonly number[];
 
-async function drawn(look: string, asked: Partial<GroundAsked>): Promise<Picture> {
+async function drawn(look: NameOfGround, asked: Partial<GroundAsked>): Promise<Picture> {
   const whole: GroundAsked = {
     look,
     middle: [1000, 700],
@@ -70,6 +70,38 @@ describe('the look of natural ground', { timeout: PATIENCE }, () => {
         // The chip tells a place so far off a little less finely, so an edge may go through the pixel beside.
         expect(differ / here.length, `at ${width} m`).toBeLessThan(0.02);
       }
+    }
+  });
+
+  // What a zoom comes upon is always something new, from the whole ground down to a hand.
+  test.each(WILDS)('has something to show at every width: %s', async (look) => {
+    for (const width of [3000, 700, 150, 30, 6, 1.2, 0.3]) {
+      const picture = await drawn(look, { width });
+      const middle = colourOf(picture);
+      let sum = 0;
+      for (const [at, step] of picture.entries())
+        sum += at % 4 < 3 ? (step - (middle[at % 4] as number)) ** 2 : 0;
+      expect(Math.sqrt(sum / ((3 * picture.length) / 4)), `at ${width} m`).toBeGreaterThan(3);
+    }
+  });
+
+  // Until the shader of a look is built, its ground has the one colour that stands on the list.
+  test.each(WILDS)('has the colour from afar that stands on the list: %s', async (look) => {
+    const listed = GROUNDS.find(({ name }) => name === look)?.colour ?? '';
+    const places = [
+      [1000, 700],
+      [3700, 4100],
+      [5200, 1900],
+    ] as const;
+    const colours: (readonly number[])[] = [];
+    for (const middle of places) {
+      colours.push(colourOf(await drawn(look, { width: 6000, middle, leans: 0, isBare: true })));
+    }
+    for (const colour of [0, 1, 2]) {
+      const mean = colours.reduce((sum, one) => sum + (one[colour] as number) / colours.length, 0);
+      expect(Math.abs(mean - Number.parseInt(listed.slice(1 + 2 * colour, 3 + 2 * colour), 16))).toBeLessThan(
+        16,
+      );
     }
   });
 

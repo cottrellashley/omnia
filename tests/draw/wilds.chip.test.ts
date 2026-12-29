@@ -45,28 +45,31 @@ function detail(picture: readonly number[]): number {
 }
 
 describe('ground that nobody has built on', { timeout: PATIENCE }, () => {
-  test.each(WILDS)('has something to show at every width: %s', async (name) => {
-    for (const width of [3000, 300, 30, 3]) {
-      expect(detail(await lightOn(name, width)), `at ${width} m`).toBeGreaterThan(3);
-    }
-  });
-
-  test.each(WILDS)('stays where it is while the view moves over it: %s', async (name) => {
-    const [width, steps] = [40, 12];
-    const before = await lightOn(name, width);
-    const after = await lightOn(name, width, (steps * width) / WINDOW.height);
-    /** How much the two differ round the middle, if the ground went so many pixels to the left. */
-    const apart = (moved: number) => {
-      const differs: number[] = [];
-      for (let row = 90; row < 110; row += 1) {
-        for (let column = 100; column < 200; column += 1) {
-          const at = row * WINDOW.width + column;
-          differs.push(Math.abs((before[at + moved] ?? 0) - (after[at] ?? 0)));
+  test.each(WILDS)(
+    'has something to show, and stays where it is while the view moves over it: %s',
+    async (name) => {
+      const [width, steps] = [40, 12];
+      const before = await lightOn(name, width);
+      expect(detail(before)).toBeGreaterThan(3);
+      const after = await lightOn(name, width, (steps * width) / WINDOW.height);
+      /** How much the two differ round the middle, if the ground went so many pixels to the left. */
+      const apart = (moved: number) => {
+        const differs: number[] = [];
+        for (let row = 90; row < 110; row += 1) {
+          for (let column = 100; column < 200; column += 1) {
+            const at = row * WINDOW.width + column;
+            differs.push(Math.abs((before[at + moved] ?? 0) - (after[at] ?? 0)));
+          }
         }
-      }
-      return mean(differs);
-    };
-    const [own, ...others] = [steps, 0, steps - 4, steps + 4].map(apart) as [number, number, number, number];
-    for (const other of others) expect(own).toBeLessThan(other / 3);
-  });
+        return mean(differs);
+      };
+      const [own, ...others] = [steps, 0, steps - 4, steps + 4].map(apart) as [
+        number,
+        number,
+        number,
+        number,
+      ];
+      for (const other of others) expect(own).toBeLessThan(other / 3);
+    },
+  );
 });

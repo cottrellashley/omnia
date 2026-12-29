@@ -9,10 +9,11 @@ import { materialsOf, worldIn } from '../../worlds/worlds.ts';
 export const WILDS = GROUNDS.map(({ name }) => name).filter((_, at) => NUMBERS.has(at));
 export type Wild = (typeof WILDS)[number];
 
-/** Where each of them lies on the ball, in degrees to the east and to the north. */
+/** Where each of them lies on the ball, in degrees to the east and to the north. The lamp stands high over all of them. */
 export function placeOfWild(name: Wild): readonly [east: number, north: number] {
   const at = WILDS.indexOf(name);
-  return [-36 + 12 * at, 8 + 4 * (at % 3)];
+  const [column, row] = [at % 6, Math.floor(at / 6)];
+  return [-36 + 12 * (column % 3) - (column < 3 ? 0 : 36), 8 + 4 * (column % 3) + 18 * row];
 }
 
 const idOfWild = (name: Wild): string => name.replaceAll(' ', '-');

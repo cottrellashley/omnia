@@ -20,6 +20,8 @@ export interface PlateThere {
   readonly next: number;
   /** How much further the next closest edge is. */
   readonly spare: number;
+  /** How far it is from the middle of the plate to its closest edge. */
+  readonly room: number;
 }
 
 export function plateAt([x, y]: Pair): PlateThere {
@@ -41,7 +43,11 @@ export function plateAt([x, y]: Pair): PlateThere {
     })
     .toSorted((one, other) => one.far - other.far);
   const [closest, second] = edges as [(typeof edges)[0], (typeof edges)[0]];
+  const room = Math.min(
+    ...others.map(({ way }) => Math.hypot(way[0] - mine.way[0], way[1] - mine.way[1]) / 2),
+  );
   return {
+    room,
     edge: closest.far,
     way: closest.to,
     middle: mine.way,

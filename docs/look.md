@@ -122,16 +122,28 @@ Most of the world is known by outlines alone. Heights, roofs, colours and window
 
 ![Ice, dunes and bare rock, each at four widths: from afar as cracks, long dunes and ravines, close by as slabs of blue ice, ripples of sand, and blocks with lichen](look/natural-ground.jpg)
 
-*Ice, dunes and bare rock, drawn by the engine. The places are made up.*
+![Drifting ice, tundra, mud, a bog, the floor of a wood and wild grass, each at four widths, from ponds and creeks down to leaves and blades](look/living-ground.jpg)
 
-**Ground that nobody has built on has a look of its own at every width, from 5 km across down to a hand** (R64). All of it follows from the place, by rule. So the same three looks can lie in any land, on any world and at any date ([D-0228](decisions/0228-natural-ground-is-laid-out-of-prints.md)).
+*Nine of the natural grounds, drawn by the engine. The places are made up.*
 
-| Width | Ice | Dunes | Bare rock |
-|---|---|---|---|
-| 5 km to 600 m | Blue cracks side by side, bare blue ice, lakes of melt water, and brooks that fall into the cracks | Long dunes with a lit back and a steep side in the shade, over the floor of the desert | Ravines, and beds of rock in bands of colour. A ledge stands at the edge of each bed |
-| 600 to 60 m | Ridges that the wind has cut into the snow. The wall of a crack, with a layer for each year | Smaller dunes on the backs of the great ones. Sand that slides down a steep side in tongues | Blocks, each with its own tone, and rubble under the ledges |
-| 60 to 3 m | Bands of blue and of white ice. Slabs, with a white veil beside each crack, and round holes that dust has melted | Waves of a few steps, and ripples as wide as a hand | Slabs with open splits between them, layers in the walls, and round crusts of lichen |
-| 3 m to 40 cm | Grains of snow, of which a few glitter. Air in the ice, as white dots | Single grains: most amber, some clear, a few black | Crystals: rose, white, grey and black |
+**Ground that nobody has built on has a look of its own at every width, from 5 km across down to a hand** (R64). All of it follows from the place, by rule. So each look can lie in any land, on any world and at any date ([D-0228](decisions/0228-natural-ground-is-laid-out-of-prints.md)).
+
+| Ground | 5 km to 600 m | 600 to 60 m | 60 to 3 m | 3 m to 40 cm |
+|---|---|---|---|---|
+| Ice | Blue cracks side by side, lakes of melt water, and brooks that fall into the cracks | Ridges that the wind has cut into the snow. The wall of a crack, with a layer for each year | Bands of blue and of white ice, slabs, and round holes that dust has melted | Grains of snow, of which a few glitter. Air in the ice, as white dots |
+| Pack ice | Floes close beside each other, torn apart along a few long lines | Ridges of blocks where two floes have run into each other. Ponds of melt water | Round cakes of new ice on still water. Drifts of snow | Broken pieces, blue and white. Grains of snow |
+| Ice floes | Floes of every size, in bands, over dark water | A rim of broken ice round a floe, and its green foot below the water | Small ice that the waves have ground, in patches | The same, down to a fist |
+| Dunes | Long dunes with a lit back and a steep side in the shade | Smaller dunes on the backs of the great ones. Sand that slides down in tongues | Waves of a few steps, and ripples as wide as a hand | Single grains: most amber, some clear, a few black |
+| Bare rock | Ravines, and beds of rock in bands of colour, with a ledge at the edge of each | Blocks, each with its own tone, and rubble under the ledges | Slabs with open splits, layers in the walls, and round crusts of lichen | Crystals: rose, white, grey and black |
+| Stones | Pale beds where water ran long ago. Dark ground that nothing has moved | Great blocks in crowds, where a cliff came down | Stones over smaller stones, some in thin beds, some with a vein of quartz | Pebbles, then grit |
+| Mud | Creeks that wind, and wet mud beside them | Great cakes of dry mud with cracks between them | Smaller cakes within those, with rims that curl up | The skin of a cake, with cracks and small holes |
+| Tundra | Ponds, and moss, lichen and red leaves in patches | A net of ditches that the frost has opened | Cushions of moss, three sizes on each other | Small red leaves, flowers, and stars of moss |
+| Moss | The same without ditches and without any plant that is higher | Patches of green, gold and rust | Cushions | Stars of moss, and lichen like coral |
+| Bog | Pools in long rows, with ridges between them | Red moss on the ridges, gold and green lower down | Tufts of sedge along the banks, and wool | Leaves of lilies, and duckweed |
+| Floor of a wood | Glades and hollows | Trunks that a storm has thrown down | Ferns, branches, and cushions of moss | Fallen leaves with their ribs. Under conifers needles, two and two, and cones |
+| Wild grass | Waves of green and gold | Tussocks | Tufts, with bare earth between them | Blades, old and new, and flowers |
+
+Some of these have a sister for an older age. A bog has no lilies and no wool before there were flowers. The first woods stand on ferns and old fronds, and those of the dinosaurs on needles.
 
 - **A size goes over into its mean as it gets too small for the pixels.** The next one is there by then. So the ground never turns lighter or darker while somebody zooms.
 - **A line lies where the ground breaks off:** along a ledge, a crest, the rim of a crack and the edge of a block. It is part of the look, and rule 5 holds for it too.
@@ -258,7 +270,7 @@ None of this is a time. The reads are counted, and the bytes come from real plac
 - **Other materials close by** than brick: stone, glass in a frame of steel, concrete, wood, plaster, metal, asphalt, leaves, grass and water.
 - **Other parts close by** than a brick front with its shops and iron stairs, and a level roof: tiled roofs and glass towers. Trees, cars and people are drawn ([D-0137](decisions/0137-what-is-there-by-the-many-close-by.md)).
 - High mountains at the fixed tilt. Seasons and weather.
-- **Other natural ground** than ice, dunes and bare rock: scree, tundra, the floor of a wood, dry grass, mud, a beach and the open sea close by.
+- **Other natural ground:** the open sea close by, a beach, a sheet of sand without dunes, snow by itself, and lava.
 - A thing of uneven shape that a person turns freely, such as a sample.
 - Any script but Latin capitals.
 

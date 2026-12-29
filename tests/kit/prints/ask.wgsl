@@ -21,7 +21,10 @@ struct Told {
   plate_next: vec4f,
   long_plate: vec4f,
   long_plate_next: vec4f,
+  // Which way the middle of the plate lies, its number, and how much room there is round the middle.
   middle: vec4f,
+  // The plate once more, with the closest of the edges that the pixels round the place hold.
+  whole_plate: vec4f,
   // A small plate, of which as many prints fit into 96 m as the first number of `turn` says.
   grain: vec4f,
 }
@@ -39,6 +42,7 @@ fn tell(@builtin(global_invocation_id) id: vec3u) {
   let few = few_waves(one.at, one.round, one.turn, one.pixel);
   let many = many_waves(one.at, one.round, one.turn, one.pixel);
   let plate = plate_at(one.at, one.round, one.turn);
+  let whole = whole_plate_at(one.at, one.round, one.turn, one.pixel);
   let long = long_plate_at(one.at, one.round, 2 * one.turn);
   let grain = grain_at(one.at, one.turn.x);
   told[id.x] = Told(
@@ -52,6 +56,7 @@ fn tell(@builtin(global_invocation_id) id: vec3u) {
     vec4f(long.edge, long.way, long.own),
     vec4f(long.next, 0, 0, 0),
     middle_at(one.at, one.round, one.turn),
+    vec4f(whole.edge, whole.way, whole.own),
     vec4f(grain.edge, grain.way, grain.own),
   );
 }

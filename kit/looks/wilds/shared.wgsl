@@ -116,3 +116,146 @@ fn block_of(plate: Plate, size: f32, steep: f32, apart: f32, pixel: f32) -> Bloc
   let leans = mix(seen * mix(top, falls, near), -1.8 * plate.way, split);
   return Block(leans, mix(0.5, plate.own, seen), mix(0.5, dice.z, seen), split, deep, line);
 }
+
+// What lies on a spot so far: its colour, how it leans, and its ink.
+struct Bed {
+  colour: vec3f,
+  leans: vec2f,
+  ink: f32,
+}
+
+// Lays something over it that covers so much of the pixel. `hides`: how much of the light it keeps from what lies beside it.
+fn laid_on(under: Bed, colour: vec3f, leans: vec2f, much: f32, hides: f32, line: f32) -> Bed {
+  return Bed(
+    mix(under.colour * (1 - 0.55 * hides), colour, much),
+    mix(under.leans, leans, much),
+    max(under.ink * (1 - much), line),
+  );
+}
+
+// Something hard that stands on a plate of its own, with a gap round it: a stone, or a block of ice.
+struct Lump {
+  // How much of the pixel it covers, and how it leans.
+  much: f32,
+  leans: vec2f,
+  // How high the spot lies on it, from 0 at its rim to 1.
+  high: f32,
+  // Three numbers from 0 to 1 that it has by chance.
+  dice: vec3f,
+  // How much of the pixel lies on the line round it, and how much of the light it keeps from the ground close beside it.
+  line: f32,
+  hides: f32,
+}
+
+// `size`: how wide a plate is, in metres. `share`: on how many of them something stands, from 0 to 1. `steep`: how steep its
+// sides are. `soft`: how far its sides reach in, as a part of its size. From far off a share of the ground is covered.
+fn lump_on(plate: Plate, size: f32, share: f32, steep: f32, soft: f32, pixel: f32) -> Lump {
+  let seen = smoothstep(0.42, 0.16, pixel / size);
+  let dice = dice_of(plate.own);
+  // The share may change within one plate. So what is about to be left out gets smaller first, and is never cut in two.
+  let short = saturate(10 * (fract(plate.own * 17.3 + 0.13) - share) + 1);
+  let is_there = step(short, 0.98);
+  let from_rim = plate.edge - size * (0.03 + 0.17 * dice.x + 0.45 * short);
+  let up = saturate(from_rim / (soft * size));
+  let much = is_there * saturate(0.5 + from_rim / pixel);
+  let line = is_there * band(from_rim, -0.4 * pixel, 0.9 * pixel, pixel) * smoothstep(9, 26, size / pixel);
+  let hides = is_there * smoothstep(-0.16 * size, 0, from_rim);
+  let leans = -steep * (1 - up) * plate.way;
+  return Lump(mix(0.58 * saturate(share), much, seen), seen * leans, mix(0.7, up * (2 - up), seen), dice, line, seen * hides);
+}
+
+// Something soft that grows in cushions, close beside each other: moss, lichen, a tussock.
+struct Cushion {
+  leans: vec2f,
+  // How high the spot lies on it, from 0 where two meet to 1, and three numbers from 0 to 1 that it has by chance.
+  high: f32,
+  dice: vec3f,
+}
+
+// `turn`: how often a print of 16 cushions fits into 96 m. `steep`: how steep it is at its rim.
+fn cushion_at(at: vec2f, turn: vec2f, steep: f32, pixel: f32) -> Cushion {
+  let size = 6 / length(turn);
+  let seen = smoothstep(0.45, 0.15, pixel / size);
+  let one = middle_at(at, NEAR, turn);
+  let inward = one.xy / (0.66 * size);
+  let far = min(dot(inward, inward), 1);
+  return Cushion(seen * steep * inward * (0.5 + 0.5 * far), mix(0.55, 1 - far, seen), mix(vec3f(0.5), dice_of(one.z), seen));
+}
+
+// Leaves, twigs and trunks: long things that lie every way, each on a plate of its own.
+struct Strewn {
+  // Where the spot lies on it: along it from -1 to 1, and across it, in metres.
+  along: f32,
+  across: f32,
+  // Which way it points and which way lies across it, and three numbers from 0 to 1 that it has by chance.
+  way: vec2f,
+  aside: vec2f,
+  dice: vec3f,
+  // How far it is to the edge of its plate, in metres. What reaches further lies under its neighbour there.
+  edge: f32,
+  // How long it is on each side of its middle, in metres.
+  long: f32,
+}
+
+// `half`: how long it is on each side of its middle, in metres.
+fn strewn_at(at: vec2f, round: f32, turn: vec2f, half: f32) -> Strewn {
+  let plate = plate_at(at, round, turn);
+  let middle = middle_at(at, round, turn);
+  let angle = 6.2832 * fract(middle.z * 53.1);
+  let way = vec2f(cos(angle), sin(angle));
+  let aside = vec2f(-way.y, way.x);
+  return Strewn(-dot(middle.xy, way) / half, -dot(middle.xy, aside), way, aside, dice_of(middle.z), plate.edge, half);
+}
+
+// The same for a thing that is no longer than its plate has room for. So it is never cut, and it costs one reading.
+fn lying_at(at: vec2f, round: f32, turn: vec2f, half: f32) -> Strewn {
+  let middle = middle_at(at, round, turn);
+  let long = min(half, middle.w);
+  let angle = 6.2832 * fract(middle.z * 53.1);
+  let way = vec2f(cos(angle), sin(angle));
+  let aside = vec2f(-way.y, way.x);
+  return Strewn(-dot(middle.xy, way) / long, -dot(middle.xy, aside), way, aside, dice_of(middle.z), 1e3, long);
+}
+
+// Long thin strands, sixteen times as long as they are wide, along `turn`, whose numbers sixteen divides. How they lean, and
+// how high they are.
+fn strands(at: vec2f, turn: vec2f, pixel: f32) -> vec3f {
+  let grid = vec2f(dot(turn, at) / 16, turn.x * at.y - turn.y * at.x) / NEAR;
+  let one = print_at(RIDGES, grid, log2(pixel * (PRINT_WIDE / NEAR * length(turn))));
+  return vec3f(one.y * vec2f(-turn.y, turn.x) / length(turn), 0.5 + 0.5 * one.z);
+}
+
+struct Tuft {
+  much: f32,
+  leans: vec2f,
+  // How far out the spot lies, from 0 in the middle to 1 at the tip of the blade, and numbers by chance.
+  out: f32,
+  dice: vec3f,
+  blade: f32,
+  hides: f32,
+}
+
+// A tuft from above: blades that go out from its middle every way and bend over.
+fn tuft_at(at: vec2f, turn: vec2f, widest: f32, many: f32, share: f32, pixel: f32) -> Tuft {
+  let one = middle_at(at, NEAR, turn);
+  let dice = dice_of(one.z);
+  let is_there = step(dice.x, share);
+  let half = min(widest, 1.15 * one.w);
+  let away = -one.xy;
+  let far = max(length(away), 1e-4);
+  // The wind has bent them a little one way.
+  let around = atan2(away.y, away.x) * 0.15915494 * many + 0.6 * far / half + 9 * dice.y;
+  let nth = floor(around);
+  let own = fract(0.618034 * nth + dice.z);
+  let long = half * (0.45 + 0.55 * own);
+  let out = far / long;
+  // Each blade gets thinner towards its tip.
+  let aside = abs(around - nth - 0.5) * 6.2832 / many * far;
+  let wide = 3.1416 / many * long * 0.62 * out * (1 - out) * 2.2 + 0.0004;
+  let seen = smoothstep(1.2, 0.5, pixel * many / (6.2832 * 0.5 * half));
+  let one_blade = saturate(0.5 + (wide - aside) / pixel) * step(out, 1);
+  let whole = saturate(0.5 + (0.72 * half - far) / max(pixel, 0.2 * half));
+  let much = is_there * mix(whole, max(one_blade, smoothstep(0.42, 0.2, out)), seen);
+  let leans = away / far * (0.5 - 1.3 * out) * (0.5 + 0.5 * seen);
+  return Tuft(much, leans, saturate(out), dice, own, is_there * smoothstep(1.25 * half, 0.4 * half, far));
+}

@@ -25,7 +25,16 @@ type Four = readonly [number, number, number, number];
 type Pair = readonly [number, number];
 
 const READINGS = ['fewHills', 'manyHills', 'longRidges', 'fewWaves', 'manyWaves'] as const;
-const NAMES = [...READINGS, 'plate', 'plateNext', 'longPlate', 'longPlateNext', 'middle', 'grain'] as const;
+const NAMES = [
+  ...READINGS,
+  'plate',
+  'plateNext',
+  'longPlate',
+  'longPlateNext',
+  'middle',
+  'wholePlate',
+  'grain',
+] as const;
 type Told = Readonly<Record<(typeof NAMES)[number], Four>>;
 
 async function ask(places: readonly OnPrint[]): Promise<readonly Told[]> {
@@ -129,11 +138,16 @@ describe('a print of natural ground', { timeout: PATIENCE }, () => {
           (turn[0] * x - turn[1] * y) / (ROUND / 16),
           (turn[1] * x + turn[0] * y) / (ROUND / 16),
         ];
-        const { edge, way, middle, own, next, spare } = plateAt(grid);
-        const { plate, plateNext, middle: there } = told[nth] as Told;
+        const { edge, way, middle, own, next, spare, room } = plateAt(grid);
+        const { plate, plateNext, middle: there, wholePlate } = told[nth] as Told;
+        // A spot close to an edge may be told from the other side, where the plate has another middle.
+        if (edge > 1 / 32) expect(there[3] / size).toBeCloseTo(room, 2);
+        // The whole plate weighs every edge that is near, so it finds the closest also where two are as close.
+        expect(Math.abs(wholePlate[0] / size - edge)).toBeLessThan(0.02);
         // A pixel of the print holds one edge. Where two are as close, it may hold the other.
         if (spare < 0.05) continue;
         compared += 1;
+        expect(wholePlate[3]).toBeCloseTo(own, 2);
         const back = ([across, up]: Pair): Pair => [
           (turn[0] * across + turn[1] * up) / long(turn),
           (turn[0] * up - turn[1] * across) / long(turn),

@@ -123,11 +123,35 @@ fn plate_on(place: vec2f) -> Plate {
   let within = place - pixel - 0.5;
   let which = vec2i(pixel) & vec2i(511);
   let lies = textureLoad(plates, which, 0, 0);
-  let numbers = textureLoad(plates, which, 1, 0).zw;
+  let own = textureLoad(plates, which, 1, 0).z;
   let edge = lies.x - dot(lies.yz, within) * (16 / PRINT_WIDE);
   // The spot may lie a little beyond the line, and then it is in the next plate.
-  if edge < 0 { return Plate(-edge, -lies.yz, numbers.y, numbers.x); }
-  return Plate(edge, lies.yz, numbers.x, numbers.y);
+  if edge < 0 { return Plate(-edge, -lies.yz, lies.w, own); }
+  return Plate(edge, lies.yz, own, lies.w);
+}
+
+// The same plate as `plate_at` tells, for one that fills much of the picture. A pixel of the print holds one edge, so where
+// two edges of a plate are as close, `plate_at` changes from one to the other in steps. This weighs the edges that the four
+// pixels round the spot hold, and takes the closest. It reads more, so it does that only where one would see the steps.
+fn whole_plate_at(at: vec2f, round: f32, turn: vec2f, pixel: f32) -> Plate {
+  let place = turned_to(at, turn) * (PRINT_WIDE / round);
+  var one = plate_on(place);
+  if pixel * length(turn) * (PRINT_WIDE / round) < 0.4 {
+    let first = floor(place - 0.5);
+    for (var nth = 0; nth < 4; nth++) {
+      let pixel_of = first + vec2f(f32(nth & 1), f32(nth >> 1));
+      let which = vec2i(pixel_of) & vec2i(511);
+      let lies = textureLoad(plates, which, 0, 0);
+      let own = textureLoad(plates, which, 1, 0).z;
+      let edge = lies.x - dot(lies.yz, place - pixel_of - 0.5) * (16 / PRINT_WIDE);
+      let is_beyond = edge < 0;
+      // Only what is told of the same plate counts.
+      if select(own, lies.w, is_beyond) == one.own && abs(edge) < one.edge {
+        one = Plate(abs(edge), select(lies.yz, -lies.yz, is_beyond), one.own, select(lies.w, own, is_beyond));
+      }
+    }
+  }
+  return Plate(one.edge * (round / (16 * length(turn))), turned_back(one.way, turn) / length(turn), one.own, one.next);
 }
 
 // Small plates, such as grains, of which the eye sees many prints at once. `many` says how often the print fits into 96 m
@@ -143,13 +167,14 @@ fn grain_at(at: vec2f, many: f32) -> Plate {
   return Plate(one.edge * (6 / many), one.way, fract(one.own + other), one.next);
 }
 
-// Which way the middle of a plate lies from here and how far, in metres, and the number of the plate and of the next one.
+// Which way the middle of a plate lies from here and how far, in metres. Then the number of the plate, and how much room there
+// is round its middle, in metres. Whatever reaches no further than that from the middle is never cut by the next plate.
 fn middle_at(at: vec2f, round: f32, turn: vec2f) -> vec4f {
   let place = turned_to(at, turn) * (PRINT_WIDE / round);
   let pixel = floor(place);
   let one = textureLoad(plates, vec2i(pixel) & vec2i(511), 1, 0);
   let way = one.xy - (place - pixel - 0.5) * (16 / PRINT_WIDE);
-  return vec4f(turned_back(way, turn) * (round / (16 * dot(turn, turn))), one.zw);
+  return vec4f(turned_back(way, turn) * (round / (16 * dot(turn, turn))), one.z, one.w * (round / (16 * length(turn))));
 }
 
 // More numbers of a plate, out of its first.

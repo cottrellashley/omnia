@@ -3,9 +3,16 @@ import { PRINTED } from '../shaders/pieces.ts';
 import { EDGES_OF_GROUNDS, GROUNDS, type NameOfGround, WORKED } from './grounds.ts';
 import groundsCode from './grounds.wgsl?raw';
 import rockCode from './wilds/bare-rock.wgsl?raw';
+import bogCode from './wilds/bog.wgsl?raw';
 import dunesCode from './wilds/dunes.wgsl?raw';
+import floorCode from './wilds/forest-floor.wgsl?raw';
 import iceCode from './wilds/ice.wgsl?raw';
+import mudCode from './wilds/mud.wgsl?raw';
+import packIceCode from './wilds/pack-ice.wgsl?raw';
 import sharedCode from './wilds/shared.wgsl?raw';
+import stonesCode from './wilds/stones.wgsl?raw';
+import tundraCode from './wilds/tundra.wgsl?raw';
+import grassCode from './wilds/wild-grass.wgsl?raw';
 import workedCode from './worked.wgsl?raw';
 
 /*
@@ -13,10 +20,9 @@ import workedCode from './worked.wgsl?raw';
  * tend. Each sort that nobody has built on has a file of its own in `wilds`.
  */
 
-/** What else shows on these grounds. */
+/** What else is painted or built on these grounds. */
 const PAINTS = {
   DARK_WOOD: '#54483c',
-  DEEP_ICE: '#4d7f9c',
   STEEL: '#9d9a95',
   WHITE_PAINT: '#d9d8d2',
   YELLOW_PAINT: '#c9a53a',
@@ -78,10 +84,23 @@ export const LOOKS_OF_GROUNDS = {
   ].join('\n'),
 };
 
-const WILD_CODES: { readonly [name in NameOfGround]?: string } = {
-  ice: iceCode,
-  'bare rock': rockCode,
-  dunes: dunesCode,
+const WILD_CODES: { readonly [name in NameOfGround]?: readonly string[] } = {
+  ice: [iceCode],
+  'bare rock': [rockCode],
+  dunes: [dunesCode],
+  stones: [stonesCode],
+  // Some share a file, and a line before it says how they differ.
+  tundra: ['const HAS_SHRUBS = true;', tundraCode],
+  moss: ['const HAS_SHRUBS = false;', tundraCode],
+  'forest floor': ['const FALLS = LEAVES;', floorCode],
+  'needle floor': ['const FALLS = NEEDLES;', floorCode],
+  'fern floor': ['const FALLS = FRONDS;', floorCode],
+  'wild grass': [grassCode],
+  mud: [mudCode],
+  bog: ['const HAS_FLOWERS = true;', bogCode],
+  'old bog': ['const HAS_FLOWERS = false;', bogCode],
+  'pack ice': ['const LOOSE = 0.0;', packIceCode],
+  'ice floes': ['const LOOSE = 1.0;', packIceCode],
 };
 
 /** The same for all sorts that people work, in one shader. */
@@ -109,7 +128,7 @@ export function looksBuiltLate(look: number): { readonly file: string; readonly 
   const drawn = 'fn look_at(look: u32, spot: Spot) -> Ground { return wild(spot); }';
   return {
     file: `kit/looks/wilds/${name.replaceAll(' ', '-')}.wgsl`,
-    code: [groundsCode, PRINTED.code, sharedCode, code, drawn, LIST].join('\n'),
+    code: [groundsCode, PRINTED.code, sharedCode, ...code, drawn, LIST].join('\n'),
   };
 }
 

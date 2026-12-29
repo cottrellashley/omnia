@@ -10,6 +10,6 @@
 
 **What was proved.** The patterns were held against a slow and simple program. Each look keeps its colour while somebody zooms, begins again after 6,144 m without a seam, and stays where it is while the view moves over it. All of it was looked at on the software chip.
 
-**What is still missing.** The three do not lie on the Earth yet. The list of kinds of ground in `content/cosmos/typical.yaml` already names them, for deserts, for ice, and for all land before there was life on it. For that a land has to come up under the eye wherever somebody zooms in, which is being built beside this. Boulders and blocks of ice come next, and then scree, tundra, the floor of a wood, dry grass, mud, a beach and the open sea.
+**What is still missing.** The three do not lie on the Earth yet. The list of kinds of ground in `content/cosmos/typical.yaml` already names them, for deserts, for ice, and for all land before there was life on it. For that a land has to come up under the eye wherever somebody zooms in, which is being built beside this. [Twelve more grounds](2026-12-29-twelve-more-natural-grounds.md) followed the same day. Boulders, blocks of ice, a beach and the open sea come after them.
 
 Decision note: [0228](../decisions/0228-natural-ground-is-laid-out-of-prints.md).
