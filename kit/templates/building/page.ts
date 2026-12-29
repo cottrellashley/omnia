@@ -5,7 +5,7 @@ import type { Facing } from '../../../contract/tilt.ts';
 import { bridgeAt } from '../bridge/packed.ts';
 import type { StretchOfBridge } from '../bridge/stretch.ts';
 import { shapeAt } from '../cover/packed.ts';
-import { BYTES_A_FACE, facesForChip, type OnPage, type OnRoofs } from './chip.ts';
+import { BYTES_A_FACE, facesForChip, type OnPage } from './chip.ts';
 import { solidAt } from './packed.ts';
 import { areaOf, linesOf, STEP } from './polygon.ts';
 import type { Corner, Solid } from './solid.ts';
@@ -33,7 +33,7 @@ export interface BuildingsForChip {
   /** How many faces there are, how many of them are seen, and how many stand on roofs. `ChipFaces` tells their order. */
   readonly many: number;
   readonly seen: number;
-  readonly onRoofs: OnRoofs;
+  readonly onRoofs: number;
   /** How far the highest of them reaches over the height that the page counts from, in metres. */
   readonly high: number;
   readonly solids: Uint8Array<ArrayBuffer>;

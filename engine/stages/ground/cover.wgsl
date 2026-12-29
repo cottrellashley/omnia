@@ -143,16 +143,16 @@ fn piece_of(row: vec4u, stay: Stay, page: StaysPage) -> Piece {
 fn put(piece: Piece, place: vec2f, stay: Stay, which: u32) -> Piece {
   let page = pages[which];
   let standing = placed(stay, page);
-  // The stay stands on its ground. Here it is laid on the flat one, which falls away to every side as the ball does.
+  // The stay stands on its ground. Here it is laid on the flat one, which falls away to every side as the ball does. The
+  // higher that lies, the further all its places lie from each other.
   let high = patterns[which].z - height_of(stay, page);
-  let far = place * page.metre;
+  let far = place * page.metre * (1 + high / page.radius);
   let point = standing.foot + standing.axes * vec3f(far, high - dot(far, far) / (2 * page.radius));
   var put = piece;
   put.place = place;
   put.lamps = patterns[which].w;
   put.on_ground = patterns[which].xy + along_the_cube(point - page.near, page) / page.metre;
-  let lands = in_picture(point, eye);
-  put.at = vec4f(lands.xy / COVER_REACHES, 0.5 * lands.w, lands.w);
+  put.at = on_the_cover(in_picture(point, eye), eye);
   return put;
 }
 
@@ -217,7 +217,7 @@ struct Kept {
 @vertex
 fn whole(@builtin(vertex_index) corner: u32) -> Kept {
   let at = vec2f(vec2u(corner << 1, corner) & vec2u(2)) * 2 - 1;
-  return Kept(vec4f(at, 0, 1), at * COVER_REACHES * eye.reach);
+  return Kept(vec4f(at, 0, 1), seen_on_cover(at, eye));
 }
 
 @fragment

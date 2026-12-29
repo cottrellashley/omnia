@@ -274,7 +274,7 @@ fn along_ground(way: vec3f, up: vec3f) -> vec3f {
 @vertex
 fn all_round(@builtin(vertex_index) corner: u32, @builtin(instance_index) ball: u32) -> Seen {
   let at = vec2f(vec2u(corner << 1, corner) & vec2u(2)) * 2 - 1;
-  return Seen(vec4f(at, 0, 1), at * COVER_REACHES * eye.reach, ball);
+  return Seen(vec4f(at, 0, 1), seen_on_cover(at, eye), ball);
 }
 
 // Lays the ground of a ball flat under what covers it, just as `fill` shows it. There it lies while the ground close by

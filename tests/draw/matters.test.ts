@@ -100,7 +100,8 @@ test('what stands for many small things round something leaves no glow', () => {
 function told(swarms: readonly SwarmOutside[], clouds: readonly CloudOutside[]): Matters {
   const { strewn, exposure, width } = lookAt({ swarms, clouds }, LOOKING, WINDOW);
   const { across, down } = WINDOW.quality;
-  const plan = { window: WINDOW, eye: { perspective: PERSPECTIVE }, things: [], exposure, width, strewn };
+  const empty = { things: [], lands: [] };
+  const plan = { window: WINDOW, eye: { perspective: PERSPECTIVE }, ...empty, exposure, width, strewn };
   const sight = sightOf(plan as unknown as Plan, [across, down]);
   const matters = new Matters();
   matters.take(strewn, width, sight, lensOf(sight, exposure));
