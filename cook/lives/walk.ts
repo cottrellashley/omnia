@@ -1,8 +1,8 @@
 import type { LivesEntry, LivesOutside } from '../../contract/lives.ts';
 import type { Id } from '../../contract/names.ts';
 import type { Tile } from '../../contract/tiles.ts';
+import { pieceAt, pieceBelow } from '../../contract/tiles-by-date.ts';
 import { rightBefore, type Stretch } from '../../contract/time/dates.ts';
-import { notchAt } from '../../contract/time/notches.ts';
 import type { Block } from '../block.ts';
 import type { Directory } from '../directory/reader.ts';
 import { wordOf } from '../map/entries.ts';
@@ -32,13 +32,17 @@ export async function firstTiles(
   stands: Stands,
   memory: Memory,
   of: Id,
-  { plate, radius, coarsest, pieces }: LivesOutside,
+  lives: LivesOutside,
 ): Promise<TileInPiece[]> {
+  const { plate, radius, coarsest } = lives;
   const { release } = block;
   const found = new Map<string, TileInPiece>();
   const find = (tiles: readonly Tile[], { from, to }: Stretch) => {
-    const [first, last] = [notchAt(pieces, from), notchAt(pieces, rightBefore(to))];
     for (const tile of tiles) {
+      const [first, last] = [from, rightBefore(to)].map((date) => pieceAt(lives, tile, date)) as [
+        number,
+        number,
+      ];
       for (let piece = first; piece <= last; piece += 1) {
         found.set(`${piece} ${wordOf(tile)}`, { tile, piece });
       }
@@ -96,7 +100,7 @@ export async function platesUntold(
 export async function livesPagesOf(
   directory: Directory,
   of: Id,
-  { plate }: LivesOutside,
+  { plate, pieces }: LivesOutside,
   first: readonly TileInPiece[],
 ): Promise<LivesPageRead[]> {
   const pages: LivesPageRead[] = [];
@@ -108,13 +112,18 @@ export async function livesPagesOf(
       }),
     );
     pages.push(...read);
-    next = read.flatMap(({ tile, piece, entry }) => {
+    // A quarter may have longer pieces of the dates, and then more than one page leads to the same one of it.
+    const below = new Map<string, TileInPiece>();
+    for (const { tile, piece, entry } of read) {
       const { face, level, x, y } = tile;
-      return (entry?.below ?? []).flatMap((isThere, at): TileInPiece[] => {
+      for (const [at, isThere] of (entry?.below ?? []).entries()) {
+        if (!isThere) continue;
         const quarter = { face, level: level + 1, x: 2 * x + (at % 2), y: 2 * y + Math.floor(at / 2) };
-        return isThere ? [{ tile: quarter, piece }] : [];
-      });
-    });
+        const one = { tile: quarter, piece: pieceBelow(pieces, piece, level) };
+        below.set(`${one.piece} ${wordOf(quarter)}`, one);
+      }
+    }
+    next = [...below.values()];
   }
   return pages;
 }

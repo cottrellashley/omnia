@@ -27,19 +27,19 @@ const size = { across: 1280, down: 720 };
 const window = { ...size, quality: { ...size, pictures: 60 }, beat: 0 };
 
 /**
- * Each form has to describe the faces, colours and dimensions of its own row in the original page. What covers the ground
- * and what is there by the many stand on the same page, and have none.
+ * Each form has to describe the faces, colours and dimensions of its own row in the original page. What covers the ground,
+ * what is there by the many and the bridges stand on the same page, and have none.
  */
 function checkForms({ forms, header, stays }: Admission): void {
   const byRow = new Map(forms.map((form) => [form.row, form]));
   let next = 0;
   for (let row = 0; row < header.entries; row += 1) {
     const from = next;
-    const { isCover, isCrowd, next: after } = shapeAt(stays.shapes, from);
+    const { isCover, isCrowd, isBridge, next: after } = shapeAt(stays.shapes, from);
     next = after;
     const form = byRow.get(row);
     byRow.delete(row);
-    if (isCover || isCrowd) {
+    if (isCover || isCrowd || isBridge) {
       expect(form).toBeUndefined();
       continue;
     }

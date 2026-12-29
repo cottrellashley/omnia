@@ -15,22 +15,29 @@ export interface Packed extends Omit<Pack, 'key' | 'pages'> {
 }
 
 /**
- * Cooks all that stands on the ground of a thing, and thins its recipe. The world was read from `files`. What any of the
- * others in `brought` tells goes into the pack too: such as the place of a thing that lies in one of the walls.
+ * The light recipe of the ground of a thing, and all that any of the others in `brought` tells: such as the place of a thing
+ * that lies in one of the walls. The world was read from `brought`, which nobody needs any more after this.
  */
-export async function packOf(
-  world: World,
-  of: Id,
-  brought: readonly RecipeFile[],
-  memory: Memory,
-): Promise<Packed> {
+export function lightRecipes(world: World, of: Id, brought: readonly RecipeFile[]): readonly Told[] {
   const told = brought.flatMap(recipesOf);
   const isOfGround = (recipe: Told) => subjectOf(recipe) === groundOf(of);
   const others = told.filter((recipe) => !isOfGround(recipe));
-  const ground = world.parts.find((part) => part.kind === 'ground' && part.of === of) as Ground;
+  return [thinned(groundIn(world, of), told.filter(isOfGround)), ...others];
+}
+
+/** Cooks all that stands on the ground of a thing, for a pack with these light recipes. */
+export async function packOf(
+  world: World,
+  of: Id,
+  recipes: readonly Told[],
+  memory: Memory,
+): Promise<Packed> {
   const { files, ...lives } = await pagesOfGround(world, of, memory);
-  const recipes = [thinned(ground, told.filter(isOfGround)), ...others];
-  return { of, recipes, lives, files, sources: sourcesOf(world, ground) };
+  return { of, recipes, lives, files, sources: sourcesOf(world, groundIn(world, of)) };
+}
+
+function groundIn({ parts }: World, of: Id): Ground {
+  return parts.find((part) => part.kind === 'ground' && part.of === of) as Ground;
 }
 
 /** Where the ground of a thing is known from, and the thing itself. */

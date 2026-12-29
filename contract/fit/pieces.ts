@@ -107,11 +107,12 @@ export function* lastWithTheirGround(records: Records, terms: Terms): Faults {
   }
 }
 
-function* livesIn({ layers, buildings, crowds }: Ground): Generator<[Path, Life]> {
+function* livesIn({ layers, buildings, bridges, crowds }: Ground): Generator<[Path, Life]> {
   for (const [l, { shapes }] of layers.entries()) {
     for (const [s, { life }] of shapes.entries()) if (life) yield [['layers', l, 'shapes', s, 'life'], life];
   }
   for (const [b, { life }] of buildings.entries()) if (life) yield [['buildings', b, 'life'], life];
+  for (const [b, { life }] of bridges.entries()) if (life) yield [['bridges', b, 'life'], life];
   for (const [c, { life, groups }] of crowds.entries()) {
     if (life) yield [['crowds', c, 'life'], life];
     for (const [g, { life }] of groups.entries()) if (life) yield [['crowds', c, 'groups', g, 'life'], life];

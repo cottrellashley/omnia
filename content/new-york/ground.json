@@ -12,7 +12,10 @@
 {"name":"tank","material":"wood"},
 {"name":"bark","material":"wood"},
 {"name":"paint","material":"steel"},
-{"name":"leaf","material":"leaf"}
+{"name":"leaf","material":"leaf"},
+{"name":"roadway","material":"asphalt"},
+{"name":"stonework","material":"granite"},
+{"name":"beam","material":"steel"}
 ],
 "heights":{"apart":15,
 "rows":[

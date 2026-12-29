@@ -3,6 +3,9 @@ import { cross, dot } from '../../contract/directions.ts';
 import { levelOfStay, REACH, STEPS_KEPT, STEPS_ROUND } from '../../contract/lives.ts';
 import { degreesOf } from '../../contract/plane.ts';
 import { type Direction, directionIn, FACES, type Face, type Tile } from '../../contract/tiles.ts';
+import limits from '../../limits/limits.json' with { type: 'json' };
+
+const { pictures } = limits;
 
 /* Where something stands on the side of the cube round a globe, and how it is turned there. Every machine gets the same. */
 
@@ -12,9 +15,21 @@ import { type Direction, directionIn, FACES, type Face, type Tile } from '../../
  */
 const SLIM = 8;
 
+/**
+ * The ground rises out of the picture from above below this width, and nothing that stands on it is drawn over it. So
+ * whatever is at least so many metres large comes out in every picture that draws any of it.
+ */
+const OUT_IN_ALL =
+  (pictures.standing.fromPixels / pictures.size.highPixels) * pictures.groundRises.fromMetres;
+
+/** The coarsest level that a picture asks for. What would be kept at a coarser one is kept here. */
+export function coarsestAsked(radius: number): number {
+  return levelOfStay(radius, OUT_IN_ALL);
+}
+
 /** The level that something is kept at. */
 export function levelKept(radius: number, size: number, reach: number): number {
-  return levelOfStay(radius, Math.max(size, reach / SLIM));
+  return Math.max(coarsestAsked(radius), levelOfStay(radius, Math.max(size, reach / SLIM)));
 }
 
 /** A place on a face, in whole steps from its left and from its bottom. */

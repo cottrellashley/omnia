@@ -9,7 +9,6 @@ import {
   compareSpans,
   type ExactDate,
   inSteps,
-  type Span,
   type Stretch,
   spanBetween,
   spanOfSteps,

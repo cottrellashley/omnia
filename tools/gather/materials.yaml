@@ -48,6 +48,12 @@ states: [{ state: solid }]
 evidence: [{ source: block:<SLUG>/made-up, sure: made up }]
 
 ---
+material: granite
+names: [{ name: Granite, language: en }]
+states: [{ state: solid }]
+evidence: [{ source: block:<SLUG>/made-up, sure: made up }]
+
+---
 material: brick
 names: [{ name: Brick, language: en }]
 states: [{ state: fired }]

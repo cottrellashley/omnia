@@ -58,6 +58,9 @@ PARTS = {
     "bark": "wood",
     "paint": "steel",
     "leaf": "leaf",
+    "roadway": "asphalt",
+    "stonework": "granite",
+    "beam": "steel",
 }
 # What the release says of the grid of heights where `place.json` does not say under "heights" where it comes from. It says
 # the same of the grid of crowns where crowns.json is missing.

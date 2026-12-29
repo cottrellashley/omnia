@@ -48,7 +48,7 @@ test('a building with a name stands where the map has one, and whoever flies to 
   const named = [...inTown].filter(([name, { evidence }]) => {
     const isOnMap = evidence[0]?.source === 'block:new-york/map';
     // No house stands in the midst of a square or of a bridge.
-    return isOnMap && !['town', 'brick', 'times-square', 'brooklyn-bridge'].includes(name);
+    return isOnMap && !name.endsWith('-bridge') && !['town', 'brick', 'times-square'].includes(name);
   });
   expect(named.length).toBeGreaterThan(20);
   for (const [name, thing] of named) {
