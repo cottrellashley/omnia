@@ -13,14 +13,14 @@ fn past_shore(pixel: vec2f, shore: vec3f) -> vec2f {
 }
 const PAST_SHORE = 2.8;
 
-// Land at its date. `own`: the place on a ball of radius 1, and `pixel`: how large a pixel is there. `look`: how many times
-// as bright as they are its lamps look. Only tiles say what the date does. So all of that comes in as they come out over the
-// coarse picture, and an eye sees it come evenly. Were it their numbers that came in, the edge of the snow would sweep over
-// the ground.
-fn at_its_date(as_told: FromAbove, dated: Dated, own: vec3f, pixel: f32, look: f32) -> FromAbove {
+// Land at its date. `own`: the place on a ball of radius 1, and `pixel`: how large a pixel is there. `radius`: that of the
+// ball, in widths of the picture. Only tiles say what the date does. So all of that comes in as they come out over the coarse
+// picture, and an eye sees it come evenly. Were it their numbers that came in, the edge of the snow would sweep over the
+// ground.
+fn at_its_date(as_told: FromAbove, dated: Dated, own: vec3f, pixel: f32, radius: f32) -> FromAbove {
   let told = 1 - as_told.coarse;
   if told <= 0 { return as_told; }
-  var seen = with_its_date(as_told, dated, own, pixel, look);
+  var seen = with_its_date(as_told, dated, own, pixel, radius);
   if told >= 1 { return seen; }
   let root = mix(sqrt(as_told.colour), sqrt(seen.colour), told);
   seen.colour = root * root;
@@ -35,15 +35,18 @@ fn at_its_date(as_told: FromAbove, dated: Dated, own: vec3f, pixel: f32, look: f
   return seen;
 }
 
-fn with_its_date(as_told: FromAbove, dated: Dated, own: vec3f, pixel: f32, look: f32) -> FromAbove {
+fn with_its_date(as_told: FromAbove, dated: Dated, own: vec3f, pixel: f32, radius: f32) -> FromAbove {
   var seen = as_told;
   // At a shore land and water share a pixel. Where that tells of the land alone, its water is as shallow as water can be.
   let told = select(depth_of_water(seen.dated.z), 0, seen.land > 0 && !tells_depth(seen.dated.z));
   // Lamps stand on land, closest along its main roads, and over water only where such a road crosses it. None stand where
-  // ice lies in every summer.
-  let lamps = lamps_by_night(seen.dated.z, dot(own, dated.lamp), eye.lit_by_day, look, dated);
-  let stand = max(seen.land, seen.lines.y) * (1 + mix(2.5, 0.8, look / MOST_OF_LAMPS) * seen.lines.y);
-  seen.gives = select(lamps * stand, vec3f(0), seen.dated.x > LASTING);
+  // ice lies in every summer. By day none is lit, and nothing about them is worked out.
+  let rise = dot(own, dated.lamp);
+  if seen.dated.x <= LASTING && lamps_shine(rise, eye.lit_by_day) > 0 {
+    let look = lamps_look(radius);
+    let stand = max(seen.land, seen.lines.y) * (1 + mix(2.5, 0.8, look / MOST_OF_LAMPS) * seen.lines.y);
+    seen.gives = stand * lamps_by_night(seen.dated.z, rise, eye.lit_by_day, look, dated);
+  }
   if dated.sea < 0 && told < STAYS { seen = fallen_dry(seen, told, dated, own, pixel); }
   // Close by only the shore itself makes water paler, as it does where the ground is drawn by itself.
   let wide = pixel * min(eye.pixels.x, eye.pixels.y);

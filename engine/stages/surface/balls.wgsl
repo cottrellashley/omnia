@@ -311,7 +311,8 @@ fn lay_under(seen: Seen) -> Cover {
   let pixel = wide * pixel_at(met.near, eye) / balls[seen.ball].radius;
   let skin = ground_at(seen.ball, met.ground, toward, max(dot(up, toward), 0), pixel);
   // The lamps in a picture from above go over into those that stand in its streets. The light of those is told as it is.
-  let gives = skin.gives / lamps_look(balls[seen.ball].radius);
+  var gives = skin.gives;
+  if any(gives > vec3f(0)) { gives /= lamps_look(balls[seen.ball].radius); }
   let lamps = vec2f(as_street_lamps(gives, skin.colour), skin.ink);
   var laid = covering(skin.colour, skin.gloss, along_ground(skin.leans, up).xy, lamps, 1);
   // Nothing in the third picture says how much of a pixel is covered. So its lamps and its ink say themselves how far they
@@ -394,7 +395,7 @@ fn ground_at(ball: u32, spot: Ground, toward: vec3f, square: f32, pixel: f32) ->
   var seen = FromAbove();
   if PICTURED { seen = picture_at(ball, spot, toward, square, pixel); }
   if PICTURED && seen.share > 0 {
-    seen = at_its_date(seen, balls[ball].dated, bare.at, pixel, lamps_look(balls[ball].radius));
+    seen = at_its_date(seen, balls[ball].dated, bare.at, pixel, balls[ball].radius);
   }
   var ground = matt(vec3f(0));
   let look = balls[ball].look;

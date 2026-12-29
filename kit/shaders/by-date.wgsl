@@ -152,7 +152,6 @@ fn shoal(depth: f32) -> f32 {
 // `look`: how many times as bright as they are lamps look, as `lamps_look` in `eye.wgsl` says it.
 // While only few are lit, those are in the largest towns.
 fn lamps_by_night(number: f32, rise: f32, by_day: f32, look: f32, dated: Dated) -> vec3f {
-  let night = max(1 - smoothstep(-0.12, 0.03, rise), by_day);
   let few = 0.75 * (1 - dated.lit);
   let told = (255 * number - 128) / 127;
   // A tile comes back a little uneven once it was folded, so the faintest numbers tell of no lamp.
@@ -163,5 +162,11 @@ fn lamps_by_night(number: f32, rise: f32, by_day: f32, look: f32, dated: Dated) 
   let afar = look / MOST_OF_LAMPS;
   let light = 0.36 * look * pow(root, 1.1 + 2.7 * (1 - afar) * (1 - afar));
   let white = root * smoothstep(0.2, 0.55, afar);
-  return night * lamps_give(dated.lit) * light * mix(vec3f(1, 0.50, 0.18), vec3f(1, 0.80, 0.55), white);
+  let shine = lamps_shine(rise, by_day) * lamps_give(dated.lit);
+  return shine * light * mix(vec3f(1, 0.50, 0.18), vec3f(1, 0.80, 0.55), white);
+}
+
+// How many of the lamps of a place are lit where the brightest lamp in the sky stands so high: none by day, and all by night.
+fn lamps_shine(rise: f32, by_day: f32) -> f32 {
+  return max(1 - smoothstep(-0.12, 0.03, rise), by_day);
 }

@@ -43,6 +43,7 @@ All of it was seen on 29 December 2026 on the software chip, in one film of 197 
 | 2.4 m to 10 cm | A theme back to natural light | On the software chip, three pictures to a doubling: 2 at most in ink, 3 in Sunbeam and 9 in Nocturne ([D-0193](decisions/0193-a-theme-ends-slowly-before-a-wall.md)) | Yes | |
 | 7 to 3 cm | A wall to the sample of its brick | The wall sinks back, and a piece of its brick stands out of it in the same light, with steps of 14 to 26. A bright wall became a nearly black room before | Yes | |
 | 1 mm to 0.1 nm | One sample to the next, down to atoms | It was dark from 1 µm on, and empty from 300 nm on. There is something in each picture now. Two places are too quick. At 1 mm the red of the brick turns into the blue-grey inside of one grain of sand within a doubling, by steps of 12 and 16. From 1.6 to 1 nm the frame of the crystal goes, and the light falls from 84 to 35 | Nearly | Matter |
+| 6 to 1.4 cm, 400,000 years after the Big Bang | The glow that fills everything to the atoms that it shines through | From a million light-years down to 11 cm there is one even glow. Then the atoms open in its middle, with a dark ring round them against the light, and the light goes out within one doubling: from 211 to 49 between 3.2 and 1.6 cm. The steps rise and sink evenly, with 37 at most, but that is quick. From there on it goes down to one atom. Seen on the software chip, five pictures to a doubling | Nearly | How worlds are described |
 
 ## In time
 
