@@ -33,7 +33,7 @@ Each has a test that asks the chip for numbers, in the folder `tests/kit`. They 
 6. **Which roofs slope is told from the mixed colour of a block.** The cook knows it. It could write the sort of roof into the row of a cluster (`dressOfAll` in `kit/templates/building/dress.ts` leaves the byte of sorts at 0). It changes the pack, so do it together with others.
 7. Small things: pale bands in the river in Survey. A flat patch in the colour of water under the pink building at Battery Park. Edges of shadows below 100 m. Shadows of bare twigs that are too wide close by. Many real gables in Queens and Brooklyn are level roofs in the recipe.
 
-What grounds are made of close by, such as grass, gravel and tar, belongs to the page of New York beside this one. Trees, crowds and plants have a page of their own as well.
+What grounds are made of close by, such as grass, gravel and tar, belongs to [the page of New York](new-york.md). Trees, crowds and plants have a page of their own as well.
 
 ## How to look at it
 
