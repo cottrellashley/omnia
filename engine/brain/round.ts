@@ -217,9 +217,10 @@ function meantBy(along: Along | undefined): number {
  * How much there is of a thing that begins or ends while time runs, from 0 up to 1. It comes over the first half a second of
  * watching, and goes over the last. So many things that begin or end one after another do not flicker, and one that is
  * over in a moment leaves next to no trace. At rest it is there in full, from its first tick to its last. While another pace
- * comes in, it is there by both, and by each of them for its share.
+ * comes in, it is there by both, and by each of them for its share. A map from above and a piece of ground with dates of
+ * their own go by this as well.
  */
-function aliveAt({ start, end }: Life, rounds: Rounds): number {
+export function aliveAt({ start, end }: Life, rounds: Rounds): number {
   return byAll(rounds, (pace) => {
     const aSecond = Math.abs(inSeconds(pace));
     if (aSecond === 0) return 1;

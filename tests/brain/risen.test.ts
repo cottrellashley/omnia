@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, test } from 'vitest';
+import { addSpan, type ExactDate, type Span, spanOf, toNanoseconds } from '../../contract/time/dates.ts';
 import { planOf } from '../../engine/brain/plan.ts';
 import { coveredAt, risenAt } from '../../engine/brain/widths.ts';
 import type { Known } from '../../engine/plan/known.ts';
@@ -94,5 +95,30 @@ describe('a town with hills and houses', { timeout: 60_000 }, () => {
       }
       expect([tiles.length, pages.length].every((many) => many > 0)).toBe(true);
     }
+  });
+
+  test('rises where the town begins, and not in one picture while time runs', () => {
+    const starts = known.outside('block:giants/town')?.life.start.date as ExactDate;
+    const landAt = (date: ExactDate, pace: Span) => {
+      const { lands } = planOf(known, { ...firstView, width: coverShows.toMetres, date, pace }, WINDOW);
+      return [lands[0]?.risen ?? 0, lands[0]?.covered ?? 0];
+    };
+    const still = { days: 0, nanoseconds: 0 };
+    expect(landAt(addSpan(starts, spanOf(-1n)), still)).toEqual([0, 0]);
+    expect(landAt(starts, still)).toEqual([1, 1]);
+    const aYearASecond = { days: 365, nanoseconds: 0 };
+    const pictures = 60 * limits.fastTime.comesAndGoes.seconds;
+    let before = [0, 0];
+    for (let picture = -2; picture <= pictures + 2; picture += 1) {
+      const gone = spanOf(toNanoseconds(aYearASecond) * BigInt(picture), 60n);
+      const now = landAt(addSpan(starts, gone), aYearASecond);
+      for (const [part, share] of now.entries()) {
+        expect(share - (before[part] ?? 0), `picture ${picture}`).toBeLessThan(2.5 / pictures);
+        expect(share, `picture ${picture}`).toBeGreaterThanOrEqual(before[part] ?? 0);
+      }
+      if (picture <= 0) expect(now).toEqual([0, 0]);
+      before = now;
+    }
+    expect(before).toEqual([1, 1]);
   });
 });

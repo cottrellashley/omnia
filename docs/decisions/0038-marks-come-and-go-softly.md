@@ -15,6 +15,8 @@
 
 **Two things don't take part.** What a person has chosen, and all that this lies in, is there in full for as long as it lasts. A ball that shows its size is there or not at the exact tick, because no solid body fades in from nothing.
 
+**A picture from above and a piece of ground go by the same half second, where they begin or end while their ball stays.** The one comes out over what lies under it, and the other rises out of the picture from above as it does on the way in. Neither is a new body. Both tell more of a ground that was there before.
+
 ## Why
 
 | A mark in full brightness, 60 pictures a second | The most that it changes from one picture to the next |
@@ -32,9 +34,10 @@ Around the birth of the Solar System there are sixteen small worlds within a few
 
 ## What it changes
 
-`Here.alive` in `engine/brain/round.ts`, and what reads it in `things.ts` and `points.ts`. [design.md](../design.md): "Five sorts of crossing in time". [limits.md](../limits.md): the half second.
+`Here.alive` in `engine/brain/round.ts`, and what reads it in `things.ts` and `points.ts`. `aliveAt` in the same file, and what asks it about a map in `things.ts` and about a ground in `land.ts`. [design.md](../design.md): "Five sorts of crossing in time". [limits.md](../limits.md): the half second.
 
 ## How it is tested
 
 - `tests/brain/ends.test.ts`: every start and every end in both tiny worlds, run through at 60 pictures a second. No mark, line or light changes by more than one soft step, and at rest each is there in full from its first tick to its last.
+- `tests/brain/pictured.test.ts` and `tests/brain/risen.test.ts`: a picture from above and the ground of a town, run through their first and last dates in the same way.
 - `tests/brain/dates.test.ts`: away from births and ends, the pace changes nothing of what is there.
