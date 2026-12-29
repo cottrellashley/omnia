@@ -1,0 +1,8 @@
+#!/bin/bash
+# seas-at.sh <sheet.png> name=width,lon,lat,date … : like look-seas.sh for the Earth, with the Sun a little beside the middle of the picture.
+out=$1; shift
+views=()
+asked=(); for v in "$@"; do r=${v#*=}; IFS=, read w lon lat date <<< "$r"; asked+=("$(awk -v a="$lon" -v b="${BESIDE:-20}" 'BEGIN{print a+b}'),$date"); done
+mapfile -t times < <(node /home/user/scratch/day.ts ${REPO:-/home/user/wt/seas} "${asked[@]}")
+i=0; for v in "$@"; do n=${v%%=*}; r=${v#*=}; IFS=, read w lon lat date <<< "$r"; views+=("$n=earth,$w,$lon,$lat,${times[$i]}"); i=$((i+1)); done
+exec /home/user/scratch/look-seas.sh $out "${views[@]}"

@@ -1,0 +1,110 @@
+import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { afterEach, expect, test, vi } from 'vitest';
+import { STILL } from '../../contract/time/pace.ts';
+import type { View } from '../../contract/view.ts';
+import { shelfIn } from '../../cook/shelf.ts';
+import { cosmos, dateOf, inCosmos } from '../content/sky.ts';
+import { unpacked } from '../../contract/page-file.ts';
+import { cookedForm } from '../../engine/load/fetcher/cooked.ts';
+import { keyOf } from '../../engine/load/fetching.ts';
+import { fileOf } from '../cook/cooked.ts';
+import { Host } from './host.ts';
+import { Visitor } from './visitor.ts';
+
+afterEach(() => vi.unstubAllGlobals());
+
+const env = process.env;
+const shelf = shelfIn(`${env.COOKED}/cosmos/pages`);
+/** By its key each page: its name, how large it is, and whether it has an address. */
+async function indexed(): Promise<[string, string, number, unknown][]> {
+  const stamp = `${env.COOKED}/index-${statSync(`${env.COOKED}/cosmos/pages`).mtimeMs}.json`;
+  if (existsSync(stamp)) return JSON.parse(readFileSync(stamp, 'utf8'));
+  const names = shelf.names();
+  const all: [string, string, number, unknown][] = [];
+  for (let at = 0; at < names.length; at += 48) {
+    const some = names.slice(at, at + 48).map(async (name): Promise<[string, string, number, unknown]> => {
+      const file = fileOf(shelf, name);
+      const { value: page = new Uint8Array() } = await unpacked(file);
+      const size = new DataView(page.buffer).getUint32(0, true);
+      const address = JSON.parse(new TextDecoder().decode(page.subarray(4, 4 + size))).address;
+      return [address ? keyOf({ address }) : name, name, file.length, address];
+    });
+    all.push(...(await Promise.all(some)));
+  }
+  writeFileSync(stamp, JSON.stringify(all));
+  return all;
+}
+const list = (env.RUNS ?? 'earth,13500000,10,10,-300000000-06-20 11:30,30').split(';');
+
+test('ages', { timeout: 900_000 }, async () => {
+  const out: string[] = [];
+  const t0 = performance.now();
+  const index = await indexed();
+  const pages = new Map<string, never>(index.map(([key, name, file]) => [key, { name, file } as never]));
+  const told = new Map(index.map((one) => [one[0], one]));
+  const open = new Set<string>();
+  /** Goes on, and opens each page that is asked for before it comes. */
+  const goOn = async (host: Host, visitor: Visitor, ms: number) => {
+    for (const end = host.now + ms; host.now < end; ) {
+      visitor.goOn(Math.min(10, end - host.now));
+      const fresh = [...new Set(host.asked.slice(-4000).map(({ key }) => key))].filter((key) => !open.has(key));
+      await Promise.all(
+        fresh.map(async (key) => {
+          open.add(key);
+          const [, name, , address] = told.get(key) ?? [];
+          if (!name) return;
+          const file = fileOf(shelf, name as never);
+          const opened = await (address
+            ? cookedForm.directory(file, address as never)
+            : cookedForm.content(file, name as never));
+          pages.set(key, { ...opened, name, file: file.length } as never);
+        }),
+      );
+    }
+  };
+  const settles = async (host: Host, visitor: Visitor) => {
+    const from = host.now;
+    do {
+      await goOn(host, visitor, 10);
+      if (host.now - from > 60_000) return Number.POSITIVE_INFINITY;
+    } while (visitor.shown?.settled !== 'yes' || visitor.waiting > 0);
+    return host.now - from;
+  };
+  out.push(`${pages.size} pages read in ${Math.round(performance.now() - t0)} ms`);
+  for (const run of list) {
+    const [thing = '', width, lon, lat, date = '', seconds = '20', factor] = run.split(',');
+    const side = [Number(lon), Number(lat)] as const;
+    const first = { ...(cosmos.release.firstView as View), release: 'cosmos', chosen: inCosmos(thing), width: Number(width), angles: { stars: side, ground: side }, date: dateOf(date) } as View;
+    const host = new Host(pages as never, [Number(env.MEGABITS ?? 30), Number(env.TRIP ?? 60)]);
+    let tally = { pictures: 0, globe: 0, whole: 0, needs: 0, tiles: 0, slow: 0 };
+    let drawnNow = '';
+    const visitor = new Visitor(host, 'cosmos', {
+      first,
+      sees: (shown, { plan }) => {
+        const it = plan?.things.find((one) => one.thing === inCosmos(thing));
+        drawnNow = it?.drawn ?? 'nothing';
+        tally.pictures += 1;
+        if (drawnNow === (env.WANT ?? 'globe')) tally.globe += 1;
+        if (shown.settled === 'yes' || shown.settled === 'time runs') tally.whole += 1;
+        tally.needs += plan?.needs.length ?? 0;
+      },
+    });
+    out.push(`== ${run}: settled after ${await settles(host, visitor)} ms, drawn as ${drawnNow}, ${host.asked.length} pages`);
+    const before = host.asked.length;
+    let asked = before;
+    visitor.act({ pace: factor ? ({ days: Math.round(Number(factor) * 365.2425), nanoseconds: 0 } as never) : 'flow' } as never);
+    for (let second = 0; second < Number(seconds); second += 2) {
+      tally = { pictures: 0, globe: 0, whole: 0, needs: 0, tiles: 0, slow: 0 };
+      await goOn(host, visitor, 2000);
+      const year = Math.round(visitor.view.date.day / 365.2425 + 2000);
+      out.push(
+        `${String(second + 2).padStart(4)} s ${year.toLocaleString('en').padStart(15)}  as ${env.WANT ?? 'globe'} ${Math.round((100 * tally.globe) / tally.pictures)}%  whole ${Math.round((100 * tally.whole) / tally.pictures)}%  missing pages a picture ${(tally.needs / tally.pictures).toFixed(1)}  asked ${host.asked.length - asked}  settled ${visitor.shown?.settled}`,
+      );
+      asked = host.asked.length;
+    }
+    visitor.act({ pace: STILL } as never);
+    out.push(`stopped: settled after ${await settles(host, visitor)} ms; refused ${JSON.stringify(visitor.refused).slice(0, 200)}`);
+  }
+  writeFileSync(env.OUT ?? '/tmp/ages.txt', `${out.join('\n')}\n`);
+  expect(true).toBe(true);
+});
