@@ -14,7 +14,8 @@ import limits from '../../limits/limits.json' with { type: 'json' };
 import { aboutAt } from '../oracles/about.ts';
 import { ballOf, placeOnGround } from '../oracles/ground.ts';
 import { largestSize, ownWidth, sizeAt, sizeOf, widestOn, wideWith } from '../oracles/growth.ts';
-import { zoomed } from '../oracles/moves.ts';
+import { insideOf } from '../oracles/inside.ts';
+import { clicked, zoomed } from '../oracles/moves.ts';
 import { middleIn, pictureOf, seenAt } from '../oracles/picture.ts';
 import { frameOf, groundOf, lengthOf, middleOf, onGround, starAxes } from '../oracles/pin.ts';
 import { divide, ONE, toNumber } from '../oracles/precise.ts';
@@ -336,21 +337,51 @@ describe.each(CASES)('%s', { timeout: 60_000 }, (_, worldOf) => {
     expect(count.over).toBeGreaterThan(20);
   });
 
-  test('one to a width is a zoom, and nothing else', () => {
+  test('one to a width is a zoom, and on the way in it comes to whatever a hand comes to that zooms so far', () => {
     const lots = lotsOf(world, 1507n);
-    for (let at = 0; at < 200; at += 1) {
+    const count = { 'a zoom': 0, 'over on the way': 0, 'over at once': 0 };
+    for (let at = 0; at < 1000; at += 1) {
       const from: View = { ...lots.view(), pace: STILL };
       const width = lots.width(from.chosen) * lots.oneOf([1, 1e-9, 1e9]);
       const flight = made(flightTo(known, from, { width }));
       const half = made(flownOn(known, flight, from, 0, 0.5));
       const last = made(flownOn(known, flight, half, 0.5, 1));
       const words = `to ${width} from ${JSON.stringify(from)}`;
-      expect(pixelsApart(world, last, zoomed(world, from, width)), words).toBeLessThan(JUMP);
-      expect(last.chosen, words).toBe(from.chosen);
-      const middle = Math.sqrt(from.width * last.width);
-      expect(half.width / middle, words).toBeCloseTo(1, 9);
+      const inner = insideOf(world, from);
+      const isOver = inner !== undefined && last.width < Math.min(from.width, inner.width);
+      const before = zoomed(world, from, isOver ? Math.min(from.width, inner.width) : width);
+      const wanted = isOver ? zoomed(world, clicked(world, before, inner.thing), last.width) : before;
+      expect(last.width / zoomed(world, from, width).width, words).toBeCloseTo(1, 12);
+      expect(last.chosen, words).toBe(wanted.chosen);
+      // What the two things differ by is left over on the way from the one to the other, and wears off.
+      const isGone = !isOver || (!last.away && !wanted.away);
+      if (isGone) expect(pixelsApart(world, last, wanted), words).toBeLessThan(JUMP);
+      expect(half.width / Math.sqrt(from.width * last.width), words).toBeCloseTo(1, 9);
+      if (!isOver) {
+        count['a zoom'] += 1;
+        continue;
+      }
+      if (!hasLittleLeft(from) || (Number.isFinite(inner.width) && from.width < inner.width)) continue;
+      // Nothing jumps there.
+      const way = (share: number) => made(flownOn(known, flight, from, 0, share));
+      const isAtOnce = way(0).chosen !== from.chosen;
+      const over = whereItChanges(way, 0, 1, ({ chosen }) => chosen);
+      const [one, other] = isAtOnce ? [from, way(0)] : [way(over - TINY), way(over + TINY)];
+      expect([one.chosen, other.chosen], words).toEqual([from.chosen, inner.thing]);
+      expect(pixelsApart(world, one, other), words).toBeLessThan(JUMP);
+      count[isAtOnce ? 'over at once' : 'over on the way'] += 1;
+    }
+    // In the middle of the second world lies no ball.
+    for (const [what, times] of Object.entries(count)) {
+      if (what !== 'over on the way' || insideAnyBall()) expect(times, what).toBeGreaterThan(5);
     }
   });
+
+  /** Whether a ball lies in the middle of anything that is none itself. */
+  function insideAnyBall(): boolean {
+    const { firstView: view } = world.release;
+    return world.things.some(({ id }) => Number.isFinite(insideOf(world, { ...view, chosen: id })?.width));
+  }
 
   test('one to a spot takes what lies there on the ground straight to the middle, and is about that ground', () => {
     const lots = lotsOf(world, 1510n);

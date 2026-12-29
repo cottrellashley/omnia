@@ -7,6 +7,7 @@ import limits from '../../limits/limits.json' with { type: 'json' };
 import type { Known } from '../plan/known.ts';
 import { type Plan, SIGN, type ThingSeen } from '../plan/plan.ts';
 import { widthOfArrival } from './arrival.ts';
+import { choose, inside } from './moves.ts';
 import { drawnAt, type Extent, throughBall } from './perspective.ts';
 import { placesAhead } from './places.ts';
 import { HIGHEST } from './things.ts';
@@ -72,8 +73,12 @@ export function calledIn(known: Known, plan: Plan, { picked }: Pick<View, 'picke
  * What lies round the middle of a picture, from the root of the tree down: the way to the thing that the view is about, and
  * the places on the ground that a zoom in leads into, the largest first. All of it as far as it is there at the date. Each
  * has the name that it has then, and the width of the view that shows it as a flight does that has come to it.
+ *
+ * Where a zoom in goes on to another thing than the chosen one, the way to that is named.
  */
-export function calledAround(known: Known, view: View): readonly CalledAround[] {
+export function calledAround(known: Known, about: View): readonly CalledAround[] {
+  const inner = inside(known, about);
+  const view = (inner && choose(known, about, inner.thing)) ?? about;
   const { chosen, date } = view;
   const [{ smallest }, largest] = [known.release.ruler, widestOn(known, chosen, date)];
   const way = subjectAt(known, chosen, date)?.way ?? [];

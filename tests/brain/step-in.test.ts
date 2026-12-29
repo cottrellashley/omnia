@@ -1,23 +1,13 @@
 import { describe, expect, test } from 'vitest';
-import type { Id } from '../../contract/names.ts';
-import type { ExactDate } from '../../contract/time/dates.ts';
 import type { View } from '../../contract/view.ts';
 import { choose, stepIn, withoutPick, zoomTo } from '../../engine/brain/moves.ts';
-import limits from '../../limits/limits.json' with { type: 'json' };
-import { aboutAt } from '../oracles/about.ts';
-import { ballOf, placeOnGround } from '../oracles/ground.ts';
-import { drawnAt, pictureOf, widthAt } from '../oracles/picture.ts';
-import { lengthOf, middleOf, onGround } from '../oracles/pin.ts';
-import { toNumber } from '../oracles/precise.ts';
-import { subtract, type Vector } from '../oracles/vectors.ts';
+import { insideOf, isNear, zoomedInside } from '../oracles/inside.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
 import { JUMP, pixelsApart } from './apart.ts';
 import { blockOf, knownIn, made } from './known.ts';
 import { lotsOf } from './views.ts';
 
-/* What a step in goes to, by decision note D-0091. */
-
-const { picked: near, groundJoin } = limits.pictures;
+/* What a step in goes to, by decision notes D-0091 and D-0245. */
 
 describe.each(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
   const world = tinyWorld(name);
@@ -34,15 +24,9 @@ describe.each(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
       const words = `to ${picked} from ${JSON.stringify(from)}`;
       const to = Math.max(from.width * lots.between(0.5, 1), smallest);
       const next = stepIn(known, from, to);
-      const picture = pictureOf(world, from);
-      const { about } = aboutAt(world, picked, from.date);
-      const at = drawnAt(picture, placeOf(about, from.date));
-      const isNear =
-        at !== undefined &&
-        Math.hypot(...at) <= near.timesAsFar &&
-        widthAt(world, picture, about, from.date) <= near.timesAsFar * picture.width;
-      count[isNear ? 'near' : 'far'] += 1;
-      if (!isNear) {
+      const isIt = isNear(world, from, picked);
+      count[isIt ? 'near' : 'far'] += 1;
+      if (!isIt) {
         expect(next, words).toEqual({ view: zoomTo(known, from, to), times: 1 });
         continue;
       }
@@ -56,63 +40,54 @@ describe.each(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
     for (const [what, times] of Object.entries(count)) expect(times, what).toBeGreaterThan(20);
   });
 
-  /** Where the middle of something lies, or its place on a ground. */
-  function placeOf(id: Id, date: ExactDate): Vector {
-    const place = placeOnGround(world, id);
-    return place ? onGround(world, id, place, date) : middleOf(world, id, date);
-  }
-
-  /** The ball that lies in the middle of something which is none itself, however deep. */
-  function ballInMiddle(id: Id, { date }: View): Id | undefined {
-    if (ballOf(world, id, date)) return undefined;
-    const middle = middleOf(world, id, date);
-    return world.things.find((thing) => {
-      const { about, state } = aboutAt(world, thing.id, date);
-      if (state !== 'there' || about !== thing.id || !ballOf(world, about, date)) return false;
-      return isIn(thing.id, id) && toNumber(lengthOf(subtract(middleOf(world, about, date), middle))) === 0;
-    })?.id;
-  }
-
-  function isIn(id: Id, other: Id): boolean {
-    const parent = world.things.find((thing) => thing.id === id)?.parent;
-    return parent !== undefined && (parent === other || isIn(parent, other));
-  }
-
-  test('where nothing is picked it goes to the ball in the middle of a system, as that comes in front', () => {
+  test('where nothing is picked it goes to what is inside: a ball in the middle, or what the first view is about', () => {
     const lots = lotsOf(world, 1602n);
-    const count = { 'over the join': 0, 'close already': 0, 'not yet': 0, none: 0 };
+    const count = {
+      'to a ball': 0,
+      'to one that is close already': 0,
+      'to the first': 0,
+      'not yet': 0,
+      'to nothing': 0,
+    };
     for (let at = 0; at < 2000; at += 1) {
       const from: View = lots.view();
-      const { about } = aboutAt(world, from.chosen, from.date);
-      const ball = about === from.chosen ? ballInMiddle(about, from) : undefined;
-      const join = groundJoin.atRadii * ((ball && ballOf(world, ball, from.date)?.radius) || 0);
-      const to = Math.max((ball && lots.isSo() ? join : from.width) * lots.between(0.3, 1.2), smallest);
+      const inside = insideOf(world, from);
+      const isBall = inside !== undefined && Number.isFinite(inside.width);
+      const join = inside?.width ?? 0;
+      const to = Math.max((isBall && lots.isSo() ? join : from.width) * lots.between(0.3, 1.2), smallest);
       if (to >= from.width) continue;
       const words = `to ${to} from ${JSON.stringify(from)}`;
       const next = stepIn(known, from, to);
       if (to >= join) {
         expect(next, words).toEqual({ view: zoomTo(known, from, to), times: 1 });
-        count[ball ? 'not yet' : 'none'] += 1;
+        count[inside ? 'not yet' : 'to nothing'] += 1;
         continue;
       }
-      expect(next?.view.chosen, words).toBe(ball);
-      if (from.width < join) {
-        count['close already'] += 1;
+      expect(next?.view.chosen, words).toBe(inside?.thing);
+      if (from.width < join && isBall) {
+        count['to one that is close already'] += 1;
         continue;
       }
-      count['over the join'] += 1;
+      // What a click left over may be hundreds of widths deep. The last digits of that can be seen.
+      if (Math.hypot(...(from.away?.by ?? [0])) > 10) continue;
+      expect(pixelsApart(world, made(next).view, zoomedInside(world, from, to)), words).toBeLessThan(JUMP);
+      count[isBall ? 'to a ball' : 'to the first'] += 1;
       // Nothing jumps where it goes over, and it does not matter how many steps lead there.
-      const inside = join * (1 - 1e-12);
-      const over = made(stepIn(known, from, inside));
-      expect(pixelsApart(world, made(zoomTo(known, from, join)), over.view), words).toBeLessThan(JUMP);
+      const over = isBall ? made(zoomTo(known, from, join)) : from;
+      const first = made(stepIn(known, from, over.width * (1 - 1e-12)));
+      expect(pixelsApart(world, over, first.view), words).toBeLessThan(JUMP);
       const half = made(stepIn(known, from, Math.sqrt(from.width * to)));
       const again = made(stepIn(known, half.view, to * half.times));
       expect(half.times * again.times, words).toBeCloseTo(made(next).times, 12);
       expect(again.view.width / made(next).view.width, words).toBeCloseTo(1, 12);
       expect(pixelsApart(world, again.view, made(next).view), words).toBeLessThan(JUMP);
     }
-    for (const [what, times] of Object.entries(count))
-      expect(times, what).toBeGreaterThan(name === 'one' ? 5 : -1);
+    // In the middle of the second world lie two stars that go round each other, and no ball.
+    for (const [what, times] of Object.entries(count)) {
+      expect(times, what).toBeGreaterThan(
+        name === 'one' || what.endsWith('first') || what.endsWith('nothing') ? 5 : -1,
+      );
+    }
   });
 
   test('it waits where a page is missing that says what the view is about', () => {

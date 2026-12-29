@@ -9,7 +9,7 @@ import { sideOfArrival, widthOfArrival } from './arrival.ts';
 import type { Run } from './clock.ts';
 import { type Fixed, fixedAlong } from './fixed.ts';
 import { carrying, groundHeld, type Hand } from './hand.ts';
-import { goOver, withoutPick, zoomTo } from './moves.ts';
+import { goOver, inside, withoutPick, zoomTo } from './moves.ts';
 import { placeOnGround, sideAt } from './over.ts';
 import { pairNaming, withGroundPair, withLeft } from './showing.ts';
 import { joinOf, type Stand, standOf } from './stand.ts';
@@ -66,6 +66,8 @@ export interface Flight {
   readonly straight?: Straight;
   /** For a flight to a thing that goes out and in again. One to a width leads right there. */
   readonly out?: Out;
+  /** At which share of its way one to a width goes over to another thing. */
+  readonly over?: number;
   /**
    * For a flight to what lies at a spot over a ground: where that is as the eye sets off. It leads straight in, and the spot
    * goes to the middle meanwhile.
@@ -140,8 +142,9 @@ function flightAround(known: Known, view: View, goal: Goal, run: Run): Flight | 
   const { width: from, date, chosen } = view;
   const [{ smallest }, largest] = [known.release.ruler, widestOn(known, chosen, date)];
   const onRuler = (width: number) => Math.min(largest, Math.max(smallest, width));
-  if ('width' in goal)
-    return flightAlong(known, view, { from, end: { ...view, width: onRuler(goal.width) } }, run);
+  if ('width' in goal) {
+    return flightAlong(known, view, { from, ...endAt(known, view, onRuler(goal.width)) }, run);
+  }
   if ('spot' in goal) {
     if (!standOf(known, view)) return undefined;
     const { at, width } = goal.spot;
@@ -184,6 +187,18 @@ function flightAround(known: Known, view: View, goal: Goal, run: Run): Flight | 
     }),
   };
   return flightAlong(known, view, way, run);
+}
+
+/**
+ * Where a flight to a width ends. On the way in it comes to whatever a hand comes to that zooms so far: to the ball in the
+ * middle of a system, and from the whole to where the story goes on.
+ */
+function endAt(known: Known, view: View, width: number): Pick<Flight, 'end' | 'over'> {
+  const { width: from } = view;
+  const inner = width < from ? inside(known, view) : undefined;
+  if (!inner || width >= inner.width) return { end: { ...view, width } };
+  const over = Math.max(0, Math.log(inner.width / from) / Math.log(width / from));
+  return { end: { ...view, chosen: inner.thing, width }, over };
 }
 
 /** A flight on some way, with its time and with the view at which it ends. */
@@ -247,9 +262,15 @@ function flownAhead(known: Known, flight: Flight, view: View, gone: number, run:
 }
 
 /** The shares of its way at which a flight goes over to the other thing, and where the eye begins and ends to come round. */
-function stopsOf({ out, turn }: Flight): readonly number[] {
-  const stops = [out?.over, turn?.since.share, turn?.until.share];
+function stopsOf(flight: Flight): readonly number[] {
+  const { turn } = flight;
+  const stops = [overAt(flight), turn?.since.share, turn?.until.share];
   return stops.filter((share) => share !== undefined).sort((one, other) => one - other);
+}
+
+/** At which share of its way a flight goes over to another thing. One to a spot on a ground does so as it sets off. */
+function overAt({ out, spot, over }: Flight): number | undefined {
+  return out?.over ?? over ?? (spot && 0);
 }
 
 /** The width from which on all that lies on a way below some depth is only a mark in the picture of what is round it. */
@@ -290,9 +311,9 @@ export function flownOn(
   const { end, out, spot, straight } = flight;
   if (straight) return straightOn(known, { ...flight, straight }, view, before, now);
   const [was, is] = [before, now].map((share) => softly(Math.min(1, share))) as [number, number];
+  const over = overAt(flight) ?? Number.POSITIVE_INFINITY;
   const overIf = (view: View | undefined, share: number) => {
-    const isOver = out ? share >= out.over : spot !== undefined;
-    return view && isOver ? goOver(known, view, end.chosen) : view;
+    return view && share >= over ? goOver(known, view, end.chosen) : view;
   };
   let [next, from] = [overIf(view, was), was];
   for (const to of [...stopsOf(flight).filter((share) => share > was && share < is), is]) {

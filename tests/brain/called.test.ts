@@ -12,6 +12,7 @@ import limits from '../../limits/limits.json' with { type: 'json' };
 import { aboutAt } from '../oracles/about.ts';
 import { depthOfBall } from '../oracles/balls.ts';
 import { ballAt, thingIn } from '../oracles/ground.ts';
+import { insideOf } from '../oracles/inside.ts';
 import { drawnAt, middleIn, pictureOf } from '../oracles/picture.ts';
 import { inOne } from '../oracles/time.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
@@ -156,7 +157,9 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
     for (let at = 0; at < 400; at += 1) {
       const view = anyView(lots);
       const words = JSON.stringify(view);
-      const way = wayTo(world, aboutAt(world, view.chosen, view.date).about);
+      // Where a zoom goes on to another thing, the way to that is named.
+      const goal = insideOf(world, view)?.thing ?? view.chosen;
+      const way = wayTo(world, aboutAt(world, goal, view.date).about);
       const there = way.filter((id) => holds(thingIn(world, id).life, view.date));
       const named = there.filter((id) => thingIn(world, id).names);
       const around = calledAround(known, view);
