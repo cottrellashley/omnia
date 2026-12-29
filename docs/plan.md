@@ -97,7 +97,7 @@ The repository gets one folder for each part of the design, and a test keeps the
 | `apps/look` | The look tried in motion: two films, a globe and a sky. It is thrown away once the engine draws the look, so only the measuring page may use it | `engine/act`, `engine/gpu`, `engine/run`, `limits` |
 | `tools/browser` | The pinned Chrome on its software chip, with our own pages to open in it, and the machine's own Chrome | Nothing of ours |
 | `tools/build` | Builds the pages that are published and cooks the worlds that they open, and serves them on this machine as the host does | `cook`, `tools/prove` |
-| `tools/film` | Draws a way through Omnia picture by picture on the page itself, and says where one does not go over evenly into the next. It can also do on the page what a hand does, and keep pictures | `tools/browser`, `tools/build` |
+| `tools/film` | Draws a way through Omnia picture by picture on the page itself, and says where one does not go over evenly into the next. It can also do on the page what a hand does, and keep pictures | `contract`, `tools/browser`, `tools/build` |
 | `tools/gather` | Turns open map data of a place into recipes: its heights, what covers it, and its buildings. It names no place, and is written in Python | Nothing of ours |
 | `tools/bodies` | Turns the open maps of whole planets and moons into recipes, with their pictures from above in sheets. Written in Python | Nothing of ours |
 | `tools/climate` | Turns a model of past climates and records of today's weather into the climate of the Earth by date. Written in Python | Nothing of ours |

@@ -383,11 +383,11 @@ export function wantedFor(need: Need): Wanted {
   if ('directory' in need) return { address: need.directory };
   if ('outsides' in need) return { page: need.outsides, bytes: NAMED_BYTES, holds: 'outsides' };
   if ('looks' in need) return { page: need.looks, bytes: LOOKS_BYTES, holds: 'looks' };
+  if ('outlines' in need) return { page: need.outlines, bytes: NAMED_BYTES, holds: 'outlines' };
   if ('climate' in need) return { page: need.climate, bytes: CLIMATE_BYTES, holds: 'climate' };
   if ('knownGround' in need) {
     return { page: need.knownGround, bytes: KNOWN_BYTES, holds: 'known ground' };
   }
-  if ('outlines' in need) return { page: need.outlines, bytes: NAMED_BYTES, holds: 'outlines' };
   if ('typical' in need) return { page: need.typical, bytes: NAMED_BYTES, holds: 'typical' };
   // Nothing of it comes over the line.
   if ('here' in need) return { page: need.here, bytes: 0, holds: 'here' };

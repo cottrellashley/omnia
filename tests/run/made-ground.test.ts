@@ -1,8 +1,12 @@
 import { beforeAll, describe, expect, test } from 'vitest';
+import { heightNear } from '../../contract/heights.ts';
 import { type GroundToMake, isMade, madeFrom } from '../../contract/made.ts';
 import type { Pair } from '../../contract/places.ts';
+import type { Direction, Tile } from '../../contract/tiles.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import type { Pin, View, Window } from '../../contract/view.ts';
+import type { World } from '../../contract/world.ts';
+import { placeIn } from '../../engine/brain/tiles.ts';
 import type { Known } from '../../engine/plan/known.ts';
 import type { LandTile, Plan } from '../../engine/plan/plan.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
@@ -80,6 +84,53 @@ function staysIn(plan: Plan, known: Known): Record<'covers' | 'crowds', number> 
   return all;
 }
 
+/** Places all over a picture of the land, as ways out of the middle of the ball along the axes of the land. */
+function placesSeen({ lands: [land], things, window, width }: Plan, known: Known): readonly Direction[] {
+  const ball = things.find(({ thing }) => thing === HOME);
+  if (!land || !ball) return [];
+  const {
+    at: [aside, above, toward],
+    radius,
+  } = ball;
+  const [right, up] = [window.across / window.down / 2, 1 / 2];
+  // The middle of the picture lies on the land, or not far from it. So the land that is seen lies round there.
+  const steps = Array.from({ length: 41 }, (_, step) => (step - 20) / 10);
+  return steps.flatMap((across) => {
+    return steps.flatMap((high): Direction[] => {
+      const beside = [across - aside, high - above, -toward] as const;
+      const long = Math.hypot(...beside);
+      const way = land.axes.map((axis) => dot(axis, beside) / long) as unknown as Direction;
+      const under = land.tiles.find(({ tile }) => isOn(tile, way));
+      const held = under?.heights && known.heights(under.heights.page);
+      const on = held && placeIn(under.heights?.over ?? under.tile, way);
+      if (!on) return [];
+      const metres = heightNear({ ...held.header, numbers: held.numbers }, ...on);
+      const far = (radius + (metres * land.risen) / width) / long;
+      const isSeen = Math.abs(aside + far * beside[0]) < right && Math.abs(above + far * beside[1]) < up;
+      return isSeen ? [way] : [];
+    });
+  });
+}
+
+function isOn(tile: Tile, way: Direction): boolean {
+  return placeIn(tile, way)?.every((share) => share >= 0 && share <= 1) ?? false;
+}
+
+function dot(one: readonly number[], other: readonly number[]): number {
+  return one.reduce((sum, share, at) => sum + share * (other[at] ?? 0), 0);
+}
+
+/** The same world with hills so many times as high. */
+function withHills(world: World, times: number): World {
+  const typicalGrounds = world.typicalGrounds.map((rules) => {
+    const kinds = rules.kinds.map((kind) => {
+      return { ...kind, waves: kind.waves.map((wave) => ({ ...wave, high: times * wave.high })) };
+    });
+    return { ...rules, kinds };
+  });
+  return { ...world, typicalGrounds };
+}
+
 const pagesOf = (plan: Plan) => plan.stays.flatMap(({ pages }) => pages.map(({ page }) => page));
 
 describe('ground that is made by rules', { timeout: PATIENCE }, () => {
@@ -129,6 +180,30 @@ describe('ground that is made by rules', { timeout: PATIENCE }, () => {
     const plan = await beside(3_000, 500);
     expect(plan.lands.map(({ of }) => of)).toEqual([HOME]);
     expect(pagesOf(plan).some(isMade)).toBe(true);
+  });
+
+  // To an eye that leans back a hill lies further up in the picture. The higher the rules let one be, the more tiles may lie
+  // in a picture, for all that anybody knows who asks the rules alone. The land that is there says which of them do.
+  test('lies under every place of a picture, however near the eye comes and however high a hill may be', async () => {
+    const tall = await cooked(coarser(withHills(worldWithMadeGround(), 12), 4));
+    const { known, planned } = await openRelease(tall.shelf, tall.world.release.name);
+    const wholes = randomWholes(221n);
+    const random = (from: number, to: number) => from + ((to - from) * wholes(0, 1e6)) / 1e6;
+    for (let round = 0; round < 24; round += 1) {
+      const [middle = [0, 0]] = [WOODS, DESERT].slice(wholes(0, 2));
+      const at: Pair = [middle[0] + random(-1, 1), middle[1] + random(-1, 1)];
+      const look = { at, year: 2000, width: 10 ** random(-0.3, 2) };
+      const plan = await planned(viewOf(look), WINDOW);
+      const covers = pagesOf(plan).flatMap((page) => {
+        const made = isMade(page) ? madeFrom(page) : undefined;
+        return made?.holds === 'covers' && known.stays(page)?.header.entries ? [made.tile] : [];
+      });
+      const places = placesSeen(plan, known);
+      expect(places.length, JSON.stringify(look)).toBeGreaterThan(20);
+      const bare = places.filter((place) => !covers.some((tile) => isOn(tile, place)));
+      expect(bare.length, `${JSON.stringify(look)}, of ${places.length}`).toBe(0);
+      if (look.width < 10) expect(pagesOf(plan).length, JSON.stringify(look)).toBeLessThan(30);
+    }
   });
 
   // Nothing about it is remembered but what the last picture showed while a page is missing, and here none is.

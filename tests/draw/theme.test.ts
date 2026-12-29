@@ -74,24 +74,34 @@ test('from space nothing is drawn in ink, whatever it is', () => {
 });
 
 test('the lamps on the ground go on as night falls, and in a theme where it is always night they are never off', () => {
-  /** How many of them the chip is told are lit, while the lamp of the sky stands so high: the sine of its height. */
-  const litIn = (theme: Parameters<typeof seenIn>[0], rise: number) => {
+  /** What the chip is told while the lamp of the sky stands so high: the sine of its height. */
+  const toldIn = (theme: Parameters<typeof seenIn>[0], rise: number) => {
     const ball = ballAt('ball', [0, 0, -20], 20);
     const sun = lampAt('sun', [900 * Math.sqrt(1 - rise ** 2), 0, 900 * rise - 20], 1);
     const plan: Plan = {
       ...planByHand({ things: [ball], lamps: [sun] }),
       centre: { thing: ball.thing, stage: 'surface' },
     };
-    return numbersOf(seenIn(theme, sightOf(plan, [1280, 720]), plan))[9] as number;
+    const [drawn = 0, , lit = 0, byDay = 0] = numbersOf(
+      seenIn(theme, sightOf(plan, [1280, 720]), plan),
+    ).slice(7);
+    return { drawn, lit, byDay };
   };
-  const falling = Array.from({ length: 61 }, (_, step) => litIn('ink', 0.4 - step / 100));
+  const falling = Array.from({ length: 61 }, (_, step) => toldIn('ink', 0.4 - step / 100).lit);
   expect([falling[0], falling.at(-1)]).toEqual([0, 1]);
   for (const [step, lit] of falling.slice(1).entries()) {
     expect(lit).toBeGreaterThanOrEqual(falling[step] ?? 0);
   }
-  // The survey is no theme of ours, and its city has lamps as well.
-  expect([litIn('survey', 1), litIn('survey', -1)]).toEqual([0, 1]);
+  // The survey is no theme of ours, and its city has lamps as well. None of them is lit by day.
+  expect([toldIn('survey', 1).lit, toldIn('survey', -1).lit]).toEqual([0, 1]);
+  expect(toldIn('survey', 1).byDay).toBe(0);
   for (const [name, { lamps }] of Object.entries(PAINTS)) {
-    expect(litIn(name as keyof typeof PAINTS, 1), name).toBeCloseTo(lamps[3], 6);
+    expect(toldIn(name as keyof typeof PAINTS, 1).lit, name).toBeCloseTo(lamps[3], 6);
+    // A picture from above has the lamps of its towns lit by day in the same themes, as far as it is drawn in them.
+    for (const rise of [1, -1]) {
+      const { drawn, byDay } = toldIn(name as keyof typeof PAINTS, rise);
+      expect(drawn).toBeGreaterThan(0.5);
+      expect(byDay, name).toBeCloseTo(drawn * lamps[3], 6);
+    }
   }
 });

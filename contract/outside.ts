@@ -191,9 +191,9 @@ export interface MapOutside extends Pick<MapOnGlobe, 'name' | 'detail' | 'life' 
   readonly picture?: PictureOutside;
   readonly layers: readonly LayerOutside[];
   /**
-   * The pages with the outlines, whole, of its layers that move and are always shown, in order of date. The first starts
-   * with the map. A map without such a layer has none, and no plate of it carries the place under the eye.
-   * `pageOfOutlinesAt` finds the page for a date.
+   * The pages with the outlines, whole, of its layers that say which plate carries a place or what the ground is made of
+   * there, in order of date. The first starts with the map. A map without such a layer has none. `pageOfOutlinesAt` finds
+   * the page for a date.
    */
   readonly outlines?: readonly OutlinesLink[];
 }

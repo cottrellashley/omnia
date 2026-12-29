@@ -246,31 +246,59 @@ describe('water and lamps', () => {
 
   test('lamps shine by night alone, the brighter the more light there is, and all go out where none is lit', async () => {
     const [NIGHT, DAY] = [-0.5, 0.2];
-    /** How large a pixel is on a body of radius 1, for the whole of it in view and for a town. */
-    const [AFAR, CLOSE] = [1e-3, 1e-5];
+    /** How many times as bright as they are lamps look, for the whole of a globe in view and in a street. */
+    const [AFAR, CLOSE] = [10, 1];
+    /** How many of them are lit by day as well. */
+    const NONE = 0;
     const shine = async (questions: readonly (readonly number[])[]) =>
       (await ask('town_lamps', questions)).map(bright);
     const lights = [0, 0.006, 0.02, 0.1, 0.5, 1].map((light) => read(numberOfLamps(light)));
-    const night = await shine(lights.map((number) => [number, NIGHT, 1, AFAR]));
+    const night = await shine(lights.map((number) => [number, NIGHT, 1, NONE, AFAR]));
     expect(night[0]).toBe(0);
     for (const [at, light] of night.slice(1).entries()) expect(light).toBeGreaterThan(night[at] as number);
-    expect(Math.max(...(await shine(lights.map((number) => [number, DAY, 1, AFAR]))))).toBe(0);
-    expect(Math.max(...(await shine(lights.map((number) => [number, NIGHT, 0, AFAR]))))).toBe(0);
+    expect(Math.max(...(await shine(lights.map((number) => [number, DAY, 1, NONE, AFAR]))))).toBe(0);
+    expect(Math.max(...(await shine(lights.map((number) => [number, NIGHT, 0, NONE, AFAR]))))).toBe(0);
+    // In a theme that has them lit by day as well they shine as they do by night.
+    const byDay = await shine(lights.map((number) => [number, DAY, 1, 1, AFAR]));
+    for (const [at, light] of byDay.entries()) expect(light).toBeCloseTo(night[at] as number, 5);
     // Dark land comes back a little uneven once it was folded, and still has no lamps.
-    expect(await shine([129, 130, 132].map((number) => [read(number), NIGHT, 1, AFAR]))).toEqual([0, 0, 0]);
+    expect(await shine([129, 130, 132].map((number) => [read(number), NIGHT, 1, NONE, AFAR]))).toEqual([
+      0, 0, 0,
+    ]);
     // Close to a town each spot of light is fainter, so that streets stay apart from what lies between them.
-    const close = await shine(lights.map((number) => [number, NIGHT, 1, CLOSE]));
+    const close = await shine(lights.map((number) => [number, NIGHT, 1, NONE, CLOSE]));
     for (const at of [3, 4, 5]) expect(close[at]).toBeLessThan(0.5 * (night[at] as number));
     // While few are lit, they are those of the largest towns.
-    const few = await shine(lights.map((number) => [number, NIGHT, 0.2, AFAR]));
+    const few = await shine(lights.map((number) => [number, NIGHT, 0.2, NONE, AFAR]));
     expect(few.slice(0, 4)).toEqual([0, 0, 0, 0]);
     expect(few[5]).toBeGreaterThan(0.5 * (night[5] as number));
     // Water has none, however deep it is.
     expect(
       Math.max(
-        ...(await shine([1, 100, 600].map((metres) => [read(numberOfDepth(metres)), NIGHT, 1, AFAR]))),
+        ...(await shine([1, 100, 600].map((metres) => [read(numberOfDepth(metres)), NIGHT, 1, NONE, AFAR]))),
       ),
     ).toBe(0);
+  });
+
+  test('lamps look as bright as they are in a street, and brighter the further off the eye is, up to a bound', async () => {
+    /** So many kilometres are to be seen, over a ground with the radius of the Earth. */
+    const kilometres = [0.02, 0.5, 1, 2, 5, 10, 20, 100, 1000, 4000, 20_000];
+    const look = (
+      await ask(
+        'look_of_lamps',
+        kilometres.map((across) => [6371 / across]),
+      )
+    ).map(([much]) => much);
+    for (const at of [0, 1]) expect(look[at]).toBe(1);
+    expect(look[2]).toBeCloseTo(1, 2);
+    for (const [at, much] of look.slice(1).entries()) {
+      const before = look[at] as number;
+      expect(much).toBeGreaterThanOrEqual(before);
+      // On the way out nothing comes at once: no more than a quarter for each doubling.
+      const doublings = Math.log2((kilometres[at + 1] as number) / (kilometres[at] as number));
+      expect(much / before).toBeLessThan(1.25 ** doublings);
+    }
+    expect(look.at(-1)).toBe(10);
   });
 });
 

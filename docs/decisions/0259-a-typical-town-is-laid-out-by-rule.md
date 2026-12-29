@@ -23,7 +23,9 @@
 
 **8. All of it is typical.** Its evidence says so, and so do its lines in the picture. The recipe comes from general knowledge of the history of building. No source was looked up for a single line of it.
 
-**9. The Earth has 150 sorts of houses in 75 styles, and 47 plans.** They cover the 22 regions of the United Nations from 9500 BC to today.
+**9. The Earth has 150 sorts of houses in 80 styles, and 47 plans.** They cover the 22 regions of the United Nations from 9500 BC to today.
+
+**10. A house has the wall of its own age and place.** The kit drew the walls of New York, and those have shops, iron stairs and boxes that cool the air. So it has three more sorts (`kit/looks/walls.ts`). One is a frame of dark timber with plaster between its beams. One is a plain wall with a window in every bay and a door of wood. The third stands over shops, and has neither iron nor boxes. Iron stairs are left to the brick houses of North America, and boards to houses of wood.
 
 ## Why
 
@@ -42,8 +44,8 @@
 
 ## What it changes
 
-[Design](../design.md), "The middle of the zoom". [Requirements](../requirements.md), R64. [Contract gaps](../contract-gaps.md). The [glossary](../glossary.md). `contract/towns.ts`, `contract/suits.ts`, `contract/made.ts`, `kit/templates/typical`, `cook/outside/typical.ts`, `engine/brain/made-ground.ts`, `engine/brain/rising.ts` and `content/cosmos/typical-towns.yaml`.
+[Design](../design.md), "The middle of the zoom". [Requirements](../requirements.md), R64. [Contract gaps](../contract-gaps.md). The [glossary](../glossary.md). `contract/towns.ts`, `contract/suits.ts`, `contract/made.ts`, `kit/templates/typical`, `cook/outside/typical.ts`, `engine/brain/made-ground.ts`, `engine/brain/rising.ts`, `kit/looks/walls.ts`, `kit/looks/walls.wgsl` and `content/cosmos/typical-towns.yaml`.
 
 ## How it is tested
 
-`tests/content/typical-towns.test.ts` lays out seven towns, from Uruk in 2500 BC to Beijing in 1750. No two houses stand in one another, every street stays at least half free, all houses lie within the reach of the town, and no two towns are alike. The blocks of Beijing lie by the compass, and those of Tenochtitlan 12 degrees from it. The tiles share them out, each once. A plot has one house at a time. At each of the three steps a town has as much roof as its houses, within 15 in 100. `tests/brain/stand-ins.test.ts` holds that a step waits for the next one, and that no width leaves a gap between two of them, on a desk, on a phone and in a very wide window. Each of the 22 regions has houses and plans in every age. It belongs to gate 3.
+`tests/kit/walls.chip.test.ts` asks the chip what a front has between two windows. One sort of wall alone has iron stairs, and a house of another age has one door and no shop. `tests/content/typical-towns.test.ts` lays out seven towns, from Uruk in 2500 BC to Beijing in 1750. No two houses stand in one another, every street stays at least half free, all houses lie within the reach of the town, and no two towns are alike. The blocks of Beijing lie by the compass, and those of Tenochtitlan 12 degrees from it. The tiles share them out, each once. A plot has one house at a time. At each of the three steps a town has as much roof as its houses, within 15 in 100. `tests/brain/stand-ins.test.ts` holds that a step waits for the next one, and that no width leaves a gap between two of them, on a desk, on a phone and in a very wide window. Each of the 22 regions has houses and plans in every age. It belongs to gate 3.

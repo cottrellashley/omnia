@@ -784,9 +784,9 @@ export type Need =
   | { readonly directory: PageAddress }
   | { readonly outsides: PageName }
   | { readonly looks: PageName }
+  | { readonly outlines: PageName }
   | { readonly climate: PageName }
   | { readonly knownGround: PageName }
-  | { readonly outlines: PageName }
   | { readonly typical: PageName }
   | { readonly here: PageName }
   | { readonly tile: PageName; readonly bytes: number }

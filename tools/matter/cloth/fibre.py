@@ -16,6 +16,7 @@ LAYERS = [
 ]
 SLIT = (5.9, 0.42)
 BACK = 26.0
+FURTHER = 0.36  # Each layer sticks out so much further behind than the one round it, so that no two of them end in one face.
 
 
 def turned(points, degrees):
@@ -55,16 +56,17 @@ def fibre(slant):
     pieces = []
     rng = np.random.default_rng(5)
     crest = LIFT + EDGE
-    for name, deep, front, lies, wash, rough, wide in LAYERS:
+    for nth, (name, deep, front, lies, wash, rough, wide) in enumerate(LAYERS):
+        back = BACK + nth * FURTHER
         look = Look(wash, rough=rough, look="stranded", wide=wide)
         piece = Piece(name, UM)
         ring = [(math.cos(t), math.sin(t)) for t in np.linspace(0, 2 * math.pi, 26, endpoint=False)]
         # Its threads run along the y of the piece, so the piece is laid out turned back, and then turned. Its crest lies at 0.
         for side in (-1, 1):
-            corners = [(side * ASIDE + (EDGE - deep) * a, y, (EDGE - deep) * b + LIFT - crest) for y in (front, BACK) for a, b in ring]
+            corners = [(side * ASIDE + (EDGE - deep) * a, y, (EDGE - deep) * b + LIFT - crest) for y in (front, back) for a, b in ring]
             piece.solid(turned(corners, -lies), look)
         waist = WAIST - deep
-        corners = [(x, y, z - crest) for y in (front, BACK) for x in (-ASIDE, ASIDE) for z in (-waist, waist)]
+        corners = [(x, y, z - crest) for y in (front, back) for x in (-ASIDE, ASIDE) for z in (-waist, waist)]
         piece.solid(turned(corners, -lies), look)
         piece.place((0, 0, crest), about=(0, 0, 1), by=lies - slant)
         pieces.append(piece)

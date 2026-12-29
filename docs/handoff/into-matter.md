@@ -32,7 +32,7 @@ A cover of the ground, a layer of a ball or a look of a wall names its material,
 
 ```
 npm run way -- water --state frozen
-npm run way -- rock --from 1e-4 --to 1e-8 --each 2 --into way/rock
+npm run way -- rock --from 1e-4 --to 1e-8 --each 2 --into film/way/rock
 npm run way -- brick --faces=0,-1,0 --from 0.3
 npm test -- tests/kit/looks tests/specimen tests/cook/content-of-matter.test.ts tests/content/made-of.test.ts
 ```
@@ -114,4 +114,4 @@ Some sources were written down from memory or from an abstract, and somebody sho
 - A field of grains in place of one thing was tried for the first brick, the first ice and the first sand. It read as grey crumbs in a haze, and all but the sand are gone.
 - Two solids with one face flickered. So layers that end together end a little apart.
 - To ask for each pixel which sides of a solid it lies behind was several times slower than to draw the solid as triangles. That was timed on the software chip alone.
-- The old maps of ice, sea and land in `content/cosmos` tell what lies under the middle long ago. If their last 2.6 million years go, because pictures from above tell the ice ages, `tests/content/made-of.test.ts` fails at the ice sheet of 24,500 BC. Then keep those maps with `shown: never`, or let the known ground (`contract/known-ground.ts`) name the material.
+- What lies under the middle in the ice ages stands in `content/cosmos/ground-of-the-ice-ages.json`, as maps with `shown: never`. They are the older outlines, and coarser than the picture that one sees: ice in the mountains of Siberia and Tibet leads into earth, and half of the shelves that fell dry still lead into the sea. The record of the known ground (`contract/known-ground.ts`) tells for each half degree how much ice covers it. Typical ground that is laid by that record comes before the maps, and mends both.

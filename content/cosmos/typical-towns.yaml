@@ -66,20 +66,20 @@ styles:
     material: earth
     roof: { shape: flat, look: plain, material: earth, rim: 0.45 }
     floor: 2.4
-  - name: stone with rows of windows under a hipped roof of tiles
-    walls: punched
+  - name: beams with plaster between them under a hipped roof of tiles
+    walls: timber
     material: stone
     roof: { shape: hipped, look: tiles, material: brick, pitch: 23 }
-    floor: 3.1
-    bay: 2.7
+    floor: 2.6
+    bay: 2.4
   - name: earth with rows of windows under a flat roof of earth
-    walls: punched
+    walls: windowed
     material: earth
     roof: { shape: flat, look: plain, material: earth, rim: 0.7 }
     floor: 3.1
     bay: 2.7
   - name: concrete with rows of windows under a flat roof of concrete
-    walls: punched
+    walls: windowed
     material: concrete
     roof: { shape: flat, look: plain, material: concrete, rim: 0.7 }
     floor: 3.1
@@ -90,8 +90,8 @@ styles:
     roof: { shape: gabled, look: thatch, material: leaf, pitch: 46 }
     floor: 2.1
     bay: 3.6
-  - name: stone with a few windows under gables of metal
-    walls: house
+  - name: stone with rows of windows under gables of metal
+    walls: windowed
     material: stone
     roof: { shape: gabled, look: metal, material: steel, pitch: 20 }
     floor: 2.7
@@ -130,75 +130,75 @@ styles:
     roof: { shape: gabled, look: tiles, material: brick, pitch: 23 }
     floor: 2.4
   - name: brick with rows of windows under gables of tiles
-    walls: punched
+    walls: windowed
     material: brick
     roof: { shape: gabled, look: tiles, material: brick, pitch: 23 }
     floor: 3.1
     bay: 2.7
+  - name: beams with plaster between them under gables of tiles
+    walls: timber
+    material: stone
+    roof: { shape: gabled, look: tiles, material: brick, pitch: 23 }
+    floor: 2.6
+    bay: 2.4
   - name: wood with a few windows under gables of shingles
     walls: house
     material: wood
     roof: { shape: gabled, look: shingles, material: wood, pitch: 40 }
     floor: 2.7
     bay: 3.2
-  - name: earth with a few windows under a hipped roof of thatch
-    walls: house
+  - name: earth with rows of windows under a hipped roof of thatch
+    walls: windowed
     material: earth
     roof: { shape: hipped, look: thatch, material: leaf, pitch: 46 }
     floor: 2.1
     bay: 3.2
-  - name: stone with rows of windows under gables of tiles
-    walls: punched
+  - name: beams with plaster between them under gables of tiles 2
+    walls: timber
     material: stone
     roof: { shape: gabled, look: tiles, material: brick, pitch: 48 }
-    floor: 3.1
-    bay: 2.7
-  - name: earth with a few windows under gables of thatch
-    walls: house
+    floor: 2.6
+    bay: 2.4
+  - name: beams with earth between them under gables of thatch
+    walls: timber
     material: earth
     roof: { shape: gabled, look: thatch, material: leaf, pitch: 46 }
-    floor: 2.7
-    bay: 3.2
-  - name: stone with a few windows under gables of thatch
-    walls: house
+    floor: 2.6
+    bay: 2.4
+  - name: beams with plaster between them under gables of thatch
+    walls: timber
     material: stone
     roof: { shape: gabled, look: thatch, material: leaf, pitch: 46 }
-    floor: 2.7
-    bay: 3.2
+    floor: 2.6
+    bay: 2.4
   - name: brick with rows of windows under gables of tiles 2
-    walls: punched
+    walls: windowed
     material: brick
     roof: { shape: gabled, look: tiles, material: brick, pitch: 48 }
     floor: 3.1
     bay: 2.7
-  - name: stone with rows of windows under gables of tiles 2
-    walls: punched
+  - name: stone with rows of windows under gables of tiles
+    walls: windowed
     material: stone
     roof: { shape: gabled, look: tiles, material: brick, pitch: 23 }
     floor: 3.1
     bay: 2.7
-  - name: stone with a few windows under a flat roof of earth
-    walls: house
+  - name: stone with rows of windows under a flat roof of earth
+    walls: windowed
     material: stone
     roof: { shape: flat, look: plain, material: earth, rim: 0.4 }
     floor: 2.7
     bay: 3.2
-  - name: stone with a few windows under gables of tiles
-    walls: house
+  - name: stone with rows of windows under gables of tiles 2
+    walls: windowed
     material: stone
     roof: { shape: gabled, look: tiles, material: brick, pitch: 23 }
     floor: 2.7
     bay: 3.2
-  - name: stone with a few windows under gables of shingles
-    walls: house
+  - name: stone with rows of windows under gables of shingles
+    walls: windowed
     material: stone
     roof: { shape: gabled, look: shingles, material: rock, pitch: 40 }
-    floor: 2.7
-    bay: 3.2
-  - name: stone with a few windows under gables of shingles 2
-    walls: house
-    material: stone
-    roof: { shape: gabled, look: shingles, material: wood, pitch: 40 }
     floor: 2.7
     bay: 3.2
   - name: wood with a few windows under gables of tiles
@@ -208,19 +208,25 @@ styles:
     floor: 2.7
     bay: 3.2
   - name: brick with rows of windows under gables of shingles
-    walls: punched
+    walls: windowed
     material: brick
     roof: { shape: gabled, look: shingles, material: rock, pitch: 40 }
     floor: 3.1
     bay: 2.7
-  - name: stone with rows of windows under gables of metal
-    walls: punched
+  - name: stone with rows of windows under a hipped roof of tiles
+    walls: windowed
+    material: stone
+    roof: { shape: hipped, look: tiles, material: brick, pitch: 23 }
+    floor: 3.1
+    bay: 2.7
+  - name: stone over shops under gables of metal
+    walls: parade
     material: stone
     roof: { shape: gabled, look: metal, material: steel, pitch: 36 }
     floor: 3.4
     bay: 2.7
-  - name: stone with a few windows under a hipped roof of tiles
-    walls: house
+  - name: stone with rows of windows under a hipped roof of tiles 2
+    walls: windowed
     material: stone
     roof: { shape: hipped, look: tiles, material: brick, pitch: 48 }
     floor: 2.7
@@ -236,20 +242,26 @@ styles:
     material: leaf
     roof: { shape: dome, look: thatch, material: leaf }
     floor: 1.2
-  - name: brick with a few windows under gables of thatch
-    walls: house
+  - name: brick with rows of windows under gables of thatch
+    walls: windowed
     material: brick
     roof: { shape: gabled, look: thatch, material: leaf, pitch: 46 }
     floor: 2.1
     bay: 3.2
-  - name: stone with a few windows under a hipped roof of metal
-    walls: house
+  - name: earth with rows of windows under gables of thatch
+    walls: windowed
+    material: earth
+    roof: { shape: gabled, look: thatch, material: leaf, pitch: 46 }
+    floor: 2.7
+    bay: 3.2
+  - name: stone with rows of windows under a hipped roof of metal
+    walls: windowed
     material: stone
     roof: { shape: hipped, look: metal, material: steel, pitch: 20 }
     floor: 2.7
     bay: 3.2
-  - name: concrete with a few windows under gables of metal
-    walls: house
+  - name: concrete with rows of windows under gables of metal
+    walls: windowed
     material: concrete
     roof: { shape: gabled, look: metal, material: steel, pitch: 20 }
     floor: 2.7
@@ -290,25 +302,31 @@ styles:
     material: cloth
     roof: { shape: dome, look: plain, material: cloth }
     floor: 1.2
-  - name: earth with a few windows under a hipped roof of thatch 2
-    walls: house
+  - name: beams with earth between them under a hipped roof of thatch
+    walls: timber
     material: earth
     roof: { shape: hipped, look: thatch, material: leaf, pitch: 46 }
-    floor: 2.7
-    bay: 3.2
+    floor: 2.6
+    bay: 2.4
   - name: plain walls of wood under gables of shingles
     walls: plain
     material: wood
     roof: { shape: gabled, look: shingles, material: wood, pitch: 40 }
     floor: 2.4
-  - name: stone with a few windows under gables of tiles 2
-    walls: house
+  - name: beams with earth between them under a hipped roof of thatch 2
+    walls: timber
+    material: earth
+    roof: { shape: hipped, look: thatch, material: leaf, pitch: 46 }
+    floor: 2.1
+    bay: 2.4
+  - name: beams with plaster between them under gables of tiles 3
+    walls: timber
     material: stone
     roof: { shape: gabled, look: tiles, material: brick, pitch: 30 }
-    floor: 2.7
-    bay: 3.2
+    floor: 2.6
+    bay: 2.4
   - name: brick with rows of windows under gables of tiles 3
-    walls: punched
+    walls: windowed
     material: brick
     roof: { shape: gabled, look: tiles, material: brick, pitch: 30 }
     floor: 3.1
@@ -319,8 +337,8 @@ styles:
     roof: { shape: flat, look: gravel, material: gravel, rim: 0.6, lifts: 0.9, plant: 0.7 }
     floor: 2.8
     bay: 3.3
-  - name: stone with a few windows under a hipped roof of tiles 2
-    walls: house
+  - name: stone with rows of windows under a hipped roof of tiles 3
+    walls: windowed
     material: stone
     roof: { shape: hipped, look: tiles, material: brick, pitch: 30 }
     floor: 2.7
@@ -336,14 +354,14 @@ styles:
     roof: { shape: hipped, look: thatch, material: leaf, pitch: 46 }
     floor: 2.1
     bay: 3.6
-  - name: stone with rows of windows under a flat roof of earth
-    walls: punched
+  - name: stone with rows of windows under a flat roof of earth 2
+    walls: windowed
     material: stone
     roof: { shape: flat, look: plain, material: earth, rim: 0.7 }
     floor: 3.1
     bay: 2.7
-  - name: stone with a few windows under a hipped roof of tiles 3
-    walls: house
+  - name: stone with rows of windows under a hipped roof of tiles 4
+    walls: windowed
     material: stone
     roof: { shape: hipped, look: tiles, material: brick, pitch: 23 }
     floor: 2.7
@@ -354,10 +372,22 @@ styles:
     roof: { shape: dome, look: plain, material: earth }
     floor: 2.7
     bay: 3.6
-  - name: stone with rows of windows under gables of tiles 3
-    walls: punched
+  - name: stone over shops under gables of tiles
+    walls: parade
+    material: stone
+    roof: { shape: gabled, look: tiles, material: brick, pitch: 23 }
+    floor: 3.1
+    bay: 2.7
+  - name: stone over shops under gables of tiles 2
+    walls: parade
     material: stone
     roof: { shape: gabled, look: tiles, material: brick, pitch: 30 }
+    floor: 3.1
+    bay: 2.7
+  - name: concrete over shops under a flat roof of concrete
+    walls: parade
+    material: concrete
+    roof: { shape: flat, look: plain, material: concrete, rim: 0.7 }
     floor: 3.1
     bay: 2.7
   - name: plain walls of wood under a dome of shingles
@@ -376,7 +406,7 @@ styles:
     roof: { shape: dome, look: grass, material: turf }
     floor: 1.2
     bay: 3.6
-  - name: brick with rows of windows under a flat roof of gravel
+  - name: brick with iron stairs under a flat roof of gravel
     walls: punched
     material: brick
     roof: { shape: flat, look: gravel, material: gravel, rim: 0.7 }
@@ -398,8 +428,8 @@ styles:
     material: leaf
     roof: { shape: pyramid, look: thatch, material: leaf, pitch: 40 }
     floor: 1.8
-  - name: earth with a few windows under gables of tiles
-    walls: house
+  - name: earth with rows of windows under gables of tiles
+    walls: windowed
     material: earth
     roof: { shape: gabled, look: tiles, material: brick, pitch: 23 }
     floor: 2.7
@@ -411,7 +441,7 @@ styles:
     floor: 2.7
     bay: 3.2
   - name: brick with rows of windows under a flat roof of earth
-    walls: punched
+    walls: windowed
     material: brick
     roof: { shape: flat, look: plain, material: earth, rim: 0.7 }
     floor: 3.1
@@ -427,14 +457,14 @@ styles:
     material: wood
     roof: { shape: shed, look: shingles, material: wood, pitch: 10 }
     floor: 2.4
-  - name: brick with a few windows under a hipped roof of tiles
-    walls: house
+  - name: brick with rows of windows under a hipped roof of tiles
+    walls: windowed
     material: brick
     roof: { shape: hipped, look: tiles, material: brick, pitch: 23 }
     floor: 2.7
     bay: 3.2
-  - name: stone with rows of windows under gables of metal 2
-    walls: punched
+  - name: stone over shops under gables of metal 2
+    walls: parade
     material: stone
     roof: { shape: gabled, look: metal, material: steel, pitch: 20 }
     floor: 3.1
@@ -599,7 +629,7 @@ houses:
     rain: { least: 0, most: 400 }
     often: 2
   - name: timber house with a room that juts out
-    style: stone with rows of windows under a hipped roof of tiles
+    style: beams with plaster between them under a hipped roof of tiles
     colours: ["#dccfb4"]
     roof colours: ["#a9603f"]
     stands: wall to wall
@@ -729,7 +759,7 @@ houses:
       ]
     often: 0.001
   - name: plain house with a sheet roof
-    style: stone with a few windows under gables of metal
+    style: stone with rows of windows under gables of metal
     colours: ["#d9cfbc"]
     roof colours: ["#8f8a84"]
     stands: free
@@ -917,7 +947,7 @@ houses:
     within: { west: 7, south: 36, east: 19, north: 46 }
     often: 5
   - name: Roman house with its end to the street
-    style: plain walls of stone under gables of tiles
+    style: beams with plaster between them under gables of tiles
     colours: ["#d9c9a7"]
     roof colours: ["#af6548"]
     stands: wall to wall
@@ -969,7 +999,7 @@ houses:
     coldest: { least: -60, most: -3 }
     often: 2
   - name: white cottage of the plains
-    style: earth with a few windows under a hipped roof of thatch
+    style: earth with rows of windows under a hipped roof of thatch
     colours: ["#e6dfcf"]
     roof colours: ["#a9925f"]
     stands: free
@@ -982,7 +1012,7 @@ houses:
     within: { west: 16, south: 43, east: 40, north: 52 }
     often: 2
   - name: timber-framed town house
-    style: stone with rows of windows under gables of tiles
+    style: beams with plaster between them under gables of tiles 2
     colours: ["#d6c6a4"]
     roof colours: ["#96553d"]
     stands: wall to wall
@@ -996,7 +1026,7 @@ houses:
     regions: [northern europe, western europe, eastern europe]
     often: 3
   - name: town cottage with straw
-    style: earth with a few windows under gables of thatch
+    style: beams with earth between them under gables of thatch
     colours: ["#c6b18a"]
     roof colours: ["#97855c"]
     stands: wall to wall
@@ -1009,7 +1039,7 @@ houses:
     life: { start: 1000, end: 1500 }
     regions: [northern europe, western europe, eastern europe]
   - name: timber-framed farmhouse
-    style: stone with a few windows under gables of thatch
+    style: beams with plaster between them under gables of thatch
     colours: ["#d9cbad"]
     roof colours: ["#9b875d"]
     stands: free
@@ -1038,7 +1068,7 @@ houses:
     within: { west: -1, south: 50, east: 31, north: 60.5 }
     often: 2
   - name: stone house of the Mediterranean
-    style: stone with rows of windows under gables of tiles 2
+    style: stone with rows of windows under gables of tiles
     colours: ["#d8c4a0"]
     roof colours: ["#bb7650"]
     stands: wall to wall
@@ -1051,7 +1081,7 @@ houses:
     within: { west: -10, south: 35, east: 30, north: 45.5 }
     often: 3
   - name: white cube of the islands
-    style: stone with a few windows under a flat roof of earth
+    style: stone with rows of windows under a flat roof of earth
     colours: ["#f1ede3"]
     roof colours: ["#e9e3d5"]
     stands: wall to wall
@@ -1065,7 +1095,7 @@ houses:
     within: { west: 22.5, south: 35, east: 29, north: 38.8 }
     often: 5
   - name: white house of Andalusia
-    style: stone with a few windows under gables of tiles
+    style: stone with rows of windows under gables of tiles 2
     colours: ["#efe9dc"]
     roof colours: ["#bd7f57"]
     stands: wall to wall
@@ -1079,7 +1109,7 @@ houses:
     within: { west: -9, south: 36, east: -1.6, north: 38.6 }
     often: 5
   - name: stone farmhouse
-    style: stone with a few windows under gables of shingles
+    style: stone with rows of windows under gables of shingles
     colours: ["#b8ab94"]
     roof colours: ["#6b6a68"]
     stands: free
@@ -1092,14 +1122,14 @@ houses:
     regions: [northern europe, western europe, southern europe]
     often: 2
   - name: chalet
-    style: stone with a few windows under gables of shingles 2
+    style: wood with a few windows under gables of shingles
     colours: ["#7f5a3b"]
     roof colours: ["#7d7367"]
     stands: free
     wide: { least: 9, most: 13 }
     deep: { least: 9, most: 14 }
     floors: { least: 2, most: 3 }
-    lasts: 170 years
+    lasts: 70 years
     out: { least: 0.15, most: 0.9 }
     life: { start: 1400 }
     regions: [western europe, southern europe]
@@ -1180,7 +1210,7 @@ houses:
     regions: [northern europe, western europe, southern europe, eastern europe]
     often: 2
   - name: great block of flats
-    style: stone with rows of windows under gables of metal
+    style: stone over shops under gables of metal
     colours: ["#cdbfa3"]
     roof colours: ["#747d85"]
     stands: wall to wall
@@ -1194,7 +1224,7 @@ houses:
     regions: [northern europe, western europe, southern europe, eastern europe]
     often: 5
   - name: house with a garden
-    style: stone with a few windows under a hipped roof of tiles
+    style: stone with rows of windows under a hipped roof of tiles 2
     colours: ["#d8ccb6"]
     roof colours: ["#97513b"]
     stands: free
@@ -1207,7 +1237,7 @@ houses:
     regions: [northern europe, western europe, eastern europe]
     often: 4
   - name: house of today in Europe
-    style: stone with a few windows under gables of tiles
+    style: stone with rows of windows under gables of tiles 2
     colours: ["#e4dece"]
     roof colours: ["#87503f"]
     stands: free
@@ -1343,7 +1373,7 @@ houses:
     regions: [southern africa]
     rain: { least: 0, most: 400 }
   - name: white farm of the Cape
-    style: brick with a few windows under gables of thatch
+    style: brick with rows of windows under gables of thatch
     colours: ["#ece6d8"]
     roof colours: ["#94815a"]
     stands: free
@@ -1355,7 +1385,7 @@ houses:
     within: { west: 17, south: -35, east: 27, north: -31 }
     often: 5
   - name: tall house of the highlands of Madagascar
-    style: earth with a few windows under gables of thatch
+    style: earth with rows of windows under gables of thatch
     colours: ["#b0603d"]
     roof colours: ["#9d885a"]
     stands: free
@@ -1368,7 +1398,7 @@ houses:
     within: { west: 43, south: -26, east: 51, north: -11.5 }
     often: 5
   - name: bungalow with a veranda
-    style: stone with a few windows under a hipped roof of metal
+    style: stone with rows of windows under a hipped roof of metal
     colours: ["#dfd5bf"]
     roof colours: ["#8d6a58"]
     stands: free
@@ -1391,7 +1421,7 @@ houses:
       ]
     coldest: { least: 15, most: 50 }
   - name: block house with a sheet roof
-    style: concrete with a few windows under gables of metal
+    style: concrete with rows of windows under gables of metal
     colours: ["#cbbda3"]
     roof colours: ["#94887c"]
     stands: free
@@ -1562,7 +1592,7 @@ houses:
     rain: { least: 0, most: 450 }
     often: 3
   - name: farmhouse of Japan
-    style: earth with a few windows under a hipped roof of thatch 2
+    style: beams with earth between them under a hipped roof of thatch
     colours: ["#a58d68"]
     roof colours: ["#87764f"]
     stands: free
@@ -1591,7 +1621,7 @@ houses:
     within: { west: 129, south: 30.5, east: 146, north: 45.6 }
     often: 8
   - name: house of Korea with straw
-    style: earth with a few windows under a hipped roof of thatch
+    style: beams with earth between them under a hipped roof of thatch 2
     colours: ["#c4ac80"]
     roof colours: ["#a8935f"]
     stands: free
@@ -1604,7 +1634,7 @@ houses:
     within: { west: 124.3, south: 33, east: 130.9, north: 43 }
     often: 6
   - name: house of Korea with tiles
-    style: stone with a few windows under gables of tiles 2
+    style: beams with plaster between them under gables of tiles 3
     colours: ["#d9d0bb"]
     roof colours: ["#64666a"]
     outline: round a yard
@@ -1675,7 +1705,7 @@ houses:
     within: { west: 97, south: 18, east: 135, north: 53 }
     often: 4
   - name: house of today in Japan
-    style: stone with a few windows under a hipped roof of tiles 2
+    style: stone with rows of windows under a hipped roof of tiles 3
     colours: ["#d5cfc2"]
     roof colours: ["#5f6266"]
     stands: free
@@ -1745,7 +1775,7 @@ houses:
     regions: [southern asia]
     often: 2
   - name: court house of India
-    style: stone with rows of windows under a flat roof of earth
+    style: stone with rows of windows under a flat roof of earth 2
     colours: ["#cfae7f"]
     roof colours: ["#c3a67b"]
     outline: round a yard
@@ -1760,7 +1790,7 @@ houses:
     regions: [southern asia]
     often: 3
   - name: house of Kerala
-    style: stone with a few windows under a hipped roof of tiles 3
+    style: stone with rows of windows under a hipped roof of tiles 4
     colours: ["#a26a4a"]
     roof colours: ["#a5583d"]
     outline: round a yard
@@ -1787,7 +1817,7 @@ houses:
     within: { west: 80, south: 26.5, east: 88.4, north: 30 }
     often: 6
   - name: stone house of the high Himalaya
-    style: stone with rows of windows under a flat roof of earth
+    style: stone with rows of windows under a flat roof of earth 2
     colours: ["#ded6c6"]
     roof colours: ["#b7a27d"]
     outline: round a yard
@@ -1881,7 +1911,7 @@ houses:
     within: { west: 97.5, south: -3, east: 101.2, north: 4 }
     often: 3
   - name: house of Java
-    style: stone with a few windows under a hipped roof of tiles 3
+    style: beams with plaster between them under a hipped roof of tiles
     colours: ["#c3a47d"]
     roof colours: ["#a2573c"]
     stands: free
@@ -1893,7 +1923,7 @@ houses:
     within: { west: 105, south: -9, east: 116, north: -5.6 }
     often: 6
   - name: shop house
-    style: stone with rows of windows under gables of tiles 2
+    style: stone over shops under gables of tiles
     colours: ["#d9c7a5"]
     roof colours: ["#9f5b41"]
     stands: wall to wall
@@ -1908,7 +1938,7 @@ houses:
     coldest: { least: 15, most: 50 }
     often: 4
   - name: shop house of southern China
-    style: stone with rows of windows under gables of tiles 3
+    style: stone over shops under gables of tiles 2
     colours: ["#d9c7a5"]
     roof colours: ["#9f5b41"]
     stands: wall to wall
@@ -1924,7 +1954,7 @@ houses:
     coldest: { least: 15, most: 50 }
     often: 4
   - name: thin high house of Vietnam
-    style: concrete with rows of windows under a flat roof of concrete
+    style: concrete over shops under a flat roof of concrete
     colours: ["#d6c39c"]
     roof colours: ["#b0a99c"]
     stands: wall to wall
@@ -2066,7 +2096,7 @@ houses:
     regions: [northern america]
     often: 5
   - name: brick row house of the east coast
-    style: brick with rows of windows under a flat roof of gravel
+    style: brick with iron stairs under a flat roof of gravel
     colours: ["#91543e"]
     roof colours: ["#87807a"]
     stands: wall to wall
@@ -2081,7 +2111,7 @@ houses:
     within: { west: -80, south: 37, east: -69, north: 46 }
     often: 5
   - name: shop of the main street
-    style: brick with rows of windows under a flat roof of gravel
+    style: brick with iron stairs under a flat roof of gravel
     colours: ["#9a5b43"]
     roof colours: ["#8d8680"]
     stands: wall to wall
@@ -2224,7 +2254,7 @@ houses:
     within: { west: -76, south: -56, east: -62, north: -34 }
     often: 4
   - name: Spanish house round a court
-    style: earth with a few windows under gables of tiles
+    style: earth with rows of windows under gables of tiles
     colours: ["#e6dcc6"]
     roof colours: ["#b06a48"]
     outline: round a yard
@@ -2239,7 +2269,7 @@ houses:
     regions: [caribbean, central america, south america]
     often: 4
   - name: adobe house with tiles
-    style: earth with a few windows under gables of tiles
+    style: earth with rows of windows under gables of tiles
     colours: ["#c9ab80"]
     roof colours: ["#ad6b4a"]
     outline: round a yard
@@ -2366,7 +2396,7 @@ houses:
     regions: [australia and new zealand]
     often: 5
   - name: brick house with a garden
-    style: brick with a few windows under a hipped roof of tiles
+    style: brick with rows of windows under a hipped roof of tiles
     colours: ["#a8684d"]
     roof colours: ["#9f5840"]
     stands: free
@@ -2378,7 +2408,7 @@ houses:
     regions: [australia and new zealand]
     often: 6
   - name: shop with an awning
-    style: stone with rows of windows under gables of metal 2
+    style: stone over shops under gables of metal 2
     colours: ["#c9b594"]
     roof colours: ["#8c8480"]
     stands: wall to wall

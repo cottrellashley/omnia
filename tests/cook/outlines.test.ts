@@ -12,6 +12,7 @@ import type { World } from '../../contract/world.ts';
 import { CannotCook } from '../../cook/cannot.ts';
 import { holesInCover } from '../../cook/cover/proof.ts';
 import { directoryOn } from '../../cook/directory/reader.ts';
+import { tilePagesOf } from '../../cook/directory/tiles.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import { isDuring } from '../oracles/exists.ts';
 import { carried, plateUnder } from '../oracles/plates.ts';
@@ -47,7 +48,9 @@ async function plateFrom(whole: Cooked, body: Id, place: Side, date: ExactDate):
     if (name === undefined || !isDuring(map.life ?? block.thing(body).life, date)) continue;
     const page = await opened(shelf, name);
     if (!('layers' in page)) throw new Error(`Page ${name} holds no outlines.`);
-    for (const { keys } of page.layers.toReversed()) {
+    // The page holds the layers that say what the ground is made of as well, and those carry nothing.
+    const carrying = map.layers.filter(({ change, shown }) => change === 'moves' && shown === 'always');
+    for (const { keys } of page.layers.filter(isAmong(carrying)).toReversed()) {
       const { shapes = [] } = keys.findLast(({ from }) => compareDates(from, date) <= 0) ?? {};
       const there = shapes.find(({ outline, plate }) => {
         const atRest = inDegrees(carried(world, body, place, plate, date, 'back'));
@@ -57,6 +60,10 @@ async function plateFrom(whole: Cooked, body: Id, place: Side, date: ExactDate):
     }
   }
   return undefined;
+}
+
+function isAmong(layers: readonly { readonly name: string }[]) {
+  return ({ layer }: { readonly layer: string }) => layers.some(({ name }) => name === layer);
 }
 
 describe.each(WORLDS)('in world %s', (name) => {
@@ -247,9 +254,66 @@ test('outlines that are too heavy at one date are refused, with the date and wha
   expect(said.join('\n')).not.toContain('\n\n');
 });
 
+test('a layer that says what the ground is made of lies on the page too, the lowest where it is never shown', async () => {
+  const keys = [{ shapes: [coast(randomWholes(101n), 12)] }];
+  const layers: MapLayer[] = [
+    { ...LAND, keys },
+    { ...LAND, name: 'dunes', change: 'jumps', material: 'rock', keys },
+    { ...LAND, name: 'roads', change: 'jumps', keys },
+    { ...LAND, name: 'claims', change: 'jumps', material: 'rock', shown: 'when asked', keys },
+    { ...LAND, name: 'soil', change: 'jumps', material: 'water', shown: 'never', keys },
+  ];
+  const whole = await cooked(onPlates(...layers));
+  const [map] = (await mapsOf(whole, GLOBE)) as [MapOutside];
+  const page = await opened(whole.shelf, map.outlines?.[0]?.page ?? 'none');
+  if (!('layers' in page)) throw new Error('This page holds no outlines.');
+  expect(page.layers.map(({ layer }) => layer)).toEqual(['soil', 'land', 'dunes']);
+  // Its outside tells of all of them. Nothing is ever drawn of the one that is never shown.
+  expect(map.layers.map(({ name }) => name)).toEqual(['soil', 'land', 'dunes', 'roads', 'claims']);
+  const pages = await tilePagesOf(whole.directory, { of: GLOBE, ...map, pieces: map.pieces });
+  const drawn = new Set(pages.flatMap(({ entries = [] }) => entries.map(({ layer }) => layer)));
+  expect([...drawn].sort()).toEqual(['claims', 'dunes', 'land', 'roads']);
+});
+
+test('what covers a piece of ground says what it is made of as well, and needs no such page for that', async () => {
+  const whole = await cooked(coarser(tinyWorld('one'), 8));
+  const grounds = whole.world.parts.filter(({ kind }) => kind === 'ground').map(({ of }) => of);
+  expect(grounds).not.toEqual([]);
+  for (const ground of grounds) {
+    const covers = whole.block.maps(ground);
+    expect(covers.flatMap(({ layers }) => layers.flatMap(({ material = [] }) => material))).not.toEqual([]);
+    expect((await mapsOf(whole, ground)).map(({ outlines }) => outlines)).toEqual(
+      covers.map(() => undefined),
+    );
+  }
+});
+
+test('where a layer goes over from one key into the next, a page holds both of them at any date that it serves', async () => {
+  const random = randomWholes(103n);
+  const keys = Array.from({ length: 9 }, (_, at) => ({
+    ...(at > 0 && { date: onDay(1000 * at - 9500) }),
+    shapes: [coast(random, 1500)],
+  }));
+  const whole = await cooked(onPlates({ ...LAND, change: 'blends', material: 'rock', keys }));
+  const [{ outlines = [] }] = (await mapsOf(whole, GLOBE)) as [MapOutside];
+  expect(outlines.length).toBeGreaterThan(2);
+  const weights = outlines.map(({ page }) => whole.shelf.bytes(page));
+  expect(Math.max(...weights)).toBeLessThanOrEqual(limits.line.outlines.atMostKiB * 1024);
+  for (let day = -9_400; day < 0; day += 250) {
+    const date = { day, nanoseconds: 0 };
+    const page = await opened(whole.shelf, pageOfOutlinesAt({ outlines }, date) ?? 'none');
+    if (!('layers' in page)) throw new Error('This page holds no outlines.');
+    const held = page.layers[0]?.keys ?? [];
+    const [now, later] = [held.findLast(isUpTo(date)), held.find((key) => !isUpTo(date)(key))];
+    const at = keys.findLastIndex((key) => !key.date || isUpTo(date)({ from: key.date.date }));
+    expect([now?.shapes, later?.shapes], `on day ${day}`).toEqual([keys[at]?.shapes, keys[at + 1]?.shapes]);
+  }
+});
+
 test.each<[why: string, layer: Parameters<typeof rafts>[0]]>([
   ['only jumps', { change: 'jumps' }],
   ['is shown only when asked', { shown: 'when asked' }],
+  ['is shown only when asked, though it says what it is made of', { shown: 'when asked', material: 'rock' }],
 ])('a map whose one layer %s has no such page, and its outside names none', async (_, layer) => {
   const whole = await cooked(rafts(layer));
   expect(whole.record.makings.filter(({ sort }) => sort === 'outlines')).toEqual([]);

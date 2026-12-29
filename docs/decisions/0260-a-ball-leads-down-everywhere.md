@@ -17,6 +17,8 @@
 
 **Today's Earth has such a map,** `content/cosmos/ground-of-today.json`: land is earth, the great deserts are sand, the two great ices and the shelves round them are frozen water, and the large lakes are water. All else is the ball, and that is sea water. The outlines are those of Natural Earth in its coarsest form, so a coast may lie 50 km off.
 
+**The ice ages have three more,** in `content/cosmos/ground-of-the-ice-ages.json`, from 2.6 million to 10,000 years BC. A picture from above tells those ages ([D-0078](0078-the-real-earth-goes-through-the-ice-ages.md)). The maps are the older outlines of the ice on land, of the land that the sea gave up, and of the sea that froze in the coldest winters.
+
 ## Why
 
 - A visitor goes in at any place and any date. A way down that is there only in one town looks broken everywhere else.
@@ -27,8 +29,9 @@
 ## What it gives up
 
 - **Today's coasts are rough.** Somebody who zooms in on a beach may come into the sea, or the other way round. A ground of its own, told or laid by rule, mends that place by place.
+- **The ice ages are coarser than their picture.** At a thousand places and four dates, 92 of 100 lead into what the picture shows there. Of the ice on land it is four of five, because the outlines have no ice in the mountains of Siberia and Tibet. Half of the land that the sea gave up still leads into the sea, as only the great shelves are drawn. The record of the known ground ([D-0246](0246-known-ground-comes-before-the-climate.md)) knows better for each half degree. Whoever lays typical ground by it mends this, because a ground comes before a map.
 - **What a layer is made of is the same all over it.** The old lands are soil or bare rock everywhere, also where there was sand.
-- There are more pages of outlines, because more layers stand on them. The 26 maps of our Earth have 77, and the largest takes 52 KiB of the 128 that it may.
+- There are more pages of outlines, because more layers stand on them. The 32 maps of our Earth have 82, and the largest takes 52 KiB of the 128 that it may.
 - A ball still says nothing in a picture that has depth. It is flat from a width of 0.1 radii on, and no sample opens before that.
 
 ## What it changes
@@ -40,5 +43,5 @@
 - `tests/brain/made-of.test.ts`: at 1,500 places and dates on each globe of the tiny worlds, and in the middle of each of their outlines, the brain finds what an oracle finds in the recipes (`tests/oracles/made-of.ts`). It does so also with the highest or the lowest layer never shown. While a page is missing it says nothing, and names that page.
 - `tests/brain/under.test.ts` and `tests/brain/within.test.ts`: on bare ground, and far from any ground, the way leads into what the ball is made of. Into tin, of which nobody has made a sample, it leads nowhere.
 - `tests/cook/outlines.test.ts`: which layers stand on a page and in which order, that nothing is drawn of one that is never shown, and that a page holds both keys at every date of a change.
-- `tests/content/made-of.test.ts`: twelve places on the real Earth, from the first ice to today, and on three other bodies.
+- `tests/content/made-of.test.ts`: places on the real Earth that anybody can look up, from the first ice to today, and on three other bodies. The maps of the ice ages are held against the picture at a thousand places on four dates.
 - They belong to gates 3 and 4.

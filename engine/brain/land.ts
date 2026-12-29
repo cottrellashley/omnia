@@ -19,12 +19,12 @@ import type { BallSeen } from './globe.ts';
 import { axesOfPlate } from './layers.ts';
 import { nearest } from './lives.ts';
 import { directoryOfMade, type MadeGround } from './made-ground.ts';
-import { between } from './reach.ts';
+import { between, bothHeights } from './reach.ts';
 import { aliveAt, type Here } from './round.ts';
 import type { Rounds } from './rounds.ts';
 import { halvesOf } from './shares.ts';
 import { pixelOn } from './sharpness.ts';
-import { CURVES_OVER, partsUnder, shownOf } from './shown.ts';
+import { CURVES_OVER, partsUnder, reachesShown, shownOf } from './shown.ts';
 import { isTileSeen, placeIn, type Sight, tilesUpTo, tileUnder } from './tiles.ts';
 import { lengthOf, outOf, plain, plus, times, type Vector } from './vectors.ts';
 import { coveredAt, risenAt } from './widths.ts';
@@ -189,6 +189,33 @@ export function heightsDrawn(
       const pages = [...met.values()].flatMap((raised) => raised?.page ?? []);
       return { directory: asked.directory.asked(true), pages: [...new Set(pages)] };
     },
+  };
+}
+
+/**
+ * Between which heights over its ball the land lies that a picture shows, in metres, as far as they are held. While nothing
+ * is known of them it is drawn as high as the middle of the picture lies, and so it is here.
+ */
+export function heightsShown(known: Known, view: View, window: Window, on: GroundOnBall): Heights {
+  const asked = landAsked(known, view, window, on);
+  const [first, ...others] = (asked?.tiles ?? []).flatMap(({ tile, own }): Heights[] => {
+    const raised = asked && heldUnder(known, asked, own);
+    const reaches = raised && reachesShown(asked.sight, tile, highIn(asked, raised, tile));
+    if (!reaches) return [];
+    const [low, high] = reaches.map((far) => (far - asked.sight.radius) / asked.metre) as [number, number];
+    return [[low, high]];
+  });
+  if (first) return others.reduce(bothHeights, first);
+  const middle = (Math.hypot(...on.ball.at) - on.ball.radius) / on.ball.metre;
+  return [middle, middle];
+}
+
+/** How far the parts of a tile lie from the middle of the ball, in the words of `shown.ts`. */
+function highIn({ sight, metre }: Asked, { heights, over }: Raised, tile: Tile) {
+  const parts = partsUnder(heights, over, tile);
+  return (part: number): readonly [number, number] => {
+    const [lowest, highest] = [parts[2 * part] as number, parts[2 * part + 1] as number];
+    return [sight.radius + lowest * metre, sight.radius + highest * metre];
   };
 }
 
@@ -409,12 +436,7 @@ function tileSeen(
     radius,
     near: nearest(tile, { ...sight, radius }, radius, SQUARES),
   };
-  const parts = partsUnder(heights, over, tile);
-  const highAt = (part: number): readonly [number, number] => {
-    const [lowest, highest] = [parts[2 * part] as number, parts[2 * part + 1] as number];
-    return [sight.radius + lowest * metre, sight.radius + highest * metre];
-  };
-  return { seen, shown: shownOf(sight, tile, highAt) };
+  return { seen, shown: shownOf(sight, tile, highIn(asked, raised, tile)) };
 }
 
 /** The heights that stand for a tile, and the tile that they are of. */

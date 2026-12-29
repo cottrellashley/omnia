@@ -27,7 +27,7 @@
 
 - **It counts ways, and does not judge them.** Whether a way is a good one is seen by eye.
 - **What the kit draws and the ground does not name is not told of.** In New York these are leaves, tyres, sails, and what people wear. Each joins the `parts` of the town together with its first sample. From then on it has to keep one.
-- The ball round a piece of ground leads nowhere yet, and neither does a body in space. The rule is about grounds alone.
+- The rule is about grounds alone. The ball round them and the bodies in space lead down as well ([D-0260](0260-a-ball-leads-down-everywhere.md)), and nobody checks yet that each of their materials has a sample. Gas and plasma have none.
 
 ## What it changes
 

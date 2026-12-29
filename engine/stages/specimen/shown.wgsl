@@ -129,6 +129,7 @@ fn taken(@builtin(vertex_index) corner: u32) -> Taken {
   var around = vec3f(0);
   // What the recipe says that the sample looks like counts a little. It is all there is where nothing of the face is seen.
   var own = thrown(picture.wash.rgb, picture.wash.a, out, vec3f(0, 0, 1), 1, 1);
+  var through = 1.0;
   var seen = 1.0;
   for (var nth = 0; nth < READ; nth += 1) {
     let away = 0.4 * samples[0].reach * sqrt((f32(nth) + 0.5) / f32(READ));
@@ -138,12 +139,17 @@ fn taken(@builtin(vertex_index) corner: u32) -> Taken {
     let pixel = clamp(vec2i(at), vec2i(0), vec2i(picture.size) - 1);
     around += textureLoad(surface, pixel, 0).rgb;
     if (textureLoad(depths, pixel, 0) <= 0) { continue; }
-    own += textureLoad(source, pixel, 0).rgb;
+    let one = textureLoad(source, pixel, 0);
+    own += one.rgb;
+    through += one.a;
     seen += 1;
   }
   let mean = max(own / seen, vec3f(1e-4));
   around = max(around / f32(READ), vec3f(1e-5));
-  let by = exp(mix(vec3f(log(ALONE)), log(around / mean), picture.kept));
+  // What one sees into has things of many colours in it. So it gets as light as the surface is, and keeps its own colours.
+  let is_clear = smoothstep(0.02, 0.1, 1 - through / seen);
+  let taken_on = mix(around / mean, vec3f(dot(around, EYES) / dot(mean, EYES)), is_clear);
+  let by = exp(mix(vec3f(log(ALONE)), log(taken_on), picture.kept));
   if (picture.spread < 0) { return Taken(all, by, thrown(vec3f(0.5), 1, out, vec3f(0, 0, 1), 1, 1), around); }
   if (picture.spread == 0 || samples[0].round == 0) { return Taken(all, by, mean, around); }
   return Taken(all, by, mean_of_bed(middle, along), around);
@@ -205,6 +211,13 @@ fn seen_at(point: vec2f, depth: f32) -> Seen {
   return Seen(picture.face.w - dot(place, picture.face.xyz), distance(place, middle_of_face()));
 }
 
+// How much red, green and blue light count for how bright a thing looks.
+const EYES = vec3f(0.3, 0.6, 0.1);
+
+// What is clear and lets less of the light through than this shows in full before the bed, once that has sunk so far, in reaches.
+const HARDLY_CLEAR = 0.93;
+const SEEN_INTO = 0.3;
+
 // Nearer to the bed than this share of the reach, a place counts as lying in it.
 const IN_THE_BED = 0.002;
 
@@ -251,18 +264,23 @@ fn shown(in: Taken) -> @location(0) vec4f {
   let shows = picture.shows * (1 - smoothstep(0.35, 1.0, seen.far / select(picture.cut.z, picture.spread, has_look)));
   if (picture.spread == 0) { return vec4f(given, 1) * max(1 - left, shows); }
 
-  // The surface takes on the fine look of the sample, and keeps its own light, its joints and its shadows. What has another
-  // colour than the face, such as a joint, takes on only what is light and dark in it.
+  // The surface takes on the fine look of the sample, each part of it in its own colour, and keeps its own light, its joints
+  // and its shadows. What has another colour than the face, such as a joint, takes on only what is light and dark in it.
   let there = textureLoad(surface, pixel, 0).rgb;
-  let look = light / in.mean;
+  let look = dot(light / in.mean, EYES);
+  let own_parts = there + (light - in.mean) * dot(there, EYES) / dot(in.mean, EYES);
   let other = distance(normalize(there + 1e-5), normalize(in.around + 1e-5));
-  let fine = there * mix(look, vec3f(dot(look, vec3f(0.3, 0.6, 0.1))), smoothstep(0.08, 0.25, other));
+  let fine = mix(max(own_parts, 0.1 * there), there * look, smoothstep(0.08, 0.25, other));
   let is_bed = in_the_bed(seen);
   if (!is_bed && is_block) { return vec4f(mix(given, fine, picture.stays), 1); }
+  // As the bed sinks, one sees through what is clear no longer the bed, but what fills the room.
+  let through = textureLoad(source, pixel, 0).a;
+  let into = smoothstep(0.0, SEEN_INTO, picture.sunk / samples[0].reach) * smoothstep(1.0, HARDLY_CLEAR, through);
   which = 0;
   let dusk = behind(point) * ALONE * vignette;
   // What stands on the bed comes in over it. The bed itself goes into the dusk.
-  let colour = select(given, mix(dusk, fine, left), is_bed);
+  let filled = max(light + through * (behind(point) - in.mean), 0.3 * light) * in.by;
+  let colour = select(given, mix(mix(dusk, fine, left), filled, into), is_bed);
   return vec4f(colour * shows + dusk * (1 - left) * (1 - shows), 1 - left * (1 - shows));
 }
 

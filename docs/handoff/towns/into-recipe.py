@@ -19,6 +19,7 @@ but(houses, 'mud house of the oases', parts='central asia')
 also(houses, 'shop house', name='shop house of southern China', parts='eastern asia', box='100 18 123 26')
 but(houses, 'shop house', parts='south-eastern asia')
 but(houses, 'stone house of the high Himalaya', climate='cool summers')
+but(houses, 'chalet', made_of='boards')
 but(houses, 'Greek court house', box='12.7 33 42 46')
 but(houses, 'Roman block of flats', where='centre|town', much='5')
 but(houses, 'town cottage with straw', where='edge', much='1')
@@ -75,9 +76,21 @@ def pitch_of(row, parts):
     if parts <= EUROPE_NORTH and int(row['from']) >= 1000: return 48
     if 'saddle' in row['name']: return 50
     return 30 if parts & {'eastern asia'} else 23
+# The table knows nine sorts of wall. In the kit `punched` has iron stairs and shops, as in New York, and `house` has boards.
+# So the houses of other ages and places get a sort that was made for them.
+OF_NEW_YORK = {'brick row house of the east coast', 'shop of the main street'}
+OVER_SHOPS = {'great block of flats', 'shop house', 'shop house of southern China', 'thin high house of Vietnam', 'shop with an awning'}
+FRAMED = {'timber house with a room that juts out', 'timber-framed town house', 'timber-framed farmhouse', 'town cottage with straw',
+    'Roman house with its end to the street', 'farmhouse of Japan', 'house of Korea with straw', 'house of Korea with tiles', 'house of Java'}
 FLOOR = {'mud': (2.7, 3.6), 'plain': (2.4, 0), 'house': (2.7, 3.2), 'punched': (3.1, 2.7), 'slab': (2.8, 3.3), 'piers': (3.7, 3.4), 'ribbon': (3.7, 3), 'glass': (3.9, 1.6), 'works': (5, 5)}
+def of_boards(row): return row['name'] == 'chalet' or any(word in row['made of'] for word in ('boards', 'planks', 'logs'))
+for row in houses:
+    row['floor'], row['bay'] = FLOOR[row['walls']]
+    if row['name'] in FRAMED: row['walls'], row['floor'], row['bay'] = 'timber', 2.6, 2.4
+    elif row['name'] in OVER_SHOPS: row['walls'] = 'parade'
+    elif row['walls'] == 'punched' and row['name'] not in OF_NEW_YORK or row['walls'] == 'house' and not of_boards(row): row['walls'] = 'windowed'
 def floor_of(row):
-    floor, bay = FLOOR[row['walls']]
+    floor, bay = row['floor'], row['bay']
     if row['roof'] in ('pyramid', 'dome') and row['floors to'] == '1': floor = 1.2 if row['roof'] == 'dome' else 1.8
     if row['cover of roof'] == 'plain' and row['roof'] == 'pyramid': floor = 0.4
     if row['cover of roof'] == 'thatch' and row['roof'] in ('gabled', 'hipped') and row['floors to'] == '1': floor = 2.1
@@ -85,8 +98,8 @@ def floor_of(row):
     return floor, bay
 def rim_of(row):
     if row['roof'] != 'flat': return None
-    return {'mud': 0.35, 'plain': 0.45, 'house': 0.4, 'punched': 0.7, 'slab': 0.6, 'piers': 1, 'ribbon': 0.9, 'glass': 1.2, 'works': 0.4}[row['walls']]
-WALL_WORDS = {'mud': 'rough walls of {}', 'plain': 'plain walls of {}', 'house': '{} with a few windows', 'punched': '{} with rows of windows', 'slab': 'flats of {}', 'piers': 'pillars of {}', 'ribbon': '{} with bands of glass', 'glass': 'glass and {}', 'works': 'ribbed sheets of {}'}
+    return {'mud': 0.35, 'plain': 0.45, 'house': 0.4, 'punched': 0.7, 'windowed': 0.7 if row['floor'] > 3 else 0.4, 'parade': 0.7, 'timber': 0.4, 'slab': 0.6, 'piers': 1, 'ribbon': 0.9, 'glass': 1.2, 'works': 0.4}[row['walls']]
+WALL_WORDS = {'mud': 'rough walls of {}', 'plain': 'plain walls of {}', 'house': '{} with a few windows', 'punched': '{} with iron stairs', 'windowed': '{} with rows of windows', 'parade': '{} over shops', 'timber': 'beams with {} between them', 'slab': 'flats of {}', 'piers': 'pillars of {}', 'ribbon': '{} with bands of glass', 'glass': 'glass and {}', 'works': 'ribbed sheets of {}'}
 ROOF_WORDS = {'flat': 'flat roof', 'gabled': 'gables', 'hipped': 'hipped roof', 'pyramid': 'pointed roof', 'dome': 'dome', 'shed': 'sloping roof'}
 def plain(name): return re.sub(r"[^A-Za-z0-9 .\-]", '', name.replace(',', ''))
 styles, by_name = {}, {}
@@ -97,7 +110,7 @@ def style_of(row, parts):
     plant = row['roof'] == 'flat' and row['cover of roof'] == 'gravel'
     key = (row['walls'], material, floor, bay, row['roof'], row['cover of roof'], over, pitch_of(row, parts), rim_of(row), plant and (tall >= 6, tall >= 15))
     if key not in styles:
-        name = f"{WALL_WORDS[row['walls']].format(material)} under a {ROOF_WORDS[row['roof']]} of {row['cover of roof'] if row['cover of roof'] != 'plain' else over}".replace('under a gables', 'under gables')
+        name = f"{WALL_WORDS[row['walls']].format('plaster' if row['walls'] == 'timber' and material == 'stone' else material)} under a {ROOF_WORDS[row['roof']]} of {row['cover of roof'] if row['cover of roof'] != 'plain' else over}".replace('under a gables', 'under gables')
         same = by_name.setdefault(name, []); same.append(key)
         styles[key] = name if len(same) == 1 else f'{name} {len(same)}'
     return styles[key]

@@ -27,6 +27,7 @@
     "ride": "node tools/ride/ride.ts",
     "stills": "node tools/stills/stills.ts",
     "film": "node tools/film/film.ts",
+    "way": "node tests/specimen/way.ts",
     "look": "node tools/prove/look.ts"
   },
   "devDependencies": {

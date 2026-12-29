@@ -30,6 +30,8 @@ test('they are sound, and every page of them fits into its room', async () => {
 test.each([
   'granite',
   'water',
+  'ice',
+  'sea',
   'leaf',
   'cloth',
   'skin',
