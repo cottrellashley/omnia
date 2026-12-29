@@ -1,0 +1,656 @@
+# The nearest stars that anybody knows by name, and the brightest within 140 light-years. One can fly to each of them.
+#
+# Where they lie, how bright, how hot and how large they are is measured. Places are given along the axes of the nearest stars,
+# with the Solar System in the middle. Each of them is drawn where it is today and as it is today, at every date. Truly each
+# goes its own way: a million years ago none of these was near to the Sun, and the giants among them were small once.
+#
+# The light of a star is what an eye sees of it. A cool one gives most of its light as heat, and that is not counted.
+# tests/content/nearest-stars.test.ts holds this file against the sky as it is seen from the Earth.
+
+source: block:cosmos/known-stars
+title: "The nearest and the brightest stars: what is measured of each"
+by: Wikipedia, the pages on each of these stars, read on 29 December 2026
+link: https://en.wikipedia.org/wiki/List_of_nearest_bright_stars
+licence: Facts. Only the numbers are used.
+credit: Wikipedia, after the papers that each page names
+
+---
+# The nearest star of all, 4.25 light-years away. It is so small and so dim that nobody sees it without a telescope.
+thing: block:cosmos/proxima
+names:
+  - { name: Proxima Centauri, language: en }
+life: { start: { year: -4850000000, doubt: 500000000 } }
+parent: block:cosmos/near-stars
+place: { point: [-2.2684e16, 1.7291e16, -2.8292e16] }
+frame:
+  turn: { period: 84.9 days, zero: 2000-01-01 12:00 }
+rank: 66
+flow:
+  - { date: -100000000, pace: 100000000 years }
+  - { date: "2026-01-01 00:00", pace: 2 days }
+evidence:
+  - { source: block:cosmos/known-stars, sure: measured }
+  - { source: block:cosmos/known-stars, sure: worked out, facts: [life] }
+
+---
+part: body
+of: block:cosmos/proxima
+phases:
+  - { radius: 1.127e8, look: star, material: plasma, light: { watts: 1.88e22, kelvin: 2833 } }
+evidence: [{ source: block:cosmos/known-stars, sure: measured }]
+
+---
+# Two stars like the Sun, which go round each other in 80 years. To the eye they are one, and only two stars of the night
+# sky are brighter. Proxima goes round both of them, too far out to be told here.
+thing: block:cosmos/alpha-centauri
+names:
+  - { name: Alpha Centauri, language: en }
+life: { start: { year: -6220000000, doubt: 220000000 } }
+parent: block:cosmos/near-stars
+place: { point: [-2.4185e16, 1.8177e16, -2.7815e16] }
+reach: 4e12
+rank: 76
+flow:
+  - { date: -100000000, pace: 100000000 years }
+  - { date: "2026-01-01 00:00", pace: 1 year }
+evidence:
+  - { source: block:cosmos/known-stars, sure: measured }
+  - { source: block:cosmos/known-stars, sure: worked out, facts: [life, reach] }
+
+---
+part: lines
+name: orbits
+of: block:cosmos/alpha-centauri
+lines:
+  - { track: block:cosmos/alpha-centauri-a, look: orbit }
+  - { track: block:cosmos/alpha-centauri-b, look: orbit }
+evidence: [{ source: block:cosmos/known-stars, sure: measured }]
+
+---
+# The brighter of the two. It is a little larger, heavier and older than the Sun, and as hot.
+thing: block:cosmos/alpha-centauri-a
+names:
+  - { name: Alpha Centauri A, language: en }
+life: { start: { year: -6220000000, doubt: 220000000 } }
+parent: block:cosmos/alpha-centauri
+place:
+  orbit:
+    radius: 1.5941e12
+    eccentricity: 0.51947
+    nearest: 54.987
+    period: 79.762 years
+    zero: 1875-08-29
+    lean: { by: 82.317, toward: 45.498 }
+frame:
+  turn: { period: 28.3 days, zero: 2000-01-01 12:00 }
+rank: 70
+flow:
+  - { date: -100000000, pace: 100000000 years }
+  - { date: "2026-01-01 00:00", pace: 2 days }
+evidence:
+  - { source: block:cosmos/known-stars, sure: measured }
+  - { source: block:cosmos/known-stars, sure: worked out, facts: [life] }
+
+---
+part: body
+of: block:cosmos/alpha-centauri-a
+phases:
+  - { radius: 8.508e8, look: star, material: plasma, light: { watts: 5.79e26, kelvin: 5748 } }
+evidence: [{ source: block:cosmos/known-stars, sure: measured }]
+
+---
+# At their nearest the two are a little further apart than Saturn and the Sun, and at their furthest than Neptune and the Sun.
+thing: block:cosmos/alpha-centauri-b
+names:
+  - { name: Alpha Centauri B, language: en }
+life: { start: { year: -6220000000, doubt: 220000000 } }
+parent: block:cosmos/alpha-centauri
+place:
+  orbit:
+    radius: 1.8914e12
+    eccentricity: 0.51947
+    nearest: -125.013
+    period: 79.762 years
+    zero: 1875-08-29
+    lean: { by: 82.317, toward: 45.498 }
+frame:
+  turn: { period: 36.7 days, zero: 2000-01-01 12:00 }
+rank: 60
+flow:
+  - { date: -100000000, pace: 100000000 years }
+  - { date: "2026-01-01 00:00", pace: 2 days }
+evidence:
+  - { source: block:cosmos/known-stars, sure: measured }
+  - { source: block:cosmos/known-stars, sure: worked out, facts: [life] }
+
+---
+part: body
+of: block:cosmos/alpha-centauri-b
+phases:
+  - { radius: 6.011e8, look: star, material: plasma, light: { watts: 1.7e26, kelvin: 5154 } }
+evidence: [{ source: block:cosmos/known-stars, sure: measured }]
+
+---
+# A small red star, and older than the Sun. No other one is seen to move so fast across our sky.
+thing: block:cosmos/barnards-star
+names:
+  - { name: Barnard's Star, language: en }
+life: { start: { year: -8000000000, doubt: 1000000000 } }
+parent: block:cosmos/near-stars
+place: { point: [-4.9376e16, 6.0855e15, 2.6599e16] }
+frame:
+  turn: { period: 114.06 days, zero: 2000-01-01 12:00 }
+rank: 58
+flow:
+  - { date: -100000000, pace: 100000000 years }
+  - { date: "2026-01-01 00:00", pace: 2 days }
+evidence:
+  - { source: block:cosmos/known-stars, sure: measured }
+  - { source: block:cosmos/known-stars, sure: worked out, facts: [life] }
+
+---
+part: body
+of: block:cosmos/barnards-star
+phases:
+  - { radius: 1.301e8, look: star, material: plasma, light: { watts: 1.7e23, kelvin: 3195 } }
+evidence: [{ source: block:cosmos/known-stars, sure: measured }]
+
+---
+# The brightest star of our night sky, and what is left of another one that was brighter still.
+thing: block:cosmos/sirius
+names:
+  - { name: Sirius, language: en }
+life: { start: { year: -242000000, doubt: 5000000 } }
+parent: block:cosmos/near-stars
+place: { point: [6.2197e16, 8.3813e15, -5.1928e16] }
+reach: 4e12
+rank: 82
+flow:
+  - { date: -100000000, pace: 100000000 years }
+  - { date: "2026-01-01 00:00", pace: 1 year }
+evidence:
+  - { source: block:cosmos/known-stars, sure: measured }
+  - { source: block:cosmos/known-stars, sure: worked out, facts: [life, reach] }
+
+---
+part: lines
+name: orbits
+of: block:cosmos/sirius
+lines:
+  - { track: block:cosmos/sirius-a, look: orbit }
+  - { track: block:cosmos/sirius-b, look: orbit }
+evidence: [{ source: block:cosmos/known-stars, sure: measured }]
+
+---
+# Twice as heavy as the Sun, and 25 times as bright.
+thing: block:cosmos/sirius-a
+names:
+  - { name: Sirius A, language: en }
+life: { start: { year: -242000000, doubt: 5000000 } }
+parent: block:cosmos/sirius
+place:
+  orbit:
+    radius: 9.7704e11
+    eccentricity: 0.59142
+    nearest: -132.515
+    period: 50.1284 years
+    zero: 1994-07-28
+    lean: { by: 143.153, toward: 70.187 }
+rank: 76
+flow:
+  - { date: -100000000, pace: 100000000 years }
+  - { date: "2026-01-01 00:00", pace: 2 days }
+evidence:
+  - { source: block:cosmos/known-stars, sure: measured }
+  - { source: block:cosmos/known-stars, sure: worked out, facts: [life] }
+
+---
+part: body
+of: block:cosmos/sirius-a
+phases:
+  - { radius: 1.193e9, look: star, material: plasma, light: { watts: 8.77e27, kelvin: 9845 } }
+evidence: [{ source: block:cosmos/known-stars, sure: measured }]
+
+---
+# A star that burnt out some 126 million years ago. It is as heavy as the Sun, and smaller than the Earth. Here it is a white
+# dwarf from its start.
+thing: block:cosmos/sirius-b
+names:
+  - { name: Sirius B, language: en }
+life: { start: { year: -126000000, doubt: 10000000 } }
+parent: block:cosmos/sirius
+place:
+  orbit:
+    radius: 1.98e12
+    eccentricity: 0.59142
+    nearest: 47.485
+    period: 50.1284 years
+    zero: 1994-07-28
+    lean: { by: 143.153, toward: 70.187 }
+rank: 60
+flow:
+  - { date: -100000000, pace: 100000000 years }
+  - { date: "2026-01-01 00:00", pace: 2 days }
+evidence:
+  - { source: block:cosmos/known-stars, sure: measured }
+  - { source: block:cosmos/known-stars, sure: worked out, facts: [life] }
+
+---
+part: body
+of: block:cosmos/sirius-b
+phases:
+  - { radius: 5.634e6, look: star, material: plasma, light: { watts: 9.53e23, kelvin: 25369 } }
+evidence: [{ source: block:cosmos/known-stars, sure: measured }]
+
+---
+# A young star, somewhat smaller and cooler than the Sun. A belt of dust goes round it, and most likely a planet.
+thing: block:cosmos/epsilon-eridani
+names:
+  - { name: Epsilon Eridani, language: en }
+life: { start: { year: -1100000000, doubt: 100000000 } }
+parent: block:cosmos/near-stars
+place: { point: [5.8431e16, -6.5441e16, -4.6091e16] }
+frame:
+  turn: { period: 11.6 days, zero: 2000-01-01 12:00 }
+rank: 56
+flow:
+  - { date: -100000000, pace: 100000000 years }
+  - { date: "2026-01-01 00:00", pace: 2 days }
+evidence:
+  - { source: block:cosmos/known-stars, sure: measured }
+  - { source: block:cosmos/known-stars, sure: worked out, facts: [life] }
+
+---
+part: body
+of: block:cosmos/epsilon-eridani
+phases:
+  - { radius: 5.162e8, look: star, material: plasma, light: { watts: 1.09e26, kelvin: 5085 } }
+evidence: [{ source: block:cosmos/known-stars, sure: measured }]
+
+---
+# The first star whose distance anybody measured, in 1838. A second one goes round it in 707 years, and is not told here.
+thing: block:cosmos/61-cygni
+names:
+  - { name: 61 Cygni, language: en }
+life: { start: { year: -6100000000, doubt: 1000000000 } }
+parent: block:cosmos/near-stars
+place: { point: [-3.2714e16, -5.794e16, 8.4856e16] }
+frame:
+  turn: { period: 35.54 days, zero: 2000-01-01 12:00 }
+rank: 54
+flow:
+  - { date: -100000000, pace: 100000000 years }
+  - { date: "2026-01-01 00:00", pace: 2 days }
+evidence:
+  - { source: block:cosmos/known-stars, sure: measured }
+  - { source: block:cosmos/known-stars, sure: worked out, facts: [life] }
+
+---
+part: body
+of: block:cosmos/61-cygni
+phases:
+  - { radius: 4.64e8, look: star, material: plasma, light: { watts: 3.26e25, kelvin: 4398 } }
+evidence: [{ source: block:cosmos/known-stars, sure: measured }]
+
+---
+# It has begun to swell, for there is little hydrogen left in its middle.
+thing: block:cosmos/procyon
+names:
+  - { name: Procyon, language: en }
+life: { start: { year: -1870000000, doubt: 130000000 } }
+parent: block:cosmos/near-stars
+place: { point: [9.8306e16, 3.4578e16, -2.992e16] }
+frame:
+  turn: { period: 23 days, zero: 2000-01-01 12:00 }
+rank: 74
+flow:
+  - { date: -100000000, pace: 100000000 years }
+  - { date: "2026-01-01 00:00", pace: 2 days }
+evidence:
+  - { source: block:cosmos/known-stars, sure: measured }
+  - { source: block:cosmos/known-stars, sure: worked out, facts: [life] }
+
+---
+part: body
+of: block:cosmos/procyon
+phases:
+  - { radius: 1.421e9, look: star, material: plasma, light: { watts: 2.82e27, kelvin: 6582 } }
+evidence: [{ source: block:cosmos/known-stars, sure: measured }]
+
+---
+# The nearest star by itself that is like the Sun.
+thing: block:cosmos/tau-ceti
+names:
+  - { name: Tau Ceti, language: en }
+life: { start: { year: -8000000000, doubt: 1000000000 } }
+parent: block:cosmos/near-stars
+place: { point: [2.0239e16, -1.0027e17, -4.7299e16] }
+frame:
+  turn: { period: 46 days, zero: 2000-01-01 12:00 }
+rank: 56
+flow:
+  - { date: -100000000, pace: 100000000 years }
+  - { date: "2026-01-01 00:00", pace: 2 days }
+evidence:
+  - { source: block:cosmos/known-stars, sure: measured }
+  - { source: block:cosmos/known-stars, sure: worked out, facts: [life] }
+
+---
+part: body
+of: block:cosmos/tau-ceti
+phases:
+  - { radius: 5.573e8, look: star, material: plasma, light: { watts: 1.73e26, kelvin: 5382 } }
+evidence: [{ source: block:cosmos/known-stars, sure: measured }]
+
+---
+# It turns once in less than eight hours. So it is more than a fifth shorter from pole to pole than across.
+thing: block:cosmos/altair
+names:
+  - { name: Altair, language: en }
+life: { start: { year: -88000000, doubt: 10000000 } }
+parent: block:cosmos/near-stars
+place: { point: [-1.2471e17, -5.9137e16, 7.7467e16] }
+frame:
+  turn: { period: 7.77 hours, zero: 2000-01-01 12:00 }
+rank: 74
+flow:
+  - { date: -10000000, pace: 10000000 years }
+  - { date: "2026-01-01 00:00", pace: 1 hour }
+evidence:
+  - { source: block:cosmos/known-stars, sure: measured }
+  - { source: block:cosmos/known-stars, sure: worked out, facts: [life] }
+
+---
+part: body
+of: block:cosmos/altair
+phases:
+  - { radius: 1.397e9, flat: 0.22, look: star, material: plasma, light: { watts: 4.24e27, kelvin: 7600 } }
+evidence: [{ source: block:cosmos/known-stars, sure: measured }]
+
+---
+# One of its poles looks nearly straight at us, and it turns once in 16 hours. So it seems round from here, and is flat.
+thing: block:cosmos/vega
+names:
+  - { name: Vega, language: en }
+life: { start: { year: -700000000, doubt: 100000000 } }
+parent: block:cosmos/near-stars
+place: { point: [-1.1084e17, -1.7375e16, 2.0865e17] }
+frame:
+  lean: { by: 151.73, toward: 8.91 }
+  turn: { period: 16.3 hours, zero: 2000-01-01 12:00 }
+rank: 80
+flow:
+  - { date: -100000000, pace: 100000000 years }
+  - { date: "2026-01-01 00:00", pace: 2 hours }
+evidence:
+  - { source: block:cosmos/known-stars, sure: measured }
+  - { source: block:cosmos/known-stars, sure: worked out, facts: [life] }
+
+---
+part: body
+of: block:cosmos/vega
+phases:
+  - { radius: 1.896e9, flat: 0.113, look: star, material: plasma, light: { watts: 1.92e28, kelvin: 9600 } }
+evidence: [{ source: block:cosmos/known-stars, sure: measured }]
+
+---
+# A wide ring of dust and ice goes round it, and is not told here.
+thing: block:cosmos/fomalhaut
+names:
+  - { name: Fomalhaut, language: en }
+life: { start: { year: -440000000, doubt: 40000000 } }
+parent: block:cosmos/near-stars
+place: { point: [-1.193e17, -1.8693e17, -8.5726e16] }
+rank: 70
+flow:
+  - { date: -100000000, pace: 100000000 years }
+  - { date: "2026-01-01 00:00", pace: 2 days }
+evidence:
+  - { source: block:cosmos/known-stars, sure: measured }
+  - { source: block:cosmos/known-stars, sure: worked out, facts: [life] }
+
+---
+part: body
+of: block:cosmos/fomalhaut
+phases:
+  - { radius: 1.281e9, look: star, material: plasma, light: { watts: 6.71e27, kelvin: 8590 } }
+evidence: [{ source: block:cosmos/known-stars, sure: measured }]
+
+---
+# The nearest of the giants. It has burnt all hydrogen in its middle, and has swollen to nine times the width of the Sun.
+thing: block:cosmos/pollux
+names:
+  - { name: Pollux, language: en }
+life: { start: { year: -1190000000, doubt: 300000000 } }
+parent: block:cosmos/near-stars
+place: { point: [3.0385e17, 9.1788e16, 3.7198e16] }
+frame:
+  turn: { period: 660 days, zero: 2000-01-01 12:00 }
+rank: 72
+flow:
+  - { date: -100000000, pace: 100000000 years }
+  - { date: "2026-01-01 00:00", pace: 30 days }
+evidence:
+  - { source: block:cosmos/known-stars, sure: measured }
+  - { source: block:cosmos/known-stars, sure: worked out, facts: [life] }
+
+---
+part: body
+of: block:cosmos/pollux
+phases:
+  - { radius: 6.24e9, look: star, material: plasma, light: { watts: 1.21e28, kelvin: 4810 } }
+evidence: [{ source: block:cosmos/known-stars, sure: measured }]
+
+---
+# An old giant. It is hardly heavier than the Sun, and shows what will become of that in some seven billion years.
+thing: block:cosmos/arcturus
+names:
+  - { name: Arcturus, language: en }
+life: { start: { year: -7100000000, doubt: 1200000000 } }
+parent: block:cosmos/near-stars
+place: { point: [-9.1364e16, 2.8411e17, 1.7745e17] }
+frame:
+  turn: { period: 2 years, zero: 2000-01-01 12:00 }
+rank: 80
+flow:
+  - { date: -100000000, pace: 100000000 years }
+  - { date: "2026-01-01 00:00", pace: 30 days }
+evidence:
+  - { source: block:cosmos/known-stars, sure: measured }
+  - { source: block:cosmos/known-stars, sure: worked out, facts: [life] }
+
+---
+part: body
+of: block:cosmos/arcturus
+phases:
+  - { radius: 1.767e10, look: star, material: plasma, light: { watts: 4.31e28, kelvin: 4286 } }
+evidence: [{ source: block:cosmos/known-stars, sure: measured }]
+
+---
+# Two giants that go round each other in 104 days, as near as Venus is to the Sun. Two small red stars go round both of them
+# far out, and are not told here.
+thing: block:cosmos/capella
+names:
+  - { name: Capella, language: en }
+life: { start: { year: -620000000, doubt: 30000000 } }
+parent: block:cosmos/near-stars
+place: { point: [3.6214e17, -9.3988e16, 1.5777e17] }
+reach: 1.5e11
+rank: 78
+flow:
+  - { date: -100000000, pace: 100000000 years }
+  - { date: "2026-01-01 00:00", pace: 5 days }
+evidence:
+  - { source: block:cosmos/known-stars, sure: measured }
+  - { source: block:cosmos/known-stars, sure: worked out, facts: [life, reach] }
+
+---
+part: lines
+name: orbits
+of: block:cosmos/capella
+lines:
+  - { track: block:cosmos/capella-aa, look: orbit }
+  - { track: block:cosmos/capella-ab, look: orbit }
+evidence: [{ source: block:cosmos/known-stars, sure: measured }]
+
+---
+# It has swollen to twelve times the width of the Sun, and always turns the same face to the other one.
+thing: block:cosmos/capella-aa
+names:
+  - { name: Capella Aa, language: en }
+life: { start: { year: -620000000, doubt: 30000000 } }
+parent: block:cosmos/capella
+place:
+  orbit:
+    radius: 5.461e10
+    eccentricity: 0.00089
+    nearest: 128.249
+    period: 104.02128 days
+    zero: 1990-09-13 02:00
+    lean: { by: 99.178, toward: 14.502 }
+frame:
+  turn: { period: 104 days, zero: 2000-01-01 12:00 }
+rank: 72
+flow:
+  - { date: -100000000, pace: 100000000 years }
+  - { date: "2026-01-01 00:00", pace: 5 days }
+evidence:
+  - { source: block:cosmos/known-stars, sure: measured }
+  - { source: block:cosmos/known-stars, sure: worked out, facts: [life] }
+
+---
+part: body
+of: block:cosmos/capella-aa
+phases:
+  - { radius: 8.334e9, look: star, material: plasma, light: { watts: 2.49e28, kelvin: 4970 } }
+evidence: [{ source: block:cosmos/known-stars, sure: measured }]
+
+---
+# It is still swelling. It turns once in eight and a half days.
+thing: block:cosmos/capella-ab
+names:
+  - { name: Capella Ab, language: en }
+life: { start: { year: -620000000, doubt: 30000000 } }
+parent: block:cosmos/capella
+place:
+  orbit:
+    radius: 5.6499e10
+    eccentricity: 0.00089
+    nearest: -51.751
+    period: 104.02128 days
+    zero: 1990-09-13 02:00
+    lean: { by: 99.178, toward: 14.502 }
+frame:
+  turn: { period: 8.5 days, zero: 2000-01-01 12:00 }
+rank: 70
+flow:
+  - { date: -100000000, pace: 100000000 years }
+  - { date: "2026-01-01 00:00", pace: 1 day }
+evidence:
+  - { source: block:cosmos/known-stars, sure: measured }
+  - { source: block:cosmos/known-stars, sure: worked out, facts: [life] }
+
+---
+part: body
+of: block:cosmos/capella-ab
+phases:
+  - { radius: 6.143e9, look: star, material: plasma, light: { watts: 2.81e28, kelvin: 5730 } }
+evidence: [{ source: block:cosmos/known-stars, sure: measured }]
+
+---
+# Six stars that go round each other. The brightest of them is drawn here, with the light of the two brightest pairs.
+thing: block:cosmos/castor
+names:
+  - { name: Castor, language: en }
+life: { start: { year: -290000000, doubt: 30000000 } }
+parent: block:cosmos/near-stars
+place: { point: [4.4452e17, 1.0946e17, 8.1511e16] }
+rank: 68
+flow:
+  - { date: -100000000, pace: 100000000 years }
+  - { date: "2026-01-01 00:00", pace: 2 days }
+evidence:
+  - { source: block:cosmos/known-stars, sure: measured }
+  - { source: block:cosmos/known-stars, sure: worked out, facts: [life] }
+
+---
+part: body
+of: block:cosmos/castor
+phases:
+  - { radius: 1.453e9, look: star, material: plasma, light: { watts: 1.9e28, kelvin: 9900 } }
+evidence: [{ source: block:cosmos/known-stars, sure: measured }]
+
+---
+# The red eye of the Bull. It is an old giant, 45 times as wide as the Sun.
+thing: block:cosmos/aldebaran
+names:
+  - { name: Aldebaran, language: en }
+life: { start: { year: -6400000000, doubt: 1100000000 } }
+parent: block:cosmos/near-stars
+place: { point: [5.6411e17, -2.827e17, -6.0394e16] }
+frame:
+  turn: { period: 520 days, zero: 2000-01-01 12:00 }
+rank: 78
+flow:
+  - { date: -100000000, pace: 100000000 years }
+  - { date: "2026-01-01 00:00", pace: 30 days }
+evidence:
+  - { source: block:cosmos/known-stars, sure: measured }
+  - { source: block:cosmos/known-stars, sure: worked out, facts: [life] }
+
+---
+part: body
+of: block:cosmos/aldebaran
+phases:
+  - { radius: 3.138e10, look: star, material: plasma, light: { watts: 5.91e28, kelvin: 3900 } }
+evidence: [{ source: block:cosmos/known-stars, sure: measured }]
+
+---
+# The heart of the Lion. It turns once in 16 hours, nearly fast enough to be torn apart.
+thing: block:cosmos/regulus
+names:
+  - { name: Regulus, language: en }
+life: { start: { year: -1000000000, doubt: 200000000 } }
+parent: block:cosmos/near-stars
+place: { point: [4.4706e17, 6.0246e17, 6.0866e15] }
+frame:
+  turn: { period: 15.9 hours, zero: 2000-01-01 12:00 }
+rank: 72
+flow:
+  - { date: -100000000, pace: 100000000 years }
+  - { date: "2026-01-01 00:00", pace: 2 hours }
+evidence:
+  - { source: block:cosmos/known-stars, sure: measured }
+  - { source: block:cosmos/known-stars, sure: worked out, facts: [life] }
+
+---
+part: body
+of: block:cosmos/regulus
+phases:
+  - { radius: 2.929e9, flat: 0.235, look: star, material: plasma, light: { watts: 5.53e28, kelvin: 12500 } }
+evidence: [{ source: block:cosmos/known-stars, sure: measured }]
+
+---
+# The hottest and brightest of them all, and one of the flattest stars that are known.
+thing: block:cosmos/achernar
+names:
+  - { name: Achernar, language: en }
+life: { start: { year: -63000000, doubt: 10000000 } }
+parent: block:cosmos/near-stars
+place: { point: [-2.4109e17, -6.2495e17, -1.1317e18] }
+frame:
+  turn: { period: 37.25 hours, zero: 2000-01-01 12:00 }
+rank: 74
+flow:
+  - { date: -10000000, pace: 10000000 years }
+  - { date: "2026-01-01 00:00", pace: 4 hours }
+evidence:
+  - { source: block:cosmos/known-stars, sure: measured }
+  - { source: block:cosmos/known-stars, sure: worked out, facts: [life] }
+
+---
+part: body
+of: block:cosmos/achernar
+phases:
+  - { radius: 6.373e9, flat: 0.26, look: star, material: plasma, light: { watts: 4.08e29, kelvin: 15000 } }
+evidence: [{ source: block:cosmos/known-stars, sure: measured }]

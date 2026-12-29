@@ -59,7 +59,7 @@ export function markAt(name: string, at: Spot, more: Partial<ThingSeen> = {}): T
 }
 
 export function lampAt(name: string, at: Spot, radius: number, more: Partial<Lamp> = {}): Lamp {
-  return { thing: `block:hand/${name}`, at, radius, watts: 1, kelvin: 6000, shows: 1, ...more };
+  return { thing: `block:hand/${name}`, at, radius, watts: 1, kelvin: 6000, shows: 1, glares: 1, ...more };
 }
 
 export function orbitOf(name: string, at: Spot, [out, along]: readonly [Spot, Spot]): OrbitSeen {
