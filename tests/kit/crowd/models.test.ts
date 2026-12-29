@@ -8,6 +8,7 @@ import { KINDS, modelsForChip } from '../../../kit/templates/crowd/models.ts';
  */
 
 const BYTES_A_ROW = 16;
+const ROWS_A_FACE = 3;
 const { rows, most } = modelsForChip();
 const view = new DataView(rows.buffer, rows.byteOffset, rows.byteLength);
 const word = (row: number, at: number) => view.getUint32(row * BYTES_A_ROW + 4 * at, true);
@@ -19,6 +20,12 @@ type Reach = readonly [least: number, most: number];
 /** The four corners of a face, in metres. */
 function cornersOf(row: number): readonly Corner[] {
   const at = (which: number) => view.getInt16(row * BYTES_A_ROW + 2 * which, true) / 256;
+  return [0, 3, 6, 9].map((first): Corner => [at(first), at(first + 1), at(first + 2)]);
+}
+
+/** Which way the shape looks at each corner of a face. */
+function waysOf(row: number): readonly Corner[] {
+  const at = (which: number) => view.getInt8((row + 2) * BYTES_A_ROW + which) / 127;
   return [0, 3, 6, 9].map((first): Corner => [at(first), at(first + 1), at(first + 2)]);
 }
 
@@ -44,7 +51,7 @@ function shapesOf(first: number): { far: 0 | 1 | 2; high: number; faces: readonl
   return Array.from({ length: KINDS }, (_, kind) => first + 1 + kind).flatMap((row) => {
     return ([0, 1, 2] as const).map((far) => {
       const [begins, many] = [word(row, far) % 2 ** 20, Math.floor(word(row, far) / 2 ** 20)];
-      const faces = Array.from({ length: many }, (_, at) => begins + 2 * at);
+      const faces = Array.from({ length: many }, (_, at) => begins + ROWS_A_FACE * at);
       return { far, high: 1 + Math.floor(word(row, 3) / 2 ** 24) / 256, faces };
     });
   });
@@ -70,7 +77,7 @@ describe.each(goers)('$name', ({ look, first, measures, foam = 0 }) => {
     for (const { far, faces } of shapes) {
       expect(faces.length).toBeGreaterThan(0);
       expect(faces.length).toBeLessThanOrEqual(most[look]?.[far] ?? 0);
-      expect(((faces.at(-1) as number) + 2) * BYTES_A_ROW).toBeLessThanOrEqual(rows.byteLength);
+      expect(((faces.at(-1) as number) + ROWS_A_FACE) * BYTES_A_ROW).toBeLessThanOrEqual(rows.byteLength);
     }
   });
 
@@ -92,6 +99,11 @@ describe.each(goers)('$name', ({ look, first, measures, foam = 0 }) => {
       }
       // The eye looks down, so it never sees an underside, and none is drawn in vain.
       expect(out[2] / area).toBeGreaterThan(-0.75);
+      // What is round is lit as if it had no faces. It still looks out of each of them.
+      for (const way of waysOf(row)) {
+        expect(Math.hypot(...way)).toBeCloseTo(1, 1);
+        expect(dot(way, out) / area).toBeGreaterThan(0);
+      }
     }
   });
 

@@ -6,7 +6,7 @@ import type { PinnedBrowser } from '../../tools/browser/browser.ts';
 import type { How } from '../../tools/prove/page/drawer.ts';
 import { cooked } from '../cook/cooked.ts';
 import { apart, meanWhere, mostBetween, type Pixels } from '../specimen/pictures.ts';
-import { worldOfMatter } from '../worlds/worlds.ts';
+import { withReach, worldOfMatter } from '../worlds/worlds.ts';
 import { type DrawnWorld, openDrawing } from './drawn.ts';
 import { startBrowser } from './kept.ts';
 
@@ -25,7 +25,8 @@ let firstView: View;
 /** The reach of the first sample, in metres. */
 let reach: number;
 beforeAll(async () => {
-  const whole = await cooked(worldOfMatter('wall'));
+  // The place says how far it reaches, as a brick in a wall does. So it is at the centre of all these pictures.
+  const whole = await cooked(withReach(worldOfMatter('wall'), 'block:wall/spot', 0.5));
   firstView = whole.world.release.firstView;
   reach = whole.block.specimen('block:matter/brick/block').reach;
   browser = await startBrowser(resolve(import.meta.dirname, '../..'));
@@ -70,6 +71,16 @@ describe('from the ground into the brick', { timeout: PATIENCE }, () => {
     expect(r).toBeLessThan(0.6 * red);
     expect(r).toBeGreaterThan(g);
     expect(g).toBeGreaterThan(b);
+  });
+
+  test('the ground is the same for whoever chose the ball, and not the place on it', async () => {
+    const angles = { ...firstView.angles, ground: [20, 30] } as const;
+    for (const width of [100, 40]) {
+      const place = await drawn(width);
+      const ball = await drawn(width, { chosen: 'block:wall/ball', pin: { follows: 'body' }, angles });
+      expect(Math.min(...meanWhere(() => true, place, SIZE)), `${width} reaches`).toBeGreaterThan(20);
+      expect(mostBetween(place, ball, SIZE), `${width} reaches`).toBeLessThan(3);
+    }
   });
 
   test('a hand turns the brick', async () => {

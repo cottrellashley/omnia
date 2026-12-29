@@ -94,6 +94,8 @@ const CLOSES = [9, 3] as const;
 const LEFT = [3.9, 2.6] as const;
 const LIT_ALONE = [4.6, 2.4] as const;
 const TURNS = [3, 1.8] as const;
+/** The width at which that begins, as a share of the one at which the sample begins to show. */
+export const TURNS_FROM = TURNS[0] / OPENS;
 /** What is drawn in ink and colour round it goes over to what a camera sees. */
 const TURNS_NATURAL = [36, 8] as const;
 /** A light that stands lower over the surface than this counts for less, as a sine. From behind it does not count at all. */

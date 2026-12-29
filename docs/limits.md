@@ -135,7 +135,7 @@ The brain keeps to these, and the memory on the chip is laid out for them ([D-01
 
 - A picture names up to 4,096 cells of swarms, and lays out up to 524,288 of their members, 64 at a time. They take 17 MB on the chip.
 - Up to 8 things in a picture have something strewn round them, with up to 32 swarms, and 48 swarms and clouds together.
-- Up to 8 webs in a picture show their gas. A line of sight goes through each of them in 20 steps, at half of the size of the picture, and reads three cubes at each step. The two cubes that hold the threads take 16.8 MB, from the first picture on that shows such gas ([D-0123](decisions/0123-the-gas-of-a-web-is-one-cloud.md)).
+- Up to 8 webs in a picture show their gas. A line of sight goes through each of them in 20 steps, at half of the size of the picture, and reads three cubes at each step. The two cubes that hold the threads take 16.8 MB, from the first plan on that has such gas in it. They are worked out in 128 pieces, one in each picture of a run ([D-0123](decisions/0123-the-gas-of-a-web-is-one-cloud.md)).
 - Up to 8 balls in a picture have rings, with up to 24 rings and 4 lamps for each ([D-0180](decisions/0180-how-rings-are-drawn.md)). What is narrower than 1/720 of the short side of the picture is left out.
 - A line of sight goes through a cloud in 64 steps at most, at half of the size of the picture.
 
@@ -146,6 +146,7 @@ The stage that draws the ground keeps to these, and the memory on the chip is la
 - A picture looks through up to 8,192 rows of cars, boats, lamps and people, with up to eight of them in a row. Those that it finds take 4 MB on the chip. Where a place has more, the smallest things are left out.
 - A crowd can be one of 16 sorts.
 - From 48 pixels on a thing has its shape for close by, and below 9 pixels its simplest one.
+- From 280 pixels on a crown shows its leaves one by one, and at 420 all of them ([D-0137](decisions/0137-what-is-there-by-the-many-close-by.md)). There is room for 1,024 trees that are so close. A crown keeps up to 8,192 leaves, which take 1.5 MB on the chip for all twelve crowns.
 
 ## The trials
 
@@ -198,6 +199,7 @@ In another picture it is the same share of the short side. So in a small picture
 | The join between the stars and the ground | At a width of 45 radii of the body. Its disc is then 32 pixels across in a picture 720 pixels high |
 | The way in to a thing from what lies round it | The middle of the picture goes from the one to the other between 4 times and 1 times the distance between them. The top starts to turn with it, and is done at a 32nd of that distance |
 | A sample of matter that opens in what it lies in | It begins to show at a width of 45 times its reach, or of 18 times where it was cut out of a surface as one block. It hides all of that at 2.2 times. It never begins before what it lies in has hidden the last one |
+| What lies under the middle of a picture, to go into it | It is asked for from a width of 20 m. So its first sample has a reach of 0.44 m or less. Whoever crosses more than a 50th of the picture in the shortest time for which anything still shows is passed by |
 | The loop that samples of matter move on | 12 s from one beat to the next |
 | What stands in front of the chosen thing | It shows whole up to 1 width of the picture in front, and is gone from 4 widths in front |
 | What the eye would fly into | It shows whole from 6 of its radii from the eye, and is gone at 1.5. It goes clear in full where the way of the eye passes within 1 radius of its middle, and not at all from 2 radii on. That counts in full once it lies 0.33 of its radius before the middle of the picture |

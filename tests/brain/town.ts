@@ -5,20 +5,25 @@ import type { PageName, StaysHeader } from '../../contract/pages.ts';
 import { compassAt, pairOf } from '../../contract/plane.ts';
 import type { Tile } from '../../contract/tiles.ts';
 import { axesOver } from '../../contract/tilt.ts';
+import type { View } from '../../contract/view.ts';
 import type { Standing } from '../../cook/lives/standing.ts';
 import type { BallSeen } from '../../engine/brain/globe.ts';
+import { type StaysRead, staysRead } from '../../engine/brain/lives.ts';
+import { staysAsked } from '../../engine/brain/standing.ts';
 import { keyOf } from '../../engine/load/fetching.ts';
-import type { Known } from '../../engine/plan/known.ts';
+import type { Known, StaysHeld } from '../../engine/plan/known.ts';
 import type { Spot } from '../../engine/plan/plan.ts';
 import { opened } from '../cook/loader.ts';
 import { cookedLives, type Told, toldBy } from '../cook/stays.ts';
 import { MIDDLE, RADIUS, type Spot as SpotInTown, TOWN_RELEASE, wayTo } from '../cook/town.ts';
+import { heldStays } from './cooked.ts';
+import { WINDOW } from './views.ts';
 
 /** The body that the town stands on. It is the only thing there is. */
 export const BALL: Id = 'block:town/ball';
 
 /** A page of what stands in the town, and what its table tells. */
-export interface PageOfTown {
+export interface PageOfTown extends StaysHeld {
   readonly header: StaysHeader;
   readonly stays: Stays;
   readonly told: readonly Told[];
@@ -39,7 +44,8 @@ export async function townOnBall(standing: readonly Standing[]): Promise<TownOnB
   const opens = files.map(async ({ name, file }) => {
     const page = await opened(shelf, name);
     if (!('stays' in page)) throw new Error('This is no page of stays.');
-    return [name, { ...page, told: toldBy(page.header, page.stays), bytes: file.length }] as const;
+    const told = toldBy(page.header, page.stays);
+    return [name, { ...heldStays(page), told, bytes: file.length }] as const;
   });
   const pages = new Map<PageName, PageOfTown>(await Promise.all(opens));
   const entries = new Map(directory.map(({ address, entries: [entry] }) => [keyOf({ address }), entry]));
@@ -118,4 +124,9 @@ export function ballFrom(outside: Outside, look: Look): BallSeen {
     gone: 1,
     pictured: 1,
   };
+}
+
+/** What a picture reads of all that stands on some balls. */
+export function readOf(known: Known, view: View, balls: readonly BallSeen[]): StaysRead {
+  return staysRead(known, view.date, staysAsked(known, view, WINDOW, balls));
 }

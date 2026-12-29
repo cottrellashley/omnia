@@ -3,6 +3,9 @@ import { expect } from 'vitest';
 import type { Id } from '../../contract/names.ts';
 import { compassAt, type Offset, pairOf, wayTo } from '../../contract/plane.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
+import type { View } from '../../contract/view.ts';
+import type { World } from '../../contract/world.ts';
+import { groundsOn } from '../../cook/ground/lying.ts';
 import type { Plan } from '../../engine/plan/plan.ts';
 import type { PinnedBrowser } from '../../tools/browser/browser.ts';
 import { type Cooked, coarser, cooked } from '../cook/cooked.ts';
@@ -18,9 +21,11 @@ import { seenFromAbove } from './straight.ts';
  * pictures are laid over each other that differ in one thing alone, and then all that differs in them comes from that.
  */
 
-const WINDOW = { width: 400, height: 300 };
+export const WINDOW = { width: 400, height: 300 };
 /** So many metres the short side shows. */
 const WIDTH = 90;
+/** The eye leans back as far as it does in a picture of a quarter of that. */
+const LEANS = { from: WIDTH / 2, to: WIDTH / 4 };
 
 /** The colours of a picture, four bytes for each pixel, row by row from the top. */
 export type Picture = Uint8Array;
@@ -36,19 +41,33 @@ export class TownFromAbove {
     this.#drawn = drawn;
   }
 
-  static async open(browser: PinnedBrowser): Promise<TownFromAbove> {
-    const whole = await cooked(seenFromAbove(coarser(tinyWorld('one'), 16), WIDTH));
+  /** The town as its recipes have it, or with something changed in them. */
+  static async open(
+    browser: PinnedBrowser,
+    changed: (world: World) => World = (world) => world,
+  ): Promise<TownFromAbove> {
+    const whole = await cooked(changed(seenFromAbove(coarser(tinyWorld('one'), 16), WIDTH, LEANS)));
     return new TownFromAbove(whole, await openDrawing(browser, whole, WINDOW));
   }
 
-  /** The plan of a picture that looks straight down on a place of the town, wherever its plate has carried that by then. */
-  planAt(place: Offset, date: ExactDate): Plan {
+  /**
+   * The plan of a picture that looks straight down on a place of the town, wherever its plate has carried that by then. In
+   * a picture that is so narrow that the eye leans, `up` says how high over the ground the middle of the picture lies.
+   */
+  planAt(place: Offset, date: ExactDate, width = WIDTH, up = 0): Plan {
+    return this.#drawn.planOf(this.viewAt(place, date, width, up));
+  }
+
+  /** The view of that picture, as far as it is not the first view of its world. */
+  viewAt(place: Offset, date: ExactDate, width = WIDTH, up = 0): Pick<View, 'angles' | 'width' | 'date'> {
     const { block, ground, middle, radius } = this.laid;
     const { parent, place: town } = block.thing(ground.of);
     const plate = town && 'ground' in town ? town.plate : undefined;
     const atRest = side(pairOf(wayTo(compassAt(middle), place, radius)));
     const seen = inDegrees(carried(this.whole.world, parent as Id, atRest, plate, date));
-    return this.#drawn.planOf({ angles: { stars: [0, 0], ground: seen }, width: WIDTH, date });
+    const lying = groundsOn(block, parent as Id).find((lying) => lying.ground === ground);
+    const height = (lying?.heightAt(place) ?? 0) + up;
+    return { angles: { stars: [0, 0], ground: seen, height }, width, date };
   }
 
   /** A day of some year, by the hour that has the lamp highest over the town. */
@@ -101,4 +120,27 @@ export function colourAt(picture: Picture, [east, north]: Offset, middle: Offset
   const y = Math.floor(height / 2 - ((north - middle[1]) / WIDTH) * height);
   const at = 4 * (y * width + x);
   return [picture[at] as number, picture[at + 1] as number, picture[at + 2] as number];
+}
+
+/**
+ * The colours of a square round the middle of a picture, in so many cells to each side. It is as wide as this share of the
+ * height of the picture.
+ */
+export function cellsOf(picture: Picture, share: number, cells: number): readonly (readonly number[])[] {
+  const { width, height } = WINDOW;
+  const side = (share * height) / cells;
+  return Array.from({ length: cells ** 2 }, (_, cell) => {
+    const from = [
+      width / 2 + ((cell % cells) - cells / 2) * side,
+      height / 2 + (Math.floor(cell / cells) - cells / 2) * side,
+    ];
+    const [left, top] = from.map(Math.round) as [number, number];
+    const across = Math.round(side);
+    const sum = [0, 0, 0];
+    for (let pixel = 0; pixel < across ** 2; pixel += 1) {
+      const at = 4 * ((top + Math.floor(pixel / across)) * width + left + (pixel % across));
+      for (const part of sum.keys()) sum[part] = (sum[part] as number) + (picture[at + part] as number);
+    }
+    return sum.map((all) => all / across ** 2);
+  });
 }
