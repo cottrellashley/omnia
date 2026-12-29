@@ -11,6 +11,10 @@ const DEEP_FURROW = vec2f(0.021, 0.0050);
 const UPPER_SKIN = 0.087;
 // How wide a plate is that comes off it.
 const PLATE = 0.038;
+// How thick a bundle of threads is right under the surface, and how much thicker the bundles get for each millimetre further
+// down.
+const THIN_BUNDLE = 0.013;
+const THICKER = 0.060;
 
 // Where a pore lies: one to each field of a net, or none.
 struct Pore {
@@ -145,9 +149,10 @@ fn cut_skin(speck: Speck, is_alive: f32) -> Looked {
   let up = vec3f(0, 0, 1);
   let wave = hills(vec3f(along / 0.62, deep / 0.62, 3.3), pixel / 0.62);
 
-  // The bundles run in waves, and get thicker further down.
-  let thick = mix(0.017, 0.052, smoothstep(0.12, 0.55, deep));
-  let over = (deep + 0.032 * wave.w) / thick;
+  // The bundles run in waves, and get thicker further down. How many of them lie above a place follows from that, so that no
+  // two of them ever meet in a ring.
+  let thick = THIN_BUNDLE + THICKER * deep;
+  let over = log(1 + THICKER / THIN_BUNDLE * max(deep + 0.030 * wave.w, -0.1)) / THICKER;
   let strand = strand_at(over, along / 0.44, pixel / thick, 17);
   let shows = smoothstep(1.0, 0.35, pixel / thick);
   let hair = 0.5 + 0.5 * sin(TURN * (over * 7.3 + 0.35 * sin(along / 0.021)));
