@@ -343,7 +343,7 @@ things:
     high: { least: 2, most: 12 }
     wide: { least: 0.8, most: 4 }
     coldest: { least: 5, most: 30 }
-    rain: { least: 60, most: 600 }
+    rain: { least: 40, most: 600 }
 
   # Bushes.
   - name: first bush
@@ -408,7 +408,7 @@ things:
     high: { least: 0.3, most: 1.1 }
     wide: { least: 0.3, most: 0.9 }
     warmest: { least: 9, most: 60 }
-    rain: { least: 60, most: 12000 }
+    rain: { least: 40, most: 12000 }
   - name: cotton grass
     look: tussock
     material: leaf
@@ -417,7 +417,7 @@ things:
     high: { least: 0.15, most: 0.5 }
     wide: { least: 0.2, most: 0.5 }
     warmest: { least: 1, most: 12 }
-    rain: { least: 100, most: 12000 }
+    rain: { least: 40, most: 12000 }
   - name: quillwort
     look: tussock
     material: leaf
