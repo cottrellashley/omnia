@@ -14,6 +14,10 @@ The first collection covers seven documented days. The hour is chosen for daylig
 - **Read** opens a pinned Page. **Read next** connects dates across accounts. The arrows above the map travel between dates. **Return** restores the view from before the first intentional visit in this session. **Hide History** leaves the current view and the book intact. Return is unavailable after a reload until another visit.
 - A shareable link keeps the selected collection visible with `?history=on` and a pinned article or episode with `page=`. The engine still owns the hash. Figure choices, the previous world and the reading trail stay local to the visit.
 
+### Visiting from a sample
+
+A street or brick can disappear on the date of an earlier event. For a visit back in time from below the map range on Earth, [the visit plan](../../apps/omnia/history/chronicle.ts) pauses the clock and flies at the departure date. Only a later settled picture of the requested body, angles and width can trigger the date change. The caller supplies that picture with the action. A manual world move, a replacement visit, Return or Hide discards the pending date. A map that never settles cannot confirm arrival. Return restores the original view directly.
+
 ## Give the next author a small job
 
 1. In [the records](../../apps/omnia/history/records.ts), give the subject an id, kind, title, lead, question, account, named sources and related subject ids. The [types](../../apps/omnia/history/types.ts) are the checklist. An idea can stop here.

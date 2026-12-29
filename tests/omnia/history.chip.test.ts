@@ -19,13 +19,18 @@ const START = `
   document.body.replaceChildren(universe);
   universe.replaceChildren(trigger);
   trigger.hidden = false;
-  const actions = [], reads = [];
-  const view = historyView(gregorian('2000-01-01').value, a => actions.push(a), id => reads.push(id));
+  const actions = [], reads = [], replies = [];
+  const view = historyView(gregorian('2000-01-01').value, (a,answer) => { actions.push(a); if (answer) replies.push(answer.picture); }, id => reads.push(id));
   trigger.onclick = view.menu;
-  globalThis.visit = { view, actions, reads };
+  globalThis.visit = { view, actions, reads, replies };
 `;
 
-declare const visit: { view: ReturnType<typeof historyView>; actions: Action[]; reads: string[] };
+declare const visit: {
+  view: ReturnType<typeof historyView>;
+  actions: Action[];
+  reads: string[];
+  replies: number[];
+};
 const size = { width: 1200, height: 760 };
 let browser: PinnedBrowser;
 let address: string;
@@ -56,7 +61,12 @@ const philadelphia: Pair = [-75.16, 39.95];
 const farm: Pair = [-73.64, 43.01];
 
 /** A north-up globe centred on the specified point. Only a new notice can move a mark or change its date. */
-async function show(date: string, ground = philadelphia, width = 6_400_000): Promise<View> {
+async function show(
+  date: string,
+  ground = philadelphia,
+  width = 6_400_000,
+  settled: Shown['settled'] = 'yes',
+): Promise<View> {
   const view: View = {
     release: 'cosmos',
     chosen: earth,
@@ -74,7 +84,7 @@ async function show(date: string, ground = philadelphia, width = 6_400_000): Pro
   const shown: Shown = {
     picture: ++picture,
     view,
-    settled: 'yes',
+    settled,
     chosen: { about: earth, state: 'there' },
     quality: { across: size.width, down: size.height, pictures: 60 },
     pace: STILL,
@@ -171,4 +181,50 @@ test('the date controls travel, Return restores the original view and Hide leave
   expect(await page.isVisible('#historical-places')).toBe(false);
   expect(await page.getAttribute('#history', 'aria-pressed')).toBe('false');
   expect(await actions()).toEqual([]);
+});
+
+test('a visit from inside a sample leaves it at its own date and changes time only on arrival', async () => {
+  const { page } = opened;
+  const today = '2026-09-22';
+  const begin = async () => {
+    await show(today, philadelphia, 0.001);
+    await page.evaluate(() => visit.view.visit('freemans-farm'));
+    expect(await actions()).toEqual([
+      { pace: STILL },
+      { pick: 'nothing' },
+      { fly: { place: { on: earth, at: farm, width: 720_000 } } },
+    ]);
+  };
+  await begin();
+  await show(today, farm, 2400);
+  await show(today, philadelphia, 720_000);
+  await show(today, farm, 720_000, 'on its way');
+  await show(today, farm, 720_000, 'still coarse');
+  expect(await actions()).toEqual([]);
+  await show(today, farm, 720_000);
+  expect(await actions()).toEqual([
+    { date: { day: day('1777-09-19'), nanoseconds: 17 * 3_600_000_000_000 } },
+  ]);
+  expect(await page.evaluate(() => visit.replies)).toEqual([picture]);
+  await show(today, farm, 720_000);
+  expect(await actions()).toEqual([]);
+  await begin();
+  await page.evaluate(() => visit.view.interrupt());
+  await show(today, farm, 720_000);
+  expect(await actions()).toEqual([]);
+  await begin();
+  await page.getByRole('button', { name: 'Hide History' }).click();
+  await show(today, farm, 720_000);
+  expect(await actions()).toEqual([]);
+});
+
+test('a visit from before an event establishes its date before asking for a place on Earth', async () => {
+  await show('1300-01-01', philadelphia, 0.001);
+  await opened.page.evaluate(() => visit.view.visit('freemans-farm'));
+  expect(await actions()).toMatchObject([
+    { pace: STILL },
+    { pick: 'nothing' },
+    { date: { day: day('1777-09-19') } },
+    { fly: { place: { on: earth, at: farm } } },
+  ]);
 });

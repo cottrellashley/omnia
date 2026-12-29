@@ -10,7 +10,7 @@ Last updated: 29 December 2026.
 
 ## Now
 
-[Pages](handoff/pages.md) opens beside the universe. It can follow the view or keep an article open. Taking the book full screen preserves the size of the view behind it. Four science lessons, Franklin, Saratoga and Alliances share a searchable library. Try the seasons figure or the two seals of the 1778 treaty.
+[Pages](handoff/pages.md) opens beside the universe. It can follow the view or keep an article open. Taking the book full screen preserves the size of the view behind it. Four science lessons, Franklin, Saratoga and Alliances share a searchable library. Try the seasons figure or the two seals of the 1778 treaty. From a brick, a History visit pulls back to the map before changing the date.
 
 | | |
 |---|---|
