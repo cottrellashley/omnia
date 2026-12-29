@@ -33,22 +33,35 @@ export function recipesOf({ path, text }: RecipeFile): Told[] {
   return recipes.map(({ given }) => (given ?? {}) as Told);
 }
 
-/** The files of a world, with others in the place of all the recipes that are about the same as any in those. */
+/**
+ * The files of a world, with others in the place of all the recipes that are about the same as any in those. A thing keeps
+ * what only the world tells of it, for the world may have learned to tell more since the others were written.
+ */
 export function withOthers(files: readonly RecipeFile[], others: readonly RecipeFile[]): RecipeFile[] {
   const given = others.flatMap(recipesOf);
   const subjects = new Set(given.map(subjectOf));
   const words = new Set(
     given.map((recipe) => `${recipe.part === undefined ? Object.values(recipe)[0] : recipe.of}`),
   );
+  const things = new Map<string, Told>();
   const kept = files.flatMap((file): RecipeFile[] => {
     // To take apart a file takes time, and most of them never speak of any of these.
     if (![...words].some((word) => file.text.includes(word))) return [file];
     const recipes = recipesOf(file);
     const left = recipes.filter((recipe) => !subjects.has(subjectOf(recipe)));
     if (left.length === recipes.length) return [file];
+    for (const recipe of recipes) if (recipe.thing !== undefined) things.set(subjectOf(recipe), recipe);
     return left.length === 0 ? [] : [fileOf(file.path, left)];
   });
-  return [...kept, ...others];
+  const filled = others.map((file) => {
+    const recipes = recipesOf(file);
+    if (!recipes.some((recipe) => things.has(subjectOf(recipe)))) return file;
+    return fileOf(
+      file.path,
+      recipes.map((recipe) => ({ ...things.get(subjectOf(recipe)), ...recipe })),
+    );
+  });
+  return [...kept, ...filled];
 }
 
 /**

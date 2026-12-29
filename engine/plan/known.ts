@@ -7,21 +7,33 @@ import type { Carrier } from '../../contract/places.ts';
 import type { Release } from '../../contract/release.ts';
 import type { Tile } from '../../contract/tiles.ts';
 import type { WayDown } from '../../contract/way-down.ts';
+import type { ShapeOnGround } from './shapes.ts';
 
 /** A page that says what is there: that of a thing in the directory, or the one with all that lies in a thing. */
 export type PageOfThings = { readonly directory: PageAddress } | { readonly outsides: PageName };
 
-/** What the brain has to know of a page with some of what stands on the ground. The rest of it lies on the chip. */
+/** What the brain has to know of a page with some of what stands on the ground. Its faces and its rows lie on the chip. */
 export interface StaysHeld {
   readonly header: Pick<StaysHeader, 'base' | 'entries'>;
-  readonly stays: Pick<Stays, 'dates'>;
+  readonly stays: Pick<Stays, 'dates' | 'table'>;
+  /** For each row of its table how far the furthest part of that stay lies from its place, along the ground, in metres. */
+  readonly far: Float32Array<ArrayBuffer>;
+  /** And how high it reaches over that place at most. What only covers the ground has 0. */
+  readonly high: Float32Array<ArrayBuffer>;
+  /**
+   * What stands in a row, for whoever asks what a line meets there. A page has hundreds of rows and a line comes near a few
+   * of them, so each is unpacked when it is first asked about.
+   */
+  shapeOf(row: number): ShapeOnGround | undefined;
 }
 
-/** What the brain has to know of a page with the heights of a tile. The numbers themselves lie on the chip. */
+/** What the brain has to know of a page with the heights of a tile. */
 export interface HeightsHeld {
   readonly header: Pick<HeightsHeader, 'step' | 'lowest'>;
   /** The largest number on it. */
   readonly most: number;
+  /** All of them, as `contract/heights.ts` has them. The chip has the same. */
+  readonly numbers: Uint16Array<ArrayBuffer>;
 }
 
 /**

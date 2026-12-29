@@ -433,8 +433,9 @@ phases:
 evidence: [{ source: block:cosmos/run-of-small-worlds, sure: example }]
 
 ---
-# It goes round as far from the Sun as the Earth does, on a circle that leans against the Earth's. The two circles cross, and
-# on the day of the impact both worlds come to one crossing. It falls into the Earth and is never seen to stop.
+# It goes round as far from the Sun as the Earth is where they meet, on a circle that leans against the way of the Earth. The
+# two ways cross, and on the day of the impact both worlds come to one crossing. It falls into the Earth and is never seen to
+# stop.
 thing: block:cosmos/theia
 names:
   - { name: Theia, language: en }
@@ -444,10 +445,10 @@ life:
 parent: block:cosmos/solar-system
 place:
   orbit:
-    radius: 149602500000
+    radius: 148295000000
     period: 366.7173925 days
-    zero: "-4519000001-07-22 20:19:25"
-    lean: { by: 8, toward: 38.889486 }
+    zero: "-4519000001-07-24 09:47:07"
+    lean: { by: 8, toward: 37.357112 }
 becomes: block:cosmos/earth
 rank: 80
 evidence:
@@ -583,5 +584,5 @@ life:
   start: { from: -4560000000, to: -4467000000, best: -4507300000 }
   end: { from: -4560000000, to: -4466000000, best: -4506300000 }
 where: { thing: block:cosmos/solar-system }
-rank: 55
+rank: 57
 evidence: [{ source: block:cosmos/giants-jump, sure: disputed }]

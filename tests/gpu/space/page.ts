@@ -21,24 +21,32 @@ export interface SpacePage {
   layOut(seen: SpaceSeen, sight: Sight): Promise<LaidOut>;
   /**
    * Has the stage draw into the dark, and gives the light of each pixel, row by row from the top left: red, green, blue,
-   * and a fourth number, in 4 bytes each. A wall may stand over the left half of the picture, as deep as is said. Other
-   * pictures can come before it, and then it follows them, with so many `aSecond`. The stage has to say whether it took a
-   * part of its glow from there.
+   * and a fourth number, in 4 bytes each.
    */
-  draw(
-    seen: SpaceSeen,
-    sight: Sight,
-    wall?: number,
-    before?: readonly Before[],
-    aSecond?: number,
-    leansBack?: boolean,
-  ): Promise<string>;
+  draw(seen: SpaceSeen, sight: Sight, how?: How): Promise<string>;
   /** What each of the four patterns of the billows holds, each time that their cube is halved. */
   billows(): Promise<readonly (readonly Strays[])[]>;
-  /** What some pixels of the two cubes hold that say where the threads of a web lie and where its knots do. */
+  /**
+   * What some pixels of the two cubes hold that say where the threads of a web lie and where its knots do. The cubes are
+   * worked out so many `pieces` at a time, and there are none before the last of them is done.
+   */
   threads(
     places: readonly (readonly [number, number, number])[],
+    pieces: number,
   ): Promise<readonly (readonly [Pixel, Pixel])[]>;
+}
+
+/** What a picture is drawn with, where that is not left to the page. */
+export interface How {
+  /** How deep a wall lies that stands over the left half of the picture. */
+  readonly wall?: number;
+  /** Pictures that come before it. Then it follows them, with so many `aSecond`. */
+  readonly before?: readonly Before[];
+  readonly aSecond?: number;
+  /** Whether the stage has to say of all that follow that they took a part of their glow from the picture before. */
+  readonly leansBack?: boolean;
+  /** Whether the stage is a new one, which has drawn nothing yet. */
+  readonly anew?: boolean;
 }
 
 /** A picture that comes before the one that is looked at. */
@@ -84,12 +92,14 @@ const laying = onOneChip(async (chip, sight) => {
   const lens = makeBufferPool(chip, 'lens', { slots: 1, bytes: 16, usage: UNIFORM });
   return { lens, members: await buildMembers(chip, sight, lens.at(0)) };
 });
-const drawing = onOneChip(async (chip, sight) => ({
-  stage: await buildSpace(chip, sight, LIGHT),
-  wall: await buildShader(chip, 'tests/gpu/space/wall.wgsl', wallCode),
-}));
+const drawingAnew = () => {
+  return onOneChip(async (chip, sight) => ({
+    stage: await buildSpace(chip, sight, LIGHT),
+    wall: await buildShader(chip, 'tests/gpu/space/wall.wgsl', wallCode),
+  }));
+};
+const drawing = drawingAnew();
 const billowing = onOneChip(makeBillows);
-const threading = onOneChip(buildThreads);
 
 globalThis.space = {
   async layOut({ strewn, width, exposure }, sight) {
@@ -112,8 +122,12 @@ globalThis.space = {
     };
   },
 
-  async draw(seen, sight, deep, before = [], aSecond = 60, leansBack = before.length > 0) {
-    const { chip, sights, built } = await drawing();
+  async draw(
+    seen,
+    sight,
+    { wall: deep, before = [], aSecond = 60, leansBack = before.length > 0, anew } = {},
+  ) {
+    const { chip, sights, built } = await (anew ? drawingAnew() : drawing)();
     const { stage, wall } = built;
     const [width, height] = sight.pixels;
     const [light, depths] = [LIGHT, DEPTHS].map((format) => {
@@ -152,12 +166,16 @@ globalThis.space = {
     return all;
   },
 
-  async threads(places) {
-    const { chip, built } = await threading();
+  async threads(places, pieces) {
+    const { chip, built } = await onOneChip(buildThreads)();
     const { side } = THREADS;
-    const [threads, knots] = built();
+    for (let done = 0; done < THREADS.pieces; done += pieces) {
+      if (built.cubes) throw new Error(`The cubes were there after ${done} of ${THREADS.pieces} pieces.`);
+      built.further(pieces);
+    }
+    if (!built.cubes) throw new Error('The cubes were not there after the last piece.');
     const cubes: Float32Array[] = [];
-    for (const view of [threads, knots]) {
+    for (const view of built.cubes) {
       cubes.push(new Float32Array(await readTexture(chip, 'of_cube', view, [side, side, side])));
     }
     return places.map(([x, y, z]) => {

@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, test } from 'vitest';
 import type { Id } from '../../contract/names.ts';
 import type { PageName } from '../../contract/pages.ts';
+import { compassAt, type Offset, pairOf, wayTo } from '../../contract/plane.ts';
 import type { Thing } from '../../contract/things.ts';
 import type { View } from '../../contract/view.ts';
 import type { World } from '../../contract/world.ts';
@@ -220,6 +221,120 @@ test('what lies in a wall shows its matter only from the side that the wall face
   // Out of the wall is toward the eye and down in the picture. Out of the ground is up in it.
   expect(level.samples?.cut?.out[1]).toBeGreaterThan(0.2);
   expect(south.samples?.cut?.out[1]).toBeLessThan(-0.9);
+});
+
+describe('whatever lies under the middle of the picture', { timeout: 60_000 }, () => {
+  const [BALL, CORNER]: readonly [Id, Id] = ['block:street/ball', 'block:street/corner'];
+  const RADIUS = 1e6;
+  let whole: Cooked;
+  let known: Known;
+  let first: View;
+  beforeAll(async () => {
+    whole = await cooked(worldOfMatter('street'));
+    known = await knownFrom(whole);
+    first = whole.world.release.firstView;
+  });
+
+  /** A view of the ball with nothing chosen on it, whose line of sight goes through a place of the corner at some height. */
+  function over([east, north]: Offset, height: number, width: number, changes: Partial<View> = {}): View {
+    // The eye leans back by 45 degrees, away from the north.
+    const ground = pairOf(wayTo(compassAt([20, 30]), [east, north + height], RADIUS));
+    return { ...first, width, angles: { stars: ground, ground }, ...changes };
+  }
+
+  const [BRICK, GRANITE, POND]: readonly [Id, Id, Id] = [
+    'block:matter/brick/block',
+    'block:matter/granite/block',
+    'block:matter/water/pond',
+  ];
+  test.each<[string, Offset, number, Id, readonly [number, number, number]]>([
+    ['a wall of brick', [-50, 0], 25, BRICK, [0, -Math.SQRT1_2, Math.SQRT1_2]],
+    ['a wall of granite', [25, 7], 40, GRANITE, [-0.1961, -0.6934, 0.6934]],
+    ['a pavement', [0, -30], 20, GRANITE, [0, Math.SQRT1_2, Math.SQRT1_2]],
+    ['a pond', [60, -60], 20, POND, [0, Math.SQRT1_2, Math.SQRT1_2]],
+  ])('leads down by the wheel alone, all the way: %s', (_, place, height, specimen, out) => {
+    const names = new Set<Id>();
+    let last = 1;
+    for (const width of widthsFrom(25, 1e-3)) {
+      const plan = planOf(known, over(place, height, width), WINDOW);
+      expect(isSettled(plan), `${width} m`).toBe(true);
+      for (const name of samplesOf(plan) ?? []) names.add(name);
+      const { cut } = plan.samples ?? {};
+      const rest = plan.samples ? (cut?.rest ?? 0) : 1;
+      expect(rest).toBeLessThanOrEqual(last);
+      last = rest;
+      if (!cut || cut.kept === 0) continue;
+      // The sample lies in the middle of the picture, and faces as the surface does.
+      expect(Math.hypot(cut.middle[0], cut.middle[1]), `${width} m`).toBeLessThan(0.02 / width);
+      for (const axis of [0, 1, 2] as const) expect(cut.out[axis]).toBeCloseTo(out[axis], 2);
+    }
+    expect([...names][0]).toBe(specimen);
+    expect(last).toBe(0);
+  });
+
+  test.each<[string, Offset, number]>([
+    ['a path of which nobody says it', [-50, -60], 20],
+    ['tin, out of which nobody has cut a sample', [-95, 40], 23.5],
+  ])('leads nowhere where nobody says what it is made of: %s', (_, place, height) => {
+    for (const width of [10, 0.5, 0.01, 1e-6]) {
+      const plan = planOf(known, over(place, height, width), WINDOW);
+      expect(plan.samples).toBeUndefined();
+      expect(isSettled(plan)).toBe(true);
+    }
+  });
+
+  test('nobody asks for any of it from far off', () => {
+    const { fromMetres } = limits.pictures.underMiddle;
+    const asks = (width: number) => {
+      const { directory } = planOf(known, over([-50, 0], 25, width), WINDOW).restsOn;
+      return directory.some(({ holds }) => holds === 'material');
+    };
+    expect(asks(1.01 * fromMetres)).toBe(false);
+    expect(asks(0.99 * fromMetres)).toBe(true);
+  });
+
+  test('a page that is missing is asked for, and the wall stays as it was meanwhile', async () => {
+    const now = over([-50, 0], 25, 0.05);
+    const { restsOn } = planOf(known, now, WINDOW);
+    const [step] = stepsOf(known, 'brick');
+    const [ground, stands, sample] = [
+      restsOn.pages.filter((page) => known.heights(page)),
+      restsOn.pages.filter((page) => known.stays(page)),
+      restsOn.pages.filter((page) => page === step?.page),
+    ];
+    for (const pages of [ground, stands, sample]) {
+      expect(pages).not.toEqual([]);
+      const without = await knownFrom(whole, (page) => pages.includes(page));
+      const plan = planOf(without, now, WINDOW);
+      const asked = plan.needs.flatMap((need) => Object.values(need));
+      for (const page of pages) expect(asked).toContain(page);
+      expect(isSettled(plan)).toBe(false);
+      if (pages !== ground) expect(plan.samples).toBeUndefined();
+    }
+  });
+
+  test('a click changes nothing that is seen', () => {
+    for (const width of [0.2, 0.04, 0.01]) {
+      const before = over([-50, 0], 25, width);
+      const after = made(choose(known, before, CORNER));
+      expect(after.chosen).toBe(CORNER);
+      expect(near(planOf(known, after, WINDOW).samples)).toEqual(near(planOf(known, before, WINDOW).samples));
+    }
+  });
+
+  test('a hand turns the sample once that stands alone, and lets go of its side as it moves the ground', () => {
+    const close = over([-50, 0], 25, 0.018);
+    const turned = turnBy(known, close, WINDOW, [0.1, 0]);
+    expect(turned.angles.ground).toEqual(close.angles.ground);
+    expect(turned.angles.sample).toBeDefined();
+    // On the way out it keeps that side, for whoever comes back to the same place.
+    const out = widthTo(known, turned, 1);
+    expect(out.angles.sample).toEqual(turned.angles.sample);
+    expect(out.chosen).toBe(BALL);
+    const moved = turnBy(known, out, WINDOW, [0.1, 0]);
+    expect(moved.angles.ground).not.toEqual(out.angles.ground);
+    expect(moved.angles.sample).toBeUndefined();
+  });
 });
 
 describe('a lump that floats in space', { timeout: 60_000 }, () => {

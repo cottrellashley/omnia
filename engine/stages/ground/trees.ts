@@ -5,6 +5,7 @@ import {
   EYE,
   FILLED,
   FILLED_FORMATS,
+  LEAVES,
   LIVES,
   SHADE,
   SHADE_FORMAT,
@@ -14,32 +15,35 @@ import type { Chip } from '../../gpu/chip.ts';
 import { buildShader } from '../../gpu/shaders.ts';
 import type { CrowdLists, DrawCrowds, Drawn } from './crowds.ts';
 import { paintCrowns } from './crowns.ts';
+import { buildLeaves, type LeavesStage } from './leaves.ts';
 import treeShadeCode from './tree-shade.wgsl?raw';
 import treesCode from './trees.wgsl?raw';
 
-/** The trees of a picture. All those of a page are drawn in one go. */
-export interface TreesStage extends DrawCrowds {
-  /** Takes the trees of each page: where the first of them stands, and how many there are. */
-  take(trees: readonly Drawn[]): void;
-}
+/** The trees of a picture. All those of a page are drawn in one go, and those that are close leaf by leaf. */
+export interface TreesStage extends DrawCrowds, Pick<LeavesStage, 'find' | 'take'> {}
+
+/** The corners of a crown, and those of a stem, which gets thinner in four steps. */
+const [OF_A_CROWN, OF_A_STEM] = [4, 8];
 
 export async function buildTrees(
   chip: Chip,
   sight: GPUBufferBinding,
   shade: GPUBufferBinding,
-  { constants, onShelves }: CrowdLists,
+  lists: CrowdLists,
 ): Promise<TreesStage> {
   const { device } = chip;
+  const { constants, onShelves } = lists;
   const ground = 'engine/stages/ground';
   const [crowns, trees, casting] = await Promise.all([
     paintCrowns(chip),
     buildShader(chip, `${ground}/trees.wgsl`, treesCode, EYE, FILLED, EDGES, LIVES, CROWDS, TREES),
-    buildShader(chip, `${ground}/tree-shade.wgsl`, treeShadeCode, SHADE, LIVES, CROWDS, TREES),
+    buildShader(chip, `${ground}/tree-shade.wgsl`, treeShadeCode, SHADE, LIVES, CROWDS, TREES, LEAVES),
   ]);
+  const leaves = await buildLeaves(chip, sight, crowns.shown, lists);
   const topology = 'triangle-strip';
   const drawing = { format: DEPTH_FORMAT, depthCompare: 'greater', depthWriteEnabled: true } as const;
   const targets = FILLED_FORMATS.map((format) => ({ format }));
-  const [crown, stem, casts] = await Promise.all([
+  const [crown, stem, casts, stemCasts] = await Promise.all([
     device.createRenderPipelineAsync({
       label: 'crowns of trees',
       layout: 'auto',
@@ -57,10 +61,17 @@ export async function buildTrees(
       depthStencil: drawing,
     }),
     device.createRenderPipelineAsync({
-      label: 'shadows of trees',
+      label: 'shadows of crowns',
       layout: 'auto',
-      vertex: { module: casting, constants },
+      vertex: { module: casting, entryPoint: 'throw_shadow', constants },
       fragment: { module: casting, targets: [] },
+      primitive: { topology },
+      depthStencil: { ...drawing, format: SHADE_FORMAT },
+    }),
+    device.createRenderPipelineAsync({
+      label: 'shadows of stems',
+      layout: 'auto',
+      vertex: { module: casting, entryPoint: 'throw_stem', constants },
       primitive: { topology },
       depthStencil: { ...drawing, format: SHADE_FORMAT },
     }),
@@ -81,29 +92,39 @@ export async function buildTrees(
     crown: reading(crown, sight, [crowns.leaves, crowns.skins]),
     stem: reading(stem, sight, []),
     casts: reading(casts, shade, [crowns.leaves]),
+    stemCasts: reading(stemCasts, shade, []),
   };
   let drawn: readonly Drawn[] = [];
-  const drawAll = (pass: GPURenderPassEncoder, by: GPURenderPipeline, groups: readonly GPUBindGroup[]) => {
+  const drawAll = (
+    pass: GPURenderPassEncoder,
+    by: GPURenderPipeline,
+    groups: readonly GPUBindGroup[],
+    corners: number,
+  ) => {
+    if (drawn.length === 0) return;
     pass.setPipeline(by);
     let bound: number | undefined;
     for (const { shelf, first, many } of drawn) {
       if (shelf !== bound) pass.setBindGroup(0, groups[shelf] as GPUBindGroup);
       bound = shelf;
-      pass.draw(4, many, 0, first);
+      pass.draw(corners, many, 0, first);
     }
   };
   return {
-    take(trees) {
+    find: leaves.find,
+    take(trees, widest) {
       drawn = trees;
+      leaves.take(trees, widest);
       for (const groups of Object.values(reads)) groups();
     },
     draw(pass) {
-      if (drawn.length === 0) return;
-      drawAll(pass, stem, reads.stem());
-      drawAll(pass, crown, reads.crown());
+      leaves.draw(pass);
+      drawAll(pass, stem, reads.stem(), OF_A_STEM);
+      drawAll(pass, crown, reads.crown(), OF_A_CROWN);
     },
     shade(pass) {
-      if (drawn.length > 0) drawAll(pass, casts, reads.casts());
+      drawAll(pass, casts, reads.casts(), OF_A_CROWN);
+      drawAll(pass, stemCasts, reads.stemCasts(), OF_A_CROWN);
     },
   };
 }

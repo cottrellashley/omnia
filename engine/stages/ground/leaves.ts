@@ -1,0 +1,151 @@
+import {
+  CROWDS,
+  CROWNS,
+  DEPTH_FORMAT,
+  EDGES,
+  EYE,
+  FILLED,
+  FILLED_FORMATS,
+  LEAVES,
+  LIVES,
+  TREES,
+} from '../../../kit/shaders/pieces.ts';
+import type { Chip } from '../../gpu/chip.ts';
+import type { WorkPass } from '../../gpu/passes.ts';
+import { makeBufferPool } from '../../gpu/pools.ts';
+import { buildShader } from '../../gpu/shaders.ts';
+import closeCode from './close.wgsl?raw';
+import type { CrowdLists, Drawn } from './crowds.ts';
+import { SHELVES } from './faces.ts';
+import leavesCode from './leaves.wgsl?raw';
+
+/*
+ * The trees that a visitor stands right before. Each of their leaves is drawn by itself, and so is each branch. The chip
+ * finds these trees for every picture anew.
+ */
+
+export interface LeavesStage {
+  /** Finds the trees that are so close. It runs before anything is drawn. */
+  readonly find: WorkPass['work'];
+  /** Takes the trees of each page. The widest crown that may be among them is so many pixels wide. */
+  take(trees: readonly Drawn[], widest: number): void;
+  draw(pass: GPURenderPassEncoder): void;
+}
+
+/** A crown of fewer pixels is drawn as one picture. `in_leaves` in the kit has the same number. */
+const CLOSE_FROM = 280;
+/** There is room for so many trees that are close. They would cover the picture several times over. */
+const MOST_TREES = 1024;
+/** One group of the shader looks at so many trees, and there is room for so many groups on each shelf. */
+const [GROUP, MOST_GROUPS] = [64, 4096];
+/** What the shader keeps of a tree, and what the chip is told of a draw, in bytes. */
+const [BYTES_A_TREE, BYTES_A_DRAW] = [64, 16];
+/** The corners of the two triangles that a leaf is cut out of. */
+const CORNERS = 6;
+/** So many branches a crown has. `leaves.wgsl` in the kit has the same number. */
+const BRANCHES = 14;
+
+/** `shown` holds the leaves of each crown that show from outside. */
+export async function buildLeaves(
+  chip: Chip,
+  sight: GPUBufferBinding,
+  shown: GPUBufferBinding,
+  { constants, onShelves }: CrowdLists,
+): Promise<LeavesStage> {
+  const { device } = chip;
+  const { STORAGE, INDIRECT } = GPUBufferUsage;
+  const pool = (name: string, bytes: number, usage: GPUBufferUsageFlags = STORAGE, slots = 1) => {
+    return makeBufferPool(chip, name, { slots, bytes, usage });
+  };
+  const blocks = pool('trees that may be close', 8 * MOST_GROUPS, STORAGE, SHELVES);
+  const close = pool('trees that are close', MOST_TREES * BYTES_A_TREE);
+  const draws = pool('how many trees are close', 2 * BYTES_A_DRAW, STORAGE | INDIRECT);
+  const ground = 'engine/stages/ground';
+  const [finding, drawing] = await Promise.all([
+    buildShader(chip, `${ground}/close.wgsl`, closeCode, EYE, LIVES, CROWDS, TREES),
+    buildShader(chip, `${ground}/leaves.wgsl`, leavesCode, EYE, FILLED, EDGES, LIVES, CROWDS, TREES, LEAVES),
+  ]);
+  const drawnBy = (label: string, vertex: string, fragment: string, constants?: Record<string, number>) => {
+    return device.createRenderPipelineAsync({
+      label,
+      layout: 'auto',
+      vertex: { module: drawing, entryPoint: vertex, ...(constants && { constants }) },
+      fragment: {
+        module: drawing,
+        entryPoint: fragment,
+        targets: FILLED_FORMATS.map((format) => ({ format })),
+      },
+      primitive: { topology: 'triangle-list' },
+      depthStencil: { format: DEPTH_FORMAT, depthCompare: 'greater', depthWriteEnabled: true },
+    });
+  };
+  const [finds, leaf, branch] = await Promise.all([
+    device.createComputePipelineAsync({
+      label: 'trees that are close',
+      layout: 'auto',
+      compute: { module: finding, constants },
+    }),
+    drawnBy('leaves', 'leaf', 'blade', { SHOWN: CROWNS.shown }),
+    drawnBy('branches', 'branch', 'bark'),
+  ]);
+  const reading = (from: GPUComputePipeline | GPURenderPipeline, ...all: readonly GPUBindingResource[]) => {
+    const entries = all.map((resource, binding) => ({ binding, resource }));
+    return device.createBindGroup({ layout: from.getBindGroupLayout(0), entries });
+  };
+  const readsOnShelves = onShelves((lists, shelf) => {
+    return reading(finds, sight, ...lists, blocks.at(shelf), close.at(0), draws.at(0));
+  });
+  const reads = {
+    leaf: reading(leaf, sight, close.at(0), shown),
+    branch: reading(branch, sight, close.at(0)),
+  };
+
+  const told = new Uint32Array(2 * MOST_GROUPS);
+  /** The shelves with trees that may be close, each with how many groups look through them. */
+  let turns: readonly { readonly shelf: number; readonly groups: number }[] = [];
+  return {
+    find(pass) {
+      if (turns.length === 0) return;
+      pass.setPipeline(finds);
+      const lists = readsOnShelves();
+      for (const { shelf, groups } of turns) {
+        pass.setBindGroup(0, lists[shelf] as GPUBindGroup);
+        pass.dispatchWorkgroups(groups);
+      }
+    },
+    take(trees, widest) {
+      const own = widest < CLOSE_FROM ? [] : trees;
+      turns = [...Map.groupBy(own, ({ shelf }) => shelf)].map(([shelf, trees]) => {
+        return { shelf, groups: tell(shelf, trees) };
+      });
+      readsOnShelves();
+      if (turns.length === 0) return;
+      draws.write(0, Uint32Array.of(CORNERS * CROWNS.shown, 0, 0, 0, CORNERS * BRANCHES, 0, 0, 0));
+    },
+    draw(pass) {
+      if (turns.length === 0) return;
+      for (const [at, by, group] of [
+        [0, leaf, reads.leaf],
+        [1, branch, reads.branch],
+      ] as const) {
+        pass.setPipeline(by);
+        pass.setBindGroup(0, group);
+        pass.drawIndirect(draws.buffer, at * BYTES_A_DRAW);
+      }
+    },
+  };
+
+  /** Writes down which trees of a shelf the groups look at, and says how many groups that takes. */
+  function tell(shelf: number, trees: readonly Drawn[]): number {
+    let count = 0;
+    for (const { first, many } of trees) {
+      for (let at = 0; at < many && count < MOST_GROUPS; at += GROUP) {
+        told[2 * count] = first + at;
+        told[2 * count + 1] = Math.min(GROUP, many - at);
+        count += 1;
+      }
+    }
+    blocks.write(shelf, told.subarray(0, 2 * count));
+    return count;
+  }
+}

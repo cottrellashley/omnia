@@ -4,7 +4,7 @@ import type { FaultInFile } from '../../contract/fit/records.ts';
 import type { World } from '../../contract/world.ts';
 import { CannotCook } from '../cannot.ts';
 import type { Stands } from '../lives/standing.ts';
-import { looksInTheKit } from '../looks.ts';
+import { namesInTheKit } from '../looks.ts';
 import { type Pack, recipesOfPacks, standsWith } from '../pack/pack.ts';
 import { faultsIn } from '../prove.ts';
 import { cookWorld, type Kitchen } from '../release.ts';
@@ -29,8 +29,8 @@ export type Say = (line: string) => void;
  * What stands on a ground may have been cooked before, and come in a pack. The light recipe in that takes the place of what
  * the world tells of the ground.
  *
- * A look that the kit does not have is told, and does not stop it. The recipes and the kit are written side by side, and
- * a world with some grey ground is better than no world.
+ * A look or a part that the kit does not have is told, and does not stop it. The recipes and the kit are written side by
+ * side, and a world with some grey ground is better than no world.
  */
 export async function cook(
   given: readonly string[],
@@ -41,7 +41,7 @@ export async function cook(
   const strange: FaultInFile[] = [];
   const asked = worldAsked('cook', given, {
     check: (records) => {
-      strange.push(...looksInTheKit(records));
+      strange.push(...namesInTheKit(records));
       return [];
     },
     others: recipesOfPacks(packs),
@@ -53,7 +53,7 @@ export async function cook(
   const { world, folder } = asked;
   say(`The recipes in ${folder} are sound. ${describedBy(world)}\n`);
   if (strange.length > 0) {
-    const names = strange.length === 1 ? 'one look' : `${strange.length} looks`;
+    const names = strange.length === 1 ? 'one thing' : `${strange.length} things`;
     say(`They name ${names} that the kit does not have. They are cooked all the same.\n\n${told(strange)}\n`);
   }
   const own = join(cooked, world.release.name);

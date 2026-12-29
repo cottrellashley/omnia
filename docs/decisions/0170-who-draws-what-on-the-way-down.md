@@ -62,7 +62,7 @@
 ## What is still owed
 
 - **Other materials close by:** stone, glass in a frame of steel, concrete, wood, plaster, sheet metal, asphalt, leaves, grass and water. Only brick is drawn.
-- **Other parts close by:** roofs with tiles, towers of glass, trees, cars and people.
+- **Other parts close by:** roofs with tiles, and towers of glass. Trees, cars and people are drawn ([D-0137](0137-what-is-there-by-the-many-close-by.md)).
 - **Towns that grow a little darker on the map** before their houses come, so that the step between 18 and 9 km goes away.
 - The change from one form to the next, seen in the engine.
 

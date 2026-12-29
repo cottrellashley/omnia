@@ -31,6 +31,9 @@ export interface CrowdsStage extends DrawCrowds, Pick<GroundStage, 'between'>, P
   take(plan: Plan, held: FacesHeld & CrowdsHeld, pixels: readonly [across: number, down: number]): void;
 }
 
+/** No crown looks more than so many times as wide as its tree is high, not even where it stands near to the eye. */
+const WIDEST = 2;
+
 /** So many rows of crowds a piece has room for. */
 export const ROWS_A_PIECE = (FACES_A_PIECE * BYTES_A_FACE) / BYTES_A_ROW;
 
@@ -81,7 +84,13 @@ export async function buildCrowds(
   ]);
   let between: CrowdsStage['between'];
   return {
-    who: files.who,
+    who: {
+      name: files.who.name,
+      work(pass) {
+        files.who.work(pass);
+        trees.find(pass);
+      },
+    },
     get between() {
       return between;
     },
@@ -91,6 +100,7 @@ export async function buildCrowds(
       /** How far the ground in the middle of the picture lies from the middle of the body. */
       const ground = Math.hypot(...middle);
       const [stood, blocks]: [Drawn[], BlocksDrawn[]] = [[], []];
+      let highest = 0;
       for (const { of, metre, risen, pages } of plan.stays) {
         for (const { page, radius, comesOut } of pages) {
           const [faces, crowds] = [held.faces(page), held.crowds(page)];
@@ -102,15 +112,19 @@ export async function buildCrowds(
           }
           const { shelf, row } = onShelf(faces.first, ROWS_A_PIECE);
           const first = row + crowds.behind;
-          if (crowds.trees > 0) stood.push({ shelf, first, many: crowds.trees });
+          if (crowds.trees > 0) {
+            stood.push({ shelf, first, many: crowds.trees });
+            highest = Math.max(highest, crowds.high);
+          }
           for (const { look, ...some } of crowds.blocks) {
             if (isTooSmall(look, comesOut / metre)) continue;
             blocks.push({ sort: look, shelf, first: first + some.first, many: some.many });
           }
         }
       }
-      trees.take(stood);
-      files.take(blocks, plan.date, Math.min(...pixels) / plan.width);
+      const metre = Math.min(...pixels) / plan.width;
+      trees.take(stood, WIDEST * highest * metre);
+      files.take(blocks, plan.date, metre);
     },
     draw(pass) {
       trees.draw(pass);

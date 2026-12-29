@@ -2,12 +2,11 @@ import { beforeAll, describe, expect, test } from 'vitest';
 import { GONE, type LivesEntry } from '../../contract/lives.ts';
 import { STILL } from '../../contract/time/pace.ts';
 import type { View } from '../../contract/view.ts';
-import { staysRead } from '../../engine/brain/lives.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import { cookedLives, type Told } from '../cook/stays.ts';
 import { BUSIEST, dateOf, type InTown, TOWNSFOLK, townsfolk } from '../cook/town.ts';
-import { ballFrom, type Look, type TownOnBall, townOnBall, wideAtBall } from './town.ts';
-import { chances, WINDOW } from './views.ts';
+import { ballFrom, type Look, readOf, type TownOnBall, townOnBall, wideAtBall } from './town.ts';
+import { chances } from './views.ts';
 
 /* A town in which one solid stands in for each house until the house itself is out. */
 
@@ -48,7 +47,7 @@ describe('a town in which clusters stand in for the houses', { timeout: 60_000 }
 
   /** What a picture shows, by number, and from which size on things come out in it. */
   function shownIn(look: Look, year: number) {
-    const { stays } = staysRead(on.known(), viewOf(look, year), WINDOW, [ballFrom(on.ball, look)]);
+    const { stays } = readOf(on.known(), viewOf(look, year), [ballFrom(on.ball, look)]);
     const shown = new Map<number, Shown>();
     for (const { pages } of stays) {
       for (const { page, reached, sunk, least } of pages) {

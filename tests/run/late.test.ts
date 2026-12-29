@@ -73,7 +73,7 @@ describe.each(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
   test('no picture leaps, neither while the view goes in or out nor once it stands', () => {
     const lots = lotsOf(world, 3602n);
     const count = { late: 0, 'over a change of level': 0, compared: 0 };
-    for (let at = 0; at < 24; at += 1) {
+    for (let at = 0; at < 30; at += 1) {
       const host = new Host(pages);
       host.lateOf = () => lots.whole(0, 700);
       let last: { readonly plan: Plan; readonly now: number } | undefined;
