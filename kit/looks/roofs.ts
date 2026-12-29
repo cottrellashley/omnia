@@ -7,7 +7,7 @@ import type { Colour } from '../../contract/buildings.ts';
 
 /**
  * Each name, what somebody sees of such a roof, and the colour that it has where nobody says one. The number of a sort is
- * its place in this list, so add at the end. There is room for 16.
+ * its place in this list, so add at the end. There is room for eight. The next bit tells whether the building has its own dates.
  */
 export const ROOFINGS = [
   { name: 'plain', shows: 'one even surface', colour: '#8b8880' },

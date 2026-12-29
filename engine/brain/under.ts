@@ -211,7 +211,7 @@ interface Found extends MetThere {
 }
 
 function metOf(
-  { held, row, foot, axes }: StayNear,
+  { held, row, foot, axes, age, lasts }: StayNear,
   line: SightLine,
   ground: GroundOutside,
   when: Omit<WhenMet, 'radius'>,
@@ -221,7 +221,7 @@ function metOf(
   const met =
     'crowd' in shape
       ? crowdMet(shape.crowd, { foot, axes }, line, when)
-      : buildingMet(shape.building, { foot, axes }, line);
+      : buildingMet(shape.building, { foot, axes, age, lasts }, line);
   if (!met) return undefined;
   const { part, ...there } = met;
   return { ...there, of: madeOf(part, ground), ...('colour' in part && { colour: part.colour }) };

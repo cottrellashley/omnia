@@ -100,9 +100,12 @@ async function staysOf(lying: Lying, present: Present, memory: Memory): Promise<
     const { at, style } = styleOf(building);
     const all = building.life ?? lying.life;
     const { sure = usually } = building;
-    const own = dressOf(building, style);
     return yearsUnderDecks(lying, building, all).map((life) => {
       const whole = building.whole ?? (life === all ? undefined : all);
+      // An open start can be just the first survey of a house still standing. A change of shape or a cut
+      // under a bridge is no new house either. Only draw the work inside the house's own pair of dates.
+      const dated = building.life?.end !== undefined && !whole;
+      const own = dressOf(building, style, dated);
       return { building: shapedOf(building), styled: at, life, ...(whole && { whole }), sure, own };
     });
   });

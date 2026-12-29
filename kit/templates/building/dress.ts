@@ -7,7 +7,8 @@ import { numberOfWalls, WALLS } from '../../looks/walls.ts';
  *
  *   2 bytes   the colour of its walls, the lowest byte first: 5 bits of blue, then 6 of green, then 5 of red
  *   2 bytes   the colour of its roof, in the same way
- *   1 byte    four bits for the sort of its walls, by their place in WALLS, and four for that of its roof, in ROOFINGS
+ *   1 byte    four bits for the sort of its walls, by their place in WALLS, and three for that of its roof, in ROOFINGS.
+ *            The top bit says it goes up and comes down within its own dates. It was zero in all earlier pages.
  */
 
 export interface Dress {
@@ -23,12 +24,28 @@ export interface Dress {
 /** Red, green and blue as a screen shows them, each from 0 to 255. */
 export type Rgb = readonly [red: number, green: number, blue: number];
 
+const DATED = 128;
+
+export function hasOwnDates(own: Uint8Array): boolean {
+  return ((own[4] ?? 0) & DATED) !== 0;
+}
+
 /** The dress of a building. What it says itself comes before what its style says, and that before the usual. */
-export function dressOf({ wallColour, roofColour }: Building, { walls, colour, roof }: Style): Uint8Array {
+export function dressOf(
+  { wallColour, roofColour }: Building,
+  { walls, colour, roof }: Style,
+  dated = false,
+): Uint8Array {
   const [ofWalls, ofRoof] = [numberOfWalls(walls), numberOfRoofing(roof.look, roof.shape === 'flat')];
   const wall = dyeOf(wallColour ?? colour ?? (WALLS[ofWalls]?.colour as Colour));
   const over = dyeOf(roofColour ?? roof.colour ?? (ROOFINGS[ofRoof]?.colour as Colour));
-  return Uint8Array.of(wall % 256, wall >> 8, over % 256, over >> 8, ofWalls + 16 * ofRoof);
+  return Uint8Array.of(
+    wall % 256,
+    wall >> 8,
+    over % 256,
+    over >> 8,
+    ofWalls + 16 * ofRoof + (dated ? DATED : 0),
+  );
 }
 
 /** The dress of something in two colours, painted in the plainest way: that of its walls, and that of its roof. */
@@ -96,7 +113,7 @@ export function dressIn(bytes: Uint8Array): Dress {
     walls: sorts % 16,
     wallColour: outOfSixteen(wallDye),
     wallDye,
-    roofing: sorts >> 4,
+    roofing: (sorts >> 4) & 7,
     roofColour: outOfSixteen(roofDye),
     roofDye,
   };

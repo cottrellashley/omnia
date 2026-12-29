@@ -2,7 +2,7 @@ import type { Building, Colour, Style } from '../../contract/buildings.ts';
 import type { Ground } from '../../contract/ground.ts';
 import type { Pair } from '../../contract/places.ts';
 import { type Compass, compassAt, type Offset, offsetOf, wayTo } from '../../contract/plane.ts';
-import type { ExactDate } from '../../contract/time/dates.ts';
+import { type ExactDate, inSeconds, SECONDS_A_DAY, spanBetween } from '../../contract/time/dates.ts';
 import type { View } from '../../contract/view.ts';
 import type { World } from '../../contract/world.ts';
 import { ROOFINGS, USUAL_ROOFING } from '../../kit/looks/roofs.ts';
@@ -69,10 +69,20 @@ export function groundToMeet(world: World, ground: Ground, radius: number, date:
     const placed = solidOf(building, of, (place) => heightOf(ground, flat, place));
     if (!placed) return [];
     const { place, ground: high, solid } = placed;
+    // Work from the recipe in days. Even in a town's last days a ray may reach a house whose roof is coming down.
+    const { life, whole } = building;
+    let raised = 1;
+    if (life?.end && !whole) {
+      const since = inSeconds(spanBetween(life.start.date, date)) / SECONDS_A_DAY;
+      const left = inSeconds(spanBetween(date, life.end.date)) / SECONDS_A_DAY;
+      const days = Math.min(250, (since + left) / 4);
+      raised = Math.min(1, since / days, left / days);
+      if (raised === 0) return [];
+    }
     // Each corner is put on the ball by itself.
     const onBall = ([right, ahead, up]: Spot): Spot => {
       const way = wayTo(compass, [place[0] + right, place[1] + ahead], radius);
-      return way.map((axis) => axis * (radius + high + up)) as unknown as Spot;
+      return way.map((axis) => axis * (radius + high + (up > 0 ? raised * up : up))) as unknown as Spot;
     };
     return facesOf(solid).map(({ sort, corners }) => ({ sort, corners: corners.map(onBall), of, building }));
   });

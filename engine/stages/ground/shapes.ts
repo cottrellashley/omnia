@@ -4,7 +4,7 @@ import { ROOFINGS } from '../../../kit/looks/roofs.ts';
 import { WALLS } from '../../../kit/looks/walls.ts';
 import { type FaceOfBridge, madeOfBridge } from '../../../kit/templates/bridge/faces.ts';
 import { bridgeAt } from '../../../kit/templates/bridge/packed.ts';
-import { dressIn, thrownBack } from '../../../kit/templates/building/dress.ts';
+import { dressIn, hasOwnDates, thrownBack } from '../../../kit/templates/building/dress.ts';
 import { facesOf } from '../../../kit/templates/building/faces.ts';
 import { solidAt } from '../../../kit/templates/building/packed.ts';
 import { coverAt, layerIn, shapeAt } from '../../../kit/templates/cover/packed.ts';
@@ -90,5 +90,5 @@ function buildingAt(shapes: Uint8Array, at: number, own: Uint8Array): BuildingTo
     if (sort === 'deck' || sort === 'slope') return roof;
     return { part: sort };
   };
-  return { faces, partAt };
+  return { faces, partAt, isDated: hasOwnDates(own) };
 }

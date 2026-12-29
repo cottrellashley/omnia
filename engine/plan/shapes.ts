@@ -15,6 +15,8 @@ export type ShapeOnGround =
 
 /** A house, or a stretch of a bridge. */
 export interface BuildingToMeet {
+  /** Whether its dates tell when the house goes up and comes down. */
+  readonly isDated?: boolean;
   /** Flat pieces, their corners leftward for somebody who stands outside. */
   readonly faces: readonly Pick<BuildingFace, 'corners'>[];
   /** What is seen at a spot of one of them, by its place in that list. */
