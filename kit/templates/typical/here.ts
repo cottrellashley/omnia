@@ -23,6 +23,7 @@ import { SURFACES, type Surface, type TypicalGround } from '../../../contract/ty
 import { type Facts, kindsAt, standingOn } from '../../typical.ts';
 import { landMadeOn } from './land/here.ts';
 import { villagesInParts } from './land/villages.ts';
+import { inFewWords } from './pictured.ts';
 import { type PagesOfMaps, placeIn, STRAYS, surfacesIn } from './surfaces.ts';
 import { townsInParts } from './town/near.ts';
 
@@ -93,12 +94,13 @@ export function hereMade(
   const surfaces = [...told.values()];
   const alone = [...told.entries()];
   const land = found.all.has(DRY) && known && landMadeOn(tile, when, { rules, known, climate, yearZero });
+  const toTell = sheets.map((sheet) => ('picture' in sheet ? inFewWords(sheet, tile, pages) : sheet));
   return {
     parts: Uint8Array.from(found.parts, (is) =>
       is < 0 ? 0 : alone.findIndex(([other]) => other === is) + 1,
     ),
     texts: [
-      JSON.stringify({ surfaces, ...(surfaces.length > 1 && { sheets }) } satisfies Here),
+      JSON.stringify({ surfaces, ...(surfaces.length > 1 && { sheets: toTell }) } satisfies Here),
       ...surfaces.map((one) => JSON.stringify({ surfaces: [one] } satisfies Here)),
     ],
     ...(land && { land: { ...land, on: [0, alone.findIndex(([is]) => is === DRY) + 1] } satisfies LandMade }),
