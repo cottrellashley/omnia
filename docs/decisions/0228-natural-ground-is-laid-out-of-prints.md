@@ -1,0 +1,54 @@
+# D-0228: Natural ground is laid out of prints
+
+- Date: 29 December 2026
+- Status: accepted
+- Decided by: the thread that builds the ground, under the owner's word that every agent acts as it sees fit
+- Raised by: R64. The owner wants to zoom into ice, sand and stone at any place and date, as into a leaf. Until now ice, sand and rock each were one wash with a grain in it
+
+## Decision
+
+**A natural ground has a look of its own at every width, from 5 km across down to a hand.** Ice, dunes and bare rock are the first three. [look.md](../look.md), "Natural ground", says what each shows. As a size grows too small for the pixels it goes over into its mean, and the next one is there by then.
+
+**All of it follows from the place alone.** No recipe tells where a crack lies, and no page holds one. A recipe says only which ground lies where, by the name of its look. So these three can lie on any world and at any date.
+
+**The looks read prints.** A print is a flat pattern that the chip works out once, before the first picture that shows such ground. There are five of them: soft hills, few and many to a print, ridges, and waves, few and many. Two more tables tell of plates: where the edge of each lies, and where its middle. A look lays one print down several times, each time in another size and turned another way, and adds up what they say.
+
+- A print closes, so it can be laid beside itself without end. Each lies so that the whole ground begins again after 6,144 m, as the pages of a cover do.
+- A pixel of the plates holds the line of its closest edge, and not how far that is. So an edge is sharp and straight however near the eye comes.
+- They take 11 MB on the chip: 7 for the five prints with their smaller copies, and 4 for the two tables.
+
+**A look says more than a colour.** It says how much of a pixel it covers, how it leans in the light, how much it shines, and how much ink lies on it. The pen is told how the hill under it lies. So a ledge of a rock gets its line from its look, and no line is drawn where the look alone leans.
+
+**No picture waits for them.** The shader with these looks is built beside the first pictures. Until it is there, such ground has its mean colour.
+
+## Why
+
+Worked out anew for each pixel, these patterns cost too much. The first version of the three did that.
+
+What a pixel takes was estimated for the chip of the slower measure laptop, by the model of its beats in the open driver for it. It counts both sides of each branch, and leaves out the readings. It is an estimate, and nobody has measured it.
+
+| A pixel is so wide | Ice, worked out and from prints | Dunes | Bare rock |
+|---|---|---|---|
+| 4 m | 577 and 541 beats | 985 and 436 | 698 and 362 |
+| 25 cm | 1,404 and 823 | 1,318 and 724 | 1,172 and 584 |
+| 1 cm | 2,642 and 1,381 | 1,659 and 1,071 | 1,697 and 832 |
+| 2 mm | 2,616 and 1,514 | 2,075 and 1,233 | 2,036 and 1,000 |
+
+A brick, as the looks from space use it, holds a pattern through all three axes. Ground is flat. A print needs two axes, and one reading of it reads half as many numbers.
+
+## What it gives up
+
+- 11 MB on the chip, once such ground has been shown.
+- The pattern comes again after 6,144 m. From 5 km across and less nobody sees that in one picture.
+- No crack of a real glacier and no real dune lies where it does in nature. Where a survey tells the ground, its heights stay true, and the look lies over them.
+- What a look shows is flat. A ledge or a crack has its light, its shade and its line, but it throws no shadow on what lies beside it, and hides nothing.
+
+## What it changes
+
+`kit/shaders/prints.wgsl` works the prints out, and `kit/shaders/printed.wgsl` reads them. `kit/looks/wilds.wgsl` holds the looks, `engine/shared/prints.ts` lays the prints on the chip, and `engine/stages/ground/cover.ts` draws with them. In [look.md](../look.md), "Natural ground".
+
+## How it is tested
+
+- `tests/kit/prints.chip.test.ts` asks the chip for numbers. A print is as steep as its heights say, its waves go where it says, it closes, and it goes over into its mean. Each plate is what a slow and simple program finds for the same place (`tests/oracles/split.ts`).
+- `tests/kit/wilds.chip.test.ts` holds each look to two rules. It begins again after 6,144 m, and it keeps its colour while somebody zooms.
+- `tests/draw/wilds.chip.test.ts` draws each on a made-up ball with the whole engine. It has something to show at every width, and stays where it is while the view moves over it.

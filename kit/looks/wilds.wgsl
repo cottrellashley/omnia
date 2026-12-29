@@ -107,6 +107,7 @@ const BLUE_SNOW = vec3f(0.36, 0.46, 0.57);
 const OLD_ICE = vec3f(0.25, 0.39, 0.49);
 const BLUE_ICE = vec3f(0.07, 0.235, 0.36);
 const DEEP_ICE = vec3f(0.008, 0.06, 0.13);
+const PALE_MELT = vec3f(0.2, 0.44, 0.47);
 const MELT = vec3f(0.05, 0.3, 0.36);
 const DEEP_MELT = vec3f(0.008, 0.07, 0.17);
 const ICE_DUST = vec3f(0.045, 0.04, 0.035);
@@ -193,7 +194,15 @@ fn glacier(spot: Spot) -> Ground {
   let runs = band(to_brook, -flows, flows, pixel) * (1 - lost(pixel / 40)) * (1 - max(great.much, middle.much));
   let water = max(wet, runs);
   let depth = max(smoothstep(0, 90, from_shore), 0.2 * runs);
-  colour = mix(colour, mix(MELT, DEEP_MELT, depth), water);
+  // It is clear, so along its bank the ice under it shows, and the wind makes its skin tremble.
+  let from_bank = max(from_shore, flows - abs(to_brook));
+  var melt = mix(mix(PALE_MELT, MELT, smoothstep(0, 1.3, from_bank)), DEEP_MELT, depth);
+  if water > 0 && pixel < 0.06 {
+    let skin = many_hills(spot.close, NEAR, vec2f(11, 4), pixel);
+    let trembles = smoothstep(0.06, 0.02, pixel);
+    melt *= 1 + trembles * (0.16 * skin.z + 0.5 * smoothstep(0.1, 0.0, abs(skin.w)) * smoothstep(0.1, 0.5, skin.z));
+  }
+  colour = mix(colour, melt, water);
   leans *= 1 - water;
   let shore = band(from_shore, -1.4 * pixel, 0, pixel) * smoothstep(16, 4, pixel);
   ink = max(ink * (1 - water), 0.55 * shore);
@@ -327,7 +336,8 @@ fn dunes(spot: Spot) -> Ground {
   // No crest is as smooth as a wave: the sand slips where it is too steep.
   let slips = 9 * patchy.zw + 1.2 * some.zw;
   let dune = dune_at(few_waves(spot.at + slips, WIDE, vec2f(1, 0), pixel), 0.35 + 0.65 * deep, 0.78, pixel);
-  let open_sand = 1 - dune.steep;
+  // How much of the spot lies on no steep side. Nothing smaller stands on one.
+  var open_sand = 1 - dune.steep;
   let on_back = open_sand * smoothstep(0.02, 0.3, dune.high);
   var leans = dune.leans;
   var ink = 0.9 * dune.crest;
@@ -341,6 +351,7 @@ fn dunes(spot: Spot) -> Ground {
   if pixel < 28 {
     let wave = few_waves(spot.at + slips, WIDE, vec2f(4, -1), pixel);
     let one = dune_at(wave, 0.8 * on_back * (0.55 + 0.9 * patchy.z), 0.62, pixel);
+    open_sand *= 1 - one.steep;
     leans += one.leans;
     ink = max(ink, 0.7 * one.crest);
     colour *= 1 + 0.12 * (one.high - 0.35);
@@ -348,6 +359,7 @@ fn dunes(spot: Spot) -> Ground {
   if pixel < 7 {
     let wave = many_waves(spot.at + 0.5 * slips, WIDE, vec2f(4, 1), pixel);
     let one = dune_at(wave, open_sand * (0.55 + 0.6 * patchy.w), 0.5, pixel);
+    open_sand *= 1 - one.steep;
     leans += one.leans;
     ink = max(ink, 0.5 * one.crest);
     colour *= 1 + 0.12 * (one.high - 0.35);
@@ -362,14 +374,14 @@ fn dunes(spot: Spot) -> Ground {
     // Behind a crest the sand slides down in long tongues.
     if dune.steep > 0 {
       let tongue = long_ridges(spot.at, WIDE, vec2f(-64, 128), pixel);
-      leans += dune.steep * 0.7 * tongue.xy;
-      colour *= 1 + dune.steep * (0.5 * (tongue.z - 0.35) + 0.14 * small.z);
+      leans += dune.steep * 0.4 * tongue.xy;
+      colour *= 1 + dune.steep * (0.36 * (tongue.z - 0.35) + 0.14 * small.z);
     }
     // The wind has combed all of it into ripples as wide as a hand.
     if pixel < 0.04 {
       let near = many_hills(spot.close, NEAR, vec2f(5, 1), pixel);
       let ripple = many_waves(spot.close + 0.05 * near.zw, NEAR, vec2f(10, 2), pixel);
-      let one = dune_at(ripple, mix(1.1, 0.15, dune.steep) * (0.85 + 0.4 * small.w), 0.5, pixel);
+      let one = dune_at(ripple, mix(0.15, 1.1, open_sand) * (0.85 + 0.4 * small.w), 0.5, pixel);
       leans += one.leans;
       colour *= 1 + 0.2 * (one.high - 0.35);
     }
@@ -421,7 +433,7 @@ fn block_of(plate: Plate, size: f32, steep: f32, apart: f32, pixel: f32) -> Bloc
 }
 
 const GREY_ROCK = vec3f(0.29, 0.275, 0.255);
-const WARM_ROCK = vec3f(0.4, 0.28, 0.185);
+const WARM_ROCK = vec3f(0.385, 0.283, 0.197);
 const PALE_ROCK = vec3f(0.46, 0.4, 0.32);
 const RUBBLE = vec3f(0.33, 0.275, 0.215);
 const LICHEN = vec3f(0.31, 0.33, 0.2);
@@ -438,9 +450,11 @@ fn bare_rock(spot: Spot) -> Ground {
   let finest = many_hills(spot.at, WIDE, vec2f(118, 49), pixel);
   // From far off only the great shapes count.
   let near = smoothstep(9, 3, pixel);
+  // Water has cut ravines into it, with side ravines of their own.
+  let ravine = few_ridges(spot.at + 60 * wide.zw, WIDE, vec2f(1, 1), pixel);
   // The land in rough: how high it is in metres, and how steep.
-  let steep = 105 * vast.xy + 46 * wide.xy + near * (7 * fine.xy + 0.7 * finer.xy);
-  var high = 105 * vast.z + 46 * wide.z + near * (7 * fine.z + 0.7 * finer.z);
+  let steep = 90 * vast.xy + 26 * wide.xy - 150 * ravine.xy + near * (7 * fine.xy + 0.7 * finer.xy);
+  var high = 90 * vast.z + 26 * wide.z - 150 * ravine.z + near * (7 * fine.z + 0.7 * finer.z);
   let bent = spot.at + 2.4 * finer.zw + 0.22 * finest.zw;
   var great = NO_BLOCK;
   if pixel < 6 { great = block_of(plate_at(bent, WIDE, vec2f(15, 5)), 24, 0.1, 0.8, pixel); }
@@ -511,6 +525,7 @@ struct Ledge {
 fn ledge_at(beds: f32, wall: f32, fine: f32) -> Ledge {
   let within = fract(beds);
   let shows = 1 - lost(2 * fine);
-  let edge = band(within, wall - 0.8 * fine, wall + 0.6 * fine, fine) * (1 - lost(3 * fine));
+  // A wall that is only a pixel or two wide gets no line.
+  let edge = band(within, wall - 0.8 * fine, wall + 0.6 * fine, fine) * smoothstep(1.3, 4, wall / max(fine, 1e-4));
   return Ledge(shows * band(within, 0, wall, fine), edge, shows * within);
 }

@@ -52,8 +52,14 @@ fn hills_at(which: i32, many: f32, at: vec2f, round: f32, turn: vec2f, pixel: f3
   return vec4f(turned_back(one.xy, turn) * (4 * many / round), one.zw);
 }
 
-// Ridges, four times as long as they are wide, 12 to a print. They run along `turn`, whose numbers four divides. Steep, how
-// high they are, from 0 to about 1, and how high other hills are there.
+// Ridges that branch and run every way, 12 to a print. Steep, how high they are, from 0 to about 1, and how high other hills
+// are there. Turned upside down they are ravines.
+fn few_ridges(at: vec2f, round: f32, turn: vec2f, pixel: f32) -> vec4f {
+  let one = print_at(RIDGES, turned_to(at, turn) / round, log2(pixel * (PRINT_WIDE / round * length(turn))));
+  return vec4f(turned_back(one.xy, turn) * (8 * 12 / round), 0.5 + 0.5 * one.z, one.w);
+}
+
+// The same ridges, but four times as long as they are wide. They run along `turn`, whose numbers four divides.
 fn long_ridges(at: vec2f, round: f32, turn: vec2f, pixel: f32) -> vec4f {
   let grid = vec2f(dot(turn, at) / 4, turn.x * at.y - turn.y * at.x) / round;
   let one = print_at(RIDGES, grid, log2(pixel * (PRINT_WIDE / round * length(turn))));

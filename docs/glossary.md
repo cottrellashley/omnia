@@ -160,6 +160,8 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | A stand-in | What a view shows while the chosen thing is not there |
 | A mark | The small sign of a thing that is too far away, or passed too fast, to be drawn in full. Also a ring of light round a thing that the page asked to have marked |
 | The look | How every picture is drawn. In space it is the light that a camera has, and on the ground it is ink and colour |
+| Natural ground | Ground that nobody has built on, such as ice, dunes and bare rock |
+| A print | A flat pattern that the chip works out once and the looks of natural ground then read, such as soft hills, waves or plates |
 | Ink and colour | The look of the ground. Each thing has its real colour laid flat, all shade is one cool wash, and a dark line lies where a thing ends |
 | A theme | How a visitor lets the Earth be drawn, such as Sunbeam. It is a row of numbers, and changes nothing of what is there |
 | A wash | A colour laid flat. One says what colour a thing has, and a cool one lies over it where no light falls |
