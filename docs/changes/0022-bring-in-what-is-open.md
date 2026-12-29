@@ -71,11 +71,11 @@ No pull request yet, branch `claude/project-thread-vxcsu1`. 31 plants with 19 lo
 
 ### Streets and houses of a town, at any place and any date
 
-No pull request yet, branch `claude/project-thread-vizxk8`. It stands on 221, and may not alter the key of the pack of New York. [Typical towns](../handoff/typical-towns.md) tells of it, and says what to look at before it goes in. Among others it brings `contract/towns.ts`, `kit/templates/typical/town/plan.ts` and `kit/templates/typical/town/near.ts`.
+[Pull request 236](https://github.com/cottrellashley/omnia/pull/236), branch `claude/project-thread-2k6fq1`. [Typical towns](../handoff/typical-towns.md) tells of it. Among others it brings `contract/towns.ts`, `kit/templates/typical/town/plan.ts` and `kit/templates/typical/town/near.ts`.
 
 ### Fields, lanes and villages by rule
 
-No pull request yet, branch `claude/project-thread-2k6fq1`. It stands on 215, on 221 and on the towns above, and holds all three. [Fields by rule](../handoff/fields-by-rule.md) tells of it. It is not finished, and its page has the list of what is missing. Among others it brings `contract/land.ts`, `kit/looks/worked.wgsl`, `kit/templates/typical/land/here.ts`, `kit/templates/typical/land/laid.ts`, `kit/templates/typical/land/villages.ts`, `tests/brain/made-land.test.ts`, `tests/contract/land.test.ts`, `tests/kit/made/land.test.ts` and `tests/kit/made/villages.test.ts`.
+The same pull request and branch as the towns above. [Fields by rule](../handoff/fields-by-rule.md) tells of it, with the list of what is missing. Among others it brings `contract/land.ts`, `kit/looks/worked.wgsl`, `kit/templates/typical/land/here.ts`, `kit/templates/typical/land/laid.ts`, `kit/templates/typical/land/villages.ts`, `tests/run/made-land.test.ts`, `tests/contract/land.test.ts`, `tests/kit/made/land.test.ts` and `tests/kit/made/villages.test.ts`.
 
 ## Tests
 
