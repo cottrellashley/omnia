@@ -6,4 +6,4 @@ Seen from above, a road or a narrow river fell apart into short pieces, with tic
 
 Now the shader looks at sixteen pixels. Across a road their distances fall and rise again like the sides of a valley, and the road runs along its bottom. That needs no guess, so a line comes out whole, however close the eye is. Only the few pixels next to a line look at more than four.
 
-A test draws rivers and roads at nine angles, twenty times larger than their picture, and holds each to its place. The old rule fails it at eight of the nine. No laptop has timed it.
+A test draws rivers and roads at nine angles, twenty times larger than their picture, and holds each to its place. The old rule fails twelve of those eighteen lines. No laptop has timed it.
