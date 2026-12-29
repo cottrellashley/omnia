@@ -46,7 +46,7 @@ if (!(await cook([asked.folder], join(repository, 'cooked'), (line) => said.push
 }
 const shelf = shelfIn(join(repository, 'cooked', release, 'pages'));
 const { known, planned } = await openRelease(shelf, release);
-const views = stillsAsked(given, { ...known.release.firstView, release });
+const views = stillsAsked(given, known.release);
 const window = { across, down, quality: { across, down, pictures: 60 }, beat: 0 };
 const screen = await openScreen(repository, shelf, {}, window);
 mkdirSync(values.into, { recursive: true });

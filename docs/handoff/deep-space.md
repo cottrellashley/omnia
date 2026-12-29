@@ -10,7 +10,7 @@ Open `https://omnia-zeta-six.vercel.app/omnia/#release=cosmos&style=ink&follows=
 
 | Behind it | You should find |
 |---|---|
-| `chosen=block:cosmos/universe&width=1.6e27&date=9761,0` | All that can be seen, as one ball of galaxies |
+| `chosen=block:cosmos/universe&width=1.1e27&date=9761,0` | All that can be seen, as one ball of galaxies |
 | `chosen=block:cosmos/universe&width=1e25&date=9761,0` | The web: threads of blue gas, warm knots, dark empty places |
 | `chosen=block:cosmos/universe&width=5e23&date=-5035562553735,0` | The glow, 100,000 years after the Big Bang |
 | `chosen=block:cosmos/universe&width=3e24&date=-4962550577985,0` | The first stars, 200 million years after it, in threads of orange gas |
