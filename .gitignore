@@ -11,6 +11,9 @@ coverage/
 # Films of the page, picture by picture
 /film/
 
+# Pictures of a way down into a material
+/way/
+
 # Sheets as they were drawn. They are heavy, so only what `npm run fold` makes of them lies in the repository
 /content/**/*.png
 # The maps of known ground are small, and a cook reads them as they are

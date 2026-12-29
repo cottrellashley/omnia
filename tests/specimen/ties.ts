@@ -30,17 +30,17 @@ interface Solid {
 const MOST_COPIES = 40;
 /** Two faces lie in one plane if they lean by less than this, and are no further apart, in reaches. */
 const [LEAN, APART] = [1e-9, 3e-6];
-/** A shared part that is narrower than this is an edge, and no part of a face. */
-const NARROWEST = 4e-3;
+/** A shared part that is narrower than this is an edge, and no part of a face: some eight pixels where a sample fills a window. */
+const NARROWEST = 0.012;
 
 /** Every place where two solids of a sample share a part of a face that can be seen. */
 export function tiesIn(header: SpecimenHeader, specimen: OpenSpecimen): Tie[] {
   const solids = solidsOf(header, specimen);
   const ties: Tie[] = [];
   for (const [nth, one] of solids.entries()) {
-    for (const other of solids.slice(nth + 1)) {
-      if (one.surface === other.surface) continue;
-      if (long(minus(one.at, other.at)) > one.radius + other.radius) continue;
+    for (let next = nth + 1; next < solids.length; next += 1) {
+      const other = solids[next] as Solid;
+      if (one.surface === other.surface || !areNear(one, other)) continue;
       for (const shared of sharedBy(one, other)) {
         const at = times(shared.reduce(plus), 1 / shared.length);
         const wide = narrowest(shared);
@@ -53,6 +53,10 @@ export function tiesIn(header: SpecimenHeader, specimen: OpenSpecimen): Tie[] {
     }
   }
   return ties;
+}
+
+function areNear({ at: [a, b, c], radius }: Solid, { at: [x, y, z], radius: other }: Solid): boolean {
+  return (a - x) ** 2 + (b - y) ** 2 + (c - z) ** 2 <= (radius + other) ** 2;
 }
 
 /** The parts of a face that both solids have, each as its corners. */
