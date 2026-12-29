@@ -25,7 +25,7 @@ type Four = readonly [number, number, number, number];
 type Pair = readonly [number, number];
 
 const READINGS = ['fewHills', 'manyHills', 'longRidges', 'fewWaves', 'manyWaves'] as const;
-const NAMES = [...READINGS, 'plate', 'plateNext', 'longPlate', 'longPlateNext', 'middle'] as const;
+const NAMES = [...READINGS, 'plate', 'plateNext', 'longPlate', 'longPlateNext', 'middle', 'grain'] as const;
 type Told = Readonly<Record<(typeof NAMES)[number], Four>>;
 
 async function ask(places: readonly OnPrint[]): Promise<readonly Told[]> {
@@ -180,6 +180,41 @@ describe('a print of natural ground', { timeout: PATIENCE }, () => {
         }
       }
     }
+  });
+
+  // Grains are so small that the eye sees many prints at once. Were they all the same, one would see a net over the ground.
+  test('gives its grains other numbers in each lay, and still begins again', async () => {
+    const [many, all] = [512, 96];
+    const lay = all / many;
+    const at = Array.from({ length: 400 }, (): Pair => [lots.between(0, all), lots.between(0, all)]);
+    const like = { round: all, pixel: 0.0005, turn: [many, 0] as const };
+    const here = await ask(at.map((one) => ({ at: one, ...like })));
+    const inward = at.map((one, nth): Pair => {
+      const [across, up] = (here[nth] as Told).middle;
+      return moved(one, [across / 2, up / 2]);
+    });
+    const besides: readonly (readonly [does: 'stay' | 'change', places: readonly Pair[]])[] = [
+      ['stay', inward],
+      ['stay', at.map((one) => moved(one, [all, 0]))],
+      ['stay', at.map((one) => moved(one, [0, all]))],
+      ['change', at.map((one) => moved(one, [lay, 0]))],
+      ['change', at.map((one) => moved(one, [0, lay]))],
+    ];
+    for (const [does, places] of besides) {
+      const there = await ask(places.map((one) => ({ at: one, ...like })));
+      // Right at an edge the spot may be told from the other side of it.
+      const counted = here.flatMap((one, nth) =>
+        one.grain[0] > lay / 160 ? [[one, there[nth] as Told]] : [],
+      );
+      const same = counted.filter(([one, other]) => {
+        const differs = Math.abs((one as Told).grain[3] - (other as Told).grain[3]);
+        return Math.min(differs, 1 - differs) < 0.004;
+      });
+      expect(counted.length).toBeGreaterThan(200);
+      if (does === 'stay') expect(same.length).toBe(counted.length);
+      else expect(same.length / counted.length).toBeLessThan(0.05);
+    }
+    for (const { grain, plate } of here) expect(grain[0]).toBeCloseTo(plate[0], 6);
   });
 
   test('goes over into its mean where a pixel is wider than all of it', async () => {

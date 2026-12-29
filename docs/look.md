@@ -129,7 +129,7 @@ Most of the world is known by outlines alone. Heights, roofs, colours and window
 |---|---|---|---|
 | 5 km to 600 m | Blue cracks side by side, bare blue ice, lakes of melt water, and brooks that fall into the cracks | Long dunes with a lit back and a steep side in the shade, over the floor of the desert | Ravines, and beds of rock in bands of colour. A ledge stands at the edge of each bed |
 | 600 to 60 m | Ridges that the wind has cut into the snow. The wall of a crack, with a layer for each year | Smaller dunes on the backs of the great ones. Sand that slides down a steep side in tongues | Blocks, each with its own tone, and rubble under the ledges |
-| 60 to 3 m | Bands of blue and of white ice. Slabs, with a white veil beside each crack, and round holes that dust has melted | Waves of a few steps, and ripples as wide as a hand | Slabs with open splits between them, and lichen in rings |
+| 60 to 3 m | Bands of blue and of white ice. Slabs, with a white veil beside each crack, and round holes that dust has melted | Waves of a few steps, and ripples as wide as a hand | Slabs with open splits between them, layers in the walls, and round crusts of lichen |
 | 3 m to 40 cm | Grains of snow, of which a few glitter. Air in the ice, as white dots | Single grains: most amber, some clear, a few black | Crystals: rose, white, grey and black |
 
 - **A size goes over into its mean as it gets too small for the pixels.** The next one is there by then. So the ground never turns lighter or darker while somebody zooms.

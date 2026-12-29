@@ -86,11 +86,13 @@ struct Block {
   high: f32,
   // A number from 0 to 1 that the block has by chance.
   chance: f32,
-  // How much of the pixel lies in the split beside it, and how much on the line of its edge.
+  // How much of the pixel lies in the split beside it, how far down that goes there, from 0 to 1, and how much of the pixel
+  // lies on the line of its edge.
   split: f32,
+  deep: f32,
   line: f32,
 }
-const NO_BLOCK = Block(vec2f(0), 0.5, 0.5, 0, 0);
+const NO_BLOCK = Block(vec2f(0), 0.5, 0.5, 0, 0, 0);
 
 // `size`: how many metres a block is across. `steep`: how far its top leans at most. `apart`: how wide the splits are at
 // most, in metres.
@@ -103,11 +105,14 @@ fn block_of(plate: Plate, size: f32, steep: f32, apart: f32, pixel: f32) -> Bloc
   let worn = size * (0.012 + 0.07 * abs(step_up));
   let near = much * smoothstep(worn, 0.4 * worn, plate.edge);
   let top = steep * (2 * dice.xy - 1);
-  let falls = plate.way * select(-0.35, 1.2, step_up > 0);
+  let falls = plate.way * select(0.35, -1.2, step_up > 0);
   // Some splits stand open, and most are shut.
   let half = 0.5 * apart * smoothstep(0.55, 1.3, plate.own + plate.next);
-  let split = line_in(plate.edge, half, pixel);
+  let split = seen * line_in(plate.edge, half, pixel);
+  let deep = saturate(1 - plate.edge / max(half, 0.001));
   // A small block gets no line, or the ground would be all lines.
-  let line = saturate(1.2 - plate.edge / pixel) * much * smoothstep(0.13, 0.04, pixel / size);
-  return Block(seen * mix(top, falls, near), mix(0.5, plate.own, seen), mix(0.5, dice.z, seen), seen * split, line);
+  let is_open = step(1.5 * pixel, half);
+  let line = saturate(1.2 - abs(plate.edge - is_open * half) / pixel) * max(much, is_open) * smoothstep(0.13, 0.04, pixel / size);
+  let leans = mix(seen * mix(top, falls, near), -1.8 * plate.way, split);
+  return Block(leans, mix(0.5, plate.own, seen), mix(0.5, dice.z, seen), split, deep, line);
 }

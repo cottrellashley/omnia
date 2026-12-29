@@ -102,7 +102,7 @@ fn wild(spot: Spot) -> Ground {
   }
   // Close by, snow is a skin of grains, and here and there one of them throws the light back.
   if pixel < 0.006 && bare < 0.98 {
-    let grain = plate_at(spot.close, NEAR, vec2f(560, 112));
+    let grain = grain_at(spot.close, 512);
     let dice = dice_of(grain.own);
     let shows = (1 - bare) * smoothstep(0.006, 0.0015, pixel);
     colour *= 1 + shows * (0.16 * (dice.y - 0.5) - 0.1 * smoothstep(0.0012, 0.0, grain.edge));

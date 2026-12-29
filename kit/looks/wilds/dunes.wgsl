@@ -69,13 +69,13 @@ fn wild(spot: Spot) -> Ground {
     // Close by there are grains: most of them amber, some clear, a few black.
     if pixel < 0.004 {
       let shows = smoothstep(0.004, 0.0012, pixel);
-      let grain = plate_at(spot.close, NEAR, vec2f(2048, 0));
+      let grain = grain_at(spot.close, 2048);
       let dice = dice_of(grain.own);
       colour *= 1 + shows * (0.4 * (dice.z - 0.5) - 0.3 * smoothstep(0.0005, 0.0, grain.edge));
       colour = mix(colour, vec3f(0.07, 0.055, 0.05), 0.6 * shows * step(0.975, dice.x));
       colour = mix(colour, vec3f(0.72, 0.64, 0.52), 0.6 * shows * step(dice.x, 0.08));
       // Each is round, so it falls away towards its edge.
-      leans += shows * 0.5 * grain.way * smoothstep(0.0011, 0.0, grain.edge);
+      leans -= shows * 0.5 * grain.way * smoothstep(0.0011, 0.0, grain.edge);
     }
   }
   return Ground(colour, 0, 1, leans, ink);

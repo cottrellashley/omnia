@@ -6,7 +6,7 @@
 
 **They follow from the place alone.** So a recipe names the look, and the ground can lie anywhere, on any world and at any date. [look.md](../look.md#natural-ground) shows all three, and says what each does at which width.
 
-**They are made of prints.** The chip works out seven flat patterns once, and the looks read them. That is about half of the work of the first version. It is an estimate from a model of the chip, and no laptop has timed it. Each look has a shader of its own, which is built once such ground comes near. So nobody waits for a ground that they do not visit.
+**They are made of prints.** The chip works out seven flat patterns once, and the looks read them. Close by, that is about 60 parts in 100 of the work of the first version. It is an estimate from a model of the chip, and no laptop has timed it. Each look has a shader of its own, which is built once such ground comes near. So nobody waits for a ground that they do not visit.
 
 **What was proved.** The patterns were held against a slow and simple program. Each look keeps its colour while somebody zooms, begins again after 6,144 m without a seam, and stays where it is while the view moves over it. All of it was looked at on the software chip.
 

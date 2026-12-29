@@ -130,6 +130,19 @@ fn plate_on(place: vec2f) -> Plate {
   return Plate(edge, lies.yz, numbers.x, numbers.y);
 }
 
+// Small plates, such as grains, of which the eye sees many prints at once. `many` says how often the print fits into 96 m
+// along each side, and is a power of 2. Each lay of the print gives its plates other numbers. So nobody sees it come again.
+fn grain_at(at: vec2f, many: f32) -> Plate {
+  let place = at * (PRINT_WIDE * many / 96);
+  let one = plate_on(place);
+  // The whole plate belongs to the lay that holds its middle.
+  let pixel = floor(place);
+  let middle = pixel + 0.5 + textureLoad(plates, vec2i(pixel) & vec2i(511), 1, 0).xy * (PRINT_WIDE / 16);
+  let lay = vec2i(floor(middle / PRINT_WIDE)) & vec2i(i32(many) - 1);
+  let other = textureLoad(plates, (lay * vec2i(37, 59) + vec2i(11, 5)) & vec2i(511), 1, 0).z;
+  return Plate(one.edge * (6 / many), one.way, fract(one.own + other), one.next);
+}
+
 // Which way the middle of a plate lies from here and how far, in metres, and the number of the plate and of the next one.
 fn middle_at(at: vec2f, round: f32, turn: vec2f) -> vec4f {
   let place = turned_to(at, turn) * (PRINT_WIDE / round);

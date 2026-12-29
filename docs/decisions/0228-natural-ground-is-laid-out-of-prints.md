@@ -15,6 +15,7 @@
 
 - A print closes, so it can be laid beside itself without end. Each lies so that the whole ground begins again after 6,144 m, as the pages of a cover do.
 - A pixel of the plates holds the line of its closest edge, and not how far that is. So an edge is sharp and straight however near the eye comes.
+- Grains are so small that the eye sees many prints at once. So each lay of a print gives its grains other numbers, and nobody sees the print come again.
 - They take 11 MB on the chip: 7 for the five prints with their smaller copies, and 4 for the two tables.
 
 **A look says more than a colour.** It says how much of a pixel it covers, how it leans in the light, how much it shines, and how much ink lies on it. The pen is told how the hill under it lies. So a ledge of a rock gets its line from its look, and no line is drawn where the look alone leans.
@@ -29,12 +30,12 @@ What a pixel takes was estimated for the chip of the slower measure laptop, by t
 
 | A pixel is so wide | Ice, worked out and from prints | Dunes | Bare rock |
 |---|---|---|---|
-| 4 m | 577 and 541 beats | 985 and 436 | 698 and 362 |
-| 25 cm | 1,404 and 823 | 1,318 and 724 | 1,172 and 584 |
-| 1 cm | 2,642 and 1,381 | 1,659 and 1,071 | 1,697 and 832 |
-| 2 mm | 2,616 and 1,514 | 2,075 and 1,233 | 2,036 and 1,000 |
+| 4 m | 577 and 553 beats | 985 and 436 | 698 and 437 |
+| 25 cm | 1,404 and 835 | 1,318 and 724 | 1,172 and 685 |
+| 1 cm | 2,642 and 1,416 | 1,659 and 1,071 | 1,697 and 1,199 |
+| 2 mm | 2,616 and 1,570 | 2,075 and 1,258 | 2,036 and 1,456 |
 
-All three in one shader took 28 s to build on the software chip, so each test that draws a picture would have waited for that. Alone each takes a third of it or less.
+All three in one shader took 28 s to build on the software chip, so each test that draws a picture would have waited for that. Alone each takes about 2 s there.
 
 A brick, as the looks from space use it, holds a pattern through all three axes. Ground is flat. A print needs two axes, and one reading of it reads half as many numbers.
 

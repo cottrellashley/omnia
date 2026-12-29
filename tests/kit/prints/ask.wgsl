@@ -22,6 +22,8 @@ struct Told {
   long_plate: vec4f,
   long_plate_next: vec4f,
   middle: vec4f,
+  // A small plate, of which as many prints fit into 96 m as the first number of `turn` says.
+  grain: vec4f,
 }
 
 @group(0) @binding(0) var round_again: sampler;
@@ -38,6 +40,7 @@ fn tell(@builtin(global_invocation_id) id: vec3u) {
   let many = many_waves(one.at, one.round, one.turn, one.pixel);
   let plate = plate_at(one.at, one.round, one.turn);
   let long = long_plate_at(one.at, one.round, 2 * one.turn);
+  let grain = grain_at(one.at, one.turn.x);
   told[id.x] = Told(
     few_hills(one.at, one.round, one.turn, one.pixel),
     many_hills(one.at, one.round, one.turn, one.pixel),
@@ -49,5 +52,6 @@ fn tell(@builtin(global_invocation_id) id: vec3u) {
     vec4f(long.edge, long.way, long.own),
     vec4f(long.next, 0, 0, 0),
     middle_at(one.at, one.round, one.turn),
+    vec4f(grain.edge, grain.way, grain.own),
   );
 }
