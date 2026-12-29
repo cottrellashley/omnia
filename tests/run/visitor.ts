@@ -1,4 +1,5 @@
 import { vi } from 'vitest';
+import type { TimeEntry } from '../../contract/directory.ts';
 import type { View, Window } from '../../contract/view.ts';
 import type { Action } from '../../engine/act/actions.ts';
 import type { AboutLine, Notice, Refused, Shown } from '../../engine/act/notices.ts';
@@ -31,6 +32,8 @@ export class Visitor {
   readonly refused: Refused[] = [];
   /** All that was told of the line. */
   readonly lines: AboutLine[] = [];
+  /** What was told of all that took place, each time that it was. */
+  readonly happened: (readonly TimeEntry[])[] = [];
   shown: Shown | undefined;
   readonly #sees: Arrival['sees'];
   readonly #host: Host;
@@ -143,6 +146,7 @@ export class Visitor {
       for (const number of notice.done) this.#waits.delete(number);
       this.#sees?.(notice, this.parts);
     } else if ('line' in notice) this.lines.push(notice);
+    else if ('happened' in notice) this.happened.push(notice.happened);
   }
 
   /** The screen is one for all, and the last who asked it for a refresh has it. */

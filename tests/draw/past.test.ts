@@ -99,6 +99,31 @@ describe('where the light of the glow comes from', () => {
     expect(seen).toBeGreaterThan(50);
   });
 
+  test.each([
+    ['in a picture that stands still', 1],
+    ['with a picture that goes along', 1.03],
+  ])('is found further in while a disc grows %s', (_, goesAlong) => {
+    const [grown, width] = [1.03, 1e5 * LIGHT_YEAR];
+    const one = standOf({ at: [0, 0, 0], width, from: [20, 60] });
+    const other = standOf(
+      { at: [0, 0, 0], width: width / goesAlong, from: [20, 60] },
+      { radius: RADIUS / grown },
+    );
+    const past = pastOf(one, other) as Past;
+    for (const [out, round] of [
+      [0.2, 1],
+      [0.6, 2.5],
+      [0.7, 5],
+    ] as const) {
+      const point: Spot = [out * RADIUS * Math.cos(round), out * RADIUS * Math.sin(round), 0];
+      const [x, y] = wasAt(past, one, other, inPicture(one, point)) ?? [Number.NaN, 0];
+      const [right, up] = inPicture(other, point.map((part) => part / grown) as unknown as Spot);
+      expect(Math.hypot(x - right, y - up)).toBeLessThan(1e-9);
+      if (goesAlong === grown)
+        expect([x, y]).toEqual(inPicture(one, point).map((part) => expect.closeTo(part, 9)));
+    }
+  });
+
   const here: Looking = { at: SUN, width: 1e5 * LIGHT_YEAR, from: [20, 60] };
   test('keeps its place from inside, where nothing but a turn can move it', () => {
     const [one, other] = [1.02, 1].map((times) => standOf({ ...here, width: 2e7 * times })) as [Stand, Stand];

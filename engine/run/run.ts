@@ -45,6 +45,7 @@ function runVisit(
   /** For how many pictures' time the view has stood. */
   let stood = Number.POSITIVE_INFINITY;
   let isOpened = false;
+  let isToldOfTimes = false;
   /** What was told of the line last. */
   let line: AboutLine['line'] | undefined;
 
@@ -87,6 +88,8 @@ function runVisit(
     }
     if (!isOpened) tell({ opened: release });
     isOpened = true;
+    if (parts.happened && !isToldOfTimes) tell({ happened: parts.happened });
+    isToldOfTimes = parts.happened !== undefined;
 
     const known = { release, moves, wayTo: (id: string) => parts.wayTo(id) };
     const next = nextVisit(visit, { asked, size, ...time }, known);
