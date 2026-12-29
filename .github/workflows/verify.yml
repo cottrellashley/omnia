@@ -50,7 +50,8 @@ jobs:
           if-no-files-found: ignore
 
   # The cook gives its pages the same names on every machine. This is another sort of processor than the one above, and
-  # both are held against the names in tests/cook/names.
+  # both are held against the names in tests/cook/names. So only the tests that hold those run here as well, and those of
+  # the contract, which hold the powers and the angles that all pages rest on.
   cook-elsewhere:
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 15
@@ -67,4 +68,4 @@ jobs:
       - if: steps.share.outputs.left == 'no'
         run: npm ci
       - if: steps.share.outputs.left == 'no'
-        run: npm test -- tests/contract tests/cook
+        run: npm test -- tests/contract tests/cook/worlds.test.ts tests/cook/lives.test.ts
