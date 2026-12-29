@@ -19,11 +19,9 @@ export function turn([aX, aY]: Offset, [bX, bY]: Offset, [cX, cY]: Offset): numb
 }
 
 export function areaOf(ring: Ring): number {
-  const [first, ...others] = ring;
+  const first = ring[0] as Offset;
   let sum = 0;
-  for (const [at, corner] of others.entries()) {
-    sum += turn(first as Offset, corner, others[at + 1] ?? (first as Offset));
-  }
+  for (let at = 2; at < ring.length; at += 1) sum += turn(first, ring[at - 1] as Offset, ring[at] as Offset);
   return sum / 2;
 }
 
