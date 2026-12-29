@@ -224,6 +224,13 @@ function namesPageOf({ by }: Said, { level, x, y }: Tile): boolean {
   return isRightOver && by?.entry?.below[(x & 1) + 2 * (y & 1)] === true;
 }
 
+/** A page that a picture shows something of. */
+interface PageSeen {
+  readonly page: StaysPage;
+  /** How far out in the picture it begins: 0 in the middle, and 1 where it only just reaches in. */
+  readonly out: number;
+}
+
 /**
  * Of the pages that the directory names, those that `serves` lets through and that hold anything to be drawn by itself.
  * Each comes once: those of the middle of the picture first, and among them the largest things before the smaller ones.
@@ -231,17 +238,22 @@ function namesPageOf({ by }: Said, { level, x, y }: Tile): boolean {
 export function pagesOn(
   { entries, sight, metre, risen, seenFrom, shortest }: Standing,
   serves: (page: StaysPage) => boolean,
-): readonly StaysPage[] {
+): readonly PageSeen[] {
   const least = sizeOfStep(firstStepFrom(seenFrom));
   const met = new Set<PageName>();
-  const isWanted = (page: StaysPage) => {
-    if (met.has(page.page)) return false;
-    met.add(page.page);
-    if (page.largest < least || (page.longest && Math.fround(inSeconds(page.longest)) < shortest))
-      return false;
-    return isTileSeen(reachedBy(page, sight, metre, risen), page.tile);
-  };
-  return entries.flatMap(({ pages }) => pages.filter((page) => serves(page) && isWanted(page)));
+  const seen: PageSeen[] = [];
+  for (const { pages } of entries) {
+    for (const page of pages) {
+      if (!serves(page) || met.has(page.page)) continue;
+      met.add(page.page);
+      if (page.largest < least) continue;
+      if (page.longest && Math.fround(inSeconds(page.longest)) < shortest) continue;
+      const reached = reachedBy(page, sight, metre, risen);
+      const out = beginsAt(reached, page.tile);
+      if (isTileSeen(reached, page.tile, out)) seen.push({ page, out });
+    }
+  }
+  return seen;
 }
 
 /**
@@ -298,34 +310,40 @@ export function staysAsked(
   // What has sunk still counts here. So nothing else gets its room at once, and jumps out of the ground there.
   const isTooMuch = all.reduce((sum, { pages }) => sum + pages.length, 0) > MOST_PAGES;
   if (!isTooMuch) return all.map(({ standing, pages }) => askedOf(standing, pages, 0));
-  const sizes = all.flatMap(({ standing, pages }) => {
-    return pages.map((page) => page.largest * countsFor(page, standing));
-  });
+  const sizes = all.flatMap(({ pages }) => pages.map(sizeOf));
   const [left = 0] = sizes.sort((a, b) => b - a).slice(MOST_PAGES);
   return all.map(({ standing, pages }) => {
-    const hasRoom = (page: StaysPage) => page.largest * countsFor(page, standing) > left;
-    return askedOf(standing, pages.filter(hasRoom), left);
+    return askedOf(
+      standing,
+      pages.filter((seen) => sizeOf(seen) > left),
+      left,
+    );
   });
 }
 
 /** What is asked for on one plate, where something in the middle of the picture has to be larger than `left` to come out. */
-function askedOf(standing: Standing, pages: readonly StaysPage[], left: number): Asked {
+function askedOf(standing: Standing, pages: readonly PageSeen[], left: number): Asked {
   // What stands in for others stays until those are out at the edge of the picture as well.
   const outFrom = Math.max(standing.seenFrom, left * TO_THE_EDGE);
   return {
     ...standing,
     seenFrom: Math.max(standing.seenFrom, left),
-    pages: pages.flatMap((page) => {
+    pages: pages.flatMap(({ page, out }) => {
       const sunk = sunkFrom(page, outFrom);
       if (sunk === 1) return [];
-      const least = left === 0 ? 0 : left / countsFor(page, standing);
+      const least = left === 0 ? 0 : left / countsFrom(out);
       return [{ ...page, seenFrom: Math.max(standing.seenFrom, least), sunk }];
     }),
   };
 }
 
+/** By how much a page counts where not all have room: the size of the largest thing in it, and less toward the edge. */
+function sizeOf({ page, out }: PageSeen): number {
+  return page.largest * countsFrom(out);
+}
+
 /** How much a page counts beside one that begins in the middle of the picture. */
-function countsFor(page: StaysPage, { sight, metre, risen }: Standing): number {
-  const out = Math.min(1, beginsAt(reachedBy(page, sight, metre, risen), page.tile));
+function countsFrom(begins: number): number {
+  const out = Math.min(1, begins);
   return (1 - out * (1 - 1 / TO_THE_EDGE)) * Math.min(1, (1 - out) / AT_THE_EDGE);
 }

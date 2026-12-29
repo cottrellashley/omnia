@@ -1,4 +1,4 @@
-import type { RoofStyle } from '../../contract/buildings.ts';
+import type { RoofStyle, Style } from '../../contract/buildings.ts';
 import type { Cloud } from '../../contract/clouds.ts';
 import { groundsOf, hasGround } from '../../contract/fit/ground.ts';
 import type { Ground } from '../../contract/ground.ts';
@@ -6,6 +6,7 @@ import type { LivesOutside } from '../../contract/lives.ts';
 import type { Id } from '../../contract/names.ts';
 import type { OutlinesLink } from '../../contract/outlines.ts';
 import type {
+  BuiltOutside,
   CarrierOutside,
   GroundOutside,
   HeadingOutside,
@@ -14,6 +15,7 @@ import type {
   Outside,
   PictureOutside,
   StateFrom,
+  Substance,
 } from '../../contract/outside.ts';
 import type { PageName } from '../../contract/pages.ts';
 import type { MapLayer, MapOnGlobe } from '../../contract/parts.ts';
@@ -21,6 +23,8 @@ import type { MapPicture } from '../../contract/pictures.ts';
 import type { Carrier } from '../../contract/places.ts';
 import type { Swarm } from '../../contract/swarms.ts';
 import type { MapPieces } from '../../contract/tiles-by-date.ts';
+import { numberOfRoofing, ROOFINGS } from '../../kit/looks/roofs.ts';
+import { numberOfWalls, WALLS } from '../../kit/looks/walls.ts';
 import { lineOfRoof } from '../../kit/templates/building/from-recipe.ts';
 import { mostStandingOn } from '../../kit/templates/building/standing.ts';
 import type { Block, MapInBlock } from '../block.ts';
@@ -112,7 +116,51 @@ function madeOutside(block: Block, ground: Ground): GroundOutside {
     ...lifeAndLook(ground),
     highest: range.highest + highestOn(ground).top,
     ...(levels && { heights: { ...levels, ...range } }),
+    ...builtOn(ground),
   };
+}
+
+/**
+ * What the things on a ground are made of. A look says what most of the buildings with it are made of. A ground out of a pack
+ * tells of one building alone, so a style counts a little even where no building has it.
+ */
+export function builtOn({ styles, buildings, parts }: Ground): { readonly built?: BuiltOutside } {
+  const counts = new Map(styles.map(({ name }) => [name, 1 / (styles.length + 1)]));
+  for (const { style } of buildings) counts.set(style, (counts.get(style) as number) + 1);
+  const mostOf = (named: (style: Style) => { readonly look: string } & Partial<Substance>) => {
+    const looks = new Map<string, Map<string, { readonly of: Substance; many: number }>>();
+    for (const style of styles) {
+      const { look, material, state } = named(style);
+      if (material === undefined) continue;
+      const of = { material, ...(state !== undefined && { state }) };
+      const met = looks.get(look) ?? new Map<string, { readonly of: Substance; many: number }>();
+      looks.set(look, met);
+      const word = JSON.stringify([material, state]);
+      const one = met.get(word) ?? { of, many: 0 };
+      met.set(word, one);
+      one.many += counts.get(style.name) as number;
+    }
+    const most = (met: ReadonlyMap<string, { readonly of: Substance; readonly many: number }>) => {
+      return [...met.values()].reduce((best, one) => (one.many > best.many ? one : best)).of;
+    };
+    return Object.fromEntries([...looks].map(([look, met]) => [look, most(met)]));
+  };
+  const built: BuiltOutside = {
+    walls: mostOf(({ walls, material, state }) => {
+      const { name: look } = WALLS[numberOfWalls(walls)] as (typeof WALLS)[number];
+      return { look, ...(material !== undefined && { material }), ...(state !== undefined && { state }) };
+    }),
+    roofs: mostOf(({ roof: { shape, look, material, state } }) => {
+      const { name } = ROOFINGS[numberOfRoofing(look, shape === 'flat')] as (typeof ROOFINGS)[number];
+      return {
+        look: name,
+        ...(material !== undefined && { material }),
+        ...(state !== undefined && { state }),
+      };
+    }),
+    parts: Object.fromEntries(parts.map(({ name, ...of }) => [name, of])),
+  };
+  return Object.values(built).some((said) => Object.keys(said).length > 0) ? { built } : {};
 }
 
 /** How high the highest building on a ground reaches over its foot, in metres, and which of them it is. */

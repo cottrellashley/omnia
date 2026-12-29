@@ -13,6 +13,6 @@ fn throw_shadow(@builtin(vertex_index) at: u32, @builtin(instance_index) which: 
   let goer = goer_of(sort, which);
   let kind = kind_of(goer, sort);
   if place / 6 >= kind.many { return vec4f(0); }
-  let face = kind.first + 2 * (place / 6);
+  let face = kind.first + ROWS_A_FACE * (place / 6);
   return drawn_for_lamp(part_of(goer, corner_of_goer(goer, kind, face, corner_of_face(place))), shade);
 }

@@ -17,6 +17,11 @@
 @group(0) @binding(9) var cells: texture_3d<f32>;
 // The pieces of ground in the picture, for `kept.wgsl` in the kit.
 @group(0) @binding(10) var<storage, read> rims: Rims;
+// The look of the balls under their cover, worked out for every second pixel each way.
+@group(0) @binding(11) var under_colours: texture_2d<f32>;
+@group(0) @binding(12) var under_rest: texture_2d<f32>;
+@group(0) @binding(13) var under_lamps: texture_2d<f32>;
+@group(0) @binding(14) var between_pixels: sampler;
 
 // How many rows a piece of a shelf has room for.
 override ROWS_A_PIECE: u32;
@@ -209,4 +214,16 @@ fn keep(kept: Kept) -> Cover {
   // The blend goes by the last number of each picture alone.
   let much = vec4f(kept_at(kept.place));
   return Cover(much, much, much);
+}
+
+// Lays that look under all that is there. It lies in pictures half as wide and half as high.
+@fragment
+fn spread_under(kept: Kept) -> Cover {
+  let at = kept.at.xy / 2 / vec2f(textureDimensions(under_colours));
+  let ink = textureSampleLevel(under_lamps, between_pixels, at, 0).g;
+  return Cover(
+    textureSampleLevel(under_colours, between_pixels, at, 0),
+    textureSampleLevel(under_rest, between_pixels, at, 0),
+    vec4f(0, ink, 0, 1),
+  );
 }

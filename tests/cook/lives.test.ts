@@ -8,6 +8,7 @@ import {
   type Stays,
   type StaysPage,
 } from '../../contract/lives.ts';
+import { asWritten } from '../../contract/page-file.ts';
 import type { PageLink, StaysHeader } from '../../contract/pages.ts';
 import { type Direction, pixelAt, type Tile } from '../../contract/tiles.ts';
 import { addSpan, compareDates, type ExactDate, spanBetween, spanOf } from '../../contract/time/dates.ts';
@@ -165,8 +166,8 @@ describe('the town', { timeout: 60_000 }, () => {
     }
     expect(copies.every((many) => many >= 1 && many <= 3)).toBe(true);
     expect(copies.reduce((sum, many) => sum + many, 0) / town.length).toBeLessThan(1.5);
-    for (const { entries } of known.onShelf.directory) {
-      expect(JSON.stringify(entries).length).toBeLessThan(MOST_UNPACKED);
+    for (const { address, entries } of known.onShelf.directory) {
+      expect(JSON.stringify(asWritten(address, entries)).length).toBeLessThan(MOST_UNPACKED);
     }
   });
 

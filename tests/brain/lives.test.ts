@@ -2,13 +2,13 @@ import { beforeAll, describe, expect, test } from 'vitest';
 import { addSpan, compareDates, type ExactDate, isDuring, spanOf } from '../../contract/time/dates.ts';
 import { type Pace, STILL } from '../../contract/time/pace.ts';
 import type { View } from '../../contract/view.ts';
-import { type StaysRead, staysRead } from '../../engine/brain/lives.ts';
+import type { StaysRead } from '../../engine/brain/lives.ts';
 import { inFull } from '../../engine/brain/widths.ts';
 import type { StaysSeen } from '../../engine/plan/plan.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import type { Told } from '../cook/stays.ts';
 import { type InTown, RADIUS, type Spot, TOWN_RELEASE, townsfolk, wideCity } from '../cook/town.ts';
-import { ballFrom, type Look, type TownOnBall, townOnBall, wideAtBall } from './town.ts';
+import { ballFrom, type Look, readOf, type TownOnBall, townOnBall, wideAtBall } from './town.ts';
 import { chances, WINDOW } from './views.ts';
 
 /** How large something has to be to come out, in widths. */
@@ -71,7 +71,7 @@ describe.each(GROUNDS)('%s', { timeout: 60_000 }, (_, standing, many) => {
     for (let round = 0; round < 250; round += 1) {
       const { look, view } = randomLook();
       const words = JSON.stringify({ look, view });
-      const read = staysRead(on.known(), view as View, WINDOW, [ballFrom(on.ball, look)]);
+      const read = readOf(on.known(), view as View, [ballFrom(on.ball, look)]);
       expect(read.needs, words).toEqual([]);
       const all = shownBy(read);
       const numbers = new Set(all.map(({ number }) => number));
@@ -97,7 +97,7 @@ describe.each(GROUNDS)('%s', { timeout: 60_000 }, (_, standing, many) => {
   test('a picture asks for a few pages of the directory, and for no more pages than it may have', () => {
     for (let round = 0; round < 1_000; round += 1) {
       const { look, view } = randomLook();
-      const { restsOn } = staysRead(on.known(), view as View, WINDOW, [ballFrom(on.ball, look)]);
+      const { restsOn } = readOf(on.known(), view as View, [ballFrom(on.ball, look)]);
       expect(restsOn.directory.length).toBeLessThanOrEqual(limits.line.directoryOfLives.atMostPages);
       expect(restsOn.pages.length).toBeLessThanOrEqual(limits.line.stays.atMostPages);
     }

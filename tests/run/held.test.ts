@@ -8,6 +8,7 @@ import type { Known } from '../../engine/plan/known.ts';
 import { StaysNumbers } from '../../engine/plan/lives.ts';
 import type { Plan } from '../../engine/plan/plan.ts';
 import { HeldPages, PLACES as REAL_PLACES } from '../../engine/run/held.ts';
+import { reachesIn } from '../../kit/templates/reaches.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import { platedWorld } from '../brain/plated.ts';
 import { type PageOfTown, townOnBall } from '../brain/town.ts';
@@ -39,7 +40,9 @@ describe('pages with what stands on the ground', () => {
 
   function letIn(held: HeldPages, [page, content]: readonly [PageName, PageOfTown]): number {
     const wanted = { page, bytes: content.bytes, holds: 'stays' as const };
-    return held.letIn(page, wanted, { ...content, buildings: BUILT, cover: [] } as unknown as CookedPage);
+    const reaches = reachesIn(content.stays);
+    const cooked = { ...content, reaches, buildings: BUILT, cover: [] };
+    return held.letIn(page, wanted, cooked as unknown as CookedPage);
   }
 
   /** Whether each of these pages stands on the chip, in the slot that the engine says. */

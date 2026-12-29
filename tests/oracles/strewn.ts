@@ -100,7 +100,10 @@ function ofSwarm(
       if (wide) {
         // The light of a point is shared out over so many times more pixels than that of one without a size.
         const grown = (radius * width) / radiusOf(rule.spread);
-        const reaches = ((amountAt(wide, member.rank) * grown) / (away * width * perspective)) * ACROSS;
+        const inWidths = (amountAt(wide, member.rank) * grown) / (away * width * perspective);
+        // What stands for many melts away as it comes near.
+        if (rule.each.is === 'crowd') light /= 1 + (130 * inWidths) ** 4;
+        const reaches = inWidths * ACROSS;
         light *= rising(light / (1 + reaches ** 2 / 4) / 0.002 - 1);
       }
       const on = [at[0] / (perspective * away), at[1] / (perspective * away)] as const;

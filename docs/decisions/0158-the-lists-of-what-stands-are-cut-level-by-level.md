@@ -1,4 +1,4 @@
-# D-0158: The lists of what stands on the ground are cut level by level, and large things lie together
+# D-0158: The lists of what stands on the ground are short, and each level has its own
 
 - Date: 29 December 2026
 - Status: accepted, for version 0 of the contract. It changes [D-0130](0130-what-stands-on-the-ground.md)
@@ -15,14 +15,33 @@
 
 **The dates are cut where a page of stays begins to serve,** and each piece is as long as every page has room for. A page is to take no more than 192 KiB. Where one date alone needs more than 144 KiB, the pages of that level may take up to a third more than that date does, as long as they stay within the limit of 256.
 
+**In its file, such a page is a table.** Each page of stays is a row of plain numbers, without a word beside each of them. The dates, the longest lives and the models stand once, and a row says which of them it means. So does the size of the largest stay, by its step, as the chip counts it. Whoever reads the page gets the same entry as before. The dates are cut by what the rows take.
+
 ## Why
 
-- **It fits the city.** NUMBERS
+- **It fits the city.** The trial held New York through its years, in 42,504 pages of stays. In the old form, and with all else in this note, the fullest page of the directory took 697 KiB and all of them 189 MB. In rows it is 200 KiB and 52 MB. The fullest one names 2,292 pages, with 91 bytes for each where it was 311.
 - **Large things lay in thin pages.** A level of its own for each doubling of size, times a band for each length of life, times a stretch of dates, left some 30 things in a page that has room for 512. That is what filled the directory, and not the city.
-- **One cut for all tiles was wrong for nearly all of them.** The wide tiles of the city need NN pieces, and the narrow ones need one. Cut together, each narrow tile was told NN times.
+- **One cut for all tiles was wrong for nearly all of them.** The wide tiles of the city need four pieces, and those of 5 km or less need one. Cut together, each narrow tile would be told four times.
 - **To halve the dates until all pages have room can go on for good,** where one date alone has no room. Going through the dates once takes a second or two for the city.
 
+## What else was tried
+
+All that stands in the fullest tile of 20 km, 1.28 million stays, was cut in 17 ways by a throwaway script. These are counts for that one tile. A picture is the mean of three places in the middle of the city.
+
+| Way | Pages | Times that a stay is written | Named for the tile in 1900 | In 1930 | Pages for a picture of 3 km in 1900 |
+|---|---|---|---|---|---|
+| **As D-0130 has it** | 9,465 | 1.20 | 1,064 | 1,173 | 114 |
+| Bands of four times the length | 11,300 | 1.51 | 1,098 | 1,114 | 114 |
+| Each band cut by itself | 11,643 | 1.34 | 1,066 | 1,192 | 124 |
+| A page for a quarter of the longest life | 12,808 | 1.72 | 1,012 | 1,017 | 104 |
+| A page for an eighth of it | 19,155 | 2.59 | 738 | 765 | 71 |
+| Each cut where it saves the most fetching, and each stay in one page | 7,231 | 1.00 | 891 | 1,030 | 115 |
+
+No way makes the lists small enough by itself, but for those that make the city twice as large. So the cut stays as it is. The last way would make the city a fifth smaller, and is the one to try next.
+
 ## What it gives up
+
+- **A page of the directory for what stands on the ground can no longer be read by eye.** The table in `contract/lives-rows.ts` says what each number of a row is.
 
 - **The cook now knows the widest picture that shows the ground, and how large something has to be in it.** D-0130 had kept both out of the cook. Whoever raises the 12,000 m or lowers the 2.7 pixels has to cook again. Every build of the page does so, and the key of a pack holds the level. So a pack that was cooked for other pictures is not taken.
 - A page of large things holds houses of 50 m beside a tower of 400 m. In a narrow picture both come out in any case.
@@ -31,10 +50,12 @@
 
 ## What it changes
 
-`contract/`: `lives.ts` and `tiles-by-date.ts`. `cook/`: `lives/by-date.ts` is new, with changes in `lives/directory.ts`, `lives/place.ts`, `lives/walk.ts`, `directory/heavy.ts` and `pack/key.ts`. `engine/`: `brain/standing.ts`, `brain/lives-ahead.ts` and `brain/named.ts`. In `docs/`: `design.md`, "The directory". No limit changes.
+`contract/`: `lives-rows.ts` is new, with changes in `lives.ts`, `page-file.ts` and `tiles-by-date.ts`. `cook/`: `lives/by-date.ts` and `lives/weights.ts` are new, with changes in `page.ts`, `lives/listed.ts`, `lives/directory.ts`, `lives/place.ts`, `lives/walk.ts`, `directory/heavy.ts` and `pack/key.ts`. `engine/`: `brain/standing.ts`, `brain/lives-ahead.ts` and `brain/named.ts`. In `docs/`: `design.md`, "The directory". No limit changes.
 
 ## How it is tested
 
+- `tests/contract/lives-rows.test.ts`: random entries come back from their rows to the last digit, and take less than half as much.
+- `tests/cook/lives-weights.test.ts`: over random pages and stretches of dates, the directory never takes more than what the dates are cut by.
 - `tests/cook/lives-by-date.test.ts`: over random tiles, no page is too large wherever one date alone has room, and nothing is cut that has room.
 - `tests/cook/lives.test.ts`: a town and a city of 40 by 40 km are found again, on any date and in any tile, by whoever reads the directory. The wide tiles of that city are cut by date, and its narrow ones are not. Things of 50 m to 3 km are kept under one level.
 - `tests/brain/lives.test.ts`: in random pictures of up to 12,000 m, of the town and of that city, whoever is there is shown and nobody else.

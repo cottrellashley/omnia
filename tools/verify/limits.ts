@@ -69,7 +69,10 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
     'The ground into a specimen': ['chipShares.groundToSpecimen', SHARES],
   },
   'What gives way, and in what order': {
-    'The pictures above # a second.': ['givesWay.morePictures', { 'above # a second': 'picturesPerSecond' }],
+    'The pictures above # a second, once # steps of pixels are not enough for them.': [
+      'givesWay.morePictures',
+      { 'above # a second': 'picturesPerSecond', 'once # steps': 'stepsFewer' },
+    ],
     'In space, the size at which colour and light are worked, from that of the screen down to # x #.': [
       'givesWay.fullSize',
       { 'down to # x #': ['widthPixels', 'heightPixels'] },
@@ -308,6 +311,14 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
     'A sample of matter that opens in what it lies in': [
       'pictures.sample',
       { 'a width of # times its reach': 'opensAtReaches', 'hides all of that at # times': 'hidesAtReaches' },
+    ],
+    'What lies under the middle of a picture, to go into it': [
+      'pictures.underMiddle',
+      {
+        'from a width of # m': 'fromMetres',
+        'a reach of # m or less': 'reachAtMostMetres',
+        'more than a #th of the picture': 'crossesAtMostOneIn',
+      },
     ],
     'The loop that samples of matter move on': [
       'pictures.beat',

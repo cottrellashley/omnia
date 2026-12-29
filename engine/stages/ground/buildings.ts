@@ -41,6 +41,8 @@ export interface GroundStage {
   readonly between: readonly [low: number, high: number] | undefined;
   /** Draws them as the lamp sees them. */
   shade(pass: GPURenderPassEncoder): void;
+  /** Builds the shader that shows what stands out of a wall. Until it is there, walls that are close by are flat. */
+  walls(): Promise<void>;
 }
 
 /** One page of the picture: the shelf that its faces stand on, the first of them there, and how many there are. */
@@ -56,6 +58,11 @@ interface PageDrawn {
  * smaller pixels than the picture has. They begin to show it a little later (`close_to`), so nothing changes at once.
  */
 const CLOSE = 0.07;
+
+/** Whether the walls of a picture show what stands out of them. */
+export function areWallsClose([first]: Plan['stays'], pixels: Sight['pixels']): boolean {
+  return first !== undefined && 1 / (first.metre * Math.min(...pixels)) < CLOSE;
+}
 
 const ROUND_AGAIN = { addressModeU: 'repeat', addressModeV: 'repeat', addressModeW: 'repeat' } as const;
 const SMOOTH = { magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear' } as const;
@@ -90,9 +97,8 @@ export async function buildGround(
       depthStencil: { format: DEPTH_FORMAT, depthCompare: 'greater', depthWriteEnabled: true },
     });
   };
-  const [far, close, casts] = await Promise.all([
+  const [far, casts] = await Promise.all([
     seenFrom(false),
-    seenFrom(true),
     // A roof that the eye never sees may be left out. Then the lamp meets a wall from behind, and that has to count.
     device.createRenderPipelineAsync({
       label: 'shadows of buildings',
@@ -112,7 +118,20 @@ export async function buildGround(
     return [whole(stays), whole(solids), faces, standing.pages, pageOfPiece, ...patterns, shade];
   };
   const between = device.createSampler({ magFilter: 'linear', minFilter: 'linear' });
+  let close: GPURenderPipeline | undefined;
+  let cover: CoverPictures | undefined;
   let forms: readonly { readonly pipeline: GPURenderPipeline; reads(): readonly GPUBindGroup[] }[] = [];
+  function bindAll(): void {
+    if (!cover) return;
+    const { colours, rest } = cover;
+    forms = [far, close].flatMap((pipeline) => {
+      if (!pipeline) return [];
+      const reads = standing.onShelves((shelf) => {
+        return reading(pipeline, sight, ...lists(shelf), colours, rest, between);
+      });
+      return [{ pipeline, reads }];
+    });
+  }
   const readsToCast = standing.onShelves(({ faces, pageOfPiece }) => {
     return reading(casts, shade, whole(stays), faces, standing.pages, pageOfPiece);
   });
@@ -139,8 +158,7 @@ export async function buildGround(
       return heights;
     },
     take(plan, held, pixels) {
-      const metre = plan.stays[0]?.metre ?? 0;
-      isClose = 1 / (metre * Math.min(...pixels)) < CLOSE;
+      isClose = areWallsClose(plan.stays, pixels);
       heights = undefined;
       const middle = plan.things.find(({ thing }) => thing === plan.centre?.thing)?.at ?? [0, 0, 0];
       /** How far the ground in the middle of the picture lies from the middle of the body. */
@@ -159,16 +177,16 @@ export async function buildGround(
       });
       for (const reads of [readsToCast, ...forms.map(({ reads }) => reads)]) reads();
     },
-    over({ colours, rest }) {
-      forms = [far, close].map((pipeline) => {
-        const reads = standing.onShelves((shelf) => {
-          return reading(pipeline, sight, ...lists(shelf), colours, rest, between);
-        });
-        return { pipeline, reads };
-      });
+    over(pictures) {
+      cover = pictures;
+      bindAll();
+    },
+    async walls() {
+      close = await seenFrom(true);
+      bindAll();
     },
     draw(pass) {
-      const form = forms[isClose ? 1 : 0];
+      const form = (isClose && forms[1]) || forms[0];
       if (drawn.length === 0 || !form) return;
       pass.setPipeline(form.pipeline);
       drawAll(pass, form.reads(), ({ seen }) => seen);

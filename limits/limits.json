@@ -133,8 +133,9 @@
   },
   "givesWay": {
     "morePictures": {
-      "words": "The pictures above 60 a second.",
-      "picturesPerSecond": 60
+      "words": "The pictures above 60 a second, once 2 steps of pixels are not enough for them.",
+      "picturesPerSecond": 60,
+      "stepsFewer": 2
     },
     "fullSize": {
       "words": "In space, the size at which colour and light are worked, from that of the screen down to 1280 x 720.",
@@ -603,6 +604,13 @@
       "proposed": "It begins to show at a width of 45 times its reach, and hides all of that at 2.2 times. It never begins before what it lies in has hidden the last one",
       "opensAtReaches": 45,
       "hidesAtReaches": 2.2
+    },
+    "underMiddle": {
+      "limit": "What lies under the middle of a picture, to go into it",
+      "proposed": "It is asked for from a width of 20 m. So its first sample has a reach of 0.44 m or less. Whoever crosses more than a 50th of the picture in the shortest time for which anything still shows is passed by",
+      "fromMetres": 20,
+      "reachAtMostMetres": 0.44,
+      "crossesAtMostOneIn": 50
     },
     "beat": {
       "limit": "The loop that samples of matter move on",

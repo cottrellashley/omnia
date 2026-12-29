@@ -53,7 +53,7 @@ export function makeTimers(
   const free = Array.from({ length: WAITING }, (_, at) => {
     const usage = GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ;
     const buffer = device.createBuffer({ label: `timers, on their way ${at}`, size, usage });
-    return { first: at * count, buffer };
+    return { first: at * count, buffer, last: new BigInt64Array(count) };
   });
 
   return {
@@ -87,12 +87,12 @@ export function makeTimers(
   };
 
   async function read(own: (typeof free)[number], picture: number): Promise<void> {
-    const { buffer } = own;
+    const { buffer, last } = own;
     let instants: BigInt64Array;
     try {
       await buffer.mapAsync(GPUMapMode.READ);
       // Whoever holds the chip may give it back between the answer and this line.
-      instants = new BigInt64Array(buffer.getMappedRange());
+      instants = newOnesIn(new BigInt64Array(buffer.getMappedRange()), last);
     } catch {
       // The chip was lost or given back while the times were on their way, and they are gone with it.
       return;
@@ -104,6 +104,19 @@ export function makeTimers(
     free.push(own);
     if (times !== undefined) tell({ picture, ...times });
   }
+}
+
+/**
+ * The instants that this picture wrote down itself, and 0 for all others. Some chips write nothing down for a pass that does
+ * no work, and then the instant of an older picture still stands there. If it were believed, each picture would seem to take
+ * as long as has gone by since then. `last` holds the last instant that was written in each place.
+ */
+function newOnesIn(instants: BigInt64Array, last: BigInt64Array): BigInt64Array {
+  return instants.map((instant, at) => {
+    if (instant === last[at]) return 0n;
+    if (instant !== 0n) last[at] = instant;
+    return instant;
+  });
 }
 
 /**
