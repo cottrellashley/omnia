@@ -11883,7 +11883,7 @@ names: [{ name: The cut end of a blade, language: en }]
 shows: picture
 reach: 0.0019
 next: { specimen: block:matter/leaf/cell, at: [1.52e-4, -4.2e-4, 0] }
-medium: { dark: "#101d08", light: "#a9c26c", sight: 6.0e-4 }
+medium: { dark: "#101d08", light: "#a9c26c", sight: 4.5e-4 }
 pieces:
   - name: the ground under its skin
     made of:

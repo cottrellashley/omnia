@@ -25514,6 +25514,24 @@ pieces:
               size: 1.08,
             }
     in the way: is cut
+  - name: whip of the one in the middle
+    made of:
+      - thread:
+          through:
+            [
+              [0, 0, 4.5e-7],
+              [3.0e-8, 2.0e-8, 6.2e-7],
+              [9.0e-8, -7.0e-8, 9.0e-7],
+              [-6.0e-8, -1.0e-7, 1.2e-6],
+              [-8.0e-8, 8.0e-8, 1.47e-6],
+            ]
+          radius: 1.8e-8
+          end: 1.2e-8
+        wash: "#d9cfae"
+        rough: 0.4
+    copies:
+      - places:
+          - { at: [0, 0, 0], turned: { about: [-0.698, 0.00676, -0.716], by: 167.3 } }
   - name: round ones
     made of:
       - ball: { at: [0, 0, 0], radius: 3.6e-7 }
