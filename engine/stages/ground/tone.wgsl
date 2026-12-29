@@ -86,7 +86,7 @@ const WIDE = 0.25;
 // Where less than this share of a piece is land, or water, no more and more is told of the tone of that.
 const ENOUGH = 0.03;
 // Nothing gets darker than such a share of itself, and nothing goes further than so far of the way to white.
-const LEAST = 0.3;
+const LEAST = 0.15;
 const MOST = 0.5;
 // What is darker than this counts as if it were as light.
 const DARKEST = 0.004;

@@ -13,7 +13,7 @@
 
 **3. Land and water each have a tone of their own.** A lake that the globe does not show keeps its own colour, and no meadow turns blue beside the sea.
 
-**4. There is a limit to it.** Nothing loses more than 0.7 of its light, and nothing goes further than half of the way to white. Where the two differ by more than that, one of them is wrong, and it should be seen.
+**4. There is a limit to it.** Nothing loses more than 0.85 of its light, and nothing goes further than half of the way to white. Where the two differ by more than that, one of them is wrong, and it should be seen.
 
 **5. Ground that somebody has described keeps its own colours at every width.** Those of New York are chosen to go with the picture of the globe under it.
 
