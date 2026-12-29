@@ -123,7 +123,11 @@ fn fill(drawn: Drawn) -> Filled {
   if eye.drawn > 0 {
     let shore = shore_round(cover.at, gloss, max(1, min(eye.pixels.x, eye.pixels.y) / 720));
     ink = max(ink, SHORE_INK * shore.ink * cover.own);
-    if shore.near > 0 { gloss = mix(gloss, gloss_near_shore(shore.near), eye.drawn); }
+    // At a shore the strokes of the wind lie over whatever the water shows by itself.
+    if shore.near > 0 {
+      gloss = mix(gloss, gloss_near_shore(shore.near), eye.drawn);
+      ink *= 1 - shore.near;
+    }
   }
   // It sees all of the sky, and no shape of its own hides the lamp from it. Where it has the look of the ball, whether along
   // its rim or under a cover that comes late, no line may show where it ends.

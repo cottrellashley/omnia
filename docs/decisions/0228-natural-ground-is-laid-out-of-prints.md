@@ -7,7 +7,7 @@
 
 ## Decision
 
-**A natural ground has a look of its own at every width, from 5 km across down to a hand.** There are fifteen of them: ice, pack ice and ice floes, dunes, bare rock, stones, mud, tundra, moss, two bogs, three floors of a wood, and wild grass. [look.md](../look.md), "Natural ground", says what each shows. As a size grows too small for the pixels it goes over into its mean, and the next one is there by then.
+**A natural ground has a look of its own at every width, from 5 km across down to a hand.** There are sixteen of them: ice, pack ice and ice floes, dunes, bare rock, stones, mud, tundra, moss, two bogs, three floors of a wood, wild grass, and the open sea. [look.md](../look.md), "Natural ground", says what each shows. As a size grows too small for the pixels it goes over into its mean, and the next one is there by then.
 
 **All of it follows from the place alone.** No recipe tells where a crack lies, and no page holds one. A recipe says only which ground lies where, by the name of its look. So each of them can lie on any world and at any date.
 
@@ -23,7 +23,7 @@
 
 **Each look has a shader of its own, and no picture waits for it.** It is built once such ground comes near, beside the pictures. Until it is there, the ground has its mean colour. So whoever visits a town builds none of them, and one more look costs the others nothing. Looks that differ in a few things, such as a bog with flowers and one before there were any, share a file, and a line before it says which of them it is.
 
-**A look that has water in it says whether the ink paints that water.** What is as smooth as the sea gets the strokes of the sea: the water between floes, and the ponds of the tundra. The black pools of a bog and the creeks in mud keep their own colours.
+**A look that has water in it says whether the ink paints that water.** What is as smooth as the sea gets the strokes of the sea: the water between floes, and the ponds of the tundra. The black pools of a bog and the creeks in mud keep their own colours. The open sea has waves of its own, which the strokes would hide. So open water that covers the ground says how much of its own look shows through them. It has no ink, and says it with the number that tells of ink elsewhere. The strokes stay beside every shore, and wherever the look says nothing.
 
 ## Why
 
@@ -38,7 +38,7 @@ What a pixel takes was estimated for the chip of the slower measure laptop, by t
 | 1 cm | 2,642 and 1,416 | 1,659 and 1,071 | 1,697 and 1,199 |
 | 2 mm | 2,616 and 1,570 | 2,075 and 1,258 | 2,036 and 1,456 |
 
-The same estimate for all fifteen as they are now, in beats:
+The same estimate for all of them as they are now, in beats:
 
 | A pixel is so wide | 4 m | 25 cm | 1 cm | 2 mm |
 |---|---|---|---|---|
@@ -52,6 +52,7 @@ The same estimate for all fifteen as they are now, in beats:
 | Bog, and old bog | 162 | 320 | 1,062 and 821 | 1,189 and 952 |
 | Floor of leaves, of needles and of ferns | 242 | 679 | 2,310, 1,758 and 1,694 | 2,790, 3,021 and 2,148 |
 | Wild grass | 129 | 445 | 1,342 | 1,423 |
+| Open sea | 547 | 1,130 | 1,899 | 2,371 |
 
 A thousand beats are about 4.4 ms for a whole picture of 5.8 million pixels on that chip. So a floor of needles from right above it would take some 13 ms, and is too heavy for the best quality there. `tests/kit/wilds/m1/weigh.ts` makes this estimate for any look.
 

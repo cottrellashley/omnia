@@ -8,7 +8,8 @@ struct Surface {
   // Two shares from 0 to 1. The first says how much it sees of the sky and of the lamp, as `sky_and_lamp` tells it. Of what
   // stands on the ground, the second says where the nearest edge of its face runs, as `told_edge` does. Of a ball, and of the
   // ground itself, it says how strong the ink is that lies there. The ground sees all of the sky, so its first share says how
-  // its hills face, as `told_hill` does.
+  // its hills face, as `told_hill` does. Open water that covers it has no ink, and there the second share says how much of the
+  // waves in its own look shows through the strokes of the wind.
   spot: vec2f,
   // Which way it faces: to the right, up, and toward the eye. Its length is 1.
   faces: vec3f,
