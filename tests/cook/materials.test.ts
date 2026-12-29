@@ -137,6 +137,27 @@ describe('how a material looks from outside', () => {
     expect('specimen' in content && content.specimen.entry.cutOut).toEqual([0, 1]);
   });
 
+  test('where the recipe tells of that surface, as told, and the page holds how it looks', async () => {
+    const drop = 'specimen: block:matter/drop\n';
+    const told = 'surface: { wash: "#77705f", rough: 0.9, look: gravelly, wide: 0.002 }';
+    const world = await cooked(matterWorld({ [drop]: `${drop}top: 0.005\n${told}\n` }));
+    const [way] = await waysOf('water', world);
+    expect(way?.outside).toEqual({ wash: '#77705f', rough: 0.9, grains: [] });
+    expect(way?.steps[0]).not.toHaveProperty('isBlock');
+    const content = await opened(world.shelf, way?.steps[0]?.page ?? '');
+    if (!('specimen' in content)) throw new Error('This page holds a specimen.');
+    const { surfaces, round = -1 } = content.specimen.entry;
+    const reach = way?.steps[0]?.reach ?? 0;
+    expect(surfaces[round]).toEqual({
+      wash: '#77705f',
+      rough: 0.9,
+      clear: 0,
+      glow: 0,
+      look: 'gravelly',
+      wide: expect.closeTo(0.002 / reach, 12),
+    });
+  });
+
   test('where it is anything else, it lies halfway between the two sides of what fills it', async () => {
     const [liquid] = await waysOf('water');
     expect(liquid?.outside).toEqual({ wash: '#bcbcbc', rough: 0.2, grains: [] });

@@ -77,6 +77,7 @@ const LAMP: Spot = scaledTo1([-0.48, 0.62, 0.62]);
  * The way into the first sample, in its reaches. A block that was cut out looks as the surface round it does. So that takes
  * on its fine look, from the middle of its face outward. Then the surface sinks back round the block, and the block comes
  * out of it. Of any other sample the face comes in where nothing can be told on it yet, and grows until all of it shows.
+ * Where the surface looks like such a heap by itself, it covers the heap until then.
  *
  * The surface goes into the dusk round both, from the edges of the picture inward. The sample goes over to a light of its
  * own, seen as a camera sees what is close. Once as good as nothing is left of the surface, a visitor can turn it.
@@ -86,6 +87,7 @@ const SPREADS = [BLOCK, 11] as const;
 const SINKS = [7, 2.7] as const;
 const PARTS = [6, 4.2] as const;
 const SHOWS = [OPENS, 28] as const;
+const RISES = [16, 8] as const;
 const GROWS = [12, 6] as const;
 const DARKENS = [15, 4] as const;
 const CLOSES = [9, 3] as const;
@@ -104,6 +106,8 @@ const FACE = [0.5, 3] as const;
 const SPREAD = [8, 60] as const;
 /** How far the surface lies over the face at first, and how deep under it at the end, in reaches. */
 const SUNK = [-0.004, 1] as const;
+/** How far above that it lies over a heap that it looks like, before that rises. Then the heap comes out thing by thing. */
+const LIFTED = [0.3, 0] as const;
 /** How far from the middle of the face the light on the surface reaches: before the dusk comes in, and at the end, in widths. */
 const LIGHT = [1.3, 0.36] as const;
 
@@ -274,13 +278,14 @@ function cutOf(way: WayDown, view: ViewWithin, axes: Axes, alone: number): Cut {
     middle: placed(axes, view, plus(middleFrom(steps, 0, width), [0, 0, top / width])),
     out: seen(axes, [0, 0, 1]),
     radius: between(FACE, gone(GROWS)),
-    spread: between(SPREAD, gone(SPREADS)),
+    spread: between(SPREAD, gone(isBlock ? SPREADS : SHOWS)),
     shows: share * gone(isBlock ? FINE : SHOWS),
     dusk: share * gone(DARKENS),
     lit: LIGHT[0] * (LIGHT[1] / LIGHT[0]) ** gone(CLOSES),
     rest: 1 - share * gone(LEFT),
     kept: 1 - alone,
     sunk: between(SUNK, gone(SINKS)),
+    ...(!isBlock && { lifted: between(LIFTED, gone(RISES)) }),
     stays: 1 - gone(PARTS),
     ...ownColour(way),
   };

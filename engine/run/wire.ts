@@ -1,5 +1,5 @@
 import type { Id } from '../../contract/names.ts';
-import type { PageAddress } from '../../contract/pages.ts';
+import type { PageAddress, PageName } from '../../contract/pages.ts';
 import { compareDates, type ExactDate } from '../../contract/time/dates.ts';
 import type { View, Window } from '../../contract/view.ts';
 import type { StateOfChosen } from '../act/notices.ts';
@@ -229,7 +229,7 @@ export function wire({
         loader.wantsElse();
       }
       loader.takeIn();
-      if (held.hasSpecimens) on?.prepareForSamples();
+      for (const { key, page } of held.specimens) on?.prepareForSample(key as PageName, page.specimen);
       if (held.hasNoRoot && !isToldOfNone) {
         isToldOfNone = true;
         throw new Error(`No release "${release}" lies at the address that was given.`);

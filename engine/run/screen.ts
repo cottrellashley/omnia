@@ -1,3 +1,5 @@
+import type { PageName } from '../../contract/pages.ts';
+import type { OpenSpecimen } from '../../contract/specimen-page.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import type { Size } from '../act/threads.ts';
 import { buildDrawing, type Held, type Pools } from '../draw/draw.ts';
@@ -32,8 +34,8 @@ export interface Screen {
   canDraw(plan: Plan): boolean;
   /** Whether all is built that the themes of the last picture ask for. Without a word on it, all is. */
   readonly canPaint?: boolean;
-  /** Told that a picture may soon come to a sample of matter. What draws those is built only then. */
-  prepareForSamples(): void;
+  /** Told of each sample of matter that a picture may soon come to. What draws it is built only then, and once. */
+  prepareForSample(page: PageName, specimen: OpenSpecimen): void;
   /** Whether the last picture had all that its looks are made of, such as clouds. */
   readonly isWhole: boolean;
   /** Whether the same plan would make another picture by now, because more of that is here. */
@@ -75,7 +77,7 @@ export async function openScreen(chip: Chip, canvas: HTMLCanvasElement | Offscre
     tell: clock.tell,
     watch: (work) => void unlessLost(chip, work),
   });
-  let isPreparing = false;
+  const prepared = new Set<PageName>();
   return {
     pools: drawing.pools,
     drawnAt,
@@ -87,9 +89,10 @@ export async function openScreen(chip: Chip, canvas: HTMLCanvasElement | Offscre
     get canPaint() {
       return drawing.canPaint;
     },
-    prepareForSamples() {
-      if (!isPreparing) void unlessLost(chip, drawing.prepareForSamples());
-      isPreparing = true;
+    prepareForSample(page, specimen) {
+      if (prepared.has(page)) return;
+      prepared.add(page);
+      void unlessLost(chip, drawing.prepareForSample(page, specimen));
     },
     get loops() {
       return drawing.loops;

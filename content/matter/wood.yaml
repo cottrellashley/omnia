@@ -11,12 +11,13 @@
 #
 # The ridges are solids that lie on the block. They follow the rings of the look `wooden`. Whoever changes the one has to
 # change the other. The loose cells are threads. Those near the middle are told one by one, and the others are copies of
-# eight.
+# eight. In the middle of the face a splinter of a dozen cells stands up. The next step shows its end.
 specimen: block:matter/wood/block
 names: [{ name: Weathered pine, language: en }]
 shows: picture
 reach: 1.62e-2
 top: 6.5e-3
+next: { specimen: block:matter/wood/cells, at: [1e-4, -6e-5, 6.56e-3] }
 medium: { dark: "#0a0908", light: "#595350" }
 pieces:
   - name: block
@@ -3140,6 +3141,212 @@ pieces:
           - { at: [0.0091842, -0.0029109, 0.0064399], turned: { about: [0, 0, 1], by: 356 }, size: 1.02 }
           - { at: [0.0100199, -0.005673, 0.0063881], turned: { about: [0, 0, 1], by: 355 }, size: 0.77 }
           - { at: [0.0053974, 0.0028939, 0.0063886], turned: { about: [0, 0, 1], by: 358 }, size: 0.70 }
+  - name: the splinter in the middle
+    made of:
+      - {
+          thread:
+            {
+              through:
+                [
+                  [-8.738e-4, 9.493e-5, 6.32e-3],
+                  [-3.565e-4, 7.688e-5, 6.427e-3],
+                  [-1.059e-4, -1.652e-5, 6.433e-3],
+                  [7.611e-5, -1.107e-4, 6.561e-3],
+                ],
+              radius: 1.55e-5,
+            },
+          wash: "#d2cdc1",
+          rough: 0.9,
+          look: wooden,
+          wide: 1e-3,
+        }
+      - {
+          thread:
+            {
+              through:
+                [
+                  [-9.412e-4, 1.111e-4, 6.335e-3],
+                  [-3.665e-4, 9.509e-5, 6.455e-3],
+                  [-1.165e-4, 2.71e-6, 6.462e-3],
+                  [7.895e-5, -9.744e-5, 6.601e-3],
+                ],
+              radius: 1.55e-5,
+            },
+          wash: "#c2bcaf",
+          rough: 0.9,
+          look: wooden,
+          wide: 1e-3,
+        }
+      - {
+          thread:
+            {
+              through:
+                [
+                  [-7.936e-4, 1.385e-4, 6.343e-3],
+                  [-3.613e-4, 1.259e-4, 6.469e-3],
+                  [-1.111e-4, 3.52e-5, 6.477e-3],
+                  [6.64e-5, -5.407e-5, 6.605e-3],
+                ],
+              radius: 1.55e-5,
+            },
+          wash: "#cbc6b9",
+          rough: 0.9,
+          look: wooden,
+          wide: 1e-3,
+        }
+      - {
+          thread:
+            {
+              through:
+                [
+                  [-9.714e-4, 1.642e-4, 6.341e-3],
+                  [-3.433e-4, 1.548e-4, 6.464e-3],
+                  [-9.205e-5, 6.576e-5, 6.472e-3],
+                  [8.639e-5, -2.189e-5, 6.599e-3],
+                ],
+              radius: 1.55e-5,
+            },
+          wash: "#b9a88c",
+          rough: 0.9,
+          look: wooden,
+          wide: 1e-3,
+        }
+      - {
+          thread:
+            {
+              through:
+                [
+                  [-9.845e-4, 1.763e-4, 6.328e-3],
+                  [-3.209e-4, 1.684e-4, 6.442e-3],
+                  [-6.839e-5, 8.009e-5, 6.448e-3],
+                  [1.139e-4, -8.139e-6, 6.576e-3],
+                ],
+              radius: 1.55e-5,
+            },
+          wash: "#d2cdc1",
+          rough: 0.9,
+          look: wooden,
+          wide: 1e-3,
+        }
+      - {
+          thread:
+            {
+              through:
+                [
+                  [-8.403e-4, 1.69e-4, 6.312e-3],
+                  [-3.046e-4, 1.602e-4, 6.413e-3],
+                  [-5.117e-5, 7.148e-5, 6.418e-3],
+                  [1.415e-4, -2.189e-5, 6.55e-3],
+                ],
+              radius: 1.55e-5,
+            },
+          wash: "#c2bcaf",
+          rough: 0.9,
+          look: wooden,
+          wide: 1e-3,
+        }
+      - {
+          thread:
+            {
+              through:
+                [
+                  [-8.779e-4, 1.459e-4, 6.299e-3],
+                  [-3.02e-4, 1.342e-4, 6.39e-3],
+                  [-4.843e-5, 4.396e-5, 6.394e-3],
+                  [1.426e-4, -5e-5, 6.524e-3],
+                ],
+              radius: 1.55e-5,
+            },
+          wash: "#cbc6b9",
+          rough: 0.9,
+          look: wooden,
+          wide: 1e-3,
+        }
+      - {
+          thread:
+            {
+              through:
+                [
+                  [-7.744e-4, 1.176e-4, 6.297e-3],
+                  [-3.143e-4, 1.024e-4, 6.385e-3],
+                  [-6.146e-5, 1.041e-5, 6.389e-3],
+                  [1.099e-4, -7.583e-5, 6.505e-3],
+                ],
+              radius: 1.55e-5,
+            },
+          wash: "#b9a88c",
+          rough: 0.9,
+          look: wooden,
+          wide: 1e-3,
+        }
+      - {
+          thread:
+            {
+              through:
+                [
+                  [-8.877e-4, 9.749e-5, 6.305e-3],
+                  [-3.358e-4, 7.976e-5, 6.4e-3],
+                  [-8.417e-5, -1.347e-5, 6.404e-3],
+                  [8.168e-5, -9.88e-5, 6.518e-3],
+                ],
+              radius: 1.55e-5,
+            },
+          wash: "#d2cdc1",
+          rough: 0.9,
+          look: wooden,
+          wide: 1e-3,
+        }
+      - {
+          thread:
+            {
+              through:
+                [
+                  [-9.522e-4, 1.209e-4, 6.324e-3],
+                  [-3.468e-4, 1.061e-4, 6.434e-3],
+                  [-9.573e-5, 1.438e-5, 6.441e-3],
+                  [6.738e-5, -6.841e-5, 6.555e-3],
+                ],
+              radius: 1.55e-5,
+            },
+          wash: "#c2bcaf",
+          rough: 0.9,
+          look: wooden,
+          wide: 1e-3,
+        }
+      - {
+          thread:
+            {
+              through:
+                [
+                  [-9.403e-4, 1.514e-4, 6.326e-3],
+                  [-3.324e-4, 1.404e-4, 6.438e-3],
+                  [-8.052e-5, 5.059e-5, 6.445e-3],
+                  [9.961e-5, -3.841e-5, 6.571e-3],
+                ],
+              radius: 1.55e-5,
+            },
+          wash: "#cbc6b9",
+          rough: 0.9,
+          look: wooden,
+          wide: 1e-3,
+        }
+      - {
+          thread:
+            {
+              through:
+                [
+                  [-8.893e-4, 1.326e-4, 6.31e-3],
+                  [-3.226e-4, 1.193e-4, 6.409e-3],
+                  [-7.016e-5, 2.824e-5, 6.414e-3],
+                  [1.087e-4, -6.103e-5, 6.537e-3],
+                ],
+              radius: 1.55e-5,
+            },
+          wash: "#b9a88c",
+          rough: 0.9,
+          look: wooden,
+          wide: 1e-3,
+        }
 evidence:
   - { source: block:matter/source/rings-of-spruces, sure: measured, facts: [pieces] }
   - { source: block:matter/source/cells-of-pines, sure: measured, facts: [pieces] }
@@ -3147,7 +3354,6 @@ evidence:
   - { source: block:matter/source/resin-of-pines, sure: measured, facts: [pieces] }
   - { source: block:matter/source/structure-of-wood, sure: measured, facts: [pieces] }
   - { source: block:matter/source/wood-in-the-weather, sure: example }
-
 ---
 source: block:matter/source/rings-of-spruces
 title: "Influence of four spacings between trees and four samplings heights on selected wood quality attributes of white spruce (Picea glauca (Moench) Voss)"
@@ -3155,7 +3361,6 @@ by: Cyriac S. Mvolo, Venceslas Goudiaby, Ahmed Koubaa and James D. Stewart
 link: https://doi.org/10.3390/f13111807
 licence: CC BY 4.0
 credit: Mvolo and others 2022, Forests 13, 1807
-
 ---
 source: block:matter/source/cells-of-pines
 title: "Tracheid cross-sectional dimensions in Scots pine (Pinus sylvestris): distributions and comparison with Norway spruce (Picea abies)"
@@ -3163,7 +3368,6 @@ by: Mikko Havimo, Juha Rikala, Jari Sirviö and Marketta Sipi
 link: https://doi.org/10.14214/sf.188
 licence: CC BY-SA 4.0
 credit: Havimo and others 2009, Silva Fennica 43(4), article 188
-
 ---
 source: block:matter/source/length-of-cells
 title: Radial variation in tracheid lengths in dominant trees of selected coniferous species
@@ -3171,7 +3375,6 @@ by: Ewa Fabisiak, Beata Fabisiak and Andrzej Krauss
 link: https://doi.org/10.15376/biores.15.4.7330-7341
 licence: None stated. Facts only
 credit: Fabisiak and others 2020, BioResources 15(4), 7330
-
 ---
 source: block:matter/source/resin-of-pines
 title: Analysis of three microscopic characters for separating the wood of Pinus contorta and P. ponderosa
@@ -3179,7 +3382,6 @@ by: Alex C. Wiedenhoeft, Regis B. Miller and Thomas J. Theim
 link: https://www.fpl.fs.usda.gov/documnts/pdf2003/wiede03a.pdf
 licence: Written for the government of the United States, so nobody owns it
 credit: Wiedenhoeft and others 2003, IAWA Journal 24(3), 257, USDA Forest Service
-
 ---
 source: block:matter/source/structure-of-wood
 title: "Wood handbook: wood as an engineering material. Chapter 3, Structure and function of wood"
@@ -3187,7 +3389,6 @@ by: Alex C. Wiedenhoeft
 link: https://research.fs.usda.gov/treesearch/37429
 licence: Written for the government of the United States, so nobody owns it
 credit: Wiedenhoeft 2010, General Technical Report FPL-GTR-190, USDA Forest Service
-
 ---
 source: block:matter/source/wood-in-the-weather
 title: "Finishing wood exteriors: selection, application, and maintenance"

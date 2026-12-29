@@ -13,7 +13,12 @@ export function isBlock({ pieces, top }: Pick<Specimen, 'pieces' | 'top'>): bool
 }
 
 /** How a material looks from outside whose way down begins with this sample. */
-export function outsideOfSample({ pieces, medium }: Pick<Specimen, 'pieces' | 'medium'>): Outsides {
+export function outsideOfSample({
+  pieces,
+  surface,
+  medium,
+}: Pick<Specimen, 'pieces' | 'surface' | 'medium'>): Outsides {
+  if (surface) return { wash: surface.wash, rough: surface.rough, grains: [] };
   const forms = pieces.flatMap(({ madeOf }) => madeOf);
   const grains = forms.find((form) => 'grains' in form);
   if (grains) return outsideOfGrains(grains);

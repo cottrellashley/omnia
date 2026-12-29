@@ -75,7 +75,11 @@ export async function openDrawer(
         here.set(page, one);
       }
       await Promise.all([...needed].map((page) => bring(page, needed)));
-      if (plan.samples) await drawing.prepareForSamples();
+      await Promise.all(
+        [...samples].map(([page, { specimen }]) => {
+          return needed.has(page) ? drawing.prepareForSample(page, specimen) : undefined;
+        }),
+      );
       const first = (page: PageName) => here.get(page)?.slots[0];
       return {
         tile: first,
