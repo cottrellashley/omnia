@@ -7,13 +7,14 @@ import { compassAt, type Offset, offsetOf, pairOf, wayTo } from '../../contract/
 import type { View } from '../../contract/view.ts';
 import type { World } from '../../contract/world.ts';
 import type { Plan } from '../../engine/plan/plan.ts';
-import { type PinnedBrowser, startBrowser } from '../../tools/browser/browser.ts';
+import type { PinnedBrowser } from '../../tools/browser/browser.ts';
 import { cooked } from '../cook/cooked.ts';
 import { ballAt } from '../oracles/ground.ts';
 import { heightOf } from '../oracles/heights.ts';
 import { lineOfSight } from '../oracles/under-middle.ts';
 import { type DrawnWorld, openDrawing } from './drawn.ts';
 import { giants } from './giants/giants.ts';
+import { startBrowser } from './kept.ts';
 
 /*
  * The land of the giants, as high as a high range. A view that says how high its middle lies looks at it from near by. A
