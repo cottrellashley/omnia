@@ -312,6 +312,7 @@ const PLAIN: Moves = {
   widened: (view) => ({ view }),
   riding: () => undefined,
   steppedIn: (view, width) => ({ view: { ...view, width }, times: 1 }),
+  aimedFrom: (_, aim) => aim,
   zoomedAt: () => undefined,
   flightTo: () => undefined,
   flownOn: () => undefined,
@@ -387,7 +388,9 @@ describe('a whole that grows', () => {
     visit.next([asked(4, { glide: { zoom: 0.5 } })]);
     visit.next([asked(5, { date: start })]);
     while (visit.now.glide) visit.next();
-    expect(visit.view.width / widest(visit)).toBeCloseTo(1 / 4, 9);
+    // A zoom in goes on to what the first view is about. The width counts there, and that lies a little closer.
+    expect(visit.view.chosen).toBe(FIRST.chosen);
+    expect(visit.view.width / widest(visit)).toBeCloseTo(1 / 4, 4);
   });
 
   test('leaves any other view as wide as it is, and gives it back its width where it was too small for it', () => {

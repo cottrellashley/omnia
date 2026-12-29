@@ -1,0 +1,33 @@
+// The land of the Earth, for trying it out. It is to go into content/cosmos/typical.yaml.
+import type { LandRules } from '/home/user/trees/land/kit/templates/typical/land/uses.ts';
+const EU_NW = ['northern europe', 'western europe'], EU = [...EU_NW, 'eastern europe', 'southern europe'];
+const AF_S = ['western africa', 'middle africa', 'eastern africa', 'southern africa'];
+const ASIA_WET = ['eastern asia', 'south-eastern asia', 'southern asia'];
+const AM_OLD = ['caribbean', 'central america', 'south america'];
+const OC = ['melanesia', 'micronesia', 'polynesia'];
+const ALL = [...EU, 'northern africa', ...AF_S, 'western asia', 'central asia', ...ASIA_WET, 'northern america', ...AM_OLD, 'australia and new zealand', ...OC];
+export const RULES: LandRules = {
+  villages: [
+    { parts: ['northern america', 'australia and new zealand'], apart: 1609, strays: 0, bends: 0, reach: [60, 160] },
+    { parts: ['eastern asia', 'south-eastern asia'], apart: 1500, strays: 1, bends: 1, reach: [70, 170] },
+    { parts: ALL, apart: 2443, strays: 1, bends: 1, reach: [100, 220] },
+  ],
+  uses: [
+    { name: 'first plots', parts: ALL, until: -900, field: [1_500, 9_000], cuts: 'by its sides', strays: 0.24, goesBy: 'field',
+      crops: [{ look: 'garden', share: 4 }, { look: 'bare plot', share: 2 }, { look: 'green corn', share: 1 }, { look: 'fallow', share: 4 }], grazed: 'fallow', between: [], lane: { look: 'soil', wide: 2.5 } },
+    { name: 'square fields', parts: EU_NW, from: -900, until: 750, field: [2_500, 7_000], cuts: 'by its sides', strays: 0.1, goesBy: 'field',
+      crops: [{ look: 'ripe corn', share: 2 }, { look: 'green corn', share: 2 }, { look: 'ploughed', share: 1 }, { look: 'fallow', share: 3 }], grazed: 'meadow', between: [{ look: 'grass', wide: 4, share: 1 }], lane: { look: 'soil', wide: 3 } },
+    { name: 'strips', parts: [...EU_NW, 'eastern europe'], from: 750, until: 1820, field: [22_000, 60_000], cuts: 'by its sides', strays: 0.14, goesBy: 'sector',
+      crops: [{ look: 'winter strips', share: 1 }, { look: 'spring strips', share: 1 }, { look: 'fallow strips', share: 1 }], grazed: 'meadow', between: [{ look: 'grass', wide: 5, share: 0.8 }], lane: { look: 'soil', wide: 5 } },
+    { name: 'hedged', parts: EU_NW, from: 1780, until: 1962, field: [9_000, 42_000], cuts: 'by its sides', strays: 0.2, goesBy: 'field',
+      crops: [{ look: 'meadow', share: 5 }, { look: 'green corn', share: 2 }, { look: 'ripe corn', share: 2 }, { look: 'ploughed', share: 1 }, { look: 'hay', share: 1.5 }], grazed: 'meadow', between: [{ look: 'hedge', wide: 4, share: 0.92 }], lane: { look: 'soil', wide: 4 } },
+    { name: 'wide', parts: [...EU, 'central asia', 'south america'], from: 1955, field: [50_000, 230_000], cuts: 'by its sides', strays: 0.16, goesBy: 'field',
+      crops: [{ look: 'ripe corn', share: 4 }, { look: 'green corn', share: 3 }, { look: 'ploughed', share: 1.5 }, { look: 'stubble', share: 1.5 }, { look: 'rape', share: 0.7 }, { look: 'meadow', share: 1 }], grazed: 'meadow', between: [{ look: 'hedge', wide: 4, share: 0.25 }, { look: 'grass', wide: 3, share: 0.4 }], lane: { look: 'asphalt', wide: 6 } },
+    { name: 'squares', parts: ['northern america', 'australia and new zealand'], from: 1820, field: [90_000, 700_000], cuts: 'by its sides', strays: 0, goesBy: 'field',
+      crops: [{ look: 'green corn', share: 4 }, { look: 'ripe corn', share: 3 }, { look: 'stubble', share: 1 }, { look: 'hay', share: 1 }, { look: 'ploughed', share: 1 }], grazed: 'meadow', between: [{ look: 'grass', wide: 5, share: 0.6 }, { look: 'hedge', wide: 9, share: 0.08 }], lane: { look: 'asphalt', wide: 7 } },
+    { name: 'rice', parts: ASIA_WET, from: -900, climate: { coldest: -4, rain: [850, 9_000] }, field: [12_000, 40_000], cuts: 'by its sides', strays: 0.18, goesBy: 'field',
+      crops: [{ look: 'paddy', share: 6 }, { look: 'wet paddy', share: 3 }, { look: 'garden', share: 1 }], grazed: 'grass', between: [{ look: 'soil', wide: 2.5, share: 0.6 }], lane: { look: 'soil', wide: 3.5 } },
+    { name: 'long', parts: ['eastern asia', 'southern asia'], from: -900, climate: { rain: [0, 850] }, field: [16_000, 50_000], cuts: 'north and east', strays: 0.12, goesBy: 'field',
+      crops: [{ look: 'narrow green', share: 4 }, { look: 'narrow ripe', share: 3 }, { look: 'narrow soil', share: 1.5 }], grazed: 'fallow', between: [{ look: 'soil', wide: 3, share: 0.6 }, { look: 'hedge', wide: 4, share: 0.25 }], lane: { look: 'soil', wide: 5 } },
+  ],
+};

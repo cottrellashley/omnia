@@ -233,7 +233,10 @@ export interface Ball {
    * where its parent holds none, and as long as nothing of that picture has come in.
    */
   readonly coarse?: CoarseSeen;
-  /** What all of that ground throws back on the whole, and how far it has come in by the date. */
+  /**
+   * What all of that ground throws back on the whole, and how far it has come in by the date. Left out where there is water
+   * in it.
+   */
   readonly tone?: { readonly shares: Shares; readonly come: number };
 }
 
@@ -241,6 +244,8 @@ export interface Ball {
 export interface CoarseSeen {
   readonly page: PageName;
   readonly grid: number;
+  /** Where the land in it lies on each face of the globe, as a coarse look has it. Left out where all of it is land. */
+  readonly land?: readonly Grid[];
   /** How far the picture of the ground has come in by the date: more than 0, and up to 1. */
   readonly come: number;
 }
@@ -559,6 +564,8 @@ export interface Lamp extends Light {
    * the body, as when that comes too near to the eye.
    */
   readonly shows: number;
+  /** How much glare there is round it, from 0 to 1, by how much of its light reaches the eye. */
+  readonly glares: number;
 }
 
 /** A body that may stand between a lamp and another body in the picture. */
@@ -586,6 +593,21 @@ export interface PointSeen {
   readonly kelvin: number;
   readonly isLamp: boolean;
   readonly strength: number;
+  /** Of a galaxy that looks too small to show any of its stars: how it lies in the picture, and how its arms are wound. */
+  readonly disc?: SmallDisc;
+}
+
+export interface SmallDisc {
+  /** Its up. It turns round that eastward, and its arms trail. */
+  readonly up: Spot;
+  /** The share of its light that lies in a flat disc. The rest is round, and looks the same from every side. */
+  readonly flat: number;
+  /** How much of its light lies in arms, from 0 up to 1. */
+  readonly armed: number;
+  /** A place in one of the arms, from its middle and in its radii. */
+  readonly arm?: Spot;
+  /** With how much of its light it is drawn, so that it is no brighter than looks well: more than 0, and up to 1. */
+  readonly lit: number;
 }
 
 /** What is strewn round one thing: the swarms and the clouds that are a part of it. */

@@ -6,6 +6,7 @@ import type { View } from '../../contract/view.ts';
 import type { World } from '../../contract/world.ts';
 import type { Move } from '../../engine/act/actions.ts';
 import { landing } from '../../engine/brain/racing.ts';
+import type { Visit } from '../../engine/run/visit.ts';
 import { JUMP, pixelsApart } from '../brain/apart.ts';
 import { blockOf, knownIn } from '../brain/known.ts';
 import { chances } from '../brain/views.ts';
@@ -113,6 +114,33 @@ describe('a glide', () => {
     for (const one of [other, anew]) untilThere(one);
     expect(other.view.width).toBeCloseTo(0.75 * FIRST.width, -1);
     expect(anew.view.width / other.view.width).toBeCloseTo(counted, 9);
+  });
+
+  test('goes on into the middle while the pointer rests there from far off, and holds what somebody points at then', () => {
+    const { away: _, ...first } = FIRST;
+    const from: View = { ...first, width: 10 * FIRST.width };
+    /** Turns the wheel in by so many steps, with the pointer at some spot. */
+    const goneIn = (
+      steps: number,
+      at?: readonly [number, number],
+      before: Partial<Visit> = { view: from },
+    ) => {
+      const visit = walk({ from: before });
+      visit.next();
+      for (let step = 1; step <= steps; step += 1) {
+        visit.next([asked(step, { glide: { zoom: 0.8, ...(at && { at }) } })]);
+        untilThere(visit);
+      }
+      return visit;
+    };
+    const [resting, middle] = [goneIn(20, [0.1, 0.05]), goneIn(20)];
+    expect(resting.view.width).toBeLessThan(FIRST.width);
+    expect(resting.view).toEqual(middle.view);
+    // The same spot goes on pointing at nothing, and another one points at what lies there.
+    expect(goneIn(2, [0.1, 0.05], resting.now).view).toEqual(goneIn(2, undefined, middle.now).view);
+    expect(goneIn(2, [0.2, 0.05], resting.now).view.angles).not.toEqual(resting.view.angles);
+    // So does a pointer that comes to the page only once the globe is close by.
+    expect(goneIn(2, [0.1, 0.05], { view: resting.view }).view.angles).not.toEqual(resting.view.angles);
   });
 
   test('is over at an end of the ruler, and where another view is opened', () => {

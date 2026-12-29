@@ -228,7 +228,9 @@
   letter-spacing: 0.12em;
   text-transform: uppercase;
   white-space: nowrap;
-  transition: color 160ms;
+  transition:
+    color 160ms,
+    opacity 160ms;
 }
 .omnia #steps-around button::after {
   position: absolute;
@@ -848,6 +850,13 @@
   color: var(--gold);
 }
 
+/* Here other words stand beside the row. A name that it has room for only in part would run into them. */
+@media (min-width: 1081px) {
+  .omnia #steps-around button[data-cut="true"] {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
 @media (max-width: 1080px) {
   .omnia header {
     grid-template-columns: 1fr auto;

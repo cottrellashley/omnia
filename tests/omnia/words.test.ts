@@ -14,6 +14,7 @@ import {
   timeInWords,
   waitInWords,
   whenInWords,
+  withoutArticle,
 } from '../../apps/omnia/words.ts';
 import { type Calendar, calendarOf } from '../../contract/time/calendar.ts';
 import { addSpan, type ExactDate, type Span, spanOf, spanOfSteps } from '../../contract/time/dates.ts';
@@ -57,6 +58,17 @@ test('a date is written as its calendar has it, to the second', () => {
   expect(dateInWords({ day: 0, nanoseconds: nanoseconds + 999_999_999 }, CALENDAR)).toBe(
     '2000-01-01 14:30:05',
   );
+});
+
+test.for([
+  ['The Solar System', 'Solar System'],
+  ['A house in SoHo', 'house in SoHo'],
+  ['An age', 'age'],
+  ['Andromeda', 'Andromeda'],
+  ['Theia', 'Theia'],
+  ['Our part of the universe', 'Our part of the universe'],
+] as const)('%s is called %s where names stand in a row', ([name, short]) => {
+  expect(withoutArticle(name)).toBe(short);
 });
 
 describe('a pace', () => {

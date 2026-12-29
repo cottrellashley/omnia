@@ -114,22 +114,22 @@ export function planOf(known: Known, view: View, window: Window): Plan {
     restsOn: {
       directory: [
         ...asked.held,
+        ...scene.toldBy.directory,
         ...read.restsOn.directory,
         ...land.restsOn.directory,
         ...standing.restsOn.directory,
         ...matter.restsOn.directory,
-        ...(scene.toldBy?.directory ?? []),
       ],
       pages: [
         ...new Set([
           ...asked.outsides,
+          ...scene.toldBy.pages,
           ...pages.filter(({ isHeld }) => isHeld).map(({ page }) => page),
           ...things.flatMap(({ ball }) => (ball ? pagesOfLooks(ball) : [])),
           ...read.restsOn.pages,
           ...land.restsOn.pages,
           ...standing.restsOn.pages,
           ...matter.restsOn.pages,
-          ...(scene.toldBy?.pages ?? []),
         ]),
       ],
     },
@@ -176,7 +176,7 @@ function planWithin(
   known: Known,
   view: View,
   window: Window,
-  { stand, pages }: Scene,
+  { stand, pages, toldBy }: Scene,
   { shown, restsOn, needs }: MatterRead,
 ): Plan {
   const asked = pagesOfThings(known, view);
@@ -201,8 +201,8 @@ function planWithin(
     lands: [],
     stays: [],
     restsOn: {
-      directory: [...asked.held, ...restsOn.directory],
-      pages: [...new Set([...asked.outsides, ...held, ...restsOn.pages])],
+      directory: [...asked.held, ...toldBy.directory, ...restsOn.directory],
+      pages: [...new Set([...asked.outsides, ...held, ...toldBy.pages, ...restsOn.pages])],
     },
     needs: [...asked.missing.map((directory) => ({ directory })), ...needs],
   };

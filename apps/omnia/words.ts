@@ -26,6 +26,11 @@ export const THEMES_IN_WORDS: Readonly<Record<Theme, string>> = {
   nocturne: 'Nocturne',
 };
 
+/** A name for a place where many stand side by side, as in "Solar System" for "The Solar System". */
+export function withoutArticle(name: string): string {
+  return name.replace(/^(The|An?) /, '');
+}
+
 /** How far light goes in a year of 365.25 days, in metres. */
 export const LIGHT_YEAR = 9_460_730_472_580_800;
 
