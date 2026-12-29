@@ -24,18 +24,17 @@ const DEGREE = Math.PI / 180;
 test('on the way in, the middle and the top go evenly from the first stop to the second', () => {
   const [star, planet] = [viewOf('star', 200), viewOf('planet', 50)];
   const way = wayBetween(HAND, star, planet);
-  // Someone who zooms out from the planet to 200 m has it a quarter of the picture from the middle. The top has then gone
-  // one of its seven doublings, which is 19 parts in 343 of a quarter turn. In the picture of the star the planet lies
-  // half the picture from the middle, and nothing has turned. So a quarter and those 19 parts are to go.
-  const part = 90 / 343;
+  // Someone who zooms out from the planet to 200 m has it 19 parts in 343 of 100 m from the middle. The top has then gone
+  // two of its eight doublings, which is 40 parts in 256 of a quarter turn. In the picture of the star the planet lies
+  // half the picture from the middle, and nothing has turned. So the rest of that half and those 40 parts are to go.
+  const [across, part] = [(1 - 19 / 343) / 2, 90 / 256];
   const half = way(1 / 2);
-  expect(half).toEqual(
-    near({ ...viewOf('planet', 100), away: { since: 100, by: [0.125, 0, 0], turned: (-19 / 2) * part } }),
-  );
+  const away = { since: 100, by: [across / 2, 0, 0], turned: (-40 / 2) * part } as const;
+  expect(half).toEqual(near({ ...viewOf('planet', 100), away }));
   const picture = pictureOf(HAND, half);
-  expect(seenAt(picture, middleOf(HAND, 'block:hand/planet', half.date))).toEqual(near([0.125, 0, 0]));
-  // At 100 m the top has gone two of the seven doublings, which is 68 parts.
-  const turned = (68 - 19 / 2) * part * DEGREE;
+  expect(seenAt(picture, middleOf(HAND, 'block:hand/planet', half.date))).toEqual(near([across / 2, 0, 0]));
+  // At 100 m the top has gone three of the eight doublings, which is 81 parts.
+  const turned = (81 - 40 / 2) * part * DEGREE;
   expect(picture.eye[1].map(toNumber)).toEqual(near([Math.sin(turned), 0, Math.cos(turned)]));
   // Each stop is seen as it is, and the way back is the same way.
   expect([way(0), way(1)]).toEqual([star, planet]);

@@ -24,8 +24,8 @@ export interface Size {
 }
 
 /** An action on its way to the engine. */
-export interface Asked {
-  readonly action: Action;
+export interface Asked<Of extends Action = Action> {
+  readonly action: Of;
   /** The page counts its actions, so that the engine can say which of them it has done. */
   readonly number: number;
   /** The picture that the action answers. It counts for nothing once a person has done something since. */

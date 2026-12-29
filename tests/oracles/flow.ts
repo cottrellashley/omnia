@@ -2,7 +2,7 @@ import type { Id } from '../../contract/names.ts';
 import { radiusOf } from '../../contract/spreads.ts';
 import type { Thing } from '../../contract/things.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
-import type { Flow } from '../../contract/time/flow.ts';
+import type { Flow, FlowStep } from '../../contract/time/flow.ts';
 import { isByFlow, type Pace } from '../../contract/time/pace.ts';
 import type { View } from '../../contract/view.ts';
 import type { World } from '../../contract/world.ts';
@@ -11,7 +11,7 @@ import { aboutAt } from './about.ts';
 import { isDuring } from './exists.ts';
 import { isStable, placeOnGround, thingIn } from './ground.ts';
 import { furthestOut } from './growth.ts';
-import { dateInFinest, inFinest, toldIn } from './time.ts';
+import { dateInFinest, FINEST, inFinest, toldIn } from './time.ts';
 
 /*
  * How a date runs by a flow, worked out the slow way. The pace at a date comes straight from the rule. The date then goes
@@ -112,19 +112,53 @@ export function flowed(world: World, view: Seen, seconds: number, changes: reado
 }
 
 /**
- * The flow that counts in a view: that of the narrowest thing on the way to what the view is about that is there, that the
- * picture has begun to go into, and that has one. The root counts always. Where none of them has a flow, the whole of the
- * release passes in a minute.
+ * Whose flow counts in a view: that of the narrowest thing on the way to what the view is about that is there, that the
+ * picture has begun to go into, and that has one. The root counts always. Where none of them has a flow, it is nobody's.
  */
-export function flowOver(world: World, { chosen, date, width }: Seen): Flow {
+export function whoseFlow(world: World, { chosen, date, width }: Seen): Thing | undefined {
   for (let id: Id | undefined = aboutAt(world, chosen, date).about; id !== undefined; ) {
-    const { flow, life, parent }: Thing = thingIn(world, id);
-    if (flow && (parent === undefined || (isDuring(life, date) && hasBegun(world, id, width)))) return flow;
+    const thing: Thing = thingIn(world, id);
+    const { flow, life, parent } = thing;
+    if (flow && (parent === undefined || (isDuring(life, date) && hasBegun(world, id, width)))) return thing;
     id = parent;
   }
+  return undefined;
+}
+
+/** The flow that counts in a view, as it is at that width. Where it is nobody's, the whole of the release passes in a minute. */
+export function flowOver(world: World, view: Seen): Flow {
+  const { flow } = whoseFlow(world, view) ?? {};
+  if (flow) return flow.map((step) => ({ date: step.date, pace: paceFrom(step, view.width) }));
   const { start, present } = world.release;
   const { day: days, ...rest } = dateInFinest(toldIn(inFinest(present) - inFinest(start), 60n));
   return [{ date: start, pace: { days, ...rest } }];
+}
+
+/**
+ * The pace of a step in a picture so wide. From twice the width that counts as close on it goes evenly, by doublings of
+ * the width and of the pace, to the one that holds there. From there on each halving of the width halves it, as long as
+ * time does not run slower than the clock on the wall by that.
+ */
+function paceFrom({ pace, close }: FlowStep, width: number): Pace {
+  if (!close || width >= CLOSE_FROM * close.within) return pace;
+  const near = secondsOf(close.pace);
+  const [doublings, all] = [width / close.within, CLOSE_FROM].map(Math.log2) as [number, number];
+  const seconds =
+    doublings > 0
+      ? near * 2 ** ((doublings / all) * Math.log2(secondsOf(pace) / near))
+      : Math.max((near * width) / close.within, Math.min(near, 1));
+  const { day: days, ...rest } = dateInFinest(
+    toldIn(BigInt(Math.round(seconds * 2 ** 60)) * A_SECOND, 2n ** 60n),
+  );
+  return { days, ...rest };
+}
+
+const CLOSE_FROM = limits.pictures.closeBy.fromTimes;
+/** A second in the finest steps. */
+const A_SECOND = 10n ** 9n * FINEST;
+
+function secondsOf(pace: Pace): number {
+  return Number(inFinest(pace)) / Number(A_SECOND);
 }
 
 /**
