@@ -31,6 +31,7 @@
 
 - No single house, street or square is true. Rome has no forum and Paris no river island by these rules.
 - A town is about round. Its shape follows neither a river nor a wall.
+- Where the net of streets leans, houses take up to a quarter of a street's width from each side.
 - The houses of one plot are alike in width, because the plot keeps its lines for as long as the town is there.
 - Streets and yards change in steps of 25 years, because the name of a page holds for so long. Each house still comes and goes on a day of its own.
 - The numbers are examples. Nobody measured how wide the plots of a style were.
@@ -41,4 +42,4 @@
 
 ## How it is tested
 
-`tests/content/typical-towns.test.ts` lays out seven towns, from Uruk in 2500 BC to Beijing in 1750. No two houses stand in one another, none stands on a street, and all lie within the reach of the town. The tiles share them out, each once. A plot has one house at a time. From further up a town has as much roof as from close by. Each of the 22 regions has houses and plans in every age. It belongs to gate 3.
+`tests/content/typical-towns.test.ts` lays out seven towns, from Uruk in 2500 BC to Beijing in 1750. No two houses stand in one another, every street stays at least half free, all houses lie within the reach of the town, and no two towns are alike. The tiles share them out, each once. A plot has one house at a time. From further up a town has as much roof as from close by. Each of the 22 regions has houses and plans in every age. It belongs to gate 3.

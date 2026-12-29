@@ -26,8 +26,8 @@ export interface TownHere {
    * Before the first there is no town. 0 is a town that was left.
    */
   readonly grew: readonly (readonly [day: number, reach: number])[];
-  /** All of it that goes by chance follows from this. */
-  readonly chance: number;
+  /** All of it that goes by chance follows from this whole number. */
+  readonly seed: number;
   /** The region that it lies in, by the name that the rules have for it. */
   readonly region: string;
   readonly climate: ClimateHere;
@@ -57,7 +57,7 @@ const [STRAYS, BAYS] = [0.45, 520] as const;
 
 export function townOf(of: TownHere, radius: number): Town {
   const compass: Compass = compassAt(of.at);
-  const seed = seedIn(of.chance, OUTLINE);
+  const seed = seedIn(of.seed, OUTLINE);
   return {
     of,
     offsetOf: (way) => offsetOf(compass, way, radius),
@@ -176,12 +176,12 @@ export function oneOf<Of>(all: readonly Of[], weightOf: (one: Of) => number, cha
  * goes by how large the town was yet to become in the time of each. So a village that grew into a town was laid out as one.
  */
 export function takenBy<Of extends InTowns>(
-  town: Pick<TownHere, 'grew' | 'chance'>,
+  town: Pick<TownHere, 'grew' | 'seed'>,
   all: readonly Suited<Of>[],
   day: number,
 ): Of | undefined {
   const weightOf = (one: Suited<Of>) => {
     return oftenOn(one, day, furthestIn(town, { from: day, to: one.days.to }));
   };
-  return oneOf(all, weightOf, thrown(town.chance, CHOICE))?.of;
+  return oneOf(all, weightOf, thrown(town.seed, CHOICE))?.of;
 }

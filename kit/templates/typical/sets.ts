@@ -113,8 +113,8 @@ const TILE_OF_HOUSES = 250;
 const TILE_OF_ROWS = 1_000;
 /** A house counts as so many metres large, however large it is. So a wide picture does not ask for all houses of a city. */
 export const HOUSE_COUNTS = 9;
-/** A row of houses counts as so many. */
-export const ROW_COUNTS = 26;
+/** A row of houses counts as so many. So all of a city shows its rows, in a picture that is just as wide as that. */
+export const ROW_COUNTS = 40;
 /** No part of a house lies further from its middle than this, in metres, and no part of a row. */
 const [REACH_OF_HOUSE, REACH_OF_ROW] = [40, 170] as const;
 
