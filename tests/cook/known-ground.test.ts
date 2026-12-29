@@ -79,7 +79,7 @@ function worldWith(
   { kinds, used, climate }: Files,
   towns?: { readonly table: Named; readonly parts: Named },
 ): World {
-  const small = new URL('small/world.yaml', import.meta.url);
+  const small = new URL('./small/world.yaml', import.meta.url);
   const text = `
 typical ground: ${GLOBE}
 otherwise: land
