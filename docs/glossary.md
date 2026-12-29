@@ -114,6 +114,7 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | The proof of cover | What shows, from the directory alone, that every thing has something to show at every date and every width |
 | A page | One unit of prepared data that can be fetched and unpacked alone. A page of content is named by the hash of what it holds, and a page of the directory by the hash of its address |
 | An address | What a page of the directory speaks of: the release, and a thing, some tiles or a piece of an index in it |
+| A revision | One state of a cooked world, told by a hash of all its pages. A page of the directory is asked for with it, because its name alone does not say what it holds |
 | A notch | One of the dates that a page speaks of, in order. What the page holds names a date by the count of its notch |
 | A pack | A piece of ground that was cooked beforehand, such as a whole city: its finished pages in one file, with a light recipe of that ground. The build of the page unpacks it |
 | The key of a pack | What says which cook a pack fits. It is the hash of what that cook makes of a small sample |

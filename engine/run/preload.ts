@@ -10,7 +10,7 @@ type Packed = Pick<PlanPage, 'page' | 'header' | 'stays'>;
 /** A worker with no screen or picture loop. Never transfer away the bytes needed for the second pass. */
 export function startPlans({ base, preload, port }: PlanStart) {
   const source = filesUnder(base);
-  const how = { isAnew: false, signal: new AbortController().signal };
+  const how = { isAnew: false, isOfDirectory: false, signal: new AbortController().signal };
   const held = new Map<string, Packed>();
   let generation = 0;
   let expanded = false;

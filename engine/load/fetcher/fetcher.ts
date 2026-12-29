@@ -54,6 +54,7 @@ export function makeFetcher<Unpacked>({ source, form, kept, tell }: FetcherParts
         if (from === 'kept') throw new PageFailed('not kept', `The page ${name} is not kept here.`);
         const { here, cameOverLine, ...fetched } = await source.get(name, {
           isAnew: from === 'host',
+          isOfDirectory: 'address' in get,
           signal,
         });
         tellOf({ errand, here, cameOverLine });
