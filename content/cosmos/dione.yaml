@@ -15,6 +15,7 @@ of: block:cosmos/dione
 detail: 861
 life: { start: { year: -3000000000, doubt: 1000000000 } }
 picture:
+  takes: 1000000000 years
   sheets:
     - {
         face: 0,

@@ -94,8 +94,8 @@ function beganBefore(one: MapOutside, other: MapOutside, { life }: Outside): boo
 }
 
 /**
- * That picture as if it were a layer. A map with a picture has no coarse looks of it, and until its tiles are here what lies
- * under it shows.
+ * That picture as if it were a layer. Until its tiles are here the coarse picture of the body shows, and what lies under it
+ * where the parent holds none.
  */
 export function pictureShown({ outside, axes }: GroundTurned, { date }: View): LayerShown | undefined {
   const map = pictureOn(outside, date);
@@ -112,7 +112,7 @@ export function pictureShown({ outside, axes }: GroundTurned, { date }: View): L
 }
 
 /** How much of such a picture has come in by a date, from 0 to 1. */
-export function comeIn({ map }: LayerShown, { life }: Outside, date: ExactDate): number {
+export function comeIn({ map }: Pick<LayerShown, 'map'>, { life }: Outside, date: ExactDate): number {
   const takes = map.picture?.takes;
   if (!takes) return 1;
   const { date: start } = (map.life ?? life).start;

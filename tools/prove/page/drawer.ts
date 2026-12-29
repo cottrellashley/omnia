@@ -192,6 +192,7 @@ function* pagesIn({ globes, things, lands, stays, samples }: Plan): Generator<Pa
   for (const { ball } of things) {
     for (const { faces } of ball?.layers ?? []) yield* faces.flatMap((face) => pages(face));
     if (ball?.climate) yield ball.climate.page;
+    if (ball?.coarse) yield ball.coarse.page;
   }
   for (const { tiles } of lands) yield* tiles.flatMap(({ heights }) => (heights ? [heights.page] : []));
   for (const stay of stays) yield* stay.pages.map(({ page }) => page);

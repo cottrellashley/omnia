@@ -28,7 +28,7 @@ import { keyOf, type Wanted } from '../load/fetching.ts';
 import type { Room } from '../load/loader.ts';
 import type { HeightsHeld, Known, PageOfThings, StaysHeld } from '../plan/known.ts';
 import { MOST_LANDS } from '../plan/land.ts';
-import type { RestsOn } from '../plan/plan.ts';
+import type { RestsOn, StaysSeen } from '../plan/plan.ts';
 import type { CoverOnPage } from '../stages/ground/cover.ts';
 import type { CrowdsInSlot } from '../stages/ground/crowds.ts';
 import { type FacesOfPage, MOST_BYTES_OF_FACES, piecesFor, ROOM_FOR_FACES } from '../stages/ground/faces.ts';
@@ -92,7 +92,7 @@ const WAITING = limits.memory.page.waitingMiB * 2 ** 20;
 /** And so many of them the heaviest page with what stands on the ground takes. */
 const HEAVIEST_STAYS = STAYS_A_PAGE * STAY_BYTES + MOST_BYTES_OF_FACES;
 
-/** For so many seconds it is known when a tile came, however many others keep on coming out in its place. */
+/** For so many seconds it is known when a page came, however many others keep on coming out in its place. */
 const KNOWN_LATE = 8 * COMES_OUT;
 
 /** What an index of names says in which nothing has any. */
@@ -190,10 +190,14 @@ export class HeldPages implements Room<CookedPage>, Held {
   #hasNews = false;
   /** The instant of this turn, in ms. */
   #now = 0;
-  /** When each tile and each climate came that the picture has had to do without, until it has come out in full. */
+  /** When each page came that the picture has had to do without, until all of it has come out in full. */
   readonly #came = new Map<PageName, number>();
   /** The same pages, each with the seconds that have gone by since then. */
   readonly #late = new Map<PageName, number>();
+  /** How far what stands in for others had gone in the last picture, by its page. */
+  readonly #gone = new Map<PageName, number>();
+  /** Which page stood in the place of each one that the last picture had to do without, where any did. */
+  readonly #instead = new Map<PageName, PageName>();
 
   constructor(release: string, places = PLACES, onStays?: HearStays, usesChip = true, deferForms = false) {
     this.#deferForms = deferForms;
@@ -325,7 +329,18 @@ export class HeldPages implements Room<CookedPage>, Held {
     }
   }
 
-  /** From now on a tile counts as one that was there all along. */
+  /** Notes that a page has come only now. Where another one stood in its place, it goes on from there. */
+  #comesNow(page: PageName): void {
+    const other = this.#instead.get(page);
+    const gone = other === undefined ? undefined : this.#gone.get(other);
+    if (gone !== undefined) this.#gone.set(page, gone);
+    const came = other === undefined ? this.#now : this.#came.get(other);
+    if (came === undefined) return;
+    this.#came.set(page, came);
+    this.#late.set(page, (this.#now - came) / 1000);
+  }
+
+  /** From now on a page counts as one that was there all along. */
   #isOut(page: PageName): void {
     this.#came.delete(page);
     this.#late.delete(page);
@@ -358,10 +373,20 @@ export class HeldPages implements Room<CookedPage>, Held {
   }
 
   /**
-   * Starts a picture. Nothing that it rests on goes out while it stands. A tile that has just come and that it does not
+   * Starts a picture. Nothing that it rests on goes out while it stands. A page that has just come and that it does not
    * show came in time. And once nothing in a picture is still coming out, all has come out in full.
    */
-  start({ directory, pages }: RestsOn, isComingOut = false): void {
+  start({ directory, pages }: RestsOn, isComingOut = false, stays: readonly StaysSeen[] = []): void {
+    this.#gone.clear();
+    this.#instead.clear();
+    for (const { page, gone, instead = [] } of stays.flatMap(({ pages }) => pages)) {
+      if (gone !== undefined) this.#gone.set(page, gone);
+      // Where several stood in its place, it goes on from the one that has risen least.
+      for (const missing of instead) {
+        const other = this.#came.get(this.#instead.get(missing) ?? page) ?? Number.NEGATIVE_INFINITY;
+        if ((this.#came.get(page) ?? Number.NEGATIVE_INFINITY) >= other) this.#instead.set(missing, page);
+      }
+    }
     const shown = new Set(isComingOut ? pages : []);
     for (const [page, came] of this.#came) {
       if (!isComingOut || (came === this.#now && !shown.has(page))) this.#isOut(page);
@@ -427,10 +452,7 @@ export class HeldPages implements Room<CookedPage>, Held {
       this.#specimens.letIn(key, page);
       return 0;
     }
-    if ('grid' in page || 'picture' in page || 'climate' in page) {
-      this.#came.set(key, this.#now);
-      this.#late.set(key, 0);
-    }
+    if ('grid' in page || 'picture' in page || 'stays' in page || 'climate' in page) this.#comesNow(key);
     if ('grid' in page) this.#letInTile(key, page.grid);
     else if ('picture' in page) this.#letInPicture(key, page.picture);
     else if ('numbers' in page) this.#letInHeights(key, page.header, page.numbers);
@@ -642,6 +664,7 @@ export class HeldPages implements Room<CookedPage>, Held {
       },
       isHeld: (page) => [this.#tiles, this.#pictures, this.#specimens].some((pool) => pool.has(page)),
       late: this.#late,
+      gone: this.#gone,
     };
   }
 }

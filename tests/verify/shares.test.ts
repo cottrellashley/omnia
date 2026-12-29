@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { parse } from 'yaml';
 import { checks } from '../../tools/verify/checks.ts';
-import { isLeftToMain, LEFT_TO_MAIN } from '../../tools/verify/left-to-main.ts';
+import { BY_THEIR_TESTS, isLeftToMain, LEFT_TO_MAIN } from '../../tools/verify/left-to-main.ts';
 import { checksOf, SHARES, shareOf } from '../../tools/verify/shares.ts';
 import { A_TEST } from '../../tools/verify/test-files.ts';
 import { here } from './repositories.ts';
@@ -55,6 +55,19 @@ test('every machine of GitHub asks first whether its share is left to main', () 
   }
 });
 
+test('every test that holds the names of pages runs on the other sort of processor as well', () => {
+  const { jobs } = parse(here.text('.github/workflows/verify.yml'));
+  const [run = ''] = (jobs['cook-elsewhere'].steps as Step[]).flatMap(({ run }) =>
+    run?.startsWith('npm test') ? [run] : [],
+  );
+  const [, ...asked] = run.split(' -- ')[1]?.split(' ') ?? [];
+  const holdNames = here.files.filter((path) => {
+    return path.startsWith('tests/cook/') && here.text(path).includes('toMatchFileSnapshot(');
+  });
+  expect(asked.sort()).toEqual(holdNames);
+  expect(holdNames.length).toBeGreaterThan(1);
+});
+
 interface Step {
   readonly id?: string;
   readonly if?: string;
@@ -63,6 +76,10 @@ interface Step {
 }
 
 test('what is left to main is a share, and all that brings it back is there', () => {
+  for (const share of Object.keys(BY_THEIR_TESTS)) {
+    expect(SHARES).toContain(share);
+    expect(Object.keys(LEFT_TO_MAIN)).not.toContain(share);
+  }
   for (const [share, starts] of Object.entries(LEFT_TO_MAIN)) {
     expect([...SHARES, 'cook-elsewhere']).toContain(share);
     for (const start of starts)
@@ -79,10 +96,20 @@ test.for([
   ['visits', ['package-lock.json'], false],
   ['cook-elsewhere', ['engine/run/held.ts', 'kit/looks/looks.ts'], true],
   ['cook-elsewhere', ['contract/pages.ts'], false],
-  ['brain', ['docs/design.md'], false],
+  ['brain', ['docs/design.md', 'engine/draw/draw.ts', 'content/cosmos/universe.yaml'], true],
+  ['brain', ['docs/design.md', 'engine/brain/plan.ts'], false],
+  ['brain', ['tests/worlds/one/release.yaml'], false],
+  ['brain', ['.github/workflows/verify.yml'], false],
+  ['cook', ['engine/draw/draw.ts'], true],
+  ['cook', ['cook/block.ts'], false],
+  ['draw', ['content/cosmos/universe.yaml'], true],
+  ['draw', ['engine/draw/draw.ts'], false],
+  ['draw-a-to-f', ['engine/draw/draw.ts'], false],
+  ['rest', ['docs/design.md'], false],
 ] as const)(
   'the share "%s" of a pull request that changes %j is left to main: %s',
   ([share, changed, isLeft]) => {
-    expect(isLeftToMain(share, changed)).toBe(isLeft);
+    for (const path of changed) expect(here.files, path).toContain(path);
+    expect(isLeftToMain(share, changed, here)).toBe(isLeft);
   },
 );

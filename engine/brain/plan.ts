@@ -144,7 +144,7 @@ export function planOf(known: Known, view: View, window: Window): Plan {
       ...standing.needs,
       ...matter.needs,
     ],
-    ...((read.isComingOut || things.some(isClimateComing)) && { isComingOut: true }),
+    ...((read.isComingOut || standing.isComingOut || things.some(isClimateComing)) && { isComingOut: true }),
   };
 }
 
@@ -216,10 +216,10 @@ function planWithin(
   };
 }
 
-/** The pages that the coarse looks of a ball are read from, and its climate. */
-function pagesOfBall({ layers, climate }: Ball): readonly PageName[] {
+/** The pages that the coarse looks of a ball are read from, its coarse picture and its climate. */
+function pagesOfBall({ layers, coarse, climate }: Ball): readonly PageName[] {
   const ofLooks = layers.flatMap(({ faces }) => faces.flatMap((shown) => [...pagesOf(shown)]));
-  return climate ? [...ofLooks, climate.page] : ofLooks;
+  return [...ofLooks, ...(coarse ? [coarse.page] : []), ...(climate ? [climate.page] : [])];
 }
 
 /** The plan while it is not known where the chosen thing is, or where the release holds no such thing. */

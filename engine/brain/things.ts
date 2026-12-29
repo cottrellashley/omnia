@@ -6,6 +6,7 @@ import type { Known } from '../plan/known.ts';
 import { type Afar, type Ball, type OrbitSeen, SIGN, type Spot, type ThingSeen } from '../plan/plan.ts';
 import { type BallAt, lightOf } from './balls.ts';
 import { climateSeen, climateShownOn } from './climate.ts';
+import { coarseOn } from './coarse.ts';
 import { farAt, groundAxes, onItsOrbit, sizeAt } from './fixed.ts';
 import type { BallSeen, GlobeRead, GlobesRead } from './globe.ts';
 import { layersShown, pictureOn, seenAxes } from './layers.ts';
@@ -164,14 +165,30 @@ export function thingsSeen(
         radius,
         strength,
         sign,
+        ...overGround(here, stand),
         rank: outside.rank,
         ...(isBall && { ball: ballSeen(known, here, ball, stand, view, tiled) }),
-        ...(ball && !isBall && { afar: fromAfar(ball) }),
+        ...(ball && !isBall && { afar: fromAfar(here, ball, date) }),
         marks: view.marks.flatMap(({ thing, style }) => (thing === outside.id ? [style] : [])),
       },
     ];
   });
 }
+
+/**
+ * How far over the ground that it lies on the sign of a thing is drawn. Whatever comes before all of that ground, as a moon
+ * does, still hides it.
+ */
+function overGround(
+  { outside: { place } }: Here,
+  { ground, perspective, width }: Stand,
+): Pick<ThingSeen, 'over'> {
+  if (!ground || perspective > 0 || !place || !('ground' in place)) return {};
+  return { over: (HIGHEST * ground.ball.radius) / width };
+}
+
+/** Nothing that stands on a ball is higher than this share of its radius. */
+export const HIGHEST = 1e-3;
 
 /** The axes of the ground of a body. Those of the ground under the subject are known already. */
 function groundAxesSeen({ outside, fixed }: Here, { eye, ground, rounds }: Stand): Axes {
@@ -221,8 +238,9 @@ function ballSeen(
   const looks = layers.length === 0 ? [] : held && looksOn(known, held, layers, view);
   const page = climateShownOn(outside, view);
   const climate = page === undefined ? undefined : climateSeen(known, page, view.date);
+  const { coarse } = coarseOn(here, view.date);
   return {
-    ...fromAfar(ball),
+    ...fromAfar(here, ball, view.date),
     material,
     ...(state !== undefined && { state }),
     axes,
@@ -230,18 +248,21 @@ function ballSeen(
     areLooksHeld: looks !== undefined,
     layers: looks ?? [],
     ...(climate && { climate }),
+    ...(coarse && { coarse }),
   };
 }
 
 /** What a ball shows of itself however far off it is. */
-function fromAfar(ball: BallAt): Afar {
+function fromAfar(here: Here, ball: BallAt, date: ExactDate): Afar {
   const { phase, from, share: gone } = ball;
   const { look } = phase;
   const light = lightOf(ball);
+  const { tone } = coarseOn(here, date);
   return {
     look,
     ...(from && from.look !== look && { from: { look: from.look, gone } }),
     ...(light && { light }),
+    ...(tone && { tone }),
   };
 }
 
@@ -268,7 +289,7 @@ export function orbitsSeen(
     const [out, along] = [on.out, on.along].map((way) => inShares(into(eye, way), width)) as [Spot, Spot];
     const at = inShares(spot, width);
     if (!isOrbitInPicture(at, out, along, halves, perspective)) return [];
-    const afar = ball && { afar: fromAfar(ball) };
+    const afar = ball && { afar: fromAfar(here, ball, date) };
     const even = whirls(place.orbit, rounds);
     const look = track?.look ?? RING;
     return [{ of, look, ...afar, at, out, along, strength, ...(even > 0 && { even }) }];

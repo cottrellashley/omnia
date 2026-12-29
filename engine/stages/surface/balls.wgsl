@@ -42,6 +42,8 @@ struct Ball {
   @align(16) sky: Sky,
   // How flat it is, as kit/shaders/pressed.wgsl reads it.
   pressed: vec3f,
+  // The slot of its coarse picture, counted from 1, and in the upper half how far that has come in. Without one this is 0.
+  coarse: u32,
   // What the date does to the ground of its picture.
   @align(16) dated: Dated,
   // The maps of the climate that its land shows.
@@ -378,9 +380,19 @@ fn ground_at(ball: u32, spot: Ground, toward: vec3f, square: f32, pixel: f32) ->
   var ground = matt(vec3f(0));
   let look = balls[ball].look;
   // A chip builds all looks and all patterns anew for each place that asks for one. So there is one place here for the
-  // pattern below a map and for that below a look, and one for the look that the body has and for the one that it comes from.
+  // patterns below a map and for that below a look, and one for the look that the body has and for the one that it comes from.
   let is_mapped = PICTURED && seen.share > 0;
-  let grain = grain_of(look, bare, select(LOOKS_END, seen.mapped, is_mapped));
+  // Tiles and the coarse picture end at sizes of their own, and so each has a pattern of its own. While the one comes out
+  // over the other, so does its pattern. If one size became the other, all of the pattern would slide over the ground.
+  let rung = select(LOOKS_END, WHOLE_FACE, is_mapped);
+  var grain = vec4f(0);
+  for (var turn = 0u; turn < 2; turn += 1) {
+    let share = select(seen.coarse, 1 - seen.coarse, turn == 0);
+    if share <= 0 { continue; }
+    let ends = select(COARSE_ENDS, select(LOOKS_END, seen.mapped, is_mapped), turn == 0);
+    // Slopes come and go softly, as in `coming_over`.
+    grain += vec4f(vec3f(smoothstep(0, 1, share)), share) * grain_of(look, bare, ends, rung);
+  }
   // Land in a picture hides the body, so nobody works out how that one looks there.
   if !hides_body(seen) {
     let changed = balls[ball].changed;

@@ -1,4 +1,5 @@
 import type { Cloud } from './clouds.ts';
+import type { Shares } from './coarse-pictures.ts';
 import type { Origin } from './descent.ts';
 import type { Ground } from './ground.ts';
 import type { GroundByDate } from './ground-by-date.ts';
@@ -222,8 +223,19 @@ export interface Child {
   readonly outside: Outside;
   /** The looks of each map on all of its dates, or only on the last ones where this page has no room for more. */
   readonly looks: readonly LookEntry[];
+  /** The coarse pictures of its ground, for each map that has one. Left out where none has. */
+  readonly pictures?: readonly CoarseEntry[];
   /** For each map of which this page tells only the last dates: since when it does, and the pages with all before that. */
   readonly earlier?: readonly EarlierLooks[];
+}
+
+/** The picture of a map, told coarsely enough for the page of its parent. `contract/coarse-pictures.ts` lays it out. */
+export interface CoarseEntry {
+  readonly map: string;
+  /** Its place among the grids of the page, counted from 0. */
+  readonly grid: number;
+  /** What the whole globe throws back on the whole: the shares of red, green and blue light. */
+  readonly tone: Shares;
 }
 
 /**
