@@ -462,6 +462,8 @@ So there are three sizes of work. A new subject that a template covers is data. 
 
 **Every recipe states its rights.** The source, the licence and the credit that is owed. The cook refuses an entry without them, and refuses a mix that the licences forbid. "Ask what is there" returns the credit. Where the makers of a map ask to be named on the picture itself, the recipe says so and the page does it.
 
+**What rules worked out says so.** Its source names the rules, their version, and the sources of the facts that they worked with. One version gives the same from the same for ever. The cook refuses to call such a fact measured ([D-0240](decisions/0240-rules-have-a-name-and-a-version.md)).
+
 A recipe says what a thing is, where and when it was, how sure that is, where it is known from and under what terms. It never names a level, a tile, a page or a pass. If a recipe ever needs one of those words, the engine has a fault and the recipe does not.
 
 ## The engine knows kinds, and never things
