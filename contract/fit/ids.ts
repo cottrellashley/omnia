@@ -104,6 +104,8 @@ export function* described(records: Records): Faults {
 /** What the id in a field belongs to. In every other field it belongs to a thing. */
 const ASKED: Readonly<Record<string, readonly string[]>> = {
   source: ['source'],
+  // The facts that rules worked with. What came from what names a thing in a field of its own.
+  from: ['source'],
   happening: ['happening'],
   of: ['thing', 'happening'],
   specimen: ['specimen'],

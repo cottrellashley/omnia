@@ -268,7 +268,9 @@ Every place is given in metres to the east and to the north of the middle of the
 
 `tools/past/facts.ts` holds each field with its meaning, and `tools/past/habits.ts` does the same for a way of building. The tool says in plain words what is wrong with a file, and where.
 
-**The answer** has a file for each square: the year of every building of today, and the houses that are gone. `region.json` beside them holds the streets with their years, the old roads and the piers. The sheets of numbers say, for each cell of 10 or 25 metres, when it was settled, cleared or filled.
+**The answer** has a file for each square: the year of every building of today, and the houses that are gone. `region.json` beside them holds the name and the version of the rules, the streets with their years, the old roads and the piers. The sheets of numbers say, for each cell of 10 or 25 metres, when it was settled, cleared or filled.
+
+**The rules have a version** ([D-0240](docs/decisions/0240-rules-have-a-name-and-a-version.md)). Copy it into the source that your recipe keeps for what they worked out. If you change the rules so that something else comes out, a test tells you to raise it.
 
 A region with 1.2 million buildings of today and 430,000 that are gone took three minutes on four processors. Neither the facts of a real place nor its answer go into the repository, for the same reason as above.
 
