@@ -232,6 +232,7 @@ specimen: block:good/block
 names: [{ name: A block, language: en }]
 reach: 0.01
 top: 0.008
+surface: { wash: "#9a9088", rough: 0.7, look: gravelly, wide: 1e-3 }
 next: { specimen: block:good/grain, at: [0, 0, 0.004] }
 medium: { dark: "#101418", light: "#90989c" }
 pieces:

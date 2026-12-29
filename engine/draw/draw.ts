@@ -59,10 +59,10 @@ export interface Drawing {
   /** How the last picture goes on moving on the beat, or nothing where all of it stands still. */
   readonly loops: Loops | undefined;
   /**
-   * Builds what draws samples of matter, where nobody has begun to. That takes longer than all else, and few pictures come
-   * to a sample. So the first picture does not wait for it, and it is begun as soon as the page of a sample is held.
+   * Builds what draws this sample of matter, where nobody has begun to. Few pictures come to a sample. So the first one does
+   * not wait for that, and it is begun as soon as the page of the sample is held.
    */
-  prepareForSamples(): Promise<void>;
+  prepareForSample(...sample: Parameters<SpecimenStage['prepare']>): Promise<void>;
   /** Whether the last picture had all that its looks are made of. Until that has come it lacks something, such as clouds. */
   readonly isWhole: boolean;
   /** Whether the same plan would make another picture by now, because more of that is here. */
@@ -174,7 +174,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
   let canShowThrough = false;
   let crowds: CrowdsStage | undefined;
   let samples: SpecimenStage | undefined;
-  let prepared: Promise<void> | undefined;
+  let forSamples: Promise<SpecimenStage> | undefined;
   let loops: Loops | undefined;
   /** Tells everything that reads the inner pictures which ones those are. */
   function readFrom(): void {
@@ -321,18 +321,19 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
     readFrom();
   }
 
-  async function buildForSamples(): Promise<void> {
+  async function buildForSamples(): Promise<SpecimenStage> {
     const stage = await buildSpecimenStage(chip, bricks, LIGHT_FORMAT);
     stage.over(picture);
     samples = stage;
+    return stage;
   }
 
   return {
     pools,
-    canDraw: (plan) => behind.has(plan) && (plan.samples === undefined || samples !== undefined),
-    prepareForSamples() {
-      prepared ??= buildForSamples();
-      return prepared;
+    canDraw: (plan) => behind.has(plan) && (!plan.samples || samples?.canDraw(plan.samples) === true),
+    async prepareForSample(...sample) {
+      forSamples ??= buildForSamples();
+      await (await forSamples).prepare(...sample);
     },
     get loops() {
       return loops;

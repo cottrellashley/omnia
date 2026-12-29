@@ -1,7 +1,13 @@
 # A piece of cut stone, 18 mm long and 15 mm deep, as pavements and the fronts of old houses are made of. It is of small grains
-# that have been pressed together. All of it was arranged by eye.
+# that have been pressed together on the floor of a sea, with pieces of what lived there among them: small shells that have
+# grown in a coil, stems of sea lilies, that show as rings, and thin shells, that show as arcs. Clear crystals of calcite
+# fill the room between them. Its upper side has stood in the weather, and its other sides have been sawn.
 #
-# The way on leads into one of those grains. That is quartz, as in granite.
+# In the limestone of Indiana, that much of New York was built of, the coiled shells are 0.6 to 1 mm long. The stems of sea
+# lilies are 0.5 to 1 mm wide there, and what is left of larger ones is about 1 mm across. How it all lies was arranged by
+# eye. So this is one piece of many, and no house that anybody has seen.
+#
+# The way on leads into one of the grains. That is quartz, as in granite.
 specimen: block:matter/stone/block
 names: [{ name: Cut stone, language: en }]
 shows: picture
@@ -15,8 +21,8 @@ pieces:
       - block: { box: [9.0e-3, 7.4e-3, 6.2e-3], worn: 3e-4, broken: 1.1e-3, seed: 8 }
         wash: "#a79c8a"
         rough: 0.74
-        look: rocky
-        wide: 3.4e-4
+        look: hewn
+        wide: 1.0e-3
   - name: grain of quartz
     made of:
       - {
@@ -51,4 +57,11 @@ pieces:
         }
     copies: [{ places: [{ at: [0.0009, -0.0006, 0.006057] }] }]
 evidence:
-  - { source: block:matter/source/by-eye, sure: example }
+  - { source: block:matter/source/building-stone-of-indiana, sure: example }
+---
+source: block:matter/source/building-stone-of-indiana
+title: The Salem Limestone in the Indiana Building-Stone District
+by: John B. Patton and Donald D. Carr
+link: https://scholarworks.iu.edu/dspace/items/730e395c-ff56-44f4-8440-b08812264e1d
+licence: None stated. Facts only
+credit: Patton and Carr 1982, Indiana Geological Survey, Occasional Paper 38

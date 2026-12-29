@@ -8,6 +8,7 @@ import { type BuildingsForChip, buildingsForChip } from '../../../kit/templates/
 import { coverForChip, type LayerOnPage } from '../../../kit/templates/cover/chip.ts';
 import { BYTES_A_ROW, type CrowdsOnPage, crowdsForChip } from '../../../kit/templates/crowd/chip.ts';
 import { type Reaches, reachesIn } from '../../../kit/templates/reaches.ts';
+import { facesOf, type SolidFaces } from '../../../kit/templates/solid/faces.ts';
 import type { Form } from './fetcher.ts';
 import { PageFailed } from './source.ts';
 
@@ -26,8 +27,17 @@ export interface StaysPage extends Extract<Content, { readonly stays: unknown }>
   readonly reaches: Reaches;
 }
 
+/** A page with a sample of matter. Its solids are made into triangles already. */
+export interface SpecimenPage extends Extract<Content, { readonly specimen: unknown }> {
+  readonly solids: SolidFaces;
+}
+
 /** A page of the cook, taken apart: what a page of content holds, or what one of the directory says. */
-export type CookedPage = Exclude<Content, { readonly stays: unknown }> | StaysPage | CookedDirectory;
+export type CookedPage =
+  | Exclude<Content, { readonly stays: unknown } | { readonly specimen: unknown }>
+  | StaysPage
+  | SpecimenPage
+  | CookedDirectory;
 
 export interface CookedDirectory {
   readonly entries: readonly Entries[keyof Entries][];
@@ -63,11 +73,12 @@ export async function opened(file: Uint8Array<ArrayBuffer>, name: string): Promi
 }
 
 /**
- * Makes the faces of all buildings of a page, the rows of its cover and those of its crowds. That takes a while, so it is
- * done here, where no picture waits for it. A page is never so full that all of them together would not fit into the slot
- * of its faces.
+ * Makes the faces of all buildings of a page, the rows of its cover and those of its crowds, or the triangles of a sample of
+ * matter. That takes a while, so it is done here, where no picture waits for it. A page is never so full that all of them
+ * together would not fit into the slot of its faces.
  */
 function withFaces(content: Content): Exclude<CookedPage, { readonly entries: unknown }> {
+  if ('specimen' in content) return { ...content, solids: facesOf(content.header, content.specimen) };
   if (!('stays' in content)) return content;
   const buildings = buildingsForChip(content.stays, FACING);
   const cover = coverForChip(content.stays);
@@ -118,7 +129,9 @@ function besidesTheChip(
   content: Exclude<CookedPage, { readonly entries: unknown }>,
 ): readonly ArrayBufferView<ArrayBuffer>[] {
   if ('stays' in content) return [content.stays.shapes, ...Object.values(content.reaches)];
-  return 'specimen' in content ? [content.specimen.rows] : [];
+  if (!('specimen' in content)) return [];
+  const { specimen, solids } = content;
+  return [specimen.rows, solids.corners, solids.triangles];
 }
 
 function sound<Value>({ value, fault }: Checked<Value>): Value {

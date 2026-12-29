@@ -279,7 +279,7 @@ describe.each(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
       hasMore: false,
       draw: () => {},
       canDraw: () => true,
-      prepareForSamples: () => {},
+      prepareForSample: () => {},
     };
     const lots = lotsOf(world, 1105n);
     let without = 0;
