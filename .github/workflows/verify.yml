@@ -24,7 +24,7 @@ jobs:
       # A fault in one share does not hide those in another.
       fail-fast: false
       matrix:
-        share: [cook, brain, pages, visits, engine, draw-a-to-f, draw, pictures, rest]
+        share: [cook, brain, pages, visits, engine, draw-a-to-f, draw-g-to-p, draw, pictures, rest]
     steps:
       - uses: actions/checkout@v7
         with:

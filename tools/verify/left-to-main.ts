@@ -28,6 +28,7 @@ export const BY_THEIR_TESTS: Readonly<Record<string, string>> = {
   cook: 'tests/cook/',
   brain: 'tests/brain/',
   'draw-a-to-f': 'tests/draw/',
+  'draw-g-to-p': 'tests/draw/',
   draw: 'tests/draw/',
 };
 
