@@ -399,7 +399,9 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
     'The wheel over a ground': [
       'pictures.pointer',
       {
-        'between a width of # and of # radii': ['fromRadii', 'toRadii'],
+        'comes in between a width of # and of # radii': ['inFromRadii', 'inToRadii'],
+        'up to # degrees from the middle of the disc': 'edgeDegrees',
+        'goes again between a width of # and of # radii': ['outFromRadii', 'outToRadii'],
         'Between # and # m it begins': ['middleFromMetres', 'middleToMetres'],
         'each time the width halves, # of its way is left': 'halvingLeaves',
       },

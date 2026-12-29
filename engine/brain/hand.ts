@@ -176,6 +176,16 @@ export function drawnFor(picture: Stand, way: Vector): Hand | undefined {
   return ground && middle && drawnAt(picture, plus(middle, times(lengthOf(middle), outOf(ground.axes, way))));
 }
 
+/** How far such a place is turned from the eye, in degrees. It is 0 right under it, and 90 at the edge of the disc and beyond. */
+export function asideAt(picture: Stand, way: Vector): number {
+  const { ground } = picture;
+  const middle = middleInFront(picture);
+  if (!ground || !middle) return 90;
+  const up = outOf(ground.axes, way);
+  const toEye = toEyeFrom(picture, plus(middle, times(lengthOf(middle), up)));
+  return Math.acos(Math.min(1, Math.max(0, dot(up, toEye) / lengthOf(toEye)))) * DEGREES;
+}
+
 /** Where the middle of the ball lies whose ground is in front, as seen from the middle of the picture. */
 function middleInFront({ frame, ground }: Stand): Vector | undefined {
   if (frame !== 'ground' || !ground) return undefined;

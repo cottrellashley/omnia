@@ -57,6 +57,24 @@ export function spotsIn(world: World) {
     hasPole,
 
     /**
+     * How far a place on the ground of a ball is turned from the eye, in degrees: 0 right under it, 90 at the edge of the
+     * disc, and more on the far side.
+     */
+    asideIn(view: View, body: Id, way: Spot): number {
+      const { eye, perspective, width } = pictureOf(world, view);
+      const middle = seenAt(pictureOf(world, view), middleOf(world, body, view.date));
+      const axes = groundAxes(world, body, view.date);
+      const up = eye.map((toward) => {
+        return times(way, axes.map((axis) => toNumber(dot(toward, axis))) as unknown as Spot);
+      }) as unknown as Spot;
+      const high = farOut(view, body) / width;
+      const place = up.map((share, nth) => (middle[nth] as number) + high * share) as unknown as Spot;
+      const toEye = [-perspective * place[0], -perspective * place[1], 1 - perspective * place[2]] as const;
+      const cosine = times(up, toEye) / Math.sqrt(times(toEye, toEye));
+      return (Math.acos(Math.min(1, Math.max(-1, cosine))) * 180) / Math.PI;
+    },
+
+    /**
      * The body whose ground is in front in a view, and how large that is. Nothing, where a click has left depth over, so that
      * the picture looks past that ground.
      */
@@ -74,7 +92,8 @@ export function spotsIn(world: World) {
      * as the eye goes by, so not every place can be held.
      */
     isRoundPole(view: View, body: Id): boolean {
-      return headingsOn(world, body).length > 0 && tiltOf(world, view, 1) < 45 && hasPole(view, body);
+      const tilt = tiltOf(world, view, 1);
+      return headingsOn(world, body).length > 0 && tilt > 0 && tilt < 45 && hasPole(view, body);
     },
   };
 
