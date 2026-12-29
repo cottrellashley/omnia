@@ -1,0 +1,7 @@
+const REPO = process.env.REPO as string;
+const { cosmos } = await import(`${REPO}/tests/content/sky.ts`);
+for (const thing of cosmos.things) {
+  const flow = thing.flow; if (!flow) continue;
+  console.log(thing.id, 'rank', thing.rank, 'steps', flow.length ?? flow.steps?.length);
+}
+console.log(JSON.stringify(cosmos.release.firstView), Object.keys(cosmos).join(' '));

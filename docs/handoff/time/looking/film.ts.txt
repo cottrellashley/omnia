@@ -1,0 +1,55 @@
+// Films time as it runs by the flow, over a cooked world, on the software chip, and says where the picture jumps.
+// REPO=… RECIPES=… COOKED=… node film.ts <out folder> <thing> <width> <lon,lat> <from> <to> [pictures a second of watching] [WxH]
+import { mkdirSync, writeFileSync, appendFileSync } from 'node:fs';
+import { join } from 'node:path';
+const REPO = process.env.REPO as string;
+const { worldAsked } = await import(`${REPO}/cook/command/recipes.ts`);
+const { shelfIn } = await import(`${REPO}/cook/shelf.ts`);
+const { directoryOn } = await import(`${REPO}/cook/directory/reader.ts`);
+const { blockOf } = await import(`${REPO}/cook/block.ts`);
+const { readOnce } = await import(`${REPO}/tests/cook/cooked.ts`);
+const { openDrawing } = await import(`${REPO}/tests/draw/drawn.ts`);
+const { startBrowser } = await import(`${REPO}/tools/browser/browser.ts`);
+const { knownFrom } = await import(`${REPO}/tests/brain/cooked.ts`);
+const { paceOf } = await import(`${REPO}/engine/brain/flow.ts`);
+const { choose } = await import(`${REPO}/engine/brain/moves.ts`);
+const { dateOf } = await import(`${REPO}/tests/content/sky.ts`);
+const { timeCovered } = await import(`${REPO}/contract/time/pace.ts`);
+const { addSpan, compareDates } = await import(`${REPO}/contract/time/dates.ts`);
+const [out = '', thing = '', width = '1.35e7', at = '0,0', from = '', to = '', often = '5', size = '320x180'] = process.argv.slice(2);
+mkdirSync(out, { recursive: true });
+const [across = 320, down = 180] = size.split('x').map(Number);
+const asked = worldAsked('cook', [process.env.RECIPES]); if ('fault' in asked) throw new Error(asked.fault);
+const { world } = asked;
+const shelf = shelfIn(join(process.env.COOKED as string, world.release.name, 'pages'));
+const whole = { world, block: blockOf(world), shelf, directory: readOnce(directoryOn(shelf, world.release.name)), record: undefined };
+const known = await knownFrom(whole);
+const chosen = `block:${world.release.name}/${thing}`;
+const side = at.split(',').map(Number);
+const base = choose(known, world.release.firstView, chosen) ?? world.release.firstView;
+let view: any = { ...base, chosen, date: dateOf(from), width: Number(width), pace: 'flow', angles: { ...base.angles, stars: side, ground: side }, pin: { follows: 'body' } };
+const end = dateOf(to);
+const browser = await startBrowser(REPO);
+const PNG = async (page: any) => page.screenshot({ type: 'png', animations: 'allow' });
+const year = (d: any) => d.day / 365.2425 + 2000;
+const tiny = (d: any) => `${d.nanoseconds}${d.finer === undefined ? '' : `+${d.finer}`}`;
+try {
+  const open: any = await openDrawing(browser, whole, { width: across, height: down });
+  const EACH = Math.round(60 / Number(often));
+  const list = join(out, 'list.txt'); writeFileSync(list, '');
+  const t0 = Date.now(); let n = 0; let watched = 0;
+  const most = Number(process.env.MOST ?? 3000);
+  while (compareDates(view.date, end) < 0 && n < most && Date.now() - t0 < Number(process.env.SECONDS ?? 540) * 1000) {
+    const plan = open.planOf({ chosen, width: view.width, angles: view.angles, pin: view.pin, date: view.date, pace: paceOf(known, view) });
+    await open.draw(plan);
+    writeFileSync(join(out, `${String(n).padStart(5, '0')}.png`), await PNG(open.page));
+    appendFileSync(list, `${n} ${watched.toFixed(3)} ${view.date.day} ${tiny(view.date)} ${year(view.date)}\n`);
+    for (let i = 0; i < EACH; i += 1) {
+      const pace = paceOf(known, view);
+      view = { ...view, date: addSpan(view.date, timeCovered(pace, 60)) };
+    }
+    watched += EACH / 60; n += 1;
+  }
+  console.log(`${n} pictures, ${watched.toFixed(1)} s of watching, in ${Math.round((Date.now() - t0) / 1000)} s, to the year ${Math.round(year(view.date)).toLocaleString('en')}`);
+  if (open.faults.length) console.log('FAULTS', [...new Set(open.faults)].slice(0, 6).join('\n'));
+} finally { await browser.close(); }

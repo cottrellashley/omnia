@@ -1,0 +1,245 @@
+/** Writes content/cosmos/birth.yaml: the small worlds that the inner planets grew from, and the great impact. */
+import { writeFileSync } from 'node:fs';
+import { calendarOf } from '/home/user/omnia/contract/time/calendar.ts';
+import { addSpan, spanOf, type ExactDate } from '/home/user/omnia/contract/time/dates.ts';
+import { degreesRound } from '/home/user/omnia/engine/brain/turns.ts';
+
+const calendar = calendarOf({ name: 'gregorian', dayZero: '2000-01-01' }).value!;
+const read = (words: string): ExactDate => calendar.read(words).value!.from;
+const daysOf = (days: number) => spanOf(BigInt(Math.round(days * 86_400e9)));
+const round = (v: number, n = 3) => Number(v.toFixed(n));
+const AU = 149_597_870_700;
+const YEAR = 365.256367;
+const EARTH = { radius: 1.496e11, period: daysOf(YEAR), zero: read('2026-12-28 09:48') };
+
+const MOLTEN = 'look: molten, material: rock, state: molten';
+const CRUST = 'look: bare rock, material: rock';
+
+/** One of the small worlds of the run: how far off it goes round, what it grows to, and into which it falls, and when. */
+interface Small { id: number; au: number; by: number; toward: number; sizes: [year: number | undefined, radius: string][]; into: string; end: number }
+const small: Small[] = [
+  { id: 1, au: 1.6, by: 0.5, toward: 40, sizes: [[undefined, '2.86e6']], into: 'small-world-9', end: -4563430000 },
+  { id: 2, au: 1.06, by: 0.3, toward: 110, sizes: [[undefined, '2.67e6']], into: 'earth', end: -4563426000 },
+  { id: 3, au: 0.863, by: 0.3, toward: -60, sizes: [[undefined, '3.12e6']], into: 'small-world-8', end: -4563402000 },
+  { id: 4, au: 0.702, by: 0.6, toward: 15, sizes: [[undefined, '2.75e6']], into: 'venus', end: -4563384000 },
+  { id: 5, au: 1.15, by: 0.5, toward: 170, sizes: [[undefined, '3.09e6']], into: 'small-world-13', end: -4563372000 },
+  { id: 6, au: 1.85, by: 1.2, toward: -130, sizes: [[undefined, '2.71e6']], into: 'small-world-9', end: -4563082000 },
+  { id: 7, au: 1.17, by: 1.8, toward: 75, sizes: [[undefined, '3.3e6']], into: 'earth', end: -4563029000 },
+  { id: 8, au: 0.914, by: 1.8, toward: -15, sizes: [[undefined, '3.27e6'], [-4563402000, '3.88e6']], into: 'earth', end: -4561831000 },
+  { id: 9, au: 1.43, by: 2.5, toward: 140, sizes: [[undefined, '3.02e6'], [-4563430000, '3.58e6'], [-4563082000, '3.91e6']], into: 'small-world-13', end: -4557704000 },
+  { id: 10, au: 0.8, by: 2.5, toward: -95, sizes: [[undefined, '2.64e6']], into: 'venus', end: -4562823000 },
+  { id: 11, au: 0.783, by: 2.2, toward: 60, sizes: [[undefined, '2.84e6']], into: 'venus', end: -4562706000 },
+  { id: 12, au: 1.274, by: 4, toward: -170, sizes: [[undefined, '2.71e6']], into: 'small-world-13', end: -4560776000 },
+  { id: 13, au: 1.21, by: 2.5, toward: 25, sizes: [[undefined, '3.27e6'], [-4563372000, '3.87e6'], [-4560776000, '4.15e6'], [-4557704000, '4.9e6']], into: 'earth', end: -4550166000 },
+  { id: 14, au: 0.825, by: 4.4, toward: 100, sizes: [[undefined, '3e6']], into: 'earth', end: -4560010000 },
+  { id: 15, au: 1.69, by: 4.6, toward: -40, sizes: [[undefined, '3e6']], into: 'venus', end: -4548310000 },
+  { id: 16, au: 1.3, by: 4.7, toward: 0, sizes: [[undefined, '3.2e6']], into: 'earth', end: -4540966000 },
+];
+const START = -4566000000;
+
+function angleOfEarth(date: ExactDate): number { return degreesRound(EARTH, date); }
+
+/** Its circle, with the zero that brings it to the direction of the world that it falls into on the day it does. */
+function smallOrbit(s: Small): string {
+  const period = YEAR * s.au ** 1.5;
+  return `    radius: ${Number((s.au * AU).toPrecision(5))}
+    period: ${Number(period.toPrecision(7))} days
+    zero: ${START}
+    lean: { by: ${s.by}, toward: ${s.toward} }`;
+}
+function phases(s: Small): string {
+  const lines = [`  - { radius: ${s.sizes[0]![1]}, ${MOLTEN} }`, `  - { date: ${START + 1_000_000}, takes: 500000 years, radius: ${s.sizes[0]![1]}, ${CRUST} }`];
+  s.sizes.slice(1).forEach(([year, radius]) => {
+    lines.push(`  - { date: ${year}, takes: 1 day, radius: ${radius}, ${MOLTEN} }`);
+    lines.push(`  - { date: ${year! + 50_000}, takes: 200000 years, radius: ${radius}, ${CRUST} }`);
+  });
+  return lines.join('\n');
+}
+
+// The striker comes down through the plane of the Earth's way round, and passes the middle of the Earth at `by`.
+const MEET = '-4519000000-06-01 12:00';
+const meet = read(MEET);
+const theta = angleOfEarth(meet);
+const LEAN = 8;
+const OFF = 2.5e6;
+const theiaDays = YEAR * 1.004;
+const zeroT = addSpan(meet, spanOf(-BigInt(Math.round((theta / 360) * theiaDays * 86_400)) * 1_000_000_000n));
+const zeroWords = calendar.inWords(zeroT);
+const wrap = (d: number) => ((((d + 180) % 360) + 360) % 360) - 180;
+
+/** What each world came from, beside itself. */
+function descents(): string {
+  const into = new Map<string, string[]>();
+  for (const { id, into: to } of small) into.set(to, [...(into.get(to) ?? []), `small-world-${id}`]);
+  into.get('earth')!.push('theia');
+  return [...into].map(([to, from]) => `
+---
+descent: block:cosmos/${to}
+from:
+${from.map((id) => `  - { thing: block:cosmos/${id} }`).join('\n')}
+evidence: [{ source: block:cosmos/run-of-small-worlds, sure: example }]
+`).join('').trimStart();
+}
+
+let out = `# The birth of the inner planets: small worlds that ran into one another until a few were left, and the last blow of all, from
+# which the Moon came.
+#
+# Nobody knows the ways of these worlds. The ones here are an example of how it goes, from a run that followed 24 small worlds
+# round the young Sun for 45 million years. It says which two met, and when. Each goes round on the circle that it had on
+# average, because the contract knows no way round that changes with the date yet. So a small world vanishes from its own
+# circle on the day on which it falls into another. The weights are scaled so that Venus and the Earth end with their own.
+
+source: block:cosmos/run-of-small-worlds
+title: A run of 24 small worlds that go round the young Sun, worked out for Theory Space
+by: Theory Space
+licence: None has been chosen yet. It falls under whatever its owner chooses.
+credit: Theory Space
+
+---
+source: block:cosmos/great-impact-runs
+title: Immediate origin of the Moon as a post-impact satellite
+by: J. A. Kegerreis and others, in Astrophysical Journal Letters 937
+link: https://doi.org/10.3847/2041-8213/ac8d96
+licence: Facts. Only the numbers are used.
+credit: Kegerreis and others, 2022
+
+---
+source: block:cosmos/gas-of-the-disc
+title: History of the solar nebula from meteorite paleomagnetism
+by: B. P. Weiss, X.-N. Bai and R. R. Fu, in Science Advances 7
+link: https://doi.org/10.1126/sciadv.aba5967
+licence: Facts. Only the numbers are used.
+credit: Weiss, Bai and Fu, 2021
+
+---
+source: block:cosmos/giants-jump
+title: Dating the Solar System's giant planet orbital instability using enstatite meteorites
+by: C. Avdellidou and others, in Science 384
+link: https://doi.org/10.1126/science.adg8092
+licence: Facts. Only the numbers are used.
+credit: Avdellidou and others, 2024
+`;
+
+for (const s of small) out += `
+---
+thing: block:cosmos/small-world-${s.id}
+names:
+  - { name: A small world, language: en }
+life: { start: ${START}, end: ${s.end} }
+parent: block:cosmos/solar-system
+place:
+  orbit:
+${smallOrbit(s)}
+becomes: block:cosmos/${s.into}
+rank: 40
+evidence: [{ source: block:cosmos/run-of-small-worlds, sure: example }]
+
+---
+part: body
+of: block:cosmos/small-world-${s.id}
+phases:
+${phases(s)}
+evidence: [{ source: block:cosmos/run-of-small-worlds, sure: example }]
+`;
+
+out += `
+---
+# It goes round as far from the Sun as the Earth does, on a circle that leans against the Earth's. The two circles cross, and
+# on the day of the impact both worlds come to one crossing. It falls into the Earth and is never seen to stop.
+thing: block:cosmos/theia
+names:
+  - { name: Theia, language: en }
+life:
+  start: { year: ${START}, doubt: 1000000 }
+  end: { from: -4530000000, to: -4430000000, best: "${MEET}" }
+parent: block:cosmos/solar-system
+place:
+  orbit:
+    radius: ${EARTH.radius + OFF}
+    period: ${Number(theiaDays.toPrecision(10))} days
+    zero: "${zeroWords}"
+    lean: { by: ${LEAN}, toward: ${round(wrap(theta + 90), 6)} }
+becomes: block:cosmos/earth
+rank: 80
+evidence:
+  - { source: block:cosmos/moons-age, sure: disputed }
+  - { source: block:cosmos/omnia, sure: example, facts: [place] }
+
+---
+part: body
+of: block:cosmos/theia
+phases:
+  - { radius: 2.8e6, ${MOLTEN} }
+  - { date: ${START + 1_000_000}, takes: 2000000 years, radius: 3.6e6, ${CRUST} }
+  - date: { from: -4530000000, to: -4430000000, best: "-4519000000-06-01 11:00" }
+    takes: 50 minutes
+    radius: 3.6e6
+    look: molten
+    material: rock
+    state: molten
+evidence: [{ source: block:cosmos/great-impact-runs, sure: disputed }]
+
+---
+part: lines
+name: ways of the small worlds
+of: block:cosmos/solar-system
+lines:
+${small.map(({ id }) => `  - { track: block:cosmos/small-world-${id}, look: orbit }`).join('\n')}
+  - { track: block:cosmos/theia, look: orbit }
+evidence: [{ source: block:cosmos/run-of-small-worlds, sure: example }]
+
+---
+happening: block:cosmos/great-impact
+names:
+  - { name: The great impact, language: en }
+life:
+  start: { from: -4530000000, to: -4430000000, best: "-4519000000-06-01 11:22" }
+  end: { from: -4530000000, to: -4430000000, best: "-4519000000-06-03 12:00" }
+where: { thing: block:cosmos/earth }
+rank: 90
+clock: { name: after the impact, tick: 1 }
+begins: [block:cosmos/moon]
+ends: [block:cosmos/theia]
+evidence:
+  - { source: block:cosmos/great-impact-runs, sure: disputed }
+  - { source: block:cosmos/moons-age, sure: disputed, facts: [life] }
+
+${descents()}
+---
+descent: block:cosmos/moon
+from:
+  - { thing: block:cosmos/theia }
+  - { thing: block:cosmos/earth }
+evidence: [{ source: block:cosmos/great-impact-runs, sure: disputed }]
+
+---
+happening: block:cosmos/oldest-solids
+names:
+  - { name: The first solid grains, language: en }
+life: { start: { year: -4567300000, doubt: 160000 }, end: { year: -4567000000, doubt: 160000 } }
+where: { thing: block:cosmos/solar-system }
+rank: 60
+evidence: [{ source: block:cosmos/first-solids, sure: measured }]
+
+---
+happening: block:cosmos/gas-goes
+names:
+  - { name: The gas of the disc goes, language: en }
+life: { start: { year: -4563800000, doubt: 600000 }, end: { year: -4562400000, doubt: 600000 } }
+where: { thing: block:cosmos/solar-system }
+rank: 55
+evidence: [{ source: block:cosmos/gas-of-the-disc, sure: measured }]
+
+---
+happening: block:cosmos/giants-break-step
+names:
+  - { name: The giant planets break step, language: en }
+life:
+  start: { from: -4560000000, to: -4467000000, best: -4507300000 }
+  end: { from: -4560000000, to: -4466000000, best: -4506300000 }
+where: { thing: block:cosmos/solar-system }
+rank: 55
+evidence: [{ source: block:cosmos/giants-jump, sure: disputed }]
+`;
+writeFileSync('/home/user/omnia/content/cosmos/birth.yaml', out);
+console.log('theta', theta, 'zero', zeroWords);
