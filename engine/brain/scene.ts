@@ -61,7 +61,21 @@ export function sceneOf(known: Known, view: View, window: Window): Scene | undef
   const years = once(() => yearsIn(here, stand));
   const yearOn = (ball: Id) => years()(ball);
   const under = once(() => underMiddle(known, view.date, grounds, standing, yearOn));
-  return { stand, ways, places, here, lights, pages, closest, balls, grounds, looks, standing, under, yearOn };
+  return {
+    stand,
+    ways,
+    places,
+    here,
+    lights,
+    pages,
+    closest,
+    balls,
+    grounds,
+    looks,
+    standing,
+    under,
+    yearOn,
+  };
 }
 
 /** Works something out when it is first asked for, and then never again. */

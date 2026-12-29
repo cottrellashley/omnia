@@ -5,7 +5,16 @@ import type { Offset } from '../../contract/plane.ts';
 import { TILT } from '../../contract/tilt.ts';
 import type { Plan, YearSeen } from '../../engine/plan/plan.ts';
 import type { PinnedBrowser } from '../../tools/browser/browser.ts';
-import { cellsOf, changed, colourAt, pixelsOn, placesIn, shadowOf, TownFromAbove } from './from-above.ts';
+import {
+  cellsOf,
+  changed,
+  colourAt,
+  type Picture,
+  pixelsOn,
+  placesIn,
+  shadowOf,
+  TownFromAbove,
+} from './from-above.ts';
 import { startBrowser } from './kept.ts';
 
 /*
@@ -90,7 +99,9 @@ describe('trees', { timeout: PATIENCE }, () => {
     const trees = standingIn('trees');
     const middle: Offset = [100, 100];
     const plan = town.planAt(middle, town.noonOf(9000, middle));
-    const near = trees.filter(([east, north]) => Math.abs(east - middle[0]) < 50 && Math.abs(north - middle[1]) < 40);
+    const near = trees.filter(
+      ([east, north]) => Math.abs(east - middle[0]) < 50 && Math.abs(north - middle[1]) < 40,
+    );
     expect(near.length).toBeGreaterThan(5);
     const bare = await town.pictureOf(inYear(plan, { ...SUMMER, leaves: 0 }));
     /** How much of each crown is still covered by leaves, beside its circle. */
@@ -103,9 +114,9 @@ describe('trees', { timeout: PATIENCE }, () => {
     };
     const left = [];
     for (const leaves of [1, 0.75, 0.5, 0.25]) left.push(await leftAt(leaves));
-    writeFileSync('/tmp/left.json', JSON.stringify(left));
     for (const [step, now] of left.entries()) {
-      for (const [tree, share] of now.entries()) expect(share).toBeLessThanOrEqual(left[step - 1]?.[tree] ?? 1);
+      for (const [tree, share] of now.entries())
+        expect(share).toBeLessThanOrEqual(left[step - 1]?.[tree] ?? 1);
     }
     const [all, , half] = left as [number[], number[], number[]];
     expect(Math.min(...all)).toBeGreaterThan(0.5);
@@ -115,10 +126,30 @@ describe('trees', { timeout: PATIENCE }, () => {
   test('stand bare in winter on a lawn of straw', async () => {
     const middle: Offset = [104, 100];
     const plan = town.planAt(middle, town.noonOf(9000, middle));
-    const [summer, winter] = [await town.pictureOf(inYear(plan, SUMMER)), await town.pictureOf(inYear(plan, WINTER))];
+    const [summer, winter] = [
+      await town.pictureOf(inYear(plan, SUMMER)),
+      await town.pictureOf(inYear(plan, WINTER)),
+    ];
     const lawn: Offset = [112, 100];
     const [green, straw] = [colourAt(summer, lawn, middle), colourAt(winter, lawn, middle)];
-    writeFileSync('/tmp/lawn.json', JSON.stringify([green, straw]));
+    const isGreen = ([red = 0, green = 0]: readonly number[]) => green > red;
+    expect([green, straw].map(isGreen)).toEqual([true, false]);
+    /** How much of the circle of a crown has the colour of the lawn round it. */
+    const openIn = (picture: Picture, of: readonly number[], [x, y, , wide]: readonly number[]) => {
+      const inside = placesIn(middle).filter(([east, north]) => {
+        return Math.hypot(east - (x ?? 0), north - (y ?? 0)) < 0.4 * (wide ?? 0);
+      });
+      const open = inside.filter((place) => {
+        return colourAt(picture, place, middle).every((part, at) => Math.abs(part - (of[at] ?? 0)) < 24);
+      });
+      return open.length / inside.length;
+    };
+    const near = standingIn('trees').filter(
+      ([x, y]) => Math.abs(x - middle[0]) < 50 && Math.abs(y - middle[1]) < 38,
+    );
+    expect(near.length).toBeGreaterThan(5);
+    const opens = near.map((tree) => [openIn(summer, green, tree), openIn(winter, straw, tree)]);
+    writeFileSync('/tmp/opens.json', JSON.stringify(opens));
   });
 
   test('that run to a point keep their needles', async () => {
@@ -126,7 +157,10 @@ describe('trees', { timeout: PATIENCE }, () => {
     const [[east, north] = [0, 0]] = firs;
     const middle: Offset = [east, north];
     const plan = town.planAt(middle, town.noonOf(9000, middle));
-    const [summer, winter] = [await town.pictureOf(inYear(plan, SUMMER)), await town.pictureOf(inYear(plan, WINTER))];
+    const [summer, winter] = [
+      await town.pictureOf(inYear(plan, SUMMER)),
+      await town.pictureOf(inYear(plan, WINTER)),
+    ];
     const places = changed(summer, winter, middle);
     for (const [x, y, , wide] of firs) {
       // At its rim the ink of a crown lies on the ground.
@@ -154,7 +188,6 @@ describe('trees', { timeout: PATIENCE }, () => {
       // Crowns are painted for the slant that the eye has close by.
       expect(plan.eye?.tilt).toBe(TILT);
       const picture = await town.pictureOf(plan);
-      writeFileSync(`/tmp/crown-${year.leaves}-${pixels}.png`, await (town as any).shot());
       return cellsOf(picture, (0.6 * pixels) / 300, 6);
     };
     // It is painted as one picture up to 280 pixels, and from 420 on each of its leaves is drawn.

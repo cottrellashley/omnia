@@ -1,4 +1,4 @@
-# D-0226: Trees and lawns follow the year, by the light of a day
+# D-0246: Trees and lawns follow the year, by the light of a day
 
 - Date: 29 December 2026
 - Status: accepted. The look is the owner's, who chose ink and colour on 28 December 2026. The numbers of light are ours, and may change. No laptop has measured what it takes

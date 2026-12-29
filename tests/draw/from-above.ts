@@ -90,10 +90,6 @@ export class TownFromAbove {
     return dates.reduce((best, date) => (riseAt(date) < riseAt(best) ? date : best));
   }
 
-  shot(): Promise<Buffer> {
-    return this.#drawn.page.screenshot();
-  }
-
   async pictureOf(plan: Plan): Promise<Picture> {
     await this.#drawn.draw(plan);
     expect(this.#drawn.faults).toEqual([]);
