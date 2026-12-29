@@ -86,6 +86,8 @@ export interface Ride {
   /** The bytes of a tile, all layers together. */
   readonly tileBytes: number;
   readonly line: HomeLine<number>;
+  /** Which tiles count, of the picture that is so wide. As a rule all that it shows do. */
+  readonly counted?: Look;
 }
 
 /** The bytes of a page of the directory, which names 16 tiles with four layers each. */
@@ -102,7 +104,7 @@ const UNPACKED = 2 ** 18;
  * each picture, of 60 a second, how many levels its worst place lies behind. A picture with none behind is sharp, and
  * with up to two it is still true.
  */
-export function ride({ look, from, legs, settled, tileBytes, line }: Ride): number[] {
+export function ride({ look, from, legs, settled, tileBytes, line, counted = look }: Ride): number[] {
   const here = new Set<string>();
   if (settled) {
     for (const tile of look(from)) {
@@ -168,7 +170,7 @@ export function ride({ look, from, legs, settled, tileBytes, line }: Ride): numb
     for (const end = now + leg.ms; now < end; ) {
       if (now >= (1000 * pictures.length) / 60) {
         loader.takeIn();
-        pictures.push(Math.max(...look(width).map(behind)));
+        pictures.push(Math.max(...counted(width).map(behind)));
         loader.moved(speed !== 0, hasJumped);
         hasJumped = false;
       }

@@ -26,7 +26,7 @@
 | In a sheet | 0.1 | 0.7 to 1 |
 | In an empty place | 0.05 | 0.8 to 1 |
 
-**No two threads are as full as each other.** Each empty place has a number from 0 to 1 thrown for it, which says how much it has let together round it. The mean over the two, three or four of them that a sheet, a thread or a knot lies between says how full that is: nothing at 0.2, and all at 0.8. Its light goes with the square of that, and never below 0.08. So some threads stand out, and others hardly show, as in the sky.
+**No two threads are as full as each other.** Each empty place has a number from 0 to 1 thrown for it, which says how much it has let together round it. The mean over the two, three or four of them that a sheet, a thread or a knot lies between says how full that is: nothing at 0.2, and all at 0.8. Its light goes up evenly with that, from 0.15 to 0.65 ([D-0124](0124-a-web-goes-out-quietly.md)). So some threads stand out, and others hardly show, as in the sky.
 
 **A web has no edge.** Over the last 0.4 of the square of its radius it fades away.
 

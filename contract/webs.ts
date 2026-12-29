@@ -75,13 +75,16 @@ export function shinesInWeb(
   const { share, from, to } = SHINES[whereItGoes(whereTo)];
   const rim = Math.min(1, (1 - dot(place, place)) / RIM);
   return {
-    gives: share * rim * (LEAST_FULL + (1 - LEAST_FULL) * full * full),
+    gives: share * rim * (LIT.least + (LIT.most - LIT.least) * full),
     colour: from + colour * (to - from),
   };
 }
 
-/** So much of its light is left to a thread where the least has come together. */
-const LEAST_FULL = 0.08;
+/**
+ * How much of its light each thing gives where the least has come together, and where the most has. No thread is so much
+ * brighter than those round it that it would stand out by itself.
+ */
+const LIT = { least: 0.15, most: 0.65 } as const;
 
 /** A web has no edge: over the last part of the square of its radius it fades away. */
 const RIM = 0.4;

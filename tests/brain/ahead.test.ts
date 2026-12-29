@@ -392,15 +392,21 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
         return layersIn(plan)[0]?.level ?? Math.min(finest, levelFor(radius, PIXEL * wide));
       };
       const own = Math.min(levelIn(now), levelIn(soon));
+      const further: [Plan, number][] = [
+        [later, Math.min(levelIn(soon), levelIn(later))],
+        [last, Math.min(levelIn(later), levelIn(last))],
+      ];
+      // Where these are finer than the picture, they come right after it.
+      const onTheWayIn = further.filter(([, level]) => level > own);
       const steps: [Plan, number][] = [
         [soon, levelIn(soon) - 2],
         [later, levelIn(later) - 2],
         [soon, own],
         [soon, own - 1],
+        ...onTheWayIn,
         [wider(2), levelIn(wider(2)) - 1],
         ...[4, 8, 16].map((times): [Plan, number] => [wider(times), levelIn(wider(times)) - 2]),
-        [later, Math.min(levelIn(soon), levelIn(later))],
-        [last, Math.min(levelIn(later), levelIn(last))],
+        ...further,
       ];
       return steps.map(([plan, level]) => {
         return layersIn(plan).flatMap(({ layer, plate, sight, ...own }) => {

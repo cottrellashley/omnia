@@ -3,13 +3,17 @@
 - Date: 28 December 2026
 - Status: accepted. Its numbers come from rides on the owner's MacBook Pro, which is no measure laptop
 - Decided by: the agent that watches where Omnia is slow
-- Raised by: a ride with every shader built anew, as on somebody's first visit. With stars, galaxies, trees and buildings in the engine, the first picture came after 5.9 s
+- Raised by: a ride with every shader built anew, as on somebody's first visit. With stars, galaxies, trees and buildings in the engine, the first picture came after 5.9 s. Later the same day the first picture still waited for five shaders that it does not need, and a link to New York waited for shaders that only a street needs
 
 ## Decision
 
-**Before the first picture, only what draws a globe is built:** the ball with its map, the light and the air, the orbits and marks, the ink, and the hills that the ball is shaded with. That is 15 of some 50 shaders.
+**Before the first picture, only what draws a globe is built:** the ball with its map, the light and the air, the orbits and marks, the sharp finish, and the hills that the ball is shaded with. That is 10 of some 50 shaders.
 
 **All others are built behind the pictures.** First comes what the picture on the screen lacks: the stars, a ground close by, rings, trees. After that come the others, one group after another, whether anybody has asked for them or not. So on the way down all of them are there already.
+
+**A picture waits only for the shaders that it is drawn with.** `engine/draw/asks.ts` says of a plan what it asks for. A town from 1 km up does not ask for the close look of a wall, and a ball under a ground does not ask for the ball that shows through it.
+
+**A shader that has a simpler form is drawn in that until its own is there.** The light of a theme, the light on whatever stands on the ground, and the finish that is out of focus are such. The simpler form is right for a globe, and close to right for all else.
 
 **Until a shader is there, its part is missing and nothing waits.** A ground close by shows as the ball. A picture that lacks something says that it is still coarse, and comes again by itself once it lacks nothing.
 
@@ -27,6 +31,14 @@ These are rides on the owner's MacBook Pro (M4 Pro, Chrome 159), from pages on t
 | Everything in it is sharp | 6.7 s | 2.4 s and 2.5 s |
 | The first picture, a later visit | 0.26 s | 0.15 s to 0.17 s |
 
+The first picture was timed once more on that machine, in the Claude app's own browser, which is Chrome as well:
+
+| | Before | Now |
+|---|---|---|
+| From the start of the engine to the first picture of the globe, a first visit | 1.76 s to 1.82 s | not measured as a whole |
+| The part of that in which shaders are built | 1.76 s | 1.06 s |
+| A link to New York at 1 km: the first picture that has the town | 4.57 s | not measured |
+
 The last shader was built 7.5 s after the page was opened. In all that time no picture was late: the longest gap was 19.3 ms, but for one of 62 ms right after the first picture.
 
 **The groups come one after another and not all at once,** because a browser builds some shaders side by side, and a dozen heavy ones hold up those that the picture lacks.
@@ -35,15 +47,18 @@ The last shader was built 7.5 s after the page was opened. In all that time no p
 
 - Somebody who dives from the first second on may come to a ground whose shaders are not there yet. Then the ball is drawn there for up to some seconds.
 - The stars come in about 0.3 s after the globe.
-- The first picture still waits 1.5 s for one shader, the ball with its map.
+- The first picture still waits for one large shader, the ball with its map. Alone it takes 0.9 to 1.0 s.
+- In the first seconds of a first visit, a picture in ink and colour may be lit as a camera sees it.
 
 ## What it changes
 
-`docs/design.md`: "One engine worker". In the code: `engine/draw/draw.ts`, `engine/draw/behind.ts`, `engine/stages/surface/surface.ts`, `engine/shared/hills.ts`.
+`docs/design.md`: "One engine worker". In the code: `engine/draw/draw.ts`, `engine/draw/asks.ts`, `engine/draw/behind.ts`, `engine/gpu/forms.ts`, `engine/shared/light.ts`, `engine/shared/finish.ts`, `engine/stages/surface/surface.ts`, `engine/shared/hills.ts`.
 
 ## How it is tested
 
 - `tests/draw/behind.test.ts`: what a picture lacks is built first, the others one after another, each once, and a fault is told.
+- `tests/draw/first.chip.test.ts`: which shaders are built before the first picture, and that a picture at each of eight widths waits for what it is drawn with and for nothing else.
+- `tests/gpu/forms.test.ts`: a shader is drawn in the first of its forms that is there.
 - `tests/run/late-looks.test.ts`: a picture that lacked something comes again, and is settled only then.
 - Every test that draws waits for all shaders, so the photographs show the whole picture.
 - `npm run ride -- --first` tells of each shader, when it was begun and how long it took. It belongs to gate 9.
