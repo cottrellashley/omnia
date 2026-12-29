@@ -2,7 +2,7 @@ import type { BuildingFace } from '../../../contract/building-form.ts';
 import { STAY_BYTES, type Stays } from '../../../contract/lives.ts';
 import { ROOFINGS } from '../../../kit/looks/roofs.ts';
 import { WALLS } from '../../../kit/looks/walls.ts';
-import { dressIn } from '../../../kit/templates/building/dress.ts';
+import { dressIn, thrownBack } from '../../../kit/templates/building/dress.ts';
 import { facesOf } from '../../../kit/templates/building/faces.ts';
 import { solidAt } from '../../../kit/templates/building/packed.ts';
 import { coverAt, shapeAt } from '../../../kit/templates/cover/packed.ts';
@@ -53,10 +53,10 @@ function crowdAt(shapes: Uint8Array, at: number, look: number, row: number): Cro
 
 function buildingAt(shapes: Uint8Array, at: number, own: Uint8Array): BuildingToMeet {
   const { solid, sight } = solidAt(shapes, at);
-  const { walls, roofing } = dressIn(own);
+  const { walls, wallColour, roofing, roofColour } = dressIn(own);
   const [wall, roof] = [
-    { walls: WALLS[walls]?.name ?? 'plain' },
-    { roof: ROOFINGS[roofing]?.name ?? 'plain' },
+    { walls: WALLS[walls]?.name ?? 'plain', colour: thrownBack(wallColour) },
+    { roof: ROOFINGS[roofing]?.name ?? 'plain', colour: thrownBack(roofColour) },
   ];
   const faces = facesOf(solid).map((face): BuildingFace => {
     const isBare = face.edge !== undefined && sight.walls[face.edge]?.look === 'bare';

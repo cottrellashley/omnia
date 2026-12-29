@@ -5,6 +5,7 @@ import type { StepDown, WayDown } from '../../contract/way-down.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import type { AxesSeen, Spot } from '../plan/plan.ts';
 import type { Cut, CutFrom, LabelSeen, Opening, SampleSeen, SamplesSeen } from '../plan/samples.ts';
+import type { ThrownBack } from '../plan/shapes.ts';
 import { halvesOf } from './shares.ts';
 import {
   type Axes,
@@ -38,11 +39,8 @@ const { opensAtReaches: OPENS, blockOpensAtReaches: BLOCK, hidesAtReaches: HIDES
 export interface FromOutside extends FromSide {
   /** The way to the light that falls on it, where any does. It is 1 long. */
   readonly lamp?: Spot;
-  /**
-   * What it gives back of white light: red, green and blue, as amounts of light. The first sample keeps this colour. Without
-   * it, the sample has the one that its recipe gives it.
-   */
-  readonly colour?: Spot;
+  /** The colour of that very surface in white light, where it is known. The first sample keeps it. */
+  readonly colour?: ThrownBack;
 }
 
 /** How an eye looks at something. */

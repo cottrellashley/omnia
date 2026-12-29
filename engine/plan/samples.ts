@@ -3,6 +3,7 @@ import type { Id } from '../../contract/names.ts';
 import type { PageName } from '../../contract/pages.ts';
 import type { NameByDate } from '../../contract/things.ts';
 import type { AxesSeen, Spot } from './plan.ts';
+import type { ThrownBack } from './shapes.ts';
 
 /** What a picture shows of matter from within: one sample, or one that has begun to open inside another. */
 export interface SamplesSeen {
@@ -38,8 +39,8 @@ export interface SampleSeen {
 /** Whatever of a sample has the colour that its material shows outside takes on that of the very surface it is cut from. */
 export interface CutFrom {
   readonly wash: Colour;
-  /** What that surface gives back of white light: red, green and blue, as amounts of light. Without it, it is as told. */
-  readonly colour?: Spot;
+  /** The colour of that surface in white light. Without it, it is as told. */
+  readonly colour?: ThrownBack;
 }
 
 /**
