@@ -12,6 +12,6 @@
 
 **What was proved.** Each of the fifteen shows something at every width, from 5 km across down to 40 cm. Each keeps its mean colour while somebody zooms, and that is the colour the ground has from afar. Each stays where it is while the view moves over it. The new number of the pattern was held against the slow and simple program. All of it was looked at on the software chip, in the engine itself.
 
-**What is still missing.** None of it lies on the Earth yet. For that a land has to come up under the eye wherever somebody zooms in, which is being built beside this. The open sea, a beach with surf, snow, a sheet of sand and lava come next, and then boulders and blocks of ice as things that stand there. From 500 m to 3 km the floor of a wood is plain, because the crowns of the trees lie over it there.
+**What is still missing.** Only the ice that lay over New York 25,000 years ago lies on the Earth so far. For the others a land has to come up under the eye wherever somebody zooms in, which is being built beside this. The open sea, a beach with surf, snow, a sheet of sand and lava come next, and then boulders and blocks of ice as things that stand there. From 500 m to 3 km the floor of a wood is plain, because the crowns of the trees lie over it there.
 
 Decision note: [0228](../decisions/0228-natural-ground-is-laid-out-of-prints.md).

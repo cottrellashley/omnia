@@ -45,7 +45,7 @@ fn crevasses(at: vec2f, apart: f32, long: f32, wide: f32, open: f32, spot: Spot)
   return gap;
 }
 
-const SNOW = vec3f(0.52, 0.55, 0.585);
+const FRESH_SNOW = vec3f(0.52, 0.55, 0.585);
 const BLUE_SNOW = vec3f(0.36, 0.46, 0.57);
 const OLD_ICE = vec3f(0.25, 0.39, 0.49);
 const BLUE_ICE = vec3f(0.07, 0.235, 0.36);
@@ -92,7 +92,7 @@ fn wild(spot: Spot) -> Ground {
   let bare = smoothstep(-0.1, 0.06, wide.z + 0.35 * vast.z + 0.16 * fringe - 0.3 * (tongues - 0.45));
   var leans = 12 * vast.xy + 9 * wide.xy + mix(0.13, 0.04, bare) * cut;
   // Light goes a little way into snow and comes out blue, so its hollows are blue.
-  var colour = mix(SNOW, BLUE_SNOW, saturate(0.35 - 1.1 * bump)) * (1 + 0.1 * bump);
+  var colour = mix(FRESH_SNOW, BLUE_SNOW, saturate(0.35 - 1.1 * bump)) * (1 + 0.1 * bump);
   var ink = 0.0;
   if bare > 0.01 {
     let ice = clear_ice(spot, some, small);
@@ -168,7 +168,7 @@ fn clear_ice(spot: Spot, some: vec4f, small: vec4f) -> Ground {
   }
   let blue = smoothstep(0.02, 0.3, band_of);
   let white = smoothstep(0.05, 0.4, -band_of);
-  ice.colour = mix(mix(OLD_ICE, BLUE_ICE, 0.75 * near * blue), SNOW, 0.6 * near * white);
+  ice.colour = mix(mix(OLD_ICE, BLUE_ICE, 0.75 * near * blue), FRESH_SNOW, 0.6 * near * white);
   if pixel > 0.35 { return ice; }
 
   // Each crack goes down at a slant, so on one side of its line a white veil stands in the ice.
@@ -183,7 +183,7 @@ fn clear_ice(spot: Spot, some: vec4f, small: vec4f) -> Ground {
   // The veil is torn into feathers that point away from the crack.
   let feathers = 0.55 + 0.9 * small.z;
   let veil = saturate(slab_veil * slab_veil * feathers + 0.7 * piece_veil * piece_veil);
-  ice.colour = mix(ice.colour, SNOW * 1.15, shows * max(0.9 * line, 0.75 * veil));
+  ice.colour = mix(ice.colour, FRESH_SNOW * 1.15, shows * max(0.9 * line, 0.75 * veil));
   ice.leans = shows * (0.09 * (dice_of(slab.own).xy - 0.5) + 0.12 * (dice_of(piece.own).xy - 0.5));
 
   // Dark dust takes up the warmth of the sun and melts its way down. So there are round holes with dust on the floor.
@@ -200,7 +200,7 @@ fn clear_ice(spot: Spot, some: vec4f, small: vec4f) -> Ground {
     let fine = middle_at(spot.close + 0.02 * spot.further, NEAR, vec2f(384, 0));
     let dots = disc_in(length(air.xy), 0.002 + 0.007 * dice_of(air.z).y * dice_of(air.z).y, pixel) * step(1 - 0.75 * clouds, dice_of(air.z).x)
       + disc_in(length(fine.xy), 0.001 + 0.002 * dice_of(fine.z).y, pixel) * step(1 - 0.85 * clouds, dice_of(fine.z).x);
-    ice.colour = mix(ice.colour, SNOW * 1.4, 0.9 * saturate(dots) * smoothstep(0.014, 0.004, pixel));
+    ice.colour = mix(ice.colour, FRESH_SNOW * 1.4, 0.9 * saturate(dots) * smoothstep(0.014, 0.004, pixel));
   }
   return ice;
 }
@@ -228,6 +228,6 @@ fn in_gap(colour: vec3f, gap: Gap, clear: f32) -> vec3f {
   let layers = 1 + 0.2 * sin(6.2832 * years) * (1 - far);
   let light = vec3f(0.12, 0.46, 0.6);
   let blue = vec3f(0.02, 0.2, 0.42);
-  let wall = mix(mix(mix(SNOW, light, smoothstep(0, 0.22, far)), blue, smoothstep(0.18, 0.6, far)), DEEP_ICE, smoothstep(0.55, 0.98, far));
+  let wall = mix(mix(mix(FRESH_SNOW, light, smoothstep(0, 0.22, far)), blue, smoothstep(0.18, 0.6, far)), DEEP_ICE, smoothstep(0.55, 0.98, far));
   return mix(colour, wall * layers, gap.much);
 }
