@@ -18,7 +18,7 @@ All widths are those of the shorter side of the picture. Unless a line says othe
 |---|---|---|---|---|
 | 98 billion to 160 million light-years | The whole universe to one web, and that to finer ones | One look of fine threads all the way, with steps of 4 to 16. Seen on the software chip, three pictures to a doubling. Small faults: a knot swells into a pale blur between 10 and 4 billion, and some galaxies stand in short curved strings | Yes | Stars and galaxies, for the small faults |
 | 160 million to 1 million light-years | The web with its gas to single galaxies, and to ours | The gas thins out into its galaxies and those go by, with steps that sink evenly from 15 to nearly nothing. Seen the same way | Yes | |
-| 200,000 to 26,000 light-years | Our galaxy to the place of the Sun in it | The spiral turns into stars evenly. The middle swings aside between 92,000 and 26,000 light-years, by a step of up to 20 | Nearly | The engine. A wider band is asked for |
+| 200,000 to 26,000 light-years | Our galaxy to the place of the Sun in it | The spiral turns into stars evenly. The middle swung aside between 92,000 and 26,000 light-years, by a step of up to 20. It now goes over from twice as far out, and evenly ([D-0223](decisions/0223-the-middle-glides-over.md)). On the software chip, four pictures to a doubling, the largest step fell from 14.8 to 8.4 | To be seen again | The joins |
 | 26,000 to 1.4 light-years | The stars of the galaxy to those round the Sun | Even, with steps of 2 to 7 | Yes | |
 | 1.4 light-years to 460 times the way from the Sun to the Earth | The stars to the planets | Nothing changes for about two seconds of a quick zoom | Yes, but it is empty | Stars and galaxies |
 | From there to the Earth | The Sun and the orbits to one planet | Steps of 3 at most among the planets, and of up to 7.5 as the middle goes over from the Sun to the Earth | Yes | |
@@ -46,11 +46,18 @@ All widths are those of the shorter side of the picture. Unless a line says othe
 |---|---|---|---|---|
 | The whole Earth, at any speed | Time that stands to time that runs too fast to show | At seven speeds, from an hour to 100 years a second, no spot flashes ([D-0190](decisions/0190-one-hour-and-one-day-at-speed.md)). Seen on the software chip | Yes | |
 | Any date, by any way | One moment to another | The same picture whichever way one came. Gate 1 holds it with every build | Yes | |
-| The Big Bang and today | Time that runs to its end | It stopped with a jump. It comes to rest softly now | To be seen again | The joins |
-| All of time at its own pace, in one minute | The first glow to the dark, to the first stars, to the web | A spark swells into a glow, which turns white, gold and orange. Then come the dark with its first threads, and the web. Seen on the software chip, which is too slow to show whether it is even | To be seen again | Stars and galaxies |
+| Wherever time starts, stops or changes its pace | How a picture is lit at rest to how it is lit at speed | The light flipped from night to afternoon in one picture, with a step of 30. It swings over in half a second now, with steps of 16 at most ([D-0232](decisions/0232-another-pace-comes-in-by-and-by.md)). Seen on the software chip over a globe of ice | Yes | |
+| The first view, once somebody lets time run | September 2026 to the days after it | Seasons raced by, and day and night flashed with steps of up to 49. The Earth turns once in 12 seconds now, with steps of 8 at most ([D-0230](decisions/0230-today-runs-at-its-own-pace.md)). Seen on the software chip | Yes | |
+| The Big Bang and today | Time that runs to its end | It stopped with a jump. It slows down over two seconds now, and comes to rest softly | To be seen again | The joins |
+| All of time at its own pace, in one minute | The first glow to the dark, to the first stars, to the web | Every picture of it seen on the software chip. It is even, but for the first ball of light, which stops growing at once after 4.8 seconds, and for four single steps of 2 to 4 | Yes | The first instants, for the ball |
+| Our galaxy, 13 to 12 billion years ago | A cloud to a disc with arms | Even. Seen on the software chip | Yes | |
+| The birth of the Sun, from 63 light-years off | A cloud that draws together to a star among others | Even. Seen on the software chip | Yes | |
+| The birth of the Sun, from 107 times the way to the Earth | The glow of the cloud to the disc round the young Sun | The red glow and nearly all stars go in one picture, and the disc stands there, with a step of 46 beside 1. Seen on the software chip | No | The faults. A mend is on its way |
+| The Earth of ice, 722 to 655 million years ago | Open sea to ice, and back | The ice closes evenly, but for two steps in the tropics. Its last cap goes in one picture. Seen on the software chip | Nearly | The block through time |
+| The ice ages, from 800,000 years ago on | Ice that comes and goes over the north | Even, with steps of 2 at most. It comes and goes every 2.5 to 4 seconds. Seen on the software chip | Yes | |
 | The birth of the Earth to today | A young ball to drifting lands, to the picture of today | 640 seconds without a pop. For 125 of them nothing changed, between a million years ago and 1750. The paces are mended since | To be seen again | The joins |
 | The sky, 2.47 and 1.09 billion years ago | The Sun goes round the galaxy | The sky lights up for half a second, each time | No | Stars and galaxies |
-| Below 2 km, while time runs | Shadows, traffic and light from one hour to the next | Not looked at yet | Not known | The joins |
+| 2 km and below, while time runs | The hours of the whole city to the seconds of a street | At two hours a second a car is gone before anybody sees it. The pace goes evenly down to 15 seconds a second at 1 km now, and to the clock on the wall from 67 m on ([D-0231](decisions/0231-the-closer-the-slower.md)) | To be seen again | The joins |
 
 ## The themes
 
@@ -58,7 +65,7 @@ All widths are those of the shorter side of the picture. Unless a line says othe
 |---|---|---|---|
 | Natural light to a theme, 1,911 to 637 km | Even in each of them. With three pictures to a doubling the largest step is 17 in ink, 20 in Sunbeam, 21 in Diorama and 11 in Nocturne | Yes | |
 | Survey, 14 to 3.5 km | Its water went from navy to teal at 8 km, with a step of 14.5. It stays navy now, with 7 at most. Seen on the software chip, two pictures to a doubling | Yes | |
-| One theme changed for another, at any width | Not looked at yet | Not known | The joins |
+| One theme changed for another, at any width | It was a cut, and a palette came some pictures later still. It goes over within half a second now. On the ground no quarter of the way takes more than 0.36 of the change ([D-0233](decisions/0233-one-theme-goes-over-into-another.md)). Seen on the software chip | Yes | |
 
 ## How it is read
 
@@ -70,6 +77,6 @@ All widths are those of the shorter side of the picture. Unless a line says othe
 | `--each 10` | So many pictures to a doubling of the width. Without it there are 5 |
 | `--runs 20` | Has time run for 20 seconds at the width of `--from`, in place of a zoom |
 | `--at https://…` | Films pages that are served already, in place of those of this copy |
-| `--software` | Draws on the software chip, for a machine without another one. It is slow |
+| `--software` | Draws on the software chip, for a machine without another one. It is slow. While time runs, the screen waits for it, so nothing on the way is left out |
 
 Then look at the pictures. A number says where to look, and never whether it is beautiful.

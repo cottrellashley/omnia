@@ -56,7 +56,7 @@ flow:
   - { date: -4450000000, pace: 20000000 years }
   - { date: -4300000000, pace: 100000000 years }
   - { date: -100000000, pace: 100000000 years }
-  - { date: "2027-01-01 00:00", pace: 1000 years }
+  - { date: "2026-01-01 00:00", pace: 1000 years }
 evidence:
   - { source: block:cosmos/kaib-2022, sure: worked out }
   - { source: block:cosmos/suns-birthplace, sure: disputed, facts: [life] }

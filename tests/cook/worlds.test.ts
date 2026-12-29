@@ -13,6 +13,7 @@ import { faultsIn } from '../../cook/prove.ts';
 import { type Crew, gatherCrew } from '../../cook/work/crew.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import { aboutAt } from '../oracles/about.ts';
+import { namesIn } from '../oracles/names.ts';
 import { dateIn, inOne } from '../oracles/time.ts';
 import { randomWholes } from '../random.ts';
 import { wayTo as wayDownTo } from '../worlds/way.ts';
@@ -164,11 +165,12 @@ describe.each(WORLDS)('world %s', (name) => {
   test('the indexes hold every name that anything has had, and every happening with its clock', async () => {
     const { directory } = whole;
     const names = await allOf<NameEntry>((piece) => entriesAt(directory, { holds: 'names', piece }));
-    const called = [...world.things, ...world.happenings].flatMap(({ id, names }) => {
-      return names.map(({ name }) => `${id} ${name}`);
-    });
-    const found = names.map(({ name, of }) => `${'thing' in of ? of.thing : of.happening} ${name}`);
-    expect(found.sort()).toEqual(called.sort());
+    const inOrder = (names: readonly NameEntry[]) => {
+      return names.toSorted((one, other) => (asOne(one) < asOne(other) ? -1 : 1));
+    };
+    const asOne = ({ of, name }: NameEntry) => JSON.stringify([of, name]);
+    expect(inOrder(names)).toEqual(inOrder(namesIn(world)));
+    expect(names.length).toBeGreaterThan(5);
     const times = await allOf<TimeEntry>((piece) => entriesAt(directory, { holds: 'times', piece }));
     expect(times.map(({ id, life, clock }) => [id, life, clock]).sort(byFirst)).toEqual(
       world.happenings.map(({ id, life, clock }) => [id, life, clock]).sort(byFirst),

@@ -67,7 +67,7 @@ test('a globe that is seen whole goes round by a whole turn for each width, and 
 test('among the stars, a drag goes round the up that is at the top of the picture', () => {
   // Far out that is the up of the star. The eye goes from the front of it to the left.
   const [left, high] = [Math.SQRT1_2, 0];
-  const far = drag(viewOf('planet', 400), [0.125, 0]);
+  const far = drag(viewOf('planet', 800), [0.125, 0]);
   expect(pictureOf(HAND, far).eye.map((axis) => axis.map(toNumber))).toEqual(
     near([
       [left, -left, 0],
