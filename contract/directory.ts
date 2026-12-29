@@ -127,12 +127,23 @@ export interface TimeEntry extends Omit<Happening, 'effects' | 'evidence' | 'acc
   readonly way?: readonly Id[];
 }
 
-/** A name in the index of names, which goes by the letters that a person would type. */
-export interface NameEntry extends NameByDate {
+/**
+ * A name in the index of names, which goes by the letters that a person would type. It says all that somebody has to know
+ * who picks it out of a list: where it leads, in space and in time.
+ */
+export interface NameEntry extends Pick<NameByDate, 'name' | 'language'> {
   /** The name as `asTyped` writes it. */
   readonly typed: string;
   /** What is called so: a thing, or a happening and the date on which it starts. */
   readonly of: { readonly thing: Id } | { readonly happening: Id; readonly from: ExactDate };
+  /** The thing that shows it: the one that is called so, or the one at which the happening takes place. */
+  readonly at: Id;
+  /** From this instant on it is there and is called so. */
+  readonly from: ExactDate;
+  /** And until this one, at which it is gone or has another name. Left out, it is so still. */
+  readonly until?: ExactDate;
+  /** What it lies in, by the name of that: the next thing round it that has any. What lies in nothing leaves it out. */
+  readonly within?: string;
   readonly rank: number;
 }
 

@@ -5,8 +5,9 @@ import type { Orbit } from '../../contract/places.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import type { Globe, GroundAtDate, Lamp, Spot } from '../plan/plan.ts';
 import { heightAt, shareThere } from './by-date.ts';
+import { oftenAt } from './gone-round.ts';
 import type { Here } from './round.ts';
-import { heldAt, roundsASecond } from './rounds.ts';
+import { heldAt } from './rounds.ts';
 import type { Stand } from './stand.ts';
 import { into, lengthOf, minus, NO_WAY, times, type Vector } from './vectors.ts';
 
@@ -85,7 +86,9 @@ function seasonOf(
   if (!round) return { season: [now, now], evened: 0 };
   // The way to the lamp goes round about the same pole as the body does, so a quarter before it lay so far behind.
   const before = -dot(up, cross(into(eye, round.pole), to));
-  return { season: [now, before], evened: heldAt(roundsASecond(round.orbit, rounds)) };
+  // While time slows down into an end of the release, the season of that date comes by and by, as the lamp goes there.
+  const isOff = 1 - (rounds.ending?.share ?? 0);
+  return { season: [now, before], evened: isOff * heldAt(oftenAt(round.orbit, rounds.date), rounds) };
 }
 
 /**

@@ -162,8 +162,7 @@
 .omnia header {
   top: 0;
   display: grid;
-  /* On the right it leaves room for the details. */
-  grid-template-columns: 1fr auto minmax(92px, 1fr);
+  grid-template-columns: 1fr auto minmax(128px, 1fr);
   align-items: center;
   padding-block: var(--top) 44px;
   background: linear-gradient(180deg, #040913e6, #040913b8 45%, #04091352 76%, transparent);
@@ -244,6 +243,126 @@
 }
 .omnia #steps-around button[aria-pressed="true"]::after {
   transform: none;
+}
+
+/* A glass to look with. On its right it leaves room for the details. */
+.omnia #search {
+  position: relative;
+  justify-self: end;
+  width: 32px;
+  height: 32px;
+  margin-right: 72px;
+  padding: 0;
+  background: none;
+  transition: color 160ms;
+}
+.omnia #search::before,
+.omnia #search::after {
+  position: absolute;
+  content: "";
+}
+.omnia #search::before {
+  top: 9px;
+  left: 9px;
+  width: 11px;
+  height: 11px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  filter: drop-shadow(0 1px 2px #020712a6);
+}
+.omnia #search::after {
+  top: 20.5px;
+  left: 17.5px;
+  width: 6.5px;
+  height: 1.5px;
+  background: currentColor;
+  transform: rotate(45deg);
+}
+.omnia #search:hover {
+  color: var(--gold);
+}
+.omnia #find {
+  inset: calc(var(--top) + 52px) auto auto 50%;
+  width: min(460px, calc(100vw - 28px));
+  max-height: min(560px, calc(100dvh - 120px));
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: var(--rule);
+  border-top: 1px solid var(--gold);
+  background: #080f1bfc;
+  color: var(--paper);
+  box-shadow: 0 16px 42px #0008;
+  transform: translateX(-50%);
+}
+.omnia #find:popover-open {
+  display: flex;
+  flex-direction: column;
+  animation: come-softly 160ms;
+}
+.omnia #find-words {
+  flex: none;
+  width: 100%;
+  padding: 15px 20px 14px;
+  border: 0;
+  border-bottom: var(--rule);
+  border-radius: 0;
+  outline: 0;
+  background: none;
+  color: inherit;
+  font: 400 21px / 1.3 var(--serif);
+}
+.omnia #find-words::placeholder {
+  color: #b9c5d399;
+}
+.omnia #found {
+  margin: 0;
+  padding: 6px 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: #cad9ed5c transparent;
+  scrollbar-width: thin;
+}
+.omnia #found > div {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  padding: 7px 20px;
+  color: var(--ash);
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.omnia #found :is(strong, span) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.omnia #found strong {
+  margin-right: auto;
+  color: var(--paper);
+  font: 400 16px / 1.35 var(--serif);
+}
+/* Where it lies gives way before its name does. */
+.omnia #found span {
+  flex-shrink: 1000;
+}
+.omnia #found time {
+  flex: none;
+  color: var(--gold);
+}
+.omnia #found :empty {
+  display: none;
+}
+.omnia #found > div:is(:hover, [aria-selected="true"]) {
+  background: #ffffff12;
+}
+.omnia #found > div[aria-selected="true"] {
+  box-shadow: inset 2px 0 var(--gold);
+}
+.omnia #none-found {
+  margin: 0;
+  padding: 0 20px 18px;
+  color: var(--ash);
 }
 
 /* The ruler has the widest at its top, and the Planck length at its foot. */
@@ -725,10 +844,15 @@
 
 @media (max-width: 1080px) {
   .omnia header {
-    grid-template-columns: 1fr;
+    grid-template-columns: 1fr auto;
     gap: 6px;
   }
+  .omnia #search {
+    grid-area: 1 / 2;
+    margin-block: -4px;
+  }
   .omnia #steps-around {
+    grid-column: 1 / -1;
     --fades: var(--edge);
     gap: 18px;
     min-height: 30px;
@@ -782,6 +906,9 @@
     right: 0;
     max-width: calc(100% - 160px);
     font-size: 15px;
+  }
+  .omnia #found > div:has(time:not(:empty)) span {
+    display: none;
   }
 }
 @media (max-height: 520px) {
