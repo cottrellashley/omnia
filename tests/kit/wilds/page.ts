@@ -1,0 +1,113 @@
+import { openChip } from '../../../engine/gpu/chip.ts';
+import { buildShader } from '../../../engine/gpu/shaders.ts';
+import { bakeHills } from '../../../engine/shared/hills.ts';
+import { LOOKS_OF_GROUNDS } from '../../../kit/looks/cover.ts';
+import { numberOfGround } from '../../../kit/looks/grounds.ts';
+import { inNumbers, PAINT_BYTES, PAINTS } from '../../../kit/looks/themes.ts';
+import { DRAWN, LAID, NOISE, STRIPES } from '../../../kit/shaders/pieces.ts';
+import code from './ask.wgsl?raw';
+
+/** A picture of one sort of ground. */
+export interface GroundAsked {
+  readonly look: string;
+  /** The place in the middle, on the pattern of the ground, and how many metres the shorter side shows. */
+  readonly middle: readonly [number, number];
+  readonly width: number;
+  /** How far the eye leans back, in degrees. */
+  readonly leans: number;
+  /** Where the lamp stands: from which side, in degrees from the top of the picture to the right, and how high. */
+  readonly lamp: readonly [side: number, high: number];
+  readonly size: readonly [across: number, down: number];
+  readonly isBare?: boolean;
+  readonly theme?: keyof typeof PAINTS;
+}
+
+export interface WildsPage {
+  /** Draws it, and gives its pixels: red, green, blue and one more, as amounts of light from 0 to 1. */
+  draw(asked: GroundAsked): Promise<number[]>;
+}
+
+declare global {
+  var wilds: WildsPage;
+}
+
+const chip = await openChip();
+const { device } = chip;
+device.addEventListener('uncapturederror', ({ error }) => console.error(error.message));
+const bricks = await bakeHills(chip);
+const pieces = [LAID, NOISE, STRIPES, DRAWN, LOOKS_OF_GROUNDS];
+const module = await buildShader(chip, 'tests/kit/wilds/ask.wgsl', code, ...pieces);
+const canvas = document.querySelector('#ground') as HTMLCanvasElement;
+const shown = canvas.getContext('webgpu') as GPUCanvasContext;
+const format = 'rgba8unorm';
+const pipeline = await device.createRenderPipelineAsync({
+  layout: 'auto',
+  vertex: { module },
+  fragment: { module, targets: [{ format: `${format}-srgb` }] },
+});
+const roundAgain = device.createSampler({
+  addressModeU: 'repeat',
+  addressModeV: 'repeat',
+  addressModeW: 'repeat',
+  magFilter: 'linear',
+  minFilter: 'linear',
+  mipmapFilter: 'linear',
+});
+
+globalThis.wilds = {
+  async draw({ look, middle, width, leans, lamp, size, isBare = false, theme = 'ink' }) {
+    const { COPY_DST, UNIFORM, MAP_READ } = GPUBufferUsage;
+    [canvas.width, canvas.height] = size;
+    shown.configure({ device, format, viewFormats: [`${format}-srgb`], usage: 0x10 | 0x1 });
+    const [side, high] = lamp.map((degrees) => (degrees * Math.PI) / 180) as [number, number];
+    const asked = device.createBuffer({ size: 64, usage: UNIFORM | COPY_DST });
+    const given = new DataView(new ArrayBuffer(64));
+    const numbers = [
+      ...middle,
+      width,
+      Math.cos((leans * Math.PI) / 180),
+      Math.sin(side) * Math.cos(high),
+      Math.cos(side) * Math.cos(high),
+      Math.sin(high),
+    ];
+    for (const [at, number] of numbers.entries()) given.setFloat32(4 * at, number, true);
+    given.setUint32(28, numberOfGround(look), true);
+    given.setFloat32(32, size[0], true);
+    given.setFloat32(36, size[1], true);
+    given.setUint32(40, isBare ? 1 : 0, true);
+    given.setFloat32(48, middle[0] % 6, true);
+    given.setFloat32(52, middle[1] % 6, true);
+    device.queue.writeBuffer(asked, 0, given);
+    const paints = device.createBuffer({ size: PAINT_BYTES, usage: UNIFORM | COPY_DST });
+    device.queue.writeBuffer(paints, 0, inNumbers(PAINTS[theme]));
+    const picture = shown.getCurrentTexture();
+    const commands = device.createCommandEncoder();
+    const pass = commands.beginRenderPass({
+      colorAttachments: [
+        { view: picture.createView({ format: `${format}-srgb` }), loadOp: 'clear', storeOp: 'store' },
+      ],
+    });
+    pass.setPipeline(pipeline);
+    const reads = [{ buffer: asked }, { buffer: paints }, roundAgain, ...bricks.map((one) => one.createView())];
+    pass.setBindGroup(
+      0,
+      device.createBindGroup({
+        layout: pipeline.getBindGroupLayout(0),
+        entries: reads.map((resource, binding) => ({ binding, resource })),
+      }),
+    );
+    pass.draw(3);
+    pass.end();
+    const row = 256 * Math.ceil((4 * size[0]) / 256);
+    const back = device.createBuffer({ size: row * size[1], usage: MAP_READ | COPY_DST });
+    commands.copyTextureToBuffer({ texture: picture }, { buffer: back, bytesPerRow: row }, [...size]);
+    device.queue.submit([commands.finish()]);
+    await back.mapAsync(GPUMapMode.READ);
+    const bytes = new Uint8Array(back.getMappedRange());
+    const told = Array.from({ length: size[1] }, (_, down) => [
+      ...bytes.subarray(row * down, row * down + 4 * size[0]),
+    ]).flat();
+    for (const buffer of [asked, paints, back]) buffer.destroy();
+    return told;
+  },
+};

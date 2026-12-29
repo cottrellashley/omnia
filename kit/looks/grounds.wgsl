@@ -7,6 +7,8 @@ struct Spot {
   // Where it lies on the pattern of the ground, in metres. The same spot has the same place in every piece of cover, so two
   // that lie over each other show one pattern. It comes again after 6,144 m.
   at: vec2f,
+  // The same place told a thousand times as finely, for what is smaller than a finger. It comes again after 6 m.
+  close: vec2f,
   // Where it lies in its own piece, in metres. In a way: how far along it from its start, and how far to the left of its
   // middle. In a patch: along its longest side, and across that.
   own: vec2f,
@@ -19,6 +21,9 @@ struct Spot {
   pixel: f32,
   // A number from 0 to 1 that the piece has by chance.
   chance: f32,
+  // How much further off the line of sight meets the ground for each metre that the ground lies lower, along the pattern of
+  // the ground. It is 0 for an eye that looks straight down.
+  further: vec2f,
 }
 
 struct Ground {
@@ -27,6 +32,10 @@ struct Ground {
   gloss: f32,
   // How much of the spot it covers. What lies under it shows through the rest.
   much: f32,
+  // How steep it is along the two axes of the pattern of the ground, against the ground under it.
+  leans: vec2f,
+  // How strong the ink is that lies on it, from 0 to 1.
+  ink: f32,
 }
 
 fn ground_at(look: u32, spot: Spot) -> Ground {
@@ -42,18 +51,25 @@ fn ground_at(look: u32, spot: Spot) -> Ground {
     case TURF: { return dry(turf(colour, spot)); }
     case MARSH: { return marsh(colour, spot); }
     case SPORTS_GROUND: { return dry(court(spot)); }
-    case WATER: { return Ground(colour, 0.9, 1); }
-    case POOL: { return Ground(pool(colour, spot), 0.3, 1); }
+    case WATER: { return level(colour, 0.9, 1); }
+    case POOL: { return level(pool(colour, spot), 0.3, 1); }
     case PIER: { return dry(planks(colour, spot)); }
     case RAILS: { return dry(rails(colour, spot)); }
     case BRIDGE: { return dry(deck(colour, spot)); }
-    case ZEBRA: { return Ground(colour, 0, stripe(spot.own.x / 1.17, 0.26, 0.74, spot.fine.x / 1.17)); }
+    case ZEBRA: { return level(colour, 0, stripe(spot.own.x / 1.17, 0.26, 0.74, spot.fine.x / 1.17)); }
+    case ICE: { return glacier(spot); }
+    case DUNES: { return dunes(spot); }
+    case BARE_ROCK: { return bare_rock(spot); }
     default: { return dry(colour * (1 + 0.08 * soft(spot, 16, 0))); }
   }
 }
 
 fn dry(colour: vec3f) -> Ground {
-  return Ground(colour, 0, 1);
+  return level(colour, 0, 1);
+}
+
+fn level(colour: vec3f, gloss: f32, much: f32) -> Ground {
+  return Ground(colour, gloss, much, vec2f(0), 0);
 }
 
 // Soft hills of so many metres, from about -1 to 1. A size is a power of 2 up to 1,024, so that they close where the
@@ -156,7 +172,7 @@ fn turf(colour: vec3f, spot: Spot) -> vec3f {
 
 fn marsh(colour: vec3f, spot: Spot) -> Ground {
   let wet = smoothstep(0.05, 0.22, soft(spot, 32, 21) + 0.4 * soft(spot, 8, 22));
-  return Ground(grass(colour, spot), 0.8 * wet, 1);
+  return level(grass(colour, spot), 0.8 * wet, 1);
 }
 
 // A hard court is painted green, red or blue.

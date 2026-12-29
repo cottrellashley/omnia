@@ -1,6 +1,7 @@
 import type { Colour } from '../../contract/buildings.ts';
 import { EDGES_OF_GROUNDS, GROUNDS } from './grounds.ts';
 import groundsCode from './grounds.wgsl?raw';
+import wildsCode from './wilds.wgsl?raw';
 
 /* How the cover of the ground is drawn. `grounds.wgsl` draws each sort that stands in the list of `grounds.ts`. */
 
@@ -22,6 +23,7 @@ export const LOOKS_OF_GROUNDS = {
   file: 'kit/looks/grounds.wgsl',
   code: [
     groundsCode,
+    wildsCode,
     ...GROUNDS.map(({ name }, at) => `const ${name.toUpperCase().replaceAll(' ', '_')} = ${at}u;`),
     `const GROUND_SORTS = ${GROUNDS.length}u;`,
     listOf(

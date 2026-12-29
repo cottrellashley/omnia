@@ -49,6 +49,8 @@ export const GROUNDS = [
   { name: 'bridge', shows: 'the deck of a bridge', colour: '#a5a097', edge: { ...KERB, wide: 0.45 } },
   { name: 'ice', shows: 'snow and ice', colour: '#e6ebee' },
   { name: 'zebra', shows: 'white bars where people cross a road', colour: '#d6d5cf' },
+  { name: 'bare rock', shows: 'ledges and blocks of rock, with splits and lichen', colour: '#8f8778' },
+  { name: 'dunes', shows: 'a desert of sand, with dunes, ripples and grains', colour: '#c89f6a' },
 ] as const satisfies readonly SortOfGround[];
 
 export type NameOfGround = (typeof GROUNDS)[number]['name'];
