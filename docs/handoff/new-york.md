@@ -12,7 +12,7 @@ The owner's goal, in their words: "I want all of new york so I can zoom in ALL t
 - **What a ground is made of shows from about 8 m across on:** the blades of a lawn, the stones in the tar, the gravel on a flat roof ([D-0258](../decisions/0258-what-a-ground-is-made-of.md)). Sorts of ground that nobody has built on have looks of their own ([near-ground.md](near-ground.md)).
 - **A street keeps its paving to the last metre** ([D-0227](../decisions/0227-a-picture-is-told-from-its-ground.md)). It was seen on the software chip alone. On a real chip, look at `ground=-73.9880,40.7499` at a width of 3 m and of 12.5 m. Before the mend, 3 m showed plain grey, and at 12.5 m the slabs ended in a straight cut.
 - **The pointer and the names.** A click on a wall, a roof or a street flies there ([D-0216](../decisions/0216-a-click-on-a-wall-flies-there.md)). The wheel goes to the pointer ([D-0217](../decisions/0217-the-wheel-goes-where-the-pointer-is.md)). 25 quarters and 28 landmarks have names.
-- **It was seen on a real chip.** The owner's MacBook Pro with an M4 Pro rode the way at 104 to 120 pictures a second, with one gap near 30 m that pull request 216 closes.
+- **It was seen on a real chip.** The owner's MacBook Pro with an M4 Pro rode the way at 104 to 120 pictures a second, with one gap near 30 m. Pull request 216 has closed that gap since, and nobody has ridden it on a real chip after that.
 
 ## What is not finished
 
