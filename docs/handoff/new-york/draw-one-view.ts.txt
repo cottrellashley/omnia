@@ -1,0 +1,38 @@
+// Draws a plan on the software chip and saves the picture. The plan looks straight down: this script leans the eye back by turning all of it.
+// node still.ts <repo> <pages folder> <out.png> <plan.json> [crop height] [lean] [style json]
+import { readFile, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+const [repo, folder, out, planAt, crop, lean = '45', style = '{}'] = process.argv.slice(2) as string[];
+const { startBrowser } = await import(`${repo}/tools/browser/browser.ts`);
+const plan = JSON.parse(await readFile(planAt as string, 'utf8'));
+const angle = (Number(lean) * Math.PI) / 180;
+const [sine, cosine] = [Math.sin(angle), Math.cos(angle)];
+const turn = ([x, y, z]: number[]) => [x, cosine * y! + sine * z!, cosine * z! - sine * y!];
+const isVector = (v: any) => Array.isArray(v) && v.length === 3 && v.every((n) => typeof n === 'number');
+function walk(v: any, key = ''): any {
+  if (isVector(v) && ['at', 'axes', 'out', 'along'].includes(key)) return turn(v);
+  if (Array.isArray(v)) return v.map((one) => walk(one, key));
+  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, one]) => [k, k === 'chosen' ? one : walk(one, k)]));
+  return v;
+}
+const turned = walk(plan);
+const { across, down } = plan.window;
+const start = Date.now();
+const browser = await startBrowser(repo);
+try {
+  const { page, faults } = await browser.open('tests/draw/page/index.html', { width: across, height: down });
+  await page.route('**/pages/*', async (route: any) => {
+    const name = new URL(route.request().url()).pathname.split('/').at(-1) as string;
+    await route.fulfill({ body: await readFile(join(folder as string, name)), contentType: 'application/octet-stream' });
+  });
+  await page.waitForFunction(() => 'drawing' in globalThis);
+  const opened = Date.now();
+  const told = await page.evaluate(([plan, look]: any) => (globalThis as any).drawing.draw(plan, look), [turned, { style: JSON.parse(style) }]);
+  console.log('open', opened - start, 'drawn', Date.now() - opened, JSON.stringify(told));
+  if (process.env.AGAIN) console.log('again', JSON.stringify(await page.evaluate(([plan, look]: any) => (globalThis as any).drawing.draw(plan, look), [turned, { style: JSON.parse(style) }])));
+  const height = Number(crop ?? down);
+  await page.screenshot({ path: out, clip: { x: 0, y: Math.round((down - height) / 2), width: across, height } });
+  for (const fault of [...new Set(faults)].slice(0, 12)) console.log('FAULT', String(fault).slice(0, 900));
+} finally {
+  await browser.close();
+}
