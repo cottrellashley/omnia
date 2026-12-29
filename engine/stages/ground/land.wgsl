@@ -108,8 +108,9 @@ fn raise(@builtin(vertex_index) along: u32, @builtin(instance_index) row: u32) -
 fn fill(drawn: Drawn) -> Filled {
   let cover = cover_at(drawn.flat_ground, eye);
   // A pixel shows the land or the ball, and never half of each. The line of ink that goes there hides the steps. Along the
-  // rim the land has the look of the ball by then, so nobody sees where it ends.
-  let is_covered = cover.own > 0.5 * drawn.covered * drawn.left;
+  // rim the land has the look of the ball by then, so nobody sees where it ends. A chip may tell a pixel on the edge of a
+  // square a little less than nothing of what is left.
+  let is_covered = cover.own > 0.5 * drawn.covered * max(drawn.left, 0);
   let is_laid = drawn.is_late > 0 && drawn.left > 0 && cover.much > 0.5;
   if !is_covered && !is_laid { discard; }
   // The look of the ball may lie on it still, and that says by itself how the ground leans.

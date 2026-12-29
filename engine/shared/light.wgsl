@@ -181,8 +181,11 @@ fn washed(surface: Surface, point: vec3f) -> vec3f {
     seen = left_of_shadows(body, 0, point, lamp);
   }
   let rise = dot(up, way);
-  // As the lamp goes down, its light fades from everything before the shadows grow without an end.
-  seen *= smoothstep(0.03, 0.08, rise);
+  // As the lamp goes down, its light fades from everything before the shadows grow without an end. Smoke in the air throws
+  // it about, and under much of it noon is as dark as dusk.
+  let clear = exp(-3.6 * body.air.soot);
+  seen *= smoothstep(0.03, 0.08, rise) * clear;
+  let hour = mix(min(rise, DUSK), rise, clear);
   let aside = way - rise * up;
   // Hills show best in a light that comes aslant, so for them the lamp stands no higher than half of the way up. What
   // stands on the ground has the light as it comes, because its shadows show the way.
@@ -209,20 +212,22 @@ fn washed(surface: Surface, point: vec3f) -> vec3f {
   }
   // Windows and lamps are lit as it grows dark. What the ground of a body gives by itself is not a lamp.
   let is_close = IS_BUILT && surface.thing >= ON_GROUND;
-  let gives = surface.gives * select(vec3f(1), theme.lamps.rgb * lamps_lit(rise, theme), is_close);
-  let lit = in_light(wash, falls, seen, sky_seen(surface), level, rise, glow, theme);
+  let gives = surface.gives * select(vec3f(1), theme.lamps.rgb * lamps_lit(hour, theme), is_close);
+  let lit = in_light(wash, falls, seen, sky_seen(surface), level, hour, glow, theme);
   let grain = grain_of(point);
   if stands { return grain * lit + gives; }
   var laid = lit;
   let wet = wet_in(surface.gloss);
   if wet > 0 {
-    let water = water_wash(strokes_of(point), near_shore_in(surface.gloss), seen, rise, theme);
+    let water = water_wash(strokes_of(point), near_shore_in(surface.gloss), seen, hour, theme);
     laid = mix(lit, water, wet);
   }
   // The ground tells of the ink that lies on it, such as that of a shore.
-  return mix(grain * laid + gives, ink_at(rise, theme), surface.spot.y * theme.ink.a);
+  return mix(grain * laid + gives, ink_at(hour, theme), surface.spot.y * theme.ink.a);
 }
 const LEVEL = 0.52;
+// How high the lamp stands at dusk, as a sine.
+const DUSK = -0.1;
 
 // How much of the light of a lamp comes to a shade from all the walls and streets round it.
 const AROUND = vec3f(0.26, 0.22, 0.18);
@@ -278,7 +283,8 @@ fn lit(surface: Surface, point: vec3f, toward: vec3f) -> vec3f {
 
 // How much light the sky over a spot gives, for a lamp that stands so high. Before it comes up, the air is lit already.
 fn sky_over(air: Air, rise: f32) -> vec3f {
-  return (0.02 * gathered(air) + 0.5 * (1 - exp(-3.5 * air.scatters))) * smoothstep(-0.12, 0.5, rise);
+  let gives = 0.02 * gathered(air) + 0.5 * (1 - exp(-3.5 * air.scatters));
+  return gives * exp(-air.soot * BROWN) * smoothstep(-0.12, 0.5, rise);
 }
 
 // Air that only just gathers round a body does next to nothing yet. This says how far it has come, from 0 to 1.
@@ -393,8 +399,8 @@ fn behind_air(sum: vec3f, which: u32, thing: u32, cover: f32, place: vec2f, way:
         let ground = select(ends, -half, is_edge || body.radius < 1);
         let enters = max(-sqrt(top * top - from_middle * from_middle), stands);
         // Nearly all of the air on a way to the ground lies close to its end. Seen from above it gets thicker so evenly
-        // that 5 steps show what 500 would. Along the ground it takes more of them.
-        let is_aslant = half < 0.35;
+        // that 5 steps show what 500 would. Along the ground it takes more of them, and through smoke everywhere.
+        let is_aslant = half < 0.35 || body.air.soot > 0;
         let many = select(5u, 10u, is_aslant);
         let bent = select(2.5, 2.0, is_aslant);
         let one = through_air(body.air, from_middle * aside, onward, enters, max(ground, enters), to_lamp, many, bent);

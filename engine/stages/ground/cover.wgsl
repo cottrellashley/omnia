@@ -172,9 +172,10 @@ const STEPS_OF_WAY = 12.0;
 fn put(piece: Piece, place: vec2f, stay: Stay, which: u32) -> Piece {
   let page = pages[which];
   let standing = placed(stay, page);
-  // The stay stands on its ground. Here it is laid on the flat one, which falls away to every side as the ball does.
+  // The stay stands on its ground. Here it is laid on the flat one, which falls away to every side as the ball does. The
+  // higher that lies, the further all its places lie from each other.
   let high = patterns[which].higher - height_of(stay, page);
-  let far = place * page.metre;
+  let far = place * page.metre * (1 + high / page.radius);
   let point = standing.foot + standing.axes * vec3f(far, high - dot(far, far) / (2 * page.radius));
   var put = piece;
   put.place = place;

@@ -20,9 +20,9 @@ The owner's words are R60 and R64 in [requirements.md](../requirements.md): all 
 
 [time-and-scale.md](../time-and-scale.md) is the table to work from. It says for each scale and age what there is to see. **Bold** is in the block, all else is still to be written.
 
-## Unfinished: the day of the great blow, 66 million years ago
+## Half done: the years after the great blow, 66 million years ago
 
-At that date the page names "The dinosaurs end", and nothing is to be seen. The day is half written. It lies in [time/great-blow](time/great-blow/README.md) as a patch on this state of the repository, with the programs that wrote it. That page says what is done, what is left, and all facts with their sources.
+The day itself is in the block, with its rock, its fire and its smoke. The cold years after it and the scar in the ground are not. [time/great-blow](time/great-blow/README.md) says what is left, with all facts and their sources.
 
 ## Next, in the order in which I would do it
 

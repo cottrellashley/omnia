@@ -165,6 +165,8 @@ Only capital letters, digits and a few names have been drawn. Which names show, 
 
 *The Earth 1,000, 310, 250, 200, 90 and 20 million years ago. The coasts are from C. R. Scotese and N. M. Wright, and the climates from A. Pohl and others. Full credits stand in [sources.md](sources.md).*
 
+**Smoke makes a whole body brown, and its noon dark** ([D-0257](decisions/0257-smoke-in-the-air.md)). Coasts and clouds still show through it faintly. It has been needed once, for the two years after the great blow of 66 million years ago.
+
 What speed looks like there is still open ([question 23](open-questions.md)). It was tried in ink on the cloud of the Sun, in milestone 0. These are the rules that came out of it.
 
 ![A cloud of gas falls in at speed. A disc at rest on paper. Planets gather at speed. The sheet grows dark again round the planets](look/space.jpg)

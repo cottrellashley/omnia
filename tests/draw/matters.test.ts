@@ -140,7 +140,8 @@ function told(
     clouds: thing.clouds.map((cloud) => ({ ...cloud, lit: cloud.lit * lit })),
   }));
   const { across, down } = WINDOW.quality;
-  const plan = { window: WINDOW, eye: { perspective: PERSPECTIVE }, things: [], exposure, width, strewn };
+  const empty = { things: [], lands: [] };
+  const plan = { window: WINDOW, eye: { perspective: PERSPECTIVE }, ...empty, exposure, width, strewn };
   const sight = sightOf(plan as unknown as Plan, [across, down]);
   const matters = new Matters();
   matters.take(strewn, width, sight, lensOf(sight, exposure));
