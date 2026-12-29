@@ -15,6 +15,8 @@
 
 **The dates are cut where a page of stays begins to serve,** and each piece is as long as every page has room for. A page is to take no more than 192 KiB. Where one date alone needs more than 144 KiB, the pages of that level may take up to a third more than that date does, as long as they stay within the limit of 256.
 
+**Where nearly everything gives way at one date, no page speaks of both sides of it.** A forest gives way to a town in that manner. Each side is then cut by itself, and all sides get the same number of pieces: 1, 2, 4 or more. So a page for a narrow tile, which takes pieces together, stays on one side as well. A date counts as such where each side holds an eighth or more of all that the lists say, and no more than a sixteenth of the lesser side stays on over it.
+
 **In its file, such a page is a table.** Each page of stays is a row of plain numbers, without a word beside each of them. The dates, the longest lives and the models stand once, and a row says which of them it means. So does the size of the largest stay, by its step, as the chip counts it. Whoever reads the page gets the same entry as before. The dates are cut by what the rows take.
 
 ## Why
@@ -22,6 +24,7 @@
 - **It fits the city.** The trial held New York through its years, in 42,504 pages of stays. In the old form, and with all else in this note, the fullest page of the directory took 697 KiB and all of them 189 MB. In rows it is 200 KiB and 52 MB. The fullest one names 2,292 pages, with 91 bytes for each where it was 311.
 - **Large things lay in thin pages.** A level of its own for each doubling of size, times a band for each length of life, times a stretch of dates, left some 30 things in a page that has room for 512. That is what filled the directory, and not the city.
 - **One cut for all tiles was wrong for nearly all of them.** The wide tiles of the city need four pieces, and those of 5 km or less need one. Cut together, each narrow tile would be told four times.
+- **Room alone is not enough.** The land of New York before 1624 has thousands of generations of trees. By room alone, one page for a street told of them and of the town, and most of its names were of trees that nobody sees from there. MEASURED
 - **To halve the dates until all pages have room can go on for good,** where one date alone has no room. Going through the dates once takes a second or two for the city.
 
 ## What else was tried
@@ -56,7 +59,7 @@ No way makes the lists small enough by itself, but for those that make the city 
 
 - `tests/contract/lives-rows.test.ts`: random entries come back from their rows to the last digit, and take less than half as much.
 - `tests/cook/lives-weights.test.ts`: over random pages and stretches of dates, the directory never takes more than what the dates are cut by.
-- `tests/cook/lives-by-date.test.ts`: over random tiles, no page is too large wherever one date alone has room, and nothing is cut that has room.
+- `tests/cook/lives-by-date.test.ts`: over random tiles, no page is too large wherever one date alone has room, and nothing is cut that has room. Of a random forest and the town that takes its place, no page names both.
 - `tests/cook/lives.test.ts`: a town and a city of 40 by 40 km are found again, on any date and in any tile, by whoever reads the directory. The wide tiles of that city are cut by date, and its narrow ones are not. Things of 50 m to 3 km are kept under one level.
 - `tests/brain/lives.test.ts`: in random pictures of up to 12,000 m, of the town and of that city, whoever is there is shown and nobody else.
 - `tests/brain/named.test.ts`: the pages of both say of each other whether they are there.

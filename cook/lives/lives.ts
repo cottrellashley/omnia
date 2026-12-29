@@ -7,6 +7,7 @@ import { sharedOut } from './cut.ts';
 import { directoryOfLives } from './directory.ts';
 import { type ListedLives, listed } from './listed.ts';
 import { pageOfStays, placed } from './pages.ts';
+import { coarsestAsked } from './place.ts';
 import type { Carried } from './standing.ts';
 import { refuseCrowds } from './unfit.ts';
 
@@ -45,8 +46,9 @@ export async function pagesOfStays(
   release: Dates,
 ): Promise<{ readonly files: readonly PageFile[]; readonly list: ListedLives }> {
   // What stands in for others goes as they come out, so it has pages of its own that go with it.
+  const coarsest = coarsestAsked(carried.radius);
   const apart = [...Map.groupBy(placed(carried, release), ({ standsFor }) => standsFor).values()].map(
-    sharedOut,
+    (stays) => sharedOut(stays, coarsest),
   );
   const crowds = apart.flatMap(({ crowds }) => crowds);
   refuseCrowds(carried.of, crowds, release);
