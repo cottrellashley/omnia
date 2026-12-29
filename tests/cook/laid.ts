@@ -4,6 +4,8 @@ import type { HeightsOfTile } from '../../contract/heights.ts';
 import type { Pair } from '../../contract/places.ts';
 import type { Offset } from '../../contract/plane.ts';
 import { type Block, ballUnder } from '../../cook/block.ts';
+import { type Deck, decksOn } from '../../cook/ground/decks.ts';
+import { groundsOn, type Lying } from '../../cook/ground/lying.ts';
 import type { Shelf } from '../../cook/shelf.ts';
 import { opened } from './loader.ts';
 import type { Random } from './shapes.ts';
@@ -27,6 +29,18 @@ export function laidIn(block: Block): Laid[] {
       { block, ground, middle: place.ground, flat: place.height ?? 0, radius: largestGround(ball.phases) },
     ];
   });
+}
+
+/** The same ground as the cook sees it. */
+export function lyingOf({ block, ground }: Laid): Lying {
+  const lying = groundsOn(block, ballUnder(block, ground.of)?.of ?? '').find((one) => one.ground === ground);
+  if (!lying) throw new Error(`The ground of "${ground.of}" lies on no ball.`);
+  return lying;
+}
+
+/** The decks of the bridges on a ground. */
+export function decksOf(laid: Laid): readonly Deck[] {
+  return decksOn(lyingOf(laid));
 }
 
 /** Opens a page that has to hold the heights of a tile. */

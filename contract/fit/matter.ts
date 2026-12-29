@@ -92,8 +92,8 @@ function* usesIn(part: Part, life: Life): Generator<Use> {
   if (part.kind === 'ground') yield* usesOnGround(part, life);
 }
 
-/** Each shape of a layer, each building and each group of a crowd has years of its own. The way leads to their record. */
-function* usesOnGround({ layers, styles, buildings, crowds }: Ground, life: Life): Generator<Use> {
+/** Each shape of a layer, each building, each bridge and each group of a crowd has years of its own. The way leads to their record. */
+function* usesOnGround({ layers, styles, buildings, bridges, crowds }: Ground, life: Life): Generator<Use> {
   for (const [l, { material, shapes }] of layers.entries()) {
     if (material === undefined) continue;
     for (const [s, shape] of shapes.entries()) {
@@ -106,6 +106,9 @@ function* usesOnGround({ layers, styles, buildings, crowds }: Ground, life: Life
     for (const used of new Set([material, roof?.material])) {
       if (used !== undefined) yield { material: used, path: ['buildings', b], lasts: own };
     }
+  }
+  for (const [b, { material, life: own = life }] of bridges.entries()) {
+    if (material !== undefined) yield { material, path: ['bridges', b], lasts: own };
   }
   for (const [c, { material, life: own = life, groups }] of crowds.entries()) {
     if (material === undefined) continue;

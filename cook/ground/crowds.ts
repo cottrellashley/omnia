@@ -1,16 +1,18 @@
 import type { Ground } from '../../contract/ground.ts';
 import { type File, type GroundCrowd, roundsADay, type Stood } from '../../contract/ground-crowds.ts';
 import type { Offset } from '../../contract/plane.ts';
+import type { Life } from '../../contract/time/life.ts';
 import { numberOfCrowd, showsAlong, sizeOfSort, sortOfCrowd } from '../../kit/looks/crowds.ts';
 import { rowsOfStretch } from '../../kit/templates/crowd/chip.ts';
 import { bytesOfStretch, bytesOfTrees, type Stretch } from '../../kit/templates/crowd/packed.ts';
 import { joined, type Stands, type Standing as Stay } from '../lives/standing.ts';
 import { calledPart, fieldsIn } from '../pieces.ts';
 import { STRAY } from './cover.ts';
+import { liftedOnDecks } from './decks.ts';
 import { heightsRestOn } from './heights.ts';
 import { cornersOf, lengthOf } from './lines.ts';
 import { groundsOn, type Lying, placeOn, surenessOf } from './lying.ts';
-import { stretchesAlong } from './ways.ts';
+import { type StretchOfLine, stretchesAlong } from './ways.ts';
 
 /*
  * What is on a piece of ground by the many, as something that is there for some years: its trees, its cars, its boats and
@@ -54,7 +56,7 @@ export const crowdsOn: Stands = (block, of) => {
     },
     from: all.flatMap(({ ground }) => [
       ...heightsRestOn(block, ground),
-      ...fieldsIn<Ground>(calledPart(ground), 'detail', 'crowds', 'evidence'),
+      ...fieldsIn<Ground>(calledPart(ground), 'detail', 'crowds', 'bridges', 'evidence'),
     ]),
   }));
 };
@@ -73,8 +75,11 @@ function crowdsOf(lying: Lying): readonly Stay[] {
     const own = Uint8Array.of(look, 0, 0, 0, 0);
     return crowd.groups.flatMap((group) => {
       const life = group.life ?? crowd.life ?? lying.life;
-      const some = 'stand' in group ? grovesOf(lying, group.stand) : filesOf(lying, crowd, group, look);
-      return some.map((one): Stay => ({ ...one, life, sure, own }));
+      const some =
+        'stand' in group
+          ? grovesOf(lying, group.stand).map((grove) => ({ ...grove, life }))
+          : filesOf(lying, crowd, group, look, life);
+      return some.map((one): Stay => ({ ...one, ...(one.life !== life && { whole: life }), sure, own }));
     });
   });
   CROWDS.set(lying, stays);
@@ -126,12 +131,21 @@ function groveOf(lying: Lying, trees: readonly Stood[]): Some {
   return { way, facing, height, size, reach: reach + 1, shape: { bytes, faces: Math.ceil(told.length / 2) } };
 }
 
-/** Things along a line, in stretches that are not too long. Files that chance leaves empty are left out. */
-function filesOf(lying: Lying, { name }: GroundCrowd, file: File, look: number): Some[] {
+/**
+ * Things along a line, in stretches that are not too long. Files that chance leaves empty are left out. Whoever goes along
+ * a bridge is on its deck, in the years in which that is there.
+ */
+function filesOf(
+  onGround: Lying,
+  { name }: GroundCrowd,
+  file: File,
+  look: number,
+  whole: Life,
+): (Some & { readonly life: Life })[] {
   const sort = sortOfCrowd(look);
   if (!sort) return [];
   const { along, bends, aside, apart, speed = 0 } = file;
-  const line = cornersOf(along, { bends, isClosed: false, most: lying.ground.detail * STRAY });
+  const line = cornersOf(along, { bends, isClosed: false, most: onGround.ground.detail * STRAY });
   const long = lengthOf(line);
   const chance = chanceOf(name, along, speed);
   // Where a line is shorter than the way from one to the next, only some lines have anybody. Chance says which.
@@ -147,29 +161,31 @@ function filesOf(lying: Lying, { name }: GroundCrowd, file: File, look: number):
   const isRound = first[0] === last[0] && first[1] === last[1];
   const rounds = speed > 0 ? roundsADay(long, speed) : 0;
   const longest = Math.min(LONGEST, Math.max(SHORTEST, TIMES_LONG * size));
-  return stretchesAlong(lying, line, { longest, shows: showsAlong(sort) }).map(
-    ({ corners, ...stretch }): Some => {
-      const middle = middleOf(corners);
-      const height = lying.heightAt(middle);
-      const told = corners.map((at) => ({ at, up: lying.heightAt(at) - height }));
-      const reach = told.reduce((most, { at, up }) => {
-        const [far, top] = [lengthOf([middle, at]) + wide, Math.abs(up) + high];
-        return Math.max(most, Math.sqrt(far * far + top * top));
-      }, 0);
-      const { way, facing, seen } = placeOn(lying, middle, size, reach + 1);
-      const shape: Stretch = {
-        ...stretch,
-        long,
-        rounds,
-        isRound,
-        chance,
-        files,
-        corners: told.map(({ at, up }) => ({ at: seen(at), up })),
-      };
-      const faces = Math.ceil(rowsOfStretch(shape) / 2);
-      return { way, facing, height, size, reach: reach + 1, shape: { bytes: bytesOfStretch(shape), faces } };
-    },
-  );
+  const laidOn = (lying: Lying, { corners, ...stretch }: StretchOfLine): Some => {
+    const middle = middleOf(corners);
+    const height = lying.heightAt(middle);
+    const told = corners.map((at) => ({ at, up: lying.heightAt(at) - height }));
+    const reach = told.reduce((most, { at, up }) => {
+      const [far, top] = [lengthOf([middle, at]) + wide, Math.abs(up) + high];
+      return Math.max(most, Math.sqrt(far * far + top * top));
+    }, 0);
+    const { way, facing, seen } = placeOn(lying, middle, size, reach + 1);
+    const shape: Stretch = {
+      ...stretch,
+      long,
+      rounds,
+      isRound,
+      chance,
+      files,
+      corners: told.map(({ at, up }) => ({ at: seen(at), up })),
+    };
+    const faces = Math.ceil(rowsOfStretch(shape) / 2);
+    return { way, facing, height, size, reach: reach + 1, shape: { bytes: bytesOfStretch(shape), faces } };
+  };
+  return liftedOnDecks(onGround, line, whole).flatMap(({ lying, life }) => {
+    const stretches = stretchesAlong(lying, line, { longest, shows: showsAlong(sort) });
+    return stretches.map((stretch) => ({ ...laidOn(lying, stretch), life }));
+  });
 }
 
 /** The middle of the box round some places. */

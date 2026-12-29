@@ -1,4 +1,6 @@
+import { type Bridge, bridge } from './bridges.ts';
 import { type Building, building, withStyles } from './buildings.ts';
+import { type Evidence, moreEvidenceFor } from './evidence.ts';
 import type { Held } from './fit/records.ts';
 import { type Ground, type GroundLayer, groundShape, inMetres, withinReach } from './ground.ts';
 import { type GroundCrowd, group } from './ground-crowds.ts';
@@ -22,16 +24,18 @@ import type { Terms } from './release.ts';
  * More of a piece of ground, in a recipe of its own.
  *
  * The ground of a whole city is too much for one file. So further recipes may add to it: shapes to the layers that it
- * names, buildings in the styles that it gives, and groups to its crowds. All else is told once, in the recipe of the
- * ground itself. Once the recipes have been read, the ground is whole, and nothing says any more which of them a building
- * came from.
+ * names, buildings in the styles that it gives, bridges, and groups to its crowds, and say where they are known from. All else
+ * is told once, in the recipe of the ground itself. Once the recipes have been read, the ground is whole, and nothing says any
+ * more which of them a building came from.
  */
 export interface MoreGround {
   /** The thing whose ground this adds to. */
   readonly of: Id;
   readonly layers: readonly MoreOfLayer[];
   readonly buildings: readonly Building[];
+  readonly bridges: readonly Bridge[];
   readonly crowds: readonly MoreOfCrowd[];
+  readonly evidence: readonly Evidence[];
 }
 
 /** Further shapes of a layer that the ground describes. */
@@ -46,7 +50,9 @@ export function moreGround(terms: Terms, groundOf: (thing: Id) => Ground | undef
     of: { field: 'more ground', reader: id },
     layers: optional(eachNamed(record<MoreOfLayer>({ name, shapes: list(groundShape(terms)) }), 0), []),
     buildings: optional(list(building(terms), 0), []),
+    bridges: optional(eachNamed(bridge(terms), 0), []),
     crowds: optional(eachNamed(record<MoreOfCrowd>({ name, groups: list(group(terms)) }), 0), []),
+    evidence: optional(moreEvidenceFor('layers', 'buildings', 'bridges', 'crowds'), []),
   });
   return andThen(fields, (more, given) => {
     const ground = groundOf(more.of);
@@ -108,13 +114,20 @@ function wholeOf(ground: Held<Ground>, more: readonly Held<MoreGround>[]): Held<
     return { ...crowd, groups: told.flatMap(({ value }) => entriesIn(value.crowds, crowd.name, 'groups')) };
   });
   return {
-    value: { ...ground.value, layers, buildings: told.flatMap(({ value }) => value.buildings), crowds },
+    value: {
+      ...ground.value,
+      layers,
+      buildings: told.flatMap(({ value }) => value.buildings),
+      bridges: told.flatMap(({ value }) => value.bridges),
+      crowds,
+      evidence: told.flatMap(({ value }) => value.evidence),
+    },
     given: ground.given,
     // What is wrong is told in the file that says it, and at its place there.
     wrong(path, said) {
       const [field, at, inner, place] = path;
-      if (field === 'buildings' && typeof at === 'number') {
-        const { held, own } = whose(told, ({ buildings }) => buildings.length, at);
+      if ((field === 'buildings' || field === 'bridges' || field === 'evidence') && typeof at === 'number') {
+        const { held, own } = whose(told, (value) => value[field].length, at);
         return held.wrong([field, own, ...path.slice(2)], said);
       }
       if (typeof at !== 'number' || typeof place !== 'number') return ground.wrong(path, said);

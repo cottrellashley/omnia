@@ -3,6 +3,7 @@ import { expect } from 'vitest';
 import type { Id } from '../../contract/names.ts';
 import { compassAt, type Offset, pairOf, wayTo } from '../../contract/plane.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
+import type { World } from '../../contract/world.ts';
 import type { Plan } from '../../engine/plan/plan.ts';
 import type { PinnedBrowser } from '../../tools/browser/browser.ts';
 import { type Cooked, coarser, cooked } from '../cook/cooked.ts';
@@ -36,8 +37,12 @@ export class TownFromAbove {
     this.#drawn = drawn;
   }
 
-  static async open(browser: PinnedBrowser): Promise<TownFromAbove> {
-    const whole = await cooked(seenFromAbove(coarser(tinyWorld('one'), 16), WIDTH));
+  /** A test may want the world a little different. */
+  static async open(
+    browser: PinnedBrowser,
+    different = (world: World): World => world,
+  ): Promise<TownFromAbove> {
+    const whole = await cooked(different(seenFromAbove(coarser(tinyWorld('one'), 16), WIDTH)));
     return new TownFromAbove(whole, await openDrawing(browser, whole, WINDOW));
   }
 

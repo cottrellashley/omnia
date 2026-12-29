@@ -391,6 +391,14 @@ layers:
   - { name: roads, look: road, shapes: [{ along: [[0, 9], [30, 9]], width: 4 }] } # says: There is no "look" here. The fields are "name" and "shapes".
 
 ---
+# More evidence that speaks for the whole of a ground
+more ground: block:good/town
+buildings: [{ style: hut, outline: [[0, 0], [9, 0], [0, 9]], height: 4 }]
+evidence:
+  - { source: block:good/source, sure: measured, facts: [buildings] }
+  - { source: block:good/source, sure: measured } # says: Say what this speaks for, as in "facts: [layers]". The recipe that this adds to speaks for the rest.
+
+---
 # Another building in a style that the ground has not
 more ground: block:good/town
 buildings:
@@ -458,4 +466,72 @@ crowds:
     groups:
       - { stand: [[1, 2, 9, 7]], life: { start: 1310, end: 1320 } }
       - { stand: [[1, 2, 9, 7]], life: { start: 1200, end: 1350 } } # says: This starts before the ground that it lies on, which starts on 1300-07-02 12:00:00. Correct one of the two dates.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Bridges with nothing that could hold them
+part: ground
+of: block:good/house
+across: 100
+detail: 1
+bridges:
+  - name: a tower under its deck
+    along: [{ at: [-20, 0], height: 9 }, { at: [0, 0], height: 9, tower: 7 }, { at: [20, 0], height: 9 }] # says: This tower ends at 7 m, and the deck lies at 9 m. A tower rises over its deck. Give more.
+    width: 8
+    deep: 1
+  - name: one place twice
+    along: [{ at: [-20, 0], height: 9 }, { at: [-20, 0], height: 9 }, { at: [20, 0], height: 9 }] # says: This is the same place as the one before it. Leave one of them out.
+    width: 8
+    deep: 1
+  - name: cables from nowhere
+    along: [{ at: [-20, 0], height: 9 }, { at: [20, 0], height: 9 }]
+    width: 8
+    deep: 1
+    held by: [cables] # says: This deck is held by "cables", and that begins at the top of a tower. Give one of its places a "tower": how high the top of it lies.
+  - name: an arch without a height
+    along: [{ at: [-20, 0], height: 9 }, { at: [20, 0], height: 9 }]
+    width: 8
+    deep: 1
+    held by: [arch] # says: This deck is held by an arch, and no place says how high that is. Give the place in the middle of the arch an "arch": how high its highest point lies.
+  - name: half an arch
+    along: [{ at: [-20, 0], height: 9 }, { at: [20, 0], height: 9, arch: 20 }] # says: An arch springs from the place before its highest point, and comes down at the next. Give a place on either side of this one.
+    width: 8
+    deep: 1
+    held by: [arch]
+  - name: an arch that holds nothing
+    along: [{ at: [-20, 0], height: 9 }, { at: [0, 0], height: 9, arch: 20 }, { at: [20, 0], height: 9 }] # says: Say in "held by" that an "arch" holds this deck.
+    width: 8
+    deep: 1
+  - name: no anchor
+    along: [{ at: [-20, 0], height: 9, anchor: false }, { at: [20, 0], height: 9 }] # says: "anchor" is false. Give "true", or leave it out.
+    width: 8
+    deep: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A bridge that leads over the edge of its ground
+part: ground
+of: block:good/house
+across: 100
+detail: 1
+bridges:
+  - name: too long
+    along: [{ at: [-20, 0], height: 9 }, { at: [60, 0], height: 9 }] # says: This place lies 60 m from the middle, and the ground reaches 50 m. Move it, or give a wider ground.
+    width: 8
+    deep: 1
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A bridge that was there before its ground
+part: ground
+of: block:good/house
+life: { start: 1300, end: 1400 }
+across: 100
+detail: 1
+bridges:
+  - name: too old
+    along: [{ at: [-20, 0], height: 9 }, { at: [20, 0], height: 9 }]
+    width: 8
+    deep: 1
+    life: { start: 1250, end: 1350 } # says: This starts before the ground that it lies on, which starts on 1300-07-02 12:00:00. Correct one of the two dates.
 evidence: [{ source: block:good/source, sure: made up }]

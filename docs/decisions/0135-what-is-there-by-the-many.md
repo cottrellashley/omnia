@@ -32,7 +32,7 @@
 ## What it gives up
 
 - Nobody waits at a light, turns a corner into another street, or gives way. Two that meet at a crossing go through each other.
-- A bridge has no height yet, so what goes over it lies as low as the water ([the gaps](../contract-gaps.md)).
+- What goes over a bridge lies on its deck only where a recipe tells that deck ([D-0209](0209-a-bridge-is-told-by-its-deck.md)). A bridge that the map alone knows lies as low as the water, and so do the cars on it.
 - Closer than some 60 m a crown is a picture drawn too large. Real leaves and branches are a piece of their own.
 - Trees have the same leaves all year. The seasons come later.
 - Trees are the first of the crowds that are drawn. [D-0136](0136-whoever-goes-along-a-line.md) tells how the others are.

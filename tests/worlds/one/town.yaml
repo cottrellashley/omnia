@@ -163,6 +163,23 @@ buildings:
       height: 22,
       life: { start: 2004 },
     }
+# The road crosses the river by a ford at first, and from 1869 on by a bridge with two towers of stone.
+bridges:
+  - name: old bridge
+    along:
+      - { at: [-287, 39.5], height: 35, anchor: true }
+      - { at: [-212, 22], height: 37.5, tower: 53 }
+      - { at: [-172, 14.4], height: 38.2 }
+      - { at: [-132, 8.6], height: 37.5, tower: 53 }
+      - { at: [-62, 1.6], height: 36.2, anchor: true }
+    width: 9
+    deep: 1.6
+    held by: [cables, stays]
+    stands on: walls
+    towers: gates
+    colour: "#a89878"
+    lit: true
+    life: { start: 1869 }
 # What is there by the many. Trees stand where they are told, in the park and by themselves, and all else is laid out along
 # lines. The barge goes up the river for ever, and the ferry goes round.
 crowds:
