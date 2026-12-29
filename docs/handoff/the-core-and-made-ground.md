@@ -5,17 +5,16 @@ State of 29 December 2026, 06:10 UTC. For whoever goes on with this work and has
 ## What works, in `main`
 
 - One tree of things with time in every node, from the universe to an atom. The brain turns a view into a plan, and remembers nothing. [design.md](../design.md) says how, and the notes in [decisions](../decisions/README.md) say why.
-- Planets on their orbits, with marks, lines and the glare of a star. Moons and small worlds come and go softly ([D-0221](../decisions/0221-a-small-thing-comes-and-goes-by-its-light.md)).
+- Planets on their orbits, with marks, lines and the glare of a star. Moons and small worlds come and go softly.
 - Whatever comes late over the line rises out of the ground or comes in softly ([D-0036](../decisions/0036-a-late-tile-comes-out-softly.md), [D-0039](../decisions/0039-what-comes-late-rises-from-the-ground.md)).
 - `npm run prove -- tests/worlds/one` draws every crossing from the mark of a body to its globe, and says what jumps ([D-0034](../decisions/0034-how-a-crossing-is-proved.md)).
-- The cover of a hill is there in all of the picture ([D-0251](../decisions/0251-the-cover-lies-where-the-shown-ground-is.md)).
 - The rules for the ground of a whole globe are a record in the recipes, `content/cosmos/typical.yaml` ([D-0241](../decisions/0241-typical-ground-for-a-whole-globe.md)). `kit/typical.ts` says which kinds of ground lie at a place on a date.
 
 ## What is unfinished, and where it lies
 
 All of it goes through one branch, `claude/project-thread-vqwm65`, one pull request after the other.
 
-1. **Made ground: the pull request after this one.** The engine lays the ground that `typical.yaml` describes wherever no recipe tells of any, from 12 km wide down to a few metres. It works in the kit (`kit/templates/typical/`), the brain (`engine/brain/made-ground.ts`, `made-here.ts`), the loader (`engine/load/fetcher/making.ts`), the room (`engine/run/held.ts`) and the cook (`cook/outside/typical.ts`). Its names and its two sorts of pages are in `contract/made.ts`. Its decision note is D-0250.
+1. **Made ground. This page came into `main` with it.** The engine lays the ground that `typical.yaml` describes wherever no recipe tells of any, from 12 km wide down to a few metres. It works in the kit (`kit/templates/typical/`), the brain (`engine/brain/made-ground.ts`, `made-here.ts`), the loader (`engine/load/fetcher/making.ts`), the room (`engine/run/held.ts`) and the cook (`cook/outside/typical.ts`). Its names and its two sorts of pages are in `contract/made.ts`. [D-0250](../decisions/0250-ground-that-is-made-where-it-is-seen.md) says how it works and what it gives up. With it came a mend for every hill: its cover is there in all of the picture ([D-0251](../decisions/0251-the-cover-lies-where-the-shown-ground-is.md)).
 2. **The proof of the way down to a wall.** `npm run prove -- content/cosmos <id of a town>` draws every width from 1,400 km down to 5 m and compares each picture with the next. It is one commit, "Prove the way down to a wall by its pictures". Over the real New York it came down to 2.5 km. From 1.4 km to 58 m, in an earlier run, nothing moved. Above that, what fills a place moved by less than half a pixel, and one line of ink along some piers by 0.68 at a width of 4.3 km, where it may move by 1.
 3. **Change 13** ([its page](../changes/0013-system-and-first-crossings.md)) still lacks bodies that go clear when the eye would fly into them, the third step of what gives way on a slow laptop, a journey for the rig through both crossings, and the owner's test in three steps.
 
