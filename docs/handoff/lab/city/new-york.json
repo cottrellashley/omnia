@@ -1,0 +1,721 @@
+{
+  "name": "New York",
+  "middle": [-74.008, 40.708],
+  "today": 2026.96,
+  "way of building": "north-american-port",
+  "seeds": [
+    {
+      "at": [-440, -440],
+      "from": 1625,
+      "note": "the fort at the tip",
+      "of": "Manhattan"
+    },
+    {
+      "at": [1180, -620],
+      "from": 1642,
+      "note": "the landing of the ferry",
+      "of": "Kings"
+    },
+    {
+      "at": [-2560, 820],
+      "from": 1804,
+      "note": "the landing of the ferry at Paulus Hook",
+      "of": "Hudson"
+    }
+  ],
+  "amounts": [
+    {
+      "of": "Manhattan",
+      "what": "people",
+      "source": "NewAmsterdam",
+      "rows": [[1626, 270], [1643, 500], [1655, 1500], [1664, 2500]]
+    },
+    {
+      "of": "Manhattan",
+      "what": "people",
+      "source": "NYCensus",
+      "rows": [
+        [1698, 4937],
+        [1712, 5840],
+        [1723, 7248],
+        [1737, 10664],
+        [1746, 11717],
+        [1756, 13046],
+        [1771, 21863]
+      ]
+    },
+    {
+      "of": "Manhattan",
+      "what": "people",
+      "source": "Demographia",
+      "rows": [
+        [1800, 60489],
+        [1810, 96973],
+        [1820, 121706],
+        [1830, 197115],
+        [1840, 312710],
+        [1850, 515547],
+        [1860, 805658],
+        [1870, 942292],
+        [1880, 1164673],
+        [1890, 1441216],
+        [1900, 1850093],
+        [1910, 2331542]
+      ]
+    },
+    {
+      "of": "Manhattan",
+      "what": "hectares built up",
+      "source": "Angel",
+      "rows": [[1800, 290], [1910, 4000], [2013, 4466]]
+    },
+    {
+      "of": "Kings",
+      "what": "people",
+      "source": "DemographiaBoroughs",
+      "rows": [
+        [1790, 5000],
+        [1800, 6000],
+        [1810, 8000],
+        [1820, 11000],
+        [1830, 21000],
+        [1840, 47000],
+        [1850, 139000],
+        [1860, 279000],
+        [1870, 420000],
+        [1880, 599000],
+        [1890, 838000],
+        [1900, 1167000],
+        [1910, 1634000],
+        [1920, 2018000],
+        [1930, 2560000]
+      ]
+    },
+    {
+      "of": "Hudson",
+      "what": "people",
+      "source": "memory",
+      "rows": [
+        [1810, 700],
+        [1820, 1200],
+        [1830, 2800],
+        [1840, 9483],
+        [1850, 21822],
+        [1860, 62717],
+        [1870, 129067],
+        [1880, 187944],
+        [1890, 275126],
+        [1900, 386048],
+        [1910, 537231],
+        [1920, 629154],
+        [1930, 690730]
+      ]
+    }
+  ],
+  "shore": {
+    "source": "LowerManhattanExpansion",
+    "stretches": [
+      {
+        "name": "west",
+        "box": [-900, -480, 200, 2600],
+        "along": "y",
+        "was": [
+          {
+            "until": 1760,
+            "way": "Greenwich Street",
+            "sure": "worked out"
+          },
+          {
+            "until": 1800,
+            "way": "Washington Street",
+            "sure": "untested"
+          },
+          {
+            "until": 1830,
+            "way": "West Street",
+            "sure": "untested"
+          }
+        ]
+      },
+      {
+        "name": "tip",
+        "box": [-900, -720, -330, -330],
+        "along": "y",
+        "was": [
+          {
+            "until": 1855,
+            "way": "State Street",
+            "sure": "measured"
+          }
+        ]
+      },
+      {
+        "name": "east",
+        "box": [-460, -720, 2600, 900],
+        "along": "x",
+        "was": [
+          {
+            "until": 1690,
+            "way": ["Pearl Street", "Cherry Street"],
+            "sure": "measured"
+          },
+          {
+            "until": 1730,
+            "way": "Water Street",
+            "sure": "measured"
+          },
+          {
+            "until": 1780,
+            "way": "Front Street",
+            "sure": "measured"
+          },
+          {
+            "until": 1800,
+            "way": "South Street",
+            "sure": "measured"
+          }
+        ]
+      }
+    ],
+    "filled": [
+      {
+        "name": "Battery Park City",
+        "from": 1966,
+        "to": 1976,
+        "west of": "West Street",
+        "box": [-1300, -420, -250, 1300],
+        "pieces": [
+          {
+            "box": [-1300, 100, -250, 620],
+            "year": 1970.0
+          },
+          {
+            "box": [-1300, -420, -250, 100],
+            "year": 1974.0
+          },
+          {
+            "box": [-1300, 620, -250, 1300],
+            "year": 1976.0
+          }
+        ],
+        "empty until": 1982,
+        "laid out": 1984,
+        "covers": []
+      },
+      {
+        "name": "Battery Park",
+        "from": 1855,
+        "to": 1870,
+        "beyond": "State Street",
+        "box": [-1300, -1200, -330, -330]
+      },
+      {
+        "name": "the drive along the river",
+        "from": 1934,
+        "to": 1942,
+        "beyond": "South Street",
+        "box": [-330, -900, 2600, 900]
+      }
+    ]
+  },
+  "events": [
+    {
+      "what": "fire",
+      "at": 1835.96,
+      "share": 1.0,
+      "source": "GreatFire",
+      "between": ["Wall Street", "South Street", "Coenties Slip", "Broad Street"],
+      "box": [-250, -560, 150, -60]
+    },
+    {
+      "what": "streets laid out",
+      "at": 1811.3,
+      "source": "Plan1811",
+      "from way": "East Houston Street"
+    },
+    {
+      "what": "fire",
+      "at": 1776.72,
+      "share": 0.92,
+      "again": [7, 15],
+      "source": "GreatFire1776",
+      "between": ["Broadway", "Greenwich Street"],
+      "box": [-640, -330, -60, 400]
+    },
+    {
+      "what": "fire",
+      "at": 1776.72,
+      "share": 0.75,
+      "again": [6, 14],
+      "source": "GreatFire1776",
+      "between": ["Whitehall Street", "Beaver Street", "Broad Street"],
+      "box": [-470, -640, -215, -280]
+    },
+    {
+      "what": "cleared",
+      "at": 1966.25,
+      "takes": 0.7,
+      "until": 2003,
+      "source": "OldWTC",
+      "note": "thirteen blocks for the World Trade Center",
+      "ring": [[-184, 440], [-309, 519], [-497, 630], [-556, 356], [-395, 250], [-318, 203]],
+      "streets until": 2011,
+      "laid out": 2011.6,
+      "covers": [["soil", 1966.9, 1972.6], ["paving", 1972.6, 2001.72], ["soil", 2001.72, 2011.6]]
+    }
+  ],
+  "tallest": {
+    "source": "TallestNewYork",
+    "rows": [
+      [1846, 85],
+      [1890, 94],
+      [1894, 106],
+      [1899, 119],
+      [1908, 187],
+      [1909, 213],
+      [1913, 241],
+      [1930, 319],
+      [1931, 381],
+      [1971, 417],
+      [2013, 541]
+    ]
+  },
+  "known years": "tallest-new-york.csv",
+  "bridges": [["Brooklyn Bridge", 1883.4], ["Manhattan Bridge", 1909.99], ["Williamsburg Bridge", 1903.96]],
+  "ponds": [
+    {
+      "name": "Collect Pond",
+      "at park": "Collect Pond Park",
+      "hectares": 19,
+      "until": 1811,
+      "sure": "measured",
+      "source": "CollectPond"
+    }
+  ],
+  "town limits": [
+    {
+      "at": 1655,
+      "way": "Wall Street",
+      "source": "NewAmsterdam",
+      "note": "the wall from shore to shore"
+    }
+  ],
+  "lost": [
+    {
+      "name": "New York World Building",
+      "ways": ["Park Row", "Frankfort Street"],
+      "corner": "near",
+      "width": 34,
+      "depth": 28,
+      "height": 94,
+      "from": 1890,
+      "to": 1955,
+      "walls": "#a4705a",
+      "sure": "untested",
+      "source": "TallestNewYork"
+    },
+    {
+      "name": "Tribune Building",
+      "ways": ["Park Row", "Spruce Street"],
+      "corner": "near",
+      "width": 28,
+      "depth": 30,
+      "height": 79,
+      "from": 1875,
+      "to": 1966,
+      "walls": "#9c5a45",
+      "sure": "untested",
+      "source": "TallestNewYork"
+    },
+    {
+      "name": "Manhattan Life Insurance Building",
+      "ways": ["Broadway", "Exchange Place"],
+      "corner": "near",
+      "width": 20,
+      "depth": 36,
+      "height": 106,
+      "from": 1894,
+      "to": 1964,
+      "walls": "#cfc4ae",
+      "sure": "untested",
+      "source": "TallestNewYork"
+    },
+    {
+      "name": "St. Paul Building",
+      "ways": ["Broadway", "Ann Street"],
+      "corner": "near",
+      "width": 12,
+      "depth": 30,
+      "height": 96,
+      "from": 1898,
+      "to": 1958,
+      "walls": "#d8cfbd",
+      "sure": "untested",
+      "source": "TallestNewYork"
+    },
+    {
+      "name": "Commercial Cable Building",
+      "ways": ["Broad Street", "Exchange Place"],
+      "corner": "near",
+      "width": 14,
+      "depth": 45,
+      "height": 93,
+      "from": 1897,
+      "to": 1954,
+      "walls": "#cfc4ae",
+      "sure": "untested",
+      "source": "TallestNewYork"
+    },
+    {
+      "name": "Gillender Building",
+      "ways": ["Wall Street", "Nassau Street"],
+      "corner": "near",
+      "width": 8,
+      "depth": 22,
+      "height": 83,
+      "from": 1897,
+      "to": 1910,
+      "walls": "#d8cfbd",
+      "sure": "untested",
+      "source": "TallestNewYork"
+    },
+    {
+      "name": "Singer Building",
+      "width": 22,
+      "depth": 22,
+      "height": 187,
+      "from": 1908,
+      "to": 1968,
+      "walls": "#a4533c",
+      "sure": "untested",
+      "source": "TallestNewYork",
+      "at": [-224, 157],
+      "turn": 0.564
+    },
+    {
+      "name": "Produce Exchange",
+      "ways": ["Whitehall Street", "Stone Street"],
+      "corner": "near",
+      "width": 46,
+      "depth": 90,
+      "height": 36,
+      "from": 1884,
+      "to": 1957,
+      "walls": "#9c5a45",
+      "sure": "untested",
+      "source": "from memory"
+    },
+    {
+      "name": "World Trade Center, north tower",
+      "at": [-437, 460],
+      "turn": 0.51,
+      "width": 63.4,
+      "depth": 63.4,
+      "height": 417,
+      "from": 1971,
+      "to": 2001.695,
+      "walls": "#b9b2a6",
+      "sure": "worked out",
+      "source": "OldWTC"
+    },
+    {
+      "name": "World Trade Center, south tower",
+      "at": [-429, 336],
+      "turn": 0.51,
+      "width": 63.4,
+      "depth": 63.4,
+      "height": 415,
+      "from": 1972.05,
+      "to": 2001.695,
+      "walls": "#b9b2a6",
+      "sure": "worked out",
+      "source": "OldWTC"
+    },
+    {
+      "name": "World Trade Center, hotel",
+      "at": [-497, 392],
+      "turn": 0.21,
+      "width": 24,
+      "depth": 88,
+      "height": 76,
+      "from": 1981.25,
+      "to": 2001.695,
+      "walls": "#a9a49a",
+      "sure": "worked out",
+      "source": "OldWTC"
+    },
+    {
+      "name": "World Trade Center, building 4",
+      "at": [-340, 262],
+      "turn": 0.48,
+      "width": 92,
+      "depth": 58,
+      "height": 37,
+      "from": 1975.5,
+      "to": 2001.9,
+      "walls": "#4a453f",
+      "sure": "worked out",
+      "source": "OldWTC"
+    },
+    {
+      "name": "World Trade Center, building 5",
+      "at": [-262, 461],
+      "turn": 0.48,
+      "width": 62,
+      "depth": 118,
+      "height": 37,
+      "from": 1972.2,
+      "to": 2001.95,
+      "walls": "#4a453f",
+      "sure": "worked out",
+      "source": "OldWTC"
+    },
+    {
+      "name": "World Trade Center, building 6",
+      "at": [-407, 566],
+      "turn": 0.48,
+      "width": 72,
+      "depth": 96,
+      "height": 34,
+      "from": 1973.5,
+      "to": 2001.95,
+      "walls": "#4a453f",
+      "sure": "worked out",
+      "source": "OldWTC"
+    },
+    {
+      "name": "World Trade Center, building 7",
+      "at": [-352, 602],
+      "turn": 0.48,
+      "width": 46,
+      "depth": 100,
+      "height": 186,
+      "from": 1987.2,
+      "to": 2001.695,
+      "walls": "#a0685a",
+      "sure": "worked out",
+      "source": "OldWTC"
+    },
+    {
+      "name": "Deutsche Bank Building",
+      "at": [-452, 196],
+      "turn": 0.33,
+      "width": 58,
+      "depth": 58,
+      "height": 163,
+      "from": 1973.8,
+      "to": 2011.1,
+      "walls": "#3d3a38",
+      "sure": "worked out",
+      "source": "DeutscheBank"
+    },
+    {
+      "name": "Hudson Terminal, north",
+      "at": [-253, 383],
+      "turn": 0.48,
+      "width": 47.5,
+      "depth": 54,
+      "height": 84,
+      "from": 1908.3,
+      "to": 1972.4,
+      "walls": "#cdb7a0",
+      "sure": "worked out",
+      "source": "HudsonTerminal"
+    },
+    {
+      "name": "Hudson Terminal, south",
+      "at": [-286, 318],
+      "turn": 0.48,
+      "width": 65,
+      "depth": 56,
+      "height": 84,
+      "from": 1908.3,
+      "to": 1972.4,
+      "walls": "#cdb7a0",
+      "sure": "worked out",
+      "source": "HudsonTerminal"
+    },
+    {
+      "name": "City Investing Building",
+      "at": [-248, 221],
+      "turn": 0.54,
+      "width": 32,
+      "depth": 62,
+      "height": 148,
+      "from": 1908.3,
+      "to": 1968.4,
+      "walls": "#ddd8cc",
+      "sure": "worked out",
+      "source": "CityInvesting",
+      "roof": "hipped"
+    },
+    {
+      "name": "Western Union Telegraph Building",
+      "at": [-150, 316],
+      "turn": 0.52,
+      "width": 24,
+      "depth": 44,
+      "height": 66,
+      "from": 1875.1,
+      "to": 1912.5,
+      "walls": "#a4705a",
+      "sure": "untested",
+      "source": "from memory",
+      "roof": "hipped"
+    },
+    {
+      "name": "Equitable Life Building",
+      "at": [-214, 22],
+      "turn": 0.52,
+      "width": 86,
+      "depth": 46,
+      "height": 45,
+      "from": 1870.4,
+      "to": 1912.02,
+      "walls": "#c4bba8",
+      "sure": "untested",
+      "source": "from memory",
+      "roof": "hipped"
+    },
+    {
+      "name": "City Hall of 1703",
+      "at": [-189, -76],
+      "turn": 0.3,
+      "width": 29,
+      "depth": 14,
+      "height": 17,
+      "from": 1703.5,
+      "to": 1812.5,
+      "walls": "#c0b49c",
+      "sure": "untested",
+      "source": "from memory",
+      "roof": "hipped"
+    },
+    {
+      "name": "Stadt Huys",
+      "at": [-229, -450],
+      "turn": 0.95,
+      "width": 15,
+      "depth": 13,
+      "height": 18,
+      "from": 1642.5,
+      "to": 1699.5,
+      "walls": "#a5614a",
+      "sure": "untested",
+      "source": "from memory",
+      "roof": "gabled"
+    },
+    {
+      "name": "First Trinity Church",
+      "at": [-357, 7],
+      "turn": 2.05,
+      "width": 20,
+      "depth": 42,
+      "height": 20,
+      "from": 1698.2,
+      "to": 1776.72,
+      "walls": "#b9a88c",
+      "sure": "untested",
+      "source": "from memory",
+      "roof": "gabled"
+    },
+    {
+      "name": "Second Trinity Church",
+      "at": [-357, 7],
+      "turn": 2.05,
+      "width": 22,
+      "depth": 32,
+      "height": 20,
+      "from": 1790.3,
+      "to": 1839.6,
+      "walls": "#b9a88c",
+      "sure": "untested",
+      "source": "from memory",
+      "roof": "gabled"
+    },
+    {
+      "name": "Merchants' Exchange of 1827",
+      "at": [-20, -215],
+      "turn": 0.6,
+      "width": 34,
+      "depth": 45,
+      "height": 18,
+      "from": 1827.3,
+      "to": 1835.96,
+      "walls": "#d8cfbd",
+      "sure": "untested",
+      "source": "from memory"
+    },
+    {
+      "name": "Tontine Coffee House",
+      "at": [52, -262],
+      "turn": 0.6,
+      "width": 18,
+      "depth": 20,
+      "height": 14,
+      "from": 1793.4,
+      "to": 1855.4,
+      "walls": "#a5614a",
+      "sure": "untested",
+      "source": "from memory",
+      "roof": "hipped"
+    },
+    {
+      "name": "City Hall Post Office",
+      "tip of park": "City Hall Park",
+      "reaches": 92,
+      "height": 34,
+      "from": 1880.6,
+      "to": 1939.4,
+      "walls": "#cfc9bd",
+      "roof": "hipped",
+      "sure": "worked out",
+      "source": "PostOffice"
+    }
+  ],
+  "forts": [
+    {
+      "name": "Fort Amsterdam",
+      "at": [-484, -424],
+      "turn": 0.3,
+      "side": 62,
+      "from": 1626,
+      "to": 1790,
+      "sure": "untested",
+      "source": "NewAmsterdam",
+      "note": "where the old Custom House stands today"
+    }
+  ],
+  "roads out": [
+    {
+      "of": "Manhattan",
+      "from": 1626
+    },
+    {
+      "of": "Kings",
+      "from": 1642
+    }
+  ],
+  "known names": "known-new-york.csv",
+  "sources": {
+    "OldWTC": "https://en.wikipedia.org/wiki/Old_WTC",
+    "DeutscheBank": "https://en.wikipedia.org/wiki/Deutsche_Bank_Building",
+    "HudsonTerminal": "https://en.wikipedia.org/wiki/Hudson_Terminal",
+    "CityInvesting": "https://en.wikipedia.org/wiki/City_Investing_Building",
+    "PostOffice": "https://en.wikipedia.org/wiki/City_Hall_Post_Office_and_Courthouse_(New_York_City)",
+    "GreatFire1776": "https://en.wikipedia.org/wiki/Great_Fire_of_New_York_(1776)"
+  },
+  "walls": [
+    {
+      "name": "the wall",
+      "way": "Wall Street",
+      "box": [-500, -600, 400, 200],
+      "height": 3.7,
+      "from": 1653.5,
+      "to": 1699.5,
+      "sure": "worked out",
+      "source": "NewAmsterdam"
+    }
+  ],
+  "known places": "placed-new-york.csv"
+}
