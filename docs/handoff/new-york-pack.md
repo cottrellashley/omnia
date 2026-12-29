@@ -8,7 +8,7 @@ The page shows a square of New York 13 km wide, which lies in `content/new-york`
 
 ## What works
 
-- The cook makes the pack out of the recipe: 1.2 million solids of today, 0.4 million of those that are gone, their trees, and people, carts, cars and ships of every date. The last count was 42,851 pages in 462 MB. Our whole universe was cooked and proved with it.
+- The cook makes the pack out of the recipe: 1.2 million solids of today, 0.4 million of those that are gone, their trees, and people, carts, cars and ships of every date. The last count was 43,089 pages in 463 MB. Our whole universe was cooked and proved with it.
 - A build takes a pack in, checks it, and falls back by itself. `tests/cook/packs.test.ts` holds that.
 - The pack that was made last has the key `86cef1ff9fcc6638`. It stands in [town.pack](../../content/new-york/town.pack), and `tests/content/packs.test.ts` fails when a change needs another one. Its message says what to do.
 
@@ -77,3 +77,11 @@ Then write the new key into `town.pack` in the change that needed it, and upload
 - A wall of Rockefeller Center has a jagged seam, near 73.9794 W, 40.7595 N.
 - In a view that starts from nothing the engine fetches up to twice the pages that it draws, because the lists of finer tiles come one after the other.
 - To read the recipe and to lay out its crowds takes the cook two minutes each.
+
+## The cook itself
+
+The cook is the program in `cook/` that turns recipes into pages. [design.md](../design.md), "The directory" and "Lives long and short", says how, and the notes D-0150 to D-0159 in [docs/decisions](../decisions/README.md) say why each kind of page is cut as it is. Three things are good to know first.
+
+- **Most faults that took the universe off the page were a page over its limit.** The cook refuses such a page and names it. The mend is to cut the page, by place or by date, and never to raise the limit. The limits are in [limits.md](../limits.md).
+- **`cooked/steps` keeps what the long steps of an earlier cook gave,** above all the shapes of the houses. A step is done anew when what it was given has changed, or the code that does it. Delete the folder if you doubt it: the pages have to come out the same.
+- **Where the time goes.** With the pack, our whole universe takes about five minutes on four processors when nothing is kept. The pictures and heights of the ground, the outsides of things and the tiles of maps take most of it. The proof takes half a minute.
