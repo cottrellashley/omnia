@@ -118,6 +118,7 @@ function besidesTheChip(
   content: Exclude<CookedPage, { readonly entries: unknown }>,
 ): readonly ArrayBufferView<ArrayBuffer>[] {
   if ('stays' in content) return [content.stays.shapes, ...Object.values(content.reaches)];
+  if ('known' in content) return Object.values(content.known.maps).flat();
   return 'specimen' in content ? [content.specimen.rows] : [];
 }
 

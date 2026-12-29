@@ -281,6 +281,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
         build: async () => crowds?.paintAll(),
       },
       { isIn: asksForAllLooks, build: surface.more.whole },
+      { isIn: () => false, build: light.more.quicker },
       { isIn: () => false, build: surface.more.quicker },
     ],
     watch,

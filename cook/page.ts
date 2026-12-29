@@ -1,5 +1,6 @@
 import { promisify } from 'node:util';
-import { deflateRaw } from 'node:zlib';
+import { isMainThread } from 'node:worker_threads';
+import { deflateRaw, deflateRawSync } from 'node:zlib';
 import type { AddressOf, Entries } from '../contract/directory.ts';
 import { asWritten, layOut, listOf } from '../contract/page-file.ts';
 import {
@@ -57,9 +58,14 @@ export async function directoryPage({ address, entries }: DirectoryPage): Promis
 /** The last level, 9, makes a tile smaller by 2 parts in 100 and takes twice as long. */
 const EFFORT = 8;
 
-const deflated = promisify(deflateRaw) as (page: Uint8Array, how: { level: number }) => Promise<Uint8Array>;
+const beside = promisify(deflateRaw) as (page: Uint8Array, how: { level: number }) => Promise<Uint8Array>;
 
-/** Packs a page beside the thread that asks for it, so several can be packed at once. */
+/**
+ * Packs a page. The thread that leads the cook goes on meanwhile, and leaves this to the helpers that Node keeps. Those are
+ * four on any machine, so a hand of the crew does not wait for them: it packs its own pages, and there is a hand on each
+ * processor.
+ */
 async function packed(page: Uint8Array): Promise<Uint8Array<ArrayBuffer>> {
-  return new Uint8Array(await deflated(page, { level: EFFORT }));
+  const how = { level: EFFORT };
+  return new Uint8Array(isMainThread ? await beside(page, how) : deflateRawSync(page, how));
 }
