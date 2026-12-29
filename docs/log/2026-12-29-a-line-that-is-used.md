@@ -2,7 +2,7 @@
 
 29 December 2026.
 
-On the public page the way in to New York was blurred, though the line was free. The first two of these change that.
+In a model, and over the imitated line of the ride, far too little came on the way in to New York, though the line was free. The first two of these change that. Later the same day it turned out that the imitated line was wrong, and that the public page had never suffered from this ([less to do for each picture](2026-12-29-less-to-do-for-each-picture.md)).
 
 **The loader no longer takes a late page for a full line** ([D-0216](../decisions/0216-a-host-that-answers-unevenly.md)). The public host takes another time for each file: 130 ms in the middle, and up to 631. The loader held each against the fastest, and asked for ever less. In a model of the way in, over a line of 100 Mbit/s with such a host, 264 files came where 1,420 were wanted, and 75% of the ground was half a level too coarse. Now it is 2%.
 

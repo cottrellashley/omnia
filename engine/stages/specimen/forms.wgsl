@@ -1,5 +1,6 @@
 // The forms of a specimen. Each is drawn as a flat piece of the picture that is large enough to hold it, and for each
-// pixel of that the line of sight is followed through the form itself. So a ball is round at any size.
+// pixel of that the line of sight is followed through the form itself. So a ball is round at any size. A solid with flat sides
+// is drawn as its triangles instead, in `solids.wgsl`, unless it is clear or its piece is cut open.
 //
 // Many forms lie behind one pixel, and only the first of them is seen. So what is solid is drawn in two steps. The first
 // keeps no more than which form is nearest. The second goes over the picture once, and asks that form alone how it looks.
@@ -162,6 +163,33 @@ fn reached(end: vec4f, least: ptr<function, vec2f>, most: ptr<function, vec2f>) 
   *most = max(*most, max((end.xy + end.w) / near, (end.xy + end.w) / far));
 }
 
+// What a length is divided by at the nearest point of a ball. Past the eye it is less than nothing.
+fn nearest_of(end: vec4f) -> f32 {
+  return 1 - picture.perspective * (end.z + end.w);
+}
+
+// With an end closer to the eye than this, a rod is held by a flat piece that stands upright, as all other forms are.
+const CLOSE = 0.2;
+
+// A corner of a flat piece of the picture that holds a rod and runs along it. A rod is long and thin, so where it leans, an
+// upright piece would be nearly empty.
+fn beside_rod(one: vec4f, two: vec4f, share: vec2f) -> vec2f {
+  let from_here = disc_of(one);
+  let to_there = disc_of(two);
+  let along = to_there.xy - from_here.xy;
+  let long = length(along);
+  let way = select(vec2f(1, 0), along / max(long, 1e-9), long > 1e-6);
+  let wide = max(from_here.z, to_there.z);
+  let far = mix(-from_here.z, long + to_there.z, share.x);
+  return from_here.xy + way * far + vec2f(-way.y, way.x) * wide * (2 * share.y - 1);
+}
+
+// A disc in the picture that holds all of a ball, with a pixel to spare: its middle and its radius.
+fn disc_of(end: vec4f) -> vec3f {
+  let middle = end.xy / (1 - picture.perspective * end.z);
+  return vec3f(middle, end.w * (1 + picture.perspective * length(middle)) / nearest_of(end) + picture.pixel);
+}
+
 // Where a form stands at this moment, as whoever looks at the picture sees it. What does not show has no size.
 fn placed(who: u32) -> Form {
   let nth = who & NTH;
@@ -197,7 +225,7 @@ fn placed(who: u32) -> Form {
   let middle = seen(place);
   if (pieces[part].within > 0) {
     // A frame or a crowd that goes on without end thins out at the last, and has no edge.
-    size *= 1 - smoothstep(0.82, 1.0, distance(place, samples[which].middle.xyz) / pieces[part].within);
+    size *= 1 - smoothstep(0.82, 1.0, distance(place, samples[which].middle) / pieces[part].within);
   }
   if (pieces[part].way == MAKES_WAY) {
     size *= 1 - smoothstep(WAY_BEGINS, WAY_ENDS, before_the_eye(middle));
@@ -248,13 +276,14 @@ fn placed(who: u32) -> Form {
   return Form(one, two, vec4u(sort, stuff, last.w, seed + form), turn, vec4f(place, size), line);
 }
 
+// A solid that nobody looks through and that no knife cuts is drawn as triangles, and left out here.
 @vertex
 fn put(@builtin(vertex_index) corner: u32, @builtin(instance_index) who: u32) -> Put {
   var out: Put;
   out.corner = vec4f(0, 0, 0, 1);
   take_up(who);
   let form = placed(who);
-  if (form.home.w <= 0) { return out; }
+  if (form.home.w <= 0 || (form.what.x == SOLID && !draws_clear && pieces[part].way != IS_CUT)) { return out; }
 
   let one = form.from_end;
   let two = form.to_end;
@@ -279,7 +308,9 @@ fn put(@builtin(vertex_index) corner: u32, @builtin(instance_index) who: u32) ->
   most = min(most + picture.pixel, picture.half);
   if (any(least >= most)) { return out; }
 
-  let point = mix(least, most, vec2f(vec2u(corner & 1, corner >> 1)));
+  let share = vec2f(vec2u(corner & 1, corner >> 1));
+  var point = mix(least, most, share);
+  if (sort == ROD && nearest_of(one) > CLOSE && nearest_of(two) > CLOSE) { point = beside_rod(one, two, share); }
   out.corner = vec4f(point / picture.half, 0, 1);
   out.from_end = one;
   out.to_end = two;
@@ -514,18 +545,17 @@ fn laid_out(@builtin(vertex_index) corner: u32, @builtin(instance_index) who: u3
 // What a bed gives back of white light where it has no look of its own.
 const PLAIN_BED = vec3f(0.5);
 
-// How far along the line of sight through a point the bed lies.
-fn to_bed(point: vec2f) -> f32 {
-  let sight = sight_at(point);
-  return (picture.face.w - picture.sunk - dot(sight.start, picture.face.xyz)) / min(dot(sight.way, picture.face.xyz), -0.02);
+// How far along the line of sight through a point the surface lies once it has sunk so far.
+fn to_surface(sight: Sight, sunk: f32) -> f32 {
+  return (picture.face.w - sunk - dot(sight.start, picture.face.xyz)) / min(dot(sight.way, picture.face.xyz), -0.02);
 }
 
 // The first step, for the bed. It ends where it goes past the eye, and where the eye looks along it.
 @fragment
 fn bedded(laid: BedCorner) -> Nearest {
-  let point = point_at(laid.corner.xy);
-  let far = to_bed(point);
-  if (dot(sight_at(point).way, picture.face.xyz) > -0.02 || 1 + picture.perspective * far < 0.1) { discard; }
+  let sight = sight_at(point_at(laid.corner.xy));
+  let far = to_surface(sight, picture.sunk);
+  if (dot(sight.way, picture.face.xyz) > -0.02 || 1 + picture.perspective * far < 0.1) { discard; }
   return Nearest(laid.who, nearness(-far));
 }
 
@@ -571,12 +601,21 @@ fn washed(@builtin(position) corner: vec4f) -> Drawn {
 }
 
 // The bed looks as the face of the block does, and goes on past its edges. It keeps that look while it sinks. Round a sample
-// that is no block it is of one colour, and only shadows show on it.
-fn bed_at(form: Form, point: vec2f) -> Drawn {
+// that is no block it has the look that the sample tells. Without one it is of one colour, and only shadows show on it. While
+// it lies above its place, to cover a heap, its look stays where the surface is.
+fn bed_at(like: Form, point: vec2f) -> Drawn {
   if (picture.spread < 0) { return Drawn(vec4f(sqrt(PLAIN_BED), 1), vec4f(picture.face.xyz, 0)); }
+  var form = like;
+  if (samples[which].round > 0) {
+    form = NO_FORM;
+    form.what.y = samples[which].firsts.y + samples[which].round - 1;
+    form.turn.w = 1;
+    form.home.w = 1;
+  }
   let sight = sight_at(point);
-  let place = sight.start + to_bed(point) * sight.way;
-  var speck = speck_at(form, point, place + picture.sunk * picture.face.xyz, picture.face.xyz);
+  let sunk = max(picture.sunk, 0);
+  let place = sight.start + to_surface(sight, sunk) * sight.way;
+  var speck = speck_at(form, point, place + sunk * picture.face.xyz, picture.face.xyz);
   speck.goes_on = true;
   let look = looked(speck);
   let own = select(look.glow, -look.metal, look.metal > 0);

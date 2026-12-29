@@ -3,7 +3,7 @@
 - Date: 29 December 2026
 - Status: accepted. Its numbers come from a model of the line, and no measure laptop took part
 - Decided by: the agent that keeps the way fast
-- Raised by: a ride over the public page. On the way in to New York 36 of 100 pictures lacked a piece, though the line was free for most of the time
+- Raised by: a ride over the public page, where each file took another time. The public page was not held back by it, as a later look at that ride showed
 
 ## Decision
 
@@ -21,7 +21,9 @@ All these numbers are proposals.
 
 **The public page lies on such a host.** It sends 1,352 small files on the way in to New York. From the owner's Mac one took 130 ms in the middle, 303 ms for 95 of 100, and 631 at most. The way itself takes a small part of that. The rest is the host, and it is another time for each file.
 
-**The first rule took that for a full line.** It held each page against the fastest one that ever came. So nearly every page seemed to have waited, and each told the gauge to ask for less. In the end two or three pages were under way on a line that had room for a hundred.
+**In a model the first rule takes that for a full line.** It holds each page against the fastest one that ever came. So nearly every page seems to have waited, and each tells the gauge to ask for less. In the end two or three pages are under way on a line that has room for a hundred.
+
+**The public page itself was never so badly off.** On the owner's Mac, with the first rule, up to 148 files were on their way at once, and all 1,352 of the way in came. 36 of 100 pictures lacked a piece, and it was 35 of 100 with the pages on the machine itself. So the model is harsher than that host was, and nobody knows why. The new rule guards against a host as the model has it. On the public page it changes nothing that a visitor would see.
 
 These are both rules in a model of the line, with pages of 1.5 to 16.5 kB. A zoom asks for 2.4 MB a second in it, or for all that the line can bring where that is less. The host takes a time of its own for each page. The first number is its middle, and in the third column the slowest 5 of 100 take more than three times as long. Each number is the middle of 12 runs, and says how much of what was asked for came.
 
@@ -50,7 +52,7 @@ The column "now" also has [D-0224](0224-what-stands-on-a-ground-comes-early.md),
 - **On a slow line with such a host, a page that is wanted at once waits longer.** With 8 Mbit/s and 120 ms it is 382 ms in the middle, and it was 241 while two fifths of the line stood idle.
 - With a host that takes 150 ms in the middle, and for some pages a second, the gauge still fills only 88 to 97% of the line.
 - A line that loses many packets may look like an uneven host, because its pages come in another order too. The gauge then asks for more than the first rule would. It was not tried on such a line.
-- The model has one kind of unevenness. The ride over the public page has to say whether it is the right one.
+- The model has one kind of unevenness, and the public page did not suffer from it as the model does.
 
 ## What it changes
 

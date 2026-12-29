@@ -64,6 +64,7 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
         parts.push([]);
         continue;
       }
+      if (page === 'breath') continue;
       parts.at(-1)?.push(page);
       now = withAll(now, [page]);
     }
@@ -336,7 +337,7 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
       if ('tile' in page) about.push(page.tile);
       return true;
     });
-    expect([...next].filter((page) => page !== 'pause')).toEqual([]);
+    expect([...next].filter((page) => typeof page !== 'string')).toEqual([]);
     const given = new Set(about);
     const maps = stepsOf(known, view, going);
     let [wanted, early] = [0, 0];
@@ -442,7 +443,7 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
         if ('tile' in page) about.add(page.tile);
         return true;
       });
-      expect([...next].filter((page) => page !== 'pause')).toEqual([]);
+      expect([...next].filter((page) => typeof page !== 'string')).toEqual([]);
       const { globes } = planOf(known, view, WINDOW);
       const shown = globes.flatMap(({ layers }) =>
         layers.flatMap(({ tiles }) => tiles.map(({ shown }) => shown)),

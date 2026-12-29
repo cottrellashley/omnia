@@ -49,6 +49,8 @@ export interface Parts {
   readonly often?: Often;
   /** Told of a picture that came late while something moved. */
   late?(): void;
+  /** Asked when a picture is due: whether it is left out, because the chip has too many others to work out still. */
+  leavesOut?(refreshes: number): boolean;
   /** Whether the last picture took something over from the one before. It comes once more when nothing moves. */
   readonly leansBack?: boolean;
   /**

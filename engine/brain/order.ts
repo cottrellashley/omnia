@@ -1,4 +1,5 @@
 import limits from '../../limits/limits.json' with { type: 'json' };
+import type { Stop } from '../plan/plan.ts';
 
 /** A picture that lies ahead. */
 export interface Picture<T> {
@@ -46,12 +47,13 @@ const STILL_TRUE = Math.log2(limits.pictures.stretch.upToTimes);
  *
  * The order comes in three parts, with a `pause` between two of them. There, whoever asks may stop until the next picture
  * is drawn, and go on then. The brain has 2 ms for a picture, and the whole order may take more than the plan leaves of
- * that. Decision note D-0160 has the numbers.
+ * that. Decision note D-0160 has the numbers. Before each picture that it looks at there is a `breath`, where it may stop as
+ * well.
  */
 export function* nextTiles<T>(
   ahead: Ahead<T>,
   isComing: (tile: T, after: number) => boolean,
-): Generator<Wanted<T> | 'pause', void> {
+): Generator<Wanted<T> | Stop, void> {
   const gone = new Map<Picture<T>, Set<number>>();
   const [now, soon, later] = [ahead.after(0), ahead.after(STEP), ahead.after(2 * STEP)];
   const own = Math.min(now.level, soon.level);
@@ -83,11 +85,16 @@ export function* nextTiles<T>(
   yield* missing(last, further, 2 * STEP);
 
   /** What is not coming yet of a picture, cut at a level. In a view that stands still, more than one picture is the same. */
-  function* missing(picture: Picture<T>, level: number, after: number): Generator<Wanted<T>, void> {
+  function* missing(
+    picture: Picture<T>,
+    level: number,
+    after: number,
+  ): Generator<Wanted<T> | 'breath', void> {
     const at = Math.max(0, level);
     const levels = gone.get(picture) ?? new Set();
     if (levels.has(at)) return;
     gone.set(picture, levels.add(at));
+    yield 'breath';
     for (const tile of picture.at(at)) if (!isComing(tile, after)) yield { tile, after };
   }
 }

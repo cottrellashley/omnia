@@ -17,7 +17,7 @@ import { apart, meanWhere, mostBetween, roughWhere } from './pictures.ts';
 
 /*
  * The way from a surface into its material, drawn on the software chip. A plain wall stands in for whatever other stages
- * draw. The brick and the sand are those that the block uses.
+ * draw. The brick and the gravel are those that the block uses.
  */
 
 /** How long the software chip may take to build all that draws, on a busy machine, in milliseconds. */
@@ -29,12 +29,12 @@ const ROOT = resolve(import.meta.dirname, '../..');
 let browser: PinnedBrowser;
 let open: OpenPage;
 let brick: WayDown;
-let sand: WayDown;
+let gravel: WayDown;
 beforeAll(async () => {
   browser = await startBrowser(ROOT);
   open = await browser.open('tests/specimen/page/index.html', { width: ACROSS, height: DOWN });
   await open.page.waitForFunction(() => 'specimens' in globalThis);
-  [brick, sand] = [await wayInto('brick'), await wayInto('sand')];
+  [brick, gravel] = [await wayInto('brick'), await wayInto('gravel')];
 }, PATIENCE);
 afterAll(() => browser?.close());
 
@@ -77,6 +77,8 @@ const OUTSIDE = { side: GROUND, lamp: lampSeen(GROUND, [-142, 36]) };
 /** How much light falls on the wall: in the Sun, and in the shade under a blue sky. */
 const SUNNY: Spot = [0.87, 0.85, 0.83];
 const SHADY: Spot = [0.1, 0.12, 0.16];
+/** What a flat roof with gravel on it gives back of white light. */
+const GREY: Spot = [0.13, 0.125, 0.115];
 /** What a wall of pale yellow bricks gives back of white light. */
 const YELLOW: Spot = [0.55, 0.44, 0.24];
 
@@ -133,12 +135,17 @@ async function drawn({
 const middleOf = (picture: Uint8Array, far: number) => meanWhere((away) => away <= far, picture, SIZE);
 const edgesOf = (picture: Uint8Array) => meanWhere((away) => away > 0.6, picture, SIZE);
 
-/** Draws the way in small steps of the wheel, and holds how much one of them changes. */
-async function goesSmoothly(into: WayDown, from: number, steps: number): Promise<Uint8Array | undefined> {
-  let last: Uint8Array | undefined;
+/** Draws the way in from one width to another in small steps of the wheel, and holds how much one of them changes. */
+async function goesSmoothly(
+  how: Omit<Drawn, 'width'>,
+  [from, to]: Pair,
+  steps: number,
+  step = 1.004,
+): Promise<Uint8Array> {
+  let last: Uint8Array = new Uint8Array();
   for (let nth = 0; nth <= steps; nth += 1) {
-    const width = from * (1.6 / from) ** (nth / steps);
-    const [before, after] = [await drawn({ into, width }), await drawn({ into, width: width / 1.004 })];
+    const width = from * (to / from) ** (nth / steps);
+    const [before, after] = [await drawn({ ...how, width }), await drawn({ ...how, width: width / step })];
     expect(mostBetween(before, after, SIZE, 20), `${width} reaches`).toBeLessThan(6);
     last = before;
   }
@@ -148,7 +155,7 @@ async function goesSmoothly(into: WayDown, from: number, steps: number): Promise
 describe('from a wall into its brick', { timeout: PATIENCE }, () => {
   test('nothing of the wall changes until the brick begins to show', async () => {
     const bare = await drawn({ width: 18.5, without: 'sample' });
-    expect(await drawn({ width: 18.5 })).toEqual(bare);
+    expect(mostBetween(await drawn({ width: 18.5 }), bare, SIZE)).toBe(0);
     expect(Math.min(...middleOf(bare, 1))).toBeGreaterThan(40);
   });
 
@@ -203,39 +210,70 @@ describe('from a wall into its brick', { timeout: PATIENCE }, () => {
     expect(mostBetween(await drawn({ width: 2.3, light: SHADY }), alone, SIZE)).toBeLessThanOrEqual(1);
   });
 
-  test('nothing jumps on the way, in or out', async () => {
-    const last = await goesSmoothly(brick, 20, 24);
+  test('nothing jumps while it lies in the wall', async () => {
+    await goesSmoothly({}, [20, 6], 12);
+  });
+
+  test('nothing jumps as it comes out, in or out', async () => {
+    const last = await goesSmoothly({}, [6, 1.6], 12);
     // Whatever was drawn before leaves nothing behind.
     await drawn({ width: 7 });
-    expect(await drawn({ width: 1.6 })).toEqual(last);
+    expect(mostBetween(await drawn({ width: 1.6 }), last, SIZE)).toBe(0);
   });
 
   test('a visitor turns the brick once it stands alone, and not while it lies in the wall', async () => {
     const turned: Pair = [-40, 20];
-    expect(await drawn({ width: 5, side: turned })).toEqual(await drawn({ width: 5 }));
+    expect(mostBetween(await drawn({ width: 5, side: turned }), await drawn({ width: 5 }), SIZE)).toBe(0);
     const [aside, before] = [await drawn({ width: 1.7, side: turned }), await drawn({ width: 1.7 })];
     expect(mostBetween(aside, before, SIZE)).toBeGreaterThan(40);
   });
 });
 
-describe('from the ground into a heap of its sand', { timeout: PATIENCE }, () => {
-  test('the ground stays as it is while no grain can be told, and then only its middle changes', async () => {
+test('its pictures are given back a while after the last sample, and made anew for the next', {
+  timeout: PATIENCE,
+}, async () => {
+  const goOnWithout = (pictures: number) => {
+    return open.page.evaluate((pictures) => globalThis.specimens.goOnWithout(pictures), pictures);
+  };
+  const before = await drawn({ width: 1.6 });
+  expect(await goOnWithout(60)).toBeGreaterThan(8);
+  expect(await goOnWithout(200)).toBe(0);
+  expect(mostBetween(await drawn({ width: 1.6 }), before, SIZE)).toBe(0);
+});
+
+describe('from a roof into a heap of its gravel', { timeout: PATIENCE }, () => {
+  /** A roof of one plain grey. Its gravel is not here yet when the tests are listed. */
+  const roof = () => ({ into: gravel, colour: GREY });
+
+  test('the roof stays as it is while no stone can be told, and then all of it shows its stones', async () => {
     const [far, bare] = [
-      await drawn({ into: sand, width: 46 }),
-      await drawn({ width: 46, into: sand, without: 'sample' }),
+      await drawn({ ...roof(), width: 46 }),
+      await drawn({ ...roof(), width: 46, without: 'sample' }),
     ];
-    expect(far).toEqual(bare);
-    const [grains, ground] = [
-      await drawn({ into: sand, width: 20 }),
-      await drawn({ width: 20, into: sand, without: 'sample' }),
+    expect(mostBetween(far, bare, SIZE)).toBe(0);
+    const [stones, plain] = [
+      await drawn({ ...roof(), width: 9 }),
+      await drawn({ ...roof(), width: 9, without: 'sample' }),
     ];
-    const isFar = (away: number) => away > 0.1;
-    expect(meanWhere(isFar, grains, SIZE)).toEqual(meanWhere(isFar, ground, SIZE));
-    expect(mostBetween(grains, ground, SIZE)).toBeGreaterThan(5);
+    // In the middle and near the edges alike, and the light of the roof is left as it was.
+    for (const isWanted of [(away: number) => away < 0.25, (away: number) => away > 0.5 && away < 0.8]) {
+      expect(roughWhere(isWanted, plain, SIZE)).toBeLessThan(1);
+      expect(roughWhere(isWanted, stones, SIZE)).toBeGreaterThan(8);
+      const [now, before] = [meanWhere(isWanted, stones, SIZE), meanWhere(isWanted, plain, SIZE)];
+      expect(apart(now, before)).toBeLessThan(14);
+    }
   });
 
-  test('nothing jumps as it rises', async () => {
-    await goesSmoothly(sand, 40, 14);
+  test('the heap cannot be told from the roof round it before it rises', async () => {
+    const before = await drawn({ ...roof(), width: 18 });
+    const middle = roughWhere((away) => away < 0.09, before, SIZE);
+    const round = roughWhere((away) => away > 0.2 && away < 0.5, before, SIZE);
+    expect(middle).toBeLessThan(1.5 * round);
+  });
+
+  test('nothing jumps as the stones come in and the heap rises', async () => {
+    // Each stone is light or dark, so their picture changes a little wherever it grows. A smaller step tells a jump from that.
+    await goesSmoothly(roof(), [40, 1.6], 14, 1.001);
   });
 });
 

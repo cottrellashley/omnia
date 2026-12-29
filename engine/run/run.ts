@@ -76,6 +76,7 @@ function runVisit(
       }
     },
     () => parts.often ?? 'as a rule',
+    (refreshes) => parts.leavesOut?.(refreshes) === true,
   );
 
   function take({ action, ...rest }: Asked): void {

@@ -172,6 +172,30 @@ describe.each([
     }
   });
 
+  test('spreads that look from the middle outward, and never takes it back', () => {
+    const spreads = cuts().map(({ reaches, cut: { spread = 0 } }) => spread * reaches);
+    for (const [nth, reached] of spreads.entries())
+      expect(reached).toBeGreaterThanOrEqual((spreads[nth - 1] ?? 0) - 1e-9);
+    // It begins small in the middle, and has come to the corners by the time that it shows in full.
+    expect(spreads[0]).toBeCloseTo(8, 2);
+    const inFull = cuts().find(({ cut: { shows } }) => shows === 1);
+    expect(inFull?.cut.spread).toBeGreaterThan(2 * Math.hypot(8 / 9, 0.5));
+  });
+
+  test('says how far a ground that looks like its heap still covers it: all of it at first, and none before it sinks', () => {
+    for (const { reaches, cut } of cuts()) {
+      const { lifted, sunk = 0 } = cut;
+      if (kind === 'block') {
+        expect(lifted).toBeUndefined();
+        continue;
+      }
+      const high = (lifted ?? Number.NaN) * reaches;
+      if (reaches >= 16) expect(high).toBeCloseTo(0.3, 12);
+      else expect(high).toBeLessThan(0.3);
+      if (sunk > 0) expect(high).toBe(0);
+    }
+  });
+
   test('leaves the first sample the colour of the surface, and none further down', () => {
     const { outside } = way;
     for (let reaches = 0.99 * opens; reaches > 1; reaches /= 1.2) {
