@@ -164,6 +164,48 @@ test('what stands where a further recipe clears the ground gives way, and what t
   expect(pieces).toEqual(whole);
 });
 
+test('what was gone before the new building came stays, and so does what stands beside the line', () => {
+  const life = (start: number, end?: number) => ({ life: { start, ...(end === undefined ? {} : { end }) } });
+  const clears = [
+    [
+      [-1, -1],
+      [99, -1],
+      [99, 9],
+      [-1, 9],
+    ],
+    // Nothing is built inside this one, so nothing stands there at any time.
+    [
+      [-99, -1],
+      [-50, -1],
+      [-50, 9],
+      [-99, 9],
+    ],
+  ];
+  const { parts } = worldOf(
+    fileOf('own.json', {
+      ...GROUND,
+      styles: STYLES,
+      buildings: [
+        { ...hut(0), ...life(1200, 1250) },
+        { ...hut(10), ...life(1200, 1350) },
+        { ...hut(20), ...life(1310) },
+        { ...hut(30), ...life(1420) },
+        hut(40),
+        { ...hut(120), ...life(1310) },
+        { ...hut(-60), ...life(1200, 1250) },
+      ],
+    }),
+    fileOf('tower.json', {
+      'more ground': 'block:good/town',
+      styles: [OF_TOWER],
+      clears,
+      buildings: [{ ...tower(50), ...life(1300, 1400) }],
+    }),
+  );
+  const [ground] = parts.filter((part) => part.kind === 'ground');
+  expect(ground?.buildings.map(({ outline }) => outline[0]?.[0])).toEqual([0, 30, 120, 50]);
+});
+
 test('two recipes that clear the same piece of ground both lose what they build there', () => {
   const clears = [
     [

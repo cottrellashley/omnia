@@ -21,6 +21,7 @@ import {
   say,
 } from './reading.ts';
 import type { Terms } from './release.ts';
+import { type Life, standTogether } from './time/life.ts';
 
 /*
  * More of a piece of ground, in a recipe of its own.
@@ -28,8 +29,8 @@ import type { Terms } from './release.ts';
  * The ground of a whole city is too much for one file. So further recipes may add to it: shapes to the layers that it
  * names, buildings in the styles that it gives, bridges, and groups to its crowds, and say where they are known from. One that
  * tells of a building like no other may bring a style for it, and clear the ground that it stands on: what the others have
- * there gives way. All else is told once, in the recipe of the ground itself. Once the recipes have been read, the ground is
- * whole, and nothing says any more which of them a building came from.
+ * there gives way, for as long as it stands. All else is told once, in the recipe of the ground itself. Once the recipes have
+ * been read, the ground is whole, and nothing says any more which of them a building came from.
  */
 export interface MoreGround {
   /** The thing whose ground this adds to. */
@@ -37,7 +38,10 @@ export interface MoreGround {
   readonly layers: readonly MoreOfLayer[];
   /** Styles that the ground has not, for the buildings of this recipe alone. */
   readonly styles: readonly Style[];
-  /** Pieces of the ground on which no other recipe builds: a building gives way whose middle lies inside one of them. */
+  /**
+   * Pieces of the ground on which no other recipe builds. A building gives way whose middle lies inside such a line, and that
+   * stands at the same time as one of the buildings that this recipe has there. If it has none there, nothing stands there ever.
+   */
   readonly clears: readonly Corners[];
   readonly buildings: readonly Building[];
   readonly bridges: readonly Bridge[];
@@ -127,7 +131,11 @@ function wholeOf(ground: Held<Ground>, more: readonly Held<MoreGround>[]): Held<
   const crowds = ground.value.crowds.map((crowd) => {
     return { ...crowd, groups: told.flatMap(({ value }) => entriesIn(value.crowds, crowd.name, 'groups')) };
   });
-  const standing = told.map(({ value }) => standingOf(value, more));
+  const clearings = more.map(({ value }) => clearingsOf(value));
+  const standing = told.map(({ value }, recipe) => {
+    // The ground itself comes first, and clears nothing. No recipe clears away what is its own.
+    return standingOf(value.buildings, clearings.filter((_, its) => its !== recipe - 1).flat());
+  });
   return {
     value: {
       ...ground.value,
@@ -169,14 +177,31 @@ function wholeOf(ground: Held<Ground>, more: readonly Held<MoreGround>[]): Held<
   };
 }
 
-/** The buildings of a recipe that no other recipe clears away, as places in its own list. */
-function standingOf(own: Ground | MoreGround, more: readonly Held<MoreGround>[]): readonly number[] {
-  const lines = more.flatMap(({ value }) => (value === own ? [] : value.clears));
-  const all = [...own.buildings.keys()];
-  if (lines.length === 0) return all;
+/** A piece of ground that one recipe keeps for itself, and when each thing is there that it builds on it. */
+interface Clearing {
+  readonly line: Corners;
+  readonly lives: readonly (Life | undefined)[];
+}
+
+function clearingsOf({ clears, buildings }: MoreGround): readonly Clearing[] {
+  return clears.map((line) => {
+    const lives = buildings
+      .filter((its) => isInside(line, middleOfArea(its.outline)))
+      .map(({ life }) => life);
+    return { line, lives: lives.length === 0 ? [undefined] : lives };
+  });
+}
+
+/** The buildings that give way to no clearing, as places in their list. */
+function standingOf(buildings: readonly Building[], clearings: readonly Clearing[]): readonly number[] {
+  const all = [...buildings.keys()];
+  if (clearings.length === 0) return all;
   return all.filter((at) => {
-    const middle = middleOfArea((own.buildings[at] as Building).outline);
-    return !lines.some((line) => isInside(line, middle));
+    const { outline, life } = buildings[at] as Building;
+    const middle = middleOfArea(outline);
+    return !clearings.some(({ line, lives }) => {
+      return isInside(line, middle) && lives.some((its) => standTogether(life, its));
+    });
   });
 }
 
