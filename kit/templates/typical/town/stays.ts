@@ -34,10 +34,10 @@ export function* housesOfTowns(
   const coarser = timesCoarser(radius, tile.level);
   const housesOn = coarser === 0 ? housesOnTile : solidsOnTile(coarser);
   const on = onTileOf(tile, radius);
-  const heightAt = heightsOn(there, tile);
+  const [heightAt, isOpen] = [heightsOn(there, tile), openTo(there, tile)];
   for (const [at, laid] of towns.all.entries()) {
-    const isOpen = openTo(there, towns, at, tile);
-    for (const { from, to, ...house } of housesOn(towns.rules, laid, on, { heightAt, isOpen }, towns)) {
+    const under = { heightAt, isOpen, goesOn: (way: Direction) => towns.goesOn(at, way) };
+    for (const { from, to, ...house } of housesOn(towns.rules, laid, on, under, towns)) {
       // A town that is told for one day stays as it was on that day.
       yield towns.from === towns.to ? house : { ...house, from, to };
     }
@@ -65,11 +65,11 @@ export function onTileOf(tile: Tile, radius: number): OnTile {
 /** Houses keep so far from water and from ice, in metres. */
 const FROM_WATER = 9;
 
-/** Whether a town may build at a place: on ground that people can use, and where no other town came before it. */
-function openTo(there: GroundThere, towns: TownsOnGround, town: number, tile: Tile): UnderHouses['isOpen'] {
-  return (way, inTile) => {
+/** Whether anybody may build at a place: on ground that people can use. */
+function openTo(there: GroundThere, tile: Tile): UnderHouses['isOpen'] {
+  return (_, inTile) => {
     there.goTo(placeIn(tile, ...inTile));
-    return there.isToUse(FROM_WATER) && towns.isOf(town, way);
+    return there.isToUse(FROM_WATER);
   };
 }
 

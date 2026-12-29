@@ -24,10 +24,14 @@ export interface TownsOnGround extends Pick<TownsHere, 'from' | 'to'> {
   /** Whether a way lies in one of the towns on that day. The villages between the fields do not count for this. */
   readonly isInTown: (way: Direction) => boolean;
   /**
-   * Whether a way belongs to one of the towns, by its place among them. Where two of them reach, the ground belongs to the
-   * one that came there first, for all time. So a village that a city grows round stays as it is. Two villages between the
-   * fields never meet.
+   * On which day the ground at a way goes from one of the towns to another, by its place among them. It is told for the days
+   * that this is about: the ground never was its own if that day comes before them, and no such day ever comes to most
+   * ground. Where two towns reach, the ground belongs to the one that came there first, for all time. But a village between
+   * the fields gives way, place by place, as a town comes there, and has the ground again once the town is gone. Two of
+   * those villages never meet.
    */
+  readonly goesOn: (town: number, way: Direction) => number;
+  /** Whether a way belongs to one of the towns on that day, by its place among them. */
   readonly isOf: (town: number, way: Direction) => boolean;
 }
 
@@ -38,12 +42,14 @@ const LAID = new WeakMap<TypicalTowns, Map<string, TownLaid>>();
 /**
  * The day on which the ground is told for all of some days. It is the one in their middle. Where a town came to its end before
  * that, it is the last one on which that town still stood. So a town has its streets for as long as it has houses, and they
- * outlast the houses by some years.
+ * outlast the houses by some years. The villages between the fields do not count for this. Where one of them ends, another
+ * one mostly stands in its place from that day on.
  */
 function dayToTell(towns: readonly TownHere[], { from, to }: Days): number {
   const middle = (from + to) / 2;
-  const last = towns.flatMap(({ grew }) => {
-    if (reachOn({ grew }, middle) > 0 || furthestIn({ grew }, { from, to: middle }) === 0) return [];
+  const last = towns.flatMap(({ grew, isVillage }) => {
+    if (isVillage || reachOn({ grew }, middle) > 0) return [];
+    if (furthestIn({ grew }, { from, to: middle }) === 0) return [];
     const [day] = grew.findLast(([day, reach]) => day <= middle && reach > 0) ?? [from];
     return [Math.max(from, day)];
   });
@@ -68,10 +74,30 @@ export function townsOnGround(
   });
   const day = dayToTell(here, { from, to });
   const reaches = all.map(({ town }) => reachOn(town.of, day));
+  /** When a town is at a way, in order. */
+  const isAt = ({ town }: TownLaid, way: Direction): readonly Days[] => {
+    if (dot(way, town.wayOf(MIDDLE)) <= 0) return [];
+    return whenWithin(town.of, town.needs(town.offsetOf(way)));
+  };
   /** The day on which a town first came to a way. */
-  const cameTo = ({ town }: TownLaid, way: Direction) => {
-    if (dot(way, town.wayOf(MIDDLE)) <= 0) return Number.POSITIVE_INFINITY;
-    return whenWithin(town.of, town.needs(town.offsetOf(way)))[0]?.from ?? Number.POSITIVE_INFINITY;
+  const cameTo = (town: TownLaid, way: Direction) => isAt(town, way)[0]?.from ?? Number.POSITIVE_INFINITY;
+  const goesOn = (nth: number, way: Direction) => {
+    const own = all[nth] as TownLaid;
+    const { isVillage } = own.town.of;
+    let came: number | undefined;
+    let goes = Number.POSITIVE_INFINITY;
+    for (const [at, other] of all.entries()) {
+      if (at === nth || other.town.of.isVillage) continue;
+      if (isVillage) {
+        const next = isAt(other, way).find(({ to: left }) => left > from);
+        goes = Math.min(goes, next?.from ?? goes);
+        continue;
+      }
+      came ??= cameTo(own, way);
+      const others = cameTo(other, way);
+      if (at < nth ? others <= came : others < came) return Number.NEGATIVE_INFINITY;
+    }
+    return goes;
   };
   // Nobody asks how far it is to a town from so far outside of it. That saves most of the work where many villages lie.
   const near = all.map(({ town }, at) => {
@@ -102,16 +128,8 @@ export function townsOnGround(
     grounds,
     inside: (way) => insideOf(near, way),
     isInTown: (way) => insideOf(towns, way) > 0,
-    isOf(town, way) {
-      if (all.length === 1) return true;
-      const own = all[town] as TownLaid;
-      const came = cameTo(own, way);
-      return all.every((other, at) => {
-        if (at === town || (own.town.of.isVillage && other.town.of.isVillage)) return true;
-        const others = cameTo(other, way);
-        return at < town ? came < others : came <= others;
-      });
-    },
+    goesOn,
+    isOf: (town, way) => goesOn(town, way) > day,
   };
 }
 
