@@ -17,7 +17,7 @@ No laptop has timed any of it.
 
 ## What comes next, the most important first
 
-1. **Natural ground on the globe.** The pages come from pull request 221, the maker of the ground. Once it is in `main`, go to places and dates that nobody has described and look at each width. The colours on the list in `kit/looks/grounds.ts` are what shows until a shader is built, so a seam there means that a colour is wrong.
+1. **Natural ground on the globe.** The engine makes its pages for every place and date, by [the core and made ground](the-core-and-made-ground.md). So go to places and dates that nobody has described, and look at each width. The colours on the list in `kit/looks/grounds.ts` are what shows until a shader is built, so a seam there means that a colour is wrong.
 2. **The looks that are missing.** Ideas that were thought through, and not built:
 
 | Look | From afar to close by |
