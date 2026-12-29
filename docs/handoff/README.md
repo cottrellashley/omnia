@@ -121,12 +121,12 @@ These stand until the owner says otherwise. The numbers lead to the owner's word
 
 ## What is unfinished, in order of importance
 
-1. **What is on its way in.** At 08:30 UTC on 29 December these were left, and nearly all of it is finished. Bring it in before you begin anything new. [Change 0022](../changes/0022-bring-in-what-is-open.md) tells more of each.
+1. **What is on its way in.** At 08:45 UTC on 29 December these were left, and nearly all of it is finished. Bring it in before you begin anything new. [Change 0022](../changes/0022-bring-in-what-is-open.md) tells more of each.
    - 226: the real stars of the night sky.
    - 197: every place down to its atoms, with ways of their own for ice, sea, rock and brick.
    - 221: ground for every place at every date, made on the visitor's own machine.
    - 231, on top of 221: the streets and houses of any town.
-   - The fields, lanes and villages, on top of 221, on the branch `claude/project-thread-2k6fq1`. It has no pull request yet.
+   - 236, on top of 221 and 231: fields, lanes and villages wherever people farmed.
 2. **All of New York since 1624 on the public page.** The five boroughs are cooked as a pack of 472 MB. It has to be put at a release of this repository with the tag `new-york`, which only the owner can do. Until then no visitor sees more than the middle of the city, or any of its years between 1624 and today. [CONTRIBUTING.md](../../CONTRIBUTING.md#a-whole-city-in-a-pack) says how a pack is made anew. A change to `cook/ground`, `cook/lives` or `content/new-york/town.pack` gives the pack another name, and then it has to be cooked and put there again.
 3. **Pieces that come late over a real line.** On the way into New York about a third of the pictures lack a piece for a moment ([slowest.md](../slowest.md)). This is what a visitor notices most.
 4. **The joins that do not hold yet.** [handovers.md](../handovers.md) has one line for each place where one scale or moment gives way to the next. Those that say "No" or "Nearly" are open.
@@ -171,7 +171,7 @@ These stand until the owner says otherwise. The numbers lead to the owner's word
 
 ## The pages beside this one
 
-They were gathered into `main` in one go, ahead of some of the work that they tell of. The last column says what of it was not in `main` yet at 08:30 UTC on 29 December 2026, and on which pull request it lies. Whoever writes a new page adds its line here.
+They were gathered into `main` in one go, ahead of some of the work that they tell of. The last column says what of it was not in `main` yet at 08:45 UTC on 29 December 2026, and on which pull request it lies. Whoever writes a new page adds its line here.
 
 | Page | Topic | Not in `main` yet |
 |---|---|---|
@@ -188,12 +188,12 @@ They were gathered into `main` in one go, ahead of some of the work that they te
 | [time-and-the-old-earth.md](time-and-the-old-earth.md) | The ages of the Earth from its birth on, and what is left to bring over from the owner's earlier repository | |
 | [the-real-earth.md](the-real-earth.md) | The Earth as it is seen from space: its map, its seas, its seasons and its ice ages | Mountains for the lands of deep time, and the speed on a real chip: not begun |
 | [the-past.md](the-past.md) | The past of the Earth and of New York: how it is made, run and checked, and where its data came from | |
-| [typical-ground.md](typical-ground.md) | How any place on any date gets its ground, and in which order that work goes on | Most of it: 221, 231 and the branch of the fields |
+| [typical-ground.md](typical-ground.md) | How any place on any date gets its ground, and in which order that work goes on | Most of it: 221, 231 and 236 |
 | [the-core-and-made-ground.md](the-core-and-made-ground.md) | The brain and the plan of the engine, the proof of a zoom, and ground that the visitor's own machine makes | That ground: 221 |
 | [adding-to-made-ground.md](adding-to-made-ground.md) | How to put fields, streets, houses and hedges on that ground | 221 |
 | [near-ground.md](near-ground.md) | The looks of natural ground, such as ice and the floor of a wood, and the drawn city | |
 | [plants-and-crowds.md](plants-and-crowds.md) | Trees and all other plants, cars, boats, street lamps and people | |
-| [fields-by-rule.md](fields-by-rule.md) | Fields, lanes and villages by rule, and the list of what is missing | All of it: the branch `claude/project-thread-2k6fq1` |
+| [fields-by-rule.md](fields-by-rule.md) | Fields, lanes and villages by rule, and the list of what is missing | All of it: 236 |
 | [typical-towns.md](typical-towns.md) | The streets and houses of a town at any place and any date | All of it: 231 |
 | [how-little-data.md](how-little-data.md) | The owner's research question, how little the Earth needs: the answer so far, and what is only estimated | |
 | [new-york.md](new-york.md) | New York from the satellite view down to a material: what works, what comes next, and scripts that draw any of its places without a graphics chip | |
