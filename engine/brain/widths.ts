@@ -2,6 +2,7 @@ import { tangent } from '../../contract/angles.ts';
 import { hasGround, isStable, largestGround } from '../../contract/fit/ground.ts';
 import type { Outside } from '../../contract/outside.ts';
 import type { Phase } from '../../contract/parts.ts';
+import type { Pair } from '../../contract/places.ts';
 import type { Away } from '../../contract/view.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 
@@ -149,8 +150,10 @@ export function lightComesOut(apart: number, width: number): number {
  * How far something has come out of the mark of what it lies in, at so many metres from the middle of that. `onWay` says how
  * much of it counts as lying on the way to what a view is about.
  *
- * On the globe of a body all places come out together, and so does what lies on the way. The other places in a town come
- * out by their own size, so the large ones come first, as on any map.
+ * On the globe of a body all places that somebody can go into come out together, and so does what lies on the way. One that
+ * says no size, and has no ground of its own, is no more than a name on the map. It comes out once the globe fills the
+ * picture, so from space it is in nobody's way. The other places in a town come out by their own size, so the large ones
+ * come first, as on any map.
  */
 export function cameOut(
   parent: Outside,
@@ -161,10 +164,19 @@ export function cameOut(
 ): number {
   const { place } = thing;
   const together = comesOut(apartFrom(parent, thing, distance), width);
-  if (onWay === 1 || parent.body || !place || !('ground' in place)) return together;
+  if (onWay === 1 || !place || !('ground' in place)) return together;
   const [round, own] = [sizeOf(parent), sizeOf(thing)];
-  const alone = comesOut(own > 0 ? Math.min(own, round) : round, width);
+  if (parent.body && (own > 0 || hasPieceAt(parent, place.ground))) return together;
+  const filled = widthThatShows(round);
+  const alone = parent.body
+    ? softly(goneFrom(filled, filled / 2, width))
+    : comesOut(own > 0 ? Math.min(own, round) : round, width);
   return alone + onWay * (together - alone);
+}
+
+/** Whether a body has a piece of ground with its middle at this place, which can be seen from close by. */
+function hasPieceAt({ headings = [] }: Outside, [longitude, latitude]: Pair): boolean {
+  return headings.some(({ place }) => place[0] === longitude && place[1] === latitude);
 }
 
 /**

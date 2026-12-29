@@ -368,3 +368,16 @@ kinds:
   - { name: sand, on: [land], covers: [{ cover: sand }] }
   - { name: snow field, on: [land], warmest: { least: -60, most: 0 }, covers: [{ cover: snow }] }
 evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# What fills it changes with the date, as the young universe did.
+thing: block:good/glow
+names: [{ name: Glow, language: en }]
+life: { start: -900000 }
+parent: block:good/all
+rank: 1
+filled with:
+  - { material: gas, state: thin }
+  - { after: 1000 years, material: rock, state: solid }
+  - { date: 100, material: nothing }
+evidence: [{ source: block:good/source, sure: made up }]
