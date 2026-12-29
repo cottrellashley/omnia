@@ -60,8 +60,8 @@ export class LightNumbers {
       const air = airRound(ball.look, ball.from);
       // Air has a day side and a night side as well, so it shows only round ground that shows.
       if (!air || toldOf(plan, seen) === 'nothing') continue;
-      const { scatters, high, haze, hazeHigh } = air;
-      this.#bodies.set([...scatters, high, haze, hazeHigh], row + 4);
+      const { scatters, high, haze, hazeHigh, soot = 0 } = air;
+      this.#bodies.set([...scatters, high, haze, hazeHigh, soot], row + 4);
       withAir.push({ at, radius });
     }
     const largest = withAir.sort((a, b) => b.radius - a.radius).slice(0, WITH_AIR);

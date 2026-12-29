@@ -1,5 +1,6 @@
 import {
   AIR_BEFORE_OXYGEN,
+  AIR_FULL_OF_SMOKE,
   type Air,
   airBetween,
   CLEAR_AIR,
@@ -13,6 +14,7 @@ import bandedGasCode from './banded-gas.wgsl?raw';
 import bareLandCode from './bare-land.wgsl?raw';
 import bareRockCode from './bare-rock.wgsl?raw';
 import blueGasCode from './blue-gas.wgsl?raw';
+import burningSkyCode from './burning-sky.wgsl?raw';
 import coolingCrustCode from './cooling-crust.wgsl?raw';
 import driftIceCode from './drift-ice.wgsl?raw';
 import dustCode from './dust.wgsl?raw';
@@ -32,8 +34,10 @@ import plainCode from './plain.wgsl?raw';
 import plainsCode from './plains.wgsl?raw';
 import redDustCode from './red-dust.wgsl?raw';
 import seaCode from './sea.wgsl?raw';
+import seaUnderSmokeCode from './sea-under-smoke.wgsl?raw';
 import shallowSeaCode from './shallow-sea.wgsl?raw';
 import skinCode from './skin.wgsl?raw';
+import smokeCode from './smoke.wgsl?raw';
 import starCode from './star.wgsl?raw';
 import sulphurCode from './sulphur.wgsl?raw';
 import thickCloudCode from './thick-cloud.wgsl?raw';
@@ -143,6 +147,15 @@ const LOOKS: Readonly<Record<string, Look>> = {
   },
   'white cloud': { code: whiteCloudCode, groundless: true, air: HAZE_OVER_CLOUD, afar: [1, 1, 1] },
   'green sea': { code: greenSeaCode, on: 'sea', air: AIR_BEFORE_OXYGEN, afar: [0.74, 1, 1] },
+  'burning sky': { code: burningSkyCode, on: 'molten', groundless: true, afar: [1, 0.36, 0.1] },
+  smoke: { code: smokeCode, groundless: true, afar: [1, 0.78, 0.6] },
+  'sea under smoke': {
+    code: seaUnderSmokeCode,
+    on: 'sea',
+    air: AIR_FULL_OF_SMOKE,
+    living: true,
+    afar: [1, 0.8, 0.62],
+  },
 };
 
 const NAMES = Object.keys(LOOKS);
