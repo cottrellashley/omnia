@@ -16,7 +16,7 @@
 | By the name of an age | Half of its length |
 | By the name of a thing that is gone today | Half of the time in which it was there |
 | By typing a year or a day | Half of that year or day |
-| By the name of a town in the search ([D-0266](0266-towns-can-be-looked-for.md)) | A day |
+| By the name of a town in the search ([D-0268](0268-towns-can-be-looked-for.md)) | A day |
 | By an end of the line, the present, a link, or typing an hour | Not at all |
 
 No doubt counts for more than a thousand years, because the page tells the date in words and those should stay.

@@ -44,7 +44,7 @@ A plot is built on once the town has come there. Then one house follows another.
 ## What to do next, in this order
 
 1. Cook our world with `npm run cook -- content/cosmos`, and look at other towns. `npm run look -- cooked/cosmos <a file with places>` draws any place on any day, as `tools/prove/look.ts` says. [eight-towns.txt](towns/eight-towns.txt) has eight good ones with their years. Mend what is wrong. Most of it is mended in the recipe.
-2. Say which town it is. The search leads to every town ([D-0266](../decisions/0266-towns-can-be-looked-for.md)), and then the page still says "The Earth", and no name stands in the picture. The engine knows where each town of a table lay and how far it reached, once the page of the known ground is there, but it has no names of them. Those stand in the index of names, by their letters and not by their place.
+2. Say which town it is. The search leads to every town ([D-0268](../decisions/0268-towns-can-be-looked-for.md)), and then the page still says "The Earth", and no name stands in the picture. The engine knows where each town of a table lay and how far it reached, once the page of the known ground is there, but it has no names of them. Those stand in the index of names, by their letters and not by their place.
 3. Make the pages of solids quicker. `lookedAt` in `blocks.ts` works out whole houses only to know how wide and how high they are.
 4. Then: town walls, villages along one street, and the 60 large buildings in the table `landmarks`, which lies in `docs/handoff/lab/houses`, such as temples, churches and mosques. A town without its large buildings is the biggest thing that is still missing.
 

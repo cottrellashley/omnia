@@ -12,4 +12,4 @@ On 29 December 2026.
 
 **What is still missing.** The page says "The Earth" over a town, and the town has no name in the picture. Of two towns with one name in one part of the world only the larger one is found.
 
-Decision note: [0266](../decisions/0266-towns-can-be-looked-for.md).
+Decision note: [0268](../decisions/0268-towns-can-be-looked-for.md).
