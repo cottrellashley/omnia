@@ -1,6 +1,6 @@
 # Handing on: a typical town at any place and any date, with its streets and houses
 
-State of 29 December 2026, 12:20 UTC. For an agent or a person who has nothing but this repository. Read [AGENTS.md](../../AGENTS.md) first.
+State of 29 December 2026, 13:50 UTC. For an agent or a person who has nothing but this repository. Read [AGENTS.md](../../AGENTS.md) first.
 
 ## What the owner wants
 
@@ -58,14 +58,15 @@ A plot is built on once the town has come there. Then one house follows another.
 - The yards of dense towns have no gardens. From Egypt to Japan they are bare ground until 1950. Elsewhere they show the ground of the town, which is mostly short grass, and people paved many of them.
 - The middle of a town in Australia in 1900 has small free houses on very wide streets. The tables have no terraces and no shops for that region and time yet.
 - A house whose yard has another number of corners than its outline still has one roof with a hole in it.
-- 67 towns cannot be found by the search, because a larger one of the same name stands in the same part of the world, as with Columbus and Portland. The table does not say in which country a town lies.
-- Some towns of the table end where the list of people ends, and not where people left. Petra is gone by the year 1, and stood at its height a hundred years later. The list of towns that are written down by hand is the place to mend one ([famous.csv](lab/towns/famous.csv)).
+- Some 80 towns cannot be found by the search, because a larger one of the same name stands in the same part of the world, as with Columbus and Portland. The table does not say in which country a town lies. The name of a great town near by would tell them apart.
+- Some towns of the table end where the list of people ends, and not where people left. Petra and Leptis Magna did, and are mended. The list of towns that are written down by hand is the place to mend another ([famous.csv](lab/towns/famous.csv)).
 
 ## How to run it
 
 - [above.ts.txt](towns/above.ts.txt) draws towns from above as plans, in a second or two each. `SEED=7` before it gives other towns of the same sort. This is the quickest way to see what a change of the recipe does. [eight-towns.txt](towns/eight-towns.txt) has the words for eight of them.
 - [fits.ts.txt](towns/fits.ts.txt) goes through all of the real towns in half a minute. It says which of them have a plan that was made for something else, which plans each region gets in which time, and which houses are built near the middle of its towns in any year. **Run it after each change of the recipe.** Ten pictures of towns looked right while 443 towns were wrong.
 - [bare.py](lab/towns/bare.py) holds the table of towns against 418 well-known ones, each in a year in which it stood at its height, and prints those that are bare. It takes some seconds.
+- [names.py](lab/towns/names.py) puts the other names of the towns into the table, out of [other-names.csv](lab/towns/other-names.csv). It runs after `true_places.py`, and says which hash the recipe has to give then.
 - `npm run look` draws the finished pictures, as above.
 - [pages.ts.txt](towns/pages.ts.txt) makes the real pages of a town, times them, reads them back and draws them. It was written before the net of the covers changed its border, so mend it first.
 - [town3d.ts.txt](towns/town3d.ts.txt) puts one town into a small world of its own for the real engine.
@@ -87,7 +88,7 @@ Copy a script to a file with the ending `ts` outside the repository, and call it
 - **A plan may say how its streets lie to the compass,** as `turned: 0`. Cities in China, Japan and on the Indus do. A town goes by the plan of its middle, and strays from that by up to 4 degrees. All others lie any way, by chance.
 - **Everything is worked out on the flat sheet of the town, in metres.** On the frame of a tile, north is turned, and walls came out on the wrong side.
 - **One pattern of streets for all towns looked wrong.** A town has quarters, each with a plan of the time when the town came there. So an old middle winds and the newer edge is straight.
-- **Half of the towns that a visitor looks for first were not there.** The table came out of lists that count people, so Pompeii, Palmyra, Karakorum and Machu Picchu were missing. 220 such towns are written down by hand now, in [famous.csv](lab/towns/famous.csv) ([D-0264](../decisions/0264-a-town-may-end-within-a-year.md)). If one is missing or stands wrong, add a line there, run [true_places.py](lab/towns/true_places.py) and write the new hash into `content/cosmos/known-ground.yaml`.
+- **Half of the towns that a visitor looks for first were not there.** The table came out of lists that count people, so Pompeii, Palmyra, Karakorum and Machu Picchu were missing. 220 such towns are written down by hand now, in [famous.csv](lab/towns/famous.csv) ([D-0264](../decisions/0264-a-town-may-end-within-a-year.md)). If one is missing or stands wrong, add a line there, run [true_places.py](lab/towns/true_places.py) and then [names.py](lab/towns/names.py), and write the new hash into `content/cosmos/known-ground.yaml`.
 - **A town that ended had houses and no streets in its last years.** The ground is told for 25 years at once, as it lies in their middle, and in the middle of the years 75 to 100 there was no Pompeii any more. Now the ground of such a town is told as it lay on its last day (`dayToTell` in `ground.ts`). The empty streets then stay to the end of the 25 years. The villages between the fields are left out of that, because each gives way to the next one in the same place. No test had seen it, and one picture showed it.
 - **New towns ask for new rules.** The first Maya towns of the table had the straight streets of Teotihuacan, and Machu Picchu had huts of palm leaves, because no month is cold in the Andes and the houses of the Andes asked for a cold one. So whoever adds towns to the table draws some of them.
 - **Free houses on crooked plots overlapped.** They stand square to their street now, by what the plot has room for.
