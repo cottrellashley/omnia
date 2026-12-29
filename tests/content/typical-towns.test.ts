@@ -5,7 +5,7 @@ import type { Climate } from '../../contract/climates.ts';
 import { isInside } from '../../contract/footprints.ts';
 import type { KnownGround } from '../../contract/known-ground.ts';
 import { STAYS_A_PAGE, STEPS_ACROSS } from '../../contract/lives.ts';
-import { LAYERS_A_LEVEL, LAYERS_FROM, MOST_COVERS } from '../../contract/made.ts';
+import { daysOfTowns, LAYERS_A_LEVEL, LAYERS_FROM, MOST_COVERS } from '../../contract/made.ts';
 import { contentIn, unpacked } from '../../contract/page-file.ts';
 import type { TypicalSet } from '../../contract/pages.ts';
 import type { Pair } from '../../contract/places.ts';
@@ -806,6 +806,29 @@ describe('no street in any part of the world and any age is a lawn', () => {
       }
     }
     expect(wrong).toEqual([]);
+  });
+});
+
+describe('a town that came to a sudden end has its streets for as long as it has houses', () => {
+  /** A town that was buried in the year 79, a few years after its pages begin, and one that burned down late in theirs. */
+  const ENDS = [79, 97] as const;
+  test.for(ENDS)('in the year %i', (end) => {
+    const told: Told = {
+      ...(TOWNS.Rome as Told),
+      at: [14.487, 40.75],
+      grew: grew([-599, 40], [-200, 400], [end, 440], [end + 1, 0]),
+      year: 70,
+    };
+    const here = hereOf(told, 11);
+    const middle = townOf(here, RADIUS).wayOf([60, 40]);
+    for (let year = 60; year < 130; year += 1) {
+      const { from, to } = daysOfTowns({ day: dayOf(year), nanoseconds: 0 }, 1);
+      const ground = townsOnGround(rules, { from, to, all: [here] }, RADIUS);
+      const isLivedIn = reachOn(here, dayOf(year)) > 0;
+      if (isLivedIn) expect(ground.isInTown(middle), `${year}`).toBe(true);
+      // The streets are left for the rest of the days of one page, and no longer.
+      if (from > dayOf(end + 1)) expect(ground.isInTown(middle), `${year}`).toBe(false);
+    }
   });
 });
 
