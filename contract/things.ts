@@ -1,5 +1,6 @@
 import { type Effect, effect } from './effects.ts';
 import { type Evidence, evidenceFor } from './evidence.ts';
+import { type FillsFrom, type FillsInRecipe, fillsInRecipe, fillsOf, madeOfOnce } from './filled.ts';
 import { type Growth, type GrowthInRecipe, growthInRecipe, growthOf } from './growth.ts';
 import { type Id, id } from './names.ts';
 import { type OwnFrame, type OwnFrameInRecipe, ownFrame, type Place, place } from './places.ts';
@@ -36,6 +37,11 @@ export interface Thing {
   /** Which of its states that is in. Without this, it is in the first one of its record. */
   readonly state?: string;
   /**
+   * What fills it wherever none of its parts lies, in order of date: the young universe is a glow of plasma, and later it is
+   * thin gas. It stands in the place of `material` where that changes.
+   */
+  readonly filledWith?: readonly FillsFrom[];
+  /**
    * What it turned into when it ended. From then on, a view of it shows that in its place. Without this, the view stays
    * where the thing was, and shows what lies round it.
    */
@@ -59,7 +65,7 @@ export interface ThingInRecipe extends Omit<Thing, 'frame'> {
 }
 
 export function thing(terms: Terms): Reader<ThingInRecipe> {
-  const fields = record<Omit<ThingInRecipe, 'flow' | 'reach'> & CountedFromTheStart>({
+  const fields = record<Omit<ThingInRecipe, keyof CountedFromTheStart> & CountedFromTheStart>({
     id: { field: 'thing', reader: id },
     names: names(terms),
     life: life(terms),
@@ -69,6 +75,7 @@ export function thing(terms: Terms): Reader<ThingInRecipe> {
     frame: optional(ownFrame(terms), {}),
     material: optional(name),
     state: optional(name),
+    filledWith: optional(fillsInRecipe(terms)),
     becomes: optional(id),
     rank,
     flow: optional(stepsInRecipe(terms)),
@@ -82,16 +89,19 @@ export function thing(terms: Terms): Reader<ThingInRecipe> {
       'frame',
       'material',
       'state',
+      'filled with',
       'becomes',
       'effects',
     ),
     account: optional(name, terms.account),
   });
-  return andThen(fields, ({ flow, reach, ...thing }, given) => {
+  return andThen(fields, ({ flow, reach, filledWith, ...thing }, given) => {
     const { start } = thing.life;
+    madeOfOnce({ ...thing, filledWith }, given);
     return {
       ...thing,
       ...(reach && { reach: growthOf(start, reach, under(given, 'reach')) }),
+      ...(filledWith && { filledWith: fillsOf(start, filledWith, under(given, 'filled with')) }),
       ...(flow && { flow: flowOf(start, flow, under(given, 'flow')) }),
     };
   });
@@ -100,6 +110,7 @@ export function thing(terms: Terms): Reader<ThingInRecipe> {
 /** What a recipe may count from the start of the thing. */
 interface CountedFromTheStart {
   readonly reach?: GrowthInRecipe;
+  readonly filledWith?: FillsInRecipe;
   readonly flow?: readonly StepInRecipe[];
 }
 

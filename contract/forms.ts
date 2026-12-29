@@ -42,6 +42,9 @@ export interface Surface {
   readonly wide?: number;
 }
 
+/** How something level looks that goes on past what is told of it. Nothing shows through it, and it gives no light. */
+export type Ground = Pick<Surface, 'wash' | 'rough' | 'look' | 'wide'>;
+
 /** The numbers of a surface that a recipe may leave out. */
 const PLAIN = { rough: 0.5, clear: 0, glow: 0 } as const;
 
@@ -58,6 +61,9 @@ export const surface = {
   look: optional(name),
   wide: optional(metres),
 } as const;
+
+const { wash, rough, look, wide } = surface;
+export const ground: Reader<Ground> = record<Ground>({ wash, rough, look, wide });
 
 /** How long something is along each axis, in words that say of what. */
 export function sides(words: string): Reader<Point> {

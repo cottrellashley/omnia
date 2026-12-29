@@ -85,6 +85,11 @@ export interface Cut {
    * surface lies a hair over the face, so that nothing of the block is seen. What lies in no surface has none of this.
    */
   readonly sunk?: number;
+  /**
+   * How far above that the surface lies for now, in widths, where the sample tells itself how it looks. A heap then stays
+   * under a ground that looks like it, until its things are large enough to be told.
+   */
+  readonly lifted?: number;
   /** How far from the middle of the face the surface takes on the fine look of the sample, in widths. */
   readonly spread?: number;
   /** How far the face still shows the light that the surface has at each place, and not its mean. */

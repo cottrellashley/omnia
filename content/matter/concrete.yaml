@@ -1,5 +1,11 @@
-# A piece of concrete, 34 mm long and 28 mm deep, cut out of the outer face of a wall or a pavement: stones and sand in grey
-# cement, with small round holes where air has been. All of it was arranged by eye.
+# A piece of concrete, 34 mm long and 28 mm deep, cut out of the outer face of a wall or a pavement. Stones and sand of many
+# sizes lie packed in grey cement: limestone, granite, dark trap, quartz and brown sandstone. Its upper side was cast against
+# a board. So a skin of cement lies over the stones there, with round holes where air has been. Its other sides have been
+# sawn, and there the stones are cut through.
+#
+# Stone and sand take up 60 to 75% of the room in concrete, water 14 to 21%, cement 7 to 15%, and air up to 8%. Which rocks
+# there are, how large the stones are and how they lie was arranged by eye. So this is one piece of many, and no wall that
+# anybody has touched.
 #
 # The way on leads into a grain of sand in its face. That is quartz, as in granite.
 specimen: block:matter/concrete/block
@@ -15,8 +21,8 @@ pieces:
       - block: { box: [1.72e-2, 1.42e-2, 1.2e-2], worn: 7e-4, broken: 2e-3, seed: 11 }
         wash: "#a19b90"
         rough: 0.92
-        look: fired
-        wide: 2.2e-3
+        look: poured
+        wide: 1.0e-3
   - name: grain of quartz
     made of:
       - {
@@ -51,4 +57,11 @@ pieces:
         }
     copies: [{ places: [{ at: [0.002, -0.0007, 0.01178] }] }]
 evidence:
-  - { source: block:matter/source/by-eye, sure: example }
+  - { source: block:matter/source/mixing-of-concrete, sure: example }
+---
+source: block:matter/source/mixing-of-concrete
+title: "Design and Control of Concrete Mixtures. Chapter 1, Fundamentals of Concrete"
+by: Steven H. Kosmatka, Beatrix Kerkhoff and William C. Panarese
+link: https://pdhonline.com/courses/c590/Fund%20Conc%20pca%20chap%201.pdf
+licence: "© Portland Cement Association. Facts only"
+credit: Kosmatka, Kerkhoff and Panarese 2002, Portland Cement Association, EB001, 14th edition, chapter 1

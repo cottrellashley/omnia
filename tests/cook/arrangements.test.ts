@@ -250,6 +250,59 @@ describe('a crowd', () => {
   });
 });
 
+describe('dots on what repeats', () => {
+  /** The copies of a ball with dots round it, and of a ball alone. */
+  const both = async (arrangement: string) => {
+    const ball = '{ ball: { radius: 0.001 }, wash: "#808080" }';
+    const dots = '{ dots: { count: 5, within: 0.01, pixels: 1, seed: 3 }, wash: "#808080", glow: 1 }';
+    const [alone, dotted] = await Promise.all([
+      laidOutOnPage(`\n  - made of: [${ball}]\n    copies: [${arrangement}]`),
+      laidOutOnPage(`\n  - made of: [${ball}, ${dots}]\n    copies: [${arrangement}]`),
+    ]);
+    return [alone, dotted] as const;
+  };
+
+  test.each([
+    ['a crowd', '{ crowd: { count: 7, box: [0.5, 0.4, 0.3], apart: 0.05, within: 0.8 } }'],
+    ['a frame', '{ lattice: { steps: [[0.3, 0, 0], [0.1, 0.25, 0], [0, 0, 0.2]], within: 0.7 } }'],
+  ])('%s: each copy that the chip would repeat is there by itself, and no other', async (_, arrangement) => {
+    const [alone, dotted] = await both(arrangement);
+    const [repeat] = alone.entry.pieces.map(({ repeat }) => repeat);
+    if (!repeat) throw new Error('Without dots the chip repeats it.');
+    expect(dotted.entry.pieces[0]?.repeat).toBeUndefined();
+    const { steps, counts, within } = repeat;
+    const [first = [], second = [], third = []] = counts.map((count) => {
+      return Array.from({ length: 2 * count + 1 }, (_, nth) => nth - count);
+    });
+    const byChip = first
+      .flatMap((a) => second.flatMap((b) => third.map((c) => [a, b, c] as const)))
+      .flatMap((times) => {
+        return places(alone.copies).map((at): Point => {
+          const [x, y, z] = [0, 1, 2].map((axis) => {
+            const shift = steps.reduce((sum, step, nth) => {
+              return sum + (step[axis] as number) * (times[nth] as number);
+            }, 0);
+            return (at[axis] as number) + shift;
+          });
+          return [x, y, z] as Point;
+        });
+      })
+      .filter((at) => away(at, ORIGIN) <= within);
+    expect(byChip.length).toBeGreaterThan(40);
+    const sorted = (points: readonly Point[]) => {
+      return points.map((point) => point.map((at) => (Math.round(at * 1e4) + 0) / 1e4).join(' ')).sort();
+    };
+    expect(sorted(places(dotted.copies))).toEqual(sorted(byChip));
+  });
+
+  test('more of them than a page holds is refused in plain words', async () => {
+    const wide = '{ crowd: { count: 100, box: [0.2, 0.2, 0.2], apart: 0.01, within: 1 } }';
+    await expect(both(wide)).rejects.toThrow(
+      /has dots and goes on for \d+ copies, and a specimen holds 4096 at most\. Lay out fewer, or let "within" end closer to the middle\./,
+    );
+  });
+});
+
 test.each([
   [
     'a crowd inside of a ring',

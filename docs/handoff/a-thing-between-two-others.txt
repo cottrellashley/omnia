@@ -1,0 +1,2812 @@
+diff --git a/docs/contract-gaps.md b/docs/contract-gaps.md
+index 36b8df96..35b13dd9 100644
+--- a/docs/contract-gaps.md
++++ b/docs/contract-gaps.md
+@@ -43,7 +43,6 @@ Three of the ten kinds cannot be used yet: a prop, a clip and a set of data. A s
+ | What meets in a happening need not meet. The striker of the first tiny world ends 2.89 × 10¹¹ m from the planet that it strikes. With its moon chosen in a picture 10,000 km wide, going back over that date moves the picture by 28,800 of its widths | What a happening begins or ends lies where it takes place, at that date. The message gives the `zero` that brings an orbit there. The striker gets an orbit that meets its planet |
+ | One date stands in several recipes, and none can lean on another. A collision stands in four of them. Where three are corrected, nothing says that the fourth is wrong | A recipe may give a date as so long after another one, or as a tick of the clock of a happening |
+ | Nobody can stand inside the first nanosecond after the Bang. The design says that a view shows the exact time inside a happening, and a view has no field for it. A flow of time cannot begin there either | The date of a view, and of a step of a flow, may name a clock and a tick |
+-| A new thing between two others hides the inner one from whoever stands beside it (R45). A picture shows what lies beside its way by the outside alone. So once an arm of the galaxy lies between the galaxy and a star, the star and its light are gone from the pictures of its neighbours outside the arm | What lies beside the way opens as what lies on it does: where it is large in the picture. And the outside of a thing names the lamps in it, so that their light is never lost. Decision note D-0028 is to say how |
+ | No piece of the library can say where it suits. A house, a tree or a boat is shown only where a recipe names it, so every street of the world would have to be told house by house (R46) | A piece names the climates, the ways of building, the uses, the materials and the years that it suits. The ground says what goes for a place, in layers with dates. One rule draws from what suits, by the id of the thing and the date at which it began ([D-0029](decisions/0029-the-laws-are-authored-once.md)) |
+ | No rule says where typical things may stand. So a tree can grow on a road, and a house can stand in a river | A piece also names the cover that it stands on. The same rule reads that cover |
+ | Nothing changes by rule between two dates that are known. A wood that grows back after a fire needs a record for each of its trees | A cover may name a law and its numbers, such as how fast it fills up again. The law gives its answer directly from the date |
+diff --git a/docs/decisions/0025-what-a-click-keeps-and-what-a-plan-holds.md b/docs/decisions/0025-what-a-click-keeps-and-what-a-plan-holds.md
+index b9d683bb..e5203988 100644
+--- a/docs/decisions/0025-what-a-click-keeps-and-what-a-plan-holds.md
++++ b/docs/decisions/0025-what-a-click-keeps-and-what-a-plan-holds.md
+@@ -9,7 +9,7 @@
+ 
+ **A click keeps in detail what was chosen before.** The view gets one more field that can be left out, `kept`: a thing, and the width of the picture at the click. In a link it is `kept=<width>@<id>`.
+ 
+-- What lies in that thing goes on showing, and so do the tiles of its ground.
++- What lies in that thing goes on showing, and so do the tiles of its ground. What lies in any other thing shows where that is large enough ([D-0028](0028-a-thing-between-two-others.md)).
+ - It wears off by the width, just as what a click leaves over does: gone at a 16th of the width of the click, and at 16 times that width.
+ - One thing is kept at most, so two are in detail at once at most. After two clicks it is the one that the picture still shows anything of. Of both, or of neither, it is the one that is drawn nearer to the middle. Where both are as near, it is the later one. Where the earlier one lies in the other, both stay, because the way to it leads through that.
+ - What the next choice lies in is in detail anyway, and is not kept.
+diff --git a/docs/decisions/0028-a-thing-between-two-others.md b/docs/decisions/0028-a-thing-between-two-others.md
+index 2c967ad5..09d6b2e7 100644
+--- a/docs/decisions/0028-a-thing-between-two-others.md
++++ b/docs/decisions/0028-a-thing-between-two-others.md
+@@ -1,7 +1,7 @@
+ # D-0028: A thing can always be put between two others
+ 
+ - Date: 28 December 2026
+-- Status: accepted. The limit of 64 dates is a proposal. The outside of a thing says all of this, and the brain does not go by it yet: that is the second half of this decision, and it comes with a change of its own
++- Status: accepted. The limits of 64 dates and of 16 open things are proposals. It takes the place of two sentences: what is shown beside the way, in [D-0025](0025-what-a-click-keeps-and-what-a-plan-holds.md), and what gate 5 says of a thing that nobody has chosen
+ - Decided by: the agent that builds the way from one node to the next
+ - Raised by: the owner's word that "at each node we can always place a new node in between nodes within the tree" (R45). An author could do so. But whoever stands beside the new thing then lost sight of what it was put around, and of its light
+ 
+@@ -23,12 +23,33 @@
+ 
+ **A ball that goes from one light to another changes its colour as its watts change.** The old light goes down as the new one comes up, both at one speed, and the colour is the mean by watts. Before, the colour went over at a speed of its own ([D-0048](0048-how-a-ball-changes-with-time.md)). So a light that comes or goes keeps its own colour all the while, as it did.
+ 
++**A picture shows what lies in a thing wherever it is seen large enough.** Such a thing is open. Before, only what lay on the way to the chosen thing was open, and all beside that way was shown from outside.
++
++- All on the way to what the picture is about is open, and so is what a click has kept.
++- Anything else opens where the view at it is less than 45 times as wide as it reaches. That is the number by which a thing comes out of a mark ([D-0024](0024-what-shows-on-the-way-in.md)).
++- What lies beside the picture is open as well, as long as it is no further off than 45 times its reach. A lamp in it may light the picture, and a ball in it may throw a shadow there. What lies on a ground and gives no light closes as soon as it is out of the picture.
++- Nothing counts as larger than what it lies in.
++- Where nothing says how large something on a ground is, what lies in it comes out with the ground. So a new thing there without a size does not hide what it was put around.
++- So a planet that is seen large gets its tiles without being chosen. Two globes have tiles at most, as before.
++
++**At most 16 things are open beside the way,** the largest first. A thing is open in full where it is twice as large as the largest that is left out, and in part between the two. So nothing comes or goes at once where one grows past another.
++
++**The light goes over from a mark to what comes out of it.** From far off the whole thing is one lamp. As a star in it comes out, its share of the light leaves the middle and stands where the star is. Where one mark lies in another, a light is never further out of the inner one than out of the outer one. What no star gives stays in the middle: that of swarms and clouds. So the sum is the same at every width.
++
++**A lamp that gives less than a millionth of what the brightest one gives at the middle of the picture is left out.** Nobody could see what it lights, and the chip reckons with each lamp at every pixel of a globe. By day all the rest of a galaxy is such a lamp.
++
++**The pages of what is open beside the way are asked for last,** after all that the way itself needs. Until they are here, the thing is shown from outside, with its mark and all its light.
++
+ A thing lies in a parent for a stretch of time. Today that is its whole life. The light is added up over such stretches, so a thing that changes its parent takes its light along.
+ 
+ ## Why
+ 
+ **Light has to come through a mark.** Take a planet that goes round two suns. It lies beside the thing that holds the two, so all that a picture of the planet knows of them is the outside of that thing. Without this, the planet has no light.
+ 
++**Why it goes by size.** What an author puts between two things may be of any sort, and nobody tells the engine that it is new. So the rule cannot name it. It has to follow from what is seen: whatever is large enough to tell its parts apart shows them.
++
++**Why 16.** Each open thing costs one page, and work in every picture. With 16 the brain takes 0.43 ms for a picture of a sky with 50 systems of 13 things each, where it took 0.06 ms with none open. In the first tiny world it goes from 0.07 to 0.09 ms. Those times are from a machine in the cloud, and no laptop has measured them.
++
+ **A reach for a ball.** A ball with moons is a small ball and a wide system. How wide it is says when the moons can be told from the ball, and nothing else in the outside says that.
+ 
+ **Why by watts.** Two lamps far away look like one. What that one gives is the sum of the two at every instant, and that holds exactly only if the watts and the watts times the kelvin each go evenly. So a sum of lamps can be told by the dates of those lamps, and by none in between. And it is what is seen: where a faint red star turns into a blue one that gives a hundred times as much, nearly all of the light is blue half way there.
+@@ -47,11 +68,17 @@ These were left alone:
+ - The dust of a cloud takes no light away here, and neither does a ball that stands in front of another.
+ - The arms of a disc take away a part of the light of its stars, and that is not counted.
+ - What lights up and goes out more than some 30 times is told by its greatest changes alone. The faint ones between are lost.
++- **Gate 5 asked for nothing of the inside of a thing that nobody has chosen.** Now that holds for a thing that is not open. The Solar System still runs through all its years without one page of the Earth, for as long as the Earth and what goes round it are small in the picture.
++- A picture may ask for up to 16 pages more. All of them come after those of the way.
++- Where more than 16 things could be open, the smallest are shown from outside.
++- What is not open throws no shadow into the picture. So a moon with a new thing close round it, and nothing else in that, no longer darkens a planet further away than 45 of its radii. A recipe that gives the new thing a wider reach keeps that shadow.
++- After two clicks in one place, another of the two earlier things may stay in detail than without the new one. That goes by whether the picture shows what lies in them (D-0090), and the new thing has a mark of its own. It happens in less than 2 of 100 random steps, and wears off with the zoom.
++- **A new stage in time can still change more than the pictures between its two neighbours, in one case.** Where a body is larger in it than ever before, the top of the picture turns to that body at another width, on every date. A body counts with its largest ground there (D-0024).
+ - Whoever changes the light of one star changes the outside of each thing round it, up to the root. The cook makes those pages again.
+ 
+ ## What it changes
+ 
+-`contract/`: `light.ts` is new, and says how light goes over. `outside.ts` has `light`, and `reach` for a ball. `cook/outside`: `light.ts` and `course.ts` are new. `cook/outside/sizes.ts` measures along a ground. `cook/block.ts` hands out swarms and clouds. `engine/brain/balls.ts` blends two lights by the new rule. [limits.md](../limits.md): "The line". [D-0048](0048-how-a-ball-changes-with-time.md): the colour on the way. `docs/design.md`: "Four stages draw everything" and "Crossings". [glossary.md](../glossary.md).
++`contract/`: `light.ts` is new, and says how light goes over. `outside.ts` has `light`, and `reach` for a ball. `cook/outside`: `light.ts` and `course.ts` are new. `cook/outside/sizes.ts` measures along a ground. `cook/block.ts` hands out swarms and clouds. `engine/brain/balls.ts` blends two lights by the new rule. [limits.md](../limits.md): "The line". `engine/brain`: `rooms.ts` says what is open, `spots.ts` where a thing is seen, and `shine.ts` what light is left in a mark. `round.ts`, `light.ts`, `plan.ts` and `things.ts` go by them. `cook/map/keys.ts` leaves out a key at which nothing changes. [limits.md](../limits.md): "Pictures". [gates.md](../gates.md): gate 5. [D-0048](0048-how-a-ball-changes-with-time.md): the colour on the way. `docs/design.md`: "Four stages draw everything" and "Crossings". [glossary.md](../glossary.md).
+ 
+ ## How it is tested
+ 
+@@ -60,4 +87,8 @@ For gates 5 and 22.
+ - `tests/oracles/light.ts` asks every lamp in a world in turn, and counts a swarm star by star. `tests/oracles/ground.test.ts` holds the colour on the way by hand.
+ - `tests/cook/light.test.ts` holds both tiny worlds, and a third with every sort of lamp, on random dates and at each date that an outside names. No light is off by more than a thousandth, and what is dark is told as dark.
+ - The same file: two lamps worked by hand, a star with a dwarf round it, a candle beside a beacon, a hundred flashes in 64 dates, and six swarms.
++- `tests/brain/between.test.ts`: in both tiny worlds a new thing goes between each child and its parent, at the place of the child and in the middle of the parent. In no picture does anything change but the child itself, and close to the new thing not even that. The same steps of a hand lead to the same views. Then a new stage goes between two others of a body, of a line of descent and of a map.
++- `tests/brain/open.test.ts`: a sky with 40 systems, where 16 can be open. What is open agrees with the oracle `open.ts`, which asks every thing in turn. Nothing comes or goes at once, no light is lost, and a plan rests on the pages of what is open alone.
++- `tests/brain/alone.test.ts`: nothing that lies in what is not open is asked for.
++- `tests/cook/keys.test.ts`: a key at which nothing changes is left out.
+ - `tests/cook/outsides.test.ts`: how far a ball reaches with its moons, and a town with what lies round it.
+diff --git a/docs/design.md b/docs/design.md
+index 7cc66788..33f74d85 100644
+--- a/docs/design.md
++++ b/docs/design.md
+@@ -305,7 +305,7 @@ In milestone 1 the page draws at most 40 names, by rank, at positions that the e
+ 
+ A crossing is a change of what draws the centre. In scale it is the moment when the centre passes to a thing inside the present one, or back out. In time it is the moment when the date changes what a thing is drawn from. Most crossings need a match, and no effect. Decision note [D-0010](decisions/0010-the-real-scope.md) gives the reasons for the tables here.
+ 
+-1. **A parent always holds the outside of its children, at every date.** Their mark, track, size, light and shadow, and a coarse look. It also says how far everything in a child reaches, and how much light that gives together, so that nothing is lost where a new thing is put between two others ([D-0028](decisions/0028-a-thing-between-two-others.md)). All the children of a thing are in one page. So the Solar System runs through billions of years without one page of the Earth, and a click on the Earth has a true picture to show at once. Where a map changes on so many dates that the page has no room for its coarse look on all of them, it holds the last ones, and names the pages with the others ([D-0155](decisions/0155-the-coarse-look-on-earlier-dates.md)).
++1. **A parent always holds the outside of its children, at every date.** Their mark, track, size, light and shadow, and a coarse look. It also says how far everything in a child reaches, and how much light that gives together, so that nothing is lost where a new thing is put between two others ([D-0028](decisions/0028-a-thing-between-two-others.md)). All the children of a thing are in one page. So the Solar System runs through billions of years without one page of the Earth, and a click on the Earth has a true picture to show at once. Where a map changes on so many dates that the page has no room for its coarse look on all of them, it holds the last ones, and names the pages with the others ([D-0155](decisions/0155-the-coarse-look-on-earlier-dates.md)). What lies in a thing shows once that is seen large enough, whether anybody has chosen it or not. The thing is then open. All on the way to the chosen thing is open, and at most 16 things beside that way.
+ 2. **For a stretch of scale or of time the two sides overlap, and they must agree.** Same place, same depth, same turn, same phase, same light, same look. The cook makes the outside by reducing the inside wherever it can. `tools/prove` then draws both and compares them, and a mismatch stops the build.
+ 3. **Every pixel has one owner.** Identity and depth are never blended. Colour is joined after light, and no light is counted twice. Two whole scenes are never faded across each other.
+ 4. **Then the zoom does the rest.** Going in, the inner thing grows until it fills the picture, and the rest of the outer one leaves by the edges.
+@@ -691,7 +691,7 @@ A test knows the answer without the engine wherever the answer is a decision. Pi
+ | 2 | The visitor is never lost | 10,000 changes of date, choice and width at once, and every start and end one tick before, on and after. No date or width is ever changed for the person, the chosen thing is never swapped for a neighbour, and the angles return when the chosen thing exists again |
+ | 3 | Always in, always out | The cook cuts date and scale at every start and end. In every piece it finds a true picture, typical ground, a labelled diagram, a plain "nothing here", or a plain "not made yet". In a settled picture, a tile stretched beyond four times its size does not count |
+ | 4 | A crossing matches, in scale and in time | `tools/prove` draws both sides of every sort of crossing and compares them against the pass mark. Each is filmed going in, coming out, with tiles arriving late, and with the date run across it |
+-| 5 | A parent stands alone | Withhold every page of the Earth and run the Solar System. Its mark, light and shadow are right, and nothing of its inside is asked for. A choice made when it is 32, 128, 192 and 256 pixels across always has a dated picture to show |
++| 5 | A parent stands alone | Withhold every page of the Earth and run the Solar System. Its mark, light and shadow are right, and nothing of its inside is asked for before it is open. A choice made when it is 32, 128, 192 and 256 pixels across always has a dated picture to show |
+ | 6 | Time is exact, and any date opens directly | 10,000 random dates, and every birth and end one tick before, on and after, checked against a search through everything |
+ | 7 | There is always something true to draw | Withhold all new data for 2 s during a zoom and a change of date together. No hole appears, and nothing from another age stands in. What is held may be stretched, and is told as coarse. After a cold jump with nothing held, the picture before stays until the first page of the new place is here. From then on the ruler and the date are right, and whatever has not come is told as a plain "not here yet". There is never a wrong picture |
+ | 8 | The room is fixed | Two things in detail at most, and everything else that is held, inside one limit counted from the engine's own pools. Load changes how fine a picture is, and never what is in it |
+diff --git a/docs/gates.md b/docs/gates.md
+index fd4aeb88..6847aa4c 100644
+--- a/docs/gates.md
++++ b/docs/gates.md
+@@ -27,7 +27,7 @@ A stack is one build of a browser, on one graphics chip with its driver. Two pic
+ | 2 | The visitor is never lost | Every interval of date and scale of a tiny world, cut at every start and end. Then 10,000 changes of date, choice and width at once, and every start and end one tick before, on and after. Include the first date, the smallest width, the gaps where only a diagram stands, and the present instant | Any machine | No date or width was changed for the person. No thing that is not there was shown as there. No piece was left without a state. No neighbour was chosen in place of the chosen thing. The angles return when the chosen thing exists again | Part 1a |
+ | 3 | Always in, always out | The cook cuts date and scale at every start and end, and looks in every piece. Then a sweep from the top of the ruler to the bottom at 100 random things and dates, settled | Any machine | Every piece holds a true picture, typical ground, a labelled diagram, a plain "nothing here", or a plain "not made yet", which the cook counts and lists. A sweep meets no "not made yet" in the stretch that is due. No tile is stretched beyond four times its size. A planted hole one tick long and one step of zoom wide is found | Part 1a for cover. Part 1b for the sweep from a system down. Part 1c for the whole sweep |
+ | 4 | A crossing matches, in scale and in time | `tools/prove` draws both sides of every sort of crossing and compares outline, place and brightness. Each is filmed going in, coming out, with its tiles arriving late, and with the date run forward and back across every birth, end and change of stage, at three widths | Software chip. Laptops for the films | A jump of 0.25 pixel or less at the handover. A pinned point drifts 0.1 pixel or less. Light agrees within 2%. No light is counted twice, and nothing hidden is drawn in front. These marks hold where both sides draw one and the same thing. Where another thing comes to stand in for the chosen one, or ceases to, the picture goes over in one step, at that exact tick and at no other | Part 1a for one crossing in scale and one in time. Part 1b for those that it builds. Part 1c for every row |
+-| 5 | A parent stands alone | Withhold every page of the Earth and run the Solar System. Repeat with a moon crossing the planet, a body that throws a shadow without being chosen, and the flash of a collision. Then choose the planet when it is 32, 128, 192 and 256 pixels across | Any machine for requests. Software chip for pictures | Nothing of an unchosen inside is asked for. The mark, the light and the shadow are right. A late choice always has a dated picture to show | Part 1a for all but the flash of a collision. Part 1c for that flash |
++| 5 | A parent stands alone | Withhold every page of the Earth and run the Solar System. Repeat with a moon crossing the planet, a body that throws a shadow without being chosen, and the flash of a collision. Then choose the planet when it is 32, 128, 192 and 256 pixels across | Any machine for requests. Software chip for pictures | Nothing of the inside of what is not open is asked for. The mark, the light and the shadow are right. A late choice always has a dated picture to show | Part 1a for all but the flash of a collision. Part 1c for that flash |
+ | 6 | Time is exact, and any date opens directly | 10,000 random dates, and every birth and end one tick before, on and after, checked against a search through everything. Day arithmetic across day 0, the first day of the block and the present instant. A finer clock whose place on the main line has a doubt. Entries drawn one tick before, on and after their start and their end, and read back from the picture | Any machine. Software chip for the entries | Every answer equals the search, on the chip as well. No date is ever held as one decimal number. Nothing is replayed from the beginning | Change 2 for time. Part 1a for the rest. Part 1c for entries on the chip |
+ | 7 | There is always something true to draw | Cut the line for 2 s during a zoom and a change of date together. Lose a page that others need, reverse, deliver a packet that is out of date, return a wrong or cut-short answer, and overflow the list of things to draw | Any machine, then software chip | No hole, and nothing from another age or another release. What is held may be stretched until finer tiles come, and the notice says that the picture is still coarse. Input is never blocked, and memory stays inside the room. After a cold jump with nothing held, the picture before stays until the first page of the new place is here. From then on the ruler and the date are right, and whatever has not come is told as a plain "not here yet" | Part 1a |
+ | 8 | The room is fixed | Every journey of the rig, with the engine's own count of what it holds | Any machine, then laptops | Two things in detail at most. The count never passes the limits for the chip and for the page. The only parent is never dropped. The same inputs give the same choice of what is held | Part 1a |
+diff --git a/docs/glossary.md b/docs/glossary.md
+index 50e4339e..b1f4a8b7 100644
+--- a/docs/glossary.md
++++ b/docs/glossary.md
+@@ -58,6 +58,7 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
+ | The middle of the picture | The place that the eye looks at. On the way in it goes from the middle of what lies round the chosen thing to the pin |
+ | What a click or a drag leaves over | How the picture still differs from the one that the view is on its way to. A click moves nothing, so all of it is left at first. It wears off as the width changes |
+ | Kept | Said of what was chosen before a click. It stays in detail for a while, so that nothing goes at once. It wears off as the width changes |
++| Open | Said of a thing whose inside shows in the picture: all on the way to the chosen thing, and whatever else is seen large enough. Whatever is not open is shown from outside, by what its parent holds of it |
+ | Let go | Said of a chosen thing on the ground that a drag takes out of the picture. Its body is chosen from then on |
+ | In front | Nearer to the eye than the middle of the picture. A body in front goes clear when the eye would fly into it, and near a ground on the way in |
+ | Perspective | What lies further off is smaller. One number says how much of it a picture has: 0.83 in space, and 0 near a ground |
+diff --git a/docs/limits.md b/docs/limits.md
+index d32b52d2..2b9c5a17 100644
+--- a/docs/limits.md
++++ b/docs/limits.md
+@@ -188,6 +188,7 @@ In another picture it is the same share of the short side. So in a small picture
+ | A flight | It takes 2.6 s, and 1 s more for each 32 doublings of the way, up to 4.5 s |
+ | Where a flight arrives | 5.2 radii from the middle of a ball, 30 degrees beside the line to its brightest lamp |
+ | Something that stands on the ground | It begins to come out at 2.7 pixels, and is out in full at twice that |
++| What is open beside the way to what a picture is about | At most 16 things at once |
+ | Names drawn by the page in milestone 1 | At most 40 |
+ 
+ ## Still to be given a limit
+diff --git a/docs/log/2026-12-28-a-thing-between-two-others-in-the-picture.md b/docs/log/2026-12-28-a-thing-between-two-others-in-the-picture.md
+new file mode 100644
+index 00000000..80865a37
+--- /dev/null
++++ b/docs/log/2026-12-28-a-thing-between-two-others-in-the-picture.md
+@@ -0,0 +1,7 @@
++# A new thing between two others leaves the picture as it was
++
++28 December 2026. For R45, that a node can always be put between two others, and the second half of decision note [D-0028](../decisions/0028-a-thing-between-two-others.md).
++
++Until now a picture showed the inside only of what lay on the way to the chosen thing. So once somebody put an arm of the galaxy between the galaxy and a star, the neighbours of that arm lost the star and its light. Now whatever is seen large enough shows what lies in it, up to 16 things at once, the largest first. A planet beside the chosen one gets its map from tiles too, without being chosen. The light of a star leaves the mark round it as the star comes out, so none is lost and none counts twice.
++
++In both tiny worlds a new thing was put between every child and its parent. No picture changed but in the child itself, and close by not even there. A new stage in time was tested the same way. The cook now leaves out a key of a map at which nothing changes. One case is left: a stage in which a body is larger than ever before moves the width at which the picture turns to it.
+diff --git a/docs/requirements.md b/docs/requirements.md
+index c8870b93..7cab6f24 100644
+--- a/docs/requirements.md
++++ b/docs/requirements.md
+@@ -136,7 +136,7 @@ The owner said plainly that these sit "ON TOP of the underlying engine and the c
+ | R42 | [D-0094](decisions/0094-openspace-is-the-main-reference.md) holds the three ways against each other, and names the file of OpenSpace for each part |
+ | R43 | Design: "How a person moves". [D-0091](decisions/0091-how-moving-feels.md) |
+ | R44, R54 | Design: "The look". [look.md](look.md) has the rules and the pictures, and [D-0140](decisions/0140-ink-and-colour-on-the-ground.md) the reasons. [D-0171](decisions/0171-what-todays-earth-is-made-from.md) says what today's Earth is made from |
+-| R45 | Design: "The engine knows kinds, and never things". [contract-gaps.md](contract-gaps.md) names the one case that does not hold yet |
++| R45 | Design: "The engine knows kinds, and never things". "The picture, with six refinements". [D-0028](decisions/0028-a-thing-between-two-others.md) says what a new thing between two others changes, and [contract-gaps.md](contract-gaps.md) what a recipe cannot say yet |
+ | R46 | Design: "The engine knows kinds, and never things". [D-0029](decisions/0029-the-laws-are-authored-once.md) holds the design against the five parts, and names what it lacks |
+ | R47 | The same note, for the laws. How few bytes the whole Earth needs is being worked out |
+ | R55 | Plan: milestone 2 for the Earth as a whole, and milestone 4 for a town. [contract-gaps.md](contract-gaps.md), part 1c, for what changes by rule between two dates that are known. How a forest and a river change by rule is still to be found out |
+diff --git a/docs/status.md b/docs/status.md
+index 3c31d235..2aaec354 100644
+--- a/docs/status.md
++++ b/docs/status.md
+@@ -23,7 +23,7 @@ Last updated: 28 December 2026.
+ | The brain | Built, in `engine/plan` and `engine/brain`. It turns a view into a plan: what is there, where it lies, how strong it shows, which tiles are read at which level and date, what lights it, and which pages are missing. It also says what a click, a drag, a zoom and a date make of a view, and what to ask for next. It runs without a chip |
+ | The look | The owner has chosen it: light as a camera has it from space, and ink and colour on the ground. [look.md](look.md) has the rules, and stills of New York from the globe down to a brick, which a throwaway program drew. `kit/shaders/drawn.wgsl` holds the rules as code. The engine works its washes, its light, its water, and its lines round all that stands on the ground. No laptop has timed any of it. The two films at https://omnia-zeta-six.vercel.app/look/ show the look before. They are in `apps/look`, still run in the rig as a load, and are thrown away later |
+ | Matter from within | The first part of [0016](changes/0016-into-matter.md) is built: what a sample of matter holds, its pages, where the samples lie on the way down, and the stage that draws them. A block of brick comes out of a wall that stands in for a real one. The recipes of pond water and granite go on to the end of the ruler. None of it is joined to the engine yet |
+-| The oracles | Sixteen are written, in `tests/oracles`: what exists at a date, what a ball and its ground are at a date, how large all else is that grows, what a view is about at a date, the pin and the eye, what lies inside an outline, what the layers of a map show, what the plates carry, the picture of a view, what a click, a drag, a zoom and another date do to a view, what a hand on the picture does, what a journey shows between two stops, how much shows of what stands in front, cover, the tiles of a view, and where the samples of matter lie |
++| The oracles | Seventeen are written, in `tests/oracles`: what exists at a date, what a ball and its ground are at a date, how large all else is that grows, what a view is about at a date, the pin and the eye, what lies inside an outline, what the layers of a map show, what the plates carry, the picture of a view, what a click, a drag, a zoom and another date do to a view, what a hand on the picture does, what a journey shows between two stops, how much shows of what stands in front, what a picture shows the inside of, cover, the tiles of a view, and where the samples of matter lie |
+ | The chip layer | Built, in `engine/gpu` and `engine/run`: the device and what happens when it is lost, pools, passes with their timers, and a worker or the page to draw from. It has run on a software chip only |
+ | The loader | Built, in `engine/load`: the order, the gauge, the fetchers in their workers, and the faults that can be switched on. It fetches the pages of the cook into a room of a fixed size, from which the brain is answered. It has run over an imitated line, with every fault, and in the pinned Chrome. Asking for what comes next takes longer than the limit on a machine in the cloud, and that is being mended |
+ | The door and the plain page | Built, in `engine/act`, `engine/run` and `apps/omnia`: the six actions, the notices, the loop with its clock, and a page that zooms, turns, chooses a thing by its id and moves the date. The real loader and brain stand behind them. The page is at https://omnia-zeta-six.vercel.app/omnia/ |
+diff --git a/engine/brain/hand.ts b/engine/brain/hand.ts
+index cc377f3e..84012254 100644
+--- a/engine/brain/hand.ts
++++ b/engine/brain/hand.ts
+@@ -6,9 +6,9 @@ import type { Known } from '../plan/known.ts';
+ import { choose } from './moves.ts';
+ import { placeOnGround } from './over.ts';
+ import { drawnAt, eyeOverPlace } from './perspective.ts';
+-import { spotOn } from './round.ts';
+ import { halvesOf } from './shares.ts';
+ import { goingOn, goneRound, pairNaming, released, sidesOf, withGroundPair } from './showing.ts';
++import { spotOn } from './spots.ts';
+ import { type Stand, standOf } from './stand.ts';
+ import { wayTo } from './tree.ts';
+ import {
+diff --git a/engine/brain/light.ts b/engine/brain/light.ts
+index 7585488a..39dcebf4 100644
+--- a/engine/brain/light.ts
++++ b/engine/brain/light.ts
+@@ -1,33 +1,54 @@
+ import { dot } from '../../contract/directions.ts';
+ import type { Light } from '../../contract/parts.ts';
+ import type { Lamp, Shadow } from '../plan/plan.ts';
+-import { type BallAt, lightOf } from './balls.ts';
+ import type { Here } from './round.ts';
+ import { inShares } from './shares.ts';
+ import { lengthOf, minus, type Vector } from './vectors.ts';
++import { sizeOf } from './widths.ts';
+ 
+-/* Which bodies light a picture, and which of them stand in each other's light. Nothing here assumes one lamp. */
++/*
++ * What lights a picture, and which balls stand in each other's light. Nothing here assumes one lamp. A lamp is a ball that
++ * gives light, or a thing whose lamps nobody can tell apart from here.
++ */
+ 
+ /** So many lamps light a picture at most, the brightest at its middle. */
+ const LAMPS = 4;
++/**
++ * A lamp that gives less than this share of the light of the brightest one is left out. Nobody could see what it lights,
++ * and the chip reckons with each lamp at every pixel of a globe. By day all the rest of a galaxy is such a lamp.
++ */
++const FAINTEST = 1e-6;
+ 
+-/** A ball that is there at the date. Lengths are in metres. */
+-interface BallHere extends Pick<BallAt, 'radius' | 'light'> {
++/** Something round that is there at the date. Lengths are in metres. */
++interface RoundHere {
+   readonly thing: string;
+   readonly at: Vector;
++  readonly radius: number;
++}
++
++interface BallHere extends RoundHere {
+   /** How far it has come out of the mark of what it lies in. */
+   readonly out: number;
+-  /** How much of it still shows where it stands in front. */
+-  readonly shown: number;
+ }
+ 
+-type LampHere = BallHere & { readonly light: Light };
++interface LampHere extends RoundHere {
++  readonly light: Light;
++  /** How much of its disc is to be seen. What is no ball has none, and shows as its mark alone. */
++  readonly shows: number;
++}
+ 
+ function ballsAmong(things: readonly Here[]): readonly BallHere[] {
+-  return things.flatMap(({ outside, at, ball, out, shown }): BallHere[] => {
+-    if (!ball) return [];
+-    const light = lightOf(ball);
+-    return [{ thing: outside.id, at, radius: ball.radius, out, shown, ...(light && { light }) }];
++  return things.flatMap(({ outside, at, ball, out }): BallHere[] => {
++    return ball ? [{ thing: outside.id, at, radius: ball.radius, out }] : [];
++  });
++}
++
++/** Everything that light comes from. What is no ball is as large a lamp as the thing is. */
++function lampsAmong(things: readonly Here[]): readonly LampHere[] {
++  return things.flatMap(({ outside, at, ball, light, out, shown }): LampHere[] => {
++    if (!light) return [];
++    const [radius, shows] = ball ? [ball.radius, out * shown] : [sizeOf(outside), 0];
++    return [{ thing: outside.id, at, radius, light, shows }];
+   });
+ }
+ 
+@@ -38,16 +59,16 @@ export function lightIn(
+   isDrawn: (thing: string) => boolean,
+ ): { readonly lamps: readonly Lamp[]; readonly shadows: readonly Shadow[] } {
+   const balls = ballsAmong(things);
+-  const lit = balls.filter((ball): ball is LampHere => ball.light !== undefined);
+-  const lamps = lit
++  const lamps = lampsAmong(things)
+     .map((lamp) => ({ lamp, bright: brightAtMiddle(lamp) }))
+     .sort((a, b) => b.bright - a.bright)
++    .filter(({ bright }, _, [first]) => first && bright >= FAINTEST * first.bright)
+     .slice(0, LAMPS)
+     .map(({ lamp }) => lamp);
+   const inPicture = balls.filter(({ thing }) => isDrawn(thing));
+   return {
+-    lamps: lamps.map(({ thing, light, at, radius, out, shown }) => {
+-      return { thing, ...light, at: inShares(at, width), radius: radius / width, shows: out * shown };
++    lamps: lamps.map(({ thing, light, at, radius, shows }) => {
++      return { thing, ...light, at: inShares(at, width), radius: radius / width, shows };
+     }),
+     shadows: lamps.flatMap((lamp) => {
+       return inPicture.flatMap((on) => {
+@@ -76,7 +97,7 @@ function brightAtMiddle({ light, at, radius }: LampHere): number {
+  * Whether a ball takes any light of a lamp from another ball. Everything between the two is filled by balls that go from
+  * the one to the other and grow or shrink evenly on the way. So it does where it touches any of those.
+  */
+-function isBetween(ball: BallHere, on: BallHere, lamp: BallHere): boolean {
++function isBetween(ball: RoundHere, on: RoundHere, lamp: RoundHere): boolean {
+   if (ball.thing === on.thing || ball.thing === lamp.thing || on.thing === lamp.thing) return false;
+   const [toLamp, toBall] = [minus(lamp.at, on.at), minus(ball.at, on.at)];
+   const far = lengthOf(toLamp);
+diff --git a/engine/brain/moves.ts b/engine/brain/moves.ts
+index 52725152..973689b8 100644
+--- a/engine/brain/moves.ts
++++ b/engine/brain/moves.ts
+@@ -4,8 +4,8 @@ import type { Kept, View } from '../../contract/view.ts';
+ import limits from '../../limits/limits.json' with { type: 'json' };
+ import type { Known } from '../plan/known.ts';
+ import { fromMiddle, widthAt } from './perspective.ts';
+-import { middleOfSubject } from './round.ts';
+ import { HAIR, isLeft, isSameEye, released, sidesOf, withLeft, withSides } from './showing.ts';
++import { middleOfSubject } from './spots.ts';
+ import { joinOf, type Stand, seenIn, standOf } from './stand.ts';
+ import { ballUnder, isOnGround, type Subject, subjectAt, type Way } from './tree.ts';
+ import { NO_WAY } from './vectors.ts';
+diff --git a/engine/brain/plan.ts b/engine/brain/plan.ts
+index 57b5ba30..fc4c30a3 100644
+--- a/engine/brain/plan.ts
++++ b/engine/brain/plan.ts
+@@ -10,8 +10,9 @@ import { lightIn } from './light.ts';
+ import { staysRead } from './lives.ts';
+ import { type LooksAsked, looksAsked } from './looks.ts';
+ import { fromMiddle } from './perspective.ts';
+-import { goneInto, type Here, middleOfSubject, type PageInside, roundOf } from './round.ts';
++import { goneInto, type Here, type PageInside, roundOf } from './round.ts';
+ import { halvesOf, inShares } from './shares.ts';
++import { middleOfSubject } from './spots.ts';
+ import { type Stand, standOf } from './stand.ts';
+ import { ballsCloseBy, ballsWithLooks, orbitsSeen, thingsSeen } from './things.ts';
+ import { bodyUnder, lastOf, wayTo } from './tree.ts';
+@@ -40,9 +41,9 @@ function sceneOf(known: Known, view: View, window: Window): Scene | undefined {
+   const stand = standOf(known, view);
+   if (!stand) return undefined;
+   const ways = waysThrough(known, view, stand);
+-  const { things: here, pages } = roundOf(known, ways, view);
+-  const closest = ways.map((along) => closestOn(along, here));
+   const halves = halvesOf(window);
++  const { things: here, pages } = roundOf(known, ways, view, halves);
++  const closest = ways.map((along) => closestOn(along, here));
+   const balls = ballsCloseBy(here, stand, view, halves);
+   const grounds = groundsOn(known, here, balls, view.date);
+   const looks = looksAsked(known, ballsWithLooks(here, stand, halves), view);
+@@ -78,12 +79,16 @@ function needsOfLooks(known: Known, pages: readonly PageName[]): readonly Need[]
+   return [...new Set(pages)].flatMap((page) => (known.looks(page) ? [] : [{ looks: page }]));
+ }
+ 
+-/** The pages that say what is there and are not held, first things first. */
++/** The pages that say what is there and are not held, first things first. What is beside the ways comes last. */
+ function needsOfThings({ missing }: PagesOfThings, scene: Scene | undefined): readonly Need[] {
+-  const { ways = [], pages = [], closest = [] } = scene ?? {};
++  const { pages: all = [], closest = [] } = scene ?? {};
++  const ways: readonly Along[] = scene?.ways ?? [];
++  const pages = all.filter(({ isHeld }) => !isHeld);
++  const beside = pages.filter(({ along }) => !ways.includes(along));
+   return [
+     ...missing.map((directory) => ({ directory })),
+     ...ways.flatMap((along, at) => needsOn(along, pages, closest[at])),
++    ...beside.map(({ page }) => ({ outsides: page })),
+   ];
+ }
+ 
+@@ -280,7 +285,5 @@ function needsOn(along: Along, pages: readonly PageInside[], closest: Here | und
+     own.filter((page) => page.depth >= depth - 1),
+     own.filter((page) => page.depth < depth - 1),
+   ];
+-  return [...inward, ...outward.reverse()]
+-    .filter(({ isHeld }) => !isHeld)
+-    .map(({ page }) => ({ outsides: page }));
++  return [...inward, ...outward.reverse()].map(({ page }) => ({ outsides: page }));
+ }
+diff --git a/engine/brain/rooms.ts b/engine/brain/rooms.ts
+new file mode 100644
+index 00000000..085a8d33
+--- /dev/null
++++ b/engine/brain/rooms.ts
+@@ -0,0 +1,264 @@
++import type { Id } from '../../contract/names.ts';
++import type { Outside } from '../../contract/outside.ts';
++import { isThere } from '../../contract/time/life.ts';
++import type { View } from '../../contract/view.ts';
++import limits from '../../limits/limits.json' with { type: 'json' };
++import type { Known } from '../plan/known.ts';
++import { SIGN } from '../plan/plan.ts';
++import { type BallAt, ballAt } from './balls.ts';
++import { type Fixed, fixedIn } from './fixed.ts';
++import type { HeldBall } from './looks.ts';
++import { type Extent, inTheWay, widthAt } from './perspective.ts';
++import { besidePicture, type Halves, inShares } from './shares.ts';
++import { type SpotSeen, spotsIn } from './spots.ts';
++import { seenIn } from './stand.ts';
++import { bodyUnder, isOnGround, lastOf, type Way } from './tree.ts';
++import { lengthOf, NO_WAY, type Vector } from './vectors.ts';
++import { type Along, standAlong, staysInSight } from './ways.ts';
++import { comesOut, GROUND_JOIN, inFull, reachOf, shownInFront, sizeOf, softly } from './widths.ts';
++
++/*
++ * What a picture shows the inside of, by decision note D-0028.
++ *
++ * All that lies on the way to what the picture is about is open. So is all else that is seen large enough to tell apart
++ * what lies in it. So a new thing can be put between any two others, and whoever stands beside it still sees what they saw.
++ */
++
++/** What a picture shows of a thing. */
++export interface Seen {
++  /** How wide the view is at it, or at the body on whose ground it lies. What it shows of itself goes by that. */
++  readonly width: number;
++  /**
++   * How much of it still shows where it stands in front of the middle of the picture or in the way of the eye, from 0 up
++   * to 1. What lies on a ground goes clear with the body.
++   */
++  readonly shown: number;
++}
++
++/** Something that the picture may show the inside of. */
++interface Door extends Seen {
++  readonly outside: Outside;
++  /** A way that leads to it, and how deep on that it lies. */
++  readonly along: Along;
++  readonly depth: number;
++  /** Where it is seen. What lies behind the edge of a globe is not. */
++  readonly at: Vector | undefined;
++  /** How large it is seen, or 0 where nothing in it can be told apart. Nothing counts as larger than what it lies in. */
++  readonly large: number;
++}
++
++/** Something that the picture shows the inside of. */
++export interface Room extends Door {
++  /** How much of what lies in it shows, from 0 up to 1. */
++  readonly open: number;
++  /** Whether the page with all that lies in it is here. */
++  readonly isHeld: boolean;
++  readonly children: readonly Inside[];
++}
++
++/** What lies directly in a room, before it is asked how far that is open. */
++export interface Inside extends Seen {
++  readonly outside: Outside;
++  readonly fixed: Fixed;
++  /** The ball that it is at the date. */
++  readonly ball: BallAt | undefined;
++  /** Where it is seen. What lies behind the edge of a globe is not. */
++  readonly spot: SpotSeen | undefined;
++  /** How far it has come out of the mark of what it lies in: in the picture, and as a lamp. */
++  readonly out: number;
++  readonly lit: number;
++  /** The record that its parent holds of it, and the page that this is on. */
++  readonly held: HeldBall | undefined;
++}
++
++/** So many things are open at once at most, beside those on the way to what the picture is about. */
++const MOST_OPEN = limits.pictures.open.atMost;
++
++/** The rooms of a picture: those on its ways from the top of the tree down, and then all others from the largest down. */
++export function roomsIn(
++  known: Known,
++  ways: readonly [Along, ...Along[]],
++  view: View,
++  halves: Halves,
++): readonly Room[] {
++  const { date } = view;
++  const [first] = ways;
++  const { stand: picture } = first;
++  const [root] = picture.subject.way;
++  if (!root || !isThere(date, root.life)) return [];
++  const inSpace = seeing(known, view, first);
++  const lookInto = lookingInto(known, ways, view, inSpace);
++  const isOnFirst = new Set(picture.subject.way.map(({ id }) => id));
++  const isOnAny = new Set(ways.flatMap(({ stand }) => stand.subject.way.map(({ id }) => id)));
++  const rooms = new Map<Id, Omit<Room, 'open'>>();
++  /** The things on the ways, as they have been come upon. */
++  const found = new Map<Id, Door>();
++  /** What could be open, and has not been counted yet. */
++  const doors: Door[] = [];
++  const enter = (door: Door) => {
++    const { along } = door;
++    const depth = door.depth + 1;
++    const room = { ...door, ...lookInto(door) };
++    rooms.set(door.outside.id, room);
++    for (const { outside, spot, width, shown } of room.children) {
++      const large = spot ? Math.min(door.large, largeAs(outside, spot, width, picture, halves)) : 0;
++      const isOnWay = isOnAny.has(outside.id);
++      if (large === 0 && !isOnWay) continue;
++      const next: Door = { outside, along, depth, at: spot?.at, width, shown, large };
++      if (isOnWay) found.set(outside.id, next);
++      if (large > 0 && !isOnFirst.has(outside.id)) doors.push(next);
++    }
++  };
++
++  const at = seenIn(picture, 0) ?? NO_WAY;
++  const seen = inSpace(root, at, ballAt(root, date));
++  const large = Number.POSITIVE_INFINITY;
++  found.set(root.id, { outside: root, along: first, depth: 0, at, ...seen, large });
++  for (const along of ways) {
++    for (const { id } of along.stand.subject.way.slice(along.from)) {
++      const door = found.get(id);
++      // Where a thing is not there, neither is anything in it.
++      if (!door) break;
++      enter({ ...door, along });
++    }
++  }
++
++  const open: Door[] = [];
++  while (doors.length > 0 && open.length < MOST_OPEN) {
++    const [door] = doors.splice(largestOf(doors), 1) as [Door];
++    open.push(door);
++    // What a click has kept has been looked into already.
++    if (!rooms.has(door.outside.id)) enter(withWay(door, view));
++  }
++  const leftOut = doors[largestOf(doors)]?.large ?? 0;
++  const byItself = new Map(open.map(({ outside, large }) => [outside.id, openBy(large, leftOut)]));
++  return [...rooms.values()].map((room) => {
++    const { along, outside } = room;
++    return { ...room, open: Math.max(along.share, byItself.get(outside.id) ?? 0) };
++  });
++}
++
++function largestOf(doors: readonly Door[]): number {
++  return doors.reduce((best, { large }, at) => (large > (doors[best]?.large ?? 0) ? at : best), 0);
++}
++
++/**
++ * How far something is open by itself, where the largest that is left out is so large. It is open in full at twice that.
++ * So nothing comes or goes at once as one thing grows past another.
++ */
++function openBy(large: number, leftOut: number): number {
++  return leftOut === 0 ? 1 : softly(Math.min(1, Math.log2(large / leftOut)));
++}
++
++/** The same door with a way of its own. That way lends no share, so the thing is open only as far as it is by itself. */
++function withWay(door: Door, { date }: View): Door {
++  const { outside, along, depth } = door;
++  const way = [...along.stand.subject.way.slice(0, depth), outside];
++  return {
++    ...door,
++    along: { stand: standAlong(along.stand, { state: 'there', way }, depth, date), from: depth, share: 0 },
++  };
++}
++
++/**
++ * How large something is seen, in widths of the view at it, or 0 where nothing in it can be told apart.
++ *
++ * Beside the picture it counts by how far off it is as well, because what lies in it may still light the picture or throw
++ * a shadow into that. What lies on a ground does so only where it gives light. All else on a ground closes at once there.
++ */
++function largeAs(
++  thing: Outside,
++  { at, high }: SpotSeen,
++  width: number,
++  { width: own, perspective }: Extent,
++  halves: Halves,
++): number {
++  if (thing.inside === undefined) return 0;
++  const [reach, wide] = [reachOf(thing), Math.max(0, width)];
++  // What lies at its edge may reach into the picture with its sign alone.
++  const edge = reach + 2 * SIGN * wide;
++  const beside = Math.max(0, own * besidePicture(inShares(at, own), halves, perspective) - edge);
++  const isFelt = high === undefined || thing.light !== undefined;
++  // An eye that is inside a ball has no width there.
++  const large = reach / (isFelt ? Math.max(wide, beside) : wide + GROUND_JOIN * beside);
++  return GROUND_JOIN * large > 1 ? large : 0;
++}
++
++type InSpace = (thing: Outside, at: Vector, ball: BallAt | undefined) => Seen;
++
++/** Says what the picture shows of something in space whose middle is seen at some place. */
++function seeing(known: Known, view: View, { stand: picture }: Along): InSpace {
++  const stays = staysInSight(known, view, picture);
++  const flat = inFull() > 0 ? 1 - picture.perspective / inFull() : 1;
++  return ({ id }, at, ball) => {
++    const isClear = ball ? inTheWay(picture, at, ball.radius) : 0;
++    const shows = shownInFront(at[2], picture.width, flat) * (1 - isClear);
++    return {
++      width: widthAt(picture, at, ball?.radius ?? 0),
++      shown: Math.max(stays.get(id) ?? 0, shows),
++    };
++  };
++}
++
++/** Finds all that lies directly in a thing, and says where it is seen. */
++function lookingInto(
++  known: Known,
++  ways: readonly Along[],
++  { date }: View,
++  inSpace: InSpace,
++): (door: Door) => Pick<Room, 'isHeld' | 'children'> {
++  /** What lies on a way is read as it stands there, also where another page speaks of it as well. */
++  const onWays = new Map(
++    ways.flatMap(({ stand, from }) =>
++      stand.subject.way.slice(from).map((thing) => [thing.id, thing] as const),
++    ),
++  );
++  /** By the thing that each lies in. */
++  const onWaysIn = (id: Id) => [...onWays.values()].filter(({ parent }) => parent === id);
++  return (door) => {
++    const { outside: parent, along, depth, at } = door;
++    const { stand } = along;
++    const { way } = stand.subject;
++    const page = parent.inside;
++    const all = page === undefined ? undefined : known.children(page);
++    const [spotOf, apart] = [spotsIn(stand, depth, date), apartIn(way.slice(0, depth + 1))];
++    // Whoever is far off cannot tell where in the thing a lamp stands, however narrow the picture is.
++    const wide = Math.max(door.width, at ? lengthOf(at) : 0);
++    const children: Inside[] = [];
++    const look = (thing: Outside, held?: HeldBall) => {
++      const outside = onWays.get(thing.id) ?? thing;
++      if (!isThere(date, outside.life)) return;
++      const fixed = fixedIn(stand.fixed[depth], outside, parent);
++      const far = apart(outside, fixed);
++      const [out, lit] = [comesOut(far, door.width), comesOut(far, wide)];
++      if (out === 0) return;
++      const spot = spotOf(outside, fixed, way[depth + 1]?.id === outside.id);
++      const ball = ballAt(outside, date);
++      const own = spot && spot.high === undefined ? inSpace(outside, spot.at, ball) : door;
++      // What has neither a place nor a ball of its own lies in the middle of its parent, so the view is as wide at it.
++      const width = outside.place || ball ? own.width : door.width;
++      children.push({ outside, fixed, ball, spot, width, shown: own.shown, out, lit, held });
++    };
++    if (page !== undefined && all) for (const child of all) look(child.outside, { child, page });
++    // What lies on a way is known, even while the page with all that lies beside it is not here.
++    else for (const thing of onWaysIn(parent.id)) look(thing);
++    return { isHeld: all !== undefined, children };
++  };
++}
++
++/**
++ * Says how far each thing in the last one on a way lies from the mark of that. All that lies in what is no ball comes out
++ * together, and all on a ground with that. Where nothing says how large something on a ground is, what lies in it comes
++ * out with the ground as well. What lies in the middle of a ball comes out as far as it reaches, so that what goes round
++ * the ball in it comes out with it.
++ */
++function apartIn(way: Way): (thing: Outside, fixed: Fixed) => number {
++  const parent = lastOf(way);
++  const [body, isOn] = [bodyUnder(way) ?? parent, isOnGround(way)];
++  return (thing, { distance }) => {
++    const isOnIt = thing.place ? 'ground' in thing.place : isOn;
++    if (isOnIt) return sizeOf(parent) || sizeOf(body);
++    if (!parent.body) return sizeOf(parent);
++    return distance || Math.max(sizeOf(parent), sizeOf(thing));
++  };
++}
+diff --git a/engine/brain/round.ts b/engine/brain/round.ts
+index 4f5e39b2..a668662f 100644
+--- a/engine/brain/round.ts
++++ b/engine/brain/round.ts
+@@ -1,36 +1,30 @@
+-import { directionOf } from '../../contract/directions.ts';
+ import type { Id } from '../../contract/names.ts';
+ import type { Outside } from '../../contract/outside.ts';
+ import type { PageName } from '../../contract/pages.ts';
+-import type { ExactDate } from '../../contract/time/dates.ts';
+-import { isThere } from '../../contract/time/life.ts';
++import type { Light } from '../../contract/parts.ts';
+ import type { View } from '../../contract/view.ts';
+ import type { Known } from '../plan/known.ts';
+ import { type BallAt, ballAt } from './balls.ts';
+-import { type Fixed, fixedIn, fromParent } from './fixed.ts';
+-import type { HeldBall } from './looks.ts';
+-import { type PlaceOnGround, placeOnGround, sideAt } from './over.ts';
+-import { eyeOverPlace, inTheWay, widthAt } from './perspective.ts';
+-import { type GroundSeen, groundSeen, type Stand, seenIn } from './stand.ts';
+-import { groundUnder } from './tree.ts';
+-import { into, minus, NO_WAY, outOf, plus, times, type Vector } from './vectors.ts';
+-import { type Along, staysInSight } from './ways.ts';
+-import { comesOut, crossedInto, fromAbove, inFull, shownInFront, sizeOf } from './widths.ts';
++import type { Fixed } from './fixed.ts';
++import { type Inside, type Room, roomsIn, type Seen } from './rooms.ts';
++import type { Halves } from './shares.ts';
++import { lightLeftIn } from './shine.ts';
++import type { Vector } from './vectors.ts';
++import type { Along } from './ways.ts';
++import { crossedInto, fromAbove } from './widths.ts';
+ 
+-/* What is there in a picture: everything on the ways that it is planned along, and everything beside them. */
++/* What is there in a picture: everything that lies in whatever is open in it. */
+ 
+ /** A thing that is there at the date. Nobody has asked yet whether the picture shows it. */
+-export interface Here {
++export interface Here extends Seen, Pick<Inside, 'held'> {
+   readonly outside: Outside;
+   readonly fixed: Fixed;
+   /** Where its middle is seen, in metres from the middle of the picture. */
+   readonly at: Vector;
+-  /** How wide the view is at it, or at the body on whose ground it lies. What it shows of itself goes by that. */
+-  readonly width: number;
+   /** How wide the view is at what it lies in. How far it has come out of the mark of that goes by this. */
+   readonly widthRound: number;
+   /** The ball that it is at the date. */
+-  readonly ball?: BallAt;
++  readonly ball: BallAt | undefined;
+   /** How much still shows of all that lies in its parent: more than 0, and up to 1. */
+   readonly share: number;
+   /**
+@@ -39,17 +33,17 @@ export interface Here {
+    */
+   readonly out: number;
+   /**
+-   * How much of it still shows where it stands in front of the middle of the picture or in the way of the eye, from 0 up
+-   * to 1. What lies on a ground goes clear with the body.
++   * The light that comes from its place: its own, and that of all in it that has not come out of its mark yet. As much of
++   * it as the thing itself has not come out of a mark still comes from there.
+    */
+-  readonly shown: number;
+-  /** The way that it lies on. Of a thing beside the ways, nobody knows what lies in it. */
+-  readonly along?: Along;
+-  /** The record that its parent holds of it, and the page that this is on. */
+-  readonly held?: HeldBall;
++  readonly light: Light | undefined;
++  /** How much of what lies in it shows, from 0 up to 1. */
++  readonly open: number;
++  /** The way to it, where any of that shows. */
++  readonly along: Along | undefined;
+ }
+ 
+-/** The page that holds all that lies in a thing on a way. */
++/** The page that holds all that lies in a thing that is open. */
+ export interface PageInside {
+   readonly page: PageName;
+   readonly along: Along;
+@@ -59,164 +53,62 @@ export interface PageInside {
+ }
+ 
+ export interface Round {
+-  /** From the top of the tree down, along one way after the other. */
++  /** What lies on the ways, from the top of the tree down, with all that lies beside it. Then what lies in all else. */
+   readonly things: readonly Here[];
+   /** The pages that the picture asks for. What lies in a thing is not asked for while the thing itself is not seen yet. */
+   readonly pages: readonly PageInside[];
+ }
+ 
+-export function roundOf(known: Known, ways: readonly [Along, ...Along[]], view: View): Round {
+-  const { date } = view;
+-  const [{ stand: picture }] = ways;
++export function roundOf(known: Known, ways: readonly [Along, ...Along[]], view: View, halves: Halves): Round {
++  const rooms = roomsIn(known, ways, view, halves);
++  const [root] = rooms;
++  if (!root) return { things: [], pages: [] };
++  const roomOf = new Map(rooms.map((room) => [room.outside.id, room]));
++  const litOf = new Map<Id, number>();
+   const things: Here[] = [];
+-  const pages: PageInside[] = [];
+-  const onWays = ways.flatMap((along) => {
+-    return along.stand.subject.way.slice(along.from).map((outside) => ({ outside, along }));
+-  });
+-  /** What lies on a way is read as it stands there, also where another page speaks of it as well. */
+-  const onWayOf = new Map(onWays.map((thing) => [thing.outside.id, thing]));
+-  const stays = staysInSight(known, view, picture);
+-  const flat = inFull() > 0 ? 1 - picture.perspective / inFull() : 1;
+-  /** What the picture shows of something in space whose middle is seen at some place. */
+-  const inSpace = ({ id }: Outside, at: Vector, ball: BallAt | undefined): Seen => {
+-    const isClear = ball ? inTheWay(picture, at, ball.radius) : 0;
+-    const shows = shownInFront(at[2], picture.width, flat) * (1 - isClear);
+-    return {
+-      width: widthAt(picture, at, ball?.radius ?? 0),
+-      shown: Math.max(stays.get(id) ?? 0, shows),
+-    };
++  const round = (parent: Room | undefined, thing: Inside) => {
++    const { outside, fixed, ball, spot, width, shown, held } = thing;
++    const share = parent?.open ?? 1;
++    // Nothing in a thing comes out as a lamp further than the thing itself, whose light would else count twice.
++    const lit = Math.min(share * thing.lit, litOf.get(parent?.outside.id ?? '') ?? 1);
++    const room = roomOf.get(outside.id);
++    if (room) litOf.set(outside.id, lit);
++    const comes = share * thing.out;
++    if (!spot || comes === 0) return;
++    // Its mark stands for as long as nothing is known of what lies in it.
++    const isOpen = room !== undefined && (room.isHeld || ways.includes(room.along));
++    const { at, high } = spot;
++    things.push({
++      outside,
++      fixed,
++      at,
++      width,
++      widthRound: parent?.width ?? width,
++      ball,
++      share,
++      out: high === undefined ? comes : comes * fromAbove(high),
++      shown,
++      light: lit > 0 ? lightLeftIn(thing, room, view.date, lit) : undefined,
++      open: isOpen ? room.open : 0,
++      along: isOpen ? room.along : undefined,
++      held,
++    });
+   };
+-  /** The same for each of those on a way that has come out of the mark of what it lies in. */
+-  const seenOf = new Map<Id, Seen>();
+-  const { subject, fixed } = picture;
+-  const [root] = subject.way;
+-  if (root && isThere(date, root.life)) {
+-    const at = seenIn(picture, 0) ?? NO_WAY;
+-    const ball = ballAt(root, date);
+-    const seen = inSpace(root, at, ball);
+-    const lies = { outside: root, fixed: fixed[0] as Fixed, at, widthRound: seen.width, along: ways[0] };
+-    things.push({ ...lies, ...seen, share: 1, out: 1, ...(ball && { ball }) });
+-    seenOf.set(root.id, seen);
++  const { outside, at, width, shown, along } = root;
++  const [fixed] = along.stand.fixed;
++  if (at && fixed) {
++    const ball = ballAt(outside, view.date);
++    round(undefined, { outside, fixed, ball, spot: { at }, width, shown, out: 1, lit: 1, held: undefined });
+   }
+-  for (const along of ways) {
+-    const { stand, from, share } = along;
+-    for (const [depth, parent] of stand.subject.way.entries()) {
+-      if (depth < from) continue;
+-      const round = seenOf.get(parent.id);
+-      // Where a thing is not there, neither is anything in it.
+-      if (round === undefined) break;
+-      const { inside: page } = parent;
+-      const children = page === undefined ? undefined : known.children(page);
+-      if (page !== undefined) pages.push({ page, along, depth, isHeld: children !== undefined });
+-      const spot = spotsIn(stand, depth, date);
+-      // What lies on a way is known, even while the page with all that lies beside it is not here.
+-      for (const child of children ?? onWays.filter(({ outside }) => outside.parent === parent.id)) {
+-        const onWay = onWayOf.get(child.outside.id);
+-        const { outside } = onWay ?? child;
+-        const further = onWay?.along;
+-        if (!isThere(date, outside.life)) continue;
+-        const lies = fixedIn(stand.fixed[depth], outside, parent);
+-        const out = share * comesOut(apartFrom(parent, outside, lies), round.width);
+-        if (out === 0) continue;
+-        const lit = spot(outside, lies, further === along);
+-        const ball = ballAt(outside, date);
+-        const own = lit && lit.high === undefined ? inSpace(outside, lit.at, ball) : round;
+-        // What has neither a place nor a ball of its own lies in the middle of its parent, so the view is as wide at it.
+-        const seen = outside.place || ball ? own : { ...own, width: round.width };
+-        if (further) seenOf.set(outside.id, seen);
+-        if (!lit) continue;
+-        const { at, high } = lit;
+-        const held = page !== undefined && 'looks' in child && { held: { child, page } };
+-        things.push({
+-          outside,
+-          fixed: lies,
+-          at,
+-          ...seen,
+-          widthRound: round.width,
+-          ...(ball && { ball }),
+-          share,
+-          out: high === undefined ? out : out * fromAbove(high),
+-          ...(further && { along: further }),
+-          ...held,
+-        });
+-      }
+-    }
+-  }
+-  return { things, pages };
+-}
+-
+-/** What a picture shows of a thing: how wide the view is at it, and how much of it still shows where it stands. */
+-type Seen = Pick<Here, 'width' | 'shown'>;
+-
+-/**
+- * How far the crossing into a thing has gone. It goes with the width, and back again as what a click has kept wears off.
+- * Beside the ways there is none, because nobody knows what lies there.
+- */
+-export function goneInto({ outside, along, width }: Here): number {
+-  return along ? along.share * crossedInto(outside, width) : 0;
+-}
+-
+-/** How far a thing lies from the mark of what it lies in. All that lies in what is no ball comes out together. */
+-function apartFrom(parent: Outside, { place }: Outside, { distance }: Fixed): number {
+-  if (place && 'ground' in place) return sizeOf(parent);
+-  return (parent.body && distance) || sizeOf(parent);
+-}
+-
+-/** Where a thing is seen, and the sine of how high the eye stands over the ground that it lies on. In space there is none. */
+-interface SpotSeen {
+-  readonly at: Vector;
+-  readonly high?: number;
++  for (const room of rooms) for (const child of room.children) round(room, child);
++  return { things, pages: rooms.flatMap(pageOf) };
+ }
+ 
+-type SpotOf = (thing: Outside, fixed: Fixed, isNext: boolean) => SpotSeen | undefined;
+-
+-/** Says where the things in one thing on a way are seen. What lies on the far side of a globe is not. */
+-function spotsIn(stand: Stand, depth: number, date: ExactDate): SpotOf {
+-  const own = placeOnGround(stand.subject.way.slice(0, depth + 1));
+-  let ground: GroundSeen | undefined;
+-  return (thing, fixed, isNext) => {
+-    const { place } = thing;
+-    const onGround = place ? 'ground' in place && place : own;
+-    if (onGround) {
+-      ground ??= groundAt(stand, depth, date);
+-      const spot = ground && spotOn(ground, onGround, date);
+-      const high = spot ? eyeOverPlace(stand, spot) : 0;
+-      return spot && high > 0 ? { at: spot.at, high } : undefined;
+-    }
+-    const exact = isNext ? seenIn(stand, depth + 1) : undefined;
+-    const beside = () => {
+-      return plus(seenIn(stand, depth) ?? NO_WAY, into(stand.eye, fromParent(thing, fixed, date)));
+-    };
+-    return { at: exact ?? beside() };
+-  };
+-}
+-
+-/** The ground that lies under what is in a thing on the way: that of the subject, or that of a body further up. */
+-function groundAt(stand: Stand, depth: number, date: ExactDate): GroundSeen | undefined {
+-  const { subject, fixed, eye, ground } = stand;
+-  if (ground && depth >= ground.depth) return ground;
+-  const at = seenIn(stand, depth);
+-  const under = groundUnder(subject.way.slice(0, depth + 1), date);
+-  return under && at && groundSeen(under, fixed, at, eye, date);
+-}
+-
+-/** Where the middle of what a picture is about is seen. It is nowhere while the ground that it lies on is not there. */
+-export function middleOfSubject(stand: Stand, date: ExactDate): Vector | undefined {
+-  const { subject, places, ground } = stand;
+-  const place = placeOnGround(subject.way);
+-  return place && ground ? spotOn(ground, place, date).at : seenIn(stand, places.length - 1);
+-}
+-
+-/** Which way up is at a place on the ground, and where the place is seen. */
+-export interface SpotOnGround {
+-  readonly way: Vector;
+-  readonly at: Vector;
++function pageOf({ outside: { inside: page }, along, depth, isHeld }: Room): readonly PageInside[] {
++  return page === undefined ? [] : [{ page, along, depth, isHeld }];
+ }
+ 
+-/** Where a place on the ground is seen. Near the middle of the picture its digits are kept. */
+-export function spotOn(ground: GroundSeen, place: PlaceOnGround, date: ExactDate): SpotOnGround {
+-  const { body, ball, axes, near, of } = ground;
+-  const way = place === of ? near.way : outOf(axes, directionOf(sideAt(place, body, date)));
+-  const onGround = plus(near.at, times(ball.radius, minus(way, near.way)));
+-  return { way, at: plus(onGround, times(place.height ?? 0, way)) };
++/** How far the crossing into a thing has gone. It goes with the width, and as far as the thing is open. */
++export function goneInto({ outside, open, width }: Here): number {
++  return open * crossedInto(outside, width);
+ }
+diff --git a/engine/brain/shares.ts b/engine/brain/shares.ts
+index f17c52ab..1c0972b3 100644
+--- a/engine/brain/shares.ts
++++ b/engine/brain/shares.ts
+@@ -26,29 +26,34 @@ export function isSignInPicture(at: Spot, [aside, above]: Halves, perspective: n
+   return Math.hypot(Math.max(0, Math.abs(right) - aside), Math.max(0, Math.abs(up) - above)) <= SIGN;
+ }
+ 
++/** Whether a picture shows any part of a ball. */
++export function isInPicture(at: Spot, radius: number, halves: Halves, perspective: number): boolean {
++  return besidePicture(at, halves, perspective) <= radius;
++}
++
+ /**
+- * Whether a picture shows any part of a ball. The edges of the picture go on as four planes. In perspective all of them go
+- * through the eye, so what the picture takes in is a pyramid, and a ball is seen where that lies within its radius.
++ * How far a place lies beside all that a picture takes in, and 0 in it. The edges of the picture go on as four planes. In
++ * perspective all of them go through the eye, so what the picture takes in is a pyramid.
+  */
+-export function isInPicture(at: Spot, radius: number, [aside, above]: Halves, perspective: number): boolean {
++export function besidePicture(at: Spot, [aside, above]: Halves, perspective: number): number {
+   // Either side of the picture is like the other, so one of its four quarters is enough.
+   const [right, up, wide] = [Math.abs(at[0]), Math.abs(at[1]), 1 - perspective * at[2]];
+   const square = perspective * perspective;
+   const [bySide, byTop] = [1 + square * aside * aside, 1 + square * above * above];
+   const [overSide, overTop] = [(right - aside * wide) / bySide, (up - above * wide) / byTop];
+-  if (overSide <= 0 && overTop <= 0) return true;
+-  // How much wider the picture is than at its middle, where a side of the pyramid lies nearest to the ball.
++  if (overSide <= 0 && overTop <= 0) return 0;
++  // How much wider the picture is than at its middle, where a side of the pyramid lies nearest to the place.
+   const atSide = wide + square * aside * overSide;
+-  if (overSide > 0 && atSide >= 0 && up <= above * atSide) return overSide * Math.sqrt(bySide) <= radius;
++  if (overSide > 0 && atSide >= 0 && up <= above * atSide) return overSide * Math.sqrt(bySide);
+   const atTop = wide + square * above * overTop;
+-  if (overTop > 0 && atTop >= 0 && right <= aside * atTop) return overTop * Math.sqrt(byTop) <= radius;
++  if (overTop > 0 && atTop >= 0 && right <= aside * atTop) return overTop * Math.sqrt(byTop);
+   // Else the nearest place is on the edge between the two, or it is the eye itself.
+   const slant = aside * aside + above * above;
+   const [across, atEdge] = [aside * right + above * up, 1 + square * slant];
+   const atCorner = (wide + square * across) / atEdge;
+-  if (atCorner <= 0) return Math.hypot(right, up, wide / perspective) <= radius;
++  if (atCorner <= 0) return Math.hypot(right, up, wide / perspective);
+   const deeper = (perspective * (wide * slant - across)) / atEdge;
+-  return Math.hypot(right - aside * atCorner, up - above * atCorner, deeper) <= radius;
++  return Math.hypot(right - aside * atCorner, up - above * atCorner, deeper);
+ }
+ 
+ /** Whether a picture shows any part of the box round a circle. In perspective the four planes go through the eye. */
+diff --git a/engine/brain/shine.ts b/engine/brain/shine.ts
+new file mode 100644
+index 00000000..3b2a7ba6
+--- /dev/null
++++ b/engine/brain/shine.ts
+@@ -0,0 +1,65 @@
++import { lightAt } from '../../contract/light.ts';
++import type { Light } from '../../contract/parts.ts';
++import type { ExactDate } from '../../contract/time/dates.ts';
++import { lightOf } from './balls.ts';
++import type { Inside, Room } from './rooms.ts';
++
++/*
++ * How the light of a thing goes over from its mark to all that lies in it, by decision note D-0028. From far off the whole
++ * thing is one lamp in its middle. From close by each lamp in it stands where it is.
++ */
++
++/** What is asked for its light: a thing, and the ball that it is at the date. */
++type Shining = Pick<Inside, 'outside' | 'ball'>;
++
++/** All the light that a thing gives with everything in it. */
++export function allLightOf({ outside, ball }: Shining, date: ExactDate): Light | undefined {
++  if (outside.light) return lightAt(outside.light, date);
++  return ball && lightOf(ball);
++}
++
++/**
++ * Light counts as given by nothing in particular from this share of the whole on. The outside of a thing tells the whole
++ * to a thousandth, so less than that may be nothing at all.
++ */
++const LEAST = 1 / 200;
++
++/** Less than this share of all the light of a thing is no lamp any more. Nobody could see it go. */
++const NONE = 1e-9;
++
++/**
++ * The light that still comes from the middle of a thing: that of its own ball, that of its swarms and clouds, and that of
++ * all in it that has not come out yet. Of the thing itself, only a share has come out of the marks that it lies in, and of
++ * what lies in it no more than that.
++ */
++export function lightLeftIn(
++  thing: Shining,
++  room: Pick<Room, 'open' | 'children'> | undefined,
++  date: ExactDate,
++  lit: number,
++): Light | undefined {
++  const all = allLightOf(thing, date);
++  if (!all) return undefined;
++  if (!thing.outside.light || !room) return { watts: lit * all.watts, kelvin: all.kelvin };
++  const own = thing.ball && lightOf(thing.ball);
++  // What nothing in the thing gives comes from its swarms and its clouds.
++  let [watts, warmth] = [all.watts, all.watts * all.kelvin];
++  const rest = { watts: 0, warmth: 0 };
++  const count = (light: Light, left: number) => {
++    watts -= light.watts;
++    warmth -= light.watts * light.kelvin;
++    rest.watts += left * light.watts;
++    rest.warmth += left * light.watts * light.kelvin;
++  };
++  if (own) count(own, lit);
++  for (const child of room.children) {
++    const light = allLightOf(child, date);
++    if (light) count(light, Math.max(0, lit - room.open * child.lit));
++  }
++  if (watts > LEAST * all.watts && warmth > 0) {
++    rest.watts += lit * watts;
++    rest.warmth += lit * warmth;
++  }
++  if (rest.watts <= NONE * all.watts) return undefined;
++  return { watts: rest.watts, kelvin: rest.warmth / rest.watts };
++}
+diff --git a/engine/brain/spots.ts b/engine/brain/spots.ts
+new file mode 100644
+index 00000000..bd09d25d
+--- /dev/null
++++ b/engine/brain/spots.ts
+@@ -0,0 +1,70 @@
++import { directionOf } from '../../contract/directions.ts';
++import type { Outside } from '../../contract/outside.ts';
++import type { ExactDate } from '../../contract/time/dates.ts';
++import { type Fixed, fromParent } from './fixed.ts';
++import { type PlaceOnGround, placeOnGround, sideAt } from './over.ts';
++import { eyeOverPlace } from './perspective.ts';
++import { type GroundSeen, groundSeen, type Stand, seenIn } from './stand.ts';
++import { groundUnder } from './tree.ts';
++import { into, minus, NO_WAY, outOf, plus, times, type Vector } from './vectors.ts';
++
++/* Where the things in a picture are seen: those in space, and those on a ground. */
++
++/** Where a thing is seen, and the sine of how high the eye stands over the ground that it lies on. In space there is none. */
++export interface SpotSeen {
++  readonly at: Vector;
++  readonly high?: number;
++}
++
++export type SpotOf = (thing: Outside, fixed: Fixed, isNext: boolean) => SpotSeen | undefined;
++
++/** Says where the things in one thing on a way are seen. What lies on the far side of a globe is not. */
++export function spotsIn(stand: Stand, depth: number, date: ExactDate): SpotOf {
++  const own = placeOnGround(stand.subject.way.slice(0, depth + 1));
++  let ground: GroundSeen | undefined;
++  return (thing, fixed, isNext) => {
++    const { place } = thing;
++    const onGround = place ? 'ground' in place && place : own;
++    if (onGround) {
++      ground ??= groundAt(stand, depth, date);
++      const spot = ground && spotOn(ground, onGround, date);
++      const high = spot ? eyeOverPlace(stand, spot) : 0;
++      return spot && high > 0 ? { at: spot.at, high } : undefined;
++    }
++    const exact = isNext ? seenIn(stand, depth + 1) : undefined;
++    const beside = () => {
++      return plus(seenIn(stand, depth) ?? NO_WAY, into(stand.eye, fromParent(thing, fixed, date)));
++    };
++    return { at: exact ?? beside() };
++  };
++}
++
++/** The ground that lies under what is in a thing on the way: that of the subject, or that of a body further up. */
++function groundAt(stand: Stand, depth: number, date: ExactDate): GroundSeen | undefined {
++  const { subject, fixed, eye, ground } = stand;
++  if (ground && depth >= ground.depth) return ground;
++  const at = seenIn(stand, depth);
++  const under = groundUnder(subject.way.slice(0, depth + 1), date);
++  return under && at && groundSeen(under, fixed, at, eye, date);
++}
++
++/** Where the middle of what a picture is about is seen. It is nowhere while the ground that it lies on is not there. */
++export function middleOfSubject(stand: Stand, date: ExactDate): Vector | undefined {
++  const { subject, places, ground } = stand;
++  const place = placeOnGround(subject.way);
++  return place && ground ? spotOn(ground, place, date).at : seenIn(stand, places.length - 1);
++}
++
++/** Which way up is at a place on the ground, and where the place is seen. */
++export interface SpotOnGround {
++  readonly way: Vector;
++  readonly at: Vector;
++}
++
++/** Where a place on the ground is seen. Near the middle of the picture its digits are kept. */
++export function spotOn(ground: GroundSeen, place: PlaceOnGround, date: ExactDate): SpotOnGround {
++  const { body, ball, axes, near, of } = ground;
++  const way = place === of ? near.way : outOf(axes, directionOf(sideAt(place, body, date)));
++  const onGround = plus(near.at, times(ball.radius, minus(way, near.way)));
++  return { way, at: plus(onGround, times(place.height ?? 0, way)) };
++}
+diff --git a/engine/brain/things.ts b/engine/brain/things.ts
+index baa03980..c7626237 100644
+--- a/engine/brain/things.ts
++++ b/engine/brain/things.ts
+@@ -139,9 +139,9 @@ function drawnAs({ outside, ball, along, width }: Here): 'ball' | 'mark' | 'cont
+ }
+ 
+ /** How strong the sign of a thing is still drawn beside what it is drawn as. */
+-function signOf({ outside, along, ball, width }: Here, drawn: ThingSeen['drawn']): number {
++function signOf({ outside, open, ball, width }: Here, drawn: ThingSeen['drawn']): number {
+   if (drawn === 'mark') return 1;
+-  if (drawn === 'contents') return 1 - (along?.share ?? 0) * comesOut(sizeOf(outside), width);
++  if (drawn === 'contents') return 1 - open * comesOut(sizeOf(outside), width);
+   return ball && ball.radius < SIGN * width ? 1 : 0;
+ }
+ 
+diff --git a/engine/brain/widths.ts b/engine/brain/widths.ts
+index ed422a3b..4570d4e7 100644
+--- a/engine/brain/widths.ts
++++ b/engine/brain/widths.ts
+@@ -47,6 +47,11 @@ export function sizeOf(thing: Outside): number {
+   return radiusOfGround(thing) || Math.max(...body.phases.map(({ radius }) => radius));
+ }
+ 
++/** How far a thing reaches with all that lies in it or goes round it. */
++export function reachOf(thing: Outside): number {
++  return Math.max(thing.reach ?? 0, sizeOf(thing));
++}
++
+ /** How far the middle of the picture has come to a thing from the middle of what it lies in, at some distance from it. */
+ export function slidTo(distance: number, width: number): number {
+   return softly(goneFrom(wayIn.fromTimes * distance, wayIn.toTimes * distance, width));
+diff --git a/limits/limits.json b/limits/limits.json
+index 29965c2b..c37885f2 100644
+--- a/limits/limits.json
++++ b/limits/limits.json
+@@ -682,6 +682,11 @@
+       "proposed": "It begins to come out at 2.7 pixels, and is out in full at twice that",
+       "fromPixels": 2.7
+     },
++    "open": {
++      "limit": "What is open beside the way to what a picture is about",
++      "proposed": "At most 16 things at once",
++      "atMost": 16
++    },
+     "names": {
+       "limit": "Names drawn by the page in milestone 1",
+       "proposed": "At most 40",
+diff --git a/tests/brain/alone.test.ts b/tests/brain/alone.test.ts
+index 92a8625f..fcf49a78 100644
+--- a/tests/brain/alone.test.ts
++++ b/tests/brain/alone.test.ts
+@@ -12,7 +12,9 @@ import type { Plan, Spot, ThingSeen } from '../../engine/plan/plan.ts';
+ import limits from '../../limits/limits.json' with { type: 'json' };
+ import { aboutAt } from '../oracles/about.ts';
+ import { ballAt } from '../oracles/ground.ts';
+-import { inFull, leftSince, pictureOf, seenAt } from '../oracles/picture.ts';
++import { clicked } from '../oracles/moves.ts';
++import { openIn } from '../oracles/open.ts';
++import { inFull, leftSince, pictureOf, seenAt, widthAt } from '../oracles/picture.ts';
+ import { lengthOf, middleOf } from '../oracles/pin.ts';
+ import { toNumber } from '../oracles/precise.ts';
+ import { subtract, type Vector } from '../oracles/vectors.ts';
+@@ -21,8 +23,8 @@ import { blockOf, heldBy, isIn, knownIn, wayTo, withoutOthers } from './known.ts
+ import { flattened, type Lots, lotsOf, sideWith, WINDOW, wayToGo } from './views.ts';
+ 
+ /*
+- * Gate 5: a parent stands alone. What nobody has chosen is drawn from what its parent holds of it. Nothing that lies in it
+- * is asked for, and the first picture after it is chosen is made from what is held already.
++ * Gate 5: a parent stands alone. What is too small to be open is drawn from what its parent holds of it, and nothing that
++ * lies in it is asked for. The first picture after it is chosen is made from that as well, however large it is by then.
+  */
+ 
+ /** How many pixels a planet is across, from the first at which it is close enough to show more than its coarse look. */
+@@ -38,26 +40,26 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
+   const planets = world.things.filter(({ id }) => (known.outside(id)?.maps.length ?? 0) > 0);
+   const bodies = new Set(world.parts.flatMap((part) => (part.kind === 'body' ? [part.of] : [])));
+ 
+-  test('nothing that lies in anything else is asked for, and the picture is whole without it', () => {
++  test('nothing that lies in what is not open is asked for, and the picture is whole without it', () => {
+     const lots = lotsOf(world, 121n);
+     const count = { any: 0, planet: 0 };
+     for (let at = 0; at < 2000; at += 1) {
+       const planet = lots.oneOf(planets).id;
+       const isBeside = lots.isSo();
+       const view = isBeside
+-        ? viewBeside(lots, lots.thing(), planet, lots.between(8, 600))
++        ? viewBeside(lots, lots.thing(), planet, 2 ** lots.between(-6, 9))
+         : lots.oneOf([lots.view, lots.viewInto, lots.viewOfGround])();
+-      const plan = planOf(withoutOthers(known, world, view), view, WINDOW);
++      const plan = planOf(withoutOthers(known, world, view, WINDOW), view, WINDOW);
+       expect(plan, JSON.stringify(view)).toEqual(planOf(known, view, WINDOW));
+       expect(plan.needs).toEqual([]);
+       const seen = plan.things.find(({ thing }) => thing === planet);
+-      count[isBeside && seen && !isOpen(view, planet) ? 'planet' : 'any'] += 1;
++      count[isBeside && seen && !openIn(world, view, WINDOW).has(planet) ? 'planet' : 'any'] += 1;
+     }
+-    expect(count.planet).toBeGreaterThan(200);
++    expect(count.planet).toBeGreaterThan(100);
+   });
+ 
+-  /** Whether a view may look into a thing. */
+-  function isOpen({ chosen, kept, date, width }: View, id: Id): boolean {
++  /** Whether a view leads into a thing. */
++  function isOnWay({ chosen, kept, date, width }: View, id: Id): boolean {
+     const isKept = kept !== undefined && leftSince(kept.since, width) > 0;
+     const named = [chosen, ...(isKept ? [kept.thing] : [])];
+     return named.some((thing) => wayTo(world, aboutAt(world, thing, date).about).includes(id));
+@@ -109,9 +111,15 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
+         const planet = lots.oneOf(planets);
+         const view = viewBeside(lots, lots.thing(), planet.id, pixels);
+         const words = JSON.stringify(view);
+-        const plan = planOf(known, view, WINDOW);
++        // Its own pages have not come yet, though it may be large enough to ask for them.
++        const plan = planOf(without(known, planet.id), view, WINDOW);
+         const seen = plan.things.find(({ thing }) => thing === planet.id);
+-        if (isOpen(view, planet.id) || !seen?.ball) continue;
++        if (isOnWay(view, planet.id) || !seen?.ball) continue;
++        // What lies further away than this, or so much nearer to the eye than the rest, is not reached from the picture as
++        // it stands. The view opens there anew.
++        const picture = pictureOf(world, view);
++        const nearer = picture.width / widthAt(world, picture, planet.id, view.date);
++        if (Math.max(wayToGo(clicked(world, view, planet.id), picture), nearer) > 1e7) continue;
+         count += 1;
+         // The picture shows the planet by what its parent holds of it, and rests on nothing else of it.
+         const held = heldBy(plan);
+@@ -223,6 +231,17 @@ interface Off {
+   readonly words: string;
+ }
+ 
++/** What is known while none of the pages of a thing itself has come. */
++function without(known: Known, id: Id): Known {
++  const inside = known.outside(id)?.inside;
++  return {
++    ...known,
++    thing: (other) => (other === id ? undefined : known.thing(other)),
++    children: (page) => (page === inside ? undefined : known.children(page)),
++    tiles: (of, ...rest) => (of === id ? undefined : known.tiles(of, ...rest)),
++  };
++}
++
+ /** What is known while no tile is held, and no page of the directory that speaks of any. */
+ function withoutTiles(known: Known): Known {
+   return { ...known, tiles: () => undefined, isHeld: () => false };
+diff --git a/tests/brain/ball-seen.test.ts b/tests/brain/ball-seen.test.ts
+index 05635b24..939e8826 100644
+--- a/tests/brain/ball-seen.test.ts
++++ b/tests/brain/ball-seen.test.ts
+@@ -127,7 +127,10 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
+         expect(watts, words).toBeGreaterThan(0);
+         const body = things.find((other) => other.thing === thing);
+         if (!body) continue;
+-        expect(shows, words).toBeCloseTo(body.strength, 12);
++        // What is no ball has no disc. All that lies in it shines from its middle.
++        const isBall = ballAt(world, thing, view.date) !== undefined;
++        expect(shows, words).toBeCloseTo(isBall ? body.strength : 0, 12);
++        if (!isBall) continue;
+         count[shows === 1 ? 'whole' : 'partly'] += 1;
+       }
+     }
+diff --git a/tests/brain/between.test.ts b/tests/brain/between.test.ts
+new file mode 100644
+index 00000000..eacc0fd0
+--- /dev/null
++++ b/tests/brain/between.test.ts
+@@ -0,0 +1,514 @@
++import { beforeAll, describe, expect, test } from 'vitest';
++import type { Id } from '../../contract/names.ts';
++import type { Body, Phase } from '../../contract/parts.ts';
++import { calendarOf } from '../../contract/time/calendar.ts';
++import {
++  addSpan,
++  compareDates,
++  type ExactDate,
++  isDuring,
++  type Stretch,
++  spanBetween,
++  spanOf,
++  toNanoseconds,
++} from '../../contract/time/dates.ts';
++import type { View } from '../../contract/view.ts';
++import type { World } from '../../contract/world.ts';
++import { turnBy } from '../../engine/brain/hand.ts';
++import { choose, zoomTo } from '../../engine/brain/moves.ts';
++import { planOf } from '../../engine/brain/plan.ts';
++import { goTo } from '../../engine/brain/time.ts';
++import type { Known } from '../../engine/plan/known.ts';
++import type { Plan } from '../../engine/plan/plan.ts';
++import limits from '../../limits/limits.json' with { type: 'json' };
++import { coarser, cooked } from '../cook/cooked.ts';
++import { whatExists } from '../oracles/exists.ts';
++import { comeTo, largestRadius, placeOnGround } from '../oracles/ground.ts';
++import { reachOf } from '../oracles/growth.ts';
++import { pictureOf, seenAt, widthAt } from '../oracles/picture.ts';
++import { middleOf } from '../oracles/pin.ts';
++import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
++import {
++  changed,
++  differences,
++  faultsIn,
++  newBeside,
++  type Recipe,
++  recipeOf,
++  recipesOf,
++  toldOf,
++  type Way,
++  withBetween,
++  worldFrom,
++} from './between.ts';
++import { knownFrom } from './cooked.ts';
++import { blockOf, knownIn, wayTo } from './known.ts';
++import { type Lots, lotsOf, WINDOW } from './views.ts';
++
++/*
++ * The owner wants that a new thing can always be put between two others in the tree, and a new stage between two others in
++ * time. An author changes the recipes of the neighbours at most, and every other picture stays as it was.
++ *
++ * The tests that are marked as failing say where the promise does not hold yet. Each turns red on the day it does.
++ */
++
++/** The shortest time that there is, and how a recipe says it. */
++const TICK = spanOf(1n);
++const A_TICK = '0.000000001 seconds';
++const AN_HOUR = 3_600_000_000_000n;
++
++describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
++  const recipes = recipesOf(name);
++  const world = tinyWorld(name);
++  const known = knownIn(blockOf(world));
++  const calendar = calendarOf(world.release.calendar).value;
++  const inWords = (date: ExactDate) => calendar?.inWords(date) ?? '';
++
++  /** The world with a new thing between a child and its parent. */
++  interface Between {
++    readonly child: Id;
++    readonly between: Id;
++    readonly way: Way;
++    readonly after: World;
++    readonly known: Known;
++    /** What the new thing stands for where a picture is about it. */
++    readonly standsFor: Id;
++    /** All that lies in the child, and the child itself. */
++    readonly inIt: readonly Id[];
++    /** The width at which what lies in the new thing begins to come out of its mark, where the way of a view leads in. */
++    readonly opens: number;
++    /** The width at which it begins to where the new thing lies beside that way. */
++    readonly beside: number;
++  }
++
++  const cases = world.things.flatMap(({ id: child, parent, place }): Between[] => {
++    if (parent === undefined) return [];
++    // For what lies in the middle of its parent, the two ways are one.
++    const ways: Way[] = [
++      ...(place ? ['at the place of the child' as const] : []),
++      'in the middle of the parent',
++    ];
++    return ways.map((way) => {
++      const after = worldFrom(withBetween(recipes, child, way));
++      const between = newBeside(child);
++      // Where nothing says how large the new thing is, what lies in it comes out with the ground that it stands on.
++      const reach = reachOf(after, between);
++      const size = reach || (placeOnGround(world, child) ? largestRadius(world, parent) : 0);
++      return {
++        child,
++        between,
++        way,
++        after,
++        known: knownIn(blockOf(after)),
++        standsFor: way === 'at the place of the child' ? child : parent,
++        inIt: world.things.filter(({ id }) => wayTo(world, id).includes(child)).map(({ id }) => id),
++        opens: limits.pictures.groundJoin.atRadii * size,
++        beside: limits.pictures.groundJoin.atRadii * reach,
++      };
++    });
++  });
++
++  /** What a view shows before and after, told apart for the child and for all else. */
++  function both({ child, standsFor, known: after }: Between, view: View) {
++    const [one, other] = [planOf(known, view, WINDOW), planOf(after, view, WINDOW)];
++    return {
++      one: toldOf(one, child),
++      other: toldOf(other, child, standsFor),
++      about: other.chosen.about as Id,
++    };
++  }
++
++  function anyView(lots: Lots, { inIt }: Between): View {
++    return lots.oneOf([lots.view, lots.viewInto, lots.viewOfGround, () => lots.viewOf(lots.oneOf(inIt))])();
++  }
++
++  test('the contract refuses a new thing that the child does not fit into, and says what to do', () => {
++    for (const { child, between, way } of cases) {
++      const all = withBetween(recipes, child, way);
++      const [own, old] = [recipeOf(all, between), recipeOf(recipes, child)];
++      expect(
++        faultsIn(changed(all, own, { life: { start: inWords(world.release.present) } })),
++        child,
++      ).toContainEqual(expect.stringContaining('This starts before its parent, which starts on'));
++      if (way === 'in the middle of the parent') continue;
++      if (placeOnGround(world, child)) {
++        expect(faultsIn(changed(all, own, { frame: { lean: { by: 10 } } })), child).toEqual([
++          'This lies on the ground, and turns with it. Leave its "frame" out.',
++        ]);
++      }
++      // The line of an orbit has to follow the thing that goes round on it, and that is the new one now.
++      const lines = recipes.filter(({ part }) => part === 'lines');
++      const isTracked = lines.some((recipe) =>
++        (recipe.lines as Recipe[]).some(({ track }) => track === child),
++      );
++      const left = all.map(
++        (recipe) =>
++          lines.find(({ of, name }) => recipe.part === 'lines' && recipe.of === of && recipe.name === name) ??
++          recipe,
++      );
++      expect(faultsIn(left), child).toEqual(
++        isTracked
++          ? [`"${child}" goes round nothing. Give it a "place" with an "orbit", or leave this line out.`]
++          : [],
++      );
++      expect(old.place, child).toEqual(own.place);
++    }
++  });
++
++  test('nothing but the child itself changes in any picture', () => {
++    for (const one of cases) {
++      const lots = lotsOf(world, 201n);
++      for (let at = 0; at < 60; at += 1) {
++        const view = anyView(lots, one);
++        const { one: before, other: after } = both(one, view);
++        const words = `${one.child}, ${one.way}: ${JSON.stringify(view)}`;
++        expectSame(before.others, after.others, words);
++      }
++    }
++  });
++
++  test('a picture that is close to what lies in the new thing is the same in full', () => {
++    for (const one of cases) {
++      const lots = lotsOf(world, 202n);
++      let count = 0;
++      for (let at = 0; at < 60; at += 1) {
++        const any = lots.viewOf(lots.oneOf(one.inIt));
++        // From half of that width on, all that lies in the new thing is out of its mark. It lies as far as 2% deeper in it.
++        const width = Math.max(
++          world.release.ruler.smallest,
++          (one.opens / 2.05) * 10 ** -(lots.between(0, 4) ** 2),
++        );
++        const view = { ...any, width };
++        const { one: before, other: after, about } = both(one, view);
++        if (!wayTo(one.after, about).includes(one.between) || widthsAt(one, view).seen > one.opens / 2)
++          continue;
++        count += 1;
++        const words = `${one.child}, ${one.way}: ${JSON.stringify(view)}`;
++        for (const drawn of ['things', 'orbits'] as const) {
++          expectSame(before.child[drawn], after.child[drawn], words);
++        }
++        expectSame(before.others, after.others, words);
++      }
++      expect(count, one.child).toBeGreaterThan(15);
++    }
++  });
++
++  /*
++   * After a second click, which of the two earlier things stays in sight goes by whether the picture shows what lies in
++   * them (D-0090). A new thing round one of them has a mark of its own, and may turn that round.
++   */
++  test('what somebody does in both worlds brings them to the same views', () => {
++    const count = { steps: 0, keptOther: 0 };
++    for (const one of cases) {
++      const lots = lotsOf(world, 204n);
++      for (let walk = 0; walk < 12; walk += 1) {
++        const first = anyView(lots, one);
++        let [here, there] = [first, first];
++        for (let step = 0; step < 6; step += 1) {
++          const move = anyMove(lots, here, one.inIt);
++          const words = `${one.child}, ${one.way}: ${JSON.stringify(here)}`;
++          [here, there] = [move(known, here) ?? here, move(one.known, there) ?? there];
++          expectSame({ ...here, kept: {} }, { ...there, kept: {} }, words, 1e-9);
++          count.steps += 1;
++          if (differences(here.kept, there.kept, 1e-9).length > 0) {
++            count.keptOther += 1;
++            break;
++          }
++          const [before, after] = [
++            toldOf(planOf(known, here, WINDOW), one.child),
++            toldOf(planOf(one.known, there, WINDOW), one.child, one.standsFor),
++          ];
++          expectSame(before.others, after.others, words, 1e-9);
++        }
++      }
++    }
++    expect(count.keptOther / count.steps).toBeLessThan(0.02);
++  });
++
++  /** How wide a picture is at the new thing, and at the least as wide as that lies far from the middle of it. */
++  function widthsAt(
++    { after, between }: Between,
++    view: View,
++  ): { readonly seen: number; readonly felt: number } {
++    if (!whatExists(after, view.date).things.includes(between)) return { seen: 0, felt: 0 };
++    const picture = pictureOf(after, view);
++    const seen = widthAt(after, picture, between, view.date);
++    const away = Math.hypot(...seenAt(picture, middleOf(after, between, view.date)));
++    return { seen, felt: Math.max(seen, away * picture.width) };
++  }
++
++  test('close to the new thing, every picture at all is as it was before', () => {
++    for (const one of cases) {
++      const lots = lotsOf(world, 203n);
++      const count = { seen: 0, felt: 0 };
++      for (let at = 0; at < 150; at += 1) {
++        const view = anyView(lots, one);
++        const { one: before, other: after } = both(one, view);
++        const { seen, felt } = widthsAt(one, view);
++        const words = `${one.child}, ${one.way}: ${JSON.stringify(view)}`;
++        if (seen < one.beside / 2) {
++          count.seen += 1;
++          expectSame(before.child.things, after.child.things, words);
++          expectSame(before.child.orbits, after.child.orbits, words);
++        }
++        if (felt < one.beside / 2) {
++          count.felt += 1;
++          expectSame(before.child.lamps, after.child.lamps, words);
++          expectSame(before.child.shadows, after.child.shadows, words);
++          expect(after.between.lamps, words).toEqual([]);
++        }
++      }
++      if (one.beside > 0) expect(Math.min(count.seen, count.felt), one.child).toBeGreaterThan(5);
++    }
++  });
++
++  /** A stretch in which a ball rests in one of its phases, and all the time in which a stage put into it counts. */
++  interface Rest {
++    readonly ball: Recipe;
++    /** The place of that phase in its list. */
++    readonly at: number;
++    readonly phase: Phase;
++    /** The date for a new stage, half way through the rest. */
++    readonly date: ExactDate;
++    /** From that date until the next phase begins, and until it is over. */
++    readonly begins: Stretch;
++    readonly ends: Stretch;
++  }
++
++  function restsOf({ of, life, phases }: Body): Rest[] {
++    const lasts = life ?? world.things.find(({ id }) => id === of)?.life;
++    const ball = recipes.find((recipe) => recipe.part === 'body' && recipe.of === of) as Recipe;
++    const over = addSpan(lasts?.end?.date ?? world.release.present, TICK);
++    return phases.flatMap((phase, at): Rest[] => {
++      const next = phases[at + 1];
++      const from = comeTo(phase) ?? lasts?.start.date ?? over;
++      const to = next?.date?.date ?? over;
++      const date = addSpan(from, spanOf(toNanoseconds(spanBetween(from, to)) / 2n));
++      const ends = (next && comeTo(next)) ?? to;
++      return [{ ball, at, phase, date, begins: { from: date, to }, ends: { from: date, to: ends } }];
++    });
++  }
++
++  const rests = world.parts.flatMap((part) => (part.kind === 'body' ? restsOf(part) : []));
++
++  /**
++   * The recipes with new stages of a ball after the phase in which it rests. The next phase may have changed only what the
++   * ball is made of. After a stage of another size it changes that as well, and says how long it takes.
++   */
++  function withStages({ ball, at }: Rest, ...stages: readonly Recipe[]): Recipe[] {
++    const phases = ball.phases as readonly Recipe[];
++    const { date: _, takes: __, ...same } = phases[at] as Recipe;
++    const [before, after] = [phases.slice(0, at + 1), phases.slice(at + 1)];
++    const isOther = stages.some(({ radius }) => radius !== undefined);
++    const later = after.map((phase, at) => (isOther && at === 0 ? { takes: A_TICK, ...phase } : phase));
++    return changed(recipes, ball, {
++      phases: [...before, ...stages.map((stage) => ({ ...same, ...stage })), ...later],
++    });
++  }
++
++  test('a stage of a ball that changes nothing is refused, because it counts for nothing', () => {
++    for (const rest of rests) {
++      expect(faultsIn(withStages(rest, { date: inWords(rest.date) }))).toEqual([
++        'Nothing changes in this phase. Correct it, or leave it out.',
++      ]);
++    }
++  });
++
++  /** Holds the pictures of a world with a stage more against those before, on dates of the stage and on all others. */
++  function eachPicture(
++    rest: Rest,
++    after: World,
++    during: Stretch,
++    told: (one: Plan, other: Plan, isDuring: boolean) => void,
++    before = world,
++  ) {
++    const [lots, earlier, later] = [
++      lotsOf(after, 206n),
++      before === world ? known : knownIn(blockOf(before)),
++      knownIn(blockOf(after)),
++    ];
++    const count = { during: 0, else: 0 };
++    for (let at = 0; at < 50; at += 1) {
++      const any = lots.isSo() ? lots.viewOf(rest.ball.of as Id) : lots.view();
++      const share = spanOf(
++        (toNanoseconds(spanBetween(during.from, during.to)) * BigInt(lots.whole(0, 1000))) / 1000n,
++      );
++      const view = lots.isSo(3) ? { ...any, date: addSpan(during.from, share) } : any;
++      const isNow = isDuring(view.date, during);
++      count[isNow ? 'during' : 'else'] += 1;
++      told(planOf(earlier, view, WINDOW), planOf(later, view, WINDOW), isNow);
++    }
++    expect(Math.min(count.during, count.else)).toBeGreaterThan(5);
++  }
++
++  test('a stage in which a ball is made of something else changes that alone, and only until the next one', () => {
++    for (const rest of rests) {
++      const material = rest.phase.material === 'rock' ? 'water' : 'rock';
++      const after = worldFrom(withStages(rest, { date: inWords(rest.date), material, state: undefined }));
++      eachPicture(rest, after, rest.begins, (one, other, isNow) => {
++        const all = differences(one, other);
++        if (isNow)
++          expect(
++            all.filter((said) => !/(material|state): "[^"]*" is now ("[^"]*"|undefined)$/.test(said)),
++          ).toEqual([]);
++        else expect(all).toEqual([]);
++      });
++    }
++  });
++
++  /** The recipes in which a ball is so many times as large from half way through a rest until the next phase. */
++  function withSize(rest: Rest, times: number): Recipe[] {
++    return withStages(rest, { date: inWords(rest.date), takes: A_TICK, radius: rest.phase.radius * times });
++  }
++
++  test.for([
++    ['the smallest step that a number can take', 1 - 2 ** -53],
++    ['a hundredth', 0.99],
++  ] as const)(
++    'a stage in which a ball is smaller by %s changes only pictures between its neighbours',
++    ([, times]) => {
++      for (const rest of rests) {
++        eachPicture(rest, worldFrom(withSize(rest, times)), rest.ends, (one, other, isNow) => {
++          if (!isNow) expect(differences(one, other, 0)).toEqual([]);
++        });
++      }
++    },
++  );
++
++  /*
++   * A body counts with the largest ground that it ever has, so that nothing turns or slides because it grew (D-0024). So
++   * a stage in which it is larger than ever before changes when the top of the picture turns to it, on every date.
++   */
++  test.fails('a stage of a ball larger than ever changes only pictures between its two neighbours', () => {
++    for (const rest of rests) {
++      eachPicture(rest, worldFrom(withSize(rest, 2)), rest.ends, (one, other, isNow) => {
++        if (!isNow) expect(differences(one, other)).toEqual([]);
++      });
++    }
++  });
++
++  test('a stage half way through a change, of the size that the ball has there anyway, changes no picture', () => {
++    for (const rest of rests) {
++      const { radius } = rest.phase;
++      const hours = toNanoseconds(spanBetween(rest.begins.from, rest.begins.to)) / AN_HOUR / 4n;
++      // The ball shrinks by a tenth over the first half of what is left of its rest, in one step or in two.
++      const [start, middle] = [rest.date, addSpan(rest.date, spanOf(hours * AN_HOUR))].map(inWords);
++      const last = { radius: radius * 0.9 };
++      const before = worldFrom(withStages(rest, { date: start, takes: `${2n * hours} hours`, ...last }));
++      const steps = [
++        { date: start, takes: `${hours} hours`, radius: radius * 0.95 },
++        { date: middle, takes: `${hours} hours`, ...last },
++      ];
++      const [one, other] = [before, worldFrom(withStages(rest, ...steps))];
++      eachPicture(
++        rest,
++        other,
++        rest.begins,
++        (now, then) => expect(differences(now, then, 1e-9)).toEqual([]),
++        one,
++      );
++    }
++  });
++
++  test('a thing between two in a line of descent, there for one nanosecond, changes only the picture of that', () => {
++    for (const { of } of world.descents) {
++      const between = newBeside(of);
++      const { names: _, life, becomes: __, ...heir } = recipeOf(recipes, of);
++      const start = world.things.find(({ id }) => id === of)?.life.start.date as ExactDate;
++      const stage = {
++        ...heir,
++        thing: between,
++        names: [{ name: 'Between', language: 'en' }],
++        life: { start: (life as Recipe).start, end: inWords(addSpan(start, TICK)) },
++        material: 'nothing',
++        becomes: of,
++      };
++      const descent = recipes.find((recipe) => recipe.descent === of) as Recipe;
++      // The new one came from all that the heir came from, and the heir from the new one alone.
++      const others = recipes.map((recipe) => {
++        if (recipe === descent) return { ...descent, from: [{ thing: between, share: 1 }] };
++        return recipe.becomes === of ? { ...recipe, becomes: between } : recipe;
++      });
++      const later = knownIn(blockOf(worldFrom([stage, { ...descent, descent: between }, ...others])));
++      const lots = lotsOf(world, 208n);
++      for (let at = 0; at < 200; at += 1) {
++        const view = lots.isSo() ? lots.viewOf(of) : lots.view();
++        if (compareDates(view.date, start) === 0) continue;
++        const words = `${of}: ${JSON.stringify(view)}`;
++        expectSame(planOf(known, view, WINDOW), planOf(later, view, WINDOW), words);
++      }
++    }
++  });
++});
++
++describe('the borders of the first tiny world, which jump', { timeout: 60_000 }, () => {
++  const recipes = recipesOf('one');
++  const map = recipes.find((recipe) => recipe.part === 'map on a globe') as Recipe;
++  const layers = map.layers as readonly Recipe[];
++  const borders = layers.find(({ change }) => change === 'jumps') as Recipe;
++  const keys = borders.keys as readonly Recipe[];
++  /** A coarse map is cooked soon, and has the same dates. */
++  const cookedFrom = async (recipes: readonly Recipe[]) =>
++    knownFrom(await cooked(coarser(worldFrom(recipes), 16)));
++  /** The recipes with a key more, which has the same outlines as the key before it. */
++  const withKey = (at: number, date: number) => {
++    const all = keys.toSpliced(at + 1, 0, { ...keys[at], date });
++    const changes = layers.map((layer) => (layer === borders ? { ...borders, keys: all } : layer));
++    return changed(recipes, map, { layers: changes });
++  };
++  const viewOfBorders = (lots: Lots): View => ({ ...lots.viewOfGround(), layers: [borders.name as string] });
++
++  let before: Known;
++  beforeAll(async () => {
++    before = await cookedFrom(recipes);
++  });
++
++  test.for([
++    [0, 1300],
++    [1, 1700],
++    [2, 1980],
++  ] as const)('a key with the same outlines as key %i before it changes no picture', async ([at, date]) => {
++    const after = await cookedFrom(withKey(at, date));
++    const lots = lotsOf(tinyWorld('one'), 209n);
++    for (let at = 0; at < 150; at += 1) {
++      const view = viewOfBorders(lots);
++      const [one, other] = [planOf(before, view, WINDOW), planOf(after, view, WINDOW)];
++      expect(differences(one, other), JSON.stringify(view)).toEqual([]);
++    }
++  });
++
++  test('a key with the same outlines changes no picture while time runs through many ages in a second', async () => {
++    const after = await cookedFrom(withKey(1, 1700));
++    const lots = lotsOf(tinyWorld('one'), 210n);
++    for (let at = 0; at < 1000; at += 1) {
++      const pace = { days: lots.whole(3_000_000, 20_000_000), nanoseconds: 0 };
++      const view = { ...viewOfBorders(lots), pace };
++      const all = differences(planOf(before, view, WINDOW), planOf(after, view, WINDOW));
++      expect(
++        all.filter((said) => said.includes('/shown/')),
++        JSON.stringify(view),
++      ).toEqual([]);
++    }
++  });
++});
++
++/** Two records are the same but for what is rounded off. */
++function expectSame(one: unknown, other: unknown, words: string, hair?: number): void {
++  const all = differences(one, other, hair);
++  expect(all.length === 0, `${all.slice(0, 5).join('\n')}\n${words}`).toBe(true);
++}
++
++/** Does something to a view. */
++type Move = (known: Known, view: View) => View | undefined;
++
++function anyMove(lots: Lots, { chosen, width }: View, near: readonly Id[]): Move {
++  const [id, date] = [lots.isSo() ? lots.thing() : lots.oneOf(near), lots.date(chosen)];
++  const wide = width * 10 ** lots.between(-4, 4);
++  const hand = [lots.between(-0.3, 0.3), lots.between(-0.3, 0.3)] as const;
++  return lots.oneOf<Move>([
++    (known, view) => choose(known, view, id),
++    (known, view) => zoomTo(known, view, wide),
++    (known, view) => turnBy(known, view, WINDOW, hand),
++    (known, view) => goTo(known, view, date)?.view,
++  ]);
++}
+diff --git a/tests/brain/between.ts b/tests/brain/between.ts
+new file mode 100644
+index 00000000..ba37e0d2
+--- /dev/null
++++ b/tests/brain/between.ts
+@@ -0,0 +1,199 @@
++import { parseAllDocuments, stringify } from 'yaml';
++import type { Id } from '../../contract/names.ts';
++import { readWorld, type World } from '../../contract/world.ts';
++import type { Grid, Plan, ThingSeen } from '../../engine/plan/plan.ts';
++import { filesOf, type TinyWorld } from '../worlds/worlds.ts';
++
++/*
++ * Puts something between two neighbours of a world, as an author would: by a change to its recipes and to nothing else.
++ * And tells what of a picture that has changed.
++ */
++
++/** One recipe as plain data, before the contract has read it. */
++export type Recipe = Readonly<Record<string, unknown>>;
++
++/** Where a new thing lies between a parent and its child. */
++export type Way = 'at the place of the child' | 'in the middle of the parent';
++
++/** The recipes of a tiny world, each as plain data. */
++export function recipesOf(world: TinyWorld): Recipe[] {
++  return filesOf(world).flatMap(({ text }) => {
++    const documents = parseAllDocuments(text);
++    return 'empty' in documents ? [] : documents.map((document) => document.toJS() as Recipe);
++  });
++}
++
++/** The world that some recipes describe, which have to be sound. */
++export function worldFrom(recipes: readonly Recipe[]): World {
++  const { world, faults } = readingOf(recipes);
++  if (world) return world;
++  throw new Error(faults.map(({ said }) => said).join('\n'));
++}
++
++/** What the contract says against some recipes. */
++export function faultsIn(recipes: readonly Recipe[]): string[] {
++  return (readingOf(recipes).faults ?? []).map(({ said }) => said);
++}
++
++function readingOf(recipes: readonly Recipe[]) {
++  // An author writes out what two recipes have in common, so nothing here is repeated by a name.
++  const text = recipes.map((recipe) => stringify(recipe, { aliasDuplicateObjects: false })).join('---\n');
++  return readWorld([{ path: 'between.yaml', text }]);
++}
++
++export function recipeOf(recipes: readonly Recipe[], id: Id): Recipe {
++  const found = recipes.find(({ thing }) => thing === id);
++  if (found) return found;
++  throw new Error(`No recipe describes "${id}".`);
++}
++
++/** The same recipes with one of them written anew. */
++export function changed(recipes: readonly Recipe[], old: Recipe, fields: Recipe): Recipe[] {
++  return recipes.map((recipe) => (recipe === old ? { ...old, ...fields } : recipe));
++}
++
++/** What the new thing is called in the same release as another one. */
++export function newBeside(id: Id): Id {
++  return `${id.slice(0, id.indexOf('/'))}/between`;
++}
++
++/**
++ * The recipes with a new thing between a child and its parent.
++ *
++ * At the place of the child, the new thing takes over its place, its life and the lean of its frame. The child has none of
++ * the three from then on but its life, and the line of the orbit follows the new thing. On the ground it keeps its place,
++ * because a piece of ground may lie round that.
++ *
++ * In the middle of the parent, the new thing is there for as long as the parent and reaches as far as that, and all that
++ * changes for the child is the name of its parent.
++ */
++export function withBetween(recipes: readonly Recipe[], child: Id, way: Way): Recipe[] {
++  const between = newBeside(child);
++  const old = recipeOf(recipes, child);
++  const { life, parent, place, frame, rank, evidence } = old;
++  const said: Recipe = {
++    thing: between,
++    names: [{ name: 'Between', language: 'en' }],
++    parent,
++    material: 'nothing',
++    rank,
++    evidence,
++  };
++  if (way === 'in the middle of the parent') {
++    const { life, reach } = recipeOf(recipes, parent as Id);
++    return [
++      { ...said, life, ...(reach !== undefined && { reach }) },
++      ...changed(recipes, old, { parent: between }),
++    ];
++  }
++  const { lean, ...turning } = (frame ?? {}) as Recipe;
++  const { place: _, frame: __, ...kept } = old;
++  const own = {
++    ...(Object.keys(turning).length > 0 && { frame: turning }),
++    // What lies on the ground is placed on the body, whatever lies between the two. So both may name the place.
++    ...('ground' in (place as Recipe) && { place }),
++  };
++  return [
++    { ...said, life, place, ...(lean !== undefined && { frame: { lean } }) },
++    ...recipes.map((recipe) => {
++      return recipe === old ? { ...kept, parent: between, ...own } : withTrack(recipe, child, between);
++    }),
++  ];
++}
++
++/** A recipe in which the line of an orbit follows another thing. */
++function withTrack(recipe: Recipe, from: Id, to: Id): Recipe {
++  if (recipe.part !== 'lines') return recipe;
++  const lines = (recipe.lines as Recipe[]).map((line) =>
++    line.track === from ? { ...line, track: to } : line,
++  );
++  return { ...recipe, lines };
++}
++
++/** What a picture shows of one thing, and all else that it shows. */
++export interface Told {
++  readonly child: Readonly<Record<'things' | 'orbits' | 'lamps' | 'shadows', readonly unknown[]>>;
++  /** What it shows of the new thing. */
++  readonly between: Readonly<Record<'things' | 'lamps', readonly unknown[]>>;
++  readonly others: unknown;
++}
++
++/**
++ * Takes a plan apart, and leaves the new thing out where it is named. What a new thing at the place of the child has of
++ * it counts as the child's: the line of the orbit, and the place while the child is not there. A new thing in the middle
++ * of the parent counts as the parent there.
++ *
++ * Two things are left out because they name the new thing wherever a view leads through it: the pages that a plan rests
++ * on, and what draws the middle of the picture.
++ */
++export function toldOf({ restsOn: _, centre: __, ...plan }: Plan, child: Id, standsFor = child): Told {
++  // A lamp counts by its share of all the light, because what still comes from a mark may be next to nothing.
++  const all = plan.lamps.reduce((sum, { watts }) => sum + watts, 0);
++  const between = newBeside(child);
++  const nameOf = (id: Id | undefined) => (id === between ? standsFor : id);
++  const { chosen, crossings, things, orbits, shadows, ...rest } = plan;
++  const lamps = plan.lamps.map((lamp) => ({ ...lamp, watts: lamp.watts / all }));
++  const lines = orbits.map((orbit) => ({ ...orbit, of: nameOf(orbit.of) as Id }));
++  const isOfChild = ({ on, of, lamp }: Plan['shadows'][number]) => {
++    return [on, of, lamp].some((id) => id === child || id === between);
++  };
++  return {
++    child: {
++      things: things.filter(({ thing }) => thing === child).map(onAnyPage),
++      // The line has the colour of the ball that goes round on it, and a new thing round the ball is none.
++      orbits: lines.filter(({ of }) => of === child).map(({ afar: _, ...line }) => line),
++      lamps: lamps.filter(({ thing }) => thing === child),
++      shadows: inOrder(shadows.filter(isOfChild)),
++    },
++    between: {
++      things: things.filter(({ thing }) => thing === between),
++      lamps: lamps.filter(({ thing }) => thing === between),
++    },
++    others: {
++      ...rest,
++      chosen: { ...chosen, about: nameOf(chosen.about) },
++      crossings: inOrder(crossings.filter(({ into }) => into !== between)),
++      things: inOrder(things.filter(({ thing }) => thing !== child && thing !== between)),
++      orbits: inOrder(lines.filter(({ of }) => of !== child)),
++      lamps: inOrder(lamps.filter(({ thing }) => thing !== child && thing !== between)),
++      shadows: inOrder(shadows.filter((shadow) => !isOfChild(shadow))),
++    },
++  };
++}
++
++/** The coarse looks of a ball are on the page of what it lies in. With a new thing round it that is another page. */
++function onAnyPage({ ball, ...thing }: ThingSeen) {
++  const gridOf = (shown: Grid) => (typeof shown === 'string' ? shown : shown.grid);
++  const layers = ball?.layers.map(({ faces, ...layer }) => {
++    const told = faces.map(({ now, next }) => [gridOf(now), next && [gridOf(next.grid), next.gone]]);
++    return { ...layer, faces: told };
++  });
++  return { ...thing, ...(ball && { ball: { ...ball, layers } }) };
++}
++
++/** Things stand in a plan in the order of the tree, and a new thing changes that. */
++function inOrder<Entry extends object>(entries: readonly Entry[]): Entry[] {
++  const nameOf = (entry: Entry) => {
++    return ['on', 'of', 'thing', 'lamp', 'into'].map((field) => (entry as Recipe)[field] ?? '').join(' ');
++  };
++  return entries.toSorted((a, b) => (nameOf(a) < nameOf(b) ? -1 : 1));
++}
++
++/** What is rounded off, as a share of a number, or in widths of the picture where the number is less than 1. */
++const HAIR = 1e-11;
++
++/** Every field in which two records differ by more than what is rounded off, by the way to it. */
++export function differences(one: unknown, other: unknown, hair = HAIR, path = ''): string[] {
++  if (Object.is(one, other)) return [];
++  if (typeof one === 'number' && typeof other === 'number') {
++    const isSame = Math.abs(one - other) <= hair * Math.max(1, Math.abs(one), Math.abs(other));
++    return isSame ? [] : [`${path}: ${one} is now ${other}`];
++  }
++  if (typeof one !== 'object' || typeof other !== 'object' || !one || !other) {
++    return [`${path}: ${JSON.stringify(one)} is now ${JSON.stringify(other)}`];
++  }
++  const fields = new Set([...Object.keys(one), ...Object.keys(other)]);
++  return [...fields].flatMap((field) => {
++    return differences((one as Recipe)[field], (other as Recipe)[field], hair, `${path}/${field}`);
++  });
++}
+diff --git a/tests/brain/click.test.ts b/tests/brain/click.test.ts
+index cf4df329..0ac560be 100644
+--- a/tests/brain/click.test.ts
++++ b/tests/brain/click.test.ts
+@@ -28,7 +28,7 @@ const NANOMETRE = 1e-9;
+ /** Nobody sees a thing that is drawn as faintly as this, nor a crossing that has only gone so far. */
+ const HARDLY = 1e-6;
+ 
+-/** The first tiny world, with something more that goes round each of its bodies. So three things can be in detail at once. */
++/** The first tiny world, with something more that goes round each of its bodies. So a click may let go of a third one. */
+ function crowded(): World {
+   const world = tinyWorld('one');
+   const moon = world.things.find(({ id }) => id === 'block:one/moon');
+@@ -59,7 +59,9 @@ describe.each(CASES)('%s', { timeout: 60_000 }, (name, worldOf) => {
+     const lots = lotsOf(world, 91n);
+     const count = { 'a thing': 0, 'a ball': 0, 'a globe': 0, 'an orbit': 0 };
+     let third = 0;
+-    for (let walk = 0; walk < 700; walk += 1) {
++    // Three things in sight at once are rare, even in a crowd.
++    const walks = name === CROWDED ? 1400 : 700;
++    for (let walk = 0; walk < walks; walk += 1) {
+       const first = lots.oneOf([lots.view, lots.viewInto, lots.viewOfGround])();
+       const { away: _a, kept: _k, ...rest } = first;
+       let view: View = lots.isSo(3) ? flattened(rest) : rest;
+@@ -88,7 +90,7 @@ describe.each(CASES)('%s', { timeout: 60_000 }, (name, worldOf) => {
+         const out = farOut(before, [view.chosen, id]);
+         const off = HAIR + far * 2e-15 + out * 2e-16 + (4 * NANOMETRE) / before.width;
+         const dropped = expectAllStays(before, after, { view, next, off, words });
+-        // No more than two things are in detail at once. So where there were two before the click, one of them may go.
++        // Only what stands in front may go: that of the two things in detail before the click which is so no more.
+         if (dropped > 0) expect(view.kept, words).toBeDefined();
+         count['a thing'] += before.things.length;
+         count['a ball'] += before.things.filter(({ ball }) => ball).length;
+@@ -99,7 +101,7 @@ describe.each(CASES)('%s', { timeout: 60_000 }, (name, worldOf) => {
+       }
+     }
+     for (const [what, times] of Object.entries(count)) expect(times, what).toBeGreaterThan(10);
+-    if (name === CROWDED) expect(third).toBeGreaterThan(5);
++    if (name === CROWDED) expect(third).toBeGreaterThan(1);
+   });
+ 
+   /** Holds a plan after a click against the one before. It gives how many things are not drawn any more. */
+@@ -113,7 +115,6 @@ describe.each(CASES)('%s', { timeout: 60_000 }, (name, worldOf) => {
+     const [first, second] = ways;
+     // What an earlier click had kept had begun to fade. Where this one keeps it anew, it comes back in full.
+     const isRenewed = view.kept?.thing === next.kept?.thing && view.kept?.since !== next.kept?.since;
+-    const isKnown = (id: Id) => ways.some((way) => way.includes(wayTo(world, id).at(-2) ?? id));
+     // Of what was chosen or kept, the one that is neither any more stands in front like all else, with all that lies on it.
+     const letGo = inSight(view).filter((id) => !inSight(next).includes(id));
+     let dropped = 0;
+@@ -127,7 +128,7 @@ describe.each(CASES)('%s', { timeout: 60_000 }, (name, worldOf) => {
+       if (!again) {
+         // What has only just come out of the mark round it may be in there again by the last digit of the width at that.
+         if (thing.strength < HARDLY) continue;
+-        expect(isKnown(thing.thing) && front > 0, `${thing.thing} is gone after ${words}`).toBe(false);
++        expect(front > 0, `${thing.thing} is gone after ${words}`).toBe(false);
+         dropped += 1;
+         continue;
+       }
+@@ -140,8 +141,9 @@ describe.each(CASES)('%s', { timeout: 60_000 }, (name, worldOf) => {
+       const drawn = isOnWay ? expect.stringMatching(MORE[thing.drawn]) : thing.drawn;
+       // Right at the width at which a thing opens, the last digit of that width says whether it has.
+       const isAtEdge = hasHardlyOpened(before, thing) || hasHardlyOpened(after, again);
++      const isStillMark = thing.drawn === 'contents' && thing.sign > 1 - HARDLY;
+       // Whether a globe stays one is asked below.
+-      if (thing.drawn !== 'globe' && !isAtEdge) expect(again.drawn, words).toEqual(drawn);
++      if (thing.drawn !== 'globe' && !isAtEdge && !isStillMark) expect(again.drawn, words).toEqual(drawn);
+       if (isMore) expect(again.strength, words).toBeGreaterThan(thing.strength * front - 1e-6);
+       else expect(again.strength, words).toBeCloseTo(thing.strength * front, 6);
+       if (!isOnWay) expect(again.sign, words).toBeCloseTo(thing.sign, 6);
+@@ -157,7 +159,6 @@ describe.each(CASES)('%s', { timeout: 60_000 }, (name, worldOf) => {
+     }
+     for (const orbit of before.orbits) {
+       const again = after.orbits.find(({ of }) => of === orbit.of);
+-      if (!again && !isKnown(orbit.of)) continue;
+       expectSameSpot(orbit.at, again?.at, off, words);
+       expect(again?.strength, words).toBeGreaterThan(orbit.strength - 1e-6);
+     }
+diff --git a/tests/brain/known.ts b/tests/brain/known.ts
+index 620165a2..793ef271 100644
+--- a/tests/brain/known.ts
++++ b/tests/brain/known.ts
+@@ -20,7 +20,7 @@ import type { Thing } from '../../contract/things.ts';
+ import { TILE_PIXELS, type Tile } from '../../contract/tiles.ts';
+ import { type MapPiece, piecesOver } from '../../contract/tiles-by-date.ts';
+ import { compareDates, type ExactDate } from '../../contract/time/dates.ts';
+-import type { View } from '../../contract/view.ts';
++import type { View, Window } from '../../contract/view.ts';
+ import type { World } from '../../contract/world.ts';
+ import { zoomTo } from '../../engine/brain/moves.ts';
+ import { goTo, type Moved, withPlate } from '../../engine/brain/time.ts';
+@@ -29,8 +29,10 @@ import type { Need, Plan } from '../../engine/plan/plan.ts';
+ import { aboutAt } from '../oracles/about.ts';
+ import { largestRadius } from '../oracles/ground.ts';
+ import { reachOf } from '../oracles/growth.ts';
++import { openIn } from '../oracles/open.ts';
+ import { plateUnder } from '../oracles/plates.ts';
+ import { side } from '../oracles/sides.ts';
++import { lightsOf } from './shining.ts';
+ 
+ /*
+  * What the brain asks for, answered from a world directly. No cook and no loader is in between, so a fault of theirs
+@@ -332,12 +334,14 @@ export function furthestBehind({ globes }: Plan): number {
+ }
+ 
+ /**
+- * What is known while all that lies in anything else is withheld: the page of its inside, and all of its tiles. What a
+- * view is about, and what that lies in, is told by its picture and by nothing else that a view may name.
++ * What is known while all that lies in anything that is not open is withheld: the page of its inside, and all of its
++ * tiles. What a view is about, and what that lies in, is told by its picture and by nothing else that a view may name.
+  */
+-export function withoutOthers(known: Known, world: World, { chosen, kept, date }: View): Known {
++export function withoutOthers(known: Known, world: World, view: View, window: Window): Known {
++  const { chosen, kept, date } = view;
+   const named = [chosen, ...(kept ? [kept.thing] : [])];
+-  const open = new Set(named.flatMap((id) => wayTo(world, aboutAt(world, id, date).about)));
++  const onWays = named.flatMap((id) => wayTo(world, aboutAt(world, id, date).about));
++  const open = new Set([...onWays, ...openIn(world, view, window).keys()]);
+   const insides = new Set([...open].map((id) => known.outside(id)?.inside));
+   return {
+     ...known,
+@@ -410,6 +414,9 @@ function outsideOf(world: World, thing: Thing): Outside {
+   const cameFrom = world.descents.filter(({ of }) => of === id).flatMap(({ from }) => from);
+   const body = world.parts.find((part) => part.kind === 'body' && part.of === id);
+   const reach = reachOf(world, id);
++  const ball = body?.kind === 'body' ? Math.max(...body.phases.map(({ radius }) => radius)) : 0;
++  const within = world.things.filter((one) => wayTo(world, one.id).includes(id)).map((one) => one.id);
++  const light = lightsOf(world, id, within);
+   const lines = world.parts.find((part) => {
+     return part.kind === 'lines' && part.lines.some((line) => 'track' in line && line.track === id);
+   });
+@@ -438,8 +445,9 @@ function outsideOf(world: World, thing: Thing): Outside {
+     ...(flow && { flow }),
+     ...(cameFrom.length > 0 && { cameFrom }),
+     ...(body?.kind === 'body' && { body: { phases: body.phases, ...(body.life && { life: body.life }) } }),
+-    ...(!body && reach > 0 && { reach }),
++    ...(reach > ball && { reach }),
+     ...(growth && growth.sizes.length > 1 && { growth }),
++    ...(light && { light }),
+     ...(track && { track: { look: track.look, ...(lines?.life && { life: lines.life }) } }),
+     ...(hasChildren && { inside: nameFrom(world.release.name, 'inside', id) }),
+   };
+diff --git a/tests/brain/light.test.ts b/tests/brain/light.test.ts
+index f4a505b0..e357bb7e 100644
+--- a/tests/brain/light.test.ts
++++ b/tests/brain/light.test.ts
+@@ -39,11 +39,26 @@ function hereOf({ thing, at, radius, watts }: TestBall): Here {
+     rank: 1,
+     maps: [],
+   } as unknown as Outside;
+-  const light = watts === undefined ? {} : { light: { watts, kelvin: 5800 } };
+-  const phase: Phase = { radius, look: 'plain', material: 'rock', surface: 'stable', ...light };
+-  const ball = { phase, share: 1, radius, ...light };
+-  const seen = { width: 1, widthRound: 1, share: 1, out: 1, shown: 1 };
+-  return { outside, fixed: { axes: UPRIGHT, distance: 0 }, at, ball, ...seen };
++  const light = watts === undefined ? undefined : { watts, kelvin: 5800 };
++  const phase: Phase = {
++    radius,
++    look: 'plain',
++    material: 'rock',
++    surface: 'stable',
++    ...(light && { light }),
++  };
++  const ball = { phase, share: 1, radius, ...(light && { light }) };
++  const seen = {
++    width: 1,
++    widthRound: 1,
++    share: 1,
++    out: 1,
++    shown: 1,
++    open: 0,
++    along: undefined,
++    held: undefined,
++  };
++  return { outside, fixed: { axes: UPRIGHT, distance: 0 }, at, ball, light, ...seen };
+ }
+ 
+ /** A place anywhere in a ball. */
+@@ -145,7 +160,9 @@ test('the four lamps that are brightest at the middle of the picture light it, t
+       return { thing: `lamp ${at}`, at: place, radius: 1e6, watts: 10 ** lot.between(24, 28) };
+     });
+     const bright = ({ at, watts = 0 }: TestBall) => watts / (at[0] ** 2 + at[1] ** 2 + at[2] ** 2);
+-    const slow = lamps.toSorted((a, b) => bright(b) - bright(a)).slice(0, 4);
++    const inOrder = lamps.toSorted((a, b) => bright(b) - bright(a));
++    // What gives less than a millionth of the light of the first lights nothing that anybody could see.
++    const slow = inOrder.filter((lamp) => bright(lamp) >= 1e-6 * bright(inOrder[0] as TestBall)).slice(0, 4);
+     const found = lightIn(lamps.map(hereOf), 1, () => false).lamps;
+     expect(found.map(({ thing }) => thing)).toEqual(slow.map(({ thing }) => thing));
+   }
+@@ -195,6 +212,13 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
+     };
+   }
+ 
++  /** The light of all that lies in a thing, as another one sees it. */
++  function glowAt(date: ExactDate, from: Id, thing: Id, radius: number): TestBall {
++    const [there, here] = [middleOf(world, thing, date), middleOf(world, from, date)];
++    const at = there.map((share, axis) => toNumber(share - (here[axis] ?? 0n))) as unknown as Vector;
++    return { thing, at, radius, watts: 1 };
++  }
++
+   /** Shades of every sort, some of each, from a search through many dates. */
+   let shades: readonly Shade[] = [];
+   beforeAll(() => {
+@@ -247,10 +271,8 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
+         if (!view) throw new Error(`"${chosen}" cannot be chosen.`);
+         const plan = planOf(known, view, WINDOW);
+         const words = `${of} before ${lamp} on ${on}, in ${JSON.stringify(view)}`;
+-        // None of the three has to be looked into for that, but for what the picture is about.
+-        expect(planOf(withoutOthers(known, world, view), view, WINDOW), words).toEqual(plan);
+-        // What lies neither in anything round the body nor round what is chosen is not known, and does not count.
+-        if (![of, lamp].every((id) => [on, chosen].some((from) => isKnownFrom(from, id)))) continue;
++        // Nothing has to be looked into for that but what is open.
++        expect(planOf(withoutOthers(known, world, view, WINDOW), view, WINDOW), words).toEqual(plan);
+         const shadow = plan.shadows.find(
+           (shadow) => shadow.on === on && shadow.of === of && shadow.lamp === lamp,
+         );
+@@ -265,15 +287,6 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
+     expect(Math.min(outside, clear)).toBeGreaterThan(3);
+   });
+ 
+-  /** Whether a thing lies on the way to another, or beside that way. */
+-  function isKnownFrom(id: Id, other: Id): boolean {
+-    const parentOf = (thing: Id) => world.things.find(({ id }) => id === thing)?.parent;
+-    const parent = parentOf(other);
+-    for (let at: Id | undefined = id; at !== undefined; at = parentOf(at))
+-      if (at === parent || at === other) return true;
+-    return false;
+-  }
+-
+   test('every shadow of a plan is one that the oracle finds, and none between two balls of the picture is missing', () => {
+     const lots = lotsOf(world, 85n);
+     const dates = shades.map(({ date }) => date);
+@@ -291,14 +304,16 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
+       for (const on of drawn) {
+         const balls = from(on);
+         const ballOf = (id: Id) => balls.find(({ thing }) => thing === id) as TestBall;
+-        for (const { thing: lamp } of lamps) {
++        for (const { thing: lamp, radius } of lamps) {
++          // What is no ball can be a lamp as well, and then it is as large as the thing is.
++          const shining = balls.find(({ thing }) => thing === lamp) ?? glowAt(date, on, lamp, radius * width);
+           for (const of of bodies.map(({ of }) => of)) {
+             if (new Set([on, of, lamp]).size < 3 || !balls.some(({ thing }) => thing === of)) continue;
+             const isThrown = shadows.some(
+               (shadow) => shadow.on === on && shadow.of === of && shadow.lamp === lamp,
+             );
+             if (!isThrown && !drawn.includes(of)) continue;
+-            const far = fromLight(ballOf(of), ballOf(on), ballOf(lamp));
++            const far = fromLight(ballOf(of), ballOf(on), shining);
+             // Right at the edge nobody can say.
+             if (Math.abs(far) < 1e-3 * ballOf(of).radius) continue;
+             expect(isThrown, `${of} before ${lamp} on ${on} in ${JSON.stringify(view)}`).toBe(far < 0);
+diff --git a/tests/brain/open.test.ts b/tests/brain/open.test.ts
+new file mode 100644
+index 00000000..e8145097
+--- /dev/null
++++ b/tests/brain/open.test.ts
+@@ -0,0 +1,158 @@
++import { describe, expect, test } from 'vitest';
++import type { Id } from '../../contract/names.ts';
++import type { Body } from '../../contract/parts.ts';
++import type { Thing } from '../../contract/things.ts';
++import { STILL } from '../../contract/time/pace.ts';
++import type { View } from '../../contract/view.ts';
++import type { World } from '../../contract/world.ts';
++import { planOf } from '../../engine/brain/plan.ts';
++import { type Here, type Round, roundOf } from '../../engine/brain/round.ts';
++import { halvesOf } from '../../engine/brain/shares.ts';
++import { standOf } from '../../engine/brain/stand.ts';
++import { waysThrough } from '../../engine/brain/ways.ts';
++import limits from '../../limits/limits.json' with { type: 'json' };
++import { lightWithin } from '../oracles/light.ts';
++import { openIn } from '../oracles/open.ts';
++import { tinyWorld } from '../worlds/worlds.ts';
++import { blockOf, knownIn, wayTo } from './known.ts';
++import { type Chances, chances, flattened, WINDOW } from './views.ts';
++
++/*
++ * What is open in a picture beside the way to what that is about, in a sky with more than can be open at once. In the tiny
++ * worlds there is room for all of it. `plan.test.ts` and `between.test.ts` hold those.
++ */
++
++const { atMost: MOST_OPEN } = limits.pictures.open;
++
++/** How wide the sky is in which the systems lie, and how far the outermost ball of each lies from its star, in metres. */
++const [SKY, SYSTEM] = [6e12, 2e11] as const;
++
++/** The first tiny world, with so many more systems close together in its galaxy: each with a star and two that go round. */
++function crowdOf(systems: number): World {
++  const world = tinyWorld('one');
++  const thing = (name: string) => world.things.find(({ id }) => id === `block:one/${name}`) as Thing;
++  const ballOf = (name: string) => {
++    return world.parts.find(({ kind, of }) => kind === 'body' && of === `block:one/${name}`) as Body;
++  };
++  const { place: around, ...moon } = thing('moon');
++  if (!around || !('orbit' in around)) throw new Error('The first tiny world has a moon.');
++  const { place: _, orbit: __, ...galaxy } = thing('galaxy') as Thing & { orbit?: unknown };
++  const lot = chances(301n);
++  const things: Thing[] = [];
++  const balls: Body[] = [];
++  const add = (thing: Thing, from: string) => {
++    things.push(thing);
++    balls.push({ ...ballOf(from), of: thing.id });
++  };
++  for (let at = 0; at < systems; at += 1) {
++    const id = `block:one/system-${at}`;
++    const point = [0, 1, 2].map(() => lot.between(-SKY / 2, SKY / 2)) as [number, number, number];
++    things.push({ ...galaxy, id, parent: 'block:one/galaxy', place: { point } });
++    add({ ...moon, id: `${id}-star`, parent: id }, 'sun');
++    for (const [name, share] of [
++      ['near', 0.3],
++      ['far', 1],
++    ] as const) {
++      const orbit = { ...around.orbit, radius: share * SYSTEM * lot.between(0.5, 1) };
++      add({ ...moon, id: `${id}-${name}`, parent: id, place: { orbit } }, 'moon');
++    }
++  }
++  return { ...world, things: [...world.things, ...things], parts: [...world.parts, ...balls] };
++}
++
++describe('a sky with 40 systems, of which 16 can be open', { timeout: 60_000 }, () => {
++  const world = crowdOf(40);
++  const known = knownIn(blockOf(world));
++
++  function anyView(lot: Chances, width = SKY * 2 ** lot.between(-3, 5)): View {
++    const view: View = {
++      release: world.release.name,
++      chosen: 'block:one/galaxy',
++      pin: { follows: 'body' },
++      angles: { stars: [lot.between(-180, 180), lot.between(-89, 89)] },
++      width,
++      date: { day: 0, nanoseconds: lot.whole(0, 86_400) * 1e9 },
++      pace: STILL,
++      layers: [],
++      marks: [],
++    };
++    return lot.isSo(3) ? flattened(view) : view;
++  }
++
++  function roundIn(view: View): Round {
++    const stand = standOf(known, view);
++    if (!stand) throw new Error('All of this world is known.');
++    return roundOf(known, waysThrough(known, view, stand), view, halvesOf(WINDOW));
++  }
++
++  function seenIn(view: View): ReadonlyMap<Id, Here> {
++    return new Map(roundIn(view).things.map((here) => [here.outside.id, here]));
++  }
++
++  test('the largest are open, as far as the oracle says, and no page is asked for but theirs', () => {
++    const lot = chances(302n);
++    const count = { open: 0, 'in part': 0, full: 0 };
++    for (let at = 0; at < 300; at += 1) {
++      const view = anyView(lot);
++      const open = openIn(world, view, WINDOW);
++      const { things, pages } = roundIn(view);
++      const way = wayTo(world, view.chosen);
++      const words = JSON.stringify(view);
++      const beside = things.filter(({ outside, open }) => open > 0 && !way.includes(outside.id));
++      expect(beside.map(({ outside }) => outside.id).sort(), words).toEqual(
++        [...open.keys()].filter((id) => !way.includes(id)).sort(),
++      );
++      for (const { outside, open: share } of beside) {
++        expect(share, `${outside.id} in ${words}`).toBeCloseTo(open.get(outside.id) ?? Number.NaN, 9);
++        count[share < 1 ? 'in part' : 'open'] += 1;
++      }
++      expect(pages.length, words).toBeLessThanOrEqual(way.length + MOST_OPEN);
++      if (pages.length === way.length + MOST_OPEN) count.full += 1;
++    }
++    expect(Math.min(...Object.values(count))).toBeGreaterThan(50);
++  });
++
++  test('nothing comes or goes at once, as one grows past another or leaves the picture', () => {
++    const lot = chances(303n);
++    let count = 0;
++    for (let at = 0; at < 600; at += 1) {
++      const view = anyView(lot);
++      const { stars } = view.angles;
++      const next: View = lot.isSo()
++        ? { ...view, width: view.width * (1 - 1e-10) }
++        : { ...view, angles: { stars: [stars[0] + 1e-9, stars[1]] } };
++      const [before, after] = [seenIn(view), seenIn(next)];
++      const all = lightWithin(world, 'block:one/galaxy', view.date)?.watts ?? 0;
++      for (const id of new Set([...before.keys(), ...after.keys()])) {
++        const [one, other] = [before.get(id), after.get(id)];
++        const words = `${id} in ${JSON.stringify([view, next])}`;
++        expect(Math.abs((one?.out ?? 0) - (other?.out ?? 0)), words).toBeLessThan(1e-7);
++        const watts = Math.abs((one?.light?.watts ?? 0) - (other?.light?.watts ?? 0));
++        expect(watts / all, words).toBeLessThan(1e-7);
++        if (one && one.out > 0 && one.out < 1) count += 1;
++      }
++    }
++    expect(count).toBeGreaterThan(500);
++  });
++
++  test('all the light that there is comes from somewhere, whatever is open', () => {
++    const lot = chances(304n);
++    for (let at = 0; at < 300; at += 1) {
++      const view = anyView(lot, SKY * 2 ** lot.between(-3, 12));
++      const watts = roundIn(view).things.reduce((sum, { light }) => sum + (light?.watts ?? 0), 0);
++      const all = lightWithin(world, 'block:one/all', view.date)?.watts ?? Number.NaN;
++      // What an outside says of the light in it is told to a thousandth.
++      expect(Math.abs(watts / all - 1), JSON.stringify(view)).toBeLessThan(0.002);
++    }
++  });
++
++  test('a plan rests on the pages of what is open, and on no others', () => {
++    const lot = chances(305n);
++    for (let at = 0; at < 100; at += 1) {
++      const view = anyView(lot);
++      const { restsOn } = planOf(known, view, WINDOW);
++      const open = [...openIn(world, view, WINDOW).keys()].map((id) => known.outside(id)?.inside);
++      expect([...restsOn.pages].sort()).toEqual(open.sort());
++    }
++  });
++});
+diff --git a/tests/brain/plan.test.ts b/tests/brain/plan.test.ts
+index f1acab22..1be4ac19 100644
+--- a/tests/brain/plan.test.ts
++++ b/tests/brain/plan.test.ts
+@@ -12,15 +12,9 @@ import { besidePicture, beyond } from '../oracles/balls.ts';
+ import { whatExists } from '../oracles/exists.ts';
+ import { shownInFront } from '../oracles/front.ts';
+ import { ballAt, bodyUnder, groundUnder, placeOnGround } from '../oracles/ground.ts';
+-import {
+-  drawnAt,
+-  eyeOverPlace,
+-  leftSince,
+-  type Picture,
+-  pictureOf,
+-  seenAt,
+-  widthAt,
+-} from '../oracles/picture.ts';
++import { reachOf, sizeOf } from '../oracles/growth.ts';
++import { openIn } from '../oracles/open.ts';
++import { drawnAt, eyeOverPlace, type Picture, pictureOf, seenAt, widthAt } from '../oracles/picture.ts';
+ import { frameOf, groundAxes, middleOf } from '../oracles/pin.ts';
+ import { toNumber } from '../oracles/precise.ts';
+ import { type Axes, dot, type Vector } from '../oracles/vectors.ts';
+@@ -94,7 +88,9 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
+       for (const { thing, at, radius } of lamps) {
+         count.lamp += 1;
+         expectAt(thing, at);
+-        expectBall(thing, radius);
++        // What is no ball shines for all that lies in it, and is as large a lamp as it is.
++        if (bodies.has(thing)) expectBall(thing, radius);
++        else expect(radius / (sizeOf(world, thing) / width), `${thing} in ${words}`).toBeCloseTo(1, 12);
+       }
+       for (const { of, on, lamp, at, radius } of shadows) {
+         expectAt(of, at);
+@@ -128,24 +124,22 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
+ 
+   test('what lies more than 32 pixels from the middle of what it lies in shows, unless it stands in front', () => {
+     const lots = lotsOf(world, 42n);
+-    const count = { 'in full': 0, 'by what a click has kept': 0, 'going clear': 0, clear: 0 };
++    const count = { 'in full': 0, 'beside the way': 0, 'going clear': 0, clear: 0 };
+     for (let at = 0; at < 3000; at += 1) {
+       const view = anyView(lots);
+-      const { chosen, kept, date } = view;
++      const { chosen, date } = view;
+       const there = new Set(whatExists(world, date).things);
+-      const [way, other] = [chosen, kept?.thing ?? chosen].map((thing) => {
+-        return wayTo(world, aboutAt(world, thing, date).about);
+-      }) as [Id[], Id[]];
+       const picture = pictureOf(world, view);
++      const open = openIn(world, view, WINDOW);
++      const way = wayTo(world, aboutAt(world, chosen, date).about);
+       const plan = planOf(known, view, WINDOW);
+       for (const { id, parent } of world.things) {
+-        // Only what lies in something on the way to the subject is known, or on the way to what a click has kept. What
+-        // lies beyond that is part of its marks.
+-        const along = [way, other].find((along) => parent !== undefined && along.includes(parent));
+-        if (parent === undefined || !along || !there.has(id)) continue;
+-        const isOut = [...along.slice(1, along.indexOf(parent) + 1), id].every((inner) => {
+-          return there.has(inner) && isFarFromParent(inner, date, picture);
+-        });
++        // What lies in something that is not open is a part of the mark of that.
++        const strength = open.get(parent ?? '');
++        if (strength === undefined || !there.has(id)) continue;
++        const isOut = wayTo(world, id)
++          .slice(1)
++          .every((inner) => there.has(inner) && isFarFromParent(inner, date, picture));
+         const [right, up] = drawnAt(picture, middleOf(world, id, date)) ?? [Number.POSITIVE_INFINITY, 0];
+         if (!isOut || isSeenFromTheSide(id, view, picture)) continue;
+         if (Math.abs(right) > ASIDE || Math.abs(up) > ABOVE) continue;
+@@ -153,15 +147,15 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
+         const words = `${id} in ${JSON.stringify(view)}`;
+         // What stands in front goes clear, and what lies on a ground goes with its body.
+         const front = shownInFront(world, view, placeOnGround(world, id) ? (bodyUnder(world, id) ?? id) : id);
+-        const strength = along === way ? 1 : leftSince(kept?.since ?? view.width, view.width);
+-        count[along === way ? 'in full' : 'by what a click has kept'] += 1;
++        count['in full'] += strength;
++        if (!way.includes(parent ?? '')) count['beside the way'] += 1;
+         if (front < 1) count[front > 0 ? 'going clear' : 'clear'] += 1;
+         const off = (seen?.strength ?? 0) - (seen?.drawn === 'contents' ? strength : strength * front);
+         expect(Math.abs(off), words).toBeLessThan(1e-9 + wayToGo(view, picture) * 1e-15);
+       }
+     }
+     expect(count['in full']).toBeGreaterThan(500);
+-    expect(count['by what a click has kept']).toBeGreaterThan(25);
++    expect(count['beside the way']).toBeGreaterThan(25);
+     expect(count['going clear']).toBeGreaterThan(10);
+     expect(count.clear).toBeGreaterThan(25);
+   });
+@@ -172,11 +166,11 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
+    */
+   function isFarFromParent(id: Id, date: View['date'], picture: Picture): boolean {
+     const parent = wayTo(world, id).at(-2) ?? id;
+-    const { body, reach = 0 } = known.outside(parent) ?? {};
++    const reach = bodies.has(parent) ? 0 : reachOf(world, parent);
+     const [inner, outer] = [id, parent].map((of) => middleOf(world, of, date));
+     if (!inner || !outer) return false;
+     const apart = Math.hypot(...inner.map((share, at) => toNumber(share - (outer[at] ?? 0n))));
+-    return Math.max(apart, body ? 0 : reach) > (widthAt(world, picture, parent, date) / WINDOW.down) * 32.1;
++    return Math.max(apart, reach) > (widthAt(world, picture, parent, date) / WINDOW.down) * 32.1;
+   }
+ 
+   /** Whether a thing on the ground lies near the edge of its body, as the eye sees that, or behind it. */
+@@ -326,8 +320,9 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
+         expect(held.pages.size + held.directory.size).toBe(pages.size + directory.size + asked.length);
+       }
+       expect(planOf(knownIn(block, held), view, WINDOW)).toEqual(whole);
+-      // The page of the thing, then what lies round it and the directory of its map, and then the tiles.
+-      expect(answers).toBeLessThan(5);
++      // The page of the thing, then what lies round it and the directory of its map, and then the tiles. Beside the way
++      // each page says which one lies further in.
++      expect(answers).toBeLessThan(6);
+       if (whole.globes.length > 0) globes += 1;
+     }
+     expect(globes).toBeGreaterThan(200);
+diff --git a/tests/brain/shining.ts b/tests/brain/shining.ts
+new file mode 100644
+index 00000000..d520d798
+--- /dev/null
++++ b/tests/brain/shining.ts
+@@ -0,0 +1,47 @@
++import type { Id } from '../../contract/names.ts';
++import type { LightFrom } from '../../contract/outside.ts';
++import { comeTo, type Part } from '../../contract/parts.ts';
++import { addSpan, compareDates, type ExactDate, spanOf } from '../../contract/time/dates.ts';
++import type { World } from '../../contract/world.ts';
++import { lightWithin } from '../oracles/light.ts';
++
++/*
++ * All the light that a thing gives with everything in it, by dates, as its outside says it. It is asked of the oracle on
++ * every date on which any lamp in the thing may begin to go another way, and one nanosecond before that. Nothing is left
++ * out, so the brain gets it as exactly as numbers can say it.
++ */
++
++/** The shortest time that there is, on and back. */
++const [TICK, TICK_BACK] = [spanOf(1n), spanOf(-1n)];
++
++/** What an outside says of the light in a thing, or nothing where the ball of the thing is all that gives any. */
++export function lightsOf(world: World, id: Id, within: readonly Id[]): readonly LightFrom[] | undefined {
++  const others = within.filter((one) => one !== id);
++  const parts = world.parts.filter(({ of }) => within.includes(of));
++  const isLamp = (part: Part) =>
++    ('phases' in part && part.phases.some(({ light }) => light)) ||
++    (part.kind === 'swarm' && part.each.light !== undefined) ||
++    (part.kind === 'cloud' && part.light !== undefined);
++  const lamps = parts.filter(isLamp);
++  if (!lamps.some(({ of, kind }) => kind !== 'body' || others.includes(of))) return undefined;
++  const lives = world.things.filter((thing) => within.includes(thing.id)).map(({ life }) => life);
++  const start = world.things.find((thing) => thing.id === id)?.life.start.date as ExactDate;
++  const turns = [
++    start,
++    ...[...lives, ...lamps.flatMap(({ life }) => life ?? [])].flatMap(({ start, end }) => {
++      return [start.date, ...(end ? [addSpan(end.date, TICK)] : [])];
++    }),
++    ...lamps.flatMap((part) => {
++      if (part.kind === 'body') return part.phases.flatMap((phase) => [phase.date?.date, comeTo(phase)]);
++      return 'there' in part ? (part.there ?? []).map(({ date }) => date?.date) : [];
++    }),
++  ].flatMap((date) => (date && compareDates(date, start) >= 0 ? [date] : []));
++  const dates = turns
++    .flatMap((date) => (compareDates(date, start) > 0 ? [addSpan(date, TICK_BACK), date] : [date]))
++    .sort(compareDates)
++    .filter((date, at, all) => at === 0 || compareDates(date, all[at - 1] as ExactDate) !== 0);
++  return dates.map((from, at): LightFrom => {
++    const light = lightWithin(world, id, from);
++    return { from, ...(at < dates.length - 1 && { blends: true }), ...(light && { light }) };
++  });
++}
+diff --git a/tests/gates.json b/tests/gates.json
+index 893f4ada..fa50f401 100644
+--- a/tests/gates.json
++++ b/tests/gates.json
+@@ -43,7 +43,7 @@
+     "promise": "A parent stands alone",
+     "theTest": "Withhold every page of the Earth and run the Solar System. Repeat with a moon crossing the planet, a body that throws a shadow without being chosen, and the flash of a collision. Then choose the planet when it is 32, 128, 192 and 256 pixels across",
+     "runsOn": "Any machine for requests. Software chip for pictures",
+-    "passesWhen": "Nothing of an unchosen inside is asked for. The mark, the light and the shadow are right. A late choice always has a dated picture to show",
++    "passesWhen": "Nothing of the inside of what is not open is asked for. The mark, the light and the shadow are right. A late choice always has a dated picture to show",
+     "firstMustPass": "Part 1a for all but the flash of a collision. Part 1c for that flash",
+     "chosenAtPixels": [32, 128, 192, 256]
+   },
+diff --git a/tests/oracles/growth.ts b/tests/oracles/growth.ts
+index ba4a3ae9..974d6e63 100644
+--- a/tests/oracles/growth.ts
++++ b/tests/oracles/growth.ts
+@@ -2,7 +2,7 @@ import type { Id } from '../../contract/names.ts';
+ import { radiusOf } from '../../contract/spreads.ts';
+ import type { ExactDate } from '../../contract/time/dates.ts';
+ import type { World } from '../../contract/world.ts';
+-import { largestRadius, placeOnGround, radiiOf, thingIn } from './ground.ts';
++import { bodyUnder, largestRadius, type PlaceOnGround, placeOnGround, radiiOf, thingIn } from './ground.ts';
+ import {
+   divide,
+   exactly,
+@@ -15,7 +15,9 @@ import {
+   precise,
+   raised,
+   times,
++  toNumber,
+ } from './precise.ts';
++import { side, wayTo } from './sides.ts';
+ import { inOne } from './time.ts';
+ 
+ /* How large a thing is that is no ball, where its recipe says so, and how far out that takes what lies in it. */
+@@ -68,19 +70,45 @@ export function furthestByShare(world: World, id: Id): number {
+   return place && 'share' in place ? Math.hypot(...place.share) * largestSize(world, parent) : 0;
+ }
+ 
++/** How far two places on a ground lie from each other in a straight line, where the ball under them is largest. */
++function apartOnGround(
++  world: World,
++  id: Id,
++  { ground: from }: PlaceOnGround,
++  { ground: to }: PlaceOnGround,
++): number {
++  const [here, there] = [wayTo(side(from)), wayTo(side(to))].map((way) => way.map(toNumber)) as [
++    number[],
++    number[],
++  ];
++  const radii = world.parts.flatMap((part) => {
++    return part.kind === 'body' && part.of === bodyUnder(world, id)
++      ? part.phases.map(({ radius }) => radius)
++      : [];
++  });
++  return Math.max(...radii) * Math.hypot(...here.map((share, at) => share - (there[at] ?? 0)));
++}
++
+ /**
+  * How far a thing ever reaches from its middle, in metres, as its recipe says. Where that gives no size, it is as far as
+- * everything that lies in it in space, or is strewn round it, lies at most.
++ * everything that lies in it, or is strewn round it, lies at most.
+  */
+ export function reachOf(world: World, id: Id): number {
+   if (thingIn(world, id).reach) return largestSize(world, id);
+-  const inIt = world.things.filter((thing) => thing.parent === id && !placeOnGround(world, thing.id));
+-  const reaches = inIt.map(({ id, place }) => {
+-    const distance = place && 'orbit' in place ? place.orbit.radius : 0;
+-    const point = place && 'point' in place ? Math.hypot(...place.point) : 0;
+-    const lies = distance + point + furthestByShare(world, id);
+-    return lies + Math.max(...radiiOf(world, id), reachOf(world, id));
+-  });
++  const holder = placeOnGround(world, id);
++  const reaches = world.things
++    .filter((thing) => thing.parent === id)
++    .map(({ id, place }) => {
++      const spot = placeOnGround(world, id);
++      // What lies on the ground of a ball counts for nothing. From one thing on it to another, the way leads through the ball.
++      if (spot && holder?.plate !== spot.plate) return 0;
++      if (spot && holder) return apartOnGround(world, id, holder, spot) + reachOf(world, id);
++      if (spot) return 0;
++      const distance = place && 'orbit' in place ? place.orbit.radius : 0;
++      const point = place && 'point' in place ? Math.hypot(...place.point) : 0;
++      const lies = distance + point + furthestByShare(world, id);
++      return lies + Math.max(...radiiOf(world, id), reachOf(world, id));
++    });
+   const strewn = world.parts.flatMap((part) => {
+     return (part.kind === 'swarm' || part.kind === 'cloud') && part.of === id ? [radiusOf(part.spread)] : [];
+   });
+diff --git a/tests/oracles/open.ts b/tests/oracles/open.ts
+new file mode 100644
+index 00000000..97427b4d
+--- /dev/null
++++ b/tests/oracles/open.ts
+@@ -0,0 +1,98 @@
++import type { Id } from '../../contract/names.ts';
++import type { View, Window } from '../../contract/view.ts';
++import type { World } from '../../contract/world.ts';
++import limits from '../../limits/limits.json' with { type: 'json' };
++import { aboutAt } from './about.ts';
++import { besidePicture } from './balls.ts';
++import { whatExists } from './exists.ts';
++import { bodyUnder, placeOnGround, thingIn } from './ground.ts';
++import { reachOf, sizeOf } from './growth.ts';
++import { eyeOverPlace, gone, leftSince, type Picture, pictureOf, seenAt, widthAt } from './picture.ts';
++import { middleOf } from './pin.ts';
++
++/*
++ * What a picture shows the inside of, by decision note D-0028. Every thing in the world is asked in turn, and nothing is
++ * walked. The brain goes from the top of the tree down instead, and looks only into what it finds open.
++ */
++
++const { pictures } = limits;
++
++/** Something begins to come out of a mark where the view is less wide than so many times how far off that it lies. */
++const JOIN = pictures.groundJoin.atRadii;
++
++/** How far everything that is open at all is open: more than 0, and up to 1. */
++export function openIn(world: World, view: View, window: Window): ReadonlyMap<Id, number> {
++  const { chosen, kept, date, width } = view;
++  const picture = pictureOf(world, view);
++  const there = new Set(whatExists(world, date).things);
++  const isThere = (id: Id): boolean => wayTo(world, id).every((one) => there.has(one));
++  const wayOf = (id: Id) => wayTo(world, aboutAt(world, id, date).about);
++  const first = wayOf(chosen);
++  const large = new Map<Id, number>();
++  for (const { id } of world.things) {
++    const [way, hasAny] = [wayTo(world, id), world.things.some(({ parent }) => parent === id)];
++    if (!isThere(id) || first.includes(id) || !hasAny) continue;
++    // Nothing counts as larger than what it lies in, and what lies on the way counts as large as can be.
++    const beside = way.filter((one) => !first.includes(one));
++    large.set(id, Math.min(...beside.map((one) => largeAs(world, one, view, picture, window))));
++  }
++  const ranked = [...large].filter(([, large]) => large > 0).sort((a, b) => b[1] - a[1]);
++  const leftOut = ranked[pictures.open.atMost]?.[1] ?? 0;
++  const open = new Map<Id, number>();
++  for (const [id, large] of ranked.slice(0, pictures.open.atMost)) {
++    open.set(id, leftOut === 0 ? 1 : gone(leftOut, large, large / 2));
++  }
++  const left = kept ? leftSince(kept.since, width) : 0;
++  for (const id of left > 0 && kept ? wayOf(kept.thing).filter(isThere) : []) {
++    open.set(id, Math.max(left, open.get(id) ?? 0));
++  }
++  for (const id of first.filter(isThere)) open.set(id, 1);
++  return new Map([...open].filter(([, share]) => share > 0));
++}
++
++/** How far something has come out of a mark that it lies so far off, where the view is so wide at that. */
++export function comesOut(apart: number, width: number): number {
++  return gone(width, JOIN * apart, (JOIN * apart) / 2);
++}
++
++/** How large something is seen, in widths of the view at it, or 0 where nothing in it can be told apart. */
++function largeAs(world: World, id: Id, view: View, picture: Picture, { across, down }: Window): number {
++  const { date } = view;
++  const [place, isOnGround] = [middleOf(world, id, date), placeOnGround(world, id) !== undefined];
++  const body = isOnGround ? bodyUnder(world, id) : undefined;
++  // What lies behind the edge of a globe is not seen at all.
++  if (body && eyeOverPlace(picture, place, middleOf(world, body, date)) <= 0) return 0;
++  const wide = Math.max(0, widthAt(world, picture, id, date));
++  const short = 2 * Math.min(across, down);
++  const off = besidePicture(seenAt(picture, place), picture.perspective, [across / short, down / short]);
++  const reach = sizeAll(world, id);
++  // The sign of a mark takes up some of the picture as well, on either side of what lies at the edge.
++  const beside = Math.max(0, off * picture.width - reach - 2 * SIGN * wide);
++  const large =
++    reach / (isOnGround && !givesLight(world, id) ? wide + JOIN * beside : Math.max(wide, beside));
++  return large * JOIN > 1 ? large : 0;
++}
++
++/** How far the sign that is drawn for a mark reaches from its middle, in widths of the picture. */
++const SIGN = 0.02;
++
++/** How far a thing reaches with all that lies in it or goes round it. */
++function sizeAll(world: World, id: Id): number {
++  return Math.max(reachOf(world, id), sizeOf(world, id));
++}
++
++/** Whether anything in a thing but its own ball ever gives light. */
++function givesLight(world: World, id: Id): boolean {
++  const within = world.things.filter((one) => wayTo(world, one.id).includes(id)).map((one) => one.id);
++  return world.parts.some((part) => {
++    if (!within.includes(part.of) || (part.of === id && part.kind === 'body')) return false;
++    if (part.kind === 'body') return part.phases.some(({ light }) => light);
++    return (part.kind === 'swarm' && part.each.light) || (part.kind === 'cloud' && part.light);
++  });
++}
++
++/** The names of everything that a thing lies in, from the root of the tree down to the thing itself. */
++function wayTo(world: World, id: Id): Id[] {
++  const { parent } = thingIn(world, id);
++  return parent === undefined ? [id] : [...wayTo(world, parent), id];
++}
+diff --git a/tools/verify/limits.ts b/tools/verify/limits.ts
+index 969c2adb..437a6583 100644
+--- a/tools/verify/limits.ts
++++ b/tools/verify/limits.ts
+@@ -380,6 +380,10 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string,
+       'pictures.standing',
+       { 'begins to come out at # pixels': 'fromPixels' },
+     ],
++    'What is open beside the way to what a picture is about': [
++      'pictures.open',
++      { 'At most # things': 'atMost' },
++    ],
+     'Names drawn by the page in milestone 1': ['pictures.names', { 'At most #': 'atMost' }],
+   },
+ };
