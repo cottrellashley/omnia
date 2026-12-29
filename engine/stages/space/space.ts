@@ -17,6 +17,7 @@ import halosCode from './halos.wgsl?raw';
 import joinedCode from './joined.wgsl?raw';
 import laidCode from './laid.wgsl?raw';
 import { lensOf } from './lens.ts';
+import type { CataloguesHeld } from './listed.ts';
 import { Matters } from './matters.ts';
 import { buildMembers, FIRST_BODY } from './members.ts';
 import { blocksFor, PARTS_BYTES, Parts, pastOf, type Stand } from './past.ts';
@@ -40,7 +41,7 @@ export interface SpaceStage {
    * Takes in what a plan says of deep space. It is drawn until the next plan comes. A picture that follows another one,
    * with so many of them `aSecond`, may take a part of its glow from there.
    */
-  take(plan: Plan, sight: Sight, aSecond?: number): void;
+  take(plan: Plan, held: CataloguesHeld, sight: Sight, aSecond?: number): void;
   /** Whether the last picture took a part of its glow from the one before. */
   readonly leansBack: boolean;
   /** Draws onto this picture from now on. */
@@ -66,7 +67,8 @@ const COVER: GPUBlendComponent = { srcFactor: 'one', dstFactor: 'src-alpha' };
 /** The same among layers, which together leave what each of them leaves of the others. */
 const LAY: GPUBlendState = { color: COVER, alpha: { srcFactor: 'zero', dstFactor: 'src-alpha' } };
 
-const NO_SKY = { strewn: [], points: [] } as const;
+/** What the stage draws of a plan. */
+type Sky = Pick<Plan, 'strewn' | 'points' | 'catalogue' | 'exposure' | 'width'>;
 
 export async function buildSpace(
   chip: Chip,
@@ -204,12 +206,14 @@ export async function buildSpace(
     get leansBack() {
       return leansBack;
     },
-    take(plan, sight, aSecond) {
+    take(plan, held, sight, aSecond) {
       // A flat picture is one of the ground, and no sky shows over it.
-      const { strewn, points: seen, exposure, width } = sight.perspective > 0 ? plan : { ...plan, ...NO_SKY };
+      const { exposure, width } = plan;
+      const shown: Sky = sight.perspective > 0 ? plan : { exposure, width, strewn: [], points: [] };
+      const { strewn, points: seen } = shown;
       drawn = sight.pixels;
       const lensNow = lensOf(sight, exposure);
-      members.take(strewn, width, lensNow);
+      members.take(shown, held, lensNow);
       matters.take(strewn, width, sight, lensNow);
       gases.take(strewn, sight);
       bodies.take(seen, width, sight, exposure);
@@ -223,7 +227,7 @@ export async function buildSpace(
       if (cubes) {
         allGases.write(0, gases.written);
         // Nothing may be made any more once the picture is being drawn.
-        held(inner).reads.gas(cubes);
+        there(inner).reads.gas(cubes);
       }
       const { stand } = matters;
       // The threads of a web are thin, and lie before and behind each other. As the eye moves, no one place of the picture
@@ -256,7 +260,7 @@ export async function buildSpace(
       {
         name: 'glow',
         isNeeded,
-        onto: () => cleared(leansBack ? held(inner).fresh : held(inner).glows[now]),
+        onto: () => cleared(leansBack ? there(inner).fresh : there(inner).glows[now]),
         draw(pass) {
           if (!isGlowing()) return;
           pass.setViewport(0, 0, ...parts.size, 0, 1);
@@ -264,12 +268,12 @@ export async function buildSpace(
           const cubes = cubesOfGas();
           if (cubes) {
             pass.setPipeline(gas);
-            pass.setBindGroup(0, held(inner).reads.gas(cubes));
+            pass.setBindGroup(0, there(inner).reads.gas(cubes));
             pass.draw(3, gases.count);
           }
           if (matters.count.things > 0) {
             pass.setPipeline(glow);
-            pass.setBindGroup(0, held(inner).reads.glow);
+            pass.setBindGroup(0, there(inner).reads.glow);
             pass.draw(4, matters.count.things);
           }
         },
@@ -277,21 +281,21 @@ export async function buildSpace(
       {
         name: 'glow',
         isNeeded: () => leansBack,
-        onto: () => cleared(held(inner).glows[now]),
+        onto: () => cleared(there(inner).glows[now]),
         draw(pass) {
           pass.setViewport(0, 0, drawn[0] / 2, drawn[1] / 2, 0, 1);
           pass.setPipeline(joined);
-          pass.setBindGroup(0, held(inner).reads.joined[now]);
+          pass.setBindGroup(0, there(inner).reads.joined[now]);
           pass.draw(3);
         },
       },
       {
         name: 'halos',
         isNeeded,
-        onto: () => cleared(held(inner).halos),
+        onto: () => cleared(there(inner).halos),
         draw(pass) {
           pass.setViewport(0, 0, drawn[0] / 4, drawn[1] / 4, 0, 1);
-          drawPoints(pass, halos, held(inner).reads.halos);
+          drawPoints(pass, halos, there(inner).reads.halos);
         },
       },
     ],
@@ -299,14 +303,14 @@ export async function buildSpace(
       name: 'space',
       isNeeded,
       onto: () => ({
-        colorAttachments: [{ view: held(inner).light, loadOp: 'load', storeOp: 'store' }],
+        colorAttachments: [{ view: there(inner).light, loadOp: 'load', storeOp: 'store' }],
       }),
       draw(pass) {
         pass.setViewport(0, 0, ...drawn, 0, 1);
         pass.setPipeline(laid);
-        pass.setBindGroup(0, held(inner).reads.laid[now]);
+        pass.setBindGroup(0, there(inner).reads.laid[now]);
         pass.draw(3);
-        drawPoints(pass, stars, held(inner).reads.stars);
+        drawPoints(pass, stars, there(inner).reads.stars);
       },
     },
   };
@@ -329,7 +333,7 @@ interface Inner {
   giveBack(): void;
 }
 
-function held(inner: Inner | undefined): Inner {
+function there(inner: Inner | undefined): Inner {
   if (inner) return inner;
   throw new Error('Deep space has no picture to draw onto. Give it one with "over" first.');
 }

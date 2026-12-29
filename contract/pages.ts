@@ -63,6 +63,7 @@ export type ContentHeader =
   | KnownGroundHeader
   | StaysHeader
   | SpecimenHeader
+  | CatalogueHeader
   | TypicalHeader;
 
 /**
@@ -203,6 +204,16 @@ export interface SpecimenHeader {
   readonly cells: number;
 }
 
+/** The head of a page that holds the lights of a catalogue. `catalogue-page.ts` says how. */
+export interface CatalogueHeader {
+  readonly contract: typeof VERSION;
+  readonly holds: 'catalogue';
+  /** The thing that they lie round. */
+  readonly of: Id;
+  /** How many lights there are. */
+  readonly entries: number;
+}
+
 /**
  * The head of a page with the rules for all ground of a globe that nobody has described. It says all that has to be known to
  * ask for the pages that are made from them (`made.ts`).
@@ -273,6 +284,7 @@ const contentSort = oneOf(
   'known ground',
   'stays',
   'specimen',
+  'catalogue',
   'typical',
 );
 
@@ -373,6 +385,13 @@ const specimenHeader = record<SpecimenHeader>({
   cells: count,
 });
 
+const catalogueHeader = record<CatalogueHeader>({
+  contract: version,
+  holds: oneOf('catalogue'),
+  of: id,
+  entries: count,
+});
+
 // The head of a page is written as it stands, so a name of two words has no space there.
 const typicalSet = record<TypicalSet>({
   level: count,
@@ -440,6 +459,7 @@ const contentHeaders = {
   'known ground': knownGroundHeader,
   stays: staysHeader,
   specimen: specimenHeader,
+  catalogue: catalogueHeader,
   typical: typicalHeader,
 };
 

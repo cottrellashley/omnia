@@ -127,6 +127,10 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
     'The first page of a thing just chosen': ['line.firstPage', { '# KiB or less': 'atMostKiB' }],
     'A page with the coarse look of a map on earlier dates': ['line.looks', { '# KiB or less': 'atMostKiB' }],
     'A page with the outlines of a map': ['line.outlines', { '# KiB or less': 'atMostKiB' }],
+    'A page with the lights of a catalogue': [
+      'line.catalogue',
+      { '# KiB or less': 'atMostKiB', '# lights or fewer': 'atMostLights' },
+    ],
     'The page with the climate of a globe': [
       'line.climate',
       { '# KiB or less, and # maps or fewer': ['atMostKiB', 'atMostMaps'] },

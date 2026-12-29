@@ -134,13 +134,14 @@ export function forTheChip(
 }
 
 /**
- * What else of a page is given over whole. A sample of matter and a climate go to the chip later, with the first picture
- * of them.
+ * What else of a page is given over whole. A sample of matter, a climate and the lights of a catalogue go to the chip later,
+ * with the first picture that shows them.
  */
 function besidesTheChip(
   content: Exclude<CookedPage, { readonly entries: unknown }>,
 ): readonly ArrayBufferView<ArrayBuffer>[] {
   if ('stays' in content) return [content.stays.shapes, ...Object.values(content.reaches)];
+  if ('lights' in content) return [content.lights];
   if ('climate' in content) return [content.climate.cells];
   if ('known' in content) return Object.values(content.known.maps).flat();
   if (!('specimen' in content)) return [];

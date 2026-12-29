@@ -166,3 +166,25 @@ flow:
   - { date: 1900, pace: 10 years }
   - { date: "2027-01-01 00:00", pace: 10 days }
 evidence: [{ source: block:one/made-up, sure: made up }]
+
+---
+# The stars that an eye sees from there. Somebody has found them one by one, so each has a row of its own: its place in
+# metres and its way in metres a second, both along three axes, then its light in watts and its colour in kelvin.
+part: catalogue
+of: block:one/system
+look: stars
+material: plasma
+zero: 2000-01-01 12:00
+there:
+  - { date: -2000000, share: 0 }
+  - { date: -200000, share: 1 }
+lights:
+  - [4.1e16, -1.2e16, 8.0e15, 12000, -21000, 3000, 2.2e27, 5200]
+  - [-6.0e16, 5.1e16, -1.9e16, -7000, 15000, 9000, 9.7e27, 9900]
+  - [2.3e17, 3.0e17, 1.1e17, 4000, -2000, 800, 6.4e28, 4300]
+  - [2.5e18, 9.0e17, -6.0e17, 1500, 900, -2500, 4.6e31, 3500]
+  - [2.6e18, 9.4e17, -5.2e17, 1600, 1000, -2400, 2.1e31, 24000]
+  - [2.6e18, 1.0e18, -4.4e17, 1400, 1100, -2600, 2.9e31, 21000]
+  - [-1.4e18, -2.2e18, 3.0e17, -9000, 6000, 100, 3.3e30, 12000]
+  - [-3.1e17, -8.0e16, 7.4e17, 26000, 3000, -14000, 1.8e29, 7600]
+evidence: [{ source: block:one/made-up, sure: made up }]

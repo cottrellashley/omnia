@@ -1,3 +1,4 @@
+import type { Catalogue } from './catalogues.ts';
 import type { Cloud } from './clouds.ts';
 import type { Shares } from './coarse-pictures.ts';
 import type { Origin } from './descent.ts';
@@ -51,7 +52,7 @@ export interface Outside
    * How far it ever reaches from its middle, in metres. Without a ball, that is the largest size that its recipe gives,
    * and where it gives none, as far as everything in the thing lies at most. On a ground that is as far as what the same
    * plate carries. With a ball, it is as far as all that goes round the ball lies at most, and is left out where nothing
-   * lies further out than the ball itself.
+   * lies further out than the ball itself. The lights of a catalogue never count for it, for they are the sky over a thing.
    */
   readonly reach?: number;
   /** How far it reaches by date, where its recipe gives more sizes than one. */
@@ -84,6 +85,8 @@ export interface Outside
    */
   readonly swarms?: readonly SwarmOutside[];
   readonly clouds?: readonly CloudOutside[];
+  /** The lights round it that somebody has found one by one, where it has any. */
+  readonly catalogue?: CatalogueOutside;
   /**
    * The page with the outsides of all that lies directly in it, where anything does. Its size is not given, because an
    * outside is itself in a page that is named by what it holds, and two machines may pack one page to two sizes. It is
@@ -94,6 +97,20 @@ export interface Outside
 
 export type SwarmOutside = Omit<Swarm, OfAnyPart>;
 export type CloudOutside = Omit<Cloud, OfAnyPart>;
+
+/** What has to be known of a catalogue before its lights are here, and the page that holds those. */
+export interface CatalogueOutside extends Omit<Catalogue, OfAnyPart | 'lights'> {
+  /** How many lights it has. */
+  readonly count: number;
+  /** How far from the middle the furthest of them stood, in metres. The page tells each length as a share of this. */
+  readonly radius: number;
+  /** How much the brightest of them gives out, in watts. The page tells what each gives out as a share of this. */
+  readonly watts: number;
+  /** How much light of the one that looks the faintest from the middle comes to there, in watts on each square metre. */
+  readonly least: number;
+  readonly page: PageName;
+}
+
 /** What a part says of itself that no picture needs. */
 type OfAnyPart = 'kind' | 'of' | 'evidence' | 'account';
 

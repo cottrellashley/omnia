@@ -132,6 +132,7 @@ const SORTS: Readonly<Record<CookRecord['makings'][number]['sort'], string>> = {
   'known ground': 'Known ground of globes',
   stays: 'What stands on the ground',
   specimen: 'Specimens',
+  catalogue: 'Lights of catalogues',
   typical: 'Rules for ground that nobody has described',
   root: 'The directory: its root',
   thing: 'The directory: things',

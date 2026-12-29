@@ -13,6 +13,8 @@ struct Drawn {
   @location(3) @interpolate(flat) reaches: vec3f,
   // How much of it is drawn as a galaxy, how round that looks, how it is wound, and how much of it lies in arms.
   @location(4) @interpolate(flat) disc: vec4f,
+  // How many times wider than of a faint point its core is.
+  @location(5) @interpolate(flat) widens: f32,
 }
 
 const TURN = 6.283185307179586;
@@ -22,20 +24,20 @@ fn corner(@builtin(vertex_index) corner: u32, @builtin(instance_index) one: u32)
   let point = point_of(one);
   let light = light_unpacked(point.light) * left_of(point);
   let bright = max(light.r, max(light.g, light.b));
-  if (bright <= 0) { return Drawn(vec4f(9, 9, 0, 1), vec2f(), vec3f(), vec3f(), vec3f(), vec4f()); }
+  if (bright <= 0) { return Drawn(vec4f(9, 9, 0, 1), vec2f(), vec3f(), vec3f(), vec3f(), vec4f(), 1); }
   let off = vec2f(f32(corner & 1), f32(corner >> 1)) * 2 - 1;
   let radius = radius_of(point);
   // Reaches of the core, from the middle of the picture to its edges.
   let step = 2 * lens.core / eye.pixels;
   if (point.own == SOFT) {
     let share = 1 - in_small(radius);
-    if (share == 0) { return Drawn(vec4f(9, 9, 0, 1), vec2f(), vec3f(), vec3f(), vec3f(), vec4f()); }
+    if (share == 0) { return Drawn(vec4f(9, 9, 0, 1), vec2f(), vec3f(), vec3f(), vec3f(), vec4f(), 1); }
     // Its light is shared out over all of it, and thins out toward its edge.
     let counts = softly(point, 1);
     let way = SOFT_REACH * off;
     let core = lens.finer * lens.finer * light * share / (counts * counts);
     let at = point.at + softly(point, 1 / lens.finer) * way * step;
-    return Drawn(vec4f(at, 0, 1), way / lens.finer, core, vec3f(), vec3f(0, 1, 0), vec4f());
+    return Drawn(vec4f(at, 0, 1), way / lens.finer, core, vec3f(), vec3f(0, 1, 0), vec4f(), 1);
   }
   if (point.lean > 0 && radius > 2) {
     let lean = unpack2x16unorm(point.lean);
@@ -55,7 +57,7 @@ fn corner(@builtin(vertex_index) corner: u32, @builtin(instance_index) one: u32)
     // One that lies right before the eye is no brighter than its paper would be. It keeps its shape, and burns out nowhere.
     shared_out *= min(1, 1.6 / max(shared_out.r, max(shared_out.g, shared_out.b)));
     let is_disc = smoothstep(2.0, 4.0, radius);
-    return Drawn(vec4f(point.at + way * step, 0, 1), reaches * vec2f(flipped, 1), shared_out, vec3f(), vec3f(), vec4f(is_disc, round, wound, armed));
+    return Drawn(vec4f(point.at + way * step, 0, 1), reaches * vec2f(flipped, 1), shared_out, vec3f(), vec3f(), vec4f(is_disc, round, wound, armed), 1);
   }
   // The brighter a point is, the wider its glare: as much wider again for each tenfold of its light.
   let edge = select(radius, 0.0, point.lean > 0);
@@ -64,12 +66,14 @@ fn corner(@builtin(vertex_index) corner: u32, @builtin(instance_index) one: u32)
   // clear. With both of them the face would be veiled.
   let faced = smoothstep(2.0, 30.0, edge);
   let glare = (1 - exp(-lens.glare * bright / MOST_GLARE)) * MOST_GLARE * (1 - faced);
+  // The brightest few have a wider core as well. So whoever knows a pattern of stars finds it among all the faint ones.
+  let widens = clamp(1 + WIDENS * log2(bright / WIDE_FROM) / log2(10.0), 1, WIDEST);
   // The core is gone at three reaches. The glare goes on for as long as it can be seen.
-  let cut = max(3.2, wide * max(pow(300 * glare, 1 / 3.0) - 1, 0));
+  let cut = max(3.2 * widens, wide * max(pow(300 * glare, 1 / 3.0) - 1, 0));
   // A body that shows a disc is drawn by whoever draws bodies, and leaves only its glare here.
-  let core = min(1, MOST_CORE / bright) * (1 - smoothstep(1.2, 2.6, edge));
+  let core = min(1, MOST_CORE / bright) * (1 - smoothstep(1.2, 2.6, edge / widens));
   let far = edge + cut;
-  return Drawn(vec4f(point.at + far * off * step, 0, 1), far * off, lens.finer * lens.finer * light * core, light / bright * glare, vec3f(edge, wide, cut), vec4f());
+  return Drawn(vec4f(point.at + far * off * step, 0, 1), far * off, lens.finer * lens.finer * light * core, light / bright * glare, vec3f(edge, wide, cut), vec4f(), widens);
 }
 
 // The glare has fallen to an eighth of what it is in its middle this far out, in reaches of the core.
@@ -80,6 +84,10 @@ override BEGINS: f32;
 // However bright a point is, its core and its glare come to no more than this.
 const MOST_CORE = 30.0;
 const MOST_GLARE = 0.9;
+// A core grows by so much of its width with each tenfold of its light above the second of these, up to so many times.
+const WIDENS = 0.7;
+const WIDE_FROM = 12.0;
+const WIDEST = 2.2;
 
 @fragment
 fn point(drawn: Drawn) -> @location(0) vec4f {
@@ -87,7 +95,8 @@ fn point(drawn: Drawn) -> @location(0) vec4f {
   let square = dot(drawn.off, drawn.off);
   let out = sqrt(square) - drawn.reaches.x;
   let falls = max(glare(out / drawn.reaches.y) - glare(drawn.reaches.z / drawn.reaches.y), 0);
-  return vec4f(drawn.core * exp(-square * lens.finer * lens.finer / 2) + drawn.glare * falls, 0);
+  let core = exp(-square * pow(lens.finer / drawn.widens, 2) / 2);
+  return vec4f(drawn.core * core + drawn.glare * falls, 0);
 }
 
 fn glare(out: f32) -> f32 {

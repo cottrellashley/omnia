@@ -3,11 +3,13 @@ import type { Outside, SwarmOutside } from '../../contract/outside.ts';
 import type { Pair } from '../../contract/places.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import type { Window } from '../../contract/view.ts';
+import { catalogueRead } from '../../engine/brain/catalogues.ts';
 import type { Here } from '../../engine/brain/round.ts';
 import { spaceIn } from '../../engine/brain/space.ts';
 import type { Stand } from '../../engine/brain/stand.ts';
 import { into, lookingFrom, minus, NO_WAY, UPRIGHT, type Vector } from '../../engine/brain/vectors.ts';
 import { inFull } from '../../engine/brain/widths.ts';
+import type { Known } from '../../engine/plan/known.ts';
 import type { Plan } from '../../engine/plan/plan.ts';
 
 /* Something strewn in space with no world round it, and views of it. */
@@ -18,7 +20,7 @@ export const PERSPECTIVE = inFull();
 export const DAY_0: ExactDate = { day: 0, nanoseconds: 0 };
 
 /** All that lies round a thing. It has always been there. */
-export type Strewn = Pick<Outside, 'swarms' | 'clouds'>;
+export type Strewn = Pick<Outside, 'swarms' | 'clouds' | 'catalogue'>;
 
 export interface Looking {
   /** In metres. */
@@ -62,10 +64,14 @@ export function lookAtAll(all: readonly Placed[], looking: Looking, window: Wind
     return here as unknown as Here;
   });
   const stand = { eye, width, perspective: PERSPECTIVE, high: 0 } as Stand;
-  return { ...spaceIn({ things, lights: [] }, [], stand, date, window), width };
+  const space = spaceIn({ things, lights: [] }, [], stand, date, window);
+  const { catalogue } = catalogueRead(ALL_HELD, things, stand, date, space);
+  return { ...space, ...(catalogue && { catalogue }), width };
 }
 
-export type SpaceSeen = Pick<Plan, 'strewn' | 'points' | 'exposure' | 'width'>;
+const ALL_HELD = { isHeld: () => true } as unknown as Known;
+
+export type SpaceSeen = Pick<Plan, 'strewn' | 'points' | 'catalogue' | 'exposure' | 'width'>;
 
 const ALWAYS = { start: { date: { day: -(10 ** 12), nanoseconds: 0 } } };
 

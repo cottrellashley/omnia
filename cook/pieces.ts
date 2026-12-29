@@ -69,7 +69,16 @@ export function ofOrbit(of: Id): string {
 
 export function ofWhat(
   of: Id,
-  what: 'children' | 'ball' | 'matter' | 'maps' | 'ground' | 'typical ground' | 'climate' | 'known ground',
+  what:
+    | 'children'
+    | 'ball'
+    | 'matter'
+    | 'catalogue'
+    | 'maps'
+    | 'ground'
+    | 'typical ground'
+    | 'climate'
+    | 'known ground',
 ): string {
   return `which ${what} ${of} has`;
 }
@@ -147,6 +156,7 @@ function ofThing(block: Block, id: Id): Named[] {
     [ofWhat(id, 'maps'), hashOf(block.maps(id).map(({ name }) => name))],
     [ofWhat(id, 'ground'), hashOf(block.ground(id)?.name ?? '')],
     [ofWhat(id, 'matter'), hashOf(block.matter(id).map(({ name }) => name))],
+    [ofWhat(id, 'catalogue'), hashOf(block.catalogue(id)?.name ?? '')],
     [ofWhat(id, 'typical ground'), hashOf(block.typical(id)?.of ?? '')],
     [ofWhat(id, 'climate'), hashOf(block.climate(id)?.of ?? '')],
     [ofWhat(id, 'known ground'), hashOf(block.known(id)?.of ?? '')],

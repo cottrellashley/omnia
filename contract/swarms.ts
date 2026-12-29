@@ -144,13 +144,19 @@ function noFasterThanLight({ way, period, radius: held = 0 }: Rounds, spread: Sp
   const far = way === 'as one piece' ? edge : way === 'at one speed' ? held : (hole ?? Math.min(held, edge));
   const speedWhereHeld = (2 * Math.PI * (way === 'as one piece' ? edge : held)) / inSeconds(period);
   const speed = way === 'as planets do' ? speedWhereHeld * Math.sqrt(held / far) : speedWhereHeld;
-  if (speed <= SPEED_OF_LIGHT) return;
-  const times = Number((speed / SPEED_OF_LIGHT).toPrecision(2));
-  const howFast = times > 1 ? `${withCommas(times)} times as fast as light` : 'faster than light';
+  const howFast = fasterThanLight(speed);
+  if (howFast === undefined) return;
   say(
     given,
     `At ${lengthInWords(far)} from the middle these go round ${howFast}, and nothing can. Give a longer "period", or correct the lengths.`,
   );
+}
+
+/** How a message says that something goes faster than light, for a speed in metres a second. Else it says nothing. */
+export function fasterThanLight(speed: number): string | undefined {
+  if (speed <= SPEED_OF_LIGHT) return undefined;
+  const times = Number((speed / SPEED_OF_LIGHT).toPrecision(2));
+  return times > 1 ? `${withCommas(times)} times as fast as light` : 'faster than light';
 }
 
 /** Beyond this, the next whole number is the same one to a computer, and so would be the next member. */

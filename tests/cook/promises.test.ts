@@ -37,13 +37,15 @@ const BY_HAND: Readonly<Record<TinyWorld, Readonly<Record<string, readonly strin
       'picture from -13500000000-07-02 00:00:00 until 2027-01-01 00:00:00.000000001, where the view is 1.6e-35 m wide or more',
     ],
     // The sun lies in its middle, so what the sun shows is in its picture too. The sun shrinks over 15 million years,
-    // and the larger of its two sizes counts until that is done.
+    // and the larger of its two sizes counts until that is done. The stars of its catalogue begin to count two million
+    // years ago. From then on they stand all round whoever is in its middle, at every width.
     'block:one/system': [
       'not made yet from -4568000000-07-02 00:00:00 until -4567000000-07-02 00:00:00, where the view is from 1.6e-35 m to 3.504e13 m wide',
       'not made yet from -4567000000-07-02 00:00:00 until -4515000000-07-02 00:00:00, where the view is from 1.6e-35 m to 1,412,000 km wide',
       'picture from -4567000000-07-02 00:00:00 until -4515000000-07-02 00:00:00, where the view is from 1,412,000 km to 3.504e13 m wide',
-      'not made yet from -4515000000-07-02 00:00:00 until 2027-01-01 00:00:00.000000001, where the view is from 1.6e-35 m to 893,000 km wide',
-      'picture from -4515000000-07-02 00:00:00 until 2027-01-01 00:00:00.000000001, where the view is from 893,000 km to 3.504e13 m wide',
+      'not made yet from -4515000000-07-02 00:00:00 until -2000000-07-02 00:00:00, where the view is from 1.6e-35 m to 893,000 km wide',
+      'picture from -4515000000-07-02 00:00:00 until -2000000-07-02 00:00:00, where the view is from 893,000 km to 3.504e13 m wide',
+      'picture from -2000000-07-02 00:00:00 until 2027-01-01 00:00:00.000000001, where the view is from 1.6e-35 m to 3.504e13 m wide',
     ],
     // It grows with the fall of the striker, and has a map from 400 million years ago on.
     'block:one/home': [

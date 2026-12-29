@@ -17,6 +17,8 @@ export const ROOM = {
   bands: 1024,
   cells: 4096,
   eighths: 8192,
+  /** The lights of the one catalogue that a picture shows. They take no room from the swarms. */
+  listed: 8192,
   bodies: 1024,
 } as const;
 

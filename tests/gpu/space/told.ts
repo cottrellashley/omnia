@@ -3,7 +3,10 @@ import type { Plan } from '../../../engine/plan/plan.ts';
 /* What the page of deep space and its test say to each other. */
 
 /** All of a plan that the stage of deep space looks at. */
-export type SpaceSeen = Pick<Plan, 'strewn' | 'points' | 'exposure' | 'width'>;
+export type SpaceSeen = Pick<Plan, 'strewn' | 'points' | 'catalogue' | 'exposure' | 'width'>;
+
+/** The lights of the catalogue that a plan names, one after another, as `lightsIn` reads them from its page. */
+export type Listed = readonly number[];
 
 /** The members of a picture, as the chip has laid them out. */
 export interface LaidOut {

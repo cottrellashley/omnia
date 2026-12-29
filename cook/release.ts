@@ -2,7 +2,7 @@ import type { LivesOutside } from '../contract/lives.ts';
 import type { EarlierLooks, LooksLink } from '../contract/looks.ts';
 import type { Id } from '../contract/names.ts';
 import type { OutlinesLink } from '../contract/outlines.ts';
-import type { Outside } from '../contract/outside.ts';
+import type { CatalogueOutside, Outside } from '../contract/outside.ts';
 import type { PageLink, PageName } from '../contract/pages.ts';
 import type { MapOnGlobe } from '../contract/parts.ts';
 import type { Release } from '../contract/release.ts';
@@ -22,6 +22,7 @@ import { drawn, type MapWithKeys, withKeys } from './map/draw.ts';
 import type { DrawnLayer, TilePage } from './map/entries.ts';
 import { drawnPicture, pictureRestsOn } from './map/pictures.ts';
 import { type MapToCut, mapsToCut, restsOf } from './map/sheets.ts';
+import { catalogueOutside, catalogueTooLarge, pageOfCatalogue } from './outside/catalogues.ts';
 import { climateTooLarge, pageOfClimate } from './outside/climate.ts';
 import { type CoarseToHold, coarseOf } from './outside/coarse-picture.ts';
 import { fromAfar, insideOf, looksTooLarge } from './outside/looks.ts';
@@ -237,9 +238,11 @@ async function makeOutsides(
     const outlines = await writeOutlines(id);
     const [climate, typical, known] = [await writeClimate(id), await writeRules(id), await writeKnown(id)];
     const standing = lives.get(id);
+    const listed = await writeCatalogue(id);
     const { pieces, from: ofPieces } = cutOf(id);
     const { value, from } = madeFrom(block, (block) => {
-      const named = { inside, outlines, known, pieces, climate, typical, lives: standing?.value };
+      const [stands, lights] = [standing?.value, listed.value];
+      const named = { inside, outlines, known, pieces, climate, typical, lives: stands, catalogue: lights };
       return naming(outsideOf(block, id), named);
     });
     // Where nothing lies in it, its outside would come out otherwise if something did. So it is with its climate and with
@@ -254,6 +257,7 @@ async function makeOutsides(
       known ?? ofWhat(id, 'known ground'),
       ...ofPieces,
       ...(standing?.from ?? []),
+      ...listed.from,
     ];
     outsides.set(id, { value, from: rests });
     return { outside: value, ...(await looksOn(id)) };
@@ -306,6 +310,19 @@ async function makeOutsides(
     }
     return written;
   }
+  /** Writes the lights of the catalogue of a thing, where it has one, and gives what its outside says of that. */
+  async function writeCatalogue(id: Id): Promise<Made<CatalogueOutside | undefined>> {
+    const { value: catalogue, from } = madeFrom(block, (block) => ({ is: block.catalogue(id) }));
+    if (!catalogue.is) return { value: undefined, from };
+    const page = await pageOfCatalogue(catalogue.is);
+    const fault = catalogueTooLarge(catalogue.is, page);
+    if (fault !== undefined) wrong.push(fault);
+    return {
+      value: { ...catalogueOutside(catalogue.is), page: write('catalogue', page, from) },
+      from: [...from, page.name],
+    };
+  }
+
   /** Writes the climate of a globe, where a recipe tells of one. */
   async function writeClimate(id: Id): Promise<PageName | undefined> {
     const { value, from } = madeFrom(block, (block) => ({ maps: block.climate(id)?.maps }));

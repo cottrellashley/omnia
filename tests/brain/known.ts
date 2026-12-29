@@ -1,3 +1,4 @@
+import type { Catalogue } from '../../contract/catalogues.ts';
 import { type ClimateHeld, onGrid } from '../../contract/climate-page.ts';
 import type { Cloud } from '../../contract/clouds.ts';
 import type { ThingEntry, TileEntry } from '../../contract/directory.ts';
@@ -5,6 +6,7 @@ import type { EarlierLooks, LooksLink } from '../../contract/looks.ts';
 import type { Material } from '../../contract/materials.ts';
 import type { Id } from '../../contract/names.ts';
 import type {
+  CatalogueOutside,
   Child,
   Cut,
   LayerOutside,
@@ -16,7 +18,7 @@ import type {
 } from '../../contract/outside.ts';
 import { type PageAddress, type PageLink, type PageName, tilesUnder } from '../../contract/pages.ts';
 import type { Body, MapLayer, MapOnGlobe, Plate } from '../../contract/parts.ts';
-import { NO_PLATE } from '../../contract/places.ts';
+import { lengthOf, NO_PLATE } from '../../contract/places.ts';
 import type { Swarm } from '../../contract/swarms.ts';
 import type { Thing } from '../../contract/things.ts';
 import { TILE_PIXELS, type Tile } from '../../contract/tiles.ts';
@@ -345,6 +347,7 @@ function nameOf(need: Exclude<Need, { readonly directory: PageAddress }>): PageN
   if ('knownGround' in need) return need.knownGround;
   if ('specimen' in need) return need.specimen;
   if ('picture' in need) return need.picture;
+  if ('catalogue' in need) return need.catalogue;
   if ('typical' in need) return need.typical;
   if ('here' in need) return need.here;
   return 'stays' in need ? need.stays : need.tile;
@@ -458,6 +461,7 @@ function outsideOf(world: World, thing: Thing): Outside {
     .toSorted((a, b) => ((a.name ?? '') < (b.name ?? '') ? -1 : 1));
   const swarms = own.filter((part) => part.kind === 'swarm').map(withoutSources);
   const clouds = own.filter((part) => part.kind === 'cloud').map(withoutSources);
+  const listed = own.find((part) => part.kind === 'catalogue');
   return {
     id,
     names,
@@ -467,6 +471,7 @@ function outsideOf(world: World, thing: Thing): Outside {
     maps: maps.map((map) => mapOutside(world, map)),
     ...(swarms.length > 0 && { swarms }),
     ...(clouds.length > 0 && { clouds }),
+    ...(listed && { catalogue: catalogueOutside(world, listed) }),
     ...(parent !== undefined && { parent }),
     ...(place && { place }),
     ...(material !== undefined && { material }),
@@ -494,9 +499,25 @@ function ballOutside({ phases, life, tilt }: Body): NonNullable<Outside['body']>
 }
 
 /** A swarm or a cloud without what no picture needs. */
-function withoutSources<Strewn extends Swarm | Cloud>(part: Strewn) {
+function withoutSources<Strewn extends Swarm | Cloud | Catalogue>(part: Strewn) {
   const { kind: _, of: __, evidence: ___, account: ____, ...rest } = part;
   return rest;
+}
+
+/** What is said of a catalogue, light by light: how far off the furthest stood, and what each gives out. */
+function catalogueOutside(world: World, catalogue: Catalogue): CatalogueOutside {
+  const { lights, ...rest } = withoutSources(catalogue);
+  const page = nameFrom(world.release.name, 'catalogue', catalogue.of);
+  const said = { ...rest, page, count: 0, radius: 0, watts: 0, least: Number.POSITIVE_INFINITY };
+  for (const [x, y, z, , , , watts] of lights) {
+    const far = lengthOf([x, y, z]);
+    said.count += 1;
+    said.radius = Math.max(said.radius, far);
+    said.watts = Math.max(said.watts, watts);
+    // As bright as it looks from the middle of its thing, in watts on each square metre.
+    said.least = Math.min(said.least, watts / (4 * Math.PI * far ** 2));
+  }
+  return said;
 }
 
 function mapOutside(
