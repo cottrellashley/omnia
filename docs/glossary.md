@@ -30,6 +30,8 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | Risen | How far the ground close by has come out of the picture from above, from 0 to 1. Its cover, its hills and its buildings all go by it |
 | Relief | How high a piece of ground lies at every place, as its tiles show it. Whatever is built there takes its height from it |
 | A solid | A building between its recipe and its picture: its plan, its heights and its roof in a few dozen bytes. One program makes the faces out of it, in the cook and on the visitor's machine |
+| A cut roof | A roof that draws in on its way up and ends in a level top. Several of them, one on the other, make a spire or the robe of a statue |
+| A clearing | A line on a piece of ground, drawn by a recipe that builds there. A building of any other recipe whose middle lies inside it gives way, for as long as what this recipe has there stands |
 | A bridge | A way that goes over a piece of ground instead of on it. Its recipe tells its deck, its towers and what holds it, and all else about it follows by rule |
 | A deck | What carries the way over a bridge. It has a height at each place, and whoever goes along it is as high |
 | A rod | Something long and thin on a bridge, such as a cable or a rail. The chip turns it toward the eye, and never draws it thinner than a line |

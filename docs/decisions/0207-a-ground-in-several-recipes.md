@@ -7,7 +7,7 @@
 
 ## Decision
 
-**A recipe may add to a piece of ground.** It begins with `more ground` and the id of the thing that the ground belongs to. It holds further `layers`, `buildings`, `bridges` and `crowds`, says in its `evidence` where they are known from ([D-0209](0209-a-bridge-is-told-by-its-deck.md)), and holds nothing else:
+**A recipe may add to a piece of ground.** It begins with `more ground` and the id of the thing that the ground belongs to. It holds further `layers`, `buildings`, `bridges` and `crowds`, and says in its `evidence` where they are known from ([D-0209](0209-a-bridge-is-told-by-its-deck.md)). It may bring `styles` of its own, and clear the ground that it builds on ([D-0216](0216-a-landmark-is-built-of-solids.md)). It holds nothing else:
 
 ```yaml
 more ground: block:good/town
@@ -19,7 +19,7 @@ crowds:
   - { name: trees, groups: [{ stand: [[12, 4, 9, 7]] }] }
 ```
 
-**All else is told once, in the recipe of the ground itself:** how wide it is, its heading, its heights, its styles, the evidence that speaks for the rest, each layer with its look and its material, from the lowest to the highest, and each crowd with its look. A layer whose shapes all come from further recipes leaves its `shapes` out there, and a crowd its `groups`.
+**All else is told once, in the recipe of the ground itself:** how wide it is, its heading, its heights, the styles that its recipes share, the evidence that speaks for the rest, each layer with its look and its material, from the lowest to the highest, and each crowd with its look. A layer whose shapes all come from further recipes leaves its `shapes` out there, and a crowd its `groups`.
 
 **There may be any number of them, in any files.** Their shapes, their buildings and their groups come after those of the ground itself, in the order of the files. Once the recipes have been read, the ground is whole. Nothing after that knows which recipe a building came from.
 
