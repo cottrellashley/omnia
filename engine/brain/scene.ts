@@ -1,5 +1,6 @@
 import type { View, Window } from '../../contract/view.ts';
 import type { Known } from '../plan/known.ts';
+import type { RestsOn } from '../plan/plan.ts';
 import type { BallSeen } from './globe.ts';
 import { type GroundOnBall, groundsOn } from './land.ts';
 import { type LooksAsked, looksAsked } from './looks.ts';
@@ -7,10 +8,10 @@ import { type MadeGrounds, madeGroundsOn } from './made-ground.ts';
 import { atItsHour } from './racing.ts';
 import { type Here, type PageInside, roundOf } from './round.ts';
 import { halvesOf } from './shares.ts';
-import { type Stand, standOf } from './stand.ts';
+import { type Stand, standOf, toldNearer } from './stand.ts';
 import { type Asked, staysAsked } from './standing.ts';
 import { ballsCloseBy, ballsWithLooks } from './things.ts';
-import { type Under, underMiddle } from './under.ts';
+import { landUnder, type Under, underMiddle } from './under.ts';
 import { type Along, waysThrough, waysUnder } from './ways.ts';
 import { GROUND_JOIN, sizeOf } from './widths.ts';
 
@@ -40,13 +41,30 @@ export interface Scene {
   readonly standing: () => readonly Asked[];
   /** What lies under the middle of the picture, in the same way. */
   readonly under: () => Under;
+  /** What says where the line of sight comes to the ground, where the picture is told from there. */
+  readonly toldBy?: RestsOn;
 }
 
-/** What lies in a picture, or nothing while it is not known where the chosen thing is. */
+/** The line of sight may come to the ground so far from the middle of the picture, as a share of its width. */
+const OFF_THE_GROUND = 1 / 20;
+
+/**
+ * What lies in a picture, or nothing while it is not known where the chosen thing is.
+ *
+ * A view says how high its middle lies, and may not know of the hill that has come under it. Close by, the hill then stands
+ * many widths before that middle. So the picture is told from where its line of sight comes to the ground. Nothing in it
+ * moves by that, because a picture of the ground from close by has no depth. Decision note D-0227 gives the reasons.
+ */
 export function sceneOf(known: Known, view: View, window: Window): Scene | undefined {
-  const found = standOf(known, view);
-  if (!found) return undefined;
-  const stand = atItsHour(found);
+  const stand = standOf(known, view);
+  if (!stand) return undefined;
+  const scene = sceneFrom(known, view, window, atItsHour(stand));
+  const land = landUnder(known, view.date, scene.grounds);
+  if (!land || Math.abs(land.nearer) <= OFF_THE_GROUND * stand.width) return scene;
+  return { ...sceneFrom(known, view, window, toldNearer(scene.stand, land.nearer)), toldBy: land.restsOn };
+}
+
+function sceneFrom(known: Known, view: View, window: Window, stand: Stand): Scene {
   const ways = waysThrough(known, view, stand);
   const places = waysUnder(known, ways, view.date);
   const { things: here, lights, pages } = roundOf(known, [...ways, ...places], view);
