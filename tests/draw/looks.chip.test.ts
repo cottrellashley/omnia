@@ -186,6 +186,27 @@ test(
   PATIENCE,
 );
 
+test('smoke in the air makes noon dark, and is brown from space', { timeout: PATIENCE }, async () => {
+  // The ground is the same for both: half rock and half sea. Only the air over it is another, and has come halfway.
+  const atNoonUnder = async (look: string) => {
+    const radius = 3000;
+    const from = { look: 'bare rock', gone: 0.5 };
+    const body = ballWith(ballAt(look, [0, 0, -radius], radius), { look, axes: AXES, from });
+    const lamps = [lampAt('lamp', [0, 0, 100 * radius], 0.3 * radius)];
+    const [ground = []] = await lightFrom(planByHand({ things: [body], lamps }));
+    return meanOf(ground).reduce((sum, part) => sum + part, 0);
+  };
+  const [smoky, clear] = [await atNoonUnder('sea under smoke'), await atNoonUnder('sea')];
+  expect(clear).toBeGreaterThan(0.01);
+  expect(smoky).toBeLessThan(0.75 * clear);
+
+  const [red = 0, green = 0, blue = 0] = meanOf((await roundAbout('sea under smoke')).flat());
+  expect(red).toBeGreaterThan(1.05 * green);
+  expect(green).toBeGreaterThan(1.05 * blue);
+  const [, , skyBlue = 0] = meanOf((await roundAbout('sea')).flat());
+  expect(blue).toBeLessThan(2 * skyBlue);
+});
+
 describe('the ground from close by', { timeout: PATIENCE }, () => {
   /** How bright the picture is at each place in its middle. The body is so many pictures wide in radius, and lit aslant. */
   const groundFrom = async (look: string, radius: number): Promise<number[]> => {

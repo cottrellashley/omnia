@@ -439,7 +439,7 @@ flow:
   - { date: -440000000, pace: 4000000 years }
   - { date: -430000000, pace: 10000000 years }
   - { date: -69000000, pace: 10000000 years }
-  - { date: "-66052000-05-03 11:00", pace: 3 hours }
+  - { date: "-66052000-05-05 02:00", pace: 3 hours }
   - { date: "-66052000-05-05 08:30", pace: 20 minutes }
   - { date: "-66052000-05-05 10:45", pace: 3 minutes }
   - { date: "-66052000-05-05 11:45", pace: 3 minutes }
@@ -522,7 +522,13 @@ phases:
   - { date: -2400000000, takes: 500000000 years, radius: 6.371008e6, look: sea, material: water }
   # The great blow that ends the dinosaurs. Within hours smoke, soot and dust hide the ground everywhere. For two years noon
   # is as dark as dusk, and after some fifteen all of it has come down.
-  - { date: "-66052000-05-05 12:00", takes: 6 hours, radius: 6.371008e6, look: sea under smoke, material: water }
+  - {
+      date: "-66052000-05-05 12:00",
+      takes: 6 hours,
+      radius: 6.371008e6,
+      look: sea under smoke,
+      material: water,
+    }
   - { date: -66051998, takes: 13 years, radius: 6.371008e6, look: sea, material: water }
 evidence:
   - { source: block:cosmos/jpl-planets, sure: measured, facts: [phases] }

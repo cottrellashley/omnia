@@ -1,22 +1,21 @@
-# The day of the great blow, half written
+# The day of the great blow
 
-66,052,000 years ago a rock came down where Yucatan lies today, and the dinosaurs ended. This folder holds what is written of that day. Lay it on with `git apply docs/handoff/time/great-blow/great-blow.patch.txt`, and then write the map with `blow.ts.txt`, as told below.
+66,052,000 years ago a rock came down where Yucatan lies today, and the dinosaurs ended. That day is in the block, hour by hour. [The page of the log](../../../log/2026-12-29-the-day-of-the-great-blow.md) shows it. This folder holds the programs that wrote it, the facts, and what is left.
 
-## What is done
+## What there is
 
 - **The rock**, `block:cosmos/chicxulub-asteroid`, 13 km wide, on a true path round the Sun. `orbit.ts.txt` works the path out backwards: from the place on the drifting ground, the hour, the side it came from and its speed. `hours.ts.txt` lists the hours at which such a path is one that a rock can have.
-- **Three looks**: `burning sky`, `smoke`, and `sea under smoke`, which is the plain sea under air full of smoke.
-- **Smoke in the air**: a number `soot` beside the haze in `kit/looks/air.ts`, told to the light in `engine/shared/light.ts` and used in `engine/shared/air.wgsl` and `engine/shared/light.wgsl`. It swallows blue the most. On the ground noon gets as dark as dusk.
-- **The happening** has its hour and a clock, "after the blow", and the flow of the Earth slows down to 3 minutes a second there.
-- **The map**, which `blow.ts.txt` writes: eight sectors round the place, first of fire and then of smoke, that grow until they cover the globe. Run it with the folder of the repository and with that of `content/cosmos` in it. It writes one file there by the name of the great blow, and prints the numbers of the path.
+- **The map of the fire and the smoke**, which `blow.ts.txt` writes: eight sectors round the place, first of fire and then of smoke, that grow until they cover the globe. Run it with the folder of the repository and with that of `content/cosmos` in it. It writes one file there by the name of the great blow, and prints the numbers of the path.
+- **Three looks**: `burning sky`, `smoke`, and `sea under smoke`, which is the plain sea under air full of smoke ([D-0257](../../../decisions/0257-smoke-in-the-air.md)). `solar-system.yaml` gives the Earth that sea for the years of smoke, and slows its flow of time down there.
+
+If the way of the Earth round the Sun changes, or the drift of North America, run `blow.ts.txt` again and bring the numbers that it prints into `great-blow.yaml`. `tests/content/great-blow.test.ts` fails until that is done.
 
 ## What is left
 
-1. Look at it hour by hour, on the globe and close by, and at how much the new map adds to the pages of the Earth.
-2. **The weather's clouds lie over the fire.** In `ground_at` of `engine/stages/surface/balls.wgsl` the clouds are laid first. A layer whose look has no ground, such as smoke, belongs above them. Ask for its cover first, and weaken the clouds by it.
-3. **The cold years.** Give the climate three more maps: as before on the day, some 20 °C colder and dry from the first year to the tenth, and as before after thirty. Then the land is white and brown when the smoke thins, and the ground that the engine makes follows. The page of the climate has room for that: 38 of 48 maps, 115 of 128 KiB.
-4. **The scar**: a round bay 180 km wide on the plate `north america`, filled within a million years.
-5. A decision note for `soot`, tests, a line in `docs/look.md` and in `docs/time-and-scale.md`, and a page of the log.
+1. **The cold years.** Give the climate three more maps: as before on the day, some 20 °C colder and dry from the first year to the tenth, and as before after thirty. Then the land is white and brown when the smoke thins, and the ground that the engine makes follows. The page of the climate has room for that: 38 of 48 maps, 115 of 128 KiB.
+2. **The scar**: a round bay 180 km wide on the plate `north america`, filled within a million years.
+3. **The weather's clouds lie over the fire.** In `ground_at` of `engine/stages/surface/balls.wgsl` the clouds are laid first. A layer whose look has no ground, such as smoke, belongs above them. By night, as on that evening, one hardly sees it.
+4. **On the ground** nothing of the day is told: no wave, no burnt forest, no dust that falls.
 
 ## The facts
 

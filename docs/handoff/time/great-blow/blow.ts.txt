@@ -29,13 +29,14 @@ const at = (bearing: number, km: number): P => {
   return [Number(long.toFixed(2)), Number((lat * D).toFixed(2))];
 };
 // How ragged the front is, the same for each bearing on every date. The rock came from the northeast, so more went to the southwest.
-const noise = (b: number, seed: number) => 0.42 * Math.sin(3 * b + seed) + 0.26 * Math.sin(7 * b + 2.1 * seed) + 0.18 * Math.sin(17 * b + 0.7 * seed) + 0.14 * Math.sin(41 * b + 3.3 * seed);
+const WAVES = [2, 3, 5, 8, 13, 19, 29, 43];
+const noise = (b: number, seed: number) => WAVES.reduce((sum, times, at) => sum + 0.42 * (at + 1) ** -0.55 * Math.sin(times * b + seed * (1.7 + 2.39996 * at * at)), 0);
 const front = (b: number, km: number, seed: number, rough: number) => {
   const most = Math.PI * KM * 0.999;
   const early = Math.max(0, 1 - km / most);
   return Math.min(most, km * (1 + early * (rough * noise(b, seed) + 0.13 * Math.cos(b - (225 / D)))));
 };
-const SECTORS = 8; const ARC = 16;
+const SECTORS = 8; const ARC = 20;
 const wedges = (km: number, seed: number, rough: number) => Array.from({ length: SECTORS }, (_, s) => {
   const from = (s / SECTORS) * 2 * Math.PI; const to = ((s + 1) / SECTORS) * 2 * Math.PI;
   const reach = (b: number) => front(b, km, seed, rough);
@@ -52,11 +53,11 @@ const grown = (name: string, look: string, rows: [number, number][], seed: numbe
 const end = wordsOf(24 * 60);
 const recipe = [
   {
-    part: 'map on a globe', name: 'smoke of the great blow', of: 'block:cosmos/earth', detail: 120000,
+    part: 'map on a globe', name: 'smoke of the great blow', of: 'block:cosmos/earth', detail: 60000,
     life: { start: WHEN, end },
     layers: [
-      grown('ring of fire', 'burning sky', FIRE, 1.3, 0.05, 0, 'molten'),
-      grown('smoke', 'smoke', SMOKE, 4.2, 0.09, 6),
+      grown('ring of fire', 'burning sky', FIRE, 1.3, 0.1, 0, 'molten'),
+      grown('smoke', 'smoke', SMOKE, 4.2, 0.14, 6),
     ],
     evidence: [{ source: 'block:cosmos/great-blow-and-after', sure: 'worked out' }],
   },
