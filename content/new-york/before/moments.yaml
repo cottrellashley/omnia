@@ -1,0 +1,28 @@
+# What happened where New York stands now, long before anybody built there. Each of these is named on the line of time.
+
+happening: block:new-york/ice-over-new-york
+names:
+  - { name: Ice over New York, language: en }
+life: { start: { year: -24500, doubt: 1500 }, end: { year: -21700, doubt: 500 } }
+where: { thing: block:cosmos/earth, ground: [-73.985, 40.66], plate: none }
+rank: 30
+evidence: [{ source: block:new-york/ice-in-new-york, sure: measured }]
+
+---
+# The lake that lay where Lake Ontario is now ran out down the Hudson, and broke through the ridge of stones at the Narrows.
+happening: block:new-york/great-flood
+names:
+  - { name: The great flood of the Hudson, language: en }
+moment: { year: -11400, doubt: 200 }
+where: { thing: block:cosmos/earth, ground: [-74.045, 40.607], plate: none }
+rank: 29
+evidence: [{ source: block:new-york/flood-of-the-hudson, sure: measured }]
+
+---
+happening: block:new-york/first-people
+names:
+  - { name: First people at New York, language: en }
+moment: { year: -11000, doubt: 500 }
+where: { thing: block:cosmos/earth, ground: [-73.97, 40.78], plate: none }
+rank: 28
+evidence: [{ source: block:new-york/first-people-there, sure: worked out }]
