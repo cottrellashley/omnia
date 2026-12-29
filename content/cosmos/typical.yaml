@@ -82,7 +82,7 @@ under:
 
 covers:
   - { name: ice, look: ice, material: water, state: frozen }
-  - { name: sea, look: water, material: water }
+  - { name: sea, look: water, material: sea-water }
   - { name: sand, look: sand, material: sand }
   - { name: gravel, look: gravel, material: gravel }
   - { name: rock, look: rock, material: rock }

@@ -85,7 +85,7 @@ test.each<[name: string, place: Pair, madeOf: string]>([
   ['Greenland', [-40, 73], 'frozen water'],
   ['the South Pole', [0, -89.5], 'frozen water'],
   ['Lake Victoria', [33, -1], 'water'],
-  ['the middle of the Pacific', [-150, 10], 'water'],
+  ['the middle of the Pacific', [-150, 10], 'sea-water'],
 ])('today %s is made of what everybody knows', (_, place, known) => {
   expect(madeOf(EARTH, place, dateOf('2026'))).toBe(known);
 });
@@ -107,6 +107,15 @@ test('all of the Earth was under ice 700 million years ago', () => {
   }
 });
 
+test.each<[name: string, year: string, place: Pair, madeOf: string]>([
+  ['land that nothing had ever grown on', '-600000000', [80, -40], 'rock'],
+  ['a land that had become green', '-250000000', [0, 0], 'earth'],
+  ['a shallow sea over a land', '-100000000', [-40, 0], 'sea-water'],
+  ['the open sea, long before there were plants', '-3000000000', [-150, 10], 'sea-water'],
+])('%s is told apart', (_, year, place, known) => {
+  expect(madeOf(EARTH, place, dateOf(year))).toBe(known);
+});
+
 test('at any place and date it is what the slow way finds in the recipes', () => {
   const random = randomWholes(1_502n);
   const YEARS = [2026, -9000, -24_500, -140_000, -50e6, -100e6, -250e6, -444e6, -640e6, -1500e6, -3000e6];
@@ -124,7 +133,7 @@ test('at any place and date it is what the slow way finds in the recipes', () =>
       met.add(found);
     }
   }
-  expect([...met].sort()).toEqual(['earth', 'frozen water', 'rock', 'sand', 'water']);
+  expect([...met].sort()).toEqual(['earth', 'frozen water', 'rock', 'sand', 'sea-water']);
 });
 
 test.each([

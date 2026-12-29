@@ -7,7 +7,7 @@
 
 ## Decision
 
-**Where no piece of ground says what lies under the middle of a picture, the maps of the ball do.** The highest layer that covers the place at that date, and that says what it is made of, counts. Where no layer does, the ball itself counts, as its phase at that date has it: `material`, and `state` beside it. So the ice of an ice age leads into ice, an old sea into water, old land into rock, and the Moon into its rock.
+**Where no piece of ground says what lies under the middle of a picture, the maps of the ball do.** The highest layer that covers the place at that date, and that says what it is made of, counts. Where no layer does, the ball itself counts, as its phase at that date has it: `material`, and `state` beside it. So the ice of an ice age leads into ice, an old sea into sea water, land that was green into soil, bare land into rock, and the Moon into its rock.
 
 **The same holds where a piece of ground is bare.** A path or a square of which nobody says what it is made of lies on something, and that is asked in the same way. Something that stands in front and says nothing is still no way down. What is behind it does not lie under the middle.
 
@@ -15,7 +15,7 @@
 
 **A layer may be there only to say what the ground is made of.** It is written with `shown: never`. It lies under all the others of its map, has no tiles, and is never drawn. A map whose look is a picture from above needs that, because the picture says nothing about what its colours are.
 
-**Today's Earth has such a map,** `content/cosmos/ground-of-today.json`: land is earth, the great deserts are sand, the two great ices and the shelves round them are frozen water, and the large lakes are water. All else is the ball, and that is water. The outlines are those of Natural Earth in its coarsest form, so a coast may lie 50 km off.
+**Today's Earth has such a map,** `content/cosmos/ground-of-today.json`: land is earth, the great deserts are sand, the two great ices and the shelves round them are frozen water, and the large lakes are water. All else is the ball, and that is sea water. The outlines are those of Natural Earth in its coarsest form, so a coast may lie 50 km off.
 
 ## Why
 
@@ -27,7 +27,7 @@
 ## What it gives up
 
 - **Today's coasts are rough.** Somebody who zooms in on a beach may come into the sea, or the other way round. A ground of its own, told or laid by rule, mends that place by place.
-- **What a layer is made of is the same all over it.** The old lands are bare rock everywhere, also where there was sand.
+- **What a layer is made of is the same all over it.** The old lands are soil or bare rock everywhere, also where there was sand.
 - There are more pages of outlines, because more layers stand on them. The 26 maps of our Earth have 77, and the largest takes 52 KiB of the 128 that it may.
 - A ball still says nothing in a picture that has depth. It is flat from a width of 0.1 radii on, and no sample opens before that.
 

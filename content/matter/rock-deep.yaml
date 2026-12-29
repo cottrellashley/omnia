@@ -1,0 +1,3066 @@
+# The way on into bare rock: from the oldest sort of crystal of the Earth to an atom in it that falls apart, and so tells its age.
+#
+# Every number that comes from a source is named with that source at the end of each sample. What was arranged by eye is told in the
+# comment of each. The recipe was written by a program.
+
+# One crystal of zircon, 90 micrometres long and 34 thick, with four sides and a point at each end. It is cut open, and one end is
+# left whole and clear. One sees how it grew: coat on coat, with a fine line of light at the end of each band, as they show when
+# such a crystal is lit with a beam of electrons. In the middle lies an older heart, which was worn round before the rest grew on
+# it. The crystal holds drops of the melt that it grew in, a needle of apatite, and the tracks of uranium atoms that have burst.
+# Round it is the red garnet that it lies in. On each beat every track is made anew.
+#
+# The oldest piece of the Earth that anybody has found is such a crystal, from the Jack Hills in Australia: 4,374 million years old.
+# This is not that one. Crystals of this length are common, and so are the bands, the drops, the needles and an older heart. The
+# angles of its sides follow from its frame of atoms. How the bands, the coats, the drops and the tracks lie was arranged by eye.
+# The tracks are drawn some 17 times too wide, because nobody could see them otherwise, and the colours are made up.
+specimen: block:matter/rock/zircon
+names: [{ name: "Zircon, the oldest crystal of the Earth", language: en }]
+shows: picture
+reach: 6e-5
+next: { specimen: block:matter/rock/track, at: [3.056e-5, 0, 1.105e-5] }
+medium: { dark: "#170706", light: "#7c3322" }
+pieces:
+  - name: the crystal cut open
+    made of:
+      - {
+          solid:
+            {
+              corners:
+                [
+                  [-1.7e-5, 0, -2.9607581e-5],
+                  [-1.7e-5, -1.7e-5, -2.9607581e-5],
+                  [-1.7e-5, 0, 2.9607581e-5],
+                  [-1.7e-5, -1.7e-5, 2.9607581e-5],
+                  [1.7e-5, 0, -2.9607581e-5],
+                  [1.7e-5, -1.7e-5, -2.9607581e-5],
+                  [1.7e-5, 0, 2.9607581e-5],
+                  [1.7e-5, -1.7e-5, 2.9607581e-5],
+                  [0, 0, -4.5e-5],
+                  [0, 0, 4.5e-5],
+                ],
+            },
+          wash: "#d68a26",
+          rough: 0.3,
+          glow: 0.05,
+          look: zoned,
+          wide: 1.7e-5,
+        }
+      - {
+          solid:
+            {
+              corners:
+                [
+                  [-1.02e-5, 1.5e-6, -1.7764549e-5],
+                  [-1.02e-5, -1.02e-5, -1.7764549e-5],
+                  [-1.02e-5, 1.5e-6, 1.7764549e-5],
+                  [-1.02e-5, -1.02e-5, 1.7764549e-5],
+                  [1.02e-5, 1.5e-6, -1.7764549e-5],
+                  [1.02e-5, -1.02e-5, -1.7764549e-5],
+                  [1.02e-5, 1.5e-6, 1.7764549e-5],
+                  [1.02e-5, -1.02e-5, 1.7764549e-5],
+                  [0, 0, -2.7e-5],
+                  [0, 0, 2.7e-5],
+                  [-1.5e-6, 1.5e-6, -2.5641845e-5],
+                  [-1.5e-6, 1.5e-6, 2.5641845e-5],
+                  [1.5e-6, 1.5e-6, -2.5641845e-5],
+                  [1.5e-6, 1.5e-6, 2.5641845e-5],
+                ],
+            },
+          wash: "#d68a26",
+          rough: 0.3,
+          glow: 0.05,
+          look: zoned,
+          wide: 1.7e-5,
+        }
+      - {
+          solid:
+            {
+              corners:
+                [
+                  [-8.585e-6, 3e-6, -1.4951829e-5],
+                  [-8.585e-6, -8.585e-6, -1.4951829e-5],
+                  [-8.585e-6, 3e-6, 1.4951829e-5],
+                  [-8.585e-6, -8.585e-6, 1.4951829e-5],
+                  [8.585e-6, 3e-6, -1.4951829e-5],
+                  [8.585e-6, -8.585e-6, -1.4951829e-5],
+                  [8.585e-6, 3e-6, 1.4951829e-5],
+                  [8.585e-6, -8.585e-6, 1.4951829e-5],
+                  [0, 0, -2.2725e-5],
+                  [0, 0, 2.2725e-5],
+                  [-3e-6, 3e-6, -2.0008691e-5],
+                  [-3e-6, 3e-6, 2.0008691e-5],
+                  [3e-6, 3e-6, -2.0008691e-5],
+                  [3e-6, 3e-6, 2.0008691e-5],
+                ],
+            },
+          wash: "#d68a26",
+          rough: 0.3,
+          glow: 0.05,
+          look: zoned,
+          wide: 1.7e-5,
+        }
+      - {
+          solid:
+            {
+              corners:
+                [
+                  [-7.14e-6, 4.5e-6, -1.2435184e-5],
+                  [-7.14e-6, -7.14e-6, -1.2435184e-5],
+                  [-7.14e-6, 4.5e-6, 1.2435184e-5],
+                  [-7.14e-6, -7.14e-6, 1.2435184e-5],
+                  [7.14e-6, 4.5e-6, -1.2435184e-5],
+                  [7.14e-6, -7.14e-6, -1.2435184e-5],
+                  [7.14e-6, 4.5e-6, 1.2435184e-5],
+                  [7.14e-6, -7.14e-6, 1.2435184e-5],
+                  [0, 0, -1.89e-5],
+                  [0, 0, 1.89e-5],
+                  [-4.5e-6, 4.5e-6, -1.4825536e-5],
+                  [-4.5e-6, 4.5e-6, 1.4825536e-5],
+                  [4.5e-6, 4.5e-6, -1.4825536e-5],
+                  [4.5e-6, 4.5e-6, 1.4825536e-5],
+                ],
+            },
+          wash: "#d68a26",
+          rough: 0.3,
+          glow: 0.05,
+          look: zoned,
+          wide: 1.7e-5,
+        }
+      - {
+          solid:
+            {
+              corners:
+                [
+                  [0, 2e-8, -4.5e-5],
+                  [-1.70068e-5, 2e-8, -2.9607581e-5],
+                  [1.70068e-5, 2e-8, -2.9607581e-5],
+                  [-1.70068e-5, 1.7e-5, -2.9607581e-5],
+                  [1.70068e-5, 1.7e-5, -2.9607581e-5],
+                  [-1.70068e-5, 2e-8, -3e-6],
+                  [1.70068e-5, 2e-8, -3e-6],
+                  [-1.70068e-5, 1.7e-5, -1.66e-5],
+                  [1.70068e-5, 1.7e-5, -1.66e-5],
+                ],
+            },
+          wash: "#e39a30",
+          rough: 0.07,
+          clear: 0.7,
+          glow: 0.02,
+        }
+    copies:
+      - places:
+          - { at: [0, 0, 0], turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 } }
+  - name: the older heart
+    made of:
+      - {
+          egg: { from: [6e-7, 3.2e-6, -7.5e-6], to: [2e-7, 3.4e-6, 1.15e-5], radius: 5.3e-6 },
+          wash: "#cc3f12",
+          rough: 0.12,
+          glow: 0.03,
+          look: zoned,
+          wide: 1.7e-5,
+        }
+    copies:
+      - places:
+          - { at: [0, 0, 0], turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 } }
+  - name: drops of the melt that it grew in
+    made of:
+      - {
+          egg: { from: [1.322e-5, 3e-7, 1.063e-5], to: [1.358e-5, 3e-7, 1.437e-5], radius: 1.5e-6 },
+          wash: "#8c2210",
+          rough: 0.08,
+          glow: 0.02,
+          look: zoned,
+          wide: 1.7e-5,
+        }
+      - {
+          egg: { from: [-1.351e-5, 2e-7, -8.091e-6], to: [-1.289e-5, 2e-7, -4.909e-6], radius: 1.35e-6 },
+          wash: "#8c2210",
+          rough: 0.08,
+          glow: 0.02,
+          look: zoned,
+          wide: 1.7e-5,
+        }
+      - {
+          egg: { from: [5.322e-6, 3e-7, 2.982e-5], to: [5.878e-6, 3e-7, 3.218e-5], radius: 1.1e-6 },
+          wash: "#8c2210",
+          rough: 0.08,
+          glow: 0.02,
+          look: zoned,
+          wide: 1.7e-5,
+        }
+      - {
+          egg: { from: [-1.272e-5, 2e-7, 1.903e-5], to: [-1.168e-5, 2e-7, 2.197e-5], radius: 1.2e-6 },
+          wash: "#8c2210",
+          rough: 0.08,
+          glow: 0.02,
+          look: zoned,
+          wide: 1.7e-5,
+        }
+      - {
+          egg: { from: [-1.377e-5, 3e-7, 8.596e-6], to: [-1.343e-5, 3e-7, 1.04e-5], radius: 8e-7 },
+          wash: "#8c2210",
+          rough: 0.08,
+          glow: 0.02,
+          look: zoned,
+          wide: 1.7e-5,
+        }
+      - {
+          egg: { from: [1.251e-5, 2e-7, -5.053e-6], to: [1.309e-5, 2e-7, -3.347e-6], radius: 9e-7 },
+          wash: "#8c2210",
+          rough: 0.08,
+          glow: 0.02,
+          look: zoned,
+          wide: 1.7e-5,
+        }
+    copies:
+      - places:
+          - { at: [0, 0, 0], turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 } }
+  - name: a needle of apatite
+    made of:
+      - {
+          solid:
+            {
+              corners:
+                [
+                  [1.0850929e-5, 4e-7, 9.8614143e-6],
+                  [1.5970162e-5, 4e-7, -6.349491e-6],
+                  [1.0445656e-5, 1.1361216e-6, 9.7334335e-6],
+                  [1.5564889e-5, 1.1361216e-6, -6.4774718e-6],
+                  [9.6351107e-6, 1.1361216e-6, 9.4774718e-6],
+                  [1.4754344e-5, 1.1361216e-6, -6.7334335e-6],
+                  [9.2298381e-6, 4e-7, 9.349491e-6],
+                  [1.4349071e-5, 4e-7, -6.8614143e-6],
+                  [9.6351107e-6, -3.3612159e-7, 9.4774718e-6],
+                  [1.4754344e-5, -3.3612159e-7, -6.7334335e-6],
+                  [1.0445656e-5, -3.3612159e-7, 9.7334335e-6],
+                  [1.5564889e-5, -3.3612159e-7, -6.4774718e-6],
+                  [9.7091389e-6, 4e-7, 1.0654394e-5],
+                  [1.5490861e-5, 4e-7, -7.6543936e-6],
+                ],
+            },
+          wash: "#9cc7bd",
+          rough: 0.1,
+        }
+    copies:
+      - places:
+          - { at: [0, 0, 0], turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 } }
+  - name: tracks of atoms that have burst
+    made of:
+      - {
+          rod: { from: [0, 0, -5.5e-6], to: [0, 0, -4.125e-6], radius: 7e-8 },
+          wash: "#ffe0a0",
+          rough: 0.4,
+          glow: 1.5,
+          look: raced,
+          wide: 5.5e-6,
+        }
+      - {
+          rod: { from: [0, 0, -4.125e-6], to: [0, 0, -2.75e-6], radius: 7e-8 },
+          wash: "#ffe0a0",
+          rough: 0.4,
+          glow: 1.5,
+          look: raced,
+          wide: 5.5e-6,
+        }
+      - {
+          rod: { from: [0, 0, -2.75e-6], to: [0, 0, -1.375e-6], radius: 7e-8 },
+          wash: "#ffe0a0",
+          rough: 0.4,
+          glow: 1.5,
+          look: raced,
+          wide: 5.5e-6,
+        }
+      - {
+          rod: { from: [0, 0, -1.375e-6], to: [0, 0, 0], radius: 7e-8 },
+          wash: "#ffe0a0",
+          rough: 0.4,
+          glow: 1.5,
+          look: raced,
+          wide: 5.5e-6,
+        }
+      - {
+          rod: { from: [0, 0, 0], to: [0, 0, 1.375e-6], radius: 7e-8 },
+          wash: "#ffe0a0",
+          rough: 0.4,
+          glow: 1.5,
+          look: raced,
+          wide: 5.5e-6,
+        }
+      - {
+          rod: { from: [0, 0, 1.375e-6], to: [0, 0, 2.75e-6], radius: 7e-8 },
+          wash: "#ffe0a0",
+          rough: 0.4,
+          glow: 1.5,
+          look: raced,
+          wide: 5.5e-6,
+        }
+      - {
+          rod: { from: [0, 0, 2.75e-6], to: [0, 0, 4.125e-6], radius: 7e-8 },
+          wash: "#ffe0a0",
+          rough: 0.4,
+          glow: 1.5,
+          look: raced,
+          wide: 5.5e-6,
+        }
+      - {
+          rod: { from: [0, 0, 4.125e-6], to: [0, 0, 5.5e-6], radius: 7e-8 },
+          wash: "#ffe0a0",
+          rough: 0.4,
+          glow: 1.5,
+          look: raced,
+          wide: 5.5e-6,
+        }
+    copies:
+      - places:
+          - {
+              at: [3.0545306e-5, -5.0181099e-9, 1.1101204e-5],
+              turned: { about: [-0.84705, 0.53151, 0.00000], by: 74.1927 },
+            }
+          - {
+              at: [3.2260011e-5, -3.3878514e-6, 1.1358549e-5],
+              turned: { about: [-0.63288, -0.77425, 0.00000], by: 101.9782 },
+            }
+          - {
+              at: [1.3605779e-5, -1.3337361e-5, 3.5440184e-6],
+              turned: { about: [-0.37087, 0.92869, 0.00000], by: 69.4093 },
+            }
+          - {
+              at: [1.9280374e-5, 1.3128335e-5, 8.4354317e-6],
+              turned: { about: [0.36229, 0.93207, -0.00000], by: 73.3918 },
+            }
+          - {
+              at: [-1.4470676e-6, -1.3138371e-5, -1.8792833e-6],
+              turned: { about: [0.23154, 0.97283, -0.00000], by: 71.8904 },
+            }
+          - {
+              at: [2.6020037e-5, 8.5515602e-6, 1.0382244e-5],
+              turned: { about: [-0.75592, -0.65466, 0.00000], by: 98.8502 },
+            }
+          - {
+              at: [2.6143829e-5, -8.7605866e-6, 8.5699953e-6],
+              turned: { about: [-0.93897, 0.34399, 0.00000], by: 77.3118 },
+            }
+          - {
+              at: [4.2088445e-6, -1.3536351e-5, 1.2378189e-7],
+              turned: { about: [-0.43677, -0.89958, 0.00000], by: 105.5640 },
+            }
+          - {
+              at: [3.5266124e-5, 2.183874e-6, 1.304353e-5],
+              turned: { about: [0.80262, 0.59649, -0.00000], by: 82.6125 },
+            }
+          - {
+              at: [2.0174758e-5, -1.2939381e-5, 5.9627222e-6],
+              turned: { about: [-0.31366, -0.94954, 0.00000], by: 107.2132 },
+            }
+          - {
+              at: [3.2871508e-6, 1.3327325e-5, 2.6719939e-6],
+              turned: { about: [-0.21257, 0.97715, 0.00000], by: 69.3818 },
+            }
+  - name: red stone 1
+    made of:
+      - {
+          solid:
+            {
+              corners:
+                [
+                  [7.7472389e-6, 9.8893897e-7, 9.2072102e-6],
+                  [-4.3434192e-6, 1.6755121e-7, 1.0516607e-5],
+                  [-2.2352375e-6, 8.4684354e-6, 3.2086836e-7],
+                  [-1.2245342e-5, 6.1841083e-7, 8.1860405e-7],
+                  [1.0977461e-5, -1.0123516e-6, -3.3238069e-6],
+                  [1.0649028e-5, 4.9079222e-6, -2.200114e-6],
+                  [-5.0686438e-6, 6.8845821e-6, 6.0623394e-6],
+                  [-1.0653422e-8, -6.9851464e-6, 7.2823887e-6],
+                  [3.7624938e-6, 7.9640655e-6, 3.4826499e-6],
+                  [-4.6821472e-6, -8.6589896e-6, 5.7945359e-7],
+                  [3.9455158e-6, -9.0062785e-6, 4.9101678e-7],
+                  [7.0602713e-6, 4.4798154e-6, -8.3347475e-6],
+                  [-6.9014382e-6, -4.0150651e-6, 8.4969218e-6],
+                ],
+            },
+          wash: "#8e1218",
+          rough: 0.12,
+          look: gemmed,
+        }
+    copies:
+      - places:
+          - {
+              at: [-2.0896016e-5, 8.4787607e-6, -3.3368655e-5],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+  - name: red stone 2
+    made of:
+      - {
+          solid:
+            {
+              corners:
+                [
+                  [-8.1806694e-6, 8.0148827e-6, 1.7142675e-6],
+                  [-1.0927305e-5, -1.4073893e-6, -6.1002499e-6],
+                  [-2.9059032e-6, 9.295976e-6, -3.7923542e-6],
+                  [-7.0874485e-6, -7.7656137e-6, -5.3142268e-6],
+                  [6.4748427e-6, 5.2413968e-6, -1.0236222e-5],
+                  [-1.0575769e-5, -8.9791634e-7, 8.302488e-6],
+                  [8.2795396e-6, -1.4091735e-6, -9.1048836e-6],
+                  [9.3703193e-6, 5.3408132e-6, 1.8930988e-6],
+                  [2.2832771e-6, -6.8478076e-6, 9.4413435e-6],
+                  [1.1294851e-5, 4.3773065e-8, -2.2433656e-6],
+                  [-4.8431865e-6, -1.0598661e-6, -1.2770008e-5],
+                  [-4.7434584e-6, -2.5110508e-6, 1.2498222e-5],
+                  [-1.0786364e-5, -4.2378745e-6, 2.2410728e-6],
+                ],
+            },
+          wash: "#a01a1c",
+          rough: 0.12,
+          look: gemmed,
+        }
+    copies:
+      - places:
+          - {
+              at: [-1.8399779e-6, -6.2447794e-6, -3.0192999e-5],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+  - name: red stone 3
+    made of:
+      - {
+          solid:
+            {
+              corners:
+                [
+                  [1.3657002e-5, -2.5132973e-6, -3.8233668e-6],
+                  [-2.0124528e-6, -4.3160716e-6, 1.2509357e-5],
+                  [8.8813756e-6, 6.9721259e-6, -6.1886346e-6],
+                  [4.9469895e-6, -1.0525443e-5, -2.5425958e-6],
+                  [-8.6719661e-7, 6.1279445e-6, 1.1821757e-5],
+                  [-4.3787512e-7, -9.0416745e-6, -8.1687088e-6],
+                  [-1.2087017e-5, -2.0473712e-6, -5.3812088e-6],
+                  [-1.0681659e-5, 2.8899221e-6, 5.4516578e-6],
+                  [8.7912535e-6, 2.5714266e-6, 1.1103887e-5],
+                  [1.18563e-5, 5.7507878e-6, 3.3303946e-6],
+                  [-3.0479947e-6, 1.0305899e-5, 4.480469e-6],
+                  [5.9539512e-6, 9.855917e-6, 4.1644588e-6],
+                  [-8.9873894e-6, 2.9886455e-6, -9.3731076e-6],
+                ],
+            },
+          wash: "#7c0f1a",
+          rough: 0.12,
+          look: gemmed,
+        }
+    copies:
+      - places:
+          - {
+              at: [1.6089545e-5, 1.1865062e-5, -2.3902862e-5],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+  - name: red stone 4
+    made of:
+      - {
+          solid:
+            {
+              corners:
+                [
+                  [-9.3917172e-6, -2.0215934e-6, -8.2176915e-6],
+                  [-1.0663451e-5, -3.4211931e-6, -9.4654074e-7],
+                  [1.0072714e-5, 3.3831339e-6, 4.3749741e-6],
+                  [-1.8881874e-6, -6.5572124e-6, 8.3941736e-6],
+                  [4.1308174e-6, 6.2705337e-7, 1.2390289e-5],
+                  [2.8390825e-6, -4.2854517e-6, -1.1334746e-5],
+                  [-5.8117875e-6, 3.8242195e-6, 1.0611337e-5],
+                  [-6.7939384e-7, -8.5800312e-6, 2.7979026e-6],
+                  [-8.6836695e-6, 4.7826014e-6, 4.4918444e-6],
+                  [8.1349088e-6, -6.3213056e-6, -4.2487861e-7],
+                  [-7.8472352e-6, 7.4989795e-6, -2.7222805e-6],
+                  [2.7029356e-6, 8.1163874e-6, 5.5610344e-6],
+                ],
+            },
+          wash: "#8e1218",
+          rough: 0.12,
+          look: gemmed,
+        }
+    copies:
+      - places:
+          - {
+              at: [3.2851532e-5, -3.2599265e-6, -1.732483e-5],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+  - name: red stone 5
+    made of:
+      - {
+          solid:
+            {
+              corners:
+                [
+                  [-8.1156516e-6, 1.3593179e-6, -2.0744892e-6],
+                  [6.1136188e-7, -7.1346927e-8, 9.5774268e-6],
+                  [4.1623155e-6, 5.9429815e-6, -5.0056566e-7],
+                  [6.7043824e-6, -3.8453647e-6, 2.369572e-6],
+                  [-1.4940178e-6, 6.4747491e-6, 3.1517797e-6],
+                  [8.499806e-6, 1.6998042e-6, 1.6433244e-6],
+                  [-3.9245317e-6, -6.2847679e-6, -2.1724783e-6],
+                  [-6.0262568e-6, 4.3530096e-6, 3.2839733e-6],
+                  [2.3897295e-7, 6.7926489e-6, -2.4092823e-6],
+                  [1.0285669e-7, -5.5195442e-6, 6.3201662e-6],
+                  [-5.1297962e-6, 2.6760012e-6, -7.7211387e-6],
+                  [3.8958548e-6, 3.1069831e-6, 6.9127136e-6],
+                ],
+            },
+          wash: "#a01a1c",
+          rough: 0.12,
+          look: gemmed,
+        }
+    copies:
+      - places:
+          - {
+              at: [-6.9772184e-6, 1.892141e-5, -2.187004e-5],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+  - name: red stone 6
+    made of:
+      - {
+          solid:
+            {
+              corners:
+                [
+                  [7.8075104e-7, -7.6300794e-6, 2.7180937e-6],
+                  [3.8190209e-7, 7.5972466e-6, -3.2045703e-6],
+                  [-4.9445053e-7, 6.3750637e-7, -1.0523149e-5],
+                  [-5.1236125e-6, 3.5919654e-6, 8.382738e-6],
+                  [4.9172452e-6, 3.6596783e-6, 8.1741223e-6],
+                  [-5.6636475e-6, -3.7934098e-6, 6.2865527e-6],
+                  [-6.9215249e-6, -5.3987405e-6, -3.5392709e-6],
+                  [-1.0880916e-6, 4.6407145e-6, -8.076661e-6],
+                  [5.9673148e-6, -6.2409723e-6, -2.9534934e-6],
+                  [7.8509931e-6, -4.7649882e-6, 3.8823175e-6],
+                  [-5.9514555e-6, 1.9103831e-6, -7.6606002e-6],
+                  [-7.993412e-6, 4.7366862e-6, 3.2226297e-6],
+                  [-3.9413794e-6, -7.1101999e-6, -7.51243e-7],
+                ],
+            },
+          wash: "#8e1218",
+          rough: 0.12,
+          look: gemmed,
+        }
+    copies:
+      - places:
+          - {
+              at: [2.0793239e-5, 2.1805901e-5, -1.0447195e-5],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+  - name: red stone 7
+    made of:
+      - {
+          solid:
+            {
+              corners:
+                [
+                  [1.7715387e-6, 3.9328633e-7, -7.4119815e-6],
+                  [-1.75768e-6, -6.5011272e-6, 6.7954818e-7],
+                  [-5.2536098e-6, 2.2724016e-6, -5.0550991e-6],
+                  [3.0491726e-6, -1.7378801e-6, 6.7251337e-6],
+                  [-1.1156016e-6, 2.8924561e-6, 7.2994777e-6],
+                  [-3.5412423e-6, -3.6421104e-6, 4.7346453e-6],
+                  [7.4317573e-6, 2.9375746e-7, 2.3876288e-6],
+                  [-7.8183333e-7, -4.0541528e-6, -5.5567778e-6],
+                  [3.6247577e-6, 5.5005552e-6, -2.0674765e-6],
+                  [8.5792793e-7, 5.3550562e-6, 2.757359e-6],
+                  [-6.7070169e-6, 2.4473305e-6, 2.3827179e-6],
+                  [-6.0837848e-6, 3.7621081e-6, -1.3514848e-6],
+                  [6.618986e-6, -1.3016612e-7, -3.6652404e-6],
+                ],
+            },
+          wash: "#7c0f1a",
+          rough: 0.12,
+          look: gemmed,
+        }
+    copies:
+      - places:
+          - {
+              at: [3.6273482e-5, 1.6630422e-5, -3.265516e-6],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+  - name: red stone 8
+    made of:
+      - {
+          solid:
+            {
+              corners:
+                [
+                  [4.1486672e-6, 3.3406566e-6, -5.0744682e-6],
+                  [4.0213311e-6, 4.2193761e-6, 2.5637643e-6],
+                  [-6.8156601e-6, 7.1822098e-7, -1.4052863e-6],
+                  [-1.4726288e-6, 4.3345307e-6, 4.346987e-6],
+                  [-1.8403888e-6, 5.4341184e-6, -2.6349536e-6],
+                  [5.5421687e-7, -4.4056393e-6, 4.700911e-6],
+                  [8.675534e-7, 5.38556e-6, 2.4310543e-6],
+                  [2.9858132e-6, 1.3075662e-6, 6.4304085e-6],
+                  [-2.7123829e-6, 1.0334831e-6, -7.0557746e-6],
+                  [-7.3121615e-7, -7.4165733e-7, 7.8908321e-6],
+                  [1.9949194e-6, 5.0819768e-6, -3.9683654e-6],
+                  [-5.2470895e-6, -3.994482e-6, 1.4052794e-6],
+                  [-2.4522852e-7, -1.9788887e-6, -6.9835376e-6],
+                ],
+            },
+          wash: "#8e1218",
+          rough: 0.12,
+          look: gemmed,
+        }
+    copies:
+      - places:
+          - {
+              at: [1.6184642e-5, -1.5801511e-5, -1.8285776e-5],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+  - name: red stone 9
+    made of:
+      - {
+          solid:
+            {
+              corners:
+                [
+                  [9.4372173e-7, -4.8932419e-6, -1.8164508e-7],
+                  [6.1920812e-6, 1.2683773e-6, -8.5541695e-7],
+                  [1.1806242e-6, 4.946481e-6, -3.4113543e-6],
+                  [3.2506925e-6, 4.2638227e-6, 2.8360301e-6],
+                  [2.3617922e-6, -1.0260992e-6, -6.3271343e-6],
+                  [-4.3818244e-6, -3.3949866e-6, -1.9431696e-6],
+                  [-2.0572478e-6, 2.8171823e-6, 5.9355054e-6],
+                  [-5.7553526e-7, -4.0100878e-7, 7.1394522e-6],
+                  [-4.9417888e-6, 1.471387e-6, 3.7220985e-6],
+                  [3.5385175e-6, 1.4720564e-7, 6.2003955e-6],
+                  [-3.9048564e-6, -3.0445088e-6, 3.5137136e-6],
+                  [-9.3820147e-7, 5.2777996e-6, 2.953756e-6],
+                ],
+            },
+          wash: "#7c0f1a",
+          rough: 0.12,
+          look: gemmed,
+        }
+    copies:
+      - places:
+          - {
+              at: [-1.5220329e-5, -1.4906923e-5, -2.848026e-5],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+  - name: red stone 10
+    made of:
+      - {
+          solid:
+            {
+              corners:
+                [
+                  [2.9266409e-7, -4.6471087e-6, 4.6135088e-6],
+                  [-4.8468548e-6, 4.1059183e-6, -1.7434392e-6],
+                  [-2.3696701e-6, -5.9525755e-6, 4.5424284e-7],
+                  [2.7167616e-6, 2.6580663e-6, -6.9692513e-6],
+                  [-2.2131656e-6, 5.6434146e-6, -9.2871555e-7],
+                  [2.4830448e-6, -3.8711339e-6, -5.6078982e-6],
+                  [4.9255201e-6, 3.6146889e-6, 3.6215715e-6],
+                  [-4.1078885e-6, -3.2865337e-6, -4.8271372e-6],
+                  [5.839427e-6, 2.7690844e-6, -3.8718539e-6],
+                  [-3.1283709e-6, 2.614829e-6, 6.6924752e-6],
+                  [3.3330728e-6, -1.5035905e-6, 7.6003032e-6],
+                  [-7.4692023e-6, 1.1904468e-6, 1.0836298e-6],
+                  [-7.0928729e-6, -2.0544417e-6, -1.7478153e-6],
+                ],
+            },
+          wash: "#a01a1c",
+          rough: 0.12,
+          look: gemmed,
+        }
+    copies:
+      - places:
+          - {
+              at: [-4.6945671e-6, 2.4681721e-5, -7.6009011e-6],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+  - name: red stone 11
+    made of:
+      - {
+          solid:
+            {
+              corners:
+                [
+                  [1.1019842e-6, -4.8830088e-6, -6.6934875e-6],
+                  [1.6558556e-6, 1.762307e-6, 8.7073103e-6],
+                  [-4.110599e-6, -5.8969157e-6, -8.561429e-9],
+                  [4.5475385e-7, -6.9034118e-6, 2.5908111e-6],
+                  [5.5009154e-6, 4.6615153e-6, -1.014715e-7],
+                  [7.2419968e-6, -2.769224e-6, -2.2686177e-6],
+                  [-1.5595548e-6, 6.1736169e-6, 3.8477047e-6],
+                  [-4.4219619e-6, -4.366735e-6, -4.4599962e-6],
+                  [6.4563468e-6, -3.035319e-6, 3.2779839e-6],
+                  [-4.9226467e-6, -1.9932247e-6, 7.1873605e-6],
+                  [-7.7998867e-6, 1.9995115e-6, 3.5120153e-6],
+                  [1.3433263e-6, 6.7758921e-6, 7.9667164e-7],
+                  [2.9154087e-6, -6.800184e-6, -1.7672327e-6],
+                ],
+            },
+          wash: "#8e1218",
+          rough: 0.12,
+          look: gemmed,
+        }
+    copies:
+      - places:
+          - {
+              at: [1.6349197e-5, 2.4284608e-5, -1.1007246e-6],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+  - name: red stone 12
+    made of:
+      - {
+          solid:
+            {
+              corners:
+                [
+                  [-1.7651988e-7, 3.361138e-6, -7.0559745e-6],
+                  [6.5976422e-6, 7.2469935e-7, 2.2604042e-6],
+                  [-7.3302845e-7, -3.7835777e-6, 5.7473005e-6],
+                  [-2.4753915e-6, 6.100465e-6, -2.2809108e-6],
+                  [2.7012119e-6, 1.1675719e-6, 6.6349331e-6],
+                  [-7.0612507e-6, 1.6580761e-6, -3.2199592e-6],
+                  [-5.568914e-6, 1.4978504e-6, 5.0472578e-6],
+                  [2.3114304e-6, 5.4524305e-6, 2.9866137e-6],
+                  [6.1199048e-6, -2.8451663e-6, 1.391259e-6],
+                  [3.9674331e-7, -6.6255528e-6, 1.1422852e-6],
+                  [-4.2389093e-6, -7.2181617e-7, -6.487714e-6],
+                  [6.0156795e-6, 1.4825427e-6, -4.7164666e-6],
+                ],
+            },
+          wash: "#7c0f1a",
+          rough: 0.12,
+          look: gemmed,
+        }
+    copies:
+      - places:
+          - {
+              at: [-2.2046006e-5, 2.2098317e-5, -1.842927e-5],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+  - name: chips of the red stone 1
+    made of:
+      - {
+          solid:
+            {
+              corners:
+                [
+                  [-1.2599999e-6, -4.7142225e-7, -3.5465692e-7],
+                  [-8.4766394e-7, -2.4905641e-7, 8.6978123e-7],
+                  [-1.0370116e-6, -6.2747078e-7, -1.0266702e-7],
+                  [-4.2230779e-7, 4.2110209e-7, 9.9788438e-7],
+                  [5.4532832e-8, 5.9407968e-7, 7.3837327e-7],
+                  [2.8140419e-7, -4.4130045e-7, 9.3752702e-7],
+                  [1.2733905e-6, -2.0152433e-7, -7.3783562e-7],
+                  [-1.3643977e-6, 2.0213521e-7, -5.6228463e-7],
+                  [-9.8796238e-7, 4.7512565e-7, -6.7664574e-7],
+                ],
+            },
+          wash: "#8e1218",
+          rough: 0.12,
+          look: gemmed,
+        }
+    copies:
+      - crowd: { count: 14, box: [1.16e-4, 1.16e-4, 1.16e-4], apart: 1.3e-5, free: 4.4e-5, seed: 3 }
+    moves: { stray: 2.0e-6, rock: { by: 40 } }
+    in the way: makes way
+  - name: chips of the red stone 2
+    made of:
+      - {
+          solid:
+            {
+              corners:
+                [
+                  [6.8279808e-7, 7.6720096e-7, -3.5787873e-8],
+                  [-9.647646e-7, 5.8487088e-7, 4.2657046e-7],
+                  [1.527066e-6, 1.6095689e-7, 5.1797885e-7],
+                  [8.4298682e-7, 3.661766e-7, -8.9823648e-7],
+                  [-4.4613231e-7, 5.175228e-7, 1.0033127e-6],
+                  [-1.5029757e-6, -5.5430186e-8, 4.2416704e-7],
+                  [-4.0349555e-8, 5.7802526e-7, -7.5364331e-7],
+                  [-9.0374314e-7, 1.7057075e-9, -1.0137476e-6],
+                  [-1.4388993e-7, -5.6708826e-7, -7.9094991e-7],
+                ],
+            },
+          wash: "#a01a1c",
+          rough: 0.12,
+          look: gemmed,
+        }
+    copies:
+      - crowd: { count: 14, box: [1.16e-4, 1.16e-4, 1.16e-4], apart: 1.3e-5, free: 4.4e-5, seed: 4 }
+    moves: { stray: 2.0e-6, rock: { by: 40 } }
+    in the way: makes way
+  - name: chips of the red stone 3
+    made of:
+      - {
+          solid:
+            {
+              corners:
+                [
+                  [-2.2923299e-7, 7.47388e-7, 5.6662367e-7],
+                  [9.3493715e-7, -5.8235995e-7, 2.8888098e-7],
+                  [1.4893922e-7, -5.3060031e-8, -1.1624985e-6],
+                  [6.7585225e-7, 5.8019609e-7, 6.4697946e-7],
+                  [2.2159851e-7, -2.8629564e-7, 1.1998276e-6],
+                  [1.0612061e-6, -3.1184513e-7, -7.0787057e-7],
+                  [-7.5218107e-7, 2.7281969e-7, -9.503486e-7],
+                  [-1.1506664e-6, 4.9423824e-7, 4.432064e-8],
+                  [1.4969545e-7, 5.9952792e-7, -8.1886049e-7],
+                ],
+            },
+          wash: "#7c0f1a",
+          rough: 0.12,
+          look: gemmed,
+        }
+    copies:
+      - crowd: { count: 14, box: [1.16e-4, 1.16e-4, 1.16e-4], apart: 1.3e-5, free: 4.4e-5, seed: 5 }
+    moves: { stray: 2.0e-6, rock: { by: 40 } }
+    in the way: makes way
+words:
+  - {
+      names: [{ name: "An older heart", language: en }],
+      at: [-6.71e-7, -3.547e-7, 7.735e-6],
+      narrowest: 3.5e-5,
+      widest: 1.3e-4,
+    }
+  - {
+      names: [{ name: "The end of one coat", language: en }],
+      at: [7.608e-6, 9.998e-6, 5.427e-6],
+      narrowest: 3.5e-5,
+      widest: 1.3e-4,
+    }
+  - {
+      names: [{ name: "A drop of the melt", language: en }],
+      at: [1.929e-5, -1.226e-5, 6.944e-6],
+      narrowest: 2.5e-5,
+      widest: 1e-4,
+    }
+  - {
+      names: [{ name: "Garnet", language: en }],
+      at: [1.596e-5, -1.43e-5, -2.355e-5],
+      narrowest: 5e-5,
+      widest: 1.4e-4,
+    }
+evidence:
+  - { source: block:matter/source/oldest-zircon, sure: measured, facts: [names] }
+  - { source: block:matter/source/zircon-structure, sure: worked out, facts: [pieces] }
+  - { source: block:matter/source/zircons-of-jack-hills, sure: example, facts: [pieces] }
+  - { source: block:matter/source/what-zircons-hold, sure: measured, facts: [pieces] }
+  - { source: block:matter/source/heart-of-a-zircon, sure: example, facts: [pieces] }
+  - { source: block:matter/source/what-zircons-hold, sure: example }
+
+---
+# A piece out of the cut, 10 micrometres wide, with five or six bands of growth. A track runs through them. Here an atom of uranium
+# burst into two halves, which flew apart and tore a straight line of disorder through the crystal. It is 11 micrometres long and
+# only some 8 nanometres wide. On each beat it is drawn anew, as it was made: from its middle to both ends. Other tracks lie in the
+# depth. One was widened with hot lye to a sharp channel, as people do to count them.
+#
+# The length lies within what was measured in such crystals, from 10 to 25 micrometres, and the width too: 5 nanometres in zircon,
+# and up to 9 in apatite. A line that is finer than the picture can show is drawn as wide as one point of it. Where the tracks and
+# the bands lie, and how clear the crystal is, was arranged by eye.
+specimen: block:matter/rock/track
+names: [{ name: "The track of an atom that burst", language: en }]
+shows: picture
+reach: 7.4e-6
+next: { specimen: block:matter/rock/scar, at: [-7.445e-8, -2.208e-8, 2.058e-7] }
+medium: { dark: "#1a1006", light: "#96692c" }
+pieces:
+  - name: a piece of the crystal
+    made of:
+      - {
+          solid:
+            {
+              corners:
+                [
+                  [-4.41e-6, -4.6e-6, 2.827e-5],
+                  [-4.9e-6, 2.2e-7, 2.78e-5],
+                  [-4.41e-6, -4.6e-6, 3.673e-5],
+                  [4.41e-6, -4.6e-6, 2.827e-5],
+                  [4.9e-6, 2.2e-7, 2.78e-5],
+                  [4.41e-6, -4.6e-6, 3.673e-5],
+                  [4.9e-6, 2.2e-7, 3.72e-5],
+                  [-4.9e-6, 2.2e-7, 3.48e-5],
+                  [-3e-6, 2.2e-7, 3.72e-5],
+                  [-4.753e-6, -2.38e-6, 3.7059e-5],
+                ],
+            },
+          wash: "#d68a26",
+          rough: 0.22,
+          glow: 0.07,
+          look: tracked,
+          wide: 1.7e-5,
+        }
+    copies:
+      - places:
+          - {
+              at: [-3.0562227e-5, 0, -1.1054423e-5],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+  - name: the track
+    made of:
+      - {
+          rod: { from: [0, 0, -5.5e-6], to: [0, 0, -5e-6], radius: 4e-9 },
+          wash: "#ffe2a4",
+          rough: 0.4,
+          glow: 2.2,
+          look: raced,
+          wide: 5.5e-6,
+        }
+      - {
+          rod: { from: [0, 0, -5e-6], to: [0, 0, -4.5e-6], radius: 4e-9 },
+          wash: "#ffe2a4",
+          rough: 0.4,
+          glow: 2.2,
+          look: raced,
+          wide: 5.5e-6,
+        }
+      - {
+          rod: { from: [0, 0, -4.5e-6], to: [0, 0, -4e-6], radius: 4e-9 },
+          wash: "#ffe2a4",
+          rough: 0.4,
+          glow: 2.2,
+          look: raced,
+          wide: 5.5e-6,
+        }
+      - {
+          rod: { from: [0, 0, -4e-6], to: [0, 0, -3.5e-6], radius: 4e-9 },
+          wash: "#ffe2a4",
+          rough: 0.4,
+          glow: 2.2,
+          look: raced,
+          wide: 5.5e-6,
+        }
+      - {
+          rod: { from: [0, 0, -3.5e-6], to: [0, 0, -3e-6], radius: 4e-9 },
+          wash: "#ffe2a4",
+          rough: 0.4,
+          glow: 2.2,
+          look: raced,
+          wide: 5.5e-6,
+        }
+      - {
+          rod: { from: [0, 0, -3e-6], to: [0, 0, -2.5e-6], radius: 4e-9 },
+          wash: "#ffe2a4",
+          rough: 0.4,
+          glow: 2.2,
+          look: raced,
+          wide: 5.5e-6,
+        }
+      - {
+          rod: { from: [0, 0, -2.5e-6], to: [0, 0, -2e-6], radius: 4e-9 },
+          wash: "#ffe2a4",
+          rough: 0.4,
+          glow: 2.2,
+          look: raced,
+          wide: 5.5e-6,
+        }
+      - {
+          rod: { from: [0, 0, -2e-6], to: [0, 0, -1.5e-6], radius: 4e-9 },
+          wash: "#ffe2a4",
+          rough: 0.4,
+          glow: 2.2,
+          look: raced,
+          wide: 5.5e-6,
+        }
+      - {
+          rod: { from: [0, 0, -1.5e-6], to: [0, 0, -1e-6], radius: 4e-9 },
+          wash: "#ffe2a4",
+          rough: 0.4,
+          glow: 2.2,
+          look: raced,
+          wide: 5.5e-6,
+        }
+      - {
+          rod: { from: [0, 0, -1e-6], to: [0, 0, -5e-7], radius: 4e-9 },
+          wash: "#ffe2a4",
+          rough: 0.4,
+          glow: 2.2,
+          look: raced,
+          wide: 5.5e-6,
+        }
+      - {
+          rod: { from: [0, 0, -5e-7], to: [0, 0, 0], radius: 4e-9 },
+          wash: "#ffe2a4",
+          rough: 0.4,
+          glow: 2.2,
+          look: raced,
+          wide: 5.5e-6,
+        }
+      - {
+          rod: { from: [0, 0, 0], to: [0, 0, 5e-7], radius: 4e-9 },
+          wash: "#ffe2a4",
+          rough: 0.4,
+          glow: 2.2,
+          look: raced,
+          wide: 5.5e-6,
+        }
+      - {
+          rod: { from: [0, 0, 5e-7], to: [0, 0, 1e-6], radius: 4e-9 },
+          wash: "#ffe2a4",
+          rough: 0.4,
+          glow: 2.2,
+          look: raced,
+          wide: 5.5e-6,
+        }
+      - {
+          rod: { from: [0, 0, 1e-6], to: [0, 0, 1.5e-6], radius: 4e-9 },
+          wash: "#ffe2a4",
+          rough: 0.4,
+          glow: 2.2,
+          look: raced,
+          wide: 5.5e-6,
+        }
+      - {
+          rod: { from: [0, 0, 1.5e-6], to: [0, 0, 2e-6], radius: 4e-9 },
+          wash: "#ffe2a4",
+          rough: 0.4,
+          glow: 2.2,
+          look: raced,
+          wide: 5.5e-6,
+        }
+      - {
+          rod: { from: [0, 0, 2e-6], to: [0, 0, 2.5e-6], radius: 4e-9 },
+          wash: "#ffe2a4",
+          rough: 0.4,
+          glow: 2.2,
+          look: raced,
+          wide: 5.5e-6,
+        }
+      - {
+          rod: { from: [0, 0, 2.5e-6], to: [0, 0, 3e-6], radius: 4e-9 },
+          wash: "#ffe2a4",
+          rough: 0.4,
+          glow: 2.2,
+          look: raced,
+          wide: 5.5e-6,
+        }
+      - {
+          rod: { from: [0, 0, 3e-6], to: [0, 0, 3.5e-6], radius: 4e-9 },
+          wash: "#ffe2a4",
+          rough: 0.4,
+          glow: 2.2,
+          look: raced,
+          wide: 5.5e-6,
+        }
+      - {
+          rod: { from: [0, 0, 3.5e-6], to: [0, 0, 4e-6], radius: 4e-9 },
+          wash: "#ffe2a4",
+          rough: 0.4,
+          glow: 2.2,
+          look: raced,
+          wide: 5.5e-6,
+        }
+      - {
+          rod: { from: [0, 0, 4e-6], to: [0, 0, 4.5e-6], radius: 4e-9 },
+          wash: "#ffe2a4",
+          rough: 0.4,
+          glow: 2.2,
+          look: raced,
+          wide: 5.5e-6,
+        }
+      - {
+          rod: { from: [0, 0, 4.5e-6], to: [0, 0, 5e-6], radius: 4e-9 },
+          wash: "#ffe2a4",
+          rough: 0.4,
+          glow: 2.2,
+          look: raced,
+          wide: 5.5e-6,
+        }
+      - {
+          rod: { from: [0, 0, 5e-6], to: [0, 0, 5.5e-6], radius: 4e-9 },
+          wash: "#ffe2a4",
+          rough: 0.4,
+          glow: 2.2,
+          look: raced,
+          wide: 5.5e-6,
+        }
+      - {
+          rod: { from: [0, 0, -5.5e-6], to: [0, 0, 5.5e-6], radius: 1.2e-8 },
+          wash: "#ffb648",
+          rough: 0.4,
+          clear: 0.82,
+          glow: 1.3,
+          look: raced,
+          wide: 5.5e-6,
+        }
+    copies:
+      - places:
+          - {
+              at: [-7.5805794e-8, -2.2481132e-8, 2.0958072e-7],
+              turned: { about: [-0.84705, 0.53151, 0.00000], by: 74.1927 },
+            }
+  - name: chips 1
+    made of:
+      - {
+          solid:
+            {
+              corners:
+                [
+                  [-2.1459514e-7, 2.8014919e-8, 1.2247657e-7],
+                  [-1.0274115e-7, -1.0195386e-7, -1.4376388e-8],
+                  [2.6147366e-7, 6.9565973e-8, -1.2242054e-8],
+                  [-1.088822e-7, -8.0557603e-8, -1.1687871e-7],
+                  [5.7807486e-8, 6.5981293e-8, 1.7686558e-7],
+                  [5.1427101e-8, -7.3447196e-8, -1.5467292e-7],
+                  [2.7631354e-8, -1.098539e-7, 9.3429342e-8],
+                  [-9.788971e-8, 3.0424517e-8, 1.8943544e-7],
+                  [-8.6407895e-8, -5.1911533e-8, 1.6810947e-7],
+                ],
+            },
+          wash: "#e9b45c",
+          rough: 0.15,
+          look: gemmed,
+        }
+    copies:
+      - crowd: { count: 16, box: [1.4e-5, 1.4e-5, 1.4e-5], apart: 1.6e-6, free: 6.4e-6, seed: 8 }
+    moves: { stray: 3.0e-7, rock: { by: 40 } }
+    in the way: makes way
+  - name: chips 2
+    made of:
+      - {
+          solid:
+            {
+              corners:
+                [
+                  [2.0534306e-7, 6.164774e-8, 9.1976884e-8],
+                  [-2.186084e-7, -8.2271981e-9, -1.3805332e-7],
+                  [2.5755748e-8, 5.0553115e-8, 1.8327149e-7],
+                  [-4.8051066e-8, -8.4610074e-8, 1.420192e-7],
+                  [6.1547428e-8, 1.0404877e-7, 3.1700409e-8],
+                  [-2.2132093e-7, -6.4540147e-8, -6.7590683e-8],
+                  [1.3907695e-7, -1.5122884e-8, -1.9365165e-7],
+                  [-1.9200565e-8, -1.1405959e-7, 6.7404871e-8],
+                  [2.1027886e-8, 1.1301096e-7, -1.0411135e-8],
+                ],
+            },
+          wash: "#a86a22",
+          rough: 0.15,
+          look: gemmed,
+        }
+    copies:
+      - crowd: { count: 16, box: [1.4e-5, 1.4e-5, 1.4e-5], apart: 1.6e-6, free: 6.4e-6, seed: 9 }
+    moves: { stray: 3.0e-7, rock: { by: 40 } }
+    in the way: makes way
+words:
+  - {
+      names: [{ name: "The track", language: en }],
+      at: [-1.705e-6, -2.617e-6, -5.769e-7],
+      narrowest: 2.5e-6,
+      widest: 1.7e-5,
+    }
+  - {
+      names: [{ name: "Widened with hot lye", language: en }],
+      at: [1.021e-7, 2.258e-6, 5.998e-7],
+      narrowest: 4e-6,
+      widest: 1.6e-5,
+    }
+evidence:
+  - { source: block:matter/source/tracks-not-etched, sure: worked out, facts: [pieces] }
+  - { source: block:matter/source/tracks-in-zircon, sure: worked out, facts: [pieces] }
+  - { source: block:matter/source/etching-of-zircon, sure: example, facts: [pieces] }
+  - { source: block:matter/source/tracks-not-etched, sure: example }
+
+---
+# The track from close by: a tube of disorder, 8 nanometres wide, through a crystal whose atoms stand in perfect rows. From afar
+# each fine line stands for one row or for some of them. From close by each bead is one place in the frame. Far more common are
+# small round scars, some 5 nanometres wide. Each is where an atom of uranium shot out a small nucleus and jumped back.
+#
+# The rows are as far apart as was measured. A scar is as large as a ball of the 5,000 atoms that one such jump upsets. How the
+# scars lie and how many there are was arranged by eye. In the oldest crystals they lie closer, and run into each other.
+specimen: block:matter/rock/scar
+names: [{ name: "The scar that it left", language: en }]
+shows: picture
+reach: 5e-8
+next: { specimen: block:matter/rock/frame, at: [3.792e-9, -2.739e-9, 1.078e-9] }
+medium: { dark: "#160d08", light: "#8a5a2c" }
+pieces:
+  - name: the crystal
+    made of:
+      - {
+          solid:
+            {
+              corners:
+                [
+                  [-2.7e-8, -1.9e-8, -3.2e-8],
+                  [-2.7e-8, -1.9e-8, 3.2e-8],
+                  [-2.7e-8, 0, -3.2e-8],
+                  [-2.7e-8, 0, 3.2e-8],
+                  [2.7e-8, -1.9e-8, -3.2e-8],
+                  [2.7e-8, -1.9e-8, 3.2e-8],
+                  [2.7e-8, 0, -3.2e-8],
+                  [2.7e-8, 0, 3.2e-8],
+                ],
+            },
+          wash: "#d68a26",
+          rough: 0.24,
+          look: scarred,
+          wide: 6.607e-10,
+        }
+      - {
+          solid:
+            {
+              corners:
+                [
+                  [1e-8, 0, -3.2e-8],
+                  [1e-8, 0, -4e-9],
+                  [1e-8, 3.3e-9, -3.2e-8],
+                  [1e-8, 3.3e-9, -4e-9],
+                  [2.7e-8, 0, -3.2e-8],
+                  [2.7e-8, 0, -4e-9],
+                  [2.7e-8, 3.3e-9, -3.2e-8],
+                  [2.7e-8, 3.3e-9, -4e-9],
+                ],
+            },
+          wash: "#d68a26",
+          rough: 0.24,
+          look: scarred,
+          wide: 6.607e-10,
+        }
+      - {
+          solid:
+            {
+              corners:
+                [
+                  [1.75e-8, 3.3e-9, -3.2e-8],
+                  [1.75e-8, 3.3e-9, -1.7e-8],
+                  [1.75e-8, 6.6e-9, -3.2e-8],
+                  [1.75e-8, 6.6e-9, -1.7e-8],
+                  [2.7e-8, 3.3e-9, -3.2e-8],
+                  [2.7e-8, 3.3e-9, -1.7e-8],
+                  [2.7e-8, 6.6e-9, -3.2e-8],
+                  [2.7e-8, 6.6e-9, -1.7e-8],
+                ],
+            },
+          wash: "#d68a26",
+          rough: 0.24,
+          look: scarred,
+          wide: 6.607e-10,
+        }
+    copies:
+      - places:
+          - { at: [0, 0, 0], turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 } }
+  - name: the track
+    made of:
+      - {
+          rod: { from: [-2.826e-8, 0, -1.979e-8], to: [2.826e-8, 0, 1.979e-8], radius: 4e-9 },
+          wash: "#d68a26",
+          rough: 0.24,
+          look: scarred,
+          wide: 6.607e-10,
+        }
+    copies:
+      - places:
+          - { at: [0, 0, 0], turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 } }
+  - name: small round scars
+    made of:
+      - {
+          ball: { at: [0, 0, 0], radius: 2.5e-9 },
+          wash: "#d68a26",
+          rough: 0.24,
+          look: scarred,
+          wide: 6.607e-10,
+        }
+    copies:
+      - places:
+          - {
+              at: [-2.3665955e-8, 6.0743594e-9, -8.6566074e-9],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+              size: 1.029,
+            }
+          - {
+              at: [1.2223834e-8, -2.5761322e-8, -1.0081408e-8],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+              size: 1.047,
+            }
+          - {
+              at: [2.0089776e-8, 6.5108812e-9, 7.2167582e-9],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+              size: 1.013,
+            }
+          - {
+              at: [2.0941883e-8, -2.2327521e-8, 4.431553e-9],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+              size: 0.984,
+            }
+          - {
+              at: [-2.8962052e-9, -2.6296949e-8, -9.9036832e-9],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+              size: 0.938,
+            }
+          - {
+              at: [2.8525362e-8, -2.5723105e-8, -4.5879953e-9],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+              size: 0.948,
+            }
+          - {
+              at: [3.5851057e-8, -1.771234e-8, -5.0376355e-9],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+              size: 0.925,
+            }
+          - {
+              at: [3.1135212e-8, 1.7503406e-8, 8.0002875e-9],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+              size: 0.894,
+            }
+          - {
+              at: [-2.32204e-8, -1.0199672e-8, -1.0241119e-8],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+              size: 0.998,
+            }
+          - {
+              at: [-1.4141502e-8, -2.5681966e-8, -2.0454391e-8],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+              size: 0.937,
+            }
+          - {
+              at: [3.1679781e-8, 7.3236236e-10, 6.4947162e-9],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+              size: 1.042,
+            }
+          - {
+              at: [6.3713001e-9, -2.013263e-8, -6.0321795e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+              size: 0.889,
+            }
+          - {
+              at: [1.2365817e-8, -3.2158759e-9, 3.3796241e-9],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+              size: 1.061,
+            }
+          - {
+              at: [2.6622761e-8, -9.4293698e-9, 7.8698871e-9],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+              size: 1.019,
+            }
+          - {
+              at: [1.7261757e-8, -1.3180686e-8, 4.0815989e-9],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+              size: 1.065,
+            }
+          - {
+              at: [-3.5505946e-9, -2.531028e-8, -2.0542008e-8],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+              size: 1.059,
+            }
+          - {
+              at: [3.414143e-8, 2.1819104e-8, -3.1101965e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+              size: 1.06,
+            }
+          - {
+              at: [-1.0761566e-8, 1.3668372e-8, 3.5256773e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+              size: 0.995,
+            }
+          - {
+              at: [-2.7197462e-8, 2.1296784e-8, -1.2470106e-9],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+              size: 0.883,
+            }
+  - name: chips 1
+    made of:
+      - {
+          solid:
+            {
+              corners:
+                [
+                  [-2.3444432e-11, -4.5266816e-10, -4.767563e-10],
+                  [7.8316398e-10, -2.5543245e-10, -2.5947222e-10],
+                  [1.9342327e-10, -4.8203949e-10, 3.0890082e-10],
+                  [5.6733461e-10, 3.8320685e-10, -2.9968753e-10],
+                  [6.1265018e-10, 4.8574885e-12, 5.7716957e-10],
+                  [2.8247934e-10, 4.5181154e-10, 3.5175581e-10],
+                  [-5.4654443e-10, -4.0369505e-10, -2.2342827e-10],
+                  [4.0988578e-10, -1.0123451e-10, -6.2546935e-10],
+                  [7.7212371e-10, -3.3495962e-10, 1.8681125e-10],
+                ],
+            },
+          wash: "#e09a30",
+          rough: 0.15,
+          look: gemmed,
+        }
+    copies:
+      - crowd: { count: 14, box: [9.6e-8, 9.6e-8, 9.6e-8], apart: 1.2e-8, free: 4.6e-8, seed: 5 }
+    moves: { stray: 1.8e-9, rock: { by: 40 } }
+    in the way: makes way
+  - name: chips 2
+    made of:
+      - {
+          solid:
+            {
+              corners:
+                [
+                  [-3.5084134e-10, -4.9241797e-10, 2.4985858e-11],
+                  [5.5048745e-10, -4.2795306e-10, 3.0602384e-10],
+                  [2.2343526e-10, -4.8181825e-10, -4.2816352e-10],
+                  [7.9112425e-11, 1.5262735e-10, -6.5325521e-10],
+                  [-7.0253088e-11, -2.5465112e-11, 6.7578492e-10],
+                  [8.0739527e-10, 1.8838969e-10, -1.9594292e-10],
+                  [-1.026343e-9, 2.2086536e-11, -9.3408132e-11],
+                  [7.2929864e-10, 3.5410395e-10, 1.5085573e-10],
+                  [-5.9486893e-10, -3.69848e-11, -5.8487439e-10],
+                ],
+            },
+          wash: "#b8501a",
+          rough: 0.15,
+          look: gemmed,
+        }
+    copies:
+      - crowd: { count: 14, box: [9.6e-8, 9.6e-8, 9.6e-8], apart: 1.2e-8, free: 4.6e-8, seed: 6 }
+    moves: { stray: 1.8e-9, rock: { by: 40 } }
+    in the way: makes way
+words:
+  - {
+      names: [{ name: "The track", language: en }],
+      at: [8.194e-9, 1.503e-8, 9.386e-9],
+      narrowest: 2.4e-8,
+      widest: 1.1e-7,
+    }
+  - {
+      names: [{ name: "Here an atom jumped back", language: en }],
+      at: [2.003e-8, -2.26e-8, 6.958e-9],
+      narrowest: 2.4e-8,
+      widest: 1.1e-7,
+    }
+evidence:
+  - { source: block:matter/source/scars-in-zircon, sure: worked out, facts: [pieces] }
+  - { source: block:matter/source/tracks-in-zircon, sure: worked out, facts: [pieces] }
+  - { source: block:matter/source/zircon-structure, sure: measured, facts: [pieces] }
+  - { source: block:matter/source/scars-in-zircon, sure: example }
+
+---
+# A block of the crystal, atom by atom, cut in two steps. Each golden pyramid is one atom of silicon in the middle of its four
+# oxygens (red), and blue balls are zirconium. In the middle an atom of uranium (green) sits in the place of a zirconium, and eight
+# oxygens hold it. One side of the block is frayed: there the track begins.
+#
+# The places and the distances are as measured. The atoms are drawn small, so that one can look in between, and their colours are
+# made up. That the atom of uranium takes the place of a zirconium is known. Its neighbours make a little room for it, which is not
+# drawn. How the atoms lie in the track was made by chance.
+specimen: block:matter/rock/frame
+names: [{ name: "One atom of uranium in its cage", language: en }]
+shows: picture
+reach: 2.5e-9
+next: { specimen: block:matter/rock/uranium, at: [0, 0, 0] }
+medium: { dark: "#110c08", light: "#6f5832" }
+pieces:
+  - name: silicon with its four oxygens 1
+    made of:
+      - {
+          solid:
+            {
+              corners:
+                [
+                  [0, -1.1785765e-10, -1.0427164e-10],
+                  [0, 1.1785765e-10, -1.0427164e-10],
+                  [-1.1785765e-10, 0, 1.0427164e-10],
+                  [1.1785765e-10, 0, 1.0427164e-10],
+                ],
+            },
+          wash: "#e0a03c",
+          rough: 0.1,
+          look: gemmed,
+        }
+      - {
+          ball: { at: [0, -1.215e-10, -1.075e-10], radius: 4.7e-11 },
+          wash: "#d2321e",
+          rough: 0.2,
+          glow: 0.03,
+        }
+      - { ball: { at: [0, 1.215e-10, -1.075e-10], radius: 4.7e-11 }, wash: "#d2321e", rough: 0.2, glow: 0.03 }
+      - { ball: { at: [-1.215e-10, 0, 1.075e-10], radius: 4.7e-11 }, wash: "#d2321e", rough: 0.2, glow: 0.03 }
+      - { ball: { at: [1.215e-10, 0, 1.075e-10], radius: 4.7e-11 }, wash: "#d2321e", rough: 0.2, glow: 0.03 }
+    copies:
+      - places:
+          - {
+              at: [-1.008816e-9, -9.1930194e-10, -1.1698016e-9],
+              turned: { about: [0.50952, 0.46314, 0.72518], by: 113.3932 },
+            }
+          - {
+              at: [-6.039346e-10, -1.2152643e-9, -1.4080372e-9],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [-4.4574179e-10, -9.1973685e-10, -9.6603987e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [-4.1401544e-11, -1.2152643e-9, -1.2045678e-9],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [1.1679127e-10, -9.1973685e-10, -7.6257047e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [5.2113151e-10, -1.2152643e-9, -1.0010984e-9],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [6.7932432e-10, -9.1973685e-10, -5.5910106e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [1.0836646e-9, -1.2152643e-9, -7.9762899e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [1.2418574e-9, -9.1973685e-10, -3.5563166e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [1.6461976e-9, -1.2152643e-9, -5.9415959e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [-6.2648879e-10, -5.5790015e-10, -1.3456815e-9],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [-4.7572198e-10, -2.5793401e-10, -9.083491e-10],
+              turned: { about: [0.55152, 0.41422, 0.72405], by: 115.0116 },
+            }
+          - {
+              at: [-6.3955731e-11, -5.5790015e-10, -1.1422121e-9],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [9.423708e-11, -2.6237275e-10, -7.0021477e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [4.9857733e-10, -5.5790015e-10, -9.3874271e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [6.5677014e-10, -2.6237275e-10, -4.9674537e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [1.0611104e-9, -5.5790015e-10, -7.352733e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [1.2193032e-9, -2.6237275e-10, -2.9327597e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [1.6236434e-9, -5.5790015e-10, -5.318039e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [-1.238145e-9, -3.1764223e-10, -5.3641912e-10],
+              turned: { about: [0.67637, 0.41729, 0.60696], by: 105.6060 },
+            }
+          - {
+              at: [-6.9421244e-10, -3.2897669e-10, -2.9171352e-10],
+              turned: { about: [0.50371, 0.45799, 0.73248], by: 113.1847 },
+            }
+          - {
+              at: [-1.2935617e-10, -3.2868205e-10, -8.2045197e-11],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [4.3317689e-10, -3.2868205e-10, 1.2142421e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [9.9570995e-10, -3.2868205e-10, 3.2489361e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [-1.0855928e-9, 3.8235779e-10, -9.851029e-10],
+              turned: { about: [0.72475, -0.20237, 0.65862], by: 115.4599 },
+            }
+          - {
+              at: [-6.4904298e-10, 9.9463955e-11, -1.2833258e-9],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [-4.0966144e-10, 3.9133212e-10, -8.3698973e-10],
+              turned: { about: [0.47632, 0.49744, 0.72503], by: 125.5495 },
+            }
+          - {
+              at: [-8.6509917e-11, 9.9463955e-11, -1.0798564e-9],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [7.1682893e-11, 3.9499136e-10, -6.3785908e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [4.7602314e-10, 9.9463955e-11, -8.7638701e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [6.3421595e-10, 3.9499136e-10, -4.3438968e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [1.0385562e-9, 9.9463955e-11, -6.7291761e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [1.196749e-9, 3.9499136e-10, -2.3092027e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [1.6010893e-9, 9.9463955e-11, -4.694482e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [-8.7263623e-10, 3.3154652e-11, -6.6515624e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [-7.7064288e-10, 3.0633639e-10, -2.1149939e-10],
+              turned: { about: [0.50254, 0.35816, 0.78688], by: 121.0370 },
+            }
+          - {
+              at: [-3.1010317e-10, 3.3154652e-11, -4.6168684e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [-1.5191036e-10, 3.2868205e-10, -1.9689505e-11],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [2.5242989e-10, 3.3154652e-11, -2.5821744e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [4.106227e-10, 3.2868205e-10, 1.837799e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [8.1496295e-10, 3.3154652e-11, -5.4748033e-11],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [9.7315576e-10, 3.2868205e-10, 3.872493e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [1.377496e-9, 3.3154652e-11, 1.4872137e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [-6.7159716e-10, 7.5682806e-10, -1.2209701e-9],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [-1.090641e-10, 7.5682806e-10, -1.0175007e-9],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [4.9128706e-11, 1.0523555e-9, -5.7550339e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [4.5346895e-10, 7.5682806e-10, -8.1403132e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [6.1166176e-10, 1.0523555e-9, -3.7203398e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [1.016002e-9, 7.5682806e-10, -6.1056192e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [1.1741948e-9, 1.0523555e-9, -1.6856458e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [1.5785351e-9, 7.5682806e-10, -4.0709251e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [-1.3544131e-9, 8.9114382e-10, -3.6092321e-10],
+              turned: { about: [0.56325, 0.41467, 0.71470], by: 118.7403 },
+            }
+          - {
+              at: [-8.9475549e-10, 6.9110038e-10, -6.0265513e-10],
+              turned: { about: [0.50943, 0.45924, 0.72772], by: 113.2958 },
+            }
+          - {
+              at: [-3.3265735e-10, 6.9051876e-10, -3.9933115e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [-1.7446454e-10, 9.8604616e-10, 4.2666188e-11],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [2.298757e-10, 6.9051876e-10, -1.9586174e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [3.8806851e-10, 9.8604616e-10, 2.4613559e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [7.9240876e-10, 6.9051876e-10, 7.6076598e-12],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [9.5060157e-10, 9.8604616e-10, 4.49605e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [1.3549418e-9, 6.9051876e-10, 2.1107706e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [-7.5275194e-10, 1.4826754e-9, -1.1573923e-9],
+              turned: { about: [0.60323, 0.47981, 0.63709], by: 112.3995 },
+            }
+          - {
+              at: [-1.3570911e-10, 1.4094839e-9, -9.5590184e-10],
+              turned: { about: [0.47962, 0.46862, 0.74186], by: 113.9929 },
+            }
+          - {
+              at: [4.3091477e-10, 1.4141922e-9, -7.5167563e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [9.9344783e-10, 1.4141922e-9, -5.4820622e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [1.5559809e-9, 1.4141922e-9, -3.4473682e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [-9.3629429e-10, 1.3486085e-9, -5.9218424e-10],
+              turned: { about: [0.47611, 0.44523, 0.75835], by: 146.4099 },
+            }
+          - {
+              at: [-3.5894496e-10, 1.3388145e-9, -3.4990626e-10],
+              turned: { about: [0.46536, 0.47436, 0.74728], by: 115.7775 },
+            }
+          - {
+              at: [2.0732152e-10, 1.3478829e-9, -1.3350605e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [7.6985457e-10, 1.3478829e-9, 6.9963352e-11],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [1.3323876e-9, 1.3478829e-9, 2.7343276e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+    moves: { stray: 4e-12, rock: { by: 2.5 } }
+  - name: silicon with its four oxygens 2
+    made of:
+      - {
+          solid:
+            {
+              corners:
+                [
+                  [0, -1.1785765e-10, 1.0427164e-10],
+                  [0, 1.1785765e-10, 1.0427164e-10],
+                  [-1.1785765e-10, 0, -1.0427164e-10],
+                  [1.1785765e-10, 0, -1.0427164e-10],
+                ],
+            },
+          wash: "#e0a03c",
+          rough: 0.1,
+          look: gemmed,
+        }
+      - { ball: { at: [0, -1.215e-10, 1.075e-10], radius: 4.7e-11 }, wash: "#d2321e", rough: 0.2, glow: 0.03 }
+      - { ball: { at: [0, 1.215e-10, 1.075e-10], radius: 4.7e-11 }, wash: "#d2321e", rough: 0.2, glow: 0.03 }
+      - {
+          ball: { at: [-1.215e-10, 0, -1.075e-10], radius: 4.7e-11 },
+          wash: "#d2321e",
+          rough: 0.2,
+          glow: 0.03,
+        }
+      - { ball: { at: [1.215e-10, 0, -1.075e-10], radius: 4.7e-11 }, wash: "#d2321e", rough: 0.2, glow: 0.03 }
+    copies:
+      - places:
+          - {
+              at: [-1.1195e-9, -1.2414225e-9, -1.2583538e-9],
+              turned: { about: [0.50900, 0.43677, 0.74172], by: 111.8726 },
+            }
+          - {
+              at: [-5.7509796e-10, -1.2484189e-9, -1.0480851e-9],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [-7.5584496e-10, -8.865822e-10, -1.4277267e-9],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [-1.2564905e-11, -1.2484189e-9, -8.4461566e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [-1.933119e-10, -8.865822e-10, -1.2242573e-9],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [5.4996815e-10, -1.2484189e-9, -6.4114626e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [3.6922116e-10, -8.865822e-10, -1.0207879e-9],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [1.1125012e-9, -1.2484189e-9, -4.3767685e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [9.3175421e-10, -8.865822e-10, -8.173185e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [1.6750343e-9, -1.2484189e-9, -2.3420745e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [1.4942873e-9, -8.865822e-10, -6.1384909e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [-1.1041152e-9, -6.1203017e-10, -1.1988483e-9],
+              turned: { about: [0.59341, 0.42120, 0.68590], by: 119.7850 },
+            }
+          - {
+              at: [-5.9765215e-10, -5.910548e-10, -9.8572937e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [-7.7839915e-10, -2.292181e-10, -1.365371e-9],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [-3.5119092e-11, -5.910548e-10, -7.8225997e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [-2.1586609e-10, -2.292181e-10, -1.1619016e-9],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [5.2741397e-10, -5.910548e-10, -5.7879057e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [3.4666697e-10, -2.292181e-10, -9.5843221e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [1.089947e-9, -5.910548e-10, -3.7532116e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [9.0920003e-10, -2.292181e-10, -7.5496281e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [1.6524801e-9, -5.910548e-10, -1.7185176e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [1.4717331e-9, -2.292181e-10, -5.514934e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [-1.0019924e-9, -2.955274e-10, -7.4720144e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [-4.3945934e-10, -2.955274e-10, -5.4373204e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [1.2307372e-10, -2.955274e-10, -3.4026263e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [6.8560678e-10, -2.955274e-10, -1.3679323e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [1.2481398e-9, -2.955274e-10, 6.6676174e-11],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [-6.2936493e-10, 7.5465207e-11, -9.2378517e-10],
+              turned: { about: [0.51002, 0.46934, 0.72083], by: 115.2894 },
+            }
+          - {
+              at: [-8.0095333e-10, 4.2814601e-10, -1.3030153e-9],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [-5.7673278e-11, 6.6309304e-11, -7.1990428e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [-2.3842028e-10, 4.2814601e-10, -1.0995459e-9],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [5.0485978e-10, 6.6309304e-11, -5.1643487e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [3.2411278e-10, 4.2814601e-10, -8.9607652e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [1.0673928e-9, 6.6309304e-11, -3.1296547e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [8.8664584e-10, 4.2814601e-10, -6.9260711e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [1.6299259e-9, 6.6309304e-11, -1.0949607e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [1.4491789e-9, 4.2814601e-10, -4.8913771e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [-8.7179605e-10, 2.4044479e-11, -3.1552942e-10],
+              turned: { about: [0.44455, 0.49987, 0.74331], by: 115.1132 },
+            }
+          - {
+              at: [-1.0245466e-9, 3.618367e-10, -6.8484575e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [-2.8126653e-10, 0, -1.017347e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [-4.6201353e-10, 3.618367e-10, -4.8137635e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [2.8126653e-10, 0, 1.017347e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [1.0051953e-10, 3.618367e-10, -2.7790694e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [8.4379959e-10, 0, 3.0520411e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [6.6305259e-10, 3.618367e-10, -7.4437538e-11],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [1.4063326e-9, 0, 5.0867351e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [1.2255856e-9, 3.618367e-10, 1.2903187e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [-1.3779893e-9, 6.1748453e-10, -8.8414647e-10],
+              turned: { about: [0.57509, 0.35006, 0.73941], by: 110.2718 },
+            }
+          - {
+              at: [-6.4022733e-10, 7.6259478e-10, -7.4189634e-10],
+              turned: { about: [0.57088, 0.47251, 0.67144], by: 82.3873 },
+            }
+          - {
+              at: [-8.5605351e-10, 1.1147581e-9, -1.2090787e-9],
+              turned: { about: [0.60842, 0.34720, 0.71364], by: 110.5913 },
+            }
+          - {
+              at: [-8.0227465e-11, 7.2367341e-10, -6.5754859e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [-2.7314351e-10, 1.1065498e-9, -1.046702e-9],
+              turned: { about: [0.57564, 0.43442, 0.69276], by: 112.1005 },
+            }
+          - {
+              at: [4.8230559e-10, 7.2367341e-10, -4.5407918e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [3.015586e-10, 1.0855101e-9, -8.3372082e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [1.0448387e-9, 7.2367341e-10, -2.5060978e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [8.6409165e-10, 1.0855101e-9, -6.3025142e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [1.6073717e-9, 7.2367341e-10, -4.7140373e-11],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [1.4266247e-9, 1.0855101e-9, -4.2678202e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [-1.3766524e-9, 6.58716e-10, -4.4094721e-10],
+              turned: { about: [0.44251, 0.52761, 0.72513], by: 111.0232 },
+            }
+          - {
+              at: [-8.7032225e-10, 5.8645531e-10, -2.0004677e-10],
+              turned: { about: [0.54299, 0.39312, 0.74204], by: 113.4033 },
+            }
+          - {
+              at: [-1.0428157e-9, 9.7836259e-10, -6.0749314e-10],
+              turned: { about: [0.35358, 0.53136, 0.76983], by: 120.6933 },
+            }
+          - {
+              at: [-3.0382072e-10, 6.573641e-10, -3.9379009e-11],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [-4.6449927e-10, 1.0106562e-9, -3.619659e-10],
+              turned: { about: [0.55658, 0.42486, 0.71394], by: 112.5120 },
+            }
+          - {
+              at: [2.5871234e-10, 6.573641e-10, 1.6409039e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [7.7965345e-11, 1.0192008e-9, -2.1555125e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [8.212454e-10, 6.573641e-10, 3.675598e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [6.404984e-10, 1.0192008e-9, -1.2081845e-11],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [1.3837785e-9, 6.573641e-10, 5.710292e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [1.2030315e-9, 1.0192008e-9, 1.9138756e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [-1.269688e-9, 1.2052503e-9, -1.0896477e-9],
+              turned: { about: [0.72942, 0.40314, 0.55265], by: 116.5460 },
+            }
+          - {
+              at: [-5.7159669e-10, 1.440083e-9, -8.3817457e-10],
+              turned: { about: [0.68297, 0.29882, 0.66653], by: 113.5254 },
+            }
+          - {
+              at: [4.7412586e-10, 1.3518146e-9, -3.993719e-10],
+              turned: { about: [0.52403, 0.47833, 0.70469], by: 102.1238 },
+            }
+          - {
+              at: [1.0222845e-9, 1.3810375e-9, -1.8825408e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [1.5848175e-9, 1.3810375e-9, 1.521532e-11],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [-1.4584409e-9, 1.215239e-9, -4.5099241e-10],
+              turned: { about: [0.24431, 0.23763, 0.94013], by: 135.9536 },
+            }
+          - {
+              at: [-2.938257e-10, 1.2957531e-9, 1.3803146e-11],
+              turned: { about: [0.51274, 0.40354, 0.75780], by: 103.4158 },
+            }
+          - {
+              at: [2.373532e-10, 1.3090491e-9, 2.0789852e-10],
+              turned: { about: [0.54447, 0.47124, 0.69389], by: 121.1061 },
+            }
+          - {
+              at: [7.9869121e-10, 1.3147282e-9, 4.2991549e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+          - {
+              at: [1.3612243e-9, 1.3147282e-9, 6.333849e-10],
+              turned: { about: [0.50975, 0.46091, 0.72644], by: 113.4021 },
+            }
+    moves: { stray: 4e-12, rock: { by: 2.5 } }
+  - name: zirconium
+    made of:
+      - { ball: { at: [0, 0, 0], radius: 7.8e-11 }, wash: "#8fb4d6", rough: 0.16, glow: 0.02 }
+    copies:
+      - places:
+          - { at: [-8.852e-10, -1.215e-9, -1.51e-9] }
+          - { at: [-1.037e-9, -8.866e-10, -1.529e-9] }
+          - { at: [-8.564e-10, -1.248e-9, -1.15e-9] }
+          - { at: [-3.227e-10, -1.215e-9, -1.306e-9] }
+          - { at: [-4.746e-10, -8.866e-10, -1.326e-9] }
+          - { at: [-7.27e-10, -9.197e-10, -1.068e-9] }
+          - { at: [-2.938e-10, -1.248e-9, -9.464e-10] }
+          - { at: [2.399e-10, -1.215e-9, -1.103e-9] }
+          - { at: [8.795e-11, -8.866e-10, -1.123e-9] }
+          - { at: [-1.645e-10, -9.197e-10, -8.643e-10] }
+          - { at: [2.687e-10, -1.248e-9, -7.429e-10] }
+          - { at: [8.024e-10, -1.215e-9, -8.994e-10] }
+          - { at: [6.505e-10, -8.866e-10, -9.191e-10] }
+          - { at: [3.981e-10, -9.197e-10, -6.608e-10] }
+          - { at: [8.312e-10, -1.248e-9, -5.394e-10] }
+          - { at: [1.365e-9, -1.215e-9, -6.959e-10] }
+          - { at: [1.213e-9, -8.866e-10, -7.156e-10] }
+          - { at: [9.606e-10, -9.197e-10, -4.574e-10] }
+          - { at: [1.394e-9, -1.248e-9, -3.359e-10] }
+          - { at: [1.776e-9, -8.866e-10, -5.121e-10] }
+          - { at: [1.523e-9, -9.197e-10, -2.539e-10] }
+          - { at: [-9.078e-10, -5.579e-10, -1.447e-9] }
+          - { at: [-1.061e-9, -2.23e-10, -1.468e-9] }
+          - { at: [-8.789e-10, -5.911e-10, -1.087e-9] }
+          - { at: [-3.452e-10, -5.579e-10, -1.244e-9] }
+          - { at: [-4.971e-10, -2.292e-10, -1.264e-9] }
+          - { at: [-7.496e-10, -2.624e-10, -1.005e-9] }
+          - { at: [-3.164e-10, -5.911e-10, -8.84e-10] }
+          - { at: [2.173e-10, -5.579e-10, -1.04e-9] }
+          - { at: [6.54e-11, -2.292e-10, -1.06e-9] }
+          - { at: [-1.87e-10, -2.624e-10, -8.019e-10] }
+          - { at: [2.461e-10, -5.911e-10, -6.805e-10] }
+          - { at: [7.798e-10, -5.579e-10, -8.37e-10] }
+          - { at: [6.279e-10, -2.292e-10, -8.567e-10] }
+          - { at: [3.755e-10, -2.624e-10, -5.985e-10] }
+          - { at: [8.087e-10, -5.911e-10, -4.771e-10] }
+          - { at: [1.342e-9, -5.579e-10, -6.335e-10] }
+          - { at: [1.19e-9, -2.292e-10, -6.532e-10] }
+          - { at: [9.38e-10, -2.624e-10, -3.95e-10] }
+          - { at: [1.371e-9, -5.911e-10, -2.736e-10] }
+          - { at: [1.753e-9, -2.292e-10, -4.498e-10] }
+          - { at: [1.501e-9, -2.624e-10, -1.915e-10] }
+          - { at: [-1.286e-9, -3.022e-10, -8.404e-10] }
+          - { at: [-7.207e-10, -2.955e-10, -6.455e-10] }
+          - { at: [-9.732e-10, -3.287e-10, -3.872e-10] }
+          - { at: [-1.582e-10, -2.955e-10, -4.42e-10] }
+          - { at: [-4.106e-10, -3.287e-10, -1.838e-10] }
+          - { at: [4.043e-10, -2.955e-10, -2.385e-10] }
+          - { at: [1.519e-10, -3.287e-10, 1.969e-11] }
+          - { at: [9.669e-10, -2.955e-10, -3.506e-11] }
+          - { at: [7.144e-10, -3.287e-10, 2.232e-10] }
+          - { at: [1.529e-9, -2.955e-10, 1.684e-10] }
+          - { at: [1.277e-9, -3.287e-10, 4.266e-10] }
+          - { at: [-9.317e-10, 9.717e-11, -1.385e-9] }
+          - { at: [-1.075e-9, 4.262e-10, -1.371e-9] }
+          - { at: [-3.678e-10, 9.946e-11, -1.182e-9] }
+          - { at: [-5.197e-10, 4.281e-10, -1.201e-9] }
+          - { at: [-7.94e-10, 3.329e-10, -9.166e-10] }
+          - { at: [-3.409e-10, 7.013e-11, -8.17e-10] }
+          - { at: [1.948e-10, 9.946e-11, -9.781e-10] }
+          - { at: [4.285e-11, 4.281e-10, -9.978e-10] }
+          - { at: [-2.125e-10, 3.918e-10, -7.38e-10] }
+          - { at: [2.236e-10, 6.631e-11, -6.182e-10] }
+          - { at: [7.573e-10, 9.946e-11, -7.747e-10] }
+          - { at: [6.054e-10, 4.281e-10, -7.943e-10] }
+          - { at: [3.529e-10, 3.95e-10, -5.361e-10] }
+          - { at: [7.861e-10, 6.631e-11, -4.147e-10] }
+          - { at: [1.32e-9, 9.946e-11, -5.712e-10] }
+          - { at: [1.168e-9, 4.281e-10, -5.909e-10] }
+          - { at: [9.155e-10, 3.95e-10, -3.327e-10] }
+          - { at: [1.349e-9, 6.631e-11, -2.112e-10] }
+          - { at: [1.73e-9, 4.281e-10, -3.874e-10] }
+          - { at: [1.478e-9, 3.95e-10, -1.292e-10] }
+          - { at: [-1.159e-9, 3.907e-11, -7.738e-10] }
+          - { at: [-1.26e-9, 3.717e-10, -7.538e-10] }
+          - { at: [-1.144e-9, -1.153e-11, -3.848e-10] }
+          - { at: [-5.914e-10, 3.315e-11, -5.634e-10] }
+          - { at: [-7.433e-10, 3.618e-10, -5.831e-10] }
+          - { at: [-1.026e-9, 3.477e-10, -3.51e-10] }
+          - { at: [-5.671e-10, 1.477e-11, -2.031e-10] }
+          - { at: [-2.884e-11, 3.315e-11, -3.6e-10] }
+          - { at: [-1.807e-10, 3.618e-10, -3.796e-10] }
+          - { at: [-4.332e-10, 3.287e-10, -1.214e-10] }
+          - { at: [5.337e-10, 3.315e-11, -1.565e-10] }
+          - { at: [3.818e-10, 3.618e-10, -1.762e-10] }
+          - { at: [1.294e-10, 3.287e-10, 8.205e-11] }
+          - { at: [5.625e-10, 0, 2.035e-10] }
+          - { at: [1.096e-9, 3.315e-11, 4.699e-11] }
+          - { at: [9.443e-10, 3.618e-10, 2.73e-11] }
+          - { at: [6.919e-10, 3.287e-10, 2.855e-10] }
+          - { at: [1.125e-9, 0, 4.069e-10] }
+          - { at: [1.507e-9, 3.618e-10, 2.308e-10] }
+          - { at: [1.254e-9, 3.287e-10, 4.89e-10] }
+          - { at: [-8.989e-10, 7.385e-10, -1.399e-9] }
+          - { at: [-3.892e-10, 7.493e-10, -1.123e-9] }
+          - { at: [-5.378e-10, 1.053e-9, -1.142e-9] }
+          - { at: [-3.136e-10, 7.595e-10, -7.438e-10] }
+          - { at: [1.722e-10, 7.568e-10, -9.158e-10] }
+          - { at: [2.029e-11, 1.086e-9, -9.355e-10] }
+          - { at: [-1.936e-10, 1.1e-9, -7.326e-10] }
+          - { at: [2.01e-10, 7.237e-10, -5.558e-10] }
+          - { at: [7.347e-10, 7.568e-10, -7.123e-10] }
+          - { at: [5.828e-10, 1.086e-9, -7.32e-10] }
+          - { at: [3.155e-10, 1.061e-9, -4.911e-10] }
+          - { at: [7.636e-10, 7.237e-10, -3.523e-10] }
+          - { at: [1.297e-9, 7.568e-10, -5.088e-10] }
+          - { at: [1.145e-9, 1.086e-9, -5.285e-10] }
+          - { at: [8.929e-10, 1.052e-9, -2.703e-10] }
+          - { at: [1.326e-9, 7.237e-10, -1.489e-10] }
+          - { at: [1.708e-9, 1.086e-9, -3.25e-10] }
+          - { at: [1.455e-9, 1.052e-9, -6.683e-11] }
+          - { at: [-1.102e-9, 6.973e-10, -7.125e-10] }
+          - { at: [-6.047e-10, 6.918e-10, -4.963e-10] }
+          - { at: [-7.724e-10, 9.91e-10, -5.099e-10] }
+          - { at: [-5.139e-11, 6.905e-10, -2.976e-10] }
+          - { at: [-2.033e-10, 1.019e-9, -3.173e-10] }
+          - { at: [-3.968e-10, 1.005e-9, -7.884e-11] }
+          - { at: [-2.255e-11, 6.574e-10, 6.236e-11] }
+          - { at: [5.111e-10, 6.905e-10, -9.413e-11] }
+          - { at: [3.592e-10, 1.019e-9, -1.138e-10] }
+          - { at: [1.124e-10, 9.837e-10, 1.314e-10] }
+          - { at: [5.4e-10, 6.574e-10, 2.658e-10] }
+          - { at: [1.074e-9, 6.905e-10, 1.093e-10] }
+          - { at: [9.218e-10, 1.019e-9, 8.965e-11] }
+          - { at: [6.693e-10, 9.86e-10, 3.479e-10] }
+          - { at: [1.103e-9, 6.574e-10, 4.693e-10] }
+          - { at: [1.484e-9, 1.019e-9, 2.931e-10] }
+          - { at: [1.232e-9, 9.86e-10, 5.513e-10] }
+          - { at: [-4.505e-10, 1.417e-9, -1.072e-9] }
+          - { at: [-3.541e-10, 1.523e-9, -6.681e-10] }
+          - { at: [1.496e-10, 1.414e-9, -8.534e-10] }
+          - { at: [7.122e-10, 1.414e-9, -6.499e-10] }
+          - { at: [7.41e-10, 1.381e-9, -2.9e-10] }
+          - { at: [1.275e-9, 1.414e-9, -4.465e-10] }
+          - { at: [1.304e-9, 1.381e-9, -8.652e-11] }
+          - { at: [-1.423e-9, 1.494e-9, -6.933e-10] }
+          - { at: [-1.261e-9, 1.383e-9, -1.17e-10] }
+          - { at: [-6.184e-10, 1.36e-9, -4.86e-10] }
+          - { at: [-7.395e-11, 1.348e-9, -2.352e-10] }
+          - { at: [-2.837e-11, 1.298e-9, 1.187e-10] }
+          - { at: [4.886e-10, 1.348e-9, -3.177e-11] }
+          - { at: [5.174e-10, 1.315e-9, 3.282e-10] }
+          - { at: [1.051e-9, 1.348e-9, 1.717e-10] }
+          - { at: [1.08e-9, 1.315e-9, 5.317e-10] }
+    moves: { stray: 4e-12 }
+  - name: uranium in the place of one zirconium
+    made of:
+      - { ball: { at: [0, 0, 0], radius: 1.15e-10 }, wash: "#4fd35a", rough: 0.18, glow: 0.42 }
+      - {
+          ball: { at: [0, 0, 0], radius: 2.1e-10 },
+          wash: "#58ff6a",
+          rough: 0.5,
+          clear: 0.999,
+          glow: 0.3,
+          look: luminous,
+        }
+    copies:
+      - places:
+          - { at: [0, 0, 0] }
+    moves: { stray: 7e-12, swell: 0.03 }
+  - name: what holds it
+    made of:
+      - {
+          rod:
+            {
+              from: [-1.522e-11, -9.754e-11, -1.597e-11],
+              to: [-2.788e-11, -1.787e-10, -2.925e-11],
+              radius: 1.2e-11,
+            },
+          wash: "#b9f0a0",
+          rough: 0.3,
+          glow: 0.25,
+        }
+      - {
+          rod:
+            {
+              from: [-6.129e-11, 5.375e-12, -7.883e-11],
+              to: [-1.196e-10, 1.049e-11, -1.538e-10],
+              radius: 1.2e-11,
+            },
+          wash: "#b9f0a0",
+          rough: 0.3,
+          glow: 0.25,
+        }
+      - {
+          rod:
+            {
+              from: [-9.754e-11, -5.375e-12, 2.138e-11],
+              to: [-1.903e-10, -1.049e-11, 4.172e-11],
+              radius: 1.2e-11,
+            },
+          wash: "#b9f0a0",
+          rough: 0.3,
+          glow: 0.25,
+        }
+      - {
+          rod:
+            {
+              from: [-2.191e-11, 9.754e-11, 2.538e-12],
+              to: [-4.014e-11, 1.787e-10, 4.65e-12],
+              radius: 1.2e-11,
+            },
+          wash: "#b9f0a0",
+          rough: 0.3,
+          glow: 0.25,
+        }
+      - {
+          rod:
+            {
+              from: [5.174e-11, 9.839e-12, -8.501e-11],
+              to: [9.479e-11, 1.803e-11, -1.557e-10],
+              radius: 1.2e-11,
+            },
+          wash: "#b9f0a0",
+          rough: 0.3,
+          glow: 0.25,
+        }
+      - {
+          rod:
+            {
+              from: [8.124e-11, -5.328e-11, 2.367e-11],
+              to: [1.585e-10, -1.04e-10, 4.619e-11],
+              radius: 1.2e-11,
+            },
+          wash: "#b9f0a0",
+          rough: 0.3,
+          glow: 0.25,
+        }
+      - {
+          rod:
+            {
+              from: [7.759e-11, 5.328e-11, 3.378e-11],
+              to: [1.514e-10, 1.04e-10, 6.591e-11],
+              radius: 1.2e-11,
+            },
+          wash: "#b9f0a0",
+          rough: 0.3,
+          glow: 0.25,
+        }
+      - {
+          rod:
+            {
+              from: [-1.461e-11, -9.839e-12, 9.844e-11],
+              to: [-2.677e-11, -1.803e-11, 1.803e-10],
+              radius: 1.2e-11,
+            },
+          wash: "#b9f0a0",
+          rough: 0.3,
+          glow: 0.25,
+        }
+words:
+  - { names: [{ name: "Uranium", language: en }], at: [0, 0, 2e-11], narrowest: 8e-10, widest: 4.4e-9 }
+  - {
+      names: [{ name: "Zirconium", language: en }],
+      at: [6.919e-10, 3.287e-10, 2.855e-10],
+      narrowest: 1.2e-9,
+      widest: 4.4e-9,
+    }
+evidence:
+  - { source: block:matter/source/zircon-structure, sure: measured, facts: [pieces] }
+  - { source: block:matter/source/zircon-structure, sure: example }
+
+---
+# One atom of uranium (green and gold), and the eight oxygens that hold it (red). Each dot is a place where an electron may be
+# found, and a mist lies where they are most. The atom has 92 electrons, in seven shells: 2 close to the core, then 8, 18, 32, 21, 9
+# and 2. In the crystal it has given the outermost four to its neighbours.
+#
+# The oxygens lie where they were measured, 213 and 227 picometres away. How far each shell lies from the core is worked out by rule
+# for the inner ones, and was calculated by others for the outermost. The colours are made up: pale and golden within, green
+# outside.
+specimen: block:matter/rock/uranium
+names: [{ name: "An atom of uranium", language: en }]
+shows: picture
+reach: 3e-10
+next: { specimen: block:matter/rock/uranium-core, at: [0, 0, 0] }
+medium: { dark: "#080c07", light: "#3a5631" }
+pieces:
+  - name: its electrons
+    made of:
+      - {
+          dots: { count: 250, at: [0, 0, 0], shell: { radius: 4.3e-13, number: 1 }, pixels: 1.45, seed: 20 },
+          wash: "#fff6dc",
+          rough: 0.5,
+          glow: 0.4,
+        }
+      - {
+          dots: { count: 800, at: [0, 0, 0], shell: { radius: 2.41e-12, number: 2 }, pixels: 1.45, seed: 21 },
+          wash: "#ffe9b0",
+          rough: 0.5,
+          glow: 0.36,
+        }
+      - {
+          dots: { count: 2000, at: [0, 0, 0], shell: { radius: 6.4e-12, number: 3 }, pixels: 1.45, seed: 22 },
+          wash: "#ffd06a",
+          rough: 0.5,
+          glow: 0.34,
+        }
+      - {
+          dots:
+            { count: 5600, at: [0, 0, 0], shell: { radius: 1.52e-11, number: 4 }, pixels: 1.45, seed: 23 },
+          wash: "#ffb43a",
+          rough: 0.5,
+          glow: 0.36,
+        }
+      - {
+          dots:
+            { count: 11000, at: [0, 0, 0], shell: { radius: 3.7e-11, number: 5 }, pixels: 1.45, seed: 24 },
+          wash: "#c3dc3c",
+          rough: 0.5,
+          glow: 0.5,
+        }
+      - {
+          dots: { count: 9000, at: [0, 0, 0], shell: { radius: 8e-11, number: 6 }, pixels: 1.45, seed: 25 },
+          wash: "#4fd45e",
+          rough: 0.5,
+          glow: 0.56,
+        }
+      - {
+          dots: { count: 2600, at: [0, 0, 0], shell: { radius: 1.5e-10, number: 7 }, pixels: 1.45, seed: 26 },
+          wash: "#2fae7a",
+          rough: 0.5,
+          glow: 0.5,
+        }
+  - name: a mist where they are most
+    made of:
+      - {
+          ball: { at: [0, 0, 0], radius: 1.75e-10 },
+          wash: "#1f8a3c",
+          rough: 0.55,
+          clear: 0.999,
+          glow: 0.34,
+          look: luminous,
+        }
+      - {
+          ball: { at: [0, 0, 0], radius: 9.5e-11 },
+          wash: "#7fae24",
+          rough: 0.45,
+          clear: 0.999,
+          glow: 0.42,
+          look: luminous,
+        }
+      - {
+          ball: { at: [0, 0, 0], radius: 3.6e-11 },
+          wash: "#ffa42c",
+          rough: 0.3,
+          clear: 0.999,
+          glow: 0.55,
+          look: luminous,
+        }
+    moves: { rock: { by: 60 }, swell: 0.03 }
+  - name: its core as a point of light
+    made of:
+      - {
+          dots: { count: 40, at: [0, 0, 0], within: 1e-14, pixels: 6, seed: 70 },
+          wash: "#ffe9c0",
+          rough: 0.5,
+          glow: 0.1,
+        }
+      - {
+          dots: { count: 40, at: [0, 0, 0], within: 1e-14, pixels: 44, seed: 71 },
+          wash: "#ffc070",
+          rough: 0.5,
+          glow: 0.008,
+        }
+  - name: the eight oxygens that hold it
+    made of:
+      - {
+          dots: { count: 200, at: [0, 0, 0], shell: { radius: 6.9e-12, number: 1 }, pixels: 1.4, seed: 80 },
+          wash: "#ffe0cc",
+          rough: 0.5,
+          glow: 0.6,
+        }
+      - {
+          dots:
+            { count: 2000, at: [0, 0, 0], shell: { radius: 4.74e-11, number: 2 }, pixels: 1.45, seed: 81 },
+          wash: "#ff6a3c",
+          rough: 0.5,
+          glow: 0.48,
+        }
+      - {
+          dots: { count: 26, at: [0, 0, 0], shell: { radius: 3.6e-11, number: 2 }, pixels: 70, seed: 82 },
+          wash: "#c8401c",
+          rough: 0.5,
+          glow: 0.006,
+        }
+    copies:
+      - places:
+          - { at: [-3.113e-11, -2.096e-11, 2.097e-10] }
+          - { at: [1.102e-10, 2.096e-11, -1.811e-10] }
+          - { at: [-4.668e-11, 2.078e-10, 5.407e-12] }
+          - { at: [-3.242e-11, -2.078e-10, -3.401e-11] }
+          - { at: [-2.213e-10, -1.219e-11, 4.851e-11] }
+          - { at: [-1.391e-10, 1.219e-11, -1.789e-10] }
+          - { at: [1.76e-10, 1.209e-10, 7.664e-11] }
+          - { at: [1.843e-10, -1.209e-10, 5.37e-11] }
+words:
+  - {
+      names: [{ name: "A haze of 92 electrons", language: en }],
+      at: [0, -5e-11, 5e-11],
+      narrowest: 9e-11,
+      widest: 6.5e-10,
+    }
+  - {
+      names: [{ name: "The core, far too small to see here", language: en }],
+      at: [0, 0, -4e-12],
+      narrowest: 1.2e-11,
+      widest: 9e-11,
+    }
+evidence:
+  - { source: block:matter/source/zircon-structure, sure: measured, facts: [pieces] }
+  - { source: block:matter/source/shells-of-uranium, sure: worked out, facts: [pieces] }
+  - { source: block:matter/source/shells-by-rule, sure: worked out, facts: [pieces] }
+  - { source: block:matter/source/shells-of-uranium, sure: example }
+
+---
+# Deep inside the atom: the two innermost electrons (golden), 0.43 picometres from the core, and round them the next eight (green).
+# The core pulls on them so hard that they run at two thirds of the speed of light. At the middle is a point of light, the core. It
+# is 15 femtometres wide, so the point is drawn far too large.
+#
+# The distance of the two innermost is worked out after Dirac, for so heavy a core. To have something to see closer in, the clouds
+# at 0.16, 0.06, 0.024 and 0.01 picometres hold many more dots than their share.
+specimen: block:matter/rock/uranium-core
+names: [{ name: "Deep inside the atom of uranium", language: en }]
+shows: picture
+reach: 5e-12
+next: { specimen: block:matter/rock/uranium-nucleus, at: [0, 0, 0] }
+medium: { dark: "#04070a", light: "#1e2f28" }
+pieces:
+  - name: the ten innermost electrons
+    made of:
+      - {
+          dots:
+            { count: 10000, at: [0, 0, 0], shell: { radius: 2.41e-12, number: 2 }, pixels: 1.45, seed: 30 },
+          wash: "#a9dc52",
+          rough: 0.5,
+          glow: 0.5,
+        }
+      - {
+          dots: { count: 5200, at: [0, 0, 0], shell: { radius: 4.3e-13, number: 1 }, pixels: 1.45, seed: 31 },
+          wash: "#ffc24a",
+          rough: 0.5,
+          glow: 0.3,
+        }
+      - {
+          dots: { count: 3000, at: [0, 0, 0], shell: { radius: 1.6e-13, number: 1 }, pixels: 1.45, seed: 32 },
+          wash: "#ffd474",
+          rough: 0.5,
+          glow: 0.3,
+        }
+      - {
+          dots: { count: 2600, at: [0, 0, 0], shell: { radius: 6e-14, number: 1 }, pixels: 1.45, seed: 33 },
+          wash: "#ffe0a0",
+          rough: 0.5,
+          glow: 0.32,
+        }
+      - {
+          dots: { count: 2200, at: [0, 0, 0], shell: { radius: 2.4e-14, number: 1 }, pixels: 1.45, seed: 34 },
+          wash: "#fff0cc",
+          rough: 0.5,
+          glow: 0.34,
+        }
+      - {
+          dots:
+            { count: 1600, at: [0, 0, 0], shell: { radius: 1.05e-14, number: 1 }, pixels: 1.45, seed: 35 },
+          wash: "#ffdcb0",
+          rough: 0.5,
+          glow: 0.38,
+        }
+  - name: a mist where they are most
+    made of:
+      - {
+          ball: { at: [0, 0, 0], radius: 4.6e-12 },
+          wash: "#4f8f2a",
+          rough: 0.7,
+          clear: 0.999,
+          glow: 0.36,
+          look: luminous,
+        }
+      - {
+          ball: { at: [0, 0, 0], radius: 1.05e-12 },
+          wash: "#ff7a14",
+          rough: 0.5,
+          clear: 0.999,
+          glow: 0.42,
+          look: luminous,
+        }
+      - {
+          ball: { at: [0, 0, 0], radius: 6.8e-13 },
+          wash: "#ff9420",
+          rough: 0.3,
+          clear: 0.999,
+          glow: 0.42,
+          look: luminous,
+        }
+      - {
+          ball: { at: [0, 0, 0], radius: 4.2e-13 },
+          wash: "#ffb03a",
+          rough: 0.2,
+          clear: 0.999,
+          glow: 0.5,
+          look: luminous,
+        }
+      - {
+          ball: { at: [0, 0, 0], radius: 1.7e-13 },
+          wash: "#ff8c1a",
+          rough: 0.3,
+          clear: 0.999,
+          glow: 0.5,
+          look: luminous,
+        }
+    moves: { rock: { by: 60 }, swell: 0.03 }
+  - name: the core as a point of light
+    made of:
+      - {
+          dots: { count: 40, at: [0, 0, 0], within: 4e-15, pixels: 8, seed: 48 },
+          wash: "#ffd9a0",
+          rough: 0.5,
+          glow: 0.16,
+        }
+      - {
+          dots: { count: 40, at: [0, 0, 0], within: 4e-15, pixels: 60, seed: 49 },
+          wash: "#ff9c50",
+          rough: 0.5,
+          glow: 0.012,
+        }
+      - {
+          dots: { count: 40, at: [0, 0, 0], within: 4e-15, pixels: 260, seed: 50 },
+          wash: "#8fa0ff",
+          rough: 0.5,
+          glow: 0.002,
+        }
+words:
+  - {
+      names: [{ name: "The two innermost electrons", language: en }],
+      at: [3.2e-13, 0, 3.4e-13],
+      narrowest: 4e-13,
+      widest: 4.5e-12,
+    }
+  - { names: [{ name: "The core", language: en }], at: [0, 0, -3e-14], narrowest: 9e-14, widest: 1.2e-12 }
+evidence:
+  - { source: block:matter/source/shells-by-rule, sure: worked out, facts: [pieces] }
+  - { source: block:matter/source/size-of-uranium-core, sure: measured, facts: [pieces] }
+  - { source: block:matter/source/shells-by-rule, sure: example }
+
+---
+# The core of an atom of uranium: 92 protons (amber) and 146 neutrons (blue), packed in a drop 15 femtometres wide that never rests.
+# On each beat two protons and two neutrons tear loose, shoot out and are gone. Then the drop is one of thorium, and the picture
+# begins again with another atom. Half of all such atoms do this in 4,468 million years, about the age of the Earth. No single one
+# can be foretold. But a crystal holds so many that they keep time, and so people know how old the oldest rocks are.
+#
+# The numbers of both sorts and the size of the drop are true. They are no hard balls, and the colours are made up. Where each one
+# lies was packed by a program.
+specimen: block:matter/rock/uranium-nucleus
+names: [{ name: "A clock that ticks once", language: en }]
+shows: picture
+reach: 2e-14
+next: { specimen: block:matter/shared/proton, at: [2.397e-16, -4.701e-15, 4.935e-15] }
+medium: { dark: "#04030a", light: "#1c1420" }
+pieces:
+  - name: protons
+    made of:
+      - { ball: { at: [0, 0, 0], radius: 9.8e-16 }, wash: "#f08a3c", rough: 0.3, glow: 0.1, look: luminous }
+    copies:
+      - places:
+          - { at: [-3.909e-16, 7.234e-16, -4.562e-15] }
+          - { at: [-7.938e-16, 5.18e-15, 7.327e-16] }
+          - { at: [-2.264e-15, -1.266e-15, -4.583e-15] }
+          - { at: [-7.455e-16, 1.239e-15, 3.886e-15] }
+          - { at: [-3.582e-15, 2.811e-15, -5.077e-15] }
+          - { at: [2.121e-15, -1.411e-15, -4.49e-15] }
+          - { at: [5.395e-15, -1.256e-15, 1.121e-15] }
+          - { at: [4.687e-15, 1.205e-15, -2.653e-15] }
+          - { at: [3.654e-15, -5.745e-15, -3.931e-16] }
+          - { at: [3.955e-15, -2.256e-15, -4.908e-17] }
+          - { at: [-1.572e-15, 8.154e-17, -3.191e-15] }
+          - { at: [-1.573e-15, 2.053e-15, 8.431e-16] }
+          - { at: [-1.429e-15, 6.661e-15, -3.103e-16] }
+          - { at: [-1.144e-15, 8.74e-16, -1.286e-15] }
+          - { at: [-1.266e-15, -1.95e-15, 6.6e-16] }
+          - { at: [-5.197e-15, -3.501e-15, -2.692e-15] }
+          - { at: [6.174e-16, 3.879e-15, -7.029e-17] }
+          - { at: [-2.902e-15, -2.839e-15, -5.48e-15] }
+          - { at: [-4.365e-15, -8.089e-16, -4.384e-16] }
+          - { at: [3.511e-15, -4.593e-15, -3.618e-15] }
+          - { at: [-2.349e-15, 3.792e-15, -2.075e-15] }
+          - { at: [1.587e-15, -3.379e-15, -1.755e-15] }
+          - { at: [-2.49e-15, -4.559e-15, -7.278e-16] }
+          - { at: [-4.683e-15, -8.118e-16, 4.165e-15] }
+          - { at: [-6.556e-15, 9.567e-17, -1.072e-15] }
+          - { at: [-1.598e-15, -6.055e-15, 1.639e-15] }
+          - { at: [-1.879e-15, -2.273e-15, -1.131e-15] }
+          - { at: [-3.785e-15, 4.482e-15, 2.197e-15] }
+          - { at: [4.976e-15, -1.991e-15, -2.544e-15] }
+          - { at: [-2.047e-15, -3.982e-15, 5.145e-15] }
+          - { at: [7.782e-16, -3.377e-15, -5.874e-15] }
+          - { at: [-3.574e-15, 6.573e-16, 5.771e-15] }
+          - { at: [-1.437e-16, -5.633e-16, -2.082e-15] }
+          - { at: [7.982e-16, 2.798e-15, -1.726e-15] }
+          - { at: [-5.316e-15, 2.547e-15, -2.376e-15] }
+          - { at: [2.847e-15, 1.646e-15, -2.977e-15] }
+          - { at: [-1.917e-15, 1.485e-16, 4.947e-15] }
+          - { at: [4.091e-15, 1.912e-15, 1.948e-15] }
+          - { at: [-3.685e-15, 1.315e-15, -1.916e-15] }
+          - { at: [5.772e-15, -3.523e-15, -8.855e-16] }
+          - { at: [-5.516e-16, -1.105e-15, 4.049e-15] }
+          - { at: [2.207e-15, -1.91e-15, 9.24e-16] }
+          - { at: [-2.747e-15, -3.357e-15, -2.472e-15] }
+          - { at: [3.426e-15, 2.611e-15, 4.264e-15] }
+          - { at: [5.593e-15, 7.356e-16, 1.735e-15] }
+          - { at: [4.215e-16, -4.442e-15, -2.895e-15] }
+          - { at: [1.252e-15, 4.448e-15, 3.432e-15] }
+          - { at: [5.519e-15, -2.396e-15, 3.211e-15] }
+          - { at: [-4.803e-15, -4.392e-15, 2.04e-15] }
+          - { at: [2.759e-15, -3.17e-15, 3.436e-15] }
+          - { at: [2.093e-15, 1.231e-15, 4.322e-15] }
+          - { at: [6.571e-16, 2.213e-15, 5.99e-15] }
+          - { at: [3.272e-15, 8.659e-16, -5.921e-15] }
+          - { at: [-4.227e-15, -4.712e-16, -2.364e-15] }
+          - { at: [-5.654e-15, -3.081e-16, 1.143e-15] }
+          - { at: [-1.782e-15, 8.432e-16, 2.319e-15] }
+          - { at: [2.088e-15, 6.41e-15, 1.03e-15] }
+          - { at: [4.11e-15, 4.51e-15, -1.032e-15] }
+          - { at: [1.958e-15, -6.421e-15, -9.874e-16] }
+          - { at: [-3.748e-15, -5.358e-15, -1.939e-15] }
+          - { at: [5.335e-16, -1.511e-15, 5.973e-15] }
+          - { at: [-5.255e-16, 3.933e-16, -6.642e-15] }
+          - { at: [2.325e-15, 4.598e-15, 4.419e-16] }
+          - { at: [1.881e-15, 6.084e-15, -2.441e-15] }
+          - { at: [4.514e-15, 3.177e-15, 2.89e-16] }
+          - { at: [4.223e-15, -1.021e-15, 3.554e-15] }
+          - { at: [4.298e-15, 1.147e-16, 5.294e-15] }
+          - { at: [-2.539e-15, -2.358e-15, 2.038e-15] }
+          - { at: [1.284e-15, 2.956e-15, 2.14e-15] }
+          - { at: [1.222e-15, -3.319e-16, 1.4e-15] }
+          - { at: [1.642e-15, -2.018e-16, -5.903e-15] }
+          - { at: [-3.211e-15, -2.181e-15, 2.487e-16] }
+          - { at: [-4.674e-15, 2.301e-15, 8.787e-16] }
+          - { at: [6.435e-15, -5.985e-16, -2.178e-15] }
+          - { at: [1.305e-15, -1.7e-15, -2.642e-15] }
+          - { at: [-8.755e-16, -5.826e-15, -3.435e-15] }
+          - { at: [3.259e-15, 3.139e-16, -1.657e-15] }
+          - { at: [2.026e-15, -4.383e-15, -4.817e-15] }
+          - { at: [-2.81e-15, 3.597e-15, 7.166e-16] }
+          - { at: [3.196e-15, -1.29e-15, -2.711e-15] }
+          - { at: [-2.209e-15, 4.634e-15, -3.809e-15] }
+          - { at: [1.897e-15, 1.08e-15, 2.88e-16] }
+          - { at: [1.016e-16, 2.572e-15, -4.403e-15] }
+          - { at: [1.102e-15, 4.365e-15, -2.793e-15] }
+          - { at: [6.228e-15, 2.379e-15, 6.201e-16] }
+          - { at: [7.949e-16, -4.759e-15, 1.222e-15] }
+          - { at: [-4.501e-15, 8.655e-16, 2.141e-15] }
+          - { at: [1.547e-16, -4.316e-15, 3.056e-15] }
+          - { at: [-5.315e-15, -3.517e-16, -4.258e-15] }
+          - { at: [1.535e-15, -5.816e-16, 4.624e-15] }
+          - { at: [2.082e-15, -4.116e-15, -5.09e-17] }
+    moves: { stray: 1.5e-16, swell: 0.04 }
+  - name: neutrons
+    made of:
+      - { ball: { at: [0, 0, 0], radius: 9.8e-16 }, wash: "#4f78d8", rough: 0.3, glow: 0.09, look: luminous }
+    copies:
+      - places:
+          - { at: [3.028e-15, -2.854e-15, -5.404e-15] }
+          - { at: [-1.91e-15, 1.981e-15, -2.656e-15] }
+          - { at: [4.558e-15, -2.775e-15, -4.247e-15] }
+          - { at: [-3.507e-15, 6.542e-16, 3.771e-15] }
+          - { at: [-3.888e-15, 4.929e-15, -1.914e-15] }
+          - { at: [7.165e-16, -8.251e-16, -3.855e-16] }
+          - { at: [-3.111e-15, 2.189e-15, 1.988e-15] }
+          - { at: [3.437e-15, 5.356e-15, 2.453e-15] }
+          - { at: [-5.079e-15, 4.177e-15, 8.018e-16] }
+          - { at: [-6.188e-15, 1.775e-15, 2.251e-15] }
+          - { at: [-2.63e-15, 5.579e-15, 1.126e-15] }
+          - { at: [-1.034e-15, -3.877e-15, -1.778e-15] }
+          - { at: [-6.102e-15, -9.847e-16, 2.883e-15] }
+          - { at: [2.539e-15, -2.949e-15, -3.42e-15] }
+          - { at: [4.369e-15, -4.1e-15, 2.912e-16] }
+          - { at: [-5.895e-16, -3.01e-15, 4.285e-15] }
+          - { at: [3.727e-15, -2.582e-15, 1.886e-15] }
+          - { at: [-4.053e-15, 3.375e-15, -7.98e-16] }
+          - { at: [5.57e-15, -3.141e-15, 1.442e-15] }
+          - { at: [7.136e-16, -2.909e-15, -4.013e-15] }
+          - { at: [-4.805e-15, -4.821e-15, -4.291e-16] }
+          - { at: [2.575e-15, 2.147e-15, 5.939e-15] }
+          - { at: [-2.512e-15, 5.425e-15, 3.282e-15] }
+          - { at: [4.934e-15, 2.908e-15, -3.503e-15] }
+          - { at: [1.017e-15, 8.037e-16, -1.396e-15] }
+          - { at: [1.075e-15, 3.647e-15, -5.662e-15] }
+          - { at: [-2.276e-15, -7.415e-16, 3.284e-15] }
+          - { at: [2.303e-15, 3.933e-15, -1.359e-15] }
+          - { at: [-8.996e-16, -2.775e-15, 6.165e-15] }
+          - { at: [-1.186e-15, 1.736e-15, 5.743e-15] }
+          - { at: [-8.649e-16, 4.291e-15, -5.229e-15] }
+          - { at: [8.917e-16, 5.038e-15, 1.641e-15] }
+          - { at: [6.051e-16, -6.469e-15, 2.073e-15] }
+          - { at: [-1.07e-15, -2.898e-15, -6.08e-15] }
+          - { at: [2.656e-17, -2.333e-15, -1.358e-15] }
+          - { at: [-4.118e-15, -3.141e-15, -1.145e-15] }
+          - { at: [-2.611e-15, -5.006e-15, -3.446e-15] }
+          - { at: [2.094e-15, -6.137e-15, 9.067e-16] }
+          - { at: [-1.251e-15, 3.781e-15, -5.003e-16] }
+          - { at: [-6.154e-16, -6.165e-16, 1.879e-15] }
+          - { at: [-5.008e-15, -2.56e-15, 2.576e-15] }
+          - { at: [1.341e-17, 4.785e-15, 4.859e-15] }
+          - { at: [-2.322e-15, 2.333e-15, 3.821e-15] }
+          - { at: [-2.056e-15, 4.423e-16, -5.475e-15] }
+          - { at: [6.444e-16, -4.91e-15, -1.046e-15] }
+          - { at: [5e-15, 4.282e-15, 1.782e-15] }
+          - { at: [7.952e-16, 3.752e-16, 3.133e-15] }
+          - { at: [-8.9e-16, 5.92e-15, -3.268e-15] }
+          - { at: [2.386e-15, 1.051e-15, 2.144e-15] }
+          - { at: [3.036e-15, 4.487e-15, 4.143e-15] }
+          - { at: [4.32e-15, -4.246e-15, 3.133e-15] }
+          - { at: [-5.551e-15, -1.785e-15, -1.906e-15] }
+          - { at: [-3.962e-15, -9.603e-16, 2.392e-15] }
+          - { at: [-1.277e-15, -5.39e-15, 3.979e-15] }
+          - { at: [-6.603e-16, 3.594e-15, -2.967e-15] }
+          - { at: [5.037e-16, -2.67e-15, 4.714e-16] }
+          - { at: [-2.615e-15, -1.456e-15, -2.705e-15] }
+          - { at: [1.108e-15, -2.259e-15, 3.793e-15] }
+          - { at: [-3.941e-15, -9.521e-16, -5.484e-15] }
+          - { at: [5.651e-15, -1.612e-15, -7.479e-16] }
+          - { at: [-6.68e-15, 1.296e-15, 4.579e-16] }
+          - { at: [2.839e-15, 2.106e-15, -1.112e-15] }
+          - { at: [-1.073e-15, 6.358e-15, 2.223e-15] }
+          - { at: [-1.652e-15, -4.359e-15, -4.978e-15] }
+          - { at: [8.399e-16, 1.651e-15, -6.152e-15] }
+          - { at: [4.989e-16, -6.424e-15, -2.235e-15] }
+          - { at: [-3.163e-15, 1.008e-15, -3.738e-15] }
+          - { at: [1.365e-15, -3.158e-15, 2.117e-15] }
+          - { at: [3.098e-15, 3.45e-15, 2.528e-15] }
+          - { at: [1.863e-16, 1.453e-15, 1.666e-15] }
+          - { at: [-8.174e-16, -2.213e-15, -3.078e-15] }
+          - { at: [4.078e-15, 1.315e-15, 1.23e-16] }
+          - { at: [-2.582e-15, -2.493e-15, 4.009e-15] }
+          - { at: [3.621e-15, -5.237e-15, 1.645e-15] }
+          - { at: [-7.53e-16, 3.578e-15, 3.565e-15] }
+          - { at: [-3.378e-16, 4.985e-15, -1.684e-15] }
+          - { at: [-1.685e-15, -1.131e-15, -6.511e-15] }
+          - { at: [3.518e-15, -1.031e-15, -5.751e-15] }
+          - { at: [-5.414e-15, 9.587e-16, 4.035e-15] }
+          - { at: [-9.081e-16, -5.407e-15, -3.185e-17] }
+          - { at: [-4.964e-15, 1.014e-15, -5.156e-16] }
+          - { at: [4.183e-17, 1.933e-15, -1.878e-16] }
+          - { at: [1.752e-15, 3.793e-15, 5.39e-15] }
+          - { at: [3.093e-15, -4.113e-16, 1.131e-16] }
+          - { at: [-2.957e-15, 2.47e-15, 5.628e-15] }
+          - { at: [2.709e-15, 2.748e-15, 7.84e-16] }
+          - { at: [8.64e-16, 2.688e-15, 4.095e-15] }
+          - { at: [-1.699e-15, -3.827e-15, 2.947e-15] }
+          - { at: [-4.632e-16, 3.463e-15, 1.526e-15] }
+          - { at: [-4.377e-15, -1.905e-15, -3.632e-15] }
+          - { at: [-1.799e-15, 2.843e-15, -4.367e-15] }
+          - { at: [3.529e-15, 5.149e-15, -2.747e-15] }
+          - { at: [-5.249e-15, 3.372e-15, 2.755e-15] }
+          - { at: [-2.515e-15, -5.898e-16, 1.186e-15] }
+          - { at: [-3.579e-15, 2.79e-15, -3.157e-15] }
+          - { at: [2.417e-15, -7.081e-16, 2.912e-15] }
+          - { at: [-2.231e-15, -4.202e-15, 1.141e-15] }
+          - { at: [2.442e-16, -1.066e-15, -4.277e-15] }
+          - { at: [5.564e-15, 3.513e-15, -1.793e-15] }
+          - { at: [-4.889e-15, -3.111e-15, 6.126e-16] }
+          - { at: [4.231e-15, -2.742e-15, 4.592e-15] }
+          - { at: [5.216e-15, -3.537e-16, -3.642e-15] }
+          - { at: [3.935e-15, -2.287e-16, 1.829e-15] }
+          - { at: [3.87e-15, 8.722e-16, 3.582e-15] }
+          - { at: [2.854e-16, -1.54e-15, -6.139e-15] }
+          - { at: [3.109e-15, -1.391e-15, 5.368e-15] }
+          - { at: [2.778e-15, -4.881e-15, -1.867e-15] }
+          - { at: [4.655e-15, -4.531e-15, -2.077e-15] }
+          - { at: [-6.322e-17, 1.485e-15, -2.83e-15] }
+          - { at: [4.026e-15, 5.469e-15, 6.291e-16] }
+          - { at: [6.063e-15, -5.598e-16, 3.071e-15] }
+          - { at: [-3.502e-15, -5.822e-15, 5.996e-16] }
+          - { at: [-5.089e-15, 1.722e-15, -4.201e-15] }
+          - { at: [-3.902e-15, 9.673e-16, -5.509e-15] }
+          - { at: [-5.714e-15, 6.964e-16, -2.7e-15] }
+          - { at: [1.902e-15, 3.029e-15, -3.915e-15] }
+          - { at: [-2.124e-15, 5.679e-15, -1.806e-15] }
+          - { at: [1.851e-15, -5.633e-15, -3.37e-15] }
+          - { at: [6.344e-15, 1.718e-15, -1.819e-15] }
+          - { at: [2.504e-16, 6.787e-15, 6.207e-16] }
+          - { at: [-3.203e-15, 9.51e-16, 2.701e-16] }
+          - { at: [-3.878e-15, -3.706e-15, -4.072e-15] }
+          - { at: [1.263e-15, 1.421e-16, -3.181e-15] }
+          - { at: [-6.289e-15, -1.583e-15, -1.45e-16] }
+          - { at: [2.475e-15, 2.334e-16, 6.351e-15] }
+          - { at: [2.127e-15, -4.543e-15, 4.62e-15] }
+          - { at: [-1.924e-15, -6.409e-15, -1.317e-15] }
+          - { at: [-4.623e-16, -2.48e-15, 2.324e-15] }
+          - { at: [3.534e-15, 3.976e-15, -4.268e-15] }
+          - { at: [3.506e-15, -3.021e-15, -1.762e-15] }
+          - { at: [1.769e-16, -4.896e-15, -4.744e-15] }
+          - { at: [-4.449e-15, -2.702e-15, 4.407e-15] }
+          - { at: [2.283e-15, -1.758e-15, -9.9e-16] }
+          - { at: [5.498e-15, 2.805e-15, 2.902e-15] }
+          - { at: [1.135e-15, 5.644e-15, -6.43e-16] }
+          - { at: [3.391e-15, -1.061e-17, -4.129e-15] }
+          - { at: [1.915e-15, 1.241e-15, -4.615e-15] }
+          - { at: [-4.261e-17, 2.29e-16, 5.36e-15] }
+          - { at: [5.083e-15, 1.941e-16, -1.069e-15] }
+          - { at: [2.994e-15, 6.065e-15, -8.763e-16] }
+          - { at: [-2.449e-15, 2.321e-15, -8.445e-16] }
+          - { at: [6.511e-15, 2.862e-17, 2.037e-16] }
+          - { at: [-5.886e-15, 2.723e-15, -5.513e-16] }
+          - { at: [-2.322e-15, -1.58e-15, 5.678e-15] }
+          - { at: [1.333e-15, -3.278e-15, 5.83e-15] }
+          - { at: [-2.652e-15, -3.075e-16, -1.155e-15] }
+    moves: { stray: 1.5e-16, swell: 0.04 }
+  - name: the proton of the pin
+    made of:
+      - {
+          ball: { at: [0, 0, 0], radius: 8.5e-16 },
+          wash: "#ffa25c",
+          rough: 0.55,
+          clear: 0.999,
+          glow: 0.3,
+          look: luminous,
+        }
+      - {
+          ball: { at: [0, 0, 0], radius: 1.36e-15 },
+          wash: "#8c3418",
+          rough: 0.7,
+          clear: 0.999,
+          glow: 0.55,
+          look: luminous,
+        }
+      - {
+          dots:
+            { count: 2500, at: [0, 0, 0], shell: { radius: 4.854e-16, number: 1 }, pixels: 1.2, seed: 61 },
+          wash: "#ffd2a0",
+          rough: 0.5,
+          glow: 0.5,
+        }
+    copies:
+      - places:
+          - { at: [2.397e-16, -4.701e-15, 4.935e-15] }
+  - name: two protons and two neutrons that tear loose
+    made of:
+      - {
+          ball: { at: [0, 0, 0], radius: 2e-14 },
+          wash: "#ffb060",
+          rough: 0.5,
+          clear: 0.999,
+          glow: 1,
+          look: thrown_out,
+        }
+  - name: what flies about
+    made of:
+      - {
+          dots: { count: 3200, at: [0, 0, 0], within: 2.6e-14, pixels: 1.2, seed: 72 },
+          wash: "#7f9ce0",
+          rough: 0.5,
+          glow: 0.36,
+        }
+words:
+  - {
+      names: [{ name: "A proton", language: en }],
+      at: [2.685e-16, -5.266e-15, 5.527e-15],
+      narrowest: 5e-15,
+      widest: 3.4e-14,
+    }
+  - {
+      names: [{ name: "Two protons and two neutrons leave", language: en }],
+      at: [7.6e-15, -3.42e-15, 4.56e-15],
+      narrowest: 1.4e-14,
+      widest: 4.2e-14,
+    }
+evidence:
+  - { source: block:matter/source/size-of-uranium-core, sure: measured, facts: [pieces] }
+  - { source: block:matter/source/clock-of-uranium, sure: measured, facts: [names, pieces] }
+  - { source: block:matter/source/size-of-uranium-core, sure: example }
+
+---
+source: block:matter/source/oldest-zircon
+title: "Hadean age for a post-magma-ocean zircon confirmed by atom-probe tomography"
+by: "J. W. Valley, A. J. Cavosie, T. Ushikubo and others"
+link: https://doi.org/10.1038/ngeo2075
+licence: "None stated. Facts only"
+credit: "Valley and others 2014, Nature Geoscience 7, 219"
+---
+source: block:matter/source/zircons-of-jack-hills
+title: "Secondary magnetite in ancient zircon precludes analysis of a Hadean geodynamo"
+by: "F. Tang, R. J. M. Taylor, J. F. Einsle and others"
+link: https://pmc.ncbi.nlm.nih.gov/articles/PMC6329971
+licence: "PNAS licence. Facts only"
+credit: "Tang and others 2019, Proceedings of the National Academy of Sciences 116, 407"
+---
+source: block:matter/source/what-zircons-hold
+title: "Inclusions in magmatic zircon from the Slavonian mountains (eastern Croatia)"
+by: "P. Schneider and D. Balen"
+link: https://ejm.copernicus.org/articles/36/209/2024/
+licence: "CC BY 4.0"
+credit: "Schneider and Balen 2024, European Journal of Mineralogy 36, 209"
+---
+source: block:matter/source/heart-of-a-zircon
+title: "Cathodoluminescence Map of Zircon"
+by: "Office of Communications, United States Geological Survey"
+link: https://www.usgs.gov/media/images/cathodoluminescence-map-zircon
+licence: "Public domain"
+credit: "United States Geological Survey"
+---
+source: block:matter/source/zircon-structure
+title: "Crystallography Open Database, zircon, entry 5000119"
+by: "K. Robinson, G. V. Gibbs and P. H. Ribbe"
+link: https://www.crystallography.net/5000119.html
+licence: "CC0 1.0"
+credit: "Crystallography Open Database, after Robinson, Gibbs and Ribbe 1971, American Mineralogist 56, 782"
+---
+source: block:matter/source/tracks-in-zircon
+title: "Crystalline features of fission tracks in monazite: Evidence from swift heavy ion irradiation and transmission electron microscopy"
+by: "S. Fukuda, N. Ishikawa, T. Nakajima, H. Ogawa and T. Taguchi"
+link: https://egusphere.copernicus.org/preprints/2026/egusphere-2025-6112/egusphere-2025-6112.pdf
+licence: "CC BY 4.0"
+credit: "Fukuda and others 2026, EGUsphere, a preprint"
+---
+source: block:matter/source/tracks-not-etched
+title: "Thermal annealing of unetched fission tracks in apatite"
+by: "W. Li, M. Lang, A. J. W. Gleadow and others"
+link: https://www.osti.gov/biblio/1386660
+licence: "None stated. Facts only"
+credit: "Li and others 2012, Earth and Planetary Science Letters 321-322, 121"
+---
+source: block:matter/source/etching-of-zircon
+title: "Etching fission tracks in zircons"
+by: "C. W. Naeser"
+link: https://www.usgs.gov/publications/etching-fission-tracks-zircons
+licence: "Public domain, a work of the United States Geological Survey"
+credit: "Naeser 1969, Science 165, 388"
+---
+source: block:matter/source/scars-in-zircon
+title: "Quantification of actinide alpha-radiation damage in minerals and ceramics"
+by: "I. Farnan, H. Cho and W. J. Weber"
+link: https://www.osti.gov/biblio/898087
+licence: "None stated. Facts only"
+credit: "Farnan, Cho and Weber 2007, Nature 445, 190"
+---
+source: block:matter/source/shells-of-uranium
+title: "Uranium: radii of atoms and ions"
+by: "M. Winter, after J. B. Mann, Los Alamos Scientific Laboratory report LA-3691"
+link: https://winter.group.shef.ac.uk/webelements/uranium/atom_sizes.html
+licence: "None stated. Facts only"
+credit: "WebElements, University of Sheffield, after Mann 1968"
+---
+source: block:matter/source/shells-by-rule
+title: "Atomic Shielding Constants"
+by: "J. C. Slater"
+link: https://doi.org/10.1103/PhysRev.36.57
+licence: "None stated. Facts only"
+credit: "Slater 1930, Physical Review 36, 57"
+---
+source: block:matter/source/size-of-uranium-core
+title: "Table of experimental nuclear ground state charge radii: An update"
+by: "I. Angeli and K. P. Marinova"
+link: https://www-nds.iaea.org/radii
+licence: "None stated. Facts only"
+credit: "Angeli and Marinova 2013, Atomic Data and Nuclear Data Tables 99, 69"
+---
+source: block:matter/source/clock-of-uranium
+title: "NuDat 3, decay of uranium-238"
+by: "National Nuclear Data Center, Brookhaven National Laboratory"
+link: https://www.nndc.bnl.gov/nudat3/decaysearchdirect.jsp?nuc=238U
+licence: "A work done for the government of the United States. Facts only"
+credit: "National Nuclear Data Center, NuDat 3"

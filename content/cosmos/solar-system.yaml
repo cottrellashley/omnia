@@ -507,9 +507,9 @@ phases:
   - { date: -4518800000, takes: 1800000 years, radius: 6.371008e6, look: white cloud, material: gas }
   # The rock has taken in most of that air. The cloud opens over a sea that covers nearly all of it. Iron is dissolved in
   # the water and makes it green.
-  - { date: -4430000000, takes: 30000000 years, radius: 6.371008e6, look: green sea, material: water }
+  - { date: -4430000000, takes: 30000000 years, radius: 6.371008e6, look: green sea, material: sea-water }
   # Oxygen comes into the air and into the water. The iron rusts, and sinks to the ground.
-  - { date: -2400000000, takes: 500000000 years, radius: 6.371008e6, look: sea, material: water }
+  - { date: -2400000000, takes: 500000000 years, radius: 6.371008e6, look: sea, material: sea-water }
 evidence:
   - { source: block:cosmos/jpl-planets, sure: measured, facts: [phases] }
   - { source: block:cosmos/young-earth, sure: disputed, facts: [phases] }
