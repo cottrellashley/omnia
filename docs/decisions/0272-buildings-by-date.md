@@ -19,6 +19,8 @@ The exact notches decide whether the house is there. For the part already built,
 
 A tower going up can leave the house behind it in full view, even if that house never changes. The cook keeps the faces of either house that the other might uncover. The sky over them is still worked out once at full height. A steep roof can show both slopes early on. Both already go to the chip for shadows. Let the eye see them too and turn away the far side only after the corners have moved.
 
+The [vertex shader](../../engine/stages/ground/buildings.wgsl) moves the corners. The [pipeline](../../engine/stages/ground/buildings.ts) rejects the backs of the moved triangles and compares depth for each pixel. The [shadow pass](../../engine/stages/ground/casts.wgsl) uses the same height from the light's direction. A separate compute pass would repeat work the chip already does for these faces. The page contains no ordering of neighbours or dates on which a roof becomes visible.
+
 ## What it gives up
 
 The last byte has no room for a ninth sort of roofing. Before adding one, decide how old and new packs will tell it. Keeping a [formerly hidden wall or roof](../../kit/templates/building/packed.ts) costs two bytes for the light on each such wall and one for the whole roof, before compression. A longer shape may itself need another byte to say its length. Newly visible faces count towards the same limits on a page as before. Compression and page breaks may change.

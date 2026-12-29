@@ -529,6 +529,8 @@ Decision note [D-0130](decisions/0130-what-stands-on-the-ground.md) says how the
 
 A building with dates for the work goes up and comes down within its life. The date gives the height of each corner over the ground, including the lower edge of an upper storey. Its shadow and the line of sight follow the same shape. Going back shows the same work in reverse. A plot supplies the dates in a typical town. A map must give the building its own start and end. [D-0272](decisions/0272-buildings-by-date.md) says how the drawing distinguishes those lives from a survey or a change of page.
 
+Visibility belongs to the engine. A map describes a footprint and its life. An asset describes how to draw it. Neither describes which neighbour to hide or when. The cook may leave out work only when it cannot change the picture for any state the page serves. The engine turns the current height into corners, then the graphics chip decides which way each face points and which surface is nearest at each pixel. Picking and shadows follow the same changing shape.
+
 A town is not a world of its own. It is a named part of the one surface, made of entries with places and years. So Rome can gain a building every year, and a town can vanish whole, and nothing in the engine is torn down.
 
 After its end a thing can no longer be chosen. A person who had chosen it sees the place as it then is, with the thing marked as gone.
