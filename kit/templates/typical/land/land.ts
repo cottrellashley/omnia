@@ -58,8 +58,11 @@ export type UsedAs = 'field' | 'pasture' | 'lane' | 'village' | 'town';
 export interface LandThere {
   /** All that lies on the land of a tile of this face. What matters most comes first. */
   laidOn(tile: Tile): readonly Laid[];
-  /** What a place of the face is used for at some time in the years that are told of, or nothing. */
-  usedAt(place: Offset): UsedAs | undefined;
+  /**
+   * What a place of the face is used for at some time in the years that are told of, or nothing. Whoever knows the ground may
+   * say of a field that it is not laid there. Then nobody uses its place.
+   */
+  usedAt(place: Offset, isLaid?: (field: Piece, restsOn: Laid['restsOn']) => boolean): UsedAs | undefined;
 }
 
 /** A village, from when to when it was there. One that people came back to is another one. */
@@ -262,7 +265,7 @@ export function landThere({ rules, seed, radius, here, towns }: LandToMake, face
           over: FIELDS,
           way: bentWay(middleOf(line), way),
           chance: thrown(seed, 11),
-          restsOn: () => [middleOf(line), ...line].map((place) => bent(place, bends, rule.bends)),
+          restsOn: () => placesUnder(line),
         };
         for (const span of farmed) fields.push({ ...same, cover: cropOf(use, one.piece), ...span });
         for (const span of without(either, farmed)) fields.push({ ...same, cover: use.grazed, ...span });
@@ -294,6 +297,11 @@ export function landThere({ rules, seed, radius, here, towns }: LandToMake, face
     }
   }
 
+  /** The middle and the corners of a field, once the land is bent. */
+  function placesUnder(line: Line): readonly Offset[] {
+    return [middleOf(line), ...line].map((place) => bent(place, bends, rule.bends));
+  }
+
   /** Which way the rows of a field run once the land is bent. */
   function bentWay([x, y]: Offset, [ahead, up]: Offset): Offset {
     if (rule.bends === 0) return [ahead, up];
@@ -303,7 +311,7 @@ export function landThere({ rules, seed, radius, here, towns }: LandToMake, face
     return [(to[0] - from[0]) / long, (to[1] - from[1]) / long];
   }
 
-  function usedAt(place: Offset): UsedAs | undefined {
+  function usedAt(place: Offset, isLaid?: Parameters<LandThere['usedAt']>[1]): UsedAs | undefined {
     if (near.some(({ town, at }) => distance(at, place) < furthestIn(town, here.years))) return 'town';
     const straight = straightened(place, bends, rule.bends);
     const own = nearestTo(straight, net.near([...straight, ...straight]));
@@ -319,6 +327,7 @@ export function landThere({ rules, seed, radius, here, towns }: LandToMake, face
         return 'lane';
       const field = sharedBy(land, years).fieldAt(straight);
       const { either, farmed } = field ? whenUsed(used, field, years) : NEVER;
+      if (field && either.length > 0 && isLaid?.(field, () => placesUnder(field.line)) === false) continue;
       if (farmed.length > 0) return 'field';
       isGrazed ||= either.length > 0;
     }
