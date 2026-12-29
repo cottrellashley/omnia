@@ -524,14 +524,12 @@ fn past_the_outline(which: u32, far: vec3f, under: Under) -> f32 {
   let told = 15 * QUARTER / TILE_PIXELS / f32(1u << sheets[which].level);
   let most = min(frayed_by(sheets[which].look), told);
   if far.x <= -most { return 0; }
-  let hill = hills_on_hills(CAPES * under.own, CAPES * under.pixel, 3, 0.5);
-  let out = far.x + most * saturate(0.45 + 0.8 * hill.w);
-  // The hills make the edge steeper than an outline is, and it is no wider than a pixel all the same.
-  let steep = 0.8 * most * CAPES * hill.xyz;
-  return saturate(0.5 + out / (under.pixel * aslant(far.yz, under) * sqrt(1 + dot(steep, steep))));
+  let capes = capes_at(under.own, under.pixel);
+  let out = far.x + most * capes.w;
+  // The capes make the edge steeper than an outline is, and it is no wider than a pixel all the same.
+  let steep = most * length(capes.xyz);
+  return saturate(0.5 + out / (under.pixel * aslant(far.yz, under) * sqrt(1 + steep * steep)));
 }
-// How many hills there are to a radius: one in some 600 km on a body like the Earth.
-const CAPES = 11.0;
 
 // Where a spot lies on the cube, for what is carried so.
 fn on_carrier(carrier: u32, spot: Ground) -> Near {
