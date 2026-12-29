@@ -35,10 +35,12 @@ const SQUARE = 500;
 /** So many squares are handed out at once. More than there are processors, so that none waits for its next one. */
 const AT_ONCE = 32;
 
-/** The buildings that stand on a ball, by the plates that carry them. */
+/**
+ * The buildings that stand on a ball, by the plates that carry them. A ground without any says so too, because its pages
+ * rest on that.
+ */
 export const buildingsOn: Stands = (block, of, memory) => {
-  const towns = groundsOn(block, of).filter(({ ground }) => ground.buildings.length > 0);
-  const byPlate = [...Map.groupBy(towns, ({ plate }) => plate)];
+  const byPlate = [...Map.groupBy(groundsOn(block, of), ({ plate }) => plate)];
   return Promise.all(
     byPlate.map(async ([plate, lying]) => {
       const { present } = block.release;
@@ -86,6 +88,7 @@ type Present = Parameters<typeof stretchOf>[1];
  */
 async function staysOf(lying: Lying, present: Present, memory: Memory): Promise<readonly Stay[]> {
   const { ground } = lying;
+  if (ground.buildings.length === 0) return [];
   const styles = new Map(ground.styles.map((style, at) => [style.name, { at, style }]));
   const styleOf = ({ style }: Building) => styles.get(style) as { at: number; style: Style };
   const shapes = ground.styles.map(shapedStyle);

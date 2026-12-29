@@ -1,4 +1,5 @@
 import type { Cloud } from '../../contract/clouds.ts';
+import type { Shares } from '../../contract/coarse-pictures.ts';
 import type { Cell, Rule } from '../../contract/members.ts';
 import type { Id } from '../../contract/names.ts';
 import type { PageAddress, PageName } from '../../contract/pages.ts';
@@ -227,10 +228,25 @@ export interface Ball {
   readonly areLooksHeld: boolean;
   /** The coarse looks of the layers on its ground, from the lowest up. Where tiles cover all of it, they are left out. */
   readonly layers: readonly LookSeen[];
+  /**
+   * The coarse picture of its ground. It shows in place of every tile that the picture of the ground has not here. Left out
+   * where its parent holds none, and as long as nothing of that picture has come in.
+   */
+  readonly coarse?: CoarseSeen;
+  /** What all of that ground throws back on the whole, and how far it has come in by the date. */
+  readonly tone?: { readonly shares: Shares; readonly come: number };
 }
 
-/** What is seen of a body from so far off that it is no more than a point: the colour of its look, and its light. */
-export type Afar = Pick<Ball, 'look' | 'from' | 'light'>;
+/** The coarse picture of the ground of a ball, by its place in the page of the parent. */
+export interface CoarseSeen {
+  readonly page: PageName;
+  readonly grid: number;
+  /** How far the picture of the ground has come in by the date: more than 0, and up to 1. */
+  readonly come: number;
+}
+
+/** What is seen of a body from so far off that it is no more than a point: the colour of its ground, and its light. */
+export type Afar = Pick<Ball, 'look' | 'from' | 'light' | 'tone'>;
 
 /** One layer on a ball, or what one plate carries in it, cut from the six faces of its globe. */
 export interface LookSeen extends LayerSeen {

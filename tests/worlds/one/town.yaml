@@ -91,6 +91,9 @@ styles:
       bay: 3,
     }
   - { name: chapel, walls: plain, material: marble, roof: { shape: dome, look: metal } }
+  # A needle of stone: it draws in on its way up, and has a point of its own on its level top.
+  - { name: needle, walls: plain, material: marble, roof: { shape: cut, look: plain } }
+  - { name: point, walls: plain, material: marble, roof: { shape: pyramid, look: plain } }
 buildings:
   - {
       style: hut,
@@ -162,6 +165,23 @@ buildings:
       from: 6,
       height: 22,
       life: { start: 2004 },
+    }
+  - {
+      style: needle,
+      foot: { at: [62, 36], across: 2.4, facing: 10 },
+      height: 0.4,
+      roof height: 19,
+      roof top: 0.68,
+      leans: [0.05, 0.1],
+      life: { start: 1586 },
+    }
+  - {
+      style: point,
+      foot: { at: [62.05, 36.1], across: 1.6, facing: 10 },
+      from: 19.4,
+      height: 19.45,
+      roof height: 2,
+      life: { start: 1586 },
     }
 # The road crosses the river by a ford at first, and from 1869 on by a bridge with two towers of stone.
 bridges:

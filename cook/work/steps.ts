@@ -5,6 +5,7 @@ import { drawHeights, type HeightsToDraw } from '../ground/heights.ts';
 import { type BuildingsToRaise, type Raised, raise } from '../ground/raise.ts';
 import { drawKey } from '../map/drawing.ts';
 import { cutPicture, type FoldedNow, foldSheet, type SheetToCut } from '../map/pictures.ts';
+import { type CoarseTold, type PictureToTell, tellCoarsely } from '../outside/coarse-picture.ts';
 import type { PageFile } from '../page.ts';
 import { type LaidOutSample, layOut } from '../specimen/lay-out.ts';
 import type { SampleToLayOut } from '../specimen/page.ts';
@@ -36,6 +37,9 @@ export const STEPS = {
   'cut a picture': async (sheet: SheetToCut): Promise<Done<Drawn>> => {
     const { drawn, files } = await cutPicture(sheet);
     return { gave: drawn, files };
+  },
+  'tell a picture coarsely': async (picture: PictureToTell): Promise<Done<CoarseTold>> => {
+    return { gave: await tellCoarsely(picture), files: [] };
   },
   'fold a sheet': async (sheet: SheetToCut): Promise<Done<FoldedNow>> => {
     const { now, files } = await foldSheet(sheet);
