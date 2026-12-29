@@ -1,5 +1,3 @@
-import type { PageName } from '../../contract/pages.ts';
-import type { OpenSpecimen } from '../../contract/specimen-page.ts';
 import type { Chip } from '../gpu/chip.ts';
 import { type DrawPass, fixPasses, type Pass } from '../gpu/passes.ts';
 import { type BufferPool, makeBufferPool, type TexturePool } from '../gpu/pools.ts';
@@ -63,7 +61,7 @@ export interface Drawing {
    * Builds what draws this sample of matter, where nobody has begun to. Few pictures come to a sample. So the first one does
    * not wait for that, and it is begun as soon as the page of the sample is held.
    */
-  prepareForSample(page: PageName, specimen: OpenSpecimen): Promise<void>;
+  prepareForSample(...sample: Parameters<SpecimenStage['prepare']>): Promise<void>;
   /** Whether the last picture had all that its looks are made of. Until that has come it lacks something, such as clouds. */
   readonly isWhole: boolean;
   /** Whether the same plan would make another picture by now, because more of that is here. */
@@ -331,9 +329,9 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
   return {
     pools,
     canDraw: (plan) => behind.has(plan) && (!plan.samples || samples?.canDraw(plan.samples) === true),
-    async prepareForSample(page, specimen) {
+    async prepareForSample(...sample) {
       forSamples ??= buildForSamples();
-      await (await forSamples).prepare(page, specimen);
+      await (await forSamples).prepare(...sample);
     },
     get loops() {
       return loops;
