@@ -38,7 +38,7 @@ def make():
     body.append((CUT, 0.24))
     glass = skin('#e59a3c', 0.05, look='molten', wide=U)
     parts = geo.shell(hole, body, 0.002)
-    pieces = [piece('glass round the bubble', [solid([c * U for c in p], glass) for p in parts])]
+    pieces = [piece('glass round the bubble', [solid([c * U for c in p], glass) for p in parts], way='is cut')]
     red = skin('#c8281a', 0.14, look='ruddy', wide=0.30 * U)
     places = []
     # crystals that stand alone on the wall

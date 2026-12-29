@@ -571,6 +571,7 @@ pieces:
             },
           wash: "#a85a3a",
           rough: 0.06,
+          clear: 0.1,
           look: crazed,
         }
   - name: bridges of glass
@@ -3594,6 +3595,7 @@ pieces:
           look: molten,
           wide: 5e-5,
         }
+    in the way: is cut
   - name: red crystals
     made of:
       - {

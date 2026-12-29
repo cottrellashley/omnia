@@ -244,8 +244,9 @@ fn shown(in: Taken) -> @location(0) vec4f {
   let depth = textureLoad(depths, pixel, 0);
   // What fills the room behind the sample is none of that surface, so it has a light of its own from the start.
   let given = light * select(vec3f(ALONE), in.by, depth > 0);
-  // What it opened in is gone. What floats in space first gets dark in its middle, and then opens to the corners.
-  if (picture.rest <= 0 && !(floats() && picture.cut.z > 0)) { return vec4f(given, 1); }
+  // What it opened in is gone, and so is the bed that it was cut from. That stays in the dusk for a little longer than there is
+  // light of the surface. What floats in space first gets dark in its middle, and then opens to the corners.
+  if (picture.rest <= 0 && picture.kept <= 0 && !(floats() && picture.cut.z > 0)) { return vec4f(given, 1); }
 
   let left = still_lit(point);
   if (depth <= 0 || floats()) {

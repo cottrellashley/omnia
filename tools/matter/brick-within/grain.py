@@ -18,7 +18,7 @@ def make():
     red = skin('#9e6e5c', 0.9, look='kiln', wide=1e-3)
     parts = geo.shell(hole, body, 0.0015)
     pieces = [piece('the red ground', [solid([(c + PIN) * MM for c in p], red) for p in parts], [f'{{ at: {vec6(-PIN * MM)} }}'])]
-    glass = skin('#a85a3a', 0.06, look='crazed')
+    glass = skin('#a85a3a', 0.06, clear=0.1, look='crazed')
     pieces.append(piece('the grain', [solid([c * MM for c in geo.corners(grain)], glass)]))
     # small bridges of glass across the gap, a little under the cut face
     o = []
