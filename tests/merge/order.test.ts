@@ -12,7 +12,7 @@ function asking(number: number, more: Partial<Asking> = {}): Asking {
 const always = () => true;
 const numbersOf = (some: readonly Asking[]) => some.map(({ number }) => number);
 
-describe('of two pull requests that clash', () => {
+describe('of two green pull requests that clash', () => {
   const own = asking(9);
 
   test('the larger one goes first', () => {
@@ -47,13 +47,9 @@ describe('a larger one keeps nobody waiting', () => {
   test.each([
     ['if it is a draft', { isDraft: true }],
     ['if one of its checks failed', { checks: 'failed' }],
+    ['while its checks still run', { checks: 'running' }],
     ['once it has been green for some time', { ready: minutesAgo(MINUTES_TO_MERGE) }],
   ] as const)('%s', (_, more) => {
     expect(goBefore(own, [asking(3, { ...large, ...more })], NOW, always)).toEqual([]);
-  });
-
-  test('and does so while its checks run, however long they stand in line', () => {
-    const running = asking(3, { ...large, checks: 'running', ready: minutesAgo(60) });
-    expect(goBefore(own, [running], NOW, always)).toEqual([running]);
   });
 });

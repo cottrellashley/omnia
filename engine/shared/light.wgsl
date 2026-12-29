@@ -293,7 +293,8 @@ fn thrown_back(surface: Surface, way: vec3f, toward: vec3f, pixel: f32) -> vec3f
   // A smooth surface is taken as many small mirrors that lean each their own way, as waves do. This says how much. On a
   // small ball the ground itself turns within a pixel, and its mirrors with it.
   let sees = max(dot(faces, toward), 0.001);
-  let leans = max((1 - surface.gloss) * (1 - surface.gloss) * 0.4, 0.0004) + pixel * pixel / (6 * max(sees, 0.1));
+  let dull = (1 - surface.gloss) * (1 - surface.gloss);
+  let leans = max(dull * select(WAVES, PANES, is_standing(surface)), 0.0004) + pixel * pixel / (6 * max(sees, 0.1));
   let half = normalize(way + toward);
   let square = max(dot(faces, half), 0.001);
   // Most of them lean a little, and some a good deal. So a shine has a bright heart, and goes over softly into the sea.
@@ -307,6 +308,10 @@ fn thrown_back(surface: Surface, way: vec3f, toward: vec3f, pixel: f32) -> vec3f
   // A mirror for the lamp would burn a white hole into the picture. So it comes near to a limit, as on a film.
   return even + shine / (1 + 1.1 * shine);
 }
+// How far those mirrors lean, against how dull the surface is. Waves lean much further than glass is bent. At the smoothness
+// of the sea this is what was measured on real waves in a light wind.
+const WAVES = 1.8;
+const PANES = 0.4;
 
 // How much of the small mirrors the others do not hide, on the way to a lamp or to the eye.
 fn not_hidden(rise: f32, leans: f32) -> f32 {

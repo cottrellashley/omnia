@@ -4,9 +4,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PNG } from 'pngjs';
 import { GUTTER, STEPS_A_PIXEL } from '../contract/grids.ts';
+import { UNCHANGING } from '../contract/ground-by-date.ts';
 import {
   type DrawnSheet,
   LINE_STEPS_A_PIXEL,
+  numberOfChange,
   numberOfSlope,
   type PictureSheet,
   type TilesOfSheet,
@@ -26,6 +28,15 @@ export interface Seen {
   readonly road: number;
   /** How many metres the ground rises for each metre to the right on its face, and for each metre up. */
   readonly lean: readonly [right: number, up: number];
+  /** What of it changes with the date, in the four numbers that a file tells it in. */
+  readonly dated?: readonly [snow: number, leaves: number, deep: number, ice: number];
+  /** For a sheet that tells how the ground was before. It takes the place of the river and of the road. */
+  readonly before?: {
+    /** How much the shore of that time counts, from 0 to 1. */
+    readonly ownShore: number;
+    /** What share of the time is gone when the spot is half changed. Left out where it never changed. */
+    readonly changed?: number | undefined;
+  };
 }
 
 export type MadeUpGround = (way: Direction) => Seen;
@@ -38,7 +49,7 @@ export function angleOfPixel(level: number): number {
   return Math.PI / 2 / TILE_PIXELS / 2 ** level;
 }
 
-/** The two files of a sheet, as numbers: four for a pixel, in rows from the top down. */
+/** The files of a sheet, as numbers: four for a pixel, in rows from the top down. */
 function drawnOn({ across, up, ...first }: OnSheet, ground: MadeUpGround) {
   const angle = angleOfPixel(first.level);
   const inBytes = (distance: number) => Math.min(255, Math.max(0, Math.round(distance)));
@@ -56,14 +67,18 @@ function drawnOn({ across, up, ...first }: OnSheet, ground: MadeUpGround) {
     }
     return new Uint8Array(PNG.sync.write(png));
   };
+  const here = ground(directionIn(first, 0, 0));
   return {
     colour: inPixels(1, ({ colour, shore }) => [...colour, 127.5 + (STEPS_A_PIXEL * shore) / angle]),
-    ground: inPixels(2, ({ lean: [right, up], river, road }) => [
+    ground: inPixels(2, ({ lean: [right, up], river, road, before }) => [
       numberOfSlope(right),
       numberOfSlope(up),
-      (LINE_STEPS_A_PIXEL * river) / angle,
-      (LINE_STEPS_A_PIXEL * road) / angle,
+      ...(before
+        ? [255 * before.ownShore, before.changed === undefined ? 0 : numberOfChange(before.changed)]
+        : [(LINE_STEPS_A_PIXEL * river) / angle, (LINE_STEPS_A_PIXEL * road) / angle]),
     ]),
+    // How the ground was before says nothing of what goes by the date.
+    ...(here.dated && !here.before && { times: inPixels(2, ({ dated = UNCHANGING }) => dated) }),
   };
 }
 
@@ -73,13 +88,16 @@ export function drawSheets(folder: string, ground: MadeUpGround, sheets: readonl
   return sheets.map((sheet) => {
     const files = drawnOn(sheet, ground);
     const { face, level, x, y } = sheet;
-    const put = (what: keyof typeof files) => {
+    const put = (what: string, file: Uint8Array) => {
       const name = `${level}-${face}-${x}-${y}-${what}.png`;
-      writeFileSync(join(folder, name), files[what]);
-      return [name, createHash('sha256').update(files[what]).digest('hex').slice(0, 32)] as const;
+      writeFileSync(join(folder, name), file);
+      return [name, createHash('sha256').update(file).digest('hex').slice(0, 32)] as const;
     };
-    const [[colour, colourHash], [own, groundHash]] = [put('colour'), put('ground')];
-    return { ...sheet, colour, colourHash, ground: own, groundHash };
+    const [colour, colourHash] = put('colour', files.colour);
+    const [own, groundHash] = put('ground', files.ground);
+    const [times, timesHash] = files.times ? put('times', files.times) : [];
+    const drawn = { ...sheet, colour, colourHash, ground: own, groundHash };
+    return times && timesHash ? { ...drawn, times, timesHash } : drawn;
   });
 }
 
@@ -92,11 +110,20 @@ export function ownFolder(): string {
 export interface InTime {
   readonly life?: { readonly start?: number; readonly end?: number };
   readonly takes?: string;
+  /** For a sheet that tells how the ground was before each spot of it came to its usual look. */
+  readonly before?: { readonly start: number; readonly end: number };
+}
+
+/** What of the ground in a picture goes by date, as a recipe writes it. A date is a year, or a day in words. */
+export interface ListsByDate {
+  readonly lamps?: readonly { readonly date: number | string; readonly share: number }[];
+  readonly ice?: readonly { readonly date: number | string; readonly share: number }[];
+  readonly sea?: readonly { readonly date: number | string; readonly metres: number }[];
 }
 
 /** What a recipe says of the dates of a picture. */
-export interface Dated extends InTime {
-  /** The same for some of its sheets, each by its place in the list. */
+export interface Dated extends InTime, ListsByDate {
+  /** When some of its sheets show, each by its place in the list. */
   readonly sheets?: Readonly<Record<number, InTime>>;
 }
 
@@ -105,17 +132,18 @@ export function pictureRecipe(
   folder: string,
   map: { readonly of: string; readonly source: string; readonly detail: number },
   sheets: readonly PictureSheet[],
-  { life, takes, sheets: dated = {} }: Dated = {},
+  { life, takes, sheets: inTime = {}, ...lists }: Dated = {},
 ): RecipeFile {
   const { of, source, detail } = map;
   const evidence = [{ source, sure: 'made up' }];
-  const inWords = sheets.map((sheet, at) => {
+  const inWords = sheets.map(({ times, timesHash, ...sheet }, at) => {
+    const dated = { ...(times && timesHash && { times, 'times hash': timesHash }), ...inTime[at] };
     if ('folded' in sheet) {
       const { foldedHash, ...rest } = sheet;
-      return { ...rest, 'folded hash': foldedHash, ...dated[at] };
+      return { ...rest, 'folded hash': foldedHash, ...dated };
     }
     const { colourHash, groundHash, ...rest } = sheet;
-    return { ...rest, 'colour hash': colourHash, 'ground hash': groundHash, ...dated[at] };
+    return { ...rest, 'colour hash': colourHash, 'ground hash': groundHash, ...dated };
   });
   const part = {
     part: 'map on a globe',
@@ -123,7 +151,7 @@ export function pictureRecipe(
     of,
     ...(life && { life }),
     detail,
-    picture: { sheets: inWords, ...(takes && { takes }) },
+    picture: { sheets: inWords, ...(takes && { takes }), ...lists },
     evidence,
   };
   return { path: `${folder}/from-above.json`, text: JSON.stringify([part]) };
