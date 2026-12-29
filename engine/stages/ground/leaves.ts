@@ -34,6 +34,8 @@ export interface LeavesStage {
   readonly finds: WorkPass;
   /** Reads what light of lamps falls on the ground from these pictures from now on. */
   lit(cover: Pick<CoverPictures, 'colours' | 'lamps'>): void;
+  /** Reads the leaves and the wood of these crowns from now on. */
+  reads(crowns: LeavesOfCrowns): void;
   /**
    * Takes the trees of each page. The widest crown that may be among them is so many pixels wide, and the barest has no less
    * than so many of its leaves, from 0 to 1.
@@ -59,11 +61,14 @@ const [GROUP, MOST_GROUPS] = [64, 4096];
 const [BYTES_A_TREE, BYTES_A_DRAW] = [64, 16];
 /** The corners of the two triangles that a leaf is cut out of. */
 const CORNERS = 6;
+
 /** `shown` holds the leaves of each crown that show from outside, and `wood` all its wood. */
+type LeavesOfCrowns = Pick<Crowns, 'shown' | 'wood'>;
+
 export async function buildLeaves(
   chip: Chip,
   sight: GPUBufferBinding,
-  { shown, wood }: Pick<Crowns, 'shown' | 'wood'>,
+  crowns: LeavesOfCrowns,
   { constants, onShelves }: CrowdLists,
 ): Promise<LeavesStage> {
   const { device } = chip;
@@ -121,10 +126,11 @@ export async function buildLeaves(
   };
   const between = device.createSampler({ magFilter: 'linear', minFilter: 'linear' });
   let readsOnShelves: ReturnType<CrowdLists['onShelves']> | undefined;
-  const reads = {
+  const readsOf = ({ shown, wood }: LeavesOfCrowns) => ({
     leaf: reading(leaf, sight, close.at(0), shown),
     branch: reading(branch, sight, close.at(0), wood),
-  };
+  });
+  let reads = readsOf(crowns);
 
   const told = new Uint32Array(2 * MOST_GROUPS);
   /** The shelves with trees that may be close, each with how many groups look through them. */
@@ -148,6 +154,9 @@ export async function buildLeaves(
         const own = [blocks.at(shelf), close.at(0), draws.at(0)];
         return reading(finds, sight, ...lists, ...own, lamps, between, colours);
       });
+    },
+    reads(crowns) {
+      reads = readsOf(crowns);
     },
     take(trees, widest, leaves) {
       const own = widest < LEAVES_FROM ? [] : trees;

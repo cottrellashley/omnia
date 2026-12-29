@@ -1,5 +1,6 @@
-// Paints the pictures of the crowns of trees. It runs once, before the first picture. Every tree is then a copy of one of
-// them, so ten thousand trees cost little more than their pixels.
+// Paints the pictures of the crowns of plants. It runs once for each: for the trees of towns before the first of them is
+// drawn, and for all others once one of those comes near. Every plant is then a copy of one of them, so ten thousand trees
+// cost little more than their pixels.
 //
 // A crown is a rough ball of clumps, and each clump is many leaves. `leaves.wgsl` says where each of them is. The eye sees a
 // crown from the one angle that it has close to the ground. A crown looks alike from every side, so the same picture serves
@@ -199,13 +200,16 @@ fn halve(@builtin(global_invocation_id) pixel: vec3u) {
 
 override SHOWN: u32;
 
+// The crown that is painted now. They are painted one after the other.
+@group(0) @binding(2) var<uniform> crown_now: u32;
+
 // How far behind the foremost leaf another one may lie, and still be kept. One sees past the edges of a leaf close by.
 const BEHIND = 0.055;
 
-// Each crown is gone through leaf by leaf, by one worker alone. So the list comes out the same on every machine.
+// A crown is gone through leaf by leaf, by one worker alone. So the list comes out the same on every machine.
 @compute @workgroup_size(1)
-fn keep(@builtin(global_invocation_id) at: vec3u) {
-  let crown = at.x;
+fn keep() {
+  let crown = crown_now;
   let growth = growth_in(crown);
   if growth.lies != LIE_IN_CLUMPS {
     keep_spray(crown, growth);
@@ -267,12 +271,13 @@ fn told(leaf: Leaf, seen: vec3f, dice: vec2f) -> vec4u {
 
 @compute @workgroup_size(64)
 fn grow(@builtin(global_invocation_id) at: vec3u) {
-  let which = at.x + at.y * WOOD;
+  let crown = crown_now;
+  let which = at.x + crown * WOOD;
   if at.x >= WOOD || which >= arrayLength(&grown) { return; }
-  let growth = growth_in(at.y);
+  let growth = growth_in(crown);
   if growth.lies == LIE_IN_CLUMPS {
-    grown[which] = told_strip(strip_of(at.y, at.x, form_of(at.y)));
+    grown[which] = told_strip(strip_of(crown, at.x, form_of(crown)));
   } else if at.x < stalks_of(growth) {
-    grown[which] = told_stalk(stalk_of(at.y, at.x, growth), growth);
+    grown[which] = told_stalk(stalk_of(crown, at.x, growth), growth);
   }
 }

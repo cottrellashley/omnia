@@ -205,6 +205,13 @@ export function makeInnerPicture(
   });
 }
 
+/** Gives a row of slots back that nobody needs any more. */
+export function giveBackPool({ held }: Chip, { buffer }: BufferPool): void {
+  held.delete(buffer.label);
+  // What was sent off already and reads it still reads it.
+  buffer.destroy();
+}
+
 /** Gives a picture back that another one takes the place of, for example because the window has grown. */
 export function giveBackPicture({ held }: Chip, picture: GPUTexture): void {
   held.delete(picture.label);

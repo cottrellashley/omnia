@@ -1,4 +1,4 @@
-import { PICTURES } from '../looks/plants.ts';
+import { PAINTED_FIRST, PICTURES } from '../looks/plants.ts';
 import byDateCode from './by-date.wgsl?raw';
 import coverCode from './cover.wgsl?raw';
 import crowdsCode from './crowds.wgsl?raw';
@@ -109,6 +109,7 @@ export const CROWNS = {
   file: 'kit/shaders/crowns.wgsl',
   code: crownsCode,
   many: PICTURES,
+  first: PAINTED_FIRST,
   side: 256,
   copies: 7,
   strips: 14 * 4 + 112 * 240,

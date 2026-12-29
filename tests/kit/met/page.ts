@@ -1,6 +1,6 @@
 import { openChip } from '../../../engine/gpu/chip.ts';
 import { buildShader } from '../../../engine/gpu/shaders.ts';
-import { paintCrowns } from '../../../engine/stages/ground/crowns.ts';
+import { buildCrowns } from '../../../engine/stages/ground/crowns.ts';
 import { countsOf, growthIn } from '../../../kit/looks/plants.ts';
 import { CROWDS, CROWNS, FILES, LEAVES, LIVES } from '../../../kit/shaders/pieces.ts';
 import { modelsForChip } from '../../../kit/templates/crowd/models.ts';
@@ -45,7 +45,8 @@ device.addEventListener('uncapturederror', ({ error }) => console.error(error.me
 const { STORAGE, UNIFORM, COPY_SRC, COPY_DST, MAP_READ } = GPUBufferUsage;
 const asks = await buildShader(chip, 'tests/kit/met/ask.wgsl', code, FILES, CROWDS, LIVES);
 const sprays = await buildShader(chip, 'tests/kit/met/sprays.wgsl', spraysCode, LEAVES);
-const { leaves, wood } = await paintCrowns(chip);
+const paint = await buildCrowns(chip);
+const { leaves, wood } = await paint(CROWNS.many);
 const { rows } = await modelsForChip(async () => {});
 const models = device.createBuffer({ size: rows.byteLength, usage: STORAGE | COPY_DST });
 device.queue.writeBuffer(models, 0, rows);

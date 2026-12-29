@@ -9,6 +9,8 @@ import type { Plan } from '../plan/plan.ts';
 export interface Part {
   /** Whether a plan asks for it. */
   isIn(plan: Plan): boolean;
+  /** Whether few pictures ever ask for it. Then it is built only once one does. */
+  readonly isRare?: true;
   build(): Promise<void>;
 }
 
@@ -32,7 +34,7 @@ export class Behind {
 
   /**
    * Begins at once with what a plan asks for. While nobody asks for anything, the others are built one after the other, so
-   * that whatever is asked for next does not stand behind all of them.
+   * that whatever is asked for next does not stand behind all of them. What is rare is left out of that.
    */
   wants(plan: Plan): void {
     if (this.#begun.size === this.#parts.length) return;
@@ -40,9 +42,9 @@ export class Behind {
     this.#goOn();
   }
 
-  /** Builds all that is not built yet, and waits for it. */
+  /** Builds all that is not built yet and is not rare. It waits for that, and for whatever a plan has asked for. */
   async all(): Promise<void> {
-    for (const part of this.#parts) if (!this.#begun.has(part)) this.#begin(part);
+    for (const part of this.#parts) if (!part.isRare && !this.#begun.has(part)) this.#begin(part);
     await Promise.all(this.#begun.values());
   }
 
@@ -57,7 +59,7 @@ export class Behind {
 
   #goOn(): void {
     if (this.#begun.size > this.#built.size) return;
-    const next = this.#parts.find((part) => !this.#begun.has(part));
+    const next = this.#parts.find((part) => !part.isRare && !this.#begun.has(part));
     if (next) this.#begin(next);
   }
 }

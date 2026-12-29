@@ -1,7 +1,7 @@
 import { resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { numberOfCrowd } from '../../kit/looks/crowds.ts';
-import { growthIn, longOf, OUTLINES, PICTURES } from '../../kit/looks/plants.ts';
+import { growthIn, longOf, OUTLINES, PICTURES, picturesOf } from '../../kit/looks/plants.ts';
 import { CROWNS } from '../../kit/shaders/pieces.ts';
 import { KINDS } from '../../kit/templates/crowd/kinds.ts';
 import { frontAt, stripsIn } from '../../kit/templates/crowd/leaves.ts';
@@ -46,11 +46,14 @@ const onStalks = Array.from({ length: PICTURES }, (_, picture) => picture).filte
   return growthIn(picture).lies !== 'in clumps';
 });
 
+/** Three round crowns and a flat one. */
+const SOME_IN_CLUMPS = [0, 3, 9, picturesOf('flat').first];
+
 /** The picture of a crown reaches so far to every side, in halves of the crown's width. */
 const REACHES = 1.15;
 
 describe('the rules that stand in the kit twice', { timeout: PATIENCE }, () => {
-  test.each([0, 3, 9, 11])('the leaves of crown %i lie where the chip has them', async (crown) => {
+  test.each(SOME_IN_CLUMPS)('the leaves of crown %i lie where the chip has them', async (crown) => {
     const text = await shown.page.evaluate((which) => globalThis.met.crown(which), crown);
     expect(shown.faults).toEqual([]);
     const picture = Buffer.from(text, 'base64');
@@ -74,7 +77,7 @@ describe('the rules that stand in the kit twice', { timeout: PATIENCE }, () => {
     expect(same / asked).toBeGreaterThan(0.985);
   });
 
-  test.each([0, 3, 9, 11])('the wood of crown %i grows where the chip has it', async (crown) => {
+  test.each(SOME_IN_CLUMPS)('the wood of crown %i grows where the chip has it', async (crown) => {
     const words = await shown.page.evaluate((which) => globalThis.met.wood(which), crown);
     expect(shown.faults).toEqual([]);
     const strips = stripsIn(crown);

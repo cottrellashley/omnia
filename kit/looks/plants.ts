@@ -1,3 +1,4 @@
+import { CROWDS } from './crowds.ts';
 import type { NameOfPart } from './parts.ts';
 
 /*
@@ -108,11 +109,11 @@ const STALKED = { ...CLUMPED, pictures: 2, lies: 'in pairs' } as const;
 
 /**
  * The sorts of crowns. The pictures of the first come first, and those of the next behind them. The leaves of those that are
- * round or flat lie in clumps, and `leaves.wgsl` has the rule for them.
+ * round or flat lie in clumps, and `leaves.wgsl` has the rule for them. The trees that stand in towns come first of all. Their
+ * crowns are painted before any other (`PAINTED_FIRST`).
  */
 export const GROWTHS = [
   { ...CLUMPED, name: 'round', pictures: 10 },
-  { ...CLUMPED, name: 'flat', pictures: 2, tall: 0.4 },
   {
     ...STALKED,
     name: 'fir',
@@ -121,7 +122,7 @@ export const GROWTHS = [
     stalks: 96,
     leaves: 84,
     whorl: 8,
-    starts: [1.86, -1.44],
+    starts: [1.86, -1.42],
     spread: 0.02,
     rises: [1.1, -0.26],
     long: [0.07, 1.0],
@@ -133,6 +134,7 @@ export const GROWTHS = [
     lifts: 0.05,
     tapers: [0.8, 0.45],
   },
+  { ...CLUMPED, name: 'flat', pictures: 2, tall: 0.4 },
   {
     ...STALKED,
     name: 'palm',
@@ -350,6 +352,8 @@ export type NameOfGrowth = (typeof GROWTHS)[number]['name'];
 
 /** So many pictures of crowns there are in all. */
 export const PICTURES = GROWTHS.reduce((sum, { pictures }) => sum + pictures, 0);
+/** So many of them are painted before the first tree is drawn. All others wait until one of their plants comes near. */
+export const PAINTED_FIRST = 12;
 
 /** What a stem looks like: long furrows, rings, scales in slanting rows, ribs with a knot here and there, or a felt of roots. */
 export const BARKS = ['furrows', 'rings', 'scales', 'ribs', 'felt'] as const;
@@ -677,6 +681,19 @@ export function picturesOf(growth: NameOfGrowth): { readonly first: number; read
   const at = GROWTHS.findIndex(({ name }) => name === growth);
   const first = GROWTHS.slice(0, at).reduce((sum, { pictures }) => sum + pictures, 0);
   return { first, many: (GROWTHS[at] as Growth).pictures };
+}
+
+/** So many pictures of crowns have to be there, from the first on, before each sort of a crowd can be drawn. */
+const TAKES: readonly number[] = CROWDS.map(({ name }) => {
+  const plant = PLANTS.find((plant) => plant.name === name);
+  if (!plant) return 0;
+  const { first, many } = picturesOf(plant.growth);
+  return first + many;
+});
+
+/** The same for one sort, by its place in CROWDS. */
+export function crownsFor(look: number): number {
+  return TAKES[look] ?? 0;
 }
 
 /** The sort of crown that a picture shows. */

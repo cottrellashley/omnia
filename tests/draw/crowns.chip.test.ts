@@ -21,11 +21,13 @@ const onStalks = pictures.filter((picture) => growthIn(picture).lies !== 'in clu
 
 let browser: PinnedBrowser;
 let crowns: readonly (readonly Kept[])[];
+let held: readonly number[];
 beforeAll(async () => {
   browser = await startBrowser(resolve(import.meta.dirname, '../..'));
   const { page, faults } = await browser.open('tests/draw/crowns/index.html', { width: 64, height: 64 });
   await page.waitForFunction(() => 'keptLeaves' in globalThis);
   crowns = await page.evaluate(() => globalThis.keptLeaves());
+  held = await page.evaluate(() => globalThis.heldForCrowns());
   expect(faults).toEqual([]);
 }, PATIENCE);
 afterAll(() => browser?.close());
@@ -68,4 +70,11 @@ describe('the leaves of a crown that show from outside', { timeout: PATIENCE }, 
       expect(Math.max(0, ...furthest)).toBeLessThan(0.002);
     }
   });
+});
+
+test('those of the trees of towns take a part of the room of all, and leave it once all are painted', () => {
+  const [first, both, all] = held as [number, number, number];
+  const share = CROWNS.first / CROWNS.many;
+  expect(first / all).toBeCloseTo(share, 2);
+  expect(both).toBe(first + all);
 });

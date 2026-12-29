@@ -114,8 +114,11 @@ describe('trees', { timeout: PATIENCE }, () => {
     const left = [];
     for (const leaves of [1, 0.75, 0.5, 0.25]) left.push(await leftAt(leaves));
     for (const [step, now] of left.entries()) {
-      for (const [tree, share] of now.entries())
-        expect(share).toBeLessThanOrEqual(left[step - 1]?.[tree] ?? 1);
+      for (const [tree, share] of now.entries()) {
+        // Where a leaf has just fallen, the shaded ground behind it may look less like that of the bare tree than the leaf did.
+        const pixel = 1 / pixelsOn((Math.PI / 4) * (near[tree]?.[3] ?? 0) ** 2);
+        expect(share).toBeLessThanOrEqual((left[step - 1]?.[tree] ?? 1) + pixel);
+      }
     }
     const [all, , half] = left as [number[], number[], number[]];
     expect(Math.min(...all)).toBeGreaterThan(0.5);
