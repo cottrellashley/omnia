@@ -32,7 +32,7 @@ These numbers come from the cook. No laptop has measured what the drawing takes.
 - On a ground 60 km wide, whatever is between 80 and 375 m broad is missing from pictures more than 38 km high. It is 2 to 7 pixels broad at that width.
 - A layer that is shown only when somebody asks for it is on the map alone, so it is coarse close by. No recipe has one yet.
 - Between 38 km and 5 km the streets come out one after another, the widest first.
-- The pictures of the cover are 1.25 times as large as the picture. Ground that lies far over the middle of the picture, or under it, needs more of them than that. [D-0251](0251-the-cover-lies-where-the-shown-ground-is.md) says how they hold it.
+- The pictures of the cover are 1.25 times as large as the picture. Ground that lies far over the middle of the picture, or under it, needs more of them than that. [D-0254](0254-the-cover-lies-where-the-shown-ground-is.md) says how they hold it.
 
 ## What it changes
 

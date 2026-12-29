@@ -1,3 +1,4 @@
+import { type ClimateHeld, onGrid } from '../../contract/climate-page.ts';
 import type { Cloud } from '../../contract/clouds.ts';
 import type { ThingEntry, TileEntry } from '../../contract/directory.ts';
 import type { EarlierLooks, LooksLink } from '../../contract/looks.ts';
@@ -52,6 +53,7 @@ export interface Block {
   readonly outsides: ReadonlyMap<PageName, readonly Child[]>;
   /** The coarse looks on dates that the outsides do not tell. */
   readonly looks: ReadonlyMap<PageName, readonly LookEntry[]>;
+  readonly climates: ReadonlyMap<PageName, ClimateHeld>;
   /** The ways down from the states of each material. Nobody has made a sample for these worlds, so none leads anywhere. */
   readonly materials: ReadonlyMap<string, readonly WayDown[]>;
   /** What the directory says of the tiles in one tile. Where it has no page for them, it says nothing. */
@@ -83,6 +85,7 @@ export function blockOf(world: World): Block {
     things: new Map(things),
     outsides: new Map(children),
     looks: new Map(),
+    climates: new Map(world.climates.map((climate) => [climateOf(world, climate.of), onGrid(climate)])),
     materials: new Map(world.materials.map(({ name, names, states }) => [name, waysOf(names, states)])),
     tilesIn(address) {
       const key = wordOf(address);
@@ -252,7 +255,7 @@ export interface Held {
 }
 
 export function knownIn(block: Block, held?: Held): Known {
-  const { world, things, outsides, looks, materials, tilesIn } = block;
+  const { world, things, outsides, looks, climates, materials, tilesIn } = block;
   const { name: release, firstView } = world.release;
   const isHeld = (page: PageName) => held === undefined || held.pages.has(page);
   const has = (address: PageAddress) => held === undefined || held.directory.has(wordOf(address));
@@ -287,8 +290,8 @@ export function knownIn(block: Block, held?: Held): Known {
     outsideFrom: (id) => outsideOn(id)?.page,
     children: (inside) => (isHeld(inside) ? outsides.get(inside) : undefined),
     looks: (page) => (isHeld(page) ? looks.get(page) : undefined),
-    // The climate and the ground that is made by rules have tests of their own, and so has the plate under a place.
-    climate: () => undefined,
+    climate: (page) => (isHeld(page) ? climates.get(page) : undefined),
+    // The ground that is made by rules has tests of its own, and so has the plate under a place.
     knownGround: () => undefined,
     outlines: () => undefined,
     typical: () => undefined,
@@ -476,7 +479,13 @@ function outsideOf(world: World, thing: Thing): Outside {
     ...(growth && growth.sizes.length > 1 && { growth }),
     ...(track && { track: { look: track.look, ...(lines?.life && { life: lines.life }) } }),
     ...(hasChildren && { inside: nameFrom(world.release.name, 'inside', id) }),
+    ...(world.climates.some(({ of }) => of === id) && { climate: climateOf(world, id) }),
   };
+}
+
+/** The page with the climate of a globe. */
+function climateOf({ release }: World, id: Id): PageName {
+  return nameFrom(release.name, 'climate', id);
 }
 
 function ballOutside({ phases, life, tilt }: Body): NonNullable<Outside['body']> {

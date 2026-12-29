@@ -1,4 +1,4 @@
-# D-0251: The pictures of the cover lie where the shown ground is
+# D-0254: The pictures of the cover lie where the shown ground is
 
 - Date: 29 December 2026
 - Status: accepted

@@ -36,6 +36,11 @@ export interface ClimateHeld {
   readonly cells: Uint8Array<ArrayBuffer>;
 }
 
+/** The cells of each map by themselves, as they go to a chip. */
+export function mapsOf({ dates, cells }: ClimateHeld): readonly Uint8Array<ArrayBuffer>[] {
+  return dates.map((_, map) => cells.subarray(map * BYTES_A_MAP, (map + 1) * BYTES_A_MAP));
+}
+
 /** The two maps that a date lies between, by their places, and how far it has gone from the first to the second. */
 export interface MapsAt {
   readonly before: number;

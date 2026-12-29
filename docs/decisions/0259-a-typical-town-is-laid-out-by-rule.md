@@ -15,7 +15,7 @@
 
 **4. A town grows as real ones do.** It is made of quarters. Each has a plan of the time in which the town came there, so an old middle winds and the newer edge is straight. A plot is built on once the town reaches it. From then on one house follows another, each for as long as its sort lasts.
 
-**5. The visitor's own machine makes the pages.** The name of a page carries all that is known of the towns that reach it, for 25 years at a time ([D-0250](0250-ground-that-is-made-where-it-is-seen.md)). At a level of tiles 1.2 km wide a row of houses is one solid. From 305 m on each house stands by itself.
+**5. The visitor's own machine makes the pages.** The name of a page carries all that is known of the towns that reach it, for 25 years at a time ([D-0253](0253-ground-that-is-made-where-it-is-seen.md)). At a level of tiles 1.2 km wide a row of houses is one solid. From 305 m on each house stands by itself.
 
 **6. All of it is typical.** Its evidence says so, and so do its lines in the picture. The recipe comes from general knowledge of the history of building. No source was looked up for a single line of it.
 

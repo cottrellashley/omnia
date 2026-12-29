@@ -1,3 +1,4 @@
+import { mapsOf } from '../../../contract/climate-page.ts';
 import { isMade } from '../../../contract/made.ts';
 import type { PageName } from '../../../contract/pages.ts';
 import { buildDrawing, type Drawing, type Held, type Pools } from '../../../engine/draw/draw.ts';
@@ -52,7 +53,7 @@ export async function openDrawer(
   const context = canvas.getContext('webgpu') as GPUCanvasContext;
   context.configure({ device: chip.device, format, viewFormats: [shownAs(format)], alphaMode: 'opaque' });
   const drawing = await buildDrawing(chip, {
-    slots: { tiles: 1024, looks: 4096, pictures: 512, heights: 128, stays: 192 },
+    slots: { tiles: 1024, looks: 4096, pictures: 512, climates: 48, heights: 128, stays: 192 },
     format,
     first: canvas,
     ...others,
@@ -82,6 +83,7 @@ export async function openDrawer(
         tile: first,
         picture: first,
         look: (page, grid) => here.get(page)?.slots[grid],
+        climate: (page, map) => here.get(page)?.slots[map],
         heights: first,
         stays: first,
         faces: (page) => here.get(page)?.stays,
@@ -117,7 +119,7 @@ async function fileOf(page: PageName): Promise<Uint8Array<ArrayBuffer>> {
 /** Writes what a page holds into the pools of the chip, and says where it stands there. */
 function written(
   page: CookedPage,
-  { tiles, pictures, looks, heights, stays, faces, solids }: Pools,
+  { tiles, pictures, looks, climates, heights, stays, faces, solids }: Pools,
   room: (from: Slots, many: number) => readonly number[],
 ): OnChip | undefined {
   const into = (from: Slots, many = 1) => ({ from, slots: room(from, many) });
@@ -141,6 +143,12 @@ function written(
   if ('grids' in page) {
     const put = into(looks.pool.slots, page.grids.length);
     for (const [at, grid] of page.grids.entries()) looks.pool.write(put.slots[at] as number, grid);
+    return put;
+  }
+  if ('climate' in page) {
+    const maps = mapsOf(page.climate);
+    const put = into(climates.slots, maps.length);
+    for (const [at, map] of maps.entries()) climates.write(put.slots[at] as number, map);
     return put;
   }
   if (!('buildings' in page)) return undefined;
@@ -190,6 +198,7 @@ function* pagesIn({ globes, things, lands, stays, samples }: Plan): Generator<Pa
   }
   for (const { ball } of things) {
     for (const { faces } of ball?.layers ?? []) yield* faces.flatMap((face) => pages(face));
+    if (ball?.climate) yield ball.climate.page;
     if (ball?.coarse) yield ball.coarse.page;
   }
   for (const { tiles } of lands) yield* tiles.flatMap(({ heights }) => (heights ? [heights.page] : []));

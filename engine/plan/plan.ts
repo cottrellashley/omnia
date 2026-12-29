@@ -1,3 +1,4 @@
+import type { MapsAt } from '../../contract/climate-page.ts';
 import type { Cloud } from '../../contract/clouds.ts';
 import type { Shares } from '../../contract/coarse-pictures.ts';
 import type { Cell, Rule } from '../../contract/members.ts';
@@ -236,6 +237,11 @@ export interface Ball {
   readonly coarse?: CoarseSeen;
   /** What all of that ground throws back on the whole, and how far it has come in by the date. */
   readonly tone?: { readonly shares: Shares; readonly come: number };
+  /**
+   * The climate that its land takes its colours from. It is left out while its page is not held, and where no layer of a map
+   * lies open, because a picture of the ground has colours of its own.
+   */
+  readonly climate?: ClimateSeen;
 }
 
 /** The coarse picture of the ground of a ball, by its place in the page of the parent. */
@@ -243,6 +249,13 @@ export interface CoarseSeen {
   readonly page: PageName;
   readonly grid: number;
   /** How far the picture of the ground has come in by the date: more than 0, and up to 1. */
+  readonly come: number;
+}
+
+/** The climate of a globe at a date: the page that holds it, and the two maps there that the date lies between. */
+export interface ClimateSeen extends MapsAt {
+  readonly page: PageName;
+  /** How far it has come out, from 0 to 1. That is less than 1 for a moment where its page came late. */
   readonly come: number;
 }
 
