@@ -1,0 +1,73 @@
+// town3d.ts <root> <rules.yaml> <into folder> "<region>|<coldest,warmest,rain>|<year:reach,...>|<year>|<half width in m>|<cover:look:colour...>"
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+const [root, file, into, told] = process.argv.slice(2) as [string, string, string, string];
+const at = (path: string) => pathToFileURL(`${root}/${path}`).href;
+const { parse, stringify } = (await import(pathToFileURL(`${root}/node_modules/yaml/dist/index.js`).href) as any).default;
+const { terms } = await import(at('contract/release.ts'));
+const { read } = await import(at('contract/reading.ts'));
+const { typicalTowns } = await import(at('contract/towns.ts'));
+const { townOf, suitedIn } = await import(at('kit/templates/typical/town/town.ts'));
+const { laidOut } = await import(at('kit/templates/typical/town/plan.ts'));
+const { housesIn } = await import(at('kit/templates/typical/town/houses.ts'));
+const { laidInTown } = await import(at('kit/templates/typical/town/streets.ts'));
+const release = parse(readFileSync(`${root}/content/cosmos/release.yaml`, 'utf8').split('\n---')[0]);
+const said = read(terms, release);
+const raw = parse(readFileSync(file, 'utf8'));
+const ruled = read(typicalTowns(said.value), raw);
+if (ruled.faults) { console.log(JSON.stringify(ruled.faults, null, 1)); process.exit(1); }
+const rules = ruled.value;
+const styles = new Map(rules.styles.map((s: any) => [s.name, s]));
+const day = (year: number) => (year - 2000) * 365.2425;
+const [region, climate, grew, year, half, ground = 'soil'] = told.split('|') as string[];
+const [coldest, warmest, rain] = climate!.split(',').map(Number);
+const of = { at: [20, 30], grew: grew!.split(',').map((g) => g.split(':').map(Number)).map(([y, r]) => [day(y!), r]), chance: 0.317, region, climate: { coldest, warmest, rain } } as any;
+const far = Number(half);
+const laid = laidOut(townOf(of, 6371000), rules.plans);
+const when = { from: day(Number(year)), to: day(Number(year)) + 1 };
+const box = { left: -far, right: far, low: -far, high: far };
+const r = (n: number) => Math.round(n * 100) / 100;
+const ring = (line: any) => line.map(([x, y]: any) => [r(x), r(y)]);
+const buildings: any[] = [];
+const suited = suitedIn(rules.houses, of);
+const used = new Set<string>();
+for (const quarter of laid.quartersIn(box)) for (const block of quarter.blocks) {
+  if (block.isSquare) continue;
+  for (const house of housesIn(laid.town, quarter, block, suited, styles, when)) {
+    const [x, y] = house.middle;
+    if (Math.abs(x) > far - 30 || Math.abs(y) > far - 30) continue;
+    used.add(house.of.style);
+    const { colours, roofColours } = house.of;
+    const pick = (all: any, n: number) => all && all[Math.floor(all.length * (((house.seed * (n + 3)) % 9973 + 9973) % 9973) / 9973)];
+    const [wall, over] = [pick(colours, 1), pick(roofColours, 2)];
+    let along = Math.atan2(house.ridge[0], house.ridge[1]) * 180 / Math.PI; if (along < 0) along += 360; if (along >= 359.99) along = 0;
+    const shape = (styles.get(house.of.style) as any).roof.shape;
+    buildings.push({ style: house.of.style, outline: ring(house.outline), ...(house.yard && { yards: [ring(house.yard)] }), height: r(house.height), ...(shape === 'gabled' || shape === 'hipped' ? { along: r(along) } : {}), ...(wall && { 'wall colour': wall }), ...(over && { 'roof colour': over }) });
+  }
+}
+const COVERS: Record<string, any> = { paving: { look: 'paving', material: 'granite' }, asphalt: { look: 'asphalt', material: 'asphalt' }, grass: { look: 'grass', material: 'turf' }, 'trodden earth': { look: 'soil', material: 'earth' } };
+const layers: any[] = [{ name: 'ground', look: ground, material: 'earth', shapes: [{ outline: [[-far * 1.45, -far * 1.45], [far * 1.45, -far * 1.45], [far * 1.45, far * 1.45], [-far * 1.45, far * 1.45]] }] }];
+const byOn = new Map<string, any[]>();
+for (const one of laidInTown(rules, laid, { box, day: when.from, least: 0.5 })) {
+  const key = `${one.on} ${one.cover}`;
+  const all = byOn.get(key) ?? []; byOn.set(key, all);
+  all.push(one.width === undefined ? { outline: ring(one.line) } : { along: ring(one.line), width: r(one.width) });
+}
+for (const [key, shapes] of [...byOn].sort()) { const cover = key.slice(2); layers.push({ name: `${cover} ${key[0]}`, ...(COVERS[cover] ?? { look: 'soil', material: 'earth' }), shapes }); }
+const own = 'made up';
+const evidence = [{ source: 'block:towns/made-up', sure: own }];
+const parts: any[] = [
+  { release: 'towns', calendar: { name: 'gregorian', 'day zero': '1970-01-01' }, present: '2026-01-01', ruler: { smallest: 1.6e-35, largest: 1e12 }, account: 'measured', with: ['content/matter'], 'first view': { chosen: 'block:towns/ball', angles: { stars: [20, 30], ground: [20, 30] }, date: '2026-01-01', width: Number(half) } },
+  { source: 'block:towns/made-up', title: 'A town', licence: 'None', credit: 'Omnia' },
+  { thing: 'block:towns/space', names: [{ name: 'Space', language: 'en' }], life: { start: '1970-01-01' }, reach: 1e11, rank: 100, evidence },
+  { thing: 'block:towns/lamp', names: [{ name: 'The lamp', language: 'en' }], life: { start: '1970-01-01' }, parent: 'block:towns/space', place: { point: [7.94e10, -7.7e9, -4.64e9] }, rank: 95, evidence },
+  { part: 'body', of: 'block:towns/lamp', phases: [{ radius: 5e8, look: 'star', material: 'star stuff', light: { watts: 1.09e26, kelvin: 5800 } }], evidence },
+  { thing: 'block:towns/ball', names: [{ name: 'A ball', language: 'en' }], life: { start: '1970-01-01' }, parent: 'block:towns/space', place: { point: [0, 0, 0] }, rank: 90, evidence },
+  { part: 'body', of: 'block:towns/ball', phases: [{ radius: 6.371e6, look: 'heights', material: 'granite' }], evidence },
+  { thing: 'block:towns/town', names: [{ name: 'A town', language: 'en' }], life: { start: '1970-01-01' }, parent: 'block:towns/ball', place: { ground: [20, 30], height: 20 }, reach: 200, rank: 80, evidence },
+  { part: 'ground', of: 'block:towns/town', across: far * 4.4, detail: 1, heights: { apart: far * 4.4 / 8, rows: Array.from({ length: 9 }, () => Array.from({ length: 9 }, () => 20)) }, layers, styles: raw.styles.filter((s: any) => used.has(s.name)), buildings, evidence },
+  { material: 'star stuff', names: [{ name: 'Star stuff', language: 'en' }], states: [{ state: 'hot' }], evidence },
+];
+mkdirSync(into, { recursive: true });
+writeFileSync(`${into}/release.yaml`, parts.map((p) => stringify(p, { lineWidth: 0 })).join('\n---\n'));
+console.log(buildings.length, 'houses', [...byOn].map(([k, v]) => `${k}: ${v.length}`).join(', '));
