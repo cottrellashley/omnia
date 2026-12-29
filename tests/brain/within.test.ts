@@ -273,6 +273,18 @@ describe('whatever lies under the middle of the picture', { timeout: 60_000 }, (
     expect(last).toBe(0);
   });
 
+  test('the sample takes the colour of its wall along, and a pavement tells none', () => {
+    const cutFrom = (place: Offset, height: number) => {
+      return planOf(known, over(place, height, 0.05), WINDOW).samples?.samples[0]?.cutFrom;
+    };
+    // The kit draws such a wall in #a97a60. That is as much red, green and blue light. A page keeps red and blue in 32 steps.
+    const { colour, wash } = cutFrom([-50, 0], 25) ?? {};
+    for (const [at, light] of [0.397, 0.195, 0.117].entries())
+      expect(Math.abs((colour?.[at] ?? 0) - light)).toBeLessThan(0.025);
+    expect(wash).toBe('#9e6e5c');
+    expect(cutFrom([0, -30], 20)).toEqual({ wash: expect.any(String) });
+  });
+
   test.each<[string, Offset, number]>([
     ['a path of which nobody says it', [-50, -60], 20],
     ['tin, out of which nobody has cut a sample', [-95, 40], 23.5],
