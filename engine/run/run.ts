@@ -6,6 +6,7 @@ import { isChanging } from '../brain/clock.ts';
 import { phaseFor, runOn } from './beat.ts';
 import { runningNow } from './going.ts';
 import { everyPicture, type PictureTime } from './loop.ts';
+import { isDistant, onlyWhole } from './navigation.ts';
 import { type Painting, paintedIn, painting } from './painting.ts';
 import type { Held, Parts } from './parts.ts';
 import { nextVisit, type Visit } from './visit.ts';
@@ -86,8 +87,12 @@ function runVisit(
 
   /** Answers whoever looks for a name, and says whether it could. It changes nothing, so no view follows from it. */
   function hasAnswered({ action: { find: typed }, number }: Asked<Search>): boolean {
-    const found = parts.found(typed);
-    if (found) tell({ found, typed, number });
+    const navigation = parts.release?.navigation;
+    const found = navigation && visit.view && onlyWhole(navigation, visit.view) ? [] : parts.found(typed);
+    if (found) {
+      const open = navigation ? found.filter(({ at }) => !isDistant(navigation, at)) : found;
+      tell({ found: open, typed, number });
+    }
     return found !== undefined;
   }
 
@@ -153,6 +158,12 @@ function runVisit(
       if (isAsked || settled !== shown?.settled) {
         const lineOfTime = moves.timeAt(view);
         const surface = held !== 'not here yet' && parts.surface;
+        const { navigation } = release;
+        const whole = onlyWhole(navigation, view);
+        const available = ({ thing }: { readonly thing: string }) =>
+          whole ? thing === navigation?.root : !isDistant(navigation, thing);
+        const names = parts.names ?? [];
+        const around = moves.aroundAt(view);
         notice = {
           picture: next.visit.picture,
           view,
@@ -160,9 +171,9 @@ function runVisit(
           chosen: moves.aboutAt(view),
           pace: moves.paceOf(view),
           settled,
-          names: parts.names ?? [],
+          names: navigation ? names.filter(available) : names,
           ...(surface && { surface }),
-          around: moves.aroundAt(view),
+          around: navigation ? around.filter(available) : around,
           ...(lineOfTime && { time: lineOfTime }),
           done: next.done,
         };

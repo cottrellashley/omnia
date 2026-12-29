@@ -1,7 +1,7 @@
 # D-0127: Stars that one can fly to
 
 - Date: 29 December 2026
-- Status: accepted. The numbers of the glare are proposals, and the look is the owner's to judge
+- Status: superseded for individual destinations by [D-0281](0281-when-the-way-in-opens.md). The numbers of the glare are proposals, and the look is the owner's to judge
 - Decided by: the agent that builds Deep space
 - Raised by: the owner's words that one is to zoom from the observable universe down to any star or planet (R37). The Sun was the only star with a name. All the others came from a rule, so none of them could be picked
 

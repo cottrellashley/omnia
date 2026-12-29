@@ -1,10 +1,11 @@
 import { describe, expect, test } from 'vitest';
 import type { Id } from '../../contract/names.ts';
+import type { Outside } from '../../contract/outside.ts';
 import { compareDates, type ExactDate } from '../../contract/time/dates.ts';
 import type { View } from '../../contract/view.ts';
 import type { World } from '../../contract/world.ts';
 import { widened } from '../../engine/brain/moves.ts';
-import { wideOn, widestOn } from '../../engine/brain/whole.ts';
+import { roomFor, wideOn, widestOn } from '../../engine/brain/whole.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import { HAND } from '../oracles/by-hand.ts';
 import { largestSize, ownWidth, sizeAt, widestOn as slowly, wideWith } from '../oracles/growth.ts';
@@ -170,4 +171,27 @@ test('where the recipe gives the whole no size, the ruler ends where the release
     expect(wideOn(known, view, start)).toEqual({ width: 3 });
     expect(wideOn(known, { ...view, width: 1e9 }, present)).toEqual({ width: ruler.largest });
   }
+});
+
+test('the ruler scans a long history once and forgets it when the history is replaced', () => {
+  let reads = 0;
+  const date = (day: number) => ({ day, nanoseconds: 0 });
+  const sizes = Array.from({ length: 16385 }, (_, i) => ({
+    date: { date: date(i) },
+    get metres() {
+      reads++;
+      return 1 + i;
+    },
+  }));
+  const whole = {
+    life: { start: { date: date(0) } },
+    growth: { grows: 'evenly', sizes },
+  } as unknown as Outside;
+  const first = roomFor(whole, date(0));
+  reads = 0;
+  for (let day = 1024; day <= 16384; day += 1024) expect(roomFor(whole, date(day))).toBe(1 + day);
+  expect(reads).toBeLessThan(64);
+  const next = { ...whole, growth: { grows: 'evenly' as const, sizes: [{ metres: 1 }] } };
+  expect(roomFor(next, date(0))).toBe(1);
+  expect(first).toBeGreaterThan(1);
 });

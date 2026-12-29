@@ -16,7 +16,7 @@ import {
 import { compareDates, type ExactDate, inNanoseconds, spanBetween } from './time/dates.ts';
 import type { DateWithDoubt } from './time/given.ts';
 import type { Dating } from './time/life.ts';
-import { notchAt } from './time/notches.ts';
+import { lastReached } from './time/notches.ts';
 import { dateOf, eachIsLater, eachSaysWhen, type When, whenIn } from './time/when.ts';
 
 /** How large something is on each date of its life. */
@@ -130,16 +130,20 @@ function isIdle(growth: Growth, at: number): boolean {
 
 /** The largest of the sizes that a recipe gives. */
 export function largestOf({ sizes }: Growth): number {
-  return Math.max(...sizes.map(({ metres }) => metres));
+  return sizes.reduce((largest, size) => Math.max(largest, size.metres), Number.NEGATIVE_INFINITY);
 }
 
 /** How large something is at a date, where its life starts at another. */
 export function reachAt(growth: Growth, start: ExactDate, date: ExactDate): number {
   const { sizes } = growth;
-  const dates = sizes.map((size) => size.date?.date ?? start);
-  const at = Math.max(0, notchAt(dates, date));
-  const [{ metres }, next] = [sizes[at], sizes[at + 1]] as [Size, Size?];
-  const [from, to] = [dates[at], dates[at + 1]] as [ExactDate, ExactDate?];
+  // Search the prepared sizes directly. Only the first size may leave its date to the start.
+  const reached = lastReached(sizes, (size) => compareDates(size.date?.date ?? start, date) <= 0);
+  const at = Math.max(0, reached);
+  const own = sizes[at] as Size;
+  const next = sizes[at + 1];
+  const { metres } = own;
+  const from = own.date?.date ?? start;
+  const to = next?.date?.date;
   const grows = growsFrom(growth, at);
   if (!next || !to || grows === 'in steps' || compareDates(date, from) <= 0) return metres;
   const [gone, left] = [timeBetween(from, date), timeBetween(date, to)];
