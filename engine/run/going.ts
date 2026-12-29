@@ -85,7 +85,7 @@ export function glided(going: Going, { aSecond, passed, size, moves }: During): 
 
 /**
  * The same by another run of time, or by none, once its view may be at another pace. A flight goes on, and ends at the date
- * to which that leads.
+ * to which that leads. Where it cannot go on as it was at that pace, another one begins that leads to the same thing.
  */
 export function byRun(
   { run: _, flight: underWay, ...rest }: Going,
@@ -95,8 +95,9 @@ export function byRun(
   const onward = { ...rest, ...(run && { run }) };
   if (!underWay) return onward;
   const { flight, gone } = underWay;
-  const next = moves.flightAtPace(flight, rest.view, gone / flight.seconds, run) ?? flight;
-  return { ...onward, flight: { flight: next, gone } };
+  const next = moves.flightAtPace(flight, rest.view, gone / flight.seconds, run);
+  if (!next) return { ...onward, flight: underWay };
+  return { ...onward, flight: { flight: next.flight, gone: next.gone * next.flight.seconds } };
 }
 
 /**
