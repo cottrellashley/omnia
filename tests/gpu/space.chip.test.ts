@@ -6,7 +6,7 @@ import type { Point as Place } from '../../contract/places.ts';
 import type { Window } from '../../contract/view.ts';
 import { AGAIN } from '../../contract/webs.ts';
 import { depthOf, type Sight, sightOf } from '../../engine/plan/eye.ts';
-import type { Plan, PointSeen } from '../../engine/plan/plan.ts';
+import type { AxesSeen, Plan, PointSeen } from '../../engine/plan/plan.ts';
 import { coreOf, TOGETHER } from '../../engine/plan/space.ts';
 import { POINT_BYTES } from '../../engine/stages/space/points.ts';
 import { THREADS } from '../../engine/stages/space/threads.ts';
@@ -389,6 +389,39 @@ function unstretched(light: number): number {
   return (lifted + Math.sqrt(lifted * lifted + 4 * 0.05 * lifted)) / 2;
 }
 
+/**
+ * How the light of a disc in the middle of a picture goes up and down round it, on rings from half as far out as half of its
+ * light lies to 1.6 times. Each ring counts from its own mean.
+ */
+function wavesIn(lights: readonly number[], [x, y]: AxesSeen, half: number): readonly number[] {
+  const { across, down } = SMALL;
+  const lightAt = (out: number, round: number) => {
+    const [right, up, toward] = [0, 1, 2].map((side) => {
+      return out * (Math.cos(round) * (x[side] as number) + Math.sin(round) * (y[side] as number));
+    }) as [number, number, number];
+    const away = 1 - PERSPECTIVE * toward;
+    const column = Math.floor(across / 2 + (right / away) * down);
+    const row = Math.floor(down / 2 - (up / away) * down);
+    // A few pixels together, so that no star stands out.
+    const near = [-1, 0, 1].flatMap((by) => {
+      const start = (row + by) * across + column;
+      return lights.slice(start - 1, start + 2);
+    });
+    return sumOf(near) / near.length;
+  };
+  return [0.5, 0.65, 0.8, 1, 1.25, 1.6].flatMap((times) => {
+    const ring = Array.from({ length: 48 }, (_, at) => lightAt(times * half, (at / 48) * 2 * Math.PI));
+    const mean = sumOf(ring) / ring.length;
+    return ring.map((light) => light / mean - 1);
+  });
+}
+
+/** 1 where two rows of numbers go up and down together, 0 where they have nothing to do with each other. */
+function likeness(one: readonly number[], other: readonly number[]): number {
+  const together = sumOf(one.map((part, at) => part * (other[at] as number)));
+  return together / Math.sqrt(sumOf(one.map((part) => part ** 2)) * sumOf(other.map((part) => part ** 2)));
+}
+
 const NOTHING: SpaceSeen = { strewn: [], points: [], exposure: 1, width: 1e12 };
 
 /** A body a little beside the middle of the picture, as bright as a white star. */
@@ -604,6 +637,40 @@ describe('the picture of space', { timeout: 60_000 }, () => {
     for (const one of seen) lights.push((await drawn(one)).glow);
     expect(Math.min(...lights)).toBeGreaterThan(0);
     expect(Math.max(...lights) / Math.min(...lights)).toBeLessThan(1.08);
+  });
+
+  test('winds a small disc as it does the arms of the whole galaxy, from above and from below', async () => {
+    const [half, width, far] = [2e20, 9e20, 2e23];
+    const arms = { ...ARMS, pitch: 21 };
+    const spread = { disc: { radius: 5e20, half, thick: 4e18, arms } };
+    const galaxy = { swarms: [lights({ seed: 3, count: 1e11, greatest: 100, spread })] };
+    for (const [from, day] of [
+      [[0, 90], 0],
+      [[75, 48], 700],
+      [[200, -50], -3000],
+      [[-40, -85], 1200],
+    ] as const) {
+      const looking = { from, date: { day, nanoseconds: 0 } };
+      const whole = lookAt(galaxy, { ...looking, width }, SMALL);
+      const [small] = lookAt(galaxy, { ...looking, width: far }, SMALL).points;
+      if (!small || !whole.strewn[0]) throw new Error('It is not there.');
+      // The same small disc, from as near as the whole galaxy.
+      const point = { ...small, radius: (small.radius * far) / width };
+      const alone = { ...whole, strewn: [], points: [point] };
+      const { axes } = whole.strewn[0];
+      const [one, other] = [
+        wavesIn(await lightsOf(whole), axes, half / width),
+        wavesIn(await lightsOf(alone), axes, half / width),
+      ];
+      expect(likeness(one, other), `${from}`).toBeGreaterThan(0.6);
+      // Wound the other way, it would lie across them.
+      const mirrored = wavesIn(
+        await lightsOf(alone),
+        [axes[0], axes[1].map((part) => -part) as never, axes[2]],
+        half / width,
+      );
+      expect(likeness(one, mirrored), `${from}`).toBeLessThan(0.3);
+    }
   });
 
   test('leaves the sky dark above an eye that stands within a disc of gas, and shows the band of it', async () => {

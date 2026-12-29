@@ -11,12 +11,14 @@ import {
   NUMBERS_IN_TILE,
   STEPS_A_PIXEL,
 } from '../../contract/grids.ts';
+import { cellsIn, type MapsOfKnown, mapsLaidOut, type WordsOfKnown } from '../../contract/known-ground.ts';
 import type { LayerOutlines } from '../../contract/outlines.ts';
 import type { Child, LookEntry } from '../../contract/outside.ts';
 import { contentIn, directoryIn, layOut, listOf, unpacked } from '../../contract/page-file.ts';
 import {
   type DirectoryHeader,
   hashOf,
+  type KnownGroundHeader,
   type LooksHeader,
   type OutlinesHeader,
   type OutsidesHeader,
@@ -79,6 +81,23 @@ const LAND: LayerOutlines = {
   ],
 };
 
+const KNOWN: KnownGroundHeader = {
+  contract: 0,
+  holds: 'known ground',
+  of: 'block:up/ball',
+  across: { kinds: 6, used: 4, climate: 2 },
+};
+const YEAR = { date: { day: 0, nanoseconds: 0 }, doubt: { days: 0, nanoseconds: 0 } };
+const LATER = { ...YEAR, date: { day: 9, nanoseconds: 0 } };
+const WORDS: WordsOfKnown = {
+  start: YEAR,
+  mixes: [[{ kind: 'sand', share: 1 }]],
+  underIce: 'ice',
+  ice: [{ share: 0.5 }],
+  before: { start: YEAR, step: { days: 9, nanoseconds: 0 }, ice: 0.5 },
+  used: { kinds: ['field', 'town'], notOn: [], dates: [YEAR, LATER] },
+};
+
 /** Of a child only its form matters here, because the reader looks at the hash and not into the list. */
 const CHILD: Child = {
   outside: {
@@ -104,6 +123,8 @@ const ENTRIES: readonly TileEntry[] = [
 
 const whole = randomWholes(23n);
 const grid = (length: number) => Uint8Array.from({ length }, () => whole(0, 255));
+const maps = (many: number, across: number) => Array.from({ length: many }, () => grid(cellsIn(across)));
+const MAPS: MapsOfKnown = { kinds: maps(6, 6), used: maps(4, 4), climate: maps(6, 2) };
 const written = (numbers: Uint8Array, pixels: number) => asDifferences(numbers, acrossGrid(pixels));
 
 test('the numbers of a grid come back out of their differences', () => {
@@ -153,6 +174,10 @@ test('a page of content comes back from its file as it was laid out', async () =
   const outlines = layOut(OUTLINES, [LAND]);
   expect(await contentIn(await hashOf(outlines), await sent(outlines))).toEqual({
     value: { header: OUTLINES, layers: [LAND] },
+  });
+  const knownGround = layOut(KNOWN, [WORDS], mapsLaidOut(WORDS.used, MAPS));
+  expect(await contentIn(await hashOf(knownGround), await sent(knownGround))).toEqual({
+    value: { header: KNOWN, known: { ...WORDS, maps: MAPS } },
   });
 });
 

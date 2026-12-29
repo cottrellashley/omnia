@@ -13,7 +13,8 @@
 
 **There is one brightness for a picture.** A light of so many watts at so many metres has its place on one scale, whether it is a sun, a star, a galaxy or a glowing gas. An eye gets used to what it sees, and the picture does so too: it is as bright as it needs to be to show about 9,000 stars, or 40,000 points of a web ([D-0125](0125-few-bright-and-very-many-faint.md)).
 
-- It follows from where the eye stands and how wide the picture is, and never from which way it looks. So nothing grows brighter while a picture is turned.
+- It follows from where the eye stands, how wide the picture is, and what lies in it or close beside it. What comes in from the side has its say before it shows. So nothing grows brighter with a jerk while a picture is turned.
+- It goes by what fills the picture. What looks small has little say, and each galaxy holds back its own light ([D-0128](0128-a-galaxy-far-off-is-one-small-disc.md)).
 - All swarms count together, but for the small worlds round a star ([D-0126](0126-small-worlds-are-points-that-light-nothing.md)). One that is hardly there at a date, hardly drawn at a width, or has all but melted away, has little say. So the brightness never jumps as one of them comes or goes ([D-0124](0124-a-web-goes-out-quietly.md)).
 - Of a few, a third is shown. Points that are brighter than they need be count for more than one each. So a picture is not drawn too bright for the sake of a few more.
 - A thing that fills the picture with its glow holds the brightness back, so its middle never burns out. The web behind it does not go out with that, and is drawn brighter than its own light.
