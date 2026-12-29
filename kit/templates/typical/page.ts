@@ -27,6 +27,7 @@ import { numberOfGround } from '../../looks/grounds.ts';
 import {
   bytesOfCover,
   MOST_DOUBLED,
+  ownOfCover,
   type PieceOfCover,
   partsOfCover,
   rounded,
@@ -34,7 +35,7 @@ import {
 } from '../cover/packed.ts';
 import { type CoverThere, cornersAcross, coversThere, type NetOfTile, onTile } from './covers.ts';
 import { crowdsIn } from './crowds.ts';
-import { areaOf, outlinesIn } from './outlines.ts';
+import { areaOf, cutsAlong, type Outline, outlinesIn } from './outlines.ts';
 import { placedIn, type StayMade } from './placed.ts';
 import { orderOf, overKinds, SQUARES_OF_NET, sizeOfCovers, widthOf } from './sets.ts';
 import { placeIn } from './surfaces.ts';
@@ -180,10 +181,10 @@ function crowdsOf(ground: GroundToMake, tile: Tile): Iterable<StayMade> {
   return crowdsIn(ground, groundThere(ground, 0), tile);
 }
 
-/** A patch with fewer squares than this in it is too small to draw. */
+/** A patch with fewer squares than this in it is too small to draw. Of one that is cut off nobody knows how large it is. */
 const LEAST_SQUARES = 0.4;
 
-/** The covers of a tile, from the lowest on. They reach over its edge by one square, where the next tile has the same. */
+/** The covers of a tile, from the lowest on. They are cut off at its edge, where those of the next tile go on. */
 function* coversIn(ground: GroundToMake, tile: Tile): Generator<StayMade> {
   const { rules, radius } = ground;
   const square = widthOf(radius, tile.level) / SQUARES_OF_NET;
@@ -192,17 +193,16 @@ function* coversIn(ground: GroundToMake, tile: Tile): Generator<StayMade> {
   const size = stepOfSize(sizeOfCovers(radius, tile.level));
   for (const cover of coversThere(rules, radius, there, net)) {
     const look = numberOfGround(rules.covers[cover.cover]?.look ?? '');
-    const own = Uint8Array.of(look, cover.order % 256, Math.floor(cover.order / 256), 0, 0);
-    for (const line of linesOf(cover, net, radius)) {
-      if (areaOf(line) < LEAST_SQUARES) continue;
-      yield* patchOf({ line }, net, radius, there, { size, own });
+    const own = ownOfCover(look, cover.order);
+    for (const outline of outlinesOf(cover, net, radius)) {
+      if (areaOf(outline.line) < LEAST_SQUARES && !outline.cuts.includes(true)) continue;
+      yield* patchOf(outline, net, radius, there, { size, own });
     }
   }
   for (const { cover, on, ...piece } of coversOfTowns(there, net, radius)) {
     const which = rules.covers.findIndex(({ name }) => name === cover);
     const look = numberOfGround(rules.covers[which]?.look ?? '');
-    const order = orderOf(tile.level, radius, overKinds(on), which);
-    const own = Uint8Array.of(look, order % 256, Math.floor(order / 256), 0, 0);
+    const own = ownOfCover(look, orderOf(tile.level, radius, overKinds(on), which));
     yield* patchOf(piece, net, radius, there, { size, own });
   }
 }
@@ -211,14 +211,18 @@ function* coversIn(ground: GroundToMake, tile: Tile): Generator<StayMade> {
 const LEAST_WIDE = 0.6;
 
 /** What covers the ground of the towns on a tile, told on its net and cut to that. */
-function* coversOfTowns(there: GroundThere, net: NetOfTile, radius: number): Generator<LaidInTown> {
+function* coversOfTowns(
+  there: GroundThere,
+  net: NetOfTile,
+  radius: number,
+): Generator<LaidInTown & PieceOfCover> {
   const { towns } = there;
   const { tile, squares, square } = net;
   const on = onTileOf(tile, radius);
   for (const [nth, laid] of towns?.all.entries() ?? []) {
     const { town } = laid;
     const inNet = (place: Offset) =>
-      on.inTile(town.wayOf(place))?.map((at) => at * squares + 1) as Offset | undefined;
+      on.inTile(town.wayOf(place))?.map((at) => at * squares) as Offset | undefined;
     const isOpen = (place: Offset) => {
       const way = town.wayOf(place);
       const at = on.inTile(way);
@@ -232,23 +236,25 @@ function* coversOfTowns(there: GroundThere, net: NetOfTile, radius: number): Gen
       const told = line.map(inNet);
       if (told.includes(undefined)) continue;
       const corners = told as Offset[];
+      // A street has round ends, and goes over the edge of its tile to where the next tile has it too.
       if (piece.width !== undefined) yield { ...piece, line: corners };
       else {
-        const cut = cutTo(corners, squares + 2);
-        if (cut.length > 2 && areaOf(cut) >= LEAST_SQUARES) yield { ...piece, line: cut };
+        const cut = cutTo(corners, squares);
+        if (areaOf(cut.line) >= LEAST_SQUARES || cut.cuts.includes(true)) yield { ...piece, ...cut };
       }
     }
   }
 }
 
-/** The part of a patch that lies in a square with one corner at 0 and so long a side. */
-function cutTo(line: readonly Offset[], side: number): readonly Offset[] {
+/** The part of a patch that lies in a net with so many squares across, a little over its edge where it is cut there. */
+function cutTo(line: readonly Offset[], squares: number): Outline {
   let left = line;
+  const [first, last] = [-OVER_A_CUT, squares + OVER_A_CUT];
   for (const [axis, sign, end] of [
-    [0, 1, 0],
-    [0, -1, side],
-    [1, 1, 0],
-    [1, -1, side],
+    [0, 1, first],
+    [0, -1, last],
+    [1, 1, first],
+    [1, -1, last],
   ] as const) {
     const inside = (corner: Offset) => sign * (corner[axis] - end);
     if (left.every((corner) => inside(corner) >= 0)) continue;
@@ -258,18 +264,31 @@ function cutTo(line: readonly Offset[], side: number): readonly Offset[] {
       const own = here >= 0 ? [corner] : [];
       if (here >= 0 === there >= 0) return own;
       const share = here / (here - there);
-      return [...own, [corner[0] + share * (next[0] - corner[0]), corner[1] + share * (next[1] - corner[1])]];
+      const other = (1 - axis) as 0 | 1;
+      const crosses = corner[other] + share * (next[other] - corner[other]);
+      return [...own, axis === 0 ? [end, crosses] : [crosses, end]];
     });
   }
-  return left;
+  return { line: left, cuts: cutsAlong(left, first, last) };
 }
 
-function linesOf({ isAllOver, numbers }: CoverThere, net: NetOfTile, radius: number): readonly Offset[][] {
-  return isAllOver ? squaresOver(net, radius) : outlinesIn({ numbers, across: cornersAcross(net) });
+function outlinesOf({ isAllOver, numbers }: CoverThere, net: NetOfTile, radius: number): readonly Outline[] {
+  if (isAllOver) return squaresOver(net, radius);
+  const { squares } = net;
+  const beyond = (at: number) => (at === 0 ? -OVER_A_CUT : at === squares ? squares + OVER_A_CUT : at);
+  return outlinesIn({ numbers, across: cornersAcross(net) }).map(({ line, cuts }) => {
+    return { line: line.map(([x, y]): Offset => [beyond(x), beyond(y)]), cuts };
+  });
 }
+
+/**
+ * Two pieces that meet along a cut each go this far over it, in squares. That is a small part of a pixel. It closes the
+ * cracks that a page would leave there, because it tells each corner in steps.
+ */
+const OVER_A_CUT = 0.01;
 
 function* patchOf(
-  { line, width }: PieceOfCover,
+  { line, width, cuts }: PieceOfCover,
   net: NetOfTile,
   radius: number,
   there: GroundThere,
@@ -280,7 +299,8 @@ function* patchOf(
   const { sheet, ...place } = placedIn(tile, middle, radius);
   const corners = line.map(([x, y]) => sheet.offsetOf(directionIn(tile, onTile(net, x), onTile(net, y))));
   const doubled = doubledFor(corners);
-  const piece = rounded({ line: corners, ...(width !== undefined && { width }) }, doubled);
+  const told = { line: corners, ...(width !== undefined && { width }), ...(cuts && { cuts }) };
+  const piece = rounded(told, doubled);
   if (piece.line.length < (width === undefined ? 3 : 2)) return;
   there.goTo(placeIn(tile, ...middle));
   yield {
@@ -295,20 +315,25 @@ function* patchOf(
 /** Straight sides of a patch that covers everything are no longer than this, in metres, because a globe falls away. */
 const LONGEST_SIDE = 1_500;
 
-/** Squares that cover a tile and a little more, small enough for a globe to be flat under each of them. */
-function squaresOver({ tile, squares }: NetOfTile, radius: number): Offset[][] {
+/** Squares that cover a tile, small enough for a globe to be flat under each of them. */
+function squaresOver({ tile, squares }: NetOfTile, radius: number): Outline[] {
   const many = Math.ceil(widthOf(radius, tile.level) / LONGEST_SIDE);
-  const last = squares + 2;
-  const edge = (at: number) => (at === 0 ? 0 : at === many ? last : 1 + (at / many) * squares);
-  return Array.from({ length: many * many }, (_, at): Offset[] => {
+  return Array.from({ length: many * many }, (_, at): Outline => {
     const [x, y] = [at % many, Math.floor(at / many)];
-    const [left, right, low, high] = [edge(x), edge(x + 1), edge(y), edge(y + 1)];
-    return [
-      [left, low],
-      [right, low],
-      [right, high],
-      [left, high],
+    const [left, low] = [x, y].map((from) => (from / many) * squares - OVER_A_CUT) as [number, number];
+    const [right, high] = [x, y].map((from) => ((from + 1) / many) * squares + OVER_A_CUT) as [
+      number,
+      number,
     ];
+    return {
+      line: [
+        [left, low],
+        [right, low],
+        [right, high],
+        [left, high],
+      ],
+      cuts: [true, true, true, true],
+    };
   });
 }
 

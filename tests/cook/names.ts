@@ -43,6 +43,7 @@ function contentLine(head: ContentHeader): string {
   if (head.holds === 'looks') return `Looks of ${head.of}, map "${head.part}", on earlier dates`;
   if (head.holds === 'outlines') return `Outlines of ${head.of}, map "${head.part}", whole`;
   if (head.holds === 'climate') return `Climate of ${head.of}`;
+  if (head.holds === 'known ground') return `Known ground of ${head.of}`;
   if (head.holds === 'stays')
     return `What stands on ${head.of}, plate "${head.plate}", level ${head.tile.level}`;
   if (head.holds === 'specimen') return `Specimen ${head.of}`;

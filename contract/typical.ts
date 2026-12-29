@@ -150,9 +150,6 @@ const yes: Reader<boolean> = (given) => {
 /** Typical ground as its own recipe tells of it. */
 export type TypicalGroundInRecipe = Omit<TypicalGround, 'towns'>;
 
-/** So many covers a globe can have, and so many of them one kind of ground. Each of them is a layer of its own. */
-export const [MOST_COVERS, MOST_OF_A_KIND] = [32, 4] as const;
-
 export function typicalGround(terms: Terms): Reader<TypicalGroundInRecipe> {
   const thing = record<TypicalThing>({
     name,
@@ -221,10 +218,6 @@ export function typicalGround(terms: Terms): Reader<TypicalGroundInRecipe> {
 /** Refuses a kind that asks for what the record does not have, and a layer that is named twice. */
 function itsOwnNames(ground: TypicalGroundInRecipe, given: Given): TypicalGroundInRecipe {
   const covers = ground.covers.map(({ name }) => name);
-  if (covers.length > MOST_COVERS) {
-    const said = `Here are ${covers.length} covers, and a globe has ${MOST_COVERS} at most. Leave some out, or let two kinds of ground share one.`;
-    say(inside(given, 'covers', MOST_COVERS), said);
-  }
   const sorts = [...new Set(ground.things.map(({ sort }) => sort))];
   const layers = ground.under.flatMap(({ layers }) => layers);
   const twice = repeatIn(layers);
@@ -232,10 +225,6 @@ function itsOwnNames(ground: TypicalGroundInRecipe, given: Given): TypicalGround
     say(inside(given, 'under'), `The layer "${layers[twice]}" stands here twice. Name it once.`);
   for (const [k, { covers: laid, stands }] of ground.kinds.entries()) {
     const at = (...path: (string | number)[]) => inside(given, 'kinds', k, ...path);
-    if (laid.length > MOST_OF_A_KIND) {
-      const said = `One kind of ground has ${MOST_OF_A_KIND} covers at most, and this has ${laid.length}. Leave some out.`;
-      say(at('covers', MOST_OF_A_KIND), said);
-    }
     for (const [c, { cover, share }] of laid.entries()) {
       if (!covers.includes(cover)) {
         say(at('covers', c, 'cover'), `There is no cover "${cover}" here.${perhaps(cover, covers)}`);

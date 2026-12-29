@@ -1,12 +1,14 @@
 import { perhaps } from '../nearest.ts';
+import type { Path } from '../reading.ts';
 import type { Faults, Records } from './records.ts';
 
-/** Typical ground and a climate belong to a globe. */
-export function* onGlobes({ parts, typicalGrounds, climates }: Records): Faults {
+/** Typical ground, a climate and known ground belong to a globe. */
+export function* onGlobes({ parts, typicalGrounds, climates, knownGrounds }: Records): Faults {
   const globes = new Set(parts.flatMap(({ value }) => (value.kind === 'body' ? [value.of] : [])));
   for (const [field, all] of [
     ['typical ground', typicalGrounds],
     ['climate', climates],
+    ['known ground', knownGrounds],
   ] as const) {
     for (const held of all) {
       if (globes.has(held.value.of)) continue;
@@ -57,6 +59,35 @@ export function* underItsMaps({ parts, typicalGrounds }: Records): Faults {
         const said = `No map of "${of}" has a layer "${name}".${perhaps(name, layers)} Correct the name, or leave it out.`;
         yield held.wrong(['under', u, 'layers', at], said);
       }
+    }
+  }
+}
+
+/** Known ground names kinds of typical ground, because only that says what such a ground is like. */
+export function* knownKinds({ typicalGrounds, knownGrounds }: Records): Faults {
+  for (const held of knownGrounds) {
+    const { of, mixes, underIce, used } = held.value;
+    const typical = typicalGrounds.find(({ value }) => value.of === of)?.value;
+    if (!typical) {
+      yield held.wrong(
+        ['known ground'],
+        `No recipe tells the typical ground of "${of}", so nobody knows what its kinds are like. Write one, or leave this out.`,
+      );
+      continue;
+    }
+    const kinds = typical.kinds.map(({ name }) => name);
+    const named: [Path, string][] = [
+      ...mixes.flatMap((mix, m) =>
+        mix.map(({ kind }, at): [Path, string] => [['mixes', m, at, 'kind'], kind]),
+      ),
+      [['under ice'], underIce],
+      ...used.kinds.map((kind, at): [Path, string] => [['used', 'kinds', at], kind]),
+      ...used.notOn.map((kind, at): [Path, string] => [['used', 'not on', at], kind]),
+    ];
+    for (const [at, kind] of named) {
+      if (kinds.includes(kind)) continue;
+      const said = `The typical ground of "${of}" has no kind "${kind}".${perhaps(kind, kinds)} Correct the name, or add the kind there.`;
+      yield held.wrong(at, said);
     }
   }
 }

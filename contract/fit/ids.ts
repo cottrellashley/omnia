@@ -33,6 +33,7 @@ function* namedIn({
   typicalGrounds,
   typicalTowns,
   climates,
+  knownGrounds,
 }: Records): Generator<Named> {
   for (const held of [...sources, ...things, ...happenings, ...specimens])
     yield [held, [], `recipe for "${held.value.id}"`];
@@ -74,6 +75,9 @@ function* namedIn({
   }
   for (const held of climates) {
     yield [held, [], `climate of "${held.value.of}"`, 'and give all its maps in it'];
+  }
+  for (const held of knownGrounds) {
+    yield [held, [], `known ground of "${held.value.of}"`, 'and give all its maps in it'];
   }
   for (const held of journeys) yield [held, [], `journey "${held.value.name}"`];
 }

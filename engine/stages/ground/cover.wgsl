@@ -83,7 +83,7 @@ fn lay(@builtin(vertex_index) corner: u32, @builtin(instance_index) at: u32) -> 
   let ahead = (ends - starts) / long;
   let wide = f32(row.z & 0xfff) / 16;
   piece.stretch = vec4f(long, wide, f32(row.z >> 12) / 16, f32(row.w >> 13) / 16);
-  let reach = wide / 2 + outside_of(piece.look) + SOFT * piece.pixel;
+  let reach = wide / 2 + outside_of(piece.look) + SOFT * piece.pixel / eye.cover_fine;
   let share = vec2f(vec2u(corner, corner >> 1) & vec2u(1));
   piece.own = vec2f(mix(-reach, long + reach, share.x), mix(-reach, reach, share.y));
   return put(piece, starts + piece.own.x * ahead + piece.own.y * vec2f(-ahead.y, ahead.x), stay, which);
@@ -107,7 +107,7 @@ fn lay_rim(@builtin(vertex_index) corner: u32, @builtin(instance_index) of_side:
   if long == 0 { return Piece(); }
   let ahead = (ends - starts) / long;
   piece.stretch = vec4f(long, 0, 0, 0);
-  let reach = outside_of(piece.look) + SOFT * piece.pixel;
+  let reach = outside_of(piece.look) + SOFT * piece.pixel / eye.cover_fine;
   let share = vec2f(vec2u(corner, corner >> 1) & vec2u(1));
   // The patch lies to the left of its outline.
   piece.own = vec2f(mix(-reach, long + reach, share.x), mix(-reach, 0.5 * piece.pixel, share.y));
@@ -165,8 +165,7 @@ fn put(piece: Piece, place: vec2f, stay: Stay, which: u32) -> Piece {
   put.place = place;
   put.lamps = patterns[which].lamps;
   put.on_ground = patterns[which].near + along_the_cube(point - page.near, page) / page.metre;
-  let lands = in_picture(point, eye);
-  put.at = vec4f(lands.xy / COVER_REACHES, 0.5 * lands.w, lands.w);
+  put.at = onto_cover(in_picture(point, eye), eye);
   return put;
 }
 
@@ -231,7 +230,7 @@ struct Kept {
 @vertex
 fn whole(@builtin(vertex_index) corner: u32) -> Kept {
   let at = vec2f(vec2u(corner << 1, corner) & vec2u(2)) * 2 - 1;
-  return Kept(vec4f(at, 0, 1), at * COVER_REACHES * eye.reach);
+  return Kept(vec4f(at, 0, 1), held_by_cover(at, eye));
 }
 
 @fragment

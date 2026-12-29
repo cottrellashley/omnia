@@ -9,6 +9,7 @@ import type { Swarm } from '../../contract/swarms.ts';
 import type { Tile } from '../../contract/tiles.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import type { Frame, Window } from '../../contract/view.ts';
+import type { Box } from './eye.ts';
 import type { RingsSeen } from './rings.ts';
 import type { SamplesSeen } from './samples.ts';
 
@@ -381,9 +382,9 @@ export interface Shown {
     readonly gone: number;
     /**
      * Where each spot goes over on a date of its own, which the first of the two tells. That one is so many levels coarser
-     * than the other.
+     * than the other. Or only the shores go over so, and the other one tells the colours on all dates.
      */
-    readonly bySpot?: { readonly coarser: number };
+    readonly bySpot?: { readonly coarser: number; readonly shoresAlone?: true };
   };
 }
 
@@ -408,6 +409,11 @@ export interface LandSeen {
   readonly under: number;
   /** How high its lowest and its highest places lie over the ball. */
   readonly between: readonly [low: number, high: number];
+  /**
+   * Where all of it that the picture shows would lie on level ground that is as high as the middle of the picture. High
+   * ground is seen further up than that, and low ground further down.
+   */
+  readonly shown: Box;
   /** Where it ends. */
   readonly rim: RimSeen;
   /** All of one level, from the middle of the picture outward. */
@@ -518,6 +524,11 @@ export interface StaysPageSeen {
    * shows its last instant or its first.
    */
   readonly instead?: readonly PageName[];
+  /**
+   * Said of the covers of a ground that is made by rules. They lie right beneath the others of their level of tiles, because
+   * the picture shows them only until those have come out over them.
+   */
+  readonly isBeneath?: true;
   /**
    * A place in the tile, in whole steps of the page, and where it lies in the picture. It lies as near to the middle of
    * the picture as the tile does. All else in the page is worked out from here, so it is exact where it is seen.
@@ -672,10 +683,15 @@ export interface RestsOn {
   /** The pages of the directory. */
   readonly directory: readonly PageAddress[];
   /**
-   * The pages of content: the outsides, the coarse looks, the climates, the tiles that are drawn, the heights, what
-   * stands on the ground, and the samples of matter.
+   * The pages of content: the outsides, the coarse looks, the climates, the known ground, the tiles that are drawn, the
+   * heights, what stands on the ground, and the samples of matter.
    */
   readonly pages: readonly PageName[];
+  /**
+   * Of the ground that is made by rules, the page that shows for each tile now. The next picture may want another one of
+   * the same tile, and then this one stands in for that.
+   */
+  readonly made?: ReadonlyMap<string, PageName>;
 }
 
 /** A page that is not held: one of the directory, by its address, or one of content, by its name. */
@@ -684,6 +700,10 @@ export type Need =
   | { readonly outsides: PageName }
   | { readonly looks: PageName }
   | { readonly climate: PageName }
+  | { readonly knownGround: PageName }
+  | { readonly outlines: PageName }
+  | { readonly typical: PageName }
+  | { readonly here: PageName }
   | { readonly tile: PageName; readonly bytes: number }
   | { readonly picture: PageName; readonly bytes: number }
   | { readonly heights: PageName; readonly bytes: number }

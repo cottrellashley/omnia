@@ -1,3 +1,4 @@
+import type { CellsAcross } from './known-ground.ts';
 import { type Id, id } from './names.ts';
 import type { HeightsLevels, Substance } from './outside.ts';
 import { list, name, number, oneOf, optional, type Reader, record, refuse, under, words } from './reading.ts';
@@ -47,6 +48,7 @@ export type ContentHeader =
   | LooksHeader
   | OutlinesHeader
   | ClimateHeader
+  | KnownGroundHeader
   | StaysHeader
   | SpecimenHeader
   | TypicalHeader;
@@ -135,6 +137,15 @@ export interface ClimateHeader {
   readonly entries: number;
 }
 
+/** The head of a page that says which kinds of ground lay where on a globe, for all dates. `known-ground.ts` says how. */
+export interface KnownGroundHeader {
+  readonly contract: typeof VERSION;
+  readonly holds: 'known ground';
+  readonly of: Id;
+  /** How many cells lie across its maps. */
+  readonly across: CellsAcross;
+}
+
 /** The head of a page that holds some of what stands on the ground, each with its years. `lives.ts` says how. */
 export interface StaysHeader {
   readonly contract: typeof VERSION;
@@ -197,9 +208,9 @@ export interface TypicalHeader {
   /** The layers of its maps that say what is there, by their names. */
   readonly layers: readonly string[];
   readonly heights: HeightsLevels;
-  /** Under which levels all that lies and stands on it is kept, from the coarsest on. */
-  readonly sets: readonly TypicalSet[];
-  /** What each of its covers is made of, in the order of the rules. */
+  /** Under which levels its covers are told, and what stands on it is kept, each from the coarsest on. */
+  readonly levels: Readonly<Record<'covers' | 'crowds', readonly TypicalSet[]>>;
+  /** What each of its covers is made of, in the order of the rules. `coverOfLayer` finds the one that a layer shows. */
   readonly covers: readonly Substance[];
   /** What the parts of all that stands on it are made of, such as the leaves of a tree. */
   readonly parts: readonly PartOnPage[];
@@ -223,6 +234,8 @@ export interface TypicalSet {
   /** The size in metres of the largest of it, and how far any of it reaches out of its tile. */
   readonly largest: number;
   readonly reach: number;
+  /** Said of what stands in for others that are kept as so many metres large, as a page of the directory says it. */
+  readonly standsFor?: number;
 }
 
 const contentSort = oneOf(
@@ -233,6 +246,7 @@ const contentSort = oneOf(
   'looks',
   'outlines',
   'climate',
+  'known ground',
   'stays',
   'specimen',
   'typical',
@@ -299,6 +313,13 @@ const climateHeader = record<ClimateHeader>({
   entries: count,
 });
 
+const knownGroundHeader = record<KnownGroundHeader>({
+  contract: version,
+  holds: oneOf('known ground'),
+  of: id,
+  across: record<CellsAcross>({ kinds: count, used: count, climate: count }),
+});
+
 const stayOfThing = record<StayOfThing>({ row: count, id });
 
 const staysHeader = record<StaysHeader>({
@@ -328,6 +349,13 @@ const specimenHeader = record<SpecimenHeader>({
   cells: count,
 });
 
+const typicalSet = record<TypicalSet>({
+  level: count,
+  largest: number('metres, more than 0', (length) => length > 0),
+  reach: number('metres, 0 or more', (length) => length >= 0),
+  standsFor: optional(number('metres, more than 0', (length) => length > 0)),
+});
+
 const typicalHeader = record<TypicalHeader>({
   contract: version,
   holds: oneOf('typical'),
@@ -342,14 +370,7 @@ const typicalHeader = record<TypicalHeader>({
     lowest: number('metres', Number.isFinite),
     highest: number('metres', Number.isFinite),
   }),
-  sets: list(
-    record<TypicalSet>({
-      level: count,
-      largest: number('metres, more than 0', (length) => length > 0),
-      reach: number('metres, 0 or more', (length) => length >= 0),
-    }),
-    0,
-  ),
+  levels: record<TypicalHeader['levels']>({ covers: list(typicalSet, 0), crowds: list(typicalSet, 0) }),
   covers: list(record<Substance>({ material: name, state: optional(name) }), 0),
   parts: list(record<PartOnPage>({ name, material: name, state: optional(name) }), 0),
 });
@@ -362,6 +383,7 @@ const contentHeaders = {
   looks: looksHeader,
   outlines: outlinesHeader,
   climate: climateHeader,
+  'known ground': knownGroundHeader,
   stays: staysHeader,
   specimen: specimenHeader,
   typical: typicalHeader,

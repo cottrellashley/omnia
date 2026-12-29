@@ -17,6 +17,19 @@ export interface Sight {
   readonly inked: number;
   /** How many of the windows and lamps are lit: 0 by day, and 1 by night. Without this, none is. */
   readonly lit?: number;
+  /** Where the pictures of what covers the ground lie. Without this they lie round the middle of the picture. */
+  readonly cover?: CoverSeen;
+}
+
+/**
+ * How the pictures of what covers the ground lie over a picture. They hold that ground as if all of it were level, and as
+ * high as the middle of the picture.
+ */
+export interface CoverSeen {
+  /** How far over the middle of the picture their own middle lies, in widths. */
+  readonly up: number;
+  /** How fine they are up and down, against the picture. It is less than 1 where they would else be too low. */
+  readonly fine: number;
 }
 
 /** The sight of a plan, drawn in so many pixels. */
@@ -77,12 +90,15 @@ export function nearestOver({ centre, things }: Plan, { reach }: Sight, high: nu
 
 /** The numbers of a sight as the chip reads them. Something in the picture lies so far before its middle. */
 export function numbersOf(
-  { reach, pixels, perspective, drawn, inked, lit = 0 }: Sight,
+  { reach, pixels, perspective, drawn, inked, lit = 0, cover = IN_THE_MIDDLE }: Sight,
   nearest = 0,
 ): Float32Array<ArrayBuffer> {
   const depths = depthsFor(perspective, nearest);
-  return new Float32Array([...reach, ...pixels, ...depths, perspective, drawn, inked, lit, 0, 0]);
+  const { up, fine } = cover;
+  return new Float32Array([...reach, ...pixels, ...depths, perspective, drawn, inked, lit, up, fine]);
 }
+
+const IN_THE_MIDDLE: CoverSeen = { up: 0, fine: 1 };
 
 /** How deep the picture holds its own middle, and how fast that grows toward the eye. */
 function depthsFor(perspective: number, nearest = 0): readonly [middle: number, grows: number] {

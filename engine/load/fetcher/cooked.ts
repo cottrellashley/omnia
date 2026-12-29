@@ -9,7 +9,7 @@ import { coverForChip, type LayerOnPage } from '../../../kit/templates/cover/chi
 import { BYTES_A_ROW, type CrowdsOnPage, crowdsForChip } from '../../../kit/templates/crowd/chip.ts';
 import { type Reaches, reachesIn } from '../../../kit/templates/reaches.ts';
 import type { Form, Opened } from './fetcher.ts';
-import { made } from './making.ts';
+import { toMake } from './making.ts';
 import { PageFailed } from './source.ts';
 
 /**
@@ -44,8 +44,9 @@ export const cookedForm: Form<CookedPage> = {
   async content(file, name) {
     return handed(withFaces(await opened(file, name)));
   },
-  async made(name, bring) {
-    return handed(withFaces(await made(name, async (page) => opened(await bring(page), page))));
+  async toMake(name, bring) {
+    const make = await toMake(name, async (page) => opened(await bring(page), page));
+    return () => handed(withFaces(make()));
   },
   async directory(file, address) {
     const page = sound(await unpacked(file));
@@ -130,6 +131,7 @@ function besidesTheChip(
 ): readonly ArrayBufferView<ArrayBuffer>[] {
   if ('stays' in content) return [content.stays.shapes, ...Object.values(content.reaches)];
   if ('climate' in content) return [content.climate.cells];
+  if ('known' in content) return Object.values(content.known.maps).flat();
   return 'specimen' in content ? [content.specimen.rows] : [];
 }
 

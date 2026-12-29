@@ -222,7 +222,13 @@ struct Before {
   seen_from: vec2f,
   // How large a pixel of the usual look is, in pixels of that tile.
   finer: f32,
+  // Whether only its shores count. Then the colours are those of the look that it lies over.
+  shores_alone: bool,
 }
+
+// What `gone` of a part begins at where each spot goes over by itself, and where only the shores do.
+const BY_SPOT = 1.0;
+const SHORES_ALONE = 3.0;
 
 // Adds one of the things that a tile is drawn from. While that goes over into another picture of the same ground, it is a
 // share of each. Where each spot goes over by itself, the usual look is drawn, and at each spot what is left of the ground
@@ -240,10 +246,13 @@ fn add_part(
   let coarser = part.coarser & 0xffff;
   let place = over_tile(on, first, coarser);
   var before = Before();
-  if part.gone >= 1 && grids.x >= FIRST_SLOT {
+  if part.gone >= BY_SPOT && grids.x >= FIRST_SLOT {
     let further = part.coarser >> 16;
     let there = over_tile(on, first, coarser + further);
-    before = Before(grids.x - FIRST_SLOT + 1, part.gone - 1, within_tile(there), within_tile(place), 1 / f32(1u << further));
+    let shores_alone = part.gone >= SHORES_ALONE;
+    let reached = part.gone - select(BY_SPOT, SHORES_ALONE, shores_alone);
+    let finer = 1 / f32(1u << further);
+    before = Before(grids.x - FIRST_SLOT + 1, reached, within_tile(there), within_tile(place), finer, shores_alone);
   }
   let next = select(0.0, min(part.gone, 1), grids.y >= FIRST_SLOT);
   for (var turn = 0u; turn < 2; turn += 1) {
@@ -315,11 +324,11 @@ fn add_spot(
   let size = (TILE_PIXELS + 2 * GUTTER) * f32(PICTURES_ACROSS);
   let shore = shore_on(slot, place);
   var spot = OfSpot(textureSampleLevel(pictures, round_again, pixel / size, layer, 0).rgb, off_shore(shore, wide, under));
-  // How much of the ground before is left at this spot.
-  var left = 0.0;
+  // How much of the ground before is left at this spot: of its shore, and of its colours.
+  var left = vec2f(0);
   if before.slot > 0 {
     let old = before.at + (within - before.seen_from) * before.finer;
-    left = add_before(&spot, before, old, wide / before.finer, under);
+    left = add_before(&spot, before, old, wide / before.finer, under, shore.x <= 0);
   }
   (*sum).share += counts;
   (*sum).colour += counts * spot.colour;
@@ -330,7 +339,11 @@ fn add_spot(
   (*sum).off += counts * off;
   // From afar a pixel is so wide that no shore needs care, and the strip round a tile has no room for it.
   let dry_or_wet = select(past_shore(pixel, shore), pixel, looks > 1);
-  (*sum).dated += counts * textureSampleLevel(by_date, round_again, dry_or_wet / size, layer, 0);
+  var dated = textureSampleLevel(by_date, round_again, dry_or_wet / size, layer, 0);
+  // Where water stood on what is land by now, nothing says how deep it was. So it counts as deep, and no sea that falls
+  // lays it dry.
+  if left.x > 0 && off < 0 && shore.x > 0 { dated.z = 0; }
+  (*sum).dated += counts * dated;
   // Small rises are told more finely than great ones.
   let roots = (textureSampleLevel(grounds, round_again, pixel / size, layer, 0).xy * 255 - 128) / 127;
   (*sum).rises += counts * roots * abs(roots);
@@ -360,8 +373,21 @@ fn add_spot(
     ), wider.share);
   }
   // A road comes with what the ground looks like now.
-  let lines = vec2f(river_line(long * off_line.x, pen), (1 - left) * road_line(long * off_line.y, pen));
+  let lines = vec2f(river_line(long * off_line.x, pen), (1 - left.y) * road_line(long * off_line.y, pen));
   (*sum).lines += counts * lines;
+}
+
+// How fast the shares of the two shores change along the ground, for each pixel of the first texture. `next`: how far off the
+// next pixel of the second texture is, which holds the dates. It is as large as two of the first.
+fn goes_over(at: vec2f, layer: u32, next: f32) -> f32 {
+  let aside = vec2f(next, 0);
+  let right = came_to_shore(at + aside, layer) - came_to_shore(at - aside, layer);
+  let up = came_to_shore(at + aside.yx, layer) - came_to_shore(at - aside.yx, layer);
+  return length(vec2f(right, up)) / (4 * NUMBERS_OF_CHANGE);
+}
+
+fn came_to_shore(at: vec2f, layer: u32) -> f32 {
+  return textureSampleLevel(grounds, round_again, at, layer, 0).z * 255;
 }
 
 // What a picture says of the ground at one spot: its colour, and how far the shore is, in pixels.
@@ -396,23 +422,40 @@ fn off_shore(shore: vec3f, wide: f32, under: Under) -> f32 {
 const LAST_CHANGE = 247.0;
 const NUMBERS_OF_CHANGE = 8.0;
 
-// Lays over a spot what is left of the ground before, and gives how much that is. `there`: where the spot lies on the tile of
-// that ground, in pixels from its lower left, and `wide`: how large such a pixel is.
-fn add_before(spot: ptr<function, OfSpot>, before: Before, there: vec2f, wide: f32, under: Under) -> f32 {
+// Lays over a spot what is left of the ground before, and gives how much that is: of its shore, and of its colours. `there`:
+// where the spot lies on the tile of that ground, from the left and up. `wide`: how large a pixel of that is, in radii.
+// `is_wet`: whether the look that it lies over has water there.
+fn add_before(
+  spot: ptr<function, OfSpot>,
+  before: Before,
+  there: vec2f,
+  wide: f32,
+  under: Under,
+  is_wet: bool,
+) -> vec2f {
   let slot = before.slot - 1;
   let layer = slot / (PICTURES_ACROSS * PICTURES_ACROSS);
   let size = (TILE_PIXELS + 2 * GUTTER) * f32(PICTURES_ACROSS);
   let at = (start_of(slot) + vec2f(there.x, TILE_PIXELS - there.y)) / size;
-  // How much its own shore counts, and when the spot goes over.
-  let told = textureSampleLevel(grounds, round_again, at, layer, 0).zw;
-  let left = 1 - saturate((before.reached * 255 - min(told.y * 255, LAST_CHANGE)) / NUMBERS_OF_CHANGE);
-  if left <= 0 { return 0; }
-  let colour = textureSampleLevel(pictures, round_again, at, layer, 0).rgb;
-  (*spot).colour = mix((*spot).colour, colour, left);
-  let shore = left * told.x;
-  if shore > 0 {
+  // When its shore came to where it is, and when its colours came. The sea can be older than the fields behind the shore.
+  let came = min(textureSampleLevel(grounds, round_again, at, layer, 0).zw * 255, vec2f(LAST_CHANGE));
+  var left = 1 - saturate((before.reached * 255 - came) / NUMBERS_OF_CHANGE);
+  // The look that it lies over has no colours for the floor of its own waters.
+  if before.shores_alone { left.y = select(0.0, left.x, is_wet); }
+  if left.y > 0 {
+    let colour = textureSampleLevel(pictures, round_again, at, layer, 0).rgb;
+    (*spot).colour = mix((*spot).colour, colour, left.y);
+  }
+  if left.x > 0 {
     let place = OnTile(vec2i(0), vec2i(floor(there)), fract(there));
-    (*spot).off = mix((*spot).off, off_shore(shore_on(slot, place), wide, under), shore);
+    let own = (*spot).off;
+    let old = off_shore(shore_on(slot, place), wide, under);
+    (*spot).off = mix(own, old, left.x);
+    // Where the sea comes over flat land, the two distances go over into each other within a few pixels of its edge. As they
+    // stand they would make the line of that shore far too thin.
+    if left.x < 1 && own * old < 0 {
+      (*spot).off /= max(1, abs(old - own) * goes_over(at, layer, 2 / size) * under.pixel / wide);
+    }
   }
   return left;
 }

@@ -7,7 +7,7 @@ import { steeperAt } from '../../../kit/looks/relief.ts';
 import { skyAt } from '../../../kit/looks/sky.ts';
 import { LAID } from '../../../kit/shaders/pieces.ts';
 import { type Box, boxRound, type Sight } from '../../plan/eye.ts';
-import { isCoverLate, showsThrough } from '../../plan/land.ts';
+import { heldByCover, isCoverLate, showsThrough } from '../../plan/land.ts';
 import { fillsPicture, isNear, type MiddleOn, middleOn, onTiles } from '../../plan/near.ts';
 import type {
   AxesSeen,
@@ -36,6 +36,8 @@ import type { GridsHeld } from './grids.ts';
 
 /** What stands in the place of a grid where there is none, as in the shader. */
 const [NOTHING, WHOLE, FIRST_SLOT] = [0, 1, 2] as const;
+/** What the share that a piece has gone over begins at where each spot goes by itself, and where only the shores do. */
+const [BY_SPOT, SHORES_ALONE] = [1, 3] as const;
 
 /** The words of 4 bytes that say of a tile how much of it may be drawn, and of how many parts there is room for each. */
 const [PART, PARTS] = [4, 4] as const;
@@ -136,8 +138,7 @@ export class BallNumbers {
     this.near = near.length;
     this.covered = covered.length;
     this.isPictured = false;
-    // As far as the pictures reach that hold what covers the ground.
-    const around = [sight.reach[0] * LAID.reaches, sight.reach[1] * LAID.reaches] as const;
+    const around = heldByCover(sight, LAID.reaches);
     const others = drawn.filter((one) => !near.includes(one));
     const inOrder = [...others, ...near.filter((one) => !covered.includes(one)), ...covered];
     for (const { at, seen, ball, box } of inOrder) {
@@ -335,7 +336,7 @@ export class BallNumbers {
       return [
         {
           grids: now + next * 2 ** 16,
-          gone: bySpot ? 1 + reachedBy(gone) / 255 : gone,
+          gone: bySpot ? (bySpot.shoresAlone ? SHORES_ALONE : BY_SPOT) + reachedBy(gone) / 255 : gone,
           coarser: coarser + (bySpot?.coarser ?? 0) * 2 ** 16,
           counts,
         },

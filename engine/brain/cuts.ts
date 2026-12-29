@@ -35,8 +35,10 @@ export function shownAt<Link>(piece: Dated<Link>, date: ExactDate, gridOf: (link
   // Two pieces that are covered whole, or two that are empty, have nothing between them.
   if (!next || then === now) return now === 'nothing' ? NOTHING : { now };
   const { from, bySpot } = cut;
-  const gone = shareGone(bySpot?.since ?? from, next.from, date);
-  return { now, next: { grid: then, gone, ...(bySpot && { bySpot: { coarser: bySpot.coarser ?? 0 } }) } };
+  if (!bySpot) return { now, next: { grid: then, gone: shareGone(from, next.from, date) } };
+  const { since, coarser = 0, until } = bySpot;
+  const gone = shareGone(since, until ?? next.from, date);
+  return { now, next: { grid: then, gone, bySpot: { coarser, ...(until && { shoresAlone: true }) } } };
 }
 
 function shownBy<Link>(cut: Cut<Link>, gridOf: (link: Link) => Grid): Grid {

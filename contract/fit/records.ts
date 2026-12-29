@@ -3,6 +3,7 @@ import type { Descent } from '../descent.ts';
 import type { Source } from '../evidence.ts';
 import type { Happening } from '../happenings.ts';
 import type { Journey } from '../journeys.ts';
+import type { KnownGround } from '../known-ground.ts';
 import type { Material } from '../materials.ts';
 import type { Id } from '../names.ts';
 import type { Part } from '../parts.ts';
@@ -46,6 +47,7 @@ export interface Records {
   readonly typicalGrounds: readonly Held<TypicalGroundInRecipe>[];
   readonly typicalTowns: readonly Held<TypicalTowns>[];
   readonly climates: readonly Held<Climate>[];
+  readonly knownGrounds: readonly Held<KnownGround>[];
 }
 
 export function thingsById({ things }: Pick<Records, 'things'>): ReadonlyMap<Id, ThingInRecipe> {

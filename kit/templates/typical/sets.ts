@@ -1,13 +1,7 @@
+import { LAYERS_A_LEVEL, LAYERS_FROM, MOST_COVERS } from '../../../contract/made.ts';
 import type { TypicalSet } from '../../../contract/pages.ts';
 import { FINEST, pixelAt, TILE_PIXELS } from '../../../contract/tiles.ts';
-import { LAID_ON } from '../../../contract/towns.ts';
-import {
-  type KindOfGround,
-  MOST_COVERS,
-  MOST_OF_A_KIND,
-  type StandsHere,
-  type TypicalGround,
-} from '../../../contract/typical.ts';
+import type { KindOfGround, StandsHere, TypicalGround } from '../../../contract/typical.ts';
 
 /*
  * Under which tiles all that lies on made ground is kept, and from how high up it shows.
@@ -60,12 +54,9 @@ export function sizeOfCovers(radius: number, level: number): number {
   return coversOn(radius).find((set) => set.level === level)?.largest ?? 0;
 }
 
-/** What covers the ground of a town lies over all that the kinds of ground have. */
-const LAYERS_A_LEVEL = MOST_COVERS * (MOST_OF_A_KIND + LAID_ON.length);
-
 /** The layer of what covers a town, by its place in `LAID_ON`, among those that the covers of a kind lie in. */
 export function overKinds(laidOn: number): number {
-  return MOST_OF_A_KIND + laidOn;
+  return LAYERS_FROM.towns + laidOn;
 }
 
 /**
@@ -74,11 +65,6 @@ export function overKinds(laidOn: number): number {
  */
 export function orderOf(level: number, radius: number, nth: number, cover: number): number {
   return LAYERS_A_LEVEL * (level - levelOfWidth(radius, WIDEST_TILE)) + MOST_COVERS * nth + cover;
-}
-
-/** The cover that lies in a layer, by its place in the rules. */
-export function coverIn(order: number): number {
-  return order % MOST_COVERS;
 }
 
 /** Along a tile stand so many of a crowd, or up to twice as many. */
@@ -121,18 +107,29 @@ export function crowdsOn(
   return [...byLevel.values()].sort((one, other) => one.level - other.level);
 }
 
-/** The houses of towns are kept under the finest tiles that are at least so wide, in metres. */
+/** The houses of towns are kept under the finest tiles that are at least so wide, in metres, */
 const TILE_OF_HOUSES = 250;
+/** and what stands for whole rows of them under tiles that are at least so wide. */
+const TILE_OF_ROWS = 1_000;
 /** A house counts as so many metres large, however large it is. So a wide picture does not ask for all houses of a city. */
 export const HOUSE_COUNTS = 9;
-/** No part of a house lies further from its middle than this, in metres. */
-const REACH_OF_HOUSE = 40;
+/** A row of houses counts as so many. */
+export const ROW_COUNTS = 26;
+/** No part of a house lies further from its middle than this, in metres, and no part of a row. */
+const [REACH_OF_HOUSE, REACH_OF_ROW] = [40, 170] as const;
 
-/** The level that houses are kept under, or nothing where a globe has no towns. */
-export function housesOnLevel(
+/**
+ * The levels that the houses of towns are kept under, or none where a globe has no towns. The coarser one has a solid for
+ * each row of houses, and that stands for them until they are out.
+ */
+export function housesOnLevels(
   { towns }: Pick<TypicalGround, 'towns'>,
   radius: number,
-): TypicalSet | undefined {
-  if (!towns) return undefined;
-  return { level: levelOfWidth(radius, TILE_OF_HOUSES), largest: HOUSE_COUNTS, reach: REACH_OF_HOUSE };
+): readonly TypicalSet[] {
+  if (!towns) return [];
+  const rows = { largest: ROW_COUNTS, reach: REACH_OF_ROW, standsFor: HOUSE_COUNTS };
+  return [
+    { level: levelOfWidth(radius, TILE_OF_ROWS), ...rows },
+    { level: levelOfWidth(radius, TILE_OF_HOUSES), largest: HOUSE_COUNTS, reach: REACH_OF_HOUSE },
+  ];
 }

@@ -196,7 +196,9 @@ const isTrue: Reader<true> = (given) => {
 const start = {
   from: exactDate,
   blends: optional(isTrue),
-  bySpot: optional(record<BySpot>({ since: exactDate, coarser: optional(count) })),
+  bySpot: optional(
+    record<BySpot>({ since: exactDate, coarser: optional(count), until: optional(exactDate) }),
+  ),
 };
 
 export const tileEntry: Reader<TileEntry> = andThen(

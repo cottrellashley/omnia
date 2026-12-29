@@ -57,8 +57,24 @@ const LEAST_DEEP = 9;
 /** A line between two plots strays by so much of a plot at most. */
 const LINES_STRAY = 0.16;
 
+/** A row of plots along one side of a block. Each plot of it is worked out when somebody asks for it. */
+export interface RowOfPlots {
+  readonly many: number;
+  /** How far it is along the row and from its fronts to its backs, in metres. */
+  readonly long: number;
+  readonly deep: number;
+  readonly plotAt: (at: number) => Plot;
+}
+
 /** The plots of a block, row by row, each from one side to the other. */
 export function plotsOf(town: Town, quarter: Quarter, block: Block): readonly (readonly Plot[])[] {
+  return rowsOf(town, quarter, block).map(({ many, plotAt }) =>
+    Array.from({ length: many }, (_, at) => plotAt(at)),
+  );
+}
+
+/** The rows of plots of a block: one, or two that lie back to back. */
+export function rowsOf(town: Town, quarter: Quarter, block: Block): readonly RowOfPlots[] {
   const { plan, long, wide, placeOf } = quarter;
   const {
     seed,
@@ -68,7 +84,7 @@ export function plotsOf(town: Town, quarter: Quarter, block: Block): readonly (r
   const [length, deep] = [(right - left) * long, (high - low) * wide];
   if (length < plan.plots.least / 2 || deep < LEAST_DEEP / 2) return [];
   const rows = deep >= 2 * LEAST_DEEP ? 2 : 1;
-  return Array.from({ length: rows }, (_, row) => {
+  return Array.from({ length: rows }, (_, row): RowOfPlots => {
     const own = seedIn(seedIn(seed, ROW), row);
     const usual = plan.plots.least + (plan.plots.most - plan.plots.least) * thrown(own, 0);
     const many = Math.max(1, Math.round(length / usual));
@@ -77,21 +93,26 @@ export function plotsOf(town: Town, quarter: Quarter, block: Block): readonly (r
       return left + ((at + strays) / many) * (right - left);
     };
     const across = [low + (row / rows) * (high - low), low + ((row + 1) / rows) * (high - low)] as const;
-    return Array.from({ length: many }, (_, at): Plot => {
-      const along = [lineAt(at), lineAt(at + 1)] as const;
-      const seedOfPlot = seedIn(own, FIRST_PLOT + at);
-      const far = town.needs(placeOf((along[0] + along[1]) / 2, (across[0] + across[1]) / 2));
-      return {
-        seed: seedOfPlot,
-        along,
-        across,
-        isFrontLow: row === 0,
-        wide: (along[1] - along[0]) * long,
-        deep: deep / rows,
-        far,
-        needs: reachToFill(plan.full, far, thrown(seedOfPlot, FULL)),
-      };
-    });
+    return {
+      many,
+      long: length,
+      deep: deep / rows,
+      plotAt(at) {
+        const along = [lineAt(at), lineAt(at + 1)] as const;
+        const seedOfPlot = seedIn(own, FIRST_PLOT + at);
+        const far = town.needs(placeOf((along[0] + along[1]) / 2, (across[0] + across[1]) / 2));
+        return {
+          seed: seedOfPlot,
+          along,
+          across,
+          isFrontLow: row === 0,
+          wide: (along[1] - along[0]) * long,
+          deep: deep / rows,
+          far,
+          needs: reachToFill(plan.full, far, thrown(seedOfPlot, FULL)),
+        };
+      },
+    };
   });
 }
 

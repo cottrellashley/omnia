@@ -7,7 +7,7 @@ import type { Growth } from './growth.ts';
 import type { LivesOutside } from './lives.ts';
 import type { EarlierLooks } from './looks.ts';
 import type { OutlinesLink } from './outlines.ts';
-import type { PageLink, PageName } from './pages.ts';
+import type { PageName } from './pages.ts';
 import type { Body, Light, MapLayer, MapOnGlobe, Plate, PlateTurn, Track } from './parts.ts';
 import type { Carrier, Pair } from './places.ts';
 import type { Swarm } from './swarms.ts';
@@ -67,10 +67,15 @@ export interface Outside
   readonly climate?: PageName;
   /** The piece of ground round it that is seen from close by, where it has one. */
   readonly ground?: GroundOutside;
+  /** The page that says which kinds of ground lay where on it, for all dates that anybody knows of (`known-ground.ts`). */
+  readonly known?: PageName;
   /** What stands on its ground, for each plate that carries any of it. Left out where nothing does. */
   readonly lives?: readonly LivesOutside[];
-  /** The page with the rules of its ground wherever nobody has described it. Left out where nobody gives any. */
-  readonly typical?: PageLink;
+  /**
+   * The page with the rules for its ground wherever nobody has described it. Left out where nobody gives any. Its size is
+   * not given, as with `inside`.
+   */
+  readonly typical?: PageName;
   /**
    * The swarms and the clouds that are parts of it. All of them follows from these few words and the date, so nothing
    * more is ever asked for. Left out where it has none.
@@ -295,4 +300,9 @@ export interface BySpot {
   readonly since: ExactDate;
   /** How many levels coarser than its tile the ground before is told. Left out where it is as fine. */
   readonly coarser?: number;
+  /**
+   * Given where the tile has an older look of its own at first. That look tells the colours, and only the shores go over
+   * spot by spot. The next cut names that look, and this is when every spot has come to the usual one, long after it.
+   */
+  readonly until?: ExactDate;
 }

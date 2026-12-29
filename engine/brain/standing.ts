@@ -9,7 +9,8 @@ import {
 } from '../../contract/lives.ts';
 import type { Id } from '../../contract/names.ts';
 import type { PageAddress, PageName } from '../../contract/pages.ts';
-import { pixelAt, type Tile } from '../../contract/tiles.ts';
+import { NO_PLATE } from '../../contract/places.ts';
+import { FINEST, pixelAt, type Tile } from '../../contract/tiles.ts';
 import { pieceWith } from '../../contract/tiles-by-date.ts';
 import { type ExactDate, inSeconds, isDuring } from '../../contract/time/dates.ts';
 import { notchAt } from '../../contract/time/notches.ts';
@@ -21,10 +22,11 @@ import { paceOf } from './flow.ts';
 import type { BallSeen } from './globe.ts';
 import type { GroundOnBall } from './land.ts';
 import { axesOfPlate } from './layers.ts';
-import { type MadeGround, pagesOfMade } from './made-ground.ts';
+import { inPlaceOfMade, type MadeGround, pagesOfMade, type StaysOnMade } from './made-ground.ts';
+import { between, reachedBy } from './reach.ts';
 import { isNextInTime, type Rising, risingIn } from './rising.ts';
 import { halvesOf } from './shares.ts';
-import { type Among, beginsAt, isTileSeen, NEAREST, type Sight, tilesUpTo } from './tiles.ts';
+import { type Among, beginsAt, isTileSeen, type Sight, tilesUpTo } from './tiles.ts';
 import { risenAt } from './widths.ts';
 
 /*
@@ -78,6 +80,8 @@ export interface Standing {
   /** The pages of the directory that say it, and those that may say more and are not held. */
   readonly read: readonly PageAddress[];
   readonly missing: readonly PageAddress[];
+  /** Said of what lies and stands on ground that is made by rules. No directory tells of that. */
+  readonly made?: MadeGround;
 }
 
 /** What stands on some balls, as far as a picture can show it, and on those of their `grounds` that are made. */
@@ -92,9 +96,7 @@ export function standingOn(
   const halves = halvesOf(window);
   // The table of a page tells how long something lasts as a small number, so the two are held against each other as such.
   const shortest = Math.fround(TOO_SHORT * Math.abs(inSeconds(paceOf(known, view))));
-  const onMade = grounds.flatMap(({ ball, made }) => {
-    return made ? (standingOnMade(ball, made, { date, halves, shortest }) ?? []) : [];
-  });
+  const onMade = grounds.flatMap((on) => standingOnMade(known, on, { date, halves, shortest }) ?? []);
   const onBalls = balls.flatMap((ball) => {
     const { outside, at, radius, perspective, wide, metre, gone } = ball;
     const risen = risenAt(wide / metre);
@@ -119,40 +121,39 @@ export function standingOn(
   return [...onMade, ...onBalls];
 }
 
-/** What lies and stands on a made ground. The rules say it for every tile, so nothing of the directory is asked for. */
+/** What lies and stands on a made ground. The rules say it for every tile, so nobody asks the directory. */
 function standingOnMade(
-  ball: BallSeen,
-  made: MadeGround,
-  {
-    date,
-    halves,
-    shortest,
-  }: { readonly date: ExactDate; readonly halves: Sight['halves']; readonly shortest: number },
+  known: Known,
+  { ball, place, made }: GroundOnBall,
+  { date, halves, shortest }: Pick<Sight, 'halves'> & Pick<View, 'date'> & Pick<Standing, 'shortest'>,
 ): Standing | undefined {
   const { outside, at, radius, perspective, wide, metre, gone } = ball;
   const risen = risenAt(wide / metre);
-  if (gone === 0 || risen === 0) return undefined;
+  if (!made || gone === 0 || risen === 0) return undefined;
+  const plate = place.plate ?? NO_PLATE;
   const seenFrom = (COMES_OUT * wide) / metre;
-  const {
-    by,
-    pages: { plate },
-  } = made;
-  const heights: Heights = [Math.floor(by.heights.lowest), Math.ceil(by.heights.highest)];
   const sight = { axes: axesOfPlate(plate, outside, ball.axes, date), at, radius, halves, perspective };
-  const pages = pagesOfMade(made, sizeOfStep(firstStepFrom(seenFrom)), (level, reach) => {
+  const pages = pagesOfMade(known, made, seenFrom, (level, heights, reach) => {
     return tilesUpTo(reachedBy({ heights, reach }, sight, metre, risen), level, FEW) ?? [];
   });
-  const [coarsest = 0, finest = 0] = [by.sets[0]?.level, by.sets.at(-1)?.level];
-  const lives: LivesOutside = {
-    plate,
-    radius: radius / metre,
-    heights,
-    coarsest,
-    finest,
-    pieces: { starts: [made.dates.from], halved: [] } as unknown as LivesOutside['pieces'],
-  };
+  const { heights, dates } = made;
+  const pieces = { starts: [dates.from], together: [] };
+  const lives = { plate, radius: radius / metre, heights, coarsest: 0, finest: FINEST, pieces };
   const entries: readonly LivesEntry[] = [{ pages, heights, below: [false, false, false, false] }];
-  return { ball, lives, piece: 0, sight, metre, risen, seenFrom, shortest, entries, read: [], missing: [] };
+  return {
+    ball,
+    lives,
+    piece: 0,
+    sight,
+    metre,
+    risen,
+    seenFrom,
+    shortest,
+    entries,
+    read: [],
+    missing: [],
+    made,
+  };
 }
 
 /**
@@ -196,27 +197,6 @@ function foundIn(
 
 function bothHeights(one: Heights, other: Heights): Heights {
   return [Math.min(one[0], other[0]), Math.max(one[1], other[1])];
-}
-
-/**
- * The sight that takes in all ground between two heights that the picture shows. Whatever lies higher is seen further out
- * from the middle of the ball. Where a picture is so narrow that a height counts, that is one way all over it.
- */
-export function between(sight: Sight, [low, high]: Heights, metre: number): Sight {
-  const { at, halves, perspective } = sight;
-  const far = Math.hypot(...at);
-  const half = ((high - low) / 2) * metre;
-  // With depth, whatever lies higher is nearer to the eye as well, and that takes it outward too.
-  const along = (axis: 0 | 1) => {
-    const leans = far > 0 ? Math.abs(at[axis]) / far : 0;
-    return halves[axis] + ((leans + halves[axis] * perspective) * half) / wideAt(sight, high * metre);
-  };
-  return { ...sight, radius: sight.radius + ((low + high) / 2) * metre, halves: [along(0), along(1)] };
-}
-
-/** How wide the picture is where the ground comes nearest to the eye, so high over the ball. Its middle counts as 1. */
-function wideAt({ at, radius, perspective }: Sight, high: number): number {
-  return Math.max(NEAREST, 1 - perspective * (at[2] + radius + high));
 }
 
 /** What is known of all that stands in one tile. */
@@ -299,29 +279,15 @@ export function pagesOn(
   return seen;
 }
 
-/**
- * The sight that takes in every tile out of which something may be seen. What stands in a page can reach into the picture
- * from beside it.
- */
-function reachedBy(
-  { heights, reach }: Pick<StaysPage, 'heights' | 'reach'>,
-  sight: Sight,
-  metre: number,
-  risen: number,
-): Sight {
-  const there = between(sight, heights, metre * risen);
-  const leans = (reach * metre) / wideAt(sight, (heights[1] * risen + reach) * metre);
-  const [aside, up] = there.halves;
-  return { ...there, halves: [aside + leans, up + leans] };
-}
-
 /** One that serves the date, or one that stands in the place of others until they are here. */
 interface PageHere extends PageSeen {
   readonly instead?: readonly PageName[];
+  /** Said of covers on a made ground that lie right beneath those that the picture asks for, until these are out. */
+  readonly isBeneath?: true;
 }
 
 /** A page that a picture asks for. */
-export interface PageAsked extends StaysPage, Rising, Pick<PageHere, 'instead'> {
+export interface PageAsked extends StaysPage, Rising, Pick<PageHere, 'instead' | 'isBeneath'> {
   /** What is smaller than this in metres is not drawn out of it by itself. */
   readonly seenFrom: number;
 }
@@ -351,7 +317,9 @@ export function staysAsked(
   const { date } = view;
   const all = standingOn(known, view, window, balls, grounds).map((standing) => {
     const pages = pagesOn(standing, ({ dates }) => isDuring(date, dates));
-    return { standing, pages: [...pages, ...inPlaceOf(known, date, standing, pages)] };
+    const { made } = standing;
+    const others = made ? underMade(known, made, pages) : inPlaceOf(known, date, standing, pages);
+    return { standing, pages: [...pages, ...others] };
   });
   // What has sunk still counts here. So nothing else gets its room at once, and jumps out of the ground there.
   const isTooMuch = all.reduce((sum, { pages }) => sum + pages.length, 0) > MOST_PAGES;
@@ -386,6 +354,17 @@ function inPlaceOf(
   });
 }
 
+/** The same on a made ground, where every page serves all dates and what changes gets another one. */
+function underMade(known: Known, made: MadeGround, pages: readonly PageSeen[]): readonly PageHere[] {
+  const met = new Set(pages.map(({ page }) => page.page));
+  return pages.flatMap(({ page: wanted, out }): PageHere[] => {
+    const found = inPlaceOfMade(known, made, wanted as StaysOnMade);
+    if (!found || met.has(found.page.page)) return [];
+    met.add(found.page.page);
+    return [{ page: found.page, out, ...found.how }];
+  });
+}
+
 /** What is asked for on one plate, where something in the middle of the picture has to be larger than `left` to come out. */
 function askedOf(known: Known, standing: Standing, pages: readonly PageHere[], left: number): Asked {
   // What stands in for others stays until those are out at the edge of the picture as well.
@@ -399,12 +378,13 @@ function askedOf(known: Known, standing: Standing, pages: readonly PageHere[], l
   return {
     ...standing,
     seenFrom: Math.max(standing.seenFrom, left),
-    pages: pages.flatMap(({ page, out, instead }) => {
+    pages: pages.flatMap(({ page, out, instead, isBeneath }) => {
       const rising = risingOf(page);
       if (rising.gone === 1) return [];
       const least = left === 0 ? 0 : left / countsFrom(out);
       const from = Math.max(standing.seenFrom, least);
-      return [{ ...page, ...rising, ...(instead && { instead }), seenFrom: from }];
+      const how = { ...(instead && { instead }), ...(isBeneath && { isBeneath }) };
+      return [{ ...page, ...rising, ...how, seenFrom: from }];
     }),
   };
 }

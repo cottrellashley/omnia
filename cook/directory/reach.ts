@@ -83,9 +83,11 @@ export async function requestsTo(
     const [entry] = await reachAt({ holds: 'thing', of }, 0);
     for (const outside of [...(entry?.way ?? []), ...(entry?.standIns ?? [])]) {
       if (outside.inside !== undefined) await reachInside(outside.inside);
+      if (outside.known !== undefined) reach(outside.known, 1);
       if (!stood.has(outside.id)) await reachLives(outside);
       for (const { outlines = [] } of outside.maps) for (const { page } of outlines) reach(page, 1);
       if (outside.climate !== undefined) reach(outside.climate, 1);
+      if (outside.typical !== undefined) reach(outside.typical, 1);
       for (const map of tiledIn(outside)) {
         const word = JSON.stringify([map.of, map.name]);
         if (maps.has(word)) continue;

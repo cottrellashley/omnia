@@ -19,6 +19,8 @@ export interface Film {
 export interface Way {
   readonly shots: readonly Shot[];
   readonly runs?: number;
+  /** Whether that time runs back. */
+  readonly isBack?: boolean;
   /**
    * How many pictures a second the screen shows while time runs. The screen then waits for each of them, so that a slow
    * chip leaves none out. Without it, time runs by the clock on the wall.
@@ -31,7 +33,7 @@ export interface Way {
 export async function filmOf(
   browser: Browser,
   address: string,
-  { shots, runs = 0, aSecond, window = WINDOW }: Way,
+  { shots, runs = 0, isBack = false, aSecond, window = WINDOW }: Way,
   say: (line: string) => void,
 ): Promise<Film> {
   const context = await browser.newContext({ viewport: window });
@@ -49,7 +51,7 @@ export async function filmOf(
       timeout: PATIENCE_AT_FIRST,
     });
     const held = aSecond ? { aSecond, line: LINE } : undefined;
-    await page.evaluate(filmInPage, { shots, runs, held, kept: KEPT, patience: PATIENCE });
+    await page.evaluate(filmInPage, { shots, runs, isBack, held, kept: KEPT, patience: PATIENCE });
     const drawn: Drawn[] = [];
     // The pictures are fetched as they come, so that a long film never stands in the page as a whole.
     for (let isOver = false; !isOver; ) {

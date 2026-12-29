@@ -26,9 +26,10 @@ export type Made = HereToMake | GroundToMake;
 export interface HereToMake {
   readonly holds: 'here';
   readonly of: Id;
-  /** The page with the rules of the globe, and the one with its climate, where it has one. */
+  /** The page with the rules of the globe, the one with its climate, and the one with its known ground, where it has them. */
   readonly rules: PageName;
   readonly climate?: PageName;
+  readonly known?: PageName;
   /** The date that stands for all dates in the same part of a step, by `whenAt`. */
   readonly when: ExactDate;
   /** What the maps show there, from the highest down. The first that covers a place says what it is. */
@@ -100,6 +101,27 @@ export interface PictureOver {
   readonly ice: number;
   /** How high the sea stands over where the picture has it, in metres. */
   readonly sea: number;
+}
+
+/** So many covers a globe may have, and so many of them one kind of ground. So the number of a layer says which it is. */
+export const MOST_COVERS = 64;
+export const MOST_OF_A_KIND = 4;
+
+/**
+ * What lies over what: the covers of the kinds of ground lowest, over them the fields, and over those whatever covers the
+ * ground of a town. Each of the three has room for so many covers over each other, from this place on.
+ */
+export const LAYERS_FROM = { kinds: 0, fields: MOST_OF_A_KIND, towns: 2 * MOST_OF_A_KIND } as const;
+
+/**
+ * All that covers such a ground is told anew on every level of tiles. The layers of a finer level lie over those of a
+ * coarser one, and each level has so many.
+ */
+export const LAYERS_A_LEVEL = MOST_COVERS * 3 * MOST_OF_A_KIND;
+
+/** The cover that lies in a layer, by its place in the rules. */
+export function coverOfLayer(layer: number): number {
+  return layer % MOST_COVERS;
 }
 
 const MADE = 'made';

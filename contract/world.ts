@@ -16,6 +16,7 @@ import type { Ground } from './ground.ts';
 import { type Happening, happening } from './happenings.ts';
 import { type Journey, journey } from './journeys.ts';
 import { readRecords } from './json.ts';
+import { type KnownGround, knownGround, type MapsInFile } from './known-ground.ts';
 import { type Material, material } from './materials.ts';
 import { moreGround, withMore } from './more-ground.ts';
 import type { Id } from './names.ts';
@@ -42,6 +43,7 @@ export interface World {
   readonly journeys: readonly Journey[];
   readonly typicalGrounds: readonly TypicalGround[];
   readonly climates: readonly Climate[];
+  readonly knownGrounds: readonly KnownGround[];
 }
 
 /** A file of recipes: where it lies, and what it holds. One that ends in ".json" is JSON, and any other is YAML. */
@@ -65,6 +67,7 @@ const SORTS = [
   'typical ground',
   'typical towns',
   'climate',
+  'known ground',
 ] as const;
 
 /** A folder of recipes that a world shares with others, as the recipe of its release names it. */
@@ -180,6 +183,7 @@ function worldIn(files: readonly RecipeFile[], ownCheck: OwnCheck): WorldReading
     typicalGrounds: all('typical ground', typicalGround(settled.value)),
     typicalTowns: all('typical towns', typicalTowns(settled.value)),
     climates: all('climate', climate(settled.value)),
+    knownGrounds: all('known ground', knownGround(settled.value)).map(withItsMaps),
   };
   if (!released || faults.length > 0) return { faults };
   const whole = { release: released, ...records };
@@ -197,14 +201,29 @@ function sortOf(given: unknown): string {
 function withItsFiles(held: Held<Part>): Held<Part> {
   const { value } = held;
   if (value.kind !== 'map on a globe' || !value.picture) return held;
-  const { path } = held.wrong([], '');
-  const folder = path.slice(0, path.lastIndexOf('/') + 1);
+  const folder = folderOf(held);
   const sheets = value.picture.sheets.map((sheet) => {
     const times = sheet.times === undefined ? {} : { times: folder + sheet.times };
     if ('folded' in sheet) return { ...sheet, ...times, folded: folder + sheet.folded };
     return { ...sheet, ...times, colour: folder + sheet.colour, ground: folder + sheet.ground };
   });
   return { ...held, value: { ...value, picture: { ...value.picture, sheets } } };
+}
+
+function withItsMaps(held: Held<KnownGround>): Held<KnownGround> {
+  const { kinds, used, climate, towns } = held.value;
+  const folder = folderOf(held);
+  const from = <Maps extends MapsInFile>(maps: Maps): Maps => ({ ...maps, png: folder + maps.png });
+  const settled = towns && { towns: { ...from(towns), table: folder + towns.table } };
+  return {
+    ...held,
+    value: { ...held.value, kinds: from(kinds), used: from(used), climate: from(climate), ...settled },
+  };
+}
+
+function folderOf(held: Held<unknown>): string {
+  const { path } = held.wrong([], '');
+  return path.slice(0, path.lastIndexOf('/') + 1);
 }
 
 function heldIn(path: string, { given, lineOf, tellOf = (_, said) => said }: Recipe): Held<undefined> {
@@ -241,5 +260,6 @@ function worldOf(records: Records): World {
     journeys: values(records.journeys),
     typicalGrounds: withTheirTowns(records),
     climates: values(records.climates),
+    knownGrounds: values(records.knownGrounds),
   };
 }

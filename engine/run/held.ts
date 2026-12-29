@@ -8,7 +8,9 @@ import type {
   TimeEntry,
 } from '../../contract/directory.ts';
 import { NUMBERS_IN_TILE } from '../../contract/grids.ts';
+import type { KnownOnPage } from '../../contract/known-ground.ts';
 import { type LivesEntry, STAY_BYTES, STAYS_A_PAGE } from '../../contract/lives.ts';
+import type { HereMade } from '../../contract/made.ts';
 import type { Id } from '../../contract/names.ts';
 import type { LayerOutlines } from '../../contract/outlines.ts';
 import type { Child, Outside } from '../../contract/outside.ts';
@@ -43,9 +45,10 @@ export interface Places {
   /** Tiles of the pictures that lie under the layers of maps. */
   readonly pictures: number;
   /**
-   * Pages with all that lies in a thing, with the coarse look or the outlines of a map, or with a climate. A picture rests
-   * on one of the first sort for each thing on its two ways at most, on one of the second for each map with a long
-   * history, and on one of the last. The third is asked for only until it is known which plate lies under a place.
+   * Pages with all that lies in a thing, with the coarse look or the outlines of a map, with a climate, or with the rules
+   * for the ground of a globe. A picture rests on one of the first sort for each thing on its two ways at most, on one of
+   * the second for each map with a long history, and on one of each of the last two. The third is asked for only until it is
+   * known which plate lies under a place.
    */
   readonly outsides: number;
   /** Pages with the heights of the ground. */
@@ -78,6 +81,12 @@ export const PLACES: Places = {
   specimens: 16,
   directory: (limits.memory.page.indexesMiB - 12) * 2 ** 20,
 };
+
+/**
+ * There is room for so many pages that say what is there on a piece of a globe whose ground is made by rules. A picture
+ * rests on four at most, and so does each of the dozen that lie ahead. One takes a few KiB.
+ */
+const PLACES_HERE = 64;
 
 /** A page of the directory that is read into objects takes so many times the bytes that it had, unpacked. */
 const AS_OBJECTS = 1.8;
@@ -161,7 +170,10 @@ export class HeldPages implements Room<CookedPage>, Held {
   #pictures: Pool<HeldPicture>;
   /** The slots of pictures on the chip where nothing changes. Nothing has to be sent there for one more such tile. */
   readonly #unchanging = new Set<number>();
-  readonly #outsides: Pool<PageOf<'outsides'> | PageOf<'looks'> | PageOf<'outlines'> | PageOf<'climate'>>;
+  readonly #outsides: Pool<
+    PageOf<'outsides' | 'looks' | 'outlines' | 'climate' | 'known ground' | 'typical'>
+  >;
+  readonly #here = new Pool<HereMade>(PLACES_HERE);
   #heights: Pool<HeldHeights>;
   #stays: PiecedPool<HeldStays>;
   readonly #specimens: Pool<PageOf<'specimen'>>;
@@ -193,6 +205,8 @@ export class HeldPages implements Room<CookedPage>, Held {
   readonly #gone = new Map<PageName, number>();
   /** Which page stood in the place of each one that the last picture had to do without, where any did. */
   readonly #instead = new Map<PageName, PageName>();
+  /** Which page of a ground that is made by rules the last picture showed for each tile. */
+  readonly #made = new Map<string, PageName>();
 
   constructor(release: string, places = PLACES, onStays?: HearStays, usesChip = true, deferForms = false) {
     this.#deferForms = deferForms;
@@ -212,7 +226,7 @@ export class HeldPages implements Room<CookedPage>, Held {
 
   /** Every pool, whatever it holds. */
   get #pools(): readonly Pick<Pool<unknown>, 'has' | 'use'>[] {
-    const inPage = [this.#directory, this.#outsides, this.#specimens];
+    const inPage = [this.#directory, this.#outsides, this.#here, this.#specimens];
     return [...inPage, this.#heights, this.#stays, this.#tiles, this.#pictures];
   }
 
@@ -361,13 +375,21 @@ export class HeldPages implements Room<CookedPage>, Held {
     return held && 'layers' in held ? held.layers : undefined;
   }
 
+  /** Which kinds of ground lay where on a globe. */
+  knownGround(page: PageName): KnownOnPage | undefined {
+    const held = this.#outsides.get(page);
+    return held && 'known' in held ? held.known : undefined;
+  }
+
   /**
    * Starts a picture. Nothing that it rests on goes out while it stands. A page that has just come and that it does not
    * show came in time. And once nothing in a picture is still coming out, all has come out in full.
    */
-  start({ directory, pages }: RestsOn, isComingOut = false, stays: readonly StaysSeen[] = []): void {
+  start({ directory, pages, made }: RestsOn, isComingOut = false, stays: readonly StaysSeen[] = []): void {
     this.#gone.clear();
     this.#instead.clear();
+    this.#made.clear();
+    for (const [tile, page] of made ?? []) this.#made.set(tile, page);
     for (const { page, gone, instead = [] } of stays.flatMap(({ pages }) => pages)) {
       if (gone !== undefined) this.#gone.set(page, gone);
       // Where several stood in its place, it goes on from the one that has risen least.
@@ -382,7 +404,7 @@ export class HeldPages implements Room<CookedPage>, Held {
     }
     this.#directory.start(directory.map((address) => keyOf({ address })));
     const onGround = [this.#heights, this.#stays, this.#tiles, this.#pictures];
-    for (const pool of [this.#outsides, this.#specimens, ...onGround]) pool.start(pages);
+    for (const pool of [this.#outsides, this.#here, this.#specimens, ...onGround]) pool.start(pages);
     this.#looks?.show(this.#looksIn(pages));
   }
 
@@ -410,15 +432,23 @@ export class HeldPages implements Room<CookedPage>, Held {
   hasPlaceFor(key: string, wanted: Wanted): boolean {
     if ('address' in wanted) return key === this.#root || this.#directory.hasPlaceFor(key);
     const { holds = 'tile' } = wanted;
-    if (holds === 'outsides' || holds === 'looks' || holds === 'outlines' || holds === 'climate')
-      return this.#outsides.hasPlaceFor(key);
-    if (holds === 'specimen') return this.#specimens.hasPlaceFor(key);
+    const inPage = {
+      outsides: this.#outsides,
+      looks: this.#outsides,
+      outlines: this.#outsides,
+      climate: this.#outsides,
+      'known ground': this.#outsides,
+      typical: this.#outsides,
+      here: this.#here,
+      specimen: this.#specimens,
+    };
+    if (holds in inPage) return inPage[holds as keyof typeof inPage].hasPlaceFor(key);
     const { pool, heaviest } = {
       tile: { pool: this.#tiles, heaviest: NUMBERS_IN_TILE },
       heights: { pool: this.#heights, heaviest: NUMBERS_IN_TILE },
       picture: { pool: this.#pictures, heaviest: BYTES_ON_CHIP },
       stays: { pool: this.#stays, heaviest: HEAVIEST_STAYS },
-    }[holds];
+    }[holds as Exclude<typeof holds, keyof typeof inPage>];
     if (!this.#onChip && this.#waiting + heaviest > (this.places.waiting ?? WAITING)) return false;
     return pool.hasPlaceFor(key);
   }
@@ -438,8 +468,10 @@ export class HeldPages implements Room<CookedPage>, Held {
       this.#specimens.letIn(key, page);
       return 0;
     }
-    // Only whoever makes pages reads the rules for them.
-    if ('typical' in page) return 0;
+    if ('here' in page) {
+      this.#here.letIn(key, page.here);
+      return 0;
+    }
     if ('grid' in page || 'picture' in page || 'stays' in page) this.#comesNow(key);
     if ('grid' in page) this.#letInTile(key, page.grid);
     else if ('picture' in page) this.#letInPicture(key, page.picture);
@@ -632,6 +664,13 @@ export class HeldPages implements Room<CookedPage>, Held {
         const page = this.#outsides.get(name);
         return page && 'climate' in page ? page.climate : undefined;
       },
+      knownGround: (name) => this.knownGround(name),
+      outlines: (name) => this.outlines(name),
+      typical: (name) => {
+        const page = this.#outsides.get(name);
+        return page && 'typical' in page ? page.header : undefined;
+      },
+      here: (name) => this.#here.get(name),
       tiles: (of, part, tile, piece) => {
         const page = said({ holds: 'tiles', of, part, tile, ...(piece !== undefined && { piece }) });
         return page && 'tiles' in page ? page.tiles : undefined;
@@ -653,6 +692,7 @@ export class HeldPages implements Room<CookedPage>, Held {
       isHeld: (page) => [this.#tiles, this.#pictures, this.#specimens].some((pool) => pool.has(page)),
       late: this.#late,
       gone: this.#gone,
+      made: this.#made,
     };
   }
 }

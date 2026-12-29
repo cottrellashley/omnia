@@ -1,4 +1,5 @@
 import { STEPS_ACROSS } from '../../../contract/lives.ts';
+import { LAYERS_A_LEVEL } from '../../../contract/made.ts';
 import type { PageName } from '../../../contract/pages.ts';
 import { LOOKS_OF_GROUNDS } from '../../../kit/looks/cover.ts';
 import { isStreetLamp, sizeOfCrowd } from '../../../kit/looks/crowds.ts';
@@ -10,8 +11,8 @@ import type { Chip } from '../../gpu/chip.ts';
 import type { DrawPass } from '../../gpu/passes.ts';
 import { type BufferPool, giveBackPicture, makeBufferPool, makeInnerPicture } from '../../gpu/pools.ts';
 import { buildShader } from '../../gpu/shaders.ts';
-import type { Box } from '../../plan/eye.ts';
-import { coverShown, isAnyRising, type Reach, showsThrough } from '../../plan/land.ts';
+import type { Box, Sight } from '../../plan/eye.ts';
+import { coverOver, coverShown, heldByCover, isAnyRising, showsThrough } from '../../plan/land.ts';
 import type { Plan, StaysPageSeen } from '../../plan/plan.ts';
 import coverCode from './cover.wgsl?raw';
 import type { CrowdsHeld } from './crowds.ts';
@@ -52,20 +53,19 @@ export interface CoverStage {
   /** While something moves, this comes before that pass, and works out those balls with a quarter of the pixels. */
   readonly under: DrawPass;
   /**
-   * Takes in the cover of a plan, for a picture of so many pixels across and down. It is drawn until the next plan comes.
+   * Takes in the cover of a plan, for a picture that sees like this. It is drawn until the next plan comes.
    *
    * `tall` is how far the lowest and the highest buildings lie over the ground in the middle of the picture, in widths. While
    * any of those come up, they ask for the cover at their feet. They ask for the light there too, as soon as any of the
-   * lamps are lit, and `lit` says how many are. `isMoving` is for a picture that others follow at once, so nobody looks at
-   * it for long. With `isLate` the balls are laid under all of the cover, and not only where it goes over into them.
+   * lamps are lit. `isMoving` is for a picture that others follow at once, so nobody looks at it for long. With `isLate` the
+   * balls are laid under all of the cover, and not only where it goes over into them.
    */
   take(
     plan: Plan,
     held: FacesHeld & CoverHeld & CrowdsHeld,
-    drawn: readonly [number, number],
+    sight: Sight,
     how?: {
       readonly tall?: readonly [low: number, high: number] | undefined;
-      readonly lit?: number | undefined;
       readonly isMoving?: boolean;
       readonly isLate?: boolean;
     },
@@ -245,15 +245,14 @@ export async function buildCover(
   }
 
   return {
-    take(plan, held, [across, down], { tall, lit = 0, isMoving = false, isLate = false } = {}) {
+    take(plan, held, sight, { tall, isMoving = false, isLate = false } = {}) {
       isNeeded = plan.lands.length > 0 || plan.stays.length > 0;
-      const short = Math.min(across, down);
-      const half: Reach = [across / 2 / short, down / 2 / short];
-      isWhole = !isLate && !showsThrough(plan, reachOfCover(half));
+      const { reach, pixels, lit = 0 } = sight;
+      isWhole = !isLate && !isBallInCover(plan, sight);
       isCoarse = isMoving && isNeeded && !isWhole;
       const areAskedAtFeet = isAnyRising(plan) || lit > 0;
-      read = readIn(coverShown(plan, half, areAskedAtFeet ? tall : undefined), [across, down]);
-      view = viewOnCover([across, down]);
+      read = readIn(coverShown(plan, reach, areAskedAtFeet ? tall : undefined), sight);
+      view = viewOnCover(pixels);
       const layers = new Map<number, Record<'edges' | 'fills', Go[]>>();
       for (const { of, metre, pages } of plan.stays) {
         const ball = plan.things.find(({ thing }) => thing === of);
@@ -269,10 +268,11 @@ export async function buildCover(
           places.set([...onPattern(seen, radius), ...own], ON_PATTERN * row);
           for (const layer of cover.layers) {
             const { edges, fills } = goesOf(faces.first, cover, layer);
-            const all = layers.get(layer.order) ?? { edges: [], fills: [] };
+            const order = seen.isBeneath ? beneath(layer.order) : layer.order;
+            const all = layers.get(order) ?? { edges: [], fills: [] };
             all.edges.push(...edges);
             all.fills.push(...fills);
-            layers.set(layer.order, all);
+            layers.set(order, all);
           }
         }
       }
@@ -379,9 +379,32 @@ export async function buildCover(
   }
 }
 
-/** How far the pictures of the cover reach, for a picture that reaches so far. */
-export function reachOfCover([aside, up]: Reach): Reach {
-  return [aside * LAID.reaches, up * LAID.reaches];
+/** How a picture sees, and with that where the pictures of the cover lie over it. */
+export function withCover(plan: Pick<Plan, 'lands' | 'things'>, sight: Sight): Sight {
+  const { reaches } = LAID;
+  return { ...sight, cover: coverOver(plan, sight, { reaches, beside: lookedBeside(sight) }) };
+}
+
+/** Whether anything of a ball shows through what covers its ground, in the pictures of the cover. */
+export function isBallInCover(plan: Pick<Plan, 'lands' | 'stays' | 'things'>, sight: Sight): boolean {
+  return showsThrough(plan, heldByCover(sight, LAID.reaches));
+}
+
+/**
+ * How many pixels beside its own place somebody may read the pictures of the cover. The line along a shore looks for water
+ * aside, and what lies between two pixels is read from both.
+ */
+function lookedBeside({ pixels }: Pick<Sight, 'pixels'>): number {
+  return LAID.looksAside * Math.max(1, Math.min(...pixels) / 720) + 2;
+}
+
+/**
+ * Where a layer of a ground that is made by rules comes in the order of all, if it lies right beneath those of its own level
+ * of tiles: over all layers of the next coarser level, and among its own as before.
+ */
+function beneath(order: number): number {
+  const own = order % LAYERS_A_LEVEL;
+  return order - own - (1 - own / LAYERS_A_LEVEL) / 2;
 }
 
 /** On which shelf the cover of a page stands, and the first row of a layer there. */
@@ -428,18 +451,23 @@ function beginsAt(across: number): number {
  */
 function readIn(
   [left, bottom, right, top]: Box,
-  [across, down]: readonly [number, number],
+  sight: Sight,
 ): [x: number, y: number, width: number, height: number] {
-  const short = Math.min(across, down);
-  // The line along a shore looks for water aside, and what lies between two pixels is read from both.
-  const beside = LAID.looksAside * Math.max(1, short / 720) + 2;
+  const { pixels, cover = { up: 0, fine: 1 } } = sight;
+  const [across, down] = pixels;
+  const [short, beside] = [Math.min(across, down), lookedBeside(sight)];
   const along = (pixels: number, from: number, to: number) => {
     const middle = Math.ceil(((LAID.reaches - 1) / 2) * pixels) + pixels / 2;
-    const first = Math.max(0, Math.floor(middle + from * short - beside));
-    const last = Math.min(Math.ceil(LAID.reaches * pixels), Math.ceil(middle + to * short + beside));
+    const most = Math.ceil(LAID.reaches * pixels);
+    const first = Math.min(most - 1, Math.max(0, Math.floor(middle + from * short - beside)));
+    const last = Math.min(most, Math.max(first + 1, Math.ceil(middle + to * short + beside)));
     return [first, last - first] as const;
   };
-  const [[x, width], [y, height]] = [along(across, left, right), along(down, -top, -bottom)];
+  const fromTheirs = (up: number) => (up - cover.up) * cover.fine;
+  const [[x, width], [y, height]] = [
+    along(across, left, right),
+    along(down, -fromTheirs(top), -fromTheirs(bottom)),
+  ];
   return [x, y, width, height];
 }
 

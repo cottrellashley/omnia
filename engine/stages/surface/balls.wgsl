@@ -92,8 +92,9 @@ struct Part {
   // By how many levels these two are coarser than the tile. In a picture that goes over spot by spot, the upper half of the
   // word says by how many levels the first of them is coarser than the other.
   coarser: u32,
-  // How far the one has gone over into the other. Where each spot goes over by itself, it is 1 and more: the number that
-  // the date has reached is told on top of that, as a share of 255 (`contract/pictures.ts`).
+  // How far the one has gone over into the other. Where each spot goes over by itself, it is BY_SPOT and more, and where
+  // only the shores do, SHORES_ALONE and more: the number that the date has reached is told on top of that, as a share of
+  // 255 (`contract/pictures.ts`).
   gone: f32,
   counts: f32,
 }
@@ -276,7 +277,7 @@ fn along_ground(way: vec3f, up: vec3f) -> vec3f {
 @vertex
 fn all_round(@builtin(vertex_index) corner: u32, @builtin(instance_index) ball: u32) -> Seen {
   let at = vec2f(vec2u(corner << 1, corner) & vec2u(2)) * 2 - 1;
-  return Seen(vec4f(at, 0, 1), at * COVER_REACHES * eye.reach, ball);
+  return Seen(vec4f(at, 0, 1), held_by_cover(at, eye), ball);
 }
 
 // Lays the ground of a ball flat under what covers it, just as `fill` shows it. There it lies while the ground close by

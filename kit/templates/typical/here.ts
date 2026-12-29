@@ -1,5 +1,6 @@
 import { type ClimateHeld, climateHeldAt } from '../../../contract/climate-page.ts';
 import type { ClimateHere } from '../../../contract/climates.ts';
+import type { KnownOnPage } from '../../../contract/known-ground.ts';
 import { type HereMade, type HereToMake, PARTS_ACROSS, type Sheet } from '../../../contract/made.ts';
 import { pairOf } from '../../../contract/plane.ts';
 import { directionIn, pixelAt, TILE_PIXELS, type Tile } from '../../../contract/tiles.ts';
@@ -44,6 +45,7 @@ export interface ToSayWhatIsHere {
   readonly rules: TypicalGround;
   readonly radius: number;
   readonly climate?: ClimateHeld | undefined;
+  readonly known?: KnownOnPage | undefined;
   readonly pages: PagesOfMaps;
 }
 
@@ -62,7 +64,9 @@ export function hereMade(
   const surfaces = [...told.values()];
   const alone = [...told.entries()];
   return {
-    parts: Uint8Array.from(found.parts, (is) => (is < 0 ? 0 : alone.findIndex(([other]) => other === is) + 1)),
+    parts: Uint8Array.from(found.parts, (is) =>
+      is < 0 ? 0 : alone.findIndex(([other]) => other === is) + 1,
+    ),
     texts: [
       JSON.stringify({ surfaces, ...(surfaces.length > 1 && { sheets }) } satisfies Here),
       ...surfaces.map((one) => JSON.stringify({ surfaces: [one] } satisfies Here)),
@@ -141,4 +145,3 @@ function surfacesOn(
   });
   return { parts, all };
 }
-
