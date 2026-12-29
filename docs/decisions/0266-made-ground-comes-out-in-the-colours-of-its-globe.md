@@ -9,11 +9,11 @@
 
 **1. Ground that the engine makes itself comes out in the colours of its globe, and its own colours follow.** From 8 to 4 km wide only its shapes come: its clearings, its dunes, its fields. Each wide piece of it is as light as the globe is there, for red, green and blue. From 4 km to 500 m that goes over into its own colours, a third of it with each halving. Both ends are proposals that no laptop has measured.
 
-**2. The chip works out by how much, for each picture anew.** It lays the look of the globe into a small picture beside the cover, as it would lie under all of it. Then it takes the mean of both over wide pieces, some 0.6 of the picture across, and divides the one by the other. That is the tone of the ground there. Whoever draws the ground multiplies its colour by it. So nothing about the colours of the globe has to be known when a page of made ground is made, and no page changes.
+**2. The chip works out by how much, for each picture anew.** It lays the look of the globe into a small picture beside the cover, as it would lie under all of it. Then it takes the mean of both over wide pieces, some 0.6 of the picture across, and holds the one against the other. That is the tone of the ground there. Where the globe is darker, every colour of the ground loses the same share of its light. Where the globe is lighter, every colour goes the same share of the way to white. Both bring out the mean of the globe, and neither makes a pale spot brighter than white. No colour gets fuller than it was, or than the globe is there. So nothing about the colours of the globe has to be known when a page of made ground is made, and no page changes.
 
 **3. Land and water each have a tone of their own.** A lake that the globe does not show keeps its own colour, and no meadow turns blue beside the sea.
 
-**4. Nothing gets lighter or darker by more than three times.**
+**4. There is a limit to it.** Nothing loses more than 0.7 of its light, and nothing goes further than half of the way to white. Where the two differ by more than that, one of them is wrong, and it should be seen.
 
 **5. Ground that somebody has described keeps its own colours at every width.** Those of New York are chosen to go with the picture of the globe under it.
 
@@ -22,6 +22,7 @@
 - What takes over has to have the same mean colour as what was there, only sharper ([D-0170](0170-who-draws-what-on-the-way-down.md)). The globe has its colours from pictures and maps, and made ground has them from a list of covers. No list can agree with every spot of the globe on every date.
 - To give each cover the colour of its place when its page is made was the other way. A worker would then need the picture of the globe for each cell, and every step in time or in the season would make all pages anew.
 - To let the globe show through further in would keep the colour too, and blur every edge.
+- The first form made every colour of a piece lighter or darker by the same number of times, and that was all. The gravel of the Sahara is grey beside its globe, so it lost much of its blue. The sand between it is yellow already, and lost as much. It came out as yellow as paint.
 
 ## What it gives up
 
@@ -40,4 +41,4 @@
 ## How it is tested
 
 - `tests/brain/risen.test.ts`: how far the tone counts goes by the width alone and without a jump, and it counts in full wherever the cover does, until 4 km.
-- `tests/draw/made-ground.chip.test.ts`: at 4 km a made ground gives as much light as its globe there, within 7% for each colour, and without its tone it does not. At 500 m nothing of the tone is left.
+- `tests/draw/made-ground.chip.test.ts`: at 4 km a made desert gives as much red, green and blue light as its globe there, within 7% of the brightest of the three, and without its tone it does not. At 500 m nothing of the tone is left.

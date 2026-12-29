@@ -221,8 +221,7 @@ export async function buildSurface(
       built('balls under their cover', { isNear: true, isPictured }, ['all_round', 'lay_under'], under),
   } as const;
   /** The ways to draw balls that are built: those that know of pictures of a ground, and those that know of none. */
-  type Way = Awaited<ReturnType<typeof built>>;
-  type Ways = Partial<Record<Form, Way>>;
+  type Ways = Partial<Record<Form, Awaited<ReturnType<typeof built>>>>;
   const [pictured, plain]: readonly [Ways, Ways] = [{ first: await build.first(true) }, {}];
   /** The way for the balls of the last plan. What knows of pictures draws those without one as well. */
   const way = (form: Form) => (numbers.isPictured ? undefined : plain[form]) ?? pictured[form];

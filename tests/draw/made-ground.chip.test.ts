@@ -149,19 +149,21 @@ describe('on the way in', { timeout: PATIENCE }, () => {
       return sum;
     });
   };
-  /** How far one picture is from another as a whole, as a share of the light of that. */
+  /** How far one picture is from another as a whole, in red, green or blue, as a share of the brightest of those. */
   const awayFrom = (pixels: Buffer, other: Buffer) => {
     const [one, two] = [lightOf(pixels), lightOf(other)];
-    return Math.max(...one.map((sum, at) => Math.abs(sum / (two[at] ?? 1) - 1)));
+    return Math.max(...one.map((sum, at) => Math.abs(sum - (two[at] ?? 0)))) / Math.max(...two);
   };
   const withoutTone = (plan: Plan): Plan => ({
     ...plan,
     lands: plan.lands.map(({ toned: _, ...land }) => land),
   });
   const { fromMetres, toMetres } = limits.pictures.ownColours;
+  /** Here the globe is a desert, and shows none of the lakes that the rules for this ground know nothing of. */
+  const DESERT = [10, 30] as const;
 
   test('made ground has the colours of its globe once all of its shapes are out', async () => {
-    const plan = await release.planned(viewOf([-12, 30], fromMetres), WINDOW);
+    const plan = await release.planned(viewOf(DESERT, fromMetres), WINDOW);
     expect(plan.lands[0]).toMatchObject({ covered: 1, toned: 1 });
     const globe = await pixelsOf({ ...plan, lands: [], stays: [] });
     const [toned, own] = [await pixelsOf(plan), await pixelsOf(withoutTone(plan))];
@@ -173,11 +175,11 @@ describe('on the way in', { timeout: PATIENCE }, () => {
   });
 
   test('and its own colours once it is close', async () => {
-    const plan = await release.planned(viewOf([-12, 30], toMetres), WINDOW);
+    const plan = await release.planned(viewOf(DESERT, toMetres), WINDOW);
     expect(plan.lands[0]?.toned).toBeUndefined();
     // The picture before may have had a tone. Nothing of that is left.
     const own = await pixelsOf(plan);
-    await pixelsOf(await release.planned(viewOf([-12, 30], fromMetres), WINDOW));
+    await pixelsOf(await release.planned(viewOf(DESERT, fromMetres), WINDOW));
     expect(apart(own, await pixelsOf(plan)).length).toBe(0);
   });
 });

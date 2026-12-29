@@ -116,6 +116,12 @@ describe('a town with hills and houses', { timeout: 60_000 }, () => {
     }
   });
 
+  test('has its own colours at every width, because somebody chose them', () => {
+    for (const width of [coverShows.fromMetres, ownColours.fromMetres, ownColours.toMetres]) {
+      expect(planAt(width).lands.map(({ toned }) => toned)).toEqual([undefined]);
+    }
+  });
+
   test('rises where the town begins, and not in one picture while time runs', () => {
     const starts = known.outside('block:giants/town')?.life.start.date as ExactDate;
     const landAt = (date: ExactDate, pace: Span) => {
