@@ -11,13 +11,13 @@ export interface Asking {
   readonly ready: Date;
 }
 
-/** How long a pull request may keep others waiting once its checks are green. */
+/** How long a pull request may keep smaller ones waiting once its checks are green. */
 export const MINUTES_TO_MERGE = 10;
 
 /**
- * Those that go before a pull request: the larger ones that it would keep from joining `main`. Large ones take the
- * longest to join again, so they go first. The turn of one lasts while its checks run and a few minutes after that. One
- * that has failed them keeps nobody waiting, and neither does one that is green and that nobody merges.
+ * Those that go before a pull request: the larger ones that are green as well, and that it would keep from joining
+ * `main`. Large ones take the longest to join again, so of two that are green the larger one goes first. Its turn lasts a
+ * few minutes. One whose checks still run keeps nobody waiting. It may yet fail them, and its line can be long.
  */
 export function goBefore(
   own: Asking,
@@ -26,10 +26,10 @@ export function goBefore(
   clashes: (other: Asking) => boolean,
 ): readonly Asking[] {
   return others.filter((other) => {
-    if (other.number === own.number || other.isDraft || other.checks === 'failed') return false;
+    if (other.number === own.number || other.isDraft || other.checks !== 'green') return false;
     const isLarger = other.lines === own.lines ? other.number < own.number : other.lines > own.lines;
     const minutes = (now.getTime() - other.ready.getTime()) / 60_000;
-    const isItsTurn = other.checks === 'running' || minutes < MINUTES_TO_MERGE;
+    const isItsTurn = minutes < MINUTES_TO_MERGE;
     return isLarger && isItsTurn && clashes(other);
   });
 }
