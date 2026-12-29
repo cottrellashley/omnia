@@ -68,8 +68,9 @@ Nearly every fault so far was one of these.
 1. **Pale water in New York before 1900, 8 to 4 km wide.** The floor of the town counts for about a third at 6 km, over a picture from above that shows the land of today. So a place that is water in 1700 and land today is a third water. It is neither, and today's shore is drawn round it in ink. *A way to mend it, not tried:* let one give way to the other at the half, and not by shares, wherever one of them is water and the other is not. That is `fill` in `engine/stages/ground/land.wgsl`, `shore_round` and `wet_at` in `kit/shaders/cover.wgsl`, and the pieces that are water in `engine/stages/ground/cover.wgsl`. Leave `cook/ground` alone, or the pack of New York no longer fits.
 2. **The way into matter is too quick at two places:** at 1 mm, and from 1.6 to 1 nm. Pull request 197 makes every material anew, so look again once it is in.
 3. **The pace of time in New York, once its pack is up.** The recipe of the pack gives the town a flow of its own since 1624. The first version of that pack ended it with 3 years a second in 2020 and an hour in 2027, so in September 2026 about 45 days went by in a second: day and night flash, and no car can be seen. Its last two steps have to be those of the Earth in `content/cosmos/solar-system.yaml`, with `close`. The agent of the pack was told. Look at it on the public page when the pack is up: choose New York, press play today, and again in 1700. It cannot stand in `content/new-york/town.yaml`, because the town begins in 2025 there.
-4. **The last cap of ice goes in one picture,** 655 million years ago. The maps of the ice need one more date there.
-5. **The way from a cloud of comets to the planets is quick,** between 4 light-years and 240 times the way from the Sun to the Earth.
+4. **Our galaxy grows dark within half a second** between 13,309 and 13,253 million years ago, as its first disc comes in. The page on time and the old Earth, which comes with pull request 220, says how to film it. Its parts and their dates stand in `content/cosmos/milky-way.yaml`.
+5. **The last cap of ice goes in one picture,** 655 million years ago. The maps of the ice need one more date there.
+6. **The way from a cloud of comets to the planets is quick,** between 4 light-years and 240 times the way from the Sun to the Earth.
 
 ## What nobody has looked at yet
 

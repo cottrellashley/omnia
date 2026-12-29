@@ -140,7 +140,6 @@ These stand until the owner says otherwise. The numbers lead to the owner's word
 | The page may not open for somebody whose browser has kept the answer "there is no such file" for its code under `/assets/`. That happens after a step back to an older version. The pages of a world are asked for again in such a case | Not mended. Emptying the store of the browser helps |
 | Two places on the way into matter are too quick: at 1 mm, and from 1.6 to 1 nm | [The joins](../handovers.md) |
 | The last cap of ice goes in one picture, 655 million years ago | [The joins](../handovers.md) |
-| The test `tests/draw/cost.chip.test.ts` fails from time to time on a busy machine of GitHub, though nothing got heavier | Pull request 212 makes the globe lighter there, so it has more room. Raise no mark |
 
 ## How the work goes
 
@@ -162,14 +161,13 @@ These stand until the owner says otherwise. The numbers lead to the owner's word
 
 ## What was on its way
 
-The pull requests that were open at 06:10 UTC on 29 December 2026, and all of them were waiting for their checks. [GitHub has them as they are now.](https://github.com/cottrellashley/omnia/pulls) One that is still open when you read this was not finished by its agent. Join it with `main`, run its checks, and bring it in.
+The pull requests that were open at 06:25 UTC on 29 December 2026, and all of them were waiting for their checks. [GitHub has them as they are now.](https://github.com/cottrellashley/omnia/pulls) One that is still open when you read this was not finished by its agent. Join it with `main`, run its checks, and bring it in.
 
 | Number | What it brings | What to know |
 |---|---|---|
-| 212 | Shorter checks, a lighter globe on the software chip, a quicker cook | It goes first, because it helps all others |
 | 214 | The past of New York seen from afar | The pack of New York rests on it |
 | 195 | Roofs from a plane, seasons in the city, streets that go dark with the past | It holds 208 |
-| 202, then 197, then 216 | The nearest stars and great galaxies by name. Every material down to its atoms. No pause above a street | Each holds the one before it |
+| 197, then 216 | Every material down to its atoms, and a way in at every place on every ball. No pause above a street | 216 holds 197 |
 | 204 | The glow of the young universe leads down into what it is made of. The first towns by name | |
 | 210 | A zoom in from the whole leads to New York | |
 | 213 | The real Earth through all the ice ages, and a sea that tells its depth | |
@@ -177,7 +175,7 @@ The pull requests that were open at 06:10 UTC on 29 December 2026, and all of th
 | 220 | Old lands have the colours of their climate | It goes in before 221 |
 | 221 | Ground for every place on Earth at every date, made on the visitor's own machine | 218 is in `main` already, and it needs that |
 | 215 | Fifteen natural grounds with something new at every zoom | They become the looks of the ground that 221 makes |
-| 222, 223, 224 | Pages for whoever goes on, and old coasts with bays and capes | |
+| 222, 223, 224, 226 | Pages for whoever goes on, and old coasts with bays and capes | |
 
 ## The pages beside this one
 
@@ -188,8 +186,10 @@ They come in one by one. A page without a link was still in a pull request when 
 | This page | Where to begin |
 | [joins.md](joins.md) | How each scale and each moment gives way to the next: how to look, where each join is set, what usually is the cause of a fault, what is open |
 | `deep-space`, with 226 | All that lies beyond the planets, from the Big Bang to today: the web, the galaxies and stars with names, our galaxy, and the rocks and comets round the Sun. Where each piece is, and what comes next |
+| `time-and-the-old-earth`, with 220 | What there is to see at each age from the Big Bang to 1624, what is unfinished with its facts and sources, and what is still to come over from the owner's earlier repository |
 | `moving-and-time`, right after 210 | Whatever moves the view, flights and time: the way from the Big Bang to now, and from the whole universe down to the satellite view. With a tool that plays on the page like a visitor |
 | `new-york`, with 195 or 208 | New York from the satellite view down to a material: what works, what comes next, and scripts that draw any of its places without a graphics chip |
+| `look-of-new-york`, with 195 | How New York is drawn: houses, blocks, streets, light, themes and the year, from the satellite view down to a wall |
 | `new-york-pack`, with 214 | The pack with all five boroughs since 1624: how it is made, put up and changed, and where its recipe came from |
 | `the-core-and-made-ground`, with 221 | The brain and the plan of the engine, the proof of a zoom, and ground that the visitor's own machine makes |
 | `typical-ground`, with 223 | How any place on any date gets its ground, and in which order that work goes on |
