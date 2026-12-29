@@ -251,6 +251,7 @@ async function groundOf(
 ): Promise<PartOfTiles> {
   const first = await rasterOf(colour, colourHash, sheet, ACROSS_COLOUR);
   const second = await rasterOf(ground, groundHash, sheet, ACROSS_GROUND);
+  const most = isBefore ? MOST_BEFORE : MOST_BYTES;
   return foldEach(sheet, async (tile, column, row, at) => {
     const picture: Picture = {
       colour: squareIn(first, column, row, ACROSS_COLOUR),
@@ -260,7 +261,7 @@ async function groundOf(
     const parts = beside ? [partAt(beside, at)] : [];
     return lightEnough(
       (least) => asFolded(picture, least),
-      async (folded) => (await weightOf(headerOf(head, tile), folded, ...parts)) <= MOST_BYTES,
+      async (folded) => (await weightOf(headerOf(head, tile), folded, ...parts)) <= most,
     );
   });
 }
@@ -306,8 +307,8 @@ async function foldEach(
 
 /** Whether each spot of a picture of the ground before has had its usual look on all dates. */
 function neverChanged({ ground }: Picture): boolean {
-  for (let at = 3; at < ground.length; at += 4) if ((ground[at] as number) > ALWAYS) return false;
-  return true;
+  // Its last two numbers tell when its shore came to where it is, and when its colours came.
+  return ground.every((number, at) => at % 4 < 2 || number <= ALWAYS);
 }
 
 /** One part of the tiles of a sheet, out of a file that was folded before. */
@@ -324,6 +325,11 @@ async function foldedIn(
 
 /** A page with a picture may take so many bytes over the line, so that there is still some room for the layers over it. */
 const MOST_BYTES = 0.9 * limits.content.tile.aboutKB * 1000;
+/**
+ * A page of the ground before serves four tiles of the usual look or more, and each counts a quarter of it. So this much
+ * fits in beside the heaviest of them.
+ */
+const MOST_BEFORE = 4 * (limits.content.tile.aboutKB * 1000 - MOST_BYTES);
 /** What changes in a tile may take so many of them. */
 const MOST_OF_TIMES = 0.2 * limits.content.tile.aboutKB * 1000;
 /** And so many a page may take where its ground was folded before, and cannot be made any lighter. */

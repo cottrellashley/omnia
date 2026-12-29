@@ -1,8 +1,8 @@
 import { sineAndCosine } from '../../../contract/angles.ts';
+import { middleOfArea } from '../../../contract/footprints.ts';
 import type { Offset } from '../../../contract/plane.ts';
 import { chanceOf, seedOf } from './chance.ts';
 import { areaOf, areCrossed, boxRound, isOn, linesOf, type Plan, piecesOf, type Ring } from './polygon.ts';
-import { middleOfArea } from './slopes.ts';
 import type { Corner, Face, Solid, SortOfFace } from './solid.ts';
 
 /*
