@@ -17,6 +17,8 @@
 
 On the way in, the finer tiles of the next two pictures come first of all that, at the end of the first part and at the beginning of the second ([D-0066](0066-the-order-of-loading.md)).
 
+**Where an order has come to its end and nothing of it was missing, the next one begins 70 ms after it began at the earliest.** That is every ninth picture at 120 a second. An order looks a third of a second ahead, and further for what stands on the ground ([D-0224](0224-what-stands-on-a-ground-comes-early.md)). So what comes into sight meanwhile is still asked for in time. Whenever the view starts, stops or jumps, and whenever a page comes in, a new order begins as before.
+
 Between two parts the order says `pause`. There the loader stops, and goes on after the next picture. At rest it goes through the parts in the same way, one for each turn of the loop. A new order begins with the first part at once, whenever the view starts, stops or jumps.
 
 **An order that has come to its end begins once more where pages have come in since it began.** A page can say what else is wanted, as that of a house says what its walls are made of. The order may have passed over that before it was known. So nothing is left out, whichever page comes last.
@@ -44,6 +46,8 @@ The brain has 2 ms for one picture ([limits.md](../limits.md)), and its plan is 
 
 On 29 December a plan told of much more than on the day before: of stars and gas, of rings, and of what stands on the ground. The same journeys then took 1.4 to 1.5 ms in the middle case and 2.3 to 2.5 for 95%. Of that the plan alone took 0.6 and 1.0 to 1.2.
 
+**Most of the way nothing is missing, and then the order takes longest,** because it goes through all that is held. On the way down from 100 m to a wall, on a screen of 120 pictures a second, a plan and its part of the order took 9.4 ms in the middle case on a machine in the cloud with other work, and 7.3 of them were the order. With the longer rest a picture takes 3.2 ms there. No ride has shown yet what that is worth on a laptop.
+
 **The same pages are asked for.** Over every fourth picture of such a journey the old order and the new were gone through to the end, with no tile held. The new one asked for every page that the old one had asked for, and for about 1% more: 5,960 in place of 5,913 in the first world, and 9,197 in place of 9,095 in the second.
 
 **One level in time is nearly always the right one.** Within half a second, and as far as the view gets 16 times as wide, a layer is read at the same level in 97 of 100 cases.
@@ -51,6 +55,7 @@ On 29 December a plan told of much more than on the day before: of stars and gas
 ## What it gives up
 
 - **What lies close round the picture is asked for one picture later, and all that lies further off two pictures later.** That is 17 and 33 ms at 60 pictures a second. The rides over the imitated line still keep to all the marks of D-0066.
+- **After an order that found nothing missing, a page can be asked for 50 ms later than before.** In a model of the way in to New York over a line of 100 Mbit/s with the unevenness of our host, 32 of 100 pictures lacked a piece with the longer rest and without it, and houses were missing in 5 of 100 both times.
 - **In about 3 of 100 cases a layer of a picture further on is loaded at another level in time than it will be read at.** The right one is asked for once that picture is near. Until then the tile over it stands in.
 - **About 1% more pages are asked for.**
 - **`moved` of the loader has to be called at every turn of the loop**, also while nothing is drawn. Otherwise the order stays at its pause. The loop does so.
@@ -65,6 +70,6 @@ On 29 December a plan told of much more than on the day before: of stars and gas
 - `tests/brain/speed.test.ts`: over a journey through each tiny world, a plan and the longest part of the order stay near the limit of the brain. The order in one piece took 7 to 10 ms there for 95%, and fails.
 - `tests/brain/ahead.test.ts`: the pages of a map come in the order of D-0066, picture by picture, held against whole plans. Of a planet that is seen on edge past a small moon, no tile is asked for that is finer than those of the picture.
 - `tests/brain/order.test.ts`: where the two pauses lie, and that at rest nothing is looked at twice. The rides over the imitated line go through the pauses too.
-- `tests/load/loader.test.ts`: an order that pauses goes on after the next picture, on the move and at rest. What only a page that is held can name is asked for, whichever page came last.
+- `tests/load/loader.test.ts`: an order that pauses goes on after the next picture, on the move and at rest. Where nothing is missing, the order is made half as often, and what is wanted next is asked for within a tenth of a second. What only a page that is held can name is asked for, whichever page came last.
 - `tests/run/matter.test.ts`: a link that opens right before a wall is settled soon, with each of its pages as the last one in turn.
 - It belongs to gates 7 and 16.

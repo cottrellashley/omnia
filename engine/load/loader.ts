@@ -35,6 +35,11 @@ const [AT_ONCE, COMES_BACK] = [atOnceMB * 1e6, ((burstMB - atOnceMB) * 1e6) / (b
 const DIRECTORY_BYTES = 2_100;
 /** While the view moves, the order is made anew for every so many pictures. */
 const ANEW = 3;
+/**
+ * Where nothing was missing in all of an order, the next one has more time, in ms. An order looks at what the view shows for
+ * the next third of a second at least, so nothing comes too late for that. And most of the way nothing is missing.
+ */
+const AT_PEACE = 70;
 /** What has not come after so many ms is given up. */
 const OVERDUE = 10_000;
 /** The waits before a page is asked for again, in ms. Each is twice the one before, up to the longest. */
@@ -133,6 +138,8 @@ export class Loader<Unpacked> {
   /** Whether the order has come to its end, and whether pages have come in since it began. */
   #hasEnded = false;
   #hasTakenIn = false;
+  /** When it was begun. */
+  #orderedAt = 0;
   #pictures = 0;
   #isMoving = false;
   /** How many bytes may be asked for while the view moves, and since when that has been counted. */
@@ -226,7 +233,8 @@ export class Loader<Unpacked> {
     }
     if (hasJumped) this.#failed.clear();
     this.#pictures += 1;
-    const isDue = (isMoving && this.#pictures % ANEW === 1) || now >= this.#nextTry;
+    const isAtPeace = this.#hasEnded && !this.#isMissingSome && now < this.#orderedAt + AT_PEACE;
+    const isDue = (isMoving && this.#pictures % ANEW === 1 && !isAtPeace) || now >= this.#nextTry;
     // A page can say what else is wanted once it is held, as a house says what it is made of. An order that began before
     // that may have passed it over. So whoever has come to its end looks once more.
     const mayWantMore = this.#hasEnded && this.#hasTakenIn;
@@ -357,7 +365,7 @@ export class Loader<Unpacked> {
     const { until = now } = this.#dead ?? {};
     this.#nextTry = now < until ? until : Number.POSITIVE_INFINITY;
     this.#isMissingSome = false;
-    [this.#hasEnded, this.#hasTakenIn] = [false, false];
+    [this.#hasEnded, this.#hasTakenIn, this.#orderedAt] = [false, false, now];
     return this.#parts.order();
   }
 

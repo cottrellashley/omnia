@@ -97,6 +97,27 @@ describe('what is asked for', () => {
     },
   );
 
+  test('while the view moves the order is made anew all the time, and half as often where nothing is missing', () => {
+    const one = new Rehearsal();
+    one.isMoving = true;
+    // So much is missing that it takes far longer than a second to come.
+    one.wanted = pages(0, 400);
+    one.goOn(1_000);
+    expect(one.orders).toBeGreaterThanOrEqual(18);
+    one.wanted = pages(0, 3);
+    one.untilHeld();
+    one.goOn(500);
+    const { orders } = one;
+    one.goOn(1_000);
+    expect(one.orders - orders).toBeLessThanOrEqual(10);
+    // What the view comes to next is asked for within a tenth of a second all the same.
+    const { now } = one;
+    one.wanted = pages(500, 1);
+    one.goOn(110);
+    expect(one.sent.at(-1)).toMatchObject({ key: 'page 500' });
+    expect((one.sent.at(-1)?.at ?? 0) - now).toBeLessThanOrEqual(101);
+  });
+
   test('a page that finds no place is not asked for', () => {
     const one = new Rehearsal([30, 60], 10);
     one.wanted = pages(0, 40);
