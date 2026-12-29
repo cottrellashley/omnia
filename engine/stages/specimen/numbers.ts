@@ -3,6 +3,7 @@ import type { Colour } from '../../../contract/forms.ts';
 import type { Point } from '../../../contract/places.ts';
 import {
   type DotsOnPage,
+  MOST_OF,
   MOST_ROWS,
   type PieceOnPage,
   ROWS,
@@ -53,13 +54,10 @@ const NOWHERE = [0, 0, 0] as const;
 
 /** The bytes of each struct. */
 export const BYTES = { picture: 192, sample: 208, stuff: 32, piece: 144, dots: 64 } as const;
-/** How many stuffs a specimen has at most, how many sorts of grain, and how many of these stand in one row. */
-export const STUFFS = 64;
-export const SORTS = 64;
+/** How many pieces, clouds of dots, stuffs and sorts of grain a specimen has at most. */
+export const { pieces: PIECES, clouds: CLOUDS, surfaces: STUFFS, sorts: SORTS } = MOST_OF;
+/** How many sorts of grain stand in one row. */
 const SORTS_A_ROW = 4;
-/** The most pieces of one specimen, and the most clouds of dots. */
-export const PIECES = 32;
-export const CLOUDS = 16;
 
 /** Amounts of red, green and blue light, from a colour as a screen shows it. */
 export function lightOf(colour: Colour): [number, number, number] {

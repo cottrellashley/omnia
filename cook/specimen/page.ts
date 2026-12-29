@@ -7,6 +7,7 @@ import {
   BYTES_A_ROW,
   type DotsOnPage,
   FORMS,
+  MOST_OF,
   MOST_ROWS,
   type PieceOnPage,
   ROWS,
@@ -252,7 +253,35 @@ export function onPage(specimen: SampleToLayOut): {
     const said = `"${id}" takes ${count} rows, and a page of a specimen holds ${MOST_ROWS} at most. Three rows go to each form and two to each copy. Lay out fewer copies, or build a piece from fewer forms.`;
     throw new CannotCook(said);
   }
+  checkRoom(entry, id);
   return { head, entry, rows };
+}
+
+/** The chip keeps so much room for each specimen, and no more. */
+function checkRoom({ pieces, surfaces, block }: SpecimenOnPage, id: Id): void {
+  const clouds = pieces.reduce((sum, { dots }) => sum + dots.length, 0);
+  const own: readonly [has: number, what: keyof typeof MOST_OF, said: string, todo: string][] = [
+    [
+      pieces.length,
+      'pieces',
+      'pieces',
+      'Build two of them as one. A piece can have many forms, and many copies.',
+    ],
+    [clouds, 'clouds', 'clouds of dots', 'Leave some out, or give one cloud more dots.'],
+    [
+      surfaces.length,
+      'surfaces',
+      'surfaces that differ',
+      'Give more of its forms the same wash, look and roughness.',
+    ],
+    [block?.sorts.length ?? 0, 'sorts', 'sorts of grain', 'Build its block from fewer sorts.'],
+  ];
+  for (const [has, what, said, todo] of own) {
+    if (has <= MOST_OF[what]) continue;
+    throw new CannotCook(
+      `"${id}" has ${has} ${said}, and a page of a specimen holds ${MOST_OF[what]} at most. ${todo}`,
+    );
+  }
 }
 
 /** A visitor's machine makes the solids into triangles, and has room for so many of them. */

@@ -174,6 +174,23 @@ describe('what no page can hold is refused, and the message says what to do', ()
     );
   });
 
+  test('a page with too many pieces, clouds of dots or surfaces says how many there are, and what to do', async () => {
+    const ball = (wash: string) => `\n      - { ball: { radius: 0.1 }, wash: "${wash}" }`;
+    const cloud =
+      '\n      - { dots: { count: 10, shell: { radius: 0.1, number: 1 }, seed: 1 }, wash: "#808080" }';
+    const pieces = Array.from({ length: 33 }, () => `\n  - made of:${ball('#808080')}`).join('');
+    const washes = Array.from({ length: 65 }, (_, nth) => ball(`#8080${(16 + nth).toString(16)}`)).join('');
+    expect(await faultOf(pieces)).toEqual([
+      '"block:samples/x" has 33 pieces, and a page of a specimen holds 32 at most. Build two of them as one. A piece can have many forms, and many copies.',
+    ]);
+    expect(await faultOf(`\n  - made of:${cloud.repeat(17)}`)).toEqual([
+      '"block:samples/x" has 17 clouds of dots, and a page of a specimen holds 16 at most. Leave some out, or give one cloud more dots.',
+    ]);
+    expect(await faultOf(`\n  - made of:${washes}`)).toEqual([
+      '"block:samples/x" has 65 surfaces that differ, and a page of a specimen holds 64 at most. Give more of its forms the same wash, look and roughness.',
+    ]);
+  });
+
   test('a page with too many rows says how many there are, and what takes them', async () => {
     const [said] = await faultOf(`\n  - ${crowd}\n  - ${crowd}`);
     // Two rows for each of 8,192 copies, three for each of the two balls.
