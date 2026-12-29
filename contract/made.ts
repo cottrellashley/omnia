@@ -204,17 +204,25 @@ export interface BeforeOnTile {
 export const MOST_COVERS = 64;
 export const MOST_OF_A_KIND = 4;
 
+/** So many strips may lie over each other along one side of a shore. */
+export const MOST_ON_A_SHORE = MOST_OF_A_KIND;
+
 /**
- * What lies over what: the covers of the kinds of ground lowest, over them the fields, and over those whatever covers the
- * ground of a town. Each of the three has room for so many covers over each other, from this place on.
+ * What lies over what: the covers of the kinds of ground lowest, over them the strips along a shore, then the fields, and over
+ * those whatever covers the ground of a town. Each of the four has room for so many covers over each other, from this place on.
  */
-export const LAYERS_FROM = { kinds: 0, fields: MOST_OF_A_KIND, towns: 2 * MOST_OF_A_KIND } as const;
+export const LAYERS_FROM = {
+  kinds: 0,
+  shores: MOST_OF_A_KIND,
+  fields: MOST_OF_A_KIND + MOST_ON_A_SHORE,
+  towns: 2 * MOST_OF_A_KIND + MOST_ON_A_SHORE,
+} as const;
 
 /**
  * All that covers such a ground is told anew on every level of tiles. The layers of a finer level lie over those of a
  * coarser one, and each level has so many.
  */
-export const LAYERS_A_LEVEL = MOST_COVERS * 3 * MOST_OF_A_KIND;
+export const LAYERS_A_LEVEL = MOST_COVERS * (3 * MOST_OF_A_KIND + MOST_ON_A_SHORE);
 
 /** The cover that lies in a layer, by its place in the rules. */
 export function coverOfLayer(layer: number): number {

@@ -36,7 +36,7 @@ No number about its speed was measured on a laptop.
 ## What to do next, in this order
 
 1. Zoom in at the places of the table below, look at each picture from 20 km down to the material, and mend what is wrong. Most mistakes are mended in `typical.yaml` alone.
-2. Add the looks that are missing: scree, beach, and later lava, salt and coral. Snow needs no kind of its own: in winter it lies on every ground ([D-0263](../decisions/0263-winter-on-made-ground.md)).
+2. Finish the coasts, which are half built ([the ground from close by](near-ground.md#coasts-begun-and-paused)). Then add the looks that are missing: scree, and later lava, salt and coral. Snow needs no kind of its own: in winter it lies on every ground ([D-0263](../decisions/0263-winter-on-made-ground.md)).
 3. Give each cover and each plant its own way down. After ice, sand and stone come needle, frond, blade, moss and bark. Until then plants lead into the leaf.
 4. Then what the pages on fields and on towns name as missing.
 

@@ -18,23 +18,45 @@ No laptop has timed any of it.
 ## What comes next, the most important first
 
 1. **Natural ground on the globe.** The engine makes its pages for every place and date, by [the core and made ground](the-core-and-made-ground.md). So go to places and dates that nobody has described, and look at each width. The colours on the list in `kit/looks/grounds.ts` are what shows until a shader is built, so a seam there means that a colour is wrong.
-2. **The looks that are missing.** Ideas that were thought through, and not built:
+2. **Coasts.** They are half built and wait for the owner's word: see [below](#coasts-begun-and-paused).
+3. **The looks that are missing.** Ideas that were thought through, and not built:
 
 | Look | From afar to close by |
 |---|---|
-| A beach, and surf | A way along a shore, told from wet to dry: surf in rows, the shine of wet sand, a line of weed and shells, dry sand with steps of the tide |
-| Snow on land | Ridges that the wind cuts, soft drifts, bare patches. Close by the grains of `ice.wgsl` |
 | A bar in a river | Wet and dry sand in long curved lines. The look `blown sand` is the dry one, far from any river |
 | Lava | Ropes and slabs, black with red in the splits while it is young, with lichen when it is old |
 
-3. **Boulders and blocks of ice that stand there.** They belong into `CROWDS` in `kit/looks/crowds.ts`, and their faces into `kit/templates/crowd`. That list has room for 64, and 51 are taken. In `typical.yaml` they are things of the sort `stone` or `ice block`.
-4. **The cost of the floors of a wood and of the open sea.** They are the heaviest looks, by the estimate in D-0228. The sea fills whole pictures and covers most of the globe, so its cost counts more often. A reading of plates that no pixel sees could be left out.
+4. **Boulders and blocks of ice that stand there.** They belong into `CROWDS` in `kit/looks/crowds.ts`, and their faces into `kit/templates/crowd`. That list has room for 64, and 51 are taken. In `typical.yaml` they are things of the sort `stone` or `ice block`.
+5. **The cost of the floors of a wood and of the open sea.** They are the heaviest looks, by the estimate in D-0228. The sea fills whole pictures and covers most of the globe, so its cost counts more often. A reading of plates that no pixel sees could be left out.
 
 For the city: a view of a town in the rig, and a test on the software chip that reads ground, shadows and lines back, are still owed to change 0020. Seen and not mended: at the Brooklyn end of Brooklyn Bridge the map's own ramps of stone are flat white shapes. Small bridges and viaducts have no deck of their own yet. Some houses have a loud red or blue from the map. `tools/gather/calm.py` softens such colours in finished files, and no step calls it.
 
+## Coasts, begun and paused
+
+On the globe of today, woods and desert go on up to the water. No coast has a beach.
+
+**What is in `main`.** A recipe can say what lies along its shores, in strips ([D-0267](../decisions/0267-strips-along-a-shore.md)). It is tested, and no recipe uses it.
+
+**What is on the branch `claude/project-thread-m1j4ic` and unfinished.** One commit on top of `main`, "Begin the look of a beach, and lay beaches along the shores of today":
+
+- One new file among the looks holds two grounds. `beach` is dry sand with weed, shells, driftwood and the feet of gulls. `wet sand` has the film of each last wave with its rim of foam, small channels, ripples, shells and coils of worms.
+- Sand and foam were cut out of `dry-ground.wgsl` and `open-sea.wgsl` into files of their own, so that they are the same everywhere.
+- `content/cosmos/typical.yaml` gets a sandy, a stony and a muddy shore, and each kind of ground on land names one.
+
+Both looks were drawn by themselves once. No world was cooked with that recipe, nobody has seen a coast with it, and its tests have not run.
+
+**What is left, in this order:**
+
+1. Draw both looks: `node tests/kit/wilds/sheet.ts "wet sand" sheet.jpg`. Wet sand was good from 60 m down. On dry sand great stones lie as in a desert: leave out the last lines of `sand_on` there. Its lines of weed hardly show in a picture 20 to 250 m wide, and the red shells are too loud.
+2. Draw sand, dry earth, low bushes and the open sea, and see that they are as they were.
+3. Cook with `npm run cook -- content/cosmos`, which took six minutes here. Then look at three coasts with `tools/prove/look.ts`, from 9 km down to 2 m: Brazil at 39.03 W and 14.0 S, Portugal at 8.80 W and 38.3 N, Namibia at 14.45 E and 23.4 S. Do fields, villages and trees keep off the beach? How do the ink of the shore and the strokes of the water sit beside it? The widths and the shares are in the recipe.
+4. Put the colours from afar on the list, run the tests of the looks, and add both to the table in [look.md](../look.md#natural-ground).
+5. **Surf.** The kind `sea` gets a shore of its own, whose strips lie in the water. Its look needs a `gloss` from 0.7 on, to count as water. `coversOfWinter` in `kit/templates/typical/here.ts` and `OPEN_WATER` in `kit/looks/grounds.ts` have to know it too, or it stays open while the sea round it freezes.
+6. **Coasts that are not straight.** In a picture 9 km wide the shore of today runs straight from one pixel of the picture of the Earth to the next, with corners. The shaders of the globe and `kit/templates/typical/pictured.ts` would both have to bend it by the same small noise.
+
 ## How to add a natural ground
 
-1. Write `kit/looks/wilds/<name>.wgsl` with the one function `look_at(look, spot) -> Ground`. Take `wild-grass.wgsl` as the example, because it is the shortest. What several looks need is in `shared.wgsl`.
+1. Write `kit/looks/wilds/<name>.wgsl` with the one function `wild(spot) -> Ground`. Take `wild-grass.wgsl` as the example, because it is the shortest. What several looks need is in `shared.wgsl`.
 2. Add its name to `GROUNDS` in `kit/looks/grounds.ts` with `isWild: true`, and its code to `WILD_CODES` in `kit/looks/cover.ts`. Two that differ a little share a file, with a line before it that says which it is.
 3. Look at it by itself, in about 25 s: `node tests/kit/wilds/sheet.ts "<name>" sheet.jpg`. The command also says its colour from afar. Put that colour on the list.
 4. Look at it in the whole engine: `node tests/draw/wilds/sheet.ts sheet.jpg "<name>:1000@0,0" "<name>:12@0,0"`. Water shows its true look only here.
@@ -57,6 +79,7 @@ For the city: a view of a town in the rig, and a test on the software chip that 
 - **How many things stand somewhere may change only slowly across one of them.** Otherwise the look cuts it down to thin points. If it changes quickly, ask at the middle of the plate, as `blocks_of_size_on` does. Letting the ground close slowly over a thing does not work: one sees through it as through glass.
 - **All pieces of a shader share their names.** A look and `kit/shaders/drawn.wgsl` may not both have a `SNOW`. The engine builds the two apart and says nothing, and the test in the kit fails.
 - WGSL keeps the words `of`, `from` and `shared` for itself.
+- **A name on the list becomes a constant in every shader,** such as `WET_SAND`. So no colour in a look may be called by the name of a ground.
 - **What lies under trees shows their crowns from afar.** A tree is drawn from about three pixels on. Before that only the ground is there, and a brown wood would turn green at once. `crowns_over` in `forest-floor.wgsl` does it, and `far_bushes_on` in `dry-ground.wgsl`. It takes seven halvings of the view for a wood and three for bushes, because the test allows ten steps of colour to each.
 
 ## What did not work

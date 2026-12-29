@@ -53,6 +53,8 @@ export interface TypicalGround {
   readonly things: readonly TypicalThing[];
   /** What the parts of those things are made of, such as the leaves of any tree, as a piece of ground says it. */
   readonly parts: readonly PartMadeOf[];
+  /** What lies along the line between land and water. */
+  readonly shores: readonly Shore[];
   readonly kinds: readonly KindOfGround[];
   /** How people work the land, where known ground says that they did. Without it their fields are kinds as all others are. */
   readonly land?: WorkedLand;
@@ -109,6 +111,22 @@ export interface TypicalThing extends Suits {
   readonly often: number;
 }
 
+/** What lies along one side of the line between land and water, such as a beach, or the foam of the waves. */
+export interface Shore {
+  readonly name: string;
+  /** Strips along that line, from the lowest to the highest. Each lies over those before it. */
+  readonly strips: readonly Strip[];
+}
+
+export interface Strip {
+  /** The name of one of the covers. */
+  readonly cover: string;
+  /** How much of the shore has it, from 0 to 1. Wherever a strip with a smaller share lies, one with a larger share lies too. */
+  readonly share: number;
+  /** How far it reaches from that line, in metres. That is the mean. */
+  readonly wide: number;
+}
+
 export interface KindOfGround extends Suits {
   readonly name: string;
   readonly on: readonly Surface[];
@@ -120,6 +138,8 @@ export interface KindOfGround extends Suits {
   readonly waves: readonly Wave[];
   /** What covers it. The first lies everywhere, and each of the others over those before it. */
   readonly covers: readonly CoverHere[];
+  /** What lies along its shores, by name. Without this its covers go on up to the line. */
+  readonly shore?: string;
   readonly stands: readonly StandsHere[];
 }
 
@@ -150,7 +170,7 @@ export interface StandsHere {
   readonly sort: string;
   /** How far one is from the next, in metres. That is the mean. */
   readonly apart: number;
-  /** The covers that they stand on, by name. Without this they stand on all of them. */
+  /** The covers that they stand on, by name. Without this they stand on all of them, and on no strip along a shore. */
   readonly on?: readonly string[];
 }
 
@@ -213,6 +233,7 @@ export function typicalGround(terms: Terms): Reader<TypicalGroundInRecipe> {
         where: optional(oneOf('anywhere', 'low', 'high', 'steep'), 'anywhere'),
       }),
     ),
+    shore: optional(name),
     stands: optional(
       list(record<StandsHere>({ sort: name, apart: metres, on: optional(list(name)) }), 0),
       [],
@@ -237,6 +258,16 @@ export function typicalGround(terms: Terms): Reader<TypicalGroundInRecipe> {
     ),
     things: optional(eachNamed(thing, 0), []),
     parts: optional(eachNamed(partMadeOf, 0), []),
+    shores: optional(
+      eachNamed(
+        record<Shore>({
+          name,
+          strips: list(record<Strip>({ cover: name, share: optional(share, 1), wide: metres })),
+        }),
+        0,
+      ),
+      [],
+    ),
     kinds: eachNamed(kind),
     land: optional(workedLand),
     evidence: evidenceFor('covers', 'things', 'kinds', 'land'),
@@ -252,8 +283,22 @@ function itsOwnNames(ground: TypicalGroundInRecipe, given: Given): TypicalGround
   const twice = repeatIn(layers);
   if (twice >= 0)
     say(inside(given, 'under'), `The layer "${layers[twice]}" stands here twice. Name it once.`);
-  for (const [k, { covers: laid, stands }] of ground.kinds.entries()) {
+  const shores = ground.shores.map(({ name }) => name);
+  for (const [s, { strips }] of ground.shores.entries()) {
+    for (const [nth, { cover }] of strips.entries()) {
+      if (covers.includes(cover)) continue;
+      say(
+        inside(given, 'shores', s, 'strips', nth, 'cover'),
+        `There is no cover "${cover}" here.${perhaps(cover, covers)}`,
+      );
+    }
+  }
+  for (const [k, { covers: laid, shore, stands }] of ground.kinds.entries()) {
     const at = (...path: (string | number)[]) => inside(given, 'kinds', k, ...path);
+    const along = ground.shores.find(({ name }) => name === shore);
+    if (shore !== undefined && !along) {
+      say(at('shore'), `There is no shore "${shore}" here.${perhaps(shore, shores)}`);
+    }
     for (const [c, { cover, share }] of laid.entries()) {
       if (!covers.includes(cover)) {
         say(at('covers', c, 'cover'), `There is no cover "${cover}" here.${perhaps(cover, covers)}`);
@@ -261,7 +306,7 @@ function itsOwnNames(ground: TypicalGroundInRecipe, given: Given): TypicalGround
       if (c === 0 && share < 1)
         say(at('covers', c, 'share'), 'The first cover lies everywhere. Leave this out.');
     }
-    const here = laid.map(({ cover }) => cover);
+    const here = [...laid, ...(along?.strips ?? [])].map(({ cover }) => cover);
     for (const [s, { sort, on = [] }] of stands.entries()) {
       if (!sorts.includes(sort)) {
         say(at('stands', s, 'sort'), `Nothing here is of the sort "${sort}".${perhaps(sort, sorts)}`);

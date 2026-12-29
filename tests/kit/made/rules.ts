@@ -37,9 +37,19 @@ export const RULES: TypicalGround = {
   ],
   things: [tree('oak', 'broadleaf'), tree('fir', 'conifer')],
   parts: [],
+  shores: [
+    {
+      name: 'beach',
+      strips: [
+        { cover: 'stone', share: 1, wide: 60 },
+        { cover: 'sand', share: 0.5, wide: 30 },
+      ],
+    },
+  ],
   kinds: [
     kind('sea', { on: ['sea'], covers: [{ ...anywhere, cover: 'sea' }] }),
     kind('desert', {
+      shore: 'beach',
       waves: [
         { across: 1_500, high: 40, form: 'dunes' },
         { across: 120, high: 4, form: 'hills' },
@@ -50,6 +60,7 @@ export const RULES: TypicalGround = {
       ],
     }),
     kind('park', {
+      shore: 'beach',
       waves: [{ across: 800, high: 25, form: 'hills' }],
       covers: [
         { ...anywhere, cover: 'grass' },
