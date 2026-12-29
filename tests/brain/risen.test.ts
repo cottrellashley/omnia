@@ -67,7 +67,8 @@ test('a made ground keeps the colours of its globe until all of it is out, and g
     // It comes in quickly, while there is little to make up for, and goes as slowly as the cover came.
     const step = Math.abs(tonedAt(wide * 0.999) - toned);
     expect(step).toBeLessThan(wide > ownColours.fromMetres ? 0.02 : 0.004);
-    if (wide <= ownColours.fromMetres) expect(tonedAt(wide * lots.between(0.9, 1))).toBeLessThanOrEqual(toned);
+    if (wide > ownColours.fromMetres) continue;
+    expect(tonedAt(wide * lots.between(0.9, 1))).toBeLessThanOrEqual(toned);
   }
 });
 
