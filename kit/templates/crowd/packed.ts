@@ -10,7 +10,8 @@ import { pushSigned, pushWhole, Wholes, wholeAt } from '../whole.ts';
  *
  * Trees come one sort of number after the other, because numbers of one sort pack best together: how many there are, then
  * of each how far it stands to the right of the one before, how far ahead of that one, how much higher its ground lies, how
- * high it is, and how wide. All of it is told in steps of 1/4 m.
+ * high it is, and how wide. All of it is told in steps of 1/4 m. Where the next bit is set, all of them are low plants, and
+ * the steps are 1/64 m.
  *
  * A stretch says how long the whole line is, where on it the stretch begins, how long that is, and how much of its corners
  * comes before it. Then come how many rounds a day whoever goes there goes, and a number by chance for the whole line. Next
@@ -60,17 +61,23 @@ export interface FileOnStretch {
 }
 
 const FILE = 1;
+/** Of a line this says that it is a round, and of plants that they are low. */
 const ROUND = 2;
-/** The steps of trees, and those of lines, in metres. */
+const LOW = 2;
+/** The steps of trees, those of plants that are lower than so many metres, and those of lines. All are in metres. */
 const TREE_STEP = 1 / 4;
+const LOW_STEP = 1 / 64;
+export const LOWER_THAN = 2;
 export const LINE_STEP = 1 / 16;
 
 /** Writes trees. Each lies on a step after that, and so the way from one to the next adds up without an error. */
 export function bytesOfTrees(trees: readonly TreeStood[]): Uint8Array {
+  const isLow = trees.every(({ high }) => high < LOWER_THAN);
+  const long = isLow ? LOW_STEP : TREE_STEP;
   const steps = trees.map(({ at: [right, ahead], up, high, wide }) => {
-    return [right, ahead, up, high, wide].map((length) => Math.round(length / TREE_STEP));
+    return [right, ahead, up, high, wide].map((length) => Math.round(length / long));
   });
-  const bytes = [CROWD];
+  const bytes = [CROWD + (isLow ? LOW : 0)];
   pushWhole(bytes, trees.length);
   for (const sort of [0, 1, 2]) {
     let before = 0;
@@ -115,7 +122,7 @@ export function someOfCrowdAt(bytes: Uint8Array, at: number): readonly TreeStood
   const [, from] = wholeAt(bytes, at);
   const told = new Wholes(bytes, from);
   const head = told.byte();
-  if (head % 2 !== FILE) return treesIn(told);
+  if (head % 2 !== FILE) return treesIn(told, Math.floor(head / LOW) % 2 === 1 ? LOW_STEP : TREE_STEP);
   const metres = () => told.whole() * LINE_STEP;
   const [long, begins, own, lead] = [metres(), metres(), metres(), metres()];
   const [rounds, chance] = [told.whole(), told.whole()];
@@ -131,16 +138,16 @@ export function someOfCrowdAt(bytes: Uint8Array, at: number): readonly TreeStood
   return { long, begins, own, lead, rounds, isRound, chance, files, corners };
 }
 
-function treesIn(told: Wholes): readonly TreeStood[] {
+function treesIn(told: Wholes, step: number): readonly TreeStood[] {
   const count = told.whole();
   const added = () => {
     let sum = 0;
     return Array.from({ length: count }, () => {
       sum += told.signed();
-      return sum * TREE_STEP;
+      return sum * step;
     });
   };
-  const sizes = () => Array.from({ length: count }, () => told.whole() * TREE_STEP);
+  const sizes = () => Array.from({ length: count }, () => told.whole() * step);
   const [right, ahead, up, high, wide] = [added(), added(), added(), sizes(), sizes()];
   return right.map((east, at) => ({
     at: [east, ahead[at] as number],

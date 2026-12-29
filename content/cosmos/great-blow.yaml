@@ -1,0 +1,81 @@
+# The great blow of 66 million years ago. A rock thirteen kilometres wide came down in the shallow sea where the coast of
+# Yucatan lies today. What it threw up fell back all over the Earth within hours and made the sky glow. Smoke, soot and dust
+# hid the Sun for two years.
+
+source: block:cosmos/great-blow-and-after
+title: The Chicxulub impact and its environmental consequences
+by: J. V. Morgan and others, in Nature Reviews Earth and Environment 3
+link: https://par.nsf.gov/servlets/purl/10349743
+licence: Facts. Only the numbers are used.
+credit: Morgan and others, 2022
+
+---
+source: block:cosmos/dust-of-the-great-blow
+title: Chicxulub impact winter sustained by fine silicate dust
+by: C. B. Senel and others, in Nature Geoscience 16
+link: https://www.nature.com/articles/s41561-023-01290-4
+licence: Facts. Only the numbers are used.
+credit: Senel and others, 2023
+
+---
+source: block:cosmos/way-of-the-great-rock
+title: A steeply-inclined trajectory for the Chicxulub impact
+by: G. S. Collins, N. Patel, T. M. Davison and others, in Nature Communications 11
+link: https://doi.org/10.1038/s41467-020-15269-x
+licence: Facts. Only the numbers are used.
+credit: Collins and others, 2020
+
+---
+source: block:cosmos/spring-of-the-great-blow
+title: The Mesozoic terminated in boreal spring
+by: M. A. D. During, J. Smit, D. F. A. E. Voeten and others, in Nature 603
+link: https://pmc.ncbi.nlm.nih.gov/articles/PMC8891016/
+licence: Facts. Only the season is used.
+credit: During and others, 2022
+
+---
+source: block:cosmos/first-day-after-the-great-blow
+title: The first day of the Cenozoic
+by: S. P. S. Gulick and others, in the Proceedings of the National Academy of Sciences 116
+link: https://pmc.ncbi.nlm.nih.gov/articles/PMC6765282
+licence: Facts. Only the numbers are used.
+credit: Gulick and others, 2019
+
+---
+# Its way round the Sun is worked out from where it came down, how fast and from which side. Nobody knows the rest of it, nor
+# the day and the hour. The sun had just gone down there.
+thing: block:cosmos/chicxulub-asteroid
+names:
+  - { name: The Chicxulub asteroid, language: en }
+life:
+  start: -66062000
+  end: { from: -66060000, to: -66044000, best: "-66052000-05-05 11:15" }
+parent: block:cosmos/solar-system
+place:
+  orbit:
+    radius: 378603224650
+    period: 1470.5401 days
+    eccentricity: 0.61168107
+    nearest: 153.398265
+    zero: "-66052000-05-22 12:47:34"
+    lean: { by: 17.817492, toward: -138.124709 }
+rank: 78
+evidence:
+  - { source: block:cosmos/dinosaurs-last-day, sure: measured, facts: [life] }
+  - { source: block:cosmos/way-of-the-great-rock, sure: worked out, facts: [place] }
+  - { source: block:cosmos/omnia, sure: example }
+
+---
+part: body
+of: block:cosmos/chicxulub-asteroid
+phases:
+  - { radius: 6500, look: bare rock, material: rock }
+evidence: [{ source: block:cosmos/great-blow-and-after, sure: worked out }]
+
+---
+part: lines
+name: way of the great rock
+of: block:cosmos/solar-system
+lines:
+  - { track: block:cosmos/chicxulub-asteroid, look: orbit }
+evidence: [{ source: block:cosmos/omnia, sure: example }]

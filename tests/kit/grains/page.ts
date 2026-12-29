@@ -2,7 +2,7 @@ import { openChip } from '../../../engine/gpu/chip.ts';
 import { buildShader } from '../../../engine/gpu/shaders.ts';
 import { bakeHills } from '../../../engine/shared/hills.ts';
 import { numberOfLook, piecesOfLooks } from '../../../kit/looks/looks.ts';
-import { NOISE } from '../../../kit/shaders/pieces.ts';
+import { CLIMATE, NOISE } from '../../../kit/shaders/pieces.ts';
 import code from './ask.wgsl?raw';
 
 /** What a test can do with the page, from outside the browser. */
@@ -24,7 +24,7 @@ const SIDE = 64;
 const chip = await openChip();
 const { device } = chip;
 device.addEventListener('uncapturederror', ({ error }) => console.error(error.message));
-const module = await buildShader(chip, 'tests/kit/grains/ask.wgsl', code, NOISE, ...piecesOfLooks());
+const module = await buildShader(chip, 'tests/kit/grains/ask.wgsl', code, NOISE, CLIMATE, ...piecesOfLooks());
 const [hills, , cells] = (await bakeHills(chip)) as [GPUTexture, GPUTexture, GPUTexture];
 const again = { addressModeU: 'repeat', addressModeV: 'repeat', addressModeW: 'repeat' } as const;
 const smooth = { magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear' } as const;

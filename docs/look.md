@@ -204,6 +204,14 @@ Only capital letters, digits and a few names have been drawn. Which names show, 
 
 **A globe has its form from light alone.** Its night is all but black, with a soft edge where there is air, and whoever comes near gets used to the dark and sees its hills. Water shines where it sees the Sun: a wide and faint patch of silver, broken up by the wind and by the streams. The clouds are the weather of a real day, laid over the body in a way that follows from the date. They come from [D-0073](decisions/0073-clouds-of-a-real-sky.md). While days fly by, it is one afternoon over the place under the eye ([D-0190](decisions/0190-one-hour-and-one-day-at-speed.md)).
 
+**Old land has the colours of its climate** ([D-0251](decisions/0251-old-land-has-the-colours-of-its-climate.md)). How much it rained at a place, and how warm the year was, say whether sand, grass or forest shows there and where snow lies. The ground close by is chosen by the same numbers.
+
+![Six globes: bare lands a thousand million years ago, then a green belt between red deserts, Pangaea, and the lands parting until a green Antarctica and a green Siberia](look/old-land.jpg)
+
+*The Earth 1,000, 310, 250, 200, 90 and 20 million years ago. The coasts are from C. R. Scotese and N. M. Wright, and the climates from A. Pohl and others. Full credits stand in [sources.md](sources.md).*
+
+**Smoke makes a whole body brown, and its noon dark** ([D-0257](decisions/0257-smoke-in-the-air.md)). Coasts and clouds still show through it faintly. It has been needed once, for the two years after the great blow of 66 million years ago.
+
 What speed looks like there is still open ([question 23](open-questions.md)). It was tried in ink on the cloud of the Sun, in milestone 0. These are the rules that came out of it.
 
 ![A cloud of gas falls in at speed. A disc at rest on paper. Planets gather at speed. The sheet grows dark again round the planets](look/space.jpg)

@@ -27,6 +27,14 @@ export const PARTS = [
   },
   { name: 'beam', shows: 'the steel of a bridge: its frame, and the edge of its deck' },
   { name: 'timber', shows: 'the wood of a cart, and that of a ship and its masts' },
+  {
+    name: 'needle',
+    shows: 'a needle of a fir, and the narrow stiff leaf of a cycad, of a scale tree or of a horsetail',
+  },
+  { name: 'blade', shows: 'a blade of grass, and the long narrow leaf of a palm' },
+  { name: 'frond', shows: 'a leaf of a fern' },
+  { name: 'moss', shows: 'moss, and the green stalks of the first plants on land' },
+  { name: 'spine', shows: 'a spine of a cactus' },
 ] as const satisfies readonly { name: string; shows: string }[];
 
 export type NameOfPart = (typeof PARTS)[number]['name'];

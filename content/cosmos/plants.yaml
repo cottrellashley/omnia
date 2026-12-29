@@ -1,0 +1,217 @@
+# Where the facts about the plants of all ages come from: when each lived, how high it grew, and how much cold and rain it bore.
+# `typical.yaml` says which plant stands where.
+
+source: block:cosmos/first-woods
+title: "The first trees: Preserving the world's oldest forest in upstate New York"
+by: Binghamton University
+link: https://www.binghamton.edu/news/story/3780/the-first-trees-preserving-the-worlds-oldest-forest-in-upstate-new-york
+licence: Facts alone are taken from it
+credit: The oldest woods that are known, at Cairo and Gilboa in New York, after Binghamton University
+
+---
+source: block:cosmos/cryptospore
+title: Cryptospore
+by: The authors of Wikipedia
+link: https://en.wikipedia.org/wiki/Cryptospore
+licence: CC BY-SA 4.0
+credit: The first traces of plants on land, after Wikipedia, Cryptospore. CC BY-SA 4.0
+
+---
+source: block:cosmos/cooksonia
+title: Cooksonia
+by: The authors of Wikipedia
+link: https://en.wikipedia.org/wiki/Cooksonia
+licence: CC BY-SA 4.0
+credit: The first plants with a stalk, after Wikipedia, Cooksonia. CC BY-SA 4.0
+
+---
+source: block:cosmos/wattieza
+title: Wattieza
+by: The authors of Wikipedia
+link: https://en.wikipedia.org/wiki/Wattieza
+licence: CC BY-SA 4.0
+credit: The first trees, after Wikipedia, Wattieza. CC BY-SA 4.0
+
+---
+source: block:cosmos/archaeopteris
+title: Archaeopteris
+by: The authors of Wikipedia
+link: https://en.wikipedia.org/wiki/Archaeopteris
+licence: CC BY-SA 4.0
+credit: The first trees of real wood, after Wikipedia, Archaeopteris. CC BY-SA 4.0
+
+---
+source: block:cosmos/tetraxylopteris
+title: Tetraxylopteris
+by: The authors of Wikipedia
+link: https://en.wikipedia.org/wiki/Tetraxylopteris
+licence: CC BY-SA 4.0
+credit: Bushes of 380 million years ago, after Wikipedia, Tetraxylopteris. CC BY-SA 4.0
+
+---
+source: block:cosmos/seed-ferns
+title: Pteridospermatophyta
+by: The authors of Wikipedia
+link: https://en.wikipedia.org/wiki/Pteridospermatophyta
+licence: CC BY-SA 4.0
+credit: When seed ferns lived, after Wikipedia, Pteridospermatophyta. CC BY-SA 4.0
+
+---
+source: block:cosmos/early-ferns
+title: Diversification of early ferns
+by: J. Galtier and A. C. Scott, in Proceedings of the Royal Society of Edinburgh B 86
+link: https://www.cambridge.org/core/journals/proceedings-of-the-royal-society-of-edinburgh-section-b-biological-sciences/article/diversification-of-early-ferns/623E151093DA597865E49FA96396E4B6
+licence: Facts alone are taken from it
+credit: The first true ferns after Galtier and Scott (1985)
+
+---
+source: block:cosmos/tundra-of-old
+title: Porongodendron minitensis, a new lycopsid from the Mississippian of Argentina with adaptations to tundra-like conditions
+by: C. Prestianni and others, in Botany Letters 169
+link: https://orbi.uliege.be/handle/2268/302490
+licence: Facts alone are taken from it
+credit: A plant of the tundra of 350 million years ago after Prestianni and others (2022)
+
+---
+source: block:cosmos/lepidodendron
+title: Lepidodendron
+by: The authors of Wikipedia
+link: https://en.wikipedia.org/wiki/Lepidodendron
+licence: CC BY-SA 4.0
+credit: Scale trees, after Wikipedia, Lepidodendron. CC BY-SA 4.0
+
+---
+source: block:cosmos/calamites
+title: Calamites
+by: The authors of Wikipedia
+link: https://en.wikipedia.org/wiki/Calamites
+licence: CC BY-SA 4.0
+credit: Horsetails as high as trees, after Wikipedia, Calamites. CC BY-SA 4.0
+
+---
+source: block:cosmos/medullosans
+title: Medullosans
+by: Sam Noble Museum, University of Oklahoma
+link: https://samnoblemuseum.ou.edu/common-fossils-of-oklahoma/plant-fossils/green-plants/land-plants/seed-plants/medullosans/
+licence: Facts alone are taken from it
+credit: Seed ferns as high as trees after the Sam Noble Museum, University of Oklahoma
+
+---
+source: block:cosmos/psaronius
+title: Psaronius
+by: The authors of Wikipedia
+link: https://en.wikipedia.org/wiki/Psaronius
+licence: CC BY-SA 4.0
+credit: Tree ferns of the coal swamps, after Wikipedia, Psaronius. CC BY-SA 4.0
+
+---
+source: block:cosmos/cordaitales
+title: Cordaitales
+by: The authors of Wikipedia
+link: https://en.wikipedia.org/wiki/Cordaitales
+licence: CC BY-SA 4.0
+credit: Trees with leaves like straps, after Wikipedia, Cordaitales. CC BY-SA 4.0
+
+---
+source: block:cosmos/glossopteris
+title: Glossopteris
+by: The authors of Wikipedia
+link: https://en.wikipedia.org/wiki/Glossopteris
+licence: CC BY-SA 4.0
+credit: Trees with leaves like tongues, after Wikipedia, Glossopteris. CC BY-SA 4.0
+
+---
+source: block:cosmos/voltziales
+title: Voltziales
+by: The authors of Wikipedia
+link: https://en.wikipedia.org/wiki/Voltziales
+licence: CC BY-SA 4.0
+credit: The first conifers, after Wikipedia, Voltziales. CC BY-SA 4.0
+
+---
+source: block:cosmos/araucariaceae
+title: Araucariaceae
+by: The authors of Wikipedia
+link: https://en.wikipedia.org/wiki/Araucariaceae
+licence: CC BY-SA 4.0
+credit: Araucarias, after Wikipedia, Araucariaceae. CC BY-SA 4.0
+
+---
+source: block:cosmos/eathiestrobus
+title: Eathiestrobus
+by: The authors of Wikipedia
+link: https://en.wikipedia.org/wiki/Eathiestrobus
+licence: CC BY-SA 4.0
+credit: The first of the pine family, after Wikipedia, Eathiestrobus. CC BY-SA 4.0
+
+---
+source: block:cosmos/cycads
+title: "Cycads: Fossil Record"
+by: Museum of Paleontology, University of California
+link: https://ucmp.berkeley.edu/seedplants/cycadophyta/cycadfr.html
+licence: Facts alone are taken from it
+credit: Cycads after the University of California Museum of Paleontology
+
+---
+source: block:cosmos/ginkgos
+title: "Ginkgoales: Fossil Record"
+by: Museum of Paleontology, University of California
+link: https://ucmp.berkeley.edu/seedplants/ginkgoales/ginkgofr.html
+licence: Facts alone are taken from it
+credit: Ginkgos after the University of California Museum of Paleontology
+
+---
+source: block:cosmos/palms-and-cold
+title: The relation between global palm distribution and climate
+by: T. Reichgelt and others, in Scientific Reports 8
+link: https://pmc.ncbi.nlm.nih.gov/articles/PMC5856843/
+licence: Facts alone are taken from it
+credit: How much cold palms bear after Reichgelt and others (2018)
+
+---
+source: block:cosmos/first-grasses
+title: Grass evolution and the fossil record
+by: "Earth@Home, Paleontological Research Institution"
+link: https://evolution.earthathome.org/grasses/fossil-record/
+licence: Facts alone are taken from it
+credit: "Grasses after Earth@Home, Paleontological Research Institution"
+
+---
+source: block:cosmos/cotton-grass
+title: Eriophorum vaginatum
+by: R. J. Innes, in the Fire Effects Information System of the US Forest Service, 2014
+link: https://www.fs.usda.gov/database/feis/plants/graminoid/erivag/all.html
+licence: Facts alone are taken from it
+credit: Tussocks of cotton grass after the US Forest Service
+
+---
+source: block:cosmos/umbrella-thorn
+title: Vachellia tortilis
+by: The authors of Wikipedia
+link: https://en.wikipedia.org/wiki/Vachellia_tortilis
+licence: CC BY-SA 4.0
+credit: Umbrella trees, after Wikipedia, Vachellia tortilis. CC BY-SA 4.0
+
+---
+source: block:cosmos/young-cacti
+title: Succulent plants waited for cool, dry Earth to make their mark
+by: Brown University, 2011, on work by M. Arakaki and others in the Proceedings of the National Academy of Sciences
+link: https://phys.org/news/2011-05-succulent-cool-earth.pdf
+licence: Facts alone are taken from it
+credit: When there were the first cacti, after Brown University and M. Arakaki and others (2011)
+
+---
+source: block:cosmos/saguaro
+title: Saguaro
+by: The authors of Wikipedia
+link: https://en.wikipedia.org/wiki/Saguaro
+licence: CC BY-SA 4.0
+credit: How large a tree-like cactus grows, after Wikipedia, Saguaro. CC BY-SA 4.0
+
+---
+source: block:cosmos/saguaro-and-frost
+title: The Saguaro Cactus
+by: National Park Service
+link: https://www.nps.gov/sagu/learn/nature/saguaro.htm
+licence: Public domain
+credit: How much frost a saguaro bears, after the National Park Service

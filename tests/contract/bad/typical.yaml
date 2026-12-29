@@ -33,6 +33,38 @@ kinds:
 evidence: [{ source: block:good/source, sure: made up }]
 
 ---
+# A tree that grows only in all of the globe
+typical ground: block:good/ball
+otherwise: sea
+covers: [{ name: sand, look: sand, material: rock }]
+things:
+  - name: oak
+    look: broadleaf
+    material: rock
+    sort: tree
+    only in: [{}] # says: This is the whole globe. Give its longitudes, its latitudes or both, or leave it out.
+    high: { least: 9, most: 20 }
+    wide: { least: 6, most: 12 }
+kinds: [{ name: wood, on: [land], covers: [{ cover: sand }] }]
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A tree north of the pole
+typical ground: block:good/ball
+otherwise: sea
+covers: [{ name: sand, look: sand, material: rock }]
+things:
+  - name: oak
+    look: broadleaf
+    material: rock
+    sort: tree
+    only in: [{ north: { least: 40, most: 95 } }] # says: "most" is 95. Give degrees, from -90 to 90.
+    high: { least: 9, most: 20 }
+    wide: { least: 6, most: 12 }
+kinds: [{ name: wood, on: [land], covers: [{ cover: sand }] }]
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
 # A layer that no map has
 typical ground: block:good/ball
 otherwise: sea

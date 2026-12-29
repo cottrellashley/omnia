@@ -168,6 +168,29 @@ describe('what comes and goes over many years', () => {
     expect(at(1000)).toEqual([1, 0, 0]);
   });
 
+  test('goes evenly through many numbers that a recipe gives in even steps', async () => {
+    const on = (days: number) => `${onDay(days)} 00:00`;
+    const changing = await knownWith({
+      ice: [
+        { date: on(0), share: 0.1 },
+        { date: on(20), every: '10 days', shares: [0.2, 0.6, 1, 0.3] },
+        { date: on(80), share: 0 },
+      ],
+      sea: [{ date: on(0), every: '40 days', heights: [0, -100, -20] }],
+    });
+    const at = (days: number) => {
+      const { ice, sea } = datedIn(planAt(GLOBE, days, STILL, changing));
+      return [ice, sea].map((number) => Math.round(number * 1e4) / 1e4);
+    };
+    expect(at(-30)).toEqual([0.1, 0]);
+    // On the way to the first of the steps, on a step, between two of them, and on the way from the last to what comes next.
+    expect(at(10)).toEqual([0.15, -25]);
+    expect(at(30)).toEqual([0.6, -75]);
+    expect(at(45)).toEqual([0.65, -90]);
+    expect(at(65)).toEqual([0.15, -50]);
+    expect(at(900)).toEqual([0, -20]);
+  });
+
   test('is all there without a list, but for old ice, of which there is none', () => {
     const { lit, ice, sea } = datedIn(planAt(GLOBE, 12));
     expect([lit, ice, sea]).toEqual([1, 0, 0]);

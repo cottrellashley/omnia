@@ -46,6 +46,8 @@ struct Ball {
   coarse: u32,
   // What the date does to the ground of its picture.
   @align(16) dated: Dated,
+  // The maps of the climate that its land shows.
+  @align(16) climate: ClimateMaps,
   // Of one that gives light, how many times as hot it is as one whose light is white.
   warmth: f32,
 }
@@ -120,6 +122,8 @@ struct Part {
 @group(0) @binding(16) var sky_map: texture_cube<f32>;
 // The pieces of ground in the picture, for `kept.wgsl` in the kit.
 @group(0) @binding(18) var<storage, read> rims: Rims;
+// The maps of climates, for the looks of land.
+@group(0) @binding(19) var climates: texture_2d_array<f32>;
 
 // How many slots of the two pools lie side by side in one layer of their textures.
 override TILES_ACROSS: u32;
@@ -374,7 +378,8 @@ fn told_by(which: u32, spot: Ground) -> f32 {
 fn ground_at(ball: u32, spot: Ground, toward: vec3f, square: f32, pixel: f32) -> Skin {
   let up = spot.up;
   let axes = balls[ball].axes;
-  let bare = Spot(up * axes, dot(up, axes[2]), pixel / max(pow(square, 0.75), 0.1), square, balls[ball].warmth);
+  let covers = pixel / max(pow(square, 0.75), 0.1);
+  let bare = Spot(up * axes, dot(up, axes[2]), covers, square, balls[ball].climate, balls[ball].warmth);
   var skin = Skin(vec3f(0), 0, vec3f(0), 1, vec3f(0), 0);
   var left = 1.0;
   if balls[ball].sky.share > 0 {
@@ -467,7 +472,7 @@ fn add_layers(
       if dot(up, sheets[which].round.xyz) < sheets[which].round.w { continue; }
       let turned = carriers[sheets[which].carrier].axes;
       let on = on_carrier(sheets[which].carrier, spot);
-      let cover = cover_of(which, balls[ball].tiled, Under(up * turned, on, toward * turned, bare.square, pixel));
+      let cover = cover_of(which, balls[ball].tiled, Under(up * turned, on, toward * turned, bare.square, pixel, 0));
       if cover > most {
         most = cover;
         by = which;
@@ -477,7 +482,8 @@ fn add_layers(
     }
     if covers <= 0 { continue; }
     let turned = carriers[sheets[by].carrier].axes;
-    let one = skin_of(sheets[by].look, Spot(up * turned, bare.north, bare.pixel, bare.square, bare.warmth));
+    let here = Spot(up * turned, bare.north, bare.pixel, bare.square, bare.climate, bare.warmth);
+    let one = skin_of(sheets[by].look, here);
     let share = *left * covers * one.hides;
     *skin = added(*skin, one, turned, share);
     *left -= share;
@@ -497,13 +503,15 @@ fn added(skin: Skin, one: Skin, axes: mat3x3f, share: f32) -> Skin {
 }
 
 // The spot under a pixel as one carrier has it: its direction from the middle of the ball, its place on the cube, and the
-// way to the eye. Then how squarely the eye sees it, and how large a pixel is there, in radii.
+// way to the eye. Then how squarely the eye sees it, and how large a pixel is there, in radii. Last, how much ice lies on
+// the ball, which only a picture asks for.
 struct Under {
   own: vec3f,
   on: Near,
   toward: vec3f,
   square: f32,
   pixel: f32,
+  ice: f32,
 }
 
 // How much of a pixel a sheet covers.
@@ -512,7 +520,10 @@ fn cover_of(which: u32, tiled: f32, under: Under) -> f32 {
   // However aslant the eye sees the ground, no outline is so close that this pixel could show it.
   let square = max(under.square, 0.05);
   if abs(far.x) * square >= 0.5 * under.pixel {
-    return select(past_the_outline(which, far, under), 1.0, far.x > 0);
+    // Nearly all of the ground lies well inside an outline. This is no `select`, because that works out both of its sides, and
+    // so the ragged edge of a coast would be worked out for all of the land behind it.
+    if far.x > 0 { return 1; }
+    return past_the_outline(which, far, under);
   }
 
   // Along the way to the outline a pixel is as long as the ground lies aslant there.
