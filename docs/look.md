@@ -134,7 +134,7 @@ Most of the world is known by outlines alone. Heights, roofs, colours and window
 
 ![Ice, dunes and bare rock, each at four widths: from afar as cracks, long dunes and ravines, close by as slabs of blue ice, ripples of sand, and blocks with lichen](look/natural-ground.jpg)
 
-![Drifting ice, tundra, mud, a bog, the floor of a wood and wild grass, each at four widths, from ponds and creeks down to leaves and blades](look/living-ground.jpg)
+![Drifting ice, tundra, mud, a bog, the floor of a wood and wild grass, each at four widths, from ponds, creeks and green crowns down to leaves, blades and the steps of a bird](look/living-ground.jpg)
 
 *Nine of the natural grounds, drawn by the engine. The places are made up.*
 
@@ -148,12 +148,18 @@ Most of the world is known by outlines alone. Heights, roofs, colours and window
 | Dunes | Long dunes with a lit back and a steep side in the shade | Smaller dunes on the backs of the great ones. Sand that slides down in tongues | Waves of a few steps, and ripples as wide as a hand | Single grains: most amber, some clear, a few black |
 | Bare rock | Ravines, and beds of rock in bands of colour, with a ledge at the edge of each | Blocks, each with its own tone, and rubble under the ledges | Slabs with open splits, layers in the walls, and round crusts of lichen | Crystals: rose, white, grey and black |
 | Stones | Pale beds where water ran long ago. Dark ground that nothing has moved | Great blocks in crowds, where a cliff came down | Stones over smaller stones, some in thin beds, some with a vein of quartz | Pebbles, then grit |
-| Mud | Creeks that wind, and wet mud beside them | Great cakes of dry mud with cracks between them | Smaller cakes within those, with rims that curl up | The skin of a cake, with cracks and small holes |
+| Mud | Creeks that wind, and wet mud beside them | Great cakes of dry mud with cracks between them | Smaller cakes within those, with rims that curl up. Ripples with water between them, where it is wet | The skin of a cake, with cracks and small holes. On wet mud the steps of birds, and coils that worms have thrown up |
 | Tundra | Ponds, and moss, lichen and red leaves in patches | A net of ditches that the frost has opened | Cushions of moss, three sizes on each other | Small red leaves, flowers, and stars of moss |
 | Moss | The same without ditches and without any plant that is higher | Patches of green, gold and rust | Cushions | Stars of moss, and lichen like coral |
 | Bog | Pools in long rows, with ridges between them | Red moss on the ridges, gold and green lower down | Tufts of sedge along the banks, and wool | Leaves of lilies, and duckweed |
-| Floor of a wood | Glades and hollows | Trunks that a storm has thrown down | Ferns, branches, and cushions of moss | Fallen leaves with their ribs. Under conifers needles, two and two, and cones |
+| Floor of a wood | The crowns of the trees, in lighter and darker stands | The crowns fade away over moss, glades, and trunks that a storm has thrown down | Ferns, branches, and cushions of moss | Fallen leaves with their ribs. Under conifers needles, two and two, and cones |
 | Wild grass | Waves of green and gold | Tussocks | Tufts, with bare earth between them | Blades, old and new, and flowers |
+
+**A wood is green from afar, and brown on its floor.** Trees that are too small to be drawn one by one leave the ground to its look, so that look shows their crowns first. They fade over seven halvings of the view, and no step of a zoom shows it.
+
+![One place at eight widths: rivers round a green island, woods, single trees, ferns under them, and fallen leaves](look/new-york-in-1500.jpg)
+
+*Where Union Square lies in New York today, in the year 1500, from 6 km down to 40 cm. The shore is known. Where a tree stands and a leaf lies is made up, by rule. © OpenStreetMap contributors. Heights and the floor of the harbour: NOAA.*
 
 Some of these have a sister for an older age. A bog has no lilies and no wool before there were flowers. The first woods stand on ferns and old fronds, and those of the dinosaurs on needles.
 
