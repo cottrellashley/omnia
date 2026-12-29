@@ -70,10 +70,28 @@ export const LAKE = 128;
 
 /** How deep the sea is at a number, in metres. A number that says nothing of it counts as the deepest. */
 export function depthOf(number: number): number {
-  const told = (MIDDLE - number) / 127;
-  return told < TELLS ? DEEPEST : DEEPEST * bounded((told - FOOT) / (1 - FOOT), 0, 1);
+  return tellsDepth(number)
+    ? DEEPEST * bounded(((MIDDLE - number) / 127 - FOOT) / (1 - FOOT), 0, 1)
+    : DEEPEST;
+}
+
+/** Whether a number is that of a sea. That of a lake, of a river or of land says nothing of any depth. */
+export function tellsDepth(number: number): boolean {
+  return (MIDDLE - number) / 127 >= TELLS;
 }
 const TELLS = 0.11;
+
+/**
+ * From this depth on, in metres, the ice that stays on a sea is its own, and floats. In a shallower one, and in a lake, the
+ * ice of the land round it stands on the floor.
+ */
+export const ICE_FLOATS_FROM = 140;
+
+/**
+ * An ice age is dry, and no lake lies then on what is land now. This much of the most ice on the world is the first at which
+ * some of them are gone, and at the second all of them are.
+ */
+export const LAKES_DRY_UP = [0.35, 0.6] as const;
 
 /**
  * The number of water through which so much of its floor is seen: a share of the light that a floor of white sand throws

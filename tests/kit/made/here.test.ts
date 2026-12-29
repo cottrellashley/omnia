@@ -4,7 +4,8 @@ import { CELL, type HereMade, PARTS_ACROSS, type Sheet } from '../../../contract
 import { pixelAt, TILE_PIXELS, type Tile } from '../../../contract/tiles.ts';
 import { SURFACES } from '../../../contract/typical.ts';
 import { type Here, hereMade } from '../../../kit/templates/typical/here.ts';
-import { FAR, placeIn, STRAYS, surfacesIn } from '../../../kit/templates/typical/surfaces.ts';
+import { FAR } from '../../../kit/templates/typical/pixels.ts';
+import { placeIn, STRAYS, surfacesIn } from '../../../kit/templates/typical/surfaces.ts';
 import { randomWholes } from '../../random.ts';
 import { RADIUS, RULES } from './rules.ts';
 

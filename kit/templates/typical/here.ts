@@ -7,6 +7,7 @@ import { directionIn, pixelAt, TILE_PIXELS, type Tile } from '../../../contract/
 import type { ExactDate } from '../../../contract/time/dates.ts';
 import { SURFACES, type Surface, type TypicalGround } from '../../../contract/typical.ts';
 import { kindsAt, standingOn } from '../../typical.ts';
+import { inFewWords } from './pictured.ts';
 import { type PagesOfMaps, placeIn, STRAYS, surfacesIn } from './surfaces.ts';
 
 /*
@@ -63,12 +64,13 @@ export function hereMade(
   );
   const surfaces = [...told.values()];
   const alone = [...told.entries()];
+  const toTell = sheets.map((sheet) => ('picture' in sheet ? inFewWords(sheet, tile, pages) : sheet));
   return {
     parts: Uint8Array.from(found.parts, (is) =>
       is < 0 ? 0 : alone.findIndex(([other]) => other === is) + 1,
     ),
     texts: [
-      JSON.stringify({ surfaces, ...(surfaces.length > 1 && { sheets }) } satisfies Here),
+      JSON.stringify({ surfaces, ...(surfaces.length > 1 && { sheets: toTell }) } satisfies Here),
       ...surfaces.map((one) => JSON.stringify({ surfaces: [one] } satisfies Here)),
     ],
   };

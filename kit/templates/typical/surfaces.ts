@@ -1,11 +1,10 @@
 import { angleOfTangent } from '../../../contract/angles.ts';
 import { dot } from '../../../contract/directions.ts';
-import { acrossGrid, distanceOf, GUTTER } from '../../../contract/grids.ts';
-import { depthOf } from '../../../contract/ground-by-date.ts';
-import type { GridOver, LayerOver, PictureOver, Sheet, TileOver } from '../../../contract/made.ts';
+import { acrossGrid, distanceOf } from '../../../contract/grids.ts';
+import type { GridOver, LayerOver, Sheet, TileOver } from '../../../contract/made.ts';
 import { CELL, STEPS_GONE } from '../../../contract/made.ts';
 import type { PageName } from '../../../contract/pages.ts';
-import { ACROSS_COLOUR, ACROSS_GROUND, type Picture } from '../../../contract/pictures.ts';
+import type { Picture } from '../../../contract/pictures.ts';
 import {
   type Direction,
   directionIn,
@@ -15,7 +14,9 @@ import {
   TILE_PIXELS,
   type Tile,
 } from '../../../contract/tiles.ts';
-import { SURFACES, type Surface, type TypicalGround } from '../../../contract/typical.ts';
+import { SURFACES, type TypicalGround } from '../../../contract/typical.ts';
+import { pictureTold } from './pictured.ts';
+import { FAR, liesOn, type OnFace, pixelIn, readIn } from './pixels.ts';
 import { bendsOf } from './rough.ts';
 
 /*
@@ -60,20 +61,11 @@ export function placeIn(tile: Tile, across: number, up: number): PlaceOnGlobe {
   };
 }
 
-/** Where a place lies on the tiles of one level: the face, and how far across and up on it, from 0 to 1. */
-export interface OnFace {
-  readonly face: number;
-  readonly across: number;
-  readonly up: number;
-}
-
 /**
  * How far a place lies inside of each surface, in metres, by the order of `SURFACES`. For the one that it has, that is more
  * than 0, and for every other it is less. Where nothing says how far, it is a very large number.
  */
 export type InsideOf = (place: PlaceOnGlobe, into: Float64Array) => void;
-
-export const FAR = 1e9;
 
 /** What the maps say of every place of a piece of a globe, for whoever looks at places that lie so far apart, in metres. */
 export function surfacesIn(
@@ -113,7 +105,7 @@ export const STRAYS = 4 * BENDS_BY;
 const BENDING = 7_919;
 
 /** One surface that a sheet tells of. */
-interface Told {
+export interface Told {
   readonly is: number;
   /** How far inside of it a place lies, in metres. */
   readonly inside: (place: PlaceOnGlobe) => number;
@@ -131,12 +123,6 @@ function onFace(way: Direction): OnFace {
 
 function shareOf(aside: number, ahead: number): number {
   return angleOfTangent(aside / ahead) / 90 + 0.5;
-}
-
-/** Where on a tile a place lies, in pixels from its left and its top. */
-function pixelIn({ level, x, y }: Tile, { across, up }: OnFace): readonly [right: number, down: number] {
-  const many = 2 ** level;
-  return [(across * many - x) * TILE_PIXELS, (1 - (up * many - y)) * TILE_PIXELS];
 }
 
 function layerTold(
@@ -158,10 +144,7 @@ function layerTold(
   };
   return (globe) => {
     const on = turned ? onFace(turnedOn(turned, globe.way)) : globe;
-    const over = tiles.find(({ tile: { face, level, x, y } }) => {
-      if (face !== on.face) return false;
-      return Math.floor(on.across * 2 ** level) === x && Math.floor(on.up * 2 ** level) === y;
-    });
+    const over = tiles.find(({ tile }) => liesOn(tile, on));
     if (!over) return -FAR;
     const place = pixelIn(over.tile, on);
     const pixel = pixelAt(radius, over.tile.level);
@@ -197,75 +180,4 @@ function turnedOn(turned: readonly number[], [x, y, z]: Direction): Direction {
     return x * (turned[axis] as number) + y * (turned[3 + axis] as number) + z * (turned[6 + axis] as number);
   };
   return [along(0), along(1), along(2)];
-}
-
-/** What stands between four numbers of a grid. Its rows run from the top down. */
-function readIn(
-  numbers: Uint8Array,
-  across: number,
-  each: number,
-  which: number,
-  right: number,
-  down: number,
-): number {
-  const [x, y] = [right + GUTTER - 0.5, down + GUTTER - 0.5].map((at) => {
-    return Math.min(across - 1.001, Math.max(0, at));
-  }) as [number, number];
-  const [left, top] = [Math.floor(x), Math.floor(y)];
-  const [u, v] = [x - left, y - top];
-  const at = (each * (top * across + left) + which) as number;
-  const [a, b] = [numbers[at] as number, numbers[at + each] as number];
-  const [c, d] = [numbers[at + each * across] as number, numbers[at + each * (across + 1)] as number];
-  const above = a + u * (b - a);
-  return above + v * (c + u * (d - c) - above);
-}
-
-/** So many metres along the ground go to one metre of depth, where the floor of a sea comes up to its shore. */
-const SHELF = 300;
-/** And so many to all the ice that there ever was: from the edge of an ice sheet to its middle. */
-const SHEET = 2e6;
-/** Ice hides the ground from this share on, as the picture has it. */
-const HIDES = 0.013;
-
-/** The surfaces of the picture of the ground, from the highest down. */
-function pictureTold({ picture, ice, sea }: PictureOver, radius: number, pages: PagesOfMaps): Told[] {
-  const tiles = picture.map(({ tile, page }) => ({ tile, page, opened: pages.pictureOf(page) }));
-  const at = (on: PlaceOnGlobe) => {
-    const over = tiles.find(({ tile: { face, level, x, y } }) => {
-      if (face !== on.face) return false;
-      return Math.floor(on.across * 2 ** level) === x && Math.floor(on.up * 2 ** level) === y;
-    });
-    return over && { ...over, place: pixelIn(over.tile, on) };
-  };
-  const byDate = (opened: Picture, which: number, [right, down]: readonly [number, number]) => {
-    if (!opened.times) return undefined;
-    const half = ACROSS_GROUND;
-    // What changes with the date is told for every second pixel each way.
-    return readIn(opened.times, half, 4, which, right / 2 - GUTTER / 2, down / 2 - GUTTER / 2);
-  };
-  const told: Told[] = [];
-  if (ice > 0) {
-    told.push({
-      is: SURFACES.indexOf('ice on land' satisfies Surface),
-      inside(place) {
-        const found = at(place);
-        const number = found && byDate(found.opened, 3, found.place);
-        return number === undefined ? -FAR : SHEET * ((number + ice) / 255 - 1 - HIDES);
-      },
-    });
-  }
-  told.push({
-    is: SURFACES.indexOf('land' satisfies Surface),
-    inside(globe) {
-      const found = at(globe);
-      if (!found) return -FAR;
-      const { opened, place, tile } = found;
-      const shore =
-        pixelAt(radius, tile.level) * distanceOf(readIn(opened.colour, ACROSS_COLOUR, 4, 3, ...place));
-      if (sea >= 0) return shore;
-      const deep = byDate(opened, 2, place);
-      return deep === undefined ? shore : Math.max(shore, SHELF * (-sea - depthOf(deep)));
-    },
-  });
-  return told;
 }
