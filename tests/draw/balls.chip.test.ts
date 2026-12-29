@@ -1,7 +1,7 @@
 import { resolve } from 'node:path';
 import { PNG } from 'pngjs';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import type { LookSeen, Plan, Shadow, ThingSeen } from '../../engine/plan/plan.ts';
+import type { AxesSeen, LookSeen, Plan, Shadow, ThingSeen } from '../../engine/plan/plan.ts';
 import type { OpenPage, PinnedBrowser } from '../../tools/browser/browser.ts';
 import { ballAt, ballWith, lampAt, planByHand, SIDE } from './by-hand.ts';
 import { startBrowser } from './kept.ts';
@@ -137,4 +137,35 @@ test('air gives no light where something else stands before the lamp', { timeout
   const inShadow = await drawn(planByHand({ things: [it], lamps, shadows: [before] }));
   expect(Math.max(...inShadow(0, 3))).toBeLessThan(4);
   expect(Math.max(...inShadow(0, -30))).toBeLessThan((ground[2] ?? 0) / 2);
+});
+
+test('ground close by has no veil of air before it, however far the eye leans back', {
+  timeout: PATIENCE,
+}, async () => {
+  /** The colour of the ground in the middle of a picture so narrow that an eye before it stands deep in the air. */
+  const seen = async (leans: number, wide: number): Promise<Colour> => {
+    const [sin, cos] = [Math.sin(leans), Math.cos(leans)];
+    const [north, up] = [sin / wide, cos / wide];
+    // The ball turns with the eye, so the same spot of it lies in the middle.
+    const axes: AxesSeen = [
+      [0, sin, cos],
+      [1, 0, 0],
+      [0, cos, -sin],
+    ];
+    const it = ballWith(ballAt('it', [0, -north, -up], 1 / wide), { look: 'bare land', axes });
+    // The lamp stands in the east each time, equally high over that ground, and far to one side of the picture.
+    const lamp = lampAt('sun', [1000 / wide, 900 * north, 900 * up], 1);
+    const at = await drawn(planByHand({ things: [it], lamps: [lamp] }));
+    const spots = [-200, -100, 0, 100, 199].flatMap((right) => [-200, 0, 199].map((up) => at(right, up)));
+    return [0, 1, 2].map((part) => spots.reduce((sum, one) => sum + (one[part] ?? 0), 0) / spots.length);
+  };
+  // As shares of the radius of the ball. Its air gets thinner by 2.718 times over 0.0016 of that.
+  for (const wide of [1e-5, 1e-7]) {
+    const [straight, aslant] = [await seen(0, wide), await seen(Math.PI / 4, wide)];
+    for (const [part, value] of straight.entries()) expect(aslant[part]).toBeCloseTo(value, -0.6);
+  }
+  // From further up the air lies before it all the same.
+  const [red = 0, , blue = 0] = await seen(Math.PI / 4, 1e-2);
+  const [bare = 0, , clear = 0] = await seen(Math.PI / 4, 1e-7);
+  expect(blue / red).toBeGreaterThan((1.1 * clear) / bare);
 });

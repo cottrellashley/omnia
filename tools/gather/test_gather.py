@@ -86,7 +86,13 @@ def lay_town(folder):
             {"id": "a", "shape": box(-300, 100, -280, 120), "height": 10.0, "facade_color": "#AA5533"},
             {"id": "told by parts", "shape": box(-200, 100, -160, 140), "height": 50.0, "class": "office"},
             {"id": "hardly any part", "shape": box(-100, 100, -60, 140), "height": 20.0},
-            {"id": "with a yard", "shape": box(-300, 200, -260, 240) - box(-290, 210, -270, 230), "num_floors": 4.0},
+            {
+                "id": "with a yard",
+                "shape": box(-300, 200, -260, 240) - box(-290, 210, -270, 230),
+                "num_floors": 4.0,
+                "facade_color": "#0000FF",
+                "roof_color": "#ff0000",
+            },
             {"id": "cellar", "shape": box(-200, 200, -180, 220), "height": 5.0, "is_underground": True},
             {
                 "id": "shed",
@@ -490,6 +496,27 @@ class Gathered(unittest.TestCase):
         # It falls to the east, which is to the right of whoever walks north.
         self.assertEqual(shed["along"], 0)
         self.assertAlmostEqual(shed["height"] + shed["roof height"], 6, delta=0.05)
+
+    def test_a_word_for_a_colour_stands_for_a_paint(self):
+        [house] = [one for one in self.ground["buildings"] if "yards" in one]
+        for part, strongest in (("wall colour", 2), ("roof colour", 0)):
+            shown = [int(house[part][at : at + 2], 16) for at in (1, 3, 5)]
+            self.assertEqual(shown.index(max(shown)), strongest)
+            # The blue and the red of a screen would have nothing at all of the other colours.
+            self.assertGreater(min(shown), 0.3 * max(shown))
+            self.assertLess(min(shown), 0.8 * max(shown))
+
+    def test_level_roofs_have_on_them_what_is_usual_over_such_walls(self):
+        region = REGIONS["north-american-city"]
+        self.assertLessEqual(set(region.on_roofs), set(region.walls))
+        kept = {"shape", "look", "material"}
+        styles = [(style["walls"], style["roof"]) for style in self.ground["styles"]]
+        level = [(sort, roof) for sort, roof in styles if roof["look"] == "gravel" and roof["shape"] == "flat"]
+        for sort, roof in level:
+            self.assertEqual({name: told for name, told in roof.items() if name not in kept}, region.on_roofs[sort])
+        for one in styles:
+            self.assertTrue(one in level or set(one[1]) == kept)
+        self.assertTrue(0 < len(level) < len(styles))
 
     def test_each_style_is_told_once(self):
         names = [style["name"] for style in self.ground["styles"]]

@@ -4,7 +4,8 @@ import type { Window } from '../../contract/view.ts';
 import type { StepDown, WayDown } from '../../contract/way-down.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import type { AxesSeen, Spot } from '../plan/plan.ts';
-import type { Cut, LabelSeen, Opening, SampleSeen, SamplesSeen } from '../plan/samples.ts';
+import type { Cut, CutFrom, LabelSeen, Opening, SampleSeen, SamplesSeen } from '../plan/samples.ts';
+import type { ThrownBack } from '../plan/shapes.ts';
 import { halvesOf } from './shares.ts';
 import {
   type Axes,
@@ -32,12 +33,14 @@ import { goneFrom, inFull, softly } from './widths.ts';
  * says how it is seen.
  */
 
-const { opensAtReaches: OPENS, hidesAtReaches: HIDES } = limits.pictures.sample;
+const { opensAtReaches: OPENS, blockOpensAtReaches: BLOCK, hidesAtReaches: HIDES } = limits.pictures.sample;
 
 /** How the surface is seen that the first sample lies in. */
 export interface FromOutside extends FromSide {
   /** The way to the light that falls on it, where any does. It is 1 long. */
   readonly lamp?: Spot;
+  /** The colour of that very surface in white light, where it is known. The first sample keeps it. */
+  readonly colour?: ThrownBack;
 }
 
 /** How an eye looks at something. */
@@ -71,13 +74,21 @@ export interface ViewWithin extends FromSide {
 const LAMP: Spot = scaledTo1([-0.48, 0.62, 0.62]);
 
 /*
- * The way into the first sample, in its reaches. Its face comes in where it is still small and nothing can be told on it.
- * It grows until all of it shows, and the surface goes dark round it. The sample goes over to a light of its own, seen as
- * a camera sees what is close. Once as good as nothing is left of the surface, a visitor can turn it.
+ * The way into the first sample, in its reaches. A block that was cut out looks as the surface round it does. So that takes
+ * on its fine look, from the middle of its face outward. Then the surface sinks back round the block, and the block comes
+ * out of it. Of any other sample the face comes in where nothing can be told on it yet, and grows until all of it shows.
+ *
+ * The surface goes into the dusk round both, from the edges of the picture inward. The sample goes over to a light of its
+ * own, seen as a camera sees what is close. Once as good as nothing is left of the surface, a visitor can turn it.
  */
+const FINE = [BLOCK, 9] as const;
+const SPREADS = [BLOCK, 11] as const;
+const SINKS = [7, 2.7] as const;
+const PARTS = [6, 4.2] as const;
 const SHOWS = [OPENS, 28] as const;
-const GROWS = [10, 4.4] as const;
-const DARKENS = [9, 3.2] as const;
+const GROWS = [12, 6] as const;
+const DARKENS = [15, 4] as const;
+const CLOSES = [9, 3] as const;
 const LEFT = [3.9, 2.6] as const;
 const LIT_ALONE = [4.6, 2.4] as const;
 const TURNS = [3, 1.8] as const;
@@ -89,8 +100,12 @@ const TURNS_NATURAL = [36, 8] as const;
 const GRAZES = 0.2;
 /** How far the face shows from its middle, before and after it has grown. */
 const FACE = [0.5, 3] as const;
-/** How far the surface is lit at the end, in widths. */
-const LAST_LIT = 0.5;
+/** How far the fine look of the sample shows over the surface from there: at first, and once it is all over the picture. */
+const SPREAD = [8, 60] as const;
+/** How far the surface lies over the face at first, and how deep under it at the end, in reaches. */
+const SUNK = [-0.004, 1] as const;
+/** How far from the middle of the face the light on the surface reaches: before the dusk comes in, and at the end, in widths. */
+const LIGHT = [1.3, 0.36] as const;
 
 /** The middle of the picture goes from the middle of a sample to its pin between these widths, in its reaches. */
 const SLIDES = [HIDES, 0.5] as const;
@@ -101,9 +116,8 @@ const THINGS_IN = 0.38;
 const FILLS_IN = [0.5, 0.8] as const;
 /** and the colours of the whole picture go over between these two. */
 const GOES_OVER = [0.4, 0.9] as const;
-/** Up to this part of its radius an opening is quite open. From there on it thins out. The same of a face, and of a light. */
+/** Up to this part of its radius an opening is quite open. From there on it thins out. */
 const QUITE_OPEN = 0.25;
-const QUITE_LIT = 0.35;
 
 /** How far down a view has come: which step it shows, and how far that one has opened in the one before it. */
 interface Depth {
@@ -130,6 +144,7 @@ export function samplesIn(way: WayDown, view: ViewWithin, window: Window): Sampl
   const axes = axesFor(steps, view);
   const alone = litAlone(steps, view);
   const flat = perspectiveOf(steps, view);
+  const cutFrom = from === 0 ? cutFromIn(way, view) : undefined;
   const shown = steps.slice(from, to + 1).map((step, nth): SampleSeen => {
     return {
       specimen: step.specimen,
@@ -137,10 +152,11 @@ export function samplesIn(way: WayDown, view: ViewWithin, window: Window): Sampl
       at: placed(axes, view, pinFrom(steps, from + nth, view.width)),
       reach: step.reach / view.width,
       axes: axesSeen(axes),
+      ...(nth === 0 && cutFrom && { cutFrom }),
     };
   });
   const opening = from < to ? openingOf(steps, depth, view, window, axes, flat) : undefined;
-  const cut = alone < 1 ? cutOf(way, view, window, axes, alone) : laidOver(way, view, window);
+  const cut = alone < 1 ? cutOf(way, view, axes, alone) : laidOver(way, view);
   return {
     samples: shown,
     ...(opening && { opening }),
@@ -205,8 +221,9 @@ export function depthAt(steps: readonly StepDown[], width: number): Depth | unde
 
 /** The width at which a step begins to show. It waits until the one that it lies in has hidden the one before. */
 function opensAt(steps: readonly StepDown[], at: number): number {
-  const { reach } = steps[at] as StepDown;
-  return at === 0 ? OPENS * reach : Math.min(OPENS * reach, hidesAt(steps, at - 1));
+  const { reach, isBlock } = steps[at] as StepDown;
+  if (at > 0) return Math.min(OPENS * reach, hidesAt(steps, at - 1));
+  return (isBlock ? BLOCK : OPENS) * reach;
 }
 
 function hidesAt(steps: readonly StepDown[], at: number): number {
@@ -236,29 +253,42 @@ function openingOf(
 }
 
 /** How the first sample still lies in the surface that it is cut from. */
-function cutOf(way: WayDown, view: ViewWithin, window: Window, axes: Axes, alone: number): Cut {
+function cutOf(way: WayDown, view: ViewWithin, axes: Axes, alone: number): Cut {
   const { steps } = way;
   const { width, share = 1 } = view;
-  const { reach, top = 0 } = steps[0] as StepDown;
+  const { reach, top = 0, isBlock } = steps[0] as StepDown;
   const gone = ([from, to]: readonly [number, number]) => softly(goneFrom(from * reach, to * reach, width));
-  const [small, whole] = FACE;
+  const between = ([from, to]: readonly [number, number], share: number) => {
+    return (reach / width) * (from + (to - from) * share);
+  };
   return {
     middle: placed(axes, view, plus(middleFrom(steps, 0, width), [0, 0, top / width])),
     out: seen(axes, [0, 0, 1]),
-    radius: (reach / width) * (small + (whole - small) * gone(GROWS)),
-    shows: share * gone(SHOWS),
-    lit: litAround(view, window, share * gone(DARKENS)),
+    radius: between(FACE, gone(GROWS)),
+    spread: between(SPREAD, gone(SPREADS)),
+    shows: share * gone(isBlock ? FINE : SHOWS),
+    dusk: share * gone(DARKENS),
+    lit: LIGHT[0] * (LIGHT[1] / LIGHT[0]) ** gone(CLOSES),
     rest: 1 - share * gone(LEFT),
     kept: 1 - alone,
+    sunk: between(SUNK, gone(SINKS)),
+    stays: 1 - gone(PARTS),
     ...ownColour(way),
   };
+}
+
+/** What the first sample keeps of the surface that it is cut from. What floats in space is cut from none. */
+function cutFromIn({ outside }: WayDown, view: ViewWithin): CutFrom | undefined {
+  if (!outside || !view.outside) return undefined;
+  const { colour } = view.outside;
+  return { wash: outside.wash, ...(colour && { colour }) };
 }
 
 /**
  * How the first sample is laid over all else where no surface is left that it is cut from. What floats in space lies in
  * none from the start. So all of it lies open in a light of its own, and comes out of the dark as the rest goes into it.
  */
-function laidOver(way: WayDown, view: ViewWithin, window: Window): Cut | undefined {
+function laidOver(way: WayDown, view: ViewWithin): Cut | undefined {
   const { width, at: [right, up] = IN_THE_MIDDLE, outside, share = 1 } = view;
   const { reach } = way.steps[0] as StepDown;
   const shows = share * (outside ? 1 : softly(goneFrom(SHOWS[0] * reach, SHOWS[1] * reach, width)));
@@ -269,17 +299,12 @@ function laidOver(way: WayDown, view: ViewWithin, window: Window): Cut | undefin
     out: [0, 0, 1],
     radius: OPEN_TO_ALL,
     shows,
-    lit: litAround(view, window, outside ? share : 0),
+    dusk: outside ? share : 0,
+    lit: LIGHT[1],
     rest: 1 - shows,
     kept: 0,
     ...ownColour(way),
   };
-}
-
-/** How far round the first sample the rest is still lit, in widths. At first that reaches past the corners of the picture. */
-function litAround(view: ViewWithin, window: Window, darkened: number): number {
-  const widest = toTheCorners(view, window) / QUITE_LIT;
-  return widest * (LAST_LIT / widest) ** darkened;
 }
 
 const IN_THE_MIDDLE = [0, 0] as const;

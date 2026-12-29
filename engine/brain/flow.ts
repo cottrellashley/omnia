@@ -29,6 +29,8 @@ const SECONDS_FOR_ALL = 60n;
 /** A flow with the thing that has it, and the dates between which that is there, as far as the release goes. */
 export interface LineOfTime {
   readonly of: Id;
+  /** What it lies in, from the root of the tree down. */
+  readonly within: readonly Id[];
   readonly from: ExactDate;
   readonly to: ExactDate;
   readonly flow: Flow;
@@ -45,14 +47,16 @@ export function lineOfTime(known: Known, { chosen, date, width }: View): LineOfT
   const { way } = subjectAt(known, chosen, date) ?? { way: [] };
   const [root] = way;
   if (!root) return undefined;
-  const thing = way.findLast((thing, depth) => {
+  const at = way.findLastIndex((thing, depth) => {
     return thing.flow && (depth === 0 || (isThere(date, thing.life) && hasBegun(way, depth, width)));
   });
-  if (!thing?.flow) return { of: root.id, from: start, to: present, flow: flowOfAll(known) };
+  const thing = way[at];
+  if (!thing?.flow) return { of: root.id, within: [], from: start, to: present, flow: flowOfAll(known) };
   const { id, life, flow } = thing;
+  const within = way.slice(0, at).map(({ id }) => id);
   const from = compareDates(life.start.date, start) > 0 ? life.start.date : start;
   const to = life.end && compareDates(life.end.date, present) < 0 ? life.end.date : present;
-  return { of: id, from, to, flow };
+  return { of: id, within, from, to, flow };
 }
 
 /** The flow by which the date of a view runs. */

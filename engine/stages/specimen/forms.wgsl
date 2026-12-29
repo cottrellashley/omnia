@@ -500,6 +500,35 @@ fn shade(put: Put) -> @builtin(frag_depth) f32 {
   return nearness(place.z);
 }
 
+struct BedCorner {
+  @builtin(position) corner: vec4f,
+  @location(0) @interpolate(flat) who: u32,
+}
+
+// The bed is a flat side that goes on over the whole picture.
+@vertex
+fn laid_out(@builtin(vertex_index) corner: u32, @builtin(instance_index) who: u32) -> BedCorner {
+  return BedCorner(corner_of_all(corner), who | BED);
+}
+
+// What a bed gives back of white light where it has no look of its own.
+const PLAIN_BED = vec3f(0.5);
+
+// How far along the line of sight through a point the bed lies.
+fn to_bed(point: vec2f) -> f32 {
+  let sight = sight_at(point);
+  return (picture.face.w - picture.sunk - dot(sight.start, picture.face.xyz)) / min(dot(sight.way, picture.face.xyz), -0.02);
+}
+
+// The first step, for the bed. It ends where it goes past the eye, and where the eye looks along it.
+@fragment
+fn bedded(laid: BedCorner) -> Nearest {
+  let point = point_at(laid.corner.xy);
+  let far = to_bed(point);
+  if (dot(sight_at(point).way, picture.face.xyz) > -0.02 || 1 + picture.perspective * far < 0.1) { discard; }
+  return Nearest(laid.who, nearness(-far));
+}
+
 struct Drawn {
   // The colour in white light, as its square root, and how rough it is.
   @location(0) wash: vec4f,
@@ -516,6 +545,7 @@ fn washed(@builtin(position) corner: vec4f) -> Drawn {
   take_up(who);
   let form = placed(who);
   let point = point_at(corner.xy);
+  if ((who & BED) != 0) { return bed_at(form, point); }
   var hit = hit_at(form, point);
   if (hit.met.enters > hit.met.leaves) {
     // Right at its rim a chip may find a form in the one step and miss it in the other. There it is seen from the side.
@@ -540,6 +570,19 @@ fn washed(@builtin(position) corner: vec4f) -> Drawn {
   return Drawn(vec4f(sqrt(look.wash * lit), mix(1.0, look.rough, lit)), vec4f(normalize(look.facing), own));
 }
 
+// The bed looks as the face of the block does, and goes on past its edges. It keeps that look while it sinks. Round a sample
+// that is no block it is of one colour, and only shadows show on it.
+fn bed_at(form: Form, point: vec2f) -> Drawn {
+  if (picture.spread < 0) { return Drawn(vec4f(sqrt(PLAIN_BED), 1), vec4f(picture.face.xyz, 0)); }
+  let sight = sight_at(point);
+  let place = sight.start + to_bed(point) * sight.way;
+  var speck = speck_at(form, point, place + picture.sunk * picture.face.xyz, picture.face.xyz);
+  speck.goes_on = true;
+  let look = looked(speck);
+  let own = select(look.glow, -look.metal, look.metal > 0);
+  return Drawn(vec4f(sqrt(look.wash), look.rough), vec4f(normalize(picture_way(turned(form.turn, look.facing))), own));
+}
+
 // How much of a line of light one pixel gets: all of it on the axis, and none beside it.
 fn light_of_line(form: Form, point: vec2f, facing: vec3f) -> f32 {
   if (form.line.w <= 0) { return form.line.y; }
@@ -562,9 +605,10 @@ fn light_round(way: vec3f, rough: f32) -> vec3f {
 // The speck of a form that lies at a place before the eye, told in the axes of its piece and in shares of the reach.
 fn speck_at(form: Form, point: vec2f, place: vec3f, facing: vec3f) -> Speck {
   turn_of_piece = form.turn;
-  let stuff = stuffs[form.what.y];
+  var stuff = stuffs[form.what.y];
+  if (all(stuff.wash == samples[which].told.rgb)) { stuff.wash = samples[which].taken_on.rgb; }
   let to_eye = turned_back(form.turn, into_sample(vec3f(-picture.perspective * point, 1)));
-  var speck = Speck(stuff, in_piece(form, place), turned_back(form.turn, into_sample(facing)), to_eye, normalize(to_eye), turned_back(form.turn, into_sample(picture.lamp.xyz)), picture.pixel / (samples[which].reach * form.home.w), select(samples[which].each, stuff.wide, stuff.wide > 0), form.what.w, 2 * chances(form.what.w) - 1, vec2u(0), vec3f(0), form.from_end.w / (samples[which].reach * form.home.w));
+  var speck = Speck(stuff, in_piece(form, place), turned_back(form.turn, into_sample(facing)), to_eye, normalize(to_eye), turned_back(form.turn, into_sample(picture.lamp.xyz)), picture.pixel / (samples[which].reach * form.home.w), select(samples[which].each, stuff.wide, stuff.wide > 0), form.what.w, 2 * chances(form.what.w) - 1, vec2u(0), vec3f(0), form.from_end.w / (samples[which].reach * form.home.w), false);
   if (form.what.x == SOLID) {
     speck.sides = vec2u(form.what.z & 0xffffu, form.what.z >> 16);
     speck.middle = in_piece(form, form.from_end.xyz);

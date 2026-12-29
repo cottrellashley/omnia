@@ -14,6 +14,9 @@ struct Ink {
   risen: f32,
 }
 
+// How wide a crown is as a rule, in metres.
+const A_CROWN = 9.0;
+
 @group(0) @binding(0) var<uniform> eye: Eye;
 @group(0) @binding(1) var<uniform> ink: Ink;
 @group(0) @binding(2) var things: texture_2d<u32>;
@@ -114,11 +117,18 @@ fn round_the_nearer(here: Piece, at: vec2f, wide: f32, depth: f32) -> Found {
       let border = normalize(aside) * clamp(far, 0, f32(step));
       let behind = there.toward + dot(there.runs, border - aside) - here.toward - dot(here.runs, border);
       let metres = select(behind * wide / ink.metre, 1000, here.thing == 0);
-      found.line = max(found.line, line_at_an_edge(metres, ink.pen * wide / ink.metre) * saturate(ink.pen + 0.5 - far));
+      let line = line_at_an_edge(metres, ink.pen * wide / ink.metre) * saturate(ink.pen + 0.5 - far);
+      found.line = max(found.line, line * select(1, round_crowns(wide), is_rough(there)));
       break;
     }
   }
   return found;
+}
+
+// How much is left of the line round a crown. A crown is as wide as a house and has many more beside it, so at a few pixels
+// each a wood would be nothing but lines. There its crowns tell what it is, and the shadows between them.
+fn round_crowns(wide: f32) -> f32 {
+  return mix(0.25, 1, smoothstep(3.0, 14.0, A_CROWN * ink.metre / wide));
 }
 
 // The line where the face goes over into another one of the same thing. The edge is known to a part of a pixel, and so is

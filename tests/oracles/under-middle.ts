@@ -1,10 +1,12 @@
-import type { Building, Style } from '../../contract/buildings.ts';
+import type { Building, Colour, Style } from '../../contract/buildings.ts';
 import type { Ground } from '../../contract/ground.ts';
 import type { Pair } from '../../contract/places.ts';
 import { type Compass, compassAt, type Offset, offsetOf, wayTo } from '../../contract/plane.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import type { View } from '../../contract/view.ts';
 import type { World } from '../../contract/world.ts';
+import { ROOFINGS, USUAL_ROOFING } from '../../kit/looks/roofs.ts';
+import { USUAL_WALLS, WALLS } from '../../kit/looks/walls.ts';
 import { facesOf } from '../../kit/templates/building/faces.ts';
 import { solidOf } from '../../kit/templates/building/from-recipe.ts';
 import type { SortOfFace } from '../../kit/templates/building/solid.ts';
@@ -36,6 +38,8 @@ export interface UnderMiddle {
   readonly sort: SortOfFace | 'cover' | 'bare ground';
   /** On the ground, how far it is from there to the nearest edge of anything that covers it. */
   readonly edge?: number;
+  /** The colour of a wall or of a roof, as a screen shows it. */
+  readonly colour?: Colour | undefined;
 }
 
 /** A piece of ground, ready for as many lines as a test follows. */
@@ -46,7 +50,12 @@ export interface GroundToMeet {
   readonly date: ExactDate;
   /** How high it lies at its own place, where its recipe gives no heights. */
   readonly flat: number;
-  readonly faces: readonly { readonly corners: Flat; readonly sort: SortOfFace; readonly of: Style }[];
+  readonly faces: readonly {
+    readonly corners: Flat;
+    readonly sort: SortOfFace;
+    readonly of: Style;
+    readonly building: Building;
+  }[];
   /** What each layer covers, from the highest to the lowest. */
   readonly layers: readonly { readonly material?: string | undefined; readonly covering: Covering }[];
 }
@@ -65,7 +74,7 @@ export function groundToMeet(world: World, ground: Ground, radius: number, date:
       const way = wayTo(compass, [place[0] + right, place[1] + ahead], radius);
       return way.map((axis) => axis * (radius + high + up)) as unknown as Spot;
     };
-    return facesOf(solid).map(({ sort, corners }) => ({ sort, corners: corners.map(onBall), of }));
+    return facesOf(solid).map(({ sort, corners }) => ({ sort, corners: corners.map(onBall), of, building }));
   });
   const layers = ground.layers
     .filter(({ shown }) => shown === 'always')
@@ -131,12 +140,13 @@ export function metUnder(told: GroundToMeet, { at, toEye, right, up }: LineOfSig
   }
   const met = firstMet(faces, spotAt(BEFORE), toEye.map((axis) => 0 - axis) as unknown as Spot);
   if (met && BEFORE - met.far > below) {
-    const { sort, of, corners } = met.face;
+    const { sort, of, building, corners } = met.face;
     return {
       material: madeOf(ground, sort, of),
       nearer: BEFORE - met.far,
       out: seen(squareTo(corners)),
       sort,
+      colour: colourOf(sort, building, of),
     };
   }
   const spot = spotAt(below);
@@ -155,6 +165,18 @@ function madeOf({ parts }: Ground, sort: SortOfFace, { material, roof }: Style):
   if (sort === 'wall') return material;
   if (sort === 'deck' || sort === 'slope') return roof.material;
   return parts.find(({ name }) => name === sort)?.material;
+}
+
+/** What a building says of its own colours comes first, then what its style says, and then the usual for such a look. */
+function colourOf(sort: SortOfFace, building: Building, { walls, colour, roof }: Style): Colour | undefined {
+  if (sort === 'wall') {
+    const usual = WALLS.find(({ name }) => name === walls) ?? WALLS.find(({ name }) => name === USUAL_WALLS);
+    return building.wallColour ?? colour ?? usual?.colour;
+  }
+  if (sort !== 'deck' && sort !== 'slope') return undefined;
+  const most = roof.shape === 'flat' ? USUAL_ROOFING.flat : USUAL_ROOFING.sloping;
+  const usual = ROOFINGS.find(({ name }) => name === roof.look) ?? ROOFINGS.find(({ name }) => name === most);
+  return building.roofColour ?? roof.colour ?? usual?.colour;
 }
 
 /** The same line, so many metres to the right in the picture and so many up. */

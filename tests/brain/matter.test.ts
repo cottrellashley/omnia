@@ -4,7 +4,7 @@ import type { Window } from '../../contract/view.ts';
 import type { StepDown, WayDown } from '../../contract/way-down.ts';
 import { lampSeen, liesIn, samplesIn, type ViewWithin, wordsIn } from '../../engine/brain/matter.ts';
 import { into, lookingFrom } from '../../engine/brain/vectors.ts';
-import type { SamplesSeen } from '../../engine/plan/samples.ts';
+import type { Cut, SamplesSeen } from '../../engine/plan/samples.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import { exactly, precise } from '../oracles/precise.ts';
 import { add, type Vector as Exact } from '../oracles/vectors.ts';
@@ -14,7 +14,7 @@ import { WINDOW } from './views.ts';
 
 /* What a view shows of matter from within: the samples of a way down, from the surface of a wall to the last of them. */
 
-const { opensAtReaches: OPENS, hidesAtReaches: HIDES } = limits.pictures.sample;
+const { opensAtReaches: OPENS, blockOpensAtReaches: BLOCK, hidesAtReaches: HIDES } = limits.pictures.sample;
 /** Between these widths, in reaches of a step, the middle of the picture goes to where the next step lies. */
 const SLIDES: Pair = [HIDES, 0.5];
 
@@ -22,8 +22,11 @@ const random = randomWholes(16n);
 const share = () => random(0, 1_000_001) / 1_000_000;
 const between = (least: number, most: number) => least + (most - least) * share();
 
-/** A way down of some steps. Each is so many times smaller than the one it lies in, and lies anywhere in that. */
-function wayOf(steps: number, smaller = () => between(6, 4000)): WayDown {
+/**
+ * A way down of some steps. Each is so many times smaller than the one it lies in, and lies anywhere in that. The first of
+ * them is a heap, or one block that was cut out.
+ */
+function wayOf(steps: number, first: 'heap' | 'block' = 'heap', smaller = () => between(6, 4000)): WayDown {
   let reach = between(1e-3, 0.1);
   const all = Array.from({ length: steps }, (_, at): StepDown => {
     const own = reach;
@@ -35,7 +38,7 @@ function wayOf(steps: number, smaller = () => between(6, 4000)): WayDown {
       names: [],
       shows: 'picture',
       reach: own,
-      ...(at === 0 && { top: 0.47 * own }),
+      ...(at === 0 && { top: 0.47 * own, ...(first === 'block' && { isBlock: true }) }),
       ...(at < steps - 1 && { next }),
       sure: [],
       words: [],
@@ -50,7 +53,7 @@ function wayOf(steps: number, smaller = () => between(6, 4000)): WayDown {
 /** A wall that faces south and west, seen as every ground is, with the Sun in the southwest. */
 const LIES = liesIn([-0.6, -0.8, 0]);
 const GROUND: Pair = [-90, 45];
-const OUTSIDE = { side: GROUND, lamp: lampSeen(GROUND, [-142, 36]) };
+const OUTSIDE = { side: GROUND, lamp: lampSeen(GROUND, [-142, 36]), colour: [0.42, 0.17, 0.1] } as const;
 
 const [first, last] = [
   (way: WayDown) => way.steps[0] as StepDown,
@@ -117,23 +120,75 @@ describe('where the samples lie', () => {
   });
 });
 
-describe('the way in from a surface', () => {
-  const way = wayOf(4);
+describe.each([
+  ['a heap', 'heap', OPENS],
+  ['a block', 'block', BLOCK],
+] as const)('the way in from a surface to %s', (_, kind, opens) => {
+  const way = wayOf(4, kind);
   const { reach } = first(way);
   const at = (reaches: number, side: Pair = GROUND) => {
     return samplesIn(way, { width: reaches * reach, side, lies: LIES, outside: OUTSIDE }, WINDOW);
   };
+  /** How the sample lies in the surface, evenly by doublings from where it begins to show to where it stands alone. */
+  const cuts = () => {
+    const widths = Array.from({ length: 200 }, (_, nth) => 0.999 * opens * (2.41 / opens) ** (nth / 199));
+    return widths.map((reaches) => ({ reaches, cut: at(reaches)?.cut as Cut }));
+  };
 
   test('begins where nothing of the sample can be told', () => {
-    expect(at(OPENS * 1.001)).toBeUndefined();
-    const { samples, cut } = at(OPENS * 0.999) as SamplesSeen;
+    expect(at(opens * 1.001)).toBeUndefined();
+    const { samples, cut } = at(opens * 0.999) as SamplesSeen;
     expect(samples).toHaveLength(1);
     expect(cut?.shows).toBeLessThan(1e-3);
-    expect([cut?.rest, cut?.kept]).toEqual([1, 1]);
+    expect(cut).toMatchObject({ rest: 1, kept: 1, stays: 1 });
+  });
+
+  test('gives up the surface bit by bit, and nothing of it comes back', () => {
+    const all = cuts();
+    for (const [nth, { cut }] of all.entries()) {
+      const before = all[nth - 1]?.cut ?? cut;
+      for (const part of ['lit', 'rest', 'kept', 'stays'] as const)
+        expect(cut[part] ?? 1).toBeLessThanOrEqual(before[part] ?? 1);
+      for (const part of ['shows', 'dusk'] as const)
+        expect(cut[part]).toBeGreaterThanOrEqual(before[part] - 1e-12);
+    }
+    const last = all.at(-1)?.cut;
+    expect(last?.rest).toBe(0);
+    expect(last?.stays).toBe(0);
+    expect(last?.dusk).toBe(1);
+  });
+
+  test('covers all of the picture with the look of the sample before the surface sinks', () => {
+    for (const { reaches, cut } of cuts()) {
+      const { sunk = 0, spread = 0, shows } = cut;
+      // Until then the surface lies a hair over the face, so that nobody sees the edges of the sample.
+      const deep = sunk * reaches;
+      if (reaches >= 7) expect(deep).toBeCloseTo(-0.004, 12);
+      else expect(deep).toBeGreaterThan(-0.004);
+      if (deep > 0) {
+        expect(spread).toBeGreaterThan(2 * Math.hypot(8 / 9, 0.5));
+        expect(shows).toBe(1);
+      }
+    }
+  });
+
+  test('leaves the first sample the colour of the surface, and none further down', () => {
+    const { outside } = way;
+    for (let reaches = 0.99 * opens; reaches > 1; reaches /= 1.2) {
+      const [sample, ...others] = at(reaches)?.samples ?? [];
+      expect(sample?.cutFrom).toEqual({ wash: outside?.wash, colour: OUTSIDE.colour });
+      for (const other of others) expect(other.cutFrom).toBeUndefined();
+    }
+    const deeper = samplesIn(
+      way,
+      { width: 2 * last(way).reach, side: GROUND, lies: LIES, outside: OUTSIDE },
+      WINDOW,
+    );
+    expect(deeper?.samples.map(({ cutFrom }) => cutFrom)).toEqual([undefined]);
   });
 
   test('leaves the sample as it was cut for as long as the surface is lit, whatever side a visitor has turned to', () => {
-    for (const reaches of [40, 20, 12, 8, 6, 4.7]) {
+    for (const reaches of [40, 20, 12, 8, 6, 4.7].filter((reaches) => reaches < opens)) {
       const [one, other] = [at(reaches), at(reaches, [130, -70])] as [SamplesSeen, SamplesSeen];
       expect(one).toEqual(other);
       expect([one.perspective, one.lamp]).toEqual([0, OUTSIDE.lamp]);
@@ -144,7 +199,7 @@ describe('the way in from a surface', () => {
     }
   });
 
-  test('ends with the first sample alone, in a light of its own', () => {
+  test('ends with the first sample alone, in a light of its own and in the colour of the surface', () => {
     const [seen, alone] = [OUTSIDE, undefined].map((outside) => {
       const view = {
         width: 1.79 * reach,
@@ -154,12 +209,15 @@ describe('the way in from a surface', () => {
       } as const;
       return samplesIn(way, view, WINDOW) as SamplesSeen;
     });
-    expect(seen).toEqual(alone);
+    expect(seen).toEqual({
+      ...alone,
+      samples: alone?.samples.map((sample) => ({ ...sample, cutFrom: expect.anything() })),
+    });
     expect(seen?.cut).toBeUndefined();
   });
 
   test('lets nobody turn the sample while anything of the surface can be seen round it', () => {
-    for (let reaches = 0.99 * OPENS; reaches > 1.8; reaches /= 1.01) {
+    for (let reaches = 0.99 * opens; reaches > 1.8; reaches /= 1.01) {
       const [still, turned] = [at(reaches), at(reaches, [130, -70])] as [SamplesSeen, SamplesSeen];
       const [one, other] = [still, turned].map(({ samples }) => samples[0]?.axes[2] ?? [0, 0, 0]);
       const apart = Math.hypot(...(one ?? []).map((part, way) => part - (other?.[way] ?? 0)));
@@ -183,8 +241,8 @@ function numbersOf(seen: SamplesSeen): Map<string, number> {
 
 test('nothing jumps on the way down', () => {
   const window: Window = WINDOW;
-  for (let round = 0; round < 6; round += 1) {
-    const way = wayOf(random(2, 7));
+  for (let round = 0; round < 8; round += 1) {
+    const way = wayOf(random(2, 7), round % 2 === 0 ? 'heap' : 'block');
     const side: Pair = [between(-180, 180), between(-60, 90)];
     const seen = (width: number) =>
       samplesIn(way, { width, side, lies: LIES, outside: OUTSIDE } as ViewWithin, window);

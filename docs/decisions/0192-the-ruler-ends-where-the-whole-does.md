@@ -11,6 +11,8 @@
 
 **1. At the very start the whole swells.** Over the first 7th of all the doublings by which it ever grows, and over 7 of them at most, the end of the ruler stands still. In a picture as wide as that the whole comes out of a spark and grows, until it is as large as it will ever be there. From then on the end goes along with it.
 
+The end does not begin to do so all at once, or the whole would stop dead in the picture. From one doubling before that date until one after it, it takes up the growth evenly: none of it at first, half of it in the middle, and all of it at last. So the whole slows down over about a second of our own flow. Where the whole swells by less than a doubling, this takes as many doublings before and after as it swells by.
+
 **2. A view that shows most of the whole goes along too.** That is any view within 8 times of the end. It goes on showing as large a part of the whole as before, on every date.
 
 **3. Every other view keeps its width in metres.** The date and the width still never pull on each other there. Where the whole was too small for such a view, it comes in to an 8th of the end. It has its old width again as soon as the whole is large enough. A zoom by hand makes it forget the old one.

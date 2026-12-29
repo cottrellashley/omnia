@@ -130,7 +130,8 @@ export function randomBuildings(seed: bigint, count: number): { building: Buildi
       roof: {
         shape: roof.shape,
         look: 'tiles',
-        ...(isFlat && { rim: 0.8, lifts: likely(), plant: likely(), tanks: likely() }),
+        // A rim is a shape of its own, or low enough to be painted on the roof.
+        ...(isFlat && { rim: roof.rim > 0.7 ? 0.8 : 0.6, lifts: likely(), plant: likely(), tanks: likely() }),
       },
       ...(from(0, 4) > 0 && { floor: from(25, 50) / 10, bay: from(15, 40) / 10 }),
     };

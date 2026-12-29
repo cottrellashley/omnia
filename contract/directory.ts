@@ -119,7 +119,13 @@ export interface Piece<Entry, Key> {
 }
 
 /** A happening in the index of times, which goes by the date on which it starts. */
-export type TimeEntry = Omit<Happening, 'effects' | 'evidence' | 'account'>;
+export interface TimeEntry extends Omit<Happening, 'effects' | 'evidence' | 'account'> {
+  /**
+   * What it took place in: every thing from the root of the tree down to the one that it names. So whoever has the way to
+   * a thing can say which happenings belong to its life. Left out where it took place everywhere.
+   */
+  readonly way?: readonly Id[];
+}
 
 /** A name in the index of names, which goes by the letters that a person would type. */
 export interface NameEntry extends NameByDate {

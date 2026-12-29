@@ -9,7 +9,7 @@
 
 **The pass of light lays the paint, and no stage does.** The paint is the grain of all washes and the long strokes on water. So the globe, the ground close by, and whatever stands on it have the same paint, and it cannot change where one stage gives over to the next.
 
-**The paint lies on the ground and keeps its size in the picture.** Each of its four patterns lies there in two sizes, one twice as large as the other. As the view comes closer, the smaller one takes over. The machine of the visitor works out in 64 bits where the middle of the picture lies on each pattern, and the chip adds only the little way from there. So the paint never trembles, from 1,900 km across down to a wall.
+**The paint lies on the ground and keeps its size in the picture.** Each of its four patterns lies there in two sizes, one twice as large as the other. As the view comes closer, the smaller one takes over, within a fifth of the way on which the width halves. The four do so in turn, and never two at once. So most of the paint always stays as it is. The machine of the visitor works out in 64 bits where the middle of the picture lies on each pattern, and the chip adds only the little way from there. So the paint never trembles, from 1,900 km across down to a wall.
 
 **A stage only tells what is water, and how near the shore is.** It does so by how smooth the ground is, which it has told all along. The stage of the ground finds a shore in the pictures of the cover, wherever water ends: at a bank, at a pier, or under a bridge.
 
@@ -23,7 +23,7 @@ A visitor goes from the globe down to a street in one zoom. Two shaders with a p
 
 ## What it gives up
 
-- The light reads the brick of pattern 4 times for each pixel, and 4 times more on water. The stage of the globe reads it 2 to 6 times less than before. No laptop has measured either.
+- The light reads the brick of pattern 2 times for each pixel, and 2 times more on water. While one of the patterns goes from size to size it is one reading more. The stage of the globe reads the brick 2 to 6 times less than before. No file of numbers holds what either costs a laptop.
 - The paint is worked out for the one ground in the middle of the picture. Another body that is drawn in ink at the same time would have no grain. There is none today.
 
 ## What it changes
@@ -32,4 +32,4 @@ A visitor goes from the globe down to a street in one zoom. Two shaders with a p
 
 ## How it is tested
 
-`tests/draw/paint.test.ts` follows spots of the ground from one picture to the next. They keep their place on every pattern while the view moves, and nothing changes where one size gives its place to the next. `tests/draw/on-the-ground.chip.test.ts` lays two pictures over each other that lie a few pixels apart, and finds the ink along a shore. `tests/kit/drawn.chip.test.ts` holds the colours of the water in every theme.
+`tests/draw/paint.test.ts` follows spots of the ground from one picture to the next. They keep their place on every pattern while the view moves, nothing changes where one size gives its place to the next, and no two patterns do so at once. `tests/draw/on-the-ground.chip.test.ts` lays two pictures over each other that lie a few pixels apart, and finds the ink along a shore. `tests/kit/drawn.chip.test.ts` holds the colours of the water in every theme.

@@ -11,7 +11,7 @@ import { nextVisit, type Visit } from '../../engine/run/visit.ts';
 import { randomWholes } from '../random.ts';
 import { wayTo } from '../worlds/way.ts';
 import { tinyWorld } from '../worlds/worlds.ts';
-import { movesIn, partsOn, type Waits } from './oracles/parts.ts';
+import { happenedIn, movesIn, partsOn, type Waits } from './oracles/parts.ts';
 
 /*
  * The engine from its port to its pictures. The screen and the page are made up, and the oracles stand where the loader
@@ -154,6 +154,15 @@ describe('the engine', () => {
     expect(timeAt(FIRST)?.of).toBe(FIRST.chosen);
   });
 
+  test('tells of all that took place once, as soon as that is here', () => {
+    const engine = start({ root: 1, times: 4 });
+    expect(engine.refresh(4).some((notice) => 'happened' in notice)).toBe(false);
+    const told = (notices: readonly Notice[]) => notices.filter((notice) => 'happened' in notice);
+    expect(told(engine.refresh())).toEqual([{ happened: happenedIn(ONE) }]);
+    engine.says({ action: { choose: 'block:one/moon' }, number: 1 });
+    expect(told(engine.refresh(10))).toEqual([]);
+  });
+
   test('does what was asked for before the root was here, once it is', () => {
     const engine = start({
       root: 3,
@@ -218,6 +227,57 @@ describe('the engine', () => {
     engine.refresh();
     engine.says({ action: { open: { ...FIRST, width: 2e7 } }, number: 1 });
     expect(engine.refresh(30)).toMatchObject([{ quality: { across: 800 }, settled: 'yes', done: [1] }]);
+  });
+
+  describe('while the view and the date stand still', () => {
+    /** The beats of the pictures that a second shows, once the first one stands. The page hears of none of them. */
+    function beatsIn(settings: Settings): number[] {
+      const engine = start(settings);
+      expect(shownIn(engine.refresh())).toHaveLength(1);
+      expect(engine.refresh(60)).toEqual([]);
+      expect(engine.drawn.every(({ view }) => view === engine.drawn[0]?.view)).toBe(true);
+      return engine.drawn.slice(1).map(({ window }) => window.beat);
+    }
+
+    test('draws water anew 12 times a second, and says nothing of it', () => {
+      const beats = beatsIn({ parts: { loops: 'in steps' } });
+      expect(beats).toHaveLength(12);
+      for (const [step, beat] of beats.entries()) expect(beat).toBeCloseTo((step + 1) / 144, 9);
+    });
+
+    test('draws samples of matter with every picture', () => {
+      const beats = beatsIn({ parts: { loops: 'evenly' } });
+      expect(beats).toHaveLength(60);
+      expect(beats.at(-1)).toBeCloseTo(61 / 720, 9);
+    });
+
+    test('draws nothing where nothing moves on the beat, or where a visitor asks for less motion', () => {
+      expect(beatsIn({})).toEqual([]);
+      expect(beatsIn({ parts: { loops: 'in steps' }, opening: { isStill: true } })).toEqual([]);
+    });
+
+    test('begins the beat again after 12 seconds', () => {
+      const engine = start({ parts: { loops: 'in steps' } });
+      engine.refresh(721);
+      const beats = engine.drawn.map(({ window }) => window.beat);
+      expect(beats.every((beat) => beat >= 0 && beat < 1)).toBe(true);
+      expect(beats.filter((beat, at) => beat < (beats[at - 1] ?? 0))).toHaveLength(1);
+    });
+
+    test('rests on a chip that is too slow for all the pixels, and goes on from there once the view moves', () => {
+      const drawnAt: Parts['drawnAt'] = (size, isMoving) => (isMoving ? { across: 400, down: 300 } : size);
+      const engine = start({ parts: { loops: 'in steps', drawnAt } });
+      expect(engine.refresh(120)).toHaveLength(2);
+      expect(engine.drawn).toHaveLength(1);
+      for (let at = 1; at <= 60; at += 1) {
+        engine.says({ action: { zoom: 0.99 }, number: at });
+        engine.refresh();
+      }
+      // One second of moving is a twelfth of a beat, and the rest before it counts for nothing.
+      const beat = engine.drawn.at(-1)?.window.beat ?? 0;
+      expect(beat).toBeGreaterThan(10.9 / 144);
+      expect(beat).toBeLessThan(12.1 / 144);
+    });
   });
 
   test('draws every second picture where the chip has no time for more, and time runs as fast', () => {

@@ -68,6 +68,7 @@ export function onPage(specimen: SampleToLayOut): {
   const rows: Rows = { forms: [], sides: [], copies: [], grains: [], near: [] };
   const surfaces: SurfaceOnPage[] = [];
   let block: BlockOnPage | undefined;
+  let cutOut: SpecimenOnPage['cutOut'];
 
   const share = (length: number) => length / reach;
   const shares = (point: Point): Point => times(point, 1 / reach);
@@ -190,7 +191,10 @@ export function onPage(specimen: SampleToLayOut): {
     const called = `"${piece.name ?? `piece ${nth + 1}`}" of "${id}"`;
     const [firstForm, firstCopy] = [rows.forms.length, rows.copies.length];
     const dots: DotsOnPage[] = [];
-    for (const form of piece.madeOf) put(form, called, dots);
+    for (const form of piece.madeOf) {
+      if ('block' in form) cutOut ??= [nth, rows.forms.length - firstForm];
+      put(form, called, dots);
+    }
     const { copies, repeat } = laidOut(piece.copies, called);
     for (const { at, turn, size } of copies) rows.copies.push({ at: shares(minus(at, pin)), turn, size });
     const forms: Some = [firstForm, rows.forms.length - firstForm];
@@ -222,6 +226,7 @@ export function onPage(specimen: SampleToLayOut): {
     surfaces,
     pieces,
     ...(block && { block }),
+    ...(cutOut && { cutOut }),
   };
   const head: ContentHeader = {
     contract: VERSION,
