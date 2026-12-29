@@ -14,13 +14,19 @@
       - { face: 0, level: 3, x: 0, y: 0, across: 8, up: 8, folded: before.folded, …,
           before: { start: -8000, end: 2020 } }
 
-**Its numbers lie where those of any picture lie, and mean something else.** The colour is the one from before. In the place of a river stands how much the shore of that time counts, and in the place of a road stands when the spot changed. How the ground leans, and where its rivers and roads are, only the usual look tells.
+**Its numbers lie where those of any picture lie, and mean something else.** The colour is the one from before. In the place of a river stands when its shore came to where it is, and in the place of a road stands when its colours came. How the ground leans, and where its rivers and roads are, only the usual look tells.
 
-**The nearer a date is to the end, the finer it is told.** A date is a number from 16 to 247. Where the whole time is 10,000 years, two numbers lie 100 years apart in 3000 BC, 50 in AD 1, and 6 in 1900. A spot goes over while 8 numbers go by.
+**The shore of a spot has a date of its own.** The sea came to New York some 7,000 years before the town did. With one date for both, the two ran into each other along every coast, and a grey rim of today's towns lay round the harbours of 1700. Where the sea comes over flat land, the line of its shore is as bold as that of a shore that stands.
+
+**The nearer a date is to the end, the finer it is told, and the beginning is told finely as well.** A date is a number from 16 to 247. Where the whole time runs from 10,000 BC to 2020, two numbers lie 54 years apart at first, 102 in 3000 BC, 68 in AD 1, 8 in 1900 and 2 in 2000. A spot goes over while 8 numbers go by.
 
 **One tile of the ground before does for all the finer ones under it.** A tile goes by the finest of those over it, and by one of its own level only where no coarser one tells of it. Where the ground of a tile never changed, there is no page, and neither it nor any tile in it asks for one.
 
-**The usual look comes first in the list of a tile, or this does not count.** A tile that has a dated look before its usual one ([D-0186](0186-the-ground-from-above-by-date.md)) goes by that look alone. `check` refuses a dated sheet that begins before the last spot has changed, two sheets that tell of one tile how it was before, and one that no usual look follows.
+**A page of the ground before may take 9.6 KB, and one of the usual look 21.6 KB.** One page of the ground before serves four tiles of the usual look or more, so a quarter of it counts for each. Both together stay under the 24 KB for a tile ([D-0184](0184-a-tile-is-weighed-with-those-beside-it.md)).
+
+**Old water counts as deep.** The usual look says how deep water is where water lies today ([D-0076](0076-the-ground-follows-the-date.md)). Of a lake that is gone it says nothing. So no sea that falls lays such a lake dry. It freezes where snow lies on the land of today.
+
+**A tile that has an older look of its own at first keeps the colours of that.** Only its shores go by spot then ([D-0186](0186-the-ground-from-above-by-date.md)). So the woods round New York in 1625 are as sharp in 9000 BC, and the land that the sea took lies before them. That holds until the next look begins to come in, if it comes in slowly. A tile that shows its usual look first and then another one, before each spot has changed, shows the tile over it until then. `check` refuses a dated sheet that begins before the last spot has changed, two sheets that tell of one tile how it was before, and one that no usual look follows.
 
 ## Why
 
@@ -31,10 +37,11 @@
 
 ## What it gives up
 
-- Each spot changes once. Land that was a field and is a wood again, or a lake that came and went, needs a dated sheet.
+- The shore of a spot changes once, and so do its colours. Land that was a field and is a wood again, or a lake that came and went, needs a dated sheet.
 - The past is half as sharp as today, in its colours alone. The hills keep their full sharpness.
 - The page is folded with a loss, as every picture is. That can move a date by up to 8 numbers, so a spot changes a little early or late.
 - Until the last spot has changed, a pixel of the ground is read from two pictures, and near the change of a level from four.
+- The past has the seasons of today. A wood that stood where a field lies now turns to straw in the same months as that field.
 
 ## What it changes
 
@@ -46,5 +53,6 @@
 - `tests/contract/bad/parts.yaml`: four recipes that go wrong, and what each is told.
 - `tests/cook/lots.test.ts`, `tests/cook/keys.test.ts` and `tests/cook/pictures.test.ts`: when a tile goes over spot by spot, which tile of the ground before it goes by, and that no page is made where nothing changed.
 - `tests/brain/dated.test.ts`: both pictures are asked for together, and neither of them ever shows alone.
-- `tests/draw/by-spot.chip.test.ts`: on the software chip each spot shows as it was until its own date, from afar and from close by. No pixel jumps where the time begins or ends.
+- `tests/draw/by-spot.chip.test.ts`: on the software chip each spot shows as it was until its own date, from afar and from close by. No pixel jumps where the time begins or ends. An old lake stays full while the sea stands low. A pond dries long before the ground round it turns green, and finer tiles with an older look lose their bay to the sea.
+- `tests/content/earth-before.test.ts`: the Earth itself, held to what is known. People could walk to Britain, the Sahara was green, the Aral Sea was full, and Iowa was farmed long after France.
 - It belongs to gates 8 and 14.

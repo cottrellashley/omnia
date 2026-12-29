@@ -29,8 +29,9 @@ reach:
     - { date: 2000, metres: 4.4e26 }
 # All of it goes by in one minute. Most of that goes to what changes in the picture.
 flow:
-  # Space doubles again and again, and its light swells up out of one point, until it fills the picture.
-  - { after: 8 x 10^-34 seconds, pace: 2 x 10^-34 seconds }
+  # Space doubles again and again, and its light swells up out of one point. After eight doublings it fills the picture.
+  # Time keeps its pace for a little longer than that, or the light would seem to burst at the last moment.
+  - { after: 10^-33 seconds, pace: 2.5 x 10^-34 seconds }
   # Until that light takes on a colour, all that happens is that it grows, and the picture grows along with it. So the time
   # until then goes by in three seconds, in which the age gets 10^43 times as large.
   - { after: 10^-32 seconds, pace: 3.5 x 10^-31 seconds }

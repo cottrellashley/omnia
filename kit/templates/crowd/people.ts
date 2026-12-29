@@ -1,15 +1,20 @@
+import { hat, type NameOfHat } from './hats.ts';
 import {
   asPart,
   block,
   type Colour,
+  type Corner,
   type Cut,
   colourOf,
   type Face,
   level,
   mirrored,
+  moved,
+  type Paint,
   sides,
   skin,
   swinging,
+  tube,
 } from './shapes.ts';
 
 /* People on foot, and the lamps of a street. */
@@ -20,19 +25,42 @@ export interface Looks {
   readonly hair: Colour;
   readonly hasLongHair?: boolean;
   readonly legs: Colour;
+  /** The colour of the legs from the knee down, where the rest of what covers them ends there. */
+  readonly stockings?: Colour;
   readonly shoes: Colour;
-  /** How far down what they wear over the rest reaches. */
-  readonly wears: 'jacket' | 'coat' | 'dress';
+  /** How far down what they wear over the rest reaches. A gown and a hoop come down to the ground, and hide the legs. */
+  readonly wears: 'jacket' | 'coat' | 'dress' | 'gown' | 'hoop';
   readonly bag?: Colour;
+  readonly hat?: { readonly sort: NameOfHat; readonly paint: Colour };
+  /** The colour of a cloth round the shoulders. */
+  readonly shawl?: Colour;
 }
 
-/** Two blocks: legs, and a coat of the person's own up to the hair. */
-export function personFromAfar({ hair, legs, wears }: Looks): readonly Face[] {
+/** Whether what somebody wears hides their legs. */
+function hidesLegs({ wears }: Looks): boolean {
+  return wears === 'gown' || wears === 'hoop';
+}
+
+/** Two blocks: legs, and a coat of the person's own up to the hair. A hat lies on top as one face more. */
+export function personFromAfar(looks: Looks): readonly Face[] {
+  const { hair, legs, wears, shawl = 'own' } = looks;
+  const top = looks.hat?.paint ?? hair;
+  const wide = looks.hat && hat(looks.hat.sort, looks.hat.paint, 4);
+  const over = wide ? wide.filter(({ round }) => (round?.[0]?.[2] ?? 0) > 0).slice(0, 4) : [];
+  if (hidesLegs(looks)) {
+    const hem = wears === 'hoop' ? 0.42 : 0.3;
+    return [
+      ...sides(level([-hem, hem, -hem, hem], 0), level([-0.13, 0.13, -0.11, 0.11], 1), 'own'),
+      ...block([-0.19, 0.19, -0.12, 0.12], [1, 1.62], shawl, { high: [-0.1, 0.1, -0.09, 0.09], top }),
+      ...over,
+    ];
+  }
   const hem = wears === 'jacket' ? 0.77 : 0.5;
   // As long as two legs that swing are on average.
   return [
     ...sides(level([-0.16, 0.16, -0.18, 0.18], 0), level([-0.16, 0.16, -0.13, 0.13], hem), legs),
-    ...block([-0.23, 0.23, -0.13, 0.13], [hem, 1.62], 'own', { high: [-0.11, 0.11, -0.09, 0.09], top: hair }),
+    ...block([-0.23, 0.23, -0.13, 0.13], [hem, 1.62], 'own', { high: [-0.11, 0.11, -0.09, 0.09], top }),
+    ...over,
   ];
 }
 
@@ -51,7 +79,26 @@ const CUTS: Readonly<Record<Looks['wears'], readonly Cut[]>> = {
     [[0, 0, 0.5], 0.24, 0.27],
     [[0, 0, 0.8], 0.182, 0.145],
   ],
+  gown: [
+    [[0, -0.03, 0.015], 0.33, 0.37],
+    [[0, -0.02, 0.45], 0.27, 0.29],
+    [[0, -0.01, 0.86], 0.185, 0.165],
+  ],
+  hoop: [
+    [[0, -0.02, 0.015], 0.43, 0.435],
+    [[0, -0.02, 0.3], 0.4, 0.41],
+    [[0, -0.01, 0.66], 0.31, 0.32],
+    [[0, 0, 0.92], 0.165, 0.14],
+  ],
 };
+/** A cloth that lies round the shoulders. */
+const SHAWL: readonly Cut[] = [
+  [[0, -0.03, 1.02], 0.3, 0.2],
+  [[0, -0.02, 1.2], 0.262, 0.166],
+  [[0, -0.014, 1.33], 0.222, 0.128],
+  [[0, -0.01, 1.4], 0.12, 0.085],
+  [[0, -0.01, 1.435], 0.06, 0.06],
+];
 const CHEST: readonly Cut[] = [
   [[0, 0, 1.04], 0.152, 0.108],
   [[0, 0.008, 1.2], 0.178, 0.12],
@@ -64,17 +111,22 @@ const CHEST: readonly Cut[] = [
 /** Legs that swing, a coat, a head and its hair, in few faces. */
 export function personInAStreet(looks: Looks): readonly Face[] {
   const few = (cuts: readonly Cut[], ...which: readonly number[]) => which.map((at) => cuts[at] as Cut);
-  const leg = [...skin(few(SHOE, 0, 3), looks.shoes, 4), ...skin(few(LEG, 0, 4), looks.legs, 4)];
+  const { stockings = looks.legs } = looks;
+  const leg = [
+    ...skin(few(SHOE, 0, 3), looks.shoes, 4),
+    ...skin(few(LEG, 0, 2), stockings, 4),
+    ...skin(few(LEG, 2, 4), looks.legs, 4),
+  ];
   const arm = [...skin(few(HAND, 1, 3), looks.skin, 4), ...skin(few(SLEEVE, 0, 4, 6), 'own', 4)];
   return [
-    ...swinging('right leg', leg),
-    ...swinging('left leg', mirrored(leg)),
+    ...(hidesLegs(looks) ? [] : [...swinging('right leg', leg), ...swinging('left leg', mirrored(leg))]),
     ...swinging('right arm', arm),
     ...swinging('left arm', mirrored(arm)),
     ...skin([...CUTS[looks.wears], ...few(CHEST, 1, 2, 5)], 'own', 6),
+    ...(looks.shawl ? skin(few(SHAWL, 0, 2, 4), looks.shawl, 6) : []),
     ...skin(NECK, looks.skin, 4),
     ...skin(few(HEAD, 0, 2, 4), looks.skin, 6),
-    ...skin(few(HAIR, 0, 2, 3, 4), looks.hair, 6),
+    ...(looks.hat ? hat(looks.hat.sort, looks.hat.paint, 6) : skin(few(HAIR, 0, 2, 3, 4), looks.hair, 6)),
   ];
 }
 
@@ -144,20 +196,121 @@ const BAG: readonly Cut[] = [
 
 /** Close by they are round. Their legs and their arms swing. */
 export function personCloseBy(looks: Looks): readonly Face[] {
-  const leg = [...asPart('leather', skin(SHOE, looks.shoes)), ...skin(LEG, looks.legs)];
+  const leg = [
+    ...asPart('leather', skin(SHOE, looks.shoes)),
+    ...skin(LEG.slice(0, 3), looks.stockings ?? looks.legs),
+    ...skin(LEG.slice(2), looks.legs),
+  ];
   const arm = [...skin(SLEEVE, 'own', 6), ...asPart('skin', skin(HAND, looks.skin, 6))];
-  const head = [...skin(NECK, looks.skin), ...skin(HEAD, looks.skin, 12), ...skin(NOSE, looks.skin, 6)];
-  const hair = skin(looks.hasLongHair ? [...LONG_HAIR, ...HAIR.slice(1)] : HAIR, looks.hair, 12);
   return asPart('cloth', [
-    ...swinging('right leg', leg),
-    ...swinging('left leg', mirrored(leg)),
+    ...(hidesLegs(looks) ? [] : [...swinging('right leg', leg), ...swinging('left leg', mirrored(leg))]),
     ...swinging('right arm', arm),
     ...swinging('left arm', mirrored(arm)),
     ...skin([...CUTS[looks.wears], ...CHEST], 'own', 12),
-    ...asPart('skin', head),
-    ...asPart('hair', hair),
+    ...(looks.shawl ? skin(SHAWL, looks.shawl, 12) : []),
+    ...headOf(looks),
     ...(looks.bag ? asPart('leather', skin(BAG, looks.bag)) : []),
   ]);
+}
+
+/** A head close by, with its hair and what lies on that. */
+function headOf(looks: Looks): readonly Face[] {
+  const head = [...skin(NECK, looks.skin), ...skin(HEAD, looks.skin, 12), ...skin(NOSE, looks.skin, 6)];
+  // A hat hides the hair over it.
+  const over = looks.hat ? HAIR.slice(0, 3) : HAIR;
+  const hair = skin(looks.hasLongHair ? [...LONG_HAIR, ...over.slice(1)] : over, looks.hair, 12);
+  return [
+    ...asPart('skin', head),
+    ...asPart('hair', hair),
+    ...(looks.hat ? hat(looks.hat.sort, looks.hat.paint) : []),
+  ];
+}
+
+/** How high over what they sit on the ground of somebody who stood would lie: their hips are at the height of the seat. */
+const SEAT = 0.8;
+
+type Leg = readonly [hip: Corner, knee: Corner, shin: Corner, foot: Corner, toe: Corner];
+
+/**
+ * Somebody who sits, from the seat up, with both hands before them. Whoever drives has their legs ahead, and whoever rides
+ * has one on each side of the horse.
+ */
+export function driver(looks: Looks, coat: Paint, rides = false): readonly Face[] {
+  const [hip, knee, shin, foot, toe]: Leg = rides
+    ? [
+        [0.1, 0, 0.09],
+        [0.33, 0.26, -0.12],
+        [0.35, 0.22, -0.24],
+        [0.35, 0.06, -0.62],
+        [0.35, 0.12, -0.7],
+      ]
+    : [
+        [0.1, -0.04, 0.09],
+        [0.12, 0.42, 0.11],
+        [0.12, 0.5, 0.02],
+        [0.12, 0.54, -0.36],
+        [0.12, 0.6, -0.42],
+      ];
+  const thigh = [
+    [hip, 0.085, 0.085],
+    [knee, 0.066, 0.07],
+    [shin, 0.056, 0.06],
+    [foot, 0.05, 0.052],
+  ] as const;
+  const shoe = [
+    [toe, 0.045, 0.12],
+    [[toe[0], toe[1] - 0.04, toe[2] + 0.09], 0.042, 0.07],
+  ] as const;
+  const leg = [...tube(thigh, looks.legs, 6), ...asPart('leather', skin(shoe, looks.shoes, 6))];
+  const arm = [
+    ...tube(
+      [
+        [[0.19, -0.01, 0.56], 0.058, 0.062],
+        [[0.25, 0.06, 0.3], 0.05, 0.054],
+        [[0.17, 0.3, 0.27], 0.042, 0.044],
+      ],
+      coat,
+      6,
+    ),
+    ...asPart(
+      'skin',
+      tube(
+        [
+          [[0.18, 0.28, 0.27], 0.036, 0.034],
+          [[0.13, 0.38, 0.28], 0, 0],
+        ],
+        looks.skin,
+        5,
+      ),
+    ),
+  ];
+  const above = [...skin([[[0, 0, 0.8], 0.19, 0.16], ...CHEST], coat, 12), ...headOf(looks)];
+  return asPart('cloth', [
+    ...leg,
+    ...mirrored(leg),
+    ...arm,
+    ...mirrored(arm),
+    ...moved(above, [0, 0, -SEAT]),
+  ]);
+}
+
+export function driverInAStreet(looks: Looks, coat: Paint, rides = false): readonly Face[] {
+  const above = [
+    ...skin([[[0, 0, 0.8], 0.19, 0.16], CHEST[1] as Cut, CHEST[2] as Cut, CHEST[5] as Cut], coat, 5),
+    ...skin([HEAD[1], HEAD[3], HEAD[4]] as readonly Cut[], looks.skin, 5),
+    ...(looks.hat
+      ? hat(looks.hat.sort, looks.hat.paint, 5)
+      : skin([HAIR[0], HAIR[2], HAIR[4]] as readonly Cut[], looks.hair, 5)),
+  ];
+  const legs = rides
+    ? block([-0.4, 0.4, -0.02, 0.24], [-0.6, 0.12], looks.legs, { high: [-0.17, 0.17, -0.1, 0.18] })
+    : block([-0.19, 0.19, 0, 0.55], [-0.35, 0.16], looks.legs);
+  return [...legs, ...moved(above, [0, 0, -SEAT])];
+}
+
+export function driverFromAfar(looks: Looks, coat: Paint): readonly Face[] {
+  const top = looks.hat?.paint ?? looks.hair;
+  return block([-0.22, 0.22, -0.16, 0.3], [0, 0.86], coat, { high: [-0.12, 0.12, -0.12, 0.12], top });
 }
 
 const POST = colourOf('#5a5c5a');
@@ -177,5 +330,37 @@ export function streetLampFromAfar(): readonly Face[] {
   return [
     ...sides(foot, level([-0.06, 0.06, -0.06, 0.06], 8.2), POST),
     ...block([-2.05, 0, -0.12, 0.12], [8, 8.16], 'white lamp'),
+  ];
+}
+
+const IRON = colourOf('#3b403d');
+
+/** A post of iron with a flame in a lantern on top. */
+export function gasLamp(): readonly Face[] {
+  const post = [
+    [[0, 0, 0], 0.15, 0.15],
+    [[0, 0, 0.3], 0.11, 0.11],
+    [[0, 0, 0.42], 0.055, 0.055],
+    [[0, 0, 2.75], 0.036, 0.036],
+    [[0, 0, 2.95], 0.075, 0.075],
+  ] as const;
+  const [low, high] = [
+    [-0.095, 0.095, -0.095, 0.095],
+    [-0.17, 0.17, -0.17, 0.17],
+  ] as const;
+  return [
+    ...skin(post, IRON, 8),
+    ...block([-0.2, 0.2, -0.02, 0.02], [2.6, 2.64], IRON),
+    ...block(low, [2.95, 3.36], 'white lamp', { high }),
+    ...block([-0.19, 0.19, -0.19, 0.19], [3.36, 3.52], IRON, { high: [-0.05, 0.05, -0.05, 0.05] }),
+    ...block([-0.03, 0.03, -0.03, 0.03], [3.52, 3.62], IRON),
+  ];
+}
+
+export function gasLampFromAfar(): readonly Face[] {
+  const foot = level([-0.07, 0.07, -0.07, 0.07], 0);
+  return [
+    ...sides(foot, level([-0.04, 0.04, -0.04, 0.04], 2.95), IRON),
+    ...block([-0.12, 0.12, -0.12, 0.12], [2.95, 3.6], 'white lamp', { top: IRON }),
   ];
 }

@@ -33,7 +33,7 @@ device.addEventListener('uncapturederror', ({ error }) => console.error(error.me
 const { STORAGE, UNIFORM, COPY_SRC, COPY_DST, MAP_READ } = GPUBufferUsage;
 const module = await buildShader(chip, 'tests/kit/met/ask.wgsl', code, FILES, CROWDS, LIVES);
 const { leaves } = await paintCrowns(chip);
-const { rows } = modelsForChip();
+const { rows } = await modelsForChip(async () => {});
 const models = device.createBuffer({ size: rows.byteLength, usage: STORAGE | COPY_DST });
 device.queue.writeBuffer(models, 0, rows);
 

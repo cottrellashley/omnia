@@ -40,6 +40,8 @@ const { values: asked } = parseArgs({
     each: { type: 'string', default: '5' },
     /** Has time run by itself for so many seconds, in place of a zoom. The view stands as wide as `from`. */
     runs: { type: 'string', default: '0' },
+    /** Has that time run back. */
+    back: { type: 'boolean', default: false },
     /** The pinned Chrome on its software chip, for a machine without another one. It is slow. */
     software: { type: 'boolean', default: false },
     /** The folder that the pictures go into. A film that lies there already is taken away. */
@@ -68,15 +70,18 @@ try {
   const shots = zoom.map(({ label, words }) => ({ label, words: { ...always, ...words } }));
   console.log(
     runs > 0
-      ? `Filming ${address}, ${runs} seconds of time at a width of ${shots[0]?.label}`
+      ? `Filming ${address}, ${runs} seconds of time ${asked.back ? 'back ' : ''}at a width of ${shots[0]?.label}`
       : `Filming ${address}, ${shots.length} pictures, from ${shots[0]?.label} to ${shots.at(-1)?.label}`,
   );
   // A software chip takes a second or more for a large picture. While time runs, the screen waits for each.
   const slowly = asked.software
     ? { window: { width: 480, height: 360 }, ...(runs > 0 && { aSecond: 20 }) }
     : {};
-  const { drawn, faults } = await filmOf(browser, address, { shots, runs, ...slowly }, (line) =>
-    console.log(line),
+  const { drawn, faults } = await filmOf(
+    browser,
+    address,
+    { shots, runs, isBack: asked.back, ...slowly },
+    (line) => console.log(line),
   );
 
   rmSync(into, { recursive: true, force: true });

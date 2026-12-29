@@ -80,6 +80,7 @@ The rules stand as code in `kit/shaders/drawn.wgsl`, and their numbers in `kit/l
 
 - **Light comes in three steps,** and each goes over softly into the next: shade, light that falls aslant, and full light. So a wall is either lit or not, and a round thing has two edges of light.
 - **All shade is one wash of cool blue,** #A0ADD8, laid over the colour. It is never black and never grey.
+- **Snow and ice are the one exception.** Snow throws so much light about that its shade is a paler blue. Its light has no steps and goes softly from one slope to the next, and its lightest place stays a little under the white of the screen. So one sees how the snow lies.
 - **Between walls that stand close it is a little darker,** by how much of the sky is seen from there.
 - **Night is a deep blue wash,** #3F4C74, laid over every colour. Then the lamps are lit: windows, streets and bridges.
 - **Each lamp lays its own light on the ground:** a warm pool under a street lamp, and a beam ahead of a car that drives. The houses and trees beside the street have some of it too, most at the foot of a wall ([D-0178](decisions/0178-each-lamp-lays-its-own-light.md)).

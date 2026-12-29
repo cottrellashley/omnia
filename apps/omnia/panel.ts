@@ -9,6 +9,7 @@ import type { Action } from '../../engine/act/actions.ts';
 import type { AboutChip, AboutLine, Refused, Shown } from '../../engine/act/notices.ts';
 import { byId } from './by-id.ts';
 import { isAtEnd, PLAY_IN_WORDS, timeIn } from './ends.ts';
+import { meant } from './meant.ts';
 import { pacesOf, stepped } from './paces.ts';
 import {
   BROKEN,
@@ -114,7 +115,7 @@ export function makePanel({ act, stopOrGoOn, going, linkNow, paint }: Asks): Pan
     take(words) {
       if (!world) return false;
       const { value, fault } = readGivenDate(words, world.calendar);
-      if (fault === undefined) ask({ date: value.date });
+      if (fault === undefined) ask(meant(value.date, value.doubt));
       else {
         forget();
         warn('That date could not be read.', fault);

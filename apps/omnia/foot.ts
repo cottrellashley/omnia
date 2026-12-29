@@ -7,6 +7,7 @@ import type { LineOfTime, Shown } from '../../engine/act/notices.ts';
 import { type Ages, agesOf, type Dated, type Moment, momentAt, momentsOn, ticksOn } from './ages.ts';
 import { byId, fitted, write } from './by-id.ts';
 import { isAtEnd } from './ends.ts';
+import { meant, meantOn } from './meant.ts';
 import { stepAt } from './ruler.ts';
 import { lengthInWords, roundLength, speedInWords, whenInWords } from './words.ts';
 
@@ -55,7 +56,7 @@ export function makeFoot(place: HTMLElement, act: (action: Action) => void): Foo
   flow.addEventListener('click', () => act({ glide: { pace: 'flow' } }));
   const goTo = (x: number) => {
     const { left, width } = line.getBoundingClientRect();
-    if (drawn && width > 0) act({ date: drawn.ages.dateAt((x - left) / width) });
+    if (drawn && width > 0) act(meantOn(drawn.ages, (x - left) / width, 1 / width));
   };
   line.addEventListener('pointerdown', ({ button, pointerId, clientX }) => {
     if (button !== 0) return;
@@ -82,7 +83,7 @@ export function makeFoot(place: HTMLElement, act: (action: Action) => void): Foo
     }[event.key];
     if (by === undefined || !drawn || !date) return;
     event.preventDefault();
-    act({ date: drawn.ages.dateAt(drawn.ages.shareOf(date) + by) });
+    act(meantOn(drawn.ages, drawn.ages.shareOf(date) + by, 1 / Math.max(1, drawn.across)));
   });
 
   names.addEventListener('click', ({ target }) => {
@@ -90,7 +91,7 @@ export function makeFoot(place: HTMLElement, act: (action: Action) => void): Foo
     if (!moment) return;
     // Time stands still there, so that somebody can look.
     act({ pace: STILL });
-    act({ date: moment.date });
+    act(meant(moment.date, moment.doubt));
   });
 
   const foot: Foot = {

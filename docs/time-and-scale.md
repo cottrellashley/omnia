@@ -35,7 +35,7 @@ What there is to see at each scale in each age, from the Bang to now, and how fa
 | The long middle | **The Moon at 0.8 to 0.97 of today's distance** | **Bare brown lands that gather and part, as Columbia and as Rodinia.** Oxygen comes into the air. **Ice from pole to pole 2,460, 717 and 640 million years ago** | Rust-red ground, rivers without a green bank, sheets of ice | The same | Seaweed, and the first soft animals | Cells with a nucleus, some 1,650 million years ago |
 | Life on land | – | **The lands gather into Pangaea and part again. Shallow seas come over them and go: over most of North America 450 and 90 million years ago, and through the Sahara. Green from 470 million years ago on. Ice round the South Pole three times, and on Antarctica for the last 34 million years.** Forests from 390 | Mountains rise and wear down. The Atlantic opens. A blow in Mexico 66 million years ago | Coal swamps, then conifers, then flowers. Dinosaurs, then mammals | Bark, ferns, feathers, petals | Wood, bone, the green of leaves |
 | The ice ages | – | **Ice grows and shrinks, some 30 times so far that it shows from here. The sea falls by some 130 m and rises again** | **The edge of the ice, and dry sea beds.** Lakes along it. **New York lies under ice** until some 20,000 years ago | **Where New York stands now, cold grassland with spruce after the ice has gone, from 11,400 BC on.** Camps of hunters | Stone blades, hides, fire | – |
-| Fields, towns and states | – | **The coasts of today, which come in from 10,000 BC to 6000 BC.** Fields spread from the few places where people first sowed | Fields, roads, walls of cities | **Where New York stands now, woods of pine and birch, then of oak and chestnut, with clearings and marshes, while the sea fills the harbour until 1624.** The paths and fields of the Lenape in them. Elsewhere villages, then towns | Clay, brick, wood, iron | Bronze, glass, steel |
+| Fields, towns and states | – | **The coasts of today, which come in from 12,000 BC to 10,000 BC. After that the ground comes to its look of today spot by spot. The sea takes the last dry land between Britain and Denmark by 6000 BC. The Sahara is green, and dries from the north between 4500 and 2500 BC. The great lake of the Chad falls about 3000 BC. Fields spread from the few places where people first sowed, and reach the prairies after 1850. Lakes fill behind dams after 1900, and the Aral Sea dries after 1960** | Fields, roads, walls of cities | **Where New York stands now, woods of pine and birch, then of oak and chestnut, with clearings and marshes, while the sea fills the harbour until 1624.** The paths and fields of the Lenape in them. Elsewhere villages, then towns | Clay, brick, wood, iron | Bronze, glass, steel |
 | New York | – | Lights at night from 1880 on | The island fills up from its southern end, and its shores grow outward | Streets, houses, towers, each from the year in which it was built | Brick, stone, glass, asphalt, trees and water, down to their grain | What each of these is made of, down to the nuclei |
 
 ## How fast time is best watched
@@ -44,8 +44,8 @@ These paces are choices, and no facts. A recipe gives them in the `flow` of a th
 
 | Of | From | In one second of watching | Until the next row |
 |---|---|---|---|
-| The whole, one minute in all | The Bang, as space doubles again and again | 2 × 10⁻³⁴ seconds | 4 s |
-| | 8 × 10⁻³⁴ seconds after, as the glow stands still | More and more, up to 35 times its age | 3 s |
+| The whole, one minute in all | The Bang, as space doubles again and again | 2.5 × 10⁻³⁴ seconds | 4 s |
+| | 10⁻³³ seconds after, as the glow stands still | More and more, up to 35 times its age | 3 s |
 | | 5,000 years after, as the glow takes on a colour | 60,000 years, and then 40,000 | 2 s |
 | | 100,000 years after | 80,000 years | 4 s |
 | | 500,000 years after, the dark | 150,000 years | 10 s |
@@ -75,7 +75,7 @@ These paces are choices, and no facts. A recipe gives them in the `flow` of a th
 | | 2 million years later, steam | 1 million years | 18 s |
 | | 4,400, the first sea | 20 million years | 12 s |
 | | 4,000 to 2,500, the first lands | 50 million years | 30 s |
-| | 2,500 to 2,300, the first ice from pole to pole | 10 million years | 12 s |
+| | 2,500 to 2,300, the first ice from pole to pole | 10 million years, and down to 1.5 million as the ice closes | 17 s |
 | | 2,300 to 1,300, Columbia | 50 million years | 20 s |
 | | 1,300 to 840, the lands race into Rodinia | 20 million years | 20 s |
 | | 840 to 760, it breaks | 50 million years | 2 s |
