@@ -88,3 +88,25 @@ test('over a slow line each answer takes a round trip, and all of them share the
     await page.close();
   }
 });
+
+test('a host can take another time for each answer', async () => {
+  const page = await browser.newPage();
+  try {
+    await page.goto(new URL('/omnia/', site.address).href, { waitUntil: 'commit' });
+    await page.evaluate(`(${slowInWorker})({ megabitsASecond: 1000, roundTrip: 10, host: 200 })`);
+    const took = await page.evaluate(async () => {
+      const ask = async (_: unknown, number: number) => {
+        const at = performance.now();
+        await (await fetch(`/omnia/?${number}`, { cache: 'reload' })).text();
+        return performance.now() - at;
+      };
+      return (await Promise.all(Array.from({ length: 41 }, ask))).toSorted((one, other) => one - other);
+    });
+    const [least = 0, middle = 0, most = 0] = [took[0], took[20], took[40]];
+    expect(middle).toBeGreaterThan(120);
+    expect(middle).toBeLessThan(400);
+    expect(most / least).toBeGreaterThan(3);
+  } finally {
+    await page.close();
+  }
+}, 60_000);

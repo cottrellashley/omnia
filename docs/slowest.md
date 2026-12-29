@@ -68,7 +68,7 @@ None of these numbers is a measure in the sense of [limits.md](limits.md), becau
 | `-- --into <file>` | Keeps the numbers as a file |
 | `-- --trace <file>` | Chrome writes down what each of its threads did on the way down. The ride then tells the longest pieces of work, and which functions keep the engine's own thread busy. That leg is slower for it |
 | `-- --trace <file> --during "10 years back"` | The same for another leg, by some words of its name |
-| `-- --line "30, 60"` | Everything comes as if over a line of 30 Mbit/s with a round trip of 60 ms. These are the lines that [limits.md](limits.md) asks for: "15, 60" for the first picture, and "30, 60" for a jump |
+| `-- --line "30, 60"` | Everything comes as if over a line of 30 Mbit/s with a round trip of 60 ms. These are the lines that [limits.md](limits.md) asks for: "15, 60" for the first picture, and "30, 60" for a jump. A third number is how long the host takes besides, in the middle and unevenly: "100, 20, 100" is close to the public page |
 | `-- --first` | Every shader is built anew, as on somebody's first visit. A machine keeps the shaders that it has built, so without this only its first ride with an engine shows that wait |
 | `-- --short` | A few seconds of the way |
 | `-- --software` | On the software chip, for a machine without a graphics chip. Only bytes and counts mean something there |
