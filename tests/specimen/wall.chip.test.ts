@@ -229,6 +229,18 @@ describe('from a wall into its brick', { timeout: PATIENCE }, () => {
   });
 });
 
+test('its pictures are given back a while after the last sample, and made anew for the next', {
+  timeout: PATIENCE,
+}, async () => {
+  const goOnWithout = (pictures: number) => {
+    return open.page.evaluate((pictures) => globalThis.specimens.goOnWithout(pictures), pictures);
+  };
+  const before = await drawn({ width: 1.6 });
+  expect(await goOnWithout(60)).toBeGreaterThan(8);
+  expect(await goOnWithout(200)).toBe(0);
+  expect(mostBetween(await drawn({ width: 1.6 }), before, SIZE)).toBe(0);
+});
+
 describe('from a roof into a heap of its gravel', { timeout: PATIENCE }, () => {
   /** A roof of one plain grey. Its gravel is not here yet when the tests are listed. */
   const roof = () => ({ into: gravel, colour: GREY });

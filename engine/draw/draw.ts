@@ -272,6 +272,13 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       },
       { isIn: asksForAllLooks, build: surface.more.whole },
       { isIn: () => false, build: surface.more.quicker },
+      // Few pictures come to a sample of matter. But whoever comes to one is on the way, and would see the pictures stand.
+      {
+        isIn: () => false,
+        async build() {
+          await stageOfSamples();
+        },
+      },
     ],
     watch,
   );
@@ -321,6 +328,11 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
     readFrom();
   }
 
+  /** What samples are drawn with. Whoever asks a second time waits for the same. */
+  function stageOfSamples(): Promise<SpecimenStage> {
+    forSamples ??= buildForSamples();
+    return forSamples;
+  }
   async function buildForSamples(): Promise<SpecimenStage> {
     const stage = await buildSpecimenStage(chip, bricks, LIGHT_FORMAT);
     stage.over(picture);
@@ -332,8 +344,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
     pools,
     canDraw: (plan) => behind.has(plan) && (!plan.samples || samples?.canDraw(plan.samples) === true),
     async prepareForSample(...sample) {
-      forSamples ??= buildForSamples();
-      await (await forSamples).prepare(...sample);
+      await (await stageOfSamples()).prepare(...sample);
     },
     get loops() {
       return loops;
