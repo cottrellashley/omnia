@@ -40,9 +40,7 @@ export function hindranceOf(own: PullRequest, github: GitHub, root: string): Hin
   );
   if (before.length > 0) {
     const names = before.map((other) => `${other.number} (${other.title})`).join(', ');
-    const why =
-      'Larger ones that would clash with yours go first, while their checks run and for ' +
-      `${MINUTES_TO_MERGE} minutes after that.`;
+    const why = `Larger ones that would clash with yours go first, for ${MINUTES_TO_MERGE} minutes once they are green.`;
     return { said: `Before it comes ${names}. ${why}`, passes: true };
   }
 

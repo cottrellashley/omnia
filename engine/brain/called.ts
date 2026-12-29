@@ -10,6 +10,7 @@ import { type Plan, SIGN, type ThingSeen } from '../plan/plan.ts';
 import { widthOfArrival } from './flight.ts';
 import { drawnAt, type Extent, throughBall } from './perspective.ts';
 import { placesAhead } from './places.ts';
+import { HIGHEST } from './things.ts';
 import { isOnGround, subjectAt } from './tree.ts';
 import { widestOn } from './whole.ts';
 
@@ -34,9 +35,6 @@ export interface CalledAround {
 }
 
 const { atMost } = limits.pictures.names;
-
-/** So far behind the front of a ball something still lies on it, in radii. The rest is rounded off. */
-const ON_IT = 1e-3;
 
 /**
  * The names in a picture: that of what a click has picked, and then the others by their rank. Whatever has its middle
@@ -115,6 +113,8 @@ function nameOn(date: ExactDate, names: readonly NameByDate[]): string | undefin
 /**
  * Whether the line of sight to the middle of something goes through a ball before it comes there. Of a ball that is vastly
  * larger than the picture nobody can say to a width whether the eye is still over it or in it, so that makes no difference.
+ *
+ * What lies no further behind the front of a ball than something stands on it, lies on it.
  */
 function isBehind(
   extent: Extent,
@@ -124,7 +124,7 @@ function isBehind(
 ): boolean {
   const [front, back] = throughBall(extent, drawn, at, radius) ?? [];
   if (front === undefined || back === undefined) return false;
-  return front > toward + ON_IT * radius && extent.perspective * back < extent.width;
+  return front > toward + HIGHEST * radius && extent.perspective * back < extent.width;
 }
 
 /** How large the disc of a ball is drawn, in widths. An eye close by sees no more of it than up to its horizon. */

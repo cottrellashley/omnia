@@ -147,6 +147,7 @@ export function thingsSeen(
         radius,
         strength,
         sign,
+        ...overGround(here, stand),
         rank: outside.rank,
         ...(isBall && { ball: ballSeen(known, here, ball, stand, view, tiled) }),
         ...(ball && !isBall && { afar: fromAfar(ball) }),
@@ -155,6 +156,21 @@ export function thingsSeen(
     ];
   });
 }
+
+/**
+ * How far over the ground that it lies on the sign of a thing is drawn. Whatever comes before all of that ground, as a moon
+ * does, still hides it.
+ */
+function overGround(
+  { outside: { place } }: Here,
+  { ground, perspective, width }: Stand,
+): Pick<ThingSeen, 'over'> {
+  if (!ground || perspective > 0 || !place || !('ground' in place)) return {};
+  return { over: (HIGHEST * ground.ball.radius) / width };
+}
+
+/** Nothing that stands on a ball is higher than this share of its radius. */
+export const HIGHEST = 1e-3;
 
 /** The axes of the ground of a body. Those of the ground under the subject are known already. */
 function groundAxesSeen({ outside, fixed }: Here, { eye, ground, rounds }: Stand): Axes {

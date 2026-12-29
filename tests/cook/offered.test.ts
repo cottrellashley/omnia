@@ -75,12 +75,11 @@ test('a world that is not there yet or cannot be cooked does not keep the others
   writeFileSync(join(folder, 'wrong', 'world.yaml'), 'release: wrong\n');
 
   const [site, said] = [join(folder, 'site'), [] as string[]];
-  const offered = await cookWorlds(folder, site, ['missing', 'wrong', 'other', 'small'], (words) => {
+  const offered = await cookWorlds(folder, site, ['missing', 'small', 'wrong', 'other'], (words) => {
     said.push(words);
   });
-  // The first that is there would have opened, and the page has to say so.
   const pages = join(site, 'small', 'pages');
-  expect(offered).toEqual({ first: 'wrong', there: new Map([['small', revisionOf(pages)]]) });
+  expect(offered).toEqual({ first: 'small', there: new Map([['small', revisionOf(pages)]]) });
   expect(existsSync(join(site, 'small', 'record.json'))).toBe(false);
   expect(readdirSync(pages).length).toBeGreaterThan(5);
   // The page names whoever made what it shows, on their terms.
@@ -96,6 +95,15 @@ test('a world that is not there yet or cannot be cooked does not keep the others
   await expect(cookWorlds(folder, site, ['missing', 'wrong'], () => {})).rejects.toThrow(
     'There is no world to put on the site.',
   );
+});
+
+test('a site is not built without the world that opens first, so the last whole one stays online', async () => {
+  const said: string[] = [];
+  const worlds = ['missing', 'wrong', 'small'];
+  await expect(cookWorlds(folder, join(folder, 'dark'), worlds, (words) => said.push(words))).rejects.toThrow(
+    'The world in wrong is the one that opens first, and it is not on the site.',
+  );
+  expect(said[1]).toContain('Nothing can be cooked until it is mended.');
 });
 
 test('a world that is cooked anew has another revision, though its directory keeps its names', async () => {
