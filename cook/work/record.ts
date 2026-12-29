@@ -87,5 +87,6 @@ function isOnShelf(gave: Gave<StepName>, shelf: Shelf): boolean {
 function madeBy(gave: Gave<StepName>): readonly PageLink[] {
   if (typeof gave === 'number') return [];
   if ('tiles' in gave) return gave.tiles;
+  if ('inside' in gave) return gave.earlier?.levels.flat() ?? [];
   return 'page' in gave ? [gave] : [];
 }

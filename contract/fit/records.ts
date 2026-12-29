@@ -1,7 +1,9 @@
+import type { Climate } from '../climates.ts';
 import type { Descent } from '../descent.ts';
 import type { Source } from '../evidence.ts';
 import type { Happening } from '../happenings.ts';
 import type { Journey } from '../journeys.ts';
+import type { KnownGround } from '../known-ground.ts';
 import type { Material } from '../materials.ts';
 import type { Id } from '../names.ts';
 import type { Part } from '../parts.ts';
@@ -10,6 +12,7 @@ import type { ReleaseInRecipe } from '../release.ts';
 import type { Specimen } from '../specimens.ts';
 import type { ThingInRecipe } from '../things.ts';
 import type { ExactDate } from '../time/dates.ts';
+import type { TypicalGround } from '../typical.ts';
 import type { View } from '../view.ts';
 
 /** What is wrong in a file of recipes, in plain words, and on which line. */
@@ -40,6 +43,9 @@ export interface Records {
   readonly specimens: readonly Held<Specimen>[];
   readonly descents: readonly Held<Descent>[];
   readonly journeys: readonly Held<Journey>[];
+  readonly typicalGrounds: readonly Held<TypicalGround>[];
+  readonly climates: readonly Held<Climate>[];
+  readonly knownGrounds: readonly Held<KnownGround>[];
 }
 
 export function thingsById({ things }: Pick<Records, 'things'>): ReadonlyMap<Id, ThingInRecipe> {

@@ -1,14 +1,17 @@
 import type { Block, MapInBlock } from './block.ts';
 import {
+  calledClimate,
   calledDescent,
   calledHappening,
   calledKey,
+  calledKnown,
   calledLayer,
   calledMaterial,
   calledPart,
   calledRelease,
   calledSpecimen,
   calledThing,
+  calledTypical,
   FIELDS,
   ofAll,
   ofOrbit,
@@ -65,6 +68,18 @@ export function madeFrom<Value>(block: Block, make: (block: Block) => Value): Ma
       return ground && noting(calledPart(ground), ground, read);
     },
     origins: (of) => ask(`${calledDescent(of)}: from`, block.origins(of)),
+    typical(of) {
+      const typical = ask(ofWhat(of, 'typical ground'), block.typical(of));
+      return typical && noting(calledTypical(of), typical, read);
+    },
+    climate(of) {
+      const climate = ask(ofWhat(of, 'climate'), block.climate(of));
+      return climate && noting(calledClimate(of), climate, read);
+    },
+    known(of) {
+      const known = ask(ofWhat(of, 'known ground'), block.known(of));
+      return known && noting(calledKnown(of), known, read);
+    },
     orbit: (of) => ask(ofOrbit(of), block.orbit(of)),
     get materials() {
       return ask(ofAll('materials'), block.materials);

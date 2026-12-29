@@ -66,20 +66,26 @@ const LOOKS = [
   'orange haze',
   'sulphur',
   'grey ice',
+  'glowing cloud',
+  'white cloud',
 ];
 
+/** Two that throw back less light than any of these: a black crust, and deep water. */
+const DARK_LOOKS = ['cooling crust', 'green sea'];
+
 test('a body has the same colour as a ball and as a point of light', { timeout: PATIENCE }, async () => {
-  const things = LOOKS.map((look, at) => {
+  const looks = [...LOOKS, ...DARK_LOOKS];
+  const things = looks.map((look, at) => {
     const middle: Spot = [((at % 4) - 1.5) / 4, (1.5 - Math.floor(at / 4)) / 4, 0];
     return ballWith(ballAt(`body ${at}`, middle, 0.115), { look, axes: AXES });
   });
   // The lamp stands far to one side of the picture, so that its own glare does not lie over the bodies.
   const lamps = [lampAt('sun', [0, 2000, 10_000], 40)];
   for (const [at, pixels] of (await lightFrom(planByHand({ things, lamps }))).entries()) {
-    const look = LOOKS[at] as string;
+    const look = looks[at] as string;
     const mean = meanOf(pixels);
     const most = Math.max(...mean);
-    expect(most, look).toBeGreaterThan(0.08);
+    expect(most, look).toBeGreaterThan(DARK_LOOKS.includes(look) ? 0.04 : 0.08);
     // A point is bright, so its colour is told a little paler than that of the ball.
     for (const [part, afar] of colourOfLook(look).entries()) {
       expect((mean[part] ?? 0) / most, look).toBeLessThan(afar + 0.04);

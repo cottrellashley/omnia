@@ -455,6 +455,14 @@ describe('round the picture', { timeout: PATIENCE }, () => {
     await untilSaid(page, { happens: 'The collision' });
     expect(await page.getAttribute('#back', 'aria-pressed')).toBe('false');
     expect((await untilLinked(page, () => true)).date).toEqual(date);
+    // In a wide window its name has all the room there is before the first button that shows.
+    await page.setViewportSize({ width: 1200, height: 600 });
+    const [named, button] = [
+      await page.locator('#happens').boundingBox(),
+      await page.locator('#back').boundingBox(),
+    ];
+    expect((button?.x ?? 0) - (named?.x ?? 0) - (named?.width ?? 0)).toBeCloseTo(0.018 * 1200, 0);
+    await page.setViewportSize(WINDOW);
     // Long before it nothing went on.
     await page.locator('#ages').press('Home');
     await untilSaid(page, { happens: '' });

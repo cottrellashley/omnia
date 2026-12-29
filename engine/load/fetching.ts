@@ -5,14 +5,15 @@ export type Wanted = WantedContent | { readonly address: PageAddress };
 
 export interface WantedContent extends PageLink {
   /**
-   * Said of a page with all that lies in a thing, with the coarse look or the outlines of a map, with a tile of its
-   * picture, with the heights of the ground, with what stands on it, with what a sample of matter is built from, or with
-   * the lights of a catalogue. Every other page of content is a tile of a layer.
+   * Said of a page with all that lies in a thing, with the coarse look or the outlines of a map, with the known ground of
+   * a globe, with a tile of a picture, with the heights of the ground, with what stands on it, with what a sample of
+   * matter is built from, or with the lights of a catalogue. Every other page of content is a tile of a layer.
    */
   readonly holds?:
     | 'outsides'
     | 'looks'
     | 'outlines'
+    | 'known ground'
     | 'picture'
     | 'heights'
     | 'stays'

@@ -46,6 +46,12 @@ const CONTENT: readonly ContentHeader[] = [
   { contract: 0, holds: 'outlines', of: 'block:up/ball', part: 'map', entries: 2 },
   {
     contract: 0,
+    holds: 'known ground',
+    of: 'block:up/ball',
+    across: { kinds: 720, used: 360, climate: 180 },
+  },
+  {
+    contract: 0,
     holds: 'stays',
     of: 'block:up/ball',
     plate: 'none',

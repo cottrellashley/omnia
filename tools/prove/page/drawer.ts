@@ -23,6 +23,8 @@ export interface How {
 export interface Drawer {
   readonly chip: Chip;
   readonly drawing: Drawing;
+  /** What of the look can be changed without a new shader. The next picture has what stands here by then. */
+  readonly style: { -readonly [part in keyof Style]: Style[part] };
   /** Brings every page that a plan names, and says where each of them stands on the chip. */
   hold(plan: Plan): Promise<Held>;
 }
@@ -50,12 +52,13 @@ export async function openDrawer(
   const format = navigator.gpu.getPreferredCanvasFormat();
   const context = canvas.getContext('webgpu') as GPUCanvasContext;
   context.configure({ device: chip.device, format, viewFormats: [shownAs(format)], alphaMode: 'opaque' });
+  const own = { ...NATURAL, ...style };
   const drawing = await buildDrawing(chip, {
     slots: { tiles: 1024, looks: 4096, pictures: 512, heights: 128, stays: 192 },
     format,
     first: canvas,
     ...others,
-    style: { ...NATURAL, ...style },
+    style: own,
     tell,
   });
   // Else the first pictures would show a clear sky, and the clouds would come in over the next ones.
@@ -68,6 +71,7 @@ export async function openDrawer(
   return {
     chip,
     drawing,
+    style: own,
     async hold(plan) {
       const needed = new Set(pagesIn(plan));
       for (const [page, one] of [...here]) {
@@ -75,7 +79,10 @@ export async function openDrawer(
         here.delete(page);
         here.set(page, one);
       }
-      await Promise.all([...needed].map((page) => bring(page, needed)));
+      await bring(
+        [...needed].filter((page) => !here.has(page) && !samples.has(page) && !catalogues.has(page)),
+        needed,
+      );
       if (plan.samples) await drawing.prepareForSamples();
       const first = (page: PageName) => here.get(page)?.slots[0];
       return {
@@ -93,24 +100,33 @@ export async function openDrawer(
     },
   };
 
-  async function bring(page: PageName, needed: ReadonlySet<PageName>): Promise<void> {
-    if (here.has(page) || samples.has(page) || catalogues.has(page)) return;
-    const answer = await fetch(`/pages/${page}`);
-    const { unpacked } = await cookedForm.content(new Uint8Array(await answer.arrayBuffer()), page);
-    if ('specimen' in unpacked) {
-      samples.set(page, unpacked);
-      return;
+  /**
+   * Fetches pages side by side, and puts them on the chip in the order in which they are named, however they come in. What is
+   * read out of a map is rounded another way at another place on the chip. So else a picture would differ from time to time.
+   */
+  async function bring(pages: readonly PageName[], needed: ReadonlySet<PageName>): Promise<void> {
+    const all = await Promise.all(pages.map(async (page) => ({ page, holds: await fetched(page) })));
+    for (const { page, holds } of all) {
+      if ('specimen' in holds) {
+        samples.set(page, holds);
+        continue;
+      }
+      if ('lights' in holds) {
+        catalogues.set(page, holds);
+        continue;
+      }
+      const put = written(holds, drawing.pools, (from, many) => roomIn(from, here, many, needed));
+      if (put) here.set(page, put);
+      // More is written here at once than the open buffers hold, so each page is handed over by itself.
+      chip.sending.carry();
+      await chip.device.queue.onSubmittedWorkDone();
     }
-    if ('lights' in unpacked) {
-      catalogues.set(page, unpacked);
-      return;
-    }
-    const put = written(unpacked, drawing.pools, (from, many) => roomIn(from, here, many, needed));
-    if (put) here.set(page, put);
-    // More is written here at once than the open buffers hold, so each page is handed over by itself.
-    chip.sending.carry();
-    await chip.device.queue.onSubmittedWorkDone();
   }
+}
+
+async function fetched(page: PageName): Promise<CookedPage> {
+  const answer = await fetch(`/pages/${page}`);
+  return (await cookedForm.content(new Uint8Array(await answer.arrayBuffer()), page)).unpacked;
 }
 
 /** Writes what a page holds into the pools of the chip, and says where it stands there. */

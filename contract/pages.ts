@@ -1,3 +1,4 @@
+import type { CellsAcross } from './known-ground.ts';
 import { type Id, id } from './names.ts';
 import { list, name, number, oneOf, optional, type Reader, record, refuse, under, words } from './reading.ts';
 import { type Tile, tile } from './tiles.ts';
@@ -43,6 +44,7 @@ export type ContentHeader =
   | OutsidesHeader
   | LooksHeader
   | OutlinesHeader
+  | KnownGroundHeader
   | StaysHeader
   | SpecimenHeader
   | CatalogueHeader;
@@ -122,6 +124,15 @@ export interface OutlinesHeader {
   readonly entries: number;
 }
 
+/** The head of a page that says which kinds of ground lay where on a globe, for all dates. `known-ground.ts` says how. */
+export interface KnownGroundHeader {
+  readonly contract: typeof VERSION;
+  readonly holds: 'known ground';
+  readonly of: Id;
+  /** How many cells lie across its maps. */
+  readonly across: CellsAcross;
+}
+
 /** The head of a page that holds some of what stands on the ground, each with its years. `lives.ts` says how. */
 export interface StaysHeader {
   readonly contract: typeof VERSION;
@@ -184,6 +195,7 @@ const contentSort = oneOf(
   'outsides',
   'looks',
   'outlines',
+  'known ground',
   'stays',
   'specimen',
   'catalogue',
@@ -243,6 +255,13 @@ const outlinesHeader = record<OutlinesHeader>({
   entries: count,
 });
 
+const knownGroundHeader = record<KnownGroundHeader>({
+  contract: version,
+  holds: oneOf('known ground'),
+  of: id,
+  across: record<CellsAcross>({ kinds: count, used: count, climate: count }),
+});
+
 const stayOfThing = record<StayOfThing>({ row: count, id });
 
 const staysHeader = record<StaysHeader>({
@@ -286,6 +305,7 @@ const contentHeaders = {
   outsides: outsidesHeader,
   looks: looksHeader,
   outlines: outlinesHeader,
+  'known ground': knownGroundHeader,
   stays: staysHeader,
   specimen: specimenHeader,
   catalogue: catalogueHeader,

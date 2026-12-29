@@ -1,9 +1,11 @@
 import type { Catalogue } from '../contract/catalogues.ts';
+import type { Climate } from '../contract/climates.ts';
 import type { Cloud } from '../contract/clouds.ts';
 import type { Origin } from '../contract/descent.ts';
 import { hasGround, largestGround } from '../contract/fit/ground.ts';
 import type { Ground } from '../contract/ground.ts';
 import type { Happening } from '../contract/happenings.ts';
+import type { KnownGround } from '../contract/known-ground.ts';
 import type { Material } from '../contract/materials.ts';
 import type { Id } from '../contract/names.ts';
 import type { Body, Lines, MapKey, MapLayer, MapOnGlobe, Track } from '../contract/parts.ts';
@@ -13,6 +15,7 @@ import type { Outline } from '../contract/shapes.ts';
 import type { Specimen } from '../contract/specimens.ts';
 import type { Swarm } from '../contract/swarms.ts';
 import type { Thing } from '../contract/things.ts';
+import type { TypicalGround } from '../contract/typical.ts';
 import type { World } from '../contract/world.ts';
 import { type CoverMap, mapOfGround } from './ground/cover.ts';
 
@@ -36,6 +39,11 @@ export interface Block {
   maps(of: Id): readonly MapInBlock[];
   /** The piece of ground that lies round a thing, as it is seen from close by. */
   ground(of: Id): Ground | undefined;
+  /** The ground of the globe that a thing is, wherever no recipe tells of any, and the climate that it had. */
+  typical(of: Id): TypicalGround | undefined;
+  climate(of: Id): Climate | undefined;
+  /** Which kinds of ground lay where on that globe, as far as maps tell. */
+  known(of: Id): KnownGround | undefined;
   /** What a thing came from. */
   origins(of: Id): readonly Origin[] | undefined;
   /** How the orbit of a thing is drawn, where a recipe says so. */
@@ -92,6 +100,9 @@ function laidOut(world: World): Block {
     .filter((part) => part.kind === 'swarm' || part.kind === 'cloud')
     .toSorted((a, b) => inOrder(a.name, b.name));
   const matterOf = Map.groupBy(matter, ({ of }) => of);
+  const typical = new Map(world.typicalGrounds.map((ground) => [ground.of, ground]));
+  const climates = new Map(world.climates.map((climate) => [climate.of, climate]));
+  const known = new Map(world.knownGrounds.map((ground) => [ground.of, ground]));
   const covers = new Map<Id, readonly MapInBlock[]>();
   const from = new Map(descents.map(({ of, from }) => [of, from]));
   const orbits = new Map(
@@ -125,6 +136,9 @@ function laidOut(world: World): Block {
       return inTheirOrder;
     },
     ground: (of) => grounds.get(of),
+    typical: (of) => typical.get(of),
+    climate: (of) => climates.get(of),
+    known: (of) => known.get(of),
     origins: (of) => from.get(of),
     orbit: (of) => orbits.get(of),
     materials: [...materials.keys()].sort(inOrder),

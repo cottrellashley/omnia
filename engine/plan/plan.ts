@@ -383,9 +383,9 @@ export interface Shown {
     readonly gone: number;
     /**
      * Where each spot goes over on a date of its own, which the first of the two tells. That one is so many levels coarser
-     * than the other.
+     * than the other. Or only the shores go over so, and the other one tells the colours on all dates.
      */
-    readonly bySpot?: { readonly coarser: number };
+    readonly bySpot?: { readonly coarser: number; readonly shoresAlone?: true };
   };
 }
 

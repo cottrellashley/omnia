@@ -90,6 +90,7 @@ interface Due {
   readonly hasInside: boolean;
   /** The dates on which the pages with the outlines of each of its maps begin, for the maps that have any. */
   readonly outlines: ReadonlyMap<string, readonly ExactDate[]>;
+  readonly hasKnown: boolean;
   /** How the lists of the tiles of its maps are cut by date. Its own page says so, and every other has to say the same. */
   readonly pieces: ReadonlyMap<string, MapPieces>;
   /** What is due of its catalogue, but for the page. */
@@ -113,6 +114,7 @@ function dueOf(block: Block, id: Id, pieces: Due['pieces']): Due {
     outside: outsideOf(block, id),
     hasInside: block.children(id).length > 0,
     outlines: new Map(outlines),
+    hasKnown: block.known(id) !== undefined,
     pieces,
     catalogue: catalogue && catalogueOutside(catalogue),
   };
@@ -132,6 +134,7 @@ function pagesNamedIn({ outlines, pieces, catalogue }: Due, held: Outside | unde
   return {
     inside: held?.inside,
     outlines: new Map(named),
+    known: held?.known,
     pieces,
     lives: held?.lives,
     catalogue: catalogue && page !== undefined ? { ...catalogue, page } : undefined,
@@ -139,14 +142,15 @@ function pagesNamedIn({ outlines, pieces, catalogue }: Due, held: Outside | unde
 }
 
 /** What a thing has, and what its outside names no page for. Nobody could ever ask for that. */
-function notNamedIn({ hasInside, outlines, catalogue }: Due, held: Outside): string[] {
-  const { id, inside, maps } = held;
+function notNamedIn({ hasInside, outlines, hasKnown, catalogue }: Due, held: Outside): string[] {
+  const { id, inside, known, maps } = held;
   const without = [...outlines.keys()].filter((map) => {
     return !maps.some(({ name, outlines }) => name === map && outlines !== undefined);
   });
   return [
     ...(inside === undefined && hasInside ? [`what lies in "${id}"`] : []),
     ...without.map((name) => `the outlines of the map "${name}" of "${id}"`),
+    ...(known === undefined && hasKnown ? [`the known ground of "${id}"`] : []),
     ...(catalogue && !held.catalogue ? [`the lights in the catalogue of "${id}"`] : []),
   ];
 }

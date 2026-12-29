@@ -94,8 +94,9 @@ struct Part {
   // By how many levels these two are coarser than the tile. In a picture that goes over spot by spot, the upper half of the
   // word says by how many levels the first of them is coarser than the other.
   coarser: u32,
-  // How far the one has gone over into the other. Where each spot goes over by itself, it is 1 and more: the number that
-  // the date has reached is told on top of that, as a share of 255 (`contract/pictures.ts`).
+  // How far the one has gone over into the other. Where each spot goes over by itself, it is BY_SPOT and more, and where
+  // only the shores do, SHORES_ALONE and more: the number that the date has reached is told on top of that, as a share of
+  // 255 (`contract/pictures.ts`).
   gone: f32,
   counts: f32,
 }
@@ -384,12 +385,12 @@ fn ground_at(ball: u32, spot: Ground, toward: vec3f, square: f32, pixel: f32) ->
   // over the other, so does its pattern. If one size became the other, all of the pattern would slide over the ground.
   let rung = select(LOOKS_END, WHOLE_FACE, is_mapped);
   var grain = vec4f(0);
-  for (var turn = 0u; turn < 2; turn += 1) {
+  for (var turn = select(0u, 1u, seen.coarse >= 1); turn < 2; turn += 1) {
     let share = select(seen.coarse, 1 - seen.coarse, turn == 0);
-    if share <= 0 { continue; }
     let ends = select(COARSE_ENDS, select(LOOKS_END, seen.mapped, is_mapped), turn == 0);
     // Slopes come and go softly, as in `coming_over`.
     grain += vec4f(vec3f(smoothstep(0, 1, share)), share) * grain_of(look, bare, ends, rung);
+    if turn == 1 || seen.coarse <= 0 { break; }
   }
   // Land in a picture hides the body, so nobody works out how that one looks there.
   if !hides_body(seen) {
@@ -397,6 +398,7 @@ fn ground_at(ball: u32, spot: Ground, toward: vec3f, square: f32, pixel: f32) ->
     for (var turn = select(1u, 0u, changed < 1); turn < 2; turn += 1) {
       let one = skin_of(select(look, balls[ball].look_before, turn == 0), bare);
       ground = mixed(ground, one, select(changed, 1.0, turn == 0));
+      if turn == 1 { break; }
     }
     if !is_mapped {
       ground.leans += changed * grain.xyz;

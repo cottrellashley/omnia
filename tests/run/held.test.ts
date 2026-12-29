@@ -290,6 +290,19 @@ describe('pages with the lights of a catalogue', () => {
   });
 });
 
+test('the known ground of a globe is there once its page is, and is no page of anything else', () => {
+  const held = new HeldPages('known', PLACES);
+  const known = { start: 1200 };
+  held.letIn('known', { page: 'known', bytes: 9, holds: 'known ground' }, { known } as unknown as CookedPage);
+  held.letIn('looks', { page: 'looks', bytes: 9, holds: 'looks' }, {
+    looks: [],
+    grids: [],
+  } as unknown as CookedPage);
+  expect(held.knownGround('known')).toBe(known);
+  expect(held.knownGround('looks')).toBeUndefined();
+  expect(held.knownGround('nowhere')).toBeUndefined();
+});
+
 test('a page of coarse looks finds no place while all that lies in the pool of its sort is in use', () => {
   const held = new HeldPages('looks', PLACES);
   const wantedAs = (page: PageName) => ({ page, bytes: 9, holds: 'looks' as const });

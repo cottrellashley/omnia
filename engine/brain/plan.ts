@@ -123,6 +123,7 @@ export function planOf(known: Known, view: View, window: Window): Plan {
         ...land.restsOn.directory,
         ...standing.restsOn.directory,
         ...matter.restsOn.directory,
+        ...(scene.toldBy?.directory ?? []),
       ],
       pages: [
         ...new Set([
@@ -134,6 +135,7 @@ export function planOf(known: Known, view: View, window: Window): Plan {
           ...standing.restsOn.pages,
           ...listed.pages,
           ...matter.restsOn.pages,
+          ...(scene.toldBy?.pages ?? []),
         ]),
       ],
     },

@@ -32,7 +32,7 @@ FAST = 45_000
 # The lean of the axis of the Earth in the year 2000, and how far round its orbit the first axis of the nearest stars lies.
 LEAN, TURNED = radians(23.4392911), radians(96.407)
 
-# Stars that are things of their own in content/cosmos/nearest-stars.yaml, by their numbers in the catalogue.
+# Stars that are things of their own in the recipe of the nearest stars, by their numbers in the catalogue.
 OF_THEIR_OWN = {
     472: "Achernar", 509: "Tau Ceti", 1084: "Epsilon Eridani", 1457: "Aldebaran", 1708: "Capella", 2491: "Sirius",
     2890: "Castor B", 2891: "Castor A", 2943: "Procyon", 2990: "Pollux", 3982: "Regulus", 5340: "Arcturus",

@@ -78,7 +78,7 @@ The repository gets one folder for each part of the design, and a test keeps the
 |---|---|---|
 | `contract/` | The shared words: the release, the view, exact time, things, happenings, parts, effects, descent, a journey, the directory and the header of a page, evidence. Checks that answer in plain words | Nothing of ours |
 | `limits/` | The limits as numbers that code reads, made from [limits.md](limits.md). Data and no code | Nothing |
-| `kit/` | `shaders`: parts of shaders. `looks`: the standard looks that recipes name. `templates`: what turns a subject into parts | `contract` |
+| `kit/` | `shaders`: parts of shaders. `looks`: the standard looks that recipes name. `templates`: what turns a subject into parts. `typical.ts`: the rule that chooses typical ground | `contract` |
 | `cook/` | From recipes and sources to pages: check, expand templates, cut, reduce, join, name, prove cover | `contract`, `kit`, `limits` |
 | `engine/act` | The commands, the questions and the notices. The only door for a page | `contract`, and `engine/run/worker.ts` and `engine/load/fetcher/worker.ts` as the addresses of new workers |
 | `engine/plan` | The plan of a picture: the format between the brain and the chip side | `contract` |
@@ -100,6 +100,7 @@ The repository gets one folder for each part of the design, and a test keeps the
 | `tools/film` | Draws a way through Omnia picture by picture on the page itself, and says where one does not go over evenly into the next | `tools/browser`, `tools/build` |
 | `tools/gather` | Turns open map data of a place into recipes: its heights, what covers it, and its buildings. It names no place, and is written in Python | Nothing of ours |
 | `tools/bodies` | Turns the open maps of whole planets and moons into recipes, with their pictures from above in sheets. Written in Python | Nothing of ours |
+| `tools/climate` | Turns a model of past climates and records of today's weather into the climate of the Earth by date. Written in Python | Nothing of ours |
 | `tools/merge` | Merges a pull request into `main` when its turn has come, and otherwise says what it waits for | Nothing of ours |
 | `tools/numbers` | Reads a file of numbers from the rig, and says which limits it holds | `apps/rig` |
 | `tools/past` | Works out what stood in a region before today, from the map of today, dated facts and a way of building. It names no place | `contract` |

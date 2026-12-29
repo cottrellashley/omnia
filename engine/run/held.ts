@@ -8,6 +8,7 @@ import type {
   TimeEntry,
 } from '../../contract/directory.ts';
 import { NUMBERS_IN_TILE } from '../../contract/grids.ts';
+import type { KnownOnPage } from '../../contract/known-ground.ts';
 import { type LivesEntry, STAY_BYTES, STAYS_A_PAGE } from '../../contract/lives.ts';
 import type { Id } from '../../contract/names.ts';
 import type { LayerOutlines } from '../../contract/outlines.ts';
@@ -164,7 +165,9 @@ export class HeldPages implements Room<CookedPage>, Held {
   #pictures: Pool<HeldPicture>;
   /** The slots of pictures on the chip where nothing changes. Nothing has to be sent there for one more such tile. */
   readonly #unchanging = new Set<number>();
-  readonly #outsides: Pool<PageOf<'outsides'> | PageOf<'looks'> | PageOf<'outlines'>>;
+  readonly #outsides: Pool<
+    PageOf<'outsides'> | PageOf<'looks'> | PageOf<'outlines'> | PageOf<'known ground'>
+  >;
   #heights: Pool<HeldHeights>;
   #stays: PiecedPool<HeldStays>;
   readonly #specimens: Pool<PageOf<'specimen'>>;
@@ -372,6 +375,12 @@ export class HeldPages implements Room<CookedPage>, Held {
     return held && 'layers' in held ? held.layers : undefined;
   }
 
+  /** Which kinds of ground lay where on a globe. */
+  knownGround(page: PageName): KnownOnPage | undefined {
+    const held = this.#outsides.get(page);
+    return held && 'known' in held ? held.known : undefined;
+  }
+
   /**
    * Starts a picture. Nothing that it rests on goes out while it stands. A page that has just come and that it does not
    * show came in time. And once nothing in a picture is still coming out, all has come out in full.
@@ -421,7 +430,7 @@ export class HeldPages implements Room<CookedPage>, Held {
   hasPlaceFor(key: string, wanted: Wanted): boolean {
     if ('address' in wanted) return key === this.#root || this.#directory.hasPlaceFor(key);
     const { holds = 'tile' } = wanted;
-    if (holds === 'outsides' || holds === 'looks' || holds === 'outlines')
+    if (holds === 'outsides' || holds === 'looks' || holds === 'outlines' || holds === 'known ground')
       return this.#outsides.hasPlaceFor(key);
     if (holds === 'specimen') return this.#specimens.hasPlaceFor(key);
     if (holds === 'catalogue') return this.#catalogues.hasPlaceFor(key);

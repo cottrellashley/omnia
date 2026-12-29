@@ -32,6 +32,24 @@ export const THICK_AIR: Air = {
   clouds: 0,
 };
 
+/** The air over a crust that has only just closed. What was hazy in it has settled, and fumes rise from the cracks. */
+export const FUMES: Air = {
+  scatters: [0.03, 0.026, 0.022],
+  high: 0.003,
+  haze: 0.03,
+  hazeHigh: 0.0012,
+  clouds: 0,
+};
+
+/** Air without oxygen, with a thin haze in it that swallows blue: a pale veil, and a rim that is hardly blue. */
+export const AIR_BEFORE_OXYGEN: Air = {
+  scatters: [0.0135, 0.031, 0.044],
+  high: 0.0018,
+  haze: 0.016,
+  hazeHigh: 0.0011,
+  clouds: 1,
+};
+
 /** Thin air with fine dust in it: hardly a veil, and a pale and dusty rim. */
 export const DUSTY_AIR: Air = {
   scatters: [0.0012, 0.0016, 0.0026],

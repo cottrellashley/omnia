@@ -77,6 +77,8 @@ export async function cook(
     return false;
   }
   writeWhole(path, JSON.stringify(record));
+  // A page names whoever made what it shows. Most of them ask for that.
+  writeWhole(join(own, 'sources.json'), JSON.stringify(world.sources));
   for (const line of ['', ...pagesOf(record, shelf)]) say(line);
   if (before) say(`\n${sinceLast(before, record)}`);
   say(
@@ -126,6 +128,7 @@ const SORTS: Readonly<Record<CookRecord['makings'][number]['sort'], string>> = {
   outsides: 'What a thing holds of those in it',
   looks: 'Coarse looks of maps, on earlier dates',
   outlines: 'Outlines of maps, whole',
+  'known ground': 'Known ground of globes',
   stays: 'What stands on the ground',
   specimen: 'Specimens',
   catalogue: 'Lights of catalogues',
