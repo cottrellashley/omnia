@@ -7,7 +7,9 @@ import { type Direction, directionIn, type Tile } from '../../contract/tiles.ts'
 import type { InTowns, TypicalTowns } from '../../contract/towns.ts';
 import type { TypicalGround } from '../../contract/typical.ts';
 import { pageOfRules, rulesTooLarge } from '../../cook/outside/typical.ts';
+import { solidAt } from '../../kit/templates/building/packed.ts';
 import { onFace } from '../../kit/templates/typical/surfaces.ts';
+import { rowsOnTile } from '../../kit/templates/typical/town/blocks.ts';
 import { type HouseThere, housesIn } from '../../kit/templates/typical/town/houses.ts';
 import { laidOut, type TownLaid } from '../../kit/templates/typical/town/plan.ts';
 import { housesOnTile, stylesOf } from '../../kit/templates/typical/town/solids.ts';
@@ -155,6 +157,11 @@ function away([x, y]: Offset, line: readonly Offset[]): number {
   return Math.min(...ways);
 }
 
+/** How much roof something has, in square metres. */
+const roofOf = ({ outline, yard }: Pick<HouseThere, 'outline' | 'yard'>) => {
+  return (Math.abs(twiceTheArea(outline)) - Math.abs(twiceTheArea(yard ?? []))) / 2;
+};
+
 describe.for(Object.entries(TOWNS))('%s', ([, told]) => {
   const day = dayOf(told.year);
   const towns = [0.317, 0.71].map((chance) => laid(told, chance));
@@ -248,6 +255,25 @@ describe.for(Object.entries(TOWNS))('%s', ([, told]) => {
       expect(near.length).toBe(1);
     }
   });
+});
+
+test.for(Object.entries(TOWNS))('from further up, %s has as much roof as from close by', ([, told]) => {
+  const [day, town] = [dayOf(told.year), laid(told, 0.317)];
+  const tile = tileAt(town.town.wayOf([0, 0]), 13);
+  const on = onTileOf(tile, RADIUS);
+  const under = { isOpen: () => true, heightAt: () => 0 };
+  const rows = [...rowsOnTile(rules, town, on, under, { from: day, to: day + 1 })];
+  const roof = rows.reduce((sum, { shape }) => sum + roofOf(solidAt(shape, 0).solid.plan), 0);
+  const houses = housesNear(town, day, 1200).filter(({ middle }) => {
+    const [x, y] = on.inTile(town.town.wayOf(middle)) ?? [-1, -1];
+    return x >= 0 && y >= 0 && x < 1 && y < 1;
+  });
+  const own = houses.reduce((sum, house) => sum + roofOf(house), 0);
+  expect(rows.length).toBeLessThanOrEqual(houses.length);
+  expect(rows.length).toBeLessThanOrEqual(512);
+  // A row is looked at in a few places. In a village there are few rows, so there it is less near.
+  const within = houses.length > 200 ? 0.15 : 0.3;
+  expect(Math.abs(roof / own - 1)).toBeLessThan(within);
 });
 
 test('the engine can open the page that holds all of these rules', async () => {

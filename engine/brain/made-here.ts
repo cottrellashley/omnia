@@ -18,10 +18,9 @@ import {
 } from '../../contract/made.ts';
 import type { TypicalHeader } from '../../contract/pages.ts';
 import type { Carrier } from '../../contract/places.ts';
-import type { TownsOnPage } from '../../contract/settled.ts';
+import { settledRound, type TownsOnPage } from '../../contract/settled.ts';
 import { type Direction, directionIn, type Tile } from '../../contract/tiles.ts';
 import { compareDates, type ExactDate } from '../../contract/time/dates.ts';
-import { settledRound } from '../../kit/templates/typical/town/near.ts';
 import type { Known } from '../plan/known.ts';
 import type { Grid, Need, RestsOn, Shown } from '../plan/plan.ts';
 import { heightAt, shareThere } from './by-date.ts';

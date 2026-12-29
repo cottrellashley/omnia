@@ -2,8 +2,8 @@ import { type ClimateHeld, climateHeldAt } from '../../../../contract/climate-pa
 import type { ClimateHere } from '../../../../contract/climates.ts';
 import { dot } from '../../../../contract/directions.ts';
 import { CELL, PARTS_ACROSS, type TownsMade } from '../../../../contract/made.ts';
-import { compassAt, offsetOf, pairOf } from '../../../../contract/plane.ts';
-import { type Settled, settledNear, type TownsOnPage } from '../../../../contract/settled.ts';
+import { compassAt, offsetOf } from '../../../../contract/plane.ts';
+import { type Settled, STICKS_OUT } from '../../../../contract/settled.ts';
 import { directionIn, pixelAt, TILE_PIXELS, type Tile } from '../../../../contract/tiles.ts';
 import { type Days, furthestIn, type TownHere } from './town.ts';
 
@@ -31,17 +31,8 @@ export interface ToFindTowns {
   readonly dayOf: (year: number) => number;
 }
 
-/** A house at the edge of a town may stick out so far, in metres. */
-export const STICKS_OUT = 30;
-
 /** The most towns that one part of the ground is told of, and a whole piece. Only the edges of the least of them are missed. */
 const [MOST_IN_A_PART, MOST_IN_ALL] = [6, 24] as const;
-
-/** The towns that may ever have reached into a piece of the level `CELL`, the one that reached furthest first. */
-export function settledRound(towns: TownsOnPage, radius: number, piece: Tile): readonly Settled[] {
-  const middle = pairOf(directionIn(piece, 0.5, 0.5));
-  return settledNear(towns, radius, middle, 0.75 * pixelAt(radius, CELL) * TILE_PIXELS + STICKS_OUT);
-}
 
 /**
  * The towns that reach into a piece of the level `CELL` at any time in some days, or nothing where none does. A part is told

@@ -35,12 +35,16 @@ import { type Days, type Suited, suitedIn, type Town, whenWithin } from './town.
  * from further up a town is as dense and as light as from close by.
  */
 
-/** One solid stands for the houses on so many square metres of plots, or on up to twice as many. */
-const EACH_FOR = 3_000;
+/**
+ * One solid stands for the houses on so many square metres of plots. A tile of the level that they lie on is up to 1.5 square
+ * kilometres large, and its page has room for 512. So a town that never grew large has smaller ones: as many as this for all
+ * the ground that it ever reached, down to the least.
+ */
+const EACH_FOR = { most: 4_000, least: 700, inTown: 300 } as const;
 /** Two rows whose backs lie nearer to each other than this, in metres, are one solid. */
 const YARD = 6;
-/** A row is looked at in so many places. */
-const LOOKS = 2;
+/** A row is looked at in so many places, and one with only a few plots at each of them. */
+const [LOOKS, FEW] = [3, 8] as const;
 
 /** The seed of the order in which the rows of a strip are left out, where a page has no room for all. */
 const LEFT_OUT = 41;
@@ -55,19 +59,20 @@ export function* rowsOnTile(
 ): Generator<HouseMade> {
   const { town } = laid;
   const [suited, styles] = [suitedIn(rules.houses, town.of), stylesOf(rules)];
+  const each = eachFor(town);
   for (const quarter of laid.quartersIn(boxOf(town, on.tile, 0))) {
-    for (const strip of stripsOf(quarter)) {
+    for (const strip of stripsOf(quarter, 2 * each)) {
       const middle = middleOf(quarter, strip);
       const way = town.wayOf(middle);
       const at = on.inTile(way);
       if (!at || at[0] < 0 || at[1] < 0 || at[0] >= 1 || at[1] >= 1 || !under.isOpen(way, at)) continue;
       const rows = rowsOfStrip(town, quarter, strip);
-      for (const { from, to } of whenWithin(town.of, town.needs(middle))) {
+      for (const { from, to } of whenWithin(town.of, needsFor(laid.town, quarter, strip))) {
         if (from >= asked.to || to <= asked.from) continue;
         // One day tells of the whole time. From so far up nobody sees one house make room for the next.
         const day = Math.min(to - 1, Math.max(from + 1, (asked.from + asked.to) / 2));
         const looked = rows.map((row) => lookedAt(row, { town, quarter, suited, styles, day }));
-        for (const [nth, one] of partsOf(quarter, strip, looked).entries()) {
+        for (const [nth, one] of partsOf(quarter, strip, looked, each).entries()) {
           const made = asMade(one, quarter, { town, on, under });
           if (made) yield { ...made, from, to, chance: thrown(seedIn(strip.seed, LEFT_OUT), nth) };
         }
@@ -82,8 +87,24 @@ interface Strip extends PartOfQuarter {
   readonly blocks: readonly Block[];
 }
 
-/** Puts blocks that lie beside each other together, until they are large enough for one solid. */
-function* stripsOf({ blocks, long, wide }: Quarter): Generator<Strip> {
+function eachFor({ of: { grew } }: Town): number {
+  const furthest = grew.reduce((most, [, reach]) => Math.max(most, reach), 0);
+  const { most, least, inTown } = EACH_FOR;
+  return Math.min(most, Math.max(least, (Math.PI * furthest * furthest) / inTown));
+}
+
+/** How far the town has to reach until the first plots of a strip lie within it. */
+function needsFor(town: Town, { placeOf }: Quarter, { along, across }: PartOfQuarter): number {
+  const [first, last] = [along[0], along[1]];
+  const ways = [first, (first + last) / 2, last];
+  const [low, high] = [across[0], across[1]];
+  return Math.min(
+    ...ways.flatMap((way) => [low, (low + high) / 2, high].map((back) => town.needs(placeOf(way, back)))),
+  );
+}
+
+/** Puts blocks that lie beside each other together, until they have so many square metres. */
+function* stripsOf({ blocks, long, wide }: Quarter, enough: number): Generator<Strip> {
   let own: Block[] = [];
   let area = 0;
   const strip = (): Strip => {
@@ -92,7 +113,7 @@ function* stripsOf({ blocks, long, wide }: Quarter): Generator<Strip> {
   };
   for (const block of blocks) {
     const isBeside = own[0]?.across[0] === block.across[0];
-    if (own.length > 0 && (!isBeside || block.isSquare || area >= EACH_FOR)) {
+    if (own.length > 0 && (!isBeside || block.isSquare || area >= enough)) {
       yield strip();
       [own, area] = [[], 0];
     }
@@ -113,8 +134,9 @@ function rowsOfStrip(town: Town, quarter: Quarter, { blocks }: Strip): readonly 
 interface LookedAt {
   /** How much of its ground lies under a roof, in square metres. */
   readonly roof: number;
-  /** How many of its plots have a house, as a share. */
+  /** How many of its plots have a house, as a share, and how many houses that makes. */
   readonly built: number;
+  readonly houses: number;
   /** How far the plots go back from the street, how far the houses do, and how far before them the street begins. */
   readonly plots: number;
   readonly deep: number;
@@ -140,8 +162,9 @@ function lookedAt(
   { town, quarter, suited, styles, day }: ToLook,
 ): LookedAt | undefined {
   const many = row.reduce((sum, { many }) => sum + many, 0);
-  const found = Array.from({ length: LOOKS }, (_, look) => {
-    const plot = plotIn(row, Math.floor(((look + 0.5) / LOOKS) * many));
+  const looks = many <= FEW ? many : LOOKS;
+  const found = Array.from({ length: looks }, (_, look) => {
+    const plot = plotIn(row, Math.floor(((look + 0.5) / looks) * many));
     const [house] = housesOn(town, plot, suited, { from: day, to: day });
     return house && shapeOf(quarter, plot, house, styles);
   }).flatMap((house) => house ?? []);
@@ -149,7 +172,7 @@ function lookedAt(
   const mean = (told: (house: Shaped) => number) => {
     return found.reduce((sum, house) => sum + told(house), 0) / found.length;
   };
-  const built = found.length / LOOKS;
+  const built = found.length / looks;
   const styleOf = ({ of }: Shaped) => styles.get(of.style) as Style;
   return {
     roof:
@@ -159,6 +182,7 @@ function lookedAt(
         return Math.abs(areaOf(outline)) - (yard ? Math.abs(areaOf(yard)) : 0);
       }),
     built,
+    houses: many * built,
     plots: (row[0] as RowOfPlots).deep,
     deep: mean(({ deep }) => deep),
     front: mean(({ plot, deep, behind }) => Math.max(0, plot.deep - deep - behind / 2)),
@@ -193,6 +217,7 @@ function partsOf(
   { long, wide }: Quarter,
   { along: [left, right], across: [low, high] }: Strip,
   looked: readonly (LookedAt | undefined)[],
+  each: number,
 ): Together[] {
   const [length, across] = [(right - left) * long, (high - low) * wide];
   const parts: Together[] = [];
@@ -202,7 +227,8 @@ function partsOf(
     const mean = (told: (row: LookedAt) => number) => {
       return rows.reduce((sum, row) => sum + row.roof * told(row), 0) / roof;
     };
-    const many = Math.max(1, Math.floor((length * onPlots) / EACH_FOR));
+    const houses = rows.reduce((sum, row) => sum + row.houses, 0);
+    const many = Math.max(1, Math.round(Math.min(houses, (length * onPlots) / each)));
     const half = Math.min(length, roof / deep) / many / 2 / long;
     const dress = dressOfAll(
       rows.flatMap(({ dresses }) => dresses),

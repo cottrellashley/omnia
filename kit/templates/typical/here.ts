@@ -10,13 +10,14 @@ import {
   type TownsMade,
 } from '../../../contract/made.ts';
 import { pairOf } from '../../../contract/plane.ts';
+import { settledRound } from '../../../contract/settled.ts';
 import { directionIn, pixelAt, TILE_PIXELS, type Tile } from '../../../contract/tiles.ts';
 import type { ExactDate } from '../../../contract/time/dates.ts';
 import { dateOfYear } from '../../../contract/time/years.ts';
 import { SURFACES, type Surface, type TypicalGround } from '../../../contract/typical.ts';
 import { kindsAt, standingOn } from '../../typical.ts';
 import { type PagesOfMaps, placeIn, STRAYS, surfacesIn } from './surfaces.ts';
-import { settledRound, townsInParts } from './town/near.ts';
+import { townsInParts } from './town/near.ts';
 
 /*
  * What is there on a piece of a globe at a date: which surface the maps show in each part of it, and which kinds of ground
