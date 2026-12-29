@@ -154,7 +154,7 @@ Only capital letters, digits and a few names have been drawn. Which names show, 
 
 ## In space
 
-**Space is seen as through a good camera, and nothing in it is inked** (R37). A body has its air and the shine on its seas. Its orbit, its mark and the glare of a star are light ([D-0033](decisions/0033-what-is-thin-in-space.md)), and so are stars, gas and dust ([change 0017](changes/0017-deep-space.md)). No line lies on a globe before it becomes a drawing.
+**Space is seen as through a good camera, and nothing in it is inked** (R37). A body has its air and the shine on its seas. Its orbit, its mark and the glare of a star are light ([D-0033](decisions/0033-what-is-thin-in-space.md)), and so are stars, gas and dust ([change 0017](changes/0017-deep-space.md)). A glowing gas is as bright as looks well from outside, and an eye within it sees a faint fog with the stars in it. No line lies on a globe before it becomes a drawing.
 
 **A globe has its form from light alone.** Its night is all but black, with a soft edge where there is air, and whoever comes near gets used to the dark and sees its hills. Water shines where it sees the Sun: a wide and faint patch of silver, broken up by the wind and by the streams. The clouds are the weather of a real day, laid over the body in a way that follows from the date. They come from [D-0073](decisions/0073-clouds-of-a-real-sky.md). While days fly by, it is one afternoon over the place under the eye ([D-0190](decisions/0190-one-hour-and-one-day-at-speed.md)).
 

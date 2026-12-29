@@ -83,6 +83,7 @@ function knownRenamed(known: Known): Known {
     stays: known.stays,
     material: (name) => answer(known.material(old(name))),
     heights: known.heights,
+    names: (piece) => answer(known.names(piece)),
     isHeld: known.isHeld,
   };
 }

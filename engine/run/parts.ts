@@ -1,4 +1,4 @@
-import type { TimeEntry } from '../../contract/directory.ts';
+import type { NameEntry, TimeEntry } from '../../contract/directory.ts';
 import type { Id } from '../../contract/names.ts';
 import type { Outside } from '../../contract/outside.ts';
 import type { Release } from '../../contract/release.ts';
@@ -58,6 +58,8 @@ export interface Parts {
   readonly loops?: Loops | undefined;
   /** What has a name in the picture that was shown last. */
   readonly names?: readonly Named[];
+  /** What goes by a name, the best first. Nothing, while a piece of the index is not here yet that may hold some of it. */
+  found(typed: string): readonly NameEntry[] | undefined;
   /**
    * Told at the end of each turn whether the view is moving, and whether it went somewhere else at once. While a flight is
    * under way, it is told the view at which that ends.

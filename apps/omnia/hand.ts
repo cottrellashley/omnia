@@ -17,6 +17,8 @@ export interface Hands {
   pointAt(x: number, y: number): void;
   /** Enter flies to what is picked, and Escape lets go of it. */
   flyOrLetGo(what: 'fly' | 'let go'): void;
+  /** A slash asks for a place or a moment by its name, and so does K with the key that a machine has for its commands. */
+  find(): void;
 }
 
 /** Follows every hand on the picture, and the keys while no field has them. */
@@ -36,6 +38,11 @@ export function followHands(place: HTMLElement, hands: Hands): void {
     { passive: false },
   );
   addEventListener('keydown', (event) => {
+    if (asksToFind(event)) {
+      event.preventDefault();
+      hands.find();
+      return;
+    }
     if (event.ctrlKey || event.metaKey || event.altKey || isOnControl(event.target)) return;
     const way = KEYS.get(event.key);
     if (way) glide(way);
@@ -61,6 +68,15 @@ const KEYS: ReadonlyMap<string, Glided> = new Map<string, Glided>([
   ['ArrowUp', { turn: [0, -TURN_STEP] }],
   ['ArrowDown', { turn: [0, TURN_STEP] }],
 ]);
+
+/** A slash means itself in a field. */
+function asksToFind({ key, ctrlKey, metaKey, altKey, target }: KeyboardEvent): boolean {
+  if (altKey) return false;
+  if (ctrlKey || metaKey) return key === 'k';
+  const isInField =
+    target !== null && 'closest' in target && (target as Element).closest('input, select') !== null;
+  return key === '/' && !isInField;
+}
 
 function isOnControl(target: EventTarget | null): boolean {
   const control = 'input, select, textarea, button, a, summary, [role=slider]';

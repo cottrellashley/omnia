@@ -558,6 +558,22 @@ describe('after its chip is lost', () => {
     expect(pictures(heard)).toEqual([8, 9]);
   });
 
+  test('a search is asked for again as long as it has no answer', async () => {
+    const page = madeUpPage();
+    const engine = open(page);
+    const heard = listen(engine);
+    for (const find of ['m', 'mo']) engine.act({ find });
+    await settled();
+    const answer = { found: [], typed: 'm', number: 1 };
+    page.workers[0]?.tells(answer);
+    await settled();
+    expect(heard).toEqual([answer]);
+    page.workers[0]?.tells({ chip: 'lost', why: 'It is gone.' });
+    await settled();
+    await pass(50);
+    expect(page.workers[1]?.opening?.first).toEqual([{ action: { find: 'mo' }, number: 2 }]);
+  });
+
   test('before anything was shown, the first view is asked for again', async () => {
     const page = madeUpPage();
     open(page, { view: VIEW });

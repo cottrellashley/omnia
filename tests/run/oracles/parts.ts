@@ -18,6 +18,7 @@ import { paceIn } from '../../oracles/flow.ts';
 import { ownWidth, wideWith } from '../../oracles/growth.ts';
 import { draggedBy } from '../../oracles/hand.ts';
 import { clicked, dated, grownTo, ran, zoomed } from '../../oracles/moves.ts';
+import { namesIn } from '../../oracles/names.ts';
 import { wayTo } from '../../worlds/way.ts';
 
 /** How long the parts wait, each in turns of the loop, and what a picture comes to. */
@@ -102,6 +103,7 @@ export function partsOn(
     get names() {
       return shown ? names(shown) : [];
     },
+    found: (typed) => namesIn(world).filter(({ name }) => name.toLowerCase().includes(typed)),
     drawnAt: (size) => size,
     show(view, window, theme) {
       shown = view;

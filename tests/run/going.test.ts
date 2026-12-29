@@ -4,7 +4,7 @@ import { addSpan, type ExactDate } from '../../contract/time/dates.ts';
 import { STILL } from '../../contract/time/pace.ts';
 import type { View } from '../../contract/view.ts';
 import type { World } from '../../contract/world.ts';
-import type { Action } from '../../engine/act/actions.ts';
+import type { Move } from '../../engine/act/actions.ts';
 import { landing } from '../../engine/brain/racing.ts';
 import { JUMP, pixelsApart } from '../brain/apart.ts';
 import { blockOf, knownIn } from '../brain/known.ts';
@@ -180,7 +180,7 @@ describe('a pick', () => {
 
 describe('a flight', () => {
   /** A visit that has set off to somewhere. */
-  function onFlight(action: Action, from: Partial<View> = {}, aSecond = 60): Walk {
+  function onFlight(action: Move, from: Partial<View> = {}, aSecond = 60): Walk {
     const visit = walk({ from: { view: { ...FIRST, ...from } } });
     visit.next([], { aSecond });
     expect(visit.next([asked(1, action)], { aSecond })).toMatchObject({ done: [1], hasJumped: false });
@@ -266,12 +266,7 @@ describe('a flight', () => {
 
   test('is ended by a hand in the very picture that is seen, which is then about where it was going', () => {
     const lot = chances(77n);
-    const ways: Action[] = [
-      { zoom: 1 },
-      { turn: [0, 0] },
-      { glide: { zoom: 1 } },
-      { glide: { turn: [0, 0] } },
-    ];
+    const ways: Move[] = [{ zoom: 1 }, { turn: [0, 0] }, { glide: { zoom: 1 } }, { glide: { turn: [0, 0] } }];
     for (let at = 0; at < 40; at += 1) {
       const visit = onFlight({ fly: { to: lot.oneOf([MOON, GIANT]) } });
       const to = visit.now.flight?.flight.end.chosen;
@@ -287,7 +282,7 @@ describe('a flight', () => {
   });
 
   test('is ended by another choice, another view and another date, and gives way to another flight', () => {
-    const others: [Action, Id][] = [
+    const others: [Move, Id][] = [
       [{ choose: HOME }, HOME],
       [{ open: FIRST }, HOME],
       [{ date: { day: 5, nanoseconds: 0 } }, GIANT],
@@ -407,7 +402,7 @@ describe('another pace', () => {
 
 describe('in a picture that comes late', () => {
   /** What a hand can set going, and how many pixels the steps in which it goes may matter. */
-  const MOVES: [Action, number][] = [
+  const MOVES: [Move, number][] = [
     [{ glide: { zoom: 0.3 } }, JUMP],
     // It goes round a ball, so two ways of the hand do not simply add up. That may make a tenth of the 230 pixels.
     [{ glide: { turn: [0.3, 0.1] } }, 23],
@@ -447,8 +442,8 @@ describe.for(WORLDS)('a session in tiny world %s', { timeout: 60_000 }, (name) =
     const { firstView, present, start } = world.release;
     const lot = chances(79n);
     const anyThing = () => lot.oneOf(world.things).id;
-    const actions = Array.from({ length: 120 }, (_, at): Action => {
-      const kinds: readonly (() => Action)[] = [
+    const actions = Array.from({ length: 120 }, (_, at): Move => {
+      const kinds: readonly (() => Move)[] = [
         () => ({ glide: { zoom: 2 ** lot.between(-8, 6) } }),
         () => ({ turn: [lot.between(-0.5, 0.5), lot.between(-0.5, 0.5)] }),
         () => ({ fly: { to: anyThing() } }),

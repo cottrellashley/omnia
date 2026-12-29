@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import type { Theme } from '../../contract/theme.ts';
 import { type Pace, STILL } from '../../contract/time/pace.ts';
 import type { View, Window } from '../../contract/view.ts';
-import type { Action } from '../../engine/act/actions.ts';
+import type { Move } from '../../engine/act/actions.ts';
 import type { Notice, Refused, Shown } from '../../engine/act/notices.ts';
 import type { Asked, Opening, ToEngine } from '../../engine/act/threads.ts';
 import type { Held, Parts } from '../../engine/run/parts.ts';
@@ -397,6 +397,27 @@ describe('the engine', () => {
     expect(engine.refresh()).toMatchObject([{ names: named({ ...FIRST, width: FIRST.width / 2 }) }]);
   });
 
+  test('answers whoever looks for a name beside the pictures, which go on as if nobody had asked', () => {
+    const names = [{ name: 'The moon' }] as never;
+    let isHere = false;
+    const engine = start({ parts: { found: (typed) => (isHere || typed === '' ? names : undefined) } });
+    engine.refresh(20);
+    const before = engine.drawn.length;
+    engine.says({ action: { find: 'moon' }, number: 1 }, { action: { find: '' }, number: 2 });
+    // What can be said at once does not wait for what cannot.
+    expect(engine.refresh(5)).toEqual([{ found: names, typed: '', number: 2 }]);
+    isHere = true;
+    expect(engine.refresh(5)).toEqual([{ found: names, typed: 'moon', number: 1 }]);
+    expect(engine.drawn).toHaveLength(before);
+    // It ends no flight, as whatever else a person does would.
+    engine.says({ action: { fly: { width: FIRST.width / 1000 } }, number: 3 });
+    engine.refresh(5);
+    engine.says({ action: { find: 'moon' }, number: 4 });
+    engine.refresh(600);
+    const last = shownIn(engine.heard).at(-1);
+    expect((last?.view.width ?? 0) / (FIRST.width / 1000)).toBeCloseTo(1, 6);
+  });
+
   test('says of a wrong action what is wrong with it, and that is all that changes', () => {
     const engine = start();
     engine.refresh();
@@ -578,7 +599,7 @@ test('a session that was written down ends in the same views when its actions ar
   const things = ONE.things.map(({ id }) => id);
   const paces = [STILL, A_DAY, { days: -400, nanoseconds: 0 }, { days: 36_500_000, nanoseconds: 0 }];
   const engine = start({ way: 4 });
-  const asked = new Map<number, Action>();
+  const asked = new Map<number, Move>();
   for (let number = 1; number <= 200; number += 1) {
     const action = [
       { zoom: 2 ** (6 * share() - 3) },
@@ -592,7 +613,7 @@ test('a session that was written down ends in the same views when its actions ar
       { pick: things[whole(0, things.length)] ?? HOME },
       { fly: { to: things[whole(0, things.length)] ?? HOME } },
       { fly: { width: 10 ** (5 + 9 * share()) } },
-    ][whole(0, 11)] as Action;
+    ][whole(0, 11)] as Move;
     asked.set(number, action);
     engine.says({ action, number });
     engine.refresh(whole(0, 12));
@@ -604,7 +625,7 @@ test('a session that was written down ends in the same views when its actions ar
   let visit: Visit = { picture: 0, touched: 0, waits: [] };
   const shown = shownIn(engine.heard);
   for (const { picture, view, quality, done } of shown) {
-    const again: Asked[] = done.map((number) => ({ number, action: asked.get(number) as Action }));
+    const again = done.map((number): Asked<Move> => ({ number, action: asked.get(number) as Move }));
     const time = { aSecond: quality.pictures, passed: picture - visit.picture };
     visit = nextVisit(visit, { asked: again, size: quality, ...time }, known).visit;
     expect(visit.view).toEqual(view);

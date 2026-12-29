@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { addSpan, type ExactDate } from '../../contract/time/dates.ts';
 import { isByFlow, STILL, timeCovered } from '../../contract/time/pace.ts';
 import type { View } from '../../contract/view.ts';
-import type { Action } from '../../engine/act/actions.ts';
+import type { Move } from '../../engine/act/actions.ts';
 import { type Run, runWithChange } from '../../engine/brain/clock.ts';
 import type { Moves } from '../../engine/run/parts.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
@@ -165,7 +165,7 @@ describe('what is asked for', () => {
     const visit = walk();
     visit.next([asked(1, { choose: HOME })]);
     const { view } = visit.now;
-    const wrong: Action[] = [
+    const wrong: Move[] = [
       { choose: 'block:one/nowhere' },
       { open: { ...FIRST, width: 1e30 } },
       { open: { ...FIRST, chosen: 'block:one/nowhere' } },
@@ -228,7 +228,7 @@ describe('time', () => {
   test('goes on as before where a person zooms, turns or chooses', () => {
     const [visit, other] = [walk(), walk()];
     for (const one of [visit, other]) one.next([asked(1, { date: from }), asked(2, { pace })]);
-    const actions: Action[] = [{ zoom: 0.9 }, { turn: [0.1, 0.05] }, { choose: TOWN }];
+    const actions: Move[] = [{ zoom: 0.9 }, { turn: [0.1, 0.05] }, { choose: TOWN }];
     for (const [at, action] of actions.entries()) {
       visit.next([asked(3 + at, action)]);
       other.next();
@@ -286,7 +286,7 @@ test('a turn lets go of a thing on the ground that it takes out of the picture',
   // So close to the ground the picture is flat, and all of it moves with the hand.
   const view = viewOf('village', 0.005, { stars: [0, 0], ground: [10, 15] }, { date: DAY });
   const visit = walk({ world: HAND });
-  const chosenAfter = (number: number, action: Action) => {
+  const chosenAfter = (number: number, action: Move) => {
     expect(visit.next([asked(number, action)]).done).toEqual([number]);
     return visit.now.view?.chosen;
   };
@@ -432,7 +432,7 @@ describe.for(WORLDS)('in tiny world %s', (name) => {
       for (let number = 1; number <= count; number += 1) {
         const { chosen } = visit.now.view as View;
         const [before, kind] = [width, whole(0, 5)];
-        let action: Action | undefined;
+        let action: Move | undefined;
         if (kind === 0) {
           // It stays on the ruler, where a zoom would stop.
           const largest = isPlain ? ruler.largest : widestOn(world, chosen, date);

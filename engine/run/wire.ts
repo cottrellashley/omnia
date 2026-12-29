@@ -8,6 +8,7 @@ import type { HearStays } from '../act/stays.ts';
 import type { Size } from '../act/threads.ts';
 import { AT_REST, nextPages } from '../brain/ahead.ts';
 import { calledAround, calledIn } from '../brain/called.ts';
+import { findByName } from '../brain/find.ts';
 import { flightAtPace, flightTo, flownOn } from '../brain/flight.ts';
 import { lineOfTime, paceOf } from '../brain/flow.ts';
 import { turnBy } from '../brain/hand.ts';
@@ -235,6 +236,11 @@ export function wire({
     },
     get names() {
       return plan && shown ? calledIn(known(), plan, shown.view) : [];
+    },
+    found(typed) {
+      const { found, missing = [] } = findByName(known(), typed);
+      for (const piece of missing) wish({ address: { release, holds: 'names', piece } });
+      return found;
     },
     drawnAt: (size, isMoving) => on?.drawnAt(size, isMoving) ?? size,
     get often() {

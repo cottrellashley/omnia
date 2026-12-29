@@ -28,6 +28,7 @@ beforeEach(() => {
     doubleClick: (x, y) => did.push(['double click', x, y]),
     pointAt: (x, y) => did.push(['point at', x, y]),
     flyOrLetGo: (what) => did.push(what),
+    find: () => did.push('find'),
   });
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -175,6 +176,17 @@ describe('a key', () => {
     send('keydown', { key: ' ', target: null, repeat: true });
     expect(did).toEqual(['stop or go on']);
     expect(isKept).toBe(true);
+  });
+
+  test('asks for a place or a moment by its name, and a slash in a field is a slash', () => {
+    const field = { closest: () => field };
+    send('keydown', { key: '/', target: field });
+    send('keydown', { key: 'k', target: field, altKey: true });
+    expect([did, isKept]).toEqual([[], false]);
+    send('keydown', { key: '/', target: null });
+    send('keydown', { key: 'k', target: null, metaKey: true });
+    send('keydown', { key: 'k', target: field, ctrlKey: true });
+    expect([did, glides, isKept]).toEqual([['find', 'find', 'find'], [], true]);
   });
 
   test('in a field, or with one that belongs to the browser, does nothing to the picture', () => {

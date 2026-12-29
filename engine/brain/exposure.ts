@@ -70,8 +70,8 @@ export interface Exposure {
    */
   readonly held: (one: Shining) => number;
   /**
-   * How many times its own light something is drawn with. That is more than once for a web behind a bright galaxy, and less
-   * than once for what is only there in part.
+   * How many times its own light something is drawn with. That is more than once for a web behind a bright galaxy. It is
+   * less than once for what is only there in part, and for a gas that the eye stands within.
    */
   readonly times: (one: Shining) => number;
 }
@@ -85,7 +85,8 @@ export function exposureOf(all: readonly Shining[], taken: Taken, byLamps: numbe
   const crowds = all.flatMap((one) => crowdIn(one, taken) ?? []);
   const parts = all.map((one): InMix => {
     const crowd = crowds.find(({ of }) => of === one);
-    return { ...one, ...partOf(one), glare: glareOf(one, taken), crowd };
+    const { full, outside } = glareOf(one, taken);
+    return { ...one, ...partOf(one), glare: full * outside, crowd };
   });
   const { exposure, lit } = mixedOf(parts, (has) => {
     const some = parts.filter((_, at) => has[at]);
@@ -111,9 +112,24 @@ export function exposureOf(all: readonly Shining[], taken: Taken, byLamps: numbe
       // A plan goes from one thread to another as plain numbers, and none of those is without end.
       return Math.min(MOST_HELD, few * timesOfPart(crowd, seenBy(crowd)));
     },
-    times: (one) => (one.focus ? inWebs : 1) * (melts.get(one) ?? 1) * litOf(one),
+    times: (one) => {
+      const times = (one.focus ? inWebs : 1) * (melts.get(one) ?? 1) * litOf(one);
+      return one.members ? times : times * inFog(glareOf(one, taken), exposure * times);
+    },
   };
 }
+
+/**
+ * The share of its light that a gas is drawn with at an exposure. From outside that is all of it. An eye within it would see
+ * nothing but a fog, far brighter than all the stars, so there it is drawn as a faint one.
+ */
+function inFog({ full, outside }: Glare, exposure: number): number {
+  const most = outside + (1 - outside) * FOG;
+  return (1 + ((exposure * full) / most) ** 4) ** (-1 / 4);
+}
+
+/** How bright a gas is drawn at the most for an eye that stands within it, as a share of what is borne from outside. */
+const FOG = 0.02;
 
 /** Something that shines, as those parts of the mix see it that have it. So much of it as they have is there for them. */
 interface InMix extends Shining, Partly {
@@ -578,18 +594,23 @@ function shareInDisc(law: Extract<Law, { sort: 'disc' }>, [x, y, z]: Vector, awa
   return 2 * away * across * outer * (sum / ON_CIRCLE);
 }
 
-/** How bright a thing is where it fills the picture, for each unit of exposure and against how bright it may be. */
-function glareOf({ law, radius, eye, watts }: Shining, { short, perspective }: Taken): number {
-  if (law.sort === 'web' || watts === 0) return 0;
+interface Glare {
+  /** How bright a thing is where it fills the picture, for each unit of exposure and against how bright it may be. */
+  readonly full: number;
+  /** From 0 for an eye that stands in the middle of it to 1. Whoever stands there sees its stars, and not a disc. */
+  readonly outside: number;
+}
+
+function glareOf({ law, radius, eye, watts }: Shining, { short, perspective }: Taken): Glare {
+  if (law.sort === 'web' || watts === 0) return { full: 0, outside: 1 };
   const over = heightOver(law, eye);
-  // Whoever stands in the middle of it sees its stars, and not a disc.
   const outside = (over * over) / (over * over + 0.15 ** 2);
   // Against half of the picture.
   const wide = 2 / (perspective * lengthOf(eye));
   // One that takes a twentieth of the picture counts half. A smaller one may burn out, as a star does.
   const fills = wide ** 4 / (wide ** 4 + 0.025 ** 4);
   const all = (watts * skyOf(short, perspective)) / (4 * Math.PI * radius * radius);
-  return (outside * fills * all * coverAtHalf(law)) / FULL_THING;
+  return { full: (fills * all * coverAtHalf(law)) / FULL_THING, outside };
 }
 
 /** How far the eye stands from a disc, or from the inner part of a ball, in radii. */

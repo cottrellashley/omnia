@@ -48,9 +48,13 @@ export function sizeOf(thing: Outside): number {
   return radiusOfGround(thing) || Math.max(...body.phases.map(({ radius }) => radius));
 }
 
-/** How far the middle of the picture has come to a thing from the middle of what it lies in, at some distance from it. */
+/**
+ * How far the middle of the picture has come to a thing from the middle of what it lies in, at some distance from it. It
+ * goes by the width itself. So the picture seems to zoom toward one place in it, and never swings aside.
+ */
 export function slidTo(distance: number, width: number): number {
-  return softly(goneFrom(wayIn.fromTimes * distance, wayIn.toTimes * distance, width));
+  const [from, to] = [wayIn.fromTimes * distance, wayIn.toTimes * distance];
+  return softly(Math.min(1, Math.max(0, (from - width) / (from - to))));
 }
 
 /**
