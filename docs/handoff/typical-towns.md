@@ -1,6 +1,6 @@
 # Handing on: a typical town at any place and any date, with its streets and houses
 
-State of 29 December 2026, 07:15 UTC. For an agent or a person who has nothing but this repository. Read [AGENTS.md](../../AGENTS.md) first.
+State of 29 December 2026, 07:25 UTC. For an agent or a person who has nothing but this repository. Read [AGENTS.md](../../AGENTS.md) first.
 
 ## What the owner wants
 
@@ -13,7 +13,7 @@ The owner wants to go back to any age, stop at any place, and zoom in as in New 
 **It may not go into `main` before two things have happened:**
 
 1. Pull request 221 is in.
-2. The pack of all New York is at its release, or its key does not change. The towns split one function in `kit/templates/building/from-recipe.ts`, and all of that folder counts for the key. The key was the same before and after the split when it was last worked out, at 07:03. A test of the packs, in `main` since pull request 214, says whether it still is.
+2. The pack of all New York is at its release, or its key does not change. The towns split one function in `kit/templates/building/from-recipe.ts`, and all of that folder counts for the key. The key was the right one, 86cef1ff9fcc6638, when it was last worked out, at 07:22. A test of the packs, in `main` since pull request 214, says whether it still is.
 
 ## How it works
 
@@ -31,9 +31,10 @@ A plot is built on once the town has come there. Then one house follows another.
 
 | Piece | State |
 |---|---|
-| The towns themselves | `tests/content/typical-towns.test.ts`: 62 tests over seven towns with two seeds each, and over all regions and ages. They pass |
+| The towns themselves | `tests/content/typical-towns.test.ts`: 71 tests over seven towns with two seeds each, and over all regions and ages. They pass |
 | The contract, the kit, the loader and the brain with the towns | The tests of `tests/contract`, `tests/kit`, `tests/load`, `tests/omnia` and `tests/run/made-ground.test.ts` pass |
 | Rome in the year 117 and Paris in 1330 in the real engine | Looked at from 5 km down to 150 m. They look right: crooked streets, houses of their time, yards, trees |
+| Uruk in 2500 BC, Tenochtitlan in 1500, Kyoto in 1700 and Beijing in 1750 in the real engine | Looked at from 500 m, before the cities of China and Japan lay by the compass. They look right |
 | Other towns in the real engine | Drawn as plans only, in the script [above.ts.txt](towns/above.ts.txt) |
 | Drawn tests and photographs | None yet. A small world with one typical town in `tests/worlds` would be the place for them |
 | Time for one page on a machine in the cloud | Houses 26 ms on average, rows of houses 32 to 95 ms, trees 43 ms at level 13, covers 49 ms at level 16. The aim is 20 ms |
@@ -68,6 +69,7 @@ Copy a script to a file with the ending `ts` outside the repository, and call it
 - **All of it is typical, and says so.** It comes from general knowledge of the history of building. No source was read for a single row, so nothing of it is true of any one house.
 - **A plan never names its houses.** It gives the width of its plots, and each plot takes a house that fits the plot, the year, the region and the climate. So 47 plans and 150 houses give thousands of towns.
 - **The eye always sees made ground from the south.** So a house has only the walls that look south, and none where it leans against another. That halves the faces.
+- **A plan may say how its streets lie to the compass,** as `turned: 0`. Cities in China, Japan and on the Indus do. A town goes by the plan of its middle, and strays from that by up to 4 degrees. All others lie any way, by chance.
 - **Everything is worked out on the flat sheet of the town, in metres.** On the frame of a tile, north is turned, and walls came out on the wrong side.
 - **One pattern of streets for all towns looked wrong.** A town has quarters, each with a plan of the time when the town came there. So an old middle winds and the newer edge is straight.
 - **Free houses on crooked plots overlapped.** They stand square to their street now, by what the plot has room for.
