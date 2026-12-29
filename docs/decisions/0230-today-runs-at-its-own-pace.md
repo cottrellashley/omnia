@@ -9,7 +9,7 @@
 
 **1. The flow of each thing has slowed down to its pace of today where the last year of the release begins.** So on the day of the first view, and on any other day of that year, time runs at the pace at which the thing is best watched today: two hours a second over the Earth, one over Jupiter, ten days for the whole Solar System.
 
-**2. What comes after the last step of a flow has at most a sixteenth of the line of time, where time has slowed down into that step.** Within it, each second of watching still has the same room, and so it is in all that comes before.
+**2. What comes after a flow has slowed down to its last pace has at most a sixteenth of the line of time.** Within it, each second of watching still has the same room, and so it is in all that comes before. More steps with that same pace may follow. They say how time runs from close by ([D-0231](0231-the-closer-the-slower.md)), and the line goes by the paces from afar.
 
 ## Why
 
@@ -32,4 +32,5 @@
 ## How it is tested
 
 - `tests/content/first-view.test.ts`: at the date of the first view, each thing that has a flow runs at the last pace that its recipe gives.
-- `tests/omnia/ages.test.ts`: on the line of a planet whose last year runs by the hour, that year has a sixteenth, each day in it has the same room, and so has each second of watching before it.
+- `tests/omnia/ages.test.ts`: on the line of a planet whose last year runs by the hour, that year has a sixteenth, each day in it has the same room, and so has each second of watching before it. The same holds where time runs slower from close by in that year.
+- `tests/content/first-view.test.ts`: on the line of each thing of our own block, the ages before 2026 have more than nine tenths.

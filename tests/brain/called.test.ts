@@ -12,8 +12,12 @@ import limits from '../../limits/limits.json' with { type: 'json' };
 import { aboutAt } from '../oracles/about.ts';
 import { depthOfBall } from '../oracles/balls.ts';
 import { ballAt, thingIn } from '../oracles/ground.ts';
+import { insideOf } from '../oracles/inside.ts';
 import { drawnAt, middleIn, pictureOf } from '../oracles/picture.ts';
+import { lengthOf, middleOf } from '../oracles/pin.ts';
+import { toNumber } from '../oracles/precise.ts';
 import { inOne } from '../oracles/time.ts';
+import { subtract } from '../oracles/vectors.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
 import { blockOf, knownIn, wayTo } from './known.ts';
 import { chances, flattened, type Lots, lotsOf, sideWith, WINDOW, wayToGo } from './views.ts';
@@ -152,28 +156,40 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
 
   test('what lies round the thing in the picture is the way to it as far as it is there, and a flight to each comes to the width that is told', () => {
     const lots = lotsOf(world, 305n);
-    let [count, notThere] = [0, 0];
+    let [count, notThere, beside] = [0, 0, 0];
     for (let at = 0; at < 400; at += 1) {
       const view = anyView(lots);
       const words = JSON.stringify(view);
-      const way = wayTo(world, aboutAt(world, view.chosen, view.date).about);
+      // Where a zoom goes on to another thing, the way to that is named.
+      const goal = insideOf(world, view)?.thing ?? view.chosen;
+      const way = wayTo(world, aboutAt(world, goal, view.date).about);
       const there = way.filter((id) => holds(thingIn(world, id).life, view.date));
       const named = there.filter((id) => thingIn(world, id).names);
       const around = calledAround(known, view);
       expect(around.map(({ thing }) => thing).toSorted(), words).toEqual(named.toSorted());
       expect(around.at(-1)?.thing, words).toBe(named.at(-1));
       notThere += way.length - there.length;
-      for (const { thing, name, width } of around) {
+      for (const { thing, name, width, isElsewhere = false } of around) {
         const { names } = thingIn(world, thing);
         expect(name, words).toBe((names.find((one) => holds(one, view.date)) ?? names[0])?.name);
         const flight = flightTo(known, view, { to: thing });
         expect(flight?.end.width, `${thing} from ${words}`).toBe(width);
+        // A planet is not in a picture so wide that has its moon in the middle.
+        const next = way[way.indexOf(thing) + 1];
+        const isBeside = next !== undefined && farApart(thing, next, view.date) > width / 2;
+        expect(isElsewhere, `${thing} from ${words}`).toBe(isBeside);
+        if (isBeside) beside += 1;
         count += 1;
       }
     }
     expect(count).toBeGreaterThan(400);
     expect(notThere).toBeGreaterThan(20);
+    expect(beside).toBeGreaterThan(20);
   });
+
+  function farApart(one: Id, other: Id, date: ExactDate): number {
+    return toNumber(lengthOf(subtract(middleOf(world, other, date), middleOf(world, one, date))));
+  }
 });
 
 describe('in a picture that is made up', () => {

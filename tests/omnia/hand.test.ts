@@ -15,6 +15,7 @@ let isKept: boolean;
 let hear: Map<string, ((event: never) => void)[]>;
 /** Whether a click leads somewhere. */
 let isLed: boolean;
+let place: object;
 
 beforeEach(() => {
   [glides, did, isKept, hear, isLed] = [[], [], false, new Map(), false];
@@ -22,7 +23,7 @@ beforeEach(() => {
     hear.set(type, [...(hear.get(type) ?? []), listener]);
   };
   vi.stubGlobal('addEventListener', addEventListener);
-  const place = { addEventListener, setPointerCapture() {}, clientWidth: ACROSS, clientHeight: DOWN };
+  place = { addEventListener, setPointerCapture() {}, clientWidth: ACROSS, clientHeight: DOWN };
   followHands(place as unknown as HTMLElement, {
     act: (action: Action) => ('glide' in action ? glides.push(action.glide) : did.push(action)),
     stopOrGoOn: () => did.push('stop or go on'),
@@ -156,7 +157,7 @@ describe('a wheel', () => {
 
   /** One notch of a mouse, over a place on the page. */
   const notch = (clientX: number, clientY: number) =>
-    send('wheel', { deltaY: -100, deltaMode: 0, clientX, clientY });
+    send('wheel', { target: place, deltaY: -100, deltaMode: 0, clientX, clientY });
   const spots = () => glides.map((glided) => 'zoom' in glided && glided.at);
   const click = (clientX: number, clientY: number) => {
     pointer('down', clientX, clientY);
@@ -165,7 +166,7 @@ describe('a wheel', () => {
   };
 
   test('asks for all of a notch at once, because the engine lets it glide', () => {
-    send('wheel', { deltaY: 120, deltaMode: 0, clientX: 712, clientY: 360 });
+    send('wheel', { target: place, deltaY: 120, deltaMode: 0, clientX: 712, clientY: 360 });
     expect(glides).toEqual([{ zoom: expect.closeTo(Math.exp(0.000477 * 120), 10), at: [0.1, 0] }]);
     expect(isKept).toBe(true);
   });

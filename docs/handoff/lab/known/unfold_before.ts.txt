@@ -1,0 +1,18 @@
+// The folded sheets of the ground before as plain numbers again: unfold_before.ts <repo> <folded folder> <out folder>
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+const [repo, from, out] = process.argv.slice(2) as string[];
+const { tilesInFolded } = await import(`${repo}/cook/map/folded.ts`);
+const P = await import(`${repo}/contract/pictures.ts`);
+mkdirSync(out as string, { recursive: true });
+for (let face = 0; face < 6; face += 1) {
+  const n = 8;
+  const tiles = tilesInFolded(new Uint8Array(readFileSync(`${from}/3-${face}.folded`)), n * n, { bytes: [P.BYTES_IN_PICTURE], canLack: true }).value;
+  const colour = new Uint8Array((256 * n) ** 2 * 4); const ground = new Uint8Array((128 * n) ** 2 * 4);
+  for (const [i, tile] of tiles.entries()) {
+    if (!tile) continue;
+    const pic = P.fromFolded(tile).value; const [x, y] = [i % n, Math.floor(i / n)];
+    for (let r = 0; r < 256; r += 1) colour.set(pic.colour.subarray(4 * ((r + 4) * 264 + 4), 4 * ((r + 4) * 264 + 260)), 4 * ((y * 256 + r) * 256 * n + x * 256));
+    for (let r = 0; r < 128; r += 1) ground.set(pic.ground.subarray(4 * ((r + 2) * 132 + 2), 4 * ((r + 2) * 132 + 130)), 4 * ((y * 128 + r) * 128 * n + x * 128));
+  }
+  writeFileSync(`${out}/${face}-colour.bin`, colour); writeFileSync(`${out}/${face}-ground.bin`, ground);
+}
