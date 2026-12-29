@@ -8,7 +8,7 @@
 @group(0) @binding(3) var<storage, read> pages: array<StaysPage>;
 @group(0) @binding(4) var<storage, read> page_of_piece: array<u32>;
 // Where the near place of each page lies on the pattern of the ground, in metres. Then how much higher the flat ground is
-// than the height that the page counts from, in widths.
+// than the height that the page counts from, in widths, and how far its street lamps have come out.
 @group(0) @binding(5) var<storage, read> patterns: array<vec4f>;
 // What the looks are made of.
 @group(0) @binding(6) var round_again: sampler;
@@ -47,6 +47,8 @@ struct Piece {
   @location(7) @interpolate(flat) pixel: f32,
   // East and north of the place of the piece, in metres.
   @location(8) place: vec2f,
+  // How far the lamps have come out that throw a light of their own there.
+  @location(9) @interpolate(flat) lamps: f32,
 }
 
 // How far round a line the soft edge of a pixel may reach, in pixels. The ground is seen aslant, so it is more than one.
@@ -147,6 +149,7 @@ fn put(piece: Piece, place: vec2f, stay: Stay, which: u32) -> Piece {
   let point = standing.foot + standing.axes * vec3f(far, high - dot(far, far) / (2 * page.radius));
   var put = piece;
   put.place = place;
+  put.lamps = patterns[which].w;
   put.on_ground = patterns[which].xy + along_the_cube(point - page.near, page) / page.metre;
   let lands = in_picture(point, eye);
   put.at = vec4f(lands.xy / COVER_REACHES, 0.5 * lands.w, lands.w);
@@ -194,7 +197,10 @@ fn paint(piece: Piece) -> Cover {
     spot.wide = piece.stretch.y;
     spot.long = piece.stretch.w;
   }
-  return painted(ground_at(piece.look, spot), lamps_over(piece.look, spot), much);
+  // By day nobody asks for the light of the lamps.
+  var lamps = 0.0;
+  if eye.lit > 0 { lamps = lamps_over(piece.look, spot, piece.lamps); }
+  return painted(ground_at(piece.look, spot), lamps, much);
 }
 
 fn painted(ground: Ground, lamps: f32, much: f32) -> Cover {

@@ -606,8 +606,9 @@
     },
     "sample": {
       "limit": "A sample of matter that opens in what it lies in",
-      "proposed": "It begins to show at a width of 45 times its reach, and hides all of that at 2.2 times. It never begins before what it lies in has hidden the last one",
+      "proposed": "It begins to show at a width of 45 times its reach, or of 18 times where it was cut out of a surface as one block. It hides all of that at 2.2 times. It never begins before what it lies in has hidden the last one",
       "opensAtReaches": 45,
+      "blockOpensAtReaches": 18,
       "hidesAtReaches": 2.2
     },
     "underMiddle": {
@@ -618,9 +619,10 @@
       "crossesAtMostOneIn": 50
     },
     "beat": {
-      "limit": "The loop that samples of matter move on",
-      "proposed": "12 s from one beat to the next",
-      "seconds": 12
+      "limit": "The loop that samples of matter and strokes on water move on",
+      "proposed": "12 s from one beat to the next. Water takes 12 steps in each second",
+      "seconds": 12,
+      "drawingsASecond": 12
     },
     "inFront": {
       "limit": "What stands in front of the chosen thing",
@@ -675,10 +677,10 @@
     },
     "fastScreen": {
       "limit": "A screen that can show more than 60 pictures a second",
-      "proposed": "It gets up to 120 while something moves and the chip needs no more than 6.75 ms for one picture",
+      "proposed": "It gets up to 120 while something moves and the chip needs no more than 8.33 ms for one picture",
       "moreThan": 60,
       "upTo": 120,
-      "chipAtMostMs": 6.75
+      "chipAtMostMs": 8.33
     },
     "leftOver": {
       "limit": "What a click leaves over",
@@ -698,6 +700,18 @@
       "proposed": "100 pixels of it change the width by 4.9%",
       "pixels": 100,
       "percent": 4.9
+    },
+    "pointer": {
+      "limit": "The wheel over a ground",
+      "proposed": "On the way in, what lies under the pointer stays under it. That comes in between a width of 8 and of 4 radii of the ball. It holds in full up to 60 degrees from the middle of the disc, and not at all at its edge. On the way out it goes again between a width of 0.1 and of 0.5 radii. Between 40 and 10 m it begins to come to the middle on the way in, and each time the width halves, 0.33 of its way is left",
+      "inFromRadii": 8,
+      "inToRadii": 4,
+      "edgeDegrees": 60,
+      "outFromRadii": 0.1,
+      "outToRadii": 0.5,
+      "middleFromMetres": 40,
+      "middleToMetres": 10,
+      "halvingLeaves": 0.33
     },
     "glide": {
       "limit": "The glide",
@@ -731,9 +745,10 @@
     },
     "whole": {
       "limit": "The end of the ruler on a date",
-      "proposed": "Where the whole is as large in the picture as at the end of the whole ruler. Over the first 7th of the doublings by which the whole grows, and over 7 of them at most, the end stands still. A view within 8 times of the end goes along with it",
+      "proposed": "Where the whole is as large in the picture as at the end of the whole ruler. Over the first 7th of the doublings by which the whole grows, and over 7 of them at most, the end stands still. Over 1 doubling before that is over, and over as many after it, the end takes up the growth evenly. A view within 8 times of the end goes along with it",
       "standsForPartOf": 7,
       "standsForDoublings": 7,
+      "slowsForDoublings": 1,
       "goesAlongWithin": 8
     },
     "changeOfPace": {

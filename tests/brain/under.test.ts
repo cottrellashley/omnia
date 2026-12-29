@@ -7,6 +7,7 @@ import { type Offset, offsetOf, pairOf, wayTo } from '../../contract/plane.ts';
 import { addSpan, type ExactDate, spanBetween } from '../../contract/time/dates.ts';
 import type { View } from '../../contract/view.ts';
 import type { World } from '../../contract/world.ts';
+import { flightTo } from '../../engine/brain/flight.ts';
 import { type Scene, sceneOf } from '../../engine/brain/scene.ts';
 import type { Under } from '../../engine/brain/under.ts';
 import type { Known } from '../../engine/plan/known.ts';
@@ -26,6 +27,7 @@ import {
 } from '../oracles/under-middle.ts';
 import { randomWholes } from '../random.ts';
 import { type TinyWorld, tinyWorld, worldOfMatter } from '../worlds/worlds.ts';
+import { PIXELS } from './apart.ts';
 import { knownFrom } from './cooked.ts';
 import { WINDOW } from './views.ts';
 
@@ -63,16 +65,7 @@ describe.each<TinyWorld | 'street'>(['street', 'one', 'two'])('in world %s', { t
         const truth = metUnder(told, line);
         // Close to an edge, a hair decides which of two it is. So such a place says nothing. The lines of the cover are drawn
         // no closer than the detail of the ground.
-        const near = (
-          [
-            [-1, 0],
-            [1, 0],
-            [0, -1],
-            [0, 1],
-          ] as const
-        ).map(([right, up]) => {
-          return metUnder(told, aside(line, [EDGE * right, EDGE * up]));
-        });
+        const near = BESIDE.map(([right, up]) => metUnder(told, aside(line, [EDGE * right, EDGE * up])));
         if (!near.every((other) => isSame(other, truth)) || (truth?.edge ?? ground.detail) < ground.detail) {
           left += 1;
           continue;
@@ -89,11 +82,61 @@ describe.each<TinyWorld | 'street'>(['street', 'one', 'two'])('in world %s', { t
         for (const axis of [0, 1, 2] as const) {
           expect(Math.abs((under.met.out[axis] ?? 0) - truth.out[axis]), where).toBeLessThan(0.01);
         }
+        expect(under.met.colour === undefined, where).toBe(truth.colour === undefined);
+        for (const [nth, light] of (under.met.colour ?? []).entries()) {
+          const shown = Number.parseInt((truth.colour as string).slice(1 + 2 * nth, 3 + 2 * nth), 16) / 255;
+          expect(Math.abs(shownOf(light) - shown), where).toBeLessThan(STEP_OF_COLOUR);
+        }
       }
     }
     // Each sort was met often enough to say something, and few places lay too near to an edge.
     for (const [sort, least] of LEAST[name]) expect(seen.get(sort) ?? 0, sort).toBeGreaterThanOrEqual(least);
     expect(left).toBeLessThan(110);
+  });
+
+  test('a flight to a spot of the picture comes to the very wall, roof or ground that was seen there', () => {
+    const random = randomWholes(216n);
+    const share = () => random(0, 1 << 30) / (1 << 30);
+    const body = bodyUnder(world, ground.of) ?? ground.of;
+    const seen = new Map<string, number>();
+    for (const date of dates) {
+      const told: GroundToMeet = groundToMeet(world, ground, ballAt(world, body, date)?.radius ?? 0, date);
+      const { compass, radius } = told;
+      for (let round = 0; round < 50; round += 1) {
+        // The view is to have one place in its middle, and another one lies so far aside of that.
+        const width = 30 * 70 ** share();
+        const at = [share() - 0.5, share() - 0.5] as const;
+        const place = lineOfSight(
+          world,
+          viewOver(told, randomPlace(told, share), { body, date, width }),
+          ground,
+        );
+        const { at: middle } = fromGround(told, aside(place, [-at[0] * width, -at[1] * width]));
+        const view = viewOver(told, offsetOf(compass, middle, radius), { body, date, width });
+        const line = fromGround(
+          told,
+          aside(lineOfSight(world, view, ground), [at[0] * width, at[1] * width]),
+        );
+        const truth = metUnder(told, line);
+        // An eye that has gone on round the ball looks down a little otherwise. That is less than a pixel.
+        const edge = EDGE + width / PIXELS / 4;
+        const near = BESIDE.map(([right, up]) => metUnder(told, aside(line, [edge * right, edge * up])));
+        if (!truth || !near.every((other) => isSame(other, truth))) continue;
+        const flight = flightTo(known, view, { spot: { at, width: 28 } });
+        const where = `${at} of ${JSON.stringify(view.angles.ground)} at ${width} m: ${JSON.stringify(truth)}`;
+        expect(flight?.end.width, where).toBe(28);
+        const end = lineOfSight(world, flight?.end as View, ground);
+        const met = metUnder(told, end);
+        expect(isSame(met, truth), `${where} and then ${JSON.stringify(met)}`).toBe(true);
+        const [is, was] = [spotOn(end, met?.nearer ?? Number.NaN), spotOn(line, truth.nearer)];
+        const apart = is.map((axis, nth) => axis - (was[nth] as number));
+        expect((Math.hypot(...apart) / width) * PIXELS, where).toBeLessThan(0.25);
+        seen.set(truth.sort, (seen.get(truth.sort) ?? 0) + 1);
+      }
+    }
+    for (const [sort, least] of LEAST[name]) {
+      expect(seen.get(sort) ?? 0, sort).toBeGreaterThanOrEqual(Math.floor(least / 5));
+    }
   });
 });
 
@@ -184,6 +227,13 @@ function withParts(world: World): World {
   };
 }
 
+/** The same line of sight, told from where it comes to the ball that all heights are counted from. */
+function fromGround({ radius }: GroundToMeet, line: LineOfSight): LineOfSight {
+  const far = Math.hypot(...line.at);
+  const up = line.at.reduce((sum, axis, nth) => sum + (axis / far) * (line.toEye[nth] as number), 0);
+  return { ...line, at: spotOn(line, (radius - far) / up) };
+}
+
 /** How often each sort of surface has to be met at least, in 300 looks at a world. */
 const LEAST: Readonly<Record<TinyWorld | 'street', readonly (readonly [UnderMiddle['sort'], number])[]>> = {
   street: [
@@ -226,6 +276,20 @@ function isSame(one: UnderMiddle | undefined, other: UnderMiddle | undefined): b
 
 /** So far to each side of the line, in metres, the same has to lie there. */
 const EDGE = 0.06;
+const BESIDE = [
+  [-1, 0],
+  [1, 0],
+  [0, -1],
+  [0, 1],
+] as const;
+
+/** A page keeps red and blue in 32 steps, so a colour is off by half a step at most, and by a hair more from rounding. */
+const STEP_OF_COLOUR = 0.5 / 31 + 0.5 / 255;
+
+/** How a screen is told so much light, from 0 to 1. */
+function shownOf(light: number): number {
+  return light <= 0.003_130_8 ? light * 12.92 : 1.055 * light ** (1 / 2.4) - 0.055;
+}
 
 /** A place on a ground from which the line of sight comes to one of its buildings, more often than not. */
 function randomPlace({ ground, date, flat }: GroundToMeet, share: () => number): Offset {

@@ -30,8 +30,12 @@ test('they are sound, and every page of them fits into its room', async () => {
 test.each([
   ['granite', 'block:samples/granite'],
   ['water', 'block:samples/water'],
+  ['brick', 'block:samples/brick'],
   ['leaf', 'block:samples/leaf'],
   ['cloth', 'block:samples/cloth'],
+  ['skin', 'block:samples/skin'],
+  ['hair', 'block:samples/hair'],
+  ['leather', 'block:samples/leather'],
 ] as const)(
   '%s has a picture or a labelled diagram at every width down to the end of the ruler',
   (_, id: Id) => {
@@ -48,9 +52,8 @@ test.each([
   },
 );
 
-test('a block of brick shows from half a metre down', () => {
-  const [only, ...others] = samplesFor(matter.block, 'block:samples/brick');
-  expect(others).toEqual([]);
-  expect(only?.shows).toBe('picture');
-  expect(only?.widths.to).toBeCloseTo(0.5625, 6);
+test('a block of brick shows from 22 cm down, and a pond from half a metre', () => {
+  const widest = (id: Id) => Math.max(...samplesFor(matter.block, id).map(({ widths }) => widths.to ?? 0));
+  expect(widest('block:samples/brick')).toBeCloseTo(0.225, 6);
+  expect(widest('block:samples/water')).toBeCloseTo(0.5625, 6);
 });

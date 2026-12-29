@@ -8,10 +8,11 @@ import type { CloudOutside, Outside, SwarmOutside } from '../../contract/outside
 import { radiusOf, type Spread } from '../../contract/spreads.ts';
 import { compareDates, type ExactDate, spanBetween, toNanoseconds } from '../../contract/time/dates.ts';
 import { isThere } from '../../contract/time/life.ts';
-import { shareGone } from '../../contract/time/notches.ts';
 import { degreesSince } from '../../contract/turns.ts';
+import { areCrowdsRound } from '../plan/crowds.ts';
 import type { CloudSeen, Focus, Strewn, SwarmSeen } from '../plan/plan.ts';
 import { coreOf, eyeFrom, FAINTEST, ROOM, THINNEST } from '../plan/space.ts';
+import { shareThere } from './by-date.ts';
 import {
   cellsInSight,
   type Eye,
@@ -37,11 +38,14 @@ import { GROUND_JOIN, sizeOf } from './widths.ts';
 /** A swarm, before it is said which of its cells the picture shows. */
 export type Swarm = Omit<SwarmSeen, 'cells'>;
 
+/** A cloud, before it is said with how much of its light it is drawn. */
+export type Cloud = Omit<CloudSeen, 'lit' | 'rule'> & { readonly rule: CloudOutside };
+
 /** All that is strewn round one thing, before it is said which of it the picture shows. */
 export interface Round {
   readonly thing: Omit<Strewn, 'swarms' | 'clouds'>;
   readonly swarms: readonly Swarm[];
-  readonly clouds: readonly CloudSeen[];
+  readonly clouds: readonly Cloud[];
   /** The radius of the largest of these, and how far the eye is from the middle. */
   readonly radius: number;
   readonly away: number;
@@ -77,7 +81,8 @@ export function strewnRound(here: Here, stand: Stand, date: ExactDate): Round[] 
     }),
   };
   const there = {
-    swarms: seen.swarms.filter(({ there, left }) => there > 0 && left > GONE),
+    // What gives no light is drawn as a ring, if at all, and takes no room here.
+    swarms: seen.swarms.filter(({ rule, there, left }) => rule.each.light && there > 0 && left > GONE),
     // The gas of a web is named even where none of it shows, because the chip takes a while to make its threads ready.
     clouds: noBrighterThanOne(seen.clouds.filter(({ there, web }) => web !== undefined || there > 0)),
   };
@@ -90,7 +95,7 @@ export function strewnRound(here: Here, stand: Stand, date: ExactDate): Round[] 
 }
 
 /** While the gas of one web hands over to that of the next, both together are no brighter than one. */
-function noBrighterThanOne(clouds: readonly CloudSeen[]): readonly CloudSeen[] {
+function noBrighterThanOne(clouds: readonly Cloud[]): readonly Cloud[] {
   const all = clouds.reduce((sum, { there, web }) => sum + there * (web?.glows ?? 0), 0);
   if (all <= 1) return clouds;
   return clouds.map((cloud) => {
@@ -114,10 +119,10 @@ function focusOn(
   { width, perspective }: Extent,
 ): Pick<SwarmSeen, 'faintest' | 'focus'> {
   const { spread } = rule;
-  if (!('web' in spread)) return { faintest: FAINTEST.star };
+  if (!('web' in spread)) return { faintest: FAINTEST };
   const { voids } = spread.web;
   const deep = (DEEP.voids * voids * grown) / width + DEEP.widths;
-  return { faintest: FAINTEST.inWeb, focus: { away: 1 / perspective, deep } };
+  return { faintest: FAINTEST, focus: { away: 1 / perspective, deep } };
 }
 
 /** The share of its light that is left of what stands for many smaller things, while those come near. */
@@ -135,15 +140,12 @@ const HALF_LEFT = 1 / 300;
 /** So deep a picture looks into a web: so many empty places, and so many widths besides. */
 const DEEP = { voids: 0.6, widths: 0.012 } as const;
 
-/** The share of a swarm or a cloud that is there. It goes evenly from each of the dates to the next. */
-export function shareThere(keys: readonly ShareByDate[] | undefined, date: ExactDate): number {
-  if (!keys) return 1;
+/** Whether less and less of a cloud is there at a date. Where nothing changes, it goes by what changed last. */
+function isGoing(keys: readonly ShareByDate[] = [], date: ExactDate): boolean {
   const after = keys.findIndex((key) => key.date && compareDates(key.date.date, date) > 0);
-  const [before, next] = [keys[after < 0 ? keys.length - 1 : after - 1], keys[after]];
-  if (!before || !next) return (before ?? next)?.share ?? 1;
-  // Before the first that has a date, all is as it was from the start.
-  if (!before.date || !next.date) return before.share;
-  return before.share + (next.share - before.share) * shareGone(before.date.date, next.date.date, date);
+  const upTo = after < 0 ? keys : keys.slice(0, after + 1);
+  const steps = upTo.slice(1).map(({ share }, before) => share - (upTo[before] as ShareByDate).share);
+  return (steps.findLast((step) => step !== 0) ?? 0) < 0;
 }
 
 function armsRound(spread: Spread, date: ExactDate): number {
@@ -183,13 +185,18 @@ const lightIn = onceForEach((rule: Rule) => {
   return { members, watts: amountOfAll(members) };
 });
 
-/** What shines of all that is strewn round some things, as the exposure counts it, and by what it is the light of. */
+/**
+ * What shines of all that is strewn round some things, as the exposure counts it, and by what it is the light of. Crowds
+ * round one thing, such as the rubble between two planets, are no light that an eye gets used to. So a picture goes by its
+ * stars, and stays as bright as it is while such a crowd comes and goes.
+ */
 export function shiningIn(
   all: readonly Round[],
   { width, perspective }: Extent,
-): ReadonlyMap<Swarm | CloudSeen, Shining> {
+  date: ExactDate,
+): ReadonlyMap<Swarm | Cloud, Shining> {
   const shining = all.flatMap(({ thing, swarms, clouds }) => {
-    const lies = ({ rule, radius, there }: Swarm | CloudSeen) => ({
+    const lies = ({ rule, radius, there }: Swarm | Cloud) => ({
       law: lawIn(rule.spread),
       radius: radius * width,
       eye: eyeFrom(thing.axes, thing.at, radius, perspective),
@@ -198,7 +205,8 @@ export function shiningIn(
     });
     return [
       ...swarms.map((swarm) => {
-        const [light, { focus, radius }] = [lightIn(swarm.rule), swarm];
+        const { focus, radius } = swarm;
+        const light = areCrowdsRound(swarm.rule) ? undefined : lightIn(swarm.rule);
         const inFocus = focus && {
           focus: { away: focus.away / radius, deep: focus.deep / radius },
           beside: besideOf(swarm.rule.spread),
@@ -208,7 +216,8 @@ export function shiningIn(
       ...clouds.map((cloud) => {
         // The gas of a web is drawn as bright as looks well, and changes the brightness of nothing else.
         const light = cloud.web ? undefined : cloud.rule.light;
-        return [cloud, light && { ...lies(cloud), watts: light.watts, left: 1 }] as const;
+        const goes = isGoing(cloud.rule.there, date);
+        return [cloud, light && { ...lies(cloud), goes, watts: light.watts, left: 1 }] as const;
       }),
     ];
   });
@@ -280,8 +289,11 @@ export function strewnIn(
   extent: Extent,
   exposure: number,
   halves: Halves,
-  /** How bright a swarm is drawn, and how many times brighter than elsewhere its members have to be to be looked for. */
-  light: (swarm: Swarm) => { readonly times: number; readonly held: number },
+  /**
+   * With how many times its own light something is drawn, and how many times brighter than elsewhere the members of a swarm
+   * have to be to be looked for.
+   */
+  light: (one: Swarm | Cloud) => { readonly times: number; readonly held: number },
 ): readonly Strewn[] {
   const { perspective } = extent;
   const inPicture = all.filter(({ thing, radius }) => isInSight(eyeOn(thing, radius, halves, perspective)));
@@ -293,7 +305,10 @@ export function strewnIn(
     });
     return { ...round, swarms };
   });
-  return withCells(sought, extent, exposure, halves);
+  const clouds = kept.map((round) => round.clouds.map((cloud) => ({ ...cloud, lit: light(cloud).times })));
+  return withCells(sought, extent, exposure, halves).map((thing, at) => {
+    return { ...thing, clouds: clouds[at] ?? [] };
+  });
 }
 
 /** Those that there is room for on the chip, from the one that looks the largest on. */
@@ -325,7 +340,7 @@ function withCells(
   { width, perspective }: Extent,
   exposure: number,
   halves: Halves,
-): readonly Strewn[] {
+): readonly Omit<Strewn, 'clouds'>[] {
   const sought = all.map(({ thing, swarms }) => {
     return swarms.map((swarm): Sought => {
       const { rule, radius, rounds, focus } = swarm;
@@ -347,14 +362,14 @@ function withCells(
     const lots = left.reduce((sum, one) => sum + one.lots, 0);
     return hasRoomFor({ cells, lots });
   });
-  return all.map(({ thing, clouds }, one): Strewn => {
+  return all.map(({ thing }, one) => {
     const swarms = (sought[one] ?? []).map((swarmSought): SwarmSeen => {
       const { swarm, from, inSight } = swarmSought;
       const times = Math.min(MOST_CUT, timesAfter(own(swarmSought, steps)));
       const cells = inSight ? membersInSight(swarm.rule, inSight.near, from / Math.sqrt(times)) : [];
       return { ...swarm, faintest: swarm.faintest * times, cells };
     });
-    return { ...thing, swarms, clouds };
+    return { ...thing, swarms };
   });
 }
 
@@ -385,7 +400,7 @@ function isTooThin(
   exposure: number,
 ): boolean {
   const { light, radius } = rule.each;
-  if (!light || !radius || left === 1) return false;
+  if (!light || !radius || left === 1 || areCrowdsRound(rule)) return false;
   const grown = (far * width) / radiusOf(rule.spread);
   const most = Math.max(light.watts.most / radius.most ** 2, light.watts.least / radius.least ** 2);
   return (exposure * left * most * (perspective * CORE) ** 2) / (Math.PI * grown ** 2) < THINNEST;

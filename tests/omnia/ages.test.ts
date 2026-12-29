@@ -1,5 +1,8 @@
 import { describe, expect, test } from 'vitest';
-import { agesOf, ticksOn } from '../../apps/omnia/ages.ts';
+import { agesOf, momentAt, momentsOn, type Tick, ticksOn } from '../../apps/omnia/ages.ts';
+import { whenInWords } from '../../apps/omnia/words.ts';
+import type { TimeEntry } from '../../contract/directory.ts';
+import type { Id } from '../../contract/names.ts';
 import { type Calendar, calendarOf } from '../../contract/time/calendar.ts';
 import {
   addSpan,
@@ -13,7 +16,7 @@ import type { FlowStep } from '../../contract/time/flow.ts';
 import type { LineOfTime } from '../../engine/act/notices.ts';
 import { chances } from '../brain/views.ts';
 
-/* The line of time: where a date stands on it, and which dates it names. */
+/* The line of time: where a date stands on it, what took place on it, and which of that and which dates it names. */
 
 const { value } = calendarOf({ name: 'gregorian', dayZero: '2000-01-01' });
 const CALENDAR = value as Calendar;
@@ -25,12 +28,13 @@ function line(from: ExactDate, notches: readonly (readonly [years: number, aSeco
   const flow = notches.map(
     ([years, aSecond]): FlowStep => ({ date: addSpan(from, inYears(years)), pace: inYears(aSecond) }),
   );
-  return { of: 'block:made/up', from, to: PRESENT, flow };
+  return { of: 'block:made/up', within: ['block:made/all'], from, to: PRESENT, flow };
 }
 
 /** From a nanosecond a second at the Bang to 300 million years a second, as the recipe of the universe has it. */
 const FROM_THE_BANG: LineOfTime = {
   of: 'block:made/all',
+  within: [],
   from: START,
   to: PRESENT,
   flow: [
@@ -48,6 +52,16 @@ const OF_A_PLANET = line(addSpan(PRESENT, inYears(-4.567e9)), [
   [4e9, 5e7],
   [4.5669e9, 1000],
 ]);
+const OF_A_TOWN = line(read('1624-07-02 12:00'), [[0, 4]]);
+/** A week goes by in a second at first, and then a year. */
+const OF_A_HOUSE: LineOfTime = {
+  ...OF_A_TOWN,
+  from: read('1931-05-01 12:00'),
+  flow: [
+    { date: read('1931-05-01 12:00'), pace: { days: 7, nanoseconds: 0 } },
+    { date: read('1932-05-01 12:00'), pace: inYears(1) },
+  ],
+};
 const LINES: readonly (readonly [string, LineOfTime])[] = [
   ['from the Bang', FROM_THE_BANG],
   ['from the first instants after the Bang', FROM_THE_FIRST_INSTANTS],
@@ -103,7 +117,7 @@ test('the first second after the Bang has a good part of its line', () => {
 });
 
 /** A line some 1,160 pixels long. */
-const ON_A_LAPTOP = { apart: 0.11, letter: 0.0047 };
+const ON_A_LAPTOP = { apart: 0.11, letter: 0.0047, mark: 0.0086 };
 
 describe('the dates that a line names', () => {
   test.for([
@@ -143,16 +157,20 @@ describe('the dates that a line names', () => {
       line(read('-0752-04-21 00:00'), [[0, 20]]),
       ['753 BC', 'AD 1', 'AD 500', '1000', '1500', 'Now'],
     ],
+    // Whoever sees years go by reads years, and whoever sees days go by reads the day on which it began.
+    ['of a young town', OF_A_TOWN, ['1624', '1700', '1800', '1850', '1900', '1950', 'Now']],
+    ['of a house', OF_A_HOUSE, ['1 May 1931', '1950', '1975', '2000', 'Now']],
   ] as const)('are its ends and round ones between them: %s', ([, given, words]) => {
-    const ticks = ticksOn(given, agesOf(given), DATED, ON_A_LAPTOP);
+    const { ticks, marks } = ticksOn(given, agesOf(given), DATED, ON_A_LAPTOP);
     expect(ticks.map((tick) => tick.words)).toEqual(words);
+    expect(marks).toEqual([]);
   });
 
   test('stand in their order, each at its own place, and as far apart as they are asked to', () => {
     for (const [, given] of LINES) {
       const ages = agesOf(given);
       for (const apart of [0.05, 0.1, 0.2, 0.5]) {
-        const ticks = ticksOn(given, ages, DATED, { apart, letter: 0 });
+        const { ticks } = ticksOn(given, ages, DATED, { apart, letter: 0, mark: 0 });
         expect([ticks[0]?.share, ticks.at(-1)?.share]).toEqual([0, 1]);
         for (const [at, { share }] of ticks.entries()) {
           const next = ticks[at + 1];
@@ -166,19 +184,193 @@ describe('the dates that a line names', () => {
     for (const [, given] of LINES) {
       const ages = agesOf(given);
       for (const letter of [0.002, 0.005, 0.01]) {
-        const ends = ticksOn(given, ages, DATED, { apart: 0.02, letter }).map(({ share, words }) => {
-          const wide = words.length * letter;
-          const from = share === 0 ? 0 : share === 1 ? 1 - wide : share - wide / 2;
-          return [from, from + wide] as const;
-        });
-        for (const [at, [, end]] of ends.entries()) {
-          const next = ends[at + 1];
-          if (next) expect(next[0] - end).toBeGreaterThan(2 * letter);
-        }
+        const { ticks } = ticksOn(given, ages, DATED, { apart: 0.02, letter, mark: 0 });
+        lieBesideEachOther(ticks, letter);
       }
     }
   });
 });
+
+describe('what took place', () => {
+  const [ALL, PLANET, MOON, STAR]: readonly Id[] = [
+    'block:made/all',
+    'block:made/planet',
+    'block:made/moon',
+    'block:made/star',
+  ];
+  /** The planet goes round the star, and the moon round the planet. */
+  const ofThePlanet: LineOfTime = { ...OF_A_PLANET, of: PLANET as Id, within: [ALL as Id, STAR as Id] };
+  const ages = agesOf(ofThePlanet);
+
+  /** Something that began so many years after the planet did, and went on for so many. */
+  function past(name: string, from: number, given: Partial<TimeEntry> & { years?: number } = {}): TimeEntry {
+    const { years, ...rest } = given;
+    const start = addSpan(OF_A_PLANET.from, inYears(from));
+    const end = addSpan(start, years === undefined ? { days: 0, nanoseconds: 1 } : inYears(years));
+    const doubt = { days: 0, nanoseconds: 0 };
+    return {
+      id: `block:made/${name.toLowerCase().replaceAll(' ', '-')}`,
+      names: [{ name, language: 'en' }],
+      life: { start: { date: start, doubt }, end: { date: end, doubt } },
+      where: 'everywhere',
+      rank: 50,
+      begins: [],
+      ends: [],
+      ...rest,
+    };
+  }
+  /** Something at a thing, with the way that leads to it. */
+  const at = (...way: (Id | undefined)[]): Partial<TimeEntry> => {
+    return { where: { thing: way.at(-1) as Id }, way: way as Id[] };
+  };
+
+  test('is named on the line of what it belongs to', () => {
+    const all = [
+      past('Everywhere', 1e9, { rank: 90 }),
+      past('On its star', 1e9, { ...at(ALL, STAR), rank: 80 }),
+      past('On the planet', 1e9, at(ALL, STAR, PLANET)),
+      past('On its moon', 1e9, { ...at(ALL, STAR, PLANET, MOON), rank: 60 }),
+      past('On another planet', 1e9, at(ALL, STAR, 'block:made/other')),
+      past('At another star', 1e9, at(ALL, 'block:made/other-star')),
+      past('Before the planet', -1e6),
+      past('On its first day', 0, at(ALL, STAR, PLANET)),
+      past('After now', 4.6e9),
+    ];
+    // What took place in the planet or in its moon comes first, however much the rest matters.
+    expect(momentsOn(ofThePlanet, ages, all).map(({ name }) => name)).toEqual([
+      'On its moon',
+      'On the planet',
+      'On its first day',
+      'Everywhere',
+      'On its star',
+    ]);
+    // What took place everywhere took place in the whole.
+    const ofAll: LineOfTime = { ...ofThePlanet, of: ALL as Id, within: [] };
+    expect(
+      momentsOn(ofAll, ages, all)
+        .map(({ name }) => name)
+        .slice(0, 3),
+    ).toEqual(['Everywhere', 'On its star', 'On its moon']);
+  });
+
+  test('stands at its date, or in the middle of the room that it takes', () => {
+    const [short, long, on] = momentsOn(ofThePlanet, ages, [
+      past('A moment', 2e9, { rank: 9 }),
+      past('An age', 2e9, { years: 1e9, rank: 8 }),
+      // What goes on to this day has no end.
+      past('A long age', 2e9, { rank: 7, life: { start: past('', 2e9).life.start } }),
+    ]);
+    const [from, to] = [2e9, 3e9].map((years) => ages.shareOf(addSpan(OF_A_PLANET.from, inYears(years))));
+    expect(short?.share).toBe(from);
+    expect(short?.date).toEqual(addSpan(OF_A_PLANET.from, inYears(2e9)));
+    expect(long?.share).toBeCloseTo(((from as number) + (to as number)) / 2, 12);
+    expect(on?.share).toBeCloseTo(((from as number) + 1) / 2, 12);
+    for (const moment of [long, on]) {
+      expect(ages.shareOf(moment?.date as ExactDate)).toBeCloseTo(moment?.share as number, 8);
+    }
+  });
+
+  test('is told of while it goes on, and for 3 seconds of watching at the least', () => {
+    const moments = momentsOn(ofThePlanet, ages, [
+      past('An age', 1e9, { years: 2e9 }),
+      past('A moment in it', 2e9),
+      past('Another age', 1e9, { years: 1e9 }),
+    ]);
+    const told = (years: number, seconds = 0) => {
+      const share = ages.shareOf(addSpan(OF_A_PLANET.from, inYears(years))) + seconds / ages.seconds;
+      return momentAt(moments, share)?.name;
+    };
+    expect(told(9e8)).toBeUndefined();
+    // Two began at once. The longer one goes on to be told of, so that the words do not change halfway.
+    expect(told(1e9)).toBe('An age');
+    expect(told(1.99e9)).toBe('An age');
+    expect([told(2e9), told(2e9, 2.9), told(2e9, 3.1)]).toEqual([
+      'A moment in it',
+      'A moment in it',
+      'An age',
+    ]);
+    expect(told(3.01e9)).toBeUndefined();
+  });
+
+  test('has no name at the end of the line, where time stands still for as long as somebody looks', () => {
+    const moments = momentsOn(ofThePlanet, ages, [
+      past('Still going on', 4e9, { life: { start: past('', 4e9).life.start } }),
+      past('Only just over', 4.5669999e9),
+    ]);
+    expect(moments.map(({ name }) => name).toSorted()).toEqual(['Only just over', 'Still going on']);
+    expect(momentAt(moments, 1 - 1e-9)?.name).toBe('Only just over');
+    expect(momentAt(moments, 1)).toBeUndefined();
+  });
+
+  test('comes before round dates, the most important first, and what has no room is a mark', () => {
+    const happened = [
+      past('The planet forms', 0, { rank: 90 }),
+      past('Close to that', 2.4e9, { rank: 60 }),
+      past('The great one', 2.2e9, { rank: 80 }),
+      past('Upon it', 2.2001e9, { rank: 70 }),
+      past('Far from all', 4.45e9, { rank: 10 }),
+    ];
+    const { ticks, marks } = ticksOn(
+      ofThePlanet,
+      ages,
+      DATED,
+      ON_A_LAPTOP,
+      momentsOn(ofThePlanet, ages, happened),
+    );
+    expect(ticks.map(({ words, moment }) => [words, moment !== undefined])).toEqual([
+      ['The planet forms', true],
+      ['The great one', true],
+      ['Far from all', true],
+      ['100,000 years ago', false],
+      ['Now', false],
+    ]);
+    // Two marks would lie over each other, so only the first of what lies there has one.
+    expect(marks.map(({ name }) => name)).toEqual(['Close to that']);
+  });
+
+  test('leaves no words over others, and no mark on another, wherever it lies', () => {
+    const lots = chances(402n);
+    for (let round = 0; round < 60; round += 1) {
+      const happened = Array.from({ length: 30 }, (_, at) =>
+        past(`Moment ${'m'.repeat(at % 12)}`, lots.between(0, 4.56e9), { rank: lots.between(0, 100) }),
+      );
+      const moments = momentsOn(ofThePlanet, ages, happened);
+      const letter = 0.0047;
+      const { ticks, marks } = ticksOn(
+        ofThePlanet,
+        ages,
+        DATED,
+        { apart: 0.05, letter, mark: 0.01 },
+        moments,
+      );
+      lieBesideEachOther(ticks, letter);
+      expect(ticks[0]?.words).toBe(whenInWords(OF_A_PLANET.from, DATED.release, CALENDAR));
+      const places = [...ticks, ...marks].map(({ share }) => share).toSorted((a, b) => a - b);
+      for (const [at, place] of places.entries()) {
+        if (at > 0) expect(place - (places[at - 1] as number)).toBeGreaterThanOrEqual(0.01);
+      }
+      // Whatever got neither lies upon something that got one, and the first of all has its name on the line.
+      const shown = new Set([...ticks.flatMap(({ moment }) => moment ?? []), ...marks]);
+      for (const moment of moments) {
+        const nearest = Math.min(...places.map((place) => Math.abs(place - moment.share)));
+        expect(shown.has(moment) || nearest < 0.01).toBe(true);
+      }
+    }
+  });
+});
+
+/** Whether the words of ticks lie beside each other, with room for two letters between them. */
+function lieBesideEachOther(ticks: readonly Tick[], letter: number): void {
+  const ends = ticks.map(({ share, words }) => {
+    const wide = words.length * letter;
+    const from = share === 0 ? 0 : share === 1 ? 1 - wide : share - wide / 2;
+    return [from, from + wide] as const;
+  });
+  for (const [at, [, end]] of ends.entries()) {
+    const next = ends[at + 1];
+    if (next) expect(next[0] - end).toBeGreaterThan(2 * letter);
+  }
+}
 
 /** How many seconds of watching lie between two dates, summed over many small steps of the flow. */
 function watched({ flow }: LineOfTime, from: ExactDate, to: ExactDate): number {

@@ -4,6 +4,7 @@ import {
   MOST_ROWS,
   type OpenSpecimen,
   type PieceOnPage,
+  type SpecimenOnPage,
 } from '../../../contract/specimen-page.ts';
 import { piecesOfMatter } from '../../../kit/looks/matter/matter.ts';
 import { NOISE } from '../../../kit/shaders/pieces.ts';
@@ -146,7 +147,7 @@ export async function buildSpecimenStage(
   const matter = [own('bricks', bricksCode), NOISE, ...piecesOfMatter()];
   const [formShader, clearShader, darkShader, lightShader, dotShader, shownShader] = await Promise.all([
     shaderOf(FORMS, EVERYWHERE, LAMP, ...matter),
-    shaderOf(own('clear', clearCode), FORMS, LAMP, ...matter),
+    shaderOf(own('clear', clearCode), FORMS, EVERYWHERE, LAMP, ...matter),
     shaderOf(own('dark', darkCode), EVERYWHERE),
     shaderOf(own('light', lightCode), EVERYWHERE, LAMP),
     shaderOf(own('dots', dotsCode)),
@@ -225,6 +226,7 @@ export async function buildSpecimenStage(
     dotPipeline,
     darkPipeline,
     evenPipeline,
+    bedPipeline,
     lightPipeline,
     lightOverPipeline,
     softPipeline,
@@ -275,6 +277,13 @@ export async function buildSpecimenStage(
     }),
     everywhere('dark', darkShader, 'dark', [wide]),
     everywhere('even', darkShader, 'even', [wide]),
+    device.createRenderPipelineAsync({
+      label: 'specimen: bed',
+      layout: layoutOf(pictureLayout, matterLayout),
+      vertex: { module: formShader, entryPoint: 'laid_out' },
+      fragment: { module: formShader, entryPoint: 'bedded', targets: [{ format: 'r32uint' }] },
+      depthStencil,
+    }),
     everywhere('light', lightShader, 'light', [wide, { format: 'r16float' }]),
     everywhere('light over', lightShader, 'light_over', [
       { ...wide, blend: OVER },
@@ -375,6 +384,8 @@ export async function buildSpecimenStage(
 
   const held = new Map<PageName, Held>();
   let shown: readonly Shown[] = [];
+  /** The surface that the first sample is cut from, while it goes on round it: of which form it has its look, if of any. */
+  let bed: { readonly like?: SpecimenOnPage['cutOut'] } | undefined;
   let drawn: Size = { width: 1, height: 1 };
 
   type Groups = keyof Now['groups'];
@@ -446,6 +457,10 @@ export async function buildSpecimenStage(
           pass.setBindGroup(0, eye);
           pass.setBindGroup(1, matterGroup);
           drawPieces(pass, place, isSolid);
+          if (isInner || !bed) return;
+          const [piece, form] = bed.like ?? [0, 0];
+          pass.setPipeline(bedPipeline);
+          pass.draw(3, 1, 0, firstOf(place, piece) + form);
         },
       },
       {
@@ -592,8 +607,11 @@ export async function buildSpecimenStage(
       const { opening, perspective, lamp } = plan;
       // Where the outer one of two is not held yet, the inner one is not cut from anything either.
       const cut = shown[0]?.seen === plan.samples[0] ? plan.cut : undefined;
+      const like = shown[0]?.held.entry.cutOut;
+      bed = cut?.sunk === undefined ? undefined : { ...(like && { like }) };
       const numbers = { ...drawn, perspective, beat, lamp, opening, cut };
-      pictures.write(eyeSlot, pictureNumbers(numbers));
+      const looks = like ? 'as the block' : 'plain';
+      pictures.write(eyeSlot, pictureNumbers({ ...numbers, bed: bed && looks }));
       pictures.write(lampSlot, lampNumbers(numbers, SHADE_PIXELS));
       const [outer, inner] = shown.map(({ held, seen }) => fillingOf(held, seen));
       if (!outer) return;

@@ -2,7 +2,8 @@ import { type Checked, shown } from './checked.ts';
 import type { AddressOf, Entries } from './directory.ts';
 import { gridsIn, LOOK_PIXELS } from './grids.ts';
 import { fromGuesses, NUMBERS_IN_HEIGHTS } from './heights.ts';
-import { type Stays, staysIn } from './lives.ts';
+import { type LivesEntry, type Stays, staysIn } from './lives.ts';
+import { asRows, fromRows, type LivesInRows } from './lives-rows.ts';
 import type { LayerOutlines } from './outlines.ts';
 import type { Child, LookEntry } from './outside.ts';
 import {
@@ -15,6 +16,7 @@ import {
   nameAt,
   type OutlinesHeader,
   type OutsidesHeader,
+  type PageAddress,
   type PageName,
   type PictureHeader,
   type SpecimenHeader,
@@ -34,8 +36,8 @@ import { TILE_PIXELS } from './tiles.ts';
  * | 4 bytes | How many bytes the head takes, the lowest byte first |
  * | the head | What the page is, in JSON |
  * | 4 bytes | How many bytes the list takes |
- * | the list | The entries, as a list in JSON. A tile has none, and nor have heights, a picture and a page of stays |
- * | the rest | The grids of distances of a tile, of outsides and of coarse looks, one after another. Or the heights of a tile, or its picture. Or the stays with their dates. Or the rows of a specimen |
+ * | the list | The entries, as a list in JSON. A tile has none, and nor have heights, a picture and a page of stays. What stands in a tile is written as `asRows` gives it |
+ * | the rest | The grids of distances of a tile, of outsides and of coarse looks, one after another. Or the heights of a tile, or its picture with what changes in it. Or the stays with their dates. Or the rows of a specimen |
  *
  * The first two never change, in any version of the contract, because the head is where a page says which version it is.
  *
@@ -62,13 +64,18 @@ export type Content =
   | { readonly header: StaysHeader; readonly stays: Stays }
   | { readonly header: SpecimenHeader; readonly specimen: OpenSpecimen };
 
-/** Lays out a page. Grids are written as `asDifferences` gives them, stays as `asColumns` does, and a picture as `asFolded`. */
+/** Lays out a page. Grids are written as `asDifferences` gives them, stays as `asColumns` does, and a picture as `asFolded` and `timesAsFolded`. */
 export function layOut(
   head: object,
   entries: readonly unknown[],
   rest: readonly Uint8Array[] = [],
 ): Uint8Array<ArrayBuffer> {
   return joined([sized(head), listOf(entries), ...rest]);
+}
+
+/** The entries of a page of the directory as its file holds them. `directoryIn` reads them back. */
+export function asWritten({ holds }: PageAddress, entries: readonly unknown[]): readonly unknown[] {
+  return holds === 'lives' ? (entries as readonly LivesEntry[]).map(asRows) : entries;
 }
 
 /** The list of a page with the grids after it, which is what the hash in the head of a directory page is made from. */
@@ -158,7 +165,9 @@ export async function directoryIn<Sort extends keyof Entries>(
     return { fault: `The page of the directory for ${shown(address)} was cut short, or changed. Ask again.` };
   }
   // The hash says that this is the list that the cook wrote, and the cook writes no other form in this version.
-  return { value: JSON.parse(textOf(list)) as readonly Entries[Sort][] };
+  const entries: unknown = JSON.parse(textOf(list));
+  const read = address.holds === 'lives' ? (entries as readonly LivesInRows[]).map(fromRows) : entries;
+  return { value: read as readonly Entries[Sort][] };
 }
 
 interface Opened<Header> {

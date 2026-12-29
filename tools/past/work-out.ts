@@ -5,7 +5,7 @@ import { type Reader, read } from '../../contract/reading.ts';
 import { areaOf } from './cells.ts';
 import { type Box, type Building, type Region, region, square, ways } from './facts.ts';
 import { habits } from './habits.ts';
-import { meets, Past, ROOM } from './past.ts';
+import { meets, Past, ROOM, RULES } from './past.ts';
 
 /*
  * Works out the past of a region:
@@ -87,6 +87,7 @@ function workOut({ facts, habits: file, out, part, parts }: Work): void {
       name: place.name,
       box: place.box,
       square: place.square,
+      rules: RULES,
       today: place.today,
       coarse: sheet(cells),
       fine: sheet(dates.cells),

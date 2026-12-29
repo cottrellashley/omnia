@@ -23,7 +23,7 @@ import { seenFromAbove } from './straight.ts';
 
 export const WINDOW = { width: 400, height: 300 };
 /** So many metres the short side shows. */
-const WIDTH = 90;
+export const WIDTH = 90;
 /** The eye leans back as far as it does in a picture of a quarter of that. */
 const LEANS = { from: WIDTH / 2, to: WIDTH / 4 };
 
@@ -46,7 +46,7 @@ export class TownFromAbove {
     browser: PinnedBrowser,
     changed: (world: World) => World = (world) => world,
   ): Promise<TownFromAbove> {
-    const whole = await cooked(changed(seenFromAbove(coarser(tinyWorld('one'), 16), WIDTH, LEANS)));
+    const whole = await cooked(changed(seenFromAbove(townToDraw(), WIDTH, LEANS)));
     return new TownFromAbove(whole, await openDrawing(browser, whole, WINDOW));
   }
 
@@ -77,6 +77,13 @@ export class TownFromAbove {
     return dates.reduce((best, date) => (shadowAt(date) < shadowAt(best) ? date : best));
   }
 
+  /** The same day by the hour that has the lamp furthest below the town. */
+  midnightOf(day: number, place: Offset): ExactDate {
+    const dates = Array.from({ length: 24 }, (_, hour) => ({ day, nanoseconds: hour * 3.6e12 }));
+    const riseAt = (date: ExactDate) => riseOf(this.planAt(place, date));
+    return dates.reduce((best, date) => (riseAt(date) < riseAt(best) ? date : best));
+  }
+
   async pictureOf(plan: Plan): Promise<Picture> {
     await this.#drawn.draw(plan);
     expect(this.#drawn.faults).toEqual([]);
@@ -84,10 +91,21 @@ export class TownFromAbove {
   }
 }
 
+/** Tiny world one with little of all that lies round its town, so that it is quick to cook. */
+export function townToDraw(): World {
+  return coarser(tinyWorld('one'), 16);
+}
+
 /** How long the shadow of something is that is 1 m high. By night it goes on without an end. */
 export function shadowOf({ lamps }: Plan): number {
   const [x, y, z] = lamps[0]?.at ?? [0, 0, 0];
   return z > 0 ? Math.hypot(x, y) / z : Number.POSITIVE_INFINITY;
+}
+
+/** How high the lamp stands over the middle of a picture that looks straight down, as the sine of its height. */
+export function riseOf({ lamps }: Plan): number {
+  const at = lamps[0]?.at ?? [0, 0, -1];
+  return at[2] / Math.hypot(...at);
 }
 
 /** Every pixel by where it lies on the ground, in a picture that looks at this place. */

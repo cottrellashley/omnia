@@ -11,6 +11,8 @@ import type { Hand } from './hand.ts';
 export interface Glide {
   /** How wide the view is once the zoom has come to its end. */
   readonly width?: number;
+  /** The spot of the picture at which that is asked for, where it is not the middle. */
+  readonly at?: Hand;
   /** So far a hand would still have to go for what is left of the turn. */
   readonly turn?: Hand;
 }
@@ -30,12 +32,12 @@ const { percent, afterSeconds, lastPercent } = limits.pictures.glide;
 const LAST = lastPercent / 100;
 
 /** What a picture that lasts for so many seconds does of a glide, in a view of some width. */
-export function glideOn({ width: to, turn }: Glide, width: number, seconds: number): Gliding {
+export function glideOn({ width: to, at, turn }: Glide, width: number, seconds: number): Gliding {
   const left = (1 - percent / 100) ** (seconds / afterSeconds);
   const doneAt = to === undefined || Math.abs(Math.log(to / width)) * left <= LAST;
   const isTurned = !turn || Math.hypot(...turn) * left <= LAST;
   const rest: Glide = {
-    ...(!doneAt && { width: to }),
+    ...(!doneAt && { width: to, ...(at && { at }) }),
     ...(!isTurned && { turn: [turn[0] * left, turn[1] * left] }),
   };
   return {
@@ -45,9 +47,12 @@ export function glideOn({ width: to, turn }: Glide, width: number, seconds: numb
   };
 }
 
-/** A glide after a hand has asked for another zoom, which makes the picture so many times as wide. */
-export function zoomOn({ width: to, ...rest }: Glide, width: number, times: number): Glide {
-  return { ...rest, width: (to ?? width) * times };
+/**
+ * A glide after a hand has asked for another zoom, which makes the picture so many times as wide. All that is still to go is
+ * for the spot at which the last one was asked for.
+ */
+export function zoomOn({ width: to, at: _, ...rest }: Glide, width: number, times: number, at?: Hand): Glide {
+  return { ...rest, width: (to ?? width) * times, ...(at && { at }) };
 }
 
 /** A glide after a hand has gone further over the picture. */

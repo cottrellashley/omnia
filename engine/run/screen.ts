@@ -2,6 +2,7 @@ import type { Theme } from '../../contract/theme.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import type { Size } from '../act/threads.ts';
 import { buildDrawing, type Held, type Pools } from '../draw/draw.ts';
+import type { Loops } from '../draw/loops.ts';
 import type { Chip } from '../gpu/chip.ts';
 import { unlessLost } from '../gpu/keep.ts';
 import type { PictureTimes } from '../gpu/timers.ts';
@@ -25,6 +26,8 @@ export interface Screen {
   draw(plan: Plan, held: Held, theme: Theme, follows?: boolean): void;
   /** Whether the last picture took something over from the one before. At rest it has to be drawn anew. */
   readonly leansBack: boolean;
+  /** How the last picture goes on moving on the beat, or nothing where all of it stands still. */
+  readonly loops?: Loops | undefined;
   /** Whether all is built that a plan asks for. Once it is, a picture that lacked something has to be drawn anew. */
   canDraw(plan: Plan): boolean;
   /** Told that a picture may soon come to a sample of matter. What draws those is built only then. */
@@ -49,11 +52,12 @@ export async function openScreen(chip: Chip, canvas: HTMLCanvasElement | Offscre
   const format = navigator.gpu.getPreferredCanvasFormat();
   context.configure({ device: chip.device, format, viewFormats: [shownAs(format)], alphaMode: 'opaque' });
   const ease = makeEase();
-  let last = 0;
+  let last = { pixels: 0, isUnderWay: false };
   const drawnAt = (size: Size, isMoving = false) => {
     const best = within(MOST_PIXELS, size);
     return isMoving ? within(ease.pixelsOf(best.across * best.down), best) : best;
   };
+  const queue = queueOn(chip);
   const clock = clockFor(chip, (lasted, pixels) => ease.took(lasted, pixels, performance.now()));
   const first = drawnAt({ across: canvas.width, down: canvas.height });
   const drawing = await buildDrawing(chip, {
@@ -74,13 +78,16 @@ export async function openScreen(chip: Chip, canvas: HTMLCanvasElement | Offscre
     pools: drawing.pools,
     drawnAt,
     get often() {
-      return ease.oftenFor(last);
+      return last.isUnderWay ? ease.often : ease.oftenAtRest;
     },
     late: () => ease.late(performance.now()),
     canDraw: drawing.canDraw,
     prepareForSamples() {
       if (!isPreparing) void unlessLost(chip, drawing.prepareForSamples());
       isPreparing = true;
+    },
+    get loops() {
+      return drawing.loops;
     },
     get isWhole() {
       return drawing.isWhole;
@@ -91,15 +98,39 @@ export async function openScreen(chip: Chip, canvas: HTMLCanvasElement | Offscre
     get leansBack() {
       return drawing.leansBack;
     },
-    draw(plan, held, theme, follows) {
+    draw(plan, held, theme, follows = false) {
       const { across, down } = plan.window;
       // A canvas is wiped when it is given a size. The picture that follows fills it again before anybody sees that.
       if (canvas.width !== across) canvas.width = across;
       if (canvas.height !== down) canvas.height = down;
       drawing.draw(plan, held, context.getCurrentTexture(), theme, follows);
       const { quality } = plan.window;
-      last = quality.across * quality.down;
-      clock.drew(last);
+      const pixels = quality.across * quality.down;
+      const counts = follows && last.isUnderWay;
+      // While nothing moves, a chip slows down to save power. It then takes several times as long for a picture, and also for
+      // the first one of a move. That says nothing of how long the next one will take.
+      if (counts) ease.queued(queue.waiting, performance.now());
+      else if (!follows) ease.queuedAtRest(queue.waiting);
+      queue.add();
+      clock.drew(pixels, counts);
+      last = { pixels, isUnderWay: follows };
+    },
+  };
+}
+
+/** The pictures that were handed over to a chip and that it is not done with. */
+function queueOn({ device }: Chip): { readonly waiting: number; add(): void } {
+  let waiting = 0;
+  const done = () => {
+    waiting -= 1;
+  };
+  return {
+    get waiting() {
+      return waiting;
+    },
+    add() {
+      waiting += 1;
+      device.queue.onSubmittedWorkDone().then(done, done);
     },
   };
 }
@@ -107,8 +138,8 @@ export async function openScreen(chip: Chip, canvas: HTMLCanvasElement | Offscre
 /** Says how long the chip took for each picture, and how many pixels that one had. Nothing waits for it. */
 interface Clock {
   readonly tell: (times: PictureTimes) => void;
-  /** Called after each picture that was handed over. */
-  drew(pixels: number): void;
+  /** Called after each picture that was handed over. `counts` says whether its time says anything of the chip. */
+  drew(pixels: number, counts: boolean): void;
 }
 
 /** So many pictures are remembered until their times come. A picture whose time never comes is forgotten. */
@@ -124,15 +155,15 @@ function clockFor({ about, device }: Chip, took: (lasted: number, pixels: number
       pixelsOf.delete(picture);
       if (pixels !== undefined) took(whole, pixels);
     },
-    drew(pixels) {
+    drew(pixels, counts) {
       count += 1;
       if (about.hasTimer) {
-        pixelsOf.set(count, pixels);
+        if (counts) pixelsOf.set(count, pixels);
         pixelsOf.delete(count - REMEMBERED);
         return;
       }
       // Without a timer it is the time until the chip says that it is done. That is a little too long.
-      if (isUnderWay) return;
+      if (isUnderWay || !counts) return;
       isUnderWay = true;
       const from = performance.now();
       const done = () => {

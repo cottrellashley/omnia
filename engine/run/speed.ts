@@ -1,5 +1,6 @@
 import { AT_REST, type Going } from '../brain/ahead.ts';
 import type { Hand } from '../brain/hand.ts';
+import type { Aim } from '../brain/pointer.ts';
 
 /** So far back the speed of a view is looked for, in ms. A hand goes by steps, and some pictures lie between two of them. */
 const LATELY = 150;
@@ -8,6 +9,8 @@ interface Step {
   readonly at: number;
   readonly zoom: number;
   readonly hand: Hand;
+  /** What the zoom is for, where that is not the middle. */
+  readonly aim?: Aim;
 }
 
 const NO_HAND: Hand = [0, 0];
@@ -17,8 +20,8 @@ export class Speed {
   #steps: Step[] = [];
 
   /** A zoom from one width to another. */
-  zoomed(at: number, from: number, to: number): void {
-    this.#steps.push({ at, zoom: Math.log10(to / from), hand: NO_HAND });
+  zoomed(at: number, from: number, to: number, aim?: Aim): void {
+    this.#steps.push({ at, zoom: Math.log10(to / from), hand: NO_HAND, ...(aim && { aim }) });
   }
 
   turned(at: number, hand: Hand): void {
@@ -36,9 +39,11 @@ export class Speed {
     const aSecond = (of: (step: Step) => number) => {
       return (1000 / LATELY) * this.#steps.reduce((sum, step) => sum + of(step), 0);
     };
+    const { aim } = this.#steps.findLast(({ zoom }) => zoom !== 0) ?? {};
     return {
       zoom: aSecond(({ zoom }) => zoom),
       hand: [aSecond(({ hand }) => hand[0]), aSecond(({ hand }) => hand[1])],
+      ...(aim && { aim }),
     };
   }
 }

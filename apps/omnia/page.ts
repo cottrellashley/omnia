@@ -5,6 +5,7 @@ import { openEngine } from '../../engine/act/engine.ts';
 import type { Notice, Shown } from '../../engine/act/notices.ts';
 import { addressOf, askedFor, keepAddress } from './address.ts';
 import { byId } from './by-id.ts';
+import { goalOfClick, goalOfTwoClicks } from './clicks.ts';
 import { type Ends, stopOrGoOnFrom } from './ends.ts';
 import { makeFoot } from './foot.ts';
 import { followHands } from './hand.ts';
@@ -39,7 +40,13 @@ let theme = asked.theme ?? keptTheme();
 const release = new URL(at, location.href).href;
 const place = byId('place');
 byId('unstarted').remove();
-const engine = openEngine(place, { release, theme, ...(linked && { view: linked }) });
+const wantsLessMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const engine = openEngine(place, {
+  release,
+  theme,
+  isStill: wantsLessMotion,
+  ...(linked && { view: linked }),
+});
 const act = (action: Action) => engine.act(action);
 const paint = (chosen: Theme) => {
   theme = chosen;
@@ -93,13 +100,21 @@ followHands(place, {
   stopOrGoOn,
   pointAt: names.pointAt,
   click(x, y) {
-    const pick = names.hitAt(x, y) ?? 'nothing';
+    const thing = names.hitAt(x, y);
+    const pick = thing ?? 'nothing';
     if (pick !== (last?.view.picked ?? 'nothing')) act({ pick });
+    const goal = thing === undefined && last && goalOfClick(last, names.spotAt(x, y));
+    if (goal) act({ fly: goal });
+    return thing !== undefined || Boolean(goal);
   },
   doubleClick(x, y) {
     const to = names.hitAt(x, y);
-    if (to !== undefined) act({ fly: { to } });
+    const goal = to === undefined ? last && goalOfTwoClicks(last, names.spotAt(x, y)) : { to };
+    if (goal) act({ fly: goal });
+    // Where the first of the two leads closer, the view is on its way there.
+    return true;
   },
+  spotAt: names.spotAt,
   flyOrLetGo(what) {
     const picked = last?.view.picked;
     if (picked !== undefined) act(what === 'fly' ? { fly: { to: picked } } : { pick: 'nothing' });
@@ -113,7 +128,8 @@ function hear(notice: Notice): void {
     panel.opened(opened);
     ruler.opened(opened.ruler);
     foot.opened({ release: opened, calendar: calendarIn(opened) });
-  } else if ('refused' in notice) panel.refused(notice);
+  } else if ('happened' in notice) foot.happened(notice.happened);
+  else if ('refused' in notice) panel.refused(notice);
   else if ('chip' in notice) panel.chip(notice);
   else if ('line' in notice) panel.line(notice);
   else if ('broken' in notice) panel.broken(notice.broken);

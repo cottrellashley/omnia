@@ -15,11 +15,13 @@ import limits from '../../limits/limits.json' with { type: 'json' };
 import type { Known } from '../plan/known.ts';
 import type { Lamp, Need, RestsOn, Spot } from '../plan/plan.ts';
 import type { SamplesSeen } from '../plan/samples.ts';
+import type { ThrownBack } from '../plan/shapes.ts';
 import { ballAt } from './balls.ts';
 import type { Fixed } from './fixed.ts';
 import type { Hand } from './hand.ts';
 import {
   type FromSide,
+  ledInto,
   liesIn,
   samplesIn,
   stepsAt,
@@ -222,6 +224,8 @@ interface Lies {
   readonly compass?: Axes | undefined;
   /** The way out of that surface, along those. */
   readonly out?: Vector;
+  /** The colour of that surface, where it is known. */
+  readonly colour?: ThrownBack | undefined;
 }
 
 /** What the picture is about leads down where it says what it is made of. Else that does which lies under the middle. */
@@ -245,7 +249,7 @@ function leadIn(stand: Stand, date: ExactDate, under: PictureOver['under']): Lea
   const lies = (): Lies | undefined => {
     if (!met) return undefined;
     const compass = compassSeen(ground, met.place, date);
-    return { middle: [0, 0, met.nearer], compass, out: into(compass, met.out) };
+    return { middle: [0, 0, met.nearer], compass, out: into(compass, met.out), colour: met.colour };
   };
   return { of: met, isClose: true, lies, restsOn, needs };
 }
@@ -281,7 +285,7 @@ function wayFrom({ state }: Substance, ways: readonly WayDown[]): WayDown | unde
 /** How a picture sees what leads down in it. It gives nothing where that lies behind the eye. */
 function seenFrom(
   stand: Stand,
-  { middle, compass, out }: Lies,
+  { middle, compass, out, colour }: Lies,
   { angles }: View,
   window: Window,
   share: number,
@@ -307,7 +311,7 @@ function seenFrom(
     share: seen.share * facing(out, outside.side),
     lies: liesIn(out),
     side: angles.sample ?? leaningBack(outside.side),
-    outside: { ...outside, ...(lamp && { lamp }) },
+    outside: { ...outside, ...(lamp && { lamp }), ...(colour && { colour }) },
   };
 }
 
@@ -370,6 +374,23 @@ function lampAt(place: Spot, [brightest]: readonly Lamp[]): Spot | undefined {
   if (!brightest) return undefined;
   const way = minus(brightest.at, place);
   return times(1 / lengthOf(way), way);
+}
+
+/** How far a zoom leads into the sample that a picture has come to, from 0 up to 1. A sample that is out of sight leads nobody. */
+export function leadsInto(
+  known: Known,
+  view: View,
+  window: Window,
+  { ways, under }: Pick<PictureOver, 'ways' | 'under'>,
+): number {
+  const { stand } = waysDown(ways).find(({ share }) => share > 0) ?? {};
+  const lead = stand && leadIn(stand, view.date, under);
+  const states = lead?.of && lead.isClose && known.material(lead.of.material);
+  const way = lead?.of && states ? wayFrom(lead.of, states) : undefined;
+  const gone = way ? ledInto(way.steps, view.width) : 0;
+  const lies = gone > 0 ? lead?.lies() : undefined;
+  const seen = stand && lies && seenFrom(stand, lies, view, window, 1, () => []);
+  return seen ? gone * (seen.share ?? 1) : 0;
 }
 
 /**

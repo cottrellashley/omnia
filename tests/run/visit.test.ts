@@ -310,6 +310,7 @@ const PLAIN: Moves = {
   widened: (view) => ({ view }),
   riding: () => undefined,
   steppedIn: (view, width) => ({ view: { ...view, width }, times: 1 }),
+  zoomedAt: () => undefined,
   flightTo: () => undefined,
   flownOn: () => undefined,
   flightAtPace: () => undefined,

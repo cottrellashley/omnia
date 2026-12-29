@@ -1,7 +1,7 @@
 import type { Happening } from './happenings.ts';
 import type { LivesEntry } from './lives.ts';
 import type { Id } from './names.ts';
-import type { Cut, CutStart, Outside } from './outside.ts';
+import type { BySpot, Cut, CutStart, Outside } from './outside.ts';
 import { count, type PageAddress, type PageLink, pageName } from './pages.ts';
 import { NO_PLATE } from './places.ts';
 import {
@@ -119,7 +119,13 @@ export interface Piece<Entry, Key> {
 }
 
 /** A happening in the index of times, which goes by the date on which it starts. */
-export type TimeEntry = Omit<Happening, 'effects' | 'evidence' | 'account'>;
+export interface TimeEntry extends Omit<Happening, 'effects' | 'evidence' | 'account'> {
+  /**
+   * What it took place in: every thing from the root of the tree down to the one that it names. So whoever has the way to
+   * a thing can say which happenings belong to its life. Left out where it took place everywhere.
+   */
+  readonly way?: readonly Id[];
+}
 
 /** A name in the index of names, which goes by the letters that a person would type. */
 export interface NameEntry extends NameByDate {
@@ -176,7 +182,11 @@ const isTrue: Reader<true> = (given) => {
   return given.value === true ? true : refuse(given, 'Give true, or leave it out.');
 };
 
-const start = { from: exactDate, blends: optional(isTrue) };
+const start = {
+  from: exactDate,
+  blends: optional(isTrue),
+  bySpot: optional(record<BySpot>({ since: exactDate, coarser: optional(count) })),
+};
 
 export const tileEntry: Reader<TileEntry> = andThen(
   record<TileEntry>({

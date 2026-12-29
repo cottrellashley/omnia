@@ -11,6 +11,7 @@ import { nearTo } from './circles.ts';
 import { linksAt } from './cuts.ts';
 import { type Directory, directoryOf, type Said, type Says, saysOfPicture } from './entries.ts';
 import { paceOf } from './flow.ts';
+import type { BallSeen } from './globe.ts';
 import { type Hand, turnBy } from './hand.ts';
 import { nextLands } from './land-ahead.ts';
 import { isPicture, type LayerShown, sheetsShown } from './layers.ts';
@@ -20,6 +21,7 @@ import { nextTiles, type Picture, STEP } from './order.ts';
 import { atLevelInTime, type LayerSaid, levelsInTime } from './pace.ts';
 import { placesAhead } from './places.ts';
 import { outlookOf } from './plan.ts';
+import { type Aim, zoomedAt } from './pointer.ts';
 import { levelThatFits, searchOn } from './sharpness.ts';
 import { areFew, tilesDownTo } from './tiles.ts';
 import { runTo } from './time.ts';
@@ -38,6 +40,8 @@ export interface Going {
   readonly zoom: number;
   /** How far the hand goes in a second. */
   readonly hand: Hand;
+  /** What the zoom is for, where that is not the middle of the picture. */
+  readonly aim?: Aim;
 }
 
 export const AT_REST: Going = { zoom: 0, hand: [0, 0] };
@@ -56,11 +60,19 @@ export interface Ahead {
  * stands still stays the same one, and so does one of which it is not known yet what it is about, because no move of it is
  * made before that.
  */
-export function viewAfter(known: Known, view: View, window: Window, { zoom, hand }: Going, ms: number): View {
+export function viewAfter(
+  known: Known,
+  view: View,
+  window: Window,
+  { zoom, hand, aim }: Going,
+  ms: number,
+): View {
   const run = { from: view.date, pictures: Math.round(ms), aSecond: 1000 };
   const ran = runTo(known, view, run)?.view ?? view;
   const later = ran === view ? view : (widened(known, ran, view.date)?.view ?? ran);
-  const wide = (zoom !== 0 && zoomTo(known, later, later.width * 10 ** ((zoom * ms) / 1000))) || later;
+  const width = later.width * 10 ** ((zoom * ms) / 1000);
+  const aimed = zoom !== 0 && aim ? zoomedAt(known, later, width, window, aim)?.view : undefined;
+  const wide = aimed ?? ((zoom !== 0 && zoomTo(known, later, width)) || later);
   const [right, up] = [(hand[0] * ms) / 1000, (hand[1] * ms) / 1000];
   return right === 0 && up === 0 ? wide : turnBy(known, wide, window, [right, up]);
 }
@@ -97,7 +109,9 @@ function* pagesAhead(
 ): Generator<Need | 'pause', void> {
   const outlook = outlooksOn(known, window);
   const first = viewAfter(known, view, window, going, wait);
-  const after = keptBy((ms: number) => outlook(viewAfter(known, view, window, going, wait + ms)));
+  const after = keptBy((ms: number) => {
+    return outlook(ms === 0 ? first : viewAfter(known, view, window, going, wait + ms));
+  });
   const wider = keptBy((times: number) => outlook(zoomTo(known, first, view.width * times) ?? first));
 
   const soon = [after(0), after(STEP), after(2 * STEP)];
@@ -203,10 +217,10 @@ function outlooksOn(known: Known, window: Window): (view: View) => Outlook {
     });
   }
 
-  return keptBy((view: View): Outlook => {
+  /** What the tiles need to know of a picture, and nobody else. It takes the longest. */
+  function sheetsOf(view: View, balls: readonly BallSeen[]): readonly Sheet[] {
     const { date } = view;
     const pace = paceOf(known, view);
-    const { balls, grounds: near, needs, besides } = outlookOf(known, view, window);
     const grounds = balls.map((ball) => ({ ball, shown: sheetsShown(ball, view) }));
     const read = grounds.flatMap(({ ball, shown }) => {
       if (shown.length === 0) return [];
@@ -238,7 +252,7 @@ function outlooksOn(known: Known, window: Window): (view: View) => Outlook {
       }
       return found;
     };
-    const sheets = read.map(({ layer, says, level, tilesAt }, place): Sheet => {
+    return read.map(({ layer, says, level, tilesAt }, place): Sheet => {
       const halved = () => {
         if (isStill(pace)) return 0;
         if (layer.halved === undefined) levels ??= findLevels();
@@ -246,7 +260,22 @@ function outlooksOn(known: Known, window: Window): (view: View) => Outlook {
       };
       return { layer, says, level, tilesAt, date, halved };
     });
-    return { view, balls, grounds: near, needs, besides, sheets };
+  }
+
+  return keptBy((view: View): Outlook => {
+    const { balls, grounds, needs, besides } = outlookOf(known, view, window);
+    let sheets: readonly Sheet[] | undefined;
+    return {
+      view,
+      balls,
+      grounds,
+      needs,
+      besides,
+      get sheets() {
+        sheets ??= sheetsOf(view, balls);
+        return sheets;
+      },
+    };
   });
 }
 

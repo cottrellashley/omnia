@@ -1,7 +1,8 @@
 import { expect, test } from 'vitest';
 import type { Happening } from '../../contract/happenings.ts';
-import type { MapOnGlobe } from '../../contract/parts.ts';
+import type { Body, MapOnGlobe } from '../../contract/parts.ts';
 import type { Pair } from '../../contract/places.ts';
+import type { Swarm } from '../../contract/swarms.ts';
 import { addSpan, compareDates, type ExactDate } from '../../contract/time/dates.ts';
 import { angleBetween, toDirection } from '../oracles/distances.ts';
 import { carried } from '../oracles/plates.ts';
@@ -105,4 +106,18 @@ test('the land turns green once there are plants on it, and is green once there 
   // The last ice stands at its widest on the coast of New York.
   expect(underIce([-74, 41.6], dateOf('-22000'))).toBe(true);
   expect(compareDates(dateOf('-22000'), spanOf('last-great-ice')[0])).toBeGreaterThan(0);
+});
+
+test('the arms of our galaxy and the crust of the Moon are told to form just while the pictures show them form', () => {
+  const young = cosmos.parts.find(
+    (part): part is Swarm => part.kind === 'swarm' && part.name === 'young stars',
+  );
+  expect(young?.there?.slice(0, 2).map(({ share }) => share)).toEqual([0, 1]);
+  expect(young?.there?.slice(0, 2).map(({ date }) => date?.date)).toEqual(spanOf('arms-form'));
+
+  const moon = cosmos.parts.find(
+    (part): part is Body => part.kind === 'body' && part.of === inCosmos('moon'),
+  );
+  const crust = moon?.phases.find(({ look }) => look === 'bare rock');
+  expect(crust?.date?.date).toEqual(spanOf('moons-crust')[0]);
 });

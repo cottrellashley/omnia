@@ -6,7 +6,7 @@ import { compareDates, type ExactDate } from '../../contract/time/dates.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import type { Known } from '../plan/known.ts';
 import type { Need, RestsOn } from '../plan/plan.ts';
-import type { PartOfBuilding } from '../plan/shapes.ts';
+import type { PartOfBuilding, ThrownBack } from '../plan/shapes.ts';
 import { type GroundOnBall, type HeightsUnder, heightsUnder } from './land.ts';
 import { axesOfPlate } from './layers.ts';
 import {
@@ -46,6 +46,8 @@ export interface MetUnder extends Substance {
   /** The way out of its surface there, as the eye sees it. It is 1 long. */
   readonly out: Vector;
   readonly place: PlaceOnGround;
+  /** The colour of the wall or of the roof that it is. Nobody tells that of anything else yet. */
+  readonly colour?: ThrownBack;
 }
 
 const NOTHING_UNDER: Under = { restsOn: { directory: [], pages: [] }, needs: [] };
@@ -125,7 +127,7 @@ function underOn(
   const lowest = { nearer, out: times(1 / lengthOf(onGround), onGround) };
   const covers = near.flatMap(({ covers }) => covers);
   const { layers = [] } = outside.maps.find(({ name }) => name === ground.name) ?? {};
-  const met =
+  const met: Found =
     first && first.nearer > nearer ? first : { ...lowest, of: coverOf(covers, onGround, layers, date) };
   const isHeld = ({ page }: { readonly page: string }) => known.stays(page) !== undefined;
   return {
@@ -136,6 +138,7 @@ function underOn(
         nearer: met.nearer,
         out: outOf(axes, met.out),
         place: { ground: pairOf(onLine(line, met.nearer)), plate },
+        ...(met.colour && { colour: met.colour }),
       },
     }),
     restsOn: {
@@ -180,6 +183,7 @@ function lineToGround(known: Known, date: ExactDate, on: GroundOnBall): LineToGr
 /** What the line meets, and what that is made of as far as anybody says so. */
 interface Found extends MetThere {
   readonly of?: Substance | undefined;
+  readonly colour?: ThrownBack;
 }
 
 function metOf(
@@ -194,7 +198,9 @@ function metOf(
     'crowd' in shape
       ? crowdMet(shape.crowd, { foot, axes }, line, when)
       : buildingMet(shape.building, { foot, axes }, line);
-  return met && { ...met, of: madeOf(met.part, ground) };
+  if (!met) return undefined;
+  const { part, ...there } = met;
+  return { ...there, of: madeOf(part, ground), ...('colour' in part && { colour: part.colour }) };
 }
 
 /**

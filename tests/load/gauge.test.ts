@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { type Asked, Gauge } from '../../engine/load/gauge.ts';
+import limits from '../../limits/limits.json' with { type: 'json' };
 import { HomeLine } from '../home-line.ts';
 import { randomWholes } from '../random.ts';
 
@@ -13,22 +14,51 @@ const mixed = () => Math.round(2_000 * 25 ** (whole(0, 1000) / 1000));
 /** The megabits that a line brings in a second, and its round trip in ms. */
 type Line = readonly [megabits: number, roundTrip: number];
 
-/** Loads over an imitated line, and always has more to ask for. */
+/** How long a host takes for a page before it sends it, in ms. */
+type Host = () => number;
+
+/** Every page lies ready. */
+const ready: Host = () => 0;
+
+/**
+ * A host that takes another time for each page: so many ms in the middle, and now and then many times that. The public
+ * host is one, with 130 ms in the middle, 303 for 95 of 100 pages and 631 at most.
+ */
+function unevenHost(middle: number, spread: number): Host {
+  const part = () => whole(1, 1_000_000) / 1_000_000;
+  return () => middle * Math.exp(spread * Math.sqrt(-2 * Math.log(part())) * Math.cos(2 * Math.PI * part()));
+}
+
+/** What a zoom asks for at most while it goes on, in bytes a ms, and how often it asks. */
+const ZOOM = (1e6 * limits.line.travelling.burstMB) / (1000 * limits.line.travelling.burstSeconds);
+const EACH = 150;
+
+/** Loads over an imitated line, and always has more to ask for, unless it asks as a zoom does. */
 class Loader {
   readonly gauge = new Gauge();
   readonly line: HomeLine<Asked>;
+  readonly host: Host;
+  #atHost: { readonly page: Asked; readonly until: number }[] = [];
+  /** How much a zoom still wants of what it has asked for so far. */
+  #wants = 0;
   now = 0;
 
-  constructor([megabits, roundTrip]: Line) {
+  constructor([megabits, roundTrip]: Line, host = ready) {
     this.line = new HomeLine(megabits, roundTrip);
+    this.host = host;
   }
 
   /** Loads for so many ms. It gives the share of the line that was used, and how long each page took, in ms. */
-  load(ms: number, bytesOf = heavy): { used: number; took: number[] } {
+  load(ms: number, bytesOf = heavy, isZoom = false): { used: number; took: number[] } {
     const pages: Asked[] = [];
     const took: number[] = [];
     for (const end = this.now + ms; this.now < end; ) {
-      while (this.gauge.mayAsk) this.ask(bytesOf());
+      if (isZoom && this.now % EACH === 0) this.#wants += EACH * ZOOM;
+      while (this.gauge.mayAsk && (!isZoom || this.#wants > 0)) {
+        const bytes = bytesOf();
+        this.#wants -= bytes;
+        this.ask(bytes);
+      }
       for (const page of this.step()) {
         pages.push(page);
         took.push(this.now - page.at);
@@ -40,7 +70,7 @@ class Loader {
 
   /** Waits until everything is here, and then for a third of a second. */
   rest(): void {
-    while (this.line.underWay > 0) this.step();
+    while (this.line.underWay > 0 || this.#atHost.length > 0) this.step();
     for (let ms = 0; ms < 333; ms += 1) this.step();
   }
 
@@ -56,11 +86,15 @@ class Loader {
 
   ask(bytes: number): void {
     const page = this.gauge.ask(bytes, this.now);
-    this.line.ask(page, bytes);
+    const takes = this.host();
+    if (takes === 0) this.line.ask(page, bytes);
+    else this.#atHost.push({ page, until: this.now + takes });
   }
 
   step(): Asked[] {
     this.now += 1;
+    for (const { page, until } of this.#atHost) if (until <= this.now) this.line.ask(page, page.bytes);
+    this.#atHost = this.#atHost.filter(({ until }) => until > this.now);
     const pages = this.line.step();
     for (const page of pages) this.gauge.came(page, this.now);
     return pages;
@@ -111,6 +145,42 @@ test.for<Line>([
   other.rest();
   other.load(1_500, mixed);
   expect(other.load(3_000, mixed).used).toBeGreaterThan(0.9);
+});
+
+describe('a host that takes another time for each page', () => {
+  test.for<{ line: Line; middle: number; spread: number }>(
+    [[8, 120] as const, [30, 60] as const, [100, 20] as const, [300, 15] as const].flatMap((line) => [
+      { line, middle: 20, spread: 0.5 },
+      { line, middle: 100, spread: 0.7 },
+    ]),
+  )(
+    'brings all that a zoom asks for over $line, with $middle ms in the middle',
+    ({ line, middle, spread }) => {
+      const all: number[] = [];
+      // What the first few pages took is chance, so one try says little.
+      for (let time = 0; time < 10; time += 1) {
+        const loader = new Loader(line, unevenHost(middle, spread));
+        loader.load(1_000, mixed, true);
+        const { used, took } = loader.load(4_000, mixed, true);
+        expect(used * loader.line.speed).toBeGreaterThan(0.85 * Math.min(ZOOM, loader.line.speed));
+        all.push(...took);
+      }
+      const usual = all.toSorted((one, other) => one - other)[Math.floor(all.length / 2)];
+      expect(usual).toBeLessThan(3 * (new Loader(line).alone + middle));
+    },
+  );
+
+  test('is told from one that is even, over which each page still counts at once', () => {
+    const line: Line = [100, 20];
+    const [even, uneven] = [new Loader(line), new Loader(line, unevenHost(100, 0.7))];
+    for (const loader of [even, uneven]) loader.load(2_000);
+    // The line brings a third of what it did. Over an even host the gauge knows that after a few pages.
+    even.line.become(30, 20);
+    even.load(500);
+    expect(longest(even.load(500).took)).toBeLessThan(1.7 * even.alone);
+    for (const loader of [even, uneven]) loader.rest();
+    expect(allowedBy(uneven.gauge)).toBeGreaterThan(3 * allowedBy(even.gauge));
+  });
 });
 
 describe('a line that changes while it is full', () => {

@@ -31,10 +31,11 @@ fn corner(@builtin(vertex_index) corner: u32, @builtin(instance_index) one: u32)
     let share = 1 - in_small(radius);
     if (share == 0) { return Drawn(vec4f(9, 9, 0, 1), vec2f(), vec3f(), vec3f(), vec3f(), vec4f()); }
     // Its light is shared out over all of it, and thins out toward its edge.
-    let wide = softly(point, 1);
+    let counts = softly(point, 1);
     let way = SOFT_REACH * off;
-    let core = light * share / (wide * wide);
-    return Drawn(vec4f(point.at + wide * way * step, 0, 1), way, core, vec3f(), vec3f(0, 1, 0), vec4f());
+    let core = lens.finer * lens.finer * light * share / (counts * counts);
+    let at = point.at + softly(point, 1 / lens.finer) * way * step;
+    return Drawn(vec4f(at, 0, 1), way / lens.finer, core, vec3f(), vec3f(0, 1, 0), vec4f());
   }
   if (point.lean > 0 && radius > 2) {
     let lean = unpack2x16unorm(point.lean);
@@ -66,7 +67,7 @@ fn corner(@builtin(vertex_index) corner: u32, @builtin(instance_index) one: u32)
   // A body that shows a disc is drawn by whoever draws bodies, and leaves only its glare here.
   let core = min(1, MOST_CORE / bright) * (1 - smoothstep(1.2, 2.6, edge));
   let far = edge + cut;
-  return Drawn(vec4f(point.at + far * off * step, 0, 1), far * off, light * core, light / bright * glare, vec3f(edge, wide, cut), vec4f());
+  return Drawn(vec4f(point.at + far * off * step, 0, 1), far * off, lens.finer * lens.finer * light * core, light / bright * glare, vec3f(edge, wide, cut), vec4f());
 }
 
 // The glare has fallen to an eighth of what it is in its middle this far out, in reaches of the core.
@@ -81,7 +82,7 @@ fn point(drawn: Drawn) -> @location(0) vec4f {
   let square = dot(drawn.off, drawn.off);
   let out = sqrt(square) - drawn.reaches.x;
   let falls = max(glare(out / drawn.reaches.y) - glare(drawn.reaches.z / drawn.reaches.y), 0);
-  return vec4f(drawn.core * exp(-square / 2) + drawn.glare * falls, 0);
+  return vec4f(drawn.core * exp(-square * lens.finer * lens.finer / 2) + drawn.glare * falls, 0);
 }
 
 fn glare(out: f32) -> f32 {
@@ -92,7 +93,8 @@ fn glare(out: f32) -> f32 {
 // A small galaxy: old and golden in the middle, and young and blue in its arms.
 fn disc(at: vec2f, disc: vec4f) -> vec3f {
   let out = length(at);
-  let round = atan2(at.y, at.x);
+  // Some chips know no angle for the very middle.
+  let round = atan2(at.y, at.x + 1e-9);
   let armed = smoothstep(0.35, 0.6, disc.w);
   let wave = cos(2 * (round + 2.6 * log(out + 0.04)) + disc.z * TURN);
   let arms = 1 + 0.75 * armed * smoothstep(0.08, 0.3, out) * wave;

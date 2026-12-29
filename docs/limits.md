@@ -56,7 +56,7 @@ When load rises, the engine gives up these in order (assumed: question 7).
 
 The size falls by a fifth of the pixels at a time, and only while something moves. It falls when the middle one of the last five pictures took the chip longer than its limit, or more than four of the last 40 did. It goes back up after 2 s with room to spare. A step up that proves wrong within 5 s doubles that wait, up to 64 s. A view that has stood for 0.3 s is drawn with all its pixels. The third step is not built yet ([D-0164](decisions/0164-how-pixels-give-way.md)).
 
-The pictures above 60 a second come and go by the same rule. They come once the chip has had room for them for 2 s. It is 0.5 s after a hard stretch that ended them, and also once pictures take 0.85 times what they took where such a step was wrong. It may have that room only with one or two steps fewer pixels, and then it begins with those. When it no longer has it, pixels give way first, down to two steps. Here a picture counts as a slow one only if it takes longer than it stands, which is 8.3 ms at 120 a second. If that is not enough, or if more than four of the last 40 pictures came late, the pictures above 60 go at once, and the others get all their pixels back. A view that has come to rest has all its pixels at once, so it gets 60 pictures a second where 120 are held with fewer ([D-0215](decisions/0215-a-few-pixels-before-the-pictures.md)).
+The pictures above 60 a second come and go by the same rule. They come once the chip has had room for them for 0.5 s. A try that proves wrong makes that 2 s, and then doubles it. It is 0.5 s again after a hard stretch that ended them, and also once pictures take 0.85 times what they took where such a step was wrong. It may have that room only with one or two steps fewer pixels, and then it begins with those. When it no longer has it, pixels give way first, down to two steps. Here a picture is slow once it takes longer than it stands, which is 8.33 ms at 120 a second. Pixels give way as well once three pictures in a row find two or more others that the chip is not done with. If two steps are not enough, or if more than four of the last 40 pictures came late though the chip had room, the pictures above 60 go at once, and the others get all their pixels back. The pictures at rest and the first one of a move do not count, because the chip has slowed down to save power by then. A view that has come to rest has all its pixels at once, so it gets 60 pictures a second where 120 are held with fewer ([D-0215](decisions/0215-a-few-pixels-before-the-pictures.md)).
 
 The first two hold only what a fast screen and a view of space get on top ([D-0092](decisions/0092-as-sharp-and-as-smooth-as-the-screen.md)). Every limit below is for the picture that is left without them.
 
@@ -125,7 +125,7 @@ Travelling is what the second row speaks of. While the view rests, or has just j
 
 A link takes three requests in a row: the page of the directory for its thing, the page of the directory for the tiles, and the tiles. The first of them holds the outside of everything on the way to the thing, and so it says which maps lie there ([D-0032](decisions/0032-the-directory-cover-and-the-record.md)). With a round trip of 60 ms the three take 0.18 s of the second that a jump may take.
 
-How many bytes are under way at once is no limit, because no one number serves every line. The loader learns it from the pages that come ([D-0067](decisions/0067-how-much-is-under-way.md)).
+How many bytes are under way at once is no limit, because no one number serves every line. The loader learns it from the pages that come ([D-0067](decisions/0067-how-much-is-under-way.md)), also from a host that takes another time for each page ([D-0216](decisions/0216-a-host-that-answers-unevenly.md)).
 
 While the view moves, 1 MiB goes to the chip for one picture, which is what the trial of sending times. Up to 2 MiB go where the machine sends them in less than half of the time of that trial ([D-0165](decisions/0165-a-zoom-out-that-stays-sharp.md)). While the view rests, 4 MiB may ([D-0069](decisions/0069-how-pages-are-fetched-and-taken-in.md)).
 
@@ -199,9 +199,9 @@ In another picture it is the same share of the short side. So in a small picture
 | A tile that was not here in time | Begins to come out 0.1 s after it is here, together with whatever has come by then. Comes out over 0.5 s, over what was drawn in its place until then |
 | The join between the stars and the ground | At a width of 45 radii of the body. Its disc is then 32 pixels across in a picture 720 pixels high |
 | The way in to a thing from what lies round it | The middle of the picture goes from the one to the other between 4 times and 1 times the distance between them. The top starts to turn with it, and is done at a 32nd of that distance |
-| A sample of matter that opens in what it lies in | It begins to show at a width of 45 times its reach, and hides all of that at 2.2 times. It never begins before what it lies in has hidden the last one |
+| A sample of matter that opens in what it lies in | It begins to show at a width of 45 times its reach, or of 18 times where it was cut out of a surface as one block. It hides all of that at 2.2 times. It never begins before what it lies in has hidden the last one |
 | What lies under the middle of a picture, to go into it | It is asked for from a width of 20 m. So its first sample has a reach of 0.44 m or less. Whoever crosses more than a 50th of the picture in the shortest time for which anything still shows is passed by |
-| The loop that samples of matter move on | 12 s from one beat to the next |
+| The loop that samples of matter and strokes on water move on | 12 s from one beat to the next. Water takes 12 steps in each second |
 | What stands in front of the chosen thing | It shows whole up to 1 width of the picture in front, and is gone from 4 widths in front |
 | What the eye would fly into | It shows whole from 6 of its radii from the eye, and is gone at 1.5. It goes clear in full where the way of the eye passes within 1 radius of its middle, and not at all from 2 radii on. That counts in full once it lies 0.33 of its radius before the middle of the picture |
 | Perspective in space | The short side of the picture takes in 45 degrees |
@@ -210,15 +210,16 @@ In another picture it is the same share of the short side. So in a small picture
 | Where what covers that ground takes the place of the picture from above | On the way in, between a width of 8,000 and of 4,000 m |
 | The sharpness of ground on a sharper screen | The level of the tiles counts for a picture no more than 720 pixels high |
 | The tiles of one layer of a globe | At most 140 where the view is flat, as many as are timed with heights, and 200 where it has all of its depth. A flat picture that is longer for its height than 1280 x 720 pixels may have as many more, up to the number with depth |
-| A screen that can show more than 60 pictures a second | It gets up to 120 while something moves and the chip needs no more than 6.75 ms for one picture |
+| A screen that can show more than 60 pictures a second | It gets up to 120 while something moves and the chip needs no more than 8.33 ms for one picture |
 | What a click leaves over | It is gone at a 16th of the width of the click, and at 16 times that width. A drag leaves that width as it is, for as long as more than a 16th of it still counts |
 | A drag | What faces the eye goes with the hand. While the hand goes one width, the picture turns by no more than 360 degrees |
 | The wheel | 100 pixels of it change the width by 4.9% |
+| The wheel over a ground | On the way in, what lies under the pointer stays under it. That comes in between a width of 8 and of 4 radii of the ball. It holds in full up to 60 degrees from the middle of the disc, and not at all at its edge. On the way out it goes again between a width of 0.1 and of 0.5 radii. Between 40 and 10 m it begins to come to the middle on the way in, and each time the width halves, 0.33 of its way is left |
 | The glide | 63% of a move is done after 0.2 s, and the rest goes on in the same way. The last 0.01% goes at once |
 | What was picked | The first step in goes to it where it lies no more than 16 times as far from the eye as the middle of the picture |
 | A flight | It takes 2.6 s, and 1 s more for each 32 doublings of the way, up to 4.5 s |
 | Where a flight arrives | 5.2 radii from the middle of a ball, 30 degrees beside the line to its brightest lamp and 12 degrees over it. Where rings go round it, 20 degrees over the side of them that the lamp shines on. What is no ball reaches over 80% of the picture, and is seen from 30 degrees or more over its level |
-| The end of the ruler on a date | Where the whole is as large in the picture as at the end of the whole ruler. Over the first 7th of the doublings by which the whole grows, and over 7 of them at most, the end stands still. A view within 8 times of the end goes along with it |
+| The end of the ruler on a date | Where the whole is as large in the picture as at the end of the whole ruler. Over the first 7th of the doublings by which the whole grows, and over 7 of them at most, the end stands still. Over 1 doubling before that is over, and over as many after it, the end takes up the growth evenly. A view within 8 times of the end goes along with it |
 | A change of pace | It comes in over 1 s, and a pause over 0.5 s. At speed a pause takes a little longer or shorter, because it ends on a date that looks the same |
 | Something that stands on the ground | It begins to come out at 2.7 pixels, and is out in full at twice that |
 | Names drawn by the page in milestone 1 | At most 40 |

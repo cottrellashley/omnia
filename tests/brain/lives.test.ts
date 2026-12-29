@@ -1,13 +1,15 @@
 import { beforeAll, describe, expect, test } from 'vitest';
+import type { PageName } from '../../contract/pages.ts';
 import { addSpan, compareDates, type ExactDate, isDuring, spanOf } from '../../contract/time/dates.ts';
 import { type Pace, STILL } from '../../contract/time/pace.ts';
 import type { View } from '../../contract/view.ts';
 import type { StaysRead } from '../../engine/brain/lives.ts';
+import { nextStays, type PictureAhead } from '../../engine/brain/lives-ahead.ts';
 import { inFull } from '../../engine/brain/widths.ts';
 import type { StaysSeen } from '../../engine/plan/plan.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import type { Told } from '../cook/stays.ts';
-import { type InTown, RADIUS, type Spot, TOWN_RELEASE, townsfolk } from '../cook/town.ts';
+import { type InTown, RADIUS, type Spot, TOWN_RELEASE, townsfolk, wideCity } from '../cook/town.ts';
 import { ballFrom, type Look, readOf, type TownOnBall, townOnBall, wideAtBall } from './town.ts';
 import { chances, WINDOW } from './views.ts';
 
@@ -16,6 +18,9 @@ const COMES_OUT = limits.pictures.standing.fromPixels / limits.pictures.size.hig
 
 /** How far a picture reaches from its middle, in widths. */
 const [ASIDE, ABOVE] = [WINDOW.across, WINDOW.down].map((side) => side / WINDOW.down / 2) as [number, number];
+
+/** The widest picture that shows anything of what stands on the ground, as a power of ten. */
+const WIDEST = Math.log10(limits.pictures.groundRises.fromMetres - 1);
 
 const DAY = 86_400;
 
@@ -27,13 +32,15 @@ function onHills(town: readonly InTown[]): InTown[] {
   });
 }
 
-const GROUNDS: readonly [string, (town: readonly InTown[]) => readonly InTown[]][] = [
-  ['the town', (town) => town],
-  ['the same town on hills', onHills],
+/** What stands on some ground, and how many of it all the pictures of a test show at the least. */
+const GROUNDS: readonly [string, () => readonly InTown[], number][] = [
+  ['the town', townsfolk, 20_000],
+  ['the same town on hills', () => onHills(townsfolk()), 20_000],
+  ['a city that is cut by date where the tiles are wide', wideCity, 1_000],
 ];
 
-describe.each(GROUNDS)('%s', { timeout: 60_000 }, (_, laid) => {
-  const town = laid(townsfolk());
+describe.each(GROUNDS)('%s', { timeout: 60_000 }, (_, standing, many) => {
+  const town = standing();
   const lots = chances(1_800n);
   let on: TownOnBall;
   beforeAll(async () => {
@@ -41,7 +48,7 @@ describe.each(GROUNDS)('%s', { timeout: 60_000 }, (_, laid) => {
   }, 60_000);
 
   /** Where somebody stands, while time stands still or runs. */
-  function randomLook(widest = 4): { look: Look; view: Pick<View, 'date' | 'width'> & { pace: Pace } } {
+  function randomLook(widest = WIDEST): { look: Look; view: Pick<View, 'date' | 'width'> & { pace: Pace } } {
     const { spot, height } = lots.oneOf(town);
     const width = 10 ** lots.between(1, widest);
     const { life } = lots.oneOf(town);
@@ -86,7 +93,7 @@ describe.each(GROUNDS)('%s', { timeout: 60_000 }, (_, laid) => {
       expect(seen, words).toEqual([]);
       shown += numbers.size;
     }
-    expect(shown).toBeGreaterThan(20_000);
+    expect(shown).toBeGreaterThan(many);
   });
 
   test('a picture asks for a few pages of the directory, and for no more pages than it may have', () => {
@@ -96,6 +103,41 @@ describe.each(GROUNDS)('%s', { timeout: 60_000 }, (_, laid) => {
       expect(restsOn.directory.length).toBeLessThanOrEqual(limits.line.directoryOfLives.atMostPages);
       expect(restsOn.pages.length).toBeLessThanOrEqual(limits.line.stays.atMostPages);
     }
+  });
+
+  test('on the way in, the pages of a picture that lies a second ahead are asked for with those that come next', () => {
+    let early = 0;
+    for (let round = 0; round < 60; round += 1) {
+      const { look, view } = randomLook();
+      // A zoom of one power of ten in a second, as `ahead.ts` would tell of it.
+      const [known, met] = [on.known(), new Map<number, PictureAhead>()];
+      const wide = (times: number): PictureAhead => {
+        const ahead = met.get(times) ?? {
+          view: { ...view, width: look.width * times } as View,
+          balls: [ballFrom(on.ball, { ...look, width: look.width * times })],
+          grounds: [],
+        };
+        met.set(times, ahead);
+        return ahead;
+      };
+      const zoom = { after: (ms: number) => wide(10 ** (-ms / 1000)), wider: wide };
+      const wantedIn = (ahead: PictureAhead) => readOf(known, ahead.view, ahead.balls).restsOn.pages;
+      const given: PageName[] = [];
+      for (const need of nextStays(known, WINDOW, zoom, () => false)) {
+        if (need === 'pause') break;
+        if ('stays' in need) given.push(need.stays);
+      }
+      const [now, soon, later] = [0, 150, 1_200].map((ms) => wantedIn(zoom.after(ms))) as [
+        readonly PageName[],
+        readonly PageName[],
+        readonly PageName[],
+      ];
+      expect(new Set(given), JSON.stringify({ look, view })).toEqual(new Set([...now, ...soon, ...later]));
+      // Whatever the picture of now lacks comes before all that can wait.
+      expect(new Set(given.slice(0, now.length))).toEqual(new Set(now));
+      early += later.filter((page) => !now.includes(page) && !soon.includes(page)).length;
+    }
+    expect(early).toBeGreaterThan(5);
   });
 
   /** All that a plan shows, as the chip will find it out. */
