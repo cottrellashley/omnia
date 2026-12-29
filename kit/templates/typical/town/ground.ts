@@ -3,7 +3,7 @@ import type { Direction } from '../../../../contract/tiles.ts';
 import type { TypicalTowns } from '../../../../contract/towns.ts';
 import type { TownsHere } from './near.ts';
 import { laidOut, type TownLaid } from './plan.ts';
-import { reachOn, townOf, whenWithin } from './town.ts';
+import { groundOf, reachOn, townOf, whenWithin } from './town.ts';
 
 /*
  * The towns that lie on a piece of made ground, each with its streets.
@@ -14,6 +14,8 @@ export interface TownsOnGround extends Pick<TownsHere, 'from' | 'to'> {
   /** The day on which all is told that has no dates of its own, such as the streets. */
   readonly day: number;
   readonly all: readonly TownLaid[];
+  /** The kinds of ground that lie under them, by name, each with how far inside of its own towns a way comes through. */
+  readonly grounds: readonly { readonly name: string; readonly inside: TownsOnGround['inside'] }[];
   /**
    * How far inside of the towns a way from the middle of the globe comes through the ground on that day, in metres. It is
    * less than 0 outside of all of them.
@@ -71,12 +73,18 @@ export function townsOnGround(
     }
     return most;
   };
+  const names = near.map(({ town }) => groundOf(rules, town.of));
+  const grounds = [...new Set(names)].map((name) => {
+    const own = near.filter((_, at) => names[at] === name);
+    return { name, inside: (way: Direction) => insideOf(own, way) };
+  });
   return {
     rules,
     from,
     to,
     day,
     all,
+    grounds,
     inside: (way) => insideOf(near, way),
     isInTown: (way) => insideOf(towns, way) > 0,
     isOf(town, way) {

@@ -5,7 +5,7 @@ import { type Compass, compassAt, type Offset, offsetOf, wayTo } from '../../../
 import { seedIn, thrown } from '../../../../contract/seeds.ts';
 import type { Direction } from '../../../../contract/tiles.ts';
 import type { Life } from '../../../../contract/time/life.ts';
-import type { InTowns, Within } from '../../../../contract/towns.ts';
+import type { InTowns, TypicalTowns, Within } from '../../../../contract/towns.ts';
 import { suitedTo } from '../../../typical.ts';
 import { noiseAt } from '../noise.ts';
 
@@ -107,6 +107,11 @@ export function whenWithin({ grew }: Pick<TownHere, 'grew'>, needs: number): Day
   }
   if (since !== undefined) all.push({ from: since, to: Number.POSITIVE_INFINITY });
   return all;
+}
+
+/** The name of the kind of ground that lies under a town. */
+export function groundOf({ ground, grounds }: TypicalTowns, { climate }: Pick<TownHere, 'climate'>): string {
+  return grounds.find((other) => suitedTo(other, climate) >= 0.5)?.ground ?? ground;
 }
 
 /** What of a list belongs to a town at all, whatever the date and the size, with how often it is met there. */

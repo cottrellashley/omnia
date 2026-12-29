@@ -46,8 +46,9 @@ const YARD = 6;
 /** A row is looked at in so many places, and one with only a few plots at each of them. */
 const [LOOKS, FEW] = [3, 8] as const;
 
-/** The seeds of the order in which the rows of a strip are left out, where a page has no room for all, and of their colours. */
-const [LEFT_OUT, COLOURS] = [41, 42] as const;
+/** The seeds of the order in which the rows of a strip are left out, where a page has no room for all, of their colours and of
+ * their places. */
+const [LEFT_OUT, COLOURS, PLACES] = [41, 42, 43] as const;
 
 /** The rows of houses of a town whose middle lies in a tile, and which stand there at any time in some days. */
 export function* rowsOnTile(
@@ -230,9 +231,12 @@ function partsOf(
     const houses = rows.reduce((sum, row) => sum + row.houses, 0);
     const many = Math.max(1, Math.round(Math.min(houses, (length * onPlots) / each)));
     const half = Math.min(length, roof / deep) / many / 2 / long;
+    // Where little of a row is built on, a solid leaves room. They would all stand in one line in the middle of a quarter.
+    const room = (right - left) / many - 2 * half;
     const dresses = rows.flatMap(({ dresses }) => dresses);
     for (let part = 0; part < many; part += 1) {
-      const middle = left + ((part + 0.5) / many) * (right - left);
+      const strays = room * (thrown(seedIn(seed, PLACES), parts.length) - 0.5);
+      const middle = left + ((part + 0.5) / many) * (right - left) + strays;
       const which = Math.floor(thrown(seedIn(seed, COLOURS), parts.length) * dresses.length);
       parts.push({
         along: [middle - half, middle + half],

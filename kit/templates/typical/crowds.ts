@@ -38,7 +38,7 @@ export function* crowdsIn(ground: GroundToMake, there: GroundThere, tile: Tile):
   const isLeft = leftBy(ground, tile);
   for (const [at, { which, of }] of there.kinds.entries()) {
     // In a town the trees make room for houses and streets, so it has them by a rule of its own.
-    if (there.towns && of.name === there.towns.rules.ground) continue;
+    if (there.towns?.grounds.some(({ name }) => name === of.name)) continue;
     for (const [nth, stands] of of.stands.entries()) {
       if (levelOfCrowd(radius, stands) !== tile.level) continue;
       const seed = seedIn(seedIn(seedIn(rules.seed, which), CROWDS), nth);

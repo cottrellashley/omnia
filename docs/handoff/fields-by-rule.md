@@ -8,7 +8,7 @@ The owner wants to zoom in anywhere on the Earth, at any date, down to a leaf. T
 
 ## Where the work stands
 
-It works from the map down to the picture, and is not in `main` yet. It lies on the branch `claude/project-thread-2k6fq1`, on top of two pieces of work by others: the ground that the engine makes (pull request 221) and the typical towns (231). It holds both whole, as they stood on 29 December at 07:30 UTC. So it goes in once 221 is in, and brings the towns along. Join `main` into the branch then, run `npm run verify`, and open a pull request. The key of New York's pack stays as it is with all of this, 86cef1ff9fcc6638. This page is newer on the branch than in `main`, as long as the branch is open.
+It works from the map down to the picture, and is not in `main` yet. It lies on the branch `claude/project-thread-2k6fq1`, on top of two pieces of work by others: the ground that the engine makes (pull request 221) and the typical towns (231). It holds both whole, as they stood on 29 December at 07:50 UTC. So it goes in once 221 is in, and brings the towns along. Join `main` into the branch then, run `npm run verify`, and open a pull request. The key of New York's pack stays as it is with all of this, 86cef1ff9fcc6638. This page is newer on the branch than in `main`, as long as the branch is open.
 
 | Part | Where |
 |---|---|

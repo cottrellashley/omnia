@@ -1,5 +1,6 @@
 import { seedIn, thrown } from '../../../contract/seeds.ts';
 import type { Tile } from '../../../contract/tiles.ts';
+import { groundsOfTowns } from '../../../contract/towns.ts';
 import type { CoverHere, KindOfGround, TypicalGround } from '../../../contract/typical.ts';
 import { MADE_BY_PEOPLE, type PartOfWay, partOfWay } from '../cover/packed.ts';
 import { hillsOf } from './hills.ts';
@@ -126,6 +127,11 @@ function mostOver({ kinds, covers }: TypicalGround, lowest: number): number {
   );
 }
 
+/** Whether a kind of ground lies under the towns of some climate. */
+function liesUnderTowns({ towns }: TypicalGround, { name }: KindOfGround): boolean {
+  return towns !== undefined && groundsOfTowns(towns).includes(name);
+}
+
 function isWhole(numbers: Float64Array): boolean {
   return numbers.every((number) => number > 0);
 }
@@ -146,7 +152,7 @@ function patchesOf(
   kind: Pick<KindThere, 'which' | 'of'>,
   { square }: Pick<NetOfTile, 'square'>,
 ): Patches[] {
-  const isTown = kind.of.name === rules.towns?.ground;
+  const isTown = liesUnderTowns(rules, kind.of);
   return kind.of.covers.flatMap((cover, nth): Patches[] => {
     // A meadow falls into a few large patches from afar. In a town those would look like quarters that are not there.
     const isHidden = isTown && cover.across < square;

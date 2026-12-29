@@ -23,6 +23,7 @@ import { laidOut, type TownLaid } from '../../kit/templates/typical/town/plan.ts
 import { dressOfHouse, housesOnTile, stylesOf } from '../../kit/templates/typical/town/solids.ts';
 import { onTileOf } from '../../kit/templates/typical/town/stays.ts';
 import {
+  groundOf,
   oftenOn,
   reachOn,
   type Suited,
@@ -409,6 +410,22 @@ test.for(Object.entries(TOWNS))('all that covers the ground of %s can be told on
       for (const { begins } of soil) expect(begins).toBeGreaterThanOrEqual(last);
     }
   }
+});
+
+test('no grass grows in the towns where it hardly rains', () => {
+  const under = Object.entries(TOWNS).map(([name, told]) => [name, groundOf(rules, hereOf(told, 1))]);
+  expect(Object.fromEntries(under)).toEqual({
+    Rome: 'town',
+    Paris: 'town',
+    Beijing: 'town',
+    Uruk: 'dry town',
+    Tenochtitlan: 'town',
+    Timbuktu: 'dry town',
+    'a village on the Rhine': 'town',
+  });
+  const { kinds } = cosmos.typicalGrounds[0] as TypicalGround;
+  const dry = kinds.find(({ name }) => name === 'dry town');
+  expect(dry?.covers.map(({ cover }) => cover)).not.toContain('grass');
 });
 
 test('no two towns are laid out alike', () => {

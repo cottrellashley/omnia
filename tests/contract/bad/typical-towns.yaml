@@ -232,3 +232,14 @@ plans:
     streets: 3
     main streets: 6
 evidence: [{ source: block:good/source, sure: example }]
+
+---
+# Another kind of ground for dry towns that is not there
+typical towns: block:good/restless
+ground: sand
+grounds: [{ ground: sant, rain: { least: 0, most: 300 } }] # says: "block:good/restless" has no kind of ground "sant". Did you mean "sand"?
+regions: [north, south]
+styles: [{ name: stone, walls: plain, material: rock, roof: { shape: flat, look: plain, material: rock } }]
+houses: [{ name: hut, style: stone, stands: free, wide: { least: 4, most: 6 }, deep: { least: 5, most: 8 }, lasts: 40 years }]
+plans: [{ name: lanes, blocks: { long: 60, deep: 30 }, plots: { least: 5, most: 9 }, streets: 3, main streets: 6 }]
+evidence: [{ source: block:good/source, sure: example }]

@@ -41,8 +41,10 @@ import { duration, type Life, lifeOnGround } from './time/life.ts';
 export interface TypicalTowns {
   /** The globe that they stand on. It has typical ground. */
   readonly of: Id;
-  /** The kind of typical ground that lies under every town, by its name. */
+  /** The kind of typical ground that lies under a town, by its name. */
   readonly ground: string;
+  /** Other kinds for the towns of some climates. A town has the first of them that suits it, and else the one above. */
+  readonly grounds: readonly GroundOfTowns[];
   /** The parts of the globe where people build in ways of their own. A town lies in one of them. */
   readonly regions: readonly string[];
   /** What the houses look like, as a piece of ground says it. */
@@ -51,6 +53,16 @@ export interface TypicalTowns {
   readonly plans: readonly TownPlan[];
   readonly covers: readonly TownCover[];
   readonly evidence: readonly Evidence[];
+}
+
+/** A kind of typical ground that lies under the towns of a climate. */
+export interface GroundOfTowns extends Suits {
+  readonly ground: string;
+}
+
+/** The names of all kinds of ground that lie under towns. */
+export function groundsOfTowns({ ground, grounds }: Pick<TypicalTowns, 'ground' | 'grounds'>): string[] {
+  return [ground, ...grounds.map((other) => other.ground)];
 }
 
 /** Which towns something belongs to. What is left out asks for nothing. */
@@ -224,6 +236,7 @@ export function typicalTowns(terms: Terms): Reader<TypicalTowns> {
   const fields = record<TypicalTowns>({
     of: { field: 'typical towns', reader: id },
     ground: name,
+    grounds: optional(list(record<GroundOfTowns>({ ground: name, ...suits })), []),
     regions: optional(list(name), []),
     styles,
     houses: eachNamed(house),
