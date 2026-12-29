@@ -358,7 +358,7 @@ Six more rules keep a crossing cheap and whole.
 
 | Crossing | Rule |
 |---|---|
-| A thing is born or ends while it is chosen | Far out, its mark appears or goes at the exact tick. Close in, the view shows what it came from or what lies round it, with the thing marked as not there yet or as gone. The width and the date do not move, and the angles are kept for its return |
+| A thing is born or ends while it is chosen | Far out, its mark appears or goes at the exact tick. The marks of other things come and go over half a second while time runs ([D-0038](decisions/0038-marks-come-and-go-softly.md)). Close in, the view shows what it came from or what lies round it, with the thing marked as not there yet or as gone. The width and the date do not move, and the angles are kept for its return |
 | A body goes from one phase to the next | Its size, its shape, its light and its look go over at one speed, in the time that its recipe gives. What it is made of changes at the date ([D-0048](decisions/0048-how-a-ball-changes-with-time.md)) |
 | A happening hands over to a stable form: a collision to a surface, a cloud to a system | An overlap in time, as in scale. The cook prepares both for a stretch of dates, and `tools/prove` draws both and compares them. A body keeps its prepared form until the globe matches it. For a ball the stretch is the time that it takes to come to its phase, and its ground is there for all of it |
 | Things merge or split | The chosen thing stays chosen. The recipe says what it became, and from its end on the view shows that in its place. With no answer, the view stays where the thing was, and shows what lies round it (assumed: question 11). [D-0040](decisions/0040-what-is-in-front-and-what-stands-in.md) gives the order |

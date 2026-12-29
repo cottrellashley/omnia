@@ -77,6 +77,26 @@ describe('what is asked for', () => {
     },
   );
 
+  // A house says what it is made of once its page is held, and nobody can ask for that any sooner.
+  test.for([{ pauses: [] }, { pauses: [1] }, { pauses: [1, 2, 3, 4] }])(
+    'what only a page that is held can name is asked for, whichever page came last, with pauses at $pauses',
+    ({ pauses }) => {
+      const [named] = pages(10, 1) as [Wanted];
+      for (const names of [0, 1, 2]) {
+        const one = new Rehearsal();
+        one.pauses = new Set(pauses);
+        one.wanted = pages(0, 3);
+        one.names = new Map([[`page ${names}`, named]]);
+        one.goOn(2_000);
+        expect([...one.held]).toContain(keyOf(named));
+        // Once all of it is here nobody looks for more.
+        const { orders } = one;
+        one.goOn(1_000);
+        expect(one.orders).toBe(orders);
+      }
+    },
+  );
+
   test('a page that finds no place is not asked for', () => {
     const one = new Rehearsal([30, 60], 10);
     one.wanted = pages(0, 40);
