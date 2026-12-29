@@ -19,7 +19,7 @@
 
 **The kit knows kinds of things, and no place.** Which of them went where, and when, is for the recipe of a place to say.
 
-**A crowd can be one of 32 sorts.** There were 16. The list is full now.
+**A crowd can be one of 32 sorts.** There were 16. Since [D-0251](0251-the-plants-of-every-place-and-age.md) there is room for 64.
 
 **A horse walks as a person does.** Its legs swing in two pairs, one half a round behind the other, by the way that it has gone. So the same moment shows the same step. The chip and the brain have the same table of limbs.
 
@@ -50,11 +50,11 @@
 - Nobody gets on or off. An omnibus and a streetcar never stop.
 - The wind always comes from behind a ship and over its right side, whichever way it goes. Nothing smokes.
 - What two horses draw turns as one stiff thing with them.
-- There is nothing between the early cars and those of today, so the cars of 1930 to 1960 have no look of their own. They would need a longer list.
+- There is nothing between the early cars and those of today, so the cars of 1930 to 1960 have no look of their own.
 
 ## What it changes
 
-`kit/templates/crowd` has `carts.ts`, `coaches.ts`, `horses.ts`, `hats.ts`, `clothes.ts`, `ships.ts`, `early-cars.ts` and `kinds.ts`. `models.ts` makes shapes a sort at a time. `kit/shaders/files.wgsl` and `engine/stages/ground/who.ts` have room for 32 sorts, and `met.ts` poses a horse. "What a picture of the ground holds by the many" in [limits.md](../limits.md) says 32.
+`kit/templates/crowd` has `carts.ts`, `coaches.ts`, `horses.ts`, `hats.ts`, `clothes.ts`, `ships.ts`, `early-cars.ts` and `kinds.ts`. `models.ts` makes shapes a sort at a time. `kit/shaders/files.wgsl` and `engine/stages/ground/who.ts` have room for them, and `met.ts` poses a horse.
 
 It builds on [D-0136](0136-whoever-goes-along-a-line.md) and [D-0137](0137-what-is-there-by-the-many-close-by.md).
 
@@ -63,5 +63,5 @@ It builds on [D-0136](0136-whoever-goes-along-a-line.md) and [D-0137](0137-what-
 - `tools/gather/test_ages.py` lays out a small town that is made up, and holds its crowds against the years of its streets, its piers and its water. The one command does not run it, for the same reason as the other tests of that folder.
 - `tests/cook/crowds.test.ts` holds how long the pieces of a file are.
 - `tests/kit/crowd/models.test.ts` holds every shape of every sort: its size, that each face is flat and none is an underside, and that a shape from afar has no more faces than one from close by.
-- `tests/draw/who.chip.test.ts` has the chip find whoever goes along a line, and the last of the 32 sorts is among them.
+- `tests/draw/who.chip.test.ts` has the chip find whoever goes along a line, and the last of all sorts is among them.
 - `tests/kit/met.chip.test.ts` asks the chip and the brain for the same limbs, those of a person and those of a horse.
