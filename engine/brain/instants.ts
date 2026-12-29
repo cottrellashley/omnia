@@ -4,6 +4,7 @@ import type { Outside } from '../../contract/outside.ts';
 import { comeTo } from '../../contract/parts.ts';
 import { compareDates, type ExactDate } from '../../contract/time/dates.ts';
 import type { Life } from '../../contract/time/life.ts';
+import { crossed, notchAt } from '../../contract/time/notches.ts';
 import type { Known } from '../plan/known.ts';
 import { wayTo } from './tree.ts';
 
@@ -40,10 +41,6 @@ function endsOf(life: Life | undefined): ExactDate[] {
 
 /** Those that lie between two dates, in the order in which time passes them. */
 export function instantsBetween(known: Known, id: Id, from: ExactDate, to: ExactDate): readonly ExactDate[] {
-  const isLater = compareDates(from, to) < 0;
-  const [first, last] = isLater ? [from, to] : [to, from];
-  const between = instantsFor(known, id).filter((instant) => {
-    return compareDates(instant, first) > 0 && compareDates(instant, last) <= 0;
-  });
-  return isLater ? between : between.reverse();
+  const instants = instantsFor(known, id);
+  return crossed(instants, notchAt(instants, from), notchAt(instants, to));
 }

@@ -13,7 +13,7 @@
 
 **What stands in for others waits for them.** From afar one cluster stands for the houses of a block ([D-0156](0156-a-cluster-stands-for-its-houses.md)), and it sinks once those are out by their size. Where their page has come late, it stays until they have risen, and sinks after that. So no place is empty in between. It is gone in any case by the width at which the directory does not name it any more, and it never comes back for another page that is late.
 
-**The page of the years before or after stands in for one that is missing.** It holds nearly the same houses, and is drawn as it was at its last instant or its first. So whoever moves the date sees nothing go that stays. What comes in its place goes on from there, and does not rise anew.
+**The page of the years before or after can stand in for one that is missing.** [D-0278](0278-earth-change.md) replaces the original choice to draw at that page's first or last instant. A row must still be alive at the date of the picture. The requested page has priority. Leave the other detail pending where a duplicate is possible.
 
 **The cover of a page comes in with it.** Streets, parks and water turn opaque over the look of the ball, which lies under all of the cover until the last of it is out. The lowest layer of a ground lies under every other one, so it comes last. Otherwise it would show through them on the way. Ground that still looks like the ball has no line of ink round it.
 

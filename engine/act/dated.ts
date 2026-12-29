@@ -20,6 +20,8 @@ import type { Calendar } from '../../contract/time/calendar.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import { shareGone } from '../../contract/time/notches.ts';
 
+import { activeAt, type Change, indexIntervals } from './intervals.ts';
+
 export interface Entry {
   readonly feature: Feature;
   readonly from: number;
@@ -31,6 +33,7 @@ export interface Entry {
 export interface CompiledGeography {
   readonly module: Geography;
   readonly entries: readonly Entry[];
+  readonly changes: readonly Change<Entry>[];
 }
 
 export interface Sample {
@@ -197,7 +200,8 @@ export function readGeography(input: unknown, calendar: Calendar): Checked<Compi
       if (until <= (days.at(-1) as number)) say(inside(here, 'until'), 'End after the last day given.');
       return { feature, from, until, days };
     });
-    return { module, entries };
+    const changes = indexIntervals(entries.map((value) => ({ from: value.from, until: value.until, value })));
+    return { module, entries, changes };
   }, input);
   if (result.value) return { value: result.value };
   const [fault] = result.faults;
@@ -270,10 +274,9 @@ function meet(a: Offset, b: Offset, c: Offset, d: Offset) {
 }
 
 /** No clock or accumulated trail. A rewind is the same question as a direct visit. */
-export function sampleGeography({ entries }: CompiledGeography, date: ExactDate): readonly Sample[] {
+export function sampleGeography({ changes }: CompiledGeography, date: ExactDate): readonly Sample[] {
   const samples: Sample[] = [];
-  for (const { feature, from, until, days } of entries) {
-    if (date.day < from || date.day >= until) continue;
+  for (const { feature, days } of activeAt(changes, date.day)) {
     if (feature.kind === 'point') samples.push({ feature, at: feature.at });
     else if (feature.kind === 'track') {
       const points = trail(feature.stops, days, date);

@@ -323,7 +323,7 @@ export function landscape(
     }
     gl.bindVertexArray(null);
     const resident = { buffer, vao, count: mesh.length / STRIDE };
-    residents.set(building.key, resident);
+    residents.set(building.slot, resident);
     return resident;
   }
   function drop(key: string) {
@@ -382,10 +382,10 @@ export function landscape(
         for (const b of visible) {
           if (!inFrame(b, camera, shadow === 1)) continue;
           if (!shadow) drawn++;
-          const mesh = residents.get(b.key) ?? admit(b);
+          const mesh = residents.get(b.slot) ?? admit(b);
           g.uniform1f(
             uniform(houses, 'selected'),
-            b.key === focus?.key ? (width > 65 ? 3 : focus.surface.startsWith('roof/') ? 2 : 1) : 0,
+            b.slot === focus?.slot ? (width > 65 ? 3 : focus.surface.startsWith('roof/') ? 2 : 1) : 0,
           );
           g.bindVertexArray(mesh.vao);
           g.drawArrays(g.TRIANGLES, 0, mesh.count);

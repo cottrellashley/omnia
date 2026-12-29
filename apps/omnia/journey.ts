@@ -7,20 +7,10 @@ import { readGivenDate } from '../../contract/time/given.ts';
 import { STILL } from '../../contract/time/pace.ts';
 import type { View } from '../../contract/view.ts';
 import { openEngine, type StayEvent } from '../../engine/act/engine.ts';
+import { journeyFocus } from './focus.ts';
 import { footprints } from './footprints.ts';
 import { between, distance, hold, pinAt, position, under } from './globe.ts';
-import {
-  appears,
-  type Building,
-  type Camera,
-  ease,
-  type Journey,
-  nearCentre,
-  pick,
-  placeBuildings,
-  project,
-  type Target,
-} from './ground.ts';
+import { type Building, type Camera, ease, type Journey, pick, placeBuildings } from './ground.ts';
 import { landscape } from './landscape.ts';
 import { type MatterAsset, readMatter } from './matter/matter.ts';
 import { controls } from './styles/controls.ts';
@@ -36,6 +26,15 @@ const widthText = (w: number) =>
         ? `${(w * 100).toFixed(1)} cm`
         : `${(w * 1000).toFixed(1)} mm`;
 const degrees = Math.PI / 180;
+
+function sameView(a: View, b: View) {
+  return (
+    a.width === b.width &&
+    compareDates(a.date, b.date) === 0 &&
+    a.angles.ground?.[0] === b.angles.ground?.[0] &&
+    a.angles.ground?.[1] === b.angles.ground?.[1]
+  );
+}
 
 async function json(url: string) {
   const response = await fetch(url, { cache: 'no-store' });
@@ -167,6 +166,7 @@ export async function start(name: string) {
   const compass = compassAt(route.center);
   const held = new Map<string, Building[]>();
   let shown: Extract<StayEvent, { view: View }> | undefined;
+  let settled = false;
   let visible: Building[] = [],
     camera: Camera | undefined;
   let scheduled = 0,
@@ -175,9 +175,8 @@ export async function start(name: string) {
     playing = 0,
     fetched = 0,
     ended = false;
-  let focus: Target | undefined,
-    manual = false,
-    cacheKey = '',
+  const selection = journeyFocus(params, route);
+  let cacheKey = '',
     patch: MatterAsset | undefined,
     abort: AbortController | undefined;
   const coords = ['lon', 'lat'].map((key) => params.get(key));
@@ -199,11 +198,6 @@ export async function start(name: string) {
   }
   aim(geo);
   if (gap > siteRange) goal = requested = Math.max(floorAway, requested);
-  // Save a ray, not a material name. On arrival the building has to supply the same surface again.
-  const ray = { width: 1, aspect: 1, at: [0, 0, 0], tilt: TILT * degrees } as const;
-  const u = Number(params.get('u')),
-    v = Number(params.get('v'));
-  let saved = Number.isFinite(u) && Number.isFinite(v) ? params.get('building') : null;
   let loaded = 0;
 
   const scene = landscape(land, route, base, drawSoon, fault);
@@ -216,7 +210,7 @@ export async function start(name: string) {
     if (!scheduled && !ended) scheduled = requestAnimationFrame(draw);
   }
   function evict(page: string) {
-    for (const b of held.get(page) ?? []) scene.drop(b.key);
+    for (const b of held.get(page) ?? []) scene.drop(b.slot);
     held.delete(page);
   }
   const plans = footprints(
@@ -235,6 +229,7 @@ export async function start(name: string) {
     if ('reset' in event) {
       plans.end();
       shown = undefined;
+      settled = false;
     } else if ('evicted' in event) {
       if (!route.aerial) evict(event.evicted);
     } else if ('page' in event) {
@@ -244,8 +239,8 @@ export async function start(name: string) {
       held.set(event.page, placeBuildings(event, route));
     } else {
       if (
-        shown?.view.width === event.view.width &&
-        compareDates(shown.view.date, event.view.date) === 0 &&
+        shown &&
+        sameView(shown.view, event.view) &&
         shown.shown.length === event.shown.length &&
         shown.shown.every(
           (old, i) =>
@@ -256,12 +251,14 @@ export async function start(name: string) {
       )
         return;
       shown = event;
+      settled = false;
     }
     drawSoon();
   }
   function eyeAt(w: number): Pair {
-    if (!focus || w > 330) return geo;
-    const [x, y] = centre(w);
+    const at = selection.centre(w, [panX, panY]);
+    if (!at) return geo;
+    const [x, y] = at;
     return pairOf(wayTo(compass, [x, y], route.radius));
   }
   function viewAt(w: number): View {
@@ -291,18 +288,14 @@ export async function start(name: string) {
     else if ('refused' in notice) fault(JSON.stringify(notice.why));
     else if ('chip' in notice && notice.chip !== 'open') fault(notice.why);
     else if ('view' in notice) {
+      if (!shown || !sameView(shown.view, notice.view)) return;
       if (get('state').textContent !== notice.settled) get('state').textContent = notice.settled;
+      if (settled !== (notice.settled === 'yes')) {
+        settled = notice.settled === 'yes';
+        drawSoon();
+      }
     }
   });
-  function centre(w: number): [number, number, number] {
-    const t = focus ? ease(330, 70, w) : 0,
-      back = 1;
-    return [
-      panX * back * (1 - t) + (focus?.at[0] ?? 0) * t,
-      panY * back * (1 - t) + (focus?.at[1] ?? 0) * t,
-      (focus?.at[2] ?? 0) * t,
-    ];
-  }
   function updateMatter(key: string) {
     if (cacheKey === key) return;
     abort?.abort();
@@ -342,12 +335,7 @@ export async function start(name: string) {
       state.set('lon', String(+geo[0].toFixed(9)));
       state.set('lat', String(+geo[1].toFixed(9)));
     }
-    if (focus && (manual || w < 330)) {
-      const [x, y] = project(focus.at, ray);
-      state.set('building', focus.key);
-      state.set('u', String(x));
-      state.set('v', String(y));
-    }
+    selection.save(state, w);
     palette.save(state);
     const hash = `#${state}`;
     if (location.hash !== hash) history.replaceState(null, '', hash);
@@ -370,41 +358,14 @@ export async function start(name: string) {
         ease(siteRange * 3, siteRange, gap),
     };
     const sheet = plans.show(w, gap, view.date);
-    visible = shown.shown.flatMap((plan) => (held.get(plan.page) ?? []).filter((b) => appears(b, plan)));
-    if (saved) {
-      const owner = visible.find((b) => b.key === saved);
-      if (owner) {
-        focus = pick([owner], ray, u, v);
-        manual = !!focus;
-        saved = null;
-      }
-    }
-    if (w > 2100) {
-      focus = undefined;
-      manual = false;
-      saved = null;
-    }
-    if (w < 350 && gap <= siteRange && visible.length && !focus && !saved)
-      focus = nearCentre(visible, { ...baseCamera, tilt: TILT * degrees });
-    if (!manual && w >= 360) focus = undefined;
-    camera = { ...baseCamera, at: centre(w) };
-    const active = focus && visible.some((b) => b.key === focus?.key);
-    const absent = !!saved || (!!focus && !active);
-    const material = focus && active ? route.surfaces[focus.surface] : undefined;
+    const local = gap <= siteRange;
+    const frame = selection.show({ plans: shown.shown, held, settled, camera: baseCamera, local });
+    visible = frame.visible;
+    const { focus, status, material } = frame;
+    camera = { ...baseCamera, at: selection.centre(w, [panX, panY]) ?? baseCamera.at };
     updateMatter(w < 65 && material ? material : '');
     const eye = eyeAt(w);
-    const local = gap <= siteRange;
-    const stats = scene.draw(
-      camera,
-      visible,
-      active ? focus : undefined,
-      eye,
-      local,
-      !!patch,
-      palette.current(),
-      y,
-      sheet,
-    );
+    const stats = scene.draw(camera, visible, focus, eye, local, !!patch, palette.current(), y, sheet);
     const blend = stats.blend;
     const pin = get('pin');
     const plot = pinAt(eye, route.center, route.radius);
@@ -429,13 +390,20 @@ export async function start(name: string) {
     const dated = !!route.aerial && gap < route.aerial.span * 0.45 && w < route.aerial.span * 2;
 
     const explain = get('explain');
-    explain.hidden = w >= 2100 || (!absent && visible.length > 0);
+    const unresolved = status === 'pending' || status === 'distant' || status === 'unknown';
+    explain.hidden = w >= 2100 || status === 'active' || (status === 'none' && visible.length > 0);
     explain.textContent =
-      y < replay
-        ? `Building records begin in ${replay}`
-        : absent
-          ? `Selected building unavailable in ${y}`
-          : 'No building records in view';
+      status === 'distant'
+        ? 'Zoom in for building details'
+        : status === 'pending'
+          ? 'Loading building records…'
+          : y < replay
+            ? `Building records begin in ${replay}`
+            : status === 'absent'
+              ? `Selected building unavailable in ${y}`
+              : status === 'unknown'
+                ? 'No matching surface in this view'
+                : 'No building records in view';
     const phase = w > 180000 ? 0 : w > 12500 ? 1 : w > 2100 ? 5 : w > 95 ? 2 : w > 1 ? 3 : 4;
     for (const el of menu) el.setAttribute('aria-pressed', String(phase === Number(el.dataset.stop)));
 
@@ -452,7 +420,7 @@ export async function start(name: string) {
     get('what').textContent =
       blend > 0.5
         ? 'Illustrative material'
-        : w > 2100
+        : w >= 2100
           ? dated
             ? y === last
               ? 'Present-day atlas'
@@ -462,20 +430,22 @@ export async function start(name: string) {
               : w <= floorAway * 1.05
                 ? `Local detail at ${route.name}`
                 : 'Satellite imagery'
-          : absent
-            ? 'Change the year or return to Buildings'
-            : focus
-              ? (focus.surface.split('/')[0] === 'roof' ? 'Roof' : 'Façade') +
-                ' · ' +
-                focus.height.toFixed(1) +
-                ' m · ' +
-                (words(focus.began) === last ? 'Observed ' : 'From ') +
-                words(focus.began)
-              : count
-                ? `${count} buildings`
-                : 'No building records in view';
+          : unresolved
+            ? explain.textContent
+            : status === 'absent'
+              ? 'Change the year or return to Buildings'
+              : focus
+                ? (focus.surface.split('/')[0] === 'roof' ? 'Roof' : 'Façade') +
+                  ' · ' +
+                  focus.height.toFixed(1) +
+                  ' m · ' +
+                  (words(focus.began) === last ? 'Observed ' : 'From ') +
+                  words(focus.began)
+                : count
+                  ? `${count} buildings`
+                  : 'No building records in view';
     get('hint').textContent =
-      w > 2100
+      w >= 2100
         ? dated
           ? 'Modelled growth & shoreline  ·  Partial building and crossing dates'
           : !local && w <= floorAway * 1.1
@@ -483,15 +453,17 @@ export async function start(name: string) {
             : stats.tiles.missing && !stats.tiles.web && !local
               ? 'Local imagery  ·  Higher detail unavailable here'
               : 'Drag to explore  ·  Scroll to zoom  ·  Mixed survey dates'
-        : blend > 0.5
-          ? 'Surface detail is procedural  ·  Scroll out to return'
-          : w < 65 && cacheKey && !patch
-            ? 'Loading material…'
-            : count
-              ? dated
-                ? 'Select a building  ·  Partial records  ·  Modelled streets'
-                : 'Select a building  ·  Partial record  ·  Static streets'
-              : 'Earlier structures are unknown  ·  Change the year';
+        : unresolved
+          ? ''
+          : blend > 0.5
+            ? 'Surface detail is procedural  ·  Scroll out to return'
+            : w < 65 && cacheKey && !patch
+              ? 'Loading material…'
+              : count
+                ? dated
+                  ? 'Select a building  ·  Partial records  ·  Modelled streets'
+                  : 'Select a building  ·  Partial record  ·  Static streets'
+                : 'Earlier structures are unknown  ·  Change the year';
     get('imagery').textContent =
       `${String(stats.ready)} of ${route.levels.length}${stats.loading ? ' · loading' : ''}`;
     get('credit').textContent = route.levels[stats.finest]?.credit ?? '';
@@ -503,7 +475,7 @@ export async function start(name: string) {
       `${patch?.name ?? (cacheKey ? 'Loading' : 'Outside range')} · ${loaded} loaded`;
     if (document.activeElement !== when) when.value = String(y);
     if (document.activeElement !== slider) slider.value = String(y);
-    if (!move && !playing && !saved) remember(w, y);
+    if (!move && !playing) remember(w, y);
   }
   let anchor: { point: Pair; x: number; y: number } | undefined;
   let flight:
@@ -511,6 +483,7 @@ export async function start(name: string) {
     | undefined;
   function travel(point: Pair, stop: number) {
     anchor = undefined;
+    selection.release();
     const length = distance(geo, point, route.radius);
     if (length < 1e-4) {
       go(stop);
@@ -564,6 +537,7 @@ export async function start(name: string) {
         requested = Math.abs(left) < 0.004 ? goal : requested * Math.exp(left * rate);
         if (anchor && Math.hypot(anchor.x, anchor.y) * requested > route.radius * 0.93) anchor = undefined;
         if (anchor && requested >= 2100) {
+          selection.release();
           aim(hold(anchor.point, anchor.x * requested, anchor.y * requested, route.radius));
           if (gap > siteRange && requested <= floorAway) {
             requested = goal = floorAway;
@@ -623,12 +597,8 @@ export async function start(name: string) {
     const index = Number(button.dataset.stop);
     button.onclick = () => {
       anchor = undefined;
-      if (index < 3 || index === 5) {
-        manual = false;
-        saved = null;
-      }
       const width = stops[index] ?? stops[0];
-      if (index === 0 || (gap <= siteRange && (index === 3 || index === 4))) go(width);
+      if (index === 0 || (gap <= siteRange && (selection.pinned() || index === 3 || index === 4))) go(width);
       else travel(route.center, width);
     };
   });
@@ -665,7 +635,7 @@ export async function start(name: string) {
     const x = (e.clientX - innerWidth / 2) / size,
       y = (innerHeight / 2 - e.clientY) / size;
     const point = under(geo, x * requested, y * requested, route.radius);
-    anchor = point && requested > 5200 ? { point, x, y } : undefined;
+    anchor = point && requested > 5200 && (x || y) ? { point, x, y } : undefined;
   }
   place.addEventListener(
     'wheel',
@@ -731,6 +701,7 @@ export async function start(name: string) {
             lat + (dy * unit) / Math.cos(camera.tilt) / route.radius / degrees,
           );
     if (requested < floorAway && distance(dest, route.center, route.radius) > siteRange) return;
+    selection.release();
     aim(dest);
     engine.act({ open: viewAt(requested) });
     drawSoon();
@@ -748,9 +719,7 @@ export async function start(name: string) {
       (innerHeight / 2 - e.clientY) * unit,
     );
     if (hit) {
-      saved = null;
-      manual = true;
-      focus = hit;
+      selection.choose(hit, camera.tilt);
       go(Math.min(requested, stops[3]));
       drawSoon();
     }
@@ -766,6 +735,7 @@ export async function start(name: string) {
       if (palette.close(true)) return;
       get('report').hidden = true;
       get('inspect').setAttribute('aria-expanded', 'false');
+      selection.release();
       menu.find((b) => b.dataset.stop === '2')?.click();
     }
   });

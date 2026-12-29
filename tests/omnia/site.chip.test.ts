@@ -106,6 +106,23 @@ test('without a name the plain page opens the first world of the site', {
   const credits = page.locator('#sources li');
   await credits.first().waitFor();
   expect(await credits.first().textContent()).toMatch(/\w.*\. .*\w/);
+
+  // The author module costs no request until imported. Let Chrome resolve the
+  // published URL. A dynamic import in the test source would go through Vite.
+  const url=new URL('/omnia/change.js',site.address).href;
+  expect(await page.evaluate(url=>performance.getEntriesByName(url).length,url)).toBe(0);
+  const api=await page.evaluateHandle<typeof import('../../apps/omnia/change-api.ts')>('import("/omnia/change.js")');
+  const answer=await api.evaluate(api=>{
+    const here = api.readLink(location.hash.slice(1)).value;
+    return {
+      here,
+      property: api.earthProcesses['river.bend']?.input,
+      sites: api
+        .quarters(api.wholePlot({ plot: 'bank', family: 'tree', frame: 'plate', seed: 32 }, 173))
+        .map((p) => p.count),
+    };
+  });
+  expect(answer).toEqual({ here: view, property: 'bank survey', sites: [44, 43, 43, 43] });
   await page.close();
 });
 

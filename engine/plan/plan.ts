@@ -585,8 +585,8 @@ export interface StaysPageSeen {
    */
   readonly gone?: number;
   /**
-   * The pages in whose place it stands until they are here, where it serves dates right before them or right after them. It
-   * shows its last instant or its first.
+   * The pages in whose place it stands until they are here. A page borrowed from a neighbouring date shows only the
+   * stays whose lives include the requested instant.
    */
   readonly instead?: readonly PageName[];
   /**

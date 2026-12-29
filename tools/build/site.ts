@@ -69,6 +69,20 @@ export async function buildSite(
   // A browser keeps the code of a visitor's page. What measures a first visit has code of its own, and none of it is kept.
   await put(PAGES, 'assets');
   await put(PAGES_THAT_MEASURE, 'rig/assets');
+  // A harness can inspect a shared address with no page or worker. Keep this
+  // opt-in module out of the opening imports and immutable asset cache.
+  await build({
+    root: apps,
+    configFile: false,
+    logLevel: 'warn',
+    publicDir: false,
+    build: {
+      outDir: into,
+      emptyOutDir: false,
+      minify: !hasNames,
+      lib: { entry: join(apps, 'omnia/change-api.ts'), formats: ['es'], fileName: () => 'omnia/change.js' },
+    },
+  });
 }
 
 /**

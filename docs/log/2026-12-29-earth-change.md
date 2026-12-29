@@ -1,0 +1,3 @@
+# Several histories for one place
+
+[Changing Earth](../handoff/earth-change.md) separates the dated answer, the events passed and the detail to draw. The engine shares interval lookup between Borders and local geography, checks borrowed detail at the requested date and keeps the ice and shore of a dated picture. The optional Journey keeps a selected roof across unloaded pages. The past tool handles observed zero. An author can query a process through a separate ES module. [D-0278](../decisions/0278-earth-change.md) records the limits. Tests exercise a two-bank stream, an independent transport chronology and changes in either direction. Physical solvers and laptop timings remain open.

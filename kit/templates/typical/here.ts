@@ -98,7 +98,7 @@ export function hereMade(
   const alone = [...told.entries()];
   const land = found.all.has(DRY) && known && landMadeOn(tile, when, { rules, known, climate, yearZero });
   const toTell = sheets.map((sheet) => {
-    return 'picture' in sheet ? inFewWords(sheet, tile, radius, STRAYS, pages) : sheet;
+    return 'picture' in sheet ? inFewWords(sheet, tile, pages) : sheet;
   });
   const between = Array.from({ length: CORNERS_ACROSS * CORNERS_ACROSS }, (_, at) => {
     const [column, row] = [at % CORNERS_ACROSS, Math.floor(at / CORNERS_ACROSS)];

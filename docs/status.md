@@ -10,6 +10,8 @@ Last updated: 29 December 2026.
 
 ## Now
 
+[Changing Earth](handoff/earth-change.md) is the current engine work. Dated geography and Borders share interval lookup. Late detail answers at the requested date. Generated ground keeps the ice and coast of a dated picture. An optional module offers process queries to authors and harnesses. The 20 definitions describe how to select a depiction. Physical models, field-by-field publication, laptop timings and a remaining wash on the New York shore are open.
+
 Choose [Borders](handoff/borders.md) and **3400 BC** to start in Sumer. In **Find**, choose **First civilisations** for a wider map at 3000 BC. The slider follows the world clock. Arrows jump between recorded changes. Pick a territory and choose **Read in Pages** for sources and limits. [D-0277](decisions/0277-world-borders.md) covers the 1,551 mapped names and the 2024 cutoff.
 
 [Map a life](handoff/geography.md) in History or open a local file. Try **The changing District** and **Battle at the ford · Fiction**. [Contribution routes](handoff/contributions.md) distinguish a file in one tab, a reviewed publication and a change to physical behaviour. There is no public upload service.

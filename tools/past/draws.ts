@@ -39,7 +39,7 @@ export function heldIn(known: Known, year: number): number {
   return (known[Math.max(0, at)] as Known[number])[1];
 }
 
-/** An amount at any date. Between two known dates it grows by an even share a year. */
+/** An amount at any date. Use an even share each year, or an even amount where either count is zero. */
 export function amountAt(known: Known, year: number): number {
   const at = known.findIndex(([date]) => date >= year);
   if (at < 0) return (known.at(-1) as Known[number])[1];
@@ -47,6 +47,7 @@ export function amountAt(known: Known, year: number): number {
   if (at === 0) return much;
   const [early, little] = known[at - 1] as Known[number];
   const share = (year - early) / (late - early);
+  if (little === 0 || much === 0) return little + (much - little) * share;
   const times = much >= little ? logarithmPast1(much / little - 1) : 0 - logarithmPast1(little / much - 1);
   return little * exponential(share * times);
 }

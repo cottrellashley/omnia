@@ -12,7 +12,6 @@ import type { PartName, PartOfBuilding, ThrownBack, WhenMet } from '../plan/shap
 import type { BallSeen } from './globe.ts';
 import { type GroundOnBall, heightsUnder } from './land.ts';
 import { axesOfPlate } from './layers.ts';
-import { nearestIn } from './lives.ts';
 import { madeOfAt, substanceOf } from './made-of.ts';
 import {
   buildingMet,
@@ -166,9 +165,7 @@ function underOn(
   const when = { date, fastest, year: yearOn(ball.outside.id) };
   const near = pages.flatMap((page) => {
     const held = known.stays(page.page);
-    return held && standing
-      ? [staysNear(page, held, standing, nearestIn(page.dates, date), line, onGround)]
-      : [];
+    return held && standing ? [staysNear(page, held, standing, date, line, onGround)] : [];
   });
   const first = near
     .flatMap(({ standing }) => standing)

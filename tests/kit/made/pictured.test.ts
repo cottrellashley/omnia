@@ -17,7 +17,7 @@ import { pixelAt, type Tile } from '../../../contract/tiles.ts';
 import { SURFACES, type Surface } from '../../../contract/typical.ts';
 import { hereMade } from '../../../kit/templates/typical/here.ts';
 import { pictureTold } from '../../../kit/templates/typical/pictured.ts';
-import { placeIn } from '../../../kit/templates/typical/surfaces.ts';
+import { placeIn, surfacesIn } from '../../../kit/templates/typical/surfaces.ts';
 import { RADIUS, RULES } from './rules.ts';
 
 /* What made ground reads out of the picture of its globe, one page of today and one of a time before. */
@@ -124,6 +124,34 @@ describe('the shore of a place', () => {
     // A lake does not fall with the sea.
     expect(toldBy({ now: { shore: -3 } }, { sea: -120 }).land).toBeLessThan(0);
   });
+});
+
+// On fine sheets a shore and the line round permanent ice can both lie closer than a bend in a coarse map.
+test('made ground keeps the dated shore of a fine picture and adds no patches of ice', () => {
+  const tile = { face: 1, level: 11, x: 320, y: 1600 };
+  const now = pageOf({ shore: 1, snow: numberOfSnow(-0.4) });
+  const before = pageOf({ shore: -1, came: 100 });
+  const pages = { gridOf: nobody, pictureOf: (name: string) => (name === 'now' ? now : before) };
+  const inside = new Float64Array(SURFACES.length);
+  for (const [reached, expected] of [
+    [16, 'sea'],
+    [255, 'land'],
+    [16, 'sea'],
+  ] as const) {
+    const sheet = {
+      picture: [{ tile, page: 'now', before: { page: 'before', coarser: 0, reached } }],
+      ice: 0,
+      sea: 0,
+      snow: numberOfSnow(0.4),
+    };
+    for (const apart of [80, 20, 0]) {
+      const tell = surfacesIn([sheet], RULES, { radius: RADIUS, pages, apart });
+      for (let i = 0; i < 64; i += 1) {
+        tell(placeIn(tile, ((i % 8) + 0.5) / 8, (Math.floor(i / 8) + 0.5) / 8), inside);
+        expect(SURFACES.filter((_, at) => (inside[at] as number) > 0)).toEqual([expected]);
+      }
+    }
+  }
 });
 
 describe('ice that no summer melts', () => {
@@ -244,6 +272,7 @@ describe('what is said of a piece', () => {
   test('says how high the lamp stands only where some snow may lie all year', () => {
     const at = (sine: number, ice = 0) => textsAt(100, { reached: 250, ice, snow: numberOfSnow(sine) });
     expect(at(0.3)).toEqual(at(-1));
+    expect(at(0.39)).toEqual(at(-1));
     expect(at(0.3)[0]).not.toContain('snow');
     expect(at(0.45)[0]).toContain('"snow":');
     // In a cold age it comes to such a place too, and then the page says how much ice there is.

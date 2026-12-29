@@ -19,14 +19,14 @@ const PATIENCE = 60_000;
 const folder = mkdtempSync(join(tmpdir(), 'omnia-journey-'));
 let server: PreviewServer;
 let browser: PinnedBrowser;
-let aerialPages: number;
+let aerialPages: Set<string>;
 
 /** A growing town, rows of roofs and a bridge over a strip of water, all made up. */
 function aerial(root: string) {
   const { makings } = JSON.parse(readFileSync(join(root, 'record.json'), 'utf8')) as CookRecord;
   const pages = [...new Set(makings.filter((m) => m.sort === 'stays').flatMap((m) => m.pages))];
   if (!pages.length) throw new Error('World one needs building pages for the aerial view.');
-  aerialPages = pages.length;
+  aerialPages = new Set(pages);
   const first = 1650,
     last = 2026,
     offset = 1800;
@@ -247,6 +247,87 @@ test.for(WORLDS)(
   },
 );
 
+test('a chosen temple keeps its place through the aerial view, a later town and a material', {
+  timeout: 2 * PATIENCE,
+}, async () => {
+  const { page, faults } = await browser.open('omnia/?journey=one#width=28&year=1200', WINDOW);
+  const delivery = Promise.withResolvers<void>();
+  const selected = () => new URLSearchParams(new URL(page.url()).hash.slice(1)).get('building');
+  const year = async (n: number) => {
+    await page.fill('#when', String(n));
+    await page.press('#when', 'Enter');
+  };
+  try {
+    await at(page, 28, 1200);
+    await expect.poll(() => page.textContent('#eligible'), { timeout: PATIENCE }).toBe('1');
+    await expect.poll(() => page.textContent('#what'), { timeout: PATIENCE }).toMatch(/^(Roof|Façade)/);
+    // The only roof in this year is at the centre. Click to choose it explicitly.
+    await page.mouse.click(WINDOW.width / 2, WINDOW.height / 2);
+    await expect.poll(selected, { timeout: PATIENCE }).toMatch(/^stay\|/);
+    const key = selected();
+    const point = await page.textContent('#coordinates');
+    await page.click('[data-stop="5"]');
+    await at(page, 5600, 1200);
+    expect(await page.textContent('#held')).toBe('0');
+    expect(selected()).toBe(key);
+    await year(1700);
+    await at(page, 5600, 1700);
+    // Hold just the building pages. The link must not report a historical
+    // absence before a row supporting it reaches the picture.
+    let waiting = false;
+    await page.route('**/pages/*', async (route) => {
+      const name = new URL(route.request().url()).pathname.split('/').at(-1);
+      if (name && aerialPages.has(name)) {
+        waiting = true;
+        await delivery.promise;
+      }
+      await route.continue();
+    });
+    await page.reload();
+    await expect.poll(() => waiting, { timeout: PATIENCE }).toBe(true);
+    expect(await page.isVisible('#explain')).toBe(false);
+    await page.click('[data-stop="3"]');
+    await expect.poll(() => page.textContent('#scale'), { timeout: PATIENCE }).toBe('28 m');
+    expect(await page.textContent('#explain')).toBe('Loading building records…');
+    expect(await page.textContent('#asset')).toBe('Outside range · 0 loaded');
+    expect(selected()).toBe(key);
+    delivery.resolve();
+    await at(page, 28, 1700);
+    await expect.poll(() => page.textContent('#eligible'), { timeout: PATIENCE }).toBe('7');
+    await expect
+      .poll(() => page.textContent('#explain'), { timeout: PATIENCE })
+      .toBe('Selected building unavailable in 1700');
+    expect(await page.textContent('#asset')).toBe('Outside range · 0 loaded');
+    expect(await page.textContent('#coordinates')).toBe(point);
+    expect(selected()).toBe(key);
+    await year(1200);
+    await at(page, 28, 1200);
+    await expect.poll(() => page.textContent('#what'), { timeout: PATIENCE }).toMatch(/^(Roof|Façade)/);
+    const surface = await page.textContent('#what');
+    await page.click('[data-stop="4"]');
+    await at(page, 0.045, 1200);
+    await expect.poll(() => page.textContent('#what'), { timeout: PATIENCE }).toBe('Illustrative material');
+    await page.click('[data-stop="3"]');
+    await at(page, 28, 1200);
+    expect(await page.textContent('#what')).toBe(surface);
+    expect(await page.textContent('#coordinates')).toBe(point);
+    expect(selected()).toBe(key);
+    // Changing width keeps the choice. Dragging the map aims somewhere new.
+    await page.click('[data-stop="2"]');
+    await at(page, 438, 1200);
+    expect(selected()).toBe(key);
+    await page.mouse.move(400, 300);
+    await page.mouse.down();
+    await page.mouse.move(430, 300);
+    await page.mouse.up();
+    await expect.poll(selected, { timeout: PATIENCE }).toBeNull();
+    checkFaults(faults);
+  } finally {
+    delivery.resolve();
+    await page.close();
+  }
+});
+
 // The town with Settings closed, clear of the header, zoom buttons and calendar.
 const town = { x: 200, y: 212, width: 400, height: 176 };
 async function picture(page: Page) {
@@ -297,7 +378,7 @@ test.for([34000, 5600])(
       await expect.poll(() => page.textContent('#era'), { timeout: 15000 }).toBe('Ready');
       await expect
         .poll(() => page.textContent('#plans'), { timeout: 15000 })
-        .toBe(`${aerialPages} of ${aerialPages} pages · ${count} footprints`);
+        .toBe(`${aerialPages.size} of ${aerialPages.size} pages · ${count} footprints`);
       expect(await page.textContent('#meshes')).toBe('0');
       expect(await page.textContent('#traffic')).toBe(
         year === 1700 ? '0 piers · 0 boats' : '4 piers · 3 boats',

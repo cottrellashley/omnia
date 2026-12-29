@@ -9,7 +9,8 @@ import type { BallSeen } from './globe.ts';
 import type { GroundOnBall } from './land.ts';
 import { STEP } from './order.ts';
 import { sunkFrom } from './rising.ts';
-import { type Asked, pagesOn, standingOn, staysAsked } from './standing.ts';
+import { type Asked, standingOn, staysAsked } from './standing.ts';
+import { pagesOn } from './stay-pages.ts';
 
 /*
  * What to ask for next of all that stands on the ground, first things first.

@@ -67,6 +67,7 @@ const form: BuildingForm = {
 const house: Building = {
   form,
   key: 'front',
+  slot: 'page.0',
   position: [0, 0, 0],
   north: [0, 1],
   size: 75,
@@ -130,7 +131,7 @@ describe('a building page handed to the picture', () => {
   test('the packed row supplies the position, turn and age even out of order', () => {
     const [next, old] = load();
     expect(old).toMatchObject({
-      key: `${page}.0`,
+      slot: `${page}.0`,
       position: [0, 0, 0.25],
       north: [0, 1],
       size: 75,
@@ -139,7 +140,7 @@ describe('a building page handed to the picture', () => {
       end: 1,
     });
     expect(next).toMatchObject({
-      key: `${page}.1`,
+      slot: `${page}.1`,
       position: [0, 0, 0.25],
       north: [1, expect.closeTo(0)],
       size: 83,
@@ -150,11 +151,37 @@ describe('a building page handed to the picture', () => {
     expect(load('block:other')).toEqual([]);
   });
 
+  test('a stay keeps its key across changes of page, row, tile level, base and date index', () => {
+    const [next, old] = load();
+    if (!next || !old) throw new Error('Expected two buildings.');
+    const tile = { face: 0, level: 1, x: 1, y: 1 };
+    const head = { ...header, tile, entries: 1, dates: 1, first: change.day, base: 0 };
+    const bytes = asColumns(
+      [change],
+      [{ ...site, turn: STEPS_ROUND / 4, size: 83, across: 0, up: 0, height: STEPS_A_METRE / 4 }],
+    );
+    const { value: stays, fault } = staysIn(head, bytes);
+    if (!stays) throw new Error(fault);
+    const batch = { page: 'cd'.repeat(16), header: head, stays, forms: [form] };
+    const [moved] = placeBuildings(batch, route);
+    expect(moved?.key).toBe(next.key);
+    expect(moved?.slot).not.toBe(next.slot);
+    expect(moved?.position).toEqual(next.position);
+    expect(next.key).not.toBe(old.key);
+    const other = placeBuildings({ ...batch, forms: [{ ...form, height: form.height + 1 }] }, route);
+    expect(other[0]?.key).not.toBe(next.key);
+    const carried = placeBuildings({ ...batch, header: { ...head, plate: 'other' } }, route);
+    expect(carried[0]?.key).not.toBe(next.key);
+    const things = [{ row: 0, id: 'block:landmark' }];
+    const named = placeBuildings({ ...batch, header: { ...head, things } }, route);
+    expect(named[0]?.key).toBe('block:landmark');
+  });
+
   test('the new house replaces the old at one exact instant, in either direction and from cold', () => {
     const homes = load();
     const at = (nanoseconds: number, least: number, rows = homes) => {
       const reached = notchAt([first, change], { day: change.day, nanoseconds });
-      return rows.filter((b) => appears(b, { reached, least })).map((b) => b.key);
+      return rows.filter((b) => appears(b, { reached, least })).map((b) => b.slot);
     };
     expect(homes.filter((b) => appears(b, { reached: -1, least: 0 }))).toEqual([]);
     for (const n of [4, 5, 6, 5, 4]) {
@@ -168,7 +195,7 @@ describe('a building page handed to the picture', () => {
 });
 
 describe('the surface under the hand', () => {
-  test('the page key settles equal depths and equally close roofs in either loading order', () => {
+  test('the building key settles equal depths and equally close roofs in either loading order', () => {
     const twin: Building = { ...house, key: 'after' };
     const left: Building = { ...house, key: 'left', position: [-4, 0, 0] };
     const right: Building = { ...house, key: 'right', position: [4, 0, 0] };

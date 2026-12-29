@@ -1,7 +1,7 @@
 import { firstStepFrom, middleOf, STEPS_ACROSS, secondsBetween } from '../../contract/lives.ts';
 import { NO_PLATE } from '../../contract/places.ts';
 import { directionIn, type Tile } from '../../contract/tiles.ts';
-import { addSpan, compareDates, type ExactDate, type Stretch, spanOf } from '../../contract/time/dates.ts';
+import type { ExactDate } from '../../contract/time/dates.ts';
 import { notchAt } from '../../contract/time/notches.ts';
 import type { Known, StaysHeld } from '../plan/known.ts';
 import type { Near, Need, RestsOn, Spot, StaysPageSeen, StaysSeen } from '../plan/plan.ts';
@@ -62,14 +62,13 @@ function staysSeen(known: Known, date: ExactDate, asked: Asked): readonly StaysS
 
 /** How a page lies in the picture, and which of its dates have passed. */
 function pageSeen(
-  { page, tile, dates: serves, seenFrom, sunk, standsFor, gone, instead, isBeneath }: PageAsked,
+  { page, tile, seenFrom, sunk, standsFor, gone, instead, isBeneath }: PageAsked,
   { header, stays: { dates } }: StaysHeld,
   { sight, metre, risen }: Asked,
   date: ExactDate,
 ): StaysPageSeen {
   const radius = sight.radius + header.base * metre * risen;
-  // One that stands in the place of another shows how it was at the nearest instant that it serves.
-  const shown = nearestIn(serves, date);
+  // Even a borrowed page knows the exact starts and ends. Keep the same date for presence and for construction.
   return {
     page,
     many: header.entries,
@@ -77,8 +76,8 @@ function pageSeen(
     radius,
     comesOut: seenFrom * metre,
     least: firstStepFrom(seenFrom),
-    reached: notchAt(dates, shown),
-    now: secondsBetween(middleOf(dates), shown),
+    reached: notchAt(dates, date),
+    now: secondsBetween(middleOf(dates), date),
     sunk,
     ...(standsFor !== undefined && { standsFor }),
     ...(gone !== undefined && { gone }),
@@ -86,14 +85,6 @@ function pageSeen(
     ...(isBeneath && { isBeneath }),
     near: nearest(tile, sight, radius, STEPS_ACROSS, STEPS_ACROSS - 1),
   };
-}
-
-const ONE_BACK = spanOf(-1n);
-
-/** The date itself where it lies in a stretch, and else the first or the last instant of that. */
-export function nearestIn({ from, to }: Stretch, date: ExactDate): ExactDate {
-  if (compareDates(date, from) < 0) return from;
-  return compareDates(date, to) < 0 ? date : addSpan(to, ONE_BACK);
 }
 
 /**
