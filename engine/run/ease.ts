@@ -95,8 +95,11 @@ export function makeEase(): Ease {
   /** The last step up, and the one to more pictures. Each stands for as long as it is not taken back. */
   let rose: StepUp | undefined;
   let gotMore: StepUp | undefined;
-  /** Whether the last step up was wrong, and how long a picture with all its pixels takes there, once that is known. */
-  let wasWrong = false;
+  /**
+   * Whether the way was too hard for the last step up, and how long a picture with all its pixels takes there, once that is
+   * known.
+   */
+  let isHard = false;
   let tookThere: number | undefined;
   let wait = SOON;
   /** So many pictures in a row found a queue. It is less than 0 for as long as a queue is given to go. */
@@ -132,8 +135,8 @@ export function makeEase(): Ease {
       times = [...times, lasted].slice(-MANY);
       if (rose !== undefined && now - rose.at > RIGHT_AFTER) wait = FIRST_WAIT;
       if (hasBecomeEasier()) {
-        wait = steps === 0 ? SOON : FIRST_WAIT;
-        wasWrong = false;
+        wait = steps <= FOR_MORE ? SOON : FIRST_WAIT;
+        isHard = false;
       }
       const middle = middleOf(times.slice(-FEW));
       if (times.length >= FEW && middle > MOST_OF[often]) {
@@ -198,9 +201,9 @@ export function makeEase(): Ease {
     return undefined;
   }
 
-  /** Whether pictures now take less than they did where the last step up was wrong. */
+  /** Whether pictures now take less than they did where the last step up was taken back. */
   function hasBecomeEasier(): boolean {
-    if (!wasWrong) return false;
+    if (!isHard) return false;
     if (times.length === FIRST_ONES) tookThere ??= withAllPixels(middleOf(times));
     if (tookThere === undefined || times.length < MANY) return false;
     return countAbove(LESS * tookThere, withAllPixels(1)) <= TOO_MANY;
@@ -243,8 +246,8 @@ export function makeEase(): Ease {
     if (up === gotMore && held >= HELD_FOR && lastTook() > MUCH_MORE * up.tookBefore) wait = SOON;
     else if (held < WRONG_WITHIN) {
       wait = Math.min(LONGEST_WAIT, Math.max(FIRST_WAIT, 2 * wait));
-      [wasWrong, tookThere] = [true, up === gotMore ? undefined : up.tookBefore];
-    }
+      [isHard, tookThere] = [true, up === gotMore ? undefined : up.tookBefore];
+    } else if (up === gotMore) [isHard, tookThere] = [true, undefined];
   }
 
   function up(now: number): void {
@@ -253,15 +256,20 @@ export function makeEase(): Ease {
     if (often === 'half') {
       if (slow > ROOM_UP * MOST) return;
       often = 'as a rule';
-    } else if (often === 'more' || steps === 0) {
-      const to = stepsForMore();
-      if (to === undefined || (often === 'more' && to >= steps)) return;
-      if (often !== 'more') gotMore = step;
-      [often, steps] = ['more', to];
     } else {
-      const to = stepsTo(Math.min(MOST_AT_ONCE, (ROOM_UP * MOST) / slow) * pixelsAt(steps));
-      if (to >= steps) return;
-      steps = to;
+      // From far below, a guess at what every pixel would cost is a poor one.
+      const forMore = steps <= FOR_MORE ? stepsForMore() : undefined;
+      if (often === 'more') {
+        if (forMore === undefined || forMore >= steps) return;
+        steps = forMore;
+      } else if (forMore !== undefined) {
+        gotMore = step;
+        [often, steps] = ['more', forMore];
+      } else {
+        const to = stepsTo(Math.min(MOST_AT_ONCE, (ROOM_UP * MOST) / slow) * pixelsAt(steps));
+        if (to >= steps) return;
+        steps = to;
+      }
     }
     startAfresh(now);
     rose = step;

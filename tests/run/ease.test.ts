@@ -353,6 +353,21 @@ test('a short stretch that is too hard even for that costs little more than itse
   expect(pictures.at(-1)?.often).toBe('more');
 });
 
+test('once the way is easier again, a chip that gave pixels away at 60 a second goes straight on to more pictures', () => {
+  // A ride on the owner's Mac: a street at 6 ms, then a wall with the sample in it at 12 ms, and the street again. The way in
+  // to the wall and the way out of it differ by what went wrong before, and by a few slow pictures that cost pixels at 60.
+  for (let seed = 1n; seed <= 20n; seed += 1n) {
+    const random = randomWholes(seed);
+    const uneven = () => random(800, 1250) / 1000;
+    const wall = (now: number) => (now > 3000 && now < 4000) || (now > 14_000 && now < 15_000);
+    const chip = (now: number) => (wall(now) ? 12 : 5.6) * uneven();
+    const pictures = drawn(makeEase(), (pixels, now) => with30Fixed(chip(now), pixels), 20);
+    const back = pictures.find(({ now, often }) => now > 15_000 && often === 'more');
+    expect(back?.now, `with the seed ${seed}`).toBeLessThan(15_000 + 1300);
+    expect(pictures.at(-1)?.often).toBe('more');
+  }
+});
+
 test('hard and easy pictures in quick turns do not take it to and fro with them', () => {
   for (const turn of [150, 300, 600, 900]) {
     const chip = (now: number) => (Math.floor(now / turn) % 2 === 0 ? 3 : 10);

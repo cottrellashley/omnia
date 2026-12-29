@@ -12,6 +12,8 @@ A ride over the whole way on the owner's MacBook Pro found a place where the pic
 
 **The engine looks half as often for what to load, where nothing is missing** ([D-0160](../decisions/0160-the-order-of-loading-in-parts.md)). Close to a wall in New York that search took most of the time of the engine's own thread, for pages that it already had. On a machine in the cloud a picture there took 9.4 ms of that thread in the middle, and now takes 3.2. In a model of the way in to New York nothing comes later for it.
 
+**After a hard stretch the pictures come back to 120 a second as soon as the way is easier** ([D-0215](../decisions/0215-a-few-pixels-before-the-pictures.md)). On the way out of a wall they stayed at 60 for 3.6 s, and only the first 1.5 s of that were hard. In a model of that way it is 1.6 s in the middle of 60 tries.
+
 **The map of all clouds goes to the chip in strips** ([D-0073](../decisions/0073-clouds-of-a-real-sky.md)), 1 MiB of its 36 with each picture.
 
 **The ride goes on through the wall, down to its atoms and back.**
