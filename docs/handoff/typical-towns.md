@@ -1,6 +1,6 @@
 # Handing on: a typical town at any place and any date, with its streets and houses
 
-State of 29 December 2026, 12:20 UTC. For an agent or a person who has nothing but this repository. Read [AGENTS.md](../../AGENTS.md) first.
+State of 29 December 2026, 14:20 UTC. For an agent or a person who has nothing but this repository. Read [AGENTS.md](../../AGENTS.md) first.
 
 ## What the owner wants
 
@@ -16,7 +16,7 @@ It is in `main`, joined with the [fields and the villages](fields-by-rule.md) be
 
 Five steps, and each needs only what the step before gave. The files that are named without a folder lie in the folder `town` of the typical templates of the kit.
 
-1. **Where a town was.** 8,347 real towns, each with its middle, how far it reached in which year, the last year of those that came to a sudden end, its region, and a number by chance (`contract/settled.ts`, in `main`). A village is one more entry with a small reach.
+1. **Where a town was.** 8,357 real towns, each with its middle, how far it reached in which year, the last year of those that came to a sudden end, its region, and a number by chance (`contract/settled.ts`, in `main`). A village is one more entry with a small reach.
 2. **What a town looks like.** The record `typical towns`, in the recipe `typical-towns` beside `content/cosmos/typical.yaml`: 22 regions, 85 styles, 177 sorts of houses and 59 ways to lay out a town. The `walls` of a style name one of the sorts in `kit/looks/walls.ts`: `timber`, `windowed` and `parade` were made for the houses of other ages, and `punched` is a house of New York with iron stairs. Each house and each plan says in which years, regions, climates and sizes of town it suits. Its form is in the files `towns` and `suits` of the contract.
 3. **Which towns reach a piece of ground.** `townsInParts` in `near.ts` writes them into the text about a cell of 39 km. That text is part of the name of each page. It holds for 25 years at a time (`daysOfTowns` in `made.ts` of the contract), so the pages are not made anew each day.
 4. **The town itself**, worked out from numbers alone. `town.ts` says how far it reached by date. `plan.ts` lays out quarters and blocks. `plots.ts` cuts a block into plots and says which house stands on each, by date. `houses.ts` gives each its outline, yard, height and ridge. `shades.ts` lets sun and rain change its colours. `solids.ts` makes the walls and the roof.
@@ -36,6 +36,7 @@ A plot is built on once the town has come there. Then one house follows another.
 | Rome in the year 117 in the real engine | Looked at from 10 km down to 500 m, at seven widths. It looks right at each: blocks, then shorter ones, then houses with yards and trees |
 | Paris in 1330, Uruk in 2500 BC, Tenochtitlan in 1500, Timbuktu in 1550, Delhi in 1660, Kyoto in 1700 and Beijing in 1750 in the real engine | Looked at from 400 to 600 m. They look right |
 | London in 1300, Delhi in 1660, Seoul and Tokyo in 1700, Beijing in 1750 and Singapore in 1900 in the real engine | Looked at from 140 to 180 m, where one sees single windows. They look right |
+| Petra in 100, Leptis Magna in 205 and Brazzaville in 1990 in the real engine | Looked at from 420 m. They look right |
 | Other towns in the real engine | Drawn as plans only, in the script [above.ts.txt](towns/above.ts.txt) |
 | Drawn tests and photographs | None yet. A small world with one typical town in `tests/worlds` would be the place for them |
 | Time for one page on a machine in the cloud | Houses 7 to 36 ms, the solids of level 14 from 11 to 42 ms, those of level 13 from 11 to 37 ms, those of level 12 from 24 to 76 ms, trees 43 ms at level 13, covers 49 ms at level 16. The aim is 20 ms |
@@ -44,7 +45,11 @@ A plot is built on once the town has come there. Then one house follows another.
 ## What to do next, in this order
 
 1. Cook our world with `npm run cook -- content/cosmos`, and look at other towns. `npm run look -- cooked/cosmos <a file with places>` draws any place on any day, as `tools/prove/look.ts` says. [eight-towns.txt](towns/eight-towns.txt) has eight good ones with their years. Mend what is wrong. Most of it is mended in the recipe.
-2. Let the search on the page find the towns. Whoever types "Pompeii" finds nothing today, because the index of names holds things and happenings only. The names, places and years of the 8,347 towns lie on the page of the known ground. The index is made in `cook/directory/indexes.ts`, its form is `NameEntry` in `contract/directory.ts`, and `engine/brain/find.ts` and `apps/omnia/find.ts` search it. A click has to fly to a place on the globe, on a date on which the town stood.
+2. Say which town it is. The search leads to every town ([D-0268](../decisions/0268-towns-can-be-looked-for.md)), and then the page still says "The Earth", and no name stands in the picture. The engine knows where each town of a table lay and how far it reached, once the page of the known ground is there, but it has no names of them. Those stand in the index of names, by their letters and not by their place. This is how it could be done:
+   - Put the names with their years into the words of that page (`TownsInWords` in `contract/settled.ts`). They take 45 KB packed. The page has 309 KiB of the 384 that it may have.
+   - Let `calledIn` in `engine/brain/called.ts` add the towns whose middle is in the picture. `settledNear` gives the towns round a place, and `reachIn` how far each reached at the date, which can serve as the rank. A picture may have 40 names.
+   - Let `Named` in `engine/act/notices.ts` name either a thing or a town. A click on a town's name can then do what the search does: a flight to `{ place }`.
+   - Let `calledAround` name the town under the eye, for the line of the page that says where one is.
 3. Make the pages of solids quicker. `lookedAt` in `blocks.ts` works out whole houses only to know how wide and how high they are.
 4. Then: town walls, villages along one street, and the 60 large buildings in the table `landmarks`, which lies in `docs/handoff/lab/houses`, such as temples, churches and mosques. A town without its large buildings is the biggest thing that is still missing.
 
@@ -58,12 +63,15 @@ A plot is built on once the town has come there. Then one house follows another.
 - The yards of dense towns have no gardens. From Egypt to Japan they are bare ground until 1950. Elsewhere they show the ground of the town, which is mostly short grass, and people paved many of them.
 - The middle of a town in Australia in 1900 has small free houses on very wide streets. The tables have no terraces and no shops for that region and time yet.
 - A house whose yard has another number of corners than its outline still has one roof with a hole in it.
+- Some 80 towns cannot be found by the search, because a larger one of the same name stands in the same part of the world, as with Columbus and Portland. The table does not say in which country a town lies. The name of a great town near by would tell them apart.
+- Some towns of the table end where the list of people ends, and not where people left. Petra and Leptis Magna did, and are mended. The list of towns that are written down by hand is the place to mend another ([famous.csv](lab/towns/famous.csv)).
 
 ## How to run it
 
 - [above.ts.txt](towns/above.ts.txt) draws towns from above as plans, in a second or two each. `SEED=7` before it gives other towns of the same sort. This is the quickest way to see what a change of the recipe does. [eight-towns.txt](towns/eight-towns.txt) has the words for eight of them.
 - [fits.ts.txt](towns/fits.ts.txt) goes through all of the real towns in half a minute. It says which of them have a plan that was made for something else, which plans each region gets in which time, and which houses are built near the middle of its towns in any year. **Run it after each change of the recipe.** Ten pictures of towns looked right while 443 towns were wrong.
 - [bare.py](lab/towns/bare.py) holds the table of towns against 418 well-known ones, each in a year in which it stood at its height, and prints those that are bare. It takes some seconds.
+- [names.py](lab/towns/names.py) puts the other names of the towns into the table, out of [other-names.csv](lab/towns/other-names.csv). It runs after `true_places.py`, and says which hash the recipe has to give then.
 - `npm run look` draws the finished pictures, as above.
 - [pages.ts.txt](towns/pages.ts.txt) makes the real pages of a town, times them, reads them back and draws them. It was written before the net of the covers changed its border, so mend it first.
 - [town3d.ts.txt](towns/town3d.ts.txt) puts one town into a small world of its own for the real engine.
@@ -85,7 +93,7 @@ Copy a script to a file with the ending `ts` outside the repository, and call it
 - **A plan may say how its streets lie to the compass,** as `turned: 0`. Cities in China, Japan and on the Indus do. A town goes by the plan of its middle, and strays from that by up to 4 degrees. All others lie any way, by chance.
 - **Everything is worked out on the flat sheet of the town, in metres.** On the frame of a tile, north is turned, and walls came out on the wrong side.
 - **One pattern of streets for all towns looked wrong.** A town has quarters, each with a plan of the time when the town came there. So an old middle winds and the newer edge is straight.
-- **Half of the towns that a visitor looks for first were not there.** The table came out of lists that count people, so Pompeii, Palmyra, Karakorum and Machu Picchu were missing. 207 such towns are written down by hand now, in [famous.csv](lab/towns/famous.csv) ([D-0264](../decisions/0264-a-town-may-end-within-a-year.md)). If one is missing or stands wrong, add a line there, run [true_places.py](lab/towns/true_places.py) and write the new hash into `content/cosmos/known-ground.yaml`.
+- **Half of the towns that a visitor looks for first were not there.** The table came out of lists that count people, so Pompeii, Palmyra, Karakorum and Machu Picchu were missing. 220 such towns are written down by hand now, in [famous.csv](lab/towns/famous.csv) ([D-0264](../decisions/0264-a-town-may-end-within-a-year.md)). If one is missing or stands wrong, add a line there, run [true_places.py](lab/towns/true_places.py) and then [names.py](lab/towns/names.py), and write the new hash into `content/cosmos/known-ground.yaml`.
 - **A town that ended had houses and no streets in its last years.** The ground is told for 25 years at once, as it lies in their middle, and in the middle of the years 75 to 100 there was no Pompeii any more. Now the ground of such a town is told as it lay on its last day (`dayToTell` in `ground.ts`). The empty streets then stay to the end of the 25 years. The villages between the fields are left out of that, because each gives way to the next one in the same place. No test had seen it, and one picture showed it.
 - **New towns ask for new rules.** The first Maya towns of the table had the straight streets of Teotihuacan, and Machu Picchu had huts of palm leaves, because no month is cold in the Andes and the houses of the Andes asked for a cold one. So whoever adds towns to the table draws some of them.
 - **Free houses on crooked plots overlapped.** They stand square to their street now, by what the plot has room for.

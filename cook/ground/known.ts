@@ -11,13 +11,13 @@ import {
   type WorldMap,
 } from '../../contract/known-ground.ts';
 import { hashOf, VERSION } from '../../contract/pages.ts';
-import { townsLaidOut } from '../../contract/settled.ts';
+import { partAt, townsLaidOut } from '../../contract/settled.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import { CannotCook } from '../cannot.ts';
 import { rasterIn } from '../map/png.ts';
 import { contentPage, type PageFile } from '../page.ts';
 import { inKiB } from '../words.ts';
-import { townsIn } from './towns.ts';
+import { type TownCalled, townsIn } from './towns.ts';
 
 const MOST_KIB = limits.line.knownGround.atMostKiB;
 
@@ -54,9 +54,30 @@ export async function pageOfKnown(known: KnownGround): Promise<PageFile> {
   );
 }
 
-/** The towns out of their table, with the map that says which part of the world a place belongs to. */
-async function townsFor({ of }: KnownGround, towns: TownsInFiles) {
-  const { table, tableHash, years, parts, png } = towns;
+/** The towns out of their table, as a page holds them. */
+async function townsFor(known: KnownGround, towns: TownsInFiles) {
+  const { given, partOf } = await tableOf(known, towns);
+  const { years, parts } = towns;
+  return townsLaidOut({ years, parts }, given, partOf);
+}
+
+/** A town by its name, with the part of the world in which it lay. */
+export interface TownInPart extends TownCalled {
+  readonly part: string;
+}
+
+/** The towns of a globe by their names, as far as a table tells of any. */
+export async function townsCalledOn(known: KnownGround): Promise<readonly TownInPart[]> {
+  const { towns } = known;
+  if (!towns) return [];
+  const { given, partOf } = await tableOf(known, towns);
+  const map = { parts: towns.parts, partOf, across: Math.sqrt(2 * partOf.length) };
+  return given.map((town) => ({ ...town, part: partAt(map, town.at) }));
+}
+
+/** The table of towns, with the map that says which part of the world a place belongs to. */
+async function tableOf({ of }: Pick<KnownGround, 'of'>, towns: TownsInFiles) {
+  const { table, tableHash, parts, png } = towns;
   const file = await fileFor(of, table, tableHash);
   const { value: given, fault } = townsIn(new TextDecoder().decode(file), towns);
   if (!given) throw cannotFor(of, `The file "${table}" is no table of towns. ${fault}`);
@@ -68,7 +89,7 @@ async function townsFor({ of }: KnownGround, towns: TownsInFiles) {
       `The file "${png}" has the number ${most}, and there are only ${parts.length} parts.`,
     );
   }
-  return townsLaidOut({ years, parts }, given, partOf);
+  return { given, partOf };
 }
 
 function cannotFor(of: string, said: string): CannotCook {

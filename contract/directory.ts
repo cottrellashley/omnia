@@ -3,7 +3,7 @@ import type { LivesEntry } from './lives.ts';
 import type { Id } from './names.ts';
 import type { BySpot, Cut, CutStart, Outside } from './outside.ts';
 import { count, type PageAddress, type PageLink, pageName } from './pages.ts';
-import { NO_PLATE } from './places.ts';
+import { NO_PLATE, type Pair } from './places.ts';
 import {
   andThen,
   inside,
@@ -132,19 +132,43 @@ export interface TimeEntry extends Omit<Happening, 'effects' | 'evidence' | 'acc
  * who picks it out of a list: where it leads, in space and in time.
  */
 export interface NameEntry extends Pick<NameByDate, 'name' | 'language'> {
-  /** The name as `asTyped` writes it. */
+  /**
+   * The name as `asTyped` writes it. In the further pieces a name of several words stands once for each of them, turned so
+   * that this word comes first. So whoever types any word of it finds it by how that begins.
+   */
   readonly typed: string;
-  /** What is called so: a thing, or a happening and the date on which it starts. */
-  readonly of: { readonly thing: Id } | { readonly happening: Id; readonly from: ExactDate };
-  /** The thing that shows it: the one that is called so, or the one at which the happening takes place. */
+  /**
+   * What is called so: a thing, a happening and the date on which it starts, or a town of a table at which no thing lies.
+   * Where a thing is no more than a name on a ground, and a table has a town of that name there, it says which one.
+   */
+  readonly of:
+    | { readonly thing: Id; readonly town?: TownNamed }
+    | { readonly happening: Id; readonly from: ExactDate }
+    | { readonly town: TownNamed };
+  /** The thing that shows it: the one that is called so, the one at which the happening takes place, or a town's globe. */
   readonly at: Id;
   /** From this instant on it is there and is called so. */
   readonly from: ExactDate;
   /** And until this one, at which it is gone or has another name. Left out, it is so still. */
   readonly until?: ExactDate;
-  /** What it lies in, by the name of that: the next thing round it that has any. What lies in nothing leaves it out. */
+  /**
+   * What it lies in, by the name of that: the next thing round it that has any, or for a town the part of the world. What
+   * lies in nothing leaves it out.
+   */
   readonly within?: string;
+  /** That of the thing or the happening. A town has less than 1, so all of those come before it, and larger ones have more. */
   readonly rank: number;
+}
+
+/** A town out of the table of a globe, as somebody comes to see it who has looked for its name. */
+export interface TownNamed {
+  /** The globe on whose ground it lay, and the longitude and the latitude of its middle there. */
+  readonly on: Id;
+  readonly at: Pair;
+  /** How wide the view is that shows it, in metres. */
+  readonly width: number;
+  /** A date in the last year in which it reached as far as it ever did while it was called so. */
+  readonly largest: ExactDate;
 }
 
 /**
@@ -187,6 +211,11 @@ const ACCENTS = /(?=[\u0300-\u036f\u0590-\u06ff])\p{Mn}/gu;
 export function asTyped(name: string): string {
   const letters = name.normalize('NFKD').toLowerCase().replace(ACCENTS, '');
   return Array.from(letters, (letter) => PLAIN.get(letter) ?? letter).join('');
+}
+
+/** The words of what is written so. Whatever is neither a letter nor a digit stands between two of them. */
+export function wordsTyped(typed: string): readonly string[] {
+  return typed.split(/[^\p{L}\p{M}\p{N}]+/u).filter((word) => word !== '');
 }
 
 const isTrue: Reader<true> = (given) => {

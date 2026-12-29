@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { directionOf, dot as dotOf } from '../../contract/directions.ts';
 import { linkOf, readLink } from '../../contract/link.ts';
 import type { Id } from '../../contract/names.ts';
 import { faultsOnWay } from '../../contract/opened.ts';
@@ -43,7 +44,7 @@ describe.each(CASES)('%s', { timeout: 60_000 }, (_, worldOf) => {
   const world = worldOf();
   const known = knownIn(blockOf(world));
   const { ruler, start, present } = world.release;
-  const { groundIn, wayUnder, drawnOn, isRoundPole } = spotsIn(world);
+  const { groundIn, wayUnder, drawnOn, asideIn, isRoundPole } = spotsIn(world);
 
   /** A view, and a thing that somebody flies to from there. Often the view stands where another flight has ended. */
   function anyFlight(
@@ -169,6 +170,23 @@ describe.each(CASES)('%s', { timeout: 60_000 }, (_, worldOf) => {
       const words = inWords(from, to, 1);
       expect(last, words).toMatchObject({ chosen: to, width: flight.end.width, date: from.date });
       expect(last.away, words).toBeUndefined();
+      expect(pixelsApart(world, last, flight.end), words).toBeLessThan(JUMP);
+    }
+  });
+
+  test('to a thing that somebody wants to see just so wide it comes just so close', () => {
+    const lots = lotsOf(world, 1512n);
+    for (let trial = 0; trial < 150; trial += 1) {
+      const { from, to, flight: other } = anyFlight(lots);
+      const width = Math.min(widestOn(world, to, from.date), other.end.width * 10 ** lots.between(-4, 0.5));
+      const flight = made(flightTo(known, from, { to, width }));
+      const steps = [0, lots.share(), 1];
+      const last = steps.slice(1).reduce((view, share, at) => {
+        return made(flownOn(known, flight, view, steps[at] as number, share));
+      }, from);
+      const words = `${width} wide, ${inWords(from, to, 1)}`;
+      expect(last, words).toMatchObject({ chosen: to, width: flight.end.width });
+      expect(last.width / Math.max(width, ruler.smallest), words).toBeCloseTo(1, 9);
       expect(pixelsApart(world, last, flight.end), words).toBeLessThan(JUMP);
     }
   });
@@ -421,6 +439,131 @@ describe.each(CASES)('%s', { timeout: 60_000 }, (_, worldOf) => {
       expect(pixelsApart(world, view, end), words).toBeLessThan(JUMP);
     }
     for (const [what, times] of Object.entries(count)) expect(times, what).toBeGreaterThan(8);
+  });
+
+  describe('one to a place on the ground of a body', () => {
+    const { groundJoin } = limits.pictures;
+    const balls = world.parts.flatMap((part) => (part.kind === 'body' ? [part.of] : []));
+
+    /** A flight from anywhere to right over a place at which nothing stands, so close that its ground is in front. */
+    function anyToPlace(lots: Lots, near = false) {
+      for (;;) {
+        const drawn: View = { ...(near ? lots.viewOfGround() : lots.view()), pace: STILL };
+        const { away: _, ...bare } = drawn;
+        const from: View = near && lots.isSo() ? bare : drawn;
+        const [on, at] = [near ? groundIn(drawn)?.body : lots.oneOf(balls), lots.side()];
+        const ground = on && groundUnder(wayTo(known, on) ?? [], from.date);
+        // A ground that comes or goes under it, or a ball that is not there, is told by the flights to things.
+        if (!on || !ground || ground.body.id !== on || ground.ball.from) continue;
+        const width = groundJoin.atRadii * ground.ball.radius * 10 ** -lots.between(0.5, 5);
+        if (width < ruler.smallest || width > widestOn(world, on, from.date)) continue;
+        const flight = made(flightTo(known, from, { place: { on, at, width } }));
+        const words = `to ${at} on ${on}, ${width} wide, from ${JSON.stringify(from)}`;
+        return { from, on, at, width, radius: ground.ball.radius, flight, words };
+      }
+    }
+
+    const wayOf = (at: readonly [number, number]) => directionOf(at) as unknown as [number, number, number];
+    const isOverPole = ([, latitude]: readonly [number, number]) => Math.abs(latitude) > 89;
+
+    test('it ends right over that place, and nothing is left over', () => {
+      const lots = lotsOf(world, 1511n);
+      for (let trial = 0; trial < 150; trial += 1) {
+        const { from, on, at, width, flight, words } = anyToPlace(lots, trial % 3 === 0);
+        const steps = [0, lots.share(), lots.share(), 1].sort((one, other) => one - other);
+        const last = steps.slice(1).reduce((view, share, nth) => {
+          return made(flownOn(known, flight, view, steps[nth] as number, share));
+        }, from);
+        expect(last, words).toMatchObject({ chosen: on, width, date: from.date });
+        expect(frameOf(world, last), words).toBe('ground');
+        expect(last.away, words).toBeUndefined();
+        const [right, up] = made(drawnOn(last, on, wayOf(at)));
+        // A pair of angles names a place to some billionths of a metre.
+        const grain = 1e-7 / width;
+        expect(Math.hypot(right, up), words).toBeLessThan(JUMP / PIXELS + grain);
+        expect(readLink(linkOf(last)), words).toEqual({ value: last });
+        if (!isOverPole(at)) expect(pixelsApart(world, last, flight.end), words).toBeLessThan(JUMP);
+      }
+    });
+
+    test('it leads the same way however many pictures it has, and nothing jumps', () => {
+      const lots = lotsOf(world, 1512n);
+      const count = { 'over to the other': 0, 'a ground comes in front, or goes': 0, 'on the way': 0 };
+      for (let trial = 0; trial < 80; trial += 1) {
+        const { from, at, flight, words } = anyToPlace(lots, trial % 3 === 0);
+        if (!hasLittleLeft(from) || isOverPole(at)) continue;
+        const parts = 12;
+        let view = from;
+        for (let part = 0; part < parts; part += 1) {
+          const [here, there] = [part / parts, (part + 1) / parts];
+          const way = (share: number) => made(flownOn(known, flight, view, here, share));
+          const next = way(there);
+          const looksAt = [
+            ...(next.chosen !== view.chosen
+              ? [['over to the other', whereItChanges(way, here, there, ({ chosen }) => chosen)] as const]
+              : []),
+            ...(frameOf(world, next) !== frameOf(world, view)
+              ? [
+                  [
+                    'a ground comes in front, or goes',
+                    whereItChanges(way, here, there, (view) => frameOf(world, view)),
+                  ] as const,
+                ]
+              : []),
+            ['on the way', here + lots.share() / parts] as const,
+          ];
+          for (const [what, share] of looksAt) {
+            const [one, other] = [way(Math.max(here, share - TINY)), way(Math.min(there, share + TINY))];
+            expect(pixelsApart(world, one, other), `${what}, at ${share} ${words}`).toBeLessThan(JUMP);
+            count[what] += 1;
+          }
+          view = next;
+        }
+        const atOnce = made(flownOn(known, flight, from, 0, 0.75));
+        const inTwo = made(flownOn(known, flight, made(flownOn(known, flight, from, 0, 0.375)), 0.375, 0.75));
+        expect(pixelsApart(world, inTwo, atOnce), words).toBeLessThan(JUMP);
+      }
+      for (const [what, times] of Object.entries(count)) expect(times, what).toBeGreaterThan(20);
+    });
+
+    test('over one ground it goes no higher than it has to, and the place comes into the picture and stays there', () => {
+      const lots = lotsOf(world, 1513n);
+      let count = 0;
+      for (let trial = 0; trial < 120; trial += 1) {
+        const { from, on, at, width, radius, flight, words } = anyToPlace(lots, true);
+        const under = wayUnder(from, on, [0, 0]);
+        if (!under || from.away) continue;
+        const far = 2 * radius * Math.sin(Math.acos(Math.min(1, Math.max(-1, dotOf(under, wayOf(at))))) / 2);
+        const needs = Math.max(from.width, width, 2.5 * far);
+        const join = groundJoin.atRadii * radius;
+        if (flight.turn) {
+          expect(needs, words).toBeGreaterThan(0.99 * join);
+          continue;
+        }
+        let [view, widest, last] = [from, 0, Number.POSITIVE_INFINITY];
+        for (let step = 1; step <= 16; step += 1) {
+          view = made(flownOn(known, flight, view, (step - 1) / 16, step / 16));
+          widest = Math.max(widest, view.width);
+          // On the far side of the globe it goes to the edge of the disc first.
+          if (view.width === widest || asideIn(view, on, wayOf(at)) > 45) continue;
+          // From the top on the place is in the picture. It is seen shortened where the eye leans, so it may seem to come a
+          // little nearer before it does.
+          const off = Math.hypot(...made(drawnOn(view, on, wayOf(at))));
+          expect(off, `step ${step} ${words}`).toBeLessThan(Math.min(0.75, 1.05 * last + 0.002));
+          last = off;
+        }
+        expect(widest, words).toBeLessThan(1.01 * needs);
+        count += 1;
+      }
+      expect(count).toBeGreaterThan(20);
+    });
+
+    test('it waits where a page is missing that says where the body lies', () => {
+      const { from, on, at, width, flight } = anyToPlace(lotsOf(world, 1514n));
+      const nothing = { ...known, thing: () => undefined, outside: () => undefined };
+      expect(flightTo(nothing, from, { place: { on, at, width } })).toBeUndefined();
+      expect(flownOn(nothing, flight, from, 0, 0.5)).toBeUndefined();
+    });
   });
 
   test('it takes longer the further it leads, and never too long', () => {

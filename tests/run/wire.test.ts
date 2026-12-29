@@ -131,8 +131,8 @@ describe.each(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
   function after({ view, inFull }: Widened, action: Action): Widened {
     const { smallest } = world.release.ruler;
     if ('date' in action) {
-      const { date, doubt } = action;
-      const next = (doubt ? goNear(known, view, date, doubt) : goTo(known, view, date))?.view as View;
+      const { date, doubt, over } = action;
+      const next = (doubt ? goNear(known, view, date, doubt, over) : goTo(known, view, date))?.view as View;
       expect(next).toMatchObject({ width: view.width, ...(!doubt && { date }) });
       return widened(known, next, view.date, inFull) as Widened;
     }
@@ -172,7 +172,9 @@ describe.each(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
         if (kind === 0) action = { zoom: 2 ** lots.between(-20, 20) };
         else if (kind === 1) {
           const doubt = { days: lots.whole(0, 400), nanoseconds: 0 };
-          action = { date: lots.date(lots.thing()), ...(lots.whole(0, 1) && { doubt }) };
+          const over = { on: firstView.chosen, at: [lots.between(-180, 180), 20], width: 1e5 } as const;
+          const near = { doubt, ...(lots.whole(0, 1) && { over }) };
+          action = { date: lots.date(lots.thing()), ...(lots.whole(0, 1) && near) };
         } else if (kind === 2) action = { turn: [lots.between(-0.5, 0.5), lots.between(-0.5, 0.5)] };
         actions.set(actions.size + 1, action);
         visitor.act(action);

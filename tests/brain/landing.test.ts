@@ -117,6 +117,47 @@ test('a date that is meant to within a doubt comes to the same afternoon, hardly
   expect(Math.min(...Object.values(seen)), JSON.stringify(seen)).toBeGreaterThan(20);
 });
 
+test('over a place that somebody is about to fly to it is that afternoon, from wherever the eye sets off', () => {
+  const world = goingRound(0.2);
+  const known = knownIn(blockOf(world));
+  const { between, oneOf } = chances(979n);
+  const { start, present, firstView } = world.release;
+  for (let at = 0; at < 150; at += 1) {
+    const date = oneOf([present, addSpan(present, spanOf(BigInt(Math.round(between(-1e9, 0) * 864e11))))]);
+    const view: View = {
+      ...firstView,
+      release: world.release.name,
+      chosen: oneOf(world.things).id,
+      angles: { stars: [between(-180, 180), between(-60, 60)] },
+      width: 10 ** between(3, 14),
+      date: addSpan(present, { days: -oneOf([0, 400_000]), nanoseconds: 0 }),
+    };
+    const over = {
+      on: PLANET,
+      at: [between(-180, 180), between(-60, 60)],
+      width: 10 ** between(2, 6),
+    } as const;
+    const doubt = spanOf(BigInt(Math.round(between(0.5, 3) * DAY * 864e11)));
+    const words = JSON.stringify({ view, date, doubt, over });
+    const near = made(goNear(known, view, date, doubt, over)).view;
+    expect(near.chosen, words).toBe(view.chosen);
+    expect(near.width / view.width, words).toBeCloseTo(1, 9);
+    expect(compareDates(near.date, start), words).toBeGreaterThanOrEqual(0);
+    expect(compareDates(near.date, present), words).toBeLessThanOrEqual(0);
+    expect(Math.abs(inNanoseconds(spanBetween(date, near.date))), words).toBeLessThan(
+      2 * inNanoseconds(doubt),
+    );
+    const { stars } = near.angles;
+    const there: View = {
+      ...firstView,
+      angles: { stars, ground: over.at },
+      width: over.width,
+      date: near.date,
+    };
+    expect(hourIn(planOf(known, there, WINDOW), PLANET), words).toBeCloseTo(AFTERNOON, 3);
+  }
+});
+
 /** A planet and its lamp, with nothing else round them. */
 function goingRound(stretched: number): World {
   const thing = (name: string, rest: string) => `thing: block:small/${name}

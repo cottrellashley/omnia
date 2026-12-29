@@ -1,5 +1,5 @@
 import { type Id, id } from '../../contract/names.ts';
-import { metres } from '../../contract/places.ts';
+import { metres, type Pair, pair } from '../../contract/places.ts';
 import { number, oneForm, optional, type Reader, record, refuse } from '../../contract/reading.ts';
 import type { ExactDate, Span } from '../../contract/time/dates.ts';
 import { exactDate, exactSpan } from '../../contract/time/exact.ts';
@@ -65,10 +65,22 @@ export interface ToDate {
   readonly date: ExactDate;
   /** How far the date that is meant may lie from this one, either way. */
   readonly doubt?: Span;
+  /** With a doubt: the place over which the light is to be so, if that is not the one under the eye. */
+  readonly over?: PlaceToSee;
 }
 
-/** Where a flight leads: to a thing, to a width in metres, or to what lies at a spot in the picture. */
-export type Goal = { readonly to: Id } | { readonly width: number } | { readonly spot: SpotToSee };
+/**
+ * Where a flight leads: to a thing, to a width in metres, to what lies at a spot in the picture, or to a place on the ground
+ * of a body.
+ */
+export type Goal =
+  ThingToSee | { readonly width: number } | { readonly spot: SpotToSee } | { readonly place: PlaceToSee };
+
+export interface ThingToSee {
+  readonly to: Id;
+  /** How wide the view is to be that shows it, in metres. Without one, the thing fills a good part of the picture. */
+  readonly width?: number;
+}
 
 /**
  * A spot in a picture of a ground, and how wide the view is to be that has it in the middle. Where no ground is in front,
@@ -77,6 +89,15 @@ export type Goal = { readonly to: Id } | { readonly width: number } | { readonly
 export interface SpotToSee {
   /** So far to the right of the middle of the picture, and so far up, in widths of it. */
   readonly at: Hand;
+  /** In metres. */
+  readonly width: number;
+}
+
+/** A place on the ground of a body at which no thing has to lie, as a town of the past, and how wide to see it. */
+export interface PlaceToSee {
+  readonly on: Id;
+  /** Its longitude and its latitude, in degrees. */
+  readonly at: Pair;
   /** In metres. */
   readonly width: number;
 }
@@ -100,6 +121,8 @@ const glides = {
 
 const idOrNothing: Reader<Id | 'nothing'> = (given) => (given.value === 'nothing' ? given.value : id(given));
 
+const placeToSee = record<PlaceToSee>({ on: id, at: pair, width: metres });
+
 /** No name is longer than so many letters. */
 const LONGEST = 200;
 
@@ -113,14 +136,15 @@ export const action = oneForm<Action>({
   open: record<{ open: View }>({ open: view }),
   ...glides,
   choose: record<{ choose: Id }>({ choose: id }),
-  date: record<ToDate>({ date: exactDate, doubt: optional(exactSpan) }),
+  date: record<ToDate>({ date: exactDate, doubt: optional(exactSpan), over: optional(placeToSee) }),
   glide: record<{ glide: Glided }>({ glide: oneForm<Glided>(glides) }),
   pick: record<{ pick: Id | 'nothing' }>({ pick: idOrNothing }),
   fly: record<{ fly: Goal }>({
     fly: oneForm<Goal>({
-      to: record<{ to: Id }>({ to: id }),
+      to: record<ThingToSee>({ to: id, width: optional(metres) }),
       width: record<{ width: number }>({ width: metres }),
       spot: record<{ spot: SpotToSee }>({ spot: record<SpotToSee>({ at: hand, width: metres }) }),
+      place: record<{ place: PlaceToSee }>({ place: placeToSee }),
     }),
   }),
   find: record<{ find: string }>({ find: typed }),

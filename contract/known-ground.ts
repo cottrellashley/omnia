@@ -87,12 +87,14 @@ export interface KnownGround extends WordsOfKnown {
  *
  * | Column | It tells |
  * |---|---|
- * | 1 | its name, for whoever reads the table |
+ * | 1 | its name, by which people look for it. After a ";" more names may follow, as in "Tokyo; Edo (1457 to 1868)" |
  * | 2 and 3 | the longitude and the latitude of its middle, in degrees |
  * | 4 | the year in which it began, where that is known |
  * | 5 | the last year in which everybody still lived there, where it came to a sudden end |
  * | 6 | the first of `years` for which its reach is told |
  * | 7 | its reach in metres in that year, and after a space in each of the years that follow. 0 says that it was left |
+ *
+ * A name with years is told of the town in those alone, from the first of them to the last. The first name has none.
  *
  * A town with a last year keeps its last reach until that year is over, and a year later nobody is there. Without one it
  * dwindles evenly until the next year that has a 0. A town that came and went between two of the `years` tells its reach

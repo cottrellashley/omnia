@@ -34,7 +34,8 @@ export interface Finder {
 
 /**
  * The date on which something is to be seen. A moment is gone to where it begins. For a thing the date stays as it is while
- * the thing is there. Else it is the present, or the middle of the time in which it was there.
+ * the thing is there. Else it is the present, or the middle of the time in which it was there. For a town that was left it
+ * is one on which that was as large as ever.
  */
 export function dateFor(
   { of, from, until }: Pick<NameEntry, 'of' | 'from' | 'until'>,
@@ -47,11 +48,15 @@ export function dateFor(
   };
   if (isThere(now)) return now;
   if (isThere(present)) return present;
+  if ('town' in of && of.town) return of.town.largest;
   return addSpan(from, spanOf(toNanoseconds(spanBetween(from, until ?? present)), 2n));
 }
 
 /** How far off the date of a moment may lie, by the name that the block has for it. */
 export type Doubts = ReadonlyMap<Id, Span>;
+
+/** Nothing but the hour changes for a town, so that nobody comes there by night. */
+const A_DAY: Span = { days: 1, nanoseconds: 0 };
 
 /** What the page does for whoever takes a name: first the date, so that the thing is there, and then the way to it. */
 export function wayTo(
@@ -62,6 +67,11 @@ export function wayTo(
 ): readonly Action[] {
   const { of, from } = entry;
   const date = dateFor(entry, now, present);
+  if ('town' in of && of.town) {
+    const { largest: _, ...place } = of.town;
+    const flight: Action = { fly: 'thing' in of ? { to: of.thing, width: place.width } : { place } };
+    return [{ ...meant(date, A_DAY), over: place }, flight];
+  }
   const flight: Action = { fly: { to: entry.at } };
   if (compareDates(date, now) === 0) return [flight];
   if ('happening' in of) return [meant(date, doubts.get(of.happening)), flight];

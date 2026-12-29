@@ -203,7 +203,10 @@ function after(
     return moved(here, aimed ? aimed.view : moves.zoomed(here.view, width));
   }
   if ('turn' in action) return moved(here, moves.turned(here.view, action.turn, size));
-  const next = moves.dated(here.view, action.date, action.doubt);
+  const { date, doubt, over } = action;
+  const faults = over ? faultsOfChoice(here.view, over.on, known) : [];
+  if (!faults || faults.length > 0) return faults && { faults };
+  const next = moves.dated(here.view, date, doubt, over);
   if (!next) return undefined;
   // The run counts its pictures from here on.
   const { run: _, ...still } = here;
@@ -256,7 +259,8 @@ function setOff(
   known: Known,
 ): Reading<Going> | undefined {
   const { view, run } = going;
-  const faults = 'to' in goal ? faultsOfChoice(view, goal.to, known) : [];
+  const to = 'place' in goal ? goal.place.on : 'to' in goal ? goal.to : undefined;
+  const faults = to === undefined ? [] : faultsOfChoice(view, to, known);
   if (!faults || faults.length > 0) return faults && { faults };
   const flight = known.moves.flightTo(view, goal, run);
   return flight && { value: { ...going, view: withoutPick(view), flight: { flight, gone: 0 } } };

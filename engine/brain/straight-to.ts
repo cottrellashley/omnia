@@ -79,11 +79,23 @@ const LOOKS = 16;
 /** The date once so many more seconds are over, at the pace of a view that is about something at some width. */
 export type DateIn = (view: View, seconds: number) => ExactDate;
 
+/** What a flight leads to, and how wide the view is to be there. Without a width that goes by the size of the thing. */
+export interface GoesTo {
+  readonly to: Id;
+  readonly width?: number | undefined;
+}
+
 /**
  * The straight flight from a view to something, while the date runs on. Nothing where it cannot lead straight there, and
  * nothing while a page is not here that says where one of the two things lies.
  */
-export function straightTo(known: Known, view: View, to: Id, dateIn: DateIn): StraightFlight | undefined {
+export function straightTo(
+  known: Known,
+  view: View,
+  goal: GoesTo,
+  dateIn: DateIn,
+): StraightFlight | undefined {
+  const { to } = goal;
   const [here, there] = [view.chosen, to].map((id) => inSpaceAt(known, id, view.date));
   const setsOff = here && clearOf(known, view, here);
   const picture = setsOff && standOf(known, setsOff);
@@ -93,7 +105,7 @@ export function straightTo(known: Known, view: View, to: Id, dateIn: DateIn): St
   const { width, perspective, eye, frame } = picture;
   const way = wayBetween(here, there, view.date);
   const toEye = outOf(eye, minus([0, 0, width / perspective], middle));
-  const arrives = arrivesAt(known, view, to, there);
+  const arrives = arrivesAt(known, view, goal, there);
   const legs = legsOf({ here, there, way, toEye }, arrives);
   if (!legs || !goesAsItDoes(here, inCommon(here.way, there.way), picture)) return undefined;
 
@@ -205,9 +217,14 @@ interface Arrival {
   readonly over?: number;
 }
 
-function arrivesAt(known: Known, { date, width: from }: View, to: Id, there: InSpace): Arrival {
+function arrivesAt(
+  known: Known,
+  { date, width: from }: View,
+  { to, width: wide }: GoesTo,
+  there: InSpace,
+): Arrival {
   const { smallest } = known.release.ruler;
-  const own = widthOfArrival(there.whole, date) || from;
+  const own = wide ?? (widthOfArrival(there.whole, date) || from);
   const width = Math.min(widestOn(known, to, date), Math.max(smallest, own));
   const isPlace = there.whole.length > there.way.length;
   return { width, ...(isPlace && { over: Math.max(width, OVER_PLACE * there.radius) }) };
