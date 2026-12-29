@@ -26,6 +26,7 @@ const PLACES = {
   heights: 8,
   stays: 8,
   specimens: 4,
+  catalogues: 1,
   directory: 2 ** 20,
 };
 

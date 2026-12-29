@@ -24,6 +24,7 @@ import { buildCrowds, type CrowdsHeld, type CrowdsStage } from '../stages/ground
 import { type BuildingPools, type FacesHeld, makeBuildingPools } from '../stages/ground/faces.ts';
 import { buildLand, type LandStage, makeHeightsPool } from '../stages/ground/land.ts';
 import { makeStanding } from '../stages/ground/standing.ts';
+import type { CataloguesHeld } from '../stages/space/listed.ts';
 import { buildSpace, type SpaceStage } from '../stages/space/space.ts';
 import { buildSpecimenStage, type SpecimenStage, type SpecimensHeld } from '../stages/specimen/stage.ts';
 import { type GridPools, type GridsHeld, makeGridPools } from '../stages/surface/grids.ts';
@@ -91,6 +92,7 @@ export interface Held
     FacesHeld,
     CoverHeld,
     CrowdsHeld,
+    CataloguesHeld,
     SpecimensHeld {}
 
 /** What a drawing is built for. */
@@ -390,7 +392,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       close?.fit.take(sight);
       paint.take(plan, sight);
       light.take(plan, sight.drawn > 0);
-      space?.take(plan, sight, follows ? plan.window.quality.pictures : undefined);
+      space?.take(plan, held, sight, follows ? plan.window.quality.pictures : undefined);
       rings?.take(plan, sight);
       close?.ink.take(plan, sight, style, paints);
       system.take(plan, onScreen);

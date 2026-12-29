@@ -52,10 +52,24 @@ export interface Round {
   readonly away: number;
 }
 
+/** Where the middle of a thing lies in a picture, and along which axes whatever is strewn round it does. */
+export function liesAt(
+  { at, fixed }: Here,
+  { eye, width, perspective }: Stand,
+): Pick<Strewn, 'at' | 'axes'> & {
+  /** How far the eye is from there. */
+  readonly away: number;
+} {
+  const [x, y, z] = eachInto(eye, fixed.axes).map(plain) as [Vector, Vector, Vector];
+  const seenAt = inShares(at, width);
+  const away = lengthOf([seenAt[0], seenAt[1], seenAt[2] - 1 / perspective]);
+  return { at: seenAt, axes: [x, y, z], away };
+}
+
 /** What is strewn round a thing in a picture with some perspective, wherever the picture looks. So much of it is drawn. */
 export function strewnRound(here: Here, stand: Stand, date: ExactDate, share = 1): Round[] {
-  const { eye, width, perspective } = stand;
-  const { outside, fixed, out, shown, alive, along } = here;
+  const { width } = stand;
+  const { outside, out, shown, alive, along } = here;
   const { swarms = [], clouds = [] } = outside;
   if (swarms.length + clouds.length === 0) return [];
   // What the picture lies in is all round the eye, so it never stands in the way.
@@ -89,10 +103,8 @@ export function strewnRound(here: Here, stand: Stand, date: ExactDate, share = 1
   };
   const radius = Math.max(0, ...[...there.swarms, ...there.clouds].map(({ radius }) => radius));
   if (strength === 0 || radius === 0) return [];
-  const [x, y, z] = eachInto(eye, fixed.axes).map(plain) as [Vector, Vector, Vector];
-  const at = inShares(here.at, width);
-  const away = lengthOf([at[0], at[1], at[2] - 1 / perspective]);
-  return [{ thing: { of: outside.id, at, axes: [x, y, z], strength }, ...there, radius, away }];
+  const { away, ...lies } = liesAt(here, stand);
+  return [{ thing: { of: outside.id, ...lies, strength }, ...there, radius, away }];
 }
 
 /** While the gas of one web hands over to that of the next, both together are no brighter than one. */

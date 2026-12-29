@@ -62,8 +62,9 @@ export async function openDrawer(
   await drawing.whole();
   // The page that was asked for the longest ago stands at the front.
   const here = new Map<PageName, OnChip>();
-  /** The pages of samples. They go to the chip only with a picture that shows them. */
+  /** The pages of samples and of catalogues. They go to the chip only with a picture that shows them. */
   const samples = new Map<PageName, Extract<CookedPage, { readonly specimen: unknown }>>();
+  const catalogues = new Map<PageName, Extract<CookedPage, { readonly lights: unknown }>>();
   return {
     chip,
     drawing,
@@ -87,16 +88,21 @@ export async function openDrawer(
         cover: (page) => here.get(page)?.stays?.cover,
         crowds: (page) => here.get(page)?.stays?.crowds,
         specimen: (page) => samples.get(page),
+        catalogue: (page) => catalogues.get(page)?.lights,
       };
     },
   };
 
   async function bring(page: PageName, needed: ReadonlySet<PageName>): Promise<void> {
-    if (here.has(page) || samples.has(page)) return;
+    if (here.has(page) || samples.has(page) || catalogues.has(page)) return;
     const answer = await fetch(`/pages/${page}`);
     const { unpacked } = await cookedForm.content(new Uint8Array(await answer.arrayBuffer()), page);
     if ('specimen' in unpacked) {
       samples.set(page, unpacked);
+      return;
+    }
+    if ('lights' in unpacked) {
+      catalogues.set(page, unpacked);
       return;
     }
     const put = written(unpacked, drawing.pools, (from, many) => roomIn(from, here, many, needed));
@@ -170,7 +176,7 @@ function roomIn(
   });
 }
 
-function* pagesIn({ globes, things, lands, stays, samples }: Plan): Generator<PageName> {
+function* pagesIn({ globes, things, lands, stays, samples, catalogue }: Plan): Generator<PageName> {
   const pages = ({ now, next }: Partial<Shown> = {}) => {
     return [now, next?.grid].flatMap((grid) => (isHeld(grid) ? [grid.page] : []));
   };
@@ -188,6 +194,7 @@ function* pagesIn({ globes, things, lands, stays, samples }: Plan): Generator<Pa
   for (const { tiles } of lands) yield* tiles.flatMap(({ heights }) => (heights ? [heights.page] : []));
   for (const stay of stays) yield* stay.pages.map(({ page }) => page);
   yield* samples?.samples.map(({ page }) => page) ?? [];
+  if (catalogue) yield catalogue.page;
 }
 
 function isHeld(grid: Grid | undefined): grid is Exclude<Grid, string> {

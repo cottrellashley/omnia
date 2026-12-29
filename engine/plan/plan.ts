@@ -64,6 +64,8 @@ export interface Plan {
   readonly globes: readonly Globe[];
   /** What is strewn round the things in the picture, such as the stars of a galaxy and its gas. The farthest comes first. */
   readonly strewn: readonly Strewn[];
+  /** The lights that somebody has found one by one. Left out where the picture shows none, or has no page of them yet. */
+  readonly catalogue?: CatalogueSeen;
   /** Every body that shows as a point of light among the stars: one that gives light, or that throws it back. */
   readonly points: readonly PointSeen[];
   /** How bright a light of one watt is drawn that is one metre away. No point shines where it is 0. */
@@ -685,12 +687,42 @@ export interface GasSeen {
   readonly glows: number;
 }
 
+/**
+ * The lights of a catalogue. The chip has all of them from its page, and goes through every one for each picture. A picture
+ * shows no more than one catalogue.
+ *
+ * While it is drawn, each member of a swarm that looks as bright from the middle of its thing as the faintest of its lights
+ * makes way for it. Only what lies in a web does not, nor what goes round a thing in a ring.
+ */
+export interface CatalogueSeen {
+  /** The thing that it is a part of. */
+  readonly of: Id;
+  readonly page: PageName;
+  readonly count: number;
+  /** The middle of that thing, and its axes, which keep still. */
+  readonly at: Spot;
+  readonly axes: AxesSeen;
+  /** How far the furthest of the lights stood from there, in widths. The page tells each length as a share of this. */
+  readonly radius: number;
+  /** How much the brightest gives out, in watts. The page tells what each gives out as a share of this. */
+  readonly watts: number;
+  /** How much light of the one that looks the faintest from the middle comes to there, in watts on each square metre. */
+  readonly least: number;
+  /** How many seconds have gone by since each of them stood where its row says. Before that it is less than 0. */
+  readonly since: number;
+  /** How strong all of them are drawn: more than 0, and up to 1. The members of swarms make way by as much. */
+  readonly strength: number;
+  /** The least light that one needs to be seen, and with how much of their light they are drawn, as for a swarm. */
+  readonly faintest: number;
+  readonly left: number;
+}
+
 export interface RestsOn {
   /** The pages of the directory. */
   readonly directory: readonly PageAddress[];
   /**
    * The pages of content: the outsides, the coarse looks, the tiles that are drawn, the heights, what stands on the
-   * ground, and the samples of matter.
+   * ground, the samples of matter, and the lights of a catalogue.
    */
   readonly pages: readonly PageName[];
 }
@@ -704,4 +736,5 @@ export type Need =
   | { readonly picture: PageName; readonly bytes: number }
   | { readonly heights: PageName; readonly bytes: number }
   | { readonly stays: PageName; readonly bytes: number }
-  | { readonly specimen: PageName; readonly bytes: number };
+  | { readonly specimen: PageName; readonly bytes: number }
+  | { readonly catalogue: PageName; readonly bytes: number };

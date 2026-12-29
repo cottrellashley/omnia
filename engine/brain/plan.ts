@@ -4,6 +4,7 @@ import { inSeconds } from '../../contract/time/dates.ts';
 import type { View, Window } from '../../contract/view.ts';
 import type { Known } from '../plan/known.ts';
 import type { Ball, Centre, Chosen, Crossing, Eye, Need, OrbitSeen, Plan, ThingSeen } from '../plan/plan.ts';
+import { catalogueAhead, catalogueRead } from './catalogues.ts';
 import { pagesOf } from './cuts.ts';
 import { atItsDate } from './dated.ts';
 import { paceOf } from './flow.ts';
@@ -32,7 +33,7 @@ export interface Outlook {
   readonly grounds: readonly GroundOnBall[];
   /** The pages that say what is there, as far as they are not held. */
   readonly needs: readonly Need[];
-  /** Pages with coarse looks that are good to have besides, held or not. */
+  /** Pages with coarse looks, and with the lights of a catalogue, that are good to have besides, held or not. */
   readonly besides: readonly Need[];
 }
 
@@ -41,11 +42,12 @@ export function outlookOf(known: Known, view: View, window: Window): Outlook {
   const { balls = [], grounds = [], looks: { now, besides } = NO_LOOKS } = scene ?? {};
   const needs = needsOfThings(pagesOfThings(known, view), scene);
   const matter = scene ? matterRead(known, view, window, { ...scene, lamps: () => [] }) : NO_MATTER;
+  const listed = scene ? catalogueAhead(scene.here, scene.stand, view.date) : [];
   return {
     balls,
     grounds,
     needs: [...needs, ...needsOfLooks(known, now), ...matter.needs],
-    besides: [...[...new Set(besides)].map((page) => ({ looks: page })), ...matter.besides],
+    besides: [...[...new Set(besides)].map((page) => ({ looks: page })), ...listed, ...matter.besides],
   };
 }
 
@@ -92,6 +94,8 @@ export function planOf(known: Known, view: View, window: Window): Plan {
   const asked = pagesOfThings(known, view);
   const light = lightIn(here, width, (thing) => drawnAsBall.has(thing));
   const named = new Map(here.map((one) => [one.outside.id, one]));
+  const space = spaceIn({ things: here, lights }, light.lamps, stand, view.date, window);
+  const listed = catalogueRead(known, here, stand, view.date, space);
   return {
     release: view.release,
     window,
@@ -106,7 +110,8 @@ export function planOf(known: Known, view: View, window: Window): Plan {
     orbits: orbitsBeside(matter, orbitsSeen(here, stand, view, halves)),
     ...light,
     ...(rings.length > 0 && { rings }),
-    ...spaceIn({ things: here, lights }, light.lamps, stand, view.date, window),
+    ...space,
+    ...(listed.catalogue && { catalogue: listed.catalogue }),
     globes: [...read.globes.values()].map(({ globe }) => atItsDate(globe, light.lamps, named, stand)),
     lands: land.lands,
     stays: standing.stays,
@@ -127,6 +132,7 @@ export function planOf(known: Known, view: View, window: Window): Plan {
           ...read.restsOn.pages,
           ...land.restsOn.pages,
           ...standing.restsOn.pages,
+          ...listed.pages,
           ...matter.restsOn.pages,
         ]),
       ],
@@ -137,9 +143,10 @@ export function planOf(known: Known, view: View, window: Window): Plan {
       ...read.needs,
       ...land.needs,
       ...standing.needs,
+      ...listed.needs,
       ...matter.needs,
     ],
-    ...((read.isComingOut || standing.isComingOut) && { isComingOut: true }),
+    ...([read, standing, listed].some(({ isComingOut }) => isComingOut) && { isComingOut: true }),
   };
 }
 

@@ -1,8 +1,9 @@
 // Lays out the members of the cells that a picture shows, and says where each is seen and how bright it is. The rule is
-// that of `contract/members.ts`, and a test holds the two against each other.
+// that of `contract/members.ts`, and a test holds the two against each other. The lights of a catalogue go in as one more
+// swarm. Each of them stands in a list, and follows from no rule.
 
 struct Swarm {
-  // 0 is a ball, 1 a disc and 2 a web.
+  // 0 is a ball, 1 a disc, 2 a web and 3 a catalogue.
   sort: u32,
   seed: u32,
   // How many candidates there are, and how the light falls off from the brightest: by this power.
@@ -42,6 +43,13 @@ struct Swarm {
   soft: u32,
   // How many reaches of the core the radius of the greatest takes, seen from as far as the radius of the spread.
   reaches: f32,
+  // Where the middle of the catalogue lies that the members make way for: from the eye, to the right, up and toward it.
+  // Whatever gives as much light as `least` there makes way, by so large a share.
+  middle: vec3f,
+  least: f32,
+  makes_way: f32,
+  // How many seconds have gone by since the lights of a catalogue stood where they are listed.
+  since: f32,
 }
 
 // The members of a band go round together. All places here are along its own axes, in shares of the radius of the spread.
@@ -67,6 +75,16 @@ struct Cell {
   swarm: u32,
 }
 
+// A light of a catalogue, in shares of how far away the furthest of them stood.
+struct Listed {
+  place: vec3f,
+  // Its light, as a share of that of the brightest.
+  gives: f32,
+  // How far it goes in a second.
+  way: vec3f,
+  colour: u32,
+}
+
 @group(0) @binding(0) var<uniform> eye: Eye;
 @group(0) @binding(1) var<storage, read> swarms: array<Swarm>;
 @group(0) @binding(2) var<storage, read> bands: array<Band>;
@@ -76,6 +94,7 @@ struct Cell {
 // Those of each eighth that are seen stand first among its 64, in their order.
 @group(0) @binding(5) var<storage, read_write> points: array<Point>;
 @group(0) @binding(6) var<storage, read_write> seen_in: array<u32>;
+@group(0) @binding(7) var<storage, read> listed: array<Listed>;
 
 const TOGETHER = 64;
 const THROWS = 16;
@@ -104,6 +123,7 @@ fn lay_out(@builtin(workgroup_id) group: vec3u, @builtin(local_invocation_index)
 fn seen(cell: Cell, at: u32) -> Point {
   let swarm = swarms[cell.swarm];
   let band = bands[cell.band];
+  if (swarm.sort == 3) { return seen_of_listed(swarm, band, u32(cell.first) + at); }
   let throws = THROWS * (at + 1);
   let rank = cell.first + f32(at) * cell.strip + floor(thrown(cell.seed, throws + 3) * cell.strip);
   if (rank >= swarm.count) { return HIDDEN; }
@@ -120,17 +140,19 @@ fn seen(cell: Cell, at: u32) -> Point {
     place = gathered(swarm, place, thrown(cell.seed, throws + 6), thrown(cell.seed, throws + 7));
     if (dot(place, place) > 1) { return HIDDEN; }
   }
-  // Whole numbers are taken from each other without a loss, and no compiler may put this in another order.
-  let way = vec3f(vec3i(place * GRID) - band.eye_steps) / GRID - band.eye_rest;
+  let way = way_to(place, band);
   let away = -dot(way, band.toward);
   if (away <= 0) { return HIDDEN; }
-  let on = vec2f(dot(way, band.right), dot(way, band.up)) / (eye.perspective * away) / eye.reach;
+  let on = shown_at(way, away, band);
   if (any(abs(on) > vec2f(1.1))) { return HIDDEN; }
 
   // A swarm without a focus has none that is held back.
   let nearest = NEAREST * swarm.focus;
   var light = gives / max(nearest * nearest, dot(way, way));
-  if (swarm.arms > 0) { light *= arms(swarm, place, band.arms_ahead); }
+  var in_arms = 1.0;
+  if (swarm.arms > 0) { in_arms = arms(swarm, place, band.arms_ahead); }
+  light *= in_arms;
+  if (swarm.makes_way > 0) { light *= 1 - swarm.makes_way * is_listed(swarm, band, way, gives * in_arms); }
   let off = (away - swarm.focus) * swarm.blurs;
   light *= exp(-off * off);
   // Each comes at a share of its own, and grows bright over the next hundredth of all. That goes slowly at first, because
@@ -147,9 +169,7 @@ fn seen(cell: Cell, at: u32) -> Point {
     shade = mix(shines.y, shines.z, shade);
   }
   let colour = colour_at(swarm, shade);
-  let widths = away * swarm.radius;
-  let deep = (eye.deep.x + eye.deep.y * (1 / eye.perspective - widths)) / (eye.perspective * widths);
-  var point = Point(on, max(deep, FURTHEST), 0, 0, 0, 0);
+  var point = Point(on, depth_at(away * swarm.radius), 0, 0, 0, 0);
   if (swarm.wide > 0) {
     let narrower = pow(below, swarm.narrows);
     point.radius = swarm.wide * narrower / (eye.perspective * away);
@@ -169,6 +189,46 @@ fn seen(cell: Cell, at: u32) -> Point {
     point.own = insertBits(seed_in(cell.seed, throws + 10), u32(seen_up.z > 0), 20, 1);
   }
   return point;
+}
+
+// The way from the eye to a place, along the axes of the band. Whole numbers are taken from each other without a loss, and
+// no compiler may put this in another order.
+fn way_to(place: vec3f, band: Band) -> vec3f {
+  return vec3f(vec3i(place * GRID) - band.eye_steps) / GRID - band.eye_rest;
+}
+
+// Where in the picture that is, from its middle to its edges.
+fn shown_at(way: vec3f, away: f32, band: Band) -> vec2f {
+  return vec2f(dot(way, band.right), dot(way, band.up)) / (eye.perspective * away) / eye.reach;
+}
+
+// How deep the picture holds what is so many widths away.
+fn depth_at(widths: f32) -> f32 {
+  let deep = (eye.deep.x + eye.deep.y * (1 / eye.perspective - widths)) / (eye.perspective * widths);
+  return max(deep, FURTHEST);
+}
+
+// Whether a catalogue has what a member stands for: 1 where the member looks brighter from the middle of that than the
+// faintest that is listed, and 0 where it looks fainter. In between it goes over, so that none of them goes at once.
+fn is_listed(swarm: Swarm, band: Band, way: vec3f, gives: f32) -> f32 {
+  let from_middle = vec3f(dot(way, band.right), dot(way, band.up), dot(way, band.toward)) - swarm.middle;
+  return smoothstep(0.7, 1.4, gives / (swarm.least * dot(from_middle, from_middle)));
+}
+
+// A light of a catalogue. It goes straight on from where it was found.
+fn seen_of_listed(swarm: Swarm, band: Band, one: u32) -> Point {
+  if (one >= u32(swarm.count)) { return HIDDEN; }
+  let own = listed[one];
+  let way = way_to(own.place + own.way * swarm.since, band);
+  let away = -dot(way, band.toward);
+  if (away <= 0) { return HIDDEN; }
+  let on = shown_at(way, away, band);
+  if (any(abs(on) > vec2f(1.1))) { return HIDDEN; }
+  var light = swarm.brightest * own.gives / dot(way, way);
+  light *= smoothstep(1, FULL, light / swarm.faintest);
+  if (light <= 0) { return HIDDEN; }
+  let colour = light_unpacked(own.colour);
+  return Point(on, depth_at(away * swarm.radius), light_packed(colour * light * swarm.strength), 0, 0, 0);
 }
 
 // Two numbers from 0 to 1 in 16 bits each, the first in the lower ones.

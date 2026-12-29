@@ -1,3 +1,4 @@
+import type { ListedLight } from '../../contract/catalogues.ts';
 import { fallOf } from '../../contract/crowds.ts';
 import {
   amountAt,
@@ -58,22 +59,65 @@ export interface PointShown {
   readonly light: number;
 }
 
-/** Every member that a plan names, wherever it lies and however faint it is. */
+/** What the oracle has to know of a plan. */
+type Named = Pick<Plan, 'strewn' | 'catalogue' | 'exposure' | 'width'>;
+
+/**
+ * Every member that a plan names, and every light of its catalogue, wherever it lies and however faint it is. Whoever asks
+ * about a plan with a catalogue gives its lights along.
+ */
 export function pointsNamed(
-  plan: Pick<Plan, 'strewn' | 'exposure' | 'width'>,
+  plan: Named,
   perspective: number,
+  listed: readonly ListedLight[] = [],
 ): PointShown[] {
-  return plan.strewn.flatMap((thing) => {
+  const members = plan.strewn.flatMap((thing) => {
     return thing.swarms.flatMap((swarm) => ofSwarm(thing, swarm, plan, perspective));
+  });
+  return [...members, ...ofCatalogue(plan, perspective, listed)];
+}
+
+/** Each light goes straight on from where it was found, and its light arrives from there. */
+function ofCatalogue(
+  { catalogue, exposure, width }: Named,
+  perspective: number,
+  listed: readonly ListedLight[],
+): PointShown[] {
+  if (!catalogue) return [];
+  const { at: middle, axes, since, left, faintest, strength, of } = catalogue;
+  return listed.map(([x, y, z, alongX, alongY, alongZ, watts], number): PointShown => {
+    const place = [x + since * alongX, y + since * alongY, z + since * alongZ];
+    const at = [0, 1, 2].map((side) => {
+      const along = place.reduce((sum, far, axis) => sum + far * (axes[axis] as Spot)[side as 0], 0);
+      return (middle[side] as number) + along / width;
+    }) as [number, number, number];
+    const away = 1 / perspective - at[2];
+    const metres = Math.hypot(at[0], at[1], away) * width;
+    let light = (exposure * left * watts) / (4 * Math.PI * metres * metres);
+    light *= rising(light / faintest - 1);
+    const on = [at[0] / (perspective * away), at[1] / (perspective * away)] as const;
+    return { name: `${of} listed ${number}`, on, away, light: away > 0 ? light * strength : 0 };
   });
 }
 
-function ofSwarm(
-  thing: Strewn,
-  swarm: SwarmSeen,
-  { exposure, width }: Pick<Plan, 'exposure' | 'width'>,
-  perspective: number,
-): PointShown[] {
+/**
+ * How much is left of a member beside a catalogue. That holds whatever looks as bright from its middle as the faintest of
+ * its lights, and such a member stands for one of those.
+ */
+function leftBeside(
+  { catalogue, width }: Named,
+  { rule }: SwarmSeen,
+  at: readonly number[],
+  watts: number,
+): number {
+  if (!catalogue || 'web' in rule.spread || rule.each.is === 'crowd') return 1;
+  const far = Math.hypot(...catalogue.at.map((middle, side) => (at[side] as number) - middle)) * width;
+  const arrives = watts / (4 * Math.PI * far * far);
+  return 1 - catalogue.strength * rising((arrives / catalogue.least - 0.7) / 0.7);
+}
+
+function ofSwarm(thing: Strewn, swarm: SwarmSeen, plan: Named, perspective: number): PointShown[] {
+  const { exposure, width } = plan;
   const { rule, radius, rounds, focus, faintest } = swarm;
   const { watts } = rule.each.light ?? { watts: { least: 0, most: 0 } };
   const cut = cutOf(rule);
@@ -93,8 +137,9 @@ function ofSwarm(
       const metres = Math.hypot(at[0], at[1], away) * width;
       // In a web, nothing gets brighter within half of the way to the middle of the picture.
       const counted = Math.max(metres, focus ? 0.5 * focus.away * width : 0);
-      let light = (exposure * swarm.left * amountAt(fall, member.rank)) / (4 * Math.PI * counted * counted);
-      light *= inArms(rule.spread, place, swarm.arms);
+      const gives = amountAt(fall, member.rank) * inArms(rule.spread, place, swarm.arms);
+      let light = (exposure * swarm.left * gives) / (4 * Math.PI * counted * counted);
+      light *= leftBeside(plan, swarm, at, gives);
       if (focus) light *= Math.exp(-(((away - focus.away) / focus.deep) ** 2));
       light *= Math.min(1, Math.max(0, (1.01 * swarm.there - member.comes) * 100));
       light *= rising(light / faintest - 1);

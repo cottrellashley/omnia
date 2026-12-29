@@ -30,10 +30,8 @@ export function spaceIn(
   date: ExactDate,
   window: Window,
 ): SpaceInPlan {
-  // Where a picture goes flat, the ground fills all of it, and no sky shows over that.
   const full = inFull();
-  const flattened = (FIRST_SKY - stand.perspective / full) / (FIRST_SKY - LAST_SKY);
-  const sky = 1 - softly(Math.min(1, Math.max(0, flattened)));
+  const sky = skyIn(stand);
   if (sky === 0) return NO_SPACE;
   const { across, down } = window.quality;
   const halves = halvesOf(window);
@@ -66,6 +64,12 @@ export function spaceIn(
     points: [...pointsIn(seen, lamps, stand, exposure, halves), ...discsIn(small, stand, halves)],
     exposure,
   };
+}
+
+/** How much of the sky a picture shows. Where it goes flat, the ground fills all of it, and no sky shows over that. */
+export function skyIn({ perspective }: Pick<Stand, 'perspective'>): number {
+  const flattened = (FIRST_SKY - perspective / inFull()) / (FIRST_SKY - LAST_SKY);
+  return 1 - softly(Math.min(1, Math.max(0, flattened)));
 }
 
 /** The sky goes out as a view flattens over a ground: from this share of the full depth of a picture down to the last. */

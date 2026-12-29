@@ -332,6 +332,7 @@ export function wire({
       heights: new Set<string>(),
       stays: new Set<string>(),
       specimens: new Set<string>(),
+      catalogues: new Set<string>(),
     };
     const isComing = (need: Need): boolean => {
       const wanted = wantedFor(need);
@@ -357,11 +358,12 @@ function thingsIn(view: View | undefined): readonly Id[] {
 }
 
 /** The pool that a page goes to, where a picture may want more of its sort than there is room for. */
-function roleOf(need: Need): 'tiles' | 'pictures' | 'heights' | 'stays' | 'specimens' | undefined {
+function roleOf(need: Need): Exclude<keyof Places, 'outsides' | 'directory' | 'waiting'> | undefined {
   if ('tile' in need) return 'tiles';
   if ('picture' in need) return 'pictures';
   if ('heights' in need) return 'heights';
   if ('stays' in need) return 'stays';
+  if ('catalogue' in need) return 'catalogues';
   return 'specimen' in need ? 'specimens' : undefined;
 }
 
@@ -372,6 +374,7 @@ export function wantedFor(need: Need): Wanted {
   if ('looks' in need) return { page: need.looks, bytes: LOOKS_BYTES, holds: 'looks' };
   if ('stays' in need) return { page: need.stays, bytes: need.bytes, holds: 'stays' };
   if ('specimen' in need) return { page: need.specimen, bytes: need.bytes, holds: 'specimen' };
+  if ('catalogue' in need) return { page: need.catalogue, bytes: need.bytes, holds: 'catalogue' };
   if ('picture' in need) return { page: need.picture, bytes: need.bytes, holds: 'picture' };
   if ('heights' in need) return { page: need.heights, bytes: need.bytes, holds: 'heights' };
   return { page: need.tile, bytes: need.bytes };
