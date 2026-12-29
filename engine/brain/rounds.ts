@@ -85,7 +85,7 @@ export function atRest(date: ExactDate): Rounds {
 const AT_REST: readonly ShownBy[] = [{ pace: STILL, counts: 1, lasts: 0 }];
 
 /** The mean over all the paces that something is shown by. */
-function byAll({ by }: Pick<Rounds, 'by'>, of: (pace: Pace) => number): number {
+export function byAll({ by }: Pick<Rounds, 'by'>, of: (pace: Pace) => number): number {
   const mean = by.reduce((sum, { pace, counts }) => sum + counts * of(pace), 0);
   // The shares may be short of 1 by their last digit, and what stands still has to stand.
   return mean > 1 - 1e-12 ? 1 : mean;

@@ -12,7 +12,7 @@ import type { HeldBall } from './looks.ts';
 import { placeOnGround } from './over.ts';
 import { eyeOverPlace, inTheWay, widthAt } from './perspective.ts';
 import { spotOn } from './places.ts';
-import { goneIntoRing, type Rounds } from './rounds.ts';
+import { byAll, goneIntoRing, type Rounds } from './rounds.ts';
 import { type GroundSeen, groundSeen, type Stand, seenIn } from './stand.ts';
 import { groundUnder } from './tree.ts';
 import { into, NO_WAY, plus, type Vector } from './vectors.ts';
@@ -216,14 +216,17 @@ function meantBy(along: Along | undefined): number {
 /**
  * How much there is of a thing that begins or ends while time runs, from 0 up to 1. It comes over the first half a second of
  * watching, and goes over the last. So many things that begin or end one after another do not flicker, and one that is
- * over in a moment leaves next to no trace. At rest it is there in full, from its first tick to its last.
+ * over in a moment leaves next to no trace. At rest it is there in full, from its first tick to its last. While another pace
+ * comes in, it is there by both, and by each of them for its share.
  */
-function aliveAt({ start, end }: Life, { date, pace }: Rounds): number {
-  const aSecond = Math.abs(inSeconds(pace));
-  if (aSecond === 0) return 1;
-  const since = inSeconds(spanBetween(start.date, date));
-  const left = end ? inSeconds(spanBetween(date, end.date)) : Number.POSITIVE_INFINITY;
-  return softly(Math.min(1, Math.min(since, left) / aSecond / COMES_AND_GOES));
+function aliveAt({ start, end }: Life, rounds: Rounds): number {
+  return byAll(rounds, (pace) => {
+    const aSecond = Math.abs(inSeconds(pace));
+    if (aSecond === 0) return 1;
+    const since = inSeconds(spanBetween(start.date, rounds.date));
+    const left = end ? inSeconds(spanBetween(rounds.date, end.date)) : Number.POSITIVE_INFINITY;
+    return softly(Math.min(1, Math.min(since, left) / aSecond / COMES_AND_GOES));
+  });
 }
 
 /** So many seconds of watching the mark of a thing takes to come, and to go. */
