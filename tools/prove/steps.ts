@@ -1,6 +1,7 @@
 import { lengthInWords } from '../../contract/checked.ts';
 import type { Id } from '../../contract/names.ts';
 import type { PageName } from '../../contract/pages.ts';
+import type { Theme } from '../../contract/theme.ts';
 import {
   addSpan,
   compareDates,
@@ -31,6 +32,8 @@ export interface Step {
   readonly after: Plan;
   /** So many pixels something may jump in it. */
   readonly mayJump: number;
+  /** How the ground close by is drawn in it. Without this, it is in ink and colour, as a visitor sees it at first. */
+  readonly theme?: Theme;
 }
 
 /** What fills a place in the picture may jump by so much, and what is thin, as a line is, by more. */
@@ -62,7 +65,7 @@ export async function* zoomSteps(release: OpenRelease, start: View, to: number):
     const next = zoomTo(release.known, view, start.width * 2 ** (-step / A_DOUBLING));
     if (!next) throw new Error(`Nothing says yet what "${view.chosen}" is about.`);
     const after = await release.planned(next, WINDOW);
-    if (step % SOME === 0 || bonesOf(before) !== bonesOf(after)) {
+    if (step % SOME === 0 || bonesOnTheWay(before) !== bonesOnTheWay(after)) {
       yield* stepsOf(release.known, atWidth(next), [view, before], [next, after]);
     }
     [view, before] = [next, after];
@@ -86,14 +89,18 @@ function* stepsOf(known: Known, where: string, [from, one]: Planned, [to, other]
 
 /**
  * Two pictures from one place. What fills a place in the picture is held against the mark of a crossing by itself. Lines
- * and marks are thin, and have a mark of their own.
+ * and marks are thin, and have a mark of their own. Ink runs round everything on a ground close by, so there the first of
+ * the two is drawn as a camera sees it, without any ink.
  */
 function* pairsOf(where: string, before: Plan, after: Plan): Generator<Step> {
   if (drawnBy(before) === drawnBy(after)) return;
   const [one, other] = withoutLines(before, after);
-  if (drawnBy(one) !== drawnBy(other)) yield { where, before: one, after: other, mayJump: JUMP };
+  const isInked = before.lands.length + after.lands.length > 0;
+  if (drawnBy(one) !== drawnBy(other)) {
+    yield { where, before: one, after: other, mayJump: JUMP, ...(isInked && { theme: 'survey' }) };
+  }
   const [lines, others] = [before, after].map((plan) => linesOf(plan));
-  if (lines !== others) yield { where, before, after, mayJump: THIN };
+  if (isInked || lines !== others) yield { where, before, after, mayJump: THIN };
 }
 
 /** Both plans without their lines and marks. Where a ball takes the place of the mark of its body, both of them stay. */
@@ -337,6 +344,20 @@ function bonesOf(plan: Partial<Plan>): string {
       return typeof value === 'number' && !NAMES.has(name) ? 0 : value;
     },
   );
+}
+
+/**
+ * The same on the way in, where of all that stands on a ground only its sizes count, and not each page. Something at the edge
+ * of a city comes or goes with nearly every picture, and whatever does so all the time is found in some of the steps too.
+ */
+function bonesOnTheWay(plan: Plan): string {
+  const sizes = plan.stays.flatMap(({ of, plate, pages }) =>
+    pages.map(({ tile }) => [of, plate, tile.level]),
+  );
+  return JSON.stringify([
+    bonesOf({ ...plan, stays: [] }),
+    [...new Set(sizes.map((one) => JSON.stringify(one)))].sort(),
+  ]);
 }
 
 /** Which parts of a picture come, and which go. Without an answer, some part of it is drawn from something else. */

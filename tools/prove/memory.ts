@@ -23,12 +23,13 @@ const DRAWS = [
 ];
 
 interface Remembering {
-  /** The same screen, which draws no step a second time. */
+  /**
+   * The same screen, which draws no step a second time. It writes each one down at once, so a proof that is stopped goes on
+   * where it was.
+   */
   readonly screen: Screen;
   /** How many steps were drawn, and how many were known. */
   readonly count: { drawn: number; known: number };
-  /** Writes down what is known now, so that a proof that is stopped goes on where it was. */
-  keep(): void;
   /** Forgets whatever nobody asked for this time. */
   forget(): void;
 }
@@ -49,19 +50,19 @@ export function remembering(screen: Screen, path: string, repository: string): R
         const name = nameOf(step, drawing);
         const before = asked.get(name) ?? known.get(name);
         const compared = before ?? (await screen.compare(step));
-        count[before ? 'known' : 'drawn'] += 1;
         asked.set(name, compared);
+        count[before ? 'known' : 'drawn'] += 1;
+        if (!before) write(new Map([...known, ...asked]));
         return compared;
       },
     },
-    keep: () => write(new Map([...known, ...asked])),
     forget: () => write(asked),
   };
 }
 
-function nameOf({ before, after }: Step, drawing: string): string {
+function nameOf({ before, after, theme }: Step, drawing: string): string {
   return createHash('sha256')
-    .update(JSON.stringify([drawing, drawnBy(before), drawnBy(after)]))
+    .update(JSON.stringify([drawing, drawnBy(before), drawnBy(after), theme]))
     .digest('hex');
 }
 
