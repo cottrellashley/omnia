@@ -124,10 +124,10 @@ describe.each<TinyWorld>(['one', 'two'])('over the bridge of world %s', { timeou
     const place: Offset = [between(from.at[0], to.at[0]), between(from.at[1], to.at[1])];
     const told = groundToMeet(world, ground, ballAt(world, body, date)?.radius ?? 0, date);
     const view = viewThrough(told, place, high, date);
-    const { met, needs } = sceneOf(known, view, WINDOW)?.under() as Under;
-    expect(needs).toEqual([]);
-    const spot = spotOn(lineOfSight(world, view, ground), met?.nearer ?? 0);
-    return { material: met?.material, over: Math.hypot(...spot) - told.radius, high };
+    const under = sceneOf(known, view, WINDOW)?.under() as Under;
+    expect(under.needs).toEqual([]);
+    const spot = spotOn(lineOfSight(world, view, ground), under.met?.nearer ?? 0);
+    return { material: under.met?.material, over: Math.hypot(...spot) - told.radius, high };
   }
 
   /** A view whose line of sight goes through a place that lies so high over the ball. */

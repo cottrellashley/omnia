@@ -138,4 +138,4 @@ What lies in block:two/δίδυμοι: one page, f97b9f4dc397b15d
 What lies in block:two/παν: one page, 721187be6eb17851
 What lies in block:two/सूखा: one page, dc182f39a8b52bfc
 What lies in block:two/銀河: one page, 1d9bafa592d52981
-What stands on block:two/सूखा, plate "крыша", level 9: 4 pages, 0e7038868c60a9f1
+What stands on block:two/सूखा, plate "крыша", level 9: 4 pages, b96b1bd578aac411
