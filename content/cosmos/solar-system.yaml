@@ -435,6 +435,7 @@ flow:
   - { date: 1900, pace: 10 years }
   - { date: 2020, pace: 10 years }
   - { date: "2026-01-01 11:00", pace: 2 hours } # So the days slow down over an afternoon in New York, and morning comes
+  - { date: "2026-01-01 17:00", pace: 2 hours, close: { within: 1000, pace: 15 seconds } } # A car crosses it in 7 to 10 s
 evidence:
   - { source: block:cosmos/jpl-planets, sure: worked out }
   - { source: block:cosmos/iau-spins, sure: measured, facts: [frame] }

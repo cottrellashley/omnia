@@ -2,7 +2,6 @@ import type { NameEntry, TimeEntry } from '../../contract/directory.ts';
 import type { Id } from '../../contract/names.ts';
 import type { Outside } from '../../contract/outside.ts';
 import type { Release } from '../../contract/release.ts';
-import type { Theme } from '../../contract/theme.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import type { Pace } from '../../contract/time/pace.ts';
 import type { View, Window } from '../../contract/view.ts';
@@ -16,6 +15,7 @@ import type { SteppedIn, Widened } from '../brain/moves.ts';
 import type { Aim, Aimed } from '../brain/pointer.ts';
 import type { Moved, PlaceTakenUp } from '../brain/time.ts';
 import type { Loops } from '../draw/loops.ts';
+import type { Painted } from '../shared/theme.ts';
 import type { Often } from './loop.ts';
 
 /**
@@ -55,7 +55,9 @@ export interface Parts {
    * Works out one picture and draws it in a theme, and says how much of what it shows is here. `goesOn` is for a view that
    * has moved on from that of the picture before, and has not jumped away from it.
    */
-  show(view: View, window: Window, theme: Theme, goesOn?: boolean): Held;
+  show(view: View, window: Window, painted: Painted, goesOn?: boolean): Held;
+  /** Whether all is built that the themes of the picture ask for that was shown last. Without a word on it, all is. */
+  readonly canPaint?: boolean;
   /** How the picture that was shown last goes on moving on the beat, or nothing where all of it stands still. */
   readonly loops?: Loops | undefined;
   /** What has a name in the picture that was shown last. */

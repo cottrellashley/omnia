@@ -1,5 +1,4 @@
 import type { TimeEntry } from '../../../contract/directory.ts';
-import type { Theme } from '../../../contract/theme.ts';
 import type { View, Window } from '../../../contract/view.ts';
 import type { World } from '../../../contract/world.ts';
 import type { Named } from '../../../engine/act/notices.ts';
@@ -14,6 +13,7 @@ import { runIntoEnd } from '../../../engine/brain/stopping.ts';
 import { runTo } from '../../../engine/brain/time.ts';
 import type { Known } from '../../../engine/plan/known.ts';
 import type { Held, Moves, Parts } from '../../../engine/run/parts.ts';
+import type { Painted } from '../../../engine/shared/theme.ts';
 import { blockOf, knownIn } from '../../brain/known.ts';
 import { aboutAt } from '../../oracles/about.ts';
 import { paceIn } from '../../oracles/flow.ts';
@@ -31,7 +31,7 @@ export interface Waits {
   readonly way?: number;
   /** Until all that took place is known. Without it that never is. */
   readonly times?: number;
-  readonly show?: (view: View, window: Window, theme: Theme) => Held;
+  readonly show?: (view: View, window: Window, painted: Painted) => Held;
   /** What the picture of a view tells of the things in it. The oracles name none. */
   readonly names?: (view: View) => readonly Named[];
 }
@@ -110,9 +110,9 @@ export function partsOn(
     },
     found: (typed) => namesIn(world).filter(({ name }) => name.toLowerCase().includes(typed)),
     drawnAt: (size) => size,
-    show(view, window, theme) {
+    show(view, window, painted) {
       shown = view;
-      return show(view, window, theme);
+      return show(view, window, painted);
     },
     moved: () => {},
   };
