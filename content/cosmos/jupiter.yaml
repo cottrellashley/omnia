@@ -15,6 +15,7 @@ of: block:cosmos/jupiter
 detail: 107242
 life: { start: 1831 }
 picture:
+  takes: 10 years
   sheets:
     - {
         face: 0,

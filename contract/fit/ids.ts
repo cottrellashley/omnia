@@ -30,6 +30,8 @@ function* namedIn({
   specimens,
   descents,
   journeys,
+  typicalGrounds,
+  climates,
 }: Records): Generator<Named> {
   for (const held of [...sources, ...things, ...happenings, ...specimens])
     yield [held, [], `recipe for "${held.value.id}"`];
@@ -62,6 +64,12 @@ function* namedIn({
   }
   for (const held of happenings) {
     if (held.value.clock) yield [held, ['clock', 'name'], `clock "${held.value.clock.name}"`];
+  }
+  for (const held of typicalGrounds) {
+    yield [held, [], `typical ground of "${held.value.of}"`, 'and give all its kinds in it'];
+  }
+  for (const held of climates) {
+    yield [held, [], `climate of "${held.value.of}"`, 'and give all its maps in it'];
   }
   for (const held of journeys) yield [held, [], `journey "${held.value.name}"`];
 }

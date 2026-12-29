@@ -5,7 +5,7 @@ import type { View } from '../../contract/view.ts';
 import { planOf } from '../../engine/brain/plan.ts';
 import { GROUND_JOIN } from '../../engine/brain/widths.ts';
 import type { Known } from '../../engine/plan/known.ts';
-import type { Plan } from '../../engine/plan/plan.ts';
+import type { Plan, ThingSeen } from '../../engine/plan/plan.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import { type Cooked, cooked } from '../cook/cooked.ts';
 import { type Dated, drawSheets, FACES_WHOLE, ownFolder, pictureRecipe } from '../sheets.ts';
@@ -61,6 +61,29 @@ describe('a body with a picture of its ground', () => {
     return planOf(of, view, WINDOW);
   }
 
+  /** What the plan of such a view tells of the globe itself. */
+  const seenAt = (radii: number, of = known) => {
+    return planAt(radii, of).things.find(({ thing }) => thing === GLOBE) as ThingSeen;
+  };
+
+  test('has its coarse picture from however far off, out of a page that the picture rests on', () => {
+    for (const radii of [500, 300, 46, 0.9 * GROUND_JOIN, 5, 0.5]) {
+      const { coarse } = seenAt(radii).ball ?? {};
+      expect(coarse?.come, `${radii} radii`).toBe(1);
+      expect(planAt(radii).restsOn.pages, `${radii} radii`).toContain(coarse?.page);
+    }
+  });
+
+  test('has the colour of all its ground as a point too', () => {
+    const light = [200, 60, 20].map((number) => ((number / 255 + 0.055) / 1.055) ** 2.4);
+    const [near, far] = [seenAt(300), seenAt(1e5)];
+    expect(far.ball).toBeUndefined();
+    for (const tone of [near.ball?.tone, far.afar?.tone]) {
+      expect(tone?.come).toBe(1);
+      for (const part of [0, 1, 2]) expect(tone?.shares[part]).toBeCloseTo(light[part] as number, 2);
+    }
+  });
+
   test('shows it evenly more on the way in, and all of it before its tiles take over', () => {
     let before = 0;
     let [partly, whole] = [0, 0];
@@ -104,6 +127,12 @@ describe('a body with a picture of its ground', () => {
     const without = await knownFrom(bare as Cooked);
     for (const radii of [300, 100, 46]) expect(planAt(radii, without).globes).toEqual([]);
     expect(planAt(0.9 * GROUND_JOIN, without).globes).toHaveLength(1);
+    for (const radii of [300, 5]) {
+      const { ball } = seenAt(radii, without);
+      expect(ball).toBeDefined();
+      expect(ball).not.toHaveProperty('coarse');
+      expect(ball).not.toHaveProperty('tone');
+    }
   });
 });
 
