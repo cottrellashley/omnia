@@ -83,8 +83,8 @@ export interface Around {
   /** How wide the view is that shows it whole, in metres. A flight to that width leads there. */
   readonly width: number;
   /**
-   * Whether it lies elsewhere on the globe in front, and not in the middle of the picture. Then only a flight to the thing
-   * itself leads there.
+   * Whether it is not in a picture so wide: a town on the other side of the globe in front, or the planet of a moon. Then
+   * only a flight to the thing itself leads there.
    */
   readonly isElsewhere?: true;
   /** Whether it lies on the ground of a ball, as a town does. */

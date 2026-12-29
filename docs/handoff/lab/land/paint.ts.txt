@@ -1,0 +1,52 @@
+// Paints lines on a sheet in the looks that the kit is to have. `sheet` gives a painter for a square of the ground.
+import { seedIn, thrown } from '/home/user/trees/land/contract/seeds.ts';
+import { PNG } from '/home/user/omnia/node_modules/pngjs/lib/png.js';
+import { writeFileSync } from 'node:fs';
+export type O = readonly [number, number];
+export function sheet(px: number, wide: number, cx: number, cy: number) {
+const m = wide / px;
+const C: Record<string, O3> = { 'green corn': [128, 146, 78], 'ripe corn': [205, 178, 104], ploughed: [140, 114, 82], hay: [176, 176, 104], stubble: [206, 190, 138], rape: [214, 196, 60], meadow: [118, 142, 74], fallow: [150, 146, 92], 'bare plot': [160, 126, 88], garden: [112, 138, 76], grass: [122, 140, 78], wood: [70, 86, 50], hedge: [66, 84, 46], trees: [74, 92, 50], soil: [172, 146, 108], asphalt: [120, 118, 114], savanna: [158, 150, 92] };
+type O3 = [number, number, number];
+const mix = (a: O3, b: O3, t: number): O3 => [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1]), a[2] + t * (b[2] - a[2])];
+const times = (a: O3, k: number): O3 => [a[0] * k, a[1] * k, a[2] * k];
+const hash = (a: number, b: number) => thrown(seedIn(b, a), 3);
+const stripe = (x: number, from: number, to: number, fine: number) => { const f = x - Math.floor(x); const w = Math.max(fine, 1e-3); if (w > 1) return to - from; const s = (e: number) => Math.min(1, Math.max(0, (f - e) / w + .5)); return s(from) - s(to); };
+const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const noise = (x: number, y: number, s: number) => { const l = Math.floor(x), b = Math.floor(y), u = smooth(0, 1, x - l), v = smooth(0, 1, y - b); const h = (i: number, j: number) => 2 * thrown(seedIn(s, l + i), b + j) - 1; return (h(0, 0) * (1 - u) + h(1, 0) * u) * (1 - v) + (h(0, 1) * (1 - u) + h(1, 1) * u) * v; };
+function look(name: string, x: number, y: number, way: O, seed: number): O3 {
+  const along = x * way[0] + y * way[1], across = -x * way[1] + y * way[0]; const ch = thrown(seed, 11);
+  const grain = (c: O3) => times(c, (1 + .07 * noise(x / 90, y / 90, 5)) * (1 + .05 * noise(x / 14, y / 14, 6) * smooth(8, 2, m)));
+  const rows = (c: O3, apart: number, dark: number) => times(c, 1 - dark * stripe(across / apart, 0, .45, m / apart));
+  const tram = (c: O3) => times(c, 1 - .16 * (stripe(across / 21 + ch, .0, .035, m / 21) + stripe(across / 21 + ch, .1, .135, m / 21)));
+  if (name.endsWith('strips') || name.startsWith('narrow')) {
+    const w = name.startsWith('narrow') ? 13 + 12 * ch : 9 + 9 * ch; const k = across / w; const cell = Math.floor(k); const h = hash(cell, seed), g = hash(cell + 7919, seed);
+    const sets: Record<string, O3[]> = { 'winter strips': [C['ripe corn']!, C['ripe corn']!, C.stubble!, C.hay!], 'spring strips': [C['green corn']!, C['green corn']!, C.garden!, C.hay!], 'fallow strips': [C.ploughed!, C.fallow!, C.ploughed!, C['bare plot']!], 'narrow green': [C['green corn']!, C.garden!, C['green corn']!, C['ripe corn']!], 'narrow ripe': [C['ripe corn']!, C.hay!, C['green corn']!, C.stubble!], 'narrow soil': [C.ploughed!, C['bare plot']!, C.fallow!, C['green corn']!] };
+    const set = sets[name]!; const own = times(set[Math.floor(h * 4)]!, .9 + .2 * g); const mean = set.reduce((a, b) => [a[0] + b[0] / 4, a[1] + b[1] / 4, a[2] + b[2] / 4] as O3, [0, 0, 0] as O3);
+    const far = smooth(.35, 1, m / w); let c = mix(own, mean, far); c = times(c, 1 - .28 * stripe(k, .0, .1, m / w)); return grain(c);
+  }
+  if (name === 'paddy' || name === 'wet paddy') {
+    const [a, b] = [22 + 14 * ch, 46 + 30 * hash(3, seed)]; const row = Math.floor(across / a); const kk = along / b + hash(row, seed); const h = hash(Math.floor(kk) * 131 + row, seed);
+    const wet: O3 = [150, 170, 168], green: O3 = [116, 150, 70]; const base = name === 'paddy' ? mix(green, wet, h > .85 ? .8 : .12 * h) : mix(wet, green, h > .7 ? .7 : .2 * h);
+    const mean = name === 'paddy' ? mix(green, wet, .16) : mix(wet, green, .3); let c = mix(times(base, .92 + .16 * h), mean, smooth(.35, 1, m / a)); const bund = Math.max(stripe(across / a, 0, .07, m / a), stripe(kk, 0, .035, m / b)); c = mix(c, [118, 122, 70], .75 * bund); return c;
+  }
+  const c = times(C[name] ?? [255, 0, 255], .93 + .14 * ch);
+  if (name === 'ploughed') return grain(rows(c, 3, .22 * smooth(3, .8, m)));
+  if (name === 'green corn' || name === 'ripe corn' || name === 'rape') return grain(tram(rows(c, 1.5, .1 * smooth(1.5, .4, m))));
+  if (name === 'stubble' || name === 'hay') return grain(rows(c, 9, .13));
+  if (name === 'garden') { const g = hash(Math.floor(across / 7) * 17 + Math.floor(along / 11), seed); return grain(mix(times(c, .8 + .45 * g), c, smooth(3, 8, m))); }
+  if (name === 'wood') return times(grain(c), 1 + .22 * noise(x / 9, y / 9, 8) * smooth(9, 3, m) + .1 * noise(x / 40, y / 40, 9));
+  if (name === 'savanna') return times(grain(c), noise(x / 14, y / 14, 12) > .45 ? .72 : 1);
+  return grain(c);
+}
+
+const png = new PNG({ width: px, height: px });
+const fill = (line: readonly O[], name: string, way: O, own: number, much = 1) => {
+  const p = line.map(([x, y]) => [(x - cx) / m, px - (y - cy) / m] as const);
+  const lo = Math.max(0, Math.floor(Math.min(...p.map((q) => q[1])))), hi = Math.min(px - 1, Math.ceil(Math.max(...p.map((q) => q[1]))));
+  for (let y = lo; y <= hi; y++) { const xs: number[] = []; for (let i = 0; i < p.length; i++) { const a = p[i]!, b = p[(i + 1) % p.length]!; if (a[1] > y + .5 !== b[1] > y + .5) xs.push(a[0] + (y + .5 - a[1]) / (b[1] - a[1]) * (b[0] - a[0])); } xs.sort((a, b) => a - b);
+    for (let k = 0; k + 1 < xs.length; k += 2) for (let x = Math.max(0, Math.round(xs[k]!)); x < Math.min(px, Math.round(xs[k + 1]!)); x++) { const o = 4 * (y * px + x); const c = look(name, cx + (x + .5) * m, cy + (px - y - .5) * m, way, own); for (let q = 0; q < 3; q++) png.data[o + q] = Math.max(0, Math.min(255, png.data[o + q]! * (1 - much) + much * c[q]!)); png.data[o + 3] = 255; } }
+};
+const way = (line: readonly O[], w: number, name: string, own: number, much = 1) => { const wd = Math.max(w, 1.1 * m); for (let i = 0; i + 1 < line.length; i++) { const a = line[i]!, b = line[i + 1]!; const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; const nx = -dy / l * wd / 2, ny = dx / l * wd / 2; fill([[a[0] + nx, a[1] + ny], [a[0] - nx, a[1] - ny], [b[0] - nx, b[1] - ny], [b[0] + nx, b[1] + ny]], name, [dx / l, dy / l], own, much * Math.min(1, 1.4 * w / wd + .25)); } };
+
+return { fill, way, save: (path: string) => writeFileSync(path, PNG.sync.write(png)), m };
+}
