@@ -1,12 +1,13 @@
 import { coverOfLayer } from '../../contract/made.ts';
+import type { Id } from '../../contract/names.ts';
 import type { GroundOutside, LayerOutside, OfOneColour, Substance } from '../../contract/outside.ts';
 import { NO_PLATE } from '../../contract/places.ts';
 import { pairOf } from '../../contract/plane.ts';
 import { compareDates, type ExactDate } from '../../contract/time/dates.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import type { Known } from '../plan/known.ts';
-import type { Need, RestsOn } from '../plan/plan.ts';
-import type { PartOfBuilding, ThrownBack } from '../plan/shapes.ts';
+import type { Need, RestsOn, YearSeen } from '../plan/plan.ts';
+import type { PartOfBuilding, ThrownBack, WhenMet } from '../plan/shapes.ts';
 import { type GroundOnBall, heightsUnder } from './land.ts';
 import { axesOfPlate } from './layers.ts';
 import { nearestIn } from './lives.ts';
@@ -60,8 +61,9 @@ export function underMiddle(
   date: ExactDate,
   grounds: readonly GroundOnBall[],
   asked: () => readonly Asked[],
+  yearOn: (ball: Id) => YearSeen | undefined,
 ): Under {
-  const found = grounds.flatMap((on) => underOn(known, date, on, asked()) ?? []);
+  const found = grounds.flatMap((on) => underOn(known, date, on, asked(), yearOn) ?? []);
   // Where a piece of ground lies in another one, the smaller one says more of the place.
   const [nearest] = found
     .filter(({ met }) => met)
@@ -83,6 +85,7 @@ function underOn(
   date: ExactDate,
   on: GroundOnBall,
   asked: readonly Asked[],
+  yearOn: (ball: Id) => YearSeen | undefined,
 ): (Under & { readonly across: number }) | undefined {
   const { ball, ground, outside } = on;
   // Where the picture still has depth, or the ground still rises, nobody is close enough to come to anything.
@@ -98,7 +101,8 @@ function underOn(
   const onGround = onLine(line, nearer);
   const standing = asked.find(({ ball: other, lives }) => other === ball && lives.plate === plate);
   const pages = standing ? pagesNear(standing, line) : [];
-  const when = { date, fastest: fastestIn(ball.metre, standing?.shortest ?? 0) };
+  const fastest = fastestIn(ball.metre, standing?.shortest ?? 0);
+  const when = { date, fastest, year: yearOn(ball.outside.id) };
   const near = pages.flatMap((page) => {
     const held = known.stays(page.page);
     return held && standing
@@ -149,7 +153,7 @@ function metOf(
   { held, row, foot, axes }: StayNear,
   line: SightLine,
   ground: GroundOutside,
-  when: { readonly date: ExactDate; readonly fastest: number },
+  when: Omit<WhenMet, 'radius'>,
 ): Found | undefined {
   const shape = held.shapeOf(row);
   if (!shape || 'cover' in shape) return undefined;

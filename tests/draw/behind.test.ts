@@ -7,7 +7,7 @@ const asking = (...names: readonly string[]) => ({ names }) as unknown as Plan;
 /** Lets everything run that waits for nothing any more. */
 const turn = () => new Promise((then) => setTimeout(then, 0));
 
-/** Parts that are built when somebody says so, and a list of what was begun. */
+/** Parts that are built when somebody says so, and a list of what was begun. A name that begins with "rare" is of a rare one. */
 function made(...names: readonly string[]) {
   const begun: string[] = [];
   const ends = new Map<string, { done(): void; fail(fault: Error): void }>();
@@ -15,6 +15,7 @@ function made(...names: readonly string[]) {
   const parts = names.map((name): Part => {
     return {
       isIn: (plan) => (plan as unknown as { names: readonly string[] }).names.includes(name),
+      ...(name.startsWith('rare') && { isRare: true }),
       build() {
         begun.push(name);
         return new Promise((done, fail) => ends.set(name, { done, fail }));
@@ -84,6 +85,27 @@ describe('what is built behind the pictures', () => {
     await done('near');
     await whole;
     expect(behind.has(asking('near', 'stars'))).toBe(true);
+  });
+
+  test('is left alone where it is rare, until a picture asks for it', async () => {
+    const { behind, begun, done } = made('rare ice', 'near', 'rare sand');
+    behind.wants(asking());
+    await done('near');
+    await behind.all();
+    expect(begun).toEqual(['near']);
+    behind.wants(asking('rare ice'));
+    expect(begun).toEqual(['near', 'rare ice']);
+    let isWhole = false;
+    const whole = behind.all().then(() => {
+      isWhole = true;
+    });
+    await turn();
+    expect(isWhole).toBe(false);
+    await done('rare ice');
+    await whole;
+    expect(begun).toEqual(['near', 'rare ice']);
+    expect(behind.has(asking('rare ice'))).toBe(true);
+    expect(behind.has(asking('rare sand'))).toBe(false);
   });
 
   test('tells whoever watches of a fault, and leaves what comes after it to a picture that asks for it', async () => {

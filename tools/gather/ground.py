@@ -26,6 +26,11 @@ LANES = {"driveway": (3, 3.6), "alley": (3.2, 5), "parking_aisle": (5.5, 6.5)}
 NO_WALKS = ("motorway", "trunk", "track")
 PATHS = {"footway": 2.2, "path": 1.6, "cycleway": 2.8, "pedestrian": 5, "steps": 2.4, "bridleway": 2.5}
 RAILS = 3.4
+# The map gives the middle of a runway alone. All of an airfield are so wide, in metres, if one of them is longer than that.
+RUNWAYS = ((2500, 61), (1200, 46), (0, 23))
+TAXIWAYS = {"taxiway": 23, "taxilane": 18}
+# Runways that lie no further apart than twice this belong to one airfield, in metres.
+AIRFIELD = 500
 
 GREEN = (
     "grass garden flowerbed green fairway rough tee greenfield meadow village_green golf_course cemetery allotments "
@@ -58,7 +63,7 @@ LAYERS = {
 }
 
 
-def layers_of(square, greenness, years=None):
+def layers_of(square, greenness, rolled_on, years=None):
     """What covers a square, as the shapes of each layer, and what was left out on the way."""
     found = {name: [] for name in LAYERS}
     circle = square.raw.circle()
@@ -77,6 +82,7 @@ def layers_of(square, greenness, years=None):
 
     land_use(square, greenness, patch)
     water(square, patch, way)
+    airfields(square, rolled_on, patch)
     left_out = streets(square, way, years)
     return {name: shapes for name, shapes in found.items() if shapes}, left_out
 
@@ -97,7 +103,7 @@ def land_use(square, greenness, patch):
     is_green = np.isin(kind, GREEN) | (np.isin(kind, OFTEN_GREEN) & (greenness[held["row"]] > 0.3))
     for layer, belongs in {
         "bare soil": np.isin(kind, ("construction", "brownfield", "railway", "landfill", "quarry")),
-        "sand": np.isin(kind, ("bunker", "beach")),
+        "sand": np.isin(kind, ("bunker", "beach", "beach_resort")),
         "grass": is_green,
         "turf": is_turf,
         "sports grounds": (np.isin(kind, ("pitch", "playground", "track")) & ~is_turf),
@@ -140,6 +146,34 @@ def greenness_of(raw):
     # A shape too small for a cell of its own has no light to go by, and comes out as NaN.
     with np.errstate(invalid="ignore"):
         return ndimage.mean(green, np.asarray(image), rows + 1)
+
+
+def airfields_of(raw):
+    """
+    What aircraft roll on, for each layer as one shape. The lines of two runways end where they cross, so the longest line
+    of an airfield says how wide all of its runways are.
+    """
+    shapes, held = raw.near("infrastructure", (-raw.reach, -raw.reach, raw.reach, raw.reach), "class")
+    kind, dimensions = words(held["class"]), shapely.get_dimensions(shapes)
+    lines = shapely.get_parts(shapely.line_merge(shapely.union_all(shapes[(kind == "runway") & (dimensions == 1)])))
+    asphalt = []
+    for field in shapely.get_parts(shapely.union_all(shapely.buffer(lines, AIRFIELD))):
+        own = lines[shapely.intersects(lines, field)]
+        longest = shapely.length(own).max()
+        wide = next(wide for length, wide in RUNWAYS if longest > length)
+        asphalt.extend(shapely.buffer(own, wide / 2, cap_style="flat"))
+    for name, wide in TAXIWAYS.items():
+        asphalt.extend(shapely.buffer(shapes[(kind == name) & (dimensions == 1)], wide / 2))
+    slabs = shapely.make_valid(shapes[(kind == "apron") & (dimensions == 2)])
+    return {"carriageways": shapely.union_all(asphalt), "pavements": shapely.union_all(slabs)}
+
+
+def airfields(square, rolled_on, patch):
+    """Lays what aircraft roll on, as far as it is land. The runway of a seaplane is water."""
+    for layer, shape in rolled_on.items():
+        here = cut(np.array([shape]), square.box)
+        if not shapely.is_empty(here).all():
+            patch(layer, shapely.difference(here, open_water(square, square.box)))
 
 
 def is_water(shapes, held):

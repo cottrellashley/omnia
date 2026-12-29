@@ -34,7 +34,7 @@
 - Nobody waits at a light, turns a corner into another street, or gives way. Two that meet at a crossing go through each other.
 - What goes over a bridge lies on its deck only where a recipe tells that deck ([D-0209](0209-a-bridge-is-told-by-its-deck.md)). A bridge that the map alone knows lies as low as the water, and so do the cars on it.
 - One picture of a crown would be drawn too large in a view of less than some 60 m. [D-0137](0137-what-is-there-by-the-many-close-by.md) says how leaves and branches take over there.
-- Trees have the same leaves all year. The seasons come later.
+- Trees have the same leaves all year. [D-0248](0248-trees-and-lawns-follow-the-year.md) gives them their seasons.
 - Trees are drawn in a way of their own. [D-0136](0136-whoever-goes-along-a-line.md) tells how all the others are.
 
 ## What it changes

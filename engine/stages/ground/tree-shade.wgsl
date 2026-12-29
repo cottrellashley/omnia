@@ -9,6 +9,7 @@
 @group(0) @binding(4) var<storage, read> page_of_piece: array<u32>;
 @group(0) @binding(5) var smoothly: sampler;
 @group(0) @binding(6) var leaves: texture_2d_array<f32>;
+@group(0) @binding(7) var skins: texture_2d_array<f32>;
 
 // How many rows a piece of a shelf has room for.
 override ROWS_A_PIECE: u32;
@@ -20,6 +21,8 @@ struct Cast {
   // The same place in cells of flecks, how wide a cell is in pixels of the lamp, and a number of this tree.
   @location(2) in_cells: vec2f,
   @location(3) @interpolate(flat) own: vec2f,
+  // How many of its leaves are gone, from 0 to 1, and how many a pixel of the lamp holds, as `still_there` counts them.
+  @location(4) @interpolate(flat) year: vec2f,
 }
 
 @vertex
@@ -46,6 +49,7 @@ fn throw_shadow(@builtin(vertex_index) corner: u32, @builtin(instance_index) at:
   let cell = A_FLECK * page.metre;
   thrown.in_cells = side * vec2f(1, long) * half * REACHES / cell;
   thrown.own = vec2f(cell * shade.per.x * shade.side, f32(tree.chance & 0xfff));
+  thrown.year = vec2f(in_year(tree, page).gone, leaves_in_a_pixel(2 * half * shade.per.x * shade.side));
   return thrown;
 }
 
@@ -58,7 +62,7 @@ fn throw_stem(@builtin(vertex_index) corner: u32, @builtin(instance_index) at: u
   if !is_drawn(stay, page) { return vec4f(0); }
   let grown = grown_of(tree, stay, page);
   let aside = cross(placed(stay, page).axes[2], shade.toward);
-  let half = 0.05 * grown.half * page.metre * select(1.2, 0.7, corner > 1);
+  let half = 0.05 * grown.half * page.metre * select(1.2, 0.35, corner > 1);
   let middle = select(grown.foot, grown.middle, corner > 1);
   let side = select(-1.0, 1.0, (corner & 1) == 1);
   return drawn_for_lamp(middle + side * half * aside / max(length(aside), 0.01), shade);
@@ -66,8 +70,14 @@ fn throw_stem(@builtin(vertex_index) corner: u32, @builtin(instance_index) at: u
 
 @fragment
 fn keep(thrown: Cast) {
-  let covered = textureSample(leaves, smoothly, thrown.on_crown, thrown.which).a >= 0.5;
-  if !covered || is_fleck(thrown) { discard; }
+  let covers = textureSample(leaves, smoothly, thrown.on_crown, thrown.which).a;
+  let skin = textureSample(skins, smoothly, thrown.on_crown, thrown.which);
+  let gone = thrown.year.x;
+  // The wood of a bare crown throws a net of thin shadows. From afar its picture shows every twig too wide, so there only the
+  // middle of each one counts.
+  if skin.w * saturate(8 * gone) >= 0.5 + 0.4 * thrown.year.y { return; }
+  let leafy = still_there(covers, skin.z / max(covers, 0.001), gone, thrown.year.y);
+  if leafy < 0.5 || is_fleck(thrown) { discard; }
 }
 
 // Between the leaves the lamp shines through, and lays round flecks of light on the ground. Each lies in a cell of its own,
