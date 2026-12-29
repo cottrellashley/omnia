@@ -40,6 +40,9 @@ No number about its speed was measured on a laptop.
 3. Give each cover and each plant its own way down. After ice, sand and stone come needle, frond, blade, moss and bark. Until then plants lead into the leaf.
 4. Then what the pages on fields and on towns name as missing.
 
+- **The ground and the globe have to agree.** The globe has one colour for a place, and the first cover of a kind has most of the ground. So the first cover should be near the colour that the globe has there.
+- **Round islands of grass or fern in a wood are no mistake.** Two kinds of ground share a place there, and one lies in the other as a clearing. They stand out where the two are of very different colours, as in the fir woods of Tibet.
+
 | Go to | On | You should find |
 |---|---|---|
 | 85 W, 50 N | 20,000 BC | An ice sheet |
