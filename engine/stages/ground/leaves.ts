@@ -67,7 +67,7 @@ export async function buildLeaves(
   const draws = pool('how many trees are close', 2 * BYTES_A_DRAW, STORAGE | INDIRECT);
   const ground = 'engine/stages/ground';
   const [finding, drawing] = await Promise.all([
-    buildShader(chip, `${ground}/close.wgsl`, closeCode, EYE, LIVES, CROWDS, TREES, LAID, COVER),
+    buildShader(chip, `${ground}/close.wgsl`, closeCode, EYE, FILLED, LIVES, CROWDS, TREES, LAID, COVER),
     buildShader(
       chip,
       `${ground}/leaves.wgsl`,

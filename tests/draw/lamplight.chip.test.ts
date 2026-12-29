@@ -20,8 +20,10 @@ const CORNERS: readonly [Offset, Offset] = [
   [-34, 10],
   [-14, 12],
 ];
-/** The place on the ball that the pictures look at. The town lies 36 m over it, so what they show stands south of there. */
-const MIDDLE: Offset = [-24, 48];
+/** The pictures look at a place on that wall, so many metres over the ground. They are so narrow that the eye leans back. */
+const MIDDLE: Offset = [-24, 11];
+const HIGH = 6;
+const NARROW = WIDTH / 4;
 
 const comes = lifeOfPark(townToDraw());
 
@@ -59,14 +61,16 @@ async function lightOn(plan: Plan): Promise<(high: number) => readonly number[]>
   const at = plan.things.find(({ thing }) => thing === plan.centre?.thing)?.at ?? [0, 0, -1];
   const [, up, toward] = at.map((part) => -part / Math.hypot(...at)) as [number, number, number];
   const [[west, south], [east, north]] = CORNERS;
-  const pixels = WINDOW.height / WIDTH;
-  const ground = heightOf(town.laid.ground, town.laid.flat, CORNERS[0]);
+  const pixels = WINDOW.height / NARROW;
+  const [foot, middle] = [CORNERS[0], MIDDLE].map((place) => {
+    return heightOf(town.laid.ground, town.laid.flat, place);
+  }) as [number, number];
   return (high) => {
     return Array.from({ length: 60 }, (_, step) => {
       const share = (step + 2) / 64;
       const [x, y] = [west + share * (east - west) - MIDDLE[0], south + share * (north - south) - MIDDLE[1]];
       const column = Math.floor(WINDOW.width / 2 + x * pixels);
-      const row = Math.floor(WINDOW.height / 2 - (y * toward + (ground + high) * up) * pixels);
+      const row = Math.floor(WINDOW.height / 2 - (y * toward + (foot - middle + high - HIGH) * up) * pixels);
       const pixel = 4 * (row * WINDOW.width + column);
       return ((picture[pixel] ?? 0) + (picture[pixel + 1] ?? 0) + (picture[pixel + 2] ?? 0)) / 3;
     });
@@ -77,7 +81,7 @@ test('the lamps of a street light the houses beside it, most at their feet', {
   timeout: PATIENCE,
 }, async () => {
   const [before, after] = [-200, 200].map((days) => {
-    return town.planAt(MIDDLE, town.midnightOf(comes.start.date.day + days, MIDDLE));
+    return town.planAt(MIDDLE, town.midnightOf(comes.start.date.day + days, MIDDLE), NARROW, HIGH);
   }) as [Plan, Plan];
   expect(Math.max(riseOf(before), riseOf(after))).toBeLessThan(-0.1);
   const [dark, lit] = [await lightOn(before), await lightOn(after)];
