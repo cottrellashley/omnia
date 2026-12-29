@@ -13,7 +13,7 @@
 
 **A cluster is a stay like any other.** It lies on the pages that all stays lie on, with its years, and the machine of the visitor makes its faces in the same way. Nothing in the engine knows what a block of houses is. A page says of its stays only that they stand for others, and how large those count as (`stands for`).
 
-**The houses of all clusters come out at one width,** because each counts as `size` large. **The clusters stay until the houses are out in full, and then they sink.** They begin to sink where the picture lets out what is half as large as a house, and are gone where that is a third (`sunkAt` in `contract/lives.ts`). So the houses grow through their cluster, and no place is ever left empty.
+**The houses of all clusters come out at one width,** because each counts as `size` large. **The clusters stay until the houses are out in full, and then they sink.** They begin to sink where the picture lets out what is half as large as a house, and are gone where that is a third (`sunkAt` in `contract/lives.ts`). So the houses grow through their cluster, and no place is ever left empty. Where the page of the houses comes late, the cluster waits until they have risen ([D-0039](0039-what-comes-late-rises-from-the-ground.md)). As it sinks it takes on the colours of its ground.
 
 **Through the years a cluster changes when the houses have.** It is made anew once an eighth of what is built in its square of 500 m is another than before. At the present it is always right. One that takes over from another is no new thing: it does not rise again.
 

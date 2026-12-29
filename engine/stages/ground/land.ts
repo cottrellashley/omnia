@@ -27,8 +27,11 @@ export interface CoverPictures {
 }
 
 export interface LandStage {
-  /** Takes in how the ground lies in a plan. It is drawn until the next plan comes. */
-  take(plan: Plan, held: HeightsOnChip): void;
+  /**
+   * Takes in how the ground lies in a plan. It is drawn until the next plan comes. `isLate` is for a cover that has the look
+   * of its ball laid under all of it.
+   */
+  take(plan: Plan, held: HeightsOnChip, isLate?: boolean): void;
   /** Reads what covers the ground from these pictures from now on. */
   over(cover: CoverPictures): void;
   draw(pass: GPURenderPassEncoder): void;
@@ -75,8 +78,8 @@ export async function buildLand(
   const between = device.createSampler({ magFilter: 'linear', minFilter: 'linear' });
   let reads: GPUBindGroup | undefined;
   return {
-    take(plan, held) {
-      numbers.take(plan, held);
+    take(plan, held, isLate) {
+      numbers.take(plan, held, isLate);
       if (numbers.rows.count > 0) lands.write(0, numbers.rows.written);
     },
     over({ colours, rest, lamps }) {

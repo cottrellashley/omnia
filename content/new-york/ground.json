@@ -10,6 +10,8 @@
 {"name":"skin","material":"skin"},
 {"name":"hair","material":"hair"},
 {"name":"leather","material":"leather"},
+{"name":"tyre","material":"rubber"},
+{"name":"hull","material":"glass-fibre"},
 {"name":"rim","material":"stone"},
 {"name":"unit","material":"steel"},
 {"name":"tank","material":"wood"},

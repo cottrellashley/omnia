@@ -9,6 +9,7 @@ import type { Need, RestsOn, YearSeen } from '../plan/plan.ts';
 import type { PartOfBuilding, ThrownBack, WhenMet } from '../plan/shapes.ts';
 import { type GroundOnBall, heightsUnder } from './land.ts';
 import { axesOfPlate } from './layers.ts';
+import { nearestIn } from './lives.ts';
 import {
   buildingMet,
   crowdMet,
@@ -103,7 +104,9 @@ function underOn(
   const when = { date, fastest, year: yearOn(ball.outside.id) };
   const near = pages.flatMap((page) => {
     const held = known.stays(page.page);
-    return held && standing ? [staysNear(page, held, standing, date, line, onGround)] : [];
+    return held && standing
+      ? [staysNear(page, held, standing, nearestIn(page.dates, date), line, onGround)]
+      : [];
   });
   const first = near
     .flatMap(({ standing }) => standing)

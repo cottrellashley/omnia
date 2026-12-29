@@ -48,7 +48,8 @@ struct StaysPage {
   ball: u32,
   // How far the ground has risen out of the picture from above, from 0 to 1, and all that stands on it too.
   risen: f32,
-  // How far its stays have sunk into the ground, from 0 to 1, where they stand in for others that are out by now.
+  // How far its stays are sunk into the ground, from 0 to 1: where they stand in for others that are out by now, and where
+  // the page has only just come.
   sunk: f32,
   // What the year does to all that grows there: how many leaves are out, how far they have turned, how young they are, and
   // how far grass has withered. Each is from 0 to 1.
@@ -81,10 +82,24 @@ fn come_out_by_size(size: f32, page: StaysPage) -> f32 {
   return saturate(size * page.metre / page.comes_out - 1);
 }
 
+// What is sunk in full lies under the ground by so much of its height. So it is not seen where the ground falls away under
+// it, and no two surfaces lie in one place.
+const UNDER = 0.1;
+
 // How far a stay has come out of the ground, which rises itself on the way in. What stands in for others goes back into it
-// once they are out.
+// once they are out. It is a little less than 0 for what lies under it.
 fn come_out(stay: Stay, page: StaysPage) -> f32 {
-  return large_enough(stay, page) * page.risen * (1 - page.sunk);
+  return large_enough(stay, page) * page.risen * (1 - (1 + UNDER) * page.sunk);
+}
+
+// A stay that comes out by its size looks like itself once it has come so much of its way out.
+const ITSELF_FROM = 1.0 / 4;
+
+// How much a stay looks like itself, from 0 to 1. By the rest it looks like the ground that it comes out of. So nothing in
+// the picture changes at once as it comes, or as it goes: not with the ground, not with its page, and not by its size.
+fn like_itself(stay: Stay, page: StaysPage) -> f32 {
+  let is_out = saturate(large_enough(stay, page) / ITSELF_FROM);
+  return page.risen * max(0, 1 - (1 + UNDER) * page.sunk) * is_out;
 }
 
 fn step_of_size(stay: Stay) -> u32 {
