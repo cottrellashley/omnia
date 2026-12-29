@@ -20,6 +20,12 @@ The owner's words are R60 and R64 in [requirements.md](../requirements.md): all 
 
 [time-and-scale.md](../time-and-scale.md) is the table to work from. It says for each scale and age what there is to see. **Bold** is in the block, all else is still to be written.
 
+### Where the ice meets at the equator
+
+In `old-ice.json` the caps stop 1.5° short of the equator. An outline that cuts a globe into equal halves has no inside. Two strips fill the gap, each 190° long so that their ends overlap. Each strip has a northern and a southern half. At full ice they overlap by 2° and together reach 4° on either side of the equator. At the neighbouring dates of the caps each half narrows to a line at 48°, under its cap, then to a point at the pole. This leaves no line across an open sea. These are drawing choices. Only the dates of the caps are used.
+
+Keep `change: grows` and the same order of corners. A jump cuts open the tropics in one picture. A blend can do the same between distant edges ([D-0188](../decisions/0188-a-layer-that-blends.md)). [The ice tests](../../tests/content/ice.test.ts) follow all three freezes in both directions.
+
 ## Half done: the years after the great blow, 66 million years ago
 
 The day itself is in the block, with its rock, its fire and its smoke. The cold years after it and the scar in the ground are not. [time/great-blow](time/great-blow/README.md) says what is left, with all facts and their sources.
@@ -52,7 +58,6 @@ The dates come from the [geology of the New York region](https://www.usgs.gov/ge
 
 - Between the pieces of old ice the edges are round caps, and small sheets begin as round spots.
 - Before 540 million years ago nothing tells where seas lay over the lands.
-- The band of ice round the equator jumps away 659.3 million years ago. It should shrink.
 - Old lands have no winter snow, and the ice ages have the climate of today.
 - The Sahara of 20 million years ago is drier than finds say.
 - As time runs by 100 million years a second at the Solar System, the band of our galaxy sweeps through the picture every 2.3 seconds. That is true, and restless.

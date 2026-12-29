@@ -90,6 +90,37 @@ test('three times the whole Earth is under ice, from pole to pole and with no ga
   }
 });
 
+// The last step of the caps onto the equator, and their first step away. Start at the full freeze and
+// follow each way out, once backwards across its start and once forwards across its end.
+test.each([
+  [-2_460_000_000, -2_461_000_000],
+  [-2_426_000_000, -2_424_000_000],
+  [-717_000_000, -717_600_000],
+  [-659_300_000, -658_800_000],
+  [-640_000_000, -641_000_000],
+  [-636_000_000, -635_500_000],
+])('the ice opens from the equator without a jump from %i towards %i', (full, open) => {
+  // Both sides of the date line, the ends of the two strips and the middle of each.
+  for (const longitude of [-180, -95, -90, -85, 0, 85, 90, 95, 179.9]) {
+    for (const sign of [-1, 1]) {
+      const latitudes = [0, 1, 2, 3, 4].map((latitude) => sign * latitude);
+      const iceAt = (year: number) => latitudes.filter((latitude) => underIce([longitude, latitude], year));
+      expect(iceAt(full)).toEqual(latitudes);
+      let previous = latitudes;
+      // Over the first fifth of the way the ice leaves these latitudes. No ring may break off
+      // from a cap, and a hundredth of the way must never clear two degrees of it at once.
+      for (let step = 1; step <= 20; step++) {
+        const year = full + ((open - full) * step) / 100;
+        const now = iceAt(year);
+        expect([previous, previous.slice(1)], `${longitude} in ${year}`).toContainEqual(now);
+        previous = now;
+      }
+      expect(previous).toEqual([]);
+      expect(iceAt(open)).toEqual([]);
+    }
+  }
+});
+
 test('ice of old comes from the south pole alone, and leaves the north and the middle of the Earth free', () => {
   for (const year of [-444_000_000, -299_000_000]) {
     expect(underIce([0, -89], year), `${year}`).toBe(true);
