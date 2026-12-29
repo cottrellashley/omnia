@@ -15,8 +15,8 @@ import metalCode from './metal.wgsl?raw';
 import rockCode from './rock.wgsl?raw';
 import sandCode from './sand.wgsl?raw';
 import sheetsCode from './sheets.wgsl?raw';
-import strandsCode from './strands.wgsl?raw';
 import stonesCode from './stones.wgsl?raw';
+import strandsCode from './strands.wgsl?raw';
 import strewnCode from './strewn.wgsl?raw';
 import woodCode from './wood.wgsl?raw';
 
