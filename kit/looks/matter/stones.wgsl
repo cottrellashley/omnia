@@ -279,7 +279,9 @@ fn paved(speck: Speck, plainly: Looked) -> Looked {
   let broad = hills_on_hills(slanted / 9.3 + 3, pixel / 9.3, 2, 0.45);
   let leans = broad.xyz * TURNED;
   let leans_finely = fine.xyz * TURNED;
-  let bent = 0.050 * broad.xyz + 0.014 * fine.xyz;
+  let bent = 0.036 * broad.xyz + 0.005 * fine.xyz;
+  // From afar a road is one grey, and its stones stand out of that less.
+  let afar = outer * smoothstep(0.10, 0.45, pixel);
   let wide = 9.4;
   let shows = smoothstep(0.8, 3.0, 0.30 * wide / pixel);
 
@@ -318,7 +320,7 @@ fn paved(speck: Speck, plainly: Looked) -> Looked {
     let there = at + down * deep;
 
     // Small stones and sand, black with bitumen but for where they have been rubbed.
-    var ground = film * mix(1.15, 1.75, outer * smoothstep(0.10, 0.45, pixel)) * (1 + 0.7 * fine.w + 0.4 * broad.w);
+    var ground = film * mix(1.15, 1.75, afar) * (1 + 0.7 * fine.w + 0.4 * broad.w);
     var ground_rough = 0.62 + 0.25 * fine.w;
     var ground_lean = 0.16 * leans_finely + 0.05 * leans;
     var taken = -1.0;
@@ -396,9 +398,9 @@ fn paved(speck: Speck, plainly: Looked) -> Looked {
     var usual = vec4f(0.095, 0.099, 0.095, 1.75);
     if (kind == SPECKLED_GRANITE) { usual = vec4f(0.43, 0.40, 0.36, 2.4); }
     if (kind == PALE_LIME) { usual = vec4f(0.56, 0.52, 0.45, 2.7); }
-    let tone = stuff.wash * usual.w * mix(0.55, 1.35, own.x);
+    let tone = stuff.wash * usual.w * mix(0.55, 1.35, own.x) * mix(1.0, 0.76, afar);
     var bare = tone * mix(vec3f(1), rock.wash / usual.rgb, 0.62) * (1 + 0.22 * fine.w + 0.10 * broad.w);
-    let left = smoothstep(0.75, 0.05, top.inside + 0.60 * fine.w + 0.95 * broad.w + 2.6 * (own.z - 0.36));
+    let left = smoothstep(0.75, 0.05, top.inside + 0.40 * fine.w + 0.80 * broad.w + 2.6 * (own.z - 0.34));
     bare = mix(bare, film * (1.6 + 1.2 * fine.w), 0.88 * left);
     let round = normalize(top.out);
     let rim = 1 - smoothstep(0.0, 0.70, top.inside);
