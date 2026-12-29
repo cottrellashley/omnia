@@ -290,9 +290,13 @@ export function knownIn(block: Block, held?: Held): Known {
     outsideFrom: (id) => outsideOn(id)?.page,
     children: (inside) => (isHeld(inside) ? outsides.get(inside) : undefined),
     looks: (page) => (isHeld(page) ? looks.get(page) : undefined),
+    climate: (page) => (isHeld(page) ? climates.get(page) : undefined),
+    // The ground that is made by rules has tests of its own, and so has the plate under a place.
+    knownGround: () => undefined,
     // The maps of these worlds have no pages with their outlines. So each ball says itself what it is made of.
     outlines: () => undefined,
-    climate: (page) => (isHeld(page) ? climates.get(page) : undefined),
+    typical: () => undefined,
+    here: () => undefined,
     tiles(of, map, over, piece) {
       const address: PageAddress = {
         release,
@@ -338,8 +342,11 @@ function nameOf(need: Exclude<Need, { readonly directory: PageAddress }>): PageN
   if ('looks' in need) return need.looks;
   if ('outlines' in need) return need.outlines;
   if ('climate' in need) return need.climate;
+  if ('knownGround' in need) return need.knownGround;
   if ('specimen' in need) return need.specimen;
   if ('picture' in need) return need.picture;
+  if ('typical' in need) return need.typical;
+  if ('here' in need) return need.here;
   return 'stays' in need ? need.stays : need.tile;
 }
 

@@ -6,6 +6,7 @@ import type { RestsOn, YearSeen } from '../plan/plan.ts';
 import type { BallSeen } from './globe.ts';
 import { type GroundOnBall, groundsOn } from './land.ts';
 import { type LooksAsked, looksAsked } from './looks.ts';
+import { type MadeGrounds, madeGroundsOn } from './made-ground.ts';
 import { landThere } from './on-land.ts';
 import { atItsHour } from './racing.ts';
 import { type Here, type PageInside, roundOf } from './round.ts';
@@ -37,8 +38,10 @@ export interface Scene {
   readonly closest: readonly (Here | undefined)[];
   /** The balls whose maps are drawn from tiles, from the middle of the picture outward. */
   readonly balls: readonly BallSeen[];
-  /** The pieces of their ground that are seen from close by. */
+  /** The pieces of their ground that are seen from close by, with those that are made by rules. */
   readonly grounds: readonly GroundOnBall[];
+  /** What the made ones were worked out from. */
+  readonly made: Omit<MadeGrounds, 'grounds'>;
   /** The pages with coarse looks on dates that the pages with outsides do not tell. */
   readonly looks: LooksAsked;
   /** The pages with the climates that the land on its balls shows. */
@@ -68,11 +71,13 @@ export function sceneOf(known: Known, view: View, window: Window): Scene | undef
   const closest = ways.map((along) => closestOn(along, here));
   const halves = halvesOf(window);
   const balls = ballsCloseBy(here, stand, view.date, halves);
-  const grounds = groundsOn(known, here, balls, stand.rounds);
+  const described = groundsOn(known, here, balls, stand.rounds);
+  const made = madeGroundsOn(known, view, window, balls, described);
+  const grounds = [...described, ...made.grounds];
   const showing = ballsThatShow(here, stand, halves);
   const looks = looksAsked(known, ballsWithLooks(showing), view);
   const climates = climatesAsked(showing, view);
-  const standing = once(() => staysAsked(known, view, window, balls));
+  const standing = once(() => staysAsked(known, view, window, balls, grounds));
   const years = once(() => yearsIn(here, stand));
   const yearOn = (ball: Id) => years()(ball);
   const under = once(() => underMiddle(known, view.date, { balls, grounds, asked: standing, yearOn }));
@@ -87,6 +92,7 @@ export function sceneOf(known: Known, view: View, window: Window): Scene | undef
     closest,
     balls,
     grounds,
+    made,
     looks,
     climates,
     standing,

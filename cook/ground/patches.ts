@@ -6,6 +6,7 @@ import { areaOf } from '../../kit/templates/building/polygon.ts';
 import {
   bytesOfCover,
   MOST_DOUBLED,
+  ownOfCover,
   type PieceOfCover,
   partsOfCover,
   rounded,
@@ -82,7 +83,7 @@ function piecesOf(lying: Lying): readonly Stay[] {
   const usually = surenessOf(ground.evidence, 'layers');
   const pieces = ground.layers.flatMap(({ look, shown, shapes }, order) => {
     if (shown !== 'always') return [];
-    const own = Uint8Array.of(numberOfGround(look), order, 0, 0, 0);
+    const own = ownOfCover(numberOfGround(look), order);
     return shapes.flatMap((shape) => {
       const { life = lying.life, sure = usually } = shape;
       return piecesIn(lying, shape, look, life).flatMap(({ life: years, ...piece }) => {

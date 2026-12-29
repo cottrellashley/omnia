@@ -52,6 +52,14 @@ function saidOf(step: Step, compared: Compared): string[] {
   return faultsOf({ what: '', steps: [{ step, compared }] }).map(({ said }) => said);
 }
 
+test('one picture alone is a file in PNG, as large as the window', { timeout: PATIENCE }, async () => {
+  const plan = await release.planned(await viewOf('block:two/सूखा', 16), WINDOW);
+  const file = Buffer.from(await screen.picture(plan));
+  expect(file.subarray(1, 4).toString()).toBe('PNG');
+  // Its first part says how wide and how high it is.
+  expect([file.readUInt32BE(16), file.readUInt32BE(20)]).toEqual([WINDOW.across, WINDOW.down]);
+});
+
 test('the two sides of a crossing pass, and each fault that is planted in one of them is found', {
   timeout: PATIENCE,
 }, async () => {

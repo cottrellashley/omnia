@@ -64,8 +64,8 @@ export function* nextStays(
   if (!isStill(paceOf(known, now.view))) for (const ms of FURTHER_ON) yield* missingFor(after(ms));
   else for (const standing of askedIn(now)) yield* missingOf(besideInTime(known, window, now.view, standing));
 
-  function askedIn({ view, balls }: PictureAhead): readonly Asked[] {
-    return staysAsked(known, view, window, balls);
+  function askedIn({ view, balls, grounds }: PictureAhead): readonly Asked[] {
+    return staysAsked(known, view, window, balls, grounds);
   }
 
   /** What is not coming yet for a picture. In a view that stands still, more than one picture is the same. */
@@ -98,7 +98,9 @@ function needOf({ page, bytes }: StaysPage): Need {
  */
 function besideInTime(known: Known, window: Window, view: View, standing: Asked): readonly Need[] {
   const { date } = view;
-  const { ball, lives, piece } = standing;
+  const { ball, lives, piece, made } = standing;
+  // On a made ground every page serves all dates, and nobody knows yet what the next one is.
+  if (made) return [];
   const isNear = (page: StaysPage) => {
     if (isDuring(date, page.dates) || sunkFrom(page, standing.seenFrom) === 1) return false;
     return gapTo(page, date) <= lengthOf(page);

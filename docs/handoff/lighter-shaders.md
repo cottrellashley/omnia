@@ -19,6 +19,21 @@ A chip has no functions. Whatever a shader asks for in five places is written ou
 
 Pull request 212 left out of the light of a globe what ink and colour need and light as a camera has it does not. It ends each loop at its last turn, and draws all worlds of one file of tests on one page. The two shares that draw went from 380 and 303 seconds to 312 and 185.
 
+**On 29 December the globe was a quarter too heavy for some of GitHub's machines,** and four finished pull requests stood red by that alone. Most of its time went into work whose result nobody used. What was mended, with the time of a picture from 1,300 km in plain passes, which is how `tests/draw/cost.chip.test.ts` counts:
+
+| | Before | After |
+|---|---|---|
+| The ground (`engine/stages/surface/balls.wgsl`) | 3.4 | 2.2 |
+| The light (`engine/shared/light.wgsl`) | 1.6 | 1.1 |
+| The whole picture, middle of 40 | 4.5 | 3.3 |
+
+- The loops over the layers, over the sheets of a layer and over the parts of a tile stand inside each other, and each had its test at its head. A software chip goes through the body of such a loop once more than it counts. With two layers of one sheet each that is six readings in place of two. Now each ends at its foot.
+- What reads a sheet at an outline, the noise of a ragged coast, and the whole light of a spot each stood in two places, the second for the few pixels on an edge. Now the two are turns of one loop. A laptop gains by a shorter shader, and the software chip by leaving the second turn out nearly everywhere.
+
+**What each part takes,** found by leaving it out: the looks of the layers 1.5, the second reading at an outline 0.5, the light as a camera sees it 0.35, the light as a drawing has it 0.75, the air 0.35, the noise of a coast 0.3 and the clouds 0.3. `docs/handoff/tools/weight-of-the-globe.test.ts.txt` takes nine readings of a version, and `weight-of-each-pass.test.ts.txt` says what each pass takes. Two versions have to be weighed right after each other, with nothing else running.
+
+**On a real chip an `if` spares the side that is not taken, and a `select` never does.** So write no `select` where one side is dear. On the software chip neither spares anything, and only a loop that ends early does.
+
 ## Next: each part of a wall written once
 
 The ten sorts of wall each ask for the same large parts, and each part asks for its form from afar and its form close by. So the shops at the foot of a house are there five times, a block of stone 59 times and the bricks eleven times. The shader should get about eight times shorter. Every sum stays as it is, so no picture changes.

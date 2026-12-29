@@ -1,5 +1,5 @@
 import type { Sight } from '../plan/eye.ts';
-import { showsThrough } from '../plan/land.ts';
+import { boxOf, showsThrough } from '../plan/land.ts';
 import type { Plan } from '../plan/plan.ts';
 import { type CoverHeld, showsWater } from '../stages/ground/cover.ts';
 
@@ -26,6 +26,6 @@ export function loopsIn(
 
 /** Once a piece of ground has come out in full, nobody sees the ball under it any more, but for what lies past its rim. */
 function showsSea(plan: Plan, reach: Sight['reach']): boolean {
-  if (plan.lands.length > 0 && !showsThrough(plan, reach)) return false;
+  if (plan.lands.length > 0 && !showsThrough(plan, boxOf(reach))) return false;
   return plan.things.some(({ ball }) => ball?.look === SEA || ball?.from?.look === SEA);
 }

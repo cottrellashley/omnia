@@ -47,6 +47,20 @@ export function angleOf(sine: number, cosine: number): number {
   return from;
 }
 
+/**
+ * The angle in degrees that has a tangent, for one from -1 to 1. It is far quicker than `angleOf`, and as true as a globe
+ * needs: no place on one the size of the Earth comes out more than a thousandth of a millimetre off.
+ */
+export function angleOfTangent(tangent: number): number {
+  // Half of an angle has less than half of its tangent, and for a small one a few pieces of the sum will do.
+  const half = tangent / (1 + Math.sqrt(1 + tangent * tangent));
+  const quarter = half / (1 + Math.sqrt(1 + half * half));
+  const square = quarter * quarter;
+  let sum = 1 / 17;
+  for (let piece = 15; piece > 0; piece -= 2) sum = 1 / piece - square * sum;
+  return (4 * quarter * sum) / RADIANS_A_DEGREE;
+}
+
 /** Both are sums that never end. For up to an eighth of a turn, ten pieces give all that a number can hold. */
 function withinAnEighth(radians: number): [sine: number, cosine: number] {
   const square = radians * radians;

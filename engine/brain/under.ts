@@ -1,3 +1,4 @@
+import { coverOfLayer } from '../../contract/made.ts';
 import type { Id } from '../../contract/names.ts';
 import type { GroundOutside, LayerOutside, OfOneColour, Substance } from '../../contract/outside.ts';
 import { NO_PLATE } from '../../contract/places.ts';
@@ -174,8 +175,9 @@ function underOn(
   const lowest = { nearer, out: times(1 / lengthOf(onGround), onGround) };
   const covers = near.flatMap(({ covers }) => covers);
   const { layers = [] } = outside.maps.find(({ name }) => name === ground.name) ?? {};
+  const layerOf = (number: number) => layers[on.made ? coverOfLayer(number) : number];
   const isInFront = first !== undefined && first.nearer > nearer;
-  const met: Found = isInFront ? first : { ...lowest, of: coverOf(covers, onGround, layers, date) };
+  const met: Found = isInFront ? first : { ...lowest, of: coverOf(covers, onGround, layerOf, date) };
   const there = {
     nearer: met.nearer,
     out: outOf(axes, met.out),
@@ -255,7 +257,7 @@ function madeOf(part: PartOfBuilding, { built }: GroundOutside): Substance | und
 function coverOf(
   covers: readonly StayNear[],
   onGround: Vector,
-  layers: readonly LayerOutside[],
+  layerOf: (number: number) => LayerOutside | undefined,
   date: ExactDate,
 ): Substance | undefined {
   const pieces = covers.flatMap((stay) => {
@@ -265,6 +267,6 @@ function coverOf(
   const [top] = pieces
     .sort((one, other) => other.cover.layer - one.cover.layer)
     .filter(({ stay, cover }) => liesAt(cover, stay, onGround));
-  const layer = top && layers[top.cover.layer];
+  const layer = top && layerOf(top.cover.layer);
   return layer?.material === undefined ? undefined : substanceOf(layer, date);
 }

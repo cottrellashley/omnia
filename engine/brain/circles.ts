@@ -87,6 +87,11 @@ export function nearTo(circle: Circle | undefined): (tile: Tile) => boolean {
   return (tile) => shareOf(tile) !== 'none';
 }
 
+/** Whether a place lies further outside of a circle than so many degrees. Without a circle, none does. */
+export function isBeside(circle: Circle | undefined, way: Direction, degrees: number): boolean {
+  return circle !== undefined && dot(way, middleOfCircle(circle)) < cosineOf(circle.degrees + degrees);
+}
+
 /** How a globe lies in a picture and is seen there, and the level that its tiles are drawn at. */
 interface GlobeSeen {
   readonly at: Spot;

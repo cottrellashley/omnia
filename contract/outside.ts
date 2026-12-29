@@ -74,6 +74,11 @@ export interface Outside
   /** What stands on its ground, for each plate that carries any of it. Left out where nothing does. */
   readonly lives?: readonly LivesOutside[];
   /**
+   * The page with the rules for its ground wherever nobody has described it. Left out where nobody gives any. Its size is
+   * not given, as with `inside`.
+   */
+  readonly typical?: PageName;
+  /**
    * The swarms and the clouds that are parts of it. All of them follows from these few words and the date, so nothing
    * more is ever asked for. Left out where it has none.
    */

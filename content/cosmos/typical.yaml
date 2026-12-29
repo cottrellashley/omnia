@@ -54,6 +54,10 @@ under:
       - old ice on the equator 2
       - southern ice 1
       - southern ice 2
+  - is: ice on the sea
+    layers: [north ice of every season, south ice of every season]
+  - is: loose ice on the sea
+    layers: [north ice of the winter, south ice of the winter]
   - is: land
     layers:
       - land without life

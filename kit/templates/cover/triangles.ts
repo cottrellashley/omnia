@@ -5,7 +5,7 @@ export interface Triangle {
   readonly corners: readonly [first: number, second: number, third: number];
   /**
    * Whether the side from the first corner to the second lies on the line itself, and the same for the side to the third
-   * and for the one back to the first. The other sides are cuts, with another triangle behind them.
+   * and for the one back to the first. The other sides are cuts, with another triangle or another piece behind them.
    */
   readonly onLine: readonly [boolean, boolean, boolean];
 }
@@ -18,15 +18,17 @@ export interface Triangle {
  * The line may touch itself. Where it crosses itself there may be no such corner. Then the one goes whose going changes the
  * least, so that this always ends. Every corner is kept, so a triangle may have no area. It closes the crack that a chip
  * would leave between its neighbours.
+ *
+ * `cuts` says for each corner whether the way to the next one is a cut itself. Without it none is.
  */
-export function trianglesIn(line: readonly Offset[]): Triangle[] {
+export function trianglesIn(line: readonly Offset[], cuts?: readonly boolean[]): Triangle[] {
   const many = line.length;
   if (many < 3) return [];
   const [x, y] = [Float64Array.from(line, ([east]) => east), Float64Array.from(line, ([, north]) => north)];
   const next = Int32Array.from(line, (_, at) => (at + 1) % many);
   const before = Int32Array.from(line, (_, at) => (at + many - 1) % many);
   /** Whether the way from a corner to the one after it lies on the line. */
-  const isOnLine = new Uint8Array(many).fill(1);
+  const isOnLine = Uint8Array.from(line, (_, at) => (cuts?.[at] ? 0 : 1));
 
   /** Twice the area of a triangle: more than 0 where its corners go round leftward. */
   const turn = (a: number, b: number, c: number) => {

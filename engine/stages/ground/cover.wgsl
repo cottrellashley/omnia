@@ -100,7 +100,7 @@ fn lay(@builtin(vertex_index) corner: u32, @builtin(instance_index) at: u32) -> 
   let ahead = (ends - starts) / long;
   let wide = f32(row.z & 0xfff) * 2 * step_of(row);
   piece.stretch = vec4f(long, wide, f32(row.z >> 12) / 16, f32(row.w >> 13) / 16);
-  let reach = wide / 2 + outside_of(piece.look) + SOFT * piece.pixel;
+  let reach = wide / 2 + outside_of(piece.look) + SOFT * piece.pixel / eye.cover_fine;
   let share = vec2f(vec2u(corner, corner >> 1) & vec2u(1));
   piece.own = vec2f(mix(-reach, long + reach, share.x), mix(-reach, reach, share.y));
   return put(piece, starts + piece.own.x * ahead + piece.own.y * vec2f(-ahead.y, ahead.x), stay, which);
@@ -124,7 +124,7 @@ fn lay_rim(@builtin(vertex_index) corner: u32, @builtin(instance_index) of_side:
   if long == 0 { return Piece(); }
   let ahead = (ends - starts) / long;
   piece.stretch = vec4f(long, 0, 0, 0);
-  let reach = outside_of(piece.look) + SOFT * piece.pixel;
+  let reach = outside_of(piece.look) + SOFT * piece.pixel / eye.cover_fine;
   let share = vec2f(vec2u(corner, corner >> 1) & vec2u(1));
   // The patch lies to the left of its outline.
   piece.own = vec2f(mix(-reach, long + reach, share.x), mix(-reach, 0.5 * piece.pixel, share.y));
@@ -160,7 +160,8 @@ fn piece_of(at: u32, stay: Stay, which: u32) -> Piece {
   var piece: Piece;
   piece.look = min(stay.high >> 24, GROUND_SORTS - 1);
   piece.chance = chance_of(stay);
-  piece.strength = large_enough(stay, page) * come_in(page.sunk, f32(at) < patterns[which].lowest_ends);
+  let way = large_enough(stay, page) * come_in(page.sunk, f32(at) < patterns[which].lowest_ends);
+  piece.strength = out_in_its_part(way, stay);
   piece.pixel = pixel_at(0, eye) / page.metre;
   let turned = f32((rows[at].w >> 16) & 0xff) * (1.5707964 / 256);
   piece.longest = vec2f(cos(turned), sin(turned));
@@ -175,6 +176,15 @@ fn come_in(sunk: f32, is_lowest: bool) -> f32 {
   let left = 1 - sunk;
   return select(1 - sunk * sunk * sunk, left * left * left * left, is_lowest);
 }
+
+// How far a piece is out that comes out in a part of the way alone. `packed.ts` beside the shapes of the kit says why.
+fn out_in_its_part(way: f32, stay: Stay) -> f32 {
+  let begins = f32((stay.own >> 16) & 0xf);
+  let left = f32((stay.own >> 20) & 0xf);
+  return saturate((way * STEPS_OF_WAY - begins) / (STEPS_OF_WAY - begins - left));
+}
+
+const STEPS_OF_WAY = 12.0;
 
 // Puts a place of a piece where the eye sees it on the ground.
 fn put(piece: Piece, place: vec2f, stay: Stay, which: u32) -> Piece {
@@ -199,8 +209,7 @@ fn put(piece: Piece, place: vec2f, stay: Stay, which: u32) -> Piece {
   put.up = (page.face[1] - near.y * page.face[2]) / (out * (1 + near.y * near.y));
   let rises = max(dot(vec3f(page.face[0].z, page.face[1].z, page.face[2].z), vec3f(near, 1)) * out, 0.2);
   put.further = vec4f(pattern.far - pattern.near, -vec2f(put.right.z, put.up.z) / rises);
-  let lands = in_picture(point, eye);
-  put.at = vec4f(lands.xy / COVER_REACHES, 0.5 * lands.w, lands.w);
+  put.at = onto_cover(in_picture(point, eye), eye);
   return put;
 }
 
@@ -275,7 +284,7 @@ struct Kept {
 @vertex
 fn whole(@builtin(vertex_index) corner: u32) -> Kept {
   let at = vec2f(vec2u(corner << 1, corner) & vec2u(2)) * 2 - 1;
-  return Kept(vec4f(at, 0, 1), at * COVER_REACHES * eye.reach);
+  return Kept(vec4f(at, 0, 1), held_by_cover(at, eye));
 }
 
 @fragment
