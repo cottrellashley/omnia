@@ -15,6 +15,7 @@ of: block:cosmos/callisto
 detail: 3696
 life: { start: { year: -3800000000, doubt: 400000000 } }
 picture:
+  takes: 400000000 years
   sheets:
     - {
         face: 0,

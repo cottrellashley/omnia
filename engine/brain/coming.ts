@@ -3,6 +3,7 @@ import type { Tile } from '../../contract/tiles.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import type { PartOfTile, Shown } from '../plan/plan.ts';
 import { pagesOf } from './cuts.ts';
+import { softly } from './widths.ts';
 
 /*
  * How a tile comes out that was not here in time. Something else has stood in its place until now: a coarser tile, the same
@@ -63,6 +64,14 @@ export function cameOut(sources: readonly Source[]): readonly PartOfTile[] {
 
 function partOf(source: Source | undefined, counts: number): readonly PartOfTile[] {
   return source && counts > 0 ? [{ shown: source.shown, of: source.of, counts }] : [];
+}
+
+/**
+ * How far what stands on the ground has risen out of it, so many seconds after its page has come: from 0 up to 1. Nothing
+ * gives way to it, so it begins at once.
+ */
+export function risenSince(held: number): number {
+  return softly(Math.min(1, Math.max(0, held / COMES_OUT)));
 }
 
 /** What a tile is drawn from, and what the one over it is, as one. The first counts for so much, and the other for the rest. */
