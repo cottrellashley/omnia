@@ -99,12 +99,16 @@ followHands(place, {
     if (pick !== (last?.view.picked ?? 'nothing')) act({ pick });
     const goal = thing === undefined && last && goalOfClick(last, names.spotAt(x, y));
     if (goal) act({ fly: goal });
+    return thing !== undefined || Boolean(goal);
   },
   doubleClick(x, y) {
     const to = names.hitAt(x, y);
     const goal = to === undefined ? last && goalOfTwoClicks(last, names.spotAt(x, y)) : { to };
     if (goal) act({ fly: goal });
+    // Where the first of the two leads closer, the view is on its way there.
+    return true;
   },
+  spotAt: names.spotAt,
   flyOrLetGo(what) {
     const picked = last?.view.picked;
     if (picked !== undefined) act(what === 'fly' ? { fly: { to: picked } } : { pick: 'nothing' });

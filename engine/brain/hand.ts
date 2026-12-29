@@ -22,7 +22,7 @@ import {
   sidesOf,
   withGroundPair,
 } from './showing.ts';
-import { type Stand, seenIn, standOf } from './stand.ts';
+import { type GroundSeen, type Stand, seenIn, standOf } from './stand.ts';
 import { wayTo } from './tree.ts';
 import {
   type Axes,
@@ -89,6 +89,9 @@ export function turnBy(known: Known, view: View, window: Window, hand: Hand): Vi
   return choose(known, next, ground.body.id) ?? next;
 }
 
+/** No ground lies further above its ball than this, or below it, in radii. */
+const AS_HIGH = 0.1;
+
 /** So close to its spot a place on the ground is held there, in widths. That is far less than a pixel. */
 const HELD = 1e-9;
 /** So often at most the eye goes on until a place is held. Once is enough where nothing is left over of a click. */
@@ -116,56 +119,68 @@ export function carrying(
   if (!picture?.ground || !place) return after;
   // The view names another place from here on. So it lies as high as a drag would have it.
   let next = asHigh(after, heightIn(picture, picture.ground.body));
-  let off = Number.POSITIVE_INFINITY;
+  let best = { view: next, off: Number.POSITIVE_INFINITY };
   for (let round = 0; round < ROUNDS; round += 1) {
     const stand = standOf(known, next);
     const [is, aim] = [stand && drawnFor(stand, place), stand && wayAt(stand, to)];
     if (!stand || !is || !aim) break;
-    const left = Math.hypot(to[0] - is[0], to[1] - is[1]);
-    if (left < HELD || left >= off) break;
-    off = left;
+    const off = Math.hypot(to[0] - is[0], to[1] - is[1]);
+    if (off >= best.off) break;
+    best = { view: next, off };
+    if (off < HELD) break;
     next = goneTo(known, next, stand, stand, sideWith(stand, next, place, aim));
   }
-  return next;
+  return best.view;
 }
 
-/**
- * The ground in front, where a spot of the picture shows it and a view can say that this lies elsewhere. Neither is so while
- * a click from space has left depth over, because the picture then looks past the ground, nor so close to it that no pair of
- * angles could follow.
- */
+/** The body whose ground a spot of the picture shows, where that ground can slide under the eye. */
 export function groundHeld(known: Known, view: View, spot: Hand): Outside | undefined {
   const picture = standOf(known, view);
-  const { ground } = picture ?? {};
-  const { perspective, before } = view.away ?? {};
-  if (!picture || !ground || perspective !== undefined || before !== undefined) return undefined;
-  if (view.width < TOO_CLOSE * ground.ball.radius) return undefined;
-  return wayAt(picture, spot) && ground.body;
+  const ground = picture && groundToSlide(view, picture);
+  return ground && wayAt(picture, spot) && ground.body;
 }
 
 /**
- * Where a spot of a picture lies on the ground in front: the way there from the middle of the ball, along its own axes.
- * Nothing, where no ground is in front or the line of sight goes by beside it.
+ * The ground in front, where a view can say that a place on it lies elsewhere. It cannot while a click has left depth over,
+ * because the picture then looks past that ground, nor so close to it that no pair of angles could follow.
  */
-function wayAt(picture: Stand, [right, up]: Hand): Vector | undefined {
-  const { frame, ground, width, perspective } = picture;
-  if (frame !== 'ground' || !ground) return undefined;
-  const { axes, near, ball } = ground;
-  const radius = ball.radius + near.height;
-  const middle = minus(near.at, times(radius, near.way));
-  const nearer = depthAt(picture, [right, up], middle, radius);
+export function groundToSlide({ width, away }: View, picture: Stand): GroundSeen | undefined {
+  const { ground } = picture;
+  const middle = middleInFront(picture);
+  if (!ground || !middle || away?.perspective !== undefined || away?.before !== undefined) return undefined;
+  const { radius } = ground.ball;
+  const isOnIt = Math.abs(lengthOf(middle) / radius - 1) < AS_HIGH;
+  return isOnIt && width >= TOO_CLOSE * radius ? ground : undefined;
+}
+
+/**
+ * Where a spot of a picture lies on the ground in front: the way there from the middle of the ball, along its own axes. It is
+ * 1 long. All of that ground counts as high as it is in the middle of the picture. Nothing, where no ground is in front or the
+ * line of sight goes by beside it.
+ */
+export function wayAt(picture: Stand, [right, up]: Hand): Vector | undefined {
+  const { ground, width, perspective } = picture;
+  const middle = middleInFront(picture);
+  if (!ground || !middle) return undefined;
+  const far = lengthOf(middle);
+  const nearer = depthAt(picture, [right, up], middle, far);
   if (nearer === undefined) return undefined;
   const wide = width - perspective * nearer;
-  return into(axes, times(1 / radius, minus([right * wide, up * wide, nearer], middle)));
+  return into(ground.axes, times(1 / far, minus([right * wide, up * wide, nearer], middle)));
 }
 
 /** Where a picture draws the place on the ground in front to which such a way leads. */
-function drawnFor(picture: Stand, way: Vector): Hand | undefined {
-  const { frame, ground } = picture;
+export function drawnFor(picture: Stand, way: Vector): Hand | undefined {
+  const { ground } = picture;
+  const middle = middleInFront(picture);
+  return ground && middle && drawnAt(picture, plus(middle, times(lengthOf(middle), outOf(ground.axes, way))));
+}
+
+/** Where the middle of the ball lies whose ground is in front, as seen from the middle of the picture. */
+function middleInFront({ frame, ground }: Stand): Vector | undefined {
   if (frame !== 'ground' || !ground) return undefined;
-  const { axes, near, ball } = ground;
-  const further = times(ball.radius + near.height, minus(outOf(axes, way), near.way));
-  return drawnAt(picture, plus(near.at, further));
+  const { near, ball } = ground;
+  return minus(near.at, times(ball.radius + near.height, near.way));
 }
 
 /**

@@ -16,7 +16,7 @@ The feel comes from Cosmoscope, whose numbers were read off the page on the owne
 
 A glide goes on through whatever else a person does. Where another thing is chosen meanwhile, the picture still becomes as many times wider or narrower as was still to go. At an end of the ruler nothing of it is left.
 
-**The wheel changes the width by 4.9% for every 100 pixels** that the browser reports, and a pinch by as much as the fingers go apart.
+**The wheel changes the width by 4.9% for every 100 pixels** that the browser reports, and a pinch by as much as the fingers go apart. Over a ground it goes to where the pointer is ([D-0217](0217-the-wheel-goes-where-the-pointer-is.md)).
 
 **A drag turns the picture by one whole turn while the hand goes one width.** Close to the ground the ground still goes exactly with the hand ([D-0047](0047-a-drag-and-the-place-under-the-eye.md)).
 

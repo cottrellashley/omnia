@@ -214,6 +214,7 @@ In another picture it is the same share of the short side. So in a small picture
 | What a click leaves over | It is gone at a 16th of the width of the click, and at 16 times that width. A drag leaves that width as it is, for as long as more than a 16th of it still counts |
 | A drag | What faces the eye goes with the hand. While the hand goes one width, the picture turns by no more than 360 degrees |
 | The wheel | 100 pixels of it change the width by 4.9% |
+| The wheel over a ground | What lies under the pointer stays under it. That comes in between a width of 0.5 and of 0.1 radii of the ball. Between 40 and 10 m it begins to come to the middle on the way in, and each time the width halves, 0.33 of its way is left |
 | The glide | 63% of a move is done after 0.2 s, and the rest goes on in the same way. The last 0.01% goes at once |
 | What was picked | The first step in goes to it where it lies no more than 16 times as far from the eye as the middle of the picture |
 | A flight | It takes 2.6 s, and 1 s more for each 32 doublings of the way, up to 4.5 s |

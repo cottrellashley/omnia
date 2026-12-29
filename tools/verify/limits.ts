@@ -396,6 +396,14 @@ const LIMITS: Readonly<Record<string, Readonly<Record<string, readonly [string, 
       },
     ],
     'The wheel': ['pictures.wheel', { '# pixels of it change the width by #%': ['pixels', 'percent'] }],
+    'The wheel over a ground': [
+      'pictures.pointer',
+      {
+        'between a width of # and of # radii': ['fromRadii', 'toRadii'],
+        'Between # and # m it begins': ['middleFromMetres', 'middleToMetres'],
+        'each time the width halves, # of its way is left': 'halvingLeaves',
+      },
+    ],
     'The glide': [
       'pictures.glide',
       {

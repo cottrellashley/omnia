@@ -281,7 +281,7 @@ describe('round the picture', { timeout: PATIENCE }, () => {
     await untilSaid(page, { chosen: 'block:one/moon', settled: 'It is settled.' });
   });
 
-  test('a click on a wall flies there, and two clicks come closer', async () => {
+  describe('over a town', () => {
     const world = tinyWorld('one');
     const place = [0.35, -0.2] as const;
     const at = [400 + place[0] * WINDOW.height, 300 - place[1] * WINDOW.height] as const;
@@ -293,18 +293,44 @@ describe('round the picture', { timeout: PATIENCE }, () => {
       angles: { stars: town, ground: town },
       width: 400,
     };
-    const page = await openPage('one', linkOf(over));
-    await untilSaid(page, saidOf('one', over));
-    await page.mouse.click(...at);
-    const there = await untilLinked(page, isAsWide(28));
-    expect(there.chosen).toBe('block:one/home');
-    // A hand that takes the place to the middle goes as far. This worker reads no town, so it does not know which way is up.
-    const dragged = draggedBy(world, over, [-place[0], -place[1]], PICTURE);
-    const [start, wanted] = [over, dragged].map((view) => clicked(world, view, there.chosen));
-    const [gone, toGo] = [there, wanted].map((view) => apartOnBall(start, view));
-    expect((gone ?? 0) / (toGo ?? 0)).toBeCloseTo(1, 3);
-    await page.mouse.dblclick(...at);
-    await untilLinked(page, isAsWide(0.36 * 28));
+
+    /**
+     * How far a view has gone over the ground, as a share of the way to the place. This worker reads no town, so it does not
+     * know which way is up.
+     */
+    function goneTo(view: View): number {
+      const dragged = draggedBy(world, over, [-place[0], -place[1]], PICTURE);
+      const [start, wanted] = [over, dragged].map((view) => clicked(world, view, 'block:one/home'));
+      return apartOnBall(start, view) / apartOnBall(start, wanted);
+    }
+
+    test('a click on a wall flies there, and two clicks come closer', async () => {
+      const page = await openPage('one', linkOf(over));
+      await untilSaid(page, saidOf('one', over));
+      await page.mouse.click(...at);
+      const there = await untilLinked(page, isAsWide(28));
+      expect(there.chosen).toBe('block:one/home');
+      expect(goneTo(there)).toBeCloseTo(1, 3);
+      await page.mouse.dblclick(...at);
+      await untilLinked(page, isAsWide(0.36 * 28));
+    });
+
+    test('the wheel goes where the pointer is, and after a click it goes on into the middle', async () => {
+      const page = await openPage('one', linkOf(over));
+      await untilSaid(page, saidOf('one', over));
+      const times = Math.exp(-0.000477 * 1000);
+      await page.mouse.move(...at);
+      await page.mouse.wheel(0, -1000);
+      const closer = await untilLinked(page, isAsWide(over.width * times));
+      expect(closer.chosen).toBe('block:one/home');
+      // What lies at the spot stays there. So the middle comes nearer to it by as much as the picture gets narrower.
+      expect(goneTo(closer)).toBeCloseTo(1 - times, 3);
+      await page.mouse.click(...at);
+      const there = await untilLinked(page, isAsWide(28));
+      await page.mouse.wheel(0, -1000);
+      const inside = await untilLinked(page, isAsWide(28 * times));
+      expect(apartOnBall(there, inside)).toBeLessThan(1e-9);
+    });
   });
 
   test('the steps at its head lead out to all that lies round it', async () => {

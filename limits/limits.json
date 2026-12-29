@@ -700,6 +700,15 @@
       "pixels": 100,
       "percent": 4.9
     },
+    "pointer": {
+      "limit": "The wheel over a ground",
+      "proposed": "What lies under the pointer stays under it. That comes in between a width of 0.5 and of 0.1 radii of the ball. Between 40 and 10 m it begins to come to the middle on the way in, and each time the width halves, 0.33 of its way is left",
+      "fromRadii": 0.5,
+      "toRadii": 0.1,
+      "middleFromMetres": 40,
+      "middleToMetres": 10,
+      "halvingLeaves": 0.33
+    },
     "glide": {
       "limit": "The glide",
       "proposed": "63% of a move is done after 0.2 s, and the rest goes on in the same way. The last 0.01% goes at once",

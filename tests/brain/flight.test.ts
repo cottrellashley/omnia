@@ -13,18 +13,17 @@ import { runTo } from '../../engine/brain/time.ts';
 import { groundUnder, wayTo } from '../../engine/brain/tree.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import { aboutAt } from '../oracles/about.ts';
-import { ballAt, ballOf, placeOnGround } from '../oracles/ground.ts';
+import { ballOf, placeOnGround } from '../oracles/ground.ts';
 import { largestSize, ownWidth, sizeAt, sizeOf, widestOn, wideWith } from '../oracles/growth.ts';
-import { headingsOn, tiltOf } from '../oracles/lean.ts';
 import { zoomed } from '../oracles/moves.ts';
-import { drawnAt, heightOfMiddle, middleIn, pictureOf, risenAt, seenAt } from '../oracles/picture.ts';
-import { frameOf, groundAxes, groundOf, lengthOf, middleOf, onGround, starAxes } from '../oracles/pin.ts';
-import { divide, exactly, ONE, precise, toNumber } from '../oracles/precise.ts';
-import type { Spot } from '../oracles/rays.ts';
-import { add, along, dot, scaled, subtract, type Vector } from '../oracles/vectors.ts';
+import { middleIn, pictureOf, seenAt } from '../oracles/picture.ts';
+import { frameOf, groundOf, lengthOf, middleOf, onGround, starAxes } from '../oracles/pin.ts';
+import { divide, ONE, toNumber } from '../oracles/precise.ts';
+import { dot, scaled, subtract, type Vector } from '../oracles/vectors.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
 import { JUMP, PIXELS, pixelsApart } from './apart.ts';
 import { blockOf, knownIn, made } from './known.ts';
+import { CLOSEST, spotsIn } from './spots.ts';
 import { type Lots, lotsOf } from './views.ts';
 
 /* A flight, by decision note D-0091: over any two things, with time at rest and while it runs. */
@@ -33,9 +32,6 @@ const { arrival, flight: takes } = limits.pictures;
 
 /** How much of a way is done after so much of its time. It starts and stops gently. */
 const softly = (share: number) => share * share * (3 - 2 * share);
-
-/** The sum of the products of two rows of numbers. */
-const times = (one: Spot, other: Spot) => one[0] * other[0] + one[1] * other[1] + one[2] * other[2];
 
 /**
  * The first tiny world with two planets as far out as Jupiter and Saturn, and a moon round each. From the one moon to the
@@ -95,6 +91,7 @@ describe.each(CASES)('%s', { timeout: 60_000 }, (_, worldOf) => {
   const world = worldOf();
   const known = knownIn(blockOf(world));
   const { ruler, start, present } = world.release;
+  const { groundIn, wayUnder, drawnOn, isRoundPole } = spotsIn(world);
 
   /** A view, and a thing that somebody flies to from there. Often the view stands where another flight has ended. */
   function anyFlight(
@@ -404,55 +401,6 @@ describe.each(CASES)('%s', { timeout: 60_000 }, (_, worldOf) => {
     }
   });
 
-  /** A pair of angles says where a place lies to some billionths of a metre. In a view as wide as this nobody sees that. */
-  const CLOSEST = 0.01;
-
-  /** How far from the middle of a ball its ground lies in a picture, where that has the place in its middle. */
-  function farOut(view: View, body: Id): number {
-    const { radius } = ballAt(world, body, view.date) ?? { radius: 0 };
-    return radius + heightOfMiddle(world, view) * risenAt(view.width);
-  }
-
-  /**
-   * The way from the middle of a ball to what a picture shows of its ground at a spot, along the axes of that ground.
-   * Nothing, where the line of sight goes by beside it.
-   */
-  function wayUnder(view: View, body: Id, [right, up]: readonly [number, number]): Spot | undefined {
-    const picture = pictureOf(world, view);
-    const { eye, perspective, width } = picture;
-    const middle = seenAt(picture, middleOf(world, body, view.date));
-    const from = [right - middle[0], up - middle[1], 0 - middle[2]] as const;
-    const line = [-perspective * right, -perspective * up, 1] as const;
-    const [square, half] = [times(line, line), times(from, line)];
-    const under = half ** 2 - square * (times(from, from) - (farOut(view, body) / width) ** 2);
-    if (under < 0) return undefined;
-    const toward = (Math.sqrt(under) - half) / square;
-    if (perspective * toward >= 1) return undefined;
-    const seen = from.map((at, nth) => at + toward * (line[nth] as number)) as unknown as Spot;
-    const long = Math.sqrt(times(seen, seen));
-    return groundAxes(world, body, view.date).map((axis) => {
-      return times(seen, eye.map((way) => toNumber(dot(way, axis))) as unknown as Spot) / long;
-    }) as unknown as Spot;
-  }
-
-  /** Where a picture draws the place on the ground of a ball to which such a way leads. */
-  function drawnOn(view: View, body: Id, way: Spot): readonly [number, number] | undefined {
-    const far = way.map((share) => precise(exactly(share * farOut(view, body)))) as unknown as Vector;
-    const place = add(middleOf(world, body, view.date), along(groundAxes(world, body, view.date), far));
-    return drawnAt(pictureOf(world, view), place);
-  }
-
-  /**
-   * Whether the eye looks down about on a pole while a heading on that ground counts in part. Up goes round the pole there
-   * as the eye goes by, so not every place can be held.
-   */
-  function isRoundPole(view: View, body: Id): boolean {
-    if (headingsOn(world, body).length === 0 || tiltOf(world, view, 1) === 45) return false;
-    const [, , toEye] = pictureOf(world, view).above;
-    const [, , pole] = groundAxes(world, body, view.date);
-    return Math.acos(Math.min(1, Math.abs(toNumber(dot(toEye, pole))))) * farOut(view, body) < view.width;
-  }
-
   test('one to a spot takes what lies there on the ground straight to the middle, and is about that ground', () => {
     const lots = lotsOf(world, 1510n);
     const count = { 'close by': 0, 'from afar': 0, 'left deep': 0, 'over no ground': 0, 'beside it': 0 };
@@ -464,9 +412,10 @@ describe.each(CASES)('%s', { timeout: 60_000 }, (_, worldOf) => {
       const words = `to ${spot} of ${JSON.stringify(from)}`;
       const { body } = (frameOf(world, from) === 'ground' && groundOf(world, from)) || {};
       // A click from space can leave a picture close to the ground that still looks past it, as deep as one from space.
-      const isDeep = from.away?.perspective !== undefined || from.away?.before !== undefined;
+      const isDeep = !groundIn(from);
       const way = body && !isDeep ? wayUnder(from, body, spot) : undefined;
-      const isClear = Math.min(from.width, width) > CLOSEST && !(body && isRoundPole(from, body));
+      const isWide = Math.min(from.width, width) > CLOSEST;
+      const isClear = isWide && !(body && isRoundPole(from, body));
       let [view, before] = [from, 0];
       for (const share of [lots.between(0, 0.5), lots.between(0.5, 1), 1]) {
         view = made(flownOn(known, flight, view, before, share));
@@ -479,10 +428,11 @@ describe.each(CASES)('%s', { timeout: 60_000 }, (_, worldOf) => {
         expect(off * PIXELS, `${share} of the way ${words}`).toBeLessThan(JUMP);
       }
       expect(view.width, words).toBe(flight.end.width);
-      if (body && !isClear) continue;
+      if (body && !isWide) continue;
       expect(view.chosen, words).toBe(way ? body : from.chosen);
+      if (!way) count[!body ? 'over no ground' : isDeep ? 'left deep' : 'beside it'] += 1;
+      if (body && !isClear) continue;
       if (way) count[pictureOf(world, from).perspective > 0 ? 'from afar' : 'close by'] += 1;
-      else count[!body ? 'over no ground' : isDeep ? 'left deep' : 'beside it'] += 1;
       // What a click left over goes in a zoom that comes from further out, and at once it does not.
       if (from.away) continue;
       const end = way ? flight.end : zoomed(world, from, width);
