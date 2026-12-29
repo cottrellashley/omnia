@@ -1,45 +1,15 @@
-Directory, lives of block:town/ball, plate "none", piece 0, level 10: 3 pages, bb1e47614e7ff316
-Directory, lives of block:town/ball, plate "none", piece 0, level 11: 3 pages, 9c7520d9d6ecdcf1
-Directory, lives of block:town/ball, plate "none", piece 0, level 12: 6 pages, 1a25c1285fd21b96
-Directory, lives of block:town/ball, plate "none", piece 0, level 13: 11 pages, 2c2f244fe50ee20e
-Directory, lives of block:town/ball, plate "none", piece 0, level 14: 4 pages, 91cbbaf3a13a0484
-Directory, lives of block:town/ball, plate "none", piece 0, level 8: one page, f7b8e041192faa67
-Directory, lives of block:town/ball, plate "none", piece 0, level 9: 2 pages, a5612ab93766129e
-Directory, lives of block:town/ball, plate "none", piece 1, level 10: 3 pages, bb1e47614e7ff316
-Directory, lives of block:town/ball, plate "none", piece 1, level 11: 3 pages, 9c7520d9d6ecdcf1
-Directory, lives of block:town/ball, plate "none", piece 1, level 12: 6 pages, 1a25c1285fd21b96
-Directory, lives of block:town/ball, plate "none", piece 1, level 13: 11 pages, 2c2f244fe50ee20e
-Directory, lives of block:town/ball, plate "none", piece 1, level 14: 4 pages, 91cbbaf3a13a0484
-Directory, lives of block:town/ball, plate "none", piece 1, level 8: one page, f7b8e041192faa67
-Directory, lives of block:town/ball, plate "none", piece 1, level 9: 2 pages, a5612ab93766129e
-Directory, lives of block:town/ball, plate "none", piece 2, level 10: 3 pages, bb1e47614e7ff316
-Directory, lives of block:town/ball, plate "none", piece 2, level 11: 3 pages, 9c7520d9d6ecdcf1
-Directory, lives of block:town/ball, plate "none", piece 2, level 12: 6 pages, 1a25c1285fd21b96
-Directory, lives of block:town/ball, plate "none", piece 2, level 13: 11 pages, 2c2f244fe50ee20e
-Directory, lives of block:town/ball, plate "none", piece 2, level 14: 4 pages, 91cbbaf3a13a0484
-Directory, lives of block:town/ball, plate "none", piece 2, level 8: one page, f7b8e041192faa67
-Directory, lives of block:town/ball, plate "none", piece 2, level 9: 2 pages, a5612ab93766129e
-Directory, lives of block:town/ball, plate "none", piece 3, level 10: 3 pages, bb1e47614e7ff316
-Directory, lives of block:town/ball, plate "none", piece 3, level 11: 3 pages, 9c7520d9d6ecdcf1
-Directory, lives of block:town/ball, plate "none", piece 3, level 12: 6 pages, 1a25c1285fd21b96
-Directory, lives of block:town/ball, plate "none", piece 3, level 13: 11 pages, 2c2f244fe50ee20e
-Directory, lives of block:town/ball, plate "none", piece 3, level 14: 4 pages, 91cbbaf3a13a0484
-Directory, lives of block:town/ball, plate "none", piece 3, level 8: one page, f7b8e041192faa67
-Directory, lives of block:town/ball, plate "none", piece 3, level 9: 2 pages, a5612ab93766129e
-Directory, lives of block:town/ball, plate "none", piece 4, level 10: 3 pages, daf9682499490247
-Directory, lives of block:town/ball, plate "none", piece 4, level 11: 3 pages, 35345faa951df46e
-Directory, lives of block:town/ball, plate "none", piece 4, level 12: 6 pages, 8ad8845f0ddd0e39
-Directory, lives of block:town/ball, plate "none", piece 4, level 13: 11 pages, 1c633e9c35fe7bf2
-Directory, lives of block:town/ball, plate "none", piece 4, level 14: 5 pages, e1f38683b1d56a18
-Directory, lives of block:town/ball, plate "none", piece 4, level 8: one page, 12631e8c13605e00
-Directory, lives of block:town/ball, plate "none", piece 4, level 9: 2 pages, 23e0161ff2eb120a
-Directory, lives of block:town/ball, plate "none", piece 5, level 10: 3 pages, bfb92840075752b0
-Directory, lives of block:town/ball, plate "none", piece 5, level 11: 3 pages, 86385c426eeb5d68
-Directory, lives of block:town/ball, plate "none", piece 5, level 12: 6 pages, 5ba50b6309f5806b
-Directory, lives of block:town/ball, plate "none", piece 5, level 13: 11 pages, e35da9fb1ba83207
-Directory, lives of block:town/ball, plate "none", piece 5, level 14: 5 pages, b33a5b53d5628249
-Directory, lives of block:town/ball, plate "none", piece 5, level 8: one page, 12631e8c13605e00
-Directory, lives of block:town/ball, plate "none", piece 5, level 9: 2 pages, 23e0161ff2eb120a
+Directory, lives of block:town/ball, plate "none", piece 0, level 10: 3 pages, 5671350e283102f1
+Directory, lives of block:town/ball, plate "none", piece 0, level 11: 3 pages, 7331c1259d7bb039
+Directory, lives of block:town/ball, plate "none", piece 0, level 12: 6 pages, af18bfa045e9c21f
+Directory, lives of block:town/ball, plate "none", piece 0, level 13: 11 pages, c653eb3e58a49520
+Directory, lives of block:town/ball, plate "none", piece 0, level 14: 5 pages, 051bc8f41f0686c4
+Directory, lives of block:town/ball, plate "none", piece 0, level 9: 2 pages, a677e601a5b83899
+Directory, lives of block:town/ball, plate "none", piece 1, level 10: 3 pages, a6301b8b093a95d6
+Directory, lives of block:town/ball, plate "none", piece 1, level 11: 3 pages, 829171d9f69c621a
+Directory, lives of block:town/ball, plate "none", piece 1, level 12: 6 pages, d974f80e5ea4a655
+Directory, lives of block:town/ball, plate "none", piece 1, level 13: 11 pages, 30dfa3f0d5eeb918
+Directory, lives of block:town/ball, plate "none", piece 1, level 14: 5 pages, 15709feb8524884f
+Directory, lives of block:town/ball, plate "none", piece 1, level 9: 2 pages, a677e601a5b83899
 What stands on block:town/ball, plate "none", level 10: 28 pages, 19635386771986d1
 What stands on block:town/ball, plate "none", level 11: 4 pages, 28031c5ea2f9582c
 What stands on block:town/ball, plate "none", level 12: 110 pages, b1019a7c1cd5da94
@@ -47,5 +17,4 @@ What stands on block:town/ball, plate "none", level 13: 90 pages, 2f061f28bc1567
 What stands on block:town/ball, plate "none", level 14: 91 pages, 0d5b53895722f4d0
 What stands on block:town/ball, plate "none", level 15: 133 pages, e67e7c04353e5c20
 What stands on block:town/ball, plate "none", level 16: 28 pages, 3c0b174d6f77b408
-What stands on block:town/ball, plate "none", level 8: one page, eae8c69bb5252a15
-What stands on block:town/ball, plate "none", level 9: one page, b18d5d0ef8d6d53a
+What stands on block:town/ball, plate "none", level 9: one page, dc482e1018fd5776

@@ -11,6 +11,7 @@ import {
 import type { Id } from '../../contract/names.ts';
 import type { PageAddress, PageName } from '../../contract/pages.ts';
 import { pixelAt, type Tile } from '../../contract/tiles.ts';
+import { pieceWith } from '../../contract/tiles-by-date.ts';
 import { inSeconds, isDuring } from '../../contract/time/dates.ts';
 import { notchAt } from '../../contract/time/notches.ts';
 import type { View, Window } from '../../contract/view.ts';
@@ -60,7 +61,7 @@ const FEW: Among = { shareOf: () => 'all', most: 4 * line.directoryOfLives.atMos
 export interface Standing {
   readonly ball: BallSeen;
   readonly lives: LivesOutside;
-  /** Which piece of the directory speaks of the date. */
+  /** Which of the shortest pieces of the directory the date lies in. */
   readonly piece: number;
   /** How the tiles lie in the picture, at the height of the ball. */
   readonly sight: Sight;
@@ -95,7 +96,7 @@ export function standingOn(
     // What is so large in metres begins to come out, where the ground is nearest to the eye.
     const comesOut = (COMES_OUT * wide) / metre;
     return (outside.lives ?? []).flatMap((lives): Standing[] => {
-      const piece = notchAt(lives.pieces, date);
+      const piece = notchAt(lives.pieces.starts, date);
       const level = Math.min(levelOfStay(lives.radius, comesOut), lives.finest);
       if (piece < 0 || level < lives.coarsest) return [];
       const axes = axesOfPlate(lives.plate, outside, ball.axes, date);
@@ -183,12 +184,12 @@ interface Said {
   readonly missing: readonly PageAddress[];
 }
 
-/** What the directory says of any tile in one piece of the dates, as far as it is held. */
+/** What the directory says of any tile in one of the shortest pieces of the dates, as far as it is held. */
 function directoryOf(
   known: Known,
   of: Id,
-  { plate, coarsest }: LivesOutside,
-  piece: number,
+  { plate, coarsest, pieces }: LivesOutside,
+  shortest: number,
 ): (tile: Tile) => Said {
   const { name: release } = known.release;
   const met = new Map<string, Said>();
@@ -202,6 +203,7 @@ function directoryOf(
   }
 
   function look(tile: Tile): Said {
+    const piece = pieceWith(pieces, shortest, tile.level);
     const address: PageAddress = { release, holds: 'lives', of, part: plate, tile, piece };
     const own = known.lives(of, plate, tile, piece);
     if (own !== undefined && own !== 'none') return { by: { address, entry: own }, missing: [] };

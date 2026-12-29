@@ -92,7 +92,7 @@ function besideInTime(known: Known, window: Window, view: View, standing: Asked)
     return gapTo(page, date) <= lengthOf(page);
   };
   const pages = pagesOn(standing, isNear).toSorted((a, b) => gapTo(a, date) - gapTo(b, date));
-  const [here, next] = [lives.pieces[piece], lives.pieces[piece + 1]];
+  const [here, next] = [lives.pieces.starts[piece], lives.pieces.starts[piece + 1]];
   const dates = [...(here && piece > 0 ? [addSpan(here, ONE_BACK)] : []), ...(next ? [next] : [])];
   const beside = dates.flatMap((date) => {
     const all = standingOn(known, { ...view, date }, window, [ball]);

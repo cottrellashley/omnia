@@ -1,11 +1,13 @@
 import { withCommas } from '../../contract/checked.ts';
 import type { AddressOf, Entries, TileEntry } from '../../contract/directory.ts';
 import type { LivesEntry, StaysPage } from '../../contract/lives.ts';
+import { asRows } from '../../contract/lives-rows.ts';
 import { listOf } from '../../contract/page-file.ts';
 import { directionIn, type Tile } from '../../contract/tiles.ts';
 import type { Calendar } from '../../contract/time/calendar.ts';
 import { isDuring } from '../../contract/time/dates.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
+import { together, weightOf } from '../lives/weights.ts';
 import type { DirectoryPage } from '../page.ts';
 import { inKiB, placeInWords } from '../words.ts';
 
@@ -34,11 +36,6 @@ export function pageTooLarge(
   return said;
 }
 
-/** What a page of the directory takes for one page of stays: its entry, and the comma after it. */
-export function bytesToName(page: StaysPage): number {
-  return JSON.stringify(page).length + 1;
-}
-
 /** On which date most stands in a tile, how much the directory takes for that, and what to do. */
 function crowdIn(
   entries: readonly LivesEntry[],
@@ -46,24 +43,30 @@ function crowdIn(
   calendar: Calendar | undefined,
 ): string[] {
   const pages = entries.flatMap(({ pages }) => pages);
+  const named = together(pages.map(weightOf));
   // The most stands there when something has just come.
-  const crowds = pages.map(({ dates: { from } }) => {
-    const there = pages.filter(({ dates }) => isDuring(from, dates));
-    return { from, many: there.length, bytes: total(there.map(bytesToName)), there };
+  const starts = new Map(pages.map(({ dates: { from } }) => [`${from.day} ${from.nanoseconds}`, from]));
+  const crowds = [...starts.values()].map((from) => {
+    return { from, bytes: total(named.map(({ dates, bytes }) => (isDuring(from, dates) ? bytes : 0))) };
   });
-  const fullest = crowds.reduce((most, crowd) => (crowd.bytes > most.bytes ? crowd : most));
-  const { from, many, bytes, there } = fullest;
-  const models = total(there.map(({ models }) => JSON.stringify(models).length));
+  const { from, bytes: weighed } = crowds.reduce((most, crowd) => (crowd.bytes > most.bytes ? crowd : most));
+  const there = pages.filter(({ dates }) => isDuring(from, dates));
+  const written = (pages: readonly StaysPage[]) => {
+    return listOf(entries.map(({ heights, below }) => asRows({ pages, heights, below }))).length;
+  };
+  const bytes = written(there);
+  const models = bytes - written(there.map((page) => ({ ...page, models: [] })));
   const where = tile ? `, round ${placeInWords(directionIn(tile, 0.5, 0.5))}` : '';
-  const found = `Most stands there on ${calendar?.inWords(from)}${where}. For that date alone it names ${withCommas(many)} pages of what stands there. That takes ${inKiB(bytes)}, of which ${inKiB(models)} are the names of models.`;
-  if (bytes <= MOST_UNPACKED - BESIDE) {
+  const found = `Most stands there on ${calendar?.inWords(from)}${where}. For that date alone it names ${withCommas(there.length)} pages of what stands there. That takes ${inKiB(bytes)}, of which ${inKiB(models)} are the names of models.`;
+  // The dates are cut by the weights, which are a little more than what is written in the end.
+  if (weighed <= MOST_UNPACKED - BESIDE) {
     return [
       found,
-      'So this page has room for one date. The dates are cut for all tiles together, and another tile of this body still takes too much on one date. Mend that one first.',
+      'So this page has room for one date. The dates are cut for all tiles of a level together, and another one of them still takes too much on one date. Mend that one first.',
     ];
   }
   const advice =
-    bytes - models <= MOST_UNPACKED - BESIDE
+    weighed - models <= MOST_UNPACKED - BESIDE
       ? 'Let more of what stands there share a model, or put fewer things there on that date.'
       : 'Put fewer things there on that date, or put them further apart.';
   return [found, `The dates are cut until each page has room, and one date cannot be cut. ${advice}`];

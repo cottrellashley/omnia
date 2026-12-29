@@ -49,7 +49,7 @@ const outside: LivesOutside = {
   heights: HEIGHTS,
   coarsest: COARSEST,
   finest: FINEST,
-  pieces: [TOWN_RELEASE.start],
+  pieces: { starts: [TOWN_RELEASE.start], together: [1] },
 };
 const BALL = { id: 'block:city/ball', names: [], frame: {}, rank: 0, maps: [], lives: [outside] };
 
