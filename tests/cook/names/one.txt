@@ -18,16 +18,16 @@ Directory, material "rock": one page, d4fd41640206c488
 Directory, material "steel": one page, f07beceb56e2f0e1
 Directory, material "water": one page, cb71885ecbd8e339
 Directory, names piece 0: one page, e370df3c41703f62
-Directory, root: one page, 73c76f4960c52548
+Directory, root: one page, ef09c5b13d672b2e
 Directory, thing block:one/all: one page, 7f17ca63ce3f4935
 Directory, thing block:one/galaxy: one page, 544098b96e28f2f8
 Directory, thing block:one/giant: one page, 6d22dcdc7fb007e1
-Directory, thing block:one/home: one page, f6b5cba39ab87c74
-Directory, thing block:one/moon: one page, 34fdf5ea40d7e976
-Directory, thing block:one/striker: one page, d5ba0e6d4574a2e5
+Directory, thing block:one/home: one page, 1ce378e24815719f
+Directory, thing block:one/moon: one page, d0fd186926a5750f
+Directory, thing block:one/striker: one page, ae6f26c11663e0c3
 Directory, thing block:one/sun: one page, 7456fcd1f35b7862
 Directory, thing block:one/system: one page, 4e19ee86b3043c67
-Directory, thing block:one/town: one page, 9179b9e8c58914ff
+Directory, thing block:one/town: one page, aac195d99c9a9a5f
 Directory, tiles block:one/home "map" {"face":0,"level":0,"x":0,"y":0}: one page, 733750668259d3f3
 Directory, tiles block:one/home "map" {"face":0,"level":1,"x":0,"y":1}: one page, 09286832ae1179a3
 Directory, tiles block:one/home "map" {"face":0,"level":1,"x":1,"y":1}: one page, 07d7bb342466b378
