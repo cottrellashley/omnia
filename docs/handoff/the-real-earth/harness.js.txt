@@ -1,0 +1,132 @@
+/*
+ * Times the globe of the public page at full speed on a real chip. Paste it whole into the page
+ * https://omnia-zeta-six.vercel.app/omnia/ (the script tool of the browser pane, or the console), then call
+ *
+ *   await __try('as it is', [], [15500000, 9000000, 3700000, 1300000, 600000])
+ *
+ * Each width gives [mean, 95%, tiles], in ms a picture. How to read them stands in speed-on-a-real-chip.md beside this file.
+ *
+ * How it works: it starts the page's engine a second time, with a worker of its own. In that worker it keeps the last
+ * plan that was drawn, and draws it again and again onto a texture as large as the canvas, in loads of 8 with 3 loads
+ * waiting. So the chip never rests, and its clock stays high. An edit is [part of a shader's label, old text, new text].
+ */
+window.__engine = async (hash, edits = [], wait = 4000) => {
+  const Old = window.__OldWorker ??= window.Worker;
+  window.__log = []; window.__n = (window.__n ?? 0) + 1;
+  for (const w of window.__mine ?? []) w.terminate();
+  window.__mine = [];
+  if (hash) history.replaceState(null, '', hash);
+  const before = [...document.querySelectorAll('canvas')];
+  let made = 0;
+  window.Worker = class extends Old {
+    constructor(url, opts) {
+      const at = String(url); made += 1;
+      // The first three workers fetch pages. The fourth is the engine.
+      if (made < 4) { super(url, opts); window.__mine.push(this); return; }
+      const code = `
+        const channel = new BroadcastChannel('omnia-lab');
+        const early = []; const keep = (e) => early.push(e); self.addEventListener('message', keep);
+        const edits = ${JSON.stringify(edits)};
+        const lab = self.__lab = { turns: [], draws: [] };
+        const ask = GPUAdapter.prototype.requestDevice;
+        GPUAdapter.prototype.requestDevice = async function (d) { lab.device = await ask.call(this, d); lab.device.addEventListener('uncapturederror', (e) => channel.postMessage({ log: 'error: ' + e.error.message.slice(0, 900) })); return lab.device; };
+        self.__salt = ${JSON.stringify(window.__salt ?? '')};
+        for (const kind of ['createRenderPipelineAsync', 'createComputePipelineAsync']) {
+          const own = GPUDevice.prototype[kind];
+          GPUDevice.prototype[kind] = async function (d) { const t = performance.now(); try { return await own.call(this, d); } finally { channel.postMessage({ log: 'pipeline ' + d.label + ': from ' + Math.round(t) + ' to ' + Math.round(performance.now()) }); } };
+        }
+        const make = GPUDevice.prototype.createShaderModule;
+        GPUDevice.prototype.createShaderModule = function (d) {
+          let code = d.code;
+          for (const [label, old, next] of edits) if (String(d.label).includes(label)) {
+            if (!code.includes(old)) channel.postMessage({ log: 'not found in ' + d.label + ': ' + old });
+            code = code.replace(old, next);
+          }
+          // With window.__salt = '7' every shader is new to the browser, as on a first visit.
+          if (self.__salt) code = code.replace(/(\\d+\\.\\d+)/g, (m) => m + '0000' + self.__salt);
+          channel.postMessage({ log: 'module ' + d.label + ' ' + code.length });
+          return make.call(this, { ...d, code });
+        };
+        const raf = self.requestAnimationFrame.bind(self);
+        self.requestAnimationFrame = (cb) => raf((now) => { const t = performance.now(); const n = lab.draws.length; try { cb(now); } finally { lab.turns.push([now, performance.now() - t, lab.draws.length > n ? 1 : 0]); if (lab.turns.length > 20000) lab.turns.splice(0, 10000); } });
+        const texture = () => { const { device, format = navigator.gpu.getPreferredCanvasFormat() } = lab; const [width, height] = lab.size; return device.createTexture({ size: [width, height], format, viewFormats: [format + '-srgb'], usage: GPUTextureUsage.RENDER_ATTACHMENT }); };
+        const work = async ({ seconds = 2, n = 8 }) => {
+          const { device, again } = lab;
+          const nowhere = texture();
+          let cpu = 0, count = 0;
+          const load = async () => { const t = performance.now(); for (let i = 0; i < n; i++) again(nowhere); cpu += performance.now() - t; count += n; await device.queue.onSubmittedWorkDone(); return performance.now(); };
+          const [waiting, ends, t0] = [[], [], performance.now()];
+          while (performance.now() - t0 < 1500 + 1000 * seconds) { while (waiting.length < 3) waiting.push(load()); ends.push(await waiting.shift()); }
+          for (const w of waiting) await w;
+          nowhere.destroy();
+          const late = ends.filter((e) => e > t0 + 1500);
+          if (late.length < 3) throw Error('Too few loads were done. Ask for more seconds, or for a smaller n.');
+          const steps = late.slice(1).map((e, i) => (e - late[i]) / n).sort((a, b) => a - b);
+          const q = (p) => +steps[Math.min(steps.length - 1, Math.floor(p * steps.length))].toFixed(3);
+          return { mean: +((late.at(-1) - late[0]) / (late.length - 1) / n).toFixed(3), middle: q(0.5), p95: q(0.95), loads: late.length, cpuADraw: +(cpu / count).toFixed(3), size: lab.size };
+        };
+        // One picture at a time, at a steady pace: how long from handing it over until it is done.
+        const paced = async ({ every = 16.7, seconds = 3 }) => {
+          const { device, again } = lab;
+          const nowhere = texture();
+          const took = []; let next = performance.now(); const end = next + 1000 * seconds;
+          while (next < end) {
+            while (performance.now() < next - 1) await new Promise((r) => setTimeout(r, Math.max(0, next - performance.now() - 1.5)));
+            while (performance.now() < next);
+            const t = performance.now(); again(nowhere); await device.queue.onSubmittedWorkDone(); took.push(performance.now() - t);
+            next = Math.max(next + every, performance.now());
+          }
+          nowhere.destroy();
+          const late = took.slice(Math.floor(took.length / 3)).sort((a, b) => a - b);
+          const q = (p) => +late[Math.min(late.length - 1, Math.floor(p * late.length))].toFixed(2);
+          return { every, pictures: took.length, least: q(0), middle: q(0.5), p95: q(0.95) };
+        };
+        channel.onmessage = async ({ data }) => {
+          if (!data.ask) return;
+          try { channel.postMessage({ answer: data.ask, value: data.paced ? await paced(data.paced) : data.full ? await work(data.full) : data.turns ? lab.turns.splice(0) : data.draws ? lab.draws.splice(0) : { size: lab.size, plan: lab.plan } }); }
+          catch (e) { channel.postMessage({ answer: data.ask, value: { failed: String(e && e.stack || e) } }); }
+        };
+        self.__at = ${JSON.stringify(at)};
+        let text = await fetch(${JSON.stringify(at)}).then((r) => r.text());
+        // The one place of the packed engine that draws: draw(plan, held, canvas.getCurrentTexture()).
+        const old = /([\\w$.]+)\\(([\\w$]+),([\\w$]+),([\\w$]+)\\.getCurrentTexture\\(\\)((?:,[\\w$]+)*)\\)/;
+        if (!old.test(text)) channel.postMessage({ log: 'the drawing was not found' });
+        // A worker that is made of text has no address of its own, so the parts that it fetches need the true one.
+        text = text.replaceAll('import.meta.url', JSON.stringify(self.__at)).replace(old, (_, f, p, h, c, more) => '((()=>{const x=' + c + '.getCurrentTexture(),l=globalThis.__lab,t=performance.now();l.size=[x.width,x.height];l.again=(y)=>' + f + '(' + p + ',' + h + ',y' + more + ');l.plan={globes:' + p + '.globes?.length,tiles:' + p + '.globes?.flatMap(g=>g.layers).reduce((s,y)=>s+y.tiles.length,0),quality:' + p + '.window.quality};' + f + '(' + p + ',' + h + ',x' + more + ');l.draws.push([t,performance.now()-t])})())');
+        await import(URL.createObjectURL(new Blob([text], { type: 'text/javascript' })));
+        self.removeEventListener('message', keep);
+        for (const e of early) self.dispatchEvent(new MessageEvent('message', { data: e.data, ports: [...e.ports] }));
+      `;
+      super(URL.createObjectURL(new Blob([code], { type: 'text/javascript' })), opts);
+      window.__mine.push(this);
+      this.addEventListener('error', (e) => window.__log.push('worker error: ' + e.message + ':' + e.lineno));
+    }
+  };
+  const channel = window.__chan ??= new BroadcastChannel('omnia-lab');
+  const waits = window.__waits ??= new Map();
+  channel.onmessage = ({ data }) => { if (data.log) window.__log.push(data.log); if (data.answer) { waits.get(data.answer)?.(data.value); waits.delete(data.answer); } };
+  const src = performance.getEntriesByType('resource').map((r) => r.name).find((n) => /assets\/page-[^?]*\.js$/.test(n));
+  // The page takes this line of words away when it starts, and wants to find it again.
+  if (!document.getElementById('unstarted')) { const p = document.createElement('p'); p.id = 'unstarted'; p.hidden = true; document.querySelector('#panel').append(p); }
+  await import(src + '?again=' + window.__n + '-' + Date.now());
+  before.forEach((c) => c.remove());
+  await new Promise((r) => setTimeout(r, wait));
+  return window.__log;
+};
+window.__ask = (what) => new Promise((r) => { const ask = 'a' + Math.random(); window.__waits.set(ask, r); window.__chan.postMessage({ ask, ...what }); });
+window.__link = (width, ground = '20,24', date = '9860,32400000000000', chosen = 'block:one/home') => '#release=one&chosen=' + chosen + '&follows=body&stars=30,20&ground=' + ground + '&width=' + width + '&date=' + date;
+window.__earth = (width, how = {}) => '#release=cosmos&chosen=block:cosmos/earth&follows=body&stars=116.237,40.719&ground=' + (how.ground ?? '-74.008,40.719') + '&width=' + width + '&date=' + (how.date ?? '9761,68400000000000') + '&style=' + (how.style ?? 'ink');
+window.__try = async (name, edits = [], widths = [3700000], how = {}) => {
+  const row = { name };
+  for (const width of widths) {
+    const log = await window.__engine(how.link ?? (how.world === 'one' ? window.__link(width, how.ground, how.date, how.chosen) : window.__earth(width, how)), edits, how.wait ?? 4500);
+    const bad = log.filter((line) => /error|not found/.test(line)).slice(0, 2);
+    const { plan } = await window.__ask({ about: 1 });
+    const { failed, mean, p95 } = await window.__ask({ full: { seconds: how.seconds ?? 1.2, n: how.n ?? 8 } });
+    row[width / 1000] = failed ?? [mean, p95, plan?.tiles];
+    if (bad.length) row.bad = bad;
+  }
+  (window.__runs ??= []).push(row);
+  return row;
+};
+'ready';

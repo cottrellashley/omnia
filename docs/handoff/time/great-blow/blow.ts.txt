@@ -1,0 +1,72 @@
+// Writes the great blow of 66 million years ago: the ring of fire, the smoke, the scar, and the way of the rock.
+// node blow.ts <repo> <out folder>
+import { writeFileSync } from 'node:fs';
+const [REPO = '/home/user/wt/climate', out = '/home/user/scratch/blow'] = process.argv.slice(2);
+process.env.REPO = REPO;
+const { orbitFor, siteAt } = await import('./orbit.ts');
+const { dateOf } = await import(`${REPO}/tests/content/sky.ts`);
+const { gregorian } = await import(`${REPO}/contract/time/gregorian.ts`);
+const D = 180 / Math.PI; const KM = 6371;
+const WHEN = '-66052000-05-05 11:15';
+const t0 = dateOf(WHEN);
+const wordsOf = (minutes: number) => {
+  // The hour and the minute so long after the blow, as a recipe says them. A month is told by its days.
+  const total = 11 * 60 + 15 + minutes; const day = 5 + Math.floor(total / 1440); const rest = ((total % 1440) + 1440) % 1440;
+  const hour = Math.floor(rest / 60); const minute = Math.floor(rest % 60); const second = Math.round((rest % 1) * 60);
+  if (day > 30) throw new Error('too far');
+  const two = (n: number) => String(n).padStart(2, '0');
+  return `-66052000-05-${two(day)} ${two(hour)}:${two(minute)}${second ? `:${two(second)}` : ''}`;
+};
+const site = siteAt(t0);
+console.log('site', site.lon, site.lat);
+// ---- outlines
+type P = [number, number];
+const [lon0, lat0] = [site.lon / D, site.lat / D];
+const at = (bearing: number, km: number): P => {
+  const far = km / KM; const lat = Math.asin(Math.sin(lat0) * Math.cos(far) + Math.cos(lat0) * Math.sin(far) * Math.cos(bearing));
+  const lon = lon0 + Math.atan2(Math.sin(bearing) * Math.sin(far) * Math.cos(lat0), Math.cos(far) - Math.sin(lat0) * Math.sin(lat));
+  const long = ((((lon * D + 180) % 360) + 360) % 360) - 180;
+  return [Number(long.toFixed(2)), Number((lat * D).toFixed(2))];
+};
+// How ragged the front is, the same for each bearing on every date. The rock came from the northeast, so more went to the southwest.
+const WAVES = [2, 3, 5, 8, 13, 19, 29, 43];
+const noise = (b: number, seed: number) => WAVES.reduce((sum, times, at) => sum + 0.42 * (at + 1) ** -0.55 * Math.sin(times * b + seed * (1.7 + 2.39996 * at * at)), 0);
+const front = (b: number, km: number, seed: number, rough: number) => {
+  const most = Math.PI * KM * 0.999;
+  const early = Math.max(0, 1 - km / most);
+  return Math.min(most, km * (1 + early * (rough * noise(b, seed) + 0.13 * Math.cos(b - (225 / D)))));
+};
+const SECTORS = 8; const ARC = 20;
+const wedges = (km: number, seed: number, rough: number) => Array.from({ length: SECTORS }, (_, s) => {
+  const from = (s / SECTORS) * 2 * Math.PI; const to = ((s + 1) / SECTORS) * 2 * Math.PI;
+  const reach = (b: number) => front(b, km, seed, rough);
+  const arc = Array.from({ length: ARC + 1 }, (_, i) => { const b = from + ((to - from) * i) / ARC; return at(b, reach(b)); });
+  return { plate: 'none', outline: [at(from, 0), at(from, reach(from) / 3), at(from, (2 * reach(from)) / 3), ...arc, at(to, (2 * reach(to)) / 3), at(to, reach(to) / 3)] };
+});
+const point = Array.from({ length: SECTORS }, () => ({ plate: 'none', outline: Array.from({ length: ARC + 6 }, () => at(0, 0)) }));
+const FIRE: [number, number][] = [[1, 90], [4, 450], [8, 1000], [17, 3000], [26, 5000], [48, 10000], [80, 13200], [120, 15600], [190, 18200], [270, 20015]];
+const SMOKE: [number, number][] = [[9, 200], [17, 900], [26, 2100], [48, 6200], [80, 10300], [120, 13300], [190, 16600], [270, 18900], [330, 20015]];
+const grown = (name: string, look: string, rows: [number, number][], seed: number, rough: number, begins: number, state?: string) => ({
+  name, look, material: 'rock', ...(state && { state }), change: 'grows',
+  keys: [{ ...(begins > 0 && { date: wordsOf(begins) }), shapes: point }, ...rows.map(([minute, km]) => ({ date: wordsOf(minute), shapes: wedges(km, seed, rough) }))],
+});
+const end = wordsOf(24 * 60);
+const recipe = [
+  {
+    part: 'map on a globe', name: 'smoke of the great blow', of: 'block:cosmos/earth', detail: 60000,
+    life: { start: WHEN, end },
+    layers: [
+      grown('ring of fire', 'burning sky', FIRE, 1.3, 0.1, 0, 'molten'),
+      grown('smoke', 'smoke', SMOKE, 4.2, 0.14, 6),
+    ],
+    evidence: [{ source: 'block:cosmos/great-blow-and-after', sure: 'worked out' }],
+  },
+];
+writeFileSync(`${out}/great-blow.json`, `${JSON.stringify(recipe)}\n`);
+const o = orbitFor(t0, { high: 50, from: 45, fast: 14000 });
+console.log(`radius: ${Math.round(o.a)}\nperiod: ${(o.period / 86400).toFixed(4)} days\neccentricity: ${o.e.toFixed(8)}\nnearest: ${o.nearest.toFixed(6)}\nlean: { by: ${o.by.toFixed(6)}, toward: ${o.toward.toFixed(6)} }`);
+const zero = { day: t0.day, nanoseconds: t0.nanoseconds };
+const seconds = -o.since; // o.since is less than 0 on the way in: it comes to its nearest place later
+const n = zero.nanoseconds + seconds * 1e9; const days = Math.floor(n / 8.64e13);
+const nearestAt = { day: zero.day + days, nanoseconds: Math.round((n - days * 8.64e13) / 1e6) * 1e6 };
+console.log('nearest at', gregorian('2000-01-01').value.inWords(nearestAt));

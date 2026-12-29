@@ -1,0 +1,2 @@
+ctx.RUN = { name: 'ny-2500-from-1610', chosen: 'new-york/town', follows: 'place', width: 2500, from: { day: -142600, nanoseconds: 64800e9 }, stars: [116.241, 40.7226], ground: [-74.008, 40.7192564] };
+return JSON.stringify(ctx.RUN);

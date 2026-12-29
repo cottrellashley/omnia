@@ -1,0 +1,12 @@
+#!/bin/bash
+# all.sh : films the lines of time one after another, two at a time
+export REPO=/home/user/wt/climate COOKED=/home/user/scratch/light-film RECIPES=/home/user/wt/climate/cooked/light-recipes/cosmos SECONDS_=1
+cd /home/user/scratch/film
+one() { local name=$1; shift; SECONDS=${LONG:-900} nice -n 8 timeout 1000 node film.ts /home/user/scratch/film/$name "$@" > /tmp/film-$name.txt 2>&1; python3 -c 1; /home/user/scratch/geo/bin/python -I jumps.py /home/user/scratch/film/$name 14 >> /tmp/film-$name.txt 2>&1; }
+( one ss solar-system 1.2e13 20,35 -4590000000 2026 5
+  one stars near-stars 1e18 20,20 -8500000000 2026 4
+  one oort oort-cloud 3e16 20,20 -4590000000 2026 4 ) &
+( one uni universe 1e27 20,20 "-13787000000-01-01 00:00" 2026 5
+  one galaxy milky-way 1.6e21 20,60 -13600000000 2026 4
+  one moon moon 1e7 0,0 -4518999000 2026 3 ) &
+wait
