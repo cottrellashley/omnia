@@ -236,6 +236,30 @@ describe('what glows alone in the dark', () => {
       expect(bright(2000 - 1000 * left) / bright(0)).toBeCloseTo(left, 9);
     }
   });
+
+  test('is as bright all round an eye within it as it is from outside, however deep that goes in', () => {
+    const drawn = (width: number, swarms: readonly SwarmOutside[] = []) => {
+      const { strewn, exposure } = lookAt({ clouds, swarms }, { width, from: [20, 10], date: at(0) }, WINDOW);
+      return exposure * (strewn[0]?.clouds[0]?.lit ?? 0);
+    };
+    const outside = drawn(2.4e20);
+    expect(outside).toBeGreaterThan(0);
+    for (let width = 2.4e20; width > 1e-18; width /= 3) {
+      expect(drawn(width) / outside, `${width}`).toBeCloseTo(1, 1);
+    }
+    // While stars come up in it, it goes over evenly into the faint fog that a gas is among them.
+    const stars = lights({ seed: 33, count: 2000, spread: { ball: { radius: 9e19, half: 2.2e19 } } });
+    const among = (share: number) =>
+      drawn(1e18, [{ ...stars, there: [{ share }] } as unknown as SwarmOutside]);
+    let before = drawn(1e18);
+    for (let share = 1e-6; share < 1; share *= 1.05) {
+      const now = among(share);
+      expect(before / now, `${share}`).toBeLessThan(1.3);
+      expect(before / now, `${share}`).toBeGreaterThan(0.95);
+      before = now;
+    }
+    expect(before / outside).toBeLessThan(0.05);
+  });
 });
 
 describe('a gas that the eye comes into', { timeout: 60_000 }, () => {
