@@ -8,6 +8,7 @@ import { farAt, groundAxes, onItsOrbit, sizeAt } from './fixed.ts';
 import type { BallSeen, GlobeRead, GlobesRead } from './globe.ts';
 import { layersShown, pictureOn, seenAxes } from './layers.ts';
 import { type BallLooked, looksOn } from './looks.ts';
+import { pastIn } from './past.ts';
 import { depthAt, type Extent, fromMiddle } from './perspective.ts';
 import { goneInto, type Here, picturedOnBall } from './round.ts';
 import { whirls } from './rounds.ts';
@@ -113,15 +114,20 @@ export function thingsSeen(
 ): readonly ThingSeen[] {
   const { width, perspective } = stand;
   const { date } = view;
+  const past = pastIn(things);
   return things.flatMap((here): ThingSeen[] => {
-    const { outside, ball } = here;
+    const { outside, ball, opened = 0 } = here;
+    const marks = view.marks.flatMap(({ thing, style }) => (thing === outside.id ? [style] : []));
     const at = inShares(here.at, width);
     const radius = (ball?.radius ?? sizeAt(outside, date)) / width;
     const tiled = globes.get(outside.id);
     const drawn = tiled ? 'globe' : drawnAs(here);
     // What the picture lies in is all round the eye, so it never stands in the way. Its sign can.
     const shown = drawn === 'contents' ? 1 : here.shown;
-    const strength = here.out * shown * (drawn === 'mark' ? here.alive : 1);
+    // Whatever somebody has picked or marked keeps its mark, and so does all that lies on the way.
+    const stays = outside.id === view.picked || marks.length > 0 ? 1 : opened;
+    const left = drawn === 'mark' ? here.alive * (1 - (1 - stays) * past(outside.parent)) : 1;
+    const strength = here.out * shown * left;
     if (strength === 0) return [];
     const sign = signOf(here, drawn) * (drawn === 'contents' ? here.shown : 1);
     const isSeen =
@@ -140,7 +146,7 @@ export function thingsSeen(
         rank: outside.rank,
         ...(isBall && { ball: ballSeen(known, here, ball, stand, view, tiled) }),
         ...(ball && !isBall && { afar: fromAfar(ball) }),
-        marks: view.marks.flatMap(({ thing, style }) => (thing === outside.id ? [style] : [])),
+        marks,
       },
     ];
   });

@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { LINE_ENDS, type Plan, SIGN, type Spot } from '../../engine/plan/plan.ts';
 import type { OpenPage, PinnedBrowser } from '../../tools/browser/browser.ts';
 import { randomWholes } from '../random.ts';
-import { ballAt, lampAt, markAt, onOrbit, orbitOf, planByHand, SIDE } from './by-hand.ts';
+import { ballAt, ballWith, lampAt, markAt, onOrbit, orbitOf, planByHand, SIDE } from './by-hand.ts';
 import { startBrowser } from './kept.ts';
 
 /*
@@ -231,6 +231,38 @@ describe('what is thin in space', { timeout: PATIENCE }, () => {
     // A lamp behind the eye has none in the picture either.
     const behind = await drawn(planByHand({ lamps: [lampAt('lamp', [0, 0, 5], 0.05)] }), 0.5);
     expect(behind([0.01, 0])).toBe(0);
+  });
+
+  test('the glare of a flat lamp begins right at its edge, along its poles and across', async () => {
+    const [radius, flat] = [0.2, 0.35];
+    // Its poles lie up and down in the picture.
+    const axes = [
+      [1, 0, 0],
+      [0, 0, -1],
+      [0, 1, 0],
+    ] as const;
+    for (const [at, perspective] of [
+      [[0, 0, 0], 0],
+      [[0.1, -0.05, -0.5], 0.8],
+    ] as const) {
+      const star = ballWith(ballAt('lamp', at, radius), { axes, flat });
+      const bright = await drawn(
+        planByHand({ things: [star], lamps: [lampAt('lamp', at, radius)] }),
+        perspective,
+      );
+      const [right, up] = lands(at, perspective);
+      const wide = radius / (1 - perspective * at[2]);
+      for (let turn = 0; turn < 360; turn += 30) {
+        const [cos, sin] = [Math.cos((turn * Math.PI) / 180), Math.sin((turn * Math.PI) / 180)];
+        const edge = wide / Math.hypot(cos, sin / (1 - flat));
+        const [inside, outside, further] = [0.9, 1.06, 1.4].map((far) => {
+          return bright([right + far * edge * cos, up + far * edge * sin]);
+        }) as [number, number, number];
+        const words = `${turn} degrees round, with a perspective of ${perspective}`;
+        expect(outside, words).toBeGreaterThan(further);
+        expect(outside, words).toBeGreaterThan(1.5 * inside);
+      }
+    }
   });
 
   test('lines are as sharp where the light below them is worked in fewer pixels', async () => {

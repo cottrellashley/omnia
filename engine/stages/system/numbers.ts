@@ -1,8 +1,9 @@
 import { colourFromAfar } from '../../../kit/looks/afar.ts';
 import { lineOf } from '../../../kit/looks/lines.ts';
-import { colourOfWarmth } from '../../../kit/looks/warmth.ts';
+import { colourOfWarmth, warmthOf } from '../../../kit/looks/warmth.ts';
 import { boxRound, type Sight } from '../../plan/eye.ts';
 import {
+  type Ball,
   type Lamp,
   LINE_ENDS,
   type OrbitSeen,
@@ -11,13 +12,14 @@ import {
   type Spot,
   type ThingSeen,
 } from '../../plan/plan.ts';
+import { pressedOf } from '../../plan/pressed.ts';
 
 /* Turns the orbits, the marks and the lamps of a plan into the numbers that the shaders of this stage draw from. */
 
 /** So many of each are drawn at most, and each takes so many words of 4 bytes, as the shaders lay them out. */
 const [ORBITS, ORBIT] = [512, 20] as const;
 const [MARKS, MARK] = [2048, 8] as const;
-const [GLARES, GLARE] = [16, 12] as const;
+const [GLARES, GLARE] = [16, 16] as const;
 
 /** The widths of lines count in a picture whose short side has so many pixels. */
 const PIXELS = 720;
@@ -27,8 +29,14 @@ export const [RING, POINT] = [1.1 / PIXELS, 2.2 / PIXELS] as const;
 const OFF = 0.1;
 /** How much of a trail is left on the way round, on average, where it goes from 1 down to 0. `orbits.wgsl` has its rule. */
 const MEAN = 1 / 2.5;
-/** The glare far out has the colour of a body that is so much cooler. That is a convention, and warms the stars. */
+/**
+ * The glare far out has the colour of a body that is so much cooler, and close to its face a lamp is seen through a golden
+ * glass. Both are a convention, and warm the stars. A lamp much hotter than white light keeps its own colour.
+ */
 const COOLER = 0.62;
+const HOT = [1.05, 1.7] as const;
+/** What stands for the shape of a lamp that is round. */
+const ROUND: Spot = [0, 0, 0];
 
 /** One list of numbers for the chip. */
 class List {
@@ -71,7 +79,8 @@ export class SystemNumbers {
     const rings = new Map(plan.things.map((thing) => [thing.thing, ringOf(thing, sight)]));
     for (const orbit of plan.orbits.slice(0, ORBITS)) this.#orbit(orbit, rings.get(orbit.of) ?? 0, sight);
     for (const thing of plan.things) this.#mark(thing, sight);
-    for (const lamp of plan.lamps) this.#glare(lamp, sight);
+    const balls = new Map(plan.things.flatMap(({ thing, ball }) => (ball ? [[thing, ball] as const] : [])));
+    for (const lamp of plan.lamps) this.#glare(lamp, balls.get(lamp.thing), sight);
   }
 
   #orbit(orbit: OrbitSeen, ring: number, sight: Sight): void {
@@ -109,16 +118,18 @@ export class SystemNumbers {
     this.marks.add(...at, ringOf(thing, sight), ...colourFromAfar(ball ?? afar), dot);
   }
 
-  #glare({ at, radius, kelvin, shows }: Lamp, sight: Sight): void {
-    const away = awayAt(at, sight);
-    if (shows <= 0 || away <= 0) return;
+  #glare({ at, radius, kelvin, shows, glares }: Lamp, ball: Ball | undefined, sight: Sight): void {
+    const [away, much] = [awayAt(at, sight), shows * glares];
+    if (much <= 0 || away <= 0) return;
     // How far it reaches is told as the picture draws it, however deep in it the lamp lies.
     const reach = (5 * radius) / away + 0.16;
     if (!boxRound(at, reach * away, sight)) return;
-    const [light, tint] = [kelvin, COOLER * kelvin].map((warm) => {
-      return colourOfWarmth(warm).map((part) => shows * part);
+    const hot = smooth(...HOT, warmthOf(kelvin));
+    const [light, tint] = [1, COOLER + (1 - COOLER) * hot].map((times) => {
+      return colourOfWarmth(times * kelvin).map((part) => much * part);
     }) as [number[], number[]];
-    this.glares.add(...at, radius, ...light, reach, ...tint, 0);
+    const pressed = ball ? pressedOf(ball) : ROUND;
+    this.glares.add(...at, radius, ...light, reach, ...tint, 1 - hot, ...pressed, 0);
   }
 }
 

@@ -53,6 +53,7 @@ function randomGround(rise = lots.between(3, 90)) {
     at: plus(at, toward, 23_000 * far),
     radius: 1,
     shows: 0,
+    glares: 0,
   };
   // The middle of the picture lies on a hill or in a hollow.
   return { out, far, at, toward, axes, lamp, radius: far * (1 - lots.between(-1e-5, 1e-5)) };

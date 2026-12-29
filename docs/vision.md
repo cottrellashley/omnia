@@ -372,14 +372,14 @@ Above a globe almost nothing goes over the line. The recipe of a galaxy weighs a
 
 | | |
 |---|---|
-| A person sees | Suns on every side, with depth. The brightest and the nearest true stars are to stand at their true places, each with its name (planned). The rest are typical. From close by, a star is a burning ball with a surface of its own. A black hole is a dark disc that bends the light of whatever lies behind it |
+| A person sees | Suns on every side, with depth. The nearest true stars, and the brightest of them, stand at their true places, each with its name. The rest are typical. From close by, a star is a burning ball with a surface of its own. A black hole is a dark disc that bends the light of whatever lies behind it |
 | They can | Pick a star that has a name, fly to it, go round it, and see what goes round it |
 | It looks like | Blue for the hottest, then white, gold, and red for the coolest. Far off there is a glare, and from close by the face of the star |
 | Time | A star comes out of a cloud, burns, swells and ends. Each of these is a phase with a date, a size and a light. A birth or an end happens at one exact instant, however far off the eye is |
 | Stored | For a star with a recipe: its place, its size, its light, and its phases with their dates and sources |
 | Made by rule | All the other stars, and the face of a star that nobody has mapped |
 | Loaded | One page for the star that is chosen, 128 KiB at most |
-| How far it is | Built: the stars of the galaxy, each at a place that follows from a rule, and the Sun as a burning ball with its glare. The Sun is born with a thousand others out of a dark cloud. Designed: the sky of true stars, and the black hole ([plan](plan.md#milestones-2-to-6-one-stage-made-rich-at-a-time), milestone 3) |
+| How far it is | Built: the stars of the galaxy, each at a place that follows from a rule, and the Sun as a burning ball with its glare. 21 true stars within 140 light years, such as Proxima, Sirius and Arcturus, each with its own colour ([D-0127](decisions/0127-stars-one-can-fly-to.md)). The Sun is born with a thousand others out of a dark cloud. Designed: the whole sky of true stars, and the black hole ([plan](plan.md#milestones-2-to-6-one-stage-made-rich-at-a-time), milestone 3) |
 
 **On into a system.** The star is still a point with a glare when its planets begin to show. At true size they would be invisible, so each has a mark, which is a point in a thin ring that keeps its size on the screen. The mark rides on the trail of its orbit. The trails grow until they fill the picture.
 

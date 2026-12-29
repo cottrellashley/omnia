@@ -496,6 +496,8 @@ export interface Lamp extends Light {
    * the body, as when that comes too near to the eye.
    */
   readonly shows: number;
+  /** How much glare there is round it, from 0 to 1, by how much of its light reaches the eye. */
+  readonly glares: number;
 }
 
 /** A body that may stand between a lamp and another body in the picture. */

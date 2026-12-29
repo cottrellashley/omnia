@@ -42,6 +42,8 @@ struct Ball {
   @align(16) sky: Sky,
   // How flat it is, as kit/shaders/pressed.wgsl reads it.
   pressed: vec3f,
+  // Of one that gives light, how many times as hot it is as one whose light is white.
+  warmth: f32,
 }
 
 // The sheets of one layer: the first in the list, and how many.
@@ -350,7 +352,7 @@ fn told_by(which: u32, spot: Ground) -> f32 {
 fn ground_at(ball: u32, spot: Ground, toward: vec3f, square: f32, pixel: f32) -> Skin {
   let up = spot.up;
   let axes = balls[ball].axes;
-  let bare = Spot(up * axes, dot(up, axes[2]), pixel / max(pow(square, 0.75), 0.1), square);
+  let bare = Spot(up * axes, dot(up, axes[2]), pixel / max(pow(square, 0.75), 0.1), square, balls[ball].warmth);
   var skin = Skin(vec3f(0), 0, vec3f(0), 1, vec3f(0), 0);
   var left = 1.0;
   if balls[ball].sky.share > 0 {
@@ -437,7 +439,7 @@ fn add_layers(
     }
     if covers <= 0 { continue; }
     let turned = carriers[sheets[by].carrier].axes;
-    let one = skin_of(sheets[by].look, Spot(up * turned, bare.north, bare.pixel, bare.square));
+    let one = skin_of(sheets[by].look, Spot(up * turned, bare.north, bare.pixel, bare.square, bare.warmth));
     let share = *left * covers * one.hides;
     *skin = added(*skin, one, turned, share);
     *left -= share;

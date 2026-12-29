@@ -4,6 +4,7 @@ import { FACES } from '../../../contract/tiles.ts';
 import { airRound, hillsOf, isLiving, numberOfLook } from '../../../kit/looks/looks.ts';
 import { steeperAt } from '../../../kit/looks/relief.ts';
 import { skyAt } from '../../../kit/looks/sky.ts';
+import { warmthOf } from '../../../kit/looks/warmth.ts';
 import { LAID } from '../../../kit/shaders/pieces.ts';
 import { type Box, boxRound, type Sight } from '../../plan/eye.ts';
 import { showsThrough } from '../../plan/land.ts';
@@ -185,7 +186,7 @@ export class BallNumbers {
       this.balls.whole(row + 34, beneath);
       this.balls.broken(row + 35, (globe?.pictured ?? 1) * (globe?.picture?.come ?? 1));
       this.balls.broken(row + 36, ...sky.turned, ...sky.days, ...sky.strength, sky.mean, clouds * cloudy);
-      this.balls.broken(row + 44, ...pressedOf(ball));
+      this.balls.broken(row + 44, ...pressedOf(ball), ball.light ? warmthOf(ball.light.kelvin) : 1);
     }
   }
 

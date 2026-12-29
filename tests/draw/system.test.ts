@@ -158,6 +158,8 @@ test('a lamp whose body has gone clear, or lies far outside of the picture, has 
   const glares = (lamp: ReturnType<typeof lampAt>) => numbersOf(planByHand({ lamps: [lamp] })).glares.count;
   expect(glares(lampAt('it', [0, 0, 0], 0.01))).toBe(1);
   expect(glares(lampAt('it', [0, 0, 0], 0.01, { shows: 0 }))).toBe(0);
+  // So little of its light reaches the eye that it dazzles nobody.
+  expect(glares(lampAt('it', [0, 0, 0], 0.01, { glares: 0 }))).toBe(0);
   expect(glares(lampAt('it', [3, 0, 0], 0.01))).toBe(0);
   // The glare reaches into the picture though the lamp itself does not.
   expect(glares(lampAt('it', [0.55, 0, 0], 0.01))).toBe(1);

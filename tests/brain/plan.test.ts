@@ -14,6 +14,7 @@ import { besidePicture, beyond } from '../oracles/balls.ts';
 import { whatExists } from '../oracles/exists.ts';
 import { shownInFront } from '../oracles/front.ts';
 import { ballAt, bodyUnder, groundUnder, placeOnGround, thingIn } from '../oracles/ground.ts';
+import { leftOfMark } from '../oracles/past.ts';
 import {
   drawnAt,
   eyeOverPlace,
@@ -191,10 +192,18 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
         const words = `${id} in ${JSON.stringify(view)}`;
         // What stands in front goes clear, and what lies on a ground goes with its body.
         const front = shownInFront(world, view, placeOnGround(world, id) ? (bodyUnder(world, id) ?? id) : id);
-        const strength = along === way ? 1 : leftSince(kept?.since ?? view.width, view.width);
+        const since = leftSince(kept?.since ?? view.width, view.width);
+        const strength = along === way ? 1 : since;
         count[along === way ? 'in full' : 'by what a click has kept'] += 1;
         if (front < 1) count[front > 0 ? 'going clear' : 'clear'] += 1;
-        const off = (seen?.strength ?? 0) - (seen?.drawn === 'contents' ? strength : strength * front);
+        // The mark of what lies too far out goes as well, unless somebody has picked or marked it. A ball that shows how
+        // large it is stays. There are few of either here, and past.test.ts looks at many.
+        const { radius = 0 } = ballAt(world, id, date) ?? {};
+        const isBall = radius >= widthAt(world, picture, id, date) / 720;
+        const isMeant = id === view.picked || view.marks.some(({ thing }) => thing === id);
+        const went = [{ way, share: 1 }, ...(other === way ? [] : [{ way: other, share: since }])];
+        const past = isBall || isMeant ? 1 : leftOfMark(world, picture, date, { id, parent }, went);
+        const off = (seen?.strength ?? 0) - strength * (seen?.drawn === 'contents' ? 1 : front * past);
         expect(Math.abs(off), words).toBeLessThan(1e-9 + wayToGo(view, picture) * 1e-15);
       }
     }
