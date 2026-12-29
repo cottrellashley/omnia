@@ -91,7 +91,8 @@ test('the lamps of a street light the houses beside it, most at their feet', {
     const more = lit(high).map((light, nth) => light - (without[nth] as number));
     return more.sort((a, b) => b - a)[Math.floor(more.length / 5)] as number;
   };
-  const more = [4, 6.5, 9, 11.5].map(lighter);
+  // Lower down is the front of a shop, which gives light itself.
+  const more = [4.5, 6.5, 9, 11.5].map(lighter);
   expect(more[0]).toBeGreaterThan(50);
   for (const [nth, higher] of more.slice(1).entries()) expect(higher).toBeLessThan(more[nth] as number);
   expect(more.at(-1)).toBeLessThan(0.5 * (more[0] as number));
