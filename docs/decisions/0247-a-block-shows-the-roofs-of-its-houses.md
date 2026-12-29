@@ -15,7 +15,7 @@
 
 **Each pixel finds out which house would stand there.** Two rows of houses stand back to back, each 34 m deep from the street to the middle of the block. A front of 24 m is one house or up to four. A house is up to two floors lower than the highest ones, and every second one has a yard behind it. Each has a grey of its own, one roof in nine is white, and the head of the stairs stands on it. On a block that covers more than 18,000 m² all of this is larger, up to 2.4 times. The walls along the streets get the windows and shops of a row of houses, with a colour for each of them.
 
-**The eye and the light are followed over the roofs.** So a higher house hides the yard behind it, shows its wall over the lower roof before it, and throws its shadow on the next one. The eye goes over four edges at most, and the light over one on each side.
+**The eye and the light are followed over the roofs.** So a higher house hides the yard behind it, shows its wall over the lower roof before it, and throws its shadow on the next one. The eye goes over three edges at most, and the light over one.
 
 **A pixel shows all that lies in it.** The wall between two roofs is often thinner than a pixel. So a pixel works out how much of it each roof covers and how much the wall between them, and each of them has its own light. Without that, thin walls and shadows broke up into dots.
 
@@ -34,11 +34,11 @@
 - The painted houses are made up. Who watches one roof on the way down sees it give way to another one between 2.4 and 0.8 km across.
 - The top of the solid stays flat. So the outline of a block against the street behind it has no steps, and the shadow on the street is that of one flat solid.
 - Houses lie along the longest side of a block and across it. On a block with three sides or a bend, some of them are cut by the street.
-- It costs more than a plain roof does. COST
+- It costs more than a plain roof does. On the software chip a pixel of it takes about three times as long as one of a gravel roof. No laptop has measured it.
 
 ## What it changes
 
-`kit/looks/rows.wgsl` is new. `kit/looks/buildings.ts`, `kit/shaders/lives.wgsl`, `engine/plan/plan.ts`, `engine/plan/lives.ts`, `engine/brain/lives.ts` and `engine/stages/ground/buildings.wgsl`. [look.md](../look.md), "The way down".
+`kit/looks/rows.wgsl` is new. `kit/looks/buildings.ts`, `kit/shaders/lives.wgsl`, `engine/plan/plan.ts`, `engine/plan/lives.ts`, `engine/brain/lives.ts` and `engine/stages/ground/buildings.wgsl`. [look.md](../look.md), "The way down", and the [glossary](../glossary.md).
 
 ## How it is tested
 

@@ -131,7 +131,7 @@ test('the eye meets what a walk in small steps comes to', async () => {
     expect(at).toBeGreaterThanOrEqual(0);
     const isWall = along !== 0 || across !== 0;
     met[isWall ? 'wall' : 'roof'] += 1;
-    // It follows the eye over four edges at most, and few ways cross more.
+    // It follows the eye over three edges at most, and few ways cross more.
     if (Math.abs(deep - at * STEP) < 0.06) {
       expect(x).toBeCloseTo(block.begins[0] - deep * block.behind[0], 2);
       expect(y).toBeCloseTo(block.begins[1] - deep * block.behind[1], 2);
