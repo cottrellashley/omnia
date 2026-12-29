@@ -113,6 +113,8 @@ struct Plate {
   // A number from 0 to 1 that the plate has by chance, and that of the plate beyond the edge.
   own: f32,
   next: f32,
+  // Which way the middle of the plate lies and how far, in metres.
+  middle: vec2f,
 }
 
 // A pixel of the print holds the line of its closest edge. So the edge is sharp and straight however near the eye is.
@@ -122,7 +124,8 @@ fn plate_at(at: vec2f, round: f32, turn: vec2f) -> Plate {
 
 // A plate of the print as it lies on the ground.
 fn plate_of(one: Plate, round: f32, turn: vec2f) -> Plate {
-  return Plate(one.edge * (round / (16 * length(turn))), turned_back(one.way, turn) / length(turn), one.own, one.next);
+  let wide = round / (16 * length(turn));
+  return Plate(one.edge * wide, turned_back(one.way, turn) / length(turn), one.own, one.next, turned_back(one.middle, turn) * (wide / length(turn)));
 }
 
 // Plates that are twice as long as they are wide. They lie along `turn`, whose numbers two divides.
@@ -130,7 +133,8 @@ fn long_plate_at(at: vec2f, round: f32, turn: vec2f) -> Plate {
   let one = plate_on(vec2f(dot(turn, at) / 2, turn.x * at.y - turn.y * at.x) * (PRINT_WIDE / round));
   let steep = one.way.x / 2 * turn + one.way.y * vec2f(-turn.y, turn.x);
   let long = length(steep);
-  return Plate(one.edge * round / (16 * long), steep / long, one.own, one.next);
+  let middle = (2 * one.middle.x * turn + one.middle.y * vec2f(-turn.y, turn.x)) * (round / (16 * dot(turn, turn)));
+  return Plate(one.edge * round / (16 * long), steep / long, one.own, one.next, middle);
 }
 
 fn plate_on(place: vec2f) -> Plate {
@@ -138,11 +142,13 @@ fn plate_on(place: vec2f) -> Plate {
   let within = place - pixel - 0.5;
   let which = vec2i(pixel) & vec2i(511);
   let lies = textureLoad(plates, which, 0, 0);
-  let own = textureLoad(plates, which, 1, 0).z;
+  let mine = textureLoad(plates, which, 1, 0);
   let edge = lies.x - dot(lies.yz, within) * (16 / PRINT_WIDE);
-  // The spot may lie a little beyond the line, and then it is in the next plate.
-  if edge < 0 { return Plate(-edge, -lies.yz, lies.w, own); }
-  return Plate(edge, lies.yz, own, lies.w);
+  // The spot may lie a little beyond the line, and then it is in the next plate. Nobody knows the middle of that one here, but
+  // so close to an edge nothing stands on a plate.
+  let middle = mine.xy - within * (16 / PRINT_WIDE);
+  if edge < 0 { return Plate(-edge, -lies.yz, lies.w, mine.z, middle); }
+  return Plate(edge, lies.yz, mine.z, lies.w, middle);
 }
 
 // The same plate as `plate_at` tells, for one that fills much of the picture. A pixel of the print holds one edge, so where
@@ -162,7 +168,7 @@ fn whole_plate_at(at: vec2f, round: f32, turn: vec2f, pixel: f32) -> Plate {
       let is_beyond = edge < 0;
       // Only what is told of the same plate counts.
       if select(own, lies.w, is_beyond) == one.own && abs(edge) < one.edge {
-        one = Plate(abs(edge), select(lies.yz, -lies.yz, is_beyond), one.own, select(lies.w, own, is_beyond));
+        one = Plate(abs(edge), select(lies.yz, -lies.yz, is_beyond), one.own, select(lies.w, own, is_beyond), one.middle);
       }
     }
   }
@@ -179,7 +185,7 @@ fn grain_at(at: vec2f, many: f32) -> Plate {
   let middle = pixel + 0.5 + textureLoad(plates, vec2i(pixel) & vec2i(511), 1, 0).xy * (PRINT_WIDE / 16);
   let lay = vec2i(floor(middle / PRINT_WIDE)) & vec2i(i32(many) - 1);
   let other = textureLoad(plates, (lay * vec2i(37, 59) + vec2i(11, 5)) & vec2i(511), 1, 0).z;
-  return Plate(one.edge * (6 / many), one.way, fract(one.own + other), one.next);
+  return Plate(one.edge * (6 / many), one.way, fract(one.own + other), one.next, one.middle * (6 / many));
 }
 
 // Which way the middle of a plate lies from here and how far, in metres. Then the number of the plate, and how much room there

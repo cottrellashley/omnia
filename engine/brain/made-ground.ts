@@ -1,9 +1,11 @@
 import { directionOf } from '../../contract/directions.ts';
 import type { TileEntry } from '../../contract/directory.ts';
+import { type ColdAtDate, liesBy, staysBy } from '../../contract/ground-by-date.ts';
 import { HEIGHTS } from '../../contract/heights.ts';
 import { firstStepFrom, type Heights, sizeOfStep, stepOfSize } from '../../contract/lives.ts';
 import {
   CELL,
+  CORNERS_ACROSS,
   type GroundToMake,
   type HereMade,
   type LandMade,
@@ -14,7 +16,7 @@ import type { GroundOutside, LayerOutside, Outside } from '../../contract/outsid
 import type { PageName, PartOnPage, TypicalHeader, TypicalSet } from '../../contract/pages.ts';
 import { type Carrier, NO_PLATE, type Pair } from '../../contract/places.ts';
 import { pairOf } from '../../contract/plane.ts';
-import type { Tile } from '../../contract/tiles.ts';
+import type { Direction, Tile } from '../../contract/tiles.ts';
 import {
   addSpan,
   type ExactDate,
@@ -27,7 +29,7 @@ import { isThere } from '../../contract/time/life.ts';
 import type { View, Window } from '../../contract/view.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import type { Known } from '../plan/known.ts';
-import type { Need, RestsOn } from '../plan/plan.ts';
+import { type Need, type RestsOn, SNOW_ACROSS, type SnowSeen } from '../plan/plan.ts';
 import { COMES_OUT } from './coming.ts';
 import { type Directory, overAt, type Said } from './entries.ts';
 import { dateToMakeFor, stepToMakeFor } from './flow.ts';
@@ -41,7 +43,7 @@ import type { MayStandIn } from './rising.ts';
 import { highestOver } from './season.ts';
 import { halvesOf } from './shares.ts';
 import { plateOfPair } from './stand.ts';
-import type { Sight } from './tiles.ts';
+import { placeIn, type Sight, tileUnder } from './tiles.ts';
 import { wayTo } from './tree.ts';
 import { into, lengthOf, times } from './vectors.ts';
 
@@ -72,6 +74,10 @@ export interface MadeGround {
   /** Notes that this picture shows a page for a tile, and gives all that were noted. */
   shows(sort: SortOfMade, tile: Tile, page: PageName): void;
   readonly shown: ReadonlyMap<string, PageName>;
+  /** Where snow lies round the middle of the picture, or nothing where none ever does, or while nobody knows it. */
+  snow(): SnowSeen | undefined;
+  /** The cover that lies in the middle in the place of another one: snow, or ice on water, on a day on which that hides it. */
+  coverAt(cover: number, cold: ColdAtDate | undefined): number;
 }
 
 /** The made grounds of a picture, with what they were worked out from. */
@@ -137,9 +143,10 @@ export function madeGroundsOn(
       untilNext: Number(stepToMakeFor(known, view)) / A_DAY,
       highest: highestOver(wayTo(known, outside.id) ?? [], view.date),
     };
+    const { highest } = by;
     const pieces = piecesHere(known, by, sightOf(ball, rules, plate, halves, view.date));
     asked.also(pieces);
-    return [groundOn(known, ball, { rules, page: typical, plate, pieces, date: view.date })];
+    return [groundOn(known, ball, { rules, page: typical, plate, pieces, date: view.date, highest })];
   });
   return { grounds, restsOn: asked.restsOn, needs: asked.needs };
 }
@@ -233,11 +240,17 @@ interface MadeOf {
   readonly plate: Carrier;
   readonly pieces: PiecesHere;
   readonly date: ExactDate;
+  /** The sine of the highest that its lamp ever stands over the equator, if it goes round one. */
+  readonly highest: number | undefined;
 }
 
 const A_NANOSECOND = spanOf(1n);
 
-function groundOn(known: Known, ball: BallSeen, { rules, page, plate, pieces, date }: MadeOf): GroundOnBall {
+function groundOn(
+  known: Known,
+  ball: BallSeen,
+  { rules, page, plate, pieces, date, highest }: MadeOf,
+): GroundOnBall {
   const { outside, ground } = asGround(ball.outside, rules);
   const of = ball.outside.id;
   const keyOf = (sort: SortOfMade, { face, level, x, y }: Tile) => {
@@ -268,7 +281,69 @@ function groundOn(known: Known, ball: BallSeen, { rules, page, plate, pieces, da
       before: (sort, tile) => known.made?.get(keyOf(sort, tile)),
       shows: (sort, tile, page) => shown.set(keyOf(sort, tile), page),
       shown,
+      snow: () => snowRound(pieces, directionOf(middle), highest),
+      coverAt: (cover, cold) => coverInWinter(pieces, directionOf(middle), highest, cover, cold),
     },
+  };
+}
+
+/** Which corner between the parts of a piece lies nearest to a place on it. */
+function cornerNear(piece: Tile, way: Direction): readonly [across: number, up: number] {
+  const [x, y] = placeIn(piece, way) ?? [0, 0];
+  return [Math.round(x * PARTS_ACROSS), Math.round(y * PARTS_ACROSS)];
+}
+
+/** The cover that lies at a place in the place of another one, on a day on which snow or ice hides it. */
+function coverInWinter(
+  pieces: PiecesHere,
+  way: Direction,
+  highest: number | undefined,
+  cover: number,
+  cold: ColdAtDate | undefined,
+): number {
+  const piece = tileUnder(CELL, way);
+  const { winter } = pieces.over(piece) ?? {};
+  if (!winter || !cold) return cover;
+  const [across, up] = cornerNear(piece, way);
+  const what = winter.water.includes(cover) ? 'ice' : 'snow';
+  const number = winter.numbers[up * CORNERS_ACROSS + across] ?? 0;
+  if (liesBy(what, number, way[2], cold) <= 0) return cover;
+  // Where no summer melts it, the ground is one of ice, and where that is bare it stays so.
+  const stays = highest !== undefined && staysBy(what, number, way[2], { highest, ice: cold.ice }) > 0;
+  return stays ? cover : (winter[what] ?? cover);
+}
+
+/**
+ * The numbers of snow at the corners round a place, between the parts of its pieces. A corner on a piece that is not held,
+ * or past the edge of the face, has the number of the nearest one on the piece in the middle.
+ */
+function snowRound(pieces: PiecesHere, way: Direction, highest: number | undefined): SnowSeen | undefined {
+  const middle = tileUnder(CELL, way);
+  const own = pieces.over(middle);
+  if (!own) return undefined;
+  const { face } = middle;
+  const [across, up] = cornerNear(middle, way);
+  const beside = (SNOW_ACROSS - 1) / 2;
+  const on = ({ winter }: HereMade, column: number, row: number) => {
+    return winter?.numbers[row * CORNERS_ACROSS + column] ?? 0;
+  };
+  const onItsPiece = (corner: number) => (corner < 0 ? -1 : corner > PARTS_ACROSS ? 1 : 0);
+  const onThisOne = (corner: number) => Math.min(PARTS_ACROSS, Math.max(0, corner));
+  const numbers = Array.from({ length: SNOW_ACROSS * SNOW_ACROSS }, (_, at) => {
+    const column = across - beside + (at % SNOW_ACROSS);
+    const row = up - beside + Math.floor(at / SNOW_ACROSS);
+    const [x, y] = [onItsPiece(column), onItsPiece(row)];
+    const piece = pieces.over({ ...middle, x: middle.x + x, y: middle.y + y });
+    if (!piece) return on(own, onThisOne(column), onThisOne(row));
+    return on(piece, column - x * PARTS_ACROSS, row - y * PARTS_ACROSS);
+  });
+  if (numbers.every((number) => number === 0)) return undefined;
+  return {
+    face,
+    squares: PARTS_ACROSS * 2 ** CELL,
+    first: [middle.x * PARTS_ACROSS + across - beside, middle.y * PARTS_ACROSS + up - beside],
+    numbers,
+    ...(highest !== undefined && { highest }),
   };
 }
 

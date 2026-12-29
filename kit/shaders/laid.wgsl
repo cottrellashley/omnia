@@ -34,6 +34,19 @@ fn held_by_cover(at: vec2f, eye: Eye) -> vec2f {
   return at * COVER_REACHES * eye.reach / vec2f(1, eye.cover_fine) + vec2f(0, eye.cover_up);
 }
 
+// Where the first pixel of the picture lies in the pictures of the cover, as long as both have the same middle. It is a whole
+// number of pixels from their corner. So where the ground is flat, each pixel of the one is one of the others, and nothing is
+// blurred.
+fn cover_begins(eye: Eye) -> vec2f {
+  return ceil((COVER_REACHES - 1) / 2 * eye.pixels);
+}
+
+// The place that one of their pixels holds, counted from the upper left.
+fn held_at(pixel: vec2f, eye: Eye) -> vec2f {
+  let seen = ((pixel - cover_begins(eye)) / eye.pixels * 2 - 1) * vec2f(1, -1);
+  return held_by_cover(seen / COVER_REACHES, eye);
+}
+
 // Something that covers so much of a pixel. `leans` is how fast it rises to the right and up, against ground that lies
 // level. `lamps`: how much of the light of the street lamps falls on it at night, and how strong the ink is that lies on it,
 // each from 0 to 1.

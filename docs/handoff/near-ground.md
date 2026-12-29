@@ -8,7 +8,7 @@ This page has two topics: the looks of natural ground, such as ice and the floor
 
 | Piece | Where it is | Why it is so |
 |---|---|---|
-| Sixteen natural grounds, the open sea among them. Each has something new to show at every width, from 5 km down to a hand | `kit/looks/wilds`, their names in `kit/looks/grounds.ts`, and who lies where in `content/cosmos/typical.yaml` | [D-0228](../decisions/0228-natural-ground-is-laid-out-of-prints.md), [look.md](../look.md#natural-ground) |
+| Nineteen natural grounds, the open sea among them. Each has something new to show at every width, from 5 km down to a hand | `kit/looks/wilds`, their names in `kit/looks/grounds.ts`, and who lies where in `content/cosmos/typical.yaml` | [D-0228](../decisions/0228-natural-ground-is-laid-out-of-prints.md), [look.md](../look.md#natural-ground) |
 | The land where New York stands, from 24,500 BC to 1624: ice, then stones, mud and tundra, then woods with their floor. It goes from 6 km down to a fallen leaf and on into the soil | `content/new-york/before` | [How it came about](../log/2026-12-29-old-new-york-in-natural-grounds.md) |
 | Houses with walls, roofs and windows, streets, parks, bridges, shadows and ink | `engine/stages/ground`, `engine/shared`, `kit/templates`, `kit/looks` | [Change 0020](../changes/0020-the-near-ground-drawn.md) names a note for each part |
 | The Statue of Liberty and 14 other landmarks, built by hand out of plain parts | `content/new-york/statue.yaml` and `landmarks.yaml` | [The landmarks](../log/2026-12-29-the-landmarks-of-new-york.md), [the statue](../log/2026-12-29-into-the-copper-of-the-statue.md) |
@@ -24,9 +24,8 @@ No laptop has timed any of it.
 |---|---|
 | A beach, and surf | A way along a shore, told from wet to dry: surf in rows, the shine of wet sand, a line of weed and shells, dry sand with steps of the tide |
 | Snow on land | Ridges that the wind cuts, soft drifts, bare patches. Close by the grains of `ice.wgsl` |
-| A plain of sand | Ripples and streaks without great dunes, for bars in a river and dry beds |
+| A bar in a river | Wet and dry sand in long curved lines. The look `blown sand` is the dry one, far from any river |
 | Lava | Ropes and slabs, black with red in the splits while it is young, with lichen when it is old |
-| Dry shrub | Low bushes in rows along dry beds. The cover `scrub` waits for it |
 
 3. **Boulders and blocks of ice that stand there.** They belong into `CROWDS` in `kit/looks/crowds.ts`, and their faces into `kit/templates/crowd`. That list has room for 64, and 51 are taken. In `typical.yaml` they are things of the sort `stone` or `ice block`.
 4. **The cost of the floors of a wood and of the open sea.** They are the heaviest looks, by the estimate in D-0228. The sea fills whole pictures and covers most of the globe, so its cost counts more often. A reading of plates that no pixel sees could be left out.
@@ -54,9 +53,11 @@ For the city: a view of a town in the rig, and a test on the software chip that 
 - **`at` begins again after 6,144 m, and `close` after 96 m.** What is finer than a metre reads `close`, or the numbers of the chip run out.
 - **Whatever is wider than about 300 m reads `vast_hills`, `vast_ridges`, `vast_waves` or `far_on_print`** in `shared.wgsl`. These begin again only after 98,304 m. With `at` alone the same pond stands twice in a picture from 5 km up.
 - **A thing that stands on a plate is whole only within `room`,** the last number of `middle_at`.
+- **Grounds that lie in patches beside each other share what lies on them.** `dry-land.wgsl` gives stones, sand, earth and bushes the same hills, beds and stones, so no line shows between two patches.
+- **How many things stand somewhere may change only slowly across one of them.** Otherwise the look cuts it down to thin points. If it changes quickly, ask at the middle of the plate, as `blocks_of_size_on` does. Letting the ground close slowly over a thing does not work: one sees through it as through glass.
 - **All pieces of a shader share their names.** A look and `kit/shaders/drawn.wgsl` may not both have a `SNOW`. The engine builds the two apart and says nothing, and the test in the kit fails.
 - WGSL keeps the words `of`, `from` and `shared` for itself.
-- **What lies under trees shows their crowns from afar.** A tree is drawn from about three pixels on. Before that only the ground is there, and a brown wood would turn green at once. `crowns_over` in `forest-floor.wgsl` does it. It takes seven halvings of the view, because the test allows ten steps of colour to each.
+- **What lies under trees shows their crowns from afar.** A tree is drawn from about three pixels on. Before that only the ground is there, and a brown wood would turn green at once. `crowns_over` in `forest-floor.wgsl` does it, and `far_bushes_on` in `dry-ground.wgsl`. It takes seven halvings of the view for a wood and three for bushes, because the test allows ten steps of colour to each.
 
 ## What did not work
 

@@ -107,16 +107,19 @@ covers:
   - { name: ice floes, look: ice floes, material: water, state: frozen }
   - { name: sea, look: open sea, material: sea-water }
   - { name: early sea, look: open sea, material: sea-water, state: early }
-  - { name: sand, look: sand, material: sand }
+  - { name: sand, look: blown sand, material: sand }
   - { name: gravel, look: stones, material: gravel }
   - { name: dunes, look: dunes, material: sand }
   - { name: rock, look: bare rock, material: rock }
   - { name: mud, look: mud, material: earth }
-  - { name: soil, look: soil, material: earth }
+  - { name: soil, look: dry earth, material: earth }
+  # What people walk on every day has no crust, no stones and no bushes.
+  - { name: trodden earth, look: soil, material: earth }
+  - { name: trodden sand, look: sand, material: sand }
   - { name: moss, look: moss, material: turf }
   - { name: tundra, look: tundra, material: turf }
   - { name: grass, look: wild grass, material: turf }
-  - { name: scrub, look: scrub, material: turf }
+  - { name: scrub, look: low bushes, material: turf }
   - { name: floor of a wood, look: forest floor, material: earth }
   - { name: floor of needles, look: needle floor, material: earth }
   - { name: floor of ferns, look: fern floor, material: earth }
@@ -603,8 +606,7 @@ kinds:
     rain: { least: 210, most: 480 }
     waves: [{ across: 1300, high: 45, form: hills }, { across: 150, high: 4, form: hills }]
     covers:
-      - { cover: soil }
-      - { cover: scrub, share: 0.45, across: 14 }
+      - { cover: scrub }
       - { cover: gravel, share: 0.15, across: 40 }
       - { cover: mud, share: 0.06, across: 120, where: low }
     stands: [{ sort: bush, apart: 3.5 }, { sort: tussock, apart: 3 }, { sort: cactus, apart: 17 }]
@@ -783,7 +785,7 @@ kinds:
     only known: true
     life: { start: -10000 }
     waves: [{ across: 1700, high: 12, form: hills }]
-    covers: [{ cover: bank of grass }, { cover: soil, share: 0.45, across: 25 }]
+    covers: [{ cover: bank of grass }, { cover: trodden earth, share: 0.45, across: 25 }]
     stands: [{ sort: tree, apart: 28, on: [bank of grass] }]
   # Where it hardly rains no grass grows between the houses, and trees are few.
   - name: dry town
@@ -791,7 +793,7 @@ kinds:
     only known: true
     life: { start: -10000 }
     waves: [{ across: 1700, high: 12, form: hills }]
-    covers: [{ cover: soil }, { cover: sand, share: 0.4, across: 45 }]
+    covers: [{ cover: trodden earth }, { cover: trodden sand, share: 0.4, across: 45 }]
     stands: [{ sort: tree, apart: 70 }]
   # High mountains, where little but stone holds. Snow lies in their hollows.
   - name: bare rock

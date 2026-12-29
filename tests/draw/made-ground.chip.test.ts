@@ -1,21 +1,28 @@
 import { resolve } from 'node:path';
 import { PNG } from 'pngjs';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import { directionOf } from '../../contract/directions.ts';
 import { madeFrom } from '../../contract/made.ts';
+import type { Pair } from '../../contract/places.ts';
 import type { View } from '../../contract/view.ts';
-import type { Plan, StaysPageSeen } from '../../engine/plan/plan.ts';
+import { placeIn, tileUnder } from '../../engine/brain/tiles.ts';
+import { type Plan, SNOW_ACROSS, type StaysPageSeen } from '../../engine/plan/plan.ts';
 import { sizeOfCovers } from '../../kit/templates/typical/sets.ts';
+import { byDay } from '../../tools/prove/by-day.ts';
 import { type OpenRelease, openRelease } from '../../tools/prove/release.ts';
 import { openScreen, type Screen } from '../../tools/prove/screen.ts';
 import { WINDOW } from '../../tools/prove/steps.ts';
 import { cooked } from '../cook/cooked.ts';
 import { worldWithMadeGround } from '../worlds/worlds.ts';
+import { inWinter } from './in-winter.ts';
 
 /* How ground that is made by rules is drawn. */
 
 const REPOSITORY = resolve(import.meta.dirname, '../..');
 const PATIENCE = 120_000;
 const HOME = 'block:one/home';
+/** A place far from any land. */
+const SEA = [150, 10] as const;
 
 let release: OpenRelease;
 let screen: Screen;
@@ -70,6 +77,66 @@ test('the first picture of a plant has its crown', { timeout: PATIENCE }, async 
   const plan = await release.planned(viewOf([-12, 30], 300), WINDOW);
   const [grown, bare] = [await pixelsOf(plan), await pixelsOf(withCovers(plan, (page) => page))];
   expect(apart(grown, bare).length).toBeGreaterThan(grown.length / 20);
+});
+
+describe('a winter', { timeout: PATIENCE }, () => {
+  /** The share of some columns of a picture that is light and has hardly any colour. */
+  const whiteIn = (pixels: Buffer, [from, to] = [0, WINDOW.across]) => {
+    let white = 0;
+    for (let at = 0; at < pixels.length; at += 4) {
+      const column = (at / 4) % WINDOW.across;
+      const [red, green, blue] = pixels.subarray(at, at + 3) as unknown as [number, number, number];
+      const [least, most] = [Math.min(red, green, blue), Math.max(red, green, blue)];
+      if (column >= from && column < to && least > 130 && most - least < 45) white += 1;
+    }
+    return white / (WINDOW.down * (to - from));
+  };
+
+  test('lays snow on the ground and on the upper side of what stands there', async () => {
+    const plan = await release.planned(viewOf([-12, 30], 300), WINDOW);
+    const none = await pixelsOf(plan);
+    // Ice on water is no snow on land.
+    expect(apart(none, await pixelsOf(inWinter(plan, { snow: false, ice: true }))).length).toBe(0);
+    const whole = whiteIn(await pixelsOf(inWinter(plan, { snow: true, ice: false })));
+    expect(whiteIn(none)).toBeLessThan(0.05);
+    expect(whole).toBeGreaterThan(0.5);
+    // The trees have a dark side still.
+    expect(whole).toBeLessThan(0.98);
+  });
+
+  test('lays none where no summer melts it, because the ground there is one of ice', async () => {
+    const plan = await release.planned(viewOf([-12, 30], 300), WINDOW);
+    const always = inWinter(plan, { snow: true, ice: false }, { highest: -0.2 });
+    expect(apart(await pixelsOf(plan), await pixelsOf(always)).length).toBe(0);
+  });
+
+  test('ends where the numbers of the globe say so', async () => {
+    const place = [-12, 30] as const;
+    const plan = await release.planned(viewOf(place, 300), WINDOW);
+    // Five corners stand over the picture. The two on the left say that no snow ever lies there.
+    const way = directionOf(place);
+    const face = tileUnder(0, way);
+    const squares = 2 ** 17;
+    const [across, up] = (placeIn(face, way) as Pair).map((share) => Math.round(share * squares)) as [
+      number,
+      number,
+    ];
+    const numbers = Array.from({ length: SNOW_ACROSS ** 2 }, (_, at) => (at % SNOW_ACROSS < 2 ? 0 : 255));
+    const seen = { face: face.face, squares, first: [across - 2, up - 2], numbers } as const;
+    const pixels = await pixelsOf(inWinter(plan, { snow: true, ice: false }, seen));
+    expect(whiteIn(pixels, [0, WINDOW.across / 8])).toBeLessThan(0.05);
+    expect(whiteIn(pixels, [WINDOW.across / 2, WINDOW.across])).toBeGreaterThan(0.5);
+  });
+
+  test('turns open water into ice, and snow on land leaves that as it is', async () => {
+    // The first view of this world has its night there.
+    const { view } = await byDay(release, { on: HOME, at: SEA, day: '2026-12-30' });
+    const plan = await release.planned({ ...view, width: 300 }, WINDOW);
+    const none = await pixelsOf(plan);
+    expect(whiteIn(none)).toBeLessThan(0.05);
+    expect(apart(none, await pixelsOf(inWinter(plan, { snow: true, ice: false }))).length).toBe(0);
+    expect(whiteIn(await pixelsOf(inWinter(plan, { snow: false, ice: true })))).toBeGreaterThan(0.6);
+  });
 });
 
 describe('a finer level of made ground', { timeout: PATIENCE }, () => {

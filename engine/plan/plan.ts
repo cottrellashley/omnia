@@ -436,9 +436,31 @@ export interface LandSeen {
   readonly shown: Box;
   /** Where it ends. */
   readonly rim: RimSeen;
+  /** Where snow lies on it, and ice on its water. Left out where none ever does, or where nobody tells of it. */
+  readonly snow?: SnowSeen;
   /** All of one level, from the middle of the picture outward. */
   readonly tiles: readonly LandTile[];
 }
+
+/**
+ * The numbers of snow round the middle of a picture, as `contract/ground-by-date.ts` has them. By those and by the date of
+ * its globe a place is white on the ground on the same days as on the globe.
+ */
+export interface SnowSeen {
+  /** They stand at the corners between the squares of a face of the globe, which has so many of them each way. */
+  readonly face: number;
+  readonly squares: number;
+  /** The first corner, counted from the left and from the bottom of the face. */
+  readonly first: readonly [x: number, y: number];
+  /** So many corners as `SNOW_ACROSS` says each way, by rows from the bottom up. */
+  readonly numbers: readonly number[];
+  /**
+   * The sine of the highest that the lamp ever stands over the equator. Where even that melts no snow, the ground itself is
+   * told as one of ice and bare rock. Left out for a globe that goes round no lamp.
+   */
+  readonly highest?: number;
+}
+export const SNOW_ACROSS = 5;
 
 /**
  * The rim of a piece of ground, which is round. What covers the ground goes over there into the look of the ball. All of it

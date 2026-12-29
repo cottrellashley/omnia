@@ -1,11 +1,13 @@
 import { beforeAll, describe, expect, test } from 'vitest';
-import { numberOfDepth, numberOfOldIce, numberOfSnow } from '../../contract/ground-by-date.ts';
+import { numberOfDepth, numberOfOldIce, numberOfSnow, snowOf } from '../../contract/ground-by-date.ts';
 import { type HereToMake, isMade, madeFrom, type PictureOver } from '../../contract/made.ts';
 import type { DrawnSheet } from '../../contract/pictures.ts';
 import type { Pair } from '../../contract/places.ts';
 import type { Direction, Tile } from '../../contract/tiles.ts';
-import type { Window } from '../../contract/view.ts';
-import { tileUnder } from '../../engine/brain/tiles.ts';
+import type { View, Window } from '../../contract/view.ts';
+import { sceneOf } from '../../engine/brain/scene.ts';
+import { placeIn, tileUnder } from '../../engine/brain/tiles.ts';
+import { SNOW_ACROSS } from '../../engine/plan/plan.ts';
 import type { Here } from '../../kit/templates/typical/here.ts';
 import { openRelease } from '../../tools/prove/release.ts';
 import { type Cooked, coarser, cooked } from '../cook/cooked.ts';
@@ -27,6 +29,7 @@ import { worldWithMadeGround } from '../worlds/worlds.ts';
 
 const PATIENCE = 120_000;
 const HOME = 'block:one/home';
+const WATER = 'water';
 const WINDOW: Window = {
   across: 640,
   down: 480,
@@ -72,10 +75,10 @@ const today: MadeUpGround = (way) => {
   return { ...PLAIN_LOOK, shore: land, dated: [snowOn(way), 128, deep, isIcy ? ICY : 0] };
 };
 
-/** On the peak and round the pole no summer melts any, and on the plain it goes before the longest day. */
+/** On the peak and round the pole no summer melts any, and on the plain and in the north it goes before the longest day. */
 function snowOn(way: Direction): number {
   if (Math.max(inside(PEAK, way), inside(POLE, way)) > 0) return numberOfSnow(0.6);
-  return numberOfSnow(inside(PLAIN, way) > 0 ? 0.3 : -1);
+  return numberOfSnow(Math.max(inside(PLAIN, way), inside(NORTH, way)) > 0 ? 0.3 : -1);
 }
 
 /** Half of the time went by until the lake was gone and the sea had come into the bay. The other shores are older. */
@@ -124,21 +127,24 @@ describe('ground that is made under a picture', { timeout: PATIENCE }, () => {
     whole = await cooked(coarser(worldWithMadeGround(recipe), 4));
   }, PATIENCE);
 
-  /** What is there on the pieces of a picture 3 km wide, and what their pages are named by. */
-  async function hereAt(at: Pair | undefined, year: number) {
+  /** The plan of a picture that lacks nothing, with its view and all that is held for it. */
+  async function planAt(at: Pair | undefined, day: number, width = 3_000) {
     const { known, planned } = await openRelease(whole.shelf, whole.world.release.name);
     const { kept: _, away: __, picked: ___, ...still } = whole.world.release.firstView;
-    const plan = await planned(
-      {
-        ...still,
-        chosen: HOME,
-        pin: { follows: 'body' },
-        angles: { stars: still.angles.stars, ground: at as Pair },
-        width: 3_000,
-        date: { day: Math.floor((year - 2000) * 365.2425), nanoseconds: 0 },
-      },
-      WINDOW,
-    );
+    const view: View = {
+      ...still,
+      chosen: HOME,
+      pin: { follows: 'body' },
+      angles: { stars: still.angles.stars, ground: at as Pair },
+      width,
+      date: { day, nanoseconds: 0 },
+    };
+    return { known, view, plan: await planned(view, WINDOW) };
+  }
+
+  /** What is there on the pieces of such a picture, and what their pages are named by. */
+  async function hereAt(at: Pair | undefined, year: number) {
+    const { known, plan } = await planAt(at, Math.floor((year - 2000) * 365.2425));
     const names = plan.restsOn.pages.filter((name) => isMade(name) && madeFrom(name).holds === 'here');
     const surfaces = names.flatMap((name) => {
       return known
@@ -168,6 +174,42 @@ describe('ground that is made under a picture', { timeout: PATIENCE }, () => {
     const { names, surfaces } = await hereAt(place, year);
     expect(names.length).toBeGreaterThan(0);
     expect(surfaces).toEqual([is]);
+  });
+
+  test('says of each picture where snow lies on it, as the picture of the globe has it', async () => {
+    for (const day of [0, 180]) {
+      const { plan } = await planAt(PLAIN, day);
+      const { snow } = plan.lands[0] ?? {};
+      expect(snow?.numbers).toHaveLength(SNOW_ACROSS ** 2);
+      // The globe tells the number of a place in whole steps, and there are 255 of them.
+      for (const number of snow?.numbers ?? []) expect(Math.abs(snowOf(number) - 0.3)).toBeLessThan(0.02);
+      // The place in the middle lies between the four corners in the middle.
+      const way = toDirection(PLAIN as Pair);
+      const face = tileUnder(0, way);
+      expect(snow?.face).toBe(face.face);
+      for (const [axis, share] of (placeIn(face, way) ?? [0, 0]).entries()) {
+        const past = share * (snow?.squares ?? 0) - (snow?.first[axis as 0 | 1] ?? 0);
+        expect(Math.abs(past - (SNOW_ACROSS - 1) / 2)).toBeLessThanOrEqual(0.5);
+      }
+    }
+    // Where none ever does, nobody has to ask.
+    for (const place of [LAKE, SHELF]) {
+      expect((await planAt(place, 0)).plan.lands[0]).not.toHaveProperty('snow');
+    }
+  });
+
+  test('leads into ice where snow lies, and into the ground itself once that has melted', async () => {
+    const underOn = async (at: Pair | undefined, day: number) => {
+      const { known, view } = await planAt(at, day, 40);
+      const { material, state } = sceneOf(known, view, WINDOW)?.under().met ?? {};
+      return [material, state];
+    };
+    expect(await underOn(PLAIN, 0)).toEqual([WATER, 'frozen']);
+    expect(await underOn(PLAIN, 180)).not.toContain(WATER);
+    // On the mountain no summer melts it, and there the ground itself is one of ice.
+    expect(await underOn(PEAK, 180)).toEqual([WATER, 'frozen']);
+    // These rules know of no ice on water, so nothing takes its place.
+    expect(await underOn(NORTH, 0)).toEqual([WATER, undefined]);
   });
 
   test('names each tile of the picture once, and the finest first', async () => {

@@ -875,7 +875,7 @@ describe('no street in any part of the world and any age is a lawn', () => {
       for (const reach of [100, 500, 1500]) {
         const met = streets.filter((one) => isMetOn(one, dayOf(year), reach));
         const shareOf = (all: typeof met) => all.reduce((sum, { share }) => sum + share, 0);
-        const paved = shareOf(met.filter(({ of }) => of.cover !== 'soil'));
+        const paved = shareOf(met.filter(({ of }) => of.cover !== 'trodden earth'));
         const isGreen = met.some(({ of }) => of.cover.includes('grass'));
         // Where people paved their streets, hardly a town is without. Everywhere else a street is trodden earth.
         const isBare = shareOf(met) - paved > (paved > 0 ? paved / 100 : 1);

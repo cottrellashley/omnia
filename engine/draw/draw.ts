@@ -19,6 +19,7 @@ import { buildShade, type Casts } from '../shared/shade.ts';
 import { buildFit, type FitPass } from '../shared/shade-fit.ts';
 import { SkyMap } from '../shared/sky.ts';
 import { holdTheme, type Painted, seenIn } from '../shared/theme.ts';
+import { holdWinter } from '../shared/winter.ts';
 import { buildGround, type GroundStage } from '../stages/ground/buildings.ts';
 import {
   buildCover,
@@ -158,10 +159,10 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
   const grounds = new RimNumbers();
   const { bytes } = grounds.rows;
   const rims = makeBufferPool(chip, 'pieces of ground', { slots: 1, bytes, usage: GPUBufferUsage.STORAGE });
-  const [themes, paint] = [holdTheme(chip), holdPaint(chip)];
+  const [themes, paint, winter] = [holdTheme(chip), holdPaint(chip), holdWinter(chip)];
   const [surface, light, system, finish] = await Promise.all([
     buildSurface(chip, sights.at(0), pools, { bricks, sky: sky.map, rims: rims.at(0) }, looks),
-    buildLight(chip, sights.at(0), shade, { theme: themes, paint, brick: hills }, () => drawn),
+    buildLight(chip, sights.at(0), shade, { theme: themes, paint, winter, brick: hills }, () => drawn),
     buildSystem(chip, {
       below: sights.at(0),
       screen: sights.at(1),
@@ -227,7 +228,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
     return groundOnItsWay;
   }
   async function buildForGround(): Promise<void> {
-    const covering = { stays: pools.stays, rims: rims.at(0) };
+    const covering = { stays: pools.stays, rims: rims.at(0), winter: winter.numbers };
     const [cover, land, ground, fit, ink] = await Promise.all([
       buildCover(chip, sights.at(0), covering, standing, bricks, slots.stays, surface.lay),
       buildLand(chip, sights.at(0), pools.heights),
@@ -440,6 +441,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       isGroundNear = false;
       close?.fit.take(sight);
       paint.take(plan, sight);
+      winter.take(plan);
       light.take(plan, sight.drawn > 0);
       space?.take(plan, held, sight, follows ? plan.window.quality.pictures : undefined);
       rings?.take(plan, sight);
