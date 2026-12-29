@@ -1,0 +1,40 @@
+import { resolve } from 'node:path';
+import { test } from 'vitest';
+import { coarser, cooked } from '../cook/cooked.ts';
+import { tinyWorld } from '../worlds/worlds.ts';
+import { openDrawing } from './drawn.ts';
+import { startBrowser } from './kept.ts';
+
+/*
+ * Says how long each pass of a globe's picture takes, in plain passes, as `cost.chip.test.ts` counts. To find out what one
+ * part of a shader takes, leave it out and weigh again.
+ *
+ * Copy it to tests/draw/zz-passes.chip.test.ts in the version to be weighed, let nothing else run on the machine, and call
+ * `npx vitest run tests/draw/zz-passes.chip.test.ts --testTimeout=250000`. It takes a minute. Do not commit it there.
+ */
+const VIEWS: Record<string, number> = { 'whole globe': 15_500_000, 'fills': 3_700_000, '1300 km': 1_300_000 };
+const median = (all: number[]) => all.toSorted((a, b) => a - b)[all.length >> 1] as number;
+const least = (all: number[]) => Math.min(...all);
+
+test('passes', { timeout: 200_000 }, async () => {
+  const whole = cooked(coarser(tinyWorld('one'), 4));
+  const browser = await startBrowser(resolve(import.meta.dirname, '../..'));
+  const globe = await openDrawing(browser, await whole, { width: 320, height: 180 });
+  const looks = ['ice', 'land', 'sea'];
+  for (const [name, width] of Object.entries(VIEWS)) {
+    const plan = { ...globe.planOf({ pin: { follows: 'body' }, angles: { stars: [30, 20], ground: [20, 24] }, width, date: { day: 9860, nanoseconds: 32_400_000_000_000 } }), strewn: [] };
+    await globe.draw(plan as never, { looks });
+    const plains: number[] = [], tooks: number[] = [];
+    const by = new Map<string, number[]>();
+    for (let at = 0; at < 30; at += 1) {
+      plains.push(await globe.page.evaluate(() => (globalThis as any).drawing.plain()));
+      const { took, passes } = await globe.draw(plan as never, { looks });
+      tooks.push(took);
+      for (const [pass, ms] of Object.entries(passes?.passes ?? {})) by.set(pass, [...(by.get(pass) ?? []), ms]);
+    }
+    const unit = least(plains);
+    const parts = [...by].map(([pass, all]) => `${pass} ${(median(all) / unit).toFixed(2)}`).filter((one) => !one.endsWith(' 0.00'));
+    console.log(`${name}: plain ${unit.toFixed(2)} ms, took least ${(least(tooks) / unit).toFixed(2)}, median ${(median(tooks) / median(plains)).toFixed(2)} | ${parts.join(', ')}`);
+  }
+  await browser.close();
+});

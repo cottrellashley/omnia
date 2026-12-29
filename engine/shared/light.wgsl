@@ -97,13 +97,18 @@ fn light(@builtin(position) pixel: vec4f) -> @location(0) vec4f {
     far = -toward_at(textureLoad(depths, at, 0), eye);
     if thing < ON_GROUND { far -= stands_before(bodies[thing - 1], vec3f(place, 0) + far * way, way); }
     cover = surface.cover;
-    let own = given_by(surface, place, far);
-    sum = own.seen;
-    wash = own.drawn;
-    if cover < 1 {
-      let other = beyond(surface, pixel.xy, place, far);
-      sum += (1 - cover) * other.seen;
-      wash += (1 - cover) * other.drawn;
+    // What the pixel holds, and past its edge what lies behind that. A chip builds the whole light of a spot anew for each
+    // place that asks for it, so both are turns of one loop.
+    var spot = Held(true, surface, place, far);
+    var share = 1.0;
+    for (var turn = 0u; turn < 2; turn += 1) {
+      let given = given_by(spot.surface, spot.place, spot.far);
+      sum += share * given.seen;
+      wash += share * given.drawn;
+      if turn == 1 || cover >= 1 { break; }
+      spot = beyond(surface, pixel.xy, place, far);
+      share = 1 - cover;
+      if !spot.is_there { break; }
     }
   }
   // Close to the ground the picture is drawn and no longer seen through air.
@@ -145,22 +150,30 @@ fn given_by(surface: Surface, place: vec2f, far: f32) -> Given {
   return given;
 }
 
-// The light of what lies behind a thing, past its edge. A pixel holds one thing, so on an edge the rest of the pixel shows
-// what a pixel a little further out holds, if that lies further away. Without this a dark line runs round whatever stands
-// before something bright.
-fn beyond(surface: Surface, pixel: vec2f, place: vec2f, far: f32) -> Given {
+// What a pixel holds, if it holds anything: at which place of the picture, and how far off.
+struct Held {
+  is_there: bool,
+  surface: Surface,
+  place: vec2f,
+  far: f32,
+}
+
+// What lies behind a thing, past its edge. A pixel holds one thing, so on an edge the rest of the pixel shows what a pixel a
+// little further out holds, if that lies further away. Without this a dark line runs round whatever stands before something
+// bright.
+fn beyond(surface: Surface, pixel: vec2f, place: vec2f, far: f32) -> Held {
   let body = bodies[surface.thing - 1];
   let up = up_from(vec3f(place, 0) + far * way_at(place, eye) - body.middle, body.pressed);
   let aside = (up.xy + eye.perspective * place * up.z) * vec2f(1, -1);
   // The least step that leaves the edge behind whichever way it goes, once it is cut to whole pixels.
   let next_to = pixel + 1.6 * aside / max(length(aside), 1e-30);
-  let nothing = Given(vec3f(0), vec3f(0));
+  let nothing = Held(false, surface, place, far);
   if any(next_to < vec2f(0)) || any(next_to >= eye.pixels) { return nothing; }
   let thing = textureLoad(things, vec2u(next_to), 0).r;
   let depth = textureLoad(depths, vec2u(next_to), 0);
   if thing == 0 || thing == surface.thing || depth > depth_of(-far, eye) { return nothing; }
   let other = unpacked(thing, textureLoad(rest, vec2u(next_to), 0));
-  return given_by(other, place_of(floor(next_to) + 0.5, eye), -toward_at(depth, eye));
+  return Held(true, other, place_of(floor(next_to) + 0.5, eye), -toward_at(depth, eye));
 }
 
 // The same spot in ink and colour: a wash in the light of its hour, as the kit lays it on everything near the ground. Of
