@@ -3,7 +3,7 @@ import type { Direction } from '../../../../contract/tiles.ts';
 import type { TypicalTowns } from '../../../../contract/towns.ts';
 import type { TownsHere } from './near.ts';
 import { laidOut, type TownLaid } from './plan.ts';
-import { type Days, groundOf, reachOn, townOf, whenWithin } from './town.ts';
+import { type Days, furthestIn, groundOf, reachOn, type TownHere, townOf, whenWithin } from './town.ts';
 
 /*
  * The towns that lie on a piece of made ground, each with its streets.
@@ -39,6 +39,23 @@ export interface TownsOnGround extends Pick<TownsHere, 'from' | 'to'> {
 const KEPT = 96;
 const LAID = new WeakMap<TypicalTowns, Map<string, TownLaid>>();
 
+/**
+ * The day on which the ground is told for all of some days. It is the one in their middle. Where a town came to its end before
+ * that, it is the last one on which that town still stood. So a town has its streets for as long as it has houses, and they
+ * outlast the houses by some years. The villages between the fields do not count for this. Where one of them ends, another
+ * one mostly stands in its place from that day on.
+ */
+function dayToTell(towns: readonly TownHere[], { from, to }: Days): number {
+  const middle = (from + to) / 2;
+  const last = towns.flatMap(({ grew, isVillage }) => {
+    if (isVillage || reachOn({ grew }, middle) > 0) return [];
+    if (furthestIn({ grew }, { from, to: middle }) === 0) return [];
+    const [day] = grew.findLast(([day, reach]) => day <= middle && reach > 0) ?? [from];
+    return [Math.max(from, day)];
+  });
+  return Math.min(middle, ...last);
+}
+
 export function townsOnGround(
   rules: TypicalTowns,
   { from, to, all: here }: TownsHere,
@@ -55,7 +72,7 @@ export function townsOnGround(
     if (kept.size > KEPT) kept.delete(kept.keys().next().value as string);
     return laid;
   });
-  const day = (from + to) / 2;
+  const day = dayToTell(here, { from, to });
   const reaches = all.map(({ town }) => reachOn(town.of, day));
   /** When a town is at a way, in order. */
   const isAt = ({ town }: TownLaid, way: Direction): readonly Days[] => {
