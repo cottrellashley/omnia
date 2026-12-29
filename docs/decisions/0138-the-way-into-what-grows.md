@@ -62,11 +62,30 @@
 | Three chains of collagen | 9 nm | Every atom |
 | One link of a chain | 0.6 nm | Every atom but the hydrogens |
 
+**Rubber and glass fibre are what cars and yachts lead to.** Rubber is that of the tread of a tyre, and glass fibre that of the hull of a yacht:
+
+| Step into rubber | How wide it is | What was measured |
+|---|---|---|
+| A worn piece of a tread, with grit in it | 5 mm | |
+| A crumb that the road rubs off it | 0.06 mm | How long and thick such crumbs are, and which grains stick in them |
+| The soot in it | 0.65 µm | How much soot there is, and how large its surface is |
+| Chains of rubber on one grain of soot | 11 nm | How large the sheets of the soot are, how far apart they lie and how many make a stack |
+| Two chains, tied by two atoms of sulphur | 1.1 nm | That such ties form, and that oxygen settles on old rubber |
+
+| Step into glass fibre | How wide it is | What was measured |
+|---|---|---|
+| A piece of the hull, with its white outside | 5 mm | That it is built in layers, and how much of its weight is glass |
+| Its fibres, where it was broken | 0.08 mm | How thick a fibre is |
+
+Glass fibre ends there for now. Its next step is glass itself, which leads on in a change of its own.
+
 **Measured molecules come from the protein data bank,** which is open to all under CC0. Its files say where each atom lies. So the harvester and the molecule are no drawings of ours.
 
 **What nobody sees is not laid.** The ground is always seen from above, and so is a sample. Of a skin that lies below only the rim is there, and a dark core fills the middle of a block of cells.
 
 **Where no file says where each atom lies, that is worked out from what was measured.** The crystal of cellulose has a cell of a known size, and a chain turns by half a round and goes on by half a cell with each link. Together with the usual lengths and angles of the bonds, that leaves one way to lay the atoms. It gives the turns between two links to within two degrees of the measured ones, and nobody had put those in.
+
+**Where nobody can measure each atom, chance lays them by the usual lengths and angles.** The chains of rubber lie in no order. So each of them is grown atom by atom, and never comes too close to another. The same rule gives the tie of sulphur.
 
 **One look tells a whole blade, and one all of the weave.** `veined` draws the net of veins, the cells of the skin and the layers on a cut side, with the numbers of the recipe. `woven` draws the threads, the fibres in them and the loose ones that lie over them. So the first step takes one form for all of that. `woven` takes all of its colours from the coat, so that one sample serves for every coat. `spun` is a thread by itself, and `stranded` is whatever is built from strands that lie side by side. `furrowed` tells the furrows, the pores and the cut side of skin and of leather, and takes its colours from them in the same way. `wrinkled` is a dead cell, `scaly` the shingles of a hair, and `banded` a thread with bands across it.
 
@@ -82,7 +101,7 @@
 
 - A fir and a honeylocust lead into the leaf of a plane tree. All clothes are of cotton, and so are sails, which are of plastic today.
 - Only the first step of cloth has the colour of the coat. A single fibre shows its own.
-- One skin, one hair and one leather serve everybody. The hair goes on into chains of keratin that were measured in skin. Its own are close kin of them, and no measured place of each of their atoms was found.
+- One skin, one hair, one leather and one rubber serve everybody. The hair goes on into chains of keratin that were measured in skin. Its own are close kin of them, and no measured place of each of their atoms was found.
 - No source was found for how wide the furrows of skin lie apart, or how thick the bundles in leather are. Both are arranged by eye, and the recipes say so.
 - No plant has been measured in every step. The layers are those of plane trees, the green grains those of an aspen, and the discs and proteins those of spinach.
 - The recipe of the leaf is the largest of all, with 780 KB of text. A program writes it. What a visitor loads for the eight steps is 162 KB, and only as far as somebody goes in.
@@ -90,11 +109,11 @@
 
 ## What it changes
 
-`content/matter/leaf.yaml`, `cloth.yaml`, `skin.yaml`, `hair.yaml` and `leather.yaml`, `kit/looks/matter/leaf.wgsl`, `cloth.wgsl`, `strands.wgsl`, `skin.wgsl` and `hair.wgsl`, `engine/stages/specimen/stage.ts`, and the parts that `content/new-york/ground.json` and `tools/gather/gather.py` name.
+`content/matter/leaf.yaml`, `cloth.yaml`, `skin.yaml`, `hair.yaml`, `leather.yaml`, `rubber.yaml` and `glass-fibre.yaml`, `kit/looks/matter/leaf.wgsl`, `cloth.wgsl`, `strands.wgsl`, `skin.wgsl` and `hair.wgsl`, `engine/stages/specimen/stage.ts`, and the parts that `content/new-york/ground.json` and `tools/gather/gather.py` name.
 
 ## How it is tested
 
 - `tests/cook/content-of-matter.test.ts` holds each of these materials to the same rule as granite and water: there is a picture or a labelled diagram at every width, down to the end of the ruler. It also holds every page to the size that a page may have.
 - `tests/specimen/wall.chip.test.ts` draws the molecule, which is of dots alone.
-- With the hydrogen added, the molecule has 137 atoms: 55 of carbon, 72 of hydrogen, 5 of oxygen, 4 of nitrogen and 1 of magnesium. That is the make-up which the data bank gives for chlorophyll a. A link of cellulose has 42: 12 of carbon, 20 of hydrogen and 10 of oxygen.
+- With the hydrogen added, the molecule has 137 atoms: 55 of carbon, 72 of hydrogen, 5 of oxygen, 4 of nitrogen and 1 of magnesium. That is the make-up which the data bank gives for chlorophyll a. A link of cellulose has 42: 12 of carbon, 20 of hydrogen and 10 of oxygen. The tie in rubber has 28: 11 of carbon, 14 of hydrogen, 2 of sulphur and 1 of oxygen.
 - Every step was looked at, from the whole of it down to where the next one opens.
