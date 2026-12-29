@@ -38,7 +38,7 @@ title: ESA WorldCover 2021, what covers the ground, 10 m a pixel
 by: The European Space Agency and the WorldCover consortium
 link: https://worldcover2021.esa.int/download
 licence: Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/)
-credit: Shores round New York out of © ESA WorldCover project / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium
+credit: Shores round New York, and lights at night, out of © ESA WorldCover project / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium
 
 ---
 source: block:cosmos/radar-heights
@@ -54,7 +54,7 @@ title: Overture Maps, roads and water
 by: OpenStreetMap contributors and the Overture Maps Foundation
 link: https://docs.overturemaps.org/attribution
 licence: Open Database License (https://opendatacommons.org/licenses/odbl/summary/)
-credit: Roads and shores round New York © OpenStreetMap contributors, Overture Maps Foundation
+credit: Roads and shores round New York, and its lights at night, © OpenStreetMap contributors, Overture Maps Foundation
 
 ---
 source: block:cosmos/new-york-before
@@ -81,11 +81,19 @@ credit: "Lights at night after the Black Marble of NASA"
 
 ---
 source: block:cosmos/patagonian-ice
-title: "Climate and ice sheet dynamics in Patagonia throughout Marine Isotope Stages 3 and 2"
-by: "A. Castillo-Llarena and others (2024)"
-link: "https://doi.org/10.5281/zenodo.11358727"
+title: "Orbital and millennial-scale forcing of the Patagonian Ice Sheet throughout the Last Glacial Cycle"
+by: "A. Castillo-Llarena, M. Prange and I. Rogozhina (2025)"
+link: "https://doi.org/10.5281/zenodo.17131020"
 licence: "Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/)"
-credit: "The ice of Patagonia after A. Castillo-Llarena and others (2024), changed"
+credit: "The ice of Patagonia after A. Castillo-Llarena, M. Prange and I. Rogozhina (2025), changed"
+
+---
+source: block:cosmos/mountain-ice
+title: "GLACIMONTIS, how far the glaciers of the mountains came in the last ice age"
+by: "A. C. Lima, H. E. Dulfer, A. L. C. Hughes, M. Margold, I. Barr, B. J. C. Laabs and S. G. A. Flantua (2026)"
+link: "https://doi.org/10.5281/zenodo.15600659"
+licence: "Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/)"
+credit: "The ice of the mountains after GLACIMONTIS by A. C. Lima and others (2026), changed, and after the 200 studies that it is made of, which are named at https://github.com/cottrellashley/omnia/blob/main/docs/mountain-ice.md"
 
 ---
 part: map on a globe
@@ -1290,3 +1298,4 @@ evidence:
   - { source: block:cosmos/ice-nadi-1, sure: worked out }
   - { source: block:cosmos/berends-2020, sure: worked out }
   - { source: block:cosmos/patagonian-ice, sure: worked out }
+  - { source: block:cosmos/mountain-ice, sure: worked out }
