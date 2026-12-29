@@ -27,7 +27,7 @@
 
 ## What it gives up
 
-- Described ground, such as New York, has no winter yet. Its globe is white in January, and the city is not. No page tells the number there, because made ground gives way wherever a described one is in the picture. A page of what is there for the cell in the middle would be enough.
+- Described ground, such as New York, has no winter yet. Its globe is white in January, and the city is not. Nobody tells the numbers there, because the page that has them is asked for by made ground alone. It needs the climate and the maps of known ground, and nobody should load those on the way into New York. The cook could write the numbers beside the ground.
 - Snow has no depth. It takes the colour and the shine of the ground, and leaves its shape and its heights as they are. A fence and a path vanish under it.
 - Leaves fall by the light of a day ([D-0248](0248-trees-and-lawns-follow-the-year.md)), and snow comes where the picture of the globe has it. So in a cold land snow can lie on trees that still have their leaves.
 - A lake freezes over with the floes of a sea.
