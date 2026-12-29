@@ -77,6 +77,8 @@ export async function cook(
     return false;
   }
   writeWhole(path, JSON.stringify(record));
+  // A page names whoever made what it shows. Most of them ask for that.
+  writeWhole(join(own, 'sources.json'), JSON.stringify(world.sources));
   for (const line of ['', ...pagesOf(record, shelf)]) say(line);
   if (before) say(`\n${sinceLast(before, record)}`);
   say(

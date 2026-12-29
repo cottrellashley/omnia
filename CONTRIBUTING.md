@@ -72,6 +72,8 @@ If no software chip starts, both checks fail and say so in one loud line, with t
 
 GitHub draws the same pictures on every pull request, so its answer is there even when your machine cannot give one.
 
+**This chip does work that a real one does not.** It works out both sides of every `if`, for every pixel, and it goes through the body of a loop once more than the loop counts. So a shader that is quick on a laptop can make the tests slow. Leave out what a picture never needs with an `override`, which is settled when the shader is built. And let a loop end at its last turn, with `if next + 1 == many { break; }` at the foot of its body. Building all shaders of a page takes about half a minute there, so draw all pictures of a test on one page.
+
 ## The photographs
 
 `tests/photographs/list.ts` is a list of views. The check called `photographs` runs `tests/photographs/photographs.chip.test.ts`, which draws each of them on the software chip, at 320 x 180, and holds it against its last picture. Every pixel has to be the same, to the last bit. So a change that alters a picture cannot pass until somebody approves it.

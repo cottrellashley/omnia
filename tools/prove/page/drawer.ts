@@ -23,6 +23,8 @@ export interface How {
 export interface Drawer {
   readonly chip: Chip;
   readonly drawing: Drawing;
+  /** What of the look can be changed without a new shader. The next picture has what stands here by then. */
+  readonly style: { -readonly [part in keyof Style]: Style[part] };
   /** Brings every page that a plan names, and says where each of them stands on the chip. */
   hold(plan: Plan): Promise<Held>;
 }
@@ -50,12 +52,13 @@ export async function openDrawer(
   const format = navigator.gpu.getPreferredCanvasFormat();
   const context = canvas.getContext('webgpu') as GPUCanvasContext;
   context.configure({ device: chip.device, format, viewFormats: [shownAs(format)], alphaMode: 'opaque' });
+  const own = { ...NATURAL, ...style };
   const drawing = await buildDrawing(chip, {
     slots: { tiles: 1024, looks: 4096, pictures: 512, heights: 128, stays: 192 },
     format,
     first: canvas,
     ...others,
-    style: { ...NATURAL, ...style },
+    style: own,
     tell,
   });
   // Else the first pictures would show a clear sky, and the clouds would come in over the next ones.
@@ -67,6 +70,7 @@ export async function openDrawer(
   return {
     chip,
     drawing,
+    style: own,
     async hold(plan) {
       const needed = new Set(pagesIn(plan));
       for (const [page, one] of [...here]) {
