@@ -127,20 +127,23 @@ fn blade(seen: Seen) -> Filled {
   let edge = told_edge(vec4f(far / max(steep, 0.0001), vec3f(1000)), true);
   if far < 0 { discard; }
   // The finer veins come out where a leaf fills the picture. It bulges between them. A pixel covers more of a leaf that is
-  // seen aslant.
+  // seen aslant, and more yet across a narrow one. Where one small leaf ends and the next begins, the place beside the rib
+  // jumps, so a pixel never counts as much wider than it is on the whole leaf.
   let finely = smoothstep(150.0, 420.0, seen.own.z);
   let pixel = max(length(dpdx(shape.on_rib)), length(dpdy(shape.on_rib)));
+  let on_whole = max(length(dpdx(seen.on_leaf)), length(dpdy(seen.on_leaf)));
   var veins = Veins(0, 0);
   if finely > 0 {
-    let fine = clamp(pixel, 2 / seen.own.z, 16 / seen.own.z);
+    let fine = min(max(pixel, 2 / seen.own.z), 2 * on_whole);
     // The leaves of broad trees have a net of veins, and all others have lines side by side.
     let has_net = seen.which.y <= FEATHERED || seen.which.y == OUTLINE_A_TONGUE;
     if has_net { veins = veins_of(shape.on_rib, fine); } else { veins = lines_of(seen.which.y, shape, fine); }
   }
-  let bulge = finely * 0.5 * seen.own.z * clamp(vec2f(dpdx(veins.high), -dpdy(veins.high)), vec2f(-0.02), vec2f(0.02));
+  let steps_in = min(0.5 * seen.own.z, 1.25 / on_whole);
+  let bulge = finely * steps_in * clamp(vec2f(dpdx(veins.high), -dpdy(veins.high)), vec2f(-0.02), vec2f(0.02));
   let faces = normalize(seen.faces + 0.4 * shaped * shape.leans * seen.aside - vec3f(bulge, 0));
   // Ribs show once they are about a pixel wide.
-  let ribs = shape.rib * smoothstep(24.0, 60.0, seen.own.z);
+  let ribs = shape.rib * smoothstep(24.0, 60.0, seen.own.z) * min(1, 0.1 / on_whole);
   let colour = seen.colour * mix(vec3f(1 + 0.45 * ribs), 1 + veins.pale * vec3f(0.75, 0.55, 0.7), finely);
   let surface = Surface(
     seen.which.x | ON_GROUND | ROUGH,
@@ -232,12 +235,15 @@ fn stalk(told: ToldStrip, own: u32, corner: u32, tree: CloseTree, growth: Growth
   seen.colour = plant.stalk_colour;
   seen.lamps = tree.lamps * from_below(place.y / tree.long);
   seen.on_bark = vec3f(share * distance(strip.starts, strip.ends), wide, f32(own));
-  seen.sort = plant.bark;
+  let is_of_leaf = growth.lies == LIE_IN_PAIRS && growth.forks.x == 0;
+  seen.sort = select(plant.bark, SMOOTH, is_of_leaf);
   return seen;
 }
 
 // Half as wide as a crown of middling size is, in metres. Bark is told in metres, and a crown in halves of itself.
 const A_CROWN = 4.0;
+// What the stalk of a leaf has in place of bark: fine threads that run from its one end to the other.
+const SMOOTH = 0xffu;
 
 @fragment
 fn bark(seen: Wood) -> Filled {
@@ -251,6 +257,8 @@ fn bark(seen: Wood) -> Filled {
   var light = bark_of(select(BARK_FURROWS, BARK_SCALES, is_scaly), A_CROWN * round, A_CROWN * seen.on_bark.x, seen.on_bark.z).x;
   if !is_scaly { light /= 1.1; }
   if is_ribbed { light = 1 + 0.35 * cos(turn); }
+  let threaded = threads(A_CROWN * round);
+  if seen.sort == SMOOTH { light = threaded; }
   let leans = select(0.0, 0.7 * rib.y * sin(turn), is_ribbed);
   let faces = normalize((seen.across + leans) * seen.right + vec3f(0, 0, sqrt(max(1 - seen.across * seen.across, 0.02))));
   let far = vec2f(1 + seen.across, 1 - seen.across) * seen.wide;
@@ -260,6 +268,13 @@ fn bark(seen: Wood) -> Filled {
   if is_past_foot(seen.under, seen.across) { discard; }
   let is = seen.thing | ON_GROUND | select(0, THIN_AS_INK, seen.wide < 1.6);
   return packed(Surface(is, vec2f(sky_and_lamp(0.35, 1), edge), faces, colour, 0, gives, 1));
+}
+
+// How light the stalk of a leaf is, so many metres round from the middle of its front.
+fn threads(around: f32) -> f32 {
+  let at = around / 0.005;
+  let fine = max(abs(dpdx(at)), abs(dpdy(at)));
+  return mix(1 + 0.13 * wave(at), 1, smoothstep(0.2, 0.6, fine));
 }
 
 // How wide the square is that a leaf is cut out of, beside half its length: along, and across. A leaf that is cut out
