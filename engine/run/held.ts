@@ -316,6 +316,8 @@ export class HeldPages implements Room<CookedPage>, Held {
   /** Notes that a page has come only now. Where another one stood in its place, it goes on from there. */
   #comesNow(page: PageName): void {
     const other = this.#instead.get(page);
+    const gone = other === undefined ? undefined : this.#gone.get(other);
+    if (gone !== undefined) this.#gone.set(page, gone);
     const came = other === undefined ? this.#now : this.#came.get(other);
     if (came === undefined) return;
     this.#came.set(page, came);

@@ -146,9 +146,11 @@ describe('pages with what stands on the ground', () => {
     // Once nothing is coming out any more, all of it was there all along, and so is whatever takes its place.
     held.start({ directory: [], pages: [late[0]] });
     expect([held.known?.gone?.size, held.known?.late?.size]).toEqual([0, 0]);
-    show(late[0], { instead: [another[0]] });
+    show(late[0], { instead: [another[0]], gone: 0.4 });
     letIn(held, another);
     expect(held.known?.late?.get(another[0])).toBeUndefined();
+    // Where both stand in for others, the second has gone as far as the first had.
+    expect(held.known?.gone?.get(another[0])).toBe(0.4);
   });
 
   test('have a row for a shader where they are on the chip, and none where they are not', () => {
