@@ -26,7 +26,7 @@
 ## Why
 
 - The ground of the Earth at 27 kinds, in tiles of ten levels and at every date, would be far too much to store. Rules take almost nothing, and the owner asked for rules ("we author the laws once, and the universe emerges from their application", R46).
-- A name that says what a page is made from makes the promise testable: the same place at the same date gives the same ground from 2025, from 1200, and from a fresh start. `tests/brain/made-ground.test.ts` goes many ways to one view and compares the plans.
+- A name that says what a page is made from makes the promise testable: the same place at the same date gives the same ground from 2025, from 1200, and from a fresh start. `tests/run/made-ground.test.ts` goes many ways to one view and compares the plans.
 - Had the date stood in the name, the ground would have been made anew in every picture while time runs.
 - A single level of covers for all widths would be coarse from close by, or far too much to draw from afar.
 
@@ -38,6 +38,7 @@
 - Between some 200 km and 12 km wide, a place without a finer map shows only the picture of the globe.
 - What a map shows between two of its pixels is made up, and so are all bends of a coast.
 - On dates with many plates in sight, such as 300 million years ago, a plan takes several times as long as today. No laptop has measured it.
+- Every plan works out twice what is made: once to find where the middle of the picture lies on the land ([D-0227](0227-a-picture-is-told-from-its-ground.md)), and once for all that the picture shows. On a machine in the cloud that adds a millisecond.
 - Crowds are laid by sort and climate alone. No stream, no slope and no path moves a tree.
 - The rivers that the globe draws are not on made ground.
 
@@ -48,7 +49,7 @@
 ## How it is tested
 
 - `tests/kit/made/` holds hills, patches, coasts, covers and crowds against slow and plain answers: each kind has as much of the ground as its share says, two tiles have the same cover along the edge between them, and no line is drawn along that edge.
-- `tests/brain/made-ground.test.ts` holds the way from a view to the names of its pages, in the first tiny world with rules of its own: made ground is there from the width where ground rises, a described one always comes first, every way to a view gives the same plan, and the ground travels with its plate.
+- `tests/run/made-ground.test.ts` holds the way from a view to the names of its pages, in the first tiny world with rules of its own: made ground is there from the width where ground rises, a described one always comes first, every way to a view gives the same plan, and the ground travels with its plate.
 - `tests/contract/made.test.ts` holds the names.
 - `tests/draw/made-ground.chip.test.ts` draws a finer level that is halfway in. No place has a colour that lies outside of the two that it has before and after.
 

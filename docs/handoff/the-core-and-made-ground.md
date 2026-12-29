@@ -1,6 +1,6 @@
 # The core of the engine, and ground that is made by rule
 
-State of 29 December 2026, 06:10 UTC. For whoever goes on with this work and has nothing but the repository. It covers the brain (`engine/brain`), the plan (`engine/plan`), the proof of a zoom (`tools/prove`), orbits and marks (`engine/stages/system`), and the newest piece: ground for every place on Earth at every date, which the visitor's own machine makes.
+State of 29 December 2026, 07:00 UTC. For whoever goes on with this work and has nothing but the repository. It covers the brain (`engine/brain`), the plan (`engine/plan`), the proof of a zoom (`tools/prove`), orbits and marks (`engine/stages/system`), and the newest piece: ground for every place on Earth at every date, which the visitor's own machine makes.
 
 ## What works, in `main`
 
@@ -35,7 +35,7 @@ All of it goes through one branch, `claude/project-thread-vqwm65`, one pull requ
 - `npm run cook -- content/cosmos` cooks the real world. It takes about five minutes and three cores.
 - `npm run look -- cooked/cosmos <a file with places>` draws any place on any day at any width, with the sun at a good height. `tools/prove/look.ts` says how the file with places is written. It needs no graphics chip.
 - `npm run film -- --cooked cooked/cosmos --link '<the words of a link>' --from 20000 --to 40 --each 1 --software` draws a way through the page as a visitor has it.
-- Tests of made ground: `tests/kit/made` (hills, patches, coasts and covers against slow and plain answers), `tests/brain/made-ground.test.ts` (from the view to the pages), `tests/contract/made.test.ts` (the names).
+- Tests of made ground: `tests/kit/made` (hills, patches, coasts and covers against slow and plain answers), `tests/run/made-ground.test.ts` (from the view to the pages), `tests/contract/made.test.ts` (the names).
 
 ## What was decided, and what was tried in vain
 
