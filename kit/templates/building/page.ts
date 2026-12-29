@@ -3,7 +3,7 @@ import { ROOFS } from '../../../contract/buildings.ts';
 import { NO_MODEL, STAY_BYTES, STEPS_ACROSS, STEPS_ROUND, type Stays } from '../../../contract/lives.ts';
 import type { Facing } from '../../../contract/tilt.ts';
 import { shapeAt } from '../cover/packed.ts';
-import { BYTES_A_FACE, facesForChip, type OnPage } from './chip.ts';
+import { BYTES_A_FACE, facesForChip, type OnPage, type OnRoofs } from './chip.ts';
 import { solidAt } from './packed.ts';
 import { areaOf, linesOf, STEP } from './polygon.ts';
 import type { Corner, Solid } from './solid.ts';
@@ -25,9 +25,10 @@ export const BYTES_A_SOLID = 16;
 
 export interface BuildingsForChip {
   readonly faces: Uint8Array<ArrayBuffer>;
-  /** How many faces there are, and how many of them are seen. Those behind them only throw shadows. */
+  /** How many faces there are, how many of them are seen, and how many stand on roofs. `ChipFaces` tells their order. */
   readonly many: number;
   readonly seen: number;
+  readonly onRoofs: OnRoofs;
   /** How far the highest of them reaches over the height that the page counts from, in metres. */
   readonly high: number;
   readonly solids: Uint8Array<ArrayBuffer>;
@@ -42,8 +43,8 @@ export function buildingsForChip(
   const solids = new Uint8Array((table.length / STAY_BYTES) * BYTES_A_SOLID);
   const into = new DataView(solids.buffer);
   for (const { solid, row } of buildings) writeSolid(into, row * BYTES_A_SOLID, solid);
-  const { bytes, seen, onlyShadows } = facesForChip(buildings, facing);
-  return { faces: bytes, many: seen + onlyShadows, seen, high: highestIn(bytes, table), solids };
+  const { bytes, seen, onlyShadows, onRoofs } = facesForChip(buildings, facing);
+  return { faces: bytes, many: seen + onlyShadows, seen, onRoofs, high: highestIn(bytes, table), solids };
 }
 
 /** The highest corner of all these faces, each counted from the ground under its building. */

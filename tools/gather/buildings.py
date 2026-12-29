@@ -319,6 +319,8 @@ def style_of(name, sort, look, shape, step, habits):
         "material": wall.material,
         "roof": {"shape": str(shape), "look": str(look), "material": material},
     }
+    if shape == "flat" and look == "gravel":
+        style["roof"] |= habits.on_roofs.get(sort, {})
     if sort != "plain":
         style["floor"] = round(wall.floor * (0.96, 1, 1.04)[step], 2)
         style["bay"] = round(wall.bay * (0.92, 1.01, 1.1)[step], 2)

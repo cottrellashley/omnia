@@ -31,7 +31,10 @@ fn with_things(roof: Painted, on: OnRoof) -> Painted {
   let one = strewn(vec3i(place, on.seed + 71));
   if one.x > OFTEN_ON_ROOFS { return mixed(roof, result, close); }
   let moved = strewn(vec3i(place, on.seed + 72));
-  let at = on.at - (vec2f(place) + 0.5) * PLACE - vec2f(1, 0.7) * (moved.xy - 0.5);
+  let middle = (vec2f(place) + 0.5) * PLACE + vec2f(1, 0.7) * (moved.xy - 0.5);
+  // Nothing stands so near to a rim that it would reach over it.
+  if on.rim > 0 && least_of(from_rims(middle, on)) < 1.3 { return mixed(roof, result, close); }
+  let at = on.at - middle;
   let iron = mix(vec3f(0.09, 0.088, 0.085), vec3f(0.34, 0.34, 0.33), step(0.45, moved.z));
   let sort = one.x / OFTEN_ON_ROOFS;
   if sort < 0.34 {

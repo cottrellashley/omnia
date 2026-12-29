@@ -8,7 +8,7 @@ import { DRAWN, FILLED, NOISE, STRIPES } from '../../../kit/shaders/pieces.ts';
 import code from './ask.wgsl?raw';
 
 /** What the chip can be asked. The comments of `ask.wgsl` say what each of them answers. */
-export type Asked = 'wall' | 'roof' | 'block' | 'opening' | 'blind' | 'bricks' | 'told';
+export type Asked = 'wall' | 'roof' | 'rim' | 'block' | 'opening' | 'blind' | 'bricks' | 'told';
 
 type Pair = readonly [number, number];
 type Three = readonly [number, number, number];
@@ -29,6 +29,7 @@ export interface Stretch {
   readonly inked: number;
   readonly seed: number;
   readonly sort: string;
+  readonly rim?: number;
   /** Whether what stands out of a wall is drawn by itself. */
   readonly isClose: boolean;
 }
@@ -114,6 +115,7 @@ function numbersOf(stretch: Stretch, across: number, sort: number): ArrayBuffer 
     ...[...middle, ...half, deep, bays, pen, inked],
   ]);
   new Uint32Array(buffer).set([across, stretch.seed, sort], 24);
+  new Float32Array(buffer).set([stretch.rim ?? 0], 27);
   return buffer;
 }
 

@@ -17,6 +17,10 @@ struct OnRoof {
   behind: vec2f,
   // The way to the lamp: along the roof, across it, and up out of it.
   lamp: vec3f,
+  // How deep the roof lies inside a low rim, in metres, or 0. Then the sides of the face where that rim stands, one in each
+  // row: the way into the roof from there, along it and across it, and how far along that way the side lies.
+  rim: f32,
+  sides: mat3x4f,
   // How wide a line of the pen is there, in metres, and how much of the picture is ink and colour, from 0 to 1.
   pen: f32,
   inked: f32,
@@ -140,7 +144,7 @@ fn unit_of(on: OnRoof, is_lid: bool) -> Painted {
 // A water tank: staves of wood in iron hoops, under a lid that comes to a point, on dark legs.
 fn tank_of(on: OnRoof, is_lid: bool, is_leg: bool) -> Painted {
   if is_leg { return Painted(vec3f(0.07, 0.065, 0.065), 0, vec3f(0), 1, 1); }
-  let wood = mix(vec3f(0.27, 0.15, 0.075), vec3f(0.33, 0.21, 0.12), on.own.x);
+  let wood = mix(vec3f(0.2, 0.135, 0.088), vec3f(0.27, 0.2, 0.14), on.own.x);
   if is_lid { return Painted(wood * vec3f(0.72, 0.76, 0.84), 0, vec3f(0), 1, 1); }
   let staves = stripe(on.at.x / 0.2, 0, 0.14, on.pixel.x / 0.2);
   let hoops = stripe(on.at.y / 0.7, 0, 0.09, on.pixel.y / 0.7);

@@ -13,6 +13,8 @@
 
 // How many faces a piece of a shelf has room for.
 override FACES_A_PIECE: u32;
+// What stands on roofs comes out where something of this size does, in metres.
+override SIZE_ON_ROOFS: f32;
 // Whether somebody is so close that the walls show what stands out of them. There is a pipeline for each of the two, so
 // a city seen from further off pays nothing for it.
 override CLOSE: bool;
@@ -57,8 +59,9 @@ struct Drawn {
   // The place on the ground right under this one, as the cover is drawn: as if all ground lay as high as the middle of the
   // picture. Then how far the ground has risen out of the picture from above.
   @location(9) under: vec4f,
-  // The same for a place on the street, a few metres before the foot of a wall.
-  @location(10) before: vec3f,
+  // The same for a place on the street, a few metres before the foot of a wall. Then how far something that stands on a roof
+  // has come out.
+  @location(10) before: vec4f,
 }
 
 @vertex
@@ -73,10 +76,11 @@ fn stand(@builtin(vertex_index) at: u32, @builtin(instance_index) face: u32) -> 
   // The corners go round the face, and a strip of two triangles takes the last two the other way about.
   let which = select(at, 5 - at, at > 1);
   let grown = vec3f(1, 1, come_out(stay, page));
-  let corner = corner_of(face, which);
+  let out = come_out_by_size(SIZE_ON_ROOFS, page);
+  let corner = corner_come_out(face, which, out);
   var corners: array<vec2f, 4>;
   for (var next = 0u; next < 4; next += 1) {
-    let landed = in_picture(standing.foot + page.metre * (standing.axes * (corner_of(face, next) * grown)), eye);
+    let landed = in_picture(standing.foot + page.metre * (standing.axes * (corner_come_out(face, next, out) * grown)), eye);
     corners[next] = in_pixels(landed, eye.pixels);
     if next == which { drawn.at = landed; }
   }
@@ -102,8 +106,9 @@ fn stand(@builtin(vertex_index) at: u32, @builtin(instance_index) face: u32) -> 
     right = axes[0];
     up = axes[1];
   }
-  drawn.edge = vec3f(distance(first, next) / max(part.y - part.x, 0.004), vec2f(right.z, up.z) / max(drawn.faces.z, 0.2));
-  drawn.before = drawn.under.xyz + BEFORE_A_WALL * page.metre * drawn.faces;
+  let whole = distance(first, next) / select(1, max(part.y - part.x, 0.004), is_wall);
+  drawn.edge = vec3f(whole, vec2f(right.z, up.z) / max(drawn.faces.z, 0.2));
+  drawn.before = vec4f(drawn.under.xyz + BEFORE_A_WALL * page.metre * drawn.faces, out);
   drawn.of_whom = vec3u(face, row, page.ball);
   drawn.lamp = vec3f(dot(shade.toward, right), dot(shade.toward, up), dot(shade.toward, drawn.faces));
   if !CLOSE { return drawn; }
@@ -154,7 +159,7 @@ fn fill(drawn: Drawn) -> Filled {
   }
   if eye.lit > 0 && (sort == WALL || sort == BARE_WALL) {
     let falls = exp(-pow(max(drawn.spot.z, 0) / LIGHTS_A_WALL, 2));
-    painted.gives += in_lamplight(painted.colour, falls * lamplight_at(drawn.before, eye) * (1 - painted.glass));
+    painted.gives += in_lamplight(painted.colour, falls * lamplight_at(drawn.before.xyz, eye) * (1 - painted.glass));
   }
   // The rim of a roof is narrow. What counts of it is the edge on its outer side, and that at its foot on the inner one.
   let spot = vec2f(sky_and_lamp(open, painted.lamp), told_edge(drawn.edges, sort == RIM));
@@ -232,9 +237,33 @@ fn roof_there(drawn: Drawn, solid: Solid, dress: Dress, moves: mat2x3f) -> Paint
   on.seed = seed_of(solid);
   on.own = strewn(vec3i(on.seed, 1, 1));
   let is_lid = faces.z > 0.3;
+  if sort == DECK {
+    on.rim = rim_on(drawn.of_whom.x);
+    if on.rim > 0 { on.sides = sides_with_rim(drawn.of_whom.x, axes); }
+  }
   if sort == RIM { return rim_of(on); }
-  if sort == UNIT { return unit_of(on, is_lid); }
+  if sort < UNIT { return with_rim(roof_of(dress.roofing, on), on); }
+  // What stands on a roof comes out of it with its colour, and turns into its own.
   // The legs of a tank are far thinner than any of its sides.
-  if sort == TANK { return tank_of(on, is_lid, drawn.edge.x < 0.4); }
-  return roof_of(dress.roofing, on);
+  var thing: Painted;
+  if sort == UNIT { thing = unit_of(on, is_lid); } else { thing = tank_of(on, is_lid, drawn.edge.x < 0.4); }
+  thing.colour = mix(on.colour, thing.colour, drawn.before.w);
+  return thing;
 }
+
+// The four sides of a flat roof, as `OnRoof` has those with a rim.
+fn sides_with_rim(face: u32, axes: mat2x3f) -> mat3x4f {
+  let first = mat2x3f(side_with_rim(face, 0, axes), side_with_rim(face, 1, axes));
+  let last = mat2x3f(side_with_rim(face, 2, axes), side_with_rim(face, 3, axes));
+  return transpose(mat4x3f(first[0], first[1], last[0], last[1]));
+}
+
+// Which way the roof lies from one of its sides, and how far along that way the side is. One without a rim is far off.
+fn side_with_rim(face: u32, side: u32, axes: mat2x3f) -> vec3f {
+  if !has_rim(face, side) { return vec3f(0, 0, -FAR_OFF); }
+  let begins = corner_of(face, side) * axes;
+  let way = normalize(corner_of(face, (side + 1) % 4) * axes - begins);
+  let left = vec2f(-way.y, way.x);
+  return vec3f(left, dot(left, begins));
+}
+const FAR_OFF = 1000.0;

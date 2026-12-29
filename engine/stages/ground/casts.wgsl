@@ -10,6 +10,8 @@
 
 // How many faces a piece of a shelf has room for.
 override FACES_A_PIECE: u32;
+// What stands on roofs comes out where something of this size does, in metres.
+override SIZE_ON_ROOFS: f32;
 
 @vertex
 fn throw_shadow(@builtin(vertex_index) at: u32, @builtin(instance_index) face: u32) -> @builtin(position) vec4f {
@@ -19,6 +21,7 @@ fn throw_shadow(@builtin(vertex_index) at: u32, @builtin(instance_index) face: u
   if !is_drawn(stay, page) { return vec4f(0); }
   let standing = placed(stay, page);
   // The corners go round the face, and a strip of two triangles takes the last two the other way about.
-  let corner = corner_of(face, select(at, 5 - at, at > 1)) * vec3f(1, 1, come_out(stay, page));
+  let which = select(at, 5 - at, at > 1);
+  let corner = corner_come_out(face, which, come_out_by_size(SIZE_ON_ROOFS, page)) * vec3f(1, 1, come_out(stay, page));
   return drawn_for_lamp(standing.foot + page.metre * (standing.axes * corner), shade);
 }

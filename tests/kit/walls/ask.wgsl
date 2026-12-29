@@ -26,6 +26,8 @@ struct Asked {
   across: u32,
   seed: i32,
   sort: u32,
+  // How deep a level roof lies inside its rim, in metres, or 0.
+  rim: f32,
 }
 
 @group(0) @binding(0) var<uniform> asked: Asked;
@@ -69,7 +71,18 @@ fn wall(@builtin(global_invocation_id) at: vec3u) {
 // A level roof, with all that stands on it. Its axes are those of the wall, and `sort` is one of its own.
 @compute @workgroup_size(8, 8)
 fn roof(@builtin(global_invocation_id) at: vec3u) {
-  let wall = there(at.xy);
+  let on = on_roof(at.xy);
+  write(at, with_rim(roof_of(asked.sort, on), on));
+}
+
+// The rim round a level roof that is all of glass. So a pixel has as much glass as it shows of what lies inside the rim.
+@compute @workgroup_size(8, 8)
+fn rim(@builtin(global_invocation_id) at: vec3u) {
+  write(at, with_rim(Painted(vec3f(0), 1, vec3f(0), 1, 1), on_roof(at.xy)));
+}
+
+fn on_roof(pixel: vec2u) -> OnRoof {
+  let wall = there(pixel);
   var on: OnRoof;
   on.at = wall.at;
   on.pixel = wall.pixel;
@@ -82,7 +95,10 @@ fn roof(@builtin(global_invocation_id) at: vec3u) {
   on.lamp = wall.lamp;
   on.pen = wall.pen;
   on.inked = wall.inked;
-  write(at, roof_of(asked.sort, on));
+  // The roof is as long as the edge of the wall, and as wide as the wall is high.
+  on.rim = asked.rim;
+  on.sides = transpose(mat4x3f(vec3f(1, 0, 0), vec3f(0, 1, 0), vec3f(-1, 0, -asked.edge), vec3f(0, -1, -asked.walls.y)));
+  return on;
 }
 
 // A white block on a black wall, with the shade that it throws there.

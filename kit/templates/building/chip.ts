@@ -17,7 +17,8 @@ import { type Corner, type Face, SORTS_OF_FACE, type Solid } from './solid.ts';
  *   2 bytes    for a wall, how high what stands opposite rises and how far off that is, as `lengthOf` reads them. For a
  *              roof and what stands on it, how much sky it sees from 0 to 255, and 0.
  *   2 bytes    for a wall, where on its edge it begins and ends, from 0 to 255. A gable stands in two pieces, and its
- *              windows go on from one to the next.
+ *              windows go on from one to the next. For a flat roof with a painted rim, along which sides that stands, and how
+ *              high, in steps of 1/32 m. For what stands on a roof, how high the walls under it end, in the same steps.
  *
  * So a building may reach 1,023 m from its place, and stand 1,023 m high.
  */
@@ -34,12 +35,29 @@ export interface OnPage {
 }
 
 export interface ChipFaces {
-  /** The faces that the one angle sees, from the nearest to the eye to the furthest, and then those that it never sees. */
+  /**
+   * The faces of what stands on roofs come before all others, so that somebody who is far off can leave them out: first
+   * those that the one angle never sees, and then those that it sees. After them come the others that it sees, and last the
+   * others that it never does. Each of the four begins with the nearest to the eye and ends with the furthest.
+   */
   readonly bytes: Uint8Array<ArrayBuffer>;
+  /** How many of all of them are seen, and how many are there only for the shadows that they throw. */
   readonly seen: number;
-  /** Those that are never seen are there only for the shadows that they throw. */
   readonly onlyShadows: number;
+  readonly onRoofs: OnRoofs;
 }
+
+/** How many faces what stands on roofs has, and how many of those are seen. */
+export interface OnRoofs {
+  readonly seen: number;
+  readonly all: number;
+}
+
+/**
+ * What stands on roofs comes out where something of this size does, in metres. So nobody pays for it who sees a whole
+ * city, where it would be a pixel or two.
+ */
+export const SIZE_ON_ROOFS = 7.5;
 
 /** A wall shorter than this share of a bay has no room for a window. */
 const ROOM = 0.62;
@@ -104,20 +122,21 @@ function cornerOf(corners: Face['corners'], at: number): Corner {
 class Rows {
   private numbers = new Int16Array(16 * 1024);
   private readonly near: number[] = [];
-  private readonly seen: boolean[] = [];
+  private readonly turns: number[] = [];
 
   add(
-    { sort, corners, edge }: Face,
+    { sort, corners, edge, rim }: Face,
     building: number,
     near: number,
     isSeen: boolean,
     { walls, roof = 0 }: Sight,
-    { floor, bay }: Solid,
+    { floor, bay, height }: Solid,
     edges: ReturnType<typeof lengthsOf>,
   ): void {
     const row = this.near.length;
+    const isOnRoof = sort === 'unit' || sort === 'tank';
     this.near.push(near);
-    this.seen.push(isSeen);
+    this.turns.push(isOnRoof ? (isSeen ? 1 : 0) : isSeen ? 2 : 3);
     if ((row + 1) * 16 > this.numbers.length) {
       const wider = new Int16Array(this.numbers.length * 2);
       wider.set(this.numbers);
@@ -139,6 +158,8 @@ class Rows {
     if (edge === undefined || wall === undefined) {
       bytes[2] = SORTS_OF_FACE.indexOf(sort);
       bytes[4] = roof;
+      if (rim) [bytes[6], bytes[7]] = [rim.sides, Math.round(rim.high / STEP)];
+      if (isOnRoof) this.numbers[16 * row + 15] = Math.round(height / STEP);
       return;
     }
     const { from, length } = edges[edge] as { from: Offset; length: number };
@@ -155,16 +176,25 @@ class Rows {
   }
 
   sorted(): ChipFaces {
-    const { near, seen, numbers } = this;
+    const { near, turns, numbers } = this;
     const count = near.length;
     const order = Uint32Array.from({ length: count }, (_, row) => row);
     order.sort((one, other) => {
-      const first = Number(seen[other]) - Number(seen[one]);
+      const first = (turns[one] as number) - (turns[other] as number);
       return first || (near[other] as number) - (near[one] as number) || one - other;
     });
     const bytes = new Int16Array(16 * count);
     for (const [at, row] of order.entries()) bytes.set(numbers.subarray(16 * row, 16 * row + 16), 16 * at);
-    const inSight = seen.filter(Boolean).length;
-    return { bytes: new Uint8Array(bytes.buffer), seen: inSight, onlyShadows: count - inSight };
+    const [hidden, seen, others] = [0, 1, 2].map((turn) => turns.filter((own) => own === turn).length) as [
+      number,
+      number,
+      number,
+    ];
+    return {
+      bytes: new Uint8Array(bytes.buffer),
+      seen: seen + others,
+      onlyShadows: count - seen - others,
+      onRoofs: { seen, all: hidden + seen },
+    };
   }
 }

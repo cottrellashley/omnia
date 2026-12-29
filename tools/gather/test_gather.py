@@ -505,6 +505,18 @@ class Gathered(unittest.TestCase):
             self.assertGreater(min(shown), 0.3 * max(shown))
             self.assertLess(min(shown), 0.8 * max(shown))
 
+    def test_level_roofs_have_on_them_what_is_usual_over_such_walls(self):
+        region = REGIONS["north-american-city"]
+        self.assertLessEqual(set(region.on_roofs), set(region.walls))
+        kept = {"shape", "look", "material"}
+        styles = [(style["walls"], style["roof"]) for style in self.ground["styles"]]
+        level = [(sort, roof) for sort, roof in styles if roof["look"] == "gravel" and roof["shape"] == "flat"]
+        for sort, roof in level:
+            self.assertEqual({name: told for name, told in roof.items() if name not in kept}, region.on_roofs[sort])
+        for one in styles:
+            self.assertTrue(one in level or set(one[1]) == kept)
+        self.assertTrue(0 < len(level) < len(styles))
+
     def test_each_style_is_told_once(self):
         names = [style["name"] for style in self.ground["styles"]]
         self.assertEqual(sorted(set(names)), names)

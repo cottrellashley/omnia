@@ -115,7 +115,7 @@ The rules stand as code in `kit/shaders/drawn.wgsl`, and their numbers in `kit/l
 
 *The middle of Cusco in Peru, 700 m across, by the same rules as New York. Of the 75,178 buildings on the map there, 39 have a known height. © OpenStreetMap contributors, Overture Maps Foundation.*
 
-Most of the world is known by outlines alone. Heights, roofs, colours and windows then come from the way of building of that place and that time, and from one number for chance that belongs to the building ([D-0171](decisions/0171-what-todays-earth-is-made-from.md)). Where a map has no more than a word for a colour, such as blue, the wall gets a paint, a brick or a glass that people call by that word. A town looks right as a town. A single house in it is a guess.
+Most of the world is known by outlines alone. Heights, roofs, colours and windows then come from the way of building of that place and that time, and from one number for chance that belongs to the building ([D-0171](decisions/0171-what-todays-earth-is-made-from.md)). Where a map has no more than a word for a colour, such as blue, the wall gets a paint, a brick or a glass that people call by that word. No map tells what stands on a flat roof, so in New York that is a guess too: a low wall round it, and here and there the house of a lift, machines, or a water tank on legs ([D-0218](decisions/0218-what-stands-on-a-flat-roof.md)). A town looks right as a town. A single house in it is a guess.
 
 ## A part has three looks
 
