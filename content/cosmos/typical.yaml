@@ -372,7 +372,8 @@ kinds:
     only known: true
     life: { start: -10000 }
     waves: [{ across: 1700, high: 12, form: hills }]
-    covers: [{ cover: soil }, { cover: grass, share: 0.35, across: 25 }, { cover: gravel, share: 0.25, across: 12 }]
+    covers:
+      [{ cover: soil }, { cover: grass, share: 0.35, across: 25 }, { cover: gravel, share: 0.25, across: 12 }]
     stands: [{ sort: tree, apart: 28, on: [grass] }]
   # High mountains, where little but stone holds. Snow lies in their hollows.
   - name: bare rock
