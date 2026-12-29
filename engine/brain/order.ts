@@ -62,7 +62,14 @@ export function* nextTiles<T>(
   // Then the picture itself, as far as a step later still shows it, and the tiles right over it that it is mixed with.
   yield* missing(soon, own, 0);
   yield* missing(soon, own - 1, 0);
+  // On the way in the next level comes for all of a picture at once. So it is asked for before the picture needs it.
+  const next = Math.min(soon.level, later.level);
+  if (next > own) yield* missing(later, next, STEP);
   yield 'pause';
+  // The picture after that comes next as well, where it needs finer ones.
+  const last = ahead.after(3 * STEP);
+  const further = Math.min(later.level, last.level);
+  if (further > own) yield* missing(last, further, 2 * STEP);
   // Then what lies round it, for a drag and for the way out.
   const round = ahead.wider(2);
   yield* missing(round, round.level - 1, 0);
@@ -73,8 +80,7 @@ export function* nextTiles<T>(
   yield 'pause';
   // Then what lies further on.
   yield* missing(later, Math.min(soon.level, later.level), STEP);
-  const last = ahead.after(3 * STEP);
-  yield* missing(last, Math.min(later.level, last.level), 2 * STEP);
+  yield* missing(last, further, 2 * STEP);
 
   /** What is not coming yet of a picture, cut at a level. In a view that stands still, more than one picture is the same. */
   function* missing(picture: Picture<T>, level: number, after: number): Generator<Wanted<T>, void> {

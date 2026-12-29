@@ -1,5 +1,5 @@
-# A small world of lumps of matter, floating in nothing. Each leads down into its samples, and those of water and granite go
-# on to the end of the ruler. The samples are the real ones, which the block uses too. The lumps are made up.
+# A small world of lumps of matter, floating in nothing. Each leads down into its samples, and those of water, granite and a
+# leaf go on to the end of the ruler. The samples are the real ones, which the block uses too. The lumps are made up.
 
 release: matter
 calendar: { name: gregorian, day zero: 1970-01-01 }
@@ -55,4 +55,14 @@ parent: block:samples/table
 place: { point: [-0.1, 0, 0] }
 material: water
 rank: 80
+evidence: [{ source: block:samples/made-up, sure: made up }]
+
+---
+thing: block:samples/leaf
+names: [{ name: Leaf of a plane tree, language: en }]
+life: { start: 1970-01-01 }
+parent: block:samples/table
+place: { point: [0, -0.1, 0] }
+material: leaf
+rank: 75
 evidence: [{ source: block:samples/made-up, sure: made up }]
