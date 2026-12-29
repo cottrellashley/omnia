@@ -254,7 +254,7 @@ What stands in front hides what lies behind it. It goes clear when the eye would
 | Turns the wheel, or pinches | The width changes by equal shares, and glides. Most of the way is done after a fifth of a second, and it ends exactly where the hand asked. From the whole globe on, what lies under the pointer stays under it |
 | Drags | Among the stars the whole picture turns. Round a planet the globe turns. What faces the eye goes with the hand |
 | Clicks on a thing | It gets a ring and its name, and nothing else moves. The first step in then goes to it |
-| Presses "Fly here" | The eye turns to the thing, and flies forward to it within about three to five seconds. It is fast where all is empty and slow at both ends. It arrives over the lit side, with the thing filling about half of the height |
+| Presses "Fly here" | The eye turns to the thing, and flies forward to it within about three to six seconds. From a street it rises first, until the globe comes into view. It is fast where all is empty and slow at both ends. It arrives over the lit side, with the thing filling about half of the height |
 | Does anything on the way but set a new pace | The flight is over, and the person goes on from the very picture that they see |
 
 Round the picture the page draws a ruler for the width, a line of time with its paces, names, and the settings. A click on the ruler is a flight as well.

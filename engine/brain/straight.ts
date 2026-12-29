@@ -7,7 +7,7 @@ import type { Known } from '../plan/known.ts';
 import type { BallAt } from './balls.ts';
 import { backUp, type Fixed, fixedAlong, fromParent } from './fixed.ts';
 import { degreesRound, onceRoundAt } from './gone-round.ts';
-import { aboutElse, keptAfter } from './moves.ts';
+import { aboutElse, keptAfter, zoomTo } from './moves.ts';
 import { widthAt } from './perspective.ts';
 import { atRest } from './rounds.ts';
 import { sidesFor, withLeft } from './showing.ts';
@@ -28,7 +28,7 @@ import {
 } from './vectors.ts';
 import { inCommon } from './ways.ts';
 import { widestOn } from './whole.ts';
-import { comingIn, highOver, inFull, leftSince, softly, whenComingIn } from './widths.ts';
+import { comingIn, highOver, inFull, leftSince, softly, whenComingIn, whenOn } from './widths.ts';
 import { withOwnSample } from './within.ts';
 
 /*
@@ -38,6 +38,9 @@ import { withOwnSample } from './within.ts';
  * further it is from both things, the faster it goes. So it leaves the one gently, and comes to the other gently. Where the
  * one that it leaves stands in the way, it goes round that. And it comes round the other one to the side from which that is
  * well seen.
+ *
+ * From close over a ground the eye rises first, as in any zoom. It turns once it is clear of the ground, and goes on rising
+ * meanwhile. So it stands still at no time.
  *
  * Each picture follows from how much of the time is over, and from where both things are on its date. None follows from the
  * picture before it. So the way is the same however many pictures it has, and time runs on in it.
@@ -58,6 +61,8 @@ export interface StraightFlight {
 /** The way that it goes. */
 export interface Straight {
   readonly from: SetsOff;
+  /** How the eye rises before that, where the flight begins close over a ground. */
+  readonly rises?: Rises;
   /** The turn of the eye to the thing that it flies to, as it is at the start. */
   readonly turn: Quaternion;
   /** The share of the time by which the eye has turned to that, and the one from which on it goes forward. */
@@ -70,7 +75,7 @@ export interface Straight {
   readonly comes: Comes;
 }
 
-/** How the eye stands as a flight sets off. */
+/** How the eye stands as it begins to turn. The date only says how far the ground has turned by then. */
 interface SetsOff {
   /** What the view is about then. */
   readonly thing: Id;
@@ -81,6 +86,17 @@ interface SetsOff {
   readonly far: number;
   /** Whether the eye goes round with the ground of that thing. */
   readonly isWithGround: boolean;
+}
+
+/** How the eye rises straight up from a ground. It gets slower as it is clear of that, and comes to rest further up. */
+export interface Rises {
+  /** By which share of the time and of the way forward it is clear of the ground, and how wide the view is there. */
+  readonly clear: number;
+  readonly share: number;
+  readonly width: number;
+  /** By which share of the time it would come to rest by itself, and which share of the way forward that would be. */
+  readonly rests: number;
+  readonly part: number;
 }
 
 /** How the eye goes away from the first thing. */
@@ -179,17 +195,24 @@ function onTheWay(near: number, both: number): number {
  * Which share of its way forward a flight has gone at a share of its time. The first thing is soon out of the picture, and
  * the other one grows in it at the very end. So the end gets more of the time.
  */
-export function forwardAt({ sets }: Pick<Straight, 'sets'>, time: number): number {
-  return comingIn(gone(sets, 1, time));
+export function forwardAt({ sets, rises }: Forward, time: number): number {
+  const goes = comingIn(gone(sets, 1, time));
+  if (!rises || goes === 1) return goes;
+  return rises.part * comingIn(gone(0, rises.rests, time)) + (1 - rises.part) * goes;
 }
 
+/** What says how a flight goes forward: from when on it does, and how it rises before that. */
+type Forward = Pick<Straight, 'sets' | 'rises'>;
+
 /** The share of its time at which a flight has gone some share of its way forward. */
-export function timeAt({ sets }: Pick<Straight, 'sets'>, forward: number): number {
-  return sets + (1 - sets) * whenComingIn(forward);
+export function timeAt(way: Forward, forward: number): number {
+  const { sets, rises } = way;
+  if (!rises) return sets + (1 - sets) * whenComingIn(forward);
+  return whenOn((time) => forwardAt(way, time), forward);
 }
 
 /** The share of the time by which the eye has let go of the ground that it leaves. After that it may go along with another. */
-export function letsGoAt(way: Pick<Straight, 'sets' | 'leaves'>): number {
+export function letsGoAt(way: Forward & Pick<Straight, 'leaves'>): number {
   return way.leaves ? timeAt(way, way.leaves.over) : 0.5;
 }
 
@@ -251,12 +274,12 @@ export function poseAt(
   time: number,
   leg: 'leaves' | 'comes',
 ): Pose | undefined {
-  const { from, turn, turned: hasTurned, leaves } = straight;
+  const { from, rises: { clear } = { clear: 0 }, turn, turned: hasTurned, leaves } = straight;
   const [here, there] = [from.thing, end.chosen].map((id) => inSpaceAt(known, id, date));
   if (!here || !there) return undefined;
   const way = wayBetween(here, there, date);
   // The ground that it leaves takes the eye along as it sets off, and lets go of it gently.
-  const lets = from.isWithGround ? 1 - softly(gone(0, letsGoAt(straight), time)) : 0;
+  const lets = from.isWithGround ? 1 - softly(gone(clear, letsGoAt(straight), time)) : 0;
   const swing = lets > 0 ? lets * turnedSince(here, from.date, date) : 0;
   const [side, setsOff] = [turned(from.side, axisOf(here), swing), eachTurned(from.eye, axisOf(here), swing)];
   const isLeaving = leg === 'leaves' && leaves !== undefined;
@@ -265,7 +288,7 @@ export function poseAt(
     : coming(straight, end.width, { side, way, thing: there, time, date });
   const toEye = times(farFrom(isLeaving ? here.radius : there.radius, seen.before), seen.direction);
   const toOther = isLeaving ? minus(toEye, way) : toEye;
-  const eye = partlyTurned(setsOff, eyeOn(there, toOther), turn, softly(gone(0, hasTurned, time)));
+  const eye = partlyTurned(setsOff, eyeOn(there, toOther), turn, softly(gone(clear, hasTurned, time)));
   const about = isLeaving ? { thing: from.thing, at: here } : { thing: end.chosen, at: there };
   return { ...about, toEye, width: inFull() * seen.before, eye };
 }
@@ -298,11 +321,12 @@ function leaving(
   { time, side, way, radius }: Moment & { readonly radius: number },
 ): Seen {
   const forward = forwardAt(straight, time);
+  const { share: clear } = straight.rises ?? { share: 0 };
   const both = 2 * beforeEye(lengthOf(way) / 2, radius);
   const first = asNear(beforeEye(straight.from.far, radius), both);
   return {
-    direction: roundBy(side, via, unit(way), softly(gone(0, round, forward))),
-    before: onTheWay(first * (both / first) ** (forward / over), both),
+    direction: roundBy(side, via, unit(way), softly(gone(clear, round, forward))),
+    before: onTheWay(first * (both / first) ** gone(clear, over, forward), both),
   };
 }
 
@@ -376,10 +400,13 @@ export function straightOn(
   before: number,
   now: number,
 ): View | undefined {
-  const { end, straight } = flight;
-  const { leaves, comes } = straight;
+  const { end, from, straight } = flight;
+  const { rises, leaves, comes } = straight;
   const overAt = leaves ? timeAt(straight, leaves.over) : 0;
   if (now <= before) return view;
+  if (rises && now < rises.clear) {
+    return zoomTo(known, view, from * (rises.width / from) ** (forwardAt(straight, now) / rises.share));
+  }
   if (now <= overAt) return posed(view, now, 'leaves');
   const next = before <= overAt ? goneOver() : view;
   if (!next) return undefined;

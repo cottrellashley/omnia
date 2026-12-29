@@ -8,6 +8,7 @@ import type { Known } from '../plan/known.ts';
 import { sideOfArrival, widthOfArrival } from './arrival.ts';
 import type { Fixed } from './fixed.ts';
 import { oftenAt } from './gone-round.ts';
+import { zoomTo } from './moves.ts';
 import { heldAt } from './rounds.ts';
 import { sidesOf } from './showing.ts';
 import { type Stand, seenIn, standOf } from './stand.ts';
@@ -33,14 +34,14 @@ import { degreesOf, turnTo } from './turns.ts';
 import { isPole, lengthOf, minus, outOf, plus, sideOf, times, type Vector } from './vectors.ts';
 import { inCommon } from './ways.ts';
 import { widestOn } from './whole.ts';
-import { highOver, inFull } from './widths.ts';
+import { highOver, inFull, whenComingIn } from './widths.ts';
 
 /*
  * Whether a flight can lead straight to something, and by which way. How it goes there is in `straight.ts`.
  *
- * There is a straight way from anything in space to anything else that lies far enough from it. There is none from close
- * over a ground, and none out to what the first thing lies in. Neither is there one at so fast a pace that a view about
- * something shows it standing still, though it goes round. Two views about two such things show them in different places.
+ * There is a straight way from anything in space, and from any ground, to anything else that lies far enough from it. There
+ * is none out to what the first thing lies in. Neither is there one at so fast a pace that a view about something shows it
+ * standing still, though it goes round. Two views about two such things show them in different places.
  */
 
 const { flight: takes, straight: turns } = limits.pictures;
@@ -60,6 +61,15 @@ const CLEAR = 1.5;
 /** Over a place on a ground the eye is there by a width of so many radii. The picture has all of its perspective there. */
 const OVER_PLACE = 2;
 
+/** It is clear of the ground that it leaves by a width of so many radii. The picture has all of its perspective there too. */
+const CLEAR_OF_GROUND = 1;
+
+/** From there on it rises by so many more doublings of its distance, ever slower, and turns meanwhile. */
+const RISES_ON = 3;
+
+/** The eye goes forward before it has come to rest after its rise: at the latest once so much of that time is over. */
+const NEVER_RESTS = 0.9;
+
 /** The eye comes round a thing over so many doublings of its distance at least, so that it never does so with a jerk. */
 const LEAST_ROUND = 2;
 
@@ -74,8 +84,9 @@ export type DateIn = (view: View, seconds: number) => ExactDate;
  * nothing while a page is not here that says where one of the two things lies.
  */
 export function straightTo(known: Known, view: View, to: Id, dateIn: DateIn): StraightFlight | undefined {
-  const picture = standOf(known, view);
   const [here, there] = [view.chosen, to].map((id) => inSpaceAt(known, id, view.date));
+  const setsOff = here && clearOf(known, view, here);
+  const picture = setsOff && standOf(known, setsOff);
   if (!picture || !here || !there || !isDeep(picture)) return undefined;
   const middle = seenIn(picture, here.way.length - 1);
   if (!middle) return undefined;
@@ -87,17 +98,20 @@ export function straightTo(known: Known, view: View, to: Id, dateIn: DateIn): St
   if (!legs || !goesAsItDoes(here, inCommon(here.way, there.way), picture)) return undefined;
 
   const { out, inward, down } = legs;
-  const doublings = out + inward + down;
+  const up = Math.log2(width / view.width);
+  if (up > 0 && out === 0) return undefined;
+  const doublings = up + out + inward + down;
   const turn = turnTo(eye, eyeOn(there, minus(toEye, way)));
   const turning = turns.turnsInSeconds * Math.sqrt(degreesOf(turn) / 180);
-  const waits = turning * (turns.setsOffAtPercent / 100);
-  const forward = Math.min(
-    takes.atMostSeconds,
-    takes.seconds + (takes.moreSeconds * doublings) / takes.doublings,
-  );
-  const seconds = waits + forward;
-  const [side, line, over] = [unit(toEye), unit(way), out / doublings];
-  const round = Math.min(over, roundIn(degreesBetween(side, line)) / doublings);
+  // It rises as in any flight of so many doublings, and turns from where it is clear of the ground.
+  const part = up > 0 ? up + Math.min(RISES_ON, out / 2) : 0;
+  const rests = up > 0 ? secondsFor(part) : 0;
+  const clear = up > 0 ? rests * whenComingIn(up / part) : 0;
+  const waits = clear + turning * (turns.setsOffAtPercent / 100);
+  const sets = up > 0 ? Math.min(waits, NEVER_RESTS * rests) : waits;
+  const seconds = sets + secondsFor(doublings - part);
+  const [side, line, over] = [unit(toEye), unit(way), (up + out) / doublings];
+  const round = Math.min(over, (up + roundIn(degreesBetween(side, line))) / doublings);
   const planned: Planned = {
     from: {
       thing: view.chosen,
@@ -107,17 +121,42 @@ export function straightTo(known: Known, view: View, to: Id, dateIn: DateIn): St
       far: lengthOf(toEye),
       isWithGround: frame === 'ground',
     },
+    ...(up > 0 && {
+      rises: {
+        clear: clear / seconds,
+        share: up / doublings,
+        width,
+        rests: rests / seconds,
+        part: part / doublings,
+      },
+    }),
     turn,
-    turned: turning / seconds,
-    sets: waits / seconds,
+    turned: (clear + turning) / seconds,
+    sets: sets / seconds,
     doublings,
     ...(out > 0 && { leaves: { round, via: halfWay(side, line, eye[1]), over } }),
   };
   const isOver = arrives.over !== undefined && {
-    over: { width: arrives.over, share: (out + inward) / doublings },
+    over: { width: arrives.over, share: (up + out + inward) / doublings },
   };
   const comes = comingTo(known, view, planned, { to, width: arrives.width, ...isOver }, { seconds, dateIn });
   return comes && { ...comes, seconds, from: view.width };
+}
+
+/** How long a flight takes on a way of so many doublings. */
+function secondsFor(doublings: number): number {
+  return Math.min(takes.atMostSeconds, takes.seconds + (takes.moreSeconds * doublings) / takes.doublings);
+}
+
+/**
+ * The view from which the eye can turn away. That is the view itself in space. Close over a ground it is where the eye is
+ * clear of that, straight up from where it is.
+ */
+function clearOf(known: Known, view: View, { radius }: InSpace): View | undefined {
+  const picture = standOf(known, view);
+  if (!picture || isDeep(picture)) return picture && view;
+  const width = CLEAR_OF_GROUND * radius;
+  return picture.frame === 'ground' && view.width < width ? zoomTo(known, view, width) : undefined;
 }
 
 /**

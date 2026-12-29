@@ -397,9 +397,14 @@ describe.each(CASES)('%s', { timeout: 60_000 }, (_, worldOf) => {
     for (let at = 0; at < 200; at += 1) {
       const { from: view, to, flight } = anyFlight(lots);
       const { from, end, seconds, straight } = flight;
-      // One that leads straight turns first to where it goes.
-      const waits = seconds * (straight?.sets ?? 0);
-      expect(waits).toBeLessThan((turns.turnsInSeconds * turns.setsOffAtPercent) / 100 + 1e-9);
+      // One that leads straight turns first to where it goes. From close over a ground it rises before that.
+      const { sets = 0, rises: { clear, rests } = { clear: 0, rests: 0 } } = straight ?? {};
+      const [waits, rising] = [seconds * sets, seconds * rests];
+      expect(waits - seconds * clear).toBeLessThan(
+        (turns.turnsInSeconds * turns.setsOffAtPercent) / 100 + 1e-9,
+      );
+      expect(rising).toBeLessThan(takes.atMostSeconds + 1e-9);
+      if (rests > 0) expect(waits).toBeLessThan(rising);
       const words = inWords(view, to, 1);
       expect(seconds - waits, words).toBeGreaterThan(takes.seconds - 1e-9);
       expect(seconds - waits, words).toBeLessThan(takes.atMostSeconds + 1e-9);

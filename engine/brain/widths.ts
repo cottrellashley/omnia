@@ -288,10 +288,15 @@ export function comingIn(gone: number): number {
 
 /** The share after which something that comes in like that is so far. It is the inverse of `comingIn`. */
 export function whenComingIn(gone: number): number {
+  return whenOn(comingIn, gone);
+}
+
+/** The share of its time after which something is so far that goes by a curve from 0 to 1, and never back. */
+export function whenOn(curve: (time: number) => number, gone: number): number {
   let [low, high] = [0, 1];
   for (let halved = 0; halved < 54; halved += 1) {
     const middle = (low + high) / 2;
-    if (comingIn(middle) < gone) low = middle;
+    if (curve(middle) < gone) low = middle;
     else high = middle;
   }
   return high;

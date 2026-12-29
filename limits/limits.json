@@ -735,7 +735,7 @@
     },
     "straight": {
       "limit": "A straight flight to something in space",
-      "proposed": "The eye turns to it first. Half of the way round takes 1.5 s, and a smaller turn takes less, by the root of how much smaller it is. The eye goes forward once 75% of that time is over. It comes round a thing by 15 degrees each time that its distance doubles or halves, or faster where the way is too short for that",
+      "proposed": "The eye turns to it first. Half of the way round takes 1.5 s, and a smaller turn takes less, by the root of how much smaller it is. The eye goes forward once 75% of that time is over. It comes round a thing by 15 degrees each time that its distance doubles or halves, or faster where the way is too short for that. From close over a ground it rises before it turns, for as long as any flight that far",
       "turnsInSeconds": 1.5,
       "setsOffAtPercent": 75,
       "degreesADoubling": 15

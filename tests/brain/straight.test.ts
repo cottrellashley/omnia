@@ -9,6 +9,7 @@ import { runTo } from '../../engine/brain/time.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import { aboutAt } from '../oracles/about.ts';
 import { ballOf, placeOnGround } from '../oracles/ground.ts';
+import { zoomed } from '../oracles/moves.ts';
 import { inFull, type Picture, pictureOf } from '../oracles/picture.ts';
 import { lengthOf, middleOf } from '../oracles/pin.ts';
 import { divide, exactly, precise, toNumber } from '../oracles/precise.ts';
@@ -106,15 +107,22 @@ describe.each(CASES)('%s', { timeout: 60_000 }, (_, worldOf) => {
     return (Math.acos(Math.min(1, cosine)) * 180) / Math.PI;
   }
 
+  /** How far apart the middles of two things are, or of the bodies on whose ground they lie. */
+  function apartAt(one: Id, other: Id, date: View['date']): number {
+    return toNumber(lengthOf(subtract(placeIn(one, date), placeIn(other, date))));
+  }
+
+  /** A date from which time can run for a while at every slow pace, and stays in the block. */
+  const withRoom = addSpan(present, spanOf(-10n * 2n * HOUR));
+
   test('one between any two balls that lie far apart leads straight, with time at rest or slow, and never where they whirl', () => {
     const lots = lotsOf(world, 1601n);
     const count = { straight: 0, 'too close together': 0 };
     for (const [one, other] of balls.flatMap((one) => balls.map((other) => [one, other] as const))) {
       if (one === other) continue;
       const { radius } = made(ballOf(world, other, present));
-      const from = { ...arrivedAt(lots, one), date: addSpan(present, spanOf(-10n * 2n * HOUR)) };
-      const apart = toNumber(lengthOf(subtract(placeIn(one, from.date), placeIn(other, from.date))));
-      const isFar = apart > 4.01 * arrival.radii * radius;
+      const from = { ...arrivedAt(lots, one), date: withRoom };
+      const isFar = apartAt(one, other, from.date) > 4.01 * arrival.radii * radius;
       for (const pace of SLOW) {
         const { straight } = made(flightTo(known, { ...from, pace }, { to: other }));
         const words = `at ${JSON.stringify(pace)}, ${inWords(from, other, 0)}`;
@@ -125,26 +133,70 @@ describe.each(CASES)('%s', { timeout: 60_000 }, (_, worldOf) => {
     expect(count.straight).toBeGreaterThan(20);
   });
 
+  /** How many times the width doubles in a second as the eye rises, at the least. Slower than that would look like a stop. */
+  const LEAST_PACE = 0.3;
+
+  test('one from close over a ground rises straight up from it, turns meanwhile, and stands still at no time', () => {
+    const lots = lotsOf(world, 1606n);
+    let count = 0;
+    for (let at = 0; at < 1500 && count < 25; at += 1) {
+      const from: View = { ...lots.viewOfGround(), pace: STILL };
+      const other = lots.oneOf(balls);
+      const [here, there] = [from.chosen, other].map((id) => aboutAt(world, id, from.date));
+      if (from.away || here?.state !== 'there' || there?.state !== 'there' || there.about !== other) continue;
+      const [ground, goal] = [bodyOf(here.about), other].map((id) => ballOf(world, id, from.date));
+      if (!ground || !goal || ground.from || goal.from) continue;
+      const isClose = from.width < 0.09 * ground.radius;
+      const isFar = apartAt(from.chosen, other, from.date) > 60 * Math.max(ground.radius, goal.radius);
+      if (!isClose || !isFar) continue;
+      const flight = made(flightTo(known, from, { to: other }));
+      expect(flight.straight?.rises, inWords(from, other, 0)).toBeDefined();
+      const { rises, leaves } = made(flight.straight);
+      const { clear } = made(rises);
+      let [before, isOver]: [View, boolean] = [from, false];
+      for (const { view, time } of pictures(from, flight)) {
+        const words = `${inWords(from, other, time)}, which goes over at ${made(leaves).over} of the way`;
+        if (time <= clear) {
+          // Up to there it is a zoom like any other.
+          expect(pixelsApart(world, view, zoomed(world, from, view.width)), words).toBeLessThan(JUMP);
+        }
+        isOver ||= view.chosen !== from.chosen;
+        if (!isOver && time > 0.1) {
+          expect(60 * Math.log2(view.width / before.width), words).toBeGreaterThan(LEAST_PACE);
+        }
+        before = view;
+      }
+      expect(isOver, inWords(from, other, 1)).toBe(true);
+      count += 1;
+    }
+    expect(count).toBeGreaterThan(8);
+  });
+
   test('it turns to where it goes, and then has that in the middle of the picture all the way', () => {
     const lots = lotsOf(world, 1602n);
     for (const pace of [...SLOW, STILL, STILL, STILL]) {
       const { from, to, flight } = anyStraight(lots, pace);
-      const { turned, sets } = made(flight.straight);
-      const past = lookingPast(from, to);
-      // Half of the way round takes so long, and less takes less. What is up may turn as well. The eye goes forward before
-      // all of it is done.
-      const long = turned * flight.seconds;
-      expect(long).toBeGreaterThan(turns.turnsInSeconds * Math.sqrt(past / 180) - 1e-6);
-      expect(long).toBeLessThan(turns.turnsInSeconds + 1e-6);
-      expect(sets).toBeCloseTo((turned * turns.setsOffAtPercent) / 100, 9);
-      let before = past;
+      const { turned, sets, rises: { clear, rests } = { clear: 0, rests: 0 } } = made(flight.straight);
+      let past = clear > 0 ? undefined : lookingPast(from, to);
+      let before = past ?? 180;
       for (const { view, time } of pictures(from, flight)) {
+        if (time < clear) continue;
         const words = `at ${JSON.stringify(pace)}, ${inWords(from, to, time)}`;
         const now = lookingPast(view, to);
+        past ??= now;
         if (time < turned) expect(now, words).toBeLessThan(before + 0.5);
         else expect(now, words).toBeLessThan(0.02);
         before = now;
       }
+      // Half of the way round takes so long, and less takes less. What is up may turn as well. The eye goes forward before
+      // all of it is done. After a rise, the first picture may already show a little of the turn.
+      const long = (turned - clear) * flight.seconds;
+      const least = made(past) - (clear > 0 ? 0.5 : 0);
+      expect(long).toBeGreaterThan(turns.turnsInSeconds * Math.sqrt(Math.max(0, least) / 180) - 1e-6);
+      expect(long).toBeLessThan(turns.turnsInSeconds + 1e-6);
+      const goes = clear + ((turned - clear) * turns.setsOffAtPercent) / 100;
+      if (goes < 0.9 * rests || rests === 0) expect(sets).toBeCloseTo(goes, 9);
+      else expect(sets).toBeLessThan(rests);
     }
   });
 
@@ -162,7 +214,7 @@ describe.each(CASES)('%s', { timeout: 60_000 }, (_, worldOf) => {
         return toNumber(lengthOf(subtract(placeIn(id, view.date), eyeOf(picture))));
       };
       let [view, isOver] = [from, !leaves];
-      const first = made(farFrom(from, from.chosen));
+      let first = farFrom(from, from.chosen);
       for (let step = 1; step <= steps; step += 1) {
         const next = made(flownOn(known, flight, view, (step - 1) / steps, step / steps));
         const words = inWords(from, to, step / steps);
@@ -174,7 +226,11 @@ describe.each(CASES)('%s', { timeout: 60_000 }, (_, worldOf) => {
           if (isNow) expect(now, words).toBeLessThanOrEqual(before * slip);
           else expect(now, words).toBeGreaterThanOrEqual(before / slip);
         }
-        if (leaves) expect(farFrom(next, from.chosen) ?? first, words).toBeGreaterThan(first * (1 - 1e-9));
+        const far = farFrom(next, from.chosen);
+        if (leaves && far !== undefined) {
+          first ??= far;
+          expect(far, words).toBeGreaterThan(first * (1 - 1e-9));
+        }
         [view, isOver] = [next, isNow];
       }
       expect(isOver, inWords(from, to, 1)).toBe(true);
