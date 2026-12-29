@@ -63,7 +63,7 @@ test('over a slow line each answer takes a round trip, and all of them share the
     await page.goto(new URL('/omnia/', site.address).href, { waitUntil: 'commit' });
     // 1,000 bytes take 10 ms.
     await page.evaluate(`(${slowInWorker})({ megabitsASecond: 0.8, roundTrip: 100 })`);
-    const told = await page.evaluate(async () => {
+    const { told, tooEarly } = await page.evaluate(async () => {
       const at = performance.now();
       const ask = async (name: string) => {
         const answer = await fetch(`/omnia/?${name}`, { cache: 'reload' });
@@ -75,8 +75,13 @@ test('over a slow line each answer takes a round trip, and all of them share the
         while (!recordOf()) await new Promise((then) => setTimeout(then, 5));
         return { length, took, end: (recordOf() as PerformanceResourceTiming).responseEnd - at };
       };
-      return Promise.all([ask('one'), ask('two')]);
+      const both = Promise.all([ask('one'), ask('two')]);
+      // Whoever looks for one record finds all of them. None may show the time of this machine for an answer still to come.
+      await new Promise((then) => setTimeout(then, 80));
+      const tooEarly = performance.getEntriesByType('resource').length;
+      return { tooEarly, told: await both };
     });
+    expect(tooEarly).toBe(0);
     const [first = Number.NaN, last = Number.NaN] = told.map(({ took }) => took).toSorted((a, b) => a - b);
     const alone = (told[0]?.length ?? 0) / 100;
     expect(alone).toBeGreaterThan(5);

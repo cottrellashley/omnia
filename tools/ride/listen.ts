@@ -79,20 +79,31 @@ export const CHANNEL = 'ride';
 export function slowInWorker({ megabitsASecond, roundTrip, host = 0 }: Line): void {
   const plainFetch = fetch;
   const read = performance.getEntriesByType.bind(performance);
+  const clear = performance.clearResourceTimings.bind(performance);
   const until = (time: number) => new Promise((then) => setTimeout(then, time - performance.now()));
   const hostTakes = () => {
     const even = Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
     return host * Math.exp(0.7 * even);
   };
-  /** When each answer had all come, by its address. The engine learns from that how fast the line is. */
-  const ended = new Map<string, number>();
+  /**
+   * The browser's record of each request, with the time of this line in it. The engine learns from that how fast the line
+   * is. A record only shows once its answer is here. The browser's own is written far earlier than that.
+   */
+  let records: PerformanceResourceTiming[] = [];
+  /** Those of the browser. It keeps 250, so all are taken out each time and wait here for their answer. */
+  const real = new Map<string, PerformanceResourceTiming>();
+  const realOf = (address: string) => {
+    for (const record of read('resource')) real.set(record.name, record as PerformanceResourceTiming);
+    clear();
+    const record = real.get(address);
+    real.delete(address);
+    return record;
+  };
   globalThis.fetch = async (asked, how) => {
     const from = performance.now() + roundTrip + hostTakes();
     const answer = await plainFetch(asked, how);
     const bytes = await answer.arrayBuffer();
-    const record = read('resource').findLast(({ name }) => name === answer.url) as
-      | PerformanceResourceTiming
-      | undefined;
+    const record = realOf(answer.url);
     if (record?.transferSize !== 0) {
       await until(from);
       // The line is shared by all workers, and only one of them holds this lock at a time.
@@ -105,19 +116,19 @@ export function slowInWorker({ megabitsASecond, roundTrip, host = 0 }: Line): vo
       });
     }
     how?.signal?.throwIfAborted();
-    ended.set(answer.url, performance.now());
+    records.push({
+      name: answer.url,
+      responseEnd: performance.now(),
+      transferSize: record?.transferSize ?? bytes.byteLength,
+    } as PerformanceResourceTiming);
     const { status, statusText, headers } = answer;
     const slowed = new Response(status === 204 ? null : bytes, { status, statusText, headers });
     Object.defineProperty(slowed, 'url', { value: answer.url });
     return slowed;
   };
-  performance.getEntriesByType = (kind) => {
-    return read(kind).map((record) => {
-      const responseEnd = ended.get(record.name);
-      if (kind !== 'resource' || responseEnd === undefined) return record;
-      const { name, transferSize } = record as PerformanceResourceTiming;
-      return { name, responseEnd, transferSize } as PerformanceResourceTiming;
-    });
+  performance.getEntriesByType = (kind) => (kind === 'resource' ? [...records] : read(kind));
+  performance.clearResourceTimings = () => {
+    records = [];
   };
 }
 

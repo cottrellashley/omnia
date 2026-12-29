@@ -131,6 +131,11 @@ export async function rideAlong(
     await ride(`Out to ${widthInWords(route.widest)}`, () => zoom(route.widest));
     await ride(`Back in to ${widthInWords(start)}`, () => zoom(start));
     await ride(`In to ${widthInWords(route.narrowest)}`, () => zoom(route.narrowest));
+    const { innermost } = route;
+    if (innermost !== undefined) {
+      await ride(`On in to ${widthInWords(innermost)}`, () => zoom(innermost));
+      await ride(`Back out to ${widthInWords(route.narrowest)}`, () => zoom(route.narrowest));
+    }
     await ride(`Back out to ${widthInWords(start)}`, () => zoom(start));
     for (const date of route.dates) {
       await jump(`To the date ${date}`, () => page.evaluate(writeInPage, ['when', date] as const));
