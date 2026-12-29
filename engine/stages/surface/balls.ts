@@ -1,4 +1,5 @@
 import type { PageName } from '../../../contract/pages.ts';
+import { reachedBy } from '../../../contract/pictures.ts';
 import { NO_PLATE } from '../../../contract/places.ts';
 import { FACES } from '../../../contract/tiles.ts';
 import { airRound, hillsOf, isLiving, numberOfLook } from '../../../kit/looks/looks.ts';
@@ -14,6 +15,7 @@ import type {
   Ball,
   Globe,
   Grid,
+  GroundAtDate,
   LayerSeen,
   LookSeen,
   Plan,
@@ -97,7 +99,7 @@ interface Sheet {
 
 /** The numbers of the balls of one picture. Those that the eye is near to come last, and at the very end the covered ones. */
 export class BallNumbers {
-  readonly balls = new Rows(BALLS, 48);
+  readonly balls = new Rows(BALLS, 60);
   readonly layers = new Rows(4096, 2);
   readonly sheets = new Rows(2048, 80);
   readonly carriers = new Rows(1024, 20);
@@ -187,6 +189,7 @@ export class BallNumbers {
       this.balls.broken(row + 35, (globe?.pictured ?? 1) * (globe?.picture?.come ?? 1));
       this.balls.broken(row + 36, ...sky.turned, ...sky.days, ...sky.strength, sky.mean, clouds * cloudy);
       this.balls.broken(row + 44, ...pressedOf(ball), ball.light ? warmthOf(ball.light.kelvin) : 1);
+      this.balls.broken(row + 48, ...numbersOfDate(globe?.dated));
     }
   }
 
@@ -316,7 +319,15 @@ export class BallNumbers {
       const next = shown.next ? numberOfGrid(shown.next.grid, slotOf) : NOTHING;
       // Half of a blend would show the ground of another date.
       if (now === undefined || next === undefined) return [];
-      return [{ grids: now + next * 2 ** 16, gone: shown.next?.gone ?? 0, coarser, counts }];
+      const { gone = 0, bySpot } = shown.next ?? {};
+      return [
+        {
+          grids: now + next * 2 ** 16,
+          gone: bySpot ? 1 + reachedBy(gone) / 255 : gone,
+          coarser: coarser + (bySpot?.coarser ?? 0) * 2 ** 16,
+          counts,
+        },
+      ];
     });
     const [all, here] = [sumOf(parts), sumOf(held)];
     this.tiles.broken(row, hasLooks ? 1 : here > 0 ? all : 0);
@@ -372,6 +383,13 @@ function cloudsOver({ look, from }: Ball, radius: number): number {
   const air = airRound(look, from);
   const far = Math.min(1, Math.max(0, (1 / radius - CLEAR) / (CLOUDY - CLEAR)));
   return (air?.clouds ?? 0) * far * far * (3 - 2 * far);
+}
+
+/** What the date does to the ground of a picture, in the order in which the shader has it. */
+function numbersOfDate(dated: GroundAtDate | undefined): readonly number[] {
+  if (!dated) return [0, 0, 0, 0, 0, 0, 0, 0, 0];
+  const { lamp, lit, season, evened, ice, sea } = dated;
+  return [...lamp, lit, ...season, evened, ice, sea];
 }
 
 /** The balls that lie in the picture, in the order of the plan. */

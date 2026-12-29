@@ -32,19 +32,40 @@ export interface ShareByDate {
 
 export function sharesByDate(dating: Dating): Reader<readonly ShareByDate[]> {
   const keys = inOrder(record<ShareByDate>({ date: optional(date(dating)), share }));
+  return changing('share', keys, ({ share }) => share);
+}
+
+/** How high something stands, in metres over where it stands in the present, from a date on. It goes as a share does. */
+export interface HeightByDate {
+  readonly date?: DateWithDoubt;
+  readonly metres: number;
+}
+
+export function heightsByDate(dating: Dating): Reader<readonly HeightByDate[]> {
+  const metres = number('a height in metres, from -1000 to 1000', (metres) => Math.abs(metres) <= 1000);
+  const keys = inOrder(record<HeightByDate>({ date: optional(date(dating)), metres }));
+  return changing('height', keys, ({ metres }) => metres);
+}
+
+/** Refuses a list by date that never changes, and an entry in it that says nothing new. */
+function changing<Key>(
+  what: string,
+  keys: Reader<readonly Key[]>,
+  toldIn: (key: Key) => number,
+): Reader<readonly Key[]> {
   return andThen(keys, (keys, given) => {
     if (keys.length < 2) {
       return say(
         given,
-        'One share alone never changes. Give two or more, each with its date, or leave this out.',
+        `One ${what} alone never changes. Give two or more, each with its date, or leave this out.`,
       );
     }
-    const idle = keys.findIndex((key, at) => {
-      const [before, after = key] = [keys[at - 1], keys[at + 1]];
-      return before?.share === key.share && after.share === key.share;
+    const values = keys.map(toldIn);
+    const idle = values.findIndex((value, at) => {
+      return values[at - 1] === value && (values[at + 1] ?? value) === value;
     });
     if (idle < 0) return keys;
-    return say(inside(given, idle), 'The share is the same before this and after it. Take this out.');
+    return say(inside(given, idle), `The ${what} is the same before this and after it. Take this out.`);
   });
 }
 

@@ -168,15 +168,16 @@ function opened(view: View, { release, wayTo, moves }: Known): Reading<Going> | 
  * A glide goes on whatever else is done. A flight goes on where somebody picks a thing or sets a pace, and all else ends it.
  */
 function after(
-  going: Going,
+  visited: Going,
   action: Exclude<Action, { open: View }>,
   { size, aSecond }: During,
   known: Known,
 ): Reading<Going> | undefined {
   const { moves } = known;
+  const { aim, ...going } = visited;
   const { view } = going;
-  if ('pick' in action) return picked(going, action.pick, known);
-  if ('pace' in action) return { value: atPace(going, action.pace, moves) };
+  if ('pick' in action) return picked(visited, action.pick, known);
+  if ('pace' in action) return { value: atPace(visited, action.pace, moves) };
   if ('fly' in action) return setOff(going, action.fly, known);
   if ('choose' in action) {
     const faults = faultsOfChoice(view, action.choose, known);
@@ -187,13 +188,19 @@ function after(
 
   if ('glide' in action) {
     const { glide: more } = action;
-    if ('pace' in more) return { value: atPace(going, more.pace, moves, aSecond) };
+    if ('pace' in more) return { value: atPace(visited, more.pace, moves, aSecond) };
     const here = landed(going, moves);
-    return { value: { ...here, glide: glidingOn(here, more) } };
+    const isFor = 'zoom' in more && aim;
+    return { value: { ...here, ...(isFor && { aim }), glide: glidingOn(here, more) } };
   }
 
   const here = landed(going, moves);
-  if ('zoom' in action) return moved(here, moves.zoomed(here.view, here.view.width * action.zoom));
+  if ('zoom' in action) {
+    const { zoom, at } = action;
+    const width = here.view.width * zoom;
+    const aimed = at && moves.zoomedAt(here.view, width, { at }, size);
+    return moved(here, aimed ? aimed.view : moves.zoomed(here.view, width));
+  }
   if ('turn' in action) return moved(here, moves.turned(here.view, action.turn, size));
   const next = moves.dated(here.view, action.date);
   if (!next) return undefined;
@@ -216,7 +223,7 @@ function faultsOfChoice({ kept: _, ...view }: View, id: Id, { wayTo }: Known): r
 
 /** What is still to go once a hand has asked for more. */
 function glidingOn({ view, glide = {} }: Going, more: Exclude<Glided, { pace: Pace | ByFlow }>): Glide {
-  return 'zoom' in more ? zoomOn(glide, view.width, more.zoom) : turnOn(glide, more.turn);
+  return 'zoom' in more ? zoomOn(glide, view.width, more.zoom, more.at) : turnOn(glide, more.turn);
 }
 
 /** The ring goes round a thing at once. Only where the release is known to have no such thing is it refused. */

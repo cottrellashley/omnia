@@ -226,6 +226,15 @@ function opensAt(steps: readonly StepDown[], at: number): number {
   return (isBlock ? BLOCK : OPENS) * reach;
 }
 
+/**
+ * How far a zoom leads into the first sample and nowhere else. It does not before that begins to show, and it does in full at
+ * half that width.
+ */
+export function ledInto(steps: readonly StepDown[], width: number): number {
+  const opens = opensAt(steps, 0);
+  return softly(goneFrom(opens, opens / 2, width));
+}
+
 function hidesAt(steps: readonly StepDown[], at: number): number {
   return HIDES * (steps[at] as StepDown).reach;
 }

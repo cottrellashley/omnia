@@ -10,7 +10,7 @@ import { layersShown, pictureOn, seenAxes } from './layers.ts';
 import { type BallLooked, looksOn } from './looks.ts';
 import { pastIn } from './past.ts';
 import { depthAt, type Extent, fromMiddle } from './perspective.ts';
-import { goneInto, type Here, picturedOnBall } from './round.ts';
+import { aliveAt, goneInto, type Here, picturedOnBall } from './round.ts';
 import { whirls } from './rounds.ts';
 import { type Halves, inShares, isInPicture, isOrbitInPicture, isSignInPicture } from './shares.ts';
 import type { Stand } from './stand.ts';
@@ -49,7 +49,7 @@ export function ballsCloseBy(
   const ground = lowestOfGround(things, stand, halves);
   const close = things.flatMap((here): BallSeen[] => {
     const gone = goneInto(here);
-    const pictured = pictureOn(here.outside, date) ? picturedOnBall(here) : 0;
+    const pictured = picturedOnBall(here) * cameOver(here, stand, date);
     // An eye that is inside a ball sees nothing of its ground.
     if (!here.ball || gone + pictured === 0 || here.shown === 0 || here.width <= 0) return [];
     const [at, radius] = [inShares(here.at, width), here.ball.radius / width];
@@ -64,6 +64,16 @@ export function ballsCloseBy(
     0,
     IN_DETAIL,
   );
+}
+
+/**
+ * How much there is at a date of the picture of a ball's ground. One that begins or ends while the ball stays comes and
+ * goes softly while time runs.
+ */
+function cameOver({ outside }: Here, { rounds }: Stand, date: ExactDate): number {
+  const map = pictureOn(outside, date);
+  if (!map) return 0;
+  return map.life ? aliveAt(map.life, rounds) : 1;
 }
 
 /**

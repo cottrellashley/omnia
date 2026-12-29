@@ -77,6 +77,7 @@ export function cellsInSight(rule: Rule, eyes: readonly Eye[], seenFrom: number)
   const near: Found[] = [];
   let [lots, from] = [0, seenFrom];
   const sights = sightsFrom(eyes);
+  const tally = tallyOf(tree, near, seenFrom);
   let nests = eyes.map((_, band) => tree.first[band] as Nest);
   for (let level = 0; nests.length > 0; level += 1) {
     const [before, reach] = [near.length, reachOf(tree, level, from)];
@@ -91,8 +92,7 @@ export function cellsInSight(rule: Rule, eyes: readonly Eye[], seenFrom: number)
       }
     }
     if (!hasRoomFor({ cells: near.length, lots })) {
-      const left = leftAt(tree, near, seenFrom);
-      from = seenFrom / Math.sqrt(timesAfter(firstStep((step) => hasRoomFor(left(step)))));
+      from = seenFrom / Math.sqrt(timesAfter(firstStep((step) => hasRoomFor(tally(step)))));
     }
     const reachUnder = reachOf(tree, level + 1, from);
     nests = [];
@@ -102,15 +102,7 @@ export function cellsInSight(rule: Rule, eyes: readonly Eye[], seenFrom: number)
     }
   }
   const all = { cells: near.length, lots };
-  let left: InSight['left'] | undefined;
-  return {
-    near,
-    left: (steps) => {
-      if (steps < 1) return all;
-      left ??= leftAt(tree, near, seenFrom);
-      return left(steps);
-    },
-  };
+  return { near, left: (steps) => (steps < 1 ? all : tally(steps)) };
 }
 
 /**
@@ -173,31 +165,48 @@ export function firstStep(holds: (step: number) => boolean): number {
 }
 
 /**
- * Says how many of these cells and of their lots are left from each step on, where all members have to be ever brighter
- * to be seen. A lot goes out of sight when its greatest member does, and one that the eye stands in never does.
+ * Says how many of some cells and of their lots are left from each step on, where all members have to be ever brighter
+ * to be seen. A lot goes out of sight when its greatest member does, and one that the eye stands in never does. More cells
+ * may come to them from one question to the next, and each of them is looked at once.
  */
-function leftAt({ amounts }: Tree, near: readonly Near[], seenFrom: number): InSight['left'] {
-  const [cells, lots] = [new Uint32Array(STEPS + 1), new Uint32Array(STEPS + 1)];
-  const brightness = amounts.map((amount) => Math.log2(amount));
-  for (const { cell, away } of near) {
-    const least = 2 * Math.log2(away / seenFrom);
-    for (let lot = 0; lot < LOTS; lot += 1) {
-      const over = (brightness[cell.level * LOTS + lot] as number) - least;
-      if (!(over >= 0)) break;
-      const step = Math.min(STEPS, Math.floor(over * PER_DOUBLING));
-      lots[step] = (lots[step] as number) + 1;
-      if (lot === 0) cells[step] = (cells[step] as number) + 1;
+function tallyOf({ brightness }: Tree, near: readonly Near[], seenFrom: number): InSight['left'] {
+  let counted = 0;
+  /** How many go out of sight at each step, and then how many are left from it on. */
+  let [cells, lots] = [NOTHING, NOTHING];
+  let [cellsLeft, lotsLeft] = [NOTHING, NOTHING];
+
+  function countOn(): void {
+    if (counted === 0) [cells, lots] = [new Uint32Array(STEPS + 1), new Uint32Array(STEPS + 1)];
+    for (; counted < near.length; counted += 1) {
+      const { cell, away } = near[counted] as Near;
+      const least = 2 * Math.log2(away / seenFrom);
+      for (let lot = 0; lot < LOTS; lot += 1) {
+        const over = (brightness[cell.level * LOTS + lot] as number) - least;
+        if (!(over >= 0)) break;
+        const step = Math.min(STEPS, Math.floor(over * PER_DOUBLING));
+        lots[step] = (lots[step] as number) + 1;
+        if (lot === 0) cells[step] = (cells[step] as number) + 1;
+      }
     }
+    [cellsLeft, lotsLeft] = [fromEachOn(cells), fromEachOn(lots)];
   }
-  for (const all of [cells, lots]) {
-    for (let step = STEPS - 1; step >= 0; step -= 1) {
-      all[step] = (all[step] as number) + (all[step + 1] as number);
-    }
-  }
+
   return (steps) => {
+    if (counted < near.length) countOn();
     const step = Math.min(STEPS, Math.floor(steps));
-    return { cells: cells[step] as number, lots: lots[step] as number };
+    return { cells: cellsLeft[step] ?? 0, lots: lotsLeft[step] ?? 0 };
   };
+}
+
+const NOTHING = new Uint32Array(0);
+
+/** The sum of each number and of all that come after it. */
+function fromEachOn(all: Uint32Array<ArrayBuffer>): Uint32Array<ArrayBuffer> {
+  const sums = all.slice();
+  for (let at = sums.length - 2; at >= 0; at -= 1) {
+    sums[at] = (sums[at] as number) + (sums[at + 1] as number);
+  }
+  return sums;
 }
 
 /*
@@ -334,6 +343,8 @@ interface Tree {
   readonly firsts: readonly number[];
   /** How many watts the greatest member of each lot of each level gives. It is 0 where there is none. */
   readonly amounts: readonly number[];
+  /** The same as powers of 2. */
+  readonly brightness: readonly number[];
   /** When a picture last showed it. */
   last: number;
 }
@@ -369,7 +380,8 @@ function plant(rule: Rule): Tree {
     });
   });
   const strays = cut.law.sort === 'web' ? FURTHEST * cut.law.voids : 0;
-  return { first, law: cut.law, strays, fall, firsts, amounts, last: now };
+  const brightness = amounts.map(Math.log2);
+  return { first, law: cut.law, strays, fall, firsts, amounts, brightness, last: now };
 }
 
 function nestOf(law: Law, band: number, cells: readonly Cell[]): Nest {
