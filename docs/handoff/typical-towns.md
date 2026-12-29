@@ -13,7 +13,7 @@ The owner wants to go back to any age, stop at any place, and zoom in as in New 
 **It may not go into `main` before two things have happened:**
 
 1. Pull request 221 is in.
-2. The pack of all New York is at its release, or its key does not change. The towns split one function in `kit/templates/building/from-recipe.ts`, and all of that folder counts for the key. The key was the right one, 86cef1ff9fcc6638, when it was last worked out, at 07:39. A test of the packs, in `main` since pull request 214, says whether it still is.
+2. The pack of all New York is at its release, or its key does not change. The towns split one function in `kit/templates/building/from-recipe.ts`, and all of that folder counts for the key. The key was the right one, 86cef1ff9fcc6638, when it was last worked out, at 08:28. A test of the packs, in `main` since pull request 214, says whether it still is.
 
 ## How it works
 
@@ -54,7 +54,7 @@ A plot is built on once the town has come there. Then one house follows another.
 
 - Covers get another name every 25 years where a town is, and all natural covers of that tile with them. If that is too slow while time runs, give the covers of towns pages of their own.
 - Rows of houses in an old town run one way in one quarter and the other way in the next. From 2 km up that looks a little like woven straw.
-- From more than 10 km up a town is not to be seen, because the ground under it has the colour of a field. The design asks for a wash there, with the main roads on it. A cover of its own in the record of the towns, laid over all of a town where the net is too coarse for streets, would be the way.
+- From more than 10 km up a town is not to be seen. The design asks for a wash there, with the main roads on it. A cover cannot do that, because covers come out between 8 and 4 km only. It is a piece of work for the stage that draws a globe (`engine/stages/surface`), which knows nothing of towns yet: where each lay and how far it reached stands on the page of the known ground. Whatever is added there makes every picture of a globe dearer, and `tests/draw/cost.chip.test.ts` holds its weight.
 - The main streets of a town with a grid stick out a little over its edge.
 - Where the net of streets leans, houses take up to a quarter of the width of a street from each side.
 - Yards have grass only in villages and in modern towns of four regions.
@@ -66,6 +66,8 @@ A plot is built on once the town has come there. Then one house follows another.
 - [pages.ts.txt](towns/pages.ts.txt) makes the real pages of a town, times them, reads them back and draws them. It was written before the net of the covers changed its border, so mend it first.
 - [town3d.ts.txt](towns/town3d.ts.txt) puts one town into a small world of its own for the real engine.
 - [read.ts.txt](towns/read.ts.txt) reads the recipe by the contract alone, and says what is wrong with it.
+- [large-stills.ts.txt](towns/large-stills.ts.txt) is `npm run look` for pictures of any size. A town is best judged at 1440 x 900.
+- [time-of-a-page.ts.txt](towns/time-of-a-page.ts.txt) times the houses and the solids of a tile, and [time-of-a-plan.ts.txt](towns/time-of-a-plan.ts.txt) the brain for one picture.
 - [into-recipe.py](towns/into-recipe.py) writes the recipe `typical-towns` from two tables, `houses.csv` and `plans.csv`. They come with the handoff pages about the research, in `docs/handoff/lab/houses`. The changes that a look at the towns asked for stand at the top of the script. Once nobody uses the tables any more, change the recipe by hand and drop the script.
 
 Copy a script to a file with the ending `ts` outside the repository, and call it as its first line says, with `node --disable-warning=ExperimentalWarning`.

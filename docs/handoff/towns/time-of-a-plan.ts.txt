@@ -1,0 +1,28 @@
+// Says how long the brain takes for one picture of a place, once all pages are here.
+// <root> <cooked world> <lon,lat> <day> <across>x<down> <width in metres>..., such as: . cooked/cosmos 12.48,41.89 -687700 1440x900 4200 1000
+import { basename, join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+const [root, world, lies, day, size, ...widths] = process.argv.slice(2) as string[];
+const at = (path: string) => pathToFileURL(`${root}/${path}`).href;
+const [across, down] = size!.split('x').map(Number);
+const { WINDOW } = await import(at('tools/prove/steps.ts'));
+Object.assign(WINDOW, { across, down });
+Object.assign(WINDOW.quality, { across, down });
+const { shelfIn } = await import(at('cook/shelf.ts'));
+const { byDay } = await import(at('tools/prove/by-day.ts'));
+const { openRelease } = await import(at('tools/prove/release.ts'));
+const release = await openRelease(shelfIn(join(world!, 'pages')), basename(resolve(world!)));
+const { view } = await byDay(release, { on: 'block:cosmos/earth', at: lies!.split(',').map(Number), day });
+for (const width of widths) {
+  const own = { ...view, width: Number(width) };
+  const plan: any = await release.planned(own, WINDOW);
+  const pages = plan.stays.flatMap(({ pages }: any) => pages).length;
+  const times: number[] = [];
+  for (let round = 0; round < 300; round += 1) {
+    const from = performance.now();
+    await release.planned({ ...own, width: own.width * (1 + round * 1e-5) }, WINDOW);
+    times.push(performance.now() - from);
+  }
+  times.sort((a, b) => a - b);
+  console.log(width, `${pages} pages of stays, planned in ${times[150]!.toFixed(2)} ms (middle), ${times[270]!.toFixed(2)} ms (9 in 10)`);
+}
