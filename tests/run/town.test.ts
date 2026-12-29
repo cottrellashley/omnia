@@ -190,7 +190,8 @@ describe('the way into a town over a slow line', { timeout: 60_000 }, () => {
     const count = { late: 0, 'taken over': 0, rises: 0 };
     for (let round = 0; round < 12; round += 1) {
       const host = new Host(pages);
-      host.lateOf = () => lots.whole(0, 700);
+      // The houses are asked for a second ahead, so only an answer that takes longer than that comes late.
+      host.lateOf = () => lots.whole(0, 2_000);
       let last: { readonly plan: Plan; readonly now: number } | undefined;
       const visitor: Visitor = new Visitor(host, NAME, {
         first: viewIn(20_000, lots.whole(BUSIEST.from, BUSIEST.to)),

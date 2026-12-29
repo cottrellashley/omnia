@@ -17,6 +17,8 @@
 
 **A place on the ground loses its sign once the picture lies in it.** That begins at the width at which a flight to it ends, and it has gone at half of that. In space a mark keeps its sign, because nothing else shows there that a thing can be entered.
 
+**On a ground close by, a mark is drawn over all that stands there.** Its name is written over the houses, so its ring and its point are too. The eye leans back over a ground, and a house before a place would cut the ring, or hide all of it. What comes before the whole ground, as a moon does, still hides the mark. So does the ball itself, where the place lies behind its edge. For this, nothing that stands on a ball counts as higher than a thousandth of its radius.
+
 **A flight to a ball with rings comes 20 degrees over the side of them that the lamp shines on.** The side counts from the plane of the rings then, and not from the line to the lamp. From below, or from the dark side, rings are hardly seen.
 
 **The steps at the head also name the places on the ground that a zoom in leads into,** the largest first, whether anybody chose them or not. So New York is a step from the first view on, and a click on it goes there. [D-0098](0098-a-town-opens-by-itself.md) says which places these are.
@@ -35,11 +37,12 @@
 
 ## What it changes
 
-`docs/design.md`: "Names". `docs/limits.md`: "Where a flight arrives". In the code: `engine/brain/signs.ts`, `called.ts`, `things.ts`, `round.ts`, `widths.ts`, `rings.ts` and `flight.ts`, `engine/plan/plan.ts`, and `engine/stages/system/numbers.ts`. In the recipes: `content/new-york/town.yaml`.
+`docs/design.md`: "Names". `docs/limits.md`: "Where a flight arrives". In the code: `engine/brain/signs.ts`, `called.ts`, `things.ts`, `round.ts`, `widths.ts`, `rings.ts` and `flight.ts`, `engine/plan/plan.ts`, and `engine/stages/system/numbers.ts` and `marks.wgsl`. In the recipes: `content/new-york/town.yaml`.
 
 ## How it is tested
 
 - `tests/brain/signs.test.ts`: no two rings stand on each other, what is clear of all others stays as it is, and a ring goes without a jump. The places in a town come out where the oracle says, by how large each is, and what was chosen among them goes gently after another click.
+- `tests/draw/system.chip.test.ts`: the ring of a place is whole over the house before it, and goes behind a moon.
 - `tests/brain/called.test.ts`: a name goes with its ring.
 - `tests/brain/flight.test.ts`: a flight to a ball with rings ends over the side of them that is lit.
 - It belongs to gate 11.

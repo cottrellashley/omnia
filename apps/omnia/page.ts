@@ -11,6 +11,7 @@ import { makeFinder } from './find.ts';
 import { makeFoot } from './foot.ts';
 import { followHands } from './hand.ts';
 import { makeNames } from './names.ts';
+import { openNewer } from './newer.ts';
 import { calendarIn, makePanel } from './panel.ts';
 import { makeRuler } from './ruler.ts';
 import { listSources } from './sources.ts';
@@ -84,6 +85,12 @@ const atRest = onceStill(({ view }) => {
   panel.sayAloud();
 });
 
+const standsOpen = openNewer(() => {
+  // A picture that is still coarse has not left its link in the address yet.
+  if (last) address.write(last.view, theme);
+  location.reload();
+});
+
 const names = makeNames(place, act);
 const [ruler, foot, steps] = [makeRuler(act), makeFoot(place, act), makeSteps(act)];
 const finder = makeFinder(place, act);
@@ -147,5 +154,6 @@ function hear(notice: Notice): void {
       shown(notice);
     if (notice.settled !== 'not here yet') nameOnPicture();
     atRest(notice);
+    standsOpen(notice);
   }
 }
