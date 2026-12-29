@@ -7,8 +7,9 @@ import limits from '../../limits/limits.json' with { type: 'json' };
 import type { Known } from '../plan/known.ts';
 import { ballAt } from './balls.ts';
 import { fromMiddle, widthAt } from './perspective.ts';
+import { placesAhead } from './places.ts';
 import { middleOfSubject } from './round.ts';
-import { HAIR, isLeft, isSameEye, released, sidesFor, withLeft, withSides } from './showing.ts';
+import { HAIR, isLeft, isSameEye, isSamePair, released, sidesFor, withLeft, withSides } from './showing.ts';
 import { joinOf, type Stand, seenIn, standOf } from './stand.ts';
 import { ballUnder, isOnGround, lastOf, type Subject, subjectAt, type Way, wayTo } from './tree.ts';
 import { NO_WAY } from './vectors.ts';
@@ -155,23 +156,36 @@ interface Inside {
  * What a zoom into the chosen thing goes to, where that is no ball. It is the ball in its middle, as the ground of that
  * comes in front. In the middle of a system that is the star.
  *
- * In the middle of a galaxy, and of the whole, lies none. There it is what the first view of the release is about, from the
- * first step in on, as long as that lies in the chosen thing and near enough. So whoever watches the whole from its first
- * instant on and then zooms in comes to where the story goes on, and not into empty space. It may not be there yet at the
- * date. The picture is about what stands in for it then. What a click left over makes no difference to how near it is, so
- * that it does not matter either in how many steps somebody comes there.
+ * In the middle of a galaxy, and of the whole, lies none. There a zoom leads home, from the first step in on, as long as
+ * that lies in the chosen thing and near enough. So whoever watches the whole from its first instant on and then zooms in
+ * comes to where the story goes on, and not into empty space. It may not be there yet at the date. The picture is about what
+ * stands in for it then. What a click left over makes no difference to how near it is, so that it does not matter either in
+ * how many steps somebody comes there.
+ *
+ * Whoever comes back from far away to the ball of the first view is led home as well. Only where the eye comes over the same
+ * place on it as the view names already, that place stays.
  */
 export function inside(known: Known, { away: _, ...view }: View): Inside | undefined {
   const { chosen, date } = view;
   const { way = [] } = subjectAt(known, chosen, date) ?? {};
   const thing = way.at(-1);
-  if (!thing || isOnGround(way) || ballAt(thing, date)) return undefined;
+  if (!thing || isOnGround(way)) return undefined;
+  if (ballAt(thing, date)) {
+    const isBack = chosen !== known.release.firstView.chosen || isCloseBy() || comesBack(known, view);
+    const home = isBack ? chosen : homeAt(known, date);
+    return home === chosen ? undefined : { thing: home, width: Number.POSITIVE_INFINITY };
+  }
   const ball = thing.id === chosen ? joinIn(thing) : undefined;
   if (ball) return ball;
-  const { chosen: first } = known.release.firstView;
-  const [own, other] = [wayTo(known, chosen), wayTo(known, first)];
-  const isIn = own && other && first !== chosen && leadsThrough(other, own);
-  return isIn && isNear(known, view, first) ? { thing: first, width: Number.POSITIVE_INFINITY } : undefined;
+  const home = homeAt(known, date);
+  const [own, other] = [wayTo(known, chosen), wayTo(known, home)];
+  const isIn = own && other && home !== chosen && leadsThrough(other, own);
+  return isIn && isNear(known, view, home) ? { thing: home, width: Number.POSITIVE_INFINITY } : undefined;
+
+  /** Whether the ground is in front already, or nobody knows. */
+  function isCloseBy(): boolean {
+    return view.width < (joinOf(known, view) ?? Number.POSITIVE_INFINITY);
+  }
 
   function joinIn(thing: Outside): Inside | undefined {
     const children: readonly Child[] = (thing.inside && known.children(thing.inside)) || [];
@@ -183,6 +197,28 @@ export function inside(known: Known, { away: _, ...view }: View): Inside | undef
     }
     return undefined;
   }
+}
+
+/**
+ * Where the story of a release goes on: at the place on the ground that its first view leads into. While that is not there
+ * at a date, or no page here says so, it is what the first view is about.
+ */
+function homeAt(known: Known, date: ExactDate): Id {
+  const { firstView } = known.release;
+  const own = wayTo(known, firstView.chosen);
+  if (!own || isOnGround(own)) return firstView.chosen;
+  const onIt = placesAhead(known, firstView).ways.filter((way) => way.length === own.length + 1);
+  const [place] = onIt.map(lastOf).sort((one, other) => other.rank - one.rank);
+  return place && isThere(date, place.life) ? place.id : firstView.chosen;
+}
+
+/** Whether an eye that comes in from the stars has the same place under it as the view names already. */
+function comesBack(known: Known, view: View): boolean {
+  const { ground } = view.angles;
+  const join = joinOf(known, view);
+  if (!ground || join === undefined) return false;
+  const there = zoomTo(known, view, join * (1 - 2 ** -53))?.angles.ground;
+  return there !== undefined && isSamePair(ground, there);
 }
 
 /** Whether something lies in the middle of what it is in. */
