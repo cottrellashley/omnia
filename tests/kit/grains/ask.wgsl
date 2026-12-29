@@ -13,6 +13,8 @@ struct Asked {
 @group(0) @binding(3) var brick: texture_3d<f32>;
 @group(0) @binding(4) var ranges: texture_3d<f32>;
 @group(0) @binding(5) var cells: texture_3d<f32>;
+// The looks of land name the maps of the climate. None is asked for here.
+@group(0) @binding(6) var climates: texture_2d_array<f32>;
 
 // So many spots lie side by side, and as many over each other.
 override SIDE: u32;

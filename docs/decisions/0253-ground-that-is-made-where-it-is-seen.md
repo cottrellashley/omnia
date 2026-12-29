@@ -39,6 +39,7 @@
 - What a map shows between two of its pixels is made up, and so are all bends of a coast.
 - On dates with many plates in sight, such as 300 million years ago, a plan takes several times as long as today. No laptop has measured it.
 - Crowds are laid by sort and climate alone. No stream, no slope and no path moves a tree.
+- The rivers that the globe draws are not on made ground.
 
 ## What it changes
 

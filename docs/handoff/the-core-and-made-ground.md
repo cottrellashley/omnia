@@ -26,6 +26,8 @@ All of it goes through one branch, `claude/project-thread-vqwm65`, one pull requ
 4. Made ground beside a described one in one picture. Today a picture that shows any of a described ground has no made one, so New York ends at its rim. `madeGroundsOn` in `engine/brain/made-ground.ts` is the place where that is decided.
 5. A soft change between two levels of heights, for described and for made ground alike. Finer heights come in at once today, and on steep ground they move whatever lies there. `engine/brain/land.ts` chooses the level, and `engine/stages/ground/land.wgsl` reads the heights. Covers and trees come in softly already.
 6. Pictures between 200 km and 12 km wide. There a place without a map of its own shows only the blurred picture of the globe.
+7. Rivers. The globe draws them as lines, and made ground does not know of them, so a river goes away on the way in. What is there (`here.ts`) would have to tell where they run.
+8. The colours of the globe and of made ground. On savanna and steppe the globe is brown and the ground green, and in the Sahara the globe is orange and the ground pale. They have to agree on the way from 8 km to 4 km wide, where the one goes over into the other.
 
 ## How to run and check it
 
