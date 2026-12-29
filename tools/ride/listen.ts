@@ -56,81 +56,8 @@ export interface Gathered {
   readonly said: readonly string[];
 }
 
-/** A line that is slower than the one that the pages really come over. */
-export interface Line {
-  readonly megabitsASecond: number;
-  /** From a question to the first of its answer, in milliseconds. */
-  readonly roundTrip: number;
-  /**
-   * How long the host takes for an answer besides, in milliseconds. That is the middle of many. Each answer takes another
-   * time, and the slowest 5 of 100 take more than three times as long, as at the host of the public page.
-   */
-  readonly host?: number;
-}
-
 /** The name of the channel on which the workers tell the page what they saw. */
 export const CHANNEL = 'ride';
-
-/**
- * Runs in each worker, before anything of ours does, and before `listenInWorker`. What the worker asks for comes as if over
- * such a line: a round trip and the time of the host after it was asked for, and one answer after the other, whichever worker asked. What the
- * browser still has comes at once.
- */
-export function slowInWorker({ megabitsASecond, roundTrip, host = 0 }: Line): void {
-  const plainFetch = fetch;
-  const read = performance.getEntriesByType.bind(performance);
-  const clear = performance.clearResourceTimings.bind(performance);
-  const until = (time: number) => new Promise((then) => setTimeout(then, time - performance.now()));
-  const hostTakes = () => {
-    const even = Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
-    return host * Math.exp(0.7 * even);
-  };
-  /**
-   * The browser's record of each request, with the time of this line in it. The engine learns from that how fast the line
-   * is. A record only shows once its answer is here. The browser's own is written far earlier than that.
-   */
-  let records: PerformanceResourceTiming[] = [];
-  /** Those of the browser. It keeps 250, so all are taken out each time and wait here for their answer. */
-  const real = new Map<string, PerformanceResourceTiming>();
-  const realOf = (address: string) => {
-    for (const record of read('resource')) real.set(record.name, record as PerformanceResourceTiming);
-    clear();
-    const record = real.get(address);
-    real.delete(address);
-    return record;
-  };
-  globalThis.fetch = async (asked, how) => {
-    const from = performance.now() + roundTrip + hostTakes();
-    const answer = await plainFetch(asked, how);
-    const bytes = await answer.arrayBuffer();
-    const record = realOf(answer.url);
-    if (record?.transferSize !== 0) {
-      await until(from);
-      // The line is shared by all workers, and only one of them holds this lock at a time.
-      await navigator.locks.request('the line', async () => {
-        const size = record?.transferSize ?? bytes.byteLength;
-        const end = performance.now() + (8 * size) / (1000 * megabitsASecond);
-        await until(end - 2);
-        // A timer comes a millisecond or two late, which is as long as a small page takes.
-        while (performance.now() < end);
-      });
-    }
-    how?.signal?.throwIfAborted();
-    records.push({
-      name: answer.url,
-      responseEnd: performance.now(),
-      transferSize: record?.transferSize ?? bytes.byteLength,
-    } as PerformanceResourceTiming);
-    const { status, statusText, headers } = answer;
-    const slowed = new Response(status === 204 ? null : bytes, { status, statusText, headers });
-    Object.defineProperty(slowed, 'url', { value: answer.url });
-    return slowed;
-  };
-  performance.getEntriesByType = (kind) => (kind === 'resource' ? [...records] : read(kind));
-  performance.clearResourceTimings = () => {
-    records = [];
-  };
-}
 
 /**
  * Runs in each worker, before anything of ours does. A machine keeps the shaders that it has built, so only the first visit

@@ -1,15 +1,7 @@
 import type { Browser, Page } from 'playwright-core';
 import type { Window } from '../browser/browser.ts';
 import { linkInPage, paceInPage, restInPage, writeInPage, zoomInPage } from './drive.ts';
-import {
-  type Built,
-  CHANNEL,
-  type Gathered,
-  type Line,
-  listenInPage,
-  listenInWorker,
-  slowInWorker,
-} from './listen.ts';
+import { type Built, CHANNEL, type Gathered, listenInPage, listenInWorker } from './listen.ts';
 import { type Route, ZOOM } from './route.ts';
 import { type Jump, jumpOf, type Told, toldOf, widthInWords } from './told.ts';
 import { CATEGORIES } from './trace.ts';
@@ -47,15 +39,13 @@ export interface Way {
   readonly trace?: { readonly into: string; readonly during: string };
   /** Whether every shader is built anew, as on the first visit of somebody whose machine has never seen the page. */
   readonly isFirst?: boolean;
-  /** Has everything come as if over such a line. */
-  readonly line?: Line;
 }
 
 /** Opens the page at an address in a browser, and takes it along the whole route. */
 export async function rideAlong(
   browser: Browser,
   address: string,
-  { route, window = null, trace, isFirst = false, line }: Way,
+  { route, window = null, trace, isFirst = false }: Way,
   say: (line: string) => void,
 ): Promise<Ridden> {
   const context = await browser.newContext({ viewport: window });
@@ -69,13 +59,7 @@ export async function rideAlong(
     await page.addInitScript(listenInPage, CHANNEL);
     // The start of each worker is the only place from which its thread and its chip can be watched.
     const salt = isFirst ? `, ${1 + Math.floor(9999 * Math.random())}` : '';
-    const slow = line ? `(${slowInWorker})(${JSON.stringify(line)});\n` : '';
-    const listener = `${slow}(${listenInWorker})(${JSON.stringify(CHANNEL)}${salt});\n`;
-    await page.route(/\/assets\/worker[^/]*\.js$/, async (asked) => {
-      const response = await asked.fetch();
-      await asked.fulfill({ response, body: listener + (await response.text()) });
-    });
-    if (line) await slowThePage(page, line);
+    await beginWorkersWith(page, `(${listenInWorker})(${JSON.stringify(CHANNEL)}${salt});\n`);
     await page.goto(address, { waitUntil: 'commit' });
     await page.waitForFunction(() => 'ridden' in globalThis);
     const take = () =>
@@ -175,15 +159,24 @@ export async function rideAlong(
   }
 }
 
-/** Has what the page itself asks for come over a slow line: the page, its code and its fonts. Its workers have their own. */
-async function slowThePage(page: Page, { megabitsASecond, roundTrip, host = 0 }: Line): Promise<void> {
+/**
+ * Has each worker of the page run this code before its own. Playwright could do it with less, and then the browser would keep
+ * no file at all, so that whatever the page asks for ahead would come twice.
+ */
+async function beginWorkersWith(page: Page, code: string): Promise<void> {
   const session = await page.context().newCDPSession(page);
-  const throughput = (megabitsASecond * 1e6) / 8;
-  await session.send('Network.enable');
-  await session.send('Network.emulateNetworkConditions', {
-    offline: false,
-    latency: roundTrip + host,
-    downloadThroughput: throughput,
-    uploadThroughput: throughput,
+  session.on('Fetch.requestPaused', async ({ requestId, responseHeaders = [] }) => {
+    const { body, base64Encoded } = await session.send('Fetch.getResponseBody', { requestId });
+    const own = Buffer.from(body, base64Encoded ? 'base64' : 'utf8');
+    await session.send('Fetch.fulfillRequest', {
+      requestId,
+      responseCode: 200,
+      // What comes has another length by now, and is packed no more.
+      responseHeaders: responseHeaders.filter(({ name }) => !/^content-(length|encoding)$/i.test(name)),
+      body: Buffer.concat([Buffer.from(code), own]).toString('base64'),
+    });
+  });
+  await session.send('Fetch.enable', {
+    patterns: [{ urlPattern: '*/assets/worker*.js', requestStage: 'Response' }],
   });
 }

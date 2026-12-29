@@ -14,4 +14,6 @@ A ride over the whole way on the owner's MacBook Pro found three places where th
 
 **The map of all clouds goes to the chip in strips** ([D-0073](../decisions/0073-clouds-of-a-real-sky.md)), 1 MiB of its 36 with each picture.
 
-**The ride goes on through the wall, down to its atoms and back.** Its imitated slow line was wrong, and is mended. It told the engine that each file had come after about a millisecond, so the engine took the line for full and asked for ever less. All numbers over `--line` from before are void. The public page never suffered from that ([D-0216](../decisions/0216-a-host-that-answers-unevenly.md)).
+**The ride goes on through the wall, down to its atoms and back.**
+
+**Over `--line` the ride now has a server of its own, which serves as the host of the public page does.** The line that it imitated before let the browser ask for six files at a time, where the real host takes any number at once. It also told the engine that each file had come after about a millisecond, so the engine took the line for full and asked for ever less. The public page suffered from neither ([D-0216](../decisions/0216-a-host-that-answers-unevenly.md)). On the way in to New York 238 files came, where the public page brings 1,352. All numbers over `--line` from before are void. In every ride the browser now also keeps what it was sent, as it does for a visitor. Before, a file that the page asked for ahead came twice.
