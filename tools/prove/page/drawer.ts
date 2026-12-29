@@ -200,7 +200,7 @@ function written(
     );
   }
   faces.write(first, buildings.faces);
-  solids.write(put.slots[0] as number, buildings.solids);
+  if (buildings.solids.length > 0) solids.write(put.slots[0] as number, buildings.solids);
   const cover = { behind: all, layers };
   return { ...put, stays: { first, pieces, seen, all, onRoofs, high, cover, crowds } };
 }

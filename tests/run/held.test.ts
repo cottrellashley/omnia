@@ -43,10 +43,10 @@ describe('pages with what stands on the ground', () => {
     expect(pages.length).toBeGreaterThan(PLACES.stays + 1);
   });
 
-  function letIn(held: HeldPages, [page, content]: PageAndName): number {
+  function letIn(held: HeldPages, [page, content]: PageAndName, buildings = BUILT): number {
     const wanted = { page, bytes: content.bytes, holds: 'stays' as const };
     const reaches = reachesIn(content.stays);
-    const cooked = { ...content, reaches, buildings: BUILT, cover: [] };
+    const cooked = { ...content, reaches, buildings, cover: [] };
     return held.letIn(page, wanted, cooked as unknown as CookedPage);
   }
 
@@ -71,6 +71,28 @@ describe('pages with what stands on the ground', () => {
     expect(areOnChip(held, chip, pages.slice(0, PLACES.stays + 1)).filter((is) => is)).toHaveLength(
       PLACES.stays,
     );
+  });
+
+  test('a slot reused by cover gets a new table but no write for buildings', () => {
+    const held = new HeldPages('town', { ...PLACES, stays: 1 });
+    const chip = madeUpPools();
+    const written: number[] = [];
+    const solids = {
+      ...chip.pools.solids,
+      write: (slot: number) => {
+        written.push(slot);
+      },
+    };
+    held.onto({ ...chip.pools, solids });
+    const [one, two] = pages as [PageAndName, PageAndName];
+    letIn(held, one);
+    const slot = held.stays(one[0]);
+    expect(written).toEqual([slot]);
+    held.start({ directory: [], pages: [] });
+    letIn(held, two, { ...BUILT, many: 0, seen: 0, high: 0, solids: new Uint8Array(0) });
+    expect(held.stays(two[0])).toBe(slot);
+    expect(areOnChip(held, chip, [two])).toEqual([true]);
+    expect(written).toEqual([slot]);
   });
 
   test('are asked for again where the chip is lost that they stood on', () => {

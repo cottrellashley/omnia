@@ -6,6 +6,7 @@ The owner asked that somebody "must always be looking for how it is slow and it 
 
 ## What works
 
+- **A ground page sends building rows only through the last building or bridge.** A page of trees and roads sends none. [The test of mixed pages](../../tests/kit/building/page.test.ts) keeps every face at the right row. Count the bytes sent separately from file sizes and fixed slots on the chip.
 - **The way down and back comes at 89 to 120 pictures a second** on the owner's MacBook Pro (M4 Pro, a window of 3,600 x 1,926), even beside another program that takes a third of the chip. With time running it is 94 to 120. On the public page, over the owner's line, the first picture comes after 0.3 s and is sharp after 1.1. It is 1.5 and 2.7 s where the browser has to build its shaders first.
 - **Pixels and pictures give way by rules that hold** ([D-0215](../decisions/0215-a-few-pixels-before-the-pictures.md), `engine/run/ease.ts`, and [limits.md](../limits.md), "What gives way").
 - **The first picture waits for little** ([D-0166](../decisions/0166-the-first-picture-waits-for-a-globe-alone.md)): the page asks for all that it rests on in one go, and the browser gets one shader at a time.

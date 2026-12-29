@@ -597,7 +597,7 @@ export class HeldPages implements Room<CookedPage>, Held {
     if (!stand || !this.#onChip) return;
     this.#onChip.stays.write(stand.slot, table);
     this.#onChip.faces.write(stand.first, buildings.faces);
-    this.#onChip.solids.write(stand.slot, buildings.solids);
+    if (buildings.solids.length > 0) this.#onChip.solids.write(stand.slot, buildings.solids);
   }
 
   /** Counts what waits for a chip, as one page has come in and another has gone out for it. */
