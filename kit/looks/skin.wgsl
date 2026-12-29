@@ -24,6 +24,8 @@ struct Spot {
   pixel: f32,
   // How squarely the eye sees it: 1 from straight above, and 0 at the edge of the ball.
   square: f32,
+  // Of a body that gives light, how many times as hot it is as one whose light is white.
+  warmth: f32,
 }
 
 fn matt(colour: vec3f) -> Skin {

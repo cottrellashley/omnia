@@ -54,15 +54,18 @@ function through(
   return first < 0 || second < 0 || first + second > 1 ? undefined : dot(b, over) / area;
 }
 
-/** How long one of a sort is, in metres. */
-function longOf(look: number): number {
-  const { measures } = CROWDS[look] as { readonly measures: readonly number[] };
-  return measures[0] as number;
+/** How long, wide and high one of a sort is, in metres. */
+function measuresOf(look: number): readonly number[] {
+  return (CROWDS[look] as { readonly measures: readonly number[] }).measures;
 }
+
+const longOf = (look: number) => measuresOf(look)[0] as number;
 
 /** What the oracle says that a line meets first: how far off that is. */
 function slowly(stretch: Stretch, look: number, day: number, glance: Glance): number {
   const size = longOf(look);
+  // Nobody reaches further from their place than this, with an arm or a leg out as well.
+  const reach = 2 * measuresOf(look).reduce((sum, one) => sum + one, 0);
   let first = Number.NEGATIVE_INFINITY;
   for (const [at, file] of stretch.files.entries()) {
     const number = numberOfFile(stretch.chance, at, file.many);
@@ -78,6 +81,8 @@ function slowly(stretch: Stretch, look: number, day: number, glance: Glance): nu
       const { faces: shape, high } = closeShapeOf(look, chance) as CloseShape;
       const speed = (stretch.rounds * stretch.long) / DAY;
       if (inside < 0 || much <= 0) continue;
+      const away = less([foot[0], foot[1], foot[2]], glance.at);
+      if (Math.hypot(...cross(away, glance.toEye)) > reach) continue;
       for (const { corners } of posed(shape, high, { behind, speed })) {
         const [one, two, three, four] = corners.map(([x, y, z]): Corner => {
           const on = (axis: 0 | 1 | 2) => {

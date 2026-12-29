@@ -173,6 +173,8 @@ fn meets(thing: Thing, way: vec3f, near: f32, far: f32) -> vec4f {
     let tiles = EVEN / thing.even;
     even = billowing(place * tiles + thing.start, 1 / tiles, away, long);
   }
+  var sheared = Pattern();
+  if (thing.even > 0 && thing.thin > 0) { sheared = round_the_middle(thing, place, out, round, away, long); }
   var sum = vec4f();
   for (var one = thing.first; one < thing.last; one += 1) {
     let matter = matters[one];
@@ -198,6 +200,7 @@ fn meets(thing: Thing, way: vec3f, near: f32, far: f32) -> vec4f {
     // The more it is torn, the more its thick places outweigh the thin ones. The last term keeps the sum of all as it is.
     if (matter.torn > 0) {
       var by = even;
+      if (matter.sort == 1 && matter.high < STIRRED) { by = sheared; }
       if (matter.arms > 0) { by = wound; }
       much *= exp(matter.torn * dot(matter.pattern, by.each) - 0.5 * matter.torn * matter.torn * by.stray);
     }
@@ -233,10 +236,15 @@ fn across_plane(matter: Matter, heights: vec2f) -> f32 {
 
 fn cover(matter: Matter, square: f32) -> f32 {
   if (square < matter.hole * matter.hole || square > 1) { return 0; }
-  if (matter.core == 0) { return matter.all; }
+  // A disc gets lower toward its hole, but its height is told once for all of it. Where it is higher than its hole is wide,
+  // that would be a deep well with upright walls. So such a disc thins out toward its hole.
+  let wide = 1.5 * matter.high;
+  var begins = 1.0;
+  if (matter.hole > 0 && matter.hole < wide) { begins = smoothstep(matter.hole, wide, sqrt(square)); }
+  if (matter.core == 0) { return begins * matter.all; }
   let fall = matter.core * matter.core;
   let near = (1 + fall) / (square + fall);
-  return matter.all * (near * near - 1);
+  return begins * matter.all * (near * near - 1);
 }
 
 fn fullness(matter: Matter, square: f32) -> f32 {
@@ -283,6 +291,18 @@ fn along_arms(thing: Thing, place: vec3f, out: f32, round: f32, away: f32, long:
   let flat = FLAT / exp(out);
   return billowing(vec3f(across, along, flat * place.z) + thing.start, 1 / flat, away, long);
 }
+
+// The billows of a thin disc without arms. What lies further in goes round faster, so every rag is drawn out into a long streak that
+// trails a little. They go round in whole tiles, and are the larger the further out they are, so none is seen twice.
+fn round_the_middle(thing: Thing, place: vec3f, out: f32, round: f32, away: f32, long: f32) -> Pattern {
+  let across = STREAKS * out + round;
+  let flat = FLAT / exp(out);
+  return billowing(vec3f(across, 2 * round, flat * place.z + 0.31 * out) + thing.start, 1 / flat, away, long);
+}
+// A disc that is thicker than this for its radius is stirred up, and its gas lies in clumps.
+const STIRRED = 0.05;
+// So many streaks lie behind each other on the way out to a distance e times as great.
+const STREAKS = 1.5;
 
 // The billows at a place in their cube, which is laid out so large there. `long` is how far a line of sight goes through the
 // matter.

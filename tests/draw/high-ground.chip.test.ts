@@ -1,0 +1,72 @@
+import { resolve } from 'node:path';
+import { PNG } from 'pngjs';
+import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import type { Offset } from '../../contract/plane.ts';
+import type { World } from '../../contract/world.ts';
+import type { Plan } from '../../engine/plan/plan.ts';
+import type { PinnedBrowser } from '../../tools/browser/browser.ts';
+import { cooked } from '../cook/cooked.ts';
+import { type DrawnWorld, openDrawing } from './drawn.ts';
+import { giants } from './giants/giants.ts';
+import { overTown } from './giants/over.ts';
+import { startBrowser } from './kept.ts';
+
+/*
+ * The land of the giants, as high as a high range. A view that says how high its middle lies looks at it from near by. A
+ * view that does not say so has its middle far down inside the land, and shows the very same.
+ */
+
+const PATIENCE = 120_000;
+const WINDOW = { width: 400, height: 300 };
+
+const world = withRaised(giants(), 2000);
+const over = overTown(world);
+
+let browser: PinnedBrowser;
+let town: DrawnWorld;
+beforeAll(async () => {
+  const cooking = cooked(world);
+  browser = await startBrowser(resolve(import.meta.dirname, '../..'));
+  town = await openDrawing(browser, await cooking, WINDOW);
+}, PATIENCE);
+afterAll(() => browser?.close());
+
+/** How light each pixel is, from 0 to 1, row by row from the top. */
+async function pictureOf(plan: Plan): Promise<readonly number[]> {
+  await town.draw(plan);
+  expect(town.faults).toEqual([]);
+  const { data } = PNG.sync.read(await town.page.screenshot());
+  return Array.from({ length: WINDOW.width * WINDOW.height }, (_, nth) => {
+    const [red = 0, green = 0, blue = 0] = data.subarray(4 * nth, 4 * nth + 3);
+    return (0.3 * red + 0.55 * green + 0.15 * blue) / 255;
+  });
+}
+
+describe('land that lies 2 km high', { timeout: PATIENCE }, () => {
+  test.each([1500, 300, 30])(
+    'looks the same in a view %i m wide that knows nothing of its height',
+    async (width) => {
+      // The northern shore of the river.
+      const place: Offset = [-1924, -1558];
+      const told = await pictureOf(town.planOf(over.told(place, width, over.high(place))));
+      const untold = await pictureOf(town.planOf(over.untold(place, width)));
+      const differ = told.filter((light, nth) => Math.abs(light - (untold[nth] ?? 0)) > 0.03).length;
+      expect(differ / told.length).toBeLessThan(0.01);
+      // It is no empty picture: water and land lie in it.
+      expect(Math.max(...told) - Math.min(...told)).toBeGreaterThan(0.1);
+    },
+  );
+});
+
+/** The same world with its ground so many metres higher, and all that stands on it. */
+function withRaised({ things, parts, ...world }: World, by: number): World {
+  return {
+    ...world,
+    things,
+    parts: parts.map((part) => {
+      if (part.kind !== 'ground' || !part.heights) return part;
+      const { apart, rows } = part.heights;
+      return { ...part, heights: { apart, rows: rows.map((row) => row.map((high) => high + by)) } };
+    }),
+  };
+}

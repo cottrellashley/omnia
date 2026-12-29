@@ -1,0 +1,14 @@
+// cook-with-pack.ts <tree> <tar.gz of a pack> <folder for the worlds>: cooks the universe as the build does, with a pack from the disk.
+import { mkdirSync, readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
+const [tree = '', packed = '', into = ''] = process.argv.slice(2);
+const { cookWorlds } = await import(`${tree}/tools/build/worlds.ts`);
+const from = performance.now();
+const say = (line: string) => process.stdout.write(`${((performance.now() - from) / 1000).toFixed(0)} s ${line}\n`);
+const fetching = async (address: string) => {
+  say(`asked for ${address}`);
+  return new Uint8Array(gunzipSync(readFileSync(packed), { maxOutputLength: 4e9 }));
+};
+mkdirSync(into, { recursive: true });
+const { there } = await cookWorlds(tree, into, ['content/cosmos'], say, fetching);
+say(`done ${JSON.stringify([...there])}`);

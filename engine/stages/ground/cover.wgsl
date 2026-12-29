@@ -81,7 +81,7 @@ fn lay(@builtin(vertex_index) corner: u32, @builtin(instance_index) at: u32) -> 
   let ends = corner_of(row, 1);
   let long = length(ends - starts);
   let ahead = (ends - starts) / long;
-  let wide = f32(row.z & 0xfff) / 16;
+  let wide = f32(row.z & 0xfff) * 2 * step_of(row);
   piece.stretch = vec4f(long, wide, f32(row.z >> 12) / 16, f32(row.w >> 13) / 16);
   let reach = wide / 2 + outside_of(piece.look) + SOFT * piece.pixel;
   let share = vec2f(vec2u(corner, corner >> 1) & vec2u(1));
@@ -126,7 +126,12 @@ fn is_stretch(row: vec4u) -> bool {
 fn corner_of(row: vec4u, which: u32) -> vec2f {
   let both = row[which];
   let steps = vec2i(i32(both << 16), i32(both)) >> vec2u(16);
-  return vec2f(steps) * exp2(f32((row.w >> 10) & 7) - 5);
+  return vec2f(steps) * step_of(row);
+}
+
+// How long a step of a corner is, in metres.
+fn step_of(row: vec4u) -> f32 {
+  return exp2(f32((row.w >> 10) & 7) - 5);
 }
 
 fn outside_of(look: u32) -> f32 {
@@ -157,9 +162,10 @@ fn come_in(sunk: f32, is_lowest: bool) -> f32 {
 fn put(piece: Piece, place: vec2f, stay: Stay, which: u32) -> Piece {
   let page = pages[which];
   let standing = placed(stay, page);
-  // The stay stands on its ground. Here it is laid on the flat one, which falls away to every side as the ball does.
+  // The stay stands on its ground. Here it is laid on the flat one, which falls away to every side as the ball does. The
+  // higher that lies, the further all its places lie from each other.
   let high = patterns[which].higher - height_of(stay, page);
-  let far = place * page.metre;
+  let far = place * page.metre * (1 + high / page.radius);
   let point = standing.foot + standing.axes * vec3f(far, high - dot(far, far) / (2 * page.radius));
   var put = piece;
   put.place = place;

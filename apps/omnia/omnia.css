@@ -642,6 +642,12 @@
   display: block;
   visibility: hidden;
 }
+/* This one stands first in its row. So nothing moves as it goes, and what goes on at the date has its room. */
+@media (min-width: 961px) {
+  .omnia #time #flow[hidden] {
+    display: none;
+  }
+}
 
 /* What a hand is on, and what holds now. */
 /* While a mark shows its name, those beside it stand back. */
