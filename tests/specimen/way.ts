@@ -44,7 +44,7 @@ const { values: asked, positionals } = parseArgs({
     beat: { type: 'string', default: '0' },
     /** How many pixels each picture has. */
     window: { type: 'string', default: '640x360' },
-    into: { type: 'string', default: 'way' },
+    into: { type: 'string', default: 'film/way' },
   },
 });
 

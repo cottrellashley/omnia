@@ -32,7 +32,7 @@ A cover of the ground, a layer of a ball or a look of a wall names its material,
 
 ```
 npm run way -- water --state frozen
-npm run way -- rock --from 1e-4 --to 1e-8 --each 2 --into way/rock
+npm run way -- rock --from 1e-4 --to 1e-8 --each 2 --into film/way/rock
 npm run way -- brick --faces=0,-1,0 --from 0.3
 npm test -- tests/kit/looks tests/specimen tests/cook/content-of-matter.test.ts tests/content/made-of.test.ts
 ```
