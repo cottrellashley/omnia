@@ -19,6 +19,7 @@ import { type Cooked, coarser, cooked } from '../cook/cooked.ts';
 import { aboutAt } from '../oracles/about.ts';
 import { draggedBy, type Hand } from '../oracles/hand.ts';
 import { clicked, dated, zoomed } from '../oracles/moves.ts';
+import { namesIn } from '../oracles/names.ts';
 import { pictureOf } from '../oracles/picture.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
 import { Host, pagesOn } from './host.ts';
@@ -230,6 +231,43 @@ describe.each(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
     expect(
       host.asked.filter(({ key }) => key === keyOf({ address: { release, holds: 'root' } })),
     ).toHaveLength(1);
+  });
+
+  test('whoever looks for a name gets the index then and no sooner, once, and the picture stays as it is', () => {
+    const host = new Host(pages);
+    const visitor = new Visitor(host, release);
+    visitor.untilSettled();
+    const index = keyOf({ address: { release, holds: 'names', piece: 0 } });
+    const asksForIndex = () => host.asked.filter(({ key }) => key === index).length;
+    expect(asksForIndex()).toBe(0);
+    const { shown } = visitor;
+    const names = [...new Set(namesIn(world).map(({ name }) => name))];
+    expect(names.length).toBeGreaterThan(3);
+    for (const find of names) visitor.act({ find });
+    visitor.act({ find: 'nobody at all' });
+    visitor.untilSettled();
+    const answers = visitor.found.map(({ typed, found }) => [
+      typed,
+      found.some(({ name }) => name === typed),
+    ]);
+    expect(answers).toEqual([...names.map((name) => [name, true]), ['nobody at all', false]]);
+    expect([asksForIndex(), visitor.shown?.view]).toEqual([1, shown?.view]);
+    // It is at hand now, so the answer comes with the next picture.
+    visitor.act({ find: '' });
+    visitor.goOn(20);
+    expect(visitor.found.at(-1)?.typed).toBe('');
+    expect(new Set(visitor.found.at(-1)?.found.map(({ name }) => name))).toEqual(new Set(names));
+    expect(asksForIndex()).toBe(1);
+  });
+
+  test('where nothing has a name, a search finds nothing and does not wait for ever', () => {
+    const index = keyOf({ address: { release, holds: 'names', piece: 0 } });
+    const nameless = new Map([...pages].filter(([key]) => key !== index));
+    expect(nameless.size).toBe(pages.size - 1);
+    const visitor = new Visitor(new Host(nameless), release);
+    visitor.act({ find: 'moon' });
+    visitor.untilSettled();
+    expect(visitor.found).toEqual([{ found: [], typed: 'moon', number: 1 }]);
   });
 
   test('the first tiles of a link are asked for after two answers in a row, and the root is in the first', () => {

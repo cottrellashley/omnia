@@ -1,10 +1,10 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import type { Theme } from '../../contract/theme.ts';
 import type { Settled, Shown } from '../../engine/act/notices.ts';
 import type { Held, Pools } from '../../engine/draw/draw.ts';
 import { Slots } from '../../engine/gpu/slots.ts';
 import type { Plan } from '../../engine/plan/plan.ts';
 import type { Screen } from '../../engine/run/screen.ts';
+import type { Painted } from '../../engine/shared/theme.ts';
 import { coarser, cooked } from '../cook/cooked.ts';
 import { tinyWorld } from '../worlds/worlds.ts';
 import { Host, pagesOn } from './host.ts';
@@ -47,7 +47,7 @@ class MadeUpScreen implements Screen {
 
   prepareForSample(): void {}
 
-  draw(_: Plan, __: Held, ___: Theme, follows = false): void {
+  draw(_: Plan, __: Held, ___: Painted, follows = false): void {
     this.drawn += 1;
     this.leansBack = this.isTakingOver && follows;
     if (this.hasMore) this.#shown += 1;

@@ -1,13 +1,13 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import type { Theme } from '../../contract/theme.ts';
 import { type Pace, STILL } from '../../contract/time/pace.ts';
 import type { View, Window } from '../../contract/view.ts';
-import type { Action } from '../../engine/act/actions.ts';
+import type { Move } from '../../engine/act/actions.ts';
 import type { Notice, Refused, Shown } from '../../engine/act/notices.ts';
 import type { Asked, Opening, ToEngine } from '../../engine/act/threads.ts';
 import type { Held, Parts } from '../../engine/run/parts.ts';
 import { runEngine } from '../../engine/run/run.ts';
 import { nextVisit, type Visit } from '../../engine/run/visit.ts';
+import type { Painted } from '../../engine/shared/theme.ts';
 import { randomWholes } from '../random.ts';
 import { wayTo } from '../worlds/way.ts';
 import { tinyWorld } from '../worlds/worlds.ts';
@@ -33,8 +33,8 @@ interface MadeUp {
   readonly moved: [isMoving: boolean, hasJumped: boolean][];
   /** And where the flight ends that was under way then. */
   readonly ends: (View | undefined)[];
-  /** What was to be drawn, with its window and its theme. */
-  readonly drawn: { readonly view: View; readonly window: Window; readonly theme: Theme }[];
+  /** What was to be drawn, with its window and what it was painted in. */
+  readonly drawn: { readonly view: View; readonly window: Window; readonly painted: Painted }[];
   /** What the browser reported as errors. */
   readonly reported: unknown[];
   says(...messages: readonly ToEngine[]): void;
@@ -74,9 +74,9 @@ function start({ opening = {}, parts = {}, show = () => 'all', ...waits }: Setti
   };
   const oracles = partsOn(ONE, {
     ...waits,
-    show(view, window, theme) {
-      drawn.push({ view, window, theme });
-      return show(view, window, theme);
+    show(view, window, painted) {
+      drawn.push({ view, window, painted });
+      return show(view, window, painted);
     },
   });
   // The release is not here at first, so whoever gives it has to be asked each time.
@@ -195,17 +195,55 @@ describe('the engine', () => {
     expect(engine.drawn.at(-1)?.window).toEqual({ across: 1024, down: 768, quality, beat: 0 });
   });
 
-  test('draws the same view once more in another theme, and changes nothing else', () => {
+  test('goes over into another theme within half a second, and changes nothing else', () => {
     const engine = start({ opening: { theme: 'sunbeam' } });
     engine.refresh();
-    expect(engine.drawn).toMatchObject([{ view: FIRST, theme: 'sunbeam' }]);
+    expect(engine.drawn).toMatchObject([{ view: FIRST, painted: 'sunbeam' }]);
     engine.says({ theme: 'nocturne' });
-    expect(engine.refresh(5)).toMatchObject([{ view: FIRST, settled: 'yes', done: [] }]);
-    expect(engine.drawn.slice(1)).toMatchObject([{ view: FIRST, theme: 'nocturne' }]);
+    const told = shownIn(engine.refresh(60));
+    const drawn = engine.drawn.slice(1);
+    expect([31, 32]).toContain(drawn.length);
+    expect(drawn.every(({ view }) => view === engine.drawn[0]?.view)).toBe(true);
+    expect(drawn[15]?.painted).toMatchObject([{ theme: 'sunbeam' }, { theme: 'nocturne' }]);
+    expect(drawn.at(-1)?.painted).toBe('nocturne');
+    expect(told.map(({ settled }) => settled)).toEqual([
+      ...Array(drawn.length - 1).fill('on its way'),
+      'yes',
+    ]);
+    for (const notice of told) expect(notice).toMatchObject({ view: FIRST, done: [] });
     expect(engine.moved.slice(1).every(([isMoving]) => !isMoving)).toBe(true);
     // The theme that stands already is no news.
     engine.says({ theme: 'nocturne' });
     expect(engine.refresh(5)).toEqual([]);
+  });
+
+  test('shows another theme in the very next picture to whoever wants nothing to move by itself', () => {
+    const engine = start({ opening: { isStill: true } });
+    engine.refresh();
+    engine.says({ theme: 'diorama' });
+    expect(engine.refresh(5)).toMatchObject([{ view: FIRST, settled: 'yes' }]);
+    expect(engine.drawn.at(-1)?.painted).toBe('diorama');
+  });
+
+  test('keeps the old theme until the chip can draw the new one', () => {
+    let canPaint = false;
+    const engine = start({
+      parts: {
+        get canPaint() {
+          return canPaint;
+        },
+      },
+    });
+    engine.refresh();
+    engine.says({ theme: 'diorama' });
+    engine.refresh(100);
+    expect(engine.drawn.at(-1)?.painted).toEqual([
+      { theme: 'ink', counts: 1 },
+      { theme: 'diorama', counts: 0 },
+    ]);
+    canPaint = true;
+    engine.refresh(32);
+    expect(engine.drawn.at(-1)?.painted).toBe('diorama');
   });
 
   test('on a slow chip, draws what moves with fewer pixels, and with all of them once it stands', () => {
@@ -397,6 +435,27 @@ describe('the engine', () => {
     expect(engine.refresh()).toMatchObject([{ names: named({ ...FIRST, width: FIRST.width / 2 }) }]);
   });
 
+  test('answers whoever looks for a name beside the pictures, which go on as if nobody had asked', () => {
+    const names = [{ name: 'The moon' }] as never;
+    let isHere = false;
+    const engine = start({ parts: { found: (typed) => (isHere || typed === '' ? names : undefined) } });
+    engine.refresh(20);
+    const before = engine.drawn.length;
+    engine.says({ action: { find: 'moon' }, number: 1 }, { action: { find: '' }, number: 2 });
+    // What can be said at once does not wait for what cannot.
+    expect(engine.refresh(5)).toEqual([{ found: names, typed: '', number: 2 }]);
+    isHere = true;
+    expect(engine.refresh(5)).toEqual([{ found: names, typed: 'moon', number: 1 }]);
+    expect(engine.drawn).toHaveLength(before);
+    // It ends no flight, as whatever else a person does would.
+    engine.says({ action: { fly: { width: FIRST.width / 1000 } }, number: 3 });
+    engine.refresh(5);
+    engine.says({ action: { find: 'moon' }, number: 4 });
+    engine.refresh(600);
+    const last = shownIn(engine.heard).at(-1);
+    expect((last?.view.width ?? 0) / (FIRST.width / 1000)).toBeCloseTo(1, 6);
+  });
+
   test('says of a wrong action what is wrong with it, and that is all that changes', () => {
     const engine = start();
     engine.refresh();
@@ -578,7 +637,7 @@ test('a session that was written down ends in the same views when its actions ar
   const things = ONE.things.map(({ id }) => id);
   const paces = [STILL, A_DAY, { days: -400, nanoseconds: 0 }, { days: 36_500_000, nanoseconds: 0 }];
   const engine = start({ way: 4 });
-  const asked = new Map<number, Action>();
+  const asked = new Map<number, Move>();
   for (let number = 1; number <= 200; number += 1) {
     const action = [
       { zoom: 2 ** (6 * share() - 3) },
@@ -592,7 +651,7 @@ test('a session that was written down ends in the same views when its actions ar
       { pick: things[whole(0, things.length)] ?? HOME },
       { fly: { to: things[whole(0, things.length)] ?? HOME } },
       { fly: { width: 10 ** (5 + 9 * share()) } },
-    ][whole(0, 11)] as Action;
+    ][whole(0, 11)] as Move;
     asked.set(number, action);
     engine.says({ action, number });
     engine.refresh(whole(0, 12));
@@ -604,7 +663,7 @@ test('a session that was written down ends in the same views when its actions ar
   let visit: Visit = { picture: 0, touched: 0, waits: [] };
   const shown = shownIn(engine.heard);
   for (const { picture, view, quality, done } of shown) {
-    const again: Asked[] = done.map((number) => ({ number, action: asked.get(number) as Action }));
+    const again = done.map((number): Asked<Move> => ({ number, action: asked.get(number) as Move }));
     const time = { aSecond: quality.pictures, passed: picture - visit.picture };
     visit = nextVisit(visit, { asked: again, size: quality, ...time }, known).visit;
     expect(visit.view).toEqual(view);

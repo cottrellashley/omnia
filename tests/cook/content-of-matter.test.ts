@@ -49,6 +49,8 @@ test.each([
   'wood',
   'earth',
   'turf',
+  'rubber',
+  'glass-fibre',
 ])('%s has a picture or a labelled diagram at every width down to the end of the ruler', (name) => {
   const { block } = matter;
   const shown = samplesFor(block, `block:samples/${name}` as Id).toSorted(

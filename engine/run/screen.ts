@@ -1,6 +1,5 @@
 import type { PageName } from '../../contract/pages.ts';
 import type { OpenSpecimen } from '../../contract/specimen-page.ts';
-import type { Theme } from '../../contract/theme.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import type { Size } from '../act/threads.ts';
 import { buildDrawing, type Held, type Pools } from '../draw/draw.ts';
@@ -10,6 +9,7 @@ import { unlessLost } from '../gpu/keep.ts';
 import type { PictureTimes } from '../gpu/timers.ts';
 import type { Plan } from '../plan/plan.ts';
 import { BYTES_A_PIXEL, shownAs } from '../shared/picture.ts';
+import type { Painted } from '../shared/theme.ts';
 import { makeEase } from './ease.ts';
 import { PLACES } from './held.ts';
 import type { Often } from './loop.ts';
@@ -25,13 +25,15 @@ export interface Screen {
   /** Told of a picture that came late while something moved. */
   late(): void;
   /** Draws a plan in a theme. The page shows it at the end of this turn. `follows` is for one of many, as time or a view moves. */
-  draw(plan: Plan, held: Held, theme: Theme, follows?: boolean): void;
+  draw(plan: Plan, held: Held, painted: Painted, follows?: boolean): void;
   /** Whether the last picture took something over from the one before. At rest it has to be drawn anew. */
   readonly leansBack: boolean;
   /** How the last picture goes on moving on the beat, or nothing where all of it stands still. */
   readonly loops?: Loops | undefined;
   /** Whether all is built that a plan asks for. Once it is, a picture that lacked something has to be drawn anew. */
   canDraw(plan: Plan): boolean;
+  /** Whether all is built that the themes of the last picture ask for. Without a word on it, all is. */
+  readonly canPaint?: boolean;
   /** Told of each sample of matter that a picture may soon come to. What draws it is built only then, and once. */
   prepareForSample(page: PageName, specimen: OpenSpecimen): void;
   /** Whether the last picture had all that its looks are made of, such as clouds. */
@@ -84,6 +86,9 @@ export async function openScreen(chip: Chip, canvas: HTMLCanvasElement | Offscre
     },
     late: () => ease.late(performance.now()),
     canDraw: drawing.canDraw,
+    get canPaint() {
+      return drawing.canPaint;
+    },
     prepareForSample(page, specimen) {
       if (prepared.has(page)) return;
       prepared.add(page);
@@ -101,12 +106,12 @@ export async function openScreen(chip: Chip, canvas: HTMLCanvasElement | Offscre
     get leansBack() {
       return drawing.leansBack;
     },
-    draw(plan, held, theme, follows = false) {
+    draw(plan, held, painted, follows = false) {
       const { across, down } = plan.window;
       // A canvas is wiped when it is given a size. The picture that follows fills it again before anybody sees that.
       if (canvas.width !== across) canvas.width = across;
       if (canvas.height !== down) canvas.height = down;
-      drawing.draw(plan, held, context.getCurrentTexture(), theme, follows);
+      drawing.draw(plan, held, context.getCurrentTexture(), painted, follows);
       const { quality } = plan.window;
       const pixels = quality.across * quality.down;
       const counts = follows && last.isUnderWay;

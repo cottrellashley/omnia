@@ -1,5 +1,6 @@
 import type {
   Entries,
+  NameEntry,
   Piece,
   RootEntry,
   ThingEntry,
@@ -99,12 +100,16 @@ const HEAVIEST_STAYS = STAYS_A_PAGE * STAY_BYTES + MOST_BYTES_OF_FACES;
 /** For so many seconds it is known when a tile came, however many others keep on coming out in its place. */
 const KNOWN_LATE = 8 * COMES_OUT;
 
+/** What an index of names says in which nothing has any. */
+const NO_NAMES: Piece<NameEntry, string> = { entries: [], further: [] };
+
 /** What a page of the directory says, or that nothing lies at an address. Then that address stands beside it. */
 type Said = { readonly nothingAt?: PageAddress } & (
   | { readonly thing: ThingEntry | 'none' }
   | { readonly tiles: readonly TileEntry[] }
   | { readonly lives: LivesEntry | 'none' }
   | { readonly material: readonly WayDown[] }
+  | { readonly names: Piece<NameEntry, string> }
   | { readonly other: readonly Entries[keyof Entries][] }
 );
 
@@ -522,6 +527,7 @@ export class HeldPages implements Room<CookedPage>, Held {
     // Where the cook writes no page for some tiles, each looks like the tile over it. An empty page says so.
     else if (address.holds === 'tiles') this.#hold(address, { tiles: [], nothingAt }, NOTHING);
     else if (address.holds === 'lives') this.#hold(address, { lives: 'none', nothingAt }, NOTHING);
+    else if (address.holds === 'names') this.#hold(address, { names: NO_NAMES, nothingAt }, NOTHING);
     else this.#hold(address, { other: [], nothingAt }, NOTHING);
     return true;
   }
@@ -549,7 +555,10 @@ export class HeldPages implements Room<CookedPage>, Held {
       if (lives) this.#hold(address, { lives }, bytes);
     } else if (holds === 'tiles') this.#hold(address, { tiles: entries as readonly TileEntry[] }, bytes);
     else if (holds === 'material') this.#hold(address, { material: entries as readonly WayDown[] }, bytes);
-    else this.#hold(address, { other: entries }, bytes);
+    else if (holds === 'names') {
+      const [names = NO_NAMES] = entries as readonly Piece<NameEntry, string>[];
+      this.#hold(address, { names }, bytes);
+    } else this.#hold(address, { other: entries }, bytes);
   }
 
   #hold(directory: PageAddress, said: Said, bytes: number): void {
@@ -614,6 +623,10 @@ export class HeldPages implements Room<CookedPage>, Held {
       material: (part) => {
         const page = said({ holds: 'material', part });
         return page && 'material' in page ? page.material : undefined;
+      },
+      names: (piece) => {
+        const page = said({ holds: 'names', piece });
+        return page && 'names' in page ? page.names : undefined;
       },
       isHeld: (page) => [this.#tiles, this.#pictures, this.#specimens].some((pool) => pool.has(page)),
       late: this.#late,
