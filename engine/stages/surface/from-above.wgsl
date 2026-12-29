@@ -29,6 +29,13 @@ struct FromAbove {
   lines: vec2f,
   // How large its own pixels are there, in radii of the ball.
   mapped: f32,
+  // What of it changes with the date, in the four numbers that `contract/ground-by-date.ts` explains, each from 0 to 1. Then
+  // what follows from them: the light that its lamps give, how pale its water is over a floor that shines through, and how
+  // much of the ground lies under snow or ice.
+  dated: vec4f,
+  gives: vec3f,
+  shoal: f32,
+  buried: f32,
 }
 
 // What the picture of a ball says of a spot. A ball without one has no sheet for it, and then nothing shows.
@@ -43,11 +50,12 @@ fn picture_at(ball: u32, spot: Ground, toward: vec3f, square: f32, pixel: f32) -
   return seen;
 }
 
-// The same with what is finer than its own pixels.
+// The same with what is finer than its own pixels. Snow and ice bury that as well.
 fn grained(seen: FromAbove, grain: vec4f) -> FromAbove {
   var finer = seen;
-  finer.leans += grain.xyz;
-  finer.colour *= max(1 + grain.w, 0.2);
+  let shows = 1 - seen.buried;
+  finer.leans += shows * grain.xyz;
+  finer.colour *= max(1 + shows * grain.w, 0.2);
   return finer;
 }
 
@@ -87,7 +95,8 @@ fn in_ink(ground: Skin, seen: FromAbove, living: f32) -> Skin {
   let river = seen.lines.x * land;
   let road = seen.lines.y;
   let ink = seen.ink * (1 - road);
-  let near = near_shore(-seen.off / max(1, short / 720));
+  // A wash is paler over shallows as well as beside a shore.
+  let near = max(near_shore(-seen.off / max(1, short / 720)), seen.shoal * (1 - river));
   let water = select(ground.colour, mix(DEEP, LIGHT, 0.3 + 0.6 * near), ground.gloss > 0.5);
   let dry = mix(seen.colour, land_in_ink(seen.colour), living);
   var colour = mix(water, mix(dry, water, river), land);
@@ -108,7 +117,7 @@ fn from_above(which: u32, under: Under, pictured: f32, steeper: f32, pen: f32) -
   for (var next = 0u; next < 4; next += 1) {
     let part = tiles[at - 1].parts[next];
     if part.counts <= 0 { break; }
-    add_part(&sum, part, level - part.coarser, over_tile(place, first, part.coarser), under, pen);
+    add_part(&sum, part, level, place, first, under, pen);
   }
   if sum.share <= 0 { return sum; }
   // As if what is here were all of it. Its share alone says that there is more to come.
@@ -120,38 +129,85 @@ fn from_above(which: u32, under: Under, pictured: f32, steeper: f32, pen: f32) -
   sum.rises *= all;
   sum.lines *= all;
   sum.mapped *= all;
+  sum.dated *= all;
   sum.share *= pictured;
   let cube = under.on.cube;
   sum.leans = steeper * way_up(sum.rises / sqrt(1 + cube.place.yx * cube.place.yx), under.own, cube);
   return sum;
 }
 
+// How the ground was before each spot of it came to its usual look (`contract/pictures.ts`).
+struct Before {
+  // The slot of its tile, counted from 1. This is 0 where the ground has its usual look on all dates.
+  slot: u32,
+  // The number that the date has reached, as a share of 255.
+  reached: f32,
+  // Where the place lies on that tile, and where on the one of the usual look, in pixels of each from its lower left.
+  at: vec2f,
+  seen_from: vec2f,
+  // How large a pixel of the usual look is, in pixels of that tile.
+  finer: f32,
+}
+
 // Adds one of the things that a tile is drawn from. While that goes over into another picture of the same ground, it is a
-// share of each.
-fn add_part(sum: ptr<function, FromAbove>, part: Part, level: u32, place: OnTile, under: Under, pen: f32) {
+// share of each. Where each spot goes over by itself, the usual look is drawn, and at each spot what is left of the ground
+// before.
+fn add_part(
+  sum: ptr<function, FromAbove>,
+  part: Part,
+  level: u32,
+  on: OnTile,
+  first: vec2u,
+  under: Under,
+  pen: f32,
+) {
   let grids = vec2u(part.grids & 0xffff, part.grids >> 16);
-  let next = select(0.0, part.gone, grids.y >= FIRST_SLOT);
-  if next < 1 && grids.x >= FIRST_SLOT {
-    add_tile(sum, grids.x - FIRST_SLOT, level, place, part.counts * (1 - next), under, pen);
+  let coarser = part.coarser & 0xffff;
+  let place = over_tile(on, first, coarser);
+  var before = Before();
+  if part.gone >= 1 && grids.x >= FIRST_SLOT {
+    let further = part.coarser >> 16;
+    let there = over_tile(on, first, coarser + further);
+    before = Before(grids.x - FIRST_SLOT + 1, part.gone - 1, within_tile(there), within_tile(place), 1 / f32(1u << further));
   }
-  if next > 0 { add_tile(sum, grids.y - FIRST_SLOT, level, place, part.counts * next, under, pen); }
+  let next = select(0.0, min(part.gone, 1), grids.y >= FIRST_SLOT);
+  for (var turn = 0u; turn < 2; turn += 1) {
+    let grid = select(grids.x, grids.y, turn == 1);
+    let counts = part.counts * select(1 - next, next, turn == 1);
+    if grid < FIRST_SLOT || counts <= 0 { continue; }
+    add_tile(sum, grid - FIRST_SLOT, level - coarser, place, counts, under, pen, before);
+  }
+}
+
+// Where a place lies on its tile, in pixels from the lower left.
+fn within_tile(place: OnTile) -> vec2f {
+  return vec2f(place.pixel) + place.share;
 }
 
 // Adds what a tile tells of one pixel. From afar a pixel sees many of those of the coarsest tile, and shows what they come
 // to: a square of them is looked at, no further apart than two. Else a small globe would glitter as it turns.
-fn add_tile(sum: ptr<function, FromAbove>, slot: u32, level: u32, place: OnTile, counts: f32, under: Under, pen: f32) {
+fn add_tile(
+  sum: ptr<function, FromAbove>,
+  slot: u32,
+  level: u32,
+  place: OnTile,
+  counts: f32,
+  under: Under,
+  pen: f32,
+  before: Before,
+) {
   let wide = QUARTER / TILE_PIXELS / f32(1u << level);
   let sees = under.pixel / wide;
   let looks = clamp(ceil(sees / 2), 1, MOST_LOOKS);
   if looks <= 1 {
-    add_spot(sum, slot, wide, place, counts, under, 1, pen);
+    add_spot(sum, slot, wide, place, counts, under, 1, pen, before);
     return;
   }
   let each = counts / (looks * looks);
   for (var up = 0.5; up < looks; up += 1) {
     for (var right = 0.5; right < looks; right += 1) {
       let aside = (vec2f(right, up) / looks - 0.5) * sees;
-      add_spot(sum, slot, wide, moved(place, aside), each, under, looks, pen);
+      add_spot(sum, slot, wide, moved(place, aside), each, under, looks, pen, before);
     }
   }
 }
@@ -174,26 +230,32 @@ fn add_spot(
   under: Under,
   looks: f32,
   pen: f32,
+  before: Before,
 ) {
   let layer = slot / (PICTURES_ACROSS * PICTURES_ACROSS);
-  let in_layer = slot % (PICTURES_ACROSS * PICTURES_ACROSS);
-  let corner = vec2f(vec2u(in_layer % PICTURES_ACROSS, in_layer / PICTURES_ACROSS)) * (TILE_PIXELS + 2 * GUTTER);
-  let start = corner + GUTTER;
+  let start = start_of(slot);
   // The rows run from the top down. The second texture has half as many pixels, and each spot has the same place in both.
-  let within = vec2f(place.pixel) + place.share;
+  let within = within_tile(place);
   let pixel = start + vec2f(within.x, TILE_PIXELS - within.y);
   let size = (TILE_PIXELS + 2 * GUTTER) * f32(PICTURES_ACROSS);
+  let shore = shore_on(slot, place);
+  var spot = OfSpot(textureSampleLevel(pictures, round_again, pixel / size, layer, 0).rgb, off_shore(shore, wide, under));
+  // How much of the ground before is left at this spot.
+  var left = 0.0;
+  if before.slot > 0 {
+    let old = before.at + (within - before.seen_from) * before.finer;
+    left = add_before(&spot, before, old, wide / before.finer, under);
+  }
   (*sum).share += counts;
-  (*sum).colour += counts * textureSampleLevel(pictures, round_again, pixel / size, layer, 0).rgb;
-
-  let four = four_round(place, 256);
-  let shore = steps_in(textureGather(3, pictures, by_itself, (start + vec2f(four.first) + 1) / size, layer), four.share) / STEPS_A_PIXEL;
-  // Along the way to the shore a pixel is as long as the ground lies aslant there.
-  let off = shore.x * wide / (under.pixel * aslant(shore.yz, under));
+  (*sum).colour += counts * spot.colour;
+  let off = spot.off;
   (*sum).mapped += counts * wide;
   (*sum).land += counts * saturate(0.5 + looks * off);
   (*sum).ink += counts * shore_line(off, pen);
   (*sum).off += counts * off;
+  // From afar a pixel is so wide that no shore needs care, and the strip round a tile has no room for it.
+  let dry_or_wet = select(past_shore(pixel, shore), pixel, looks > 1);
+  (*sum).dated += counts * textureSampleLevel(by_date, round_again, dry_or_wet / size, layer, 0);
   // Small rises are told more finely than great ones.
   let roots = (textureSampleLevel(grounds, round_again, pixel / size, layer, 0).xy * 255 - 128) / 127;
   (*sum).rises += counts * roots * abs(roots);
@@ -222,7 +284,62 @@ fn add_spot(
       textureGather(3, grounds, by_itself, round, layer, vec2i(1, 1)),
     ), wider.share);
   }
-  (*sum).lines += counts * vec2f(river_line(long * off_line.x, pen), road_line(long * off_line.y, pen));
+  // A road comes with what the ground looks like now.
+  let lines = vec2f(river_line(long * off_line.x, pen), (1 - left) * road_line(long * off_line.y, pen));
+  (*sum).lines += counts * lines;
+}
+
+// What a picture says of the ground at one spot: its colour, and how far the shore is, in pixels.
+struct OfSpot {
+  colour: vec3f,
+  off: f32,
+}
+
+// Where a tile begins in its layer of the textures.
+fn start_of(slot: u32) -> vec2f {
+  let in_layer = slot % (PICTURES_ACROSS * PICTURES_ACROSS);
+  let corner = vec2f(vec2u(in_layer % PICTURES_ACROSS, in_layer / PICTURES_ACROSS)) * (TILE_PIXELS + 2 * GUTTER);
+  return corner + GUTTER;
+}
+
+// How far inside the land a place on a tile lies, in pixels of the tile, and how fast that grows to the right and up.
+fn shore_on(slot: u32, place: OnTile) -> vec3f {
+  let layer = slot / (PICTURES_ACROSS * PICTURES_ACROSS);
+  let size = (TILE_PIXELS + 2 * GUTTER) * f32(PICTURES_ACROSS);
+  let four = four_round(place, 256);
+  let round = (start_of(slot) + vec2f(four.first) + 1) / size;
+  return steps_in(textureGather(3, pictures, by_itself, round, layer), four.share) / STEPS_A_PIXEL;
+}
+
+// The same in pixels of the picture. `wide`: how large a pixel of the tile is, in radii.
+fn off_shore(shore: vec3f, wide: f32, under: Under) -> f32 {
+  // Along the way to the shore a pixel is as long as the ground lies aslant there.
+  return shore.x * wide / (under.pixel * aslant(shore.yz, under));
+}
+
+// The last number that a spot can begin to change at, and how many go by while it does, as in `contract/pictures.ts`.
+const LAST_CHANGE = 247.0;
+const NUMBERS_OF_CHANGE = 8.0;
+
+// Lays over a spot what is left of the ground before, and gives how much that is. `there`: where the spot lies on the tile of
+// that ground, in pixels from its lower left, and `wide`: how large such a pixel is.
+fn add_before(spot: ptr<function, OfSpot>, before: Before, there: vec2f, wide: f32, under: Under) -> f32 {
+  let slot = before.slot - 1;
+  let layer = slot / (PICTURES_ACROSS * PICTURES_ACROSS);
+  let size = (TILE_PIXELS + 2 * GUTTER) * f32(PICTURES_ACROSS);
+  let at = (start_of(slot) + vec2f(there.x, TILE_PIXELS - there.y)) / size;
+  // How much its own shore counts, and when the spot goes over.
+  let told = textureSampleLevel(grounds, round_again, at, layer, 0).zw;
+  let left = 1 - saturate((before.reached * 255 - min(told.y * 255, LAST_CHANGE)) / NUMBERS_OF_CHANGE);
+  if left <= 0 { return 0; }
+  let colour = textureSampleLevel(pictures, round_again, at, layer, 0).rgb;
+  (*spot).colour = mix((*spot).colour, colour, left);
+  let shore = left * told.x;
+  if shore > 0 {
+    let place = OnTile(vec2i(0), vec2i(floor(there)), fract(there));
+    (*spot).off = mix((*spot).off, off_shore(shore_on(slot, place), wide, under), shore);
+  }
+  return left;
 }
 
 // How many steps of the second texture the largest distance to a line is that it can tell.

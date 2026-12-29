@@ -5,6 +5,7 @@ import type { Plan } from '../plan/plan.ts';
 import { seenIn } from '../shared/theme.ts';
 import { areWallsClose } from '../stages/ground/buildings.ts';
 import { reachOfCover } from '../stages/ground/cover.ts';
+import { hasLaterLook } from '../stages/surface/surface.ts';
 
 /*
  * What a plan asks for beside what draws a globe from space. Each of these has shaders of its own, which are built behind
@@ -34,6 +35,11 @@ export function asksForSpace({ strewn, points }: Plan): boolean {
 /** Rings round a planet. */
 export function asksForRings({ rings = [] }: Plan): boolean {
   return rings.length > 0;
+}
+
+/** A body, or a layer on one, with a look that the first picture does without. */
+export function asksForAllLooks(plan: Plan): boolean {
+  return hasLaterLook(plan);
 }
 
 /**

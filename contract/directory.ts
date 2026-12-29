@@ -1,7 +1,7 @@
 import type { Happening } from './happenings.ts';
 import type { LivesEntry } from './lives.ts';
 import type { Id } from './names.ts';
-import type { Cut, CutStart, Outside } from './outside.ts';
+import type { BySpot, Cut, CutStart, Outside } from './outside.ts';
 import { count, type PageAddress, type PageLink, pageName } from './pages.ts';
 import { NO_PLATE } from './places.ts';
 import {
@@ -182,7 +182,11 @@ const isTrue: Reader<true> = (given) => {
   return given.value === true ? true : refuse(given, 'Give true, or leave it out.');
 };
 
-const start = { from: exactDate, blends: optional(isTrue) };
+const start = {
+  from: exactDate,
+  blends: optional(isTrue),
+  bySpot: optional(record<BySpot>({ since: exactDate, coarser: optional(count) })),
+};
 
 export const tileEntry: Reader<TileEntry> = andThen(
   record<TileEntry>({

@@ -1,7 +1,7 @@
 # D-0131: Who is drawn by itself, and which pages that takes
 
 - Date: 28 December 2026
-- Status: accepted. Every number here is a proposal that no laptop has measured
+- Status: accepted. Every number here is a proposal that no laptop has measured. [D-0224](0224-what-stands-on-a-ground-comes-early.md) changes what is asked for ahead
 - Decided by: the agent that builds change 0018
 - Raised by: change 0018. [D-0130](0130-what-stands-on-the-ground.md) says how all that stands on the ground is cut into pages, and leaves it to the brain which of them a picture needs
 - Changed by: [D-0191](0191-houses-come-out-from-the-middle.md). Where a picture would take more than 192 pages, the smallest things are left out sooner toward its edge than in its middle
@@ -18,7 +18,7 @@
 
 **Asked for ahead, in this order.**
 
-1. The pictures of now and of 150 ms on.
+1. The pictures of now, of 150 ms on and of 1.2 s on ([D-0224](0224-what-stands-on-a-ground-comes-early.md)).
 2. The picture of 300 ms on, one that is twice as wide, and the pages of the directory for one that is half as wide.
 3. While time stands still, the pages before and after the date, the nearest first. Each lies no further off than it serves. While time runs, the pictures of 1 and 2 seconds on.
 
