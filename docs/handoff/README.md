@@ -87,11 +87,11 @@ The contract in `contract/` holds the words that all of these share. A test keep
 
 | Scale | State |
 |---|---|
-| The whole universe, the web of galaxies, our galaxy, the stars near the Sun | Works, at any date from the Big Bang on, with the first light, the dark ages and the first stars. Stars lie by rule |
+| The whole universe, the web of galaxies, our galaxy, the stars near the Sun | Works, at any date from the Big Bang on, with the first light, the dark ages and the first stars. The 5,061 stars that an eye sees from the Earth are the real ones, and all others lie by rule |
 | The Solar System | Works, from the cloud that it came from to today, with true places from 1800 to 2050, 21 moons, and flights during which time runs on |
 | The Earth from space | Works at any date: its birth, the great impact, drifting lands, ice ages, and the satellite picture of today with seasons and lights by night |
 | The satellite view, where space hands over to the ground | Works by day in all five themes. The light of a camera goes over into the theme between 1,911 and 637 km |
-| Any other place on the Earth | Its ground comes out from 12 km wide on, at any date, with hills, shores, ice and the plants of its age. The visitor's own machine makes it by rule. Towns and fields are still missing |
+| Any other place on the Earth | Its ground comes out from 12 km wide on, at any date, with hills, shores, ice and the plants of its age, and with fields, lanes, villages and towns wherever people lived. The visitor's own machine makes it by rule. Rivers, snow in winter and high mountains are still missing |
 | New York | Works for the middle of the city, 13 km wide: 125,644 buildings, trees, streets, bridges, landmarks, cars, boats and people, by day and by night, today and before the town. Its years since 1624 are made and not yet on the public page |
 | One object, its wall, its material | Works for every wall, roof and street. Brick, stone, concrete, sand and some others lead down to their atoms |
 | The way there and back | The wheel alone leads from the whole universe to an atom. Any step can be opened by a link |
@@ -143,7 +143,7 @@ These stand until the owner says otherwise. The numbers lead to the owner's word
 | The page may not open for somebody whose browser has kept the answer "there is no such file" for its code under `/assets/`. That happens after a step back to an older version. The pages of a world are asked for again in such a case | Not mended. Emptying the store of the browser helps |
 | Two places on the way into matter are too quick: at 1 mm, and from 1.6 to 1 nm | [The joins](../handovers.md) |
 | The last cap of ice goes in one picture, 655 million years ago | [The joins](../handovers.md) |
-| The test `tests/draw/cost.chip.test.ts` fails from time to time on a busy machine of GitHub, though nothing got heavier | Since pull request 212 the globe is lighter there, so it has more room. Raise no mark |
+| The test `tests/draw/cost.chip.test.ts` fails from time to time on a busy machine of GitHub, though nothing got heavier | The globe takes a quarter less work since pull request 235, so the test has room again. If it comes back, look for what got heavier, and raise no mark |
 
 ## How the work goes
 

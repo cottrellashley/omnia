@@ -14,8 +14,9 @@ const PALE_MOSS = vec3f(0.205, 0.22, 0.1);
 const FERN = vec3f(0.1, 0.15, 0.06);
 const OLD_FERN = vec3f(0.215, 0.148, 0.09);
 const BARK = vec3f(0.112, 0.092, 0.077);
-// The crowns above it, as light as they are together with the shade between them.
-const CROWNS = select(select(vec3f(0.066, 0.088, 0.036), vec3f(0.05, 0.071, 0.04), FALLS == NEEDLES), vec3f(0.072, 0.098, 0.042), FALLS == FRONDS);
+// The crowns above it, as light as they are together with the shade between them. That is how dark a wood is from space, so it
+// stays as it was on the globe, until its trees come out.
+const CROWNS = select(select(vec3f(0.035, 0.049, 0.0185), vec3f(0.0285, 0.041, 0.0225), FALLS == NEEDLES), vec3f(0.036, 0.051, 0.02), FALLS == FRONDS);
 
 // Lays fallen leaves over what is there, `half` as long as they are, on so many of the plates.
 fn leaves_on(under: Bed, at: vec2f, turn: vec2f, half: f32, share: f32, pixel: f32) -> Bed {
@@ -162,10 +163,10 @@ fn crown_at(at: vec2f, turn: vec2f, pixel: f32) -> Cushion {
 }
 
 // Trees that are too small to be drawn one by one leave the ground to this. From afar a wood is its crowns, one beside the
-// other with dark gaps between them. Coming closer one sees more and more of its floor. That takes seven halvings of the view,
-// so no step of a zoom shows it. `broad`: how the land itself leans. `stand`: how light the trees are there, and how warm.
+// other with dark gaps between them. Coming closer one sees more and more of its floor. That takes eight and a half halvings
+// of the view, so no step of a zoom shows it. `broad`: how the land itself leans. `stand`: how light the trees are there, and how warm.
 fn crowns_over(floor: Bed, at: vec2f, broad: vec2f, stand: vec2f, pixel: f32) -> Bed {
-  let much = saturate(log2(pixel / 0.05) / 7);
+  let much = saturate(log2(pixel / 0.025) / 8.5);
   if much <= 0 { return floor; }
   // Great ones, and others that fill the gaps.
   var one = crown_at(at, vec2f(-23, 58), pixel);
@@ -272,7 +273,7 @@ fn wild(spot: Spot) -> Ground {
     bed = fern_on(bed, spot.close + 0.1 * finest.wz, vec2f(-3, 2), 0.7, 0.9 * light, pixel);
     bed = fern_on(bed, spot.close - 0.1 * finest.zw, vec2f(1, -4), 0.6, 0.85 * light, pixel);
   }
-  let stand = vec2f(1 + 0.3 * wide.w + 0.3 * vast.w + 0.25 * fine.w, 0.2 * wide.z + 0.12 * fine.z);
+  let stand = vec2f(1 + 0.5 * wide.w + 0.45 * vast.w + 0.42 * fine.w, 0.26 * wide.z + 0.17 * fine.z);
   bed = crowns_over(bed, spot.at, 12 * vast.xy + 5 * wide.xy, stand, pixel);
   return Ground(bed.colour, 0, 1, bed.leans, bed.ink);
 }
