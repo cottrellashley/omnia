@@ -41,7 +41,8 @@ export async function layOut(browser: Browser, all: readonly Cell[]): Promise<Bu
           figure { margin: 0; } img { width: 100%; display: block; }
         </style>${cells.join('')}`,
       );
-      sheets.push(await page.screenshot({ type: 'jpeg', quality: 85, fullPage: true }));
+      // The page that was filmed may still be drawing on the same processor.
+      sheets.push(await page.screenshot({ type: 'jpeg', quality: 85, fullPage: true, timeout: 300_000 }));
     }
     return sheets;
   } finally {

@@ -940,6 +940,19 @@
     display: none;
   }
 }
+/* A phone on its side: the ruler keeps clear of the steps above it and of the pace below, and the name ends beside it. */
+@media (max-width: 760px) and (max-height: 520px) {
+  .omnia #side {
+    top: 43%;
+  }
+  .omnia #ruler {
+    height: 34vh;
+  }
+  .omnia #happens {
+    right: 88px;
+    max-width: calc(100% - 248px);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .omnia *,
   .omnia *::before,
