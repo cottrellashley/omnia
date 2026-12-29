@@ -4,7 +4,7 @@ import type { Orbit, Turn } from '../../contract/places.ts';
 import { type ExactDate, inNanoseconds } from '../../contract/time/dates.ts';
 import { type Pace, STILL } from '../../contract/time/pace.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
-import { degreesRound, onceRoundAt } from './gone-round.ts';
+import { degreesRound, oftenAt, whenGone } from './gone-round.ts';
 import { type Axes, asLongitude, type Vector } from './vectors.ts';
 import { softly } from './widths.ts';
 
@@ -14,6 +14,8 @@ import { softly } from './widths.ts';
  * At rest, and as long as a person can follow it, that is where it is at the date of the view. At speed one instant would
  * be as wrong as any other, and the picture would flicker. So what the view is about stands still there, and so does all
  * that this lies in. Whatever goes round beside it becomes its ring.
+ *
+ * While another pace comes in, a picture goes by both, and by each of them for a share (D-0232).
  */
 
 const { standsStill, becomesRing } = limits.fastTime;
@@ -23,7 +25,10 @@ const DEGREES = 180 / Math.PI;
 /** The date of a view, how fast it runs, and what of all that goes round is to stand still at speed. */
 export interface Rounds {
   readonly date: ExactDate;
-  readonly pace: Pace;
+  /** By which paces all that goes round is shown, in the order in which they came in. */
+  readonly by: readonly ShownBy[];
+  /** While time slows down into an end of the release. */
+  readonly ending?: Ending;
   /**
    * How far the middle of the picture has come to what the view is about, and to each thing that this lies in, from 0 up to
    * 1. So far they stand still at speed. From further off they are like anything beside them.
@@ -35,35 +40,78 @@ export interface Rounds {
   readonly hour?: Hour;
 }
 
+/** One of the paces by which all that goes round is shown. */
+export interface ShownBy {
+  readonly pace: Pace;
+  /** How much it counts beside the others. All of them together count as 1. */
+  readonly counts: number;
+  /** For how many nanoseconds of the block it has counted. */
+  readonly lasts: number;
+}
+
+/**
+ * How time slows down into an end of the release. Whatever stood still at the speed that it had before goes on standing
+ * still, and comes by and by to where it is on that date. So nothing swings round while time comes to rest.
+ */
+export interface Ending {
+  /** The date at which time comes to rest. */
+  readonly date: ExactDate;
+  /** How many times as fast it ran before it began to slow down. */
+  readonly faster: number;
+  /** How far everything has gone over from where it stands at speed to where it is on that date, from 0 up to 1. */
+  readonly share: number;
+}
+
 /** The hour that a picture at speed has over a ground. */
 export interface Hour {
   /** The way from the middle of the body to the lamp that gives it the most light, along the axes of the root. */
   readonly lamp: Vector;
-  /** How far that has come to a stand: more than 0, and up to 1. */
-  readonly held: number;
+  /**
+   * Over which longitude of the ground it would stand by each of the paces, if the hour went on at that. Of a pace at which
+   * the hour stands still, nobody asks.
+   */
+  readonly over: readonly (number | undefined)[];
+  /** How many times the lamp goes round over the ground in a nanosecond of the block. Westward it counts as less than 0. */
+  readonly eastward: number;
+  /** While time slows down into an end of the release: over which longitude of the ground the lamp stands on that date. */
+  readonly comesOver?: number;
 }
 
 /** Everything as it is at a date. */
 export function atRest(date: ExactDate): Rounds {
-  return { date, pace: STILL, stands: new Map(), grounds: new Map() };
+  return { date, by: AT_REST, stands: new Map(), grounds: new Map() };
 }
 
-/** A date, and how fast it runs. */
-type Running = Pick<Rounds, 'date' | 'pace'>;
+const AT_REST: readonly ShownBy[] = [{ pace: STILL, counts: 1, lasts: 0 }];
 
-/** How many times something goes round in a second of watching, on or back. */
-export function roundsASecond(round: Orbit | Turn, { date, pace }: Running): number {
-  return Math.abs(inNanoseconds(pace) / onceRoundAt(round, date));
+/** The mean over all the paces that something is shown by. */
+export function byAll({ by }: Pick<Rounds, 'by'>, of: (pace: Pace) => number): number {
+  const mean = by.reduce((sum, { pace, counts }) => sum + counts * of(pace), 0);
+  // The shares may be short of 1 by their last digit, and what stands still has to stand.
+  return mean > 1 - 1e-12 ? 1 : mean;
 }
 
-/** How far something has come to a stand, from 0 up to 1, that goes round so many times in a second of watching. */
-export function heldAt(aSecond: number): number {
-  return comesIn(standsStill, aSecond);
+/**
+ * How far something has come to a stand, from 0 up to 1, that goes round so often in each nanosecond of the block. While
+ * time slows down into an end of the release, the speed that it had before counts.
+ */
+export function heldAt(often: number, rounds: Pick<Rounds, 'by' | 'ending'>): number {
+  return byAll(rounds, (pace) => heldBy(pace, often, rounds));
+}
+
+/** The same at one pace alone. */
+export function heldBy(pace: Pace, often: number, { ending }: Pick<Rounds, 'ending'>): number {
+  return comesIn(standsStill, Math.abs(inNanoseconds(pace)) * often * (ending?.faster ?? 1));
 }
 
 /** How far the line of an orbit has become an even ring, from 0 up to 1, because something goes round on it so fast. */
-export function whirls(orbit: Orbit, running: Running): number {
-  return comesIn(becomesRing, roundsASecond(orbit, running));
+export function whirls(orbit: Orbit, rounds: Pick<Rounds, 'date' | 'by'>): number {
+  const often = oftenAt(orbit, rounds.date);
+  return byAll(rounds, (pace) => whirlsBy(pace, often));
+}
+
+function whirlsBy(pace: Pace, often: number): number {
+  return comesIn(becomesRing, Math.abs(inNanoseconds(pace)) * often);
 }
 
 /** How far something is gone itself, because only its ring shows. */
@@ -71,7 +119,7 @@ export function goneIntoRing(id: Id, orbit: Orbit, rounds: Rounds): number {
   return (1 - (rounds.stands.get(id) ?? 0)) * whirls(orbit, rounds);
 }
 
-/** How far something has come in that does so over a stretch of rounds in a second. */
+/** How far something has come in that does so over a stretch of rounds in a second of watching. */
 function comesIn({ fromRounds, toRounds }: typeof becomesRing, aSecond: number): number {
   return softly(Math.min(1, Math.max(0, (aSecond - fromRounds) / (toRounds - fromRounds))));
 }
@@ -89,6 +137,62 @@ export function settling(off: number, held: number): number {
 }
 
 /**
+ * The same, counted on round by round where something has gone round more than once. Less than half of the way to its stand
+ * it still goes all the way round, as often as the thing itself.
+ */
+function settlingOn(off: number, held: number): number {
+  const told = settling(off, held);
+  return held < 0.5 ? told + 360 * Math.round((off - told) / 360) : told;
+}
+
+/** How one of the paces tells something that goes round. */
+interface ToldAt {
+  /** How far it lies at the date from where it comes to stand, in degrees. */
+  readonly off: number;
+  readonly held: number;
+  readonly counts: number;
+  /** How far it has gone round since that pace came in. */
+  readonly gone: number;
+}
+
+/**
+ * How far something is told from where it comes to stand, in degrees, by all paces together.
+ *
+ * While a picture goes over from one pace to another, it is on its way from where the one shows it to where the other does.
+ * It sets out by the shorter way, and keeps to that one while the thing itself goes on. So nothing turns back or hurries
+ * where the thing comes to the far side in the meantime. Where one more pace comes in on that way, it sets out from where
+ * those before show it together.
+ */
+export function toldOff(paces: readonly ToldAt[]): number {
+  // It is followed round by round from where it lay when the second of them came in.
+  const first = paces[1]?.gone ?? 0;
+  const followed: (ToldAt & { readonly rounds: number })[] = [];
+  const toldAgo = (gone: number) => {
+    const all = followed.reduce((sum, { counts }) => sum + counts, 0);
+    return followed.reduce((sum, { off, held, counts, rounds }) => {
+      return sum + (counts / all) * (360 * rounds + settlingOn(off - gone, held));
+    }, 0);
+  };
+  for (const pace of paces) {
+    const off = first + asLongitude(pace.off - first);
+    const further = followed.length === 0 ? 0 : toldAgo(pace.gone) - settlingOn(off - pace.gone, pace.held);
+    followed.push({ ...pace, off, rounds: Math.round(further / 360) });
+  }
+  return toldAgo(0);
+}
+
+/** Over which longitude of its ground a lamp is told that comes to a stand over another one. */
+export function toldOver(stands: number, { over, eastward }: Hour, rounds: Rounds): number {
+  const paces = rounds.by.map(({ pace, counts, lasts }, at) => ({
+    off: asLongitude((over[at] ?? stands) - stands),
+    held: heldBy(pace, Math.abs(eastward), rounds),
+    counts,
+    gone: 360 * eastward * lasts,
+  }));
+  return stands + toldOff(paces);
+}
+
+/**
  * How far something is told to have gone round on its orbit, in degrees of its time. Up is that of the thing itself.
  *
  * It stands still where the middle of what it goes round stands over its own equator. So neither of its poles is turned
@@ -98,12 +202,35 @@ export function settling(off: number, held: number): number {
 export function goneRoundOn(circle: Axes, up: Vector, id: Id, orbit: Orbit, rounds: Rounds): number {
   const goes = degreesRound(orbit, rounds.date);
   const near = rounds.stands.get(id) ?? 0;
-  // What becomes its ring comes to a stand as well, but only once little of itself is left to be seen.
-  const isFaint = softly(Math.max(0, 2 * whirls(orbit, rounds) - 1));
-  const held = heldAt(roundsASecond(orbit, rounds)) * (near + (1 - near) * isFaint);
-  if (held === 0) return goes;
-  const stop = goneAt(orbit, overEquator(circle, up));
-  return stop + settling(asLongitude(goes - stop), held);
+  const often = oftenAt(orbit, rounds.date);
+  const held = (pace: Pace) => {
+    // What becomes its ring comes to a stand as well, but only once little of itself is left to be seen.
+    const isFaint = softly(Math.max(0, 2 * whirlsBy(pace, often) - 1));
+    return heldBy(pace, often, rounds) * (near + (1 - near) * isFaint);
+  };
+  if (byAll(rounds, held) === 0) return goes;
+  const stop = comingTo(orbit, goneAt(orbit, overEquator(circle, up)), rounds);
+  return stop + toldOff(toldAt(goes - stop, often, held, rounds));
+}
+
+/** How each of the paces tells something that lies so far off at all of them and goes round so often in a nanosecond. */
+function toldAt(
+  off: number,
+  often: number,
+  held: (pace: Pace) => number,
+  { by }: Pick<Rounds, 'by'>,
+): readonly ToldAt[] {
+  return by.map(({ pace, counts, lasts }) => {
+    return { off: asLongitude(off), held: held(pace), counts, gone: 360 * often * lasts };
+  });
+}
+
+/**
+ * Where something stands still that has gone round so far at speed, in degrees. While time slows down into an end of the
+ * release, it goes over from there to where it is on that date, by the shorter way.
+ */
+function comingTo(round: Orbit | Turn, stop: number, { ending }: Pick<Rounds, 'ending'>): number {
+  return ending ? stop + ending.share * asLongitude(degreesRound(round, ending.date) - stop) : stop;
 }
 
 /** How far something has gone round where it lies toward a longitude of its orbit, in degrees of its time. */
@@ -128,7 +255,18 @@ function overEquator([x, y]: Axes, up: Vector): number {
 /** Up leans less than this out of its circle, as a share of its length, where that is as good as none. */
 const LEVEL = 1e-9;
 
-/** The date at which the turn of a ground is told. */
+/**
+ * The date at which the turn of a ground is told. At speed that stands still as at its zero, and it comes to that as
+ * whatever goes round does.
+ */
 export function dateOfTurn(rounds: Rounds, id: Id, turn: Turn): ExactDate {
-  return rounds.grounds.get(id) ?? (heldAt(roundsASecond(turn, rounds)) === 1 ? turn.zero : rounds.date);
+  const told = rounds.grounds.get(id);
+  if (told) return told;
+  const often = oftenAt(turn, rounds.date);
+  const held = heldAt(often, rounds);
+  if (held === 0) return rounds.date;
+  const stop = comingTo(turn, 0, rounds);
+  const goes = degreesRound(turn, rounds.date) - stop;
+  const off = held < 1 ? toldOff(toldAt(goes, often, (pace) => heldBy(pace, often, rounds), rounds)) : 0;
+  return stop + off === 0 ? turn.zero : whenGone(turn, turn.zero, stop + off);
 }

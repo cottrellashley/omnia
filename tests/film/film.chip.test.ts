@@ -64,3 +64,21 @@ test('a film of time looks at the picture ten times a second, and keeps one a se
   // The words of the page say at which date and pace each was drawn, and the date has moved.
   expect(new Set(running.map(({ label }) => label)).size).toBeGreaterThan(1);
 }, 120_000);
+
+test('on a screen that waits, a film of time leaves out no tenth of a second, however slow the chip is', async () => {
+  const address = new URL('/omnia/?world=one', site.address).href;
+  const [far] = zoomOf(3e7, 7.5e6, 1);
+  if (!far) throw new Error('A way has no first view.');
+  const { drawn, faults } = await filmOf(
+    browser,
+    address,
+    { shots: [far], runs: 1, aSecond: 20, window: WINDOW },
+    () => undefined,
+  );
+  expect(faults).toEqual([]);
+  const running = drawn.slice(1);
+  expect(running.map(({ at }) => at)).toEqual([0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1]);
+  expect(running.filter(({ picture }) => picture)).toHaveLength(2);
+  // Time runs in the engine too, and not in the words of the film alone.
+  expect(new Set(running.map(({ label }) => label)).size).toBeGreaterThan(1);
+}, 120_000);

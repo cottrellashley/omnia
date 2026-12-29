@@ -16,7 +16,7 @@ npm run verify
 
 It runs every check and prints one line for each. A line that says `FAIL` is followed by what is wrong, where, and what to do. A change is ready when every line says `ok` on a clean copy.
 
-GitHub runs the same command on every pull request, and on `main`. There it is split into nine shares, each on a machine of its own, so its answer comes after the longest of them. `npm run verify brain` runs one share alone, and `tools/verify/shares.ts` says what is in each. A pull request that touches nothing of the pages a person gets, or of the cook, leaves the shares for those to `main`. Their machines then say so and are green ([D-0014](docs/decisions/0014-the-one-command.md)).
+GitHub runs the same command on every pull request, and on `main`. There it is split into nine shares, each on a machine of its own, so its answer comes after the longest of them. `npm run verify brain` runs one share alone, and `tools/verify/shares.ts` says what is in each. A pull request leaves some shares to `main`: that of the pages a person gets where it touches none of those, and those of the cook, of the brain and of what is drawn where it changes nothing that their tests rest on. Their machines then say so and are green. `tools/verify/left-to-main.ts` holds the list ([D-0014](docs/decisions/0014-the-one-command.md)).
 
 These commands help on the way.
 

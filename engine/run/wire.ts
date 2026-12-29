@@ -1,6 +1,5 @@
 import type { Id } from '../../contract/names.ts';
 import type { PageAddress, PageName } from '../../contract/pages.ts';
-import type { Theme } from '../../contract/theme.ts';
 import { compareDates, type ExactDate } from '../../contract/time/dates.ts';
 import type { View, Window } from '../../contract/view.ts';
 import type { StateOfChosen } from '../act/notices.ts';
@@ -8,6 +7,8 @@ import type { HearStays } from '../act/stays.ts';
 import type { Size } from '../act/threads.ts';
 import { AT_REST, nextPages } from '../brain/ahead.ts';
 import { calledAround, calledIn } from '../brain/called.ts';
+import { runToPace } from '../brain/changing.ts';
+import { findByName } from '../brain/find.ts';
 import { flightAtPace, flightTo, flownOn } from '../brain/flight.ts';
 import { lineOfTime, paceOf } from '../brain/flow.ts';
 import { turnBy } from '../brain/hand.ts';
@@ -15,7 +16,7 @@ import { choose, stepIn, widened, zoomTo } from '../brain/moves.ts';
 import { planOf } from '../brain/plan.ts';
 import { pagesOfPlates, plateUnder } from '../brain/plate.ts';
 import { zoomedAt } from '../brain/pointer.ts';
-import { runToRest } from '../brain/stopping.ts';
+import { runIntoEnd } from '../brain/stopping.ts';
 import { goTo, runTo, withPlate } from '../brain/time.ts';
 import { lastOf, subjectAt } from '../brain/tree.ts';
 import type { CookedPage } from '../load/fetcher/cooked.ts';
@@ -23,6 +24,7 @@ import { type Fetchers, keyOf, type Told, type Wanted } from '../load/fetching.t
 import { Loader } from '../load/loader.ts';
 import type { Known } from '../plan/known.ts';
 import { isSettled, type Need, type Plan } from '../plan/plan.ts';
+import type { Painted } from '../shared/theme.ts';
 import { HeldPages, type Places } from './held.ts';
 import type { Moves, Parts } from './parts.ts';
 import type { Screen } from './screen.ts';
@@ -87,7 +89,7 @@ export function wire({
   });
   const speed = new Speed();
   let plan: Plan | undefined;
-  let shown: { readonly view: View; readonly window: Window; readonly theme: Theme } | undefined;
+  let shown: { readonly view: View; readonly window: Window; readonly painted: Painted } | undefined;
   /** What draws in this turn, and the last plan that it has drawn. */
   let on: Screen | undefined;
   let drawn: Plan | undefined;
@@ -143,7 +145,8 @@ export function wire({
       if (!next) wishForThing(view.chosen);
       return next;
     },
-    stopping: (view, speed, aSecond) => runToRest(known(), view, speed, aSecond),
+    toPace: (view, now, aSecond) => runToPace(known(), view, now, aSecond),
+    intoEnd: (view, speed, aSecond) => runIntoEnd(known(), view, speed, aSecond),
     widened(view, from, inFull) {
       const next = widened(known(), view, from, inFull);
       if (!next) wishForThing(view.chosen);
@@ -249,6 +252,11 @@ export function wire({
     get names() {
       return plan && shown ? calledIn(known(), plan, shown.view) : [];
     },
+    found(typed) {
+      const { found, missing = [] } = findByName(known(), typed);
+      for (const piece of missing) wish({ address: { release, holds: 'names', piece } });
+      return found;
+    },
     drawnAt: (size, isMoving) => on?.drawnAt(size, isMoving) ?? size,
     get often() {
       return on?.often ?? 'as a rule';
@@ -260,19 +268,22 @@ export function wire({
     get loops() {
       return on?.loops;
     },
-    show(view, window, theme, goesOn = false) {
+    get canPaint() {
+      return on?.canPaint !== false;
+    },
+    show(view, window, painted, goesOn = false) {
       plan = planOf(known(), view, window);
       held.start(plan.restsOn, plan.isComingOut);
       if (shown && !isSameWindow(shown.window, window)) loader.wantsElse();
       const isAsBefore =
         view === shown?.view &&
-        theme === shown.theme &&
+        painted === shown.painted &&
         drawn !== undefined &&
         !isBuilt() &&
         isSamePicture(plan, drawn);
-      shown = { view, window, theme };
+      shown = { view, window, painted };
       if (on && !isAsBefore) {
-        on.draw(plan, held, theme, isMoving || goesOn);
+        on.draw(plan, held, painted, isMoving || goesOn);
         drawn = plan;
         isLacking = !on.canDraw(plan);
       }
