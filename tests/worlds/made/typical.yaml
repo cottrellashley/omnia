@@ -16,8 +16,8 @@ covers:
   - { name: ice, look: ice, material: water, state: frozen }
 
 things:
-  - name: oak
-    look: broadleaf
+  - name: palm
+    look: palm
     material: earth
     sort: tree
     high: { least: 6, most: 20 }

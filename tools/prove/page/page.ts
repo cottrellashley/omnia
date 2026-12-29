@@ -68,7 +68,7 @@ function fileOf(pictures: readonly Pixels['bytes'][], { across, down }: Pixels):
 /** Draws a plan where nobody sees it, and reads the picture back. */
 async function pixelsOf(plan: Plan): Promise<Pixels> {
   if (!drawer) throw new Error('No chip has been opened yet.');
-  const { chip, drawing, hold } = drawer;
+  const { chip, draw, hold } = drawer;
   const { device } = chip;
   const held = await hold(plan);
   const format = navigator.gpu.getPreferredCanvasFormat();
@@ -87,7 +87,7 @@ async function pixelsOf(plan: Plan): Promise<Pixels> {
     size: row * down,
     usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
   });
-  drawing.draw(plan, held, texture);
+  await draw(plan, held, () => texture);
   const commands = device.createCommandEncoder();
   commands.copyTextureToBuffer({ texture }, { buffer, bytesPerRow: row }, [across, down]);
   device.queue.submit([commands.finish()]);
