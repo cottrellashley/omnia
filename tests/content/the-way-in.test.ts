@@ -61,3 +61,15 @@ test('the steps at the head name the whole way in, whichever whole is chosen', (
   expect(named(viewOf('solar-system', present, 1e13)).at(-1)).toBe(inCosmos('sun'));
   expect(insideOf(cosmos, viewOf('andromeda', present, 1e22))).toBeUndefined();
 });
+
+test('from a moon, the step to its planet leads to that itself, because it does not lie round the moon', () => {
+  for (const [moon, planet] of [
+    ['moon', 'earth'],
+    ['titan', 'saturn'],
+    ['io', 'jupiter'],
+  ] as const) {
+    const around = calledAround(known, viewOf(moon, present, 1e7));
+    const beside = around.filter(({ isElsewhere }) => isElsewhere).map(({ thing }) => thing);
+    expect(beside).toEqual([inCosmos(planet)]);
+  }
+});

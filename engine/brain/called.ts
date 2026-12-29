@@ -1,17 +1,21 @@
 import type { Id } from '../../contract/names.ts';
 import type { Outside } from '../../contract/outside.ts';
 import { nameOn } from '../../contract/things.ts';
+import type { ExactDate } from '../../contract/time/dates.ts';
 import { isThere } from '../../contract/time/life.ts';
 import type { View } from '../../contract/view.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import type { Known } from '../plan/known.ts';
 import { type Plan, SIGN, type ThingSeen } from '../plan/plan.ts';
 import { widthOfArrival } from './arrival.ts';
+import { type Fixed, fixedAlong, fromParent } from './fixed.ts';
 import { choose, inside } from './moves.ts';
 import { drawnAt, type Extent, throughBall } from './perspective.ts';
 import { placesAhead } from './places.ts';
+import { atRest } from './rounds.ts';
 import { HIGHEST } from './things.ts';
-import { isOnGround, subjectAt } from './tree.ts';
+import { isOnGround, subjectAt, type Way } from './tree.ts';
+import { lengthOf } from './vectors.ts';
 import { widestOn } from './whole.ts';
 
 /* What the things in a picture are called, and where a page can write that. */
@@ -75,6 +79,9 @@ export function calledIn(known: Known, plan: Plan, { picked }: Pick<View, 'picke
  * has the name that it has then, and the width of the view that shows it as a flight does that has come to it.
  *
  * Where a zoom in goes on to another thing than the chosen one, the way to that is named.
+ *
+ * A planet does not lie round its moon. In a picture that is as wide as shows the planet whole, the moon is in the middle and
+ * the planet is far beside it. So that one lies elsewhere.
  */
 export function calledAround(known: Known, about: View): readonly CalledAround[] {
   const inner = inside(known, about);
@@ -84,7 +91,12 @@ export function calledAround(known: Known, about: View): readonly CalledAround[]
   const way = subjectAt(known, chosen, date)?.way ?? [];
   const { ways: places, isElsewhere } = placesAhead(known, view);
   const others = places.filter((place) => !way.some(({ id }) => id === place.at(-1)?.id));
-  const all = [...way.map((_, depth) => way.slice(0, depth + 1)), ...others].flatMap((way) => {
+  const farOut = farAlong(way, date);
+  const steps = [
+    ...way.map((_, depth) => ({ way: way.slice(0, depth + 1), leadsOn: farOut[depth + 1] ?? 0 })),
+    ...others.map((way) => ({ way, leadsOn: isElsewhere ? Number.POSITIVE_INFINITY : 0 })),
+  ];
+  const all = steps.flatMap(({ way, leadsOn }) => {
     const { id, names, life } = way.at(-1) as Outside;
     const name = nameOn(date, names ?? []);
     if (name === undefined || !isThere(date, life)) return [];
@@ -94,7 +106,7 @@ export function calledAround(known: Known, about: View): readonly CalledAround[]
       thing: id,
       name,
       width: Math.min(largest, Math.max(smallest, width)),
-      ...(isElsewhere && others.includes(way) && { isElsewhere }),
+      ...(leadsOn > width / 2 && { isElsewhere: true }),
       ...(isOnGround(way) && { isOnGround: true }),
     };
     return [called];
@@ -104,6 +116,12 @@ export function calledAround(known: Known, about: View): readonly CalledAround[]
     ...all.filter(({ isOnGround }) => !isOnGround),
     ...onGround.sort((one, other) => other.width - one.width),
   ];
+}
+
+/** How far out in space each thing on a way lies from the middle of what holds it. On a ground nothing lies out. */
+function farAlong(way: Way, date: ExactDate): readonly number[] {
+  const [fixed, rounds] = [fixedAlong(way), atRest(date)];
+  return way.map((thing, depth) => lengthOf(fromParent(thing, fixed[depth] as Fixed, rounds)));
 }
 
 /**
