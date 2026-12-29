@@ -55,7 +55,8 @@ export type HeldOf = (said: Said, isHeld?: LayerInTime['isHeld']) => Shown | und
  * of another age, so there no coarser one counts.
  *
  * Where one picture goes over into the next and only one of them is here, that one shows alone. It was there a moment ago,
- * or is about to be, and a coarser tile would be a blur in its place.
+ * or is about to be, and a coarser tile would be a blur in its place. A tile of a picture that shows nothing at a date is
+ * not held then: the coarser tile over it is what shows there.
  */
 export function heldIn(layer: LayerInTime): HeldOf {
   const { tiles, halved, date, grows, isPicture, hold } = layer;
@@ -69,6 +70,7 @@ export function heldIn(layer: LayerInTime): HeldOf {
       const shown = shownIn(said, level, date);
       const pages = shown ? [...pagesOf(shown)] : [];
       if (!shown || !pages.every((page) => isHeld(page))) continue;
+      if (isPicture && shown === NOTHING) continue;
       if (level > halved && pages.length === 0 && !wasShown(level, isHeld)) continue;
       for (const page of pages) hold(page);
       return shown;

@@ -1,6 +1,6 @@
 import type { Checked } from './checked.ts';
 import { acrossGrid } from './grids.ts';
-import { tooSoon, turnsOf } from './pictures-by-date.ts';
+import { changesOf, tooSoon } from './pictures-by-date.ts';
 import {
   andThen,
   type Given,
@@ -104,7 +104,8 @@ export interface TilesOfSheet extends Tile {
   readonly up: number;
   /**
    * From when to when the ground looks like this. Without a start it has done so since its map began, and without an end it
-   * still does. A sheet without a life shows how the ground usually looks: on each date for which no other one does.
+   * still does. A sheet without a life shows how the ground usually looks: on each date for which no other one does, and on
+   * which the tile over it has its usual look as well. So an old look that is told coarsely stays what it is from close by.
    */
   readonly life?: LifeOfSheet;
   /**
@@ -209,7 +210,7 @@ export function mapPicture(dating: Dating): Reader<MapPicture> {
 
 /**
  * Refuses sheets that show on one tile at one time, and those that show ground which no coarser one shows. On every date
- * something has to show, and no change may begin before the last one is over.
+ * something has to show at the coarsest level, and no change may begin before the last one is over.
  */
 function eachUnderAnother(sheets: readonly PictureSheet[], given: Given): readonly PictureSheet[] {
   const held = new Map<string, number[]>();
@@ -240,15 +241,16 @@ function eachUnderAnother(sheets: readonly PictureSheet[], given: Given): readon
   const sound = [...held].filter(([called]) => !clashing.has(called));
   const together = new Map(sound.map(([called, own]) => [own.join(' '), { called, own }]));
   for (const { called, own } of together.values()) {
-    const turns = turnsOf(own.map((at) => sheets[at] as PictureSheet));
+    const changes = changesOf(own.map((at) => sheets[at] as PictureSheet));
     const [first = 0] = own;
-    if (turns.some(({ sheet }) => sheet === undefined)) {
+    // Elsewhere the tile over it shows in its place.
+    if (sheets[first]?.level === 0 && changes.some(({ sheet }) => sheet === undefined)) {
       say(
         inside(given, first),
         `On some dates no sheet says how ${called} looks. Give one without a "life", which shows whenever no other does. Or let the first leave "start" out and the last "end", and each of the others start as the one before it ends.`,
       );
     }
-    const soon = tooSoon(turns)?.sheet;
+    const soon = tooSoon(changes)?.sheet;
     if (soon === undefined) continue;
     say(
       inside(given, own[soon] ?? first),

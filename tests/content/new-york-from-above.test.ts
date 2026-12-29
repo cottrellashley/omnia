@@ -36,13 +36,13 @@ function meanIn(tile: Uint8Array, left: number, top: number, side: number): read
 }
 
 /** How far each tile of a level is in its mean colour from the quarter of the coarser tile that shows the same ground. */
-function stepsInto(level: number): readonly (readonly number[])[] {
-  return at(level).flatMap((sheet) =>
+function stepsInto(finer: readonly Sheet[], coarser: readonly Sheet[]): readonly (readonly number[])[] {
+  return finer.flatMap((sheet) =>
     sheet.tiles.flatMap((tile, nth) => {
       const x = sheet.x + (nth % sheet.across);
       const y = sheet.y + sheet.up - 1 - Math.floor(nth / sheet.across);
       const [over, half] = [[Math.floor(x / 2), Math.floor(y / 2)] as const, TILE_PIXELS / 2];
-      const parent = at(level - 1).find((one) => {
+      const parent = coarser.find((one) => {
         const [column, row] = [over[0] - one.x, over[1] - one.y];
         return one.face === sheet.face && column >= 0 && column < one.across && row >= 0 && row < one.up;
       });
@@ -59,7 +59,7 @@ function stepsInto(level: number): readonly (readonly number[])[] {
 
 describe('the colours of the ground', () => {
   test.each([6, 7, 8, 9, 10, 11, 12])('of level %i are those of the level over it', (level) => {
-    const steps = stepsInto(level);
+    const steps = stepsInto(at(level), at(level - 1));
     expect(steps.length).toBeGreaterThan(40);
     // Out of 255. Nobody sees one step, and hardly anybody three.
     for (const part of [0, 1, 2]) {
@@ -70,11 +70,47 @@ describe('the colours of the ground', () => {
   });
 
   test('of level 5 are near those of the globe, which was seen in another summer', () => {
-    const steps = stepsInto(5);
+    const steps = stepsInto(at(5), at(4));
     for (const part of [0, 1, 2]) {
       const mean = steps.reduce((sum, step) => sum + (step[part] as number), 0) / steps.length;
       expect(Math.abs(mean)).toBeLessThan(4);
     }
+  });
+});
+
+describe('the looks of the ground before today', () => {
+  // Nobody took these pictures. The finer levels know more of the land than the coarser ones, so they step further apart.
+  test.each([1600, 1840, 1950])('of the year %i keep their colours from level to level', (year) => {
+    const looks = [6, 7, 8, 9, 10, 11].map((level) => sheetsOf('earth', level, year));
+    for (const [nth, finer] of looks.slice(1).entries()) {
+      const steps = stepsInto(finer, looks[nth] as readonly Sheet[]);
+      expect(steps.length).toBeGreaterThan(25);
+      for (const part of [0, 1, 2]) {
+        const mean = steps.reduce((sum, step) => sum + (step[part] as number), 0) / steps.length;
+        expect(Math.abs(mean)).toBeLessThan(3);
+      }
+      expect(Math.max(...steps.flat().map(Math.abs))).toBeLessThan(13);
+    }
+  });
+
+  test('show Manhattan as woods in 1600, and as a town at its southern end in 1840', () => {
+    const [downtown, uptown] = [
+      [-74.0085, 40.7105],
+      [-73.945, 40.81],
+    ] as const satisfies readonly Place[];
+    const isGreen = ([red = 0, green = 0, blue = 0]: readonly number[]) => green > red && green > blue;
+    const [before, then] = [1600, 1840].map((year) => sheetsOf('earth', 10, year)) as [
+      readonly Sheet[],
+      readonly Sheet[],
+    ];
+    expect([downtown, uptown].map(([lon, lat]) => isGreen(lookedUp(before, lon, lat, 2)))).toEqual([
+      true,
+      true,
+    ]);
+    expect([downtown, uptown].map(([lon, lat]) => isGreen(lookedUp(then, lon, lat, 2)))).toEqual([
+      false,
+      true,
+    ]);
   });
 });
 

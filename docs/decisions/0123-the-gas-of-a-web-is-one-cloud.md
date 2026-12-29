@@ -11,7 +11,7 @@
 
 **All webs lie in one grid of empty places, which comes again after eight of them each way.** The seed of a web shifts it in that grid, so two webs have other threads. The bends of the grid do not come again with it. So no two parts of a web look alike, though its threads are worked out for eight empty places each way alone.
 
-**The chip works the threads out once.** Two cubes of 128 pixels each way hold, for each place in the grid, the way to the nearest thread, how full that is, and how near a knot and a sheet are. The six nearest empty places are tried, two, three and four at a time. The cubes take 16.8 MB, and are made when a picture first shows the gas of a web. Until then nobody pays for them.
+**The chip works the threads out once.** Two cubes of 128 pixels each way hold, for each place in the grid, the way to the nearest thread, how full that is, and how near a knot and a sheet are. The six nearest empty places are tried, two, three and four at a time. The cubes take 16.8 MB, and are made where a plan has the gas of a web in it, whether that shows yet or not. A world without a web pays nothing for them.
 
 **A line of sight is followed through the web in 20 steps.** Each step looks up the nearest thread, and works out as a whole how much of it the line goes through. So a thread stays sharp however long the step is. No thread is drawn thinner than half a pixel, and its light stays the same when it is widened to that.
 
@@ -38,7 +38,7 @@
 - A recipe can no longer say how large and how many the wisps of a gas are.
 - A person who could see 8 empty places each way might find that the threads there come again, bent otherwise. No picture shows so many of them that this has been seen.
 - One thread in fifty is a little off where many empty places meet, because the chip tries six of them.
-- The first picture that shows the gas of a web takes longer by the making of the cubes. That is not measured.
+- The cubes are worked out in 128 pieces, one in each picture of a run, from the first plan with the gas of a web in it on. So they are ready long before a view is wide enough to show any, and no picture has to wait for all of them. How long a piece takes on a laptop is not measured.
 
 ## What it changes
 

@@ -23,7 +23,7 @@ import { ARMS, BEHIND, GRID, PARTS, POINTS, SEEN } from './pieces.ts';
 import { POINT_BYTES } from './points.ts';
 import { roomFor } from './room.ts';
 import starsCode from './stars.wgsl?raw';
-import { buildThreads } from './threads.ts';
+import { buildThreads, type Cubes, THREADS } from './threads.ts';
 
 /*
  * The stage of deep space: stars, galaxies and rocks by rule, gas and dust, and bodies too far away to show a disc. It
@@ -97,7 +97,7 @@ export async function buildSpace(
   };
   const lens = pool('lens', 16, GPUBufferUsage.UNIFORM);
   const ofParts = pool('parts of the glow', PARTS_BYTES, GPUBufferUsage.UNIFORM);
-  const [members, stars, halos, gas, glow, joined, laid, billows, threadsOfWebs] = await Promise.all([
+  const [members, stars, halos, gas, glow, joined, laid, billows, threads] = await Promise.all([
     buildMembers(chip, sight, lens.at(0)),
     drawing('stars', shader('stars', starsCode, EYE, POINTS, SEEN), format, ADD, {
       FIRST_BODY,
@@ -143,7 +143,9 @@ export async function buildSpace(
     if (members.eighths > 0) pass.drawIndirect(members.squares.buffer, 0);
     if (bodies.count > 0) pass.draw(4, bodies.count, 0, FIRST_BODY);
   };
-  const isGlowing = () => matters.count.things + gases.count > 0;
+  /** The threads that gas is drawn along, where the picture shows any gas of a web. It shows none until they are there. */
+  const cubesOfGas = () => (gases.count > 0 ? threads.cubes : undefined);
+  const isGlowing = () => matters.count.things > 0 || cubesOfGas() !== undefined;
   const isNeeded = () => members.eighths + bodies.count > 0 || isGlowing();
 
   let onto: LightAndDepth | undefined;
@@ -180,16 +182,9 @@ export async function buildSpace(
         stars: reading(stars, listed),
         halos: reading(halos, listed),
         glow: reading(glow, [sight, ...shining, depths, ofParts.at(0)]),
-        gas() {
+        gas(cubes) {
           const tornBy = [billows.view, billows.sampler];
-          readsGas ??= reading(gas, [
-            sight,
-            allGases.at(0),
-            ...threadsOfWebs(),
-            ...tornBy,
-            depths,
-            ofParts.at(0),
-          ]);
+          readsGas ??= reading(gas, [sight, allGases.at(0), ...cubes, ...tornBy, depths, ofParts.at(0)]);
           return readsGas;
         },
         joined: eachOf((_, before) => {
@@ -220,16 +215,18 @@ export async function buildSpace(
         things.write(0, matters.written.things);
         allMatters.write(0, matters.written.matters);
       }
+      if (gases.isNear) threads.further(piecesFor(gases.count > 0, aSecond !== undefined));
       keepPictures();
-      if (gases.count > 0) {
+      const cubes = cubesOfGas();
+      if (cubes) {
         allGases.write(0, gases.written);
         // Nothing may be made any more once the picture is being drawn.
-        held(inner).reads.gas();
+        held(inner).reads.gas(cubes);
       }
       const { stand } = matters;
       // The threads of a web are thin, and lie before and behind each other. As the eye moves, no one place of the picture
       // before has all of them that a pixel shows. So a picture of a web works out every pixel.
-      const isSoft = gases.count === 0;
+      const isSoft = cubes === undefined;
       const past = aSecond && isSoft && stand && stood ? pastOf(stand, stood) : undefined;
       leansBack = past !== undefined;
       if (aSecond && stand && stood && past) parts.some(past, stand, stood, blocksFor(aSecond));
@@ -261,9 +258,10 @@ export async function buildSpace(
           if (!isGlowing()) return;
           pass.setViewport(0, 0, ...parts.size, 0, 1);
           // The gas of a web lies behind all that has come together in it.
-          if (gases.count > 0) {
+          const cubes = cubesOfGas();
+          if (cubes) {
             pass.setPipeline(gas);
-            pass.setBindGroup(0, held(inner).reads.gas());
+            pass.setBindGroup(0, held(inner).reads.gas(cubes));
             pass.draw(3, gases.count);
           }
           if (matters.count.things > 0) {
@@ -322,8 +320,8 @@ interface Inner {
   readonly reads: Readonly<Record<'stars' | 'halos' | 'glow', GPUBindGroup>> &
     /** One for each of the two pictures that the glow may be in. */
     Readonly<Record<'joined' | 'laid', readonly [GPUBindGroup, GPUBindGroup]>> & {
-      /** The first time that it is asked for, the chip works out where the threads of all webs lie. */
-      gas(): GPUBindGroup;
+      /** The gas of webs, along the threads that these cubes hold. */
+      gas(cubes: Cubes): GPUBindGroup;
     };
   giveBack(): void;
 }
@@ -331,6 +329,15 @@ interface Inner {
 function held(inner: Inner | undefined): Inner {
   if (inner) return inner;
   throw new Error('Deep space has no picture to draw onto. Give it one with "over" first.');
+}
+
+/**
+ * How many pieces of the threads of all webs are worked out for a picture. One that stands alone lacks nothing. In a run of
+ * pictures a piece at a time is made ready before any web shows, and more at a time where one shows already.
+ */
+function piecesFor(isShown: boolean, isInRun: boolean): number {
+  if (!isInRun) return isShown ? THREADS.pieces : 0;
+  return isShown ? 8 : 1;
 }
 
 function smaller({ width, height }: LightAndDepth['room'], times: number) {
