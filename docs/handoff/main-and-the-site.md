@@ -68,7 +68,7 @@ The project is `omnia` in the Vercel team `human-knowledge-project`. `vercel.jso
 
 **`NO PACK` in the log of a build is no fault.** The page then shows the smaller piece of New York that lies in `content/new-york`.
 
-**A missing page is remembered.** The site answers for the pages of a world with the word "immutable", also where it has none. So a browser that asked too early kept that answer for a year. Pull request 219 lets the engine ask the site itself before it believes it. For the files under `/assets/` this can happen only after a version was taken back.
+**A missing file is remembered.** The host answers for `/assets/` and for the pages of a world with the words "keep this for a year", also where it has no such file. So a browser that asked in the wrong second keeps that answer, and loading the page again does not help. That happens to whoever opens the page while a version goes online, or while one is taken back. The engine asks the host itself before it believes that a page of a world is missing (`engine/load/fetcher/source.ts`). A page whose code did not come asks for that once more at the host and opens again by itself, four times at most (`OPENS_AGAIN` in `tools/build/site.ts`). One thing is left: while a version is taken back, a browser may keep a page of the older directory under the newer revision. Then parts of the world stay coarse in that browser until the world changes again. Emptying its cache helps.
 
 ## How near the pages are to their limits
 

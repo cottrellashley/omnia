@@ -104,6 +104,30 @@ const ASKS = `if (!location.hash && !location.search)
     fetch(page, { cache: 'force-cache', priority: 'high' }).then((answer) => answer.arrayBuffer()).catch(() => {});`;
 
 /**
+ * Opens the page again where some of its code did not come. The site is published anew many times a day. Whoever opens it
+ * in that very second has a page that names files which the host no longer has. And once a version was taken back, it may
+ * name some that the host will only have again later. A browser keeps the word that a file is not there for as long as it
+ * may keep the file, so to load the page again would not help by itself. So each such file is asked for once more, at the
+ * host itself. After the last try the page stays, and says that it has not started.
+ */
+const OPENS_AGAIN = `{
+  const TRIES = 4;
+  const missed = [];
+  addEventListener('error', ({ target }) => {
+    if (!target.matches?.('script, link')) return;
+    if (missed.push(target.src || target.href) > 1) return;
+    const [times, last] = (sessionStorage.getItem('omnia.again') ?? '0 0').split(' ').map(Number);
+    const tried = Date.now() - last < 60_000 ? times : 0;
+    if (tried === TRIES) return;
+    sessionStorage.setItem('omnia.again', tried + 1 + ' ' + Date.now());
+    setTimeout(async () => {
+      await Promise.allSettled(missed.map((file) => fetch(file, { cache: 'reload' })));
+      location.reload();
+    }, 500 * 2 ** tried);
+  }, true);
+}`;
+
+/**
  * Names in a page all the code that it opens with, so that the browser asks for all of it at once, and the pages of the
  * world as well.
  */
@@ -129,10 +153,11 @@ function askAhead(apps: string, world: readonly string[]): Plugin {
           ...workers.map((name) => ({ rel: 'prefetch', fetchpriority: 'high', href: `/${name}` })),
           ...Array.from(needed, ({ fileName }) => ({ rel: 'modulepreload', href: `/${fileName}` })),
         ].map((attrs) => ({ tag: 'link', attrs, injectTo: 'head' as const }));
+        // It has to listen before anything is asked for.
+        const again = { tag: 'script', children: OPENS_AGAIN, injectTo: 'head-prepend' as const };
         const children = ASKS.replace('PAGES', JSON.stringify(world));
-        return world.length === 0
-          ? links
-          : [...links, { tag: 'script', children, injectTo: 'head' as const }];
+        const asks = world.length === 0 ? [] : [{ tag: 'script', children, injectTo: 'head' as const }];
+        return [again, ...links, ...asks];
       },
     },
   };
