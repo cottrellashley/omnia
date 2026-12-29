@@ -185,6 +185,7 @@ describe('the towns of a globe', () => {
       'Twin,70,10,,,1300,100',
       'Twin,71,10,,,1300,200',
       'Named,-50,10,,,1200,700 900 600',
+      'Far; Yonder; Beyond (1250 to 1320); Before Far (900 to 1199),150,-40,,1450,1200,80 100 0',
     ];
     // One bears the name of a town, and one stands on the ground of a town under another name.
     const things = `
@@ -217,19 +218,24 @@ evidence: [{ source: block:small/made-up, sure: made up }]
     });
     expect(told).toEqual([
       ['Another name', 'The globe', [-50, 10], 1220, 1300, 1200, 1300],
+      // By a name that it had for some years, it is seen in one of those. In the years of the last one it was not there yet.
+      ['Beyond', 'The East', [150, -40], 1250, 1321, 250, 1320],
+      ['Far', 'The East', [150, -40], 1200, 1451, 250, 1450],
       ['Left', 'The East', [-100.5, -30], 1200, 1300, 225, 1200],
       ['Named', 'The globe', [-50, 10], 1300, 1400, 1200, 1300],
       ['Newtown by the Sea', 'The East', [-10, 40], 1500, undefined, 1200, 1500],
       ['Oldtown', 'The East', [10, 20], 1210, undefined, 1200, 1500],
       ['Sunk', 'The East', [50, 10], 1210, 1305, 750, 1304],
-      ['The fort', 'The globe', [50, 10], 1250, 1290, 533, 1270],
+      ['The fort', 'The globe', [50, 10], 1250, 1290, 678, 1290],
       ['Twin', 'The East', [70, 10], 1300, undefined, 250, 1500],
       ['Twin', 'The East', [71, 10], 1300, undefined, 500, 1500],
+      ['Yonder', 'The East', [150, -40], 1200, 1451, 250, 1450],
     ]);
     // Whatever is a thing comes before every town, and a larger town before a smaller one.
     const ranks = entries.toSorted((a, b) => b.rank - a.rank).map(({ name }) => name);
     expect(ranks.slice(0, 2)).toEqual(['Space', 'The globe']);
-    expect(ranks.slice(-6)).toEqual(['Newtown by the Sea', 'Oldtown', 'Sunk', 'Twin', 'Twin', 'Left']);
+    const smaller = ['Oldtown', 'Sunk', 'Twin', 'Beyond', 'Far', 'Twin', 'Yonder', 'Left'];
+    expect(ranks.slice(-9)).toEqual(['Newtown by the Sea', ...smaller]);
   });
 
   test.for([
@@ -238,6 +244,17 @@ evidence: [{ source: block:small/made-up, sure: made up }]
       'In line 2 are 6 columns, and there have to be 7. The line is "Oldtown,10,20,,,1300".',
     ],
     [[' ,10,20,,,1300,400'], 'In line 2 the name is missing.'],
+    [['Here; ,10,20,,,1300,400'], 'In line 2 no name stands after a ";".'],
+    [['Here; Here,10,20,,,1300,400'], 'In line 2 the name "Here" stands twice.'],
+    [
+      ['Here (1200 to 1300),10,20,,,1300,400'],
+      'In line 2 the first name has years. Begin with one that has none.',
+    ],
+    [['Here; There (1300 to 1200),10,20,,,1300,400'], 'In line 2 the name "There" ends before it begins.'],
+    [
+      ['Here; There (since 1200),10,20,,,1300,400'],
+      'In line 2 the name "There (since 1200)" has to be as in "Edo (1457 to 1868)".',
+    ],
     [[ROWS[0], 'Far,190,20,,,1300,400'], 'In line 3 the longitude is no number from -180 to 180.'],
     [['High,10,,,,1300,400'], 'In line 2 the latitude is no number from -90 to 90.'],
     [['Odd,10,20,,,1250,400'], 'In line 2 the year "1250" is none of the years in the recipe.'],

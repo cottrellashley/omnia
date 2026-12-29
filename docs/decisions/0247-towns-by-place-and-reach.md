@@ -15,9 +15,9 @@
 
 **4. One plain function finds them.** `settledNear` gives all towns that ever came near a place, the largest first. Each has its place, its years, the part of the world that it lies in, and a number of its own for all that goes by chance in it. Whoever lays out streets and houses needs nothing else. A village that a rule puts somewhere has the same form.
 
-**5. The Earth has 8,347 towns, from 9500 BC to today.** They are out of three open lists, and 207 old ones are written down whole, by hand ([D-0264](0264-a-town-may-end-within-a-year.md)). `content/cosmos/known-ground.yaml` says which towns are in, and by which rules their reach was worked out.
+**5. The Earth has 8,357 towns, from 9500 BC to today.** They are out of three open lists, and 220 old ones are written down whole, by hand ([D-0264](0264-a-town-may-end-within-a-year.md)). `content/cosmos/known-ground.yaml` says which towns are in, and by which rules their reach was worked out.
 
-**6. A town lies where its old middle lay.** For 333 great and old towns that is written down by hand, from general knowledge: a square, a temple or a gate that stood within the walls. Every other town goes to the place of its name in the open list GeoNames. 129 towns that stood far off, or twice, were looked at one by one. `docs/handoff/lab/towns/true_places.py` does all of it, and its three lists lie beside it.
+**6. A town lies where its old middle lay.** For 334 great and old towns that is written down by hand, from general knowledge: a square, a temple or a gate that stood within the walls. Every other town goes to the place of its name in the open list GeoNames. 129 towns that stood far off, or twice, were looked at one by one. `docs/handoff/lab/towns/true_places.py` does all of it, and its three lists lie beside it.
 
 ## Why
 

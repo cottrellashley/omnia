@@ -259,8 +259,9 @@ test('the root is no larger for a world with a thousand more things and happenin
     happenings: [...world.happenings, ...more.map((at) => ({ ...happening, id: `block:small/fire-${at}` }))],
   });
   expect(await sizeOfRoot(crowded)).toBe(await sizeOfRoot(await cooked(world)));
+  // Each of the thousand has a name of two words, and stands in the index once under each of them.
   const [names] = await entriesAt(crowded.directory, { holds: 'names', piece: 0 });
-  expect(names?.further).toHaveLength(7);
+  expect(names?.further).toHaveLength(14);
   const requests = await requestsTo(crowded.directory, crowded.block, (page) => {
     return childrenOn(crowded.shelf, page);
   });

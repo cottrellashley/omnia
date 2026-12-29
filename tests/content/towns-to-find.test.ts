@@ -87,6 +87,12 @@ describe('a town of the Earth in the search', () => {
     ['karakorum', 'Karakorum', [102.83, 47.2], 1235, 1389],
     ['babylon', 'Babylon', [44.42, 32.54], -2200, 1000],
     ['tenochtitlan', 'Tenochtitlan', [-99.13, 19.43], 1325, 1521],
+    ['petra', 'Petra', [35.44, 30.33], -312, 701],
+    // These stand in the table under a name of today.
+    ['edo', 'Edo', [139.76, 35.69], 1457, 1869],
+    ['leningrad', 'Leningrad', [30.32, 59.94], 1924, 1992],
+    ['saigon', 'Saigon', [106.7, 10.78], 1700],
+    ['mecca', 'Mecca', [39.83, 21.42], 600],
     ['rome', 'Rome', [12.48, 41.89], -752],
   ];
 

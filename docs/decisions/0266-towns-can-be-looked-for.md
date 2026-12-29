@@ -3,7 +3,7 @@
 - Date: 29 December 2026
 - Status: accepted. The owner asked the agents to choose, and may still say otherwise
 - Decided by: the agent that extends how worlds are described
-- Raised by: the 8,347 towns of [D-0247](0247-towns-by-place-and-reach.md). Each has streets and houses on every date since it was founded, and nobody could find one. Whoever typed "Pompeii" was told that nothing goes by that name
+- Raised by: the 8,357 towns of [D-0247](0247-towns-by-place-and-reach.md). Each has streets and houses on every date since it was founded, and nobody could find one. Whoever typed "Pompeii" was told that nothing goes by that name
 
 ## Decision
 
@@ -23,7 +23,7 @@
 
 - The towns are in the block already, and the owner wants to stop at any place on any date (R64). A name is the way by which most people would come there.
 - The table lies in a page of the known ground, which a browser loads only where it looks at a ground from close by. A search has to answer before that. The index loads its pieces one by one, so it costs a visitor a few kilobytes more, and those only when they type.
-- A thing of its own for each town would put 8,347 marks, lives and ways into the tree. All that they could say follows from the table.
+- A thing of its own for each town would put 8,357 marks, lives and ways into the tree. All that they could say follows from the table.
 - The middle of a life is a poor date to visit a town. Many of them were villages for most of the time, or stood nearly empty.
 
 ## What it gives up

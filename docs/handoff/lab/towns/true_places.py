@@ -40,6 +40,8 @@ OLDER = {'Hamilton': 1850, 'Criciúma': 1900, 'Micurinsk': 1700, 'Qiziliar': 190
          'Orekhovo-Zuyevo': 1300, 'Piatra Neamt': 1400, 'David': 1850, 'Maladsetschna': 1300, 'Larisa': -400,
          'Mahanjanga': 1700, 'Jiangling': -200, "L'Aquila": 1300, 'Poole': 1300}
 head, *rows = read(table)
+# The further names of a town, which names.py puts in after this.
+rows = [[row[0].split(';')[0], *row[1:]] for row in rows]
 
 
 def plain(name):

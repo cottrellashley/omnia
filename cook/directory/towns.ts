@@ -8,6 +8,7 @@ import type { ExactDate } from '../../contract/time/dates.ts';
 import { dateOfYear, yearOf } from '../../contract/time/years.ts';
 import type { Block } from '../block.ts';
 import type { TownInPart } from '../ground/known.ts';
+import type { NameOfTown } from '../ground/towns.ts';
 import { yearZeroOf } from '../outside/typical.ts';
 
 /*
@@ -35,14 +36,13 @@ const SOME_DAYS = 0.1;
 
 /** What the index of names says of the towns in a block. */
 export interface TownsInIndex {
-  /** Those that have no thing of their name, one entry for each. */
+  /** One entry for each name of theirs that no thing bears at that place. */
   readonly entries: readonly NameEntry[];
   /** The town that a thing is, as it is best seen between two dates. Nothing, where it is none or was not there by then. */
   of(id: Id, from: ExactDate, until?: ExactDate): TownNamed | undefined;
 }
 
 interface Town extends TownInPart {
-  readonly typed: string;
   readonly to: Direction;
   readonly grew: readonly Reach[];
   /** How far it ever reached, in metres. */
@@ -59,18 +59,22 @@ export function townsNamedIn(block: Block, onGlobes: TownsOnGlobes): TownsInInde
     if (!ball) return [];
     const towns = given.flatMap((town) => townOf(town, years) ?? []);
     const radius = largestGround(ball.phases);
-    const named = new Set<Town>();
+    const taken = new Set<NameOfTown>();
     for (const { id, names, to, isBare } of namesOnGround(block, on)) {
       const apart = (town: Town) => Math.sqrt(Math.max(0, 2 - 2 * dot(town.to, to)));
-      const own = towns.filter((town) => names.has(town.typed) && apart(town) < NEAR);
-      for (const town of own) named.add(town);
+      const alike = (town: Town) => town.names.filter(({ name }) => names.has(asTyped(name)));
+      const own = towns.filter((town) => apart(town) < NEAR && alike(town).length > 0);
+      for (const name of own.flatMap(alike)) taken.add(name);
       if (!isBare) continue;
       // Under another name it is the town that covers the place.
       const over = towns.filter((town) => radius * apart(town) < town.furthest);
       const [town] = (own.length > 0 ? own : over).toSorted((a, b) => apart(a) - apart(b));
       if (town) ofThings.set(id, { on, town });
     }
-    return towns.filter((town) => !named.has(town)).flatMap((town) => entryOf(town, on, yearZero) ?? []);
+    return towns.flatMap((town) => {
+      const left = town.names.filter((name) => !taken.has(name));
+      return left.flatMap((name) => entryOf(name, town, on, yearZero) ?? []);
+    });
   });
   return {
     entries,
@@ -87,22 +91,27 @@ function townOf(town: TownInPart, years: readonly number[]): Town | undefined {
   if (!last) return undefined;
   const gone = last.reach === 0 ? Math.min(last.year, (town.ended ?? last.year) + 1) : undefined;
   const furthest = Math.max(...grew.map(({ reach }) => reach));
-  const [typed, to] = [asTyped(town.name), directionOf(town.at)];
-  return { ...town, typed, to, grew, furthest, ...(gone !== undefined && { gone }) };
+  const to = directionOf(town.at);
+  return { ...town, to, grew, furthest, ...(gone !== undefined && { gone }) };
 }
 
-function entryOf(town: Town, on: Id, yearZero: number): NameEntry | undefined {
-  const { name, typed, part, grew, furthest, gone } = town;
-  const [first] = grew;
-  if (!first) return undefined;
-  const from = dateOfYear(first.year, yearZero);
-  const until = gone === undefined ? undefined : dateOfYear(gone, yearZero);
+/** A town by one of its names. Nothing, where it was not there in the years of that name. */
+function entryOf(
+  { name, years: [since, last] = [Number.NEGATIVE_INFINITY, Number.POSITIVE_INFINITY] }: NameOfTown,
+  town: Town,
+  on: Id,
+  yearZero: number,
+): NameEntry | undefined {
+  const { part, grew, furthest, gone = Number.POSITIVE_INFINITY } = town;
+  const [began, over] = [Math.max(since, grew[0]?.year ?? 0), Math.min(last + 1, gone)];
+  const from = dateOfYear(began, yearZero);
+  const until = over === Number.POSITIVE_INFINITY ? undefined : dateOfYear(over, yearZero);
   const seen = seenBetween(town, on, yearZero, from, until);
   if (!seen) return undefined;
   return {
     name,
     language: 'en',
-    typed,
+    typed: asTyped(name),
     of: { town: seen },
     at: on,
     from,
@@ -114,10 +123,10 @@ function entryOf(town: Town, on: Id, yearZero: number): NameEntry | undefined {
 
 /**
  * A town as somebody comes to see it who wants to be there between two dates: in the last year of that time in which it was
- * as large as ever in it. Where the table tells of no such year, that is the middle of the time.
+ * as large as ever in it.
  */
 function seenBetween(
-  { at, grew, ended, gone = Number.POSITIVE_INFINITY }: Town,
+  { at, grew, gone = Number.POSITIVE_INFINITY }: Town,
   on: Id,
   yearZero: number,
   from: ExactDate,
@@ -128,12 +137,8 @@ function seenBetween(
   const start = Math.max(first, Math.ceil(yearOf(from, yearZero) - 0.5 - SOME_DAYS));
   const isOver = until ? Math.ceil(yearOf(until, yearZero) - 0.5) : Number.POSITIVE_INFINITY;
   const end = Math.min(gone, isOver) - 1;
-  const told = [
-    ...grew.map(({ year }) => year),
-    ended ?? last,
-    Math.floor((start + Math.min(end, last)) / 2),
-  ];
-  const [best] = told
+  // Between two years that are told it goes evenly from one reach to the other, so it is largest in one of these.
+  const [best] = [start, ...grew.map(({ year }) => year), Math.min(end, last)]
     .filter((year) => year >= start && year <= end)
     .map((year) => ({ year, reach: reachIn({ grew }, year) }))
     .toSorted((a, b) => b.reach - a.reach || b.year - a.year);
