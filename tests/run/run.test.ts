@@ -11,7 +11,7 @@ import { nextVisit, type Visit } from '../../engine/run/visit.ts';
 import { randomWholes } from '../random.ts';
 import { wayTo } from '../worlds/way.ts';
 import { tinyWorld } from '../worlds/worlds.ts';
-import { movesIn, partsOn, type Waits } from './oracles/parts.ts';
+import { happenedIn, movesIn, partsOn, type Waits } from './oracles/parts.ts';
 
 /*
  * The engine from its port to its pictures. The screen and the page are made up, and the oracles stand where the loader
@@ -152,6 +152,15 @@ describe('the engine', () => {
     ]);
     expect(aroundAt(FIRST).at(-1)?.thing).toBe(FIRST.chosen);
     expect(timeAt(FIRST)?.of).toBe(FIRST.chosen);
+  });
+
+  test('tells of all that took place once, as soon as that is here', () => {
+    const engine = start({ root: 1, times: 4 });
+    expect(engine.refresh(4).some((notice) => 'happened' in notice)).toBe(false);
+    const told = (notices: readonly Notice[]) => notices.filter((notice) => 'happened' in notice);
+    expect(told(engine.refresh())).toEqual([{ happened: happenedIn(ONE) }]);
+    engine.says({ action: { choose: 'block:one/moon' }, number: 1 });
+    expect(told(engine.refresh(10))).toEqual([]);
   });
 
   test('does what was asked for before the root was here, once it is', () => {

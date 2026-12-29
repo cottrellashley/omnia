@@ -57,6 +57,7 @@ whenStarted(({ port }) => {
     return partsOn(world, {
       root: Number(searchParams.get('root')),
       way: Number(searchParams.get('way')),
+      times: Number(searchParams.get('root')) + 2,
       ...(name === 'one' && { names: (view) => namesIn(view, world.release.firstView) }),
       show() {
         plans.push(performance.now());
