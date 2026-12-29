@@ -6,7 +6,7 @@ import { type GoerThere, type Ground, goersOn, shareOfDay } from './goers.ts';
 import { crownOf, metInCrown } from './leaves.ts';
 import { type CloseShape, closeShapeOf, reachOf } from './models.ts';
 import type { Stretch, TreeStood } from './packed.ts';
-import { type Corner, crossed, type Face, from, outOf } from './shapes.ts';
+import { type Corner, crossed, type Face, from, type Limb, outOf } from './shapes.ts';
 
 /*
  * What of a crowd a line of sight meets first: a leaf, the bark of a stem, or a face of a car, a boat, a lamp or somebody on
@@ -183,29 +183,52 @@ export function posed(
   { behind, speed }: Pick<GoerThere, 'behind' | 'speed'>,
 ): readonly Face[] {
   if (high === 1 && faces.every(({ limb }) => limb === undefined)) return faces;
-  const round = (behind / STEP_TWICE) * 2 * Math.PI;
   return faces.map((face) => {
     const { limb } = face;
-    const isArm = limb === 'left arm' || limb === 'right arm';
-    const turn = limb === 'right leg' || limb === 'left arm' ? round + Math.PI : round;
-    const swing = limb === undefined || speed === 0 ? 0 : Math.sin(turn) * (isArm ? 0.34 : 0.4);
+    if (limb === undefined || speed === 0) {
+      return high === 1 ? face : { ...face, corners: fourOf(face, ([x, y, z]) => [x, y, z * high]) };
+    }
+    const { round, joint, bend, swings, isLater } = LIMBS[limb];
+    const turn = (behind / round) * 2 * Math.PI + (isLater ? Math.PI : 0);
+    const isArm = joint === SHOULDER;
     const bent = isArm ? 0.35 + 0.3 * Math.sin(turn) : -0.9 * Math.max(Math.cos(turn), 0);
-    const [joint, bend] = isArm ? [SHOULDER, ELBOW] : [HIP, KNEE];
-    const corners = face.corners.map(([right, ahead, up]): Corner => {
-      if (limb === undefined || speed === 0) return [right, ahead, up * high];
+    const corners = fourOf(face, ([right, ahead, up]) => {
       const past = Math.max(bend - up, 0);
-      return [
-        right,
-        ahead + swing * Math.max(joint - up, 0) + Math.sin(bent) * past,
-        (up + (1 - Math.cos(bent)) * past) * high,
-      ];
+      const swung = Math.sin(turn) * swings * Math.max(joint - up, 0);
+      return [right, ahead + swung + Math.sin(bent) * past, (up + (1 - Math.cos(bent)) * past) * high];
     });
-    return { ...face, corners: corners as unknown as Face['corners'] };
+    return { ...face, corners };
   });
 }
 
-/** How far somebody goes with two steps, and how high the joints are, in metres. */
-const [STEP_TWICE, HIP, KNEE, SHOULDER, ELBOW] = [1.4, 0.84, 0.46, 1.36, 1.08];
+function fourOf({ corners }: Face, place: (corner: Corner) => Corner): Face['corners'] {
+  return corners.map(place) as unknown as Face['corners'];
+}
+
+/**
+ * How each limb swings: how far its owner goes in one round of it, how high its joint is and how high it bends, all in
+ * metres, how far it swings for each metre under the joint, and whether it is half a round behind the first one.
+ */
+interface Swing {
+  readonly round: number;
+  readonly joint: number;
+  readonly bend: number;
+  readonly swings: number;
+  readonly isLater: boolean;
+}
+
+const SHOULDER = 1.36;
+const LEG = { round: 1.4, joint: 0.84, bend: 0.46, swings: 0.4 };
+const ARM = { round: 1.4, joint: SHOULDER, bend: 1.08, swings: 0.34 };
+const PAIR = { round: 2, joint: 1.02, bend: 0.52, swings: 0.42 };
+const LIMBS: Readonly<Record<Limb, Swing>> = {
+  'left leg': { ...LEG, isLater: false },
+  'right leg': { ...LEG, isLater: true },
+  'left arm': { ...ARM, isLater: true },
+  'right arm': { ...ARM, isLater: false },
+  'first pair': { ...PAIR, isLater: false },
+  'second pair': { ...PAIR, isLater: true },
+};
 
 /** The first face that a line meets from its outer side, and the way out of it. */
 function faceMet(

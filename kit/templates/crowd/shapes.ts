@@ -17,8 +17,8 @@ export type Colour = readonly [red: number, green: number, blue: number];
  */
 export type Paint = 'own' | 'glass' | 'white lamp' | 'red lamp' | Colour;
 
-/** What a face swings with as somebody walks. */
-export type Limb = 'left leg' | 'right leg' | 'left arm' | 'right arm';
+/** What a face swings with as somebody walks. The legs of whoever has four of them swing in two pairs. */
+export type Limb = 'left leg' | 'right leg' | 'left arm' | 'right arm' | 'first pair' | 'second pair';
 
 /** A flat face. Its corners go leftward round it for whoever looks at it. One of three corners gives its last one twice. */
 export interface Face {
@@ -87,6 +87,45 @@ export function skin(cuts: readonly Cut[], paint: Paint, corners = 8): readonly 
       return [right + out * wide * Math.cos(turn), ahead + out * deep * Math.sin(turn), up];
     });
   });
+  return drawnOver(
+    rings,
+    cuts.map(([middle]) => middle),
+    paint,
+  );
+}
+
+/** A cut square to the way that something round runs: its middle, half as wide as it is there, and half as high. */
+export type Slice = readonly [middle: Corner, wide: number, high: number];
+
+/**
+ * The skin of something round that runs from slice to slice, ahead or back, up or down, but never straight to a side. A
+ * first or a last slice of no size closes it. It is lit as `skin` is.
+ */
+export function tube(slices: readonly Slice[], paint: Paint, corners = 8): readonly Face[] {
+  const each = (2 * Math.PI) / corners;
+  const out = Math.sqrt(each / Math.sin(each));
+  const middles = slices.map(([middle]) => middle);
+  const rings = slices.map(([middle, wide, high], at) => {
+    const runs = from(
+      middles[Math.max(at - 1, 0)] as Corner,
+      middles[Math.min(at + 1, middles.length - 1)] as Corner,
+    );
+    const up = ofLength1(crossed([1, 0, 0], runs));
+    const aside = ofLength1(crossed(runs, up));
+    return Array.from({ length: corners }, (_, corner): Corner => {
+      const turn = (corner + 0.5) * each;
+      const [over, along] = [out * high * Math.cos(turn), out * wide * Math.sin(turn)];
+      return [0, 1, 2].map((axis) => {
+        return (middle[axis] as number) + over * (up[axis] as number) + along * (aside[axis] as number);
+      }) as unknown as Corner;
+    });
+  });
+  return drawnOver(rings, middles, paint);
+}
+
+/** A skin over rings with as many corners, each leftward round for whoever it runs toward. It is lit as round. */
+function drawnOver(rings: readonly Ring[], middles: Ring, paint: Paint): readonly Face[] {
+  const corners = (rings[0] as Ring).length;
   const looks = rings.map((ring, at) => {
     const [below, above] = [
       rings[Math.max(at - 1, 0)] as Ring,
@@ -95,8 +134,10 @@ export function skin(cuts: readonly Cut[], paint: Paint, corners = 8): readonly 
     return ring.map((_, corner): Corner => {
       const [next, last] = [ring[(corner + 1) % corners], ring[(corner + corners - 1) % corners]];
       const round = from(last as Corner, next as Corner);
-      // The tip that closes it looks on, the way that the last piece goes.
-      if (Math.hypot(...round) === 0) return from((cuts[at - 1] as Cut)[0], (cuts[at] as Cut)[0]);
+      // The tip that closes it looks on, away from the rest.
+      if (Math.hypot(...round) < 1e-9) {
+        return from(middles[at === 0 ? 1 : at - 1] as Corner, middles[at] as Corner);
+      }
       return crossed(round, from(below[corner] as Corner, above[corner] as Corner));
     });
   });
@@ -112,11 +153,44 @@ export function skin(cuts: readonly Cut[], paint: Paint, corners = 8): readonly 
         isPlain: true,
       };
     });
-    return faces.filter(({ corners }) => {
-      const out = outOf(corners);
-      return out[2] > UNSEEN * Math.hypot(...out);
+    return faces.filter(isSeen);
+  });
+}
+
+/** Whether somebody who looks down ever sees a face. */
+export function isSeen({ corners }: Face): boolean {
+  const out = outOf(corners);
+  return out[2] > UNSEEN * Math.hypot(...out);
+}
+
+/** A corner that lies this far off the plane of the others, in metres, bends a face. */
+const BENT = 0.01;
+
+/** The same faces, but each one that is bent comes as two of three corners, which are always flat. */
+export function flat(faces: readonly Face[]): readonly Face[] {
+  type Four = Face['corners'];
+  const halves = ([one, two, three, four]: Four): readonly [Four, Four] => [
+    [one, two, three, three],
+    [three, four, one, one],
+  ];
+  return faces.flatMap((face): readonly Face[] => {
+    const [first, ...others] = face.corners;
+    const out = ofLength1(outOf(face.corners));
+    const off = others.map((corner) => {
+      return from(first, corner).reduce((sum, way, axis) => sum + way * (out[axis] as number), 0);
+    });
+    if (off.every((far) => Math.abs(far) < BENT)) return [face];
+    const [corners, round] = [halves(face.corners), face.round && halves(face.round)];
+    return [0, 1].map((half) => {
+      return { ...face, corners: corners[half] as Four, ...(round && { round: round[half] as Four }) };
     });
   });
+}
+
+/** The same way, 1 long. */
+export function ofLength1([x, y, z]: Corner): Corner {
+  const long = Math.hypot(x, y, z);
+  return [x / long, y / long, z / long];
 }
 
 /** Faces that meet more bluntly than this are one round piece. It is the cosine of the angle between them. */
@@ -164,6 +238,15 @@ export function outOf([one, two, three, four]: Face['corners']): Corner {
   return crossed(from(one, three), from(two, four));
 }
 
+/** Something that several shapes have in common. It is made when the first of them asks for it, and then kept. */
+export function kept<T extends object>(make: () => T): () => T {
+  let made: T | undefined;
+  return () => {
+    made ??= make();
+    return made;
+  };
+}
+
 /** Everything within a ring, in pieces of four corners. No corner of the ring may lie further in than its neighbours. */
 export function within(ring: Ring, paint: Paint): readonly Face[] {
   const faces: Face[] = [];
@@ -196,6 +279,76 @@ export function mirrored(faces: readonly Face[]): readonly Face[] {
     return { ...face, corners: turned(corners), ...(round && { round: turned(round) }) };
   });
 }
+
+/** The same shape somewhere else: so far to the right, ahead and up. */
+export function moved(faces: readonly Face[], [right, ahead, up]: Corner): readonly Face[] {
+  return bent(faces, ([x, y, z]) => [x + right, y + ahead, z + up]);
+}
+
+/** The same shape turned leftward about its middle, as seen from above, by so many degrees. */
+export function turned(faces: readonly Face[], degrees: number): readonly Face[] {
+  const [cos, sin] = [Math.cos((degrees * Math.PI) / 180), Math.sin((degrees * Math.PI) / 180)];
+  const turn = ([x, y, z]: Corner): Corner => [cos * x - sin * y, sin * x + cos * y, z];
+  return bent(faces, turn, turn);
+}
+
+/** The same shape, so many times as large. */
+export function times(much: number, faces: readonly Face[]): readonly Face[] {
+  return bent(faces, ([x, y, z]) => [much * x, much * y, much * z]);
+}
+
+function bent(
+  faces: readonly Face[],
+  place: (corner: Corner) => Corner,
+  way: (looks: Corner) => Corner = (looks) => looks,
+): readonly Face[] {
+  type Four = Face['corners'];
+  return faces.map(({ corners, round, ...face }) => ({
+    ...face,
+    corners: corners.map(place) as unknown as Four,
+    ...(round && { round: round.map(way) as unknown as Four }),
+  }));
+}
+
+/** The same faces, each seen from behind as well, where anybody comes to see that. */
+export function twoSided(faces: readonly Face[]): readonly Face[] {
+  type Four = Face['corners'];
+  const back = ([one, two, three, four]: Four): Four => [two, one, four, three];
+  const away = ([x, y, z]: Corner): Corner => [-x, -y, -z];
+  const all = faces.flatMap((face): Face[] => [
+    face,
+    {
+      ...face,
+      corners: back(face.corners),
+      ...(face.round && { round: back(face.round).map(away) as unknown as Four }),
+    },
+  ]);
+  return all.filter(isSeen);
+}
+
+/** A bar with four sides from one place to another, so thick at each end. Its ends are open. */
+export function bar(one: Corner, other: Corner, thick: number, paint: Paint, end = thick): readonly Face[] {
+  const runs = ofLength1(from(one, other));
+  // Any way that is not along it leads to two that are square to it.
+  const aside = ofLength1(crossed(runs, Math.abs(runs[2]) < 0.9 ? [0, 0, 1] : [0, 1, 0]));
+  const over = crossed(aside, runs);
+  const ring = (at: Corner, half: number): Ring => {
+    return SQUARE.map(([a, b]) => {
+      return [0, 1, 2].map((axis) => {
+        return (at[axis] as number) + half * (a * (aside[axis] as number) + b * (over[axis] as number));
+      }) as unknown as Corner;
+    });
+  };
+  return sides(ring(one, thick / 2), ring(other, end / 2), paint).filter(isSeen);
+}
+
+/** The corners of a square, leftward round it for whoever looks at it. */
+const SQUARE = [
+  [-1, -1],
+  [-1, 1],
+  [1, 1],
+  [1, -1],
+] as const;
 
 /** The same faces as some part. Those that say already which part they belong to keep that. */
 export function asPart(part: NameOfPart, faces: readonly Face[]): readonly Face[] {
