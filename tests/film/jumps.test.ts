@@ -32,6 +32,11 @@ describe('the steps that stand out', () => {
     expect(unevenIn(filmWith(1, 1, 6, 20, 1, 1)).map(({ at }) => at)).toEqual([4]);
   });
 
+  test('a film that begins or ends while something goes over evenly names no flash there', () => {
+    expect(unevenIn(filmWith(0.7, 0.8, 4.2, 9.7, 14.2))).toEqual([]);
+    expect(unevenIn(filmWith(14.2, 9.7, 4.2, 0.8, 0.7))).toEqual([]);
+  });
+
   test('the worst comes first, and what no eye sees is left out', () => {
     const film = filmWith(0.1, 1.2, 0.1, 5, 0.3, 0.2, 9, 0.4);
     expect(unevenIn(film).map(({ step }) => step)).toEqual([9, 5]);
