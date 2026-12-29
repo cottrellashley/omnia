@@ -130,6 +130,37 @@ The rules stand as code in `kit/shaders/drawn.wgsl`, and their numbers in `kit/l
 
 Most of the world is known by outlines alone. Heights, roofs, colours and windows then come from the way of building of that place and that time, and from one number for chance that belongs to the building ([D-0171](decisions/0171-what-todays-earth-is-made-from.md)). Where a map has no more than a word for a colour, such as blue, the wall gets a paint, a brick or a glass that people call by that word. No map tells what stands on a flat roof, so in New York that is a guess too: a low wall round it, and here and there the house of a lift, machines, or a water tank on legs ([D-0218](decisions/0218-what-stands-on-a-flat-roof.md)). A town looks right as a town. A single house in it is a guess.
 
+## Natural ground
+
+![Ice, dunes and bare rock, each at four widths: from afar as cracks, long dunes and ravines, close by as slabs of blue ice, ripples of sand, and blocks with lichen](look/natural-ground.jpg)
+
+![Drifting ice, tundra, mud, a bog, the floor of a wood and wild grass, each at four widths, from ponds and creeks down to leaves and blades](look/living-ground.jpg)
+
+*Nine of the natural grounds, drawn by the engine. The places are made up.*
+
+**Ground that nobody has built on has a look of its own at every width, from 5 km across down to a hand** (R64). All of it follows from the place, by rule. So each look can lie in any land, on any world and at any date ([D-0228](decisions/0228-natural-ground-is-laid-out-of-prints.md)).
+
+| Ground | 5 km to 600 m | 600 to 60 m | 60 to 3 m | 3 m to 40 cm |
+|---|---|---|---|---|
+| Ice | Blue cracks side by side, lakes of melt water, and brooks that fall into the cracks | Ridges that the wind has cut into the snow. The wall of a crack, with a layer for each year | Bands of blue and of white ice, slabs, and round holes that dust has melted | Grains of snow, of which a few glitter. Air in the ice, as white dots |
+| Pack ice | Floes close beside each other, torn apart along a few long lines | Ridges of blocks where two floes have run into each other. Ponds of melt water | Round cakes of new ice on still water. Drifts of snow | Broken pieces, blue and white. Grains of snow |
+| Ice floes | Floes of every size, in bands, over dark water | A rim of broken ice round a floe, and its green foot below the water | Small ice that the waves have ground, in patches | The same, down to a fist |
+| Dunes | Long dunes with a lit back and a steep side in the shade | Smaller dunes on the backs of the great ones. Sand that slides down in tongues | Waves of a few steps, and ripples as wide as a hand | Single grains: most amber, some clear, a few black |
+| Bare rock | Ravines, and beds of rock in bands of colour, with a ledge at the edge of each | Blocks, each with its own tone, and rubble under the ledges | Slabs with open splits, layers in the walls, and round crusts of lichen | Crystals: rose, white, grey and black |
+| Stones | Pale beds where water ran long ago. Dark ground that nothing has moved | Great blocks in crowds, where a cliff came down | Stones over smaller stones, some in thin beds, some with a vein of quartz | Pebbles, then grit |
+| Mud | Creeks that wind, and wet mud beside them | Great cakes of dry mud with cracks between them | Smaller cakes within those, with rims that curl up | The skin of a cake, with cracks and small holes |
+| Tundra | Ponds, and moss, lichen and red leaves in patches | A net of ditches that the frost has opened | Cushions of moss, three sizes on each other | Small red leaves, flowers, and stars of moss |
+| Moss | The same without ditches and without any plant that is higher | Patches of green, gold and rust | Cushions | Stars of moss, and lichen like coral |
+| Bog | Pools in long rows, with ridges between them | Red moss on the ridges, gold and green lower down | Tufts of sedge along the banks, and wool | Leaves of lilies, and duckweed |
+| Floor of a wood | Glades and hollows | Trunks that a storm has thrown down | Ferns, branches, and cushions of moss | Fallen leaves with their ribs. Under conifers needles, two and two, and cones |
+| Wild grass | Waves of green and gold | Tussocks | Tufts, with bare earth between them | Blades, old and new, and flowers |
+
+Some of these have a sister for an older age. A bog has no lilies and no wool before there were flowers. The first woods stand on ferns and old fronds, and those of the dinosaurs on needles.
+
+- **A size goes over into its mean as it gets too small for the pixels.** The next one is there by then. So the ground never turns lighter or darker while somebody zooms.
+- **A line lies where the ground breaks off:** along a ledge, a crest, the rim of a crack and the edge of a block. It is part of the look, and rule 5 holds for it too.
+- **What it shows is flat.** A ledge has its light, its shade and its line, but throws no shadow on what lies beside it. Where a survey tells the hills, they stay true, and the look lies over them.
+
 ## A part has three looks
 
 ![A wall at 10 m, 1.5 m and 45 cm across: windows with stone sills, then rows of bricks, then four bricks with rough edges](look/brick.jpg)
@@ -143,6 +174,8 @@ The Earth is built out of a small number of parts, again and again. So each part
 3. **Its material:** what it is made of, as a wall that goes on for ever, and the sample that lies in it.
 
 **All three read the same numbers.** How many floors, how wide a bay, where a shop stands and which brick lies where come from one rule. So a window that was a dark spot grows into its frame, and nothing moves.
+
+**A ground has the same three.** From about 8 m across on it shows what it is made of: the blades of a lawn, the stones in the tar of a street, crumbs of earth, sand, leaves, the grain of a board. A flat roof shows its gravel. All of that only shares out the light of the wash, so a ground gets neither lighter nor darker while somebody comes closer ([D-0258](decisions/0258-what-a-ground-is-made-of.md)).
 
 A part that leads into no material is not taken into the library. A plain way for each kind of material covers the parts that have none of their own yet.
 
@@ -248,16 +281,19 @@ None of this is a time. The reads are counted, and the bytes come from real plac
 ## What has not been drawn yet
 
 - **The four marks, names, people and the changes of time** in this look.
-- **Other materials close by** than brick: stone, glass in a frame of steel, concrete, wood, plaster, metal, asphalt, leaves, grass and water.
+- **Other walls close by** than brick: stone, glass in a frame of steel, concrete, wood, plaster and metal. Grounds are drawn.
 - **Other parts close by** than a brick front with its shops and iron stairs, and a level roof: tiled roofs and glass towers. Trees, cars and people are drawn ([D-0137](decisions/0137-what-is-there-by-the-many-close-by.md)).
-- Deserts, high mountains and snow at the fixed tilt. Rain, fog and wind.
+- High mountains, and snow at the fixed tilt. Rain, fog and wind.
+- **Other natural ground:** the open sea close by, a beach, a sheet of sand without dunes, snow by itself, and lava.
 - A thing of uneven shape that a person turns freely, such as a sample.
 - Any script but Latin capitals.
 
 ## How the rules are tested
 
 - `tests/kit/walls.chip.test.ts` holds a wall close by against a slow way, and proves that nothing jumps on the way to it.
+- `tests/kit/grounds.chip.test.ts` holds that a ground is as bright from close by as from afar, and that what it is made of comes in little by little.
 - `tests/kit/rows.chip.test.ts` holds the roofs on a block seen from afar against a walk in small steps, and against a picture with sixteen times as many pixels.
+- `tests/kit/wilds.chip.test.ts` holds each natural ground to its colour while somebody zooms, and `tests/kit/prints.chip.test.ts` holds its patterns against a slow way.
 - `tests/kit/drawn.chip.test.ts` asks the functions of `kit/shaders/drawn.wgsl` on the software chip. A wash keeps its hue, shade is never black and never grey, night is darker than day, and a line comes with the step in depth and never goes with a greater one.
 - **Whether lines hold still** is for gate 20 ([gates](gates.md)). The view is parallel, so the picture of one moment can be laid exactly over the picture of the next. What is left over is what the lines have moved.
 - **Whether it is beautiful** no test can say. That is for the owner's eye ([gates](gates.md), "The owner's gates").

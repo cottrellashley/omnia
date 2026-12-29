@@ -52,7 +52,7 @@ const { device } = chip;
 device.addEventListener('uncapturederror', ({ error }) => console.error(error.message));
 const kit = [FILLED, DRAWN, STRIPES, NOISE, ...piecesOfBuildings()];
 const module = await buildShader(chip, 'tests/kit/walls/ask.wgsl', code, ...kit);
-const [hills] = (await bakeHills(chip)) as [GPUTexture];
+const [hills, , cells] = (await bakeHills(chip)) as [GPUTexture, GPUTexture, GPUTexture];
 const again = { addressModeU: 'repeat', addressModeV: 'repeat', addressModeW: 'repeat' } as const;
 const smooth = { magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear' } as const;
 const sampler = device.createSampler({ ...again, ...smooth });
@@ -92,7 +92,9 @@ globalThis.walls = {
     const commands = device.createCommandEncoder();
     const pass = commands.beginComputePass();
     pass.setPipeline(pipeline);
-    const entries = reads.map((resource, binding) => ({ binding, resource }));
+    // The stones of a roof are cells.
+    const stones = asked === 'roof' ? [{ binding: 5, resource: cells.createView() }] : [];
+    const entries = [...reads.map((resource, binding) => ({ binding, resource })), ...stones];
     pass.setBindGroup(0, device.createBindGroup({ layout: pipeline.getBindGroupLayout(0), entries }));
     pass.dispatchWorkgroups(Math.ceil(across / 8), Math.ceil(down / 8));
     pass.end();

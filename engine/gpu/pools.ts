@@ -281,10 +281,14 @@ export function makeCubeMap(
 export function makeBakedSheet(
   chip: Chip,
   name: string,
-  sheet: { readonly side: number; readonly layers: number; readonly copies: number },
+  sheet: {
+    readonly side: number;
+    readonly layers: number;
+    readonly copies: number;
+    readonly format?: 'rgba8unorm' | 'rgba8snorm' | 'rgba16float';
+  },
 ): GPUTexture {
-  const { side, layers, copies } = sheet;
-  const format = 'rgba8unorm';
+  const { side, layers, copies, format = 'rgba8unorm' } = sheet;
   let pixels = 0;
   for (let copy = 0; copy <= copies; copy += 1) pixels += layers * Math.floor(side / 2 ** copy) ** 2;
   hold(chip, name, pixels * BYTES_A_PIXEL[format]);
@@ -293,8 +297,11 @@ export function makeBakedSheet(
     size: [side, side, layers],
     mipLevelCount: 1 + copies,
     format,
+    // No pass can draw into numbers below 0, in the core of WebGPU. A shader can write them.
     usage:
-      GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING,
+      GPUTextureUsage.STORAGE_BINDING |
+      GPUTextureUsage.TEXTURE_BINDING |
+      (format === 'rgba8snorm' ? 0 : GPUTextureUsage.RENDER_ATTACHMENT),
   });
 }
 

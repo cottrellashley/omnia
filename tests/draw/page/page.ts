@@ -52,6 +52,11 @@ globalThis.drawing = {
     if (isGroundNear) drawing.prepareForGround();
     const start = performance.now();
     drawing.draw(plan, held, context.getCurrentTexture(), theme, follows);
+    // What few pictures ask for is built once one does, and is told by what was drawn.
+    if (!drawing.canDraw(plan)) {
+      await drawing.whole();
+      drawing.draw(plan, held, context.getCurrentTexture(), theme, follows);
+    }
     await chip.device.queue.onSubmittedWorkDone();
     const took = performance.now() - start;
     await new Promise(requestAnimationFrame);

@@ -21,7 +21,7 @@ override CLOSE: bool;
 // How many lines of the pen go into the short side of the picture.
 override PENS: f32;
 
-// What patterns are made of. Only `brick` is read here.
+// What patterns are made of.
 @group(0) @binding(6) var round_again: sampler;
 @group(0) @binding(7) var brick: texture_3d<f32>;
 // Where the brightest lamp stands.
@@ -31,8 +31,9 @@ override PENS: f32;
 @group(0) @binding(10) var cover_rest: texture_2d<f32>;
 @group(0) @binding(11) var cover_between: sampler;
 @group(0) @binding(12) var cover_lamps: texture_2d<f32>;
-// The noise names these two as well. Nothing here reads them, so nothing is bound to them.
+// The noise names this as well. Nothing here reads it, so nothing is bound to it.
 @group(0) @binding(13) var ranges: texture_3d<f32>;
+// What the stones of a flat roof are made of.
 @group(0) @binding(14) var cells: texture_3d<f32>;
 
 struct Drawn {
