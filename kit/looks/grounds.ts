@@ -38,7 +38,8 @@ export const GROUNDS = [
   {
     name: 'water',
     shows: 'open water with the strokes of the wind',
-    colour: '#3f6a70',
+    // As dark as a satellite sees it. A theme that paints brings colours of its own for water.
+    colour: '#1b334c',
     edge: { wide: 0.6, colour: '#8b8579' },
     isWet: true,
   },

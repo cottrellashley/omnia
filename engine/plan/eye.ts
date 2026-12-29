@@ -30,8 +30,11 @@ export function sightOf(plan: Plan, pixels: Sight['pixels']): Sight {
 
 /** A globe goes over into ink and colour between these two widths, in radii of it. */
 const [INKED, NATURAL] = [0.1, 0.3] as const;
-/** Before a wall it goes back between these two, in metres, because a sample of a material is seen in natural light. */
-const [WALL, SAMPLE] = [0.45, 0.1] as const;
+/**
+ * In front of a wall it goes back between these two, in metres, because a sample of a material is seen in natural light. A
+ * theme may paint as at night what stands in the Sun. So this takes four and a half doublings of the width.
+ */
+const [WALL, SAMPLE] = [2.4, 0.1] as const;
 
 /**
  * How far the change to ink and colour has gone. It follows from the width alone, against the body in the middle of the
@@ -43,7 +46,8 @@ function drawnAt({ centre, things, samples, width }: Plan): number {
   // A width is felt by how many times it doubles, so the change runs evenly over those.
   const gone = Math.log(NATURAL * radius) / Math.log(NATURAL / INKED);
   const back = Math.log(width / SAMPLE) / Math.log(WALL / SAMPLE);
-  return eased(gone) * eased(back) * (1 - (samples?.natural ?? 0));
+  // A sample may be larger than a brick, and has the picture go back further out. Of the two, the one that is ahead counts.
+  return eased(gone) * Math.min(eased(back), 1 - (samples?.natural ?? 0));
 }
 
 function eased(gone: number): number {

@@ -1,7 +1,7 @@
 # D-0173: Close by, each pixel of a wall works out what stands out of it
 
 - Date: 28 December 2026
-- Status: accepted. The look is the owner's, who chose ink and colour on 28 December 2026. No laptop has measured what it takes
+- Status: accepted. The look is the owner's, who chose ink and colour on 28 December 2026. No laptop has measured what it takes. [D-0193](0193-a-theme-ends-slowly-before-a-wall.md) replaces the widths at which the drawing ends
 - Decided by: the agent that draws today's Earth
 - Raised by: the owner's words "I want all of new yourk so I can zoom in ALL the way from EARTH level", and [D-0170](0170-who-draws-what-on-the-way-down.md), which asks for a close form of every part
 

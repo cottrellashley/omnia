@@ -24,7 +24,7 @@ import { worldFor } from './world.ts';
 
 const asked = askedFor();
 const linked = asked.view?.value;
-const { wanted, world } = worldFor(new URLSearchParams(location.search).get('world'), linked?.release);
+const { wanted, world, at } = worldFor(new URLSearchParams(location.search).get('world'), linked?.release);
 
 /** The last picture that was told of. */
 let last: Shown | undefined;
@@ -36,7 +36,7 @@ let going: Pace | ByFlow = 'flow';
 let theme = asked.theme ?? keptTheme();
 
 // The build cooks the worlds into the site, each into a folder under the name of its release.
-const release = new URL(`/worlds/${world}/`, location.href).href;
+const release = new URL(at, location.href).href;
 const place = byId('place');
 byId('unstarted').remove();
 const wantsLessMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
