@@ -33,6 +33,8 @@ export interface Ease {
 export interface Due {
   /** How many others the chip still has to work out. */
   readonly waiting: number;
+  /** For how long the first of them has waited, in milliseconds. */
+  readonly waitedFor: number;
   /** For how many refreshes of the screen it is to stand. */
   readonly refreshes: number;
   readonly now: number;
@@ -82,6 +84,12 @@ const [A_QUEUE, A_QUEUE_IN_STEPS] = [2, 1];
 const [COME_ANYHOW, NOW_AND_THEN, WITHIN] = [8, 2, 500];
 /** Where so many wait, no browser is only late to say so. Then fewer come before the next one is left out. */
 const [A_LONG_QUEUE, COME_IN_A_LONG_ONE] = [4, 2];
+/**
+ * Where the first one has waited for so long, in milliseconds, none comes until it is done. Else a chip that is far too slow
+ * gets more and more of them, and each is seen later than the one before. One comes every so many milliseconds all the same,
+ * for a browser that never says that a picture is done.
+ */
+const [TOO_LONG, COMES_ANYHOW_AFTER] = [250, 2_000];
 /** A chip that saves power runs so many times slower than it can, now and then or for long. */
 const SAVES = 2;
 /**
@@ -138,6 +146,7 @@ export function makeEase(): Ease {
   };
   /** So many pictures have come since one was left out, and when the last ones were left out. */
   let sinceLeftOut = COME_ANYHOW;
+  let cameLast = Number.NEGATIVE_INFINITY;
   let leftOut: readonly number[] = [];
   /** The pictures have piled up since the view last came to rest. */
   let pilesUp = false;
@@ -191,11 +200,14 @@ export function makeEase(): Ease {
       if (middleOf(told()) > ROOM_UP * MOST_OF.more) down(steps + 1, now);
       else goBackToRule(now);
     },
-    leavesOut({ waiting, refreshes, now, isAtRest }) {
+    leavesOut({ waiting, waitedFor, refreshes, now, isAtRest }) {
       const isQueue = waiting >= (refreshes > 1 ? A_QUEUE_IN_STEPS : A_QUEUE);
       pilesUp = isAtRest && (pilesUp || isQueue);
-      if (!isQueue || sinceLeftOut < (waiting >= A_LONG_QUEUE ? COME_IN_A_LONG_ONE : COME_ANYHOW)) {
+      const isTooLate = waitedFor > TOO_LONG && now - cameLast < COMES_ANYHOW_AFTER;
+      const come = waiting >= A_LONG_QUEUE ? COME_IN_A_LONG_ONE : COME_ANYHOW;
+      if (!isTooLate && (!isQueue || sinceLeftOut < come)) {
         sinceLeftOut += 1;
+        cameLast = now;
         return false;
       }
       sinceLeftOut = 0;

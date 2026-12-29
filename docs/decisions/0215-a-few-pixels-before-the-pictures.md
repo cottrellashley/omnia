@@ -21,6 +21,8 @@
 
 **Where two pictures still wait on the chip, the next one is left out.** Each picture is seen later by all that lies before it, and such a pile does not go by itself: the screen takes one picture at each refresh, and one more is handed over just as often. One that is left out is a step of 17 ms, once. After it at least eight come, whatever waits, because a browser may be late to say that a picture is done. Where four or more wait, only two come after it. Where more than two are left out within half a second and the middle picture has hardly any room, the chip does not keep up, and a step of pixels goes.
 
+**Where the first one that waits was handed over more than 250 ms ago, none comes until it is done.** A chip that is far too slow got two of three pictures, whatever waited. So while a view became whole, each was seen later than the one before, and there was no end to it. A software chip had 235 of them in line after four seconds. One still comes every 2 s, for a browser that never says that a picture is done. This was added on 29 December. No slow laptop has shown it yet, so both numbers are proposals.
+
 **Where a picture stands for two refreshes, one that waits is enough.** That is so at 60 pictures a second on a screen of 120. The picture that is due then comes one refresh later, which is 8 ms. On a screen of 60 one that waits is simply on its way.
 
 **At 60 a second a slow picture says little.** A chip that saves power runs there at as little as half of its speed. So at 60 the middle picture alone says whether to try 120, or how many pixels come back. One in four may take up to twice as long as the limit.
