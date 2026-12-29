@@ -30,6 +30,7 @@ test('they are sound, and every page of them fits into its room', async () => {
 test.each([
   ['granite', 'block:samples/granite'],
   ['water', 'block:samples/water'],
+  ['leaf', 'block:samples/leaf'],
 ] as const)(
   '%s has a picture or a labelled diagram at every width down to the end of the ruler',
   (_, id: Id) => {
