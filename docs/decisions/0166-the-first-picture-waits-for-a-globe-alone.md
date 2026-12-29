@@ -19,7 +19,7 @@
 
 **Until a shader is there, its part is missing and nothing waits.** A ground close by shows as the ball. A picture that lacks something says that it is still coarse, and comes again by itself once it lacks nothing.
 
-**What draws samples of matter comes last of all.** It is begun once everything else is built, or when the first page of a sample is held if that is sooner. The shaders that only one sample needs are still begun with its page ([D-0119](0119-a-sample-is-drawn-with-no-more-than-it-has.md)).
+**What draws samples of matter comes last of all.** It is begun once everything else is built, or when the first page of a sample is held if that is sooner. A software chip always waits for that page, because it takes half a minute for these shaders and draws hardly anything meanwhile. The shaders that only one sample needs are still begun with its page ([D-0119](0119-a-sample-is-drawn-with-no-more-than-it-has.md)).
 
 **A browser is given one shader at a time.** The next one is handed over when the last one has been read, and pictures come in between. A browser reads shaders on the thread that also hands the pictures to the chip, and it reads all that it was given at once in one go.
 
