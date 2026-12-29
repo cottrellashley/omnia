@@ -74,6 +74,8 @@ Then write the new key into `town.pack` in the change that needed it, and upload
 ## Smaller things that are left
 
 - Between 1880 and 1930 the blocks that stand for houses in wide pictures change too often (`cook/ground/clusters.ts`).
+- In 1800 some trees of a wood stand in the Collect Pond, along its east shore. What would mend it: whatever grows by rule keeps out of the water of its own year. If a small script cuts the woods in the recipe so, the key stays the same.
+- In 1700, from 11 km, the farmland of upper Manhattan and of Queens shows faint stripes where the streets come later.
 - A wall of Rockefeller Center has a jagged seam, near 73.9794 W, 40.7595 N.
 - In a view that starts from nothing the engine fetches up to twice the pages that it draws, because the lists of finer tiles come one after the other.
 - To read the recipe and to lay out its crowds takes the cook two minutes each.
