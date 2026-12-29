@@ -18,7 +18,7 @@ import { type Stand, seenIn, standOf } from '../../engine/brain/stand.ts';
 import type { Vector } from '../../engine/brain/vectors.ts';
 import type { Known } from '../../engine/plan/known.ts';
 import { NAMES_OF_PARTS } from '../../kit/looks/parts.ts';
-import { type Cooked, cooked } from '../cook/cooked.ts';
+import { type Cooked, coarser, cooked } from '../cook/cooked.ts';
 import { isDuring } from '../oracles/exists.ts';
 import { ballAt, bodyUnder } from '../oracles/ground.ts';
 import { heightOf } from '../oracles/heights.ts';
@@ -328,9 +328,39 @@ describe.each<TinyWorld>(['one', 'two'])('over the bridge of world %s', { timeou
   });
 });
 
-/** The world, where each part of its ground is made of something that has its name. */
-function withParts(world: World): World {
-  const made = NAMES_OF_PARTS.map((name) => ({ name, material: name }));
+describe('the needles of a fir', { timeout: 120_000 }, () => {
+  // A place in the crown of one of the firs of world one, and how high it lies over the foot of the tree.
+  const [place, up]: [Offset, number] = [[216.4, 71.3], 13];
+
+  test.each([
+    ['lead into what the ground says of them', ['needle', 'leaf', 'bark'], 'needle'],
+    ['count as leaves where it says nothing of them', ['leaf', 'bark'], 'leaf'],
+  ])('%s', async (_, names, leads) => {
+    const world = withParts(coarser(tinyWorld('one'), 16), names);
+    const known = await knownFrom(await cooked(world));
+    const ground = world.parts.find((part) => part.kind === 'ground') as Ground;
+    const body = bodyUnder(world, ground.of) ?? ground.of;
+    const date: ExactDate = { day: 9000, nanoseconds: 0 };
+    const told = groundToMeet(world, ground, ballAt(world, body, date)?.radius ?? 0, date);
+    const found = new Map<string, number>();
+    for (const right of [-1.6, -0.8, 0, 0.8, 1.6]) {
+      for (const further of [-1.6, -0.8, 0, 0.8, 1.6]) {
+        const view = viewOver(told, [place[0] + right, place[1] + further], { body, date, width: 2 });
+        const height = heightOf(ground, told.flat, place) + up;
+        const raised = { ...view, angles: { ...view.angles, height } };
+        const under = (sceneOf(known, raised, WINDOW) as Scene).under();
+        expect(under.needs).toEqual([]);
+        if (under.met) found.set(under.met.material, (found.get(under.met.material) ?? 0) + 1);
+      }
+    }
+    expect(found.get(leads) ?? 0, JSON.stringify([...found])).toBeGreaterThan(5);
+    expect([...found.keys()].filter((name) => name !== leads && name !== 'bark')).toEqual([]);
+  });
+});
+
+/** The world, where each of these parts of its ground is made of something that has its name. */
+function withParts(world: World, names: readonly string[] = NAMES_OF_PARTS): World {
+  const made = names.map((name) => ({ name, material: name }));
   return {
     ...world,
     parts: world.parts.map((part) => (part.kind === 'ground' ? { ...part, parts: made } : part)),

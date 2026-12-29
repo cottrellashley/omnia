@@ -66,8 +66,14 @@ const today: MadeUpGround = ([, right, up]) => ({
   lean: [0, 0],
   dated: [Math.abs(up - SNOWY) < 0.06 ? 255 : 0, 128, 128, 0],
 });
-/** An older look of the finer tiles, all purple. The green comes in over it after this year, and takes ten years for that. */
-const older: MadeUpGround = (way) => ({ ...today(way), colour: [140, 60, 170] });
+/**
+ * An older look of the finer tiles, all purple. The green comes in over it after this year, and takes ten years for that. It
+ * tells nothing of its waters, so its shores go by the ground before.
+ */
+const older: MadeUpGround = (way) => {
+  const { dated: _, ...rest } = today(way);
+  return { ...rest, colour: [140, 60, 170] };
+};
 const OLDER = 1560;
 /** What share of the time is gone when the green comes to a place, by how far to the right that lies, in radii. */
 const changedAt = (right: number) => Math.min(0.97, 0.5 + right);

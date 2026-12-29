@@ -1,5 +1,6 @@
 // Land with a climate: forest where it is wet, sand where it is dry, mountains in long chains, and snow where it is high
-// or cold. It takes 11 readings of the bricks.
+// or cold. How wet and how warm a place is follows from the maps of the climate. Where there are none, it goes by how far
+// the place lies from the middle of the globe. It takes 11 readings of the bricks.
 fn land(spot: Spot) -> Skin {
   return land_with(spot, PLANTS);
 }
@@ -55,21 +56,37 @@ fn land_under(spot: Spot, covering: Covering, polar_cold: f32) -> Skin {
   let belt = abs(spot.north + 0.05 * wide.w);
   let rain = 1 - smoothstep(0.04, 0.38, belt) + smoothstep(0.46, 0.8, belt);
   let valleys = 0.25 * (0.3 - middle.w) + 0.4 * (0.3 - small.w) + 0.45 * (0.3 - fine.w);
-  let wet = saturate(rain + 0.85 * wide.w + 0.42 * rough.w + 0.6 * valleys - 0.03);
+  var wet = rain + 0.85 * wide.w + 0.42 * rough.w + 0.6 * valleys - 0.03;
   // The nearer to a pole, the lower the ground on which snow lies all year. This says how far a spot lies over that.
-  let cold = high - 2 + polar_cold * pow(abs(spot.north), 4) + 0.11 * wide.w + 0.03 * rough.w;
+  var cold = high - 2 + polar_cold * pow(abs(spot.north), 4) + 0.11 * wide.w + 0.03 * rough.w;
+  var far_up = smoothstep(0.4, 0.8, belt);
+  var stony = 0.0;
+  let told = spot.climate.told;
+  if told > 0 {
+    // The cells of the maps are wide. So the place is bent by the hills, and nobody sees where one cell ends.
+    let year = climate_at(normalize(spot.at + 0.03 * wide.xyz + 0.012 * first.yzx), spot.climate);
+    wet = mix(wet, wet_by(year) + 0.22 * wide.w + 0.3 * rough.w + 0.5 * valleys, told);
+    // The higher the ground, the colder it is: 18 degrees at the foot of the highest peaks. Where the warmest month stays
+    // below freezing, snow lies all year.
+    cold = mix(cold, high - year.warmest / 18 + 0.04 * wide.w + 0.03 * rough.w, told);
+    far_up = mix(far_up, smoothstep(12.0, -4.0, year.coldest), told);
+    stony = told * (1.1 * smoothstep(40.0, 200.0, year.rain) - 0.6);
+  }
+  wet = saturate(wet);
 
   // Dry ground goes from pale dunes to red stone.
-  let red = smoothstep(-0.3, 0.35, folds.w + 0.55 * rough.w - 0.6 * wide.w + 0.3 * (middle.w - 0.3));
+  let red = smoothstep(-0.3, 0.35, folds.w + 0.55 * rough.w - 0.6 * wide.w + 0.3 * (middle.w - 0.3) + stony);
   let sand = mix(vec3f(0.49, 0.345, 0.19), vec3f(0.33, 0.165, 0.075), red);
-  let forest = mix(covering.most, covering.most_far_up, smoothstep(0.4, 0.8, belt));
+  let forest = mix(covering.most, covering.most_far_up, far_up);
   var colour = mix(sand, covering.some, smoothstep(0.08, 0.3, wet));
   colour = mix(colour, covering.more, smoothstep(0.26, 0.5, wet));
   colour = mix(colour, forest, smoothstep(0.44, 0.72, wet));
   // Bare stone shows on the ridges. Where it rains, trees climb up to a line, and only the peaks above it are bare.
   let stone = mix(vec3f(0.25, 0.165, 0.095), covering.stone, smoothstep(0.2, 0.7, wet));
   colour = mix(colour, stone, 0.85 * smoothstep(0.2, 0.5, high + 0.25 * (small.w - 0.3) + 0.2 * (fine.w - 0.3) - 0.36 * smoothstep(0.35, 0.8, wet)));
-  colour = mix(colour, vec3f(0.17, 0.135, 0.08), smoothstep(-0.4, -0.12, cold));
+  // No tree grows where the warmest month stays below 10 degrees.
+  let treeless = smoothstep(mix(-0.4, -0.62, told), mix(-0.12, -0.3, told), cold);
+  colour = mix(colour, vec3f(0.17, 0.135, 0.08), treeless);
   colour *= max(1 + 0.3 * rough.w - 0.35 * foot * valleys, 0.4);
   let snow = smoothstep(0.0, 0.05, cold + 0.07 * (middle.w - 0.4) + 0.13 * (small.w - 0.4) + 0.1 * (fine.w - 0.4));
   colour = mix(colour, vec3f(0.8, 0.82, 0.85), snow);
@@ -78,4 +95,12 @@ fn land_under(spot: Spot, covering: Covering, polar_cold: f32) -> Skin {
   skin.leans = steep + 0.055 * (0.35 + 0.65 * foot) * rough.xyz;
   skin.gloss = 0.2 * snow;
   return skin;
+}
+
+// How much of the ground the plants of a climate would cover, from 0 to 1. The warmer it is, the more rain dries up again.
+// So this goes by the rain against that at which land is called dry (Köppen's rule: 20 mm for each degree, and 140 more).
+fn wet_by(year: Climate) -> f32 {
+  let dry_below = max(10 * (year.coldest + year.warmest) + 140, 40);
+  let falls = year.rain / dry_below;
+  return falls * falls / (falls * falls + 1.6);
 }

@@ -63,7 +63,9 @@ fn lamp_seen(point: vec3f, faces: vec3f, pixel: f32, shade: Shade, picture: text
       let held = textureGather(picture, plain, corner / shade.side);
       let off = corner - place;
       let own = near + dot(runs, off) + vec4f(-runs.x + runs.y, runs.x + runs.y, runs.x - runs.y, -runs.x - runs.y) / 2;
-      let light = select(vec4f(0), vec4f(1), held <= own);
+      // Land that lies lower than all that throws a shadow lies behind the picture of the lamp. Where nothing is drawn, that
+      // holds 0, and light passes there however deep the land is.
+      let light = select(vec4f(0), vec4f(1), held <= max(own, vec4f(0)));
       // Below on the left, below on the right, above on the right, above on the left.
       let sides = vec4f(across[x], across[x + 1], across[x + 1], across[x]);
       let heights = vec4f(down[y + 1], down[y + 1], down[y], down[y]);

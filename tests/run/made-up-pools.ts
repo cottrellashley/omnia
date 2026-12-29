@@ -20,6 +20,7 @@ export function madeUpPools(): Written {
   const pools = {
     tiles: grids(),
     looks: grids(),
+    climates: grids().pool,
     heights: forgets,
     stays: keeps,
     faces: forgets,

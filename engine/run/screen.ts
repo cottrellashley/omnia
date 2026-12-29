@@ -78,6 +78,8 @@ export async function openScreen(chip: Chip, canvas: HTMLCanvasElement | Offscre
       tiles: PLACES.tiles,
       looks: LOOKS,
       pictures: PLACES.pictures,
+      // There is room for all the maps that one page holds.
+      climates: limits.line.climate.atMostMaps,
       heights: PLACES.heights,
       stays: PLACES.stays,
     },

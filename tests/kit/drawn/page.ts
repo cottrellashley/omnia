@@ -7,7 +7,7 @@ import code from './ask.wgsl?raw';
 /** The functions of the look that a test can ask. The comments of `ask.wgsl` say what each of them is given. */
 export type Asked =
   | ('wash' | 'light' | 'edge' | 'fold' | 'ink' | 'lamps' | 'things' | 'water' | 'from_space' | 'in_ink')
-  | ('stood' | 'covered' | 'leaves' | 'snow_on' | 'floor_of_water' | 'town_lamps');
+  | ('stood' | 'covered' | 'leaves' | 'snow_on' | 'floor_of_water' | 'mud_in_water' | 'town_lamps');
 
 /** A theme that has paints. */
 export type Painted = keyof typeof PAINTS;

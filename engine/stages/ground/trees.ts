@@ -1,6 +1,7 @@
 import {
   COVER,
   CROWDS,
+  CROWNS,
   DEPTH_FORMAT,
   EDGES,
   EYE,
@@ -16,7 +17,7 @@ import {
 import type { Chip } from '../../gpu/chip.ts';
 import { buildShader } from '../../gpu/shaders.ts';
 import type { CrowdLists, DrawCrowds, Drawn } from './crowds.ts';
-import { paintCrowns } from './crowns.ts';
+import { buildCrowns } from './crowns.ts';
 import type { CoverPictures } from './land.ts';
 import { buildLeaves, type LeavesStage } from './leaves.ts';
 import treeShadeCode from './tree-shade.wgsl?raw';
@@ -26,6 +27,10 @@ import treesCode from './trees.wgsl?raw';
 export interface TreesStage extends DrawCrowds, Pick<LeavesStage, 'finds' | 'take'> {
   /** Reads what covers the ground from these pictures from now on. */
   over(cover: CoverPictures): void;
+  /** So many pictures of crowns are painted, from the first on. No plant that has one of the others can be drawn yet. */
+  readonly painted: number;
+  /** Paints all of them, a crown at a time, while pictures go on. */
+  paintAll(): Promise<void>;
 }
 
 /** The corners of a crown, and those of a stem, which gets thinner in four steps. */
@@ -43,8 +48,8 @@ export async function buildTrees(
   const { device } = chip;
   const { constants, onShelves } = lists;
   const ground = 'engine/stages/ground';
-  const [crowns, trees, casting] = await Promise.all([
-    paintCrowns(chip),
+  const [paint, trees, casting] = await Promise.all([
+    buildCrowns(chip),
     buildShader(
       chip,
       `${ground}/trees.wgsl`,
@@ -60,6 +65,7 @@ export async function buildTrees(
     ),
     buildShader(chip, `${ground}/tree-shade.wgsl`, treeShadeCode, SHADE, LIVES, CROWDS, TREES, LEAVES),
   ]);
+  let crowns = await paint(CROWNS.first);
   const leaves = await buildLeaves(chip, sight, crowns, lists);
   const topology = 'triangle-strip';
   const drawing = { format: DEPTH_FORMAT, depthCompare: 'greater', depthWriteEnabled: true } as const;
@@ -115,10 +121,15 @@ export async function buildTrees(
       return device.createBindGroup({ layout: from.getBindGroupLayout(0), entries });
     });
   };
-  const reads: { crown?: OnShelves } & Readonly<Record<'stem' | 'casts' | 'stemCasts', OnShelves>> = {
+  const readsCasts = () => reading(casts, shade, [crowns.leaves, crowns.skins]);
+  const reads: { crown?: OnShelves; casts: OnShelves } & Readonly<Record<'stem' | 'stemCasts', OnShelves>> = {
     stem: reading(stem, sight, []),
-    casts: reading(casts, shade, [crowns.leaves, crowns.skins]),
+    casts: readsCasts(),
     stemCasts: reading(stemCasts, shade, []),
+  };
+  let covered: CoverPictures | undefined;
+  const readsCrown = ({ colours, lamps }: CoverPictures) => {
+    return reading(crown, sight, [crowns.leaves, crowns.skins], lamps, between, colours);
   };
   let drawn: readonly Drawn[] = [];
   const drawAll = (
@@ -143,10 +154,23 @@ export async function buildTrees(
       leaves.take(trees, widest, least);
       for (const groups of Object.values(reads)) groups();
     },
-    over({ colours, lamps }) {
-      leaves.lit({ colours, lamps });
-      const pictures = [crowns.leaves, crowns.skins];
-      reads.crown = reading(crown, sight, pictures, lamps, between, colours);
+    over(cover) {
+      covered = cover;
+      leaves.lit(cover);
+      reads.crown = readsCrown(cover);
+    },
+    get painted() {
+      return crowns.many;
+    },
+    async paintAll() {
+      if (crowns.many === CROWNS.many) return;
+      const all = await paint(CROWNS.many, () => device.queue.onSubmittedWorkDone());
+      const before = crowns;
+      crowns = all;
+      leaves.reads(all);
+      reads.casts = readsCasts();
+      if (covered) reads.crown = readsCrown(covered);
+      before.giveBack();
     },
     draw(pass) {
       leaves.draw(pass);

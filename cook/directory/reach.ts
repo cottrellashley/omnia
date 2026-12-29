@@ -86,6 +86,7 @@ export async function requestsTo(
       if (outside.known !== undefined) reach(outside.known, 1);
       if (!stood.has(outside.id)) await reachLives(outside);
       for (const { outlines = [] } of outside.maps) for (const { page } of outlines) reach(page, 1);
+      if (outside.climate !== undefined) reach(outside.climate, 1);
       for (const map of tiledIn(outside)) {
         const word = JSON.stringify([map.of, map.name]);
         if (maps.has(word)) continue;

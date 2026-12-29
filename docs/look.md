@@ -134,7 +134,7 @@ Most of the world is known by outlines alone. Heights, roofs, colours and window
 
 ![Ice, dunes and bare rock, each at four widths: from afar as cracks, long dunes and ravines, close by as slabs of blue ice, ripples of sand, and blocks with lichen](look/natural-ground.jpg)
 
-![Drifting ice, tundra, mud, a bog, the floor of a wood and wild grass, each at four widths, from ponds and creeks down to leaves and blades](look/living-ground.jpg)
+![Drifting ice, tundra, mud, a bog, the floor of a wood and wild grass, each at four widths, from ponds, creeks and green crowns down to leaves, blades and the steps of a bird](look/living-ground.jpg)
 
 *Nine of the natural grounds, drawn by the engine. The places are made up.*
 
@@ -148,12 +148,18 @@ Most of the world is known by outlines alone. Heights, roofs, colours and window
 | Dunes | Long dunes with a lit back and a steep side in the shade | Smaller dunes on the backs of the great ones. Sand that slides down in tongues | Waves of a few steps, and ripples as wide as a hand | Single grains: most amber, some clear, a few black |
 | Bare rock | Ravines, and beds of rock in bands of colour, with a ledge at the edge of each | Blocks, each with its own tone, and rubble under the ledges | Slabs with open splits, layers in the walls, and round crusts of lichen | Crystals: rose, white, grey and black |
 | Stones | Pale beds where water ran long ago. Dark ground that nothing has moved | Great blocks in crowds, where a cliff came down | Stones over smaller stones, some in thin beds, some with a vein of quartz | Pebbles, then grit |
-| Mud | Creeks that wind, and wet mud beside them | Great cakes of dry mud with cracks between them | Smaller cakes within those, with rims that curl up | The skin of a cake, with cracks and small holes |
+| Mud | Creeks that wind, and wet mud beside them | Great cakes of dry mud with cracks between them | Smaller cakes within those, with rims that curl up. Ripples with water between them, where it is wet | The skin of a cake, with cracks and small holes. On wet mud the steps of birds, and coils that worms have thrown up |
 | Tundra | Ponds, and moss, lichen and red leaves in patches | A net of ditches that the frost has opened | Cushions of moss, three sizes on each other | Small red leaves, flowers, and stars of moss |
 | Moss | The same without ditches and without any plant that is higher | Patches of green, gold and rust | Cushions | Stars of moss, and lichen like coral |
 | Bog | Pools in long rows, with ridges between them | Red moss on the ridges, gold and green lower down | Tufts of sedge along the banks, and wool | Leaves of lilies, and duckweed |
-| Floor of a wood | Glades and hollows | Trunks that a storm has thrown down | Ferns, branches, and cushions of moss | Fallen leaves with their ribs. Under conifers needles, two and two, and cones |
+| Floor of a wood | The crowns of the trees, in lighter and darker stands | The crowns fade away over moss, glades, and trunks that a storm has thrown down | Ferns, branches, and cushions of moss | Fallen leaves with their ribs. Under conifers needles, two and two, and cones |
 | Wild grass | Waves of green and gold | Tussocks | Tufts, with bare earth between them | Blades, old and new, and flowers |
+
+**A wood is green from afar, and brown on its floor.** Trees that are too small to be drawn one by one leave the ground to its look, so that look shows their crowns first. They fade over seven halvings of the view, and no step of a zoom shows it.
+
+![One place at eight widths: rivers round a green island, woods, single trees, ferns under them, and fallen leaves](look/new-york-in-1500.jpg)
+
+*Where Union Square lies in New York today, in the year 1500, from 6 km down to 40 cm. The shore is known. Where a tree stands and a leaf lies is made up, by rule. © OpenStreetMap contributors. Heights and the floor of the harbour: NOAA.*
 
 Some of these have a sister for an older age. A bog has no lilies and no wool before there were flowers. The first woods stand on ferns and old fronds, and those of the dinosaurs on needles.
 
@@ -203,6 +209,14 @@ Only capital letters, digits and a few names have been drawn. Which names show, 
 **Space is seen as through a good camera, and nothing in it is inked** (R37). A body has its air and the shine on its seas. Its orbit, its mark and the glare of a star are light ([D-0033](decisions/0033-what-is-thin-in-space.md)), and so are stars, gas and dust ([change 0017](changes/0017-deep-space.md)). A glowing gas is as bright as looks well from outside, and an eye within it sees a faint fog with the stars in it. No line lies on a globe before it becomes a drawing.
 
 **A globe has its form from light alone.** Its night is all but black, with a soft edge where there is air, and whoever comes near gets used to the dark and sees its hills. Water shines where it sees the Sun: a wide and faint patch of silver, broken up by the wind and by the streams. The clouds are the weather of a real day, laid over the body in a way that follows from the date. They come from [D-0073](decisions/0073-clouds-of-a-real-sky.md). While days fly by, it is one afternoon over the place under the eye ([D-0190](decisions/0190-one-hour-and-one-day-at-speed.md)).
+
+**Old land has the colours of its climate** ([D-0251](decisions/0251-old-land-has-the-colours-of-its-climate.md)). How much it rained at a place, and how warm the year was, say whether sand, grass or forest shows there and where snow lies. The ground close by is chosen by the same numbers.
+
+![Six globes: bare lands a thousand million years ago, then a green belt between red deserts, Pangaea, and the lands parting until a green Antarctica and a green Siberia](look/old-land.jpg)
+
+*The Earth 1,000, 310, 250, 200, 90 and 20 million years ago. The coasts are from C. R. Scotese and N. M. Wright, and the climates from A. Pohl and others. Full credits stand in [sources.md](sources.md).*
+
+**Smoke makes a whole body brown, and its noon dark** ([D-0257](decisions/0257-smoke-in-the-air.md)). Coasts and clouds still show through it faintly. It has been needed once, for the two years after the great blow of 66 million years ago.
 
 What speed looks like there is still open ([question 23](open-questions.md)). It was tried in ink on the cloud of the Sun, in milestone 0. These are the rules that came out of it.
 

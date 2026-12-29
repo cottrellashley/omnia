@@ -44,6 +44,7 @@ export type ContentHeader =
   | OutsidesHeader
   | LooksHeader
   | OutlinesHeader
+  | ClimateHeader
   | KnownGroundHeader
   | StaysHeader
   | SpecimenHeader;
@@ -123,6 +124,15 @@ export interface OutlinesHeader {
   readonly entries: number;
 }
 
+/** The head of a page that holds the climate of a globe on all dates. `climate-page.ts` says how. */
+export interface ClimateHeader {
+  readonly contract: typeof VERSION;
+  readonly holds: 'climate';
+  readonly of: Id;
+  /** How many maps there are. */
+  readonly entries: number;
+}
+
 /** The head of a page that says which kinds of ground lay where on a globe, for all dates. `known-ground.ts` says how. */
 export interface KnownGroundHeader {
   readonly contract: typeof VERSION;
@@ -184,6 +194,7 @@ const contentSort = oneOf(
   'outsides',
   'looks',
   'outlines',
+  'climate',
   'known ground',
   'stays',
   'specimen',
@@ -243,6 +254,13 @@ const outlinesHeader = record<OutlinesHeader>({
   entries: count,
 });
 
+const climateHeader = record<ClimateHeader>({
+  contract: version,
+  holds: oneOf('climate'),
+  of: id,
+  entries: count,
+});
+
 const knownGroundHeader = record<KnownGroundHeader>({
   contract: version,
   holds: oneOf('known ground'),
@@ -286,6 +304,7 @@ const contentHeaders = {
   outsides: outsidesHeader,
   looks: looksHeader,
   outlines: outlinesHeader,
+  climate: climateHeader,
   'known ground': knownGroundHeader,
   stays: staysHeader,
   specimen: specimenHeader,

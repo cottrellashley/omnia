@@ -1,5 +1,5 @@
 import type { TimeBefore } from '../../contract/pictures.ts';
-import { type Change, changesOf } from '../../contract/pictures-by-date.ts';
+import { type Change, changesOf, type SheetInTime } from '../../contract/pictures-by-date.ts';
 import { addSpan, compareDates, type ExactDate, type Stretch } from '../../contract/time/dates.ts';
 import type { KeyInTime } from './keys.ts';
 
@@ -15,7 +15,8 @@ import type { KeyInTime } from './keys.ts';
  *
  * Where a sheet tells how the ground was before, a tile that has its usual look at first goes over into that spot by spot.
  * That lasts until each spot has come to it. A tile with no such sheet of its own goes by the one of the tile over it. One
- * that has an older look of its own at first keeps its colours, and only its shores go by that sheet.
+ * that has an older look of its own at first keeps its colours, and only its shores go by that sheet. If that look tells by
+ * itself how deep its water is, its shores follow from the height of the sea, and no other sheet is needed.
  */
 
 /** Some tiles, and what they show from each key on. */
@@ -41,6 +42,11 @@ export interface Before {
   readonly time: TimeBefore;
 }
 
+/** A sheet, as far as it matters here: its years, and whether it tells of its own snow, ice and water by date. */
+export interface SheetOfLot extends SheetInTime {
+  readonly times?: string;
+}
+
 /** Which sheets hold a tile, by their places in the list of those of the picture, and the lot of the tile over it. */
 export interface Holder {
   readonly sheets: readonly number[];
@@ -52,7 +58,7 @@ export interface Holder {
 /** Puts the tiles of one level together that change alike. `holders` tells of each tile, in one word, what it shows. */
 export function lotsOf(
   holders: ReadonlyMap<string, Holder>,
-  sheets: Parameters<typeof changesOf>[0],
+  sheets: readonly SheetOfLot[],
   lasts: Stretch,
 ): Lot[] {
   const lots = new Map<Lot | undefined, Map<string, [Holder, string[]]>>();
@@ -70,7 +76,7 @@ export function lotsOf(
 
 function shownBy(
   { sheets: own, before, over }: Holder,
-  sheets: Parameters<typeof changesOf>[0],
+  sheets: readonly SheetOfLot[],
   lasts: Stretch,
 ): Omit<Lot, 'tiles'> {
   const changes = changesOf(own.map((at) => sheets[at] ?? {}));
@@ -81,7 +87,9 @@ function shownBy(
     return { from, sheet: at, blends, isUsual };
   });
   const usually = over ? underOther(stretches, over) : stretches;
-  const seen = before ? spotBySpot(usually, before, lasts) : usually;
+  const [first] = usually;
+  const hasOwnShores = first && !first.isUsual && sheets[first.sheet]?.times !== undefined;
+  const seen = before && !hasOwnShores ? spotBySpot(usually, before, lasts) : usually;
   return {
     keys: seen.map(({ from, blends, bySpot }) => ({ from, blends, ...(bySpot && { bySpot }) })),
     shows: seen.map(({ sheet }) => sheet),

@@ -22,6 +22,7 @@ import { drawn, type MapWithKeys, withKeys } from './map/draw.ts';
 import type { DrawnLayer, TilePage } from './map/entries.ts';
 import { drawnPicture, pictureRestsOn } from './map/pictures.ts';
 import { type MapToCut, mapsToCut, restsOf } from './map/sheets.ts';
+import { climateTooLarge, pageOfClimate } from './outside/climate.ts';
 import { type CoarseToHold, coarseOf } from './outside/coarse-picture.ts';
 import { fromAfar, insideOf, looksTooLarge } from './outside/looks.ts';
 import { outlinesIn, outlinesTooLarge, pageOfOutlines } from './outside/outlines.ts';
@@ -232,17 +233,27 @@ async function makeOutsides(
       const from = [ofWhat(id, 'children'), ...held.flatMap((child) => sourcesOfChild(child))];
       inside = write('outsides', page, [...new Set(from)]);
     }
-    const [outlines, known] = [await writeOutlines(id), await writeKnown(id)];
+    const outlines = await writeOutlines(id);
+    const climate = await writeClimate(id);
+    const known = await writeKnown(id);
     const standing = lives.get(id);
     const { pieces, from: ofPieces } = cutOf(id);
     const { value, from } = madeFrom(block, (block) => {
-      return naming(outsideOf(block, id), { inside, outlines, known, pieces, lives: standing?.value });
+      return naming(outsideOf(block, id), {
+        inside,
+        outlines,
+        known,
+        pieces,
+        climate,
+        lives: standing?.value,
+      });
     });
-    // Where nothing lies in it, its outside would come out otherwise if something did.
+    // Where nothing lies in it, its outside would come out otherwise if something did. So it is with its climate.
     const named = [...outlines.values()].flatMap((pages) => pages.map(({ page }) => page));
     const rests = [
       ...from,
       inside ?? ofWhat(id, 'children'),
+      climate ?? ofWhat(id, 'climate'),
       ...named,
       known ?? ofWhat(id, 'known ground'),
       ...ofPieces,
@@ -299,6 +310,16 @@ async function makeOutsides(
     }
     return written;
   }
+  /** Writes the climate of a globe, where a recipe tells of one. */
+  async function writeClimate(id: Id): Promise<PageName | undefined> {
+    const { value, from } = madeFrom(block, (block) => ({ maps: block.climate(id)?.maps }));
+    if (!value.maps) return undefined;
+    const page = await pageOfClimate(id, value.maps);
+    const fault = climateTooLarge(id, value.maps, page);
+    if (fault !== undefined) wrong.push(fault);
+    return write('climate', page, from);
+  }
+
   async function writeKnown(id: Id): Promise<PageName | undefined> {
     const { value, from } = madeFrom(block, (block) => block.known(id) ?? null);
     return value ? write('known ground', await pageOfKnown(value), from) : undefined;

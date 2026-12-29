@@ -21,6 +21,16 @@ export function someTrees(random: Random): readonly TreeStood[] {
   }));
 }
 
+/** Plants that are lower than 2 m. */
+export function someLow(random: Random): readonly TreeStood[] {
+  return Array.from({ length: random(1, 60) }, () => ({
+    at: [random(-1450, 1451) / 64, random(-1450, 1451) / 64] as const,
+    up: random(-300, 301) / 64,
+    high: random(1, 128) / 64,
+    wide: random(1, 160) / 64,
+  }));
+}
+
 /** A stretch of a line that is up to 5 km long. */
 export function someStretch(random: Random): Stretch {
   const corners = [{ at: [random(-900, 901) / 16, random(-900, 901) / 16] as Offset, up: 0 }];

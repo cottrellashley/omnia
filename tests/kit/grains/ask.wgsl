@@ -13,6 +13,8 @@ struct Asked {
 @group(0) @binding(3) var brick: texture_3d<f32>;
 @group(0) @binding(4) var ranges: texture_3d<f32>;
 @group(0) @binding(5) var cells: texture_3d<f32>;
+// Some looks read the climate. A grain never does, so this page gives none.
+@group(0) @binding(6) var climates: texture_2d_array<f32>;
 
 // So many spots lie side by side, and as many over each other.
 override SIDE: u32;
@@ -27,5 +29,6 @@ fn ask(@builtin(global_invocation_id) which: vec3u) {
     answers[answer] = capes_at(at, asked.pixel);
     return;
   }
-  answers[answer] = grain_of(asked.look, Spot(at, at.z, asked.pixel, 1, 1), asked.mapped, WHOLE_FACE);
+  let spot = Spot(at, at.z, asked.pixel, 1, ClimateMaps(), 1);
+  answers[answer] = grain_of(asked.look, spot, asked.mapped, WHOLE_FACE);
 }

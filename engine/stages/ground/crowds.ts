@@ -39,6 +39,10 @@ export interface CrowdsStage
     held: FacesHeld & CrowdsHeld,
     picture: { readonly pixels: readonly [across: number, down: number]; readonly lit: number },
   ): void;
+  /** Whether the last plan has plants that nobody can draw yet, because their crowns are not painted. */
+  readonly lacksCrowns: boolean;
+  /** Paints the crowns of all plants, while pictures go on. */
+  paintAll(): Promise<void>;
 }
 
 /** No crown looks more than so many times as wide as its tree is high, not even where it stands near to the eye. */
@@ -93,6 +97,7 @@ export async function buildCrowds(
     buildFiles(chip, sight, shade, lists),
   ]);
   let between: CrowdsStage['between'];
+  let lacksCrowns = false;
   return {
     // The trees that are close ask how much lamplight falls on them, so they are found last.
     before: [...files.before, trees.finds],
@@ -103,8 +108,13 @@ export async function buildCrowds(
     get between() {
       return between;
     },
+    get lacksCrowns() {
+      return lacksCrowns;
+    },
+    paintAll: trees.paintAll,
     take(plan, held, { pixels, lit }) {
       between = undefined;
+      lacksCrowns = false;
       const middle = plan.things.find(({ thing }) => thing === plan.centre?.thing)?.at ?? [0, 0, 0];
       /** How far the ground in the middle of the picture lies from the middle of the body. */
       const ground = Math.hypot(...middle);
@@ -122,7 +132,9 @@ export async function buildCrowds(
           }
           const { shelf, row } = onShelf(faces.first, ROWS_A_PIECE);
           const first = row + crowds.behind;
-          if (crowds.trees > 0) {
+          if (crowds.crowns > trees.painted) {
+            lacksCrowns = true;
+          } else if (crowds.trees > 0) {
             stood.push({ shelf, first, many: crowds.trees });
             highest = Math.max(highest, crowds.high);
             leaves = Math.min(leaves, year?.leaves ?? 1);

@@ -192,7 +192,8 @@ describe.for(WORLDS)('tiny world %s', { timeout: 60_000 }, (name) => {
       const held = withAll(NOTHING_HELD, some);
       const next = given(held, view, going);
       expect(next.filter((page) => isIn(held, page))).toEqual([]);
-      const isOfMap = next.map((page) => 'tile' in page || isOfDirectory(page));
+      // The land has its shape without its climate. So that comes in turn with the tiles.
+      const isOfMap = next.map((page) => 'tile' in page || 'climate' in page || isOfDirectory(page));
       expect(isOfMap).toEqual(isOfMap.toSorted((a, b) => Number(a) - Number(b)));
       expect(new Set(next.map((page) => JSON.stringify(page))).size).toBe(next.length);
     }
