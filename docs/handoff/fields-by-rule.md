@@ -8,7 +8,7 @@ The owner wants to zoom in anywhere on the Earth, at any date, down to a leaf. T
 
 ## Where the work stands
 
-It works from the map down to the picture, and is not in `main` yet. It lies on the branch `claude/project-thread-2k6fq1`, on top of two pieces of work by others: the ground that the engine makes (pull request 221) and the typical towns (231). It holds both whole, as they stood on 29 December at 07:50 UTC. So it goes in once 221 is in, and brings the towns along. Join `main` into the branch then, run `npm run verify`, and open a pull request. The key of New York's pack stays as it is with all of this, 86cef1ff9fcc6638. This page is newer on the branch than in `main`, as long as the branch is open.
+It works from the map down to the picture, and is not in `main` yet. It lies on the branch `claude/project-thread-2k6fq1`, on top of two pieces of work by others: the ground that the engine makes (pull request 221) and the typical towns (231). It holds both whole, as they stood on 29 December at 08:20 UTC. So it goes in once 221 is in, and brings the towns along. Join `main` into the branch then, run `npm run verify`, and open a pull request. The key of New York's pack stays as it is with all of this, 86cef1ff9fcc6638. This page is newer on the branch than in `main`, as long as the branch is open.
 
 | Part | Where |
 |---|---|
@@ -44,6 +44,7 @@ The tests are `tests/contract/land.test.ts`, `tests/kit/made/land.test.ts`, `tes
 ## What is known to be wrong
 
 - **The real page does not come to rest over Iowa at a width of 7 km** on the software chip, within 5 minutes. It is the same in the year 800, when there were no fields. `npm run look` draws the same picture in seconds. So look for the cause in the page and in the ground underneath, and not in the fields.
+- **The colour changes on the way in, from 8 km to 4.5 km wide.** Over the fields of France in May 1300 the globe is brown, and the ground that comes out over it is green with young corn. The globe shows farmed land in one colour all through the year. It would have to go by the year as `by_year` in `worked.wgsl` does.
 - A page of the levels 10 and 11 takes 20 to 30 ms to make, on the machine that it was written on, and one of the levels 12 to 15 takes 11 to 19 ms. The mark is 20 ms.
 - Lanes are told only from about 2 km down. `TOLD_FROM` and `THINNEST` in `land.ts` decide it.
 - **Corn is a flat ground, also from 20 m down.** No single plant stands there yet.
