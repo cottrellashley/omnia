@@ -407,6 +407,13 @@ flow:
   - { date: -4000000000, pace: 50000000 years }
   - { date: -2500000000, pace: 50000000 years }
   - { date: -2470000000, pace: 10000000 years }
+  - { date: -2463000000, pace: 1500000 years }
+  - { date: -2460000000, pace: 1500000 years }
+  - { date: -2455000000, pace: 10000000 years }
+  - { date: -2431000000, pace: 10000000 years }
+  - { date: -2426000000, pace: 3000000 years }
+  - { date: -2421000000, pace: 3000000 years }
+  - { date: -2415000000, pace: 10000000 years }
   - { date: -2410000000, pace: 10000000 years }
   - { date: -2300000000, pace: 50000000 years }
   - { date: -1300000000, pace: 50000000 years }

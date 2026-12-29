@@ -14,7 +14,7 @@ import { type Deck, deckOver } from '../../cook/ground/decks.ts';
 import { reliefOf } from '../../cook/ground/heights.ts';
 import { cornersOf, lengthOf } from '../../cook/ground/lines.ts';
 import { stretchOf } from '../../cook/map/keys.ts';
-import { CROWDS, type SortOfCrowd, showsAlong, sortOfCrowd } from '../../kit/looks/crowds.ts';
+import { CROWDS, type SortOfCrowd, showsAlong, sizeOfSort, sortOfCrowd } from '../../kit/looks/crowds.ts';
 import { type Stretch, someOfCrowdAt, type TreeStood } from '../../kit/templates/crowd/packed.ts';
 import { tinyWorld, WORLDS } from '../worlds/worlds.ts';
 import { type Cooked, coarser, cooked } from './cooked.ts';
@@ -36,6 +36,10 @@ interface Tree {
 
 /** A tree is told in steps of a quarter of a metre. */
 const TREE_STEP = 1 / 4;
+
+function sortOf({ look }: GroundCrowd): SortOfCrowd {
+  return CROWDS.find(({ name }) => name === look) as SortOfCrowd;
+}
 
 describe.each(WORLDS)('what is on the ground by the many in world %s', { timeout: 60_000 }, (name) => {
   const world = coarser(tinyWorld(name), 16);
@@ -122,6 +126,9 @@ describe.each(WORLDS)('what is on the ground by the many in world %s', { timeout
         .filter(({ row, some }) => isOf(row, some, { crowd, file, long: lengthOf(line) }))
         .sort((one, other) => one.some.begins - other.some.begins);
       expect(own.length).toBeGreaterThan(0);
+      // A quiet file is in few stretches, or a page would hold as many of them as it has people.
+      const room = Math.min(400, Math.max(60, 20 * sizeOfSort(sortOf(crowd)), 4 * file.apart));
+      if (line.length < 8) expect(own.length).toBeLessThanOrEqual(Math.ceil(lengthOf(line) / room));
       // Chance rounds how many there are in a file up or down, and a file with nobody in it is left out.
       for (const { aside, many } of own[0]?.some.files ?? []) {
         expect(Math.abs(many - lengthOf(line) / file.apart)).toBeLessThanOrEqual(1);
@@ -161,7 +168,7 @@ describe.each(WORLDS)('what is on the ground by the many in world %s', { timeout
       const line = lineOf(file);
       const long = lengthOf(line);
       const isRound = apart(line[0] as Offset, line.at(-1) as Offset) === 0;
-      const [behind, before] = showsAlong(CROWDS.find(({ name }) => name === crowd.look) as SortOfCrowd);
+      const [behind, before] = showsAlong(sortOf(crowd));
       for (const { row, some } of stretchesIn(rows)) {
         if (!isOf(row, some, { crowd, file, long })) continue;
         const corners = some.corners.map(({ at }) => onSheet(row, at));

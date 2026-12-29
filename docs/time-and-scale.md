@@ -44,8 +44,8 @@ These paces are choices, and no facts. A recipe gives them in the `flow` of a th
 
 | Of | From | In one second of watching | Until the next row |
 |---|---|---|---|
-| The whole, one minute in all | The Bang, as space doubles again and again | 2 × 10⁻³⁴ seconds | 4 s |
-| | 8 × 10⁻³⁴ seconds after, as the glow stands still | More and more, up to 35 times its age | 3 s |
+| The whole, one minute in all | The Bang, as space doubles again and again | 2.5 × 10⁻³⁴ seconds | 4 s |
+| | 10⁻³³ seconds after, as the glow stands still | More and more, up to 35 times its age | 3 s |
 | | 5,000 years after, as the glow takes on a colour | 60,000 years, and then 40,000 | 2 s |
 | | 100,000 years after | 80,000 years | 4 s |
 | | 500,000 years after, the dark | 150,000 years | 10 s |
@@ -75,7 +75,7 @@ These paces are choices, and no facts. A recipe gives them in the `flow` of a th
 | | 2 million years later, white cloud over a hot sea | 1 million years | 18 s |
 | | 4,400, the cloud opens over a green sea | 20 million years | 12 s |
 | | 4,000 to 2,500, the first lands | 50 million years | 30 s |
-| | 2,500 to 2,300, the first ice from pole to pole | 10 million years | 12 s |
+| | 2,500 to 2,300, the first ice from pole to pole | 10 million years, and down to 1.5 million as the ice closes | 17 s |
 | | 2,300 to 1,300, Columbia | 50 million years | 20 s |
 | | 1,300 to 840, the lands race into Rodinia | 20 million years | 20 s |
 | | 840 to 760, it breaks | 50 million years | 2 s |

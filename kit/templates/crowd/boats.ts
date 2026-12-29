@@ -5,6 +5,7 @@ import {
   type Corner,
   colourOf,
   type Face,
+  isSeen,
   type Paint,
   type Ring,
   sides,
@@ -16,7 +17,7 @@ import {
 const [WHITE, PALE] = [colourOf('#e4e3de'), colourOf('#d9d7d0')];
 const DECK = colourOf('#b9b3a6');
 
-interface Hull {
+export interface Hull {
   readonly long: number;
   readonly wide: number;
   /** From how far under the water to how high over it, in metres. */
@@ -50,9 +51,9 @@ function roundHull({ long, wide, bow, goesBothWays }: Hull, up: number, larger: 
   return [...half, ...left.reverse()];
 }
 
-function hull(of: Hull): readonly Face[] {
+export function hull(of: Hull): readonly Face[] {
   const [low, high] = [roundHull(of, of.from, 1), roundHull(of, of.to, 1.03)];
-  return [...sides(low, high, of.paint), ...within(high, of.deck ?? DECK)];
+  return [...sides(low, high, of.paint).filter(isSeen), ...within(high, of.deck ?? DECK)];
 }
 
 interface House {
@@ -68,7 +69,7 @@ interface House {
   readonly hasWindows?: boolean;
 }
 
-function house(of: House): readonly Face[] {
+export function house(of: House): readonly Face[] {
   const { at = 0, long, wide, from, to, paint = WHITE, roof = PALE, hasWindows = true } = of;
   const reach = (more: number) =>
     [-wide / 2 - more, wide / 2 + more, at - long / 2 - more, at + long / 2 + more] as const;

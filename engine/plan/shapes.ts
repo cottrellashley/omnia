@@ -55,7 +55,8 @@ export type PartName =
   | 'leather'
   | 'roadway'
   | 'stonework'
-  | 'beam';
+  | 'beam'
+  | 'timber';
 
 /** A piece of what covers the ground. */
 export interface CoverToMeet {

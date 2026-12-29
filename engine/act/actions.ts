@@ -1,7 +1,7 @@
 import { type Id, id } from '../../contract/names.ts';
 import { metres } from '../../contract/places.ts';
 import { number, oneForm, optional, type Reader, record, refuse } from '../../contract/reading.ts';
-import type { ExactDate } from '../../contract/time/dates.ts';
+import type { ExactDate, Span } from '../../contract/time/dates.ts';
 import { exactDate, exactSpan } from '../../contract/time/exact.ts';
 import { type ByFlow, type Pace, paceOrFlow } from '../../contract/time/pace.ts';
 import { type View, view } from '../../contract/view.ts';
@@ -25,8 +25,11 @@ export type Action =
   | { readonly turn: Hand }
   /** Makes another thing the one that the view is about. Nothing in the picture moves. */
   | { readonly choose: Id }
-  /** Goes to another date at once. */
-  | { readonly date: ExactDate }
+  /**
+   * Goes to another date at once. With a doubt it is only meant to within that, as on a line of time where one pixel is a
+   * million years. Then the view goes to the date near by on which the light and the season are those of time at speed.
+   */
+  | ToDate
   /** Lets time run, on or back, or lets it stand still. The word "flow" lets it run at the pace of what is shown. */
   | { readonly pace: Pace | ByFlow }
   /** Does a zoom, a turn or a change of the pace over the next few pictures. More of it adds to what is still to go. */
@@ -56,6 +59,12 @@ export interface Zoom {
    * ground, what lies there stays there. Without this, what lies in the middle does.
    */
   readonly at?: Hand;
+}
+
+export interface ToDate {
+  readonly date: ExactDate;
+  /** How far the date that is meant may lie from this one, either way. */
+  readonly doubt?: Span;
 }
 
 /** Where a flight leads: to a thing, to a width in metres, or to what lies at a spot in the picture. */
@@ -104,7 +113,7 @@ export const action = oneForm<Action>({
   open: record<{ open: View }>({ open: view }),
   ...glides,
   choose: record<{ choose: Id }>({ choose: id }),
-  date: record<{ date: ExactDate }>({ date: exactDate }),
+  date: record<ToDate>({ date: exactDate, doubt: optional(exactSpan) }),
   glide: record<{ glide: Glided }>({ glide: oneForm<Glided>(glides) }),
   pick: record<{ pick: Id | 'nothing' }>({ pick: idOrNothing }),
   fly: record<{ fly: Goal }>({
