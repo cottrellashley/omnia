@@ -146,6 +146,86 @@ test('every level has land and water where they are', () => {
   expect(lookedUp(at(12), -74.0445, 40.6855)[3]).toBeLessThan(water);
 });
 
+describe('the waters round New York', () => {
+  /*
+   * From far away a river is narrower than a pixel. A sheet that took the mean of what lies in each pixel would lose it, or
+   * tear it to pieces. So a map maker draws it a little wider than it is, and each sheet does the same.
+   */
+  type Box = Readonly<Record<'west' | 'south' | 'east' | 'north', number>>;
+  const HARBOUR = [-74.045, 40.665] as const satisfies Place;
+
+  /** Whether one gets from one place to another inside a box, over water alone or over land alone. */
+  function canGo(over: 'water' | 'land', sheets: readonly Sheet[], from: Place, to: Place, box: Box) {
+    // Steps are shorter than a pixel, so none can leap over a shore.
+    const pixel = 10_000_000 / (TILE_PIXELS * 2 ** (sheets[0]?.level as number));
+    const up = (0.7 * pixel) / 111_195;
+    const right = up / Math.cos((HARBOUR[1] * Math.PI) / 180);
+    const across = Math.floor((box.east - box.west) / right);
+    const high = Math.floor((box.north - box.south) / up);
+    const spot = ([lon, lat]: Place) =>
+      Math.floor((lat - box.south) / up) * across + Math.floor((lon - box.west) / right);
+    const isOpen = (at: number) => {
+      const [x, y] = [at % across, Math.floor(at / across)];
+      const shore = lookedUp(sheets, box.west + (x + 0.5) * right, box.south + (y + 0.5) * up)[3] as number;
+      return shore < 127.5 === (over === 'water');
+    };
+    // A ship may slip through between two corners of land. Whoever walks may not.
+    const aside = over === 'water' ? [-1, 0, 1] : [0];
+    const steps = [-1, 1].flatMap((one) => [
+      ...aside.map((other) => [one, other] as const),
+      [0, one] as const,
+    ]);
+    const [goal, seen, next] = [spot(to), new Uint8Array(across * high), [spot(from)]];
+    while (next.length > 0) {
+      const at = next.pop() as number;
+      if (at === goal) return true;
+      for (const [x, y] of steps) {
+        const [column, row] = [(at % across) + x, Math.floor(at / across) + y];
+        const there = row * across + column;
+        if (column < 0 || column >= across || row < 0 || row >= high || seen[there]) continue;
+        seen[there] = 1;
+        if (isOpen(there)) next.push(there);
+      }
+    }
+    return false;
+  }
+
+  const looks = [
+    ...[5, 6, 7, 8, 9].map((level) => [level, 'today', at(level)] as const),
+    ...[1600, 1840, 1950].flatMap((year) =>
+      [6, 7, 8, 9].map((level) => [level, `in ${year}`, sheetsOf('earth', level, year)] as const),
+    ),
+  ];
+
+  test.each(looks)(
+    'at level %i, %s, let a ship into the Hudson and into the Sound',
+    (_level, _when, sheets) => {
+      const box = { west: -74.12, south: 40.62, east: -73.7, north: 41.12 };
+      const [TAPPAN_ZEE, SOUND] = [
+        [-73.89, 41.08],
+        [-73.76, 40.88],
+      ] as const satisfies readonly Place[];
+      expect(canGo('water', sheets, HARBOUR, TAPPAN_ZEE, box)).toBe(true);
+      // Not by the ocean, round all of Long Island. That lies outside the box.
+      expect(canGo('water', sheets, HARBOUR, SOUND, box)).toBe(true);
+    },
+  );
+
+  test.each(looks.filter(([level]) => level >= 7))(
+    'at level %i, %s, part Manhattan from all other land',
+    (_level, _when, sheets) => {
+      const box = { west: -74.1, south: 40.66, east: -73.8, north: 40.95 };
+      const [CENTRAL_PARK, BRONX, BROOKLYN] = [
+        [-73.9665, 40.7813],
+        [-73.87, 40.857],
+        [-73.95, 40.68],
+      ] as const satisfies readonly Place[];
+      expect(canGo('land', sheets, CENTRAL_PARK, BRONX, box)).toBe(false);
+      expect(canGo('land', sheets, CENTRAL_PARK, BROOKLYN, box)).toBe(false);
+    },
+  );
+});
+
 describe('Manhattan', () => {
   /** So many places on a line, moved to its right by so many metres. */
   function along([from, to]: readonly [Place, Place], aside: number, many = 120): readonly Place[] {
