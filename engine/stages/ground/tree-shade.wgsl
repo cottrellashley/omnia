@@ -60,7 +60,7 @@ fn throw_shadow(@builtin(vertex_index) corner: u32, @builtin(instance_index) at:
   let has_none = plant.solid > 0 || grown.half < LEAST_WITH_FLECKS;
   thrown.own = vec2f(select(cell * shade.per.x * shade.side, 0, has_none), f32(tree.chance & 0xfff));
   let in_a_pixel = leaves_in_a_pixel(2 * half * shade.per.x * shade.side);
-  thrown.year = vec3f(in_year(tree, plant, page).gone, in_a_pixel, least_of(plant));
+  thrown.year = vec3f(in_year(tree, plant, stay, page).gone, in_a_pixel, least_of(plant));
   return thrown;
 }
 

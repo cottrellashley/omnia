@@ -83,6 +83,12 @@ const [BENT, BEND] = [17, 120] as const;
 /** No place on the net is moved further than this, in metres. */
 const MOVED = Math.SQRT2 * (CORNERS_STRAY * QUARTER + BENT);
 
+/** The same default grid can be drawn in a wash before a street can be seen. */
+export function streetAxes(seed: number, turned?: number) {
+  const byChance = thrown(seed, TURN);
+  return sineAndCosine(turned === undefined ? 360 * byChance : ASTRAY * (2 * byChance - 1) - turned);
+}
+
 /**
  * The streets of a quarter are laid out so many days after the town came there. A town of the table begins on the first day of
  * a year, and a plan of that year begins in its middle, because that is the day that a year alone stands for. Without the
@@ -108,10 +114,7 @@ export function laidOut(town: Town, plans: readonly TownPlan[]): TownLaid {
 
   // The middle is the oldest part of a town, and all the rest is built on along its streets.
   const turned = planAt(0, 0)?.turned;
-  const byChance = thrown(ofTown, TURN);
-  const [sine, cosine] = sineAndCosine(
-    turned === undefined ? 360 * byChance : ASTRAY * (2 * byChance - 1) - turned,
-  );
+  const [sine, cosine] = streetAxes(ofTown, turned);
 
   const cornerAt = onceEach((column, row): Corner => {
     // Streets wind no more at a corner than in any of the quarters that meet there.

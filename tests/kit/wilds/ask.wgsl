@@ -42,7 +42,7 @@ fn draw(@builtin(position) at: vec4f) -> @location(0) vec4f {
   let place = asked.middle + from_middle;
   // Looking down by one metre, the eye comes so much further away from itself.
   let further = vec2f(0, sqrt(1 - asked.leans * asked.leans) / asked.leans);
-  let ground = look_at(asked.look, Spot(place, asked.close + from_middle, place + 6144 * asked.squares, place, vec2f(pixel), 0, 0, pixel, 0.37, further, asked.year, vec2f(0.8, 0.6)));
+  let ground = look_at(asked.look, Spot(place, asked.close + from_middle, place + 6144 * asked.squares, place, vec2f(pixel), 0, 0, pixel, asked.width, 0.37, further, asked.year, vec2f(0.8, 0.6)));
   if asked.is_bare == 1 { return vec4f(ground.colour, 1); }
   let faces = normalize(vec3f(-ground.leans, 1));
   let falls = max(dot(faces, asked.lamp), 0);

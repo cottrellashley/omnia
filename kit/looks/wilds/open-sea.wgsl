@@ -81,6 +81,9 @@ fn bubbles_on(under: vec3f, at: vec2f, turn: vec2f, share: f32, pixel: f32) -> v
 
 fn wild(spot: Spot) -> Ground {
   let pixel = spot.pixel;
+  // A high resolution picture can still show several kilometres of water. Seen from
+  // that far up, the broad swells and the patches between gusts carry its colour.
+  let above = smoothstep(400, 2350, spot.across);
   let vast = vast_hills(spot, vec2f(0));
   let wide = many_hills(spot.at, WIDE, vec2f(1, 0), pixel);
   let fine = many_hills(spot.at, WIDE, vec2f(6, 1), pixel);
@@ -144,9 +147,11 @@ fn wild(spot: Spot) -> Ground {
     line = max(line, 0.5 * max(first.crest, second.crest));
   }
 
-  var colour = mix(DEEP_SEA, BLUE_SEA, saturate(0.42 + 0.8 * high + 0.25 * vast.w + 0.12 * wide.w - 0.2 * gust));
-  colour = mix(colour, THIN_SEA, 0.6 * thin);
-  colour = mix(colour, SKY_ON_SEA, 0.4 * lane);
+  let swell_colour = mix(0.8 * high, 0.45 * (swell.high - 0.2), above);
+  let depths = (0.25 * vast.w + 0.12 * wide.w) * (1 + above);
+  var colour = mix(DEEP_SEA, BLUE_SEA, saturate(0.42 + swell_colour + depths - 0.2 * gust));
+  colour = mix(colour, THIN_SEA, (0.6 - 0.36 * above) * thin);
+  colour = mix(colour, SKY_ON_SEA, (0.4 - 0.25 * above) * lane);
   // A pen goes along the crests that do not break.
   colour *= 1 - 0.3 * line;
 
@@ -182,8 +187,11 @@ fn wild(spot: Spot) -> Ground {
     }
   }
   if pixel < 0.008 { colour = bubbles_on(colour, spot.close + stirred, vec2f(47, -20), 0.09, pixel); }
+  // A crest breaks into scattered points before it disappears. Give those points the
+  // colour of the water between them as they recede, even on a finely drawn screen.
+  white *= mix(1, 0.1, above);
   colour = mix(colour, FOAM, saturate(white));
   // From high up the strokes of the wind lie over all of it, as they do on the globe. Coming closer they give way to the waves.
-  let own = max(smoothstep(14, 4, pixel), white);
-  return Ground(colour, 0.85, 1, leans * (1 - 0.6 * white), own);
+  let own = max(smoothstep(14, 4, pixel), white) * (1 - 0.65 * above);
+  return Ground(colour, 0.85, 1, leans * (1 - 0.6 * white) * (1 - 0.65 * above), own);
 }

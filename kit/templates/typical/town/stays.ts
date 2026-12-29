@@ -67,9 +67,9 @@ const FROM_WATER = 9;
 
 /** Whether anybody may build at a place: on ground that people can use. */
 function openTo(there: GroundThere, tile: Tile): UnderHouses['isOpen'] {
-  return (_, inTile) => {
+  return (_, inTile, room) => {
     there.goTo(placeIn(tile, ...inTile));
-    return there.isToUse(FROM_WATER);
+    return there.isToUse(Math.max(FROM_WATER, room));
   };
 }
 

@@ -21,6 +21,8 @@ struct Spot {
   long: f32,
   // How wide a pixel is, in metres.
   pixel: f32,
+  // How many metres the short side of the picture shows, whatever the number of pixels.
+  across: f32,
   // A number from 0 to 1 that the piece has by chance.
   chance: f32,
   // How much further off the line of sight meets the ground for each metre that the ground lies lower, along the pattern of
@@ -110,8 +112,19 @@ fn paving(colour: vec3f, spot: Spot) -> vec3f {
   var worn = (1 + 0.11 * soft(spot, 16, 1)) * (1 + 0.07 * soft(spot, 4, 2));
   // Here and there somebody has spilt something, or a new stretch was laid.
   worn *= 1 - 0.16 * smoothstep(0.35, 0.6, soft(spot, 32, 3));
-  return colour * worn * (0.88 + 0.24 * tone) * (1 - 0.33 * joints) * worn_stone(here)
+  let edge = edge_of_way(spot);
+  return colour * worn * (0.88 + 0.24 * tone) * (1 - 0.33 * joints) * (1 - 0.42 * edge) * worn_stone(here)
     * groove(here, min(from_joint.x, from_joint.y), JOINT * SLAB);
+}
+
+// Water gathers in the low margins of a way. Its last few metres run into a crossing, where the gutter ends.
+fn edge_of_way(spot: Spot) -> f32 {
+  if spot.wide <= 0 { return 0; }
+  let from_end = min(spot.own.x, spot.long - spot.own.x);
+  let from_edge = spot.wide * 0.5 - abs(spot.own.y);
+  let wide = min(spot.wide * 0.14, 0.55);
+  let gutter = band(from_edge, 0, wide, max(spot.fine.y, 0.001));
+  return gutter * smoothstep(0, spot.wide * 0.5, from_end);
 }
 
 fn asphalt(colour: vec3f, spot: Spot) -> vec3f {
@@ -157,7 +170,16 @@ fn asphalt(colour: vec3f, spot: Spot) -> vec3f {
 
 fn earth(colour: vec3f, spot: Spot) -> vec3f {
   let grain = (1 + 0.16 * soft(spot, 16, 7)) * (1 + 0.1 * soft(spot, 2, 8)) * (1 + 0.08 * soft(spot, 0.5, 9));
-  return colour * grain * mix(vec3f(1), vec3f(0.86, 0.9, 0.96), smoothstep(0.2, 0.7, soft(spot, 64, 10)));
+  let dry = colour * grain * mix(vec3f(1), vec3f(0.86, 0.9, 0.96), smoothstep(0.2, 0.7, soft(spot, 64, 10)));
+  if spot.wide <= 0 { return dry; }
+  // The middle of a dirt road is worn smooth. The ruts deepen where the ground stays damp.
+  let across = spot.own.y + 0.24 * soft(spot, 8, 44);
+  let track = min(0.78, spot.wide * 0.24);
+  let pixel = max(spot.fine.y, 0.001);
+  let used = band(across, -track - 0.42, track + 0.42, pixel);
+  let ruts = band(abs(across), track - 0.14, track + 0.14, pixel) * smoothstep(1.4, 3, spot.wide);
+  let damp = smoothstep(-0.55, 0.5, soft(spot, 12, 45));
+  return dry * (1 + 0.16 * used - 0.45 * edge_of_way(spot) - (0.18 + 0.39 * damp) * ruts);
 }
 
 // What a farmer sows in rows. Which of four it is goes by chance: corn that ripens to gold, a crop that stays green, hay, and
@@ -206,10 +228,12 @@ const FALLEN = vec3f(0.150, 0.108, 0.070);
 
 fn grass(colour: vec3f, spot: Spot) -> vec3f {
   // Where many walk it is worn and yellow, and withers most. A lawn keeps some green all winter.
-  let worn = smoothstep(0.1, 0.65, soft(spot, 64, 18));
+  let damp = soft(spot, 8, 41) + 0.4 * soft(spot, 2, 42) + 0.2 * soft(spot, 0.5, 43);
+  let worn = smoothstep(0.07, 0.57, soft(spot, 64, 18) - 0.55 * damp);
   let fresh = colour * mix(vec3f(1), NEW_GREEN, 0.5 * spot.year.z);
   let grown = mix(fresh, DRY_STALKS, spot.year.w * mix(0.48, 0.7, worn));
-  return grown * grain_of_grass(spot) * mix(vec3f(1), vec3f(1.24, 1.08, 0.88), 0.5 * worn);
+  let turf = mix(grown * vec3f(0.72, 0.84, 0.76), grown * vec3f(1.3, 1.08, 0.74), worn);
+  return turf * grain_of_grass(spot) * (1 + 0.26 * damp);
 }
 
 fn grain_of_grass(spot: Spot) -> f32 {

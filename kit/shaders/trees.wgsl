@@ -12,10 +12,23 @@ struct Grown {
   half_high: f32,
 }
 
+// The third byte left for the drawing of a stay, as in kit/templates/crowd/packed.ts.
+fn canopy_of(stay: Stay) -> u32 {
+  return (stay.own >> 8) & 0xff;
+}
+
 // A tree comes out of the ground as large things do, and grows to its size as the view goes nearer.
 fn grown_of(tree: Tree, plant: Plant, stay: Stay, page: StaysPage) -> Grown {
   let standing = placed(stay, page);
-  let much = max(0, come_out(stay, page));
+  var much = max(0, come_out(stay, page));
+  // A dense wood comes into focus over several heights. Its emergent trees reach their full size first,
+  // smaller crowns fill the gaps later. The same shape casts the shadow and carries the leaves.
+  if canopy_of(stay) != 0 {
+    let size = size_of(stay) * page.metre / page.comes_out;
+    let top = f32(canopy_of(stay) - 1u) / 254;
+    let last = mix(3.8, 1.9, 0.4 * top + 0.6 * share_of(tree.chance, 0));
+    much *= saturate(size / last);
+  }
   let half = much * tree.wide / 2;
   let high = much * tree.high;
   let half_high = clamp(plant.crown.x * high, plant.crown.y * half, plant.crown.z * half);
@@ -104,10 +117,15 @@ struct InYear {
 // One tree is ahead of another in autumn and behind it in spring, by so much of the time that it takes all of them.
 const APART = 0.7;
 
-fn in_year(tree: Tree, plant: Plant, page: StaysPage) -> InYear {
+fn in_year(tree: Tree, plant: Plant, stay: Stay, page: StaysPage) -> InYear {
   // One tree is lighter than another, and one is a little warmer.
   let warm = 0.22 * (share_of(tree.chance, 2) - 0.5);
-  let own = mix(0.8, 1.25, share_of(tree.chance, 1)) * vec3f(1 + warm, 1, 1 - 0.6 * warm);
+  var own = mix(0.8, 1.25, share_of(tree.chance, 1)) * vec3f(1 + warm, 1, 1 - 0.6 * warm);
+  if canopy_of(stay) != 0 {
+    // Cool greens in the hollows, warmer leaves on the exposed crowns.
+    let top = f32(canopy_of(stay) - 1u) / 254;
+    own *= mix(vec3f(0.58, 0.86, 1.45), vec3f(1.65, 1.48, 0.88), top);
+  }
   if plant.autumn == AUTUMN_STRAW {
     // Grass keeps its blades, and they dry.
     let dry = saturate(1.4 * page.year.w - 0.4 * share_of(tree.chance, 0));

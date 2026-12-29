@@ -1,0 +1,43 @@
+# Reading a landscape across time
+
+At a fixed date the visitor can travel down to a town. At a fixed width they can go back through its history. Both journeys should give them the same ground where they meet. Start with the [shared decision](../decisions/0279-dated-land.md) and the [process API](earth-change.md).
+
+## What runs in the ordinary visit
+
+| Where | What to inspect | Source and limits |
+|---|---|---|
+| In space | Bright and dark sides of a globe, cloud shade, coast and lights | [Light](../../engine/shared/light.wgsl), [clouds](../../kit/looks/clouds.wgsl) and [seasonal appearance](../../kit/shaders/by-date.wgsl). Cloud forms illustrate conditions. They do not reconstruct weather on a historical day. |
+| Above the ground | Magnified river axes, the extent of settlement and cultivated ground | [Selection](../../engine/brain/settlements.ts), [land use](../../engine/brain/countryside.ts) and [drawing](../../engine/stages/surface/settlements.wgsl). Existing rules are requested from 192 km. Regional marks fade in towards 96 km, then yield between about 9.8 and 4.2 km. Width means the short side. The water owns its original axis. |
+| Over a coast or forest | Water highlights, the boundary of the ground, groups of trees and the shadows under them | [Water](../../kit/looks/wilds/open-sea.wgsl), [handover](../../kit/shaders/kept.wgsl), [crowns](../../kit/looks/wilds/forest-floor.wgsl) and [ground](../../kit/templates/typical/covers.ts). Look closely around 6–7 km at shores and around 850 m in woods. The two sources can still disagree. |
+| Among buildings | Street width at the shore, the date of a new street, broken rooflines and details on roofs and façades | [Streets](../../kit/templates/typical/town/streets.ts), [blocks](../../kit/templates/typical/town/blocks.ts), [roofs](../../kit/looks/roofs.wgsl) and [walls](../../kit/looks/walls.wgsl). Generated plots are illustrative. The rules leave surveyed roads alone. |
+| At a surface | Existing transition into a sample of the chosen material | Keep the identity of the cover or building. This change adds no new material specimens. |
+
+The renderer samples the published place and date. Only an eligible generated region uses the aerial suggestion. A place with its own visible described ground keeps precedence. On the globe the suggestion may coexist with a coarser map. Building orientation follows the common seed. Special street plans and individual plot outlines can differ. A district reaching a river does not settle a question of legal control or navigability.
+
+## Give one subject several histories
+
+Use the example on [Changing Earth](earth-change.md) through the creation of `example` and `precision`. The following two declarations name a bend and a flood on the same reach. The flood page has yet to arrive.
+
+```js
+const {release, revision, domain, field} = example
+const shape = {release, revision, domain, field, precision}
+const flood = {...shape, field: {...field, property: 'flood.extent'}, essential: true}
+const group = api.compileParticipation(api.earthProcesses, [shape, flood], [example])
+const initial = group.sample(view, field.subject, 2)
+const replay = group.sample(view, field.subject, 2, {from: midnight(day - 1)})
+group.revise({...shape, revision: 'trial-2'})
+const staleAccepted = group.put(example)
+```
+
+The shape has an answer at the sample date. Flood remains pending. The obsolete delivery is rejected. Use `put` with a current input, `drop` to evict its coverage, and `revise` to change a declaration. Each series has disjoint delivery intervals. Competing evidence within an interval belongs together. A query visits only that release and subject, then looks up a page per property. Playback also visits crossed pages. Detail 0, 1 and 2 correspond to the three depictions specified by each publisher. The caller supplies the projected error if simplifying. The clock remains with the View.
+
+## Check a change
+
+1. Run `npm run verify` on a clean checkout. Focused tests include `npm test -- tests/act/participation.test.ts tests/brain/settlements.test.ts tests/draw/from-above.chip.test.ts`.
+2. Open [the harbour in 1800](https://omnia-zeta-six.vercel.app/omnia/#release=cosmos&chosen=block:cosmos/earth&follows=place&stars=115.885,40.7226&ground=-74.0168,40.712&width=3000&date=-72877,46800000000000&style=ink). Inspect the edge of the town, the pond and the far shore. Try 6, 7, 12 and 24 km. Reverse the route. The point itself lies over water. Move east to visit the houses.
+3. At 2.35° E, 48.86° N stay at 24 km and compare June in years 10, 1450, 1800, 1900 and 2026. Enter the same year in both directions. Keep the same local lighting when comparing colour.
+4. Compare open water and woods away from a city. Try both sides of the date line. Inspect the dark side of the globe before returning to the chosen material.
+
+## What remains
+
+The catalogue describes 28 properties across the 26 research topics. Its dispatch can accept published results. The catalogue alone supplies neither a simulation nor observations. The existing plate, relief, ice, vegetation, dated geography, border and street paths use their own data. The new author index is opt-in. A publisher still has to prepare and align specialist layers, supply provenance, show uncertainty, bound memory and verify any additional physical model. No physical solver is downloaded into an ordinary visit.

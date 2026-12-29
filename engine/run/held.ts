@@ -705,6 +705,10 @@ export class HeldPages implements Room<CookedPage>, Held {
       },
       knownGround: (name) => this.knownGround(name),
       outlines: (name) => this.outlines(name),
+      farmed: (name) => {
+        const page = this.#outsides.get(name);
+        return page && 'typical' in page ? page.typical.land?.farmed : undefined;
+      },
       typical: (name) => {
         const page = this.#outsides.get(name);
         return page && 'typical' in page ? page.header : undefined;

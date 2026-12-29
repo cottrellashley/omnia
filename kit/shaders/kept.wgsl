@@ -29,7 +29,15 @@ fn kept_at(place: vec2f) -> f32 {
   for (var next = 0u; next < rims.many; next += 1) {
     let one = rims.each[next];
     let on = on_level_ground(place, one.ball);
-    most = max(most, one.covered * left_at(on, Rim(one.middle, one.rim_begins, one.rim_ends)));
+    // While a ground made by rules still has the colours of its globe, bring
+    // its shapes through first. Otherwise two shores can show at once and the
+    // partly wet strip between them takes the colour of neither land nor water.
+    // Keep the first trace of cover and the fade at the rim as they were.
+    let shapes = one.toned * smoothstep(0.04, 0.4, one.covered);
+    // Leave a little of the globe until the end, but keep the gloss of open
+    // water (0.85) above the range that means shallows (0.7 to 0.8).
+    let kept = mix(one.covered, 1, 0.96 * shapes);
+    most = max(most, kept * left_at(on, Rim(one.middle, one.rim_begins, one.rim_ends)));
   }
   return most;
 }

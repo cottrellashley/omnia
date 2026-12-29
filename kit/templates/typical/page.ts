@@ -66,8 +66,8 @@ export function heightsMade(ground: GroundToMake, tile: Tile): HeightsOfTile {
   for (let at = 0; at < NUMBERS_IN_HEIGHTS; at += 1) {
     // The rows run from the top down.
     const [column, row] = [at % ACROSS_HEIGHTS, ACROSS_HEIGHTS - 1 - Math.floor(at / ACROSS_HEIGHTS)];
-    there.goTo(placeIn(tile, (column - ROUND_IT) / SQUARES, (row - ROUND_IT) / SQUARES));
-    const count = Math.round(there.height() / step);
+    const place = placeIn(tile, (column - ROUND_IT) / SQUARES, (row - ROUND_IT) / SQUARES);
+    const count = Math.round(there.heightAt(place) / step);
     steps[at] = count;
     lowest = Math.min(lowest, count);
   }
@@ -223,11 +223,11 @@ function* coversIn(ground: GroundToMake, tile: Tile): Generator<StayMade> {
     if (told.cuts && isTooSmall(told as Outline)) continue;
     yield* patchOf(told, net, radius, there, { size, own, ...stay });
   }
-  for (const { cover, on, ...piece } of coversOfTowns(there, net, radius)) {
+  for (const { cover, on, from, ...piece } of coversOfTowns(there, net, radius)) {
     const which = rules.covers.findIndex(({ name }) => name === cover);
     const look = numberOfGround(rules.covers[which]?.look ?? '');
     const own = ownOfCover(look, orderOf(tile.level, radius, overKinds(on), which), MADE_BY_PEOPLE);
-    yield* patchOf(piece, net, radius, there, { size, own });
+    yield* patchOf(piece, net, radius, there, { size, own, ...(from !== undefined && { from }) });
   }
 }
 
@@ -247,15 +247,15 @@ function* coversOfTowns(
     const { town } = laid;
     const inNet = (place: Offset) =>
       on.inTile(town.wayOf(place))?.map((at) => at * squares) as Offset | undefined;
-    const isOpen = (place: Offset) => {
+    const isOpen = (place: Offset, room: number) => {
       const way = town.wayOf(place);
       const at = on.inTile(way);
       if (!at) return false;
       there.goTo(placeIn(tile, ...at));
-      return there.isToUse(0) && (towns as TownsOnGround).isOf(nth, way);
+      return there.isToUse(room) && (towns as TownsOnGround).isOf(nth, way);
     };
-    const { rules, day } = towns as TownsOnGround;
-    const asked = { box: boxOf(town, tile, 2 * square), day, least: LEAST_WIDE * square, isOpen };
+    const { rules, day, from } = towns as TownsOnGround;
+    const asked = { box: boxOf(town, tile, 2 * square), day, from, least: LEAST_WIDE * square, isOpen };
     for (const { line, ...piece } of laidInTown(rules, laid, asked)) {
       const told = line.map(inNet);
       if (told.includes(undefined)) continue;

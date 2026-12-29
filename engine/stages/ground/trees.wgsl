@@ -67,7 +67,7 @@ fn crown(@builtin(vertex_index) corner: u32, @builtin(instance_index) at: u32) -
   // A tuft of grass is many thin lines, and no other line is drawn round those.
   let is_thin = plant.lies == AS_BLADES;
   seen.which = vec3u(picture_of(tree, plant), tree.chance & 1, page.ball | select(0, THIN_AS_INK, is_thin));
-  let year = in_year(tree, plant, page);
+  let year = in_year(tree, plant, stay, page);
   seen.colour = year.colour;
   seen.year = vec2f(year.gone, leaves_in_a_pixel(pixels));
   seen.deep = vec4f(grown.middle.z, half, out, select(1.0, long, is_spray(plant)));

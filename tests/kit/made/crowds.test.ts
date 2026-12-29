@@ -154,3 +154,31 @@ test('what is made again is the same to the byte', () => {
     expect(Buffer.compare(one.stays.shapes, other.stays.shapes)).toBe(0);
   }
 });
+
+test('overlapping crowns share the growth of a stand without moving a single planting site', () => {
+  const made = ground({ surfaces: [ALL_PARK] });
+  const page = { holds: 'crowds', of: RULES.of, plate: PLATE, tile: TILE, from: FROM } as const;
+  const groves = (wide: { least: number; most: number }) => {
+    const rules = { ...RULES, things: RULES.things.map((tree) => ({ ...tree, wide })) };
+    const all = staysMade({ ...made, rules }, page);
+    return toldBy(all).map(({ own, shape, place }) => {
+      const trees = someOfCrowdAt(all.stays.shapes, shape) as readonly TreeStood[];
+      // The file mask in the second byte is untouched, as are the last two.
+      expect([own[1], own[3], own[4]]).toEqual([0, 0, 0]);
+      return { place, look: own[0], growth: own[2] as number, trees };
+    });
+  };
+  const sparse = groves({ least: 3, most: 8 });
+  const dense = groves({ least: 15, most: 30 });
+  expect(sparse.every((g) => g.growth === 0)).toBe(true);
+  expect(dense.every((g) => g.growth > 0)).toBe(true);
+  const sites = (grove: typeof dense) =>
+    grove.map(({ place, look, trees }) => ({ place, look, roots: trees.map((t) => t.at) }));
+  expect(sites(dense)).toEqual(sites(sparse));
+  const mean = (above: boolean) => {
+    const trees = dense.filter((g) => (above ? g.growth > 160 : g.growth < 96)).flatMap((g) => g.trees);
+    expect(trees.length).toBeGreaterThan(20);
+    return trees.reduce((sum, t) => sum + t.high, 0) / trees.length;
+  };
+  expect(mean(true) - mean(false)).toBeGreaterThan(3);
+});

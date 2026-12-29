@@ -119,7 +119,13 @@ export function planOf(known: Known, view: View, window: Window): Plan {
     ...(rings.length > 0 && { rings }),
     ...space,
     ...(listed.catalogue && { catalogue: listed.catalogue }),
-    globes: [...read.globes.values()].map(({ globe }) => atItsDate(globe, light.lamps, named, stand)),
+    globes: [...read.globes.values()].map(({ globe }) => {
+      const dated = atItsDate(globe, light.lamps, named, stand);
+      const settlements = made.settlements.get(globe.of);
+      const countryside = made.countryside.get(globe.of);
+      if (!dated.picture || !(settlements || countryside)) return dated;
+      return { ...dated, ...(settlements && { settlements }), ...(countryside && { countryside }) };
+    }),
     lands: land.lands,
     stays: standing.stays.map((stays) => {
       const [year, lit] = [scene.yearOn(stays.of), lampsOn(named.get(stays.of), view.date)];

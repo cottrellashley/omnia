@@ -267,6 +267,7 @@ fn paint(piece: Piece) -> Cover {
   spot.own = turn * piece.place;
   spot.fine = fine;
   spot.pixel = piece.pixel;
+  spot.across = piece.pixel * min(eye.pixels.x, eye.pixels.y);
   spot.chance = piece.chance;
   spot.further = piece.further.zw;
   spot.year = piece.year;

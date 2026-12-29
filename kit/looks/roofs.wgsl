@@ -67,11 +67,32 @@ const PATCH = vec2f(7, 5);
 
 // Rows of tiles, each over the one below it and set half a tile aside, with moss here and there.
 fn tiles_roof(on: OnRoof) -> Painted {
-  return in_rows(on, vec2f(0.3, 0.34), 0.3);
+  var roof = in_rows(on, vec2f(0.3, 0.34), 0.34);
+  // The rolls run down the slope. Each has a bright lip and a hollow on the side away from the light.
+  let wide = on.pixel.x / 0.3;
+  let along = on.at.x / 0.3;
+  let round = (1 - lost(wide)) * sin(6.2831853 * along);
+  roof.lamp *= 1 - 0.68 * max(0, -round * on.lamp.x);
+  roof.colour *= 1 + 0.23 * round * on.lamp.x - 0.32 * stripe(along, 0, 0.08, wide);
+  return roof;
 }
 
 fn shingles_roof(on: OnRoof) -> Painted {
   return in_rows(on, vec2f(0.24, 0.2), 0.24);
+}
+
+// The cap covers the joint between slopes, with a narrow strip in its shade. The same height gives a continuous
+// line along a roof even where a face is split across several triangles.
+fn capped_roof(roof: Painted, on: OnRoof, down: f32) -> Painted {
+  let pixel = on.pixel.y;
+  let visible = 1 - smoothstep(0.18, 0.58, pixel);
+  let cap = band(down, -0.15, 0.15, pixel);
+  let lip = band(down, 0.15, 0.23, pixel);
+  let edge = stripe(abs(on.at.x) / 0.38, 0, 0.07, on.pixel.x / 0.38);
+  let colour = on.colour * (1.25 - 0.35 * edge);
+  var result = covered_by(roof, colour, cap * visible);
+  result.colour *= 1 - 0.48 * lip * visible;
+  return result;
 }
 
 fn in_rows(on: OnRoof, piece: vec2f, deep: f32) -> Painted {
@@ -82,8 +103,10 @@ fn in_rows(on: OnRoof, piece: vec2f, deep: f32) -> Painted {
   let tone = strewn(vec3i(i32(floor(along)), i32(row), on.seed)).x;
   let edges = stripe(on.at.y / piece.y, 0, 0.2, wide.y) + 0.5 * stripe(along, 0, 0.07, wide.x);
   // Rows far apart are seen from further off than the single tiles in them.
-  roof.colour *= mix(0.84 + 0.32 * tone, 1, lost(max(wide.x, wide.y)));
+  roof.colour *= mix(0.75 + 0.5 * tone, 1, lost(max(wide.x, wide.y)));
   roof.colour *= 1 - deep * edges;
+  let lip = stripe(on.at.y / piece.y, 0.2, 0.29, wide.y);
+  roof.colour *= 1 + 0.25 * lip;
   let moss = smoothstep(0.2, 0.7, hills(vec3f(on.at, f32(on.seed & 0xff)) / 9, max(on.pixel.x, on.pixel.y) / 9).w);
   roof.colour = mix(roof.colour, roof.colour * vec3f(0.8, 0.88, 0.7), 0.4 * moss);
   return roof;
@@ -94,7 +117,25 @@ fn metal_roof(on: OnRoof) -> Painted {
   var roof = bare_roof(on);
   let wide = on.pixel.x / 0.55;
   roof.colour *= 0.96 + 0.3 * stripe(on.at.x / 0.55, 0, 0.09, wide) - 0.2 * stripe(on.at.x / 0.55, 0.09, 0.18, wide);
+  let sheet = i32(floor(on.at.x / 0.55));
+  let own = strewn(vec3i(sheet, on.seed, 82));
+  let joint = stripe(on.at.y / 2.4 + 0.5 * step(0.5, own.y), 0, 0.016, on.pixel.y / 2.4);
+  roof.colour *= 1 + ((own.x - 0.5) * 0.26 - 0.52 * joint) * (1 - lost(wide));
   return roof;
+}
+
+// Ventilation grilles over the machinery on a block of flats. The distances to opposite sides of a rectangular lid
+// give a local frame even when several machines share one roof. Leave a border of folded metal all round.
+fn vented_lid(lid: Painted, edges: vec4f) -> Painted {
+  let pixels = max(edges.xy + edges.zw, vec2f(1));
+  let at = edges.xy / pixels;
+  let wide = 1 / pixels;
+  let near = smoothstep(4, 12, min(pixels.x, pixels.y));
+  let well = in_box(at - 0.5, vec2f(0.39, 0.41), wide);
+  let panels = stripe(at.y * 3, 0.03, 0.97, wide.y * 3);
+  let grille = stripe(at.x * 17, 0, 0.29, wide.x * 17);
+  let blades = mix(vec3f(0.036, 0.042, 0.048), lid.colour * 0.93, grille);
+  return covered_by(lid, blades, near * well * panels);
 }
 
 fn grass_roof(on: OnRoof) -> Painted {

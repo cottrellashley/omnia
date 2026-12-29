@@ -79,6 +79,17 @@ function middleOf(picture: Picture): Picture {
 }
 
 describe('the look of natural ground', { timeout: PATIENCE }, () => {
+  test('the sea keeps its dark water from high up even when the screen resolves crests', async () => {
+    // Five metres a pixel shows individual crests. A picture several kilometres
+    // across should still show the colour of the swells between them.
+    const sea = await drawn('open sea', { width: 2400, size: [480, 480], leans: 0, isBare: true });
+    let bright = 0;
+    for (let at = 0; at < sea.length; at += 4) {
+      if ((sea[at] ?? 0) > 150) bright++;
+    }
+    expect(bright / (sea.length / 4)).toBeLessThan(0.0001);
+  });
+
   // Each page of the engine tells a place from a square of its own, and the pattern of the ground closes after 16 squares.
   test.each(WILDS)('goes on from page to page: %s', async (look) => {
     const middle = [6200, 700] as const;

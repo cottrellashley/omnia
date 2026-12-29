@@ -20,6 +20,7 @@ import {
   looksSouth,
   type OnTile,
   OVER_ROOFS,
+  roomFor,
   STEEPEST,
   stylesOf,
   type UnderHouses,
@@ -48,9 +49,8 @@ const YARD = 6;
 /** What a solid stands for is looked at in so many places, and what has only a few plots at each of them. */
 const [LOOKS, FEW] = [3, 8] as const;
 
-/** The seeds of the order in which the rows of a strip are left out, where a page has no room for all, of their colours and of
- * their places. */
-const [LEFT_OUT, COLOURS, PLACES] = [41, 42, 43] as const;
+/** The seeds of the order in which the rows of a strip are left out, their houses, and their places. */
+const [LEFT_OUT, HOUSES, PLACES] = [41, 42, 43] as const;
 
 /**
  * The solids that stand for the houses of a town, made coarser so many times. They are those whose middle lies in a tile, and
@@ -84,7 +84,7 @@ function* solidsOf(
       const middle = middleOf(quarter, strip);
       const way = town.wayOf(middle);
       const at = on.inTile(way);
-      if (!at || at[0] < 0 || at[1] < 0 || at[0] >= 1 || at[1] >= 1 || !under.isOpen(way, at)) continue;
+      if (!at || at[0] < 0 || at[1] < 0 || at[0] >= 1 || at[1] >= 1 || !under.isOpen(way, at, 0)) continue;
       const rows = rowsOfStrip(town, quarter, strip);
       const goes = under.goesOn?.(way) ?? Number.POSITIVE_INFINITY;
       for (const { from, to: left } of whenWithin(town.of, needsFor(laid.town, quarter, strip))) {
@@ -199,12 +199,16 @@ interface LookedAt {
   readonly plots: number;
   readonly deep: number;
   readonly front: number;
-  /** Half of a roof that slopes counts as wall. */
-  readonly height: number;
   /** How far it is to the houses opposite. */
   readonly street: number;
   readonly isFree: boolean;
-  readonly dresses: readonly Uint8Array[];
+  readonly examples: readonly Example[];
+}
+
+/** Keep the height and colours of each sampled house together. Half of a sloping roof counts as wall. */
+interface Example {
+  readonly height: number;
+  readonly dress: Uint8Array;
 }
 
 interface ToLook {
@@ -244,14 +248,14 @@ function lookedAt(
     plots: (row[0] as RowOfPlots).deep,
     deep: mean(({ deep }) => deep),
     front: mean(({ plot, deep, behind }) => Math.max(0, plot.deep - deep - behind / 2)),
-    height: mean((house) => {
+    examples: found.map((house) => {
       const { outline, yard, height } = house;
       const told = { outline, height, ...(yard && { yards: [yard], roofGoesRound: true }) };
-      return height + lineOfRoof(told, styleOf(house).roof).height / 2;
+      const style = styleOf(house);
+      return { height: height + lineOfRoof(told, style.roof).height / 2, dress: dressOfHouse(house, style) };
     }),
     street: mean(({ street }) => street),
     isFree: found.every(({ of }) => of.stands === 'free'),
-    dresses: found.map((house) => dressOfHouse(house, styleOf(house))),
   };
 }
 
@@ -291,17 +295,22 @@ function partsOf(
     const half = Math.min(length, roof / deep) / many / 2 / long;
     // Where little of a row is built on, a solid leaves room. They would all stand in one line in the middle of a quarter.
     const room = (right - left) / many - 2 * half;
-    const dresses = rows.flatMap(({ dresses }) => dresses);
-    for (let part = 0; part < many; part += 1) {
+    const examples = rows.flatMap(({ examples }) => examples);
+    const average = mean(({ examples }) => meanHeight(examples));
+    const picked = Array.from({ length: many }, (_, part) => {
+      const choice = thrown(seedIn(seed, HOUSES), parts.length + part);
+      return examples[Math.floor(choice * examples.length)] as Example;
+    });
+    const skyline = heightsOfParts(average, examples, picked);
+    for (const [part, { dress }] of picked.entries()) {
       const strays = room * (thrown(seedIn(seed, PLACES), parts.length) - 0.5);
       const middle = left + ((part + 0.5) / many) * (right - left) + strays;
-      const which = Math.floor(thrown(seedIn(seed, COLOURS), parts.length) * dresses.length);
       parts.push({
         along: [middle - half, middle + half],
         across: [low + from / wide, low + (from + deep) / wide],
-        height: mean(({ height }) => height),
+        height: skyline[part] as number,
         street: mean(({ street }) => street),
-        dress: dressOfAll([dresses[which] as Uint8Array], [1]),
+        dress: dressOfAll([dress], [1]),
       });
     }
   };
@@ -331,6 +340,28 @@ function partsOf(
   return parts;
 }
 
+type Height = Pick<Example, 'height'>;
+
+function meanHeight(houses: readonly Height[]): number {
+  return houses.reduce((sum, one) => sum + one.height, 0) / houses.length;
+}
+
+/**
+ * Each equal strip of roof follows the house that gives it its colours. Shift their heights towards the highest or
+ * lowest sample until the row has its old mean, weighted by roof area. Even one solid keeps the volume of the row.
+ */
+export function heightsOfParts(
+  average: number,
+  samples: readonly Height[],
+  picked: readonly Height[],
+): number[] {
+  const middle = meanHeight(picked);
+  const heights = samples.map(({ height }) => height);
+  const end = middle < average ? Math.max(...heights) : Math.min(...heights);
+  const scale = middle === end ? 0 : (end - average) / (end - middle);
+  return picked.map(({ height }) => average + scale * (height - middle));
+}
+
 /** The colours are those of the houses, painted on a solid with a flat roof. */
 const PLAIN = { roof: { shape: 'flat' } } as const;
 
@@ -350,8 +381,11 @@ function asMade(
   };
   const round = [...side(low), ...side(high).reverse()];
   const line = areaOf(round) > 0 ? round : round.reverse();
-  const at = on.inTile(town.wayOf(placeOf((left + right) / 2, (low + high) / 2)));
-  if (!at) return undefined;
+  // A long row can run well out to sea even when the middle of its strip lies on land.
+  const middle = placeOf((left + right) / 2, (low + high) / 2);
+  const way = town.wayOf(middle);
+  const at = on.inTile(way);
+  if (!at || !under.isOpen(way, at, roomFor(middle, line))) return undefined;
   const { sheet, ...place } = placedIn(on.tile, at, on.radius);
   const outline = line.map((corner) => sheet.offsetOf(town.wayOf(corner)));
   const plan = planOf(outline);

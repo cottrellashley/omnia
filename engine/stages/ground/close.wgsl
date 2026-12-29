@@ -51,7 +51,7 @@ fn find(@builtin(workgroup_id) block: vec3u, @builtin(local_invocation_index) ow
   let found = atomicAdd(&draws[0].many, 1);
   atomicAdd(&draws[1].many, 1);
   if found >= arrayLength(&close_ones) { return; }
-  let year = in_year(tree, plant, page);
+  let year = in_year(tree, plant, stay, page);
   var lamps = 0.0;
   if eye.lit > 0 { lamps = lamplight_at(grown.foot - up * over_flat(grown.foot, page), eye); }
   close_ones[found] = CloseTree(

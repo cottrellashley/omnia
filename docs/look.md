@@ -328,3 +328,7 @@ None of this is a time. The reads are counted, and the bytes come from real plac
 - `tests/kit/drawn.chip.test.ts` asks the functions of `kit/shaders/drawn.wgsl` on the software chip. A wash keeps its hue, shade is never black and never grey, night is darker than day, and a line comes with the step in depth and never goes with a greater one.
 - **Whether lines hold still** is for gate 20 ([gates](gates.md)). The view is parallel, so the picture of one moment can be laid exactly over the picture of the next. What is left over is what the lines have moved.
 - **Whether it is beautiful** no test can say. That is for the owner's eye ([gates](gates.md), "The owner's gates").
+
+## Above a town
+
+Read [the same place across scales](handoff/landscape.md). A wash of roofs and green spaces appears over land while a town is too far away to build. Its size follows the dated settlement. Fields follow the regional farmed share. Water, snow and surveyed places retain their own edges. The fine marks settle into separate roofs, trees and streets as the ground comes near. A crossing can still show a change in tone or a second edge where two sources disagree.

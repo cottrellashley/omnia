@@ -366,11 +366,21 @@ fn roof_there(drawn: Drawn, solid: Solid, dress: Dress, moves: mat2x3f) -> Paint
     if on.rim > 0 { on.sides = sides_with_rim(drawn.of_whom.x, axes_on_roof(drawn.turned, solid)); }
   }
   if sort == RIM { return rim_of(on); }
-  if sort < UNIT { return with_rim(roof_of(dress.roofing, on), on); }
+  if sort < UNIT {
+    let roof = roof_of(dress.roofing, on);
+    if sort == SLOPE && has_ridge(solid) {
+      let down = (ridge_of(solid) - drawn.spot.z) / max(length(drawn.turned.xy), 0.05);
+      return capped_roof(roof, on, down);
+    }
+    return with_rim(roof, on);
+  }
   // What stands on a roof comes out of it with its colour, and turns into its own.
   // The legs of a tank are far thinner than any of its sides.
   var thing: Painted;
   if sort == UNIT { thing = unit_of(on, is_lid); } else { thing = tank_of(on, is_lid, drawn.edge.x < 0.4); }
+  if sort == UNIT && is_lid && dress.walls == SLAB && on.own.z <= 0.72 {
+    thing = vented_lid(thing, drawn.edges);
+  }
   thing.colour = mix(on.colour, thing.colour, drawn.before.w);
   return thing;
 }

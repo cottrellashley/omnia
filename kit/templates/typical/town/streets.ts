@@ -3,8 +3,8 @@ import { seedIn, thrown } from '../../../../contract/seeds.ts';
 import { LAID_ON, type TownCover, type TypicalTowns } from '../../../../contract/towns.ts';
 import { areaOf } from '../../building/polygon.ts';
 import type { Block, Box, PartOfQuarter, Quarter, StreetHere, TownLaid } from './plan.ts';
-import { mayReach } from './solids.ts';
-import { isMetOn, oneOf, reachOn, suitedIn, type Town } from './town.ts';
+import { mayReach, roomFor } from './solids.ts';
+import { isMetOn, oneOf, reachOn, suitedIn, type Town, whenWithin } from './town.ts';
 
 /*
  * What covers the ground of a town beside its houses: streets, the pavements along them, the yards behind the houses and
@@ -22,6 +22,8 @@ export interface LaidInTown {
   /** The line through the middle of a street, or else the line round a piece, leftward. */
   readonly line: readonly Offset[];
   readonly width?: number;
+  /** When the growing town reached this piece, if after the beginning of the page. */
+  readonly from?: number;
 }
 
 /** The seed of the choice of covers. */
@@ -42,31 +44,43 @@ export interface AskedOfStreets {
   readonly box: Box;
   /** The day on which the town is told, as exact dates count them. */
   readonly day: number;
+  /** The first day of the page. */
+  readonly from: number;
   /** What is narrower than this, in metres, is left out. */
   readonly least: number;
-  /** Whether a place on the sheet of the town can be built on, and is its own. */
-  readonly isOpen: (place: Offset) => boolean;
+  /** Whether a place belongs to this town and has this much usable ground all round it, in metres. */
+  readonly isOpen: (place: Offset, room: number) => boolean;
 }
 
 /** All that covers the ground of a town in a box, on a day. Of what reaches out of the box, some more is told than lies in it. */
 export function* laidInTown(
   rules: TypicalTowns,
   laid: TownLaid,
-  { box, day, least, isOpen }: AskedOfStreets,
+  { box, day, from, least, isOpen }: AskedOfStreets,
 ): Generator<LaidInTown> {
   const { town } = laid;
   const reach = reachOn(town.of, day);
   if (reach <= 0) return;
   const covers = coversOn(town, rules, day);
   const [onYards, onSquares, onPavements, onStreets] = ORDER.map((on) => ({ on, of: covers[on] }));
-  const isBuilt = (place: Offset) => town.needs(place) <= reach && isOpen(place);
+  const first = reachOn(town.of, from);
+  // An old street can outlast its houses. A new street waits until the town has grown that far.
+  const builtOn = (place: Offset, room: number) => {
+    const needs = town.needs(place);
+    if (needs > reach || !isOpen(place, room)) return undefined;
+    if (needs <= first || town.of.isVillage) return from;
+    return whenWithin(town.of, needs).find((days) => days.to > from)?.from;
+  };
   for (const quarter of laid.quartersIn(box)) {
     for (const block of quarter.blocks) {
       const laidOn = block.isSquare ? onSquares : onYards;
       if (!laidOn?.of || !mayReach(quarter, block, box)) continue;
       if ((block.across[1] - block.across[0]) * quarter.wide < NARROWEST_OF_BLOCKS * least) continue;
-      if (!isBuilt(quarter.placeOf(...middleOfPart(block)))) continue;
-      yield { cover: laidOn.of.cover, on: laidOn.on, line: roundBlock(quarter, block) };
+      const middle = quarter.placeOf(...middleOfPart(block));
+      const line = roundBlock(quarter, block);
+      const since = builtOn(middle, roomFor(middle, line));
+      if (since === undefined) continue;
+      yield { cover: laidOn.of.cover, on: laidOn.on, line, ...(since > from && { from: since }) };
     }
     for (const street of quarter.streets) {
       if (!onStreets?.of && !onPavements?.of) continue;
@@ -74,13 +88,17 @@ export function* laidInTown(
       const enough = street.isMain ? least / MAIN_SHOWS : least;
       const wide = street.width + 2 * pavement;
       if (wide < enough) continue;
-      const isHere = (from: Offset, to: Offset) => {
-        return liesOver(from, to, wide / 2, box) && (isBuilt(from) || isBuilt(to));
+      const laidOn = (a: Offset, b: Offset) => {
+        if (!liesOver(a, b, wide / 2, box)) return undefined;
+        // Include the round caps and the pavement. Dry ends alone can straddle a channel.
+        const room = (wide + Math.hypot(b[0] - a[0], b[1] - a[1])) / 2;
+        return builtOn([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], room);
       };
-      for (const line of stretchesOf(quarter, street, least, isHere)) {
-        if (onPavements?.of) yield { cover: onPavements.of.cover, on: onPavements.on, line, width: wide };
+      for (const { line, since } of stretchesOf(quarter, street, least, laidOn)) {
+        const piece = { line, ...(since > from && { from: since }) };
+        if (onPavements?.of) yield { cover: onPavements.of.cover, on: onPavements.on, ...piece, width: wide };
         if (onStreets?.of && street.width >= enough) {
-          yield { cover: onStreets.of.cover, on: onStreets.on, line, width: street.width };
+          yield { cover: onStreets.of.cover, on: onStreets.on, ...piece, width: street.width };
         }
       }
     }
@@ -121,35 +139,36 @@ function roundBlock({ placeOf, plan, long, wide }: Quarter, { along, across }: B
   return areaOf(line) > 0 ? line : line.toReversed();
 }
 
-/** The pieces of a street that are there, by whoever says of the stretch between two corners whether it is. */
+/** Join successive stretches that were laid together. */
 function* stretchesOf(
   { placeOf, plan, long, wide }: Quarter,
   { along, across }: StreetHere,
   least: number,
-  isHere: (from: Offset, to: Offset) => boolean,
-): Generator<Offset[]> {
+  laidOn: (from: Offset, to: Offset) => number | undefined,
+): Generator<{ line: Offset[]; since: number }> {
   const metres = (along[1] - along[0]) * long + (across[1] - across[0]) * wide;
-  // A straight street has corners too, because it ends where the town does.
-  const each = Math.max(EVERY, TIMES_LEAST * least) * (plan.winds === 0 ? 3 : 1);
+  // Test even a long straight street at short intervals so it can reach close to a shore.
+  const each = Math.min(3 * EVERY, Math.max(EVERY, TIMES_LEAST * least) * (plan.winds === 0 ? 3 : 1));
   const steps = Math.max(1, Math.round(metres / each));
   const placeAt = (step: number) => {
     const share = step / steps;
     return placeOf(along[0] + share * (along[1] - along[0]), across[0] + share * (across[1] - across[0]));
   };
   let line: Offset[] = [];
+  let since: number | undefined;
   let before = placeAt(0);
   for (let step = 1; step <= steps; step += 1) {
     const place = placeAt(step);
-    if (isHere(before, place)) {
-      if (line.length === 0) line.push(before);
-      line.push(place);
-    } else if (line.length > 0) {
-      yield line;
-      line = [];
+    const starts = laidOn(before, place);
+    if (since !== starts) {
+      if (since !== undefined) yield { line, since };
+      since = starts;
+      line = [before];
     }
+    if (since !== undefined) line.push(place);
     before = place;
   }
-  if (line.length > 0) yield line;
+  if (since !== undefined) yield { line, since };
 }
 
 /**

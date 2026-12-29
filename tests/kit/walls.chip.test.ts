@@ -280,6 +280,10 @@ describe('on the way to a wall', () => {
     { what: 'a window with stone round it', sort: 'punched', seed: 5, middle: [1.5, 9.4] },
     { what: 'a window without', sort: 'punched', seed: 11, middle: [1.5, 9.4] },
     { what: 'the boards of a small house', sort: 'house', seed: 3, middle: [1.5, 9.4] },
+    { what: 'the upright boards of a wooden front', sort: 'boarded', seed: 3, middle: [1.5, 1.2] },
+    { what: 'the shutters beside a window', sort: 'windowed', seed: 5, middle: [2.35, 8.9] },
+    { what: 'the rail of a balcony', sort: 'slab', seed: 3, middle: [1.5, 9.6] },
+    { what: 'the rolls of clay tiles', asked: 'roof', sort: 'tiles', seed: 7, middle: [8.6, 14] },
     { what: 'pillars', sort: 'piers', seed: 8, middle: [1.5, 9.4] },
     { what: 'iron stairs', sort: 'punched', seed: 5, middle: [4.5, 9.4] },
     { what: 'the panes of a shop', sort: 'punched', seed: 5, middle: [3.5, 1.7] },
@@ -397,6 +401,25 @@ function spots(from: number, to: number): number[] {
 
 /** Past the last window of a bay and before the first one of the next. */
 const BETWEEN = [2.8, 3.2, 5.8, 6.2] as const;
+
+test('the rolls of clay tiles shade opposite sides as the light crosses them', async () => {
+  const from = (side: number) =>
+    ask(
+      'roof',
+      {
+        begins: [0, 0.12],
+        pixel: [0.0025, 0.0025],
+        sort: 'tiles',
+        lamp: [side * 0.8, 0, 0.6],
+      },
+      [120, 1],
+    );
+  const west = await from(-1);
+  const east = await from(1);
+  expect(west[30]?.lamp).toBeLessThan(east[30]?.lamp as number);
+  expect(west[90]?.lamp).toBeGreaterThan(east[90]?.lamp as number);
+  expect(sum(west.map(({ lamp }) => lamp))).toBeCloseTo(sum(east.map(({ lamp }) => lamp)));
+});
 
 describe.for([true, false])('what each sort of wall has on it, where close is %s', (isClose) => {
   /** How many of the fronts have something between two windows that is no wall: at their foot, and further up. */

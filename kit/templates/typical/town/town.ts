@@ -3,6 +3,7 @@ import type { ClimateHere } from '../../../../contract/climates.ts';
 import type { Pair } from '../../../../contract/places.ts';
 import { type Compass, compassAt, type Offset, offsetOf, wayTo } from '../../../../contract/plane.ts';
 import { seedIn, thrown } from '../../../../contract/seeds.ts';
+import { townReach } from '../../../../contract/settled.ts';
 import type { Direction } from '../../../../contract/tiles.ts';
 import type { Life } from '../../../../contract/time/life.ts';
 import type { InTowns, TypicalTowns, Within } from '../../../../contract/towns.ts';
@@ -73,15 +74,7 @@ export function townOf(of: TownHere, radius: number): Town {
 
 /** How far a town reached on a day, in metres. */
 export function reachOn({ grew }: Pick<TownHere, 'grew'>, day: number): number {
-  let before: (typeof grew)[number] | undefined;
-  for (const now of grew) {
-    if (now[0] > day) {
-      if (!before) return 0;
-      return before[1] + ((now[1] - before[1]) * (day - before[0])) / (now[0] - before[0]);
-    }
-    before = now;
-  }
-  return before?.[1] ?? 0;
+  return townReach(grew, day);
 }
 
 /** The farthest that a town reached in some time. */

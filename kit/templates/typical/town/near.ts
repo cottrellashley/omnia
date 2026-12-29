@@ -99,6 +99,9 @@ const BESIDE_THE_GLOBE = 0.5;
 
 /** There are so many different towns. The number of each by chance is told in as many steps, and becomes its seed. */
 const SEEDS = 2 ** 24;
+export function settlementSeed(chance: number) {
+  return Math.round(chance * SEEDS);
+}
 
 /** A place is told to one part in so many of a degree. That is some tenths of a metre. */
 const OF_A_DEGREE = 1e6;
@@ -117,7 +120,7 @@ export function asHere(
   return {
     at: [Math.round(longitude * OF_A_DEGREE) / OF_A_DEGREE, Math.round(latitude * OF_A_DEGREE) / OF_A_DEGREE],
     grew: needed,
-    seed: Math.round(chance * SEEDS),
+    seed: settlementSeed(chance),
     region: part,
     climate: climateOf(at, told, climate),
   };

@@ -137,6 +137,16 @@ fn is_level(solid: Solid) -> bool {
   return ((solid.floors >> 24) & 0xf) == 0;
 }
 
+// The gabled and hipped shapes in ROOFS have a ridge. Other shapes do not share this detail.
+fn has_ridge(solid: Solid) -> bool {
+  let shape = (solid.floors >> 24) & 0xf;
+  return shape == 1 || shape == 2;
+}
+
+fn ridge_of(solid: Solid) -> f32 {
+  return walls_end(solid) + f32(solid.plan >> 16) * FOOT;
+}
+
 fn walls_end(solid: Solid) -> f32 {
   return f32(solid.height & 0xffff) * FOOT;
 }

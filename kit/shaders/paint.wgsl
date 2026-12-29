@@ -45,9 +45,13 @@ fn grain_of(point: vec3f) -> f32 {
   return 1 + 0.036 * grain.x + 0.027 * tooth.x;
 }
 
-// How light the water lies there, from 0 to 1, and how much of a lighter stroke. Two readings, or three.
+// How much lighter or darker the water lies there, and how much of a lighter stroke. Two readings, or three.
 fn strokes_of(point: vec3f) -> vec2f {
   let broad = laid_at(point, paint.broad);
   let fine = laid_at(point, paint.fine);
-  return vec2f(0.6 * broad.x + 0.4 * fine.x, fine.y);
+  // The shadows of the broad swells have no glints. A gust catches small ripples
+  // on their lit faces. So a fine stroke ends before it crosses the next swell.
+  let gust = smoothstep(-0.25, 0.4, broad.w + 0.3 * broad.y);
+  let swell = 0.76 * broad.w + 0.46 * broad.x;
+  return vec2f(swell + (0.12 + 0.2 * gust) * fine.x, gust * fine.y);
 }

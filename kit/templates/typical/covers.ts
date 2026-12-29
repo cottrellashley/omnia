@@ -213,11 +213,8 @@ function patchesOf(
   kind: Pick<KindThere, 'which' | 'of'>,
   { square }: Pick<NetOfTile, 'square'>,
 ): Patches[] {
-  const isTown = liesUnderTowns(rules, kind.of);
   return kind.of.covers.flatMap((cover, nth): Patches[] => {
-    // A meadow falls into a few large patches from afar. In a town those would look like quarters that are not there.
-    const isHidden = isTown && cover.across < square;
-    const liesAt = nth === 0 || isHidden ? undefined : patchAt(rules, radius, kind, nth, square);
+    const liesAt = nth === 0 ? undefined : patchAt(rules, radius, kind, nth, square);
     return liesAt ? [{ cover, nth, many: kind.of.covers.length, liesAt }] : [];
   });
 }
@@ -239,12 +236,16 @@ export function patchAt(
   nth: number,
   apart: number,
 ): NumberAt | undefined {
+  // A net cannot give a patch narrower than one square its shape. Once it can, sample the same field that
+  // decides what stands there. A coarser noise or a new cut through the hills would move the clearing.
+  const { across, share, where } = of.covers[nth] as CoverHere;
+  if (across < apart) return;
+  const step = liesUnderTowns(rules, of) ? apart : 0;
   const met = PATCHES_MET.get(of) ?? new Map<string, NumberAt | undefined>();
   PATCHES_MET.set(of, met);
-  const word = `${nth} ${apart}`;
+  const word = `${nth} ${step}`;
   if (met.has(word)) return met.get(word);
-  const { across, share, where } = of.covers[nth] as CoverHere;
-  const by = goesBy(rules, radius, which, nth, where, apart);
+  const by = goesBy(rules, radius, which, nth, where, step);
   // Where the lie of the ground has its say, a thousand places tell below which number that share of all lies.
   const mark =
     where === 'anywhere'

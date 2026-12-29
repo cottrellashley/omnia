@@ -9,6 +9,7 @@ import {
   type WorldMap,
 } from '../../contract/known-ground.ts';
 import type { Pair } from '../../contract/places.ts';
+import { workedAt } from '../../engine/brain/countryside.ts';
 import { randomWholes } from '../random.ts';
 
 /*
@@ -204,3 +205,29 @@ function largestStep(one: Record<string, number>, other: Record<string, number>)
   const kinds = [...Object.keys(one), ...Object.keys(other)];
   return Math.max(...kinds.map((kind) => Math.abs((one[kind] ?? 0) - (other[kind] ?? 0))));
 }
+
+test('aerial land use retains source endpoints through the date line, seeks and rewinds', () => {
+  expect(workedAt(KNOWN, FARMED, on(-1), 'field')).toBeUndefined();
+  const first = workedAt(KNOWN, FARMED, on(25), 'field');
+  const late = workedAt(KNOWN, FARMED, on(75), 'field');
+  if (!first || !late) throw new Error('Expected dated land');
+  expect(first.cells).toBe(late.cells);
+  expect(first.gone).toBeCloseTo(0.25);
+  expect(late.gone).toBeCloseTo(0.75);
+  const point = (longitude: number, day: number) => {
+    const area = workedAt(KNOWN, [longitude, -45], on(day), 'field');
+    if (!area) throw new Error('No area');
+    const { column, row, cells, across, gone } = area;
+    const x = (longitude / 360 + 0.5) * across - 0.5 - column;
+    const offset = 2 * (16 * (1 - row) + Math.floor(x));
+    const read = (at: number) => (cells[at] ?? 0) * (1 - gone) + (cells[at + 1] ?? 0) * gone;
+    return read(offset) + (x - Math.floor(x)) * (read(offset + 2) - read(offset));
+  };
+  expect(point(-135, 75)).toBeCloseTo(0.75);
+  expect(point(180, 100)).toBeCloseTo(point(-180, 100));
+  expect(point(180, 100)).toBeCloseTo(0.5);
+  // The second map now shows a town. Only the farmed use counts.
+  expect(point(-135, 200)).toBeCloseTo(1);
+  expect(workedAt(KNOWN, FARMED, on(200), 'unmapped')).toBeUndefined();
+  expect(point(-135, 25)).toBeCloseTo(0.25);
+});

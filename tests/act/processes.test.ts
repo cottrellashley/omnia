@@ -28,7 +28,7 @@ function process(claims: readonly Claim[], property = 'river.bend'): Process {
 const compile = (input: Process) => compileProcess(earthProcesses, input);
 const at = (width: number) => ({ ...view, width, date: day(0) });
 
-test('twenty properties, two evidence kinds, five spans and four routes keep one answer', () => {
+test('twenty-eight properties, two evidence kinds, five spans and four routes keep one answer', () => {
   let comparisons = 0;
   for (const [property, rule] of Object.entries(earthProcesses)) {
     for (const kind of [rule.input, rule.model]) {
@@ -55,7 +55,7 @@ test('twenty properties, two evidence kinds, five spans and four routes keep one
       }
     }
   }
-  expect(comparisons).toBe(800);
+  expect(comparisons).toBe(1120);
 });
 
 test('each revision applies to its field only. Participation on the same reach does not transfer evidence', () => {
