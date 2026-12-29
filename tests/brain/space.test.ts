@@ -147,6 +147,64 @@ describe('a web that melts away while the crowds of the next one come', { timeou
   });
 });
 
+describe('what shines far brighter than all behind it', () => {
+  const day = (day: number): ExactDate => ({ day: Math.round(day), nanoseconds: 0 });
+  /** Faint stars all round, with so many metres to the farthest. */
+  const behind = (radius: number) => {
+    return lights({ seed: 3, count: 1e5, spread: { ball: { radius, half: radius / 3 } } });
+  };
+  /** It begins on day 0, and all of it is there on day 1200. */
+  const comes = { there: [0, 1].map((share) => ({ date: { date: day(1200 * share) }, share })) };
+  const PICTURES = 120;
+
+  /** What has to show of it from picture to picture, up to a last day: so much more of it, and so much less of all else. */
+  function comesOver(at: (day: number) => SpaceSeen, shows: (seen: SpaceSeen) => number, last: number) {
+    const [without, whole] = [at(0), at(last)];
+    expect(without.exposure / whole.exposure).toBeGreaterThan(1000);
+    let before = without;
+    for (let picture = 1; picture <= PICTURES; picture += 1) {
+      const seen = at((picture / PICTURES) * last);
+      expect((shows(seen) - shows(before)) / shows(whole)).toBeCloseTo(1 / PICTURES, 3);
+      const darker = Math.log(before.exposure / seen.exposure);
+      expect(darker / Math.log(without.exposure / whole.exposure)).toBeCloseTo(1 / PICTURES, 3);
+      before = seen;
+    }
+  }
+
+  test('comes evenly where it is a cloud', () => {
+    const disc = {
+      name: 'disc',
+      look: 'dust',
+      material: 'dust',
+      seed: 34,
+      light: { watts: 1e26, kelvin: 3000 },
+      spread: { disc: { radius: 7e12, hole: 3e10, half: 1.8e12, thick: 1e11 } },
+      ...comes,
+    } as unknown as CloudOutside;
+    const at = (many: number) => {
+      const looking = { width: 2e13, from: [20, 40], date: day(many) } as const;
+      return lookAt({ swarms: [behind(1e18)], clouds: [disc] }, looking, WINDOW);
+    };
+    const shows = ({ strewn, exposure }: SpaceSeen) => {
+      const [cloud] = strewn.flatMap(({ clouds }) => clouds);
+      return cloud ? cloud.there * cloud.lit * exposure : 0;
+    };
+    comesOver(at, shows, 1200);
+  });
+
+  test('comes evenly where it is a galaxy, over the first tenth of its stars', () => {
+    const galaxy = { ...GALAXY, ...comes } as unknown as SwarmOutside;
+    const at = (many: number) => {
+      return seeing([behind(1e24), galaxy], { width: 1.5e21, from: [-70, 35], date: day(many) });
+    };
+    const shows = ({ strewn, exposure }: SpaceSeen) => {
+      const stars = strewn[0]?.swarms.find(({ part }) => part === 1);
+      return stars ? stars.there * stars.left * exposure : 0;
+    };
+    comesOver(at, shows, 120);
+  });
+});
+
 describe('what glows alone in the dark', () => {
   const at = (day: number): ExactDate => ({ day, nanoseconds: 0 });
   const glow = (kelvin: number, shares: readonly number[]) =>

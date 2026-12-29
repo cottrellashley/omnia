@@ -134,8 +134,10 @@ fn seen(cell: Cell, at: u32) -> Point {
   if (swarm.arms > 0) { light *= arms(swarm, place, band.arms_ahead); }
   let off = (away - swarm.focus) * swarm.blurs;
   light *= exp(-off * off);
-  // Each comes at a share of its own, and grows bright over the next hundredth of all.
-  light *= saturate((swarm.share * 1.01 - thrown(cell.seed, throws + 5)) * 100);
+  // Each comes at a share of its own, and grows bright over the next hundredth of all. That goes slowly at first, because
+  // a tenth of a bright star looks nearly as bright as all of it.
+  let has_come = saturate((swarm.share * 1.01 - thrown(cell.seed, throws + 5)) * 100);
+  light *= has_come * has_come * has_come * has_come;
   // What is fainter than this belongs to the glow. A web has none, and nearly all in it are as bright as each other.
   light *= smoothstep(1, select(FULL_OF_STAR, FULL_IN_WEB, swarm.sort == 2), light / swarm.faintest);
   if (light <= 0) { return HIDDEN; }
