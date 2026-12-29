@@ -102,6 +102,7 @@ The town through its history has the smallest margin, so it is the first test of
 | A page with the outlines of a map | 128 KiB or less. A long history is cut by dates into several pages | The cook refuses a larger one ([D-0150](decisions/0150-outlines-are-cut-by-dates.md)) |
 | A page with the lights of a catalogue | 128 KiB or less, and 8,192 lights or fewer | The cook refuses a larger one ([D-0256](decisions/0256-lights-found-one-by-one.md)) |
 | The page with the climate of a globe | 128 KiB or less, and 48 maps or fewer | The cook refuses a larger one ([D-0250](decisions/0250-the-climate-has-a-page.md)) |
+| The page with the rules for the ground of a globe | 32 KiB or less | The cook refuses a larger one ([D-0253](decisions/0253-ground-that-is-made-where-it-is-seen.md)) |
 | The page with the known ground of a globe | 384 KiB or less, for all of its places and dates | The cook refuses a larger one ([D-0246](decisions/0246-known-ground-comes-before-the-climate.md)) |
 | A page of the directory, once it is unpacked | 256 KiB or less. A long history of a map is cut by date into several pages | The cook refuses a larger one ([D-0153](decisions/0153-a-page-of-the-directory-has-a-limit.md), [D-0154](decisions/0154-the-lists-of-tiles-are-cut-by-date.md)) |
 | Dates on which the light of all that lies in a thing is told | 64 or fewer | The cook leaves out the smallest changes ([D-0028](decisions/0028-a-thing-between-two-others.md)) |

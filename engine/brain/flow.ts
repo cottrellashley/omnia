@@ -1,5 +1,6 @@
 import type { Id } from '../../contract/names.ts';
 import {
+  addSpan,
   compareDates,
   type ExactDate,
   inSeconds,
@@ -120,6 +121,24 @@ export function paceOf(known: Known, view: View): Pace {
   if (!flow) return STILL;
   const flowing = paceAt(flow, date);
   return pace === 'flow' ? flowing : reversed(flowing);
+}
+
+/** While time runs, whatever takes a moment to make is made anew no more than once in so many seconds of watching. */
+const MADE_ANEW_AFTER = 2n;
+
+/**
+ * The date that such a thing is made for. At rest it is that of the view. While time runs it goes on in even steps, and it
+ * lies in the middle of each. They are counted back from the present and are a power of two long, so views of about one pace
+ * share them.
+ */
+export function dateToMakeFor(known: Known, view: View): ExactDate {
+  const { present } = known.release;
+  const pace = toNanoseconds(paceOf(known, view));
+  const lasts = MADE_ANEW_AFTER * (pace < 0n ? -pace : pace);
+  if (lasts === 0n) return view.date;
+  const step = 2n ** BigInt((lasts - 1n).toString(2).length);
+  const back = toNanoseconds(spanBetween(view.date, present));
+  return addSpan(present, spanOf(-(step * (back / step) + step / 2n)));
 }
 
 /**

@@ -101,6 +101,11 @@ export async function knownFrom(
     children: (inside) => children.get(inside),
     looks: (page) => (isMissing(page) ? undefined : looks.get(page)),
     climate: (page) => (isMissing(page) ? undefined : climates.get(page)),
+    outlines: () => undefined,
+    // The ground that is made by rules has tests of its own.
+    typical: () => undefined,
+    knownGround: () => undefined,
+    here: () => undefined,
     tiles(of, map, over, piece) {
       if (!maps.has(JSON.stringify([of, map]))) return undefined;
       // Where the cook writes no page, each tile looks like the one over it. The loader says so with an empty one.

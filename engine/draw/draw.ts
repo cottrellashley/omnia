@@ -20,7 +20,13 @@ import { buildFit, type FitPass } from '../shared/shade-fit.ts';
 import { SkyMap } from '../shared/sky.ts';
 import { holdTheme, type Painted, seenIn } from '../shared/theme.ts';
 import { buildGround, type GroundStage } from '../stages/ground/buildings.ts';
-import { buildCover, type CoverHeld, type CoverStage, LOOKS_BUILT_LATE } from '../stages/ground/cover.ts';
+import {
+  buildCover,
+  type CoverHeld,
+  type CoverStage,
+  LOOKS_BUILT_LATE,
+  withCover,
+} from '../stages/ground/cover.ts';
 import { buildCrowds, type CrowdsHeld, type CrowdsStage } from '../stages/ground/crowds.ts';
 import { type BuildingPools, type FacesHeld, makeBuildingPools } from '../stages/ground/faces.ts';
 import { buildLand, type LandStage, makeHeightsPool } from '../stages/ground/land.ts';
@@ -411,7 +417,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       makeRoomFor({ width: across, height: down });
       drawn = [across, down];
       const paints = themes.take(painted);
-      const sight = seenIn(painted, sightOf(plan, drawn), plan);
+      const sight = withCover(plan, seenIn(painted, sightOf(plan, drawn), plan));
       const onScreen = seenIn(painted, sightOf(plan, [screen.width, screen.height]), plan);
       loops = loopsIn(plan, held, sight);
       if (close) {
@@ -427,8 +433,8 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       sights.write(0, numbersOf(sight, nearest));
       sights.write(1, numbersOf(onScreen, nearest));
       if (surface.take(plan, sight, held, sky.next(follows))) sky.want();
-      const how = { tall: close?.ground.between, lit: sight.lit, isMoving: follows, isLate };
-      close?.cover.take(plan, held, drawn, how);
+      const how = { tall: close?.ground.between, isMoving: follows, isLate };
+      close?.cover.take(plan, held, sight, how);
       close?.land.take(plan, held, isLate);
       if (shade.take(plan, sight, isGroundNear && isCoverHere)) light.over(picture);
       isGroundNear = false;

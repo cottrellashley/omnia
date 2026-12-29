@@ -26,7 +26,8 @@
     "numbers": "node tools/numbers/numbers.ts",
     "ride": "node tools/ride/ride.ts",
     "stills": "node tools/stills/stills.ts",
-    "film": "node tools/film/film.ts"
+    "film": "node tools/film/film.ts",
+    "look": "node tools/prove/look.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.12",

@@ -48,6 +48,7 @@ function contentLine(head: ContentHeader): string {
     return `What stands on ${head.of}, plate "${head.plate}", level ${head.tile.level}`;
   if (head.holds === 'specimen') return `Specimen ${head.of}`;
   if (head.holds === 'catalogue') return `Lights in the catalogue of ${head.of}`;
+  if (head.holds === 'typical') return `Rules for the ground of ${head.of}`;
   const { of, part, tile } = head;
   const layer = head.holds === 'tile' ? head.layer : head.holds;
   const carried = 'plate' in head ? ` on plate "${head.plate}"` : '';

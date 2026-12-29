@@ -54,7 +54,7 @@ try {
   for (const { name, view } of views) {
     const plan = await planned(view, window);
     const path = join(values.into, `${name}.png`);
-    writeFileSync(path, await screen.still(plan));
+    writeFileSync(path, await screen.picture(plan));
     console.log(`${path}\n  ${toldOf(plan)}`);
   }
 } finally {

@@ -9,6 +9,7 @@ import {
   type Line,
   type Told,
   type Wanted,
+  type WantedContent,
 } from './fetching.ts';
 import { type Asked, Gauge } from './gauge.ts';
 
@@ -24,6 +25,19 @@ const [WHILE_MOVING, AT_REST] = [2 * AT_ANY_RATE, 4 * AT_ANY_RATE];
 const HALF_OF_ITS_TIME = sending.atMostMs / 2;
 /** How much may wait for that at most, in bytes. */
 const WAITING = limits.memory.page.waitingMiB * MIB;
+/**
+ * What these pages say names others that nobody could ask for before: the maps of all that lies in a thing, and the ground of
+ * a globe that is made by its rules.
+ */
+const LEADS_ON: ReadonlySet<WantedContent['holds']> = new Set([
+  'outsides',
+  'outlines',
+  'climate',
+  'known ground',
+  'typical',
+  'here',
+] as const);
+
 /** So many pages may wait to be unpacked. With more, a view that jumps would wait for those of the one before. */
 const UNPACKING = 32;
 /**
@@ -225,8 +239,7 @@ export class Loader<Unpacked> {
       if (!this.#parts.room.hasPlaceFor(key, wanted)) continue;
       sent += this.#parts.room.letIn(key, wanted, unpacked);
       this.#hasTakenIn = true;
-      // What lies in a thing can have maps, and nobody could ask for their tiles before.
-      if ('page' in wanted && wanted.holds === 'outsides') this.wantsElse();
+      if ('page' in wanted && LEADS_ON.has(wanted.holds)) this.wantsElse();
     }
   }
 

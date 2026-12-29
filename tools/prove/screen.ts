@@ -14,8 +14,8 @@ export interface Screen {
   compare(step: Step): Promise<Compared>;
   /** A step as a picture, a file in PNG: before it, after it, and eight times the difference, side by side. */
   show(step: Step): Promise<Uint8Array>;
-  /** The picture of one plan, a file in PNG. */
-  still(plan: Plan): Promise<Uint8Array>;
+  /** The picture of one plan, in the same form. */
+  picture(plan: Plan): Promise<Uint8Array>;
   close(): Promise<void>;
 }
 
@@ -54,8 +54,8 @@ export async function openScreen(
       ] as const);
       return Buffer.from(file, 'base64');
     },
-    async still(plan) {
-      const file = await page.evaluate((plan) => globalThis.proving.still(plan), plan);
+    async picture(plan) {
+      const file = await page.evaluate((plan) => globalThis.proving.picture(plan), plan);
       holdsNoFault();
       return Buffer.from(file, 'base64');
     },

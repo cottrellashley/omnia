@@ -1,7 +1,10 @@
 import type { CellsAcross } from './known-ground.ts';
 import { type Id, id } from './names.ts';
+import type { HeightsLevels, Substance } from './outside.ts';
 import { list, name, number, oneOf, optional, type Reader, record, refuse, under, words } from './reading.ts';
 import { type Tile, tile } from './tiles.ts';
+import type { ExactDate } from './time/dates.ts';
+import { exactDate } from './time/exact.ts';
 
 /*
  * There are two sorts of page, and each is one file.
@@ -48,7 +51,8 @@ export type ContentHeader =
   | KnownGroundHeader
   | StaysHeader
   | SpecimenHeader
-  | CatalogueHeader;
+  | CatalogueHeader
+  | TypicalHeader;
 
 /**
  * The head of a page that holds one tile of one layer, as it is at one date. The page does not say when that is. The
@@ -198,6 +202,51 @@ export interface CatalogueHeader {
   readonly entries: number;
 }
 
+/**
+ * The head of a page with the rules for all ground of a globe that nobody has described. It says all that has to be known to
+ * ask for the pages that are made from them (`made.ts`).
+ */
+export interface TypicalHeader {
+  readonly contract: typeof VERSION;
+  readonly holds: 'typical';
+  readonly of: Id;
+  /** The radius of the globe in metres. */
+  readonly radius: number;
+  /** A date that lies before all such ground. */
+  readonly since: ExactDate;
+  /** The dates on which the rules change, in order: something that they tell of begins or ends there. */
+  readonly steps: readonly ExactDate[];
+  /** The layers of its maps that say what is there, by their names. */
+  readonly layers: readonly string[];
+  readonly heights: HeightsLevels;
+  /** Under which levels its covers are told, and what stands on it is kept, each from the coarsest on. */
+  readonly levels: Readonly<Record<'covers' | 'crowds', readonly TypicalSet[]>>;
+  /** What each of its covers is made of, in the order of the rules. `coverOfLayer` finds the one that a layer shows. */
+  readonly covers: readonly Substance[];
+  /** What the parts of all that stands on it are made of, such as the leaves of a tree. */
+  readonly parts: readonly PartOnPage[];
+}
+
+export interface PartOnPage extends Substance {
+  readonly name: string;
+}
+
+/** The head of a page that says what is there on a piece of a globe (`made.ts`). It is made by the visitor's machine alone. */
+export interface HereHeader {
+  readonly contract: typeof VERSION;
+  readonly holds: 'here';
+  readonly of: Id;
+  readonly tile: Tile;
+}
+
+/** What of such a ground is kept under the tiles of one level. */
+export interface TypicalSet {
+  readonly level: number;
+  /** The size in metres of the largest of it, and how far any of it reaches out of its tile. */
+  readonly largest: number;
+  readonly reach: number;
+}
+
 const contentSort = oneOf(
   'tile',
   'heights',
@@ -210,6 +259,7 @@ const contentSort = oneOf(
   'stays',
   'specimen',
   'catalogue',
+  'typical',
 );
 
 const tileHeader = record<TileHeader>({
@@ -316,6 +366,31 @@ const catalogueHeader = record<CatalogueHeader>({
   entries: count,
 });
 
+const typicalSet = record<TypicalSet>({
+  level: count,
+  largest: number('metres, more than 0', (length) => length > 0),
+  reach: number('metres, 0 or more', (length) => length >= 0),
+});
+
+const typicalHeader = record<TypicalHeader>({
+  contract: version,
+  holds: oneOf('typical'),
+  of: id,
+  radius: number('metres, more than 0', (length) => length > 0),
+  since: exactDate,
+  steps: list(exactDate, 0),
+  layers: list(name, 0),
+  heights: record<HeightsLevels>({
+    coarsest: count,
+    finest: count,
+    lowest: number('metres', Number.isFinite),
+    highest: number('metres', Number.isFinite),
+  }),
+  levels: record<TypicalHeader['levels']>({ covers: list(typicalSet, 0), crowds: list(typicalSet, 0) }),
+  covers: list(record<Substance>({ material: name, state: optional(name) }), 0),
+  parts: list(record<PartOnPage>({ name, material: name, state: optional(name) }), 0),
+});
+
 const contentHeaders = {
   tile: tileHeader,
   heights: heightsHeader,
@@ -328,6 +403,7 @@ const contentHeaders = {
   stays: staysHeader,
   specimen: specimenHeader,
   catalogue: catalogueHeader,
+  typical: typicalHeader,
 };
 
 export const contentHeader: Reader<ContentHeader> = inThisVersion((given) => {

@@ -1,13 +1,16 @@
+import { sineAndCosine } from '../../contract/angles.ts';
 import { directionOf } from '../../contract/directions.ts';
 import { type LayerOutlines, pageOfOutlinesAt } from '../../contract/outlines.ts';
 import type { MapOutside, Outside } from '../../contract/outside.ts';
 import type { PageName } from '../../contract/pages.ts';
 import type { MapShape } from '../../contract/parts.ts';
 import type { Carrier, Pair } from '../../contract/places.ts';
+import { pairOf } from '../../contract/plane.ts';
 import { timesRound } from '../../contract/shapes.ts';
 import { compareDates, type ExactDate } from '../../contract/time/dates.ts';
 import { isThere } from '../../contract/time/life.ts';
 import { carriedBy, carry } from './over.ts';
+import { lookingFrom, plus, times } from './vectors.ts';
 
 /* Which plate carries the ground at a place. No tile can tell, so it takes the pages with the outlines of the maps. */
 
@@ -40,6 +43,30 @@ export function plateUnder(
       const shape = now?.shapes.find(isUnder);
       if (shape) return shape.plate;
     }
+  }
+  return undefined;
+}
+
+/** So many places round one are asked for what carries the ground there. */
+const ROUND = 8;
+
+/** The same, or where nothing carries the ground at the place, what does so at the first of some places so far round it. */
+export function plateNear(
+  body: Outside,
+  place: Pair,
+  degrees: number,
+  date: ExactDate,
+  outlines: (page: PageName) => readonly LayerOutlines[],
+): Carrier | undefined {
+  const own = plateUnder(body, place, date, outlines);
+  if (own !== undefined) return own;
+  const [right, up, out] = lookingFrom(place);
+  const [sine, cosine] = sineAndCosine(degrees);
+  for (let at = 0; at < ROUND; at += 1) {
+    const [high, aside] = sineAndCosine((360 / ROUND) * at);
+    const way = plus(times(cosine, out), times(sine, plus(times(aside, right), times(high, up))));
+    const near = plateUnder(body, pairOf(way), date, outlines);
+    if (near !== undefined) return near;
   }
   return undefined;
 }

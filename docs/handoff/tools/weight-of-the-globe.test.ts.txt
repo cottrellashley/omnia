@@ -1,0 +1,97 @@
+import { resolve } from 'node:path';
+import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import type { Plan } from '../../engine/plan/plan.ts';
+import type { PinnedBrowser } from '../../tools/browser/browser.ts';
+import { coarser, cooked } from '../cook/cooked.ts';
+import { tinyWorld } from '../worlds/worlds.ts';
+import { type DrawnWorld, openDrawing } from './drawn.ts';
+import { startBrowser } from './kept.ts';
+import marked from './marks.json' with { type: 'json' };
+
+/*
+ * Weighs the globe nine times in place of once, and says the least, the middle and the most. The test of the cost stops at
+ * its first reading that is light enough, so its number cannot tell two versions apart. This one can.
+ *
+ * Copy it to tests/draw/zz-weight.chip.test.ts in the version to be weighed, let nothing else run on the machine, and call
+ * `npx vitest run tests/draw/zz-weight.chip.test.ts --reporter=verbose`. It takes a minute. Do not commit it there.
+ */
+
+const { day, marks } = marked;
+const REPOSITORY = resolve(import.meta.dirname, '../..');
+const WINDOW = { width: 320, height: 180 };
+/** The day side of the globe, with land, sea, ice and clouds. */
+const BY_DAY = { day: 9860, nanoseconds: 32_400_000_000_000 };
+
+const VIEWS: Readonly<Record<keyof typeof marks, number>> = {
+  'the whole globe': 15_500_000,
+  'a globe that fills the picture': 3_700_000,
+  'its ground from 1,300 km': 1_300_000,
+  'the whole globe before the stars': 15_500_000,
+};
+
+/**
+ * On that day there was no sky behind the globe. So that is weighed by itself, and hides nothing of what a globe takes.
+ * Its stars take as long in a small picture as in a large one, and this one is small, so here they weigh a lot (D-0121).
+ */
+const WITH_SKY: keyof typeof marks = 'the whole globe before the stars';
+
+/** A picture may take so many times its mark, because no two readings agree better than that. */
+const ROOM = 1.25;
+/** Each reading takes the shortest of so many times. Another program can only make a time longer. */
+const TIMES = 6;
+/** On a busy machine a reading may still come out too long. So one that is too long is taken again, up to so often. */
+const READINGS = 6;
+
+/**
+ * What its ground looks like. The shader holds these looks and no others: a software chip works out each look that it is
+ * given at every pixel, and a real one only the look that it needs. So a new look in the kit makes no picture heavier.
+ */
+const LOOKS = ['ice', 'land', 'sea'];
+
+let browser: PinnedBrowser;
+let globe: DrawnWorld;
+beforeAll(async () => {
+  // The pictures are small, so they show no tiles finer than these.
+  const whole = cooked(coarser(tinyWorld('one'), 4));
+  browser = await startBrowser(REPOSITORY);
+  globe = await openDrawing(browser, await whole, WINDOW);
+}, 60_000);
+afterAll(() => browser?.close());
+
+function looksIn({ things, globes }: Plan): string[] {
+  const balls = things.flatMap(({ ball }) => ball ?? []);
+  const bodies = balls.flatMap(({ look, from }) => [look, from?.look ?? look]);
+  return [...bodies, ...[...balls, ...globes].flatMap(({ layers }) => layers.map(({ look }) => look))];
+}
+
+/** How many times as long as the plain pass a plan takes. */
+async function weigh(plan: Plan): Promise<number> {
+  // The first picture brings its pages, and the first of each pass builds what draws it.
+  await globe.draw(plan, { looks: LOOKS });
+  await globe.page.evaluate(() => globalThis.drawing.plain());
+  const [plain, own]: [number[], number[]] = [[], []];
+  for (let time = 0; time < TIMES; time += 1) {
+    plain.push(await globe.page.evaluate(() => globalThis.drawing.plain()));
+    own.push((await globe.draw(plan, { looks: LOOKS })).took);
+  }
+  return Math.min(...own) / Math.min(...plain);
+}
+
+describe('weighed often', { timeout: 600_000 }, () => {
+  test.for(Object.keys(VIEWS) as (keyof typeof marks)[])('%s', async (name, { annotate }) => {
+    const whole = globe.planOf({
+      pin: { follows: 'body' },
+      angles: { stars: [30, 20], ground: [20, 24] },
+      width: VIEWS[name],
+      date: BY_DAY,
+    });
+    for (const look of looksIn(whole)) expect(LOOKS).toContain(look);
+    const plan = name === WITH_SKY ? whole : { ...whole, strewn: [] };
+
+    if (!/1,300|fills/.test(name)) return;
+    const all: number[] = [];
+    for (let reading = 0; reading < 9; reading += 1) all.push(await weigh(plan));
+    all.sort((a, b) => a - b);
+    await annotate(`${name}: least ${all[0]?.toFixed(2)} middle ${all[4]?.toFixed(2)} most ${all[8]?.toFixed(2)}`);
+  });
+});

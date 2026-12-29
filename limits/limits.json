@@ -304,6 +304,12 @@
       "atMostKiB": 128,
       "atMostMaps": 48
     },
+    "rules": {
+      "limit": "The page with the rules for the ground of a globe",
+      "proposed": "32 KiB or less",
+      "howItIsMeasured": "The cook refuses a larger one (D-0253)",
+      "atMostKiB": 32
+    },
     "knownGround": {
       "limit": "The page with the known ground of a globe",
       "proposed": "384 KiB or less, for all of its places and dates",

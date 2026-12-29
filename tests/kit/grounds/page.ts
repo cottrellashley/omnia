@@ -3,7 +3,7 @@ import { buildShader } from '../../../engine/gpu/shaders.ts';
 import { bakeHills } from '../../../engine/shared/hills.ts';
 import { LOOKS_OF_GROUNDS } from '../../../kit/looks/cover.ts';
 import { GROUNDS } from '../../../kit/looks/grounds.ts';
-import { LAID, NOISE, STRIPES } from '../../../kit/shaders/pieces.ts';
+import { EYE, LAID, NOISE, STRIPES } from '../../../kit/shaders/pieces.ts';
 import code from './ask.wgsl?raw';
 
 type Pair = readonly [number, number];
@@ -34,7 +34,7 @@ declare global {
 const chip = await openChip();
 const { device } = chip;
 device.addEventListener('uncapturederror', ({ error }) => console.error(error.message));
-const pieces = [LAID, NOISE, STRIPES, LOOKS_OF_GROUNDS];
+const pieces = [EYE, LAID, NOISE, STRIPES, LOOKS_OF_GROUNDS];
 const module = await buildShader(chip, 'tests/kit/grounds/ask.wgsl', code, ...pieces);
 const pipeline = await device.createComputePipelineAsync({ layout: 'auto', compute: { module } });
 const [hills, , cells] = (await bakeHills(chip)) as [GPUTexture, GPUTexture, GPUTexture];
