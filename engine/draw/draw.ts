@@ -270,6 +270,14 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
           await Promise.all([light.more.themed(), finish.soft()]);
         },
       },
+      {
+        // Only the pages say what lies on a ground, and not the plan. So the stage tells it of what it was last given.
+        isIn: () => close?.cover.asksForWilds === true,
+        async build() {
+          await bringGround();
+          await close?.cover.wilds();
+        },
+      },
       { isIn: asksForAllLooks, build: surface.more.whole },
       { isIn: () => false, build: surface.more.quicker },
     ],

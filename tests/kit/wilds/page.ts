@@ -1,7 +1,7 @@
 import { openChip } from '../../../engine/gpu/chip.ts';
 import { buildShader } from '../../../engine/gpu/shaders.ts';
 import { bakeHills } from '../../../engine/shared/hills.ts';
-import { LOOKS_OF_GROUNDS } from '../../../kit/looks/cover.ts';
+import { LOOKS_OF_WILDS } from '../../../kit/looks/cover.ts';
 import { numberOfGround } from '../../../kit/looks/grounds.ts';
 import { inNumbers, PAINT_BYTES, PAINTS } from '../../../kit/looks/themes.ts';
 import { DRAWN, LAID, NOISE, STRIPES } from '../../../kit/shaders/pieces.ts';
@@ -35,13 +35,23 @@ const chip = await openChip();
 const { device } = chip;
 device.addEventListener('uncapturederror', ({ error }) => console.error(error.message));
 const bricks = await bakeHills(chip);
-const pieces = [LAID, NOISE, STRIPES, DRAWN, LOOKS_OF_GROUNDS];
+const pieces = [LAID, NOISE, STRIPES, DRAWN, LOOKS_OF_WILDS];
 const module = await buildShader(chip, 'tests/kit/wilds/ask.wgsl', code, ...pieces);
 const canvas = document.querySelector('#ground') as HTMLCanvasElement;
 const shown = canvas.getContext('webgpu') as GPUCanvasContext;
 const format = 'rgba8unorm';
+// Not every look reads every brick, so the page says itself what it binds.
+const brickEntry = { visibility: GPUShaderStage.FRAGMENT, texture: { viewDimension: '3d' } } as const;
+const layout = device.createBindGroupLayout({
+  entries: [
+    { visibility: GPUShaderStage.FRAGMENT, buffer: {} },
+    { visibility: GPUShaderStage.FRAGMENT, buffer: {} },
+    { visibility: GPUShaderStage.FRAGMENT, sampler: {} },
+    ...bricks.map(() => brickEntry),
+  ].map((entry, binding) => ({ binding, ...entry })),
+});
 const pipeline = await device.createRenderPipelineAsync({
-  layout: 'auto',
+  layout: device.createPipelineLayout({ bindGroupLayouts: [layout] }),
   vertex: { module },
   fragment: { module, targets: [{ format: `${format}-srgb` }] },
 });
@@ -88,11 +98,16 @@ globalThis.wilds = {
       ],
     });
     pass.setPipeline(pipeline);
-    const reads = [{ buffer: asked }, { buffer: paints }, roundAgain, ...bricks.map((one) => one.createView())];
+    const reads = [
+      { buffer: asked },
+      { buffer: paints },
+      roundAgain,
+      ...bricks.map((one) => one.createView()),
+    ];
     pass.setBindGroup(
       0,
       device.createBindGroup({
-        layout: pipeline.getBindGroupLayout(0),
+        layout,
         entries: reads.map((resource, binding) => ({ binding, resource })),
       }),
     );

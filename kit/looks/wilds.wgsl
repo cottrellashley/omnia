@@ -2,6 +2,15 @@
 // picture, from 5 km across down to a hand. As a size grows too small for the pixels it goes over into its mean, and the
 // next one is there by then. All of it follows from the place alone, and comes again after 6,144 m like all patterns here.
 
+fn wild_at(look: u32, spot: Spot) -> Ground {
+  switch look {
+    case ICE: { return glacier(spot); }
+    case DUNES: { return dunes(spot); }
+    case BARE_ROCK: { return bare_rock(spot); }
+    default: { return level(GROUND_COLOURS[look], 0, 1); }
+  }
+}
+
 // The wind, and whatever flows, goes one way. These are the two axes along that way and across it. They are not as long as
 // a metre, but the root of 5 times as short. So their numbers are whole, and a pattern told along them still comes again.
 fn along_wind(at: vec2f) -> vec2f {

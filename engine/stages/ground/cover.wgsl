@@ -7,9 +7,7 @@
 @group(0) @binding(2) var<storage, read> rows: array<vec4u>;
 @group(0) @binding(3) var<storage, read> pages: array<StaysPage>;
 @group(0) @binding(4) var<storage, read> page_of_piece: array<u32>;
-// Where the near place of each page lies on the pattern of the ground, in metres. Then how much higher the flat ground is
-// than the height that the page counts from, in widths, and how far its street lamps have come out.
-@group(0) @binding(5) var<storage, read> patterns: array<vec4f>;
+@group(0) @binding(5) var<storage, read> patterns: array<Pattern>;
 // What the looks are made of.
 @group(0) @binding(6) var round_again: sampler;
 @group(0) @binding(7) var brick: texture_3d<f32>;
@@ -22,6 +20,18 @@
 @group(0) @binding(12) var under_rest: texture_2d<f32>;
 @group(0) @binding(13) var under_lamps: texture_2d<f32>;
 @group(0) @binding(14) var between_pixels: sampler;
+
+struct Pattern {
+  // Where the near place of a page lies on the pattern of the ground, in metres.
+  at: vec2f,
+  // How much higher the flat ground is than the height that the page counts from, in widths, and how far its street lamps
+  // have come out.
+  high: f32,
+  lamps: f32,
+  // The same place on the patterns that come again after 6 m and after 98,304 m.
+  close: vec2f,
+  far: vec2f,
+}
 
 // How many rows a piece of a shelf has room for.
 override ROWS_A_PIECE: u32;
@@ -49,6 +59,13 @@ struct Piece {
   @location(8) place: vec2f,
   // How far the lamps have come out that throw a light of their own there.
   @location(9) @interpolate(flat) lamps: f32,
+  // On the pattern that comes again after 6 m. Then what leads from the first pattern to the one that does so after
+  // 98,304 m, and how much further off the eye meets the ground for each metre that it lies lower.
+  @location(10) close: vec2f,
+  @location(11) @interpolate(flat) further: vec4f,
+  // How fast a place moves along each of the two ways of the pattern, for a step on the ground as the eye sees it.
+  @location(12) @interpolate(flat) right: vec3f,
+  @location(13) @interpolate(flat) up: vec3f,
 }
 
 // How far round a line the soft edge of a pixel may reach, in pixels. The ground is seen aslant, so it is more than one.
@@ -139,13 +156,23 @@ fn put(piece: Piece, place: vec2f, stay: Stay, which: u32) -> Piece {
   let page = pages[which];
   let standing = placed(stay, page);
   // The stay stands on its ground. Here it is laid on the flat one, which falls away to every side as the ball does.
-  let high = patterns[which].z - height_of(stay, page);
+  let pattern = patterns[which];
+  let high = pattern.high - height_of(stay, page);
   let far = place * page.metre;
   let point = standing.foot + standing.axes * vec3f(far, high - dot(far, far) / (2 * page.radius));
   var put = piece;
   put.place = place;
-  put.lamps = patterns[which].w;
-  put.on_ground = patterns[which].xy + along_the_cube(point - page.near, page) / page.metre;
+  put.lamps = pattern.lamps;
+  let along = along_the_cube(point - page.near, page) / page.metre;
+  put.on_ground = pattern.at + along;
+  put.close = pattern.close + along;
+  // The ways of the pattern are those of its face of the cube, and each step on them is one of an angle.
+  let near = page.near_on_face;
+  let out = inverseSqrt(1 + dot(near, near));
+  put.right = (page.face[0] - near.x * page.face[2]) / (out * (1 + near.x * near.x));
+  put.up = (page.face[1] - near.y * page.face[2]) / (out * (1 + near.y * near.y));
+  let rises = max(dot(vec3f(page.face[0].z, page.face[1].z, page.face[2].z), vec3f(near, 1)) * out, 0.2);
+  put.further = vec4f(pattern.far - pattern.at, -vec2f(put.right.z, put.up.z) / rises);
   let lands = in_picture(point, eye);
   put.at = vec4f(lands.xy / COVER_REACHES, 0.5 * lands.w, lands.w);
   return put;
@@ -183,9 +210,11 @@ fn paint(piece: Piece) -> Cover {
     much *= covered;
   }
   if much <= 0.002 { discard; }
-  if IS_EDGE { return painted(Ground(EDGES[piece.look], 0, 1), 0, much); }
+  if IS_EDGE { return painted(level(EDGES[piece.look], 0, 1), piece, 0, much); }
 
-  var spot = Spot(piece.on_ground, turn * piece.place, fine, 0, 0, piece.pixel, piece.chance);
+  let far = piece.on_ground + piece.further.xy;
+  let own = turn * piece.place;
+  var spot = Spot(piece.on_ground, piece.close, far, own, fine, 0, 0, piece.pixel, piece.chance, piece.further.zw);
   if is_way {
     spot.own = piece.own + vec2f(piece.stretch.z, 0);
     spot.fine = abs(right) + abs(down);
@@ -195,11 +224,12 @@ fn paint(piece: Piece) -> Cover {
   // By day nobody asks for the light of the lamps.
   var lamps = 0.0;
   if eye.lit > 0 { lamps = lamps_over(piece.look, spot, piece.lamps); }
-  return painted(ground_at(piece.look, spot), lamps, much);
+  return painted(look_at(piece.look, spot), piece, lamps, much);
 }
 
-fn painted(ground: Ground, lamps: f32, much: f32) -> Cover {
-  return covering(ground.colour, ground.gloss, vec2f(0), vec2f(lamps, 0), much * ground.much);
+fn painted(ground: Ground, piece: Piece, lamps: f32, much: f32) -> Cover {
+  let leans = ground.leans.x * piece.right + ground.leans.y * piece.up;
+  return covering(ground.colour, ground.gloss, leans.xy, vec2f(lamps, ground.ink), much * ground.much);
 }
 
 struct Kept {

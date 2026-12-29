@@ -3,7 +3,10 @@ import { EDGES_OF_GROUNDS, GROUNDS } from './grounds.ts';
 import groundsCode from './grounds.wgsl?raw';
 import wildsCode from './wilds.wgsl?raw';
 
-/* How the cover of the ground is drawn. `grounds.wgsl` draws each sort that stands in the list of `grounds.ts`. */
+/*
+ * How the cover of the ground is drawn. `grounds.wgsl` draws the sorts on the list of `grounds.ts` that people made or
+ * tend, and `wilds.wgsl` those that nobody has built on.
+ */
 
 /** What else is painted or built on these grounds. */
 const PAINTS = {
@@ -15,28 +18,44 @@ const PAINTS = {
 
 const COURTS = ['#6d7f77', '#7d6a5c', '#5a6f63', '#8a6f62'] as const satisfies readonly Colour[];
 
+/** What every shader that draws grounds knows. Every sort has its number under its own name there, written large. */
+const LIST = [
+  ...GROUNDS.map(({ name }, at) => `const ${name.toUpperCase().replaceAll(' ', '_')} = ${at}u;`),
+  `const GROUND_SORTS = ${GROUNDS.length}u;`,
+  listOf(
+    'GROUND_COLOURS',
+    GROUNDS.map(({ colour }) => colour),
+  ),
+  listOf('COURTS', COURTS),
+  listOf(
+    'EDGES',
+    EDGES_OF_GROUNDS.map((edge) => edge?.colour ?? '#000000'),
+  ),
+  `const EDGES_WIDE = array<f32, ${EDGES_OF_GROUNDS.length}>(${EDGES_OF_GROUNDS.map((edge) => edge?.wide ?? 0).join(', ')});`,
+  ...Object.entries(PAINTS).map(([name, colour]) => `const ${name} = ${thrownBack(colour)};`),
+].join('\n');
+
 /**
- * The looks of these grounds, as a part of a shader. It needs `NOISE` and `STRIPES` as well. Every sort has its number
- * under its own name there, written large.
+ * The looks of these grounds, as a part of a shader. It needs `NOISE` and `STRIPES` as well, and draws a sort by the
+ * name `look_at`. A sort that is wild is one even colour here.
  */
 export const LOOKS_OF_GROUNDS = {
   file: 'kit/looks/grounds.wgsl',
   code: [
     groundsCode,
+    'fn look_at(look: u32, spot: Spot) -> Ground { return ground_at(look, spot); }',
+    LIST,
+  ].join('\n'),
+};
+
+/** The same for the sorts that are wild. They take a shader of their own, which is built once such a ground comes near. */
+export const LOOKS_OF_WILDS = {
+  file: 'kit/looks/wilds.wgsl',
+  code: [
+    groundsCode,
     wildsCode,
-    ...GROUNDS.map(({ name }, at) => `const ${name.toUpperCase().replaceAll(' ', '_')} = ${at}u;`),
-    `const GROUND_SORTS = ${GROUNDS.length}u;`,
-    listOf(
-      'GROUND_COLOURS',
-      GROUNDS.map(({ colour }) => colour),
-    ),
-    listOf('COURTS', COURTS),
-    listOf(
-      'EDGES',
-      EDGES_OF_GROUNDS.map((edge) => edge?.colour ?? '#000000'),
-    ),
-    `const EDGES_WIDE = array<f32, ${EDGES_OF_GROUNDS.length}>(${EDGES_OF_GROUNDS.map((edge) => edge?.wide ?? 0).join(', ')});`,
-    ...Object.entries(PAINTS).map(([name, colour]) => `const ${name} = ${thrownBack(colour)};`),
+    'fn look_at(look: u32, spot: Spot) -> Ground { return wild_at(look, spot); }',
+    LIST,
   ].join('\n'),
 };
 

@@ -7,7 +7,8 @@ struct Surface {
   thing: u32,
   // Two shares from 0 to 1. The first says how much it sees of the sky and of the lamp, as `sky_and_lamp` tells it. Of what
   // stands on the ground, the second says where the nearest edge of its face runs, as `told_edge` does. Of a ball, and of the
-  // ground itself, it says how strong the ink is that lies there.
+  // ground itself, it says how strong the ink is that lies there. The ground sees all of the sky, so its first share says how
+  // its hills face, as `told_hill` does.
   spot: vec2f,
   // Which way it faces: to the right, up, and toward the eye. Its length is 1.
   faces: vec3f,
@@ -50,15 +51,31 @@ fn sky_and_lamp(sky: f32, lamp: f32) -> f32 {
 
 // The first of them. The ground sees all of the sky, as long as nobody has worked it out.
 fn sky_seen(surface: Surface) -> f32 {
+  if (surface.thing & LAND) != 0 { return 1; }
   return select(1, f32(told_of_light(surface) >> 8) / 255, surface.thing >= ON_GROUND);
 }
 
 fn lamp_left(surface: Surface) -> f32 {
+  if (surface.thing & LAND) != 0 { return 1; }
   return select(1, f32(told_of_light(surface) & 0xff) / 255, surface.thing >= ON_GROUND);
 }
 
 fn told_of_light(surface: Surface) -> u32 {
   return u32(round(surface.spot.x * 65535));
+}
+
+// Which way a hill faces, in 16 bits. What covers the ground may be drawn with dunes and cracks that its heights do not
+// have. Those have light and shade of their own, and throw no shadow. So the shadows go by the hill alone.
+fn told_hill(faces: vec3f) -> f32 {
+  let steps = round(saturate(on_square(faces) * 0.5 + 0.5) * 255);
+  return (steps.x * 256 + steps.y) / 65535;
+}
+
+// Which way the ground faces under all that is drawn on it. Where nothing is, the finer number says so.
+fn hill_under(surface: Surface) -> vec3f {
+  let told = told_of_light(surface);
+  let hill = from_square(vec2f(vec2u(told >> 8, told & 0xff)) / 255 * 2 - 1);
+  return select(hill, surface.faces, dot(hill, surface.faces) > 0.9999);
 }
 
 // Water is told by how smooth it is. All else on the ground is duller than 0.3, and open water is smoother than 0.8. So on

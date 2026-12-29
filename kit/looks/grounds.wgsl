@@ -9,6 +9,8 @@ struct Spot {
   at: vec2f,
   // The same place told a thousand times as finely, for what is smaller than a finger. It comes again after 6 m.
   close: vec2f,
+  // The same place for what is wider than a few miles. It comes again after 98,304 m.
+  far: vec2f,
   // Where it lies in its own piece, in metres. In a way: how far along it from its start, and how far to the left of its
   // middle. In a patch: along its longest side, and across that.
   own: vec2f,
@@ -57,9 +59,6 @@ fn ground_at(look: u32, spot: Spot) -> Ground {
     case RAILS: { return dry(rails(colour, spot)); }
     case BRIDGE: { return dry(deck(colour, spot)); }
     case ZEBRA: { return level(colour, 0, stripe(spot.own.x / 1.17, 0.26, 0.74, spot.fine.x / 1.17)); }
-    case ICE: { return glacier(spot); }
-    case DUNES: { return dunes(spot); }
-    case BARE_ROCK: { return bare_rock(spot); }
     default: { return dry(colour * (1 + 0.08 * soft(spot, 16, 0))); }
   }
 }

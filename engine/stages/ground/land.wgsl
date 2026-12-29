@@ -106,7 +106,8 @@ fn fill(drawn: Drawn) -> Filled {
   // rim the land has the look of the ball by then, so nobody sees where it ends.
   if cover.own <= 0.5 * drawn.covered * drawn.left { discard; }
   // The look of the ball may lie on it still, and that says by itself how the ground leans.
-  let faces = leaning(normalize(drawn.faces), cover.leans);
+  let hill = normalize(drawn.faces);
+  let faces = leaning(hill, cover.leans);
   let laid = textureSampleLevel(cover_lamps, cover_between, cover.at, 0).rg;
   let gives = in_lamplight(cover.colour, laid.r);
   var ink = laid.g;
@@ -116,9 +117,8 @@ fn fill(drawn: Drawn) -> Filled {
     ink = max(ink, SHORE_INK * shore.ink * cover.own);
     if shore.near > 0 { gloss = mix(gloss, gloss_near_shore(shore.near), eye.drawn); }
   }
-  // It sees all of the sky, and no shape of its own hides the lamp from it.
   let is = drawn.ball | ON_GROUND | LAND | select(0, GOES_OVER, drawn.left < 1);
-  return packed(Surface(is, vec2f(1, ink), faces, cover.colour, gloss, gives, 1));
+  return packed(Surface(is, vec2f(told_hill(hill), ink), faces, cover.colour, gloss, gives, 1));
 }
 // How strong the ink of a shore is.
 const SHORE_INK = 0.9;

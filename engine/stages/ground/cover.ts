@@ -1,8 +1,8 @@
 import { STEPS_ACROSS } from '../../../contract/lives.ts';
 import type { PageName } from '../../../contract/pages.ts';
-import { LOOKS_OF_GROUNDS } from '../../../kit/looks/cover.ts';
+import { LOOKS_OF_GROUNDS, LOOKS_OF_WILDS } from '../../../kit/looks/cover.ts';
 import { isStreetLamp, sizeOfCrowd } from '../../../kit/looks/crowds.ts';
-import { hasEdge, isWet } from '../../../kit/looks/grounds.ts';
+import { hasEdge, isWet, isWild } from '../../../kit/looks/grounds.ts';
 import { EYE, KEPT, LAID, LIVES, NOISE, STRIPES } from '../../../kit/shaders/pieces.ts';
 import { BYTES_A_FACE } from '../../../kit/templates/building/chip.ts';
 import { BYTES_A_ROW, type LayerOnPage } from '../../../kit/templates/cover/chip.ts';
@@ -71,6 +71,10 @@ export interface CoverStage {
   ): void;
   /** Whether the balls under the cover were worked out with fewer pixels. A view at rest has to be drawn anew then. */
   readonly isCoarse: boolean;
+  /** Whether the last plan shows ground that nobody has built on. Until `wilds` is done, that is one even colour. */
+  readonly asksForWilds: boolean;
+  /** Builds what draws such ground. */
+  wilds(): Promise<void>;
   /** Makes room for a picture of this size. Whoever reads these pictures has to take them anew after that. */
   makeRoomFor(size: Size): void;
   /** Gives those pictures back to the chip. */
@@ -97,6 +101,9 @@ const SMOOTH = { magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear
 const ROWS_A_PIECE = (FACES_A_PIECE * BYTES_A_FACE) / BYTES_A_ROW;
 const ROWS_A_FACE = BYTES_A_FACE / BYTES_A_ROW;
 
+/** So many bytes tell where a page lies on the patterns of the ground, and how high it is, as `Pattern` has it. */
+const BYTES_A_PATTERN = 32;
+
 /** Some rows of a page that are drawn in one go. */
 interface Go {
   readonly pipeline: GPURenderPipeline;
@@ -118,12 +125,12 @@ export async function buildCover(
   const { device } = chip;
   const patterns = makeBufferPool(chip, 'patterns of the ground', {
     slots: 1,
-    bytes: 16 * most,
+    bytes: BYTES_A_PATTERN * most,
     usage: GPUBufferUsage.STORAGE,
   });
   const file = 'engine/stages/ground/cover.wgsl';
-  const pieces = [EYE, LAID, KEPT, LIVES, NOISE, STRIPES, LOOKS_OF_GROUNDS];
-  const module = await buildShader(chip, file, coverCode, ...pieces);
+  const pieces = [EYE, LAID, KEPT, LIVES, NOISE, STRIPES];
+  const module = await buildShader(chip, file, coverCode, ...pieces, LOOKS_OF_GROUNDS);
 
   const [corners, pixels] = [GPUShaderStage.VERTEX, GPUShaderStage.FRAGMENT];
   const list = { visibility: corners, buffer: { type: 'read-only-storage' } } as const;
@@ -135,7 +142,7 @@ export async function buildCover(
       ...bricks.map(() => ({ visibility: pixels, texture: { viewDimension: '3d' } }) as const),
     ].map((entry, binding) => ({ binding, ...entry })),
   });
-  const pipelineOf = (entryPoint: 'lay' | 'lay_rim', isEdge: boolean) => {
+  const pipelineOf = (module: GPUShaderModule, entryPoint: 'lay' | 'lay_rim', isEdge: boolean) => {
     const constants = { ROWS_A_PIECE, IS_EDGE: isEdge ? 1 : 0 };
     const targets = LAID.formats.map((format) => ({ format, blend: { color: OVER, alpha: OVER } }));
     return device.createRenderPipelineAsync({
@@ -159,10 +166,10 @@ export async function buildCover(
     { format: lamps, blend: { color: MORE, alpha: MORE }, writeMask: GPUColorWrite.GREEN },
   ];
   const [fill, fillRims, edge, edgeRims, keep, spreadUnder] = await Promise.all([
-    pipelineOf('lay', false),
-    pipelineOf('lay_rim', false),
-    pipelineOf('lay', true),
-    pipelineOf('lay_rim', true),
+    pipelineOf(module, 'lay', false),
+    pipelineOf(module, 'lay_rim', false),
+    pipelineOf(module, 'lay', true),
+    pipelineOf(module, 'lay_rim', true),
     device.createRenderPipelineAsync({
       label: 'cover, as far as it counts',
       layout: 'auto',
@@ -196,11 +203,13 @@ export async function buildCover(
     });
   });
 
-  const places = new Float32Array(4 * most);
+  const places = new Float32Array((BYTES_A_PATTERN / 4) * most);
   let goes: readonly Go[] = [];
   let isNeeded = false;
   let isWhole = true;
   let isCoarse = false;
+  let asksForWilds = false;
+  let wild: { readonly fill: GPURenderPipeline; readonly rims: GPURenderPipeline } | undefined;
   let read: Parameters<GPURenderPassEncoder['setScissorRect']> = [0, 0, 1, 1];
   let view = viewOnCover([1, 1]);
   let room: Size = { width: 0, height: 0 };
@@ -241,6 +250,10 @@ export async function buildCover(
       { pipeline: fillRims, ...sides },
       { pipeline: fill, shelf, many: triangles + stretches, first },
     ];
+    if (wild && isWild(layer.look)) {
+      fills[0] = { pipeline: wild.rims, ...sides };
+      fills[1] = { pipeline: wild.fill, shelf, many: triangles + stretches, first };
+    }
     const isThere = ({ many }: Go) => many > 0;
     return { edges: hasEdge(layer.look) ? edges.filter(isThere) : [], fills: fills.filter(isThere) };
   }
@@ -255,6 +268,7 @@ export async function buildCover(
       const areAskedAtFeet = comeOutIn(plan).risen < 1 || lit > 0;
       read = readIn(coverShown(plan, half, areAskedAtFeet ? tall : undefined), [across, down]);
       view = viewOnCover([across, down]);
+      asksForWilds = false;
       const layers = new Map<number, Record<'edges' | 'fills', Go[]>>();
       for (const { of, metre, pages } of plan.stays) {
         const ball = plan.things.find(({ thing }) => thing === of);
@@ -266,8 +280,10 @@ export async function buildCover(
           const [faces, cover] = [held.faces(seen.page), held.cover(seen.page)];
           if (row === undefined || !faces || !cover) continue;
           const own = lampsOut(held.crowds(seen.page)?.blocks, metre / seen.comesOut);
-          places.set([...onPattern(seen, radius), high - seen.radius, own], 4 * row);
+          const { at, close, far } = onPatterns(seen, radius);
+          places.set([...at, high - seen.radius, own, ...close, ...far], (BYTES_A_PATTERN / 4) * row);
           for (const layer of cover.layers) {
+            asksForWilds ||= isWild(layer.look);
             const { edges, fills } = goesOf(faces.first, cover, layer);
             const all = layers.get(layer.order) ?? { edges: [], fills: [] };
             all.edges.push(...edges);
@@ -314,6 +330,17 @@ export async function buildCover(
     },
     get isCoarse() {
       return isCoarse;
+    },
+    get asksForWilds() {
+      return asksForWilds;
+    },
+    async wilds() {
+      const module = await buildShader(chip, file, coverCode, ...pieces, LOOKS_OF_WILDS);
+      const [fill, rims] = await Promise.all([
+        pipelineOf(module, 'lay', false),
+        pipelineOf(module, 'lay_rim', false),
+      ]);
+      wild = { fill, rims };
     },
     get colours() {
       return viewOf(0);
@@ -437,22 +464,31 @@ export function showsWater({ stays }: Pick<Plan, 'stays'>, held: CoverHeld): boo
   );
 }
 
-/** The patterns of the ground come again after so many metres. That is a whole number of every pattern in it. */
-const COMES_AGAIN = 6 * 1024;
+/**
+ * The patterns of the ground come again after so many metres. That is a whole number of every pattern in it. What is
+ * smaller than a finger has a pattern of its own, because the chip tells no place finely that is so far from the first.
+ * What is wider than a few miles has one too.
+ */
+const COMES_AGAIN = { at: 6 * 1024, close: 6, far: 96 * 1024 } as const;
+
+type OnPattern = readonly [across: number, up: number];
 
 /**
- * Where the near place of a page lies on the pattern of its ground, in metres along the two ways of its face of the cube.
+ * Where the near place of a page lies on the patterns of its ground, in metres along the two ways of its face of the cube.
  * These numbers grow large, so they are worked out here and not on the chip. A ball has one radius for all its pages, so
  * where two of them meet, the pattern goes on.
  */
-export function onPattern(
+export function onPatterns(
   { tile, near }: Pick<StaysPageSeen, 'tile' | 'near'>,
   radius: number,
-): readonly [across: number, up: number] {
-  const along = (place: number, steps: number) => {
-    const angle = ((place + steps / STEPS_ACROSS) / 2 ** tile.level - 0.5) * (Math.PI / 2);
-    const metres = (angle * radius) % COMES_AGAIN;
-    return metres < 0 ? metres + COMES_AGAIN : metres;
+): Readonly<Record<keyof typeof COMES_AGAIN, OnPattern>> {
+  const metres = (place: number, steps: number) => {
+    return ((place + steps / STEPS_ACROSS) / 2 ** tile.level - 0.5) * (Math.PI / 2) * radius;
   };
-  return [along(tile.x, near.across), along(tile.y, near.up)];
+  const [across, up] = [metres(tile.x, near.across), metres(tile.y, near.up)];
+  const within = (far: number): OnPattern => [
+    across - far * Math.floor(across / far),
+    up - far * Math.floor(up / far),
+  ];
+  return { at: within(COMES_AGAIN.at), close: within(COMES_AGAIN.close), far: within(COMES_AGAIN.far) };
 }
