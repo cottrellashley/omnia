@@ -1,0 +1,68 @@
+# Ground that asks for what it does not have
+typical ground: block:good/ball
+otherwise: sea
+under: [{ layers: [land], is: land }]
+covers: [{ name: sand, look: sand, material: rock }]
+kinds:
+  - name: desert
+    on: [land]
+    covers: [{ cover: sant }] # says: There is no cover "sant" here. Did you mean "sand"?
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A first cover that leaves the ground open
+typical ground: block:good/ball
+otherwise: sea
+covers: [{ name: sand, look: sand, material: rock }]
+kinds:
+  - name: desert
+    on: [land]
+    covers: [{ cover: sand, share: 0.5 }] # says: The first cover lies everywhere. Leave this out.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Trees that nobody describes
+typical ground: block:good/ball
+otherwise: sea
+covers: [{ name: sand, look: sand, material: rock }]
+kinds:
+  - name: wood
+    on: [land]
+    covers: [{ cover: sand }]
+    stands: [{ sort: tree, apart: 9 }] # says: Nothing here is of the sort "tree".
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A layer that no map has
+typical ground: block:good/ball
+otherwise: sea
+under: [{ layers: [lands], is: land }] # says: No map of "block:good/ball" has a layer "lands". Did you mean "land"? Correct the name, or leave it out.
+covers: [{ name: sand, look: sand, material: rock }]
+kinds: [{ name: desert, on: [land], covers: [{ cover: sand }] }]
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Ground on what has no globe
+typical ground: block:good/town # says: "block:good/town" is no globe. Name a thing that has a part of the kind "body".
+otherwise: sea
+covers: [{ name: sand, look: sand, material: rock }]
+kinds: [{ name: desert, on: [land], covers: [{ cover: sand }] }]
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A climate with grids of different sizes
+climate: block:good/ball
+maps:
+  - coldest: [[1, 2]]
+    warmest: [[3]] # says: Every grid of a map has the same cells. The first one has 1 rows of 2.
+    rain: [[5, 6]]
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A coldest month that is warmer than the warmest
+climate: block:good/ball
+maps:
+  - coldest: [[1, 9]] # says: Here the coldest month is warmer than the warmest one.
+    warmest: [[3, 4]]
+    rain: [[5, 6]]
+evidence: [{ source: block:good/source, sure: made up }]

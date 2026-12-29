@@ -18,8 +18,8 @@ export interface Asked {
   readonly theme: Theme | undefined;
 }
 
-export function askedFor(): Asked {
-  const link = location.hash.slice(1);
+export function askedFor(address = location.href): Asked {
+  const link = new URL(address).hash.slice(1);
   const words = new URLSearchParams(link);
   const named = read(theme, words.get(STYLE)).value;
   words.delete(STYLE);
@@ -43,10 +43,12 @@ export interface KeptAddress {
  */
 export function keepAddress(open: (asked: Asked) => void): KeptAddress {
   let written: string | undefined;
-  addEventListener('hashchange', () => {
+  // The browser tells of a change a moment later. By then the page may have written the view that stands over the link. So
+  // the link is the one that the browser tells, and not what stands in the address.
+  addEventListener('hashchange', ({ newURL }) => {
     // Whoever goes back to the view that stands has nothing to open.
-    if (location.href === written) return;
-    open(askedFor());
+    if (newURL === written) return;
+    open(askedFor(newURL));
   });
   return {
     write(view, theme) {

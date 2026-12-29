@@ -1,60 +1,51 @@
 import { directionOf } from '../../contract/directions.ts';
-import { lightAt } from '../../contract/light.ts';
 import type { Id } from '../../contract/names.ts';
-import type { Outside } from '../../contract/outside.ts';
 import type { Pair } from '../../contract/places.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
-import { isThere } from '../../contract/time/life.ts';
 import type { Away, View } from '../../contract/view.ts';
 import limits from '../../limits/limits.json' with { type: 'json' };
 import type { Known } from '../plan/known.ts';
-import { ballAt, lightOf } from './balls.ts';
+import { sideOfArrival, widthOfArrival } from './arrival.ts';
 import type { Run } from './clock.ts';
-import { type Fixed, fixedAlong, fixedIn, fromParent, groundAxes, sizeAt } from './fixed.ts';
+import { type Fixed, fixedAlong } from './fixed.ts';
 import { carrying, groundHeld, type Hand } from './hand.ts';
 import { goOver, withoutPick, zoomTo } from './moves.ts';
 import { placeOnGround, sideAt } from './over.ts';
-import { widthAt } from './perspective.ts';
-import { roundsIn } from './racing.ts';
-import { hasRings } from './rings.ts';
-import type { Rounds } from './rounds.ts';
 import { pairNaming, withGroundPair, withLeft } from './showing.ts';
 import { joinOf, type Stand, standOf } from './stand.ts';
+import { type Straight, straightOn } from './straight.ts';
+import { straightAtPace, straightTo } from './straight-to.ts';
 import { dateAfter, goTo } from './time.ts';
-import { bodyUnder, groundUnder, isOnGround, lastOf, subjectAt, type Way, wayTo } from './tree.ts';
+import { groundUnder, isOnGround, subjectAt, type Way, wayTo } from './tree.ts';
 import {
   type Axes,
   asLongitude,
   eachInto,
   eachOutOf,
-  into,
   isPole,
   lengthOf,
   lookingFrom,
   minus,
-  NO_WAY,
-  outOf,
-  plus,
   shorterWay,
   sideFrom,
   times,
   type Vector,
 } from './vectors.ts';
 import { inCommon } from './ways.ts';
-import { roomFor, wideOn, widestOn } from './whole.ts';
-import { inFull, radiusOfGround, sizeOf, softly, widthOfMark, widthThatShows } from './widths.ts';
+import { wideOn, widestOn } from './whole.ts';
+import { sizeOf, softly, whenSoftly, widthOfMark } from './widths.ts';
 
 /*
  * A flight to a thing or to a width, by decision note D-0091. It is a zoom and a turn that the engine does for a person.
  * So every picture on the way is an ordinary view, and time runs on in it as in any other.
  *
+ * In space the eye turns to the thing and flies straight to it. That is in `straight.ts`. Where no straight way leads there,
+ * the flight goes out and in again, and that is in here.
+ *
  * The eye goes out until the thing that it leaves and the one that it flies to are only marks in the picture of what lies
  * round both. There the view goes over from the one to the other, which nobody can see. Then it goes in. So it does not
  * matter how far apart the two lie, nor how fast they go round while time runs. Between two places on one ground it goes
  * out only until both are in the picture, and stays over that ground.
- *
- * A flight comes to the lit side of a thing, a little beside the line to its lamp. That is modelled on OpenSpace
- * (`computeGoodStepDirection` in `src/navigation/waypoint.cpp`). None of its code is in here.
  */
 
 /** Where a flight leads: to a thing, to a width, or to what a picture shows so far to the right of its middle and so far up. */
@@ -71,7 +62,9 @@ export interface Flight {
   readonly seconds: number;
   /** How wide the view is where it sets off. */
   readonly from: number;
-  /** For a flight to a thing. One to a width leads straight there. */
+  /** Where it leads straight through space. None of what follows counts then. */
+  readonly straight?: Straight;
+  /** For a flight to a thing that goes out and in again. One to a width leads right there. */
   readonly out?: Out;
   /**
    * For a flight to what lies at a spot over a ground: where that is as the eye sets off. It leads straight in, and the spot
@@ -109,7 +102,7 @@ interface At {
   readonly width: number;
 }
 
-const { flight: takes, arrival } = limits.pictures;
+const { flight: takes } = limits.pictures;
 
 /** A flight goes a little further out than it has to, so that nothing is left at its end of where it went over. */
 const BEYOND = 1.25;
@@ -121,7 +114,29 @@ const BOTH_SEEN = 2;
  * The flight from a view to a thing or to a width, while the date runs as it does already, or as it does from here on.
  * Nothing, while a page is not here yet that says where one of the two things lies.
  */
-export function flightTo(known: Known, view: View, goal: Goal, run?: Run): Flight | undefined {
+export function flightTo(known: Known, view: View, goal: Goal, run = atOnce(view)): Flight | undefined {
+  if ('to' in goal) {
+    const straight = straightTo(known, view, goal.to, dateIn(known, view, run));
+    if (straight) return straight;
+  }
+  return flightAround(known, view, goal, run);
+}
+
+/** Time that begins to run in a view just now. */
+function atOnce({ date }: View): Run {
+  return { from: date, pictures: 0, aSecond: 1000 };
+}
+
+/** The date once so many more seconds are over in a view, as another view at its pace has it. */
+function dateIn(known: Known, { date, pace }: View, run: Run): (view: View, seconds: number) => ExactDate {
+  return (view, seconds) => {
+    const pictures = run.pictures + Math.round(seconds * run.aSecond);
+    return dateAfter(known, { ...view, date, pace }, { ...run, pictures });
+  };
+}
+
+/** The flight that goes out and in again, or right to a width. */
+function flightAround(known: Known, view: View, goal: Goal, run: Run): Flight | undefined {
   const { width: from, date, chosen } = view;
   const [{ smallest }, largest] = [known.release.ruler, widestOn(known, chosen, date)];
   const onRuler = (width: number) => Math.min(largest, Math.max(smallest, width));
@@ -172,47 +187,57 @@ export function flightTo(known: Known, view: View, goal: Goal, run?: Run): Fligh
 }
 
 /** A flight on some way, with its time and with the view at which it ends. */
-function flightAlong(
-  known: Known,
-  view: View,
-  way: Omit<Flight, 'seconds'>,
-  run: Run | undefined,
-): Flight | undefined {
+function flightAlong(known: Known, view: View, way: Omit<Flight, 'seconds'>, run: Run): Flight | undefined {
   const { end, from, out: { top } = { top: Math.max(from, end.width) } } = way;
   const doublings = Math.log2(top / from) + Math.log2(top / end.width);
   const seconds = Math.min(
     takes.atMostSeconds,
     takes.seconds + (takes.moreSeconds * doublings) / takes.doublings,
   );
-  return flightAtPace(known, { ...way, seconds }, view, 0, run);
+  return flownAhead(known, { ...way, seconds }, view, 0, run);
+}
+
+/** A flight that is under way, and which share of its time is over. */
+export interface OnFlight {
+  readonly flight: Flight;
+  readonly gone: number;
 }
 
 /**
  * A flight at the pace of the view, once a share of its time is over. It ends at another date than at the pace before, so
- * the lit side of the thing may be another one then.
- *
- * To know the view at its end, it is flown ahead, from one of its stops to the next. Once a ground is in front the eye goes
- * round with it, so it counts at which date that comes.
+ * the lit side of the thing may be another one then. Where it cannot lead straight on at that pace, another one begins that
+ * goes out and in again.
  */
 export function flightAtPace(
   known: Known,
   flight: Flight,
   view: View,
   gone: number,
-  run: Run = { from: view.date, pictures: 0, aSecond: 1000 },
-): Flight | undefined {
+  run = atOnce(view),
+): OnFlight | undefined {
+  const { straight, end } = flight;
+  const onward = straight
+    ? straightAtPace(known, { ...flight, straight }, view, gone, dateIn(known, view, run))
+    : flownAhead(known, flight, view, gone, run);
+  if (onward) return { flight: onward, gone };
+  const other = straight && flightAround(known, view, { to: end.chosen }, run);
+  return other && { flight: other, gone: 0 };
+}
+
+/**
+ * The same flight, with the view at its end. To know that, it is flown ahead, from one of its stops to the next. Once a
+ * ground is in front the eye goes round with it, so it counts at which date that comes.
+ */
+function flownAhead(known: Known, flight: Flight, view: View, gone: number, run: Run): Flight | undefined {
   const { end, seconds } = flight;
-  const { date: now, pace } = view;
-  const dateAt = (share: number) => {
-    const pictures = run.pictures + Math.round((share - gone) * seconds * run.aSecond);
-    return dateAfter(known, { ...end, date: now, pace }, { ...run, pictures });
-  };
+  const { pace } = view;
+  const dateAt = (share: number) => dateIn(known, view, run)(end, (share - gone) * seconds);
   const date = dateAt(1);
   // An end that shows most of the whole goes on showing as much of it, however large that is by then.
   const { width } = wideOn(known, end, date);
   const ahead: Flight = { ...flight, end: { ...end, width, date, pace } };
   let [last, from]: [View | undefined, number] = [view, gone];
-  for (const to of [...stopsOf(flight).map(whenAt), 1]) {
+  for (const to of [...stopsOf(flight).map(whenSoftly), 1]) {
     if (to <= from || !last) continue;
     const there: View | undefined = goTo(known, last, dateAt(to))?.view;
     last = there && flownOn(known, ahead, there, from, to);
@@ -225,40 +250,6 @@ export function flightAtPace(
 function stopsOf({ out, turn }: Flight): readonly number[] {
   const stops = [out?.over, turn?.since.share, turn?.until.share];
   return stops.filter((share) => share !== undefined).sort((one, other) => one - other);
-}
-
-/** The share of its time after which a flight has come to a share of its way. It is the inverse of `softly`. */
-function whenAt(share: number): number {
-  return 0.5 - Math.sin(Math.asin(1 - 2 * share) / 3);
-}
-
-/**
- * How wide the view is that a flight comes to. A ball is seen from so many radii off its middle. What is no ball fills most
- * of the picture. The whole does so as soon as it has swelled up. Of something nobody knows the size of, the view shows a
- * hundredth of the way to what that lies in.
- */
-export function widthOfArrival(way: Way, date: ExactDate): number {
-  const thing = lastOf(way);
-  const ball = isOnGround(way) ? undefined : ballAt(thing, date);
-  if (ball) {
-    const { radius } = ball;
-    const perspective = inFull();
-    return widthAt({ width: perspective * arrival.radii * radius, perspective }, NO_WAY, radius);
-  }
-  const isWhole = way.length === 1;
-  const own = isWhole ? roomFor(thing, date) : sizeAt(thing, date);
-  const size = own || (isOnGround(way) ? roundOnGround(way) : lastFar(way)) / 100;
-  return widthThatShows(size);
-}
-
-function roundOnGround(way: Way): number {
-  const body = bodyUnder(way);
-  return body ? radiusOfGround(body) : 0;
-}
-
-/** How far something lies from what it lies in, or that from what it lies in. */
-function lastFar(way: Way): number {
-  return fixedAlong(way).findLast(({ distance }) => distance > 0)?.distance ?? 0;
 }
 
 /** The width from which on all that lies on a way below some depth is only a mark in the picture of what is round it. */
@@ -296,7 +287,8 @@ export function flownOn(
   before: number,
   now: number,
 ): View | undefined {
-  const { end, out, spot } = flight;
+  const { end, out, spot, straight } = flight;
+  if (straight) return straightOn(known, { ...flight, straight }, view, before, now);
   const [was, is] = [before, now].map((share) => softly(Math.min(1, share))) as [number, number];
   const overIf = (view: View | undefined, share: number) => {
     const isOver = out ? share >= out.over : spot !== undefined;
@@ -417,92 +409,6 @@ function offPole(known: Known, flight: Flight, turn: Turn, view: View): View | u
   if (!isPole(view.angles.stars)) return view;
   const [picture, sides] = [standOf(known, view), sidesTo(known, flight, turn, view)];
   return picture && sides && withLeft(known, withStars(view, sides(0)), picture);
-}
-
-/**
- * The side from which a flight sees a thing at its end, along the axes of its turn. The eye comes to the lit side of a
- * ball, a little beside the line to its lamp, on the side that it sets off from. Where rings go round that ball, it comes to
- * the side of them that the lamp shines on. It looks down on a system and on a lamp. A place on a ground it sees from
- * straight above, so there the side goes round with the ground. At speed all of these count where the picture has them at
- * that pace.
- */
-function sideOfArrival(known: Known, end: View, view: View, { axes, from }: Turn): Pair | undefined {
-  const { chosen } = end;
-  const { date } = view;
-  const way = subjectAt(known, chosen, date)?.way;
-  if (!way?.length) return undefined;
-  const fixed = fixedAlong(way);
-  const [ground, place] = [groundUnder(way, date), placeOnGround(way)];
-  if (ground && place) {
-    const { body, depth } = ground;
-    const up = directionOf(sideAt(place, body, date));
-    const rounds = roundsIn(known, { ...view, chosen }, way, fixed);
-    return sideOf(axes, outOf(groundAxes(body, fixed[depth] as Fixed, rounds), up));
-  }
-  const lamp = wayToLamp(known, way, fixed, roundsIn(known, end, way, fixed));
-  if (lamp) {
-    const { degreesBesideLamp, degreesOverLamp, degreesOverRings } = arrival;
-    /** The place beside the lamp, on the side from which the eye comes. */
-    const beside = (toLamp: number, comesFrom: number) => {
-      const isBefore = shorterWay(comesFrom - toLamp) < 0;
-      return asLongitude(toLamp + (isBefore ? -degreesBesideLamp : degreesBesideLamp));
-    };
-    if (hasRings(lastOf(way), date)) {
-      const level = (fixed.at(-1) as Fixed).axes;
-      const [toLamp, high] = sideOf(level, lamp);
-      const [comesFrom] = sideOf(level, outOf(axes, directionOf(from)));
-      const over = high < 0 ? -degreesOverRings : degreesOverRings;
-      return sideOf(axes, outOf(level, directionOf([beside(toLamp, comesFrom), over])));
-    }
-    const [toLamp, high] = sideOf(axes, lamp);
-    return [beside(toLamp, from[0]), Math.min(90, high + degreesOverLamp)];
-  }
-  // Along its own axes, because a system may be tipped over against what it lies in.
-  const own = (fixed.at(-1) as Fixed).axes;
-  const [longitude, height] = sideOf(own, outOf(axes, directionOf(from)));
-  const over = Math.max(Math.abs(height), arrival.degreesOverLevel) * (height < 0 ? -1 : 1);
-  return sideOf(axes, outOf(own, directionOf([longitude, over])));
-}
-
-/** The side of some axes that a direction leads to. */
-function sideOf(axes: Axes, way: Vector): Pair {
-  const [x, y, z] = into(axes, way);
-  const degrees = 180 / Math.PI;
-  return [asLongitude(Math.atan2(y, x) * degrees), Math.atan2(z, Math.hypot(x, y)) * degrees];
-}
-
-/**
- * The way from a ball to the lamp that lights it most, among the nearest that there are: those beside it, or else beside
- * what it lies in, and so on up. A lamp itself has none, and neither has what is no ball.
- */
-function wayToLamp(known: Known, way: Way, fixed: readonly Fixed[], rounds: Rounds): Vector | undefined {
-  const { date } = rounds;
-  const ball = isOnGround(way) ? undefined : ballAt(lastOf(way), date);
-  if (!ball || lightOf(ball)) return undefined;
-  let here: Vector = NO_WAY;
-  for (let depth = way.length - 1; depth > 0; depth -= 1) {
-    const [thing, lies, parent] = [way[depth], fixed[depth], way[depth - 1]];
-    if (!thing || !lies || !parent) break;
-    here = plus(here, fromParent(thing, lies, rounds));
-    const beside = (parent.inside && known.children(parent.inside)) || [];
-    const lamps = beside.flatMap(({ outside }) => {
-      if (outside.id === thing.id || !isThere(date, outside.life)) return [];
-      const at = fromParent(outside, fixedIn(fixed[depth - 1], outside, parent), rounds);
-      return lampAt(outside, minus(at, here), date);
-    });
-    const all = [...lamps, ...lampAt(parent, times(-1, here), date)];
-    const [brightest] = all.sort((one, other) => other.bright - one.bright);
-    if (brightest) return brightest.at;
-  }
-  return undefined;
-}
-
-/** What a thing gives as a lamp to something that lies so far from its middle. */
-function lampAt(thing: Outside, at: Vector, date: ExactDate): { at: Vector; bright: number }[] {
-  const ball = ballAt(thing, date);
-  const { watts = 0 } = (ball && lightOf(ball)) ?? (thing.light && lightAt(thing.light, date)) ?? {};
-  const far = lengthOf(at);
-  return watts > 0 && far > 0 ? [{ at, bright: watts / far ** 2 }] : [];
 }
 
 /** A view in which another share of what was left over is gone, so that nothing of it is left at the end of a flight. */

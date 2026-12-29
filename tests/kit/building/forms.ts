@@ -1,4 +1,5 @@
 import { type Building, ROOFS, type Style } from '../../../contract/buildings.ts';
+import { middleOfArea } from '../../../contract/footprints.ts';
 import type { Offset } from '../../../contract/plane.ts';
 import { LOOKS_OF_WALLS, type Sight, UNSEEN } from '../../../kit/templates/building/packed.ts';
 import { isOn, linesOf, type Plan, planOf } from '../../../kit/templates/building/polygon.ts';
@@ -70,6 +71,18 @@ function box(half: number, side: number): Offset[] {
   ];
 }
 
+/** As far some way as the level top of a cut roof can lie from the middle and still be over the walls, in steps of 1/32 m. */
+function leaning({ outline }: Plan, top: number, way: number): Offset {
+  const [x, y] = middleOfArea(outline);
+  const room = outline.map(([aX, aY], at) => {
+    const [bX, bY] = outline[(at + 1) % outline.length] as Offset;
+    return ((bX - aX) * (y - aY) - (x - aX) * (bY - aY)) / Math.hypot(bX - aX, bY - aY);
+  });
+  const far = (1 - top) * Math.max(0, Math.min(...room));
+  const [east, north] = turned([far, 0], way);
+  return [Math.trunc(east * 32) / 32 + 0, Math.trunc(north * 32) / 32 + 0];
+}
+
 export function randomSolids(seed: bigint, count: number): Solid[] {
   const from = randomWholes(seed);
   return Array.from({ length: count }, (): Solid => {
@@ -77,8 +90,11 @@ export function randomSolids(seed: bigint, count: number): Solid[] {
     const isFlat = shape === 'flat';
     const height = from(64, 3200) / 32;
     const likely = () => (isFlat ? from(0, 101) / 100 : 0);
+    const isCut = shape === 'cut';
+    const plan = randomPlan(from);
+    const top = from(1, 255) / 255;
     return {
-      plan: randomPlan(from),
+      plan,
       from: from(0, 8) === 0 ? 1 : 0,
       foot: from(0, 12) / 4,
       height,
@@ -86,6 +102,8 @@ export function randomSolids(seed: bigint, count: number): Solid[] {
         shape,
         height: isFlat ? 0 : from(16, 400) / 32,
         along: from(0, 360),
+        top: isCut ? top : 0,
+        leans: isCut ? leaning(plan, top, from(0, 360)) : [0, 0],
         rim: isFlat && from(0, 3) > 0 ? from(8, 50) / 32 : 0,
         lifts: likely(),
         plant: likely(),
@@ -124,6 +142,7 @@ export function randomBuildings(seed: bigint, count: number): { building: Buildi
       height,
       ...(begins > 0 && { from: begins }),
       ...(from(0, 2) > 0 && { along: from(0, 3600) / 10 }),
+      ...(roof.shape === 'cut' && { roofTop: roof.top, leans: roof.leans }),
     };
     return { building, style };
   });
