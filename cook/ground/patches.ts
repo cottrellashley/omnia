@@ -48,6 +48,13 @@ const BESIDE_A_DECK = 5;
 /** A corner lies no further out of its place than this share of the size of its piece. */
 const CLOSE = 1 / 128;
 
+/**
+ * A bend is told by so many corners that no part of it strays by more than this share of the size of its piece, or by more
+ * than the smallest thing that its ground shows. A wood of 280 m is off by 1 m at most. A wide picture has thousands of such
+ * pieces, and each corner is a face.
+ */
+const CLOSE_IN_A_BEND = 1 / 512;
+
 /** The layers of a ground that every view shows, as pieces that lie there, by the plates that carry them. */
 export const patchesOn: Stands = (block, of) => {
   const grounds = groundsOn(block, of);
@@ -101,22 +108,35 @@ function piecesIn(
   look: string,
   life: Life,
 ): (OnSheet & { readonly life: Life })[] {
-  const { bends } = shape;
-  const most = lying.ground.detail * STRAY;
+  const { detail } = lying.ground;
   if ('along' in shape) {
     const { width } = shape;
     const size = 2 * FLAT * width;
-    const whole = cornersOf(shape.along, { bends, isClosed: false, most });
+    const whole = cornersOf(shape.along, {
+      bends: shape.bends,
+      isClosed: false,
+      most: mayStray(size, detail),
+    });
     return withoutDecks(lying, whole, life).flatMap(({ line, life }) => {
       return stretchesOf(line, LONGEST).map((line) => ({ line, width, size, life }));
     });
   }
-  const line = cornersOf(shape.outline, { bends, isClosed: true, most });
+  const line = lineRound(shape, detail);
   const size = FLAT * breadthOf(line);
   if (size <= 0) return [];
   const piece = { line: areaOf(line) < 0 ? line.toReversed() : line, size };
   const years = look === 'bridge' ? yearsBesideDecks(lying, line, life, BESIDE_A_DECK) : [life];
   return years.map((life) => ({ ...piece, life }));
+}
+
+/** The corners of the line round a patch, on a ground that shows nothing smaller than `detail`. */
+export function lineRound({ outline, bends }: Extract<GroundShape, { outline: unknown }>, detail: number) {
+  return cornersOf(outline, { bends, isClosed: true, most: mayStray(FLAT * breadthOf(outline), detail) });
+}
+
+/** How far a bend of a piece may stray, in metres, by how large the piece counts. */
+export function mayStray(size: number, detail: number): number {
+  return Math.max(detail * STRAY, Math.min(detail, size * CLOSE_IN_A_BEND));
 }
 
 /** Lays a piece on its ground, with its corners told from its place. One that is too small to have a form is left out. */

@@ -5,6 +5,7 @@ import {
   SHAPES_A_PAGE,
   STAYS_A_PAGE,
   STEPS_KEPT,
+  stepOfSize,
 } from '../../contract/lives.ts';
 import { FACES, FINEST, type Tile } from '../../contract/tiles.ts';
 import type { Standing } from './standing.ts';
@@ -14,10 +15,13 @@ import type { Standing } from './standing.ts';
  *
  * A tile is only ever cut into its quarters, and a stretch of dates into its halves. So where a cut falls does not hang
  * on what is there, and one stay more changes only the pages that it lies in.
+ *
+ * Under the coarsest level that pictures ask for lies whatever is large, up to a bridge or a wood. A wide picture of a city
+ * needs more of it than it has room for, and then takes the largest. So there the largest have pages of their own.
  */
 
 /** What the cutting knows of a stay. Its times are in nanoseconds since the start of the release. */
-export interface Cuttable extends Pick<Standing, 'model' | 'shape'> {
+export interface Cuttable extends Pick<Standing, 'model' | 'shape' | 'size'> {
   readonly face: number;
   /** The level that it is kept at by its size, and its place on the face in the steps that are kept there. */
   readonly level: number;
@@ -64,6 +68,7 @@ export interface SharedOut<Stay extends Cuttable> {
 
 /** The same, while it is made. */
 interface Sharing<Stay extends Cuttable> {
+  readonly coarsest: number;
   readonly leaves: Leaf<Stay>[];
   readonly crowds: Crowd<Stay>[];
 }
@@ -71,13 +76,19 @@ interface Sharing<Stay extends Cuttable> {
 /** Each band holds lives of up to so many times the length of the shortest, as a power of two. */
 const TIMES_AS_LONG = 3;
 
-/** Shares stays out over pages. */
-export function sharedOut<Stay extends Cuttable>(stays: readonly Stay[]): SharedOut<Stay> {
-  const out: Sharing<Stay> = { leaves: [], crowds: [] };
+/**
+ * Of a page with the largest things of a place, so much is there on any of its dates, on average. Where it would be less,
+ * its stretch of dates is halved. A higher share fills pictures better, and writes more stays twice.
+ */
+const THERE = 2 / 5;
+
+/** Shares stays out over pages. `coarsest` is the level that whatever is larger than its own size is kept at as well. */
+export function sharedOut<Stay extends Cuttable>(stays: readonly Stay[], coarsest: number): SharedOut<Stay> {
+  const out: Sharing<Stay> = { coarsest, leaves: [], crowds: [] };
   for (const [face, inside] of partedBy(stays, FACES.length, (stay) => stay.face).entries()) {
     bySize(out, { face, level: 0, x: 0, y: 0 }, inside);
   }
-  return { ...out, leaves: joinedInTime(out.leaves) };
+  return { crowds: out.crowds, leaves: joinedInTime(out.leaves) };
 }
 
 /**
@@ -114,8 +125,73 @@ function bySize<Stay extends Cuttable>(out: Sharing<Stay>, tile: Tile, inside: r
     return;
   }
   const [own, finer] = parted(inside, (stay) => stay.level === tile.level);
-  if (own.length > 0) byLife(out, tile, cellRound(own), own);
+  if (own.length > 0) {
+    if (tile.level === out.coarsest) largestFirst(out, tile, cellRound(own), own.toSorted(bySizeAndPlace));
+    else byLife(out, tile, cellRound(own), own);
+  }
   for (const [quarter, rest] of quartersOf(tile, finer)) bySize(out, quarter, rest);
+}
+
+/**
+ * Shares out what is of any size, in order from the largest down. A page takes as many of the largest in a tile as it has
+ * room for. If what is left has room in one more, it gets that, and otherwise it goes on in the quarters of the tile.
+ */
+function largestFirst<Stay extends Cuttable>(
+  out: Sharing<Stay>,
+  tile: Tile,
+  cell: Cell,
+  inside: readonly Stay[],
+): void {
+  if (inside.length === 0) return;
+  const first = inside.slice(0, roomFor(inside));
+  if (first.length < inside.length && shareThere(first, cell) < THERE) {
+    const [before, after] = halvesOf(cell, inside);
+    largestFirst(out, tile, ...before);
+    largestFirst(out, tile, ...after);
+    return;
+  }
+  const rest = inside.slice(first.length);
+  if (tile.level === FINEST && !fits(rest)) {
+    out.crowds.push({ tile, cell, stays: inside });
+    return;
+  }
+  out.leaves.push(leafOf(tile, cell, first));
+  if (rest.length > 0 && fits(rest)) out.leaves.push(leafOf(tile, cell, rest));
+  else for (const [quarter, some] of quartersOf(tile, rest)) largestFirst(out, quarter, cell, some);
+}
+
+/** The larger one first. Two of one size have an order that does not hang on the recipes. */
+function bySizeAndPlace(one: Cuttable, other: Cuttable): number {
+  return (
+    stepOfSize(other.size) - stepOfSize(one.size) ||
+    one.across - other.across ||
+    one.up - other.up ||
+    Number(one.from - other.from) ||
+    Number(one.to - other.to)
+  );
+}
+
+/** How many of some stays, from the first on, one page has room for. It is one at least. */
+function roomFor(stays: readonly Cuttable[]): number {
+  let [low, high] = [1, Math.min(stays.length, STAYS_A_PAGE)];
+  while (low < high) {
+    const middle = Math.ceil((low + high) / 2);
+    if (fits(stays.slice(0, middle))) low = middle;
+    else high = middle - 1;
+  }
+  return low;
+}
+
+/** How much of some stays is there during a cell, as a share of them, on average over its dates. */
+function shareThere(stays: readonly Cuttable[], cell: Cell): number {
+  const end = endOf(cell);
+  let there = 0n;
+  for (const { from, to } of stays) {
+    there += cell.length;
+    if (from > cell.from) there -= from - cell.from;
+    if (to < end) there -= end - to;
+  }
+  return Number(there / BigInt(stays.length)) / Number(cell.length);
 }
 
 /** Shares out what is of like size, by how long it lasts, by date and by place. */
@@ -139,13 +215,9 @@ function byLife<Stay extends Cuttable>(
   }
   const half = cell.length / 2n;
   if (half >= leastOf(longest)) {
-    const middle = cell.from + half;
-    const [before, after] = [
-      inside.filter(({ from }) => from < middle),
-      inside.filter(({ to }) => to > middle),
-    ];
-    byLife(out, tile, { from: cell.from, length: half }, before);
-    byLife(out, tile, { from: middle, length: half }, after);
+    const [before, after] = halvesOf(cell, inside);
+    byLife(out, tile, ...before);
+    byLife(out, tile, ...after);
     return;
   }
   if (tile.level < FINEST) {
@@ -154,6 +226,19 @@ function byLife<Stay extends Cuttable>(
   }
   out.crowds.push({ tile, cell, stays: own });
   byLife(out, tile, cell, shorter);
+}
+
+/** The two halves of a cell, each with whoever is there during any of it. */
+function halvesOf<Stay extends Cuttable>(
+  { from: start, length }: Cell,
+  inside: readonly Stay[],
+): readonly [before: readonly [Cell, readonly Stay[]], after: readonly [Cell, readonly Stay[]]] {
+  const half = length / 2n;
+  const middle = start + half;
+  return [
+    [{ from: start, length: half }, inside.filter(({ from }) => from < middle)],
+    [{ from: middle, length: half }, inside.filter(({ to }) => to > middle)],
+  ];
 }
 
 function leafOf<Stay extends Cuttable>(tile: Tile, cell: Cell, stays: readonly Stay[]): Leaf<Stay> {
