@@ -107,29 +107,44 @@ export function crowdsOn(
   return [...byLevel.values()].sort((one, other) => one.level - other.level);
 }
 
-/** The houses of towns are kept under the finest tiles that are at least so wide, in metres, */
+/** The houses of towns are kept under the finest tiles that are at least so wide, in metres. */
 const TILE_OF_HOUSES = 250;
-/** and what stands for whole rows of them under tiles that are at least so wide. */
-const TILE_OF_ROWS = 1_000;
 /** A house counts as so many metres large, however large it is. So a wide picture does not ask for all houses of a city. */
-export const HOUSE_COUNTS = 9;
-/** A row of houses counts as so many. So all of a city shows its rows, in a picture that is just as wide as that. */
-export const ROW_COUNTS = 40;
-/** No part of a house lies further from its middle than this, in metres, and no part of a row. */
-const [REACH_OF_HOUSE, REACH_OF_ROW] = [40, 170] as const;
-
+const HOUSE_COUNTS = 6;
 /**
- * The levels that the houses of towns are kept under, or none where a globe has no towns. The coarser one has a solid for
- * each row of houses, and that stands for them until they are out.
+ * From further up solids stand for the houses: first for some in a row, then for some blocks, and at last for four times as
+ * many. Each of these is kept under tiles twice as wide as the one before, and counts as twice as large.
  */
+const TIMES_COARSER = [1, 2, 3] as const;
+/** No part of a house lies further from its middle than this, in metres, and no part of such a solid, by its number. */
+const REACH_OF_HOUSES = [40, 130, 170, 170] as const;
+/**
+ * A coarser solid begins to go before what it stands for is out in full, and is gone when that is. So it counts as if it
+ * stood for something so many times as large.
+ */
+const GOES_SOONER = 1.5;
+
+/** How large a house counts, or a solid that was made coarser so many times, in metres. */
+export function sizeOfHouses(coarser: number): number {
+  return HOUSE_COUNTS * 2 ** coarser;
+}
+
+/** The levels that the houses of towns are kept under, from the coarsest on, or none where a globe has no towns. */
 export function housesOnLevels(
   { towns }: Pick<TypicalGround, 'towns'>,
   radius: number,
 ): readonly TypicalSet[] {
   if (!towns) return [];
-  const rows = { largest: ROW_COUNTS, reach: REACH_OF_ROW, for: HOUSE_COUNTS };
-  return [
-    { level: levelOfWidth(radius, TILE_OF_ROWS), ...rows },
-    { level: levelOfWidth(radius, TILE_OF_HOUSES), largest: HOUSE_COUNTS, reach: REACH_OF_HOUSE },
-  ];
+  const levelOf = (coarser: number) => levelOfWidth(radius, TILE_OF_HOUSES * 2 ** coarser);
+  const solids = TIMES_COARSER.map((coarser): TypicalSet => {
+    const finer = sizeOfHouses(coarser - 1);
+    const largest = sizeOfHouses(coarser);
+    return { level: levelOf(coarser), largest, reach: REACH_OF_HOUSES[coarser], for: GOES_SOONER * finer };
+  });
+  return [...solids.reverse(), { level: levelOf(0), largest: sizeOfHouses(0), reach: REACH_OF_HOUSES[0] }];
+}
+
+/** How many times coarser than houses that is which stands in a tile: 0 where that is the houses themselves. */
+export function timesCoarser(radius: number, level: number): number {
+  return levelOfWidth(radius, TILE_OF_HOUSES) - level;
 }

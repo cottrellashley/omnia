@@ -8,7 +8,7 @@ import { lineOfRoof, solidOn } from '../../building/from-recipe.ts';
 import { bytesOf, UNSEEN } from '../../building/packed.ts';
 import { areaOf, planOf } from '../../building/polygon.ts';
 import { placedIn } from '../placed.ts';
-import { ROW_COUNTS } from '../sets.ts';
+import { sizeOfHouses } from '../sets.ts';
 import { type Shaped, shapeOf } from './houses.ts';
 import { type Block, middleOf, type PartOfQuarter, type Quarter, type TownLaid } from './plan.ts';
 import { housesOn, type Plot, type RowOfPlots, rowsOf } from './plots.ts';
@@ -27,42 +27,60 @@ import {
 import { type Days, type Suited, suitedIn, type Town, whenWithin } from './town.ts';
 
 /*
- * The houses of a town put together, a row of them as one solid. They stand for the houses in a picture in which one house
- * is too small to be seen.
+ * The houses of a town put together, some of them as one solid. They stand for the houses in a picture in which one house is
+ * too small to be seen: first for some houses in a row, then for some blocks, and from furthest up for four times as many.
  *
- * Nobody works out all houses of a city for that. A few plots of each row say what stands in it: how much of the row has a
- * roof, how deep and how high its houses are, and in which colours. The solids of a row have as much roof as all of its houses
+ * Nobody works out all houses of a city for that. A few plots say what stands in a part of a quarter: how much of it has a
+ * roof, how deep and how high its houses are, and in which colours. Its solids have as much roof as all of its houses
  * together, and each has the colours of one of them. So from further up a town is as dense and as light as from close by.
  */
 
 /**
- * One solid stands for the houses on so many square metres of plots. A tile of the level that they lie on is up to 1.5 square
- * kilometres large, and its page has room for 512. So a town that never grew large has smaller ones: as many as this for all
- * the ground that it ever reached, down to the least.
+ * The finest of them stand for the houses on so many square metres of plots. A tile of the level that they lie on is up to
+ * 0.37 square kilometres large, and its page has room for 512. A town that never grew large has smaller ones: as many as this
+ * for all the ground that it ever reached, down to the least.
  */
-const EACH_FOR = { most: 2_800, least: 700, inTown: 300 } as const;
+const EACH_FOR = { most: 700, least: 175, inTown: 1_200 } as const;
+/** So many of them lie beside each other in a part of a row that is looked at as one. */
+const TOGETHER = 4;
 /** Two rows whose backs lie nearer to each other than this, in metres, are one solid. */
 const YARD = 6;
-/** A row is looked at in so many places, and one with only a few plots at each of them. */
+/** What a solid stands for is looked at in so many places, and what has only a few plots at each of them. */
 const [LOOKS, FEW] = [3, 8] as const;
 
 /** The seeds of the order in which the rows of a strip are left out, where a page has no room for all, of their colours and of
  * their places. */
 const [LEFT_OUT, COLOURS, PLACES] = [41, 42, 43] as const;
 
-/** The rows of houses of a town whose middle lies in a tile, and which stand there at any time in some days. */
-export function* rowsOnTile(
+/**
+ * The solids that stand for the houses of a town, made coarser so many times. They are those whose middle lies in a tile, and
+ * which stand there at any time in some days.
+ */
+export function solidsOnTile(coarser: number) {
+  return (rules: TypicalTowns, laid: TownLaid, on: OnTile, under: UnderHouses, asked: Days) => {
+    return solidsOf(rules, laid, { on, under, asked, coarser });
+  };
+}
+
+interface ToStand {
+  readonly on: OnTile;
+  readonly under: UnderHouses;
+  readonly asked: Days;
+  readonly coarser: number;
+}
+
+function* solidsOf(
   rules: TypicalTowns,
   laid: TownLaid,
-  on: OnTile,
-  under: UnderHouses,
-  asked: Days,
+  { on, under, asked, coarser }: ToStand,
 ): Generator<HouseMade> {
   const { town } = laid;
   const [suited, styles] = [suitedIn(rules.houses, town.of), stylesOf(rules)];
-  const each = eachFor(town);
+  // What is made coarser once more goes twice as far to every side.
+  const each = eachFor(town) * 4 ** (coarser - 1);
   for (const quarter of laid.quartersIn(boxOf(town, on.tile, 0))) {
-    for (const strip of stripsOf(quarter, 2 * each)) {
+    const strips = coarser === 1 ? stripsOf(quarter, TOGETHER * each) : bandsOf(quarter, Math.sqrt(each));
+    for (const strip of strips) {
       const middle = middleOf(quarter, strip);
       const way = town.wayOf(middle);
       const at = on.inTile(way);
@@ -74,7 +92,7 @@ export function* rowsOnTile(
         const day = Math.min(to - 1, Math.max(from + 1, (asked.from + asked.to) / 2));
         const looked = rows.map((row) => lookedAt(row, { town, quarter, suited, styles, day }));
         for (const [nth, one] of partsOf(quarter, strip, looked, each).entries()) {
-          const made = asMade(one, quarter, { town, on, under });
+          const made = asMade(one, quarter, { town, on, under, coarser });
           if (made) yield { ...made, from, to, chance: thrown(seedIn(strip.seed, LEFT_OUT), nth) };
         }
       }
@@ -82,10 +100,11 @@ export function* rowsOnTile(
   }
 }
 
-/** Some blocks beside each other with the lanes between them. */
+/** Some blocks beside each other with the lanes between them, and in a band some behind each other too. */
 interface Strip extends PartOfQuarter {
   readonly seed: number;
   readonly blocks: readonly Block[];
+  readonly isBand: boolean;
 }
 
 function eachFor({ of: { grew } }: Town): number {
@@ -110,7 +129,8 @@ function* stripsOf({ blocks, long, wide }: Quarter, enough: number): Generator<S
   let area = 0;
   const strip = (): Strip => {
     const [first, last] = [own[0] as Block, own.at(-1) as Block];
-    return { seed: first.seed, blocks: own, along: [first.along[0], last.along[1]], across: first.across };
+    const along = [first.along[0], last.along[1]] as const;
+    return { seed: first.seed, blocks: own, along, across: first.across, isBand: false };
   };
   for (const block of blocks) {
     const isBeside = own[0]?.across[0] === block.across[0];
@@ -125,9 +145,44 @@ function* stripsOf({ blocks, long, wide }: Quarter, enough: number): Generator<S
   if (own.length > 0) yield strip();
 }
 
-/** The plots of a strip: those with their fronts on its first street, and then those on the other one, if it has two rows. */
-function rowsOfStrip(town: Town, quarter: Quarter, { blocks }: Strip): readonly (readonly RowOfPlots[])[] {
+/** Puts whole rows of blocks that lie behind each other together, until they go back about so many metres. */
+function* bandsOf(quarter: Quarter, enough: number): Generator<Strip> {
+  let own: Strip[] = [];
+  const band = (): Strip => {
+    const [first, last] = [own[0] as Strip, own.at(-1) as Strip];
+    const across = [first.across[0], last.across[1]] as const;
+    return { ...first, blocks: own.flatMap(({ blocks }) => blocks), across, isBand: true };
+  };
+  for (const row of stripsOf(quarter, Number.POSITIVE_INFINITY)) {
+    const [first] = own;
+    if (first) {
+      // The last row of a band may go over by half of itself. One beside the square is shorter, and lies by itself.
+      const deep = ((row.across[0] + row.across[1]) / 2 - first.across[0]) * quarter.wide;
+      if (deep > enough || !isAsLong(first, row)) {
+        yield band();
+        own = [];
+      }
+    }
+    own.push(row);
+  }
+  if (own.length > 0) yield band();
+}
+
+function isAsLong({ along: one }: Strip, { along: other }: Strip): boolean {
+  return one.every((end, at) => Math.abs(end - (other[at] as number)) < 1e-6);
+}
+
+/**
+ * The plots of a strip: those with their fronts on its first street, and then those on the other one, if it has two rows. A
+ * band has all of its plots in one.
+ */
+function rowsOfStrip(
+  town: Town,
+  quarter: Quarter,
+  { blocks, isBand }: Strip,
+): readonly (readonly RowOfPlots[])[] {
   const ofBlocks = blocks.map((block) => rowsOf(town, quarter, block));
+  if (isBand) return [ofBlocks.flat(2)].filter(({ length }) => length > 0);
   return [0, 1].map((nth) => ofBlocks.flatMap((rows) => rows[nth] ?? [])).filter(({ length }) => length > 0);
 }
 
@@ -216,7 +271,7 @@ interface Together extends PartOfQuarter {
 /** Cuts a strip into the parts that have a solid each, by what stands in its rows. */
 function partsOf(
   { long, wide }: Quarter,
-  { seed, along: [left, right], across: [low, high] }: Strip,
+  { seed, along: [left, right], across: [low, high], isBand }: Strip,
   looked: readonly (LookedAt | undefined)[],
   each: number,
 ): Together[] {
@@ -251,6 +306,11 @@ function partsOf(
     return Math.min(plots, isFree ? deep : roof / (built * length));
   };
   const [first, second] = looked;
+  if (isBand && first) {
+    const deep = Math.min(across, first.roof / (first.built * length));
+    put([first], (across - deep) / 2, deep, across);
+    return parts;
+  }
   if (first && second && !first.isFree && !second.isFree) {
     const built = Math.max(first.built, second.built);
     const deep = Math.min(across, (first.roof + second.roof) / (built * length));
@@ -277,7 +337,7 @@ const [EACH, MOST_CORNERS] = [35, 3] as const;
 function asMade(
   { along: [left, right], across: [low, high], height, street, dress }: Together,
   { placeOf, plan: { winds }, long }: Quarter,
-  { town, on, under }: { readonly town: Town; readonly on: OnTile; readonly under: UnderHouses },
+  { town, on, under, coarser }: Omit<ToStand, 'asked'> & { readonly town: Town },
 ): Omit<HouseMade, 'from' | 'to' | 'chance'> | undefined {
   const steps = winds === 0 ? 1 : Math.min(MOST_CORNERS, Math.ceil(((right - left) * long) / EACH));
   const side = (across: number) => {
@@ -304,7 +364,7 @@ function asMade(
   return {
     ...place,
     height: ground,
-    size: stepOfSize(ROW_COUNTS),
+    size: stepOfSize(sizeOfHouses(coarser)),
     own: dress,
     shape: bytesOf(solid, {
       walls: plan.outline.map((_, at) => {

@@ -1,6 +1,6 @@
 # Handing on: a typical town at any place and any date, with its streets and houses
 
-State of 29 December 2026, 07:25 UTC. For an agent or a person who has nothing but this repository. Read [AGENTS.md](../../AGENTS.md) first.
+State of 29 December 2026, 08:05 UTC. For an agent or a person who has nothing but this repository. Read [AGENTS.md](../../AGENTS.md) first.
 
 ## What the owner wants
 
@@ -13,7 +13,7 @@ The owner wants to go back to any age, stop at any place, and zoom in as in New 
 **It may not go into `main` before two things have happened:**
 
 1. Pull request 221 is in.
-2. The pack of all New York is at its release, or its key does not change. The towns split one function in `kit/templates/building/from-recipe.ts`, and all of that folder counts for the key. The key was the right one, 86cef1ff9fcc6638, when it was last worked out, at 07:22. A test of the packs, in `main` since pull request 214, says whether it still is.
+2. The pack of all New York is at its release, or its key does not change. The towns split one function in `kit/templates/building/from-recipe.ts`, and all of that folder counts for the key. The key was the right one, 86cef1ff9fcc6638, when it was last worked out, at 07:39. A test of the packs, in `main` since pull request 214, says whether it still is.
 
 ## How it works
 
@@ -23,7 +23,9 @@ Five steps, and each needs only what the step before gave. The files that are na
 2. **What a town looks like.** The record `typical towns`, in the recipe `typical-towns` beside `content/cosmos/typical.yaml`: 22 regions, 75 styles, 150 sorts of houses and 47 ways to lay out a town. Each house and each plan says in which years, regions, climates and sizes of town it suits. Its form is in the files `towns` and `suits` of the contract.
 3. **Which towns reach a piece of ground.** `townsInParts` in `near.ts` writes them into the text about a cell of 39 km. That text is part of the name of each page. It holds for 25 years at a time (`daysOfTowns` in `made.ts` of the contract), so the pages are not made anew each day.
 4. **The town itself**, worked out from numbers alone. `town.ts` says how far it reached by date. `plan.ts` lays out quarters and blocks. `plots.ts` cuts a block into plots and says which house stands on each, by date. `houses.ts` gives each its outline, yard, height and ridge. `shades.ts` lets sun and rain change its colours. `solids.ts` makes the walls and the roof.
-5. **The pages.** Level 13 (tiles of 1.2 km) has one solid for each row of houses (`blocks.ts`). Level 15 (305 m) has every house. Streets, pavements, yards and the square are covers (`streets.ts`), told anew at each level. The brain asks for all of these by itself, in its file `made-ground.ts`.
+5. **The pages.** Level 15 (tiles of 305 m) has every house. Over it lie three levels of solids that stand for houses (`blocks.ts`): level 14 for some in a row, level 13 for some blocks, and level 12 (2.4 km) for four times as many. `housesOnLevels` in `sets.ts` says how large each counts, and so from which width of the picture it is there. Streets, pavements, yards and the square are covers (`streets.ts`), told anew at each level. The brain asks for all of these by itself, in its file `made-ground.ts`.
+
+The ground under a town is the kind `town`, or `dry town` where it hardly rains. The record of the towns names both, in `ground` and `grounds`.
 
 A plot is built on once the town has come there. Then one house follows another. The days on which a house can make room for the next are fixed for each plot, so a date is looked up by going back a few of those days.
 
