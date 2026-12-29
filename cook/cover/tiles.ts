@@ -8,7 +8,13 @@ import type { MapKey } from '../../contract/parts.ts';
 import { NO_PLATE } from '../../contract/places.ts';
 import { type Outline, timesRound } from '../../contract/shapes.ts';
 import { type Direction, directionIn, TILE_PIXELS, type Tile } from '../../contract/tiles.ts';
-import { compareDates, type ExactDate, isDuring, type Stretch } from '../../contract/time/dates.ts';
+import {
+  compareDates,
+  type ExactDate,
+  isDuring,
+  nanosecondsInDigits,
+  type Stretch,
+} from '../../contract/time/dates.ts';
 import { type Notches, notchAt, shareGone } from '../../contract/time/notches.ts';
 import type { Directory } from '../directory/reader.ts';
 import { tilePagesOf } from '../directory/tiles.ts';
@@ -138,7 +144,7 @@ function truthAt({ lasts }: MapToCut, sheet: Sheet, level: number, entries: read
   const dates = all.filter((date, at) => at === 0 || compareDates(all[at - 1] as ExactDate, date) < 0);
   const known = new Map<string, Lay>();
   const at = (date: ExactDate) => {
-    const word = `${date.day} ${date.nanoseconds}`;
+    const word = `${date.day} ${nanosecondsInDigits(date)}`;
     const held = known.get(word);
     if (held) return held;
     const shown = shownBy(sheet, date, lasts.from);

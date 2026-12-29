@@ -1,4 +1,6 @@
+import { shown } from './checked.ts';
 import { type Reading, read } from './reading.ts';
+import { nanosecondsInDigits } from './time/dates.ts';
 import { type View, view } from './view.ts';
 
 /**
@@ -24,7 +26,7 @@ export function linkOf(view: View): string {
     ['kept', kept && `${inWords([kept.since])}@${kept.thing}`],
     ['picked', picked],
     ['width', inWords([width])],
-    ['date', inWords([date.day, date.nanoseconds])],
+    ['date', `${date.day},${nanosecondsInDigits(date)}`],
     ...layers.map((layer): [string, string] => ['layer', layer]),
     ...marks.map(({ thing, style }): [string, string] => ['mark', `${style}@${thing}`]),
   ];
@@ -48,9 +50,8 @@ export function readLink(link: string): Reading<View> {
   const isAway = turned !== undefined && further.length === 0;
   const [perspective, before] = [word('perspective'), word('before')].map(numberIn);
   const isMore = perspective !== undefined || before !== undefined;
-  const [day, nanoseconds, ...more] = numbers('date') ?? [];
-  const isDate = nanoseconds !== undefined && more.length === 0;
   const kept = word('kept');
+  const date = word('date');
   const reading = read(view, {
     release: word('release'),
     chosen: word('chosen'),
@@ -67,19 +68,31 @@ export function readLink(link: string): Reading<View> {
     kept: kept === undefined ? undefined : keptIn(kept),
     picked: word('picked'),
     width: numberIn(word('width')),
-    date: isDate ? { day, nanoseconds } : word('date'),
+    date: date && dateIn(date),
     layers: words.getAll('layer'),
     marks: words.getAll('mark').map((mark) => {
       const { thing, before: style } = atThing(mark);
       return { thing, style };
     }),
   });
-  if (twice.size === 0) return reading;
-  return {
-    faults: [...twice].map((field) => {
-      return { path: [field], said: `"${field}" is given twice here. Keep one of the two.` };
-    }),
-  };
+  if (twice.size > 0) {
+    return {
+      faults: [...twice].map((field) => {
+        return { path: [field], said: `"${field}" is given twice here. Keep one of the two.` };
+      }),
+    };
+  }
+  if (date && dateIn(date)) return reading;
+  const said = `"date" is ${shown(date)}. Give the day and the nanoseconds since its start, as in 0,43200000000000.`;
+  const others = reading.faults?.filter(({ path }) => path[0] !== 'date') ?? [];
+  return { faults: [...others, { path: ['date'], said }] };
+}
+
+/** What is finer than a nanosecond stands after a point, digit by digit. One decimal number could not hold it all. */
+function dateIn(word: string) {
+  const [, day, nanoseconds, finer] = /^([^,]+),([^,.]+)(?:\.(\d+))?$/.exec(word) ?? [];
+  if (nanoseconds === undefined) return undefined;
+  return { day: numberIn(day), nanoseconds: numberIn(nanoseconds), ...(finer !== undefined && { finer }) };
 }
 
 function keptIn(word: string) {

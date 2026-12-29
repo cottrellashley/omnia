@@ -8,7 +8,7 @@ import { thingIn } from './ground.ts';
 import { isInside } from './outlines.ts';
 import { carried } from './plates.ts';
 import { inDegrees, type Side } from './sides.ts';
-import { inOne } from './time.ts';
+import { inFinest } from './time.ts';
 
 /* What the maps of a body show at a place on its ground. */
 
@@ -42,7 +42,7 @@ export function outlinesAt(
   start: ExactDate,
   date: ExactDate,
 ): readonly MapShape[] {
-  const [now, dates] = [inOne(date), keys.map((key) => inOne(key.date?.date ?? start))];
+  const [now, dates] = [inFinest(date), keys.map((key) => inFinest(key.date?.date ?? start))];
   const at = dates.findLastIndex((from) => from <= now);
   const [key, next] = [keys[at], keys[at + 1]];
   const [from = 0n, to = 0n] = dates.slice(at, at + 2);

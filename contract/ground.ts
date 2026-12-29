@@ -25,7 +25,7 @@ import {
 import type { Terms } from './release.ts';
 import { compareDates } from './time/dates.ts';
 import type { DateWithDoubt } from './time/given.ts';
-import { type Life, life } from './time/life.ts';
+import { type Life, lifeOnGround } from './time/life.ts';
 
 /*
  * A piece of ground, as it is seen from close by: how high it lies, what covers it, and what is built on it.
@@ -141,7 +141,7 @@ const patch = andThen(list(offset, 3), (outline, given) => {
 export function groundShape(terms: Terms): Reader<GroundShape> {
   const lasting = {
     bends: optional(oneOf('smoothly', 'sharply'), 'sharply'),
-    life: optional(life(terms)),
+    life: optional(lifeOnGround(terms)),
     state: optional(name),
     sure: optional(sureness),
   };

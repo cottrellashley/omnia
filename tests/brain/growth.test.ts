@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import type { Grows, Growth } from '../../contract/growth.ts';
 import type { Id } from '../../contract/names.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import type { View } from '../../contract/view.ts';
@@ -11,6 +12,7 @@ import { furthestByShare, largestSize, sizeAt } from '../oracles/growth.ts';
 import { gone, middleIn, pictureOf, seenAt } from '../oracles/picture.ts';
 import { lengthOf, middleOf } from '../oracles/pin.ts';
 import { toNumber } from '../oracles/precise.ts';
+import { isBefore } from '../oracles/time.ts';
 import { subtract } from '../oracles/vectors.ts';
 import { filesOf, type TinyWorld, WORLDS, worldIn } from '../worlds/worlds.ts';
 import { blockOf, knownIn } from './known.ts';
@@ -54,7 +56,12 @@ evidence: [{ source: block:${name}/made-up, sure: made up }]
       root,
       'place: { share: [-0.3, 0.2, 0.1] }',
       'frame: { lean: { by: 40, toward: 70 } }',
-      reach('evenly', 'metres: 1e17', 'date: -1000000000, metres: 3e20', 'date: 500, metres: 3e12'),
+      reach(
+        'evenly',
+        'metres: 1e17, grows: by doubling',
+        'date: -1000000000, metres: 3e20',
+        'date: 500, metres: 3e12',
+      ),
     ),
     thing('edge', -7000000000, own('swarm'), 'place: { share: [0.6, 0, -0.8] }'),
     thing(
@@ -86,6 +93,12 @@ evidence: [{ source: block:${name}/made-up, sure: made up }]
   return worldIn([...filesOf(name), { path: 'growing.yaml', text }]);
 }
 
+/** How something goes on at a date to the next of its sizes. */
+function growsOn({ grows, sizes }: Growth, date: ExactDate): Grows | undefined {
+  const last = sizes.findLast((size) => size.date && !isBefore(date, size.date.date));
+  return (last ?? sizes[0])?.grows ?? grows;
+}
+
 describe.for(WORLDS)('tiny world %s with more that grows', { timeout: 60_000 }, (name) => {
   const world = growing(name);
   const known = knownIn(blockOf(world));
@@ -109,7 +122,7 @@ describe.for(WORLDS)('tiny world %s with more that grows', { timeout: 60_000 }, 
 
   test('everything is as large as the oracle says on any date, and lies where the oracle has it', () => {
     const lots = lotsOf(world, 61n);
-    const count = { evenly: 0, 'with its age': 0, 'in steps': 0, 'at a share': 0 };
+    const count = { evenly: 0, 'by doubling': 0, 'with its age': 0, 'in steps': 0, 'at a share': 0 };
     for (let at = 0; at < 1500; at += 1) {
       const view = plainView(lots, lots.oneOf(ours));
       const { date } = view;
@@ -122,8 +135,9 @@ describe.for(WORLDS)('tiny world %s with more that grows', { timeout: 60_000 }, 
         const off = Math.hypot(...at.map((share, on) => share - (exact[on] ?? 0)));
         expect(off, `${id} in ${words}`).toBeLessThan(HAIR + Math.hypot(...exact) * 1e-9);
         if (place && 'share' in place) count['at a share'] += 1;
-        if (!reach?.grows) continue;
-        count[reach.grows] += 1;
+        const grows = reach && growsOn(reach, date);
+        if (!grows) continue;
+        count[grows] += 1;
         const size = toNumber(sizeAt(world, id, date));
         expect((radius * width) / size, `${id} in ${words}`).toBeCloseTo(1, 12);
       }

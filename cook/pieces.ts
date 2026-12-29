@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { Id } from '../contract/names.ts';
 import type { MapKey, MapLayer, MapOnGlobe, Part } from '../contract/parts.ts';
+import { nanosecondsInDigits } from '../contract/time/dates.ts';
 import type { World } from '../contract/world.ts';
 import { type Block, blockOf, type MapInBlock } from './block.ts';
 
@@ -34,7 +35,7 @@ export function calledLayer(map: MapOnGlobe, { name }: MapLayer): string {
 }
 
 export function calledKey(map: MapOnGlobe, layer: MapLayer, { date }: MapKey): string {
-  const from = date ? `from day ${date.date.day} and ${date.date.nanoseconds} ns` : 'from the start';
+  const from = date ? `from day ${date.date.day} and ${nanosecondsInDigits(date.date)} ns` : 'from the start';
   return `${calledLayer(map, layer)}, ${from}`;
 }
 

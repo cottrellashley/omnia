@@ -63,7 +63,7 @@ part: ground
 of: block:good/house
 across: 100
 detail: 1
-heights: { apart: 60, rows: [[9, 9, 9], [9, 9, 9], [9, 9, 9]] } # says: In its middle this ground lies at 9.0 m, and "block:good/house" is placed at 0.5 m. Give that thing the "height" of its ground.
+heights: { apart: 60, rows: [[9, 9, 9], [9, 9, 9], [9, 9, 9]] } # says: In its middle this ground lies at 9.0 m, and "block:good/house" is placed at 0.5 m. Leave the "height" of that thing out, and it stands on its ground.
 evidence: [{ source: block:good/source, sure: made up }]
 
 ---
@@ -170,6 +170,43 @@ buildings: [{ style: hut, outline: [[0, 0], [9, 0], [0, 9]], height: 4, life: { 
 evidence: [{ source: block:good/source, sure: made up }]
 
 ---
+# What starts or ends on a ground in the middle of a nanosecond
+part: ground
+of: block:good/house
+across: 100
+detail: 1
+styles: [{ name: hut, walls: planks, roof: { shape: flat, look: tar } }]
+layers:
+  - name: floors
+    look: tiles
+    shapes:
+      - outline: [[0, 0], [9, 0], [0, 9]]
+        life:
+          start: "1310-01-01 00:00:00.0000000005" # says: What is on a ground starts and ends on a whole nanosecond. Write no more than nine digits after the point of the seconds.
+          end: "1390-01-01 00:00:00.123456789"
+buildings:
+  - style: hut
+    outline: [[0, 0], [9, 0], [0, 9]]
+    height: 4
+    life:
+      start: 1310
+      end: "1390-01-01 00:00:00.1234567891" # says: What is on a ground starts and ends on a whole nanosecond. Write no more than nine digits after the point of the seconds.
+crowds:
+  - name: posts
+    look: posts
+    life:
+      start: "1310-01-01 00:00:00.0000000005" # says: What is on a ground starts and ends on a whole nanosecond. Write no more than nine digits after the point of the seconds.
+    groups: [{ stand: [[1, 1, 1, 1]] }]
+  - name: poles
+    look: posts
+    there:
+      - { date: 1310, share: 0 }
+      - date: "1390-01-01 00:00:00.0000000005" # says: What is on a ground starts and ends on a whole nanosecond. Write no more than nine digits after the point of the seconds.
+        share: 1
+    groups: [{ stand: [[1, 1, 1, 1]] }]
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
 # A building that is older than the ground it stands on
 part: ground
 of: block:good/house
@@ -180,12 +217,12 @@ buildings: [{ style: hut, outline: [[0, 0], [9, 0], [0, 9]], height: 4, life: { 
 evidence: [{ source: block:good/source, sure: made up }]
 
 ---
-# A well on a town that lies higher, whose author has left the height out
+# A well on a town that lies higher, whose author gives it the height of the ball
 thing: block:bad/x
 names: [{ name: X, language: en }]
 life: { start: 1200 }
 parent: block:good/town
-place: { ground: [3.001, 3.001], plate: east } # says: The ground of "block:good/town" lies 1.4 m above the ball here. This is placed at 0 m, and so 1.4 m under it. A height counts from the ball, so give this "height: 1.4".
+place: { ground: [3.001, 3.001], height: 0, plate: east } # says: The ground of "block:good/town" lies 1.4 m above the ball here. This is placed at 0 m, and so 1.4 m under it. A height counts from the ball, so give this "height: 1.4". Or leave the height out, and it stands on the ground.
 rank: 1
 evidence: [{ source: block:good/source, sure: made up }]
 
@@ -195,7 +232,7 @@ thing: block:bad/x
 names: [{ name: X, language: en }]
 life: { start: 1200 }
 parent: block:good/ball
-place: { ground: [3, 3], height: 7, plate: east } # says: The ground of "block:good/town" lies 0.5 m above the ball here. This is placed at 7 m, and so 6.5 m over it. A height counts from the ball, so give this "height: 0.5".
+place: { ground: [3, 3], height: 7, plate: east } # says: The ground of "block:good/town" lies 0.5 m above the ball here. This is placed at 7 m, and so 6.5 m over it. A height counts from the ball, so give this "height: 0.5". Or leave the height out, and it stands on the ground.
 rank: 1
 evidence: [{ source: block:good/source, sure: made up }]
 
@@ -458,4 +495,41 @@ crowds:
     groups:
       - { stand: [[1, 2, 9, 7]], life: { start: 1310, end: 1320 } }
       - { stand: [[1, 2, 9, 7]], life: { start: 1200, end: 1350 } } # says: This starts before the ground that it lies on, which starts on 1300-07-02 12:00:00. Correct one of the two dates.
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# A crowd with one share, which never changes
+part: ground
+of: block:good/house
+across: 100
+detail: 1
+crowds:
+  - name: trees
+    look: broadleaf
+    there: [{ share: 0.5 }] # says: One share alone never changes. Give two or more, each with its date, or leave this out.
+    groups: [{ stand: [[1, 2, 9, 7]] }]
+evidence: [{ source: block:good/source, sure: made up }]
+
+---
+# Shares of a crowd from before it was there, and shares of some of it from after they were gone
+part: ground
+of: block:good/house
+life: { start: 1300, end: 1400 }
+across: 100
+detail: 1
+crowds:
+  - name: trees
+    look: broadleaf
+    there:
+      - { date: 1200, share: 0 } # says: This counts for nothing: this crowd starts on 1300-07-02 12:00:00, and by then the next one has taken over. Correct the dates, or take this out.
+      - { date: 1250, share: 0.5 }
+      - { date: 1350, share: 1 }
+    groups:
+      - { stand: [[1, 2, 9, 7]] }
+      - stand: [[1, 2, 9, 7]]
+        life: { start: 1310, end: 1320 }
+        there:
+          - { share: 0.2 }
+          - { date: 1330, share: 0.7 }
+          - { date: 1360, share: 1 } # says: This counts for nothing: this group ends on 1320-07-02 00:00:00, and this comes later. Correct the dates, or take this out.
 evidence: [{ source: block:good/source, sure: made up }]

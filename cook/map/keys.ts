@@ -5,11 +5,13 @@ import type { Outline } from '../../contract/shapes.ts';
 import {
   addSpan,
   compareDates,
+  compareSpans,
   type ExactDate,
+  inSteps,
+  type Span,
   type Stretch,
   spanBetween,
-  spanOf,
-  toNanoseconds,
+  spanOfSteps,
 } from '../../contract/time/dates.ts';
 import type { Life } from '../../contract/time/life.ts';
 import type { LayerInBlock } from '../block.ts';
@@ -78,14 +80,15 @@ interface Given extends Pick<Key, 'from' | 'given'> {
 }
 
 /**
- * The keys from one of the recipe's up to the next, in equal steps of the way. Each lies on a whole nanosecond, and shows
- * how far the way is by then. That differs from its even step only where the whole way is a matter of milliseconds.
+ * The keys from one of the recipe's up to the next, in equal steps of the way. Each shows how far the way is at its date.
+ * That differs from its even step only where a step is rounded to the nanosecond, and the whole way is a matter of
+ * milliseconds.
  */
 function keysBetween(key: Given, next: Given, steps: number): Key[] {
-  const way = toNanoseconds(spanBetween(key.from, next.from));
+  const way = inSteps(spanBetween(key.from, next.from));
   const all = Array.from({ length: steps }, (_, step): Key => {
-    const after = spanOf(way * BigInt(stepsGone(step, steps)), BigInt(WHOLE_WAY));
-    const gone = Number(toNanoseconds(after) * BigInt(WHOLE_WAY)) / Number(way);
+    const after = spanOfSteps(way * BigInt(stepsGone(step, steps)), BigInt(WHOLE_WAY));
+    const gone = Number(inSteps(after) * BigInt(WHOLE_WAY)) / Number(way);
     return {
       from: addSpan(key.from, after),
       given: key.given,
@@ -93,7 +96,7 @@ function keysBetween(key: Given, next: Given, steps: number): Key[] {
       blends: true,
     };
   });
-  // Two keys that are fewer nanoseconds apart than there are steps between them get some steps on one date.
+  // Where the finest steps of time between two keys are fewer than the steps of the way, some of these get one date.
   return all.filter(({ from }, at) => compareDates(from, (all[at + 1] ?? next).from) < 0);
 }
 
@@ -138,8 +141,11 @@ export function levelsInTime(keys: readonly Pick<Key, 'from' | 'blends'>[], end:
   for (let kept = [...(levels[0] as Kept[])]; kept.length > 1; ) {
     const dateOf = (place: number) => keys[kept[place]?.at ?? -1]?.from ?? end;
     for (const half = Math.ceil(kept.length / 2); kept.length > half; ) {
-      const times = kept.slice(1).map((_, at) => toNanoseconds(spanBetween(dateOf(at), dateOf(at + 2))));
-      const shortest = times.reduce((least, time, at) => (time < (times[least] as bigint) ? at : least), 0);
+      const times = kept.slice(1).map((_, at) => spanBetween(dateOf(at), dateOf(at + 2)));
+      const shortest = times.reduce(
+        (least, time, at) => (compareSpans(time, times[least] as Span) < 0 ? at : least),
+        0,
+      );
       const [before, gone] = [kept[shortest], kept[shortest + 1]] as [Kept, Kept];
       // One key goes over into another that lies further on only if all between them did so in their turn.
       kept.splice(shortest, 2, { at: before.at, blends: before.blends && gone.blends });

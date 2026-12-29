@@ -1,5 +1,5 @@
 import type { Reader } from '../reading.ts';
-import { compareSpans, type Span, spanOf, toNanoseconds } from './dates.ts';
+import { compareSpans, inSteps, type Span, spanOfSteps } from './dates.ts';
 
 /** How much of the block's time passes in one second of watching. A still has none, and a pace can run back. */
 export type Pace = Span;
@@ -39,5 +39,5 @@ export function timeCovered(pace: Pace, picturesASecond: number, pictures = 1): 
       `There are ${picturesASecond} pictures a second. Give a whole number, and at least 1.`,
     );
   }
-  return spanOf(toNanoseconds(pace) * BigInt(pictures), BigInt(picturesASecond));
+  return spanOfSteps(inSteps(pace) * BigInt(pictures), BigInt(picturesASecond));
 }
