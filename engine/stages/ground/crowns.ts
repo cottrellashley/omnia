@@ -6,26 +6,40 @@ import { buildShader } from '../../gpu/shaders.ts';
 /** Each group of the shader works out a block of so many pixels in each direction. */
 const BLOCK = 8;
 
-/** What the kit lays down of a leaf that shows, in bytes. */
-const BYTES_A_LEAF = 16;
+/** What the kit lays down of a leaf that shows, and of a piece of wood, in bytes. */
+const [BYTES_A_LEAF, BYTES_A_STRIP] = [16, 24];
+/** `grow` in `crowns.wgsl` works out so many strips at a time. */
+const GROUP = 64;
+
+const MOST = { operation: 'max', srcFactor: 'one', dstFactor: 'one' } as const;
 
 /** The pictures of the crowns of trees, each with its smaller copies. `crowns.wgsl` says what stands in a pixel. */
 export interface Crowns {
   /** Which way each leaf faces, how deep it lies, and how much of a pixel the crown covers. */
   readonly leaves: GPUTextureView;
-  /** How light it is, and how much of the sky it sees. */
+  /** How light it is, how much of the sky it sees and how late it falls, and what bare wood covers without the leaves. */
   readonly skins: GPUTextureView;
   /** The leaves of each crown that show from outside, for whoever draws them one by one. */
   readonly shown: GPUBufferBinding;
+  /** All the wood of each crown, for whoever draws it piece by piece. */
+  readonly wood: GPUBufferBinding;
 }
 
 /** Paints them on the chip. */
 export async function paintCrowns(chip: Chip): Promise<Crowns> {
   const { device } = chip;
-  const { file, code, many, side, copies, strips, shown: room } = CROWNS;
+  const { file, code, many, side, copies, strips, wood: allWood, pieces, branches, shows } = CROWNS;
+  const { shown: room } = CROWNS;
   const module = await buildShader(chip, file, code, LEAVES);
   const format = 'rgba8unorm';
-  const [paint, halve, keep] = await Promise.all([
+  const work = (label: string, entryPoint: string, constants: Record<string, number> = {}) => {
+    return device.createComputePipelineAsync({
+      label,
+      layout: 'auto',
+      compute: { module, entryPoint, constants },
+    });
+  };
+  const [paint, halve, keep, grow, ...paintsWood] = await Promise.all([
     device.createRenderPipelineAsync({
       label: 'crowns',
       layout: 'auto',
@@ -34,15 +48,22 @@ export async function paintCrowns(chip: Chip): Promise<Crowns> {
       primitive: { topology: 'triangle-strip' },
       depthStencil: { format: DEPTH_FORMAT, depthCompare: 'greater', depthWriteEnabled: true },
     }),
-    device.createComputePipelineAsync({
-      label: 'smaller crowns',
-      layout: 'auto',
-      compute: { module, entryPoint: 'halve' },
-    }),
-    device.createComputePipelineAsync({
-      label: 'leaves that show',
-      layout: 'auto',
-      compute: { module, entryPoint: 'keep', constants: { SHOWN: room } },
+    work('smaller crowns', 'halve'),
+    work('leaves that show', 'keep', { SHOWN: room }),
+    work('the wood of crowns', 'grow'),
+    ...shows.map((_, copy) => {
+      return device.createRenderPipelineAsync({
+        label: 'bare crowns',
+        layout: 'auto',
+        vertex: { module, entryPoint: 'wood', constants: { PIXELS: side / 2 ** copy } },
+        fragment: {
+          module,
+          entryPoint: 'lay_wood',
+          // Where two twigs cross, the one that covers more counts.
+          targets: [{ format, blend: { color: MOST, alpha: MOST }, writeMask: GPUColorWrite.ALPHA }],
+        },
+        primitive: { topology: 'triangle-strip' },
+      });
     }),
   ]);
   const sheets = ['leaves of crowns', 'skins of crowns'].map((name) => {
@@ -51,6 +72,11 @@ export async function paintCrowns(chip: Chip): Promise<Crowns> {
   const shown = makeBufferPool(chip, 'leaves that show', {
     slots: 1,
     bytes: many * room * BYTES_A_LEAF,
+    usage: GPUBufferUsage.STORAGE,
+  }).at(0);
+  const wood = makeBufferPool(chip, 'the wood of crowns', {
+    slots: 1,
+    bytes: many * allWood * BYTES_A_STRIP,
     usage: GPUBufferUsage.STORAGE,
   }).at(0);
   const depths = makeInnerPicture(chip, 'how deep the leaves lie', {
@@ -100,9 +126,32 @@ export async function paintCrowns(chip: Chip): Promise<Crowns> {
   pass.setPipeline(keep);
   pass.setBindGroup(0, device.createBindGroup({ layout: keep.getBindGroupLayout(0), entries: lists }));
   pass.dispatchWorkgroups(many);
+  pass.setPipeline(grow);
+  const own = [{ binding: 0, resource: wood }];
+  pass.setBindGroup(0, device.createBindGroup({ layout: grow.getBindGroupLayout(0), entries: own }));
+  pass.dispatchWorkgroups(Math.ceil(allWood / GROUP), many);
   pass.end();
+  // The wood comes last, because the smaller copies are made from the larger ones and would thin it out.
+  for (const [copy, [ofBranches, ofTwigs]] of shows.entries()) {
+    for (let layer = 0; layer < many; layer += 1) {
+      const view = (sheets[1] as GPUTexture).createView({
+        dimension: '2d',
+        baseArrayLayer: layer,
+        arrayLayerCount: 1,
+        baseMipLevel: copy,
+        mipLevelCount: 1,
+      });
+      const bare = encoder.beginRenderPass({
+        colorAttachments: [{ view, loadOp: 'load', storeOp: 'store' }],
+      });
+      bare.setPipeline(paintsWood[copy] as GPURenderPipeline);
+      bare.draw(2 * (pieces + 1), ofBranches, 0, layer * allWood);
+      bare.draw(2 * (pieces + 1), ofTwigs, 0, layer * allWood + branches);
+      bare.end();
+    }
+  }
   device.queue.submit([encoder.finish()]);
   giveBackPicture(chip, depths);
   const [leaves, skins] = sheets.map((sheet) => sheet.createView({ dimension: '2d-array' }));
-  return { leaves: leaves as GPUTextureView, skins: skins as GPUTextureView, shown };
+  return { leaves: leaves as GPUTextureView, skins: skins as GPUTextureView, shown, wood };
 }

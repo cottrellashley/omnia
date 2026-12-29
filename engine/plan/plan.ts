@@ -458,8 +458,22 @@ export interface StaysSeen {
    * time runs, whatever would come and go before anybody has seen it is summed up in the ground.
    */
   readonly shortest: number;
+  /** What the year does there to all that grows. Without it, everything stands as it does at its best. */
+  readonly year?: YearSeen;
   /** The pages that are held, each once. */
   readonly pages: readonly StaysPageSeen[];
+}
+
+/** What the year does at a date to whatever grows on a ground. Each is a share from 0 to 1. */
+export interface YearSeen {
+  /** How many of its leaves a tree has that lets them fall. */
+  readonly leaves: number;
+  /** How far they have turned yellow, red or brown. */
+  readonly turned: number;
+  /** How young they are. New leaves are lighter, and more yellow. */
+  readonly young: number;
+  /** How far grass has withered. */
+  readonly withered: number;
 }
 
 /** A page with some of what stands on the ground, by its place and by the date. */

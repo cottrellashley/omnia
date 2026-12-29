@@ -7,8 +7,16 @@
 // So many clumps a crown has, and so many leaves each of them.
 const CLUMPS = 112u;
 const LEAVES = 240u;
-// So many branches lead from the stem into the crown, and show where the leaves are thin.
+// So many limbs lead from the stem into the crown, and show where the leaves are thin. Each other clump has a branch that
+// leaves one of them. So many twigs grow out of each branch, and so many shoots out of each twig.
 const BRANCHES = 14u;
+const TWIGS = 6u;
+const SHOOTS = 3u;
+// All the wood of a crown, the greatest first: the limbs, the other branches, one twig in every clump, the next in every
+// clump, and so on. So the first of them alone are a whole tree that has fewer twigs.
+const WOOD = CLUMPS * (1 + TWIGS * (1 + SHOOTS));
+// A strip bends, so it is drawn in so many straight pieces, one after the other.
+const PIECES = 4u;
 // Half as long and half as wide as a leaf is.
 const LEAF = vec2f(0.021, 0.013);
 // The last of the crowns run to a point, as firs do.
@@ -35,6 +43,8 @@ struct Clump {
   middle: vec3f,
   size: f32,
   light: f32,
+  // How early in autumn its leaves fall, from 0 to 1.
+  early: f32,
 }
 
 fn clump_of(crown: u32, clump: u32, form: Form) -> Clump {
@@ -46,13 +56,13 @@ fn clump_of(crown: u32, clump: u32, form: Form) -> Clump {
     let down = sqrt(dice.z);
     let turn = 6.2831853 * more.x;
     let far = 0.62 * down * mix(0.55, 1.0, more.y);
-    return Clump(vec3f(far * cos(turn), far * sin(turn), 1.0 - 1.75 * down), mix(0.07, 0.17, down), more.z);
+    return Clump(vec3f(far * cos(turn), far * sin(turn), 1.0 - 1.75 * down), mix(0.07, 0.17, down), more.z, 0);
   }
   // There is little under a crown, and much on top.
   way.z = abs(way.z) * 1.15 - 0.45;
   let lobe = 1 + 0.2 * sin(form.lobes.x * atan2(way.y, way.x) + form.lobes.y);
   let far = mix(0.4, 0.86, dice.z) * lobe;
-  return Clump(way * far * form.wide, mix(0.11, 0.25, more.x) * (1.15 - 0.35 * far), more.y);
+  return Clump(way * far * form.wide, mix(0.11, 0.25, more.x) * (1.15 - 0.35 * far), more.y, more.z);
 }
 
 struct Leaf {
@@ -64,6 +74,8 @@ struct Leaf {
   // How light it is beside the other leaves, and how much of the sky it sees.
   light: f32,
   open: f32,
+  // Which share of the leaves of its crown falls before it does. Those of one clump fall at about the same time.
+  falls: f32,
 }
 
 // One of the leaves of a crown. The first LEAVES of them are in the first clump, and so on.
@@ -82,11 +94,135 @@ fn leaf_of(crown: u32, which: u32, form: Form) -> Leaf {
   // A leaf looks out of its clump and out of the crown, a little up, and each a little its own way.
   let faces = 0.42 * out_of_clump + 0.38 * place / max(length(place), 0.001) + 0.4 * (2 * more - 1) + vec3f(0, 0, 0.12);
   let open = clamp((deep - 0.3) / 0.62, 0, 1) * clamp(0.62 + 0.38 * own_place.z, 0.2, 1);
-  return Leaf(place, faces, last.x * 6.2831853, mix(0.74, 1.22, grown.light) * mix(0.66, 1.34, last.y), open);
+  let light = mix(0.74, 1.22, grown.light) * mix(0.66, 1.34, last.y);
+  return Leaf(place, faces, last.x * 6.2831853, light, open, mix(1 - grown.early, last.z, 0.45));
 }
 
-// Where every branch leaves the stem. Each leads to the middle of one of the clumps.
-const FORK = vec3f(0, 0, -0.95);
+// A piece of the wood of a crown: a strip that bends, and gets thinner.
+struct Strip {
+  starts: vec3f,
+  // It heads for this place first, and comes to its end from there.
+  bends: vec3f,
+  ends: vec3f,
+  // Half as wide as it is where it starts and where it ends.
+  wide: vec2f,
+}
+
+// Where a strip is after so much of its way, from 0 to 1.
+fn along(strip: Strip, share: f32) -> vec3f {
+  return mix(mix(strip.starts, strip.bends, share), mix(strip.bends, strip.ends, share), share);
+}
+
+// Which way it goes there. The length of that is not 1.
+fn heads(strip: Strip, share: f32) -> vec3f {
+  return mix(strip.bends - strip.starts, strip.ends - strip.bends, share);
+}
+
+fn strip_of(crown: u32, which: u32, form: Form) -> Strip {
+  if which < CLUMPS { return branch_to(crown, which, form); }
+  let twig = which - CLUMPS;
+  if twig < CLUMPS * TWIGS { return twig_of(crown, twig, form); }
+  return shoot_of(crown, twig - CLUMPS * TWIGS, form);
+}
+
+// The branch that ends in the middle of a clump.
+fn branch_to(crown: u32, clump: u32, form: Form) -> Strip {
+  let ends = clump_of(crown, clump, form).middle;
+  if clump < BRANCHES { return limb_to(ends); }
+  // It leaves the limb that comes nearest, a little before the place where that is so.
+  var parent = limb_to(ends);
+  var leaves_at = 0.0;
+  var nearest = 1000.0;
+  for (var limb = 0u; limb < BRANCHES; limb += 1) {
+    let other = limb_to(clump_of(crown, limb, form).middle);
+    let way = other.ends - other.starts;
+    let share = saturate(dot(ends - other.starts, way) / dot(way, way));
+    let far = distance(ends, along(other, share));
+    if far < nearest {
+      nearest = far;
+      leaves_at = clamp(share - 0.6 * far, 0.12, 0.95);
+      parent = other;
+    }
+  }
+  let starts = along(parent, leaves_at);
+  return Strip(starts, turns(starts, heads(parent, leaves_at), ends), ends, vec2f(0.0105, 0.0038));
+}
+
+// A limb leaves the stem the higher, the higher it leads. It goes up first, and then out.
+fn limb_to(ends: vec3f) -> Strip {
+  let starts = vec3f(0, 0, mix(-0.95, -0.3, saturate(0.75 * ends.z + 0.4)));
+  let bends = mix(starts, ends, vec3f(0.36, 0.36, 0.58));
+  return Strip(starts, bends, ends, vec2f(0.027, 0.0085));
+}
+
+// Each twig ends where one of the leaves is.
+fn twig_of(crown: u32, which: u32, form: Form) -> Strip {
+  let clump = which % CLUMPS;
+  let branch = branch_to(crown, clump, form);
+  let ends = leaf_of(crown, clump * LEAVES + (which / CLUMPS) * (LEAVES / TWIGS), form).place;
+  let leaves_at = mix(0.45, 1.0, strewn(vec3u(crown, which, 41)).x);
+  let starts = along(branch, leaves_at);
+  return Strip(starts, turns(starts, heads(branch, leaves_at), ends), ends, vec2f(0.0036, 0.0016));
+}
+
+// A shoot leaves its twig to one side.
+fn shoot_of(crown: u32, which: u32, form: Form) -> Strip {
+  let twig = twig_of(crown, which % (CLUMPS * TWIGS), form);
+  let dice = strewn(vec3u(crown, which, 42));
+  let leaves_at = (f32(which / (CLUMPS * TWIGS)) + 0.4 + 0.6 * dice.z) / f32(SHOOTS);
+  let starts = along(twig, leaves_at);
+  let ahead = heads(twig, leaves_at);
+  let long = 0.42 * length(twig.ends - twig.starts) * (1.15 - 0.5 * leaves_at);
+  let ends = starts + long * normalize(normalize(ahead) + 0.85 * around(dice.xy));
+  return Strip(starts, turns(starts, ahead, ends), ends, vec2f(0.0018, 0.0009));
+}
+
+// Where a strip heads first that leaves another one: half along that, and half toward its own end.
+fn turns(starts: vec3f, ahead: vec3f, ends: vec3f) -> vec3f {
+  let way = ends - starts;
+  return starts + 0.25 * way + 0.25 * length(way) * normalize(ahead);
+}
+
+// A strip as the eye sees it, in 24 bytes: its three places, and then how wide it is.
+struct ToldStrip {
+  places: array<u32, 5>,
+  wide: u32,
+}
+
+fn told_strip(strip: Strip) -> ToldStrip {
+  let starts = in_steps(as_seen(strip.starts));
+  let bends = in_steps(as_seen(strip.bends));
+  let ends = in_steps(as_seen(strip.ends));
+  return ToldStrip(
+    array<u32, 5>(
+      starts.x | (starts.y << 16),
+      starts.z | (bends.x << 16),
+      bends.y | (bends.z << 16),
+      ends.x | (ends.y << 16),
+      ends.z,
+    ),
+    pack2x16unorm(strip.wide * 16),
+  );
+}
+
+fn strip_told(told: ToldStrip) -> Strip {
+  let places = told.places;
+  return Strip(
+    from_steps(vec3u(places[0], places[0] >> 16, places[1])),
+    from_steps(vec3u(places[1] >> 16, places[2], places[2] >> 16)),
+    from_steps(vec3u(places[3], places[3] >> 16, places[4])),
+    unpack2x16unorm(told.wide) / 16,
+  );
+}
+
+// A place in steps of 16 bits for each of its numbers, from -2 to 2.
+fn in_steps(place: vec3f) -> vec3u {
+  return vec3u(vec3i(round(clamp(place, vec3f(-1.99), vec3f(1.99)) * 16384))) & vec3u(0xffff);
+}
+
+fn from_steps(steps: vec3u) -> vec3f {
+  return vec3f(vec3i(steps << vec3u(16)) >> vec3u(16)) / 16384;
+}
 
 // From right, ahead and up to right, up in the picture, and toward the eye, which looks down at 45 degrees.
 fn as_seen(way: vec3f) -> vec3f {

@@ -60,7 +60,7 @@ export async function buildTrees(
     ),
     buildShader(chip, `${ground}/tree-shade.wgsl`, treeShadeCode, SHADE, LIVES, CROWDS, TREES, LEAVES),
   ]);
-  const leaves = await buildLeaves(chip, sight, crowns.shown, lists);
+  const leaves = await buildLeaves(chip, sight, crowns, lists);
   const topology = 'triangle-strip';
   const drawing = { format: DEPTH_FORMAT, depthCompare: 'greater', depthWriteEnabled: true } as const;
   const targets = FILLED_FORMATS.map((format) => ({ format }));
@@ -117,7 +117,7 @@ export async function buildTrees(
   };
   const reads: { crown?: OnShelves } & Readonly<Record<'stem' | 'casts' | 'stemCasts', OnShelves>> = {
     stem: reading(stem, sight, []),
-    casts: reading(casts, shade, [crowns.leaves]),
+    casts: reading(casts, shade, [crowns.leaves, crowns.skins]),
     stemCasts: reading(stemCasts, shade, []),
   };
   let drawn: readonly Drawn[] = [];

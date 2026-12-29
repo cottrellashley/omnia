@@ -18,6 +18,7 @@ import { makeBufferPool } from '../../gpu/pools.ts';
 import { buildShader } from '../../gpu/shaders.ts';
 import closeCode from './close.wgsl?raw';
 import type { CrowdLists, Drawn } from './crowds.ts';
+import type { Crowns } from './crowns.ts';
 import { SHELVES } from './faces.ts';
 import type { CoverPictures } from './land.ts';
 import leavesCode from './leaves.wgsl?raw';
@@ -47,14 +48,11 @@ const [GROUP, MOST_GROUPS] = [64, 4096];
 const [BYTES_A_TREE, BYTES_A_DRAW] = [64, 16];
 /** The corners of the two triangles that a leaf is cut out of. */
 const CORNERS = 6;
-/** So many branches a crown has. `leaves.wgsl` in the kit has the same number. */
-const BRANCHES = 14;
-
-/** `shown` holds the leaves of each crown that show from outside. */
+/** `shown` holds the leaves of each crown that show from outside, and `wood` all its wood. */
 export async function buildLeaves(
   chip: Chip,
   sight: GPUBufferBinding,
-  shown: GPUBufferBinding,
+  { shown, wood }: Pick<Crowns, 'shown' | 'wood'>,
   { constants, onShelves }: CrowdLists,
 ): Promise<LeavesStage> {
   const { device } = chip;
@@ -114,7 +112,7 @@ export async function buildLeaves(
   let readsOnShelves: ReturnType<CrowdLists['onShelves']> | undefined;
   const reads = {
     leaf: reading(leaf, sight, close.at(0), shown),
-    branch: reading(branch, sight, close.at(0)),
+    branch: reading(branch, sight, close.at(0), wood),
   };
 
   const told = new Uint32Array(2 * MOST_GROUPS);
@@ -147,7 +145,7 @@ export async function buildLeaves(
       });
       readsOnShelves?.();
       if (turns.length === 0) return;
-      draws.write(0, Uint32Array.of(CORNERS * CROWNS.shown, 0, 0, 0, CORNERS * BRANCHES, 0, 0, 0));
+      draws.write(0, Uint32Array.of(CORNERS * CROWNS.shown, 0, 0, 0, CORNERS * CROWNS.pieces * CROWNS.wood, 0, 0, 0));
     },
     draw(pass) {
       if (turns.length === 0) return;

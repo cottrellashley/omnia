@@ -43,6 +43,8 @@ struct CloseTree {
   out: f32,
   // How much of the light of the lamps falls on the ground round its stem.
   lamps: f32,
+  // How many of its leaves have fallen, or are still to come out, from 0 to 1.
+  gone: f32,
 }
 
 // How much of that light reaches a leaf, which lies so high in its crown, from -1 to 1. The lamps of a street hang lower than
@@ -70,10 +72,70 @@ fn picture_of(tree: Tree) -> u32 {
 }
 
 const BARK = vec3f(0.085, 0.068, 0.052);
+// Thin twigs are a little greyer than the bark of a stem.
+const TWIG = vec3f(0.084, 0.072, 0.061);
 const LEAF_GREEN = vec3f(0.072, 0.102, 0.034);
+// New leaves are thin, and the light comes through them.
+const YOUNG_GREEN = vec3f(0.128, 0.168, 0.036);
+// What a leaf turns to in autumn.
+const YELLOW = vec3f(0.34, 0.235, 0.038);
+const ORANGE = vec3f(0.29, 0.125, 0.024);
+const RED = vec3f(0.19, 0.046, 0.026);
+const BROWN = vec3f(0.155, 0.092, 0.042);
 
-// One tree is lighter than another, and one is a little warmer.
-fn colour_of(tree: Tree) -> vec3f {
+// What a tree is like at the date of the picture.
+struct InYear {
+  // How many of its leaves have fallen, or are still to come out, from 0 to 1.
+  gone: f32,
+  // The colour of those that it has.
+  colour: vec3f,
+}
+
+// One tree is ahead of another in autumn and behind it in spring, by so much of the time that it takes all of them.
+const APART = 0.7;
+
+fn in_year(tree: Tree, page: StaysPage) -> InYear {
+  // One tree is lighter than another, and one is a little warmer.
   let warm = 0.22 * (share_of(tree.chance, 2) - 0.5);
-  return LEAF_GREEN * mix(0.8, 1.25, share_of(tree.chance, 1)) * vec3f(1 + warm, 1, 1 - 0.6 * warm);
+  let own = mix(0.8, 1.25, share_of(tree.chance, 1)) * vec3f(1 + warm, 1, 1 - 0.6 * warm);
+  // Whatever runs to a point keeps its needles.
+  if tree.sort == 1 { return InYear(0, LEAF_GREEN * own); }
+  let early = f32((tree.chance * 2654435769u) >> 24) / 255;
+  let gone = 1 - saturate(page.year.x * (1 + APART) - APART * early);
+  let turned = saturate(page.year.y * (1 + APART) - APART * (1 - early));
+  let green = mix(LEAF_GREEN, YOUNG_GREEN, page.year.z);
+  return InYear(gone, mix(green, autumn_of(tree), turned) * own);
+}
+
+// Ashes and locusts turn yellow. Maples and planes glow in all the colours, and oaks and elms are brown more often.
+fn autumn_of(tree: Tree) -> vec3f {
+  let dice = f32((tree.chance * 1540483477u) >> 24) / 255;
+  let sort = sort_of_leaf(tree.chance);
+  if sort == FEATHERED { return mix(YELLOW, 0.8 * YELLOW + 0.2 * YOUNG_GREEN, dice); }
+  let brown = select(0.25, 0.6, sort == PLAIN);
+  if dice < brown { return mix(BROWN, ORANGE, 0.5 * dice / brown); }
+  let rest = (dice - brown) / (1 - brown);
+  return mix(mix(YELLOW, ORANGE, saturate(2 * rest)), RED, saturate(2 * rest - 1));
+}
+
+// Leaves with one blade that runs to a point, leaves with lobes, and leaves made of many small ones along a stalk.
+const PLAIN = 0u;
+const LOBED = 1u;
+const FEATHERED = 2u;
+
+fn sort_of_leaf(chance: u32) -> u32 {
+  return (chance >> 9) % 3;
+}
+
+// How much of a pixel leaves cover that are still there. `covers` is how much they do in summer, and `falls` which share of
+// all leaves is gone before those. Where a pixel holds many leaves they go one by one, and `many` says how many those are:
+// from nearly 0 for one alone, up to 1.
+fn still_there(covers: f32, falls: f32, gone: f32, many: f32) -> f32 {
+  return covers * saturate((falls - gone * (1 + many)) / many + 1);
+}
+
+// How many leaves a pixel holds of a crown that is so many pixels wide, as `still_there` counts them.
+fn leaves_in_a_pixel(pixels: f32) -> f32 {
+  let few = 50 / max(pixels, 1);
+  return clamp(few * sqrt(few), 0.03, 1);
 }

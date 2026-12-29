@@ -50,6 +50,9 @@ struct StaysPage {
   risen: f32,
   // How far its stays have sunk into the ground, from 0 to 1, where they stand in for others that are out by now.
   sunk: f32,
+  // What the year does to all that grows there: how many leaves are out, how far they have turned, how young they are, and
+  // how far grass has withered. Each is from 0 to 1.
+  year: vec4f,
 }
 
 const NEVER = 0xffffu;
