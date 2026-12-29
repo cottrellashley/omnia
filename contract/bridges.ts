@@ -1,4 +1,3 @@
-import { substance } from './any-part.ts';
 import { type Colour, colour } from './buildings.ts';
 import { type Sureness, sureness } from './evidence.ts';
 import { metres } from './places.ts';
@@ -45,7 +44,6 @@ export interface Bridge {
   readonly towers: 'frames' | 'gates';
   /** How far to the right of the middle each row of cables hangs, in metres. Without this, one hangs over either edge. */
   readonly aside?: readonly number[];
-  readonly material?: string;
   /** The colour of what holds it. */
   readonly colour?: Colour;
   /** Lamps hang along its cables, and shine at night. */
@@ -112,7 +110,6 @@ export function bridge(terms: Terms): Reader<Bridge> {
     apart: optional(metres, USUALLY_APART),
     towers: optional(oneOf('frames', 'gates'), 'frames'),
     aside: optional(list(number('metres to the right of the middle', Number.isFinite))),
-    material: optional(substance('Where nobody knows what a bridge is made of, leave "material" out.')),
     colour: optional(colour),
     lit: optional(yes),
     look: optional(name, 'asphalt'),

@@ -35,6 +35,8 @@ bridges:
 
 **At night the road on a deck is lit as a street is.** Where a recipe says `lit`, lamps hang along the cables too.
 
+**Whoever goes in over a bridge comes to what it is made of.** A line of sight meets its road, its stone and its steel as it meets a house ([D-0211](0211-what-lies-under-the-middle.md)). The kit has a name for each of the three, and the ground says under `parts` what all of its bridges are made of. A line goes past cables, ropes and rails, because they are too thin for it.
+
 **A further recipe of a ground may name its own sources.** Each such line says what it speaks for, as in `facts: [bridges]`. The evidence of the ground itself speaks for the rest. [D-0207](0207-a-ground-in-several-recipes.md) had it all told in one place.
 
 ## Why
@@ -49,12 +51,13 @@ bridges:
 - All towers of a bridge are of one sort, and as thick as the rule says.
 - A rod throws no shadow, so the shadow of a bridge has a deck and towers, and no cables.
 - A bridge cannot be chosen by itself yet.
+- All bridges of a ground are made of the same three materials.
 - A cable is as sharp as a pixel, so it shows small steps where it runs aslant.
 - Posts may stand in a street that runs under the bridge.
 
 ## What it changes
 
-`contract/bridges.ts` is new, `contract/ground.ts` and `contract/more-ground.ts` have `bridges`, and `contract/evidence.ts` reads the evidence of a further recipe. In the kit: `kit/templates/bridge`, and `kit/looks/bridges.wgsl`. In the cook: `cook/ground/decks.ts` and `cook/ground/bridges.ts`. The stage of the ground draws faces and rods in one go with its buildings, by `kit/shaders/faces.wgsl`. A page without a bridge stays the same to the last byte.
+`contract/bridges.ts` is new, `contract/ground.ts` and `contract/more-ground.ts` have `bridges`, and `contract/evidence.ts` reads the evidence of a further recipe. In the kit: `kit/templates/bridge`, and `kit/looks/bridges.wgsl`. In the cook: `cook/ground/decks.ts` and `cook/ground/bridges.ts`. The stage of the ground draws faces and rods in one go with its buildings, by `kit/shaders/faces.wgsl`. `kit/looks/parts.ts` has three more names, and `kit/templates/reaches.ts` says how far a bridge goes. A page without a bridge stays the same to the last byte.
 
 The gap is closed in [contract-gaps.md](../contract-gaps.md). [design.md](../design.md), "The middle of the zoom", and [the glossary](../glossary.md) say what a bridge is.
 
@@ -66,5 +69,6 @@ The gap is closed in [contract-gaps.md](../contract-gaps.md). [design.md](../des
 - `tests/cook/decks.test.ts`: who is lifted, by how much and in which years, held against 2,000 straight ways by chance.
 - `tests/cook/bridges.test.ts`: the bridges of both tiny worlds, read back from their pages as the engine reads them.
 - `tests/contract/bad/grounds.yaml`: a wrong bridge for each message.
+- `tests/brain/under.test.ts`: at 41 places on a deck in each tiny world the wheel comes to its road, as high as the recipe tells it. Before the bridge was built it comes to what lies under it.
 - `tests/draw/bridge.chip.test.ts`: on the software chip, a deck lies where its height puts it, and a cable has no gap.
 - It belongs to gates 3, 8, 14 and 21.

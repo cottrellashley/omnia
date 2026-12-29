@@ -91,7 +91,6 @@ sample:
       stands on: walls
       towers: gates
       aside: [-6, 0, 6]
-      material: stone
       colour: "#a8967a"
       lit: true
     - name: braced

@@ -25,7 +25,6 @@ bridges:
     stands on: walls
     towers: gates
     aside: [-12.4, -2.6, 2.6, 12.4]
-    material: stone
     colour: "#a8967a"
     lit: true
 
@@ -45,7 +44,6 @@ bridges:
     deep: 7.6
     held by: [cables]
     aside: [-14.6, -6.1, 6.1, 14.6]
-    material: steel
     colour: "#6d8799"
     lit: true
 
@@ -65,7 +63,6 @@ bridges:
     deep: 7
     held by: [cables]
     aside: [-15.5, -7.8, 7.8, 15.5]
-    material: steel
     colour: "#8b918f"
     lit: true
 
@@ -87,5 +84,4 @@ bridges:
     width: 27
     deep: 8.5
     held by: [truss]
-    material: steel
     colour: "#a18d74"

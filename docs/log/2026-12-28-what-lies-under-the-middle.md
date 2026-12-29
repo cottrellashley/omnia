@@ -1,0 +1,5 @@
+# What lies under the middle of a picture
+
+[Change 0016: Into matter](../changes/0016-into-matter.md)
+
+Whoever only turns the wheel now goes from a street of New York into the wall that lies ahead, and on into its brick. Until now that worked at one brick alone, which had to be chosen first. The brain follows one line of sight through the middle of the picture and finds the first thing on it, out of the pages that are there anyway: a wall, a roof, a tank on a roof, a pavement or a pond. A recipe says what each of them is made of by what it looks like, and the kit's own parts have names for that. It was held against a slow search at 100 places on each of three dates in three small worlds. In New York it has been seen on the software chip alone. Of the materials there only brick, granite and water have a sample so far, so a street or a lawn still ends at its paint. Samples for the others come next, and then windows, trees and cars ([D-0211](../decisions/0211-what-lies-under-the-middle.md)).

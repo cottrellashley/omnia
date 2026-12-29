@@ -46,6 +46,19 @@ HERE = Path(__file__).resolve().parent
 
 # In a wide picture, houses with no wider a gap between them than a yard are one solid. A street is wider than that.
 CLUSTERS = {"gaps": 8, "up to": 30, "size": 9}
+# What the parts are made of that Omnia draws on everything with them, such as the panes of all windows and the stems of all
+# trees. Its kit has the list of their names. A leaf, a tyre and the clothes of people have no material yet.
+PARTS = {
+    "pane": "glass",
+    "rim": "stone",
+    "unit": "steel",
+    "tank": "wood",
+    "bark": "wood",
+    "paint": "steel",
+    "roadway": "asphalt",
+    "stonework": "granite",
+    "beam": "steel",
+}
 # What the release says of the grid of heights where `place.json` does not say under "heights" where it comes from. It says
 # the same of the grid of crowns where crowns.json is missing.
 UNNAMED = {
@@ -196,6 +209,7 @@ def whole_place(given, place, since, years, today, say):
             if name in laid or name == "floor"
         ],
         "styles": [styles[name] for name in sorted(styles)],
+        "parts": [{"name": name, "material": material} for name, material in PARTS.items()],
         "clusters": CLUSTERS,
         "evidence": [
             {"source": f"block:{slug}/heights", "sure": "worked out"},
@@ -305,7 +319,7 @@ def ground_written(ground):
             fields.append('"layers":[\n' + ",\n".join(written(layer, ("shapes",)) for layer in value) + "\n]")
         elif name == "crowds" and all("groups" in crowd for crowd in value):
             fields.append('"crowds":[\n' + ",\n".join(crowd_written(crowd) for crowd in value) + "\n]")
-        elif name in ("styles", "buildings", "evidence"):
+        elif name in ("styles", "buildings", "parts", "evidence"):
             fields.append(written({name: value}, (name,))[1:-1])
         else:
             fields.append(f"{json.dumps(name)}:{json.dumps(value)}")
