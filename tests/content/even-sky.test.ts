@@ -15,7 +15,7 @@ import { cosmos, inCosmos } from './sky.ts';
 
 /*
  * How bright the stars are behind a globe of our own block while its days go by. At rest they come out behind its night
- * side, as they do for an eye that has got used to the dark. No eye does that in a few seconds (D-0250).
+ * side, as they do for an eye that has got used to the dark. No eye does that in a few seconds (D-0252).
  */
 
 const { fromSeconds, bySeconds } = limits.fastTime.evenSky;

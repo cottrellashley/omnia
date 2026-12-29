@@ -1,0 +1,39 @@
+// Says which kinds of ground lay at a place on some dates, and which plants stood on them, by the rule of typical ground.
+//
+//   cp docs/handoff/plants-and-crowds/what-grows-where.ts.txt tests/content/what-grows-where.ts
+//   node tests/content/what-grows-where.ts 78,21 -280000000 -100000000 2000
+//
+// The place is told as it lies today, first in degrees to the east and then to the north, as in 27,-29. Its land may have
+// come there from far away. Each year is that of our calendar, so -280000000 is 280 million years ago. Take the copy away
+// again before you commit.
+import { climateAt } from '../../contract/climates.ts';
+import { kindsAt, standingOn } from '../../kit/typical.ts';
+import { carried, plateUnder } from '../oracles/plates.ts';
+import { inDegrees, side } from '../oracles/sides.ts';
+import { cosmos, dateOf, inCosmos } from './sky.ts';
+
+const [given = '0,0', ...years] = process.argv.slice(2);
+const [east = 0, north = 0] = given.split(',').map(Number);
+const place = [east, north] as const;
+const [typical] = cosmos.typicalGrounds;
+const [climate] = cosmos.climates;
+if (!typical || !climate) throw new Error('This world has no typical ground.');
+const earth = inCosmos('earth');
+// The maps of the last ten thousand years tell of no plates.
+const plate = plateUnder(cosmos, earth, side(place), dateOf('-20000'));
+console.log(`${given} lies on the plate "${plate ?? 'none'}"`);
+for (const year of years) {
+  const date = dateOf(year);
+  const then = inDegrees(carried(cosmos, earth, side(place), plate, date));
+  const here = climateAt(climate, date, then);
+  const [coldest, warmest, rain] = [here.coldest, here.warmest, here.rain].map(Math.round);
+  console.log(`\n${year}, at ${then.map(Math.round).join(', ')}: ${coldest} to ${warmest} degrees, ${rain} mm of rain`);
+  for (const { of, share } of kindsAt(typical, { surface: 'land', climate: here, date })) {
+    console.log(`  ${of.name}, ${Math.round(100 * share)} %`);
+    for (const stands of of.stands) {
+      const things = standingOn(typical, stands, { climate: here, date, place });
+      const names = things.map(({ of, share }) => `${of.name} ${Math.round(100 * share)} %`);
+      console.log(`    ${stands.sort}, ${stands.apart} m apart: ${names.join(', ') || 'none'}`);
+    }
+  }
+}

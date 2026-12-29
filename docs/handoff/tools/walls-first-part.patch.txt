@@ -1,0 +1,222 @@
+diff --git a/kit/looks/walls.wgsl b/kit/looks/walls.wgsl
+index 9003579b..47efb98c 100644
+--- a/kit/looks/walls.wgsl
++++ b/kit/looks/walls.wgsl
+@@ -1,5 +1,8 @@
+-// What a wall is like at a spot of it: one function for each sort in walls.ts. Each starts with the wall itself, and lays
+-// on it what such a wall has. The parts that several of them share stand in walls-windows.wgsl and walls-street.wgsl.
++// What a wall is like at a spot of it. One function for each sort in walls.ts tells what such a wall has, and `wall_of` lays
++// that on the wall, part after part. The large parts stand in files of their own.
++//
++// `wall_of` asks for each part in one place, and all sorts share it. A chip writes a function out wherever it is asked for,
++// so a part that ten sorts ask for by themselves is there ten times, and the shader takes that much longer to build.
+ 
+ // What a spot of a building is like.
+ struct Painted {
+@@ -73,15 +76,58 @@ fn wall_with_floors(known: OnWall, sort: u32, floor_high: f32, bays: f32) -> Pai
+   let ends = ends_of(sort, on.walls.x, on.walls.y);
+   on.floors = vec2f(on.walls.x + ends.shops, on.walls.y - ends.top);
+   let high = on.floors.y - on.floors.x;
+-  // A wall that is lower than one floor has no windows.
+-  if high < 0.7 * floor_high { return bare_wall(on); }
+   on.cell = vec2f(on.edge / bays, high / max(round(high / floor_high), 1));
+   on.grid = (on.at - vec2f(0, on.floors.x)) / on.cell;
+   on.here = (fract(on.grid) - vec2f(0.5, 0)) * on.cell;
+   on.step = on.pixel / on.cell;
+   on.lost = max(lost(on.step.x), lost(on.step.y));
+   on.chance = mix(strewn(vec3i(vec2i(floor(on.grid)), on.seed + 7 * on.side)), vec3f(0.5), on.lost);
+-  return wall_of(sort, on);
++  // A wall that is lower than one floor has no windows.
++  return wall_of(select(sort, PLAIN, high < 0.7 * floor_high), on);
++}
++
++// What a sort of wall has on it.
++struct Sort {
++  // Its windows, what their sills are made of, how their glass looks from outside, and who is behind it.
++  window: Window,
++  trim: vec3f,
++  pane: vec3f,
++  who: u32,
++  // The other parts that it has, out of those below.
++  parts: u32,
++}
++
++// Stone at its foot and round it, bars of stone over and under its windows, boxes that cool the rooms, the ledge that
++// closes it, light on the top of a tower, shops, and iron stairs.
++const STONE = 1u;
++const LINTELS = 2u;
++const COOLERS = 4u;
++const LEDGE = 8u;
++const CROWN = 16u;
++const SHOPS = 32u;
++const STAIRS = 64u;
++
++fn wall_of(sort: u32, on: OnWall) -> Painted {
++  let has = sort_of_wall(sort, on);
++  var wall: Painted;
++  if sort == GLASS { wall = glazed(on, has.window); } else { wall = bare_wall(on); }
++  if (has.parts & STONE) > 0 { wall = with_stone(wall, on, has.trim); }
++  // What the wall between the windows of three sorts is like.
++  switch sort {
++    case PIERS: { wall.colour *= plates_under(has.window, on); }
++    case WORKS: { wall.colour *= 0.9 + 0.2 * stripe(on.at.x / 0.24, 0, 0.55, on.pixel.x / 0.24); }
++    case HOUSE: { wall.colour *= 1.03 - 0.2 * stripe(on.at.y / 0.2, 0, 0.14, on.pixel.y / 0.2); }
++    default: {}
++  }
++  if sort != PLAIN && sort != GLASS { wall = with_windows(wall, on, has.window, has.trim, has.pane, has.who); }
++  if sort == SLAB { wall = with_balconies(wall, on); }
++  if (has.parts & LINTELS) > 0 { wall = with_lintels(wall, on, has.window, has.trim); }
++  if (has.parts & COOLERS) > 0 { wall = with_air_units(wall, on, has.window); }
++  if (has.parts & LEDGE) > 0 { wall = with_ledge(wall, on, has.trim); }
++  if (has.parts & CROWN) > 0 { wall = with_crown(wall, on); }
++  if (has.parts & SHOPS) > 0 { wall = with_shops(wall, on); }
++  if (has.parts & STAIRS) > 0 { wall = with_iron_stairs(wall, on, has.window); }
++  return wall;
+ }
+ 
+ // A wall without anything on it: the wash of its colour, uneven as a hand lays it, with its bricks where somebody stands
+@@ -97,41 +143,41 @@ fn bare_wall(on: OnWall) -> Painted {
+   return with_bricks(Painted(colour, 0, vec3f(0), 1, 1), on);
+ }
+ 
+-fn plain_wall(on: OnWall) -> Painted {
+-  return bare_wall(on);
++fn plain_wall(on: OnWall) -> Sort {
++  return Sort(Window(vec2f(0), vec2f(0), 0, vec2f(0), 0, 0), on.colour, DARK_PANE, HOMES, 0);
+ }
+ 
+ // A solid wall with a window in every bay, a ledge of stone at its top, shops at its foot, and on many a house iron stairs.
+-fn punched_wall(on: OnWall) -> Painted {
+-  let stone = stone_beside(on.colour);
++fn punched_wall(on: OnWall) -> Sort {
+   let half = 0.2 + 0.05 * on.own.x;
+   let low = 0.24 + 0.05 * on.own.y;
+   // Two of three such houses have stone over their windows.
+-  let hood = select(0, 0.15, on.own.x >= 0.35);
++  let has_hood = on.own.x >= 0.35;
++  let hood = select(0, 0.15, has_hood);
+   let window = Window(vec2f(0.5 - half, low), vec2f(0.5 + half, 0.8 + 0.04 * on.own.z), 0.2, vec2f(0.08, 0.06), 0.93, hood);
+-  var wall = with_stone(bare_wall(on), on, stone);
+-  wall = with_windows(wall, on, window, stone, DARK_PANE, HOMES);
+-  if hood > 0 { wall = with_lintels(wall, on, window, stone); }
+-  wall = with_air_units(wall, on, window);
+-  wall = with_shops(with_ledge(wall, on, stone), on);
+-  return with_iron_stairs(wall, on, window);
++  let parts = STONE | select(0, LINTELS, has_hood) | COOLERS | LEDGE | SHOPS | STAIRS;
++  return Sort(window, stone_beside(on.colour), DARK_PANE, HOMES, parts);
+ }
+ 
+ // Pillars from the street to the roof. The windows between them lie deep, and the plate under each lies back a little.
+-fn piers_wall(on: OnWall) -> Painted {
+-  let stone = stone_beside(on.colour);
++fn piers_wall(on: OnWall) -> Sort {
+   let window = Window(vec2f(0.22, 0.24), vec2f(0.78, 0.82), 0.34, vec2f(0.08, 0.06), 1, 0);
+-  var wall = with_stone(bare_wall(on), on, stone);
++  return Sort(window, stone_beside(on.colour), DARK_PANE, HOMES, STONE | LEDGE | SHOPS);
++}
++
++fn plates_under(window: Window, on: OnWall) -> vec3f {
+   let between = stripe(on.grid.x, window.begins.x, window.ends.x, on.step.x) * has_floors(on);
+   let plate = between * (1 - stripe(on.grid.y, window.begins.y, window.ends.y, on.step.y));
+-  wall.colour = mix(wall.colour, wall.colour * vec3f(0.72, 0.7, 0.68), 0.7 * plate);
+-  wall = with_windows(wall, on, window, stone, DARK_PANE, HOMES);
+-  return with_shops(with_ledge(wall, on, stone), on);
++  return mix(vec3f(1), vec3f(0.72, 0.7, 0.68), 0.7 * plate);
+ }
+ 
+-// Glass from floor to floor in thin frames. A band at each floor hides its edge, darker or lighter than the panes.
+-fn glass_wall(on: OnWall) -> Painted {
+-  let window = Window(vec2f(0.035, 0.02), vec2f(0.965, 0.98), 0.05, vec2f(0), 1, 0);
++// Glass from floor to floor in thin frames, as `glazed` draws it.
++fn glass_wall(on: OnWall) -> Sort {
++  return Sort(Window(vec2f(0.035, 0.02), vec2f(0.965, 0.98), 0.05, vec2f(0), 1, 0), on.colour, on.colour, OFFICES, CROWN | SHOPS);
++}
++
++// A band at each floor hides its edge, darker or lighter than the panes.
++fn glazed(on: OnWall, window: Window) -> Painted {
+   let parts = parts_of(window, on);
+   let inside = has_floors(on);
+   let plate = stripe(on.grid.y, 0, 0.24 + 0.1 * on.own.y, on.step.y);
+@@ -141,30 +187,31 @@ fn glass_wall(on: OnWall) -> Painted {
+   pane = mix(pane, BLIND, 0.11 * blinds_in(window, on) * (1 - plate));
+   let shown = parts.pane * inside;
+   let lit = lamplight(on, OFFICES) * shown * (1 - 0.7 * plate);
+-  let wall = Painted(mix(frame, pane, shown), shown * (0.95 - 0.35 * plate), lit, 1, 1);
+-  return with_shops(with_crown(with_sheen(wall, on), on), on);
++  return with_sheen(Painted(mix(frame, pane, shown), shown * (0.95 - 0.35 * plate), lit, 1, 1), on);
+ }
+ 
+ // A band of glass for every floor, and a band of wall between one and the next.
+-fn ribbon_wall(on: OnWall) -> Painted {
++fn ribbon_wall(on: OnWall) -> Sort {
+   let window = Window(vec2f(0, 0.34), vec2f(1, 0.86), 0.16, vec2f(0.1, 0), 1, 0);
+-  let wall = with_windows(bare_wall(on), on, window, on.colour, vec3f(0.026, 0.034, 0.04), OFFICES);
+-  return with_shops(with_crown(wall, on), on);
++  return Sort(window, on.colour, vec3f(0.026, 0.034, 0.04), OFFICES, CROWN | SHOPS);
+ }
+ 
+ // Thin blades from top to bottom, dark glass far behind them, and a dark plate at each floor.
+-fn fins_wall(on: OnWall) -> Painted {
++fn fins_wall(on: OnWall) -> Sort {
+   let window = Window(vec2f(0.17, 0.05), vec2f(0.83, 0.93), 0.5, vec2f(0), 1, 0);
+   let plate = stripe(on.grid.y, 0.93, 1, on.step.y) + stripe(on.grid.y, 0, 0.18, on.step.y);
+   let pane = mix(DARK_PANE, on.colour * 0.16 + 0.01, 0.9 * saturate(plate));
+-  let wall = with_windows(bare_wall(on), on, window, on.colour, pane, OFFICES);
+-  return with_shops(with_crown(wall, on), on);
++  return Sort(window, on.colour, pane, OFFICES, CROWN | SHOPS);
+ }
+ 
+ // A block of flats: the edge of every floor shows, and every second one has balconies in every second bay.
+-fn slab_wall(on: OnWall) -> Painted {
++fn slab_wall(on: OnWall) -> Sort {
+   let window = Window(vec2f(0.2, 0.3), vec2f(0.78, 0.84), 0.16, vec2f(0.07, 0), 1, 0);
+-  var wall = with_windows(bare_wall(on), on, window, on.colour, DARK_PANE, HOMES);
++  return Sort(window, on.colour, DARK_PANE, HOMES, COOLERS);
++}
++
++fn with_balconies(flats: Painted, on: OnWall) -> Painted {
++  var wall = flats;
+   let inside = has_floors(on);
+   if on.own.x > 0.5 {
+     let bays = stripe(on.grid.x / 2, 0.5, 1, on.step.x / 2) * inside;
+@@ -176,33 +223,25 @@ fn slab_wall(on: OnWall) -> Painted {
+   }
+   let edge = stripe(on.grid.y, 0.97, 1, on.step.y) + stripe(on.grid.y, 0, 0.05, on.step.y);
+   wall.colour = mix(wall.colour, on.colour * 1.25, 0.5 * saturate(edge) * inside);
+-  return with_air_units(wall, on, window);
++  return wall;
+ }
+ 
+ // A workshop or a store: ribbed sheets, and in some bays a wide window high up.
+-fn works_wall(on: OnWall) -> Painted {
+-  var wall = bare_wall(on);
+-  wall.colour *= 0.9 + 0.2 * stripe(on.at.x / 0.24, 0, 0.55, on.pixel.x / 0.24);
++fn works_wall(on: OnWall) -> Sort {
+   let window = Window(vec2f(0.14, 0.45), vec2f(0.86, 0.85), 0.15, vec2f(0.08, 0.06), 0.6, 0);
+-  return with_windows(wall, on, window, on.colour, DARK_PANE, HOMES);
++  return Sort(window, on.colour, DARK_PANE, HOMES, 0);
+ }
+ 
+ // The wall of a small house: boards that lie over each other, pale frames, and a few windows.
+-fn house_wall(on: OnWall) -> Painted {
+-  var wall = bare_wall(on);
+-  let boards = stripe(on.at.y / 0.2, 0, 0.14, on.pixel.y / 0.2);
+-  wall.colour *= 1.03 - 0.2 * boards;
++fn house_wall(on: OnWall) -> Sort {
+   let window = Window(vec2f(0.3, 0.3), vec2f(0.7, 0.8), 0.1, vec2f(0.08, 0.06), 0.93, 0);
+-  let frame = vec3f(0.62, 0.6, 0.56);
+-  wall = with_windows(wall, on, window, frame, DARK_PANE, HOMES);
+-  if on.own.x < 0.35 { return wall; }
+-  return with_lintels(wall, on, window, frame);
++  return Sort(window, vec3f(0.62, 0.6, 0.56), DARK_PANE, HOMES, select(0, LINTELS, on.own.x >= 0.35));
+ }
+ 
+ // Clay with small dark openings.
+-fn mud_wall(on: OnWall) -> Painted {
++fn mud_wall(on: OnWall) -> Sort {
+   let window = Window(vec2f(0.36, 0.34), vec2f(0.64, 0.78), 0.3, vec2f(0), 0.8, 0);
+-  return with_windows(bare_wall(on), on, window, on.colour, DARK_PANE, HOMES);
++  return Sort(window, on.colour, DARK_PANE, HOMES, 0);
+ }
+ 
+ // Lays something flat over a wall. It hides the glass there, and what shines through it.

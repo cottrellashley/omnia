@@ -25,6 +25,7 @@ A change is one small piece of work that leaves the one command green. This fold
 | [0019](0019-what-a-recipe-could-not-say.md) | What a recipe could not say | 1a to 1c, gap by gap | No |
 | [0020](0020-the-near-ground-drawn.md) | The near ground, drawn | 1c, piece by piece | To look at the stills |
 | [0021](0021-the-block-through-time.md) | The block through time | 1 and 2, piece by piece | To look at the ages of the Earth |
+| [0022](0022-bring-in-what-is-open.md) | Bring in what is open. To be done before anything new | 1 | Only to upload the pack of New York |
 
 ## How a change is done
 

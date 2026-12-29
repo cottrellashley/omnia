@@ -10,6 +10,7 @@ coverage/
 
 # Films of the page, picture by picture
 /film/
+/played/
 
 # Sheets as they were drawn. They are heavy, so only what `npm run fold` makes of them lies in the repository
 /content/**/*.png

@@ -1,0 +1,41 @@
+# D-0257: Fields, lanes and villages by rule
+
+- Date: 29 December 2026
+- Status: accepted, for version 0 of the contract
+- Decided by: the agent that works out how the Earth looked before today
+- Raised by: the owner, who wants to stop at any place on any date, zoom in, and find there what belongs there (R64). [D-0246](0246-known-ground-comes-before-the-climate.md) says how much of a cell a degree wide was field and how much was pasture. It never says which spot
+
+## Decision
+
+**1. The ground that the engine makes goes by known ground first.** Where somebody knows which kinds of ground lay at a place, they lie there, and the climate only says which plants stand on them. The name of a page of the ground changes on the dates of the known ground too.
+
+**2. Fields are laid out by rule, over the ground that would lie there without people.** A net of squares lies over each side of the globe, 1.5 to 2.4 km wide. Each square has one place for a village, and the land nearer to it than to any other place is its own. How many of these places are lived in goes by how much of the land is used. Lanes run to the neighbours. They part the land into sectors, and each of those is cut in two, again and again, down to the size that a field has there and then.
+
+**3. The nearest fields are farmed first, and those behind them are grazed.** Each field knows from which year to which it is one. So a page serves for all the years between two dates of the maps, and a field comes and goes while time runs.
+
+**4. How people farm is data.** A recipe says for each part of the world and each age how large the fields are, what grows on them, and what lies between two of them (`contract/land.ts`). Without known ground such rules are refused, because nobody would say how much was farmed.
+
+**5. The Earth has fourteen ways to farm,** from the first plots to fields for machines. The order of the fields of Europe and the sizes of today's fields follow sources. All other sizes, years and shares are examples, and the recipe says so.
+
+**6. No field lies in water, on bare rock, in a desert, under the ice or in a town.** Nothing wild stands on a field, on a lane or in a village. On a pasture one tree of six is left.
+
+## Why
+
+- One look for "field" with patches by chance looks like spots and not like land. Lanes, sectors and bounds are what one knows a countryside by.
+- The number of fields of a page has to stay small from far away. A piece that is cut in two again and again is told whole on a coarse tile and in its parts on a finer one, so nothing moves on the way in.
+- All of it is laid out in metres on a side of the cube round the globe. The pattern of the ground on the chip lies on the same axes, so the rows of corn never slide over their field.
+
+## What it gives up
+
+- **No field is a real one.** Each is marked as made up. Where a recipe describes the ground, as it does New York, nothing of this shows.
+- The squares of North America follow the sides of the cube and not the compass. Toward the corners of a side they lean by up to 20 degrees.
+- A lane ends at the water, and no bridge leads on.
+- The villages have ground and no houses yet.
+
+## What it changes
+
+`contract/land.ts`, `contract/typical.ts`, `contract/made.ts` and `contract/fit`. `kit/templates/typical/land` lays it out, and `kit/looks/worked.wgsl` draws it. `content/cosmos/typical.yaml` has the rules of the Earth. [Sources](../sources.md).
+
+## How it is tested
+
+`tests/kit/made/land.test.ts` asks for one place at a time what it is used for, and holds the pages of the tiles against that: on both sides of an edge, on a coarse tile and a fine one, and for how much of the land is farmed and grazed. `tests/contract/land.test.ts` holds each fault of the rules. It belongs to gate 3.
