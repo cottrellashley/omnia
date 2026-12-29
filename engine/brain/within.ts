@@ -1,7 +1,7 @@
 import { sineAndCosine } from '../../contract/angles.ts';
 import { directionOf, dot } from '../../contract/directions.ts';
 import type { Id } from '../../contract/names.ts';
-import type { Outside } from '../../contract/outside.ts';
+import type { Outside, Substance } from '../../contract/outside.ts';
 import type { PageAddress } from '../../contract/pages.ts';
 import type { Pair } from '../../contract/places.ts';
 import { compassAt } from '../../contract/plane.ts';
@@ -23,6 +23,7 @@ import {
   liesIn,
   samplesIn,
   stepsAt,
+  TURNS_FROM,
   turnedBy,
   turnsFreely,
   type ViewWithin,
@@ -33,10 +34,12 @@ import { middleOfSubject } from './round.ts';
 import { halvesOf, inShares } from './shares.ts';
 import type { GroundSeen, Stand } from './stand.ts';
 import { lastOf } from './tree.ts';
+import type { Under } from './under.ts';
 import {
   type Axes,
   eachInto,
   eachOutOf,
+  into,
   lengthOf,
   lookingFrom,
   minus,
@@ -50,8 +53,9 @@ import type { Along } from './ways.ts';
 import { leftSince, sizeOf, softly } from './widths.ts';
 
 /*
- * Which way down into matter a picture has come to, by decision note D-0114. It leads from what the picture is about: from
- * the place of that thing into what the thing is made of. `matter.ts` says what is seen there.
+ * Which way down into matter a picture has come to, by decision notes D-0114 and D-0211. Where somebody has said what the
+ * thing in the picture is made of, it leads from the place of that thing into that. Everywhere else on a ground it leads
+ * into whatever lies under the middle of the picture. `matter.ts` says what is seen there.
  */
 
 /** What a picture shows of matter from within, and the pages that this is read from. */
@@ -70,19 +74,29 @@ type Lamps = () => readonly Lamp[];
 
 const NOT_READ: MatterRead = { restsOn: { directory: [], pages: [] }, needs: [], besides: [] };
 
+/** What has to be known of a picture to find the way down in it. */
+export interface PictureOver {
+  readonly ways: readonly Along[];
+  /** What lies under the middle of it. It is asked for only where the picture is about nothing that leads down itself. */
+  under(): Under | undefined;
+  readonly lamps: Lamps;
+}
+
 /**
- * What a picture shows of matter from within. Only what the picture is about leads down. After a click it is what was
- * chosen before that still does, until half of it has worn off. From there on it is what the click has chosen. So a click
- * changes nothing that is seen, and there are never two at once.
+ * What a picture shows of matter from within. Only what the picture is about leads down, or what lies under its middle.
+ * After a click it is what was chosen before that still does, until half of it has worn off. From there on it is what the
+ * click has chosen. So a click changes nothing that is seen, and there are never two at once.
  */
 export function matterRead(
   known: Known,
   view: View,
   window: Window,
-  ways: readonly Along[],
-  lamps: Lamps,
+  { ways, under, lamps }: PictureOver,
 ): MatterRead {
-  const read = waysDown(ways).map(({ stand, share }) => readFrom(known, view, window, stand, share, lamps));
+  const down = waysDown(ways);
+  // What lies under the middle is the same on both ways.
+  const each = isOnlyUnder(down, view.date) ? down.slice(0, 1).map((way) => ({ ...way, share: 1 })) : down;
+  const read = each.map((way) => readFrom(known, view, window, way, under, lamps));
   const [only, ...others] = read;
   if (!only || others.length === 0) return only ?? NOT_READ;
   const shown = read.find(({ shown }) => shown)?.shown;
@@ -97,8 +111,14 @@ export function matterRead(
   };
 }
 
+/** A way that a picture is on, and how much of what lies down it shows. */
+interface WayDownIn {
+  readonly stand: Stand;
+  readonly share: number;
+}
+
 /** How much of what lies down each way shows. At most one of them shows anything. */
-function waysDown([first, kept]: readonly Along[]): { readonly stand: Stand; readonly share: number }[] {
+function waysDown([first, kept]: readonly Along[]): WayDownIn[] {
   const still = kept?.share ?? 0;
   return [
     ...(first ? [{ stand: first.stand, share: Math.max(0, 1 - still / HALF) }] : []),
@@ -107,6 +127,11 @@ function waysDown([first, kept]: readonly Along[]): { readonly stand: Stand; rea
 }
 
 const HALF = 0.5;
+
+/** Whether nothing leads down in a picture but what lies under its middle. */
+function isOnlyUnder(down: readonly WayDownIn[], date: ExactDate): boolean {
+  return down.every(({ stand }) => madeOf(lastOf(stand.subject.way), date) === undefined);
+}
 
 /** Which thing leads down in a view: what a click has kept, until half of that has worn off, and else what is chosen. */
 function leaderIn({ chosen, kept, width }: View): Id {
@@ -124,33 +149,44 @@ export function withOwnSample(before: View, { angles, ...view }: View): View {
   return { ...view, angles: { ...others, ...(isSame && sample && { sample }) } };
 }
 
+/**
+ * A view after a hand has moved the ground. Something else lies under the middle then. So where that leads down, nothing is
+ * left of the side to which a visitor has turned the sample of what lay there before.
+ */
+export function overAnother(view: View, ways: readonly Along[]): View {
+  if (!view.angles.sample || !isOnlyUnder(waysDown(ways), view.date)) return view;
+  const { sample: _, ...angles } = view.angles;
+  return { ...view, angles };
+}
+
 function readFrom(
   known: Known,
   view: View,
   window: Window,
-  stand: Stand,
-  share: number,
+  { stand, share }: WayDownIn,
+  under: PictureOver['under'],
   lamps: Lamps,
 ): MatterRead {
-  const thing = lastOf(stand.subject.way);
-  const part = madeOf(thing, view.date);
-  if (part === undefined) return NOT_READ;
-  const address: PageAddress = { release: known.release.name, holds: 'material', part };
-  // How large the first sample is stands on that page. It is no larger than the thing, so from afar nobody needs it.
-  const isClose = stand.width < OPENS * (sizeOf(thing) || Number.POSITIVE_INFINITY);
-  const ways = known.material(part);
+  const lead = leadIn(stand, view.date, under);
+  if (!lead) return NOT_READ;
+  const { of, isClose, restsOn, needs } = lead;
+  if (!of) return { ...NOT_READ, restsOn, needs };
+  const address: PageAddress = { release: known.release.name, holds: 'material', part: of.material };
+  const ways = known.material(of.material);
   if (!isClose) return { ...NOT_READ, besides: [{ directory: address }] };
-  if (ways === undefined) return { ...NOT_READ, needs: [{ directory: address }] };
-  const nothingYet: MatterRead = { ...NOT_READ, restsOn: { directory: [address], pages: [] } };
-  const way = wayFrom(thing, ways);
-  const seen = way && seenFrom(stand, view, window, share, lamps);
+  if (ways === undefined) return { ...NOT_READ, restsOn, needs: [...needs, { directory: address }] };
+  const directory = [...restsOn.directory, address];
+  const nothingYet: MatterRead = { ...NOT_READ, restsOn: { ...restsOn, directory }, needs };
+  const way = wayFrom(of, ways);
+  const lies = way && lead.lies();
+  const seen = lies && seenFrom(stand, lies, view, window, share, lamps);
   if (!way || !seen) return nothingYet;
   const { steps } = way;
   const { from, to } = stepsAt(steps, seen.width) ?? { from: 0, to: -1 };
   const missing = steps.slice(from, to + 1).filter(({ page }) => !known.isHeld(page));
   const read: MatterRead = {
     ...nothingYet,
-    needs: missing.map(needOf),
+    needs: [...needs, ...missing.map(needOf)],
     besides: [steps[to + 1], steps[from - 1]].flatMap((step) => (step ? [needOf(step)] : [])),
   };
   const [outer] = missing;
@@ -158,13 +194,66 @@ function readFrom(
   // While the inner one of two is missing, the picture shows the outer one, as if the way ended there.
   const samples = samplesIn({ ...way, steps: outer ? steps.slice(0, to) : steps }, seen, window);
   if (!samples) return read;
-  const pages = samples.samples.map(({ page }) => page);
   return {
     ...read,
-    shown: { thing: thing.id, samples },
-    restsOn: { directory: [address], pages },
+    shown: { thing: lastOf(stand.subject.way).id, samples },
+    restsOn: { directory, pages: [...restsOn.pages, ...samples.samples.map(({ page }) => page)] },
   };
 }
+
+/** What leads down in a picture. */
+interface Lead {
+  /** What it is made of, or nothing where nobody says so or where that is not known yet. */
+  readonly of?: Substance | undefined;
+  /** How large the first sample is stands on the page of the material. From afar nobody needs that page. */
+  readonly isClose: boolean;
+  /** Where it lies in the picture. A thing may lie nowhere at the date. */
+  lies(): Lies | undefined;
+  /** What it was found by, and what is not held of that. */
+  readonly restsOn: RestsOn;
+  readonly needs: readonly Need[];
+}
+
+/** Where something lies in a picture, and in which surface. */
+interface Lies {
+  /** From the middle of the picture, as the eye sees it, in metres. */
+  readonly middle: Vector;
+  /** East, north and up at its place on the ground, as the eye sees them. What floats in space lies in no surface. */
+  readonly compass?: Axes | undefined;
+  /** The way out of that surface, along those. */
+  readonly out?: Vector;
+}
+
+/** What the picture is about leads down where it says what it is made of. Else that does which lies under the middle. */
+function leadIn(stand: Stand, date: ExactDate, under: PictureOver['under']): Lead | undefined {
+  const { subject, ground, width } = stand;
+  const thing = lastOf(subject.way);
+  const of = madeOf(thing, date);
+  if (of) {
+    const lies = (): Lies | undefined => {
+      const middle = middleOfSubject(stand, date);
+      const place = placeOnGround(subject.way);
+      if (!middle || !place || !ground) return middle && { middle };
+      return { middle, compass: compassSeen(ground, place, date), out: wayOutAt(place) };
+    };
+    // A sample is no larger than the thing that it is of.
+    const isClose = width < OPENS * (sizeOf(thing) || Number.POSITIVE_INFINITY);
+    return { of, isClose, lies, restsOn: NOT_READ.restsOn, needs: [] };
+  }
+  if (width >= ASKED_FROM || !ground) return undefined;
+  const { met, restsOn, needs } = under() ?? NOT_READ_UNDER;
+  const lies = (): Lies | undefined => {
+    if (!met) return undefined;
+    const compass = compassSeen(ground, met.place, date);
+    return { middle: [0, 0, met.nearer], compass, out: into(compass, met.out) };
+  };
+  return { of: met, isClose: true, lies, restsOn, needs };
+}
+
+const NOT_READ_UNDER: Under = { restsOn: NOT_READ.restsOn, needs: [] };
+
+/** Nobody asks what lies under the middle of a picture before it is so narrow, in metres. */
+const { fromMetres: ASKED_FROM } = limits.pictures.underMiddle;
 
 const { opensAtReaches: OPENS } = limits.pictures.sample;
 
@@ -173,32 +262,33 @@ function needOf({ page, bytes }: StepDown): Need {
 }
 
 /**
- * What the matter in the middle of a thing is called at a date. A ball hides what lies in it. What its ground is made of
- * is not the same everywhere, and nobody can say yet what lies under the middle of a picture. So no way leads down there.
+ * What a thing is made of at a date, for a picture that goes into its middle. A ball hides what lies there, and a town has
+ * something else at every place. So what leads down over those is what lies under the middle of the picture.
  */
-function madeOf(thing: Outside, date: ExactDate): string | undefined {
-  const { material, life } = thing;
+function madeOf(thing: Outside, date: ExactDate): Substance | undefined {
+  const { material, state, life, ground } = thing;
   if (material === undefined || material === NOTHING || !isThere(date, life)) return undefined;
-  return ballAt(thing, date) ? undefined : material;
+  if (ground || ballAt(thing, date)) return undefined;
+  return { material, ...(state !== undefined && { state }) };
 }
 
-/** The way down from the state that a thing is in. Where nobody says which that is, it is the first one. */
-function wayFrom({ state }: Outside, ways: readonly WayDown[]): WayDown | undefined {
+/** The way down from the state that something is in. Where nobody says which that is, it is the first one. */
+function wayFrom({ state }: Substance, ways: readonly WayDown[]): WayDown | undefined {
   const way = ways.find((way) => way.state === state) ?? ways[0];
   return way && way.steps.length > 0 ? way : undefined;
 }
 
-/** How a picture sees what its thing is made of. It gives nothing where that lies behind the eye, or on no ground. */
+/** How a picture sees what leads down in it. It gives nothing where that lies behind the eye. */
 function seenFrom(
   stand: Stand,
-  { angles, date }: View,
+  { middle, compass, out }: Lies,
+  { angles }: View,
   window: Window,
   share: number,
   lamps: Lamps,
 ): ViewWithin | undefined {
-  const { subject, ground, fixed, width, perspective } = stand;
-  const middle = middleOfSubject(stand, date);
-  const at = middle && drawnAt(stand, middle);
+  const { fixed, width, perspective } = stand;
+  const at = drawnAt(stand, middle);
   if (!at) return undefined;
   const seen = {
     width: width - perspective * middle[2],
@@ -206,13 +296,11 @@ function seenFrom(
     perspective,
     share: share * inSight(at, window),
   };
-  const place = placeOnGround(subject.way);
-  if (!place || !ground) {
+  if (!compass || !out) {
     const own = eachInto((fixed.at(-1) as Fixed).axes, stand.eye);
     return { ...seen, ...sideOf(own) };
   }
-  const outside = sideOnGround(ground, place, date);
-  const out = wayOutAt(place);
+  const outside = sideOnGround(compass);
   const lamp = lampAt(inShares(middle, width), lamps());
   return {
     ...seen,
@@ -258,10 +346,15 @@ function sideOf(eye: Axes): FromSide {
 /** From within so many radians of straight above, the picture counts as seen from there. No pixel shows the difference. */
 const STRAIGHT_ABOVE = 1e-4;
 
-/** The side from which a picture sees the ground at a place: along east, north and up there. */
-function sideOnGround({ body, axes }: GroundSeen, place: PlaceOnGround, date: ExactDate): FromSide {
+/** East, north and up at a place on the ground, as the eye sees them. */
+function compassSeen({ body, axes }: GroundSeen, place: PlaceOnGround, date: ExactDate): Axes {
   const { east, north, up } = compassAt(sideAt(place, body, date));
-  const [right, top, toEye] = eachInto(eachOutOf(axes, [east, north, up]), UPRIGHT);
+  return eachOutOf(axes, [east, north, up]);
+}
+
+/** The side from which a picture sees the ground at a place: along east, north and up there. */
+function sideOnGround(compass: Axes): FromSide {
+  const [right, top, toEye] = eachInto(compass, UPRIGHT);
   // Else a hair of that angle would say from where the eye leans back once the sample stands alone.
   const isAbove = toEye[2] > 0 && Math.hypot(toEye[0], toEye[1]) < STRAIGHT_ABOVE;
   return sideOf([right, top, isAbove ? [0, 0, 1] : toEye]);
@@ -287,16 +380,17 @@ export function turnWithin(
   known: Known,
   view: View,
   window: Window,
-  ways: readonly Along[],
+  { ways, under }: Pick<PictureOver, 'ways' | 'under'>,
   hand: Hand,
 ): View | undefined {
   const { stand } = waysDown(ways).find(({ share }) => share > 0) ?? {};
-  if (!stand) return undefined;
-  const thing = lastOf(stand.subject.way);
-  const part = madeOf(thing, view.date);
-  const states = part === undefined ? undefined : known.material(part);
-  const way = states && wayFrom(thing, states);
-  const seen = way && seenFrom(stand, view, window, 1, () => []);
+  // No sample has come to stand alone at a width at which the first of them only begins to show.
+  const isNear = () => view.width < ASKED_FROM * TURNS_FROM;
+  const lead = stand && leadIn(stand, view.date, () => (isNear() ? under() : undefined));
+  const states = lead?.of && known.material(lead.of.material);
+  const way = lead?.of && states && wayFrom(lead.of, states);
+  const lies = way && lead.lies();
+  const seen = stand && lies && seenFrom(stand, lies, view, window, 1, () => []);
   if (!way || !seen?.outside) return undefined;
   const free = turnsFreely(way.steps, seen);
   if (free === 0) return undefined;

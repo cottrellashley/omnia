@@ -17,6 +17,9 @@ struct Cast {
   @builtin(position) at: vec4f,
   @location(0) on_crown: vec2f,
   @location(1) @interpolate(flat) which: u32,
+  // The same place in cells of flecks, how wide a cell is in pixels of the lamp, and a number of this tree.
+  @location(2) in_cells: vec2f,
+  @location(3) @interpolate(flat) own: vec2f,
 }
 
 @vertex
@@ -29,16 +32,55 @@ fn throw_shadow(@builtin(vertex_index) corner: u32, @builtin(instance_index) at:
   let grown = grown_of(tree, stay, page);
   let half = grown.half * page.metre;
   let side = vec2f(vec2u(corner, corner >> 1) & vec2u(1)) * 2 - 1;
-  // A little behind the middle of the crown, so that the side of it which faces the lamp is lit.
-  let long = stretched(grown, dot(placed(stay, page).axes[2], shade.toward));
-  let aside = (side.x * shade.right + side.y * long * shade.up) * REACHES - 0.25 * shade.toward;
-  thrown.at = drawn_for_lamp(grown.middle + half * aside, shade);
-  thrown.on_crown = side * 0.5 + 0.5;
+  // A little behind the middle of the crown, so that the side of it which faces the lamp is lit. A crown that runs to a
+  // point has its tip nearer to a high lamp than its lowest branches, by as much as the lamp is high.
+  let down = dot(placed(stay, page).axes[2], shade.toward);
+  let long = stretched(grown, down);
+  let leans = select(0.0, min(down / sqrt(max(1 - down * down, 0.01)), 1.5), picture_of(tree) >= ROUND_PICTURES);
+  let place = side * vec2f(1, long) * REACHES;
+  let behind = place.y * leans - 0.25;
+  thrown.at = drawn_for_lamp(grown.middle + half * mat3x3f(shade.right, shade.up, shade.toward) * vec3f(place, behind), shade);
+  // The picture has its first row at the top of the crown. In a mirror the eye sees it as well.
+  thrown.on_crown = vec2f(select(1.0, -1.0, (tree.chance & 1) == 1) * side.x, -side.y) * 0.5 + 0.5;
   thrown.which = picture_of(tree);
+  let cell = A_FLECK * page.metre;
+  thrown.in_cells = side * vec2f(1, long) * half * REACHES / cell;
+  thrown.own = vec2f(cell * shade.per.x * shade.side, f32(tree.chance & 0xfff));
   return thrown;
+}
+
+// The stem: a strip that turns its broad side to the lamp.
+@vertex
+fn throw_stem(@builtin(vertex_index) corner: u32, @builtin(instance_index) at: u32) -> @builtin(position) vec4f {
+  let page = pages[page_of_piece[at / ROWS_A_PIECE]];
+  let tree = tree_in(rows[at]);
+  let stay = stays[page.first + tree.row];
+  if !is_drawn(stay, page) { return vec4f(0); }
+  let grown = grown_of(tree, stay, page);
+  let aside = cross(placed(stay, page).axes[2], shade.toward);
+  let half = 0.05 * grown.half * page.metre * select(1.2, 0.7, corner > 1);
+  let middle = select(grown.foot, grown.middle, corner > 1);
+  let side = select(-1.0, 1.0, (corner & 1) == 1);
+  return drawn_for_lamp(middle + side * half * aside / max(length(aside), 0.01), shade);
 }
 
 @fragment
 fn keep(thrown: Cast) {
-  if textureSample(leaves, smoothly, thrown.on_crown, thrown.which).a < 0.5 { discard; }
+  let covered = textureSample(leaves, smoothly, thrown.on_crown, thrown.which).a >= 0.5;
+  if !covered || is_fleck(thrown) { discard; }
+}
+
+// Between the leaves the lamp shines through, and lays round flecks of light on the ground. Each lies in a cell of its own,
+// so many metres wide.
+const A_FLECK = 0.34;
+
+// There are more of them toward the rim of a crown, where it is thin. One of a few pixels of the lamp would only flicker.
+fn is_fleck(thrown: Cast) -> bool {
+  let cell = floor(thrown.in_cells);
+  let dice = strewn(vec3u(vec3i(vec3f(cell, thrown.own.y)) + 4096));
+  let more = strewn(vec3u(vec3i(vec3f(cell, thrown.own.y)) + 8192));
+  let rim = length(thrown.on_crown - 0.5) * 2;
+  let radius = mix(0.12, 0.3, dice.x * dice.x) * smoothstep(14.0, 26.0, thrown.own.x);
+  let middle = 0.5 + (more.xy - 0.5) * (1 - 2 * radius);
+  return dice.y < mix(0.3, 0.75, rim * rim) && distance(thrown.in_cells - cell, middle) < radius;
 }

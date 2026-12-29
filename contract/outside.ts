@@ -91,6 +91,26 @@ export interface GroundOutside extends Pick<Ground, 'name' | 'across' | 'heading
   readonly highest: number;
   /** Where its heights are found. Without them it lies as flat as the ball. */
   readonly heights?: HeightsLevels;
+  /** What stands on it is made of this. Left out where nobody says so. */
+  readonly built?: BuiltOutside;
+}
+
+/** What something is made of. Where no state is named, that is in the first one of its record. */
+export interface Substance {
+  readonly material: string;
+  readonly state?: string;
+}
+
+/**
+ * What the things on a ground are made of, for a view that comes close to them. A page with a thousand buildings does not
+ * say it for each. So here stands, for each look of a wall and of a roof, what most buildings are made of that have it.
+ */
+export interface BuiltOutside {
+  /** By the name that the kit has for the look. */
+  readonly walls: Readonly<Record<string, Substance>>;
+  readonly roofs: Readonly<Record<string, Substance>>;
+  /** By the name that the kit has for the part. */
+  readonly parts: Readonly<Record<string, Substance>>;
 }
 
 /**

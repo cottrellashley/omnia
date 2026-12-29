@@ -604,6 +604,13 @@
       "opensAtReaches": 45,
       "hidesAtReaches": 2.2
     },
+    "underMiddle": {
+      "limit": "What lies under the middle of a picture, to go into it",
+      "proposed": "It is asked for from a width of 20 m. So its first sample has a reach of 0.44 m or less. Whoever crosses more than a 50th of the picture in the shortest time for which anything still shows is passed by",
+      "fromMetres": 20,
+      "reachAtMostMetres": 0.44,
+      "crossesAtMostOneIn": 50
+    },
     "beat": {
       "limit": "The loop that samples of matter move on",
       "proposed": "12 s from one beat to the next",

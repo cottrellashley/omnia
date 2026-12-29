@@ -102,10 +102,28 @@ fn corner_of_face(at: u32) -> u32 {
   return select(next - 2, next % 3, next < 4);
 }
 
-// A corner of a face of a shape, in metres. Of each face two rows tell.
+// So many rows tell of a face.
+const ROWS_A_FACE = 3u;
+
+// A corner of a face of a shape, in metres.
 fn corner_in(face: u32, which: u32) -> vec3f {
   let first = 3 * which;
   return vec3f(vec3i(number_in(face, first), number_in(face, first + 1), number_in(face, first + 2))) / 256;
+}
+
+// Which way the shape looks there: to its right, ahead and up. Its length is about 1.
+fn way_in(face: u32, which: u32) -> vec3f {
+  let first = 3 * which;
+  return vec3f(vec3i(byte_in(face + 2, first), byte_in(face + 2, first + 1), byte_in(face + 2, first + 2))) / 127;
+}
+
+// Whether it gets no ink where it meets other faces.
+fn is_plain(face: u32) -> bool {
+  return (models[face + 1].w & 8) != 0;
+}
+
+fn byte_in(row: u32, at: u32) -> i32 {
+  return i32(models[row][at / 4] << (24 - 8 * (at & 3))) >> 24;
 }
 
 fn number_in(face: u32, at: u32) -> i32 {
@@ -114,19 +132,24 @@ fn number_in(face: u32, at: u32) -> i32 {
 }
 
 // Where a corner of a face lies on its owner at this moment, in metres. The legs and the arms of somebody who walks swing:
-// one round for each two steps.
+// one round for each two steps. The knee of a leg that comes forward is bent, and so is the elbow before the body.
 fn corner_of_goer(goer: Goer, kind: Kind, face: u32, which: u32) -> vec3f {
   var at = corner_in(face, which);
-  let limb = models[face + 1].w;
+  let limb = models[face + 1].w & 7;
   if limb > 0 && goer.speed > 0 {
     let is_arm = limb > 2;
     let turn = goer.behind / STEP_TWICE * 6.2831853 + select(0.0, 3.1415927, limb == 2 || limb == 3);
-    let from_joint = select(HIP, SHOULDER, is_arm) - at.z;
-    at.y += sin(turn) * select(0.5, 0.36, is_arm) * max(from_joint, 0);
+    let from_joint = max(select(HIP, SHOULDER, is_arm) - at.z, 0);
+    let bent = select(-0.9 * max(cos(turn), 0), 0.35 + 0.3 * sin(turn), is_arm);
+    let from_bend = max(select(KNEE, ELBOW, is_arm) - at.z, 0);
+    at.y += sin(turn) * select(0.4, 0.34, is_arm) * from_joint + sin(bent) * from_bend;
+    at.z += (1 - cos(bent)) * from_bend;
   }
   return at * vec3f(1, 1, kind.high);
 }
 // How far somebody goes with two steps, and how high the joints are, in metres.
-const STEP_TWICE = 1.45;
-const HIP = 0.86;
-const SHOULDER = 1.42;
+const STEP_TWICE = 1.4;
+const HIP = 0.84;
+const KNEE = 0.46;
+const SHOULDER = 1.36;
+const ELBOW = 1.08;
