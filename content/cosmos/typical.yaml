@@ -85,7 +85,8 @@ covers:
   - { name: sea, look: water, material: water }
   - { name: sand, look: sand, material: sand }
   - { name: gravel, look: gravel, material: gravel }
-  - { name: rock, look: rock, material: rock }
+  - { name: dunes, look: dunes, material: sand }
+  - { name: rock, look: bare rock, material: rock }
   - { name: soil, look: soil, material: earth }
   - { name: moss, look: scrub, material: turf }
   - { name: grass, look: grass, material: turf }
@@ -130,15 +131,18 @@ things:
     rain: { least: 250, most: 20000 }
 
 kinds:
+  # The looks of ice, of dunes and of bare rock bring shapes of their own, up to several hundred metres across. So the waves
+  # of a kind that they cover are broader than that, or two dunes would stand in one place.
+
   # The ice.
   - name: ice sheet
     on: [ice on land]
-    waves: [{ across: 2400, high: 14, form: hills }, { across: 160, high: 1.6, form: dunes }]
+    waves: [{ across: 2400, high: 14, form: hills }]
     covers: [{ cover: ice }]
   - name: snow field
     on: [land]
     warmest: { least: -100, most: 1 }
-    waves: [{ across: 1800, high: 30, form: hills }, { across: 140, high: 1.5, form: dunes }]
+    waves: [{ across: 1800, high: 30, form: hills }]
     covers: [{ cover: ice }, { cover: rock, share: 0.05, across: 60, where: steep }]
   - name: sea ice
     on: [ice on the sea]
@@ -157,13 +161,13 @@ kinds:
     on: [land]
     warmest: { least: 12, most: 80 }
     rain: { least: 0, most: 110 }
-    waves: [{ across: 900, high: 45, form: dunes }, { across: 110, high: 6, form: dunes }]
-    covers: [{ cover: sand }]
+    waves: [{ across: 2600, high: 30, form: hills }]
+    covers: [{ cover: dunes }]
   - name: stony desert
     on: [land]
     warmest: { least: 1, most: 80 }
     rain: { least: 40, most: 260 }
-    waves: [{ across: 1500, high: 40, form: hills }, { across: 200, high: 5, form: steps }]
+    waves: [{ across: 1500, high: 40, form: hills }]
     covers:
       - { cover: gravel }
       - { cover: sand, share: 0.3, across: 120, where: low }
@@ -175,7 +179,7 @@ kinds:
     life: { start: -4000000000, end: -470000000 }
     warmest: { least: 1, most: 90 }
     rain: { least: 180, most: 20000 }
-    waves: [{ across: 1700, high: 110, form: ridges }, { across: 220, high: 12, form: steps }]
+    waves: [{ across: 2400, high: 110, form: ridges }]
     covers:
       - { cover: rock }
       - { cover: gravel, share: 0.4, across: 90, where: low }
@@ -187,7 +191,7 @@ kinds:
     life: { start: -470000000, end: -390000000 }
     warmest: { least: 1, most: 90 }
     rain: { least: 180, most: 20000 }
-    waves: [{ across: 1500, high: 70, form: hills }, { across: 200, high: 8, form: steps }]
+    waves: [{ across: 1500, high: 70, form: hills }]
     covers:
       - { cover: rock }
       - { cover: gravel, share: 0.35, across: 90 }
