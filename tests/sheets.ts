@@ -116,9 +116,18 @@ export interface InTime {
 
 /** What of the ground in a picture goes by date, as a recipe writes it. A date is a year, or a day in words. */
 export interface ListsByDate {
-  readonly lamps?: readonly { readonly date: number | string; readonly share: number }[];
-  readonly ice?: readonly { readonly date: number | string; readonly share: number }[];
-  readonly sea?: readonly { readonly date: number | string; readonly metres: number }[];
+  readonly lamps?: readonly ToldShare[];
+  readonly ice?: readonly (ToldShare | (InEvenSteps & { readonly shares: readonly number[] }))[];
+  readonly sea?: readonly (ToldHeight | (InEvenSteps & { readonly heights: readonly number[] }))[];
+}
+interface Told {
+  readonly date: number | string;
+}
+type ToldShare = Told & { readonly share: number };
+type ToldHeight = Told & { readonly metres: number };
+/** Many numbers that stand as far apart as `every` says, from a date on. */
+interface InEvenSteps extends Told {
+  readonly every: string;
 }
 
 /** What a recipe says of the dates of a picture. */

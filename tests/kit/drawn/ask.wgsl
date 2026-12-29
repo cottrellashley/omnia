@@ -101,7 +101,7 @@ fn covered(@builtin(global_invocation_id) at: vec3u) {
   if at.x >= arrayLength(&questions) { return; }
   let asked = questions[at.x];
   let date = dated(vec2f(asked.second.z, 0), asked.first.z, asked.first.w);
-  let by = lies_by(asked.first.x, asked.first.y, date);
+  let by = lies_by(asked.first.x, asked.first.y, SNOW_COLDER, date);
   answers[at.x] = vec4f(covers(by, asked.second.x, asked.second.y, date), 0, 0, 1);
 }
 

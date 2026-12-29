@@ -31,11 +31,13 @@ fn lamp_stood(dated: Dated, lags: vec2f, north: f32) -> f32 {
 }
 
 // How far something is from lying at a spot that lies there while the lamp stands low: more than 0 where it does. `number`:
-// that of the place, from 0 to 1. A world with old ice on it is colder, so snow comes sooner and goes later.
-fn lies_by(number: f32, stood: f32, dated: Dated) -> f32 {
-  return 2 * number - 1 + COLDER * dated.ice - stood;
+// that of the place, from 0 to 1. A world with old ice on it is colder, so snow comes sooner and goes later, and a sea freezes
+// that never does so now. `colder` tells by how much, with the most ice on that world.
+fn lies_by(number: f32, stood: f32, colder: f32, dated: Dated) -> f32 {
+  return 2 * number - 1 + colder * dated.ice - stood;
 }
-const COLDER = 0.18;
+const SNOW_COLDER = 0.25;
+const ICE_COLDER = 0.35;
 
 // How much of a spot that covers. `ragged`: from -1 to 1, what breaks its edge up. Where rounds pass too fast to be followed,
 // a place is as white as the share of its round in which it is covered. The lamp goes up and down as a wave, so that share
@@ -59,6 +61,17 @@ fn by_season(colour: vec3f, number: f32, dated: Dated) -> vec3f {
   let stood = (1 - dated.evened) * dot(dated.season, LEAF_LAGS);
   let far = abs(loses) * saturate(0.5 - sign(loses) * stood / 0.72);
   return mix(colour, greyness(colour) * exp(0.87 * far) * vec3f(1.36, 0.905, 0.628), far);
+}
+
+// The colour of land in a cold age. Where snow lies for months then, woods and meadows give way to moss, dry grass and bare
+// earth. `number`: the one that tells of snow there, from 0 to 1.
+fn thinned(colour: vec3f, number: f32, dated: Dated) -> vec3f {
+  if dated.ice <= 0 { return colour; }
+  let cold = smoothstep(-0.42, -0.18, 2 * number - 1 + SNOW_COLDER * dated.ice);
+  return mix(colour, steppe(colour), 0.8 * cold * smoothstep(0, 0.6, dated.ice));
+}
+fn steppe(colour: vec3f) -> vec3f {
+  return vec3f(1.22, 1.0, 0.62) * (0.055 + 0.55 * greyness(colour));
 }
 
 // Land with snow on it. Woods stand out of it and stay dark, and what is white already stays as it is.

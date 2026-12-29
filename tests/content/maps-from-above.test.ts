@@ -1,5 +1,6 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
-import { depthOf, floorOf, mudOf } from '../../contract/ground-by-date.ts';
+import { depthOf, floorOf, mudOf, snowOf } from '../../contract/ground-by-date.ts';
 import { changesOf, light, lookedUp, sheetsOf } from './sheets.ts';
 
 /*
@@ -175,6 +176,82 @@ describe('the sea of the Earth', () => {
     ] as const) {
       expect(Math.abs(number(lon, lat) - 128)).toBeLessThan(12);
     }
+  });
+});
+
+describe('the ice on the sea of the Earth', () => {
+  const sheets = changesOf('earth', 4);
+  /** By how much the sea freezes more easily with the most ice on the world. The shader says it. */
+  const shader = readFileSync(new URL('../../kit/shaders/by-date.wgsl', import.meta.url), 'utf8');
+  const colder = Number(/const ICE_COLDER = ([\d.]+);/.exec(shader)?.[1]);
+  const high = Math.sin((23.44 * Math.PI) / 180);
+  /** How much of the most ice lay on the world when it was coldest. */
+  const COLDEST = 0.705;
+
+  /** On how many days of a year ice lies on the sea at a place, with so much of the most ice on the world. */
+  function daysOfIce(lon: number, lat: number, ice: number): number {
+    const [number = 0, , , old = 0] = lookedUp(sheets, lon, lat, 1);
+    if (old / 255 + ice > 1.005) return 365;
+    const under = Math.min(1, Math.max(-1, (snowOf(number) + colder * ice) / high));
+    return (365 * Math.acos(-under)) / Math.PI;
+  }
+
+  test('lies today where it is known to lie, and nowhere else', () => {
+    for (const [lon, lat] of [
+      [-45, 50],
+      [-20, 58],
+      [0, 62],
+      [5, 68],
+      [0, -50],
+      [-150, -55],
+      [-140, 50],
+    ] as const) {
+      expect(daysOfIce(lon, lat, 0), `${lon}, ${lat}`).toBe(0);
+    }
+    expect(daysOfIce(150, 57, 0)).toBeGreaterThan(60);
+    expect(daysOfIce(-86, 60, 0)).toBeGreaterThan(150);
+    expect(daysOfIce(0, 88, 0)).toBe(365);
+  });
+
+  test('reached as far in the coldest winters as the floor of the sea tells, and no further', () => {
+    for (const [sea, lon, lat] of [
+      ['off Newfoundland', -48, 47],
+      ['south of Iceland', -20, 60],
+      ['the Norwegian Sea', 0, 66],
+      ['the Sea of Okhotsk', 150, 52],
+      ['off the Kurils', 160, 47],
+      ['the south of the Atlantic', 0, -51],
+      ['the south of the Indian Ocean', 60, -50],
+      ['the south of the Pacific', -170, -58],
+    ] as const) {
+      expect(daysOfIce(lon, lat, COLDEST), sea).toBeGreaterThan(30);
+    }
+    for (const [sea, lon, lat] of [
+      ['the Bay of Biscay', -8, 45],
+      ['the middle of the Atlantic', -35, 42],
+      ['the north of the Pacific', -170, 46],
+      ['the Gulf of Alaska', -145, 52],
+      ['off the Cape', 15, -42],
+      ['off Chile', -90, -52],
+    ] as const) {
+      expect(daysOfIce(lon, lat, COLDEST), sea).toBe(0);
+    }
+  });
+
+  test('stayed all summer round Antarctica and before the great ice of the north, when it was coldest', () => {
+    for (const [sea, lon, lat] of [
+      ['the south of the Atlantic', 0, -56],
+      ['the south of the Pacific', -170, -66],
+      ['Baffin Bay', -66, 72],
+      ['off Norway', 6, 66],
+      ['off Labrador', -54, 57],
+      ['north of Svalbard', 15, 82],
+    ] as const) {
+      expect(daysOfIce(lon, lat, COLDEST), sea).toBe(365);
+      expect(daysOfIce(lon, lat, 0), `${sea} today`).toBeLessThan(sea.startsWith('north') ? 366 : 330);
+    }
+    // The open water between Norway and Greenland was free of ice in summer.
+    expect(daysOfIce(-5, 66, COLDEST)).toBeLessThan(330);
   });
 });
 

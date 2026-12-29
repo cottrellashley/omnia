@@ -29,8 +29,8 @@ fn at_its_date(as_told: FromAbove, dated: Dated, own: vec3f, pixel: f32) -> From
   seen.shoal = shoal(depth_at_date(told, dated)) * smoothstep(CLOSE_BY.x, CLOSE_BY.y, wide);
   if seen.land > 0 {
     let numbers = seen.dated;
-    seen.colour = by_season(seen.colour, numbers.y, dated);
-    let by = lies_by(numbers.x, lamp_stood(dated, SNOW_LAGS, own.z), dated);
+    seen.colour = thinned(by_season(seen.colour, numbers.y, dated), numbers.x, dated);
+    let by = lies_by(numbers.x, lamp_stood(dated, SNOW_LAGS, own.z), SNOW_COLDER, dated);
     var ragged = 0.0;
     if is_at_edge(by, SNOW_RAGGED) { ragged = ragged_at(own, pixel); }
     // Less of it holds where the ground is steep.
@@ -41,8 +41,7 @@ fn at_its_date(as_told: FromAbove, dated: Dated, own: vec3f, pixel: f32) -> From
     seen.leans *= 1 - 0.25 * snow;
     seen.buried = snow;
   }
-  if dated.ice > 0 { seen = under_old_ice(seen, dated, own, pixel); }
-  return seen;
+  return under_old_ice(seen, dated, own, pixel);
 }
 const LASTING = 0.75;
 // Widths of the picture, against the radius of the ball.
@@ -68,38 +67,63 @@ fn fallen_dry(as_told: FromAbove, told: f32, dated: Dated, own: vec3f, pixel: f3
     let up = abs(own.z);
     let open = mix(vec3f(0.105, 0.092, 0.058), vec3f(0.066, 0.076, 0.034), smoothstep(0.75, 0.35, up));
     let tone = 1 + 0.5 * hills_on_hills(70 * own + 2.9, 70 * pixel, 3, 0.5).w;
-    let plain = mix(max(seen.colour, vec3f(0.02)), open, 0.45) * tone;
+    let grown = mix(max(seen.colour, vec3f(0.02)), open, 0.45) * tone;
+    let plain = mix(grown, steppe(grown), 0.8 * smoothstep(0.45, 0.7, up) * smoothstep(0, 0.6, dated.ice));
     let all = seen.land + dry;
     seen.colour = mix(seen.colour, plain, dry / all);
     // Snow comes to land in more places than ice comes to the sea. Further from the equator more of the green goes.
-    let snow = max(2 * seen.dated.x - 1, 1.1 * seen.dated.x - 0.55);
+    let snow = max(2 * seen.dated.x - 1, seen.dated.x - 0.7);
     let leaves = 0.5 + 0.25 * sign(own.z) * smoothstep(0.4, 0.75, up);
     seen.dated = mix(seen.dated, vec4f(0.5 * snow + 0.5, leaves, seen.dated.zw), dry / all);
   }
-  // The old shore lies inland now, and the ink runs along the new one.
-  seen.ink = mix(seen.ink, 3.2 * dry * (1 - dry), smoothstep(-2, -12, dated.sea));
+  // The ink runs along the new shore. That of the present lies inland, and stays as a thin line, as an atlas draws it.
   seen.land += dry;
+  seen.ink = mix(seen.ink, 0.3 * seen.ink + 3.2 * seen.land * (1 - seen.land), smoothstep(-2, -12, dated.sea));
   return seen;
 }
 // In metres: how far around the height of the sea its shore goes from land to water, and how far a bay moves that.
 const SHORE_SOFT = 2.5;
 const SHORE_RAGGED = 5.0;
 
-// Ice that has lain for so long that it hides all ground. Its surface is smooth, whatever lies under it.
+// Ice that has lain for so long that it hides all ground, as thick as mountains are high. The sea before it is frozen as well,
+// and `water_at_its_date` draws that. Both are one white world.
 fn under_old_ice(as_told: FromAbove, dated: Dated, own: vec3f, pixel: f32) -> FromAbove {
   var seen = as_told;
-  let by = seen.dated.w + dated.ice - 1;
-  if by <= 0 { return seen; }
-  let lies = smoothstep(0.004, 0.022, by);
-  let soft = hills_on_hills(60 * own + 7.7, 60 * pixel, 2, 0.4);
-  seen.colour = mix(seen.colour, vec3f(0.78, 0.845, 0.905) * (1 + 0.05 * soft.w) * (1 - ON_PAPER * eye.drawn), lies);
-  seen.leans = mix(seen.leans, 0.012 * soft.xyz, lies);
+  let by = lies_as_old_ice(seen.dated.w, dated);
+  if by <= -1.2 * FRAYED { return seen; }
+  let hills = hills_of_ice(own, pixel);
+  // Its edge has tongues and bays that are finer than what a tile tells. The steepest rocks stand out of it.
+  let frayed = 0.6 * hills.w + 0.5 * hills_on_hills(700 * own + 2.3, 700 * pixel, 2, 0.5).w;
+  let hides = smoothstep(-0.0008, 0.0008, by + FRAYED * frayed);
+  let lies = hides * (1 - 0.75 * smoothstep(0.16, 0.5, length(seen.rises)));
+  if seen.land > 0 {
+    // Far inside it is white all year. Toward its edge the snow goes in summer, and old ice comes up, grey and blue.
+    let warm = saturate(0.35 + 2 * lamp_stood(dated, SNOW_LAGS, own.z));
+    let bare = warm * (1 - smoothstep(0, 0.07, by + 0.02 * hills.w));
+    let ice = mix(OLD_SNOW, OLD_ICE, bare) * (1 + (0.05 + 0.08 * bare) * hills.w);
+    seen.colour = mix(seen.colour, ice * (1 - ON_PAPER * eye.drawn), lies);
+    // Its surface is smooth, and the mountains under it are seen through it all the same, as if under a thick cloth.
+    seen.leans = mix(seen.leans, 0.4 * seen.leans + ICE_LEANS * hills.xyz, lies);
+  }
   seen.buried = max(seen.buried, lies);
-  seen.land = max(seen.land, lies);
-  seen.ink *= 1 - lies;
-  seen.lines *= 1 - lies;
-  seen.gives *= 1 - lies;
+  seen.ink *= 1 - hides;
+  seen.lines *= 1 - hides;
+  seen.gives *= 1 - hides;
   return seen;
+}
+const FRAYED = 0.004;
+const OLD_SNOW = vec3f(0.80, 0.86, 0.915);
+const OLD_ICE = vec3f(0.52, 0.62, 0.72);
+const ICE_LEANS = 0.016;
+
+// How far a place lies within ice that no summer melts: more than 0 where it does. `number`: that of the place, from 0 to 1.
+fn lies_as_old_ice(number: f32, dated: Dated) -> f32 {
+  return select(-1.0, number + dated.ice - 1, dated.ice > 0);
+}
+
+// The surface of such ice: how steep it is along each axis, and how high.
+fn hills_of_ice(own: vec3f, pixel: f32) -> vec4f {
+  return hills_on_hills(60 * own + 7.7, 60 * pixel, 2, 0.45);
 }
 
 // Water at its date, out of what the body looks like by itself. What does not shine like water is left as it is. Where the
@@ -111,19 +135,25 @@ fn water_at_its_date(ground: Skin, seen: FromAbove, dated: Dated, own: vec3f, pi
   let tells = tells_water(seen.dated.z);
   water.colour += tells * floor_shows(floor_seen(seen.dated.y, told, dated));
   if tells > 0 { water.colour = muddied(water.colour, seen.dated.y); }
-  let by = lies_by(seen.dated.x, lamp_stood(dated, ICE_LAGS, own.z), dated);
+  let by = lies_by(seen.dated.x, lamp_stood(dated, ICE_LAGS, own.z), ICE_COLDER, dated);
+  let old = lies_as_old_ice(seen.dated.w, dated);
   var ragged = 0.0;
-  if is_at_edge(by, ICE_RAGGED) { ragged = ragged_at(own.yzx + 3.1, pixel); }
-  let much = covers(by, ragged, ICE_RAGGED, dated) * tells;
+  if is_at_edge(by, ICE_RAGGED) || is_at_edge(old, ICE_RAGGED) { ragged = ragged_at(own.yzx + 3.1, pixel); }
+  let stays = smoothstep(-EDGE, EDGE, old + ICE_RAGGED * ragged);
+  let much = max(covers(by, ragged, ICE_RAGGED, dated) * tells, stays);
   if much <= 0 { return water; }
   // Floes lie at its edge, with dark water between them.
-  var lies = much;
-  var pale = 1.0;
   let floe = mud(140 * own, 140 * pixel);
   let gap = 0.30 * (1 - much);
   let apart = smoothstep(gap - 0.03, gap + 0.05, floe.x) * smoothstep(-0.12, 0.12, 1.25 * much - floe.z);
-  lies = mix(much, apart, 0.85 * smoothstep(0.30, 0.10, 140 * pixel) * (1 - smoothstep(0.8, 1, much)));
-  pale = 0.93 + 0.14 * floe.z;
-  let ice = vec3f(0.70, 0.785, 0.85) * pale * (1 - ON_PAPER * eye.drawn);
-  return mixed(water, Skin(ice, 0.12, vec3f(0), 1, vec3f(0), 0), lies);
+  let lies = mix(much, apart, 0.85 * smoothstep(0.30, 0.10, 140 * pixel) * (1 - smoothstep(0.8, 1, much)));
+  var ice = Skin(vec3f(0.74, 0.82, 0.88) * (0.93 + 0.14 * floe.z), 0.12, vec3f(0), 1, vec3f(0), 0);
+  // Where it stays for good it grows together, snow lies on it, and it goes over into the ice on land.
+  let grown = smoothstep(0, 0.12, old);
+  if grown > 0 {
+    let hills = hills_of_ice(own, pixel);
+    ice = mixed(ice, Skin(OLD_SNOW * (1 + 0.05 * hills.w), 0, ICE_LEANS * hills.xyz, 1, vec3f(0), 0), grown);
+  }
+  ice.colour *= 1 - ON_PAPER * eye.drawn;
+  return mixed(water, ice, lies);
 }
