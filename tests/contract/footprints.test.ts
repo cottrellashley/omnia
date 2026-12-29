@@ -4,7 +4,9 @@ import {
   type Corners,
   crossingIn,
   holdsNothing,
+  isInside,
   lengthOf,
+  middleOfArea,
   shareWithin,
 } from '../../contract/footprints.ts';
 import type { Offset } from '../../contract/plane.ts';
@@ -27,7 +29,7 @@ function roundIt(
 }
 
 /** Whether a place lies inside a line, by how many times the line goes round it. */
-function isInside(outline: Corners, [x, y]: Offset): boolean {
+function goesRound(outline: Corners, [x, y]: Offset): boolean {
   let turned = 0;
   for (const [at, [aX, aY]] of outline.entries()) {
     const [bX, bY] = outline[(at + 1) % outline.length] as Offset;
@@ -36,6 +38,44 @@ function isInside(outline: Corners, [x, y]: Offset): boolean {
   }
   return Math.abs(turned) > Math.PI;
 }
+
+test('a place lies inside a line that goes round it once', () => {
+  const random = randomWholes(1202n);
+  let inside = 0;
+  for (let round = 0; round < 3000; round += 1) {
+    const outline = roundIt(random, [random(-90, 90), random(-90, 90)], random(3, 14), 8, 20);
+    const place: Offset = [random(-1100, 1100) / 10, random(-1100, 1100) / 10];
+    const near: Offset = [
+      (outline[0] as Offset)[0] + random(-150, 150) / 10,
+      (outline[0] as Offset)[1] + random(-150, 150) / 10,
+    ];
+    for (const each of [place, near]) {
+      expect(isInside(outline, each)).toBe(goesRound(outline, each));
+      // Which way round the corners are told changes nothing.
+      expect(isInside(outline.toReversed(), each)).toBe(goesRound(outline, each));
+      if (isInside(outline, each)) inside += 1;
+    }
+  }
+  expect(inside).toBeGreaterThan(500);
+});
+
+test('the middle of an area is where it would balance: the mean of all the places in it', () => {
+  const random = randomWholes(1203n);
+  for (let round = 0; round < 40; round += 1) {
+    const outline = roundIt(random, [random(-90, 90), random(-90, 90)], random(3, 12), 8, 20);
+    const [east, north] = middleOfArea(outline);
+    let [all, x, y] = [0, 0, 0];
+    for (let aside = -22; aside < 22; aside += 0.25) {
+      for (let up = -22; up < 22; up += 0.25) {
+        if (!goesRound(outline, [east + aside, north + up])) continue;
+        all += 1;
+        x += aside;
+        y += up;
+      }
+    }
+    expect(Math.hypot(x, y) / all).toBeLessThan(0.1);
+  }
+});
 
 test('an outline crosses itself where two of its corners change places, and not where it only turns in and out', () => {
   const random = randomWholes(1200n);
@@ -129,9 +169,9 @@ test('how much of a yard lies within its building is what a count of many places
     let [all, within] = [0, 0];
     for (let x = -30; x < 30; x += 0.4) {
       for (let y = -30; y < 30; y += 0.4) {
-        if (!isInside(yard, [x, y])) continue;
+        if (!goesRound(yard, [x, y])) continue;
         all += 1;
-        if (isInside(outline, [x, y])) within += 1;
+        if (goesRound(outline, [x, y])) within += 1;
       }
     }
     expect(Math.abs(shareWithin(yard, outline) - within / all)).toBeLessThan(0.06);
