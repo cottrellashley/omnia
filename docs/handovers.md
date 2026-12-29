@@ -82,7 +82,7 @@ All of it was seen on 29 December 2026 on the software chip, in one film of 197 
 
 | Words after it | What they do |
 |---|---|
-| `--link "date=1850&style=survey"` | Any words of a link: what is chosen, the date, the direction, the theme |
+| `--link "date=-54786,0&style=survey"` | Any words of a link: what is chosen, the date, the direction, the theme. The address of the page always holds the link of the view that stands, so copy them from there. A date is a day, counted from 1 January 2000, and the nanoseconds since that day began. This one is 1 January 1850 |
 | `--each 10` | So many pictures to a doubling of the width. Without it there are 5 |
 | `--runs 20` | Has time run for 20 seconds at the width of `--from`, in place of a zoom |
 | `--back` | Has that time run back |

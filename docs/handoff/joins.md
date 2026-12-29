@@ -1,0 +1,101 @@
+# How the scales and the moments join
+
+Written on 29 December 2026, for an agent that has nothing but this repository.
+
+## The task
+
+Omnia is one zoom at any date. At some widths and on some dates one way of drawing gives way to the next. **One agent always looks at those places, in motion and in theme** (R63), and does four things:
+
+1. It films the way through a join and looks at the pictures.
+2. It keeps one line for each join in [handovers.md](../handovers.md): it holds, or what is wrong and who has it.
+3. It finds the cause of a fault. It mends a small one itself, and hands a large one over with a picture and the cause.
+4. It looks again after each mend, and after each change that touches what is drawn there.
+
+The join at the satellite view matters most, because there the two halves of the engine meet. New York is in the middle there, and the picture is 637 km wide.
+
+## How to look
+
+`npm run film` draws the way between two widths on the real page, and names each picture that stands out from its neighbours. [handovers.md](../handovers.md#how-it-is-read) has its options.
+
+| To look at | Run |
+|---|---|
+| The satellite join | `npm run film -- --from 2.2e7 --to 1e4` |
+| The rise of the city | `npm run film -- --from 12700 --to 1000` |
+| The same by night, in another theme | Add `--link "date=9668,14400000000000&style=nocturne"`, which is 21 June 2026 at 4 o'clock in London |
+| Time that runs over the whole Earth | `npm run film -- --from 2.2e7 --runs 20 --link "date=-239234567985,0"`, which is 655 million years ago |
+| The public page in place of your copy | Add `--at` and the address of the page |
+
+- On a machine without a graphics chip add `--software` and `--each 2`. Each picture takes some seconds there. Films that run side by side slow each other down.
+- **Look at the sheets, and not at the numbers alone.** The number says where to look. A picture that is black, empty or wrong from end to end has no step in it.
+- A step is large only beside its neighbours. Ten steps of 9 one after the other look smooth. One step of 12 among steps of 2 is seen as a jump.
+- While time runs, look for flashes too: gate 18 in [gates.md](../gates.md) allows no spot more than three flashes a second.
+- The address of the page always holds the link of the view that stands. A date in it is a day, counted from 1 January 2000, and the nanoseconds since that day began. So look for a fault by hand on the page, and copy its link.
+
+## Where each join is set
+
+The widths are data. Change them in [limits.md](../limits.md), run `npm run tables`, and film the place again.
+
+| Join | Its name in the limits | The code |
+|---|---|---|
+| The middle of the picture goes over from one thing to the next | `wayIn` | `slidTo` in `engine/brain/widths.ts` |
+| The stars give way to the ground of a body | `groundJoin` | `engine/brain/widths.ts` |
+| Natural light to a theme, and straight above to the fixed tilt | `flattens` for the first. The tilt begins where that ends | `engine/plan/eye.ts`, `engine/brain/lean.ts` |
+| The town rises out of the picture from above | `groundRises` | `engine/brain/rising.ts`, `engine/stages/ground` |
+| Its floor takes the place of the picture from above | `coverShows` | `kit/shaders/cover.wgsl` |
+| Houses come out of their blocks | | `engine/brain/lives.ts`, [D-0191](../decisions/0191-houses-come-out-from-the-middle.md) |
+| A theme goes back to natural light at a wall | | `engine/plan/eye.ts`, [D-0193](../decisions/0193-a-theme-ends-slowly-before-a-wall.md) |
+| One sample of matter to the next | `sample` | `engine/brain/matter.ts` |
+| Time gets another pace | `changeOfPace` | `engine/brain/racing.ts`, [D-0232](../decisions/0232-another-pace-comes-in-by-and-by.md) |
+| Time close by runs slower | | `close` in a flow of time, [D-0231](../decisions/0231-the-closer-the-slower.md) |
+| One theme for another | `changeOfTheme` | `engine/shared/theme.ts`, [D-0233](../decisions/0233-one-theme-goes-over-into-another.md) |
+
+## What usually is the cause
+
+Nearly every fault so far was one of these.
+
+| What is seen | The cause | The mend |
+|---|---|---|
+| Everything of one sort comes in one picture | Each of them asks only how wide the picture is, and all get the same answer | Let them come out from the middle of the picture, or each a little apart ([D-0191](../decisions/0191-houses-come-out-from-the-middle.md)) |
+| The picture swings aside | Its middle goes over to the next thing by doublings | Let it go by the width itself ([D-0223](../decisions/0223-the-middle-glides-over.md)) |
+| Black from some width on | Something asks for the ball under the eye, and what is chosen has none | Ask the thing that carries it |
+| Two looks of one thing differ in light or colour | Each side of the join has a rule of its own | One rule in `kit/shaders` that both sides call |
+| Something great happens in one picture while time runs | Time runs millions of years a second there | Give the flow of that thing in `content/` a slower pace around the event |
+| The light flips when time starts, stops or changes its pace | At rest the hour lights the picture, and at speed an afternoon does | Let the light swing over, by the short way round |
+| Clouds or stars lie elsewhere from one picture to the next | Their places are drawn by lot anew when their count changes | Give each a number of its own that never changes |
+
+## What is open, the most visible first
+
+1. **Pale water in New York before 1900, 8 to 4 km wide.** The floor of the town counts for about a third at 6 km, over a picture from above that shows the land of today. So a place that is water in 1700 and land today is a third water. It is neither, and today's shore is drawn round it in ink. *A way to mend it, not tried:* let one give way to the other at the half, and not by shares, wherever one of them is water and the other is not. That is `fill` in `engine/stages/ground/land.wgsl`, `shore_round` and `wet_at` in `kit/shaders/cover.wgsl`, and the pieces that are water in `engine/stages/ground/cover.wgsl`. Leave `cook/ground` alone, or the pack of New York no longer fits.
+2. **The way into matter is too quick at two places:** at 1 mm, and from 1.6 to 1 nm. Pull request 197 makes every material anew, so look again once it is in.
+3. **New York has no flow of time of its own** once its life begins in 1624. At its pace of today four centuries take hours. *A proposal, not tried:* these years of the town in one second of the clock.
+
+   | Years | Years a second |
+   |---|---|
+   | 1624 to 1660 | 12 |
+   | 1670 to 1790 | 35 |
+   | 1800 to 1885 | 15 |
+   | 1893 to 1932 | 6.5 |
+   | 1940 to 1955 | 10 |
+   | 1960 to 1975 | 5 |
+   | 1980 to 2020 | 10 |
+   | Today | 2 hours a second, and 15 seconds a second from 1 km wide on |
+
+   It goes into `content/new-york/town.yaml` as a `flow`, like that of the Earth in `content/cosmos/earth.yaml`. It is only seen with the pack of New York.
+4. **The last cap of ice goes in one picture,** 655 million years ago. The maps of the ice need one more date there.
+5. **The way from a cloud of comets to the planets is quick,** between 4 light-years and 240 times the way from the Sun to the Earth.
+
+## What nobody has looked at yet
+
+- The satellite join while time runs.
+- The whole way from the universe to a brick in one film, since all pull requests of 29 December. [handovers.md](../handovers.md) was read in pieces.
+- Time over the whole Earth from 10,000 to 2500 BC, and from 1700 to 2000.
+- The ice ages with pull request 213, which gives the real Earth ice for each of them. Look whether they come and go too quickly, and whether an ice sheet begins as a round spot.
+- The young universe with 204, where its glow leads into what it is made of.
+- Ground that rules make, beside New York and under the globe (R64). Everything about its joins is new.
+- Any of it on a slower laptop than the owner's.
+
+## What was tried and left
+
+- **To judge a join by its largest step alone.** It misses what is evenly wrong, and it calls a quick and even way a fault. So each picture is held against its neighbours.
+- **To judge how smooth it is in a browser that stands in the background.** A browser slows down a page that nobody sees. The pictures are right, and the time between them says nothing.
+- **To hold the lamps of a town to one brightness at every width.** From above a lamp is a point that glares, and in a street it lights a wall. One rule by width makes the one go over into the other.

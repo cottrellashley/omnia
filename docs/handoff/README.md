@@ -184,3 +184,4 @@ They come in one by one. Whoever writes one adds its line here.
 | Page | Topic |
 |---|---|
 | This page | Where to begin |
+| [joins.md](joins.md) | How each scale and each moment gives way to the next: how to look, where each join is set, what usually is the cause of a fault, what is open |
