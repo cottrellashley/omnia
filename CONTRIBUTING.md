@@ -47,7 +47,7 @@ A new check comes with a planted fault in `tests/verify/planted-faults.test.ts`,
 
 ## Merging
 
-Many pull requests are open at once, and each one that goes in can make others clash. A large one takes the longest to join again. So where two clash, the larger goes first.
+Many pull requests are open at once, and each one that goes in can make others clash. One that is green goes in at once. Where two that are green clash, the larger goes first, because it takes the longest to join again.
 
 ```
 npm run merge -- 105 --wait
@@ -56,9 +56,9 @@ npm run merge -- 105 --wait
 This merges pull request 105 once nothing stands in its way, and says until then what it waits for.
 
 1. It joins `main` without a clash, all its checks are green, and its types fit those of `main` as it is now.
-2. No larger pull request is waiting that would clash with it. The larger one is the one that changes more lines. It goes first while its checks run, and for 10 minutes after that. It loses its turn if a check fails, or if it is a draft.
+2. No larger pull request that would clash with it is green as well. The larger one is the one that changes more lines. It goes first for 10 minutes after its checks have ended.
 
-One that clashes with no larger one never waits for others. While you wait, push nothing small to it, because each push starts its checks again. The command reads GitHub with `gh`, which has to be signed in ([D-0058](docs/decisions/0058-the-larger-one-goes-first.md)).
+One whose checks still run keeps nobody waiting, and neither does a draft. While you wait, push nothing small to it, because each push starts its checks again. The command reads GitHub with `gh`, which has to be signed in ([D-0058](docs/decisions/0058-the-larger-one-goes-first.md)).
 
 ## The software chip
 
