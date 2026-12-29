@@ -1,5 +1,7 @@
+import { borderChapter } from '../borders/book.ts';
 import { chapters, startingPoints } from './chapters.ts';
 import { historyArticle } from './history.ts';
+import { entryFor } from './library.ts';
 import type { Subject } from './subject.ts';
 
 export interface Reading {
@@ -28,7 +30,8 @@ export function renderPage(
     return;
   }
   const { subject, around } = reading;
-  const chapter = chapters[subject.id];
+  const border = borderChapter(subject.id);
+  const chapter = border ?? chapters[subject.id];
   const article = document.createElement('article');
   const field = item('div', chapter?.field ?? (subject.kind === 'place' ? 'Geography' : 'In this view'));
   field.className = 'page-field';
@@ -38,15 +41,24 @@ export function renderPage(
   const links = new Map<string, Subject>();
   if (chapter) {
     article.append(item('p', chapter.lead));
+    if (border && reading.release === 'cosmos') {
+      const go = item('button', 'Visit in Omnia  ↗');
+      go.className = 'account-visit';
+      go.type = 'button';
+      go.dataset.visit = subject.id;
+      go.onclick = () => travel(subject.id);
+      article.append(go);
+    }
     if (chapter.figure) {
       article.append(
         chapter.figure(reading.figureValue, (value) => {
           reading.figureValue = value;
         }),
       );
-      if (chapter.caption) article.append(item('small', chapter.caption));
     }
+    if (chapter.caption) article.append(item('small', chapter.caption));
     article.append(item('h2', chapter.question), item('p', chapter.text));
+    if (border) article.append(item('small', border.credit));
     for (const [name, link] of chapter.sources) {
       const source = item('a', `${name} ↗`);
       source.href = link;
@@ -55,8 +67,8 @@ export function renderPage(
       article.append(source);
     }
     for (const id of chapter.next) {
-      const entry = chapters[id];
-      if (entry) links.set(id, { id, name: entry.name, kind: 'thing' });
+      const entry = entryFor(id);
+      if (entry) links.set(id, entry);
     }
   }
   if (!chapter) {

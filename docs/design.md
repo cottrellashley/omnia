@@ -654,6 +654,8 @@ Two things that looked as if they sat on top belong to the engine in part.
 
 ## What sits on top
 
+[A published atlas](decisions/0277-world-borders.md) can share one projection across many rings. The site reads its dated records, draws only what the globe shows and links a selection to Pages. The engine knows how a region projects. The atlas supplies the evidence about its history.
+
 [Small dated contributions](decisions/0276-dated-geography.md) use points, lines, regions and optional tracks. A View asks the public engine helpers to sample a file at the shown date and project it onto the shown surface. A file has no executable behaviour. [A change to the physical world](handoff/contributions.md) goes through a reviewed recipe or implementation, keeping the specialised work of a collision out of the path of an ordinary life.
 
 [Pages](decisions/0273-the-pages-window.md) reads public notices in a separate window. Its links, history and figures stay independent. A dock changes the space the engine draws into. Opening a mark in [History](handoff/history.md) pins a reading. An explicit visit calls the same control API available to a harness ([D-0274](decisions/0274-one-universe-and-pages.md)).

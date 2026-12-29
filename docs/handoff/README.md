@@ -17,7 +17,7 @@ It was written on 29 December 2026, when some 20 agents built side by side and a
 
 ## What Omnia is
 
-The Block Universe carries Views that show what matters at a place, scale and date. Pages is the independent website in which a visitor can follow ideas, read and experiment. The [knowledge handoff](knowledge.md) separates the working reader from the intended Views, subject search and guided Stories.
+The Block Universe carries Views that show what matters at a place, scale and date. Pages is the independent website in which a visitor can follow ideas, read and experiment. The [knowledge handoff](knowledge.md) explains how Views, the reader and subject search fit together and what remains for guided Stories.
 
 Omnia uses a purpose-built TypeScript and WebGPU engine. It knows kinds of things. A particular planet, city or historical account belongs in content. A story about a person should be possible without writing an engine for biographies.
 
@@ -90,6 +90,7 @@ The contract in `contract/` holds the words that all of these share. A test keep
 | The whole universe, the web of galaxies, our galaxy, the stars near the Sun | Works, at any date from the Big Bang on, with the first light, the dark ages and the first stars. The 5,061 stars that an eye sees from the Earth are the real ones, and all others lie by rule |
 | The Solar System | Works, from the cloud that it came from to today, with true places from 1800 to 2050, 21 moons, and flights during which time runs on |
 | The Earth from space | Works at any date: its birth, the great impact, drifting lands, ice ages, and the satellite picture of today with seasons and lights by night |
+| [Borders](borders.md) on Earth | Follow reconstructed territories from 3400 BC to 2024. Choose one to read its dates and sources in Pages |
 | The satellite view, where space hands over to the ground | Works by day in all five themes. The light of a camera goes over into the theme between 1,911 and 637 km |
 | Any other place on the Earth | Its ground comes out from 12 km wide on, at any date, with hills, shores, ice and the plants of its age, and with fields, lanes, villages and towns wherever people lived. The visitor's own machine makes it by rule. In winter it is white, and a frozen sea has floes. Rivers and high mountains are still missing |
 | New York | Works for the middle of the city, 13 km wide: 125,644 buildings, trees, streets, bridges, landmarks, cars, boats and people, by day and by night, today and before the town. Its years since 1624 are made and not yet on the public page |
@@ -133,7 +134,7 @@ These stand until the owner says otherwise. The numbers lead to the owner's word
 3. **The joins that do not hold yet.** [handovers.md](../handovers.md) has one line for each place where one scale or moment gives way to the next. Those that say "No" or "Nearly" are open.
 4. **A run on the two measure laptops.** Only the owner can do it ([open-questions.md](../open-questions.md), N1 and N2). Until then nobody knows how Omnia feels on a slower machine.
 5. **Any place on any date** (R64). The ground of the whole Earth is made by rule since pull request 221, and wild nature stands on it, with fields, lanes, villages and towns wherever people lived. Rivers and high mountains are missing there, and in dry lands its colours are not those of the globe above it ([the list](the-core-and-made-ground.md)).
-6. **Life and people on the globe** (R18, R55): animals and their ways, peoples, towns that grow, and borders with their sources. The first towns of the world stand there by name. [Dated geography](geography.md) can draw changing regions. A global collection with sources remains open.
+6. **Life and people on the globe** (R18, R55, R81). Animals and their ways, peoples and towns that grow remain open. The first towns stand there by name. [Dated geography](geography.md) can draw changing regions. [Borders](borders.md) gives one sourced reconstruction worldwide. Comparing disputed frontiers remains open.
 7. **More to enter in space** (R11): a black hole and a neutron star.
 8. **The contract at version 1,** and a try by a stranger who adds an asset without help ([plan.md](../plan.md), milestones 1 and 6).
 
@@ -160,7 +161,7 @@ These stand until the owner says otherwise. The numbers lead to the owner's word
 |---|---|---|
 | The pack of all New York since 1624, and the whole recipe that it was cooked from, with their terms and the steps for putting them up | In the shared files of the owner's project, under `ground/release-new-york`, until they are at the release `new-york` | The page shows the middle of the city. Both can be made again: `tools/gather` and `tools/past`, with the maps that [sources.md](../sources.md) names |
 | The raw maps and models of whole planets, of climates and of the sea floor | At their makers. The top of each tool in `tools/bodies`, `tools/climate` and `tools/gather` says from where | Nothing. What is needed of them is in `content/` |
-| The earlier attempt of the owner, [context-space](https://github.com/cottrellashley/context-space) | Public on GitHub | Nothing. Its spirit is required (R60), and none of its code is used |
+| The earlier attempt of the owner, [context-space](https://github.com/cottrellashley/context-space) | On GitHub | Omnia runs independently. [Borders](borders.md) uses its simplified Cliopatria data. Omnia uses none of its code |
 | Drafts, films and pictures of the agents | In the shared files of the owner's project | Nothing |
 
 ## The pages beside this one
@@ -174,6 +175,7 @@ They were gathered into `main` on 29 December 2026, and all the work that they t
 | [contributions.md](contributions.md) | Which changes need a file, a publication review, a recipe or engine work |
 | [history.md](history.md) | From an event in the world to an idea in Pages |
 | [geography.md](geography.md) | Map a life and add a route, line or changing area as data |
+| [borders.md](borders.md) | Follow territories back to Sumer, read the evidence and update the atlas |
 | [pages.md](pages.md) | Read alongside the universe, pin an article, or add an interactive lesson |
 | [joins.md](joins.md) | How each scale and each moment gives way to the next: how to look, where each join is set, what usually is the cause of a fault, what is open |
 | [details.md](details.md) | What is wrong or dull in Omnia, found by going through all of it, and how to look for more |

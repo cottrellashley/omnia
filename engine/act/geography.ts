@@ -38,7 +38,7 @@ export function projectLine(
   across: number,
   down: number,
 ): Paths {
-  return paths(inPicture(shown, body, across, down), points, false);
+  return paths(inPicture(shown, body, across, down), points, 'line').edges;
 }
 
 /**
@@ -53,7 +53,76 @@ export function projectArea(
   across: number,
   down: number,
 ): Paths {
-  return paths(inPicture(shown, body, across, down), points, true);
+  return paths(inPicture(shown, body, across, down), points, 'area').fills;
+}
+
+interface ProjectedArea {
+  readonly fills: Paths;
+  readonly edges: Paths;
+}
+
+const empty: ProjectedArea = { fills: [], edges: [] };
+
+interface Ring {
+  readonly normals: Vector[];
+  readonly centre: Vector;
+  readonly radius: number;
+  order?: ReturnType<typeof wayRound>;
+}
+
+// A cap smaller than a hemisphere contains the short arcs between all its points.
+// Bound that cap by a ball in three dimensions. Fall back to the whole sphere if
+// the average direction is a poor centre for a long or irregular ring.
+function prepare(points: readonly Pair[]): Ring | undefined {
+  if (points.length < 3 || !points.every(valid)) return;
+  let last = points.at(-1) as Pair;
+  let sum: Vector = [0, 0, 0];
+  const normals: Vector[] = [];
+  for (const point of points) {
+    if (areOpposite(point, last)) return;
+    const normal = directionOf(point);
+    normals.push(normal);
+    sum = add(sum, normal);
+    last = point;
+  }
+  const axis = scale(sum, 1 / (lengthOf(sum) || 1));
+  let cosine = 1;
+  for (const normal of normals) cosine = Math.min(cosine, dot(axis, normal));
+  cosine = Math.max(0, cosine - 1e-12);
+  return { normals, centre: scale(axis, cosine), radius: Math.sqrt(1 - cosine * cosine) };
+}
+
+const prepared = new WeakMap<readonly Pair[], Ring>();
+
+/**
+ * Project many immutable rings in one picture. Keep the same arrays across pictures
+ * to reuse their directions and bounds. Fills close at the limb and window, edges
+ * follow only the original boundary. A fully visible ring shares both paths.
+ */
+export function projectAreas(shown: Picture, body: Id, across: number, down: number) {
+  const globe = inPicture(shown, body, across, down);
+  const surface = shown.surface;
+  if (!globe || !surface) return () => empty;
+  // Lengths of the window plane normals before division by depth.
+  const margin = (span: number) =>
+    surface.radius * Math.hypot(Math.min(across, down), (span * surface.perspective) / 2);
+  const horizontal = margin(across);
+  const vertical = margin(down);
+  return (points: readonly Pair[]): ProjectedArea => {
+    let ring = prepared.get(points);
+    if (!ring) {
+      ring = prepare(points);
+      if (!ring) return empty;
+      prepared.set(points, ring);
+    }
+    const centre = outOf(globe.axes, ring.centre);
+    if (dot(centre, globe.eye) + ring.radius < globe.least) return empty;
+    const [x, y, w] = globe.draw(centre);
+    const dx = horizontal * ring.radius;
+    const dy = vertical * ring.radius;
+    if (x < -dx || x > across * w + dx || y < -dy || y > down * w + dy) return empty;
+    return paths(globe, points, 'both', ring);
+  };
 }
 
 function valid([longitude, latitude]: Pair): boolean {
@@ -65,6 +134,8 @@ interface Globe {
   /** The visible cap on the unit sphere is dot(normal, eye) >= least. */
   readonly eye: Vector;
   readonly least: number;
+  /** At this cosine or higher even the control point projects within 0.25 px of the chord. */
+  readonly straight: number;
   /** Keep the divisor until after clipping so even a point behind the eye is safe. */
   readonly draw: (normal: Vector, weight?: number) => Vector;
   readonly sides: readonly Vector[];
@@ -78,10 +149,16 @@ function inPicture({ surface }: Picture, body: Id, across: number, down: number)
   const far = lengthOf(toward);
   if (!(radius > 0 && far > perspective * radius)) return undefined;
   const short = Math.min(across, down);
+  // Let m be a chord's midpoint and d = 1 - |m|² = (1 - dot(a,b))/2. Its two
+  // tangents meet at m/(1-d). Subtracting the projections bounds their distance
+  // by short * radius * far * d / (near * (near - toward[2] * d)). Solve for
+  // a quarter pixel once, so thousands of short edges need no curve subdivision.
+  const near = toward[2] - perspective * radius;
   return {
     axes,
     eye: scale(toward, 1 / far),
     least: (perspective * radius) / far,
+    straight: near > 0 ? 1 - (2 * near * near) / (4 * short * radius * far + near * toward[2]) : Infinity,
     draw([x, y, z], weight = 1) {
       const away = weight * toward[2] - perspective * radius * z;
       return [
@@ -111,12 +188,20 @@ function add(a: Vector, b: Vector, by = 1): Vector {
   return [a[0] + by * b[0], a[1] + by * b[1], a[2] + by * b[2]];
 }
 
-function paths(globe: Globe | undefined, points: readonly Pair[], closed: boolean): Paths {
-  if (!globe || points.length < (closed ? 3 : 2) || !points.every(valid)) return [];
-  const corners = points.map((point) => outOf(globe.axes, directionOf(point)));
+function paths(
+  globe: Globe | undefined,
+  points: readonly Pair[],
+  kind: 'line' | 'area' | 'both',
+  ring?: Ring,
+): ProjectedArea {
+  const closed = kind !== 'line';
+  if (!globe || (!ring && (points.length < (closed ? 3 : 2) || !points.every(valid)))) return empty;
+  const corners = ring
+    ? ring.normals.map((normal) => outOf(globe.axes, normal))
+    : points.map((point) => outOf(globe.axes, directionOf(point)));
   if (closed && corners[0]?.every((v, i) => v === corners.at(-1)?.[i])) {
     corners.pop();
-    if (corners.length < 3) return [];
+    if (corners.length < 3) return empty;
   }
   const pieces: Piece[] = [];
   // Start a ring on the far side if possible, so each visible piece begins and ends on the horizon.
@@ -129,7 +214,7 @@ function paths(globe: Globe | undefined, points: readonly Pair[], closed: boolea
   let previous = start;
   for (let step = 1; step < corners.length + Number(closed); step++) {
     const next = (start + step) % corners.length;
-    if (areOpposite(points[previous] as Pair, points[next] as Pair)) return [];
+    if (!ring && areOpposite(points[previous] as Pair, points[next] as Pair)) return empty;
     const edge = visible(globe, corners[previous] as Vector, corners[next] as Vector);
     previous = next;
     if (!edge) continue;
@@ -139,19 +224,43 @@ function paths(globe: Globe | undefined, points: readonly Pair[], closed: boolea
       piece = { start: a, end: a, path: [globe.draw(a)] };
       pieces.push(piece);
     }
-    arc(globe, piece.path, a, b);
+    if (dot(a, b) >= globe.straight) piece.path.push(globe.draw(b));
+    else arc(globe, piece.path, a, b);
     piece.end = b;
   }
   const [first] = pieces;
+  if (
+    kind === 'both' &&
+    first &&
+    first.start === first.end &&
+    globe.sides.every((side) => first.path.every((p) => dot(p, side) >= 0))
+  ) {
+    const whole = [first.path.map(pixel)];
+    return { fills: whole, edges: whole };
+  }
+  const edges =
+    kind === 'area'
+      ? []
+      : cropped(
+          globe,
+          pieces.map((piece) => piece.path),
+          false,
+        );
+  if (!closed) return { fills: [], edges };
   let visiblePaths: Vector[][];
-  if (!closed) visiblePaths = pieces.map((piece) => piece.path);
-  else if (first && first.start === first.end) {
+  if (first && first.start === first.end) {
     first.path.pop();
     visiblePaths = [first.path];
   } else {
-    if (!first && !timesRound(corners, globe.eye)) return [];
-    visiblePaths = closeAtHorizon(globe, pieces, wayRound(points));
+    if (!first && !timesRound(corners, globe.eye)) return empty;
+    const order = ring?.order ?? wayRound(points);
+    if (ring) ring.order = order;
+    visiblePaths = closeAtHorizon(globe, pieces, order);
   }
+  return { fills: cropped(globe, visiblePaths, true), edges };
+}
+
+function cropped(globe: Globe, visiblePaths: Vector[][], closed: boolean): Paths {
   for (const side of globe.sides) visiblePaths = visiblePaths.flatMap((path) => clip(path, side, closed));
   return visiblePaths.map((path) => path.map(pixel));
 }
