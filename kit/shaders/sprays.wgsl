@@ -170,7 +170,8 @@ fn leaf_on_spray(crown: u32, which: u32, growth: Growth) -> SprayLeaf {
   let out = side * cos(lifts) * aside + sin(lifts) * over;
   leaf.points = cos(leans) * ahead + sin(leans) * out;
   let size = tapered(growth.tapers, share);
-  leaf.half = growth.leaf * vec2f(size * mix(0.9, 1.06, more.x), mix(1, size, 0.6));
+  let longest = min(growth.leaf.x, 0.45 * length(goes));
+  leaf.half = vec2f(longest * size * mix(0.9, 1.06, more.x), growth.leaf.y * mix(1, size, 0.6));
   let thick = select(mix(strip.wide.x, strip.wide.y, at), 0.0, is_pair);
   leaf.place = along(strip, at) + thick * out + leaf.half.x * leaf.points;
   // One of a pair lies in the plane of the whole spray, and is rolled a little. One of a round looks out and ahead.
@@ -222,18 +223,38 @@ fn star_of(crown: u32, which: u32, growth: Growth) -> SprayLeaf {
   return SprayLeaf(true, place, points, faces, half, mix(0.75, 1.25, more.z), mix(0.55, 1, saturate(1.3 * up + 0.2)));
 }
 
-// So many ribs a thick limb has all round.
+// So many ribs a thick limb has all round, and the way that says where the first one is. One of them looks at the eye.
 const RIBS = 16u;
+const FIRST_RIB = vec3f(0.55557, 0.83147, 0.02);
+
+// How far round a thick limb a place on it is, from 0 to 1 for each rib, with the crest in the middle. The limb goes `ahead`
+// there and the eye sees the place so far `across`, from -1 to 1. Then whether the ribs are counted to the right or to the
+// left.
+fn on_ribs(ahead: vec3f, across: f32) -> vec2f {
+  let aside = normalize(cross(ahead, as_seen(FIRST_RIB)));
+  let over = cross(aside, ahead);
+  let right = normalize(vec3f(-ahead.y, ahead.x, 0));
+  let toward = cross(ahead, right) * select(-1.0, 1.0, cross(ahead, right).z > 0);
+  let out = across * right + sqrt(max(1 - across * across, 0)) * toward;
+  let turn = atan2(dot(out, over), dot(out, aside));
+  let first = vec2f(dot(toward, aside), dot(toward, over));
+  let way = first.x * dot(right, over) - first.y * dot(right, aside);
+  return vec2f(f32(RIBS) * turn / TURN, sign(way));
+}
 
 // The spines of a thick limb. They stand on its ribs, one bunch above the other.
 fn spines_of(stalk: Stalk, own: u32, growth: Growth, dice: vec3f) -> SprayLeaf {
   var leaf: SprayLeaf;
   let strip = stalk.strip;
   if strip.wide.x == 0 { return leaf; }
+  // They stand as far apart on a short limb as on the longest one.
+  let part = distance(strip.starts, strip.ends) / (2 * growth.tall);
+  let rows = max(u32(round(f32(growth.leaves / RIBS) * part)), 2);
   let rib = own % RIBS;
-  let share = (f32(own / RIBS) + 0.5 * f32(rib % 2) + 0.25) / (f32(growth.leaves / RIBS) + 0.5);
+  if own / RIBS >= rows { return leaf; }
+  let share = (f32(own / RIBS) + 0.5 * f32(rib % 2) + 1) / (f32(rows) + 1);
   let ahead = normalize(heads(strip, share));
-  let aside = normalize(cross(ahead, vec3f(0.6, 0.8, 0.02)));
+  let aside = normalize(cross(ahead, FIRST_RIB));
   let turn = TURN * (f32(rib) + 0.5) / f32(RIBS);
   let out = cos(turn) * aside + sin(turn) * cross(aside, ahead);
   // Where the limb ends round they stand closer to its middle.
@@ -272,22 +293,39 @@ fn at_right_angles(way: vec3f, to: vec3f) -> vec3f {
   return normalize(way - dot(way, to) * to);
 }
 
-// How far along a strip that ends round one of its places lies, from 0 at its start to 4 at its end, and how wide it is there
-// beside its own width. `cap` is how much of its way the round end takes.
-fn cut_round(place: u32, cap: f32) -> vec2f {
-  let cuts = array<vec2f, 5>(vec2f(0, 1), vec2f(1, 1), vec2f(0.5, 0.866), vec2f(0.134, 0.5), vec2f(0, 0));
-  let cut = cuts[place];
-  return vec2f(select(1 - min(cap, 1) * cut.x, 0.0, place == 0), cut.y);
+// How far along a strip that ends round one of its places lies, from 0 at its start to 1 at its end, and how wide it is there
+// beside its own width. It ends in half a ball. That looks round from everywhere, so seen aslant it reaches past the end.
+fn cut_round(place: u32, seen: Strip) -> vec2f {
+  if place == 0 { return vec2f(0, 1); }
+  let cuts = array<vec2f, 4>(vec2f(0, 1), vec2f(0.5, 0.866), vec2f(0.866, 0.5), vec2f(1, 0));
+  let cut = cuts[place - 1];
+  let ball = seen.wide.y / max(vec2f(distance(seen.starts, seen.ends), distance(seen.starts.xy, seen.ends.xy)), vec2f(0.001));
+  return vec2f(max(1 - ball.x, 0) + ball.y * cut.x, cut.y);
 }
 
 // The same strip as the eye sees it: a place on one of its pieces. `side` says at which end of the piece, and at which edge.
-fn beside_stalk(seen: Strip, is_round: bool, piece: u32, side: vec2f) -> vec3f {
+// The last number says how far this lies under the middle of its foot, in halves of the width there.
+fn beside_stalk(seen: Strip, is_round: bool, piece: u32, side: vec2f) -> vec4f {
   let place = piece + select(0u, 1u, side.x > 0);
   var cut = vec2f(f32(place) / f32(PIECES), 1);
-  if is_round { cut = cut_round(place, seen.wide.y / max(distance(seen.starts.xy, seen.ends.xy), 0.001)); }
+  if is_round { cut = cut_round(place, seen); }
   let ahead = normalize(heads(seen, cut.x).xy + vec2f(0.0001, 0));
   let wide = cut.y * mix(seen.wide.x, seen.wide.y, cut.x);
-  return along(seen, cut.x) + vec3f(side.y * wide * vec2f(-ahead.y, ahead.x), 0);
+  var middle = along(seen, cut.x);
+  var under = -distance(middle.xy, seen.starts.xy) / max(seen.wide.x, 0.0001);
+  if is_round && place == 0 {
+    // What is thick stands on the ground, and the front of its foot is seen that much lower.
+    under = FRONT;
+    middle -= vec3f(FRONT * wide * ahead, 0);
+  }
+  return vec4f(middle + vec3f(side.y * wide * vec2f(-ahead.y, ahead.x), 0), under);
+}
+
+const FRONT = 0.70710678;
+
+// Whether this lies past the round front of a foot. `across` runs from -1 to 1.
+fn is_past_foot(under: f32, across: f32) -> bool {
+  return under > FRONT * sqrt(max(1 - across * across, 0));
 }
 
 // How many times as high as a ball a crown looks that is so many times as high as wide.

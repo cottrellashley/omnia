@@ -1,8 +1,8 @@
 import type { ExactDate } from '../../../contract/time/dates.ts';
 import { sortOfCrowd } from '../../looks/crowds.ts';
-import { PLANTS, type Plant } from '../../looks/plants.ts';
 import type { NameOfPart } from '../../looks/parts.ts';
-import { chanceOfTree } from './chip.ts';
+import { PLANTS, type Plant } from '../../looks/plants.ts';
+import { chanceOfTree, PLACE } from './chip.ts';
 import { crownOf, metInCrown } from './crowns.ts';
 import { type GoerThere, type Ground, goersOn, shareOfDay } from './goers.ts';
 import { type CloseShape, closeShapeOf, reachOf } from './models.ts';
@@ -77,7 +77,8 @@ function treesMet(
   const seen = (way: Corner): Corner => [dot(way, right), dot(way, top), dot(way, toEye)];
   const { crown: shares, middle: lies, stem } = plant.stands;
   return trees.flatMap((tree): MetInCrowd[] => {
-    const { at: place, up, high, wide } = tree;
+    const { high, wide } = tree;
+    const [place, up] = [[onStep(tree.at[0]), onStep(tree.at[1])] as const, onStep(tree.up)];
     const half = wide / 2;
     const halfHigh = Math.min(shares[2] * half, Math.max(shares[1] * half, shares[0] * high));
     const crownAt = Math.max(high - lies[0] * halfHigh, lies[1] * half);
@@ -96,6 +97,11 @@ function treesMet(
   });
 }
 
+/** The chip has the places of plants in steps, and low ones stand between those. */
+function onStep(length: number): number {
+  return Math.round(length / PLACE) * PLACE;
+}
+
 /**
  * The stem is a round pole that gets thinner from its roots up into the crown, by `stem` of the ground stage. Its two ends
  * are told as the eye sees them, from the place on the line.
@@ -110,7 +116,8 @@ function stemMet(
   const place = -begins[1] / (ends[1] - begins[1]);
   if (!(place <= 1)) return [];
   const share = Math.max(place, 0);
-  const more = share < 0.07 ? foot + ((1.1 - foot) * share) / 0.07 : 1.1 + ((top - 1.1) * (share - 0.07)) / 0.93;
+  const more =
+    share < 0.07 ? foot + ((1.1 - foot) * share) / 0.07 : 1.1 + ((top - 1.1) * (share - 0.07)) / 0.93;
   const wide = thick * half * more;
   const across = -begins[0] / wide;
   if (Math.abs(across) > 1) return [];

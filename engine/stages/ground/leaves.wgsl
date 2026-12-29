@@ -90,9 +90,9 @@ fn corner_of_two(corner: u32) -> vec2f {
 // just as large and as steep, so it only gets sharp.
 fn leaf_on_stalk(told: vec4u, corner: u32, tree: CloseTree, growth: Growth) -> Seen {
   var seen: Seen;
-  // Leaves that follow each other come out far from each other in time, and none at a place that says so by itself.
+  // Leaves that follow each other come out far from each other in time. All of them are out before their picture has gone.
   let comes = fract(f32(corner / 6) * 0.61803399);
-  if told.w == 0 || comes >= tree.out { return seen; }
+  if told.w == 0 || comes >= 1.7 * tree.out { return seen; }
   let leaf = leaf_told(told, growth);
   let mirror = vec3f(select(1.0, -1.0, ((tree.which >> 8) & 1) == 1), 1, 1);
   let points = mirror * leaf.points;
@@ -100,7 +100,7 @@ fn leaf_on_stalk(told: vec4u, corner: u32, tree: CloseTree, growth: Growth) -> S
   let aside = cross(faces, points);
   let pixel = pixel_at(tree.middle.z, eye) / tree.half;
   // A blade of grass is nowhere thinner than a line of the pen.
-  let half = vec2f(leaf.half.x, max(leaf.half.y, 0.45 * pixel));
+  let half = vec2f(leaf.half.x, max(leaf.half.y, 0.65 * pixel));
   let side = corner_of_two(corner % 6);
   let middle = mirror * leaf.place * vec3f(1, tree.long, tree.long);
   let place = middle + side.x * half.x * points + side.y * half.y * aside;
@@ -111,7 +111,8 @@ fn leaf_on_stalk(told: vec4u, corner: u32, tree: CloseTree, growth: Growth) -> S
   let warm = 0.3 * (fract(comes * 7.31) - 0.4);
   seen.colour = tree.colour * leaf.light * vec3f(1 + warm, 1 + 0.4 * warm, 1);
   seen.own = vec3f(leaf.open, 1, 2 * half.x / pixel);
-  seen.which = vec2u(tree.thing, growth.outline);
+  // Around such a thin line no other line is drawn.
+  seen.which = vec2u(tree.thing | select(0, THIN_AS_INK, half.y < 1.8 * pixel), growth.outline);
   seen.lamps = tree.lamps * from_below(leaf.place.y);
   return seen;
 }
@@ -165,6 +166,10 @@ struct Wood {
   @location(6) on_bark: vec3f,
   // Which sort of bark it has. Twigs have none of these.
   @location(7) @interpolate(flat) sort: u32,
+  // How far it lies under the middle of its foot, in halves of the width there.
+  @location(8) under: f32,
+  // Which way a stalk goes there, as the eye sees it.
+  @location(9) ahead: vec3f,
 }
 
 // A piece of its wood: a strip that gets thinner from the stem outward, and is lit as if it were round. While a tree has all
@@ -197,6 +202,7 @@ fn branch(@builtin(vertex_index) corner: u32, @builtin(instance_index) which: u3
   seen.colour = mix(TWIG, BARK, smoothstep(0.003, 0.014, strip.wide.x));
   seen.lamps = tree.lamps * from_below(place.y);
   seen.on_bark = vec3f(share * distance(strip.starts, strip.ends), wide, f32(own));
+  seen.under = -1;
   return seen;
 }
 
@@ -212,10 +218,12 @@ fn stalk(told: ToldStrip, own: u32, corner: u32, tree: CloseTree, growth: Growth
   let side = corner_of_two(corner % 6);
   let place = beside_stalk(strip, (told.places[4] >> 16) == 1, corner / 6 % PIECES, side);
   let share = (f32(corner / 6 % PIECES) + 0.5 + 0.5 * side.x) / f32(PIECES);
-  let ahead = normalize(heads(strip, share).xy + vec2f(0.0001, 0));
+  seen.ahead = normalize(heads(strip, share) + vec3f(0.0001, 0, 0));
+  let ahead = normalize(seen.ahead.xy);
   let plant = PLANTS[tree.which >> 9];
   let wide = mix(strip.wide.x, strip.wide.y, share);
-  seen.at = in_picture(tree.middle + tree.half * place, eye);
+  seen.at = in_picture(tree.middle + tree.half * place.xyz, eye);
+  seen.under = place.w;
   seen.across = side.y;
   seen.right = vec3f(-ahead.y, ahead.x, 0);
   seen.thing = tree.thing;
@@ -232,19 +240,23 @@ const A_CROWN = 4.0;
 
 @fragment
 fn bark(seen: Wood) -> Filled {
-  // The ribs of a cactus go round it as many times as its spines do.
-  let turn = f32(RIBS) * (asin(clamp(seen.across, -1, 1)) + 3.1415927 / f32(RIBS));
+  // A thick limb has its spines on the crests of its ribs.
   let is_ribbed = seen.sort == BARK_RIBS && seen.on_bark.y > 0.05;
-  let leans = select(0.0, -0.7 * sin(turn), is_ribbed);
+  let rib = on_ribs(normalize(seen.ahead + vec3f(0, 0.0001, 0)), clamp(seen.across, -1, 1));
+  let turn = TURN * (rib.x - 0.5);
+  // A limb has the bark of the stem. On a twig that is finer than a pixel, and leaves its colour as it is.
+  let round = asin(clamp(seen.across, -1, 1)) * seen.on_bark.y;
+  let is_scaly = seen.sort == BARK_SCALES;
+  var light = bark_of(select(BARK_FURROWS, BARK_SCALES, is_scaly), A_CROWN * round, A_CROWN * seen.on_bark.x, seen.on_bark.z).x;
+  if !is_scaly { light /= 1.1; }
+  if is_ribbed { light = 1 + 0.35 * cos(turn); }
+  let leans = select(0.0, 0.7 * rib.y * sin(turn), is_ribbed);
   let faces = normalize((seen.across + leans) * seen.right + vec3f(0, 0, sqrt(max(1 - seen.across * seen.across, 0.02))));
   let far = vec2f(1 + seen.across, 1 - seen.across) * seen.wide;
   let edge = told_edge(vec4f(far.x, 1000, far.y, 1000), false);
-  // A limb has furrows as the stem has. On a twig they are finer than a pixel, and leave its colour as it is.
-  let round = asin(clamp(seen.across, -1, 1)) * seen.on_bark.y;
-  var light = furrows(A_CROWN * round, A_CROWN * seen.on_bark.x, seen.on_bark.z) / 1.1;
-  if is_ribbed { light = 1 + 0.35 * cos(turn); }
   let colour = seen.colour * light;
   let gives = in_lamplight(colour, seen.lamps);
+  if is_past_foot(seen.under, seen.across) { discard; }
   let is = seen.thing | ON_GROUND | select(0, THIN_AS_INK, seen.wide < 1.6);
   return packed(Surface(is, vec2f(sky_and_lamp(0.35, 1), edge), faces, colour, 0, gives, 1));
 }

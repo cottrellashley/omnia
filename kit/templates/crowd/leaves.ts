@@ -22,8 +22,8 @@ const WOOD = CLUMPS * (1 + TWIGS * (1 + SHOOTS));
 const PIECES = 4;
 /** Half as long and half as wide as a leaf is, as the picture of a crown has it. */
 const LEAF = [0.021, 0.013] as const;
-/** The pictures of crowns that run to a point come after so many round ones, and flat crowns after so many in all. */
-const [ROUND_ONES, FLAT_FROM] = [10, 12];
+/** The first so many crowns are round, and the next are flat above. */
+const ROUND_ONES = 10;
 /** A flat crown is 0.4 times as high as it is wide. So whatever lies ahead takes up more of its picture, and what lies up less. */
 const FLAT = [1.313, 0.525] as const;
 /** The picture of a crown reaches so far to every side of its middle. */
@@ -256,7 +256,7 @@ function placesOf(crown: number, clump: number): Float32Array {
 function placesIn(crown: number, clump: number): Float32Array {
   const { middle, size } = clumpsOf(crown)[clump] as Clump;
   const places = new Float32Array(3 * LEAVES);
-  const thick = crown < FLAT_FROM ? 0.75 : 0.42;
+  const thick = crown < ROUND_ONES ? 0.75 : 0.42;
   for (let at = 0; at < LEAVES; at += 1) {
     const dice = strewn(crown, clump * LEAVES + at + LIMBS, 11);
     const out = around(dice);
@@ -275,7 +275,7 @@ function lookOf(crown: number, which: number): Pick<LeafNear, 'faces' | 'turned'
   const [dice, more, last] = [strewn(crown, own, 11), strewn(crown, own, 12), strewn(crown, own, 13)];
   const out = around(dice);
   const far = Math.sqrt(mix(0.25, 1.12, dice[2])) * size;
-  const isFlat = crown >= FLAT_FROM;
+  const isFlat = crown >= ROUND_ONES;
   const place = [1.15, 1.15, isFlat ? 0.42 : 0.75].map((wide, axis) => {
     return (middle[axis] as number) + (out[axis] as number) * far * wide;
   });
@@ -315,7 +315,7 @@ function clumpsIn(crown: number): readonly Clump[] {
   const [lobes, first] = [2 + Math.floor(3 * more[0]), ROUND * more[1]];
   return Array.from({ length: CLUMPS }, (_, clump): Clump => {
     const [dice, more] = [strewn(crown, clump, 21), strewn(crown, clump, 22)];
-    if (crown >= FLAT_FROM) {
+    if (crown >= ROUND_ONES) {
       // Each limb carries a flat pad of clumps, and one sees between the pads.
       const pad = clump % LIMBS;
       const own = strewn(crown, pad, 23);
@@ -329,13 +329,6 @@ function clumpsIn(crown: number): readonly Clump[] {
         FLAT[1] * up,
       ] as const;
       return { middle, seen: asSeen(middle), size: mix(0.075, 0.125, more[0]), early: more[2] };
-    }
-    if (crown >= ROUND_ONES) {
-      // From the top down it gets wider.
-      const down = Math.sqrt(dice[2]);
-      const [turn, far] = [ROUND * more[0], 0.62 * down * mix(0.55, 1, more[1])];
-      const middle = [far * Math.cos(turn), far * Math.sin(turn), 1 - 1.75 * down] as const;
-      return { middle, seen: asSeen(middle), size: mix(0.07, 0.17, down), early: 0 };
     }
     const [x, y, z] = around(dice);
     const lobe = 1 + 0.2 * Math.sin(lobes * Math.atan2(y, x) + first);
@@ -364,7 +357,7 @@ export interface Strip {
 /** All the wood of a crown, the greatest first. */
 export function stripsIn(crown: number): readonly Strip[] {
   const middles = clumpsOf(crown).map(({ middle }) => middle);
-  const limbs = middles.slice(0, LIMBS).map(crown < FLAT_FROM ? limbTo : flatLimbTo);
+  const limbs = middles.slice(0, LIMBS).map(crown < ROUND_ONES ? limbTo : flatLimbTo);
   const branches = middles.map((middle, clump) => limbs[clump] ?? branchTo(middle, limbs));
   const twigs = Array.from({ length: CLUMPS * TWIGS }, (_, which) => {
     const [clump, nth] = [which % CLUMPS, Math.floor(which / CLUMPS)];

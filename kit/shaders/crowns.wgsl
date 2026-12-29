@@ -68,6 +68,7 @@ struct Sprayed {
   @location(0) faces: vec2f,
   @location(1) toward: f32,
   @location(2) @interpolate(flat) skin: vec3f,
+  // Where on its leaf it is. On a stalk that is how far under its foot, and how far across.
   @location(3) on_leaf: vec2f,
   // The outline of the leaf, or this for a stalk.
   @location(4) @interpolate(flat) outline: u32,
@@ -87,12 +88,14 @@ fn paint_spray(@builtin(vertex_index) corner: u32, @builtin(instance_index) whic
   var painted: Sprayed;
   if own < of_stalks {
     let stalk = stalk_of(crown, own / PIECES, growth);
-    let place = beside_stalk(seen_stalk(stalk.strip), stalk.is_round, own % PIECES, side);
+    let strip = seen_stalk(stalk.strip);
+    let place = beside_stalk(strip, stalk.is_round, own % PIECES, side);
+    let ahead = normalize(heads(strip, (f32(own % PIECES) + 0.5 + 0.5 * side.x) / f32(PIECES)).xy + vec2f(0.0001, 0));
     painted.at = vec4f(place.x / REACHES, place.y / (REACHES * long), 0.5 + 0.4 * place.z / (REACHES * long), 1);
-    painted.faces = vec2f(0.95 * side.y, 0);
+    painted.faces = 0.95 * side.y * vec2f(-ahead.y, ahead.x);
     painted.toward = place.z / long;
     painted.skin = vec3f(0, 0.8, 1);
-    painted.on_leaf = side;
+    painted.on_leaf = vec2f(place.w, side.y);
     painted.outline = NO_LEAF;
     return painted;
   }
@@ -101,8 +104,8 @@ fn paint_spray(@builtin(vertex_index) corner: u32, @builtin(instance_index) whic
   let points = as_seen(leaf.points);
   let faces = to_the_eye(as_seen(leaf.faces));
   let aside = cross(faces, points);
-  // No leaf is thinner here than half a pixel, or a blade of grass would come out as a line of dots.
-  let wide = max(leaf.half.y, 0.35 * 2 * REACHES * long / 256);
+  // No leaf is thinner here than a pixel, or a blade of grass would come out as a line of dots.
+  let wide = max(leaf.half.y, 0.6 * 2 * REACHES * max(long, 1) / 256);
   let place = as_seen(leaf.place) + side.x * leaf.half.x * points + side.y * wide * aside;
   painted.at = vec4f(place.x / REACHES, place.y / (REACHES * long), 0.5 + 0.4 * place.z / (REACHES * long), 1);
   painted.faces = faces.xy;
@@ -115,7 +118,11 @@ fn paint_spray(@builtin(vertex_index) corner: u32, @builtin(instance_index) whic
 
 @fragment
 fn lay_spray(painted: Sprayed) -> Laid {
-  if painted.outline != NO_LEAF && outline_of(painted.outline, painted.on_leaf).inside < 0 { discard; }
+  if painted.outline == NO_LEAF {
+    if is_past_foot(painted.on_leaf.x, painted.on_leaf.y) { discard; }
+  } else if outline_of(painted.outline, painted.on_leaf).inside < 0 {
+    discard;
+  }
   let toward = painted.toward / REACHES * 0.5 + 0.5;
   return Laid(vec4f(painted.faces * 0.5 + 0.5, toward, 1), vec4f(painted.skin * vec3f(0.5, 1, 1), 0));
 }

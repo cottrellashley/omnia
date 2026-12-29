@@ -146,6 +146,7 @@ struct Plant {
 }
 const IN_CLUMPS = ${LIES.indexOf('in clumps')}u;
 const ON_A_CUSHION = ${LIES.indexOf('on a cushion')}u;
+const AS_BLADES = ${LIES.indexOf('as blades')}u;
 ${named(BARKS, 'BARK')}
 ${named(AUTUMNS, 'AUTUMN')}
 const PLANTS = array<Plant, ${PLANTS.length}>(

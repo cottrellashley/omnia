@@ -35,7 +35,8 @@ export const BYTES_A_ROW = 16;
 /** So many of a file stand in one block. */
 export const A_BLOCK = 8;
 /** The steps of places, and those of sizes and of ways along a line. */
-const [PLACE, SIZE] = [1 / 16, 1 / 64];
+export const PLACE = 1 / 16;
+const SIZE = 1 / 64;
 /** Chance shifts nobody by more than this share of the way to the next one. */
 export const SHIFTED = 0.35;
 

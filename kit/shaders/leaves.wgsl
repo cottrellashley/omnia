@@ -19,9 +19,8 @@ const WOOD = CLUMPS * (1 + TWIGS * (1 + SHOOTS));
 const PIECES = 4u;
 // Half as long and half as wide as a leaf is.
 const LEAF = vec2f(0.021, 0.013);
-// The next of the crowns run to a point, as firs do. After them come those that are flat above, as acacias are.
+// The first so many crowns are round. After them come those that are flat above, as acacias are.
 const ROUND_ONES = 10u;
-const FLAT_FROM = 12u;
 // A flat crown is 0.4 times as high as it is wide. So whatever lies ahead takes up more of its picture, and what lies up less.
 const FLAT = vec2f(1.313, 0.525);
 
@@ -30,19 +29,14 @@ struct Form {
   wide: vec3f,
   // Its outline has a few lobes: how many, and where the first of them is.
   lobes: vec2f,
-  // Whether it runs to a point, or is flat above.
-  is_pointed: bool,
   is_flat: bool,
 }
 
 fn form_of(crown: u32) -> Form {
   let dice = strewn(vec3u(crown, 1, 1));
   let more = strewn(vec3u(crown, 1, 2));
-  let is_flat = crown >= FLAT_FROM;
-  let is_pointed = crown >= ROUND_ONES && !is_flat;
   let wide = mix(vec2f(0.82), vec2f(1.14), dice.xy);
-  let high = select(0.92, 1.0, is_pointed);
-  return Form(vec3f(wide, high), vec2f(2 + floor(3 * more.x), 6.2831853 * more.y), is_pointed, is_flat);
+  return Form(vec3f(wide, 0.92), vec2f(2 + floor(3 * more.x), 6.2831853 * more.y), crown >= ROUND_ONES);
 }
 
 struct Clump {
@@ -57,13 +51,6 @@ fn clump_of(crown: u32, clump: u32, form: Form) -> Clump {
   let dice = strewn(vec3u(crown, clump, 21));
   let more = strewn(vec3u(crown, clump, 22));
   var way = around(dice.xy);
-  if form.is_pointed {
-    // From the top down it gets wider.
-    let down = sqrt(dice.z);
-    let turn = 6.2831853 * more.x;
-    let far = 0.62 * down * mix(0.55, 1.0, more.y);
-    return Clump(vec3f(far * cos(turn), far * sin(turn), 1.0 - 1.75 * down), mix(0.07, 0.17, down), more.z, 0);
-  }
   if form.is_flat {
     // Each limb carries a flat pad of clumps, and one sees between the pads.
     let pad = clump % BRANCHES;

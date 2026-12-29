@@ -57,9 +57,11 @@ fn from_below(high: f32) -> f32 {
 }
 
 // How many of the leaves of a crown are drawn by themselves, from 0 to 1, where it is so many pixels wide. The picture of a
-// crown has 256 of them. So its leaves come out as it would begin to blur.
-fn in_leaves(pixels: f32) -> f32 {
-  return saturate((pixels - 280) / 140);
+// crown has 256 of them. So its leaves come out as it would begin to blur. Leaves along a stalk are few and thin, and come
+// out before that.
+fn in_leaves(pixels: f32, plant: Plant) -> f32 {
+  let begins = select(280.0, 170.0, is_spray(plant));
+  return saturate((pixels - begins) / (begins / 2));
 }
 
 // The picture of a crown reaches further than the crown, to every side. `crowns.wgsl` has the same number.
@@ -189,7 +191,7 @@ fn bark_of(bark: u32, around: f32, high: f32, own: f32) -> vec2f {
       let turn = 6.2831853 * around / 0.05;
       let knot = smoothstep(0.03, 0.0, abs(fract(high / 0.42) - 0.5) * 0.42);
       let gone = smoothstep(0.012, 0.035, pixel);
-      return vec2f(mix(1 + 0.32 * cos(turn) - 0.4 * knot, 0.95, gone), -0.6 * sin(turn) * (1 - gone));
+      return vec2f(mix(1 + 0.32 * cos(turn) - 0.4 * knot, 0.95, gone), 0.6 * sin(turn) * (1 - gone));
     }
     case BARK_FELT: {
       let hair = wave(around / 0.018 + 0.6 * wave(high * 4 + own)) * wave(high / 0.09 + around * 31);

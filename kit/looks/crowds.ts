@@ -187,12 +187,24 @@ export const CROWDS = [
   { name: 'araucaria', shows: 'tall trees with rings of needled branches', measures: 'its own' },
   { name: 'umbrella tree', shows: 'trees with a flat crown', measures: 'its own' },
   { name: 'cactus', shows: 'cactuses with arms', measures: 'its own' },
-  { name: 'rain forest tree', shows: 'very high trees with a small crown and broad roots', measures: 'its own' },
+  {
+    name: 'rain forest tree',
+    shows: 'very high trees with a small crown and broad roots',
+    measures: 'its own',
+  },
   { name: 'bush', shows: 'bushes that keep their leaves', measures: 'its own' },
   { name: 'ginkgo', shows: 'ginkgos, with leaves like fans', measures: 'its own' },
   { name: 'moss cushion', shows: 'cushions of moss', measures: 'its own' },
-  { name: 'forked stalks', shows: 'the first plants with a stalk, which have no leaves', measures: 'its own' },
-  { name: 'giant fungus', shows: 'bare columns, the largest that lived on land in their day', measures: 'its own' },
+  {
+    name: 'forked stalks',
+    shows: 'the first plants with a stalk, which have no leaves',
+    measures: 'its own',
+  },
+  {
+    name: 'giant fungus',
+    shows: 'bare columns, the largest that lived on land in their day',
+    measures: 'its own',
+  },
 ] as const satisfies readonly SortOfCrowd[];
 
 export type NameOfCrowd = (typeof CROWDS)[number]['name'];

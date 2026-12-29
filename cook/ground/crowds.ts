@@ -4,7 +4,7 @@ import type { Offset } from '../../contract/plane.ts';
 import type { Life } from '../../contract/time/life.ts';
 import { numberOfCrowd, showsAlong, sizeOfSort, sortOfCrowd } from '../../kit/looks/crowds.ts';
 import { rowsOfStretch } from '../../kit/templates/crowd/chip.ts';
-import { bytesOfStretch, bytesOfTrees, type Stretch } from '../../kit/templates/crowd/packed.ts';
+import { bytesOfStretch, bytesOfTrees, LOWER_THAN, type Stretch } from '../../kit/templates/crowd/packed.ts';
 import { joined, type Stands, type Standing as Stay } from '../lives/standing.ts';
 import { calledPart, fieldsIn } from '../pieces.ts';
 import { STRAY } from './cover.ts';
@@ -28,8 +28,10 @@ import { treesIn } from './woods.ts';
 const SQUARE = 128;
 /** Those higher than this in metres are apart from the lower ones. So a picture from afar need not load the low ones. */
 const HIGHER = [8, 16] as const;
-/** Of a square, first come the trees in its lowest strip, which is so many metres wide. So one is near the next. */
-const STRIP = 16;
+/** Low plants stand far closer together, and nobody sees them from afar. So their squares are only so many metres wide. */
+const LOW_SQUARE = 32;
+/** Of a square, first come the trees in its lowest strip. It has so many of them. So one tree is near the next. */
+const STRIPS = 8;
 /**
  * A tree counts for so many times its size. It is a dark dab on light ground, so it is seen from further off than a wall
  * that is as high.
@@ -98,7 +100,7 @@ function crowdsOf(lying: Lying): readonly Stay[] {
       const trees = 'within' in group ? treesIn(crowd.name, group) : group.stand;
       return grovesOf(trees, there !== undefined).flatMap(({ trees, chance, before }) => {
         const lives = quarterThere(quartersThere(there, life, chance), before);
-        const grove = lives.length > 0 ? [groveOf(lying, trees.toSorted(byStrip))] : [];
+        const grove = lives.length > 0 ? [groveOf(lying, byStrip(trees))] : [];
         return lives.flatMap((life) => stays(grove, { life, out: 0 }));
       });
     });
@@ -137,10 +139,12 @@ function grovesOf(trees: readonly Stood[], isByShares: boolean): readonly Grove[
   const groves = new Map<string, Grove & { readonly trees: Stood[] }>();
   for (const tree of trees) {
     const [east, north, high] = tree;
+    const isLow = high < LOWER_THAN;
+    const wide = isLow ? LOW_SQUARE : SQUARE;
     const square = [
-      Math.floor(east / SQUARE),
-      Math.floor(north / SQUARE),
-      HIGHER.filter((height) => high >= height).length,
+      Math.floor(east / wide),
+      Math.floor(north / wide),
+      isLow ? HIGHER.length + 1 : HIGHER.filter((height) => high >= height).length,
     ];
     const before = isByShares ? Math.floor((QUARTERS * mixed(tree, 1).late) / 256) : 0;
     const key = [...square, before].join();
@@ -151,12 +155,15 @@ function grovesOf(trees: readonly Stood[], isByShares: boolean): readonly Grove[
   return [...groves.values()];
 }
 
-/** From strip to strip, there along one and back along the next. */
-function byStrip([oneEast, oneNorth, ...one]: Stood, [otherEast, otherNorth, ...other]: Stood): number {
-  const [strip, next] = [Math.floor(oneNorth / STRIP), Math.floor(otherNorth / STRIP)];
-  if (strip !== next) return strip - next;
-  const along = strip % 2 === 0 ? oneEast - otherEast : otherEast - oneEast;
-  return along || oneNorth - otherNorth || one[0] - other[0] || one[1] - other[1];
+/** The trees of a square from strip to strip, there along one and back along the next. */
+function byStrip(trees: readonly Stood[]): readonly Stood[] {
+  const wide = (trees.some(([, , high]) => high >= LOWER_THAN) ? SQUARE : LOW_SQUARE) / STRIPS;
+  return trees.toSorted(([oneEast, oneNorth, ...one], [otherEast, otherNorth, ...other]) => {
+    const [strip, next] = [Math.floor(oneNorth / wide), Math.floor(otherNorth / wide)];
+    if (strip !== next) return strip - next;
+    const along = strip % 2 === 0 ? oneEast - otherEast : otherEast - oneEast;
+    return along || oneNorth - otherNorth || one[0] - other[0] || one[1] - other[1];
+  });
 }
 
 function groveOf(lying: Lying, trees: readonly Stood[]): Some {

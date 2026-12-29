@@ -1,5 +1,5 @@
 import { type Growth, growthIn } from '../../looks/plants.ts';
-import { ACROSS, type CrownOfTree, type MetInCrown, NOTHING, onPiece } from './leaves.ts';
+import { ACROSS, type CrownOfTree, type MetInCrown, NOTHING, onPiece, type Strip } from './leaves.ts';
 import { insideOf } from './outlines.ts';
 import { type Corner, crossed } from './shapes.ts';
 import { along, heads, leavesOf, type Stalk, stalksOf } from './sprays.ts';
@@ -12,14 +12,15 @@ import { along, heads, leavesOf, type Stalk, stalksOf } from './sprays.ts';
 /** Of a leaf as the eye sees it: its place, which way it points, which way it looks, and half as long and as wide as it is. */
 const OF_A_LEAF = 11;
 const PIECES = 4;
-/** The chip draws the end of what is round at these shares of its way, and so wide. */
+/** The chip draws the ball at the end of what is round at these shares of its half width, and so wide. */
 const CUTS = [
   [0, 1],
-  [1, 1],
   [0.5, 0.866],
-  [0.134, 0.5],
-  [0, 0],
+  [0.866, 0.5],
+  [1, 0],
 ] as const;
+/** The front of a foot is seen so much lower than its middle, in halves of its width. */
+const FRONT = Math.SQRT1_2;
 
 /** A crown as the eye sees it, with its own proportions. */
 interface Spray {
@@ -111,16 +112,19 @@ function stalkAt({ stalks }: Spray, [right, up]: readonly [number, number], stre
       continue;
     if (up < Math.min(...all.map(([, y]) => y)) - reach || up > Math.max(...all.map(([, y]) => y)) + reach)
       continue;
-    const cap = wide[1] / Math.max(Math.hypot(ends[0] - starts[0], seen.ends[1] - seen.starts[1]), 0.001);
+    if (isRound && isPastFoot(seen, [right, up])) continue;
     // Of each place on it the right edge and the left one, each to the right and up, and how far toward the eye it lies.
-    const places = CUTS.map((cut, place): Float32Array => {
-      const share = isRound ? (place === 0 ? 0 : 1 - Math.min(cap, 1) * cut[0]) : place / PIECES;
-      const [x, y, toward] = along(seen, share);
+    const places = Array.from({ length: PIECES + 1 }, (_, place): Float32Array => {
+      const [share, broad] = isRound ? cutRound(place, seen) : [place / PIECES, 1];
+      const at = along(seen, share);
       const goes = heads(seen, share);
       const long = Math.hypot(goes[0] + 0.0001, goes[1]);
-      const half = ((isRound ? cut[1] : 1) * (wide[0] + (wide[1] - wide[0]) * share)) / long;
-      const [dx, dy] = [-goes[1] * half, (goes[0] + 0.0001) * half];
-      return Float32Array.of(x - dx, y - dy, x + dx, y + dy, toward);
+      const ahead = [(goes[0] + 0.0001) / long, goes[1] / long] as const;
+      const half = broad * (wide[0] + (wide[1] - wide[0]) * share);
+      const under = isRound && place === 0 ? FRONT * half : 0;
+      const [x, y] = [at[0] - under * ahead[0], at[1] - under * ahead[1]];
+      const [dx, dy] = [-ahead[1] * half, ahead[0] * half];
+      return Float32Array.of(x - dx, y - dy, x + dx, y + dy, at[2]);
     });
     for (let piece = 0; piece < PIECES; piece += 1) {
       const [one, other] = [places[piece], places[piece + 1]] as [Float32Array, Float32Array];
@@ -128,6 +132,25 @@ function stalkAt({ stalks }: Spray, [right, up]: readonly [number, number], stre
     }
   }
   return front;
+}
+
+/** How far along what ends round each of its places lies, from 0 to 1, and how wide it is there beside its own width. */
+function cutRound(place: number, { starts, ends, wide }: Strip): readonly [share: number, broad: number] {
+  const cut = CUTS[place - 1];
+  if (!cut) return [0, 1];
+  const goes = [ends[0] - starts[0], ends[1] - starts[1], ends[2] - starts[2]] as const;
+  const middle = Math.max(1 - wide[1] / Math.max(Math.hypot(...goes), 0.001), 0);
+  return [middle + (cut[0] * wide[1]) / Math.max(Math.hypot(goes[0], goes[1]), 0.001), cut[1]];
+}
+
+/** What is thick stands on the ground with a round foot. */
+function isPastFoot(strip: Strip, [right, up]: readonly [number, number]): boolean {
+  const goes = heads(strip, 0);
+  const long = Math.hypot(goes[0] + 0.0001, goes[1]);
+  const ahead = [(goes[0] + 0.0001) / long, goes[1] / long] as const;
+  const [x, y] = [(right - strip.starts[0]) / strip.wide[0], (up - strip.starts[1]) / strip.wide[0]];
+  const [under, across] = [-(x * ahead[0] + y * ahead[1]), y * ahead[0] - x * ahead[1]];
+  return under > FRONT * Math.sqrt(Math.max(1 - across * across, 0));
 }
 
 function stretched([right, up, toward]: Corner, stretch: number): Corner {

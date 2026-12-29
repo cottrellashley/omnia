@@ -40,9 +40,13 @@ fn throw_shadow(@builtin(vertex_index) corner: u32, @builtin(instance_index) at:
   // point has its tip nearer to a high lamp than its lowest branches, by as much as the lamp is high.
   let down = dot(placed(stay, page).axes[2], shade.toward);
   let long = stretched(grown, down);
-  let leans = plant.leans * min(down / sqrt(max(1 - down * down, 0.01)), 1.5);
+  // No part of it lies nearer to the lamp than its tip, and none further than its foot.
+  let level = sqrt(max(1 - down * down, 0.01));
+  let highest = down * grown.half_high / max(grown.half, 0.001);
+  let leans = plant.leans * min(down / level, (highest + 0.5) / long);
   let place = side * vec2f(1, long) * REACHES;
-  let behind = place.y * leans - 0.25;
+  // What is solid throws its shadow with its back, so that all of its front is lit.
+  let behind = place.y * leans - select(0.25, min(1 / level, highest + level), plant.solid * plant.leans > 0);
   thrown.at = drawn_for_lamp(grown.middle + half * mat3x3f(shade.right, shade.up, shade.toward) * vec3f(place, behind), shade);
   // The picture has its first row at the top of the crown. In a mirror the eye sees it as well.
   thrown.on_crown = vec2f(select(1.0, -1.0, (tree.chance & 1) == 1) * side.x, -side.y) * 0.5 + 0.5;

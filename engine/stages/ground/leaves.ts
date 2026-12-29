@@ -1,3 +1,4 @@
+import { MOST_STALKS } from '../../../kit/looks/plants.ts';
 import {
   COVER,
   CROWDS,
@@ -41,8 +42,10 @@ export interface LeavesStage {
   draw(pass: GPURenderPassEncoder): void;
 }
 
-/** A crown of fewer pixels is drawn as one picture. `in_leaves` in the kit has the same number. */
+/** The wood of a crown of fewer pixels is drawn as one picture. */
 const CLOSE_FROM = 280;
+/** The leaves of no crown of fewer pixels are drawn by themselves. `in_leaves` in the kit has the same number. */
+const LEAVES_FROM = 170;
 /**
  * So much of its wood the picture of a bare crown shows, from which it goes over into its single twigs. A crown shows all of
  * it once it is so many pixels wide.
@@ -147,7 +150,7 @@ export async function buildLeaves(
       });
     },
     take(trees, widest, leaves) {
-      const own = widest < CLOSE_FROM ? [] : trees;
+      const own = widest < LEAVES_FROM ? [] : trees;
       turns = [...Map.groupBy(own, ({ shelf }) => shelf)].map(([shelf, trees]) => {
         return { shelf, groups: tell(shelf, trees) };
       });
@@ -186,7 +189,11 @@ export async function buildLeaves(
 
 /** How many pieces of wood any crown shows, where the widest and the barest are like this. The shader leaves out no others. */
 function piecesOfWood(widest: number, leaves: number): number {
-  if (leaves >= 1) return CROWNS.limbs;
+  return Math.max(MOST_STALKS, CROWNS.limbs, twigsShown(widest, leaves));
+}
+
+function twigsShown(widest: number, leaves: number): number {
+  if (leaves >= 1) return 0;
   const near = Math.min(1, Math.max(0, (widest - CLOSE_FROM) / (ALL_WOOD_FROM - CLOSE_FROM)));
   const share = PAINTED_WOOD + (1 - PAINTED_WOOD) * near * near * (3 - 2 * near);
   // One more, because the shader counts with fewer digits.

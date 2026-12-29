@@ -135,7 +135,13 @@ function limbOf(crown: number, which: number, growth: Growth): Stalk {
   const { tall, stalk } = growth;
   const top = mix(0.9, 0.98, strewn(crown, 0, 56)[0]) * tall;
   if (which === 0) {
-    return { starts: [0, 0, -tall], bends: [0, 0, 0.5 * (top - tall)], ends: [0, 0, top], wide: stalk, isRound: true };
+    return {
+      starts: [0, 0, -tall],
+      bends: [0, 0, 0.5 * (top - tall)],
+      ends: [0, 0, top],
+      wide: stalk,
+      isRound: true,
+    };
   }
   const arm = Math.floor((which - 1) / 2);
   const isUpper = which % 2 === 0;
@@ -148,9 +154,20 @@ function limbOf(crown: number, which: number, growth: Growth): Stalk {
   const elbow: Corner = [reach * Math.cos(turn), reach * Math.sin(turn), leaves + 0.06];
   const over: Corner = [elbow[0], elbow[1], leaves + 0.5];
   const wide = 0.72 * stalk[1] * (isThere ? 1 : 0);
-  if (!isUpper) return { starts: [0, 0, leaves], bends: elbow, ends: over, wide: [0.8 * wide, wide], isRound: false };
-  const ends: Corner = [over[0], over[1], Math.min(over[2] + mix(0.4, 1.1, more[0]) * 0.4 * tall, 0.92 * top)];
-  return { starts: over, bends: each((axis) => 0.5 * (over[axis] + ends[axis])), ends, wide: [wide, 0.94 * wide], isRound: true };
+  if (!isUpper)
+    return { starts: [0, 0, leaves], bends: elbow, ends: over, wide: [0.8 * wide, wide], isRound: false };
+  const ends: Corner = [
+    over[0],
+    over[1],
+    Math.min(over[2] + mix(0.4, 1.1, more[0]) * 0.4 * tall, 0.92 * top),
+  ];
+  return {
+    starts: over,
+    bends: each((axis) => 0.5 * (over[axis] + ends[axis])),
+    ends,
+    wide: [wide, 0.94 * wide],
+    isRound: true,
+  };
 }
 
 function leafOfSpray(crown: number, which: number, growth: Growth): LeafOfSpray | undefined {
@@ -192,7 +209,8 @@ function leafOfSpray(crown: number, which: number, growth: Growth): LeafOfSpray 
   const out: Corner = each((axis) => side * Math.cos(lifts) * aside[axis] + Math.sin(lifts) * over[axis]);
   const points = each((axis) => Math.cos(leans) * ahead[axis] + Math.sin(leans) * out[axis]);
   const size = tapered(growth.tapers, share);
-  const half = [growth.leaf[0] * size * mix(0.9, 1.06, more[0]), growth.leaf[1] * mix(1, size, 0.6)] as const;
+  const longest = Math.min(growth.leaf[0], 0.45 * Math.hypot(...goes));
+  const half = [longest * size * mix(0.9, 1.06, more[0]), growth.leaf[1] * mix(1, size, 0.6)] as const;
   const from = along(strip, at);
   const thick = isPair ? 0 : mix(strip.wide[0], strip.wide[1], at);
   const place: Corner = each((axis) => from[axis] + thick * out[axis] + half[0] * points[axis]);
@@ -260,24 +278,27 @@ function starOf(crown: number, which: number, growth: Growth): LeafOfSpray {
   };
 }
 
-/** So many ribs a thick limb has all round. */
-export const RIBS = 16;
-/** So many bunches of spines stand on each rib of one that is as long as the crown is high. */
+/** So many ribs a thick limb has all round, and the way that says where the first one is. One of them looks at the eye. */
+const RIBS = 16;
+const FIRST_RIB: Corner = [0.55557, 0.83147, 0.02];
 
 /** The spines of a thick limb. They stand on its ribs, one bunch above the other. */
 function onRib(strip: Stalk, own: number, growth: Growth, dice: Corner): LeafOfSpray | undefined {
   if (strip.wide[0] === 0) return undefined;
   const [rib, high] = [own % RIBS, Math.floor(own / RIBS)];
-  const rows = Math.floor(growth.leaves / RIBS);
-  const share = (high + 0.5 * (rib % 2) + 0.25) / (rows + 0.5);
+  // They stand as far apart on a short limb as on the longest one.
+  const long = Math.hypot(...way(strip.starts, strip.ends));
+  const rows = Math.max(Math.round((Math.floor(growth.leaves / RIBS) * long) / (2 * growth.tall)), 2);
+  if (high >= rows) return undefined;
+  const share = (high + 0.5 * (rib % 2) + 1) / (rows + 1);
   const ahead = ofLength1(heads(strip, share));
-  const aside = ofLength1(crossed(ahead, [0.6, 0.8, 0.02]));
+  const aside = ofLength1(crossed(ahead, FIRST_RIB));
   const over = crossed(aside, ahead);
   const turn = (ROUND * (rib + 0.5)) / RIBS;
   const out: Corner = each((axis) => Math.cos(turn) * aside[axis] + Math.sin(turn) * over[axis]);
   // Where the limb ends round they stand closer to its middle.
   const wide = mix(strip.wide[0], strip.wide[1], share);
-  const left = (1 - share) * Math.hypot(...way(strip.starts, strip.ends));
+  const left = (1 - share) * long;
   const inside = strip.isRound && left < wide ? Math.sqrt(1 - (1 - left / wide) ** 2) : 1;
   const from = along(strip, share);
   const place: Corner = each((axis) => from[axis] + 1.03 * wide * inside * out[axis]);

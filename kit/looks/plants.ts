@@ -69,7 +69,7 @@ export interface Growth {
   readonly bare: number;
   /** Half as wide as a stalk is where it begins and where it ends. */
   readonly stalk: Pair;
-  /** Half as long and half as wide as the largest leaves are. */
+  /** Half as long and half as wide as the largest leaves are. No leaf is as long as its own stalk. */
   readonly leaf: Pair;
   /** How far a leaf turns away from its stalk where that begins, and where it ends. */
   readonly leans: Pair;
@@ -106,13 +106,32 @@ const CLUMPED = {
 const STALKED = { ...CLUMPED, pictures: 2, lies: 'in pairs' } as const;
 
 /**
- * The sorts of crowns. The pictures of the first come first, and those of the next behind them. The first two and the third
- * have rules of their own in `leaves.wgsl`.
+ * The sorts of crowns. The pictures of the first come first, and those of the next behind them. The leaves of those that are
+ * round or flat lie in clumps, and `leaves.wgsl` has the rule for them.
  */
 export const GROWTHS = [
   { ...CLUMPED, name: 'round', pictures: 10 },
-  { ...CLUMPED, name: 'pointed', pictures: 2 },
   { ...CLUMPED, name: 'flat', pictures: 2, tall: 0.4 },
+  {
+    ...STALKED,
+    name: 'fir',
+    outline: 'a twig of needles',
+    tall: 1.9,
+    stalks: 96,
+    leaves: 84,
+    whorl: 8,
+    starts: [1.86, -1.44],
+    spread: 0.02,
+    rises: [1.1, -0.26],
+    long: [0.07, 1.0],
+    sags: [-0.02, -0.13],
+    bare: 0.05,
+    stalk: [0.011, 0.003],
+    leaf: [0.128, 0.032],
+    leans: [1.05, 0.6],
+    lifts: 0.05,
+    tapers: [0.8, 0.45],
+  },
   {
     ...STALKED,
     name: 'palm',
@@ -401,11 +420,11 @@ export const PLANTS = [
   {
     ...EVERGREEN,
     name: 'conifer',
-    growth: 'pointed',
-    stands: { ...TREE, leans: 1 },
+    growth: 'fir',
+    stands: { ...TREE, crown: [0.45, 1, 4], middle: [1, 0.8], stem: 0.1, thick: 0.045, top: 0.5, leans: 1 },
+    stalk: [0.05, 0.046, 0.032],
     green: NEEDLE_GREEN,
-    young: NEEDLE_GREEN,
-    leaves: ['a twig of needles'],
+    young: [0.06, 0.1, 0.045],
     part: 'needle',
   },
   {
@@ -424,7 +443,15 @@ export const PLANTS = [
     ...EVERGREEN,
     name: 'tree fern',
     growth: 'tree fern',
-    stands: { ...TREE, crown: [1, 0.95, 0.95], middle: [0.66, 0.3], stem: 0.05, thick: 0.075, foot: 1.5, top: 0.9 },
+    stands: {
+      ...TREE,
+      crown: [1, 0.95, 0.95],
+      middle: [0.66, 0.3],
+      stem: 0.05,
+      thick: 0.075,
+      foot: 1.5,
+      top: 0.9,
+    },
     bark: 'felt',
     stem: [0.062, 0.043, 0.03],
     stalk: [0.09, 0.075, 0.03],
@@ -472,7 +499,7 @@ export const PLANTS = [
       ...TREE,
       crown: [0.2, 0.75, 1.3],
       middle: [0.96, 0.6],
-      stem: -0.8,
+      stem: -0.74,
       thick: 0.095,
       foot: 1.9,
       top: 0.72,
@@ -624,7 +651,13 @@ export function longOf(tall: number): number {
   return Math.sqrt((1 + tall * tall) / 2);
 }
 
+/** So many stalks any crown draws at most. Blades of grass have none. */
+export const MOST_STALKS = Math.max(...GROWTHS.map((growth) => (growth.stalk[0] > 0 ? growth.stalks : 0)));
+
 /** How many leaves and stalks a picture may have, whether it has all of them or not. */
-export function countsOf({ stalks, leaves, lies }: Growth): { readonly stalks: number; readonly leaves: number } {
+export function countsOf({ stalks, leaves, lies }: Growth): {
+  readonly stalks: number;
+  readonly leaves: number;
+} {
   return { stalks: lies === 'on a cushion' ? 0 : stalks, leaves: stalks * leaves };
 }

@@ -42,7 +42,7 @@ fn find(@builtin(workgroup_id) block: vec3u, @builtin(local_invocation_index) ow
   let plant = plant_of(tree.sort);
   let grown = grown_of(tree, plant, stay, page);
   let half = grown.half * page.metre;
-  let out = in_leaves(2 * half / pixel_at(grown.middle.z, eye));
+  let out = in_leaves(2 * half / pixel_at(grown.middle.z, eye), plant);
   if out <= 0 { return; }
   let up = placed(stay, page).axes[2];
   let long = stretched(grown, up.z);
