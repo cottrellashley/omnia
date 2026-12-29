@@ -132,11 +132,13 @@ const WELL_BEFORE = 0.2;
 /**
  * How far out in a picture a tile begins: 0 where the middle of the picture lies on it, and 1 where an edge of the picture
  * only just touches it. So a picture that many times as large would only just touch it too. It changes evenly as the view
- * moves. The tile is taken as flat, as one is that is small beside its globe.
+ * moves. The tile is taken as flat, as one is that is small beside its globe. Of a large one, the part near the picture is.
  */
-export function beginsAt(sight: Sight, { face, level, x, y }: Tile): number {
+export function beginsAt(sight: Sight, tile: Tile): number {
+  const { face, level, x, y } = tile;
   const { at, radius, halves, perspective } = sight;
-  const { middle, right, up } = sideOfCube(sight.axes, face, []);
+  const side = sideOfCube(sight.axes, face, []);
+  const { middle, right, up } = side;
   /** Where a corner lies, in shares of the way from the middle of the picture to its edge. */
   const seen = (across: number, over: number): Shares => {
     const away = radius / Math.sqrt(1 + across * across + over * over);
@@ -146,12 +148,45 @@ export function beginsAt(sight: Sight, { face, level, x, y }: Tile): number {
     return [along(0) / (wide * halves[0]), along(1) / (wide * halves[1])];
   };
   const line = (end: number) => lineAt(end / 2 ** level);
-  const [left, far, bottom, top] = [line(x), line(x + 1), line(y), line(y + 1)];
+  const whole = { left: line(x), right: line(x + 1), bottom: line(y), top: line(y + 1) };
+  const part = bendsBy(sight, tile) < LITTLE ? whole : partNear(sight, side, whole);
+  if (!part) return Number.POSITIVE_INFINITY;
+  const { left, right: far, bottom, top } = part;
   const [one, two, three, four] = [seen(left, bottom), seen(far, bottom), seen(far, top), seen(left, top)];
   const turns = [turnOf(one, two), turnOf(two, three), turnOf(three, four), turnOf(four, one)];
   if (turns.every((turn) => turn >= 0) || turns.every((turn) => turn <= 0)) return 0;
   return Math.min(leastOn(one, two), leastOn(two, three), leastOn(three, four), leastOn(four, one));
 }
+
+/**
+ * The part of a large tile that lies near the picture. The corners of the whole tile say little of where it begins, for
+ * they may be on the other side of the globe. There is no such part where all of the tile lies further away. A picture
+ * that shows much of the globe takes the tile as it is.
+ */
+function partNear({ at, radius, halves, perspective }: Sight, side: Side, whole: Lines): Lines | undefined {
+  // The middle of the picture shows this place of the globe, or its rim where the globe lies beside it.
+  const high = Math.sqrt(Math.max(0, radius ** 2 - at[0] ** 2 - at[1] ** 2));
+  const place: Spot = [-at[0], -at[1], high];
+  const wide = Math.max(NEAREST, 1 - perspective * (at[2] + high));
+  const reaches = (wide * Math.max(...halves)) / radius;
+  if (reaches > MUCH) return whole;
+  // A side whose plane this place lies behind is further away than half a radius.
+  const toward = dot(place, side.middle);
+  if (toward <= 0) return undefined;
+  const [across, over] = [dot(place, side.right) / toward, dot(place, side.up) / toward];
+  const near = NEARBY * reaches;
+  const left = Math.max(whole.left, across - near);
+  const right = Math.min(whole.right, across + near);
+  const bottom = Math.max(whole.bottom, over - near);
+  const top = Math.min(whole.top, over + near);
+  return left < right && bottom < top ? { left, right, bottom, top } : undefined;
+}
+
+/** What lies within so many times the reach of a picture round its middle is near it, also where the picture leans. */
+const NEARBY = 6;
+
+/** A picture that reaches further than this from its middle shows much of the globe, in radii. */
+const MUCH = 0.5;
 
 /** A place in the picture, in shares of the way from its middle to its edge: to the right, and up. */
 type Shares = readonly [aside: number, up: number];
