@@ -234,13 +234,19 @@ fn washed(surface: Surface, point: vec3f) -> vec3f {
   let grain = grain_of(point);
   if stands { return grain * lit + gives; }
   var laid = lit;
-  let wet = wet_in(surface.gloss);
-  if wet > 0 {
-    let water = water_wash(strokes_of(point), near_shore_in(surface.gloss), seen, hour, theme);
-    laid = mix(lit, water, wet);
+  // The ground tells of the ink that lies on it, such as that of a shore. Open water that covers it has none, and tells how
+  // much of its own waves shows through the strokes of the wind.
+  var ink = surface.spot.y;
+  var strokes = wet_in(surface.gloss);
+  if strokes >= 1 && (surface.thing & LAND) != 0 {
+    strokes = 1 - ink;
+    ink = 0;
   }
-  // The ground tells of the ink that lies on it, such as that of a shore.
-  return mix(grain * laid + gives, ink_at(hour, theme), surface.spot.y * theme.ink.a);
+  if strokes > 0 {
+    let water = water_wash(strokes_of(point), near_shore_in(surface.gloss), seen, hour, theme);
+    laid = mix(lit, water, strokes);
+  }
+  return mix(grain * laid + gives, ink_at(hour, theme), ink * theme.ink.a);
 }
 const LEVEL = 0.52;
 // How high the lamp stands at dusk, as a sine.

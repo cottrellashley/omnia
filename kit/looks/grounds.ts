@@ -178,6 +178,13 @@ export const GROUNDS = [
   { name: 'vines', shows: 'rows of vines with earth between them', colour: '#7c7159', isWorked: true },
   { name: 'hedge', shows: 'bushes in a line between two fields', colour: '#3b4731', isWorked: true },
   { name: 'track', shows: 'a way for carts, with two ruts', colour: '#98866a', isWorked: true },
+  {
+    name: 'open sea',
+    shows: 'waves with foam, far from any shore',
+    colour: '#22495c',
+    isWild: true,
+    isWet: true,
+  },
 ] as const satisfies readonly SortOfGround[];
 
 export type NameOfGround = (typeof GROUNDS)[number]['name'];

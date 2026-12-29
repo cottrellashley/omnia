@@ -9,6 +9,7 @@ import dunesCode from './wilds/dunes.wgsl?raw';
 import floorCode from './wilds/forest-floor.wgsl?raw';
 import iceCode from './wilds/ice.wgsl?raw';
 import mudCode from './wilds/mud.wgsl?raw';
+import seaCode from './wilds/open-sea.wgsl?raw';
 import packIceCode from './wilds/pack-ice.wgsl?raw';
 import sharedCode from './wilds/shared.wgsl?raw';
 import stonesCode from './wilds/stones.wgsl?raw';
@@ -103,6 +104,7 @@ const WILD_CODES: { readonly [name in NameOfGround]?: readonly string[] } = {
   'old bog': ['const HAS_FLOWERS = false;', bogCode],
   'pack ice': ['const LOOSE = 0.0;', packIceCode],
   'ice floes': ['const LOOSE = 1.0;', packIceCode],
+  'open sea': [seaCode],
 };
 
 /** The same for all sorts that people work, in one shader. */

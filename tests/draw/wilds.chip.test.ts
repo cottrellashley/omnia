@@ -72,4 +72,11 @@ describe('ground that nobody has built on', { timeout: PATIENCE }, () => {
       for (const other of others) expect(own).toBeLessThan(other / 3);
     },
   );
+
+  // Elsewhere the wind draws its strokes over water, whatever the water looks like by itself.
+  test('the open sea has white crests of its own close by, and none from high up', async () => {
+    const white = (picture: readonly number[]) => picture.filter((light) => light > 190).length;
+    expect(white(await lightOn('open sea', 700)) / (WINDOW.width * WINDOW.height)).toBeGreaterThan(0.002);
+    expect(white(await lightOn('open sea', 3000))).toBe(0);
+  });
 });
