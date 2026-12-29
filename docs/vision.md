@@ -1087,7 +1087,7 @@ As of 28 December 2026. [status.md](status.md) is always newer.
 | Part | Built | Tried | Being built, or only designed |
 |---|---|---|---|
 | Moving, time and the tree | The view, exact time, the four controls, the flow of time, how things grow, depth, the glide and flights | | Being built: a finer clock for the first instants |
-| Deep space | The web with its gas through all its ages, our galaxy and its four neighbours, crowds of stars by rule | | Designed: true stars by name, the black hole, the diagram at the top |
+| Deep space | The web with its gas through all its ages, our galaxy and its four neighbours, crowds of stars by rule, and 21 true stars by name | | Designed: the whole sky of true stars, the black hole, the diagram at the top |
 | Systems and planets | The true Solar System from its cloud to today, the Earth through its ages with its drifting lands and its ice | | Being built: true coasts of the past. Designed: life, peoples and borders on the globe |
 | The bridge | The way from a camera's light to ink, the lean of the eye, the city that rises out of its picture | | Designed: the proof on two laptops |
 | The near ground | The middle of New York with every building, its trees, boats, cars and people, blocks for wide views, walls down to single bricks, five themes | One neighbourhood of New York through its years | Being built: all five boroughs, in a pack of their own |
