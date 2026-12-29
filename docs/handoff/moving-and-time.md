@@ -1,6 +1,6 @@
 # Moving, flights and time
 
-State of 29 December 2026, 06:20 UTC. For whoever goes on with this work and has nothing but the repository. It covers everything that moves the view: the wheel, a drag, a click, a flight, a search, and time that runs. It also covers the way from the Big Bang to now, and from the whole universe down to the satellite view of New York. What is drawn there has pages of its own.
+State of 29 December 2026, 06:45 UTC. For whoever goes on with this work and has nothing but the repository. It covers everything that moves the view: the wheel, a drag, a click, a flight, a search, and time that runs. It also covers the way from the Big Bang to now, and from the whole universe down to the satellite view of New York. What is drawn there has pages of its own.
 
 ## What the owner wants here
 
@@ -14,7 +14,7 @@ State of 29 December 2026, 06:20 UTC. For whoever goes on with this work and has
 
 ## What works
 
-All of it is in `main`, but for what the next part names. It was looked at on the owner's Mac, on the public page.
+All of it is in `main`. It was looked at on the owner's Mac, on the public page, but for the last two rows and the wheel that works over the title and the line of time. Those were seen on the software chip only. Nothing of this part lies on another branch, or only on somebody's machine.
 
 | What | The rule | The code, in `engine/brain` | The tests, in `tests/brain` |
 |---|---|---|---|
@@ -34,9 +34,8 @@ Nothing here has a clock or a memory. A glide, a run of time and a flight are pl
 
 ## What is unfinished
 
-1. **Pull request 210**, on the branch `claude/project-thread-1skv6v`, has the last two rows of the table, and the wheel that works over the title and the line of time as well. This page follows it. Nothing else of this part lies outside `main`, and nothing of it lies only on somebody's machine.
-2. **A planet seen whole should turn under the eye while time runs.** It is designed and not built. The next part has the design.
-3. Small things, the most visible first:
+1. **A planet seen whole should turn under the eye while time runs.** It is designed and not built. The next part has the design.
+2. Small things, the most visible first:
    - A flight to the Earth by a click ends over its lit side, and not over New York.
    - From a moon to its planet, and between two moons that are close, a flight still goes out and in, and so backward at first.
    - A third body may stand in the way of a flight. The eye goes through it as through a body that goes clear.
@@ -45,7 +44,7 @@ Nothing here has a clock or a memory. A glide, a run of time and a flight are pl
    - The Sun from close by is a plain blur.
    - During a flight the title names what is being left until the flight goes over to the other thing.
    - Fog lies round the young Earth between 100 and 10 million km (`engine/brain/exposure.ts`).
-4. Nothing here has been timed on the two measure laptops, so every number is a proposal.
+3. Nothing here has been timed on the two measure laptops, so every number is a proposal.
 
 ## The next piece: a planet that turns under the eye
 
