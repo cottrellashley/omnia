@@ -13,6 +13,8 @@ export interface GroundAsked {
   readonly look: string;
   /** The place in the middle, on the pattern of the ground, and how many metres the shorter side shows. */
   readonly middle: readonly [number, number];
+  /** From which square of 6,144 m the place is told, as each page of the engine tells it from its own. Else from the one that it lies in. */
+  readonly from?: readonly [number, number];
   readonly width: number;
   /** How far the eye leans back, in degrees. */
   readonly leans: number;
@@ -86,7 +88,8 @@ const roundAgain = device.createSampler({
 });
 
 globalThis.wilds = {
-  async draw({ look, middle, width, leans, lamp, size, isBare = false, theme = 'ink' }) {
+  async draw({ look, middle, from, width, leans, lamp, size, isBare = false, theme = 'ink' }) {
+    const squares = from ?? middle.map((place) => Math.floor(place / 6144));
     const { COPY_DST, UNIFORM, MAP_READ } = GPUBufferUsage;
     const number = numberOfGround(look);
     const building = pipelines.get(number) ?? pipelineFor(number);
@@ -98,7 +101,7 @@ globalThis.wilds = {
     const asked = device.createBuffer({ size: 64, usage: UNIFORM | COPY_DST });
     const given = new DataView(new ArrayBuffer(64));
     const numbers = [
-      ...middle,
+      ...middle.map((place, way) => place - 6144 * (squares[way] as number)),
       width,
       Math.cos((leans * Math.PI) / 180),
       Math.sin(side) * Math.cos(high),
@@ -112,6 +115,8 @@ globalThis.wilds = {
     given.setUint32(40, isBare ? 1 : 0, true);
     given.setFloat32(48, middle[0] % 96, true);
     given.setFloat32(52, middle[1] % 96, true);
+    given.setFloat32(56, squares[0] as number, true);
+    given.setFloat32(60, squares[1] as number, true);
     device.queue.writeBuffer(asked, 0, given);
     const paints = device.createBuffer({ size: PAINT_BYTES, usage: UNIFORM | COPY_DST });
     device.queue.writeBuffer(paints, 0, inNumbers(PAINTS[theme]));

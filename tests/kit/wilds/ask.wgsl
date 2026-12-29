@@ -1,8 +1,8 @@
 // One sort of ground by itself, on a level plain without end, in the light of ink and colour.
 
 struct Asked {
-  // The place in the middle of the picture on the pattern of the ground, in metres. Then how many metres its shorter side
-  // shows, and how far the eye leans back: the cosine of that.
+  // The place in the middle of the picture on the pattern of the ground, in metres, as a page of the engine tells it: less
+  // some squares of 6,144 m. Then how many metres its shorter side shows, and how far the eye leans back: the cosine of that.
   middle: vec2f,
   width: f32,
   leans: f32,
@@ -14,6 +14,8 @@ struct Asked {
   is_bare: u32,
   // The place in the middle once more, less all the times that it holds 96 m.
   close: vec2f,
+  // How many of those squares were left out.
+  squares: vec2f,
 }
 
 @group(0) @binding(0) var<uniform> asked: Asked;
@@ -38,7 +40,7 @@ fn draw(@builtin(position) at: vec4f) -> @location(0) vec4f {
   let place = asked.middle + from_middle;
   // Looking down by one metre, the eye comes so much further away from itself.
   let further = vec2f(0, sqrt(1 - asked.leans * asked.leans) / asked.leans);
-  let ground = look_at(asked.look, Spot(place, asked.close + from_middle, place, place, vec2f(pixel), 0, 0, pixel, 0.37, further, vec4f(1, 0, 0, 0)));
+  let ground = look_at(asked.look, Spot(place, asked.close + from_middle, place + 6144 * asked.squares, place, vec2f(pixel), 0, 0, pixel, 0.37, further, vec4f(1, 0, 0, 0)));
   if asked.is_bare == 1 { return vec4f(ground.colour, 1); }
   let faces = normalize(vec3f(-ground.leans, 1));
   let falls = max(dot(faces, asked.lamp), 0);

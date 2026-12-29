@@ -9,14 +9,14 @@ const DESERT_FLOOR = vec3f(0.3, 0.235, 0.17);
 // hours does, so their steep sides lie in shade.
 fn wild(spot: Spot) -> Ground {
   let pixel = spot.pixel;
-  let vast = few_hills(spot.at, WIDE, vec2f(1, 0), pixel);
+  let vast = vast_hills(spot, vec2f(0));
   let patchy = many_hills(spot.at, WIDE, vec2f(2, 0), pixel);
   let some = many_hills(spot.at, WIDE, vec2f(15, 4), pixel);
   // Here the sand lies deep, and there it is nearly all blown away.
   let deep = smoothstep(-0.6, 0.0, vast.z + 0.3 * vast.w);
   // No crest is as smooth as a wave: the sand slips where it is too steep.
   let slips = 9 * patchy.zw + 1.2 * some.zw;
-  let dune = dune_at(few_waves(spot.at + slips, WIDE, vec2f(1, 0), pixel), 0.35 + 0.65 * deep, 0.78, pixel);
+  let dune = dune_at(vast_waves(spot, slips), 0.35 + 0.65 * deep, 0.78, pixel);
   // How much of the spot lies on no steep side. Nothing smaller stands on one.
   var open_sand = 1 - dune.steep;
   let on_back = open_sand * smoothstep(0.02, 0.3, dune.high);

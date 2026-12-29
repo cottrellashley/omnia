@@ -48,6 +48,27 @@ function colourOf(picture: Picture): readonly number[] {
   });
 }
 
+/**
+ * How far two pictures are light and dark at the same places: 1 where they are the same, and about 0 where nothing is. Only
+ * what is wider than six pixels counts. Nobody knows a spot again by what is smaller.
+ */
+function alike(one: Picture, other: Picture): number {
+  const [a, b] = [one, other].map((picture) => {
+    const across = SIZE[0] / 6;
+    const light = new Array<number>(across * across).fill(0);
+    for (const [at, step] of picture.entries()) {
+      const pixel = Math.floor(at / 4);
+      const square = Math.floor(pixel / SIZE[0] / 6) * across + Math.floor((pixel % SIZE[0]) / 6);
+      if (at % 4 < 3) light[square] = (light[square] as number) + step;
+    }
+    const mean = light.reduce((sum, step) => sum + step, 0) / light.length;
+    return light.map((step) => step - mean);
+  }) as [number[], number[]];
+  const times = (left: number[], right: number[]) =>
+    left.reduce((sum, step, at) => sum + step * (right[at] as number), 0);
+  return times(a, b) / Math.sqrt(times(a, a) * times(b, b));
+}
+
 /** The part in the middle of a picture that is half as wide and half as high. */
 function middleOf(picture: Picture): Picture {
   const [across, down] = SIZE;
@@ -58,18 +79,37 @@ function middleOf(picture: Picture): Picture {
 }
 
 describe('the look of natural ground', { timeout: PATIENCE }, () => {
-  test.each(WILDS)('begins again after 6,144 m, so that it goes on from page to page: %s', async (look) => {
+  // Each page of the engine tells a place from a square of its own, and the pattern of the ground closes after 16 squares.
+  test.each(WILDS)('goes on from page to page: %s', async (look) => {
+    const middle = [6200, 700] as const;
     for (const width of [800, 60, 4]) {
-      const here = await drawn(look, { width });
-      for (const middle of [
-        [1000 + 6144, 700],
-        [1000, 700 + 6144],
+      const here = await drawn(look, { width, middle });
+      for (const there of [
+        { middle, from: [0, 0] },
+        { middle, from: [0, -1] },
+        { middle: [middle[0] + 16 * 6144, middle[1]] },
+        { middle: [middle[0], middle[1] + 16 * 6144] },
       ] as const) {
-        const there = await drawn(look, { width, middle });
-        const differ = here.filter((step, at) => Math.abs(step - (there[at] as number)) > 24).length;
+        const again = await drawn(look, { width, ...there });
+        const differ = here.filter((step, at) => Math.abs(step - (again[at] as number)) > 24).length;
         // The chip tells a place so far off a little less finely, so an edge may go through the pixel beside.
-        expect(differ / here.length, `at ${width} m`).toBeLessThan(0.02);
+        expect(differ / here.length, `at ${width} m, ${JSON.stringify(there)}`).toBeLessThan(0.02);
       }
+    }
+  });
+
+  // Small things come again after 6,144 m. A picture from high up shows more than that, and nobody may find a pond in it twice.
+  test.each(WILDS)('shows no place twice from high up: %s', async (look) => {
+    const whole = { width: 4000, leans: 0, isBare: true };
+    const here = await drawn(look, whole);
+    for (const [east, north] of [
+      [1, 0],
+      [0, 1],
+      [1, 1],
+      [-1, 1],
+    ] as const) {
+      const there = await drawn(look, { ...whole, middle: [1000 + 6144 * east, 700 + 6144 * north] });
+      expect(alike(here, there), `${east} squares east and ${north} north`).toBeLessThan(0.6);
     }
   });
 

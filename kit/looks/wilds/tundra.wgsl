@@ -32,7 +32,7 @@ fn grows_on(dry: f32, one: f32, other: f32, soft: f32) -> Growth {
 
 fn wild(spot: Spot) -> Ground {
   let pixel = spot.pixel;
-  let vast = few_hills(spot.at, WIDE, vec2f(1, 0), pixel);
+  let vast = vast_hills(spot, vec2f(0));
   let wide = many_hills(spot.at, WIDE, vec2f(1, 0), pixel);
   let fine = many_hills(spot.at, WIDE, vec2f(6, 1), pixel);
   let finer = many_hills(spot.at, WIDE, vec2f(40, -9), pixel);
