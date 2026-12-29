@@ -76,7 +76,8 @@ export function groundThere(
     return kinds.map(([which]) => ({ which, of: rules.kinds[which] as KindOfGround, on }));
   });
   const towns = rules.towns && reaching ? townsOnGround(rules.towns, reaching, radius) : undefined;
-  const underTowns = towns ? groundOfTowns(rules, here) : [];
+  const underTowns = towns?.grounds.flatMap(({ name }, own) => groundUnder(name, own, rules, here)) ?? [];
+  const insideTowns = new Float64Array(towns?.grounds.length ?? 0);
   const isUnderTowns = surfaces.map((_, on) => underTowns.some((kind) => kind.on === on));
   const kinds = [...natural, ...underTowns];
   const insideOf = sheets && surfacesIn(sheets, rules, { radius, pages, apart });
@@ -100,7 +101,12 @@ export function groundThere(
       on = place;
       [x, y, z] = [radius * place.way[0], radius * place.way[1], radius * place.way[2]];
       insideOf?.(place, all);
-      const inTown = towns?.inside(place.way) ?? -FAR;
+      let inTown = -FAR;
+      for (const [own, { inside }] of towns?.grounds.entries() ?? []) {
+        const far = inside(place.way);
+        insideTowns[own] = far;
+        inTown = Math.max(inTown, far);
+      }
       // Well inside of a town nobody asks which other ground would lie there.
       const isAllTown = inTown > WELL_INSIDE * apart && isUnderTowns.every((is, on) => is || isFlat[on]);
       const noise = dealt && !isAllTown ? dealt(x, y, z) : 0;
@@ -121,8 +127,8 @@ export function groundThere(
       for (const [nth, { on }] of natural.entries()) {
         if (isUnderTowns[on]) inside[nth] = Math.min(inside[nth] as number, -inTown);
       }
-      for (const { on } of underTowns) {
-        inside[at] = Math.min(ofSurface[on] as number, inTown);
+      for (const { on, own } of underTowns) {
+        inside[at] = Math.min(ofSurface[on] as number, insideTowns[own] as number);
         at += 1;
       }
     },
@@ -172,12 +178,17 @@ export function groundThere(
   };
 }
 
-/** The kind of ground that lies under every town, on each surface there that it can lie on. */
-function groundOfTowns({ kinds, towns }: TypicalGround, { surfaces }: Here): KindThere[] {
-  const which = kinds.findIndex(({ name }) => name === towns?.ground);
+/** A kind of ground that lies under towns, on each surface there that it can lie on. */
+function groundUnder(
+  name: string,
+  own: number,
+  { kinds }: TypicalGround,
+  { surfaces }: Here,
+): (KindThere & { readonly own: number })[] {
+  const which = kinds.findIndex((kind) => kind.name === name);
   const of = kinds[which];
   if (!of) return [];
-  return surfaces.flatMap(({ is }, on) => (of.on.includes(is) ? [{ which, of, on }] : []));
+  return surfaces.flatMap(({ is }, on) => (of.on.includes(is) ? [{ which, of, on, own }] : []));
 }
 
 /** The seed of the noise that is dealt out among the kinds lies apart from those of their hills. */

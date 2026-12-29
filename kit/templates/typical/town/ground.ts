@@ -3,7 +3,7 @@ import type { Direction } from '../../../../contract/tiles.ts';
 import type { TypicalTowns } from '../../../../contract/towns.ts';
 import type { TownsHere } from './near.ts';
 import { laidOut, type TownLaid } from './plan.ts';
-import { reachOn, townOf, whenWithin } from './town.ts';
+import { groundOf, reachOn, townOf, whenWithin } from './town.ts';
 
 /*
  * The towns that lie on a piece of made ground, each with its streets.
@@ -14,6 +14,8 @@ export interface TownsOnGround extends Pick<TownsHere, 'from' | 'to'> {
   /** The day on which all is told that has no dates of its own, such as the streets. */
   readonly day: number;
   readonly all: readonly TownLaid[];
+  /** The kinds of ground that lie under them, by name, each with how far inside of its own towns a way comes through. */
+  readonly grounds: readonly { readonly name: string; readonly inside: TownsOnGround['inside'] }[];
   /**
    * How far inside of the towns a way from the middle of the globe comes through the ground on that day, in metres. It is
    * less than 0 outside of all of them.
@@ -53,22 +55,30 @@ export function townsOnGround(
     if (dot(way, town.wayOf(MIDDLE)) <= 0) return Number.POSITIVE_INFINITY;
     return whenWithin(town.of, town.needs(town.offsetOf(way)))[0]?.from ?? Number.POSITIVE_INFINITY;
   };
+  const insideOf = (towns: readonly number[], way: Direction) => {
+    let most = Number.NEGATIVE_INFINITY;
+    for (const at of towns) {
+      const [{ town }, reach] = [all[at] as TownLaid, reaches[at] as number];
+      // On the far side of a globe its sheet has no place for anything.
+      if (reach <= 0 || dot(way, town.wayOf(MIDDLE)) <= 0) continue;
+      most = Math.max(most, reach - town.needs(town.offsetOf(way)));
+    }
+    return most;
+  };
+  const names = all.map(({ town }) => groundOf(rules, town.of));
+  const grounds = [...new Set(names)].map((name) => {
+    const own = names.flatMap((other, at) => (other === name ? [at] : []));
+    return { name, inside: (way: Direction) => insideOf(own, way) };
+  });
   return {
     rules,
     from,
     to,
     day,
     all,
-    inside(way) {
-      let most = Number.NEGATIVE_INFINITY;
-      for (const [at, { town }] of all.entries()) {
-        const reach = reaches[at] as number;
-        // On the far side of a globe its sheet has no place for anything.
-        if (reach <= 0 || dot(way, town.wayOf(MIDDLE)) <= 0) continue;
-        most = Math.max(most, reach - town.needs(town.offsetOf(way)));
-      }
-      return most;
-    },
+    grounds,
+    inside: (way) =>
+      grounds.reduce((most, { inside }) => Math.max(most, inside(way)), Number.NEGATIVE_INFINITY),
     isOf(town, way) {
       if (all.length === 1) return true;
       const came = cameTo(all[town] as TownLaid, way);

@@ -201,8 +201,10 @@ function* coversIn(ground: GroundToMake, tile: Tile): Generator<StayMade> {
       yield* patchOf(outline, net, radius, there, { size, own });
     }
   }
-  const underTowns = rules.kinds.find(({ name }) => name === rules.towns?.ground);
-  const inTowns = underTowns ? coversOn(rules, underTowns) : LAID_ON.length;
+  const underTowns = there.kinds.filter(({ of }) =>
+    there.towns?.grounds.some(({ name }) => name === of.name),
+  );
+  const inTowns = Math.max(LAID_ON.length, ...underTowns.map(({ of }) => coversOn(rules, of)));
   for (const { cover, on, ...piece } of coversOfTowns(there, net, radius)) {
     const which = rules.covers.findIndex(({ name }) => name === cover);
     const look = numberOfGround(rules.covers[which]?.look ?? '');

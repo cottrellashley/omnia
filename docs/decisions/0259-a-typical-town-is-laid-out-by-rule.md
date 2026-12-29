@@ -7,7 +7,7 @@
 
 ## Decision
 
-**1. A globe may have one record of its typical towns.** A recipe that begins with `typical towns` gives styles of building, sorts of houses, and plans of streets (`contract/towns.ts`). It lies on the page of the rules, beside the typical ground.
+**1. A globe may have one record of its typical towns.** A recipe that begins with `typical towns` gives styles of building, sorts of houses, and plans of streets (`contract/towns.ts`). It lies on the page of the rules, beside the typical ground. It names the kind of ground that lies under a town, and may name others for the towns of some climates. So no grass grows in Timbuktu.
 
 **2. A house and a plan say where they suit.** Each names the years, the regions, the climates and the sizes of town that it belongs to. It says nothing of the other. A plan gives the width of its plots, and a plot takes a house that fits.
 

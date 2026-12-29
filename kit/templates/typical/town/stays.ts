@@ -111,9 +111,10 @@ export function* treesOfTowns(
 ): Generator<StayMade> {
   const { towns, kinds } = there;
   if (!towns) return;
-  const under = kinds.findIndex(({ of }) => of.name === towns.rules.ground);
   const on = onTileOf(tile, radius);
-  for (const stands of kinds[under]?.of.stands ?? []) {
+  const under = towns.grounds.map(({ name }) => kinds.findIndex(({ of }) => of.name === name));
+  const all = under.flatMap((own) => (kinds[own]?.of.stands ?? []).map((stands) => ({ own, stands })));
+  for (const { own, stands } of all) {
     if (levelOfCrowd(radius, stands) !== tile.level) continue;
     const size = stepOfSize(sizeOfCrowd(rules, stands));
     const heightAt = heightsOn(there, tile);
@@ -126,9 +127,8 @@ export function* treesOfTowns(
         const at = on.inTile(way);
         if (!at || at[0] < 0 || at[1] < 0 || at[0] >= 1 || at[1] >= 1) continue;
         there.goTo(placeIn(tile, ...at));
-        if (!there.isDry(FROM_WATER) || (there.inside[under] as number) <= 0 || !towns.isOf(nth, way))
-          continue;
-        const thing = there.thing(under, stands.sort, thrown(seed, WHICH));
+        if (!there.isDry(FROM_WATER) || (there.inside[own] as number) <= 0 || !towns.isOf(nth, way)) continue;
+        const thing = there.thing(own, stands.sort, thrown(seed, WHICH));
         const one = thing === undefined ? undefined : (rules.things[thing] as TypicalThing);
         const look = one && numberOfCrowd(one.look);
         if (!one || look === undefined) continue;

@@ -216,6 +216,7 @@ credit: Omnia
 ---
 typical towns: block:cosmos/earth
 ground: town
+grounds: [{ ground: dry town, rain: { least: 0, most: 300 }, warmest: { least: 22, most: 60 } }]
 regions:
 '''
 covers = '''covers:
