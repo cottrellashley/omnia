@@ -3,8 +3,10 @@ import { type Climate, climateAt } from '../../contract/climates.ts';
 import type { Pair } from '../../contract/places.ts';
 import type { TypicalGround } from '../../contract/typical.ts';
 import { kindsAt, standingOn } from '../../kit/typical.ts';
+import { carried } from '../oracles/plates.ts';
+import { inDegrees, side } from '../oracles/sides.ts';
 import { randomWholes } from '../random.ts';
-import { cosmos, dateOf } from './sky.ts';
+import { cosmos, dateOf, inCosmos } from './sky.ts';
 
 /*
  * The ground that the rule lays on the Earth, held against what anybody can look up: what grows at a place today, and what
@@ -71,6 +73,11 @@ function firstOf(sort: string): number {
   return Math.min(...all.map(({ life }) => life?.start.date.day ?? Number.NEGATIVE_INFINITY));
 }
 
+/** Whether some things of a sort are not kept to a part of the globe. No cactus is there outside of the Americas. */
+function isEverywhere(sort: string): boolean {
+  return typical.things.some((thing) => thing.sort === sort && !thing.onlyIn);
+}
+
 test('a kind of ground gets what it asks for, wherever it lies, as soon as there is any of that sort', () => {
   const years = [-450, -410, -389, -385, -370, -340, -320, -300, -260, -200, -120, -80, -50, -30, -10];
   for (const year of [...years.map((millions) => 1_000_000 * millions), 2000]) {
@@ -79,7 +86,9 @@ test('a kind of ground gets what it asks for, wherever it lies, as soon as there
       const here = climateAt(climate, date, place);
       for (const { of, share } of kindsOnLand(place, year)) {
         if (share < 0.5) continue;
-        for (const stands of of.stands.filter(({ sort }) => firstOf(sort) <= date.day)) {
+        for (const stands of of.stands.filter(
+          ({ sort }) => isEverywhere(sort) && firstOf(sort) <= date.day,
+        )) {
           const things = standingOn(typical, stands, { climate: here, date });
           const told = `${stands.sort} of ${of.name} at ${place} in ${year}`;
           expect(things.length, told).toBeGreaterThan(0);
@@ -94,16 +103,18 @@ test('a wood of any age has trees from its first day to its last', () => {
   expect(firstOf('tree')).toBe(first?.life?.start.date.day);
 });
 
-/** Everything that stands somewhere on land in a year, by its name. */
-function growingIn(year: number): string[] {
+/** Everything that stands at a place in a year, by its name. The land may have carried the place there from another one. */
+function growingAt(place: Pair, year: number, today = place): string[] {
   const date = dateOf(`${year}`);
-  const names = everywhere().flatMap((place) => {
-    const here = climateAt(climate, date, place);
-    return kindsOnLand(place, year).flatMap(({ of }) => {
-      return of.stands.flatMap((stands) => standingOn(typical, stands, { climate: here, date }));
-    });
+  const here = { climate: climateAt(climate, date, place), date, place: today };
+  return kindsOnLand(place, year).flatMap(({ of }) => {
+    return of.stands.flatMap((stands) => standingOn(typical, stands, here).map(({ of }) => of.name));
   });
-  return [...new Set(names.map(({ of }) => of.name))];
+}
+
+/** Everything that stands somewhere on land in a year, as though no land had moved since. */
+function growingIn(year: number): string[] {
+  return [...new Set(everywhere().flatMap((place) => growingAt(place, year)))];
 }
 
 const AGES: readonly (readonly [string, number, readonly string[], readonly string[]])[] = [
@@ -120,6 +131,40 @@ test.for(AGES)('%s have the plants of their age and none of another', ([, year, 
   const growing = growingIn(year);
   for (const name of some) expect(growing).toContain(name);
   for (const name of none) expect(growing).not.toContain(name);
+});
+
+const LANDS: readonly (readonly [string, Pair, string, boolean])[] = [
+  ['India', [79, 21], 'india', true],
+  ['South Africa', [27, -29], 'kalahari', true],
+  ['Brazil', [-53, -25], 'sao francisco', true],
+  ['Queensland', [148, -24], 'australia', true],
+  ['Antarctica', [70, -72], 'rayner', true],
+  ['Siberia', [88, 65], 'siberia', false],
+  ['Poland', [20, 52], 'baltica', false],
+  ['Kansas', [-97, 38], 'great plains', false],
+  ['the south of China', [112, 27], 'cathaysia', false],
+];
+
+test.for(LANDS)(
+  'the leaves like tongues grew on the lands of the south alone: %s',
+  ([, today, plate, has]) => {
+    const year = -280_000_000;
+    const then = inDegrees(carried(cosmos, inCosmos('earth'), side(today), plate, dateOf(`${year}`)));
+    expect(growingAt(then, year, today).includes('glossopteris')).toBe(has);
+  },
+);
+
+const CACTI: readonly (readonly [string, Pair, boolean])[] = [
+  ['Sonora', [-112, 30], true],
+  ['the north of Chile', [-70, -28], true],
+  ['the edge of the Sahara', [10, 34], false],
+  ['the Kalahari', [22, -25], false],
+  ['the middle of Australia', [134, -25], false],
+];
+
+test.for(CACTI)('cacti stand in the Americas alone: %s', ([, place, has]) => {
+  expect(growingAt(place, 2000).includes('cactus')).toBe(has);
+  expect(growingAt(place, -50_000_000)).not.toContain('cactus');
 });
 
 test('every plant of the list stands somewhere at some time', () => {

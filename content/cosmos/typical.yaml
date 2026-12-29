@@ -103,6 +103,7 @@ parts:
   - { name: frond, material: leaf }
   - { name: blade, material: leaf }
   - { name: moss, material: leaf }
+  - { name: spine, material: wood }
 
 # What stands on the ground. Each says when it lived, how large it grew, and which climates it bears. A kind of ground asks
 # for a sort, such as a tree, and gets those that suit its place and its date. `plants.yaml` has the sources.
@@ -186,17 +187,25 @@ things:
     coldest: { least: -50, most: 90 }
     warmest: { least: 8, most: 90 }
     rain: { least: 300, most: 20000 }
+  # It grew on the lands of the south alone, which were one then. Told as they lie today, those are South America, Africa with
+  # Arabia, India, Australia with New Zealand, and Antarctica.
   - name: glossopteris
     look: glossopteris
     material: wood
     sort: tree
     life: { start: -299000000, end: -252000000 }
+    only in:
+      - { east: { least: -82, most: -34 }, north: { least: -56, most: 13 } }
+      - { east: { least: -20, most: 60 }, north: { least: -36, most: 37 } }
+      - { east: { least: 66, most: 97 }, north: { least: 5, most: 33 } }
+      - { east: { least: 112, most: 180 }, north: { least: -50, most: 0 } }
+      - { north: { least: -90, most: -60 } }
     high: { least: 8, most: 30 }
     wide: { least: 4, most: 9 }
-    coldest: { least: -45, most: 8 }
+    coldest: { least: -45, most: 14 }
     warmest: { least: 8, most: 90 }
     rain: { least: 400, most: 20000 }
-    often: 2
+    often: 4
 
   # The woods of the dinosaurs.
   - name: conifer of old
@@ -282,6 +291,19 @@ things:
     coldest: { least: 5, most: 30 }
     rain: { least: 1500, most: 20000 }
     often: 0.3
+  - name: araucaria
+    look: araucaria
+    material: wood
+    sort: tree
+    life: { start: -66000000 }
+    only in:
+      - { east: { least: -76, most: -38 }, north: { least: -46, most: -15 } }
+      - { east: { least: 135, most: 180 }, north: { least: -45, most: 0 } }
+    high: { least: 14, most: 45 }
+    wide: { least: 6, most: 16 }
+    coldest: { least: -3, most: 26 }
+    rain: { least: 900, most: 20000 }
+    often: 0.4
   - name: umbrella tree
     look: umbrella tree
     material: wood
@@ -292,6 +314,18 @@ things:
     coldest: { least: 10, most: 40 }
     rain: { least: 100, most: 1000 }
     often: 2
+
+  # Cacti grow in the two Americas alone.
+  - name: cactus
+    look: cactus
+    material: leaf
+    sort: cactus
+    life: { start: -35000000 }
+    only in: [{ east: { least: -128, most: -34 }, north: { least: -56, most: 50 } }]
+    high: { least: 2, most: 12 }
+    wide: { least: 0.8, most: 4 }
+    coldest: { least: 5, most: 30 }
+    rain: { least: 60, most: 600 }
 
   # Bushes.
   - name: first bush
@@ -440,7 +474,7 @@ kinds:
       - { cover: gravel }
       - { cover: sand, share: 0.3, across: 120, where: low }
       - { cover: rock, share: 0.2, across: 60, where: steep }
-    stands: [{ sort: tussock, apart: 9 }]
+    stands: [{ sort: tussock, apart: 9 }, { sort: cactus, apart: 26 }]
 
   # Before there was anything alive on land.
   - name: bare ground
@@ -491,7 +525,7 @@ kinds:
     waves: [{ across: 1300, high: 45, form: hills }, { across: 150, high: 4, form: hills }]
     covers:
       [{ cover: soil }, { cover: scrub, share: 0.45, across: 14 }, { cover: gravel, share: 0.15, across: 40 }]
-    stands: [{ sort: bush, apart: 3.5 }, { sort: tussock, apart: 3 }]
+    stands: [{ sort: bush, apart: 3.5 }, { sort: tussock, apart: 3 }, { sort: cactus, apart: 17 }]
   - name: first wood
     on: [land]
     life: { start: -390000000, end: -359000000 }
@@ -672,3 +706,6 @@ evidence:
   - { source: block:cosmos/first-grasses, sure: example, facts: [things] }
   - { source: block:cosmos/cotton-grass, sure: example, facts: [things] }
   - { source: block:cosmos/umbrella-thorn, sure: example, facts: [things] }
+  - { source: block:cosmos/young-cacti, sure: example, facts: [things] }
+  - { source: block:cosmos/saguaro, sure: example, facts: [things] }
+  - { source: block:cosmos/saguaro-and-frost, sure: example, facts: [things] }
