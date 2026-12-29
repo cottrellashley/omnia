@@ -1,6 +1,7 @@
 """Join dated evidence to map ids before turning a building into one or more stays."""
 
 import json
+import math
 import re
 from dataclasses import dataclass
 
@@ -16,6 +17,10 @@ class BuildingYears:
         """Use the original dates here, even if the town starts after the picture was taken."""
         start, end = self.intervals.get(name, (self.observed, None))
         return start <= year and (end is None or year < end)
+
+    def built(self, name):
+        """The year in which it was built, and NaN where nobody has said it."""
+        return self.intervals[name][0] if name in self.intervals else math.nan
 
     def is_gone(self, name):
         """Whether it has ended by now, so that nothing of today has to leave room for it."""

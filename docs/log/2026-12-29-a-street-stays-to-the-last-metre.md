@@ -1,0 +1,5 @@
+# A street stays to the last metre
+
+[Change 0020: The near ground, drawn](../changes/0020-the-near-ground-drawn.md)
+
+Whoever comes down to a street in New York by the wheel or by a link now has it whole all the way. Before, the picture was counted from the ball, and the streets of Midtown lie 10 to 14 m over that. So from 60 m down the ground went out of the picture from below, and from 8 m down it was the bare ball that showed: without slabs, in another colour, with shadows that lay wrong, and below 50 cm without any shadow at all. Now a flat picture is counted from the land in its middle once it is close to that, and nothing in it goes anywhere by that. In three small towns, by lot, the middle lies where the rule has it from 12 km down to 1 cm. A pavement and the edge of a high roof are drawn the same by views that tell three different heights. The picture from above that shows through the streets on the way in now lies right under them, also on high land. In New York it has been seen on the software chip, on a pavement beside the Empire State Building ([D-0227](../decisions/0227-a-picture-is-told-from-its-ground.md)).
