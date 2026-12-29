@@ -16,7 +16,7 @@ Open the Earth. Drag the month control from June to December. Watch the light cr
 
 ## How it fits
 
-- [The site](../../apps/omnia/page.ts) imports the [window](../../apps/omnia/pages/window.ts) on first use. It forwards the same public picture notice as the rest of the site. The window sends no world actions. A dock changes the actual size and origin of the picture. Hit tests use that origin.
+- [The site](../../apps/omnia/page.ts) imports the [window](../../apps/omnia/pages/window.ts) on first use. It forwards the same public picture notice as the rest of the site. The window sends no world actions. A dock changes the actual size and origin of the picture. Hit tests use that origin. While a new frame is on its way, the old one keeps its proportions. Opening a lesson full screen keeps the same viewport behind it.
 - [The choice of subject](../../apps/omnia/pages/subject.ts) uses a named pick if it still exists. Otherwise it uses the step at the foot of the picture. A change of date can remove a subject. While the camera travels, intermediate steps stay out of the reading trail. Repeated notices for one subject leave the article in place.
 - [Placement](../../apps/omnia/pages/placement.ts) keeps one rectangle, the mode and where to return from full screen in local storage under `omnia.pages.placement`. If storage is unavailable it works for the visit. The last 50 readings live in memory. Closing Pages keeps them. Reloading clears them.
 - [The book](../../apps/omnia/pages/book.ts) builds an article with text nodes, sources, a local figure and links. [The chapters](../../apps/omnia/pages/chapters.ts) supply the content. They are separate from the geography and from the engine's pages of cooked data.

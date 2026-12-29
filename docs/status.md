@@ -8,7 +8,7 @@ Last updated: 29 December 2026.
 
 ## Now
 
-[Pages](handoff/pages.md) opens beside the universe. It can follow the view or keep an article open. Four short science lessons include one interactive figure on seasons.
+[Pages](handoff/pages.md) opens beside the universe. It can follow the view or keep an article open. Taking the book full screen preserves the size of the view behind it. Four short science lessons include one interactive figure on seasons.
 
 | | |
 |---|---|

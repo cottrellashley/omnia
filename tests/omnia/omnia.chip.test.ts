@@ -527,6 +527,24 @@ describe('Pages beside the world', { timeout: PATIENCE }, () => {
     await untilSaid(page, saidOf('one', FIRST));
   });
 
+  test('covering a dock leaves the world at the same size until the dock goes away', async () => {
+    const page = await opened();
+    const canvas = page.locator('#place canvas').first();
+    const docked = await canvas.boundingBox();
+    expect(docked?.width).toBe(WINDOW.width / 2);
+    expect(await canvas.evaluate((frame) => getComputedStyle(frame).objectFit)).toBe('cover');
+    await page.click('[data-layout=full]');
+    expect(await page.locator('#universe').evaluate((world) => world.hasAttribute('inert'))).toBe(true);
+    expect(await canvas.boundingBox()).toEqual(docked);
+    await page.dblclick('#page-handle');
+    expect(await page.getAttribute('#pages', 'data-mode')).toBe('right');
+    expect(await canvas.boundingBox()).toEqual(docked);
+    await page.click('[data-layout=full]');
+    await page.click('#page-close');
+    expect(await canvas.boundingBox()).toEqual({ x: 0, y: 0, ...WINDOW });
+    expect(await page.locator('#universe').evaluate((world) => world.hasAttribute('inert'))).toBe(false);
+  });
+
   test('a floating page keeps its position and size through full screen and reopening', async () => {
     const page = await opened();
     const box = async (selector = '#pages') => (await page.locator(selector).boundingBox()) as Box;

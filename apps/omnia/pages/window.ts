@@ -84,7 +84,8 @@ export function makeReader(): Reader {
         named(button, `Dock ${stacked ? (which === 'left' ? 'top' : 'bottom') : which}`);
     }
     if (host.hidden) delete universe.dataset.dock;
-    else universe.dataset.dock = mode;
+    // While covered, keep the size of the last visible view. Restoring a dock needs no new picture.
+    else if (mode !== 'full') universe.dataset.dock = mode;
     universe.inert = !host.hidden && mode === 'full';
   }
   const where = placement(host, bar, layout);
