@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { parse } from 'yaml';
 import { checks } from '../../tools/verify/checks.ts';
+import { isLeftToMain, LEFT_TO_MAIN } from '../../tools/verify/left-to-main.ts';
 import { checksOf, SHARES, shareOf } from '../../tools/verify/shares.ts';
 import { A_TEST } from '../../tools/verify/test-files.ts';
 import { here } from './repositories.ts';
@@ -36,3 +37,51 @@ test.for([
 ] as const)('%s is in the share "%s"', ([path, share]) => {
   expect(shareOf(path)).toBe(share);
 });
+
+test('every machine of GitHub asks first whether its share is left to main', () => {
+  const { jobs } = parse(here.text('.github/workflows/verify.yml'));
+  expect(Object.keys(jobs)).toEqual(['verify', 'cook-elsewhere']);
+  for (const [name, { steps }] of Object.entries<{ steps: Step[] }>(jobs)) {
+    const asks = steps.findIndex(({ id }) => id === 'share');
+    expect(steps[asks]?.run).toMatch(/^node tools\/verify\/touched\.ts .+ >> "\$GITHUB_OUTPUT"$/);
+    expect(steps[asks]?.run).toContain(name === 'verify' ? 'matrix.share' : name);
+    expect(steps[0]?.with?.['fetch-depth']).toBe(2);
+    // Nothing is run before that, and nothing after it without the answer.
+    expect(steps.slice(0, asks).some(({ run }) => run)).toBe(false);
+    for (const step of steps.slice(asks + 1)) {
+      expect(step.if).toMatch(step.run ? /^steps\.share\.outputs\.left == 'no'$/ : /^failure\(\) && /);
+    }
+  }
+});
+
+interface Step {
+  readonly id?: string;
+  readonly if?: string;
+  readonly run?: string;
+  readonly with?: Readonly<Record<string, unknown>>;
+}
+
+test('what is left to main is a share, and all that brings it back is there', () => {
+  for (const [share, starts] of Object.entries(LEFT_TO_MAIN)) {
+    expect([...SHARES, 'cook-elsewhere']).toContain(share);
+    for (const start of starts)
+      expect(
+        here.files.some((path) => path.startsWith(start)),
+        start,
+      ).toBe(true);
+  }
+});
+
+test.for([
+  ['visits', ['engine/draw/draw.ts', 'content/cosmos/universe.yaml', 'docs/design.md'], true],
+  ['visits', ['engine/draw/draw.ts', 'apps/omnia/page.ts'], false],
+  ['visits', ['package-lock.json'], false],
+  ['cook-elsewhere', ['engine/run/held.ts', 'kit/looks/looks.ts'], true],
+  ['cook-elsewhere', ['contract/pages.ts'], false],
+  ['brain', ['docs/design.md'], false],
+] as const)(
+  'the share "%s" of a pull request that changes %j is left to main: %s',
+  ([share, changed, isLeft]) => {
+    expect(isLeftToMain(share, changed)).toBe(isLeft);
+  },
+);
