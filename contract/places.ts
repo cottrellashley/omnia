@@ -326,8 +326,8 @@ export type Place =
   | { readonly orbit: Orbit }
   /**
    * It lies on the ground. The ground is that of its parent, or of the body that its parent lies on. Its height is told
-   * in metres above the ball of that body, as the heights of a piece of ground are. So what stands on a hill has the
-   * height of the hill, and without a height it lies on the ball.
+   * in metres above the ball of that body, as the heights of a piece of ground are. Without one, it stands on whatever
+   * piece of ground is there, and on the ball where there is none.
    *
    * What lies in an upright surface, such as a wall, also says which way that faces: the way out of it, in degrees from
    * north toward east. Without that it lies in a level one.
