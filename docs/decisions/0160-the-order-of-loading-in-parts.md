@@ -19,6 +19,8 @@ On the way in, the finer tiles of the next two pictures come first of all that, 
 
 Between two parts the order says `pause`. There the loader stops, and goes on after the next picture. At rest it goes through the parts in the same way, one for each turn of the loop. A new order begins with the first part at once, whenever the view starts, stops or jumps.
 
+**An order that has come to its end begins once more where pages have come in since it began.** A page can say what else is wanted, as that of a house says what its walls are made of. The order may have passed over that before it was known. So nothing is left out, whichever page comes last.
+
 **A picture that lies ahead is looked at only as far as the order needs it.**
 
 - Each is worked out once for all the maps, and not once for each map.
@@ -61,5 +63,6 @@ The brain has 2 ms for one picture ([limits.md](../limits.md)), and its plan is 
 - `tests/brain/speed.test.ts`: over a journey through each tiny world, a plan and the longest part of the order stay near the limit of the brain. The order in one piece took 7 to 10 ms there for 95%, and fails.
 - `tests/brain/ahead.test.ts`: the pages of a map come in the order of D-0066, picture by picture, held against whole plans. Of a planet that is seen on edge past a small moon, no tile is asked for that is finer than those of the picture.
 - `tests/brain/order.test.ts`: where the two pauses lie, and that at rest nothing is looked at twice. The rides over the imitated line go through the pauses too.
-- `tests/load/loader.test.ts`: an order that pauses goes on after the next picture, on the move and at rest.
+- `tests/load/loader.test.ts`: an order that pauses goes on after the next picture, on the move and at rest. What only a page that is held can name is asked for, whichever page came last.
+- `tests/run/matter.test.ts`: a link that opens right before a wall is settled soon, with each of its pages as the last one in turn.
 - It belongs to gates 7 and 16.

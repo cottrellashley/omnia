@@ -23,8 +23,12 @@ export function pages(from: number, count: number, bytes = PACKED): Wanted[] {
 export class Rehearsal {
   /** What is wanted now, first things first. */
   wanted: readonly Wanted[] = [];
+  /** What is wanted before all that as soon as another page is held, by the key of that page. */
+  names: ReadonlyMap<string, Wanted> = new Map();
   /** The order pauses after so many pages of that, each time that it is gone through. */
   pauses: ReadonlySet<number> = new Set();
+  /** How often the order was begun. */
+  orders = 0;
   isMoving = false;
   /** While the line is cut, every request fails at once. */
   isCut = false;
@@ -81,10 +85,15 @@ export class Rehearsal {
   }
 
   *#inOrder(): Generator<Wanted | 'pause', void> {
-    for (const [at, wanted] of this.wanted.entries()) {
+    this.orders += 1;
+    for (const [at, wanted] of this.#allWanted.entries()) {
       if (this.pauses.has(at)) yield 'pause';
       yield wanted;
     }
+  }
+
+  get #allWanted(): readonly Wanted[] {
+    return [...[...this.held].flatMap((key) => this.names.get(key) ?? []), ...this.wanted];
   }
 
   /** The view goes elsewhere at once, and wants other pages. */
@@ -167,7 +176,7 @@ export class Rehearsal {
   }
 
   #isWanted(key: string): boolean {
-    return this.wanted.some((wanted) => keyOf(wanted) === key);
+    return this.#allWanted.some((wanted) => keyOf(wanted) === key);
   }
 
   /** What came first of all that is not wanted any more. */
