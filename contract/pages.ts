@@ -197,9 +197,9 @@ export interface TypicalHeader {
   /** The layers of its maps that say what is there, by their names. */
   readonly layers: readonly string[];
   readonly heights: HeightsLevels;
-  /** Under which levels all that lies and stands on it is kept, from the coarsest on. */
-  readonly sets: readonly TypicalSet[];
-  /** What each of its covers is made of, in the order of the rules. */
+  /** Under which levels its covers are told, and what stands on it is kept, each from the coarsest on. */
+  readonly levels: Readonly<Record<'covers' | 'crowds', readonly TypicalSet[]>>;
+  /** What each of its covers is made of, in the order of the rules. `coverOfLayer` finds the one that a layer shows. */
   readonly covers: readonly Substance[];
   /** What the parts of all that stands on it are made of, such as the leaves of a tree. */
   readonly parts: readonly PartOnPage[];
@@ -328,6 +328,12 @@ const specimenHeader = record<SpecimenHeader>({
   cells: count,
 });
 
+const typicalSet = record<TypicalSet>({
+  level: count,
+  largest: number('metres, more than 0', (length) => length > 0),
+  reach: number('metres, 0 or more', (length) => length >= 0),
+});
+
 const typicalHeader = record<TypicalHeader>({
   contract: version,
   holds: oneOf('typical'),
@@ -342,14 +348,7 @@ const typicalHeader = record<TypicalHeader>({
     lowest: number('metres', Number.isFinite),
     highest: number('metres', Number.isFinite),
   }),
-  sets: list(
-    record<TypicalSet>({
-      level: count,
-      largest: number('metres, more than 0', (length) => length > 0),
-      reach: number('metres, 0 or more', (length) => length >= 0),
-    }),
-    0,
-  ),
+  levels: record<TypicalHeader['levels']>({ covers: list(typicalSet, 0), crowds: list(typicalSet, 0) }),
   covers: list(record<Substance>({ material: name, state: optional(name) }), 0),
   parts: list(record<PartOnPage>({ name, material: name, state: optional(name) }), 0),
 });

@@ -660,6 +660,11 @@ export interface RestsOn {
    * stands on the ground, and the samples of matter.
    */
   readonly pages: readonly PageName[];
+  /**
+   * Of the ground that is made by rules, the page that shows for each tile now. The next picture may want another one of
+   * the same tile, and then this one stands in for that.
+   */
+  readonly made?: ReadonlyMap<string, PageName>;
 }
 
 /** A page that is not held: one of the directory, by its address, or one of content, by its name. */
@@ -668,6 +673,9 @@ export type Need =
   | { readonly outsides: PageName }
   | { readonly looks: PageName }
   | { readonly climate: PageName }
+  | { readonly outlines: PageName }
+  | { readonly typical: PageName; readonly bytes: number }
+  | { readonly here: PageName }
   | { readonly tile: PageName; readonly bytes: number }
   | { readonly picture: PageName; readonly bytes: number }
   | { readonly heights: PageName; readonly bytes: number }

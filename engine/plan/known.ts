@@ -1,9 +1,17 @@
 import type { ClimateHeld } from '../../contract/climate-page.ts';
 import type { NameEntry, Piece, ThingEntry, TileEntry } from '../../contract/directory.ts';
 import type { LivesEntry, Stays } from '../../contract/lives.ts';
+import type { HereMade } from '../../contract/made.ts';
 import type { Id } from '../../contract/names.ts';
+import type { LayerOutlines } from '../../contract/outlines.ts';
 import type { Child, LookEntry, Outside } from '../../contract/outside.ts';
-import type { HeightsHeader, PageAddress, PageName, StaysHeader } from '../../contract/pages.ts';
+import type {
+  HeightsHeader,
+  PageAddress,
+  PageName,
+  StaysHeader,
+  TypicalHeader,
+} from '../../contract/pages.ts';
 import type { Carrier } from '../../contract/places.ts';
 import type { Release } from '../../contract/release.ts';
 import type { Tile } from '../../contract/tiles.ts';
@@ -61,6 +69,12 @@ export interface Known {
   looks(page: PageName): readonly LookEntry[] | undefined;
   /** How warm and how wet a globe is on all dates, out of the page that its outside names. */
   climate(page: PageName): ClimateHeld | undefined;
+  /** The outlines of a map, whole, from the lowest layer up, out of a page that it names. */
+  outlines(page: PageName): readonly LayerOutlines[] | undefined;
+  /** What has to be known of the rules for all ground of a globe that nobody has described, out of the page with them. */
+  typical(page: PageName): TypicalHeader | undefined;
+  /** What is there on a piece of such ground, out of a page that was made for it. */
+  here(page: PageName): HereMade | undefined;
   /**
    * What the directory says of the tiles of a map: all that the page over one tile says, by `tileOver`. Where the map is
    * cut by date, `piece` says which piece of the dates that page speaks of, by `pieceAt`.
@@ -91,4 +105,9 @@ export interface Known {
   readonly late?: ReadonlyMap<PageName, number>;
   /** How far whatever stands in for others had gone in the picture before, by the page that it lies in. */
   readonly gone?: ReadonlyMap<PageName, number>;
+  /**
+   * Of the ground that is made by rules: the page that the picture before showed for each tile, as `RestsOn.made` has it.
+   * It stands in for the one that is asked for now, until that has been made.
+   */
+  readonly made?: ReadonlyMap<string, PageName>;
 }

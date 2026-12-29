@@ -1,3 +1,4 @@
+import { LAYERS_A_LEVEL, MOST_COVERS } from '../../../contract/made.ts';
 import type { TypicalSet } from '../../../contract/pages.ts';
 import { FINEST, pixelAt, TILE_PIXELS } from '../../../contract/tiles.ts';
 import type { KindOfGround, StandsHere, TypicalGround } from '../../../contract/typical.ts';
@@ -53,22 +54,12 @@ export function sizeOfCovers(radius: number, level: number): number {
   return coversOn(radius).find((set) => set.level === level)?.largest ?? 0;
 }
 
-/** So many covers a globe may have, and so many of them one kind of ground. So the number of a layer says which it is. */
-export const MOST_COVERS = 32;
-export const MOST_OF_A_KIND = 4;
-const LAYERS_A_LEVEL = MOST_COVERS * MOST_OF_A_KIND;
-
 /**
  * The layer that a cover lies in, counted from the lowest. A finer level lies over a coarser one, and among the covers of
  * a kind each lies over those before it.
  */
 export function orderOf(level: number, radius: number, nth: number, cover: number): number {
   return LAYERS_A_LEVEL * (level - levelOfWidth(radius, WIDEST_TILE)) + MOST_COVERS * nth + cover;
-}
-
-/** The cover that lies in a layer, by its place in the rules. */
-export function coverIn(order: number): number {
-  return order % MOST_COVERS;
 }
 
 /** Along a tile stand so many of a crowd, or up to twice as many. */

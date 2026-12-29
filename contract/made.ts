@@ -109,6 +109,21 @@ export interface PictureOver {
   readonly sea: number;
 }
 
+/** So many covers a globe may have, and so many of them one kind of ground. So the number of a layer says which it is. */
+export const MOST_COVERS = 32;
+export const MOST_OF_A_KIND = 4;
+
+/**
+ * All that covers such a ground is told anew on every level of tiles. The layers of a finer level lie over those of a
+ * coarser one, and each level has so many.
+ */
+export const LAYERS_A_LEVEL = MOST_COVERS * MOST_OF_A_KIND;
+
+/** The cover that lies in a layer, by its place in the rules. */
+export function coverOfLayer(layer: number): number {
+  return layer % MOST_COVERS;
+}
+
 const MADE = 'made';
 
 export function nameOfMade(made: Made): PageName {

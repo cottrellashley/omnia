@@ -35,7 +35,7 @@ export interface LayerShown {
 /** The maps on a ball that a view shows any layer of, each with those layers from the lowest up. */
 export function mapsShown(
   outside: Outside,
-  { date, layers }: View,
+  { date, layers }: Pick<View, 'date' | 'layers'>,
 ): readonly { readonly map: MapOutside; readonly shown: readonly LayerOutside[] }[] {
   return outside.maps.flatMap((map) => {
     if (!isThere(date, map.life ?? outside.life)) return [];
@@ -45,7 +45,10 @@ export function mapsShown(
 }
 
 /** The layers that a view shows on a ball, from the lowest up. Those that the picture of the ground lies over come first. */
-export function layersShown({ outside, axes }: GroundTurned, view: View): readonly LayerShown[] {
+export function layersShown(
+  { outside, axes }: GroundTurned,
+  view: Pick<View, 'date' | 'layers'>,
+): readonly LayerShown[] {
   const { date } = view;
   // All that lies on one plate shares its axes, and so the search for its tiles.
   const turned = new Map<string, AxesSeen>([[NO_PLATE, axes]]);
@@ -91,7 +94,10 @@ function beganBefore(one: MapOutside, other: MapOutside, { life }: Outside): boo
  * That picture as if it were a layer. A map with a picture has no coarse looks of it, and until its tiles are here what lies
  * under it shows.
  */
-export function pictureShown({ outside, axes }: GroundTurned, { date }: View): LayerShown | undefined {
+export function pictureShown(
+  { outside, axes }: GroundTurned,
+  { date }: Pick<View, 'date'>,
+): LayerShown | undefined {
   const map = pictureOn(outside, date);
   if (!map?.picture) return undefined;
   const { finest, goesOver } = map.picture;
