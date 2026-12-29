@@ -51,8 +51,10 @@ test('a view of the first instants goes to a link and back with every digit of i
 });
 
 test('a link opens on a still', () => {
-  const moving = { ...VIEW, pace: { days: 365, nanoseconds: 1 } };
-  expect(linkOf(moving)).toBe(LINK);
+  const pace = { days: 365, nanoseconds: 1 };
+  expect(linkOf({ ...VIEW, pace })).toBe(LINK);
+  const roundsBy = [{ pace, counts: 1, since: VIEW.date }];
+  expect(linkOf({ ...VIEW, pace, roundsBy })).toBe(LINK);
 });
 
 test('a link leaves alone what it does not know, and reads its words in any order', () => {

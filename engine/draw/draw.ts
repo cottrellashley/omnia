@@ -18,7 +18,7 @@ import { buildRings, type RingsDrawn } from '../shared/rings.ts';
 import { buildShade, type Casts } from '../shared/shade.ts';
 import { buildFit, type FitPass } from '../shared/shade-fit.ts';
 import { SkyMap } from '../shared/sky.ts';
-import { holdTheme, seenIn, type Theme } from '../shared/theme.ts';
+import { holdTheme, type Painted, seenIn } from '../shared/theme.ts';
 import { buildGround, type GroundStage } from '../stages/ground/buildings.ts';
 import { buildCover, type CoverHeld, type CoverStage } from '../stages/ground/cover.ts';
 import { buildCrowds, type CrowdsHeld, type CrowdsStage } from '../stages/ground/crowds.ts';
@@ -52,11 +52,13 @@ export interface Drawing {
    * Draws a plan on a texture, such as the one that a canvas is about to show. A picture that `follows` another one, while
    * something moves, may take from there what is soft and changes slowly.
    */
-  draw(plan: Plan, held: Held, screen: GPUTexture, theme?: Theme, follows?: boolean): void;
+  draw(plan: Plan, held: Held, screen: GPUTexture, painted?: Painted, follows?: boolean): void;
   /** Whether the last picture did so. Drawn anew by itself, the same plan has all of it at its sharpest. */
   readonly leansBack: boolean;
   /** Whether all is built that a plan asks for. What is not is missing from its picture. */
   canDraw(plan: Plan): boolean;
+  /** Whether all is built that the themes of the last picture ask for. Until then their own colours are missing. */
+  readonly canPaint: boolean;
   /** How the last picture goes on moving on the beat, or nothing where all of it stands still. */
   readonly loops: Loops | undefined;
   /**
@@ -173,6 +175,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
     | undefined;
   /** Whether a ball can be drawn that shows through what covers its ground. */
   let canShowThrough = false;
+  let canPaintAll = false;
   let crowds: CrowdsStage | undefined;
   let samples: SpecimenStage | undefined;
   let prepared: Promise<void> | undefined;
@@ -269,6 +272,7 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
         isIn: (plan) => themes.asksForMore && asksForPaint(plan),
         async build() {
           await Promise.all([light.more.themed(), finish.soft()]);
+          canPaintAll = true;
         },
       },
       {
@@ -343,6 +347,9 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
       prepared ??= buildForSamples();
       return prepared;
     },
+    get canPaint() {
+      return canPaintAll || !themes.asksForMore;
+    },
     get loops() {
       return loops;
     },
@@ -358,16 +365,16 @@ export async function buildDrawing(chip: Chip, built: Built): Promise<Drawing> {
     async whole() {
       await Promise.all([behind.all(), sky.whole()]);
     },
-    draw(asked, held, screen, theme = 'ink', follows = false) {
+    draw(asked, held, screen, painted = 'ink', follows = false) {
       // Until a ground close by can be drawn, the ball shows in its place.
       const isCovered = close !== undefined && (canShowThrough || !asksForThrough(asked));
       const plan = isCovered ? asked : { ...asked, lands: [], stays: [] };
       const { across, down } = plan.window.quality;
       makeRoomFor({ width: across, height: down });
       drawn = [across, down];
-      const paints = themes.take(theme);
-      const sight = seenIn(theme, sightOf(plan, drawn), plan);
-      const onScreen = seenIn(theme, sightOf(plan, [screen.width, screen.height]), plan);
+      const paints = themes.take(painted);
+      const sight = seenIn(painted, sightOf(plan, drawn), plan);
+      const onScreen = seenIn(painted, sightOf(plan, [screen.width, screen.height]), plan);
       loops = loopsIn(plan, held, sight);
       if (close) {
         keepCover(plan);

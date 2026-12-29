@@ -58,7 +58,8 @@ flow:
   - { date: -4400000000, pace: 40000000 years }
   - { date: -20000000, pace: 40000000 years }
   - { date: 1900, pace: 10 years }
-  - { date: "2027-01-01 00:00", pace: 2 hours }
+  # In a picture of a street the traffic goes at a pace that one can follow.
+  - { date: "2027-01-01 00:00", pace: 2 hours, close: { within: 4000, pace: 40 seconds } }
 evidence: [{ source: block:one/made-up, sure: made up }]
 
 ---

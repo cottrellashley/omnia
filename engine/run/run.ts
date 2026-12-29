@@ -1,11 +1,12 @@
-import type { Theme } from '../../contract/theme.ts';
 import type { Quality, View } from '../../contract/view.ts';
+import type { Move, Search } from '../act/actions.ts';
 import type { AboutLine, Notice, Settled } from '../act/notices.ts';
 import type { Asked, Opening, ToEngine } from '../act/threads.ts';
 import { isChanging } from '../brain/clock.ts';
 import { phaseFor, runOn } from './beat.ts';
-import { paceNow } from './going.ts';
+import { runningNow } from './going.ts';
 import { everyPicture, type PictureTime } from './loop.ts';
+import { type Painting, paintedIn, painting } from './painting.ts';
 import type { Held, Parts } from './parts.ts';
 import { nextVisit, type Visit } from './visit.ts';
 
@@ -39,7 +40,9 @@ function runVisit(
   const tell = (notice: Notice) => port.postMessage(notice);
   let [size, theme] = [opened, chosen];
   /** What came since the last turn that did not break. */
-  let asked: readonly Asked[] = first;
+  let asked: readonly Asked<Move>[] = [];
+  /** Who looks for a name and has no answer yet. */
+  let seeking: readonly Asked<Search>[] = [];
   // Nobody knows any more what a person did before a breakdown. So only an answer to the last picture still counts.
   let visit: Visit = { picture, touched: picture, waits: [] };
   let shown: LastShown | undefined;
@@ -52,8 +55,9 @@ function runVisit(
   /** What was told of the line last. */
   let line: AboutLine['line'] | undefined;
 
+  for (const one of first) take(one);
   port.onmessage = ({ data }: MessageEvent<ToEngine>) => {
-    if ('action' in data) asked = [...asked, data];
+    if ('action' in data) take(data);
     else if ('size' in data) size = data.size;
     else if ('theme' in data) theme = data.theme;
   };
@@ -63,8 +67,8 @@ function runVisit(
         turn(time);
       } catch (error) {
         // Nothing of it was done, and whoever asked is not to wait for it. The next turn starts from where the last one was.
-        letGo(asked);
-        asked = [];
+        letGo([...asked, ...seeking]);
+        [asked, seeking] = [[], []];
         // What waited for a page may be what broke, and it would break each turn from now on.
         if (parts.release) letGo(visit.waits);
         if (parts.release) visit = { ...visit, waits: [] };
@@ -73,6 +77,18 @@ function runVisit(
     },
     () => parts.often ?? 'as a rule',
   );
+
+  function take({ action, ...rest }: Asked): void {
+    if ('find' in action) seeking = [...seeking, { action, ...rest }];
+    else asked = [...asked, { action, ...rest }];
+  }
+
+  /** Answers whoever looks for a name, and says whether it could. It changes nothing, so no view follows from it. */
+  function hasAnswered({ action: { find: typed }, number }: Asked<Search>): boolean {
+    const found = parts.found(typed);
+    if (found) tell({ found, typed, number });
+    return found !== undefined;
+  }
 
   function letGo(given: readonly Asked[]): void {
     for (const { action, number } of given) tell({ refused: action, number, why: [] });
@@ -93,6 +109,7 @@ function runVisit(
     isOpened = true;
     if (parts.happened && !isToldOfTimes) tell({ happened: parts.happened });
     isToldOfTimes = parts.happened !== undefined;
+    seeking = seeking.filter((one) => !hasAnswered(one));
 
     const known = { release, moves, wayTo: (id: string) => parts.wayTo(id) };
     const next = nextVisit(visit, { asked, size, ...time }, known);
@@ -104,12 +121,18 @@ function runVisit(
     const drawn = isMoving ? parts.drawnAt(size, true) : best;
     const quality: Quality = { ...drawn, pictures: time.aSecond };
     if (isMoving && time.passed > 1) parts.late?.();
-    // While another pace comes in, the picture is drawn at the speed that time has in it.
-    const drawing = view && run && isChanging(run) ? { ...view, pace: paceNow({ view, run }, moves) } : view;
+    // While another pace comes in, the picture is drawn at the speed that time has in it, and between the two paces.
+    const now = view && run && isChanging(run) && runningNow({ view }, run, moves);
+    const drawing = now ? { ...view, pace: now.speed, roundsBy: now.roundsBy } : view;
+    const seconds = time.passed / time.aSecond;
+    const paint =
+      isStill || !shown
+        ? paintedIn(theme)
+        : painting(shown.painting, theme, seconds, parts.canPaint !== false);
     const isAsBefore =
       shown !== undefined &&
       drawing === shown.view &&
-      theme === shown.theme &&
+      paint.painted === shown.painting.painted &&
       isSame(quality, shown.quality);
     const isAsked = !isAsBefore || hasNews || next.done.length > 0;
     // A chip that is too slow for all the pixels rests while the view does, and so does the beat. Later that goes on from there.
@@ -118,9 +141,9 @@ function runVisit(
     const phase = phaseFor(parts.loops, beat);
     let notice: Notice | undefined;
     if (view && drawing && (isAsked || (parts.loops !== undefined && phase !== shown?.phase))) {
-      const held = parts.show(drawing, { ...size, quality, beat: phase }, theme, goesOn);
+      const held = parts.show(drawing, { ...size, quality, beat: phase }, paint.painted, goesOn);
       const settled = settledAs(held, {
-        isOnItsWay: Boolean(glide ?? flight),
+        isOnItsWay: Boolean(glide ?? flight ?? paint.change),
         isRunning: Boolean(run),
         isEased: drawn.across < best.across,
         leansBack: parts.leansBack === true,
@@ -141,7 +164,7 @@ function runVisit(
           done: next.done,
         };
       }
-      shown = { view: drawing, quality, theme, phase, settled };
+      shown = { view: drawing, quality, painting: paint, phase, settled };
     }
     // From here on all of it is done.
     stood = view === visit.view ? stood + time.passed : 0;
@@ -157,7 +180,7 @@ function runVisit(
 interface LastShown {
   readonly view: View;
   readonly quality: Quality;
-  readonly theme: Theme;
+  readonly painting: Painting;
   /** How far the beat had gone in it. */
   readonly phase: number;
   readonly settled: Settled;

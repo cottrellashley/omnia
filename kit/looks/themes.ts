@@ -1,6 +1,6 @@
 import type { Theme } from '../../contract/theme.ts';
 
-/* What each theme says, as numbers. One program draws them all, so a change of theme waits for no shader. */
+/* What each theme says, as numbers. One program draws them all, and whatever lies between two of them. */
 
 /** An amount of red, green and blue light, or how much of each is left. */
 type Colour = readonly [red: number, green: number, blue: number];
@@ -123,6 +123,48 @@ export const PAINTS: Readonly<Record<Exclude<Theme, 'survey'>, Paints>> = {
     focus: 0,
   },
 };
+
+/** Paints that count so much beside others. All that are mixed count as 1 together. */
+export interface PaintShare {
+  readonly paints: Paints;
+  readonly counts: number;
+}
+
+/** What a picture is painted with that stands between some themes. */
+export function mixOf(all: readonly PaintShare[]): Paints {
+  const mean = (of: (paints: Paints) => number) => {
+    return all.reduce((sum, { paints, counts }) => sum + counts * of(paints), 0);
+  };
+  const each = <Row extends readonly number[]>(of: (paints: Paints) => Row): Row => {
+    return of(PAINTS.ink).map((_, at) => mean((paints) => of(paints)[at] as number)) as unknown as Row;
+  };
+  /** Of two colours that something is drawn to, the one counts more that draws it further. */
+  const drawnTo = (of: (paints: Paints) => Drawn): Drawn => {
+    const far = mean((paints) => of(paints)[3]);
+    if (far === 0) return each(of);
+    const along = (at: 0 | 1 | 2) => mean((paints) => of(paints)[at] * of(paints)[3]) / far;
+    return [along(0), along(1), along(2), far];
+  };
+  return {
+    ink: drawnTo(({ ink }) => ink),
+    paper: drawnTo(({ paper }) => paper),
+    wash: each(({ wash }) => wash),
+    leaf: drawnTo(({ leaf }) => leaf),
+    warm: drawnTo(({ warm }) => warm),
+    grey: drawnTo(({ grey }) => grey),
+    street: drawnTo(({ street }) => street),
+    shade: each(({ shade }) => shade),
+    aslant: each(({ aslant }) => aslant),
+    full: each(({ full }) => full),
+    between: each(({ between }) => between),
+    night: each(({ night }) => night),
+    lamps: each(({ lamps }) => lamps),
+    deep: each(({ deep }) => deep),
+    light: each(({ light }) => light),
+    pane: each(({ pane }) => pane),
+    focus: mean(({ focus }) => focus),
+  };
+}
 
 /** The ink while the lamp stands so high, as the sine of its height. `ink_at` of `drawn.wgsl` tells it to the chip. */
 export function inkAt(

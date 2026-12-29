@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'vitest';
 import type { Id } from '../../contract/names.ts';
-import { addSpan, type ExactDate } from '../../contract/time/dates.ts';
+import { addSpan, compareDates, type ExactDate } from '../../contract/time/dates.ts';
 import { STILL } from '../../contract/time/pace.ts';
 import type { View } from '../../contract/view.ts';
 import type { World } from '../../contract/world.ts';
-import type { Action } from '../../engine/act/actions.ts';
+import type { Move } from '../../engine/act/actions.ts';
 import { landing } from '../../engine/brain/racing.ts';
 import { JUMP, pixelsApart } from '../brain/apart.ts';
 import { blockOf, knownIn } from '../brain/known.ts';
@@ -39,6 +39,11 @@ function untilThere(visit: Walk, aSecond = 60): number {
 /** The date after so many days, which need not be whole. */
 function daysAfter(date: ExactDate, days: number): ExactDate {
   return dateIn(inOne(date) + BigInt(Math.round(days * 86_400)) * 1_000_000_000n);
+}
+
+/** Whether a date is the last one of the block. */
+function isOver(date: ExactDate): boolean {
+  return compareDates(date, ONE.release.present) >= 0;
 }
 
 function apart(world: World, one: View, other: View): number {
@@ -128,21 +133,47 @@ describe('a glide', () => {
     expect(visit.view.width).toBe(3e7);
   });
 
-  test('lets time run by the flow of the width that each picture has', () => {
-    const date = daysAfter(ONE.release.present, -4e5);
-    const visit = walk({ from: { view: { ...FIRST, date, pace: 'flow' } } });
-    visit.next();
-    visit.next([asked(1, { glide: { zoom: 1e4 } })]);
-    const paces = new Set<number>();
-    while (visit.now.glide) {
-      const { date } = visit.view;
+  test.for([
+    ['long before the present', -4e10],
+    ['where the flow slows down toward the present', -4e5],
+  ] as const)(
+    'lets time run by the flow of the width that each picture has, and goes over to another flow by and by: %s',
+    ([, days]) => {
+      const visit = walk({
+        from: { view: { ...FIRST, date: daysAfter(ONE.release.present, days), pace: 'flow' } },
+      });
       visit.next();
-      const expected = ran(ONE, { ...visit.view, date }, 60, 1);
-      expect(visit.view.date).toEqual(expected.date);
-      paces.add(Number(inFinest(visit.view.date) - inFinest(date)));
-    }
-    expect(paces.size).toBeGreaterThan(5);
-  });
+      visit.next([asked(1, { glide: { zoom: 1e4 } })]);
+      const goneIn = (from: ExactDate, to: ExactDate) => Number(inFinest(to) - inFinest(from));
+      const count = { 'by one flow': 0, 'on the way to another': 0 };
+      let [before, gone] = [visit.view.date, 0];
+      while (visit.now.glide) {
+        const { date } = visit.view;
+        const { run: last } = visit.now;
+        visit.next();
+        const { run, view } = visit.now;
+        // What the flow of this picture covers from this date on, and from the last one.
+        const byFlow = (from: ExactDate) => ran(ONE, { ...(view as View), date: from }, 60, 1).date;
+        const [now, then] = [goneIn(date, byFlow(date)), goneIn(before, byFlow(before))];
+        if (run?.change) count['on the way to another'] += 1;
+        else {
+          expect(visit.view.date).toEqual(byFlow(date));
+          count['by one flow'] += 1;
+        }
+        // It is never faster or slower at once. In each picture it goes over by one part of what is left of the way.
+        const covers = goneIn(date, visit.view.date);
+        const parts = Math.max(1, ((run ?? last)?.change?.halves ?? 2) / 2);
+        if (gone > 0)
+          expect(Math.abs(covers - gone)).toBeLessThan(
+            Math.abs(now - then) + (1.05 * Math.max(gone, now)) / parts,
+          );
+        [before, gone] = [date, covers];
+      }
+      expect(count['by one flow']).toBeGreaterThan(5);
+      expect(count['on the way to another']).toBeGreaterThan(5);
+      expect(isOver(visit.view.date)).toBe(false);
+    },
+  );
 });
 
 describe('a pick', () => {
@@ -180,7 +211,7 @@ describe('a pick', () => {
 
 describe('a flight', () => {
   /** A visit that has set off to somewhere. */
-  function onFlight(action: Action, from: Partial<View> = {}, aSecond = 60): Walk {
+  function onFlight(action: Move, from: Partial<View> = {}, aSecond = 60): Walk {
     const visit = walk({ from: { view: { ...FIRST, ...from } } });
     visit.next([], { aSecond });
     expect(visit.next([asked(1, action)], { aSecond })).toMatchObject({ done: [1], hasJumped: false });
@@ -266,12 +297,7 @@ describe('a flight', () => {
 
   test('is ended by a hand in the very picture that is seen, which is then about where it was going', () => {
     const lot = chances(77n);
-    const ways: Action[] = [
-      { zoom: 1 },
-      { turn: [0, 0] },
-      { glide: { zoom: 1 } },
-      { glide: { turn: [0, 0] } },
-    ];
+    const ways: Move[] = [{ zoom: 1 }, { turn: [0, 0] }, { glide: { zoom: 1 } }, { glide: { turn: [0, 0] } }];
     for (let at = 0; at < 40; at += 1) {
       const visit = onFlight({ fly: { to: lot.oneOf([MOON, GIANT]) } });
       const to = visit.now.flight?.flight.end.chosen;
@@ -287,7 +313,7 @@ describe('a flight', () => {
   });
 
   test('is ended by another choice, another view and another date, and gives way to another flight', () => {
-    const others: [Action, Id][] = [
+    const others: [Move, Id][] = [
       [{ choose: HOME }, HOME],
       [{ open: FIRST }, HOME],
       [{ date: { day: 5, nanoseconds: 0 } }, GIANT],
@@ -399,15 +425,97 @@ describe('another pace', () => {
     const { present } = ONE.release;
     const visit = walk({ from: { view: { ...FIRST, date: daysAfter(present, -0.1) } } });
     visit.next([asked(1, { glide: { pace: DAY } })]);
-    for (const _ of Array(59)) visit.next();
+    // After a tenth of a second it runs so fast that it has to slow down for the two seconds that are left.
+    for (const _ of Array(140)) visit.next();
     expect(visit.view).toMatchObject({ date: present, pace: STILL });
     expect(visit.now.run).toBeUndefined();
+  });
+
+  describe('slows down into an end of the release', () => {
+    const { start, present } = ONE.release;
+    const WEEKS = { days: 30, nanoseconds: 0 };
+    const WEEKS_BACK = { days: -30, nanoseconds: 0 };
+
+    /** A visit in which time runs at a pace, and comes to an end after so many seconds if nothing slows it down. */
+    function runningInto(pace: typeof DAY, seconds: number): Walk {
+      const end = pace.days < 0 ? start : present;
+      const visit = walk({ from: { view: { ...FIRST, date: daysAfter(end, -pace.days * seconds) } } });
+      visit.next([asked(1, { pace })]);
+      return visit;
+    }
+
+    /** By how many days the date goes on with each picture, until it is at rest. */
+    function stepsOf(visit: Walk): number[] {
+      const steps: number[] = [];
+      while (visit.now.run) {
+        const { date } = visit.view;
+        visit.next();
+        steps.push(Number(inOne(visit.view.date) - inOne(date)) / 864e11);
+        if (steps.length > 1000) throw new Error('It never comes to rest.');
+      }
+      return steps;
+    }
+
+    test.for([WEEKS, WEEKS_BACK])('evenly, over two seconds, at $days days a second', (pace) => {
+      const visit = runningInto(pace, 2);
+      const steps = stepsOf(visit);
+      const end = pace.days < 0 ? start : present;
+      expect(visit.view).toMatchObject({ date: end, pace: STILL });
+      // It goes on for a second. Then all of the way that is left takes twice as long as it would have at that pace.
+      expect(steps.length).toBeGreaterThan(60 + 120 - 2);
+      expect(steps.length).toBeLessThan(60 + 120 + 2);
+      const [before, after] = [steps.slice(0, 58), steps.slice(62)];
+      for (const step of before) expect(step).toBeCloseTo(pace.days / 60, 9);
+      for (const [at, step] of after.entries()) {
+        const last = after[at - 1] ?? steps[61] ?? 0;
+        expect((last - step) / pace.days).toBeCloseTo(1 / 60 / 120, 4);
+      }
+    });
+
+    test('and comes to the same dates where pictures are late', () => {
+      for (const passed of [2, 7, 45, 90]) {
+        const [late, inTime] = [runningInto(WEEKS, 2), runningInto(WEEKS, 2)];
+        for (let at = 0; at < 200; at += passed) {
+          late.next([], { passed });
+          for (const _ of Array(passed)) inTime.next();
+          const off = Number(inOne(late.view.date) - inOne(inTime.view.date)) / 864e11;
+          // No more than what goes by in a picture.
+          expect(Math.abs(off)).toBeLessThan(WEEKS.days / 60);
+        }
+        expect(late.now).toEqual(inTime.now);
+      }
+    });
+
+    test('or turns round, and stops where somebody asks for that', () => {
+      const [back, stops] = [runningInto(WEEKS, 1.2), runningInto(WEEKS, 1.2)];
+      for (const visit of [back, stops]) for (const _ of Array(60)) visit.next();
+      expect(back.now.run?.change?.rest).toEqual(present);
+      back.next([asked(2, { glide: { pace: WEEKS_BACK } })]);
+      for (const _ of Array(120)) back.next();
+      expect(back.view.pace).toEqual(WEEKS_BACK);
+      expect(inOne(back.view.date)).toBeLessThan(inOne(daysAfter(present, -30)));
+      stops.next([asked(2, { glide: { pace: STILL } })]);
+      const { length } = stepsOf(stops);
+      expect(length).toBeLessThan(120);
+      expect(stops.view.pace).toEqual(STILL);
+    });
+
+    test('while a flight goes on, and that ends where it would at that date', () => {
+      const visit = runningInto(WEEKS, 1.5);
+      visit.next([asked(2, { fly: { to: GIANT } })]);
+      untilThere(visit);
+      expect(visit.view).toMatchObject({ chosen: GIANT, date: present, pace: STILL });
+      const direct = walk({ from: { view: { ...FIRST, date: present } } });
+      direct.next([asked(1, { fly: { to: GIANT } })]);
+      untilThere(direct);
+      expect(visit.view.width / direct.view.width).toBeCloseTo(1, 6);
+    });
   });
 });
 
 describe('in a picture that comes late', () => {
   /** What a hand can set going, and how many pixels the steps in which it goes may matter. */
-  const MOVES: [Action, number][] = [
+  const MOVES: [Move, number][] = [
     [{ glide: { zoom: 0.3 } }, JUMP],
     // It goes round a ball, so two ways of the hand do not simply add up. That may make a tenth of the 230 pixels.
     [{ glide: { turn: [0.3, 0.1] } }, 23],
@@ -447,8 +555,8 @@ describe.for(WORLDS)('a session in tiny world %s', { timeout: 60_000 }, (name) =
     const { firstView, present, start } = world.release;
     const lot = chances(79n);
     const anyThing = () => lot.oneOf(world.things).id;
-    const actions = Array.from({ length: 120 }, (_, at): Action => {
-      const kinds: readonly (() => Action)[] = [
+    const actions = Array.from({ length: 120 }, (_, at): Move => {
+      const kinds: readonly (() => Move)[] = [
         () => ({ glide: { zoom: 2 ** lot.between(-8, 6) } }),
         () => ({ turn: [lot.between(-0.5, 0.5), lot.between(-0.5, 0.5)] }),
         () => ({ fly: { to: anyThing() } }),

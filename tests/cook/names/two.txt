@@ -19,7 +19,7 @@ Directory, material "granite": one page, 6bbcb4f0a8bdd6ae
 Directory, material "plasma": one page, fecc5a758f962382
 Directory, material "rock": one page, d4fd41640206c488
 Directory, material "water": one page, 29eb916594b8805c
-Directory, names piece 0: one page, 5b4ef0fe61e3d25a
+Directory, names piece 0: one page, 456ebe6c0c836c51
 Directory, root: one page, e2dd67930a9b9d2f
 Directory, thing block:two/δίδυμοι: one page, ee0ba5ff905b021b
 Directory, thing block:two/παν: one page, fa1739b6d5eb0518
