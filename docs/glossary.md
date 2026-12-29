@@ -59,6 +59,8 @@ Omnia uses plain words on purpose, and each has one meaning. Use these words, wi
 | What is there | Which surfaces and which kinds of ground lie on a cell of a globe at a date. It is found before any made ground, for 39 km at once |
 | Known ground | Which kinds of ground lay where on a globe, as maps tell. It comes before what the climate would bring there |
 | The reach of a town | How many metres from its middle its last houses stood, or its wall |
+| A typical town | The streets and houses that a rule lays out where a town stood, for any date. Nobody knows what really stood there |
+| A quarter | A piece of a typical town that was laid out at one time, with one plan of streets |
 | Nothing here | What a view says of a place where nothing is |
 | Not made yet | What a view says where something is, and nobody has prepared the picture of it. The cook counts each one as a debt |
 
