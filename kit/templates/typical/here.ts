@@ -77,7 +77,8 @@ export function hereMade(
   const { rules, radius, yearZero, climate, known, pages } = by;
   const settled = towns && townsMade(tile, towns, by);
   const found = surfacesOn(tile, sheets, rules, radius, pages);
-  // Both are told on the ground as its plates carry it, just as this piece is.
+  // Places are told on the ground as its plates carry it, just as this piece is. The climate goes by them, and so do the
+  // known ground and what there is only in some parts of the globe.
   const corners = CORNERS.map(([x, y]): Corner => {
     const place = pairOf(directionIn(tile, x, y));
     const there = known && knownAt(known, when, place);

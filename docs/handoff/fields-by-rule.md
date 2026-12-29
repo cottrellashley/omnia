@@ -13,7 +13,7 @@ It works from the map down to the picture, and is not in `main` yet. It lies on 
 | Part | Where |
 |---|---|
 | The rules, as a recipe writes them | `contract/land.ts`, checked in `contract/fit/typical.ts` |
-| The rules of the Earth: three ways in which villages lie, and fifteen ways to work the land | `content/cosmos/typical.yaml`, under `land` |
+| The rules of the Earth: three ways in which villages lie, and fourteen ways to work the land | `content/cosmos/typical.yaml`, under `land` |
 | What is there of the land, as a text in the names of the pages | `kit/templates/typical/land/here.ts` |
 | The laying out: places for villages, lanes, sectors, fields | `kit/templates/typical/land`, from `land.ts` on |
 | The fields on the net of a tile, and only on good ground | `kit/templates/typical/land/laid.ts` |
@@ -43,7 +43,7 @@ The tests are `tests/contract/land.test.ts`, `tests/kit/made/land.test.ts`, `tes
 
 ## What is known to be wrong
 
-- **The real page does not come to rest over Iowa at a width of 7 km** on the software chip, within 5 minutes. It is the same in the year 800, when there were no fields. `npm run look` draws the same picture in seconds. So look for the cause in the page and in the ground underneath, and not in the fields.
+- **On the software chip the real page stands still for half a minute** after its first picture of made ground, 7 km wide. It says that it is at rest after 10 s, and is done with its shaders after 49 s. Such a chip builds one shader after the other, and draws nothing meanwhile. Nobody has timed it on a real chip.
 - **The colour changes on the way in, from 8 km to 4.5 km wide.** Over the fields of France in May 1300 the globe is brown, and the ground that comes out over it is green with young corn. The globe shows farmed land in one colour all through the year. It would have to go by the year as `by_year` in `worked.wgsl` does.
 - A page of the levels 10 and 11 takes 20 to 30 ms to make, on the machine that it was written on, and one of the levels 12 to 15 takes 11 to 19 ms. The mark is 20 ms.
 - Lanes are told only from about 2 km down. `TOLD_FROM` and `THINNEST` in `land.ts` decide it.
