@@ -25,6 +25,8 @@ export async function buildSite(
   worlds: readonly string[] = [],
   say: Say = console.warn,
   fetching?: Fetching,
+  /** Whether every function keeps its name, for whoever wants to read what each of them costs. */
+  hasNames = false,
 ): Promise<void> {
   rmSync(into, { recursive: true, force: true });
   const told: Record<string, string> = { engine: commitOf(repository) };
@@ -43,6 +45,7 @@ export async function buildSite(
     build: {
       outDir: into,
       emptyOutDir: false,
+      minify: !hasNames,
       rolldownOptions: { input: PAGES.map((page) => join(apps, page)) },
     },
   });

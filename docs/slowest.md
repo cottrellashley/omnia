@@ -20,9 +20,7 @@ None of these numbers is a measure in the sense of [limits.md](limits.md), becau
 
 | Where | What is slow | Why | Who mends it |
 |---|---|---|---|
-| The way back out of New York, on a screen of 120 | 21 of 100 pictures came at 120 a second, and all others at 60. Of the whole way out through space it was 87, back 95, and in to 1 m 65 | Three tries for 120 failed close to the ground, and the wait after them lasted until space | [D-0215](decisions/0215-a-few-pixels-before-the-pictures.md) mends it. That part has not been ridden yet |
 | New York from 12 to 4 km, while the city comes out of the picture from above | 8 to 9 ms of the chip, where 6.75 is the most for 120 pictures a second | The streets and the globe under them are both worked out there, because each shows in part ([D-0208](decisions/0208-the-streets-come-out-after-the-houses.md)). At 5 km the globe takes 2.2 of 8.4 ms, the streets 1.3 and the ink 1.1 | While the view moves the globe has a quarter of its pixels there ([D-0169](decisions/0169-the-ball-under-the-ground.md)). That has not been measured yet |
-| Right after a jump, on a screen of 120 | For 0.65 s each picture takes 8 to 9.4 ms of the chip, and is done 30 to 47 ms after it was handed over | The view is at rest and has all its pixels, and was still drawn 120 times a second | [D-0215](decisions/0215-a-few-pixels-before-the-pictures.md) mends it. That part has not been ridden yet |
 | Right after a jump of 20,000 years or more into the past | One gap of 28 to 31 ms | At 36 million km the glow is worked out whole then, which takes 7 to 16 ms | The thread that keeps this page |
 | New York from 6 km to 500 m | 5 to 7 ms of the chip | The looks of the streets take 1.2 ms of it, because each pixel of them is painted two to three times over. The light and the ink take 1.6 | The thread that keeps this page |
 | A first visit | The first picture comes after 1.5 s, which is under the bar of 3 s. But 5 s after that there were gaps of 44 and 69 ms | While the browser builds a large shader behind the pictures, the chip may stand still. It was at the ball under its cover then, which takes 1.1 s ([D-0166](decisions/0166-the-first-picture-waits-for-a-globe-alone.md)) | The thread that keeps this page |
@@ -64,7 +62,8 @@ None of these numbers is a measure in the sense of [limits.md](limits.md), becau
 | `-- --cooked cooked/sample` | Rides through another world, from the folder that the cook made |
 | `-- --at https://omnia-zeta-six.vercel.app` | Rides the public pages |
 | `-- --into <file>` | Keeps the numbers as a file |
-| `-- --trace <file>` | Chrome writes down what each of its threads did on the way down, and the longest pieces of work are told. That leg is slower for it |
+| `-- --trace <file>` | Chrome writes down what each of its threads did on the way down. The ride then tells the longest pieces of work, and which functions keep the engine's own thread busy. That leg is slower for it |
+| `-- --trace <file> --during "10 years back"` | The same for another leg, by some words of its name |
 | `-- --first` | Every shader is built anew, as on somebody's first visit. A machine keeps the shaders that it has built, so without this only its first ride with an engine shows that wait |
 | `-- --short` | A few seconds of the way |
 | `-- --software` | On the software chip, for a machine without a graphics chip. Only bytes and counts mean something there |

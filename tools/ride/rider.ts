@@ -32,8 +32,11 @@ export interface Way {
   readonly route: Route;
   /** The size of the window. Without it, it is as large as the browser makes it. */
   readonly window?: Window | null;
-  /** A file into which Chrome writes what each of its threads did on the way down. It makes that leg slower. */
-  readonly trace?: string;
+  /**
+   * A file into which Chrome writes what each of its threads did on one leg: the first whose name has these words in it. It
+   * makes that leg slower.
+   */
+  readonly trace?: { readonly into: string; readonly during: string };
   /** Whether every shader is built anew, as on the first visit of somebody whose machine has never seen the page. */
   readonly isFirst?: boolean;
 }
@@ -82,11 +85,16 @@ export async function rideAlong(
 
     const legs: Told[] = [];
     const jumps: Jump[] = [];
+    let hasTraced = false;
     const ride = async (name: string, go: () => Promise<number>) => {
       say(name);
       await rest();
       said.push(...(await take()).said);
+      const isTraced = trace !== undefined && !hasTraced && name.includes(trace.during);
+      if (isTraced) await browser.startTracing(page, { path: trace.into, categories: CATEGORIES });
       const began = await go();
+      if (isTraced) await browser.stopTracing();
+      hasTraced ||= isTraced;
       const gathered = await take();
       said.push(...gathered.said);
       const told = toldOf(name, began, gathered);
@@ -110,9 +118,7 @@ export async function rideAlong(
     const start = first.heard.at(-1)?.width ?? 2.2e7;
     await ride(`Out to ${widthInWords(route.widest)}`, () => zoom(route.widest));
     await ride(`Back in to ${widthInWords(start)}`, () => zoom(start));
-    if (trace) await browser.startTracing(page, { path: trace, categories: CATEGORIES });
     await ride(`In to ${widthInWords(route.narrowest)}`, () => zoom(route.narrowest));
-    if (trace) await browser.stopTracing();
     await ride(`Back out to ${widthInWords(start)}`, () => zoom(start));
     for (const date of route.dates) {
       await jump(`To the date ${date}`, () => page.evaluate(writeInPage, ['when', date] as const));

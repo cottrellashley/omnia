@@ -16,7 +16,7 @@ import {
   tableOfStretches,
   widthInWords,
 } from './told.ts';
-import { longestIn } from './trace.ts';
+import { busiestIn, longestIn } from './trace.ts';
 
 /*
  * `npm run ride`: opens Omnia in the Chrome of this machine, takes it from the whole universe to a wall and through all
@@ -40,8 +40,10 @@ const { values: asked } = parseArgs({
     into: { type: 'string' },
     /** A view to begin with, as the words behind the # of a link. */
     link: { type: 'string' },
-    /** Where Chrome writes, as a file, what each of its threads did on the way down. */
+    /** Where Chrome writes, as a file, what each of its threads did on one leg. */
     trace: { type: 'string' },
+    /** Which leg that is, by some words of its name. Without it, it is the way down. */
+    during: { type: 'string', default: 'In to ' },
   },
 });
 
@@ -62,7 +64,7 @@ try {
     isFirst: asked.first,
     // A software chip takes a second or more for a large picture.
     ...(asked.software && { window: { width: 480, height: 270 } }),
-    ...(asked.trace && { trace: resolve(asked.trace) }),
+    ...(asked.trace && { trace: { into: resolve(asked.trace), during: asked.during } }),
   };
   const ridden = await rideAlong(browser, address, way, (line) => console.log(line));
   const engine = asked.at ? `the pages at ${asked.at}` : commitOf(repository);
@@ -85,8 +87,10 @@ try {
   if (ridden.built.length > 0) console.log(`\n${tableOfBuilt(ridden.built)}`);
   for (const fault of ridden.faults) console.log(`\nWent wrong: ${fault}`);
   if (asked.trace) {
-    console.log('\nWhat held a thread for more than 40 ms on the way down, from when Chrome began to write:');
+    console.log('\nWhat held a thread for more than 40 ms on that leg, from when Chrome began to write:');
     for (const line of longestIn(resolve(asked.trace))) console.log(line);
+    console.log('\nWhat the thread of the engine did on that leg, in hundredths of its work:');
+    for (const line of busiestIn(resolve(asked.trace))) console.log(line);
   }
   if (asked.into) {
     mkdirSync(dirname(resolve(asked.into)), { recursive: true });
@@ -101,7 +105,8 @@ try {
 /** Builds the pages into dist/, with the world beside them, and serves them on this machine as the host does. */
 async function serveHere() {
   const into = join(repository, 'dist');
-  await buildSite(repository, into, WORLDS);
+  // Whoever reads which functions are dear wants to know their names.
+  await buildSite(repository, into, WORLDS, console.warn, undefined, asked.trace !== undefined);
   if (asked.cooked && world) {
     symlinkSync(resolve(asked.cooked), join(into, 'worlds', world), 'junction');
     // The build writes into the page which worlds lie beside it.
