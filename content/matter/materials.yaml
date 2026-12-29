@@ -68,11 +68,11 @@ states: [{ state: solid, sample: block:matter/gravel/block }]
 evidence: [{ source: block:matter/source/gravel-of-roofs, sure: measured }]
 
 ---
-# The rock of a planet. The way down leads through granite, which most of the land rests on.
+# The rock of a planet. The way down leads through a gneiss, for the oldest land of the Earth is made of that.
 material: rock
 names: [{ name: Rock, language: en }]
 states:
-  - { state: solid, sample: block:matter/granite/block }
+  - { state: solid, sample: block:matter/rock/block }
   - { state: molten, names: [{ name: Lava, language: en }] }
 evidence: [{ source: block:matter/source/by-eye, sure: example }]
 

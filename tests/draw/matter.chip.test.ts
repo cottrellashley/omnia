@@ -86,6 +86,24 @@ describe('from the ground into the brick', { timeout: PATIENCE }, () => {
     }
   });
 
+  test('the ground keeps its light on the way in where the lamp stands low', async () => {
+    // The lamp stands 50 degrees up over the one place, and 25 over the other. A drawn ground is as light at both, and one
+    // that a camera sees is not.
+    const lightAt = async (ground: readonly [number, number], reaches: number) => {
+      const view = { chosen: 'block:wall/ball', angles: { ...firstView.angles, ground } } as const;
+      const [red = 0, green = 0, blue = 0] = meanWhere(() => true, await drawn(reaches, view), SIZE);
+      return red + green + blue;
+    };
+    const share = async (reaches: number) => {
+      return (await lightAt([52.3, 30], reaches)) / (await lightAt([20, 30], reaches));
+    };
+    const before = await share(40);
+    for (const reaches of [12, 8]) {
+      const now = await share(reaches);
+      expect(now / before, `${reaches} reaches`).toBeGreaterThan(0.85);
+    }
+  });
+
   test('a hand turns the brick', async () => {
     const turned = await drawn(1.7, { angles: { ...firstView.angles, sample: [-40, 20] } });
     expect(mostBetween(turned, await drawn(1.7), SIZE)).toBeGreaterThan(40);

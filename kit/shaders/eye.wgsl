@@ -24,6 +24,8 @@ struct Eye {
   // fine they are up and down against it.
   cover_up: f32,
   cover_fine: f32,
+  // How many times as much light the eye lets in, where it has got used to a lamp that stands low.
+  used: f32,
 }
 
 // Where a point lands. What is nearer to the eye is larger, and has the greater depth. The depth runs evenly over

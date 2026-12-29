@@ -27,6 +27,8 @@ fn clear(put: Put) -> Laid {
   let stuff = stuffs[form.what.y];
   let place = sight.start + hit.met.enters * sight.way;
   let look = looked(speck_at(form, point, place, hit.met.facing));
+  // A look says so where the form is empty.
+  if (look.glow < 0) { discard; }
   let facing = normalize(picture_way(turned(form.turn, look.facing)));
   let eye = normalize(vec3f(-picture.perspective * point, 1));
   let straight = saturate(dot(facing, eye));

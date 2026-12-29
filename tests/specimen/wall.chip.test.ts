@@ -277,6 +277,21 @@ describe('from a roof into a heap of its gravel', { timeout: PATIENCE }, () => {
   });
 });
 
+test('the sea does not go dark in the middle while a block of it comes out', {
+  timeout: PATIENCE,
+}, async () => {
+  const sea = await wayInto('sea-water');
+  const middle = async (width: number) => {
+    return middleOf(await drawn({ width, into: sea, colour: [0.025, 0.13, 0.2] }), 0.1);
+  };
+  const [, before = 0] = await middle(9);
+  // The sea sinks from 7 reaches on, and is gone at 2.6. All the while one sees into the block.
+  for (const width of [5, 3.6, 2.9, 2.5]) {
+    const [, green] = await middle(width);
+    expect(green, `${width} reaches wide`).toBeGreaterThan(0.8 * before);
+  }
+});
+
 test('a sample of nothing but dots shows them, and its own room round them', {
   timeout: PATIENCE,
 }, async () => {

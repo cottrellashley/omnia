@@ -2,12 +2,16 @@ import bedsCode from './beds.wgsl?raw';
 import builtCode from './built.wgsl?raw';
 import clothCode from './cloth.wgsl?raw';
 import crystalCode from './crystal.wgsl?raw';
+import crystalFaceCode from './crystal-face.wgsl?raw';
 import dropCode from './drop.wgsl?raw';
 import earthCode from './earth.wgsl?raw';
 import glassCode from './glass.wgsl?raw';
+import gneissCode from './gneiss.wgsl?raw';
 import grainsCode from './grains.wgsl?raw';
 import hairCode from './hair.wgsl?raw';
 import hollowCode from './hollow.wgsl?raw';
+import iceCode from './ice.wgsl?raw';
+import kilnCode from './kiln.wgsl?raw';
 import leafCode from './leaf.wgsl?raw';
 import livingCode from './living.wgsl?raw';
 import luminousCode from './luminous.wgsl?raw';
@@ -15,12 +19,15 @@ import matterCode from './matter.wgsl?raw';
 import metalCode from './metal.wgsl?raw';
 import rockCode from './rock.wgsl?raw';
 import sandCode from './sand.wgsl?raw';
+import seaCode from './sea.wgsl?raw';
 import sheetsCode from './sheets.wgsl?raw';
+import shellCode from './shell.wgsl?raw';
 import skinCode from './skin.wgsl?raw';
 import stonesCode from './stones.wgsl?raw';
 import strandsCode from './strands.wgsl?raw';
 import strewnCode from './strewn.wgsl?raw';
 import woodCode from './wood.wgsl?raw';
+import zirconCode from './zircon.wgsl?raw';
 
 /*
  * How the outside of matter looks from close by: the patterns that a recipe can name for a surface of a specimen, under
@@ -73,6 +80,40 @@ const LOOKS = [
   'poured',
   'paved',
   'hewn',
+  'icy',
+  'airy',
+  'bubbly',
+  'hollowed',
+  'faceted',
+  'shardy',
+  'frozen',
+  'stepped',
+  'combed',
+  'jellied',
+  'briny',
+  'lidded',
+  'laced',
+  'shelled',
+  'chambered',
+  'sieved',
+  'spooled',
+  'sheeted',
+  'filled',
+  'gneissic',
+  'prismatic',
+  'grown',
+  'striped',
+  'zoned',
+  'gemmed',
+  'tracked',
+  'raced',
+  'scarred',
+  'thrown_out',
+  'kiln',
+  'crazed',
+  'molten',
+  'ruddy',
+  'layered',
 ] as const;
 
 /** The number that shaders know a look by. One that the kit does not have shows as the plain one. */
@@ -81,8 +122,8 @@ export function numberOfMatter(name = 'plain'): number {
 }
 
 /** A pipeline is told in these which looks it has to know, one bit for each. */
-const KNOWS = ['knows_first', 'knows_rest'] as const;
 const BITS = 32;
+const KNOWS = Array.from({ length: Math.ceil(LOOKS.length / BITS) }, (_, nth) => `knows_${nth}`);
 
 /**
  * What a pipeline is given, so that it knows no looks but these. A chip takes many times longer to build one that knows
@@ -145,6 +186,13 @@ ${patterns.join('\n')}
     { file: 'kit/looks/matter/hair.wgsl', code: hairCode },
     { file: 'kit/looks/matter/drop.wgsl', code: dropCode },
     { file: 'kit/looks/matter/beds.wgsl', code: bedsCode },
+    { file: 'kit/looks/matter/ice.wgsl', code: iceCode },
+    { file: 'kit/looks/matter/crystal-face.wgsl', code: crystalFaceCode },
+    { file: 'kit/looks/matter/sea.wgsl', code: seaCode },
+    { file: 'kit/looks/matter/shell.wgsl', code: shellCode },
+    { file: 'kit/looks/matter/gneiss.wgsl', code: gneissCode },
+    { file: 'kit/looks/matter/zircon.wgsl', code: zirconCode },
+    { file: 'kit/looks/matter/kiln.wgsl', code: kilnCode },
     { file: 'kit/looks/matter/matter.ts', code },
   ];
 }

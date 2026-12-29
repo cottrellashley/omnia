@@ -62,7 +62,7 @@ function under(
   const [x, y, z] = on.ball.at;
   const ball = { ...on.ball, at: [x - right, y - up, z] as const };
   const asked = () => standing().map((some) => ({ ...some, ball, sight: { ...some.sight, at: ball.at } }));
-  return underMiddle(known, date, [{ ...on, ball }], asked, yearOn).met;
+  return underMiddle(known, date, { balls: [ball], grounds: [{ ...on, ball }], asked, yearOn }).met;
 }
 
 /** What somebody is made of who stands or goes by the many. A house and a bridge have other parts. */

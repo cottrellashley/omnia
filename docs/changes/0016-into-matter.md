@@ -14,7 +14,11 @@ Going far down into matter is what Omnia has and others do not. A person who zoo
 1. What a specimen holds, and its page. Built.
 2. From a wall of New York into its brick, in the engine, with no jump that anybody can see. Built ([D-0114](../decisions/0114-which-thing-leads-down.md), [D-0117](../decisions/0117-a-surface-gives-way-to-its-sample.md)).
 3. The same for whatever else New York shows. Built for thirteen materials ([D-0116](../decisions/0116-a-sample-for-every-material-of-a-town.md)). Bitumen still has a plain block.
-4. The steps below a material, down to the end of the ruler. Built for all of them. Pond water, granite, a leaf, steel, copper, glass and wood have ways of their own. Brick, concrete, asphalt, bitumen, cut stone, sand and gravel join granite at its grain of quartz. Earth joins the pond at its bacterium, and turf joins the leaf at its cell.
+4. The steps below a material, down to the end of the ruler. Built for all of them. Pond water, granite, a leaf, steel, copper, glass, wood and brick have ways of their own. Concrete, asphalt, bitumen, cut stone, sand and gravel join granite at its grain of quartz. Earth joins the pond at its bacterium, and turf joins the leaf at its cell.
+5. The way in from any place on any ball, on any date, and not only from the ground of a town. Built ([D-0260](../decisions/0260-a-ball-leads-down-everywhere.md)).
+6. Ways of their own for what such places are made of. Built for ice, sea water and bare rock ([D-0261](../decisions/0261-what-the-bare-earth-leads-through.md)). The sand of a beach and of a desert, snow, lava, mud, salt and coral come next.
+
+[into-matter.md](../handoff/into-matter.md) says how to go on with these: what makes a way good, how to look at one, and what is not good enough yet.
 
 ## The way down
 
@@ -29,7 +33,35 @@ Each step is one specimen. Its reach is half of what it is across.
 | A crowd of water molecules | 2.5 nm | | The frame of the crystal, atom by atom | 2.5 nm |
 | One molecule, and where its electrons are | 0.3 nm | | One oxygen between two silicons | 0.35 nm |
 
-Frozen water has a way of its own: a block of ice with its bubbles, the six-sided figures that melt inside it, and the frame of its molecules. It meets the way of water at the one molecule. All ways end on the same steps:
+Both end on the steps that all matter shares, which stand below. Others have ways of their own:
+
+| Ice | Reach | | The sea | Reach |
+|---|---|---|---|---|
+| A block out of an ice sheet, with snow on it and ash in it | 8 cm | | A block of the sea, with krill and a jelly | 17 cm |
+| The air of its time in bubbles, and ice flowers | 8 mm | | A copepod with its drop | 5.6 mm |
+| One bubble, with frost in it | 0.8 mm | | Life in that drop | 0.68 mm |
+| A shard of glass from a volcano | 60 µm | | A diatom, cut open | 84 µm |
+| A channel where water never freezes, and who lives in it | 4 µm | | The wall of its glass box | 7 µm |
+| The stair by which ice grows | 0.3 µm | | A flower of holes in the glass | 0.87 µm |
+| The rim of one step | 25 nm | | A virus of the sea | 55 nm |
+| The frame of ice, molecule by molecule | 2.5 nm | | Salt among the molecules | 2.5 nm |
+| One molecule of water, as in the pond | 0.3 nm | | One molecule of water, as in the pond | 0.3 nm |
+
+| Rock | Reach | | Brick | Reach |
+|---|---|---|---|---|
+| A block of gneiss | 7 cm | | A block with sand and holes | 12.5 mm |
+| A hollow full of crystals | 7 mm | | A grain of sand that the kiln has cracked | 1.2 mm |
+| A garnet, opened | 0.8 mm | | A bubble in the glass that the fire made | 0.1 mm |
+| A zircon, the oldest crystal of the Earth | 60 µm | | Needles in a drop of that glass | 8 µm |
+| The tracks of atoms that burst | 7.4 µm | | The crystal that makes a brick red | 0.7 µm |
+| The scar that one of them left | 50 nm | | Its rim, where it grows | 50 nm |
+| One atom of uranium in its cage | 2.5 nm | | Its atoms | 3 nm |
+| That atom, and deep inside it | 0.3 nm, 5 pm | | One oxygen between irons | 0.35 nm |
+| Its nucleus, a clock that ticks once | 20 fm | | | |
+
+![Four rows of pictures: ice, the sea, rock and brick, each from its first sample down to its atoms](../pictures/four-ways-down.jpg)
+
+*Ice, the sea, rock and brick, from the first sample down. Drawn on the software chip.*
 
 | Steel | Reach | | Copper | Reach |
 |---|---|---|---|---|
