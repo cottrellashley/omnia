@@ -1,43 +1,18 @@
 import { describe, expect, test } from 'vitest';
 import { amountOfAll, crowdOf, fallOf } from '../../contract/crowds.ts';
 import type { Id } from '../../contract/names.ts';
-import type { CloudOutside, SwarmOutside } from '../../contract/outside.ts';
+import type { SwarmOutside } from '../../contract/outside.ts';
 import type { Pair } from '../../contract/places.ts';
 import { radiusOf } from '../../contract/spreads.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 import type { PointSeen, SmallDisc, Spot } from '../../engine/plan/plan.ts';
 import { ROOM } from '../../engine/plan/space.ts';
 import { inArms } from '../oracles/strewn.ts';
+import { ARMS, DISC, GALAXY, GLOW, MIDDLE, STARS, WEB } from './galaxies.ts';
 import { lights, lookAt, lookAtAll, type SpaceSeen, type Strewn } from './strewn.ts';
 import { chances, WINDOW } from './views.ts';
 
 /* Galaxies that are seen from so far off that they show none of their stars: each goes over into one small disc. */
-
-const YEAR = 365;
-const ARMS = {
-  number: 3,
-  pitch: 14,
-  strength: 0.8,
-  turn: { period: { days: 9 * YEAR, nanoseconds: 0 }, zero: { day: 40, nanoseconds: 0 } },
-};
-const DISC = { disc: { radius: 5e20, half: 1.5e20, thick: 8e18, arms: ARMS } };
-const STARS = lights({ seed: 1, count: 1e11, greatest: 100, spread: DISC });
-const MIDDLE = lights({ seed: 2, count: 1e10, greatest: 50, spread: { ball: { radius: 1e20, half: 2e19 } } });
-const GLOW = {
-  name: 'glow',
-  look: 'gas',
-  material: 'gas',
-  seed: 3,
-  light: { watts: 6e36, kelvin: 9000 },
-  spread: DISC,
-} as CloudOutside;
-/** A web of galaxies, which lie so far apart. */
-const WEB = {
-  radius: { least: 3e20, most: 1.2e21 },
-  light: { watts: { least: 1.4e37, most: 1.25e38 }, kelvin: { least: 3900, most: 11_000 } },
-};
-const SPREAD = { web: { radius: 4.4e26, voids: 1.6e24 } };
-const GALAXY: Strewn = { swarms: [STARS, MIDDLE], clouds: [GLOW] };
 
 const wattsOf = (swarm: SwarmOutside) => {
   return swarm.each.light ? amountOfAll(fallOf(swarm.each.light.watts, crowdOf(swarm))) : 0;
@@ -82,13 +57,8 @@ describe('a galaxy that looks smaller and smaller', () => {
     const all = [{ id: 'block:strewn', at: [0, 0, 0] } as const, ...others].map((one) => {
       return { ...one, strewn: GALAXY };
     });
-    const web = {
-      ...lights({ seed: 5, count: 2e10, greatest: 1e8, each: WEB, spread: SPREAD }),
-      look: 'galaxies',
-    };
-    const amid = { id: 'block:all', at: [0, 0, 0], strewn: { swarms: [web] } } as const;
     for (const [name, some, most] of [
-      ['amid a web', [amid, ...all], 1.1],
+      ['amid a web', [WEB, ...all], 1.1],
       ['three of them', all, 1.25],
       ['one alone', all.slice(0, 1), 1.25],
     ] as const) {

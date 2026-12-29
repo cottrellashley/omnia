@@ -42,6 +42,8 @@ export interface Shining {
   readonly focus?: Focus;
   /** How far beside the picture its members have to be looked for, in radii of its spread. */
   readonly beside?: number;
+  /** The share of its light that lies in a disc, where that is not all of it. The rest looks the same from every side. */
+  readonly flat?: number;
 }
 
 /** How a picture takes in what the eye sees. */
@@ -668,12 +670,12 @@ interface Glare {
   readonly fills: number;
 }
 
-function glareOf({ law, radius, eye, watts }: Shining, { short, perspective }: Taken): Glare {
+function glareOf({ law, radius, eye, watts, flat = 1 }: Shining, { short, perspective }: Taken): Glare {
   if (law.sort === 'web' || watts === 0) return { full: 0, outside: 1, bare: 0, fills: 1 };
   const over = heightOver(law, eye);
   const outside = (over * over) / (over * over + 0.15 ** 2);
   const all = (watts * skyOf(short, perspective)) / (4 * Math.PI * radius * radius);
-  const bare = (all * coverAtHalf(law) * asideOf(law, eye)) / FULL_THING;
+  const bare = (all * coverAtHalf(law) * (1 + flat * (asideOf(law, eye) - 1))) / FULL_THING;
   const wide = 2 / (perspective * lengthOf(eye));
   return {
     full: bare * halfway(wide / BURNS_OUT, 4),

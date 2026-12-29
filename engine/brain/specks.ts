@@ -1,3 +1,4 @@
+import { dot } from '../../contract/directions.ts';
 import { lawOf } from '../../contract/laws.ts';
 import type { Outside } from '../../contract/outside.ts';
 import type { Arms, Spread } from '../../contract/spreads.ts';
@@ -12,7 +13,7 @@ import type { Here } from './round.ts';
 import { countsFrom, type Halves, inShares } from './shares.ts';
 import type { Stand } from './stand.ts';
 import { grownTo, lightIn, onceForEach } from './strewn.ts';
-import { eachInto, lengthOf, plain, plus, times, type Vector } from './vectors.ts';
+import { eachInto, lengthOf, minus, plain, plus, times, type Vector } from './vectors.ts';
 import { goneFrom, softly } from './widths.ts';
 
 /*
@@ -44,12 +45,13 @@ const EVERY_DISC = lawOf({ disc: { radius: 1, half: 1 / ENDS, thick: 0.03 } });
  * stars shows, so a picture that has nothing else goes by it as by a lamp.
  */
 export function shiningOf(
-  { of, at, radius, watts, strength }: PointSeen,
+  { of, at, radius, watts, strength, disc }: Speck['point'],
   { width, perspective }: Extent,
   halves: Halves,
 ): Shining {
-  const away = lengthOf([at[0], at[1], at[2] - 1 / perspective]);
-  const from: Vector = [0, 0, away / radius];
+  const toEye = minus([0, 0, 1 / perspective], at);
+  const [away, over] = [lengthOf(toEye), dot(toEye, disc.up)];
+  const from = times(1 / radius, [Math.sqrt(Math.max(0, away ** 2 - over ** 2)), 0, over]);
   const counts = strength * countsFrom(at, radius, halves, perspective);
   return {
     // It takes the place of all that is strewn round the thing, and is held back by itself.
@@ -61,6 +63,7 @@ export function shiningOf(
     strength: counts,
     watts,
     left: 0,
+    flat: disc.flat,
   };
 }
 

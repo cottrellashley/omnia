@@ -50,7 +50,7 @@ export function spaceIn(
   const share = shareTaken(halves, full);
   const taken = { short: Math.min(across, down), perspective: full, share, halves };
   const shines = [...shining.values(), ...discs.values()];
-  const inTheDark = exposureOf(shines, taken, byBrightest(seen, [...discs.keys()], stand));
+  const inTheDark = exposureOf(shines, taken, byBrightest(seen, stand));
   const dazzled = 1 + DAZZLED * Math.sqrt(litShare(seen, lamps, stand, halves));
   const exposure = (sky * inTheDark.all) / dazzled;
   const light = (part: Swarm | Cloud, of: Id) => {
