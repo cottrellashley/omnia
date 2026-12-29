@@ -7,7 +7,7 @@ import type { Window } from '../../contract/view.ts';
 import { AGAIN } from '../../contract/webs.ts';
 import { depthOf, type Sight, sightOf } from '../../engine/plan/eye.ts';
 import type { Plan, PointSeen } from '../../engine/plan/plan.ts';
-import { TOGETHER } from '../../engine/plan/space.ts';
+import { coreOf, TOGETHER } from '../../engine/plan/space.ts';
 import { POINT_BYTES } from '../../engine/stages/space/points.ts';
 import { THREADS } from '../../engine/stages/space/threads.ts';
 import { type OpenPage, type PinnedBrowser, startBrowser } from '../../tools/browser/browser.ts';
@@ -274,14 +274,14 @@ function brightnessOf(bits: number): number {
 const SMALL = windowOf(256, 144);
 
 /** How bright each pixel is that the stage draws of a plan into the dark. */
-async function lightsOf(seen: SpaceSeen, how?: How): Promise<readonly number[]> {
-  return lightsIn(await textOf(seen, how));
+async function lightsOf(seen: SpaceSeen, how?: How, window = SMALL): Promise<readonly number[]> {
+  return lightsIn(await textOf(seen, how, window));
 }
 
-async function textOf(seen: SpaceSeen, how?: How): Promise<string> {
+async function textOf(seen: SpaceSeen, how?: How, window = SMALL): Promise<string> {
   const text = await shown.page.evaluate(([seen, sight, how]) => space.draw(seen, sight, how), [
     seen,
-    sightIn(SMALL),
+    sightIn(window),
     how,
   ] as const);
   expect(shown.faults).toEqual([]);
@@ -507,6 +507,20 @@ describe('the picture of space', { timeout: 60_000 }, () => {
     }
     expect(Math.min(...lights)).toBeGreaterThan(0);
     expect(Math.max(...lights) / Math.min(...lights)).toBeLessThan(1.1);
+  });
+
+  test('draws a star finer on a sharp screen, and with all of its light', async () => {
+    const starIn = async (window: Window) => {
+      const { down } = window;
+      const lights = await lightsOf(bodyAt(0.5 / down, 0.5 / down), undefined, window);
+      const brightest = lights.reduce((most, light) => Math.max(most, light), 0);
+      return { brightest, all: sumOf(lights) / coreOf(down) ** 2 };
+    };
+    const soft = await starIn(SMALL);
+    const sharp = await starIn(windowOf(1000, 1000));
+    expect(sharp.all / soft.all).toBeCloseTo(1, 1);
+    // Its middle has the light that is gone from round it.
+    expect(sharp.brightest / soft.brightest).toBeCloseTo(1000 / 720, 1);
   });
 
   test('hides behind a wall what lies behind it, and shows what lies before it', async () => {

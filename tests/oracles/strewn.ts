@@ -95,7 +95,7 @@ function ofSwarm(
       light *= inArms(rule.spread, place, swarm.arms);
       if (focus) light *= Math.exp(-(((away - focus.away) / focus.deep) ** 2));
       light *= Math.min(1, Math.max(0, (1.01 * swarm.there - member.comes) * 100));
-      light *= rising((light / faintest - 1) / ('web' in rule.spread ? 0.25 : 1));
+      light *= rising(light / faintest - 1);
       light *= member.gives;
       if (wide) {
         // The light of a point is shared out over so many times more pixels than that of one without a size.

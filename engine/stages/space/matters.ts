@@ -87,9 +87,10 @@ interface Matter {
 }
 
 /** The gas of a web is no such matter. `gas.ts` draws it. */
-function ofCloud({ radius, arms, there, rule: { spread, light, dims = 0, rags } }: CloudSeen): Matter[] {
+function ofCloud({ radius, arms, there, lit, rule }: CloudSeen): Matter[] {
+  const { spread, light, dims = 0, rags } = rule;
   if ('web' in spread) return [];
-  const [colour, law, watts] = [colourOf(light), lawOf(spread), light?.watts ?? 0];
+  const [colour, law, watts] = [colourOf(light), lawOf(spread), lit * (light?.watts ?? 0)];
   return [{ radius, arms, there, spread, law, watts, colour, dims, rags, ...NO_MEMBERS }];
 }
 
@@ -101,7 +102,7 @@ function colourOf(light: CloudSeen['rule']['light']): Colour {
 const NO_MEMBERS = { brightest: 0, fades: 0, ends: 0 } as const;
 
 function ofSwarm(
-  { radius, arms, there, rule, faintest }: SwarmSeen,
+  { radius, arms, there, rule, faintest, left }: SwarmSeen,
   spread: SpreadRound,
   { watts }: NonNullable<SwarmSeen['rule']['each']['light']>,
   width: number,
@@ -119,11 +120,11 @@ function ofSwarm(
     there,
     spread,
     law: lawOf(spread),
-    watts: amountOfAll(fall),
+    watts: left * amountOfAll(fall),
     colour: [mean(0), mean(1), mean(2)],
     dims: 0,
     rags: 0,
-    brightest: (exposure * watts.most) / (4 * Math.PI * (radius * width) ** 2) / faintest,
+    brightest: (exposure * left * watts.most) / (4 * Math.PI * (radius * width) ** 2) / faintest,
     fades: (1 + power) / power,
     ends: (1 + power) * Math.log2(1 + (fall.count - 1) / fall.greatest),
   };

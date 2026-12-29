@@ -561,8 +561,9 @@ export interface SwarmSeen extends Part {
   /** Where only those show that lie about as deep as the middle of the picture. */
   readonly focus?: Focus;
   /**
-   * The share of their light that is left. Where they stand for much that is smaller, they melt away before that. A web
-   * behind a bright galaxy is drawn many times brighter than its own light.
+   * With how much of their light they are drawn. Where they stand for much that is smaller, they melt away before that. A
+   * web behind a bright galaxy is drawn many times brighter than its own light. And what is only there in part comes and
+   * goes as evenly as its share does.
    */
   readonly left: number;
 }
@@ -584,6 +585,11 @@ export interface CellSeen {
 
 export interface CloudSeen extends Part {
   readonly rule: Pick<Cloud, 'seed' | 'spread' | 'rags' | 'light' | 'dims'>;
+  /**
+   * With how much of its light it is drawn: more than 0, and up to 1. It is less than 1 only while a part of it is there
+   * before what is far darker, so that it comes and goes as evenly as its share does.
+   */
+  readonly lit: number;
   /** Of the gas of a web only: what of it shows. */
   readonly web?: GasSeen;
 }

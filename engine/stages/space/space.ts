@@ -236,6 +236,7 @@ export async function buildSpace(
       stood = stand;
       ofLens.real.set([lensNow.core, GLARE.bright]);
       ofLens.whole[2] = members.eighths;
+      ofLens.real[3] = lensNow.finer;
       lens.write(0, ofLens.bytes);
       if (bodies.count > 0) {
         device.queue.writeBuffer(members.points.buffer, FIRST_BODY * POINT_BYTES, bodies.written);
