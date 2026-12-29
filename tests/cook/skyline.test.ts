@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { sineAndCosine } from '../../contract/angles.ts';
-import { type Block, type Look, skylineOf } from '../../cook/ground/skyline.ts';
+import { type Block, type Look, type Skyline, skylinesOf } from '../../cook/ground/skyline.ts';
 import type { Top } from '../../cook/ground/standing.ts';
 import { randomWholes } from '../random.ts';
 
@@ -12,21 +12,20 @@ test('a way over the ground meets the same as one that asks every block', () => 
   const whole = randomWholes(167n);
   let [met, free] = [0, 0];
   for (let round = 0; round < 40; round += 1) {
-    const blocks = Array.from({ length: whole(1, 120) }, (_, of) => randomBlock(whole, of));
-    const skyline = skylineOf(blocks, NEAREST, FURTHEST);
+    const blocks = Array.from({ length: whole(1, 120) }, () => randomBlock(whole));
+    const skylineOver = skylinesOf(blocks, NEAREST, FURTHEST);
+    // Ten lots of the same blocks, each without some of them, and each asked in turn.
+    const lots = Array.from({ length: 10 }, (_, left) => [...blocks.keys()].filter((at) => at % 10 !== left));
+    const skylines = lots.map((lot) => skylineOver(lot));
     for (let ask = 0; ask < 50; ask += 1) {
       const from = [whole(-3000, 3000) / 10, whole(-3000, 3000) / 10] as const;
       // Every fourth way runs along the squares, where a step to the side never comes.
       const angle = ask % 4 === 0 ? 90 * whole(0, 3) : whole(0, 3599) / 10;
-      const left = whole(0, 9);
-      const look: Look = {
-        from,
-        way: sineAndCosine(angle),
-        isAgainst: whole(0, 1) === 1,
-        counts: (of) => of % 10 !== left,
-      };
+      const lot = whole(0, 9);
+      const skyline = skylines[lot] as Skyline;
+      const look: Look = { from, way: sineAndCosine(angle), isAgainst: whole(0, 1) === 1 };
       const height = whole(0, 40);
-      const rises = blocks.filter(({ of }) => look.counts(of)).flatMap((block) => risesOf(block, look));
+      const rises = (lots[lot] as number[]).flatMap((at) => risesOf(blocks[at] as Block, look));
       const steepest = Math.max(0, ...rises.map(([far, high]) => (high - height) / far));
       expect(skyline.steepest(look, height)).toBeCloseTo(steepest, 9);
       expect(skyline.highest(look, height)).toBeCloseTo(
@@ -42,13 +41,14 @@ test('a way over the ground meets the same as one that asks every block', () => 
 });
 
 test('where nothing stands, nothing rises', () => {
-  const look: Look = { from: [3, 4], way: [0, 1], isAgainst: true, counts: () => true };
-  expect(skylineOf([], NEAREST, FURTHEST).steepest(look, 2)).toBe(0);
-  expect(skylineOf([], NEAREST, FURTHEST).highest(look, 2)).toBe(2);
+  const look: Look = { from: [3, 4], way: [0, 1], isAgainst: true };
+  const skyline = skylinesOf([], NEAREST, FURTHEST)([]);
+  expect(skyline.steepest(look, 2)).toBe(0);
+  expect(skyline.highest(look, 2)).toBe(2);
 });
 
 /** A block with three to six corners on a circle. Half of them have a flat top, and the others up to five that lean. */
-function randomBlock(whole: ReturnType<typeof randomWholes>, of: number): Block {
+function randomBlock(whole: ReturnType<typeof randomWholes>): Block {
   const [east, north, wide] = [whole(-250, 250), whole(-250, 250), whole(2, 30)];
   const corners = whole(3, 6);
   const plan = Array.from({ length: corners }, (_, at) => {
@@ -63,7 +63,7 @@ function randomBlock(whole: ReturnType<typeof randomWholes>, of: number): Block 
         const [eastward, northward] = [lean(), lean()];
         return [high - eastward * east - northward * north, eastward, northward];
       });
-  return { of, plan, tops };
+  return { plan, tops };
 }
 
 /** Every place of a block where it may rise the most along a way, by hand: how far off it lies, and how high. */
