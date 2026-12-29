@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { dateFor, wayTo } from '../../apps/omnia/find.ts';
+import { dateFor, wayTo, whenBeside } from '../../apps/omnia/find.ts';
+import { type Calendar, calendarOf } from '../../contract/time/calendar.ts';
 import type { ExactDate } from '../../contract/time/dates.ts';
 
 /* Where the page takes whoever picks a name out of the list. */
@@ -63,6 +64,26 @@ describe('the date on which something is to be seen', () => {
     ],
   ] as const)('%s', ([, entry, now, then]) => {
     expect(dateFor(entry, day(now), PRESENT)).toEqual(day(then));
+  });
+});
+
+describe('what stands beside a name', () => {
+  const { value: calendar } = calendarOf({ name: 'gregorian', dayZero: '1868-01-01' });
+  const dated = { release: { start: day(-5e12), present: day(57_706) }, calendar: calendar as Calendar };
+  const beside = (entry: object, now: number) => {
+    return whenBeside({ name: 'Edo', ...entry } as Parameters<typeof whenBeside>[0], day(now), dated);
+  };
+
+  test('is the day and the hour of a thing or a moment, and the year alone of a town', () => {
+    expect(beside({ ...MOMENT, from: day(-50) }, 100)).toBe('12 November 1867, 00:00 UTC');
+    expect(beside({ ...THING, from: day(200) }, 100)).toBe('29 December 2025, 00:00 UTC');
+    expect(beside({ ...TOWN, from: day(200) }, 100)).toBe('2025');
+    expect(beside({ ...TOWN, from: day(-900), until: day(50) }, 100)).toBe('1868');
+  });
+
+  test('is nothing where the date stays as it is, or where the name says it already', () => {
+    expect(beside({ ...TOWN, from: day(0) }, 100)).toBe('');
+    expect(beside({ ...TOWN, name: '1868', from: day(-900), until: day(50) }, 100)).toBe('');
   });
 });
 
