@@ -23,6 +23,10 @@
 
 **8. On the way in, what people made comes out first.** Fields, streets and yards come out in the first third of the way from one level of tiles to the next, and the kinds of ground under them after that. It is the same on every tile of the Earth, lived in or not. Else the ground of the finer level would shine through fields that are half there.
 
+**9. A field goes by the year.** Corn is young and green in spring, as its recipe says in summer, and gone once the leaves turn. Then a field lies in stubble or ploughed, or winter corn is just up, by a number that the field has by chance. Meadows, vines and hedges change with the woods. It all follows from what the engine says of the year at that place, so there is no calendar of the farmer. Where the years go by too fast to be followed, it stays summer.
+
+**10. Strips and beds come again after sixteen.** Each has a number from 0 to 15, and its crop follows from that. The pattern of the ground begins again after 6,144 m, and so many rows lie on it whichever way they run. So a strip goes on in the same colour on the next page.
+
 ## Why
 
 - One look for "field" with patches by chance looks like spots and not like land. Lanes, sectors and bounds are what one knows a countryside by.
@@ -42,4 +46,4 @@
 
 ## How it is tested
 
-`tests/kit/made/land.test.ts` asks for one place at a time what it is used for, and holds the pages of the tiles against that: on both sides of an edge, on a coarse tile and a fine one, and for how much of the land is farmed and grazed. `tests/contract/land.test.ts` holds each fault of the rules. It belongs to gate 3.
+`tests/kit/made/land.test.ts` asks for one place at a time what it is used for, and holds the pages of the tiles against that: on both sides of an edge, on a coarse tile and a fine one, and for how much of the land is farmed and grazed. `tests/contract/land.test.ts` holds each fault of the rules. `tests/kit/worked.chip.test.ts` draws each of the 23 looks: from page to page, from 60 m down to a hand, from afar, and in spring, summer and winter. It belongs to gate 3.

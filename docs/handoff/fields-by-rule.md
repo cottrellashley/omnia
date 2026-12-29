@@ -8,7 +8,7 @@ The owner wants to zoom in anywhere on the Earth, at any date, down to a leaf. T
 
 ## Where the work stands
 
-It works from the map down to the picture, and is not in `main` yet. It lies on the branch `claude/project-thread-2k6fq1`, on top of two pieces of work by others: the ground that the engine makes (pull request 221) and the typical towns (231). It holds both whole, as they stood on 29 December at 07:20 UTC. So it goes in once 221 is in, and brings the towns along. Join `main` into the branch then, run `npm run verify`, and open a pull request. The key of New York's pack stays as it is with all of this, 86cef1ff9fcc6638. This page is newer on the branch than in `main`, as long as the branch is open.
+It works from the map down to the picture, and is not in `main` yet. It lies on the branch `claude/project-thread-2k6fq1`, on top of two pieces of work by others: the ground that the engine makes (pull request 221) and the typical towns (231). It holds both whole, as they stood on 29 December at 07:30 UTC. So it goes in once 221 is in, and brings the towns along. Join `main` into the branch then, run `npm run verify`, and open a pull request. The key of New York's pack stays as it is with all of this, 86cef1ff9fcc6638. This page is newer on the branch than in `main`, as long as the branch is open.
 
 | Part | Where |
 |---|---|
@@ -37,7 +37,9 @@ It works from the map down to the picture, and is not in `main` yet. It lies on 
 
 `node cook/cook.ts content/cosmos` cooks the universe in some six minutes. Then `npm run look` draws any place on any day without a window, from a list of places ([how](adding-to-made-ground.md)). Good places: 1.6, 48.2 in 1300 (strips in three great fields), -3.8, 50.8 in 1880 (hedges), -93.5, 42.4 in 1950 (square miles), 89.6, 23.9 in 1700 (wet rice), 31, 30.7 in 200 (the Nile). Look at 12 km, 3 km, 500 m and 40 m.
 
-The tests are `tests/contract/land.test.ts`, `tests/kit/made/land.test.ts`, `tests/kit/made/villages.test.ts` and `tests/brain/made-land.test.ts`. A village of 1300 with some fifty houses lies at 1.615886, 48.212823.
+Look at one place in January, May, July and October too: `by_year` in `kit/looks/worked.wgsl` changes the fields with the year. The first still of a run may show plain colours, because the shader of the fields is built only once a field is seen. So let a place come first that you don't need.
+
+The tests are `tests/contract/land.test.ts`, `tests/kit/made/land.test.ts`, `tests/kit/made/villages.test.ts` and `tests/brain/made-land.test.ts`. `tests/kit/worked.chip.test.ts` draws each of the 23 looks by itself. A village of 1300 with some fifty houses lies at 1.615886, 48.212823.
 
 ## What is known to be wrong
 
@@ -51,9 +53,8 @@ The tests are `tests/contract/land.test.ts`, `tests/kit/made/land.test.ts`, `tes
 1. **Lanes that lead into the streets.** A lane ends at the ground of a village, and its streets begin somewhere else.
 2. **Woods from 1 km up.** A wood is brown there, because its trees are too small to be drawn. [The page on the near ground](near-ground.md) says what to do.
 3. **The net of North America and Australia** follows the side of the cube, and the true one follows the compass. It leans by up to 20 degrees. A net by longitude and latitude mends it.
-4. **The seasons.** A shader that draws a ground knows in `spot.year` how far the year has come: how many leaves there are, how far they have turned, and how far grass has withered. The looks of the fields in `kit/looks/worked.wgsl` do not read it yet, so corn is gold in January too.
-5. **Hedges as real bushes, and crops as plants** that one can zoom into.
-6. Orchards, round fields that are watered from their middle (since 1950), terraces, the square fields of Rome, strips along canals, bridges where a lane meets a river.
+4. **Hedges as real bushes, and crops as plants** that one can zoom into.
+5. Orchards, round fields that are watered from their middle (since 1950), terraces, the square fields of Rome, strips along canals, bridges where a lane meets a river.
 
 ## Decisions, and why
 
@@ -68,5 +69,6 @@ The tests are `tests/contract/land.test.ts`, `tests/kit/made/land.test.ts`, `tes
 
 - Close by, corn drawn in curved strokes looked like hair. The strokes keep one way over the whole field now, and two layers cross.
 - Fields cut across a net of squares looked like a chessboard from afar. Sectors between lanes look like land.
+- Strips had numbers without end, and the pattern of the ground begins again after 6,144 m. So a strip changed its colour at the edge of some pages. Now 16 numbers come again and again (`which_of` in `worked.wgsl`).
 - A seed is a whole number. `seedIn` and `thrown` cut whatever they get, so a number from 0 up to 1 always gives the seed 0. That made the streets of all towns alike.
 - A field of two words in the head of a page, such as `yearZero`, is refused when the engine reads the page, and the cook says nothing of it. The field is `zero`.

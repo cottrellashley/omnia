@@ -41,8 +41,6 @@ fn worked(look: u32, spot: Spot) -> Ground {
 // number of rows lies on the pattern both ways, so they go on where that comes again.
 struct Rows {
   at: f32,
-  // Which of the rows that is.
-  which: f32,
   fine: f32,
   // The way across them.
   aside: vec2f,
@@ -57,13 +55,16 @@ fn rows_along(spot: Spot, along: vec2f, apart: f32) -> Rows {
   // The finer pattern tells close rows sharply, but holds too few of wide ones to run every way.
   if apart < 4 {
     let turn = round(aside * (NEAR / apart));
-    let at = dot(turn / NEAR, spot.close);
-    return Rows(at, floor(at), spot.pixel * length(turn) / NEAR, aside);
+    return Rows(dot(turn / NEAR, spot.close), spot.pixel * length(turn) / NEAR, aside);
   }
-  let turn = round(aside * (WIDE / apart));
-  let at = dot(turn / WIDE, spot.at);
-  return Rows(at, floor(at), spot.pixel * length(turn) / WIDE, aside);
+  let turn = ROUNDS * round(aside * (WIDE / apart / ROUNDS));
+  return Rows(dot(turn / WIDE, spot.at), spot.pixel * length(turn) / WIDE, aside);
 }
+
+// Which of the rows that is, from 0 on. After so many the same come again. As many more or fewer lie on the pattern of the
+// ground, whichever way they run, so a row has the same number on two pages beside each other.
+const ROUNDS = 16.0;
+fn which_of(at: f32) -> f32 { return floor(at) - ROUNDS * floor(at / ROUNDS); }
 
 // A number by chance for a cell of a field, from 0 to 1.
 fn dice_for(cell: vec2f, spot: Spot, sort: i32) -> vec3f {
@@ -83,6 +84,12 @@ fn steep_of(rows: Rows, high: f32, apart: f32) -> vec2f {
 // What the ground of a whole field has: no soil is as good in one place as in another, and none is as wet.
 fn uneven(spot: Spot) -> f32 {
   return (1 + 0.1 * soft(spot, 128, 31)) * (1 + 0.07 * soft(spot, 16, 32)) * (0.94 + 0.12 * spot.chance);
+}
+
+// Whoever sows or ploughs goes to and fro, some metres wide each time. No two of these ways turn out quite alike.
+fn ways_over(spot: Spot, wide: f32) -> f32 {
+  let ways = rows_of(spot, wide);
+  return 1 + 0.16 * (dice_for(vec2f(which_of(ways.at), 1), spot, 9).x - 0.5) * (1 - lost(ways.fine));
 }
 
 // Plants that stand close, seen from above: round heads, dark between them, so many metres wide.
@@ -131,11 +138,27 @@ fn thrown(square: vec2i) -> vec3f {
   return dice_of(textureLoad(plates, (square * vec2i(37, 59)) & vec2i(511), 1, 0).z);
 }
 
+// What stands on a field when it is not high summer: young and thin in the spring, and nothing much from the time on when the
+// leaves turn. By a number that the field has by chance it is then stubble, turned earth, or winter corn that is just up.
+fn by_year(grown: vec3f, chance: f32, year: vec4f) -> vec3f {
+  let young = mix(GREEN_CROP * NEW_GREEN, EARTH_TURNED, 0.2);
+  let bare = select(0.85 * STUBBLE_CROP, EARTH_TURNED, chance < 0.67);
+  let left = select(bare, mix(young, EARTH_TURNED, 0.25), chance < 0.33);
+  return mix(mix(grown, young, saturate(1.6 * year.z)), left, 0.9 * over(year));
+}
+
+// How far the harvest is over, from 0 to 1. It is once the leaves turn, and until new ones are out. Where the years go by too
+// fast to be followed it never is.
+fn over(year: vec4f) -> f32 {
+  return saturate(max(year.y, 1 - year.x));
+}
+
 // Corn, or anything else that is sown thick. It is one even sheet, and the wind and the rain have laid it here and there.
-fn corn(colour: vec3f, tracks: f32, spot: Spot) -> Ground {
-  var tone = uneven(spot);
-  let laid = smoothstep(0.3, 0.6, soft(spot, 32, 33));
-  tone *= 1 + 0.14 * laid * soft(spot, 4, 34);
+fn corn(ripe: vec3f, tracks: f32, spot: Spot) -> Ground {
+  let colour = by_year(ripe, fract(7.31 * spot.chance), spot.year);
+  var tone = uneven(spot) * ways_over(spot, 5);
+  let laid = smoothstep(0.2, 0.5, soft(spot, 32, 33));
+  tone *= 1 + (0.06 + 0.16 * laid) * soft(spot, 4, 34);
   var leans = vec2f(0);
   var is_open = 0.0;
   if tracks > 0 && spot.pixel < 9 {
@@ -156,7 +179,7 @@ fn corn(colour: vec3f, tracks: f32, spot: Spot) -> Ground {
     tone *= ears.x * (1 - 0.3 * between);
     leans += ears.yz;
   }
-  tone *= 1 + 0.1 * soft(spot, 1, 37);
+  tone *= (1 + 0.22 * soft(spot, 1, 37)) * (1 + 0.16 * soft(spot, 0.25, 70));
   let earth = EARTH_TURNED * (0.8 + 0.2 * soft(spot, 0.5, 38));
   let seen = saturate(0.8 * is_open + 0.35 * between * smoothstep(0.03, 0.01, spot.pixel));
   return Ground(mix(colour * tone, earth, seen), 0, 1, leans, 0.12 * is_open);
@@ -164,7 +187,7 @@ fn corn(colour: vec3f, tracks: f32, spot: Spot) -> Ground {
 
 // Turned earth: ridges behind the plough, and clods on them.
 fn ploughed(spot: Spot, strong: f32) -> Ground {
-  var colour = EARTH_TURNED * uneven(spot);
+  var colour = EARTH_TURNED * uneven(spot) * ways_over(spot, 4);
   // The plough comes back on the other side, so every few metres two ridges meet.
   let lands = rows_of(spot, 12);
   colour *= 1 - 0.13 * stripe(lands.at, 0.0, 0.08, lands.fine);
@@ -188,7 +211,8 @@ fn ploughed(spot: Spot, strong: f32) -> Ground {
 }
 
 // Mown grass or straw, raked into long heaps that wait for the cart.
-fn hay(colour: vec3f, spot: Spot) -> Ground {
+fn hay(dry: vec3f, spot: Spot) -> Ground {
+  let colour = mix(dry, MEADOW_GRASS * NEW_GREEN, saturate(1.6 * spot.year.z));
   var tone = uneven(spot);
   let heaps = rows_of(spot, 8);
   let on_heap = stripe(heaps.at, 0.38, 0.62, heaps.fine);
@@ -214,8 +238,9 @@ fn hay(colour: vec3f, spot: Spot) -> Ground {
 
 // Grass that cattle graze, with flowers in it. `wild`: how much else has come up, from 0 to 1.
 fn meadow(colour: vec3f, wild: f32, spot: Spot) -> Ground {
-  var tone = uneven(spot) * (1 + 0.1 * soft(spot, 4, 43)) * (1 + 0.1 * soft(spot, 1, 44));
+  var tone = uneven(spot) * (1 + 0.16 * soft(spot, 4, 43)) * (1 + 0.2 * soft(spot, 1, 44)) * (1 + 0.16 * soft(spot, 0.25, 71));
   var grown = mix(colour, colour * vec3f(1.2, 1.04, 0.86), smoothstep(0.0, 0.6, soft(spot, 64, 45)));
+  grown = mix(grown * mix(vec3f(1), NEW_GREEN, 0.5 * spot.year.z), DRY_STALKS, 0.5 * spot.year.w);
   // Thistles and young bushes come up where nobody mows.
   if wild > 0 {
     let one = mud(vec3f(spot.at / 6, 8.3), spot.pixel / 6);
@@ -243,10 +268,11 @@ const BARE_STRIP = 6u;
 // is ploughed toward its middle. So it lies a little higher there, and what runs off stands between two.
 fn strips(crops: vec4u, wide: f32, varies: f32, spot: Spot) -> Ground {
   var all = ON_STRIPS;
+  for (var one = 0; one < 5; one++) { all[one] = by_year(all[one], fract(0.4 + 0.618 * f32(one)), spot.year); }
   let mean = (all[crops.x] + all[crops.y] + all[crops.z] + all[crops.w]) / 4;
   let apart = wide + varies * (spot.chance - 0.5);
   let rows = rows_of(spot, apart);
-  let dice = dice_for(vec2f(rows.which, 0), spot, 3);
+  let dice = dice_for(vec2f(which_of(rows.at), 0), spot, 3);
   let seen = 1 - smoothstep(0.35, 1.0, rows.fine);
   let crop = crops[u32(dice.x * 3.999)];
   var colour = mix(mean, all[crop] * (0.88 + 0.24 * dice.y), seen) * uneven(spot);
@@ -274,8 +300,9 @@ fn garden(spot: Spot) -> Ground {
   let beds = rows_of(spot, 5.2);
   let across = rows_along(spot, beds.aside, 9.6);
   let fine = max(beds.fine, across.fine);
-  let shifted = across.at + dice_for(vec2f(beds.which, 0), spot, 5).x;
-  let cell = vec2f(beds.which, floor(shifted));
+  let bed = which_of(beds.at);
+  let shifted = across.at + dice_for(vec2f(bed, 0), spot, 5).x;
+  let cell = vec2f(bed, which_of(shifted));
   let dice = dice_for(cell, spot, 6);
   let seen = 1 - smoothstep(0.3, 0.9, fine);
   var kinds = array(GARDEN_CROP, GREEN_CROP, GARDEN_CROP * 0.8, HAY_CROP, EARTH_TURNED, MEADOW_GRASS);
@@ -332,8 +359,9 @@ fn paddy(wet: f32, spot: Spot) -> Ground {
   let wide = 20 + 12 * spot.chance;
   let rows = rows_of(spot, wide);
   let across = rows_along(spot, rows.aside, 46);
-  let shifted = across.at + dice_for(vec2f(rows.which, 0), spot, 7).x;
-  let dice = dice_for(vec2f(rows.which, floor(shifted)), spot, 8);
+  let row = which_of(rows.at);
+  let shifted = across.at + dice_for(vec2f(row, 0), spot, 7).x;
+  let dice = dice_for(vec2f(row, which_of(shifted)), spot, 8);
   let seen = 1 - smoothstep(0.35, 1.0, rows.fine);
   // How much of the water the plants leave open.
   let open = mix(0.85 * wet, select(0.12 * dice.y, 0.6 + 0.4 * dice.y, dice.x < wet), seen);
@@ -365,9 +393,10 @@ fn paddy(wet: f32, spot: Spot) -> Ground {
 // Vines on their stakes, in rows with bare earth between them.
 fn vines(spot: Spot) -> Ground {
   let rows = rows_of(spot, 1.6);
-  let on_row = stripe(rows.at, 0.3, 0.72, rows.fine);
+  // Without their leaves nothing but the stocks is left.
+  let on_row = stripe(rows.at, 0.3, 0.72, rows.fine) * (0.25 + 0.75 * spot.year.x);
   let earth = EARTH_DRY * uneven(spot) * (1 + 0.14 * soft(spot, 0.5, 60));
-  let leaves = VINE_LEAF * uneven(spot) * 1.15 * heads(spot, 0.5, 9.4);
+  let leaves = mix(VINE_LEAF, AUTUMN, 0.7 * spot.year.y) * uneven(spot) * 1.15 * heads(spot, 0.5, 9.4);
   let shadow = stripe(rows.at, 0.72, 0.9, rows.fine);
   var colour = mix(earth * (1 - 0.35 * shadow), leaves, on_row);
   // Every so often a path runs across, for the carts.
@@ -380,7 +409,8 @@ fn vines(spot: Spot) -> Ground {
 fn hedge(spot: Spot) -> Ground {
   let one = mud(vec3f(spot.at / 3, 5.9), spot.pixel / 3);
   let round_heads = mix(1.2 - 0.75 * smoothstep(0.2, 0.75, one.y), 0.86, smoothstep(0.15, 0.5, spot.pixel / 3));
-  let leaf = HEDGE_LEAF * (0.85 + 0.35 * one.z) * round_heads * (1 + 0.12 * soft(spot, 16, 61));
+  let green = mix(HEDGE_LEAF * mix(vec3f(1), NEW_GREEN, 0.7 * spot.year.z), AUTUMN, 0.6 * spot.year.y);
+  let leaf = mix(FALLEN * 0.8, green, 0.2 + 0.8 * spot.year.x) * (0.85 + 0.35 * one.z) * round_heads * (1 + 0.12 * soft(spot, 16, 61));
   // It is no straight wall: here it is wide, and there it lets somebody through.
   let edge = spot.wide * (0.42 + 0.09 * soft(spot, 4, 62)) - abs(spot.own.y);
   let much = select(saturate(0.5 + edge / max(spot.pixel, 0.3)), 1.0, spot.wide == 0);
@@ -390,7 +420,7 @@ fn hedge(spot: Spot) -> Ground {
 
 // A way that carts have worn into the ground: two ruts, with grass between them and along its sides.
 fn track(spot: Spot) -> Ground {
-  var colour = PATH * uneven(spot) * (1 + 0.12 * soft(spot, 2, 63)) * (1 + 0.1 * soft(spot, 0.25, 64));
+  var colour = PATH * uneven(spot) * (1 + 0.24 * soft(spot, 2, 63)) * (1 + 0.24 * soft(spot, 0.25, 64));
   if spot.wide == 0 { return Ground(colour, 0, 1, vec2f(0), 0); }
   let aside = abs(spot.own.y) / (spot.wide / 2);
   let fine = spot.fine.y / (spot.wide / 2);

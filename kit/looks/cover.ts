@@ -110,6 +110,7 @@ const LOOKS_OF_WORKED = {
   file: 'kit/looks/worked.wgsl',
   code: [
     groundsCode,
+    closeCode,
     PRINTED.code,
     workedCode,
     'fn look_at(look: u32, spot: Spot) -> Ground { return worked(look, spot); }',
