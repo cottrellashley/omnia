@@ -148,6 +148,8 @@ covers:
   - { name: cart track, look: track, material: earth }
   - { name: road, look: asphalt, material: gravel }
   - { name: ground of a village, look: grass, material: earth }
+  - { name: paving, look: paving, material: stone }
+  - { name: asphalt, look: asphalt, material: asphalt }
 
 parts:
   - { name: bark, material: wood }

@@ -127,7 +127,7 @@ export function housesOnLevels(
   radius: number,
 ): readonly TypicalSet[] {
   if (!towns) return [];
-  const rows = { largest: ROW_COUNTS, reach: REACH_OF_ROW, standsFor: HOUSE_COUNTS };
+  const rows = { largest: ROW_COUNTS, reach: REACH_OF_ROW, for: HOUSE_COUNTS };
   return [
     { level: levelOfWidth(radius, TILE_OF_ROWS), ...rows },
     { level: levelOfWidth(radius, TILE_OF_HOUSES), largest: HOUSE_COUNTS, reach: REACH_OF_HOUSE },

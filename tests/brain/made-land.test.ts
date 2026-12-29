@@ -112,7 +112,13 @@ async function pagesIn(year: number): Promise<ReadonlyMap<string, number>> {
   const { stays } = await planned(viewIn(year), WINDOW);
   const names = stays.flatMap(({ pages }) => pages).map(({ page }) => page);
   const covers = names.filter((page) => isMade(page) && madeFrom(page).holds === 'covers');
-  return new Map(covers.map((page) => [page, known.stays(page)?.header.dates ?? 0]));
+  return new Map(covers.map((page) => [page, known.stays(page)?.stays.dates.length ?? 0]));
+}
+
+/** What such a page tells of the land, by its name. */
+function landOn(page: string): string | undefined {
+  const from = madeFrom(page);
+  return from.holds === 'here' ? undefined : from.land;
 }
 
 describe('land that people work', { timeout: PATIENCE }, () => {
@@ -121,7 +127,7 @@ describe('land that people work', { timeout: PATIENCE }, () => {
     expect(early.size).toBeGreaterThan(3);
     expect(late).toEqual(early);
     expect(Math.max(...early.values())).toBeGreaterThan(20);
-    for (const page of early.keys()) expect(madeFrom(page).land).toBeDefined();
+    for (const page of early.keys()) expect(landOn(page)).toBeDefined();
   });
 
   test('has other pages from the next date of the map on, where all stays as it was', async () => {
@@ -133,6 +139,6 @@ describe('land that people work', { timeout: PATIENCE }, () => {
   test('is in no name of a page from before anybody told of it', async () => {
     const before = await pagesIn(900);
     expect(before.size).toBeGreaterThan(3);
-    for (const page of before.keys()) expect(madeFrom(page).land).toBeUndefined();
+    for (const page of before.keys()) expect(landOn(page)).toBeUndefined();
   });
 });

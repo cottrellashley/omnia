@@ -5,6 +5,7 @@ import { type Here, hereMade, type ToSayWhatIsHere } from '../../../kit/template
 import { heightsMade, staysMade } from '../../../kit/templates/typical/page.ts';
 import type { PagesOfMaps } from '../../../kit/templates/typical/surfaces.ts';
 import type { GroundToMake as Ground } from '../../../kit/templates/typical/there.ts';
+import type { TownsHere } from '../../../kit/templates/typical/town/near.ts';
 import { PageFailed } from './source.ts';
 
 /*
@@ -23,10 +24,12 @@ export async function toMake(name: PageName, bring: Bring): Promise<() => Conten
   if (from.holds === 'here') return toSay(from, { rules, radius, yearZero }, bring);
   const { holds, of, plate, tile } = from;
   const here: Here = JSON.parse(from.here);
+  const towns: TownsHere | undefined = from.towns === undefined ? undefined : JSON.parse(from.towns);
   const ground: Ground = {
     rules,
     radius,
     here,
+    towns,
     ...(from.land !== undefined && { land: { here: JSON.parse(from.land), yearZero } }),
     pages: await mapsOf(here.sheets ?? [], bring),
   };

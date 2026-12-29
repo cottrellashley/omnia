@@ -125,7 +125,9 @@ function madeOutside(block: Block, ground: Ground): GroundOutside {
  * What the things on a ground are made of. A look says what most of the buildings with it are made of, and nothing where
  * nobody says it of most of them. Where no building decides it, the style that is told first does.
  */
-export function builtOn(ground: Ground): { readonly built?: BuiltOutside } {
+export function builtOn(ground: Pick<Ground, 'styles' | 'buildings' | 'parts'>): {
+  readonly built?: BuiltOutside;
+} {
   const { styles, parts } = ground;
   const counts = countedIn(ground);
   const mostOf = (named: (style: Style) => Surface) => {
@@ -160,7 +162,10 @@ export function builtOn(ground: Ground): { readonly built?: BuiltOutside } {
 }
 
 /** How many buildings of a ground have each of its styles. A recipe that tells of fewer than there are says it itself. */
-export function countedIn({ styles, buildings }: Ground): ReadonlyMap<string, number> {
+export function countedIn({
+  styles,
+  buildings,
+}: Pick<Ground, 'styles' | 'buildings'>): ReadonlyMap<string, number> {
   const counted = new Map<string, number>();
   for (const { style } of buildings) counted.set(style, (counted.get(style) ?? 0) + 1);
   return new Map(styles.map(({ name, many }) => [name, many ?? counted.get(name) ?? 0]));

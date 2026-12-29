@@ -7,18 +7,22 @@ import {
   type ShareOfKind,
 } from '../../../contract/known-ground.ts';
 import {
+  type DaysOfTowns,
   type HereMade,
   type HereToMake,
   type LandMade,
   PARTS_ACROSS,
   type Sheet,
+  type TownsMade,
 } from '../../../contract/made.ts';
 import { pairOf } from '../../../contract/plane.ts';
 import { directionIn, pixelAt, TILE_PIXELS, type Tile } from '../../../contract/tiles.ts';
+import { dateOfYear } from '../../../contract/time/years.ts';
 import { SURFACES, type Surface, type TypicalGround } from '../../../contract/typical.ts';
 import { type Facts, kindsAt, standingOn } from '../../typical.ts';
 import { landMadeOn } from './land/here.ts';
 import { type PagesOfMaps, placeIn, STRAYS, surfacesIn } from './surfaces.ts';
+import { settledRound, townsInParts } from './town/near.ts';
 
 /*
  * What is there on a piece of a globe at a date: which surface the maps show in each part of it, which kinds of ground lie
@@ -64,9 +68,11 @@ export interface ToSayWhatIsHere {
 }
 
 export function hereMade(
-  { tile, when, sheets }: Pick<HereToMake, 'tile' | 'when' | 'sheets'>,
-  { rules, radius, yearZero, climate, known, pages }: ToSayWhatIsHere,
+  { tile, when, towns, sheets }: Pick<HereToMake, 'tile' | 'when' | 'towns' | 'sheets'>,
+  by: ToSayWhatIsHere,
 ): HereMade {
+  const { rules, radius, yearZero, climate, known, pages } = by;
+  const settled = towns && townsMade(tile, towns, by);
   const found = surfacesOn(tile, sheets, rules, radius, pages);
   // Both are told on the ground as its plates carry it, just as this piece is.
   const corners = CORNERS.map(([x, y]): Corner => {
@@ -93,6 +99,7 @@ export function hereMade(
       ...surfaces.map((one) => JSON.stringify({ surfaces: [one] } satisfies Here)),
     ],
     ...(land && { land: { ...land, on: [0, alone.findIndex(([is]) => is === DRY) + 1] } satisfies LandMade }),
+    ...(settled && { towns: settled }),
   };
 }
 
@@ -125,6 +132,20 @@ function kindsUnderRules(
 
 function sumOf(kinds: readonly ShareOfKind[]): number {
   return kinds.reduce((sum, { share }) => sum + share, 0);
+}
+
+function townsMade(
+  tile: Tile,
+  days: DaysOfTowns,
+  { rules, radius, yearZero, climate, known }: ToSayWhatIsHere,
+): TownsMade | undefined {
+  if (!rules.towns || !known?.towns) return undefined;
+  return townsInParts(tile, days, {
+    settled: settledRound(known.towns, radius, tile),
+    radius,
+    climate,
+    dayOf: (year) => dateOfYear(year, yearZero).day,
+  });
 }
 
 const CORNERS = [

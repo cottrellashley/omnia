@@ -4,7 +4,7 @@ import type { Offset } from '../../../../contract/plane.ts';
 import { thrown } from '../../../../contract/seeds.ts';
 import type { TypicalHouse } from '../../../../contract/towns.ts';
 import type { Block, Quarter } from './plan.ts';
-import { type HouseOnDays, housesOn, type Plot, plotsOf, ROOM } from './plots.ts';
+import { type HouseOnDays, housesOn, type Plot, plotsOf, ROOM, widestOf } from './plots.ts';
 import type { Days, Suited, Town } from './town.ts';
 
 /*
@@ -83,8 +83,8 @@ export interface Shaped extends Omit<HouseThere, 'against'> {
 const USUAL_FLOOR = 3;
 /** Where so little would be left behind a house, it goes back to the end of its plot. In metres. */
 const SLIT = 1.5;
-/** A house that stands free is turned out of its street by up to so many parts of a right angle, where streets wind. */
-const TURNS = 0.09;
+/** Where streets wind, a house that stands free is turned out of its street by up to so many metres for each metre of it. */
+const TURNS = 0.13;
 
 export function shapeOf(
   quarter: Quarter,
@@ -95,19 +95,17 @@ export function shapeOf(
   const { of, seed } = house;
   const { plan } = quarter;
   const by = (range: Range, part: number) => range.least + (range.most - range.least) * thrown(seed, part);
-  const isFree = of.stands === 'free';
-  const most = isFree ? plot.wide - 2 * ROOM : plot.wide;
-  const wide = isFree || plot.wide > 1.35 * of.wide.most ? Math.min(most, by(of.wide, WIDE)) : plot.wide;
-  const wanted = Math.min(plot.deep - (isFree ? ROOM : 0), of.deep ? by(of.deep, DEEP) : wide);
-  const deep = !isFree && plot.deep - wanted < SLIT ? plot.deep : wanted;
+  const front = of.stands === 'free' ? frontOf(quarter, plot) : undefined;
+  const most = front ? front.wide - 2 * ROOM : plot.wide;
+  const wide = front || plot.wide > widestOf(of) ? Math.min(most, by(of.wide, WIDE)) : plot.wide;
+  const wanted = Math.min(front ? front.deep - ROOM : plot.deep, of.deep ? by(of.deep, DEEP) : wide);
+  const deep = !front && plot.deep - wanted < SLIT ? plot.deep : wanted;
   const many = of.floors.most - of.floors.least + 1;
   // Low houses are met more often than high ones.
   const floors = of.floors.least + Math.min(many - 1, Math.floor(many * thrown(seed, HIGH) ** 1.5));
   const style = styles.get(of.style);
   const rim = style?.roof.shape === 'flat' ? (style.roof.rim ?? 0) : 0;
-  const placed = isFree
-    ? freeOn(quarter, plot, of, seed, wide, deep)
-    : wallToWallOn(quarter, plot, wide, deep);
+  const placed = front ? freeOn(front, plan, of, seed, wide, deep) : wallToWallOn(quarter, plot, wide, deep);
   const { placeOf } = placed;
   const outline = of.outline === 'round' ? roundIn(placeOf) : SQUARE.map(([x, y]) => placeOf(x, y));
   const yard = of.outline === 'round a yard' ? yardIn(placeOf, wide, deep) : undefined;
@@ -163,35 +161,56 @@ function wallToWallOn(quarter: Quarter, plot: Plot, wide: number, deep: number):
   };
 }
 
-function freeOn(
-  { placeOf, plan }: Quarter,
-  plot: Plot,
-  { stands: _, ...house }: TypicalHouse,
-  seed: number,
-  wide: number,
-  deep: number,
-): PlacedOnPlot {
-  const {
-    along: [left, right],
-    across: [low, high],
-    isFrontLow,
-  } = plot;
+/** Where a plot meets its street, for a house that stands free and square to that. */
+interface Front {
+  /** The middle of it. */
+  readonly foot: Offset;
+  /** The way along the street, and the way from there into the plot. Both are 1 long. */
+  readonly along: Offset;
+  readonly away: Offset;
+  /** How long the front is, and how far the plot goes back straight from it. Where streets cross askew, that is less. */
+  readonly wide: number;
+  readonly deep: number;
+}
+
+function frontOf(
+  { placeOf }: Quarter,
+  { along: [left, right], across: [low, high], isFrontLow }: Plot,
+): Front {
   const [front, back] = isFrontLow ? [low, high] : [high, low];
   const middle = (left + right) / 2;
   const [start, end] = [placeOf(left, front), placeOf(right, front)];
   const [foot, far] = [placeOf(middle, front), placeOf(middle, back)];
-  const straight = wayFrom(start, end);
-  const turned = TURNS * plan.winds * (2 * thrown(seed, TURNED) - 1);
-  const along = turnedALittle(straight, turned);
-  // Away from the street is to the one side of the way along it or to the other.
-  const isLeft = straight[0] * (far[1] - foot[1]) - straight[1] * (far[0] - foot[0]) > 0;
-  const away: Offset = isLeft ? [0 - along[1], along[0]] : [along[1], 0 - along[0]];
-  const aside = (plot.wide - wide - 2 * ROOM) * 0.7 * (thrown(seed, ASIDE) - 0.5);
-  const room = Math.max(0, plot.deep - deep - ROOM);
+  const along = wayFrom(start, end);
+  const aside = along[0] * (far[1] - foot[1]) - along[1] * (far[0] - foot[0]);
+  return {
+    foot,
+    along,
+    // Away from the street is to the one side of the way along it or to the other.
+    away: aside > 0 ? [0 - along[1], along[0]] : [along[1], 0 - along[0]],
+    wide: Math.sqrt((end[0] - start[0]) ** 2 + (end[1] - start[1]) ** 2),
+    deep: Math.abs(aside),
+  };
+}
+
+function freeOn(
+  { foot, wide: room, deep: back, ...ways }: Front,
+  { winds }: Quarter['plan'],
+  { outline }: TypicalHouse,
+  seed: number,
+  wide: number,
+  deep: number,
+): PlacedOnPlot {
+  const aside = (room - wide - 2 * ROOM) * 0.7 * (thrown(seed, ASIDE) - 0.5);
+  const behind = Math.max(0, back - deep - ROOM);
   const setBack = Math.min(
-    room,
-    house.outline === 'round' ? room * thrown(seed, BACK) : room * (0.1 + 0.4 * thrown(seed, BACK)),
+    behind,
+    outline === 'round' ? behind * thrown(seed, BACK) : behind * (0.1 + 0.4 * thrown(seed, BACK)),
   );
+  // It is turned no further than it has room for between its neighbours.
+  const most = Math.max(0, (room - wide - ROOM) / 2 - Math.abs(aside)) / (setBack + deep);
+  const turned = Math.min(most, Math.max(-most, TURNS * winds * (2 * thrown(seed, TURNED) - 1)));
+  const [along, away] = [turnedALittle(ways.along, turned), turnedALittle(ways.away, turned)];
   return {
     placeOf: (share, toBack) => {
       const [x, y] = [aside + (share - 0.5) * wide, setBack + toBack * deep];
@@ -206,9 +225,9 @@ function wayFrom([x, y]: Offset, [toX, toY]: Offset): Offset {
   return length === 0 ? [1, 0] : [(toX - x) / length, (toY - y) / length];
 }
 
-/** A way that is turned by a small part of a right angle, and is 1 long again. */
-function turnedALittle([x, y]: Offset, parts: number): Offset {
-  const [toX, toY] = [x - parts * 1.5 * y, y + parts * 1.5 * x];
+/** A way that is turned so that its end goes that much of its length aside, and is 1 long again. */
+function turnedALittle([x, y]: Offset, aside: number): Offset {
+  const [toX, toY] = [x - aside * y, y + aside * x];
   const length = Math.sqrt(toX * toX + toY * toY);
   return [toX / length, toY / length];
 }

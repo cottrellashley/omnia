@@ -3,6 +3,7 @@ import { dot } from '../../contract/directions.ts';
 import { datesOfKnown, type KnownOnPage } from '../../contract/known-ground.ts';
 import {
   CELL,
+  daysOfTowns,
   type GridOver,
   type HereMade,
   type HereToMake,
@@ -17,8 +18,10 @@ import {
 } from '../../contract/made.ts';
 import type { TypicalHeader } from '../../contract/pages.ts';
 import type { Carrier } from '../../contract/places.ts';
+import type { TownsOnPage } from '../../contract/settled.ts';
 import { type Direction, directionIn, type Tile } from '../../contract/tiles.ts';
 import { compareDates, type ExactDate } from '../../contract/time/dates.ts';
+import { settledRound } from '../../kit/templates/typical/town/near.ts';
 import type { Known } from '../plan/known.ts';
 import type { Grid, Need, RestsOn, Shown } from '../plan/plan.ts';
 import { heightAt, shareThere } from './by-date.ts';
@@ -53,6 +56,8 @@ export interface GoesBy {
   readonly plate: Carrier;
   /** The date that its pages are made for. While time runs fast that is not quite the date of the picture. */
   readonly date: ExactDate;
+  /** How many days go by until they are made anew. */
+  readonly untilNext: number;
 }
 
 /** The pieces that a picture shows, with what is known of them. */
@@ -68,13 +73,16 @@ const MOST_PIECES = 16;
 
 /** The sight has to take in all the ground that anything in the picture stands on. */
 export function piecesHere(known: Known, by: GoesBy, sight: Sight): PiecesHere {
-  const { ball, pages, date } = by;
+  const { ball, pages, date, untilNext } = by;
   const pieces = tilesUpTo(sight, CELL, { shareOf: () => 'all', most: MOST_PIECES }) ?? [];
   const { over, directories } = sheetsOver(known, by);
   const when = whenAt(stepsOf(by), date);
+  const days = daysOfTowns(date, untilNext);
   const asked = pieces.map((tile) => {
     const sheets = over(tile);
-    const page = sheets && nameOfMade({ holds: 'here', of: ball.outside.id, ...pages, when, sheets, tile });
+    const towns = hasTowns(by, tile) && { towns: days };
+    const page =
+      sheets && nameOfMade({ holds: 'here', of: ball.outside.id, ...pages, when, ...towns, sheets, tile });
     return { tile, page, made: page === undefined ? undefined : known.here(page) };
   });
   const read = directories();
@@ -92,6 +100,21 @@ export function piecesHere(known: Known, by: GoesBy, sight: Sight): PiecesHere {
       ...asked.flatMap(({ page, made }) => (made || page === undefined ? [] : [{ here: page }])),
     ],
   };
+}
+
+const SETTLED = new WeakMap<TownsOnPage, Map<string, boolean>>();
+
+/** Whether any town ever reached into a piece. Every picture asks about the same few. */
+function hasTowns({ rules, knownGround }: GoesBy, piece: Tile): boolean {
+  const towns = knownGround?.towns;
+  if (!towns || rules.levels.houses.length === 0) return false;
+  const known = SETTLED.get(towns) ?? new Map<string, boolean>();
+  SETTLED.set(towns, known);
+  const { face, x, y } = piece;
+  const key = `${face} ${x} ${y}`;
+  const has = known.get(key) ?? settledRound(towns, rules.radius, piece).length > 0;
+  known.set(key, has);
+  return has;
 }
 
 type Steps = Pick<GoesBy, 'rules' | 'climate' | 'knownGround'>;

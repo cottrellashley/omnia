@@ -1,9 +1,9 @@
 import { type ClimateHeld, climateHeldAt } from '../../../../contract/climate-page.ts';
 import type { ClimateHere } from '../../../../contract/climates.ts';
 import { dot } from '../../../../contract/directions.ts';
-import { CELL, PARTS_ACROSS } from '../../../../contract/made.ts';
-import { compassAt, offsetOf } from '../../../../contract/plane.ts';
-import type { Settled } from '../../../../contract/settled.ts';
+import { CELL, PARTS_ACROSS, type TownsMade } from '../../../../contract/made.ts';
+import { compassAt, offsetOf, pairOf } from '../../../../contract/plane.ts';
+import { type Settled, settledNear, type TownsOnPage } from '../../../../contract/settled.ts';
 import { directionIn, pixelAt, TILE_PIXELS, type Tile } from '../../../../contract/tiles.ts';
 import { type Days, furthestIn, type TownHere } from './town.ts';
 
@@ -21,13 +21,6 @@ export interface TownsHere extends Days {
   readonly all: readonly TownHere[];
 }
 
-/** What a page of what is there says of the towns: for each part, by rows from the bottom up, which of the texts tells them. */
-export interface TownsInParts {
-  /** 0 says that no town reaches there, and 1 names the first text. */
-  readonly parts: Uint8Array<ArrayBuffer>;
-  readonly texts: readonly string[];
-}
-
 /** What the towns of a piece are worked out from. */
 export interface ToFindTowns {
   /** The towns that may reach there, the one that reached furthest first. */
@@ -41,14 +34,20 @@ export interface ToFindTowns {
 /** A house at the edge of a town may stick out so far, in metres. */
 export const STICKS_OUT = 30;
 
-/** The most towns that one part of the ground is told of. Only the edges of the least of them are missed. */
-const MOST_IN_A_PART = 6;
+/** The most towns that one part of the ground is told of, and a whole piece. Only the edges of the least of them are missed. */
+const [MOST_IN_A_PART, MOST_IN_ALL] = [6, 24] as const;
+
+/** The towns that may ever have reached into a piece of the level `CELL`, the one that reached furthest first. */
+export function settledRound(towns: TownsOnPage, radius: number, piece: Tile): readonly Settled[] {
+  const middle = pairOf(directionIn(piece, 0.5, 0.5));
+  return settledNear(towns, radius, middle, 0.75 * pixelAt(radius, CELL) * TILE_PIXELS + STICKS_OUT);
+}
 
 /**
  * The towns that reach into a piece of the level `CELL` at any time in some days, or nothing where none does. A part is told
  * of every town that ever reached into it, once one of them is there. So whoever lays them out can see which came first.
  */
-export function townsInParts(tile: Tile, days: Days, given: ToFindTowns): TownsInParts | undefined {
+export function townsInParts(tile: Tile, days: Days, given: ToFindTowns): TownsMade | undefined {
   const { settled, radius } = given;
   const near = settled.map((town) => {
     const here = asHere(town, given);
@@ -64,6 +63,10 @@ export function townsInParts(tile: Tile, days: Days, given: ToFindTowns): TownsI
   if (near.every(({ now }) => now === 0)) return undefined;
   // Nothing of a part lies further from its middle than this.
   const half = (0.75 * pixelAt(radius, CELL) * TILE_PIXELS) / PARTS_ACROSS;
+  const inWords = (all: readonly { readonly here: TownHere }[]) => {
+    return JSON.stringify({ ...days, all: all.map(({ here }) => here) } satisfies TownsHere);
+  };
+  const met = new Set<(typeof near)[number]>();
   const words = new Map<string, number>();
   const parts = Uint8Array.from({ length: PARTS_ACROSS * PARTS_ACROSS }, (_, part) => {
     const [x, y] = [part % PARTS_ACROSS, Math.floor(part / PARTS_ACROSS)];
@@ -77,13 +80,15 @@ export function townsInParts(tile: Tile, days: Days, given: ToFindTowns): TownsI
       return far < ever;
     });
     if (!isAnyThere) return 0;
-    const all = there.slice(0, MOST_IN_A_PART).map(({ here }) => here);
-    const text = JSON.stringify({ ...days, all } satisfies TownsHere);
+    for (const town of there) met.add(town);
+    const text = inWords(there.slice(0, MOST_IN_A_PART));
     const known = words.get(text) ?? words.size + 1;
     words.set(text, known);
     return known;
   });
-  return words.size > 0 ? { parts, texts: [...words.keys()] } : undefined;
+  if (words.size === 0) return undefined;
+  const all = near.filter((town) => met.has(town)).slice(0, MOST_IN_ALL);
+  return { parts, texts: [inWords(all), ...words.keys()] };
 }
 
 /** A place whose way out of the globe leans away from that of a town by more than this has no place on its sheet. */
