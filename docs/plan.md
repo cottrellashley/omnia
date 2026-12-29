@@ -101,8 +101,8 @@ The repository gets one folder for each part of the design, and a test keeps the
 | `tools/gather` | Turns open map data of a place into recipes: its heights, what covers it, and its buildings. It names no place, and is written in Python | Nothing of ours |
 | `tools/bodies` | Turns the open maps of whole planets and moons into recipes, with their pictures from above in sheets. Written in Python | Nothing of ours |
 | `tools/climate` | Turns a model of past climates and records of today's weather into the climate of the Earth by date. Written in Python | Nothing of ours |
-| `tools/merge` | Merges a pull request into `main` when its turn has come, and otherwise says what it waits for | Nothing of ours |
 | `tools/matter` | The programs that wrote some recipes of matter, one folder for each. Written in Python | Nothing of ours |
+| `tools/merge` | Merges a pull request into `main` when its turn has come, and otherwise says what it waits for | Nothing of ours |
 | `tools/numbers` | Reads a file of numbers from the rig, and says which limits it holds | `apps/rig` |
 | `tools/past` | Works out what stood in a region before today, from the map of today, dated facts and a way of building. It names no place | `contract` |
 | `tools/prove` | Draws both sides of a crossing, and runs the laws that need a picture | `cook`, `engine`, `kit`, `contract`, `limits`, `tools/browser` |
