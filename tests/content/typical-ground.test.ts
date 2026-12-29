@@ -48,6 +48,11 @@ const LONG_AGO: readonly (readonly [string, number, Pair, readonly string[]])[] 
   ['Utah', -190_000_000, [-111, 37], ['stony desert', 'sand desert']],
   ['the south of Brazil', -135_000_000, [-50, -25], ['stony desert', 'sand desert']],
   ['the shore of Wilkes Land', -52_000_000, [136, -67], ['evergreen wood']],
+  ['the shore of West Antarctica', -90_000_000, [-107, -73.6], ['evergreen wood', 'broadleaf wood', 'conifer wood']],
+  ['Axel Heiberg Island', -45_000_000, [-89, 79.9], ['broadleaf wood', 'needle wood', 'conifer wood']],
+  ['Ellesmere Island', -4_000_000, [-82, 78.5], ['needle wood']],
+  ['the middle of the mountains of Antarctica', -240_000_000, [160, -84], ['conifer wood', 'needle wood']],
+  ['Siberia', -20_000_000, [120, 62], ['needle wood', 'broadleaf wood']],
 ];
 
 test.for(LONG_AGO)('%s had the ground of its climate then, wherever it lay', ([, year, place, kinds]) => {
