@@ -14,7 +14,7 @@ import type { Along } from './ways.ts';
 import { risenAt } from './widths.ts';
 
 /*
- * Where the middle of a picture lies on the land, by decision note D-0219.
+ * Where the middle of a picture lies on the land, by decision note D-0227.
  *
  * A flat picture is the same wherever on the line of sight its middle lies. A view tells one of those places. It may lie
  * under the land, because nobody tells a view how high that is where somebody comes in from afar. After a click on the top

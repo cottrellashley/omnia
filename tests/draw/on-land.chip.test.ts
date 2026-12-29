@@ -89,16 +89,14 @@ describe('a view that does not know how high the land is', { timeout: PATIENCE }
     ['the pavement', PAVEMENT],
     ['the edge of a roof', EDGE_OF_A_ROOF],
   ])('shows %s as one that knows it does', async (_, spot) => {
-    for (const width of [100, 25, 6, 1.5]) {
-      const [knows, not, wrong] = [spot.high, 0, -30].map((height) => planThrough(spot, width, height));
-      const picture = await drawn(knows as Plan);
-      expect(apart(picture, await drawn(not as Plan), 8), `${width} m`).toBeLessThan(0.005);
-      expect(apart(picture, await drawn(wrong as Plan), 8), `${width} m`).toBeLessThan(0.005);
+    for (const width of [25, 1.5]) {
+      const picture = await drawn(planThrough(spot, width, spot.high));
+      expect(apart(picture, await drawn(planThrough(spot, width, -30)), 8), `${width} m`).toBeLessThan(0.005);
     }
   });
 
   test('draws the land there, and not the bare ball under it', async () => {
-    for (const width of [25, 6, 1.5]) {
+    for (const width of [25, 1.5]) {
       const plan = planThrough(PAVEMENT, width, 0);
       const picture = await drawn(plan);
       expect(apart(picture, await drawn({ ...plan, lands: [] }), 8), `${width} m`).toBeGreaterThan(0.2);

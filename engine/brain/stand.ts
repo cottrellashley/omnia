@@ -107,8 +107,8 @@ export interface Stand extends Extent {
    */
   readonly high: number;
   /**
-   * How much nearer to the eye than that the width is told. Only a picture that a click left in perspective is told at
-   * another place than its own middle.
+   * How much nearer to the eye than that the width is told. A picture that a click left in perspective is told at another
+   * place than its own middle. So is one from close over high land, which is told where its line of sight comes to that.
    */
   readonly nearer: number;
   /** The ground that the subject lies on or has. */
@@ -243,17 +243,6 @@ export function measuredAt<Seen extends ExtentOver>(seen: Seen, width: number): 
 }
 
 /**
- * The same flat picture, with its middle taken along the line of sight to a place that lies so many metres nearer to the eye.
- * Nothing that is seen goes anywhere by that.
- */
-export function nearerBy(stand: Stand, metres: number): Stand {
-  const { ground, nearer } = stand;
-  if (!ground) return { ...stand, nearer: nearer + metres };
-  const near = { ...ground.near, at: minus(ground.near.at, [0, 0, metres]) };
-  return { ...stand, nearer: nearer + metres, ground: { ...ground, near } };
-}
-
-/**
  * With the stars in front, the eye looks from the side that the pair names along the axes of the chosen thing. While
  * what the picture is about is only a mark, up is that of what it lies in, and on the way in it turns to its own.
  */
@@ -287,6 +276,16 @@ function amongStars(view: View, meant: Meant, ground: Ground | undefined): Stand
     top,
     left,
   };
+}
+
+/**
+ * The same picture with its middle taken along the line of sight, so many metres toward the eye. Where a picture has no
+ * depth, all that is seen stays where it is.
+ */
+export function toldNearer(stand: Stand, by: number): Stand {
+  const { ground, nearer } = stand;
+  const near = ground && { ...ground.near, at: minus(ground.near.at, [0, 0, by]) };
+  return { ...stand, nearer: nearer + by, ...(near && { ground: { ...ground, near } }) };
 }
 
 /** Where something in space on the way is seen, from the middle of the picture. */
